@@ -36,7 +36,7 @@ public:
     // (SKL_GlobalSightGet, kept at +0x960), its z dropped and normalised (√((x² + y²) + 0)) when
     // |z| < 0.8 and a component is above 1e−4; else the object's sight (vt+0x2C). The detector's
     // cone and the commands' default look (base_enemy_puppet_look_at.cpp)
-    core::Vec3 look() override;
+    Gear::Vec3 look() override;
 
     // --- The look-at (docs/gameplay/zombies.md 7.6; base_enemy_puppet_look_at.cpp) ---
     // 0x100CF1F0 (the after-physics callback's, before the head's cache): with m_bLookAt_Enabled,
@@ -68,23 +68,23 @@ public:
     f32 maxSpeed() { return steering_.maxSpeed(); }
 
     // vt+0xB0 (0x1008D710): the steering's measured velocity (+0x1D4 × +0x1FC)
-    core::Vec3 steeringVelocity() const override { return steering_.measuredVelocity(); }
+    Gear::Vec3 steeringVelocity() const override { return steering_.measuredVelocity(); }
 
     // +0xE0: a turn (rad) the next after-DYN step applies about the up (the path following's turn
     // on the spot, 0x100A8A60)
     void pendingTurnSet(f32 a) { pendingTurn_ = a; }
 
     // +0xD4: a sight the next after-DYN step sets (the move-and-play's, 0x100AA4D0)
-    void pendingSightSet(core::Vec3 s) { pendingSight_ = s; }
+    void pendingSightSet(Gear::Vec3 s) { pendingSight_ = s; }
 
     // vt+0xF0 (0x1008D630): the head's position, the translation of its matrix cached after the
     // physics (+0x99C)
     // BunnyPuppet vt+0x1A0 (0x1008D6E0): the cached Spine matrix's translation.
-    core::Vec3 spinePosition() const { return {spineMatrix_.m[12], spineMatrix_.m[13], spineMatrix_.m[14]}; }
-    core::Vec3 headPosition() const { return {headMatrix_.m[12], headMatrix_.m[13], headMatrix_.m[14]}; }
+    Gear::Vec3 spinePosition() const { return {spineMatrix_.m[12], spineMatrix_.m[13], spineMatrix_.m[14]}; }
+    Gear::Vec3 headPosition() const { return {headMatrix_.m[12], headMatrix_.m[13], headMatrix_.m[14]}; }
 
     // vt+0xF4 (0x1008D5A0): that matrix (+0x96C), the finishing blow's anchor
-    const core::Mat4& headMatrix() const { return headMatrix_; }
+    const Gear::Mat4& headMatrix() const { return headMatrix_; }
 
     // 0x100CF140 (BunnyActor's vt+0x17C through it): the obstacle avoidance's two rays both hit
     // (+0x548; with `strict` a DYN wall report whose normal is against the sight, cos < −0.7071,
@@ -156,7 +156,7 @@ protected:
     // the object's Z by −0.4 yaw (0x102FF2B0, their translations kept) and about their own Z by
     // 0.4 pitch (the head after the neck, so it turns 0.8 of the yaw); the locals Ln = N·Op⁻¹ and
     // Lh = H·N⁻¹ (0x1005F560) are set back (SKL_LocalSet).
-    void lookAtHeadNeck(u32 head, u32 neck, u32 parent, core::Vec3 look, f32 w);
+    void lookAtHeadNeck(u32 head, u32 neck, u32 parent, Gear::Vec3 look, f32 w);
 
     // 0x100CF3A0: an eye turned toward `point`: the unit direction from the eye (the world's; none
     // within 1e−7) kept within `cone` of the head's world sight (with `headAxis`, else a zero
@@ -165,19 +165,19 @@ protected:
     // about that blend × the backward axis by `w` × the angle from the backward axis to the
     // clamped direction (0x10300540, MTH_M44FromRotation; nothing when the cross is within 1e−4)
     // then set back (SKL_GlobalRotationSet)
-    void lookAtEye(u32 eye, u32 head, core::Vec3 point, f32 w, f32 cone, bool headAxis);
-    core::Vec3 pendingSight_;   // +0xD4
+    void lookAtEye(u32 eye, u32 head, Gear::Vec3 point, f32 w, f32 cone, bool headAxis);
+    Gear::Vec3 pendingSight_;   // +0xD4
     f32 pendingTurn_ = 0;       // +0xE0
-    core::Mat4 headMatrix_;     // +0x96C
-    core::Mat4 spineMatrix_;    // +0x9AC
+    Gear::Mat4 headMatrix_;     // +0x96C
+    Gear::Mat4 spineMatrix_;    // +0x9AC
     u32 headBone_ = 0;          // +0x5FC (m_CharacterVFX's m_BoneId_Head, +0x5D4 + 0x28)
     bool m_bLookAt_Enabled = false;                    // +0x930 m_bLookAt_Enabled
     MathCurve* m_LookAt_VerticalAngleFactor = nullptr;     // +0x934 m_LookAt_VerticalAngleFactor
     MathCurve* m_LookAt_HorizontalAngleFactor = nullptr;   // +0x93C m_LookAt_HorizontalAngleFactor
     f32 lookAtWeight_ = 0;                          // +0x950
-    core::Vec3 lookAtDir_;                          // +0x954: the target's look while it's on
-    core::Vec3 headSight_{0, 1, 0};                 // +0x960: look()'s
-    core::Mat4 camBox_;                             // +0x9EC: CamBox's owner matrix
+    Gear::Vec3 lookAtDir_;                          // +0x954: the target's look while it's on
+    Gear::Vec3 headSight_{0, 1, 0};                 // +0x960: look()'s
+    Gear::Mat4 camBox_;                             // +0x9EC: CamBox's owner matrix
     f32 camBoxBlend_ = 1;                           // +0xA2C (the init's 1)
     bool camBoxOn_ = false;                         // +0xA30
     f32 lookAtYaw_ = 0, lookAtPitch_ = 0;           // +0xA34, +0xA38

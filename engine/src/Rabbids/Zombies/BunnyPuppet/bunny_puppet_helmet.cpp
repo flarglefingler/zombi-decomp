@@ -34,7 +34,7 @@ void BunnyPuppet::armoredMapSet() {
     }
 }
 
-void BunnyPuppet::hatEject(core::Vec3 dir, core::Vec3 pos, bool sound) {
+void BunnyPuppet::hatEject(Gear::Vec3 dir, Gear::Vec3 pos, bool sound) {
     // 0x1008CA20, once (+0xACA)
 #pragma clang fp contract(off)
     if (hatEjected_) return;
@@ -49,7 +49,7 @@ void BunnyPuppet::hatEject(core::Vec3 dir, core::Vec3 pos, bool sound) {
         i32 channel = -1, id = -1;
         shapes->partSlot(0x40, &channel, &id);  // 0x1027AAC0
         if (-1 < id && channel != -1) {
-            core::Mat4 bind = core::Mat4::identity();  // DAT_1035C090 (0x1000C8C0)
+            Gear::Mat4 bind = Gear::Mat4::identity();  // DAT_1035C090 (0x1000C8C0)
             MDF* table = ai.OBJ_MDFGet(object, 7, 0);  // P+0x200
             OBJ* hat = ai.TBL_DuplicateShapeObj(table, i64(i32(Shape_Manager::channelBoneGet(channel))), id, &bind);
 
@@ -66,8 +66,8 @@ void BunnyPuppet::hatEject(core::Vec3 dir, core::Vec3 pos, bool sound) {
                         const f32 x = k * dir.x, z = k * dir.z + 1.5f, y = k * dir.y;
                         const f32 f = m_HatEjection_ImpulsionFactor;  // +0xA4C
                         const f32 l = 1.0f / std::sqrt(y * y + x * x + z * z);
-                        const core::Vec3 impulse{f * l * x, f * l * y, l * z * f};
-                        core::Mat4 m;
+                        const Gear::Vec3 impulse{f * l * x, f * l * y, l * z * f};
+                        Gear::Mat4 m;
 
                         hat->matrixGetM44(&m);  // vt+0x3C
                         for (u32 i = 0; i < n; i++) {

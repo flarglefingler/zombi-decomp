@@ -29,11 +29,11 @@ public:
 
     // +0x198 / +0x19C: this frame's look (0x100EFA70), which the GamePad's aim view turns by
     // (0x101D6100)
-    core::Vec2 look() const { return look_; }
+    Gear::Vec2 look() const { return look_; }
 
     // +0x180: the look stick as 0x100EFA70 last read it, after the calibration curve (0x100E33B0); the
     // explore's and the locked state's updates copy it into the actor's +0xC24 (the camera's lag reads it)
-    core::Vec3 rawLook() const { return rawLook_; }
+    Gear::Vec3 rawLook() const { return rawLook_; }
 
     // +0x1C: the fraction of this frame's turn (the pad's, the mouse apart) that the stick's own rate makes
     // up once the assist's slow-down and strafe tracking are in (0x100EFA70's end); 1 without the assist
@@ -63,7 +63,7 @@ public:
     // gives the actor its yaw and pitch input (+0x880, +0x894) and the controller its look (+0x198 /
     // +0x19C). The callers read neither its look stick nor its target out (locals of theirs).
     // player_controller_look.cpp
-    void lookInput(bool run, const core::Vec3& moveStick, const ControlInput& in);
+    void lookInput(bool run, const Gear::Vec3& moveStick, const ControlInput& in);
 
 private:
     // 0x100EE8B0 (vt+8, which the actor's controller set, 0x10255990, runs once the controller is linked): the
@@ -77,7 +77,7 @@ private:
 
     // 0x100EE740: the stick's angle from +X folded to 0..90 degrees through rotationPadValueFromAngle (0 without
     // the curve), unfolded, the stick being the vector of `length` along +X turned by it; returns the curve's value
-    f32 angleRemap(core::Vec3& stick, f32 length, bool aiming);
+    f32 angleRemap(Gear::Vec3& stick, f32 length, bool aiming);
 
     // 0x100EBD30: with the game manager's HUD, the player manager's HUD flags (+0x11E8): without 2
     // or without the game flags' bit 6 (single player), with 4: displayWeaponEvent(0) and the d-pad
@@ -117,7 +117,7 @@ private:
     // +0x198 / +0x19C: the look input's (0x100EFA70, each frame it runs: the pad's turn this frame,
     // fmod 2π, with the mouse's, before the sensitivity); on a ladder the mouse's look offset,
     // accumulated over it (0x100EDB40; cleared by the reset only)
-    core::Vec2 look_;
+    Gear::Vec2 look_;
     bool uturnLatch_ = false;       // +0x1AC
 
     // 0x100EFA70's state (docs/player.md, The pad; docs/gameplay/firearms.md 7.4)
@@ -128,8 +128,8 @@ private:
     bool snapOn_ = false;           // +0x28: the snap has a target
     f32 snapTimer_ = 0;             // +0x2C: how long the snap has been going (s)
     OBJRef* snapTarget_ = nullptr;  // +0x30: the snap target's object
-    core::Vec2 stick_;              // +0x9C / +0xA0: the look stick after the rotation tweaks' angle remap
-    core::Vec2 stickPrevious_;      // +0xA4 / +0xA8: the last frame's
+    Gear::Vec2 stick_;              // +0x9C / +0xA0: the look stick after the rotation tweaks' angle remap
+    Gear::Vec2 stickPrevious_;      // +0xA4 / +0xA8: the last frame's
     f32 pitchRate_ = 0;             // +0xB4: the smoothed turn rates (rad/s)
     f32 yawRate_ = 0;               // +0xB8
     f32 pitchTarget_ = 0;           // +0xBC: what the springs below ease the rates toward
@@ -148,7 +148,7 @@ private:
     bool aimingPrevious_ = false;  // +0x118
     f32 uturnMask_ = 1;  // +0x168: 0 while a U-turn's latch holds the pad's yaw out of the turn
     f32 uturnMaskYaw_ = 0;  // +0x16C: what that yaw is then (0)
-    core::Vec3 rawLook_;  // +0x180
+    Gear::Vec3 rawLook_;  // +0x180
 
     // +0x1A0: the flags 0x100EFA70 tests (1 no 90-degree timers, 2 / 4 / 8 / 0x20 the ramp's and the
     // spring's variants, 0x10 the remaps instead of the speed curves): the Wii U pad's. The PC controller

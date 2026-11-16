@@ -34,7 +34,7 @@ InteractiveTemplate::InteractiveTemplate(const reflx::View& values, const char* 
     c.modeDefault = values.i32Field("m_CameraModeDefault").value_or(0);
     c.actionDefault = values.i32Field("m_CameraActionDefault").value_or(0);
     c.pivotDefault = values.boolField("m_CameraPivotDefault").value_or(false);
-    c.pivotDefaultOffset = values.vec3Field("m_CameraPivotDefaultOffset").value_or(core::Vec3{});
+    c.pivotDefaultOffset = values.vec3Field("m_CameraPivotDefaultOffset").value_or(Gear::Vec3{});
     c.blendInDefault = values.f32Field("m_CameraBlendInTimeDefault").value_or(0.0f);
     c.blendOutDefault = values.f32Field("m_CameraBlendOutTimeDefault").value_or(0.0f);
 

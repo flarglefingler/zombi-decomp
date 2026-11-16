@@ -31,11 +31,11 @@ void RadarJammer::update1(f32 dt) {
     DRCManager* drc = DRCManager::instance();
     if (!players || !drc) return;
 
-    const core::Vec3 source = object->posGet();
+    const Gear::Vec3 source = object->posGet();
     for (u32 i = 0; i < 4; ++i) {
         const Player* player = players->player(i);
         if (!player || player->state != 0 || !player->actor || player->actor->health() <= 0.0f) continue;
-        const core::Vec3 at = player->actor->object->posGet();
+        const Gear::Vec3 at = player->actor->object->posGet();
         const f32 dx = source.x - at.x, dy = source.y - at.y;
 
         // 0x1017D184: the PC uses the jammer's Z itself (known bug #91).

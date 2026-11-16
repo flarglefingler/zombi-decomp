@@ -90,7 +90,7 @@ void pafListenerRemove(MDF* target, ai::Model* instance, PafCallback callback) {
     if (it != l.end()) l.erase(it);
 }
 
-void pafMessageSend(MDF* target, u32 type, core::Vec3 dir, f32 damage, f32 impulse, Entity* sender, core::Vec3 pos,
+void pafMessageSend(MDF* target, u32 type, Gear::Vec3 dir, f32 damage, f32 impulse, Entity* sender, Gear::Vec3 pos,
                     i32 weaponType, i32 f2C, i32 f30, const DamageInfoBodyPart& part, OBJRef* f50) {
     // 0x10010780 -> 0x10010500: the message (its records the one part), the sender's handle
     // (0x1025C820: 0x10259B20 when there's one)

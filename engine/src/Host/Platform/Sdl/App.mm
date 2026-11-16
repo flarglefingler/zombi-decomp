@@ -73,10 +73,10 @@ public:
     void run() {
         gRunning = true;
         while (gRunning) {
-            core::perf::frameBegin();
-            const auto frameStart = core::perf::Clock::now();
+            Gear::perf::frameBegin();
+            const auto frameStart = Gear::perf::Clock::now();
             {
-                core::perf::Scope scope(core::perf::kEvents);
+                Gear::perf::Scope scope(Gear::perf::kEvents);
                 pollEvents();
             }
 
@@ -90,8 +90,8 @@ public:
             }
 
             frame();
-            core::perf::frameEnd(
-                std::chrono::duration<double, std::milli>(core::perf::Clock::now() - frameStart).count());
+            Gear::perf::frameEnd(
+                std::chrono::duration<double, std::milli>(Gear::perf::Clock::now() - frameStart).count());
         }
 
         gRunning = false;
@@ -189,16 +189,16 @@ private:
             // too); the input is read after the wait, just before it's used
             id<CAMetalDrawable> drawable;
             {
-                core::perf::Scope scope(core::perf::kDrawableWait);
+                Gear::perf::Scope scope(Gear::perf::kDrawableWait);
                 drawable = [layer_ nextDrawable];
             }
             {
-                core::perf::Scope scope(core::perf::kEvents);
+                Gear::perf::Scope scope(Gear::perf::kEvents);
                 pollEvents();
             }
             if (!gRunning) return;
             {
-                core::perf::Scope scope(core::perf::kInput);
+                Gear::perf::Scope scope(Gear::perf::kInput);
                 syncCapture();
                 pads_.read(input_.pads);
                 input_.windowActive = (SDL_GetWindowFlags(window_) & SDL_WINDOW_INPUT_FOCUS) != 0;
@@ -234,7 +234,7 @@ private:
             const f32 dt = last_ ? f32(double(now - last_) * 1e-9) : 0.0f;
             last_ = now;
             {
-                core::perf::Scope scope(core::perf::kUpdate);
+                Gear::perf::Scope scope(Gear::perf::kUpdate);
                 handler_.update(dt, input_);
             }
             deliveredButtons_ = input_.mouseButtons;
@@ -250,12 +250,12 @@ private:
             pass.colorAttachments[0].clearColor = MTLClearColorMake(0.10, 0.10, 0.10, 1);
             id<MTLCommandBuffer> cb = [queue_ commandBuffer];
             {
-                core::perf::Scope scope(core::perf::kRenderEncode);
+                Gear::perf::Scope scope(Gear::perf::kRenderEncode);
                 handler_.render((__bridge void*)cb, (__bridge void*)pass, u32(drawable.texture.width),
                                 u32(drawable.texture.height));
             }
             {
-                core::perf::Scope scope(core::perf::kPresentCommit);
+                Gear::perf::Scope scope(Gear::perf::kPresentCommit);
                 [cb presentDrawable:drawable];
                 [cb commit];
             }
@@ -389,7 +389,7 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
         CAMetalLayer* layer = setUpLayer(view, mtl);
         gWindow = window;
         gLayer = layer;
-        if (core::perf::enabled()) {
+        if (Gear::perf::enabled()) {
             int pointsW = 0, pointsH = 0, pixelsW = 0, pixelsH = 0;
             SDL_GetWindowSize(window, &pointsW, &pointsH);
             SDL_GetWindowSizeInPixels(window, &pixelsW, &pixelsH);

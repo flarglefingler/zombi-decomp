@@ -12,7 +12,7 @@
 namespace rabbids {
 
 namespace {
-core::Vec3 column(const core::Mat4& m, int c) { return {m.at(0, c), m.at(1, c), m.at(2, c)}; }
+Gear::Vec3 column(const Gear::Mat4& m, int c) { return {m.at(0, c), m.at(1, c), m.at(2, c)}; }
 constexpr i64 kMotion = 0x44;  // the MOTION component's class
 }  // namespace
 
@@ -228,7 +228,7 @@ void Puppet::placeObject(const SteeringTarget& cmd) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     object->sightBankingSet(&cmd.dir, &cmd.up);  // vt+0x30
     if (!cmd.f51) {
-        core::Vec3 old;
+        Gear::Vec3 old;
         ai.OBJ_OldPosGet(object, &old);
         ai.OBJ_PosSetCut(object, &old);
         object->posSet(&cmd.pos);  // vt+0x1C: a move from the old position
@@ -246,13 +246,13 @@ void Puppet::placeObject(const SteeringTarget& cmd) {
     target_ = cmd;  // +0x68
 }
 
-core::Mat4 Puppet::matrix() const {
-    core::Mat4 m;
+Gear::Mat4 Puppet::matrix() const {
+    Gear::Mat4 m;
     object->matrixGetM44(&m);
     return m;
 }
 
-void Puppet::boneMatrixGet(u32 bone, core::Mat4* m) const {
+void Puppet::boneMatrixGet(u32 bone, Gear::Mat4* m) const {
     // 0x10273E30
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.SKL_BoneExists(skeleton_, i64(u64(bone))) != 0) {
@@ -263,9 +263,9 @@ void Puppet::boneMatrixGet(u32 bone, core::Mat4* m) const {
     object->matrixGetM44(m);  // vt+0x3C
 }
 
-core::Vec3 Puppet::sight() const { return column(matrix(), 1); }
-core::Vec3 Puppet::right() const { return column(matrix(), 0); }
-core::Vec3 Puppet::up() const { return column(matrix(), 2); }
+Gear::Vec3 Puppet::sight() const { return column(matrix(), 1); }
+Gear::Vec3 Puppet::right() const { return column(matrix(), 0); }
+Gear::Vec3 Puppet::up() const { return column(matrix(), 2); }
 
 void Puppet::unColAdd(OBJ* o) {
     // 0x10272350: kept (a reference, +0x254), then DYN_UnColAdd
@@ -316,7 +316,7 @@ void Puppet::zdmOn(i64 index) {
     for (i64 i = 0; ai.DYN_ZDMTypeGet(dyn_, i) != -1; i++) ai.DYN_ZDMFlagsSet(dyn_, i, 0, 2);
 }
 
-i32 Puppet::boneLink(OBJ* o, u32 bone, const core::Mat4* offset) {
+i32 Puppet::boneLink(OBJ* o, u32 bone, const Gear::Mat4* offset) {
     // 0x10272150
     if (!table_) return -1;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -333,10 +333,10 @@ void Puppet::boneUnlink(i32& link) {
     link = -1;
 }
 
-core::Mat4 Puppet::boneOrIdentity(u32 hash) const {
+Gear::Mat4 Puppet::boneOrIdentity(u32 hash) const {
     // 0x10273E90
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    core::Mat4 m;
+    Gear::Mat4 m;
     if (skeleton_ && ai.SKL_BoneExists(skeleton_, i64(i32(hash))) != 0) ai.SKL_OwnerGet(skeleton_, i64(i32(hash)), &m);
 
     return m;
@@ -414,7 +414,7 @@ void Puppet::afterPhysics(f32) {
     signalSoundsForget();
 }
 
-void Puppet::actionBone(u32 hash, i32 action, i32 item, f32 time, core::Mat4& out) const {
+void Puppet::actionBone(u32 hash, i32 action, i32 item, f32 time, Gear::Mat4& out) const {
     // 0x10273050
     if (MDF* kit = actions_.kit())
         g_AIFunctionTable->ACT_ActionItemBonePosGet(kit, action, item, time, i64(hash), &out);
@@ -466,7 +466,7 @@ void Puppet::weaponSet(Weapon_Entity* w) {
 
         // FUN_103004A0 on the identity (DAT_1035C090): a uniform scale
         const f32 s = debugWeaponScale_ / m_Debug_Scale;
-        core::Mat4 offset = core::Mat4::identity();
+        Gear::Mat4 offset = Gear::Mat4::identity();
         offset.m[0] = offset.m[5] = offset.m[10] = s;
         ai.TBL_LinkOffsetSet(table_, weaponLink_, &offset);
     }
@@ -485,7 +485,7 @@ bool Puppet::hasAction(i32 action, bool withItems) const {
     return exists && 0 < g_AIFunctionTable->ACT_ActionItemsNbGet(kit, action);
 }
 
-bool Puppet::wallContact(core::Vec3& normal, core::Vec3& speed) const {
+bool Puppet::wallContact(Gear::Vec3& normal, Gear::Vec3& speed) const {
     // 0x102727A0
     if (!g_AIFunctionTable->DYN_HasWallReport(dyn_)) return false;
     g_AIFunctionTable->DYN_ReportGetV(dyn_, 0, 0, 1, &normal);

@@ -32,18 +32,18 @@ private:
     i32 climb();           // state 1
     i32 leave();           // state 2
     void enterAlign(i32 action);
-    void place(const core::Mat4& m);  // the puppet placed by a frame (0x100909D0, puppet vt+0xD8)
-    core::Mat4 snapBox() const;       // SnapBox1's world matrix (0x10273E90 · the object's)
+    void place(const Gear::Mat4& m);  // the puppet placed by a frame (0x100909D0, puppet vt+0xD8)
+    Gear::Mat4 snapBox() const;       // SnapBox1's world matrix (0x10273E90 · the object's)
 
     i32 state_ = 0;                       // +8: 0 the approach and enter, 1 climbing, 2 the exit
     Ladder* ladder_ = nullptr;            // +0xC
     InteractiveCallback* callback_ = nullptr;  // +0x10: the bottom (+0x30) or the top (+0x2A0)
-    core::Mat4 snapStart_;                // +0x14: SnapBox1's world matrix as the enter began
+    Gear::Mat4 snapStart_;                // +0x14: SnapBox1's world matrix as the enter began
     i32 enterFrames_ = 0;                 // +0x54
     bool raiseAtStop_ = true;             // +0x58
     bool restoreAtStop_ = true;           // +0x59: the spheres back and the ladder's collision
     f32 timer_ = 0;                       // +0x5C
-    core::Vec3 lookStart_;                // +0x60
+    Gear::Vec3 lookStart_;                // +0x60
 };
 
 }  // namespace rabbids

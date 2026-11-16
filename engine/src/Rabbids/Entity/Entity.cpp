@@ -121,9 +121,9 @@ void Entity::start() {
     afterPhysicsHook();
     if (!puppet_) return;
     if (followMode_ == 2) {
-        const core::Vec3 p = puppet_->object->posGet();
+        const Gear::Vec3 p = puppet_->object->posGet();
         object->posSet(&p);
-        const core::Vec3 banking = puppet_->object->bankingGet(), sight = puppet_->object->sightGet();
+        const Gear::Vec3 banking = puppet_->object->bankingGet(), sight = puppet_->object->sightGet();
         object->sightBankingSet(&sight, &banking);
     } else if (followMode_ != 3) {
         puppetPlace(true, false, true);
@@ -145,8 +145,8 @@ void Entity::entityUpdate(f32) {
     command_.reset();
 
     if (puppet_ && followMode_ == 0) {
-        const core::Vec3 delta = object->posGet() - puppet_->object->posGet();
-        if (core::dot(delta, delta) > 0.25f) puppetPlace(true, false, true);
+        const Gear::Vec3 delta = object->posGet() - puppet_->object->posGet();
+        if (Gear::dot(delta, delta) > 0.25f) puppetPlace(true, false, true);
     }
 }
 
@@ -184,10 +184,10 @@ void Entity::controlSet(bool apply, bool render) {
     if (puppet_) puppet_->controlSet(apply, render);  // vt+0x84
 }
 
-void Entity::spawn(core::Vec3 position, core::Vec3 sight, bool apply, bool render) {
+void Entity::spawn(Gear::Vec3 position, Gear::Vec3 sight, bool apply, bool render) {
     // 0x1025C850: the banking read first (vt+0x34), the position set (vt+0x1C), the sight and
     // banking set (vt+0x30); the puppet placed at it (vt+0xB0(1, 0, 1)); vt+0x60(1); vt+0x54
-    const core::Vec3 banking = object->bankingGet();
+    const Gear::Vec3 banking = object->bankingGet();
     object->posSet(&position);
     object->sightBankingSet(&sight, &banking);
     if (puppet_) puppetPlace(true, false, true);
@@ -195,7 +195,7 @@ void Entity::spawn(core::Vec3 position, core::Vec3 sight, bool apply, bool rende
     controlSet(apply, render);
 }
 
-void Entity::placeAt(core::Vec3 position, core::Vec3 sight, core::Vec3 banking, bool full, bool still, bool look,
+void Entity::placeAt(Gear::Vec3 position, Gear::Vec3 sight, Gear::Vec3 banking, bool full, bool still, bool look,
                      bool cut) {
     // 0x1025C8C0
     object->posSet(&position);                  // vt+0x1C
@@ -233,11 +233,11 @@ void Entity::afterPhysics(f32 dt) {
     // 0x1025B140. Follow mode (+0x1A4) 2, on a ladder: the puppet's position (vt+0x1C) and its
     // object's sight and banking (vt+0x2C, vt+0x34), exactly.
     if (followMode_ == 2 && puppet_) {
-        const core::Vec3 p = puppet_->position();
+        const Gear::Vec3 p = puppet_->position();
         object->posSet(&p);
-        core::Mat4 m;
+        Gear::Mat4 m;
         puppet_->object->matrixGetM44(&m);
-        const core::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+        const Gear::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
         object->sightBankingSet(&sight, &banking);
     }
 
@@ -245,17 +245,17 @@ void Entity::afterPhysics(f32 dt) {
     // error correction (+0xC0, 0x1027F6C0), and takes the puppet's sight (vt+0xE8 -> its object's
     // vt+0x2C) and banking (vt+0xEC -> vt+0x34).
     if (followMode_ == 0 && puppet_) {
-        const core::Vec3 p = puppet_->position();
-        const core::Vec3 c = puppet_->steeringCorrection();
-        const core::Vec3 d{(p.x - lastPuppetPos_.x) - c.x, (p.y - lastPuppetPos_.y) - c.y,
+        const Gear::Vec3 p = puppet_->position();
+        const Gear::Vec3 c = puppet_->steeringCorrection();
+        const Gear::Vec3 d{(p.x - lastPuppetPos_.x) - c.x, (p.y - lastPuppetPos_.y) - c.y,
                            (p.z - lastPuppetPos_.z) - c.z};
-        const core::Vec3 a = object->posGet();
-        const core::Vec3 to{a.x + d.x, a.y + d.y, a.z + d.z};
+        const Gear::Vec3 a = object->posGet();
+        const Gear::Vec3 to{a.x + d.x, a.y + d.y, a.z + d.z};
 
         object->posSet(&to);  // vt+0x1C
-        core::Mat4 m;
+        Gear::Mat4 m;
         puppet_->object->matrixGetM44(&m);
-        const core::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+        const Gear::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
         object->sightBankingSet(&sight, &banking);  // vt+0x30
     }
 
@@ -294,7 +294,7 @@ void Entity::commandResolve() {
     if (!puppet_ || followMode_ != 0) return;
     CommandContext ctx;
     ctx.maxSpeed = maxSpeed();  // vt+0x64
-    core::Mat4 m;
+    Gear::Mat4 m;
     object->matrixGetM44(&m);
     ctx.look = puppet_->look();             // the puppet's vt+0xFC
     ctx.sight = {m.m[4], m.m[5], m.m[6]};   // vt+0x2C

@@ -26,7 +26,7 @@ namespace {
 f32 now() { return g_AIFunctionTable->TIME_Get(); }
 
 // MTH_VecDistance's
-f32 distance(const core::Vec3& a, const core::Vec3& b) {
+f32 distance(const Gear::Vec3& a, const Gear::Vec3& b) {
     const f32 dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
     return std::sqrt(dx * dx + dy * dy + dz * dz);
 }
@@ -235,7 +235,7 @@ void AppInventory::drag() {
     if (!on_ || !(in->touchFlags() & 0x10000)) {
         moved_ = false;
     } else {
-        const core::Vec3 last = in->touchScreenLast();  // 0x10196E00
+        const Gear::Vec3 last = in->touchScreenLast();  // 0x10196E00
         if (0.002f < std::fabs(lastAt_.x - last.x) || 0.002f < std::fabs(lastAt_.y - last.y)) lastAt_ = last;
         if (dragged_ == -1 && !moved_) {
             if (0.05f <= distance(lastAt_, touchAt_)) {
@@ -364,7 +364,7 @@ bool AppInventory::dropElsewhere() {
             notice(6);
         } else {
             const i32 placed =
-                add(draggedItem_.type, core::Mat4::identity(), draggedItem_.count, draggedItem_.countMax);
+                add(draggedItem_.type, Gear::Mat4::identity(), draggedItem_.count, draggedItem_.countMax);
             if (inventory_) inventory_->itemInstance(draggedItem_.type, true);
             if (c) {
                 c->remove(dragged_);
@@ -743,7 +743,7 @@ void AppInventory::scrollDrag(bool ended) {
         // GamePad's 854 x 480): grabbed on its side (+0x9A0 the loot's, +0x9A1 the slots'), its time
         // (+0x9B4), the speeds 0
         const f32 left = *ratio * kScrollSpan + 273.0f;
-        const core::Vec3 s = in->touchScreenStart();  // 0x10196D90
+        const Gear::Vec3 s = in->touchScreenStart();  // 0x10196D90
         const f32 sx = s.x * 854.0f, sy = s.y * 480.0f;
 
         if (in->zonePressed(screenZone_) && 331.0f < sy && sy < 368.0f && left < sx && sx < left + 95.0f) {
@@ -769,7 +769,7 @@ void AppInventory::scrollDrag(bool ended) {
         if (in->touchFlags() & 0x20) {
             // Released: the move's speed (+0x9BC the slots', +0x9C0 the loot's from +0x9B8: [I] what
             // reads them isn't traced), not grabbed
-            const core::Vec3 s0 = in->touchScreenStart(), l = in->touchScreenLast();
+            const Gear::Vec3 s0 = in->touchScreenStart(), l = in->touchScreenLast();
             if (scrollGrab_[1])
                 scrollSpeed_[0] = (l.x - s0.x) / (now() - scrollGrabTime_) * -1.0f;
             else if (scrollGrab_[0])

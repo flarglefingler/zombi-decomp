@@ -34,7 +34,7 @@ LightModifier::LightModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const L
 
 std::unique_ptr<LightModifier> LightModifier::load(const big::Library& library, u32 ligKey, u32 objectKey) {
     auto bytes = library.read(ligKey);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", ligKey));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", ligKey));
     return std::make_unique<LightModifier>(ligKey, objectKey,
                                            std::make_shared<const Light>(parseLight(res::Resource(std::move(*bytes)))));
 }
@@ -282,7 +282,7 @@ LightItem LightModifier::item() const {
     it.placed.light = current_;
     it.placed.transform = matrix_;
     it.placed.position = {matrix_.m[12], matrix_.m[13], matrix_.m[14]};
-    it.placed.direction = core::normalize({matrix_.m[4], matrix_.m[5], matrix_.m[6]});  // spots shine along Y
+    it.placed.direction = Gear::normalize({matrix_.m[4], matrix_.m[5], matrix_.m[6]});  // spots shine along Y
     it.placed.sectors = sectors_;
     it.multiplier = multiplier_;
     it.flags = flags_;

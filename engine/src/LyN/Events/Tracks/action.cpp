@@ -21,16 +21,16 @@ void ActionTrack::apply(EventModifier& event, size_t track, size_t cue, f32) {
     // play speed, start frame. The consumer does not read play speed.
     if (key.payloadSize != 17) return;
     const auto data = file.trackList.data().subspan(key.payload, key.payloadSize);
-    const u16 action = core::readU16(data.data() + 5);
+    const u16 action = Gear::readU16(data.data() + 5);
     if (node->number == action) return;
     node->actionSet(action, 0);  // 0x77BE50, including authored transitions
-    const u16 startFrame = core::readU16(data.data() + 15);
+    const u16 startFrame = Gear::readU16(data.data() + 15);
     if (startFrame != 0) {
         const f32 duration = node->totalPlayTime(); // vt+0x20
         if (duration != -1.0f) node->setRatio((f32(startFrame) / 60.0f) / duration);
     }
 
-    if (core::debugTraces().eve)
+    if (Gear::debugTraces().eve)
         LOG_INFO("EVE %08X action track %zu cue %zu: action %u start %u", event.fileKey(), track, cue, action,
                  startFrame);
 }

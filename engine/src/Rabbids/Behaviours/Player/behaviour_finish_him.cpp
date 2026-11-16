@@ -19,9 +19,9 @@ namespace rabbids {
 namespace {
 constexpr u32 kSnapBox1 = 0x9BD6CFAB;
 constexpr i32 kFinishHim = 0x1000003;
-const core::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
+const Gear::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
 
-core::Vec3 translation(const core::Mat4& m) { return {m.m[12], m.m[13], m.m[14]}; }
+Gear::Vec3 translation(const Gear::Mat4& m) { return {m.m[12], m.m[13], m.m[14]}; }
 }  // namespace
 
 void BehaviourFinishHim::templateSet(InteractiveTemplate* t) {
@@ -73,10 +73,10 @@ i32 BehaviourFinishHim::update(f32 dt, bool abort) {
     // The anchor: the zombie's head (its puppet's vt+0xF4, 0x1008D5A0: the Head bone's matrix after
     // the physics) brought onto the zombie object's ground: its offset from the object taken into
     // the object's frame (0x100246B0), its z dropped, and back
-    core::Vec3 anchor = translation(zp->headMatrix());
-    const core::Mat4 Z = zp->matrix();  // vt+0x3C
+    Gear::Vec3 anchor = translation(zp->headMatrix());
+    const Gear::Mat4 Z = zp->matrix();  // vt+0x3C
     const f32 dx = anchor.x - Z.m[12], dy = anchor.y - Z.m[13], dz = anchor.z - Z.m[14];
-    const core::Mat4 Zi = rigidInverseRows(Z);
+    const Gear::Mat4 Zi = rigidInverseRows(Z);
     const f32 lx = (Zi.m[4] * dy + Zi.m[0] * dx) + Zi.m[8] * dz;
     const f32 ly = (Zi.m[5] * dy + Zi.m[1] * dx) + Zi.m[9] * dz;
     const f32 lz = 0.0f;
@@ -103,20 +103,20 @@ i32 BehaviourFinishHim::update(f32 dt, bool abort) {
     // horizontal offset points at the anchor (0x10300540, 0x102FF610), then put on the anchor; the
     // body's frame through it. [I] Without the bone the matrix is the identity (the DLL's stays
     // uninitialised).
-    const core::Mat4 P = pp->matrix();  // vt+0x3C
-    core::Mat4 B;
+    const Gear::Mat4 P = pp->matrix();  // vt+0x3C
+    Gear::Mat4 B;
     ai.ACT_ActionItemBonePosGet(pp->actions().kit(), action, 0, time, i64(kSnapBox1), &B);
     B = mulRows(B, P);
-    const core::Mat4 R = mulRows(P, inverseRows(B));
-    const core::Vec3 toBone{B.m[12] - P.m[12], B.m[13] - P.m[13], 0.0f};
-    const core::Vec3 toAnchor{anchor.x - P.m[12], anchor.y - P.m[13], 0.0f};
+    const Gear::Mat4 R = mulRows(P, inverseRows(B));
+    const Gear::Vec3 toBone{B.m[12] - P.m[12], B.m[13] - P.m[13], 0.0f};
+    const Gear::Vec3 toAnchor{anchor.x - P.m[12], anchor.y - P.m[13], 0.0f};
     const f32 angle = signedAngle(toBone, toAnchor, kUp);
 
     B = mulRows(B, rotationAbout(translation(P), kUp, angle));
     B.m[12] = anchor.x;
     B.m[13] = anchor.y;
     B.m[14] = anchor.z;
-    core::Mat4 T = mulRows(R, B);
+    Gear::Mat4 T = mulRows(R, B);
 
     // The pull: k = (3.33 × ratio)², at most 1 (a third of the action brings it to 1); the
     // position lerped by max(6 dt, k) within 0..1, the rotation slerped by max(8 dt, k)
@@ -128,7 +128,7 @@ i32 BehaviourFinishHim::update(f32 dt, bool abort) {
     if (move - k < 0.0f) move = k;
     f32 tPos = move < 0.0f ? 0.0f : move;
     if (1.0f - move < 0.0f) tPos = 1.0f;
-    core::Vec3 pos{(T.m[12] - P.m[12]) * tPos + P.m[12], (T.m[13] - P.m[13]) * tPos + P.m[13],
+    Gear::Vec3 pos{(T.m[12] - P.m[12]) * tPos + P.m[12], (T.m[13] - P.m[13]) * tPos + P.m[13],
                    (T.m[14] - P.m[14]) * tPos + P.m[14]};
     f32 turn = dt * 8.0f;
 
@@ -163,15 +163,15 @@ i32 BehaviourFinishHim::update(f32 dt, bool abort) {
         for (i64 i = 0; i < 3; i++) {
             sizes[i] = -1.0f;
             if (ai.DYN_ZDMTypeGet(dyn, i) == -1 || (ai.DYN_ZDMFlagsGet(dyn, i) & 2) != 0) continue;
-            core::Vec3 l;
+            Gear::Vec3 l;
             ai.DYN_ZDMLocalPosGet(dyn, i, &l);
-            const core::Vec3 from{P.m[12] + ((P.m[4] * l.y + P.m[0] * l.x) + P.m[8] * l.z),
+            const Gear::Vec3 from{P.m[12] + ((P.m[4] * l.y + P.m[0] * l.x) + P.m[8] * l.z),
                                   P.m[13] + ((P.m[5] * l.y + P.m[1] * l.x) + P.m[9] * l.z),
                                   P.m[14] + ((P.m[6] * l.y + P.m[2] * l.x) + P.m[10] * l.z)};
             const f32 ex = (T.m[4] * l.y + T.m[0] * l.x) + T.m[8] * l.z;
             const f32 ey = (T.m[5] * l.y + T.m[1] * l.x) + T.m[9] * l.z;
             const f32 ez = (T.m[6] * l.y + T.m[2] * l.x) + T.m[10] * l.z;
-            core::Vec3 d{(T.m[12] + ex) - from.x, (T.m[13] + ey) - from.y, (T.m[14] + ez) - from.z};
+            Gear::Vec3 d{(T.m[12] + ex) - from.x, (T.m[13] + ey) - from.y, (T.m[14] + ez) - from.z};
 
             if (!(1e-07f < std::fabs(d.x) || 1e-07f < std::fabs(d.y) || 1e-07f < std::fabs(d.z))) continue;
 

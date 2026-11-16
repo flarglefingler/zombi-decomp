@@ -36,29 +36,29 @@ PanPair stereoLevels(f32 coordinate) {
     return {mbToLinear(left), mbToLinear(right)};
 }
 
-core::Vec3 volumePanOffset(const Volume3d* volume, const core::Vec3 axes[3], core::Vec3 source, core::Vec3 listener) {
+Gear::Vec3 volumePanOffset(const Volume3d* volume, const Gear::Vec3 axes[3], Gear::Vec3 source, Gear::Vec3 listener) {
     // A 3D-volume insert installs 0x5F40C0 as the source-position callback.
     // Spherical sets (the common case, flags == 1) return zero. Box variants
     // project toward the listener before 0x5F3310 derives the pan coordinate.
     if (!volume) return {};
     const u32 flags = volume->flags;
-    const core::Vec3 toListener = listener - source;
-    core::Vec3 offset{};
+    const Gear::Vec3 toListener = listener - source;
+    Gear::Vec3 offset{};
 
     if (!(flags & 1)) {
         if (!(flags & 2))
             offset.x =
-                axes[0].x * std::clamp(core::dot(axes[0], toListener), -volume->range[0][0], volume->range[0][0]);
+                axes[0].x * std::clamp(Gear::dot(axes[0], toListener), -volume->range[0][0], volume->range[0][0]);
         if (!(flags & 4))
             offset.y =
-                axes[1].y * std::clamp(core::dot(axes[1], toListener), -volume->range[1][0], volume->range[1][0]);
+                axes[1].y * std::clamp(Gear::dot(axes[1], toListener), -volume->range[1][0], volume->range[1][0]);
         if (!(flags & 8))
             offset.z =
-                axes[2].z * std::clamp(core::dot(axes[2], toListener), -volume->range[2][0], volume->range[2][0]);
+                axes[2].z * std::clamp(Gear::dot(axes[2], toListener), -volume->range[2][0], volume->range[2][0]);
     } else if ((flags & 0xEu) && volume->boxSize >= 1e-7f) {
         const int axis = !(flags & 2) ? (!(flags & 4) ? 2 : 1) : 0;
         const f32 half = volume->boxSize * 0.5f;
-        offset = axes[axis] * std::clamp(core::dot(axes[axis], toListener), -half, half);
+        offset = axes[axis] * std::clamp(Gear::dot(axes[axis], toListener), -half, half);
     }
 
     return offset;
@@ -68,17 +68,17 @@ core::Vec3 volumePanOffset(const Volume3d* volume, const core::Vec3 axes[3], cor
 
 PanPair panFromCoordinate(f32 coordinate) { return stereoLevels(coordinate); }
 
-std::array<PanPair, 8> positionedPan(const Insert::Pan& pan, u32 flags, core::Vec3 source, core::Vec3 listener,
-                                     core::Vec3 forward, core::Vec3 up, const PanThresholds& thresholds,
-                                     const Volume3d* volume, const core::Vec3 sourceAxes[3],
+std::array<PanPair, 8> positionedPan(const Insert::Pan& pan, u32 flags, Gear::Vec3 source, Gear::Vec3 listener,
+                                     Gear::Vec3 forward, Gear::Vec3 up, const PanThresholds& thresholds,
+                                     const Volume3d* volume, const Gear::Vec3 sourceAxes[3],
                                      const PanBoundsOverride* over) {
     std::array<PanPair, 8> result{};
     source = source + volumePanOffset(volume, sourceAxes, source, listener);
-    const core::Vec3 delta = source - listener;
-    const f32 length = core::length(delta);
-    const core::Vec3 unit = length >= 1e-5f ? delta * (1.0f / length) : core::Vec3{};
-    const core::Vec3 right = core::normalize(core::cross(forward, up));
-    const std::array<core::Vec3, 2> axes{right, core::normalize(forward)};
+    const Gear::Vec3 delta = source - listener;
+    const f32 length = Gear::length(delta);
+    const Gear::Vec3 unit = length >= 1e-5f ? delta * (1.0f / length) : Gear::Vec3{};
+    const Gear::Vec3 right = Gear::normalize(Gear::cross(forward, up));
+    const std::array<Gear::Vec3, 2> axes{right, Gear::normalize(forward)};
     f32 dynamic[2]{};
 
     if (flags & 0x10000u) {
@@ -91,7 +91,7 @@ std::array<PanPair, 8> positionedPan(const Insert::Pan& pan, u32 flags, core::Ve
             }
 
             const f32 aim =
-                directionCoordinate(core::dot(unit, axes[side]), thresholds.inner[side], thresholds.outer[side]);
+                directionCoordinate(Gear::dot(unit, axes[side]), thresholds.inner[side], thresholds.outer[side]);
             const auto& b = pan.bounds[side];
             f32 scale = b[0], low = b[1], high = b[2];
 

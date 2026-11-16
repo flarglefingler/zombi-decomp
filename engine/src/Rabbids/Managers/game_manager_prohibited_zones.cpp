@@ -21,7 +21,7 @@ void GameManager::prohibitedZoneRemove(OBJ* object) {
     if (it != prohibitedZones_.end()) prohibitedZones_.erase(it);
 }
 
-bool GameManager::prohibitedZoneMove(core::Vec3& position) const {
+bool GameManager::prohibitedZoneMove(Gear::Vec3& position) const {
     // 0x10288EA0: each listed object that still exists and applies (vt+0x68, OBJ_IsApply), each of its
     // ZDE modifiers in turn (OBJ_MDFGet 0x13, up to the first missing one) that applies and holds the
     // position: the position becomes the object's

@@ -42,7 +42,7 @@ private:
     i32 state_ = 0;               // +8: 0 waiting for the weapon down, 1 raised, 2 released, 3 lowered
     i32 link_ = -1;               // +0xC: the scanner model's link to the third-person puppet's bone
     OBJRef* linked_ = nullptr; // +0x10: that model's reference
-    core::Vec3 aim_;              // +0x14: the scanner's sight (the application's +0x1FC, 0x101D7F00)
+    Gear::Vec3 aim_;              // +0x14: the scanner's sight (the application's +0x1FC, 0x101D7F00)
     f32 timer_ = 0;               // +0x20
 };
 

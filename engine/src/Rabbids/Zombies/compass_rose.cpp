@@ -44,12 +44,12 @@ u32 CompassRose::customFlags() const {
     return puppet_->category(3) ? 0u : 0x16000u;
 }
 
-core::Vec3 CompassRose::mbMove() const {
+Gear::Vec3 CompassRose::mbMove() const {
     // 0x1026CC30
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    core::Vec3 local{};
+    Gear::Vec3 local{};
     ai.ACT_NodeMBMoveGet(kit_, 0, puppet_->actions().node(), &local);
-    core::Vec3 out;
+    Gear::Vec3 out;
     ai.OBJ_VecLocalToGlobal(object_, &local, &out);
 
     return out;

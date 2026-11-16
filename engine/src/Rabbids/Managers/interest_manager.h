@@ -31,7 +31,7 @@ public:
 
     // A stimulus (the tree's value, 14 dwords and the cache)
     struct Stimulus {
-        core::Vec3 position;            // dwords 4..6
+        Gear::Vec3 position;            // dwords 4..6
         f32 life = -1;                  // 7: −1 permanent
         f32 radius = 0;                 // 8: the line of sight's
         f32 pathRadius = 0;             // 9
@@ -70,7 +70,7 @@ public:
     // 0x10295490(position, life, radius, path radius, priority, follow, emitter, type, only for):
     // nothing when one of the same emitter and type exists (0x10296000), or without an emitter one
     // at the same position with the same type (0x10295F40)
-    void emit(core::Vec3 position, f32 life, f32 radius, f32 pathRadius, i32 priority, bool follow, OBJ* emitter,
+    void emit(Gear::Vec3 position, f32 life, f32 radius, f32 pathRadius, i32 priority, bool follow, OBJ* emitter,
               u32 type, OBJ* onlyFor);
 
     // 0x10296000: a stimulus of that emitter and type exists
@@ -87,23 +87,23 @@ public:
     void managerUpdate(f32 dt);
 
     // 0x10295AD0: the capacity without the bits of the inhibition zones `position` is in
-    u32 inhibitionMask(u32 capacity, core::Vec3 position) const;
+    u32 inhibitionMask(u32 capacity, Gear::Vec3 position) const;
 
     // 0x102955A0: the stimulus a zombie perceives this frame, into its detector (+0x41C, +0x462,
     // +0x434, +0x438, the entity of its emitter +0x414); `smell` and `audition` divide the
     // distances of the smells and the sounds when compared
-    void select(u32 capacity, OBJRef* zombie, ActorDetector& detector, core::Vec3 position, f32 smell, f32 audition);
+    void select(u32 capacity, OBJRef* zombie, ActorDetector& detector, Gear::Vec3 position, f32 smell, f32 audition);
 
     // 0x102953D0 (an interest point's init): its object listed as a stimulus of type 0x1000 (no life,
     // `radius` both radii, priority 0, no emitter following, `tickets`) in the interest points' list
     // (+0x50), unless that object is listed already (0x10295B80)
-    void pointAdd(OBJ* object, core::Vec3 position, i32 tickets, f32 radius);
+    void pointAdd(OBJ* object, Gear::Vec3 position, i32 tickets, f32 radius);
 
     // 0x10295C80: of the listed points whose object still exists, isn't `exclude` (the one the zombie
     // gave back), has an InterestPoint instance (0x10093290) with tickets left, and whose listed
     // position is within its radius of `at`, the nearest (the first of equals past `<=`: the last
     // that is at most as far): its instance, its listed position into *position; null for none
-    InterestPoint* pointNearest(const core::Vec3& at, core::Vec3* position, const OBJRef* exclude) const;
+    InterestPoint* pointNearest(const Gear::Vec3& at, Gear::Vec3* position, const OBJRef* exclude) const;
 
     // 0x10296360: the first stimulus of that emitter and type has its radii moved a `divisor`th of
     // the way to `radius` and `pathRadius` (at least 0)
@@ -118,7 +118,7 @@ private:
     // +0x40 / +0x44: the inhibition zones (0x20 bytes: position, life, radius, follow, the
     // emitter, the mask)
     struct Zone {
-        core::Vec3 position;
+        Gear::Vec3 position;
         f32 life = -1;
         f32 radius = 0;
         bool follow = false;

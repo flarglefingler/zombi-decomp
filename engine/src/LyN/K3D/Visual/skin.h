@@ -36,7 +36,7 @@ std::vector<u8> boneMap(const Skin& skin, const std::vector<u32>& skeletonHashes
 // M = invBind[k] x owners[k] (row vectors; each row (A.y·B1 + A.x·B0) + A.z·B2, + B3 for the
 // translation). [I] A k past the skeleton's bones (bone 0, or one it lacks: the exe reads past its
 // buffers) gives the identity.
-void paletteBuild(const std::vector<u8>& map, const std::vector<core::Mat4>& invBind,
-                  const std::vector<core::Mat4>& owners, std::vector<f32>& out);
+void paletteBuild(const std::vector<u8>& map, const std::vector<Gear::Mat4>& invBind,
+                  const std::vector<Gear::Mat4>& owners, std::vector<f32>& out);
 
 }  // namespace k3d

@@ -56,7 +56,7 @@ void GameFlow::startScreenUpdate() {
     if (g_AIFunctionTable && g_ai_EngineInterface) {
         std::u16string line = u"/S0.5//jxcyc/Ver. ";
         for (const char* c = g_ai_EngineInterface->versionGet(); c && *c; ++c) line += char16_t(u8(*c));
-        core::Vec3 at{0.5f, 0.9f, 0.0f};
+        Gear::Vec3 at{0.5f, 0.9f, 0.0f};
         g_AIFunctionTable->STR_DisplayViewport_W(line.c_str(), &at, 0x3727C5AC, 0);
     }
 

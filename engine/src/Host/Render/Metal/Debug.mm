@@ -46,7 +46,7 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
                                              options:MTLResourceStorageModeShared];
     std::memset(hits.contents, 0, hits.length);
     FrameUniforms fu{};
-    const core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
+    const Gear::Mat4 proj = Gear::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
     copyMatrix(proj * cam.view(), fu.viewProj);
     setPassViewProj(proj, cam.view());
     id<MTLCommandBuffer> cb = [queue commandBuffer];
@@ -101,10 +101,10 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
     if (particleWorld) {
         std::vector<vfx::ParticleVertex> quads;
         std::vector<vfx::ParticleBatch> batches;
-        const core::Vec3 forward = cam.forward(), right = cam.right();
+        const Gear::Vec3 forward = cam.forward(), right = cam.right();
 
-        particleWorld->build(cam.position, right, core::cross(right, forward), forward, quads, batches);
-        const core::Mat4 vp = proj * cam.view();
+        particleWorld->build(cam.position, right, Gear::cross(right, forward), forward, quads, batches);
+        const Gear::Mat4 vp = proj * cam.view();
         const f32 px = (f32(x) + 0.5f) / f32(w) * 2 - 1, py = 1 - (f32(y) + 0.5f) / f32(h) * 2;
         auto toScreen = [&](const vfx::ParticleVertex& v, f32& sx, f32& sy) {
             const f32 X = v.position[0], Y = v.position[1], Z = v.position[2];
@@ -148,21 +148,21 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
         const DrawItem& d = *all[i].first;
         const GpuMaterial& m = *d.material;
         std::string what =
-            m.sfx ? core::format("SplashRabbids blend %u", m.sfx->p.blendMode)
-                  : core::format("alpha %d blend %u flags %03X", int(m.alpha), m.blendMode, m.forwardFlags);
+            m.sfx ? Gear::format("SplashRabbids blend %u", m.sfx->p.blendMode)
+                  : Gear::format("alpha %d blend %u flags %03X", int(m.alpha), m.blendMode, m.forwardFlags);
 
         what += d.uniforms.lmScale[3] > 0
-                    ? core::format(", %s x%.2f %.2f %.2f + %.2f %.2f %.2f",
+                    ? Gear::format(", %s x%.2f %.2f %.2f + %.2f %.2f %.2f",
                                    d.uniforms.lmScale[3] > 1.5f ? "RNM lightmaps" : "lightmap", d.uniforms.lmScale[0],
                                    d.uniforms.lmScale[1], d.uniforms.lmScale[2], d.uniforms.lmOffset[0],
                                    d.uniforms.lmOffset[1], d.uniforms.lmOffset[2])
                 : d.uniforms.params[0] > 0
-                    ? core::format(", SH %.2f %.2f %.2f", d.uniforms.sh[0], d.uniforms.sh[1], d.uniforms.sh[2])
+                    ? Gear::format(", SH %.2f %.2f %.2f", d.uniforms.sh[0], d.uniforms.sh[1], d.uniforms.sh[2])
                     : std::string(", ambient only");
 
         // its precomputed-light group and the factor this frame scales it by (0x529FF0, 0x5AF630)
         if (d.uniforms.lmScale[3] > 0 || d.uniforms.params[0] > 0)
-            what += core::format(" (precomputed group %u x%.2f)", unsigned(d.precompGroup), precompFactor(d));
+            what += Gear::format(" (precomputed group %u x%.2f)", unsigned(d.precompGroup), precompFactor(d));
         if (d.cull) what += d.cull == 1 ? ", back faces culled" : ", back faces culled (mirrored)";
         if (d.spotShadow) what += d.spotShadow == 1 ? ", spot shadows: depth batch" : ", spot shadows: material";
         LOG_INFO("  %-22s %-40s %-36s layer %d, zList %u, %s, centre %.1f %.1f %.1f r %.1f%s", all[i].second,
@@ -194,7 +194,7 @@ bool Renderer::Impl::ensureCollision() {
                                                                 length:vertices.size() * sizeof(CollisionVertex)
                                                                options:MTLResourceStorageModeShared];
             dynamicCollisionMesh.count = u32(vertices.size());
-            copyMatrix(core::Mat4::identity(), dynamicCollisionMesh.model);
+            copyMatrix(Gear::Mat4::identity(), dynamicCollisionMesh.model);
         }
     }
 
@@ -219,9 +219,9 @@ bool Renderer::Impl::ensureCollision() {
             const cob::Geometry::Element& el = g.elements[e];
             for (u32 t = 0; t < el.triangles.size(); t++) {
                 const auto& tri = el.triangles[t];
-                const core::Vec3 a = g.points[tri[0]], b = g.points[tri[1]], c = g.points[tri[2]];
-                const core::Vec3 local = t < el.normals.size() ? el.normals[t] : core::cross(b - a, c - a);
-                const core::Vec3 n = core::normalize(mth::mulVector(inst.matrix, local));
+                const Gear::Vec3 a = g.points[tri[0]], b = g.points[tri[1]], c = g.points[tri[2]];
+                const Gear::Vec3 local = t < el.normals.size() ? el.normals[t] : Gear::cross(b - a, c - a);
+                const Gear::Vec3 n = Gear::normalize(mth::mulVector(inst.matrix, local));
                 u8 rgb[3] = {255, 150, 40};  // wall
 
                 if (!inst.active) {
@@ -232,7 +232,7 @@ bool Renderer::Impl::ensureCollision() {
                     rgb[0] = 60, rgb[1] = 220, rgb[2] = 90;  // ground
                 }
 
-                for (const core::Vec3& p : {a, b, c})
+                for (const Gear::Vec3& p : {a, b, c})
                     vertices.push_back({{p.x, p.y, p.z}, {rgb[0], rgb[1], rgb[2], 255}});
             }
         }
@@ -298,7 +298,7 @@ bool Renderer::Impl::makeCollisionPipeline() {
 // ZD_NAVMESH_DEPTH=0 draws through everything; by default the scene's depth hides what's behind it
 // (debug.navMesh, navLayer, navDepthTest). Built the first frame it's drawn, and again for another
 // layer or path.
-void Renderer::Impl::setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path) {
+void Renderer::Impl::setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<Gear::Vec3>& path) {
     navMeshes = meshes;
     navPathPoints = path;
     navBuiltLayer = -1;
@@ -311,7 +311,7 @@ bool Renderer::Impl::ensureNavMesh() {
     navActorRevision = actorRevision;
     navBuiltLayer = debug.navLayer;
     const pilot::NavMeshManager* meshes = navMeshes;
-    const std::vector<core::Vec3>& path = navPathPoints;
+    const std::vector<Gear::Vec3>& path = navPathPoints;
     const u32 layer = debug.navLayer;
 
     struct Vertex {
@@ -346,29 +346,29 @@ bool Renderer::Impl::ensureNavMesh() {
 
     // the path as a ribbon 0.1 m wide, 5 cm over its points, and a post at each point
     std::vector<Vertex> lines;
-    auto quad = [&lines](core::Vec3 a, core::Vec3 b, core::Vec3 c, core::Vec3 d) {
-        for (const core::Vec3& p : {a, b, c, a, c, d}) lines.push_back({{p.x, p.y, p.z}, {255, 30, 30, 255}});
+    auto quad = [&lines](Gear::Vec3 a, Gear::Vec3 b, Gear::Vec3 c, Gear::Vec3 d) {
+        for (const Gear::Vec3& p : {a, b, c, a, c, d}) lines.push_back({{p.x, p.y, p.z}, {255, 30, 30, 255}});
     };
 
-    const core::Vec3 lift{0, 0, 0.05f};
+    const Gear::Vec3 lift{0, 0, 0.05f};
     for (size_t i = 0; i < path.size(); i++) {
-        const core::Vec3 a = path[i] + lift;
-        quad(a + core::Vec3{-0.04f, 0, 0}, a + core::Vec3{0.04f, 0, 0}, a + core::Vec3{0.04f, 0, 0.6f},
-             a + core::Vec3{-0.04f, 0, 0.6f});
-        quad(a + core::Vec3{0, -0.04f, 0}, a + core::Vec3{0, 0.04f, 0}, a + core::Vec3{0, 0.04f, 0.6f},
-             a + core::Vec3{0, -0.04f, 0.6f});
+        const Gear::Vec3 a = path[i] + lift;
+        quad(a + Gear::Vec3{-0.04f, 0, 0}, a + Gear::Vec3{0.04f, 0, 0}, a + Gear::Vec3{0.04f, 0, 0.6f},
+             a + Gear::Vec3{-0.04f, 0, 0.6f});
+        quad(a + Gear::Vec3{0, -0.04f, 0}, a + Gear::Vec3{0, 0.04f, 0}, a + Gear::Vec3{0, 0.04f, 0.6f},
+             a + Gear::Vec3{0, -0.04f, 0.6f});
         if (i + 1 < path.size()) {
-            const core::Vec3 b = path[i + 1] + lift;
-            core::Vec3 side{-(b.y - a.y), b.x - a.x, 0};
-            const f32 l = core::length(side);
+            const Gear::Vec3 b = path[i + 1] + lift;
+            Gear::Vec3 side{-(b.y - a.y), b.x - a.x, 0};
+            const f32 l = Gear::length(side);
 
-            side = l > 0 ? side * (0.05f / l) : core::Vec3{0.05f, 0, 0};
+            side = l > 0 ? side * (0.05f / l) : Gear::Vec3{0.05f, 0, 0};
             quad(a - side, b - side, b + side, a + side);
         }
     }
 
     if (!makeCollisionPipeline()) return false;
-    const core::Mat4 identity;
+    const Gear::Mat4 identity;
     auto upload = [&](const std::vector<Vertex>& data, CollisionMesh* out) {
         out->count = u32(data.size());
         out->vertices = data.empty() ? nil
@@ -396,7 +396,7 @@ void Renderer::Impl::encodeNavMesh(id<MTLCommandBuffer> cb, MTLRenderPassDescrip
     p.depthAttachment.loadAction = MTLLoadActionLoad;
     p.depthAttachment.storeAction = MTLStoreActionStore;  // kept for a pick after the frame
     id<MTLRenderCommandEncoder> enc = beginPass(cb, p, "debug: navmesh");
-    const core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
+    const Gear::Mat4 proj = Gear::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
     setPassViewProj(proj, cam.view());
     [enc setRenderPipelineState:collisionPipeline];
     [enc setCullMode:MTLCullModeNone];
@@ -437,7 +437,7 @@ void Renderer::Impl::encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescr
     p.depthAttachment.loadAction = MTLLoadActionLoad;
     p.depthAttachment.storeAction = MTLStoreActionStore;  // kept for a pick after the frame
     id<MTLRenderCommandEncoder> enc = beginPass(cb, p, "debug: collision");
-    const core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
+    const Gear::Mat4 proj = Gear::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
     setPassViewProj(proj, cam.view());
     [enc setRenderPipelineState:collisionPipeline];
     [enc setDepthStencilState:debug.collision == 1 ? collisionDepthTest : collisionDepthAlways];

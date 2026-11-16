@@ -18,7 +18,7 @@ namespace rabbids {
 // 1e−7; the joint's axes go through that rotation (0x102FF480) and the joints after it with their
 // positions about the joint's. A pass ends the solve when the end is then within `tolerance` of the
 // target. Only the target's position is read.
-inline void chainSolve(core::Mat4* chain, int n, const core::Mat4& target, int iterations, f32 tolerance) {
+inline void chainSolve(Gear::Mat4* chain, int n, const Gear::Mat4& target, int iterations, f32 tolerance) {
     const f32 tx = target.m[12], ty = target.m[13], tz = target.m[14];
     while (0 < iterations) {
         for (int j = 0; j < n - 1; j++) {
@@ -52,7 +52,7 @@ inline void chainSolve(core::Mat4* chain, int n, const core::Mat4& target, int i
 
             if (!(1e-07f < std::fabs(s))) continue;
             const f32 k = 1.0f / s;
-            const core::Mat4 rotation = axisRotation({ax * k, ay * k, az * k}, std::asin(s));
+            const Gear::Mat4 rotation = axisRotation({ax * k, ay * k, az * k}, std::asin(s));
             const f32* R = rotation.m;
 
             // The joint's axes through R; its position (zeroed for the product, R has none) kept

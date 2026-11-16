@@ -42,7 +42,7 @@ private:
     bool walkIn(f32 dt);
 
     // The walk-in's teleport branch: the sweeps and the placement at the frame's point
-    void teleport(core::Mat4& frame);
+    void teleport(Gear::Mat4& frame);
 
     i32 state_ = 0;                          // +8: 0 the walk-in, 1 the action, 2 done
     f32 waitTrace_ = 0;                      // (ZD_LOOT_TRACE: the time since the wait's last line)
@@ -51,7 +51,7 @@ private:
     i32 generic_ = -1;                       // +0x14: the generic action asked for
     bool viewMode_ = false;                  // +0x18: the view mode 2 set (signal list 1009)
     f32 timer_ = 0;                          // +0x1C: the walk-in's time left
-    core::Mat4 start_;                       // +0x20: the puppet's matrix at the start
+    Gear::Mat4 start_;                       // +0x20: the puppet's matrix at the start
 };
 
 // Behaviour 0x35 (vtable 0x1031ABAC, made by 0x100D89E0; prio 5, channels 0x01, blocked 0x00): the

@@ -85,7 +85,7 @@ void SlibAi::emitterRegister(OBJ* object, u32 bone) {
     system_->keyedWarm(o, bone, o->ref());
 }
 
-void SlibAi::instancePosSet(i32 instance, const core::Vec3* position) {
+void SlibAi::instancePosSet(i32 instance, const Gear::Vec3* position) {
     // 0xC32C10: the instance's position (its vt+0x1C), which ends its following of an object (0x5D58A0 clears the
     // position object, 0x5C8370 the keyed probe)
     if (!system_ || !position) return;
@@ -120,7 +120,7 @@ const SnkBank* SlibAi::bankMerge(const SnkBank* target, const SnkBank* source, u
     return reinterpret_cast<const SnkBank*>(mergedBanks_.back().get());
 }
 
-void SlibAi::listenerPositionSet(u32 listener, const core::Vec3* position) {
+void SlibAi::listenerPositionSet(u32 listener, const Gear::Vec3* position) {
     // 0xC333E0 -> 0x5E1010 (listener below 16). [I] SLib's +0x1808 taken as set
     if (listener >= 16 || !position) return;
     listeners_[listener].position = *position;
@@ -173,7 +173,7 @@ void SlibAi::update() {
 
     // 0x5D6220: the place of the instance's position object (0x5CD8E0: its bone's, when it has the bone)
     for (const Following& f : following_) {
-        core::Vec3 where;
+        Gear::Vec3 where;
         if (system_->objectPoint(f.object, f.bone, where)) system_->followPosition(f.instance, where);  // else it stays
     }
 }

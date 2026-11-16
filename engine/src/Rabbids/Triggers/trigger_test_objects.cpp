@@ -241,7 +241,7 @@ struct PivotInBV {
 
 // 0x10033AC0: one of the zone object's first five ZDE modifiers (OBJ_MDFGet 0x13) applies (MDF_IsApply)
 // and holds the point (ZDE_OverlapBvPos)
-bool inZone(OBJ* bv, core::Vec3 at) {
+bool inZone(OBJ* bv, Gear::Vec3 at) {
     for (i64 i = 0; i < 5; i++) {
         MDF* z = g_AIFunctionTable->OBJ_MDFGet(bv, 0x13, i);
         if (z && g_AIFunctionTable->MDF_IsApply(z) != 0 && g_AIFunctionTable->ZDE_OverlapBvPos(z, &at) != 0)
@@ -353,7 +353,7 @@ i32 actorPivotInBV(ai::Model*, const reflx::MethodParams* p) {
             if (Player* player = players->player(slot); player && player->state == 0 && player->actor)
                 if (Puppet* puppet = player->actor->puppet() ? player->actor->puppet()->puppetOfKind(0) : nullptr;
                     puppet && puppet->object && zone) {
-                    const core::Vec3 pos = puppet->object->posGet();
+                    const Gear::Vec3 pos = puppet->object->posGet();
                     inside = inZone(zone, pos);
                 }
 

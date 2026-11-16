@@ -15,7 +15,7 @@
 namespace rabbids {
 
 namespace {
-constexpr core::Vec3 kUp{0, 0, 1};  // DAT_1035C0E8
+constexpr Gear::Vec3 kUp{0, 0, 1};  // DAT_1035C0E8
 constexpr i32 kMaterialSwitch = 4;  // the Material switch variable (Variables_SWITCH.sva)
 }  // namespace
 
@@ -102,7 +102,7 @@ void Puppet::footstepPlay(i32 type) {
     // others) and the walk (5), crawl (0x13) or scuff (4) item of the kit of rank 0 (the merged
     // voice kit, whose bank holds them), nothing for the others
     const i32 actorType = actor_ ? actor_->type() : -1;
-    core::Vec3 pos{};
+    Gear::Vec3 pos{};
     i32 item = -1;
 
     if (actorType == 0x15) {
@@ -180,7 +180,7 @@ void Puppet::footstepPlay(i32 type) {
     surfaceSoundPlay(item, pos, 0);
 }
 
-void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
+void Puppet::surfaceSoundPlay(i32 item, Gear::Vec3& pos, i32 kitRank) {
     // Puppet 0x10274760
     i32 m;
     const f32 depth = waterDepth();  // +0x294 (+0x28C: in water)
@@ -188,8 +188,8 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
         // The GMatManager's ray from 0.3 m up, straight down (it starts at 0.8 m and ends 0.7 m
         // below the feet), the puppet's own bodies ignored; no surface (0 Generique, or no hit)
         // keeps the last one
-        const core::Vec3 dir{kUp.x * -1.0f, kUp.y * -1.0f, kUp.z * -1.0f};
-        const core::Vec3 start{pos.x + kUp.x * 0.3f, pos.y + kUp.y * 0.3f, pos.z + kUp.z * 0.3f};
+        const Gear::Vec3 dir{kUp.x * -1.0f, kUp.y * -1.0f, kUp.z * -1.0f};
+        const Gear::Vec3 start{pos.x + kUp.x * 0.3f, pos.y + kUp.y * 0.3f, pos.z + kUp.z * 0.3f};
         OBJ* hitObject = nullptr;
         const GMatManager* gmat = GMatManager::instance();
 
@@ -242,7 +242,7 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
     }
 
     if (spawn) {
-        core::Mat4 at = core::Mat4::identity();
+        Gear::Mat4 at = Gear::Mat4::identity();
         at.m[12] = pos.x;
         at.m[13] = pos.y;
         at.m[14] = pos.z;

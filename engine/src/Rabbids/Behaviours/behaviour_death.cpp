@@ -27,7 +27,7 @@ void BehaviourDeath::enter(bool) {
     state_ = 0;
     f0C_ = -1;
     scannerCamera_ = nullptr;
-    jammerCamera_ = core::Mat4{};
+    jammerCamera_ = Gear::Mat4{};
     owner_->deathStart();  // vt+0x1A8
     started_ = false;
 
@@ -160,7 +160,7 @@ bool BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
 
         // 0x10273DD0 uses SKL_GlobalGet, not the owner-space
         // 0x10273E90 helper. A missing bone leaves the identity frame.
-        core::Mat4 frame;
+        Gear::Mat4 frame;
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         if (ai.SKL_BoneExists(puppet->skeleton(), i64(i32(0x9FD413BF))) != 0)
             ai.SKL_GlobalGet(puppet->skeleton(), i64(i32(0x9FD413BF)), &frame);
@@ -176,16 +176,16 @@ bool BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
                 CamModeParams params;
                 params.camMode = 3;
                 params.angle = matrixAngles(frame);
-                params.offset = core::Vec3{frame.m[12], frame.m[13], frame.m[14]} - actor.puppet()->object->posGet();
+                params.offset = Gear::Vec3{frame.m[12], frame.m[13], frame.m[14]} - actor.puppet()->object->posGet();
                 camera->thirdPersonRequest(params);
             } else {
                 camera->globalFrameSet(frame, true);
             }
 
-            core::Mat4 torch = frame;
-            const core::Vec3 offset = jammer.jammerTorchOffset();
-            const core::Vec3 rotations = jammer.jammerTorchRotations();
-            const core::Vec3 position = torch.transformPoint(offset);
+            Gear::Mat4 torch = frame;
+            const Gear::Vec3 offset = jammer.jammerTorchOffset();
+            const Gear::Vec3 rotations = jammer.jammerTorchRotations();
+            const Gear::Vec3 position = torch.transformPoint(offset);
 
             torch.m[12] = position.x;
             torch.m[13] = position.y;

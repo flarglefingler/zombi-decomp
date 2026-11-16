@@ -19,7 +19,7 @@ namespace {
 u32 bits(const std::string& hex) { return u32(std::strtoul(hex.c_str(), nullptr, 16)); }
 f32 asFloat(const std::string& hex) { return std::bit_cast<f32>(bits(hex)); }
 u32 bitsOf(f32 v) { return std::bit_cast<u32>(v); }
-core::Vec3 readVec(const std::vector<std::string>& t, size_t at) {
+Gear::Vec3 readVec(const std::vector<std::string>& t, size_t at) {
     return {asFloat(t[at]), asFloat(t[at + 1]), asFloat(t[at + 2])};
 }
 
@@ -103,13 +103,13 @@ int reaperCheck(const char* file) {
         } else if (t[0] == "w") {
             // w a b c centre radius velocity | hit [time quantity points]: Wml::FindIntersection (0xBBA750) as the DYN calls it
             sweeps++;
-            const core::Vec3 a = readVec(t, 1), b = readVec(t, 4), c = readVec(t, 7), centre = readVec(t, 10),
+            const Gear::Vec3 a = readVec(t, 1), b = readVec(t, 4), c = readVec(t, 7), centre = readVec(t, 10),
                              velocity = readVec(t, 14);
             const mth::wml::Triangle triangle{a, {b.x - a.x, b.y - a.y, b.z - a.z}, {c.x - a.x, c.y - a.y, c.z - a.z}};
             const mth::wml::Sphere sphere{centre, asFloat(t[13])};
             f32 time = 0;
             int quantity = 0;
-            core::Vec3 points[6];
+            Gear::Vec3 points[6];
             const bool hit = mth::wml::findIntersection(triangle, {0, 0, 0}, sphere, velocity, time, 3.4028222e+38f,
                                                         quantity, points);
             const bool wantHit = t[18] == "1";
@@ -138,7 +138,7 @@ int reaperCheck(const char* file) {
         } else if (t[0] == "c") {
             cases++;
             const u32 element = u32(std::stoul(t[1])), triangle = u32(std::stoul(t[2]));
-            const core::Vec3 start = readVec(t, 3), dirA = readVec(t, 6), dirB = readVec(t, 9);
+            const Gear::Vec3 start = readVec(t, 3), dirA = readVec(t, 6), dirB = readVec(t, 9);
             size_t i = 12;
             cob::ReaperParams p;
 
@@ -159,14 +159,14 @@ int reaperCheck(const char* file) {
             p.maxIterations = bits(t[i++]);
             i++;  // "|"
             const u32 wantRet = bits(t[i++]);
-            const core::Vec3 wantPoint = readVec(t, i), wantNormal = readVec(t, i + 3), wantNext = readVec(t, i + 6);
+            const Gear::Vec3 wantPoint = readVec(t, i), wantNormal = readVec(t, i + 3), wantNext = readVec(t, i + 6);
             i += 9;
             const u32 wantElement = bits(t[i++]), wantTriangle = bits(t[i++]);
             cob::ReaperResult r;
             const u32 ret =
                 cob::reaperStartOnDynCol(mesh.matrix, start, dirA, dirB, mesh.geometry, element, triangle, p, r);
 
-            const auto same = [](core::Vec3 a, core::Vec3 b) {
+            const auto same = [](Gear::Vec3 a, Gear::Vec3 b) {
                 return bitsOf(a.x) == bitsOf(b.x) && bitsOf(a.y) == bitsOf(b.y) && bitsOf(a.z) == bitsOf(b.z);
             };
 

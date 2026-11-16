@@ -11,14 +11,14 @@ namespace snd {
 
 namespace {
 
-core::Vec3 readVec3(res::Reader& r) { return {r.readF32(), r.readF32(), r.readF32()}; }
+Gear::Vec3 readVec3(res::Reader& r) { return {r.readF32(), r.readF32(), r.readF32()}; }
 
 // 0x835F40: tag 1's bind-space tree, one node: a box (0x548740: min, max, centre, then a 4-byte stream
 // operation), a u16 count of vertex indices and that many u16s, then a u16 count of children and each child
 // node in turn. Each node is a 0x30-byte object (0x835E00) with room for two children (+0x24, +0x28) before
 // its index list (+0x2C): a third would overwrite the list's pointer, so the loader rejects it.
 std::shared_ptr<const BindTreeNode> readBindTree(res::Reader& r, unsigned depth = 0) {
-    if (depth > 64) throw core::LoadError("bind-space tree too deep");
+    if (depth > 64) throw Gear::LoadError("bind-space tree too deep");
     auto node = std::make_shared<BindTreeNode>();
     node->min = readVec3(r);
     node->max = readVec3(r);
@@ -27,7 +27,7 @@ std::shared_ptr<const BindTreeNode> readBindTree(res::Reader& r, unsigned depth 
     const u16 indices = r.readU16();
     for (u16 i = 0; i < indices; i++) node->vertices.push_back(r.readU16());
     const u16 children = r.readU16();
-    if (children > 2) throw core::LoadError("bind-space tree node with more than two children");
+    if (children > 2) throw Gear::LoadError("bind-space tree node with more than two children");
     for (u16 i = 0; i < children; i++) node->child[i] = readBindTree(r, depth + 1);
 
     return node;
@@ -37,7 +37,7 @@ std::shared_ptr<const BindTreeNode> readBindTree(res::Reader& r, unsigned depth 
 void readBindShape(res::Reader& r, SoundField::Bind& b) {
     const u32 version = r.readU32();
     if (version < 6 || version >= 10)
-        throw core::LoadError(core::format("bind shape version %u not supported", version));
+        throw Gear::LoadError(Gear::format("bind shape version %u not supported", version));
     b.hasShape = true;
     b.aslotVersion = version;
 
@@ -87,7 +87,7 @@ void readBindShape(res::Reader& r, SoundField::Bind& b) {
                 b.midFraction[1] = r.readF32();
                 break;
             default:
-                throw core::LoadError(core::format("bind shape tag %u not supported", tag));
+                throw Gear::LoadError(Gear::format("bind shape tag %u not supported", tag));
         }
     }
 

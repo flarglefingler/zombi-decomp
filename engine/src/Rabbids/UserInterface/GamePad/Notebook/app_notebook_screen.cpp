@@ -158,7 +158,7 @@ void APPNotebook::pointerSend() const {
     // (0x10196D20) over the book's frame, on 684 × 384 (0x101CF1A0 / 0x101CF200 with 0), from its centre
     f32 x = 0, y = 0;
     if (controller_ && (controller_->touchFlags() & 0x10)) {
-        const core::Vec3 p = controller_->touchScreen();
+        const Gear::Vec3 p = controller_->touchScreen();
         x = (p.x - 0.09953161f) / 0.80093676f;
         y = (p.y - 0.10000001f) / 0.8000001f;
     }

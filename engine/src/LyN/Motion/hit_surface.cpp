@@ -88,7 +88,7 @@ std::shared_ptr<const std::vector<u32>> loadSurfaceSounds(const big::Library& li
         u32 id = 0;
         try {
             auto bytes = library.read(mta);
-            if (!bytes) throw core::LoadError("not in any archive");
+            if (!bytes) throw Gear::LoadError("not in any archive");
             id = k3d::parseMaterial(res::Resource(std::move(*bytes))).soundTypeId;  // MAT_SoundTypeIdGet (+0x20)
         } catch (const std::exception& e) {
             LOG_WARN("motion: material %08X (%s): %s", mta, library.nameOf(mta).c_str(), e.what());
@@ -100,7 +100,7 @@ std::shared_ptr<const std::vector<u32>> loadSurfaceSounds(const big::Library& li
     std::shared_ptr<std::vector<u32>> list;
     try {
         auto bytes = library.read(matKey);
-        if (!bytes) throw core::LoadError("not in any archive");
+        if (!bytes) throw Gear::LoadError("not in any archive");
         list = std::make_shared<std::vector<u32>>();
         for (u32 mta : k3d::parseMaterialList(res::Resource(std::move(*bytes)))) list->push_back(soundOf(mta));
     } catch (const std::exception& e) {

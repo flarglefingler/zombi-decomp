@@ -23,8 +23,8 @@ public:
     i32 bindCurrentGet(MDF* field, u32 layer) override;
     f32 progressionGet(MDF* field, u32 layer) override;
     void bindOpenSet(MDF* field, u32 layer, i32 bind, f32 level) override;
-    i32 bindFind(MDF* field, u32 layer, const core::Vec3* point, f32 height) override;
-    i32 areaFind(MDF* field, u32 layer, const core::Vec3* point) override;
+    i32 bindFind(MDF* field, u32 layer, const Gear::Vec3* point, f32 height) override;
+    i32 areaFind(MDF* field, u32 layer, const Gear::Vec3* point) override;
 
 private:
     SoundWorld* world_ = nullptr;

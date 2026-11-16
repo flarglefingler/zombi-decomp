@@ -26,8 +26,8 @@ public:
     void promptShow(bool show) override;                                  // +0x58 (0x1017B6E0)
     f32 pointHeight() const override { return 0.6f; }                     // +0x60 (0x1017B830)
     f32 approachSpeedRatio() const override { return -1.0f; }             // +0x64 (0x100F6530)
-    const core::Vec3& direction() const override { return frameY_; }      // +0x6C (0x1017B850): +0x110
-    const core::Vec3& point() const override { return frameT_; }          // +0x70 (0x1017B840): +0x130
+    const Gear::Vec3& direction() const override { return frameY_; }      // +0x6C (0x1017B850): +0x110
+    const Gear::Vec3& point() const override { return frameT_; }          // +0x70 (0x1017B840): +0x130
     f32 range() const override { return m_Range; }                         // +0x7C (0x1017B870)
     f32 angle() const override { return angle_; }                         // +0x80 (0x10179B10)
     f32 allowedAngle() const override { return allowedAngle_; }           // +0x84 (0x1017B810)
@@ -57,7 +57,7 @@ private:
     bool m_InteractionOnlyInZDE = false;        // +0xE4 m_InteractionOnlyInZDE
     StringStruct m_Text;             // +0xE8 m_Text
     Player* player_ = nullptr;   // +0xFC
-    core::Vec3 frameX_, frameY_, frameZ_, frameT_;  // +0x100, +0x110, +0x120, +0x130
+    Gear::Vec3 frameX_, frameY_, frameZ_, frameT_;  // +0x100, +0x110, +0x120, +0x130
     MDF* zoneF_ = nullptr;       // +0x140: the zone with ID 0xF
     f32 allowedAngleInit_ = 0;      // +0x144: m_AllowedAngle as the file has it
     f32 angleInit_ = 0;             // +0x148: m_Angle as the file has it

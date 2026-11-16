@@ -58,7 +58,7 @@ public:
     // vt+0x48 (0x7DDEB0 -> 0x4D31B0): with a binding, its matrix (+0x00, the skeleton's object's,
     // which the skinned draw takes instead of the instance's, 0x51A490), its position (+0x40) and
     // the skeleton's buffer (+0x58).
-    void skinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) override;
+    void skinPlace(const Gear::Mat4& world, Gear::Vec3 position, skl::Modifier& skeleton) override;
 
     // vt+0xA0 (0x6375C0, MDF_ControlRenderSet's change while the object renders): vt+0x40(1), the
     // item registered again or taken out by the render flag.
@@ -119,8 +119,8 @@ public:
     // (+0x58: the skeleton's owner matrices) bone `rank` and its matrix (+0x00, the skeleton's
     // object's). False without a binding; [I] a rank past the skeleton's bones (the exe reads past
     // the buffer) answers the identity.
-    const core::Mat4& matrix() const { return matrix_; }
-    bool bindingBone(i32 rank, core::Mat4& bone, core::Mat4& matrix) const;
+    const Gear::Mat4& matrix() const { return matrix_; }
+    bool bindingBone(i32 rank, Gear::Mat4& bone, Gear::Mat4& matrix) const;
 
     // Tools: the skeleton its skin binding draws with (+0xB0's +0x58), null without a binding
     const skl::Modifier* skinSkeleton() const { return binding_ ? binding_->skeleton : nullptr; }
@@ -165,7 +165,7 @@ private:
     RenderMesh::Volume storedVolume_;  // the visual's +0x10
     RenderMesh::Volume volume_;        // vi +0x60
     u32 volumeBone_ = 0;               // the bone it was moved into (0: none)
-    core::Mat4 matrix_;                // vi +0x20 (flag 2)
+    Gear::Mat4 matrix_;                // vi +0x20 (flag 2)
     u8 dynamicState_ = 0;              // vi +0x70 (flag 8)
     std::shared_ptr<VisualShData> shData_ = std::make_shared<VisualShData>();  // 0x5ADC90 -> 0x5AE200
     u32 drawMask_ = 0;                 // vi +0x18
@@ -176,8 +176,8 @@ private:
     SectorList sectors_;               // the sectors it's registered in
     struct Binding {                   // vi +0xB0
         std::vector<u8> map;           // +0x54: per skin bone, the skeleton bone's index - 1
-        core::Mat4 matrix;             // +0x00
-        core::Vec3 position;           // +0x40
+        Gear::Mat4 matrix;             // +0x00
+        Gear::Vec3 position;           // +0x40
         skl::Modifier* skeleton = nullptr;  // +0x58 (its matrix buffer), +0x5C (its inverse bind poses)
     };
 

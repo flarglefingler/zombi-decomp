@@ -40,12 +40,12 @@ void SnfInterface::bindOpenSet(MDF* field, u32 layer, i32 bind, f32 level) {
     if (world_ && key) world_->bindOpenSet(key, layer, bind, level);
 }
 
-i32 SnfInterface::bindFind(MDF* field, u32 layer, const core::Vec3* point, f32 height) {
+i32 SnfInterface::bindFind(MDF* field, u32 layer, const Gear::Vec3* point, f32 height) {
     const u32 key = fieldObject(field);
     return world_ && key && point ? world_->bindFind(key, layer, *point, height) : -1;
 }
 
-i32 SnfInterface::areaFind(MDF* field, u32 layer, const core::Vec3* point) {
+i32 SnfInterface::areaFind(MDF* field, u32 layer, const Gear::Vec3* point) {
     const u32 key = fieldObject(field);
     return world_ && key && point ? world_->areaFind(key, layer, *point) : -1;
 }

@@ -10,7 +10,7 @@
 namespace rabbids {
 
 namespace {
-constexpr core::Vec3 kDown{-0.0f, -0.0f, -1.0f};  // DAT_1035C0E8 with its signs flipped
+constexpr Gear::Vec3 kDown{-0.0f, -0.0f, -1.0f};  // DAT_1035C0E8 with its signs flipped
 constexpr i32 kMaterialSwitch = 4;                // the Material switch variable
 constexpr i32 kLandingShake = 0xC;                // 0x100DB575: the camera kit's landing action
 constexpr i32 kLandingShakeChannel = 2;
@@ -37,7 +37,7 @@ void PlayableActor::landing(f32 dt) {
 
     // 0x100DB340: before the ground transition, the actor's current position updates the
     // engine's applied-sector list (ABI 1788, 0x6C9820 -> 0x602340).
-    const core::Vec3 actorPos = object->posGet();
+    const Gear::Vec3 actorPos = object->posGet();
     applySectorCount_ =
         u32(g_AIFunctionTable->ViD_SectoUpdateApply(&actorPos, 8, 0, applySectors_.data(), applySectorCount_));
     if (onGround == inAir_) {
@@ -46,7 +46,7 @@ void PlayableActor::landing(f32 dt) {
             airTime_ = 0;
         } else {
             OBJ* hitObject = nullptr;
-            const core::Vec3 pos = object->posGet();
+            const Gear::Vec3 pos = object->posGet();
             const GMatManager* gmat = GMatManager::instance();
 
             m = gmat ? i32(gmat->groundRay(pos, kDown, first->object, &hitObject, nullptr)) : 0;

@@ -38,8 +38,8 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
     if (resource.version() != 0x24) return {};  // the shipped Bink event lists; 0x70C200
     const auto data = resource.data();
     if (data.size() < 12) return {};
-    const u32 trackCount = core::readU32(data.data());
-    if (!trackCount || trackCount > 1024 || !(core::readF32(data.data() + 8) > 0)) return {};
+    const u32 trackCount = Gear::readU32(data.data());
+    if (!trackCount || trackCount > 1024 || !(Gear::readF32(data.data() + 8) > 0)) return {};
 
     // 0x70C200 reads tracks sequentially through 0x791590. The common 27-byte
     // header and 32-byte editor tail are 0x790E40; type 24 uses 0x796680,
@@ -57,35 +57,35 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
     // 0x7AC550 reads a CHUK archive: 16-byte header and the low 31 bits of
     // its size word at +8. The high bit is the archive's storage flag.
     auto chunk = [&]() -> bool {
-        if (pos + 16 > data.size() || core::readU32(data.data() + pos) != 0x4348554b) return false;
-        return skip(16u + (core::readU32(data.data() + pos + 8) & 0x7fffffffu));
+        if (pos + 16 > data.size() || Gear::readU32(data.data() + pos) != 0x4348554b) return false;
+        return skip(16u + (Gear::readU32(data.data() + pos + 8) & 0x7fffffffu));
     };
     for (u32 index = 0; index < trackCount; ++index) {
         if (pos + 27 > data.size()) return {};
         const size_t start = pos;
-        const u16 count = core::readU16(data.data() + pos + 4);
+        const u16 count = Gear::readU16(data.data() + pos + 4);
         const u8 type = data[pos + 6];
 
         // 0x70C200 serializes this as u16_NumEvents with no 256-cue cap;
         // the evacuation's Shot55 CINA alone has 294 camera cues.
         headers.push_back({start, count, type, {}});
         EventTrackRef& track = headers.back().track;
-        track.objectIndex = core::readU32(data.data() + start);
+        track.objectIndex = Gear::readU32(data.data() + start);
         track.type = type;
         track.specFlags = data[start + 7];
-        track.flags = core::readU16(data.data() + start + 8);
-        track.channel = core::readU32(data.data() + start + 10);
+        track.flags = Gear::readU16(data.data() + start + 8);
+        track.channel = Gear::readU32(data.data() + start + 10);
         track.skeleton = data[start + 14];
-        track.modifier = core::readU32(data.data() + start + 15);
-        track.param1 = core::readU32(data.data() + start + 19);
-        track.param2 = core::readU32(data.data() + start + 23);
+        track.modifier = Gear::readU32(data.data() + start + 15);
+        track.param1 = Gear::readU32(data.data() + start + 19);
+        track.param2 = Gear::readU32(data.data() + start + 23);
         pos += 27;
         u32 frame = 0;
 
         for (u16 i = 0; i < count; ++i) {
             if (pos + 4 > data.size()) return {};  // 0x839230 flags and delay
-            const u16 flags = core::readU16(data.data() + pos);
-            const u16 delay = core::readU16(data.data() + pos + 2);
+            const u16 flags = Gear::readU16(data.data() + pos);
+            const u16 delay = Gear::readU16(data.data() + pos + 2);
             pos += 4;
             EventCueRef cue;
             cue.flags = flags;
@@ -94,7 +94,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
             switch (type) {
                 case 1: {  // 0x839340: word count includes its own first word
                     if (pos + 4 > data.size()) return {};
-                    const u32 words = core::readU32(data.data() + pos);
+                    const u32 words = Gear::readU32(data.data() + pos);
                     if (words > 65536 || !skip(4u + size_t(words ? words - 1 : 0) * 4u)) return {};
                     break;
                 }
@@ -103,8 +103,8 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                 case 4: { // 0x83DAF0 / 0x83F3F0 / 0x840160: value and control points
                     if (flags & 0x20) {
                         if (pos + 8 > data.size()) return {};
-                        const u32 pointType = core::readU32(data.data() + pos);
-                        const u32 points = core::readU32(data.data() + pos + 4);
+                        const u32 pointType = Gear::readU32(data.data() + pos);
+                        const u32 points = Gear::readU32(data.data() + pos + 4);
                         if (pointType > 4 || points > 4096) return {};
 
                         // 0x858B80: type, point count, Vec3 points, then one
@@ -125,7 +125,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                     break;
                 case 20: { // 0x843CA0: snapshot may carry an offset transform
                     if (pos + 12 > data.size()) return {};
-                    const u32 snapshotFlags = core::readU32(data.data() + pos + 8);
+                    const u32 snapshotFlags = Gear::readU32(data.data() + pos + 8);
                     if (!skip(12)) return {};
                     if ((snapshotFlags & 1) && !skip(0x90)) return {}; // 0x51A400
 
@@ -141,11 +141,11 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                     break;
                 case 12: { // 0x845750 / 0x844160: camera type and interpolation
                     if (pos + 2 > data.size()) return {};
-                    u16 cameraType = core::readU16(data.data() + pos);
+                    u16 cameraType = Gear::readU16(data.data() + pos);
                     pos += 2;
                     if (cameraType == 0xffff) {
                         if (pos + 6 > data.size()) return {};
-                        cameraType = core::readU16(data.data() + pos + 4);
+                        cameraType = Gear::readU16(data.data() + pos + 4);
                         pos += 6;  // version and camType
                     }
 
@@ -161,8 +161,8 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                             // 0x844160 -> 0x858B80 / 0x8588E0.
                             if (flags & 0x20) {
                                 if (pos + 8 > data.size()) return {};
-                                const u32 pointType = core::readU32(data.data() + pos);
-                                const u32 points = core::readU32(data.data() + pos + 4);
+                                const u32 pointType = Gear::readU32(data.data() + pos);
+                                const u32 points = Gear::readU32(data.data() + pos + 4);
                                 if (pointType > 4 || points > 4096) return {};
                                 const u32 timeKeys = points < 3 ? 0 : (points - 2) / 3;
                                 if (!skip(8u + size_t(points) * 12u + size_t(timeKeys) * 4u)) return {};
@@ -175,20 +175,20 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                             // order type 2's camera shake is 0x7A3210;
                             // order type 1's attached camera is 0x7A2440.
                             if (pos + 12 > data.size()) return {};
-                            const u32 orderType = core::readU32(data.data() + pos + 8);
+                            const u32 orderType = Gear::readU32(data.data() + pos + 8);
                             pos += 12;
                             if (pos + 4 > data.size()) return {};
-                            const u32 orderVersion = core::readU32(data.data() + pos);
+                            const u32 orderVersion = Gear::readU32(data.data() + pos);
                             if (orderType == 2) {
                                 if (!skip(orderVersion > 1 ? 48 : 44)) return {};
                             } else if (orderType == 1) {
                                 if (pos + 16 > data.size()) return {};
-                                const u32 orderFrame = core::readU32(data.data() + pos + 12);
+                                const u32 orderFrame = Gear::readU32(data.data() + pos + 12);
                                 pos += 16; // version, owner, channel, frame
                                 if ((orderFrame != 0 || orderVersion < 2) && !skip(12)) return {};
                                 if (pos + 5 > data.size()) return {};
                                 pos += 1; // 0x7A2440's byte parameter
-                                const u32 hasBlendCurve = core::readU32(data.data() + pos);
+                                const u32 hasBlendCurve = Gear::readU32(data.data() + pos);
                                 if (!skip(4) || hasBlendCurve) return {}; // 0xB61080
                                 if (orderVersion > 2 && !skip(4)) return {};
                             } else
@@ -202,7 +202,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                 case 13: { // 0x83C970: animation action and playback speed
                     if (pos + 1 > data.size()) return {};
                     const u8 mark = data[pos++];
-                    const u32 version = mark == 0xff && pos + 4 <= data.size() ? core::readU32(data.data() + pos) : 0;
+                    const u32 version = mark == 0xff && pos + 4 <= data.size() ? Gear::readU32(data.data() + pos) : 0;
                     if (mark == 0xff) pos += 4;
                     if (version > 4) return {};
                     if (version < 4 && mark == 0xff && !skip(1)) return {};
@@ -239,7 +239,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
         if (type == 21) {
             // 0x8415D0: metadata version/flags followed by its CHUK stock.
             // The 19 shipped Bink lists all use version 2 here.
-            if (pos + 8 > data.size() || core::readU32(data.data() + pos) != 2) return {};
+            if (pos + 8 > data.size() || Gear::readU32(data.data() + pos) != 2) return {};
             pos += 8;
             if (!chunk()) return {};
         } else if (type == 24) {
@@ -260,8 +260,8 @@ std::optional<EventTimeline> parseEventTimeline(const res::Resource& resource) {
     const auto headers = trackHeaders(resource);
     if (headers.empty()) return std::nullopt;
     EventTimeline result;
-    result.flags = core::readU32(resource.data().data() + 4);
-    result.frameDelay = core::readF32(resource.data().data() + 8);
+    result.flags = Gear::readU32(resource.data().data() + 4);
+    result.frameDelay = Gear::readF32(resource.data().data() + 8);
     result.tracks.reserve(headers.size());
     for (const TrackHeader& header : headers) result.tracks.push_back(header.track);
 
@@ -272,14 +272,14 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
     const auto data = list.data();
     const size_t p = cue.payload;
     if (p > data.size() || cue.payloadSize > data.size() - p || cue.payloadSize < 9 ||
-        core::readU16(data.data() + p) != 0xffff || core::readU32(data.data() + p + 2) != 1)
+        Gear::readU16(data.data() + p) != 0xffff || Gear::readU32(data.data() + p + 2) != 1)
         return std::nullopt;
 
     // 0x845750: type zero has no order payload; the last key of each of the
     // nine shipped camera CINA tracks is this terminal cue.
-    if (core::readU16(data.data() + p + 6) == 0) return std::nullopt;
-    if (cue.payloadSize < 94 || core::readU16(data.data() + p + 6) != 1 ||
-        core::readU32(data.data() + p + 9) != 0xffffffff || core::readU32(data.data() + p + 13) != 2 ||
+    if (Gear::readU16(data.data() + p + 6) == 0) return std::nullopt;
+    if (cue.payloadSize < 94 || Gear::readU16(data.data() + p + 6) != 1 ||
+        Gear::readU32(data.data() + p + 9) != 0xffffffff || Gear::readU32(data.data() + p + 13) != 2 ||
         data[p + 17] != 0)
         return std::nullopt;
     EventCameraValue value;
@@ -292,32 +292,32 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
     f32* angles[] = {&value.rotationDegrees.x, &value.rotationDegrees.y, &value.rotationDegrees.z};
     for (size_t axis = 0; axis < 3; ++axis) {
         const size_t at = p + 18 + axis * 16;
-        value.rotationType[axis] = core::readU32(data.data() + at);
+        value.rotationType[axis] = Gear::readU32(data.data() + at);
         if (value.rotationType[axis] < 1 || value.rotationType[axis] > 3) return std::nullopt;
-        *angles[axis] = core::readF32(data.data() + at + 4);
-        value.rotationParam0[axis] = core::readF32(data.data() + at + 8);
-        value.rotationParam1[axis] = core::readF32(data.data() + at + 12);
+        *angles[axis] = Gear::readF32(data.data() + at + 4);
+        value.rotationParam0[axis] = Gear::readF32(data.data() + at + 8);
+        value.rotationParam1[axis] = Gear::readF32(data.data() + at + 12);
     }
 
-    value.position = {core::readF32(data.data() + p + 66), core::readF32(data.data() + p + 70),
-                      core::readF32(data.data() + p + 74)};
-    value.focal = core::readF32(data.data() + p + 78);
-    value.focalType = core::readU32(data.data() + p + 82);
+    value.position = {Gear::readF32(data.data() + p + 66), Gear::readF32(data.data() + p + 70),
+                      Gear::readF32(data.data() + p + 74)};
+    value.focal = Gear::readF32(data.data() + p + 78);
+    value.focalType = Gear::readU32(data.data() + p + 82);
     if (value.focalType < 1 || value.focalType > 3) return std::nullopt;
-    value.focalParam0 = core::readF32(data.data() + p + 86);
-    value.focalParam1 = core::readF32(data.data() + p + 90);
+    value.focalParam0 = Gear::readF32(data.data() + p + 86);
+    value.focalParam1 = Gear::readF32(data.data() + p + 90);
     if (cue.flags & 0x20) {
         // 0x844160 -> 0x858B80: the interpolation point list follows the
         // fixed 94-byte order. CineEVT_CAM01-02 carries type 2 with two
         // Vec3 handles for 0x858630's cubic camera path.
         if (cue.payloadSize < 102) return std::nullopt;
-        value.translationSplineType = core::readU32(data.data() + p + 94);
-        const u32 count = core::readU32(data.data() + p + 98);
+        value.translationSplineType = Gear::readU32(data.data() + p + 94);
+        const u32 count = Gear::readU32(data.data() + p + 98);
         if (count > 4096 || cue.payloadSize < 102 + size_t(count) * 12) return std::nullopt;
         value.translationControls.reserve(count);
         for (u32 i = 0; i < count; ++i) {
             const u8* q = data.data() + p + 102 + i * 12;
-            value.translationControls.push_back({core::readF32(q), core::readF32(q + 4), core::readF32(q + 8)});
+            value.translationControls.push_back({Gear::readF32(q), Gear::readF32(q + 4), Gear::readF32(q + 8)});
         }
     }
 
@@ -330,7 +330,7 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
     const auto headers = trackHeaders(resource);
 
     if (headers.empty()) return found;
-    const f32 frameDelay = core::readF32(data.data() + 8);
+    const f32 frameDelay = Gear::readF32(data.data() + 8);
 
     // The video serializer is 0x796680; each cue is 0x7965D0. Verify the
     // resolved clip keys as well as the common header before accepting it.
@@ -341,17 +341,17 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
         const size_t events = start + 27;
         const size_t metadata = events + size_t(count) * 12;
         if (metadata + 12 > data.size()) continue;
-        const u32 targetStored = core::readU32(data.data() + metadata);
+        const u32 targetStored = Gear::readU32(data.data() + metadata);
         const u32 targetKey = resource.keyAt(metadata, targetStored);
-        const u32 fullScreen = core::readU32(data.data() + metadata + 4);
-        const u32 videoTarget = core::readU32(data.data() + metadata + 8);
+        const u32 fullScreen = Gear::readU32(data.data() + metadata + 4);
+        const u32 videoTarget = Gear::readU32(data.data() + metadata + 8);
 
         if (fullScreen > 1 || (targetKey && !hasExtension(library.nameOf(targetKey), ".tex"))) continue;
 
         EventVideoTrack track;
         track.trackIndex = u32(index);
-        track.objectIndex = core::readU32(data.data() + start);
-        track.flags = core::readU16(data.data() + start + 8);
+        track.objectIndex = Gear::readU32(data.data() + start);
+        track.flags = Gear::readU16(data.data() + start + 8);
         track.fullScreen = fullScreen != 0;
         track.targetKey = targetKey;
         track.videoTarget = videoTarget;
@@ -362,7 +362,7 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
 
         for (u16 i = 0; i < count; ++i) {
             const size_t event = events + size_t(i) * 12;
-            const u32 stored = core::readU32(data.data() + event + 4);
+            const u32 stored = Gear::readU32(data.data() + event + 4);
             const u32 clipKey = resource.keyAt(event + 4, stored);
 
             if (clipKey && !hasExtension(library.nameOf(clipKey), ".bik")) {
@@ -371,8 +371,8 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
             }
 
             if (clipKey) hasBink = true;
-            track.cues.push_back({clipKey, frame, core::readU16(data.data() + event)});
-            frame += core::readU16(data.data() + event + 2);
+            track.cues.push_back({clipKey, frame, Gear::readU16(data.data() + event)});
+            frame += Gear::readU16(data.data() + event + 2);
         }
 
         if (!valid || !hasBink) continue;
@@ -389,7 +389,7 @@ std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& resource
     const auto headers = trackHeaders(resource);
 
     if (headers.empty()) return found;
-    const f32 frameDelay = core::readF32(data.data() + 8);
+    const f32 frameDelay = Gear::readF32(data.data() + 8);
     for (size_t index = 0; index < headers.size(); ++index) {
         const auto& [start, count, type, trackRef] = headers[index];
         (void)trackRef;
@@ -400,24 +400,24 @@ std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& resource
             continue;
         EventSoundTrack track;
         track.trackIndex = u32(index);
-        track.objectIndex = core::readU32(data.data() + start);
-        track.flags = core::readU16(data.data() + start + 8);
+        track.objectIndex = Gear::readU32(data.data() + start);
+        track.flags = Gear::readU16(data.data() + start + 8);
         track.frameDelay = frameDelay;
         u32 frame = 0;
         bool valid = true;
         for (u16 i = 0; i < count; ++i) {
             const size_t event = events + size_t(i) * 12;
-            const u32 stored = core::readU32(data.data() + event + 4);
+            const u32 stored = Gear::readU32(data.data() + event + 4);
             const u32 key = resource.keyAt(event + 4, stored);
-            const u32 slibType = core::readU32(data.data() + event + 8);
+            const u32 slibType = Gear::readU32(data.data() + event + 8);
 
             if (key && library.nameOf(key).empty()) {
                 valid = false;
                 break;
             }
 
-            track.cues.push_back({key, frame, slibType ? slibType : 10, core::readU16(data.data() + event)});
-            frame += core::readU16(data.data() + event + 2);
+            track.cues.push_back({key, frame, slibType ? slibType : 10, Gear::readU16(data.data() + event)});
+            frame += Gear::readU16(data.data() + event + 2);
         }
 
         if (valid) {
@@ -435,7 +435,7 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
     const auto headers = trackHeaders(resource);
 
     if (headers.empty()) return found;
-    const f32 frameDelay = core::readF32(data.data() + 8);
+    const f32 frameDelay = Gear::readF32(data.data() + 8);
     for (size_t index = 0; index < headers.size(); ++index) {
         const auto& [start, count, type, trackRef] = headers[index];
         (void)trackRef;
@@ -445,8 +445,8 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
         EventScriptTrack track;
 
         track.trackIndex = u32(index);
-        track.objectIndex = core::readU32(data.data() + start);
-        track.flags = core::readU16(data.data() + start + 8);
+        track.objectIndex = Gear::readU32(data.data() + start);
+        track.flags = Gear::readU16(data.data() + start + 8);
         track.frameDelay = frameDelay;
         u32 frame = 0;
         bool valid = true;
@@ -456,9 +456,9 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
                 break;
             }
 
-            const u16 flags = core::readU16(data.data() + cursor);
-            const u16 delay = core::readU16(data.data() + cursor + 2);
-            const u32 words = core::readU32(data.data() + cursor + 4);
+            const u16 flags = Gear::readU16(data.data() + cursor);
+            const u16 delay = Gear::readU16(data.data() + cursor + 2);
+            const u32 words = Gear::readU32(data.data() + cursor + 4);
 
             cursor += 8;
 
@@ -475,7 +475,7 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
             cue.flags = flags;
             cue.words.reserve(words ? words - 1 : 0);
             for (u32 j = 1; j < words; ++j) {
-                cue.words.push_back(core::readU32(data.data() + cursor));
+                cue.words.push_back(Gear::readU32(data.data() + cursor));
                 cursor += 4;
             }
 
@@ -551,20 +551,20 @@ std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
         if (words.size() == kPattern.size()) {
             for (size_t i = 0; i < kPattern.size(); i++)
                 if (i != 4 && i != 6 && i != 8 && words[i] != kPattern[i]) return std::nullopt;
-            spin.step += core::Vec3{asFloat(words[4]), asFloat(words[6]), asFloat(words[8])};
+            spin.step += Gear::Vec3{asFloat(words[4]), asFloat(words[6]), asFloat(words[8])};
         } else if (words.size() == kPatternOne.size()) {
             for (size_t i = 0; i < kPatternOne.size(); i++)
                 if (i != 4 && i != 5 && words[i] != kPatternOne[i]) return std::nullopt;
             const f32 angle = asFloat(words[4]);
             switch (words[5]) {
                 case 0x1BC2FFFF:
-                    spin.step += core::Vec3{angle, 0, 0};
+                    spin.step += Gear::Vec3{angle, 0, 0};
                     break;  // OBJ_RotateLocalX
                 case 0x1BC3FFFF:
-                    spin.step += core::Vec3{0, angle, 0};
+                    spin.step += Gear::Vec3{0, angle, 0};
                     break;  // OBJ_RotateLocalY
                 case 0x1BC4FFFF:
-                    spin.step += core::Vec3{0, 0, angle};
+                    spin.step += Gear::Vec3{0, 0, angle};
                     break;  // OBJ_RotateLocalZ
                 default:
                     return std::nullopt;

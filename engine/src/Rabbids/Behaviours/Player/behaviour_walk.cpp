@@ -20,7 +20,7 @@ i32 BehaviourWalk::update(f32 dt, bool abort) {
     // Moving faster than m_FoleyWalkFirstMoveSpeed (compared with the squared speed) while armed:
     // item 69 (PC_Fol_Walk_FirstMove) through vt+0x98, and the first-person puppet (vt+0x94(1))
     // steps on its next frame; at or below it, re-armed once m_FoleyWalkFirstMoveTime has passed
-    const core::Vec3 v = a.moveVelocity();  // +0x864
+    const Gear::Vec3 v = a.moveVelocity();  // +0x864
     const f32 v2 = (v.y * v.y + v.x * v.x) + v.z * v.z;
     if (v2 < a.firstMoveSpeed() || v2 == a.firstMoveSpeed()) {
         if (a.firstMoveTime() <= firstMoveTimer_ && firstMoveTimer_ != a.firstMoveTime()) firstMoveTimer_ = -1.0f;

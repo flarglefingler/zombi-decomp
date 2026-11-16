@@ -35,7 +35,7 @@ u32 scalarSize(u32 type) {
         case 0x35:
             return 16;
         default:
-            throw core::LoadError(core::format("reflection: unregistered scalar type %X", type));
+            throw Gear::LoadError(Gear::format("reflection: unregistered scalar type %X", type));
     }
 }
 
@@ -59,7 +59,7 @@ std::vector<u8> stringBytes(const Node& value) {
     size_t units = 0;
     if (value.value.size() >= 4) {
         const size_t available = (value.value.size() - 4) / stride;
-        const size_t length = std::min<size_t>(core::readU32(value.value.data()), available);
+        const size_t length = std::min<size_t>(Gear::readU32(value.value.data()), available);
         while (units < length) {
             const size_t p = 4 + units * stride;
             if (value.value[p] == 0 && (stride == 1 || value.value[p + 1] == 0)) break;
@@ -76,7 +76,7 @@ std::vector<u8> stringBytes(const Node& value) {
 
 Node IdentifiableServices::construct(u32 classHash) const {
     const auto* record = classes_.record(classHash);
-    if (!record) throw core::LoadError(core::format("reflection: unregistered record %08X", classHash));
+    if (!record) throw Gear::LoadError(Gear::format("reflection: unregistered record %08X", classHash));
     Node value;
     value.hash = classHash;
     value.type = 0x20;
@@ -116,7 +116,7 @@ Node IdentifiableServices::construct(u32 classHash) const {
 
 Node IdentifiableServices::writeClass(const Node& value, u32 classHash, u32 kind, u8 mask) const {
     const auto* record = classes_.record(classHash);
-    if (!record) throw core::LoadError(core::format("reflection: unregistered record %08X", classHash));
+    if (!record) throw Gear::LoadError(Gear::format("reflection: unregistered record %08X", classHash));
     Node output;
     output.hash = classHash;
     output.type = 0x20;
@@ -157,7 +157,7 @@ Node IdentifiableServices::writeClass(const Node& value, u32 classHash, u32 kind
         } else if (outputField.type == 0x33 || outputField.type == 0x34) {
             outputField.value = stringBytes(outputField);
         } else if (outputField.value.size() != scalarSize(outputField.type)) {
-            throw core::LoadError(core::format("reflection: invalid scalar size for %s.%s", record->name.c_str(),
+            throw Gear::LoadError(Gear::format("reflection: invalid scalar size for %s.%s", record->name.c_str(),
                                                descriptor.name.c_str()));
         }
 
@@ -185,7 +185,7 @@ void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) 
         auto output = std::find_if(target.children.begin(), target.children.end(),
                                    [&](const Node& n) { return n.hash == input.hash; });
 
-        if (output == target.children.end()) throw core::LoadError("reflection: unconstructed record");
+        if (output == target.children.end()) throw Gear::LoadError("reflection: unconstructed record");
         const u32 kind = (descriptor >> 10) & 0x3FF;
         if (kind != ((definition.type >> 10) & 0x3FF)) continue;
         const u32 type = definition.type & 0x3FF;
@@ -218,13 +218,13 @@ void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) 
             const size_t count = definition.fixedCount ? definition.fixedCount : input.elements.size();
             const size_t stride = scalarSize(type);
             if (input.value.size() != input.elements.size() * stride)
-                throw core::LoadError("reflection: scalar array size mismatch");
+                throw Gear::LoadError("reflection: scalar array size mismatch");
             resizeArray(*output, count, stride);
             std::copy_n(input.value.begin(), std::min(count, input.elements.size()) * stride, output->value.begin());
         } else if (type == 0x33 || type == 0x34) {
             output->value = stringBytes(input);
         } else {
-            if (input.value.size() != scalarSize(type)) throw core::LoadError("reflection: invalid scalar size");
+            if (input.value.size() != scalarSize(type)) throw Gear::LoadError("reflection: invalid scalar size");
             output->value = input.value;
         }
     }

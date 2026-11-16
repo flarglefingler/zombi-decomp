@@ -14,7 +14,7 @@ MicroConfig parseMicroConfig(const res::Resource& resource) {
     const u32 head = r.readU32();
     const u32 version = head & 0xFFFF0000u;
 
-    if (version != 0x10080000u) throw core::LoadError(core::format(".mic version %#x", head >> 16));
+    if (version != 0x10080000u) throw Gear::LoadError(Gear::format(".mic version %#x", head >> 16));
     MicroConfig config;
     config.micros.resize(head & 0xFFFF);
     for (;;) {
@@ -23,7 +23,7 @@ MicroConfig parseMicroConfig(const res::Resource& resource) {
         switch (tag) {
             case 0x10000: {
                 const u32 index = r.readU32();
-                if (index >= config.micros.size()) throw core::LoadError(".mic: micro past the count");
+                if (index >= config.micros.size()) throw Gear::LoadError(".mic: micro past the count");
                 MicroDef& def = config.micros[index];
                 def.id = r.readU32();
                 def.level = i32(r.readU32());                   // m_microLevel
@@ -36,7 +36,7 @@ MicroConfig parseMicroConfig(const res::Resource& resource) {
                 const u32 inserts = r.readU32();                // u_InsertNb
                 for (u32 i = 0; i < inserts; i++) {
                     const u32 type = r.readU32();
-                    if (type != 1) throw core::LoadError(core::format(".mic: micro insert type %u", type));
+                    if (type != 1) throw Gear::LoadError(Gear::format(".mic: micro insert type %u", type));
                     r.readU32();                                // 0x5F7440: a version
                     auto key = [&] {
                         const size_t at = r.pos();
@@ -68,7 +68,7 @@ MicroConfig parseMicroConfig(const res::Resource& resource) {
                 r.skip(2);
                 break;
             default:
-                throw core::LoadError(core::format(".mic: tag %#x", tag));
+                throw Gear::LoadError(Gear::format(".mic: tag %#x", tag));
         }
     }
 

@@ -8,7 +8,7 @@
 #include <string>
 #include <unistd.h>
 
-namespace core {
+namespace Gear {
 
 namespace {
 std::string offlineFolder;
@@ -49,4 +49,4 @@ void installFatalHandler() {
     });
 }
 
-}  // namespace core
+}  // namespace Gear

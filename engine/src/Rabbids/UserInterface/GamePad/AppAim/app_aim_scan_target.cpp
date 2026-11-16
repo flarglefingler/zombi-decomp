@@ -84,7 +84,7 @@ i32 tagFrame(const MiniMap* minimap, OBJ* object, const ScannerPickable* p) {
 
 }  // namespace
 
-bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const core::Vec3& player, u32* inCircle) {
+bool APPAim::targetTest(f32 dt, const Target& c, const Gear::Vec3& camera, const Gear::Vec3& player, u32* inCircle) {
     // 0x101D8B20
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -120,7 +120,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     // 0x101E0000 toward the player (an animal's own, 0x1004EA90 / 0x10181990),
     // m_minDistance with m_overrideMinDistance, and a loot callback's
     // animated parts out of the sight ray (0x10093150, 0x10177860)
-    core::Vec3 pos;
+    Gear::Vec3 pos;
     std::vector<OBJ*> lootParts;
     Puppet* zombiePuppet = instanceOf<Puppet>(obj);
     const bool zombie = zombiePuppet && p && type == ScannerPickable::kZombie;  // (+0xE)
@@ -132,7 +132,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         if (const AI_InteractiveObjectCallback* l = instanceOf<AI_InteractiveObjectCallback>(obj))
             l->partObjectsGet(lootParts);
     } else {
-        core::Mat4 m;
+        Gear::Mat4 m;
         zombiePuppet->boneMatrixGet(kSpine1, &m);
         pos = {m.m[12] + m.m[0] * 0.2f, m.m[13] + m.m[1] * 0.2f, m.m[14] + m.m[2] * 0.2f};
     }
@@ -142,7 +142,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
 
     // On screen: its distance from the centre; within the validation circle (+0x14C, + its hysteresis
     // for the one being scanned), unless another is being scanned
-    core::Vec3 s;
+    Gear::Vec3 s;
     ai.CAM_View3Dto2D(0, &pos, &s);
     const f32 sy = s.y - 0.5f, sx = s.x - 0.5f;
     const bool behind = s.z < 0.0f;
@@ -154,7 +154,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     if (screen < radius) circle = !scanningObj || scanningObj == obj;
 
     // In reach: within the range (an objective's: outside its circle's radius − 1 for icon 1, else always)
-    const core::Vec3 d{pos.x - player.x, pos.y - player.y, pos.z - player.z};
+    const Gear::Vec3 d{pos.x - player.x, pos.y - player.y, pos.z - player.z};
     const f32 dist2 = d.y * d.y + d.x * d.x + d.z * d.z;
     if (type != ScannerPickable::kMiniMapObjective) {
         if (range2 < dist2 || dist2 == range2) return false;
@@ -176,7 +176,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         physics::Interface& phys = *g_physics_Interface;
         physics::QueryParams* q = phys.queryParamsNew();  // 0x1003C1C0
         physics::Ray* r = phys.rayNew();
-        const core::Vec3 delta{pos.x - camera.x, pos.y - camera.y, pos.z - camera.z};
+        const Gear::Vec3 delta{pos.x - camera.x, pos.y - camera.y, pos.z - camera.z};
 
         r->set(&camera, &delta);
         q->ignoreObject(obj);
@@ -215,7 +215,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         if (!visible) return false;
     }
 
-    core::Vec3 s2;
+    Gear::Vec3 s2;
     ai.CAM_View3Dto2D(0, &pos, &s2);
     if (s2.z < 0.0f) return false;
 

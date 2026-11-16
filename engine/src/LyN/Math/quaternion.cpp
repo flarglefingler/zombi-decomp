@@ -33,9 +33,9 @@ Quat slerp(Quat a, Quat b, f32 t) {
     return q;
 }
 
-core::Mat4 quatMatrix(Quat q) {
+Gear::Mat4 quatMatrix(Quat q) {
     const f32 x = q.x, y = q.y, z = q.z, w = q.w;
-    core::Mat4 m;
+    Gear::Mat4 m;
     m.at(0, 0) = 1 - 2 * (y * y + z * z);
     m.at(0, 1) = 2 * (x * y - z * w);
     m.at(0, 2) = 2 * (x * z + y * w);
@@ -49,7 +49,7 @@ core::Mat4 quatMatrix(Quat q) {
     return m;
 }
 
-Quat matrixQuat(const core::Mat4& m) {
+Quat matrixQuat(const Gear::Mat4& m) {
     const f32 x = m.at(0, 0), y = m.at(1, 1), z = m.at(2, 2);
     Quat q{};
     if (x + y + z > 0) {
@@ -78,7 +78,7 @@ Quat matrixQuat(const core::Mat4& m) {
     return q;
 }
 
-Quat eulerQuaternion(core::Vec3 degrees) {
+Quat eulerQuaternion(Gear::Vec3 degrees) {
     constexpr f32 halfRadians = 0.017453292f * 0.5f;
     const f32 sx = std::sin(degrees.x * halfRadians), cx = std::cos(degrees.x * halfRadians);
     const f32 sy = std::sin(degrees.y * halfRadians), cy = std::cos(degrees.y * halfRadians);

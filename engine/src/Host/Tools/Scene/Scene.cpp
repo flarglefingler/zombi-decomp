@@ -19,7 +19,7 @@
 #include "World/WorldGroup.h"
 
 int main(int argc, char** argv) {
-    core::installFatalHandler();
+    Gear::installFatalHandler();
     if (argc < 3) {
         std::fprintf(stderr, "usage: zd_scene <Data dir> <world key hex>...\n");
         return 2;
@@ -83,7 +83,7 @@ int main(int argc, char** argv) {
                     std::string s;
 
                     for (u8 i = 0; i < p.sectors.count; i++)
-                        s += core::format("%s%u", i ? "," : "", p.sectors.sector[i]);
+                        s += Gear::format("%s%u", i ? "," : "", p.sectors.sector[i]);
                     return std::make_pair(s.empty() ? std::string("0") : s, p.outside);
                 };
 
@@ -139,7 +139,7 @@ int main(int argc, char** argv) {
         const auto census = [&](const k3d::DrawInstance& inst, const char* where) {
             if (!inst.lightmapRnmKeys[0]) return;
             instances++;
-            const core::Vec3 at = inst.transform.transformPoint({});
+            const Gear::Vec3 at = inst.transform.transformPoint({});
             std::printf("rnm %-6s %-44s vii %-32s at %.1f %.1f %.1f  RNM %s %s %s\n", where,
                         lib.nameOf(inst.objectKey).c_str(), lib.nameOf(inst.viiKey).c_str(), at.x, at.y, at.z,
                         lib.nameOf(inst.lightmapKey).c_str(), lib.nameOf(inst.lightmapRnmKeys[0]).c_str(),
@@ -300,7 +300,7 @@ int main(int argc, char** argv) {
 
     // the probe clouds with their precomputed-light groups (the influence's +0x39)
     std::string clouds = scene.probeClouds.empty() ? "no" : "yes, groups";
-    for (const auto& c : scene.probeClouds) clouds += core::format(" %u", unsigned(c.light->shGroup));
+    for (const auto& c : scene.probeClouds) clouds += Gear::format(" %u", unsigned(c.light->shGroup));
     std::printf("lights %zu (omni %zu, spot %zu, box %zu, env %zu, area %zu), casting shadows %zu, bake-only %zu; "
                 "probe cloud %s, instances with SH %zu\n",
                 scene.lights.size(), byType[0], byType[4], byType[5], byType[6] + byType[7] + byType[8], byType[14],
@@ -311,7 +311,7 @@ int main(int argc, char** argv) {
             auto c = L.rgb();
             std::string sectors;
 
-            for (u8 i = 0; i < l.sectors.count; i++) sectors += core::format("%s%u", i ? "," : "", l.sectors.sector[i]);
+            for (u8 i = 0; i < l.sectors.count; i++) sectors += Gear::format("%s%u", i ? "," : "", l.sectors.sector[i]);
             std::printf(
                 "  %-28s type %2u flags %08X pos %7.2f %7.2f %6.2f dir %5.2f %5.2f %5.2f rgb %.2f %.2f %.2f x%.2f "
                 "near %.2f far %.2f cone %.2f-%.2f nAtt %.2f shadow lod %.2f shaft %.2f %.2f %.2f sectors %s "
@@ -363,7 +363,7 @@ int main(int argc, char** argv) {
                     post.remapEnabled ? "on" : "off", assets.library().nameOf(post.remapCurves[3]).c_str(),
                     post.saturation, post.noise, rp.params.boxNear[0], rp.params.boxNear[1], rp.params.boxNear[2],
                     rp.params.boxFar[0], rp.params.boxFar[1], rp.params.boxFar[2]);
-        const core::Mat4& t = rp.transform;
+        const Gear::Mat4& t = rp.transform;
         std::printf(
             "  transform: x axis %.2f %.2f %.2f, y axis %.2f %.2f %.2f, z axis %.2f %.2f %.2f, origin %.2f %.2f %.2f\n",
             t.m[0], t.m[1], t.m[2], t.m[4], t.m[5], t.m[6], t.m[8], t.m[9], t.m[10], t.m[12], t.m[13], t.m[14]);
@@ -371,17 +371,17 @@ int main(int argc, char** argv) {
 
     // ZD_PROBE="x,y,z": the instances whose world bounds contain the point, with their materials.
     if (const char* probe = std::getenv("ZD_PROBE")) {
-        core::Vec3 p{};
+        Gear::Vec3 p{};
         std::sscanf(probe, "%f,%f,%f", &p.x, &p.y, &p.z);
         const auto& lib = assets.library();
         for (const auto& inst : scene.instances) {
             auto mesh = assets.mesh(inst.meshKey);
-            core::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+            Gear::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
             for (int i = 0; i < 8; i++) {
-                core::Vec3 c{(i & 1) ? mesh->render.boundsMax.x : mesh->render.boundsMin.x,
+                Gear::Vec3 c{(i & 1) ? mesh->render.boundsMax.x : mesh->render.boundsMin.x,
                              (i & 2) ? mesh->render.boundsMax.y : mesh->render.boundsMin.y,
                              (i & 4) ? mesh->render.boundsMax.z : mesh->render.boundsMin.z};
-                core::Vec3 w = inst.transform.transformPoint(c);
+                Gear::Vec3 w = inst.transform.transformPoint(c);
 
                 lo = {std::min(lo.x, w.x), std::min(lo.y, w.y), std::min(lo.z, w.z)};
                 hi = {std::max(hi.x, w.x), std::max(hi.y, w.y), std::max(hi.z, w.z)};
@@ -453,7 +453,7 @@ int main(int argc, char** argv) {
                         f.flare->elements.size(), f.flare->boxMin[0], f.flare->boxMin[1], f.flare->boxMin[2],
                         f.flare->boxMax[0], f.flare->boxMax[1], f.flare->boxMax[2]);
             {
-                const core::Mat4& t = f.transform;
+                const Gear::Mat4& t = f.transform;
                 auto len = [&](int c) {
                     return std::sqrt(t.m[c * 4] * t.m[c * 4] + t.m[c * 4 + 1] * t.m[c * 4 + 1] +
                                      t.m[c * 4 + 2] * t.m[c * 4 + 2]);
@@ -494,7 +494,7 @@ int main(int argc, char** argv) {
                 if (!splash && m->layers.size() < 2) continue;
                 const std::string obj = lib.nameOf(inst.objectKey), mat = lib.nameOf(inst.partMaterials[p]);
                 if (!all && obj.find(filter) == std::string::npos && mat.find(filter) == std::string::npos) continue;
-                core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
+                Gear::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
                 std::printf("%-40s %-36s at %7.1f %7.1f %6.1f%s%s\n", obj.c_str(), mat.c_str(), c.x, c.y, c.z,
                             mesh->render.hasColor ? "" : " (no vertex colours)", inst.lightmapKey ? " (lightmap)" : "");
                 for (const auto& l : m->layers) {
@@ -554,15 +554,15 @@ int main(int argc, char** argv) {
             std::string obj = lib.nameOf(inst.objectKey), mesh = lib.nameOf(inst.meshKey);
             if (obj.find(find) == std::string::npos && mesh.find(find) == std::string::npos) continue;
             auto m = assets.mesh(inst.meshKey);
-            core::Vec3 c = inst.transform.transformPoint((m->render.boundsMin + m->render.boundsMax) * 0.5f);
-            const core::Mat4& t = inst.transform;
+            Gear::Vec3 c = inst.transform.transformPoint((m->render.boundsMin + m->render.boundsMax) * 0.5f);
+            const Gear::Mat4& t = inst.transform;
             const f32 sx = std::sqrt(t.m[0] * t.m[0] + t.m[1] * t.m[1] + t.m[2] * t.m[2]);
             const f32 sy = std::sqrt(t.m[4] * t.m[4] + t.m[5] * t.m[5] + t.m[6] * t.m[6]);
             const f32 sz = std::sqrt(t.m[8] * t.m[8] + t.m[9] * t.m[9] + t.m[10] * t.m[10]);
             std::string sectors;
 
             for (u8 i = 0; i < inst.sectors.count; i++)
-                sectors += core::format("%s%u", i ? "," : "", inst.sectors.sector[i]);
+                sectors += Gear::format("%s%u", i ? "," : "", inst.sectors.sector[i]);
             std::printf(
                 "found %-44s %-40s at %7.1f %7.1f %6.1f scale %.2f %.2f %.2f draw mask %08X flags %X zList %u viewports %08X sectors %s\n",
                 obj.c_str(), mesh.c_str(), c.x, c.y, c.z, sx, sy, sz, inst.drawMask, inst.instanceFlags, inst.zList,
@@ -615,17 +615,17 @@ int main(int argc, char** argv) {
         f32 x = 0, y = 0, z = 0, yaw = 0, pitch = 0, fov = 60, aspect = 16.0f / 9.0f;
         std::sscanf(sc, "%f,%f,%f,%f,%f,%f,%f", &x, &y, &z, &yaw, &pitch, &fov, &aspect);
         const f32 k = 3.14159265f / 180.0f;
-        const core::Vec3 eye{x, y, z};
-        const core::Vec3 fwd{std::cos(pitch * k) * std::cos(yaw * k), std::cos(pitch * k) * std::sin(yaw * k),
+        const Gear::Vec3 eye{x, y, z};
+        const Gear::Vec3 fwd{std::cos(pitch * k) * std::cos(yaw * k), std::cos(pitch * k) * std::sin(yaw * k),
                              std::sin(pitch * k)};
-        const core::Mat4 vp =
-            core::Mat4::perspective(fov * k, aspect, 0.05f, 3000.0f) * core::Mat4::lookAt(eye, eye + fwd, {0, 0, 1});
+        const Gear::Mat4 vp =
+            Gear::Mat4::perspective(fov * k, aspect, 0.05f, 3000.0f) * Gear::Mat4::lookAt(eye, eye + fwd, {0, 0, 1});
         k3d::SectorView view;
         k3d::SectorCamera cam = k3d::SectorCamera::fromViewProj(vp, eye, 0.05f, 3000.0f);
         k3d::OcclusionView occlusion;
 
         if (scene.sectors.occluderCount() > 0 && !std::getenv("ZD_NO_OCCLUDERS")) {
-            const core::Vec3 rt = core::normalize(core::cross(fwd, {0, 0, 1})), up = core::cross(rt, fwd);
+            const Gear::Vec3 rt = Gear::normalize(Gear::cross(fwd, {0, 0, 1})), up = Gear::cross(rt, fwd);
             const f32 e[3] = {eye.x, eye.y, eye.z}, r[3] = {rt.x, rt.y, rt.z}, u[3] = {up.x, up.y, up.z},
                       f[3] = {fwd.x, fwd.y, fwd.z};
 
@@ -648,13 +648,13 @@ int main(int argc, char** argv) {
                 if (!inst.sectors.contains(u16(s))) continue;
                 in++;
                 auto m = assets.mesh(inst.meshKey);
-                const core::Vec3 c = inst.transform.transformPoint((m->render.boundsMin + m->render.boundsMax) * 0.5f);
+                const Gear::Vec3 c = inst.transform.transformPoint((m->render.boundsMin + m->render.boundsMax) * 0.5f);
                 f32 r2 = 0;
 
                 for (const auto& v : m->render.vertices) {
-                    const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} -
+                    const Gear::Vec3 d = Gear::Vec3{v.position[0], v.position[1], v.position[2]} -
                                          (m->render.boundsMin + m->render.boundsMax) * 0.5f;
-                    r2 = std::max(r2, core::dot(d, d));
+                    r2 = std::max(r2, Gear::dot(d, d));
                 }
 
                 k3d::SectorList only;
@@ -669,12 +669,12 @@ int main(int argc, char** argv) {
         size_t drawn = 0;
         for (const auto& inst : scene.instances) {
             auto m = assets.mesh(inst.meshKey);
-            const core::Vec3 lc = (m->render.boundsMin + m->render.boundsMax) * 0.5f;
+            const Gear::Vec3 lc = (m->render.boundsMin + m->render.boundsMax) * 0.5f;
             f32 r2 = 0;
 
             for (const auto& v : m->render.vertices) {
-                const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} - lc;
-                r2 = std::max(r2, core::dot(d, d));
+                const Gear::Vec3 d = Gear::Vec3{v.position[0], v.position[1], v.position[2]} - lc;
+                r2 = std::max(r2, Gear::dot(d, d));
             }
 
             drawn += view.accepts(inst.sectors, inst.transform.transformPoint(lc), std::sqrt(r2));
@@ -686,7 +686,7 @@ int main(int argc, char** argv) {
         for (const auto& l : scene.lights) {
             if (view.sees(l.sectors)) continue;
             std::string sectors;
-            for (u8 i = 0; i < l.sectors.count; i++) sectors += core::format("%s%u", i ? "," : "", l.sectors.sector[i]);
+            for (u8 i = 0; i < l.sectors.count; i++) sectors += Gear::format("%s%u", i ? "," : "", l.sectors.sector[i]);
             std::printf("  light left out: %-36s type %2u at %7.2f %7.2f %6.2f far %.2f, sectors %s\n",
                         assets.library().nameOf(l.objectKey).c_str(), unsigned(l.light->type), l.position.x,
                         l.position.y, l.position.z, l.light->farRadius, sectors.c_str());
@@ -707,7 +707,7 @@ int main(int argc, char** argv) {
                 std::printf("t");
                 for (int k = 0; k < 3; k++) {
                     const auto& p = v[m->render.indices[i + k]].position;
-                    const core::Vec3 w = inst.transform.transformPoint({p[0], p[1], p[2]});
+                    const Gear::Vec3 w = inst.transform.transformPoint({p[0], p[1], p[2]});
                     std::printf(" %.5f %.5f %.5f", w.x, w.y, w.z);
                 }
 
@@ -735,7 +735,7 @@ int main(int argc, char** argv) {
                     hi = std::max(hi, a);
                 }
 
-                core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
+                Gear::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
                 std::printf("decal %-40s %-36s at %7.1f %7.1f %6.1f, vertex alpha %.2f-%.2f%s\n",
                             lib.nameOf(inst.objectKey).c_str(), lib.nameOf(inst.partMaterials[p]).c_str(), c.x, c.y,
                             c.z, lo, hi, mesh->render.hasColor ? "" : " (no colours)");

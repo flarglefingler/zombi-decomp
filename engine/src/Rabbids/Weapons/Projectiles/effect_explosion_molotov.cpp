@@ -18,15 +18,15 @@ void Effect_Explosion::state7Enter() {
     const auto& ai = *g_AIFunctionTable;
     if (weaponType_ == 0x52) {
         fallTo_ = fallDelta_ = {};
-        core::Vec3 n = offset_;
+        Gear::Vec3 n = offset_;
         const f32 length = std::sqrt(n.y * n.y + n.x * n.x + n.z * n.z);
         if (n.x != 0.0f || n.y != 0.0f || n.z != 0.0f) n = n * (1.0f / length);
-        const core::Vec3 pos = object->posGet() + n * 0.5f;
+        const Gear::Vec3 pos = object->posGet() + n * 0.5f;
         object->posSet(&pos);
         fallFrom_ = pos;
         if (PlayerManager* pm = PlayerManager::instance())
             if (Player* player = pm->slot(0); player && player->actor) {
-                const core::Vec3 d = player->actor->object->posGet() - pos;
+                const Gear::Vec3 d = player->actor->object->posGet() - pos;
                 sounds_.play(oneShots_, d.y * d.y + d.x * d.x + d.z * d.z <= 81.0f ? 10 : 11, object, 0, false,
                              i64(0xFFFFFFFFu), -1, -1, 0);
             }
@@ -48,8 +48,8 @@ void Effect_Explosion::state7Enter() {
             physics::QueryParams* params;
             physics::Result* result;
         } q[2];
-        const core::Vec3 from[2] = {pos + n * 0.25f, pos + core::Vec3{0, 0, 0.1f}};
-        const core::Vec3 delta[2] = {(n * 1.75f + n) * -1.0f, {0, 0, -20}};
+        const Gear::Vec3 from[2] = {pos + n * 0.25f, pos + Gear::Vec3{0, 0, 0.1f}};
+        const Gear::Vec3 delta[2] = {(n * 1.75f + n) * -1.0f, {0, 0, -20}};
         for (int i = 0; i < 2; ++i) {
             q[i].ray = phys.rayNew();
             q[i].params = phys.queryParamsNew();
@@ -62,10 +62,10 @@ void Effect_Explosion::state7Enter() {
 
         phys.queriesRun(2);
         const physics::CastHit* wall = q[0].result && q[0].result->countGet() ? q[0].result->hitGet(0) : nullptr;
-        const core::Vec3 sight = wall ? wall->normal : n * -1.0f;
+        const Gear::Vec3 sight = wall ? wall->normal : n * -1.0f;
 
         if (OBJ* falling = ai.SCR_ObjRefResolve(falling_)) {
-            core::Vec3 banking = falling->bankingGet();
+            Gear::Vec3 banking = falling->bankingGet();
             falling->sightBankingSet(&sight, &banking);
             banking = falling->bankingGet();
             if (OBJ* glass = ai.SCR_ObjRefResolve(glass_)) glass->sightBankingSet(&sight, &banking);
@@ -95,13 +95,13 @@ void Effect_Explosion::state7Update(f32 dt) {
         if (falling && wait_ > 0 &&
             (std::fabs(fallDelta_.x) > 1e-7f || std::fabs(fallDelta_.y) > 1e-7f || std::fabs(fallDelta_.z) > 1e-7f)) {
             const f32 t = std::clamp(waitElapsed_ / wait_, 0.0f, 1.0f);
-            const core::Vec3 p = (fallTo_ - fallFrom_) * t + fallFrom_;
+            const Gear::Vec3 p = (fallTo_ - fallFrom_) * t + fallFrom_;
             falling->posSet(&p);
         }
     } else {
         waiting_ = false;
         if (falling) {
-            const core::Vec3 p = falling->posGet();
+            const Gear::Vec3 p = falling->posGet();
             object->posSet(&p);
             if (auto* fx = instanceOf<SFX_ParticuleAutoDestroy>(falling))
                 fx->canBeDestroyedSet(true, true);

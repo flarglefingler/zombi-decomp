@@ -19,8 +19,8 @@
 namespace snd {
 
 struct MicAngleMicro {
-    core::Vec3 position;               // micro +0x2C
-    core::Vec3 forward;                // micro +0x44
+    Gear::Vec3 position;               // micro +0x2C
+    Gear::Vec3 forward;                // micro +0x44
     u32 index = 0;                     // micro +0x28 (the level register's slot)
     Millibel level = 0;                // the micro's own level (def +8), which weighs its share of the average
     const k3d::Curve* volumeAngle = nullptr;       // the type 1 insert's +8 .. +0x14, null where the file has none
@@ -43,6 +43,6 @@ struct MicAngleResult {
 };
 
 // 0x5F6450. `source` is the instance's position (+0x3C), `micros` the SLib micros in order (0x5E0CC0).
-MicAngleResult micAngle(core::Vec3 source, std::span<const MicAngleMicro> micros);
+MicAngleResult micAngle(Gear::Vec3 source, std::span<const MicAngleMicro> micros);
 
 }  // namespace snd

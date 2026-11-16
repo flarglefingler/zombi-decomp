@@ -19,14 +19,14 @@ public:
     void update(f32 dt) override;
     static void methodsRegister();
     bool dead() const { return dead_; }  // +0x3A5, read by the mounted weapon's target test.
-    core::Vec3 scanPoint() const { return scanPoint_; }  // 0x10181990, +0x3D0.
+    Gear::Vec3 scanPoint() const { return scanPoint_; }  // 0x10181990, +0x3D0.
 
 private:
     static void paf(ai::Model* model, const DamageInfo& hit);
     static void applyOff(ai::Model* model);
     static void beforeDestroy(ai::Model* model);
     static void afterPhysics(ai::Model* model);
-    void die(core::Vec3 direction);
+    void die(Gear::Vec3 direction);
     void deathUpdate(f32 dt);
     void fallUpdate(f32 dt);
     bool pickup();
@@ -36,7 +36,7 @@ private:
     InteractiveCallback pickup_;
     f32 terminalSpeed_ = 14, speed_ = 2, fallTime_ = 0;
     bool bounced_ = false;
-    core::Vec3 velocity_{};
+    Gear::Vec3 velocity_{};
     OBJRef* corpse_ = nullptr;
     MDF* skeleton_ = nullptr;
     MDF* action_ = nullptr;
@@ -44,8 +44,8 @@ private:
     bool dying_ = false, dead_ = false;
     i32 deathAction_ = 0;
     SonarActor sonar_;
-    core::Vec3 scanPoint_{};
-    core::Vec3 groundPosition_{}, groundNormal_{};
+    Gear::Vec3 scanPoint_{};
+    Gear::Vec3 groundPosition_{}, groundNormal_{};
     bool grounded_ = false, pickedUp_ = false;
 };
 

@@ -30,7 +30,7 @@ void Effect_BulletImpact::update(f32 dt) {
     life_ = dt + life_;
 }
 
-void Effect_BulletImpact::apply(core::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner,
+void Effect_BulletImpact::apply(Gear::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner,
                                 i32 weaponType, OBJ* projectile, i32 a9, bool a10) {
     // 0x1003C820
 #pragma clang fp contract(off)
@@ -73,12 +73,12 @@ void Effect_BulletImpact::apply(core::Vec3 offset, const WeaponPafRecord& record
     target(offset, b->impulse());  // 0x1003C2E0 with the projectile's +0x21C
 }
 
-void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
+void Effect_BulletImpact::target(Gear::Vec3 offset, f32 impulse) {
     // 0x1003C2E0
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     physics::Interface& phys = *g_physics_Interface;
-    const core::Vec3 pos = record_.position;  // +0xB0
+    const Gear::Vec3 pos = record_.position;  // +0xB0
     MDF* mdf = nullptr;                    // the paf's target, the object's rank-0 modifier
     physics::Body* body = nullptr;
 
@@ -102,9 +102,9 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
         // 0x50801, the owner's puppet's object ignored), one hit: its object (or its owner), its
         // rank-0 modifier and its body
         const f32 inv = 1.0f / std::sqrt(offset.y * offset.y + offset.x * offset.x + offset.z * offset.z);
-        const core::Vec3 from{pos.x - inv * offset.x * 0.6f, pos.y - inv * offset.y * 0.6f,
+        const Gear::Vec3 from{pos.x - inv * offset.x * 0.6f, pos.y - inv * offset.y * 0.6f,
                               pos.z - inv * offset.z * 0.6f};
-        const core::Vec3 delta{inv * offset.x * 2.0f, inv * offset.y * 2.0f, inv * offset.z * 2.0f};
+        const Gear::Vec3 delta{inv * offset.x * 2.0f, inv * offset.y * 2.0f, inv * offset.z * 2.0f};
         physics::QueryParams* params = phys.queryParamsNew();
         physics::Ray* ray = phys.rayNew();
 
@@ -140,7 +140,7 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
     // waking it); +0xE4 the impulse
     if (body && !body->staticIs() && !(record_.entity && dynamic_cast<const BunnyActor*>(record_.entity))) {
         const f32 k = 1.0f / std::sqrt((offset.y * offset.y + offset.x * offset.x) + offset.z * offset.z);
-        const core::Vec3 j{(offset.x * k) * impulse, (offset.y * k) * impulse, (offset.z * k) * impulse};
+        const Gear::Vec3 j{(offset.x * k) * impulse, (offset.y * k) * impulse, (offset.z * k) * impulse};
         m_Effect_ShootImpulse = impulse;
         body->impulseApplyAt(&j, &pos, true, true, true);
     }

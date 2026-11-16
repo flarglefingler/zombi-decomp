@@ -8,7 +8,7 @@ namespace k3d {
 LightmapList parseLightmapList(const res::Resource& resource) {
     resource.expectTag("LML");
     res::Reader r(resource.data());
-    if (r.readU32() != 0xC0DEC0DE) throw core::LoadError("lightmap list without 0xC0DEC0DE header");
+    if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError("lightmap list without 0xC0DEC0DE header");
     r.skip(14);
     u32 count = r.readU32();
     LightmapList list;
@@ -19,7 +19,7 @@ LightmapList parseLightmapList(const res::Resource& resource) {
         entry.width = r.readU16();
         entry.height = r.readU16();
         if (entry.type != 1 && entry.type != 3) {
-            throw core::LoadError(core::format("lightmap entry %u: %u textures", i, entry.type));
+            throw Gear::LoadError(Gear::format("lightmap entry %u: %u textures", i, entry.type));
         }
 
         // The slot is the visual instance's lightmap table index (0x4D2360): 0 for a plain lightmap, 1 to 3
@@ -34,7 +34,7 @@ LightmapList parseLightmapList(const res::Resource& resource) {
             }
 
             if (slot < 1 || slot > 3 || (seen & (1u << slot)))
-                throw core::LoadError(core::format("lightmap entry %u: RNM slot %u", i, slot));
+                throw Gear::LoadError(Gear::format("lightmap entry %u: RNM slot %u", i, slot));
             seen |= 1u << slot;
             entry.rnmKeys[slot - 1] = tex;
         }
@@ -43,7 +43,7 @@ LightmapList parseLightmapList(const res::Resource& resource) {
         list[vii] = entry;
     }
 
-    if (r.remaining() != 0) throw core::LoadError(core::format("%zu bytes after the lightmap entries", r.remaining()));
+    if (r.remaining() != 0) throw Gear::LoadError(Gear::format("%zu bytes after the lightmap entries", r.remaining()));
     return list;
 }
 

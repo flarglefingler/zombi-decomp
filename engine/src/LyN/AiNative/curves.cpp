@@ -12,7 +12,7 @@ const k3d::Curve* Curves::get(u32 key) {
     std::unique_ptr<k3d::Curve> curve;
     try {
         auto bytes = library_.read(key);
-        if (!bytes) throw core::LoadError("not in the archives");
+        if (!bytes) throw Gear::LoadError("not in the archives");
         curve = std::make_unique<k3d::Curve>(k3d::parseCurve(res::Resource(std::move(*bytes))));
     } catch (const std::exception& e) {
         LOG_WARN("curve %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());

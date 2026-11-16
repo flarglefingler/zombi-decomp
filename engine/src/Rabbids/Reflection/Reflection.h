@@ -56,14 +56,14 @@ public:
     std::optional<u32> u32Field(std::string_view name) const;
     std::optional<bool> boolField(std::string_view name) const;
     std::optional<std::string> stringField(std::string_view name) const;
-    std::optional<core::Vec3> vec3Field(std::string_view name) const;
+    std::optional<Gear::Vec3> vec3Field(std::string_view name) const;
 
     // Four floats (a 16-byte vector field), into out[0..3]; false when the field is missing
     bool f32x4Field(std::string_view name, f32 out[4]) const;
 
     // A 4×4 matrix (64 bytes: the X, Y, Z rows and the translation, as the game's transform block
     // and core::Mat4 keep them)
-    std::optional<core::Mat4> mat4Field(std::string_view name) const;
+    std::optional<Gear::Mat4> mat4Field(std::string_view name) const;
 
     // A key (object or curve), through the file's reference table.
     std::optional<u32> keyField(std::string_view name) const;
@@ -91,7 +91,7 @@ public:
     std::optional<std::string> stringElement(std::string_view name, size_t index) const;
 
     // One packed element of an array of vectors (12-byte elements).
-    std::optional<core::Vec3> vec3Element(std::string_view name, size_t index) const;
+    std::optional<Gear::Vec3> vec3Element(std::string_view name, size_t index) const;
 
     // A node tree held in a byte array field (an ai::Trigger's m_fileBuffer: the same format without
     // the KUHC header, docs/gameplay/flow/scripts.md 2): parsed from the bytes where they are in the

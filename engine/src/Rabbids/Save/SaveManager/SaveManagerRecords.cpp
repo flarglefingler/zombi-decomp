@@ -302,7 +302,7 @@ void SaveManager::treeRead() {
     lastZombie_ = {};
     const reflx::View zombie = p.structField("player").structField("lastZombie");
     lastZombie_.map = zombie.structField("world").i32Field("m_value").value_or(0);
-    lastZombie_.position = zombie.vec3Field("position").value_or(core::Vec3{});
+    lastZombie_.position = zombie.vec3Field("position").value_or(Gear::Vec3{});
     lastZombie_.fake = zombie.boolField("fakePlayerZombie").value_or(false);
     lastZombie_.infected = zombie.boolField("m_IsInfected").value_or(false);
     lastZombie_.backpackLevel = zombie.i32Field("backpackLevel").value_or(0);
@@ -396,7 +396,7 @@ void SaveManager::treeRead() {
         }
 
         r.world = l.structField("world").i32Field("m_value").value_or(0);
-        r.position = l.vec3Field("position").value_or(core::Vec3{});
+        r.position = l.vec3Field("position").value_or(Gear::Vec3{});
         r.id = l.u32Field("id").value_or(0);
         quest_.lostItems.push_back(std::move(r));
     }

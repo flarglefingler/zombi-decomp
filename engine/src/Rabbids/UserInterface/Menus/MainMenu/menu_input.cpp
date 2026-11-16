@@ -78,7 +78,7 @@ bool pads(Record& r) {
     constexpr bool kSwapped = false;  // ai::EngineInterface vt+0x88 (0x6DB370: false on PC)
     for (i32 pad = 0; pad < 7; ++pad) {
         if (!g_io_Interface->padExists(pad) || !g_io_Interface->padInUse(pad)) continue;
-        core::Vec3 left{}, right{};
+        Gear::Vec3 left{}, right{};
         if (r.timer > 0.2f) {
             g_io_Interface->padStick(&left, pad, 0);
             g_io_Interface->padStick(&right, pad, 1);
@@ -241,13 +241,13 @@ i32 menuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask) {
     r.timer = *timer;
     r.cursor = menu.cursorShown();  // 0x101A6CE0
     if (g_io_Interface) {
-        core::Vec3 pointer{};
+        Gear::Vec3 pointer{};
         g_io_Interface->mousePosition(&pointer);  // io::Interface vt+0xB8
         r.mouseX = pointer.x;
         r.mouseY = pointer.y;
     }
 
-    core::Vec3 move{};
+    Gear::Vec3 move{};
     g_AIFunctionTable->IO_MouseMove(&move);
     r.moved = move.x != 0 || move.y != 0;
     r.zones = zones;
@@ -267,7 +267,7 @@ i32 menuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask) {
     if (cursor) {
         // The pointer: STR's "/FFFFFFFF/+" (the AI table's STR_DisplayViewport_W) at the mouse less
         // (0.01, 0.04), option 0x3727C5AC, viewport 0 (docs/deviations.md T118)
-        core::Vec3 at{r.mouseX - 0.01f, r.mouseY - 0.04f, 0};
+        Gear::Vec3 at{r.mouseX - 0.01f, r.mouseY - 0.04f, 0};
         g_AIFunctionTable->STR_DisplayViewport_W(u"/FFFFFFFF/+", &at, 0x3727C5AC, 0);
     }
 

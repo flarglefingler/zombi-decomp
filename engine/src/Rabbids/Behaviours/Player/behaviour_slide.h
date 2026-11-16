@@ -28,7 +28,7 @@ private:
 
     i32 state_ = 0;              // +8: 0 the walk-in, 1 the slide
     SlideArea* area_ = nullptr;  // +0xC
-    core::Vec3 lookStart_;       // +0x10: the look when it started
+    Gear::Vec3 lookStart_;       // +0x10: the look when it started
 };
 
 }  // namespace rabbids

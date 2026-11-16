@@ -23,7 +23,7 @@ Manager::Manager(const big::Library& library, const ManagerFile& file, const std
         m.flags = e.flags;
         try {
             auto bytes = library.read(e.key);
-            if (!bytes) throw core::LoadError("not in the archives");
+            if (!bytes) throw Gear::LoadError("not in the archives");
             m.movie = Movie::fromResource(res::Resource(std::move(*bytes)));
             m.flags |= kMovieLoaded;
         } catch (const std::exception& ex) {

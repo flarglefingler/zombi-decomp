@@ -23,7 +23,7 @@
 //                                    every one of the DLL's; the mission tree is only ever asked by name)
 //   ZD_REGION=EU|US|JP|GER           the exe's /Region: switch (JP turns the Japanese version on)
 //   ZD_EXE_FLAGS="/maxdtframes:30"   the exe's own command-line switches that reach this port
-namespace core {
+namespace Gear {
 
 enum class DebugFeature : u8 { Menu, Launcher, Cheats, Displays };
 
@@ -55,4 +55,4 @@ i32 debugExeFlag(const char* name);
 // The one line the window prints at the start: which features are on and how to use them
 std::string debugStartupLine();
 
-}  // namespace core
+}  // namespace Gear

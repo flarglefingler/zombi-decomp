@@ -20,7 +20,7 @@ public:
     void start() override;            // 0x1013CCE0
     void update(f32 dt) override;      // 0x1013BDA0
     void copiesDestroy();                 // 0x1013C300
-    void directionSet(core::Vec3 direction) { direction_ = direction; }  // +0x104, 0x1003F3A0
+    void directionSet(Gear::Vec3 direction) { direction_ = direction; }  // +0x104, 0x1003F3A0
     void durationSet(f32 duration) { duration_ = duration; }  // +0x1AC, 0x1003F3A0
     void stop();                         // 0x1013C600: capture the first light's multiplier
 
@@ -44,8 +44,8 @@ private:
     f32 time_[4] = {};                   // +0x19C..+0x1A8
     bool loop_ = false;                 // +0xF0
     bool lightIsOnObject_ = false;      // +0x30
-    core::Vec3 lightOffset_;            // +0x44
-    core::Vec3 direction_{};            // +0x104
+    Gear::Vec3 lightOffset_;            // +0x44
+    Gear::Vec3 direction_{};            // +0x104
     bool stopping_ = false;             // +0x120
     f32 stopMultiplier_ = 0;            // +0x124
     f32 lastMultiplier_ = 0;            // +0x128

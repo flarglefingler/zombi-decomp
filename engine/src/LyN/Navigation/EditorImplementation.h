@@ -23,15 +23,15 @@ public:
 
     // Actor lifecycle: vt+0x28/0x2C/0x3C, 0xB9FB10 / 0xBA0290 / 0xB9FAD0.
     bool actorHasMeshes(u16 id) const;  // vt+0x30, 0xB9F440
-    bool actorAdd(u16 id, const void* owner, const core::Mat4& frame);
+    bool actorAdd(u16 id, const void* owner, const Gear::Mat4& frame);
     void actorRemove(u16 id, const void* owner);
-    void actorPlace(u16 id, const void* owner, const core::Mat4& frame);
+    void actorPlace(u16 id, const void* owner, const Gear::Mat4& frame);
 
     // vt+0xC (0xBC6340): u16 nbNavmeshes, u16 version (below 3 nothing more is read), then each
     // mesh (NavMeshManager vt+8); its id into `ids`. False at the first mesh refused, the rest
     // unread.
     bool loadBlob(res::Reader& r, std::vector<u64>* ids);
-    void place(const std::vector<u64>& ids, const core::Mat4& owner);
+    void place(const std::vector<u64>& ids, const Gear::Mat4& owner);
 
     // vt+0x20 (0xB9EEF0): the meshes of `ids` that ride no actor destroyed
     // (NavMeshManager::DestroyNavMesh), their ids remembered as gone but valid

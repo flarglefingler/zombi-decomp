@@ -101,8 +101,8 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
 
     // ps_GlobalLighting.mViewI (0x4CF530, c28..c30): the view's axes in the world, the camera's matrix
     // (0x4B5B40: X, −Z, Y) through the context's +0xE0 / +0x120 (0x482F90)
-    const core::Vec3 forward = cam.forward(), right = cam.right(), up = core::cross(right, forward);
-    const core::Vec3 axes[3] = {right, up * -1.0f, forward};
+    const Gear::Vec3 forward = cam.forward(), right = cam.right(), up = Gear::cross(right, forward);
+    const Gear::Vec3 axes[3] = {right, up * -1.0f, forward};
     for (int i = 0; i < 3; i++) u.viewI[i][0] = axes[i].x, u.viewI[i][1] = axes[i].y, u.viewI[i][2] = axes[i].z;
     std::copy(d.uniforms.sh, d.uniforms.sh + 16, &u.sh[0][0]);
     for (int i = 0; i < 16; i++) (&u.sh[0][0])[i] *= precompFactor(d);  // 0x5AF630

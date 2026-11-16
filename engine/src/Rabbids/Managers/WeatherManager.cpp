@@ -136,7 +136,7 @@ i32 WeatherManager::drcRainActiveLayers() const { return activeLayers(live(camer
 f32 WeatherManager::drcRainScale() const {
     OBJ* o = live(cameraRainDrc_);
     if (!o) return 0.0f;
-    core::Mat4 m;
+    Gear::Mat4 m;
     o->matrixGetM44(&m);
 
     return std::sqrt(m.at(0, 0) * m.at(0, 0) + m.at(1, 0) * m.at(1, 0) + m.at(2, 0) * m.at(2, 0));
@@ -357,7 +357,7 @@ void WeatherManager::shelterUpdate() {
         req.pos = player->actor->object->posGet();
         req.surface = -1;
         req.layer = 5;
-        core::Vec3 projected;
+        Gear::Vec3 projected;
         if (shelterPath_->project(&req, &projected)) {
             const f32 dx = projected.x - req.pos.x, dy = projected.y - req.pos.y, dz = projected.z - req.pos.z;
             outside_ = dz * dz < 1.5f && dx * dx + dy * dy < 0.05f;
@@ -522,37 +522,37 @@ void WeatherManager::cameraPlace() {
     PlayableActor* actor = player->actor;
 
     if (view) {
-        const core::Vec3 pos = view->posGet();
+        const Gear::Vec3 pos = view->posGet();
         rain->posSet(&pos);
         if (drcOn && drcView) {
-            const core::Vec3 at = drcView->posGet() + drcView->sightGet() * 0.4f;
+            const Gear::Vec3 at = drcView->posGet() + drcView->sightGet() * 0.4f;
             drc->posSet(&at);
             g_AIFunctionTable->OBJ_ScaleSet(drc, 7.0f, 7.0f, 7.0f);
         }
     } else {
         // FUN_1019A150: the actor's object's position, or the origin
-        const core::Vec3 pos = actor && actor->object ? actor->object->posGet() : core::Vec3{};
+        const Gear::Vec3 pos = actor && actor->object ? actor->object->posGet() : Gear::Vec3{};
         rain->posSet(&pos);
         if (drcOn && drcView) {
             // FUN_1019A180: the actor's object's sight, or zero
-            const core::Vec3 sight = actor && actor->object ? actor->object->sightGet() : core::Vec3{};
-            const core::Vec3 at = drcView->posGet() + sight;
+            const Gear::Vec3 sight = actor && actor->object ? actor->object->sightGet() : Gear::Vec3{};
+            const Gear::Vec3 at = drcView->posGet() + sight;
             drc->posSet(&at);
         }
     }
 
     if (!actor || !actor->object) return;
-    const core::Vec3 velocity = actor->velocity();  // actor vt+0x70
-    const core::Vec3 bank = actor->object->bankingGet();
-    const core::Vec3 sight = rain->sightGet();
+    const Gear::Vec3 velocity = actor->velocity();  // actor vt+0x70
+    const Gear::Vec3 bank = actor->object->bankingGet();
+    const Gear::Vec3 sight = rain->sightGet();
 
-    auto nonzero = [](core::Vec3 v) {
+    auto nonzero = [](Gear::Vec3 v) {
         return std::fabs(v.x) > 1e-7f || std::fabs(v.y) > 1e-7f || std::fabs(v.z) > 1e-7f;
     };
 
-    auto drcTurn = [&](const core::Vec3& banking) {
+    auto drcTurn = [&](const Gear::Vec3& banking) {
         if (!drcOn || !drcView) return;
-        const core::Vec3 drcSight = drcView->sightGet();
+        const Gear::Vec3 drcSight = drcView->sightGet();
         drc->bankingSightSet(&banking, &drcSight);
     };
 
@@ -566,15 +566,15 @@ void WeatherManager::cameraPlace() {
     const f32 max = puppet ? puppet->maxSpeed() : 0.0f;          // vt+0x64 -> puppet +0xA4
     const f32 speed = puppet ? puppet->animationSpeed() : 0.0f;  // vt+0x6C -> puppet +0xAC
     const f32 angle = evalCurve(cameraAngle_, speed / max, 0.0f) * 0.017453292f;
-    const core::Vec3 axis = core::cross(velocity, bank);
+    const Gear::Vec3 axis = Gear::cross(velocity, bank);
 
     if (!nonzero(axis)) return;
 
     // 0x10301500: the banking turned about the axis by the angle (right-handed)
-    const core::Vec3 n = core::normalize(axis);
+    const Gear::Vec3 n = Gear::normalize(axis);
     const f32 c = std::cos(angle), s = std::sin(angle);
-    const core::Vec3 along = n * core::dot(n, bank), across = bank - along;
-    const core::Vec3 turned = along + across * c + core::cross(n, across) * s;
+    const Gear::Vec3 along = n * Gear::dot(n, bank), across = bank - along;
+    const Gear::Vec3 turned = along + across * c + Gear::cross(n, across) * s;
 
     rain->bankingSightSet(&turned, &sight);
     drcTurn(turned);
@@ -598,19 +598,19 @@ void WeatherManager::onLensUpdate() {
 
     if (!lens || count <= 0 || !actor || !actor->object) return;
     HumanPuppet* puppet = actor->puppet();
-    const core::Vec3 look = puppet ? puppet->look() : actor->object->sightGet();
-    core::Vec3 eye;
+    const Gear::Vec3 look = puppet ? puppet->look() : actor->object->sightGet();
+    Gear::Vec3 eye;
 
     if (puppet) {
-        const core::Mat4& h = puppet->headFrameCached();
+        const Gear::Mat4& h = puppet->headFrameCached();
         eye = {h.at(0, 3), h.at(1, 3), h.at(2, 3)};
     } else {
         eye = actor->object->posGet();
     }
 
-    const core::Vec3 at = eye + look * 0.15f;
+    const Gear::Vec3 at = eye + look * 0.15f;
     lens->posSet(&at);
-    const core::Vec3 up = puppet ? puppet->lookUp() : actor->object->bankingGet();
+    const Gear::Vec3 up = puppet ? puppet->lookUp() : actor->object->bankingGet();
     lens->sightBankingSet(&look, &up);
     CAM_BaseCamera* camera = actor->player() ? actor->player()->cameras[0] : nullptr;
     if (OBJ* view = camera ? camera->viewObject() : nullptr) ai.OBJ_HieSetFather(lens, view);
@@ -619,16 +619,16 @@ void WeatherManager::onLensUpdate() {
     i32 id = 0;
     Puppet* main = puppet ? puppet->puppetOfKind(0) : nullptr;
     if (main && outside_ && main->object) {
-        const core::Vec3 sight = main->object->sightGet();
-        const core::Vec3 right = puppet->object->xAxisGet();
+        const Gear::Vec3 sight = main->object->sightGet();
+        const Gear::Vec3 right = puppet->object->xAxisGet();
 
         // 0x10300540: acos of the clamped normalised dot (0 for a zero vector), negative when
         // the X axis and sight x look point apart
-        const f32 len2 = core::dot(sight, sight) * core::dot(look, look);
-        const f32 d = std::clamp(len2 > 0.0f ? core::dot(sight, look) / std::sqrt(len2) : 0.0f, -1.0f, 1.0f);
+        const f32 len2 = Gear::dot(sight, sight) * Gear::dot(look, look);
+        const f32 d = std::clamp(len2 > 0.0f ? Gear::dot(sight, look) / std::sqrt(len2) : 0.0f, -1.0f, 1.0f);
         f32 angle = std::acos(d);
 
-        if (core::dot(right, core::cross(sight, look)) < 0.0f) angle = -angle;
+        if (Gear::dot(right, Gear::cross(sight, look)) < 0.0f) angle = -angle;
         const bool running = actor->isRunning(0x2D);
         const bool ahead = angle <= onLensAngle_ * 0.017453292f;
         if (target_ == 1 || target_ == 2) {

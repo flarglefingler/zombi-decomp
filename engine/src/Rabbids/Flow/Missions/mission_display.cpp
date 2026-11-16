@@ -180,7 +180,7 @@ void MissionManager::treeDisplay() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const auto line = [&](const char16_t* style, f32 x, f32 y, const char16_t* tag, i32 number,
                           const std::string& text) {
-        const core::Vec3 at{x, y, 0};
+        const Gear::Vec3 at{x, y, 0};
         const i64 index = ai.STR_DisplayViewport_W(style, &at, 0, 0);
         ai.STR_InsText_W(index, -1, tag);
         char utf8[512];
@@ -192,7 +192,7 @@ void MissionManager::treeDisplay() {
 
     f32 y = 0.1f;
     {
-        const core::Vec3 at{0.03f, y, 0};
+        const Gear::Vec3 at{0.03f, y, 0};
         ai.STR_DisplayViewport_W(u"/S1.5//CFFFFFFFF/MISSION MANAGER DEBUG DISPLAY", &at, 0, 0);
     }
 

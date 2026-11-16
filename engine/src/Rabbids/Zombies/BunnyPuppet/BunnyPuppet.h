@@ -71,7 +71,7 @@ public:
 
     // vt+0x11C (0x10086590): with a command the compass rose's (the action node's magic box,
     // crossfades included), else the Puppet's (0x10271FE0)
-    core::Vec3 mbMove() override;
+    Gear::Vec3 mbMove() override;
 
     // vt+0x124 (0x10086570): the category a placement gives back: 0, or 4 (crawling) when the
     // crawl-ahead test failed (+0xAC8 clear)
@@ -96,8 +96,8 @@ public:
     i32 pushedId() const { return pushedId_; }  // +0xA64
 
     // The anti-penetration's smoothed reach (+0xAF0) and the hips' shift (+0xAFC), for the tools
-    core::Vec3 penetrationReach() const { return penetrationReach_; }
-    core::Vec3 penetrationShift() const { return penetrationShift_; }
+    Gear::Vec3 penetrationReach() const { return penetrationReach_; }
+    Gear::Vec3 penetrationShift() const { return penetrationShift_; }
 
     // --- The hat and the armored zombie's helmet (bunny_puppet_helmet.cpp; docs/gameplay/
     // zombie_types.md 4) ---
@@ -107,7 +107,7 @@ public:
     // (MOTION: each body at the copy's matrix, the impulse at the hit's position; its collisions
     // with the zombie's MOTION component 0 off), the worn one hidden; with `sound`, item 0x1B and
     // the helmet's parameter 10 off
-    void hatEject(core::Vec3 dir, core::Vec3 pos, bool sound);
+    void hatEject(Gear::Vec3 dir, Gear::Vec3 pos, bool sound);
     bool hatEjected() const { return hatEjected_; }  // +0xACA
 
     // 0x100869C0: +0x270 (the helmet worn) and the sounds' instance parameter 10 (id 0x78) on the
@@ -208,8 +208,8 @@ private:
 
     std::vector<PenetrationBone> penetrationBones_;     // +0xAD0: a body on its feet (7)
     std::vector<PenetrationBone> penetrationBonesLow_;  // +0xAE0: category 7 or 4 (5)
-    core::Vec3 penetrationReach_;                       // +0xAF0: the reach smoothed toward the wanted one
-    core::Vec3 penetrationShift_;                       // +0xAFC: the hips' shift
+    Gear::Vec3 penetrationReach_;                       // +0xAF0: the reach smoothed toward the wanted one
+    Gear::Vec3 penetrationShift_;                       // +0xAFC: the hips' shift
     physics::Ray* penetrationRay_ = nullptr;           // +0xB08
     physics::QueryParams* penetrationParams_ = nullptr; // +0xB0C
     physics::Result* penetrationResult_ = nullptr;     // +0xB10: the last frame's cast

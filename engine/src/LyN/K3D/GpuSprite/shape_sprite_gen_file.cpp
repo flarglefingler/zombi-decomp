@@ -4,8 +4,8 @@ namespace k3d {
 
 namespace {
 
-core::Vec3 readVec3(res::Reader& r) {
-    core::Vec3 v;
+Gear::Vec3 readVec3(res::Reader& r) {
+    Gear::Vec3 v;
     v.x = r.readF32();
     v.y = r.readF32();
     v.z = r.readF32();
@@ -74,8 +74,8 @@ ShapeSpriteGenFile parseShapeSpriteGen(const res::Resource& resource) {
 
     // The modifier header (0x6ECC80): magic 0xC0DEC0DE, mu16_MDF_Version 4, mu32_Flags,
     // u16Type 0x56, mu16_ID and the prefab reference
-    if (r.readU32() != 0xC0DEC0DEu) throw core::LoadError("SSG: no modifier header");
-    if (r.readU16() != 4) throw core::LoadError("SSG: modifier header version");
+    if (r.readU32() != 0xC0DEC0DEu) throw Gear::LoadError("SSG: no modifier header");
+    if (r.readU16() != 4) throw Gear::LoadError("SSG: modifier header version");
     r.skip(4 + 2 + 2 + 4);
 
     // The visual item's block (u32 0x014E4235, u32 0xFFFF, u16 0x0103, u32 0 in every shipped
@@ -99,7 +99,7 @@ ShapeSpriteGenFile parseShapeSpriteGen(const res::Resource& resource) {
         f.max = readVec3(r);  // +0x24
     }
 
-    if (r.remaining()) throw core::LoadError(core::format("SSG: %zu trailing bytes", r.remaining()));
+    if (r.remaining()) throw Gear::LoadError(Gear::format("SSG: %zu trailing bytes", r.remaining()));
     return f;
 }
 

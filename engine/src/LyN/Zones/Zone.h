@@ -27,9 +27,9 @@ struct Zone {
 
     // The shape (+0x44): a sphere's centre and radius (0x548850), or a box's corners around its
     // centre (0x548740: t_Min, t_Max relative to t_Center)
-    core::Vec3 center;  // t_Center
+    Gear::Vec3 center;  // t_Center
     f32 radius = 0;  // sphere
-    core::Vec3 min, max;  // box
+    Gear::Vec3 min, max;  // box
     bool affectsNavmesh = false;  // +0x1AC m_doesAffectNavmesh: such a zone never enters the physics world
 
     // Whether a world-space point is inside the zone carried by an object at `objectWorld` (its
@@ -37,17 +37,17 @@ struct Zone {
     // at the centre; a box of half-extents (max − min) / 2 at centre + (min + max) / 2. [I] The
     // body sits at the object's matrix, scaled by it unless flag 1 is set; the library's test is
     // taken as inclusive.
-    bool contains(const core::Mat4& objectWorld, core::Vec3 point) const;
+    bool contains(const Gear::Mat4& objectWorld, Gear::Vec3 point) const;
 
     // 0x775940: a point of the zone in the world for three draws of [0, 1) (physics/zde/zone_point.cpp): a sphere's
     // by angles and a fraction of its radius, a box's between its two corners, through the object's matrix. The sound
     // kits' localizer mode 1 places a sound at one (0x6E0D70).
-    core::Vec3 randomPoint(const core::Mat4& objectWorld, core::Vec3 draw) const;
-    core::Vec3 randomPoint(const mth::TrMatrix& block, core::Vec3 draw) const;  // from the object's transform block
+    Gear::Vec3 randomPoint(const Gear::Mat4& objectWorld, Gear::Vec3 draw) const;
+    Gear::Vec3 randomPoint(const mth::TrMatrix& block, Gear::Vec3 draw) const;  // from the object's transform block
 
     // ZDE_GlobalPosGet (0x75CFA0): the shape's centre (0x75D090: t_Center for both shapes) through
     // the object's matrix (0x75CEA0's: with its scale unless flag 1 is set, as `contains`)
-    core::Vec3 worldCenter(const core::Mat4& objectWorld) const;
+    Gear::Vec3 worldCenter(const Gear::Mat4& objectWorld) const;
 
     // ZDE_SizeGet (0x75D390): a sphere's radius; a box's largest extent (max − min), unscaled; 0
     // without a shape

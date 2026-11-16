@@ -34,27 +34,27 @@ public:
     GameObject& operator=(const GameObject&) = delete;
 
     // --- OBJ ---
-    core::Vec3 posGet() const override { return {matrix.at(0, 3), matrix.at(1, 3), matrix.at(2, 3)}; }
+    Gear::Vec3 posGet() const override { return {matrix.at(0, 3), matrix.at(1, 3), matrix.at(2, 3)}; }
 
     // (zd_OBJ_SetPosition's flags 1, 1: the change noted as a matrix change, as matrixSetM44)
-    void posSet(const core::Vec3* position) override;
-    void xAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* banking) override;
-    void sightBankingSet(const core::Vec3* sight, const core::Vec3* banking) override;
-    void bankingSightSet(const core::Vec3* banking, const core::Vec3* sight) override;
+    void posSet(const Gear::Vec3* position) override;
+    void xAxisBankingSet(const Gear::Vec3* xAxis, const Gear::Vec3* banking) override;
+    void sightBankingSet(const Gear::Vec3* sight, const Gear::Vec3* banking) override;
+    void bankingSightSet(const Gear::Vec3* banking, const Gear::Vec3* sight) override;
 
     // vt+0x24 (0x7107E0), vt+0x2C (0x710970), vt+0x34 (0x710780): the transform block's rotation
     // rows (+0x40, +0x50, +0x60 of +0x74), without the scale OBJ_ScaleSet gave. [I] The engine's
     // object keeps one matrix, a loaded object's scale included: its axes stand for the rotation's
     // rows (the same for an unscaled object).
-    core::Vec3 xAxisGet() const override { return axis(0); }
-    core::Vec3 sightGet() const override { return axis(1); }
-    core::Vec3 bankingGet() const override { return axis(2); }
-    void matrixGetM44(core::Mat4* out) const override { *out = matrix; }
+    Gear::Vec3 xAxisGet() const override { return axis(0); }
+    Gear::Vec3 sightGet() const override { return axis(1); }
+    Gear::Vec3 bankingGet() const override { return axis(2); }
+    void matrixGetM44(Gear::Mat4* out) const override { *out = matrix; }
 
     // 0x710F00 -> 0x62F880: the matrix, and the change noted for the flush (0x62F3F0: pending
     // flag 2), which hands it to the modifiers before the frame renders (wor::Objects::flush).
-    void matrixSetM44(const core::Mat4* m) override;
-    void hierarchyMatrixSet(const core::Mat4& world);
+    void matrixSetM44(const Gear::Mat4* m) override;
+    void hierarchyMatrixSet(const Gear::Mat4& world);
     bool controlRenderGet() const override { return (control & kControlRender) != 0; }  // 0x710B90
     void controlRenderSet(bool render) override;
     OBJ* duplicate(bool flag) override;
@@ -69,30 +69,30 @@ public:
     bool inWorld() const { return inWorld_; }
     wor::Objects& world() const { return world_; }
 
-    core::Mat4 matrix;  // the world matrix (the transform block at +0x74)
+    Gear::Mat4 matrix;  // the world matrix (the transform block at +0x74)
 
     // The block's scale (its flag +0x8C bit 1, the scale matrix in its drawn +0x00 times the
     // rotation rows at +0x40), which OBJ_ScaleSet gives (scaleSet): `matrix`'s axes are the
     // rotation's times this while `scaled`. The rotation setters keep it (rotationSet), the
     // axis getters leave it out.
-    core::Mat4 scale = core::Mat4::identity();
+    Gear::Mat4 scale = Gear::Mat4::identity();
     bool scaled = false;
 
     // 0x62FA40: the rotation's three axes set, times the scale (the position kept)
-    void rotationSet(const core::Vec3 (&axes)[3]);
+    void rotationSet(const Gear::Vec3 (&axes)[3]);
 
     // 0x6D2AC0: OBJ_ScaleSet's scale
-    void scaleSet(core::Vec3 s);
+    void scaleSet(Gear::Vec3 s);
 
     // The rotation's axis c (0 X, 1 the sight, 2 the banking), without the scale
-    core::Vec3 axis(int c) const;
+    Gear::Vec3 axis(int c) const;
 
     // The initial transform's copy (the block's +0x90, kept with control flag 0x80): the matrix it
     // was loaded with (its world matrix for a level object). zd_OBJ_GetInitTransform (0x633B70):
     // the copy with control flag 0x80, else the current matrix. OBJ_PosInitGet / SightInitGet /
     // BankingInitGet (1119 / 1154 / 1061) read it.
-    core::Mat4 initMatrix;
-    const core::Mat4& initTransform() const { return (control & kControlInitCopy) ? initMatrix : matrix; }
+    Gear::Mat4 initMatrix;
+    const Gear::Mat4& initTransform() const { return (control & kControlInitCopy) ? initMatrix : matrix; }
     static constexpr u32 kControlInitCopy = 0x80;
     u8 applyRank = 0;   // mu8_ApplyPrio (+0x24): the object pass runs the objects in its order
     u8 renderRank = 0;  // mu8_ApplyAlwaysPrio (+0x25): OBJ_RenderRankSet's ([I] the renderer doesn't read it)
@@ -236,7 +236,7 @@ public:
     Modifier* group = nullptr;  // +0x60: containing GRP modifier (0x7E0B40), not the transform father
     GameObject* father = nullptr;
     u32 hierarchyFlags = 0;  // the hierarchy's +0xC
-    core::Mat4 hierarchyLocal;
+    Gear::Mat4 hierarchyLocal;
 
     // Its children (+0x10's list, which 0x62F250 walks), in the order they were given it
     std::vector<GameObject*> children;
@@ -299,7 +299,7 @@ public:
     // copy of each modifier; its AI instances are created and initialised, and its initialisation's
     // change flags queued for the flush (OBJ_Duplicate's 0x632560 -> 0x632250, kInitChanges).
     // `transform`: the copy's block instead of this one's (OBJ_DuplicatePosSet's).
-    GameObject* duplicate(const core::Mat4* transform = nullptr);
+    GameObject* duplicate(const Gear::Mat4* transform = nullptr);
 
     static GameObject* from(OBJ* o) { return static_cast<GameObject*>(o); }
 

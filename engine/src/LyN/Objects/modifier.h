@@ -157,7 +157,7 @@ public:
     // skeleton's object's world matrix, its Hips' world position and the skeleton, for the skinned
     // draws (the visual modifier's 0x7DDEB0); the TBL hands them on to the objects it links
     // (0x69EBC0). The others ignore it.
-    virtual void skinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {}
+    virtual void skinPlace(const Gear::Mat4& world, Gear::Vec3 position, skl::Modifier& skeleton) {}
 
     // A table's (Tables/TableModifier.h), for the volume of a skinned visual it links (0x63EDD0): the bone
     // hash of its link to `object` (0x6A0BA0: the first link whose object it is; 0xFF for none), and
@@ -181,7 +181,7 @@ public:
 
     // MDF_Setv 671 (0x7545E0) calls vt+0x84. A class without a vector setter
     // must not silently consume a scripted vector operation.
-    virtual bool setv(u64 key, const core::Vec3& value) {
+    virtual bool setv(u64 key, const Gear::Vec3& value) {
         (void)key;
         (void)value;
         return false;

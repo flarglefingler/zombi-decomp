@@ -33,7 +33,7 @@ World g_worlds[2] = {{0}, {1}};  // "Physics Main World", "Physics Zde World"
 }
 
 struct Queries::RayImplementation final : Ray {
-    void set(const core::Vec3* o, const core::Vec3* d) override {
+    void set(const Gear::Vec3* o, const Gear::Vec3* d) override {
         // 0x645E00: the origin, the length (+0x1C: SQRTSS of 0x478EA0's (x² + y²) + z²) and the
         // unit direction (+0x10: the delta times 1 / the length)
 #pragma clang fp contract(off)
@@ -48,12 +48,12 @@ struct Queries::RayImplementation final : Ray {
     // +0x3C the length): the same values here
     void commit() override {}
     f32 lengthGet() const override { return length; }
-    core::Vec3 origin, delta, dir;
+    Gear::Vec3 origin, delta, dir;
     f32 length = 0;
 };
 
 struct Queries::Sweep final : SphereSweep {
-    void set(f32 r, const core::Vec3* o, const core::Vec3* d) override {
+    void set(f32 r, const Gear::Vec3* o, const Gear::Vec3* d) override {
         // 0x645F20: the radius (+4), the centre (+8), the length (+0x20: SQRTSS of 0x478EA0's
         // (x² + y²) + z²) and the unit direction (+0x14: the delta times 1 / the length)
 #pragma clang fp contract(off)
@@ -67,22 +67,22 @@ struct Queries::Sweep final : SphereSweep {
     // vt+0x10: the descriptor 0x87DCB0 copies (the same values here)
     void commit() override {}
     f32 radius = 0, length = 0;
-    core::Vec3 origin, dir;
+    Gear::Vec3 origin, dir;
 };
 
 struct Queries::SphereImplementation final : Sphere {
-    void set(const core::Vec3* c, f32 r) override {
+    void set(const Gear::Vec3* c, f32 r) override {
         centre = *c;
         radius = r;
     }
 
     void commit() override {}  // 0x7340A0: descriptor copies the same centre/radius
-    core::Vec3 centre;
+    Gear::Vec3 centre;
     f32 radius = 0;
 };
 
 struct Queries::BoxImplementation final : Box {
-    void set(const core::Mat4* m, const core::Vec3* h) override {
+    void set(const Gear::Mat4* m, const Gear::Vec3* h) override {
         // 0x645BE0: the matrix copied whole (0x476350) and the half extents (+0x44)
         frame = *m;
         halfExtents = *h;
@@ -90,12 +90,12 @@ struct Queries::BoxImplementation final : Box {
 
     // vt+0xC (0x733EC0): the descriptor's matrix without its w lanes (0x79FA10) and half extents
     void commit() override {}
-    core::Mat4 frame = core::Mat4::identity();  // 0x6477B0: the identity and zero half extents
-    core::Vec3 halfExtents;
+    Gear::Mat4 frame = Gear::Mat4::identity();  // 0x6477B0: the identity and zero half extents
+    Gear::Vec3 halfExtents;
 };
 
 struct Queries::Capsule final : CapsuleSweep {
-    void set(const core::Vec3* a, f32 r, f32 h, const core::Vec3* c, const core::Vec3* d, f32 l) override {
+    void set(const Gear::Vec3* a, f32 r, f32 h, const Gear::Vec3* c, const Gear::Vec3* d, f32 l) override {
         axis = *a;
         radius = r;
         halfLength = h;
@@ -105,7 +105,7 @@ struct Queries::Capsule final : CapsuleSweep {
     }
 
     void commit() override {}
-    core::Vec3 axis, centre, direction;
+    Gear::Vec3 axis, centre, direction;
     f32 radius = 0, halfLength = 0, length = 0;
 };
 
@@ -178,35 +178,35 @@ struct Queries::BodyImplementation final : Body {
     bool staticIs() const override { return modifier->file().bodies[index].type == motion::Body::kStatic; }
     void collisionSet(bool) override {}
     void queryFlagsSet(u64) override {} // Query-only fallback has no library shapes.
-    void positionGet(core::Vec3* out) const override {
+    void positionGet(Gear::Vec3* out) const override {
         const obj::GameObject* o = modifier->owner();
         if (!o) {
             *out = {};
             return;
         }
 
-        const core::Mat4& m = o->matrix;
+        const Gear::Mat4& m = o->matrix;
         *out = {m.m[12], m.m[13], m.m[14]};
         const motion::Body& b = modifier->file().bodies[index];
         auto* skeleton = static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0));
         if (b.linkedEntityType != 1 || !skeleton || skeleton->skeleton().find(b.boneChannel) < 0) return;
-        const core::Mat4 w = mth::mul(skeleton->bone(b.boneChannel), m);
+        const Gear::Mat4 w = mth::mul(skeleton->bone(b.boneChannel), m);
         *out = {w.m[12], w.m[13], w.m[14]};
     }
 
-    void localCenterOfMassGet(core::Vec3* out) const override {
+    void localCenterOfMassGet(Gear::Vec3* out) const override {
         // [I] T204/T37: legacy no-MOTION wrapper uses the stored local COM.
-        *out = staticIs() ? core::Vec3{} : modifier->file().bodies[index].localCenterOfMass;
+        *out = staticIs() ? Gear::Vec3{} : modifier->file().bodies[index].localCenterOfMass;
     }
 
-    void worldCenterOfMassGet(core::Vec3* out) const override { positionGet(out); }  // existing no-MOTION T37
+    void worldCenterOfMassGet(Gear::Vec3* out) const override { positionGet(out); }  // existing no-MOTION T37
 
     // [I] A bone-linked body's frame is its bone's (the .mtn's bodies' own frames aren't read), the
     // others' the object's
-    void matrixGet(core::Mat4* out) const override {
+    void matrixGet(Gear::Mat4* out) const override {
         const obj::GameObject* o = modifier->owner();
         if (!o) {
-            *out = core::Mat4::identity();
+            *out = Gear::Mat4::identity();
             return;
         }
 
@@ -219,18 +219,18 @@ struct Queries::BodyImplementation final : Body {
 
     // [I] Nothing simulated: an impulse does nothing, every body awake, enabled, keyframed (mode
     // 1), no zone
-    void impulseApply(const core::Vec3*, bool, bool) override {}
-    void impulseApplyAt(const core::Vec3*, const core::Vec3*, bool, bool, bool) override {}
-    void matrixSet(const core::Mat4*) override {}
-    void boxGet(core::Vec3 minMax[2]) const override {
+    void impulseApply(const Gear::Vec3*, bool, bool) override {}
+    void impulseApplyAt(const Gear::Vec3*, const Gear::Vec3*, bool, bool, bool) override {}
+    void matrixSet(const Gear::Mat4*) override {}
+    void boxGet(Gear::Vec3 minMax[2]) const override {
         positionGet(&minMax[0]);
         minMax[1] = minMax[0];
     }
 
-    void linearVelocitySet(const core::Vec3*, bool) override {}
-    void linearVelocityGet(core::Vec3* out) const override { *out = {}; }
-    void angularVelocitySet(const core::Vec3*, bool) override {}
-    void angularVelocityGet(core::Vec3* out) const override { *out = {}; }
+    void linearVelocitySet(const Gear::Vec3*, bool) override {}
+    void linearVelocityGet(Gear::Vec3* out) const override { *out = {}; }
+    void angularVelocitySet(const Gear::Vec3*, bool) override {}
+    void angularVelocityGet(Gear::Vec3* out) const override { *out = {}; }
     void linearDampingSet(f32) override {}
     void angularDampingSet(f32) override {}
     u32 contactCountGet() const override { return 0; }
@@ -260,12 +260,12 @@ struct Queries::EntityImplementation final : Entity {
     void command(i32, f32) override {}
     bool contactAnalyzeGet() const override { return false; }
     u32 contactStateGet() const override { return 0; }
-    void contactNormalGet(core::Vec3* out) const override { *out = {}; }
+    void contactNormalGet(Gear::Vec3* out) const override { *out = {}; }
     std::vector<BodyImplementation> bodies;
 };
 
-Joint* Queries::pointToPointCreate(const char*, Body* a, Body* b, const core::Vec3* anchorA,
-                                   const core::Vec3* anchorB) {
+Joint* Queries::pointToPointCreate(const char*, Body* a, Body* b, const Gear::Vec3* anchorA,
+                                   const Gear::Vec3* anchorB) {
     // 0x643C40 -> 0x72B1E0 (the name only the library's debug name). [I] Between MOTION's bodies
     // only: the stand-ins' (no MOTION run) get none
     auto* x = dynamic_cast<motion::PhysicsBody*>(a);
@@ -283,7 +283,7 @@ void Queries::jointRelease(Joint* joint) {
 u32 Queries::ragdollMaxCountGet() const {
     // 0x645530: DAT_00D32700 (the manager's option, 5; the exe's /RagdollMaxCount:n sets it, or 0 without
     // a number: 0x5FEA10; ZD_EXE_FLAGS="/RagdollMaxCount:n")
-    if (const i32 flag = core::debugExeFlag("ragdollmaxcount"); flag != -2) return flag >= 0 ? u32(flag) : 0;
+    if (const i32 flag = Gear::debugExeFlag("ragdollmaxcount"); flag != -2) return flag >= 0 ? u32(flag) : 0;
     const motion::Physics* p = motion::Physics::instance();
 
     return p ? p->ragdollMaxCount : 0;
@@ -335,13 +335,13 @@ struct Queries::Cast {
     // The descriptor as the record pushes copy it (0x87D990 a ray, 0x87DCB0 a sphere, 0x87D810 a
     // capsule): the origin (a sweep's centre), the unit direction and the length; a sweep's
     // radius, a capsule's axis and half length
-    core::Vec3 origin, dir, axis;
+    Gear::Vec3 origin, dir, axis;
     f32 length = 0, radius = 0, halfLength = 0;
 
     // A box overlap's frame (rows X, Y, Z, T) and half extents, and for the body list (vt+0xB0,
     // 0x732A80) the library bodies behind the wrappers
-    core::Mat4 frame = core::Mat4::identity();
-    core::Vec3 halfExtents;
+    Gear::Mat4 frame = Gear::Mat4::identity();
+    Gear::Vec3 halfExtents;
     std::vector<mot::Body*> bodies;
 };
 
@@ -350,10 +350,10 @@ Queries::~Queries() = default;
 
 World* Queries::worldGet(i32 index) { return index >= 0 && index < 2 ? &g_worlds[index] : nullptr; }
 
-bool Queries::ballisticVelocityGet(f32 v, core::Vec3 from, core::Vec3 to, f32 g, core::Vec3* out) const {
+bool Queries::ballisticVelocityGet(f32 v, Gear::Vec3 from, Gear::Vec3 to, f32 g, Gear::Vec3* out) const {
     // 0x643050, in its order
 #pragma clang fp contract(off)
-    const core::Vec3 d{to.x - from.x, to.y - from.y, to.z - from.z};
+    const Gear::Vec3 d{to.x - from.x, to.y - from.y, to.z - from.z};
     const f32 a = 0.25f * g * g;
     const f32 b = -(to.z - from.z) * g - v * v;
     const f32 c = d.x * d.x + d.y * d.y + d.z * d.z;  // 0x478EA0
@@ -372,7 +372,7 @@ bool Queries::ballisticVelocityGet(f32 v, core::Vec3 from, core::Vec3 to, f32 g,
     return true;
 }
 
-void Queries::worldGravityGet(World* world, core::Vec3* out) {
+void Queries::worldGravityGet(World* world, Gear::Vec3* out) {
     // The world's vt+0x2C (0x7312E0 -> 0x877B60): the library world's description's. [I] Without
     // the manager (the tools that don't run MOTION), the engine's (0, 0, −20) (0x877B90)
     motion::Physics* p = motion::Physics::instance();

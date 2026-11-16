@@ -10,8 +10,8 @@
 // component's gives the default and changes nothing.
 namespace act {
 
-void ACT_CurMBMoveGet(MDF* kit, core::Vec3* out);                                     // 48
-void ACT_CurMBRotGet(MDF* kit, core::Vec3* out);                                      // 49
+void ACT_CurMBMoveGet(MDF* kit, Gear::Vec3* out);                                     // 48
+void ACT_CurMBRotGet(MDF* kit, Gear::Vec3* out);                                      // 49
 
 // 39, 0x7F75F0 -> 0x77BCB0: the current action node's father is a blend node (type 6)
 i64 ACT_CurIsBlending(MDF* kit);
@@ -23,12 +23,12 @@ i64 ACT_CurGet(MDF* kit);
 f32 ACT_ItemSpeedGet(MDF* kit, i64 action, i64 item);
 
 // 2386, 0x830570: the node's magic-box move over its last goForward (its +0x50's T row, +0x80)
-void ACT_NodeMBMoveGet(MDF* kit, i64 tree, i64 node, core::Vec3* out);
-void ACT_MBFinalPosGet(MDF* kit, i64 action, i64 item, core::Vec3* out);                 // 96
+void ACT_NodeMBMoveGet(MDF* kit, i64 tree, i64 node, Gear::Vec3* out);
+void ACT_MBFinalPosGet(MDF* kit, i64 action, i64 item, Gear::Vec3* out);                 // 96
 
 // 2698, 0x7F67A0: the bone's own transform (its channels in the item's track list, by hash) at
 // `time` past the item's start; 1 for an item that plays a track list, 0 otherwise (out untouched)
-i64 ACT_ActionItemBonePosGet(MDF* kit, i64 action, i64 item, f32 time, i64 bone, core::Mat4* out);
+i64 ACT_ActionItemBonePosGet(MDF* kit, i64 action, i64 item, f32 time, i64 bone, Gear::Mat4* out);
 i64 ACT_NodeActionGet(MDF* kit, i64 tree, i64 node);                                    // 123
 void ACT_NodeActionSet(MDF* kit, i64 tree, i64 node, i64 action, i64 flags);            // 126
 

@@ -59,7 +59,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 mtnKey
     auto it = files.find(mtnKey);
     if (it == files.end()) {
         auto bytes = library.read(mtnKey);
-        if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", mtnKey));
+        if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", mtnKey));
         it = files.emplace(mtnKey, std::make_shared<const File>(parseFile(res::Resource(std::move(*bytes))))).first;
     }
 
@@ -67,7 +67,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 mtnKey
 }
 
 std::unique_ptr<Modifier> Modifier::level(const big::Library& library, u32 mtnKey, u32 objectKey,
-                                          const core::Mat4& world) {
+                                          const Gear::Mat4& world) {
     std::unique_ptr<Modifier> m = load(library, mtnKey, objectKey);
     m->levelMatrix_ = world;
     m->enterWorld();
@@ -137,7 +137,7 @@ void Modifier::command(i32 id, f32 value) {
         std::vector<MtnEffector*> spawn;
         for (auto& x : effectors_)
             if (x->data().canBeUsedAtSpawn) spawn.push_back(x.get());
-        if (!spawn.empty()) e = spawn[core::rand17().step() % spawn.size()];
+        if (!spawn.empty()) e = spawn[Gear::rand17().step() % spawn.size()];
     } else {
         for (auto& x : effectors_)
             if (i32(x->data().id) == id) {
@@ -238,21 +238,21 @@ MtnConstraint* Modifier::constraintOfAttached(const MotionBody& body) const {
     return nullptr;
 }
 
-core::Mat4 Modifier::objectMatrix() const {
+Gear::Mat4 Modifier::objectMatrix() const {
     if (owner()) return owner()->matrix;
-    return levelMatrix_ ? *levelMatrix_ : core::Mat4::identity();
+    return levelMatrix_ ? *levelMatrix_ : Gear::Mat4::identity();
 }
 
 namespace {
 
-f32 rowLength(const core::Mat4& m, int r) {
+f32 rowLength(const Gear::Mat4& m, int r) {
     return std::sqrt(m.m[4 * r] * m.m[4 * r] + m.m[4 * r + 1] * m.m[4 * r + 1] + m.m[4 * r + 2] * m.m[4 * r + 2]);
 }
 
 }  // namespace
 
-core::Mat4 Modifier::objectRotationMatrix() const {
-    core::Mat4 m = objectMatrix();
+Gear::Mat4 Modifier::objectRotationMatrix() const {
+    Gear::Mat4 m = objectMatrix();
     for (int r = 0; r < 3; r++) {
         const f32 l = rowLength(m, r);
         if (std::fabs(l - 1.0f) <= 1e-6f || l == 0.0f) continue;
@@ -262,9 +262,9 @@ core::Mat4 Modifier::objectRotationMatrix() const {
     return m;
 }
 
-core::Vec3 Modifier::objectScale() const {
-    const core::Mat4 m = objectMatrix();
-    core::Vec3 s{1, 1, 1};
+Gear::Vec3 Modifier::objectScale() const {
+    const Gear::Mat4 m = objectMatrix();
+    Gear::Vec3 s{1, 1, 1};
     f32* c[3] = {&s.x, &s.y, &s.z};
 
     for (int r = 0; r < 3; r++) {

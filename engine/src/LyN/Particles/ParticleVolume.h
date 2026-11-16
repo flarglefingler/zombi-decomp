@@ -24,13 +24,13 @@ namespace vfx {
 // and the translation at +0x204) and the .pam's box (+0x24 and +0x30).
 struct VolumeEmitter {
     f32 rows[3][3] = {};
-    core::Vec3 translation;
-    core::Vec3 lo, hi;
+    Gear::Vec3 translation;
+    Gear::Vec3 lo, hi;
 };
 
 // The item's box, object space (the item's +0x190 min and +0x19C max)
 struct ParticleBox {
-    core::Vec3 lo, hi;
+    Gear::Vec3 lo, hi;
 };
 
 // 0x538730 for an item with `slotCount` slots (the list +0x160 of that many pointers, +0x158) and

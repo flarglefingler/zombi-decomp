@@ -20,17 +20,17 @@ using Candidate = GlobalSnf::Candidate;
 void probeSides(GlobalSnf& g, u32 layer, Field& winner, int bindIdx, const std::vector<Field*>& list) {
     const SoundField::Bind* shape = winner.shapeAt(layer, bindIdx);
     if (!shape) return;
-    core::Vec3 points[4];
+    Gear::Vec3 points[4];
     const int n = bindShapeSidePoints(*shape, points);
     const SoundField::Bind& bindRec = winner.field.layers[layer].binds[size_t(bindIdx)];
 
     for (int i = 0; i < n; i++) {
-        const core::Vec3 world = fieldToWorld(winner, points[i]);
+        const Gear::Vec3 world = fieldToWorld(winner, points[i]);
         Candidate& entry = g.sides[layer][i];
         entry = {};
         for (Field* other : list) {
             // into this field's space (0x6DF500), where the ray (0x6DD790) and the bind tests start
-            const core::Vec3 local = worldToField(*other, world);
+            const Gear::Vec3 local = worldToField(*other, world);
             const auto probe = castFromField(*other, local);
             if (shape->transitionFlag & 4) {
                 const SoundField::Layer& L = other->field.layers[layer];

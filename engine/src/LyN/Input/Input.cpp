@@ -44,7 +44,7 @@ i64 IO_MouseButtonPressed(i64 buttonMask) {
     return (g_input.mouseButtons & u32(buttonMask)) != 0 ? 1 : 0;
 }
 
-void IO_MouseMove(core::Vec3* move) { *move = {g_input.mouseX, g_input.mouseY, 0.0f}; }
+void IO_MouseMove(Gear::Vec3* move) { *move = {g_input.mouseX, g_input.mouseY, 0.0f}; }
 
 i64 IO_KeyboardKeyJustPressed(i64 virtualKey) {
     const size_t k = size_t(virtualKey) & 255;

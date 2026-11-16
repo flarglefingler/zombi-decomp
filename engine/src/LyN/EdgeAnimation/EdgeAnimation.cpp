@@ -13,7 +13,7 @@ namespace {
 constexpr u32 kTag = 0x45413035;  // 'EA05', checked at 0xC348CA
 
 size_t rel(const std::vector<u8>& b, size_t at) {
-    const u32 v = core::readU32(b.data() + at);
+    const u32 v = Gear::readU32(b.data() + at);
     return v ? at + v : 0;
 }
 
@@ -22,22 +22,22 @@ size_t padded(size_t n, size_t m) { return (n + m - 1) & ~(m - 1); }
 }  // namespace
 
 Animation Animation::parse(std::vector<u8> blob) {
-    if (blob.size() < 0x70 || core::readU32(blob.data()) != kTag)
-        throw core::LoadError("edgeAnim: unexpected animation tag");
+    if (blob.size() < 0x70 || Gear::readU32(blob.data()) != kTag)
+        throw Gear::LoadError("edgeAnim: unexpected animation tag");
     Animation a;
     const u8* p = blob.data();
-    a.duration_ = core::readF32(p + 0x04);
-    a.frequency_ = core::readF32(p + 0x08);
-    a.headerSize_ = core::readU16(p + 0x0C);
-    a.numHashes_ = core::readU16(p + 0x0E);
-    a.numFrameSets_ = core::readU16(p + 0x12);
-    for (int i = 0; i < 8; i++) a.counts_[i] = core::readU16(p + 0x16 + 2 * i);
+    a.duration_ = Gear::readF32(p + 0x04);
+    a.frequency_ = Gear::readF32(p + 0x08);
+    a.headerSize_ = Gear::readU16(p + 0x0C);
+    a.numHashes_ = Gear::readU16(p + 0x0E);
+    a.numFrameSets_ = Gear::readU16(p + 0x12);
+    for (int i = 0; i < 8; i++) a.counts_[i] = Gear::readU16(p + 0x16 + 2 * i);
     if (p[0x26])
-        throw core::LoadError(core::format("edgeAnim: bit-packed channels (flags %02X) aren't implemented", p[0x26]));
-    a.weightsSize_ = core::readU32(p + 0x28);
-    a.weightsAt_ = core::readU32(p + 0x34);
+        throw Gear::LoadError(Gear::format("edgeAnim: bit-packed channels (flags %02X) aren't implemented", p[0x26]));
+    a.weightsSize_ = Gear::readU32(p + 0x28);
+    a.weightsAt_ = Gear::readU32(p + 0x34);
     if (a.weightsSize_ && size_t(a.weightsAt_) + a.weightsSize_ > blob.size())
-        throw core::LoadError("edgeAnim: the joint weights are out of the animation");
+        throw Gear::LoadError("edgeAnim: the joint weights are out of the animation");
     a.hashes_ = rel(blob, 0x60);
     size_t at = 0x70;
     for (int i = 0; i < 8; i++) {
@@ -58,7 +58,7 @@ Animation Animation::parse(std::vector<u8> blob) {
         (a.counts_[2] && !within(a.constS_, 12 * size_t(a.counts_[2]))) ||
         (a.numFrameSets_ &&
          (!within(a.setOffsets_, 8 * size_t(a.numFrameSets_)) || !within(a.setTable_, 4 * size_t(a.numFrameSets_)))))
-        throw core::LoadError("edgeAnim: a block is out of the animation");
+        throw Gear::LoadError("edgeAnim: a block is out of the animation");
     a.blob_ = std::move(blob);
 
     return a;
@@ -68,7 +68,7 @@ u32 Animation::animHash(u16 index) const {
     // The channel lists' padding entries index one past the table (numHashes): the exe reads the
     // word that follows it (0 in the shipped files, so they match no joint)
     const size_t at = hashes_ + 4 * size_t(index);
-    return at + 4 <= blob_.size() ? core::readU32(blob_.data() + at) : 0;
+    return at + 4 <= blob_.size() ? Gear::readU32(blob_.data() + at) : 0;
 }
 
 void Animation::remap(const Skeleton& skeleton, std::vector<u16> joints[8]) const {
@@ -82,7 +82,7 @@ void Animation::remap(const Skeleton& skeleton, std::vector<u16> joints[8]) cons
         joints[list].resize(n);
         u32 search = 0;
         for (size_t c = 0; c < n; c++) {
-            const u32 h = animHash(core::readU16(blob_.data() + lists_[list] + 2 * c));
+            const u32 h = animHash(Gear::readU16(blob_.data() + lists_[list] + 2 * c));
             while (search < numJoints && skel[search] != h) search++;
             if (search == numJoints) {
                 joints[list][c] = u16(numJoints);
@@ -105,15 +105,15 @@ bool Animation::frameLocate(f32 time, Frame& f) const {
     if (1 < hi) {
         do {
             const u32 mid = (lo + hi) >> 1;
-            if (core::readU16(b + setTable_ + 4 * mid) <= whole)
+            if (Gear::readU16(b + setTable_ + 4 * mid) <= whole)
                 lo = mid;
             else
                 hi = mid;
         } while (lo + 1 < hi);
     }
 
-    const u32 first = core::readU16(b + setTable_ + 4 * lo);
-    f.n = core::readU16(b + setTable_ + 4 * lo + 2);
+    const u32 first = Gear::readU16(b + setTable_ + 4 * lo);
+    f.n = Gear::readU16(b + setTable_ + 4 * lo + 2);
 
     // Stage 3 (x87): the frame in the set, truncated, and the fraction, exact before its rounding
     // to f32; past the set's last intermediate frame, the last frame
@@ -126,9 +126,9 @@ bool Animation::frameLocate(f32 time, Frame& f) const {
     }
 
     // 0xAA3E90: the frame set's blocks (offsets from the animation's start, which is 16-aligned)
-    const size_t set = core::readU32(b + setOffsets_ + 8 * lo + 4);
+    const size_t set = Gear::readU32(b + setOffsets_ + 8 * lo + 4);
     u16 sz[8];
-    for (int i = 0; i < 8; i++) sz[i] = core::readU16(b + set + 2 * i);
+    for (int i = 0; i < 8; i++) sz[i] = Gear::readU16(b + set + 2 * i);
     f.first[0] = set + 16;
     f.first[1] = f.first[0] + sz[0];
     f.first[2] = f.first[1] + sz[1];
@@ -142,7 +142,7 @@ bool Animation::frameLocate(f32 time, Frame& f) const {
     const size_t next = (keysU + sz[7] + 15) & ~size_t(15);
     u16 ns[3];
 
-    for (int i = 0; i < 3; i++) ns[i] = core::readU16(b + next + 2 * i);
+    for (int i = 0; i < 3; i++) ns[i] = Gear::readU16(b + next + 2 * i);
     f.last[0] = next + 16;
     f.last[1] = f.last[0] + ns[0];
     f.last[2] = f.last[1] + ns[1];
@@ -201,7 +201,7 @@ void Animation::keyInterpolate(const Frame& f, int kind, u32 c, u32 channel, u32
     } else {
         f32* out = kind == 1 ? jp.translation : jp.scale;
         const f32 v = 1.0f - u;
-        for (int i = 0; i < 3; i++) out[i] = core::readF32(b + k1 + 4 * i) * u + core::readF32(b + k0 + 4 * i) * v;
+        for (int i = 0; i < 3; i++) out[i] = Gear::readF32(b + k1 + 4 * i) * u + Gear::readF32(b + k0 + 4 * i) * v;
         out[3] = 1.0f;
     }
 }
@@ -219,9 +219,9 @@ void Animation::evaluate(f32 time, const Skeleton& skeleton, std::vector<JointPo
     // Constant channels: rotations (0xAAB620), translations and scales (0xAA9A80, w 1)
     for (u32 c = 0; c < counts_[0]; c++) pose[joints[0][c]].rotation = decode48(b + constR_ + 6 * c);
     for (u32 c = 0; c < counts_[1]; c++)
-        for (int i = 0; i < 3; i++) pose[joints[1][c]].translation[i] = core::readF32(b + constT_ + 12 * c + 4 * i);
+        for (int i = 0; i < 3; i++) pose[joints[1][c]].translation[i] = Gear::readF32(b + constT_ + 12 * c + 4 * i);
     for (u32 c = 0; c < counts_[2]; c++)
-        for (int i = 0; i < 3; i++) pose[joints[2][c]].scale[i] = core::readF32(b + constS_ + 12 * c + 4 * i);
+        for (int i = 0; i < 3; i++) pose[joints[2][c]].scale[i] = Gear::readF32(b + constS_ + 12 * c + 4 * i);
     if (numFrameSets_ < 2) return;  // (0xAA3E90: frame sets only with 1 < +0x12 entries)
     Frame f;
     if (!frameLocate(time, f)) return;
@@ -250,7 +250,7 @@ JointPose Animation::evaluateJoint(f32 time, const Skeleton& skeleton, u32 index
     auto find = [&](int list) -> i32 {
         const size_t n = padded(counts_[list], list == 0 ? 8 : 4);
         for (size_t c = 0; c < n; c++)
-            if (core::readU16(b + lists_[list] + 2 * c) == index) return i32(c);
+            if (Gear::readU16(b + lists_[list] + 2 * c) == index) return i32(c);
         return -1;
     };
     Frame f;
@@ -265,7 +265,7 @@ JointPose Animation::evaluateJoint(f32 time, const Skeleton& skeleton, u32 index
             } else {
                 f32* out = kind == 1 ? jp.translation : jp.scale;
                 const size_t at = (kind == 1 ? constT_ : constS_) + 12 * size_t(cc);
-                for (int i = 0; i < 3; i++) out[i] = core::readF32(b + at + 4 * i);
+                for (int i = 0; i < 3; i++) out[i] = Gear::readF32(b + at + 4 * i);
                 out[3] = 1.0f;
             }
         } else if (animated) {

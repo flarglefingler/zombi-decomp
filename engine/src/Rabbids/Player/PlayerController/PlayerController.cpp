@@ -188,7 +188,7 @@ void PlayerController::exploreUpdate(f32 dt) {
     if (actor_.inCrouchArea() && !crouched) {
         ev = kEventCrouchIn;
     } else {
-        const core::Vec3 v = actor_.moveVelocity();
+        const Gear::Vec3 v = actor_.moveVelocity();
         const bool moving = 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z) ||
                             1e-07f < std::fabs(actor_.yawInput()) || 1e-07f < std::fabs(actor_.pitchInput());
 
@@ -261,13 +261,13 @@ void PlayerController::ladderUpdate(f32) {
     // input map's user flag +0x33A8 bit 14 and the profile, +0x2C58: [I] enabled, profile 0.)
     // The move stick (the input map's +0x6C, flag 0x10000; × the calibration curve, FUN_100E3290:
     // 1 without one), each axis under 0.2 dropped: PA +0xC74
-    core::Vec3 mv = in_->stick;
+    Gear::Vec3 mv = in_->stick;
     if (std::fabs(mv.x) < 0.2f) mv.x = 0.0f;
     if (std::fabs(mv.y) < 0.2f) mv.y = 0.0f;
 
     // The look stick (+0x70; × its curve, 0x100E33B0; under 0.2: 0.2·(5·v)³). The
     // mouse (FUN_10196E70) accumulates an offset, ±1 at most, 1/6000 a count (0x1032AF54)
-    core::Vec3 lk{in_->padLook.x, in_->padLook.y, 0.0f};
+    Gear::Vec3 lk{in_->padLook.x, in_->padLook.y, 0.0f};
     for (f32* c : {&lk.x, &lk.y})
         if (std::fabs(*c) < 0.2f) {
             const f32 t = *c * 5.0f;
@@ -293,7 +293,7 @@ void PlayerController::ladderUpdate(f32) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     MathCurve* hor = actor_.ladderCurve(down, false);
     MathCurve* ver = actor_.ladderCurve(down, true);
-    const core::Vec3 look{hor ? ai.MTH_FloatCurve(hor, lk.x) : 0.0f, ver ? ai.MTH_FloatCurve(ver, lk.y) : 0.0f, lk.z};
+    const Gear::Vec3 look{hor ? ai.MTH_FloatCurve(hor, lk.x) : 0.0f, ver ? ai.MTH_FloatCurve(ver, lk.y) : 0.0f, lk.z};
 
     actor_.ladderInputSet(mv, look);  // +0xC74, +0xC80
 }

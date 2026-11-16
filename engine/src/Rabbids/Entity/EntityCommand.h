@@ -47,19 +47,19 @@ struct CommandSpeed {
 // here until a script supplies one). Its up (+0x1C) and exact byte (+0x28) are copied by every merge (0x10259CA0).
 struct CommandOrientation {
     i32 type = -1;
-    core::Vec3 dir;
-    core::Vec3 point;
-    core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
+    Gear::Vec3 dir;
+    Gear::Vec3 point;
+    Gear::Vec3 up{0, 0, 1};  // DAT_1035C0E8
     bool exact = false;
     OBJRef* entityRef = nullptr;  // +0x2C
     OBJRef* objectRef = nullptr;  // +0x30
     void object(OBJ* target);     // 0x1025A530
-    void direction(core::Vec3 d) {  // 0x1025A4C0
+    void direction(Gear::Vec3 d) {  // 0x1025A4C0
         type = 1;
         dir = d;
     }
 
-    void face(core::Vec3 p) {  // 0x1025A570
+    void face(Gear::Vec3 p) {  // 0x1025A570
         type = 2;
         point = p;
     }
@@ -70,16 +70,16 @@ struct CommandOrientation {
     // 0x1025A630: resolved into a direction from `origin` (a point's or the entity's direction,
     // normalised; the default for −1 / 0, or a zero one); `look` takes an entity's eye (vt+0x5C)
     // rather than its object's position
-    void resolve(core::Vec3 origin, core::Vec3 fallback, bool look = false);
+    void resolve(Gear::Vec3 origin, Gear::Vec3 fallback, bool look = false);
 };
 
 struct EntityCommand {
     CommandSpeed speed;          // +0x00: the cruise speed
     i32 targetType = -1;            // +0x10: −1 none, 0 stay, 1 go to, 2 a move, 3 an entity, 4 an object
-    core::Vec3 targetPos;           // +0x14
+    Gear::Vec3 targetPos;           // +0x14
     f32 targetRadius = 0;           // +0x20: the arrival radius
     CommandSpeed targetSpeed;    // +0x24: the speed to arrive at
-    core::Vec3 move;                // +0x34: the relative move (type 2)
+    Gear::Vec3 move;                // +0x34: the relative move (type 2)
     f32 entityRadius = 0;           // +0x40: an entity's arrival radius (type 3)
     OBJRef* entityRef = nullptr; // +0x44: the entity's object reference (type 3)
     f32 objectRadius = 0;          // +0x48: an object's arrival radius (type 4)
@@ -100,13 +100,13 @@ struct EntityCommand {
     }
 
     // 0x1025A360: a relative move (type 2)
-    void relativeMove(core::Vec3 v) {
+    void relativeMove(Gear::Vec3 v) {
         targetType = 2;
         move = v;
     }
 
     // 0x1025A420: go to `pos` within `radius`, arriving at `arrive`
-    void goTo(core::Vec3 pos, f32 radius, const CommandSpeed& arrive) {
+    void goTo(Gear::Vec3 pos, f32 radius, const CommandSpeed& arrive) {
         targetType = 1;
         targetPos = pos;
         targetRadius = radius;
@@ -122,17 +122,17 @@ struct EntityCommand {
 
     // 0x10259B90: the target's position: a go-to's point, an entity's object's position (zero when
     // gone or for the other types, DAT_1039A3B0)
-    core::Vec3 targetPosition() const;
+    Gear::Vec3 targetPosition() const;
 
     // 0x10259BF0: the arrival radius (a go-to's, an entity's; 0 for the others)
     f32 radius() const { return targetType == 1 ? targetRadius : targetType == 3 ? entityRadius : 0.0f; }
 
     // 0x1025A5E0: the target resolved from `pos` (0x1025A840), the sight from `pos` with `sight` by
     // default, the look from `eye` with `look` by default (0x1025A630)
-    void resolve(core::Vec3 pos, core::Vec3 sight, core::Vec3 eye, core::Vec3 look, f32 maxSpeed);
+    void resolve(Gear::Vec3 pos, Gear::Vec3 sight, Gear::Vec3 eye, Gear::Vec3 look, f32 maxSpeed);
 
     // 0x1025A460: go to `pos` within `radius`, arriving at speed `arriveValue`
-    void goToValue(core::Vec3 pos, f32 radius, f32 arriveValue) {
+    void goToValue(Gear::Vec3 pos, f32 radius, f32 arriveValue) {
         targetType = 1;
         targetPos = pos;
         targetRadius = radius;
@@ -145,17 +145,17 @@ struct EntityCommand {
 
     // 0x1025A840: the speed and target parts resolved: the cruise and arrival speeds into values,
     // a move or no target into a go-to from `pos` (the actor's position), +0x50 / +0x54 to 0
-    void resolveTarget(core::Vec3 pos, f32 maxSpeed);
+    void resolveTarget(Gear::Vec3 pos, f32 maxSpeed);
 };
 
 // What 0x1025B300 needs from the actor and its puppet.
 struct CommandContext {
     f32 maxSpeed = 0;  // the actor's vt+0x64 (the puppet's vt+0xA4)
-    core::Vec3 position;  // the actor object's position (vt+0x18)
-    core::Vec3 sight, up;  // its Y and Z (vt+0x2C, vt+0x34)
-    core::Vec3 eye;  // the actor's vt+0x5C (the puppet's cached CamProp1 position)
-    core::Vec3 look;  // the puppet's look (vt+0xFC)
-    core::Vec3 puppetPos;  // the actor's +0x188: the puppet's position at the last follow
+    Gear::Vec3 position;  // the actor object's position (vt+0x18)
+    Gear::Vec3 sight, up;  // its Y and Z (vt+0x2C, vt+0x34)
+    Gear::Vec3 eye;  // the actor's vt+0x5C (the puppet's cached CamProp1 position)
+    Gear::Vec3 look;  // the puppet's look (vt+0xFC)
+    Gear::Vec3 puppetPos;  // the actor's +0x188: the puppet's position at the last follow
     i32 i14C = -1;  // the actor's +0x14C: its command's (+0xC0) look type (+0x8C)
 };
 

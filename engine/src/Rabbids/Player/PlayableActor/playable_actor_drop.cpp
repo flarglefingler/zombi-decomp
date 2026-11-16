@@ -18,15 +18,15 @@ OBJ* PlayableActor::itemDrop(i32 type, i32 count, i32 countMax) {
     // 0x100DEA90
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    core::Vec3 along{0.0f, 0.0f, -1.0f};
-    core::Vec3 from = object->posGet();  // vt+0x18
+    Gear::Vec3 along{0.0f, 0.0f, -1.0f};
+    Gear::Vec3 from = object->posGet();  // vt+0x18
     Puppet* p = puppet();                    // +0xBC
 
     if (MDF* dyn = p ? p->dyn() : nullptr) {  // its +0x1F8
         (void)ai.DYN_ZDMSizeGet(dyn, 0);  // (read, unused)
         ai.DYN_ZDMGlobalPosGet(dyn, 0, &from);
         const OBJ* o = p ? p->object : object;
-        core::Vec3 v = o->sightGet();                                          // vt+0x2C
+        Gear::Vec3 v = o->sightGet();                                          // vt+0x2C
         v = turnAbout(v, std::bit_cast<f32>(0x3F490FDBu), object->xAxisGet());  // 0x10301500, π/4
         const f32 r = g_zd_RandomTable.next();
         v = turnAbout(v, r * 6.2831855f, object->bankingGet());  // vt+0x34
@@ -36,7 +36,7 @@ OBJ* PlayableActor::itemDrop(i32 type, i32 count, i32 countMax) {
     return itemThrow(from, along, type, count, countMax);  // 0x100DECD0
 }
 
-OBJ* PlayableActor::itemThrow(const core::Vec3& from, const core::Vec3& along, i32 type, i32 count, i32 countMax) {
+OBJ* PlayableActor::itemThrow(const Gear::Vec3& from, const Gear::Vec3& along, i32 type, i32 count, i32 countMax) {
     // 0x100DECD0
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -48,7 +48,7 @@ OBJ* PlayableActor::itemThrow(const core::Vec3& from, const core::Vec3& along, i
     // values are read off the models' reflection (Inventory::templatePickable, docs/deviations.md
     // T71 (3))
     if (!inventory_->templatePickable(type, nullptr, nullptr, nullptr, nullptr)) return nullptr;
-    core::Vec3 at{along.x + from.x, along.y + from.y, along.z + from.z};
+    Gear::Vec3 at{along.x + from.x, along.y + from.y, along.z + from.z};
 
     // A ray from `from` along `along` (the physics' new ray and query parameters, vt+0xF4 / +0xBC),
     // the puppet's bodies ignored (its vt+0x94(0)'s object), the mask's bits 0x2000, 0x4000 and
@@ -66,7 +66,7 @@ OBJ* PlayableActor::itemThrow(const core::Vec3& from, const core::Vec3& along, i
     params->commit();
     physics::Result* result = physics.castRayWorld(0, world, ray, 1, params);
     physics.queriesRun(0);
-    core::Vec3 normal{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
+    Gear::Vec3 normal{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
     if (result && result->countGet() != 0) {
         const physics::CastHit* hit = result->hitGet(0);
 
@@ -95,7 +95,7 @@ OBJ* PlayableActor::itemThrow(const core::Vec3& from, const core::Vec3& along, i
     return copy;
 }
 
-OBJ* PlayableActor::itemLeftover(i32 type, i32 count, i32 countMax, const core::Mat4& matrix) {
+OBJ* PlayableActor::itemLeftover(i32 type, i32 count, i32 countMax, const Gear::Mat4& matrix) {
     // 0x100DEC20
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     OBJ* model = inventory_ ? inventory_->itemTemplate(type) : nullptr;  // 0x1024A530
@@ -117,27 +117,27 @@ OBJ* PlayableActor::itemLeftover(i32 type, i32 count, i32 countMax, const core::
     return copy;
 }
 
-void PlayableActor::itemLay(i32 type, core::Vec3 normal, OBJ* copy) {
+void PlayableActor::itemLay(i32 type, Gear::Vec3 normal, OBJ* copy) {
     // 0x100DEFC0: only the weapons (1..0x16)
 #pragma clang fp contract(off)
     if (u32(type - 1) > 0x15 || !copy) return;
     Puppet* p = puppet();
-    const core::Vec3 sight = (p ? p->object : object)->sightGet();  // vt+0x2C
+    const Gear::Vec3 sight = (p ? p->object : object)->sightGet();  // vt+0x2C
     if (type == 4) {
         copy->xAxisBankingSet(&sight, &normal);  // vt+0x28
     } else {
         // A side at the random table's draw: −1 below 0.5 (COMISS against 0), else 1
         const f32 r = g_zd_RandomTable.next();
         const f32 s = r - 0.5f < 0.0f ? -1.0f : 1.0f;
-        const core::Vec3 x{s * normal.x, s * normal.y, normal.z * s};
+        const Gear::Vec3 x{s * normal.x, s * normal.y, normal.z * s};
 
         copy->xAxisBankingSet(&x, &sight);
     }
 
     // 3 cm off along the normal (0x10327018)
-    const core::Vec3 lift{normal.x * 0.03f, normal.y * 0.03f, normal.z * 0.03f};
-    const core::Vec3 pos = copy->posGet();
-    const core::Vec3 to{lift.x + pos.x, pos.y + lift.y, pos.z + lift.z};
+    const Gear::Vec3 lift{normal.x * 0.03f, normal.y * 0.03f, normal.z * 0.03f};
+    const Gear::Vec3 pos = copy->posGet();
+    const Gear::Vec3 to{lift.x + pos.x, pos.y + lift.y, pos.z + lift.z};
 
     copy->posSet(&to);
 }

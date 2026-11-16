@@ -66,7 +66,7 @@ void gmatCensus(const big::Library& lib, const cob::World& world, const std::vec
         std::unique_ptr<motion::Modifier> m;
         try {
             m = motion::Modifier::load(lib, o.mtnKey, o.objectKey);
-        } catch (const core::LoadError& e) {
+        } catch (const Gear::LoadError& e) {
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
             continue;
         }

@@ -144,7 +144,7 @@ std::string reportText(const dyn::Dyn::Report& r) {
     if (r.flags & dyn::contact::Edge) contact += " edge";
     if (r.flags & dyn::contact::NoMove) contact += " no-move";
 
-    return core::format("%s zdm %u %s tri %u/%u n %.4f %.4f %.4f at %.5f %.5f %.5f dist %.5f%s",
+    return Gear::format("%s zdm %u %s tri %u/%u n %.4f %.4f %.4f at %.5f %.5f %.5f dist %.5f%s",
                         (r.flags & dyn::kGround) ? "ground" : "wall", r.zdm, inst ? inst->name.c_str() : "?", r.element,
                         r.triangle, r.triangleNormal.x, r.triangleNormal.y, r.triangleNormal.z, r.point.x, r.point.y,
                         r.point.z, r.distance, contact.c_str());
@@ -153,7 +153,7 @@ std::string reportText(const dyn::Dyn::Report& r) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    core::installFatalHandler();
+    Gear::installFatalHandler();
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_physics <Data dir> [--wog <state>] [world keys] [--list] [--pos x,y,z] "
                              "[--speed vx,vy[,vz]] [--frames N] [--dt a/b] [--dyn file] [--quiet]\n");
@@ -179,8 +179,8 @@ int main(int argc, char** argv) {
          motionIgnoreCensus = false;
     std::vector<std::string> motionFiles;
     std::vector<u32> censusIds;
-    core::Vec3 pos{-83.720f, -5.064f, 57.913f};  // Player_Start_LD (docs/player.md, Spawn)
-    core::Vec3 wanted{0, 0, 0};
+    Gear::Vec3 pos{-83.720f, -5.064f, 57.913f};  // Player_Start_LD (docs/player.md, Spawn)
+    Gear::Vec3 wanted{0, 0, 0};
     u32 crossMask = 0x40000002;  // the player's (0x10072500)
     int frames = 60;
     f32 dt = 1.0f / 60.0f;
@@ -331,10 +331,10 @@ int main(int argc, char** argv) {
             for (u32 e = 0; e < g.elements.size(); e++) {
                 for (u32 t = 0; t < g.elements[e].triangles.size(); t++) {
                     const auto& tri = g.elements[e].triangles[t];
-                    core::Vec3 p[3];
+                    Gear::Vec3 p[3];
                     for (int k = 0; k < 3; k++) p[k] = mth::mulPoint(i.matrix, g.points[tri[k]]);
-                    const core::Vec3 n = g.elements[e].normals.empty()
-                                             ? core::Vec3{}
+                    const Gear::Vec3 n = g.elements[e].normals.empty()
+                                             ? Gear::Vec3{}
                                              : mth::mulVector(i.matrix, g.elements[e].normals[t]);
                     std::printf(
                         "  %u/%u n %6.3f %6.3f %6.3f  %.3f %.3f %.3f | %.3f %.3f %.3f | %.3f %.3f %.3f  gmat %u/%u\n",
@@ -367,10 +367,10 @@ int main(int argc, char** argv) {
     d.maxRecSet(10);                  // 0x1007B780
     d.crossableSet(crossMask, 0);     // 0x10072500 sets 0x40000002 for the player (NPCs: 0x80000001)
     ToolObjects toolObjects(outOfRange);
-    const core::Vec3 friction{10, 10, 1};
+    const Gear::Vec3 friction{10, 10, 1};
     const f32 minSpeed = 0.1f, minTraction = 0.1f;
-    const core::Vec3 gravity{0, 0, -9.81f};
-    core::Mat4 owner;  // facing +Y like Player_Start_LD (the heading doesn't change a sphere's collision)
+    const Gear::Vec3 gravity{0, 0, -9.81f};
+    Gear::Mat4 owner;  // facing +Y like Player_Start_LD (the heading doesn't change a sphere's collision)
 
     owner.at(0, 3) = pos.x;
     owner.at(1, 3) = pos.y;
@@ -387,7 +387,7 @@ int main(int argc, char** argv) {
         d.maxStepSet(0.3f);
         d.wallCosAngleSet(std::cos(47.0f * 3.14159265f / 180.0f));
         d.tractionSet({friction.x * wanted.x, friction.y * wanted.y, friction.z * wanted.z});
-        core::Vec3 v = d.speed();
+        Gear::Vec3 v = d.speed();
         if (std::fabs(wanted.x) <= minSpeed && std::fabs(wanted.y) <= minSpeed && std::fabs(wanted.z) <= minSpeed) {
             if (d.hasGroundReport() && v.z < 0) v.z = 0;
             d.frictionModelMinSpeedSet(2.0f * dt * std::fabs(gravity.z));
@@ -401,10 +401,10 @@ int main(int argc, char** argv) {
         d.apply(dt, owner, &world, &toolObjects);
         d.frameEnd(owner);  // the world's old := current (0x610BE0)
 
-        const core::Vec3 p{owner.at(0, 3), owner.at(1, 3), owner.at(2, 3)};
+        const Gear::Vec3 p{owner.at(0, 3), owner.at(1, 3), owner.at(2, 3)};
         const bool show = !quiet || f == 0 || f == frames - 1;
         if (!show) continue;
-        const core::Vec3 s = d.speed();
+        const Gear::Vec3 s = d.speed();
         std::printf("%4d pos %.5f %.5f %.5f  v %.4f %.4f %.4f  %s  passes %u%s%s\n", f, p.x, p.y, p.z, s.x, s.y, s.z,
                     flagNames(d.flags()).c_str(), d.lastIterations(), d.hasGroundReport() ? "  G" : "",
                     d.hasWallReport() ? "  W" : "");

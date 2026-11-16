@@ -22,7 +22,7 @@ constexpr f32 kDistanceFromView = 0.1f;     // along the view's sight
 constexpr i64 kMaterialAnimOpacity = 0x10006;  // the SplashRabbids layer's opacity (MATANIM_SetFloat)
 }  // namespace
 
-void PlayableActor::hitIndicatorAdd(core::Vec3 where, f32 time) {
+void PlayableActor::hitIndicatorAdd(Gear::Vec3 where, f32 time) {
     // 0x100DF6C0: while 8 are kept the oldest goes (the rest shift down), then the new one is the last
     while (kMaxIndicators - 1 < hitIndicators_.size()) hitIndicators_.erase(hitIndicators_.begin());
     hitIndicators_.push_back({where, time});
@@ -57,8 +57,8 @@ void PlayableActor::hitIndicatorsUpdate(f32 dt) {
         // came from: the flat direction from the actor to the mark (the actor's sight when it is on
         // the actor), in the actor's axes, scaled by the view's zoom and focal
         const HitIndicator& mark = hitIndicators_[hitIndicatorCopies_.size() - 1];
-        const core::Vec3 at = object->posGet();
-        core::Vec3 flat{mark.where.x - at.x, mark.where.y - at.y, 0.0f};
+        const Gear::Vec3 at = object->posGet();
+        Gear::Vec3 flat{mark.where.x - at.x, mark.where.y - at.y, 0.0f};
 
         if (ai.MTH_VecNullEpsilon(&flat) == 0) {
             const f32 inverse = 1.0f / std::sqrt(flat.x * flat.x + flat.y * flat.y + flat.z * flat.z);
@@ -67,27 +67,27 @@ void PlayableActor::hitIndicatorsUpdate(f32 dt) {
             flat = object->sightGet();  // vt+0x2C
         }
 
-        core::Vec3 local;
+        Gear::Vec3 local;
         ai.OBJ_VecGlobalToLocal(object, &flat, &local);
         const f32 scale = cam ? cam->zoom * cam->focaleCurrent * kScreenScale : 0.0f;  // +0x34 · +0x28 · 0.025
         local = {scale * local.x, scale * local.y, local.z * scale};
         if (!view) continue;
 
-        const core::Vec3 viewPos = view->posGet();
-        const core::Vec3 sight = view->sightGet();  // vt+0x2C
-        const core::Vec3 up = view->bankingGet();   // vt+0x34
-        const core::Vec3 right = view->xAxisGet();  // vt+0x24
-        const core::Vec3 base{viewPos.x + sight.x * kDistanceFromView, viewPos.y + sight.y * kDistanceFromView,
+        const Gear::Vec3 viewPos = view->posGet();
+        const Gear::Vec3 sight = view->sightGet();  // vt+0x2C
+        const Gear::Vec3 up = view->bankingGet();   // vt+0x34
+        const Gear::Vec3 right = view->xAxisGet();  // vt+0x24
+        const Gear::Vec3 base{viewPos.x + sight.x * kDistanceFromView, viewPos.y + sight.y * kDistanceFromView,
                               viewPos.z + sight.z * kDistanceFromView};
-        const core::Vec3 upOffset{up.x * local.y, up.y * local.y, up.z * local.y};
-        const core::Vec3 placed{right.x * local.x + base.x + upOffset.x, right.y * local.x + base.y + upOffset.y,
+        const Gear::Vec3 upOffset{up.x * local.y, up.y * local.y, up.z * local.y};
+        const Gear::Vec3 placed{right.x * local.x + base.x + upOffset.x, right.y * local.x + base.y + upOffset.y,
                                 right.z * local.x + base.z + upOffset.z};
 
         copy->posSet(&placed);  // vt+0x1C
 
         // Its sight against the view's, its up along the offset on the view (vt+0x30)
-        const core::Vec3 facing{sight.x * -1.0f, sight.y * -1.0f, sight.z * -1.0f};
-        const core::Vec3 along{placed.x - base.x, placed.y - base.y, placed.z - base.z};
+        const Gear::Vec3 facing{sight.x * -1.0f, sight.y * -1.0f, sight.z * -1.0f};
+        const Gear::Vec3 along{placed.x - base.x, placed.y - base.y, placed.z - base.z};
         copy->sightBankingSet(&facing, &along);
         ai.OBJ_HieSetFather(copy, view);
     }

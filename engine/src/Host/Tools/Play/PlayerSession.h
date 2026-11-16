@@ -133,7 +133,7 @@ public:
     // switches that act before the first frame (ZOMBI --headless --zplace, --zapply) go between the two.
     // The run logs what the player is made of. Throws core::LoadError (no universe, no player).
     // `onFrame` (tools' logs): after the worlds' modifiers' init (0) and after each frame (1...)
-    void startSession(const core::Mat4* start = nullptr);
+    void startSession(const Gear::Mat4* start = nullptr);
 
     // Retail's no-state boot: make the universe without taking in a level
     // state. Its flow requests m_OutgameWog on entering state 8.
@@ -226,12 +226,12 @@ public:
 
     // The spawn's place: the object named `name` among the worlds' objects (Player_Start_LD for
     // the Safe House room; docs/player.md, Spawn). Its world matrix, or nullopt.
-    static std::optional<core::Mat4> findStart(const big::Library& library, const std::vector<u32>& worldKeys,
+    static std::optional<Gear::Mat4> findStart(const big::Library& library, const std::vector<u32>& worldKeys,
                                                std::string_view name);
 
     // The viewer's teleport (the player placed with its feet at the matrix, facing its sight, its DYN
     // stopped).
-    void teleport(const core::Mat4& to) { tools_->playerTeleport(&to); }
+    void teleport(const Gear::Mat4& to) { tools_->playerTeleport(&to); }
 
     // The game flow may still report its previous spawn during 0x601BC0's
     // actor-copy sweep. Host UI commands need a live puppet before reading it.
@@ -244,11 +244,11 @@ public:
 
     // The view (viewport 0): the camera object's matrix (X right, Y the view, Z up; the eye) and
     // the vertical field of view (rad).
-    const core::Mat4& viewMatrix() const;
+    const Gear::Mat4& viewMatrix() const;
     f32 fovY() const;
 
     // The puppet's object: its matrix (the feet; X right, Y the sight, Z up) and its DYN.
-    const core::Mat4& puppetMatrix() const;
+    const Gear::Mat4& puppetMatrix() const;
 
     // The player's actor object (another one after a rebirth's set-up), null before the spawn
     void aimSnapVector(const AimSnapCase& c, f32 out[2]) { tools_->aimSnapVector(c, out); }
@@ -489,7 +489,7 @@ public:
     // `name` moved to `pos`, facing `yawDeg` (degrees from +X, up Z), before they spawn: the
     // spawner reads its object's position and sight when it spawns (0x1023D390). A test switch
     // (docs/deviations.md 7); how many were moved.
-    int spawnerPlace(const big::Library& library, const std::string& name, core::Vec3 pos, f32 yawDeg);
+    int spawnerPlace(const big::Library& library, const std::string& name, Gear::Vec3 pos, f32 yawDeg);
 
     // ZOMBI --headless --zapply, ZOMBI --play-zapply: the zombie spawners whose object's name contains
     // `name` applied and rendered, as a script starts one (a sequencer's Exec_GaoControlFlagSet with

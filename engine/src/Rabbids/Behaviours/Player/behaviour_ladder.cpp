@@ -92,19 +92,19 @@ bool isStep(i32 a) {
     return (311 <= a && a <= 314) || (317 <= a && a <= 320) || (324 <= a && a <= 326);
 }
 
-bool nonNull(core::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
-core::Vec3 translation(const core::Mat4& m) { return {m.at(0, 3), m.at(1, 3), m.at(2, 3)}; }
+bool nonNull(Gear::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
+Gear::Vec3 translation(const Gear::Mat4& m) { return {m.at(0, 3), m.at(1, 3), m.at(2, 3)}; }
 
 }  // namespace
 
-core::Mat4 BehaviourLadder::snapBox() const {
+Gear::Mat4 BehaviourLadder::snapBox() const {
     // 0x10273E90 (the bone's owner matrix, identity without it) through the puppet's object's
     // matrix (vt+0x3C)
     const HumanPuppet* p = actor_->puppet();
     return p->matrix() * p->boneOrIdentity(kSnapBox1);
 }
 
-void BehaviourLadder::place(const core::Mat4& m) {
+void BehaviourLadder::place(const Gear::Mat4& m) {
     // A target block (0x100909D0) with the frame's position, its Y as the sight and the look, its
     // Z as the up, given to the puppet's vt+0xD8 (0x1007A850)
     SteeringTarget cmd;
@@ -160,10 +160,10 @@ i32 BehaviourLadder::approach(f32 dt) {
         if (p.actions().notPlaying(act) || weaponDown) {
             // The entry: the callback's point brought down by its height (vt+0x60), 0.5 m out
             // along its direction (not normalised); the actor's object within 0.316 m of it
-            const core::Vec3 pt = callback_->point(), d = callback_->direction();
-            const core::Vec3 tgt{pt.x + d.x * 0.5f, pt.y + d.y * 0.5f, (pt.z - callback_->pointHeight()) + d.z * 0.5f};
-            const core::Vec3 o = a.object->posGet();
-            const core::Vec3 e{o.x - tgt.x, o.y - tgt.y, o.z - tgt.z};
+            const Gear::Vec3 pt = callback_->point(), d = callback_->direction();
+            const Gear::Vec3 tgt{pt.x + d.x * 0.5f, pt.y + d.y * 0.5f, (pt.z - callback_->pointHeight()) + d.z * 0.5f};
+            const Gear::Vec3 o = a.object->posGet();
+            const Gear::Vec3 e{o.x - tgt.x, o.y - tgt.y, o.z - tgt.z};
 
             if (e.x * e.x + e.y * e.y + e.z * e.z < 0.1f) {
                 const i32 enterAction = callback_ == &ladder_->down() ? kUpEnter
@@ -187,27 +187,27 @@ i32 BehaviourLadder::approach(f32 dt) {
 
     // The walk to the entry: d normalised, the entry 0.5 m out, facing −d; the look slerped from
     // the kept one toward −d by the weapon's lowering
-    core::Vec3 d = callback_->direction();
+    Gear::Vec3 d = callback_->direction();
     if (nonNull(d)) {
         const f32 n = 1.0f / std::sqrt((d.y * d.y + d.x * d.x) + d.z * d.z);
         d = {d.x * n, d.y * n, d.z * n};
     }
 
-    const core::Vec3 pt = callback_->point();
-    const core::Vec3 T{pt.x + d.x * 0.5f, pt.y + d.y * 0.5f, (pt.z - 1.0f) + d.z * 0.5f};
-    const core::Vec3 Y{d.x * -1.0f, d.y * -1.0f, d.z * -1.0f};
-    core::Vec3 X{1, 0, 0};  // DAT_1035C0D0
+    const Gear::Vec3 pt = callback_->point();
+    const Gear::Vec3 T{pt.x + d.x * 0.5f, pt.y + d.y * 0.5f, (pt.z - 1.0f) + d.z * 0.5f};
+    const Gear::Vec3 Y{d.x * -1.0f, d.y * -1.0f, d.z * -1.0f};
+    Gear::Vec3 X{1, 0, 0};  // DAT_1035C0D0
 
     if (1e-07f < std::fabs(std::fabs(Y.z) - 1.0f)) {
-        const core::Vec3 c{Y.y, -Y.x, 0.0f};  // Y × (0, 0, 1)
+        const Gear::Vec3 c{Y.y, -Y.x, 0.0f};  // Y × (0, 0, 1)
         const f32 n = 1.0f / std::sqrt(c.x * c.x + c.y * c.y);
         X = {c.x * n, c.y * n, 0.0f};
     }
 
-    const core::Vec3 Z{X.y * Y.z - X.z * Y.y, X.z * Y.x - X.x * Y.z, X.x * Y.y - X.y * Y.x};
+    const Gear::Vec3 Z{X.y * Y.z - X.z * Y.y, X.z * Y.x - X.x * Y.z, X.x * Y.y - X.y * Y.x};
     f32 t = 0.0f;
     if (!a.lowerPending()) t = a.lowering() ? p.actions().nodeRatio(-1) : 1.0f;  // 0x100E6DC0, 0x100E6D90
-    core::Vec3 look = p.look();
+    Gear::Vec3 look = p.look();
     if (nonNull(Y) && 1e-07f < std::fabs(std::asin(look.z) - std::asin(Y.z))) look = vecSlerp(lookStart_, Y, t, true);
     f32 speed = callback_->approachSpeedRatio();  // vt+0x64: m_SpeedAtInteractionPosition
     if (speed < 0.0f) speed = a.maxSpeed() <= 0.0001f ? 0.0f : a.speed() / a.maxSpeed();
@@ -229,12 +229,12 @@ void BehaviourLadder::enterAlign(i32 act) {
     // 0x100FC5C0: the enter pulls SnapBox1 onto the first rung (the bottom's 1, the top's count − 7)
     // over the first half of its action
     HumanPuppet& p = *actor_->puppet();
-    core::Mat4 ml;
+    Gear::Mat4 ml;
     ladder_->object->matrixGetM44(&ml);
     const i32 k = callback_ == &ladder_->up() ? ladder_->barCount() - 7 : 1;
     const f32 h = f32(k) * ladder_->barDistance() + ladder_->barOffset();
     for (int r = 0; r < 3; r++) ml.at(r, 3) = ml.at(r, 3) + ml.at(r, 2) * h;
-    const core::Mat4 s = snapBox();
+    const Gear::Mat4 s = snapBox();
     if (enterFrames_ < 2) {
         snapStart_ = s;  // +0x14: where SnapBox1 starts (the first two frames)
     } else {
@@ -242,10 +242,10 @@ void BehaviourLadder::enterAlign(i32 act) {
         if (1.0f - r < 0.0f) r = 1.0f;
 
         // The position lerped (0x10042BF0), the rotation slerped through quaternions (0x102FEFB0)
-        const core::Vec3 a0 = translation(snapStart_), a1 = translation(ml);
+        const Gear::Vec3 a0 = translation(snapStart_), a1 = translation(ml);
         const f32 tc = r < 0.0f ? 0.0f : r;
-        const core::Vec3 pos{a0.x + (a1.x - a0.x) * tc, a0.y + (a1.y - a0.y) * tc, a0.z + (a1.z - a0.z) * tc};
-        core::Mat4 mi = matrixSlerp(snapStart_, ml, r);
+        const Gear::Vec3 pos{a0.x + (a1.x - a0.x) * tc, a0.y + (a1.y - a0.y) * tc, a0.z + (a1.z - a0.z) * tc};
+        Gear::Mat4 mi = matrixSlerp(snapStart_, ml, r);
 
         mi.at(0, 3) = pos.x;
         mi.at(1, 3) = pos.y;
@@ -269,14 +269,14 @@ i32 BehaviourLadder::climb() {
     // State 1 (0x100FB5B5)
     PlayableActor& a = *actor_;
     HumanPuppet& p = *a.puppet();
-    core::Vec3 look = a.ladderLook();  // +0xC80
+    Gear::Vec3 look = a.ladderLook();  // +0xC80
     const i32 act = p.actions().action();
 
     if (p.actions().notPlaying(act) && isStep(act)) {
         // Snapped to the nearest rung: SnapBox1's distance from the ladder's origin (3D) in rungs,
         // rounded half away from zero
-        const core::Mat4 s = snapBox();
-        core::Mat4 ml;
+        const Gear::Mat4 s = snapBox();
+        Gear::Mat4 ml;
         ladder_->object->matrixGetM44(&ml);
         const f32 dx = ml.at(0, 3) - s.at(0, 3), dy = ml.at(1, 3) - s.at(1, 3), dz = ml.at(2, 3) - s.at(2, 3);
         const f32 dist = std::sqrt((dy * dy + dx * dx) + dz * dz);
@@ -287,7 +287,7 @@ i32 BehaviourLadder::climb() {
         const f32 h = f32(k) * ladder_->barDistance() + ladder_->barOffset();
         for (int r = 0; r < 3; r++) ml.at(r, 3) = ml.at(r, 3) + ml.at(r, 2) * h;
         place(ml * inverseRows(s) * p.matrix());
-        const core::Vec3 mv = a.ladderMove();  // +0xC74
+        const Gear::Vec3 mv = a.ladderMove();  // +0xC74
         const i32 top = ladder_->barCount() - 7;
         if (1e-07f < std::fabs(mv.y)) {
             i32 n;
@@ -322,12 +322,12 @@ i32 BehaviourLadder::climb() {
     // then pitch toward its Z), upward offsets dropped while peeking over
     if ((act == 324 || act == 325) && 0.0f < look.y) look.y = 0.0f;
     if (!nonNull(look)) return kRunning;
-    const core::Mat4 m = p.matrix();
-    const core::Vec3 X{m.at(0, 0), m.at(1, 0), m.at(2, 0)}, Y{m.at(0, 1), m.at(1, 1), m.at(2, 1)},
+    const Gear::Mat4 m = p.matrix();
+    const Gear::Vec3 X{m.at(0, 0), m.at(1, 0), m.at(2, 0)}, Y{m.at(0, 1), m.at(1, 1), m.at(2, 1)},
         Z{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
     const f32 cx = std::cos(look.x), sx = std::sin(look.x), cy = std::cos(look.y), sy = std::sin(look.y);
-    const core::Vec3 Y1{Y.x * cx - X.x * sx, Y.y * cx - X.y * sx, Y.z * cx - X.z * sx};
-    const core::Vec3 Y2{Y1.x * cy + Z.x * sy, Y1.y * cy + Z.y * sy, Y1.z * cy + Z.z * sy};
+    const Gear::Vec3 Y1{Y.x * cx - X.x * sx, Y.y * cx - X.y * sx, Y.z * cx - X.z * sx};
+    const Gear::Vec3 Y2{Y1.x * cy + Z.x * sy, Y1.y * cy + Z.y * sy, Y1.z * cy + Z.z * sy};
     SteeringTarget cmd;  // 0x100909D0: its position stays (0, 0, 0)
 
     cmd.dir = Y;
@@ -341,7 +341,7 @@ i32 BehaviourLadder::leave() {
     HumanPuppet& p = *actor_->puppet();
     const i32 act = p.actions().action();
     const bool done = p.actions().notPlaying(act);  // 0x1025BE80
-    const core::Mat4 m = p.matrix();
+    const Gear::Mat4 m = p.matrix();
     SteeringTarget cmd;
 
     cmd.dir = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};

@@ -26,7 +26,7 @@ constexpr u32 kCustomTarget = 0x4D0FA0DC;    // the custom camera's target bone 
 
 // The row-vector product of a point in the puppet's object space: x X + y Y + z Z + T (the DLL's
 // operand order)
-core::Vec3 objectPoint(const core::Mat4& pm, core::Vec3 l) {
+Gear::Vec3 objectPoint(const Gear::Mat4& pm, Gear::Vec3 l) {
     const f32* r = pm.m;
     return {r[12] + ((r[4] * l.y + r[0] * l.x) + r[8] * l.z), r[13] + ((r[5] * l.y + r[1] * l.x) + r[9] * l.z),
             r[14] + ((r[6] * l.y + r[2] * l.x) + r[10] * l.z)};
@@ -34,31 +34,31 @@ core::Vec3 objectPoint(const core::Mat4& pm, core::Vec3 l) {
 
 }  // namespace
 
-void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
+void CAM_PlayableActorCamera::viewAfter(Gear::Mat4& m, f32) {
     // 0x101945F0
     if (!collide_ || !target_) return;  // +0x238
     HumanPuppet* p = target_->puppet();  // the target's vt+0xC
     if (!p || p->kind() != 2) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    core::Mat4 pm;
+    Gear::Mat4 pm;
     p->object->matrixGetM44(&pm);  // vt+0x3C
     if (camMode_ < 0) return;
-    core::Vec3 start;
+    Gear::Vec3 start;
     if (camMode_ <= 3) {
         // The start: where the puppet's vertical (its feet up its Z, a metre) meets the plane
         // through the view across the view's Z (the last view's when the view hasn't moved),
         // else its head bone
-        const core::Vec3 t{m.m[12], m.m[13], m.m[14]};
-        core::Vec3 n{m.m[8], m.m[9], m.m[10]};
-        const core::Vec3 lt{lastView_.m[12], lastView_.m[13], lastView_.m[14]};
+        const Gear::Vec3 t{m.m[12], m.m[13], m.m[14]};
+        Gear::Vec3 n{m.m[8], m.m[9], m.m[10]};
+        const Gear::Vec3 lt{lastView_.m[12], lastView_.m[13], lastView_.m[14]};
 
         if (near3(t, lt, 1e-07f)) n = {lastView_.m[8], lastView_.m[9], lastView_.m[10]};  // 0x100AA3B0
-        const core::Vec3 e{-n.x, -n.y, -n.z};
-        core::Vec3 hit;
+        const Gear::Vec3 e{-n.x, -n.y, -n.z};
+        Gear::Vec3 hit;
         if (linePlaneHit(&hit, {pm.m[12], pm.m[13], pm.m[14]}, {pm.m[8], pm.m[9], pm.m[10]}, t, e)) {
             start = hit;
         } else {
-            const core::Mat4 h = mulRows(p->boneOrIdentity(kHeadBone), pm);  // 0x10273E90
+            const Gear::Mat4 h = mulRows(p->boneOrIdentity(kHeadBone), pm);  // 0x10273E90
             start = {h.m[12], h.m[13], h.m[14]};
         }
     } else if (camMode_ == 5) {
@@ -66,23 +66,23 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
         // DYN's shape 0 up a metre (with an actor: to its shape 2 when it has one, then the point
         // nearest the actor's eye), the start pulled to 0.95 of shape 0's size from it
         if (!customSkeleton_ || !custom_) return;
-        core::Mat4 c, s;
+        Gear::Mat4 c, s;
         custom_->matrixGetM44(&c);
         ai.SKL_OwnerGet(customSkeleton_, kCustomTarget, &s);
         s = mulRows(s, c);
         start = {s.m[12], s.m[13], s.m[14]};
         if (MDF* dyn = p->dyn()) {  // +0x1F8
-            core::Vec3 l0;
+            Gear::Vec3 l0;
             ai.DYN_ZDMLocalPosGet(dyn, 0, &l0);
-            const core::Vec3 a = objectPoint(pm, l0);
+            const Gear::Vec3 a = objectPoint(pm, l0);
             const f32 r = ai.DYN_ZDMSizeGet(dyn, 0);
-            core::Vec3 b;
+            Gear::Vec3 b;
 
             if (Entity* actor = p->entity()) {  // +0xBC
                 if (ai.DYN_ZDMTypeGet(dyn, 2) == -1) {
                     b = {pm.m[8] + a.x, pm.m[9] + a.y, pm.m[10] + a.z};
                 } else {
-                    core::Vec3 l2;
+                    Gear::Vec3 l2;
                     ai.DYN_ZDMLocalPosGet(dyn, 2, &l2);
                     b = objectPoint(pm, l2);
                 }
@@ -92,7 +92,7 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
                 b = {pm.m[8] + a.x, pm.m[9] + a.y, pm.m[10] + a.z};
             }
 
-            const core::Vec3 q = closestOnSegment(start, a, b);
+            const Gear::Vec3 q = closestOnSegment(start, a, b);
             const f32 dx = q.x - start.x, dy = q.y - start.y, dz = q.z - start.z;
             if (std::sqrt((dy * dy + dx * dx) + dz * dz) > r) {
                 const f32 k = r * 0.95f;
@@ -108,7 +108,7 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
 
     // The cast: a 0.1 m sphere from the start to the view, the puppet's own bodies left out, the
     // query flags any 0x1047 and all 0x30000, one hit in world 0 (0x10062230, 0x10064DA0(1, 0))
-    const core::Vec3 d{m.m[12] - start.x, m.m[13] - start.y, m.m[14] - start.z};
+    const Gear::Vec3 d{m.m[12] - start.x, m.m[13] - start.y, m.m[14] - start.z};
     if (std::fabs(d.x) <= 1e-07f && std::fabs(d.y) <= 1e-07f && std::fabs(d.z) <= 1e-07f) return;  // 0x10012A20
     physics::Interface& physics = *g_physics_Interface;
     physics::QueryParams* params = physics.queryParamsNew();
@@ -129,7 +129,7 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
         if (hit && 1e-07f < std::fabs(len)) {
             // The view at the hit's distance along the cast
             const f32 inv = 1.0f / len;
-            const core::Vec3 u{d.x * inv, d.y * inv, d.z * inv};
+            const Gear::Vec3 u{d.x * inv, d.y * inv, d.z * inv};
             const f32 dist = hit->distance;
 
             m.m[12] = u.x * dist + start.x;

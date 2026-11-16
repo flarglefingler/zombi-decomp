@@ -19,10 +19,10 @@ OBJ* NET_NodeGetObj(MDF* m, i64 rank) {
     return n && rank >= 0 ? n->nodeObject(size_t(rank)) : nullptr;
 }
 
-void NET_NodeGetPos(MDF* m, i64 rank, core::Vec3* out) {
+void NET_NodeGetPos(MDF* m, i64 rank, Gear::Vec3* out) {
     if (!out) return;
     OBJ* o = NET_NodeGetObj(m, rank);
-    *out = o ? o->posGet() : core::Vec3{};
+    *out = o ? o->posGet() : Gear::Vec3{};
 }
 
 i64 NET_ShortPathDijkstra(MDF* m, i32* out, i64 capacity, i64, i64 start, i64 end) {

@@ -13,7 +13,7 @@ SND_DistancePlayer::SND_DistancePlayer(const reflx::View&) {}
 void SND_DistancePlayer::update(f32) {
     // 0x10250DC0: the first active player's actor (0x102DB610) object's position, the origin
     // (DAT_1039A3B0) without one; the distance to this object's position as a float (SQRTPS)
-    core::Vec3 player{};
+    Gear::Vec3 player{};
     PlayerManager* pm = PlayerManager::instance();
     for (u32 slot = 0; pm && slot < 4; ++slot) {
         const Player* gamePlayer = pm->player(slot);
@@ -23,7 +23,7 @@ void SND_DistancePlayer::update(f32) {
         }
     }
 
-    const core::Vec3 own = object->posGet();
+    const Gear::Vec3 own = object->posGet();
     const f32 dy = player.y - own.y;
     const f32 dx = player.x - own.x;
     const f32 dz = player.z - own.z;

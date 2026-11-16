@@ -52,10 +52,10 @@ physics::Body* firstBody(OBJ* o) {
 // result is released
 struct Hit {
     OBJ* object = nullptr;
-    core::Vec3 normal, position;
+    Gear::Vec3 normal, position;
 };
 
-Hit castDown(OBJ* ignore, core::Vec3 from, core::Vec3 delta) {
+Hit castDown(OBJ* ignore, Gear::Vec3 from, Gear::Vec3 delta) {
     physics::Interface& phys = *g_physics_Interface;
     physics::QueryParams* params = phys.queryParamsNew();  // vt+0xF4
     physics::Ray* ray = phys.rayNew();                     // vt+0xBC
@@ -79,8 +79,8 @@ Hit castDown(OBJ* ignore, core::Vec3 from, core::Vec3 delta) {
     return hit;
 }
 
-constexpr core::Vec3 kUp{0.0f, 0.0f, 1.0f};     // DAT_1035C0E8
-constexpr core::Vec3 kSight{0.0f, 1.0f, 0.0f};  // DAT_1035C0DC
+constexpr Gear::Vec3 kUp{0.0f, 0.0f, 1.0f};     // DAT_1035C0E8
+constexpr Gear::Vec3 kSight{0.0f, 1.0f, 0.0f};  // DAT_1035C0DC
 
 }  // namespace
 
@@ -108,14 +108,14 @@ void GPE_Destructible::damageEffect(Entity* attacker) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     OBJ* model = resource(m_DamageEffectAtDestruction);
     if (!model) return;
-    const core::Vec3 pos = object->posGet();
+    const Gear::Vec3 pos = object->posGet();
     OBJ* copy = ai.OBJ_DuplicatePosSet(model, &pos);
 
     // From the first body's box centre (its vt+0x1C: min, max), else the object's position, 2 m down
-    core::Vec3 from = object->posGet();
+    Gear::Vec3 from = object->posGet();
     if (ai.OBJ_MDFGet(object, 0x44, 0))
         if (physics::Body* b = firstBody(object)) {
-            core::Vec3 box[2];
+            Gear::Vec3 box[2];
             b->boxGet(box);
             from = {(box[1].x + box[0].x) * 0.5f, (box[0].y + box[1].y) * 0.5f, (box[0].z + box[1].z) * 0.5f};
         }
@@ -255,11 +255,11 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const DamageInfo& p) {
         // The first hit: m_VFX_Idle copied at the object (+0x6D0), Z its banking, Y its own
         // sight (vt+0x38), the object its father, applied and rendered; trigger_OnFirstPaf
         if (OBJ* model = resource(d.idleEffect_)) {
-            const core::Vec3 pos = d.object->posGet();
+            const Gear::Vec3 pos = d.object->posGet();
             OBJ* copy = ai.OBJ_DuplicatePosSet(model, &pos);
             d.idleFx_ = ai.OBJ_ObjRefGet(copy);
-            const core::Vec3 sight = copy->sightGet();
-            const core::Vec3 banking = d.object->bankingGet();
+            const Gear::Vec3 sight = copy->sightGet();
+            const Gear::Vec3 banking = d.object->bankingGet();
             copy->bankingSightSet(&banking, &sight);
             ai.OBJ_HieSetFather(copy, d.object);
             ai.OBJ_ControlApplySet(copy, 1);
@@ -277,8 +277,8 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const DamageInfo& p) {
         // banking (vt+0x30), the object its father, kept (+0x670); the damage taken
         if (OBJ* model = resource(d.impactEffect_)) {
             OBJ* copy = ai.OBJ_DuplicatePosSet(model, &p.pos);
-            const core::Vec3 sight{-p.dir.x, -p.dir.y, -p.dir.z};
-            const core::Vec3 banking = d.object->bankingGet();
+            const Gear::Vec3 sight{-p.dir.x, -p.dir.y, -p.dir.z};
+            const Gear::Vec3 banking = d.object->bankingGet();
 
             copy->sightBankingSet(&sight, &banking);
             ai.OBJ_HieSetFather(copy, d.object);
@@ -472,7 +472,7 @@ void GPE_Destructible_Gen::transmitPaf() {
     // object left out; a GPE_Destructible_Gen hit is reset first (vt+0x10, its +0x6B8 being always
     // clear), then sent the same paf (0x10010780 with a default body part)
     if (!(lastPaf_.type & 0x100)) return;
-    const core::Vec3 d = lastPaf_.dir, p = lastPaf_.pos;
+    const Gear::Vec3 d = lastPaf_.dir, p = lastPaf_.pos;
     const f32 len = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z) * 0.2f;
     const f32 k = 1.0f / std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
     const Hit hit = castDown(object, {p.x - d.x * 0.1f, p.y - d.y * 0.1f, p.z - d.z * 0.1f},
@@ -499,13 +499,13 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
     OBJ* dust = paramObject(v, "o_dust");
     OBJ* at = paramObject(v, "o_SfxPosition");
     if (dust) {
-        const core::Vec3 pos = object->posGet();
-        const core::Vec3 sight = object->sightGet();
-        const core::Vec3 banking = object->bankingGet();
+        const Gear::Vec3 pos = object->posGet();
+        const Gear::Vec3 sight = object->sightGet();
+        const Gear::Vec3 banking = object->bankingGet();
 
         if (v.boolField("i_duplicate_obj").value_or(false)) {
             // A copy at o_SfxPosition (else the object) takes the dust's place, applied and rendered
-            const core::Vec3 p = at ? at->posGet() : pos;
+            const Gear::Vec3 p = at ? at->posGet() : pos;
             dust = ai.OBJ_DuplicatePosSet(dust, &p);
             ai.OBJ_ControlApplySet(dust, 1);
             ai.OBJ_ControlRenderSet(dust, 1);
@@ -526,20 +526,20 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
             // hasn't; no shipped Gen object names a dust (docs/gameplay/throwables.md 10.3)
             (void)sight, (void)banking;
         } else {
-            const core::Vec3 d = lastPaf_.dir;
+            const Gear::Vec3 d = lastPaf_.dir;
             const bool orient = v.boolField("i_Dust_orientToPaf").value_or(false) && !ai.MTH_VecNullEpsilon(&d);
             if (!at) {
                 if (orient) {
                     // At the object (OBJ_Rejoin), Y against the paf, Z the object's banking (vt+0x30)
                     ai.OBJ_Rejoin(dust, object);
-                    const core::Vec3 s{-d.x, -d.y, -d.z};
+                    const Gear::Vec3 s{-d.x, -d.y, -d.z};
                     dust->sightBankingSet(&s, &banking);
                 } else {
                     // The object's transform, then Z to the ground 2 m under the first body's
                     // local centre of mass (vt+0x58, not transformed: the object's position when
                     // it's exactly zero)
                     ai.OBJ_RejoinAndOrient(dust, object);
-                    core::Vec3 from{};
+                    Gear::Vec3 from{};
                     if (ai.OBJ_MDFGet(object, 0x44, 0))
                         if (physics::Body* b = firstBody(object)) b->localCenterOfMassGet(&from);
                     if (from.x == 0.0f && from.y == 0.0f && from.z == 0.0f) from = object->posGet();

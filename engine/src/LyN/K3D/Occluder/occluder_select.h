@@ -50,12 +50,12 @@ std::vector<PlaneGroup> enterSector(const OcclusionView& view, const std::vector
 // 0xB65A20, the groups of a sphere test: a group refuses an item that lies behind every one of its planes. A
 // plane counts as passed when the sphere's centre is outside it or the sphere reaches outside it (the products
 // summed (n.x c.x + n.z c.z) + (n.y c.y + w)). The sphere is hidden when some group has no plane passed.
-bool groupsHideSphere(const std::vector<PlaneGroup>& groups, core::Vec3 c, f32 r);
+bool groupsHideSphere(const std::vector<PlaneGroup>& groups, Gear::Vec3 c, f32 r);
 
 // The same for a box (0xB70D30): a plane is passed unless the box's centre is not above it and the box's reach along
 // its normal (`reach(plane)`) does not carry it above (docs/formats/world.md, The volume test)
 template <class Reach>
-bool groupsHideBox(const std::vector<PlaneGroup>& groups, core::Vec3 c, Reach reach) {
+bool groupsHideBox(const std::vector<PlaneGroup>& groups, Gear::Vec3 c, Reach reach) {
     for (const PlaneGroup& g : groups) {
         bool passed = false;
         for (const auto& p : g.planes) {
@@ -74,6 +74,6 @@ bool groupsHideBox(const std::vector<PlaneGroup>& groups, core::Vec3 c, Reach re
 
 // The oriented box of an item (a centre and half-extents in its space under `world`, 0xB70D30): its centre moved by
 // the matrix ((r0.x c.x + r3.x) + r1.x c.y) + r2.x c.z and its axes the matrix's rows times the half-sizes
-bool groupsHideOrientedBox(const std::vector<PlaneGroup>& groups, const core::Mat4& world, core::Vec3 c, core::Vec3 e);
+bool groupsHideOrientedBox(const std::vector<PlaneGroup>& groups, const Gear::Mat4& world, Gear::Vec3 c, Gear::Vec3 e);
 
 }  // namespace k3d

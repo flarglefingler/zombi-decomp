@@ -9,13 +9,13 @@ namespace {
 
 f32 clamp01(f32 v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); }
 
-f32 lengthOf(core::Vec3 v) { return std::sqrt(core::dot(v, v)); }
+f32 lengthOf(Gear::Vec3 v) { return std::sqrt(Gear::dot(v, v)); }
 
 }  // namespace
 
-f32 segmentSegment(core::Vec3 p0, core::Vec3 p1, core::Vec3 q0, core::Vec3 q1, core::Vec3& cp, core::Vec3& cq) {
-    const core::Vec3 d1 = p1 - p0, d2 = q1 - q0, r = p0 - q0;
-    const f32 a = core::dot(d1, d1), e = core::dot(d2, d2), f = core::dot(d2, r);
+f32 segmentSegment(Gear::Vec3 p0, Gear::Vec3 p1, Gear::Vec3 q0, Gear::Vec3 q1, Gear::Vec3& cp, Gear::Vec3& cq) {
+    const Gear::Vec3 d1 = p1 - p0, d2 = q1 - q0, r = p0 - q0;
+    const f32 a = Gear::dot(d1, d1), e = Gear::dot(d2, d2), f = Gear::dot(d2, r);
     f32 s = 0.0f, t = 0.0f;
     const f32 eps = 1e-12f;
 
@@ -25,12 +25,12 @@ f32 segmentSegment(core::Vec3 p0, core::Vec3 p1, core::Vec3 q0, core::Vec3 q1, c
         s = 0.0f;
         t = clamp01(f / e);
     } else {
-        const f32 c = core::dot(d1, r);
+        const f32 c = Gear::dot(d1, r);
         if (e <= eps) {
             t = 0.0f;
             s = clamp01(-c / a);
         } else {
-            const f32 b = core::dot(d1, d2);
+            const f32 b = Gear::dot(d1, d2);
             const f32 denom = a * e - b * b;
             s = denom != 0.0f ? clamp01((b * f - c * e) / denom) : 0.0f;
             t = (b * s + f) / e;
@@ -49,11 +49,11 @@ f32 segmentSegment(core::Vec3 p0, core::Vec3 p1, core::Vec3 q0, core::Vec3 q1, c
     return lengthOf(cp - cq);
 }
 
-bool raySegment(core::Vec3 origin, core::Vec3 delta, core::Vec3 q0, core::Vec3 q1, f32 reach, CapsuleContact& out) {
+bool raySegment(Gear::Vec3 origin, Gear::Vec3 delta, Gear::Vec3 q0, Gear::Vec3 q1, f32 reach, CapsuleContact& out) {
     auto contact = [&](f32 t) {
         out.time = t;
         out.onCapsule = origin + delta * t;
-        core::Vec3 cp;
+        Gear::Vec3 cp;
         segmentSegment(out.onCapsule, out.onCapsule, q0, q1, cp, out.onTarget);
 
         return true;
@@ -61,18 +61,18 @@ bool raySegment(core::Vec3 origin, core::Vec3 delta, core::Vec3 q0, core::Vec3 q
 
     // A ray that starts inside the shape doesn't hit it (the library's rays against a sphere, box
     // or hull, docs/formats/motion_library.md 9.3; [I] its ray–capsule isn't decoded: the same)
-    core::Vec3 cp, cq;
+    Gear::Vec3 cp, cq;
     if (segmentSegment(origin, origin, q0, q1, cp, cq) < reach) return false;
-    const f32 r2 = reach * reach, nn = core::dot(delta, delta);
+    const f32 r2 = reach * reach, nn = Gear::dot(delta, delta);
     if (nn <= 0.0f) return false;
     f32 best = 2.0f;
 
     // The cylinder round q0q1, where the crossing projects inside the segment
-    const core::Vec3 d = q1 - q0, m = origin - q0;
-    const f32 dd = core::dot(d, d);
+    const Gear::Vec3 d = q1 - q0, m = origin - q0;
+    const f32 dd = Gear::dot(d, d);
     if (0.0f < dd) {
-        const f32 md = core::dot(m, d), nd = core::dot(delta, d), mn = core::dot(m, delta);
-        const f32 a = dd * nn - nd * nd, b = dd * mn - nd * md, c = dd * (core::dot(m, m) - r2) - md * md;
+        const f32 md = Gear::dot(m, d), nd = Gear::dot(delta, d), mn = Gear::dot(m, delta);
+        const f32 a = dd * nn - nd * nd, b = dd * mn - nd * md, c = dd * (Gear::dot(m, m) - r2) - md * md;
         if (0.0f < a) {
             const f32 disc = b * b - a * c;
             if (0.0f <= disc) {
@@ -84,9 +84,9 @@ bool raySegment(core::Vec3 origin, core::Vec3 delta, core::Vec3 q0, core::Vec3 q
     }
 
     // The end spheres
-    for (const core::Vec3& centre : {q0, q1}) {
-        const core::Vec3 k = origin - centre;
-        const f32 b = core::dot(k, delta), c = core::dot(k, k) - r2;
+    for (const Gear::Vec3& centre : {q0, q1}) {
+        const Gear::Vec3 k = origin - centre;
+        const f32 b = Gear::dot(k, delta), c = Gear::dot(k, k) - r2;
         const f32 disc = b * b - nn * c;
 
         if (disc < 0.0f) continue;

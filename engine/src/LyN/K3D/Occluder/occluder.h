@@ -15,7 +15,7 @@ namespace k3d {
 
 struct Occluder {
     // +0x00 / +0x04: the polygon's points, the world hull (0x4A5640)
-    std::vector<core::Vec3> points;
+    std::vector<Gear::Vec3> points;
     u32 stamp = 0;             // +0x08: the manager's pass count when it was last gathered (0x4A1E60)
     f32 center[3] = {};        // +0x0C: the box about the points, 1000 deeper than the lowest point (0x4A5640)
     f32 half[3] = {};          // +0x18
@@ -31,7 +31,7 @@ struct Occluder {
     f32 leftProj[4] = {}, rightProj[4] = {};  // +0x94, +0xA4: the extremes projected (x, y, z, w) by toClip
 
     // 0x4A5640 (via 0x4A3910): the entry for a polygon in the world (already welded); builds the box
-    static Occluder make(const std::vector<core::Vec3>& worldHull);
+    static Occluder make(const std::vector<Gear::Vec3>& worldHull);
 
     // 0x4A5B70 against a volume (its planes from `skip`; a plane that the box lies wholly outside of refuses)
     bool touches(const OcclusionView& v, const f32* planes, u8 planeCount, u8 skip) const;

@@ -8,7 +8,7 @@
 // Utility). The game's own background threads (the loader's worker, the sound streamer, the archive
 // decoders) set it so they don't wake the performance cores for work nobody waits for. Nothing in the
 // original: the PC build has no such notion (docs/performance_report.md, F16).
-namespace core {
+namespace Gear {
 
 enum class ThreadQos {
     UserInitiated,  // work the player waits for (a level's load)
@@ -23,4 +23,4 @@ inline void setThreadQos(ThreadQos qos) {
 #endif
 }
 
-}  // namespace core
+}  // namespace Gear

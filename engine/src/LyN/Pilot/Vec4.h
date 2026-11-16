@@ -26,8 +26,8 @@ struct Vec4 {
     Vec4 operator/(const Vec4& o) const { return {x / o.x, y / o.y, z / o.z, w / o.w}; }
     bool operator==(const Vec4& o) const { return x == o.x && y == o.y && z == o.z && w == o.w; }  // CMPEQPS, all lanes
 
-    core::Vec3 xyz() const { return {x, y, z}; }
-    static Vec4 from(core::Vec3 v) { return {v.x, v.y, v.z, 0}; }
+    Gear::Vec3 xyz() const { return {x, y, z}; }
+    static Vec4 from(Gear::Vec3 v) { return {v.x, v.y, v.z, 0}; }
 };
 
 // 0x402C90: the four products summed in the exe's order, (m3 + m1) + (m2 + m0) (SHUFPS 0x4E, ADDPS,

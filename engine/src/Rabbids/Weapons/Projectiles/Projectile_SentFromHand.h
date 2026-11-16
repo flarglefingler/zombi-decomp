@@ -55,7 +55,7 @@ private:
 
     // The reflected fields (0x1004AAC0)
     u32 m_IdleFx_Template = 0;          // +0x2A0 m_IdleFx_Template
-    core::Vec3 m_IdleFx_offset;         // +0x2A8 m_IdleFx_offset
+    Gear::Vec3 m_IdleFx_offset;         // +0x2A8 m_IdleFx_offset
     u32 m_Trajectory_Curve = 0;         // +0x2B4 m_Trajectory_Curve (vt+0x88's: [I] not mirrored, unused)
     f32 m_AngularVelocity_AxePercentBanking = 0;          // +0x2C0 m_AngularVelocity_AxePercentBanking
     f32 m_AngularVelocity_Speed = 0;            // +0x2C4 m_AngularVelocity_Speed
@@ -75,11 +75,11 @@ private:
     bool rollPlaying_ = false;        // +0x2F5
     f32 soundTimer_ = 0;              // +0x2F8
     bool impactPlayed_ = false;       // +0x2FC
-    core::Vec3 startPosition_;        // +0x304
+    Gear::Vec3 startPosition_;        // +0x304
     f32 collTimer_ = 0;               // +0x320
     bool stimuli_ = false;            // +0x324
     bool touched_ = false;            // +0x325
-    core::Vec3 boxCentre_;            // +0x328
+    Gear::Vec3 boxCentre_;            // +0x328
     MDF* motion_ = nullptr;        // +0x334
     bool damped_ = false;             // +0x338
     physics::Entity* entity_ = nullptr;  // +0x340

@@ -20,7 +20,7 @@ void BunnyPuppet::effectSpawnSignal(i32 id) {
     switch (id) {
         case 0x6A: {
             if (u32 tpl = sfx->templateGet(id)) {
-                core::Mat4 m;
+                Gear::Mat4 m;
                 ai.SKL_GlobalGet(skeleton_, kHead, &m);
                 effectSpawn(tpl, kHead, &m, true);
             }
@@ -39,7 +39,7 @@ void BunnyPuppet::effectSpawnSignal(i32 id) {
             break;
         case 0x70: {
             if (u32 tpl = sfx->templateGet(id)) {
-                core::Mat4 m = core::Mat4::identity();  // (0x1000C8C0 with 0x1035C090)
+                Gear::Mat4 m = Gear::Mat4::identity();  // (0x1000C8C0 with 0x1035C090)
                 ai.SKL_GlobalGet(skeleton_, i64(u64(chin)), &m);
                 rotateLocalZ(m, 3.14159274f);  // 0x10024BE0(0x40490FDB)
                 effectSpawn(tpl, chin, &m, true);

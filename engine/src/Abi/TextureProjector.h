@@ -13,8 +13,8 @@
 struct TextureProjectorDesc {
     u32 texture = 0;              // +0x00: the .tex key (+0x04 empty)
     u32 textureObject = 0;        // +0x04: a texture made at run time (the text projector's): none here
-    core::Vec3 origin;            // +0x08: the matrix's translation
-    core::Vec3 direction{0, 0, 1};  // +0x14: the projection's direction (normalised by the fill), the Z axis
+    Gear::Vec3 origin;            // +0x08: the matrix's translation
+    Gear::Vec3 direction{0, 0, 1};  // +0x14: the projection's direction (normalised by the fill), the Z axis
     f32 width = 1, height = 1;    // +0x20, +0x24: the box's full width and height
     f32 roll = 0;                 // +0x28: about the direction (rad)
     f32 farPlane = 1;             // +0x2C: the box's far end, from the origin along Z
@@ -51,7 +51,7 @@ public:
     virtual void sizeSet(i32 id, const f32* size) = 0;
 
     // vt+0x20 (0x523B10 -> 0x4C2B00): the matrix (command 4); the texture matrix isn't rebuilt
-    virtual void matrixSet(i32 id, const core::Mat4* matrix) = 0;
+    virtual void matrixSet(i32 id, const Gear::Mat4* matrix) = 0;
 
     // vt+0x24 (0x523CB0 -> 0x523D10): the far plane (command 5)
     virtual void farSet(i32 id, f32 farPlane) = 0;

@@ -8,7 +8,7 @@
 namespace snd::bindgeo {
 
 f32 at(const std::vector<f32>& a, size_t i) { return i < a.size() ? a[i] : 0.0f; }
-core::Vec3 point(const SoundField::Bind& s, size_t i) { return i < s.vects.size() ? s.vects[i] : core::Vec3{}; }
+Gear::Vec3 point(const SoundField::Bind& s, size_t i) { return i < s.vects.size() ? s.vects[i] : Gear::Vec3{}; }
 
 // 0xBBFBB0: (b − a) × (d − c) in the plane
 static f32 cross2(const V3& a, const V3& b, const V3& c, const V3& d) {
@@ -218,7 +218,7 @@ bool zeroSegment(const SoundField::Bind& s, const V3& p, V3& a, V3& b) {
     }
 
     auto mid = [&](size_t i) {
-        const core::Vec3 u = point(s, 2 * i), w = point(s, 2 * i + 1);
+        const Gear::Vec3 u = point(s, 2 * i), w = point(s, 2 * i + 1);
         return V3{(u.x + w.x) * 0.5f, (u.y + w.y) * 0.5f, (u.z + w.z) * 0.5f};
     };
 
@@ -242,13 +242,13 @@ bool zeroSegment(const SoundField::Bind& s, const V3& p, V3& a, V3& b) {
     });
 
     const size_t n = keys[0].index;
-    const core::Vec3 n0 = point(s, 2 * n), n1 = point(s, 2 * n + 1);
+    const Gear::Vec3 n0 = point(s, 2 * n), n1 = point(s, 2 * n + 1);
     const V3 d0{n1.x - n0.x, n1.y - n0.y, n1.z - n0.z};
     const V3 m0 = mid(n);
 
     for (size_t c = 1; c < pairs; c++) {
         const size_t j = keys[c].index;
-        const core::Vec3 j0 = point(s, 2 * j), j1 = point(s, 2 * j + 1);
+        const Gear::Vec3 j0 = point(s, 2 * j), j1 = point(s, 2 * j + 1);
         const V3 dj{j1.x - j0.x, j1.y - j0.y, j1.z - j0.z};
 
         if (!(0.0f <= d0.x * dj.x + d0.y * dj.y + d0.z * dj.z)) continue;

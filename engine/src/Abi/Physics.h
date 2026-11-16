@@ -22,7 +22,7 @@ struct World;
 class Ray {
 public:
     // vt+8 (0x645E00): from `origin` along `delta` (its length is the ray's).
-    virtual void set(const core::Vec3* origin, const core::Vec3* delta) = 0;
+    virtual void set(const Gear::Vec3* origin, const Gear::Vec3* delta) = 0;
 
     // vt+0x10: committed into the library's descriptor before the cast.
     virtual void commit() = 0;
@@ -42,7 +42,7 @@ class SphereSweep {
 public:
     // vt+8 (0x645F20): a sphere of `radius` from `origin` along `delta` (kept as a unit direction
     // and a length).
-    virtual void set(f32 radius, const core::Vec3* origin, const core::Vec3* delta) = 0;
+    virtual void set(f32 radius, const Gear::Vec3* origin, const Gear::Vec3* delta) = 0;
 
     // vt+0x10: committed into the library's descriptor before the cast.
     virtual void commit() = 0;
@@ -54,7 +54,7 @@ protected:
 // A stationary sphere (vt+0xDC / +0xE0, vtable 0xC949E4).
 class Sphere {
 public:
-    virtual void set(const core::Vec3* centre, f32 radius) = 0;  // 0x646060
+    virtual void set(const Gear::Vec3* centre, f32 radius) = 0;  // 0x646060
     virtual void commit() = 0;                                // 0x7340A0
 
 protected:
@@ -67,7 +67,7 @@ class Box {
 public:
     // vt+8 (0x645BE0): the box's frame as a matrix (rows X, Y, Z, T, copied whole, 0x476350) and its
     // half extents (+0x44 of the wrapper)
-    virtual void set(const core::Mat4* frame, const core::Vec3* halfExtents) = 0;
+    virtual void set(const Gear::Mat4* frame, const Gear::Vec3* halfExtents) = 0;
 
     // vt+0xC (0x733EC0): committed into the library's descriptor (the matrix without its w lanes,
     // 0x79FA10, and the half extents) before the query
@@ -87,8 +87,8 @@ public:
     // length, and 0x733F00 / 0x732260 copy them into the library's descriptor with the half-length and
     // the radius swapped in place; the library's sweep (0x87D810) scales the axis by the descriptor's
     // first number (the half-length) and adds the second (the radius) to each half-extent
-    virtual void set(const core::Vec3* axis, f32 radius, f32 halfLength, const core::Vec3* centre,
-                     const core::Vec3* direction, f32 length) = 0;
+    virtual void set(const Gear::Vec3* axis, f32 radius, f32 halfLength, const Gear::Vec3* centre,
+                     const Gear::Vec3* direction, f32 length) = 0;
 
     // vt+0x10: committed into the library's descriptor before the cast.
     virtual void commit() = 0;
@@ -166,8 +166,8 @@ public:
     // 0x100675AC, 0x100681D3); this is that read: the body wrapper, null for none
     virtual Body* bodyGet() const = 0;
 
-    core::Vec3 position;  // +0x1C
-    core::Vec3 normal;    // +0x28
+    Gear::Vec3 position;  // +0x1C
+    Gear::Vec3 normal;    // +0x28
     f32 distance = 0;     // +0x34: how far along the cast the hit is (m; the gamecode adds it times the
                           // sweep's unit direction to its origin)
 
@@ -207,14 +207,14 @@ public:
     virtual bool staticIs() const = 0;
 
     // vt+0x1C (0x725480 -> 0x8789A0): the body's box (its proxy's: min, then max)
-    virtual void boxGet(core::Vec3 minMax[2]) const = 0;
+    virtual void boxGet(Gear::Vec3 minMax[2]) const = 0;
 
     // vt+0x20 / +0x28 (0x729610, 0x728F50): the linear and angular velocity, set unless the body
     // sleeps and `wake` is clear, the body woken with `wake`; vt+0x24 (0x725A50): the linear one
-    virtual void linearVelocitySet(const core::Vec3* v, bool wake) = 0;
-    virtual void linearVelocityGet(core::Vec3* out) const = 0;
-    virtual void angularVelocitySet(const core::Vec3* w, bool wake) = 0;
-    virtual void angularVelocityGet(core::Vec3* out) const = 0;  // vt+0x2C (0x725540)
+    virtual void linearVelocitySet(const Gear::Vec3* v, bool wake) = 0;
+    virtual void linearVelocityGet(Gear::Vec3* out) const = 0;
+    virtual void angularVelocitySet(const Gear::Vec3* w, bool wake) = 0;
+    virtual void angularVelocityGet(Gear::Vec3* out) const = 0;  // vt+0x2C (0x725540)
 
     // vt+0x68 / +0x70 (0x729520, 0x728EC0): the damping as a .mtn gives it
     virtual void linearDampingSet(f32 d) = 0;
@@ -230,33 +230,33 @@ public:
 
     // vt+0x84: the body's position (the weapons' paf records read their hit body parts' with it,
     // 0x1025C0A0)
-    virtual void positionGet(core::Vec3* out) const = 0;
+    virtual void positionGet(Gear::Vec3* out) const = 0;
 
     // vt+0x5C (0x725FB0): local centre of mass through the body's world matrix.
-    virtual void worldCenterOfMassGet(core::Vec3* out) const = 0;
+    virtual void worldCenterOfMassGet(Gear::Vec3* out) const = 0;
 
     // vt+0x58 (0x725AB0): local centre of mass, zero on a static body.
-    virtual void localCenterOfMassGet(core::Vec3* out) const = 0;
+    virtual void localCenterOfMassGet(Gear::Vec3* out) const = 0;
 
     // vt+0x7C: the body's world matrix (rows X, Y, Z, T; the zombie's lying pick reads its body 5's
     // rows, 0x10276320)
-    virtual void matrixGet(core::Mat4* out) const = 0;
+    virtual void matrixGet(Gear::Mat4* out) const = 0;
 
     // vt+0x30 (0x7249B0): an impulse through the centre of mass (nothing on a static body); with
     // `shot` scaled first as a shot's (0x7247C0: by m / √((1 − m)·0.4 + m), the shoot sensibility
     // and a floating zone's factor); with `wake` the body woken (behaviour 9's paf impulse,
     // 0x10261440)
-    virtual void impulseApply(const core::Vec3* impulse, bool shot, bool wake) = 0;
+    virtual void impulseApply(const Gear::Vec3* impulse, bool shot, bool wake) = 0;
 
     // vt+0x34 (0x724A30): an impulse at the world point `point` (nothing on a static body), `shot`
     // scaled as a shot's (0x7247C0), with `pointShot` the point moved 60% of the way to the world
     // centre of mass first (0x724660(point, 0): × 0.4 + × 0.6), `wake` waking the body (the
     // armored zombie's thrown helmet, 0x1008CA20)
-    virtual void impulseApplyAt(const core::Vec3* impulse, const core::Vec3* point, bool shot, bool pointShot,
+    virtual void impulseApplyAt(const Gear::Vec3* impulse, const Gear::Vec3* point, bool shot, bool pointShot,
                                 bool wake) = 0;
 
     // vt+0x78 (0x729CB0): the body's world matrix set (rows X, Y, Z, T; 0x79FA10, 0x878CC0)
-    virtual void matrixSet(const core::Mat4* m) = 0;
+    virtual void matrixSet(const Gear::Mat4* m) = 0;
 
     // vt+0xC0 / +0xC8 / +0xD0 (0x729B50, 0x729AD0, 0x729BD0): the body's own sleep thresholds
     // (linear and angular velocity, still duration; the hung zombie's 0.3, 0.3, 0.4, 0x100994A0)
@@ -311,7 +311,7 @@ public:
 
     // [I] Host accessor for entity vt+0x80 (0x72DD50)'s ContactReport +0x6C.
     // The DLL reads this normal directly (0x1026AE00); T203 records the layout bridge.
-    virtual void contactNormalGet(core::Vec3* out) const = 0;
+    virtual void contactNormalGet(Gear::Vec3* out) const = 0;
 
 protected:
     ~Entity() = default;
@@ -334,8 +334,8 @@ public:
     // vt+0x5C (0x643C40 -> 0x72B1E0): a point-to-point joint named `name` from body `a` (anchored
     // at `anchorA` in it) to body `b` (at `anchorB`), the library's (0x87C3A0) in the world (or in
     // the entity when both are of one, then `b`'s parent joint)
-    virtual Joint* pointToPointCreate(const char* name, Body* a, Body* b, const core::Vec3* anchorA,
-                                      const core::Vec3* anchorB) = 0;
+    virtual Joint* pointToPointCreate(const char* name, Body* a, Body* b, const Gear::Vec3* anchorA,
+                                      const Gear::Vec3* anchorB) = 0;
 
     // vt+0x70 (0x6445E0 -> 0x72B540): the joint wrapper deleted (its destructor, 0x72AC10, doesn't
     // touch the library's joint)
@@ -388,11 +388,11 @@ public:
     // vt+0x108 (0x643050): the velocity of speed `speed` that carries a point from `from` to `to`
     // under the vertical acceleration `gravity` (negative) on the shorter flight, false without one
     // (the spitter's spit, 0x100AE1E0)
-    virtual bool ballisticVelocityGet(f32 speed, core::Vec3 from, core::Vec3 to, f32 gravity,
-                                      core::Vec3* out) const = 0;
+    virtual bool ballisticVelocityGet(f32 speed, Gear::Vec3 from, Gear::Vec3 to, f32 gravity,
+                                      Gear::Vec3* out) const = 0;
 
     // The world's vt+0x2C (0x7312E0 -> 0x877B60): its gravity
-    virtual void worldGravityGet(World* world, core::Vec3* out) = 0;
+    virtual void worldGravityGet(World* world, Gear::Vec3* out) = 0;
 
     // The world's vt+0xC (0x730950; the world from vt+0x1C): the collisions between every body of
     // `a` and every body of `b` switched off (vt+0x14, 0x7307A0: the library's broadphase excludes

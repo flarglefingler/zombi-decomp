@@ -23,7 +23,7 @@ void Puppet::effectsReset(bool) {
     ragdollFlagsSet(false, ragdollUsed());
 }
 
-OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix, bool canBeDestroyed) {
+OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const Gear::Mat4* matrix, bool canBeDestroyed) {
     // 0x102728D0. The template's reference resolved and loaded (+8 > 0, +4 its object): [I] its
     // key, which the engine resolves to the kit's model (ai::EngineInterface's objectGet)
     OBJ* model = templateKey ? g_ai_EngineInterface->objectGet(templateKey) : nullptr;
@@ -37,7 +37,7 @@ OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix,
         fx->canBeDestroyedSet(canBeDestroyed, false);
 
     // The place (local_88): the matrix, or the puppet's object's (vt+0x3C)
-    core::Mat4 place;
+    Gear::Mat4 place;
     if (matrix) {
         place = *matrix;  // 0x10044650
     } else {
@@ -52,13 +52,13 @@ OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix,
         // 0x1005F560, 0x10012790: matrix × inverse(bone)); without a matrix the frame 0x102FF6F0
         // makes of the sight (0, 1, 0) and the banking (1, 0, 0): X (0, 0, -1), Y (0, 1, 0), Z
         // (1, 0, 0), the effect's Z along the bone's X axis
-        core::Mat4 offset = core::Mat4::identity();
+        Gear::Mat4 offset = Gear::Mat4::identity();
         if (matrix) {
-            core::Mat4 boneMatrix = core::Mat4::identity();  // (0x1000C8C0 with 0x1035C090)
+            Gear::Mat4 boneMatrix = Gear::Mat4::identity();  // (0x1000C8C0 with 0x1035C090)
             ai.SKL_GlobalGet(skeleton_, i64(u64(bone)), &boneMatrix);
             offset = mulRows(*matrix, inverseRows(boneMatrix));
         } else {
-            core::Vec3 rows[3];
+            Gear::Vec3 rows[3];
             frameRows({0, 1, 0}, {1, 0, 0}, rows);  // DAT_1035C0DC, DAT_1035C0D0
             for (int r = 0; r < 3; r++) {
                 offset.m[r * 4] = rows[r].x;
@@ -96,7 +96,7 @@ OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix,
     e.owner = object;
     e.templateKey = templateKey;
     e.bone = bone;
-    core::Mat4 m;
+    Gear::Mat4 m;
     o->matrixGetM44(&m);
     e.position = {m.m[12], m.m[13], m.m[14]};
     e.axisX = {m.m[0], m.m[1], m.m[2]};

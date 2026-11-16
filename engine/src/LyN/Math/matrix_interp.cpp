@@ -15,7 +15,7 @@ f32 rsqrt(f32 x) { return 1.0f / std::sqrt(x); }
 
 }  // namespace
 
-Quat4 matrixToQuat(const core::Mat4& M) {
+Quat4 matrixToQuat(const Gear::Mat4& M) {
     // 0xBB8780: m_rc = M[r][c] (row r's lane c); m13 is the Y row's w lane
     auto m = [&](int r, int c) { return M.m[4 * r + c]; };
     const f32 trace = (m(0, 0) + m(1, 1)) + m(2, 2);
@@ -95,14 +95,14 @@ Quat4 slerp(Quat4 a, const Quat4& b, f32 t) {
     return {a.x * w0 + b.x * w1, a.y * w0 + b.y * w1, a.z * w0 + b.z * w1, a.w * w0 + b.w * w1};
 }
 
-core::Mat4 matrixInterp(const core::Mat4& A, const core::Mat4& B, f32 t) {
+Gear::Mat4 matrixInterp(const Gear::Mat4& A, const Gear::Mat4& B, f32 t) {
     // 0xBB8290
     const Quat4 q = slerp(matrixToQuat(A), matrixToQuat(B), t);
     f32 T[4];
     for (int i = 0; i < 4; i++) T[i] = t * (B.m[12 + i] - A.m[12 + i]) + A.m[12 + i];
     const f32 x = q.x, y = q.y, z = q.z, w = q.w;
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
-    core::Mat4 o;
+    Gear::Mat4 o;
     const f32 rows[12] = {(1.0f - z * z2) - y * y2, x * y2 + z2 * w,          z * x2 - y2 * w,          0.0f,
                           x * y2 - z2 * w,          (1.0f - x * x2) - z * z2, y * z2 + x2 * w,          0.0f,
                           z * x2 + y2 * w,          y * z2 - x2 * w,          (1.0f - y * y2) - x * x2, 0.0f};

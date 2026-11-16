@@ -82,7 +82,7 @@ void MusicPlayer::update(f32 dt) {
                 state_ = 1;
                 if (music_Priority_Playing == -1) music_Priority_Playing = music_Priority;
                 musicLog(music_ID, music_Priority, 5, object);
-                mm->play(music_ID, music_Priority, music_Priority_Playing, object ? object->posGet() : core::Vec3{});
+                mm->play(music_ID, music_Priority, music_Priority_Playing, object ? object->posGet() : Gear::Vec3{});
                 AlreadyPlayed = true;
                 for (const ai::Trigger& t : m_ExecutionTriggers)
                     if (t.hasMethod()) t.run();  // (its +0x28 tested)

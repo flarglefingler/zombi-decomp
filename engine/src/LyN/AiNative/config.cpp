@@ -35,7 +35,7 @@ Config configRead(const big::Library& library) {
 
             return c;
         }
-    throw core::LoadError("no default.cfg");
+    throw Gear::LoadError("no default.cfg");
 }
 
 }  // namespace ai

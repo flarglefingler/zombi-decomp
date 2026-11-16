@@ -76,7 +76,7 @@ void MountedWeapon::burningUpdate(f32 value) {
         return;
     }
 
-    core::Vec3 position, sight, bank;
+    Gear::Vec3 position, sight, bank;
     ai.SKL_GlobalTranslationGet(skeleton_, 0xF1F657E4, &position);
     ai.SKL_GlobalSightGet(skeleton_, 0xF1F657E4, &sight);
     ai.SKL_GlobalBankingGet(skeleton_, 0xF1F657E4, &bank);
@@ -97,7 +97,7 @@ void MountedWeapon::burningUpdate(f32 value) {
 void MountedWeapon::smokeUpdate() {
     // 0x1015AF70: create and link once; subsequent overheat frames turn emission on.
     const auto& ai = *g_AIFunctionTable;
-    core::Vec3 position, sight, bank;
+    Gear::Vec3 position, sight, bank;
     ai.SKL_GlobalTranslationGet(skeleton_, 0xF1F657E4, &position);
     ai.SKL_GlobalSightGet(skeleton_, 0xF1F657E4, &sight);
     ai.SKL_GlobalBankingGet(skeleton_, 0xF1F657E4, &bank);

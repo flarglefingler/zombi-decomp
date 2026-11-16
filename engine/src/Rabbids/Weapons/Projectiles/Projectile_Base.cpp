@@ -107,8 +107,8 @@ void Projectile_Base::launch(Weapon_Entity& weapon, const WeaponPafRecord& recor
     eventRecord(e);
 }
 
-void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 range, const ProjectileAttack& attack,
-                               OBJ* effect, core::Vec3 velocity, Entity* actor) {
+void Projectile_Base::launchBy(Gear::Vec3 dir, const Gear::Mat4& matrix, f32 range, const ProjectileAttack& attack,
+                               OBJ* effect, Gear::Vec3 velocity, Entity* actor) {
     // 0x10045570
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -156,7 +156,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
     physics::Interface& phys = *g_physics_Interface;
     physics::QueryParams* q = phys.queryParamsNew();  // vt+0xF4
     physics::Ray* r = phys.rayNew();                  // vt+0xBC
-    const core::Vec3 delta{launchDir_.x * distanceMax_, launchDir_.y * distanceMax_, launchDir_.z * distanceMax_};
+    const Gear::Vec3 delta{launchDir_.x * distanceMax_, launchDir_.y * distanceMax_, launchDir_.z * distanceMax_};
 
     r->set(&start_, &delta);
     if (ignored_) q->ignoreObject(ignored_);
@@ -177,7 +177,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
         if (Entity* entity = hitEntity(hitObject)) {
             const u8 kind = h->bodyKindGet();
             const u8 part = h->shapePartGet();
-            core::Vec3 bodyPosition = h->position;
+            Gear::Vec3 bodyPosition = h->position;
 
             if (MDF* motion = ai.OBJ_MDFGet(hitObject, 0x44, kind))
                 if (physics::Entity* bodies = phys.entityGet(motion))
@@ -221,10 +221,10 @@ bool Projectile_Base::inWater() const {
         }
     physics::QueryParams* q = phys.queryParamsNew();
     physics::Ray* ray = phys.rayNew();
-    core::Vec3 from = object->posGet();
+    Gear::Vec3 from = object->posGet();
 
     from.z += 2.0f;
-    const core::Vec3 delta{0, 0, -4.0f};
+    const Gear::Vec3 delta{0, 0, -4.0f};
     ray->set(&from, &delta);
     q->ignoreObject(object);
     q->queryMaskSet(0x40000, 0);
@@ -267,17 +267,17 @@ void Projectile_Base::impactEffectSpawn() {
         const bool ok = (weaponType_ != 0x52 && weaponType_ != 0x55) || !inWater();  // 0x10044CC0
         const bool explosion = std::string_view(cls) == Effect_Explosion::kClassName;  // class 0xAFDED677
         if ((lifeMax_ == 0.0f || (life_ <= lifeMax_ && lifeMax_ != life_)) && explosion && ok) {
-            const core::Vec3 p = object->posGet();
+            const Gear::Vec3 p = object->posGet();
             OBJ* copy = ai.OBJ_DuplicatePosSet(effect_, &p);
-            const core::Vec3 banking = object->bankingGet();  // vt+0x34
-            const core::Vec3 sight = object->sightGet();      // vt+0x2C
+            const Gear::Vec3 banking = object->bankingGet();  // vt+0x34
+            const Gear::Vec3 sight = object->sightGet();      // vt+0x2C
 
             copy->sightBankingSet(&sight, &banking);          // vt+0x30
             Effect_Base* e = instanceOf<Effect_Base>(copy);      // 0x1006E130(copy, 0)
             if (!e) return;
-            core::Vec3 offset = dir_;  // +0x120
+            Gear::Vec3 offset = dir_;  // +0x120
             if (owner_) {
-                const core::Vec3 o = owner_->object->posGet();
+                const Gear::Vec3 o = owner_->object->posGet();
                 offset = {o.x - record_.position.x, o.y - record_.position.y, o.z - record_.position.z};
             }
 
@@ -288,9 +288,9 @@ void Projectile_Base::impactEffectSpawn() {
         return;
     }
 
-    core::Mat4 m;
+    Gear::Mat4 m;
     object->matrixGetM44(&m);  // vt+0x3C
-    const core::Vec3 p{m.m[12], m.m[13], m.m[14]};
+    const Gear::Vec3 p{m.m[12], m.m[13], m.m[14]};
     OBJ* copy = ai.OBJ_DuplicatePosSet(effect_, &p);
     copy->matrixSetM44(&m);  // vt+0x40
     ai.OBJ_ControlApplySet(copy, 1);
@@ -310,7 +310,7 @@ void Projectile_Base::flightEnter() {
     // play of its item 1, tracked until impact.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (OBJ* tpl = m_ProjectileVisual ? g_ai_EngineInterface->objectGet(m_ProjectileVisual) : nullptr) {
-        const core::Vec3 p = object->posGet();
+        const Gear::Vec3 p = object->posGet();
         visualObject_ = ai.OBJ_DuplicatePosSet(tpl, &p);
         ai.OBJ_ControlApplySet(visualObject_, 1);
         ai.OBJ_ControlRenderSet(visualObject_, 1);
@@ -331,7 +331,7 @@ void Projectile_Base::flightUpdate(f32 dt) {
     speed_ = ai.MTH_FloatCurve(m_ProjectileSpeed_ByLifeTime, life_);
     if (0.0f < lifeMax_ && lifeMax_ < life_) machine_.post(kFlight);
     if (visualObject_) {
-        const core::Vec3 p = object->posGet();
+        const Gear::Vec3 p = object->posGet();
         visualObject_->posSet(&p);
     }
 }

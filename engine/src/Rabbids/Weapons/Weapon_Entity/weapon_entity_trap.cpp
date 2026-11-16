@@ -12,7 +12,7 @@ void Weapon_Entity::trapPlace() {
     auto* puppet = owner_ && owner_->puppet() ? owner_->puppet()->puppetOfKind(0) : nullptr;
     if (!puppet) return;
     const auto& ai = *g_AIFunctionTable;
-    core::Vec3 from = puppet->object->posGet();
+    Gear::Vec3 from = puppet->object->posGet();
     if (puppet->dyn()) {
         const f32 size = ai.DYN_ZDMSizeGet(puppet->dyn(), 0) - .2f;
         const auto forward = puppet->object->sightGet();
@@ -22,7 +22,7 @@ void Weapon_Entity::trapPlace() {
     }
 
     from.z += .5f;
-    const core::Vec3 delta{0, 0, -2.5f};
+    const Gear::Vec3 delta{0, 0, -2.5f};
     auto& phys = *g_physics_Interface;
     auto* params = phys.queryParamsNew();
     auto* ray = phys.rayNew();

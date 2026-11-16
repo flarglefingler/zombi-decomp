@@ -13,7 +13,7 @@ u32 Kit::trackListKey(const edge::Animation* animation) const {
 std::shared_ptr<const Kit> Kit::load(const big::Library& library, u32 ackKey) {
     auto read = [&](u32 key) {
         auto bytes = library.read(key);
-        if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
+        if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
         return res::Resource(std::move(*bytes));
     };
 
@@ -23,7 +23,7 @@ std::shared_ptr<const Kit> Kit::load(const big::Library& library, u32 ackKey) {
     // version >= 4: u32 numActions; the actions are the first numActions entries of the reference
     // table, each loaded (0x807460) into the slot its role names. (Version 0 kits, a table of 0x200
     // entries in the data, don't occur.)
-    if (ack.version() < 4) throw core::LoadError(core::format("ACK version %u isn't read", ack.version()));
+    if (ack.version() < 4) throw Gear::LoadError(Gear::format("ACK version %u isn't read", ack.version()));
     res::Reader r(ack.data());
     const u32 numActions = r.readU32();
     auto kit = std::make_shared<Kit>();

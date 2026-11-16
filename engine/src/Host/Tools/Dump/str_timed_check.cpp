@@ -32,7 +32,7 @@ int strTimedCheck() {
     // it once more) and the handle STR_DisplayViewport_W (0x6758F0) returns
     str::System& store = str::system();
     store.reset();
-    const core::Vec3 middle{0.5f, 0.5f, 0.0f};
+    const Gear::Vec3 middle{0.5f, 0.5f, 0.0f};
 
     // A two second text, drawn while its time lasts and once more in the frame it runs out
     const i64 timed = str::STR_DisplayViewport_W(u"HI", &middle, i64(bits(2.0f)), 0);

@@ -26,7 +26,7 @@ u32 BitReader::ub(u32 bits) {
     u32 v = 0;
     for (u32 i = 0; i < bits; i++) {
         const size_t byte = bit_ >> 3;
-        if (byte >= data_.size()) throw core::LoadError("fire: bit field past the tag's end");
+        if (byte >= data_.size()) throw Gear::LoadError("fire: bit field past the tag's end");
         v = (v << 1) | ((data_[byte] >> (7 - (bit_ & 7))) & 1);
         bit_++;
     }
@@ -91,27 +91,27 @@ ColorTransform readColorTransform(BitReader& bits, bool withAlpha) {
 }
 
 u8 TagReader::u8_() {
-    if (pos_ + 1 > data_.size()) throw core::LoadError("fire: tag too short");
+    if (pos_ + 1 > data_.size()) throw Gear::LoadError("fire: tag too short");
     return data_[pos_++];
 }
 
 u16 TagReader::u16_() {
-    if (pos_ + 2 > data_.size()) throw core::LoadError("fire: tag too short");
-    const u16 v = core::readU16(data_.data() + pos_);
+    if (pos_ + 2 > data_.size()) throw Gear::LoadError("fire: tag too short");
+    const u16 v = Gear::readU16(data_.data() + pos_);
     pos_ += 2;
     return v;
 }
 
 u32 TagReader::u32_() {
-    if (pos_ + 4 > data_.size()) throw core::LoadError("fire: tag too short");
-    const u32 v = core::readU32(data_.data() + pos_);
+    if (pos_ + 4 > data_.size()) throw Gear::LoadError("fire: tag too short");
+    const u32 v = Gear::readU32(data_.data() + pos_);
     pos_ += 4;
     return v;
 }
 
 f32 TagReader::f32_() {
-    if (pos_ + 4 > data_.size()) throw core::LoadError("fire: tag too short");
-    const f32 v = core::readF32(data_.data() + pos_);
+    if (pos_ + 4 > data_.size()) throw Gear::LoadError("fire: tag too short");
+    const f32 v = Gear::readF32(data_.data() + pos_);
     pos_ += 4;
     return v;
 }
@@ -143,7 +143,7 @@ Rgba TagReader::rgba() {
 }
 
 void TagReader::skip(size_t n) {
-    if (pos_ + n > data_.size()) throw core::LoadError("fire: tag too short");
+    if (pos_ + n > data_.size()) throw Gear::LoadError("fire: tag too short");
     pos_ += n;
 }
 

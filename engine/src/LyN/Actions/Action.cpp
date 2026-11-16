@@ -45,7 +45,7 @@ TreeData readTree(res::Reader& r, u32 version) {
                 if (n.hasCtrlVar) n.ctrlVar = r.readU32();
                 break;
             default:
-                if (n.type < 2 || n.type > 10) throw core::LoadError(core::format("ACT: node type %u", n.type));
+                if (n.type < 2 || n.type > 10) throw Gear::LoadError(Gear::format("ACT: node type %u", n.type));
         }
 
         toGo += r.readU32();
@@ -102,7 +102,7 @@ const Transition* Item::transition(u16 dest) const {
 Action Action::load(const res::Resource& resource) {
     resource.expectTag("ACT");
     const u32 version = resource.version();
-    if (version < 0x3A) throw core::LoadError(core::format("ACT version %u isn't read", version));
+    if (version < 0x3A) throw Gear::LoadError(Gear::format("ACT version %u isn't read", version));
     res::Reader r(resource.data());
     Action a;
     a.loopItem = r.readU8();
@@ -133,7 +133,7 @@ Action Action::load(const res::Resource& resource) {
         a.items.push_back(std::move(it));
     }
 
-    if (r.remaining()) throw core::LoadError(core::format("ACT: %zu bytes left over", r.remaining()));
+    if (r.remaining()) throw Gear::LoadError(Gear::format("ACT: %zu bytes left over", r.remaining()));
     return a;
 }
 

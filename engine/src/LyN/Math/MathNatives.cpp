@@ -100,7 +100,7 @@ void scrRegister(scr::Registry& r) {
     r.add(0x1FE00000, [](Evaluator& e) {  // 0x652DE0 -> 0xB6C220: clamped angular vector blend
         const f32 ratio = e.popFloat();
         const Vector to = e.popVector(), from = e.popVector();
-        const core::Vec3 result = vecBlendRotate({from[0], from[1], from[2]}, {to[0], to[1], to[2]}, ratio, true);
+        const Gear::Vec3 result = vecBlendRotate({from[0], from[1], from[2]}, {to[0], to[1], to[2]}, ratio, true);
 
         e.pushVector({result.x, result.y, result.z});
         return NativeResult{};
@@ -180,14 +180,14 @@ void scrRegister(scr::Registry& r) {
 
     r.add(0x1FD80000, [](Evaluator& e) {  // 0x653680 -> 0x478EA0: MTH_VecNorm
         const Vector values = e.popVector();
-        core::Vec3 v{values[0], values[1], values[2]};
+        Gear::Vec3 v{values[0], values[1], values[2]};
         e.pushFloat(MTH_VecNorm(&v));
         return NativeResult{};
     });
 
     r.add(0x1FD90000, [](Evaluator& e) {  // 0x653710 -> 0x498B70: MTH_VecNormalize
         const Vector values = e.popVector();
-        core::Vec3 v{values[0], values[1], values[2]};
+        Gear::Vec3 v{values[0], values[1], values[2]};
         const f32 length = MTH_VecNorm(&v);
 
         if (length != 0.0f) {

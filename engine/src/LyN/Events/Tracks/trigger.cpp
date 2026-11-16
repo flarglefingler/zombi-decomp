@@ -41,21 +41,21 @@ void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fra
             result = classes.eventTriggerRun(data.data() + pos, size, event.owner());
         } else if (cue < ref.cues.size() && ref.cues[cue].payloadSize >= 8) {
             const size_t cuePos = ref.cues[cue].payload;
-            const u32 stored = core::readU32(data.data() + cuePos);
+            const u32 stored = Gear::readU32(data.data() + cuePos);
             const u32 lineKey = file.trackList.keyAt(cuePos, stored);
 
             // 0x841960: metadata flags +0x3C bit 2 replaces the cue's
             // duration with 10000 seconds (0x461C4000). The doctor's
             // dialogue uses this to let a voice finish beyond its cue.
-            const u32 flags = core::readU32(data.data() + ref.metadata + 4);
+            const u32 flags = Gear::readU32(data.data() + ref.metadata + 4);
             const f32 duration = flags & 2 ? 10000.0f : event.transport().state(track).cueDuration;
             result = classes.eventDialogueRun(data.data() + pos, size, event.owner(), lineKey, duration);
-            if (core::debugTraces().eve)
+            if (Gear::debugTraces().eve)
                 LOG_INFO("EVE %08X dialogue track %zu line %08X duration %.3f", event.fileKey(), track, lineKey,
                          duration);
         }
 
-        if (core::debugTraces().eve)
+        if (Gear::debugTraces().eve)
             LOG_INFO("EVE %08X track %zu cue %zu: %s -> %d", event.fileKey(), track, cue,
                      ref.type == 22 ? "trigger" : "dialogue", result);
     }

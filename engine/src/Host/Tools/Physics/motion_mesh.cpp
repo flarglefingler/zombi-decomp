@@ -72,7 +72,7 @@ bool readMesh(const std::vector<std::vector<std::string>>& g, Mesh& m, u32& id, 
     id = u32(std::stoul(h[1]));
     const size_t np = std::stoul(h[2]), nt = std::stoul(h[3]);
     keptExpected = u32(std::stoul(h[4]));
-    std::vector<core::Vec3> points(np);
+    std::vector<Gear::Vec3> points(np);
     for (size_t i = 0; i < np; i++)
         points[i] = {asFloat(g[2][i * 3]), asFloat(g[2][i * 3 + 1]), asFloat(g[2][i * 3 + 2])};
     std::vector<u16> indices(nt * 3);
@@ -147,7 +147,7 @@ int motionMeshCheck(const char* path) {
                 shape = std::make_unique<mot::ShapeSphere>(asFloat(g[2][0]));
             else
                 shape =
-                    std::make_unique<mot::ShapeBox>(core::Vec3{asFloat(g[2][0]), asFloat(g[2][1]), asFloat(g[2][2])});
+                    std::make_unique<mot::ShapeBox>(Gear::Vec3{asFloat(g[2][0]), asFloat(g[2][1]), asFloat(g[2][2])});
             shape->material = &material;
             mot::CollisionPair pair;
             pair.frameA = readFrame(g[0], 2);
@@ -183,7 +183,7 @@ int motionMeshCheck(const char* path) {
             ++trees;
             bool ok = tree && tree->nodes().size() == std::stoul(g[0][8]) && g[1].size() == tree->nodes().size();
             if (ok) {
-                const core::Vec3 size = tree->size(), origin = tree->origin();
+                const Gear::Vec3 size = tree->size(), origin = tree->origin();
                 const f32 want[6] = {asFloat(g[0][2]), asFloat(g[0][3]), asFloat(g[0][4]),
                                      asFloat(g[0][5]), asFloat(g[0][6]), asFloat(g[0][7])};
                 const f32 have[6] = {size.x, size.y, size.z, origin.x, origin.y, origin.z};
@@ -243,7 +243,7 @@ int motionMeshCheck(const char* path) {
 
             const mot::MeshTree* tree = it->second.data->tree();
             auto v3 = [&](size_t i) {
-                return core::Vec3{asFloat(g[0][i]), asFloat(g[0][i + 1]), asFloat(g[0][i + 2])};
+                return Gear::Vec3{asFloat(g[0][i]), asFloat(g[0][i + 1]), asFloat(g[0][i + 2])};
             };
 
             const u32 limit = u32(std::stoul(g[0][15]));

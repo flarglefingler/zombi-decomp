@@ -38,8 +38,8 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
                                              std::vector<vfx::ParticleBatch>& batches, std::vector<ParticleDraw>& draws,
                                              std::vector<ParticleDraw>& refractionDraws) {
     if (!particleWorld && runtimeParticles.empty()) return nil;
-    const core::Vec3 forward = cam.forward(), right = cam.right();
-    const core::Vec3 up = core::cross(right, forward);
+    const Gear::Vec3 forward = cam.forward(), right = cam.right();
+    const Gear::Vec3 up = Gear::cross(right, forward);
     if (particleWorld) particleWorld->build(cam.position, right, up, forward, vertices, batches);
 
     // The run-time objects' systems after the scene's (the effects the gamecode duplicated)
@@ -86,8 +86,8 @@ void Renderer::Impl::setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, k3
         DrawUniforms du = g.uniforms;
         du.features2[0] = mesh->render.hasColor ? 1 : 0;  // USE_RLI1
         auto list = mesh->materialListKey ? assets.materialList(mesh->materialListKey) : nullptr;
-        const core::Vec3 center = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
-        const f32 radius = core::length(mesh->render.boundsMax - mesh->render.boundsMin) * 0.5f;
+        const Gear::Vec3 center = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
+        const f32 radius = Gear::length(mesh->render.boundsMax - mesh->render.boundsMin) * 0.5f;
 
         for (size_t p = 0; p < gm.parts.size(); p++) {
             // 0x4EAAA0: past the list's end its last entry (0xFFFF, the default material: [I] not drawn)
@@ -124,7 +124,7 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
         if (!gpu || m.mesh >= gpu->meshItems.size()) continue;
         f32 scale = 0;
         for (int c = 0; c < 3; c++)
-            scale = std::max(scale, core::length({m.transform.at(0, c), m.transform.at(1, c), m.transform.at(2, c)}));
+            scale = std::max(scale, Gear::length({m.transform.at(0, c), m.transform.at(1, c), m.transform.at(2, c)}));
         for (const DrawItem& t : gpu->meshItems[m.mesh]) {
             DrawItem d = t;
             d.stencil = gpu->stencil;

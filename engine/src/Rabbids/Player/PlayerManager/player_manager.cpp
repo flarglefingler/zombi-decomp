@@ -521,7 +521,7 @@ bool PlayerManager::actionKeyChanged(u32 action) const {
     return false;
 }
 
-Player* PlayerManager::nearestPlayer(core::Vec3 pos, f32* distance) {
+Player* PlayerManager::nearestPlayer(Gear::Vec3 pos, f32* distance) {
     // 0x102DB110: the four slots (+0x10C4 active, +0x10C8 the player), each player's actor's object
     // (0x1019A080: +0x44's +0x1C) at its position (vt+0x18)
 #pragma clang fp contract(off)
@@ -530,7 +530,7 @@ Player* PlayerManager::nearestPlayer(core::Vec3 pos, f32* distance) {
     for (int i = 0; i < 4; i++) {
         Player* p = slot(i);
         if (!p || !p->actor || !p->actor->object) continue;
-        const core::Vec3 at = p->actor->object->posGet();
+        const Gear::Vec3 at = p->actor->object->posGet();
         const f32 d2 =
             (pos.x - at.x) * (pos.x - at.x) + (pos.y - at.y) * (pos.y - at.y) + (pos.z - at.z) * (pos.z - at.z);
 
@@ -624,7 +624,7 @@ void PlayerManager::actorDestroyed(PlayableActor* actor) {
     player_.cameras.fill(nullptr);
 }
 
-void PlayerManager::playerPlace(u32 index, const core::Mat4& m) {
+void PlayerManager::playerPlace(u32 index, const Gear::Mat4& m) {
     // 0x102DC6D0: an active slot's player with an actor (+0x44): its network entity's vt+0x3C (none
     // here), else the actor's vt+0x58 with the matrix's position and axes (spawn() stands in)
     if (index != 0 || !active_ || !actor_) return;
@@ -722,16 +722,16 @@ Shape_Manager::SpawnData PlayerManager::survivorSpawnData() const {
     return d;
 }
 
-void PlayerManager::spawn(const core::Mat4& start) {
+void PlayerManager::spawn(const Gear::Mat4& start) {
     if (!actor_) return;
 
     // The transform (0x1025C850): the feet at the start's position, facing its sight, upright
-    const core::Vec3 up = core::normalize({start.at(0, 2), start.at(1, 2), start.at(2, 2)});
-    core::Vec3 sight{start.at(0, 1), start.at(1, 1), start.at(2, 1)};
-    sight = core::normalize(sight - up * core::dot(sight, up));
-    const core::Vec3 right = core::cross(sight, up);
-    core::Mat4 m = core::Mat4::identity();
-    const core::Vec3 axes[3] = {right, sight, up};
+    const Gear::Vec3 up = Gear::normalize({start.at(0, 2), start.at(1, 2), start.at(2, 2)});
+    Gear::Vec3 sight{start.at(0, 1), start.at(1, 1), start.at(2, 1)};
+    sight = Gear::normalize(sight - up * Gear::dot(sight, up));
+    const Gear::Vec3 right = Gear::cross(sight, up);
+    Gear::Mat4 m = Gear::Mat4::identity();
+    const Gear::Vec3 axes[3] = {right, sight, up};
 
     for (int c = 0; c < 3; c++) {
         m.at(0, c) = axes[c].x;
@@ -789,7 +789,7 @@ void PlayerManager::spawn(const core::Mat4& start) {
     spawned_ = true;
 }
 
-void PlayerManager::teleport(const core::Mat4& to) {
+void PlayerManager::teleport(const Gear::Mat4& to) {
     spawn(to);
     if (HumanPuppet* p = actor_ ? actor_->puppet() : nullptr) p->stopDyn();
 }
@@ -855,7 +855,7 @@ void PlayerManager::readActions() {
     readPadActions(ai.TIME_GetDT());
 }
 
-bool PlayerManager::menuStick(core::Vec3* out) const {
+bool PlayerManager::menuStick(Gear::Vec3* out) const {
     // 0x10004EA0 → 0x10004860 in the menus' set: stick 0 (1 with the sticks swapped, [DAT_10379E8C]
     // +0x10D1: [I] not mirrored, as for the move stick), z 0
     *out = {};
@@ -875,7 +875,7 @@ bool PlayerManager::menuStick(core::Vec3* out) const {
     return true;
 }
 
-bool PlayerManager::menuStickRight(core::Vec3* out) const {
+bool PlayerManager::menuStickRight(Gear::Vec3* out) const {
     // 0x10004EA0 for action 0x107 in the menus' set: the other stick than the move's, z 0
     *out = {};
     if (actionSet_ != 1 || cinematicLocksInputs()) return false;
@@ -885,7 +885,7 @@ bool PlayerManager::menuStickRight(core::Vec3* out) const {
     return true;
 }
 
-bool PlayerManager::lookStick(core::Vec3* out) const {
+bool PlayerManager::lookStick(Gear::Vec3* out) const {
     // 0x100050A0, reached through action 0x11 and its group check (0x1000A7B0).
     *out = {};
     if (actionSet_ != 0 || cinematicLocksInputs()) return false;
@@ -896,7 +896,7 @@ bool PlayerManager::lookStick(core::Vec3* out) const {
     return true;
 }
 
-bool PlayerManager::lookMouse(core::Vec3* out) const {
+bool PlayerManager::lookMouse(Gear::Vec3* out) const {
     // 0x10196E70(out, 1, 0x11). PC mouse availability is supplied by IO_MouseMove.
     *out = {};
     if (actionSet_ != 0 || cinematicLocksInputs()) return false;
@@ -935,7 +935,7 @@ ControlInput PlayerManager::controlInput() {
     c.uturn = held(action::UTurn) && changed(action::UTurn);
 
     // FUN_10196E70: IO_MouseMove, y flipped unless inverted, × mouseMul
-    core::Vec3 move;
+    Gear::Vec3 move;
     g_AIFunctionTable->IO_MouseMove(&move);
     c.mouse = {move.x, move.y};
     if (!options.invertMouse) c.mouse.y = c.mouse.y * -1.0f; // 0x10196E70, universe +0x10DC
@@ -955,7 +955,7 @@ ControlInput PlayerManager::controlInput() {
     // action 0x11, or 0x107 under the same sniper condition): with the game's window the active one
     // (0x10001BB0) and the action allowed in the current set (0x1000A7B0)
     if (!(g_io_Interface && g_io_Interface->windowActive() && padLookAllowed)) c.mouse = {};
-    core::Vec3 look;
+    Gear::Vec3 look;
     if (g_io_Interface && padLookAllowed) g_io_Interface->padStick(&look, player_.pad, options.leftHanded ? 0 : 1);
     if (options.invertY) look.y = -look.y;  // 0x100050A0, after 0x10004860
     c.padLook = {look.x, look.y};

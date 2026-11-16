@@ -20,9 +20,9 @@ void HumanPuppetFPS::effectSpawnSignal(i32 id) {
     if (!sfx) return;
     const u32 tpl = sfx->templateGet(id);
     if (!tpl) return;
-    core::Mat4 b;
+    Gear::Mat4 b;
     g_AIFunctionTable->SKL_GlobalGet(skeleton_, i64(i32(kNeck)), &b);  // (the key's high dword is −1 here)
-    core::Mat4 m = frameFromZ({b.m[4], b.m[5], b.m[6]});
+    Gear::Mat4 m = frameFromZ({b.m[4], b.m[5], b.m[6]});
     m.m[12] = b.m[12];
     m.m[13] = b.m[13];
     m.m[14] = b.m[14];

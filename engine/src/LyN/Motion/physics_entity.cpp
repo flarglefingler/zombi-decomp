@@ -22,14 +22,14 @@ PhysicsEntity::~PhysicsEntity() {
 
 PhysicsWorld& PhysicsEntity::managerWorld() const { return Physics::instance()->world(worldIndex_); }
 
-void PhysicsEntity::enabledBox(core::Vec3 minMax[2]) const {
+void PhysicsEntity::enabledBox(Gear::Vec3 minMax[2]) const {
     // 0x72DBB0: the first body enabled in the library (0x878B10) gives its box (vt+0x1C), each later
     // one widens it (0x72E010: a min kept while the other's minus it isn't negative, a max kept
     // while it minus the other's isn't)
     bool first = true;
     for (const auto& b : bodies_) {
         if (!b->library().enabled()) continue;
-        core::Vec3 box[2];
+        Gear::Vec3 box[2];
         b->boxGet(box);
         if (first) {
             minMax[0] = box[0];

@@ -89,7 +89,7 @@ public:
 
     // vt+0x3C (0x72DBB0): the box around its bodies enabled in the library (the first one's,
     // widened by each other's, 0x72E010); `minMax` untouched when none is
-    void enabledBox(core::Vec3 minMax[2]) const;
+    void enabledBox(Gear::Vec3 minMax[2]) const;
 
     // The post-frame's passes over the entity: contact analysis (0x72F470) and its sounds (0x72FCF0)
     void analyzeContacts(f32 dt) { analysis.analyze(*this, dt); }
@@ -115,12 +115,12 @@ public:
     // vt+0x48 (0x72CD40 -> the MTN modifier's 0x7A0DA0): an effector command
     void command(i32 command, f32 value) override;
     bool contactAnalyzeGet() const override { return analysis.on; }    // vt+0x50 (0x72DF80)
-    void contactNormalGet(core::Vec3* out) const override { *out = analysis.found.normal; }
+    void contactNormalGet(Gear::Vec3* out) const override { *out = analysis.found.normal; }
     u32 contactStateGet() const override { return analysis.state; }    // vt+0x7C (0x72DE20)
 
 private:
     void extractTree(f32 factor, bool twoWay);                                     // 0x72CFB0
-    void extractFrom(u32 index, bool clear, core::Vec3 ref, f32 factor, bool twoWay);  // 0x72D060
+    void extractFrom(u32 index, bool clear, Gear::Vec3 ref, f32 factor, bool twoWay);  // 0x72D060
 
     mot::Entity library_;  // +8
     u32 worldIndex_ = 0;   // +0x10

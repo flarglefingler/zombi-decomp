@@ -729,7 +729,7 @@ int vmCheck() {
 }  // namespace
 
 int main(int argc, char** argv) {
-    core::installFatalHandler();
+    Gear::installFatalHandler();
     if (argc == 2 && std::string(argv[1]) == "--vm-check") return vmCheck();
     if (argc == 3 && std::string(argv[2]) == "--vm-check") return vmCheck();  // the Data dir unused
     if (argc != 3 || std::string(argv[2]) != "--check") {
@@ -782,7 +782,7 @@ int main(int argc, char** argv) {
         const auto* sectorBlock = sectorWorld.sectors ? &*sectorWorld.sectors : nullptr;
         if (!sectorBlock || sectorBlock->sectors.empty()) throw std::runtime_error("SCR shipped sector block missing");
         const wor::Sector& firstSector = sectorBlock->sectors.front();
-        const core::Vec3 centre = (firstSector.boxMin + firstSector.boxMax) * 0.5f;
+        const Gear::Vec3 centre = (firstSector.boxMin + firstSector.boxMax) * 0.5f;
         u32 previous[8]{};
         u32 previousCount = world.sectorUpdateApply(centre, 8, previous, 0);
 
@@ -797,7 +797,7 @@ int main(int argc, char** argv) {
             // event cue's fraction (DAT_00DAD3BC) while an event applies (DAT_00DAD3B8), and not
             // otherwise: a quarter turn at fraction 0.5 turns by an eighth
             obj::GameObject* turned = world.loadedObject(0x60006592u);
-            const core::Mat4 before = turned->matrix;
+            const Gear::Mat4 before = turned->matrix;
             auto& scale = eve::eventCueScale();
 
             scale = {true, 0.5f};

@@ -13,7 +13,7 @@ namespace rabbids {
 namespace {
 constexpr i64 kSignalWalk = 6005;
 constexpr u32 kClimbOverInZde = 0x100001D;
-bool nonNull(core::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
+bool nonNull(Gear::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
 }  // namespace
 
 void BehaviourObstacle::enter(bool) {
@@ -53,24 +53,24 @@ i32 BehaviourObstacle::walkIn(f32 dt) {
 
     // The stand point: the obstacle's point brought down to its object (vt+0x70 − vt+0x60), half a
     // metre back along its approach axis; facing it (d = −Y)
-    core::Vec3 t = obstacle_->point();
+    Gear::Vec3 t = obstacle_->point();
     t.z = t.z - obstacle_->pointHeight();
-    core::Vec3 y = obstacle_->direction();
+    Gear::Vec3 y = obstacle_->direction();
     if (nonNull(y)) {
         const f32 n = 1.0f / std::sqrt(y.y * y.y + y.x * y.x + y.z * y.z);
         y = {y.x * n, y.y * n, y.z * n};
     }
 
-    const core::Vec3 d{y.x * -1.0f, y.y * -1.0f, y.z * -1.0f};
-    core::Vec3 x{1, 0, 0};  // DAT_1035C0D0
+    const Gear::Vec3 d{y.x * -1.0f, y.y * -1.0f, y.z * -1.0f};
+    Gear::Vec3 x{1, 0, 0};  // DAT_1035C0D0
     if (1e-07f < std::fabs(std::fabs(d.z) - 1.0f)) {
         const f32 mx = d.x * -1.0f;
         const f32 n = 1.0f / std::sqrt(d.y * d.y + mx * mx);
         x = {d.y * n, mx * n, n * 0.0f};
     }
 
-    const core::Vec3 z{x.y * d.z - x.z * d.y, x.z * d.x - x.x * d.z, x.x * d.y - x.y * d.x};
-    const core::Vec3 s{t.x - d.x * 0.5f, t.y - d.y * 0.5f, t.z - d.z * 0.5f};
+    const Gear::Vec3 z{x.y * d.z - x.z * d.y, x.z * d.x - x.x * d.z, x.x * d.y - x.y * d.x};
+    const Gear::Vec3 s{t.x - d.x * 0.5f, t.y - d.y * 0.5f, t.z - d.z * 0.5f};
 
     // The turn follows the weapon's lowering: 1.25 × its ratio (0 while it's asked, 1 when none)
     f32 ratio = 0.0f;
@@ -84,14 +84,14 @@ i32 BehaviourObstacle::walkIn(f32 dt) {
 
     // The look slerped from the start's toward d (when their pitches differ), the sight from the
     // start's toward d (FUN_10300CA0, clamped)
-    core::Vec3 lookT = p ? p->look() : core::Vec3{};
+    Gear::Vec3 lookT = p ? p->look() : Gear::Vec3{};
     if (nonNull(d)) {
         const f32 n = 1.0f / std::sqrt((d.y * d.y + d.x * d.x) + d.z * d.z);
-        const core::Vec3 dn{d.x * n, d.y * n, n * d.z};
+        const Gear::Vec3 dn{d.x * n, d.y * n, n * d.z};
         if (1e-07f < std::fabs(std::asin(lookT.z) - std::asin(dn.z))) lookT = vecSlerp(lookStart_, dn, ratio, true);
     }
 
-    const core::Vec3 sightT = vecSlerp(sightStart_, d, ratio, true);
+    const Gear::Vec3 sightT = vecSlerp(sightStart_, d, ratio, true);
 
     // The command: to the stand point within 1e-4, arriving at the obstacle's speed ratio (1),
     // cruising at the maximum; the sight exact, with the frame's up; the look
@@ -110,7 +110,7 @@ i32 BehaviourObstacle::walkIn(f32 dt) {
     if (v == 0.0f) {
         arrived = a.reached(s, z, 0.001f);
     } else {
-        const core::Vec3 prev{s.x - d.x, s.y - d.y, s.z - d.z}, next{d.x + s.x, d.y + s.y, d.z + s.z};
+        const Gear::Vec3 prev{s.x - d.x, s.y - d.y, s.z - d.z}, next{d.x + s.x, d.y + s.y, d.z + s.z};
         arrived = a.reachedOnPath(prev, s, next, z, v * 0.2f);
     }
 
@@ -143,7 +143,7 @@ i32 BehaviourObstacle::vault(f32 dt) {
     // In the action's signal list 6005 (its last part) the move input moves the player; the blend
     // +0x28 follows it, read by nothing
     if (p->signalNow(kSignalWalk)) {
-        const core::Vec3 mv = a.moveVelocity();
+        const Gear::Vec3 mv = a.moveVelocity();
         if (nonNull(mv)) {
             c.relativeMove(mv);
             c.speed.value1(std::sqrt((mv.y * mv.y + mv.x * mv.x) + mv.z * mv.z));
@@ -159,11 +159,11 @@ i32 BehaviourObstacle::vault(f32 dt) {
 
     // The yaw input comes back after 20 % of the action (0 until 0.2, 1 at its end); the head
     // sphere back on past 0.76; at once when the wanted action isn't the vault any more
-    core::Mat4 m;
+    Gear::Mat4 m;
     a.object->matrixGetM44(&m);  // vt+0x3C
-    const core::Vec3 look = p->look();
+    const Gear::Vec3 look = p->look();
     const f32* r = m.m;
-    const core::Vec3 ll{look.y * r[1] + look.x * r[0] + look.z * r[2], look.x * r[4] + look.y * r[5] + look.z * r[6],
+    const Gear::Vec3 ll{look.y * r[1] + look.x * r[0] + look.z * r[2], look.x * r[4] + look.y * r[5] + look.z * r[6],
                         look.x * r[8] + look.y * r[9] + look.z * r[10]};  // FUN_100247F0
     f32 yawScale = 0.0f;
 
@@ -180,13 +180,13 @@ i32 BehaviourObstacle::vault(f32 dt) {
 
     const f32 yaw = a.yawInput() * yawScale;  // +0x880
     const f32 cy = std::cos(yaw), sy = std::sin(yaw);
-    const core::Vec3 x{r[4] * sy + r[0] * cy, r[5] * sy + r[1] * cy, r[6] * sy + r[2] * cy};
-    const core::Vec3 y{r[4] * cy - r[0] * sy, r[5] * cy - r[1] * sy, r[6] * cy - r[2] * sy};
-    const core::Vec3 z{r[8], r[9], r[10]};
+    const Gear::Vec3 x{r[4] * sy + r[0] * cy, r[5] * sy + r[1] * cy, r[6] * sy + r[2] * cy};
+    const Gear::Vec3 y{r[4] * cy - r[0] * sy, r[5] * cy - r[1] * sy, r[6] * cy - r[2] * sy};
+    const Gear::Vec3 z{r[8], r[9], r[10]};
 
     c.sight.direction(y);
     c.sight.exact = true;
-    const core::Vec3 w{y.x * ll.y + x.x * ll.x + z.x * ll.z, y.y * ll.y + x.y * ll.x + z.y * ll.z,
+    const Gear::Vec3 w{y.x * ll.y + x.x * ll.x + z.x * ll.z, y.y * ll.y + x.y * ll.x + z.y * ll.z,
                        y.z * ll.y + x.z * ll.x + z.z * ll.z};
     const f32 n = 1.0f / std::sqrt((w.y * w.y + w.x * w.x) + w.z * w.z);
 

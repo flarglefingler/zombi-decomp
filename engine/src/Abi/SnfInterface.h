@@ -35,11 +35,11 @@ public:
     // it (the field's +0x290 deep, the one the listener's area uses, 0x6DD790) onto the field's area
     // mesh, the layer's UID of the triangle hit (0x511E00, & 0xFFFF); −1 when it hits none. The sound
     // manager's weapon switch asks it at the gun (0x102A46C0).
-    virtual i32 areaFind(MDF* field, u32 layer, const core::Vec3* point) = 0;
+    virtual i32 areaFind(MDF* field, u32 layer, const Gear::Vec3* point) = 0;
 
     // vt+0x28 (0x6E5A80 -> 0x6DD8F0): the UID of the layer's first bind, in its sorted order, whose
     // shape holds the world point, at most `height` above its box (0x6DE010); −1 for none.
-    virtual i32 bindFind(MDF* field, u32 layer, const core::Vec3* point, f32 height) = 0;
+    virtual i32 bindFind(MDF* field, u32 layer, const Gear::Vec3* point, f32 height) = 0;
 
 protected:
     ~Interface() = default;

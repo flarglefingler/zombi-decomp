@@ -25,7 +25,7 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
                     color[0] = color[1] = color[2] = 128;
                 else if (body->keyframed())
                     color[0] = 90, color[1] = 210, color[2] = 255;
-                auto tri = [&](core::Vec3 a, core::Vec3 b, core::Vec3 c) {
+                auto tri = [&](Gear::Vec3 a, Gear::Vec3 b, Gear::Vec3 c) {
                     for (auto p : {a, b, c}) {
                         p = transform.apply(p);
                         vertices.push_back({{p.x, p.y, p.z}, {color[0], color[1], color[2], color[3]}});
@@ -36,7 +36,7 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
                 switch (shape.type()) {
                     case mot::Shape::kBox: {
                         const auto h = static_cast<const mot::ShapeBox&>(shape).halfExtents;
-                        core::Vec3 corners[8];
+                        Gear::Vec3 corners[8];
                         for (u32 i = 0; i < 8; ++i)
                             corners[i] = {i & 1 ? h.x : -h.x, i & 2 ? h.y : -h.y, i & 4 ? h.z : -h.z};
                         constexpr u32 faces[][4]{{0, 2, 3, 1}, {4, 5, 7, 6}, {0, 1, 5, 4},
@@ -78,7 +78,7 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
                         auto point = [&](int half, int ring, int side) {
                             const f32 a = ring * (pi * .5f / rings), b = side * (2 * pi / sides);
                             const f32 r = radius * std::cos(a);
-                            return core::Vec3{r * std::cos(b), half * (halfLength + radius * std::sin(a)),
+                            return Gear::Vec3{r * std::cos(b), half * (halfLength + radius * std::sin(a)),
                                               r * std::sin(b)};
                         };
 

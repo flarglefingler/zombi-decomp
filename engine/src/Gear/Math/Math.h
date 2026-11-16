@@ -7,7 +7,7 @@
 // Minimal math. Matrices are column-major with column vectors (M * v), which is what
 // Metal expects. Game data stores transforms as rows = local axes (row-vector convention);
 // Mat4::fromRowAxes converts.
-namespace core {
+namespace Gear {
 
 struct Vec2 {
     f32 x = 0, y = 0;
@@ -166,4 +166,4 @@ inline Mat4 Mat4::inverse() const {
     return r;
 }
 
-}  // namespace core
+}  // namespace Gear

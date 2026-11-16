@@ -21,7 +21,7 @@ std::shared_ptr<const GameMaterials> loadGameMaterials(const big::Library& libra
     std::shared_ptr<GameMaterials> out;
     try {
         auto bytes = library.read(gmlKey);
-        if (!bytes) throw core::LoadError("not in any archive");
+        if (!bytes) throw Gear::LoadError("not in any archive");
         out = std::make_shared<GameMaterials>();
         out->list = cob::parseGameMaterialList(res::Resource(std::move(*bytes)));
         for (const cob::GameMaterial& g : out->list.materials) {

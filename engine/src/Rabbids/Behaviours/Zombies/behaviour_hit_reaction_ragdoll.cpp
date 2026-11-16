@@ -41,7 +41,7 @@ void BehaviourHitReactionRagdoll::enter(bool resumed) {
     if (z < 0.0f && -0.9f < z) z = 0.0f;
     const f32 k = 1.0f / std::sqrt(y * y + x * x + z * z);
     const f32 j = paf_.impulse;
-    const core::Vec3 impulse{j * (k * x), j * (k * y), j * (k * z)};
+    const Gear::Vec3 impulse{j * (k * x), j * (k * y), j * (k * z)};
 
     body->impulseApply(&impulse, true, true);
 }

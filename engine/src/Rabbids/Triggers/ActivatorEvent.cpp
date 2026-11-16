@@ -134,7 +134,7 @@ void ActivatorEvent::init() {
     }
 
     if (skip) {
-        if (core::debugTraces().eve)
+        if (Gear::debugTraces().eve)
             LOG_INFO("EVE activator %08X bypassed at its init (skip probability %d, saved %d)",
                      object ? object->saveKeyGet() : 0, skipProba_, int(save_));
         over_ = true;

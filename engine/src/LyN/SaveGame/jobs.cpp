@@ -30,7 +30,7 @@ bool SaveImplementation::start(std::function<Result()> operation) {
     task_ = std::async(std::launch::async, [operation = std::move(operation)] {
         // A save or a load runs in the background (the menu polls its result): the efficiency cores, as the
         // worker the exe's job scheduler gives it is not the main thread's (docs/performance_report.md, F16)
-        core::setThreadQos(core::ThreadQos::Utility);
+        Gear::setThreadQos(Gear::ThreadQos::Utility);
         try {
             return operation();
         } catch (const std::filesystem::filesystem_error&) {

@@ -27,7 +27,7 @@ TextFile parseTextFile(const res::Resource& resource) {
     TextFile f;
     if (data.empty()) return f;  // 0x709F50: no data, no entries
     const u32 version = resource.version();
-    if (version < 10) throw core::LoadError(core::format(".txd: version %u", version));
+    if (version < 10) throw Gear::LoadError(Gear::format(".txd: version %u", version));
     res::Reader r(data);  // (a short file: core::LoadError)
     const u32 count = r.readU32();  // itemCount
 
@@ -107,7 +107,7 @@ Line parseLine(const res::Resource& resource) {
 
     auto string = [&](std::string& to) {
         if (p + 4 > data.size()) return false;
-        const u32 n = core::readU32(d + p);
+        const u32 n = Gear::readU32(d + p);
         if (p + 4 + n > data.size()) return false;
         to = utf8(d + p + 4, n);
         p += 4 + n;
@@ -116,25 +116,25 @@ Line parseLine(const res::Resource& resource) {
     };
 
     std::string label;
-    if (!string(label) || p + 2 > data.size()) throw core::LoadError(".oli: too short");
+    if (!string(label) || p + 2 > data.size()) throw Gear::LoadError(".oli: too short");
     const u32 attributes = d[p + 1];
     p += 2;
     for (u32 a = 0; a < attributes; a++) {
         Line::Attribute at;
-        if (!string(at.name) || !string(at.value)) throw core::LoadError(".oli: short attribute");
+        if (!string(at.name) || !string(at.value)) throw Gear::LoadError(".oli: short attribute");
         out.attributes.push_back(std::move(at));
     }
     while (p + 4 <= data.size()) {
-        const u32 n = core::readU32(d + p);
+        const u32 n = Gear::readU32(d + p);
         if (n == 0 || p + 4 + n + 12 > data.size()) break;
         Line::Language l;
         l.text = utf8(d + p + 4, n);
-        l.voice = core::readU32(d + p + 4 + n);
+        l.voice = Gear::readU32(d + p + 4 + n);
         out.languages.push_back(std::move(l));
         p += 4 + n + 12;
     }
 
-    if (out.languages.empty()) throw core::LoadError(".oli: no string");
+    if (out.languages.empty()) throw Gear::LoadError(".oli: no string");
     return out;
 }
 

@@ -12,7 +12,7 @@ int nmobCheck() {
     tuning.maxAllowedError = 0.5f;
     tuning.minimumDelayToApply = 1;
     nav::DelayedPlacement state;
-    core::Mat4 frame;
+    Gear::Mat4 frame;
     state.reset(frame);
     auto expect = [&](f32 time, bool wanted) {
         const bool actual = state.take(frame, time, tuning);

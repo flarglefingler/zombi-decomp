@@ -44,7 +44,7 @@ bool RessourceSpawner::add(i32 type, i32 count) {
     if (!model) return false;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     spawned_ = ai.OBJ_Duplicate(model);  // +0x50
-    core::Mat4 m;
+    Gear::Mat4 m;
     object->matrixGetM44(&m);   // vt+0x3C
     spawned_->matrixSetM44(&m);  // vt+0x40
     if (PickableObject* p = instanceOf<PickableObject>(spawned_)) {  // 0x100D9000
@@ -57,9 +57,9 @@ bool RessourceSpawner::add(i32 type, i32 count) {
     spawned_->controlApplySet(true);          // vt+0x6C
 
     // 5 mm up (0x1032BBBC × (0, 0, 1))
-    const core::Vec3 up{0.0f * 0.005f, 0.0f * 0.005f, 1.0f * 0.005f};
-    const core::Vec3 at = spawned_->posGet();
-    const core::Vec3 to{at.x + up.x, at.y + up.y, at.z + up.z};
+    const Gear::Vec3 up{0.0f * 0.005f, 0.0f * 0.005f, 1.0f * 0.005f};
+    const Gear::Vec3 at = spawned_->posGet();
+    const Gear::Vec3 to{at.x + up.x, at.y + up.y, at.z + up.z};
 
     spawned_->posSet(&to);
     if (m_Invisible) ai.OBJ_CustomBitsSet(spawned_, 2, 0);

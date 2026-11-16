@@ -176,10 +176,10 @@ public:
     // (+0x570, +0x574, +0x4AC), the crosshair's (+0x5E8, m_Crosshair_Shoot's last x), event 10 at
     // once (9 -> 10 -> 0xB). [I] The aim matrix's copy (FUN_10044650 when +0x514 is the identity)
     // and the network's hide of types 0x12E / 0x12F aren't mirrored.
-    virtual void shoot(i32 index, core::Vec3 pos, core::Vec3 dir);
+    virtual void shoot(i32 index, Gear::Vec3 pos, Gear::Vec3 dir);
 
     // vt+0x124 (0x100538F0); disposable weapons override this with 0x1006B3F0.
-    virtual core::Vec3 projectileVelocity() const { return {}; }
+    virtual Gear::Vec3 projectileVelocity() const { return {}; }
     void throwableShownClear() { throwableShown_ = false; }  // +0x5A8, 0x1025E690
 
     // 0x100508F0: the paf records (+0x580) made from a hits list: for each hit, its environment's
@@ -249,12 +249,12 @@ public:
 
     // 0x1005ED50 on the weapon puppet: without a skeleton its object's matrix; with one and its
     // type's bone (+0x360's), that bone's world matrix (0x10273E30); else `m` is left as it was
-    void puppetMatrixGet(core::Mat4& m) const;
-    const core::Mat4& matrix() const { return matrix_; }
+    void puppetMatrixGet(Gear::Mat4& m) const;
+    const Gear::Mat4& matrix() const { return matrix_; }
 
     // 0x100E4EC0: the aim matrix (+0x514), the holder's view
-    void aimMatrixSet(const core::Mat4& m) { aim_ = m; }
-    const core::Mat4& aimMatrix() const { return aim_; }
+    void aimMatrixSet(const Gear::Mat4& m) { aim_ = m; }
+    const Gear::Mat4& aimMatrix() const { return aim_; }
 
     // 0x10057320: aiming (+0x608), with the HUD's crosshair (weapon_entity_crosshair.cpp)
     void aimingSet(bool on);
@@ -268,7 +268,7 @@ public:
     // its shot's paf records as the shooting enter sends them (`shot`), since the last take
     struct Press {
         Weapon_Entity* weapon = nullptr;
-        core::Vec3 origin, aim, aimPoint, dir;
+        Gear::Vec3 origin, aim, aimPoint, dir;
         f32 angle = 0, tilt = 0, roll = 0;
         i32 rayHits = 0;
         f32 criticalBonus = 0;
@@ -392,7 +392,7 @@ public:
     const AttackType& shotAttack() const { return *attack_; }
     f32 criticalBonus() const { return criticalBonus_; }
     OBJ* holderObject() const { return holderObject_; }
-    core::Vec3 bulletDir() const { return bulletDir_; }
+    Gear::Vec3 bulletDir() const { return bulletDir_; }
     OBJ* effectTemplate() const;
     u32 entitiesHit() const { return u32(shotEntities_.size()); }  // +0x598: this shot's
     const StateMachine& machine() const { return machine_; }
@@ -401,7 +401,7 @@ public:
     // Tools: the stimuli the shots emitted (0x10295490's calls; the interest manager isn't
     // mirrored, docs/deviations.md T37), taken
     struct Stimulus {
-        core::Vec3 position;
+        Gear::Vec3 position;
         i32 type = 0;
         f32 timer = 0, radius = 0;
         i32 priority = 0;
@@ -485,12 +485,12 @@ protected:
     // 0x10053AA0: the critical: within m_HeadShot_Proba's last x of the aim's origin (+0x544), a
     // draw of the gamecode's random table (×100) in (0, the curve's percentage] (or weapon type 4):
     // *bonus = 99999.9; else left as it is
-    void critical(core::Vec3 pos, f32* bonus) const;
+    void critical(Gear::Vec3 pos, f32* bonus) const;
 
     // 0x10057530: the dispersion of a press: the cone's half-angle (+0x5CC: the move or idle
     // opening angle, × m_Precision_Automatic_ShootContinue at +0x5E0), `dir` turned about `up` by a
     // draw of it, then about the first `dir` by a draw of a full turn (weapon_entity_press_hits.cpp)
-    void dispersion(core::Vec3 point, core::Vec3& dir, core::Vec3 up);
+    void dispersion(Gear::Vec3 point, Gear::Vec3& dir, Gear::Vec3 up);
 
     // The holder's first-person puppet's object, kept (+0x4D0) by the arming and the shot (the
     // object a fire-arm's rays ignore)
@@ -552,7 +552,7 @@ protected:
     MathCurve* m_Precision_Automatic_ShootContinue = nullptr;  // +0x2A0 m_Precision_Automatic_ShootContinue
     f32 m_Dispersion_HitPoint_Offset = 0;  // +0x2A8 m_Dispersion_HitPoint_Offset
     f32 m_Dispersion_Factor = 0;  // +0x2AC m_Dispersion_Factor
-    std::vector<core::Vec3> m_Dispersion_Offset;  // +0x2B4 m_Dispersion_Offset (the pellets')
+    std::vector<Gear::Vec3> m_Dispersion_Offset;  // +0x2B4 m_Dispersion_Offset (the pellets')
 
     // The crosshair's (the bat: crosshair 0 at (0.5, 0.5), frames 1..100, blend down 0.4, up
     // crv_Crosshair_BlendUpBySpeedPercentPlayer)
@@ -583,9 +583,9 @@ protected:
     f32 distanceMax_ = 1;  // +0x4AC: the attack's distance curve's last x, 1 without one
     i32 clip_ = 0;  // +0x4B4
     bool shotStarted_ = false;  // +0x4CD: state 10 was entered (0x10059100)
-    core::Mat4 matrix_ = core::Mat4::identity();  // +0x4D4: rows X +0x4D4, Y +0x4E4, Z +0x4F4, T +0x504
-    core::Mat4 aim_ = core::Mat4::identity();  // +0x514: rows X, Y +0x524, Z, T +0x544
-    core::Vec3 shotPos_, shotDir_;  // +0x554, +0x560
+    Gear::Mat4 matrix_ = Gear::Mat4::identity();  // +0x4D4: rows X +0x4D4, Y +0x4E4, Z +0x4F4, T +0x504
+    Gear::Mat4 aim_ = Gear::Mat4::identity();  // +0x514: rows X, Y +0x524, Z, T +0x544
+    Gear::Vec3 shotPos_, shotDir_;  // +0x554, +0x560
     Entity* owner_ = nullptr;  // +0x56C
 
     // +0x2F0 m_PuppetsContext (rabbids::PuppetsContextData): the puppets' objects, first person and
@@ -648,9 +648,9 @@ protected:
     f32 openingAngleMoveBeforeScope_ = 0;  // +0x5D8
     f32 openingAngleIdleBeforeScope_ = 0;  // +0x5DC
     f32 automaticPrecisionX_ = 0;  // +0x5E0
-    core::Vec3 bulletDir_;  // +0x5BC: the last bullet's direction
+    Gear::Vec3 bulletDir_;  // +0x5BC: the last bullet's direction
     bool throwableShown_ = false;  // +0x5A8, 0x100502C0 / 0x10052CC0 / 0x10059120
-    core::Vec3 aimPoint_;  // +0x61C: the aim ray's point
+    Gear::Vec3 aimPoint_;  // +0x61C: the aim ray's point
     f32 penetratingPower_ = 0;  // +0x6B8
     Press press_;  // (tools: the last press, pressesTake)
 };

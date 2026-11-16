@@ -152,7 +152,7 @@ void HumanPuppetThird::update(f32 dt) {
 void HumanPuppetThird::movementStep(f32 dt) {
     // 0x1007F490
     m_Steering.sight(frame_, target_, dt, customFlags(), actions_.kit(), frameRates_);  // 0x1027E6E0 on +0xAE4
-    const core::Vec3 pos = object->posGet();  // vt+0x18
+    const Gear::Vec3 pos = object->posGet();  // vt+0x18
     frame_.m[12] = pos.x;
     frame_.m[13] = pos.y;
     frame_.m[14] = pos.z;
@@ -164,13 +164,13 @@ void HumanPuppetThird::movementStep(f32 dt) {
     pitch_ = p;
     lookDirty_ = true;
     pitchSpeed_ = (p - oldPitch) / dt;  // +0x26C
-    core::Vec3 push{};  // DAT_1039A3B0
+    Gear::Vec3 push{};  // DAT_1039A3B0
     if (m_SoftCol.applied()) push = m_SoftCol.compute(1.0f);  // 0x10012C60, 0x10012D00
 
     // The target's sight (+0x74) kept on the object's while it's within 0.8 rad of it (MTH_VecAngle
     // about the object's banking, 0x10300540); past it followed (slerp, 0x10300CA0) from the
     // object's at 1 / s the first frame, then 40 / s until within 0.3 rad
-    core::Vec3 to = target_.dir;
+    Gear::Vec3 to = target_.dir;
     const f32 angle = std::fabs(signedAngle(target_.dir, object->sightGet(), object->bankingGet()));
     f32 rate;
 
@@ -189,7 +189,7 @@ void HumanPuppetThird::movementStep(f32 dt) {
     frameLook_ = vecSlerp(frameLook_, target_.look, dt * 15.0f, true);  // +0xB2C toward +0x8C
 
     // 0x1027F1E0: the object turned by the sight steering (its own rates, +0x204)
-    core::Mat4 m;
+    Gear::Mat4 m;
     object->matrixGetM44(&m);  // vt+0x3C
     m_Steering.sight(m, target_, dt, customFlags(), actions_.kit());
     object->matrixSetM44(&m);  // vt+0x40
@@ -212,7 +212,7 @@ void HumanPuppetThird::animationStep(f32 dt) {
 
         // Linked to RightProp1 (0x10272150) with the identity (0x1000C8C0) turned −π/2 about its
         // X then its Z rows (the cos / sin of −π/2 applied to rows 1 / 2, then 0 / 1)
-        core::Mat4 o = core::Mat4::identity();
+        Gear::Mat4 o = Gear::Mat4::identity();
         const f32 c = std::cos(-1.5707964f), s = std::sin(-1.5707964f);
         f32* r = o.m;
 
@@ -238,23 +238,23 @@ void HumanPuppetThird::lookRebuild() {
     // 0x1007F0C0: the frame's up (vt+0xEC) turned by −pitch about its X axis (vt+0xE4, 0x10301500),
     // the look the cross of X with it
     if (!lookDirty_) return;
-    const core::Vec3 x = frameAxis(0);
+    const Gear::Vec3 x = frameAxis(0);
     lookUp_ = rotateCW(frameAxis(2), pitch_ * -1.0f, x);
     lookDirty_ = false;
     look_ = {lookUp_.y * x.z - lookUp_.z * x.y, lookUp_.z * x.x - lookUp_.x * x.z, lookUp_.x * x.y - lookUp_.y * x.x};
 }
 
-core::Vec3 HumanPuppetThird::look() {
+Gear::Vec3 HumanPuppetThird::look() {
     lookRebuild();
     return look_;
 }
 
-core::Vec3 HumanPuppetThird::lookUp() {
+Gear::Vec3 HumanPuppetThird::lookUp() {
     lookRebuild();
     return lookUp_;
 }
 
-void HumanPuppetThird::lookSet(core::Vec3 look, core::Vec3 up, f32 pitch) {
+void HumanPuppetThird::lookSet(Gear::Vec3 look, Gear::Vec3 up, f32 pitch) {
     // 0x1007F1B0
     look_ = look;
     lookUp_ = up;
@@ -295,7 +295,7 @@ void HumanPuppetThird::setGait(int gait) {
 void HumanPuppetThird::jump(f32 vz) {
     // 0x1007EFC0
     jumped_ = true;
-    core::Vec3 v;
+    Gear::Vec3 v;
     g_AIFunctionTable->DYN_SpeedGet(dyn_, &v);
     v.z = vz;
     g_AIFunctionTable->DYN_SpeedSet(dyn_, &v);

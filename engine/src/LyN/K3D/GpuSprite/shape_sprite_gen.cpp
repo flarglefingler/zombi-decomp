@@ -17,11 +17,11 @@ constexpr f32 kMaxDt = 0.05f;       // DAT_00C69AC0
 const f32 kRand17Scale = std::bit_cast<f32>(0x37000040u);  // DAT_00C6CE10, 1 / 131072
 
 // A step of the engine's 17-bit generator (DAT_00D91CC0) and its value
-u32 lcg() { return core::rand17().step(); }
+u32 lcg() { return Gear::rand17().step(); }
 
 // A point through a matrix the way the generator does it, the game's row-vector form (rows: the
 // axes, then the translation; ours are its columns): ((x R0 + y R1) + z R2) + T
-core::Vec3 rowTransform(const core::Mat4& m, core::Vec3 p) {
+Gear::Vec3 rowTransform(const Gear::Mat4& m, Gear::Vec3 p) {
     return {((p.x * m.m[0] + p.y * m.m[4]) + p.z * m.m[8]) + m.m[12],
             ((p.x * m.m[1] + p.y * m.m[5]) + p.z * m.m[9]) + m.m[13],
             ((p.x * m.m[2] + p.y * m.m[6]) + p.z * m.m[10]) + m.m[14]};
@@ -29,7 +29,7 @@ core::Vec3 rowTransform(const core::Mat4& m, core::Vec3 p) {
 
 // 0x4B0A90: the inverse of an object matrix (its 3x3 by cofactors, identity when singular; the
 // translation through it, negated)
-core::Mat4 inverseAffine(const core::Mat4& w) {
+Gear::Mat4 inverseAffine(const Gear::Mat4& w) {
     // The game's rows r_i = (w.m[i*4], w.m[i*4+1], w.m[i*4+2]); p = param_2 in 0x4B0A90
     const f32* p = w.m;
     f32 c00 = p[5] * p[10] - p[9] * p[6];   // local_14
@@ -53,7 +53,7 @@ core::Mat4 inverseAffine(const core::Mat4& w) {
         r[8] = (p[0] * p[5] - p[1] * p[4]) * k;
     }
 
-    core::Mat4 out;
+    Gear::Mat4 out;
     for (int i = 0; i < 3; i++)
         for (int j = 0; j < 3; j++) out.m[i * 4 + j] = r[i * 3 + j];
     const f32 tx = -p[12], ty = -p[13], tz = -p[14];
@@ -65,8 +65,8 @@ core::Mat4 inverseAffine(const core::Mat4& w) {
 }
 
 // 0xC16810: whether the box is within `radius` of one of the points
-bool boxNear(core::Vec3 lo, core::Vec3 hi, const std::vector<core::Vec3>& points, f32 radius) {
-    for (const core::Vec3& p : points) {
+bool boxNear(Gear::Vec3 lo, Gear::Vec3 hi, const std::vector<Gear::Vec3>& points, f32 radius) {
+    for (const Gear::Vec3& p : points) {
         f32 d = lo.x - p.x;
         d = d <= 0.0f ? 0.0f : d * d;
         if (const f32 e = lo.y - p.y; 0.0f < e) d = d + e * e;
@@ -80,26 +80,26 @@ bool boxNear(core::Vec3 lo, core::Vec3 hi, const std::vector<core::Vec3>& points
     return false;
 }
 
-f32 dist2(core::Vec3 a, core::Vec3 b) {
+f32 dist2(Gear::Vec3 a, Gear::Vec3 b) {
     const f32 dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
     return (dy * dy + dx * dx) + dz * dz;
 }
 
 // 0xC153A0's parameters (the block 0xC16A30 builds at ebp-0xE8)
 struct Spawn {
-    std::vector<core::Vec3>* out;
-    const std::vector<core::Vec3>* cameras;  // local space
-    const std::vector<core::Vec3>* ahead;    // local space
+    std::vector<Gear::Vec3>* out;
+    const std::vector<Gear::Vec3>* cameras;  // local space
+    const std::vector<Gear::Vec3>* ahead;    // local space
     f32 rate, radius, innerRadius, dt;
 };
 
 // 0xC168F0: within the radius of a point ahead of a camera, and (with an inner radius) not within
 // the inner radius of that camera
-bool accept(core::Vec3 p, const Spawn& s) {
+bool accept(Gear::Vec3 p, const Spawn& s) {
     const f32 inner = s.innerRadius;
     const f32 r2 = s.radius * s.radius;
     if (inner == 0.0f) {
-        for (const core::Vec3& a : *s.ahead)
+        for (const Gear::Vec3& a : *s.ahead)
             if (dist2(p, a) < r2) return true;
         return false;
     }
@@ -152,7 +152,7 @@ void spawnOnPart(const ShapeSpriteGenFile::Part& part, const Spawn& s) {
         const f32 b = f32(i32(lcg())) * kRand17Scale;
         const f32 big = a < b ? b : a, small = a < b ? a : b;
         const f32 wa = 1.0f - big, wb = big - small;
-        const core::Vec3 p{(tri->c.x * small + wb * tri->b.x) + tri->a.x * wa,
+        const Gear::Vec3 p{(tri->c.x * small + wb * tri->b.x) + tri->a.x * wa,
                            (tri->c.y * small + tri->b.y * wb) + tri->a.y * wa,
                            (tri->c.z * small + tri->b.z * wb) + tri->a.z * wa};
 
@@ -162,9 +162,9 @@ void spawnOnPart(const ShapeSpriteGenFile::Part& part, const Spawn& s) {
 
 // 0xC17360: the colour with its alpha faded by the distance to the nearest camera: whole within
 // `nearDist`, (1 - (d - near) / (far - near))^2 out to `farDist`, none beyond
-u32 fadedColor(u32 color, core::Vec3 p, const std::vector<core::Vec3>& cameras, f32 farDist, f32 nearDist) {
+u32 fadedColor(u32 color, Gear::Vec3 p, const std::vector<Gear::Vec3>& cameras, f32 farDist, f32 nearDist) {
     f32 f = 0.0f;
-    for (const core::Vec3& c : cameras) {
+    for (const Gear::Vec3& c : cameras) {
         const f32 dy = p.y - c.y, dx = p.x - c.x, dz = p.z - c.z;
         const f32 d = std::sqrt((dy * dy + dx * dx) + dz * dz);
         if (nearDist > d) {
@@ -245,16 +245,16 @@ const MaterialLayer* ShapeSpriteGen::material(u32 index, u32* mtaKey) const {
     return &layer;
 }
 
-void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std::vector<View>& views, f32 dt,
+void ShapeSpriteGen::update(const Gear::Mat4& world, u32 viewportMask, const std::vector<View>& views, f32 dt,
                             SpritePackManager& packs) {
     // 0xC16A30
     if (file_->version == 0) return;  // no shape (+0x2C)
     if (0.0f <= dt - kMaxDt) dt = kMaxDt;
-    const core::Mat4 inv = inverseAffine(world);  // 0x4B0A90
+    const Gear::Mat4 inv = inverseAffine(world);  // 0x4B0A90
     if (views.empty()) return;
 
     // (kept between calls, with their storage: a call makes no list of its own)
-    thread_local std::vector<core::Vec3> points, cameras, ahead;
+    thread_local std::vector<Gear::Vec3> points, cameras, ahead;
     points.reserve(kOutCapacity);
     for (u32 i = 0; i < states_.size(); i++) {
         u32 mtaKey = 0;
@@ -269,7 +269,7 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
         cameras.clear();
         ahead.clear();
         for (const View& v : views) {
-            const core::Vec3 a{v.eye.x + v.sight.x * sub.ahead, v.eye.y + v.sight.y * sub.ahead,
+            const Gear::Vec3 a{v.eye.x + v.sight.x * sub.ahead, v.eye.y + v.sight.y * sub.ahead,
                                v.eye.z + v.sight.z * sub.ahead};
             cameras.push_back(rowTransform(inv, v.eye));
             ahead.push_back(rowTransform(inv, a));
@@ -289,21 +289,21 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
             (mat.flags & GpuSpriteFlags::kSubSprite) && (i32(mat.subSprites[0]) > 1 || i32(mat.subSprites[1]) > 1);
         const f32 farDist = sub.ahead + sub.radius;
         const f32 nearDist = farDist - sub.fade * farDist;
-        const f32 scale = core::Rand16x4::scale();
+        const f32 scale = Gear::Rand16x4::scale();
         const f32 spread[3] = {(sub.positionOffsetMax.x - sub.positionOffsetMin.x) * scale,
                                (sub.positionOffsetMax.y - sub.positionOffsetMin.y) * scale,
                                (sub.positionOffsetMax.z - sub.positionOffsetMin.z) * scale};
         const f32 speedSpread[3] = {(sub.initSpeedMax.x - sub.initSpeedMin.x) * scale,
                                     (sub.initSpeedMax.y - sub.initSpeedMin.y) * scale,
                                     (sub.initSpeedMax.z - sub.initSpeedMin.z) * scale};
-        core::Rand16x4& lanes = core::rand16x4();
-        core::RandomTable& table = core::randomTable();
+        Gear::Rand16x4& lanes = Gear::rand16x4();
+        Gear::RandomTable& table = Gear::randomTable();
         SpriteRecord batch[kBatch];
 
         for (u32 done = 0; done < count;) {
             const u32 n = std::min(count - done, kBatch);
             for (u32 k = 0; k < n; k++) {
-                const core::Vec3 p = points[done + k];
+                const Gear::Vec3 p = points[done + k];
                 SpriteRecord& r = batch[k];
                 r = SpriteRecord{};
 

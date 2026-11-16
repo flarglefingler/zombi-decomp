@@ -16,9 +16,9 @@ std::shared_ptr<const MeshGeometry> loadMeshGeometry(const big::Library& library
     std::shared_ptr<MeshGeometry> out;
     try {
         auto bytes = library.read(geoKey);
-        if (!bytes) throw core::LoadError("not in any archive");
+        if (!bytes) throw Gear::LoadError("not in any archive");
         const k3d::Visual visual = k3d::parseVisual(res::Resource(std::move(*bytes)));
-        if (visual.type != k3d::VisualType::Mesh) throw core::LoadError("not a mesh");
+        if (visual.type != k3d::VisualType::Mesh) throw Gear::LoadError("not a mesh");
         out = std::make_shared<MeshGeometry>();
         std::vector<u16> indices;
         for (size_t e = 0; e < visual.mesh.elements.size(); e++) {
@@ -26,7 +26,7 @@ std::shared_ptr<const MeshGeometry> loadMeshGeometry(const big::Library& library
             std::vector<u16> ids;
             for (size_t t = 0; t < element.triangles.size(); t++) {
                 for (u16 p : element.triangles[t].point) {
-                    if (p >= visual.mesh.points.size()) throw core::LoadError("triangle index out of range");
+                    if (p >= visual.mesh.points.size()) throw Gear::LoadError("triangle index out of range");
                     indices.push_back(p);
                 }
 

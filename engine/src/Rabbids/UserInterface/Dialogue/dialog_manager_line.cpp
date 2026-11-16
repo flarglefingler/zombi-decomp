@@ -62,7 +62,7 @@ void DialogManager::linePlay(u32 line) {
 
     // At the speaker (its object's vt+0x18; vt+0x9C), which is then let go
     if (OBJ* speaker = speaker_ ? ai.SCR_ObjRefResolve(speaker_) : nullptr) {
-        const core::Vec3 p = speaker->posGet();
+        const Gear::Vec3 p = speaker->posGet();
         g_slib_ai->instancePosSet(voice_, &p);
         speaker_ = nullptr;
     }

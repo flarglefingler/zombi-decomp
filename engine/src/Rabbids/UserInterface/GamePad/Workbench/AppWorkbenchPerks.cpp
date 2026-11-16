@@ -362,7 +362,7 @@ void APPWorkbench::kitsInput(f32 dt) {
     // left below −0.7, 0..3; a change: every kit's line, the sound 0xE (0x101CF150), the statistics'
     // refresh
     kitStick_ = ai.MTH_FloatBlend(kitStick_, 50.0f, ai.TIME_GetDT() * 3.0f);
-    core::Vec3 v;
+    Gear::Vec3 v;
     if (player_->pad != -1 && in->menuStick(&v)) {
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);  // (SQRTPS)
         if (0.8f < l && 20.0f < kitStick_) {
@@ -413,7 +413,7 @@ void APPWorkbench::popupInput() {
     PlayerManager* in = controller_;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (in->zonePressed(popupZone_)) {
-        const core::Vec3 p = in->touchScreen();  // 0x10196D20
+        const Gear::Vec3 p = in->touchScreen();  // 0x10196D20
         const bool row = 254.0f / 480.0f < p.y && p.y < 288.0f / 480.0f;
         if (285.0f / 854.0f < p.x && p.x < 395.0f / 854.0f && row) {
             popupYes();
@@ -425,7 +425,7 @@ void APPWorkbench::popupInput() {
     }
 
     popupStick_ = ai.MTH_FloatBlend(popupStick_, 50.0f, ai.TIME_GetDT() * 3.0f);
-    core::Vec3 v;
+    Gear::Vec3 v;
     if (player_->pad != -1 && in->menuStick(&v)) {
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
         if (0.8f < l && 20.0f < popupStick_) {

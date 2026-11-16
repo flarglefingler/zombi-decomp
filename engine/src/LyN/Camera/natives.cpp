@@ -58,7 +58,7 @@ void scrRegister(scr::Registry& r) {
             if (!e.environment()) return NativeResult::stop("SCR camera has no world host");
             const i32 index = i32(e.popWord());
             if (!viewExists(index)) return NativeResult::stop("SCR camera view is unresolved");
-            core::Vec3 value{};
+            Gear::Vec3 value{};
             get(index, &value);
             e.pushVector({value.x, value.y, value.z});
 
@@ -71,8 +71,8 @@ void scrRegister(scr::Registry& r) {
         const auto position = e.popVector();
         const i32 index = i32(e.popWord());
         if (!viewExists(index)) return NativeResult::stop("SCR camera view is unresolved");
-        const core::Vec3 world{position[0], position[1], position[2]};
-        core::Vec3 projected{};
+        const Gear::Vec3 world{position[0], position[1], position[2]};
+        Gear::Vec3 projected{};
         CAM_View3Dto2D(index, &world, &projected);
         e.pushVector({projected.x, projected.y, projected.z});
 

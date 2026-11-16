@@ -38,7 +38,7 @@ public:
 
 private:
     void run() {
-        core::setThreadQos(core::ThreadQos::UserInitiated);
+        Gear::setThreadQos(Gear::ThreadQos::UserInitiated);
         for (;;) {
             std::function<void()> job;
             {

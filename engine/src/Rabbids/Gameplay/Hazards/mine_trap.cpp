@@ -21,7 +21,7 @@
 
 namespace rabbids {
 namespace {
-f32 distance2(core::Vec3 a, core::Vec3 b) {
+f32 distance2(Gear::Vec3 a, Gear::Vec3 b) {
     return (a.y - b.y) * (a.y - b.y) + (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z);
 }
 
@@ -93,7 +93,7 @@ void AI_MineTrap::init() {
         medium_ = g_AIFunctionTable->MTH_FloatCurve(c, 2.5f);
         near_ = g_AIFunctionTable->MTH_FloatCurve(c, 1.5f);
         const f32 r = g_AIFunctionTable->MTH_FloatCurve(c, 0.5f);
-        const core::Vec3 size{r, r, r};
+        const Gear::Vec3 size{r, r, r};
         if (zone_) g_AIFunctionTable->ZDE_SizeSet(zone_, &size);
     }
 }
@@ -158,11 +158,11 @@ bool AI_MineTrap::blocked(OBJ* o) const {
     auto& p = *g_physics_Interface;
     auto* params = p.queryParamsNew();
     auto* ray = p.rayNew();
-    core::Vec3 from = object->posGet(), to = o->posGet();
+    Gear::Vec3 from = object->posGet(), to = o->posGet();
 
     from.z += .6f;
     to.z += .6f;
-    const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
+    const Gear::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
     ray->set(&from, &delta);
     params->queryMaskSet(0x803, 0);
     params->ignoreObject(object);
@@ -264,7 +264,7 @@ void AI_MineTrap::beep(f32 dt) {
     OBJ* player = playerObject();
     if (!player || !sound_) return;
     const auto a = player->posGet(), b = object->posGet();
-    const core::Vec3 d{(a.x - b.x) * .4f + (a.x - b.x), (a.y - b.y) * .4f + (a.y - b.y),
+    const Gear::Vec3 d{(a.x - b.x) * .4f + (a.x - b.x), (a.y - b.y) * .4f + (a.y - b.y),
                        (a.z - b.z) * .4f + (a.z - b.z)};
     const f32 r2 = d.y * d.y + d.x * d.x + d.z * d.z;
 

@@ -197,7 +197,7 @@ bool readGpu(res::Reader& r, GeometricMesh& m) {
         try {
             readTail(r, m, g);
             m.tailRead = true;
-        } catch (const core::LoadError&) {
+        } catch (const Gear::LoadError&) {
             m.octree = {};
         }
 
@@ -270,23 +270,23 @@ void readTail(res::Reader& r, GeometricMesh& m, GpuMesh& g) {
     }
 }
 
-std::vector<core::Vec3> readVec3s(res::Reader& r, u32 n) {
-    std::vector<core::Vec3> v(n);
+std::vector<Gear::Vec3> readVec3s(res::Reader& r, u32 n) {
+    std::vector<Gear::Vec3> v(n);
     for (auto& p : v) p = {r.readF32(), r.readF32(), r.readF32()};
     return v;
 }
 
-std::vector<core::Vec2> readVec2s(res::Reader& r, u32 n) {
-    std::vector<core::Vec2> v(n);
+std::vector<Gear::Vec2> readVec2s(res::Reader& r, u32 n) {
+    std::vector<Gear::Vec2> v(n);
     for (auto& p : v) p = {r.readF32(), r.readF32()};
     return v;
 }
 
 // zd_K3D_geometric_Load (0x528190), versions >= 45 (shipped data is 47).
 void readGeometric(res::Reader& r, GeometricMesh& m) {
-    if (r.readU32() != kMeshMagic) throw core::LoadError("mesh without 0xC0DEC0DE marker (old format)");
+    if (r.readU32() != kMeshMagic) throw Gear::LoadError("mesh without 0xC0DEC0DE marker (old format)");
     m.version = r.readU32();
-    if (m.version < kMinMeshVersion) throw core::LoadError(core::format("mesh version %u not supported", m.version));
+    if (m.version < kMinMeshVersion) throw Gear::LoadError(Gear::format("mesh version %u not supported", m.version));
 
     u32 nPoints = r.readU32();
     u32 nNormals = r.readU32();
@@ -329,7 +329,7 @@ void readGeometric(res::Reader& r, GeometricMesh& m) {
         e.faceTags.resize(nTris);
         for (u32& tag : e.faceTags) {
             const u8* rec = r.take(0x12);
-            tag = u32(core::readU16(rec + 14)) | (u32(core::readU16(rec + 16)) << 16);
+            tag = u32(Gear::readU16(rec + 14)) | (u32(Gear::readU16(rec + 16)) << 16);
         }
 
         if (m.flags & 0x4000) e.faceNormals = readVec3s(r, nTris);  // collision meshes (COB)
@@ -363,10 +363,10 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out, bool skinned = false)
     // The stored bounding volume is that box for 10,365 of the 10,522 compressed meshes; the other
     // 157 (VFX and gore pieces: VFX_Neon_Metal's is a 3 m box around its glow) only decode to their
     // points with the points' own box.
-    core::Vec3 center = g.boundsCenter, half = g.boundsHalf;
+    Gear::Vec3 center = g.boundsCenter, half = g.boundsHalf;
     if (!m.points.empty()) {
-        core::Vec3 lo = m.points[0], hi = m.points[0];
-        for (const core::Vec3& p : m.points) {
+        Gear::Vec3 lo = m.points[0], hi = m.points[0];
+        for (const Gear::Vec3& p : m.points) {
             lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
             hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
         }
@@ -481,11 +481,11 @@ Visual parseVisual(const res::Resource& resource) {
             }
         }
 
-        if (!v.lod.hasLevels || !v.lod.levels[0]) throw core::LoadError("LOD set without a first level");
+        if (!v.lod.hasLevels || !v.lod.levels[0]) throw Gear::LoadError("LOD set without a first level");
         return v;
     }
 
-    if (type != u32(VisualType::Mesh)) throw core::LoadError(core::format("visual type %u not supported", type));
+    if (type != u32(VisualType::Mesh)) throw Gear::LoadError(Gear::format("visual type %u not supported", type));
     v.mesh.visFlags = r.readU16();
     r.skip(0x28);  // bounding volume
     readGeometric(r, v.mesh);
@@ -512,8 +512,8 @@ RenderMesh::Volume meshVolume(const GeometricMesh& m) {
     }
 
     if (m.points.empty()) return v;
-    core::Vec3 lo = m.points[0], hi = m.points[0];
-    for (const core::Vec3& p : m.points) {
+    Gear::Vec3 lo = m.points[0], hi = m.points[0];
+    for (const Gear::Vec3& p : m.points) {
         lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
         hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
     }
@@ -562,7 +562,7 @@ RenderMesh buildRenderMesh(const GeometricMesh& m) {
 
                 if (p >= m.points.size() || (!m.uv1.empty() && uv >= m.uv1.size()) ||
                     (!m.normals.empty() && n >= m.normals.size())) {
-                    throw core::LoadError("triangle index out of range");
+                    throw Gear::LoadError("triangle index out of range");
                 }
 
                 u16 tg = m.tangents.empty() ? 0 : t.tangent[c];
@@ -572,23 +572,23 @@ RenderMesh buildRenderMesh(const GeometricMesh& m) {
 
                 if (inserted) {
                     Vertex v{};
-                    core::Vec3 pos = m.points[p];
+                    Gear::Vec3 pos = m.points[p];
                     v.position[0] = pos.x;
                     v.position[1] = pos.y;
                     v.position[2] = pos.z;
-                    core::Vec3 nrm = m.normals.empty() ? core::Vec3{0, 0, 1} : m.normals[n];
+                    Gear::Vec3 nrm = m.normals.empty() ? Gear::Vec3{0, 0, 1} : m.normals[n];
                     v.normal[0] = nrm.x;
                     v.normal[1] = nrm.y;
                     v.normal[2] = nrm.z;
                     v.tangent[0] = 1;
                     v.tangent[3] = 1;
                     if (tg < m.tangents.size()) {
-                        core::Vec3 tv = m.tangents[tg];
+                        Gear::Vec3 tv = m.tangents[tg];
                         v.tangent[0] = tv.x;
                         v.tangent[1] = tv.y;
                         v.tangent[2] = tv.z;
                         if (bn < m.binormals.size()) {
-                            v.tangent[3] = core::dot(core::cross(nrm, tv), m.binormals[bn]) < 0 ? -1.0f : 1.0f;
+                            v.tangent[3] = Gear::dot(Gear::cross(nrm, tv), m.binormals[bn]) < 0 ? -1.0f : 1.0f;
                         }
                     }
 
@@ -637,7 +637,7 @@ VisualInstance parseVisualInstance(const res::Resource& resource) {
     resource.expectTag("VIS");
     const u32 version = resource.version();
     if (version < 0x1B || version > 40) {
-        throw core::LoadError(core::format("visual instance version %u not supported", version));
+        throw Gear::LoadError(Gear::format("visual instance version %u not supported", version));
     }
 
     res::Reader r(resource.data());
@@ -686,10 +686,10 @@ VisualInstance parseVisualInstance(const res::Resource& resource) {
     return vi;
 }
 
-f32 cullDistance(const RenderMesh::Volume* volume, const core::Mat4& m, f32 factor) {
+f32 cullDistance(const RenderMesh::Volume* volume, const Gear::Mat4& m, f32 factor) {
     constexpr f32 kDefault = 10000.0f;  // 0x4D06D0: +0x64 = 0x461C4000
     if (!volume) return kDefault;       // 0x4D1D70: no volume, nothing is made
-    const f32 radius = volume->sphere ? volume->radius : core::length(volume->half);  // vt+0x44: 0xB70B40
+    const f32 radius = volume->sphere ? volume->radius : Gear::length(volume->half);  // vt+0x44: 0xB70B40
     f32 widest = 0;  // the largest of the three axes' squared lengths, then its root
     for (int axis = 0; axis < 3; axis++) {
         const f32 x = m.m[axis * 4], y = m.m[axis * 4 + 1], z = m.m[axis * 4 + 2];

@@ -160,7 +160,7 @@ public:
     // than 1 cm: the object's position + its X × the offset's x + its sight × y, z + its z; else the
     // object's position + X × m_horizontalOffset + sight × m_YOffset (negated for a door seen from
     // its back: `from` (not the zero vector) in front of the object's sight) + m_verticalOffset up
-    core::Vec3 point(bool local, const core::Vec3& from) const;
+    Gear::Vec3 point(bool local, const Gear::Vec3& from) const;
 
     // 0x101DFB80: the analysis's result on `target` (the object the scanner analysed): false without
     // the scanner application or the game manager. docs/gameplay/scanner.md 4
@@ -202,7 +202,7 @@ protected:
     f32 m_verticalOffset = 0;  // +0x84 m_verticalOffset
     f32 m_horizontalOffset = 0;  // +0x88 m_horizontalOffset
     f32 m_YOffset = 0;  // +0x8C m_YOffset
-    core::Vec3 m_TvMarkerLocalOffset;  // +0x90 m_TvMarkerLocalOffset
+    Gear::Vec3 m_TvMarkerLocalOffset;  // +0x90 m_TvMarkerLocalOffset
     bool m_overrideMinDistance = false;  // +0x9C m_overrideMinDistance
     f32 m_minDistance = 0;  // +0xA0 m_minDistance
     std::vector<u32> m_excludedObjects;  // +0xA4 m_excludedObjects

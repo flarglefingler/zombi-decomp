@@ -55,7 +55,7 @@ public:
     // Tools
     i32 outcome() const { return state_; }
     i32 crossingState() const { return crossing_; }
-    core::Vec3 waypoint() const { return w_; }
+    Gear::Vec3 waypoint() const { return w_; }
     bool complete() const { return complete_; }
 
 protected:
@@ -75,7 +75,7 @@ protected:
     bool linkPlay();                 // 0x100A7C70
     void linkUpdate(f32 dt);         // 0x100A9860
     void doorBash(f32 dt);           // 0x100A9900
-    core::Vec3 linkDir() const;      // 0x100A75A0
+    Gear::Vec3 linkDir() const;      // 0x100A75A0
     void linkStart();                // 0x100A7E40's start of a link at the current point
     void linkSkipOpen();             // 0x100A7E40's walk-on links
     void netAdvance();               // 0x100A7E40's NET crossing state 4
@@ -90,7 +90,7 @@ protected:
     navigation::Path* path_ = nullptr;  // +0x1FC
     navigation::PathPoint cur_;   // +0x200
     navigation::PathPoint next_;  // +0x238
-    core::Vec3 p0_, w_, n_;          // +0x270, +0x27C, +0x288
+    Gear::Vec3 p0_, w_, n_;          // +0x270, +0x27C, +0x288
     bool prevLink_ = false;          // +0x294
     bool curLink_ = false;           // +0x295
     f32 recompute_ = 0;              // +0x2B4
@@ -113,7 +113,7 @@ protected:
     i32 action_ = -1;                // +0x2F4
     i32 linkStep_ = 0;               // +0x2F8: the link's step (the actor's vt+0xF8's sub)
     std::vector<OBJ*> netNodes_;  // +0x2C0: the NET crossing's node objects
-    core::Vec3 netDirection_;        // planar link direction before the host path advances past the link
+    Gear::Vec3 netDirection_;        // planar link direction before the host path advances past the link
     OBJ* netCurrent_ = nullptr;   // +0x298
     OBJ* netNext_ = nullptr;      // +0x2A0
 };

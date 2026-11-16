@@ -57,7 +57,7 @@ void TextureProjectorManager::sizeSet(i32 id, const f32* size) {
     p->textureMatrixBuild();
 }
 
-void TextureProjectorManager::matrixSet(i32 id, const core::Mat4* matrix) {
+void TextureProjectorManager::matrixSet(i32 id, const Gear::Mat4* matrix) {
     // command 4 -> 0x4C2B00: the matrix only; the texture matrix isn't rebuilt
     if (TextureProjector* p = find(id); p && matrix) p->matrix = *matrix;
 }

@@ -88,7 +88,7 @@ public:
 
         // the post-process object's effect mask (+0x518): the bloom and the grade count with theirs on
         u32 effects = 0;
-        core::Mat4 worldToLocal;
+        Gear::Mat4 worldToLocal;
         f32 nearBox[3] = {}, farBox[3] = {};
     };
 
@@ -134,7 +134,7 @@ public:
     // highest priority of the blocks the view sees (the viewports byte, when the block's groups have
     // bit 0); the blocks with it (the defaults first, then in registration order) take the group unless
     // they show it already (a tie: the last one, its fade started again each update)
-    void viewUpdate(u32 index, f32 now, core::Vec3 camera);
+    void viewUpdate(u32 index, f32 now, Gear::Vec3 camera);
     const View& view(u32 index) const { return views_[index]; }
 
     // The blocks registered this frame, in order (tools' logs)
@@ -146,7 +146,7 @@ public:
 
     // 0x747600: a volume's weight at `p`: per axis of the object's scaled space 1 inside the inner box
     // falling to 0 at the outer box, the smallest of the three
-    static f32 boxWeight(const core::Mat4& worldToLocal, const f32 nearBox[3], const f32 farBox[3], core::Vec3 p);
+    static f32 boxWeight(const Gear::Mat4& worldToLocal, const f32 nearBox[3], const f32 farBox[3], Gear::Vec3 p);
 
     // 0x6ACED0: one group's volumes stacked by layer, highest first, each layer only covering what the
     // layers above left (the order is a stable sort); the weights become shares of their sum and the
@@ -154,7 +154,7 @@ public:
     static f32 stackByLayer(std::vector<Stacked>& volumes);
 
 private:
-    void buildComposite(u32 index, core::Vec3 camera);
+    void buildComposite(u32 index, Gear::Vec3 camera);
 
     // +0x4A70 (0x6A8AB0 through 0x489630: fades of 2 s; 0x6A6940 sets its groups to 0x3FFFFFFF and its
     // priority to 0)

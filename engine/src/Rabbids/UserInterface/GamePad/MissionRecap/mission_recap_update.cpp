@@ -57,7 +57,7 @@ void MissionRecap::update(f32 dt) {
         }
     if (!rebuilt_) {
         // The menus' stick (action 0x110 in set 1): up the previous mission, down the next one
-        core::Vec3 stick{};
+        Gear::Vec3 stick{};
         if (c) c->menuStick(&stick);
         if (selection_ == 0 || stick.y < 0.5f) {
             MissionManager* mm = MissionManager::instance();
@@ -109,7 +109,7 @@ void MissionRecap::update(f32 dt) {
         if (!scrollDrag_) {
             // Action 0x107's vector (the right stick), up unless the options invert it (the
             // universe's +0x10D0), 200 a second
-            core::Vec3 right{};
+            Gear::Vec3 right{};
             if (c) c->menuStickRight(&right);
             if (0.5f < std::fabs(right.y)) {
                 if (!(c && c->options.invertY)) right.y = -right.y;

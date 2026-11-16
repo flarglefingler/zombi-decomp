@@ -5,7 +5,7 @@
 
 namespace act {
 
-core::Mat4 magicBoxSample(const edge::Animation& animation, const edge::Skeleton& skeleton, f32 time, u32 joint) {
+Gear::Mat4 magicBoxSample(const edge::Animation& animation, const edge::Skeleton& skeleton, f32 time, u32 joint) {
     // 0x6E2C40 on 0xAA5040 -> 0xAA45B0
     const edge::JointPose p = animation.evaluateJoint(time, skeleton, joint);
     const edge::Quat& q = p.rotation;
@@ -20,7 +20,7 @@ core::Mat4 magicBoxSample(const edge::Animation& animation, const edge::Skeleton
     const f32 x = unit(q.x), y = unit(q.y), z = unit(q.z), w = unit(q.w);
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
     const f32 sx = p.scale[0], sy = p.scale[1], sz = p.scale[2];
-    core::Mat4 m;
+    Gear::Mat4 m;
     const f32 v[16] = {((1.0f - z * z2) - y * y2) * sx,
                        (x * y2 + z2 * w) * sx,
                        (z * x2 - y2 * w) * sx,
@@ -42,9 +42,9 @@ core::Mat4 magicBoxSample(const edge::Animation& animation, const edge::Skeleton
     return m;
 }
 
-core::Mat4 magicBoxDelta(const core::Mat4& P, const core::Mat4& J) {
+Gear::Mat4 magicBoxDelta(const Gear::Mat4& P, const Gear::Mat4& J) {
     // 0x7818B0: the rigid inverse of the previous sample (no scale handled)
-    core::Mat4 I;
+    Gear::Mat4 I;
     const f32 I0[4] = {P.m[0], P.m[4], P.m[8], 0.0f}, I1[4] = {P.m[1], P.m[5], P.m[9], 0.0f},
               I2[4] = {P.m[2], P.m[6], P.m[10], 0.0f};
     const f32 nx = -P.m[12], ny = -P.m[13], nz = -P.m[14];
@@ -60,8 +60,8 @@ core::Mat4 magicBoxDelta(const core::Mat4& P, const core::Mat4& J) {
     return mth::mulAffine(J, I);  // 0xB6AD40
 }
 
-void magicBoxCompose(core::Mat4& acc, const core::Mat4& child) {
-    core::Mat4 t;
+void magicBoxCompose(Gear::Mat4& acc, const Gear::Mat4& child) {
+    Gear::Mat4 t;
     mth::mul3x3(t, acc, child);  // 0x4B0D20
     t.m[3] = t.m[7] = t.m[11] = 0.0f;
     t.m[12] = acc.m[12] + child.m[12];

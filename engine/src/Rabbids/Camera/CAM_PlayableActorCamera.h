@@ -68,7 +68,7 @@ public:
 
     // 0x10194570: a world camera frame becomes the global mode's angles and,
     // when requested, its offset from the target's puppet.
-    void globalFrameSet(const core::Mat4& frame, bool setPosition);
+    void globalFrameSet(const Gear::Mat4& frame, bool setPosition);
 
     // 0x10191E10: the player's death (+0xB4): when it becomes set, the death's sound and music.
     void deadSet(bool dead);
@@ -97,20 +97,20 @@ private:
     void waterScreenCheck();
 
     // vt+0x44 (0x10194DE0): the requests, the view relative to the puppet, the modes' changes.
-    void view(core::Mat4& m, f32 dt) override;
+    void view(Gear::Mat4& m, f32 dt) override;
 
     // 0x10194DE0's part for a third-person puppet (kind 2): m_CamMode's view
     // (cam_playable_actor_camera_third.cpp)
-    void thirdView(core::Mat4& m, HumanPuppet& p, const core::Mat4& pm, f32 dt);
+    void thirdView(Gear::Mat4& m, HumanPuppet& p, const Gear::Mat4& pm, f32 dt);
 
     // 0x10194DE0's lag (modes 0, 3, 4 and 5): the pad's look (the actor's +0xC24, with +0x1ED) by
     // the limits, smoothed at 3.3 / s into +0x1F0 / +0x1F4, turns the view about the world's Z
     // (0x10195BE0) and its own X (0x10024A40)
-    void lagApply(core::Mat4& m, HumanPuppet& p, f32 dt);
+    void lagApply(Gear::Mat4& m, HumanPuppet& p, f32 dt);
 
     // vt+0x48 (0x101945F0): for a third-person puppet with +0x238, a sphere cast from the puppet
     // toward the view brings the view in front of what it hits (cam_playable_actor_camera_collision.cpp)
-    void viewAfter(core::Mat4& m, f32 dt) override;
+    void viewAfter(Gear::Mat4& m, f32 dt) override;
 
     // 0x101936C0: the custom camera's action whose view the puppet sees best (none to keep the
     // current one), cam_playable_actor_camera_custom.cpp
@@ -138,13 +138,13 @@ private:
     f32 m_ThirdToFirstBlendTime = 0;                     // m_ThirdToFirstBlendTime (+0xC8)
     MathCurve* m_ThirdToFirstBlendFactor = nullptr;  // m_ThirdToFirstBlendFactor (+0xCC)
     i32 camMode_ = 0;                              // m_CamMode (+0xD4)
-    core::Vec3 m_Attached_To_Bone_Offset{};                      // m_Attached_To_Bone_Offset (+0xD8)
+    Gear::Vec3 m_Attached_To_Bone_Offset{};                      // m_Attached_To_Bone_Offset (+0xD8)
     f32 m_Attached_To_Bone_Focale = 0;                            // m_Attached_To_Bone_Focale (+0xE4)
-    core::Vec3 m_Look_To_Aim_Offset{};                 // m_Look_To_Aim_Offset (+0xF0)
+    Gear::Vec3 m_Look_To_Aim_Offset{};                 // m_Look_To_Aim_Offset (+0xF0)
     f32 m_Look_To_Aim_Focale = 0;                       // m_Look_To_Aim_Focale (+0xFC)
-    core::Vec3 m_Local_Offset{}, localAngle_{};      // m_Local_Offset (+0x100), m_Local_Angle (+0x10C)
+    Gear::Vec3 m_Local_Offset{}, localAngle_{};      // m_Local_Offset (+0x100), m_Local_Angle (+0x10C)
     f32 m_Local_Offset_Focale = 0;                           // m_Local_Offset_Focale (+0x118)
-    core::Vec3 m_Global_Offset{}, globalAngle_{};    // m_Global_Offset (+0x11C), m_Global_Angle (+0x128)
+    Gear::Vec3 m_Global_Offset{}, globalAngle_{};    // m_Global_Offset (+0x11C), m_Global_Angle (+0x128)
     f32 m_Global_Offset_Focale = 0;                          // m_Global_Offset_Focale (+0x134)
     f32 m_Attached_To_Object_Focale = 0;                          // m_Attached_To_Object_Focale (+0x140)
     f32 m_CustomCam_Focale = 0;                          // m_CustomCam_Focale (+0x150)
@@ -153,14 +153,14 @@ private:
     // The state
     MDF* kit_ = nullptr;          // +0xB0: the camera object's action kit (the shakes)
     bool dead_ = false;              // +0xB4
-    core::Mat4 relFirst_;            // +0x164: the first-person view in the puppet's frame
-    core::Mat4 relThird_;            // +0x1A4: the other modes' (never set in first person)
+    Gear::Mat4 relFirst_;            // +0x164: the first-person view in the puppet's frame
+    Gear::Mat4 relThird_;            // +0x1A4: the other modes' (never set in first person)
     i32 prevMode_ = 0;               // +0x1E4
     i32 mode_ = 0;                   // +0x1E8
     bool flag1EC_ = false;           // +0x1EC: the way back clears +0x2C at its start
     bool flag1ED_ = false;           // +0x1ED
     f32 lag_[2] = {0, 0};            // +0x1F0, +0x1F4 (the third-person view's lag)
-    core::Mat4 lastView_;            // +0x1F8
+    Gear::Mat4 lastView_;            // +0x1F8
     bool collide_ = true;            // +0x238
     bool waterScreen_ = false;       // +0x300: the water screen asked for (0x10195AC0)
     f32 savedFocal_ = 0;             // +0x23C: the focal before mode 2, for the way back

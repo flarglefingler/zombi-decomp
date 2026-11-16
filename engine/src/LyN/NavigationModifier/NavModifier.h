@@ -64,7 +64,7 @@ private:
     NavFile file_;
     navigation::EditorImplementation& editor_;
     std::vector<u64> ids_;  // +0x8C
-    core::Mat4 ownerTransform_;
+    Gear::Mat4 ownerTransform_;
     bool attached_ = false;
     bool loaded_ = false;   // +0xA8
 };

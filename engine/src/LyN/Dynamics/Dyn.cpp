@@ -14,7 +14,7 @@
 
 namespace dyn {
 
-using core::Vec3;
+using Gear::Vec3;
 
 namespace {
 
@@ -141,7 +141,7 @@ Dyn Dyn::load(const res::Resource& resource) {
     res::Reader r(resource.data());
 
     // The modifier header (0x6ECC80): magic, version (3: two more bytes), flags, type, id, prefab key
-    if (r.readU32() != 0xC0DEC0DEu) throw core::LoadError(".dyn: no modifier header");
+    if (r.readU32() != 0xC0DEC0DEu) throw Gear::LoadError(".dyn: no modifier header");
     const u16 mdfVersion = r.readU16();
     if (mdfVersion == 3) r.skip(2);
     r.skip(4 + 2 + 2 + 4);
@@ -155,7 +155,7 @@ Dyn Dyn::load(const res::Resource& resource) {
     r.skip(8);
     const u32 n = v >= 3 ? r.readU32() : 1;
     auto vec3 = [&] {
-        core::Vec3 p;
+        Gear::Vec3 p;
         p.x = r.readF32();
         p.y = r.readF32();
         p.z = r.readF32();
@@ -186,7 +186,7 @@ Dyn Dyn::load(const res::Resource& resource) {
                 z.ellipsoidFlags = r.readU32();
                 break;
             default:
-                throw core::LoadError(core::format(".dyn: shape type %u", unsigned(z.type)));
+                throw Gear::LoadError(Gear::format(".dyn: shape type %u", unsigned(z.type)));
         }
 
         d.zdms_.push_back(z);
@@ -229,7 +229,7 @@ void Dyn::pushReport(const Report& rep) {
 }
 
 // 0x7BEC80 DYN::BasicApply.
-void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world, ObjectLayer* objects) {
+void Dyn::apply(f32 dt, Gear::Mat4& ownerMatrix, const cob::World* world, ObjectLayer* objects) {
     Owner o;
     o.hasFather = objects && objects->hasFather();
     objects_ = objects;
@@ -394,7 +394,7 @@ void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world, Object
     owner_ = nullptr;
 }
 
-void Dyn::frameEnd(const core::Mat4& ownerMatrix) {
+void Dyn::frameEnd(const Gear::Mat4& ownerMatrix) {
     // The world's 0x610BE0, after every object's update and the apply pass: old := current, with
     // whatever moved or turned the owner after its DYN applied.
     old_ = mth::TrMatrix::fromMat4(ownerMatrix);

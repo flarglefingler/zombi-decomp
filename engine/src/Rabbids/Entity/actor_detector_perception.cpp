@@ -34,7 +34,7 @@ void ActorDetector::stimulusEntitySet(const Entity* e, u32 type) {
     stimulusEntity_ = e ? g_AIFunctionTable->OBJ_ObjRefGet(e->object) : nullptr;
 }
 
-void ActorDetector::stimulusSet(core::Vec3 position, u32 type, i32 priority) {
+void ActorDetector::stimulusSet(Gear::Vec3 position, u32 type, i32 priority) {
     // 0x102955A0's end
     stimulusPos_ = position;
     heard_ = true;
@@ -94,14 +94,14 @@ bool ActorDetector::lineOfSight(const Actor& target, f32 halfAngle) const {
     // look (the puppet's vt+0xFC, the object's sight without one; not tested at π), a ray of mask
     // 0x801 with the target's first puppet's bodies left out
 #pragma clang fp contract(off)
-    const core::Vec3 tp = target.object->posGet();
+    const Gear::Vec3 tp = target.object->posGet();
     const f32 tz = tp.z + 1.0f;
-    const core::Vec3 p = object->posGet();
-    const core::Vec3 from{p.x, p.y, p.z + 1.0f};
-    const core::Vec3 delta{tp.x - from.x, tp.y - from.y, tz - from.z};
+    const Gear::Vec3 p = object->posGet();
+    const Gear::Vec3 from{p.x, p.y, p.z + 1.0f};
+    const Gear::Vec3 delta{tp.x - from.x, tp.y - from.y, tz - from.z};
 
     if (halfAngle != 3.1415927f) {
-        const core::Vec3 look = puppet_ ? puppet_->look() : object->sightGet();
+        const Gear::Vec3 look = puppet_ ? puppet_->look() : object->sightGet();
         if (halfAngle < vecAngleUnsigned(delta, look)) return false;  // 0x1006EA50
     }
 
@@ -133,10 +133,10 @@ bool ActorDetector::torchSees(f32 distance, const PlayableActor* player) const {
     if (m_detectFlashLight_Radius <= distance || !player) return false;
     OBJ* light = player->flashLightObject();  // PA+0xE68
     if (!light || !player->flashLightHighLit()) return false;  // 0x10180670
-    const core::Vec3 tp = light->posGet();    // vt+0x18
-    core::Vec3 ax = light->sightGet();         // vt+0x2C
-    const core::Vec3 e = eye();
-    const core::Vec3 d{e.x - tp.x, e.y - tp.y, e.z - tp.z};
+    const Gear::Vec3 tp = light->posGet();    // vt+0x18
+    Gear::Vec3 ax = light->sightGet();         // vt+0x2C
+    const Gear::Vec3 e = eye();
+    const Gear::Vec3 d{e.x - tp.x, e.y - tp.y, e.z - tp.z};
 
     // 0x10300CD0's test: inside the cone when cos(0.2618) < (d · axis) / |d| (the axis normalised)
     const f32 al = std::sqrt(ax.x * ax.x + ax.y * ax.y + ax.z * ax.z);
@@ -184,7 +184,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
     stimulusEntity_ = nullptr;
     if (ai.OBJ_IsDying(object) == 0) {
         if (InterestManager* im = InterestManager::instance()) {
-            const core::Vec3 p = object->posGet();
+            const Gear::Vec3 p = object->posGet();
             bits = im->inhibitionMask(capacity_, p);                                   // 0x10295AD0
             im->select(bits, ai.OBJ_ObjRefGet(object), *this, object->posGet(), 0.9f, 1.0f);  // 0x102955A0
         }
@@ -199,7 +199,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
             slots_[i].flags &= ~8u;
         }
     } else {
-        const core::Vec3 p0 = object->posGet();
+        const Gear::Vec3 p0 = object->posGet();
         const f32 D = m_detectionDistance, H = m_detectionHeight;
         for (i32 i = 0; i < n; i++) {
             Slot& s = slots_[i];
@@ -231,7 +231,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
             }
 
             if (!pa->alive() || (s.flags & 8)) continue;
-            const core::Vec3 pp = pa->object->posGet();  // 0x1019A150
+            const Gear::Vec3 pp = pa->object->posGet();  // 0x1019A150
             const f32 dx = pp.x - p0.x, dy = pp.y - p0.y;
             const f32 dz = std::fabs(pp.z - p0.z);
             const f32 d = std::sqrt(dy * dy + dx * dx);
@@ -243,8 +243,8 @@ void ActorDetector::perceptionUpdate(f32 dt) {
                         seen = d < D && dz < H;
                         break;
                     case 1: {
-                        const core::Vec3 look = puppet_ ? puppet_->look() : object->sightGet();  // 0x10024220
-                        core::Vec3 dir = look;
+                        const Gear::Vec3 look = puppet_ ? puppet_->look() : object->sightGet();  // 0x10024220
+                        Gear::Vec3 dir = look;
                         if (d != 0.0f) {
                             const f32 k = 1.0f / d;
                             dir = {dx * k, dy * k, k * 0.0f};
@@ -308,8 +308,8 @@ void ActorDetector::attackerLearn(const DamageInfo& paf) {
         // (the record's +0x1C; [I] slot 0, the single player)
         auto* pa = dynamic_cast<PlayableActor*>(sender);
         if (!pa || !pa->player() || !pa->alive()) return;
-        const core::Vec3 pp = pa->object->posGet();  // 0x1019A150
-        const core::Vec3 zp = object->posGet();
+        const Gear::Vec3 pp = pa->object->posGet();  // 0x1019A150
+        const Gear::Vec3 zp = object->posGet();
         Slot& s = slots_[0];
 
         s.flags = (s.flags & ~4u) | 8u;

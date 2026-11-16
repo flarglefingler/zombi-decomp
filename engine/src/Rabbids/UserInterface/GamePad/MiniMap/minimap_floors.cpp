@@ -15,7 +15,7 @@ void MiniMap::floorsUpdate() {
     if (!pm) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const u32 previous = floorIndex_;
-    const core::Vec3 player = playerPos();
+    const Gear::Vec3 player = playerPos();
 
     // The player's floor (0x102DAE30) and its ID; its hub's floors' index of the player with a live hub
     pm->minimapFloorOf(player, &floorIndex_);

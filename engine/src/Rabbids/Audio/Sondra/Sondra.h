@@ -39,10 +39,10 @@ private:
     void shoot(const InterestPoint& point, OBJ* target);
     void move(OBJ* waypoint);
     void faceStrafe(const OBJ& waypoint, f32 blend);
-    core::Vec3 muzzle() const;
+    Gear::Vec3 muzzle() const;
     void attachmentsRender(bool render);
     void attachmentsUpdate();
-    void aimAt(core::Vec3 position, f32 dt);
+    void aimAt(Gear::Vec3 position, f32 dt);
     void aimFieldsRead(const reflx::View& values);
     void aimPoseUpdate(f32 dt);
     void laserUpdate(OBJ& rifle, OBJ& laser);
@@ -78,7 +78,7 @@ private:
     MDF* skeleton_ = nullptr;
     u32 rifleKey_ = 0;
     u32 laserKey_ = 0;
-    core::Vec3 laserOffset_{};
+    Gear::Vec3 laserOffset_{};
     OBJRef* rifle_ = nullptr;
     OBJRef* laser_ = nullptr;
     MDF* laserEffect_ = nullptr;
@@ -102,10 +102,10 @@ private:
     f32 initialAimBlend_ = 0;
     f32 aimBlend_ = 0;
     bool aimSolved_ = false;
-    std::array<core::Mat4, 13> aimedLocals_{};
-    core::Vec3 aimDirection_{};
+    std::array<Gear::Mat4, 13> aimedLocals_{};
+    Gear::Vec3 aimDirection_{};
     bool aiming_ = false;
-    core::Vec3 travel_{};
+    Gear::Vec3 travel_{};
 };
 
 }  // namespace rabbids

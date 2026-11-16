@@ -19,9 +19,9 @@ Entity* entityOfRef(OBJRef* ref) {
 }
 
 namespace {
-bool nonNull(core::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
+bool nonNull(Gear::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
 
-core::Vec3 normalized(core::Vec3 v) {
+Gear::Vec3 normalized(Gear::Vec3 v) {
     const f32 n = 1.0f / std::sqrt((v.y * v.y + v.x * v.x) + v.z * v.z);
     return {n * v.x, n * v.y, n * v.z};
 }
@@ -103,7 +103,7 @@ void CommandOrientation::object(OBJ* target) {
     objectRef = target ? g_AIFunctionTable->OBJ_ObjRefGet(target) : nullptr;
 }
 
-void CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback, bool look) {
+void CommandOrientation::resolve(Gear::Vec3 origin, Gear::Vec3 fallback, bool look) {
     // 0x1025A630
     switch (type) {
         case -1:
@@ -112,7 +112,7 @@ void CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback, bool lo
             dir = fallback;
             return;
         case 2: {
-            const core::Vec3 d{point.x - origin.x, point.y - origin.y, point.z - origin.z};
+            const Gear::Vec3 d{point.x - origin.x, point.y - origin.y, point.z - origin.z};
             const f32 l2 = d.x * d.x + d.y * d.y + d.z * d.z;
             if (std::fabs(l2) <= 1e-07f) {
                 dir = fallback;
@@ -128,11 +128,11 @@ void CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback, bool lo
         case 4: {
             // The entity's object's position (a sight) or its eye (a look, vt+0x5C); without it
             // (1, 0, 0) (DAT_1035C0D0), normalised (the default when zero)
-            core::Vec3 d{1, 0, 0};
+            Gear::Vec3 d{1, 0, 0};
             if (type == 4) {
                 if (OBJ* object = g_AIFunctionTable->SCR_ObjRefResolve(objectRef)) d = object->posGet() - origin;
             } else if (const Entity* e = entityOfRef(entityRef)) {
-                const core::Vec3 p = look ? e->eye() : e->object->posGet();
+                const Gear::Vec3 p = look ? e->eye() : e->object->posGet();
                 d = {p.x - origin.x, p.y - origin.y, p.z - origin.z};
             }
 
@@ -166,7 +166,7 @@ void EntityCommand::goToObject(OBJ* object, f32 radius) {
     objectRadius = radius;
 }
 
-core::Vec3 EntityCommand::targetPosition() const {
+Gear::Vec3 EntityCommand::targetPosition() const {
     // 0x10259B90
     if (targetType == 1) return targetPos;
     if (targetType == 3)
@@ -177,7 +177,7 @@ core::Vec3 EntityCommand::targetPosition() const {
     return {};
 }
 
-void EntityCommand::resolve(core::Vec3 pos, core::Vec3 sightDefault, core::Vec3 eye, core::Vec3 lookDefault,
+void EntityCommand::resolve(Gear::Vec3 pos, Gear::Vec3 sightDefault, Gear::Vec3 eye, Gear::Vec3 lookDefault,
                             f32 maxSpeed) {
     // 0x1025A5E0
     resolveTarget(pos, maxSpeed);
@@ -222,7 +222,7 @@ void EntityCommand::merge(const EntityCommand& c) {
     fC4 = c.fC4;
 }
 
-void EntityCommand::resolveTarget(core::Vec3 pos, f32 maxSpeed) {
+void EntityCommand::resolveTarget(Gear::Vec3 pos, f32 maxSpeed) {
     // 0x1025A840
     speed.resolve(maxSpeed);
     switch (targetType) {
@@ -277,7 +277,7 @@ SteeringTarget entityCommandResolve(const EntityCommand& command, const CommandC
     SteeringTarget t;  // 0x100909D0's defaults
 
     // The target, unless the puppet is already within its radius
-    const core::Vec3 d{ctx.puppetPos.x - c.targetPos.x, ctx.puppetPos.y - c.targetPos.y,
+    const Gear::Vec3 d{ctx.puppetPos.x - c.targetPos.x, ctx.puppetPos.y - c.targetPos.y,
                        ctx.puppetPos.z - c.targetPos.z};
     t.pos = c.targetRadius * c.targetRadius <= (d.y * d.y + d.x * d.x) + d.z * d.z ? c.targetPos : ctx.puppetPos;
     t.speed = c.targetSpeed.value;  // +0x3C

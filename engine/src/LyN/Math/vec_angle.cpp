@@ -8,7 +8,7 @@
 
 namespace mth {
 
-f32 vecAngle(const core::Vec3& a, const core::Vec3& b, const core::Vec3& axis) {
+f32 vecAngle(const Gear::Vec3& a, const Gear::Vec3& b, const Gear::Vec3& axis) {
     // 0xB67030. a × b through SHUFPS 0xC9: (a·b.yzx − b·a.yzx).yzx, then times the axis
     const f32 cx = a.y * b.z - b.y * a.z;
     const f32 cy = a.z * b.x - b.z * a.x;
@@ -37,7 +37,7 @@ f32 vecAngle(const core::Vec3& a, const core::Vec3& b, const core::Vec3& axis) {
     return std::bit_cast<f32>(std::bit_cast<u32>(theta) ^ (std::bit_cast<u32>(triple) & 0x80000000u));
 }
 
-f32 vecSignedAngle(const core::Vec3& a, const core::Vec3& b, const core::Vec3& axis) {
+f32 vecSignedAngle(const Gear::Vec3& a, const Gear::Vec3& b, const Gear::Vec3& axis) {
     // 0xB6BCD0
     const f32 aa = (a.x * a.x + a.y * a.y) + a.z * a.z;
     const f32 bb = (b.x * b.x + b.y * b.y) + b.z * b.z;
@@ -49,7 +49,7 @@ f32 vecSignedAngle(const core::Vec3& a, const core::Vec3& b, const core::Vec3& a
     const f32 c0 = !(-p >= 0.0f) ? dot / sq : 0.0f;
     const f32 lo = !(c0 - -1.0f >= 0.0f) ? -1.0f : c0;
     const f32 c = !(1.0f - c0 >= 0.0f) ? 1.0f : lo;
-    const core::Vec3 cr = {a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
+    const Gear::Vec3 cr = {a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     const f32 s = (cr.x * axis.x + cr.y * axis.y) + cr.z * axis.z;
     const f32 angle = crt::libm_sse2_acosf(c);
 

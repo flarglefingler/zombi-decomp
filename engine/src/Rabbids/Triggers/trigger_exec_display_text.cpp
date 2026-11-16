@@ -75,7 +75,7 @@ i32 displayText(ai::Model*, const reflx::MethodParams* p) {
     }
 
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const core::Vec3 middle{0.5f, 0.5f, 0.0f};
+    const Gear::Vec3 middle{0.5f, 0.5f, 0.0f};
     const i64 number = ai.STR_DisplayViewport_W(text.c_str(), &middle, i64(timeBits), i64(viewport));
 
     ai.STR_InsText_W(number, 0, u"/jxcyc//S2.0/");

@@ -43,7 +43,7 @@ public:
     // 0x73F200: the matrix it follows: linked 0 its object's, linked 1 its bone's in the world
     // (0x637A70: skeleton[bone] × object); without a skeleton or an unknown channel the identity;
     // then orthonormalised (0xB6B760)
-    core::Mat4 target() const;
+    Gear::Mat4 target() const;
 
     // 0x740350: placed on its target (vt+0x78); a body that isn't static has its velocities zeroed
     void resetToTarget();
@@ -59,7 +59,7 @@ public:
 
     // 0x73CEF0: its bone's matrix in its object (0x637F50) against its parent body's bone's
     // (mth::mulRigidInverse); a root's own; the identity when the object has no skeleton
-    core::Mat4 animLocal() const;
+    Gear::Mat4 animLocal() const;
 
     // The post-frame write-back (0x752260's per body): 0x740E40, the bones between its bone and its
     // parent body's (excluded) back at their bind locals, then 0x741D70: unless in mode 3, in mode 1
@@ -91,7 +91,7 @@ public:
     f32 evolutionGoal = -1;   // +0x4C
     f32 evolutionRate = 0;    // +0x50
     f32 evolutionProgress = 0;  // +0x54
-    core::Mat4 evolutionStart;  // +0x60: the pose a blend starts from (the identity at rest)
+    Gear::Mat4 evolutionStart;  // +0x60: the pose a blend starts from (the identity at rest)
 
     // The .mtn body flag 0x100 the effectors set on their contact bodies (0x7A1FC0; [I] kept here,
     // the file being shared: docs/deviations.md T51 (5))
@@ -116,7 +116,7 @@ private:
     void createShapes();     // each shape's vt+8 (0x7A75D0, 0x7A71F0, 0x7A72A0, 0x7A7430, 0x7A7360)
     void setTriangleMaterials(mot::ShapeMesh& mesh, const MeshGeometry& geometry);  // 0x7A7A10
     MotionBody* parentBody() const;  // its parent body (m_parentBodyIndex), null without one
-    core::Mat4 parentFrame() const;  // its parent body's physics matrix, or its object's
+    Gear::Mat4 parentFrame() const;  // its parent body's physics matrix, or its object's
     void bindInBetween();            // 0x740E40
 
     void resolveFloatingEffects();  // 0x73CEB0's 0x742250 (both), 0x742140 (the sound)

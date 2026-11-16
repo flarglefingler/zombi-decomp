@@ -18,7 +18,7 @@ public:
 
 private:
     i32 state_ = 0;
-    core::Vec3 initialSight_{};
+    Gear::Vec3 initialSight_{};
     InteractiveTemplate* template_ = nullptr;
     MountedWeapon* weapon_ = nullptr;
     i32 cancelCount_ = 0;

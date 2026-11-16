@@ -51,10 +51,10 @@ public:
 
     // vt+0x20 / +0x28 (0x729610 -> 0x880100, 0x728F50 -> 0x87FFF0): a velocity, set unless the body
     // sleeps and `wake` is clear; with `wake` the body woken. Nothing on a static body
-    void setLinearVelocity(core::Vec3 v, bool wake);
-    void setAngularVelocity(core::Vec3 w, bool wake);
-    core::Vec3 linearVelocity() const;   // vt+0x24 (0x725A50; zero for a static body)
-    core::Vec3 angularVelocity() const;  // vt+0x2C (0x725540)
+    void setLinearVelocity(Gear::Vec3 v, bool wake);
+    void setAngularVelocity(Gear::Vec3 w, bool wake);
+    Gear::Vec3 linearVelocity() const;   // vt+0x24 (0x725A50; zero for a static body)
+    Gear::Vec3 angularVelocity() const;  // vt+0x2C (0x725540)
 
     // vt+0x40 / +0x44 (0x7296B0 -> 0x880160; 0x725B10): the mass (not on a static body)
     void setMass(f32 m);
@@ -71,7 +71,7 @@ public:
 
     // vt+0x54 (0x729650 -> 0x880050): the centre of mass in the body; vt+0x60 (0x728B60 ->
     // 0x87FFA0): computed from the shapes (0x8EC9A0)
-    void setLocalCenterOfMass(core::Vec3 c);
+    void setLocalCenterOfMass(Gear::Vec3 c);
     void setAutomaticCenterOfMass();
 
     // vt+0x68 / +0x70 (0x729520 -> 0x729580, 0x728EC0): the damping as the .mtn gives it (+0x18..
@@ -90,64 +90,64 @@ public:
 
     // vt+0x78 / +0x7C (0x729CB0 -> 0x878CC0, 0x725F00): the world matrix (rows X, Y, Z, T; the
     // library body woken when its entity is in a world)
-    void setMatrix(const core::Mat4& m);
-    core::Mat4 matrix() const;
+    void setMatrix(const Gear::Mat4& m);
+    Gear::Mat4 matrix() const;
 
     // 0x729C50: the teleport (the same, from a 3x4)
-    void teleport(const core::Mat4& m) { setMatrix(m); }
+    void teleport(const Gear::Mat4& m) { setMatrix(m); }
 
     // 0x73F400: the library body's frame as a matrix (0x878A60, 0x79F4B0; [I] its rows' w lanes,
     // which nothing reading it uses, as matrix()'s)
-    core::Mat4 physicsMatrix() const { return matrix(); }
+    Gear::Mat4 physicsMatrix() const { return matrix(); }
 
     // vt+0x58 (0x725AB0 -> 0x87FC70): the centre of mass in the body (zero for a static one)
-    core::Vec3 localCenterOfMass() const;
+    Gear::Vec3 localCenterOfMass() const;
 
     // 0x7267B0: the keyframed drive toward `target` over `dt` (docs/formats/motion.md 4.3): at the
     // target (every row's x, y, z within 1e−4) the velocities above 1e−3 zeroed; else the
     // velocities that carry the centre of mass and the rotation there in `dt` (driveVelocities),
     // set and the body woken, or a teleport when |v| reaches maxLinear or |ω| maxAngular
-    void driveTo(const core::Mat4& target, f32 dt, f32 maxLinear, f32 maxAngular);
+    void driveTo(const Gear::Mat4& target, f32 dt, f32 maxLinear, f32 maxAngular);
 
     // The velocities of 0x7267B0, lane by lane as the exe forms them: 1/dt by rcpps and two Newton
     // steps; v = (target's centre − current centre)·(1/dt), each centre ((r0·c.x + t) + r1·c.y) +
     // r2·c.z; ω = 2·asin(q)·(1/dt) per lane, q = q_target ⊗ conj(q_current) (0xBB8780, the target's
     // negated when their dot isn't positive); also |v|² and |ω|² as x² + (y² + z²)
     struct Drive {
-        core::Vec3 v, w;
+        Gear::Vec3 v, w;
         f32 v2 = 0, w2 = 0;
     };
 
-    static Drive driveVelocities(const core::Mat4& current, const core::Mat4& target, core::Vec3 centre, f32 dt);
+    static Drive driveVelocities(const Gear::Mat4& current, const Gear::Mat4& target, Gear::Vec3 centre, f32 dt);
 
     // 0x7264D0: the mode-2 drive: the parent joint's motor toward `m` (the inverse of the
     // animation's local matrix): a hinge's target angle from it (0xB67030 between the base's
     // secondary axis and the attached one's through m, about the base's axis; joint vt+0x24), a
     // spherical joint's target matrix (vt+0x18)
-    void driveParentMotor(const core::Mat4& m);
+    void driveParentMotor(const Gear::Mat4& m);
 
     // vt+0x30 (0x7249B0): an impulse through the centre of mass, nothing on a static body: with
     // `shot` scaled as a shot's (shotImpulse), then the library's 0x87FB90: unless the body sleeps
     // and `wake` is clear, v += j / m (0x8EBEE0: not on a keyframed body); with `wake` the body
     // woken (0x890C60)
-    void applyImpulse(core::Vec3 j, bool shot, bool wake);
+    void applyImpulse(Gear::Vec3 j, bool shot, bool wake);
 
     // vt+0x34 (0x724A30): an impulse `j` at the world point `p`, nothing on a static body: with
     // `shot` scaled as a shot's; then 0x87FC10: unless the body sleeps and `wake` is clear, the
     // library's 0x8EBCA0 (mot::RigidBody::applyImpulse); with `wake` the body woken (0x890C60).
     // Its fourth argument, the point's shot flag (0x724660: the point moved 60% of the way to the
     // centre of mass), is left out: the repulsive zones, its only caller here, pass 0
-    void applyImpulseAt(core::Vec3 j, core::Vec3 p, bool shot, bool wake);
+    void applyImpulseAt(Gear::Vec3 j, Gear::Vec3 p, bool shot, bool wake);
 
     // 0x724660(p, 0): the point moved 60% of the way to the world centre of mass (vt+0x5C
     // 0x725FB0: the local one, vt+0x58, through the world matrix, vt+0x7C, 0x48D030):
     // p × 0.39999998 + c × 0.6
-    core::Vec3 shotPoint(core::Vec3 p) const;
+    Gear::Vec3 shotPoint(Gear::Vec3 p) const;
 
     // 0x7247C0: a shot's impulse: × m / √((1·1 − m)·0.4 + m) (vt+0x44's mass), × the shoot
     // sensibility (+0x88), × its floating zone's factor (+0x98 → +0x118, 0.5: the constructor's,
     // which nothing sets) in one, else × 1
-    core::Vec3 shotImpulse(core::Vec3 j) const;
+    Gear::Vec3 shotImpulse(Gear::Vec3 j) const;
 
     // vt+0x134 (0x7263E0): a repulsive zone (flag 0x100)
     bool repulsiveZone() const { return flags & 0x100; }
@@ -156,11 +156,11 @@ public:
     bool collides() const;
 
     // vt+0x84 (0x725C20 -> 0x8789F0): the body's origin
-    core::Vec3 position() const;
+    Gear::Vec3 position() const;
 
     // vt+0x80 (0x729950 -> 0x878C90): the origin (the library's vt+0x4C, 0x8E6CD0: the rotation
     // kept, the box), the body woken when its entity is in a world
-    void setPosition(core::Vec3 p);
+    void setPosition(Gear::Vec3 p);
 
     void setGravityDisabled(bool on);  // vt+0xB0 (0x7292F0 -> 0x878C60)
     void setCanSleep(bool on);         // vt+0xB8 (0x728E60 -> 0x878B90)
@@ -320,7 +320,7 @@ public:
 
     // +0xB0: the buoyancy's point (its box's centre, lowered toward its submerged part), +0xBC
     // the submerged fraction (1 under the water line), both left by the last substep's buoyancy
-    core::Vec3 buoyancyPoint;
+    Gear::Vec3 buoyancyPoint;
     f32 submerged = 0;
 
     // 0x79C0F0: into `zone` (null: out of its zone): leaving one, its own damping and sleep
@@ -377,11 +377,11 @@ public:
 
     // --- physics::Body ---
     bool staticIs() const override { return isStatic(); }  // vt+0xC
-    void boxGet(core::Vec3 minMax[2]) const override;  // vt+0x1C (0x725480 -> 0x8789A0)
-    void linearVelocitySet(const core::Vec3* v, bool wake) override { setLinearVelocity(*v, wake); }   // vt+0x20
-    void linearVelocityGet(core::Vec3* out) const override { *out = linearVelocity(); }               // vt+0x24
-    void angularVelocitySet(const core::Vec3* w, bool wake) override { setAngularVelocity(*w, wake); }  // vt+0x28
-    void angularVelocityGet(core::Vec3* out) const override { *out = angularVelocity(); }              // vt+0x2C
+    void boxGet(Gear::Vec3 minMax[2]) const override;  // vt+0x1C (0x725480 -> 0x8789A0)
+    void linearVelocitySet(const Gear::Vec3* v, bool wake) override { setLinearVelocity(*v, wake); }   // vt+0x20
+    void linearVelocityGet(Gear::Vec3* out) const override { *out = linearVelocity(); }               // vt+0x24
+    void angularVelocitySet(const Gear::Vec3* w, bool wake) override { setAngularVelocity(*w, wake); }  // vt+0x28
+    void angularVelocityGet(Gear::Vec3* out) const override { *out = angularVelocity(); }              // vt+0x2C
     void linearDampingSet(f32 d) override { setLinearDamping(d); }    // vt+0x68
     void angularDampingSet(f32 d) override { setAngularDamping(d); }  // vt+0x70
     u32 contactCountGet() const override { return u32(contactCount()); }  // vt+0xF4
@@ -391,18 +391,18 @@ public:
 
     void queryFlagsSet(u64 flags) override;
     void collisionSet(bool on) override;          // vt+0xAC (0x728D40): each shape's vt+0x68
-    void positionGet(core::Vec3* out) const override { *out = position(); }  // vt+0x84
-    void worldCenterOfMassGet(core::Vec3* out) const override;
-    void localCenterOfMassGet(core::Vec3* out) const override { *out = localCenterOfMass(); }
-    void matrixGet(core::Mat4* out) const override { *out = matrix(); }      // vt+0x7C
+    void positionGet(Gear::Vec3* out) const override { *out = position(); }  // vt+0x84
+    void worldCenterOfMassGet(Gear::Vec3* out) const override;
+    void localCenterOfMassGet(Gear::Vec3* out) const override { *out = localCenterOfMass(); }
+    void matrixGet(Gear::Mat4* out) const override { *out = matrix(); }      // vt+0x7C
 
     // vt+0x30
-    void impulseApply(const core::Vec3* j, bool shot, bool wake) override { applyImpulse(*j, shot, wake); }
-    void impulseApplyAt(const core::Vec3* j, const core::Vec3* p, bool shot, bool pointShot, bool wake) override {
+    void impulseApply(const Gear::Vec3* j, bool shot, bool wake) override { applyImpulse(*j, shot, wake); }
+    void impulseApplyAt(const Gear::Vec3* j, const Gear::Vec3* p, bool shot, bool pointShot, bool wake) override {
         applyImpulseAt(*j, pointShot ? shotPoint(*p) : *p, shot, wake);  // vt+0x34
     }
 
-    void matrixSet(const core::Mat4* m) override { setMatrix(*m); }  // vt+0x78
+    void matrixSet(const Gear::Mat4* m) override { setMatrix(*m); }  // vt+0x78
     void sleepingLinearVelocitySet(f32 v) override { setSleepingLinearVelocity(v); }    // vt+0xC0
     void sleepingAngularVelocitySet(f32 v) override { setSleepingAngularVelocity(v); }  // vt+0xC8
     void sleepingStillDurationSet(f32 t) override { setSleepingStillDuration(t); }     // vt+0xD0
@@ -420,7 +420,7 @@ private:
         OBJRef* effect = nullptr;
     };
 
-    void spawnFloatingEffect(u32 i, PhysicsBody& body, core::Vec3 position, f32 scale);  // 0x79BC20
+    void spawnFloatingEffect(u32 i, PhysicsBody& body, Gear::Vec3 position, f32 scale);  // 0x79BC20
     void playFloatingSound(u32 i, PhysicsBody& body, f32 parameter);                   // 0x79BB30
     void stopRipples(const PhysicsBody* body);  // 0x79BD50 (null: every one)
     void removeRipple(size_t i);                // 0x79BDD0

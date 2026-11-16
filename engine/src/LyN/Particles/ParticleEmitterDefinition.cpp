@@ -196,7 +196,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
     if (v > 6) r.skip(16);          // texture key, +0x08, +0x10, +0x0C
     if (v > 7) r.skip(4 + 4 + 1 + 1 + 2 + 2);
     const u32 phaseCount = r.readU32();
-    if (phaseCount > 64) throw core::LoadError(core::format("%u phases", phaseCount));
+    if (phaseCount > 64) throw Gear::LoadError(Gear::format("%u phases", phaseCount));
     for (u32 i = 0; i < phaseCount; i++) {
         PhaseDef ph;
         ph.subMaterial = r.readU16();

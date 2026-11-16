@@ -45,38 +45,38 @@ class OBJ {
 public:
     // vt+0x18 (0x710920): the position (the original returns a pointer to the transform's
     // translation, +0x80 of the block at +0x74).
-    virtual core::Vec3 posGet() const = 0;
+    virtual Gear::Vec3 posGet() const = 0;
 
     // vt+0x1C (0x710F40 -> zd_OBJ_SetPosition(position, 1, 1)): the object moved there.
-    virtual void posSet(const core::Vec3* position) = 0;
+    virtual void posSet(const Gear::Vec3* position) = 0;
 
     // vt+0x24 (0x7107E0), vt+0x2C (0x710970), vt+0x34 (0x710780): the object's X axis, its sight (Y)
     // and its banking (Z), the rows of the transform block's rotation (+0x40, +0x50, +0x60 of the
     // block at +0x74; the original returns pointers to them, after bringing the block up to date
     // when its flag 0x8000000 is set, 0x62F340).
-    virtual core::Vec3 xAxisGet() const = 0;
+    virtual Gear::Vec3 xAxisGet() const = 0;
 
     // vt+0x28 (0x710EC0): the object's axes from an X axis and a banking (0xB62F00: X and Z
     // normalised, Y = Z × X normalised (Z.y + 1 first when that's zero), Z = X × Y), set with
     // 0x62FA40(1, 1); the position stays.
-    virtual void xAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* banking) = 0;
-    virtual core::Vec3 sightGet() const = 0;
-    virtual core::Vec3 bankingGet() const = 0;
+    virtual void xAxisBankingSet(const Gear::Vec3* xAxis, const Gear::Vec3* banking) = 0;
+    virtual Gear::Vec3 sightGet() const = 0;
+    virtual Gear::Vec3 bankingGet() const = 0;
 
     // vt+0x30 (0x710F90): the object's axes from a sight and a banking (0xB63050: Y the sight and
     // Z the banking normalised, X = Y × Z normalised (Z.y + 1 first when that's zero), Z = X × Y),
     // set with 0x62FA40(1, 1); the position stays.
-    virtual void sightBankingSet(const core::Vec3* sight, const core::Vec3* banking) = 0;
+    virtual void sightBankingSet(const Gear::Vec3* sight, const Gear::Vec3* banking) = 0;
 
     // vt+0x38 (0x710E80): the same keeping the banking (0xB63390: Z the banking and Y the sight
     // normalised, X = Y × Z normalised (Y.x + 1 first when that's zero), Y = Z × X)
-    virtual void bankingSightSet(const core::Vec3* banking, const core::Vec3* sight) = 0;
+    virtual void bankingSightSet(const Gear::Vec3* banking, const Gear::Vec3* sight) = 0;
 
     // vt+0x3C (0x710820) and vt+0x40 (0x710F00): the world matrix, as OBJ_MatrixGetM44 /
     // OBJ_MatrixSetM44 (1107 / 1108) read and write it. Columns: X right, Y the sight, Z up;
     // the translation is the position.
-    virtual void matrixGetM44(core::Mat4* out) const = 0;
-    virtual void matrixSetM44(const core::Mat4* m) = 0;
+    virtual void matrixGetM44(Gear::Mat4* out) const = 0;
+    virtual void matrixSetM44(const Gear::Mat4* m) = 0;
 
     // vt+0x6C (0x710E20): the object applies or not, its run-time control bit 8 (0x632BA0 on a
     // change), as OBJ_ControlApplySet (1066) sets it

@@ -15,7 +15,7 @@ namespace {
 
 // An axis (row) of a placed light's matrix: 0x506E10's +0x20 X, +0x30 Y, +0x40 Z; the matrix holds
 // them as its columns (core::Mat4::fromRowAxes)
-core::Vec3 row(const core::Mat4& m, int axis) { return {m.m[axis * 4], m.m[axis * 4 + 1], m.m[axis * 4 + 2]}; }
+Gear::Vec3 row(const Gear::Mat4& m, int axis) { return {m.m[axis * 4], m.m[axis * 4 + 1], m.m[axis * 4 + 2]}; }
 
 // 0x49DA40's rounding of a cascade's centre to its texels: truncated, then one less below zero
 // (so an exact negative integer goes one further, as there)
@@ -51,7 +51,7 @@ void Renderer::Impl::pickSun(const Camera& cam) {
         const k3d::Light& l = *c.placed.light;
         if (!c.visible || !(l.editableRenderMask & 0xC000)) return;
         if (!viewSees(l.viewportVisibility)) return;  // the view's masks (0x47D820, its +0x1C from 0x505910)
-        const core::Vec3 rgb = l.rgb();
+        const Gear::Vec3 rgb = l.rgb();
         if ((0.299f * rgb.x + 0.587f * rgb.y + 0.114f * rgb.z) * std::fabs(c.multiplier) < 1.0f / 255.0f) return;
         if (!sectorView.sees(c.placed.sectors)) return;  // a sun's volume is infinite: sector 0
         if (!chosen || !(chosen->flags & 2)) chosen = &c;
@@ -67,8 +67,8 @@ void Renderer::Impl::pickSun(const Camera& cam) {
     // 0x4B0330: c0 the light's +0x30 (its Y axis, unnormalised) in view space, c1 the colour
     // (0xB60270, bytes / 255; 0x5B0720 leaves it, device flag 0x80 being off on PC) x |multiplier|,
     // blend 6 (subtractive) for a negative one
-    const core::Vec3 dir = row(sun.light.placed.transform, 1);
-    const core::Vec3 rgb = l.rgb();
+    const Gear::Vec3 dir = row(sun.light.placed.transform, 1);
+    const Gear::Vec3 rgb = l.rgb();
     const f32 intensity = std::fabs(sun.light.multiplier);
 
     sun.consts.dir[0] = dir.x, sun.consts.dir[1] = dir.y, sun.consts.dir[2] = dir.z, sun.consts.dir[3] = 1.0f;
@@ -79,7 +79,7 @@ void Renderer::Impl::pickSun(const Camera& cam) {
 
     // 0x4B0710: with no +0x3E0 (only constructors write it, to 0) and the view-space z below
     // -0.70710677, tech_SunStencil marks the pixels facing the light and only they are lit
-    sun.consts.flags[1] = core::dot(dir, cam.forward()) < -0.70710677f ? 1u : 0u;
+    sun.consts.flags[1] = Gear::dot(dir, cam.forward()) < -0.70710677f ? 1u : 0u;
     sun.consts.flags[3] = sun.light.multiplier < 0.0f ? 1u : 0u;
 
     // 0x4B0330: shadowed when flag 0x40 is set (the view's sun is this one); 0x4B3F30 draws the
@@ -98,17 +98,17 @@ void Renderer::Impl::pickSun(const Camera& cam) {
 // its depth range the light volume's half-diagonal around its centre's z.
 void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
     const k3d::Light& l = *sun.light.placed.light;
-    const core::Mat4& m = sun.light.placed.transform;
-    const core::Vec3 lx = row(m, 0), ly = row(m, 1), lz = row(m, 2);
-    const core::Vec3 lp{m.m[12], m.m[13], m.m[14]};
+    const Gear::Mat4& m = sun.light.placed.transform;
+    const Gear::Vec3 lx = row(m, 0), ly = row(m, 1), lz = row(m, 2);
+    const Gear::Vec3 lp{m.m[12], m.m[13], m.m[14]};
 
     // The light's view (0x506E10's rows X, Z, Y and the position, inverted): x along X, y along Z,
     // depth along Y
-    core::Mat4 view;
-    const core::Vec3 axes[3] = {lx, lz, ly};
+    Gear::Mat4 view;
+    const Gear::Vec3 axes[3] = {lx, lz, ly};
     for (int r = 0; r < 3; r++) {
         view.at(r, 0) = axes[r].x, view.at(r, 1) = axes[r].y, view.at(r, 2) = axes[r].z;
-        view.at(r, 3) = -core::dot(axes[r], lp);
+        view.at(r, 3) = -Gear::dot(axes[r], lp);
     }
 
     const u32 n = std::min<u32>(l.sunCascades, 4);
@@ -118,14 +118,14 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
     const f32 maxDist = l.sunMaxShadowDist;
 
     // The slices' corners: the frustum at f_MaxShadowDist, and at the near plane by the fraction
-    const core::Vec3 r0 = cam.right(), fwd = cam.forward();
-    const core::Vec3 r1 = core::cross(r0, fwd) * -1.0f;  // the camera matrix's second row, -Z
+    const Gear::Vec3 r0 = cam.right(), fwd = cam.forward();
+    const Gear::Vec3 r1 = Gear::cross(r0, fwd) * -1.0f;  // the camera matrix's second row, -Z
     const f32 halfH = std::tan(cam.fovY * 0.5f) * maxDist, halfW = aspect * halfH;
-    const core::Vec3 centre = cam.position + fwd * maxDist;
-    const core::Vec3 far[4] = {centre - r1 * halfH - r0 * halfW, centre - r0 * halfW + r1 * halfH,
+    const Gear::Vec3 centre = cam.position + fwd * maxDist;
+    const Gear::Vec3 far[4] = {centre - r1 * halfH - r0 * halfW, centre - r0 * halfW + r1 * halfH,
                                centre + r0 * halfW - r1 * halfH, centre + r0 * halfW + r1 * halfH};
     const f32 nearFrac = clamp01(clipNear / maxDist);
-    core::Vec3 nearC[4];
+    Gear::Vec3 nearC[4];
 
     for (int c = 0; c < 4; c++) nearC[c] = cam.position + (far[c] - cam.position) * nearFrac;
 
@@ -155,8 +155,8 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
     }
 
     // The depth range: the light volume's centre z +/- its half-diagonal
-    const core::Vec3 vc = (l.sunVolumeMin + l.sunVolumeMax) * 0.5f;
-    const f32 reach = core::length(l.sunVolumeMax - vc);
+    const Gear::Vec3 vc = (l.sunVolumeMin + l.sunVolumeMax) * 0.5f;
+    const f32 reach = Gear::length(l.sunVolumeMax - vc);
     const f32 zNear = vc.z - reach, zFar = vc.z + reach;
 
     // The caster bias's texel scale: pt bAD (0x4A0330) / 64, squared
@@ -178,7 +178,7 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
         c.view = view;
 
         // The slice's eight corners in the light's view: its near quad, then its far one
-        core::Vec3 p[8];
+        Gear::Vec3 p[8];
         for (int k = 0; k < 8; k++) {
             const f32 t = clamp01(split[i + (k >> 2)]);
             p[k] = view.transformPoint(nearC[k & 3] + (far[k & 3] - nearC[k & 3]) * t);
@@ -190,7 +190,7 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
             minY = std::min(minY, p[k].y), maxY = std::max(maxY, p[k].y);
         }
 
-        const f32 diag = std::max(core::length(p[4] - p[3]), core::length(p[4] - p[7]));
+        const f32 diag = std::max(Gear::length(p[4] - p[3]), Gear::length(p[4] - p[7]));
         const f32 texel = invW * diag * 1.1f, half = diag * 1.1f * 0.5f;
         const f32 cx = texelFloor((maxX + minX) * 0.5f * (1.0f / texel));
         const f32 cy = texelFloor((maxY + minY) * 0.5f * (1.0f / texel));
@@ -214,7 +214,7 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
         c.projOffset[1] = c.texScale[1] * ((c.top + c.bottom) / (c.bottom - c.top)) + c.texOffset[1];
 
         // The casters' camera (0x4B4290 -> 0xB63A40, D3D's off-centre ortho, depth 0..1)
-        core::Mat4 proj;
+        Gear::Mat4 proj;
         proj.at(0, 0) = 2.0f / (c.right - c.left);
         proj.at(0, 3) = (c.left + c.right) / (c.left - c.right);
         proj.at(1, 1) = 2.0f / (c.top - c.bottom);
@@ -288,8 +288,8 @@ void Renderer::Impl::renderSunShadowMap(id<MTLCommandBuffer> cb, const Camera& c
     pass.depthAttachment.storeAction = MTLStoreActionStore;
     id<MTLRenderCommandEncoder> enc = beginPass(cb, pass, "sun shadow map");
     [enc setCullMode:MTLCullModeNone];
-    const core::Vec3 fwd = cam.forward();
-    const core::Vec3 dir = row(sun.light.placed.transform, 1);
+    const Gear::Vec3 fwd = cam.forward();
+    const Gear::Vec3 dir = row(sun.light.placed.transform, 1);
     for (u32 i = 0; i < sun.cascadeCount; i++) {
         const SunCascade& c = sun.cascades[i];
         if (!sun.update[i]) continue;
@@ -305,7 +305,7 @@ void Renderer::Impl::renderSunShadowMap(id<MTLCommandBuffer> cb, const Camera& c
         u.ortho[0] = dir.x, u.ortho[1] = dir.y, u.ortho[2] = dir.z, u.ortho[3] = 1.0f;
 
         // f4_WorldUserView_TransformZ_Pos: the player's camera's view depth
-        u.cameraZ[0] = fwd.x, u.cameraZ[1] = fwd.y, u.cameraZ[2] = fwd.z, u.cameraZ[3] = -core::dot(fwd, cam.position);
+        u.cameraZ[0] = fwd.x, u.cameraZ[1] = fwd.y, u.cameraZ[2] = fwd.z, u.cameraZ[3] = -Gear::dot(fwd, cam.position);
         u.bias[0] = c.biasBase * 5.0f;
         u.bias[1] = 1.0f;
         u.bias[3] = c.biasDist * 0.2f;

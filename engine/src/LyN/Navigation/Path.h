@@ -24,7 +24,7 @@ public:
     bool pointNext(PathPoint* out) override;
     u32 pointCountGet() const override { return u32(points_.size()); }
     bool pointGet(u32 i, PathPoint* out) const override;
-    bool project(const ProjectionRequest* req, core::Vec3* out) override;
+    bool project(const ProjectionRequest* req, Gear::Vec3* out) override;
 
     // Tools: the raw result (the corridor) and Pilot's points of the last compute.
     const pilot::PathResult& result() const { return result_; }

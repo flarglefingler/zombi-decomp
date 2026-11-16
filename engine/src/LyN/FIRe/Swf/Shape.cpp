@@ -32,7 +32,7 @@ FillStyle readFillStyle(TagReader& r, u8 version) {
         f.matrix = readMatrix(bits);
         r.seek(bits.bytePos());
     } else {
-        throw core::LoadError(core::format("fire: fill style type %#x", f.type));
+        throw Gear::LoadError(Gear::format("fire: fill style type %#x", f.type));
     }
 
     return f;
@@ -88,7 +88,7 @@ Shape parseShape(u16 tagCode, std::span<const u8> payload) {
             s.version = 4;
             break;
         default:
-            throw core::LoadError(core::format("fire: tag %u isn't a shape", tagCode));
+            throw Gear::LoadError(Gear::format("fire: tag %u isn't a shape", tagCode));
     }
 
     TagReader r(payload);

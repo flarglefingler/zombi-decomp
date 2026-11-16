@@ -28,7 +28,7 @@ Ladder::Ladder(const reflx::View& values) : m_TrigLadderUnfold(values.structFiel
 void Ladder::reset() {
     // 0x10175410
     m_TrigLadderUnfold.bind(modifier);
-    core::Mat4 m;
+    Gear::Mat4 m;
     object->matrixGetM44(&m);  // vt+0x3C
     bottom_ = m;
     top_ = m;
@@ -127,7 +127,7 @@ void Ladder::init() {
         }
 
         if (saved) {
-            const core::Vec3 base = object->posGet();
+            const Gear::Vec3 base = object->posGet();
             part->posSet(&base);
         }
     }
@@ -142,9 +142,9 @@ void Ladder::update(f32 dt) {
     for (u32 key : m_LadderParts) {
         OBJ* part = key ? g_ai_EngineInterface->levelObjectGet(key) : nullptr;
         if (!part) continue;
-        const core::Vec3 from = part->posGet();
-        const core::Vec3 to = object->posGet();
-        const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
+        const Gear::Vec3 from = part->posGet();
+        const Gear::Vec3 to = object->posGet();
+        const Gear::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
 
         // 0x10174E60: a part at or below the owner has arrived; otherwise move it toward
         // the owner by at most 9 m/s. The arrival is counted on the following update.
@@ -158,7 +158,7 @@ void Ladder::update(f32 dt) {
         const f32 step = std::min(distance, dt * 9.0f);
         if (distance > 0.0f) {
             const f32 t = step / distance;
-            const core::Vec3 pos{from.x + delta.x * t, from.y + delta.y * t, from.z + delta.z * t};
+            const Gear::Vec3 pos{from.x + delta.x * t, from.y + delta.y * t, from.z + delta.z * t};
             part->posSet(&pos);
         }
     }

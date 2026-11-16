@@ -9,19 +9,19 @@ constexpr size_t kHeaderSize = 0x20;
 }
 
 Resource::Resource(std::vector<u8> file) : bytes_(std::move(file)) {
-    if (bytes_.size() < kHeaderSize) throw core::LoadError("file shorter than a resource header");
+    if (bytes_.size() < kHeaderSize) throw Gear::LoadError("file shorter than a resource header");
     const u8* h = bytes_.data();
-    u32 size1 = core::readU32(h);
-    u32 size1b = core::readU32(h + 4);
-    u32 size2 = core::readU32(h + 8);
+    u32 size1 = Gear::readU32(h);
+    u32 size1b = Gear::readU32(h + 4);
+    u32 size2 = Gear::readU32(h + 8);
 
     tag_.assign(reinterpret_cast<const char*>(h + 0x14), strnlen(reinterpret_cast<const char*>(h + 0x14), 4));
-    version_ = core::readU32(h + 0x18);
+    version_ = Gear::readU32(h + 0x18);
 
     // Bytes after the two sections are allowed: the game reads a resource by its header's sizes
     // (1,661 shipped files carry spare bytes: .oli mostly, three curves, two sound sets, two .mat)
     if (size1 != size1b || kHeaderSize + u64(size1) + size2 > bytes_.size() || size2 % 12 != 0) {
-        throw core::LoadError(core::format("%s: inconsistent resource sizes", tag_.c_str()));
+        throw Gear::LoadError(Gear::format("%s: inconsistent resource sizes", tag_.c_str()));
     }
 
     dataOffset_ = kHeaderSize;
@@ -29,12 +29,12 @@ Resource::Resource(std::vector<u8> file) : bytes_(std::move(file)) {
     const u8* refs = h + kHeaderSize + size1;
     refs_.reserve(size2 / 12);
     for (u32 i = 0; i < size2; i += 12) {
-        refs_.push_back({core::readU32(refs + i), core::readU32(refs + i + 4), core::readU32(refs + i + 8)});
+        refs_.push_back({Gear::readU32(refs + i), Gear::readU32(refs + i + 4), Gear::readU32(refs + i + 8)});
     }
 }
 
 void Resource::expectTag(const char* tag) const {
-    if (tag_ != tag) throw core::LoadError(core::format("expected %s, got %s", tag, tag_.c_str()));
+    if (tag_ != tag) throw Gear::LoadError(Gear::format("expected %s, got %s", tag, tag_.c_str()));
 }
 
 u32 Resource::keyAt(size_t dataOffset, u32 stored) const {
@@ -46,7 +46,7 @@ u32 Resource::keyAt(size_t dataOffset, u32 stored) const {
 }
 
 const u8* Reader::take(size_t n) {
-    if (n > remaining()) throw core::LoadError("read past the end of a resource section");
+    if (n > remaining()) throw Gear::LoadError("read past the end of a resource section");
     const u8* p = data_.data() + pos_;
     pos_ += n;
     return p;

@@ -14,12 +14,12 @@ namespace {
 
 // 0x845900 converts the interpolated degree channels to radians and calls
 // 0xB629A0. The EXE's row axes map directly to Mat4's three local columns.
-core::Mat4 cameraEuler(core::Vec3 degrees, core::Vec3 position) {
+Gear::Mat4 cameraEuler(Gear::Vec3 degrees, Gear::Vec3 position) {
     constexpr f32 toRadians = 0.017453292f;
     const f32 sx = std::sin(degrees.x * toRadians), cx = std::cos(degrees.x * toRadians);
     const f32 sy = std::sin(degrees.y * toRadians), cy = std::cos(degrees.y * toRadians);
     const f32 sz = std::sin(degrees.z * toRadians), cz = std::cos(degrees.z * toRadians);
-    core::Mat4 m;
+    Gear::Mat4 m;
 
     m.at(0, 0) = cy * cz;
     m.at(1, 0) = cy * sz;
@@ -96,7 +96,7 @@ void cameraOrderApply(const res::Resource& file, const EventTrackRef& track, siz
     }
 
     // 0x844ED0's base is identity for the shipped zero-flag orders.
-    core::Mat4 m = cameraEuler(current->rotationDegrees, current->position);
+    Gear::Mat4 m = cameraEuler(current->rotationDegrees, current->position);
 
     // A camera in a hierarchy (the object's +0xC) takes the order as its local position and
     // rotation (0x62F7F0, 0x62F650), in its father's space: the shelters' sleep cameras
@@ -116,7 +116,7 @@ void CameraOrderTrack::apply(EventModifier& event, size_t track, size_t cue, f32
     // The parent event and a nested CINA use the same camera serializer.
     const EventTrackRef& ref = event.component().timeline.tracks[track];
     obj::GameObject* target = event.targetObject(track);
-    if (core::debugTraces().eve && fraction < 0.02f)
+    if (Gear::debugTraces().eve && fraction < 0.02f)
         LOG_INFO("EVE camera %08X track %zu cue %zu target %08X", event.component().trackListKey, track, cue,
                  target ? target->key() : 0);
 

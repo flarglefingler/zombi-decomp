@@ -82,7 +82,7 @@ Millibel sideVolume(System& system, const SoundField::Bind& shape, u32 side, f32
 // 0x6DDF80 over a layer's binds in their sorted order for a field-space point: the first bind that holds
 // it, none (−1). `top` receives the world height of its box's top (0x6DF590 of the box's maximum, +0x7C), `fieldTop`
 // the box's own (+0x84)
-int firstHolding(const SoundWorld::Field& f, u32 layer, core::Vec3 local, int skip, f32& top, f32& fieldTop) {
+int firstHolding(const SoundWorld::Field& f, u32 layer, Gear::Vec3 local, int skip, f32& top, f32& fieldTop) {
     const SoundField::Layer& L = f.field.layers[layer];
     for (u32 idx : L.sortedBinds) {
         const SoundField::Bind* s = f.field.shapeOf(layer, L.binds[idx]);
@@ -108,11 +108,11 @@ struct Sides {
 void localSides(const SoundWorld::Field& f, u32 layer, int bind, bool second, Sides& out, int first) {
     const SoundField::Bind* shape = f.shapeAt(layer, bind);
     if (!shape) return;
-    core::Vec3 points[4];
+    Gear::Vec3 points[4];
     const int n = bindShapeSidePoints(*shape, points);
     for (int i = 0; i < n; i++) {
         // the point as the shape gives it, in this field's space (0x6DD790 takes it to the world and casts from there)
-        const core::Vec3 local = points[i];
+        const Gear::Vec3 local = points[i];
         const auto hit = castFromField(f, local);
         int found = -1;
 
@@ -184,7 +184,7 @@ void fieldListenerUpdate(SoundWorld::Field& f, const Listener& listener) {
     f.forwardLocal = mth::mulVector(f.inverse, listener.forward);
     for (Layer& st : f.layers)
         for (SoundWorld::Field::Frame& frame : st.frame)
-            for (core::Vec3& p : frame.points) p = listener.position;
+            for (Gear::Vec3& p : frame.points) p = listener.position;
 }
 
 bool fieldCandidates(SoundWorld::Field& f, GlobalSnf::Candidate (&out)[2]) {

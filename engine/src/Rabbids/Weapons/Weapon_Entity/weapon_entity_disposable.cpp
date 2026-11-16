@@ -33,7 +33,7 @@ void Weapon_Entity_Disposable::armingEnter() {
     }
 }
 
-void Weapon_Entity_Disposable::shoot(i32 index, core::Vec3 pos, core::Vec3 dir) {
+void Weapon_Entity_Disposable::shoot(i32 index, Gear::Vec3 pos, Gear::Vec3 dir) {
     Weapon_Entity::shoot(index, pos, dir);  // 0x1006B300 -> 0x10051190
     if (auto* p = dynamic_cast<Weapon_Puppet*>(puppet_)) {
         if (Puppet* main = p->puppetOfKind(0)) g_AIFunctionTable->OBJ_ControlRenderSet(main->object, 0);
@@ -62,7 +62,7 @@ void Weapon_Entity_Disposable::shootingEnter(f32 dt) {
     OBJ* source = owner_ && owner_->puppet() ? owner_->puppet()->object : owner_ ? owner_->object : nullptr;
 
     if (source) {
-        const core::Vec3 b = source->sightGet();  // vt+0x2C
+        const Gear::Vec3 b = source->sightGet();  // vt+0x2C
 
         // 0x10300540: the cosine (0 unless the lengths' product is positive), clamped, acosf, signed
         const f32 lengths = (b.x * b.x + b.y * b.y + b.z * b.z) * (a0 * a0 + a1 * a1 + a2 * a2);
@@ -79,11 +79,11 @@ void Weapon_Entity_Disposable::shootingEnter(f32 dt) {
     Weapon_Entity::shootingEnter(dt);
 }
 
-core::Vec3 Weapon_Entity_Disposable::projectileVelocity() const {
+Gear::Vec3 Weapon_Entity_Disposable::projectileVelocity() const {
     // 0x1006B3F0: the last shot's direction (+0x5BC) plus the world-space offset (+0x6C0), normalised
     // (1/√(y² + x² + z²)), times the launch speed (+0x6D8), in the DLL's operand order
 #pragma clang fp contract(off)
-    const core::Vec3 d = bulletDir();
+    const Gear::Vec3 d = bulletDir();
     const f32 x = d.x + directionOffset_.x, y = d.y + directionOffset_.y, z = d.z + directionOffset_.z;
     const f32 s = launchSpeed_;
     const f32 inv = 1.0f / std::sqrt(y * y + x * x + z * z);

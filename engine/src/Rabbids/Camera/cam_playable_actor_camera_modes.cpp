@@ -20,11 +20,11 @@ constexpr i64 kSignalThirdPerson = 9000, kSignalFirstPerson = 9001;
 
 }  // namespace
 
-void CAM_PlayableActorCamera::globalFrameSet(const core::Mat4& frame, bool setPosition) {
+void CAM_PlayableActorCamera::globalFrameSet(const Gear::Mat4& frame, bool setPosition) {
     // 0x10194570 -> 0x102FF000.
     globalAngle_ = matrixAngles(frame);
     if (setPosition && target_ && target_->puppet())
-        m_Global_Offset = core::Vec3{frame.m[12], frame.m[13], frame.m[14]} - target_->puppet()->object->posGet();
+        m_Global_Offset = Gear::Vec3{frame.m[12], frame.m[13], frame.m[14]} - target_->puppet()->object->posGet();
 }
 
 void CAM_PlayableActorCamera::firstPersonRequest(bool noBlend) {
@@ -46,7 +46,7 @@ void CAM_PlayableActorCamera::thirdPersonRequest(const CamModeParams& params) {
     request3_ = params;
 }
 
-void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
+void CAM_PlayableActorCamera::view(Gear::Mat4& m, f32 dt) {
     // vt+0x44 (0x10194DE0; the base's 0x10272340 does nothing). The view kept (+0x1F8)
     lastView_ = m;
     HumanPuppet* p = target_->puppet();  // the target's vt+0xC
@@ -89,9 +89,9 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
 
     // The view in the puppet's frame (0x1005F560, 0x10012790): the first person's kept in +0x164;
     // a third-person puppet's (kind 2) first moved by m_CamMode (thirdView), kept in +0x1A4
-    core::Mat4 pm;
+    Gear::Mat4 pm;
     p->object->matrixGetM44(&pm);  // vt+0x3C
-    const core::Mat4 inv = inverseRows(pm);
+    const Gear::Mat4 inv = inverseRows(pm);
     if (p->kind() == 1) {
         relFirst_ = mulRows(m, inv);
     } else if (p->kind() == 2) {
@@ -127,7 +127,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
         blendFrom_ = mulRows(relThird_, pm);
         m = mulRows(relFirst_, pm);
         if (blendTime_ < 1e-07f) {
-            const core::Mat4 s = blendFrom_;
+            const Gear::Mat4 s = blendFrom_;
             blendFrom_ = m;
             m = s;
         }
@@ -144,7 +144,7 @@ void CAM_PlayableActorCamera::firstPersonSet(bool noBlend) {
     // 0x10192FE0: from the identity back to the focal kept at the switch (+0x23C) over
     // m_ThirdToFirstBlendTime, by m_ThirdToFirstBlendFactor
     if (mode_ == 1) return;
-    blendStart(core::Mat4{}, m_ThirdToFirstBlendTime, savedFocal_, m_ThirdToFirstBlendFactor);
+    blendStart(Gear::Mat4{}, m_ThirdToFirstBlendTime, savedFocal_, m_ThirdToFirstBlendFactor);
     mode_ = 1;
     prevMode_ = 2;
     flag1EC_ = !noBlend;
@@ -185,7 +185,7 @@ void CAM_PlayableActorCamera::thirdPersonSet(i32 camMode) {
     if (lag) lag_[0] = lag_[1] = 0.0f;  // DAT_1039A3BC, DAT_1039A3C0
     m_ThirdToFirstBlendTime = thirdToFirstTime0_;
     m_FirstToThirdBlendTime = firstToThirdTime0_;
-    blendStart(core::Mat4{}, firstToThirdTime0_, f, m_FirstToThirdBlendFactor);
+    blendStart(Gear::Mat4{}, firstToThirdTime0_, f, m_FirstToThirdBlendFactor);
     mode_ = 2;
     prevMode_ = 1;
     flag1EC_ = false;
@@ -262,7 +262,7 @@ void CAM_PlayableActorCamera::thirdPersonSet(const CamModeParams& q) {
     }
 
     if (lag) lag_[0] = lag_[1] = 0.0f;
-    blendStart(core::Mat4{}, m_FirstToThirdBlendTime, f, m_FirstToThirdBlendFactor);
+    blendStart(Gear::Mat4{}, m_FirstToThirdBlendTime, f, m_FirstToThirdBlendFactor);
     mode_ = 2;
     prevMode_ = 1;
     flag1EC_ = !q.flag2C;
@@ -297,7 +297,7 @@ void CAM_PlayableActorCamera::deadSet(bool dead) {
         pm->loadingSounds().playItem(10, false, nullptr, 0, false, i64(0xFFFFFFFFu));
     }
 
-    if (MusicManager* mm = MusicManager::instance()) mm->play(music, 4000, 4000, core::Vec3{});
+    if (MusicManager* mm = MusicManager::instance()) mm->play(music, 4000, 4000, Gear::Vec3{});
 }
 
 }  // namespace rabbids

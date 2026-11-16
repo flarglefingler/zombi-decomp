@@ -31,24 +31,24 @@ u32 PhysicsShape::type() const {
     return 2 <= t && t <= 7 ? t - 1 : 0;
 }
 
-void PhysicsShape::setTransform(const core::Mat4& m) {
+void PhysicsShape::setTransform(const Gear::Mat4& m) {
     // 0x7A0100 -> 0x87B4A0
-    core::nanTraceCheck("PhysicsShape::setTransform", m.m, 16);
+    Gear::nanTraceCheck("PhysicsShape::setTransform", m.m, 16);
     body_.library().setShapeTransform(entry_, mot::Transform::fromMat4(m), true);
     if (mot::World* w = body_.library().world()) w->wakeBody(body_.library());
 }
 
 void PhysicsShape::setCapsuleHalfLength(f32 h) {
     // 0x736070
-    core::nanTraceCheck("PhysicsShape::setCapsuleHalfLength", &h, 1);
+    Gear::nanTraceCheck("PhysicsShape::setCapsuleHalfLength", &h, 1);
     mot::setCapsuleHalfLength(body_.library(), entry_, h);
 }
 
 void PhysicsShape::setRadius(f32 r) { mot::setSphereRadius(body_.library(), entry_, r); }
 
-void PhysicsShape::setHalfExtents(core::Vec3 h) { mot::setBoxHalfExtents(body_.library(), entry_, h); }
+void PhysicsShape::setHalfExtents(Gear::Vec3 h) { mot::setBoxHalfExtents(body_.library(), entry_, h); }
 
-bool PhysicsShape::containsPoint(core::Vec3 p) const { return body_.library().containsPoint(entry_, p); }
+bool PhysicsShape::containsPoint(Gear::Vec3 p) const { return body_.library().containsPoint(entry_, p); }
 
 void PhysicsShape::setGroup(u32 group, bool fromTable) {
     // 0x79FE10

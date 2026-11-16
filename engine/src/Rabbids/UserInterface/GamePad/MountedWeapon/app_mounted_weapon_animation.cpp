@@ -27,19 +27,19 @@ void AppMountedWeapon::bodyBlend() {
     }
 
     const auto& ai = *g_AIFunctionTable;
-    core::Mat4 local, global;
+    Gear::Mat4 local, global;
     ai.SKL_LocalGet(weapon_->skeleton_, 0x4CA613DD, &local);
     ai.SKL_GlobalGet(weapon_->skeleton_, 0x4CA613DD, &global);
-    const core::Vec3 initialWorld{weapon_->barrelWorldSight_.x, weapon_->barrelWorldSight_.y, 0};
-    const core::Vec3 currentWorld{global.at(0, 1), global.at(1, 1), 0};
+    const Gear::Vec3 initialWorld{weapon_->barrelWorldSight_.x, weapon_->barrelWorldSight_.y, 0};
+    const Gear::Vec3 currentWorld{global.at(0, 1), global.at(1, 1), 0};
     const f32 yaw = -vecAngle(initialWorld, currentWorld, {0, 0, 1});
-    const core::Vec3 initialLocal{0, weapon_->barrelSight_.y, weapon_->barrelSight_.z};
-    const core::Vec3 currentLocal{0, local.at(1, 1), local.at(2, 1)};
+    const Gear::Vec3 initialLocal{0, weapon_->barrelSight_.y, weapon_->barrelSight_.z};
+    const Gear::Vec3 currentLocal{0, local.at(1, 1), local.at(2, 1)};
     const f32 pitch = vecAngle(initialLocal, currentLocal, {1, 0, 0});
     const f32 horizontal = weapon_->maxHorizontalAngle_ * 0.017453292f;
     const f32 vertical = weapon_->maxVerticalAngle_ * -0.017453292f;
     const f32 slope = vertical / horizontal;
-    core::Vec3 a, b;
+    Gear::Vec3 a, b;
     i32 quadrant;
 
     if (-slope * yaw < pitch) {
@@ -63,15 +63,15 @@ void AppMountedWeapon::bodyBlend() {
     }
 
     std::array<f32, 5> weights{};
-    const core::Vec3 aim{yaw, pitch, 0};
-    if (core::dot(a, a) == 0 || core::dot(b, b) == 0 || core::dot(aim, aim) == 0 ||
+    const Gear::Vec3 aim{yaw, pitch, 0};
+    if (Gear::dot(a, a) == 0 || Gear::dot(b, b) == 0 || Gear::dot(aim, aim) == 0 ||
         (std::fabs(yaw / horizontal) <= 0.001f && std::fabs(pitch / vertical) <= 0.001f)) {
         weights[0] = 1;
     } else {
-        const f32 area = core::length(core::cross(a, b)) * 0.5f;
+        const f32 area = Gear::length(Gear::cross(a, b)) * 0.5f;
         if (area != 0) {
-            const f32 areaA = core::length(core::cross(a, aim)) * 0.5f;
-            const f32 areaB = core::length(core::cross(b, aim)) * 0.5f;
+            const f32 areaA = Gear::length(Gear::cross(a, aim)) * 0.5f;
+            const f32 areaB = Gear::length(Gear::cross(b, aim)) * 0.5f;
             weights[0] = (area - (areaB + areaA)) / area;
             switch (quadrant) {
                 case 1:

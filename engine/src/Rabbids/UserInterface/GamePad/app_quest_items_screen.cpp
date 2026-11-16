@@ -167,7 +167,7 @@ void APPQuestItems::update(f32 dt) {
     if (c && (!(c->touchFlags() & 8) || (manager_ && manager_->askedIs(type_)))) {
         // The menus' stick (action 0x110 in set 1), past 0.8 and the clock past 20: right, left, up,
         // down through the 5 × 3 grid, the notice 8
-        core::Vec3 stick{};
+        Gear::Vec3 stick{};
         c->menuStick(&stick);
         if (0.8f < std::sqrt(stick.y * stick.y + stick.x * stick.x + stick.z * stick.z) && 20.0f < repeat_) {
             const i32 sel = selection_;

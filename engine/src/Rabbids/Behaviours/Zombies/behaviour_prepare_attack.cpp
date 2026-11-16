@@ -53,11 +53,11 @@ void BehaviourPrepareAttack::enter(bool resumed) {
     if (resumed) target_ = nullptr;
 }
 
-bool BehaviourPrepareAttack::inAngle(core::Vec3 zombie, core::Vec3 target) const {
+bool BehaviourPrepareAttack::inAngle(Gear::Vec3 zombie, Gear::Vec3 target) const {
     // 0x100AAFA0
 #pragma clang fp contract(off)
     if (!(std::fabs(target.z - zombie.z) < height_)) return false;
-    const core::Vec3 s = actor().object->sightGet();  // vt+0x2C
+    const Gear::Vec3 s = actor().object->sightGet();  // vt+0x2C
     f32 x = target.x - zombie.x, y = target.y - zombie.y, z = 0.0f;
     if (0.0001f < std::fabs(x) || 0.0001f < std::fabs(y)) {
         const f32 k = 1.0f / std::sqrt(y * y + x * x);
@@ -90,8 +90,8 @@ i32 BehaviourPrepareAttack::update(f32 dt, bool) {
     }
 
     if (!((timer_ < window_ && alive) || decided_)) {
-        const core::Vec3 zp = a.object->posGet();
-        const core::Vec3 tp = pa->object->posGet();
+        const Gear::Vec3 zp = a.object->posGet();
+        const Gear::Vec3 tp = pa->object->posGet();
         const f32 dx = zp.x - tp.x, dy = zp.y - tp.y, dz = zp.z - tp.z;
         const bool beyond = distance_ * distance_ <= dy * dy + dx * dx + dz * dz;
         bool avoided = false;

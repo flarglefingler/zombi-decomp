@@ -242,9 +242,9 @@ bool Streamer::work() {
         Pcm& pcm = *job.second;
         try {
             auto bytes = lib_.read(job.first);
-            if (!bytes) throw core::LoadError("not in any archive");
+            if (!bytes) throw Gear::LoadError("not in any archive");
             const WaveFormat& f = pcm.format;
-            if (u64(f.dataOffset) + f.dataSize > bytes->size()) throw core::LoadError("truncated wave");
+            if (u64(f.dataOffset) + f.dataSize > bytes->size()) throw Gear::LoadError("truncated wave");
             pcm.samples.resize(f.dataSize / sizeof(i16));
             std::memcpy(pcm.samples.data(), bytes->data() + f.dataOffset, pcm.samples.size() * sizeof(i16));
             pcm.loaded.store(true, std::memory_order_release);
@@ -273,7 +273,7 @@ void Streamer::flush() {
 }
 
 void Streamer::run() {
-    core::setThreadQos(core::ThreadQos::Utility);
+    Gear::setThreadQos(Gear::ThreadQos::Utility);
     for (;;) {
         {
             std::unique_lock<std::mutex> lock(mutex_);

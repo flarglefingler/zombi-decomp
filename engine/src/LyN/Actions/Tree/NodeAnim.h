@@ -56,12 +56,12 @@ public:
     // visited once; +0xD0 the previous sample (identity from the constructor)
     bool resync = false;
     bool visited = false;
-    core::Mat4 prevMb;
+    Gear::Mat4 prevMb;
 
 private:
     // 0x6E3AA0 on the tree's skeleton: the magic box at the player's current time (identity without
     // an animation or a skeleton)
-    core::Mat4 magicBoxSampleNow() const;
+    Gear::Mat4 magicBoxSampleNow() const;
 
     // 0x7818B0: this goForward's move (+0x50) from the previous sample to the new one, which becomes
     // the previous

@@ -18,22 +18,22 @@ void PlayableActor::shakeAdd(i32 action, i32 channel, f32 duration, bool unique)
 }
 
 #pragma clang fp contract(off)
-void PlayableActor::grabNearlyShake(core::Vec3 zombiePosition) {
+void PlayableActor::grabNearlyShake(Gear::Vec3 zombiePosition) {
     // 0x100AAD90: from the player to the zombie, normalised; against the player's sight (vt+0x2C)
     // >= 0.7 is in front (1), <= -0.7 behind (2), else against its right (vt+0x24) <= 0 is the
     // left (4), the right (3); queued with -2 (the action's length) on channel 1 (0x100E31B0)
-    const core::Vec3 at = object->posGet();
+    const Gear::Vec3 at = object->posGet();
     const f32 dx = zombiePosition.x - at.x;
     const f32 dy = zombiePosition.y - at.y;
     const f32 dz = zombiePosition.z - at.z;
     const f32 inverse = 1.0f / std::sqrt(dy * dy + dx * dx + dz * dz);
-    const core::Vec3 sight = object->sightGet();
+    const Gear::Vec3 sight = object->sightGet();
     const f32 front = sight.y * inverse * dy + sight.x * inverse * dx + sight.z * inverse * dz;
     i32 action;
 
     if (-0.7f < front) {
         if (front < 0.7f) {
-            const core::Vec3 right = object->xAxisGet();
+            const Gear::Vec3 right = object->xAxisGet();
             const f32 side = right.y * inverse * dy + right.x * inverse * dx + right.z * inverse * dz;
             action = (side <= 0.0f ? 1 : 0) + 3;
         } else {

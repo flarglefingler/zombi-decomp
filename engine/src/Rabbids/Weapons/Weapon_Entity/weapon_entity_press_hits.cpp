@@ -26,9 +26,9 @@ namespace {
 
 constexpr u32 kMask = 0x50801;  // the press's rays' query mask
 constexpr f32 kMissLength = 100.0f;  // 0x42C80000: a miss's point (not +0x4AC)
-const core::Vec3 kUp{0, 0, 1};       // DAT_1035C0E8: a miss's normal
+const Gear::Vec3 kUp{0, 0, 1};       // DAT_1035C0E8: a miss's normal
 
-core::Vec3 row(const core::Mat4& m, int r) { return {m.m[r * 4], m.m[r * 4 + 1], m.m[r * 4 + 2]}; }
+Gear::Vec3 row(const Gear::Mat4& m, int r) { return {m.m[r * 4], m.m[r * 4 + 1], m.m[r * 4 + 2]}; }
 
 std::vector<Weapon_Entity::Press>& presses() {
     static std::vector<Weapon_Entity::Press> p;
@@ -40,7 +40,7 @@ i32 roundHalfAway(f32 x) { return i32(x <= 0.0f ? x - 0.5f : x + 0.5f); }
 
 // 0x10050600 on a hit's body-part list: the record's flags (1 | kind << 1 | part << 3, the bit 0
 // `one`), material, normal, count (a bullet's order) and position (the offset from its body)
-DamageInfoBodyPart bodyPart(u8 kind, u8 part, u32 material, core::Vec3 normal, i32 count, bool one, core::Vec3 offset) {
+DamageInfoBodyPart bodyPart(u8 kind, u8 part, u32 material, Gear::Vec3 normal, i32 count, bool one, Gear::Vec3 offset) {
     DamageInfoBodyPart p;
     p.flags = DamageInfoBodyPart::flagsOf(kind, part, one);
     p.material = material;
@@ -62,7 +62,7 @@ Entity* hitEntity(OBJ* o) {
     return nullptr;
 }
 
-void Weapon_Entity::dispersion(core::Vec3 point, core::Vec3& dir, core::Vec3 up) {
+void Weapon_Entity::dispersion(Gear::Vec3 point, Gear::Vec3& dir, Gear::Vec3 up) {
     // 0x10057530: the half-angle (+0x5CC) the move's or the idle's opening angle, times
     // m_Precision_Automatic_ShootContinue at the precision's x (+0x5E0) when it has one; (+0x628,
     // tan of it times the view's components by the aim point's offset: no reader, not kept); `dir`
@@ -74,7 +74,7 @@ void Weapon_Entity::dispersion(core::Vec3 point, core::Vec3& dir, core::Vec3 up)
                       ? g_AIFunctionTable->MTH_FloatCurve(m_Precision_Automatic_ShootContinue, automaticPrecisionX_)
                       : 1.0f;
     openingAngle_ = (moving_ ? openingAngleMove_ : openingAngleIdle_) * k;
-    const core::Vec3 first = dir;
+    const Gear::Vec3 first = dir;
     const f32 a = openingAngle_ * 0.017453292f;
     press_.angle = openingAngle_;
     press_.tilt = g_zd_RandomTable.next();
@@ -96,10 +96,10 @@ void Weapon_Entity::pressHits(i32 index, WeaponHits& hits) {
 
     // The aim ray: from the aim matrix's origin (+0x544) along its view (+0x524) × +0x4AC, one hit;
     // its point (+0x61C), or 100 m along the view
-    const core::Vec3 o = row(aim_, 3), f = row(aim_, 1), r = row(aim_, 0), u = row(aim_, 2);
+    const Gear::Vec3 o = row(aim_, 3), f = row(aim_, 1), r = row(aim_, 0), u = row(aim_, 2);
     physics::QueryParams* params = phys.queryParamsNew();
     physics::Ray* ray = phys.rayNew();
-    const core::Vec3 aimDelta{f.x * distanceMax_, f.y * distanceMax_, f.z * distanceMax_};
+    const Gear::Vec3 aimDelta{f.x * distanceMax_, f.y * distanceMax_, f.z * distanceMax_};
 
     ray->set(&o, &aimDelta);
     params->queryMaskSet(kMask, 0);
@@ -113,7 +113,7 @@ void Weapon_Entity::pressHits(i32 index, WeaponHits& hits) {
         aimPoint_ = {o.x + f.x * kMissLength, o.y + f.y * kMissLength, o.z + f.z * kMissLength};
     else
         aimPoint_ = aimResult->hitGet(0)->position;
-    core::Vec3 dir = f;
+    Gear::Vec3 dir = f;
     dispersion(aimPoint_, dir, u);
     press_.origin = o;
     press_.aim = f;
@@ -127,7 +127,7 @@ void Weapon_Entity::pressHits(i32 index, WeaponHits& hits) {
     bool entityHit = false;  // the statistics' (local_5)
 
     for (u32 projectile = 0; projectile < m_ProjectileCount_ByShot; projectile++) {
-        core::Vec3 d = dir;
+        Gear::Vec3 d = dir;
 
         // A pellet with its own offset (m_Dispersion_Offset; the shotguns'): its x and y each drawn
         // within ± m_Dispersion_HitPoint_Offset, along the aim's X and Z × m_Dispersion_Factor
@@ -135,7 +135,7 @@ void Weapon_Entity::pressHits(i32 index, WeaponHits& hits) {
         // +0x430 can be had and +0x434 on; or any type with the upgrade forced, +0x3D4: 0x10057B37),
         // normalised twice (through the origin and back, as the DLL does)
         if (projectile < m_Dispersion_Offset.size()) {
-            const core::Vec3& off = m_Dispersion_Offset[projectile];
+            const Gear::Vec3& off = m_Dispersion_Offset[projectile];
             const f32 h = m_Dispersion_HitPoint_Offset;
             const f32 x0 = off.x - h, y0 = off.y - h;
             const f32 fx = ((off.x + h) - x0) * g_zd_RandomTable.next() + x0;
@@ -148,14 +148,14 @@ void Weapon_Entity::pressHits(i32 index, WeaponHits& hits) {
             const f32 vy = dir.y + r.y * fx * k + u.y * fy * k;
             const f32 vz = dir.z + r.z * fx * k + u.z * fy * k;
             const f32 inv = 1.0f / std::sqrt(vy * vy + vx * vx + vz * vz);
-            const core::Vec3 w{(vx * inv + o.x) - o.x, (vy * inv + o.y) - o.y, (vz * inv + o.z) - o.z};
+            const Gear::Vec3 w{(vx * inv + o.x) - o.x, (vy * inv + o.y) - o.y, (vz * inv + o.z) - o.z};
             const f32 inv2 = 1.0f / std::sqrt(w.x * w.x + w.y * w.y + w.z * w.z);
 
             d = {w.x * inv2, w.y * inv2, w.z * inv2};
         }
 
         // The bullet's ray: O → O + d × +0x4AC, round(+0x6B8) × 3 hits at most
-        const core::Vec3 delta{d.x * distanceMax_, d.y * distanceMax_, d.z * distanceMax_};
+        const Gear::Vec3 delta{d.x * distanceMax_, d.y * distanceMax_, d.z * distanceMax_};
         bulletRay->set(&o, &delta);
         bulletParams->queryMaskSet(kMask, 0);
         if (holderObject_) bulletParams->ignoreObject(holderObject_);
@@ -194,7 +194,7 @@ void Weapon_Entity::pressHits(i32 index, WeaponHits& hits) {
         f32 cost = 0.0f;
         for (i32 k = 0; k < count; k++) {
             const physics::CastHit* hit = result->hitGet(k);
-            const core::Vec3 pos = hit->position;
+            const Gear::Vec3 pos = hit->position;
             OBJ* obj = hit->objectGet();
 
             if (std::find(objects.begin(), objects.end(), obj) != objects.end()) continue;
@@ -208,7 +208,7 @@ void Weapon_Entity::pressHits(i32 index, WeaponHits& hits) {
             cost = c + cost;
             count -= roundHalfAway(std::fabs(c));
             if (penetratingPower_ <= cost) count = 0;
-            const core::Vec3 normal = hit->normal;
+            const Gear::Vec3 normal = hit->normal;
             Entity* entity = hitEntity(obj);
             if (!obj || ai.OBJ_IsDying(obj) != 0) {
                 // No object, or a dying one: an environment record {0xFF, the point, the normal, nth}
@@ -225,12 +225,12 @@ void Weapon_Entity::pressHits(i32 index, WeaponHits& hits) {
             // null; a hit without one here gets a null offset
             const u8 kind = hit->bodyKindGet(), part = hit->shapePartGet();
             const u32 material = hit->materialGet();
-            core::Vec3 bp = pos;
+            Gear::Vec3 bp = pos;
 
             if (MDF* motion = ai.OBJ_MDFGet(obj, 0x44, kind))
                 if (physics::Entity* e = phys.entityGet(motion))
                     if (physics::Body* b = e->bodyGet(part)) b->positionGet(&bp);
-            const core::Vec3 offset{pos.x - bp.x, pos.y - bp.y, pos.z - bp.z};
+            const Gear::Vec3 offset{pos.x - bp.x, pos.y - bp.y, pos.z - bp.z};
 
             // A plain zombie (a rabbids::BunnyActor, class 0xDDE20F06, without its specials' fields
             // +0xD26, +0x478, +0x4F8, +0xCD8, +0xCEC, +0xD24, tested inline at 0x100581F0) hit on
@@ -265,7 +265,7 @@ void Weapon_Entity::pressHits(i32 index, WeaponHits& hits) {
             // that kind (a new entry; a listed one tests for a skeleton instead, class 6 index 0)
             const bool has = listed ? ai.OBJ_MDFGet(obj, 6, 0) != nullptr : ai.OBJ_MDFGet(obj, 0x44, kind) != nullptr;
             entry->parts.push_back(has ? bodyPart(kind, part, material, normal, nth, true, offset)
-                                       : bodyPart(0, 0, 0xFFFFFFFFu, normal, nth, false, core::Vec3{}));
+                                       : bodyPart(0, 0, 0xFFFFFFFFu, normal, nth, false, Gear::Vec3{}));
         }
     }
 

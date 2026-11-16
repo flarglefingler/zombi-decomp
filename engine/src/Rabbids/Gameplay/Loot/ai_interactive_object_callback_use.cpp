@@ -36,8 +36,8 @@ Puppet* playerPuppet(const Player* p) {
 }
 
 // 0x1019A150: a player's actor's position. [I] Without an actor, zero (as door.cpp's)
-core::Vec3 playerPosition(const Player* p) {
-    return p && p->actor && p->actor->object ? p->actor->object->posGet() : core::Vec3{};
+Gear::Vec3 playerPosition(const Player* p) {
+    return p && p->actor && p->actor->object ? p->actor->object->posGet() : Gear::Vec3{};
 }
 
 // The DRC manager's 0x102AC010: its backpack (+0x6D9) or the game flags' bit 6 (T18: 0)
@@ -75,10 +75,10 @@ bool AI_InteractiveObjectCallback::enterLastTest(Player* player) {
     if (!body(m_lootType)) return true;
     BunnyActor* bunny = instanceOf<BunnyActor>(object);
     if (!bunny || !player) return true;
-    const core::Vec3 p = playerPosition(player);
-    const core::Vec3 b = bunny->object->posGet();
-    const core::Vec3 origin{b.x, b.y, b.z + 0.5f};
-    const core::Vec3 delta{p.x - b.x, p.y - b.y, p.z - b.z};
+    const Gear::Vec3 p = playerPosition(player);
+    const Gear::Vec3 b = bunny->object->posGet();
+    const Gear::Vec3 origin{b.x, b.y, b.z + 0.5f};
+    const Gear::Vec3 delta{p.x - b.x, p.y - b.y, p.z - b.z};
     physics::Interface& phys = *g_physics_Interface;
     physics::QueryParams* params = phys.queryParamsNew();  // vt+0xF4
     physics::Ray* ray = phys.rayNew();                     // vt+0xBC

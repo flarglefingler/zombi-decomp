@@ -19,8 +19,8 @@ void DRCManager::jam(OBJ* source, i32 mask) {
     else if (u32(mask) != jamMask_)
         jamMask_ = 3;
     if (!source || !player_ || !player_->actor) return;  // ([I] the DLL reads the game player's actor without a test)
-    const core::Vec3 s = source->posGet();
-    const core::Vec3 p = player_->actor->object->posGet();
+    const Gear::Vec3 s = source->posGet();
+    const Gear::Vec3 p = player_->actor->object->posGet();
     const bool kept = jamSource_ && g_AIFunctionTable->SCR_ObjRefResolve(jamSource_);
     const f32 d = std::sqrt((p.y - s.y) * (p.y - s.y) + (p.x - s.x) * (p.x - s.x) + (p.z - s.z) * (p.z - s.z));
 

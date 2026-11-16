@@ -56,16 +56,16 @@ void HumanPuppetFPS::handIk() {
     // The five owner matrices (0x10273E90), the arm solved toward the target (0x10011820), then
     // the three joints' locals against the one before them (the inverse 0x1005F560, the product
     // 0x10012790); the hand takes the target's own frame
-    const core::Mat4 shoulder = boneOrIdentity(bones->shoulder);
-    core::Mat4 arm = boneOrIdentity(bones->arm);
-    core::Mat4 foreArm = boneOrIdentity(bones->foreArm);
-    core::Mat4 hand = boneOrIdentity(bones->hand);
-    const core::Mat4 target = boneOrIdentity(bones->target);
+    const Gear::Mat4 shoulder = boneOrIdentity(bones->shoulder);
+    Gear::Mat4 arm = boneOrIdentity(bones->arm);
+    Gear::Mat4 foreArm = boneOrIdentity(bones->foreArm);
+    Gear::Mat4 hand = boneOrIdentity(bones->hand);
+    const Gear::Mat4 target = boneOrIdentity(bones->target);
 
     armSolve(arm, foreArm, hand, target);
-    const core::Mat4 armLocal = mulRows(arm, inverseRows(shoulder));
-    const core::Mat4 foreArmLocal = mulRows(foreArm, inverseRows(arm));
-    const core::Mat4 handLocal = mulRows(target, inverseRows(foreArm));
+    const Gear::Mat4 armLocal = mulRows(arm, inverseRows(shoulder));
+    const Gear::Mat4 foreArmLocal = mulRows(foreArm, inverseRows(arm));
+    const Gear::Mat4 handLocal = mulRows(target, inverseRows(foreArm));
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
 
     ai.SKL_LocalSet(skeleton_, key(bones->arm), &armLocal);
@@ -73,7 +73,7 @@ void HumanPuppetFPS::handIk() {
     ai.SKL_LocalSet(skeleton_, key(bones->hand), &handLocal);
 
     // (the tools' check: the hand now sits on the target's frame)
-    const core::Mat4 now = boneOrIdentity(bones->hand);
+    const Gear::Mat4 now = boneOrIdentity(bones->hand);
     const f32 dx = now.m[12] - target.m[12], dy = now.m[13] - target.m[13], dz = now.m[14] - target.m[14];
     handIkGap_ = std::sqrt((dx * dx + dy * dy) + dz * dz);
     handIkRuns_++;

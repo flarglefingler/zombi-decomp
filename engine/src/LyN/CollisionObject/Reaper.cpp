@@ -6,7 +6,7 @@
 
 namespace cob {
 
-using core::Vec3;
+using Gear::Vec3;
 
 namespace {
 

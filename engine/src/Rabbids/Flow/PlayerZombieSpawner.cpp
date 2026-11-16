@@ -114,7 +114,7 @@ void PlayerZombieSpawner::ready(Entity* entity) {
         universe && flow ? universe->saves().lastZombieForMap(flow->mapId()) : nullptr;
 
     if (!entity || !record) return;
-    const core::Vec3 sight = object ? object->sightGet() : core::Vec3{1, 0, 0};
+    const Gear::Vec3 sight = object ? object->sightGet() : Gear::Vec3{1, 0, 0};
     entity->spawn(record->position, sight, true, true);
     zombie_ = dynamic_cast<BunnyActor*>(entity);
     if (!zombie_) return;

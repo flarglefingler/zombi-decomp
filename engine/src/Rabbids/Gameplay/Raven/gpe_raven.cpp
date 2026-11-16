@@ -121,7 +121,7 @@ void GPE_Raven::update(f32 dt) {
     ScannerPickable::update(dt);
     deathUpdate(dt);
     pickup_.rangeSet(30);
-    pickup_.pointSet(object->posGet() + core::Vec3{0, 0, 0.2f});
+    pickup_.pointSet(object->posGet() + Gear::Vec3{0, 0, 0.2f});
     pickup_.enable(dead_);
 }
 

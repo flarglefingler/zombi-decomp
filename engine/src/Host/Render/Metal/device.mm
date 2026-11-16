@@ -12,7 +12,7 @@ id<MTLLibrary> Renderer::Impl::shaderLibrary(const char* file) {
         id<MTLLibrary> lib = [device newLibraryWithURL:url error:&error];
 
         if (!lib)
-            throw core::LoadError(core::format("shader library %s: %s", file, error.localizedDescription.UTF8String));
+            throw Gear::LoadError(Gear::format("shader library %s: %s", file, error.localizedDescription.UTF8String));
         it = shaderLibraries.emplace(file, lib).first;
     }
 
@@ -21,7 +21,7 @@ id<MTLLibrary> Renderer::Impl::shaderLibrary(const char* file) {
 
 id<MTLFunction> Renderer::Impl::fn(const char* file, const char* name) {
     id<MTLFunction> f = [shaderLibrary(file) newFunctionWithName:@(name)];
-    if (!f) throw core::LoadError(core::format("shader library %s has no function %s", file, name));
+    if (!f) throw Gear::LoadError(Gear::format("shader library %s has no function %s", file, name));
     return f;
 }
 
@@ -29,8 +29,8 @@ id<MTLComputePipelineState> Renderer::Impl::makeCompute(id<MTLFunction> f) {
     NSError* error = nil;
     id<MTLComputePipelineState> p = [device newComputePipelineStateWithFunction:f error:&error];
     if (!p)
-        throw core::LoadError(
-            core::format("pipeline %s: %s", f.name.UTF8String, error.localizedDescription.UTF8String));
+        throw Gear::LoadError(
+            Gear::format("pipeline %s: %s", f.name.UTF8String, error.localizedDescription.UTF8String));
 
     return p;
 }
@@ -59,7 +59,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makePipeline(id<MTLFunction> vs, id<M
     NSError* error = nil;
     id<MTLRenderPipelineState> p = [device newRenderPipelineStateWithDescriptor:pd error:&error];
     if (!p)
-        throw core::LoadError(core::format("pipeline %s/%s: %s", vs.name.UTF8String, fs ? fs.name.UTF8String : "-",
+        throw Gear::LoadError(Gear::format("pipeline %s/%s: %s", vs.name.UTF8String, fs ? fs.name.UTF8String : "-",
                                            error.localizedDescription.UTF8String));
 
     return p;
@@ -105,7 +105,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makeDecalPipeline(id<MTLFunction> vs,
     pd.stencilAttachmentPixelFormat = kStencilFormat;  // drawn in the G-buffer pass
     NSError* error = nil;
     id<MTLRenderPipelineState> p = [device newRenderPipelineStateWithDescriptor:pd error:&error];
-    if (!p) throw core::LoadError(core::format("decal pipeline: %s", error.localizedDescription.UTF8String));
+    if (!p) throw Gear::LoadError(Gear::format("decal pipeline: %s", error.localizedDescription.UTF8String));
 
     return p;
 }
@@ -137,7 +137,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makeSfxPipeline(id<MTLFunction> vs, i
     NSError* error = nil;
     id<MTLRenderPipelineState> p = [device newRenderPipelineStateWithDescriptor:pd error:&error];
     if (!p)
-        throw core::LoadError(core::format("pipeline %s/%s: %s", vs.name.UTF8String, fs.name.UTF8String,
+        throw Gear::LoadError(Gear::format("pipeline %s/%s: %s", vs.name.UTF8String, fs.name.UTF8String,
                                            error.localizedDescription.UTF8String));
 
     return p;
@@ -296,7 +296,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         NSError* error = nil;
         remanenceBlend = [device newRenderPipelineStateWithDescriptor:pd error:&error];
         if (!remanenceBlend)
-            throw core::LoadError(std::string("remanence pipeline: ") + error.localizedDescription.UTF8String);
+            throw Gear::LoadError(std::string("remanence pipeline: ") + error.localizedDescription.UTF8String);
     }
 
     aaPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_EdgeSmooth"), {kHdrFormat}, noDepth, nil);
@@ -333,7 +333,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
             smogObjectsPass = [device newRenderPipelineStateWithDescriptor:sd error:&error];
         }
 
-        if (!fogPass) throw core::LoadError(std::string("fog pipeline: ") + error.localizedDescription.UTF8String);
+        if (!fogPass) throw Gear::LoadError(std::string("fog pipeline: ") + error.localizedDescription.UTF8String);
     }
 
     postPassHdr = makePipeline(quad, fn("postprocess/postprocess_main", "PS_Main"), {kHdrFormat}, noDepth, nil);
@@ -365,14 +365,14 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         c.destinationAlphaBlendFactor = MTLBlendFactorOne;
         NSError* error = nil;
         flarePass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
-        if (!flarePass) throw core::LoadError(std::string("flare pipeline: ") + error.localizedDescription.UTF8String);
+        if (!flarePass) throw Gear::LoadError(std::string("flare pipeline: ") + error.localizedDescription.UTF8String);
         MTLRenderPipelineDescriptor* qd = [MTLRenderPipelineDescriptor new];
         qd.vertexFunction = fn("lighting/lensFlare", "VS_3D");
         qd.fragmentFunction = fn("lighting/lensFlare", "PS_LensFlare_OcclQuery");
         qd.depthAttachmentPixelFormat = kDepthFormatMtl();
         flareQueryPass = [device newRenderPipelineStateWithDescriptor:qd error:&error];
         if (!flareQueryPass)
-            throw core::LoadError(std::string("flare query pipeline: ") + error.localizedDescription.UTF8String);
+            throw Gear::LoadError(std::string("flare query pipeline: ") + error.localizedDescription.UTF8String);
         flareVisibilityPass = makeCompute(fn("zd/lighting/lensFlare", "cs_flare_visibility"));
         dirtRestorePass = makeCompute(fn("zd/lighting/lensFlare", "cs_restore_lens_dirt"));
     }
@@ -491,7 +491,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                 NSError* error = nil;
                 postProcessMaskDraw[skinned][state] = [device newRenderPipelineStateWithDescriptor:pd error:&error];
                 if (!postProcessMaskDraw[skinned][state])
-                    throw core::LoadError(std::string("post-process mask pipeline: ") +
+                    throw Gear::LoadError(std::string("post-process mask pipeline: ") +
                                           error.localizedDescription.UTF8String);
             }
         }
@@ -541,7 +541,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         c.destinationAlphaBlendFactor = MTLBlendFactorOne;
         NSError* error = nil;
         shaftPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
-        if (!shaftPass) throw core::LoadError(std::string("shaft pipeline: ") + error.localizedDescription.UTF8String);
+        if (!shaftPass) throw Gear::LoadError(std::string("shaft pipeline: ") + error.localizedDescription.UTF8String);
         shaftBlurH = makePipeline(quad, fn("lighting/lightShaft", "ps_Main_ShaftBlur"), {MTLPixelFormatRGBA8Unorm},
                                   noDepth, nil);
         shaftBlurV = makePipeline(quad, fn("lighting/lightShaft", "ps_Main_ShaftBlur"), {MTLPixelFormatRGB10A2Unorm},

@@ -162,15 +162,15 @@ void Door::openingEnter() {
         for (i64 i = 0; i < n && i < 8; i++) {
             const BaseEnemy_Puppet* enemy = instanceOf<BaseEnemy_Puppet>(found[i]);
             if (!enemy) continue;
-            const core::Vec3 y = object->sightGet();  // vt+0x2C
+            const Gear::Vec3 y = object->sightGet();  // vt+0x2C
             const f32 k = -direction_;
-            const core::Vec3 swing{y.x * k, y.y * k, y.z * k};
-            const core::Vec3 e = enemy->object->posGet(), d = object->posGet();
-            const core::Vec3 off{e.x - d.x, e.y - d.y, e.z - d.z};
+            const Gear::Vec3 swing{y.x * k, y.y * k, y.z * k};
+            const Gear::Vec3 e = enemy->object->posGet(), d = object->posGet();
+            const Gear::Vec3 off{e.x - d.x, e.y - d.y, e.z - d.z};
 
             if (!(0.0f < off.x * swing.x + off.y * swing.y + off.z * swing.z)) continue;
             MDF* target = ai.OBJ_MdfByRankGet(found[i], 0);
-            const core::Vec3 at{e.x, e.y, e.z + 1.2f};
+            const Gear::Vec3 at{e.x, e.y, e.z + 1.2f};
             pafMessageSend(target, 0x8020, off, 0.0f, 40.0f, this, at, 6, 0, 0, DamageInfoBodyPart{}, nullptr);
         }
     }
@@ -189,7 +189,7 @@ void Door::openingUpdate(f32 dt) {
     smashDelayUpdate(dt);  // 0x10156EA0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (m_OpeningType == 0) {
-        core::Vec3 y = object->sightGet();  // vt+0x2C
+        Gear::Vec3 y = object->sightGet();  // vt+0x2C
         const f32 angle = m_RotationAngle;
         f32 step = 0;  // the turn this frame (rad), before the direction
 
@@ -223,8 +223,8 @@ void Door::openingUpdate(f32 dt) {
                 const HumanPuppet* human = instanceOf<HumanPuppet>(found[i]);
                 if (!human) continue;
                 MDF* target = ai.OBJ_MdfByRankGet(found[i], 0);
-                const core::Vec3 h = human->object->posGet(), d = object->posGet();
-                const core::Vec3 off{h.x - d.x, h.y - d.y, h.z - d.z};
+                const Gear::Vec3 h = human->object->posGet(), d = object->posGet();
+                const Gear::Vec3 off{h.x - d.x, h.y - d.y, h.z - d.z};
 
                 pafMessageSend(target, 0x8020, off, damageToPlayer_, 0.0f, this, d, -1, 0, 0, DamageInfoBodyPart{},
                                nullptr);
@@ -232,12 +232,12 @@ void Door::openingUpdate(f32 dt) {
             }
         }
 
-        const core::Vec3 turnedY = rotateCW(y, direction_ * step, axis_);  // 0x103016D0
+        const Gear::Vec3 turnedY = rotateCW(y, direction_ * step, axis_);  // 0x103016D0
         object->sightBankingSet(&turnedY, &axis_);                        // vt+0x30
         y = object->sightGet();
         const f32 now = vecAngle(y, initSight_, axis_);
         if (std::fabs(m_RotationAngle * kDegToRad) <= std::fabs(now)) {
-            const core::Vec3& open = direction_ != -1.0f ? openSightPlus_ : openSightMinus_;
+            const Gear::Vec3& open = direction_ != -1.0f ? openSightPlus_ : openSightMinus_;
             object->sightBankingSet(&open, &axis_);
             machine_.post(kIsOpened);  // 0x100144C0
             sounds_.trackedStop();
@@ -251,11 +251,11 @@ void Door::openingUpdate(f32 dt) {
     if (m_OpeningType != 1) return;
 
     // A translation: along m_TranslateDirection, at the curve's speed by the fraction moved
-    const core::Vec3 d = translateDirection();
-    core::Vec3 init;
+    const Gear::Vec3 d = translateDirection();
+    Gear::Vec3 init;
     ai.OBJ_PosInitGet(object, &init);
     if (!(0.0f < m_TranslateMove)) return;
-    const core::Vec3 p = object->posGet();
+    const Gear::Vec3 p = object->posGet();
     const f32 m = m_TranslateMove;
     const f32 dz2 = (p.z - init.z) * (p.z - init.z);
     const f32 moved = std::sqrt((p.y - init.y) * (p.y - init.y) + (p.x - init.x) * (p.x - init.x) + dz2);
@@ -264,8 +264,8 @@ void Door::openingUpdate(f32 dt) {
 
     if (r <= 1.0f) {
         const f32 speed = ai.MTH_FloatCurve(m_TranslateCurveSpeed, r) * dt;
-        const core::Vec3 q = object->posGet();
-        const core::Vec3 to{d.x * speed + q.x, q.y + d.y * speed, q.z + d.z * speed};
+        const Gear::Vec3 q = object->posGet();
+        const Gear::Vec3 to{d.x * speed + q.x, q.y + d.y * speed, q.z + d.z * speed};
 
         object->posSet(&to);  // vt+0x1C
         return;
@@ -301,7 +301,7 @@ void Door::closingUpdate(f32 dt) {
     // 0x10154080
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (m_OpeningType == 0) {
-        core::Vec3 y = object->sightGet();
+        Gear::Vec3 y = object->sightGet();
         f32 step = 0;
         if (m_RotationType == 0) {
             const f32 a = vecAngle(y, initSight_, axis_);
@@ -315,7 +315,7 @@ void Door::closingUpdate(f32 dt) {
         f32 sign = -1.0f;
         if (0.0f < vecAngle(initSight_, y, axis_)) sign = 1.0f;
         if (fastClose_) step = step * 4.0f;
-        const core::Vec3 turnedY = rotateCW(y, sign * step, axis_);
+        const Gear::Vec3 turnedY = rotateCW(y, sign * step, axis_);
         object->sightBankingSet(&turnedY, &axis_);
         y = object->sightGet();
         const f32 now = vecAngle(y, initSight_, axis_);
@@ -334,25 +334,25 @@ void Door::closingUpdate(f32 dt) {
     if (m_OpeningType != 1) return;
 
     // A translation back, the fast close ×4 too
-    const core::Vec3 d = translateDirection();
-    core::Vec3 init;
+    const Gear::Vec3 d = translateDirection();
+    Gear::Vec3 init;
     ai.OBJ_PosInitGet(object, &init);
     const f32 m = m_TranslateMove;
     if (!(0.0f < m)) return;
-    const core::Vec3 end{init.x + d.x * m, init.y + d.y * m, init.z + d.z * m};
-    const core::Vec3 p = object->posGet();
+    const Gear::Vec3 end{init.x + d.x * m, init.y + d.y * m, init.z + d.z * m};
+    const Gear::Vec3 p = object->posGet();
     const f32 ex = p.x - end.x;
     const f32 dz2 = (p.z - end.z) * (p.z - end.z);
     const f32 moved = std::sqrt((p.y - end.y) * (p.y - end.y) + ex * ex + dz2);
-    const core::Vec3 back{d.x * m * -1.0f, d.y * m * -1.0f, d.z * m * -1.0f};
+    const Gear::Vec3 back{d.x * m * -1.0f, d.y * m * -1.0f, d.z * m * -1.0f};
     const f32 full = std::sqrt(back.y * back.y + back.x * back.x + back.z * back.z);
     const f32 r = moved / full;
 
     if (r <= 1.0f) {
         f32 speed = ai.MTH_FloatCurve(m_TranslateCurveSpeed, r) * dt;
         if (fastClose_) speed = speed * 4.0f;
-        const core::Vec3 q = object->posGet();
-        const core::Vec3 to{d.x * speed * -1.0f + q.x, q.y + d.y * speed * -1.0f, q.z + d.z * speed * -1.0f};
+        const Gear::Vec3 q = object->posGet();
+        const Gear::Vec3 to{d.x * speed * -1.0f + q.x, q.y + d.y * speed * -1.0f, q.z + d.z * speed * -1.0f};
         object->posSet(&to);
 
         return;

@@ -25,7 +25,7 @@ struct Prop {
     motion::PhysicsBody* body = nullptr;
 };
 
-Prop makeProp(const char* name, core::Vec3 half, core::Vec3 at, bool ignore, u64 queryFlags) {
+Prop makeProp(const char* name, Gear::Vec3 half, Gear::Vec3 at, bool ignore, u64 queryFlags) {
     Prop p;
     p.entity = std::make_unique<motion::PhysicsEntity>(name, 0);
     auto library = std::make_unique<mot::RigidBody>();
@@ -60,7 +60,7 @@ int motionIgnoreCheck() {
     motion::PhysicsWorld& world = physics.world(0);
     world.library().setGravity({0, 0, 0});
     const f32 dt = 1.0f / 60.0f;
-    const core::Vec3 half{0.5f, 0.5f, 0.5f}, small{0.4f, 0.4f, 0.4f};
+    const Gear::Vec3 half{0.5f, 0.5f, 0.5f}, small{0.4f, 0.4f, 0.4f};
     constexpr u64 kQuery = 0x1000;
 
     // A door body released while a zombie's body overlaps it: keyframed, then dynamic. The zombie's
@@ -79,7 +79,7 @@ int motionIgnoreCheck() {
         // While it overlaps, no contact between them: the door isn't pushed
         world.step(dt);
         world.step(dt);
-        const core::Vec3 doorV = door.body->linearVelocity();
+        const Gear::Vec3 doorV = door.body->linearVelocity();
         expect("overlapping, the door isn't pushed (v = 0)", std::fabs(doorV.x) < 1e-6f && std::fabs(doorV.y) < 1e-6f);
 
         // The post-frame's re-test lets the pair go once the zombie's box has cleared the door's

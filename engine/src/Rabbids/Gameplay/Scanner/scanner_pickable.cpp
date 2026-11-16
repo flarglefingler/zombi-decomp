@@ -167,11 +167,11 @@ void ScannerPickable::focusRelease() {
     focused_ = false;
 }
 
-core::Vec3 ScannerPickable::point(bool local, const core::Vec3& from) const {
+Gear::Vec3 ScannerPickable::point(bool local, const Gear::Vec3& from) const {
     // 0x101E0000
 #pragma clang fp contract(off)
-    const core::Vec3& o = m_TvMarkerLocalOffset;
-    const core::Vec3 x = object->xAxisGet(), y = object->sightGet(), p = object->posGet();
+    const Gear::Vec3& o = m_TvMarkerLocalOffset;
+    const Gear::Vec3 x = object->xAxisGet(), y = object->sightGet(), p = object->posGet();
     if (local && 0.01f < std::sqrt(o.x * o.x + o.y * o.y + o.z * o.z)) {
         return {p.x + x.x * o.x + y.x * o.y, p.y + x.y * o.x + y.y * o.y, p.z + o.z + x.z * o.x + y.z * o.y};
     }

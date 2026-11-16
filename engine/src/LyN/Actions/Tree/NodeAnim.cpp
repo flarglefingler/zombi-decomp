@@ -152,14 +152,14 @@ f32 NodeAnim::advance(f32 d) {
     return left;
 }
 
-core::Mat4 NodeAnim::magicBoxSampleNow() const {
-    if (!trl || !trl->hasAnimation() || !tree || !tree->skeleton) return core::Mat4{};
+Gear::Mat4 NodeAnim::magicBoxSampleNow() const {
+    if (!trl || !trl->hasAnimation() || !tree || !tree->skeleton) return Gear::Mat4{};
     return magicBoxSample(trl->animation(), *tree->skeleton, playTime);
 }
 
 void NodeAnim::magicBoxMove() {
     // 0x7818B0 (after every advance, even of 0)
-    const core::Mat4 now = magicBoxSampleNow();
+    const Gear::Mat4 now = magicBoxSampleNow();
     mb = magicBoxDelta(prevMb, now);
     prevMb = now;
 }
@@ -176,7 +176,7 @@ f32 NodeAnim::goForward(f32 dt, u32 goFlags) {
     // 0x781FE0: the advance is cut at the range's end, the rest returned. The magic box's move is
     // the identity until the advance; before it, after a jump in time, the previous sample is taken
     // at the current time (then the wait for the skeleton's job)
-    mb = core::Mat4{};
+    mb = Gear::Mat4{};
     if (frozenFor(goFlags) || !trl) return 0.0f;
     signalsCarry();
     if (resync) {
@@ -199,7 +199,7 @@ f32 NodeAnim::goForward(f32 dt, u32 goFlags) {
 
 f32 NodeAnim::goForwardRatio(f32 dRatio, u32 goFlags) {
     // 0x7821E0: the same by ratio, the time advancing by the total play time × dRatio × speed
-    mb = core::Mat4{};
+    mb = Gear::Mat4{};
     if (frozenFor(goFlags) || !trl) return 0.0f;
     signalsCarry();
     if (resync) {

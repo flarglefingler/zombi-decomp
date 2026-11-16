@@ -19,8 +19,8 @@ class Entity;
 // bullet's ray met before it (0x100576E0; 1 for a miss and for the melee hits)
 struct HitEnvironment {
     u8 material = 0;      // +0
-    core::Vec3 position;  // +4
-    core::Vec3 normal;    // +0x10
+    Gear::Vec3 position;  // +4
+    Gear::Vec3 normal;    // +0x10
     i32 order = 0;        // +0x1C
 };
 
@@ -47,9 +47,9 @@ Entity* hitEntity(OBJ* object);
 struct WeaponPafRecord {
     Entity* entity = nullptr;  // +0
     DamageInfoBodyPart part;       // +8
-    core::Vec3 position;       // +0x2C
+    Gear::Vec3 position;       // +0x2C
     f32 distance = 0;          // +0x38
-    core::Vec3 normal;         // +0x3C
+    Gear::Vec3 normal;         // +0x3C
     u32 material = 0;          // +4
     i32 order = 0;             // +0x48
     OBJRef* objectRef = nullptr;  // +0x4C

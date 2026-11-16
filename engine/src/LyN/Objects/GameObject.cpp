@@ -47,7 +47,7 @@ void GameObject::apply(f32 dt) {
     }
 }
 
-GameObject* GameObject::duplicate(const core::Mat4* transform) {
+GameObject* GameObject::duplicate(const Gear::Mat4* transform) {
     GameObject* o = world_.add(std::make_unique<GameObject>(world_, key_, true));
 
     // 0x633320 copies the model's +0x18 (the pause bits 0x300000 and the 0xC000 bits among them) and
@@ -92,14 +92,14 @@ GameObject* GameObject::duplicate(const core::Mat4* transform) {
 
 OBJ* GameObject::duplicate(bool) { return duplicate(); }
 
-void GameObject::matrixSetM44(const core::Mat4* m) {
+void GameObject::matrixSetM44(const Gear::Mat4* m) {
     // 0x710F00 -> 0x62F880(1, 1) -> 0x62EC80: retain an explicit world move in father space.
     hierarchyMatrixSet(*m);
     if (father && (hierarchyFlags & 0x10000) == 0) hierarchyLocal = mth::mul(matrix, mth::invertAffine(father->matrix));
 }
 
-void GameObject::hierarchyMatrixSet(const core::Mat4& world) {
-    core::nanTraceCheck("GameObject matrix", world.m, 16);
+void GameObject::hierarchyMatrixSet(const Gear::Mat4& world) {
+    Gear::nanTraceCheck("GameObject matrix", world.m, 16);
     matrix = world;
 
     // 0x62F880 -> 0x62F3F0(0): pending flag 2, the object queued for the flush (0x60CEB0).
@@ -114,7 +114,7 @@ void GameObject::hierarchyMatrixSet(const core::Mat4& world) {
     // father moves only through these sets (the pass still places a child before its apply)
     for (GameObject* c : children) {
         if (c->destroyed) continue;
-        const core::Mat4 cm = mth::mul(c->hierarchyLocal, matrix);
+        const Gear::Mat4 cm = mth::mul(c->hierarchyLocal, matrix);
         c->hierarchyMatrixSet(cm);
     }
 }
@@ -134,29 +134,29 @@ void GameObject::hierarchyLeave() {
     children.clear();
 }
 
-void GameObject::posSet(const core::Vec3* p) {
+void GameObject::posSet(const Gear::Vec3* p) {
     // 0x710F40 -> 0x62FBE0: set the world position and place the children.
-    core::Mat4 m = matrix;
+    Gear::Mat4 m = matrix;
     m.at(0, 3) = p->x;
     m.at(1, 3) = p->y;
     m.at(2, 3) = p->z;
     matrixSetM44(&m);
 }
 
-void GameObject::xAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* banking) {
+void GameObject::xAxisBankingSet(const Gear::Vec3* xAxis, const Gear::Vec3* banking) {
     // 0x710EC0: 0xB62F00 builds the rotation, 0x62FA40 sets it (the position kept)
-    auto normalize = [](core::Vec3 v) {  // 0x498B70
+    auto normalize = [](Gear::Vec3 v) {  // 0x498B70
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
         return l > 0.0f ? v * (1.0f / l) : v;
     };
 
-    auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10
-        return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
+    auto cross = [](Gear::Vec3 a, Gear::Vec3 b) {  // 0x498B10
+        return Gear::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     };
 
-    const core::Vec3 x = normalize(*xAxis);
-    core::Vec3 z = normalize(*banking);
-    core::Vec3 y = cross(z, x);
+    const Gear::Vec3 x = normalize(*xAxis);
+    Gear::Vec3 z = normalize(*banking);
+    Gear::Vec3 y = cross(z, x);
 
     if (std::fabs(y.x) <= 1e-7f && std::fabs(y.y) <= 1e-7f && std::fabs(y.z) <= 1e-7f) {  // 0x498CB0
         z.y = z.y + 1.0f;
@@ -165,24 +165,24 @@ void GameObject::xAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* bank
 
     y = normalize(y);  // 0x498C00
     z = cross(x, y);
-    const core::Vec3 axes[3] = {x, y, z};
+    const Gear::Vec3 axes[3] = {x, y, z};
     rotationSet(axes);
 }
 
-void GameObject::sightBankingSet(const core::Vec3* sight, const core::Vec3* banking) {
+void GameObject::sightBankingSet(const Gear::Vec3* sight, const Gear::Vec3* banking) {
     // 0x710F90: 0xB63050 builds the rotation, 0x62FA40 sets it (the position kept)
-    auto normalize = [](core::Vec3 v) {  // 0x498B70
+    auto normalize = [](Gear::Vec3 v) {  // 0x498B70
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
         return l > 0.0f ? v * (1.0f / l) : v;
     };
 
-    auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10
-        return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
+    auto cross = [](Gear::Vec3 a, Gear::Vec3 b) {  // 0x498B10
+        return Gear::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     };
 
-    const core::Vec3 y = normalize(*sight);
-    core::Vec3 z = normalize(*banking);
-    core::Vec3 x = cross(y, z);
+    const Gear::Vec3 y = normalize(*sight);
+    Gear::Vec3 z = normalize(*banking);
+    Gear::Vec3 x = cross(y, z);
 
     if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {  // 0x498CB0
         z.y = z.y + 1.0f;
@@ -191,24 +191,24 @@ void GameObject::sightBankingSet(const core::Vec3* sight, const core::Vec3* bank
 
     x = normalize(x);  // 0x498C00
     z = cross(x, y);
-    const core::Vec3 axes[3] = {x, y, z};
+    const Gear::Vec3 axes[3] = {x, y, z};
     rotationSet(axes);
 }
 
-void GameObject::bankingSightSet(const core::Vec3* banking, const core::Vec3* sight) {
+void GameObject::bankingSightSet(const Gear::Vec3* banking, const Gear::Vec3* sight) {
     // 0x710E80: 0xB63390 builds the rotation keeping the banking (Z), 0x62FA40 sets it (the position kept)
-    auto normalize = [](core::Vec3 v) {  // 0x498B70
+    auto normalize = [](Gear::Vec3 v) {  // 0x498B70
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
         return l > 0.0f ? v * (1.0f / l) : v;
     };
 
-    auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10
-        return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
+    auto cross = [](Gear::Vec3 a, Gear::Vec3 b) {  // 0x498B10
+        return Gear::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     };
 
-    core::Vec3 y = normalize(*sight);
-    const core::Vec3 z = normalize(*banking);
-    core::Vec3 x = cross(y, z);
+    Gear::Vec3 y = normalize(*sight);
+    const Gear::Vec3 z = normalize(*banking);
+    Gear::Vec3 x = cross(y, z);
 
     if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {  // 0x498CB0
         y.x = y.x + 1.0f;
@@ -217,37 +217,37 @@ void GameObject::bankingSightSet(const core::Vec3* banking, const core::Vec3* si
 
     x = normalize(x);  // 0x498C00
     y = cross(z, x);
-    const core::Vec3 axes[3] = {x, y, z};
+    const Gear::Vec3 axes[3] = {x, y, z};
     rotationSet(axes);
 }
 
-void GameObject::rotationSet(const core::Vec3 (&axes)[3]) {
+void GameObject::rotationSet(const Gear::Vec3 (&axes)[3]) {
     // 0x62FA40 -> 0x4B5EF0: the rotation rows (the block's +0x40), and with a scale (+0x8C bit 1)
     // the drawn matrix (+0x00) the scale times them (0x4B5C50, 0x4B0EE0); the position kept, a
     // matrix change (0x62F3F0(0)), the children placed
-    core::Mat4 m = matrix;
+    Gear::Mat4 m = matrix;
     for (int c = 0; c < 3; c++) {
-        core::Vec3 a = axes[c];
+        Gear::Vec3 a = axes[c];
         m.at(0, c) = a.x;
         m.at(1, c) = a.y;
         m.at(2, c) = a.z;
     }
 
     if (scaled) {
-        const core::Mat4 rotation = m;
+        const Gear::Mat4 rotation = m;
         mth::mul3x3(m, scale, rotation);
     }
 
     matrixSetM44(&m);
 }
 
-core::Vec3 GameObject::axis(int c) const {
+Gear::Vec3 GameObject::axis(int c) const {
     // The rotation's row c (the block's +0x40 + 0x10 x c), without the scale
-    const core::Mat4 rotation = scaled ? mth::mul(mth::invertAffine(scale), matrix) : matrix;
+    const Gear::Mat4 rotation = scaled ? mth::mul(mth::invertAffine(scale), matrix) : matrix;
     return {rotation.at(0, c), rotation.at(1, c), rotation.at(2, c)};
 }
 
-void GameObject::scaleSet(core::Vec3 s) {
+void GameObject::scaleSet(Gear::Vec3 s) {
     // 0x6D2AC0 (OBJ_ScaleSet): nothing for an unscaled object given (0, 0, 0) or (1, 1, 1); else
     // 0x62FB10(diag(s), 1, 1) -> 0x62FD60: within 1e-4 of the identity the scale goes (0x62FD20:
     // the drawn matrix the rotation again), else the drawn matrix is diag(s) times the rotation
@@ -258,13 +258,13 @@ void GameObject::scaleSet(core::Vec3 s) {
     const bool zero = s.x == 0.0f && s.y == 0.0f && s.z == 0.0f;
     const bool one = s.x == 1.0f && s.y == 1.0f && s.z == 1.0f;
     if (!scaled && (zero || one)) return;
-    const core::Vec3 axes[3] = {axis(0), axis(1), axis(2)};
+    const Gear::Vec3 axes[3] = {axis(0), axis(1), axis(2)};
     if (std::fabs(s.x - 1.0f) < 0.0001f && std::fabs(s.y - 1.0f) < 0.0001f && std::fabs(s.z - 1.0f) < 0.0001f) {
         scaled = false;
-        scale = core::Mat4::identity();
+        scale = Gear::Mat4::identity();
     } else {
         scaled = true;
-        scale = core::Mat4::identity();
+        scale = Gear::Mat4::identity();
         scale.m[0] = s.x;
         scale.m[5] = s.y;
         scale.m[10] = s.z;

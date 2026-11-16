@@ -36,7 +36,7 @@ void setU32(Node& parent, const char* name, u32 value);
 void setKey(Node& parent, const char* name, u32 value);
 void setF32(Node& parent, const char* name, f32 value);
 void setBool(Node& parent, const char* name, bool value);
-void setVec3(Node& parent, const char* name, core::Vec3 v);
+void setVec3(Node& parent, const char* name, Gear::Vec3 v);
 reflx::View viewOf(const Node& n);
 void bytesSet(Node& a, const std::vector<u8>& bytes);
 void i32sSet(Node& a, const std::vector<i32>& values);

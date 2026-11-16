@@ -7,9 +7,9 @@
 
 namespace mth {
 
-using core::Vec3;
+using Gear::Vec3;
 
-TrMatrix TrMatrix::fromMat4(const core::Mat4& a) {
+TrMatrix TrMatrix::fromMat4(const Gear::Mat4& a) {
     TrMatrix t;
     bool scaled = false;
     for (int i = 0; i < 3; i++) {
@@ -38,8 +38,8 @@ TrMatrix TrMatrix::fromMat4(const core::Mat4& a) {
     return t;
 }
 
-core::Mat4 TrMatrix::toMat4() const {
-    core::Mat4 o;
+Gear::Mat4 TrMatrix::toMat4() const {
+    Gear::Mat4 o;
     for (int i = 0; i < 3; i++)
         for (int c = 0; c < 3; c++) o.at(c, i) = m[4 * i + c];
     o.at(0, 3) = t.x;

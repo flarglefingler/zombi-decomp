@@ -40,7 +40,7 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
             if (version) in.duration = r.readF32();
             break;
         case Insert::kPan: {  // 0x5FB740
-            if (version < 0x1000) throw core::LoadError(core::format("pan insert version %#x", version));
+            if (version < 0x1000) throw Gear::LoadError(Gear::format("pan insert version %#x", version));
             in.flags = r.readU32();
             in.flags &= ~0xB0000u; // 0x5FB740 rebuilds these from the channel flags.
             const u32 n = version < 0x1004 ? r.readU32() : 8;
@@ -108,14 +108,14 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
             skipU32(1);
             break;
         case 24:  // filter (0x5FC690): low / high pass with occlusion
-            if (version == 0 || version >= 6) throw core::LoadError(core::format("filter insert version %u", version));
+            if (version == 0 || version >= 6) throw Gear::LoadError(Gear::format("filter insert version %u", version));
             if (version < 4) {
                 in.lowFrequencyCut = r.readU32();
                 if (in.lowFrequencyCut == 0) in.lowFrequencyCut = 20000;
             } else {
                 const u32 filterVersion = r.readU32();  // 0x5FE8D0
                 if (filterVersion != 0)
-                    throw core::LoadError(core::format("filter parameters version %u", filterVersion));
+                    throw Gear::LoadError(Gear::format("filter parameters version %u", filterVersion));
                 for (u32& frequency : in.filterFrequencies) frequency = r.readU32();
                 in.lowFrequencyCut = in.filterFrequencies[1];
             }
@@ -150,7 +150,7 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
             break;
         default:
             if (type >= 8 && type < 24) {  // user insert (0x5E6310): a game parameter through a curve
-                if (version > 0x1005) throw core::LoadError(core::format("user insert version %#x", version));
+                if (version > 0x1005) throw Gear::LoadError(Gear::format("user insert version %#x", version));
                 in.flags = r.readU32();
                 in.curveKey = key();
                 if (version >= 0x1000) {
@@ -181,7 +181,7 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
                 break;
             }
 
-            throw core::LoadError(core::format("unknown insert type %u", type));
+            throw Gear::LoadError(Gear::format("unknown insert type %u", type));
     }
 
     return in;
@@ -207,7 +207,7 @@ SoundSet parseSet(const res::Resource& resource) {
     SoundSet s;
     s.version = r.readU32();
     if (s.version < 8 || s.version > 0x16)
-        throw core::LoadError(core::format("set version %u not supported", s.version));
+        throw Gear::LoadError(Gear::format("set version %u not supported", s.version));
     auto fileDesc = [&](u32 slot) -> FileDesc& {
         if (slot >= s.fileDescs.size()) s.fileDescs.resize(slot + 1);
         return s.fileDescs[slot];
@@ -340,7 +340,7 @@ SoundSet parseSet(const res::Resource& resource) {
                 r.skip(8);
                 break;  // mai_MicroSend[id]
             default:
-                throw core::LoadError(core::format("unknown set tag %u at %#zx", tag, r.pos() - 2));
+                throw Gear::LoadError(Gear::format("unknown set tag %u at %#zx", tag, r.pos() - 2));
         }
     }
 

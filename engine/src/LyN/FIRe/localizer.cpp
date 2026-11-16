@@ -15,7 +15,7 @@ void Localizer::create(const ai::ClassRegistrator& classes, const big::Library& 
     try {
         const std::string name = ai::configRead(library).library + "::FireLocalizer";  // 0x61E310
         const reflx::CreateFn create = classes.find(name);
-        if (!create) throw core::LoadError(core::format("no class %s", name.c_str()));
+        if (!create) throw Gear::LoadError(Gear::format("no class %s", name.c_str()));
         const ai::ReflectionFiles files(library, name);
         model_.reset(create(&files.instance(), files.defaults()));
     } catch (const std::exception& e) {

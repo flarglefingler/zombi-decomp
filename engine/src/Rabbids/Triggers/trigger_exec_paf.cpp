@@ -35,14 +35,14 @@ constexpr u32 kPlayerSlots = 4;
 constexpr size_t kMaxPlayersHit = 2;
 
 // DAT_1035C0E8: the paf's direction, always the world's up
-constexpr core::Vec3 kUp{0.0f, 0.0f, 1.0f};
+constexpr Gear::Vec3 kUp{0.0f, 0.0f, 1.0f};
 
 // What every paf of one run shares (the decoded SendPafParam, clamped)
 struct Send {
     i32 damageType = 0;                          // m_damageType: the paf's type (0x200: a burn)
     f32 damage = 0.0f;                           // m_damage, below 0 becomes 0
     Entity* sender = nullptr;                    // the sender object's rabbids::Entity (0x1001AF10)
-    core::Vec3 position;                         // the sender object's position, else zero
+    Gear::Vec3 position;                         // the sender object's position, else zero
     std::vector<OBJ*> excluded;               // m_AOEMotion_excludedList (modes 1 and 2)
 };
 
@@ -100,7 +100,7 @@ void motionSphere(const Send& s, OBJ* senderObject, f32 radius, i32 maxTargets) 
     physics::Interface& physics = *g_physics_Interface;
     physics::QueryParams* params = physics.queryParamsNew();
     physics::Sphere* sphere = physics.sphereNew();
-    const core::Vec3 centre = senderObject->posGet();
+    const Gear::Vec3 centre = senderObject->posGet();
 
     sphere->set(&centre, radius);
     params->ignoreObject(senderObject);

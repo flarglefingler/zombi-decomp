@@ -6,7 +6,7 @@
 
 // The engine's shared random numbers (MTH): a 17-bit generator and a table of 2,048 floats
 // filled from it once at start.
-namespace core {
+namespace Gear {
 
 // The generator (DAT_00D91CC0, 42 in .data; stepped by the table fill, the post noise texture
 // 0x51FD50, the particles 0x4E1160, MTH_IntRand, NET_NextRandom and others; nothing reseeds it):
@@ -64,4 +64,4 @@ Rand16x4& rand16x4();
 // the first draw a caller gets is the 2,049th from the initial state.
 Rand17& rand17();
 
-}  // namespace core
+}  // namespace Gear

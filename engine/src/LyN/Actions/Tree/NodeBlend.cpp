@@ -42,8 +42,8 @@ void NodeBlend::advance() {
 void NodeBlend::magicBoxCombine() {
     // 0x780570: the new side's move (child 0) toward the old side's (child 1) by 1 − r, a single
     // translation lerp. A side that didn't go forward this frame gives its last one.
-    const core::Mat4& a = children[0]->mb;
-    const core::Mat4& b = children[1]->mb;
+    const Gear::Mat4& a = children[0]->mb;
+    const Gear::Mat4& b = children[1]->mb;
     const f32 u = 1.0f - r;
 
     mb = mth::matrixInterp(a, b, u);
@@ -55,7 +55,7 @@ f32 NodeBlend::goForward(f32 dt, u32 goFlags) {
     // vt+4) hands the moved shares down before the sides go forward, so the signals they cross
     // carry this frame's shares: a new action's first frame in a crossfade weighs dt / duration,
     // not 0 (a zombie's detection scream, a stop-on-out sound that begins on that frame, starts)
-    mb = core::Mat4{};
+    mb = Gear::Mat4{};
     advance();
     if (dt != 0.0f) flagsSet(kAllDirty);
     weightsVisit();
@@ -111,7 +111,7 @@ f32 NodeBlend::goForwardInStep(f32 dt, u32 goFlags) {
 
 f32 NodeBlend::goForwardRatio(f32 dRatio, u32 goFlags) {
     // 0x780EB0
-    mb = core::Mat4{};
+    mb = Gear::Mat4{};
     if (frozenFor(goFlags)) return 0.0f;
     if (dRatio != 0.0f) flagsSet(kAllDirty);
     advance();

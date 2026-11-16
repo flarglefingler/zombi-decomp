@@ -37,7 +37,7 @@ i32 levelOf(const MicAngleMicro& m, f32 distance, f32 angle) {
 
 }  // namespace
 
-MicAngleResult micAngle(core::Vec3 source, std::span<const MicAngleMicro> micros) {
+MicAngleResult micAngle(Gear::Vec3 source, std::span<const MicAngleMicro> micros) {
     MicAngleResult out;
     i32 levels[6];
     for (i32& l : levels) l = -10000;

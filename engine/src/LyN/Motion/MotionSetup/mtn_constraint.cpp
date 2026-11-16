@@ -19,7 +19,7 @@ namespace motion {
 
 namespace {
 
-mot::V4 v4(core::Vec3 v) { return {v.x, v.y, v.z, 0}; }
+mot::V4 v4(Gear::Vec3 v) { return {v.x, v.y, v.z, 0}; }
 
 PhysicsBody* wrapperOf(Modifier* m, u32 index) {
     if (!m || index >= m->bodyCount()) return nullptr;

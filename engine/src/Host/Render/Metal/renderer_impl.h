@@ -116,7 +116,7 @@ struct GpuLight {
 struct Frustum {
     f32 planes[6][4];
 
-    explicit Frustum(const core::Mat4& vp) {
+    explicit Frustum(const Gear::Mat4& vp) {
         auto row = [&vp](int r, int k) { return vp.at(r, k); };
         for (int k = 0; k < 4; k++) {
             planes[0][k] = row(3, k) + row(0, k);  // left
@@ -133,7 +133,7 @@ struct Frustum {
         }
     }
 
-    bool overlaps(core::Vec3 center, f32 radius) const {
+    bool overlaps(Gear::Vec3 center, f32 radius) const {
         for (const auto& p : planes) {
             if (p[0] * center.x + p[1] * center.y + p[2] * center.z + p[3] < -radius) return false;
         }
@@ -141,7 +141,7 @@ struct Frustum {
         return true;
     }
 
-    bool overlapsBox(core::Vec3 lo, core::Vec3 hi) const {
+    bool overlapsBox(Gear::Vec3 lo, Gear::Vec3 hi) const {
         for (const auto& p : planes) {  // the box corner furthest along the plane's normal
             const f32 x = p[0] >= 0 ? hi.x : lo.x, y = p[1] >= 0 ? hi.y : lo.y, z = p[2] >= 0 ? hi.z : lo.z;
             if (p[0] * x + p[1] * y + p[2] * z + p[3] < 0) return false;
@@ -160,7 +160,7 @@ struct Frustum {
 // |axis × e_i| along world axis i.
 struct LightBounds {
     bool box = false;  // spot: the cone's world box; omni: a sphere
-    core::Vec3 min, max;  // sphere: min is the centre
+    Gear::Vec3 min, max;  // sphere: min is the centre
     f32 radius = 0;  // sphere
 };
 
@@ -252,7 +252,7 @@ struct GpuLensFlare {
     // object's lens flare modifier's (setObjectPlacements)
     bool registered = true;
     f32 intensity = 1;  // +0x4C: the file's, then MDF_Setf 1's (0xC14C90)
-    core::Vec3 position;
+    Gear::Vec3 position;
 
     // The occlusion query's mesh (0xC13AC0): the view's helper cube (view +0x2F48, built by 0x4CE130
     // with side 2: corners at -1 and 1) under the render instance's matrix. World space.
@@ -261,8 +261,8 @@ struct GpuLensFlare {
     // The render instance's bounding volume (+0x60, 0x4D0760: the .lns box, -1..1 before version 5)
     // under its matrix: what the view's collection tests (0x47D820 -> the box volume's vt+0x24, 0xB70D30),
     // as the oriented box (the matrix) and its world box around it
-    core::Mat4 world = core::Mat4::identity();
-    core::Vec3 boundsMin, boundsMax;
+    Gear::Mat4 world = Gear::Mat4::identity();
+    Gear::Vec3 boundsMin, boundsMax;
 
     // Flag 0x40 (every shipped .lns has it): the first frame it is drawn takes the visibility at
     // once, and clears the flag (0xC13C60)
@@ -393,7 +393,7 @@ struct SettingsSource {
 
     // volumes: the place of its block in k3d::Scene::renderParams (k3d::RenderParamsManager::Volume)
     u32 sceneIndex = 0;
-    core::Mat4 worldToLocal;  // volumes: the object's inverse transform (the boxes are in its scaled space)
+    Gear::Mat4 worldToLocal;  // volumes: the object's inverse transform (the boxes are in its scaled space)
     f32 nearBox[3] = {}, farBox[3] = {};
 };
 
@@ -671,7 +671,7 @@ struct DrawItem {
     const GpuMaterial* material;
     id<MTLTexture> lightmap;  // nil: SH or ambient only; an RNM set's RNM1 (stage 9)
     DrawUniforms uniforms;
-    core::Vec3 center;  // for back-to-front sorting of blended draws
+    Gear::Vec3 center;  // for back-to-front sorting of blended draws
     f32 radius = 0;  // bounding sphere around the world box, for frustum culling
     u32 objectKey = 0, mtaKey = 0;  // where it comes from (ZD_PICK)
     int layer = 0;
@@ -742,7 +742,7 @@ struct DrawItem {
     // the forward light pick tests the lights against that box's world box (0x4CF280, the volume's vt+0x38;
     // boundsMin / boundsMax), not a sphere. A sphere volume or a run-time visual keeps the sphere path.
     bool boxVolume = false;
-    core::Vec3 boundsMin, boundsMax;
+    Gear::Vec3 boundsMin, boundsMax;
 
     // Its render instance's view distance (+0x64: k3d::cullDistance of its volume, matrix and the .vii's factor
     // +0xA8; 10000 without a volume), which a view with flag 8 caps its far distance at (0x47D820, itemFar)
@@ -756,9 +756,9 @@ struct DrawItem {
 
 // A box volume's world box under a matrix (0xB70350, the volume's vt+0x38): its centre through the matrix, its
 // half-extents the box's half-size through the absolute values of the matrix's rows.
-inline void volumeWorldBox(const core::Mat4& m, const k3d::RenderMesh::Volume& v, core::Vec3& lo, core::Vec3& hi) {
-    const core::Vec3 c = m.transformPoint(v.center);
-    const core::Vec3 h{std::fabs(m.m[0]) * v.half.x + std::fabs(m.m[4]) * v.half.y + std::fabs(m.m[8]) * v.half.z,
+inline void volumeWorldBox(const Gear::Mat4& m, const k3d::RenderMesh::Volume& v, Gear::Vec3& lo, Gear::Vec3& hi) {
+    const Gear::Vec3 c = m.transformPoint(v.center);
+    const Gear::Vec3 h{std::fabs(m.m[0]) * v.half.x + std::fabs(m.m[4]) * v.half.y + std::fabs(m.m[8]) * v.half.z,
                        std::fabs(m.m[1]) * v.half.x + std::fabs(m.m[5]) * v.half.y + std::fabs(m.m[9]) * v.half.z,
                        std::fabs(m.m[2]) * v.half.x + std::fabs(m.m[6]) * v.half.y + std::fabs(m.m[10]) * v.half.z};
 
@@ -766,7 +766,7 @@ inline void volumeWorldBox(const core::Mat4& m, const k3d::RenderMesh::Volume& v
     hi = c + h;
 }
 
-inline void copyMatrix(const core::Mat4& m, f32 out[16]) { std::copy(std::begin(m.m), std::end(m.m), out); }
+inline void copyMatrix(const Gear::Mat4& m, f32 out[16]) { std::copy(std::begin(m.m), std::end(m.m), out); }
 
 // The G-buffer's stencil reference for an instance's draw mask (DrawItem::stencil). The draw's
 // flags are the view's mask (0x47F5E0: (mask | 0xFEB9BDCA) & renderer +0x270 | mask & 0xFEB9BDCA;
@@ -842,7 +842,7 @@ struct Renderer::Impl {
         std::shared_ptr<const k3d::Light> data;
         std::string name;  // its object's
         id<MTLTexture> baked;  // the light's cubemap; nil: captured at run time
-        core::Vec3 capturePosition;  // the object's position + t_OffsetRendering (0x4B2C90)
+        Gear::Vec3 capturePosition;  // the object's position + t_OffsetRendering (0x4B2C90)
         f32 reach = 0;  // the visibility test's sphere (< 0: everywhere)
         i32 pool = -1;  // its captured cube, valid while that entry's serial is still `serial`
         u32 serial = 0;
@@ -994,7 +994,7 @@ struct Renderer::Impl {
     struct TrailDraw {
         u32 first = 0, count = 0;
         u8 zList = 3;
-        core::Vec3 center;
+        Gear::Vec3 center;
         id<MTLTexture> diffuse = nil;
         TrailUniforms uniforms{};
     };
@@ -1003,7 +1003,7 @@ struct Renderer::Impl {
     struct EffectDraw {
         u32 first = 0, count = 0;
         u8 zList = 3;
-        core::Vec3 center;
+        Gear::Vec3 center;
         const GpuMaterial* material = nullptr;
         DrawUniforms uniforms{};
     };
@@ -1018,7 +1018,7 @@ struct Renderer::Impl {
     struct GpuSpriteDraw {
         u32 first = 0, count = 0;  // sprites in the frame's buffer
         u8 zList = 3;  // the pack's item's u8_ZList (+0x92 of 0x4D0790's 0x30001 at +0x90)
-        core::Vec3 center;  // its box's
+        Gear::Vec3 center;  // its box's
         u32 blend = 1;
         id<MTLTexture> diffuse = nil;
         GpuSpriteUniforms uniforms{};
@@ -1083,9 +1083,9 @@ struct Renderer::Impl {
     // A shadowed spot's shadow map, one slice each. The camera (0x49D6C0, 0x4B4290) is fixed; the
     // resolution and the fade (+0x98) follow the camera every frame (updateShadowLevels).
     struct ShadowJob {
-        core::Mat4 viewProj;
-        core::Mat4 proj;  // the camera's projection (viewProj = proj x view)
-        core::Vec3 position;
+        Gear::Mat4 viewProj;
+        Gear::Mat4 proj;  // the camera's projection (viewProj = proj x view)
+        Gear::Vec3 position;
         u32 light = 0;  // its GpuLight in lights
         i32 shaft = -1;  // its ShaftJob, if it draws one
         f32 lodDist = 0;  // mf_ShadowLodDist (+0xC4)
@@ -1117,7 +1117,7 @@ struct Renderer::Impl {
     struct SpinningLight {
         u32 light = 0;  // in lights
         i32 shadow = -1;  // its ShadowJob
-        core::Vec3 axes[3];  // the object's X, Y and Z axes at load
+        Gear::Vec3 axes[3];  // the object's X, Y and Z axes at load
         eve::EventSpin spin;
         f32 bigAlpha = 0, farRadius = 0;
         i64 loops = -1;
@@ -1339,7 +1339,7 @@ struct Renderer::Impl {
     // scene draws, found on their first placement, and what was applied to them last.
     struct PlacedObject {
         std::vector<DrawItem*> items;
-        core::Mat4 transform;  // the matrix its draws have
+        Gear::Mat4 transform;  // the matrix its draws have
         k3d::SectorList sectors;  // the sectors its draws are in
         u32 sectorList = 0;  // its own entry in sectorLists once its sectors changed (0: none yet)
         std::vector<u32> hidden;  // its hidden visuals
@@ -1365,7 +1365,7 @@ struct Renderer::Impl {
     // light until its level object's light modifier changes it: setObjectPlacements, scene.mm)
     struct LightSource {
         u32 ligKey = 0;
-        core::Vec3 rgb;
+        Gear::Vec3 rgb;
         f32 multiplier = 0;
     };
 
@@ -1392,9 +1392,9 @@ struct Renderer::Impl {
     LightmapSet lightmapSet(const LightmapKeys& keys, k3d::Assets& assets, DrawUniforms& du);
     u64 placementSeq = 0;  // counts the draws setObjectPlacements has moved (DrawItem::placedAt)
     void setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements);
-    void placeItem(DrawItem& d, const core::Mat4& m);
+    void placeItem(DrawItem& d, const Gear::Mat4& m);
     u32 sectorListIndex(const k3d::SectorList& s);
-    void updateSectors(const Camera& cam, const core::Mat4& vp, f32 aspect, bool capture);
+    void updateSectors(const Camera& cam, const Gear::Mat4& vp, f32 aspect, bool capture);
 
     // Shader libraries: one per shaders/<dir>/<name>.metal, as the game compiles each .fx on its
     // own (CMakeLists.txt builds shaders/<dir>/<name>.metallib in ZOMBI.app's Contents/Resources). Each
@@ -1449,8 +1449,8 @@ struct Renderer::Impl {
     static f32 lightReach(const GpuLight& g);
     static f32 boxReach(const GpuLight& g);
     void cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLight>& frameLights, const Camera& cam,
-                    const core::Mat4& proj, u32 w, u32 h);
-    static GpuLight makeLight(const k3d::Light& l, core::Vec3 position, core::Vec3 direction);
+                    const Gear::Mat4& proj, u32 w, u32 h);
+    static GpuLight makeLight(const k3d::Light& l, Gear::Vec3 position, Gear::Vec3 direction);
 
     // The frame's lights are the scene's (setLights, once) followed by the run-time objects'
     // registered light items (Renderer::setLightItems, collectLightItems every frame): `lights`
@@ -1523,7 +1523,7 @@ struct Renderer::Impl {
     id<MTLBuffer> boxMeshVertices, boxMeshIndices;  // the renderer's box mesh (+0x2F48, 0x4CE130(2.0))
     void setupTextureProjection();
     void setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors);
-    void encodeTextureProjection(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp,
+    void encodeTextureProjection(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Gear::Mat4& vp,
                                  FrameStats& stats);
 
     void buildShaftMesh();
@@ -1531,7 +1531,7 @@ struct Renderer::Impl {
 
     // `box`: the draw's volume is a box, tested as its world box (0x4CF280's path with the volume flag +4 bit 0 clear,
     // the lights' vt+0x4C); without, the bounding sphere (center, radius)
-    ForwardLights pickForwardLights(core::Vec3 center, f32 radius, u8 mask, const core::Vec3* box = nullptr) const;
+    ForwardLights pickForwardLights(Gear::Vec3 center, f32 radius, u8 mask, const Gear::Vec3* box = nullptr) const;
 
     // The pick for a scene draw: its box when it has one, else its bounding sphere
     ForwardLights pickForwardLightsFor(const DrawItem& d) const;
@@ -1540,7 +1540,7 @@ struct Renderer::Impl {
     ViewSettings resolveSettings(const wor::RenderSettings& rs, k3d::Assets& assets);
     void setViewSettings(const k3d::Scene& scene, k3d::Assets& assets);
     static ViewSettings neutralSettings();
-    static f32 volumeWeight(const SettingsSource& v, core::Vec3 p);
+    static f32 volumeWeight(const SettingsSource& v, Gear::Vec3 p);
 
     struct Weighted {
         const SettingsSource* src;
@@ -1556,13 +1556,13 @@ struct Renderer::Impl {
     static void compositeGroup(u32 group, const std::vector<Weighted>& vols, ViewSettings& c);
 
     // The settings of the view being drawn (viewIndex: its CAM view, 0 the TV's) at its camera `p`
-    ViewSettings settingsAt(core::Vec3 p);
+    ViewSettings settingsAt(Gear::Vec3 p);
     void settingsFromFades(ViewSettings& s, f32* coverage, int* winnerPriority);
     ViewSettings blockSettings(u32 key, const std::vector<k3d::RenderParamsManager::Share>& shares, u32 group,
                                const ViewSettings& base, const ViewSettings& neutral);
     ViewSettings originSettings(const k3d::RenderParamsManager::Origin* origin, u32 group, const ViewSettings& base,
                                 const ViewSettings& neutral);
-    void settingsFromSources(core::Vec3 p, ViewSettings& s, f32* coverage, int* winnerPriority);
+    void settingsFromSources(Gear::Vec3 p, ViewSettings& s, f32* coverage, int* winnerPriority);
     u32 viewIndex = 0;  // the view being drawn's index (encodeDisplayView's display entry's)
     void makeNoiseTexture();
 
@@ -1598,11 +1598,11 @@ struct Renderer::Impl {
     // path over the finished frame, with the collision overlay's pipeline; built the first frame
     // they're drawn, and again for another layer or path
     const pilot::NavMeshManager* navMeshes = nullptr;
-    std::vector<core::Vec3> navPathPoints;
+    std::vector<Gear::Vec3> navPathPoints;
     u64 navActorRevision = 0;
     i64 navBuiltLayer = -1;  // the layer navMesh holds, -1 none
     CollisionMesh navMesh, navPath;
-    void setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path);
+    void setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<Gear::Vec3>& path);
     bool ensureNavMesh();
     void encodeNavMesh(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h);
     bool makeCollisionPipeline();
@@ -1641,7 +1641,7 @@ struct Renderer::Impl {
 
     // A LOD set's instance: its box in the world, its levels, and the level shown (0x537810).
     struct LodGroup {
-        core::Vec3 center;  // the set's box centre, in the world
+        Gear::Vec3 center;  // the set's box centre, in the world
         f32 halfDiagonal = 0;  // half the box's diagonal, in the world
         f32 distances[6] = {};  // where level i takes over from level i - 1
         bool levels[6] = {};
@@ -1651,7 +1651,7 @@ struct Renderer::Impl {
 
     std::vector<LodGroup> lodGroups;
 
-    bool updateLods(core::Vec3 camera, f32 fovY);
+    bool updateLods(Gear::Vec3 camera, f32 fovY);
 
     // The AO's compute passes (0x51A6B0) into aoResultRT, for ZD_AO_LYNGAME only (ZOMBI skips them)
     void encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camera& cam, const FrameUniforms& fu, u32 w, u32 h);
@@ -1682,7 +1682,7 @@ struct Renderer::Impl {
     // decal a few millimetres off its wall to fight with the surfaces around it as the camera moves.
     f64 passViewProj[16] = {};
 
-    void setPassViewProj(const core::Mat4& proj, const core::Mat4& view);
+    void setPassViewProj(const Gear::Mat4& proj, const Gear::Mat4& view);
     void worldViewProj(const f32 model[16], f32 out[16]) const;
     void passInverseViewProj(f32 out[16]) const;
 
@@ -1708,10 +1708,10 @@ struct Renderer::Impl {
     void encodeBloom(QuadPass& quadPass, const ViewSettings& vs, AfterBrightpass&& afterBrightpass);
     id<MTLTexture> rawTexture(u32 texKey, k3d::Assets& assets);
     id<MTLTexture> restoredDirt(u32 texKey, k3d::Assets& assets);
-    void placeLensFlare(GpuLensFlare& flare, const core::Mat4& matrix);
+    void placeLensFlare(GpuLensFlare& flare, const Gear::Mat4& matrix);
     void setLensFlares(const k3d::Scene& scene, k3d::Assets& assets);
     void encodeLensFlareQueries(id<MTLCommandBuffer> cb, const FrameUniforms& fu);
-    bool encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp, const Camera& cam,
+    bool encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Gear::Mat4& vp, const Camera& cam,
                           u32 w, u32 h);
     void advance(f32 dt);
     static constexpr f32 kMaxFrameTime = 0.16666667f;
@@ -1751,7 +1751,7 @@ struct Renderer::Impl {
     void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets);
     void setRuntimeParticles(const std::vector<vfx::ParticleItem>& items);
     void updateSpinningLights(f32 time);
-    void updateShadowLevels(core::Vec3 camera);
+    void updateShadowLevels(Gear::Vec3 camera);
     void updateShadowCasters();
 
     // Which maps the run-time casters (the items' visuals, SplashRabbids casters) make draw again this frame
@@ -1825,14 +1825,14 @@ struct Renderer::Impl {
     // A cascade of the sun's shadow buffer (its 0x140-byte record, +0x5C): its view, its ortho
     // box, its viewport and its caster bias
     struct SunCascade {
-        core::Mat4 view;  // +0x00: the light's view (rows X, Z, Y, 0x506E10)
+        Gear::Mat4 view;  // +0x00: the light's view (rows X, Z, Y, 0x506E10)
         f32 left = 0, right = 0, bottom = 0, top = 0, zNear = 0, zFar = 0;  // +0xF4.. +0x100, +0xEC, +0xF0
         f32 texScale[2] = {}, texOffset[2] = {};  // +0x80 / +0x94, +0xB0 / +0xB4: ortho NDC -> atlas
         f32 projScale[2] = {}, projOffset[2] = {};  // +0x10C / +0x110, +0x114 / +0x118
         f32 biasBase = 0, biasSlope = 0, biasDist = 0;  // +0xD4, +0xD8, +0xDC
         f32 sizeThreshold = 0;  // +0x11C: the casters' least view distance (renderSunShadowMap)
         u32 viewportY = 0;  // +0xC4 (x +0xC0 is 0; width and height +0xC8, +0xCC)
-        core::Mat4 viewProj;  // ortho x view, for the casters
+        Gear::Mat4 viewProj;  // ortho x view, for the casters
         k3d::SectorView sectors;  // its caster collection (0x4B4150)
     };
 
@@ -1862,7 +1862,7 @@ struct Renderer::Impl {
     // view's +0x358 is 100000 (0x475BE0), so only captures (+0x358 = the light's distance) use it.
     struct DepthCull {
         f32 distance = 0;  // 0: off
-        core::Vec3 origin, axis;
+        Gear::Vec3 origin, axis;
     } depthCull;
 
     // The view's object distance scale (view +0x2F0, 0x47C7B0) while a view with the items' own view
@@ -1888,7 +1888,7 @@ struct Renderer::Impl {
     void swapSceneTargets(SceneTargets& t);
     void prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h, const ViewSettings& vs,
                           FrameStats& stats);
-    static void envFaceAxes(u32 face, core::Vec3& right, core::Vec3& up, core::Vec3& forward);
+    static void envFaceAxes(u32 face, Gear::Vec3& right, Gear::Vec3& up, Gear::Vec3& forward);
 
     // lighting/environmentLight.metal EnvFaceUniforms
     struct EnvFaceUniforms {
@@ -1928,9 +1928,9 @@ struct Renderer::Impl {
 
     FrameUniforms encodeScene(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h, const ViewSettings& vs,
                               const std::vector<GpuLight>& frameLightList, bool capture, FrameStats& stats,
-                              core::Mat4& vp, SceneRefraction* refraction = nullptr);
+                              Gear::Mat4& vp, SceneRefraction* refraction = nullptr);
     void encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h,
-                    const ViewSettings& vs, FrameUniforms& fu, const core::Mat4& vp, const SceneRefraction& refraction,
+                    const ViewSettings& vs, FrameUniforms& fu, const Gear::Mat4& vp, const SceneRefraction& refraction,
                     FrameStats& stats);
     bool renderToPng(const Camera& cam, u32 w, u32 h, const std::string& path, u32 frames);
     bool renderSequenceToPngs(const std::vector<Camera>& cams, u32 w, u32 h, const std::vector<std::string>& paths,

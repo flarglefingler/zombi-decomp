@@ -46,7 +46,7 @@ private:
     i32 state_ = 0;                       // +8: 0 the walk-in and the begin, 1 the loop, 2 the end
     DoorBlocker* lock_ = nullptr;         // +0xC
     InteractiveCallback* callback_ = nullptr;  // +0x10: the lock's callback (the template in use)
-    core::Mat4 snapStart_;  // +0x14: SnapBox1's world matrix in the begin's first two frames (not read)
+    Gear::Mat4 snapStart_;  // +0x14: SnapBox1's world matrix in the begin's first two frames (not read)
     i32 beginFrames_ = 0;  // +0x54
     MDF* kit_ = nullptr;  // +0x58: the commode's sound kit (OBJ_MDFGet class 0x16)
     i64 loopSound_ = 0;  // +0x5C: the loop's sound instance

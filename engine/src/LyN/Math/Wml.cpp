@@ -6,7 +6,7 @@
 
 namespace mth::wml {
 
-using core::Vec3;
+using Gear::Vec3;
 
 namespace {
 

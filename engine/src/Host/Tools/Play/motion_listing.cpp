@@ -76,10 +76,10 @@ u32 groupIndex(u64 bit) {
 std::string keyName(const big::Library& lib, u32 key) {
     if (!key) return "-";
     const std::string n = lib.nameOf(key);
-    return core::format("%08X %s", key, n.empty() ? "?" : n.c_str());
+    return Gear::format("%08X %s", key, n.empty() ? "?" : n.c_str());
 }
 
-void printVec(const char* label, core::Vec3 v) { std::printf("%s (%.6g, %.6g, %.6g)", label, v.x, v.y, v.z); }
+void printVec(const char* label, Gear::Vec3 v) { std::printf("%s (%.6g, %.6g, %.6g)", label, v.x, v.y, v.z); }
 
 void printFile(const big::Library& lib, const motion::File& f) {
     std::printf("header flags %#x id %u, gml %s, mat %s\n", f.headerFlags, f.id, keyName(lib, f.gmlKey).c_str(),
@@ -250,7 +250,7 @@ int motionCheck(const big::Library& lib) {
                     counts[std::string("constraint ") + constraintType(c.type)]++;
                 counts["effectors"] += f.effectors.size();
                 if (!f.constraints.empty()) counts["files with constraints"]++;
-            } catch (const core::LoadError& err) {
+            } catch (const Gear::LoadError& err) {
                 failed++;
                 std::printf("%08X %s: %s\n", e.key, e.name.c_str(), err.what());
             }
@@ -278,13 +278,13 @@ void motionHulls(const big::Library& lib) {
                         const std::shared_ptr<const mot::MeshData> mesh = motion::loadMeshData(lib, s.geoKey);
                         if (!mesh) continue;
                         std::printf("hull %08X %zu %zu %zu", e.key, bi, si, mesh->points().size());
-                        for (const core::Vec3& p : mesh->points())
+                        for (const Gear::Vec3& p : mesh->points())
                             std::printf(" %08X %08X %08X", std::bit_cast<u32>(p.x), std::bit_cast<u32>(p.y),
                                         std::bit_cast<u32>(p.z));
                         std::printf("\n");
                     }
                 }
-            } catch (const core::LoadError&) {}
+            } catch (const Gear::LoadError&) {}
         }
     }
 }
@@ -297,8 +297,8 @@ void motionListFile(const big::Library& lib, u32 key) {
 
     motion::Physics::setInstance(&physics);
     try {
-        m = motion::Modifier::level(lib, key, 0, core::Mat4::identity());
-    } catch (const core::LoadError& e) {
+        m = motion::Modifier::level(lib, key, 0, Gear::Mat4::identity());
+    } catch (const Gear::LoadError& e) {
         std::printf("  error: %s\n", e.what());
         motion::Physics::setInstance(previous);
         return;
@@ -321,7 +321,7 @@ void motionListLevel(const big::Library& lib, const std::vector<k3d::SceneMotion
     for (const k3d::SceneMotionObject& o : objects) {
         try {
             modifiers.push_back(motion::Modifier::level(lib, o.mtnKey, o.objectKey, o.transform));
-        } catch (const core::LoadError& e) {
+        } catch (const Gear::LoadError& e) {
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
         }
     }
@@ -352,15 +352,15 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
             for (size_t i = 0; i < m->entity()->bodyCount() && i < m->bodyCount(); i++) {
                 motion::PhysicsBody& w = m->entity()->body(i);
                 const motion::Body& data = m->body(i).data();
-                const core::Mat4 bm = w.matrix();
+                const Gear::Mat4 bm = w.matrix();
                 std::string bone;
 
                 if (data.linkedEntityType == 1 && m->skeleton() &&
                     m->skeleton()->skeleton().find(data.boneChannel) >= 0) {
-                    const core::Mat4 g = mth::mulAffine(m->skeleton()->boneDrawn(data.boneChannel), o->matrix);
+                    const Gear::Mat4 g = mth::mulAffine(m->skeleton()->boneDrawn(data.boneChannel), o->matrix);
                     f32 d = 0;
                     for (int k : {0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14}) d = std::max(d, std::fabs(bm.m[k] - g.m[k]));
-                    bone = core::format(" bone %08X d %.2e", data.boneChannel, d);
+                    bone = Gear::format(" bone %08X d %.2e", data.boneChannel, d);
                 }
 
                 const mot::Body& b = w.library();
@@ -370,14 +370,14 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
                         group = groupIndex(e.group);
                         break;
                     }
-                const std::string contacts = w.contactCount() ? core::format(" c%zu", w.contactCount()) : std::string();
+                const std::string contacts = w.contactCount() ? Gear::format(" c%zu", w.contactCount()) : std::string();
 
                 // In a floating zone: its submerged fraction and the buoyancy's point; a zone: its ripples
                 std::string water;
                 if (w.floatingZone)
-                    water = core::format(" water %.4f at %.4f,%.4f,%.4f", w.submerged, w.buoyancyPoint.x,
+                    water = Gear::format(" water %.4f at %.4f,%.4f,%.4f", w.submerged, w.buoyancyPoint.x,
                                          w.buoyancyPoint.y, w.buoyancyPoint.z);
-                if (w.isFloatingZone() && w.rippleCount()) water += core::format(" ripples %zu", w.rippleCount());
+                if (w.isFloatingZone() && w.rippleCount()) water += Gear::format(" ripples %zu", w.rippleCount());
                 std::printf("%6u %7.3f motion %s/%zu.%zu %s%s%s%s m%u%s%s g%u at %.5f,%.5f,%.5f%s%s\n", frame, time,
                             name.c_str(), mi, i, b.isStatic() ? "static" : "rigid", w.keyframed() ? " keyframed" : "",
                             (b.proxy.flags & mot::Proxy::Phantom) ? " phantom" : "", w.enabled() ? "" : " off",
@@ -397,7 +397,7 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
                         otherGroup = groupIndex(e.group);
                     }
 
-                    const core::Mat4 om4 = r.other ? r.other->matrix() : core::Mat4{};
+                    const Gear::Mat4 om4 = r.other ? r.other->matrix() : Gear::Mat4{};
                     std::printf(
                         "%6u %7.3f   contact %s shape %u/%u (type %X g%u%s, body at %.3f,%.3f,%.3f) sep %.5f n %.4f,%.4f,%.4f "
                         "at %.5f,%.5f,%.5f\n",

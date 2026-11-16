@@ -10,16 +10,16 @@ namespace net {
 
 std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 fileKey, u32 objectKey) {
     auto bytes = library.read(fileKey);
-    if (!bytes) throw core::LoadError("NET: missing file");
+    if (!bytes) throw Gear::LoadError("NET: missing file");
     const res::Resource resource(std::move(*bytes));
     resource.expectTag("NET");
     res::Reader r(resource.data());
-    if (r.readU32() != 0xC0DEC0DEu) throw core::LoadError("NET: no modifier header");
+    if (r.readU32() != 0xC0DEC0DEu) throw Gear::LoadError("NET: no modifier header");
     const u16 modifierVersion = r.readU16();
     if (modifierVersion == 3) r.skip(2);
     r.skip(4 + 2 + 2 + 4);  // flags, component type, ID, prefab key
     const u32 count = r.readU32();
-    if (count > 4096) throw core::LoadError("NET: too many nodes");
+    if (count > 4096) throw Gear::LoadError("NET: too many nodes");
     std::vector<Node> nodes;
     nodes.reserve(count);
     for (u32 i = 0; i < count; i++) {
@@ -27,17 +27,17 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 fileKe
         Node n;
         n.objectKey = resource.keyAt(offset, r.readU32());
         const u32 links = r.readU32();
-        if (links > count) throw core::LoadError("NET: too many links on node");
+        if (links > count) throw Gear::LoadError("NET: too many links on node");
         for (u32 j = 0; j < links; j++) {
             const Link l{r.readU32(), r.readU32()};
-            if (l.rank >= count) throw core::LoadError("NET: link outside node list");
+            if (l.rank >= count) throw Gear::LoadError("NET: link outside node list");
             n.links.push_back(l);
         }
 
         nodes.push_back(std::move(n));
     }
 
-    if (r.remaining() != 16) throw core::LoadError("NET: unexpected footer size");
+    if (r.remaining() != 16) throw Gear::LoadError("NET: unexpected footer size");
     return std::make_unique<Modifier>(fileKey, objectKey, std::move(nodes));
 }
 

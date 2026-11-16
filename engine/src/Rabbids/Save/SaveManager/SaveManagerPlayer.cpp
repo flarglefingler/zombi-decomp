@@ -263,7 +263,7 @@ void SaveManager::questCapture() {
     quest_.backpack = {backpack.type, backpack.count};
 }
 
-bool SaveManager::missionItemsLose(core::Vec3 position, bool keep) {
+bool SaveManager::missionItemsLose(Gear::Vec3 position, bool keep) {
     // 0x101BD2C0
     const Universe* u = Universe::instance();
     const i32 map = u ? const_cast<Universe*>(u)->gameFlow().mapId() : 0;
@@ -324,7 +324,7 @@ void SaveManager::resumeSet(u32 wog, i32 mapId) {
     treeUpdate();
 }
 
-void SaveManager::lastZombieRecord(i32 map, core::Vec3 position, bool infected) {
+void SaveManager::lastZombieRecord(i32 map, Gear::Vec3 position, bool infected) {
     // 0x101BFE90: the dead survivor's DNA, position and carried items are copied before the
     // snapshot and before 0x101BB790 replaces the player state. The live backpack is authoritative.
     if (!hasProfile_ || !map) return;

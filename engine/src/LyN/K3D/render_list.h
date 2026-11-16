@@ -21,7 +21,7 @@ u32 renderListKey(f32 depth, u8 zList);
 // in the exe's order of operations (the view matrix's third column: the camera's forward axis and the
 // translation -dot(position, forward)); for a back-to-front list (the list's sign field +0x14 below
 // zero) `2 * far - depth` (0x4A9F40: `far` is the camera's +0x11C times 2.0, DAT_00D250D8).
-f32 renderListDepth(core::Vec3 centre, core::Vec3 forward, f32 translation, bool backToFront, f32 farTwice);
+f32 renderListDepth(Gear::Vec3 centre, Gear::Vec3 forward, f32 translation, bool backToFront, f32 farTwice);
 
 // 0x4A6BA0 over keys in collection order: the entries' order after the sort, as indices into
 // `keys`. Fewer than 60 entries go through the exchange sort 0x4A6C30 (each entry in turn against

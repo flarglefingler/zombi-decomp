@@ -14,13 +14,13 @@ struct Quat {
 Quat slerp(Quat a, Quat b, f32 t);
 
 // 0xBB5C90: the nine elements of a transform's rotation matrix
-core::Mat4 quatMatrix(Quat q);
+Gear::Mat4 quatMatrix(Quat q);
 
 // 0xBB53F0: a local bone matrix as a normalised quaternion, before 0xB61D70 blends its rotation
 // with 0xBB57D0
-Quat matrixQuat(const core::Mat4& m);
+Quat matrixQuat(const Gear::Mat4& m);
 
 // 0xBB5280: three Euler degree channels as a quaternion, before the rotation setter
-Quat eulerQuaternion(core::Vec3 degrees);
+Quat eulerQuaternion(Gear::Vec3 degrees);
 
 }  // namespace mth

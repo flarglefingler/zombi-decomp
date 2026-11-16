@@ -24,8 +24,8 @@ constexpr i64 kLeftShoulder = 0x2D4660A8, kRightShoulder = i64(i32(0xF60647E5u))
 // The component classes the puppet's init asks its object for (OBJ_MDFGet)
 constexpr i64 kSkeleton = 6, kDyn = 0x15;
 
-core::Vec3 column(const core::Mat4& m, int c) { return {m.at(0, c), m.at(1, c), m.at(2, c)}; }
-void setColumn(core::Mat4& m, int c, core::Vec3 v) {
+Gear::Vec3 column(const Gear::Mat4& m, int c) { return {m.at(0, c), m.at(1, c), m.at(2, c)}; }
+void setColumn(Gear::Mat4& m, int c, Gear::Vec3 v) {
     m.at(0, c) = v.x;
     m.at(1, c) = v.y;
     m.at(2, c) = v.z;
@@ -97,7 +97,7 @@ void HumanPuppetFPS::objectPassEnd() {
     // position (vt+0x1B4, 0x10072810: its vt+0x1C with this one's vt+0x18); then the water ray
     if (object->controlAppliedGet())
         if (HumanPuppet* o = other(); o && o->object) {
-            const core::Vec3 p = object->posGet();
+            const Gear::Vec3 p = object->posGet();
             o->object->posSet(&p);
         }
     waterRay();  // 0x102754D0
@@ -167,13 +167,13 @@ void HumanPuppetFPS::rumbleSignal(i32 id) {
         if (PlayableActor* a = actor()) a->rumbleDefault();
 }
 
-void HumanPuppetFPS::setMatrix(const core::Mat4& m) {
+void HumanPuppetFPS::setMatrix(const Gear::Mat4& m) {
     HumanPuppet::setMatrix(m);
     lookDirty_ = true;
 }
 
-core::Mat4 HumanPuppetFPS::headFrame() const {
-    core::Mat4 m;
+Gear::Mat4 HumanPuppetFPS::headFrame() const {
+    Gear::Mat4 m;
     g_AIFunctionTable->SKL_GlobalGet(skeleton_, m_HeadFrame_JointIndex, &m);
     return m;
 }
@@ -216,7 +216,7 @@ void HumanPuppetFPS::setGait(int gait) {
     steering_.running = gait == 1;
 }
 
-void HumanPuppetFPS::lookSet(core::Vec3 look, core::Vec3, f32 pitch) {
+void HumanPuppetFPS::lookSet(Gear::Vec3 look, Gear::Vec3, f32 pitch) {
     // 0x1007A720. (The up, +0x6B4, is the one look() rebuilds from the pitch: [I] not kept apart.)
     look_ = look;
     pitch_ = pitch;
@@ -232,13 +232,13 @@ void HumanPuppetFPS::pitchEase(f32 dt) {
     look();  // 0x1007A630
 }
 
-core::Vec3 HumanPuppetFPS::look() {
+Gear::Vec3 HumanPuppetFPS::look() {
     // vt+0xFC (0x10076670 -> 0x1007A630): when the pitch changed (+0x6A4), the up pitched about the
     // body's X (+0x6B4), crossed with X
     if (lookDirty_) {
-        const core::Mat4 m = matrix();
-        const core::Vec3 x = column(m, 0);
-        const core::Vec3 u = rotateCW(column(m, 2), pitch_ * -1.0f, x);
+        const Gear::Mat4 m = matrix();
+        const Gear::Vec3 x = column(m, 0);
+        const Gear::Vec3 u = rotateCW(column(m, 2), pitch_ * -1.0f, x);
 
         lookDirty_ = false;
         look_ = {u.y * x.z - u.z * x.y, u.z * x.x - u.x * x.z, u.x * x.y - u.y * x.x};
@@ -247,10 +247,10 @@ core::Vec3 HumanPuppetFPS::look() {
     return look_;
 }
 
-core::Vec3 HumanPuppetFPS::lookUp() {
+Gear::Vec3 HumanPuppetFPS::lookUp() {
     // vt+0x100 (0x10076660): +0x6B4, which 0x1007A630 rebuilds with the look. [I] Not kept apart:
     // rebuilt here as look() does
-    const core::Mat4 m = matrix();
+    const Gear::Mat4 m = matrix();
     return rotateCW(column(m, 2), pitch_ * -1.0f, column(m, 0));
 }
 
@@ -259,7 +259,7 @@ void HumanPuppetFPS::updateLook(f32 dt) {
     // The sight steering (0x1027F1E0 -> 0x1027E6E0) turns the object's matrix toward the target's
     // sight: the walk and run behaviours ask it exactly (command +0x80, target +0x50), the
     // interactions at the sight's turn rates
-    core::Mat4 m = matrix();  // vt+0x3C
+    Gear::Mat4 m = matrix();  // vt+0x3C
     steering_.sight(m, target_, dt, actions_.customFlags(), actions_.kit());
     object->matrixSetM44(&m);  // vt+0x40
     const f32 oldPitch = pitch_;
@@ -278,13 +278,13 @@ void HumanPuppetFPS::updateLook(f32 dt) {
         // (MTH_VecAngle about the up). The IK turns CamProp1 by them (0x10076760's mode-1 branch:
         // +0x73C / +0x740, below).
         pitch_ = std::asin(std::fmin(1.0f, std::fmax(-1.0f, target_.look.z)));
-        const core::Mat4 mm = matrix();
-        const core::Vec3 up{mm.at(0, 2), mm.at(1, 2), mm.at(2, 2)}, sight{mm.at(0, 1), mm.at(1, 1), mm.at(2, 1)};
+        const Gear::Mat4 mm = matrix();
+        const Gear::Vec3 up{mm.at(0, 2), mm.at(1, 2), mm.at(2, 2)}, sight{mm.at(0, 1), mm.at(1, 1), mm.at(2, 1)};
         const f32 l = std::sqrt(up.x * up.x + up.y * up.y + up.z * up.z);
-        const core::Vec3 n = l == 0.0f ? core::Vec3{} : core::Vec3{up.x / l, up.y / l, up.z / l};
-        const core::Vec3 v = target_.look;
+        const Gear::Vec3 n = l == 0.0f ? Gear::Vec3{} : Gear::Vec3{up.x / l, up.y / l, up.z / l};
+        const Gear::Vec3 v = target_.look;
         const f32 d = v.x * n.x + v.y * n.y + v.z * n.z;
-        const core::Vec3 h{v.x - d * n.x, v.y - d * n.y, v.z - d * n.z};
+        const Gear::Vec3 h{v.x - d * n.x, v.y - d * n.y, v.z - d * n.z};
 
         freeLookYaw_ = vecAngle(h, sight, up);  // 0x10300540
     }
@@ -395,9 +395,9 @@ void HumanPuppetFPS::afterApply(f32 dt) {
     // fixed coefficient) measures what the DYN did this frame, follows the target while the puppet
     // has a command (0x10272BF0; 0x10282610's wobble is off for the player's blocks), or slows down,
     // adds the push, clamps and corrects toward the target's error
-    core::Vec3 push{};
+    Gear::Vec3 push{};
     if (m_SoftCol.applied()) {
-        const core::Vec3 p = m_SoftCol.compute(1.0f);
+        const Gear::Vec3 p = m_SoftCol.compute(1.0f);
         const f32 m = maxSpeed();
         push = {p.x * m, p.y * m, p.z * m};
     }
@@ -445,7 +445,7 @@ void HumanPuppetFPS::ik(f32 dt) {
 
     // FUN_10077E10: the crouch, then the landing, move the hips (SKL_OwnerTranslationSet), which
     // carry the upper body: Spine2 and CamProp1 are under them
-    core::Vec3 hips;
+    Gear::Vec3 hips;
     crouchUpdate(hips);
     const bool inAir = this->inAir();  // vt+0x180
     if (inAir) airTime_ += dt;
@@ -475,13 +475,13 @@ void HumanPuppetFPS::ik(f32 dt) {
     if (!inAir) airTime_ = 0;
     constexpr i64 kHips = i64(i32(0xDED10611u));
     if (std::fabs(hips.x) > 0.001f || std::fabs(hips.y) > 0.001f || std::fabs(hips.z) > 0.001f) {  // MTH_VecNullToler
-        core::Vec3 h;
+        Gear::Vec3 h;
         ai.SKL_OwnerTranslationGet(skeleton_, kHips, &h);
         h = {h.x + hips.x, h.y + hips.y, h.z + hips.z};
         ai.SKL_OwnerTranslationSet(skeleton_, kHips, &h);
     }
 
-    core::Mat4 spine, cam;
+    Gear::Mat4 spine, cam;
     ai.SKL_OwnerGet(skeleton_, kSpine2, &spine);
     ai.SKL_OwnerGet(skeleton_, m_HeadFrame_JointIndex, &cam);
 
@@ -496,8 +496,8 @@ void HumanPuppetFPS::ik(f32 dt) {
     roll_ = moveToward(roll_, target, (maxY * dt) / m_IK_RunRollEffect_DelayToReachMaxAngleFromZero);
     if (roll_ != 0.0f) {
         const f32 c = std::cos(roll_), s = std::sin(roll_);
-        const core::Vec3 sx = column(spine, 0), sz = column(spine, 2);
-        core::Mat4 rolled = spine;
+        const Gear::Vec3 sx = column(spine, 0), sz = column(spine, 2);
+        Gear::Mat4 rolled = spine;
 
         setColumn(rolled, 0, sx * c - sz * s);
         setColumn(rolled, 2, sz * c + sx * s);
@@ -519,7 +519,7 @@ void HumanPuppetFPS::ik(f32 dt) {
     // tilt it holds), CamProp1's translation back by it and set (SKL_OwnerSet): the arms and the gun
     // move, not the view.
     {
-        core::Vec3 arms{};  // (DAT_1039A3B0)
+        Gear::Vec3 arms{};  // (DAT_1039A3B0)
         const bool force = armsOffset(dt, arms);
         const f32 b = viewMode_ == 1 ? viewBlend_ : 1.0f - viewBlend_;
         const f32 yaw = freeLookYawIk_ * b, pitch = freeLookPitchIk_ * b;
@@ -527,30 +527,30 @@ void HumanPuppetFPS::ik(f32 dt) {
         // MTH_VecNullToler
         const bool offset = std::fabs(arms.x) > 0.001f || std::fabs(arms.y) > 0.001f || std::fabs(arms.z) > 0.001f;
         if (force || offset || 1e-07f < std::fabs(yaw) || 1e-07f < std::fabs(pitch)) {
-            core::Vec3 o;
+            Gear::Vec3 o;
             ai.OBJ_VecGlobalToLocal(object, &arms, &o);
             cam.at(0, 3) = o.x + cam.at(0, 3);
             cam.at(1, 3) = o.y + cam.at(1, 3);
             cam.at(2, 3) = o.z + cam.at(2, 3);
             if (viewMode_ == 1) {
-                const core::Vec3 t{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
+                const Gear::Vec3 t{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
                 const f32 c = std::cos(yaw), s = std::sin(yaw);
 
                 // F: each axis turned about the object's Z (M · Rz in the DLL's rows)
-                core::Mat4 f = cam;
+                Gear::Mat4 f = cam;
                 for (int axis = 0; axis < 3; axis++) {
-                    const core::Vec3 a = column(cam, axis);
+                    const Gear::Vec3 a = column(cam, axis);
                     setColumn(f, axis, {a.x * c - a.y * s, a.x * s + a.y * c, a.z});
                 }
 
                 // L: X and Y turned about its own Z
-                core::Mat4 l = cam;
-                const core::Vec3 x = column(cam, 0), y = column(cam, 1);
+                Gear::Mat4 l = cam;
+                const Gear::Vec3 x = column(cam, 0), y = column(cam, 1);
                 setColumn(l, 0, x * c + y * s);
                 setColumn(l, 1, y * c - x * s);
-                core::Mat4 m = matrixSlerp(f, l, 0.5f);
+                Gear::Mat4 m = matrixSlerp(f, l, 0.5f);
                 const f32 pc = std::cos(pitch), ps = std::sin(pitch);
-                const core::Vec3 my = column(m, 1), mz = column(m, 2);
+                const Gear::Vec3 my = column(m, 1), mz = column(m, 2);
 
                 setColumn(m, 1, my * pc + mz * ps);
                 setColumn(m, 2, mz * pc - my * ps);
@@ -574,7 +574,7 @@ void HumanPuppetFPS::ik(f32 dt) {
 
     // (0x1007967D..: the shoulders' owner matrices as the offsets left them, for the deep water's
     // blend below)
-    core::Mat4 shouldersBefore[2];
+    Gear::Mat4 shouldersBefore[2];
     ai.SKL_OwnerGet(skeleton_, kLeftShoulder, &shouldersBefore[0]);
     ai.SKL_OwnerGet(skeleton_, kRightShoulder, &shouldersBefore[1]);
 
@@ -598,16 +598,16 @@ void HumanPuppetFPS::ik(f32 dt) {
     recoilPitch_ = p - pitch_;
     recoilYaw_ = yaw;
     const f32 c = std::cos(p), s = std::sin(p);
-    const core::Mat4 spineInCam = cam.inverse() * spine;  // Spine2 in CamProp1's frame
+    const Gear::Mat4 spineInCam = cam.inverse() * spine;  // Spine2 in CamProp1's frame
     for (int axis = 0; axis < 3; axis++) {
-        const core::Vec3 a = column(cam, axis);
+        const Gear::Vec3 a = column(cam, axis);
         setColumn(cam, axis, {a.x, a.y * c - a.z * s, a.y * s + a.z * c});
     }
 
     if (yaw != 0.0f) {
         const f32 yc = std::cos(yaw), ys = std::sin(yaw);
         for (int axis = 0; axis < 3; axis++) {
-            const core::Vec3 a = column(cam, axis);
+            const Gear::Vec3 a = column(cam, axis);
             setColumn(cam, axis, {a.x * yc - a.y * ys, a.x * ys + a.y * yc, a.z});
         }
     }
@@ -622,7 +622,7 @@ void HumanPuppetFPS::ik(f32 dt) {
     // them: each one's rotation slerped from the one before toward the one now by the rotation
     // curve at the pitch (0x102FEFB0), its translation (before + (now − before) × the position
     // curve at the pitch, within 0..1), set (SKL_OwnerSet); docs/gameplay/water.md 4
-    core::Mat4 shouldersNow[2];
+    Gear::Mat4 shouldersNow[2];
     ai.SKL_OwnerGet(skeleton_, kLeftShoulder, &shouldersNow[0]);
     ai.SKL_OwnerGet(skeleton_, kRightShoulder, &shouldersNow[1]);
     if (inDeepWater()) {
@@ -631,11 +631,11 @@ void HumanPuppetFPS::ik(f32 dt) {
         for (int i = 0; i < 2; i++) {
             f32 f = 0.0f <= tp ? tp : 0.0f;
             if (!(0.0f <= 1.0f - tp)) f = 1.0f;
-            const core::Mat4& b = shouldersBefore[i];
-            const core::Mat4& a = shouldersNow[i];
-            const core::Vec3 t{(a.m[12] - b.m[12]) * f + b.m[12], (a.m[13] - b.m[13]) * f + b.m[13],
+            const Gear::Mat4& b = shouldersBefore[i];
+            const Gear::Mat4& a = shouldersNow[i];
+            const Gear::Vec3 t{(a.m[12] - b.m[12]) * f + b.m[12], (a.m[13] - b.m[13]) * f + b.m[13],
                                (a.m[14] - b.m[14]) * f + b.m[14]};
-            core::Mat4 m = matrixSlerp(b, a, tr);
+            Gear::Mat4 m = matrixSlerp(b, a, tr);
 
             m.m[12] = t.x;
             m.m[13] = t.y;

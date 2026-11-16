@@ -19,7 +19,7 @@ namespace {
 OBJ* resolve(OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
 
 // An object's place: its sonar entry's with one (0x10006150, 0x101EB360), else its own
-core::Vec3 placeOf(OBJ* obj) {
+Gear::Vec3 placeOf(OBJ* obj) {
     if (const PlayerManager* pm = PlayerManager::instance())
         for (const SonarActor* s : pm->sonarActors())
             if (s && resolve(s->object) == obj) return s->position;
@@ -49,7 +49,7 @@ HudElement* MiniMap::markerIcon() {
     return icon;
 }
 
-bool MiniMap::markerIconPlace(HudElement* icon, i32 frame, OBJ* obj, const core::Vec3& offset, f32 scale) {
+bool MiniMap::markerIconPlace(HudElement* icon, i32 frame, OBJ* obj, const Gear::Vec3& offset, f32 scale) {
     // 0x101EC3A0
     if (!icon) return false;
     if (icon->frame() != frame || (icon->flags() & 4)) {
@@ -58,9 +58,9 @@ bool MiniMap::markerIconPlace(HudElement* icon, i32 frame, OBJ* obj, const core:
     }
 
     icon->visibleSet(true);
-    core::Vec3 p = placeOf(obj);
+    Gear::Vec3 p = placeOf(obj);
     p = {offset.x + p.x, offset.y + p.y, offset.z + p.z};
-    core::Vec3 at{};
+    Gear::Vec3 at{};
     g_AIFunctionTable->CAM_View3Dto2D(1, &p, &at);
     icon->positionSetRatio(at.x, at.y, 1, true);
 
@@ -93,12 +93,12 @@ void MiniMap::markersUpdate(f32 dt) {
             continue;
         }
 
-        const core::Vec3 place = placeOf(obj);
+        const Gear::Vec3 place = placeOf(obj);
         if (!shownOnFloor(obj, m.kind)) continue;  // 0x101EBAA0
         if (state_ & 0x80000) {
             // The GamePad's touch's nearest marker (+0x410): [I] never on PC
             if (touched_) {
-                core::Vec3 at{};
+                Gear::Vec3 at{};
                 ai.CAM_View3Dto2D(1, &place, &at);
                 const f32 ty = touchPos_.y - at.y, tx = touchPos_.x - at.x;
                 const f32 dist = std::sqrt(ty * ty + tx * tx);
@@ -110,7 +110,7 @@ void MiniMap::markersUpdate(f32 dt) {
 
             if (m.kind == 0) {
                 // Kind 0: "???" at its place in view 1 (STR, DAT_1033A6CC)
-                core::Vec3 at{};
+                Gear::Vec3 at{};
                 ai.CAM_View3Dto2D(1, &place, &at);
                 ai.STR_DisplayViewport_W(u"???", &at, 0, 1);
             } else {
@@ -128,11 +128,11 @@ void MiniMap::markersUpdate(f32 dt) {
                         } else if (m.targetFloor < m.floor) {
                             frame = 0x15;
                         } else if (OBJ* hub = resolve(m.target)) {
-                            const core::Vec3 hubPlace = hub->posGet();
-                            core::Vec3 centre{};
+                            const Gear::Vec3 hubPlace = hub->posGet();
+                            Gear::Vec3 centre{};
                             ai.CAM_View3Dto2D(1, &place, &centre);
                             centre.z = 0.0f;
-                            core::Vec3 out{};
+                            Gear::Vec3 out{};
                             ellipseClamp(hubPlace, &out, &angle, true, centre, true);
                             icon->positionSetRatio(out.x, out.y, 1, true);
                         }

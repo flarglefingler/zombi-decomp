@@ -45,9 +45,9 @@ CheatModes CheatModes::make(const reflx::View& values) {
     c.displayedMapping = u8(values.u32Field("m_DebugMode_DisplayedMapping").value_or(0xFF) & 0xFF);
 
     // ZD_CHEATS / ZD_DEBUG_DISPLAYS: the words of docs/debug_features.md
-    if (core::debugFeature(core::DebugFeature::Cheats)) {
-        const auto& w = core::debugCheatWords();
-        const auto has = [&](const char* word) { return core::debugWordHas(w, word); };
+    if (Gear::debugFeature(Gear::DebugFeature::Cheats)) {
+        const auto& w = Gear::debugCheatWords();
+        const auto has = [&](const char* word) { return Gear::debugWordHas(w, word); };
         c.god = c.god || has("god");
         c.buddha = c.buddha || has("buddha");
         c.invisible = c.invisible || has("invisible");
@@ -58,13 +58,13 @@ CheatModes CheatModes::make(const reflx::View& values) {
         c.adrenalinUnlimited = c.adrenalinUnlimited || has("adrenalin");
         c.doubleSpeed = c.doubleSpeed || has("speed");
         c.staminaUnlimited = c.staminaUnlimited || has("stamina");
-        if (const i32 xp = core::debugWordValue(w, "xp"); xp >= 0) c.weaponXPLevel = xp > 4 ? 4 : xp;
-        if (const i32 drc = core::debugWordValue(w, "drc"); drc >= 0) c.drcUpgradeLevel = drc > 5 ? 5 : drc;
+        if (const i32 xp = Gear::debugWordValue(w, "xp"); xp >= 0) c.weaponXPLevel = xp > 4 ? 4 : xp;
+        if (const i32 drc = Gear::debugWordValue(w, "drc"); drc >= 0) c.drcUpgradeLevel = drc > 5 ? 5 : drc;
     }
 
-    if (core::debugFeature(core::DebugFeature::Displays)) {
-        const auto& w = core::debugDisplayWords();
-        const auto has = [&](const char* word) { return core::debugWordHas(w, word); };
+    if (Gear::debugFeature(Gear::DebugFeature::Displays)) {
+        const auto& w = Gear::debugDisplayWords();
+        const auto has = [&](const char* word) { return Gear::debugWordHas(w, word); };
         c.displayPlayerShakeCamChannels = c.displayPlayerShakeCamChannels || has("shakecam");
         c.displayPlayerJumpRecord = c.displayPlayerJumpRecord || has("jumprecord");
         c.displayEngineSpeedFactorRequests = c.displayEngineSpeedFactorRequests || has("speedfactor");
@@ -80,7 +80,7 @@ CheatModes CheatModes::make(const reflx::View& values) {
         c.animTracker = c.animTracker || has("anim");
         c.scoreUpdates = c.scoreUpdates || has("score");
         c.sprayPaintOffline = c.sprayPaintOffline || has("spray");
-        if (core::debugWordHas(w, "mapping")) c.displayedMapping = 0;
+        if (Gear::debugWordHas(w, "mapping")) c.displayedMapping = 0;
     }
 
     return c;

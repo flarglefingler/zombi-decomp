@@ -28,8 +28,8 @@ private:
 
     i32 state_ = 0;                  // +8: 0 the walk-in, 1 the vault
     ObstacleLow* obstacle_ = nullptr;  // +0xC
-    core::Vec3 lookStart_;           // +0x10
-    core::Vec3 sightStart_;          // +0x1C
+    Gear::Vec3 lookStart_;           // +0x10
+    Gear::Vec3 sightStart_;          // +0x1C
     f32 moveBlend_ = 0;              // +0x28: written, never read
 };
 

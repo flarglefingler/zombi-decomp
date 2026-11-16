@@ -27,7 +27,7 @@ BunnyActor* directZombie(OBJ* object) {
 
 // 0x10186B20: explosive targets use the puppet's Spine cache (vt+0x1A0),
 // ordinary targets use the actor's eye (vt+0x5C).
-core::Vec3 zombieAimPoint(const BunnyActor& zombie, bool explosive) {
+Gear::Vec3 zombieAimPoint(const BunnyActor& zombie, bool explosive) {
     const auto* body = zombie.body();
     return explosive && body ? body->spinePosition() : zombie.eye();
 }
@@ -38,7 +38,7 @@ Sondra::Sondra(const reflx::View& values) {
     aimFieldsRead(values);
     rifleKey_ = values.keyField("m_SnipeTemplate").value_or(0);
     laserKey_ = values.keyField("m_SnipeLaserTemplate").value_or(0);
-    laserOffset_ = values.vec3Field("m_SnipeLaser_OffsetPos").value_or(core::Vec3{});
+    laserOffset_ = values.vec3Field("m_SnipeLaser_OffsetPos").value_or(Gear::Vec3{});
     timeout_ = values.f32Field("m_timeOutBeforeLoosingTarget").value_or(0);
     safeDistance_ = values.f32Field("m_minDistanceBetweenPlayerAndExplodeItem").value_or(0);
     for (size_t i = 0; i < values.arraySize("m_InterestPoints"); ++i) {
@@ -92,7 +92,7 @@ void Sondra::start() {
     if (!rifle_ && skeleton_ && ai.SKL_BoneExists(skeleton_, kRightProp)) {
         if (OBJ* model = g_ai_EngineInterface->objectGet(rifleKey_)) {
             if (OBJ* rifle = ai.OBJ_Duplicate(model)) {
-                core::Mat4 grip;
+                Gear::Mat4 grip;
                 ai.SKL_GlobalGet(skeleton_, kRightProp, &grip);
                 rifle->matrixSetM44(&grip);
                 rifle_ = ai.OBJ_ObjRefGet(rifle);
@@ -100,7 +100,7 @@ void Sondra::start() {
                     if (OBJ* laser = ai.OBJ_Duplicate(laserModel)) {
                         laser_ = ai.OBJ_ObjRefGet(laser);
                         laserEffect_ = ai.OBJ_MDFGet(laser, 0x12, 0);
-                        const core::Vec3 minimum{-250, -250, -250}, maximum{250, 250, 250};
+                        const Gear::Vec3 minimum{-250, -250, -250}, maximum{250, 250, 250};
                         ai.MDF_Seti(laserEffect_, 100, 0, 0xFF0000FF);
                         ai.MDF_Setf(laserEffect_, 100, 0, 0.01f);
                         ai.MDF_Setv(laserEffect_, 150, 0, &minimum);
@@ -201,8 +201,8 @@ void Sondra::idle(InterestPoint& point, OBJ* target, OBJ* laserHit, f32 dt) {
         const auto* players = PlayerManager::instance();
         const auto* player = players ? players->player(0) : nullptr;
         if (player && player->actor && player->actor->object) {
-            const core::Vec3 delta = player->actor->object->posGet() - target->posGet();
-            ready = core::dot(delta, delta) > safeDistance_ * safeDistance_;
+            const Gear::Vec3 delta = player->actor->object->posGet() - target->posGet();
+            ready = Gear::dot(delta, delta) > safeDistance_ * safeDistance_;
         }
     }
 
@@ -279,12 +279,12 @@ void Sondra::update(f32 dt) {
 
 // 0x10186B20 and 0x10186960: look perpendicular to the horizontal route.
 void Sondra::faceStrafe(const OBJ& waypoint, f32 blend) {
-    core::Vec3 direction = waypoint.posGet() - object->posGet();
+    Gear::Vec3 direction = waypoint.posGet() - object->posGet();
     direction.z = 0;
-    const core::Vec3 up = object->bankingGet();
-    const core::Vec3 sight = core::cross(up, core::normalize(direction));
-    if (core::dot(sight, sight) == 0) return;
-    const core::Vec3 next = vecSlerp(object->sightGet(), sight, blend, true);
+    const Gear::Vec3 up = object->bankingGet();
+    const Gear::Vec3 sight = Gear::cross(up, Gear::normalize(direction));
+    if (Gear::dot(sight, sight) == 0) return;
+    const Gear::Vec3 next = vecSlerp(object->sightGet(), sight, blend, true);
     object->sightBankingSet(&next, &up);
 }
 
@@ -298,7 +298,7 @@ void Sondra::move(OBJ* waypoint) {
         if (waypoint) faceStrafe(*waypoint, 1);
     } else if (state_ == State::Strafe) {
         // 0x101874D0: play the exit when the actor crosses the waypoint's plane.
-        if (!waypoint || core::dot(travel_, waypoint->posGet() - object->posGet()) < 0) {
+        if (!waypoint || Gear::dot(travel_, waypoint->posGet() - object->posGet()) < 0) {
             state_ = State::GotoSnipe;
             actionSet(kGotoSnipe);
         }
@@ -327,7 +327,7 @@ void Sondra::shoot(const InterestPoint& point, OBJ* target) {
         // 0x10092E50 -> 0x102626A0: use behaviour 7 with the forced head reaction.
         auto hit = zombie->behaviourTable().create(7);
         if (!dynamic_cast<BehaviourHitReaction*>(hit.get())) hit = std::make_unique<BehaviourHitReaction>();
-        const core::Vec3 at = zombie->eye();
+        const Gear::Vec3 at = zombie->eye();
         static_cast<BehaviourHitReaction&>(*hit).initSniperHit(at, at - muzzle());
         BehaviourHandle handle;
         zombie->startDirect(handle, std::move(hit));
@@ -336,7 +336,7 @@ void Sondra::shoot(const InterestPoint& point, OBJ* target) {
         return;
     }
 
-    core::Vec3 position = target->posGet();
+    Gear::Vec3 position = target->posGet();
     if (zombie && zombie->enemyPuppet()) {
         target = zombie->enemyPuppet()->object;
         position = zombieAimPoint(*zombie, true);
@@ -346,12 +346,12 @@ void Sondra::shoot(const InterestPoint& point, OBJ* target) {
                    0, {}, nullptr);
 }
 
-core::Vec3 Sondra::muzzle() const {
+Gear::Vec3 Sondra::muzzle() const {
     // 0x101868B0: muzzle bone of the copied rifle, or the object's position.
     const auto& ai = *g_AIFunctionTable;
     if (OBJ* rifle = rifle_ ? ai.SCR_ObjRefResolve(rifle_) : nullptr) {
         if (MDF* skeleton = ai.OBJ_MDFGet(rifle, 6, 0)) {
-            core::Vec3 position;
+            Gear::Vec3 position;
             ai.SKL_GlobalTranslationGet(skeleton, kMuzzle, &position);
             return position;
         }
@@ -370,54 +370,54 @@ void Sondra::afterAnim(ai::Model* model) {
     if (dt <= 0) return;
 
     // 0x10187F90: turn and drive the DYN from the action item's magic box and flags.
-    core::Vec3 speed;
+    Gear::Vec3 speed;
     ai.DYN_SpeedGet(s.dyn_, &speed);
     u32 flags = 0;
     if (s.action_ >= 0) {
         flags = u32(ai.ACT_ActionCustomBitGet(s.kit_, s.action_, ai.ACT_ItemCurGet(s.kit_)));
-        core::Vec3 local, movement;
+        Gear::Vec3 local, movement;
         ai.ACT_CurMBMoveGet(s.kit_, &local);
         ai.OBJ_VecLocalToGlobal(s.object, &local, &movement);
         movement = movement * (1.0f / dt);
         if (flags & 0x1000) {
-            core::Vec3 turn;
+            Gear::Vec3 turn;
             ai.ACT_CurMBRotGet(s.kit_, &turn);
 
             // OBJ_Rotate_FromTo (0x6D21B0 -> 0x6D1D60): rotate local +Y to
             // the track's full turn vector, then compose with the object frame.
-            const core::Vec3 forward{0, 1, 0};
-            turn = core::normalize(turn);
-            const core::Vec3 axis = core::cross(forward, turn);
-            const f32 sine = core::length(axis);
+            const Gear::Vec3 forward{0, 1, 0};
+            turn = Gear::normalize(turn);
+            const Gear::Vec3 axis = Gear::cross(forward, turn);
+            const f32 sine = Gear::length(axis);
             if (sine >= 1e-7f) {
-                core::Mat4 frame;
+                Gear::Mat4 frame;
                 s.object->matrixGetM44(&frame);
-                const f32 angle = std::atan2(sine, core::dot(forward, turn));
+                const f32 angle = std::atan2(sine, Gear::dot(forward, turn));
                 frame = mulRows(axisRotation(axis * (1.0f / sine), angle), frame);
                 s.object->matrixSetM44(&frame);
             }
         }
 
-        const core::Vec3 horizontal{movement.x, movement.y, 0};
-        core::Vec3 velocity{speed.x, speed.y, 0};
+        const Gear::Vec3 horizontal{movement.x, movement.y, 0};
+        Gear::Vec3 velocity{speed.x, speed.y, 0};
         if (flags & 0x2000) {
-            velocity = flags & 0x4000 ? horizontal : core::normalize(horizontal) * core::length(speed);
+            velocity = flags & 0x4000 ? horizontal : Gear::normalize(horizontal) * Gear::length(speed);
         } else if (flags & 0x4000) {
-            velocity = core::dot(speed, speed) == 0 ? horizontal : core::normalize(speed) * core::length(horizontal);
+            velocity = Gear::dot(speed, speed) == 0 ? horizontal : Gear::normalize(speed) * Gear::length(horizontal);
         }
 
         speed.x = velocity.x;
         speed.y = velocity.y;
         if (flags & 0x8000) speed.z = movement.z;
-        const core::Vec3 gravity{0, 0, flags & 0x8000 ? 0.0f : -9.81f};
+        const Gear::Vec3 gravity{0, 0, flags & 0x8000 ? 0.0f : -9.81f};
         ai.DYN_GravitySet(s.dyn_, &gravity);
     }
 
     ai.DYN_SpeedSet(s.dyn_, &speed);
-    core::Vec3 friction;
+    Gear::Vec3 friction;
     ai.DYN_FrictionGet(s.dyn_, &friction);
     const bool horizontalDriven = s.action_ < 0 || (flags & 0x6000);
-    const core::Vec3 traction{horizontalDriven ? friction.x * speed.x : 0, horizontalDriven ? friction.y * speed.y : 0,
+    const Gear::Vec3 traction{horizontalDriven ? friction.x * speed.x : 0, horizontalDriven ? friction.y * speed.y : 0,
                               friction.z * speed.z};
 
     ai.DYN_TractionSet(s.dyn_, &traction);
@@ -443,7 +443,7 @@ void Sondra::beforeDestroy(ai::Model* model) {
     s.laserEffect_ = nullptr;
 }
 
-void Sondra::aimAt(core::Vec3 position, f32 dt) {
+void Sondra::aimAt(Gear::Vec3 position, f32 dt) {
     // 0x10186B20: the desired aim direction is eased at ten per second.
     aimDirection_ = vecSlerp(aimDirection_, position - muzzle(), dt * 10, true);
     aiming_ = true;
@@ -457,7 +457,7 @@ void Sondra::attachmentsUpdate() {
     if (!object->controlRenderGet()) return;
     OBJ* rifle = rifle_ ? ai.SCR_ObjRefResolve(rifle_) : nullptr;
     if (!rifle) return;
-    core::Mat4 grip;
+    Gear::Mat4 grip;
     ai.SKL_GlobalGet(skeleton_, kRightProp, &grip);
     rifle->matrixSetM44(&grip);
     if (OBJ* laser = laser_ ? ai.SCR_ObjRefResolve(laser_) : nullptr) laserUpdate(*rifle, *laser);
@@ -469,12 +469,12 @@ void Sondra::laserUpdate(OBJ& rifle, OBJ& laser) {
     const auto& ai = *g_AIFunctionTable;
     MDF* skeleton = ai.OBJ_MDFGet(&rifle, 6, 0);
     if (!skeleton || !laserEffect_) return;
-    core::Mat4 matrix;
+    Gear::Mat4 matrix;
     ai.SKL_GlobalGet(skeleton, kMuzzle, &matrix);
-    const core::Vec3 start = matrix.transformPoint(laserOffset_);
-    const core::Vec3 direction = core::normalize(aiming_ ? aimDirection_ : rifle.sightGet());
-    const core::Vec3 delta = direction * 250;
-    core::Vec3 end = start + delta;
+    const Gear::Vec3 start = matrix.transformPoint(laserOffset_);
+    const Gear::Vec3 direction = Gear::normalize(aiming_ ? aimDirection_ : rifle.sightGet());
+    const Gear::Vec3 delta = direction * 250;
+    Gear::Vec3 end = start + delta;
     auto& physics = *g_physics_Interface;
     auto* params = physics.queryParamsNew();
     auto* ray = physics.rayNew();
@@ -497,7 +497,7 @@ void Sondra::laserUpdate(OBJ& rifle, OBJ& laser) {
     if (result) physics.resultRelease(result);
     physics.rayRelease(ray);
     physics.queryParamsRelease(params);
-    const core::Vec3 up{0, 0, 1};
+    const Gear::Vec3 up{0, 0, 1};
     ai.MDF_Setv(laserEffect_, 100, 0, &start);
     ai.MDF_Setv(laserEffect_, 101, 0, &end);
     ai.MDF_Setv(laserEffect_, 102, 0, &up);

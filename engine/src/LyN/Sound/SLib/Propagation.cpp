@@ -34,7 +34,7 @@ Propagation::Config Propagation::parse(std::span<const u8> d) {
     // copies +0x10..+0xA3 into the propagation object +8..+0x9B. Thus object +N is data
     // +(N-4). The loader reads each angle's cutoff before its angle (0x5F1280) and stores
     // them in the opposite order at object +0x6C..+0x80.
-    if (d.size() < 0x98 || word(d, 0) != 2) throw core::LoadError("propagation SPO_ v2 expected");
+    if (d.size() < 0x98 || word(d, 0) != 2) throw Gear::LoadError("propagation SPO_ v2 expected");
     Config c;
     c.layer = word(d, 4);                     // object +8: sound nav layer 7
     c.listenerHeight = real(d, 0x08);         // +0x0C: added to the listener's height (0x5CD310)
@@ -69,11 +69,11 @@ Propagation::Config Propagation::parse(std::span<const u8> d) {
     return c;
 }
 
-bool Propagation::rayBlocked(core::Vec3 from, core::Vec3 to) const {
+bool Propagation::rayBlocked(Gear::Vec3 from, Gear::Vec3 to) const {
     if (!physics_) return false;
     auto* ray = physics_->rayNew();
     auto* params = physics_->queryParamsNew();
-    const core::Vec3 delta = to - from;
+    const Gear::Vec3 delta = to - from;
 
     ray->set(&from, &delta);
 
@@ -106,7 +106,7 @@ bool Propagation::rayBlocked(core::Vec3 from, core::Vec3 to) const {
 // moves it halfway, one between the spacing and twice it moves it by a share that falls with the distance, a farther
 // one keeps it as a sample; the last point is the last sample. `cutoff` is the lowest cutoff of the links on the way
 // (0x5CF0D0), the point that would be the 17th not counted.
-Propagation::Probe::Path Propagation::findPath(core::Vec3 from, core::Vec3 to, f32 spacing) const {
+Propagation::Probe::Path Propagation::findPath(Gear::Vec3 from, Gear::Vec3 to, f32 spacing) const {
     Probe::Path out;
     if (!navigation_) return out;
     navigation::Path* path = navigation_->pathNew();
@@ -117,7 +117,7 @@ Propagation::Probe::Path Propagation::findPath(core::Vec3 from, core::Vec3 to, f
     navigation::ProjectionRequest projection;
     projection.layer = u8(config_.layer);
     projection.radius = config_.offset;
-    core::Vec3 start, dest;
+    Gear::Vec3 start, dest;
     projection.pos = from;
     const bool startOk = path->project(&projection, &start);
     projection.pos = to;
@@ -147,14 +147,14 @@ Propagation::Probe::Path Propagation::findPath(core::Vec3 from, core::Vec3 to, f
             u32 running = 20000;
             if (path->pointFirst(&point)) {
                 if (point.isLink) running = std::min(linkCutoff(point), 20000u);
-                core::Vec3 kept = point.pos, last{};
+                Gear::Vec3 kept = point.pos, last{};
                 navigation::PathPoint next;
                 const f32 near2 = spacing * spacing, far2 = near2 * 4.0f;
                 while (path->pointNext(&next)) {
                     if (out.count > 15) break;  // before this point's link counts
                     if (next.isLink) running = std::min(linkCutoff(next), running);
                     last = next.pos;
-                    const core::Vec3 d = next.pos - kept;
+                    const Gear::Vec3 d = next.pos - kept;
                     const f32 d2 = d.y * d.y + d.x * d.x + d.z * d.z;
                     if (near2 < d2) {
                         if (far2 < d2) {
@@ -188,8 +188,8 @@ u32 Propagation::turnCutoff(const Probe::Path& path) const {
     f32 sum = 0;
     u32 turns = 0;
     for (u32 i = 2; i < path.count; i++) {
-        const core::Vec3 a = path.samples[i - 1] - path.samples[i - 2];
-        const core::Vec3 b = path.samples[i] - path.samples[i - 1];
+        const Gear::Vec3 a = path.samples[i - 1] - path.samples[i - 2];
+        const Gear::Vec3 b = path.samples[i] - path.samples[i - 1];
         const f32 product = (a.y * a.y + a.x * a.x) * (b.y * b.y + b.x * b.x);
         f32 angle = 0;
 
@@ -230,11 +230,11 @@ u32 Propagation::turnCutoff(const Probe::Path& path) const {
 
 // 0x5CDFE0: the unit direction (in the plane) the path leaves the listener by, from its first two segments, each weighted
 // by its squared length (the first also by the config's +0x28 squared)
-core::Vec3 Propagation::pathDirection(const Probe::Path& path) const {
-    const core::Vec3 e1 = path.samples[1] - path.samples[0], e2 = path.samples[2] - path.samples[1];
+Gear::Vec3 Propagation::pathDirection(const Probe::Path& path) const {
+    const Gear::Vec3 e1 = path.samples[1] - path.samples[0], e2 = path.samples[2] - path.samples[1];
     const f32 w1 = (e1.y * e1.y + e1.x * e1.x) * config_.pathWeight * config_.pathWeight;
     const f32 w2 = e2.x * e2.x + e2.y * e2.y;
-    core::Vec3 v{e1.x * w1 + e2.x * w2, e1.y * w1 + e2.y * w2, 0.0f};
+    Gear::Vec3 v{e1.x * w1 + e2.x * w2, e1.y * w1 + e2.y * w2, 0.0f};
     const f32 length = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
 
     if (length > 0.0001f) {
@@ -257,7 +257,7 @@ void Propagation::clearLine(Probe& p) const {
 // holders, else it waits); 3 reads it (a blocked line goes on at once) and 4 asks for the two paths either side of the
 // line; 5 reads them and picks the point and cutoff they give; 6 blends them in. The engine's paths are computed where the
 // exe's are submitted and read on the next update, as it does.
-void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*>& leaders) {
+void Propagation::step(Probe& p, Gear::Vec3 listener, f32 dt, std::vector<Probe*>& leaders) {
     // (no world to cast in: the probe never completes)
     if (!physics_ || !navigation_ || config_.probeInterval <= 0) return;
     switch (p.state) {
@@ -298,8 +298,8 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
 
             // State 4: the line offset either side by +0x2C along the plane's normal to it (a vertical line: along x),
             // none when the source is nearer than twice that
-            const core::Vec3 d = p.source - p.listener;
-            core::Vec3 side{-d.y, d.x, 0.0f};
+            const Gear::Vec3 d = p.source - p.listener;
+            Gear::Vec3 side{-d.y, d.x, 0.0f};
             const f32 length = std::sqrt(side.x * side.x + side.y * side.y + side.z * side.z);
 
             if (length > 0.0001f) {
@@ -323,7 +323,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
         }
         case 5: {
             f32 lengths[2], weights[2];
-            core::Vec3 directions[2];
+            Gear::Vec3 directions[2];
             u32 cutoffs[2] = {20000, 20000};
             int valid = 0, last = 0;
             bool degenerate = false;
@@ -339,7 +339,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
                 if (path.count != 0) ++valid;
                 if (path.count < 3) {
                     // a path of fewer than three samples is taken straight: the line's direction in the plane
-                    const core::Vec3 line{p.source.x - p.listener.x, p.source.y - p.listener.y, 0.0f};
+                    const Gear::Vec3 line{p.source.x - p.listener.x, p.source.y - p.listener.y, 0.0f};
                     const f32 flat = std::sqrt(line.x * line.x + line.y * line.y);
                     if (flat <= 0.0001f) {
                         degenerate = true;
@@ -381,7 +381,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
                 if (config_.twoPathRatio <= ratio) {
                     // Both paths count: their directions weighted by one over their lengths, taken at their harmonic mean
                     const f32 mean = (weights[1] * lengths[1] + weights[0] * lengths[0]) / (weights[1] + weights[0]);
-                    core::Vec3 direction{directions[0].x * weights[0] + directions[1].x * weights[1],
+                    Gear::Vec3 direction{directions[0].x * weights[0] + directions[1].x * weights[1],
                                          directions[0].y * weights[0] + directions[1].y * weights[1], 0.0f};
                     const f32 length = std::sqrt(direction.x * direction.x + direction.y * direction.y);
 
@@ -416,7 +416,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
             f32 near = (config_.maxDistance - p.distance) / (config_.maxDistance - config_.blendStart);
             if (near < 0.0f) near = 0.0f;
             if (1.0f - near < 0.0f) near = 1.0f;
-            const core::Vec3 point = {(p.target.x - p.source.x) * near + p.source.x,
+            const Gear::Vec3 point = {(p.target.x - p.source.x) * near + p.source.x,
                                       (p.target.y - p.source.y) * near + p.source.y,
                                       (p.target.z - p.source.z) * near + p.source.z};
 
@@ -444,9 +444,9 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
 // 0x5D0310: A = perceived - listener and B = point - listener, in the plane; A turns about the vertical towards B by (1 -
 // the config's +0x20) of the signed angle between them (0xB6BCD0: negative when B x A points down) and its length takes the
 // config's +0x24 of the change of squared length; the height is the source's
-void Propagation::perceive(core::Vec3& perceived, core::Vec3 target, core::Vec3 source, core::Vec3 listener) const {
-    const core::Vec3 a{perceived.x - listener.x, perceived.y - listener.y, 0.0f};
-    const core::Vec3 b{target.x - listener.x, target.y - listener.y, 0.0f};
+void Propagation::perceive(Gear::Vec3& perceived, Gear::Vec3 target, Gear::Vec3 source, Gear::Vec3 listener) const {
+    const Gear::Vec3 a{perceived.x - listener.x, perceived.y - listener.y, 0.0f};
+    const Gear::Vec3 b{target.x - listener.x, target.y - listener.y, 0.0f};
     const f32 aa = a.x * a.x + a.y * a.y + a.z * a.z, bb = b.x * b.x + b.y * b.y + b.z * b.z;
     const f32 product = bb * aa;
     f32 cosine = product > 0.0f ? (b.x * a.x + b.y * a.y + b.z * a.z) / std::sqrt(product) : 0.0f;
@@ -460,7 +460,7 @@ void Propagation::perceive(core::Vec3& perceived, core::Vec3 target, core::Vec3 
     const f32 c = std::cos(turn), s = std::sin(turn);
     const f32 scale = ((bb - aa) * config_.perceivedDistance + aa) / aa;
     const f32 x = c * a.x + s * a.y, y = c * a.y + s * -a.x;
-    const core::Vec3 result{listener.x + x * scale, listener.y + y * scale, source.z};
+    const Gear::Vec3 result{listener.x + x * scale, listener.y + y * scale, source.z};
 
     // [I] With the point straight above or below the listener (A of length 0) the exe's scale is 0 / 0 or x / 0 and its
     // point not a number; the engine keeps the previous point (and takes the source's height), T334
@@ -481,11 +481,11 @@ void Propagation::follow(Probe& p, const Probe& leader, f32 dt) const {
     p.timer = dt + p.timer;
     if (config_.followTime < p.timer) p.leader = nullptr;
     p.listener = leader.listener;
-    const core::Vec3 toSource = p.source - p.listener;
+    const Gear::Vec3 toSource = p.source - p.listener;
     p.distance = std::sqrt(toSource.x * toSource.x + toSource.y * toSource.y + toSource.z * toSource.z);
-    const core::Vec3 own = p.perceived - p.listener;
+    const Gear::Vec3 own = p.perceived - p.listener;
     const f32 ownLength = std::sqrt(own.x * own.x + own.y * own.y + own.z * own.z);
-    core::Vec3 theirs = leader.perceived - leader.listener;
+    Gear::Vec3 theirs = leader.perceived - leader.listener;
     const f32 theirLength = std::sqrt(theirs.x * theirs.x + theirs.y * theirs.y + theirs.z * theirs.z);
 
     if (theirLength > 0.0001f) {
@@ -521,7 +521,7 @@ void Propagation::join(Probe& p, std::vector<Probe*>& leaders) {
     p.leader = nullptr;
     for (Probe* leader : leaders) {
         if (leader->result >= 3 || p.result >= 3) continue;
-        const core::Vec3 u = leader->listener - leader->perceived, w = leader->listener - p.perceived;
+        const Gear::Vec3 u = leader->listener - leader->perceived, w = leader->listener - p.perceived;
         const f32 product = (u.y * u.y + u.x * u.x + u.z * u.z) * (w.x * w.x + w.y * w.y + w.z * w.z);
         f32 angle;
 

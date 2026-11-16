@@ -66,7 +66,7 @@ public:
     // a melee weapon's sound, on the manager's own object; weapon types 4 and 9 and materials 37..40:
     // the template itself moved there (vt+0x1C); else a copy made there (0x1028E430). Then the
     // impact's sound (the sound manager's 0x102A4F10).
-    void impact(OBJ* object, core::Vec3 position, core::Vec3 normal, i32 material, i32 weaponType);
+    void impact(OBJ* object, Gear::Vec3 position, Gear::Vec3 normal, i32 material, i32 weaponType);
 
     // 0x1028E7A0: the template of that type (the first record of m_SFXTemplates with it, +0x8AC /
     // +0x8B0, 12 bytes each), 0 without one. [I] Its reference's load test is the key's resolution
@@ -94,7 +94,7 @@ private:
     // 0x1028E430: the template copied at the position (OBJ_DuplicatePosSet), its axes from the
     // normal as banking and the template's sight (OBJ_BankingSet), rendered and applied, its
     // reference counted by the cap
-    OBJ* spawn(OBJ* model, core::Vec3 position, core::Vec3 normal);
+    OBJ* spawn(OBJ* model, Gear::Vec3 position, Gear::Vec3 normal);
 
     // 0x1028ECC0: the count (+0x8B8) one more, the reference appended to the list (+0x8BC); once the
     // count reaches m_DecalImpact_MaximumDisplay the oldest is retired (its effect's +0x65) and

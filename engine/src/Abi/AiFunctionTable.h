@@ -28,15 +28,15 @@ struct AIFunctionTable {
     i64 (*ACT_CurFinished)(MDF* kit);  // 40, exe 0x7F7020: the current action node's finished byte (+0xAB), exe 0x7F7020
     i64 (*ACT_CurGet)(MDF* kit);  // 41, exe 0x7F71A0: the current action node's number (+0xA6), -1 for 0xFFFF, exe 0x7F71A0
     void* unused42To47[6];
-    void (*ACT_CurMBMoveGet)(MDF* kit, core::Vec3* out);  // 48, exe 0x7F7730: the current action node's magic-box move over its last goForward (its +0x50's T row, the object's axes)
-    void (*ACT_CurMBRotGet)(MDF* kit, core::Vec3* out);  // 49, exe 0x7F7880: the current action node's magic-box turn over its last goForward (its +0x50's Y row)
+    void (*ACT_CurMBMoveGet)(MDF* kit, Gear::Vec3* out);  // 48, exe 0x7F7730: the current action node's magic-box move over its last goForward (its +0x50's T row, the object's axes)
+    void (*ACT_CurMBRotGet)(MDF* kit, Gear::Vec3* out);  // 49, exe 0x7F7880: the current action node's magic-box turn over its last goForward (its +0x50's Y row)
     void* unused50To52[3];
     void (*ACT_CurSet)(MDF* kit, i64 action, i64 flags);  // 53, exe 0x7F8080: the current action node (+0x10B4) plays the action (0x77BE50), as ACT_NodeActionSet does
     void* unused54To71[18];
     i64 (*ACT_ItemCurGet)(MDF* kit);  // 72, exe 0x7FAF90: the current action node's current item, -1 for none
     void* unused73To94[22];
     void (*ACT_KitMerge)(MDF* kit, MDF* source, i64 flags, i64 from, i64 to);  // 95, exe 0x7FBC10: the source kit component's actions from..to (at most 999) into the kit's table (0x8062D0): every slot, flags 1 only the empty ones, 2 only from the source's set ones
-    void (*ACT_MBFinalPosGet)(MDF* kit, i64 action, i64 item, core::Vec3* out);  // 96, exe 0x7FBFA0: the magic box's final position of an item that plays a track list; out untouched for a tree item
+    void (*ACT_MBFinalPosGet)(MDF* kit, i64 action, i64 item, Gear::Vec3* out);  // 96, exe 0x7FBFA0: the magic box's final position of an item that plays a track list; out untouched for a tree item
     void* unused97To122[26];
     i64 (*ACT_NodeActionGet)(MDF* kit, i64 tree, i64 node);  // 123, exe 0x7FD6B0: the action node's action, -1 for none (tree 0: the component's)
     void* unused124To125[2];
@@ -51,30 +51,30 @@ struct AIFunctionTable {
     i64 (*ACT_TreeGet)(MDF* kit, i64 node, i64 item);  // 158, exe 0x832050: the tree of the action node's item node `item`
     f32 (*ACT_ItemSpeedGet)(MDF* kit, i64 action, i64 item);  // 159, exe 0x7FB660: the item's track list's m_speed times its f32_FreqMul (0 for an item with a tree)
     void* unused160To197[38];
-    void (*CAM_View2Dto3D)(i64 viewport, const core::Vec3* in, core::Vec3* out);  // 198, exe 0x649D10: the inverse of CAM_View3Dto2D (0x48C510): the screen point (x and y from 0 to 1, z the depth) back to the world
-    void (*CAM_View3Dto2D)(i64 viewport, const core::Vec3* position, core::Vec3* out);  // 199, exe 0x649DF0: the point in the viewport's view (0x48C7A0): x and y from 0 to 1 across the screen (2^31 behind), z its depth
-    void (*CAM_ViewBankingGet)(i64 viewport, core::Vec3* out);  // 200, exe 0x649ED0: the view's banking vector (0x649ED0: negative viewport column at +0x40, the source object's Z)
+    void (*CAM_View2Dto3D)(i64 viewport, const Gear::Vec3* in, Gear::Vec3* out);  // 198, exe 0x649D10: the inverse of CAM_View3Dto2D (0x48C510): the screen point (x and y from 0 to 1, z the depth) back to the world
+    void (*CAM_View3Dto2D)(i64 viewport, const Gear::Vec3* position, Gear::Vec3* out);  // 199, exe 0x649DF0: the point in the viewport's view (0x48C7A0): x and y from 0 to 1 across the screen (2^31 behind), z its depth
+    void (*CAM_ViewBankingGet)(i64 viewport, Gear::Vec3* out);  // 200, exe 0x649ED0: the view's banking vector (0x649ED0: negative viewport column at +0x40, the source object's Z)
     void* unused201To201[1];
     void (*CAM_ViewFlagsSet)(i64 viewport, i64 set, i64 clear);  // 202, exe 0x64A020: the viewport's flags (+0x164, 0x6155A0) = (flags & ~clear) | set, the integers' low words
     void* unused203To203[1];
     void (*CAM_ViewFocalSet)(i64 viewport, f32 focal);  // 204, exe 0x64A190: the viewport's vertical field of view (rad), clamped to 0.05..2.8
-    void (*CAM_ViewHorizonGet)(i64 viewport, core::Vec3* out);  // 205, exe 0x64A280: the view's horizon vector (0x64A280: viewport column at +0x30, the source object's X)
+    void (*CAM_ViewHorizonGet)(i64 viewport, Gear::Vec3* out);  // 205, exe 0x64A280: the view's horizon vector (0x64A280: viewport column at +0x30, the source object's X)
     void* unused206To207[2];
     void (*CAM_ViewMatrixSet)(i64 viewport, OBJ* camera);  // 208, exe 0x64A4C0: the viewport's view from the camera object's matrix
-    void (*CAM_ViewPosGet)(i64 viewport, core::Vec3* out);  // 209, exe 0x64A5A0: the viewport's view position (+0x60..+0x68: its camera's)
+    void (*CAM_ViewPosGet)(i64 viewport, Gear::Vec3* out);  // 209, exe 0x64A5A0: the viewport's view position (+0x60..+0x68: its camera's)
     void (*CAM_ViewRectSet)(i64 viewport, f32 x, f32 y, f32 w, f32 h);  // 210, exe 0x64A8C0: the viewport's rectangle on its display (+0x154..+0x160: x, y, width, height)
-    void (*CAM_ViewSightGet)(i64 viewport, core::Vec3* out);  // 211, exe 0x64AA40: the view's sight vector (0x64AA40: viewport column at +0x50, the source object's Y)
+    void (*CAM_ViewSightGet)(i64 viewport, Gear::Vec3* out);  // 211, exe 0x64AA40: the view's sight vector (0x64AA40: viewport column at +0x50, the source object's Y)
     void* unused212To403[192];
     void (*DYN_CrossableSet)(MDF* dyn, i64 set, i64 clear);  // 404, exe 0x7B2460: the DYN's crossable mask (+0x2BC) |= set, &= ~clear
     i64 (*DYN_FlagsGet)(MDF* dyn);  // 405, exe 0x7B2600: the DYN's flags (+0x308; 0x10000000: its last apply ran out of iterations)
     void (*DYN_FlagsSet)(MDF* dyn, i64 set, i64 clear);  // 406, exe 0x7B2790: the DYN's flags |= set, &= ~clear
-    void (*DYN_FrictionGet)(MDF* dyn, core::Vec3* friction);  // 407, exe 0x7B2900
+    void (*DYN_FrictionGet)(MDF* dyn, Gear::Vec3* friction);  // 407, exe 0x7B2900
     void (*DYN_FrictionModel_MinSpeedSet)(MDF* dyn, f32 minSpeed);  // 408, exe 0x7B2A70
     void (*DYN_FrictionModel_MinTractionSet)(MDF* dyn, f32 minTraction);  // 409, exe 0x7B2BE0
     void (*DYN_FrictionModel_TimeToStopSet)(MDF* dyn, f32 timeToStop);  // 410, exe 0x7B2D50
-    void (*DYN_FrictionSet)(MDF* dyn, const core::Vec3* friction);  // 411, exe 0x7B2EB0
+    void (*DYN_FrictionSet)(MDF* dyn, const Gear::Vec3* friction);  // 411, exe 0x7B2EB0
     void* unused412To412[1];
-    void (*DYN_GravitySet)(MDF* dyn, const core::Vec3* gravity);  // 413, exe 0x7B3150
+    void (*DYN_GravitySet)(MDF* dyn, const Gear::Vec3* gravity);  // 413, exe 0x7B3150
     void* unused414To414[1];
     i64 (*DYN_HasGroundReport)(MDF* dyn);  // 415, exe 0x7B3480: a ground report in the last apply (0 or 1)
     i64 (*DYN_HasWallReport)(MDF* dyn);  // 416, exe 0x7B3600: a wall report in the last apply (0 or 1: its report flags +0x40 & 1)
@@ -84,12 +84,12 @@ struct AIFunctionTable {
     void (*DYN_MaxStepSet)(MDF* dyn, f32 maxStep);  // 422, exe 0x7B4040
     void* unused423To424[2];
     i64 (*DYN_ReportGetI)(MDF* dyn, i64 n, i64 typeMask, i64 field);  // 425, exe 0x7B46E0: an integer field of the n-th kept report of that type (1 wall, 2 ground; 0x7BA2E0): 200 its flags, 201 / 202 its layer-0 / layer-1 material's id / sound id, 203..205 the layer-0 material's two parameters and crossable mask, 206 its COB's modifier, 207 its shape's index; 0 when there's none
-    void (*DYN_ReportGetV)(MDF* dyn, i64 n, i64 typeMask, i64 field, core::Vec3* out);  // 426, exe 0x7B4900: a vector field of the n-th kept report of that type (1 wall, 2 ground); out untouched when there's none
+    void (*DYN_ReportGetV)(MDF* dyn, i64 n, i64 typeMask, i64 field, Gear::Vec3* out);  // 426, exe 0x7B4900: a vector field of the n-th kept report of that type (1 wall, 2 ground); out untouched when there's none
     void* unused427To428[2];
-    void (*DYN_SpeedGet)(MDF* dyn, core::Vec3* speed);  // 429, exe 0x7B4B80
-    void (*DYN_SpeedSet)(MDF* dyn, const core::Vec3* speed);  // 430, exe 0x7B4CE0
-    void (*DYN_TractionGet)(MDF* dyn, core::Vec3* traction);  // 431, exe 0x7B4E20: the DYN's traction (+0x2F0)
-    void (*DYN_TractionSet)(MDF* dyn, const core::Vec3* traction);  // 432, exe 0x7B4F80
+    void (*DYN_SpeedGet)(MDF* dyn, Gear::Vec3* speed);  // 429, exe 0x7B4B80
+    void (*DYN_SpeedSet)(MDF* dyn, const Gear::Vec3* speed);  // 430, exe 0x7B4CE0
+    void (*DYN_TractionGet)(MDF* dyn, Gear::Vec3* traction);  // 431, exe 0x7B4E20: the DYN's traction (+0x2F0)
+    void (*DYN_TractionSet)(MDF* dyn, const Gear::Vec3* traction);  // 432, exe 0x7B4F80
     void (*DYN_UnColAdd)(MDF* dyn, OBJ* object);  // 433, exe 0x7B50E0: the DYN stops colliding with the object's COBs, and the object's DYN with the DYN's owner (lists +0x2AC)
     void (*DYN_UnColRemove)(MDF* dyn, OBJ* object);  // 434, exe 0x7B5260: undoes DYN_UnColAdd
     void* unused435To435[1];
@@ -97,11 +97,11 @@ struct AIFunctionTable {
     void* unused437To438[2];
     i64 (*DYN_ZDMFlagsGet)(MDF* dyn, i64 zdm);  // 439, exe 0x7B5AE0: a shape's flags (byte 1 of its record), -1 past the last
     void (*DYN_ZDMFlagsSet)(MDF* dyn, i64 zdm, i64 set, i64 clear);  // 440, exe 0x7B5D00: a shape's flags |= set, &= ~clear
-    void (*DYN_ZDMGlobalPosGet)(MDF* dyn, i64 zdm, core::Vec3* position);  // 441, exe 0x7B5F10: a shape's centre in the world (its object's rotation, then its position); out untouched past the last
-    void (*DYN_ZDMLocalPosGet)(MDF* dyn, i64 zdm, core::Vec3* center);  // 442, exe 0x7B60B0: a shape's centre, object space; out untouched past the last
-    void (*DYN_ZDMLocalPosSet)(MDF* dyn, i64 zdm, const core::Vec3* center);  // 443, exe 0x7B6280: a shape's centre, object space
+    void (*DYN_ZDMGlobalPosGet)(MDF* dyn, i64 zdm, Gear::Vec3* position);  // 441, exe 0x7B5F10: a shape's centre in the world (its object's rotation, then its position); out untouched past the last
+    void (*DYN_ZDMLocalPosGet)(MDF* dyn, i64 zdm, Gear::Vec3* center);  // 442, exe 0x7B60B0: a shape's centre, object space; out untouched past the last
+    void (*DYN_ZDMLocalPosSet)(MDF* dyn, i64 zdm, const Gear::Vec3* center);  // 443, exe 0x7B6280: a shape's centre, object space
     f32 (*DYN_ZDMSizeGet)(MDF* dyn, i64 zdm);  // 444, exe 0x7B6430: a shape's size: a sphere's radius, a box's largest extent, an ellipsoid's largest radius; -1 past the last
-    void (*DYN_ZDMSizeSet)(MDF* dyn, i64 zdm, const core::Vec3* size);  // 445, exe 0x7B6600
+    void (*DYN_ZDMSizeSet)(MDF* dyn, i64 zdm, const Gear::Vec3* size);  // 445, exe 0x7B6600
     void* unused446To446[1];
     i64 (*DYN_ZDMTypeGet)(MDF* dyn, i64 zdm);  // 447, exe 0x7B69D0: the ZDM's shape type (byte 0 of its 0x28-byte record), -1 past the last
     void* unused448To450[3];
@@ -120,7 +120,7 @@ struct AIFunctionTable {
     void* unused587To588[2];
     i64 (*IO_MouseButtonPressed)(i64 buttonMask);  // 589, exe 0x6BE0A0: the mouse button is held (1 left, 2 right, 4 middle; 8 the wheel up, 16 down: 0x45F0F0)
     void* unused590To590[1];
-    void (*IO_MouseMove)(core::Vec3* move);  // 591, exe 0x6BE180: the mouse's move since the last frame, in counts (x right, y down)
+    void (*IO_MouseMove)(Gear::Vec3* move);  // 591, exe 0x6BE180: the mouse's move since the last frame, in counts (x right, y down)
     void* unused592To602[11];
     void (*K3D_RatioSet)(i64 ratio);  // 603, exe 0x6BE560: the render's ratio (DAT_00D93F68 +4), the integer's low word
     void* unused604To611[8];
@@ -155,7 +155,7 @@ struct AIFunctionTable {
     void (*MDF_Setf)(MDF* modifier, i64 param, i64 index, f32 value);  // 668, exe 0x7540F0: sets a modifier's float parameter (vt+0x80; a light's 1: its multiplier)
     void (*MDF_Seti)(MDF* modifier, i64 param, i64 index, i64 value);  // 669, exe 0x7542A0: sets a modifier's integer parameter (vt+0x7C; a light's 2 / 3: enable / disable)
     void* unused670To670[1];
-    void (*MDF_Setv)(MDF* modifier, i64 param, i64 index, const core::Vec3* value);  // 671, exe 0x7545E0: sets a modifier's vector parameter (vt+0x84; EFF forwards to 0x531930)
+    void (*MDF_Setv)(MDF* modifier, i64 param, i64 index, const Gear::Vec3* value);  // 671, exe 0x7545E0: sets a modifier's vector parameter (vt+0x84; EFF forwards to 0x531930)
     void* unused672To742[71];
     f32 (*MTH_FloatAbs)(f32 x);  // 743, exe 0xBCDAD0: |x| (ANDPS with the sign mask 0xC6A7C0)
     f32 (*MTH_FloatBlend)(f32 a, f32 b, f32 t);  // 744, exe 0x64F540: a + (b − a) × t, t clamped to 0..1
@@ -181,36 +181,36 @@ struct AIFunctionTable {
     i64 (*MTH_IntRand)(i64 min, i64 max);  // 781, exe 0x651780: the engine's shared generator's next value (DAT_00D91CC0 stepped) modulo |max - min|, plus min (the low halves)
     i64 (*MTH_IntRandSeed)(i64 min, i64 max);  // 782, exe 0x651750: the seeded generator's next value modulo (max - min), plus min (mth::randomSeed, DAT_00D91EB8 vt+0x2C)
     void* unused783To788[6];
-    void (*MTH_M44FromRotation)(const core::Vec3* axis, f32 angle, core::Mat4* out);  // 789, exe 0x651CB0: the rotation of the angle about the unit axis as a matrix (0xB62C90: through its quaternion)
+    void (*MTH_M44FromRotation)(const Gear::Vec3* axis, f32 angle, Gear::Mat4* out);  // 789, exe 0x651CB0: the rotation of the angle about the unit axis as a matrix (0xB62C90: through its quaternion)
     void* unused790To804[15];
     void (*MTH_RandSeedSet)(i64 seed);  // 805, exe 0x652630: the seeded generator seeded with the low word (mth::randomSeed, DAT_00D91EB8 vt+0x10, 0xB92C10)
     void* unused806To811[6];
-    void (*MTH_VecBlendRotate)(const core::Vec3* from, const core::Vec3* to, f32 t, core::Vec3* out);  // 812, exe 0x652DE0: from turned toward to by t of the angle between them (0xB6C220 -> 0xB6BE70, t clamped to 0..1), its length the lerp of theirs
+    void (*MTH_VecBlendRotate)(const Gear::Vec3* from, const Gear::Vec3* to, f32 t, Gear::Vec3* out);  // 812, exe 0x652DE0: from turned toward to by t of the angle between them (0xB6C220 -> 0xB6BE70, t clamped to 0..1), its length the lerp of theirs
     void* unused813To813[1];
-    f32 (*MTH_VecDistance)(core::Vec3* a, core::Vec3* b);  // 814, exe 0x652FA0: the distance: a − b's length (single precision, 0x478EA0's (x² + y²) + z², then its square root)
+    f32 (*MTH_VecDistance)(Gear::Vec3* a, Gear::Vec3* b);  // 814, exe 0x652FA0: the distance: a − b's length (single precision, 0x478EA0's (x² + y²) + z², then its square root)
     void* unused815To822[8];
-    f32 (*MTH_VecNorm)(core::Vec3* v);  // 823, exe 0x653680: the vector's length (0x478EA0: (x² + y²) + z², then its square root)
+    f32 (*MTH_VecNorm)(Gear::Vec3* v);  // 823, exe 0x653680: the vector's length (0x478EA0: (x² + y²) + z², then its square root)
     void* unused824To825[2];
-    i64 (*MTH_VecNullEpsilon)(const core::Vec3* v);  // 826, exe 0x653870: 1 when each component is within 0.0001 (0xC94B14) of 0 (0x498CB0), else 0
+    i64 (*MTH_VecNullEpsilon)(const Gear::Vec3* v);  // 826, exe 0x653870: 1 when each component is within 0.0001 (0xC94B14) of 0 (0x498CB0), else 0
     void* unused827To904[78];
     i64 (*NET_GetNodeCount)(MDF* network);  // 905, exe 0x7E1490: node count (+0x38)
     void* unused906To916[11];
     OBJ* (*NET_NodeGetObj)(MDF* network, i64 rank);  // 917, exe 0x7E3010
-    void (*NET_NodeGetPos)(MDF* network, i64 rank, core::Vec3* out);  // 918, exe 0x7E3190
+    void (*NET_NodeGetPos)(MDF* network, i64 rank, Gear::Vec3* out);  // 918, exe 0x7E3190
     void* unused919To926[8];
     i64 (*NET_ShortPathDijkstra)(MDF* network, i32* out, i64 capacity, i64 options, i64 start, i64 end);  // 927, exe 0x7E4250
     void* unused928To1051[124];
     i64 (*OBJ_ApplyRankGet)(OBJ* object);  // 1052, exe 0x6CC910: mu8_ApplyPrio, the rank the object pass runs it at
     void (*OBJ_ApplyRankSet)(OBJ* object, i64 rank);  // 1053, exe 0x6CC9B0
     void* unused1054To1054[1];
-    void (*OBJ_BVCenterGet)(OBJ* object, core::Vec3* out);  // 1055, exe 0x6CCB90: the centre of the object's bounding volume (0x631930's +0; [I] zero for an object without one here: the run-time objects')
+    void (*OBJ_BVCenterGet)(OBJ* object, Gear::Vec3* out);  // 1055, exe 0x6CCB90: the centre of the object's bounding volume (0x631930's +0; [I] zero for an object without one here: the run-time objects')
     void* unused1056To1056[1];
-    void (*OBJ_BVMaxGet)(OBJ* object, core::Vec3* out);  // 1057, exe 0x6CCD80: the object's bounding box's max corner, its own axes from its position (0x631930's +0x18; [I] zero for an object without one here)
-    void (*OBJ_BVMinGet)(OBJ* object, core::Vec3* out);  // 1058, exe 0x6CCE10: the object's bounding box's min corner (0x631930's +0xC; [I] as OBJ_BVMaxGet)
-    i64 (*OBJ_BVView3Dto2DRect)(OBJ* object, i64 viewport, core::Vec3* min, core::Vec3* max);  // 1059, exe 0x6CCF80: the object's bounding box (0x631930) projected into the viewport's view (0x48AEA0): the 2D box around its eight corners (x, y from 0 to 1, z the depth); 1 when a corner is on screen, else 0
+    void (*OBJ_BVMaxGet)(OBJ* object, Gear::Vec3* out);  // 1057, exe 0x6CCD80: the object's bounding box's max corner, its own axes from its position (0x631930's +0x18; [I] zero for an object without one here)
+    void (*OBJ_BVMinGet)(OBJ* object, Gear::Vec3* out);  // 1058, exe 0x6CCE10: the object's bounding box's min corner (0x631930's +0xC; [I] as OBJ_BVMaxGet)
+    i64 (*OBJ_BVView3Dto2DRect)(OBJ* object, i64 viewport, Gear::Vec3* min, Gear::Vec3* max);  // 1059, exe 0x6CCF80: the object's bounding box (0x631930) projected into the viewport's view (0x48AEA0): the 2D box around its eight corners (x, y from 0 to 1, z the depth); 1 when a corner is on screen, else 0
     void* unused1060To1060[1];
-    void (*OBJ_BankingInitGet)(OBJ* object, core::Vec3* out);  // 1061, exe 0x6CD120: the initial transform's banking (+0x60 of 0x633B70's block: the copy kept with control flag 0x80, else the current)
-    void (*OBJ_BankingSet)(OBJ* object, const core::Vec3* banking, const core::Vec3* sight);  // 1062, exe 0x6CD210: the object's axes from a banking and a sight (0xB63390: Z the banking, Y the sight, X = Y x Z, Y = Z x X), its position kept (0x62FA40)
+    void (*OBJ_BankingInitGet)(OBJ* object, Gear::Vec3* out);  // 1061, exe 0x6CD120: the initial transform's banking (+0x60 of 0x633B70's block: the copy kept with control flag 0x80, else the current)
+    void (*OBJ_BankingSet)(OBJ* object, const Gear::Vec3* banking, const Gear::Vec3* sight);  // 1062, exe 0x6CD210: the object's axes from a banking and a sight (0xB63390: Z the banking, Y the sight, X = Y x Z, Y = Z x X), its position kept (0x62FA40)
     void* unused1063To1065[3];
     void (*OBJ_ControlApplySet)(OBJ* object, i64 apply);  // 1066, exe 0x6CD450: the object applies or not (control bit 8)
     void* unused1067To1067[1];
@@ -241,12 +241,12 @@ struct AIFunctionTable {
     i64 (*OBJ_MdfCountGet)(OBJ* object);  // 1110, exe 0x6CF9C0: how many modifiers the object has (+0x2C)
     void* unused1111To1114[4];
     OBJRef* (*OBJ_ObjRefGet)(OBJ* object);  // 1115, exe 0x6541B0: a reference to the object (+0x5C, made once), which resolves to null once it's destroyed
-    void (*OBJ_OldPosGet)(OBJ* object, core::Vec3* out);  // 1116, exe 0x6CFFB0: the old transform's position (0x633B20 +0x80)
+    void (*OBJ_OldPosGet)(OBJ* object, Gear::Vec3* out);  // 1116, exe 0x6CFFB0: the old transform's position (0x633B20 +0x80)
     void* unused1117To1117[1];
-    void (*OBJ_PosGet)(OBJ* object, core::Vec3* out);  // 1118, exe 0x6D0510: the transform's position (+0x80, the block brought up to date first)
-    void (*OBJ_PosInitGet)(OBJ* object, core::Vec3* out);  // 1119, exe 0x6D05C0: the initial transform's position (+0x80)
+    void (*OBJ_PosGet)(OBJ* object, Gear::Vec3* out);  // 1118, exe 0x6D0510: the transform's position (+0x80, the block brought up to date first)
+    void (*OBJ_PosInitGet)(OBJ* object, Gear::Vec3* out);  // 1119, exe 0x6D05C0: the initial transform's position (+0x80)
     void* unused1120To1120[1];
-    void (*OBJ_PosSetCut)(OBJ* object, const core::Vec3* position);  // 1121, exe 0x6D0730: placed, not moved: the DYN sweeps from here next time
+    void (*OBJ_PosSetCut)(OBJ* object, const Gear::Vec3* position);  // 1121, exe 0x6D0730: placed, not moved: the DYN sweeps from here next time
     void* unused1122To1122[1];
     void (*OBJ_Rejoin)(OBJ* object, OBJ* to);  // 1123, exe 0x6D0C70: the object moved to `to`'s position (zd_OBJ_SetPosition(+0x80, 1, 1), `to`'s block brought up to date first)
     void (*OBJ_RejoinAndOrient)(OBJ* object, OBJ* to);  // 1124, exe 0x6D0C20: the object takes `to`'s transform (0x62F880 with its block)
@@ -255,8 +255,8 @@ struct AIFunctionTable {
     void* unused1127To1144[18];
     void (*OBJ_ScaleSet)(OBJ* object, f32 x, f32 y, f32 z);  // 1145, exe 0x6D2AC0: the object's scale (its script 0x6D2900): with a scale already, or one neither 0 nor 1, the drawn matrix diag(x, y, z) times the rotation, which the rotation sets keep (0x62FB10 -> 0x62FD60; within 1e-4 of 1 the scale goes)
     void* unused1146To1152[7];
-    void (*OBJ_SightGet)(OBJ* object, core::Vec3* out);  // 1153, exe 0x6D30D0: the transform's sight (+0x50, the block brought up to date first)
-    void (*OBJ_SightInitGet)(OBJ* object, core::Vec3* out);  // 1154, exe 0x6D3180: the initial transform's sight (+0x50)
+    void (*OBJ_SightGet)(OBJ* object, Gear::Vec3* out);  // 1153, exe 0x6D30D0: the transform's sight (+0x50, the block brought up to date first)
+    void (*OBJ_SightInitGet)(OBJ* object, Gear::Vec3* out);  // 1154, exe 0x6D3180: the initial transform's sight (+0x50)
     void* unused1155To1204[50];
     i64 (*PAR_NumActiveGet)(MDF* par);  // 1205, exe 0x7EDB00: sum of live particles across sub-systems; zero with no first sub-system
     void* unused1206To1209[4];
@@ -269,16 +269,16 @@ struct AIFunctionTable {
     void* unused1330To1380[51];
     OBJ* (*SCR_ObjRefResolve)(OBJRef* ref);  // 1381, exe 0x66E120: the object a reference names (0x606D50), null once it's destroyed
     void* unused1382To1472[91];
-    void (*SKL_GlobalRotationGet)(MDF* skeleton, i64 joint, core::Mat4* out);  // 1473, exe 0x715C70: a bone's world matrix (0x6379F0) without its translation; the object's world matrix for an unknown bone
-    void (*SKL_GlobalRotationSet)(MDF* skeleton, i64 joint, const core::Mat4* m);  // 1474, exe 0x715EA0: a bone's world rotation: its local's 3x3 becomes m against its parent's world matrix (the object's for a root) inverted, its translation kept; its children follow
+    void (*SKL_GlobalRotationGet)(MDF* skeleton, i64 joint, Gear::Mat4* out);  // 1473, exe 0x715C70: a bone's world matrix (0x6379F0) without its translation; the object's world matrix for an unknown bone
+    void (*SKL_GlobalRotationSet)(MDF* skeleton, i64 joint, const Gear::Mat4* m);  // 1474, exe 0x715EA0: a bone's world rotation: its local's 3x3 becomes m against its parent's world matrix (the object's for a root) inverted, its translation kept; its children follow
     void* unused1475To1476[2];
-    void (*SKL_GlobalTranslationGet)(MDF* skeleton, i64 joint, core::Vec3* out);  // 1477, exe 0x716A30: a bone's world translation (0x6379F0); the object's position for an unknown bone
-    void (*SKL_GlobalTranslationSet)(MDF* skeleton, i64 joint, const core::Vec3* t);  // 1478, exe 0x716C50: a bone's world translation: its local's translation becomes t through its parent's world matrix (the object's for a root) inverted, its rotation kept; its children follow
+    void (*SKL_GlobalTranslationGet)(MDF* skeleton, i64 joint, Gear::Vec3* out);  // 1477, exe 0x716A30: a bone's world translation (0x6379F0); the object's position for an unknown bone
+    void (*SKL_GlobalTranslationSet)(MDF* skeleton, i64 joint, const Gear::Vec3* t);  // 1478, exe 0x716C50: a bone's world translation: its local's translation becomes t through its parent's world matrix (the object's for a root) inverted, its rotation kept; its children follow
     void* unused1479To1486[8];
-    void (*SKL_LocalRotationSet)(MDF* skeleton, i64 joint, const core::Mat4* matrix);  // 1487, exe 0x718490: copy a bone's local rotation, preserving translation and homogeneous components
+    void (*SKL_LocalRotationSet)(MDF* skeleton, i64 joint, const Gear::Mat4* matrix);  // 1487, exe 0x718490: copy a bone's local rotation, preserving translation and homogeneous components
     void* unused1488To1498[11];
-    void (*SKL_OwnerTranslationGet)(MDF* skeleton, i64 joint, core::Vec3* out);  // 1499, exe 0x71A450: a bone's translation in the object's space; 0 for an unknown bone
-    void (*SKL_OwnerTranslationSet)(MDF* skeleton, i64 joint, const core::Vec3* t);  // 1500, exe 0x71A640: a bone's translation in the object's space (its local's, against its parent's); its children follow
+    void (*SKL_OwnerTranslationGet)(MDF* skeleton, i64 joint, Gear::Vec3* out);  // 1499, exe 0x71A450: a bone's translation in the object's space; 0 for an unknown bone
+    void (*SKL_OwnerTranslationSet)(MDF* skeleton, i64 joint, const Gear::Vec3* t);  // 1500, exe 0x71A640: a bone's translation in the object's space (its local's, against its parent's); its children follow
     void* unused1501To1516[16];
     i64 (*SND_InstanceIsPlaying)(i64 instance);  // 1517, exe 0x810400: the instance's state: 0 none or ended, 1 playing, 3, 5, 8 (slib::ai vt+0x74)
     void* unused1518To1521[4];
@@ -292,7 +292,7 @@ struct AIFunctionTable {
     void* unused1539To1546[8];
     void (*SND_Stop)(MDF* kit, i64 item, OBJ* owner, i64 flags);  // 1547, exe 0x812470: the instances of the kit's bank 0 item that follow `owner` (none: those that follow nothing) stopped (0x812880(kit, 0, item, owner) -> slib::ai vt+0x14; their fade-out inserts run); the flags unread. Registered with its name at 0x80CE61
     void* unused1548To1584[37];
-    i64 (*STR_DisplayViewport_W)(const char16_t* text, const core::Vec3* position, i64 option, i64 viewport);  // 1585, exe 0x6758F0 -> 0x517C30: a numbered viewport UTF-16 string displayed for `option` seconds (a float's bits; negative: until released), its number (-1: none) returned (the menu cursor at DLL 0x10009A60 ignores it, Exec_DisplayText's 0x1001F880 takes it)
+    i64 (*STR_DisplayViewport_W)(const char16_t* text, const Gear::Vec3* position, i64 option, i64 viewport);  // 1585, exe 0x6758F0 -> 0x517C30: a numbered viewport UTF-16 string displayed for `option` seconds (a float's bits; negative: until released), its number (-1: none) returned (the menu cursor at DLL 0x10009A60 ignores it, Exec_DisplayText's 0x1001F880 takes it)
     void* unused1586To1596[11];
     void (*STR_InsText_W)(i64 index, i64 position, const char16_t* text);  // 1597, exe 0x6764D0 -> 0x517690: text inserted into numbered entry `index` at a visible-character position (negative: the end)
     void* unused1598To1598[1];
@@ -314,7 +314,7 @@ struct AIFunctionTable {
     void* unused1757To1757[1];
     MAT* (*VIS_MaterialGet)(MDF* visual);  // 1758, exe 0x7DB960: the visual's .mat: the .vii's own (vi +0x94), else its visual's (+0x98 +0x14)
     void* unused1759To1787[29];
-    i64 (*ViD_SectoUpdateApply)(const core::Vec3* position, i64 max, i64 unused, u32* previous, i64 previousCount);  // 1788, exe 0x6C9820: the actor's sector list and the world's active counts (0x602340)
+    i64 (*ViD_SectoUpdateApply)(const Gear::Vec3* position, i64 max, i64 unused, u32* previous, i64 previousCount);  // 1788, exe 0x6C9820: the actor's sector list and the world's active counts (0x602340)
     void* unused1789To1797[9];
     i64 (*WOR_CountGet)();  // 1798, exe 0x6B25F0: the world table's count (PTR_DAT_00D32724 +0x10)
     void* unused1799To1811[13];
@@ -330,14 +330,14 @@ struct AIFunctionTable {
     i64 (*ZDE_CustomBitsGet)(MDF* zde);  // 1829, exe 0x7E1490: the zone's custom bits (+0x38)
     void (*ZDE_CustomBitsSet)(MDF* zde, i64 set, i64 clear);  // 1830, exe 0x809440: the zone's custom bits |= set, then &= ~clear
     void* unused1831To1832[2];
-    void (*ZDE_GetMax)(MDF* zde, core::Vec3* out);  // 1833, exe 0x809C80: the zone's box max, from its centre (0x75D150; a sphere's: its radius, 0, 0)
-    void (*ZDE_GetMin)(MDF* zde, core::Vec3* out);  // 1834, exe 0x809DC0: the zone's box min, from its centre (0x75D240; a sphere's: its radius, 0, 0)
+    void (*ZDE_GetMax)(MDF* zde, Gear::Vec3* out);  // 1833, exe 0x809C80: the zone's box max, from its centre (0x75D150; a sphere's: its radius, 0, 0)
+    void (*ZDE_GetMin)(MDF* zde, Gear::Vec3* out);  // 1834, exe 0x809DC0: the zone's box min, from its centre (0x75D240; a sphere's: its radius, 0, 0)
     void* unused1835To1837[3];
-    void (*ZDE_GlobalPosGet)(MDF* zde, core::Vec3* out);  // 1838, exe 0x809F00: the zone's centre in the world (0x75CFA0)
-    void (*ZDE_LocalPosGet)(MDF* zde, core::Vec3* out);  // 1839, exe 0x80A300: the zone's centre, the object's space (0x75D090)
+    void (*ZDE_GlobalPosGet)(MDF* zde, Gear::Vec3* out);  // 1838, exe 0x809F00: the zone's centre in the world (0x75CFA0)
+    void (*ZDE_LocalPosGet)(MDF* zde, Gear::Vec3* out);  // 1839, exe 0x80A300: the zone's centre, the object's space (0x75D090)
     void* unused1840To1841[2];
     f32 (*ZDE_SizeGet)(MDF* zde);  // 1842, exe 0x80AEE0: a sphere's radius, a box's largest extent (0x75D390)
-    void (*ZDE_SizeSet)(MDF* zde, const core::Vec3* size);  // 1843, exe 0x80B030: the zone's size (0x75E150: a sphere's radius size.x; a box's corners the centre -/+ size / 2), its body's shape rebuilt
+    void (*ZDE_SizeSet)(MDF* zde, const Gear::Vec3* size);  // 1843, exe 0x80B030: the zone's size (0x75E150: a sphere's radius size.x; a box's corners the centre -/+ size / 2), its body's shape rebuilt
     void* unused1844To1844[1];
     void (*ZDE_LayerSet)(MDF* zde, i64 layer);  // 1845, exe 0x80A1C0: the zone's layer (+0x30; its body moved to it, 0x75E5D0)
     void* unused1846To1847[2];
@@ -345,16 +345,16 @@ struct AIFunctionTable {
     void* unused1849To1885[37];
     i64 (*SKL_BoneExists)(MDF* skeleton, i64 joint);  // 1886, exe 0x714A90: the skeleton has the bone (0x635660 != -1)
     void* unused1887To1887[1];
-    void (*SKL_LocalGet)(MDF* skeleton, i64 joint, core::Mat4* out);  // 1888, exe 0x717460: a bone's local matrix (against its parent), the identity for an unknown bone
+    void (*SKL_LocalGet)(MDF* skeleton, i64 joint, Gear::Mat4* out);  // 1888, exe 0x717460: a bone's local matrix (against its parent), the identity for an unknown bone
     void* unused1889To1889[1];
-    void (*SKL_OwnerGet)(MDF* skeleton, i64 joint, core::Mat4* out);  // 1890, exe 0x719480: a bone's matrix in the object's space (joint: the bone name's hash)
-    void (*SKL_GlobalGet)(MDF* skeleton, i64 joint, core::Mat4* out);  // 1891, exe 0x7158E0: a bone's world matrix
-    void (*SKL_LocalSet)(MDF* skeleton, i64 joint, const core::Mat4* m);  // 1892, exe 0x7189E0: a bone's local matrix; the owners recomputed at the next access, so its children follow
-    void (*SKL_OwnerSet)(MDF* skeleton, i64 joint, const core::Mat4* m);  // 1893, exe 0x71A050: a bone's matrix in the object's space; its children follow
-    void (*SKL_GlobalSet)(MDF* skeleton, i64 joint, const core::Mat4* matrix);  // 1894, exe 0x7165F0: a bone's world matrix converted through its parent's inverse
+    void (*SKL_OwnerGet)(MDF* skeleton, i64 joint, Gear::Mat4* out);  // 1890, exe 0x719480: a bone's matrix in the object's space (joint: the bone name's hash)
+    void (*SKL_GlobalGet)(MDF* skeleton, i64 joint, Gear::Mat4* out);  // 1891, exe 0x7158E0: a bone's world matrix
+    void (*SKL_LocalSet)(MDF* skeleton, i64 joint, const Gear::Mat4* m);  // 1892, exe 0x7189E0: a bone's local matrix; the owners recomputed at the next access, so its children follow
+    void (*SKL_OwnerSet)(MDF* skeleton, i64 joint, const Gear::Mat4* m);  // 1893, exe 0x71A050: a bone's matrix in the object's space; its children follow
+    void (*SKL_GlobalSet)(MDF* skeleton, i64 joint, const Gear::Mat4* matrix);  // 1894, exe 0x7165F0: a bone's world matrix converted through its parent's inverse
     void* unused1895To1948[54];
-    void (*OBJ_VecLocalToGlobal)(OBJ* object, const core::Vec3* v, core::Vec3* out);  // 1949, exe 0x6D3CA0: a vector through the object's matrix, without its translation (scale included)
-    void (*OBJ_VecGlobalToLocal)(OBJ* object, const core::Vec3* v, core::Vec3* out);  // 1950, exe 0x6D3AB0: a vector into the object's axes: through its rotation transposed (0x478360), without its translation
+    void (*OBJ_VecLocalToGlobal)(OBJ* object, const Gear::Vec3* v, Gear::Vec3* out);  // 1949, exe 0x6D3CA0: a vector through the object's matrix, without its translation (scale included)
+    void (*OBJ_VecGlobalToLocal)(OBJ* object, const Gear::Vec3* v, Gear::Vec3* out);  // 1950, exe 0x6D3AB0: a vector into the object's axes: through its rotation transposed (0x478360), without its translation
     void* unused1951To1953[3];
     i64 (*ACT_ActionCustomBitGet)(MDF* kit, i64 action, i64 item);  // 1954, exe 0x7F5AB0: the item's u16_CustomFlags
     void* unused1955To1955[1];
@@ -365,13 +365,13 @@ struct AIFunctionTable {
     void* unused1961To1964[4];
     void (*ACT_CurActionNodeSet)(MDF* kit, i64 node);  // 1965, exe 0x7F6D70: the component's current action node (+0x10B4)
     void* unused1966To1997[32];
-    void (*SKL_LocalHorizonGet)(MDF* skeleton, i64 joint, core::Vec3* out);  // 1998, exe 0x717620: local horizon; zero for an unknown bone
-    void (*SKL_LocalSightGet)(MDF* skeleton, i64 joint, core::Vec3* out);  // 1999, exe 0x718B90: local sight; zero for an unknown bone
-    void (*SKL_LocalBankingGet)(MDF* skeleton, i64 joint, core::Vec3* out);  // 2000, exe 0x716EA0: local banking; zero for an unknown bone
+    void (*SKL_LocalHorizonGet)(MDF* skeleton, i64 joint, Gear::Vec3* out);  // 1998, exe 0x717620: local horizon; zero for an unknown bone
+    void (*SKL_LocalSightGet)(MDF* skeleton, i64 joint, Gear::Vec3* out);  // 1999, exe 0x718B90: local sight; zero for an unknown bone
+    void (*SKL_LocalBankingGet)(MDF* skeleton, i64 joint, Gear::Vec3* out);  // 2000, exe 0x716EA0: local banking; zero for an unknown bone
     void* unused2001To2003[3];
-    void (*SKL_GlobalHorizonGet)(MDF* skeleton, i64 joint, core::Vec3* out);  // 2004, exe 0x715A90: a bone's world X axis (its world matrix's first row), zero for an unknown bone
-    void (*SKL_GlobalSightGet)(MDF* skeleton, i64 joint, core::Vec3* out);  // 2005, exe 0x716850: a bone's world Y axis, its sight (its world matrix's second row), zero for an unknown bone
-    void (*SKL_GlobalBankingGet)(MDF* skeleton, i64 joint, core::Vec3* out);  // 2006, exe 0x715700: world banking; zero for an unknown bone
+    void (*SKL_GlobalHorizonGet)(MDF* skeleton, i64 joint, Gear::Vec3* out);  // 2004, exe 0x715A90: a bone's world X axis (its world matrix's first row), zero for an unknown bone
+    void (*SKL_GlobalSightGet)(MDF* skeleton, i64 joint, Gear::Vec3* out);  // 2005, exe 0x716850: a bone's world Y axis, its sight (its world matrix's second row), zero for an unknown bone
+    void (*SKL_GlobalBankingGet)(MDF* skeleton, i64 joint, Gear::Vec3* out);  // 2006, exe 0x715700: world banking; zero for an unknown bone
     void* unused2007To2195[189];
     i64 (*EVE_GetCurrentFrameNumber)(MDF* event);  // 2196, exe 0x772320: greatest running event-track frame (0x772320 -> 0x6FF0D0)
     void* unused2197To2249[53];
@@ -391,22 +391,22 @@ struct AIFunctionTable {
     void* unused2337To2343[7];
     i64 (*TBL_LinkCreate)(MDF* table, i64 channel, OBJ* object);  // 2344, exe 0x73A010: the object linked to the bone (0x6A0580: skinned on the table's skeleton when it has a skinned visual and no skeleton, else rigid); the link's serial
     void (*TBL_LinkDestroy)(MDF* table, i64 link);  // 2345, exe 0x73A1D0: the link undone (0x6A09F0), its object kept
-    void (*TBL_LinkOffsetSet)(MDF* table, i64 link, const core::Mat4* offset);  // 2346, exe 0x73A740: the link's offset from its bone (its +0x14)
+    void (*TBL_LinkOffsetSet)(MDF* table, i64 link, const Gear::Mat4* offset);  // 2346, exe 0x73A740: the link's offset from its bone (its +0x14)
     void* unused2347To2375[29];
     OBJ* (*OBJ_OwnerGet)(OBJ* object);  // 2376, exe 0x6D0480: the object's owner (+0x58's first word: a table link's owner), null for none
     void* unused2377To2385[9];
-    void (*ACT_NodeMBMoveGet)(MDF* kit, i64 tree, i64 node, core::Vec3* out);  // 2386, exe 0x830570: the node's magic-box move over its last goForward (its +0x50's T row, +0x80)
+    void (*ACT_NodeMBMoveGet)(MDF* kit, i64 tree, i64 node, Gear::Vec3* out);  // 2386, exe 0x830570: the node's magic-box move over its last goForward (its +0x50's T row, +0x80)
     void* unused2387To2400[14];
     i64 (*ZDE_OverlapSnPBvPosGetAllObj)(MDF* zde, OBJ** out, i64 max);  // 2401, exe 0x80ABF0: the objects the zone's body overlaps in the sweep-and-prune pairs whose position is inside the zone (through the queued filters), at most max; how many
     i64 (*ZDE_OverlapSnPBvBvGetAllObj)(MDF* zde, OBJ** out, i64 max);  // 2402, exe 0x80A9F0: the objects the zone's body overlaps in the sweep-and-prune pairs (through the queued filters), at most max; how many
     void* unused2403To2403[1];
     i64 (*ZDE_OverlapSnPBvBvGetAllMdf)(MDF* zde, MDF** out, i64 max);  // 2404, exe 0x80A7F0: the zone modifiers the zone's body overlaps in the sweep-and-prune pairs (through the queued filters), at most max; how many
     void* unused2405To2405[1];
-    i64 (*ZDE_OverlapBvPos)(MDF* zde, const core::Vec3* position);  // 2406, exe 0x80A610: the zone is active and the world point is inside it (0x775D90: its body vt+0x94)
+    i64 (*ZDE_OverlapBvPos)(MDF* zde, const Gear::Vec3* position);  // 2406, exe 0x80A610: the zone is active and the world point is inside it (0x775D90: its body vt+0x94)
     void* unused2407To2408[2];
     void (*OBJ_SetViewportVisibility)(OBJ* object, i64 v0, i64 v1);  // 2409, exe 0x6D2F10: each of the object's modifiers' vt+0x5C(v0, v1) (0x632B40): the visual's queues render command 0x45 for its instance (0x756450), most others do nothing (0xBC68D0)
     void* unused2410To2410[1];
-    OBJ* (*OBJ_DuplicatePosSet)(OBJ* model, const core::Vec3* position);  // 2411, exe 0x6CE340: OBJ_Duplicate with the model's transform at that position (0x633320 with the block)
+    OBJ* (*OBJ_DuplicatePosSet)(OBJ* model, const Gear::Vec3* position);  // 2411, exe 0x6CE340: OBJ_Duplicate with the model's transform at that position (0x633320 with the block)
     void* unused2412To2412[1];
     void (*K3D_ClearUncoveredScreenSet)(i64 on, u32 colour);  // 2413, exe 0x6BE350: the screen's uncovered part cleared (0x479180: +0x2E4 on unless both words are 0) with the colour (+0x2E8)
     void (*OBJ_DestroyRequest)(OBJ* object);  // 2414, exe 0x6CDE20: the object destroyed (0x6CDCF0 with 1)
@@ -421,7 +421,7 @@ struct AIFunctionTable {
     void* unused2477To2477[1];
     i64 (*OBJ_MdfCountGetByType)(OBJ* object, i64 type);  // 2478, exe 0x6CF9A0: how many modifiers of that type the object has (0x633F00)
     void* unused2479To2484[6];
-    void (*MATANIM_AddHole)(i64 inst, i64 level, i32 owner, const core::Vec3* direction, const core::Vec3* position, f32 size, i64 a, i64 b, i32 c);  // 2485, exe 0x829D80: nothing: on PC the native is an empty function (0x829D80, shared with EVE_Skip); the DLL's one call (Shape_Manager 0x10274020, the holes' flush) pushes its +0x1C, a world direction and position, the hole's size and 0, 0xB0008, 0
+    void (*MATANIM_AddHole)(i64 inst, i64 level, i32 owner, const Gear::Vec3* direction, const Gear::Vec3* position, f32 size, i64 a, i64 b, i32 c);  // 2485, exe 0x829D80: nothing: on PC the native is an empty function (0x829D80, shared with EVE_Skip); the DLL's one call (Shape_Manager 0x10274020, the holes' flush) pushes its +0x1C, a world direction and position, the hole's size and 0, 0xB0008, 0
     void* unused2486To2607[122];
     OBJ* (*OBJ_IsLoaded)(i64 key);  // 2608, exe 0x6CEFA0: the world's object of that key (DAT_00DB9258 vt+0x28), null when it has none
     void* unused2609To2644[36];
@@ -433,7 +433,7 @@ struct AIFunctionTable {
     i64 (*ACT_NodeActionIsTransition)(MDF* kit, i64 tree, i64 node);  // 2695, exe 0x7FDAE0: the action node plays a transition action (+0xAA)
     i64 (*ACT_NodeActionNextGet)(MDF* kit, i64 tree, i64 node);  // 2696, exe 0x7FDD20: the action pending after the transition action (+0xA8), 0xFFFF for none
     void* unused2697To2697[1];
-    i64 (*ACT_ActionItemBonePosGet)(MDF* kit, i64 action, i64 item, f32 time, i64 bone, core::Mat4* out);  // 2698, exe 0x7F67A0: the bone's own transform (its channels, by hash) in the item's track list at `time` past its start; 1 for a track-list item, 0 otherwise
+    i64 (*ACT_ActionItemBonePosGet)(MDF* kit, i64 action, i64 item, f32 time, i64 bone, Gear::Mat4* out);  // 2698, exe 0x7F67A0: the bone's own transform (its channels, by hash) in the item's track list at `time` past its start; 1 for a track-list item, 0 otherwise
     i64 (*MATANIM_CustomBitsGet)(MDF* visual, i64 sub, i64 level);  // 2699, exe 0x7D5880: the group (+0x14) of level `level` of the instance the .mat entry `sub` would have (0x4D2610: the .mta's layers, then its libraries'), 0 for none
     void* unused2700To2700[1];
     i64 (*ACT_CurSignalSoundIsStopOnOut)(MDF* kit, i64 list, i64 index);  // 2701, exe 0x7F9630: a crossed sound signal stops when it's left (m_flags & 2)
@@ -451,7 +451,7 @@ struct AIFunctionTable {
     void (*EVE_Skip)(MDF* event);  // 2719, exe 0x829D80: empty PC native (0x829D80)
     i64 (*MATANIM_CustomBitsGetInst)(MDF* visual, i64 inst, i64 level);  // 2720, exe 0x7D5840: the group (+0x14) of the instance's level `level` (0x4D2710), 0 past the last
     void* unused2721To2723[3];
-    OBJ* (*TBL_DuplicateShapeObj)(MDF* table, i64 channel, i64 id, core::Mat4* bind);  // 2724, exe 0x739D00: a copy of the table's shape object of that bone and id (0x6A0D50; 0x633320(1, 0, 1), 0x632560), placed by the inverse of the bone's bind matrix (the .skn's, its object space, into `bind`) composed with its own transform; null without one
+    OBJ* (*TBL_DuplicateShapeObj)(MDF* table, i64 channel, i64 id, Gear::Mat4* bind);  // 2724, exe 0x739D00: a copy of the table's shape object of that bone and id (0x6A0D50; 0x633320(1, 0, 1), 0x632560), placed by the inverse of the bone's bind matrix (the .skn's, its object space, into `bind`) composed with its own transform; null without one
     i64 (*WOR_PauseIsActive)(i64 level, i64 second);  // 2725, exe 0x6B3160: the world's pause of level 0 (0, 0) or 1 (1, 0) is on (+8 & 0x1000 / 0x2000)
     void* unused2726To2726[1];
 };

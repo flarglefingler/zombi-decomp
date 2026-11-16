@@ -27,7 +27,7 @@ int cobCensus(const big::Library& lib) {
             cob::CobFile c;
             try {
                 c = cob::parseCob(res::Resource(archive->read(e)));
-            } catch (const core::LoadError& err) {
+            } catch (const Gear::LoadError& err) {
                 counts["unreadable"]++;
                 continue;
             }
@@ -59,7 +59,7 @@ int cobCensus(const big::Library& lib) {
                     counts["collision meshes"]++;
                     bool tiny = false;
                     for (const k3d::Element& element : visual.mesh.elements)
-                        for (const core::Vec3& n : element.faceNormals) {
+                        for (const Gear::Vec3& n : element.faceNormals) {
                             counts["face normals"]++;
                             for (const f32 v : {n.x, n.y, n.z})
                                 if (v != 0.0f && std::fabs(v) < 1e-5f) {

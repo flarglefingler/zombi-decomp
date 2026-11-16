@@ -52,8 +52,8 @@ std::vector<Case> read(const std::string& path) {
 
 // An object frame: three axes' rows and the position, the way the gamecode's matrices hold them (m[0..2] X,
 // m[4..6] Y, m[8..10] Z, m[12..14] the position)
-core::Mat4 frameOf(const u32* bits) {
-    core::Mat4 m = core::Mat4::identity();
+Gear::Mat4 frameOf(const u32* bits) {
+    Gear::Mat4 m = Gear::Mat4::identity();
     for (int row = 0; row < 3; row++)
         for (int i = 0; i < 3; i++) m.m[row * 4 + i] = f(bits[row * 3 + i]);
     for (int i = 0; i < 3; i++) m.m[12 + i] = f(bits[9 + i]);
@@ -61,7 +61,7 @@ core::Mat4 frameOf(const u32* bits) {
     return m;
 }
 
-void viewSet(f32 focal, const core::Mat4& frame) {
+void viewSet(f32 focal, const Gear::Mat4& frame) {
     cam::View* v = cam::viewMutable(0);
     v->matrix = frame;
     v->focal = focal;
@@ -109,8 +109,8 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
             // focal, frame (12), point (3) | out (3)
             if (c.in.size() != 16 || c.out.size() != 3) continue;
             viewSet(f(c.in[0]), frameOf(&c.in[1]));
-            const core::Vec3 in{f(c.in[13]), f(c.in[14]), f(c.in[15])};
-            core::Vec3 out;
+            const Gear::Vec3 in{f(c.in[13]), f(c.in[14]), f(c.in[15])};
+            Gear::Vec3 out;
             (c.kind == "V3" ? cam::CAM_View3Dto2D : cam::CAM_View2Dto3D)(0, &in, &out);
             const f32 got[3] = {out.x, out.y, out.z};
             f64 worst = 0;

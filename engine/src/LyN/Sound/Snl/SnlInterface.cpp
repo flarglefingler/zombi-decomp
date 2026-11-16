@@ -23,7 +23,7 @@ i32 SnlInterface::statusGet(MDF* snl) {
     return m ? m->status() : 0;
 }
 
-void SnlInterface::posSet(MDF* snl, const core::Vec3* position) {
+void SnlInterface::posSet(MDF* snl, const Gear::Vec3* position) {
     if (SnlModifier* m = music(snl); m && position) m->soundPositionSet(*position);
 }
 

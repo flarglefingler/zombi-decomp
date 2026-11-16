@@ -12,15 +12,15 @@ Universe::Universe(const big::Library& library, const wor::Objects& world) {
     // 0x61E020: "<library>::Universe" (strcat_s with "::Universe"); 0x61E650 -> 0x61E910 loads the
     // AI_UniverseData model of that class
     const Config c = configRead(library);
-    if (c.library.empty() || !c.universe) throw core::LoadError("default.cfg: no AI_LibrariesList or AI_UniverseData");
+    if (c.library.empty() || !c.universe) throw Gear::LoadError("default.cfg: no AI_LibrariesList or AI_UniverseData");
     modifier_ = Modifier::load(library, c.universe, 0);
     const std::string cls = c.library + "::Universe";
     if (modifier_->component().className != cls)
-        throw core::LoadError(core::format("Universe script model is invalid. (%08X is a %s)", c.universe,
+        throw Gear::LoadError(Gear::format("Universe script model is invalid. (%08X is a %s)", c.universe,
                                            modifier_->component().className.c_str()));
     modifier_->instantiate(world);
     if (!modifier_->model())
-        throw core::LoadError(core::format("Universe script model is invalid. (no %s)", cls.c_str()));
+        throw Gear::LoadError(Gear::format("Universe script model is invalid. (no %s)", cls.c_str()));
 }
 
 void Universe::init() {

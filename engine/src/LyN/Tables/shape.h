@@ -19,7 +19,7 @@ struct Shape {
         u32 channel = 0xFF;    // m_channel: the bone's name hash
         u32 id = 0;            // m_id: the link's id, which TBL_ObjGetById finds it by
         u32 object = ~0u;      // the group object's id (-1: none)
-        core::Mat4 offset;     // m_offset: the object's matrix in the bone's (rows X, Y, Z, T)
+        Gear::Mat4 offset;     // m_offset: the object's matrix in the bone's (rows X, Y, Z, T)
     };
 
     std::string name;          // char[0x40], skipped by the loader

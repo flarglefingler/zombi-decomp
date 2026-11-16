@@ -47,7 +47,7 @@ void MtnEffector::trigger(f32 f) {
         if (!data_.applyOnTimerRandomDeadline)
             timer = f;
         else
-            timer = (f - 0.0f) * core::randomTable().next() + 0.0f;  // DAT_00DB9360[DAT_00DBB360++ & 0x7FF]
+            timer = (f - 0.0f) * Gear::randomTable().next() + 0.0f;  // DAT_00DB9360[DAT_00DBB360++ & 0x7FF]
     }
 
     if (data_.applyOnContact) contactFlagsSet(true);

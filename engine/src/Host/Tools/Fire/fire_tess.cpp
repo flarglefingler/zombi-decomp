@@ -90,29 +90,29 @@ int fireTessCheck(const char* file) {
         if (tag == "isqrt") {
             ss >> a >> r;
             c.cases++;
-            if (isqrt(u32(a)) != u32(r)) c.fail(core::format("isqrt %lld", a));
+            if (isqrt(u32(a)) != u32(r)) c.fail(Gear::format("isqrt %lld", a));
             i++;
         } else if (tag == "mscale") {
             long long cc;
             ss >> a >> b >> cc >> d >> r;
             const i32 m[4] = {i32(a), i32(b), i32(cc), i32(d)};
             c.cases++;
-            if (matrixScale(m) != u32(r)) c.fail(core::format("mscale %lld %lld %lld %lld", a, b, cc, d));
+            if (matrixScale(m) != u32(r)) c.fail(Gear::format("mscale %lld %lld %lld %lld", a, b, cc, d));
             i++;
         } else if (tag == "exp") {
             ss >> a >> b >> r;
             c.cases++;
-            if (scaleExponent(i32(a), i32(b)) != int(r)) c.fail(core::format("exp %lld %lld", a, b));
+            if (scaleExponent(i32(a), i32(b)) != int(r)) c.fail(Gear::format("exp %lld %lld", a, b));
             i++;
         } else if (tag == "at") {
             ss >> a >> b >> r;
             c.cases++;
-            if (scaleAtExponent(i32(b), int(a)) != i32(r)) c.fail(core::format("at %lld %lld", a, b));
+            if (scaleAtExponent(i32(b), int(a)) != i32(r)) c.fail(Gear::format("at %lld %lld", a, b));
             i++;
         } else if (tag == "inv") {
             ss >> a >> r;
             c.cases++;
-            if (inverseScale(i32(a)) != u32(r)) c.fail(core::format("inv %lld", a));
+            if (inverseScale(i32(a)) != u32(r)) c.fail(Gear::format("inv %lld", a));
             i++;
         } else if (tag == "fills") {
             long long scale = 0, count = 0;

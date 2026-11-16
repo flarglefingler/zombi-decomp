@@ -15,15 +15,15 @@ struct V3 {
     f32 x = 0, y = 0, z = 0;
 };
 
-inline V3 v3(core::Vec3 v) { return {v.x, v.y, v.z}; }
-inline V3 flat(core::Vec3 v) { return {v.x, v.y, 0.0f}; }
-inline core::Vec3 vec(const V3& v) { return {v.x, v.y, v.z}; }
+inline V3 v3(Gear::Vec3 v) { return {v.x, v.y, v.z}; }
+inline V3 flat(Gear::Vec3 v) { return {v.x, v.y, 0.0f}; }
+inline Gear::Vec3 vec(const V3& v) { return {v.x, v.y, v.z}; }
 
 // The shape's arrays as the exe reads them (+0x14 the points, +0x38 the depths, +0x40 the angles).
 // [I] An index past the data's array reads 0 (the exe would read past it; the shipped shapes have
 // every entry their type reads).
 f32 at(const std::vector<f32>& a, size_t i);
-core::Vec3 point(const SoundField::Bind& s, size_t i);
+Gear::Vec3 point(const SoundField::Bind& s, size_t i);
 
 // 0xBBF7F0: p inside the quad a b c d (either winding, 1e-7 of slack), in the plane
 bool inQuad(const V3& p, const V3& a, const V3& b, const V3& c, const V3& d);

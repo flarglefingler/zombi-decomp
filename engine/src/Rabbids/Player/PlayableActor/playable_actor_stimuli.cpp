@@ -30,7 +30,7 @@ void PlayableActor::activated() {
     Actor::activated();
     InterestManager* im = InterestManager::instance();
     if (!im) return;
-    const core::Vec3 p = object->posGet();
+    const Gear::Vec3 p = object->posGet();
     im->emit(p, -1.0f, m_Stimuli_SmellDistance, m_Stimuli_SmellDistance, 2, true, object, 1, nullptr);
     im->emit(p, -1.0f, m_Stimuli_SmellNemesisDistance, m_Stimuli_SmellNemesisDistance, 4, true, object, 0x10000,
              nullptr);

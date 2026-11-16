@@ -75,7 +75,7 @@ void CAM_PlayableActorCamera::init() {
     limits_[1] = 1.0f;
     limits_[2] = -1.0f;
     limits_[3] = 1.0f;
-    lastView_ = core::Mat4{};
+    lastView_ = Gear::Mat4{};
     collide_ = true;
     customKit_ = nullptr;
     customSkeleton_ = nullptr;

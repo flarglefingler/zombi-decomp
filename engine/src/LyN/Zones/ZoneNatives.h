@@ -8,7 +8,7 @@
 namespace zde {
 
 // 2406, 0x80A610 -> 0x775D90: the zone is active and the point is inside it (0 or 1; EDX cleared)
-i64 ZDE_OverlapBvPos(MDF* zde, const core::Vec3* position);
+i64 ZDE_OverlapBvPos(MDF* zde, const Gear::Vec3* position);
 
 // 2402, 0x80A9F0 -> 0x7752E0: the objects whose bodies the zone's body overlaps in the physics
 // library's sweep-and-prune pairs (each once, of an active object, through the filters SCR_AddFilter
@@ -25,7 +25,7 @@ i64 ZDE_OverlapSnPBvPosGetAllObj(MDF* zde, OBJ** out, i64 max);
 i64 ZDE_OverlapSnPBvBvGetAllMdf(MDF* zde, MDF** out, i64 max);
 
 // 1838, 0x809F00 -> 0x75CFA0: the zone's centre in the world (its object's matrix applied)
-void ZDE_GlobalPosGet(MDF* zde, core::Vec3* out);
+void ZDE_GlobalPosGet(MDF* zde, Gear::Vec3* out);
 
 // 1842, 0x80AEE0 -> 0x75D390: a sphere's radius, a box's largest extent (unscaled)
 f32 ZDE_SizeGet(MDF* zde);
@@ -37,7 +37,7 @@ i64 ZDE_TypeGet(MDF* zde);
 // 1843 (0x80B030 -> 0x75E150): the zone's size (a sphere's radius size.x; a box's corners the centre
 // -/+ size / 2), then the modifier's vt+0x64 ([I] not mirrored: the stand-in world reads the shape
 // at each query)
-void ZDE_SizeSet(MDF* zde, const core::Vec3* size);
+void ZDE_SizeSet(MDF* zde, const Gear::Vec3* size);
 
 // 1829, 0x7E1490 (the same code as NET_GetNodeCount's: +0x38): the zone's custom bits
 i64 ZDE_CustomBitsGet(MDF* zde);
@@ -50,8 +50,8 @@ void ZDE_LayerSet(MDF* zde, i64 layer);
 
 // The zone's shape in its object's space: its centre (1839, 0x80A300), and a box's min and max from
 // the centre (1834 / 1833, 0x809DC0 / 0x809C80; a sphere's: its radius, 0, 0)
-void ZDE_LocalPosGet(MDF* zde, core::Vec3* out);
-void ZDE_GetMin(MDF* zde, core::Vec3* out);
-void ZDE_GetMax(MDF* zde, core::Vec3* out);
+void ZDE_LocalPosGet(MDF* zde, Gear::Vec3* out);
+void ZDE_GetMin(MDF* zde, Gear::Vec3* out);
+void ZDE_GetMax(MDF* zde, Gear::Vec3* out);
 
 }  // namespace zde

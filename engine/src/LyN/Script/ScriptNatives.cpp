@@ -178,7 +178,7 @@ void scrRegister(Registry& r) {
         const std::span<u8> bytes{stock.bytes, 0x8c};
         const i32 result = target ? SCR_CallAINativeOperation(*target, env->world().classes(), method, bytes) : -1;
 
-        if (core::debugTraces().scr) {
+        if (Gear::debugTraces().scr) {
             if (method == "Test_ActorPivotInBV") {
                 u32 zone = 0;
                 std::memcpy(&zone, bytes.data() + 0x28, 4);

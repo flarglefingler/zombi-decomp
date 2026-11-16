@@ -14,7 +14,7 @@ struct View {
     // The camera object's world matrix when CAM_ViewMatrixSet last took it (columns X right, Y
     // the view direction, Z up; the eye). The exe turns it into the view matrix (0x4B5B40: rows
     // X, Y, -Z, T); the renderer does that here.
-    core::Mat4 matrix;
+    Gear::Mat4 matrix;
     f32 focal = 0;  // the vertical field of view, rad (+0xB4)
     f32 cameraRatio = 1;   // source CAM +0xB4 -> view block +0x88 (0x4B5A30)
     u32 cameraFlags = 0;   // source CAM +0xAC bit 0 -> view block +0x80
@@ -43,10 +43,10 @@ void CAM_ViewFocalSet(i64 viewport, f32 focal);        // 0x64A190: clamped to 0
 void CAM_ViewMatrixSet(i64 viewport, OBJ* camera);  // 0x64A4C0
 
 // 0x64A5A0: the view's position (+0x60..+0x68), the translation of the matrix CAM_ViewMatrixSet took
-void CAM_ViewPosGet(i64 viewport, core::Vec3* out);
-void CAM_ViewBankingGet(i64 viewport, core::Vec3* out);  // 0x649ED0, source object's Z
-void CAM_ViewHorizonGet(i64 viewport, core::Vec3* out);  // 0x64A280, source object's X
-void CAM_ViewSightGet(i64 viewport, core::Vec3* out);    // 0x64AA40, source object's Y
+void CAM_ViewPosGet(i64 viewport, Gear::Vec3* out);
+void CAM_ViewBankingGet(i64 viewport, Gear::Vec3* out);  // 0x649ED0, source object's Z
+void CAM_ViewHorizonGet(i64 viewport, Gear::Vec3* out);  // 0x64A280, source object's X
+void CAM_ViewSightGet(i64 viewport, Gear::Vec3* out);    // 0x64AA40, source object's Y
 void CAM_ViewFlagsSet(i64 viewport, i64 set, i64 clear);  // 0x64A020 -> 0x6155A0: +0x164 = (flags & ~clear) | set
 void CAM_ViewRectSet(i64 viewport, f32 x, f32 y, f32 w, f32 h);  // 0x64A8C0: +0x154..+0x160
 
@@ -56,18 +56,18 @@ void CAM_ViewRectSet(i64 viewport, f32 x, f32 y, f32 w, f32 h);  // 0x64A8C0: +0
 // over the size), behind 2^31 both; z the depth; a viewport without a camera gives zeros. [I] The
 // scale and the size are the viewport's (+0x144, +0x10..+0x24): here the vertical field of view's
 // over a 16:9 viewport (docs/deviations.md T69)
-void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out);
+void CAM_View3Dto2D(i64 viewport, const Gear::Vec3* position, Gear::Vec3* out);
 
 // 0x649D10 -> 0x48C510(out, in, 1, 0, 0, 0): CAM_View3Dto2D's inverse: the screen point (x and y from 0
 // to 1 across the viewport, z the depth as CAM_View3Dto2D gives it) back to the world: the viewport's
 // pixels from the centre, times the depth over the projection's scale, through the view's frame (X, -Z, Y,
 // the eye). `out` may be `in`. [I] The same scale, size and always-perspective as CAM_View3Dto2D
-void CAM_View2Dto3D(i64 viewport, const core::Vec3* in, core::Vec3* out);
+void CAM_View2Dto3D(i64 viewport, const Gear::Vec3* in, Gear::Vec3* out);
 
 // 0x48AEA0 (the viewport's, from OBJ_BVView3Dto2DRect): the box `lo`..`hi` (object space) through
 // the matrix `m`, its corners (the centre ± the half size; one missed, known-bugs #112) each projected as CAM_View3Dto2D
 // projects a point; `min` and `max` the 2D box around them (x, y; z the depth; a corner behind the
 // camera at 2^31), from ±0x7F7FFFF8; true when a corner is on screen (x and y within 0..1, in front)
-bool View3Dto2DRect(i64 viewport, core::Vec3 lo, core::Vec3 hi, const core::Mat4& m, core::Vec3* min, core::Vec3* max);
+bool View3Dto2DRect(i64 viewport, Gear::Vec3 lo, Gear::Vec3 hi, const Gear::Mat4& m, Gear::Vec3* min, Gear::Vec3* max);
 
 }  // namespace cam

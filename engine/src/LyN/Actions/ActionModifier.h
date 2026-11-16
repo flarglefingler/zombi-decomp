@@ -84,7 +84,7 @@ private:
 
     // apply()'s job result (edge::Matrix is 16 floats), kept between frames: no allocation a frame
     std::vector<std::array<f32, 16>> jobLocals_, jobOwners_;
-    std::vector<core::Mat4> poseLocals_, poseOwners_;
+    std::vector<Gear::Mat4> poseLocals_, poseOwners_;
 };
 
 }  // namespace act

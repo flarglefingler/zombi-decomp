@@ -56,7 +56,7 @@ void MATANIM_AddProjDesc(i64 inst, i64 level, const TextureProjectorDesc* desc, 
 // 2485 (0x829D80): nothing. On PC the native is an empty function (the one EVE_Skip shares); its
 // script entry (0x7D4AD0) reads the nine arguments the DLL's one call pushes (Shape_Manager
 // 0x10274020) and calls it
-void MATANIM_AddHole(i64 inst, i64 level, i32 owner, const core::Vec3* direction, const core::Vec3* position, f32 size,
+void MATANIM_AddHole(i64 inst, i64 level, i32 owner, const Gear::Vec3* direction, const Gear::Vec3* position, f32 size,
                      i64 a, i64 b, i32 c);
 
 // MATANIM_CreateInstanceAnim, MATANIM_SetFloat and MATANIM_SetFloat4's stack wrappers, which the

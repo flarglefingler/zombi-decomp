@@ -34,7 +34,7 @@ void ObstacleLow::reset() {
     type_ = 4;
     player_ = nullptr;
     zoneF_ = g_AIFunctionTable->OBJ_MDFGetByID(object, 0x13, 0xF);
-    core::Mat4 m;
+    Gear::Mat4 m;
     object->matrixGetM44(&m);
     frameX_ = {m.at(0, 0), m.at(1, 0), m.at(2, 0)};
     frameY_ = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
@@ -58,7 +58,7 @@ void ObstacleLow::refresh(Player* player) {
 
 void ObstacleLow::frame() {
     // 0x1016AD60
-    core::Mat4 m;
+    Gear::Mat4 m;
     if (!player_ || !player_->actor) {
         object->matrixGetM44(&m);
         frameX_ = {m.at(0, 0), m.at(1, 0), m.at(2, 0)};
@@ -70,18 +70,18 @@ void ObstacleLow::frame() {
     }
 
     object->matrixGetM44(&m);
-    const core::Vec3 T = object->posGet();
-    core::Vec3 Y{m.at(0, 1), m.at(1, 1), 0.0f};
-    const core::Vec3 Z{0, 0, 1};
+    const Gear::Vec3 T = object->posGet();
+    Gear::Vec3 Y{m.at(0, 1), m.at(1, 1), 0.0f};
+    const Gear::Vec3 Z{0, 0, 1};
     const f32 len = std::sqrt((Y.x * Y.x + Y.y * Y.y) + Y.z * Y.z);
 
     Y = Y * (1.0f / len);
-    const core::Vec3 X{Y.y * Z.z - Y.z * Z.y, Y.z * Z.x - Y.x * Z.z, Y.x * Z.y - Y.y * Z.x};
+    const Gear::Vec3 X{Y.y * Z.z - Y.z * Z.y, Y.z * Z.x - Y.x * Z.z, Y.x * Z.y - Y.y * Z.x};
     const f32 c = std::cos(m_InteractionAngleFromSight), s = std::sin(m_InteractionAngleFromSight);
-    core::Vec3 Xp{X.x * c + Y.x * s, X.y * c + Y.y * s, X.z * c + Y.z * s};
-    core::Vec3 Yp{Y.x * c - X.x * s, Y.y * c - X.y * s, Y.z * c - X.z * s};
-    const core::Vec3 P = player_->actor->object->posGet();
-    const core::Vec3 d{P.x - T.x, P.y - T.y, 0.0f};
+    Gear::Vec3 Xp{X.x * c + Y.x * s, X.y * c + Y.y * s, X.z * c + Y.z * s};
+    Gear::Vec3 Yp{Y.x * c - X.x * s, Y.y * c - X.y * s, Y.z * c - X.z * s};
+    const Gear::Vec3 P = player_->actor->object->posGet();
+    const Gear::Vec3 d{P.x - T.x, P.y - T.y, 0.0f};
 
     if (m_Interaction2Sides && (Yp.x * d.x + Yp.y * d.y) + Yp.z * d.z < 0.0f) {
         Xp = Xp * -1.0f;
@@ -117,15 +117,15 @@ bool ObstacleLow::canInteract(Player* player) {
     if (!m_InteractionOnlyInZDE || !zoneF_) {
         const HumanPuppet* fp = player->actor->puppet();
         if (!fp) return r;
-        const core::Vec3 Pp = fp->object->posGet(), To = object->posGet();
+        const Gear::Vec3 Pp = fp->object->posGet(), To = object->posGet();
         if (m_InteractionAnimation == kClimbOver && Pp.z - To.z > 0.5f) return false;
-        const core::Vec3 d = Pp - To;
+        const Gear::Vec3 d = Pp - To;
         if (m_InteractionWidth + 0.1f < std::fabs((frameX_.y * d.y + frameX_.x * d.x) + frameX_.z * d.z)) return false;
 
         return r;
     }
 
-    const core::Vec3 Pa = player->actor->object->posGet();
+    const Gear::Vec3 Pa = player->actor->object->posGet();
     if (g_AIFunctionTable->ZDE_OverlapBvPos(zoneF_, &Pa) == 0) return false;
     return r;
 }

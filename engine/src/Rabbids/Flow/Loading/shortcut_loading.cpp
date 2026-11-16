@@ -60,11 +60,11 @@ void ShortcutLoading::startUse(Player* player) {
     // The player's puppet's object's place (its actor +0x44, the puppet +0xBC's vt+0x94(0))
     const PlayableActor* actor = player->actor;
     const OBJ* body = actor && actor->puppet() ? actor->puppet()->object : nullptr;
-    const core::Vec3 p = body ? body->posGet() : core::Vec3{};
-    const core::Vec3 w = waypoint->posGet();
-    const core::Vec3 o = object->posGet();
+    const Gear::Vec3 p = body ? body->posGet() : Gear::Vec3{};
+    const Gear::Vec3 w = waypoint->posGet();
+    const Gear::Vec3 o = object->posGet();
     const f32 dist = std::sqrt((w.y - o.y) * (w.y - o.y) + (w.x - o.x) * (w.x - o.x) + (w.z - o.z) * (w.z - o.z));
-    core::Vec3 d{o.x - p.x, o.y - p.y, 0.0f};
+    Gear::Vec3 d{o.x - p.x, o.y - p.y, 0.0f};
 
     if (!(1e-07f < std::fabs(d.x)) && !(1e-07f < std::fabs(d.y))) return;
     const f32 inv = 1.0f / std::sqrt(d.y * d.y + d.x * d.x);
@@ -72,9 +72,9 @@ void ShortcutLoading::startUse(Player* player) {
 
     // The frame of that direction under the manhole's banking (vt+0x34, 0x102FF6F0), at its distance
     // back toward the player, set on the waypoint (vt+0x40)
-    core::Vec3 rows[3];
+    Gear::Vec3 rows[3];
     frameRows(d, object->bankingGet(), rows);
-    core::Mat4 m;
+    Gear::Mat4 m;
     for (int a = 0; a < 3; a++) {
         m.m[a * 4 + 0] = rows[a].x;
         m.m[a * 4 + 1] = rows[a].y;

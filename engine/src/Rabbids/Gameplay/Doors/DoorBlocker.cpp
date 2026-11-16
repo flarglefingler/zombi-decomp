@@ -38,7 +38,7 @@ DoorBlocker::DoorBlocker(const reflx::View& values) {
     reflx::View visual = values.structField("m_Visual");
     if (!visual.valid() && values.arraySize("m_Visual") > 0) visual = values.element("m_Visual", 0);
     blockerKey_ = visual.keyField("m_Blocker").value_or(0);
-    visualPosition_ = visual.vec3Field("m_Position").value_or(core::Vec3{});
+    visualPosition_ = visual.vec3Field("m_Position").value_or(Gear::Vec3{});
     destroyedKey_ = visual.keyField("m_DestroyedBlocker").value_or(0);
     callback_ = std::make_unique<InteractiveCallback>(values.structField("m_LockUnlockCallback"));
     m_Text_Lock = StringStruct(values, "m_Text_Lock");
@@ -77,7 +77,7 @@ void DoorBlocker::init(MDF* owner) {
 
     placePending_ = true;
     usedOnce_ = false;  // +0x3E5
-    onPosition_ = offPosition_ = core::Vec3{};
+    onPosition_ = offPosition_ = Gear::Vec3{};
     restoredMoved_ = false;
     m_AnimToPlay = cb.genericAction();  // vt+0xB0
     if (m_LockType == 4) {
@@ -324,7 +324,7 @@ void DoorBlocker::damageShow(i32 stage) {
     OBJ* b = blocker();
     if (!b || !tpl) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const core::Vec3 at = b->posGet();
+    const Gear::Vec3 at = b->posGet();
     OBJ* copy = ai.OBJ_DuplicatePosSet(tpl, &at);
 
     ai.OBJ_ControlApplySet(copy, 1);
@@ -642,10 +642,10 @@ void DoorBlocker::barricadePlace() {
     if (!b || !door_) return;
     ai.OBJ_ControlApplySet(b, on_ ? 1 : 0);
     ai.OBJ_ControlRenderSet(b, on_ ? 1 : 0);
-    core::Vec3 out;
+    Gear::Vec3 out;
     ai.OBJ_VecLocalToGlobal(b, &visualPosition_, &out);
-    const core::Vec3 d = door_->posGet();
-    const core::Vec3 at{out.x + d.x, d.y + out.y, d.z + out.z};
+    const Gear::Vec3 d = door_->posGet();
+    const Gear::Vec3 at{out.x + d.x, d.y + out.y, d.z + out.z};
     b->posSet(&at);
 }
 
@@ -675,12 +675,12 @@ void DoorBlocker::visualPlace() {
     if (!b || !door_) return;
     ai.OBJ_ControlApplySet(b, on_ ? 1 : 0);
     ai.OBJ_ControlRenderSet(b, on_ ? 1 : 0);
-    core::Vec3 out;
+    Gear::Vec3 out;
     ai.OBJ_VecLocalToGlobal(b, &visualPosition_, &out);
-    const core::Vec3 d = door_->posGet();
-    const core::Vec3 at{out.x + d.x, d.y + out.y, d.z + out.z};
+    const Gear::Vec3 d = door_->posGet();
+    const Gear::Vec3 at{out.x + d.x, d.y + out.y, d.z + out.z};
     b->posSet(&at);
-    const core::Vec3 sight = door_->sightGet(), banking = door_->bankingGet();
+    const Gear::Vec3 sight = door_->sightGet(), banking = door_->bankingGet();
     b->sightBankingSet(&sight, &banking);
 }
 
@@ -696,28 +696,28 @@ void DoorBlocker::commodePlace() {
     if (!d) return;
 
     // The door's interaction point (its callback's vt+0x70, 0x100F65B0) in the door's axes
-    const core::Vec3 doorPos = d->object->posGet();
-    const core::Vec3 pt = d->callback().point();
-    const core::Vec3 rel{pt.x - doorPos.x, pt.y - doorPos.y, pt.z - doorPos.z};
-    core::Vec3 local;
+    const Gear::Vec3 doorPos = d->object->posGet();
+    const Gear::Vec3 pt = d->callback().point();
+    const Gear::Vec3 rel{pt.x - doorPos.x, pt.y - doorPos.y, pt.z - doorPos.z};
+    Gear::Vec3 local;
 
     ai.OBJ_VecGlobalToLocal(d->object, &rel, &local);
 
     // The door's initial frame (0x102FF6F0 from D+0x5AC, D+0x5B8): the places on its floor
-    core::Vec3 r[3];
+    Gear::Vec3 r[3];
     frameRows(d->initSight(), d->axis(), r);
-    const core::Vec3 o = d->initPosition();  // D+0x5D0
+    const Gear::Vec3 o = d->initPosition();  // D+0x5D0
     auto at = [&](f32 fx, f32 fy) {
         const f32 zero = 0.0f;
-        return core::Vec3{o.x + ((r[0].x * fx + r[1].x * fy) + r[2].x * zero),
+        return Gear::Vec3{o.x + ((r[0].x * fx + r[1].x * fy) + r[2].x * zero),
                           o.y + ((r[0].y * fx + r[1].y * fy) + r[2].y * zero),
                           o.z + ((r[0].z * fx + r[1].z * fy) + r[2].z * zero)};
     };
 
     const f32 fx = local.x + visualPosition_.x, fy = local.y + visualPosition_.y;
     onPosition_ = at(fx, fy);  // +0x418: in front of the door, m_Visual.m_Position out
-    const core::Vec3 s = d->initSight(), axis = d->axis();
-    const core::Vec3 facing{-s.x, -s.y, -s.z};  // facing the door
+    const Gear::Vec3 s = d->initSight(), axis = d->axis();
+    const Gear::Vec3 facing{-s.x, -s.y, -s.z};  // facing the door
     OBJ* broken = restoredMoved_ ? destroyedBlocker() : nullptr;
 
     if (!broken) {
@@ -734,8 +734,8 @@ void DoorBlocker::commodePlace() {
         ai.OBJ_ControlRenderSet(b, 0);
         ai.OBJ_ControlApplySet(broken, 1);
         ai.OBJ_ControlRenderSet(broken, 1);
-        const core::Vec3 x = d->initX();
-        const core::Vec3 p{x.x * 0.25f + onPosition_.x, onPosition_.y + x.y * 0.25f, onPosition_.z + x.z * 0.25f};
+        const Gear::Vec3 x = d->initX();
+        const Gear::Vec3 p{x.x * 0.25f + onPosition_.x, onPosition_.y + x.y * 0.25f, onPosition_.z + x.z * 0.25f};
         broken->posSet(&p);
         broken->sightBankingSet(&facing, &axis);
     }

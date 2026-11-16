@@ -53,7 +53,7 @@ void unit2(f32& x, f32& y) {
 
 }  // namespace
 
-Occluder Occluder::make(const std::vector<core::Vec3>& world) {
+Occluder Occluder::make(const std::vector<Gear::Vec3>& world) {
     // 0x4A5640: the points are welded again (0xB72F10) and boxed; the box reaches 1000 below the
     // lowest point
     Occluder o;
@@ -62,7 +62,7 @@ Occluder Occluder::make(const std::vector<core::Vec3>& world) {
     if (!o.points.empty()) {
         f32 minx = o.points[0].x, miny = o.points[0].y, minz = o.points[0].z;
         f32 maxx = minx, maxy = miny, maxz = minz;
-        for (const core::Vec3& p : o.points) {
+        for (const Gear::Vec3& p : o.points) {
             f32 lx = p.x;
             if (0.0f <= p.x - minx) lx = minx;
             f32 ly = p.y;

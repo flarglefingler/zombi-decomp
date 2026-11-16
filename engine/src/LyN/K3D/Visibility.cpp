@@ -14,23 +14,23 @@ namespace {
 constexpr u32 kMaxPairs = 1000;       // 0x47C540: the view's (sector, volume) list
 constexpr u32 kMaxStartSectors = 30;  // 0x47D990: the start list (+0x2B8)
 
-f32 planeDistance(const std::array<f32, 4>& p, core::Vec3 v) { return p[0] * v.x + p[1] * v.y + p[2] * v.z + p[3]; }
+f32 planeDistance(const std::array<f32, 4>& p, Gear::Vec3 v) { return p[0] * v.x + p[1] * v.y + p[2] * v.z + p[3]; }
 
 // 0xB72850: the plane through three points, normal cross(b - a, c - a).
-std::array<f32, 4> planeThrough(core::Vec3 a, core::Vec3 b, core::Vec3 c) {
-    const core::Vec3 n = core::normalize(core::cross(b - a, c - a));
-    return {n.x, n.y, n.z, -core::dot(n, a)};
+std::array<f32, 4> planeThrough(Gear::Vec3 a, Gear::Vec3 b, Gear::Vec3 c) {
+    const Gear::Vec3 n = Gear::normalize(Gear::cross(b - a, c - a));
+    return {n.x, n.y, n.z, -Gear::dot(n, a)};
 }
 
 // 0xB72AD0: keeps the part of a polygon on the inner side of a plane (distance <= 0), with a new
 // vertex where an edge crosses it (0xB72710).
 // (into `out`, which is emptied first and keeps its storage)
-void clipPolygonInto(const std::vector<core::Vec3>& in, const std::array<f32, 4>& plane, std::vector<core::Vec3>& out) {
+void clipPolygonInto(const std::vector<Gear::Vec3>& in, const std::array<f32, 4>& plane, std::vector<Gear::Vec3>& out) {
     out.clear();
     if (in.empty()) return;
-    core::Vec3 prev = in.back();
+    Gear::Vec3 prev = in.back();
     f32 dPrev = planeDistance(plane, prev);
-    for (const core::Vec3& cur : in) {
+    for (const Gear::Vec3& cur : in) {
         const f32 d = planeDistance(plane, cur);
         if (d * dPrev < 0) out.push_back(prev + (cur - prev) * (dPrev / (dPrev - d)));
         if (d <= 0) out.push_back(cur);
@@ -41,16 +41,16 @@ void clipPolygonInto(const std::vector<core::Vec3>& in, const std::array<f32, 4>
 
 // 0xB7BEA0: how far a point is from a convex polygon: from its projection on the polygon's plane
 // when that falls inside (0xB7B3C0), else from the nearest edge.
-f32 distanceToPolygon(core::Vec3 p, const std::vector<core::Vec3>& v) {
-    const core::Vec3 n = core::normalize(core::cross(v[1] - v[0], v[2] - v[0]));
-    const core::Vec3 q = p - n * core::dot(p - v[0], n);
+f32 distanceToPolygon(Gear::Vec3 p, const std::vector<Gear::Vec3>& v) {
+    const Gear::Vec3 n = Gear::normalize(Gear::cross(v[1] - v[0], v[2] - v[0]));
+    const Gear::Vec3 q = p - n * Gear::dot(p - v[0], n);
     bool inside = true;
     f32 side = 0;
 
     for (size_t i = 0; i < v.size() && inside; i++) {
-        const core::Vec3& a = v[i];
-        const core::Vec3& b = v[(i + 1) % v.size()];
-        const f32 s = core::dot(core::cross(b - a, q - a), n);
+        const Gear::Vec3& a = v[i];
+        const Gear::Vec3& b = v[(i + 1) % v.size()];
+        const f32 s = Gear::dot(Gear::cross(b - a, q - a), n);
 
         if (s != 0) {
             if (side != 0 && (s > 0) != (side > 0)) inside = false;
@@ -58,17 +58,17 @@ f32 distanceToPolygon(core::Vec3 p, const std::vector<core::Vec3>& v) {
         }
     }
 
-    if (inside) return core::length(p - q);
+    if (inside) return Gear::length(p - q);
     f32 best = 3.402822e38f;
     for (size_t i = 0; i < v.size(); i++) {
-        const core::Vec3& a = v[i];
-        const core::Vec3& b = v[(i + 1) % v.size()];
-        const core::Vec3 e = b - a;
-        const f32 len = core::length(e);
-        const f32 t = len > 0 ? core::dot(p - a, e * (1.0f / len)) : 0.0f;
-        const core::Vec3 closest = t <= 0 ? a : (t < len ? a + e * (t / len) : b);
+        const Gear::Vec3& a = v[i];
+        const Gear::Vec3& b = v[(i + 1) % v.size()];
+        const Gear::Vec3 e = b - a;
+        const f32 len = Gear::length(e);
+        const f32 t = len > 0 ? Gear::dot(p - a, e * (1.0f / len)) : 0.0f;
+        const Gear::Vec3 closest = t <= 0 ? a : (t < len ? a + e * (t / len) : b);
 
-        best = std::min(best, core::length(closest - p));
+        best = std::min(best, Gear::length(closest - p));
     }
 
     return best;
@@ -76,7 +76,7 @@ f32 distanceToPolygon(core::Vec3 p, const std::vector<core::Vec3>& v) {
 
 // 0xB65A20: a sphere against a volume: outside when it's past a plane by more than its radius,
 // or beyond the far distance along the camera's near plane.
-bool sphereInside(const ViewVolume& v, core::Vec3 c, f32 r, const std::array<f32, 4>& nearPlane, f32 far) {
+bool sphereInside(const ViewVolume& v, Gear::Vec3 c, f32 r, const std::array<f32, 4>& nearPlane, f32 far) {
     for (const auto& p : v.planes) {
         const f32 d = planeDistance(p, c);
         if (d > 0 && d - r > 0) return false;
@@ -86,7 +86,7 @@ bool sphereInside(const ViewVolume& v, core::Vec3 c, f32 r, const std::array<f32
     return e >= 0 || e + r >= 0;
 }
 
-bool boxInside(const ViewVolume& v, core::Vec3 c, core::Vec3 h, const std::array<f32, 4>& nearPlane, f32 far) {
+bool boxInside(const ViewVolume& v, Gear::Vec3 c, Gear::Vec3 h, const std::array<f32, 4>& nearPlane, f32 far) {
     auto reach = [&h](const std::array<f32, 4>& p) {
         return std::fabs(p[0]) * h.x + std::fabs(p[1]) * h.y + std::fabs(p[2]) * h.z;
     };
@@ -101,17 +101,17 @@ bool boxInside(const ViewVolume& v, core::Vec3 c, core::Vec3 h, const std::array
 // 0xB70D30: the planes carried into the box's space, (n . axis0, n . axis1, n . axis2, w + n . origin),
 // where the box is a centre and half-extents; outside when its centre is past the plane by more than
 // the extents' reach. The far distance is tested the same way along the near plane.
-bool orientedBoxInside(const ViewVolume& v, const core::Mat4& world, core::Vec3 c, core::Vec3 e,
+bool orientedBoxInside(const ViewVolume& v, const Gear::Mat4& world, Gear::Vec3 c, Gear::Vec3 e,
                        const std::array<f32, 4>& nearPlane, f32 far) {
-    const core::Vec3 axis[3] = {{world.m[0], world.m[1], world.m[2]},
+    const Gear::Vec3 axis[3] = {{world.m[0], world.m[1], world.m[2]},
                                 {world.m[4], world.m[5], world.m[6]},
                                 {world.m[8], world.m[9], world.m[10]}};
-    const core::Vec3 origin{world.m[12], world.m[13], world.m[14]};
+    const Gear::Vec3 origin{world.m[12], world.m[13], world.m[14]};
 
     auto test = [&](const std::array<f32, 4>& p, f32 pad, bool& outside) {
-        const core::Vec3 n{p[0], p[1], p[2]};
-        const f32 local[3] = {core::dot(n, axis[0]), core::dot(n, axis[1]), core::dot(n, axis[2])};
-        const f32 d = p[3] + core::dot(n, origin) + local[0] * c.x + local[1] * c.y + local[2] * c.z;
+        const Gear::Vec3 n{p[0], p[1], p[2]};
+        const f32 local[3] = {Gear::dot(n, axis[0]), Gear::dot(n, axis[1]), Gear::dot(n, axis[2])};
+        const f32 d = p[3] + Gear::dot(n, origin) + local[0] * c.x + local[1] * c.y + local[2] * c.z;
         const f32 reach = std::fabs(local[0]) * e.x + std::fabs(local[1]) * e.y + std::fabs(local[2]) * e.z;
 
         outside = d + pad - reach > 0;
@@ -133,7 +133,7 @@ bool orientedBoxInside(const ViewVolume& v, const core::Mat4& world, core::Vec3 
 
 // 0x47C890 / 0x47C670: the camera frustum as five outward planes, near first (skipped when
 // clipping portals); the far plane only as a distance (0x47D990: 1.05 x far - near).
-SectorCamera SectorCamera::fromViewProj(const core::Mat4& vp, core::Vec3 eye, f32 zNear, f32 zFar) {
+SectorCamera SectorCamera::fromViewProj(const Gear::Mat4& vp, Gear::Vec3 eye, f32 zNear, f32 zFar) {
     SectorCamera c;
     c.eye = eye;
     c.nearDistance = zNear;
@@ -159,7 +159,7 @@ bool SectorView::sees(const SectorList& list) const {
     return false;
 }
 
-bool SectorView::accepts(const SectorList& list, core::Vec3 center, f32 radius) const {
+bool SectorView::accepts(const SectorList& list, Gear::Vec3 center, f32 radius) const {
     if (everything) return true;
     for (u8 i = 0; i < list.count; i++) {
         for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
@@ -172,9 +172,9 @@ bool SectorView::accepts(const SectorList& list, core::Vec3 center, f32 radius) 
     return false;
 }
 
-bool SectorView::acceptsBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi) const {
+bool SectorView::acceptsBox(const SectorList& list, Gear::Vec3 lo, Gear::Vec3 hi) const {
     if (everything) return true;
-    const core::Vec3 c = (lo + hi) * 0.5f, h = hi - c;
+    const Gear::Vec3 c = (lo + hi) * 0.5f, h = hi - c;
     for (u8 i = 0; i < list.count; i++) {
         for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
             if (boxInside(volumes[pairs[size_t(p)].volume], c, h, nearPlane, farDistance) &&
@@ -188,7 +188,7 @@ bool SectorView::acceptsBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi
     return false;
 }
 
-i32 SectorView::firstPair(const SectorList& list, core::Vec3 center, f32 radius) const {
+i32 SectorView::firstPair(const SectorList& list, Gear::Vec3 center, f32 radius) const {
     if (everything) return 0;
     i32 best = -1;
     for (u8 i = 0; i < list.count; i++) {
@@ -203,9 +203,9 @@ i32 SectorView::firstPair(const SectorList& list, core::Vec3 center, f32 radius)
     return best;
 }
 
-i32 SectorView::firstPairBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi) const {
+i32 SectorView::firstPairBox(const SectorList& list, Gear::Vec3 lo, Gear::Vec3 hi) const {
     if (everything) return 0;
-    const core::Vec3 c = (lo + hi) * 0.5f, h = hi - c;
+    const Gear::Vec3 c = (lo + hi) * 0.5f, h = hi - c;
     i32 best = -1;
     for (u8 i = 0; i < list.count; i++) {
         for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
@@ -233,14 +233,14 @@ i32 SectorView::firstPairAny(const SectorList& list) const {
     return best;
 }
 
-bool SectorView::acceptsOrientedBox(const SectorList& list, const core::Mat4& world, core::Vec3 lo,
-                                    core::Vec3 hi) const {
-    const core::Vec3 c = (lo + hi) * 0.5f;
+bool SectorView::acceptsOrientedBox(const SectorList& list, const Gear::Mat4& world, Gear::Vec3 lo,
+                                    Gear::Vec3 hi) const {
+    const Gear::Vec3 c = (lo + hi) * 0.5f;
     return acceptsOrientedVolume(list, world, c, hi - c);
 }
 
-bool SectorView::acceptsOrientedVolume(const SectorList& list, const core::Mat4& world, core::Vec3 c,
-                                       core::Vec3 e) const {
+bool SectorView::acceptsOrientedVolume(const SectorList& list, const Gear::Mat4& world, Gear::Vec3 c,
+                                       Gear::Vec3 e) const {
     if (everything) return true;
     for (u8 i = 0; i < list.count; i++) {
         for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
@@ -329,9 +329,9 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
             p.name = src.name;
 
             // 0x50BA70 -> 0xB72F10: vertices closer than 1e-4 to an earlier one are dropped
-            for (const core::Vec3& v : src.vertices) {
+            for (const Gear::Vec3& v : src.vertices) {
                 bool dup = false;
-                for (const core::Vec3& u : p.vertices) dup |= core::length(v - u) < 1e-4f;
+                for (const Gear::Vec3& u : p.vertices) dup |= Gear::length(v - u) < 1e-4f;
                 if (!dup) p.vertices.push_back(v);
             }
 
@@ -346,9 +346,9 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
             const std::array<f32, 4> plane = planeThrough(p.vertices[0], p.vertices[1], p.vertices[2]);
             p.normal = {plane[0], plane[1], plane[2]};
             p.d = plane[3];
-            for (const core::Vec3& v : p.vertices) p.center += v;
+            for (const Gear::Vec3& v : p.vertices) p.center += v;
             p.center = p.center * (1.0f / f32(p.vertices.size()));
-            for (const core::Vec3& v : p.vertices) p.radius = std::max(p.radius, core::length(v - p.center));
+            for (const Gear::Vec3& v : p.vertices) p.radius = std::max(p.radius, Gear::length(v - p.center));
 
             // 0x4A2C80: a is the sector on the positive side, found from the higher-level
             // sector's box centre (a's when the levels are equal)
@@ -357,7 +357,7 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
                 const Sector& sa = sectors_[a];
                 const Sector& sb = sectors_[b];
                 if (sa.levelMask < sb.levelMask ? sb.hasBox : sa.hasBox) {
-                    const f32 dist = core::dot(p.normal, sa.levelMask < sb.levelMask ? sb.center : sa.center) + p.d;
+                    const f32 dist = Gear::dot(p.normal, sa.levelMask < sb.levelMask ? sb.center : sa.center) + p.d;
                     const bool expected = sa.levelMask < sb.levelMask ? dist < 0 : dist > 0;
                     if (!expected && dist != 0) std::swap(a, b);
                 }
@@ -386,7 +386,7 @@ size_t SectorSystem::sectorCount() const {
     return n;
 }
 
-SectorSystem::Found SectorSystem::applyQuery(core::Vec3 point, u32 max) const {
+SectorSystem::Found SectorSystem::applyQuery(Gear::Vec3 point, u32 max) const {
     for (f32 radius : {0.1f, 1.0f, 10.0f}) {
         WorldBox sphere;
         sphere.center = point;
@@ -409,7 +409,7 @@ const std::vector<u16>& SectorSystem::activeLinks(u16 sector) const {
 
 std::string SectorSystem::name(u16 index) const {
     if (index < sectors_.size() && sectors_[index].used) return sectors_[index].name;
-    return core::format("sector %u", index);
+    return Gear::format("sector %u", index);
 }
 
 // 0x4A28D0: keeps the hits of the highest level. A higher-level hit that holds the volume whole
@@ -451,13 +451,13 @@ i32 SectorSystem::buildTree(const std::vector<u16>& list) {
         lo = c - e;
     };
 
-    static const core::Vec3 kNormals[5] = {{1, 0, 0}, {0, 1, 0}, {1, 1, 0}, {-1, 1, 0}, {0, 0, 1}};
+    static const Gear::Vec3 kNormals[5] = {{1, 0, 0}, {0, 1, 0}, {1, 1, 0}, {-1, 1, 0}, {0, 0, 1}};
     const size_t n = list.size();
     f32 bestScore = 0;
     std::array<f32, 4> best{};
 
-    for (const core::Vec3& raw : kNormals) {
-        const core::Vec3 nrm = core::normalize(raw);
+    for (const Gear::Vec3& raw : kNormals) {
+        const Gear::Vec3 nrm = Gear::normalize(raw);
         std::array<f32, 4> plane{nrm.x, nrm.y, nrm.z, 0};
         std::vector<f32> mins(n), maxs(n);
 
@@ -517,7 +517,7 @@ i32 SectorSystem::buildTree(const std::vector<u16>& list) {
 
 // 0x4A3000 -> 0x4A2B90: down the tree to the point's leaf (on a plane counts as in front), then
 // the leaf's sectors whose box holds the point (0x50D8D0: strictly inside).
-SectorSystem::Found SectorSystem::pointQuery(core::Vec3 p, u8 mask, u32 max) const {
+SectorSystem::Found SectorSystem::pointQuery(Gear::Vec3 p, u8 mask, u32 max) const {
     Hits hits;
     i32 node = tree_.empty() ? -1 : 0;
     while (node >= 0 && !tree_[size_t(node)].leaf) {
@@ -548,10 +548,10 @@ void SectorSystem::boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap,
     const Node& n = tree_[size_t(node)];
     if (!n.leaf) {
         const f32 c = planeDistance(n.plane, box.center);
-        const core::Vec3 nrm{n.plane[0], n.plane[1], n.plane[2]};
+        const Gear::Vec3 nrm{n.plane[0], n.plane[1], n.plane[2]};
         const f32 e = box.sphere >= 0 ? box.sphere
-                      : box.oriented ? std::fabs(core::dot(nrm, box.axes[0])) + std::fabs(core::dot(nrm, box.axes[1])) +
-                                           std::fabs(core::dot(nrm, box.axes[2]))
+                      : box.oriented ? std::fabs(Gear::dot(nrm, box.axes[0])) + std::fabs(Gear::dot(nrm, box.axes[1])) +
+                                           std::fabs(Gear::dot(nrm, box.axes[2]))
                                      : std::fabs(n.plane[0]) * box.half.x + std::fabs(n.plane[1]) * box.half.y +
                                            std::fabs(n.plane[2]) * box.half.z;
 
@@ -590,7 +590,7 @@ SectorSystem::Found SectorSystem::boxQuery(const WorldBox& box, u8 mask, u32 max
 }
 
 SectorList SectorSystem::objectSectors(u8 mask, const std::vector<u16>& exceptions, const WorldBox* bv, bool infinite,
-                                       core::Vec3 point, bool* outside) const {
+                                       Gear::Vec3 point, bool* outside) const {
     Found found;
     const bool query = !empty() && mask != 0 && !infinite;
     if (query) found = bv ? boxQuery(*bv, mask, 8) : pointQuery(point, mask, 8);
@@ -760,7 +760,7 @@ bool SectorSystem::portalInVolume(const Portal& p, const ViewVolume& v, const Se
         if (d > p.radius) return false;
         if (d >= 0) {
             bool allOutside = true;
-            for (const core::Vec3& vert : p.vertices) allOutside &= planeDistance(pl, vert) >= 0;
+            for (const Gear::Vec3& vert : p.vertices) allOutside &= planeDistance(pl, vert) >= 0;
             if (allOutside) return false;
         }
     }
@@ -768,7 +768,7 @@ bool SectorSystem::portalInVolume(const Portal& p, const ViewVolume& v, const Se
     const f32 e = -planeDistance(out.nearPlane, p.center) - out.farDistance;
     if (e <= p.radius) {
         if (e < 0) return true;
-        for (const core::Vec3& vert : p.vertices)
+        for (const Gear::Vec3& vert : p.vertices)
             if (planeDistance(out.nearPlane, vert) < 0) return true;
     }
 
@@ -784,7 +784,7 @@ void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorC
                                   const std::vector<Occluder*>& carried) const {
     const Portal& p = portals_[index];
     if (!p.linked || busy[index]) return;
-    const f32 dist = core::dot(p.normal, cam.eye) + p.d;
+    const f32 dist = Gear::dot(p.normal, cam.eye) + p.d;
     bool near = false, whole = false;
     const bool reverse = p.a != dest;
 
@@ -810,9 +810,9 @@ void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorC
 
     // The portal's polygon, clipped in two lists that keep their storage from portal to portal (the polygon is
     // used up before the sector behind the portal is traversed, so that traversal can take them again)
-    thread_local std::vector<core::Vec3> clipA, clipB;
-    std::vector<core::Vec3>* current = &clipA;
-    std::vector<core::Vec3>* other = &clipB;
+    thread_local std::vector<Gear::Vec3> clipA, clipB;
+    std::vector<Gear::Vec3>* current = &clipA;
+    std::vector<Gear::Vec3>* other = &clipB;
 
     current->assign(p.vertices.begin(), p.vertices.end());
     if (!whole) {
@@ -823,19 +823,19 @@ void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorC
         }
     }
 
-    std::vector<core::Vec3>& poly = *current;
+    std::vector<Gear::Vec3>& poly = *current;
     if (poly.size() < 3) return;
 
     // 0x50C0C0: a plane through the camera and each edge. The game winds the quad so that they
     // face out; the planes are turned to face away from the polygon's centre, which is the same.
     if (reverse) std::reverse(poly.begin(), poly.end());
-    core::Vec3 centroid;
-    for (const core::Vec3& v : poly) centroid += v;
+    Gear::Vec3 centroid;
+    for (const Gear::Vec3& v : poly) centroid += v;
     centroid = centroid * (1.0f / f32(poly.size()));
     ViewVolume next;
     next.planes.reserve(poly.size());
     for (size_t i = 0; i < poly.size(); i++) {
-        const core::Vec3& prev = poly[(i + poly.size() - 1) % poly.size()];
+        const Gear::Vec3& prev = poly[(i + poly.size() - 1) % poly.size()];
         std::array<f32, 4> pl = planeThrough(prev, cam.eye, poly[i]);
         if (planeDistance(pl, centroid) > 0)
             for (f32& c : pl) c = -c;
@@ -852,16 +852,16 @@ std::string SectorSystem::describe(const SectorView& view) const {
     if (empty()) return "";
     if (view.cameraSectors.empty()) {
         if (view.everything) return "no sector (all drawn)";
-        return core::format("no sector · checks %zu sectors against frustum", sectorCount());
+        return Gear::format("no sector · checks %zu sectors against frustum", sectorCount());
     }
 
     std::string s = "sector ";
     for (size_t i = 0; i < view.cameraSectors.size(); i++) {
         if (i) s += ", ";
-        s += core::format("%s (%u)", name(view.cameraSectors[i]).c_str(), view.cameraSectors[i]);
+        s += Gear::format("%s (%u)", name(view.cameraSectors[i]).c_str(), view.cameraSectors[i]);
     }
 
-    return s + core::format(" · sees %zu of %zu", view.visibleSectors() - (view.first[0] >= 0 ? 1 : 0), sectorCount());
+    return s + Gear::format(" · sees %zu of %zu", view.visibleSectors() - (view.first[0] >= 0 ? 1 : 0), sectorCount());
 }
 
 void SectorSystem::print() const {
@@ -895,7 +895,7 @@ void SectorSystem::print() const {
             const Portal& pt = portals_[l.portal];
             std::printf("           portal %-28s -> %u", pt.name.c_str(), l.sector);
             if (std::getenv("ZD_SECTORS_VERTICES")) {  // the portal's polygon
-                for (const core::Vec3& v : pt.vertices) std::printf(" (%.2f %.2f %.2f)", v.x, v.y, v.z);
+                for (const Gear::Vec3& v : pt.vertices) std::printf(" (%.2f %.2f %.2f)", v.x, v.y, v.z);
             }
 
             std::printf("\n");

@@ -25,7 +25,7 @@ struct ParticleElement {
     u32 version = 0;
     u32 flags = 0;              // ElementFlags
     u8 id = 0;                  // mu8_ID
-    core::Mat4 local;           // mo_PARticuleElem.getLocalMatrix(): rows are the axes, translation in metres
+    Gear::Mat4 local;           // mo_PARticuleElem.getLocalMatrix(): rows are the axes, translation in metres
     f32 freqFactor = 1;         // mf32_FreqFactor: emission rate multiplier
     f32 freqFactorInit = 1;
     f32 lifeTimeFactor = 1;     // EmitterLifeTimeFactor

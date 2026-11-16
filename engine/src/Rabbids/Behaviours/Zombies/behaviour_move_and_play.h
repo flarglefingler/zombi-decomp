@@ -17,7 +17,7 @@ public:
 
     // 0x100AA870(command, speed category, generic, sound item, sight): the path move's (run when
     // the category isn't 0), the generic action, the sound item, the sight
-    void configure(const EntityCommand& command, i32 speedCategory, i32 generic, i32 soundItem, core::Vec3 sight);
+    void configure(const EntityCommand& command, i32 speedCategory, i32 generic, i32 soundItem, Gear::Vec3 sight);
 
     // 0x100AA610: the path move's enter (0x100A77E0), phase 1, the sound item (0x10274E90)
     void enter(bool resumed) override;
@@ -40,7 +40,7 @@ protected:
     i32 generic_ = -1;          // +0x304
     i32 kitAction_ = -1;        // +0x308
     i32 soundItem_ = -1;        // +0x30C
-    core::Vec3 sight_;          // +0x310
+    Gear::Vec3 sight_;          // +0x310
     bool keepGeneric_ = false;  // +0x31C
 };
 

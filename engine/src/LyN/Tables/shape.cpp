@@ -13,7 +13,7 @@ ShapeTable parseShapeTable(const res::Resource& resource) {
     // the count), u16 m_flags (bit 0 cleared), then the shapes (0x7A6A80). Only version 9 is
     // shipped (all 126 files); the older entry forms (a u32 type, a u16 id, a rotation and
     // translation instead of the matrix) aren't read.
-    if (t.version < 9) throw core::LoadError(core::format(".shp version %u isn't read", t.version));
+    if (t.version < 9) throw Gear::LoadError(Gear::format(".shp version %u isn't read", t.version));
     res::Reader r(resource.data());
     t.shapes.resize(r.readU16());
     t.flags = r.readU16() & 0xFFFE;
@@ -32,7 +32,7 @@ ShapeTable parseShapeTable(const res::Resource& resource) {
         }
     }
 
-    if (r.remaining()) throw core::LoadError(core::format(".shp: %zu bytes left over", r.remaining()));
+    if (r.remaining()) throw Gear::LoadError(Gear::format(".shp: %zu bytes left over", r.remaining()));
     return t;
 }
 

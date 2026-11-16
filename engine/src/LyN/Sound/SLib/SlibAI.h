@@ -36,7 +36,7 @@ public:
 
     // 0xC32AF0
     void instanceOwnerSet(i32 instance, OBJ* object, i32 position, i32 orientation, i32 mode) override;
-    void instancePosSet(i32 instance, const core::Vec3* position) override;           // 0xC32C10
+    void instancePosSet(i32 instance, const Gear::Vec3* position) override;           // 0xC32C10
     const SLibSound* bankItemGet(const SnkBank* bank, u32 item) override;    // 0xC33180
 
     // 0xC33120
@@ -48,7 +48,7 @@ public:
         return system_ && system_->signalTest(trackMask, u32(id));
     }  // 0xC32380
 
-    void listenerPositionSet(u32 listener, const core::Vec3* position) override;     // 0xC333E0
+    void listenerPositionSet(u32 listener, const Gear::Vec3* position) override;     // 0xC333E0
     void listenerObjectSet(u32 listener, OBJ* object) override;                   // 0xC333C0
     void environmentListenerSet(OBJ* object) override { environmentListener_ = object; }  // 0xC337B0
     void emitterRegister(OBJ* object, u32 bone) override;                          // 0xC33640
@@ -87,7 +87,7 @@ private:
     bool outputMuted_ = false;
     struct Listener {
         OBJ* object = nullptr;
-        core::Vec3 position{};
+        Gear::Vec3 position{};
         bool positionFixed = false;
     };
 

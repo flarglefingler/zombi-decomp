@@ -51,7 +51,7 @@ public:
     // player's puppet is ignored by). Returns the greatest score of those that took the best's place (not
     // necessarily the final best's; 0 once the line of sight failed): the look's assist strength is it times
     // the stick's factor
-    f32 aimingUpdate(core::Vec2 point, i32 view, const PlayableActor& actor);
+    f32 aimingUpdate(Gear::Vec2 point, i32 view, const PlayableActor& actor);
     AimingHelper* best() const { return best_; }         // +0x60
     AimingHelper* bestSnap() const { return snap_; }     // +0x64
     size_t helperCount() const { return helpers_.size(); }  // +0x58

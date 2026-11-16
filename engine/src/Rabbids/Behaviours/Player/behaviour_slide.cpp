@@ -12,7 +12,7 @@ namespace rabbids {
 
 namespace {
 constexpr i32 kSlideUnder = 0x100000A;
-bool nonNull(core::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
+bool nonNull(Gear::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
 f32 moveToward0(f32 to, f32 maxStep) {
     // FUN_100113D0(0, to, maxStep)
     if (maxStep < std::fabs(to - 0.0f)) return 0.0f <= to - 0.0f ? maxStep * 1.0f + 0.0f : maxStep * -1.0f + 0.0f;
@@ -30,7 +30,7 @@ void BehaviourSlide::enter(bool) {
         lookStart_ = p->look();
         p->softColGet()->excludedSet(6, 0);
     } else {
-        core::Mat4 m;
+        Gear::Mat4 m;
         a.object->matrixGetM44(&m);
         lookStart_ = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     }
@@ -56,38 +56,38 @@ i32 BehaviourSlide::walkIn() {
     HumanPuppet* p = a.puppet();
 
     // The point brought down by 0.6 (vt+0x70 − vt+0x60); f, through the area (−Y), and its frame
-    core::Vec3 t = area_->point();
+    Gear::Vec3 t = area_->point();
     t.z = t.z - area_->pointHeight();
-    core::Vec3 D = area_->direction();  // vt+0x6C: toward the player
+    Gear::Vec3 D = area_->direction();  // vt+0x6C: toward the player
     if (nonNull(D)) {
         const f32 n = 1.0f / std::sqrt((D.y * D.y + D.x * D.x) + D.z * D.z);
         D = {n * D.x, n * D.y, n * D.z};
     }
 
-    const core::Vec3 f{D.x * -1.0f, D.y * -1.0f, D.z * -1.0f};
-    core::Vec3 x{1, 0, 0};  // DAT_1035C0D0
+    const Gear::Vec3 f{D.x * -1.0f, D.y * -1.0f, D.z * -1.0f};
+    Gear::Vec3 x{1, 0, 0};  // DAT_1035C0D0
     if (1e-07f < std::fabs(std::fabs(f.z) - 1.0f)) {
         const f32 mx = f.x * -1.0f;
         const f32 n = 1.0f / std::sqrt(f.y * f.y + mx * mx);
         x = {n * f.y, n * mx, n * 0.0f};
     }
 
-    const core::Vec3 up{x.y * f.z - x.z * f.y, x.z * f.x - x.x * f.z, x.x * f.y - x.y * f.x};
+    const Gear::Vec3 up{x.y * f.z - x.z * f.y, x.z * f.x - x.x * f.z, x.x * f.y - x.y * f.x};
 
     // The stand point: 1 m back from it
-    const core::Vec3 s{t.x - f.x, t.y - f.y, t.z - f.z};
+    const Gear::Vec3 s{t.x - f.x, t.y - f.y, t.z - f.z};
 
     // The look: toward 6 m beyond the area's object (from the eye, PA vt+0x5C), slerped from the
     // kept one by the weapon's lowering (0 while it's asked for, its ratio while it plays, 1 after)
-    const core::Vec3 o = area_->object->posGet();
-    const core::Vec3 eye = a.eye();
-    core::Vec3 v{(o.x - D.x * 6.0f) - eye.x, (o.y - D.y * 6.0f) - eye.y, (o.z - D.z * 6.0f) - eye.z};
-    core::Vec3 look;
+    const Gear::Vec3 o = area_->object->posGet();
+    const Gear::Vec3 eye = a.eye();
+    Gear::Vec3 v{(o.x - D.x * 6.0f) - eye.x, (o.y - D.y * 6.0f) - eye.y, (o.z - D.z * 6.0f) - eye.z};
+    Gear::Vec3 look;
 
     if (p) {
         look = p->look();
     } else {
-        core::Mat4 m;
+        Gear::Mat4 m;
         a.object->matrixGetM44(&m);
         look = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     }
@@ -125,7 +125,7 @@ i32 BehaviourSlide::walkIn() {
     if (ratio == 0.0f) {
         arrived = a.reached(s, up, 0.001f);
     } else {
-        const core::Vec3 prev{s.x - f.x, s.y - f.y, s.z - f.z}, next{f.x + s.x, f.y + s.y, f.z + s.z};
+        const Gear::Vec3 prev{s.x - f.x, s.y - f.y, s.z - f.z}, next{f.x + s.x, f.y + s.y, f.z + s.z};
         arrived = a.reachedOnPath(prev, s, next, up, ratio * 0.2f) && a.facing(f, 0.2f);
     }
 
@@ -157,14 +157,14 @@ i32 BehaviourSlide::slide(f32 dt) {
     if (!p) return kRunning;
 
     // The look's pitch back to the body's sight's at most π/2 rad/s, about the actor's X
-    core::Mat4 m;
+    Gear::Mat4 m;
     a.object->matrixGetM44(&m);
     const f32 sightZ = m.at(2, 1);  // vt+0x2C
-    core::Vec3 look = p->look();
+    Gear::Vec3 look = p->look();
     const f32 diff = std::asin(look.z) - std::asin(sightZ);
 
     if (1e-07f < std::fabs(diff)) {
-        const core::Vec3 X{m.at(0, 0), m.at(1, 0), m.at(2, 0)};  // vt+0x24
+        const Gear::Vec3 X{m.at(0, 0), m.at(1, 0), m.at(2, 0)};  // vt+0x24
         look = rotateCW(look, moveToward0(diff, dt * 1.5707964f), X);  // FUN_103016D0
     }
 

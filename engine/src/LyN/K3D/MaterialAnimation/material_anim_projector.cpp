@@ -96,7 +96,7 @@ bool followed(const VisualModifier& ri, i32 rank, M16 bone, M16 matrix) {
         return false;
     }
 
-    core::Mat4 b, m;
+    Gear::Mat4 b, m;
     if (!ri.bindingBone(rank, b, m)) {
         // [I] A render instance without a skin binding: the exe reads through its null +0xB0; here the
         // render instance's matrix stands in (docs/deviations.md T58 (1))

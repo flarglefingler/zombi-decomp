@@ -7,14 +7,14 @@ namespace str {
 GlyphSource parseFontData(const res::Resource& resource) {
     resource.expectTag("FOD_");
     res::Reader r(resource.data());
-    if (r.readU16() != 0xC0DE || r.readU16() != 1) throw core::LoadError("FOD: unsupported marker or version");
+    if (r.readU16() != 0xC0DE || r.readU16() != 1) throw Gear::LoadError("FOD: unsupported marker or version");
     GlyphSource result;
     result.scaleX = r.readF32();
     result.scaleY = r.readF32();
-    if (r.remaining() % 18) throw core::LoadError("FOD: incomplete glyph record");
+    if (r.remaining() % 18) throw Gear::LoadError("FOD: incomplete glyph record");
     while (r.remaining()) {
         const u16 code = r.readU16();
-        if (code > 255) throw core::LoadError("FOD: glyph outside the PC's 256 slots");
+        if (code > 255) throw Gear::LoadError("FOD: glyph outside the PC's 256 slots");
         for (f32& uv : result.uv[code]) uv = r.readF32();
     }
 

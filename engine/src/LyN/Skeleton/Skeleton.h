@@ -17,7 +17,7 @@ struct Bone {
     std::string name;
     u32 hash = 0;         // bone.m_channel, the name's hash, the id SKL_* calls take (e.g. 0x9FD413BF CamProp1)
     i32 parent = -1;      // father: the parent bone's index, -1 for a root
-    core::Mat4 local;     // bonePose: the bind transform relative to the parent (column vectors)
+    Gear::Mat4 local;     // bonePose: the bind transform relative to the parent (column vectors)
 };
 
 class Skeleton {
@@ -41,16 +41,16 @@ public:
     // (skn+0x18: its local times its parent's, 0x4B0EE0; a root's local) inverted (0x4B0A90), at
     // the end of the load (0x635D20). A skinned mesh's vertices are in the object's space at bind,
     // and its palette takes them to the bones' (K3D/Visual/skin.h).
-    const std::vector<core::Mat4>& invBind() const { return invBind_; }
+    const std::vector<Gear::Mat4>& invBind() const { return invBind_; }
 
     // skn+0x18: each bone's matrix in the object's space at bind (TBL_DuplicateShapeObj's)
-    const std::vector<core::Mat4>& bind() const { return bind_; }
+    const std::vector<Gear::Mat4>& bind() const { return bind_; }
 
 private:
     std::vector<Bone> bones_;
     std::vector<i32> parents_;
-    std::vector<core::Mat4> invBind_;
-    std::vector<core::Mat4> bind_;
+    std::vector<Gear::Mat4> invBind_;
+    std::vector<Gear::Mat4> bind_;
     std::optional<edge::Skeleton> edge_;
 };
 

@@ -17,9 +17,9 @@ namespace {
 // shipped spline cues (the rats', the Safe House sleep's, the zombie closet's) are of types 1 and 2
 // and end with the value the cue before them holds.
 struct PositionKey {
-    core::Vec3 value;
+    Gear::Vec3 value;
     u32 spline = 0;
-    std::vector<core::Vec3> controls;
+    std::vector<Gear::Vec3> controls;
 };
 
 std::optional<PositionKey> positionKey(std::span<const u8> data, const EventCueRef& cue) {
@@ -30,33 +30,33 @@ std::optional<PositionKey> positionKey(std::span<const u8> data, const EventCueR
 
     if (cue.flags & 0x20) {
         if (cue.payloadSize < 20) return std::nullopt;
-        key.spline = core::readU32(p);
-        const u32 count = core::readU32(p + 4);
+        key.spline = Gear::readU32(p);
+        const u32 count = Gear::readU32(p + 4);
         if (count > 64 || cue.payloadSize != 8 + size_t(count) * 12 + 12) return std::nullopt;
         for (u32 i = 0; i < count; ++i)
             key.controls.push_back(
-                {core::readF32(p + 8 + i * 12), core::readF32(p + 12 + i * 12), core::readF32(p + 16 + i * 12)});
+                {Gear::readF32(p + 8 + i * 12), Gear::readF32(p + 12 + i * 12), Gear::readF32(p + 16 + i * 12)});
         at = 8 + size_t(count) * 12;
     } else if (cue.payloadSize != 12) {
         return std::nullopt;
     }
 
-    key.value = {core::readF32(p + at), core::readF32(p + at + 4), core::readF32(p + at + 8)};
+    key.value = {Gear::readF32(p + at), Gear::readF32(p + at + 4), Gear::readF32(p + at + 8)};
     return key;
 }
 
 // 0x858630: type 2, a·(1−t)³ + c0·3t(1−t)² + c1·3t²(1−t) + b·t³; type 1, a·(1−t)² + c0·2t(1−t)
 // + b·t² (each term added by 0x47EBF0). [I] Type 3 (0x8584A0) has no shipped position cue; it,
 // and a spline short of its points, keep the cue's value.
-core::Vec3 positionSpline(const PositionKey& from, core::Vec3 to, f32 t) {
+Gear::Vec3 positionSpline(const PositionKey& from, Gear::Vec3 to, f32 t) {
     const f32 one = 1.0f - t;
-    auto add = [](core::Vec3 out, core::Vec3 v, f32 s) {
-        return core::Vec3{out.x + v.x * s, out.y + v.y * s, out.z + v.z * s};
+    auto add = [](Gear::Vec3 out, Gear::Vec3 v, f32 s) {
+        return Gear::Vec3{out.x + v.x * s, out.y + v.y * s, out.z + v.z * s};
     };
 
     if (from.spline == 2 && from.controls.size() >= 2) {
         const f32 w = one * one * one;
-        core::Vec3 out{from.value.x * w, from.value.y * w, from.value.z * w};
+        Gear::Vec3 out{from.value.x * w, from.value.y * w, from.value.z * w};
         out = add(out, from.controls[0], t * 3.0f * one * one);
         out = add(out, from.controls[1], t * 3.0f * t * one);
 
@@ -65,7 +65,7 @@ core::Vec3 positionSpline(const PositionKey& from, core::Vec3 to, f32 t) {
 
     if (from.spline == 1 && !from.controls.empty()) {
         const f32 w = one * one;
-        core::Vec3 out{from.value.x * w, from.value.y * w, from.value.z * w};
+        Gear::Vec3 out{from.value.x * w, from.value.y * w, from.value.z * w};
         out = add(out, from.controls[0], t * 2.0f * one);
         return add(out, to, t * t);
     }
@@ -75,10 +75,10 @@ core::Vec3 positionSpline(const PositionKey& from, core::Vec3 to, f32 t) {
 
 // 0x4B0EE0(rotation, base's unscaled rotation block): a key's rotation in its base's space
 // (0x83FBB0, 0x83F8B0); no base is the identity
-core::Mat4 baseRotation(const core::Mat4& rotation, const core::Mat4* base) {
+Gear::Mat4 baseRotation(const Gear::Mat4& rotation, const Gear::Mat4* base) {
     if (!base) return rotation;
     const mth::TrMatrix block = mth::TrMatrix::fromMat4(*base);
-    core::Mat4 r;
+    Gear::Mat4 r;
     for (int axis = 0; axis < 3; ++axis)
         for (int c = 0; c < 3; ++c) r.at(c, axis) = block.r[4 * axis + c];
 
@@ -97,7 +97,7 @@ std::optional<size_t> eventNextKey(const EventTrackRef& track, size_t cue) {
 }
 
 mth::Quat quatAt(const u8* p) {
-    return {core::readF32(p), core::readF32(p + 4), core::readF32(p + 8), core::readF32(p + 12)};
+    return {Gear::readF32(p), Gear::readF32(p + 4), Gear::readF32(p + 8), Gear::readF32(p + 12)};
 }
 
 void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
@@ -139,10 +139,10 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     // transform for track flag 0x400, the event object's for 0x8000 (the shipped shelter
     // RTCs' tracks), else the identity. [I] A cue's flag 0x8000 (a bone's or an object's
     // current transform) has no shipped use and isn't mirrored.
-    const core::Mat4* base = (ref.flags & 0x400)    ? &target->initTransform()
+    const Gear::Mat4* base = (ref.flags & 0x400)    ? &target->initTransform()
                              : (ref.flags & 0x8000) ? &event.owner()->initTransform()
                                                     : nullptr;
-    core::Mat4 m = target->father ? target->hierarchyLocal : target->matrix;
+    Gear::Mat4 m = target->father ? target->hierarchyLocal : target->matrix;
 
     if (ref.type == 2) {
         // 0x83DD10: the current value below 1e-7 of the cue, the next above 0.9999999,
@@ -150,7 +150,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         const PositionKey from = *positionKey(bytes, key);
         const std::optional<PositionKey> to = next ? positionKey(bytes, ref.cues[*next]) : std::nullopt;
         const bool interpolate = to.has_value() && t >= 1e-7f;
-        core::Vec3 p = from.value;
+        Gear::Vec3 p = from.value;
 
         if (interpolate && t > 0.9999999f) {
             p = to->value;
@@ -170,7 +170,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         // 0x83FBB0: q(a) below 0.0001 of the cue, q(b) above 0.9999, else their slerp
         const mth::Quat qa = quatAt(a);
         const mth::Quat q = !next || t < 0.0001f ? qa : t > 0.9999f ? quatAt(b) : mth::slerp(qa, quatAt(b), t);
-        const core::Mat4 rotation = baseRotation(mth::quatMatrix(q), base);
+        const Gear::Mat4 rotation = baseRotation(mth::quatMatrix(q), base);
 
         for (int col = 0; col < 3; ++col)
             for (int row = 0; row < 3; ++row) m.at(row, col) = rotation.at(row, col);
@@ -183,19 +183,19 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         for (int axis = 0; axis < 3; ++axis) {
             const u8* ca = a + axis * 16;
             const u8* cb = b + axis * 16;
-            const u32 kind = core::readU32(ca);
-            const f32 va = core::readF32(ca + 4);
+            const u32 kind = Gear::readU32(ca);
+            const f32 va = Gear::readF32(ca + 4);
 
             if (!next || t < 0.0001f) {
                 angle[axis] = va;
             } else if (t > 0.9999f) {
-                angle[axis] = core::readF32(cb + 4);
+                angle[axis] = Gear::readF32(cb + 4);
             } else if (kind == 1) {
-                angle[axis] = va * (1 - t) + core::readF32(cb + 4) * t;
+                angle[axis] = va * (1 - t) + Gear::readF32(cb + 4) * t;
             } else if (kind == 2) {
                 angle[axis] = va;
             } else if (kind == 3) {
-                const f32 vb = core::readF32(cb + 4), p0 = core::readF32(ca + 8), p1 = core::readF32(ca + 12),
+                const f32 vb = Gear::readF32(cb + 4), p0 = Gear::readF32(ca + 8), p1 = Gear::readF32(ca + 12),
                           one = 1.0f - t;
                 angle[axis] =
                     vb * t * t * t + p1 * 3.0f * t * t * one + p0 * 3.0f * t * one * one + one * va * one * one;
@@ -204,7 +204,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
             }
         }
 
-        const core::Mat4 rotation =
+        const Gear::Mat4 rotation =
             baseRotation(mth::quatMatrix(mth::eulerQuaternion({angle[0], angle[1], angle[2]})), base);
         for (int col = 0; col < 3; ++col)
             for (int row = 0; row < 3; ++row) m.at(row, col) = rotation.at(row, col);

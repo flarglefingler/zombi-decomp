@@ -8,7 +8,7 @@ ManagerFile parseManager(const res::Resource& resource) {
     resource.expectTag("FIR");
     const auto data = resource.data();
     res::Reader r(data);
-    if (r.readU32() != 0xC0DEC0DE) throw core::LoadError(".fir: no modifier header");
+    if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError(".fir: no modifier header");
     r.skip(14);
     r.readU8();  // 1
     const u32 movieCount = r.readU32();
@@ -35,7 +35,7 @@ ManagerFile parseManager(const res::Resource& resource) {
         m.players.push_back(std::move(p));
     }
 
-    if (r.readU32() != 0 || r.remaining() != 0) throw core::LoadError(".fir: doesn't end where expected");
+    if (r.readU32() != 0 || r.remaining() != 0) throw Gear::LoadError(".fir: doesn't end where expected");
     return m;
 }
 

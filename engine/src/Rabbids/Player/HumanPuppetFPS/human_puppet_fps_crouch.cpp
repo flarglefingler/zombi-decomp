@@ -13,7 +13,7 @@ namespace rabbids {
 namespace {
 constexpr i64 kSignalNoCrouch = 6009;  // 0x1779: an action with this signal list keeps the body up
 constexpr i32 kGrabCrouchEscape = 0x10B;
-constexpr core::Vec3 kX{1, 0, 0}, kY{0, 1, 0}, kZ{0, 0, 1};  // DAT_1035C0D0 / C0DC / C0E8
+constexpr Gear::Vec3 kX{1, 0, 0}, kY{0, 1, 0}, kZ{0, 0, 1};  // DAT_1035C0D0 / C0DC / C0E8
 
 f32 curveAt(MathCurve* c, f32 t) { return g_AIFunctionTable->MTH_FloatCurve(c, t); }
 f32 curveMaxX(MathCurve* c) { return g_AIFunctionTable->MTH_FloatCurveMaxXGet(c); }
@@ -33,12 +33,12 @@ bool HumanPuppetFPS::headroomBlocked() {
     // makes the same calls itself.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 c = head_.radius + 0.05f;
-    core::Vec3 a{0.0f, 0.0f, c};
+    Gear::Vec3 a{0.0f, 0.0f, c};
 
     ai.OBJ_VecLocalToGlobal(object, &a, &a);
-    const core::Vec3 p = position();
+    const Gear::Vec3 p = position();
     a = {a.x + p.x, p.y + a.y, p.z + a.z};
-    core::Vec3 b = head_.centre;
+    Gear::Vec3 b = head_.centre;
     ai.OBJ_VecLocalToGlobal(object, &b, &b);
     b = {b.x + p.x, p.y + b.y, p.z + b.z};
     if (std::fabs(b.x - a.x) <= 1e-07f && std::fabs(b.y - a.y) <= 1e-07f && std::fabs(b.z - a.z) <= 1e-07f)
@@ -46,7 +46,7 @@ bool HumanPuppetFPS::headroomBlocked() {
     physics::Interface& physics = *g_physics_Interface;
     physics::QueryParams* params = physics.queryParamsNew();
     physics::SphereSweep* sweep = physics.sphereSweepNew();
-    const core::Vec3 delta{b.x - a.x, b.y - a.y, b.z - a.z};
+    const Gear::Vec3 delta{b.x - a.x, b.y - a.y, b.z - a.z};
 
     sweep->set(head_.radius, &a, &delta);
     params->ignoreObject(object);
@@ -61,7 +61,7 @@ bool HumanPuppetFPS::headroomBlocked() {
         const physics::CastHit* hit = result->hitGet(0);
 
         // 0.9 of the local length: sqrt((−C.x)² + (−C.y)² + (c − C.z)²), 1.0 for the player
-        const core::Vec3 cc = head_.centre;
+        const Gear::Vec3 cc = head_.centre;
         const f32 limit = std::sqrt(-cc.y * -cc.y + -cc.x * -cc.x + (c - cc.z) * (c - cc.z)) * 0.9f;
         if (hit && hit->distance < limit) blocked = true;
     }
@@ -74,7 +74,7 @@ bool HumanPuppetFPS::headroomBlocked() {
     return blocked;
 }
 
-void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
+void HumanPuppetFPS::crouchUpdate(Gear::Vec3& hips) {
     // 0x10077E10's crouch part
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 c = head_.radius + 0.05f;  // 0.35f + 0.05f = 0.4f
@@ -129,7 +129,7 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
     }
 
     const f32 t = crouchT_;
-    auto add = [&](MathCurve* curve, core::Vec3 axis) {
+    auto add = [&](MathCurve* curve, Gear::Vec3 axis) {
         if (!curve) return;
         const f32 v = curveAt(curve, t);
         hips = {v * axis.x + hips.x, v * axis.y + hips.y, v * axis.z + hips.z};
@@ -149,9 +149,9 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
             if (1.0f - k < 0.0f) k = 1.0f;
             f32 f = k < 0.0f ? 0.0f : k;
             if (1.0f - k < 0.0f) f = 1.0f;
-            const core::Vec3 hc{head_.centre.x * f, head_.centre.y * f, (head_.centre.z - c) * f + c};
+            const Gear::Vec3 hc{head_.centre.x * f, head_.centre.y * f, (head_.centre.z - c) * f + c};
             ai.DYN_ZDMLocalPosSet(dyn_, head_.index, &hc);
-            const core::Vec3 tc{torso_.centre.x * f, torso_.centre.y * f, (torso_.centre.z - c) * f + c};
+            const Gear::Vec3 tc{torso_.centre.x * f, torso_.centre.y * f, (torso_.centre.z - c) * f + c};
             ai.DYN_ZDMLocalPosSet(dyn_, torso_.index, &tc);
             if (1.0f <= k) standTest_ = false;  // the rise is over
         }
@@ -174,7 +174,7 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
             if (1.0f - k < 0.0f) k = 1.0f;
             f32 f = k < 0.0f ? 0.0f : k;
             if (1.0f - k < 0.0f) f = 1.0f;
-            const core::Vec3 v{-z.centre.x * f + z.centre.x, -z.centre.y * f + z.centre.y,
+            const Gear::Vec3 v{-z.centre.x * f + z.centre.x, -z.centre.y * f + z.centre.y,
                                (c - z.centre.z) * f + z.centre.z};
             ai.DYN_ZDMLocalPosSet(dyn_, z.index, &v);
         };
@@ -184,7 +184,7 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
     }
 }
 
-void HumanPuppetFPS::crouchClock(f32 dt, core::Vec3& armsOffset) {
+void HumanPuppetFPS::crouchClock(f32 dt, Gear::Vec3& armsOffset) {
     // 0x10076760's crouch part: the "_Camera" curves move the arms (Spine2) by −curve along the
     // object's axes, while standing only with can-stand (+0x6D2); then the clock advances, the only
     // place it does
@@ -192,11 +192,11 @@ void HumanPuppetFPS::crouchClock(f32 dt, core::Vec3& armsOffset) {
     if (!crouchApplied_ && !canStand_) return;  // frozen
     MathCurve* const* curves = crouchApplied_ ? m_IK_CrouchingDown_CameraCurve : m_IK_CrouchingUp_CameraCurve;
     if (crouchAllowed()) {
-        const core::Vec3 x = right(), y = sight(), z = up();  // the object's vt+0x24 / +0x2C / +0x34
+        const Gear::Vec3 x = right(), y = sight(), z = up();  // the object's vt+0x24 / +0x2C / +0x34
         for (int i = 0; i < 3; i++) {
             if (!curves[i]) continue;
             const f32 v = curveAt(curves[i], crouchT_);
-            const core::Vec3 axis = i == 0 ? x : (i == 1 ? y : z);
+            const Gear::Vec3 axis = i == 0 ? x : (i == 1 ? y : z);
             armsOffset = {armsOffset.x - v * axis.x, armsOffset.y - v * axis.y, armsOffset.z - v * axis.z};
         }
     }

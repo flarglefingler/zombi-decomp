@@ -95,8 +95,8 @@ void PlayableActor::headshotBloodUpdate() {
         OBJ* view = cam ? cam->viewObject() : nullptr;
         if (view && ai.OBJ_HieGetFather(fx) != view) {
             // Placed 0.15 m along the view's sight, turned as the view, then its child
-            const core::Vec3 sight = view->sightGet(), banking = view->bankingGet();
-            const core::Vec3 p = view->posGet() + sight * 0.15f;
+            const Gear::Vec3 sight = view->sightGet(), banking = view->bankingGet();
+            const Gear::Vec3 p = view->posGet() + sight * 0.15f;
             fx->posSet(&p);
             fx->sightBankingSet(&sight, &banking);
             ai.OBJ_HieSetFather(fx, view);

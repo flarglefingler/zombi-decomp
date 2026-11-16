@@ -73,12 +73,12 @@ void GFX_LightAnim::start() {
     if (!lightIsOnObject_) {
         if (std::fabs(direction_.x) <= 1e-7f && std::fabs(direction_.y) <= 1e-7f && std::fabs(direction_.z) <= 1e-7f)
             direction_ = {0, 0, 1};
-        const f32 offsetLength = std::sqrt(core::dot(lightOffset_, lightOffset_));
+        const f32 offsetLength = std::sqrt(Gear::dot(lightOffset_, lightOffset_));
         for (u32 key : lightTemplates_) {
             OBJ* tpl = g_ai_EngineInterface->objectGet(key);
             if (!tpl) continue;
-            const core::Vec3 base = object->posGet();
-            const core::Vec3 pos = base - direction_ * offsetLength;  // 0x1013CCE0
+            const Gear::Vec3 base = object->posGet();
+            const Gear::Vec3 pos = base - direction_ * offsetLength;  // 0x1013CCE0
             OBJ* copy = ai.OBJ_Duplicate(tpl);
 
             if (!copy) continue;

@@ -116,9 +116,9 @@ void BehaviourScream::scream() {
         // The nearest him first (0x100ACE50 over 0x100AC580: MSVC's sort, an introsort whose
         // insertion sort takes 32 entries or fewer, Rabbids/Library/MsvcAlgorithm.h), by the 3D distance
         // to his object
-        const core::Vec3 at = zombie->object->posGet();
+        const Gear::Vec3 at = zombie->object->posGet();
         auto distance = [&](OBJ* o) {
-            const core::Vec3 p = o->posGet();
+            const Gear::Vec3 p = o->posGet();
             const f32 dz = p.z - at.z, dy = p.y - at.y, dx = p.x - at.x;
             return std::sqrt(dy * dy + dx * dx + dz * dz);
         };
@@ -133,7 +133,7 @@ void BehaviourScream::scream() {
     for (u32 i = 0; i < n; i++) {
         if (!(zombie->screamerCopyCount() < zombie->screamerMax())) break;
         OBJ* model = list[i];
-        const core::Vec3 pos = model->posGet();
+        const Gear::Vec3 pos = model->posGet();
         OBJ* copy = ai.OBJ_DuplicatePosSet(model, &pos);
 
         if (!copy) continue;
@@ -158,9 +158,9 @@ void BehaviourScream::scream() {
         for (int i = 0; i < 4 && !pa; i++)
             if (Player* p = pm->slot(i); p && p->state == 0 && p->actor) pa = p->actor;
     if (!pa) return;
-    const core::Vec3 pp = pa->object->posGet();
-    const core::Vec3 sp = zombie->object->posGet();
-    const core::Vec3 dir{pp.x - sp.x, pp.y - sp.y, pp.z - sp.z};
+    const Gear::Vec3 pp = pa->object->posGet();
+    const Gear::Vec3 sp = zombie->object->posGet();
+    const Gear::Vec3 dir{pp.x - sp.x, pp.y - sp.y, pp.z - sp.z};
     const Puppet* first = pa->puppet() ? pa->puppet()->puppetOfKind(0) : nullptr;
 
     if (!first) return;

@@ -46,20 +46,20 @@ void AimingHelpManager::remove(const AimingHelper* helper) {
     if (it != helpers_.end()) helpers_.erase(it);
 }
 
-f32 AimingHelpManager::aimingUpdate(core::Vec2 point, i32 view, const PlayableActor& actor) {
+f32 AimingHelpManager::aimingUpdate(Gear::Vec2 point, i32 view, const PlayableActor& actor) {
     // 0x102B4280
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     f32 bestScore = 0.0f;
 
     // The view's world matrix from its horizon, sight, banking and position (MTH_M44HorizonSet,
     // SightSet, BankingSet, TranslationSet on the identity at 0x1035C090): its rows X, Y, Z and T
-    core::Vec3 horizon, sight, banking, position;
+    Gear::Vec3 horizon, sight, banking, position;
     ai.CAM_ViewHorizonGet(view, &horizon);
     ai.CAM_ViewSightGet(view, &sight);
     ai.CAM_ViewBankingGet(view, &banking);
     ai.CAM_ViewPosGet(view, &position);
-    core::Mat4 frame = core::Mat4::identity();
-    const core::Vec3* rows[4] = {&horizon, &sight, &banking, &position};
+    Gear::Mat4 frame = Gear::Mat4::identity();
+    const Gear::Vec3* rows[4] = {&horizon, &sight, &banking, &position};
     for (int r = 0; r < 4; r++) {
         frame.m[r * 4 + 0] = rows[r]->x;
         frame.m[r * 4 + 1] = rows[r]->y;

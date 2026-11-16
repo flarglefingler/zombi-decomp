@@ -62,14 +62,14 @@ private:
 
 std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 dynKey, u32 objectKey) {
     auto bytes = library.read(dynKey);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", dynKey));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", dynKey));
     return std::make_unique<Modifier>(Dyn::load(res::Resource(std::move(*bytes))), dynKey, objectKey);
 }
 
 void Modifier::apply(f32 dt) {
     // 0x74DA20 -> DYN::BasicApply (0x7BEC80), on the owner's matrix
     obj::GameObject& o = *owner();
-    core::Mat4 next = o.matrix;
+    Gear::Mat4 next = o.matrix;
     OwnerHierarchy hierarchy(o);
 
     dyn.apply(dt, next, o.world().collision(), &hierarchy);

@@ -14,7 +14,7 @@ namespace snd {
 // One of the kit's localizer objects that exists (and, with the localizer flag's bit 0, is applied), with its weight
 // as a linear gain (0x5C2B20 of the entry's millibels)
 struct LocalizerObject {
-    core::Vec3 position;
+    Gear::Vec3 position;
     f32 weight = 1;
 };
 
@@ -22,7 +22,7 @@ struct LocalizerObject {
 // weighs its gain over the square of its distance to the micro, and the place is the weighted mean of their
 // positions. With `toNearest` (modes 4 and 7) and more than one entry, the place is put on the line from the micro
 // to that mean at the distance of the nearest object. None when no object was found.
-std::optional<core::Vec3> localizerPlace(const std::vector<LocalizerObject>& found, u32 count, core::Vec3 micro,
+std::optional<Gear::Vec3> localizerPlace(const std::vector<LocalizerObject>& found, u32 count, Gear::Vec3 micro,
                                          bool toNearest);
 
 }  // namespace snd

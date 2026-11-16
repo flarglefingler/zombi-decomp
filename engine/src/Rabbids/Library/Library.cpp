@@ -163,7 +163,7 @@ lynutils::DisplayInterface* g_lynutils_DisplayInterface = nullptr;
 savegame::SaveInterface* g_savegame_SaveInterface = nullptr;
 bootEnvironment::Interface* g_bootEnvironment_Interface = nullptr;
 msvcr110::Interface* g_msvcr110_Interface = nullptr;
-core::Rand17 g_zd_Random;
+Gear::Rand17 g_zd_Random;
 RandomTable g_zd_RandomTable;
 CrtRand g_zd_CrtRand;
 

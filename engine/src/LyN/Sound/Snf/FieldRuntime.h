@@ -48,7 +48,7 @@ struct SoundWorld::Field {
     struct Frame {
         f32 progression = 0;
         f32 angle = 0;
-        core::Vec3 points[4];
+        Gear::Vec3 points[4];
     };
 
     // A layer's state (+0x44 + 0x118·layer)
@@ -78,7 +78,7 @@ struct SoundWorld::Field {
 
     // The listener as 0x6DC9D0 keeps it each update: its world position and the field-space position
     // raised by the activator z (+0x298), its facing in field space, and its height (+0x2C8)
-    core::Vec3 listenerWorld, listenerLocal, forwardLocal;
+    Gear::Vec3 listenerWorld, listenerLocal, forwardLocal;
     f32 listenerZ = 0;
     bool bedsMuted = false;  // [tools] the diagnostics' source-only mode: layer 0's beds are not started
 

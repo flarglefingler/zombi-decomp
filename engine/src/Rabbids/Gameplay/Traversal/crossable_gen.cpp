@@ -11,7 +11,7 @@ namespace rabbids {
 
 namespace {
 
-f32 distanceSquared(core::Vec3 a, core::Vec3 b) {
+f32 distanceSquared(Gear::Vec3 a, Gear::Vec3 b) {
     const f32 x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
     return (x * x + y * y) + z * z;
 }
@@ -24,10 +24,10 @@ std::map<u64, Crossable_Gen*>& registry() {
 
 // 0x1014C220: the point put on the ground: a ray from 1 m above it straight down to 100 m below
 // it against world 0 (query mask 2), the first hit's position; the point itself without a hit
-core::Vec3 groundSnap(core::Vec3 p) {
+Gear::Vec3 groundSnap(Gear::Vec3 p) {
 #pragma clang fp contract(off)
-    const core::Vec3 origin{p.x, p.y, p.z + 1.0f};
-    const core::Vec3 delta{p.x - p.x, p.y - p.y, (p.z - 100.0f) - origin.z};
+    const Gear::Vec3 origin{p.x, p.y, p.z + 1.0f};
+    const Gear::Vec3 delta{p.x - p.x, p.y - p.y, (p.z - 100.0f) - origin.z};
     if (delta.x == 0.0f && delta.y == 0.0f && delta.z == 0.0f) return p;  // (the original's out is left as it was)
     physics::Interface& physics = *g_physics_Interface;
     physics::QueryParams* params = physics.queryParamsNew();  // vt+0xF4
@@ -40,7 +40,7 @@ core::Vec3 groundSnap(core::Vec3 p) {
     params->commit();                                // vt+8
     physics::Result* result = physics.castRayWorld(0, world, ray, 1, params);  // vt+0x84
     physics.queriesRun(0);                           // vt+0xFC
-    core::Vec3 out = p;
+    Gear::Vec3 out = p;
     if (result && result->countGet() != 0)
         if (const physics::CastHit* hit = result->hitGet(0)) out = hit->position;  // +0x1C
     if (result) physics.resultRelease(result);  // vt+0xB8
@@ -116,8 +116,8 @@ void Crossable_Gen::build() {
     // 0x1014BAA0
 #pragma clang fp contract(off)
     remove();
-    const core::Vec3 p = placed_ ? placedPosition_ : object->posGet();  // vt+0x18
-    core::Vec3 dir;
+    const Gear::Vec3 p = placed_ ? placedPosition_ : object->posGet();  // vt+0x18
+    Gear::Vec3 dir;
     if (placed_)
         dir = placedSight_;
     else
@@ -125,9 +125,9 @@ void Crossable_Gen::build() {
 
     // h: the direction × m_NavLink_Distance, or the direction itself unless the distance may be
     // edited or the link is on the sound layer (7)
-    core::Vec3 h{dir.x * m_NavLink_Distance, dir.y * m_NavLink_Distance, dir.z * m_NavLink_Distance};
+    Gear::Vec3 h{dir.x * m_NavLink_Distance, dir.y * m_NavLink_Distance, dir.z * m_NavLink_Distance};
     if (!m_NavLink_CanEditDistance && m_NavLink_LayerVal != 7) h = dir;
-    core::Vec3 a, b;
+    Gear::Vec3 a, b;
     if (!m_NavLink_InvertDirection) {
         a = groundSnap({p.x - h.x, p.y - h.y, p.z - h.z});
         b = groundSnap({h.x + p.x, h.y + p.y, h.z + p.z});
@@ -159,7 +159,7 @@ void Crossable_Gen::build() {
         for (i64 i = 0; i < count; i++) {
             OBJ* n = ai.NET_NodeGetObj(net_, i);
             if (!n || ((ai.OBJ_CustomBitsGet(n) & 1) == 0 && count >= 3)) continue;
-            core::Vec3 pos{};
+            Gear::Vec3 pos{};
             ai.NET_NodeGetPos(net_, i, &pos);
             const int end = distanceSquared(pos, b) <= distanceSquared(pos, a) ? 1 : 0;
             netEndRanks_[end].push_back(i32(i));
@@ -180,7 +180,7 @@ void Crossable_Gen::remove() {
     built_ = false;
 }
 
-std::vector<OBJ*> Crossable_Gen::nodePath(core::Vec3 start, core::Vec3 destination) const {
+std::vector<OBJ*> Crossable_Gen::nodePath(Gear::Vec3 start, Gear::Vec3 destination) const {
     // 0x1014C3D0: a request crossing from one side to the other. The first candidate rank on
     // each side is passed to NET_ShortPathDijkstra; its ranks become node objects.
     if (!net_ || netEndRanks_[0].empty() || netEndRanks_[1].empty()) return {};
@@ -201,7 +201,7 @@ std::vector<OBJ*> Crossable_Gen::nodePath(core::Vec3 start, core::Vec3 destinati
     return objects;
 }
 
-void Crossable_Gen::placeSet(core::Vec3 position, core::Vec3 sight) {
+void Crossable_Gen::placeSet(Gear::Vec3 position, Gear::Vec3 sight) {
     // 0x1014C120
     placed_ = true;
     placedPosition_ = position;

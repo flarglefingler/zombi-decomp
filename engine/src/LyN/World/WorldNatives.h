@@ -19,7 +19,7 @@ void nativesSet(Objects* world);
 Objects* nativesWorld();
 
 // 1788, 0x6C9820 -> 0x602340: update an actor's sectors and the world's active counts.
-i64 ViD_SectoUpdateApply(const core::Vec3* position, i64 max, i64 unused, u32* previous, i64 previousCount);
+i64 ViD_SectoUpdateApply(const Gear::Vec3* position, i64 max, i64 unused, u32* previous, i64 previousCount);
 
 // 0x6B3060: the world's pause of level `level` (0 or 1), now when `now` or `flag` (its third and
 // fourth arguments), else at the end of the world's frame (+0x7608 = level + 1); the deferred

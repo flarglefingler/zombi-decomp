@@ -190,17 +190,17 @@ void SFX_ParticuleAutoDestroy::projectorMake() {
     TextureProjectorDesc d;  // 0x1011F710 (the exe's 0x523560)
 
     d.texture = projected_.texture;
-    const core::Vec3 off = projected_.offsetLocal;
+    const Gear::Vec3 off = projected_.offsetLocal;
     const f32 len = std::sqrt(off.x * off.x + off.y * off.y + off.z * off.z);  // |m_offsetLocal|
-    const core::Vec3 p = object->posGet();  // vt+0x18
-    core::Vec3 origin;
+    const Gear::Vec3 p = object->posGet();  // vt+0x18
+    Gear::Vec3 origin;
 
     if (1e-07f < std::fabs(direction_.x) || 1e-07f < std::fabs(direction_.y) || 1e-07f < std::fabs(direction_.z)) {
         // A direction kept from before (+0xD4): the origin also raised by the length on z
         origin = {p.x - direction_.x * len, p.y - direction_.y * len, (p.z + len) - direction_.z * len};
     } else {
         // −(the object's Z axis, vt+0x34), kept (+0xD4)
-        const core::Vec3 z = object->bankingGet();
+        const Gear::Vec3 z = object->bankingGet();
         direction_ = {-z.x, -z.y, -z.z};
         origin = {p.x - direction_.x * len, p.y - direction_.y * len, p.z - direction_.z * len};
     }

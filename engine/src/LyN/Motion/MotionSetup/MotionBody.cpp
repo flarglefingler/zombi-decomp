@@ -171,9 +171,9 @@ void MotionBody::createShapes() {
             case Shape::kHull: {  // 0x7A7360 -> 0x7366E0 -> 0x881980 (quickhull within 0.03, 0x3CF5C28F)
                 std::shared_ptr<const mot::MeshData> mesh = owner_.meshData(s.geoKey);
                 if (!mesh) continue;
-                const core::Vec3 sc = owner_.objectScale();
-                std::vector<core::Vec3> points;
-                for (const core::Vec3& p : mesh->points()) points.push_back({p.x * sc.x, p.y * sc.y, p.z * sc.z});
+                const Gear::Vec3 sc = owner_.objectScale();
+                std::vector<Gear::Vec3> points;
+                for (const Gear::Vec3& p : mesh->points()) points.push_back({p.x * sc.x, p.y * sc.y, p.z * sc.z});
                 shape = mot::ShapeConvex::build(points.data(), u32(points.size()), 0.03f);
 
                 // [I] On a quickhull failure 0x881980 adds no library shape and 0x7366E0 goes on
@@ -304,15 +304,15 @@ void MotionBody::applyProperties() {
     w.setFlag1000(f & 0x1000);                   // 0x7429E0
 }
 
-core::Mat4 MotionBody::target() const {
+Gear::Mat4 MotionBody::target() const {
     // 0x73F200
-    core::Mat4 t;
+    Gear::Mat4 t;
     if (data_.linkedEntityType == 0) {
         t = owner_.objectMatrix();  // 0x73F3A0 -> 0x638CD0
     } else if (data_.linkedEntityType == 1) {
         skl::Modifier* skeleton = owner_.skeleton();  // +0x2C
         if (!skeleton || skeleton->skeleton().find(data_.boneChannel) < 0)
-            t = core::Mat4::identity();  // "[PHYSICS] ... SKL ..." / "Body rank is invalid.", never printed
+            t = Gear::Mat4::identity();  // "[PHYSICS] ... SKL ..." / "Body rank is invalid.", never printed
         else
             t = mth::mulAffine(skeleton->bone(data_.boneChannel), owner_.objectMatrix());  // 0x637A70
     }
@@ -337,21 +337,21 @@ MotionBody* MotionBody::parentBody() const {
     return &owner_.body(size_t(data_.parentBodyIndex));
 }
 
-core::Mat4 MotionBody::parentFrame() const {
+Gear::Mat4 MotionBody::parentFrame() const {
     // The parent body's physics matrix (0x73F400 on its wrapper), or the object's (0x73F3A0) for a
     // root
     if (data_.parentBodyIndex == -1) return owner_.objectMatrix();
     const MotionBody* p = parentBody();
 
-    return p && p->wrapper_ ? p->wrapper_->physicsMatrix() : core::Mat4::identity();
+    return p && p->wrapper_ ? p->wrapper_->physicsMatrix() : Gear::Mat4::identity();
 }
 
-core::Mat4 MotionBody::animLocal() const {
+Gear::Mat4 MotionBody::animLocal() const {
     // 0x73CEF0: with the object's skeleton (mdf +0x2C), its bone's matrix in the object (0x635660,
     // 0x637F50), against its parent body's bone's
     skl::Modifier* skeleton = owner_.skeleton();
-    if (!skeleton) return core::Mat4::identity();  // [I] the caller's buffer is left as it was
-    const core::Mat4 b = skeleton->bone(data_.boneChannel);
+    if (!skeleton) return Gear::Mat4::identity();  // [I] the caller's buffer is left as it was
+    const Gear::Mat4 b = skeleton->bone(data_.boneChannel);
     if (data_.parentBodyIndex == -1) return b;
     const MotionBody* p = parentBody();
 
@@ -364,8 +364,8 @@ void MotionBody::prePhysics(f32 dt) {
     switch (wrapper_->moveMode()) {  // vt+0x14C
         case 0: {
             if (data_.linkedEntityType == 1) break;
-            const core::Mat4 t = target();
-            const core::Mat4 c = wrapper_->physicsMatrix();
+            const Gear::Mat4 t = target();
+            const Gear::Mat4 c = wrapper_->physicsMatrix();
 
             // Every row's x, y, z within 1e−4 (0xD0E1D0's lane 2): left where it is
             const f32 near = std::bit_cast<f32>(0x38D1B717u);
@@ -378,11 +378,11 @@ void MotionBody::prePhysics(f32 dt) {
             break;
         }
         case 1: {
-            core::Mat4 t;
+            Gear::Mat4 t;
             if (evolutionType == 0) {
                 // The pose blend: from the captured pose to the animation's local matrix by the
                 // progress (0xBB8290), into the parent body's frame (0xB6AD40)
-                const core::Mat4 m = mth::matrixInterp(evolutionStart, animLocal(), evolutionProgress);
+                const Gear::Mat4 m = mth::matrixInterp(evolutionStart, animLocal(), evolutionProgress);
                 t = mth::mulAffine(m, parentFrame());
             } else {
                 t = target();
@@ -430,7 +430,7 @@ void MotionBody::writeBack() {
     if (mode == 3) return;
     if (mode == 1 && evolutionType != 0) return;
     if (mode == 0 && wrapper_->asleep() && data_.linkedEntityType == 0) return;
-    const core::Mat4 w = wrapper_->physicsMatrix();  // 0x73F400
+    const Gear::Mat4 w = wrapper_->physicsMatrix();  // 0x73F400
 
     // 0x740540
     if (data_.linkedEntityType == 0) {
@@ -439,9 +439,9 @@ void MotionBody::writeBack() {
 
         // 0x740540 calls the rotation setter, not the full matrix setter.
         // 0x62FA40 -> 0x4B5EF0 keeps the authored scale (the USB is 0.01).
-        const core::Vec3 axes[3] = {{w.m[0], w.m[1], w.m[2]}, {w.m[4], w.m[5], w.m[6]}, {w.m[8], w.m[9], w.m[10]}};
+        const Gear::Vec3 axes[3] = {{w.m[0], w.m[1], w.m[2]}, {w.m[4], w.m[5], w.m[6]}, {w.m[8], w.m[9], w.m[10]}};
         o->rotationSet(axes);
-        const core::Vec3 t{w.m[12], w.m[13], w.m[14]};
+        const Gear::Vec3 t{w.m[12], w.m[13], w.m[14]};
         o->posSet(&t);  // 0x62FBE0(W.T, 1, 1)
     } else if (data_.linkedEntityType == 1) {
         skl::Modifier* skeleton = owner_.skeleton();
@@ -453,7 +453,7 @@ void MotionBody::writeBack() {
 
         // The father's world matrix (0x637A70: its matrix in the object through the object's), or
         // the object's for the skeleton's root
-        const core::Mat4 p =
+        const Gear::Mat4 p =
             father < 0 ? owner_.objectMatrix()
                        : mth::mulAffine(skeleton->bone(s.bones()[size_t(father)].hash), owner_.objectMatrix());
 
@@ -514,7 +514,7 @@ void MotionBody::endEvolution() {
     evolutionRate = 0;
     evolutionGoal = -1;
     evolutionProgress = 0;
-    evolutionStart = core::Mat4::identity();
+    evolutionStart = Gear::Mat4::identity();
     evolutionType = -1;
     PhysicsWorld::listRemove(wrapper_->entity().managerWorld().evolutions, this);  // 0x740230
     wrapper_->entity().updateLists();                                               // 0x72F9A0

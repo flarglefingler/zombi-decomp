@@ -19,7 +19,7 @@ private:
     static void applyOff(ai::Model* model);
     static void beforeDestroy(ai::Model* model);
     u32 haloTemplate_ = 0, flareTemplate_ = 0;
-    core::Vec3 offset_{};
+    Gear::Vec3 offset_{};
     OBJRef* halo_ = nullptr;
     OBJRef* flare_ = nullptr;
     bool lit_ = false;

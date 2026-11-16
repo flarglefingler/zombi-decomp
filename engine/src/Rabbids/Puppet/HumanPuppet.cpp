@@ -14,25 +14,25 @@
 
 namespace rabbids {
 
-void HumanPuppet::interactionFrameAdjust(core::Mat4& frame, i32 action, i32 lootAction) const {
+void HumanPuppet::interactionFrameAdjust(Gear::Mat4& frame, i32 action, i32 lootAction) const {
     // HumanPuppetFPS 0x10076000 / HumanPuppetThird 0x1007EBA0. Most actions stand one
     // target-Y unit back; 0xE8 uses 0.3333. Loot uses the animation's root translation
     // length and faces the target from the puppet's current position.
-    core::Vec3 offset{frame.m[4], frame.m[5], frame.m[6]};
+    Gear::Vec3 offset{frame.m[4], frame.m[5], frame.m[6]};
     if (action == 0xE8) {
         offset = offset * 0.3333f;
     } else if (action == 0x123 || action == 0x124 || action == 0x125 || action == lootAction ||
                action == lootAction + 1) {
-        core::Mat4 sample;
+        Gear::Mat4 sample;
         actionBone(0x9BD6CFAB, lootAction, 0, 0.0f, sample);
         const f32 length =
             std::sqrt(sample.m[12] * sample.m[12] + sample.m[13] * sample.m[13] + sample.m[14] * sample.m[14]);
-        const core::Vec3 from = position();
-        core::Vec3 direction{frame.m[12] - from.x, frame.m[13] - from.y, 0.0f};
+        const Gear::Vec3 from = position();
+        Gear::Vec3 direction{frame.m[12] - from.x, frame.m[13] - from.y, 0.0f};
 
         if (std::fabs(direction.x) > 1e-07f || std::fabs(direction.y) > 1e-07f) {
             direction = direction * (1.0f / std::sqrt(direction.x * direction.x + direction.y * direction.y));
-            core::Vec3 axes[3];
+            Gear::Vec3 axes[3];
             frameRows(direction, {frame.m[8], frame.m[9], frame.m[10]}, axes);
 
             // 0x10300440 copies the rotation, preserving the target translation.
@@ -71,7 +71,7 @@ void HumanPuppet::humanInit() {
         // The slave puppet (none in the survivors' data): copied at the object's position, applied
         // and rendered right after it, its puppet the other one, of kind 2. [I] Its vt+0xDC(1)
         // (0x10072530: the slave's DYN and steering flags) isn't mirrored: never reached
-        core::Vec3 pos;
+        Gear::Vec3 pos;
         ai.OBJ_PosGet(object, &pos);
         slave_ = ai.OBJ_DuplicatePosSet(slave, &pos);
         if (slave_) {
@@ -162,7 +162,7 @@ void HumanPuppet::targetSet(const SteeringTarget& t) {
     target_ = t;
     if (!other_) return;
     SteeringTarget c = t;  // 0x100719C0
-    const core::Vec3 o = other_->object->posGet(), m = object->posGet();
+    const Gear::Vec3 o = other_->object->posGet(), m = object->posGet();
     c.delta = {m.x - o.x, m.y - o.y, m.z - o.z};
     other_->targetSet(c);
 }
@@ -259,7 +259,7 @@ void HumanPuppet::syringeSet(bool show, i32 action) {
         if (!syringe_) return;
         syringe_->controlApplySet(true);
         syringe_->controlRenderSet(true);
-        core::Mat4 grip = core::Mat4::identity();
+        Gear::Mat4 grip = Gear::Mat4::identity();
         grip.at(0, 0) = grip.at(1, 1) = grip.at(2, 2) = 0.0f;
         grip.at(2, 0) = grip.at(0, 1) = grip.at(1, 2) = 1.0f;
         syringeLink_ = boneLink(syringe_, 0x9820BF06, &grip);
@@ -290,7 +290,7 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
     if (!old) return;  // (the actor's puppets are both survivors)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 p = old->pitch();          // vt+0x104
-    const core::Vec3 up = old->lookUp();  // vt+0x100
+    const Gear::Vec3 up = old->lookUp();  // vt+0x100
 
     lookSet(old->look(), up, p);          // vt+0xFC, vt+0x108
 
@@ -315,7 +315,7 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
     }
 
     if (dyn_ && old->dyn_) {
-        core::Vec3 v;
+        Gear::Vec3 v;
         ai.DYN_SpeedGet(old->dyn_, &v);
         ai.DYN_SpeedSet(dyn_, &v);
         ai.DYN_TractionGet(old->dyn_, &v);
@@ -340,14 +340,14 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
     if (const AIManager* m = AIManager::instance()) takenOver_ = m->updates();  // +0x2F4 = DAT_1038D7B4 +0x34
 }
 
-void HumanPuppet::setMatrix(const core::Mat4& m) {
+void HumanPuppet::setMatrix(const Gear::Mat4& m) {
     object->matrixSetM44(&m);
-    const core::Vec3 pos{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+    const Gear::Vec3 pos{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
     g_AIFunctionTable->OBJ_PosSetCut(object, &pos);  // placed, not moved: the DYN sweeps from here next time
 }
 
 void HumanPuppet::stopDyn() {
-    const core::Vec3 zero{};
+    const Gear::Vec3 zero{};
     if (dyn_) g_AIFunctionTable->DYN_SpeedSet(dyn_, &zero);
 }
 

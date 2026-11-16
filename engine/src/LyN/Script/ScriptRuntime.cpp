@@ -250,7 +250,7 @@ TickResult Runtime::runRules(f32 dt) {
         rules_.setCurrent(state.rule);
         Evaluator& evaluator = *ruleEvaluators_[i];
         evaluator.setFrameDt(dt);
-        const auto& traceRule = core::debugTraces().scrRule;
+        const auto& traceRule = Gear::debugTraces().scrRule;
         const bool traced = traceRule && state.rule->name.find(*traceRule) != std::string::npos;
         if (traced)
             LOG_INFO("SCR run %s flags %X wait %.3f pc %zu", state.rule->name.c_str(), state.flags, state.wait,

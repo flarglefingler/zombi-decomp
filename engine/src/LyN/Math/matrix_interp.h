@@ -15,7 +15,7 @@ struct Quat4 {
 
 // 0xBB8780: a rotation matrix to a quaternion, branchless Shepperd (the largest component from the
 // trace or the diagonal, the others from the off-diagonal sums and differences).
-Quat4 matrixToQuat(const core::Mat4& m);
+Quat4 matrixToQuat(const Gear::Mat4& m);
 
 // 0xBB8FF0: from a (1 − t) to b (t), the shortest way; linear above |dot| 0.998, else a polynomial
 // acos and sines. Not normalised.
@@ -23,6 +23,6 @@ Quat4 slerp(Quat4 a, const Quat4& b, f32 t);
 
 // 0xBB8290: out's rotation the slerp of a's and b's by t (the quaternion to a matrix without
 // normalising it), its translation t·(b.T − a.T) + a.T (the four lanes; read before out is written).
-core::Mat4 matrixInterp(const core::Mat4& a, const core::Mat4& b, f32 t);
+Gear::Mat4 matrixInterp(const Gear::Mat4& a, const Gear::Mat4& b, f32 t);
 
 }  // namespace mth

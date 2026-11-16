@@ -57,23 +57,23 @@ void Renderer::Impl::updateSpinningLights(f32 time) {
 
         for (i64 n = std::max<i64>(loops, 0); n; n >>= 1, step = mul(step, step))
             if (n & 1) total = mul(step, total);
-        core::Vec3 axes[3];
+        Gear::Vec3 axes[3];
         for (int r = 0; r < 3; r++)
             axes[r] = sp.axes[0] * total[r * 3] + sp.axes[1] * total[r * 3 + 1] + sp.axes[2] * total[r * 3 + 2];
-        axes[1] = core::normalize(axes[1]);
-        axes[2] = core::normalize(axes[2]);
-        axes[0] = core::normalize(axes[0]);
+        axes[1] = Gear::normalize(axes[1]);
+        axes[2] = Gear::normalize(axes[2]);
+        axes[0] = Gear::normalize(axes[0]);
         GpuLight& g = lights[sp.light];
         g.direction[0] = axes[1].x, g.direction[1] = axes[1].y, g.direction[2] = axes[1].z;
         if (sp.shadow >= 0) {
             ShadowJob& job = shadowJobs[size_t(sp.shadow)];
-            job.viewProj = job.proj * core::Mat4::lookAt(job.position, job.position + axes[1], axes[2]);
+            job.viewProj = job.proj * Gear::Mat4::lookAt(job.position, job.position + axes[1], axes[2]);
             copyMatrix(job.viewProj, g.shadowViewProj);
             if (job.resolution) job.redraw = true, shadowsDirty = true;
             if (job.shaft >= 0) {  // 0x5063D0 with the turned axes
                 ShaftJob& shaft = shaftJobs[size_t(job.shaft)];
                 const f32 length = sp.farRadius * 1.05f, width = std::tan(sp.bigAlpha * 1.05f) * length;
-                const core::Vec3 scaled[3] = {axes[0] * width, axes[1] * length, axes[2] * width};
+                const Gear::Vec3 scaled[3] = {axes[0] * width, axes[1] * length, axes[2] * width};
 
                 for (int r = 0; r < 3; r++)
                     shaft.world[r * 4] = scaled[r].x, shaft.world[r * 4 + 1] = scaled[r].y,
@@ -98,9 +98,9 @@ void Renderer::Impl::lightSwitchedOn(size_t index) {
     }
 }
 
-void Renderer::Impl::updateShadowLevels(core::Vec3 camera) {
+void Renderer::Impl::updateShadowLevels(Gear::Vec3 camera) {
     for (ShadowJob& s : shadowJobs) {
-        const f32 d = core::length(camera - s.position);
+        const f32 d = Gear::length(camera - s.position);
         const f32 f = s.lodDist > 0 ? (2.0f * s.lodDist - d) / s.lodDist : -1.0f;
         f32 fade = 1;
         int level = s.maxLevel;

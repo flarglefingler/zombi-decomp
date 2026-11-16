@@ -101,23 +101,23 @@ void BehaviourSpit::launch(Entity& target) {
 
     // The chin's world matrix (SKL_GlobalGet on the puppet's skeleton, P+0x6CC = CharacterVFX's
     // m_BloodMouth_BoneId)
-    core::Mat4 m = core::Mat4::identity();  // (0x1000C8C0 with 0x1035C090)
+    Gear::Mat4 m = Gear::Mat4::identity();  // (0x1000C8C0 with 0x1035C090)
     ai.SKL_GlobalGet(ai.OBJ_MDFGet(p->object, 6, 0), i64(u64(p->effects().mouthBone())), &m);
-    const core::Vec3 at{m.m[12], m.m[13], m.m[14]};
+    const Gear::Vec3 at{m.m[12], m.m[13], m.m[14]};
     OBJ* o = ai.OBJ_DuplicatePosSet(tpl, &at);
     ai.OBJ_ControlRenderSet(o, 1);  // vt+0x74(1)
     ai.OBJ_ControlApplySet(o, 1);   // vt+0x6C(1)
     Projectile_Base* proj = instanceOf<Projectile_Base>(o);  // 0x1003B4F0
     if (!proj) return;
     physics::Interface& phys = *g_physics_Interface;
-    core::Vec3 g;
+    Gear::Vec3 g;
     phys.worldGravityGet(phys.worldGet(0), &g);  // world vt+0x2C
     const f32 gn = -std::sqrt(g.x * g.x + g.y * g.y + g.z * g.z);
     const f32 speed = zombie->spitShootNorm();  // +0x510
 
     // (the game flags' RTS bit 6 and a turret target, aimed straight: [I] not taken, no RTS mode)
-    const core::Vec3 own = zombie->eye(), eye = target.eye();  // vt+0x5C
-    core::Vec3 v;
+    const Gear::Vec3 own = zombie->eye(), eye = target.eye();  // vt+0x5C
+    Gear::Vec3 v;
     if (!phys.ballisticVelocityGet(speed, own, eye, gn, &v)) {  // vt+0x108
         const f32 dx = eye.x - own.x, dy = eye.y - own.y, dz = eye.z - own.z;
         const f32 inv = 1.0f / std::sqrt(dx * dx + dy * dy + dz * dz);

@@ -80,7 +80,7 @@ struct ZombiTunning {
     std::vector<Item> items;        // +0xE8 m_Items (rabbids::...::ItemData: m_Type, m_Quantity)
     i32 virucidePolicy = 0;         // +0xF8 m_VirucidePolicy
     bool removeFromMusicSystem = false;  // +0xFC
-    core::Vec3 offset;              // +0x100 m_Offset
+    Gear::Vec3 offset;              // +0x100 m_Offset
 
     // Read from the spawner's zombi_type struct (its instance over the class defaults)
     static ZombiTunning read(const reflx::View& v);

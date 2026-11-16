@@ -45,7 +45,7 @@ void row(const char* name, const mot::RigidBody& b) {
 
 }  // namespace
 
-void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObject>& objects, u32 key, core::Vec3 drop,
+void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObject>& objects, u32 key, Gear::Vec3 drop,
                 int frames, f32 dt) {
     motion::Physics physics;
     motion::Physics* previous = motion::Physics::instance();
@@ -54,7 +54,7 @@ void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObjec
     for (const k3d::SceneMotionObject& o : objects) {
         try {
             modifiers.push_back(motion::Modifier::level(lib, o.mtnKey, o.objectKey, o.transform));
-        } catch (const core::LoadError& e) {
+        } catch (const Gear::LoadError& e) {
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
         }
     }
@@ -62,8 +62,8 @@ void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObjec
     // The ragdoll's file twice as a level component at the identity, the hips (0) of the first and
     // the right thigh (1) of the second kept (the others disabled: so their joints stay out of the
     // islands, the two bodies apart), made physical and placed
-    std::unique_ptr<motion::Modifier> ragdoll = motion::Modifier::level(lib, key, 0, core::Mat4{});
-    std::unique_ptr<motion::Modifier> second = motion::Modifier::level(lib, key, 0, core::Mat4{});
+    std::unique_ptr<motion::Modifier> ragdoll = motion::Modifier::level(lib, key, 0, Gear::Mat4{});
+    std::unique_ptr<motion::Modifier> second = motion::Modifier::level(lib, key, 0, Gear::Mat4{});
     motion::PhysicsEntity& entity = *ragdoll->entity();
     motion::PhysicsEntity& other = *second->entity();
 
@@ -75,7 +75,7 @@ void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObjec
     motion::PhysicsBody& hips = entity.body(0);
     motion::PhysicsBody& thigh = other.body(1);
     for (motion::PhysicsBody* b : {&hips, &thigh}) b->setKeyframed(false);
-    core::Mat4 at;
+    Gear::Mat4 at;
     at.m[12] = drop.x, at.m[13] = drop.y, at.m[14] = drop.z + 1.0f;
     hips.setMatrix(at);
     at.m[12] = drop.x + 1.0f;

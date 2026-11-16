@@ -31,9 +31,9 @@ struct KitPlayer {
     std::string name;
     SoundKit kit;
     std::unique_ptr<reflx::TriggerStock> triggers[SoundKit::kTriggerCount];
-    core::Mat4 transform;
-    core::Vec3 position;
-    core::Vec3 axes[3];
+    Gear::Mat4 transform;
+    Gear::Vec3 position;
+    Gear::Vec3 axes[3];
     bool applied = false;             // active at load: the player runs
     std::vector<zde::Zone> zones;     // the object's event zones, in component order
     std::vector<const zde::Modifier*> zoneModifiers;  // a run-time object's: the zones' modifiers, in the same order
@@ -47,7 +47,7 @@ struct KitPlayer {
 
     // The instance list's nodes (0x14 bytes) also keep, for localizer mode 1, the offset of the sound from the object
     // (+4..+0xC): where the zone's random point lay against the object when the sound started.
-    std::unordered_map<System::InstanceId, core::Vec3> offsets;
+    std::unordered_map<System::InstanceId, Gear::Vec3> offsets;
 
     // The object that carries the kit when it is a run-time object's (null for the scene's sound objects, whose
     // transform is the scene's placement): its triggers run on it, and its matrix places the sound

@@ -16,15 +16,15 @@ constexpr f32 kTwoPi = 6.2831855f;
 constexpr u32 kMaxParticles = 1000;      // FUN_00490580's cap (255 for mesh particles)
 constexpr u32 kMaxMeshParticles = 255;
 
-core::Vec3 normalizeOrZero(core::Vec3 v) {
-    const f32 l = core::length(v);
-    return l > 0 ? v * (1.0f / l) : core::Vec3{};
+Gear::Vec3 normalizeOrZero(Gear::Vec3 v) {
+    const f32 l = Gear::length(v);
+    return l > 0 ? v * (1.0f / l) : Gear::Vec3{};
 }
 
-bool nonZero(core::Vec3 v) { return v.x != 0 || v.y != 0 || v.z != 0; }
+bool nonZero(Gear::Vec3 v) { return v.x != 0 || v.y != 0 || v.z != 0; }
 
-core::Vec3 transformVector(const core::Mat4& m, core::Vec3 v) {
-    const core::Vec3 o = m.transformPoint({});
+Gear::Vec3 transformVector(const Gear::Mat4& m, Gear::Vec3 v) {
+    const Gear::Vec3 o = m.transformPoint({});
     return m.transformPoint(v) - o;
 }
 
@@ -44,9 +44,9 @@ u32 lerpColor(u32 a, u32 b, f32 t) {
 }
 
 // Rodrigues rotation of v about the unit axis n (FUN_00b6c420).
-core::Vec3 rotateAbout(core::Vec3 v, core::Vec3 n, f32 angle) {
+Gear::Vec3 rotateAbout(Gear::Vec3 v, Gear::Vec3 n, f32 angle) {
     const f32 c = std::cos(angle), s = std::sin(angle);
-    return v * c + core::cross(n, v) * s + n * (core::dot(n, v) * (1 - c));
+    return v * c + Gear::cross(n, v) * s + n * (Gear::dot(n, v) * (1 - c));
 }
 
 // 0x4E4A40: a phase curve as 8 samples over its x range.
@@ -84,9 +84,9 @@ u32 capacityOf(const EmitterDef& d, f32 rate) {
 // The simulation's steps (the generator's), on one emitter of a system.
 void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt);
 void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record = nullptr);
-bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const core::Mat4* movement);
-void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, core::Vec3 normal, f32 dt);
-void send(ParticleSystem& sys, Emitter& e, int k, Particle& p, core::Vec3 normal, f32 dt);
+bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const Gear::Mat4* movement);
+void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, Gear::Vec3 normal, f32 dt);
+void send(ParticleSystem& sys, Emitter& e, int k, Particle& p, Gear::Vec3 normal, f32 dt);
 
 // The engine's LCG (0x4E60A0): seed = (seed * 0xF25 + 0x7385) & 0x1FFFF, value (seed >> 8) ^ seed.
 f32 rnd(Emitter& e) {
@@ -104,7 +104,7 @@ std::shared_ptr<const EmitterDef> EmitterDefs::get(u32 pamKey, k3d::Assets& asse
     std::shared_ptr<const EmitterDef> pam;
     try {
         auto pbytes = lib.read(pamKey);
-        if (!pbytes) throw core::LoadError("not in any archive");
+        if (!pbytes) throw Gear::LoadError("not in any archive");
         auto d = std::make_shared<EmitterDef>(parseEmitter(res::Resource(std::move(*pbytes))));
         for (PhaseDef& ph : d->phases) {
             for (int s = 0; s < kPhaseCurveCount; s++) {
@@ -122,7 +122,7 @@ std::shared_ptr<const EmitterDef> EmitterDefs::get(u32 pamKey, k3d::Assets& asse
     return pam;
 }
 
-ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKey, const core::Mat4& transform,
+ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKey, const Gear::Mat4& transform,
                           k3d::Assets& assets, EmitterDefs& defs, bool emittingOnly, u32 seedKey) {
     ParticleSystem sys;
     sys.objectKey = objectKey;
@@ -181,7 +181,7 @@ ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKe
     return sys;
 }
 
-void systemPlace(ParticleSystem& sys, const core::Mat4& transform) {
+void systemPlace(ParticleSystem& sys, const Gear::Mat4& transform) {
     sys.position = {transform.m[12], transform.m[13], transform.m[14]};
     sys.matrix = transform;  // 0x7E9C00 flag 2: the item's matrix (0x4C2B90) and each sub-system's (0x849990)
     for (Emitter& em : sys.emitters) {
@@ -221,17 +221,17 @@ bool oldOrder() {
 }
 }  // namespace
 
-core::Vec3 itemCentre(const ParticleSystem& sys) {
+Gear::Vec3 itemCentre(const ParticleSystem& sys) {
     return oldOrder() ? sys.position : k3d::volumeCenter(sys.volume, sys.matrix);
 }
 
-core::Vec3 meshItemCentre(const ParticleSystem& sys, const Emitter& emitter) {
+Gear::Vec3 meshItemCentre(const ParticleSystem& sys, const Emitter& emitter) {
     if (oldOrder()) return sys.position;
 
     // 0x4E6330's tail gives the mesh item the emitter's matrix (+0x214) for an emitter-space emitter; the
     // item's own is the identity (0x490850: DAT_00DB9260)
     if (emitter.element.flags & ElementFlags::kEmitterSpace) return k3d::volumeCenter(sys.volume, emitter.matrix);
-    return k3d::volumeCenter(sys.volume, core::Mat4::identity());
+    return k3d::volumeCenter(sys.volume, Gear::Mat4::identity());
 }
 
 ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
@@ -245,7 +245,7 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
 
         try {
             auto bytes = lib.read(sp.parKey);
-            if (!bytes) throw core::LoadError("not in any archive");
+            if (!bytes) throw Gear::LoadError("not in any archive");
             const ParticleSystemDef def = parseParticleSystem(res::Resource(std::move(*bytes)));
 
             // 0x759960: a PAR without its apply flag is not self-starting.
@@ -343,7 +343,7 @@ std::vector<const ParticleSystem*> ParticleWorld::list() const {
     return l;
 }
 
-void ParticleWorld::build(core::Vec3 camPos, core::Vec3 camRight, core::Vec3 camUp, core::Vec3 camForward,
+void ParticleWorld::build(Gear::Vec3 camPos, Gear::Vec3 camRight, Gear::Vec3 camUp, Gear::Vec3 camForward,
                           std::vector<ParticleVertex>& vertices, std::vector<ParticleBatch>& batches) const {
     quadsBuild(list(), camPos, camRight, camUp, camForward, vertices, batches);
 }
@@ -363,7 +363,7 @@ void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
     // 0x4E6FD0 -> 0xB64930 compares the old and new emitter matrices at 1e-6.
     bool moved = false;
     for (int i = 0; i < 16; i++) moved |= std::fabs(e.matrix.m[i] - e.steppedMatrix.m[i]) > 1e-6f;
-    core::Mat4 delta;
+    Gear::Mat4 delta;
     const bool follow = moved && (d.parFlags & ParFlags::kFollowTranslation);
     if (follow) {
         if (d.parFlags & ParFlags::kLocalSpace) {
@@ -371,7 +371,7 @@ void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
         } else {
             // 0x4E6FD0, !0x40 && 0x1000: add generator +0x498..+0x4A0 to position
             // after motion. The Molotov's Fire1.pam uses precisely this branch.
-            delta = core::Mat4::identity();
+            delta = Gear::Mat4::identity();
             for (int axis = 0; axis < 3; ++axis)
                 delta.m[12 + axis] = e.matrix.m[12 + axis] - e.steppedMatrix.m[12 + axis];
         }
@@ -487,15 +487,15 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
     };
 
     // ParFlags::kAtParent: the emitter's position (gen+0x294) is the parent's for this spawn
-    core::Mat4 matrix = e.matrix;
+    Gear::Mat4 matrix = e.matrix;
     if (record && (d.parFlags & ParFlags::kAtParent)) {
         matrix.m[12] = record->parent.pos.x;
         matrix.m[13] = record->parent.pos.y;
         matrix.m[14] = record->parent.pos.z;
     }
 
-    const core::Vec3 emitterPos{matrix.m[12], matrix.m[13], matrix.m[14]};
-    const core::Vec3 X = e.axes[0], Y = e.axes[1], Z = e.axes[2];
+    const Gear::Vec3 emitterPos{matrix.m[12], matrix.m[13], matrix.m[14]};
+    const Gear::Vec3 X = e.axes[0], Y = e.axes[1], Z = e.axes[2];
     for (u32 k = 0; k < count; k++) {
         Particle p;
         e.spawned++;
@@ -557,7 +557,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
 
         // The position on the shape (emitter space), then into the world.
         const f32* c = d.shapeCenter;
-        core::Vec3 local{c[0], c[1], c[2]};
+        Gear::Vec3 local{c[0], c[1], c[2]};
         const bool surface = (d.parFlags & ParFlags::kSurface) != 0;
         auto radius = [&]() { return surface ? d.radius : rnd(e, d.radiusMin, d.radius); };
 
@@ -593,8 +593,8 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
             }
             case 2: {  // disc in the YZ (mode 1), XZ (2) or XY (3) plane
                 const f32 ang = rnd(e) * kTwoPi, r = radius();
-                const core::Vec3 A = d.shapeMode == 1 ? core::Vec3{0, 1, 0} : core::Vec3{1, 0, 0};
-                const core::Vec3 B = d.shapeMode == 3 ? core::Vec3{0, 1, 0} : core::Vec3{0, 0, 1};
+                const Gear::Vec3 A = d.shapeMode == 1 ? Gear::Vec3{0, 1, 0} : Gear::Vec3{1, 0, 0};
+                const Gear::Vec3 B = d.shapeMode == 3 ? Gear::Vec3{0, 1, 0} : Gear::Vec3{0, 0, 1};
 
                 local = local + A * (r * std::cos(ang)) + B * (r * std::sin(ang));
                 break;
@@ -606,14 +606,14 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
                 const f32 b = rnd(e, -kTwoPi * 0.25f, kTwoPi * 0.25f), r = radius();
                 const f32 ca = std::cos(a), sa = std::sin(a), cb = std::cos(b), sb = std::sin(b);
 
-                local = hemi ? local + core::Vec3{r * ca * cb, r * sb, r * sa * cb}
-                             : local + core::Vec3{r * ca * cb, r * sa * cb, r * sb};
+                local = hemi ? local + Gear::Vec3{r * ca * cb, r * sb, r * sa * cb}
+                             : local + Gear::Vec3{r * ca * cb, r * sa * cb, r * sb};
                 break;
             }
             case 5: {  // cylinder about z, height centred
                 const f32 ang = rnd(e) * kTwoPi, r = radius();
                 local =
-                    local + core::Vec3{r * std::cos(ang), r * std::sin(ang), rnd(e, -0.5f * d.height, 0.5f * d.height)};
+                    local + Gear::Vec3{r * std::cos(ang), r * std::sin(ang), rnd(e, -0.5f * d.height, 0.5f * d.height)};
                 break;
             }
             default:  // point; mesh points (shape 6) aren't loaded: the centre
@@ -624,7 +624,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
         p.pos = matrix.transformPoint(local);
 
         // FUN_004E4B10: the velocity by speed type
-        const core::Vec3 centre = d.shape <= 4 ? matrix.transformPoint({c[0], c[1], c[2]}) : emitterPos;
+        const Gear::Vec3 centre = d.shape <= 4 ? matrix.transformPoint({c[0], c[1], c[2]}) : emitterPos;
         const f32 speed = rnd(e, d.speedMin, d.speedMax);
         switch (d.speedType) {
             case 0:
@@ -635,8 +635,8 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
             case 5: {
                 // FUN_004E6DC0: the main axis and the two across it
                 static const int kMain[6] = {0, 1, 2, 0, 1, 2};
-                core::Vec3 axis[3] = {X, Y, Z};
-                core::Vec3 main = axis[kMain[d.speedType]], p1, p2;
+                Gear::Vec3 axis[3] = {X, Y, Z};
+                Gear::Vec3 main = axis[kMain[d.speedType]], p1, p2;
 
                 switch (d.speedType) {
                     case 0:
@@ -684,23 +684,23 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
                 break;
             case 7:
             case 0xD: {  // radial, out (7) or in (0xD)
-                const core::Vec3 r = p.pos - centre;
-                const f32 l = core::length(r);
-                p.vel = l != 0 ? r * ((d.speedType == 0xD ? -speed : speed) / l) : core::Vec3{};
+                const Gear::Vec3 r = p.pos - centre;
+                const f32 l = Gear::length(r);
+                p.vel = l != 0 ? r * ((d.speedType == 0xD ? -speed : speed) / l) : Gear::Vec3{};
                 break;
             }
             case 0xE: {  // physical: along the emitter's Z, around it and away from its centre
                 p.radial = normalizeOrZero(p.pos - centre);
-                const core::Vec3 axis = Z;
+                const Gear::Vec3 axis = Z;
                 p.vel = axis * rnd(e, d.physAxial[0] - d.physAxial[1], d.physAxial[0] + d.physAxial[1]);
-                p.vel = p.vel + core::cross(axis, p.radial) * rnd(e, d.physTangential[0] - d.physTangential[1],
+                p.vel = p.vel + Gear::cross(axis, p.radial) * rnd(e, d.physTangential[0] - d.physTangential[1],
                                                                   d.physTangential[0] + d.physTangential[1]);
                 p.vel = p.vel + p.radial * rnd(e, d.physRadial[0] - d.physRadial[1], d.physRadial[0] + d.physRadial[1]);
 
                 break;
             }
             case 9:  // from a record: along the contact normal at the parent's speed
-                if (record) p.vel = record->normal * core::length(record->parent.vel);
+                if (record) p.vel = record->normal * Gear::length(record->parent.vel);
                 break;
             case 10:  // from a record: the parent's velocity
                 if (record) p.vel = record->parent.vel;
@@ -751,7 +751,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
         // 0x4E12A0, element +0x524 & 0x200: the quad builder applies the live
         // emitter matrix at draw time. Position, velocity and direction are stored local.
         if (e.element.flags & ElementFlags::kEmitterSpace) {
-            const core::Mat4 inv = mth::invertAffine(e.matrix);
+            const Gear::Mat4 inv = mth::invertAffine(e.matrix);
             p.pos = inv.transformPoint(p.pos);
             p.vel = transformVector(inv, p.vel);
             p.dir = transformVector(inv, p.dir);
@@ -762,14 +762,14 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
 }
 
 // FUN_004DF320: queue a record of the particle into transfer slot k's target.
-void send(ParticleSystem& sys, Emitter& e, int k, Particle& p, core::Vec3 normal, f32 dt) {
+void send(ParticleSystem& sys, Emitter& e, int k, Particle& p, Gear::Vec3 normal, f32 dt) {
     if (e.targets[k] < 0) return;
     sys.emitters[size_t(e.targets[k])].inbox.push_back({p, normal});
     p.transferTime += dt;
 }
 
 // FUN_004E6B40: a particle touched constraint slot `slot` with this normal.
-void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, core::Vec3 normal, f32 dt) {
+void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, Gear::Vec3 normal, f32 dt) {
     const EmitterDef& d = *e.def;
     if (d.phases[0].flags & 0x20) p.remaining = -1.0f;  // the phase dies on contact
     if (d.parFlags & ParFlags::kContactFriction) {       // 0x4E11B0
@@ -819,7 +819,7 @@ void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, core::Vec3 
 }
 
 // FUN_004E6FD0 for one particle; false when it dies (one phase: FUN_004E8060 kills it).
-bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const core::Mat4* movement) {
+bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const Gear::Mat4* movement) {
     const EmitterDef& d = *e.def;
     const PhaseDef& ph = d.phases[0];
     const bool transfers = (d.parFlags & ParFlags::kTransfer) != 0;
@@ -875,14 +875,14 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
             p.boostPrev = b;
         }
 
-        const core::Vec3 move = p.vel;
+        const Gear::Vec3 move = p.vel;
         p.dir = normalizeOrZero(move);
         p.vel.z -= rnd(e, d.gravity[0] - d.gravity[1], d.gravity[0] + d.gravity[1]) * dt;
         p.pos = p.pos + move * (scale * dt);
     } else {
         if (nonZero(p.acc)) p.vel = p.vel + p.acc * (slot(kPhaseAccel, 1) * dt);  // FUN_004E8BA0
         if (nonZero(p.vel)) {                                                     // FUN_004E8680
-            const core::Vec3 move = p.vel * slot(kPhaseSpeed, 1);
+            const Gear::Vec3 move = p.vel * slot(kPhaseSpeed, 1);
             p.dir = normalizeOrZero(move);
             p.pos = p.pos + move * (scale * dt);
         }
@@ -967,13 +967,13 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
     if (d.parFlags & ParFlags::kConstraintSlots) {
         const f32 rxy = d.mulSizeX * p.size[0] * scale;
         const f32 rz = d.mulSizeY * ((d.renderType >= 1 && d.renderType <= 3) ? p.size[0] : p.size[1]) * scale;
-        const core::Vec3 E = e.objectPos;
+        const Gear::Vec3 E = e.objectPos;
 
         for (int i = 0; i < 8; i++) {
             if (!(d.parFlags & (0x1000000u << i)) || (ph.flags & (0x100u << i))) continue;
             const Constraint& c = d.constraints[i];
             const f32* q = c.params;
-            auto plane = [&](f32& coord, f32& vel, f32 at, f32 r, bool below, core::Vec3 n) {
+            auto plane = [&](f32& coord, f32& vel, f32 at, f32 r, bool below, Gear::Vec3 n) {
                 if (below ? coord - r < at : at < coord + r) {
                     coord = below ? at + r : at - r;
                     vel = -q[1] * vel;
@@ -1008,33 +1008,33 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
 
                     break;
                 case 9: {  // point attractor (0x4E0E60)
-                    core::Vec3 to = E + core::Vec3{q[0], q[1], q[2]} - p.pos;
-                    const f32 d2 = core::dot(to, to);
+                    Gear::Vec3 to = E + Gear::Vec3{q[0], q[1], q[2]} - p.pos;
+                    const f32 d2 = Gear::dot(to, to);
                     if (d2 > q[3] * q[3]) break;
                     const f32 f = q[3] < 0.01f ? 1.0f : d2 / (q[3] * q[3]);
                     const bool keepSpeed = bitsOf(q[5]) & 1;
-                    const f32 speed = core::length(p.vel);
+                    const f32 speed = Gear::length(p.vel);
 
                     p.vel = p.vel + normalizeOrZero(to) * ((1.0f - f) * q[4]);
                     if (keepSpeed) p.vel = normalizeOrZero(p.vel) * speed;
                     break;
                 }
                 case 11: {  // vortex about an axis (0x4E0B42)
-                    const core::Vec3 A = E + core::Vec3{q[0], q[1], q[2]}, axis{q[3], q[4], q[5]};
-                    const core::Vec3 rel = p.pos - A;
-                    if (core::dot(rel, rel) > q[10] * q[10]) break;
-                    const core::Vec3 unit = normalizeOrZero(axis);
-                    const core::Vec3 toAxis = A + unit * core::dot(rel, unit) - p.pos;
-                    const f32 d2 = core::dot(toAxis, toAxis);
+                    const Gear::Vec3 A = E + Gear::Vec3{q[0], q[1], q[2]}, axis{q[3], q[4], q[5]};
+                    const Gear::Vec3 rel = p.pos - A;
+                    if (Gear::dot(rel, rel) > q[10] * q[10]) break;
+                    const Gear::Vec3 unit = normalizeOrZero(axis);
+                    const Gear::Vec3 toAxis = A + unit * Gear::dot(rel, unit) - p.pos;
+                    const f32 d2 = Gear::dot(toAxis, toAxis);
 
                     if (d2 > q[6] * q[6]) break;
                     const f32 w = 1.0f - (q[6] < 0.01f ? 1.0f : d2 / (q[6] * q[6]));
                     const bool keepSpeed = bitsOf(q[11]) & 1;
-                    const f32 speed = core::length(p.vel);
-                    const core::Vec3 n = normalizeOrZero(toAxis);
+                    const f32 speed = Gear::length(p.vel);
+                    const Gear::Vec3 n = normalizeOrZero(toAxis);
 
                     p.vel = p.vel + n * (q[7] * w);                                         // pull toward the axis
-                    p.vel = p.vel + normalizeOrZero(core::cross(n, axis)) * (q[8] * w);   // swirl around it
+                    p.vel = p.vel + normalizeOrZero(Gear::cross(n, axis)) * (q[8] * w);   // swirl around it
                     p.vel = p.vel + unit * (q[9] * w);                                      // push along it
                     if (keepSpeed && speed > 0.001f) p.vel = normalizeOrZero(p.vel) * speed;
 
@@ -1054,10 +1054,10 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
 }  // namespace
 
 // FUN_00491010 / 0x492830 with the axes of FUN_00494300.
-void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 camPos, core::Vec3 camRight,
-                core::Vec3 camUp, core::Vec3 camForward, std::vector<ParticleVertex>& vertices,
+void quadsBuild(const std::vector<const ParticleSystem*>& systems, Gear::Vec3 camPos, Gear::Vec3 camRight,
+                Gear::Vec3 camUp, Gear::Vec3 camForward, std::vector<ParticleVertex>& vertices,
                 std::vector<ParticleBatch>& batches) {
-    const core::Vec3 toCamera = camForward * -1.0f;
+    const Gear::Vec3 toCamera = camForward * -1.0f;
 
     // (the vertices this call adds, counted first: the list grows once instead of by doubling)
     size_t quads = 0;
@@ -1094,14 +1094,14 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
             if (d.parFlags & ParFlags::kSort) {  // back to front
                 std::stable_sort(order.begin(), order.end(), [&](const Particle* a, const Particle* c) {
                     const bool local = (e.element.flags & ElementFlags::kEmitterSpace) != 0;
-                    const core::Vec3 ap = local ? e.matrix.transformPoint(a->pos) : a->pos;
-                    const core::Vec3 cp = local ? e.matrix.transformPoint(c->pos) : c->pos;
+                    const Gear::Vec3 ap = local ? e.matrix.transformPoint(a->pos) : a->pos;
+                    const Gear::Vec3 cp = local ? e.matrix.transformPoint(c->pos) : c->pos;
 
-                    return core::length(ap - camPos) > core::length(cp - camPos);
+                    return Gear::length(ap - camPos) > Gear::length(cp - camPos);
                 });
             }
 
-            const core::Vec3 X = e.axes[0], Y = e.axes[1], Z = e.axes[2];
+            const Gear::Vec3 X = e.axes[0], Y = e.axes[1], Z = e.axes[2];
 
             // Multi-point quads (0x492830): several quads per particle, offset in world axes
             static const QuadPoint kSingle;
@@ -1126,7 +1126,7 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
                     const QuadPoint& qp = points[qi];
                     const f32 sx = p.size[0] * e.scale * qp.sizeMul[0], sy = p.size[1] * e.scale * qp.sizeMul[1];
                     const f32 angle = p.angle + qp.angle;
-                    core::Vec3 right, up, n;
+                    Gear::Vec3 right, up, n;
 
                     switch (d.orientation) {
                         case 1:
@@ -1148,25 +1148,25 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
                         case 9:  // an emitter axis, turned to the camera
                             n = toCamera;
                             up = d.orientation == 7 ? X : d.orientation == 8 ? Z : Y;
-                            right = normalizeOrZero(core::cross(up, n));
+                            right = normalizeOrZero(Gear::cross(up, n));
                             break;
                         case 10:  // stretched along the velocity, facing the camera
                             n = toCamera;
                             up = p.dir;
-                            right = normalizeOrZero(core::cross(up, n));
+                            right = normalizeOrZero(Gear::cross(up, n));
                             break;
                         case 0xB:
                         case 0xC:
                         case 0xD:  // the velocity within an emitter plane
                             n = d.orientation == 0xB ? X : d.orientation == 0xC ? Y : Z;
                             up = p.dir;
-                            right = core::cross(up, n);
+                            right = Gear::cross(up, n);
                             break;
                         case 0xE:  // facing along the motion
                             n = p.dir;
                             if (n.x * n.x >= 0.0002f || n.y * n.y >= 0.0002f) {
-                                right = normalizeOrZero(core::cross({0, 0, -1}, n));
-                                up = core::cross(right, n);
+                                right = normalizeOrZero(Gear::cross({0, 0, -1}, n));
+                                up = Gear::cross(right, n);
                             } else {
                                 right = {1, 0, 0}, up = {0, 1, 0};
                             }
@@ -1182,12 +1182,12 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
 
                     right = right * sx;
                     up = up * sy;
-                    const core::Vec3 worldPos =
+                    const Gear::Vec3 worldPos =
                         (e.element.flags & ElementFlags::kEmitterSpace) ? e.matrix.transformPoint(p.pos) : p.pos;
-                    core::Vec3 pos = worldPos + core::Vec3{qp.offset[0], qp.offset[1], qp.offset[2]};
+                    Gear::Vec3 pos = worldPos + Gear::Vec3{qp.offset[0], qp.offset[1], qp.offset[2]};
 
                     if (std::fabs(angle) > 0.001f) {
-                        const core::Vec3 axis = normalizeOrZero(n);
+                        const Gear::Vec3 axis = normalizeOrZero(n);
                         if (d.rotateOffset > 0.01f)
                             pos = pos + normalizeOrZero(rotateAbout(up, axis, -angle)) * d.rotateOffset;
                         right = rotateAbout(right, axis, angle);
@@ -1200,14 +1200,14 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
 
                     // Corners and their UVs as the builder writes them: (-r, +u) u0 v1, (-r, -u) u0 v0,
                     // (+r, -u) u1 v0, (+r, +u) u1 v1.
-                    const core::Vec3 corners[4] = {pos + right * l + up * t, pos + right * l + up * bo,
+                    const Gear::Vec3 corners[4] = {pos + right * l + up * t, pos + right * l + up * bo,
                                                    pos + right * r + up * bo, pos + right * r + up * t};
                     f32 u0 = p.uv[0], v0 = p.uv[1], u1 = p.uv[2], v1 = p.uv[3];
 
                     if (qp.flags & 1) std::swap(u0, u1);
                     if (qp.flags & 2) std::swap(v0, v1);
                     const f32 uvs[4][2] = {{u0, v1}, {u0, v0}, {u1, v0}, {u1, v1}};
-                    const core::Vec3 nn = normalizeOrZero(n);
+                    const Gear::Vec3 nn = normalizeOrZero(n);
                     const f32 life = std::max(0.0f, (p.age - sys.lastStep) * p.invLife);
 
                     for (int k = 0; k < 4; k++) {
@@ -1250,7 +1250,7 @@ void meshesBuild(const std::vector<const ParticleSystem*>& systems, std::vector<
                 m.emitter = &e;
                 m.mesh = p.mesh;
                 m.color = p.color;
-                m.transform = core::Mat4::identity();
+                m.transform = Gear::Mat4::identity();
                 for (int row = 0; row < 3; row++) {
                     for (int col = 0; col < 3; col++) m.transform.at(row, col) = r[row][col] * p.size[col] * e.scale;
                 }

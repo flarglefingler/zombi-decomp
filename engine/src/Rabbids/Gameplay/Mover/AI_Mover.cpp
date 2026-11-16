@@ -147,13 +147,13 @@ void AI_Mover::prepareTranslation(MovingObject& item, OBJ& target) {
     item.reached = false;
     hasTranslation_ = false;
     item.legs = cycles_ == 0 ? 0 : cycles_ * 2 - 1;
-    core::Mat4 matrix;
+    Gear::Mat4 matrix;
     target.matrixGetM44(&matrix);
     item.start = {matrix.m[12], matrix.m[13], matrix.m[14]};
     item.end = item.start;
     item.returning = false;
     if (returnSpeed_ <= 0.0f) returnSpeed_ = speed_;
-    const bool moves = core::dot(localDirection_, localDirection_) != 0.0f;
+    const bool moves = Gear::dot(localDirection_, localDirection_) != 0.0f;
     if (!moves || !(speed_ > 0.0f) || !(distance_ > 0.0f)) return;
 
     const f32 unit = inverseLength(localDirection_.x, localDirection_.y, localDirection_.z);
@@ -247,11 +247,11 @@ void AI_Mover::updateTranslation(MovingObject& item, OBJ& target, f32 dt) {
     // 0x10149370: a leg to make (or endless cycles), a distance and a direction: the object advances along
     // the direction at the speed (the return speed on the leg back); past the leg's length it is put at the
     // end, the ends swap, the direction turns round, the leg counter falls and the end of the leg is flagged
-    if (!((item.legs >= 0 || cycles_ < 0) && distance_ > 0.0f && core::dot(localDirection_, localDirection_) != 0.0f))
+    if (!((item.legs >= 0 || cycles_ < 0) && distance_ > 0.0f && Gear::dot(localDirection_, localDirection_) != 0.0f))
         return;
     const f32 speed = item.returning ? returnSpeed_ : speed_;
-    const core::Vec3 position = target.posGet();
-    core::Vec3 next{item.direction.x * speed * dt + position.x, position.y + speed * item.direction.y * dt,
+    const Gear::Vec3 position = target.posGet();
+    Gear::Vec3 next{item.direction.x * speed * dt + position.x, position.y + speed * item.direction.y * dt,
                     position.z + speed * item.direction.z * dt};
     const f32 length = (next.y - item.start.y) * (next.y - item.start.y) +
                        (next.x - item.start.x) * (next.x - item.start.x) +
@@ -275,7 +275,7 @@ void AI_Mover::updateRotation(MovingObject& item, OBJ& target, f32 dt) {
     // The angular speed: a translation (a distance and a direction) sets it so that the rotation takes
     // the translation's time, |angle| / (distance / speed); else m_Rotation_Speed (degrees a second)
     f32 speed;
-    if (!(distance_ > 0.0f) || core::dot(localDirection_, localDirection_) == 0.0f) {
+    if (!(distance_ > 0.0f) || Gear::dot(localDirection_, localDirection_) == 0.0f) {
         speed = rotationSpeed_;
     } else {
         const f32 time = distance_ / (item.returning ? returnSpeed_ : speed_);
@@ -291,18 +291,18 @@ void AI_Mover::updateRotation(MovingObject& item, OBJ& target, f32 dt) {
 
     // 0x10149800: the running angle grows by the step, or falls by it on the way back
     item.angle = (!continuousRotation_ && item.rotationReturning) ? item.angle - step : step + item.angle;
-    const core::Vec3 sight = target.sightGet();
-    const core::Vec3 up = target.bankingGet();
+    const Gear::Vec3 sight = target.sightGet();
+    const Gear::Vec3 up = target.bankingGet();
     if (rotation_.z != 0.0f) {
-        const core::Vec3 axis = rotateCW(sight, step, up);
+        const Gear::Vec3 axis = rotateCW(sight, step, up);
         target.sightBankingSet(&axis, &up);
     } else {
-        const core::Vec3 right = target.xAxisGet();
+        const Gear::Vec3 right = target.xAxisGet();
         if (rotation_.y != 0.0f) {
-            const core::Vec3 axis = rotateCW(right, step, sight);
+            const Gear::Vec3 axis = rotateCW(right, step, sight);
             target.xAxisBankingSet(&axis, &up);
         } else {
-            const core::Vec3 axis = rotateCW(up, step, right);
+            const Gear::Vec3 axis = rotateCW(up, step, right);
             target.bankingSightSet(&axis, &sight);
         }
     }
@@ -333,7 +333,7 @@ void AI_Mover::updateReach(MovingObject& item, OBJ& target, f32 dt) {
     }
 
     item.reachElapsed = item.reachElapsed + dt;
-    core::Mat4 matrix;
+    Gear::Mat4 matrix;
     if (item.reachElapsed <= reachTime_) {
         const f32 t = fraction < 0.0f ? 0.0f : (1.0f - fraction < 0.0f ? 1.0f : fraction);
         matrix = matrixSlerp(item.from, item.to, fraction);

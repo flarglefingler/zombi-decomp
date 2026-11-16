@@ -169,8 +169,8 @@ public:
 
     // +0x418 / +0x424: the commode's place in front of the door and aside, as the last placement
     // computed them
-    const core::Vec3& onPosition() const { return onPosition_; }
-    const core::Vec3& offPosition() const { return offPosition_; }
+    const Gear::Vec3& onPosition() const { return onPosition_; }
+    const Gear::Vec3& offPosition() const { return offPosition_; }
 
     // What the push's end writes (0x10101A60, state 2): used (+0x3E1) and succeeded (+0x3D5), so
     // the update switches it once the use is over
@@ -231,7 +231,7 @@ private:
     i32 m_IsEnable = 0;            // +0x30 m_IsEnable
     bool on_ = false;           // +0x34 m_IsOn
     u32 blockerKey_ = 0;        // +0x38 m_Visual.m_Blocker
-    core::Vec3 visualPosition_; // +0x40 m_Visual.m_Position
+    Gear::Vec3 visualPosition_; // +0x40 m_Visual.m_Position
     u32 destroyedKey_ = 0;      // +0x4C m_Visual.m_DestroyedBlocker
     i32 m_LockType = 0;          // +0x54 m_LockType
     i32 m_InventoryItem = 0;     // +0x58 m_InventoryItem
@@ -265,8 +265,8 @@ private:
     i32 damageStage_ = 0;       // +0x3F8: the boards' stage (not reset by the init)
     f32 damageBase_ = 0;        // +0x3FC: the door's damage when nailed
     i32 m_AnimToPlay = 0;        // +0x400: the callback's m_AnimToPlay at init (vt+0xB0)
-    core::Vec3 onPosition_;     // +0x418
-    core::Vec3 offPosition_;    // +0x424
+    Gear::Vec3 onPosition_;     // +0x418
+    Gear::Vec3 offPosition_;    // +0x424
 
     // +0x430: a type 5 a save restored as moved from its initial state (0x101BDFA0 -> 0x10156330 ->
     // 0x1016D600: not active, its m_DestroyedBlocker shown in its place), set by saveUnlockedRestore.

@@ -75,7 +75,7 @@ ZombiTunning ZombiTunning::read(const reflx::View& v) {
 
     t.virucidePolicy = v.i32Field("m_VirucidePolicy").value_or(0);
     t.removeFromMusicSystem = v.boolField("m_removeFromMusicSystem").value_or(false);
-    t.offset = v.vec3Field("m_Offset").value_or(core::Vec3{});
+    t.offset = v.vec3Field("m_Offset").value_or(Gear::Vec3{});
     return t;
 }
 

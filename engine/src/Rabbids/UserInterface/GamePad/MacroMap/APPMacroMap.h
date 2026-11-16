@@ -159,7 +159,7 @@ public:
     i32 selection() const { return selection_; }        // +0x8BC (tools)
     i32 destination() const { return destination_; }    // +0x1444 (tools)
     i32 popupChoice() const { return popupChoice_; }    // +0x19C (tools)
-    core::Vec3 scroll() const { return {scrollX_, scrollY_, 0}; }  // +0x75C, +0x760 (tools)
+    Gear::Vec3 scroll() const { return {scrollX_, scrollY_, 0}; }  // +0x75C, +0x760 (tools)
     i32 shelter() const { return shelter_; }                         // +0x7B4 (tools)
     bool sewer(i32 level) const { return levels_[size_t(level)].sewer; }          // +0x1CC (tools)
     bool shelterFlag(i32 level) const { return levels_[size_t(level)].shelter; }  // +0x1D4 (tools)
@@ -293,7 +293,7 @@ private:
     bool bottomPress_ = false;                // +0x785: a press at the screen's bottom centre
     bool zonePressed_ = false;                // +0x786
     bool pressed_ = false;                    // +0x787: the touch pressed this frame
-    core::Vec3 pressAt_{};                    // +0x78C: the press's place (× 854, × 480)
+    Gear::Vec3 pressAt_{};                    // +0x78C: the press's place (× 854, × 480)
     f32 pressTime_ = 0;                       // +0x798
     f32 lastTap_ = 0;                         // +0x79C
     bool dragging_ = false;                   // +0x7A0
@@ -307,7 +307,7 @@ private:
     std::unique_ptr<HudElement> mask_;       // +0x7EC dps_macromap_mask
     std::unique_ptr<HudElement> black_;      // +0x7F0 dps_macromap_blackbackground
     u32 zone_ = 0x80;                         // +0x7F4: the travel's touch zone (0x80 none)
-    std::array<core::Vec3, kLevels> buttonAt_{};  // +0x7F8 + 8 × level: the sewer buttons' places
+    std::array<Gear::Vec3, kLevels> buttonAt_{};  // +0x7F8 + 8 × level: the sewer buttons' places
     std::unique_ptr<HudElement> popupEl_;    // +0x898 dps_macromap_popup
     std::unique_ptr<HudElement> content_;    // +0x89C dps_macromap_popup_content
     std::unique_ptr<HudElement> text_;       // +0x8A0 dps_macromap_text
@@ -325,10 +325,10 @@ private:
     OBJRef* manhole_ = nullptr;            // +0x8C4
 
     // +0x12C8 (30 × (x, y)), +0x13B8 (30 times), +0x1430: the drag's samples
-    std::array<core::Vec3, 30> samples_{};
+    std::array<Gear::Vec3, 30> samples_{};
     std::array<f32, 30> sampleTimes_{};
     i32 sampleCount_ = 0;
-    core::Vec3 velocity_{};                   // +0x1434: the inertia's
+    Gear::Vec3 velocity_{};                   // +0x1434: the inertia's
     bool inertia_ = false;                    // +0x1440
     i32 destination_ = -1;                    // +0x1444
     bool popupOpened_ = false;                // +0x1448 ([I] nothing reads it)

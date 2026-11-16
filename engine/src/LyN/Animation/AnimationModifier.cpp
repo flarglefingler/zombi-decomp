@@ -21,7 +21,7 @@ Modifier::Modifier(u32 fileKey, u32 objectKey, u32 flags,
 
 std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aniKey, u32 objectKey) {
     auto bytes = library.read(aniKey);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", aniKey));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", aniKey));
     const res::Resource ani(std::move(*bytes));
     ani.expectTag("ANI");
 
@@ -34,7 +34,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aniKey
         const u32 key = r.readU32();
         if (!key) continue;
         auto trl = library.read(key);
-        if (!trl) throw core::LoadError(core::format("%08X: its track list %08X isn't in the archives", aniKey, key));
+        if (!trl) throw Gear::LoadError(Gear::format("%08X: its track list %08X isn't in the archives", aniKey, key));
         a = std::make_shared<const anim::AnimationTrackList>(
             anim::AnimationTrackList::load(res::Resource(std::move(*trl))));
     }
@@ -58,10 +58,10 @@ void Modifier::enterWorld() {
     skeleton_ =
         owner() ? static_cast<skl::Modifier*>(owner()->modifierById(skl::kComponent, i32(defaultSkeleton_))) : nullptr;
     if (skeleton_ && !skeleton_->skeleton().edge()) skeleton_ = nullptr;
-    lastMb_ = core::Mat4{};  // +0x190 (DAT_00DB9218)
+    lastMb_ = Gear::Mat4{};  // +0x190 (DAT_00DB9218)
     for (Slot& s : slots_) s.time = 0.0f;  // 0x75B020 -> 0x7970C0
     current_ = 0;                          // +0x188 (and the events' +0x18C)
-    move_ = core::Mat4{};                  // +0x148
+    move_ = Gear::Mat4{};                  // +0x148
 }
 
 void Modifier::apply(f32) {
@@ -71,7 +71,7 @@ void Modifier::apply(f32) {
     const f32 dt = time_::TIME_GetDT();
     if (!skeleton_ || !slots_[current_].trl) return;
     const skl::Skeleton& skel = skeleton_->skeleton();
-    move_ = core::Mat4{};  // +0x148
+    move_ = Gear::Mat4{};  // +0x148
     f32 left = dt;
     bool done = false;
     while (!done) {
@@ -93,7 +93,7 @@ void Modifier::apply(f32) {
 
         // 0x6E9410 -> 0x6E3AA0 on the skeleton: past the end, the magic box alone (0x6E2C40, the
         // skeleton's joint 0); else the whole pose (0x6E2B90: a job of one leaf, run by 0x638D90)
-        core::Mat4 mb;
+        Gear::Mat4 mb;
         if (trl.hasAnimation()) {
             if (0.0f < left) {
                 mb = act::magicBoxSample(trl.animation(), *skel.edge(), s.time, 0);
@@ -102,7 +102,7 @@ void Modifier::apply(f32) {
                 std::vector<edge::Matrix> locals, owners;
                 edge::evaluate({}, std::span<const edge::Leaf>(&leaf, 1), *skel.edge(), skel.parents(), locals, owners);
                 if (locals.size() == skel.bones().size() && !locals.empty()) {
-                    std::vector<core::Mat4> l(locals.size()), o(owners.size());
+                    std::vector<Gear::Mat4> l(locals.size()), o(owners.size());
                     for (size_t j = 0; j < locals.size(); j++)
                         for (int i = 0; i < 16; i++) {
                             l[j].m[i] = locals[j][size_t(i)];
@@ -116,14 +116,14 @@ void Modifier::apply(f32) {
 
         // The move since the last sample: the new sample (+0x190) times the last one's inverse
         // (0x4B0A90, 0x4B0EE0), added to this frame's (0x4B0D20 on the 3x3, the translations summed)
-        const core::Mat4 inverse = mth::invertAffine(lastMb_);
+        const Gear::Mat4 inverse = mth::invertAffine(lastMb_);
         lastMb_ = mb;
-        const core::Mat4 delta = mth::mul(lastMb_, inverse);
+        const Gear::Mat4 delta = mth::mul(lastMb_, inverse);
         act::magicBoxCompose(move_, delta);
         done = left <= 1e-7f;  // DAT_00CA4674
         if (!done) {
             // The next track list (wrapping, the empty slots skipped) from its start
-            lastMb_ = core::Mat4{};
+            lastMb_ = Gear::Mat4{};
             current_++;
             while (current_ < 3 && !slots_[current_].trl) current_++;
             if (current_ == 3) {
@@ -139,13 +139,13 @@ void Modifier::apply(f32) {
     if ((flags_ & 0x30000) != 0 && dt != 0.0f) objectMove(move_);
 }
 
-void Modifier::objectMove(const core::Mat4& move) const {
+void Modifier::objectMove(const Gear::Mat4& move) const {
 #pragma clang fp contract(off)
     // 0x7F56F0. [I] The rotation (0x20000: the move's 3x3 into the block's second matrix) isn't
     // mirrored: no shipped .ani has it
     obj::GameObject* o = owner();
     if (!o || (flags_ & 0x10000) == 0) return;
-    core::Mat4 m;
+    Gear::Mat4 m;
     o->matrixGetM44(&m);
 
     // 0x479230: the move's translation through the object's axes; 0x498AD0: added to its position

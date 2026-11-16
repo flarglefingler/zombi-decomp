@@ -99,7 +99,7 @@ void AppInventory::screenKeys() {
     // 0x101FA990
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     PlayerManager* in = controller_;
-    core::Vec3 stick{};  // DAT_1039A3B0: (0, 0, 0)
+    Gear::Vec3 stick{};  // DAT_1039A3B0: (0, 0, 0)
 
     // (0x101F89A0: a loot container of type 6 (+0x9C8): the looting's)
     if (!inventory_ && player_ && player_->actor) inventory_ = player_->actor->inventory();  // +0x90C
@@ -317,7 +317,7 @@ void AppInventory::drop() {
     }
 }
 
-void AppInventory::lootKeys(core::Vec3& stick) {
+void AppInventory::lootKeys(Gear::Vec3& stick) {
     // 0x101FA990's loot side (looting, +0x9C5): with entries (+0x130), the stick (0x110) moves the
     // selection (+0x868) as the slots' does with the loot's timer (+0x86C), within the entries, onto
     // a held entry (any in a chest, 0x101F89A0); E (0x103) takes the selected entry: refused (the
@@ -359,7 +359,7 @@ void AppInventory::lootKeys(core::Vec3& stick) {
         return;
     }
 
-    const i32 placed = add(e.type, core::Mat4::identity(), e.count, e.countMax);  // 0x101F3720
+    const i32 placed = add(e.type, Gear::Mat4::identity(), e.count, e.countMax);  // 0x101F3720
     if (inventory_) inventory_->itemInstance(e.type, true);                      // 0x10249EC0(type, 1)
     dragCancel();
     if (c) {

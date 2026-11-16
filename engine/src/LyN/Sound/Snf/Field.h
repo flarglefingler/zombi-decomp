@@ -24,7 +24,7 @@ constexpr u32 kComponentSoundField = 23;
 // vertex indices the node covers (+0x2C: a u16 count and the indices; none when the count is 0) and up to
 // two children (+0x24, +0x28). The shape's inside test (0x852460) descends it to the few edges to test.
 struct BindTreeNode {
-    core::Vec3 min, max, center;
+    Gear::Vec3 min, max, center;
     std::vector<u16> vertices;
     std::shared_ptr<const BindTreeNode> child[2];
 };
@@ -52,18 +52,18 @@ struct SoundField {
         bool hasShape = false;
         u32 type = 0;             // m_loadedBindType
         u32 transitionFlag = 0;   // mu_TransitionFlag
-        std::vector<core::Vec3> vects;   // mu_VectCount x 2 points
+        std::vector<Gear::Vec3> vects;   // mu_VectCount x 2 points
         std::vector<f32> depths;         // tag 4 (+0x38): transition depth per quad corner
         std::vector<f32> angles;         // tag 5 (+0x40)
         std::vector<u32> curves;         // tag 6 (+0x18): optional per-side volume curves
-        core::Vec3 boxMin, boxMax, boxCenter;  // tag 7: bounding box (FUN_006DDF80 tests it in 2D)
+        Gear::Vec3 boxMin, boxMax, boxCenter;  // tag 7: bounding box (FUN_006DDF80 tests it in 2D)
         u32 aslotVersion = 0;     // 0x859860's u32 aslotVersion (6..9)
         f32 midFraction[2] = {0.5f, 0.5f};  // tag 9 (+0x48, +0x4C; 0x779210 gives 0.5): where the mid-line of a
                                   // type 6 / 7 shape starts on its two faces' sides
         // Derived at load (finishBindShape, bind_progress.cpp): what the exe computes once the shape is
         // read. vects[4], vects[5] of a type 6 / 7 shape are rewritten into its mid-line.
         f32 corner[4] = {0, 0, 0, 0};    // +0x50..+0x5C (types 6, 7): the progression at each face corner
-        core::Vec3 apex[6];              // type 7 +0x90..: per face the along-start, apex and along-end points
+        Gear::Vec3 apex[6];              // type 7 +0x90..: per face the along-start, apex and along-end points
 
         // Type 4 (a perimeter): the polygon is the first `count` of the vects (the loader reads 2 x count points
         // and keeps them all), tag 1's bind-space tree (+0x88) and the ring of records (+0x90.., the cursor at
@@ -90,7 +90,7 @@ struct SoundField {
     Layer layers[2];
     u32 meshKey = 0;  // the area mesh (.geo)
     f32 matrix[16] = {};
-    core::Vec3 offset;
+    Gear::Vec3 offset;
     u32 banks[2] = {};  // [0] ambience bank (.snk of sets), [1] mix bank (.snk of .smx)
     f32 activatorZ = 0;  // +0xA3 (not identified)
     u32 flags = 0;  // m_snfFlags: bit 1 stops the ambience outside every area

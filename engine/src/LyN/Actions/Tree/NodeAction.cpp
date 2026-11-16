@@ -242,7 +242,7 @@ f32 NodeAction::goForward(f32 dt, u32 goFlags) {
     // the blend goes forward with the rest instead. The magic box: each advance of an item composed
     // in (a finished action leaves the identity). (The weight visitor it then runs, 0xC9DC70, isn't
     // mirrored: the next apply's weights pass hands the same shares before anything reads them.)
-    mb = core::Mat4{};
+    mb = Gear::Mat4{};
     if (frozenFor(goFlags) || curItem == 0xFF) return 0.0f;
     Node* oldFather = father;
     const f32 k = speed;
@@ -281,7 +281,7 @@ f32 NodeAction::goForward(f32 dt, u32 goFlags) {
 
 f32 NodeAction::goForwardRatio(f32 dRatio, u32 goFlags) {
     // 0x77B760
-    mb = core::Mat4{};
+    mb = Gear::Mat4{};
     if (frozenFor(goFlags) || curItem == 0xFF) return 0.0f;
     Node* oldFather = father;
     f32 c = dRatio;

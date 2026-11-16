@@ -15,7 +15,7 @@ namespace rabbids {
 namespace {
 // A point as the DLL makes a fresh one (0x100A6C30, the request's local_80): zero but the up's
 // +0x10 (1) and "rides no actor" (+0x34, 1)
-navigation::PathPoint freshPoint(core::Vec3 pos) {
+navigation::PathPoint freshPoint(Gear::Vec3 pos) {
     navigation::PathPoint p;
     p.pos = pos;
     p.up = {0, 1, 0};
@@ -29,7 +29,7 @@ navigation::PathPoint freshPoint(core::Vec3 pos) {
     return p;
 }
 
-bool same(core::Vec3 a, core::Vec3 b, f32 e) {
+bool same(Gear::Vec3 a, Gear::Vec3 b, f32 e) {
     return std::fabs(a.x - b.x) <= e && std::fabs(a.y - b.y) <= e && std::fabs(a.z - b.z) <= e;
 }
 }  // namespace
@@ -95,15 +95,15 @@ void BehaviourPathMove::request() {
     Actor& a = actor();
     work_.reset();
     work_.merge(command_);
-    const core::Vec3 start = a.object->posGet();
+    const Gear::Vec3 start = a.object->posGet();
     request_.start = start;  // +0x1A4
     if (command_.targetType == 3) {
         // The command resolved from the actor (0x1025A5E0: its position, sight, eye and look,
         // its maximum speed); an entity that is a playable actor would give its approach point
         // (vt+0x1C8, 0x100DF400): its position, or near its ladder's ends while on one ([I] the
         // ladder case isn't mirrored, so the point is the position and nothing changes)
-        const core::Vec3 sight = a.object->sightGet();
-        const core::Vec3 look = a.puppet() ? a.puppet()->look() : sight;
+        const Gear::Vec3 sight = a.object->sightGet();
+        const Gear::Vec3 look = a.puppet() ? a.puppet()->look() : sight;
         work_.resolve(start, sight, a.eye(), look, a.maxSpeed());
     }
 
@@ -219,9 +219,9 @@ void BehaviourPathMove::turnStart() {
     // on the spot (crossing state 2)
 #pragma clang fp contract(off)
     Actor& a = actor();
-    const core::Vec3 pos = a.object->posGet();
+    const Gear::Vec3 pos = a.object->posGet();
     const f32 dx = w_.x - pos.x, dy = w_.y - pos.y;
-    core::Vec3 dir{dx, dy, 0.0f};
+    Gear::Vec3 dir{dx, dy, 0.0f};
 
     if (0.0001f < std::fabs(dx) || 0.0001f < std::fabs(dy)) {
         const f32 len = std::sqrt(dx * dx + dy * dy);
@@ -236,7 +236,7 @@ void BehaviourPathMove::turnStart() {
         turnScale_ = 0.0f;
     }
 
-    const core::Vec3 v = a.velocity();  // vt+0x70
+    const Gear::Vec3 v = a.velocity();  // vt+0x70
     if (!(dir.y * v.y + v.x * dir.x + v.z * dir.z < 0.3f)) return;
     crossing_ = 2;
     i32 generic = 0x6000000;
@@ -311,10 +311,10 @@ void BehaviourPathMove::command() {
     Actor& a = actor();
     work_.reset();
     work_.merge(command_);
-    const core::Vec3 pos = a.object->posGet();
-    const core::Vec3 sight = a.object->sightGet();
+    const Gear::Vec3 pos = a.object->posGet();
+    const Gear::Vec3 sight = a.object->sightGet();
     if (command_.targetType == 3) {
-        const core::Vec3 look = a.puppet() ? a.puppet()->look() : sight;
+        const Gear::Vec3 look = a.puppet() ? a.puppet()->look() : sight;
         work_.resolve(pos, sight, a.eye(), look, a.maxSpeed());
     }
 
@@ -322,7 +322,7 @@ void BehaviourPathMove::command() {
         // No more points: straight at the entity, facing it with m_IsAlwaysLookingAtTarget
         w_ = command_.targetPosition();
         if (a.alwaysLookingAtTarget()) {
-            core::Vec3 d{w_.x - pos.x, w_.y - pos.y, w_.z - pos.z};
+            Gear::Vec3 d{w_.x - pos.x, w_.y - pos.y, w_.z - pos.z};
             if (std::fabs(d.x) <= 0.0001f && std::fabs(d.y) <= 0.0001f && std::fabs(d.z) <= 0.0001f) d = sight;
             const f32 inv = 1.0f / std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
             work_.sight.direction({inv * d.x, inv * d.y, inv * d.z});
@@ -342,20 +342,20 @@ void BehaviourPathMove::command() {
             // 0x100A8BA0: a NET action's MagicBox end offsets the target while its
             // entry/exit animation moves the actor. Steps 1/2 back away from the
             // link; the other steps back along the incoming waypoint segment.
-            core::Vec3 final{};
+            Gear::Vec3 final{};
             if (BaseEnemy_Puppet* p = puppet()) {
                 if (MDF* kit = p->actions().kit()) g_AIFunctionTable->ACT_MBFinalPosGet(kit, netAction_, 0, &final);
             }
 
             if (linkStep_ == 1 || linkStep_ == 2) {
-                const core::Vec3 dir = linkDir();  // 0x100A75A0
+                const Gear::Vec3 dir = linkDir();  // 0x100A75A0
                 w_ = {w_.x - dir.x * final.y, w_.y - dir.y * final.y, w_.z - dir.z * final.y};
             } else {
-                const core::Vec3 back{p0_.x - w_.x, p0_.y - w_.y, p0_.z - w_.z};
+                const Gear::Vec3 back{p0_.x - w_.x, p0_.y - w_.y, p0_.z - w_.z};
                 const f32 length = std::sqrt(back.x * back.x + back.y * back.y + back.z * back.z);
                 if (length > 0.0001f) {
-                    const core::Vec3 dir{back.x / length, back.y / length, back.z / length};
-                    const core::Vec3 fromNode{pos.x - w_.x, pos.y - w_.y, pos.z - w_.z};
+                    const Gear::Vec3 dir{back.x / length, back.y / length, back.z / length};
+                    const Gear::Vec3 fromNode{pos.x - w_.x, pos.y - w_.y, pos.z - w_.z};
                     const f32 projected = std::fmax(0.0f, fromNode.x * dir.x + fromNode.y * dir.y + fromNode.z * dir.z);
                     const f32 limit = linkType_ == 0x20 ? final.z : final.y;
                     const f32 distance = std::fmin(std::fmin(limit, projected), length);  // 0x100A68A0
@@ -377,22 +377,22 @@ void BehaviourPathMove::command() {
         work_.goToValue(w_, radius, arrive);  // 0x1025A460
 
         // The sight: halfway between the way in and the way out (0x10300CA0)
-        core::Vec3 in{w_.x - p0_.x, w_.y - p0_.y, w_.z - p0_.z};
+        Gear::Vec3 in{w_.x - p0_.x, w_.y - p0_.y, w_.z - p0_.z};
         if (std::fabs(in.x) <= 0.0001f && std::fabs(in.y) <= 0.0001f && std::fabs(in.z) <= 0.0001f) in = sight;
         f32 k = 1.0f / std::sqrt(in.y * in.y + in.x * in.x + in.z * in.z);
         in = {in.x * k, in.y * k, in.z * k};
-        core::Vec3 out{n_.x - w_.x, n_.y - w_.y, n_.z - w_.z};
+        Gear::Vec3 out{n_.x - w_.x, n_.y - w_.y, n_.z - w_.z};
         if (std::fabs(out.x) <= 0.0001f && std::fabs(out.y) <= 0.0001f && std::fabs(out.z) <= 0.0001f) out = in;
         k = 1.0f / std::sqrt(out.y * out.y + out.x * out.x + out.z * out.z);
         out = {out.x * k, out.y * k, out.z * k};
-        core::Vec3 s = vecSlerp(in, out, 0.5f, true);
-        core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
+        Gear::Vec3 s = vecSlerp(in, out, 0.5f, true);
+        Gear::Vec3 up{0, 0, 1};  // DAT_1035C0E8
 
         if (crossing_ == 4 && netNodes_.size() >= 2) {
             // 0x100A8BA0: wall and ladder NETs exchange which axis follows the incoming
             // segment. The direction bit was set by the entry leg (0x100A84D1 / 0x100A84E9).
             const bool ascending = netNodes_[1]->posGet().z > netNodes_[0]->posGet().z;
-            const core::Vec3 planar = netDirection_;
+            const Gear::Vec3 planar = netDirection_;
             if (linkType_ == 0x10) {
                 s = in;
                 up = planar * (ascending ? -1.0f : 1.0f);
@@ -403,11 +403,11 @@ void BehaviourPathMove::command() {
             }
         } else if (cur_.isLink == 1) {
             // At a link's start: along the link, in the plane (0x100A75A0)
-            const core::Vec3 d = linkDir();
+            const Gear::Vec3 d = linkDir();
             s = {d.x, d.y, 0.0f};
         } else if (a.alwaysLookingAtTarget() && command_.targetType == 3) {
             if (const Entity* e = command_.targetEntity()) {
-                const core::Vec3 ep = e->object->posGet();
+                const Gear::Vec3 ep = e->object->posGet();
                 const f32 x = ep.x - pos.x, y = ep.y - pos.y, z = ep.z - pos.z;
                 if (0.0001f < std::fabs(x) || 0.0001f < std::fabs(y) || 0.0001f < std::fabs(z)) {
                     const f32 inv = 1.0f / std::sqrt(y * y + x * x + z * z);
@@ -426,12 +426,12 @@ void BehaviourPathMove::command() {
     // The side of the way the actor is on: +0x194 (the command's +0xC4, the obstacle avoidance's
     // k) = ± half its distance to the line through the two waypoints, at most 1, positive on its
     // right (its X)
-    const core::Vec3 c = projectOnLine(pos, p0_, w_);  // 0x10300F50
-    const core::Vec3 d{pos.x - c.x, pos.y - c.y, pos.z - c.z};
+    const Gear::Vec3 c = projectOnLine(pos, p0_, w_);  // 0x10300F50
+    const Gear::Vec3 d{pos.x - c.x, pos.y - c.y, pos.z - c.z};
     f32 k = std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z) * 0.5f;
 
     if (1.0f - k < 0.0f) k = 1.0f;
-    const core::Vec3 x = a.object->xAxisGet();  // vt+0x24
+    const Gear::Vec3 x = a.object->xAxisGet();  // vt+0x24
     work_.fC4 = x.y * d.y + d.x * x.x + x.z * d.z < 0.0f ? k * -1.0f : k * 1.0f;
 }
 
@@ -453,7 +453,7 @@ void BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
         }
 
         const f32 r = work_.radius();
-        const core::Vec3 up = crossing_ != 4 ? core::Vec3{0, 0, 1} : core::Vec3{};
+        const Gear::Vec3 up = crossing_ != 4 ? Gear::Vec3{0, 0, 1} : Gear::Vec3{};
         bool reached = a.reachedOnPath(p0_, w_, atLink_ ? w_ : n_, up, r);  // 0x102564B0
 
         // At a link's start, also facing the way of the command's sight within 0.5° (vt+0xEC,
@@ -472,19 +472,19 @@ void BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
 
             // A partial path's end: failed when the target is on the navmesh; within 1.5 m of it,
             // the last stretch straight
-            const core::Vec3 t = work_.targetPosition();
+            const Gear::Vec3 t = work_.targetPosition();
             navigation::ProjectionRequest pr;  // 0x100A6BC0
             pr.pos = t;
             pr.surface = -1;
             pr.layer = request_.layer;
             pr.areaMask = request_.areaMask;
-            core::Vec3 on{};
+            Gear::Vec3 on{};
             if (path_ && path_->project(&pr, &on) && same(on, t, 0.0001f)) {
                 state_ = 2;
                 return;
             }
 
-            const core::Vec3 pos = a.object->posGet();
+            const Gear::Vec3 pos = a.object->posGet();
             const f32 dx = t.x - pos.x;
             const f32 x2 = dx * dx;
 
@@ -533,8 +533,8 @@ void BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
         return;
     }
 
-    const core::Vec3 t = command_.targetPosition();
-    const core::Vec3 pp = p->position();
+    const Gear::Vec3 t = command_.targetPosition();
+    const Gear::Vec3 pp = p->position();
     const f32 dist = std::sqrt((t.y - pp.y) * (t.y - pp.y) + (t.x - pp.x) * (t.x - pp.x));
     const f32 my = t.y - request_.dest.y, mxd = t.x - request_.dest.x;
     const f32 moved = std::sqrt(my * my + mxd * mxd);

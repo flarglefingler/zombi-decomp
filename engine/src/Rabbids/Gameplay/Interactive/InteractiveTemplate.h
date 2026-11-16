@@ -63,11 +63,11 @@ public:
     virtual f32 holdTime() const { return 1.0f; }
 
     // +0x6C: the interaction's direction; +0x70: the template's point T
-    virtual const core::Vec3& direction() const = 0;
-    virtual const core::Vec3& point() const = 0;
+    virtual const Gear::Vec3& direction() const = 0;
+    virtual const Gear::Vec3& point() const = 0;
 
     // +0x74 / +0x78: an aim box (none here) and whether it shrinks with the distance
-    virtual bool aimBox(core::Vec3* lo, core::Vec3* hi) const { return false; }
+    virtual bool aimBox(Gear::Vec3* lo, Gear::Vec3* hi) const { return false; }
     virtual bool aimBoxShrinks() const { return true; }
 
     // +0x7C range (m), +0x80 cone (deg, half used), +0x84 allowed sight angle (deg), +0x88 allowed
@@ -174,7 +174,7 @@ public:
         i32 modeDefault = 0;          // +0x48 m_CameraModeDefault
         i32 actionDefault = 0;        // +0x4C m_CameraActionDefault (a body's container in water writes 0x2C0)
         bool pivotDefault = false;    // +0x50 m_CameraPivotDefault
-        core::Vec3 pivotDefaultOffset;  // +0x54 m_CameraPivotDefaultOffset
+        Gear::Vec3 pivotDefaultOffset;  // +0x54 m_CameraPivotDefaultOffset
         f32 blendInDefault = 0;       // +0x60 m_CameraBlendInTimeDefault
         f32 blendOutDefault = 0;      // +0x64 m_CameraBlendOutTimeDefault
         bool collisionDefault = true; // +0x68 m_CameraCollisionDefault

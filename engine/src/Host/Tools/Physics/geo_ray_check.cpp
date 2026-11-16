@@ -113,11 +113,11 @@ int geoRayCheck(const char* file) {
             const u32 cachedTriangle = u32(std::stoul(t[i++]));
 
             i++;  // |
-            const core::Vec3 vector{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])};
+            const Gear::Vec3 vector{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])};
             i += 4;
-            const core::Vec3 origin{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])};
+            const Gear::Vec3 origin{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])};
             i += 4;
-            const core::Vec3 direction{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])};
+            const Gear::Vec3 direction{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])};
             i += 4;
             mth::TrMatrix matrix;
             for (int k = 0; k < 16; k++) matrix.m[k] = asFloat(t[i++]);

@@ -54,9 +54,9 @@ public:
     explicit Reader(std::span<const u8> data) : data_(data) {}
 
     u8 readU8() { return *take(1); }
-    u16 readU16() { return core::readU16(take(2)); }
-    u32 readU32() { return core::readU32(take(4)); }
-    f32 readF32() { return core::readF32(take(4)); }
+    u16 readU16() { return Gear::readU16(take(2)); }
+    u32 readU32() { return Gear::readU32(take(4)); }
+    f32 readF32() { return Gear::readF32(take(4)); }
     std::string readString();  // u32 length + bytes, cut at the first NUL
     std::string readFixedString(size_t size);
     void skip(size_t n) { take(n); }

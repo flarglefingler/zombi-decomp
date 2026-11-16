@@ -102,7 +102,7 @@ OBJRef* CharacterVFX::rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse) {
     OBJRef* ref = ai.OBJ_ObjRefGet(fx);
     link = i32(ai.TBL_LinkCreate(table_, i64(u64(bone)), fx));
     if (reverse && link != -1) {
-        core::Mat4 offset = core::Mat4::identity();
+        Gear::Mat4 offset = Gear::Mat4::identity();
         offset.m[5] = -1.0f;
         offset.m[10] = -1.0f;
         ai.TBL_LinkOffsetSet(table_, link, &offset);
@@ -127,7 +127,7 @@ OBJRef* CharacterVFX::curtainFxSpawn(u32 key, u32 bone, i32& link, bool reverse)
     if (SFX_ParticuleAutoDestroy* sfx = instanceOf<SFX_ParticuleAutoDestroy>(fx)) sfx->canBeDestroyedSet(false, false);
     link = i32(ai.TBL_LinkCreate(table_, i64(u64(bone)), fx));
     if (reverse) {
-        core::Mat4 offset = core::Mat4::identity();
+        Gear::Mat4 offset = Gear::Mat4::identity();
         offset.m[5] = -1.0f;
         offset.m[10] = -1.0f;
         ai.TBL_LinkOffsetSet(table_, link, &offset);
@@ -239,7 +239,7 @@ void CharacterVFX::rainUpdate(f32 dt) {
         req.pos = puppet_->object->posGet();
         req.surface = -1;
         req.layer = 5;
-        core::Vec3 projected;
+        Gear::Vec3 projected;
         if (path->project(&req, &projected)) {
             const f32 x = projected.x - req.pos.x, y = projected.y - req.pos.y;
             exposed = x * x + y * y < 0.05f;
@@ -345,7 +345,7 @@ void CharacterVFX::clear(bool start) {
     }
 }
 
-bool CharacterVFX::projectileStick(OBJRef* projectile, u32 bone, core::Vec3 hit, bool cut) {
+bool CharacterVFX::projectileStick(OBJRef* projectile, u32 bone, Gear::Vec3 hit, bool cut) {
     // 0x10269250. The arrow is pushed into the surface and placed between the bone's horizon
     // projection and the hit; the factors differ for limbs, torso and head. Its world transform
     // is then made relative to that bone so the table link follows animation and ragdoll motion.
@@ -354,22 +354,22 @@ bool CharacterVFX::projectileStick(OBJRef* projectile, u32 bone, core::Vec3 hit,
     if (!puppet_ || !skeleton_ || !table_ || !bone || !ai.SKL_BoneExists(skeleton_, i64(u64(bone)))) return false;
     OBJ* bolt = ai.SCR_ObjRefResolve(projectile);
     if (!bolt) return false;
-    core::Mat4 boneMatrix;
+    Gear::Mat4 boneMatrix;
     ai.SKL_GlobalGet(skeleton_, i64(u64(bone)), &boneMatrix);
-    const core::Vec3 origin{boneMatrix.m[12], boneMatrix.m[13], boneMatrix.m[14]};
-    core::Vec3 pos = origin;
+    const Gear::Vec3 origin{boneMatrix.m[12], boneMatrix.m[13], boneMatrix.m[14]};
+    Gear::Vec3 pos = origin;
 
     // 0x10269250: Neck uses the bone origin directly; the other bones project the hit.
     if (bone != 0x8023796Du) {
-        core::Vec3 horizon;
+        Gear::Vec3 horizon;
         ai.SKL_GlobalHorizonGet(skeleton_, i64(u64(bone)), &horizon);
-        const core::Vec3 delta{hit.x - origin.x, hit.y - origin.y, hit.z - origin.z};
+        const Gear::Vec3 delta{hit.x - origin.x, hit.y - origin.y, hit.z - origin.z};
         const f32 along = horizon.x * delta.x + horizon.y * delta.y + horizon.z * delta.z;
-        const core::Vec3 projected{origin.x + horizon.x * along, origin.y + horizon.y * along,
+        const Gear::Vec3 projected{origin.x + horizon.x * along, origin.y + horizon.y * along,
                                    origin.z + horizon.z * along};
-        const core::Vec3 sight = bolt->sightGet();
+        const Gear::Vec3 sight = bolt->sightGet();
         const f32 back = -(delta.x * sight.x + delta.y * sight.y + delta.z * sight.z);
-        const core::Vec3 plane{hit.x + sight.x * back, hit.y + sight.y * back, hit.z + sight.z * back};
+        const Gear::Vec3 plane{hit.x + sight.x * back, hit.y + sight.y * back, hit.z + sight.z * back};
         f32 projectedWeight = 0.55f, hitWeight = 0.45f, tip = 0.1f;
 
         // 0x1026946F / 0x10269533 / 0x102694D6: limb, shoulder and torso groups.
@@ -402,19 +402,19 @@ bool CharacterVFX::projectileStick(OBJRef* projectile, u32 bone, core::Vec3 hit,
     ai.OBJ_PosSetCut(bolt, &pos);
     const i64 link = ai.TBL_LinkCreate(table_, i64(u64(bone)), bolt);
     if (link == -1) return false;
-    core::Mat4 world;
+    Gear::Mat4 world;
     bolt->matrixGetM44(&world);
     if (cut) {
         // 0x102696BF–0x10269771: the first three floats of SKL_LocalGet are the local X axis,
         // transformed by the global bone rotation for the extra 0.23 m displacement.
-        core::Mat4 local;
+        Gear::Mat4 local;
         ai.SKL_LocalGet(skeleton_, i64(u64(bone)), &local);
         for (int row = 0; row < 3; ++row)
             world.m[12 + row] -= 0.23f * (local.m[1] * boneMatrix.m[4 + row] + local.m[0] * boneMatrix.m[row] +
                                           local.m[2] * boneMatrix.m[8 + row]);
     }
 
-    const core::Mat4 offset = mulRows(world, inverseRows(boneMatrix));
+    const Gear::Mat4 offset = mulRows(world, inverseRows(boneMatrix));
     ai.TBL_LinkOffsetSet(table_, link, &offset);
     stuckProjectiles_.push_back({projectile, link, bone});
     return true;
@@ -467,7 +467,7 @@ void CharacterVFX::shrink() {
     // matrix: its rotation rows scaled, its translation kept
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (u32 bone : cut_) {
-        core::Mat4 m;
+        Gear::Mat4 m;
         ai.SKL_LocalGet(skeleton_, i64(u64(bone)), &m);
         for (int r = 0; r < 3; r++)
             for (int c = 0; c < 3; c++) m.m[4 * r + c] = 0.01f * m.m[4 * r + c];

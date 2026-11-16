@@ -45,7 +45,7 @@ public:
     void update(f32 dt) override;
 
     // vt+0xFC: [I] not traced; the object's sight
-    core::Vec3 look() override { return sight(); }
+    Gear::Vec3 look() override { return sight(); }
 
     // vt+0x84 (0x1005CDA0): the weapon, its other puppet, idle effects and cartridges.
     void controlSet(bool apply, bool render) override;
@@ -147,7 +147,7 @@ public:
 private:
     struct IdleEffect {
         u32 objectTemplate = 0;
-        core::Vec3 offset{};
+        Gear::Vec3 offset{};
         OBJRef* instance = nullptr;
     };
 

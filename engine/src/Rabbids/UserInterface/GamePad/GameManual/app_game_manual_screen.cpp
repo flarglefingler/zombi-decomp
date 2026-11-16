@@ -114,7 +114,7 @@ void APPGameManual::pointerSend() const {
     // on 854 × 480 (0x101CF1A0 / 0x101CF200 with 1), from the centre
     f32 x = 0, y = 0;
     if (controller_ && (controller_->touchFlags() & 0x10)) {
-        const core::Vec3 p = controller_->touchPosition();
+        const Gear::Vec3 p = controller_->touchPosition();
         x = p.x;
         y = p.y;
     }

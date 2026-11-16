@@ -78,10 +78,10 @@ void PlayableActor::runCollision() {
     }
 
     if (wallBumped_) return;
-    core::Vec3 normal, point;
+    Gear::Vec3 normal, point;
     ai.DYN_ReportGetV(dyn, 0, kWallReport, kReportNormal, &normal);
     ai.DYN_ReportGetV(dyn, 0, kWallReport, kReportPoint, &point);
-    const core::Vec3 s = first->sight();
+    const Gear::Vec3 s = first->sight();
     const f32 facing = (normal.x * s.x + normal.y * s.y) + normal.z * s.z;
     if (!(facing < -0.95f)) return;
     if (!(0.3f < point.z - first->position().z)) return;
@@ -97,8 +97,8 @@ void PlayableActor::enemyAttackFeedback(const Entity& enemy) {
     // m_Stimuli_EnemyAttackFeedbackDistance (+0x8D4) to the actor's (3D, squared)
 #pragma clang fp contract(off)
     if (anxious_) return;
-    const core::Vec3 e = enemy.object->posGet();  // its object's vt+0x18
-    const core::Vec3 a = object->posGet();
+    const Gear::Vec3 e = enemy.object->posGet();  // its object's vt+0x18
+    const Gear::Vec3 a = object->posGet();
     const f32 dx = a.x - e.x, dy = a.y - e.y, dz = a.z - e.z;
 
     if (dy * dy + dx * dx + dz * dz < m_Stimuli_EnemyAttackFeedbackDistance * m_Stimuli_EnemyAttackFeedbackDistance)

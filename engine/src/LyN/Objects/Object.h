@@ -34,10 +34,10 @@ constexpr u32 kComponentZone = 19;  // reference role: .zde zone (Zones/Zone.h)
 struct Transform {
     f32 transform[16];  // _data.getTransform(): rows are local axes including scale
     f32 rotation[16];  // _data.getRotation(): same without scale
-    core::Vec3 translation;  // _data.getTranslation()
+    Gear::Vec3 translation;  // _data.getTranslation()
     u32 flags = 0;  // +0x8C: 1 when scaled
 
-    core::Mat4 matrix() const { return core::Mat4::fromRowAxes(transform, translation); }
+    Gear::Mat4 matrix() const { return Gear::Mat4::fromRowAxes(transform, translation); }
 };
 
 struct Object {

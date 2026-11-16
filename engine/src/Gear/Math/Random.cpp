@@ -2,7 +2,7 @@
 
 #include "Gear/Math/CrtRand.h"
 
-namespace core {
+namespace Gear {
 
 namespace {
 Rand17 generator;  // DAT_00D91CC0
@@ -38,4 +38,4 @@ Rand16x4& rand16x4() {
     return lanes;
 }
 
-}  // namespace core
+}  // namespace Gear

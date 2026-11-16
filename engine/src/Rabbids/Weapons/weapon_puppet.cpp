@@ -83,9 +83,9 @@ void Weapon_Puppet::muzzleFlash(u32 muzzleBone, i32 weaponType) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     OBJ* tpl = g_ai_EngineInterface->objectGet(m_VFX_MuzzleFlash);
     if (!tpl) return;
-    core::Vec3 pos = object->posGet();
+    Gear::Vec3 pos = object->posGet();
     if (skeleton_) ai.SKL_GlobalTranslationGet(skeleton_, i64(i32(muzzleBone)), &pos);
-    const core::Vec3 sight = object->sightGet();
+    const Gear::Vec3 sight = object->sightGet();
     if (weaponType == 0xE) {
         pos.x += sight.x * 0.15f;
         pos.y += sight.y * 0.15f;
@@ -93,7 +93,7 @@ void Weapon_Puppet::muzzleFlash(u32 muzzleBone, i32 weaponType) {
     }
 
     if (OBJ* fx = ai.OBJ_DuplicatePosSet(tpl, &pos)) {
-        const core::Vec3 banking = object->bankingGet();
+        const Gear::Vec3 banking = object->bankingGet();
         fx->sightBankingSet(&sight, &banking);
 
         // PAR_ResetOldMatrix (AI table 1207): a fresh PAR instance starts with this matrix.
@@ -109,17 +109,17 @@ void Weapon_Puppet::casingEject(u32 ejectBone, i32 weaponType) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     OBJ* tpl = g_ai_EngineInterface->objectGet(m_Cartridge_VFX_Template);
     if (!tpl) return;
-    core::Vec3 pos = object->posGet();
+    Gear::Vec3 pos = object->posGet();
     if (skeleton_) ai.SKL_GlobalTranslationGet(skeleton_, i64(i32(ejectBone)), &pos);
     OBJ* fx = ai.OBJ_DuplicatePosSet(tpl, &pos);
     if (!fx) return;
-    core::Vec3 sight = object->sightGet();
-    const core::Vec3 banking = object->bankingGet();
+    Gear::Vec3 sight = object->sightGet();
+    const Gear::Vec3 banking = object->bankingGet();
     const f32 angle = weaponType == 0x10 ? -1.04719758f : weaponType == 2 ? -0.52359879f : 0.0f;
 
     if (angle != 0.0f) {
-        const f32 c = std::cos(angle), s = std::sin(angle), d = core::dot(banking, sight);
-        const core::Vec3 cross = core::cross(banking, sight);
+        const f32 c = std::cos(angle), s = std::sin(angle), d = Gear::dot(banking, sight);
+        const Gear::Vec3 cross = Gear::cross(banking, sight);
         sight = {sight.x * c + cross.x * s + banking.x * d * (1.0f - c),
                  sight.y * c + cross.y * s + banking.y * d * (1.0f - c),
                  sight.z * c + cross.z * s + banking.z * d * (1.0f - c)};

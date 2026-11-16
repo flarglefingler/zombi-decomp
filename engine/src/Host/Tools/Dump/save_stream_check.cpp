@@ -62,7 +62,7 @@ int saveStreamCheck() {
         field(value, 12).children.push_back(service.construct(2));
         set(field(field(value, 12).children[0], 21), 99);
         const auto bytes = service.write(value, 1, 1, 0xFF);
-        require(core::readU32(bytes.data() + 4) == 0x420, "class descriptor");
+        require(Gear::readU32(bytes.data() + 4) == 0x420, "class descriptor");
         Node stream = reflx::streamRead(bytes);
         require(stream.children.front().hash == 13 && stream.children.back().hash == 10,
                 "reverse field registration order");
@@ -71,8 +71,8 @@ int saveStreamCheck() {
 
         Node restored = service.construct(1);
         service.read(bytes, restored, 0xFF);
-        require(core::readU32(field(restored, 10).value.data()) == 42, "scalar round trip");
-        require(core::readU32(field(field(restored, 12).children[0], 21).value.data()) == 99,
+        require(Gear::readU32(field(restored, 10).value.data()) == 42, "scalar round trip");
+        require(Gear::readU32(field(field(restored, 12).children[0], 21).value.data()) == 99,
                 "nested vector round trip");
 
         // 0xBB2200: fixed arrays preserve their suffix or skip surplus elements.
@@ -86,19 +86,19 @@ int saveStreamCheck() {
         service.read(reflx::streamWrite(partial), restored, 0xFF);
         require(field(restored, 11).value == std::vector<u8>({8, 0, 0, 0, 9, 0, 0, 0, 10, 0, 0, 0}),
                 "long fixed array must ignore surplus values");
-        require(core::readU32(field(restored, 10).value.data()) == 42, "absent field must survive");
+        require(Gear::readU32(field(restored, 10).value.data()) == 42, "absent field must survive");
 
         // 0xBB2570: equal vector length reads existing elements. A length change
         // reconstructs all elements, then reads the fields present in the stream.
         partial.children = {field(stream, 12)};
         partial.children[0].children[0].children.clear();
         service.read(reflx::streamWrite(partial), restored, 0xFF);
-        require(core::readU32(field(field(restored, 12).children[0], 21).value.data()) == 99,
+        require(Gear::readU32(field(field(restored, 12).children[0], 21).value.data()) == 99,
                 "same-sized vector must preserve absent members");
         partial.children[0].children.push_back(partial.children[0].children.front());
         service.read(reflx::streamWrite(partial), restored, 0xFF);
         for (auto& element : field(restored, 12).children)
-            require(core::readU32(field(element, 21).value.data()) == 0xFFFFFFFF,
+            require(Gear::readU32(field(element, 21).value.data()) == 0xFFFFFFFF,
                     "resized vector must run element constructors");
 
         auto truncated = bytes;

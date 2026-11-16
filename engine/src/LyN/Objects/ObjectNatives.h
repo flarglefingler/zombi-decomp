@@ -19,7 +19,7 @@ void OBJ_ApplyRankSet(OBJ* object, i64 rank);                  // 0x6CC9B0
 i64 OBJ_CustomBitsGet(OBJ* object);                            // 0x6CDA30: +0x20
 void OBJ_CustomBitsSet(OBJ* object, i64 set, i64 clear);       // 1074, 0x6CDBA0: +0x20 |= set, &= ~clear
 i64 OBJ_IsRender(OBJ* object);                                 // 0x6CF070: control +0x14 & 0x40
-void OBJ_OldPosGet(OBJ* object, core::Vec3* out);              // 0x6CFFB0: the old transform's position
+void OBJ_OldPosGet(OBJ* object, Gear::Vec3* out);              // 0x6CFFB0: the old transform's position
 void MDF_ControlApplySet(MDF* modifier, i64 apply);            // 0x752A30: apply flag 2
 void MDF_ControlRenderSet(MDF* modifier, i64 render);          // 653, 0x752BE0: render flag 8
 i64 MDF_IsApply(MDF* modifier);                                // 661, 0x7536E0: +0xC & 2
@@ -29,7 +29,7 @@ i64 OBJ_IsDying(OBJ* object);                                  // 1098, 0x6CEED0
 
 // 1118 (0x6D0510): the transform's position (+0x80, after 0x62F340 when the block is out of date),
 // as OBJ::posGet (vt+0x18) reads it
-void OBJ_PosGet(OBJ* object, core::Vec3* out);
+void OBJ_PosGet(OBJ* object, Gear::Vec3* out);
 void OBJ_ControlOldPosSet(OBJ* object, i64 on);               // 1068, 0x6CD5D0: control bit 0x100
 void OBJ_ControlSet(OBJ* object, i64 set, i64 clear);          // 1070, 0x6CD790
 OBJRef* OBJ_ObjRefGet(OBJ* object);                         // 1115, 0x6541B0: +0x5C
@@ -40,13 +40,13 @@ void OBJ_RenderRankSet(OBJ* object, i64 rank);                 // 1126, 0x6D0DF0
 
 // 1119 / 1154 / 1061 (0x6D05C0 / 0x6D3180 / 0x6CD120): the initial transform's (zd_OBJ_GetInitTransform,
 // 0x633B70) position (+0x80), sight (+0x50) and banking (+0x60)
-void OBJ_PosInitGet(OBJ* object, core::Vec3* out);
-void OBJ_SightInitGet(OBJ* object, core::Vec3* out);
+void OBJ_PosInitGet(OBJ* object, Gear::Vec3* out);
+void OBJ_SightInitGet(OBJ* object, Gear::Vec3* out);
 
 // 1153 (0x6D30D0): the transform's sight (+0x50, after 0x62F340 when the block is out of date, +0x18
 // & 0x8000000), as OBJ::sightGet (vt+0x2C) reads it
-void OBJ_SightGet(OBJ* object, core::Vec3* out);
-void OBJ_BankingInitGet(OBJ* object, core::Vec3* out);
+void OBJ_SightGet(OBJ* object, Gear::Vec3* out);
+void OBJ_BankingInitGet(OBJ* object, Gear::Vec3* out);
 i64 MDF_GetType(MDF* modifier);                                // 655, 0x752EC0: +0x10, the component class
 i64 MDF_IDGet(MDF* modifier);                                  // 659, 0x7534A0: +0x14, its header's mu16_ID
 i64 OBJ_MdfCountGet(OBJ* object);                              // 1110, 0x6CF9C0: +0x2C
@@ -55,25 +55,25 @@ OBJ* OBJ_Duplicate(OBJ* model);                             // 0x6CE3F0
 
 // 2411 (0x6CE340): OBJ_Duplicate with the model's transform block at that position (0x48F550,
 // 0x633320(1, block, 1)), then the copy's initialisation (0x632560)
-OBJ* OBJ_DuplicatePosSet(OBJ* model, const core::Vec3* position);
+OBJ* OBJ_DuplicatePosSet(OBJ* model, const Gear::Vec3* position);
 
 // 1062 (0x6CD210): the axes from a banking and a sight (0xB63390), the position kept (0x62FA40)
 // 1055 (0x6CCB90 -> 0x631930): the centre of the object's bounding volume (its components'). [I]
 // The engine keeps a volume only for the level's objects (GameObject::volume): zero for another
-void OBJ_BVCenterGet(OBJ* object, core::Vec3* out);
+void OBJ_BVCenterGet(OBJ* object, Gear::Vec3* out);
 
 // 1057 / 1058 (0x6CCD80 / 0x6CCE10 -> 0x631930's +0x18 / +0xC): the corners of the object's
 // bounding box, its own axes from its position. [I] As OBJ_BVCenterGet: zero for an object without
 // a volume here
-void OBJ_BVMaxGet(OBJ* object, core::Vec3* out);
-void OBJ_BVMinGet(OBJ* object, core::Vec3* out);
+void OBJ_BVMaxGet(OBJ* object, Gear::Vec3* out);
+void OBJ_BVMinGet(OBJ* object, Gear::Vec3* out);
 
 // 1059, 0x6CCF80: the object's bounding box (0x631930: its modifiers' boxes, vt+0xB4, merged; ±0.2
 // without one) through its matrix into viewport `viewport`'s view (0x615560, 0x48AEA0: cam::
 // View3Dto2DRect); 1 when a corner is on screen, 0 without an object. [I] The box is the object's
 // volume's (its components' vt+0x4C, as OBJ_BVCenterGet's), the run-time objects' none: ±0.2
-i64 OBJ_BVView3Dto2DRect(OBJ* object, i64 viewport, core::Vec3* min, core::Vec3* max);
-void OBJ_BankingSet(OBJ* object, const core::Vec3* banking, const core::Vec3* sight);
+i64 OBJ_BVView3Dto2DRect(OBJ* object, i64 viewport, Gear::Vec3* min, Gear::Vec3* max);
+void OBJ_BankingSet(OBJ* object, const Gear::Vec3* banking, const Gear::Vec3* sight);
 
 // 1145 (0x6D2900 -> 0x6D2AC0): the object's scale, which its rotation keeps (GameObject::scaleSet)
 void OBJ_ScaleSet(OBJ* object, f32 x, f32 y, f32 z);
@@ -81,9 +81,9 @@ OBJ* OBJ_OwnerGet(OBJ* object);  // 2376, 0x6D0480: +0x58's first word
 MDF* OBJ_MDFGet(OBJ* object, i64 type, i64 index);          // 0x754850 -> 0x633A10
 MDF* OBJ_MDFGetByID(OBJ* object, i64 type, i64 id);         // 0x754830 -> 0x633930
 i64 OBJ_MdfCountGetByType(OBJ* object, i64 type);              // 0x6CF9A0 -> 0x633F00
-void OBJ_PosSetCut(OBJ* object, const core::Vec3* position);   // 0x6D0730
-void OBJ_VecLocalToGlobal(OBJ* object, const core::Vec3* v, core::Vec3* out);  // 0x6D3CA0
-void OBJ_VecGlobalToLocal(OBJ* object, const core::Vec3* v, core::Vec3* out);  // 0x6D3AB0
+void OBJ_PosSetCut(OBJ* object, const Gear::Vec3* position);   // 0x6D0730
+void OBJ_VecLocalToGlobal(OBJ* object, const Gear::Vec3* v, Gear::Vec3* out);  // 0x6D3CA0
+void OBJ_VecGlobalToLocal(OBJ* object, const Gear::Vec3* v, Gear::Vec3* out);  // 0x6D3AB0
 OBJ* MDF_OwnerGet(MDF* modifier);                           // 0x753D60: +0x20
 void OBJ_SetViewportVisibility(OBJ* object, i64 value, i64 mask);  // 2409, 0x6D2F10 -> 0x632B40
 
@@ -108,7 +108,7 @@ void OBJ_RotateGlobal(OBJ* object, f32 x, f32 y, f32 z);
 f32 MDF_Getf(MDF* modifier, i64 param, i64 index);                 // 0x753020 -> vt+0x8C
 void MDF_Setf(MDF* modifier, i64 param, i64 index, f32 value);     // 0x7540F0 -> vt+0x80
 void MDF_Seti(MDF* modifier, i64 param, i64 index, i64 value);     // 0x7542A0 -> vt+0x7C
-void MDF_Setv(MDF* modifier, i64 param, i64 index, const core::Vec3* value); // 671, 0x7545E0 -> vt+0x84
+void MDF_Setv(MDF* modifier, i64 param, i64 index, const Gear::Vec3* value); // 671, 0x7545E0 -> vt+0x84
 i64 MDF_Geti(MDF* modifier, i64 param, i64 index);                 // 657, 0x7531D0 -> vt+0x88
 
 // The OBJ_ and MDF_ natives' stack wrappers, which 0xB7E6E0 registers for the scripts (the ...FFFF

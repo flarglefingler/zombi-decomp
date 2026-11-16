@@ -97,7 +97,7 @@ void APPGameManual::input() {
     PlayerManager* c = controller_;
 
     // Action 0x110's vector in the menus' set (the left stick, W / S / D / A over it)
-    core::Vec3 stick{};
+    Gear::Vec3 stick{};
     if (c) c->menuStick(&stick);
     i32 target = page_;
     if (gotoPage_ == -1 && c) {

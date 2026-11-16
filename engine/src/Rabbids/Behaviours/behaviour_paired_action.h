@@ -28,7 +28,7 @@ public:
 
     // 0x100A3360(generic, partner, update, reference, align, frame, done)
     void configure(i32 generic, const Entity* partner, u32 update, i32 reference, i32 align, bool done,
-                   const core::Mat4& fixedFrame = {}, f32 verticalScale = 1.0f);
+                   const Gear::Mat4& fixedFrame = {}, f32 verticalScale = 1.0f);
 
     i32 generic() const { return generic_; }       // +0x50
     u32 startUpdate() const { return update_; }    // +0x54
@@ -49,7 +49,7 @@ protected:
     // its current time, its length (0x102731E0) × the node's ratio (0x10273260): bone 0x9BD6CFAB,
     // 0x02DF9E11, 0x75D8AE87 or 0x9D9EEAFF by +0x58 (0x10273050); false without a puppet, a map or
     // the action
-    bool reference(core::Mat4& out) const;
+    bool reference(Gear::Mat4& out) const;
 
     // vt+0x34 (0x1025EC20): from two updates after the start, while both actors still ask for their
     // generic actions, the frame +0x10 this side's reference is to reach, by +0x5C (signal list 8000
@@ -65,16 +65,16 @@ protected:
     // matrix; when the alignment has a frame and the reference is there, moved so that its
     // reference (the reference × the matrix) turns toward the frame by 8·dt (0x102FEFB0) and moves
     // toward it by 8·dt kept to 0..1. `before` is the matrix as it was.
-    core::Mat4 placement(core::Mat4& before);
+    Gear::Mat4 placement(Gear::Mat4& before);
 
     i32 state_ = 0;                  // +8
     OBJRef* partner_ = nullptr;   // +0xC
-    core::Mat4 frame_;               // +0x10
+    Gear::Mat4 frame_;               // +0x10
     i32 generic_ = -1;               // +0x50
     u32 update_ = 0;                 // +0x54
     i32 reference_ = 0;              // +0x58
     i32 align_ = 3;                  // +0x5C
-    core::Mat4 fixedFrame_;        // +0x60
+    Gear::Mat4 fixedFrame_;        // +0x60
     f32 verticalScale_ = 1.0f;     // +0xAC
     bool done_ = true;               // +0xA0
 };

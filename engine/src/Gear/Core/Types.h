@@ -16,7 +16,7 @@ using i64 = int64_t;
 using f32 = float;
 using f64 = double;
 
-namespace core {
+namespace Gear {
 
 // Thrown by loaders when data can't be parsed. Scene assembly catches it per asset,
 // so one bad file skips one object instead of the whole level.
@@ -27,4 +27,4 @@ public:
 
 std::string format(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 
-}  // namespace core
+}  // namespace Gear

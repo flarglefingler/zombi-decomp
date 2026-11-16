@@ -15,7 +15,7 @@ OccluderFile parseOccluder(const res::Resource& resource) {
     // The body (0x764720 is the destructor, 0x760A20 the copy: a byte count at +0x30 and its vec3 at +0x2C)
     const u8 count = r.readU8();
     f.points.resize(count);
-    for (core::Vec3& p : f.points) {
+    for (Gear::Vec3& p : f.points) {
         p.x = r.readF32();
         p.y = r.readF32();
         p.z = r.readF32();
@@ -24,17 +24,17 @@ OccluderFile parseOccluder(const res::Resource& resource) {
     return f;
 }
 
-std::vector<core::Vec3> OccluderFile::hull() const { return convexHull(points, kPolygonWeld); }
+std::vector<Gear::Vec3> OccluderFile::hull() const { return convexHull(points, kPolygonWeld); }
 
 ObjectVolume OccluderFile::volume() const {
     // 0x7607B0: the box starts as the first welded point (min and max), 0x75FF90 grows it by the others;
     // with no points it is all zeros. 0xB6ECF0 makes the box volume of it.
-    const std::vector<core::Vec3> h = hull();
-    core::Vec3 lo{}, hi{};
+    const std::vector<Gear::Vec3> h = hull();
+    Gear::Vec3 lo{}, hi{};
     if (!h.empty()) {
         lo = hi = h[0];
         for (size_t i = 1; i < h.size(); i++) {
-            const core::Vec3& p = h[i];
+            const Gear::Vec3& p = h[i];
             f32 lx = p.x, ly = p.y, lz = p.z;
             if (0.0f <= lx - lo.x) lx = lo.x;
             if (0.0f <= ly - lo.y) ly = lo.y;
@@ -56,9 +56,9 @@ ObjectVolume OccluderFile::volume() const {
     return v;
 }
 
-std::vector<core::Vec3> OccluderFile::worldPolygon(const core::Mat4& world) const {
-    std::vector<core::Vec3> out;
-    for (const core::Vec3& p : hull()) {
+std::vector<Gear::Vec3> OccluderFile::worldPolygon(const Gear::Mat4& world) const {
+    std::vector<Gear::Vec3> out;
+    for (const Gear::Vec3& p : hull()) {
         // 0x479230: x = p.y * m[1][0] + p.x * m[0][0] + p.z * m[2][0], ... (rows of the matrix are the axes)
         const f32 x = p.y * world.m[4] + p.x * world.m[0] + p.z * world.m[8];
         const f32 y = world.m[1] * p.x + world.m[5] * p.y + world.m[9] * p.z;

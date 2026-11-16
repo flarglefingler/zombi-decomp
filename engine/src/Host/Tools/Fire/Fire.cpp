@@ -118,7 +118,7 @@ u32 keyOf(const big::Library& lib, const std::string& text, const std::string& e
 
 std::unique_ptr<fire::Movie> loadMovie(const big::Library& lib, u32 key) {
     auto bytes = lib.read(key);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
     return fire::Movie::fromResource(res::Resource(std::move(*bytes)));
 }
 
@@ -159,10 +159,10 @@ void printShapes(const big::Library& lib, u32 key) {
         for (const fire::Edge& e : s.edges) curves += e.curve;
         layers += s.layers.size() > 1;
         winding += s.nonZeroWinding();
-        for (const fire::FillStyle& f : s.fills) fills[core::format("type %#x", f.type)]++;
+        for (const fire::FillStyle& f : s.fills) fills[Gear::format("type %#x", f.type)]++;
         for (const fire::LineStyle& l : s.lines) {
             const u32 startCap = (l.flags >> 6) & 3, join = (l.flags >> 4) & 3, endCap = (l.flags >> 8) & 3;
-            lines[core::format("width %u v%u flags %#06x (start cap %u, join %u, end cap %u, fill %d)", l.width,
+            lines[Gear::format("width %u v%u flags %#06x (start cap %u, join %u, end cap %u, fill %d)", l.width,
                                s.version, l.flags, startCap, join, endCap, int(l.hasFill))]++;
         }
     };
@@ -272,12 +272,12 @@ void printGradients(const big::Library& lib, u32 key) {
                 k.rgba[j][1] = r.color.g;
                 k.rgba[j][2] = r.color.b;
                 k.rgba[j][3] = r.color.a;
-                stops += core::format(" %u:%02X%02X%02X%02X", r.ratio, r.color.r, r.color.g, r.color.b, r.color.a);
+                stops += Gear::format(" %u:%02X%02X%02X%02X", r.ratio, r.color.r, r.color.g, r.color.b, r.color.a);
             }
 
             u32 w = 0, h = 0;
             if (n > 1) fire::gradientRampSize(k, w, h);
-            out += core::format(
+            out += Gear::format(
                 "    shape %u v%u fill %zu: type %#x, spread %u, interpolation %u, %zu stops%s -> %s%ux%u\n", id,
                 s.version, i + 1, f.type, f.gradient.spreadMode, f.gradient.interpolationMode,
                 f.gradient.records.size(), stops.c_str(), n > 1 ? "" : "a solid colour ", w, h);
@@ -290,8 +290,8 @@ void printGradients(const big::Library& lib, u32 key) {
             tag250++;
             std::string stops;
             for (const fire::GradientRecord& r : g->stops)
-                stops += core::format(" %u:%02X%02X%02X%02X", r.ratio, r.color.r, r.color.g, r.color.b, r.color.a);
-            out += core::format("    tag 250 character %u: flags %#x,%s\n", id, g->flags, stops.c_str());
+                stops += Gear::format(" %u:%02X%02X%02X%02X", r.ratio, r.color.r, r.color.g, r.color.b, r.color.a);
+            out += Gear::format("    tag 250 character %u: flags %#x,%s\n", id, g->flags, stops.c_str());
         }
     }
 
@@ -381,7 +381,7 @@ void meshAll(const big::Library& lib, u32 key) {
 
 void printFont(const big::Library& lib, u32 key) {
     auto bytes = lib.read(key);
-    if (!bytes) throw core::LoadError("not in the archives");
+    if (!bytes) throw Gear::LoadError("not in the archives");
     auto f = fire::Font::fromResource(res::Resource(std::move(*bytes)));
     size_t rotated = 0;
     for (u32 c = 0; c < 0x10000; c++)
@@ -395,7 +395,7 @@ void printFont(const big::Library& lib, u32 key) {
 
 void printManager(const big::Library& lib, u32 key) {
     auto bytes = lib.read(key);
-    if (!bytes) throw core::LoadError("not in the archives");
+    if (!bytes) throw Gear::LoadError("not in the archives");
     const fire::ManagerFile m = fire::parseManager(res::Resource(std::move(*bytes)));
     std::printf("%08X %s: %zu movies, %zu players\n", key, lib.nameOf(key).c_str(), m.movies.size(), m.players.size());
     for (size_t i = 0; i < m.movies.size(); i++)
@@ -724,7 +724,7 @@ int runAll(const big::Library& lib, u32 frames) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    core::installFatalHandler();
+    Gear::installFatalHandler();
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_fire <Data dir> [--check] [--movie name|key ...] [--run name|key steps...]\n");
         return 2;

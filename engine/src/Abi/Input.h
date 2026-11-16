@@ -33,7 +33,7 @@ public:
 
     // vt+0x2C / +0x30: 0xBB4A00 and 0xBB4260 -> 0xBB7940.
     virtual bool padExists(i32 pad) const = 0;
-    virtual void padStick(core::Vec3* out, i32 pad, i32 stick) const = 0;
+    virtual void padStick(Gear::Vec3* out, i32 pad, i32 stick) const = 0;
 
     // vt+0x64: 0xBB4AB0 -> 0xBB81F0, whether the pad has its player-slot registration.
     virtual bool padInUse(i32 pad) const = 0;
@@ -54,7 +54,7 @@ public:
 
     // vt+0xB8, read by the main menu's 0x10009A60/0x10007F70 hit tests and the game flow's touch
     // feed (0x1019EFF0).
-    virtual void mousePosition(core::Vec3* out) const = 0;
+    virtual void mousePosition(Gear::Vec3* out) const = 0;
 
     // vt+0xB0 / +0xB4 (0xBA0B20 -> 0x45EF90, 0xBA0B90 -> 0x45F040): a mouse button mask (1 the left)
     // just pressed / just released, as the IO natives' IO_MouseButtonJustPressed / JustReleased

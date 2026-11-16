@@ -98,11 +98,11 @@ i32 PadInterface::xboxPadIndex() const {
     return padExists(0) ? 0 : -1;
 }
 
-void PadInterface::mousePosition(core::Vec3* out) const { *out = {current().pointerX, current().pointerY, 0}; }
+void PadInterface::mousePosition(Gear::Vec3* out) const { *out = {current().pointerX, current().pointerY, 0}; }
 
 bool PadInterface::padExists(i32 pad) const { return state(current(), pad) != nullptr; }
 
-void PadInterface::padStick(core::Vec3* out, i32 pad, i32 stick) const {
+void PadInterface::padStick(Gear::Vec3* out, i32 pad, i32 stick) const {
     *out = {};
     const XInputPad* p = state(current(), pad);
     if (!p) return;

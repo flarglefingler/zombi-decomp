@@ -112,7 +112,7 @@ void ScannerPickable::minimapFloorFind() {
     // (+0xD0), else of its point (0x101E0000(0, the zero vector)); found, its floor (+0x7C set, +0x80)
     PlayerManager* pm = PlayerManager::instance();
     if (!pm || pm->minimapTime() <= 1.0f) return;
-    const core::Vec3 p = door_ ? door_->object->posGet() : point(false, core::Vec3{});
+    const Gear::Vec3 p = door_ ? door_->object->posGet() : point(false, Gear::Vec3{});
     u32 index = 0;
     if (pm->minimapFloorOf(p, &index) && index < pm->minimapFloors().size()) {
         m_Use_Specific_MiniMap_Floor = true;

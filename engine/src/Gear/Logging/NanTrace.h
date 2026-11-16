@@ -8,7 +8,7 @@
 // ZD_NAN_TRACE=1 (a debug switch of ours): the writers of positions and matrices report a non-finite value to stderr
 // with the call stack; ZD_NAN_TRAP=1 also aborts there (for a debugger). Used to find where a NaN position enters
 // (docs/engine.md, Debug variables).
-namespace core {
+namespace Gear {
 
 inline bool nanTraceOn() {
     static const bool on = std::getenv("ZD_NAN_TRACE") != nullptr;
@@ -36,4 +36,4 @@ inline void nanTraceCheck(const char* what, const float* v, int n) {
     if (nanTraceOn() && !allFinite(v, n)) nanTraceReport(what, v, n);
 }
 
-}  // namespace core
+}  // namespace Gear

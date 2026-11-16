@@ -24,8 +24,8 @@ public:
     void promptShow(bool show) override;                                  // +0x58 (0x101799D0)
     f32 pointHeight() const override { return 0.9f; }                     // +0x60 (0x10179B20)
     f32 approachSpeedRatio() const override { return -1.0f; }             // +0x64 (0x100F6530)
-    const core::Vec3& direction() const override { return frameY_; }      // +0x6C (0x10179B40): Y'
-    const core::Vec3& point() const override { return anchor_; }          // +0x70 (0x10179B30)
+    const Gear::Vec3& direction() const override { return frameY_; }      // +0x6C (0x10179B40): Y'
+    const Gear::Vec3& point() const override { return anchor_; }          // +0x70 (0x10179B30)
     f32 range() const override { return m_Range; }                         // +0x7C (0x1017B870)
     f32 angle() const override { return m_Angle; }                         // +0x80 (0x10179B10)
     f32 allowedAngle() const override { return m_AllowedAngle; }           // +0x84 (0x1017B810)
@@ -55,8 +55,8 @@ private:
     bool m_InteractionOnlyInZDE = false;        // +0xE0 m_InteractionOnlyInZDE
     StringStruct m_Text;             // +0xE4 m_Text
     bool m_NoZombieGrab = false;     // +0xF8 m_NoZombieGrab
-    core::Vec3 frameX_, frameY_, frameZ_;  // +0xFC, +0x10C, +0x11C: the area's frame
-    core::Vec3 anchor_;             // +0x12C
+    Gear::Vec3 frameX_, frameY_, frameZ_;  // +0xFC, +0x10C, +0x11C: the area's frame
+    Gear::Vec3 anchor_;             // +0x12C
     MDF* zoneF_ = nullptr;       // +0x13C: the zone with ID 0xF
     MDF* zone0_ = nullptr;       // +0x140: the zone with ID 0
 };

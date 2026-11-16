@@ -26,15 +26,15 @@ namespace snd {
 //  - type 4 (0x852460, bind_perimeter.h): within the larger of depths 1 and 3 of the edges and vertices of a
 //    polygon, through its bind-space tree.
 // Other types: false (none in the data).
-bool bindShapeInside(const SoundField::Bind& shape, core::Vec3 local);
+bool bindShapeInside(const SoundField::Bind& shape, Gear::Vec3 local);
 
 // 0x6DDF80 (the field's bind of a layer, every frame): the point at or above the box's floor,
 // strictly inside it in x and y, and inside the shape.
-bool bindShapeHolds(const SoundField::Bind& shape, core::Vec3 local);
+bool bindShapeHolds(const SoundField::Bind& shape, Gear::Vec3 local);
 
 // 0x6DE010 (snf::Interface vt+0x28's bind search): the same, the point also at most `height`
 // above the box's top.
-bool bindShapeHolds(const SoundField::Bind& shape, core::Vec3 local, f32 height);
+bool bindShapeHolds(const SoundField::Bind& shape, Gear::Vec3 local, f32 height);
 
 // 0x84C080, the last step of every shape's progression (vt+8): the progression p through the bind
 // (0 on side 0, 1 on side 1, 0.5 at the quad) steepened by the bind's open level: clamp((1 /
@@ -54,7 +54,7 @@ struct BindFrame {
     f32 progression = 0;
     f32 angle = 0;
     bool written[2] = {false, false};
-    core::Vec3 points[2];
+    Gear::Vec3 points[2];
 };
 
 // An evaluator for a bind's curve reference (a .crv key): the curve at x.
@@ -64,13 +64,13 @@ using BindCurveFn = std::function<f32(u32 curveKey, f32 x)>;
 // progression of the listener at `local` (z included: the exe passes the field-space position raised by
 // the field's activator z) through the bind, steepened by `openLevel` (not by the type 4 shape's); `forward` is the listener's
 // facing in the field's space (for the angle).
-void bindShapeProgression(const SoundField::Bind& shape, f32 openLevel, core::Vec3 local, core::Vec3 forward,
+void bindShapeProgression(const SoundField::Bind& shape, f32 openLevel, Gear::Vec3 local, Gear::Vec3 forward,
                           const BindCurveFn& curve, BindFrame& out);
 
 // vt+0xC: the points the shape gives for probing the areas beside it (0x84C010 type 0: the first pair;
 // 0x850BF0 type 4: the two points beside the polygon's first vertex; 0x852AB0 type 5: its second pair; 0x853210 types 2 and 6: the middle of the transition zone's far end
 // on each face; 0x8560B0 type 7: the apex of each face's half-ellipse). Local space; returns the count.
-int bindShapeSidePoints(const SoundField::Bind& shape, core::Vec3 (&points)[4]);
+int bindShapeSidePoints(const SoundField::Bind& shape, Gear::Vec3 (&points)[4]);
 
 // What the exe computes once a shape is read: the mid-line of a type 6 / 7 shape (0x854390, 0x8577B0),
 // its face corners' progressions (0x854200, 0x856120) and a type 7's face anchors (0x857AE0).

@@ -128,7 +128,7 @@ private:
     bool shownThird_ = false;   // +0x622
     bool picked_ = false;       // +0x641: picked already (the save's, at the init)
     bool ressource_ = false;  // +0x640: a resources manager's copy (its spawner's, 0x10238CE0; cleared by the reset)
-    core::Mat4 m_Pickable_Offset{};  // +0x458 m_Pickable_Offset (its translation +0x488)
+    Gear::Mat4 m_Pickable_Offset{};  // +0x458 m_Pickable_Offset (its translation +0x488)
 };
 
 }  // namespace rabbids

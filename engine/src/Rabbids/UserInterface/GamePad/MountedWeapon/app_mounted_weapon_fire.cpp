@@ -24,8 +24,8 @@ bool AppMountedWeapon::cameraOriginBlocked() const {
     if (!player_ || !player_->cameras[0] || !g_physics_Interface) return false;
     auto& physics = *g_physics_Interface;
     OBJ* view = player_->cameras[0]->viewObject();
-    const core::Vec3 origin = view->posGet();
-    const core::Vec3 delta = view->sightGet() * 3.0f;
+    const Gear::Vec3 origin = view->posGet();
+    const Gear::Vec3 delta = view->sightGet() * 3.0f;
     auto* params = physics.queryParamsNew();
     auto* ray = physics.rayNew();
 
@@ -49,9 +49,9 @@ bool AppMountedWeapon::cameraOriginBlocked() const {
     return blocked;
 }
 
-void AppMountedWeapon::dispersionApply(core::Vec3& direction) {
+void AppMountedWeapon::dispersionApply(Gear::Vec3& direction) {
     // 0x1020A100: clockwise about world Z, then about the original direction.
-    const core::Vec3 original = direction;
+    const Gear::Vec3 original = direction;
     const f32 spread = evalCurve(weapon_->dispersionCurve_, dispersionTime_, 0);
     direction = rotateCW(direction, spread * 0.017453292f * g_zd_RandomTable.next(), {0, 0, 1});
     direction = rotateCW(direction, g_zd_RandomTable.next() * 6.2831855f, original);
@@ -87,9 +87,9 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         if (crosshairFrame_ - 50 < crosshairMin_) crosshairFrame_ = crosshairMin_;
         crosshairFrame_ += 50;
         OBJ* view = player_->cameras[1]->viewObject();
-        core::Vec3 endpoint = view->sightGet();
-        const core::Vec3 cameraPosition = view->posGet();
-        core::Vec3 origin = cameraPosition;
+        Gear::Vec3 endpoint = view->sightGet();
+        const Gear::Vec3 cameraPosition = view->posGet();
+        Gear::Vec3 origin = cameraPosition;
 
         if (!cameraOriginBlocked()) {
             endpoint = endpoint * weapon_->range();
@@ -106,7 +106,7 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         }
 
         endpoint = endpoint * 100.0f;
-        core::Vec3 rayDelta = endpoint;
+        Gear::Vec3 rayDelta = endpoint;
         dispersionApply(rayDelta);
         auto& physics = *g_physics_Interface;
         auto* params = physics.queryParamsNew();
@@ -120,9 +120,9 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         if (result && result->countGet()) endpoint = result->hitGet(0)->position;
 
         // 0x1020CF09..0x1020CF4D subtracts the shot origin even on a ray miss.
-        const core::Vec3 direction = endpoint - origin;
+        const Gear::Vec3 direction = endpoint - origin;
         if (auto* projectile = instanceOf<Projectile_Base>(projectileObject)) {
-            core::Mat4 matrix;
+            Gear::Mat4 matrix;
             projectileObject->matrixGetM44(&matrix);
             ProjectileAttack attack;
             attack.damageCurve = weapon_->damageRangeCurve_;

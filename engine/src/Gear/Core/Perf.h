@@ -11,7 +11,7 @@
 #include <cstdlib>
 #include <vector>
 
-namespace core::perf {
+namespace Gear::perf {
 
 enum Slot : size_t {
     kFrame,
@@ -117,4 +117,4 @@ inline void summary(std::FILE* out) {
     }
 }
 
-}  // namespace core::perf
+}  // namespace Gear::perf

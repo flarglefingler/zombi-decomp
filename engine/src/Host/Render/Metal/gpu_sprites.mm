@@ -28,7 +28,7 @@ void set4(f32 out[4], f32 x, f32 y, f32 z, f32 w) { out[0] = x, out[1] = y, out[
 // and its defines, with 0x4FC9B0's extrusion axes from the device's inverse view (+0x120: its first
 // row the camera's right, its second its up: the view 0x4772B0 pushes is the render camera's with
 // its second row, the camera's down, negated). False when the layer's sprites aren't drawn here.
-bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right, core::Vec3 up, bool viewFog,
+bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, Gear::Vec3 right, Gear::Vec3 up, bool viewFog,
                         GpuSpriteUniforms& u) {
     namespace F = k3d::GpuSpriteFlags;
     u = {};  // memset(+0xD0, 0, 0xC0)
@@ -65,7 +65,7 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
     u.features[1] = bits;
 
     // 0x4FC9B0: the axes by the mode (others keep the zeros)
-    core::Vec3 axis1{}, axis2{};
+    Gear::Vec3 axis1{}, axis2{};
     switch (g.extrusion) {
         case 0:
             axis1 = right, axis2 = up;
@@ -77,9 +77,9 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
         case 5:
         case 6: {
             axis1 = right;
-            const core::Vec3 v{up.x, up.y, up.z + 1.0f};
+            const Gear::Vec3 v{up.x, up.y, up.z + 1.0f};
             const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);  // 0x498C00: zero stays zero
-            axis2 = l != 0.0f ? v * (1.0f / l) : core::Vec3{};
+            axis2 = l != 0.0f ? v * (1.0f / l) : Gear::Vec3{};
 
             break;
         }
@@ -166,8 +166,8 @@ void Renderer::setSpritePacks(k3d::SpritePackManager* packs) { impl_->spritePack
 id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d::SpriteRecord>& sprites,
                                               std::vector<GpuSpriteDraw>& draws, bool viewFog) {
     if (!spritePacks || !assets || debug.noParticles || std::getenv("ZD_NO_GPU_SPRITES")) return nil;
-    const core::Vec3 forward = cam.forward(), right = cam.right();
-    const core::Vec3 up = core::cross(right, forward);
+    const Gear::Vec3 forward = cam.forward(), right = cam.right();
+    const Gear::Vec3 up = Gear::cross(right, forward);
     const f64 clock = spritePacks->clock();
 
     for (const auto& group : spritePacks->groups()) {
@@ -176,7 +176,7 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
         const k3d::MaterialLayer& layer = mta->layers[0];
         GpuSpriteUniforms base;
         if (!gpuSpriteConstants(layer.gpuSprite, right, up, viewFog, base)) continue;
-        worldViewProj(core::Mat4::identity().m, base.viewProj);  // the pack's world (0x4791A0's identity)
+        worldViewProj(Gear::Mat4::identity().m, base.viewProj);  // the pack's world (0x4791A0's identity)
 
         // 0x4FB8FE: the texture when its key and enable are set, else the device's default (white)
         const u32 tex = layer.slotKey(0);
@@ -190,8 +190,8 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
             if (!viewSees(pack.viewportMask())) continue;  // the pack item's viewport bits (0x47D820)
 
             // The item's volume is the pack's box, its sectors those the box overlaps (0x4EBE80)
-            const core::Vec3 lo = pack.boxMin(), hi = pack.boxMax();
-            const core::Vec3 center = (lo + hi) * 0.5f;
+            const Gear::Vec3 lo = pack.boxMin(), hi = pack.boxMax();
+            const Gear::Vec3 center = (lo + hi) * 0.5f;
             if (debug.sectors) {
                 k3d::SectorList sectors;
                 if (sectorSystem) {

@@ -6,7 +6,7 @@
 
 namespace rabbids {
 
-void BehaviourHitLanding::configure(bool quiet, f32 damage, f32 impulse, core::Vec3 normal, core::Vec3 surfaceVelocity,
+void BehaviourHitLanding::configure(bool quiet, f32 damage, f32 impulse, Gear::Vec3 normal, Gear::Vec3 surfaceVelocity,
                                     f32 height) {
     // 0x102627C0: a landing supplies no attacker, weapon or contact position.
     init(damage, impulse, 0, false, true, {}, {0, 1, 0}, -1, {});
@@ -22,7 +22,7 @@ void BehaviourHitLanding::enter(bool resumed) {
     Puppet* p = puppet();
     if (!p) return;
     sight_ = p->object->sightGet();
-    const bool front = core::dot(surfaceVelocity_, sight_) >= 0;
+    const bool front = Gear::dot(surfaceVelocity_, sight_) >= 0;
     const f32 health = owner_->healthOf(false);
     if (!p->ragdollFull()) {
         generic_ = quiet_ ? -1 : 0x8002C + i32(front);

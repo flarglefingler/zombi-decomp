@@ -32,7 +32,7 @@ public:
     struct Enemy {
         OBJ* object = nullptr;
         MDF* modifier = nullptr;  // +4: its AI modifier (OBJ_MDFGet class 0x45)
-        core::Vec3 position;
+        Gear::Vec3 position;
         i32 state = 1;
         OBJRef* ref = nullptr;    // +0: the object's handle (null once it's destroyed)
     };
@@ -77,12 +77,12 @@ public:
 
     // 0x10291D10: the alive list's Actors (their AI modifier's model, hash 0xF3DCCF95) whose object
     // is within `radius` of `position` in 2D (dx² + dy² < radius²), in the list's order
-    std::vector<Actor*> actorsWithin(core::Vec3 position, f32 radius) const;
+    std::vector<Actor*> actorsWithin(Gear::Vec3 position, f32 radius) const;
 
     // 0x10291D10: the alive entries' AI instances that are rabbids::Actors (the class registrator's
     // test, [I] C++'s here) whose object is within `range` of `position` horizontally, into `out`
     // (emptied first)
-    void actorsWithin(core::Vec3 position, f32 range, std::vector<Entity*>& out) const;
+    void actorsWithin(Gear::Vec3 position, f32 range, std::vector<Entity*>& out) const;
 
     // 0x10291E90(type, out): `out` emptied (room for 4), then the alive entries' AI instances that are
     // rabbids::Entities (hash 0x4C7B0298) of that m_type (+0x54: 9 the zombies)
@@ -96,7 +96,7 @@ public:
     // 0x10291FC0(position, &distance, any): the alive entry's rabbids::Actor nearest to `position`
     // horizontally (with `any`, else only those whose vt+0x10C is false: the zombies' 0x1000B910
     // always is) and its distance; null and FLT_MAX without one
-    Entity* nearest(core::Vec3 position, f32* distance, bool any) const;
+    Entity* nearest(Gear::Vec3 position, f32* distance, bool any) const;
 
     // vt+0x4C (0x10292D70)
     void managerUpdate(f32 dt);
@@ -109,7 +109,7 @@ public:
     void zonesRebuild();
 
     // 0x10291840: the position in one of the zones of a live object (ZDE_OverlapBvPos), in order
-    bool inZone(core::Vec3 position) const;
+    bool inZone(Gear::Vec3 position) const;
     size_t zoneCount() const { return zones_.size(); }
 
     const std::vector<Enemy>& alive() const { return alive_; }  // +0x164

@@ -40,7 +40,7 @@ void MusicManager::managerUpdate(f32) {
     }
 }
 
-void MusicManager::play(i32 id, i32 priority, i32 priorityPlaying, core::Vec3 position) {
+void MusicManager::play(i32 id, i32 priority, i32 priorityPlaying, Gear::Vec3 position) {
     // 0x102BBA80 (signed compares)
     const bool plays = id != current_ && priority > priority_;
     musicLog(id, priority, plays ? 1 : 0);
@@ -62,7 +62,7 @@ void MusicManager::stop(i32) {
     priority_ = 0;
     current_ = 0;
     if (!snl_ || !g_snl_Interface) return;
-    const core::Vec3 zero{};
+    const Gear::Vec3 zero{};
     g_snl_Interface->start(snl_, 0);
     g_snl_Interface->posSet(snl_, &zero);
 }

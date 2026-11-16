@@ -19,7 +19,7 @@ namespace {
 // engine keeps an object's axes with their scale: unscaled (fromMat4's test) they're both blocks
 // as they are, scaled fromMat4's normalised rotation block is the second. [I] The exe's block
 // keeps its scale flag rather than detecting it.
-mth::TrMatrix snapshotBlock(const core::Mat4& m) {
+mth::TrMatrix snapshotBlock(const Gear::Mat4& m) {
     mth::TrMatrix t = mth::TrMatrix::fromMat4(m);
     if (!t.scaled())
         for (int i = 0; i < 3; ++i)
@@ -86,12 +86,12 @@ Rows rotationRows(const mth::TrMatrix& t) {
 }
 
 Rows quatRows(mth::Quat q) {
-    const core::Mat4 m = mth::quatMatrix(q);  // 0xBB5C90
+    const Gear::Mat4 m = mth::quatMatrix(q);  // 0xBB5C90
     return {m.at(0, 0), m.at(1, 0), m.at(2, 0), m.at(0, 1), m.at(1, 1), m.at(2, 1), m.at(0, 2), m.at(1, 2), m.at(2, 2)};
 }
 
 mth::Quat rowsQuat(const Rows& r) {  // 0xBB53F0
-    core::Mat4 m;
+    Gear::Mat4 m;
     for (int i = 0; i < 3; ++i)
         for (int c = 0; c < 3; ++c) m.at(c, i) = r[size_t(3 * i + c)];
     return mth::matrixQuat(m);
@@ -99,10 +99,10 @@ mth::Quat rowsQuat(const Rows& r) {  // 0xBB53F0
 
 }  // namespace
 
-core::Mat4 snapshotMatrix(const mth::TrMatrix& t) { return t.toMat4(); }
+Gear::Mat4 snapshotMatrix(const mth::TrMatrix& t) { return t.toMat4(); }
 
 std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues, const SnapshotSource& source,
-                                               size_t cue, const core::Mat4& target, f32 frameDelay, f32 cueTime,
+                                               size_t cue, const Gear::Mat4& target, f32 frameDelay, f32 cueTime,
                                                bool interpolate) {
     // 0x842CB0(cue, interpolate = the cue's snap flag 0x20, passed as param_7). The cue's source
     // object (+8, OBJRef) and, unless 0xFF, its bone (+0xC, 0x635660 in the class-6 skeleton)
@@ -110,14 +110,14 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
     // transform from its uninitialised block (docs/known-bugs.md #141); the engine leaves it.
     const SnapshotCue& key = cues[cue];
     if (!key.keyed) return std::nullopt;
-    const std::optional<core::Mat4> sourceMatrix = source(cue);
+    const std::optional<Gear::Mat4> sourceMatrix = source(cue);
     if (!sourceMatrix) return std::nullopt;
     const u32 flags = key.flags;
     if (!(interpolate && (flags & 0x20))) {
         // The source's transform, or its bone's world transform (0x6379F0 -> 0xB64820); the
         // menu's CineEVT_CamsSnap names CineCAM_Bone (0x36B0CEC4), whose animated pose
         // supplies the idle camera sway.
-        core::Mat4 from = *sourceMatrix;
+        Gear::Mat4 from = *sourceMatrix;
         if (flags & 1) {
             // 0x4E41F0(the cue's offset, source) before the position and rotation are taken
             if (!key.offset) return std::nullopt;
@@ -141,7 +141,7 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
     const f32 delay = frameDelay;
     const f32 now = f32(key.frame) * delay + cueTime;
     f32 posFrom = none, rotFrom = none, scaleFrom = none, posTo = none, rotTo = none, scaleTo = none;
-    core::Vec3 posA, posB;
+    Gear::Vec3 posA, posB;
     mth::Quat rotA{}, rotB{};
     Rows scaleA{}, scaleB{};
 
@@ -276,7 +276,7 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
     const EventTrackRef& ref = file.timeline.tracks[track];
     obj::GameObject* target = event.targetObject(track);
 
-    if (core::debugTraces().eve && fraction < 0.03f)
+    if (Gear::debugTraces().eve && fraction < 0.03f)
         LOG_INFO("EVE snapshot %08X target %08X", event.fileKey(), target ? target->key() : 0);
     if (!target || cue >= ref.cues.size() || (ref.cues[cue].flags & 2)) return;
     const auto data = file.trackList.data();
@@ -286,7 +286,7 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
         cues[c].frame = k.frame;
         if (k.payloadSize < 12) continue;
         cues[c].keyed = true;
-        cues[c].flags = core::readU32(data.data() + k.payload + 8);
+        cues[c].flags = Gear::readU32(data.data() + k.payload + 8);
         if ((cues[c].flags & 1) && k.payloadSize >= 12 + 0x90) {
             mth::TrMatrix offset;
             std::memcpy(&offset, data.data() + k.payload + 12, sizeof(offset));
@@ -294,13 +294,13 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
         }
     }
 
-    auto source = [&](size_t c) -> std::optional<core::Mat4> {
+    auto source = [&](size_t c) -> std::optional<Gear::Mat4> {
         const size_t at = ref.cues[c].payload;
         obj::GameObject* object =
-            event.owner()->world().loadedObject(file.trackList.keyAt(at, core::readU32(data.data() + at)));
+            event.owner()->world().loadedObject(file.trackList.keyAt(at, Gear::readU32(data.data() + at)));
         if (!object) return std::nullopt;
-        const u32 bone = core::readU32(data.data() + at + 4);
-        core::Mat4 from = object->matrix;
+        const u32 bone = Gear::readU32(data.data() + at + 4);
+        Gear::Mat4 from = object->matrix;
         if (bone != 0xff) {
             auto* skeleton = dynamic_cast<skl::Modifier*>(object->modifier(skl::kComponent, 0));
             if (!skeleton || skeleton->skeleton().find(bone) < 0) return std::nullopt;
@@ -311,7 +311,7 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
     const f32 cueTime = event.transport().state(track).cueTime;
     if (const auto out =
             snapshotTransform(cues, source, cue, target->matrix, file.timeline.frameDelay, cueTime, true)) {
-        const core::Mat4 m = snapshotMatrix(*out);
+        const Gear::Mat4 m = snapshotMatrix(*out);
         target->matrixSetM44(&m);
     }
 }

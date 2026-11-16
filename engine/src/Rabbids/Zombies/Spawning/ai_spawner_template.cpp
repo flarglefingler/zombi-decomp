@@ -156,8 +156,8 @@ void AI_Spawner_Template::ready(Entity* entity) {
 
     // The spawner's position and sight (a horde's: the entity's own position, sight (1, 0, 0)); a
     // constraint's object's position, m_ConstraintLength + 1.5 below ([I] none of the subway's)
-    core::Vec3 sight = horde_ ? core::Vec3{1, 0, 0} : object->sightGet();
-    core::Vec3 pos = horde_ ? entity->object->posGet() : object->posGet();
+    Gear::Vec3 sight = horde_ ? Gear::Vec3{1, 0, 0} : object->sightGet();
+    Gear::Vec3 pos = horde_ ? entity->object->posGet() : object->posGet();
     if (tuning_.constraint) {
         if (OBJ* c = g_ai_EngineInterface->levelObjectGet(tuning_.constraint)) {
             pos = c->posGet();

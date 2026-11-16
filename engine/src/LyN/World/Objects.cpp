@@ -76,7 +76,7 @@ Objects::~Objects() {
     clear();
 }
 
-u32 Objects::sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 previousCount) {
+u32 Objects::sectorUpdateApply(Gear::Vec3 point, u32 max, u32* previous, u32 previousCount) {
     if (!sectors_ || !previous) return previousCount;
     const k3d::SectorSystem::Found found = sectors_->applyQuery(point, std::min(max, 10u));
     if (!sectorRefresh_ && found.size() == previousCount && std::equal(found.begin(), found.end(), previous))
@@ -143,7 +143,7 @@ void Objects::setUniverse(obj::Modifier* universe) {
 
 std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     auto bytes = library_.read(key);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
     const obj::Object file = obj::parse(res::Resource(std::move(*bytes)));
     auto o = std::make_unique<obj::GameObject>(*this, key, inWorld);
 
@@ -154,9 +154,9 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     // 0x4B5C50 extracts the full scale matrix, preserving reflected axes too.
     o->scaled = (file.transform.flags & 1) != 0;
     if (o->scaled) {
-        core::Mat4 drawn = o->matrix;
+        Gear::Mat4 drawn = o->matrix;
         drawn.m[12] = drawn.m[13] = drawn.m[14] = 0;
-        const auto rotation = core::Mat4::fromRowAxes(file.transform.rotation, {0, 0, 0});
+        const auto rotation = Gear::Mat4::fromRowAxes(file.transform.rotation, {0, 0, 0});
         o->scale = mth::mulRigidInverse(drawn, rotation);
     }
 
@@ -203,7 +203,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
             case obj::kComponentGroup:
                 try {
                     auto bytes = library_.read(ref.key);
-                    if (!bytes) throw core::LoadError("group not in the archives");
+                    if (!bytes) throw Gear::LoadError("group not in the archives");
                     o->modifierAdd(std::make_unique<obj::GroupModifier>(
                         ref.key, key, obj::parseGroup(res::Resource(std::move(*bytes)))));
                 } catch (const std::exception& e) {
@@ -418,7 +418,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                 // (0x83C3F0); not one of the frame's global sources (the volumes' list, 0x747380)
                 try {
                     auto bytes = library_.read(ref.key);
-                    if (!bytes) throw core::LoadError("not in the archives");
+                    if (!bytes) throw Gear::LoadError("not in the archives");
                     const res::Resource r(std::move(*bytes));
                     o->modifierAdd(std::make_unique<rdp::Modifier>(ref.key, key, obj::readModifierHeader(r).flags,
                                                                    wor::parseRenderParams(r).settings, nullptr));
@@ -464,7 +464,7 @@ size_t Objects::loadTemplateWorld(u32 worldKey) {
     size_t n = 0;
     try {
         auto bytes = library_.read(worldKey);
-        if (!bytes) throw core::LoadError("not in the archives");
+        if (!bytes) throw Gear::LoadError("not in the archives");
         const wor::World world = wor::parse(worldKey, res::Resource(std::move(*bytes)));
         for (u32 o : world.objectKeys)
             if (model(o)) n++;
@@ -485,7 +485,7 @@ vfx::EmitterDefs& Objects::emitterDefs() {
     return *emitterDefs_;
 }
 
-obj::GameObject* Objects::load(u32 key, const core::Mat4* world) {
+obj::GameObject* Objects::load(u32 key, const Gear::Mat4* world) {
     std::unique_ptr<obj::GameObject> read;
     try {
         read = this->read(key, true);
@@ -497,7 +497,7 @@ obj::GameObject* Objects::load(u32 key, const core::Mat4* world) {
     return enter(std::move(read), world);
 }
 
-obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const core::Mat4* world,
+obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const Gear::Mat4* world,
                                 const std::function<void(obj::GameObject&)>& prepare, bool deferInit) {
     if (world) {
         read->matrix = *world;
@@ -847,7 +847,7 @@ bool Objects::loaderHolds(u32 key) const {
     if (loaded_.empty() || loaded_.count(key) || loadedKits_.count(key)) return true;
     for (const auto& o : objects_)
         if (o && o->key() == key && !o->duplicated && !o->destroyed) return true;
-    if (core::debugTraces().unloaded && unloadedLogged_.insert(key).second)
+    if (Gear::debugTraces().unloaded && unloadedLogged_.insert(key).second)
         LOG_INFO("object %08X (%s): no world of the level state loads it, the lookup finds none", key,
                  library_.nameOf(key).c_str());
 
@@ -919,7 +919,7 @@ obj::GameObject* Objects::kitObject(u32 key) const {
     return nullptr;
 }
 
-std::optional<core::Mat4> Objects::hierarchyWorld(const k3d::SceneAiObject& child) const {
+std::optional<Gear::Mat4> Objects::hierarchyWorld(const k3d::SceneAiObject& child) const {
     // 0x62F250 marks the hierarchy's children dirty when a father moves; 0x62F340 -> 0x62EB80 composes each local
     // transform with that father's current matrix. A placed object's result is kept in its slot for the call (the
     // slot is its key's first placed index, as the key's entry in the cache was); a loop and a missing father
@@ -929,7 +929,7 @@ std::optional<core::Mat4> Objects::hierarchyWorld(const k3d::SceneAiObject& chil
     if (hierarchySlots_[own].stamp == hierarchyStamp_) return hierarchySlots_[own].world;
     if (hierarchySlots_[own].visiting) return std::nullopt;
     hierarchySlots_[own].visiting = true;
-    std::optional<core::Mat4> parent;
+    std::optional<Gear::Mat4> parent;
     if (const obj::GameObject* father = lists_.levelObjectByKey(child.fatherKey)) {
         parent = father->matrix;
     } else if (auto it = placedIndex_.find(child.fatherKey); it != placedIndex_.end()) {
@@ -939,7 +939,7 @@ std::optional<core::Mat4> Objects::hierarchyWorld(const k3d::SceneAiObject& chil
     HierarchySlot& slot = hierarchySlots_[own];
     slot.visiting = false;
     slot.stamp = hierarchyStamp_;
-    slot.world = parent ? std::optional<core::Mat4>(mth::mul(child.hierarchyLocal, *parent)) : std::nullopt;
+    slot.world = parent ? std::optional<Gear::Mat4>(mth::mul(child.hierarchyLocal, *parent)) : std::nullopt;
 
     return slot.world;
 }
@@ -1077,7 +1077,7 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
     const bool renderParamsMade = !renderParamsWorlds_.insert(worldKey).second;
     try {
         auto bytes = library_.read(worldKey);
-        if (!bytes) throw core::LoadError("not in the archives");
+        if (!bytes) throw Gear::LoadError("not in the archives");
         const wor::World world = wor::parse(worldKey, res::Resource(std::move(*bytes)));
         for (const res::Ref& ref : world.refs) {
             auto mdf = library_.read(ref.key);
@@ -1415,7 +1415,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
     // whatever the pause; then (unless the engine's own pause, 0x5FE9D0) every world's own modifiers
     // (0x6A21D0: each applied one's apply, then its after-apply callbacks), then the objects
     {
-        core::perf::Scope scope(core::perf::kUniverse);
+        Gear::perf::Scope scope(Gear::perf::kUniverse);
         if (universe_) universe_->apply(dt);
     }
 
@@ -1472,7 +1472,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
     // its rank's list at once) is applied in this pass when its rank is the current one or a later
     // one, after the object that made it (a thrown projectile, made at rank 30, starts at its rank
     // 32 before the physics step), and in the next pass otherwise
-    core::perf::Scope objectScope(core::perf::kWorldObjects);
+    Gear::perf::Scope objectScope(Gear::perf::kWorldObjects);
 
     // (the lists of the last pass, emptied, with their storage; a pass reached from inside the pass finds them
     // taken and makes its own)
@@ -1492,7 +1492,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
                 if (o->father->destroyed) {
                     o->fatherSet(nullptr);
                 } else {
-                    const core::Mat4 m = mth::mul(o->hierarchyLocal, o->father->matrix);
+                    const Gear::Mat4 m = mth::mul(o->hierarchyLocal, o->father->matrix);
                     o->hierarchyMatrixSet(m);
                 }
             }
@@ -1685,7 +1685,7 @@ void Objects::place(obj::GameObject& o, bool changes) const {
     // the sectors its copy took from its owner (Tables/TableModifier.h).
     if (o.ownerSectors) return;
     const k3d::SectorList before = o.sectors;
-    const core::Vec3 pos{o.matrix.at(0, 3), o.matrix.at(1, 3), o.matrix.at(2, 3)};
+    const Gear::Vec3 pos{o.matrix.at(0, 3), o.matrix.at(1, 3), o.matrix.at(2, 3)};
     if (o.volume && sectors_) {
         // By its components' volume: a level object's as the scene placed it (K3D/ObjectVolume.h),
         // a run-time object's from its last flag 4 (obj::GameObject::volumeUpdate)
@@ -1809,7 +1809,7 @@ const std::vector<eve::EventVideoFrame>& Objects::eventVideoFrames() const {
     return eventVideoFrames_;
 }
 
-void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
+void Objects::renderUpdate(f32 dt, Gear::Vec3 viewBackward) {
     matAnimCommands_.run();
     lists_.update(objects_, level_);
     const bool check = ObjectsCheck::enabled();

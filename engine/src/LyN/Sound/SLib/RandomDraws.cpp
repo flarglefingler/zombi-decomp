@@ -52,7 +52,7 @@ f32 weightSum(const std::vector<f32>& w, u32 from, u32 to) {
 
 }  // namespace
 
-i32 weightedDraw(const std::vector<f32>& weights, u32 from, u32 to, core::RandomTable& table) {
+i32 weightedDraw(const std::vector<f32>& weights, u32 from, u32 to, Gear::RandomTable& table) {
     const f32 sum = weightSum(weights, from, to);
     if (!(kMinimumSum < std::fabs(sum))) return -1;
     const f32 r = table.next();
@@ -68,7 +68,7 @@ i32 weightedDraw(const std::vector<f32>& weights, u32 from, u32 to, core::Random
     return -1;
 }
 
-i32 multiPlayerPick(const std::vector<u16>& cumulative, core::RandomTable& table) {
+i32 multiPlayerPick(const std::vector<u16>& cumulative, Gear::RandomTable& table) {
     if (cumulative.empty() || cumulative.back() == 0) return 0;
     f32 value = f32(u32(cumulative.back()) + 1) * table.next();
     value = value <= 0.0f ? value - kHalf : value + kHalf;
@@ -79,18 +79,18 @@ i32 multiPlayerPick(const std::vector<u16>& cumulative, core::RandomTable& table
     return 0;
 }
 
-f32 startDelayDraw(const FileDesc& file, core::RandomTable& table) {
+f32 startDelayDraw(const FileDesc& file, Gear::RandomTable& table) {
     const f32 negated = -file.deltaDelay;
     const f32 value = (file.deltaDelay - negated) * table.next() + negated + file.delay;
     return value < 0.0f ? 0.0f : value;
 }
 
-i32 volumeDraw(const SoundSet& set, core::RandomTable& table) {
+i32 volumeDraw(const SoundSet& set, Gear::RandomTable& table) {
     const f32 value = (f32(set.volRandomMax + 1) - f32(set.volRandomMin)) * table.next() + f32(set.volRandomMin);
     return set.volume + (value <= 0.0f ? i32(value - kHalf) : i32(value + kHalf));
 }
 
-f32 pitchDraw(const Insert& pitch, f32 last, core::RandomTable& table) {
+f32 pitchDraw(const Insert& pitch, f32 last, Gear::RandomTable& table) {
     const f32 span = pitch.pitchMax - pitch.pitchMin;
     const f32 half = span * kHalf;
     const f32 separation = half <= kPitchSeparation ? half : kPitchSeparation;

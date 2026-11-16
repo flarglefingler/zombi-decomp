@@ -89,11 +89,11 @@ private:
     bool smokeEnding_ = false;
     OBJRef* burning_ = nullptr;
     std::array<i64, 3> burningMaterials_{};
-    core::Vec3 rootSight_{}, barrelSight_{}, barrelWorldSight_{}, barrelBank_{};
+    Gear::Vec3 rootSight_{}, barrelSight_{}, barrelWorldSight_{}, barrelBank_{};
     i32 ammunition_ = 0;
     bool reloadRequested_ = false, reloading_ = false, reloadCamera_ = false;
-    core::Mat4 initialBarrel_ = core::Mat4::identity();
-    core::Mat4 currentBarrel_ = core::Mat4::identity();
+    Gear::Mat4 initialBarrel_ = Gear::Mat4::identity();
+    Gear::Mat4 currentBarrel_ = Gear::Mat4::identity();
     std::array<i64, 2> bodyMaterials_{};
 };
 

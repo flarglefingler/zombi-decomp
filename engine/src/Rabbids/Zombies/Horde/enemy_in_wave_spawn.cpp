@@ -80,8 +80,8 @@ bool EnemyInWave::spawn(OBJ* model, OBJ* point, f32 radius, i32 count) {
     if (!point || !model) return false;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     physics::Interface& phys = *g_physics_Interface;
-    const core::Vec3 up{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
-    core::Vec3 pos = point->posGet();    // vt+0x18
+    const Gear::Vec3 up{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
+    Gear::Vec3 pos = point->posGet();    // vt+0x18
 
     for (; count != 0; count--) {
         if (0.0f < radius) {
@@ -90,10 +90,10 @@ bool EnemyInWave::spawn(OBJ* model, OBJ* point, f32 radius, i32 count) {
             // 1 / 131071 (0x37000040) and 2π / 131071 (0x38491040)
             const f32 scale = radius * std::bit_cast<f32>(0x37000040u);
             const f32 dist = f32(i32(g_zd_Random.step())) * scale;
-            const core::Vec3 sight = point->sightGet();
-            core::Vec3 off{dist * sight.x, sight.y * dist, sight.z * dist};
+            const Gear::Vec3 sight = point->sightGet();
+            Gear::Vec3 off{dist * sight.x, sight.y * dist, sight.z * dist};
             const u32 turn = g_zd_Random.step();
-            const core::Vec3 banking = point->bankingGet();
+            const Gear::Vec3 banking = point->bankingGet();
 
             off = turnAbout(off, f32(i32(turn)) * std::bit_cast<f32>(0x38491040u), banking);  // 0x10301500
             pos = {off.x + pos.x, off.y + pos.y, off.z + pos.z};
@@ -102,8 +102,8 @@ bool EnemyInWave::spawn(OBJ* model, OBJ* point, f32 radius, i32 count) {
         // The ground under it: a ray from half a metre above to half a metre below, the hit 5 cm up
         physics::QueryParams* params = phys.queryParamsNew();  // vt+0xF4
         physics::Ray* ray = phys.rayNew();                     // vt+0xBC
-        const core::Vec3 down{-up.x, -up.y, -up.z};
-        const core::Vec3 from{up.x * 0.5f + pos.x, up.y * 0.5f + pos.y, up.z * 0.5f + pos.z};
+        const Gear::Vec3 down{-up.x, -up.y, -up.z};
+        const Gear::Vec3 from{up.x * 0.5f + pos.x, up.y * 0.5f + pos.y, up.z * 0.5f + pos.z};
 
         ray->set(&from, &down);                                   // ray vt+8
         physics::World* world = phys.worldGet(0);              // vt+0x1C
@@ -112,7 +112,7 @@ bool EnemyInWave::spawn(OBJ* model, OBJ* point, f32 radius, i32 count) {
         physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);  // vt+0x84
         phys.queriesRun(0);                                       // vt+0xFC
         if (result && result->countGet() != 0) {
-            const core::Vec3 h = result->hitGet(0)->position;    // +0x1C
+            const Gear::Vec3 h = result->hitGet(0)->position;    // +0x1C
             pos = {up.x * 0.05f + h.x, up.y * 0.05f + h.y, up.z * 0.05f + h.z};
         }
 

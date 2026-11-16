@@ -42,7 +42,7 @@ private:
     void hudUpdate(f32 dt);
     void exitRequest();
     void puppetVisibility(bool visible);
-    void dispersionApply(core::Vec3& direction);
+    void dispersionApply(Gear::Vec3& direction);
     bool cameraOriginBlocked() const;
     void muzzleFlash();
     void cartridgeUpdate();
@@ -68,7 +68,7 @@ private:
 
     MountedWeapon* weapon_ = nullptr;
     CAM_BaseCamera* camera_ = nullptr;
-    core::Vec3 up_{0, 0, 1}, barrelAxis_{}, rootAxis_{};
+    Gear::Vec3 up_{0, 0, 1}, barrelAxis_{}, rootAxis_{};
     f32 idleTime_ = 0, horizontalTime_ = 0, accelerationTime_ = 0;
     bool firing_ = false, reload_ = false, idle_ = true, reloading_ = false;
     i32 savedAmmo_ = 0;
@@ -76,11 +76,11 @@ private:
     OBJRef* cartridge_ = nullptr;
     bool cartridgeEnding_ = false, puppetHidden_ = false, exit_ = false;
     bool hudDirty_ = false, lastCanFire_ = true, reloadPrompt_ = false, reloadCamera_ = false, flag193_ = false;
-    core::Mat4 openingMatrix_ = core::Mat4::identity();
+    Gear::Mat4 openingMatrix_ = Gear::Mat4::identity();
     std::vector<f32> gyroYawSamples_, gyroPitchSamples_;
     f32 movementMaximum_ = 0, movement_ = 0;
     bool shakeFirst_ = false, shakeSecond_ = false;
-    core::Vec3 lastPosition_{};
+    Gear::Vec3 lastPosition_{};
     i32 crosshairFrame_ = 0;
     f32 field258_ = 0, previousPitch_ = 0, previousYaw_ = 0;
 };

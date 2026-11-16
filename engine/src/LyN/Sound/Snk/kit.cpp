@@ -49,7 +49,7 @@ SoundKit parseSoundKit(const res::Resource& resource) {
     resource.expectTag("SNK");
     SoundKit k;
     k.version = resource.version();
-    if (k.version < 0x11) throw core::LoadError(core::format("sound kit version %u not supported", k.version));
+    if (k.version < 0x11) throw Gear::LoadError(Gear::format("sound kit version %u not supported", k.version));
     res::Reader r(resource.data());
     k.modifierFlags = k3d::readModifierHeader(r).flags;
     k.useBank = r.readU32() != 0;  // newSnk->m_useBank
@@ -83,8 +83,8 @@ SoundKit parseSoundKit(const res::Resource& resource) {
     auto trigger = [&](SoundKit::TriggerSlot slot) {
         const size_t start = r.pos();
         const u8* header = r.take(16);
-        if (std::memcmp(header, "KUHC", 4) != 0) throw core::LoadError("sound kit: invalid trigger stock");
-        const size_t size = core::readU32(header + 8) & 0x7FFFFFFFu;
+        if (std::memcmp(header, "KUHC", 4) != 0) throw Gear::LoadError("sound kit: invalid trigger stock");
+        const size_t size = Gear::readU32(header + 8) & 0x7FFFFFFFu;
         r.skip(size);
         auto& stock = k.triggers[slot];
         stock.bytes.assign(header, header + 16 + size);

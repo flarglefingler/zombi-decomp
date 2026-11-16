@@ -54,7 +54,7 @@ public:
     // 0x75E150 (ZDE_SizeSet): by the shape (+0x32): a sphere's radius (+0x44's +0xC) = size.x; a
     // box's (1..3) min (+0xC) and max (+0x18) = the centre −/+ size × 0.5; another nothing; then
     // its body's shape refitted (0x75E6E0)
-    void sizeSet(core::Vec3 size);
+    void sizeSet(Gear::Vec3 size);
 
     // 0x75E5D0: the body's collision group by the layer (+0x30): 1 → 8, 2 → 9, 3 → 10, 4 → 17, any
     // other → 8 (its shapes' group, and their rules from the groups' table, Motion/collision_group.h)
@@ -72,7 +72,7 @@ public:
     }
 
     // ZDE_GlobalPosGet (0x809F00 -> 0x75CFA0): the shape's centre in the world
-    core::Vec3 globalPos() const;
+    Gear::Vec3 globalPos() const;
 
     // 0x75CA50: the object's apply switched on or off (flag 8), then the body in or out of its world
     void controlApply(bool on);
@@ -87,7 +87,7 @@ public:
 
     // ZDE_OverlapBvPos (0x80A610 -> 0x775D90): active, and the point inside the body (vt+0x94: the library's
     // test against the body where the last pre-frame left it)
-    bool overlapPos(core::Vec3 point) const;
+    bool overlapPos(Gear::Vec3 point) const;
 
     // The zone's physics entity (0x75CC90, +0x40): null without a physics manager (the tools that don't run
     // MOTION) or before its object enters the world
@@ -106,7 +106,7 @@ private:
 
     // 0x75CEA0: the transform block the body follows (the object's for a sphere or a box of shape 0 or 1; for
     // shapes 2 and 3 only its translation joins the block's, whose rotation stays the identity)
-    core::Mat4 block() const;
+    Gear::Mat4 block() const;
 
     Zone zone_;
     u8 flags_ = 1;
@@ -117,7 +117,7 @@ private:
 
     // +0x68: the data 0x75E6E0 last fitted the shape to (the centre, the min or radius, the max)
     std::array<f32, 9> placed_{};
-    core::Mat4 followed_ = core::Mat4::identity();  // +0x11C: the block the body was last carried to
+    Gear::Mat4 followed_ = Gear::Mat4::identity();  // +0x11C: the block the body was last carried to
 };
 
 }  // namespace zde

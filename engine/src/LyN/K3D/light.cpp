@@ -7,8 +7,8 @@ namespace k3d {
 
 namespace {
 
-core::Vec3 readVec3(res::Reader& r) {
-    core::Vec3 v;
+Gear::Vec3 readVec3(res::Reader& r) {
+    Gear::Vec3 v;
     v.x = r.readF32();
     v.y = r.readF32();
     v.z = r.readF32();
@@ -41,7 +41,7 @@ void readEnv(res::Reader& r, Light& l) {
 // SH probes (the point cloud branch of 0x514C20). Only the tetrahedral format
 // (influence version >= 9) is implemented; it's the only one shipped.
 ProbeCloud readProbeCloud(res::Reader& r, u32 version) {
-    if (version < 9) throw core::LoadError(core::format("probe cloud version %u not supported", version));
+    if (version < 9) throw Gear::LoadError(Gear::format("probe cloud version %u not supported", version));
     ProbeCloud c;
     u32 count = r.readU32();
     c.probes.resize(count);
@@ -58,7 +58,7 @@ ProbeCloud readProbeCloud(res::Reader& r, u32 version) {
     for (auto& t : c.tetras) {
         for (u16& i : t) {
             i = r.readU16();
-            if (i >= count) throw core::LoadError("probe cloud tetrahedron references a missing probe");
+            if (i >= count) throw Gear::LoadError("probe cloud tetrahedron references a missing probe");
         }
     }
 
@@ -77,7 +77,7 @@ ProbeCloud readProbeCloud(res::Reader& r, u32 version) {
         first += n;
     }
 
-    if (first > listCount) throw core::LoadError("probe cloud grid overruns its tetrahedron list");
+    if (first > listCount) throw Gear::LoadError("probe cloud grid overruns its tetrahedron list");
     return c;
 }
 
@@ -105,7 +105,7 @@ void readInfluence(res::Reader& r, Light& l) {
 }  // namespace
 
 ModifierHeader readModifierHeader(res::Reader& r) {
-    if (r.readU32() != 0xC0DEC0DE) throw core::LoadError("modifier without 0xC0DEC0DE header");
+    if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError("modifier without 0xC0DEC0DE header");
     ModifierHeader h;
     h.mdfVersion = r.readU16();
     if (h.mdfVersion == 3) r.skip(2);
@@ -135,7 +135,7 @@ Light parseLight(const res::Resource& resource) {
     if (type == 1) type = 0;
     if (l.version < 0x11 && type == 8) type = 0;
     l.type = LightType(type);
-    if (l.version < 0x10) throw core::LoadError(core::format("light version %u not supported", l.version));
+    if (l.version < 0x10) throw Gear::LoadError(Gear::format("light version %u not supported", l.version));
 
     l.b91 = r.readU8();
     l.lightMask = r.readU8();
@@ -241,7 +241,7 @@ Light parseLight(const res::Resource& resource) {
                 for (f32& v : l.sunBiasDist) v = r.readF32();      // f_ShwBiasDistVP (+0x48)
                 for (f32& v : l.sunCascadeSplit) v = r.readF32();  // f_CascadeVP (+0x58)
             } else if (l.version >= 0xF) {
-                throw core::LoadError("old sun light layout not supported");
+                throw Gear::LoadError("old sun light layout not supported");
             }
 
             break;
@@ -271,11 +271,11 @@ Light parseLight(const res::Resource& resource) {
     }
 
     if (l.version < 0x17) l.flags &= ~0x4000000u;
-    if (r.remaining() != 0) throw core::LoadError(core::format("%zu bytes left after the light", r.remaining()));
+    if (r.remaining() != 0) throw Gear::LoadError(Gear::format("%zu bytes left after the light", r.remaining()));
     return l;
 }
 
-bool ProbeCloud::sample(core::Vec3 p, f32 out[16]) const {
+bool ProbeCloud::sample(Gear::Vec3 p, f32 out[16]) const {
     // 0x4CF790 rejects an out-of-range 64 x 64 XY cell index. Within the cell it tries
     // the cached tetrahedron, then the cell's list in order; 0x4CF8D0 accepts only a tetrahedron
     // containing the point. The caller retains SH coefficients but not a tetrahedron index,
@@ -285,15 +285,15 @@ bool ProbeCloud::sample(core::Vec3 p, f32 out[16]) const {
     const int cy = int((p.y - gridMin.y) / (gridMax.y - gridMin.y) * gridY);
     if (cx < 0 || cy < 0 || cx >= gridX || cy >= gridY) return false;
     auto weigh = [&](const std::array<u16, 4>& t, f32 w[4]) {
-        core::Vec3 a = probes[t[0]].position, b = probes[t[1]].position, c = probes[t[2]].position,
+        Gear::Vec3 a = probes[t[0]].position, b = probes[t[1]].position, c = probes[t[2]].position,
                    d = probes[t[3]].position;
-        core::Vec3 ab = b - a, ac = c - a, ad = d - a, ap = p - a;
-        f32 det = core::dot(ab, core::cross(ac, ad));
+        Gear::Vec3 ab = b - a, ac = c - a, ad = d - a, ap = p - a;
+        f32 det = Gear::dot(ab, Gear::cross(ac, ad));
 
         if (std::fabs(det) < 1e-12f) return false;
-        w[1] = core::dot(ap, core::cross(ac, ad)) / det;
-        w[2] = core::dot(ab, core::cross(ap, ad)) / det;
-        w[3] = core::dot(ab, core::cross(ac, ap)) / det;
+        w[1] = Gear::dot(ap, Gear::cross(ac, ad)) / det;
+        w[2] = Gear::dot(ab, Gear::cross(ap, ad)) / det;
+        w[3] = Gear::dot(ab, Gear::cross(ac, ap)) / det;
         w[0] = 1 - w[1] - w[2] - w[3];
 
         return std::min({w[0], w[1], w[2], w[3]}) >= 0.0f;

@@ -10,7 +10,7 @@ SnlLink SnlLink::parse(const res::Resource& resource) {
     res::Reader r(resource.data());
     SnlLink l;
     l.version = r.readU32();  // u_Version
-    if (l.version >= 7) throw core::LoadError(core::format(".sld version %u not supported", l.version));
+    if (l.version >= 7) throw Gear::LoadError(Gear::format(".sld version %u not supported", l.version));
     auto key = [&]() {  // big::RefSerializer
         const size_t at = r.pos();
         return resource.keyAt(at, r.readU32());

@@ -29,9 +29,9 @@ struct ReaperParams {
 
 // Where the walk ended (the globals at 0xDAC560).
 struct ReaperResult {
-    core::Vec3 point;       // +0xB8 (0xDAC560)
-    core::Vec3 normal;      // +0xC4: the last triangle's normal (world)
-    core::Vec3 nextNormal;  // +0xD0: the triangle it stopped before (world), 0 if none
+    Gear::Vec3 point;       // +0xB8 (0xDAC560)
+    Gear::Vec3 normal;      // +0xC4: the last triangle's normal (world)
+    Gear::Vec3 nextNormal;  // +0xD0: the triangle it stopped before (world), 0 if none
     u32 element = 0xFFFFFFFF, triangle = 0xFFFFFFFF;  // +0xE8, +0xEC
 };
 
@@ -39,7 +39,7 @@ struct ReaperResult {
 // of `geometry`, placed by `matrix`, walking up the surface: the direction on each triangle is
 // whichever of dirA / dirB lies more in its plane, pushed into the plane along the other.
 // Returns the last rule's flag (0 when the walk failed); the point is set either way.
-u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, core::Vec3 start, core::Vec3 dirA, core::Vec3 dirB,
+u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Gear::Vec3 start, Gear::Vec3 dirA, Gear::Vec3 dirB,
                         const Geometry& geometry, u32 element, u32 triangle, const ReaperParams& params,
                         ReaperResult& result);
 

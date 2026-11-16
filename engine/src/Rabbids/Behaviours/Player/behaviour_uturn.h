@@ -32,7 +32,7 @@ private:
 
     LookStick lookStick() const;
 
-    core::Vec3 target_;    // +8: the player's sight turned by pi about its up (the way round)
+    Gear::Vec3 target_;    // +8: the player's sight turned by pi about its up (the way round)
 
     // +0x14: the first update's dot product of the sight and the way round, stored and never read
     // (it pairs the sight's x with the target's y; its third factor is an uninitialised local)

@@ -157,7 +157,7 @@ void APPMashing::update(f32 dt) {
                     if (ShortcutLoading* s = target ? instanceOf<ShortcutLoading>(target) : nullptr) s->unlock();
                 } else if (mode_ == 2 || mode_ == 3) {
                     if (AppInventory* inventory = manager_ ? manager_->inventory() : nullptr)
-                        inventory->add(mode_ == 2 ? 0x217 : 0x1FB, core::Mat4::identity(), 1, 1);
+                        inventory->add(mode_ == 2 ? 0x217 : 0x1FB, Gear::Mat4::identity(), 1, 1);
                 }
             }
         } else {

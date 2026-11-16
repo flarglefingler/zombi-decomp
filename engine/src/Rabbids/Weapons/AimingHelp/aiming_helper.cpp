@@ -71,12 +71,12 @@ void AimingHelper::objectPassEnd() {
     // vt+0x40 (0x102B3A30): while the object applies and has a skeleton, each bone's position in the object's
     // frame (SKL_OwnerGet's matrix translation) and the factor-weighted sum of them as the shape's position
     if (!object->controlAppliedGet() || !skeleton_) return;
-    core::Mat4 unused;
+    Gear::Mat4 unused;
     object->matrixGetM44(&unused);  // vt+0x3C (its result isn't read)
-    core::Vec3 sum{};
+    Gear::Vec3 sum{};
     for (SnapBone& bone : m_ShapeSnapBones) {
         if (bone.id == 0) continue;
-        core::Mat4 m;
+        Gear::Mat4 m;
         g_AIFunctionTable->SKL_OwnerGet(skeleton_, bone.id, &m);
         bone.position = {m.m[12], m.m[13], m.m[14]};
         const f32 factor = bone.factor;
@@ -88,7 +88,7 @@ void AimingHelper::objectPassEnd() {
     m_HelperShapePosition = sum;
 }
 
-bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewIndex, bool aiming) {
+bool AimingHelper::record(Gear::Vec2 point, const Gear::Mat4& view, i32 viewIndex, bool aiming) {
     // 0x102B2050
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     bool takesPart = puppet_ == nullptr;
@@ -100,20 +100,20 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
     }
 
     if (!takesPart || !object->controlAppliedGet() || !object->controlRenderGet()) return false;
-    const core::Vec3 position = object->posGet();
+    const Gear::Vec3 position = object->posGet();
     const f32* m = view.m;
-    const core::Vec3 eye{m[12], m[13], m[14]};
+    const Gear::Vec3 eye{m[12], m[13], m[14]};
 
     // In front of the view's sight
     if (!(0.0f < (position.y - eye.y) * m[5] + (position.x - eye.x) * m[4] + (position.z - eye.z) * m[6])) return false;
-    core::Vec3 local;
+    Gear::Vec3 local;
     ai.OBJ_VecLocalToGlobal(object, &m_HelperShapePosition, &local);
-    core::Vec3 p{local.x + position.x, local.y + position.y, local.z + position.z};
+    Gear::Vec3 p{local.x + position.x, local.y + position.y, local.z + position.z};
     aimPoint_ = p;
-    core::Vec3 centre;
+    Gear::Vec3 centre;
     ai.CAM_View3Dto2D(viewIndex, &p, &centre);
-    const core::Vec3 right{m[0], m[1], m[2]};
-    const core::Vec3 up{m[8], m[9], m[10]};
+    const Gear::Vec3 right{m[0], m[1], m[2]};
+    const Gear::Vec3 up{m[8], m[9], m[10]};
     screen_ = {centre.x, centre.y};
     const f32 dx = (p.x - eye.x) * (p.x - eye.x);
     const f32 distance = std::sqrt(((p.y - eye.y) * (p.y - eye.y) + dx) + (p.z - eye.z) * (p.z - eye.z));
@@ -133,7 +133,7 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
     if (m_HelperShape == 0) {
         // The ellipse: a point 0.7071 of the size along the view's right plus up, projected, gives the radius
         sizeX = sizeX * 0.70710677f;
-        core::Vec3 corner{sizeX * (up.x + right.x) + p.x, sizeX * (up.y + right.y) + p.y,
+        Gear::Vec3 corner{sizeX * (up.x + right.x) + p.x, sizeX * (up.y + right.y) + p.y,
                           sizeX * (up.z + right.z) + p.z};
         ai.CAM_View3Dto2D(viewIndex, &corner, &corner);
         const f32 cx = (corner.x - centre.x) * (corner.x - centre.x);
@@ -149,7 +149,7 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
         }
     } else if (m_HelperShape == 1) {
         // The box: a corner (right × x + up × y from the aim point), its distance to the centre on each axis
-        core::Vec3 corner{right.x * sizeX + p.x + up.x * sizeY, right.y * sizeX + p.y + up.y * sizeY,
+        Gear::Vec3 corner{right.x * sizeX + p.x + up.x * sizeY, right.y * sizeX + p.y + up.y * sizeY,
                           right.z * sizeX + p.z + up.z * sizeY};
         ai.CAM_View3Dto2D(viewIndex, &corner, &corner);
         const f32 halfX = std::fabs(corner.x - centre.x);

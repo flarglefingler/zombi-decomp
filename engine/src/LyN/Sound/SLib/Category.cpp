@@ -7,12 +7,12 @@ namespace snd {
 std::vector<Category> parseCategories(const res::Resource& resource) {
     resource.expectTag("SCA_");
     res::Reader r(resource.data());
-    if (r.readU32() != 5) throw core::LoadError("category file version is not 5");
+    if (r.readU32() != 5) throw Gear::LoadError("category file version is not 5");
     const u32 roots = r.readU32();
     std::vector<Category> categories;
     std::function<void(u32, u32)> readNode = [&](u32 parent, u32 depth) {
-        if (depth > 16 || categories.size() >= 256) throw core::LoadError("category tree exceeds limits");
-        if (r.readU16() != 1) throw core::LoadError("category node version is not 1");
+        if (depth > 16 || categories.size() >= 256) throw Gear::LoadError("category tree exceeds limits");
+        if (r.readU16() != 1) throw Gear::LoadError("category node version is not 1");
         r.readFixedString(64); // editor name, the key below is the run-time identity
         r.readU32();           // colour
         Category c;
@@ -30,7 +30,7 @@ std::vector<Category> parseCategories(const res::Resource& resource) {
     };
 
     for (u32 i = 0; i < roots; i++) readNode(0, 0);
-    if (r.remaining()) throw core::LoadError("category file has trailing data");
+    if (r.remaining()) throw Gear::LoadError("category file has trailing data");
     return categories;
 }
 

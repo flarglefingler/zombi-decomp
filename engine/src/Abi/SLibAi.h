@@ -49,7 +49,7 @@ public:
     virtual void instanceOwnerSet(i32 instance, OBJ* object, i32 position, i32 orientation, i32 mode) = 0;
 
     // vt+0x9C (0xC32C10, "SND_InstancePosSet"): the instance's position (its vt+0x1C)
-    virtual void instancePosSet(i32 instance, const core::Vec3* position) = 0;
+    virtual void instancePosSet(i32 instance, const Gear::Vec3* position) = 0;
 
     // vt+0xEC (0xC33180): a bank's item, null past its end.
     virtual const SLibSound* bankItemGet(const SnkBank* bank, u32 item) = 0;
@@ -66,7 +66,7 @@ public:
     // frame's end from its views' cameras (0x102E0C10):
     // vt+0x110 (0xC333E0 -> 0x5E1010, while SLib's +0x1808 is set): listener `listener`'s position
     // fixed (+0x3070) and its position object (+0x30B4) dropped
-    virtual void listenerPositionSet(u32 listener, const core::Vec3* position) = 0;
+    virtual void listenerPositionSet(u32 listener, const Gear::Vec3* position) = 0;
 
     // vt+0x154 (0xC32380 -> 0x5D35F0): whether the signal `id` is raised on any of the signal tracks of
     // `trackMask` (id 0: whether any of those tracks holds a signal); false without the signal

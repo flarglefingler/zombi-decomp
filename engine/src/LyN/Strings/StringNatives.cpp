@@ -17,7 +17,7 @@
 
 namespace str {
 
-i64 STR_DisplayViewport_W(const char16_t* text, const core::Vec3* position, i64 option, i64 viewport) {
+i64 STR_DisplayViewport_W(const char16_t* text, const Gear::Vec3* position, i64 option, i64 viewport) {
     // 0x6758F0 -> 0x517C30(-1, text, position, -1, option, 0, -1, viewport): a numbered entry, its time
     // the option's float; −1 without a text
     if (!text || !position) return -1;

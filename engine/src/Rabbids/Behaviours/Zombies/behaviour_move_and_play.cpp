@@ -6,7 +6,7 @@
 namespace rabbids {
 
 void BehaviourMoveAndPlay::configure(const EntityCommand& command, i32 speedCategory, i32 generic, i32 soundItem,
-                                     core::Vec3 sight) {
+                                     Gear::Vec3 sight) {
     // 0x100AA870
     BehaviourPathMove::configure(command, speedCategory, speedCategory != 0);
     generic_ = generic;

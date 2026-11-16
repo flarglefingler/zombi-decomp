@@ -66,7 +66,7 @@ public:
     TreeData::Variable* variable(u32 key);
 
     // 0x6E8300: the tree's magic-box move, its root's +0x50 (identity without a root).
-    const core::Mat4& mb() const;
+    const Gear::Mat4& mb() const;
 
     Node* root = nullptr;                    // +0x08
     std::vector<edge::Branch> branches;      // +0x6C

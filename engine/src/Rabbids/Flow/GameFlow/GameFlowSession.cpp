@@ -325,7 +325,7 @@ void GameFlow::startEnter() {
     if (pm && pm->playersReady()) {
         const LevelManager* lm = LevelManager::instance();
         OBJ* spawn = lm ? lm->spawn(0) : nullptr;
-        core::Mat4 m = core::Mat4::identity();
+        Gear::Mat4 m = Gear::Mat4::identity();
 
         if (spawn) spawn->matrixGetM44(&m);
 
@@ -371,7 +371,7 @@ void GameFlow::playUpdate(f32 dt) {
     // pressed (vt+0xB0(1): 0), else just released (vt+0xB4(1): 1), else 8
     if (PlayerManager* pm = PlayerManager::instance(); pm && g_io_Interface)
         if (Player* p = pm->player(0); p && p->controller) {
-            core::Vec3 at{};
+            Gear::Vec3 at{};
             g_io_Interface->mousePosition(&at);
             const i32 event = g_io_Interface->mouseJustPressed(1) ? 0 : g_io_Interface->mouseJustReleased(1) ? 1 : 8;
 

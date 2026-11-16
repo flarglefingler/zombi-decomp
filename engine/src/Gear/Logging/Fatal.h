@@ -4,7 +4,7 @@
 // thrown and exit with status 3. Without it the exception aborts the process, which makes macOS
 // show its "quit unexpectedly" window (it takes the screen, and a bad argument in a scripted run is
 // all it takes). The windowed game doesn't install it: a crash there should leave its report.
-namespace core {
+namespace Gear {
 void installFatalHandler();
 
 // The offline entry points (headless mode, the tools, a screenshot or front-end-play run) must never write the
@@ -12,4 +12,4 @@ void installFatalHandler();
 // folder (removed at exit), with one line on stderr. installFatalHandler calls it, so every such entry point has it.
 // To read the real saves from a tool, set ZD_SAVE_DIR to the real folder explicitly.
 void isolateUserFolders();
-}  // namespace core
+}  // namespace Gear

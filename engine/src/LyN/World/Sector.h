@@ -33,8 +33,8 @@ struct Sector {
     f32 meshHeight = 10;    // pt_Sec->f_SectoMeshHeight (+0x2B0)
     std::vector<u16> visible;  // pt_Sec->au32_Visible (+0x44): the sectors seen from this one, empty slots dropped
     std::vector<u16> active;   // pt_Sec->au32_Actif (+0x144): the sectors kept updating while this one is
-    core::Vec3 boxMin, boxMax;  // getAABox(): t_Center + t_Min / t_Max (the centre is 0 in every file)
-    core::Vec3 convex[8];       // getConvex() (volume type 1; none shipped)
+    Gear::Vec3 boxMin, boxMax;  // getAABox(): t_Center + t_Min / t_Max (the centre is 0 in every file)
+    Gear::Vec3 convex[8];       // getConvex() (volume type 1; none shipped)
 };
 
 // A portal between two sectors (mpt_Portals[j], 0x80 bytes in memory): a quad the camera can
@@ -43,7 +43,7 @@ struct Portal {
     std::string name;       // +0 (0x40 bytes)
     u32 sector1 = 0, sector2 = 0;  // u32_Secto1 / u32_Secto2
     u32 flags = 0;          // u32_Flags (0 in every file; the registration 0x601F70 doesn't read it)
-    core::Vec3 vertices[4]; // at_Vertex[0..3]
+    Gear::Vec3 vertices[4]; // at_Vertex[0..3]
 };
 
 struct SectorBlock {
@@ -54,6 +54,6 @@ struct SectorBlock {
 
 // Reads the block at the reader (0x6EA230, versions 12 and later; older blocks throw). The
 // world's position offset is added to the boxes and portals, like the loader does.
-SectorBlock readSectors(res::Reader& r, core::Vec3 offset = {});  // throws core::LoadError
+SectorBlock readSectors(res::Reader& r, Gear::Vec3 offset = {});  // throws core::LoadError
 
 }  // namespace wor

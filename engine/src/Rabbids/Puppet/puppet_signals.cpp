@@ -93,7 +93,7 @@ void Puppet::signalsPlay() {
         } else {
             const i32 soundId = i32(ai.ACT_CurSignalSoundIdGet(kit, kFootsteps, i));
             const i32 rank = i32(ai.ACT_CurSignalSoundModifierRankGet(kit, kFootsteps, i));
-            core::Vec3 pos = object->posGet();
+            Gear::Vec3 pos = object->posGet();
 
             surfaceSoundPlay(soundId, pos, rank);
         }

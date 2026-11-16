@@ -47,7 +47,7 @@ void weightSet(std::vector<f32>& weights, i32 slot, f32 value) {
 // 0x5CA5E0 (random_draws.cpp): a slot in [from, to) drawn with probability weight / sum, -1 and no draw
 // when the weights add up to 0.1 or less
 i32 System::drawWeighted(const std::vector<f32>& weights, u32 from, u32 to) {
-    return weightedDraw(weights, from, to, core::randomTable());
+    return weightedDraw(weights, from, to, Gear::randomTable());
 }
 
 // ---- Sequences (modes 5, 6, 9) ----
@@ -315,7 +315,7 @@ void System::chainSlotPush(SetPlay& sp, u32 slot) {
     }
 
     if (fd.delay != 0.0f) {
-        const f32 delay = startDelayDraw(fd, core::randomTable());
+        const f32 delay = startDelayDraw(fd, Gear::randomTable());
         chain.pushSilence(u64(std::max(0, roundAway(delay * f32(rate)))), slot);
     }
 
@@ -481,7 +481,7 @@ void System::chainStart(SetPlay& sp) {
     // 0x5CA2F0(first slot, 1): the file instance's start delay
     const u32 first = sp.plan.queue.empty() ? 0 : sp.plan.queue.front();
     const FileDesc fd = first < s.fileDescs.size() ? s.fileDescs[first] : FileDesc{};
-    const f32 delay = startDelayDraw(fd, core::randomTable());
+    const f32 delay = startDelayDraw(fd, Gear::randomTable());
 
     chainFeed(sp);
     Track t;

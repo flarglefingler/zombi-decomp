@@ -104,9 +104,9 @@ Config parseConfig(const std::string& text);
 
 // A "micro" (the listener). On PC one micro follows the camera.
 struct Listener {
-    core::Vec3 position;
-    core::Vec3 forward{1, 0, 0};
-    core::Vec3 up{0, 0, 1};
+    Gear::Vec3 position;
+    Gear::Vec3 forward{1, 0, 0};
+    Gear::Vec3 up{0, 0, 1};
 };
 
 // Whose switch values an instance reads (the instance's +0x14C). In the exe it's the sound
@@ -117,8 +117,8 @@ using Owner = u64;
 
 struct PlayParams {
     bool positioned = false;  // has a world position (3D sets attenuate and pan from it)
-    core::Vec3 position;
-    core::Vec3 axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};  // emitter rotation rows, for box falloff
+    Gear::Vec3 position;
+    Gear::Vec3 axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};  // emitter rotation rows, for box falloff
     Millibel volume = 0;  // an extra volume (the instance's +0x24), e.g. SNF door weights
     Owner owner = 0;  // switch owner (+0x14C)
 
@@ -248,7 +248,7 @@ public:
 
     // 0x5CD8E0: where an object's bone is (0xFF: the object itself), false and `out` left as it was when it has no such
     // bone. The place an instance that follows an object with a bone is put at each update (SlibAi::update)
-    bool objectPoint(OBJRef* ref, u32 bone, core::Vec3& out) const;
+    bool objectPoint(OBJRef* ref, u32 bone, Gear::Vec3& out) const;
 
     // slib::ai vt+0x150 (0x5CD200): the keyed probe of (object, bone) made ahead, held by no sound (on the grace list)
     void keyedWarm(const void* object, u32 bone, OBJRef* ref);
@@ -291,7 +291,7 @@ public:
     bool customLimitHolds(u32 kitKey, u16 playCount, u16 playLimit);
 
     // Tools: a positioned instance's position (its localizer's), none for an unpositioned one
-    std::optional<core::Vec3> positionOf(InstanceId id) const;
+    std::optional<Gear::Vec3> positionOf(InstanceId id) const;
 
     // The live instances that play the resource `key` (SLib's instance +8, its id +4: slib::ai vt+0x14
     // walks its four lists for them)
@@ -302,18 +302,18 @@ public:
     // the music's 0x5D58A0): its position is set, which ends the instance's following of an object (0x5C8370 lets go of
     // the keyed probe it shares, 0x5D01C0(.., 0, 0), and 0x5D58A0 clears the position object +0x9C): the instance's own
     // probe is at the position from then on
-    void setPosition(InstanceId id, core::Vec3 position);
+    void setPosition(InstanceId id, Gear::Vec3 position);
 
     // The position an instance that follows an object has because it follows it (the instance's +0x9C, read by
     // 0x5D6220 whenever the sound is placed): moved with the object, still following it
-    void followPosition(InstanceId id, core::Vec3 position);
+    void followPosition(InstanceId id, Gear::Vec3 position);
     void setVolume(InstanceId id, Millibel volume);
     void setListener(const Listener& listener) { listener_ = listener; }
     const Listener& listener() const { return listener_; }
 
     // SNF's 0x6DE130 callback, installed by the active sound world. A zero cutoff means that
     // no field occlusion applies to the source. Only filter inserts with bit 31 ask for it.
-    void setOcclusionEvaluator(std::function<u32(core::Vec3)> callback) { occlusion_ = std::move(callback); }
+    void setOcclusionEvaluator(std::function<u32(Gear::Vec3)> callback) { occlusion_ = std::move(callback); }
 
     // SLib's propagation object uses the registered physics and navigation interfaces; each
     // positioned instance owns its cutoff probe (0x5CFBA0 / 0x5CF1F0).
@@ -399,7 +399,7 @@ public:
         bool probed = false, keyed = false, blocked = false;
         u32 probeCutoff = 0, probeState = 0;
         Millibel probeMute = 0;
-        core::Vec3 probeListener, probeSource;
+        Gear::Vec3 probeListener, probeSource;
 
         // The bus's low-pass insert (a snapshot's group insert type 1): the cutoff before it, its frequency, its weight
         u32 preBusLowpass = 20000, busInsertHz = 0;
@@ -438,7 +438,7 @@ private:
     void registerPropagation(const Instance& inst, SetPlay& sp);  // 0x5F5250 event 0 -> 0x5CFBA0
 
     // The set's insert type 27 (system_micro.cpp, 0x5F6450): the instance's level on the micro and its angle cutoff
-    bool microAngle(const SoundSet& set, core::Vec3 source, Millibel& level, u32& cutoff) const;
+    bool microAngle(const SoundSet& set, Gear::Vec3 source, Millibel& level, u32& cutoff) const;
 
     // The keyed probes (system_keyed_probes.cpp: 0x5CFC50 find or make, 0x5D06E0 let go, 0x5CEE90 free) and the propagation
     // update over the lists (system_propagation.cpp, 0x5CD310)
@@ -480,7 +480,7 @@ private:
     void probeStepsOff(Propagation::Probe* probe);
 
     // The position a set instance has (+0x3C, 0x5D5CE0): its probe's perceived point once it has one, else the instance's
-    core::Vec3 soundPosition(const Instance& inst, const SetPlay& sp) const;
+    Gear::Vec3 soundPosition(const Instance& inst, const SetPlay& sp) const;
     bool admitSet(Instance& inst, SetPlay& sp);  // 0x5C9030: per-set and category limits
 
     // 0x5C8500: the set stolen by a limit fades out over 2^SND_UrgentFadeOutFrames updates
@@ -565,7 +565,7 @@ private:
     // micro 0's type 1 insert: vol / filter by angle, then by distance
     std::shared_ptr<const k3d::Curve> micCurves_[4];
     Propagation propagation_{Propagation::Config{}};
-    std::function<u32(core::Vec3)> occlusion_;
+    std::function<u32(Gear::Vec3)> occlusion_;
     SignalTracks signals_;  // 0xD9C8F0
     std::vector<std::unique_ptr<Instance>> instances_;
     InstanceId nextId_ = 1;
@@ -577,7 +577,7 @@ private:
 
     // The micro's velocity (0x5E0880): the position's change over the frame time, each component held within
     // SND_MicAccMax x the frame time of the last one. Starts at rest with the last position at the origin.
-    core::Vec3 micVelocity_, micLastPosition_;
+    Gear::Vec3 micVelocity_, micLastPosition_;
 
     // The world pause: the levels paused (+0x68, 4 << level), and per level its fade (+0x48's bits
     // 0x10000000 << l fading out, 0x1000000 << l fading in), the time on its curve (+0x70) and its

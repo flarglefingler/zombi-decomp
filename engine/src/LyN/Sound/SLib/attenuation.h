@@ -34,7 +34,7 @@ Millibel attenuationAxis(const Volume3d& v, u32 axis, f32 distance, f32 rolloff 
 // source; per-axis mode (bits 1..3) sums, over each enabled axis i, the gain at
 // |dot(axis_i, listener - source)|, which gives box-shaped falloff. `axes` are the emitter's
 // rotation rows (unit length).
-Millibel attenuation(const Volume3d& v, core::Vec3 source, const core::Vec3 axes[3], core::Vec3 listener,
+Millibel attenuation(const Volume3d& v, Gear::Vec3 source, const Gear::Vec3 axes[3], Gear::Vec3 listener,
                      f32 rolloff = 1.0f, const std::array<const k3d::Curve*, 3>& curves = {},
                      const Volume3dScale* scale = nullptr);
 

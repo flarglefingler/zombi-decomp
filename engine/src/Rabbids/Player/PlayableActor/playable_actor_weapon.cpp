@@ -367,7 +367,7 @@ void PlayableActor::shoot(i32 attack, const WeaponHits& hits) {
     if (!w) return;  // (the DLL dereferences the null weapon here: never with the front kick)
     w->movingSet(1e-07f < speed());
     w->matrixUpdate();
-    const core::Mat4& m = w->matrix();
+    const Gear::Mat4& m = w->matrix();
     w->shoot(attack, {m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]});
     w->pafRecordsFrom(hits);
 
@@ -454,7 +454,7 @@ void PlayableActor::weaponAimUpdate(f32 dt) {
     // flags' bit 12's aim from the screen: [I] none); then the reload's part (+0xDE4, the automatic
     // request after a dry shot: playable_actor_reload.cpp)
     if (!weaponInUse_) return;
-    core::Mat4 m = core::Mat4::identity();
+    Gear::Mat4 m = Gear::Mat4::identity();
 
     // The sniper the GamePad's current application (0x102ABD10(7)): its view's matrix (0x101D7F00,
     // copied by 0x10044650)

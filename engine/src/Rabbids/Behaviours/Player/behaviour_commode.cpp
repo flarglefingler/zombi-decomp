@@ -25,7 +25,7 @@ constexpr u32 kSnapBox1 = 0x9BD6CFAB;
 constexpr i32 kRightBegin = 0x168, kRightLoop = 0x169, kRightEnd = 0x16A;
 constexpr i32 kLeftBegin = 0x16B, kLeftLoop = 0x16C, kLeftEnd = 0x16D;
 
-bool nonNull(core::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
+bool nonNull(Gear::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
 
 f32 moveToward0(f32 to, f32 maxStep) {
     // FUN_100113D0(0, to, maxStep)
@@ -96,12 +96,12 @@ i32 BehaviourCommode::approach(f32 dt) {
         // past the synchro offset back from the commode's sight, at the door's height) with the
         // last action over (the weapon's lowering): the begin and the Move_Start sound (item 1)
         if (p.actions().notPlaying(act)) {  // 0x1025BE80
-            const core::Vec3 pt = callback_->point();               // vt+0x70
+            const Gear::Vec3 pt = callback_->point();               // vt+0x70
             const f32 z = callback_->object->posGet().z;         // the template's object: the door
-            const core::Vec3 s = c->sightGet();
+            const Gear::Vec3 s = c->sightGet();
             const f32 k = off + 0.4f;
-            const core::Vec3 t{pt.x - s.x * k, pt.y - s.y * k, z - s.z * k};
-            const core::Vec3 o = a.object->posGet();
+            const Gear::Vec3 t{pt.x - s.x * k, pt.y - s.y * k, z - s.z * k};
+            const Gear::Vec3 o = a.object->posGet();
             const f32 dx = o.x - t.x, dy = o.y - t.y, dz = o.z - t.z;
 
             if ((dy * dy + dx * dx) + dz * dz < 0.1f) {
@@ -121,32 +121,32 @@ i32 BehaviourCommode::approach(f32 dt) {
     // The walk to the stand point: the callback's point brought down by its height (vt+0x60), the
     // synchro offset and 0.4 m back from the commode's sight, facing that sight with the frame's up
     const f32 k = off + 0.4f;
-    const core::Vec3 s = c->sightGet();
-    core::Vec3 pt = callback_->point();
+    const Gear::Vec3 s = c->sightGet();
+    Gear::Vec3 pt = callback_->point();
 
     pt.z = pt.z - callback_->pointHeight();
-    const core::Vec3 t{pt.x - k * s.x, pt.y - k * s.y, pt.z - k * s.z};
-    core::Vec3 x{1, 0, 0};  // DAT_1035C0D0
+    const Gear::Vec3 t{pt.x - k * s.x, pt.y - k * s.y, pt.z - k * s.z};
+    Gear::Vec3 x{1, 0, 0};  // DAT_1035C0D0
     if (1e-07f < std::fabs(std::fabs(s.z) - 1.0f)) {
         const f32 mx = s.x * -1.0f;
         const f32 n = 1.0f / std::sqrt(mx * mx + s.y * s.y);
         x = {n * s.y, n * mx, n * 0.0f};
     }
 
-    const core::Vec3 up{x.y * s.z - x.z * s.y, x.z * s.x - x.x * s.z, x.x * s.y - x.y * s.x};
+    const Gear::Vec3 up{x.y * s.z - x.z * s.y, x.z * s.x - x.x * s.z, x.x * s.y - x.y * s.x};
 
     // The view pitches toward 0.2 m above the callback's point (from the eye) at most π rad/s, about
     // the actor's X
-    const core::Vec3 tp = callback_->point();
-    const core::Vec3 eye = a.eye();  // vt+0x5C
-    core::Vec3 v{tp.x - eye.x, tp.y - eye.y, (tp.z + 0.2f) - eye.z};
-    core::Vec3 cur = p.look();  // 0x10024220: the puppet's vt+0xFC
+    const Gear::Vec3 tp = callback_->point();
+    const Gear::Vec3 eye = a.eye();  // vt+0x5C
+    Gear::Vec3 v{tp.x - eye.x, tp.y - eye.y, (tp.z + 0.2f) - eye.z};
+    Gear::Vec3 cur = p.look();  // 0x10024220: the puppet's vt+0xFC
 
     if (nonNull(v)) {
         const f32 vz = v.z / std::sqrt((v.y * v.y + v.x * v.x) + v.z * v.z);
         const f32 diff = std::asin(cur.z) - std::asin(vz);
         if (1e-07f < std::fabs(diff)) {
-            const core::Vec3 ax = a.object->xAxisGet();     // the actor object's vt+0x24
+            const Gear::Vec3 ax = a.object->xAxisGet();     // the actor object's vt+0x24
             cur = rotateCW(cur, moveToward0(diff, dt * 3.1415927f), ax);  // FUN_103016D0
         }
     }
@@ -178,21 +178,21 @@ void BehaviourCommode::begin() {
     PlayableActor& a = *actor_;
     HumanPuppet& p = *a.puppet();
     OBJ* c = commode();
-    const core::Mat4 mp = p.matrix();  // vt+0x3C
-    core::Mat4 ms;
+    const Gear::Mat4 mp = p.matrix();  // vt+0x3C
+    Gear::Mat4 ms;
 
     c->matrixGetM44(&ms);
-    const core::Mat4 sw = mp * p.boneOrIdentity(kSnapBox1);  // 0x10273E90, then 0x10012790(B, Mp)
+    const Gear::Mat4 sw = mp * p.boneOrIdentity(kSnapBox1);  // 0x10273E90, then 0x10012790(B, Mp)
     if (beginFrames_ < 2) {
         snapStart_ = sw;  // 0x10044650
     } else {
         // Mp · Sw⁻¹ · Ms in the DLL's rows (0x1005F560, 0x10012790 twice); the inverse is the
         // DLL's, inverseRows
-        const core::Mat4 mn = ms * inverseRows(sw) * mp;
+        const Gear::Mat4 mn = ms * inverseRows(sw) * mp;
         const f32 off = lock_->commodeSynchroOffset();
-        const core::Vec3 s = c->sightGet();
-        const core::Vec3 pos{mn.at(0, 3) - s.x * off, mn.at(1, 3) - s.y * off, mn.at(2, 3) - s.z * off};
-        const core::Vec3 y{mn.at(0, 1), mn.at(1, 1), mn.at(2, 1)}, z{mn.at(0, 2), mn.at(1, 2), mn.at(2, 2)};
+        const Gear::Vec3 s = c->sightGet();
+        const Gear::Vec3 pos{mn.at(0, 3) - s.x * off, mn.at(1, 3) - s.y * off, mn.at(2, 3) - s.z * off};
+        const Gear::Vec3 y{mn.at(0, 1), mn.at(1, 1), mn.at(2, 1)}, z{mn.at(0, 2), mn.at(1, 2), mn.at(2, 2)};
         EntityCommand cmd;
 
         cmd.goToValue(pos, 0.0001f, 0.0f);  // 0x1025A460
@@ -240,15 +240,15 @@ void BehaviourCommode::follow() {
     if (act != kRightLoop && act != kLeftLoop) return;
     OBJ* c = commode();
     if (!c) return;
-    const core::Mat4 pm = p.matrix();  // vt+0x3C
+    const Gear::Mat4 pm = p.matrix();  // vt+0x3C
     const f32* P = pm.m;
-    const core::Mat4 bone = p.boneOrIdentity(kSnapBox1);
+    const Gear::Mat4 bone = p.boneOrIdentity(kSnapBox1);
     const f32* B = bone.m;
     const f32 z = ((P[6] * B[13] + P[2] * B[12]) + P[10] * B[14]) + P[14];
     const f32 y13 = B[13] + lock_->commodeSynchroOffset();
     const f32 x = ((P[4] * y13 + P[0] * B[12]) + P[8] * z) + P[12];
     const f32 y = ((P[5] * y13 + P[1] * B[12]) + P[9] * z) + P[13];
-    const core::Vec3 to{x, y, c->posGet().z};
+    const Gear::Vec3 to{x, y, c->posGet().z};
 
     c->posSet(&to);  // vt+0x1C
 }
@@ -268,12 +268,12 @@ i32 BehaviourCommode::pull() {
     }
 
     door->damageClear();
-    const core::Vec3 dest = lock_->on() ? lock_->offPosition() : door->callback().point();
+    const Gear::Vec3 dest = lock_->on() ? lock_->offPosition() : door->callback().point();
     const f32 tz = callback_->object->posGet().z;
-    const core::Vec3 s = commode()->sightGet();
-    const core::Vec3 v{dest.x - s.x, dest.y - s.y, tz - s.z};
-    const core::Vec3 x = a.object->xAxisGet();
-    const core::Vec3 o = a.object->posGet();
+    const Gear::Vec3 s = commode()->sightGet();
+    const Gear::Vec3 v{dest.x - s.x, dest.y - s.y, tz - s.z};
+    const Gear::Vec3 x = a.object->xAxisGet();
+    const Gear::Vec3 o = a.object->posGet();
     const f32 d = ((v.y - o.y) * x.y + (v.x - o.x) * x.x) + (v.z - o.z) * x.z;
     const i32 act = p.actions().action();
 

@@ -25,19 +25,19 @@ struct Light;
 // box of its emitters (Particles/ParticleVolume.h). The effect's, trail's and FIRe's volumes aren't traced.
 struct ObjectVolume {
     enum class Kind { None, Sphere, Box, Cone, Infinite } kind = Kind::None;
-    core::Vec3 center;  // object space
-    core::Vec3 half;    // box; a sphere's radius is half.x
+    Gear::Vec3 center;  // object space
+    Gear::Vec3 half;    // box; a sphere's radius is half.x
     f32 far = 0, angle = 0;  // cone: along the object's Y axis
     bool merged = false;
 
     // The object-space box around the volume (vt+0x2C).
-    void box(core::Vec3& lo, core::Vec3& hi) const;
+    void box(Gear::Vec3& lo, Gear::Vec3& hi) const;
     void add(const ObjectVolume& v);
 };
 
 // A cone's world box as the forward light pick computes it (0xB797B0; Render/Metal/Lights.mm coneBounds):
 // the apex and the discs at far·cos(a) and far along the axis.
-WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle);
+WorldBox coneBox(Gear::Vec3 apex, Gear::Vec3 axis, f32 length, f32 angle);
 
 // A volume object as 0xB6EF90 makes it, which the particle item (0x4DC540) and the effect and trail items (0x4DAB10,
 // 0x4DCCE0) each make for themselves: a box of no size at the origin (its +0x10 and +0x20 both (0, 0, 0, 1)), until
@@ -47,11 +47,11 @@ ObjectVolume volumeObjectAsMade();
 
 // The volume's centre in the world (vt+0x10: a sphere's or box's centre moved by the matrix,
 // 0xB66800; a cone's apex plus half its length along the (scaled) Y axis, 0xB787B0).
-core::Vec3 volumeCenter(const ObjectVolume& v, const core::Mat4& m);
+Gear::Vec3 volumeCenter(const ObjectVolume& v, const Gear::Mat4& m);
 
 // The world box of an object's volume (sphere: centre moved, radius unscaled, 0xB668D0; box:
 // |M| x half-size, 0xB705D0, with its axes for the tree's plane tests).
-WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m);
+WorldBox worldBox(const ObjectVolume& v, const Gear::Mat4& m);
 
 // A light's volume (0x506800) in the object's space: omni and direct lights a sphere of the far
 // radius (0x50A650), spots a cone (0xB781C0), box environment lights a box (the far box, taken as
@@ -79,13 +79,13 @@ ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool prepared = 
 // sector held it. Without sectors and exceptions, sector 0.
 struct SectorPlacement {
     SectorList sectors;
-    core::Vec3 point;
+    Gear::Vec3 point;
     bool outside = false;
     bool infinite = false, hasVolume = false, byCenter = false;
     WorldBox box;
 };
 
 SectorPlacement placeObject(const SectorSystem& sectors, const ObjectVolume& volume, u32 controlFlags, u8 sectoMask,
-                            const std::vector<u16>& exceptions, const core::Mat4& world);
+                            const std::vector<u16>& exceptions, const Gear::Mat4& world);
 
 }  // namespace k3d

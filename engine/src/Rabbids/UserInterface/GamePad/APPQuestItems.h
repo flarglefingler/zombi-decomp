@@ -70,7 +70,7 @@ public:
     // mission items lost (0x101BD2C0: kept as a record at `position` with `keep`); when they were, the
     // three mission items' entries (+0x174: 15..17) emptied of their type and the macro map's lost
     // items' place marked (0x10215910(1))
-    void missionItemsLost(core::Vec3 position, bool keep);
+    void missionItemsLost(Gear::Vec3 position, bool keep);
 
     // 0x102119D0, outside multiplayer (GF+0x84 bit 6): each record of the current map (0x101BB610)
     // as a bag (0x204): the player's actor's throw (vt+0x12C, 0x100DECD0) from 1 m above its position

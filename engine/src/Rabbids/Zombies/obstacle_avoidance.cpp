@@ -53,7 +53,7 @@ void ObstacleAvoidance::reset() {
         }
 }
 
-void ObstacleAvoidance::contrib(core::Vec3 p, f32 near, bool* flag) {
+void ObstacleAvoidance::contrib(Gear::Vec3 p, f32 near, bool* flag) {
     // 0x1026F870: the point into the puppet's frame (the matrix +0x50 transposed, 0x100246B0)
 #pragma clang fp contract(off)
     const f32* m = matrix_.m;
@@ -113,9 +113,9 @@ f32 ObstacleAvoidance::compute(f32 distance, f32 k) {
     // The two rays (left, right), from 0.5 m above the feet along the sight × the range, query mask
     // 0x1002, world 0, one hit, queued in context 1: each frame the last frame's results are read
     // first
-    const core::Vec3 delta{sight_.x * range, sight_.y * range, sight_.z * range};
-    const core::Vec3 base{pos_.x + 0.0f * 0.5f, pos_.y + 0.0f * 0.5f, pos_.z + 1.0f * 0.5f};
-    const core::Vec3 origins[2] = {
+    const Gear::Vec3 delta{sight_.x * range, sight_.y * range, sight_.z * range};
+    const Gear::Vec3 base{pos_.x + 0.0f * 0.5f, pos_.y + 0.0f * 0.5f, pos_.z + 1.0f * 0.5f};
+    const Gear::Vec3 origins[2] = {
         {base.x - right_.x * m_StaticGeometryRaycastOffset, base.y - right_.y * m_StaticGeometryRaycastOffset,
          base.z - right_.z * m_StaticGeometryRaycastOffset},
         {right_.x * m_StaticGeometryRaycastOffset + base.x, right_.y * m_StaticGeometryRaycastOffset + base.y,

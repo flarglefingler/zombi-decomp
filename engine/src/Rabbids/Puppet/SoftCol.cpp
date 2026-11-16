@@ -54,12 +54,12 @@ void SoftCol::bitsSet(u32 set, u32 clear) {
     g_AIFunctionTable->ZDE_CustomBitsSet(zone_, i64(i32(set)), i64(i32(clear)));
 }
 
-core::Vec3 SoftCol::compute(f32 scale) {
+Gear::Vec3 SoftCol::compute(f32 scale) {
     // 0x10012D00 (its dt isn't read)
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     met_ = 0;
-    core::Vec3 out{};
+    Gear::Vec3 out{};
 
     // The zones (class 0x13) of ID 11 the zone's body overlaps, at most 10
     ai.SCR_AddFilter(0x10001, kZde, 0, 0, 0);
@@ -70,18 +70,18 @@ core::Vec3 SoftCol::compute(f32 scale) {
     // [I] MTH_FloatCurve has no null test in the DLL; a missing curve reads 0
     auto curve = [&](f32 x) { return curve_ ? ai.MTH_FloatCurve(curve_, x) : 0.0f; };
     if (n != 0) {
-        core::Vec3 me;
+        Gear::Vec3 me;
         ai.ZDE_GlobalPosGet(zone_, &me);
         const f32 mySize = ai.ZDE_SizeGet(zone_) * scale;
         for (i64 i = 0; i < n; i++) {
             const u32 bits = u32(ai.ZDE_CustomBitsGet(zones[i]));
             if (excluded_ & bits) continue;
-            core::Vec3 o;
+            Gear::Vec3 o;
             ai.ZDE_GlobalPosGet(zones[i], &o);
-            const core::Vec3 d{o.x - me.x, o.y - me.y, o.z - me.z};
+            const Gear::Vec3 d{o.x - me.x, o.y - me.y, o.z - me.z};
             met_ |= bits;
             f32 dist = std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
-            core::Vec3 away;
+            Gear::Vec3 away;
             if (0.0001f <= dist) {
                 const f32 k = 1.0f / dist;
                 away = {-d.x * k, -d.y * k, -d.z * k};
@@ -97,7 +97,7 @@ core::Vec3 SoftCol::compute(f32 scale) {
                 out.y = out.y + away.y * c;
             } else {
                 // A zone with bit 8 within 45° in front: straight up, and no more
-                const core::Vec3 s = object_->sightGet();
+                const Gear::Vec3 s = object_->sightGet();
                 const f32 front = s.y * d.y + s.x * d.x + s.z * d.z;
                 if (ai.MTH_FloatCos(0.78539819f) * dist < front) {
                     out = {0.0f, 0.0f, 2.0f};

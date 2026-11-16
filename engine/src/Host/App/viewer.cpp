@@ -188,7 +188,7 @@ std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const 
 
     try {
         auto bytes = library.read(key);
-        if (!bytes) throw core::LoadError("not in the archives");
+        if (!bytes) throw Gear::LoadError("not in the archives");
         std::shared_ptr<const fire::Movie> movie = fire::Movie::fromResource(res::Resource(std::move(*bytes)));
         const char* run = std::getenv("ZD_FIRE_RUN");
         const bool scripts = run || std::getenv("ZD_FIRE_SCRIPTS");
@@ -234,7 +234,7 @@ render::Camera playerCamera(const tools::PlayerSession& player, u32 display = 0)
     // A cinematic camera can own TV view 0 even when no playable actor exists
     // (CineCAM in the outgame world). CAM_ViewMatrixSet receives that camera's
     // matrix at the views manager's frame end, 0x102E0C10/0x64A4C0.
-    const core::Mat4& m = v && v->hasCamera ? v->matrix : player.viewMatrix();
+    const Gear::Mat4& m = v && v->hasCamera ? v->matrix : player.viewMatrix();
     c.position = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
     c.look = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     c.up = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
@@ -328,7 +328,7 @@ const std::vector<k3d::VisualItem>& pcPlayerVisuals(const tools::PlayerSession& 
 // (docs/formats/physics.md, Scheduling). The exe's /forcedtframes:n makes every frame n/60 s (DAT_00D93A68)
 // and /maxdtframes:n clamps to n/60 s (DAT_00D30204) instead (ZD_EXE_FLAGS, docs/debug_features.md).
 f32 gameDt(f32 dt, bool first) {
-    static const i32 forcedFrames = core::debugExeFlag("forcedtframes"), maxFrames = core::debugExeFlag("maxdtframes");
+    static const i32 forcedFrames = Gear::debugExeFlag("forcedtframes"), maxFrames = Gear::debugExeFlag("maxdtframes");
     const f32 forced = forcedFrames > 0 ? f32(forcedFrames) / 60.0f : 0.0f;
     const f32 maximum = maxFrames >= 0 ? f32(maxFrames) / 60.0f : 0.1666661f;
 
@@ -339,10 +339,10 @@ f32 gameDt(f32 dt, bool first) {
 
 // The camera's place as the player's feet (the camera's position and yaw; the eye height isn't
 // known before a player exists)
-core::Mat4 cameraStart(const render::Camera& camera) {
-    core::Mat4 m = core::Mat4::identity();
+Gear::Mat4 cameraStart(const render::Camera& camera) {
+    Gear::Mat4 m = Gear::Mat4::identity();
     const f32 c = std::cos(camera.yaw), s = std::sin(camera.yaw);
-    const core::Vec3 axes[3] = {{s, -c, 0}, {c, s, 0}, {0, 0, 1}};  // right, sight, up
+    const Gear::Vec3 axes[3] = {{s, -c, 0}, {c, s, 0}, {0, 0, 1}};  // right, sight, up
 
     for (int k = 0; k < 3; k++) {
         m.at(0, k) = axes[k].x;
@@ -359,15 +359,15 @@ core::Mat4 cameraStart(const render::Camera& camera) {
 // The player with its eye where the free camera is, facing the camera's yaw: a player that's already
 // in the world moved there (and its fall stopped)
 void placePlayerAtCamera(tools::PlayerSession& player, const render::Camera& camera) {
-    core::Mat4 m = cameraStart(camera);
+    Gear::Mat4 m = cameraStart(camera);
 
     // This is a viewer-only move. Measure the current eye offset before changing the puppet:
     // teleport updates the camera before the skeleton's next pose, so measuring it after a first
     // teleport reads the old head frame and turns a distant free-fly move into a second, wrong
     // displacement. Rotate the measured local offset with the requested yaw and place once.
-    const core::Mat4& feet = player.puppetMatrix();
-    const core::Mat4& eye = player.viewMatrix();
-    const core::Vec3 delta{eye.at(0, 3) - feet.at(0, 3), eye.at(1, 3) - feet.at(1, 3), eye.at(2, 3) - feet.at(2, 3)};
+    const Gear::Mat4& feet = player.puppetMatrix();
+    const Gear::Mat4& eye = player.viewMatrix();
+    const Gear::Vec3 delta{eye.at(0, 3) - feet.at(0, 3), eye.at(1, 3) - feet.at(1, 3), eye.at(2, 3) - feet.at(2, 3)};
 
     for (int row = 0; row < 3; ++row) {
         f32 rotated = 0;
@@ -406,7 +406,7 @@ struct Play {
     std::vector<u32> worlds;
     std::unique_ptr<tools::PlayerSession> player;
     bool haveStart = false;  // --play-start: the feet and the sight's yaw, instead of Player_Start_LD
-    core::Mat4 start;
+    Gear::Mat4 start;
     std::string give;        // --play-give: the weapon given at the first spawn
     std::vector<std::pair<i32, i32>> giveItems;  // --play-give-item: items given at the first spawn
     i32 drcLevel = -1;  // --play-drc-level: the Prepper pad's level set at play (the headless mode's --drc-level)
@@ -445,7 +445,7 @@ void applySpawners(tools::PlayerSession& player, const big::Library& library, co
                    const std::vector<std::string>& zevolved, const std::vector<std::string>& zapply) {
     for (const std::string& v : zplace) {
         const size_t comma = v.find(',');
-        core::Vec3 at;
+        Gear::Vec3 at;
         f32 yaw = 0;
 
         if (comma == std::string::npos ||
@@ -467,7 +467,7 @@ void applySpawners(tools::PlayerSession& player, const big::Library& library, co
 // --play-zapply before its first frame, --play-give at play. False (logged) when it can't start.
 bool startSession(Play& play, const render::Camera& camera) {
     tools::PlayerSession& player = *play.player;
-    std::optional<core::Mat4> start;
+    std::optional<Gear::Mat4> start;
     if (play.haveStart) {
         start = play.start;
     } else if (!tools::PlayerSession::findStart(*play.library, play.worlds, "Player_Start_LD")) {
@@ -655,7 +655,7 @@ public:
         // The run-time objects' lights (the player's torch) as the last frame left them; while
         // flying they stay where the player is
         if (play_.player && !logos) {
-            core::perf::Scope scope(core::perf::kViewerSets);
+            Gear::perf::Scope scope(Gear::perf::kViewerSets);
             renderer_.setLightItems(play_.player->lightItems());
             renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
             {
@@ -688,18 +688,18 @@ public:
         dt_ = dt;
         clock_ += std::min(dt, 1.0f / 6.0f);  // the renderer's clamp
         {
-            core::perf::Scope scope(core::perf::kSceneUpdate);
+            Gear::perf::Scope scope(Gear::perf::kSceneUpdate);
             renderer_.advance(dt);
         }
 
         // TIME's clamp
         {
-            core::perf::Scope scope(core::perf::kParticles);
+            Gear::perf::Scope scope(Gear::perf::kParticles);
             particles_.update(std::min(dt, 1.0f / 6.0f));
         }
 
         {
-            core::perf::Scope scope(core::perf::kSound);
+            Gear::perf::Scope scope(Gear::perf::kSound);
             if (snd::SoundWorld* const sound = sound_.get()) {
                 // SLib's clocks (0x5C1EC0): the frame time is the game's (0x469930's cap), the wall-clock time between its updates the
                 // real one (1/60 s on the first update): the music's fades and the start delays follow the real time of a long frame
@@ -744,9 +744,9 @@ public:
     const char* status() override {
         if (playing_ && play_.player->puppetObject()) {
             const tools::PlayerSession& p = *play_.player;
-            const core::Vec3 v = p.puppetDyn().speed();
-            const core::Mat4& pm = p.puppetMatrix();
-            const core::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
+            const Gear::Vec3 v = p.puppetDyn().speed();
+            const Gear::Mat4& pm = p.puppetMatrix();
+            const Gear::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
             const PlayerState st = p.state();
 
             // (the interactions' prompts are the HUD's, which FIRe draws)
@@ -837,14 +837,14 @@ private:
 
         if (in.scroll != 0) speed_ = std::fmax(0.5f, std::fmin(200.0f, speed_ * std::pow(1.05f, in.scroll)));
         f32 step = speed_ * dt * (in.shift ? 4.0f : 1.0f);
-        core::Vec3 move;
+        Gear::Vec3 move;
         if (in.key('w')) move += camera_.forward();
         if (in.key('s')) move += camera_.forward() * -1.0f;
         if (in.key('d')) move += camera_.right();
         if (in.key('a')) move += camera_.right() * -1.0f;
-        if (in.key('e')) move += core::Vec3{0, 0, 1};
-        if (in.key('q')) move += core::Vec3{0, 0, -1};
-        if (core::length(move) > 0) camera_.position += core::normalize(move) * step;
+        if (in.key('e')) move += Gear::Vec3{0, 0, 1};
+        if (in.key('q')) move += Gear::Vec3{0, 0, -1};
+        if (Gear::length(move) > 0) camera_.position += Gear::normalize(move) * step;
     }
 
     void startPlay() {
@@ -1005,7 +1005,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     // more: a check of the worker's loads waits for them, not for a frame count the wall clock decides
     std::string frontEndPlayUntil;
     u32 frontEndPlayUntilFrames = 3600;
-    core::Vec3 frontEndPointer{0.5f, 0.5f, 0};  // normalized pointer for the menu capture fixture
+    Gear::Vec3 frontEndPointer{0.5f, 0.5f, 0};  // normalized pointer for the menu capture fixture
     bool allSlots = false;
     bool listWogs = false;
     std::string listFilter;
@@ -1476,7 +1476,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     renderer.setScene(scene, assets);
     if (!strTest.empty()) {
         const auto fontBytes = library.read(0xDB0110E3u);  // shipped FONTS.mat
-        if (!fontBytes) throw core::LoadError("STR test: FONTS.mat missing");
+        if (!fontBytes) throw Gear::LoadError("STR test: FONTS.mat missing");
         const std::vector<u32> submaterials = k3d::parseMaterialList(res::Resource(*fontBytes));
         static const int fontIdentity = 0;
         str::system().selectMaterial(&fontIdentity, str::materialSources(library, submaterials));
@@ -1504,7 +1504,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (const char* layerText = std::getenv("ZD_SHOW_NAVMESH")) {
         for (u32 w : worlds)
             for (auto& m : nav::Modifier::loadWorld(library, w, navEditor)) navModifiers.push_back(std::move(m));
-        std::vector<core::Vec3> pathPoints;
+        std::vector<Gear::Vec3> pathPoints;
         if (const char* spec = std::getenv("ZD_NAV_PATH")) {
             navigation::PathRequest req;
             if (std::sscanf(spec, "%f,%f,%f:%f,%f,%f", &req.start.x, &req.start.y, &req.start.z, &req.dest.x,
@@ -1531,7 +1531,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (hud) renderer.setFire({hud.get()});
 
     render::Camera camera;
-    camera.position = scene.focus + core::Vec3{-8, -8, 4};
+    camera.position = scene.focus + Gear::Vec3{-8, -8, 4};
     camera.yaw = std::atan2(scene.focus.y - camera.position.y, scene.focus.x - camera.position.x);
     camera.pitch = -0.3f;
     if (!cameraArg.empty()) {
@@ -1574,7 +1574,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         if (std::sscanf(playStart.c_str(), "%f,%f,%f,%f", &x, &y, &z, &yaw) == 4) {
             // The feet at the point, the sight (Y) at the yaw, Z up
             const f32 c = std::cos(yaw * 0.017453292f), sn = std::sin(yaw * 0.017453292f);
-            const core::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
+            const Gear::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
             for (int col = 0; col < 3; col++) {
                 playState.start.at(0, col) = axes[col].x;
                 playState.start.at(1, col) = axes[col].y;
@@ -1730,7 +1730,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 for (const vfx::Emitter& e : s.emitters) {
                     // how far the particles are from the object: median and farthest
                     std::vector<f32> dist;
-                    for (const vfx::Particle& p : e.particles) dist.push_back(core::length(p.pos - e.objectPos));
+                    for (const vfx::Particle& p : e.particles) dist.push_back(Gear::length(p.pos - e.objectPos));
                     std::sort(dist.begin(), dist.end());
                     LOG_INFO(
                         "  %-40s %4zu/%-4u particles, state %d, %.1f/s, life %.1f-%.1f s, shape %d.%d, speed type %u, "
@@ -1751,7 +1751,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             // (out_000.png: the spawn). ZD_PLAY_LOG=1 logs the player every frame.
             std::vector<tools::InputStep> steps;
             try {
-                if (!playState.player) throw core::LoadError("the gamecode library isn't loaded");
+                if (!playState.player) throw Gear::LoadError("the gamecode library isn't loaded");
                 if (!playInput.empty()) steps = tools::loadInputScript(playInput);
             } catch (const std::exception& e) {
                 LOG_ERROR("play: %s", e.what());
@@ -1823,8 +1823,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 for (const PlayTeleport& t : playTeleports)
                     if (played == size_t(std::lround(t.time / dt))) {
                         const f32 c = std::cos(t.yaw * kDegToRad), sn = std::sin(t.yaw * kDegToRad);
-                        core::Mat4 m = core::Mat4::identity();
-                        const core::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
+                        Gear::Mat4 m = Gear::Mat4::identity();
+                        const Gear::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
 
                         for (int col = 0; col < 3; col++) {
                             m.at(0, col) = axes[col].x;
@@ -1840,7 +1840,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                             target.position = {t.x, t.y, t.z};
                             target.yaw = t.yaw * kDegToRad;
                             placePlayerAtCamera(player, target);
-                            const core::Mat4& feet = player.puppetMatrix();
+                            const Gear::Mat4& feet = player.puppetMatrix();
                             LOG_INFO("play: fly-to camera %.3f,%.3f,%.3f feet %.3f,%.3f,%.3f", t.x, t.y, t.z,
                                      feet.at(0, 3), feet.at(1, 3), feet.at(2, 3));
                         } else {
@@ -1885,9 +1885,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 particles.prepare(player.sectorGate());  // the object pass's preparation (0x63B9C0), before the render
                 particles.update(dt);
                 if (log && player.puppetObject()) {
-                    const core::Vec3 v = player.puppetDyn().speed();
-                    const core::Mat4& pm = player.puppetMatrix();
-                    const core::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
+                    const Gear::Vec3 v = player.puppetDyn().speed();
+                    const Gear::Mat4& pm = player.puppetMatrix();
+                    const Gear::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
                     const render::Camera c = playerCamera(player);
 
                     LOG_INFO(
@@ -2168,10 +2168,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         // the audio pulled and dropped; the flow's states and the window's view printed as they change
         std::vector<io::Input> inputs;
         try {
-            if (!playState.player) throw core::LoadError("the gamecode library isn't loaded");
+            if (!playState.player) throw Gear::LoadError("the gamecode library isn't loaded");
             for (const tools::InputStep& step : tools::loadInputScript(frontEndPlay))
                 for (u32 i = 0; i < step.frames; ++i) inputs.push_back(step.input);
-            if (inputs.empty()) throw core::LoadError("the script has no frames");
+            if (inputs.empty()) throw Gear::LoadError("the script has no frames");
         } catch (const std::exception& e) {
             LOG_ERROR("--front-end-play: %s", e.what());
             return 2;
@@ -2209,13 +2209,13 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 });
         std::unique_ptr<app::bench::Run> bench;
         if (benchWarmup >= 0) {
-            if (!core::perf::enabled()) LOG_WARN("--bench: set ZD_CPU_PROFILE=1 for the CPU phases");
+            if (!Gear::perf::enabled()) LOG_WARN("--bench: set ZD_CPU_PROFILE=1 for the CPU phases");
             bench = std::make_unique<app::bench::Run>(renderer, u32(benchWarmup), benchAllocSites);
         }
 
         for (frame = 1; frame <= endFrame; ++frame) {
             if (frame > inputs.size() && untilSeen) break;  // the script's over and the line came
-            core::perf::frameBegin();
+            Gear::perf::frameBegin();
             const auto benchFrameStart = std::chrono::steady_clock::now();
             if (bench) bench->beginFrame(frame);
             const io::Input& s = inputs[std::min<size_t>(frame, inputs.size()) - 1];
@@ -2247,14 +2247,14 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 if (frame == c.frame) {
                     const u32 key = findByName(library, c.state, ".wog");
                     const bool done = key && playState.player->testAreaChange(key, c.map);
-                    say(core::format("front-end-play frame %u area change %s map %d: %s", frame, c.state.c_str(), c.map,
+                    say(Gear::format("front-end-play frame %u area change %s map %d: %s", frame, c.state.c_str(), c.map,
                                      done ? "done" : "not in play"));
                 }
             for (const PlayBed& b : playBeds)
                 if (frame == b.frame) {
                     const u32 key = findByName(library, b.object, ".obj");
                     const bool done = key && playState.player->bedUse(key);
-                    say(core::format("front-end-play frame %u bed use %s: %s", frame, b.object.c_str(),
+                    say(Gear::format("front-end-play frame %u bed use %s: %s", frame, b.object.c_str(),
                                      done ? "done" : "refused"));
                 }
 
@@ -2268,7 +2268,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                             LOG_ERROR("--play-load %s: not loaded", l.state.c_str());
                     }
                 {
-                    core::perf::Scope scope(core::perf::kUpdate);
+                    Gear::perf::Scope scope(Gear::perf::kUpdate);
                     viewer.update(dt, in);
                 }
             });
@@ -2285,7 +2285,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             // update held the loop (a synchronous load): what the live window shows as a stall
             const size_t videos = playState.player->eventVideoFrames().size();
             if (videos != previousVideos) {
-                say(core::format("front-end-play frame %u videos %zu", frame, videos));
+                say(Gear::format("front-end-play frame %u videos %zu", frame, videos));
                 previousVideos = videos;
             }
 
@@ -2320,30 +2320,30 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - mixStart).count();
                 if (bench) {
                     bench->audioRendered(mixMs);
-                    if (core::perf::enabled()) core::perf::current[core::perf::kAudioMixer] += mixMs;
+                    if (Gear::perf::enabled()) Gear::perf::current[Gear::perf::kAudioMixer] += mixMs;
                 }
             }
 
             if (bench) {
                 const f64 frameMs =
                     std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - benchFrameStart).count();
-                core::perf::frameEnd(frameMs);
+                Gear::perf::frameEnd(frameMs);
                 bench->endFrame(frameMs);
             }
 
             const i32 state = playState.player->flowState();
             if (state != previous) {
                 if (soundSystem)
-                    say(core::format("front-end-play frame %u state %#x (sounds %zu, held by the world's pause %zu)",
+                    say(Gear::format("front-end-play frame %u state %#x (sounds %zu, held by the world's pause %zu)",
                                      frame, state, soundSystem->instanceCount(), soundSystem->heldCount()));
                 else
-                    say(core::format("front-end-play frame %u state %#x", frame, state));
+                    say(Gear::format("front-end-play frame %u state %#x", frame, state));
 
                 // The sound instances alive as the state changes (a radio's static left playing into
                 // the menu, docs/formats/sound.md, The world's pause)
                 if (frontEndPlayLive && soundSystem)
                     for (snd::System::InstanceId id : soundSystem->liveInstances())
-                        say(core::format("front-end-play frame %u live %s", frame, soundSystem->describe(id).c_str()));
+                        say(Gear::format("front-end-play frame %u live %s", frame, soundSystem->describe(id).c_str()));
                 previous = state;
             }
 
@@ -2353,7 +2353,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 const PlayerState ps = playState.player->state();
                 const u32 puppet = u32(ps.puppetKind) << 8 | ps.puppetViews;
                 if (puppet != previousPuppet) {
-                    say(core::format("front-end-play frame %u puppet %d views %X", frame, ps.puppetKind,
+                    say(Gear::format("front-end-play frame %u puppet %d views %X", frame, ps.puppetKind,
                                      ps.puppetViews));
                     previousPuppet = puppet;
                 }
@@ -2361,7 +2361,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
             // A level state committed (the loader's swap)
             if (const u32 level = playState.player->levelState(); level != previousLevel) {
-                say(core::format("front-end-play frame %u level %s", frame, library.nameOf(level).c_str()));
+                say(Gear::format("front-end-play frame %u level %s", frame, library.nameOf(level).c_str()));
                 previousLevel = level;
             }
 
@@ -2372,22 +2372,22 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                         const std::string name =
                             e.object ? library.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
                         if (e.a < 0)
-                            say(core::format("front-end-play frame %u seq %s all complete", frame, name.c_str()));
+                            say(Gear::format("front-end-play frame %u seq %s all complete", frame, name.c_str()));
                         else
-                            say(core::format("front-end-play frame %u seq %s %d complete", frame, name.c_str(), e.a));
+                            say(Gear::format("front-end-play frame %u seq %s %d complete", frame, name.c_str(), e.a));
                     } else if (e.kind == FlowEvent::kMission) {
                         static const char* const kWhat[] = {"?",     "activated", "validated", "validated in silence",
                                                             "reset", "completed"};
                         const char* what = kWhat[e.c >= 1 && e.c <= 5 ? e.c : 0];
 
                         if (e.b == 0)
-                            say(core::format("front-end-play frame %u mission %d %s", frame, e.a, what));
+                            say(Gear::format("front-end-play frame %u mission %d %s", frame, e.a, what));
                         else
-                            say(core::format("front-end-play frame %u mission %d objective %d %s", frame, e.a, e.b,
+                            say(Gear::format("front-end-play frame %u mission %d objective %d %s", frame, e.a, e.b,
                                              what));
                     } else if (e.kind == FlowEvent::kNote) {
                         // (the gamecode's notes: the menu's idle movie begins and ends, the loading's skip button...)
-                        say(core::format("front-end-play frame %u flow %s", frame, e.text));
+                        say(Gear::format("front-end-play frame %u flow %s", frame, e.text));
                     }
                 }
             if (frontEndPlayShots && frame % frontEndPlayShots == 0) {

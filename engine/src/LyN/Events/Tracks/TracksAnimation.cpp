@@ -23,7 +23,7 @@ namespace eve {
 namespace {
 
 void animationPose(const anim::AnimationTrackList& list, const skl::Skeleton& skeleton, f32 time,
-                   std::vector<core::Mat4>& locals, std::vector<core::Mat4>& owners) {
+                   std::vector<Gear::Mat4>& locals, std::vector<Gear::Mat4>& owners) {
     if (!list.hasAnimation() || !skeleton.edge()) return;
     const f32 duration = list.duration();
 
@@ -50,14 +50,14 @@ void animationPose(const anim::AnimationTrackList& list, const skl::Skeleton& sk
 
 // 0x841C70 blends each local bone's 3x3 through 0xB61D70, and its
 // translation through 0x4A0830. Parent-owner matrices are rebuilt afterward.
-void animationBlend(std::vector<core::Mat4>& locals, std::vector<core::Mat4>& owners,
-                    const std::vector<core::Mat4>& previous, const skl::Skeleton& skeleton, f32 alpha) {
+void animationBlend(std::vector<Gear::Mat4>& locals, std::vector<Gear::Mat4>& owners,
+                    const std::vector<Gear::Mat4>& previous, const skl::Skeleton& skeleton, f32 alpha) {
     if (previous.size() != locals.size()) return;
     alpha = std::clamp(alpha, 0.0f, 1.0f);
     for (size_t j = 0; j < locals.size(); ++j) {
-        const core::Mat4 rotation =
+        const Gear::Mat4 rotation =
             mth::quatMatrix(mth::slerp(mth::matrixQuat(previous[j]), mth::matrixQuat(locals[j]), alpha));
-        core::Mat4 blended = rotation;
+        Gear::Mat4 blended = rotation;
 
         for (int i = 0; i < 3; ++i) blended.at(i, 3) = previous[j].at(i, 3) * (1 - alpha) + locals[j].at(i, 3) * alpha;
         locals[j] = blended;
@@ -79,10 +79,10 @@ void animationBlend(std::vector<core::Mat4>& locals, std::vector<core::Mat4>& ow
 // block, 0xB647E0 and 0x62F880(1, 1) setting it).
 void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::GameObject& target,
                                      const anim::AnimationTrackList& list, const edge::Skeleton& skeleton, f32 baseTime,
-                                     f32 poseTime, const core::Mat4& now) {
+                                     f32 poseTime, const Gear::Mat4& now) {
     const bool first = !(event.transport().state(track).flags & 4);
     const f32 duration = list.duration();
-    core::Mat4 held;
+    Gear::Mat4 held;
 
     if (first || !haveMagicBox_) {
         playerTime_ = baseTime;
@@ -91,7 +91,7 @@ void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::Ga
         held = magicBox_;
     }
 
-    core::Mat4 base = mth::rigidInverse(held);  // 0x478360
+    Gear::Mat4 base = mth::rigidInverse(held);  // 0x478360
     if (poseTime - playerTime_ < 0.0f) {
         playerTime_ = 0.0f;
         base = mth::rigidInverse(act::magicBoxSample(list.animation(), skeleton, 0.0f));
@@ -100,11 +100,11 @@ void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::Ga
     // the player's advance (0x6E3940): its time plus the step, kept at the list's end
     playerTime_ = playerTime_ + (poseTime - playerTime_);
     if (duration < playerTime_) playerTime_ = duration;
-    const core::Mat4 move = mth::mul(now, base);
-    core::Mat4 object = target.matrix;  // 0xB652B0: the rotation rows, the translation, the w lanes
+    const Gear::Mat4 move = mth::mul(now, base);
+    Gear::Mat4 object = target.matrix;  // 0xB652B0: the rotation rows, the translation, the w lanes
     object.m[3] = object.m[7] = object.m[11] = 0.0f;
     object.m[15] = 1.0f;
-    const core::Mat4 placed = mth::mul(move, object);
+    const Gear::Mat4 placed = mth::mul(move, object);
     target.matrixSetM44(&placed);
     magicBox_ = now;
     haveMagicBox_ = true;
@@ -150,15 +150,15 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     wor::Objects& world = event.owner()->world();
     const auto data = file.trackList.data();
     const size_t p = key.payload;
-    const u16 blendFrames = core::readU16(data.data() + p + 3);
-    const u32 resource = file.trackList.keyAt(p + 5, core::readU32(data.data() + p + 5));
+    const u16 blendFrames = Gear::readU16(data.data() + p + 3);
+    const u32 resource = file.trackList.keyAt(p + 5, Gear::readU32(data.data() + p + 5));
 
     if (!resource) return;
     if (key_ != resource) {
         stopSounds(event);
         time_ = 0;
         auto bytes = world.library().read(resource);
-        if (!bytes) throw core::LoadError(core::format("EVE animation %08X is absent", resource));
+        if (!bytes) throw Gear::LoadError(Gear::format("EVE animation %08X is absent", resource));
         list_ = std::make_shared<const anim::AnimationTrackList>(
             anim::AnimationTrackList::load(res::Resource(std::move(*bytes))));
         key_ = resource;
@@ -166,9 +166,9 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
 
     const anim::AnimationTrackList& list = *list_;
     if (!list.hasAnimation()) return;
-    const f32 frequency = core::readF32(data.data() + p + 13);
+    const f32 frequency = Gear::readF32(data.data() + p + 13);
     if (!(frequency > 0)) return;
-    const f32 start = f32(core::readU16(data.data() + p + 11)) * list.frameDelay();
+    const f32 start = f32(Gear::readU16(data.data() + p + 11)) * list.frameDelay();
     const f32 cueTime = event.transport().state(track).cueTime;
     const f32 time = (start / frequency + cueTime) * frequency;
 
@@ -193,13 +193,13 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
             baseTime = 0.0f;
         }
     poseTime = std::clamp(poseTime, 0.0f, duration);
-    std::vector<core::Mat4> l, o;
+    std::vector<Gear::Mat4> l, o;
     animationPose(list, skel, poseTime, l, o);
     if (l.empty()) return;
 
     // The cue's spec flag 4 (its payload's first u16, the cue record's +8): the magic box moves the object
-    const bool rootMotion = (core::readU16(data.data() + p) & 4) != 0;
-    const core::Mat4 magicBoxNow = l[0];  // before the blend: the exe puts the new list's back in local 0
+    const bool rootMotion = (Gear::readU16(data.data() + p) & 4) != 0;
+    const Gear::Mat4 magicBoxNow = l[0];  // before the blend: the exe puts the new list's back in local 0
     const f32 blendDuration = f32(blendFrames) * file.timeline.frameDelay;
 
     if (blendDuration > 0 && cueTime < blendDuration && cue > 0) {
@@ -209,22 +209,22 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         const EventCueRef& previous = ref.cues[cue - 1];
         if (!(previous.flags & 2) && previous.payloadSize == 17) {
             const size_t q = previous.payload;
-            const u32 oldKey = file.trackList.keyAt(q + 5, core::readU32(data.data() + q + 5));
+            const u32 oldKey = file.trackList.keyAt(q + 5, Gear::readU32(data.data() + q + 5));
             if (oldKey) {
                 if (previousKey_ != oldKey) {
                     auto bytes = world.library().read(oldKey);
-                    if (!bytes) throw core::LoadError(core::format("EVE previous animation %08X is absent", oldKey));
+                    if (!bytes) throw Gear::LoadError(Gear::format("EVE previous animation %08X is absent", oldKey));
                     previousList_ = std::make_shared<const anim::AnimationTrackList>(
                         anim::AnimationTrackList::load(res::Resource(std::move(*bytes))));
                     previousKey_ = oldKey;
                 }
 
                 const anim::AnimationTrackList& old = *previousList_;
-                const f32 oldFreq = core::readF32(data.data() + q + 13);
+                const f32 oldFreq = Gear::readF32(data.data() + q + 13);
                 if (oldFreq > 0) {
-                    const f32 oldStart = f32(core::readU16(data.data() + q + 11)) * old.frameDelay();
-                    const f32 oldElapsed = f32(core::readU16(data.data() + q + 9)) * file.timeline.frameDelay;
-                    std::vector<core::Mat4> oldLocals, oldOwners;
+                    const f32 oldStart = f32(Gear::readU16(data.data() + q + 11)) * old.frameDelay();
+                    const f32 oldElapsed = f32(Gear::readU16(data.data() + q + 9)) * file.timeline.frameDelay;
+                    std::vector<Gear::Mat4> oldLocals, oldOwners;
 
                     animationPose(old, skel, (oldStart / oldFreq + oldElapsed + cueTime) * oldFreq, oldLocals,
                                   oldOwners);
@@ -271,7 +271,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                                 params.axes[col] = {target->matrix.at(0, col), target->matrix.at(1, col),
                                                     target->matrix.at(2, col)};
                             instance = sound->playKitItem(kit->kit(), signal.soundId, params, signal.soundBank);
-                            if (core::debugTraces().eve)
+                            if (Gear::debugTraces().eve)
                                 LOG_INFO("EVE %08X animation sound track %zu item %u bank %u -> %u", event.fileKey(),
                                          track, signal.soundId, signal.soundBank, instance);
                         }

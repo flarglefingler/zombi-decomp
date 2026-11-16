@@ -6,14 +6,14 @@
 
 namespace pilot {
 
-core::Mat4 NavMesh::frame() const {
+Gear::Mat4 NavMesh::frame() const {
     // 0x42ADE0: the actor's frame (+0x20, 0x42B440), followed by the stored frame
     // for kinds 2 and 4. Static vertices retain the existing world-space placement.
-    core::Mat4 result;
+    Gear::Mat4 result;
     if (actors_)
-        if (const core::Mat4* actor = actors_->frame(actorId_)) result = *actor;
+        if (const Gear::Mat4* actor = actors_->frame(actorId_)) result = *actor;
     if (kind_ == 2 || kind_ == 4) {
-        core::Mat4 local;
+        Gear::Mat4 local;
         std::copy(matrix_.begin(), matrix_.end(), local.m);
         result = result * local;  // 0x409E60
     }
@@ -29,13 +29,13 @@ Vec4 NavMesh::toLocal(Vec4 point) const {
 
 Vec4 NavMesh::directionToWorld(Vec4 direction) const {
     if (!isMoving()) return direction;
-    const core::Mat4 m = frame();
+    const Gear::Mat4 m = frame();
     return Vec4::from(m.transformPoint(direction.xyz()) - m.transformPoint({}));
 }
 
 Vec4 NavMesh::directionToLocal(Vec4 direction) const {
     if (!isMoving()) return direction;
-    const core::Mat4 m = frame().inverse();
+    const Gear::Mat4 m = frame().inverse();
     return Vec4::from(m.transformPoint(direction.xyz()) - m.transformPoint({}));
 }
 

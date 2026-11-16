@@ -60,7 +60,7 @@ void setKey(Node& parent, const char* name, u32 value) { put32(field(parent, nam
 void setF32(Node& parent, const char* name, f32 value) { putF32(field(parent, name, 0x10), value); }
 void setBool(Node& parent, const char* name, bool value) { field(parent, name, 0).value = {u8(value)}; }
 
-void setVec3(Node& parent, const char* name, core::Vec3 v) {
+void setVec3(Node& parent, const char* name, Gear::Vec3 v) {
     Node& n = field(parent, name, 0x30);
     n.value.resize(12);
     const f32 values[] = {v.x, v.y, v.z};

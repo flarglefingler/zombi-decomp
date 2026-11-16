@@ -55,10 +55,10 @@ void RenderParamsManager::setVolumes(const std::vector<SceneRenderParams>& rende
     }
 }
 
-f32 RenderParamsManager::boxWeight(const core::Mat4& worldToLocal, const f32 nearBox[3], const f32 farBox[3],
-                                   core::Vec3 p) {
+f32 RenderParamsManager::boxWeight(const Gear::Mat4& worldToLocal, const f32 nearBox[3], const f32 farBox[3],
+                                   Gear::Vec3 p) {
     // 0x747600
-    const core::Vec3 q = worldToLocal.transformPoint(p);
+    const Gear::Vec3 q = worldToLocal.transformPoint(p);
     const f32 a[3] = {std::fabs(q.x), std::fabs(q.y), std::fabs(q.z)};
     f32 w = 1;
 
@@ -102,7 +102,7 @@ f32 RenderParamsManager::stackByLayer(std::vector<Stacked>& volumes) {
     return std::min(total, 1.0f);
 }
 
-void RenderParamsManager::buildComposite(u32 index, core::Vec3 camera) {
+void RenderParamsManager::buildComposite(u32 index, Gear::Vec3 camera) {
     // 0x48A7A0: the composite reset to priority 0, viewports 0xFF and no groups, then 0x6ACED0 weights the
     // volumes at the view's camera and 0x6AC490 takes the header from each group's volumes
     Composite& c = views_[index].composite;
@@ -158,7 +158,7 @@ f32 RenderParamsManager::blendFactor(f32 now, const Fade& f, f32 toStrength) {
     return t * (1.0f + (toStrength - 1.0f) * t);
 }
 
-void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
+void RenderParamsManager::viewUpdate(u32 index, f32 now, Gear::Vec3 camera) {
     // 0x6A6940
     View& v = views_[index];
     const u32 viewBit = 1u << index;

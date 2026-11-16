@@ -6,7 +6,7 @@
 #include <cstring>
 #include <map>
 
-namespace core {
+namespace Gear {
 
 namespace {
 
@@ -181,4 +181,4 @@ std::string debugStartupLine() {
     return line.empty() ? std::string() : "ZD_DEBUG: " + line;
 }
 
-}  // namespace core
+}  // namespace Gear

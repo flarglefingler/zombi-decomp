@@ -15,7 +15,7 @@ namespace {
 constexpr f32 ranges[] = {0.4886921942f, 1.0471975803f, 1.5707963705f};
 
 // 0x10300540 with reference (0,1,0), axis (0,0,-1).
-f32 angleFrom(const core::Vec3& v) {
+f32 angleFrom(const Gear::Vec3& v) {
     const f32 length = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
     const f32 a = std::acos(std::clamp(length > 0 ? v.y / length : 0.0f, -1.0f, 1.0f));
     return v.x > 0 ? -a : a;
@@ -28,14 +28,14 @@ void AppDoorPicking::inputUpdate(f32 dt) {
 
     // +0x33AA bit 0 is the high word of the controller's touch flags.
     if (!(controller_->touchFlags() & 0x10000)) {
-        core::Vec3 stick{};
+        Gear::Vec3 stick{};
         if (auto* io = g_io_Interface) io->padStick(&stick, io->xboxPadIndex(), 0);
         const f32 length = std::sqrt(stick.x * stick.x + stick.y * stick.y);
         stickAngle_ = angleFrom({stick.x * length, (-stick.y - 1.0f) * length + 1.0f, 0});
         moving = length > 0.25f;
         pointerBlend_ = std::max(0.0f, pointerBlend_ - dt * 2.0f);
     } else {
-        const core::Vec3 p = controller_->touchPosition();
+        const Gear::Vec3 p = controller_->touchPosition();
         pointerAngle_ = angleFrom({p.x - 0.5f, p.y - 0.355f, p.z});
         pointerBlend_ = std::min(1.0f, pointerBlend_ + dt * 4.5f);
         moving = true;

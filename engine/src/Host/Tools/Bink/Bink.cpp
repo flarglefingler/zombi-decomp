@@ -50,7 +50,7 @@ uint64_t check(const big::Library& lib, std::string_view name, int frameNumber) 
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("Bink clip unreadable: " + std::string(name));
     bink::Stream video(std::move(*bytes));
-    if (core::debugTraces().bink)
+    if (Gear::debugTraces().bink)
         std::cerr << name << " audio tracks " << video.audioTrackCount() << " first rate " << video.audioSampleRate()
                   << " channels " << video.audioChannels() << '\n';
     bink::Frame frame;
@@ -169,7 +169,7 @@ void eventAudit(const big::Library& lib, std::string_view name) {
             if (track.type == 14 && cue.payloadSize == 48) {
                 const auto data = resource.data();
                 for (int channel = 0; channel < 3; ++channel)
-                    ++channelTypes[{unsigned(channel), core::readU32(data.data() + cue.payload + channel * 16)}];
+                    ++channelTypes[{unsigned(channel), Gear::readU32(data.data() + cue.payload + channel * 16)}];
             }
         }
     }
@@ -221,9 +221,9 @@ void eventHex(const big::Library& lib, std::string_view name, int typeFilter = -
 // (x 5, 45 degrees, scale 3); without it the second cue's flag 0x10 copies its scale (4), and a cue
 // without 0x10 keeps the bound object's (1).
 void snapshotCheck() {
-    auto source = [](f32 scale, f32 quarterTurns, core::Vec3 position) {
+    auto source = [](f32 scale, f32 quarterTurns, Gear::Vec3 position) {
         const f32 angle = quarterTurns * 1.5707964f;
-        core::Mat4 m;
+        Gear::Mat4 m;
         m.at(0, 0) = std::cos(angle) * scale;
         m.at(1, 0) = std::sin(angle) * scale;
         m.at(0, 1) = -std::sin(angle) * scale;
@@ -236,22 +236,22 @@ void snapshotCheck() {
         return m;
     };
 
-    const core::Mat4 sources[2] = {source(2, 0, {0, 0, 0}), source(4, 1, {10, 0, 0})};
+    const Gear::Mat4 sources[2] = {source(2, 0, {0, 0, 0}), source(4, 1, {10, 0, 0})};
     std::vector<eve::SnapshotCue> cues(3);
     cues[0] = {true, 0, 0x4 | 0x8 | 0x10 | 0x20, std::nullopt};
     cues[1] = {true, 10, 0x4 | 0x8 | 0x10, std::nullopt};
     cues[2] = {false, 20, 0, std::nullopt};
-    const eve::SnapshotSource resolve = [&](size_t cue) -> std::optional<core::Mat4> {
+    const eve::SnapshotSource resolve = [&](size_t cue) -> std::optional<Gear::Mat4> {
         if (cue < 2) return sources[cue];
         return std::nullopt;
     };
-    core::Mat4 target;
+    Gear::Mat4 target;
     target.at(0, 3) = 5;
     target.at(1, 3) = 5;
     target.at(2, 3) = 5;
-    auto describe = [](const std::optional<mth::TrMatrix>& t, f32& scale, f32& degrees, core::Vec3& position) {
+    auto describe = [](const std::optional<mth::TrMatrix>& t, f32& scale, f32& degrees, Gear::Vec3& position) {
         if (!t) return false;
-        const core::Mat4 m = eve::snapshotMatrix(*t);
+        const Gear::Mat4 m = eve::snapshotMatrix(*t);
         scale = std::sqrt(m.at(0, 0) * m.at(0, 0) + m.at(1, 0) * m.at(1, 0) + m.at(2, 0) * m.at(2, 0));
         degrees = std::atan2(m.at(1, 0), m.at(0, 0)) * 57.29578f;
         position = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
@@ -260,7 +260,7 @@ void snapshotCheck() {
     };
 
     f32 halfScale = 0, halfAngle = 0, copyScale = 0, copyAngle = 0, keptScale = 0, keptAngle = 0;
-    core::Vec3 halfAt, copyAt, keptAt;
+    Gear::Vec3 halfAt, copyAt, keptAt;
     const bool half =
         describe(eve::snapshotTransform(cues, resolve, 0, target, 0.1f, 0.5f, true), halfScale, halfAngle, halfAt);
     const bool copy =
@@ -353,7 +353,7 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
     // Where each sound track's sounds play: at the track's object (0x839CD0 -> slib::ai vt+0x90),
     // the event's own for an unbound track
     if (positions) {
-        const core::Vec3 at = object->posGet();
+        const Gear::Vec3 at = object->posGet();
         std::cout << std::fixed << std::setprecision(2) << name << " object at " << at.x << " " << at.y << " " << at.z
                   << '\n';
         for (const eve::EventSoundTrack& track : event->component().sounds)
@@ -442,7 +442,7 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
         for (const auto& binding : event->component().bindings) {
             obj::GameObject* target = world.loadedObject(binding.key);
             if (!target) continue;
-            const core::Mat4& m = target->matrix;
+            const Gear::Mat4& m = target->matrix;
             std::cout << name << " frame " << frames << " " << lib.nameOf(binding.key) << " position " << std::fixed
                       << std::setprecision(4) << m.at(0, 3) << ' ' << m.at(1, 3) << ' ' << m.at(2, 3) << " axes "
                       << m.at(0, 0) << ' ' << m.at(1, 0) << ' ' << m.at(2, 0) << ' ' << m.at(0, 1) << ' ' << m.at(1, 1)
@@ -484,8 +484,8 @@ void eventWalkCheck(const big::Library& lib, std::string_view name, int from, in
     for (const auto& track : file.timeline.tracks) {
         if (track.type != 17) continue;
         for (const auto& cue : track.cues)
-            if (!(cue.flags & 2) && cue.payloadSize == 17 && (core::readU16(data.data() + cue.payload) & 4) &&
-                file.trackList.keyAt(cue.payload + 5, core::readU32(data.data() + cue.payload + 5)))
+            if (!(cue.flags & 2) && cue.payloadSize == 17 && (Gear::readU16(data.data() + cue.payload) & 4) &&
+                file.trackList.keyAt(cue.payload + 5, Gear::readU32(data.data() + cue.payload + 5)))
                 walkers[track.objectIndex] = {};
     }
 
@@ -499,14 +499,14 @@ void eventWalkCheck(const big::Library& lib, std::string_view name, int from, in
     };
 
     event->playAll();
-    std::map<u16, core::Vec3> authored, start, end;
+    std::map<u16, Gear::Vec3> authored, start, end;
     int frame = 0;
     for (const auto& [mark, into] : {std::pair{1, &authored}, std::pair{from, &start}, std::pair{to, &end}}) {
         for (; frame < mark; ++frame) event->advance(1.0f / 60.0f);
         for (const auto& [id, walker] : walkers) (*into)[id] = where(id);
     }
 
-    auto distance = [](const core::Vec3& a, const core::Vec3& b) {
+    auto distance = [](const Gear::Vec3& a, const Gear::Vec3& b) {
         return std::sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z));
     };
 
@@ -560,14 +560,14 @@ void eventBindings(const big::Library& lib, std::string_view name) {
                 const auto& cue = track.cues[j];
                 if (cue.payloadSize != 17) throw std::runtime_error("unexpected type-17 cue width");
                 const size_t p = cue.payload;
-                const u32 stored = core::readU32(data.data() + p + 5);
+                const u32 stored = Gear::readU32(data.data() + p + 5);
                 const u32 animation = list.keyAt(p + 5, stored);
 
                 std::cout << "  animation cue " << j << " frame " << cue.frame << " flags " << std::hex << cue.flags
-                          << std::dec << " specFlags " << core::readU16(data.data() + p) << " blend "
-                          << core::readU16(data.data() + p + 3) << " track " << lib.nameOf(animation) << " delay "
-                          << core::readU16(data.data() + p + 9) << " start " << core::readU16(data.data() + p + 11)
-                          << " frequency " << core::readF32(data.data() + p + 13);
+                          << std::dec << " specFlags " << Gear::readU16(data.data() + p) << " blend "
+                          << Gear::readU16(data.data() + p + 3) << " track " << lib.nameOf(animation) << " delay "
+                          << Gear::readU16(data.data() + p + 9) << " start " << Gear::readU16(data.data() + p + 11)
+                          << " frequency " << Gear::readF32(data.data() + p + 13);
                 if (animation) {
                     auto bytes = lib.read(animation);
                     if (!bytes) throw std::runtime_error("type-17 animation resource absent");
@@ -799,9 +799,9 @@ void cinaListsCheck(const big::Library& lib) {
                         throw std::runtime_error(entry.name + ": transform cue has unexpected payload");
                     if (track.type == 12 && cue.payloadSize >= 2) {
                         const auto data = resource.data();
-                        const u16 mark = core::readU16(data.data() + cue.payload);
+                        const u16 mark = Gear::readU16(data.data() + cue.payload);
                         const u16 cameraType = mark == 0xffff && cue.payloadSize >= 8
-                                                   ? core::readU16(data.data() + cue.payload + 6)
+                                                   ? Gear::readU16(data.data() + cue.payload + 6)
                                                    : mark;
 
                         ++cameraTypes[cameraType];
@@ -848,7 +848,7 @@ void cinaUsers(const big::Library& lib, std::string_view name) {
                 for (size_t cueIndex = 0; cueIndex < track.cues.size(); ++cueIndex) {
                     const auto& cue = track.cues[cueIndex];
                     if (cue.payloadSize < 4) continue;
-                    if (resource.keyAt(cue.payload, core::readU32(data.data() + cue.payload)) != key) continue;
+                    if (resource.keyAt(cue.payload, Gear::readU32(data.data() + cue.payload)) != key) continue;
                     std::cout << entry.name << " track " << trackIndex << " object " << track.objectIndex << " cue "
                               << cueIndex << " frame " << cue.frame << '\n';
                 }
@@ -869,7 +869,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
             const res::Resource event(std::move(*bytes));
             const auto at = event.data();
             if (event.tag() != "EVE" || at.size() < 0x16) throw std::runtime_error(entry.name + ": invalid component");
-            const u32 key = event.keyAt(0x12, core::readU32(at.data() + 0x12));
+            const u32 key = event.keyAt(0x12, Gear::readU32(at.data() + 0x12));
             auto trackBytes = lib.read(key);
             if (!trackBytes) throw std::runtime_error(entry.name + ": absent TRE_ reference");
             const res::Resource list(std::move(*trackBytes));
@@ -895,7 +895,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    core::installFatalHandler();
+    Gear::installFatalHandler();
     if (argc < 2 || argc > 6) {
         std::cerr
             << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --event-play-all-check | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-sound-clock-check event frames audio-delay-frames | --event-bindings event | --event-walk-check event from to | --event-param-check event world.wor frames | --animation-signals list.trl | --transport-check list.tre | --transport-sound-check list.tre loop-seconds | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check | --snapshot-check | --worker-check clip.bik]\n";

@@ -68,10 +68,10 @@ u8 Actor::pathAreaMask() const {
     return r;
 }
 
-core::Vec3 Actor::velocity() const {
+Gear::Vec3 Actor::velocity() const {
     // 0x10053A50 -> the puppet's vt+0xB0 (BunnyPuppet's 0x1008D710: the steering's measured
     // velocity, +0x1D4 × +0x1FC)
-    return puppet_ ? puppet_->steeringVelocity() : core::Vec3{};
+    return puppet_ ? puppet_->steeringVelocity() : Gear::Vec3{};
 }
 
 void Actor::actorReset() {
@@ -207,10 +207,10 @@ void Actor::startResumable(BehaviourHandle& h, std::unique_ptr<Behaviour> b) {
     behaviours_.schedule(h, std::move(b), true);
 }
 
-bool Actor::reached(core::Vec3 pos, core::Vec3 up, f32 tolerance) const {
+bool Actor::reached(Gear::Vec3 pos, Gear::Vec3 up, f32 tolerance) const {
     // vt+0xE8 (0x10256320): the actor object's position, then the puppet's
-    auto near = [&](core::Vec3 p) {
-        const core::Vec3 d{pos.x - p.x, pos.y - p.y, pos.z - p.z};
+    auto near = [&](Gear::Vec3 p) {
+        const Gear::Vec3 d{pos.x - p.x, pos.y - p.y, pos.z - p.z};
         const f32 k = up.x * d.x + up.y * d.y + up.z * d.z;
         const f32 a = d.x - up.x * k, b = d.y - up.y * k, c = d.z - up.z * k;
 
@@ -222,17 +222,17 @@ bool Actor::reached(core::Vec3 pos, core::Vec3 up, f32 tolerance) const {
     return true;
 }
 
-bool Actor::reachedOnPath(core::Vec3 prev, core::Vec3 cur, core::Vec3 next, core::Vec3 up, f32 tolerance) const {
+bool Actor::reachedOnPath(Gear::Vec3 prev, Gear::Vec3 cur, Gear::Vec3 next, Gear::Vec3 up, f32 tolerance) const {
     // 0x102564B0
-    const core::Vec3 a{cur.x - prev.x, cur.y - prev.y, cur.z - prev.z};
-    const core::Vec3 b{next.x - cur.x, next.y - cur.y, next.z - cur.z};
+    const Gear::Vec3 a{cur.x - prev.x, cur.y - prev.y, cur.z - prev.z};
+    const Gear::Vec3 b{next.x - cur.x, next.y - cur.y, next.z - cur.z};
     if (std::fabs(a.x) <= 0.0001f && std::fabs(a.y) <= 0.0001f && std::fabs(a.z) <= 0.0001f) return true;
     bool r = reached(cur, up, tolerance);
     if (!r && (0.0001f < std::fabs(b.x) || 0.0001f < std::fabs(b.y) || 0.0001f < std::fabs(b.z))) {
         // Past `cur`: the actor's side of the plane through it, normal to the path's mean direction
         const f32 ia = 1.0f / std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
         const f32 ib = 1.0f / std::sqrt(b.y * b.y + b.x * b.x + b.z * b.z);
-        const core::Vec3 p = object->posGet();
+        const Gear::Vec3 p = object->posGet();
 
         r = 0.0f <= (p.y - cur.y) * (ib * b.y + ia * a.y) + (p.x - cur.x) * (ib * b.x + ia * a.x) +
                         (p.z - cur.z) * (ib * b.z + ia * a.z);
@@ -241,15 +241,15 @@ bool Actor::reachedOnPath(core::Vec3 prev, core::Vec3 cur, core::Vec3 next, core
     return r;
 }
 
-bool Actor::facing(core::Vec3 dir, f32 angle) const {
+bool Actor::facing(Gear::Vec3 dir, f32 angle) const {
     // vt+0xEC (0x102566B0): the actor object's sight, then the puppet's
     const f32 c = std::cos(angle);
-    core::Mat4 m;
+    Gear::Mat4 m;
     object->matrixGetM44(&m);
-    const core::Vec3 s{m.m[4], m.m[5], m.m[6]};
+    const Gear::Vec3 s{m.m[4], m.m[5], m.m[6]};
     if (1.0f - c < std::fabs(1.0f - (s.y * dir.y + s.x * dir.x + s.z * dir.z))) return false;
     if (puppet_) {
-        const core::Vec3 ps = puppet_->sight();
+        const Gear::Vec3 ps = puppet_->sight();
         if (1.0f - c < std::fabs(1.0f - (ps.y * dir.y + dir.x * ps.x + ps.z * dir.z))) return false;
     }
 

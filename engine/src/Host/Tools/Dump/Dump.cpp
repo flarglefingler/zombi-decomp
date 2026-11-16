@@ -113,7 +113,7 @@ static int checkLights(const big::Library& lib) {
                                 e.name.c_str(), unsigned(l.type), l.flags, l.multiplier,
                                 changed && back ? "restored" : "NOT restored");
                 }
-            } catch (const core::LoadError& err) {
+            } catch (const Gear::LoadError& err) {
                 failed++;
                 std::printf("%08X %s: %s\n", e.key, e.name.c_str(), err.what());
             }
@@ -163,7 +163,7 @@ static int checkMaterials(const big::Library& lib) {
                 }
 
                 if (!m.unregisteredClass.empty()) {
-                    unregistered.push_back(core::format(
+                    unregistered.push_back(Gear::format(
                         "%08X %s: layer %zu is '%s', a class the exe doesn't register; the load stops with %zu layer(s)",
                         e.key, e.name.c_str(), m.layers.size(), m.unregisteredClass.c_str(), m.layers.size()));
                     layers["(unregistered) " + m.unregisteredClass]++;
@@ -174,7 +174,7 @@ static int checkMaterials(const big::Library& lib) {
                     inactive += l.inactive;
                     if (l.className ==
                         "PostProcessMask")  // the channel modes (+0x178, +0x174, +0x17C) and the layer's activity
-                        maskModes[core::format("modes %u %u %u, version %u, group %u, %s", l.postProcessMask.mode178,
+                        maskModes[Gear::format("modes %u %u %u, version %u, group %u, %s", l.postProcessMask.mode178,
                                                l.postProcessMask.mode174, l.postProcessMask.mode17C, l.classVersion,
                                                l.groupId, l.inactive ? "inactive at load" : "active at load")]++;
 
@@ -223,7 +223,7 @@ static int checkMaterials(const big::Library& lib) {
                 } else if (!m.layers.empty() && m.unregisteredClass.empty()) {
                     stoppedAt[m.layers.back().className]++;
                 }
-            } catch (const core::LoadError& err) {
+            } catch (const Gear::LoadError& err) {
                 failed++;
                 std::printf("%08X %s: %s\n", e.key, e.name.c_str(), err.what());
             }
@@ -283,7 +283,7 @@ static int checkWorlds(const big::Library& lib) {
                 portals += w.sectors->portals.size();
                 std::printf("%08X %-44s %3zu sectors %3zu portals\n", e.key, e.name.c_str(), w.sectors->sectors.size(),
                             w.sectors->portals.size());
-            } catch (const core::LoadError& err) {
+            } catch (const Gear::LoadError& err) {
                 failed++;
                 std::printf("%08X %s: %s\n", e.key, e.name.c_str(), err.what());
             }
@@ -319,13 +319,13 @@ static int checkTexts(const big::Library& lib) {
                     if (auto bytes = lib.read(t.lineKey)) {
                         try {
                             line = txt::parseLine(res::Resource(std::move(*bytes))).languages.front().text;
-                        } catch (const core::LoadError&) {}
+                        } catch (const Gear::LoadError&) {}
                     }
 
                     std::printf("%08X %-28s rank %3u id %#06x message \"%s\"\n", e.key, e.name.c_str(), t.rank, t.id,
                                 line.c_str());
                 }
-            } catch (const core::LoadError& err) {
+            } catch (const Gear::LoadError& err) {
                 failed++;
                 std::printf("%08X %s: %s\n", e.key, e.name.c_str(), err.what());
             }
@@ -411,7 +411,7 @@ static int checkTextMarkup(const big::Library& lib) {
                         withMarkup += any;
                     }
                 }
-            } catch (const core::LoadError&) {}
+            } catch (const Gear::LoadError&) {}
         }
     }
 
@@ -458,7 +458,7 @@ static int checkVfx(const big::Library& lib) {
                     if (d.trailingBytes)
                         std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), d.trailingBytes);
                 }
-            } catch (const core::LoadError& err) {
+            } catch (const Gear::LoadError& err) {
                 failed++;
                 std::printf("%08X %s: %s\n", e.key, e.name.c_str(), err.what());
             }
@@ -538,7 +538,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
 
     auto read = [&](u32 key) {
         auto bytes = key ? lib.read(key) : std::nullopt;
-        if (!bytes) throw core::LoadError(core::format("%08X: not found", key));
+        if (!bytes) throw Gear::LoadError(Gear::format("%08X: not found", key));
         return res::Resource(std::move(*bytes));
     };
 
@@ -569,7 +569,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
 
     // The owners in the bind pose: each bone's bind matrix, its local times its father's (as the
     // skeleton's inverse bind is made, Skeleton/Skeleton.cpp)
-    std::vector<core::Mat4> owners(skeleton.bones().size());
+    std::vector<Gear::Mat4> owners(skeleton.bones().size());
     for (size_t i = 0; i < owners.size(); i++) {
         const i32 p = skeleton.bones()[i].parent;
         owners[i] = p < 0 ? skeleton.bones()[i].local : mth::mul(skeleton.bones()[i].local, owners[size_t(p)]);
@@ -682,7 +682,7 @@ static int findRefs(const big::Library& lib, u32 key, std::vector<std::string> e
                 const auto bytes = archive->read(e);
                 if (std::search(bytes.begin(), bytes.end(), pattern, pattern + 4) != bytes.end())
                     std::printf("%08X  %s\n", e.key, e.name.c_str());
-            } catch (const core::LoadError&) {}
+            } catch (const Gear::LoadError&) {}
         }
     }
 
@@ -690,7 +690,7 @@ static int findRefs(const big::Library& lib, u32 key, std::vector<std::string> e
 }
 
 int main(int argc, char** argv) {
-    core::installFatalHandler();
+    Gear::installFatalHandler();
     if (argc < 3) {
         std::fprintf(stderr, "usage: zd_dump <Data dir> <key hex>...\n");
         return 2;
@@ -722,7 +722,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[2], "--skin") == 0 && argc == 5) {
         try {
             return checkSkin(lib, argv[3], argv[4]);
-        } catch (const core::LoadError& e) {
+        } catch (const Gear::LoadError& e) {
             std::printf("error: %s\n", e.what());
             return 1;
         }
@@ -840,7 +840,7 @@ int main(int argc, char** argv) {
                             l.littleAlpha, l.bigAlpha, l.normalAttFactor, l.shadowParams[0], l.shadowParams[1],
                             l.textures[0], l.textures[1]);
             }
-        } catch (const core::LoadError& e) {
+        } catch (const Gear::LoadError& e) {
             std::printf("%08X  error: %s\n", key, e.what());
         }
     }

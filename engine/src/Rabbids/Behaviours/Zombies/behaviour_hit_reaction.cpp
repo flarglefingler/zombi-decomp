@@ -56,7 +56,7 @@ void BehaviourHitReaction::initHit(const DamageInfo& paf, bool b) {
     headForced_ = false;
 }
 
-void BehaviourHitReaction::initSniperHit(core::Vec3 position, core::Vec3 direction) {
+void BehaviourHitReaction::initSniperHit(Gear::Vec3 position, Gear::Vec3 direction) {
     init(2000.0f, 10.0f, 0, false, true, position, direction, -1, {});
     headForced_ = true;
     armourHit_ = false;
@@ -160,7 +160,7 @@ void BehaviourHitReaction::enter(bool resumed) {
     if (((deadNow && m_UseHeadHealth) || (paf_.type & 0x100000)) && !armourHit_) {
         Entity* s = paf_.sender.get();
         if (auto* pa = s && s->type() == 0x15 ? dynamic_cast<PlayableActor*>(s) : nullptr) {
-            const core::Vec3 d = s->object->posGet() - owner_->object->posGet();
+            const Gear::Vec3 d = s->object->posGet() - owner_->object->posGet();
             const f32 r = pa->headshotProjectionDistance();
             if (d.y * d.y + d.x * d.x + d.z * d.z <= r * r) pa->headshotBlood();
         }
@@ -211,7 +211,7 @@ void BehaviourHitReaction::enter(bool resumed) {
     turnLeft_ = 0.0f;
     bool front = true;  // local_24
     Puppet* body = owner_->puppet();
-    const core::Vec3 sight = (body ? body->object : owner_->object)->sightGet();  // vt+0x2C
+    const Gear::Vec3 sight = (body ? body->object : owner_->object)->sightGet();  // vt+0x2C
 
     if (!b8B_ || !first || zombie->jammer() || zombie->stuck()) {
         // A jammer turns on the spot instead: +0x90 the signed angle (0x10300540) from the
@@ -225,7 +225,7 @@ void BehaviourHitReaction::enter(bool resumed) {
             // 0x10011680: the horizontal of f × dir, normalised (the sight without one)
             const f32 x = f * paf_.dir.x, y = f * paf_.dir.y;
             const f32 len = std::sqrt(x * x + y * y);
-            core::Vec3 v = sight;
+            Gear::Vec3 v = sight;
 
             if (!(std::fabs(len) <= 1e-07f)) {
                 const f32 k = 1.0f / len;
@@ -248,7 +248,7 @@ void BehaviourHitReaction::enter(bool resumed) {
         // 0x10011680: the horizontal of f × dir, normalised (the sight without one)
         const f32 x = f * paf_.dir.x, y = f * paf_.dir.y;
         const f32 len = std::sqrt(x * x + y * y);
-        core::Vec3 v = sight;
+        Gear::Vec3 v = sight;
 
         if (!(std::fabs(len) <= 1e-07f)) {
             const f32 k = 1.0f / len;

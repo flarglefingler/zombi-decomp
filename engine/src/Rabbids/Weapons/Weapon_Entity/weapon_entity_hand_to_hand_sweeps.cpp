@@ -19,21 +19,21 @@ namespace rabbids {
 
 namespace {
 
-core::Vec3 add(core::Vec3 a, core::Vec3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-core::Vec3 sub(core::Vec3 a, core::Vec3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-core::Vec3 mul(core::Vec3 a, f32 s) { return {a.x * s, a.y * s, a.z * s}; }
-f32 dotOf(core::Vec3 a, core::Vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-f32 len(core::Vec3 a) { return std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
-core::Vec3 row(const core::Mat4& m, int r) { return {m.m[r * 4], m.m[r * 4 + 1], m.m[r * 4 + 2]}; }
+Gear::Vec3 add(Gear::Vec3 a, Gear::Vec3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+Gear::Vec3 sub(Gear::Vec3 a, Gear::Vec3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+Gear::Vec3 mul(Gear::Vec3 a, f32 s) { return {a.x * s, a.y * s, a.z * s}; }
+f32 dotOf(Gear::Vec3 a, Gear::Vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+f32 len(Gear::Vec3 a) { return std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
+Gear::Vec3 row(const Gear::Mat4& m, int r) { return {m.m[r * 4], m.m[r * 4 + 1], m.m[r * 4 + 2]}; }
 
 // 0x102FF9F0: a frame from a direction (its Z) and a second one (its Y, made orthogonal): Y the
 // second normalised, Z the first normalised, X = Y × Z normalised (Y.x + 1 first when they're
 // parallel), Y = Z × X
-void frameOf(core::Vec3 z0, core::Vec3 y0, core::Vec3& x, core::Vec3& y, core::Vec3& z) {
+void frameOf(Gear::Vec3 z0, Gear::Vec3 y0, Gear::Vec3& x, Gear::Vec3& y, Gear::Vec3& z) {
     f32 l = len(y0);
-    y = l == 0.0f ? core::Vec3{} : mul(y0, 1.0f / l);
+    y = l == 0.0f ? Gear::Vec3{} : mul(y0, 1.0f / l);
     l = len(z0);
-    z = l == 0.0f ? core::Vec3{} : mul(z0, 1.0f / l);
+    z = l == 0.0f ? Gear::Vec3{} : mul(z0, 1.0f / l);
     x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
     if (std::fabs(x.x) <= 1e-07f && std::fabs(x.y) <= 1e-07f && std::fabs(x.z) <= 1e-07f) {
         y.x = y.x + 1.0f;
@@ -41,7 +41,7 @@ void frameOf(core::Vec3 z0, core::Vec3 y0, core::Vec3& x, core::Vec3& y, core::V
     }
 
     l = len(x);
-    x = l == 0.0f ? core::Vec3{} : mul(x, 1.0f / l);
+    x = l == 0.0f ? Gear::Vec3{} : mul(x, 1.0f / l);
     y = {z.y * x.z - z.z * x.y, z.z * x.x - z.x * x.z, z.x * x.y - z.y * x.x};
 }
 
@@ -54,11 +54,11 @@ bool destructible(OBJ* object) { return instanceOf<GPE_Raven>(object) != nullptr
 
 }  // namespace
 
-bool Weapon_Entity_HandToHand::lineOfSight(core::Vec3 from, core::Vec3 to, Entity& entity, u32 mask) const {
+bool Weapon_Entity_HandToHand::lineOfSight(Gear::Vec3 from, Gear::Vec3 to, Entity& entity, u32 mask) const {
     physics::Interface& phys = *g_physics_Interface;
     physics::QueryParams* params = phys.queryParamsNew();
     physics::Ray* ray = phys.rayNew();
-    const core::Vec3 delta = sub(to, from);
+    const Gear::Vec3 delta = sub(to, from);
 
     ray->set(&from, &delta);
     if (Puppet* p = puppet_ ? puppet_->puppetOfKind(0) : nullptr) params->ignoreObject(p->object);
@@ -89,7 +89,7 @@ void Weapon_Entity_HandToHand::animalHit(OBJ* animal, const physics::CastHit& hi
     // weapon type (+0x278), the other fields and the body part zero. The hit isn't counted (the
     // swing's found flag, local_5, stays as it was). The raven's paf receiver (0x101819C0) kills any
     // live animal whatever the paf's type.
-    const core::Vec3 reversed{-hit.normal.x, -hit.normal.y, -hit.normal.z};
+    const Gear::Vec3 reversed{-hit.normal.x, -hit.normal.y, -hit.normal.z};
     MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(animal, 0);
     const f32 kAnimalDamage = 100.0f;  // 0x42C80000
 
@@ -105,7 +105,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
         return false;
     }
 
-    core::Mat4 m;
+    Gear::Mat4 m;
     puppet_->object->matrixGetM44(&m);  // its object's vt+0x3C
     lastSweep_.valid = false;
     Puppet* holder = owner_ && owner_->puppet() ? owner_->puppet()->puppetOfKind(0) : nullptr;
@@ -113,28 +113,28 @@ bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
     // While the holder's puppet's signal list 1001 is live this frame (vt+0x64 with 0x3E9), from
     // the last matrix
     if (lastValid_ && holder && holder->signalNow(0x3E9)) {
-        const core::Vec3 z = row(m, 2), t = row(m, 3);
-        const core::Vec3 zp = row(lastMatrix_, 2), tp = row(lastMatrix_, 3);
+        const Gear::Vec3 z = row(m, 2), t = row(m, 3);
+        const Gear::Vec3 zp = row(lastMatrix_, 2), tp = row(lastMatrix_, 3);
 
         // The bone's turn: Zprev × Z, none when it didn't turn
-        const core::Vec3 c{zp.y * z.z - zp.z * z.y, zp.z * z.x - zp.x * z.z, zp.x * z.y - zp.y * z.x};
+        const Gear::Vec3 c{zp.y * z.z - zp.z * z.y, zp.z * z.x - zp.x * z.z, zp.x * z.y - zp.y * z.x};
         if (1e-07f < std::fabs(c.x) || 1e-07f < std::fabs(c.y) || 1e-07f < std::fabs(c.z)) {
             const f32 inv = 1.0f / len(c);
 
             // The swing's tangent at the tip (ĉ × Z): the walls' impulse direction
-            const core::Vec3 w{z.z * inv * c.y - z.y * inv * c.z, z.x * inv * c.z - z.z * inv * c.x,
+            const Gear::Vec3 w{z.z * inv * c.y - z.y * inv * c.z, z.x * inv * c.z - z.z * inv * c.x,
                                z.y * inv * c.x - z.x * inv * c.y};
             const f32 l2 = m_CapsuleCast_Length * 2.0f;
-            const core::Vec3 tip = add(t, mul(z, l2)), tipPrev = add(tp, mul(zp, l2));
-            core::Vec3 d = sub(tip, tipPrev);
+            const Gear::Vec3 tip = add(t, mul(z, l2)), tipPrev = add(tp, mul(zp, l2));
+            Gear::Vec3 d = sub(tip, tipPrev);
             const f32 dist = len(d);
-            core::Vec3 f = sub(mul(add(t, tp), 0.5f), tipPrev);
+            Gear::Vec3 f = sub(mul(add(t, tp), 0.5f), tipPrev);
 
             d = mul(d, 1.0f / dist);
             f = mul(f, 1.0f / len(f));
-            core::Vec3 fx, fy, fz;
+            Gear::Vec3 fx, fy, fz;
             frameOf(d, f, fx, fy, fz);
-            const core::Vec3 centre = sub(add(tip, mul(fy, m_CapsuleCast_Length)), mul(fz, dist));
+            const Gear::Vec3 centre = sub(add(tip, mul(fy, m_CapsuleCast_Length)), mul(fz, dist));
             physics::Interface& phys = *g_physics_Interface;
 
             // 0x10065710: the query's params and the capsule; its setter vt+0xC
@@ -158,7 +158,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
             std::vector<const void*> shapes;  // the hits' shapes seen (0x100656E0 / 0x10107270)
             for (i32 i = 0; i < n; i++) {
                 const physics::CastHit* h = r->hitGet(i);
-                const core::Vec3 ownerPos = owner_->object->posGet(), sight = owner_->object->sightGet();
+                const Gear::Vec3 ownerPos = owner_->object->posGet(), sight = owner_->object->sightGet();
                 if (dotOf(sub(h->position, ownerPos), sight) < 0.0f) continue;  // behind the holder
                 if (std::find(shapes.begin(), shapes.end(), h->shapeGet()) != shapes.end()) continue;
                 shapes.push_back(h->shapeGet());
@@ -187,7 +187,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
                     if (body && !body->staticIs() &&
                         !(std::fabs(w.x) <= 1e-07f && std::fabs(w.y) <= 1e-07f && std::fabs(w.z) <= 1e-07f)) {
                         const f32 k = 1.0f / std::sqrt(w.y * w.y + w.x * w.x);
-                        const core::Vec3 j{(k * w.x) * m_Effect_PafImpulse, (k * w.y) * m_Effect_PafImpulse,
+                        const Gear::Vec3 j{(k * w.x) * m_Effect_PafImpulse, (k * w.y) * m_Effect_PafImpulse,
                                            (k * 0.0f) * m_Effect_PafImpulse};
 
                         body->impulseApply(&j, true, true);
@@ -207,9 +207,9 @@ bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
                 // The line of sight, from the entity (1.5 m up its object, or its eye when that's
                 // nearer the holder's eye on the ground plane, at least 0.1 m above the first) to
                 // the holder's eye (vt+0x5C)
-                const core::Vec3 epos = e->object->posGet();
-                core::Vec3 from{epos.x, epos.y, epos.z + 1.5f};
-                const core::Vec3 eeye = e->eye(), oeye = owner_->eye();
+                const Gear::Vec3 epos = e->object->posGet();
+                Gear::Vec3 from{epos.x, epos.y, epos.z + 1.5f};
+                const Gear::Vec3 eeye = e->eye(), oeye = owner_->eye();
                 const f32 de = (oeye.y - eeye.y) * (oeye.y - eeye.y) + (oeye.x - eeye.x) * (oeye.x - eeye.x);
                 const f32 dp = (oeye.y - from.y) * (oeye.y - from.y) + (oeye.x - from.x) * (oeye.x - from.x);
 
@@ -251,20 +251,20 @@ bool Weapon_Entity_HandToHand::pushHits(WeaponHits& hits) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
 
     // The zone's box in the weapon's object's frame: its back face's middle, its half extents
-    core::Vec3 lp, lo, hi;
+    Gear::Vec3 lp, lo, hi;
     ai.ZDE_LocalPosGet(zone_, &lp);
     ai.ZDE_GetMin(zone_, &lo);
     ai.ZDE_GetMax(zone_, &hi);
-    const core::Vec3 mid{(lo.x + hi.x) * 0.5f, (lo.y + hi.y) * 0.5f, (lo.z + hi.z) * 0.5f};
+    const Gear::Vec3 mid{(lo.x + hi.x) * 0.5f, (lo.y + hi.y) * 0.5f, (lo.z + hi.z) * 0.5f};
     const f32 halfDepth = std::fabs(hi.y - mid.y), radius = std::fabs(hi.z - mid.z),
               halfWidth = std::fabs(hi.x - mid.x);
-    const core::Vec3 local{mid.x + lp.x, (mid.y - halfDepth) + lp.y, mid.z + lp.z};
-    core::Mat4 m;
+    const Gear::Vec3 local{mid.x + lp.x, (mid.y - halfDepth) + lp.y, mid.z + lp.z};
+    Gear::Mat4 m;
 
     object->matrixGetM44(&m);
-    core::Vec3 x = row(m, 0), y = row(m, 1), z = row(m, 2);
-    const core::Vec3 t = row(m, 3);
-    const core::Vec3 start{y.x * local.y + x.x * local.x + z.x * local.z + t.x,
+    Gear::Vec3 x = row(m, 0), y = row(m, 1), z = row(m, 2);
+    const Gear::Vec3 t = row(m, 3);
+    const Gear::Vec3 start{y.x * local.y + x.x * local.x + z.x * local.z + t.x,
                            y.y * local.y + x.y * local.x + z.y * local.z + t.y,
                            y.z * local.y + x.z * local.x + z.z * local.z + t.z};
 
@@ -272,8 +272,8 @@ bool Weapon_Entity_HandToHand::pushHits(WeaponHits& hits) {
     // pitched by the holder's view pitch clamped to ±0.4 about the new X (its puppet's kind 0's
     // vt+0x104: the first person's +0x6A0, the third person's +0x6EC, another's 0, 0x1005E860)
     const f32 c90 = f32(std::cos(1.5707963705062866)), s90 = f32(std::sin(1.5707963705062866));
-    const core::Vec3 x1{x.x * c90 - z.x * s90, x.y * c90 - z.y * s90, x.z * c90 - z.z * s90};
-    const core::Vec3 z1{z.x * c90 + x.x * s90, z.y * c90 + x.y * s90, z.z * c90 + x.z * s90};
+    const Gear::Vec3 x1{x.x * c90 - z.x * s90, x.y * c90 - z.y * s90, x.z * c90 - z.z * s90};
+    const Gear::Vec3 z1{z.x * c90 + x.x * s90, z.y * c90 + x.y * s90, z.z * c90 + x.z * s90};
     f32 pitch = 0.0f;
 
     if (holder_ && holder_->puppet())
@@ -281,7 +281,7 @@ bool Weapon_Entity_HandToHand::pushHits(WeaponHits& hits) {
     if (pitch - -0.4f < 0.0f) pitch = -0.4f;
     if (0.4f - pitch < 0.0f) pitch = 0.4f;
     const f32 cp = std::cos(pitch), sp = std::sin(pitch);
-    const core::Vec3 y2{y.x * cp - x1.x * sp, y.y * cp - x1.y * sp, y.z * cp - x1.z * sp};
+    const Gear::Vec3 y2{y.x * cp - x1.x * sp, y.y * cp - x1.y * sp, y.z * cp - x1.z * sp};
     (void)x1;
     physics::Interface& phys = *g_physics_Interface;
     physics::QueryParams* params = phys.queryParamsNew();
@@ -323,8 +323,8 @@ bool Weapon_Entity_HandToHand::pushHits(WeaponHits& hits) {
             hits.push_back(hit);
             physics::Body* body = h->bodyGet();
             if (body && !body->staticIs()) {
-                const core::Vec3 j{y2.x * m_Effect_PafImpulse, y2.y * m_Effect_PafImpulse, y2.z * m_Effect_PafImpulse};
-                const core::Vec3 at = h->position;
+                const Gear::Vec3 j{y2.x * m_Effect_PafImpulse, y2.y * m_Effect_PafImpulse, y2.z * m_Effect_PafImpulse};
+                const Gear::Vec3 at = h->position;
                 body->impulseApplyAt(&j, &at, true, true, true);
             }
 
@@ -340,8 +340,8 @@ bool Weapon_Entity_HandToHand::pushHits(WeaponHits& hits) {
         if (part == 8 || part == 10) continue;  // (those body parts don't count)
 
         // The line of sight from 1.5 m up the entity to 1.5 m up the holder
-        const core::Vec3 ep = e->object->posGet(), op = owner_->object->posGet();
-        const core::Vec3 from{ep.x, ep.y, ep.z + 1.5f}, to{op.x, op.y, op.z + 1.5f};
+        const Gear::Vec3 ep = e->object->posGet(), op = owner_->object->posGet();
+        const Gear::Vec3 from{ep.x, ep.y, ep.z + 1.5f}, to{op.x, op.y, op.z + 1.5f};
         if (!lineOfSight(from, to, *e, 0x40801)) continue;
         WeaponHit hit;
         hit.entity = e->handle();

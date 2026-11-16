@@ -10,21 +10,21 @@ namespace rabbids {
 // The signed angle from a to b (rad): acos of the normalised dot, negative when axis·(a×b) < 0,
 // so counter-clockwise about the axis is positive. A zero vector gives π/2. MTH_VecAngle (ABI
 // 810, exe 0xB6BCD0) and the DLL's FUN_10300540 compute the same.
-inline f32 vecAngle(core::Vec3 a, core::Vec3 b, core::Vec3 axis) {
-    const f32 lengths = core::dot(a, a) * core::dot(b, b);
-    f32 c = -lengths < 0.0f ? core::dot(a, b) / std::sqrt(lengths) : 0.0f;
+inline f32 vecAngle(Gear::Vec3 a, Gear::Vec3 b, Gear::Vec3 axis) {
+    const f32 lengths = Gear::dot(a, a) * Gear::dot(b, b);
+    f32 c = -lengths < 0.0f ? Gear::dot(a, b) / std::sqrt(lengths) : 0.0f;
     c = std::fmin(1.0f, std::fmax(-1.0f, c));
     const f32 angle = std::acos(c);
 
-    return core::dot(core::cross(a, b), axis) < 0.0f ? -angle : angle;
+    return Gear::dot(Gear::cross(a, b), axis) < 0.0f ? -angle : angle;
 }
 
 // The unsigned angle between a and b (rad), FUN_1006EA50: p = |b|²·|a|² (b's first); when −p < 0,
 // c = dot / √p, 0 from c ≥ 1, π from c ≤ −1, else acos(c); a zero vector gives acos(0) = π/2.
-inline f32 vecAngleUnsigned(core::Vec3 a, core::Vec3 b) {
-    const f32 p = core::dot(b, b) * core::dot(a, a);
+inline f32 vecAngleUnsigned(Gear::Vec3 a, Gear::Vec3 b) {
+    const f32 p = Gear::dot(b, b) * Gear::dot(a, a);
     if (!(-p < 0.0f)) return std::acos(0.0f);
-    const f32 c = core::dot(a, b) / std::sqrt(p);
+    const f32 c = Gear::dot(a, b) / std::sqrt(p);
     if (1.0f <= c) return 0.0f;
     if (c <= -1.0f) return 3.1415927f;
 
@@ -33,10 +33,10 @@ inline f32 vecAngleUnsigned(core::Vec3 a, core::Vec3 b) {
 
 // FUN_10300F50: the point projected onto the line through a and b: u = (b − a)/|b − a| (0 for a
 // zero length), t = ((e.y − a.y)·u.y + (e.x − a.x)·u.x) + (e.z − a.z)·u.z, a + u·t.
-inline core::Vec3 projectOnLine(core::Vec3 e, core::Vec3 a, core::Vec3 b) {
-    const core::Vec3 v = b - a;
-    const f32 len = std::sqrt(core::dot(v, v));
-    const core::Vec3 u = len == 0.0f ? core::Vec3{} : v * (1.0f / len);
+inline Gear::Vec3 projectOnLine(Gear::Vec3 e, Gear::Vec3 a, Gear::Vec3 b) {
+    const Gear::Vec3 v = b - a;
+    const f32 len = std::sqrt(Gear::dot(v, v));
+    const Gear::Vec3 u = len == 0.0f ? Gear::Vec3{} : v * (1.0f / len);
     const f32 t = ((e.y - a.y) * u.y + (e.x - a.x) * u.x) + (e.z - a.z) * u.z;
 
     return a + u * t;
@@ -45,13 +45,13 @@ inline core::Vec3 projectOnLine(core::Vec3 e, core::Vec3 a, core::Vec3 b) {
 // v rotated about the axis by `angle`, clockwise (the sine term is (perp × axis)): MTH_VecRotate
 // (ABI 830, exe 0xB6C9A0) and the DLL's FUN_10301500. A counter-clockwise turn by θ is
 // rotateCW(v, -θ, axis).
-inline core::Vec3 rotateCW(core::Vec3 v, f32 angle, core::Vec3 axis) {
-    const f32 axisLen2 = core::dot(axis, axis);
-    const core::Vec3 para = axis * (core::dot(axis, v) / axisLen2);
-    const core::Vec3 perp = v - para;
-    const core::Vec3 unit = axisLen2 == 0.0f ? core::Vec3{} : axis * (1.0f / std::sqrt(axisLen2));
+inline Gear::Vec3 rotateCW(Gear::Vec3 v, f32 angle, Gear::Vec3 axis) {
+    const f32 axisLen2 = Gear::dot(axis, axis);
+    const Gear::Vec3 para = axis * (Gear::dot(axis, v) / axisLen2);
+    const Gear::Vec3 perp = v - para;
+    const Gear::Vec3 unit = axisLen2 == 0.0f ? Gear::Vec3{} : axis * (1.0f / std::sqrt(axisLen2));
 
-    return perp * std::cos(angle) + core::cross(perp, unit) * std::sin(angle) + para;
+    return perp * std::cos(angle) + Gear::cross(perp, unit) * std::sin(angle) + para;
 }
 
 // FUN_103006B0: `from` turned toward `to` by t of the angle between them, about from × to (a
@@ -59,17 +59,17 @@ inline core::Vec3 rotateCW(core::Vec3 v, f32 angle, core::Vec3 axis) {
 // `clamp` (the length's lerp always clamps). A zero `from` gives `to` at t of its length; a zero
 // `to`, `from`. Opposite vectors turn about (0, from.z, −from.y), or (−from.z, 0, from.x) when that
 // is near zero.
-inline core::Vec3 vecSlerp(core::Vec3 from, core::Vec3 to, f32 t, bool clamp) {
+inline Gear::Vec3 vecSlerp(Gear::Vec3 from, Gear::Vec3 to, f32 t, bool clamp) {
     if (clamp) t = t < 0.0f ? 0.0f : (1.0f < t ? 1.0f : t);
-    auto isNull = [](core::Vec3 v, f32 e) { return std::fabs(v.x) <= e && std::fabs(v.y) <= e && std::fabs(v.z) <= e; };
-    core::Vec3 r;
+    auto isNull = [](Gear::Vec3 v, f32 e) { return std::fabs(v.x) <= e && std::fabs(v.y) <= e && std::fabs(v.z) <= e; };
+    Gear::Vec3 r;
     if (isNull(from, 1e-07f) && !isNull(to, 1e-07f)) {
         r = to;
     } else if (isNull(to, 1e-07f)) {
         r = from;
     } else {
-        const core::Vec3 c{to.z * from.y - to.y * from.z, from.z * to.x - from.x * to.z, from.x * to.y - from.y * to.x};
-        core::Vec3 axis = c;
+        const Gear::Vec3 c{to.z * from.y - to.y * from.z, from.z * to.x - from.x * to.z, from.x * to.y - from.y * to.x};
+        Gear::Vec3 axis = c;
         bool parallel = false;
 
         if (!isNull(c, 1e-05f)) {
@@ -84,7 +84,7 @@ inline core::Vec3 vecSlerp(core::Vec3 from, core::Vec3 to, f32 t, bool clamp) {
 
         if (!parallel) {
             const f32 al = std::sqrt(axis.z * axis.z + (axis.y * axis.y + axis.x * axis.x));
-            const core::Vec3 n = al == 0.0f ? core::Vec3{} : axis * (1.0f / al);
+            const Gear::Vec3 n = al == 0.0f ? Gear::Vec3{} : axis * (1.0f / al);
             const f32 lengths =
                 (to.y * to.y + to.x * to.x + to.z * to.z) * (from.x * from.x + from.y * from.y + from.z * from.z);
             f32 d = -lengths < 0.0f ? (to.y * from.y + from.x * to.x + from.z * to.z) / std::sqrt(lengths) : 0.0f;
@@ -122,12 +122,12 @@ inline core::Vec3 vecSlerp(core::Vec3 from, core::Vec3 to, f32 t, bool clamp) {
 
 // FUN_10301060: the point of the segment a b nearest p: u the unit of b − a (normalised twice, as
 // the DLL does), t = (p − a) · u within 0 and |b − a|, a + u t; a for a zero segment
-inline core::Vec3 closestOnSegment(core::Vec3 p, core::Vec3 a, core::Vec3 b) {
+inline Gear::Vec3 closestOnSegment(Gear::Vec3 p, Gear::Vec3 a, Gear::Vec3 b) {
     const f32 dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
     const f32 len = std::sqrt((dx * dx + dy * dy) + dz * dz);
     if (len == 0.0f) return a;
     const f32 inv = 1.0f / len;
-    core::Vec3 u{inv * dx, inv * dy, inv * dz};
+    Gear::Vec3 u{inv * dx, inv * dy, inv * dz};
     const f32 l2 = std::sqrt((u.x * u.x + u.y * u.y) + u.z * u.z);
 
     if (l2 == 0.0f) {
@@ -147,7 +147,7 @@ inline core::Vec3 closestOnSegment(core::Vec3 p, core::Vec3 a, core::Vec3 b) {
 
 // FUN_103018B0: where the line p + d t meets the plane through q of normal n, when d isn't parallel
 // to it (|n · d| > 1e-7); true when t is within 0 and 1 (out is written whatever t)
-inline bool linePlaneHit(core::Vec3* out, core::Vec3 p, core::Vec3 d, core::Vec3 q, core::Vec3 n) {
+inline bool linePlaneHit(Gear::Vec3* out, Gear::Vec3 p, Gear::Vec3 d, Gear::Vec3 q, Gear::Vec3 n) {
     const f32 denom = (n.x * d.x + n.y * d.y) + n.z * d.z;
     if (!(1e-07f < std::fabs(denom))) return false;
     const f32 t = (((q.y * n.y + q.x * n.x) + q.z * n.z) - ((p.x * n.x + p.y * n.y) + p.z * n.z)) / denom;
@@ -158,9 +158,9 @@ inline bool linePlaneHit(core::Vec3* out, core::Vec3 p, core::Vec3 d, core::Vec3
 
 // FUN_103012D0: p with its component along the axis taken off: n = axis / |axis| (as axis · (1 / |axis|), (0, 0, 0)
 // for a zero length), d = (p.x n.x + p.y n.y) + p.z n.z, p − n d: p projected onto the plane of normal `axis`.
-inline core::Vec3 projectOnPlane(core::Vec3 p, core::Vec3 axis) {
+inline Gear::Vec3 projectOnPlane(Gear::Vec3 p, Gear::Vec3 axis) {
     const f32 len = std::sqrt((axis.x * axis.x + axis.y * axis.y) + axis.z * axis.z);
-    core::Vec3 n{};
+    Gear::Vec3 n{};
     if (len != 0.0f) {
         const f32 inv = 1.0f / len;
         n = {axis.x * inv, axis.y * inv, axis.z * inv};
@@ -175,7 +175,7 @@ inline core::Vec3 projectOnPlane(core::Vec3 p, core::Vec3 axis) {
 // t = ((p1.y − p3.y) d.x − (p1.x − p3.x) d.y) / c along p3 p4, which must be within 0 and 1 (the position along
 // p1 p2 is not tested: the line through p1 p2 is what crosses); then out = p3 + e t, as e t + p3. out is
 // written only for a hit.
-inline bool segmentCross2D(core::Vec2* out, core::Vec2 p1, core::Vec2 p2, core::Vec2 p3, core::Vec2 p4) {
+inline bool segmentCross2D(Gear::Vec2* out, Gear::Vec2 p1, Gear::Vec2 p2, Gear::Vec2 p3, Gear::Vec2 p4) {
     constexpr f32 kParallel = 1e-07f;  // 0x1031AED0
     const f32 dx = p2.x - p1.x;
     const f32 dy = p2.y - p1.y;

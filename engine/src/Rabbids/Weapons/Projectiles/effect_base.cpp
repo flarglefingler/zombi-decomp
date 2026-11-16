@@ -40,12 +40,12 @@ Effect_Base::~Effect_Base() {
     if (Projectile_Ray* p = instanceOf<Projectile_Ray>(o)) p->end();  // class 0xC0A42534, vt+0x84
 }
 
-void Effect_Base::apply(core::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner,
+void Effect_Base::apply(Gear::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner,
                         i32 weaponType, OBJ* projectile, i32 a9, bool a10) {
     applyBase(offset, record, autoDelete, owner, weaponType, projectile, a9, a10);
 }
 
-void Effect_Base::applyBase(core::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner,
+void Effect_Base::applyBase(Gear::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner,
                             i32 weaponType, OBJ* projectile, i32 a9, bool a10) {
     // 0x1003BA50
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -58,10 +58,10 @@ void Effect_Base::applyBase(core::Vec3 offset, const WeaponPafRecord& record, bo
         }
 
         if (m_Effect_OrientationPositionFromProjectile) {
-            core::Mat4 m;
+            Gear::Mat4 m;
             projectile->matrixGetM44(&m);  // vt+0x3C
             object->matrixSetM44(&m);      // vt+0x40
-            const core::Vec3 p0 = object->posGet();
+            const Gear::Vec3 p0 = object->posGet();
             object->posSet(&p0);           // (vt+0x18, vt+0x1C)
         }
     }
@@ -103,7 +103,7 @@ void Effect_Base::effectsMake() {
         if (!model) return nullptr;
         OBJ* result = ai.OBJ_Duplicate(model);
         if (!result) return nullptr;
-        core::Mat4 matrix;
+        Gear::Mat4 matrix;
         object->matrixGetM44(&matrix);
         result->matrixSetM44(&matrix);
         ai.OBJ_ControlApplySet(result, 1);

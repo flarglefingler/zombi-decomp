@@ -37,13 +37,13 @@ struct Element {
 
     // Per-triangle face normals (element+0xC), stored when the mesh flags have 0x4000: collision
     // meshes (COB, docs/formats/physics.md 1.3). Empty otherwise.
-    std::vector<core::Vec3> faceNormals;
+    std::vector<Gear::Vec3> faceNormals;
 };
 
 // K3D_geometric_Octree (geo+0x84, loaded by 0x52AF40 after the GPU data): a box and nodes whose
 // boxes are quantised in it. Collision meshes carry one; the DYN and the ray walk it.
 struct Octree {
-    core::Vec3 min, max;  // m_Min, m_Max
+    Gear::Vec3 min, max;  // m_Min, m_Max
     struct List {         // a leaf's triangles of one element
         u16 element = 0;
         std::vector<u16> triangles;
@@ -79,8 +79,8 @@ struct GpuMesh {
     std::vector<u32> indices;    // buffer 0: GPU vertex indices
     u32 boundsType = ~0u;        // the stored bounding volume: 1 box, 0 sphere, else none (fitted to the points)
     bool hasBounds = false;
-    core::Vec3 boundsCenter;     // type-1 bounding volume (positions decode against the points' box instead)
-    core::Vec3 boundsHalf;
+    Gear::Vec3 boundsCenter;     // type-1 bounding volume (positions decode against the points' box instead)
+    Gear::Vec3 boundsHalf;
     f32 boundsRadius = 0;        // type 0
 
     // The merged depth batch (bytes +0x90..+0x93 after the bounding volume, 0x528190; used by
@@ -98,9 +98,9 @@ struct GeometricMesh {
     // Its Skin mesh modifier (the only mesh modifier read; K3D/Visual/skin.h), when it's skinned: 267
     // meshes, all with the vertex format 0x487B (docs/formats/visual.md, Skinned meshes).
     std::shared_ptr<const Skin> skin;
-    std::vector<core::Vec3> points, normals, tangents, binormals;
+    std::vector<Gear::Vec3> points, normals, tangents, binormals;
     std::vector<u32> colors;
-    std::vector<core::Vec2> uv1, uv2;
+    std::vector<Gear::Vec2> uv1, uv2;
     std::vector<Element> elements;
     std::vector<VertexStream> streams;
     bool hasGpu = false;
@@ -137,7 +137,7 @@ Visual parseVisual(const res::Resource& resource);  // throws core::LoadError
 
 // 0x4D1B70 -> 0x4D11E0: on each new object matrix, the visual's
 // instanceFlags bits 1, 2 and 4 negate its local X, Y and Z axes.
-inline core::Mat4 visualTransform(core::Mat4 matrix, u32 instanceFlags) {
+inline Gear::Mat4 visualTransform(Gear::Mat4 matrix, u32 instanceFlags) {
     for (int axis = 0; axis < 3; ++axis) {
         if (!(instanceFlags & (1u << axis))) continue;
         for (int row = 0; row < 3; ++row) matrix.at(row, axis) = -matrix.at(row, axis);
@@ -206,14 +206,14 @@ struct RenderMesh {
     std::vector<BlendVertex> blend;  // per vertex, for a skinned mesh's skinned draws (buildSkinnedRenderMesh)
     std::vector<u32> indices;
     std::vector<MeshPart> parts;
-    core::Vec3 boundsMin, boundsMax;
+    Gear::Vec3 boundsMin, boundsMax;
     bool hasColor = false;  // the vertex format has colour 0: shaders get USE_RLI1 (0x4D4070)
 
     // The visual's bounding volume (+0x10), which its instances share (+0x60) and objects are
     // placed in sectors by (0x63DB30 flag 4): a box for nearly every mesh, a few spheres.
     struct Volume {
         bool sphere = false;
-        core::Vec3 center, half;  // mesh space; a box's half-size
+        Gear::Vec3 center, half;  // mesh space; a box's half-size
         f32 radius = 0;           // a sphere's
     } volume;
 };
@@ -225,7 +225,7 @@ struct RenderMesh {
 // x 100 (0xC6B154) x the instance's factor (+0xA8). Without a volume the item keeps the default
 // 10000 (0x4D06D0), and with the K3D's auto far culling off (DAT_00D93CA0 +0x350, which 0x475BE0
 // sets and nothing clears) 100000.
-f32 cullDistance(const RenderMesh::Volume* volume, const core::Mat4& itemMatrix, f32 factor);
+f32 cullDistance(const RenderMesh::Volume* volume, const Gear::Mat4& itemMatrix, f32 factor);
 
 // A mesh's bounding volume (its +0x10, 0x528190): the stored box or sphere, else the box around
 // its points (0xB6FCF0); a mesh without stored volume or kept points gets an empty box.

@@ -49,8 +49,8 @@ i32 isNearEnough(ai::Model*, const reflx::MethodParams* p) {
 
     bool near = false;
     if (first && second) {
-        const core::Vec3 offset = first->posGet() - second->posGet();
-        near = core::dot(offset, offset) < distance * distance;
+        const Gear::Vec3 offset = first->posGet() - second->posGet();
+        near = Gear::dot(offset, offset) < distance * distance;
     }
 
     return near != invert;
@@ -210,7 +210,7 @@ i32 objIsOnScreen(ai::Model*, const reflx::MethodParams* p) {
         rightLeft = v->f32Field("m_margeRightLeft").value_or(0.0f);
     }
 
-    core::Vec3 lo, hi;
+    Gear::Vec3 lo, hi;
     if (g_AIFunctionTable->OBJ_BVView3Dto2DRect(o, 0, &lo, &hi) == 0) return 0;
     if ((lo.x <= rightLeft && hi.x <= rightLeft) || (1.0f - rightLeft <= lo.x && 1.0f - rightLeft <= hi.x)) return 0;
     if ((lo.y <= upDown && hi.y <= upDown) || (1.0f - upDown <= lo.y && 1.0f - upDown <= hi.y)) return 0;
@@ -236,16 +236,16 @@ i32 objectInBlueLightRange(ai::Model*, const reflx::MethodParams* p) {
     const DRCManager* drc = DRCManager::instance();
 
     if (!drc || !(drc->events() & 0x1000000u)) return 0;
-    core::Vec3 pos;
+    Gear::Vec3 pos;
     g_AIFunctionTable->OBJ_PosGet(o, &pos);
-    core::Vec3 screen;
+    Gear::Vec3 screen;
     g_AIFunctionTable->CAM_View3Dto2D(2, &pos, &screen);
     const f32 dx = screen.x - 0.5f, dy = screen.y - 0.5f;
     if (!(std::sqrt(dy * dy + dx * dx) < radius)) return 0;
     PlayerManager* pm = PlayerManager::instance();
     const Player* first = pm ? pm->player(0) : nullptr;
     if (!first) return 0;
-    const core::Vec3 at = first->actor && first->actor->object ? first->actor->object->posGet() : core::Vec3{};
+    const Gear::Vec3 at = first->actor && first->actor->object ? first->actor->object->posGet() : Gear::Vec3{};
     const f32 ax = pos.x - at.x, ay = pos.y - at.y, az = pos.z - at.z;
 
     return std::sqrt(ay * ay + ax * ax + az * az) < distance ? 1 : 0;

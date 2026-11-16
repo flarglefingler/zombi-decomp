@@ -8,7 +8,7 @@ namespace k3d {
 
 LineEffect parseLineEffect(const res::Resource& resource) {
     resource.expectTag("EFF");
-    if (resource.version() != 1) throw core::LoadError("EFF: unsupported version");
+    if (resource.version() != 1) throw Gear::LoadError("EFF: unsupported version");
     res::Reader r(resource.data());
     r.skip(0x12);               // MDF header (0x6ECBB0)
     const size_t materialOffset = r.pos();
@@ -17,38 +17,38 @@ LineEffect parseLineEffect(const res::Resource& resource) {
 
     effect.materialKey = resource.keyAt(materialOffset, storedMaterial); // 0x80869B
     effect.type = r.readU16(); // 0x8086C3 → 0x4DB330
-    if (effect.type != 2) throw core::LoadError("EFF: unsupported effect type");
+    if (effect.type != 2) throw Gear::LoadError("EFF: unsupported effect type");
     effect.materialId = r.readU16(); // 0x8086D3
     effect.zList = r.readU8();       // 0x8086F1
     effect.flags = r.readU32();      // 0x80874C, version 1
     effect.drawMask = r.readU16();   // 0x808778
 
     // 0x8087B4 → 0x52F840: type-2 line data, in the shipped resource's order.
-    auto vector = [&]() { return core::Vec3{r.readF32(), r.readF32(), r.readF32()}; };
-    for (core::Vec3& value : effect.vectors) value = vector();
+    auto vector = [&]() { return Gear::Vec3{r.readF32(), r.readF32(), r.readF32()}; };
+    for (Gear::Vec3& value : effect.vectors) value = vector();
     effect.color = r.readU32();
     effect.width = r.readF32();
     effect.boundMin = vector();
     effect.boundMax = vector();
 
     // 0x6ECC40 consumes the common modifier's trailing fields.
-    if (r.remaining() != 16) throw core::LoadError("EFF: unexpected line payload size");
+    if (r.remaining() != 16) throw Gear::LoadError("EFF: unexpected line payload size");
     return effect;
 }
 
-std::array<core::Vec3, 4> lineEffectCorners(const LineEffect& line, core::Vec3 camera) {
-    const core::Vec3 a = line.vectors[0], b = line.vectors[1];
-    const core::Vec3 axis = b - a;
-    const f32 length2 = core::dot(axis, axis);
+std::array<Gear::Vec3, 4> lineEffectCorners(const LineEffect& line, Gear::Vec3 camera) {
+    const Gear::Vec3 a = line.vectors[0], b = line.vectors[1];
+    const Gear::Vec3 axis = b - a;
+    const f32 length2 = Gear::dot(axis, axis);
 
     // 0x52ECF0 projects the camera onto AB and clamps the fraction to [0, 1].
-    const f32 t = length2 > 0 ? std::clamp(core::dot(camera - a, axis) / length2, 0.0f, 1.0f) : 0;
-    const core::Vec3 nearest = a + axis * t;
-    core::Vec3 side = core::cross(axis, nearest - camera);
+    const f32 t = length2 > 0 ? std::clamp(Gear::dot(camera - a, axis) / length2, 0.0f, 1.0f) : 0;
+    const Gear::Vec3 nearest = a + axis * t;
+    Gear::Vec3 side = Gear::cross(axis, nearest - camera);
 
     // The EXE uses mpt_Line->t_Z when the cross product is zero.
-    side = core::dot(side, side) > 0 ? core::normalize(side) : line.vectors[2];
-    const core::Vec3 offset = side * line.width;
+    side = Gear::dot(side, side) > 0 ? Gear::normalize(side) : line.vectors[2];
+    const Gear::Vec3 offset = side * line.width;
     return {a + offset, a - offset, b - offset, b + offset};
 }
 
@@ -57,7 +57,7 @@ EffectModifier::EffectModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const
 
 std::unique_ptr<EffectModifier> EffectModifier::load(const big::Library& library, u32 key, u32 objectKey) {
     auto bytes = library.read(key);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
     return std::make_unique<EffectModifier>(
         key, objectKey, std::make_shared<const LineEffect>(parseLineEffect(res::Resource(std::move(*bytes)))));
 }
@@ -79,7 +79,7 @@ void EffectModifier::setf(u64 key, f32 value) {
     if (u16(key) == 100) current_.width = value;
 }
 
-bool EffectModifier::setv(u64 key, const core::Vec3& value) {
+bool EffectModifier::setv(u64 key, const Gear::Vec3& value) {
     // 0x75C4B0 → 0x531930 enqueues command 0x200C00/1. The render command
     // consumer 0x4DB690 → 0x5318A0 → 0x52F7D0 updates the line's A/B/Z.
     const u16 parameter = u16(key);

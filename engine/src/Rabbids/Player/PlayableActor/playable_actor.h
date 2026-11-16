@@ -75,12 +75,12 @@ struct RotationTweakData {
 
 // What the controller reads each frame.
 struct ControlInput {
-    core::Vec3 stick;           // the move stick; keys to stick (0x10004860): x right, y forward
+    Gear::Vec3 stick;           // the move stick; keys to stick (0x10004860): x right, y forward
     bool run = false;           // Run (action 2) held
     bool uturn = false;         // U-turn (action 32) pressed
-    core::Vec2 mouse;           // IO_MouseMove after the invert and mouseMul (FUN_10196E70)
+    Gear::Vec2 mouse;           // IO_MouseMove after the invert and mouseMul (FUN_10196E70)
     f32 padSensitivity = 1;     // (pad sensitivity - 50) · 0.012 + 1
-    core::Vec2 padLook;         // the right stick, after Gear's dead zone and unit-length clamp
+    Gear::Vec2 padLook;         // the right stick, after Gear's dead zone and unit-length clamp
 
     // The pad's aim button (action 7's binding, +0x48, vt+4: the pad's mask 0x40 held, not the key) while the game's
     // window is active, whatever the controller's set: the aim assist's snap asks for it (0x100EFA70)
@@ -130,7 +130,7 @@ public:
     // The corpse loot's frame (docs/gameplay/loot.md): kept when the interaction starts a generic
     // action 0x1000008 (0x100F6900), put back by interactionFrameUpdate() six frames after its
     // exit (0x100E0770) or once the puppet's DYN has stopped iterating
-    void interactionFrameKeep(const core::Mat4& frame) { interactionFrame_ = frame; }
+    void interactionFrameKeep(const Gear::Mat4& frame) { interactionFrame_ = frame; }
     void interactionFrameRestore() { interactionFrameFrames_ = 6; }
 
     // vt+0x60 (0x100E1670): the puppet's (vt+0x94(0): itself) look at the actor's sight
@@ -206,7 +206,7 @@ public:
 
     // 0x100AAD90 (the zombie's avoided grab, 0x100AAC50): the camera's shake by where the zombie is
     // against the player's sight and right (1 in front, 2 behind, 3 / 4 the sides), channel 1
-    void grabNearlyShake(core::Vec3 zombiePosition);
+    void grabNearlyShake(Gear::Vec3 zombiePosition);
 
     // (tools) the list's size and its first entry's action, 0 without one
     size_t shakeCount() const { return shakes_.size(); }
@@ -257,10 +257,10 @@ public:
 
     // 0x100EEBC0's last argument: the stick as the move input leaves it (calibrated, dead-zoned, its angle
     // remapped, blended: the strafe tracking asks whether it's null)
-    core::Vec3 blendedStick() const { return blendedStick_; }
+    Gear::Vec3 blendedStick() const { return blendedStick_; }
 
     // 0x100E3290 / 0x100E33B0: the tweaks' calibration curve at the stick's direction (1 without a curve)
-    static f32 calibrationFactor(MathCurve* curve, const core::Vec3& stick);
+    static f32 calibrationFactor(MathCurve* curve, const Gear::Vec3& stick);
 
     // 0x100DD0E0 (called by the move input's full-stick branch with start = 1): the shot's latch on
     // the puppet's signal list 6012 (0x177C): once it has been live (+0xBC0) and is not now (+0xBC1)
@@ -291,8 +291,8 @@ public:
     // explore's and the locked state's updates, 0x100ED5D1 / 0x100EE523): the stick (the game
     // player's controller vt+0x18 in 0x100EFA70) times 0x100E33B0's calibration curve (the view
     // tweaks' CalibrationCurve, none in PC_Actor's data: 1). The player camera's lag reads it.
-    void rawLookSet(const core::Vec3& look) { rawLook_ = look; }
-    core::Vec3 rawLook() const { return rawLook_; }
+    void rawLookSet(const Gear::Vec3& look) { rawLook_ = look; }
+    Gear::Vec3 rawLook() const { return rawLook_; }
 
     // The rotation tweaks (+0x4C0, element 0), the view tweaks' curves and the assist's numbers 0x100EFA70 reads
     const RotationTweakData& rotationTweak() const { return rotationTweak_; }
@@ -353,7 +353,7 @@ public:
     void updateStamina(int kind, f32 dt);
 
     // vt+0x5C (0x100534E0): the eye, the puppet's cached CamProp1 position (vt+0xF0)
-    core::Vec3 eye() const override;
+    Gear::Vec3 eye() const override;
 
     // vt+0x64 (0x10053A20): the puppet's maximum speed (vt+0xA4)
     f32 maxSpeed() const override;
@@ -560,17 +560,17 @@ public:
     // 0x1024A530) copied (OBJ_DuplicatePosSet) where a ray from `from` along `along` meets the world
     // (1 cm back), else at its end, laid on the surface (0x100DEFC0), its count and, when not
     // negative, its maximum set, its drop sound, applied and rendered; null without a template pickup
-    OBJ* itemThrow(const core::Vec3& from, const core::Vec3& along, i32 type, i32 count, i32 countMax);
+    OBJ* itemThrow(const Gear::Vec3& from, const Gear::Vec3& along, i32 type, i32 count, i32 countMax);
 
     // 0x100DEC20(type, count, countMax, matrix): an add's leftover (0x101F77A0) as its pickup at the
     // matrix (OBJ_Duplicate and the copy's matrix), its count and maximum, its drop sound, applied
     // and rendered
-    OBJ* itemLeftover(i32 type, i32 count, i32 countMax, const core::Mat4& matrix);
+    OBJ* itemLeftover(i32 type, i32 count, i32 countMax, const Gear::Mat4& matrix);
 
     // 0x100DEFC0(type, normal, object): a weapon (1..0x16) laid: the crossbow (4) with its X axis
     // the puppet's sight and its banking the normal, the others with their X axis the normal (or its
     // opposite, at the random table's draw) and their banking the sight; 3 cm off the surface
-    void itemLay(i32 type, core::Vec3 normal, OBJ* object);
+    void itemLay(i32 type, Gear::Vec3 normal, OBJ* object);
 
     // 0x100E6BE0: a type's weapon selected (its instance's weapon, the clip from its slot, the
     // current type, PA+0xDD0 / +0xDCC / +0xDDC / +0xDD8), then the switch (0x100E6890)
@@ -617,7 +617,7 @@ public:
     // battery (+0xEC0)
     // 0x10263490: override one torch update with this world frame (its only caller is the death
     // behaviour's update, 0x10262D80, behaviour_death.cpp).
-    void flashLightMatrixSet(const core::Mat4& frame) {
+    void flashLightMatrixSet(const Gear::Mat4& frame) {
         savedMatrix_ = frame;
         overrideMatrix_ = true;
     }
@@ -733,9 +733,9 @@ public:
 
     // +0xC74: the move stick on a ladder after its dead zone; +0xC80: the look offsets (yaw, pitch
     // in rad, through the view tweaks' ladder curves); both from the controller's state 7
-    core::Vec3 ladderMove() const { return ladderMove_; }
-    core::Vec3 ladderLook() const { return ladderLook_; }
-    void ladderInputSet(core::Vec3 move, core::Vec3 look) {
+    Gear::Vec3 ladderMove() const { return ladderMove_; }
+    Gear::Vec3 ladderLook() const { return ladderLook_; }
+    void ladderInputSet(Gear::Vec3 move, Gear::Vec3 look) {
         ladderMove_ = move;
         ladderLook_ = look;
     }
@@ -748,7 +748,7 @@ public:
     f32 viewDetectionAngleMax() const { return m_ViewDetection_OpeningAngleDegree_Max; }
 
     // State, for logging and checks
-    core::Vec3 moveVelocity() const { return moveVelocity_; }  // +0x864
+    Gear::Vec3 moveVelocity() const { return moveVelocity_; }  // +0x864
     f32 yawInput() const { return yaw_; }  // +0x880
     f32 pitchInput() const { return pitch_; }  // +0x894
     bool runRequested() const { return run_; }  // the run key this frame
@@ -886,7 +886,7 @@ private:
     void flashLightUpdate(f32 dt);  // 0x100E36F0
     void flashLightSetBeam(bool high);  // 0x100E2550
     bool thirdPerson() const;  // 0x100E0700
-    core::Mat4 flashLightFrame() const;  // the frame the torch follows
+    Gear::Mat4 flashLightFrame() const;  // the frame the torch follows
 
     void applyStamina(f32 delta);  // 0x100E09F0
 
@@ -923,7 +923,7 @@ private:
     // playable_actor_hit_indicators.cpp (0x100DB340's hit part, before the hit screen): the
     // directional marks of the last hits, copies of m_HitIndicators_TemplateObject (HIT_DIR.obj)
     // on the view, and the vomit screen's time (+0xD78) with its flag (+0x32C)
-    void hitIndicatorAdd(core::Vec3 where, f32 time);  // 0x100DF6C0
+    void hitIndicatorAdd(Gear::Vec3 where, f32 time);  // 0x100DF6C0
     void hitIndicatorsUpdate(f32 dt);  // 0x100DF7B0
     void vomitUpdate(f32 dt);  // 0x100DB7F7..0x100DB849
     void hudUpdate(f32 dt);  // 0x100E4220: the health bar, the battery gauge, the ammunition's
@@ -1007,7 +1007,7 @@ private:
     MathCurve* m_ViewTweaks_RunningEndZoomCurve = nullptr;  // m_ViewTweaks_RunningEndZoomCurve
     MathCurve* ladderCurves_[2][2]{};  // m_ViewTweaks[0]: [up, down][hor, ver] (+0x10..+0x28)
     Ladder* ladder_ = nullptr;  // +0xC8C
-    core::Vec3 ladderMove_, ladderLook_;  // +0xC74, +0xC80
+    Gear::Vec3 ladderMove_, ladderLook_;  // +0xC74, +0xC80
     CAM_PlayableActorCamera* camera_ = nullptr;
     PlayerManager* manager_ = nullptr;
     Player* player_ = nullptr;  // +0x328
@@ -1024,7 +1024,7 @@ private:
     // The frame a corpse's loot action 0x1000008 started at (+0xBC8, the actor's object matrix,
     // 0x100F6900 from the interaction's enter 0x100F8520), and the frames left (+0xC08) before the
     // exit puts the actor back there (0x100E0770 from 0x100FA480 arms 6; 0x100DB340's end)
-    core::Mat4 interactionFrame_;  // +0xBC8
+    Gear::Mat4 interactionFrame_;  // +0xBC8
     i32 interactionFrameFrames_ = 0;  // +0xC08
     CrouchArea* crouchArea_ = nullptr;  // +0xC90
     CrouchArea* crouchAreaIn_ = nullptr;  // +0xC98
@@ -1039,9 +1039,9 @@ private:
     i32 weaponState_ = 0;
 
     // Controller state
-    core::Vec3 rawStick_;  // +0x174
-    core::Vec3 blendedStick_;  // 0x100EEBC0's output (the caller's local)
-    core::Vec3 rawLook_;  // +0xC24 (the controller's +0x180)
+    Gear::Vec3 rawStick_;  // +0x174
+    Gear::Vec3 blendedStick_;  // 0x100EEBC0's output (the caller's local)
+    Gear::Vec3 rawLook_;  // +0xC24 (the controller's +0x180)
     f32 blendX_ = 0, blendY_ = 0;  // +0xAC, +0xB0: the stick blended toward the input
     f32 timerSinceMoved_ = 0;  // +0x44
     std::vector<f32> speedModifiers_;  // the controller's +0x78: per-frame move factors (the push's)
@@ -1108,7 +1108,7 @@ private:
     f32 shootMaxInputInteraction_ = 0, footkickMaxInputInteraction_ = 0;  // +0x828, +0x84C
 
     // Actor state
-    core::Vec3 moveVelocity_;  // +0x864
+    Gear::Vec3 moveVelocity_;  // +0x864
     f32 yaw_ = 0, pitch_ = 0;  // +0x880, +0x894
     u32 yawKind_ = 0, pitchKind_ = 0;  // +0x878, +0x88C (the constructors' 0: 0x100D9454, 0x100D9484)
     u8 yawMask_ = 0xFF, pitchMask_ = 0xFF;  // +0x87C, +0x890 (the constructors' 0xFF)
@@ -1147,7 +1147,7 @@ private:
     // Tuning (PC_Actor.reflx over rabbids_PlayableActor.rflxi; the registration 0x100E88A0)
     bool m_displayFlashLight = false;  // +0x950 m_displayFlashLight: the torch is on
     u32 m_flashLightTemplate = 0;  // +0x954 m_flashLightTemplate: PC_SpotLight.obj
-    core::Vec3 offsetPos_[2], offsetRotations_[2];  // +0x95C / +0x968, _Third +0x978 / +0x984
+    Gear::Vec3 offsetPos_[2], offsetRotations_[2];  // +0x95C / +0x968, _Third +0x978 / +0x984
     f32 blendCoef_[2] = {};  // +0x974, _Third +0x990
     MathCurve* m_flashLight_BlinkCurve[10] = {};  // +0x994 m_flashLight_BlinkCurve
     MathCurve* m_flashLight_CinematicCurve[10] = {};  // +0x9E4 m_flashLight_CinematicCurve
@@ -1188,7 +1188,7 @@ private:
     bool glitchSound_ = false;  // +0xECC: only ever written 0, so the Glitch sound never plays
     bool drainWhileOff_ = false;  // +0xECD: SetOn's third argument (0 in every caller)
     bool overrideMatrix_ = false;  // +0xECE: place it at +0xED0 once (set with it by 0x10263490,
-    core::Mat4 savedMatrix_;  // +0xED0   called by the death behaviour's update)
+    Gear::Mat4 savedMatrix_;  // +0xED0   called by the death behaviour's update)
     f32 glitchLast_ = 0;  // +0xF54: the factor the last Glitch check saw
     f32 flashLightFactor_ = 0;  // (the update's local, kept for the tools)
     FlashLightUser flashLightUser_;  // +0x378
@@ -1208,7 +1208,7 @@ private:
     bool vomiting_ = false;  // +0x32C: set by a paf with its +0x2C, then follows the timer (no reader known)
     u32 m_HitIndicators_TemplateObject = 0;  // +0x388 m_HitIndicators_TemplateObject (HIT_DIR.obj)
     struct HitIndicator {  // 0x10 bytes at +0xD58 (the newest last, 8 at most): where, and the seconds left
-        core::Vec3 where;
+        Gear::Vec3 where;
         f32 time = 0;
     };
 

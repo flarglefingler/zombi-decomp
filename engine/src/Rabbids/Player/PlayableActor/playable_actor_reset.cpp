@@ -125,7 +125,7 @@ void PlayableActor::reset() {
     drainWhileOff_ = false;                     // +0xECD
     overrideMatrix_ = false;                    // +0xECE
     blinkMode_ = cinematicMode_ = jammerMode_ = -1;  // +0xEB0, +0xEB4, +0xEB8
-    savedMatrix_ = core::Mat4::identity();      // +0xED0
+    savedMatrix_ = Gear::Mat4::identity();      // +0xED0
 
     // The ammunition gauge
     ammoRatio_ = -1.0f;   // +0xE00
@@ -164,7 +164,7 @@ void PlayableActor::reset() {
     // actor's own, which nothing here plays through.
     ladderMove_ = {};  // +0xC74
     ladderLook_ = {};  // +0xC80
-    interactionFrame_ = core::Mat4::identity();  // +0xBC8
+    interactionFrame_ = Gear::Mat4::identity();  // +0xBC8
     interactionFrameFrames_ = 0;                 // +0xC08
 
     // +0xE2C..+0xE38: the versus scoreboard's four counters (0x100E1160), not kept

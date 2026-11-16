@@ -6,7 +6,7 @@
 
 namespace pilot {
 
-bool ActorManager::add(u16 id, const void* owner, const core::Mat4& frame) {
+bool ActorManager::add(u16 id, const void* owner, const Gear::Mat4& frame) {
     // 0x413A60: an existing id is refused, not replaced.
     if (!actors_.emplace(id, Actor{owner, frame}).second) {
         LOG_WARN("Actor already registered : %d", id);
@@ -26,7 +26,7 @@ void ActorManager::remove(u16 id, const void* owner) {
     }
 }
 
-void ActorManager::place(u16 id, const void* owner, const core::Mat4& frame) {
+void ActorManager::place(u16 id, const void* owner, const Gear::Mat4& frame) {
     // 0xB9FAD0 -> 0xBC5700 -> 0x405210.
     const auto found = actors_.find(id);
     if (found != actors_.end() && found->second.owner == owner) {
@@ -35,7 +35,7 @@ void ActorManager::place(u16 id, const void* owner, const core::Mat4& frame) {
     }
 }
 
-const core::Mat4* ActorManager::frame(i32 id) const {
+const Gear::Mat4* ActorManager::frame(i32 id) const {
     // 0x413A20: the exact id, null when absent.
     if (id < 0 || id > 0xFFFF) return nullptr;
     const auto found = actors_.find(u16(id));

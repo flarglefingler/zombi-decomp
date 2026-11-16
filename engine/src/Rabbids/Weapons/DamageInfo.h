@@ -22,8 +22,8 @@ namespace rabbids {
 // object met), which its paf record keeps (+0x48).
 struct DamageInfoBodyPart {
     u16 flags = 0;        // +0
-    core::Vec3 position;  // +4
-    core::Vec3 normal;    // +0x10
+    Gear::Vec3 position;  // +4
+    Gear::Vec3 normal;    // +0x10
     u32 material = 0;     // +0x1C
     i32 count = 0;        // +0x20
     i32 kind() const { return (flags >> 1) & 3; }
@@ -38,10 +38,10 @@ struct DamageInfoBodyPart {
 struct DamageInfo {
     MDF* target = nullptr;        // +0: the modifier it was sent to
     u32 type = 0;                    // +4: the projectile type (bits: 0x100 bullets, 0x8000 push, 0x100000 melee...)
-    core::Vec3 dir;                  // +8: where it comes from, as a direction
+    Gear::Vec3 dir;                  // +8: where it comes from, as a direction
     f32 damage = 0;                  // +0x14
     f32 impulse = 0;                 // +0x18
-    core::Vec3 pos;                  // +0x1C: where it hit
+    Gear::Vec3 pos;                  // +0x1C: where it hit
     i32 weaponType = 0;              // +0x28: the sender's m_WeaponType (6 the bat, 9 the boots, -1 none)
     i32 f2C = 0;                     // +0x2C: (the player's receiver: the vomit screen instead of the hit screen)
     i32 f30 = 0;                     // +0x30: (type 0x400's object)
@@ -74,7 +74,7 @@ size_t pafListenerCount(MDF* target, ai::Model* instance, PafCallback callback);
 
 // 0x10010780: a paf built (0x10010500, which appends `part` to its records) and handed to every
 // listener of `target`, in the order they registered.
-void pafMessageSend(MDF* target, u32 type, core::Vec3 dir, f32 damage, f32 impulse, Entity* sender, core::Vec3 pos,
+void pafMessageSend(MDF* target, u32 type, Gear::Vec3 dir, f32 damage, f32 impulse, Entity* sender, Gear::Vec3 pos,
                     i32 weaponType, i32 f2C, i32 f30, const DamageInfoBodyPart& part, OBJRef* f50);
 
 // Tools: every paf sent, as it was sent (the headless mode prints them), since the last take

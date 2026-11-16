@@ -37,16 +37,16 @@ void write(std::vector<u8>& bytes, const Node& node) {
 }
 
 Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
-    if (depth > 128 || bytes.size() - cursor < 12) throw core::LoadError("reflection: invalid node header");
+    if (depth > 128 || bytes.size() - cursor < 12) throw Gear::LoadError("reflection: invalid node header");
     Node node;
-    node.hash = core::readU32(bytes.data() + cursor);
+    node.hash = Gear::readU32(bytes.data() + cursor);
     node.type = bytes[cursor + 4];
     node.flags = bytes[cursor + 5];
-    node.attributes = core::readU16(bytes.data() + cursor + 6);
-    const u32 size = core::readU32(bytes.data() + cursor + 8);
+    node.attributes = Gear::readU16(bytes.data() + cursor + 6);
+    const u32 size = Gear::readU32(bytes.data() + cursor + 8);
     cursor += 12;
     if (!(size & 0x80000000u)) {
-        if (size > bytes.size() - cursor) throw core::LoadError("reflection: leaf exceeds stream");
+        if (size > bytes.size() - cursor) throw Gear::LoadError("reflection: leaf exceeds stream");
         node.offset = cursor;
         node.value.assign(bytes.begin() + cursor, bytes.begin() + cursor + size);
         cursor += size;
@@ -54,17 +54,17 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
         return node;
     }
 
-    if (bytes.size() - cursor < 4) throw core::LoadError("reflection: missing child count");
-    const u32 children = core::readU32(bytes.data() + cursor);
+    if (bytes.size() - cursor < 4) throw Gear::LoadError("reflection: missing child count");
+    const u32 children = Gear::readU32(bytes.data() + cursor);
     cursor += 4;
     const u32 length = size & 0x7FFFFFFFu;
     if (length > bytes.size() - cursor || children > length / 12)
-        throw core::LoadError("reflection: invalid container size");
+        throw Gear::LoadError("reflection: invalid container size");
     const size_t end = cursor + length;
     if (node.isArray()) {
-        if (end - cursor < 13) throw core::LoadError("reflection: missing array header");
+        if (end - cursor < 13) throw Gear::LoadError("reflection: missing array header");
         std::copy_n(bytes.begin() + cursor, 13, node.arrayHeader.begin());
-        const u32 count = core::readU32(bytes.data() + cursor + 4);
+        const u32 count = Gear::readU32(bytes.data() + cursor + 4);
         const u32 dimension = bytes[cursor + 8];
 
         // The vector reader (0xBB2570) reads the dimension byte and then skips one 4-byte size whatever the
@@ -73,14 +73,14 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
         // vector an earlier host wrote empty has a dimension byte of 0 and its size word (the user's
         // shelter save's empty SequencerLD.details): read as retail reads it. More than one dimension is a
         // fixed multi-dimensional array, which no registered save record has.
-        if (dimension > 1) throw core::LoadError("reflection: unsupported array dimensions");
+        if (dimension > 1) throw Gear::LoadError("reflection: unsupported array dimensions");
         cursor += 13;
         if (children == 0) {
-            if (count && (end - cursor) % count) throw core::LoadError("reflection: invalid array stride");
+            if (count && (end - cursor) % count) throw Gear::LoadError("reflection: invalid array stride");
             node.elementSize = count ? (end - cursor) / count : 0;
 
             // Empty struct arrays have no packed elements.
-            if (count > length && node.elementSize == 0) throw core::LoadError("reflection: invalid array count");
+            if (count > length && node.elementSize == 0) throw Gear::LoadError("reflection: invalid array count");
             for (u32 i = 0; i < count; ++i) node.elements.push_back(i * node.elementSize);
             node.value.assign(bytes.begin() + cursor, bytes.begin() + end);
             cursor = end;
@@ -88,11 +88,11 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
             return node;
         }
 
-        if (children != count) throw core::LoadError("reflection: invalid struct array count");
+        if (children != count) throw Gear::LoadError("reflection: invalid struct array count");
     }
 
     for (u32 i = 0; i < children; ++i) node.children.push_back(read(bytes.first(end), cursor, depth + 1));
-    if (cursor != end) throw core::LoadError("reflection: container payload size mismatch");
+    if (cursor != end) throw Gear::LoadError("reflection: container payload size mismatch");
     return node;
 }
 }  // namespace
@@ -106,7 +106,7 @@ std::vector<u8> streamWrite(const Node& root) {
 Node streamRead(std::span<const u8> data) {
     size_t cursor = 0;
     Node root = read(data, cursor, 0);
-    if (cursor != data.size()) throw core::LoadError("reflection: trailing stream bytes");
+    if (cursor != data.size()) throw Gear::LoadError("reflection: trailing stream bytes");
     return root;
 }
 

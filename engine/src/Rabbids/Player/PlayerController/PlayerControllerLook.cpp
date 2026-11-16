@@ -21,7 +21,7 @@
 namespace rabbids {
 
 namespace {
-constexpr core::Vec3 kZ{0, 0, 1};  // DAT_1035C0E8
+constexpr Gear::Vec3 kZ{0, 0, 1};  // DAT_1035C0E8
 
 // The mouse's counts in radians (1/30000, 0x1032AF50), the turn's wrap 2π (0x1032AF88)
 constexpr f32 kMouseToRadians = 3.3333334e-05f;
@@ -121,7 +121,7 @@ void PlayerController::targetsSet(f32 yaw, f32 pitch) {
     }
 }
 
-void PlayerController::lookInput(bool run, const core::Vec3& moveStick, const ControlInput& in) {
+void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const ControlInput& in) {
     // 0x100EFA70
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 dt = ai.TIME_GetDT();
@@ -135,7 +135,7 @@ void PlayerController::lookInput(bool run, const core::Vec3& moveStick, const Co
 
     // The look stick (group 18's binding, 0x100050A0, or the sniper's 0x107: PlayerManager::controlInput's padLook,
     // which is 0 while the inputs are locked or the set isn't the look's), times the calibration curve (0x100E33B0)
-    core::Vec3 look{};
+    Gear::Vec3 look{};
     if (canMove) {
         look = {in.padLook.x, in.padLook.y, 0.0f};
         const f32 calibration = PlayableActor::calibrationFactor(actor_.viewCalibration(), look);
@@ -145,7 +145,7 @@ void PlayerController::lookInput(bool run, const core::Vec3& moveStick, const Co
     const bool aiming = actor_.aiming();  // vt+0x1CC
     const int profile = aiming ? 1 : 0;   // the IS_ fields of the same tweak
     rawLook_ = look;                      // +0x180
-    const core::Vec3 stickIn = look;
+    const Gear::Vec3 stickIn = look;
     const f32 lengthSquared0 = (stickIn.y * stickIn.y + stickIn.x * stickIn.x) + stickIn.z * stickIn.z;
     const f32 length = std::sqrt(lengthSquared0);  // local_2c, local_10
 
@@ -164,7 +164,7 @@ void PlayerController::lookInput(bool run, const core::Vec3& moveStick, const Co
         look = {look.x * speedMax, speedMax * look.y, speedMax * look.z};
         padValue = angleRemap(look, speedMax, aiming);
     } else {
-        core::Vec3 copy = stickIn;
+        Gear::Vec3 copy = stickIn;
         padValue = angleRemap(copy, length, aiming);
 
         // 0x100EE5C0: the axes through the remap curves
@@ -178,8 +178,8 @@ void PlayerController::lookInput(bool run, const core::Vec3& moveStick, const Co
 
     // The ramp timers: they run while the stick keeps its direction (within 150 degrees of the turn's), else they
     // and the springs' targets start over
-    const core::Vec3 turn{-yawRate_, pitchRate_, 0.0f};  // local_dc: the turn so far, in the stick's frame
-    const core::Vec3 direction{look.x, look.y, 0.0f};
+    const Gear::Vec3 turn{-yawRate_, pitchRate_, 0.0f};  // local_dc: the turn so far, in the stick's frame
+    const Gear::Vec3 direction{look.x, look.y, 0.0f};
     if (tweak.joyNullEpsilon * tweak.joyNullEpsilon < lengthSquared) {
         const f32 directionLength = std::sqrt(direction.y * direction.y + direction.x * direction.x);
         const f32 turnLength = std::sqrt(turn.y * turn.y + turn.x * turn.x);
@@ -223,7 +223,7 @@ void PlayerController::lookInput(bool run, const core::Vec3& moveStick, const Co
     }
 
     // The aim assist (the manager's best target for the screen's centre, from the player's main view)
-    const core::Vec2 centre{0.5f, 0.5f};  // local_7c
+    const Gear::Vec2 centre{0.5f, 0.5f};  // local_7c
     Player* player = actor_.player();
     const View* view = player ? player->view : nullptr;
     AimingHelpManager* manager = AimingHelpManager::instance();
@@ -276,8 +276,8 @@ void PlayerController::lookInput(bool run, const core::Vec3& moveStick, const Co
     } else {
         const f32 ratio = target->ratio();         // the record's +0x1C: +0x110
         const f32 distance = target->distance();  // +0x18: +0x10C
-        const core::Vec3 velocity = actor_.velocity();  // vt+0x70
-        core::Vec3 local;
+        const Gear::Vec3 velocity = actor_.velocity();  // vt+0x70
+        Gear::Vec3 local;
 
         ai.OBJ_VecGlobalToLocal(actor_.object, &velocity, &local);
         const f32 speed = ai.MTH_FloatAbs(local.x);
@@ -288,24 +288,24 @@ void PlayerController::lookInput(bool run, const core::Vec3& moveStick, const Co
         if (body == nullptr) {
             strafe_ = 0.0f;  // (the DLL reads the missing puppet's object: not reachable, the player always has one)
         } else {
-            const core::Vec3 bodyPosition = body->object->posGet();
-            const core::Vec3 targetPosition = target->object->posGet();
-            const core::Vec3 offset{targetPosition.x - bodyPosition.x, targetPosition.y - bodyPosition.y, 0.0f};
-            const core::Vec3 sight = body->object->sightGet();  // vt+0x2C
-            const core::Vec3 sightFlat{sight.x, sight.y, 0.0f};
+            const Gear::Vec3 bodyPosition = body->object->posGet();
+            const Gear::Vec3 targetPosition = target->object->posGet();
+            const Gear::Vec3 offset{targetPosition.x - bodyPosition.x, targetPosition.y - bodyPosition.y, 0.0f};
+            const Gear::Vec3 sight = body->object->sightGet();  // vt+0x2C
+            const Gear::Vec3 sightFlat{sight.x, sight.y, 0.0f};
             const f32 along = (sight.y * offset.y + sight.x * offset.x) + offset.z * 0.0f;
 
             // The point on the player's sight line level with the target, and where the move takes the player
-            const core::Vec3 ahead{bodyPosition.x + along * sight.x, bodyPosition.y + along * sight.y,
+            const Gear::Vec3 ahead{bodyPosition.x + along * sight.x, bodyPosition.y + along * sight.y,
                                    bodyPosition.z + along * 0.0f};
             const f32 deltaTime = ai.TIME_GetDT();
-            const core::Vec3 next{bodyPosition.x + velocity.x * deltaTime, bodyPosition.y + velocity.y * deltaTime,
+            const Gear::Vec3 next{bodyPosition.x + velocity.x * deltaTime, bodyPosition.y + velocity.y * deltaTime,
                                   bodyPosition.z + velocity.z * deltaTime};
-            const core::Vec3 toLine{ahead.x - next.x, ahead.y - next.y, ahead.z - next.z};
+            const Gear::Vec3 toLine{ahead.x - next.x, ahead.y - next.y, ahead.z - next.z};
 
             if (1e-07f < std::fabs(toLine.x) || 1e-07f < std::fabs(toLine.y)) {
                 const f32 inverse = 1.0f / std::sqrt(toLine.y * toLine.y + toLine.x * toLine.x);
-                const core::Vec3 unit{toLine.x * inverse, toLine.y * inverse, inverse * 0.0f};
+                const Gear::Vec3 unit{toLine.x * inverse, toLine.y * inverse, inverse * 0.0f};
                 strafe_ = vecAngle(unit, sightFlat, kZ) * factor;  // FUN_10300540
             } else {
                 strafe_ = 0.0f;
@@ -545,7 +545,7 @@ void PlayerController::lookInput(bool run, const core::Vec3& moveStick, const Co
                 const f32 speed = curveOr(actor_.aimingHelperSnapSpeed(), t, 0.0f);  // 0x100F41A0
 
                 if (0.0f < speed && snapDistance < snapLimit) {
-                    core::Vec2 vector;
+                    Gear::Vec2 vector;
                     snapOf->snapVector(&vector, centre, view->index);  // 0x102B2750
                     yaw = (vector.x * speed * (1.0f - t) + t * yawRate_) * dt;
                     pitch = (vector.y * speed * (1.0f - t) + t * pitchRate_) * dt;
@@ -577,7 +577,7 @@ void PlayerController::lookInput(bool run, const core::Vec3& moveStick, const Co
     look_.y = f32(std::fmod(double(pitch), kTwoPi));
 
     // The mouse (FUN_10196E70: PlayerManager::controlInput's, the stick-free half)
-    const core::Vec2 mouse = in.mouse;
+    const Gear::Vec2 mouse = in.mouse;
     look_.x = look_.x - mouse.x * kMouseToRadians;
     look_.y = mouse.y * kMouseToRadians + look_.y;
     const f32 mask = clamp01(uturnMask_);
@@ -594,7 +594,7 @@ void PlayerController::lookInput(bool run, const core::Vec3& moveStick, const Co
     // The front kick out (+0xE20, never set): the pitch pulled back inside m_Footkick_MinPitch .. MaxPitch
     if (actor_.kickOut()) {
         HumanPuppet* puppet = actor_.puppet();
-        const core::Vec3 sight = puppet ? puppet->look() : actor_.object->sightGet();
+        const Gear::Vec3 sight = puppet ? puppet->look() : actor_.object->sightGet();
         const f32 current = std::asin(sight.z);
         f32 limited = actor_.footkickMinPitch() * kDegreesToRadians;
 
@@ -612,12 +612,12 @@ void PlayerController::lookInput(bool run, const core::Vec3& moveStick, const Co
     actor_.lookSet(yawInput, pitchInput);
 }
 
-f32 PlayerController::angleRemap(core::Vec3& stick, f32 length, bool aiming) {
+f32 PlayerController::angleRemap(Gear::Vec3& stick, f32 length, bool aiming) {
     // 0x100EE740: the stick's angle from +X (degrees), folded to 0..90, through rotationPadValueFromAngle (0 without
     // the curve), unfolded; the stick is the vector of `length` along +X turned by that angle (MTH_VecRotate).
     // Returns the curve's value (the folded angle's), which scales the speed curves
     const RotationTweakData& tweak = actor_.rotationTweak();
-    const core::Vec3 reference{length, 0.0f, 0.0f};
+    const Gear::Vec3 reference{length, 0.0f, 0.0f};
     const f32 degrees = vecAngle(reference, stick, kZ) * kRadiansToDegrees;
     const f32 absolute = std::fabs(degrees);
     f32 folded = absolute;

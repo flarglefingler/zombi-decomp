@@ -41,24 +41,24 @@ public:
     void callbackUpdate(f32 dt);
 
     // What the owner sets (the ladder's reset, 0x10175410; the door's init, 0x101574C0)
-    void baseSet(core::Vec3 position, core::Vec3 direction) {
+    void baseSet(Gear::Vec3 position, Gear::Vec3 direction) {
         basePosition_ = position;    // +0x228
         baseDirection_ = direction;  // +0x21C
     }
 
-    void basePositionSet(core::Vec3 position) { basePosition_ = position; }  // +0x228 (a pickup's, 0x10169BB0)
+    void basePositionSet(Gear::Vec3 position) { basePosition_ = position; }  // +0x228 (a pickup's, 0x10169BB0)
     void pointHeightSet(f32 h) { pointHeight_ = h; }        // +0x1D8
     void reachPositionSet(bool on) { m_Reach_Position = on; }  // +0xE0
     void enable(bool on) { enabledSet(on); }                 // +0xA1
 
     // The values a door's m_ForceInteractionParams writes (0x101574C0)
     void allowedAngleSet(f32 deg) { m_AllowedAngle = deg; }           // +0xF8
-    void pointSet(core::Vec3 point) { position_ = point; }  // +0x234, GPE_Raven 0x101811D0
+    void pointSet(Gear::Vec3 point) { position_ = point; }  // +0x234, GPE_Raven 0x101811D0
     void rangeSet(f32 range) { m_Range = range; }                     // +0xFC
-    void localPositionSet(core::Vec3 p) { m_Position = p; }      // +0x108
-    void globalPositionSet(core::Vec3 p) { m_PositionGlobal = p; }    // +0x114
-    core::Vec3 globalPosition() const { return m_PositionGlobal; }    // (tools)
-    void zoneSet(core::Vec3 lo, core::Vec3 hi) {                     // +0x120
+    void localPositionSet(Gear::Vec3 p) { m_Position = p; }      // +0x108
+    void globalPositionSet(Gear::Vec3 p) { m_PositionGlobal = p; }    // +0x114
+    Gear::Vec3 globalPosition() const { return m_PositionGlobal; }    // (tools)
+    void zoneSet(Gear::Vec3 lo, Gear::Vec3 hi) {                     // +0x120
         m_ZoneInteraction[0] = lo;
         m_ZoneInteraction[1] = hi;
     }
@@ -127,9 +127,9 @@ public:
     f32 pointHeight() const override { return pointHeight_; }                // +0x60 (0x100F65A0)
     f32 approachSpeedRatio() const override { return m_SpeedAtInteractionPosition; }     // +0x64 (0x100F6680)
     f32 holdTime() const override { return m_InteractionDuration; }                      // +0x68 (0x10179B10)
-    const core::Vec3& direction() const override { return direction_; }      // +0x6C (0x100F65F0)
-    const core::Vec3& point() const override { return position_; }           // +0x70 (0x100F65E0)
-    bool aimBox(core::Vec3* lo, core::Vec3* hi) const override;              // +0x74 (0x1015E0B0)
+    const Gear::Vec3& direction() const override { return direction_; }      // +0x6C (0x100F65F0)
+    const Gear::Vec3& point() const override { return position_; }           // +0x70 (0x100F65E0)
+    bool aimBox(Gear::Vec3* lo, Gear::Vec3* hi) const override;              // +0x74 (0x1015E0B0)
     f32 range() const override { return m_Range; }                            // +0x7C (0x100F66A0)
     f32 angle() const override { return m_Angle; }                            // +0x80 (0x100F6540)
     f32 allowedAngle() const override { return m_AllowedAngle; }              // +0x84 (0x100F6520)
@@ -186,9 +186,9 @@ private:
     f32 m_Range = 0;                 // +0xFC m_Range
     f32 m_Angle = 0;                 // +0x100 m_Angle
     f32 m_Direction = 0;          // +0x104 m_Direction (deg about Z)
-    core::Vec3 m_Position;      // +0x108 m_Position (object space)
-    core::Vec3 m_PositionGlobal;     // +0x114 m_PositionGlobal
-    core::Vec3 m_ZoneInteraction[2];            // +0x120 m_ZoneInteraction
+    Gear::Vec3 m_Position;      // +0x108 m_Position (object space)
+    Gear::Vec3 m_PositionGlobal;     // +0x114 m_PositionGlobal
+    Gear::Vec3 m_ZoneInteraction[2];            // +0x120 m_ZoneInteraction
     bool m_CheckCollisionToInteract = true;    // +0x139 m_CheckCollisionToInteract
     bool m_InteractivePositionUpdate = true;    // +0x13A m_InteractivePositionUpdate
     bool m_ForceInteraction = false;            // +0x13B m_ForceInteraction
@@ -198,12 +198,12 @@ private:
     bool displayed2_ = false;       // +0x159: the secondary display shown (none here)
     bool endsAtUse_ = false;        // +0x160 (vt+0xE8)
     f32 pointHeight_ = 0;           // +0x1D8
-    core::Vec3 initRows_[3];        // +0x1DC: the object's initial frame's X, Y, Z (0x102FF6F0)
-    core::Vec3 initPosition_;       // +0x20C
-    core::Vec3 baseDirection_;      // +0x21C
-    core::Vec3 basePosition_;       // +0x228
-    core::Vec3 position_;           // +0x234
-    core::Vec3 direction_;          // +0x240
+    Gear::Vec3 initRows_[3];        // +0x1DC: the object's initial frame's X, Y, Z (0x102FF6F0)
+    Gear::Vec3 initPosition_;       // +0x20C
+    Gear::Vec3 baseDirection_;      // +0x21C
+    Gear::Vec3 basePosition_;       // +0x228
+    Gear::Vec3 position_;           // +0x234
+    Gear::Vec3 direction_;          // +0x240
     i32 animSaved_ = -1;            // +0x24C
     Player* timedUser_ = nullptr;  // +0x250: the user a timed text was shown to
     f32 timer_ = -1.0f;             // +0x254: a timed text's time left, −1 none

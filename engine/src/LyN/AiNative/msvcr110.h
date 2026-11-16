@@ -9,7 +9,7 @@ namespace ai {
 
 class Msvcr110 final : public msvcr110::Interface {
 public:
-    i32 rand() override { return core::crtRand().next(); }
+    i32 rand() override { return Gear::crtRand().next(); }
 };
 
 }  // namespace ai

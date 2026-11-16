@@ -55,7 +55,7 @@ void InterestManager::reset() {
     zones_.clear();
 }
 
-void InterestManager::pointAdd(OBJ* object, core::Vec3 position, i32 tickets, f32 radius) {
+void InterestManager::pointAdd(OBJ* object, Gear::Vec3 position, i32 tickets, f32 radius) {
     // 0x102953D0, with 0x10295B80's test
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (!object) return;
@@ -77,7 +77,7 @@ void InterestManager::pointAdd(OBJ* object, core::Vec3 position, i32 tickets, f3
     points_.push_back(std::move(s));
 }
 
-InterestPoint* InterestManager::pointNearest(const core::Vec3& at, core::Vec3* position, const OBJRef* exclude) const {
+InterestPoint* InterestManager::pointNearest(const Gear::Vec3& at, Gear::Vec3* position, const OBJRef* exclude) const {
     // 0x10295C80
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     InterestPoint* best = nullptr;
@@ -88,7 +88,7 @@ InterestPoint* InterestManager::pointNearest(const core::Vec3& at, core::Vec3* p
         if (!object || p.emitter == exclude) continue;
         InterestPoint* point = instanceOf<InterestPoint>(object);  // 0x10093290
         if (!point || !(0 < point->tickets())) continue;
-        core::Vec3 d{at.x - p.position.x, at.y - p.position.y, at.z - p.position.z};
+        Gear::Vec3 d{at.x - p.position.x, at.y - p.position.y, at.z - p.position.z};
         const f32 distance = ai.MTH_VecNorm(&d);
         if (distance <= p.radius && distance <= bestDistance) {
             *position = p.position;
@@ -105,7 +105,7 @@ InterestManager* InterestManager::instance() {
     return m ? m->interest() : nullptr;
 }
 
-void InterestManager::emit(core::Vec3 position, f32 life, f32 radius, f32 pathRadius, i32 priority, bool follow,
+void InterestManager::emit(Gear::Vec3 position, f32 life, f32 radius, f32 pathRadius, i32 priority, bool follow,
                            OBJ* emitter, u32 type, OBJ* onlyFor) {
     // 0x10295490
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -229,7 +229,7 @@ void InterestManager::managerUpdate(f32 dt) {
     }
 }
 
-u32 InterestManager::inhibitionMask(u32 capacity, core::Vec3 p) const {
+u32 InterestManager::inhibitionMask(u32 capacity, Gear::Vec3 p) const {
     // 0x10295AD0
 #pragma clang fp contract(off)
     for (const Zone& z : zones_) {
@@ -240,7 +240,7 @@ u32 InterestManager::inhibitionMask(u32 capacity, core::Vec3 p) const {
     return capacity;
 }
 
-void InterestManager::select(u32 capacity, OBJRef* zombie, ActorDetector& detector, core::Vec3 zpos, f32 smell,
+void InterestManager::select(u32 capacity, OBJRef* zombie, ActorDetector& detector, Gear::Vec3 zpos, f32 smell,
                              f32 audition) {
     // 0x102955A0
 #pragma clang fp contract(off)
@@ -256,7 +256,7 @@ void InterestManager::select(u32 capacity, OBJRef* zombie, ActorDetector& detect
         if (!((!s.onlyFor && s.emitter != zombie) || s.onlyFor == zombie)) continue;
         if (s.tickets != -1 && s.tickets <= 0) continue;
         if (s.emitter && detector.ignored(s.emitter, s.type)) continue;  // 0x10295BF0
-        core::Vec3 v{zpos.x - s.position.x, zpos.y - s.position.y, zpos.z - s.position.z};
+        Gear::Vec3 v{zpos.x - s.position.x, zpos.y - s.position.y, zpos.z - s.position.z};
         const f32 d = ai.MTH_VecNorm(&v);
         f32 w = smell;
 
@@ -281,7 +281,7 @@ void InterestManager::select(u32 capacity, OBJRef* zombie, ActorDetector& detect
                     physics::Interface& phys = *g_physics_Interface;
                     physics::QueryParams* q = phys.queryParamsNew();
                     physics::Ray* r = phys.rayNew();
-                    const core::Vec3 delta{s.position.x - zpos.x, s.position.y - zpos.y,
+                    const Gear::Vec3 delta{s.position.x - zpos.x, s.position.y - zpos.y,
                                            (s.position.z - zpos.z) + 0.1f};
 
                     r->set(&zpos, &delta);

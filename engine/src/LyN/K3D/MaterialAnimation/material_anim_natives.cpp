@@ -121,7 +121,7 @@ void MATANIM_AddProjDesc(i64 inst, i64 level, const TextureProjectorDesc* desc, 
     });
 }
 
-void MATANIM_AddHole(i64, i64, i32, const core::Vec3*, const core::Vec3*, f32, i64, i64, i32) {
+void MATANIM_AddHole(i64, i64, i32, const Gear::Vec3*, const Gear::Vec3*, f32, i64, i64, i32) {
     // 0x829D80: an empty function
 }
 

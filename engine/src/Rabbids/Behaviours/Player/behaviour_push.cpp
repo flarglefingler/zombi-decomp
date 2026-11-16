@@ -56,7 +56,7 @@ i32 BehaviourPush::update(f32 dt, bool abort) {
                         // Shoot the push attack (1) from the boots' matrix (0x10057500): its
                         // translation along its Y; the hits found at the press into its records
                         boots->matrixUpdate();
-                        const core::Mat4& m = boots->matrix();
+                        const Gear::Mat4& m = boots->matrix();
                         boots->shoot(1, {m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]});
                         boots->pafRecordsFrom(hits_);
                         time_ = time_ + dt;

@@ -15,7 +15,7 @@ namespace {
 
 // 0x10300540: the angle from `a` to `b` (acos of their normalised dot, 0 for a null one, clamped to
 // [−1, 1]), negative when (a × b) · axis is below 0
-f32 signedAngle(const core::Vec3& a, const core::Vec3& b, const core::Vec3& axis) {
+f32 signedAngle(const Gear::Vec3& a, const Gear::Vec3& b, const Gear::Vec3& axis) {
     const f32 lengths = (b.x * b.x + b.y * b.y + b.z * b.z) * (a.x * a.x + a.y * a.y + a.z * a.z);
     f32 c = 0.0f;
     if (-lengths < 0.0f) c = (a.x * b.x + a.y * b.y + a.z * b.z) / std::sqrt(lengths);
@@ -23,7 +23,7 @@ f32 signedAngle(const core::Vec3& a, const core::Vec3& b, const core::Vec3& axis
     if (0.0f <= c - -1.0f) clamped = c;
     if (1.0f - c < 0.0f) clamped = 1.0f;
     const f32 angle = std::acos(clamped);
-    const core::Vec3 cross{a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+    const Gear::Vec3 cross{a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 
     return axis.x * cross.x + axis.y * cross.y + axis.z * cross.z < 0.0f ? -angle : angle;
 }
@@ -38,7 +38,7 @@ void MiniMap::doorsUpdate(f32 dt) {
     if (!pm) return;
     const std::vector<Door*> doors = pm->doors();
     const GameManager* gm = GameManager::instance();
-    const core::Vec3 x{1.0f, 0.0f, 0.0f}, z{0.0f, 0.0f, 1.0f};
+    const Gear::Vec3 x{1.0f, 0.0f, 0.0f}, z{0.0f, 0.0f, 1.0f};
 
     for (Door* door : doors) {
         if (!door) continue;
@@ -58,7 +58,7 @@ void MiniMap::doorsUpdate(f32 dt) {
                 frame = i32(((f >> 6) & 1) * 2 | 1);
 
             // At its place plus 0.8 (DAT_1031AFE0) along its X axis (vt+0x24), unscaled (0x101EC3A0)
-            const core::Vec3 ax = door->object->xAxisGet();
+            const Gear::Vec3 ax = door->object->xAxisGet();
             markerIconPlace(icon, frame, door->object, {ax.x * 0.8f, ax.y * 0.8f, ax.z * 0.8f}, 1.0f);
 
             // Turned by its initial sight (D+0x5AC) from X and X from the camera's banking (+0x37C),

@@ -22,7 +22,7 @@ public:
     // A camera as the generator takes it: a render view's matrix (+0x88, 0x477FC0), whose third
     // row is the camera's sight and whose fourth its eye
     struct View {
-        core::Vec3 eye, sight;
+        Gear::Vec3 eye, sight;
     };
 
     // A subsystem's run-time state (the file's 0x74-byte record)
@@ -54,7 +54,7 @@ public:
 
     // vt+0x5C (0xC16A30), from the render's update list (0x48D630) with the item's world matrix
     // (+0x20), its viewport mask (+0x1C), the frame's views and the render's dt (clamped to 0.05)
-    void update(const core::Mat4& world, u32 viewportMask, const std::vector<View>& views, f32 dt,
+    void update(const Gear::Mat4& world, u32 viewportMask, const std::vector<View>& views, f32 dt,
                 SpritePackManager& packs);
 
 private:

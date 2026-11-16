@@ -6,27 +6,27 @@ namespace render {
 
 namespace {
 
-LightBounds sphereBounds(core::Vec3 center, f32 radius) {
+LightBounds sphereBounds(Gear::Vec3 center, f32 radius) {
     LightBounds b;
     b.min = b.max = center;
     b.radius = radius;
     return b;
 }
 
-LightBounds coneBounds(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) {
+LightBounds coneBounds(Gear::Vec3 apex, Gear::Vec3 axis, f32 length, f32 angle) {
     LightBounds b;
     b.box = true;
-    axis = core::normalize(axis);
+    axis = Gear::normalize(axis);
     const f32 r1 = length * std::sin(angle), d1 = length * std::cos(angle);
     const f32 r2 = angle <= 1e-7f ? 0.0f : r1 - (length - d1) / std::tan(angle);
-    const core::Vec3 span{std::sqrt(std::max(0.0f, 1.0f - axis.x * axis.x)),
+    const Gear::Vec3 span{std::sqrt(std::max(0.0f, 1.0f - axis.x * axis.x)),
                           std::sqrt(std::max(0.0f, 1.0f - axis.y * axis.y)),
                           std::sqrt(std::max(0.0f, 1.0f - axis.z * axis.z))};
 
     b.min = b.max = apex;
     const std::pair<f32, f32> discs[2] = {{d1, r1}, {length, r2}};
     for (auto [d, r] : discs) {
-        const core::Vec3 c = apex + axis * d;
+        const Gear::Vec3 c = apex + axis * d;
         b.min = {std::min(b.min.x, c.x - span.x * r), std::min(b.min.y, c.y - span.y * r),
                  std::min(b.min.z, c.z - span.z * r)};
         b.max = {std::max(b.max.x, c.x + span.x * r), std::max(b.max.y, c.y + span.y * r),
@@ -40,11 +40,11 @@ LightBounds coneBounds(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) 
 // (strictly closer than the sum of the radii). The cone's box against the sphere is 0xB79420,
 // which keeps the original's slip: a sphere beyond the box's +x face restarts the squared
 // distance instead of adding to it (known-bugs.md), so that test passes a little more often.
-bool reaches(const LightBounds& b, core::Vec3 c, f32 r) {
+bool reaches(const LightBounds& b, Gear::Vec3 c, f32 r) {
     if (!b.box) {
-        const core::Vec3 d = c - b.min;
+        const Gear::Vec3 d = c - b.min;
         const f32 s = b.radius + r;
-        return core::dot(d, d) < s * s;
+        return Gear::dot(d, d) < s * s;
     }
 
     f32 t = b.min.x - c.x, d2 = t > 0 ? t * t : 0.0f;
@@ -60,9 +60,9 @@ bool reaches(const LightBounds& b, core::Vec3 c, f32 r) {
 // Whether a light's bounds reach a draw's world box (the light volume's vt+0x4C): a sphere against the box
 // is 0xB66C70 (the squared distance from its centre to the box, strictly below the radius squared), the cone's
 // box against the box 0xB79390 (the boxes overlap, edges included).
-bool reachesBox(const LightBounds& b, core::Vec3 lo, core::Vec3 hi) {
+bool reachesBox(const LightBounds& b, Gear::Vec3 lo, Gear::Vec3 hi) {
     if (!b.box) {
-        const core::Vec3 c = b.min;
+        const Gear::Vec3 c = b.min;
         f32 d2 = 0;
         if (lo.x - c.x > 0) d2 += (lo.x - c.x) * (lo.x - c.x);
         if (lo.y - c.y > 0) d2 += (lo.y - c.y) * (lo.y - c.y);
@@ -91,17 +91,17 @@ void Renderer::Impl::addEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets)
     g.normalAtt[0] = l.env.twist;  // the intensity is the view's (FrameUniforms.lighting.y)
 
     if (l.type == k3d::LightType::BoxEnv) {
-        const core::Vec3 nearE = l.boxNear, farE = l.boxFar;
+        const Gear::Vec3 nearE = l.boxNear, farE = l.boxFar;
         g.info[0] = std::min(nearE.x, farE.x - 0.001f);
         g.info[1] = std::min(nearE.y, farE.y - 0.001f);
         g.info[2] = std::min(nearE.z, farE.z - 0.001f);
         g.direction[0] = farE.x;
         g.direction[1] = farE.y;
         g.direction[2] = farE.z;
-        core::Mat4 toBox;  // rows: the object's unit axes
+        Gear::Mat4 toBox;  // rows: the object's unit axes
         for (int axis = 0; axis < 3; axis++) {
-            core::Vec3 a =
-                core::normalize({sl.transform.at(0, axis), sl.transform.at(1, axis), sl.transform.at(2, axis)});
+            Gear::Vec3 a =
+                Gear::normalize({sl.transform.at(0, axis), sl.transform.at(1, axis), sl.transform.at(2, axis)});
             toBox.at(axis, 0) = a.x;
             toBox.at(axis, 1) = a.y;
             toBox.at(axis, 2) = a.z;
@@ -149,18 +149,18 @@ f32 Renderer::Impl::lightReach(const GpuLight& g) {
 // A box environment light's reach: the farthest corner of its outer box.
 f32 Renderer::Impl::boxReach(const GpuLight& g) {
     {
-        core::Mat4 toBox;
+        Gear::Mat4 toBox;
         std::copy(g.shadowViewProj, g.shadowViewProj + 16, toBox.m);
-        const core::Mat4 fromBox = toBox.inverse();
-        const core::Vec3 origin = fromBox.transformPoint({0, 0, 0});
+        const Gear::Mat4 fromBox = toBox.inverse();
+        const Gear::Vec3 origin = fromBox.transformPoint({0, 0, 0});
         f32 reach = 0;
 
         for (int c = 0; c < 8; c++) {
-            const core::Vec3 corner{(c & 1) ? g.direction[0] : -g.direction[0],
+            const Gear::Vec3 corner{(c & 1) ? g.direction[0] : -g.direction[0],
                                     (c & 2) ? g.direction[1] : -g.direction[1],
                                     (c & 4) ? g.direction[2] : -g.direction[2]};
 
-            reach = std::max(reach, core::length(fromBox.transformPoint(corner) - origin));
+            reach = std::max(reach, Gear::length(fromBox.transformPoint(corner) - origin));
         }
 
         return reach;
@@ -169,7 +169,7 @@ f32 Renderer::Impl::boxReach(const GpuLight& g) {
 
 // Per 16x16 tile, the lights that reach it (zd/lighting/lightCulling.metal), for ps_Main_Lighting2D.
 void Renderer::Impl::cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLight>& frameLights, const Camera& cam,
-                                const core::Mat4& proj, u32 w, u32 h) {
+                                const Gear::Mat4& proj, u32 w, u32 h) {
     const u32 count = u32(std::min<size_t>(frameLights.size(), kMaxCulledLights));
     const u32 words = (count + 31) / 32;
     const u32 tilesX = (w + kLightTileSize - 1) / kLightTileSize, tilesY = (h + kLightTileSize - 1) / kLightTileSize;
@@ -180,11 +180,11 @@ void Renderer::Impl::cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLi
 
     // Bounding spheres in view space, a little larger than the lights' reach so that depth
     // precision never drops a pixel the light touches.
-    const core::Mat4 view = cam.view();
+    const Gear::Mat4 view = cam.view();
     std::vector<std::array<f32, 4>> bounds(count);
     for (u32 i = 0; i < count; i++) {
         const GpuLight& g = frameLights[i];
-        const core::Vec3 c = view.transformPoint({g.position[0], g.position[1], g.position[2]});
+        const Gear::Vec3 c = view.transformPoint({g.position[0], g.position[1], g.position[2]});
         f32 reach = lightReach(g);
 
         if (i < lightRenderMask.size() && !(lightRenderMask[i] & 0x4000)) reach = -1;  // forward list only
@@ -225,10 +225,10 @@ void Renderer::Impl::cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLi
 }
 
 // An omni or spot light's constants (0x4AF640 / 0x4AFD20), without its shadow map.
-GpuLight Renderer::Impl::makeLight(const k3d::Light& l, core::Vec3 position, core::Vec3 direction) {
+GpuLight Renderer::Impl::makeLight(const k3d::Light& l, Gear::Vec3 position, Gear::Vec3 direction) {
     GpuLight g{};
     f32 intensity = std::fabs(l.multiplier);  // flag 8 lights also take the view's light factor (shader)
-    core::Vec3 rgb = l.rgb();
+    Gear::Vec3 rgb = l.rgb();
 
     g.position[0] = position.x;
     g.position[1] = position.y;
@@ -299,7 +299,7 @@ void Renderer::Impl::collectForwardLights(const std::vector<GpuLight>& frameList
 
 // A scene draw's forward lights: its volume's world box when it has a box volume, else its bounding sphere.
 ForwardLights Renderer::Impl::pickForwardLightsFor(const DrawItem& d) const {
-    const core::Vec3 box[2] = {d.boundsMin, d.boundsMax};
+    const Gear::Vec3 box[2] = {d.boundsMin, d.boundsMax};
     const f32 radius = d.bvRadius > 0 ? d.bvRadius : d.radius;
     return pickForwardLights(d.center, radius, d.lightMask, d.boxVolume ? box : nullptr);
 }
@@ -315,7 +315,7 @@ ForwardLights Renderer::Impl::pickForwardLightsFor(const DrawItem& d) const {
 // lights (type 8) for those slots, and one of them replaces the others (0x4CEA10, BOX_ENV1
 // alone: BOX_ENV_INFINITE); no shipped infinite light is in the forward list and the PC cache
 // has no such variant, so the engine leaves them out (collectForwardLights).
-ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u8 mask, const core::Vec3* box) const {
+ForwardLights Renderer::Impl::pickForwardLights(Gear::Vec3 center, f32 radius, u8 mask, const Gear::Vec3* box) const {
     ForwardLights fl;
     u32 omni[3], spot[6], envCount = 0, envKept = 0;
     u32 omniCount = 0, spotCount = 0, overflowOmnis = 0, overflowSpots = 0;
@@ -324,16 +324,16 @@ ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u
         if (!(c.mask & mask)) continue;
         const u32 i = c.index;
         const GpuLight& g = (*viewForwardLights)[i];
-        const core::Vec3 pos{g.position[0], g.position[1], g.position[2]};
+        const Gear::Vec3 pos{g.position[0], g.position[1], g.position[2]};
 
         if (g.misc[0] == 6) {  // box environment light: the sphere against its outer box
             if (envCount == 2) continue;
-            core::Mat4 toBox;
+            Gear::Mat4 toBox;
             std::copy(g.shadowViewProj, g.shadowViewProj + 16, toBox.m);
             if (box) {
                 // A box volume against a box volume (0xB720E0): the outer box's world box (0xB70350: its centre,
                 // its half-size through the absolute values of the axes) against the draw's, edges included
-                core::Vec3 half{};
+                Gear::Vec3 half{};
                 for (int k = 0; k < 3; k++) {
                     half.x += std::fabs(toBox.at(k, 0)) * g.direction[k];
                     half.y += std::fabs(toBox.at(k, 1)) * g.direction[k];
@@ -344,7 +344,7 @@ ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u
                     pos.y - half.y > box[1].y || box[0].z > pos.z + half.z || pos.z - half.z > box[1].z)
                     continue;
             } else {
-                const core::Vec3 q = toBox.transformPoint(center) - toBox.transformPoint(pos);
+                const Gear::Vec3 q = toBox.transformPoint(center) - toBox.transformPoint(pos);
                 const f32 a[3] = {std::fabs(q.x), std::fabs(q.y), std::fabs(q.z)};
                 f32 outside = 0;
 
@@ -416,7 +416,7 @@ void Renderer::Impl::staticLightMultiplierSet(size_t index, f32 multiplier) {
 // 0x506EB0: the colour's luminance x |multiplier|, which the view's collection (0x4A93C0 -> 0x505630)
 // compares with 1/255 for a light in the deferred (render mask 0x4000) or the forward (0x8000) list.
 static bool bright(const k3d::Light& l) {
-    const core::Vec3 rgb = l.rgb();
+    const Gear::Vec3 rgb = l.rgb();
     return (0.299f * rgb.x + 0.587f * rgb.y + 0.114f * rgb.z) * std::fabs(l.multiplier) >= 1.0f / 255.0f;
 }
 
@@ -454,17 +454,17 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
     const f32 farR = std::max(l.nearRadius + 0.0001f, l.farRadius);
     if (l.type == k3d::LightType::Spot && (l.flags & k3d::LightFlags::kCastShadows) && !std::getenv("ZD_NO_SHADOWS")) {
         auto axis = [&](int r) {
-            return core::normalize(
-                core::Vec3{sl.transform.m[r * 4], sl.transform.m[r * 4 + 1], sl.transform.m[r * 4 + 2]});
+            return Gear::normalize(
+                Gear::Vec3{sl.transform.m[r * 4], sl.transform.m[r * 4 + 1], sl.transform.m[r * 4 + 2]});
         };
 
         // The shadow camera (0x49D6C0, 0x4B4290): the light's X, Z and Y axes (0x506E10), so it
         // looks down the light's Y axis with its Z axis up; a square frustum of 2 x bigAlpha
         // (0xB63BA0) from far / 100 to far (the raw +0x1C, not far').
         const f32 far = std::max(l.farRadius, 0.01f);
-        core::Mat4 view = core::Mat4::lookAt(sl.position, sl.position + sl.direction, axis(2));
-        core::Mat4 proj = core::Mat4::perspective(std::min(2.0f * l.bigAlpha, 3.0f), 1.0f, far * 0.01f, far);
-        core::Mat4 vp = proj * view;
+        Gear::Mat4 view = Gear::Mat4::lookAt(sl.position, sl.position + sl.direction, axis(2));
+        Gear::Mat4 proj = Gear::Mat4::perspective(std::min(2.0f * l.bigAlpha, 3.0f), 1.0f, far * 0.01f, far);
+        Gear::Mat4 vp = proj * view;
 
         copyMatrix(vp, g.shadowViewProj);
         ShadowJob sj;
@@ -498,8 +498,8 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
 
             // 0x5063D0: the light's X and Z axes x tan(1.05 bigAlpha) x 1.05 far, Y x 1.05 far
             const f32 length = l.farRadius * 1.05f, width = std::tan(l.bigAlpha * 1.05f) * length;
-            const core::Vec3 axes[3] = {axis(0) * width, axis(1) * length, axis(2) * width};
-            core::Mat4 world = core::Mat4::identity();
+            const Gear::Vec3 axes[3] = {axis(0) * width, axis(1) * length, axis(2) * width};
+            Gear::Mat4 world = Gear::Mat4::identity();
 
             for (int r = 0; r < 3; r++)
                 world.m[r * 4] = axes[r].x, world.m[r * 4 + 1] = axes[r].y, world.m[r * 4 + 2] = axes[r].z;
@@ -512,7 +512,7 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
 
             // f4_Color: colour x luminance x |multiplier| x the shadow distance fade (+0x98, set
             // per frame) x f_ShaftIntensity x 0.05; no world light factor
-            const core::Vec3 c = l.rgb();
+            const Gear::Vec3 c = l.rgb();
 
             // (per |multiplier|, so a light that loads at 0 can be raised: T167)
             const f32 perMultiplier = (0.299f * c.x + 0.587f * c.y + 0.114f * c.z) * l.shaft[2] * 0.05f;
@@ -548,7 +548,7 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
         sp.light = u32(lights.size());
         sp.shadow = g.misc[2] ? i32(g.misc[2]) - 1 : -1;
         for (int r = 0; r < 3; r++)
-            sp.axes[r] = core::normalize({sl.transform.m[r * 4], sl.transform.m[r * 4 + 1], sl.transform.m[r * 4 + 2]});
+            sp.axes[r] = Gear::normalize({sl.transform.m[r * 4], sl.transform.m[r * 4 + 1], sl.transform.m[r * 4 + 2]});
         sp.spin = *sl.spin;
         sp.bigAlpha = l.bigAlpha;
         sp.farRadius = l.farRadius;
@@ -757,7 +757,7 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam
     // The view's deferred list (0x4A93C0): the lights that reach the view: in a reached sector
     // (lightHidden, updateSectors), then the light's volume against the frustum. The order the
     // game collects them in (sector by sector) isn't mirrored.
-    const Frustum frustum(core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar) *
+    const Frustum frustum(Gear::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar) *
                           cam.view());
     std::vector<EnvLight*> list, toCapture;
 
@@ -822,7 +822,7 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam
 }
 
 // A face of the capture cube (0x4B1170): D3D's cube face axes, right, up and forward.
-void Renderer::Impl::envFaceAxes(u32 face, core::Vec3& right, core::Vec3& up, core::Vec3& forward) {
+void Renderer::Impl::envFaceAxes(u32 face, Gear::Vec3& right, Gear::Vec3& up, Gear::Vec3& forward) {
     static const f32 kAxes[6][3][3] = {
         {{0, 0, -1}, {0, 1, 0}, {1, 0, 0}},  // +X
         {{0, 0, 1}, {0, 1, 0}, {-1, 0, 0}},  // -X
@@ -880,7 +880,7 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
     swapSceneTargets(captureTargets);
 
     for (u32 face = 0; face < 6; face++) {
-        core::Vec3 right, up, forward;
+        Gear::Vec3 right, up, forward;
         envFaceAxes(face, right, up, forward);
         Camera c;
         c.position = e.capturePosition;
@@ -890,7 +890,7 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
         depthCull.distance = std::min(l.env.cullDistance, clipFar - clipNear) * 1.05f;
         depthCull.origin = c.position;
         depthCull.axis = forward;
-        core::Mat4 vp;
+        Gear::Mat4 vp;
         encodeScene(cb, c, kEnvCaptureSize, kEnvCaptureSize, cvs, captureLights, true, stats, vp);
         depthCull.distance = 0;
         MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -913,9 +913,9 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
     // with the packed light buffer), f4_ContSat = (1 + contrast, -pivot x contrast, 1 + saturation)
     auto facePass = [&](id<MTLTexture> dst, u32 level, u32 face, id<MTLRenderPipelineState> pipe, id<MTLTexture> src,
                         EnvFaceUniforms& u, const char* label) {
-        core::Vec3 right, up, forward;
+        Gear::Vec3 right, up, forward;
         envFaceAxes(face, right, up, forward);
-        const core::Vec3 axes[3] = {right, up, forward};
+        const Gear::Vec3 axes[3] = {right, up, forward};
         f32* dstAxes[3] = {u.axisX, u.axisY, u.axisZ};
         for (int a = 0; a < 3; a++) dstAxes[a][0] = axes[a].x, dstAxes[a][1] = axes[a].y, dstAxes[a][2] = axes[a].z;
         u.size[0] = kEnvCaptureSize >> level;
@@ -943,7 +943,7 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
     }
 
     EnvFaceUniforms cu{};
-    const core::Vec3 rgb = l.rgb();
+    const Gear::Vec3 rgb = l.rgb();
     const f32 multiplier = e.light < lightSources.size() ? lightSources[e.light].multiplier : l.multiplier;
     const f32 scale = multiplier * kMaxRgb10a2Range;  // 0x4B1CC0: x 4 when the view packs (+0x268, not +0x3E0)
 

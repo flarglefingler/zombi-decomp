@@ -280,7 +280,7 @@ void APPAim::scannerLook(bool on) {
         if (on) {
             blueLightPlace();
         } else {
-            const core::Mat4 identity;
+            const Gear::Mat4 identity;
             light->matrixSetM44(&identity);  // (vt+0x40)
         }
     }
@@ -315,10 +315,10 @@ void APPAim::blueLightPlace() {
     OBJ* light = blueLight();
     OBJ* model = scannerObject();  // (+0x140, which the DLL takes as there)
     if (!light || !model || !object) return;
-    core::Mat4 pad, view;
+    Gear::Mat4 pad, view;
     model->matrixGetM44(&pad);  // vt+0x3C
     object->matrixGetM44(&view);
-    const core::Vec3 z = model->bankingGet();  // vt+0x34
+    const Gear::Vec3 z = model->bankingGet();  // vt+0x34
     view.m[12] = pad.m[12] + z.x * 0.03f;
     view.m[13] = pad.m[13] + z.y * 0.03f;
     view.m[14] = pad.m[14] + z.z * 0.03f;

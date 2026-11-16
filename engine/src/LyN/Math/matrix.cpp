@@ -6,7 +6,7 @@
 
 namespace mth {
 
-core::Mat4 invertAffine(const core::Mat4& a) {
+Gear::Mat4 invertAffine(const Gear::Mat4& a) {
     // 0x4B0A90
     const f32* m = a.m;
     f32 c00 = m[5] * m[10] - m[9] * m[6];
@@ -32,15 +32,15 @@ core::Mat4 invertAffine(const core::Mat4& a) {
     r[12] = (ty * r[4] + tx * r[0]) + r[8] * tz;
     r[13] = (ty * r[5] + tx * r[1]) + r[9] * tz;
     r[14] = (ty * r[6] + tx * r[2]) + r[10] * tz;
-    core::Mat4 o;
+    Gear::Mat4 o;
     for (int i = 0; i < 16; i++) o.m[i] = r[i];
 
     return o;
 }
 
-core::Mat4 mul(const core::Mat4& a, const core::Mat4& b) {
+Gear::Mat4 mul(const Gear::Mat4& a, const Gear::Mat4& b) {
     // 0x4B0EE0
-    core::Mat4 o;
+    Gear::Mat4 o;
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 3; j++) {
             f32 v = (a.m[4 * i] * b.m[j] + a.m[4 * i + 1] * b.m[4 + j]) + a.m[4 * i + 2] * b.m[8 + j];
@@ -53,9 +53,9 @@ core::Mat4 mul(const core::Mat4& a, const core::Mat4& b) {
     return o;
 }
 
-core::Mat4 mulAffine(const core::Mat4& a, const core::Mat4& b) {
+Gear::Mat4 mulAffine(const Gear::Mat4& a, const Gear::Mat4& b) {
     // 0xB6AD40
-    core::Mat4 o;
+    Gear::Mat4 o;
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 4; j++) {
             f32 v = (a.m[4 * i] * b.m[j] + a.m[4 * i + 1] * b.m[4 + j]) + a.m[4 * i + 2] * b.m[8 + j];
@@ -66,11 +66,11 @@ core::Mat4 mulAffine(const core::Mat4& a, const core::Mat4& b) {
     return o;
 }
 
-core::Mat4 rigidInverse(const core::Mat4& m) {
+Gear::Mat4 rigidInverse(const Gear::Mat4& m) {
     // The 3x3 transposed (UNPCKLPS / UNPCKHPS with the table's (0, 0, 0, 1)): X' = (X.x, Y.x, Z.x,
     // 0), Y', Z'; T' = ((X'·(−T.x) + (0, 0, 0, 1)) + Y'·(−T.y)) + Z'·(−T.z) (the T row negated by
     // XORPS with the sign mask)
-    core::Mat4 o;
+    Gear::Mat4 o;
     for (int j = 0; j < 3; j++) {
         o.m[4 * j + 0] = m.m[j];
         o.m[4 * j + 1] = m.m[4 + j];
@@ -87,10 +87,10 @@ core::Mat4 rigidInverse(const core::Mat4& m) {
     return o;
 }
 
-core::Mat4 mulRigidInverse(const core::Mat4& a, const core::Mat4& b) {
+Gear::Mat4 mulRigidInverse(const Gear::Mat4& a, const Gear::Mat4& b) {
     // Rows i < 3: (a.i.x·X' + a.i.y·Y') + a.i.z·Z'; T: ((a.T.x·X' + a.T.y·Y') + a.T.z·Z') + T'
-    const core::Mat4 inv = rigidInverse(b);
-    core::Mat4 o;
+    const Gear::Mat4 inv = rigidInverse(b);
+    Gear::Mat4 o;
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 4; j++) {
             f32 v = (a.m[4 * i] * inv.m[j] + a.m[4 * i + 1] * inv.m[4 + j]) + a.m[4 * i + 2] * inv.m[8 + j];
@@ -101,13 +101,13 @@ core::Mat4 mulRigidInverse(const core::Mat4& a, const core::Mat4& b) {
     return o;
 }
 
-core::Mat4 rotationFromAxisAngle(const core::Vec3& axis, f32 angle) {
+Gear::Mat4 rotationFromAxisAngle(const Gear::Vec3& axis, f32 angle) {
     // 0xB62C90
     const f32 h = angle * 0.5f;
     const f32 s = std::sin(h), c = std::cos(h);
     const f32 x = axis.x * s, y = axis.y * s, z = axis.z * s;
     const f32 y2 = y * 2.0f, z2 = z * 2.0f, cx2 = c * x * 2.0f, xx2 = x * x * 2.0f, zz2 = z * z2;
-    core::Mat4 o;
+    Gear::Mat4 o;
 
     o.m[0] = 1.0f - (y * y2 + zz2);
     o.m[1] = x * y2 + c * z2;
@@ -127,7 +127,7 @@ core::Mat4 rotationFromAxisAngle(const core::Vec3& axis, f32 angle) {
 namespace {
 
 // 0x498B70: (x·k, k·y, z·k), k = 1/√((x² + y²) + z²); a zero length gives zero
-core::Vec3 normalize498(const core::Vec3& v) {
+Gear::Vec3 normalize498(const Gear::Vec3& v) {
     const f32 len = std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z);
     if (len == 0.0f) return {0.0f, 0.0f, 0.0f};
     const f32 k = 1.0f / len;
@@ -135,18 +135,18 @@ core::Vec3 normalize498(const core::Vec3& v) {
 }
 
 // 0x498B10: a × b as (a.y·b.z − b.y·a.z, b.x·a.z − a.x·b.z, b.y·a.x − a.y·b.x)
-core::Vec3 cross498(const core::Vec3& a, const core::Vec3& b) {
+Gear::Vec3 cross498(const Gear::Vec3& a, const Gear::Vec3& b) {
     return {a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
 }
 
 }  // namespace
 
-core::Mat4 fromYAxis(const core::Vec3& axis) {
+Gear::Mat4 fromYAxis(const Gear::Vec3& axis) {
     // 0xB631A0
-    const core::Vec3 y = normalize498(axis);
+    const Gear::Vec3 y = normalize498(axis);
     const f32 yz = 0.0f <= y.z - y.y ? y.y : y.z;
     const f32 m = yz - y.x < 0.0f ? yz : y.x;
-    core::Vec3 p;
+    Gear::Vec3 p;
 
     if (m == y.x)
         p = {0.0f, -y.z, y.y};
@@ -154,9 +154,9 @@ core::Mat4 fromYAxis(const core::Vec3& axis) {
         p = {-y.z, 0.0f, y.x};
     else
         p = {-y.y, y.x, 0.0f};
-    const core::Vec3 z = normalize498(p);
-    const core::Vec3 x = cross498(y, z);
-    core::Mat4 r = core::Mat4::identity();
+    const Gear::Vec3 z = normalize498(p);
+    const Gear::Vec3 x = cross498(y, z);
+    Gear::Mat4 r = Gear::Mat4::identity();
 
     r.m[0] = x.x, r.m[1] = x.y, r.m[2] = x.z, r.m[3] = 0.0f;
     r.m[4] = y.x, r.m[5] = y.y, r.m[6] = y.z, r.m[7] = 0.0f;
@@ -166,12 +166,12 @@ core::Mat4 fromYAxis(const core::Vec3& axis) {
     return r;
 }
 
-void MTH_M44FromRotation(const core::Vec3* axis, f32 angle, core::Mat4* out) {
+void MTH_M44FromRotation(const Gear::Vec3* axis, f32 angle, Gear::Mat4* out) {
     // 0x651CB0
     if (axis && out) *out = rotationFromAxisAngle(*axis, angle);
 }
 
-void mul3x3(core::Mat4& out, const core::Mat4& a, const core::Mat4& b) {
+void mul3x3(Gear::Mat4& out, const Gear::Mat4& a, const Gear::Mat4& b) {
     // 0x4B0D20 (a and b may be out: the result is formed first)
     f32 r[9];
     for (int i = 0; i < 3; i++)
@@ -181,7 +181,7 @@ void mul3x3(core::Mat4& out, const core::Mat4& a, const core::Mat4& b) {
         for (int j = 0; j < 3; j++) out.m[4 * i + j] = r[3 * i + j];
 }
 
-void orthonormalize(core::Mat4& m) {
+void orthonormalize(Gear::Mat4& m) {
     // 0xB6B760 (packed: each lane computed alike; the w lanes follow the same arithmetic)
     const f32 A[4] = {m.m[0], m.m[1], m.m[2], m.m[3]};
     const f32 C[4] = {m.m[8], m.m[9], m.m[10], m.m[11]};

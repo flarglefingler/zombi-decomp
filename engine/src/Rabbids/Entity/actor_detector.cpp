@@ -103,7 +103,7 @@ void ActorDetector::playersDetect(bool detect) {
     // manager's 0x10295E80) and the controller's point (its vt+0xC)
     Player* players[4];
     const i32 n = validPlayers(players);
-    const core::Vec3 p0 = object->posGet();
+    const Gear::Vec3 p0 = object->posGet();
 
     for (i32 i = 0; i < n; i++) {
         Slot& s = slots_[i];
@@ -114,7 +114,7 @@ void ActorDetector::playersDetect(bool detect) {
 
         Actor* a = players[i]->actor;
         if (!a->alive() || (s.flags & 8)) continue;
-        const core::Vec3 pp = a->object->posGet();  // 0x1019A150
+        const Gear::Vec3 pp = a->object->posGet();  // 0x1019A150
         const f32 dy = pp.y - p0.y, dx = pp.x - p0.x;
         s.flags = (s.flags & ~4u) | 8u;
         s.timer = 0.0f;
@@ -195,7 +195,7 @@ bool ActorDetector::hasTarget(bool playersOnly) const {
     return modelOf(stimulusEntity_) != nullptr;
 }
 
-bool ActorDetector::pointGet(core::Vec3* out) const {
+bool ActorDetector::pointGet(Gear::Vec3* out) const {
     // 0x100B0390
     const bool r = heard_ || roamValid_;
     if (heard_)

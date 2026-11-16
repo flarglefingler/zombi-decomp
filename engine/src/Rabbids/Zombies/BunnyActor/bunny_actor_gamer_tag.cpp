@@ -39,9 +39,9 @@ void BunnyActor::gamerTagUpdate(PlayableActor& player, f32 dt) {
     }
 
     // The zombie in front of the player (its vector from the player's object along the player's sight)
-    const core::Vec3 zombie = object->posGet();
-    const core::Vec3 at = player.object->posGet();
-    const core::Vec3 sight = player.object->sightGet();
+    const Gear::Vec3 zombie = object->posGet();
+    const Gear::Vec3 at = player.object->posGet();
+    const Gear::Vec3 sight = player.object->sightGet();
     const f32 ahead = sight.y * (zombie.y - at.y) + sight.x * (zombie.x - at.x) + sight.z * (zombie.z - at.z);
     Player* owner = player.player();
     bool shown = false;
@@ -49,9 +49,9 @@ void BunnyActor::gamerTagUpdate(PlayableActor& player, f32 dt) {
     // ... that it sees (the line of sight with no angle, 0x10097AB0(π)), the player's view known
     if (0.0f < ahead && lineOfSight(player, 3.1415927f) && owner && owner->view) {
         // Its point at its eye (vt+0x5C), 0.2 above, in the HUD's view (0 or 2, 0x1000E540)
-        core::Vec3 point = eye();
+        Gear::Vec3 point = eye();
         point.z += kAboveEye;
-        core::Vec3 screen{};
+        Gear::Vec3 screen{};
         g_AIFunctionTable->CAM_View3Dto2D(hud->hudOnDrc() ? kDrcView : 0, &point, &screen);
         if (0.0f < screen.x && screen.x < 1.0f && 0.0f < screen.y && screen.y < 1.0f) {
             gamerTag_->visibleSet(true);  // 0x10098A80

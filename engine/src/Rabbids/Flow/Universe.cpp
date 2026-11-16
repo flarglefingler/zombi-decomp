@@ -26,7 +26,7 @@ Universe::Universe(const reflx::View& values) {
     minimumSavingDisplayDuration_ = values.f32Field("m_MinimumSavingDisplayDuration").value_or(0.0f);
     m_ControlTweaks_DeadZonesPercentage = values.f32Field("m_ControlTweaks_DeadZonesPercentage").value_or(0.0f);
     cheats_ = CheatModes::make(values);  // +0x1068..+0x108C
-    mapLauncher_ = core::debugFeature(core::DebugFeature::Launcher);  // +0x113A
+    mapLauncher_ = Gear::debugFeature(Gear::DebugFeature::Launcher);  // +0x113A
 
     // m_missionList (+0x3C..+0x44): the launcher's rows, a {m_wogKey, m_wogName} each
     for (size_t i = 0, n = values.arraySize("m_missionList"); i < n; ++i) {
@@ -38,7 +38,7 @@ Universe::Universe(const reflx::View& values) {
     // +0x1139 (0x1018F507): bootEnvironment::Interface vt+0x18 == 2; on PC the territory is -1 (read
     // as 1), so japanVersion_ stays false, unless the exe's /Region:JP sets it to 2 (0x5FEA10 -> vt+0x14):
     // ZD_REGION=JP
-    japanVersion_ = core::debugRegion() == 2;
+    japanVersion_ = Gear::debugRegion() == 2;
     gameFlow_ = std::make_unique<GameFlow>();  // +0x10CC, 0x1019B040 (0x128 bytes)
 }
 

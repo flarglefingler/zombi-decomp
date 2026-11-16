@@ -46,7 +46,7 @@ f32 HumanPuppetFPS::weaponIkCoef(bool strafe, f32 value) const {
     return (strafe ? weapon_->ikStrafeCoef(aiming) : weapon_->ikRotationCoef(aiming)) * value;
 }
 
-void HumanPuppetFPS::strafeTilt(f32 dt, core::Mat4& spine) {
+void HumanPuppetFPS::strafeTilt(f32 dt, Gear::Mat4& spine) {
     // 0x10078E90 after the run roll: the measured velocity (+0x4D8 × +0x500) in the object's axes
     // (OBJ_VecGlobalToLocal); the strafe (+0x720) toward its X at m_IK_Straff_Blend·dt (at most
     // 1); past 0.001 rad, Spine2's rotation turned by m_IK_Straff_MaxAngle × the weapon's coefficient
@@ -55,8 +55,8 @@ void HumanPuppetFPS::strafeTilt(f32 dt, core::Mat4& spine) {
     // doesn't tilt.
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const core::Vec3 v = steering_.measuredVelocity();
-    core::Vec3 local;
+    const Gear::Vec3 v = steering_.measuredVelocity();
+    Gear::Vec3 local;
 
     ai.OBJ_VecGlobalToLocal(object, &v, &local);
     f32 k = m_IK_Straff_Blend * dt;
@@ -65,16 +65,16 @@ void HumanPuppetFPS::strafeTilt(f32 dt, core::Mat4& spine) {
     strafe_ = (local.x - strafe_) * k + strafe_;
     const f32 angle = clampUnit(strafe_ / m_IK_Straff_MaxSpeed) * weaponIkCoef(true, m_IK_Straff_MaxAngle);
     if (!(0.001f < std::fabs(angle))) return;
-    const core::Vec3 axis{0.0f, 1.0f, 0.0f};
-    core::Mat4 r;
+    const Gear::Vec3 axis{0.0f, 1.0f, 0.0f};
+    Gear::Mat4 r;
     ai.MTH_M44FromRotation(&axis, angle, &r);
-    core::Mat4 rotation = spine;
+    Gear::Mat4 rotation = spine;
     rotation.m[12] = rotation.m[13] = rotation.m[14] = 0.0f;
-    const core::Mat4 turned = mulRows(rotation, r);
+    const Gear::Mat4 turned = mulRows(rotation, r);
     for (int i = 0; i < 12; i++) spine.m[i] = turned.m[i];
 }
 
-bool HumanPuppetFPS::armsOffset(f32 dt, core::Vec3& arms) {
+bool HumanPuppetFPS::armsOffset(f32 dt, Gear::Vec3& arms) {
     // 0x10076760's offsets (the world vector local_14 / local_10 / local_c, from DAT_1039A3B0), in
     // its order; true when the strafe's is there, which applies them even when they're null
 #pragma clang fp contract(off)
@@ -85,7 +85,7 @@ bool HumanPuppetFPS::armsOffset(f32 dt, core::Vec3& arms) {
     // m_IK_Straff_MaxOffset × the weapon's strafe coefficient
     if (strafe_ != 0.0f) {
         const f32 f = clampUnit(strafe_ / m_IK_Straff_MaxSpeed) * weaponIkCoef(true, m_IK_Straff_MaxOffset);
-        const core::Vec3 x = right();  // vt+0x24
+        const Gear::Vec3 x = right();  // vt+0x24
         arms = {x.x * f + arms.x, x.y * f + arms.y, x.z * f + arms.z};
         force = true;
     }
@@ -111,7 +111,7 @@ bool HumanPuppetFPS::armsOffset(f32 dt, core::Vec3& arms) {
     const f32 reach = weaponIkCoef(false, m_IK_Rotation_MaxOffset);
     lagYaw_ = (yawSpeed_ - lagYaw_) * k + lagYaw_;
     {
-        const core::Vec3 x = right();
+        const Gear::Vec3 x = right();
         const f32 f = clampUnit(lagYaw_ / m_IK_Rotation_MaxSpeed) * reach;
         arms = {f * x.x + arms.x, x.y * f + arms.y, x.z * f + arms.z};
     }
@@ -128,7 +128,7 @@ bool HumanPuppetFPS::armsOffset(f32 dt, core::Vec3& arms) {
         freeLookYawIk_ = -freeLookYawIk_ * k + freeLookYawIk_;
         freeLookPitchIk_ = -freeLookPitchIk_ * k + freeLookPitchIk_;
         lagPitch_ = (-pitchSpeed_ - lagPitch_) * k + lagPitch_;
-        const core::Vec3 z = up();  // vt+0x34
+        const Gear::Vec3 z = up();  // vt+0x34
         const f32 f = clampUnit(lagPitch_ / m_IK_Rotation_MaxSpeed) * reach;
         arms = {f * z.x + arms.x, z.y * f + arms.y, z.z * f + arms.z};
     }
@@ -157,7 +157,7 @@ void HumanPuppetFPS::jumpSpeedSet(f32 z) {
     // 0x1007A500: +0x6D4 set, then the DYN's speed with z replaced
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     jumped_ = true;
-    core::Vec3 speed;
+    Gear::Vec3 speed;
     ai.DYN_SpeedGet(dyn_, &speed);
     speed.z = z;
     ai.DYN_SpeedSet(dyn_, &speed);

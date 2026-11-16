@@ -25,7 +25,7 @@ void Modifier::apply(f32 dt) {
     if (!applied() || !runtime_ || stopped_) return;
     started_ = true;
     std::vector<u32> previous;
-    if (core::debugTraces().scr)
+    if (Gear::debugTraces().scr)
         for (const auto& state : runtime_->rules().entries()) previous.push_back(state.flags);
     lastResult_ = runtime_->tick(dt);
     if (!previous.empty()) {

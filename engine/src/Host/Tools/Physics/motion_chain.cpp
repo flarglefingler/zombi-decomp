@@ -29,22 +29,22 @@ namespace {
 
 // A 3x3 in rows (the library's row-vector convention: a direction d turns to d·R)
 struct R3 {
-    core::Vec3 r[3];
+    Gear::Vec3 r[3];
 };
 
-core::Vec3 add(core::Vec3 a, core::Vec3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-core::Vec3 sub(core::Vec3 a, core::Vec3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-core::Vec3 crossV(core::Vec3 a, core::Vec3 b) {
+Gear::Vec3 add(Gear::Vec3 a, Gear::Vec3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+Gear::Vec3 sub(Gear::Vec3 a, Gear::Vec3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+Gear::Vec3 crossV(Gear::Vec3 a, Gear::Vec3 b) {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }
 
-core::Vec3 unit(core::Vec3 v) {
+Gear::Vec3 unit(Gear::Vec3 v) {
     const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
     return {v.x / l, v.y / l, v.z / l};
 }
 
 // d·R
-core::Vec3 turn(core::Vec3 d, const R3& m) {
+Gear::Vec3 turn(Gear::Vec3 d, const R3& m) {
     return {d.x * m.r[0].x + d.y * m.r[1].x + d.z * m.r[2].x, d.x * m.r[0].y + d.y * m.r[1].y + d.z * m.r[2].y,
             d.x * m.r[0].z + d.y * m.r[1].z + d.z * m.r[2].z};
 }
@@ -55,14 +55,14 @@ R3 transpose(const R3& m) {
 }
 
 // A joint's frame on one body: (axis, secondary made orthogonal, their cross product)
-R3 frame(core::Vec3 axis, core::Vec3 secondary) {
-    const core::Vec3 x = unit(axis);
-    const core::Vec3 z = unit(crossV(x, secondary));
+R3 frame(Gear::Vec3 axis, Gear::Vec3 secondary) {
+    const Gear::Vec3 x = unit(axis);
+    const Gear::Vec3 z = unit(crossV(x, secondary));
     return {{x, crossV(z, x), z}};
 }
 
-core::Mat4 matrixOf(const R3& r, core::Vec3 t) {
-    core::Mat4 m;
+Gear::Mat4 matrixOf(const R3& r, Gear::Vec3 t) {
+    Gear::Mat4 m;
     for (int i = 0; i < 3; i++) m.m[4 * i] = r.r[i].x, m.m[4 * i + 1] = r.r[i].y, m.m[4 * i + 2] = r.r[i].z;
     m.m[12] = t.x, m.m[13] = t.y, m.m[14] = t.z;
     return m;
@@ -136,7 +136,7 @@ Diagnosis diagnose(motion::Modifier& m, bool print) {
 
 }  // namespace
 
-void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObject>& objects, u32 key, core::Vec3 drop,
+void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObject>& objects, u32 key, Gear::Vec3 drop,
                  int frames, f32 dt, bool powered) {
     motion::Physics physics;
     motion::Physics* previous = motion::Physics::instance();
@@ -145,19 +145,19 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
     for (const k3d::SceneMotionObject& o : objects) {
         try {
             modifiers.push_back(motion::Modifier::level(lib, o.mtnKey, o.objectKey, o.transform));
-        } catch (const core::LoadError& e) {
+        } catch (const Gear::LoadError& e) {
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
         }
     }
 
-    std::unique_ptr<motion::Modifier> ragdoll = motion::Modifier::level(lib, key, 0, core::Mat4{});
+    std::unique_ptr<motion::Modifier> ragdoll = motion::Modifier::level(lib, key, 0, Gear::Mat4{});
     motion::PhysicsEntity& entity = *ragdoll->entity();
     const motion::File& file = ragdoll->file();
 
     // The bind pose from the joints' frames, parents first (the file's order has them so)
     const size_t n = entity.bodyCount();
     std::vector<R3> rot(n, R3{{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}});
-    std::vector<core::Vec3> pos(n, core::Vec3{0, 0, 0});
+    std::vector<Gear::Vec3> pos(n, Gear::Vec3{0, 0, 0});
 
     for (const motion::Constraint& c : file.constraints) {
         const u32 b = c.baseBodyIndex, a = c.attachedBodyIndex;
@@ -169,8 +169,8 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
     }
 
     f32 lowest = pos[0].z;
-    for (const core::Vec3& p : pos) lowest = std::min(lowest, p.z);
-    const core::Vec3 lift{drop.x, drop.y, drop.z + 1.0f - lowest};
+    for (const Gear::Vec3& p : pos) lowest = std::min(lowest, p.z);
+    const Gear::Vec3 lift{drop.x, drop.y, drop.z + 1.0f - lowest};
     for (size_t i = 0; i < n; i++) {
         motion::PhysicsBody& b = entity.body(i);
         b.setMoveMode(powered && i != 0 ? 2 : (powered ? 1 : 0));
@@ -196,7 +196,7 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
                 const mot::M34 ra = mot::Frame::from(c.bodyA->transform()).rotation();
                 const mot::M34 rb = mot::Frame::from(c.bodyB->transform()).rotation();
                 const mot::M34 rel = mot::mulBA(mot::inverse3(rb), ra);
-                core::Mat4 t;
+                Gear::Mat4 t;
                 const mot::V4 rr[3] = {rel.r0, rel.r1, rel.r2};
 
                 for (int r = 0; r < 3; r++) t.m[4 * r] = rr[r].x, t.m[4 * r + 1] = rr[r].y, t.m[4 * r + 2] = rr[r].z;

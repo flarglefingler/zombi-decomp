@@ -29,7 +29,7 @@ void APPAim::viewOpen() {
     const HumanPuppet* p = a ? a->puppet() : nullptr;
     viewPitch_ = p ? p->pitch() : 0.0f;
     viewTurnPitch(viewBase_, -viewPitch_);
-    const core::Vec3 pos = a && a->object ? a->object->posGet() : core::Vec3{};
+    const Gear::Vec3 pos = a && a->object ? a->object->posGet() : Gear::Vec3{};
     viewOffset_ = {viewBase_.m[12] - pos.x, viewBase_.m[13] - pos.y, viewBase_.m[14] - pos.z};
 }
 
@@ -45,7 +45,7 @@ void APPAim::viewUpdate(f32 dt) {
 #pragma clang fp contract(off)
     if (!player_ || !object) return;
     const PlayableActor* a = player_->actor;
-    const core::Vec2 look = a ? a->controller().look() : core::Vec2{};
+    const Gear::Vec2 look = a ? a->controller().look() : Gear::Vec2{};
     f32 coef = 1.0f;  // (the binoculars', mode 2: the look unscaled)
 
     if (currentType_ == 1)
@@ -56,11 +56,11 @@ void APPAim::viewUpdate(f32 dt) {
     const f32 dPitch = coef * look.y;
 
     // The base at the player's position with its offset
-    const core::Vec3 pos = a && a->object ? a->object->posGet() : core::Vec3{};
+    const Gear::Vec3 pos = a && a->object ? a->object->posGet() : Gear::Vec3{};
     viewBase_.m[12] = pos.x + viewOffset_.x;
     viewBase_.m[13] = pos.y + viewOffset_.y;
     viewBase_.m[14] = pos.z + viewOffset_.z;
-    core::Mat4 m = viewBase_;
+    Gear::Mat4 m = viewBase_;
 
     // The yaw, the scanner's unlimited, else within m_MaxHorizontalAngle (+0x138); the pitch within
     // m_MaxVerticalAngle (+0x134). The base turns by this frame's angles before their limits; the
@@ -84,7 +84,7 @@ void APPAim::viewUpdate(f32 dt) {
     if (currentType_ == 3) {
         // The scanner's at the actor's puppet's head (vt+0x94(0)'s vt+0xF0; without one the base's
         // position) 0.17 m along the sight
-        core::Vec3 head{m.m[12], m.m[13], m.m[14]};
+        Gear::Vec3 head{m.m[12], m.m[13], m.m[14]};
         if (a) head = a->eye();
         m.m[12] = m.m[4] * 0.17f + head.x;
         m.m[13] = head.y + m.m[5] * 0.17f;
@@ -92,7 +92,7 @@ void APPAim::viewUpdate(f32 dt) {
     } else if (currentType_ == 1 && ironSight_) {
         // The sniper's iron sight: the view's matrix offset along its Y axis by +0x280, interpolated
         // from m_Model_OffsetY_MinZoom / MaxZoom by 0x101D7A80's zoom fraction
-        core::Mat4 s = m;
+        Gear::Mat4 s = m;
         const f32 min = std::ldexp(1.0f, -zoomMin_), max = std::ldexp(1.0f, -zoomMax_);
         const f32 fraction = min != max ? (min - zoom_) / (min - max) : 0.0f;
         const f32 offset = modelOffsetMin_ + (modelOffsetMax_ - modelOffsetMin_) * fraction;
@@ -109,7 +109,7 @@ void APPAim::viewUpdate(f32 dt) {
     object->matrixSetM44(&m);  // (the object's vt+0x40)
 }
 
-void APPAim::recoilKick(f32 dt, core::Mat4& m) {
+void APPAim::recoilKick(f32 dt, Gear::Mat4& m) {
     // 0x101DCDE0
 #pragma clang fp contract(off)
     if (!recoilOn_ || !m_AimSniper_RecoilShoot) return;
@@ -121,17 +121,17 @@ void APPAim::recoilKick(f32 dt, core::Mat4& m) {
         return;
     }
 
-    const core::Vec3 y{m.m[4], m.m[5], m.m[6]};
-    const core::Vec3 x{m.m[0], m.m[1], m.m[2]};
+    const Gear::Vec3 y{m.m[4], m.m[5], m.m[6]};
+    const Gear::Vec3 x{m.m[0], m.m[1], m.m[2]};
     f32 v = ai.MTH_FloatCurve(m_AimSniper_RecoilShoot, t);  // 0x10011490
 
     if (!zoomAtMin_) v = v * 0.5f;               // (+0x55C bit 0 clear: the second zoom)
-    const core::Vec3 lifted{0.0f * v + y.x, 0.0f * v + y.y, 1.0f * v + y.z};
+    const Gear::Vec3 lifted{0.0f * v + y.x, 0.0f * v + y.y, 1.0f * v + y.z};
     viewTurnPitch(m, signedAngle(y, lifted, x));  // 0x10300540 about X
     recoilTime_ = dt + recoilTime_;
 }
 
-void APPAim::viewTurnYaw(core::Mat4& m, f32 angle) {
+void APPAim::viewTurnYaw(Gear::Mat4& m, f32 angle) {
     // 0x101D6100: the X, Y and Z rows' x and y turned by the angle about Z
 #pragma clang fp contract(off)
     const f32 c = std::cos(angle), s = std::sin(angle);
@@ -143,7 +143,7 @@ void APPAim::viewTurnYaw(core::Mat4& m, f32 angle) {
     }
 }
 
-void APPAim::viewTurnPitch(core::Mat4& m, f32 angle) {
+void APPAim::viewTurnPitch(Gear::Mat4& m, f32 angle) {
     // 0x101D6100 / 0x101D6CF0: the Y row turned toward Z by the angle (Y c + Z s, Z c − Y s)
 #pragma clang fp contract(off)
     const f32 c = std::cos(angle), s = std::sin(angle);

@@ -9,7 +9,7 @@ const GameMaterial& defaultMaterial() {
 
 GameMaterialList parseGameMaterialList(const res::Resource& resource) {
     if (resource.tag() != "GML_" && resource.tag() != "GMS_") {
-        throw core::LoadError(core::format("expected a game material list, got %s", resource.tag().c_str()));
+        throw Gear::LoadError(Gear::format("expected a game material list, got %s", resource.tag().c_str()));
     }
 
     const u32 v = resource.version();

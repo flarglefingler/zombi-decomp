@@ -26,7 +26,7 @@ namespace motion {
 
 namespace {
 
-using core::Vec3;
+using Gear::Vec3;
 
 // 0x478EA0: (x·x + y·y) + z·z
 f32 len2(Vec3 v) { return (v.x * v.x + v.y * v.y) + v.z * v.z; }
@@ -157,7 +157,7 @@ void PhysicsBody::applyBuoyancy(f32 h) {
     const f32 level = wave * zone->floating.waveHalfAmplitude + zoneBox[1].z;
 
     // The submerged fraction (+0xBC): 1 with the box's top under the line, else the part below it
-    const core::Mat4 world = matrix();  // vt+0x7C
+    const Gear::Mat4 world = matrix();  // vt+0x7C
     const Vec3 bc = {(box[0].x + box[1].x) * 0.5f, (box[0].y + box[1].y) * 0.5f, (box[0].z + box[1].z) * 0.5f};
     submerged = 1.0f;
     if (box[1].z > level) submerged = (level - box[0].z) / (box[1].z - box[0].z);

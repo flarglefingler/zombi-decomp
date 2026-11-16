@@ -25,7 +25,7 @@ class PlayableActor;
 class HumanPuppetFPS final : public HumanPuppet {
 public:
     // vt+0x138 (0x10076000): the loot action supplies the approach distance.
-    void interactionFrameAdjust(core::Mat4& frame, i32 action) const override {
+    void interactionFrameAdjust(Gear::Mat4& frame, i32 action) const override {
         HumanPuppet::interactionFrameAdjust(frame, action, 0x151);
     }
 
@@ -85,7 +85,7 @@ public:
 
     // vt+0x108 (0x1007A720): the look (+0x6A8) and its up (+0x6B4) set, and the pitch (+0x6A0), as
     // they are (the look isn't marked to be rebuilt)
-    void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch) override;
+    void lookSet(Gear::Vec3 look, Gear::Vec3 up, f32 pitch) override;
 
     // vt+0xD8 (0x1007A850): placed by a target block: 0x10072BF0 -> 0x10275080 (the sight and
     // banking, object vt+0x30; the position as a move from the old one, OBJ_OldPosGet,
@@ -100,11 +100,11 @@ public:
     void depthRangeSet(bool on, bool shapes) override;
 
     // HumanPuppet::setMatrix's, then the look rebuilt from the pitch
-    void setMatrix(const core::Mat4& m) override;
+    void setMatrix(const Gear::Mat4& m) override;
 
     // vt+0xFC (0x10076670): the look direction (+0x6A8), rebuilt from the pitch when it changed
     // (0x1007A630: up pitched about the body's X, crossed with X).
-    core::Vec3 look() override;
+    Gear::Vec3 look() override;
 
     // vt+0x1A0 (0x1007A5F0): the gait (HumanPuppet +0x2B0), 1 running; the steering's maximum speed
     // follows it.
@@ -114,7 +114,7 @@ public:
     f32 maxSpeed() const override { return steering_.maxSpeed(); }
 
     // vt+0xB0: the velocity the DYN measured.
-    core::Vec3 steeringVelocity() const override { return steering_.measuredVelocity(); }
+    Gear::Vec3 steeringVelocity() const override { return steering_.measuredVelocity(); }
 
     // vt+0xC0 / +0xBC: the steering's acceleration scale.
     f32 accelScale() const override { return steering_.accelScale; }
@@ -147,11 +147,11 @@ public:
 
     // SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex): CamProp1's world matrix (vt+0x15C,
     // 0x10074C50), after the IK. Columns: X right, Y the view direction, Z up; translation: the eye.
-    core::Mat4 headFrame() const override;
+    Gear::Mat4 headFrame() const override;
 
     // vt+0xF4 (0x10076690): the same matrix as the end of the after-apply callback cached it
     // (+0x6D8), which the torch follows.
-    const core::Mat4& headFrameCached() const override { return headCache_; }
+    const Gear::Mat4& headFrameCached() const override { return headCache_; }
 
     // vt+0x184 (0x1007A840): a shot was fired (+0x75C), which the IK's recoil reads
     void shotFeedbackSet() override { shotFeedback_ = true; }
@@ -195,7 +195,7 @@ public:
     void pitchEase(f32 dt);
 
     // vt+0x100 (0x10076660): the look's up (+0x6B4), the body's up pitched about its X (as look())
-    core::Vec3 lookUp() override;
+    Gear::Vec3 lookUp() override;
     f32 roll() const { return roll_; }     // +0x738
     const Steering& steering() const { return steering_; }
     Steering& steeringMutable() override { return steering_; }  // vt+0xD4
@@ -252,16 +252,16 @@ private:
     // (0x10078E90's part); 0x10076760's offsets into `arms` (world; true when the strafe applies
     // them whatever their size); the weapon in hand's IK coefficient on a value
     void armsFieldsRead(const reflx::View& values);
-    void strafeTilt(f32 dt, core::Mat4& spine);
-    bool armsOffset(f32 dt, core::Vec3& arms);
+    void strafeTilt(f32 dt, Gear::Mat4& spine);
+    bool armsOffset(f32 dt, Gear::Vec3& arms);
     f32 weaponIkCoef(bool strafe, f32 value) const;
 
     // human_puppet_fps_crouch.cpp: 0x10077E10's crouch part (the switch and the headroom test,
     // the ZDMs, the hips curves), added to `hips`
-    void crouchUpdate(core::Vec3& hips);
+    void crouchUpdate(Gear::Vec3& hips);
 
     // 0x10076760's crouch part: the arms' (Spine2's) offset by the camera curves, then the clock
-    void crouchClock(f32 dt, core::Vec3& armsOffset);
+    void crouchClock(f32 dt, Gear::Vec3& armsOffset);
 
     // The headroom test (0x10077E10, 0x10062230 / 0x10064DA0): a 0.35 m sphere swept from 0.4 m to
     // the head's centre over the feet, against what query mask 2 sees: blocked when it hits before
@@ -326,14 +326,14 @@ private:
 
 
     // The look (+0x6A8, dirty +0x6A4)
-    core::Vec3 look_{0, 1, 0};
+    Gear::Vec3 look_{0, 1, 0};
     bool lookDirty_ = true;
 
     // The DYN's spheres (0x1007B780): head +0x7E8.., torso +0x7FC.., feet +0x810..
     struct Zdm {
         i64 index = 0;
         f32 radius = 0;
-        core::Vec3 centre;
+        Gear::Vec3 centre;
     };
 
     Zdm head_{1, 0.35f, {0, 0, 1.4f}}, torso_{2, 0.35f, {0, 0, 0.9f}}, feet_{0, 0.4f, {0, 0, 0.4f}};
@@ -416,7 +416,7 @@ private:
     f32 recoilPitch_ = 0, recoilYaw_ = 0;  // (tools: the last kick)
 
     // State (the puppet's kind, +0x288, is 1: first person)
-    core::Mat4 headCache_;  // +0x6D8
+    Gear::Mat4 headCache_;  // +0x6D8
     f32 pitch_ = 0;  // +0x6A0
     i32 viewMode_ = 0;  // +0x6C4
     f32 freeLookYaw_ = 0;  // +0x6C0: in view mode 1, the angle from the horizontal look to the sight (0x1007AEC0)

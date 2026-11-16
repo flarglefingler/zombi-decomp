@@ -12,7 +12,7 @@ reflx::Node& field(reflx::Node& value, const char* name) {
         if (child.hash == hash) return child;
     }
 
-    throw core::LoadError(core::format("save constructor: missing field %s", name));
+    throw Gear::LoadError(Gear::format("save constructor: missing field %s", name));
 }
 
 void set(reflx::Node& value, const char* name, u32 number) {

@@ -24,7 +24,7 @@ namespace {
 
 std::optional<std::string> stringValue(const std::vector<u8>& bytes, u8 type, size_t p) {
     if (p + 4 > bytes.size() || (type != 0x33 && type != 0x34)) return std::nullopt;
-    const u32 units = core::readU32(bytes.data() + p);
+    const u32 units = Gear::readU32(bytes.data() + p);
     p += 4;
     const size_t stride = type == 0x34 ? 2 : 1;
     if (units > (bytes.size() - p) / stride) return std::nullopt;
@@ -36,10 +36,10 @@ std::optional<std::string> stringValue(const std::vector<u8>& bytes, u8 type, si
             continue;
         }
 
-        u32 cp = core::readU16(bytes.data() + p + j * 2);
+        u32 cp = Gear::readU16(bytes.data() + p + j * 2);
         if (!cp) break;
         if (cp >= 0xD800 && cp <= 0xDBFF && j + 1 < units) {
-            const u32 low = core::readU16(bytes.data() + p + (j + 1) * 2);
+            const u32 low = Gear::readU16(bytes.data() + p + (j + 1) * 2);
             if (low >= 0xDC00 && low <= 0xDFFF) {
                 cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
                 ++j;
@@ -68,27 +68,27 @@ std::optional<std::string> stringValue(const std::vector<u8>& bytes, u8 type, si
 
 // One node at `pos`; returns the position after it.
 size_t parseNode(std::span<const u8> data, size_t pos, Node& out) {
-    if (pos + 12 > data.size()) throw core::LoadError("reflection: node past the end");
-    out.hash = core::readU32(&data[pos]);
+    if (pos + 12 > data.size()) throw Gear::LoadError("reflection: node past the end");
+    out.hash = Gear::readU32(&data[pos]);
     out.type = data[pos + 4];
     out.flags = data[pos + 5];
-    out.attributes = core::readU16(&data[pos + 6]);
-    const u32 size = core::readU32(&data[pos + 8]);
+    out.attributes = Gear::readU16(&data[pos + 6]);
+    const u32 size = Gear::readU32(&data[pos + 8]);
     if (!(size & 0x80000000u)) {  // a value
-        if (pos + 12 + size > data.size()) throw core::LoadError("reflection: value past the end");
+        if (pos + 12 + size > data.size()) throw Gear::LoadError("reflection: value past the end");
         out.offset = pos + 12;
         out.value.assign(data.begin() + pos + 12, data.begin() + pos + 12 + size);
         return pos + 12 + size;
     }
 
-    if (pos + 16 > data.size()) throw core::LoadError("reflection: container past the end");
-    const u32 count = core::readU32(&data[pos + 12]);
+    if (pos + 16 > data.size()) throw Gear::LoadError("reflection: container past the end");
+    const u32 count = Gear::readU32(&data[pos + 12]);
     const size_t body = pos + 16, end = body + (size & 0x7FFFFFFFu);
-    if (end > data.size()) throw core::LoadError("reflection: container past the end");
+    if (end > data.size()) throw Gear::LoadError("reflection: container past the end");
     if (out.flags & 0x10) {  // an array: u32 ?, u32 capacity, u8 ?, u32 count, then the elements
-        if (body + 13 > end) throw core::LoadError("reflection: array header past the end");
+        if (body + 13 > end) throw Gear::LoadError("reflection: array header past the end");
         std::memcpy(out.arrayHeader.data(), data.data() + body, 13);
-        const u32 n = core::readU32(&data[body + 9]);
+        const u32 n = Gear::readU32(&data[body + 9]);
         size_t p = body + 13;
         if (count > 0) {
             out.children.resize(count);
@@ -147,19 +147,19 @@ std::vector<u8> encodeNode(const Node& node) {
 
 Node decodeNode(const std::vector<u8>& bytes) {
     Node node;
-    if (parseNode(bytes, 0, node) != bytes.size()) throw core::LoadError("reflection: trailing node bytes");
+    if (parseNode(bytes, 0, node) != bytes.size()) throw Gear::LoadError("reflection: trailing node bytes");
     return node;
 }
 
 File::File(const Resource& resource)
     : data_(resource.data, resource.data + resource.size), refs_(resource.refs, resource.refs + resource.refCount) {
     const std::span<const u8> data(data_);
-    if (data.size() < 16 || std::memcmp(data.data(), "KUHC", 4) != 0) throw core::LoadError("reflection: no KUHC tree");
-    const u32 size = core::readU32(&data[8]);
-    const u32 count = core::readU32(&data[12]);
+    if (data.size() < 16 || std::memcmp(data.data(), "KUHC", 4) != 0) throw Gear::LoadError("reflection: no KUHC tree");
+    const u32 size = Gear::readU32(&data[8]);
+    const u32 count = Gear::readU32(&data[12]);
     const size_t end = 16 + (size & 0x7FFFFFFFu);
 
-    if (end > data.size() || count == 0) throw core::LoadError("reflection: bad root");
+    if (end > data.size() || count == 0) throw Gear::LoadError("reflection: bad root");
     parseNode(data, 16, root_);  // the class node (further roots aren't used)
 }
 
@@ -189,7 +189,7 @@ Node resolvedCopy(const Node& source, const File* file) {
             const size_t p = source.isArray() ? i * source.elementSize : 0;
             if (p + 4 > result.value.size()) break;
             const size_t offset = source.isArray() ? source.elements[i] : source.offset;
-            const u32 value = file->keyAt(offset, core::readU32(result.value.data() + p));
+            const u32 value = file->keyAt(offset, Gear::readU32(result.value.data() + p));
             for (u32 b = 0; b < 4; ++b) result.value[p + b] = u8(value >> (8 * b));
         }
     }
@@ -255,22 +255,22 @@ View::Found View::find(std::string_view name) const {
 std::optional<f32> View::f32Field(std::string_view name) const {
     const Found f = find(name);
     if (!f.node || f.node->value.size() != 4) return std::nullopt;
-    return core::readF32(f.node->value.data());
+    return Gear::readF32(f.node->value.data());
 }
 
 std::optional<i32> View::i32Field(std::string_view name) const {
     const Found f = find(name);
     if (!f.node || f.node->value.size() != 4) return std::nullopt;
-    return i32(core::readU32(f.node->value.data()));
+    return i32(Gear::readU32(f.node->value.data()));
 }
 
 std::optional<u32> View::u32Field(std::string_view name) const {
     const Found f = find(name);
     if (!f.node || f.node->value.empty()) return std::nullopt;
     if (f.node->value.size() == 1) return f.node->value[0];
-    if (f.node->value.size() == 2) return core::readU16(f.node->value.data());
+    if (f.node->value.size() == 2) return Gear::readU16(f.node->value.data());
 
-    return core::readU32(f.node->value.data());
+    return Gear::readU32(f.node->value.data());
 }
 
 std::optional<bool> View::boolField(std::string_view name) const {
@@ -284,25 +284,25 @@ std::optional<std::string> View::stringField(std::string_view name) const {
     return f.node ? stringValue(f.node->value, f.node->type, 0) : std::nullopt;
 }
 
-std::optional<core::Vec3> View::vec3Field(std::string_view name) const {
+std::optional<Gear::Vec3> View::vec3Field(std::string_view name) const {
     const Found f = find(name);
     if (!f.node || f.node->value.size() < 12) return std::nullopt;
     const u8* p = f.node->value.data();
-    return core::Vec3{core::readF32(p), core::readF32(p + 4), core::readF32(p + 8)};
+    return Gear::Vec3{Gear::readF32(p), Gear::readF32(p + 4), Gear::readF32(p + 8)};
 }
 
 bool View::f32x4Field(std::string_view name, f32 out[4]) const {
     const Found f = find(name);
     if (!f.node || f.node->value.size() < 16) return false;
-    for (int i = 0; i < 4; i++) out[i] = core::readF32(f.node->value.data() + 4 * i);
+    for (int i = 0; i < 4; i++) out[i] = Gear::readF32(f.node->value.data() + 4 * i);
     return true;
 }
 
-std::optional<core::Mat4> View::mat4Field(std::string_view name) const {
+std::optional<Gear::Mat4> View::mat4Field(std::string_view name) const {
     const Found f = find(name);
     if (!f.node || f.node->value.size() < 64) return std::nullopt;
-    core::Mat4 m;
-    for (int i = 0; i < 16; i++) m.m[i] = core::readF32(f.node->value.data() + 4 * i);
+    Gear::Mat4 m;
+    for (int i = 0; i < 16; i++) m.m[i] = Gear::readF32(f.node->value.data() + 4 * i);
 
     return m;
 }
@@ -310,7 +310,7 @@ std::optional<core::Mat4> View::mat4Field(std::string_view name) const {
 std::optional<u32> View::keyField(std::string_view name) const {
     const Found f = find(name);
     if (!f.node || f.node->value.size() != 4) return std::nullopt;
-    const u32 stored = core::readU32(f.node->value.data());
+    const u32 stored = Gear::readU32(f.node->value.data());
     return f.file ? f.file->keyAt(f.node->offset, stored) : stored;
 }
 
@@ -362,10 +362,10 @@ std::optional<u32> View::keyElement(std::string_view name, size_t index) const {
     if (!f.file) {
         const size_t start = index * 4;
         if (start + 4 > f.node->value.size()) return std::nullopt;
-        return core::readU32(f.node->value.data() + start);
+        return Gear::readU32(f.node->value.data() + start);
     }
 
-    return f.file->keyAt(off, core::readU32(&f.file->data()[off]));
+    return f.file->keyAt(off, Gear::readU32(&f.file->data()[off]));
 }
 
 std::optional<u8> View::byteElement(std::string_view name, size_t index) const {
@@ -384,7 +384,7 @@ std::optional<std::string> View::stringElement(std::string_view name, size_t ind
     size_t p = 0;
     for (size_t i = 0; i <= index; ++i) {
         if (p + 4 > bytes.size()) return std::nullopt;
-        const u32 units = core::readU32(bytes.data() + p);
+        const u32 units = Gear::readU32(bytes.data() + p);
         if (units > (bytes.size() - p - 4) / 2) return std::nullopt;
         if (i != index) {
             p += 4 + size_t(units) * 2;
@@ -397,11 +397,11 @@ std::optional<std::string> View::stringElement(std::string_view name, size_t ind
     return std::nullopt;
 }
 
-std::optional<core::Vec3> View::vec3Element(std::string_view name, size_t index) const {
+std::optional<Gear::Vec3> View::vec3Element(std::string_view name, size_t index) const {
     const Found f = find(name);
     if (!f.node || index >= f.node->elements.size() || f.node->elementSize != 12) return std::nullopt;
     const u8* p = &f.file->data()[f.node->elements[index]];
-    return core::Vec3{core::readF32(p), core::readF32(p + 4), core::readF32(p + 8)};
+    return Gear::Vec3{Gear::readF32(p), Gear::readF32(p + 4), Gear::readF32(p + 8)};
 }
 
 size_t View::bufferSize(std::string_view name) const {
@@ -427,7 +427,7 @@ View View::buffer(std::string_view name) const {
         const std::span<const u8> data(file->data());
         const size_t end = parseNode(data, n->elements.front(), *node);
         if (end > n->elements.front() + n->elements.size()) return View();
-    } catch (const core::LoadError& e) {
+    } catch (const Gear::LoadError& e) {
         LOG_WARN("reflection: a buffer: %s", e.what());
         return View();
     }
@@ -442,7 +442,7 @@ Reflected::Reflected(const Resource& instance, const Resource* defaults) {
     if (defaults) {
         try {
             defaults_ = std::make_shared<const File>(*defaults);
-        } catch (const core::LoadError& e) {
+        } catch (const Gear::LoadError& e) {
             LOG_WARN("reflection: the class defaults: %s", e.what());
         }
     }

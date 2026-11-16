@@ -23,7 +23,7 @@ std::vector<ShapeSpriteGen::View> generatorViews() {
 
         // The camera object's matrix (our columns X, Y, Z, T): the render view's third row is its
         // Y, the sight, the fourth its translation
-        const core::Mat4& m = v->matrix;
+        const Gear::Mat4& m = v->matrix;
         views.push_back({{m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]}});
     }
 
@@ -41,7 +41,7 @@ ShapeSpriteGenModifier::~ShapeSpriteGenModifier() {
 std::unique_ptr<ShapeSpriteGenModifier> ShapeSpriteGenModifier::load(const big::Library& library, u32 key,
                                                                      u32 objectKey) {
     auto bytes = library.read(key);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
     const res::Resource r(std::move(*bytes));
     const obj::ModifierHeader header = obj::readModifierHeader(r);
 

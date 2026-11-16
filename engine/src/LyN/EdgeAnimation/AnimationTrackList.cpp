@@ -7,7 +7,7 @@ namespace anim {
 AnimationTrackList AnimationTrackList::load(const res::Resource& resource) {
     resource.expectTag("TRL_");
     const u32 version = resource.version();
-    if (version < 0x21) throw core::LoadError(core::format("track list version %u (event tracks) isn't read", version));
+    if (version < 0x21) throw Gear::LoadError(Gear::format("track list version %u (event tracks) isn't read", version));
     res::Reader r(resource.data());
     AnimationTrackList t;
     t.flags_ = r.readU32();
@@ -48,7 +48,7 @@ AnimationTrackList AnimationTrackList::load(const res::Resource& resource) {
 
     r.skip(4);  // isEdgeAnimOrig
     if (version >= 0x20) t.speed_ = r.readF32();
-    if (r.remaining()) throw core::LoadError(core::format("track list: %zu bytes left over", r.remaining()));
+    if (r.remaining()) throw Gear::LoadError(Gear::format("track list: %zu bytes left over", r.remaining()));
     return t;
 }
 

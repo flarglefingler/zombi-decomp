@@ -107,12 +107,12 @@ void Actor::pafsDispatch() {
             p.dir = {k * p.dir.x, k * p.dir.y, k * p.dir.z};
             if (m_DamageCoefFromDotDir) {
                 // × the curve at dot(−dir, the object's sight) (vt+0x2C)
-                const core::Vec3 s = object->sightGet();
+                const Gear::Vec3 s = object->sightGet();
                 const f32 d = -p.dir.y * s.y + -p.dir.x * s.x + -p.dir.z * s.z;
                 p.damage = g_AIFunctionTable->MTH_FloatCurve(m_DamageCoefFromDotDir, d) * p.damage;
             }
         } else {
-            const core::Vec3 s = object->sightGet();
+            const Gear::Vec3 s = object->sightGet();
             p.dir = {-s.x, -s.y, -s.z};
         }
 

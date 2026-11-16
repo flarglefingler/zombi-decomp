@@ -52,15 +52,15 @@ private:
 
     // 0x7F56F0(object, move, translate, rotate): the move's translation through the object's
     // 3x3 added to its position, the matrix set (0x62F880)
-    void objectMove(const core::Mat4& move) const;
+    void objectMove(const Gear::Mat4& move) const;
 
     u32 flags_ = 0;                  // +0xC
     std::array<Slot, 3> slots_;
     u32 defaultSkeleton_ = 0;        // +0x144, mu32_DefaultSkl
     skl::Modifier* skeleton_ = nullptr;  // +0x140
     u32 current_ = 0;                // +0x188
-    core::Mat4 move_;                // +0x148: this frame's move
-    core::Mat4 lastMb_;              // +0x190: the last magic box sample
+    Gear::Mat4 move_;                // +0x148: this frame's move
+    Gear::Mat4 lastMb_;              // +0x190: the last magic box sample
 };
 
 }  // namespace ani

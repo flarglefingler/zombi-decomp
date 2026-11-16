@@ -22,7 +22,7 @@ std::vector<const res::Ref*> Object::components(u32 role) const {
 Object parse(const res::Resource& resource) {
     resource.expectTag("OBJ_");
     if (resource.version() != 12) {
-        throw core::LoadError(core::format("object version %u not supported (only 12)", resource.version()));
+        throw Gear::LoadError(Gear::format("object version %u not supported (only 12)", resource.version()));
     }
 
     res::Reader r(resource.data());
@@ -59,7 +59,7 @@ Object parse(const res::Resource& resource) {
     }
 
     o.componentCount = r.readU32();
-    if (r.remaining() != 0) throw core::LoadError(core::format("%zu unparsed bytes in object", r.remaining()));
+    if (r.remaining() != 0) throw Gear::LoadError(Gear::format("%zu unparsed bytes in object", r.remaining()));
     o.refs = resource.refs();
     return o;
 }

@@ -9,7 +9,7 @@ namespace k3d {
 // compared register, no conversion).
 u32 renderListKey(f32 depth, u8 zList) { return (std::bit_cast<u32>(depth) >> 3) | (u32(zList) << 29); }
 
-f32 renderListDepth(core::Vec3 centre, core::Vec3 forward, f32 translation, bool backToFront, f32 farTwice) {
+f32 renderListDepth(Gear::Vec3 centre, Gear::Vec3 forward, f32 translation, bool backToFront, f32 farTwice) {
     // 0x4D10D0: MULSS e8 * x, MULSS f8 * y, ADDSS, MULSS 108 * z, ADDSS, ADDSS 118
     volatile f32 byX = forward.x * centre.x;
     volatile f32 byY = forward.y * centre.y;

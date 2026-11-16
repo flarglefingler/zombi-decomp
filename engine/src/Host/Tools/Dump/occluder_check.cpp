@@ -72,7 +72,7 @@ bool sameBits(const f32* a, const f32* b, size_t n) {
 void checkHull(Reader& r, Tally& t, int line) {
     const f32 weld = r.flt();
     const size_t n = size_t(r.num());
-    std::vector<core::Vec3> pts(n);
+    std::vector<Gear::Vec3> pts(n);
 
     for (auto& p : pts) {
         p.x = r.flt();
@@ -82,14 +82,14 @@ void checkHull(Reader& r, Tally& t, int line) {
 
     r.word();  // |
     const size_t count = size_t(r.num());
-    std::vector<core::Vec3> want(count);
+    std::vector<Gear::Vec3> want(count);
     for (auto& p : want) {
         p.x = r.flt();
         p.y = r.flt();
         p.z = r.flt();
     }
 
-    const std::vector<core::Vec3> got = k3d::convexHull(pts, weld);
+    const std::vector<Gear::Vec3> got = k3d::convexHull(pts, weld);
     bool ok = got.size() == want.size();
     for (size_t i = 0; ok && i < got.size(); i++) ok = sameBits(&got[i].x, &want[i].x, 3);
     t.note(ok, "hull", line);
@@ -133,7 +133,7 @@ void checkSector(Reader& r, Tally& t, int line) {
     std::vector<k3d::Occluder> occ;
     const size_t npoly = size_t(r.num());
     for (size_t i = 0; i < npoly; i++) {
-        std::vector<core::Vec3> poly(size_t(r.num()));
+        std::vector<Gear::Vec3> poly(size_t(r.num()));
         for (auto& p : poly) {
             p.x = r.flt();
             p.y = r.flt();
@@ -192,7 +192,7 @@ void checkSector(Reader& r, Tally& t, int line) {
 }
 
 void checkGroups(Reader& r, Tally& t, int line) {
-    core::Vec3 centre;
+    Gear::Vec3 centre;
     centre.x = r.flt();
     centre.y = r.flt();
     centre.z = r.flt();
@@ -213,7 +213,7 @@ void checkGroups(Reader& r, Tally& t, int line) {
     const bool accepted = r.num() != 0;
 
     // the centre under the matrix (0xB65A20: ((m8 z + m4 y) + m0 x) + m12)
-    const core::Vec3 c{M[8] * centre.z + M[4] * centre.y + M[0] * centre.x + M[12],
+    const Gear::Vec3 c{M[8] * centre.z + M[4] * centre.y + M[0] * centre.x + M[12],
                        M[9] * centre.z + M[5] * centre.y + M[1] * centre.x + M[13],
                        M[10] * centre.z + M[6] * centre.y + M[2] * centre.x + M[14]};
 
@@ -221,14 +221,14 @@ void checkGroups(Reader& r, Tally& t, int line) {
 }
 
 void checkBoxGroups(Reader& r, Tally& t, int line) {
-    core::Vec3 centre, half;
+    Gear::Vec3 centre, half;
     centre.x = r.flt();
     centre.y = r.flt();
     centre.z = r.flt();
     half.x = r.flt();
     half.y = r.flt();
     half.z = r.flt();
-    core::Mat4 world;
+    Gear::Mat4 world;
     r.floats(world.m, 16);
     std::vector<k3d::PlaneGroup> groups(size_t(r.num()));
     for (auto& g : groups) {

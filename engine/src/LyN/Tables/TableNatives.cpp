@@ -22,7 +22,7 @@ OBJ* TBL_ObjGetById(MDF* table, i64 channel, i64 id) {
     return t ? t->linkObject(u32(channel), u32(id)) : nullptr;
 }
 
-OBJ* TBL_DuplicateShapeObj(MDF* table, i64 channel, i64 id, core::Mat4* bind) {
+OBJ* TBL_DuplicateShapeObj(MDF* table, i64 channel, i64 id, Gear::Mat4* bind) {
     // 0x739D00
     const Modifier* t = obj::modifierOf<Modifier>(table, kComponent);
     obj::GameObject* shape = t ? t->linkObject(u32(channel), u32(id)) : nullptr;  // 0x6A0D50
@@ -32,11 +32,11 @@ OBJ* TBL_DuplicateShapeObj(MDF* table, i64 channel, i64 id, core::Mat4* bind) {
     if (skl::Modifier* s = t->tableSkeleton()) {
         const int bone = s->skeleton().find(u32(channel));  // 0x635660
         if (bone >= 0) {
-            const core::Mat4& b = s->skeleton().bind()[size_t(bone)];
+            const Gear::Mat4& b = s->skeleton().bind()[size_t(bone)];
             if (bind) *bind = b;  // 0x476350
 
             // 0x4B0A90 (the inverse, the .skn's own +0x38 made the same way), 0xB64820, 0x4E41F0
-            const core::Mat4 m = mth::mul(s->skeleton().invBind()[size_t(bone)], copy->matrix);
+            const Gear::Mat4 m = mth::mul(s->skeleton().invBind()[size_t(bone)], copy->matrix);
             copy->matrixSetM44(&m);  // 0x62F880(.., 1, 1)
         }
     }
@@ -77,7 +77,7 @@ i64 TBL_LinkExists(MDF* table, i64 link) {
     return t && t->linkExists(u32(link)) ? 1 : 0;
 }
 
-void TBL_LinkOffsetSet(MDF* table, i64 link, const core::Mat4* offset) {
+void TBL_LinkOffsetSet(MDF* table, i64 link, const Gear::Mat4* offset) {
     if (Modifier* t = obj::modifierOf<Modifier>(table, kComponent); t && offset) t->linkOffsetSet(u32(link), *offset);
 }
 

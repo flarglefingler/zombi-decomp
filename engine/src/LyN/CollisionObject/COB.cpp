@@ -38,7 +38,7 @@ CobFile parseCob(const res::Resource& resource) {
     if (v >= 0x1A) c.crossable = r.readU32();
 
     // 4 <= v <= 0x1A: legacy navmesh data (0x7B1D60), read and discarded; no shipped file has it
-    if (v >= 4 && v <= 0x1A) throw core::LoadError(core::format("COB version %u with navmesh data not supported", v));
+    if (v >= 4 && v <= 0x1A) throw Gear::LoadError(Gear::format("COB version %u with navmesh data not supported", v));
     return c;
 }
 
@@ -86,9 +86,9 @@ const std::vector<std::vector<Geometry::Adjacent>>& Geometry::adjacency() const 
     return adjacency_;
 }
 
-const core::Vec3& Geometry::normalSnapped(u32 element, u32 triangle) const {
+const Gear::Vec3& Geometry::normalSnapped(u32 element, u32 triangle) const {
     const Element& e = elements[element];
-    core::Vec3& n = const_cast<core::Vec3&>(e.normals[triangle]);
+    Gear::Vec3& n = const_cast<Gear::Vec3&>(e.normals[triangle]);
     if (!e.snapped[triangle]) {
         if (!(1e-5f <= std::fabs(n.x))) n.x = 0;
         if (!(1e-5f <= std::fabs(n.y))) n.y = 0;
@@ -112,7 +112,7 @@ Geometry buildGeometry(const k3d::GeometricMesh& mesh) {
         for (size_t t = 0; t < src.triangles.size(); t++) {
             for (int k = 0; k < 3; k++) {
                 const u16 p = src.triangles[t].point[k];
-                if (p >= g.points.size()) throw core::LoadError("collision triangle index out of range");
+                if (p >= g.points.size()) throw Gear::LoadError("collision triangle index out of range");
                 e.triangles[t][k] = p;
             }
         }
@@ -123,7 +123,7 @@ Geometry buildGeometry(const k3d::GeometricMesh& mesh) {
         g.triangleCount += u32(e.triangles.size());
     }
 
-    if (g.triangleCount == 0) throw core::LoadError("collision mesh without triangles");
+    if (g.triangleCount == 0) throw Gear::LoadError("collision mesh without triangles");
     g.materials = mesh.triangleMaterials;
     g.octree = mesh.octree;
 
@@ -131,7 +131,7 @@ Geometry buildGeometry(const k3d::GeometricMesh& mesh) {
     constexpr f32 inf = std::numeric_limits<f32>::infinity();
     g.boundsMin = {inf, inf, inf};
     g.boundsMax = {-inf, -inf, -inf};
-    for (const core::Vec3& p : g.points) {
+    for (const Gear::Vec3& p : g.points) {
         g.boundsMin = {std::min(g.boundsMin.x, p.x), std::min(g.boundsMin.y, p.y), std::min(g.boundsMin.z, p.z)};
         g.boundsMax = {std::max(g.boundsMax.x, p.x), std::max(g.boundsMax.y, p.y), std::max(g.boundsMax.z, p.z)};
     }
@@ -141,26 +141,26 @@ Geometry buildGeometry(const k3d::GeometricMesh& mesh) {
         g.boundsMax = mesh.gpu.boundsCenter + mesh.gpu.boundsHalf;
     } else if (mesh.tailRead && mesh.gpu.boundsType == 0) {
         const f32 r = mesh.gpu.boundsRadius;
-        g.boundsMin = mesh.gpu.boundsCenter - core::Vec3{r, r, r};
-        g.boundsMax = mesh.gpu.boundsCenter + core::Vec3{r, r, r};
+        g.boundsMin = mesh.gpu.boundsCenter - Gear::Vec3{r, r, r};
+        g.boundsMax = mesh.gpu.boundsCenter + Gear::Vec3{r, r, r};
     }
 
     return g;
 }
 
-void transformBox(const mth::TrMatrix& m, core::Vec3 lo, core::Vec3 hi, core::Vec3& outLo, core::Vec3& outHi) {
+void transformBox(const mth::TrMatrix& m, Gear::Vec3 lo, Gear::Vec3 hi, Gear::Vec3& outLo, Gear::Vec3& outHi) {
     constexpr f32 inf = std::numeric_limits<f32>::infinity();
     outLo = {inf, inf, inf};
     outHi = {-inf, -inf, -inf};
     for (int c = 0; c < 8; c++) {
-        const core::Vec3 p{c & 1 ? hi.x : lo.x, c & 2 ? hi.y : lo.y, c & 4 ? hi.z : lo.z};
-        const core::Vec3 w = mth::mulPoint(m, p);
+        const Gear::Vec3 p{c & 1 ? hi.x : lo.x, c & 2 ? hi.y : lo.y, c & 4 ? hi.z : lo.z};
+        const Gear::Vec3 w = mth::mulPoint(m, p);
         outLo = {std::min(outLo.x, w.x), std::min(outLo.y, w.y), std::min(outLo.z, w.z)};
         outHi = {std::max(outHi.x, w.x), std::max(outHi.y, w.y), std::max(outHi.z, w.z)};
     }
 }
 
-void World::query(core::Vec3 lo, core::Vec3 hi, std::vector<const Instance*>& out) const {
+void World::query(Gear::Vec3 lo, Gear::Vec3 hi, std::vector<const Instance*>& out) const {
     for (const Instance& i : instances) {
         if (i.boxMax.x < lo.x || i.boxMin.x > hi.x || i.boxMax.y < lo.y || i.boxMin.y > hi.y || i.boxMax.z < lo.z ||
             i.boxMin.z > hi.z)
@@ -186,7 +186,7 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
         std::shared_ptr<const GameMaterialList> l;
         try {
             auto bytes = lib.read(key);
-            if (!bytes) throw core::LoadError("not in any archive");
+            if (!bytes) throw Gear::LoadError("not in any archive");
             l = std::make_shared<GameMaterialList>(parseGameMaterialList(res::Resource(std::move(*bytes))));
         } catch (const std::exception& e) {
             LOG_WARN("game materials %08X (%s): %s", key, lib.nameOf(key).c_str(), e.what());
@@ -197,7 +197,7 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
     for (const k3d::SceneCollisionObject& o : objects) {
         try {
             auto bytes = lib.read(o.coiKey);
-            if (!bytes) throw core::LoadError("not in any archive");
+            if (!bytes) throw Gear::LoadError("not in any archive");
             Instance inst;
             inst.objectKey = o.objectKey;
             inst.coiKey = o.coiKey;
@@ -216,15 +216,15 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
             // 0x602FE0's flags: the run-time applied bit 0x400 (the initialisation's, from the
             // file's 0x4 and the fathers', not the file's 0x400) without 0x20000000
             inst.active = o.applied && !(o.controlFlags & 0x20000000);
-            if (!inst.cob.geoKey) throw core::LoadError("no collision mesh");
+            if (!inst.cob.geoKey) throw Gear::LoadError("no collision mesh");
             auto it = geometries.find(inst.cob.geoKey);
             if (it == geometries.end()) {
                 std::shared_ptr<const Geometry> g;
                 try {
                     auto geo = lib.read(inst.cob.geoKey);
-                    if (!geo) throw core::LoadError("not in any archive");
+                    if (!geo) throw Gear::LoadError("not in any archive");
                     const k3d::Visual visual = k3d::parseVisual(res::Resource(std::move(*geo)));
-                    if (visual.type != k3d::VisualType::Mesh) throw core::LoadError("not a mesh");
+                    if (visual.type != k3d::VisualType::Mesh) throw Gear::LoadError("not a mesh");
                     g = std::make_shared<Geometry>(buildGeometry(visual.mesh));
                 } catch (const std::exception& e) {
                     LOG_WARN("collision mesh %08X (%s): %s", inst.cob.geoKey, lib.nameOf(inst.cob.geoKey).c_str(),

@@ -56,7 +56,7 @@ constexpr u32 kDynamicOnly = 0x8000000;           // stencil skips lightmapped p
 // Spherical harmonics probe cloud (type 12): probes, a tetrahedral mesh over them and a
 // 2D grid (XY) listing the tetrahedra that overlap each cell.
 struct ShProbe {
-    core::Vec3 position;  // probe.m_pos
+    Gear::Vec3 position;  // probe.m_pos
     u32 flags = 0;
     f32 sh[16];           // four float4: c0 (constant), c1..c3 (x, y, z), as PS_SHData
 };
@@ -67,12 +67,12 @@ struct ProbeCloud {
     std::vector<std::array<u16, 4>> tetras; // probe indices
     std::vector<u16> cellTetras;            // concatenated per-cell tetra lists
     u16 gridX = 0, gridY = 0;
-    core::Vec2 gridMin, gridMax;
+    Gear::Vec2 gridMin, gridMax;
     std::vector<u16> cellCounts;            // gridX * gridY, row-major in Y
     std::vector<u32> cellFirst;             // derived: start of each cell in cellTetras
 
     // 0x4CF790 / 0x4CF8D0: the first tetrahedron containing the point, or no SH.
-    bool sample(core::Vec3 p, f32 out[16]) const;
+    bool sample(Gear::Vec3 p, f32 out[16]) const;
 };
 
 // The environment lights' data (types 6-8, read by 0x507160 into the type data; offsets are
@@ -85,7 +85,7 @@ struct EnvData {
     f32 contrast = 0;          // +0x08: f4_ContSat.x = 1 + contrast
     f32 contrastPivot = 0;     // +0x0C: f4_ContSat.y = -pivot x contrast
     f32 saturation = 0;        // +0x10: f4_ContSat.z = 1 + saturation
-    core::Vec3 offset;         // +0x14: t_OffsetRendering, the capture position's offset
+    Gear::Vec3 offset;         // +0x14: t_OffsetRendering, the capture position's offset
     f32 cullDistance = 0;      // +0x20: the capture's object distance (view +0x358)
     u32 background = 0;        // +0x24: the capture's background colour (view +0x290), bytes R, G, B, A
 };
@@ -114,7 +114,7 @@ struct Light {
     f32 nearRadius = 0, farRadius = 0;  // t_Near.f32_Radius, t_Far.f32_Radius
     f32 littleAlpha = 0, bigAlpha = 0;  // spot inner/outer half-angles, radians
     f32 shaft[3] = {};                  // f_ShaftScaleModulator, f_ShaftSpeedModulator, f_ShaftIntensity
-    core::Vec3 boxNear, boxFar;         // pt_BoxDir->t_Near / t_Far (also env box lights)
+    Gear::Vec3 boxNear, boxFar;         // pt_BoxDir->t_Near / t_Far (also env box lights)
     EnvData env;                        // types 6-8
     f32 sunMaxShadowDist = 0, sunCascadeFactor = 0, sunThresholdFarCulling = 0;  // pt_Sun +0x4, +0x8, +0xC
 
@@ -123,14 +123,14 @@ struct Light {
     // volume (+0x10, +0x1C) whose half-diagonal sets the cascades' depth range; per cascade the
     // bias base, slope and distance factors (+0x28, +0x38, +0x48) and the split factors (+0x58)
     u8 sunCascades = 4, sunEveryFrame = 4, sunFarShadow = 0xFF, sunMode = 0;
-    core::Vec3 sunVolumeMin{-10, -10, -10}, sunVolumeMax{10, 10, 10};
+    Gear::Vec3 sunVolumeMin{-10, -10, -10}, sunVolumeMax{10, 10, 10};
     f32 sunBiasBase[4] = {1, 1, 1, 1}, sunBiasSlope[4] = {1, 1, 1, 1}, sunBiasDist[4] = {1, 1, 1, 1};
     f32 sunCascadeSplit[4] = {1, 1, 1, 1};
     f32 type10Params[7] = {};           // type 10: not named yet
 
     // Trailing block (0x514C20): influence volume and, for point clouds, the probes.
     u32 influenceVersion = 0;
-    core::Vec3 boxHalfSize;             // m_boxHalfSize
+    Gear::Vec3 boxHalfSize;             // m_boxHalfSize
     std::optional<ProbeCloud> probeCloud;
 
     // +0x39 of the point cloud's influence (version 10 on): the precomputed-light group of what it
@@ -145,7 +145,7 @@ struct Light {
         return type == LightType::PointCloud || (!(flags & LightFlags::kBakeOnly) && b91 != 1);
     }
 
-    core::Vec3 rgb() const {
+    Gear::Vec3 rgb() const {
         return {f32(color & 0xFF) / 255.0f, f32((color >> 8) & 0xFF) / 255.0f, f32((color >> 16) & 0xFF) / 255.0f};
     }
 };

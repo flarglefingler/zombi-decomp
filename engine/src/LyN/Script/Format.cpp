@@ -6,7 +6,7 @@ namespace scr {
 namespace {
 
 std::vector<u32> words(res::Reader& reader, u32 count) {
-    if (count > reader.remaining() / 4) throw core::LoadError("SCR node stream exceeds the resource");
+    if (count > reader.remaining() / 4) throw Gear::LoadError("SCR node stream exceeds the resource");
     std::vector<u32> out;
     out.reserve(count);
     for (u32 i = 0; i < count; ++i) out.push_back(reader.readU32());
@@ -15,7 +15,7 @@ std::vector<u32> words(res::Reader& reader, u32 count) {
 }
 
 void debugWords(res::Reader& reader, u32 count) {
-    if (count > reader.remaining() / 4) throw core::LoadError("SCR debug stream exceeds the resource");
+    if (count > reader.remaining() / 4) throw Gear::LoadError("SCR debug stream exceeds the resource");
     reader.skip(size_t(count) * 4);
 }
 
@@ -33,7 +33,7 @@ Variables readVariables(res::Reader& reader, u32 forcedCount) {
     }
 
     if (count == 0xFFFFFFFFu) count = 0;
-    if (count > 100000) throw core::LoadError("SCR variable count is unreasonable");
+    if (count > 100000) throw Gear::LoadError("SCR variable count is unreasonable");
     result.entries.reserve(count);
     for (u32 i = 0; i < count; ++i) {
         Variable v;
@@ -122,7 +122,7 @@ RuleList readRuleList(const res::Resource& resource) {
     }
 
     out.sourceKey = reader.readU32();
-    if (reader.remaining()) throw core::LoadError("SCR rule list has trailing data");
+    if (reader.remaining()) throw Gear::LoadError("SCR rule list has trailing data");
     return out;
 }
 
@@ -133,7 +133,7 @@ Model readModel(const res::Resource& resource) {
     Model out;
     out.variables = readVariables(reader);
     const u32 initCount = reader.readU32();
-    if (initCount > 16) throw core::LoadError("SCR model has too many init functions");
+    if (initCount > 16) throw Gear::LoadError("SCR model has too many init functions");
     for (u32 i = 0; i < initCount; ++i) {
         const size_t offset = reader.pos();
         const u32 stored = reader.readU32();
@@ -141,7 +141,7 @@ Model readModel(const res::Resource& resource) {
     }
 
     if (reader.remaining() != 0 && reader.remaining() != 0x200)
-        throw core::LoadError("SCR model has an unexpected mask block");
+        throw Gear::LoadError("SCR model has an unexpected mask block");
     reader.skip(reader.remaining());  // four 0x80-byte masks, 0x6F0210
     for (const res::Ref& ref : resource.refs()) {
         if (ref.role == 0xFFFFFFFDu)
@@ -159,21 +159,21 @@ Instance readInstance(const res::Resource& resource) {
     resource.expectTag("SCR");
     res::Reader reader(resource.data());
     if (reader.readU32() != 0xC0DEC0DEu || reader.readU16() != 4)
-        throw core::LoadError("unsupported SCR instance version");
+        throw Gear::LoadError("unsupported SCR instance version");
     Instance out;
     out.flags = reader.readU16();
     reader.skip(10);
     const u32 storedModel = reader.readU32();
     out.modelKey = resource.keyAt(0x12, storedModel);
     out.variables = readVariables(reader);
-    if (reader.remaining() != 4) throw core::LoadError("SCR instance has an unexpected tail");
+    if (reader.remaining() != 4) throw Gear::LoadError("SCR instance has an unexpected tail");
     reader.readU32();
 
     return out;
 }
 
 ProcedureList readProcedureList(const res::Resource& resource) {
-    if (resource.tag() != "EFG_" && resource.tag() != "EFL_") throw core::LoadError("expected SCR procedure list");
+    if (resource.tag() != "EFG_" && resource.tag() != "EFL_") throw Gear::LoadError("expected SCR procedure list");
     res::Reader reader(resource.data());
     ProcedureList out;
     out.variables = readVariables(reader);
@@ -192,7 +192,7 @@ ProcedureList readProcedureList(const res::Resource& resource) {
     }
 
     out.sourceKey = reader.readU32();
-    if (reader.remaining()) throw core::LoadError("SCR procedure list has trailing data");
+    if (reader.remaining()) throw Gear::LoadError("SCR procedure list has trailing data");
     return out;
 }
 
@@ -200,7 +200,7 @@ ScriptFunction readScriptFunction(const res::Resource& resource) {
     resource.expectTag("EFC_");
     res::Reader reader(resource.data());
     if (reader.readU32() != 0xC0DEC0DEu || reader.readU32() != 1)
-        throw core::LoadError("unsupported SCR function version");
+        throw Gear::LoadError("unsupported SCR function version");
     ScriptFunction out;
     out.flags = reader.readU32();
     out.name = reader.readString();
@@ -210,7 +210,7 @@ ScriptFunction readScriptFunction(const res::Resource& resource) {
     out.nodes = words(reader, n);
     out.sourceKey = reader.readU32();
     debugWords(reader, n);
-    if (reader.remaining()) throw core::LoadError("SCR function has trailing data");
+    if (reader.remaining()) throw Gear::LoadError("SCR function has trailing data");
 
     return out;
 }

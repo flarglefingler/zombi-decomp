@@ -302,7 +302,7 @@ int headlessMain(int argc, char** argv) {
     bool soundMix = false;
     std::string soundWav;  // --sound-wav: the frame audio, outside the repository
     std::string soundProbeSet;  // --sound-probe SET,x,y,z: repeat a positioned source for door checks
-    core::Vec3 soundProbePosition;
+    Gear::Vec3 soundProbePosition;
     u32 soundProbeEvery = 120;
     bool breath = false;
     bool switches = false;  // --switches: the enemy manager's sound switches (MC_State, Weapon_Level)
@@ -374,7 +374,7 @@ int headlessMain(int argc, char** argv) {
     // --zplace name,x,y,z,yawDeg (any number): spawners moved before they spawn
     struct ZPlace {
         std::string name;
-        core::Vec3 pos;
+        Gear::Vec3 pos;
         f32 yaw = 0;
     };
 
@@ -423,7 +423,7 @@ int headlessMain(int argc, char** argv) {
     struct Probe {
         u32 frame = 0;
         bool eye = false;
-        core::Vec3 origin, delta;
+        Gear::Vec3 origin, delta;
         f32 length = 0;
         i32 mask = 0x50801, max = 3;
     };
@@ -1218,7 +1218,7 @@ int headlessMain(int argc, char** argv) {
             // The first N draws of the game thread's C runtime rand() the gamecode shares with the
             // engine (Gear/Math/CrtRand.h; tools/check_crt_rand.py), then exit
             const int count = std::atoi(value().c_str());
-            for (int i = 0; i < count; i++) std::printf("crt-rand %d %d\n", i, core::crtRand().next());
+            for (int i = 0; i < count; i++) std::printf("crt-rand %d %d\n", i, Gear::crtRand().next());
 
             return 0;
         } else if (a == "--sound") {
@@ -1345,7 +1345,7 @@ int headlessMain(int argc, char** argv) {
         std::vector<std::string> lines;
         for (const auto& [classHash, methods] : player.objects().classes().methods())
             for (const auto& [methodHash, method] : methods)
-                lines.push_back(core::format("script method %08X %08X %s", classHash, methodHash, method->name));
+                lines.push_back(Gear::format("script method %08X %08X %s", classHash, methodHash, method->name));
         std::sort(lines.begin(), lines.end());
         for (const std::string& line : lines) std::printf("%s\n", line.c_str());
 
@@ -1356,7 +1356,7 @@ int headlessMain(int argc, char** argv) {
         // What tools/level_scripts.py --classes compares the data's AI classes with
         std::vector<std::string> lines;
         for (const auto& [classHash, name] : player.objects().classes().classNames())
-            lines.push_back(core::format("script class %08X %s", classHash, name.c_str()));
+            lines.push_back(Gear::format("script class %08X %s", classHash, name.c_str()));
         std::sort(lines.begin(), lines.end());
         for (const std::string& line : lines) std::printf("%s\n", line.c_str());
 
@@ -1467,7 +1467,7 @@ int headlessMain(int argc, char** argv) {
             io::Input input;
             if (frontEndOpeningProbe && !openingDoorPlaced && player.flowState() == 0x14 &&
                 player.levelState() == 0xADD199BF) {
-                core::Mat4 m = core::Mat4::identity();
+                Gear::Mat4 m = Gear::Mat4::identity();
                 m.at(0, 0) = -1;
                 m.at(1, 0) = 0;
                 m.at(0, 1) = 0;
@@ -1483,7 +1483,7 @@ int headlessMain(int argc, char** argv) {
 
             if (frontEndOpeningProbe && openingDoorPlaced && frame == openingDoorFrame + 30) input.vk[0x45] = true;
             if (frontEndOpeningProbe && !openingPadPlaced && frame == 9999 && player.levelState() == 0xADD190F0) {
-                core::Mat4 m = core::Mat4::identity();
+                Gear::Mat4 m = Gear::Mat4::identity();
                 m.at(0, 0) = 1;
                 m.at(1, 0) = 0;
                 m.at(0, 1) = 0;
@@ -1502,7 +1502,7 @@ int headlessMain(int argc, char** argv) {
             // The generator (GPE_Generator's panel), once its objective (M01 o2) is active: placed in
             // front of it 30 frames later, E 30 frames after that
             if (frontEndOpeningProbe && generatorFrame && frame == generatorFrame) {
-                core::Mat4 m = core::Mat4::identity();
+                Gear::Mat4 m = Gear::Mat4::identity();
                 m.at(0, 0) = 0;
                 m.at(1, 0) = 1;
                 m.at(0, 1) = -1;
@@ -1756,49 +1756,49 @@ int headlessMain(int argc, char** argv) {
     auto flowText = [&](const FlowEvent& e) -> std::string {
         switch (e.kind) {
             case FlowEvent::kEnter:
-                return flowLog ? core::format("flow enter %#x (event %#x)", e.a, e.b) : "";
+                return flowLog ? Gear::format("flow enter %#x (event %#x)", e.a, e.b) : "";
             case FlowEvent::kExit:
-                return flowLog ? core::format("flow exit %#x (event %#x)", e.a, e.b) : "";
+                return flowLog ? Gear::format("flow exit %#x (event %#x)", e.a, e.b) : "";
             case FlowEvent::kEvent:
-                return flowLog ? core::format("flow event %#x %s", e.a, e.b ? "dispatched" : "posted") : "";
+                return flowLog ? Gear::format("flow event %#x %s", e.a, e.b ? "dispatched" : "posted") : "";
             case FlowEvent::kNote:
-                return flowLog ? core::format("flow %s", e.text) : "";
+                return flowLog ? Gear::format("flow %s", e.text) : "";
             case FlowEvent::kMission: {
                 if (!missionLog) return "";
                 static const char* const kWhat[] = {"?",     "activated", "validated", "validated in silence",
                                                     "reset", "completed"};
                 const char* what = kWhat[e.c >= 1 && e.c <= 5 ? e.c : 0];
-                if (e.b == 0) return core::format("mission %d %s", e.a, what);
-                return core::format("mission %d objective %d %s", e.a, e.b, what);
+                if (e.b == 0) return Gear::format("mission %d %s", e.a, what);
+                return Gear::format("mission %d objective %d %s", e.a, e.b, what);
             }
             case FlowEvent::kBanner:
-                return missionLog ? core::format("banner %s", e.text) : "";
+                return missionLog ? Gear::format("banner %s", e.text) : "";
             case FlowEvent::kLoading: {
                 if (!flowLog) return "";
                 const std::string state = lib.nameOf(u32(e.c));
-                if (e.a == 2) return core::format("loading %s loaded", state.c_str());
+                if (e.a == 2) return Gear::format("loading %s loaded", state.c_str());
                 const std::string name =
                     e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
-                return core::format("loading %s %s %s", name.c_str(), e.a ? "asks for" : "drops", state.c_str());
+                return Gear::format("loading %s %s %s", name.c_str(), e.a ? "asks for" : "drops", state.c_str());
             }
             case FlowEvent::kDialog: {
                 if (!dialogLog) return "";
                 const std::string line = lib.nameOf(u32(e.c));
                 switch (e.a) {
                     case 1:
-                        return core::format("dialog %s plays (priority %d): %s", line.c_str(), e.b, e.text);
+                        return Gear::format("dialog %s plays (priority %d): %s", line.c_str(), e.b, e.text);
                     case 2:
-                        return core::format("dialog rank %d refused (priority %d)", e.c, e.b);
+                        return Gear::format("dialog rank %d refused (priority %d)", e.c, e.b);
                     case 0:
-                        return core::format("dialog %s over", line.c_str());
+                        return Gear::format("dialog %s over", line.c_str());
                     case 3:
-                        return core::format("subtitle shown: %s", e.text);
+                        return Gear::format("subtitle shown: %s", e.text);
                     case 4:
                         return "subtitle hidden";
                     case 5:
-                        return core::format("dialog %s plays direct: %s", line.c_str(), e.text);
+                        return Gear::format("dialog %s plays direct: %s", line.c_str(), e.text);
                     case 6:
-                        return core::format("dialog rank %d skipped once", e.c);
+                        return Gear::format("dialog rank %d skipped once", e.c);
                     default:
                         return "";
                 }
@@ -1809,18 +1809,18 @@ int headlessMain(int argc, char** argv) {
                     e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
                 switch (e.c) {
                     case 1:
-                        return core::format("horde %s wave %d runs", name.c_str(), e.a);
+                        return Gear::format("horde %s wave %d runs", name.c_str(), e.a);
                     case 2:
                         if (!e.text[0])
-                            return core::format("horde %s wave %d enemy %d: the spawner made none", name.c_str(), e.a,
+                            return Gear::format("horde %s wave %d enemy %d: the spawner made none", name.c_str(), e.a,
                                                 e.b);
-                        return core::format("horde %s wave %d enemy %d spawns at %s", name.c_str(), e.a, e.b, e.text);
+                        return Gear::format("horde %s wave %d enemy %d spawns at %s", name.c_str(), e.a, e.b, e.text);
                     case 3:
-                        return core::format("horde %s wave %d finished", name.c_str(), e.a);
+                        return Gear::format("horde %s wave %d finished", name.c_str(), e.a);
                     case 4:
-                        return core::format("horde %s over, switched off", name.c_str());
+                        return Gear::format("horde %s over, switched off", name.c_str());
                     case 5:
-                        return core::format("horde %s over, its waves again", name.c_str());
+                        return Gear::format("horde %s over, its waves again", name.c_str());
                     default:
                         return "";
                 }
@@ -1835,20 +1835,20 @@ int headlessMain(int argc, char** argv) {
                     case 2:
                         return "scanner closed";
                     case 3:
-                        return core::format("scanner focus %s (type %#x, state %d)", name.c_str(), e.b, e.c);
+                        return Gear::format("scanner focus %s (type %#x, state %d)", name.c_str(), e.b, e.c);
                     case 4:
-                        return core::format("scanner %s (type %#x) state %d", name.c_str(), e.b, e.c);
+                        return Gear::format("scanner %s (type %#x) state %d", name.c_str(), e.b, e.c);
                     case 5:
-                        return core::format("scanner %s hack armed", name.c_str());
+                        return Gear::format("scanner %s hack armed", name.c_str());
                     case 6:
-                        return core::format("scanner %s hacked", name.c_str());
+                        return Gear::format("scanner %s hacked", name.c_str());
                     case 7:
-                        return core::format("scanner %s lit green (%s)", name.c_str(), e.b ? "analysed" : "opening");
+                        return Gear::format("scanner %s lit green (%s)", name.c_str(), e.b ? "analysed" : "opening");
                     case 8:
-                        return core::format("zombie %s carries the virucide (%s)", name.c_str(),
+                        return Gear::format("zombie %s carries the virucide (%s)", name.c_str(),
                                             e.b ? "its policy" : "the roll");
                     case 12:
-                        return core::format("scanner marker on the TV %s: %s", e.b ? "on" : "off", name.c_str());
+                        return Gear::format("scanner marker on the TV %s: %s", e.b ? "on" : "off", name.c_str());
                     // --scanner-channels: the Virucide channels of a zombie from the enemy manager's alive (0), dead (1)
                     // or cadaver (2) list, lit by the opening (11), cleared (9) or left lit (10) by the closing
                     case 9:
@@ -1859,7 +1859,7 @@ int headlessMain(int argc, char** argv) {
                         const char* what = e.a == 11  ? "lit by the opening"
                                            : e.a == 9 ? "cleared by the close"
                                                       : "left lit by the close";
-                        return core::format("scanner virucide %s: %s (%s list)", name.c_str(), what,
+                        return Gear::format("scanner virucide %s: %s (%s list)", name.c_str(), what,
                                             lists[e.b < 0 || e.b > 2 ? 0 : e.b]);
                     }
                     default:
@@ -1873,34 +1873,34 @@ int headlessMain(int argc, char** argv) {
                 static const char* lists[] = {"objectives", "dangers", "area texts", "sonar"};
                 switch (e.a) {
                     case 1:
-                        return core::format("minimap floor %d added: %s", e.b, name.c_str());
+                        return Gear::format("minimap floor %d added: %s", e.b, name.c_str());
                     case 2:
-                        return core::format("minimap floor %d out: %s", e.b, name.c_str());
+                        return Gear::format("minimap floor %d out: %s", e.b, name.c_str());
                     case 3:
-                        return core::format("minimap the player's floor %d (index %d): %s", e.b, e.c, name.c_str());
+                        return Gear::format("minimap the player's floor %d (index %d): %s", e.b, e.c, name.c_str());
                     case 4:
-                        return core::format("minimap %s %s", name.c_str(), e.b ? "rendered" : "hidden");
+                        return Gear::format("minimap %s %s", name.c_str(), e.b ? "rendered" : "hidden");
                     case 5:
-                        return core::format("minimap %s %s the %s", name.c_str(), e.c ? "on" : "off",
+                        return Gear::format("minimap %s %s the %s", name.c_str(), e.c ? "on" : "off",
                                             e.b >= 0 && e.b < 4 ? lists[e.b] : "?");
                     case 6:
-                        return core::format("minimap marker %s kind 0x%X %s", name.c_str(), e.b, e.c ? "on" : "off");
+                        return Gear::format("minimap marker %s kind 0x%X %s", name.c_str(), e.b, e.c ? "on" : "off");
                     case 7:
-                        return core::format("minimap sonar %s (cycle %d)", e.c ? "start" : "end", e.b);
+                        return Gear::format("minimap sonar %s (cycle %d)", e.c ? "start" : "end", e.b);
                     case 8:
-                        return core::format("minimap sonar dot %s frame 0x%X", name.c_str(), e.b);
+                        return Gear::format("minimap sonar dot %s frame 0x%X", name.c_str(), e.b);
                     case 9:
-                        return core::format("minimap sonar sound %d", e.b);
+                        return Gear::format("minimap sonar sound %d", e.b);
                     case 11:
                         return e.c < 0
-                                   ? core::format("minimap floors' indicator reset (%d IDs)", e.b)
-                                   : core::format("minimap floors' indicator: %d IDs, the player's rank %d", e.b, e.c);
+                                   ? Gear::format("minimap floors' indicator reset (%d IDs)", e.b)
+                                   : Gear::format("minimap floors' indicator: %d IDs, the player's rank %d", e.b, e.c);
                     case 12:
-                        return core::format("minimap exit %d: %s", e.b, name.c_str());
+                        return Gear::format("minimap exit %d: %s", e.b, name.c_str());
                     case 13:
-                        return core::format("minimap %s", e.b ? "visible" : "hidden");
+                        return Gear::format("minimap %s", e.b ? "visible" : "hidden");
                     case 14:
-                        return core::format("minimap objective %s %s by the lost items", name.c_str(),
+                        return Gear::format("minimap objective %s %s by the lost items", name.c_str(),
                                             e.b ? "hidden" : "shown again");
                     default:
                         return "";
@@ -1912,11 +1912,11 @@ int headlessMain(int argc, char** argv) {
                     e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
                 switch (e.a) {
                     case 1:
-                        return core::format("drop %s registered%s", name.c_str(), e.b ? " (special)" : "");
+                        return Gear::format("drop %s registered%s", name.c_str(), e.b ? " (special)" : "");
                     case 2:
-                        return core::format("drop need %d for %d zombies", e.b, e.c);
+                        return Gear::format("drop need %d for %d zombies", e.b, e.c);
                     case 3:
-                        return core::format("drop %s gets %d:%d", name.c_str(), e.b, e.c);
+                        return Gear::format("drop %s gets %d:%d", name.c_str(), e.b, e.c);
                     default:
                         return "";
                 }
@@ -1927,17 +1927,17 @@ int headlessMain(int argc, char** argv) {
                     e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
                 switch (e.a) {
                     case 1:
-                        return core::format("ressources dealt: %d lost weapons, %d items", e.b, e.c);
+                        return Gear::format("ressources dealt: %d lost weapons, %d items", e.b, e.c);
                     case 2:
-                        return core::format("ressources dealt without the chest: %d items", e.c);
+                        return Gear::format("ressources dealt without the chest: %d items", e.c);
                     case 3:
-                        return core::format("ressources %d:%d taken", e.b, e.c);
+                        return Gear::format("ressources %d:%d taken", e.b, e.c);
                     case 4:
-                        return core::format("ressources area %d scanned", e.b);
+                        return Gear::format("ressources area %d scanned", e.b);
                     case 5:
-                        return core::format("ressources %s gets weapon %d", name.c_str(), e.b);
+                        return Gear::format("ressources %s gets weapon %d", name.c_str(), e.b);
                     case 6:
-                        return core::format("ressources %s gets %d:%d", name.c_str(), e.b, e.c);
+                        return Gear::format("ressources %s gets %d:%d", name.c_str(), e.b, e.c);
                     default:
                         return "";
                 }
@@ -1946,8 +1946,8 @@ int headlessMain(int argc, char** argv) {
                 if (!seqLog) return "";
                 const std::string name =
                     e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
-                if (e.a < 0) return core::format("seq %s all %s", name.c_str(), e.b ? "complete, rearmed" : "complete");
-                return core::format("seq %s %d complete", name.c_str(), e.a);
+                if (e.a < 0) return Gear::format("seq %s all %s", name.c_str(), e.b ? "complete, rearmed" : "complete");
+                return Gear::format("seq %s %d complete", name.c_str(), e.a);
             }
             case FlowEvent::kMusic: {
                 if (!musicLog) return "";
@@ -1955,20 +1955,20 @@ int headlessMain(int argc, char** argv) {
                     e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
                 switch (e.c) {
                     case 0:
-                        return core::format("music %d priority %d refused", e.a, e.b);
+                        return Gear::format("music %d priority %d refused", e.a, e.b);
                     case 1:
-                        return core::format("music %d priority %d started", e.a, e.b);
+                        return Gear::format("music %d priority %d started", e.a, e.b);
                     case 2:
-                        return core::format("music stop: %d (priority %d) to the silence", e.a, e.b);
+                        return Gear::format("music stop: %d (priority %d) to the silence", e.a, e.b);
                     case 3:
-                        return core::format("music stop refused: %d (priority %d)", e.a, e.b);
+                        return Gear::format("music stop refused: %d (priority %d)", e.a, e.b);
                     case 4:
-                        return core::format("music player %s: start tests passed (music %d, delay %.3f s)",
+                        return Gear::format("music player %s: start tests passed (music %d, delay %.3f s)",
                                             name.c_str(), e.a, e.b * 0.001);
                     case 5:
-                        return core::format("music player %s asks for music %d priority %d", name.c_str(), e.a, e.b);
+                        return Gear::format("music player %s asks for music %d priority %d", name.c_str(), e.a, e.b);
                     case 6:
-                        return core::format("music player %s: stop tests passed (music %d)", name.c_str(), e.a);
+                        return Gear::format("music player %s: stop tests passed (music %d)", name.c_str(), e.a);
                     default:
                         return "";
                 }
@@ -1993,7 +1993,7 @@ int headlessMain(int argc, char** argv) {
         auto entry = [&](i32 idx) -> std::string {
             if (!link || idx < 0 || size_t(idx) >= link->entries.size()) return "-";
             const snd::SnlLink::Entry& e = link->entries[size_t(idx)];
-            return core::format("%u (%s%s%s)", e.name, e.sound ? lib.nameOf(e.sound).c_str() : "hole",
+            return Gear::format("%u (%s%s%s)", e.name, e.sound ? lib.nameOf(e.sound).c_str() : "hole",
                                 e.mix ? " + " : "", e.mix ? lib.nameOf(e.mix).c_str() : "");
         };
         const MusicSeen now{m->state(),        m->currentEntry(), m->nextEntry(),
@@ -2052,13 +2052,13 @@ int headlessMain(int argc, char** argv) {
 
     // The level state the boot loaded (a world list: its first world, [I] the boot's .wol)
     player.setLevelState(bootState ? bootState : (worlds.empty() ? 0 : worlds.front()), worlds);
-    std::optional<core::Mat4> start;
+    std::optional<Gear::Mat4> start;
     if (haveStart) {
         // --start: the feet at the point, the sight (Y) at the yaw, Z up (the test switch: the game
         // flow's start places the player there)
         const f32 c = std::cos(startYaw * 0.017453292f), sn = std::sin(startYaw * 0.017453292f);
-        core::Mat4 m = core::Mat4::identity();
-        const core::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
+        Gear::Mat4 m = Gear::Mat4::identity();
+        const Gear::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
 
         for (int col = 0; col < 3; col++) {
             m.at(0, col) = axes[col].x;
@@ -2146,7 +2146,7 @@ int headlessMain(int argc, char** argv) {
         const PlayerScore p = player.score();
         std::string line = "none";
         if (p.present)
-            line = core::format("score %u kills %u deaths %u xp %d %d %d %d %d %d", p.score, p.kills, p.deaths, p.xp[0],
+            line = Gear::format("score %u kills %u deaths %u xp %d %d %d %d %d %d", p.score, p.kills, p.deaths, p.xp[0],
                                 p.xp[1], p.xp[2], p.xp[3], p.xp[4], p.xp[5]);
         if (line == scoreLast) return;
         scoreLast = line;
@@ -2158,23 +2158,23 @@ int headlessMain(int argc, char** argv) {
         const DrcInfo d = player.drc();
         std::string line = "none";
         if (d.present) {
-            line = core::format(
+            line = Gear::format(
                 "ready %d current %d level %d set %d display %d backpack %d pad %d 0x43 %d events %X | quest",
                 int(d.ready), d.current, d.level, d.actionSet, int(d.display), int(d.backpack), int(d.prepperPad),
                 int(d.searching), d.events);
             for (int i = 0; i < 19; i++)
-                if (d.quest[i].type != -1) line += core::format(" %d:%d/%d", i, d.quest[i].type, d.quest[i].count);
+                if (d.quest[i].type != -1) line += Gear::format(" %d:%d/%d", i, d.quest[i].type, d.quest[i].count);
         }
 
         // The GamePad tutorials' states (+0x6C4..+0x6D4), when any isn't 0
         if (d.present && (d.tutorials[0] | d.tutorials[1] | d.tutorials[2] | d.tutorials[3] | d.tutorials[4]))
-            line += core::format(" | tutorials %d %d %d %d %d", d.tutorials[0], d.tutorials[1], d.tutorials[2],
+            line += Gear::format(" | tutorials %d %d %d %d %d", d.tutorials[0], d.tutorials[1], d.tutorials[2],
                                  d.tutorials[3], d.tutorials[4]);
         if (d.pickingPin >= 0)
-            line += core::format(" | lockpick pin %d goal %.5f angle %.5f tol %.5f blend %.3f", d.pickingPin,
+            line += Gear::format(" | lockpick pin %d goal %.5f angle %.5f tol %.5f blend %.3f", d.pickingPin,
                                  d.pickingGoal, d.pickingAngle, d.pickingTolerance, d.pickingBlend);
         if (d.keypadDigits >= 0)
-            line += core::format(" | keypad digits %d accepted %d", d.keypadDigits, int(d.keypadAccepted));
+            line += Gear::format(" | keypad digits %d accepted %d", d.keypadDigits, int(d.keypadAccepted));
         if (line == drcLast) return;
         drcLast = line;
         std::printf("%6u %7.3f drc %s\n", frame, frame * dt, line.c_str());
@@ -2189,7 +2189,7 @@ int headlessMain(int argc, char** argv) {
         const std::string line =
             !c.present
                 ? std::string("none")
-                : core::format("on %d letters %d | filter %d ward %d row %d popup %d | pictos %d %d %d %d %d",
+                : Gear::format("on %d letters %d | filter %d ward %d row %d popup %d | pictos %d %d %d %d %d",
                                int(c.on), int(c.lettersUnlocked), c.category, c.ward, c.row, c.popup, c.pictoFrames[0],
                                c.pictoFrames[1], c.pictoFrames[2], c.pictoFrames[3], c.pictoFrames[4]);
 
@@ -2205,7 +2205,7 @@ int headlessMain(int argc, char** argv) {
         const MacroMapInfo m = player.macroMap();
         const std::string line =
             !m.present ? std::string("none")
-                       : core::format("travel %d quick %d travelling %d popup %d choice %d | place %d sel %d dest %d | "
+                       : Gear::format("travel %d quick %d travelling %d popup %d choice %d | place %d sel %d dest %d | "
                                       "visited %05X sewers %05X shelters %05X shelter %d | scroll %.1f %.1f",
                                       int(m.travel), int(m.quickView), int(m.travelling), int(m.popup), m.popupChoice,
                                       m.currentPlace, m.selection, m.destination, m.visited, m.sewers, m.shelters,
@@ -2223,19 +2223,19 @@ int headlessMain(int argc, char** argv) {
         if (workbenchName.empty()) return;
         const WorkbenchInfo w = player.workbench(workbenchKey);
         std::string line =
-            core::format("bench %d on %d ended %d prompt %d | app %d on %d close %d cur %d kit %d popup %d "
+            Gear::format("bench %d on %d ended %d prompt %d | app %d on %d close %d cur %d kit %d popup %d "
                          "choice %d strip %d | weapons",
                          int(w.bench), int(w.benchOn), int(w.benchEnded), int(w.prompt), int(w.present), int(w.on),
                          int(w.closeAsked), w.current, w.kitSelected, int(w.popup), w.popupChoice, w.carousel);
 
         for (i32 i = 0; i < w.weapons; i++)
-            line += core::format(" %d:%d%d%d%d", w.weapon[i].type, w.weapon[i].states[0], w.weapon[i].states[1],
+            line += Gear::format(" %d:%d%d%d%d", w.weapon[i].type, w.weapon[i].states[0], w.weapon[i].states[1],
                                  w.weapon[i].states[2], w.weapon[i].states[3]);
         line += " | kits";
         for (i32 i = 0; i < w.kits; i++)
             line +=
-                core::format(" %d:%X %d %d", w.kit[i].index, w.kit[i].type, w.kit[i].count, int(w.kit[i].available));
-        line += core::format(" | hand %d perks %02X damage %.1f timer %.3f angles %.2f %.2f capacity %d clip %d",
+                Gear::format(" %d:%X %d %d", w.kit[i].index, w.kit[i].type, w.kit[i].count, int(w.kit[i].available));
+        line += Gear::format(" | hand %d perks %02X damage %.1f timer %.3f angles %.2f %.2f capacity %d clip %d",
                              w.handType, w.handPerks, w.handDamage, w.handTimer, w.handAngleIdle, w.handAngleMove,
                              w.handCapacity, w.handClip);
         if (line == workbenchLast) return;
@@ -2251,14 +2251,14 @@ int headlessMain(int argc, char** argv) {
     auto mouseCheck = [&](u32 frame) {
         if (!mouseLog) return;
         const DrcInfo d = player.drc();
-        std::string line = core::format(
+        std::string line = Gear::format(
             "held %d centred %d touch %X down %d at %.3f %.3f pointer %d | sel %d drag %d%s trash %d hk %d %d %d %d",
             int(d.mouseHeld), int(player.cursorCentredTake()), d.touchFlags, int(d.touchDown), d.touchX, d.touchY,
             int(d.pointerShown), d.selection, d.dragged, d.draggedLoot ? "L" : "", int(d.trashShown), d.hotkeys[0],
             d.hotkeys[1], d.hotkeys[2], d.hotkeys[3]);
 
         // --mouse-zones: of 128 (all taken: no UI answers)
-        if (mouseZones) line += core::format(" | zones %u", d.zonesUsed);
+        if (mouseZones) line += Gear::format(" | zones %u", d.zonesUsed);
         if (line == mouseLast) return;
         mouseLast = line;
         std::printf("%6u %7.3f mouse %s\n", frame, frame * dt, line.c_str());
@@ -2274,7 +2274,7 @@ int headlessMain(int argc, char** argv) {
         for (u32 v = 0; v < 4; v++) {
             const cam::View* view = cam::view(v);
             if (!view || (view->flags & 0x80) || (view->flags & 0x1800)) continue;
-            line += core::format(" %u (%.4f %.4f %.4f %.4f) camera %d", v, view->rect[0], view->rect[1], view->rect[2],
+            line += Gear::format(" %u (%.4f %.4f %.4f %.4f) camera %d", v, view->rect[0], view->rect[1], view->rect[2],
                                  view->rect[3], int(view->hasCamera));
         }
 
@@ -2338,11 +2338,11 @@ int headlessMain(int argc, char** argv) {
                 "frame", "t", "beh", "gait", "speed", "feet.x", "feet.y", "feet.z", "eye.x", "eye.y", "eye.z", "eyeH",
                 "yaw", "pitch", "stam", "fov", "roll", "mv", "mvLat", "mvFwd", "mvDeg", "gnd", "gt", "air", "land");
     auto feetOf = [&] {
-        const core::Mat4& m = player.puppetMatrix();
-        return core::Vec3{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+        const Gear::Mat4& m = player.puppetMatrix();
+        return Gear::Vec3{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
     };
 
-    core::Vec3 lastFeet;  // (from the play's start)
+    Gear::Vec3 lastFeet;  // (from the play's start)
     u32 lastFrame = 0;
 
     // --reports: a DYN's spheres (on or off: ZDM flag 2) and the kept reports of its last apply,
@@ -2377,12 +2377,12 @@ int headlessMain(int argc, char** argv) {
 
         const PlayerState p = player.state();
         const dyn::Dyn& d = player.puppetDyn();
-        const core::Vec3 v = d.speed();
-        const core::Vec3 feet = feetOf();
-        const core::Mat4& cam = player.viewMatrix();
-        const core::Vec3 eye{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
-        const core::Mat4& pm = player.puppetMatrix();
-        const core::Vec3 s{pm.at(0, 1), pm.at(1, 1), pm.at(2, 1)};
+        const Gear::Vec3 v = d.speed();
+        const Gear::Vec3 feet = feetOf();
+        const Gear::Mat4& cam = player.viewMatrix();
+        const Gear::Vec3 eye{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
+        const Gear::Mat4& pm = player.puppetMatrix();
+        const Gear::Vec3 s{pm.at(0, 1), pm.at(1, 1), pm.at(2, 1)};
         const f32 span = dt * f32(frame > lastFrame ? frame - lastFrame : 1);
         const f32 mx = (feet.x - lastFeet.x) / span, my = (feet.y - lastFeet.y) / span;
 
@@ -2437,29 +2437,29 @@ int headlessMain(int argc, char** argv) {
                     if (!n) return "-";
                     if (n->type == act::Node::kBlend) {
                         const auto* b = static_cast<const act::NodeBlend*>(n);
-                        return core::format("B%.7g(%s,%s)", b->r,
+                        return Gear::format("B%.7g(%s,%s)", b->r,
                                             describe(n->children.size() > 0 ? n->children[0] : nullptr).c_str(),
                                             describe(n->children.size() > 1 ? n->children[1] : nullptr).c_str());
                     }
-                    if (n->type != act::Node::kAction) return core::format("T%u", n->type);
+                    if (n->type != act::Node::kAction) return Gear::format("T%u", n->type);
                     const auto* a = static_cast<const act::NodeAction*>(n);
-                    std::string s = core::format("A%d[%.7g", a->number == 0xFFFF ? -1 : int(a->number), a->ratio);
+                    std::string s = Gear::format("A%d[%.7g", a->number == 0xFFFF ? -1 : int(a->number), a->ratio);
                     if (const auto* item = static_cast<const act::NodeItem*>(a->currentItem())) {
                         auto& itemTree = const_cast<act::NodeItem*>(item)->itemTree;
-                        s += core::format(",%.7g,", itemTree.root ? itemTree.root->ratio : -1.0f);
+                        s += Gear::format(",%.7g,", itemTree.root ? itemTree.root->ratio : -1.0f);
                         for (u32 k = 0; k < 4; k++)
                             if (const act::TreeData::Variable* v = itemTree.variable(k))
-                                s += core::format("%s%.7g", k ? "/" : "", std::bit_cast<f32>(v->value[0]));
+                                s += Gear::format("%s%.7g", k ? "/" : "", std::bit_cast<f32>(v->value[0]));
                     }
                     return s + "]";
                 };
-                const core::Mat4 cp = skeleton->boneDrawn(0x9FD413BF);  // CamProp1
+                const Gear::Mat4 cp = skeleton->boneDrawn(0x9FD413BF);  // CamProp1
                 std::string leaves, branches;
                 for (const edge::Leaf& l : kit->tree().leaves)
-                    leaves += core::format("%s%08X:%.9g", leaves.empty() ? "" : ",",
+                    leaves += Gear::format("%s%08X:%.9g", leaves.empty() ? "" : ",",
                                            kit->kit() ? kit->kit()->trackListKey(l.animation) : 0, l.time);
                 for (const edge::Branch& b : kit->tree().branches)
-                    branches += core::format("%s%X:%X:%.9g", branches.empty() ? "" : ",", b.left, b.right, b.alpha);
+                    branches += Gear::format("%s%X:%X:%.9g", branches.empty() ? "" : ",", b.left, b.right, b.alpha);
                 std::printf(
                     "%6s anim act %d spd %.6f tree %s cam %.6f,%.6f,%.6f fwd %.6f,%.6f,%.6f leaves %s branches %s\n",
                     "", p.action, p.animSpeed, describe(kit->tree().root).c_str(), cp.at(0, 3), cp.at(1, 3),
@@ -2499,7 +2499,7 @@ int headlessMain(int argc, char** argv) {
             std::string voices;
             for (const snd::System::VoiceInfo& v : sound->voices(id))
                 if (!v.snapshot)
-                    voices += core::format(" %d mB (user %d) %s", v.level, v.userVolume, lib.nameOf(v.waveKey).c_str());
+                    voices += Gear::format(" %d mB (user %d) %s", v.level, v.userVolume, lib.nameOf(v.waveKey).c_str());
             std::printf("%6s breath low %d item %d playing %d p5 %.4f Stamina %u MC_State %u bump %d%s\n", "",
                         p.staminaLow ? 1 : 0, p.breathItem, id && sound->playing(id) ? 1 : 0,
                         sound->instanceParam(id, 5), sound->switchValue(0, 10), sound->switchValue(0, 7),
@@ -2541,7 +2541,7 @@ int headlessMain(int argc, char** argv) {
 
                 if (wk && wk->tree().root && wk->tree().root->type == act::Node::kAction) {
                     const auto* a = static_cast<const act::NodeAction*>(wk->tree().root);
-                    tree = core::format("A%d[%.4f]", a->number == 0xFFFF ? -1 : int(a->number), a->ratio);
+                    tree = Gear::format("A%d[%.4f]", a->number == 0xFFFF ? -1 : int(a->number), a->ratio);
                 }
 
                 int own = 0;
@@ -2550,19 +2550,19 @@ int headlessMain(int argc, char** argv) {
                         own = v->skinSkeleton() == ws ? 1 : v->skinSkeleton() ? 2 : own;
                 std::string moved = "-";
                 if (ws) {
-                    const std::vector<core::Mat4>& owners = ws->owners();
+                    const std::vector<Gear::Mat4>& owners = ws->owners();
                     const skl::Skeleton& sk = ws->skeleton();
                     f32 best = 0.0f;
 
                     for (size_t i = 0; i < owners.size() && i < sk.invBind().size(); i++) {
-                        const core::Mat4 bind = mth::invertAffine(sk.invBind()[i]);
+                        const Gear::Mat4 bind = mth::invertAffine(sk.invBind()[i]);
                         const f32 dx = owners[i].m[12] - bind.m[12], dy = owners[i].m[13] - bind.m[13],
                                   dz = owners[i].m[14] - bind.m[14];
                         const f32 d = std::sqrt(dx * dx + dy * dy + dz * dz) * 1000.0f;
 
                         if (d > best + 0.05f) {
                             best = d;
-                            moved = core::format("%s %.1f", sk.bones()[i].name.c_str(), d);
+                            moved = Gear::format("%s %.1f", sk.bones()[i].name.c_str(), d);
                         }
                     }
                 }
@@ -2582,21 +2582,21 @@ int headlessMain(int argc, char** argv) {
 
                 for (int i = 0; i < 4; i++) {
                     if (!p.weaponCartridges[i]) {
-                        shells += core::format(" %s -", kShell[i]);
+                        shells += Gear::format(" %s -", kShell[i]);
                         continue;
                     }
 
                     const obj::GameObject* c = obj::GameObject::from(p.weaponCartridges[i]);
                     f32 d = -1.0f;
                     if (ws) {
-                        const core::Mat4 b = wo->matrix * ws->boneDrawn(kShellBone[i]);
+                        const Gear::Mat4 b = wo->matrix * ws->boneDrawn(kShellBone[i]);
                         const f32 dx = c->matrix.m[12] - b.m[12], dy = c->matrix.m[13] - b.m[13],
                                   dz = c->matrix.m[14] - b.m[14];
 
                         d = std::sqrt(dx * dx + dy * dy + dz * dz) * 1000.0f;
                     }
 
-                    shells += core::format(" %s %d %.1f", kShell[i],
+                    shells += Gear::format(" %s %d %.1f", kShell[i],
                                            (c->control & obj::GameObject::kControlRender) ? 1 : 0, d);
                 }
 
@@ -2638,10 +2638,10 @@ int headlessMain(int argc, char** argv) {
             const std::vector<k3d::LightItem> items = player.lightItems();
             std::string lights;
             for (const k3d::LightItem& item : items)
-                lights += core::format("%s%.3f", lights.empty() ? "" : " ", item.multiplier);
+                lights += Gear::format("%s%.3f", lights.empty() ? "" : " ", item.multiplier);
             if (!items.empty()) {
                 const k3d::SceneLight& l = items.front().placed;
-                lights += core::format(" at %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f", l.position.x, l.position.y,
+                lights += Gear::format(" at %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f", l.position.x, l.position.y,
                                        l.position.z, l.direction.x, l.direction.y, l.direction.z);
             }
 
@@ -2691,7 +2691,7 @@ int headlessMain(int argc, char** argv) {
     std::vector<DoorState> lastDoors;
     auto doorName = [&](OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
     auto doorLine = [&](u32 f, const DoorState& d, const char* what) {
-        const core::Mat4& m = obj::GameObject::from(d.object)->matrix;
+        const Gear::Mat4& m = obj::GameObject::from(d.object)->matrix;
         std::printf(
             "%6u %7.3f door %s %s state %d angle %.4f progress %.4f dir %+.0f enabled %d flags %05X locks %d on %X "
             "sight %.5f,%.5f\n",
@@ -2706,7 +2706,7 @@ int headlessMain(int argc, char** argv) {
             for (const DoorState& b : lastDoors)
                 if (b.object == d.object) before = &b;
             if (!before) {
-                const core::Mat4& m = obj::GameObject::from(d.object)->matrix;
+                const Gear::Mat4& m = obj::GameObject::from(d.object)->matrix;
                 std::printf(
                     "%6u %7.3f door listed %s at %.3f,%.3f,%.3f sight %.4f,%.4f state %d enabled %d locks %d on %X\n",
                     f, f * dt, doorName(d.object).c_str(), m.at(0, 3), m.at(1, 3), m.at(2, 3), m.at(0, 1), m.at(1, 1),
@@ -2749,15 +2749,15 @@ int headlessMain(int argc, char** argv) {
     // a line whenever one's state or its object's position or sight changes (moving: every frame)
     struct CommodeSeen {
         CommodeState s;
-        core::Vec3 pos, sight;
+        Gear::Vec3 pos, sight;
     };
 
     std::vector<CommodeSeen> lastCommodes;
     auto commodesCheck = [&](u32 f) {
         for (const CommodeState& c : player.commodes()) {
-            core::Vec3 pos, sight;
+            Gear::Vec3 pos, sight;
             if (c.commode) {
-                const core::Mat4& m = obj::GameObject::from(c.commode)->matrix;
+                const Gear::Mat4& m = obj::GameObject::from(c.commode)->matrix;
                 pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
                 sight = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
             }
@@ -2788,7 +2788,7 @@ int headlessMain(int argc, char** argv) {
         for (const CommodeState& c : player.commodes()) {
             CommodeSeen seen{c, {}, {}};
             if (c.commode) {
-                const core::Mat4& m = obj::GameObject::from(c.commode)->matrix;
+                const Gear::Mat4& m = obj::GameObject::from(c.commode)->matrix;
                 seen.pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
                 seen.sight = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
             }
@@ -2805,9 +2805,9 @@ int headlessMain(int argc, char** argv) {
         for (const LootState& c : rows.loots) {
             const std::string name = c.object ? lib.nameOf(obj::GameObject::from(c.object)->key()) : std::string("-");
             if (lootFilter != "-" && name.find(lootFilter) == std::string::npos) continue;
-            core::Vec3 pos, sight;
+            Gear::Vec3 pos, sight;
             if (c.object) {
-                const core::Mat4& m = obj::GameObject::from(c.object)->matrix;
+                const Gear::Mat4& m = obj::GameObject::from(c.object)->matrix;
                 pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
                 sight = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
             }
@@ -2870,9 +2870,9 @@ int headlessMain(int argc, char** argv) {
         for (const PickupState& p : player.pickups()) {
             const std::string name = p.object ? lib.nameOf(obj::GameObject::from(p.object)->key()) : std::string("-");
             if (pickupFilter != "-" && name.find(pickupFilter) == std::string::npos) continue;
-            core::Vec3 pos, x;
+            Gear::Vec3 pos, x;
             if (p.object) {
-                const core::Mat4& m = obj::GameObject::from(p.object)->matrix;
+                const Gear::Mat4& m = obj::GameObject::from(p.object)->matrix;
                 pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
                 x = {m.at(0, 0), m.at(1, 0), m.at(2, 0)};
             }
@@ -2911,21 +2911,21 @@ int headlessMain(int argc, char** argv) {
             std::map<i32, std::string> maps;
             for (const RessourceState& r : entries) {
                 if (r.weapon) {
-                    weapons += core::format(" %d@%d", r.type, r.area);
+                    weapons += Gear::format(" %d@%d", r.type, r.area);
                     continue;
                 }
 
                 std::string& m = maps[r.mapId];
-                if (m.empty()) m = core::format("ressources map %d:", r.mapId);
-                m += core::format(" %d:%d@%d", r.type, r.qty, r.area);
+                if (m.empty()) m = Gear::format("ressources map %d:", r.mapId);
+                m += Gear::format(" %d:%d@%d", r.type, r.qty, r.area);
             }
 
             now.push_back(weapons);
             for (const auto& [id, text] : maps) now.push_back(text);
             std::string scanned = "ressources scanned:";
-            for (const i32 a : areas) scanned += core::format(" %d", a);
+            for (const i32 a : areas) scanned += Gear::format(" %d", a);
             now.push_back(scanned);
-            now.push_back(core::format("ressources place %d", place));
+            now.push_back(Gear::format("ressources place %d", place));
         }
 
         if (now != lastRess)
@@ -2972,7 +2972,7 @@ int headlessMain(int argc, char** argv) {
                    corpseHeadMaterial = visibleMaterial(s.corpseHead, 0),
                    corpseUpperMaterial = visibleMaterial(s.corpseUpper, 0),
                    corpseUpperCloth = visibleMaterial(s.corpseUpper, 1);
-        const core::Vec3 corpsePos = s.corpse ? s.corpse->posGet() : core::Vec3{};
+        const Gear::Vec3 corpsePos = s.corpse ? s.corpse->posGet() : Gear::Vec3{};
 
         // The first-person puppet's table links (bone hash/id=object:tint), its own skin picks and
         // what 0x1027A0C0 would colour its body parts with
@@ -2981,7 +2981,7 @@ int headlessMain(int argc, char** argv) {
             if (const auto* table = dynamic_cast<const tbl::Modifier*>(obj::GameObject::from(s.first)->modifier(7, 0)))
                 table->linksVisit([&](u32 channel, u32 id, const obj::GameObject& o) {
                     auto* v = dynamic_cast<const k3d::VisualModifier*>(o.modifier(3, 0));
-                    firstParts += core::format("%s%08X/%u=%s:%08X", firstParts.empty() ? "" : ",", channel, id,
+                    firstParts += Gear::format("%s%08X/%u=%s:%08X", firstParts.empty() ? "" : ",", channel, id,
                                                lib.nameOf(o.key()).c_str(), v ? v->item().instanceColor : 0u);
                 });
 
@@ -3050,7 +3050,7 @@ int headlessMain(int argc, char** argv) {
 
         const u32 slots = kLastWeaponAction - kFirstWeaponAction + 1;
         const std::string line =
-            core::format("weapon %s kit own %u/%u held %u/%u range arms %u/%u weapon %u/%u hand-ik %s",
+            Gear::format("weapon %s kit own %u/%u held %u/%u range arms %u/%u weapon %u/%u hand-ik %s",
                          weapon ? lib.nameOf(weapon->key()).c_str() : "-", own, slots, held, slots, armsOn, armsAll,
                          weaponOn, weaponAll,
                          !p.handIkRuns         ? "none"
@@ -3067,7 +3067,7 @@ int headlessMain(int argc, char** argv) {
         auto state = [&](const char* label, OBJ* object) {
             if (!object) return;
             const obj::GameObject* o = obj::GameObject::from(object);
-            const core::Vec3 p = object->posGet();
+            const Gear::Vec3 p = object->posGet();
             std::string sectors;
 
             for (u8 i = 0; i < o->sectors.count; ++i) sectors += (i ? "," : "") + std::to_string(o->sectors.sector[i]);
@@ -3096,7 +3096,7 @@ int headlessMain(int argc, char** argv) {
             // preview inserted, 0x631CF0's flag 0x10, isn't marked), its head and its backpack
             const obj::GameObject* c = obj::GameObject::from(s.cine);
             std::string classes;
-            for (const auto& m : c->modifiers()) classes += core::format("%s%u", classes.empty() ? "" : ",", m->type());
+            for (const auto& m : c->modifiers()) classes += Gear::format("%s%u", classes.empty() ? "" : ",", m->type());
             std::printf("%6u %7.3f cine %s control %08X modifiers %s head-id %d bag %s visible %d level %d\n", f,
                         f * dt, objName(s.cine).c_str(), c->control, classes.c_str(), s.cineHeadId,
                         objName(s.cineBag).c_str(), s.cineBagVisible ? 1 : 0, s.cineBagLevel);
@@ -3126,12 +3126,12 @@ int headlessMain(int argc, char** argv) {
         if (!zombieShown(z)) return;
 
         // (neck: the Neck bone in the body's space, X right, Y the sight, Z up: the pose its skeleton plays)
-        core::Vec3 neck;
+        Gear::Vec3 neck;
         if (z.puppet)
             if (auto* skl = static_cast<skl::Modifier*>(obj::GameObject::from(z.puppet)->modifier(skl::kComponent, 0)))
                 neck = [&] {
-                    const core::Mat4 m = skl->boneDrawn(0x8023796D);
-                    return core::Vec3{m.m[12], m.m[13], m.m[14]};
+                    const Gear::Mat4 m = skl->boneDrawn(0x8023796D);
+                    return Gear::Vec3{m.m[12], m.m[13], m.m[14]};
                 }();
         std::printf(
             "%6u %7.3f zombie %s st %d at %.4f,%.4f,%.4f sight %.5f,%.5f act %d node %d cat %d gt %.3f spd %.4f "
@@ -3146,16 +3146,16 @@ int headlessMain(int argc, char** argv) {
         if (lookRows && z.puppet) {
             // The Head bone's sight in the body's space (its owner matrix's Y row) and the target's
             // bearing from the body's sight, both about Z, left positive
-            core::Vec3 head{0, 1, 0};
+            Gear::Vec3 head{0, 1, 0};
             if (auto* skl =
                     static_cast<skl::Modifier*>(obj::GameObject::from(z.puppet)->modifier(skl::kComponent, 0))) {
-                const core::Mat4 h = skl->boneDrawn(0x07C159A2);
+                const Gear::Mat4 h = skl->boneDrawn(0x07C159A2);
                 head = {h.m[4], h.m[5], h.m[6]};
             }
 
             f32 bearing = 0;
             if (z.target) {
-                const core::Vec3 t = obj::GameObject::from(z.target)->posGet();
+                const Gear::Vec3 t = obj::GameObject::from(z.target)->posGet();
                 const f32 dx = t.x - z.position.x, dy = t.y - z.position.y;
                 bearing = std::atan2(z.sight.x * dy - z.sight.y * dx, z.sight.x * dx + z.sight.y * dy) * 57.29578f;
             }
@@ -3196,7 +3196,7 @@ int headlessMain(int argc, char** argv) {
             for (const ZombieState& z : now) {
                 applied += z.applied ? 1 : 0;
                 if (!zombieShown(z)) continue;
-                const core::Mat4& m = obj::GameObject::from(z.spawner)->matrix;
+                const Gear::Mat4& m = obj::GameObject::from(z.spawner)->matrix;
                 std::printf("%6u %7.3f spawner %s applies %d delay %.3f type %d at %.3f,%.3f,%.3f\n", f, f * dt,
                             objName(z.spawner).c_str(), z.applied ? 1 : 0, z.delay, z.zombieType, m.at(0, 3),
                             m.at(1, 3), m.at(2, 3));
@@ -3249,7 +3249,7 @@ int headlessMain(int argc, char** argv) {
                 // The body's components in their order (class ids: 69 AI, 15 action kit, 21 DYN, ...)
                 std::string mdf;
                 for (const auto& m : obj::GameObject::from(z.puppet)->modifiers())
-                    mdf += core::format("%s%u", mdf.empty() ? "" : " ", m->type());
+                    mdf += Gear::format("%s%u", mdf.empty() ? "" : " ", m->type());
                 std::printf("%6u %7.3f spawner %s body components %s\n", f, f * dt, objName(z.spawner).c_str(),
                             mdf.c_str());
             }
@@ -3323,7 +3323,7 @@ int headlessMain(int argc, char** argv) {
             const snd::SoundWorld::LayerReport& r = now[i];
             std::string what;
             if (r.state == 2)
-                what = core::format("bind %s %s|%s p %.4f open %.3f vol %d/%d", r.bind.c_str(), r.side0.c_str(),
+                what = Gear::format("bind %s %s|%s p %.4f open %.3f vol %d/%d", r.bind.c_str(), r.side0.c_str(),
                                     r.side1.c_str(), r.progression, r.open, r.volume0, r.volume1);
             else if (r.state == 1)
                 what = "area " + r.area;
@@ -3393,7 +3393,7 @@ int headlessMain(int argc, char** argv) {
                         b.speed, b.life, b.order);
 
             // A thrown item's launch velocity (the guns' is zero: no line)
-            const core::Vec3 v = b.velocity;
+            const Gear::Vec3 v = b.velocity;
             if (b.kind == 0 && (v.x != 0.0f || v.y != 0.0f || v.z != 0.0f))
                 std::printf("%6u %7.3f bullet velocity %.4f,%.4f,%.4f |v| %.4f\n", f, f * dt, v.x, v.y, v.z,
                             std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z));
@@ -3414,11 +3414,11 @@ int headlessMain(int argc, char** argv) {
     auto probesCheck = [&](u32 f) {
         for (const Probe& pr : probes) {
             if (pr.frame != f) continue;
-            core::Vec3 o = pr.origin, d = pr.delta;
+            Gear::Vec3 o = pr.origin, d = pr.delta;
             if (pr.eye) {
-                const core::Mat4& cam = player.viewMatrix();
+                const Gear::Mat4& cam = player.viewMatrix();
                 o = {cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
-                d = core::Vec3{cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)} * pr.length;
+                d = Gear::Vec3{cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)} * pr.length;
             }
 
             physics::Interface& phys = player.physics();
@@ -3524,12 +3524,12 @@ int headlessMain(int argc, char** argv) {
                     if (e.object) {
                         ++effectCount;
                         if (e.objectSerial) effectIds[e.objectSerial] = effectCount;
-                        cam = core::format("fx%u %s", effectCount, lib.nameOf(e.templateKey).c_str());
+                        cam = Gear::format("fx%u %s", effectCount, lib.nameOf(e.templateKey).c_str());
                     }
 
                     std::printf("%6u %7.3f gore blood %s, arms %s, weapon %s, reads left %d\n", f, f * dt, cam.c_str(),
-                                e.count < 0 ? "none" : core::format("on (%d entries)", e.count).c_str(),
-                                e.material < 0 ? "none" : core::format("on (%d levels)", e.material).c_str(), e.to);
+                                e.count < 0 ? "none" : Gear::format("on (%d entries)", e.count).c_str(),
+                                e.material < 0 ? "none" : Gear::format("on (%d levels)", e.material).c_str(), e.to);
                     break;
                 }
                 case GoreEvent::kBloodCamera:
@@ -3539,8 +3539,8 @@ int headlessMain(int argc, char** argv) {
                 case GoreEvent::kBloodState:
                     std::printf("%6u %7.3f gore blood arms opacity %.4f, reads left %d -> %d%s%s\n", f, f * dt, e.alpha,
                                 e.from, e.to,
-                                e.count < 0 ? "" : core::format(", arms off (%d entries)", e.count).c_str(),
-                                e.material < 0 ? "" : core::format(", weapon off (%d levels)", e.material).c_str());
+                                e.count < 0 ? "" : Gear::format(", arms off (%d entries)", e.count).c_str(),
+                                e.material < 0 ? "" : Gear::format(", weapon off (%d levels)", e.material).c_str());
 
                     break;
                 case GoreEvent::kWound:
@@ -3595,11 +3595,11 @@ int headlessMain(int argc, char** argv) {
             std::string text;
 
             for (i32 i = 0; i < n; ++i)
-                text += core::format("%6u debug text %.2f,%.2f %08X %s\n", frame, lines[i].x, lines[i].y, lines[i].argb,
+                text += Gear::format("%6u debug text %.2f,%.2f %08X %s\n", frame, lines[i].x, lines[i].y, lines[i].argb,
                                      lines[i].text);
             std::string key;
             for (i32 i = 0; i < n; ++i)
-                key += core::format("%.2f,%.2f %08X %s\n", lines[i].x, lines[i].y, lines[i].argb, lines[i].text);
+                key += Gear::format("%.2f,%.2f %08X %s\n", lines[i].x, lines[i].y, lines[i].argb, lines[i].text);
             if (key != previous) {
                 if (n == 0) std::printf("%6u debug text (none)\n", frame);
                 std::printf("%s", text.c_str());
@@ -3663,7 +3663,7 @@ int headlessMain(int argc, char** argv) {
                 if (z.ragdollAsleepMask == z.ragdollCountedMask) ++sleeping;
             }
 
-            key = core::format("%u/%u;", awake, cap) + key;
+            key = Gear::format("%u/%u;", awake, cap) + key;
             static std::string lastSlots;
             if (frame % u32(std::max(1, every)) == 0 || key != lastSlots)
                 std::printf("%6u %7.3f slots awake %u/%u asleep-ragdolls %u%s\n", frame, frame * dt, awake, cap,
@@ -3758,7 +3758,7 @@ int headlessMain(int argc, char** argv) {
                                   sound->switchValue(sound->owner(id), 4), sound->gameParam(10), sound->gameParam(11));
                     soundStartLines.emplace_back(id, tail);
                 }
-            const core::Mat4& cam = player.viewMatrix();
+            const Gear::Mat4& cam = player.viewMatrix();
             const snd::Listener listener{
                 {cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)}, {cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)}, {0, 0, 1}};
             if (rows && soundProbeKey && (frame - 1) % soundProbeEvery == 0) {
@@ -3986,7 +3986,7 @@ int headlessMain(int argc, char** argv) {
             std::printf("%6u %7.3f sound voices: %zu instances\n", frame, frame * dt, live.size());
             for (const snd::System::InstanceId id : live) {
                 std::string where = "2D";
-                if (const auto at = sound->positionOf(id)) where = core::format("%.1f,%.1f,%.1f", at->x, at->y, at->z);
+                if (const auto at = sound->positionOf(id)) where = Gear::format("%.1f,%.1f,%.1f", at->x, at->y, at->z);
                 std::printf("%6u %7.3f   instance %u %s @ %s owner %llx\n", frame, frame * dt, id,
                             sound->describe(id).c_str(), where.c_str(),
                             static_cast<unsigned long long>(sound->owner(id)));
@@ -4145,7 +4145,7 @@ int headlessMain(int argc, char** argv) {
                         const auto& states = g->generator()->states();
                         for (u32 i = 0; i < states.size(); i++)
                             subs +=
-                                core::format(" %u:%u/%.4f/%d", g->generator()->id(i), g->generator()->on(i) ? 1u : 0u,
+                                Gear::format(" %u:%u/%.4f/%d", g->generator()->id(i), g->generator()->on(i) ? 1u : 0u,
                                              states[i].rate, states[i].spawnedPerSecond);
                         std::printf("%6u %7.3f splashes gen %s registered %d%s\n", frame, frame * dt,
                                     lib.nameOf(o->key()).c_str(), int(g->registered()), subs.c_str());
@@ -4189,13 +4189,13 @@ int headlessMain(int argc, char** argv) {
 
                     // "copies": the animals' corpses (the death actions 0x32 to 0x35 playing on a copy)
                     if (faunaFilter == "copies" && !(node && node->number >= 0x32 && node->number <= 0x35)) continue;
-                    const core::Vec3 position = object->posGet();
+                    const Gear::Vec3 position = object->posGet();
                     const auto* sounds = kit->signals().list(2000);
-                    core::Vec3 body = position;  // the body bone's world position, 0xDED10611 (GPE_Raven::die)
+                    Gear::Vec3 body = position;  // the body bone's world position, 0xDED10611 (GPE_Raven::die)
 
                     if (auto* skeleton = dynamic_cast<skl::Modifier*>(object->modifier(skl::kComponent, 0));
                         skeleton && skeleton->skeleton().find(0xDED10611u) != -1) {
-                        const core::Mat4 world = object->matrix * skeleton->boneDrawn(0xDED10611u);
+                        const Gear::Mat4 world = object->matrix * skeleton->boneDrawn(0xDED10611u);
                         body = {world.at(0, 3), world.at(1, 3), world.at(2, 3)};
                     }
 
@@ -4221,7 +4221,7 @@ int headlessMain(int argc, char** argv) {
                     }
 
                     if (!listed) continue;
-                    const core::Vec3 position = object->posGet();
+                    const Gear::Vec3 position = object->posGet();
                     std::printf("%6u %7.3f object-state %s copy %d applied %d rendered %d at %.4f,%.4f,%.4f\n", frame,
                                 frame * dt, name.c_str(), int(object->duplicated),
                                 int((object->control & obj::GameObject::kControlApplied) != 0),
@@ -4236,7 +4236,7 @@ int headlessMain(int argc, char** argv) {
                                     object->hierarchyLocal.at(0, 3), object->hierarchyLocal.at(1, 3),
                                     object->hierarchyLocal.at(2, 3));
                     if (objectMatrix) {
-                        const core::Vec3 x = object->xAxisGet(), sight = object->sightGet(), up = object->bankingGet();
+                        const Gear::Vec3 x = object->xAxisGet(), sight = object->sightGet(), up = object->bankingGet();
                         std::printf(
                             "%6u %7.3f object-matrix %s x %.5f,%.5f,%.5f sight %.5f,%.5f,%.5f up %.5f,%.5f,%.5f\n",
                             frame, frame * dt, name.c_str(), x.x, x.y, x.z, sight.x, sight.y, sight.z, up.x, up.y,
@@ -4249,7 +4249,7 @@ int headlessMain(int argc, char** argv) {
                         std::string where;
                         for (u8 i = 0; i < object->sectors.count; i++)
                             where +=
-                                core::format("%s%u%s", i ? " " : "", object->sectors.sector[i],
+                                Gear::format("%s%u%s", i ? " " : "", object->sectors.sector[i],
                                              player.objects().sectorInactive(object->sectors.sector[i]) ? "-" : "+");
                         std::printf("%6u %7.3f object-activity %s keep-active %d inactive %d sectors [%s]\n", frame,
                                     frame * dt, name.c_str(), int((object->control & 0x40000u) != 0),
@@ -4265,9 +4265,9 @@ int headlessMain(int argc, char** argv) {
                     if (objectTransform) {
                         f32 lengths[3];
                         for (int axis = 0; axis < 3; ++axis) {
-                            const core::Vec3 v{object->matrix.at(0, axis), object->matrix.at(1, axis),
+                            const Gear::Vec3 v{object->matrix.at(0, axis), object->matrix.at(1, axis),
                                                object->matrix.at(2, axis)};
-                            lengths[axis] = core::length(v);
+                            lengths[axis] = Gear::length(v);
                         }
 
                         std::printf("%6u %7.3f object-transform %s lengths %.6f,%.6f,%.6f\n", frame, frame * dt,
@@ -4299,7 +4299,7 @@ int headlessMain(int argc, char** argv) {
                         const auto* visual = dynamic_cast<const k3d::VisualModifier*>(modifier.get());
                         if (!visual || !visual->itemShown()) continue;
                         const k3d::VisualItem item = visual->item();
-                        const core::Mat4& matrix = item.skinned ? item.skinTransform : item.transform;
+                        const Gear::Mat4& matrix = item.skinned ? item.skinTransform : item.transform;
                         std::printf("%6u %7.3f mounted visual %08X skinned %d at %.3f,%.3f,%.3f\n", frame, frame * dt,
                                     object->saveKeyGet(), item.skinned, matrix.at(0, 3), matrix.at(1, 3),
                                     matrix.at(2, 3));
@@ -4410,7 +4410,7 @@ int headlessMain(int argc, char** argv) {
                         const obj::GameObject* g = obj::GameObject::from(h);
                         std::string w = (g->flags & 0x10000u) ? "inactive [" : "active [";
                         for (u8 i = 0; i < g->sectors.count; i++)
-                            w += core::format("%s%u", i ? " " : "", g->sectors.sector[i]);
+                            w += Gear::format("%s%u", i ? " " : "", g->sectors.sector[i]);
 
                         return w + "]";
                     };
@@ -4630,8 +4630,8 @@ int headlessMain(int argc, char** argv) {
             for (const Teleport& t : teleports)
                 if (frame == u32(std::lround(t.start / dt))) {
                     const f32 c = std::cos(t.yaw * 0.017453292f), sn = std::sin(t.yaw * 0.017453292f);
-                    core::Mat4 m = core::Mat4::identity();
-                    const core::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
+                    Gear::Mat4 m = Gear::Mat4::identity();
+                    const Gear::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
 
                     for (int col = 0; col < 3; col++) {
                         m.at(0, col) = axes[col].x;
@@ -4646,8 +4646,8 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u %7.3f teleport %.3f,%.3f,%.3f yaw %.1f\n", frame, frame * dt, t.x, t.y, t.z,
                                 t.yaw);
                 }
-            core::perf::frameBegin();
-            const auto frameStart = core::perf::Clock::now();
+            Gear::perf::frameBegin();
+            const auto frameStart = Gear::perf::Clock::now();
             f32 frameDt = dt;
             if (jitterSeed && frame >= jitterFirst && frame <= jitterLast) {
                 // xorshift32: one draw a frame between the switch's two times
@@ -4658,8 +4658,8 @@ int headlessMain(int argc, char** argv) {
             }
 
             player.frame(frameDt, step.input);
-            core::perf::frameEnd(
-                std::chrono::duration<double, std::milli>(core::perf::Clock::now() - frameStart).count());
+            Gear::perf::frameEnd(
+                std::chrono::duration<double, std::milli>(Gear::perf::Clock::now() - frameStart).count());
             frame++;
             afterFrame(frame, true);
         }

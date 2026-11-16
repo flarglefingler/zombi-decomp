@@ -5,7 +5,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace core {
+namespace Gear {
 
 enum class LogLevel { Info, Warn, Error };
 
@@ -29,8 +29,8 @@ struct DebugTraces {
 
 const DebugTraces& debugTraces();
 
-}  // namespace core
+}  // namespace Gear
 
-#define LOG_INFO(...) ::core::log(::core::LogLevel::Info, __VA_ARGS__)
-#define LOG_WARN(...) ::core::log(::core::LogLevel::Warn, __VA_ARGS__)
-#define LOG_ERROR(...) ::core::log(::core::LogLevel::Error, __VA_ARGS__)
+#define LOG_INFO(...) ::Gear::log(::Gear::LogLevel::Info, __VA_ARGS__)
+#define LOG_WARN(...) ::Gear::log(::Gear::LogLevel::Warn, __VA_ARGS__)
+#define LOG_ERROR(...) ::Gear::log(::Gear::LogLevel::Error, __VA_ARGS__)

@@ -86,7 +86,7 @@ public:
 
     // 0x602340 / 0x600E50: the actor's previous sector list is replaced after the spatial
     // query, with each old sector lowered and each new one and its active links raised.
-    u32 sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 previousCount);
+    u32 sectorUpdateApply(Gear::Vec3 point, u32 max, u32* previous, u32 previousCount);
     bool sectorInactive(u16 sector) const { return sector >= activeSectors_.size() || activeSectors_[sector] == 0; }
 
     // 0x602FE0's sector test: an object with control flag 0x40000 (active whatever its sectors), in
@@ -134,7 +134,7 @@ public:
     // An object loaded into the world from its .obj: its AI instances are created and
     // initialised. `world`: its world matrix (a hierarchy's child's is its father's composed with
     // its own), else the file's. Null (logged) if it can't be read.
-    obj::GameObject* load(u32 key, const core::Mat4* world = nullptr);
+    obj::GameObject* load(u32 key, const Gear::Mat4* world = nullptr);
 
     // The level's objects with a gamecode instance whose class the gamecode registered, loaded
     // into the world. [I] The game's world runs every object of its worlds; the level's others are
@@ -386,7 +386,7 @@ public:
     // the particle systems' steps, 0x538420; the material animations' layers, 0x529FF0 -> 0x52A470),
     // once a frame after the flush, with the frame's dt; first the render list's material-animation
     // messages the frame posted (0xB60CF0 at the render's start, K3D/MaterialAnimation/material_anim_commands.h).
-    void renderUpdate(f32 dt, core::Vec3 viewBackward);
+    void renderUpdate(f32 dt, Gear::Vec3 viewBackward);
 
     // The render list the MATANIM natives post to (K3D/MaterialAnimation/material_anim_commands.h)
     k3d::MatAnimCommands& matAnimCommands() { return matAnimCommands_; }
@@ -442,7 +442,7 @@ private:
     // An object read into the world: at `world` (else its file's matrix), `prepare` run on it, placed,
     // added, its modifiers entering the world and initialised.
     // `deferInit`: added for the level load's init walk instead (levelLoadBegin).
-    obj::GameObject* enter(std::unique_ptr<obj::GameObject> o, const core::Mat4* world,
+    obj::GameObject* enter(std::unique_ptr<obj::GameObject> o, const Gear::Mat4* world,
                            const std::function<void(obj::GameObject&)>& prepare = {}, bool deferInit = false);
 
     // The object's init (0x632250's part here): its modifiers', its rendered bit, its first changes.
@@ -471,7 +471,7 @@ private:
     // A hierarchy child's matrix in its father's (a level object not run by the world follows its father as the
     // scene's draw does): the father's own, or his father's by the scene's file hierarchy; none for a loop or a
     // missing father. Kept for the call placements() is making (hierarchySlots_)
-    std::optional<core::Mat4> hierarchyWorld(const k3d::SceneAiObject& child) const;
+    std::optional<Gear::Mat4> hierarchyWorld(const k3d::SceneAiObject& child) const;
     friend class ObjectsCheck;
 
     const big::Library& library_;
@@ -516,14 +516,14 @@ private:
     struct HierarchySlot {
         u32 stamp = 0;
         bool visiting = false;
-        std::optional<core::Mat4> world;
+        std::optional<Gear::Mat4> world;
     };
 
     mutable std::vector<HierarchySlot> hierarchySlots_;
     mutable u32 hierarchyStamp_ = 0;
     struct ChildPlacement {
         bool valid = false;
-        core::Mat4 world;
+        Gear::Mat4 world;
         k3d::SectorList sectors;
     };
 

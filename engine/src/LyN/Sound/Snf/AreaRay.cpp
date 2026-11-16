@@ -36,15 +36,15 @@ mth::TrMatrix fieldFrame(const SoundField& field) {
     return frame;
 }
 
-core::Vec3 fieldToWorld(const SoundWorld::Field& f, core::Vec3 point) { return mth::mulPoint(f.matrix, point); }
+Gear::Vec3 fieldToWorld(const SoundWorld::Field& f, Gear::Vec3 point) { return mth::mulPoint(f.matrix, point); }
 
-core::Vec3 worldToField(const SoundWorld::Field& f, core::Vec3 point) { return mth::mulPoint(f.inverse, point); }
+Gear::Vec3 worldToField(const SoundWorld::Field& f, Gear::Vec3 point) { return mth::mulPoint(f.inverse, point); }
 
 namespace {
 
 // 0x7A6370: the field's cast through its mesh, with its cached triangle (+0x2DC distance, +0x2E0 element, +0x2E4
 // triangle: what the record started with; a hit leaves its own there, a miss none)
-std::optional<AreaRay> cast(const SoundWorld::Field& f, core::Vec3 origin) {
+std::optional<AreaRay> cast(const SoundWorld::Field& f, Gear::Vec3 origin) {
     if (!f.mesh) return std::nullopt;
 
     // 0x63D130: a record for the vector (0, 0, -depth) the field keeps at +0x274 (0x7A48D0: the file's ray depth,
@@ -80,10 +80,10 @@ std::optional<AreaRay> cast(const SoundWorld::Field& f, core::Vec3 origin) {
 
 }  // namespace
 
-std::optional<AreaRay> castFromField(const SoundWorld::Field& f, core::Vec3 point) {
+std::optional<AreaRay> castFromField(const SoundWorld::Field& f, Gear::Vec3 point) {
     return cast(f, fieldToWorld(f, point));
 }
 
-std::optional<AreaRay> castFromWorld(const SoundWorld::Field& f, core::Vec3 point) { return cast(f, point); }
+std::optional<AreaRay> castFromWorld(const SoundWorld::Field& f, Gear::Vec3 point) { return cast(f, point); }
 
 }  // namespace snd

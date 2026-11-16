@@ -69,7 +69,7 @@ struct System::SetPlay {
 
     // 0x5D5CE0, each update: +0x78 = (position - last position) / frame time, 0 on the first update (flag 0x2000000);
     // +0x6C the last position. The position is the set instance's (+0x3C): the probe's perceived point when it has one.
-    core::Vec3 velocity, lastPosition;
+    Gear::Vec3 velocity, lastPosition;
     bool hasLastPosition = false;
 
     // The bus's low-pass insert (group insert type 1, 0x5F52A0's last step) as last applied, for tools: the cutoff before

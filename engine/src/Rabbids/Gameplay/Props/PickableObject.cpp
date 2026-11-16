@@ -170,7 +170,7 @@ bool PickableObject::use() {
 
     // (the map items 0x1C3..0x1C8: the objectives' notice 0x102E1280(0x21): [I] not mirrored)
     if (inv && inv->fits(m_Pickable_InventoryType, m_Pickable_CapacityCount)) {
-        core::Mat4 m = core::Mat4::identity();
+        Gear::Mat4 m = Gear::Mat4::identity();
         object->matrixGetM44(&m);  // vt+0x3C
         inv->add(m_Pickable_InventoryType, m, m_Pickable_CapacityCount, m_Pickable_CapacityMax, true);
         destroy();
@@ -269,12 +269,12 @@ void PickableObject::offsetApply() {
     // before any use: not made). With m_Pickable_Offset's translation (+0x488) not zero: the object
     // moved by it, then its matrix's three axes those of the offset (0x10300440: the rows copied,
     // their fourth words 0, the last 1)
-    core::Mat4 m;
+    Gear::Mat4 m;
     if ((std::bit_cast<u32>(m_Pickable_Offset.m[12]) | std::bit_cast<u32>(m_Pickable_Offset.m[13]) |
          std::bit_cast<u32>(m_Pickable_Offset.m[14])) &
         0x7FFFFFFFu) {
-        const core::Vec3 p = object->posGet();  // vt+0x18
-        const core::Vec3 to{m_Pickable_Offset.m[12] + p.x, m_Pickable_Offset.m[13] + p.y,
+        const Gear::Vec3 p = object->posGet();  // vt+0x18
+        const Gear::Vec3 to{m_Pickable_Offset.m[12] + p.x, m_Pickable_Offset.m[13] + p.y,
                             m_Pickable_Offset.m[14] + p.z};
         object->posSet(&to);         // vt+0x1C
         object->matrixGetM44(&m);    // vt+0x3C

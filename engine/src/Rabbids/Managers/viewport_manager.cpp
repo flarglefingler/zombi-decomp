@@ -106,8 +106,8 @@ void ViewportManager::frameEnd() {
         if (!p || (p->kind() != 2 && i != 2)) continue;
 
         // Its vt+0xF0: the first-person puppet's cached head frame's position (+0x708)
-        const core::Mat4& h = p->headFrameCached();
-        const core::Vec3 pos{h.m[12], h.m[13], h.m[14]};
+        const Gear::Mat4& h = p->headFrameCached();
+        const Gear::Vec3 pos{h.m[12], h.m[13], h.m[14]};
         g_slib_ai->listenerPositionSet(i, &pos);  // vt+0x110
     }
 }
@@ -131,15 +131,15 @@ u32 ViewportManager::cameraKinds(const CAM_BaseCamera* camera) const {
 namespace {
 // 0x102E07D0/0x102E0890 assemble the source frame from CAM_ViewHorizonGet,
 // CAM_ViewSightGet, CAM_ViewBankingGet and CAM_ViewPosGet, in that order.
-core::Mat4 currentViewFrame() {
+Gear::Mat4 currentViewFrame() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    core::Vec3 horizon, sight, banking, position;
+    Gear::Vec3 horizon, sight, banking, position;
     ai.CAM_ViewHorizonGet(0, &horizon);
     ai.CAM_ViewSightGet(0, &sight);
     ai.CAM_ViewBankingGet(0, &banking);
     ai.CAM_ViewPosGet(0, &position);
-    core::Mat4 frame;
-    const core::Vec3 columns[] = {horizon, sight, banking, position};
+    Gear::Mat4 frame;
+    const Gear::Vec3 columns[] = {horizon, sight, banking, position};
     for (int c = 0; c < 4; c++) {
         frame.at(0, c) = columns[c].x;
         frame.at(1, c) = columns[c].y;

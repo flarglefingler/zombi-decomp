@@ -8,7 +8,7 @@
 namespace rabbids {
 
 namespace {
-constexpr core::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
+constexpr Gear::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
 
 // A part's object: its reference's (m_obj: +4 the object when +8 > 0), the world's object of it
 OBJ* partObject(u32 key) { return key ? g_ai_EngineInterface->levelObjectGet(key) : nullptr; }
@@ -67,21 +67,21 @@ void AI_InteractiveObjectCallback::partSet(i32 i, f32 ratio) {
     if (!o) return;
     const f32 v = p.value * ratio;
     const f32 angle = v * 3.1415927f * 0.0055555557f;
-    const core::Vec3 banking = o->bankingGet();  // vt+0x34
+    const Gear::Vec3 banking = o->bankingGet();  // vt+0x34
 
     switch (p.type) {
         case 0: {
-            const core::Vec3 s = rotateCW(p.initSight, angle, p.initX);
+            const Gear::Vec3 s = rotateCW(p.initSight, angle, p.initX);
             o->sightBankingSet(&s, &kUp);  // vt+0x30
             return;
         }
         case 1: {
-            const core::Vec3 x = rotateCW(p.initX, angle, p.initSight);
+            const Gear::Vec3 x = rotateCW(p.initX, angle, p.initSight);
             o->xAxisBankingSet(&x, &kUp);  // vt+0x28
             return;
         }
         case 2: {
-            const core::Vec3 s = rotateCW(p.initSight, angle, banking);
+            const Gear::Vec3 s = rotateCW(p.initSight, angle, banking);
             o->sightBankingSet(&s, &kUp);
             return;
         }
@@ -89,8 +89,8 @@ void AI_InteractiveObjectCallback::partSet(i32 i, f32 ratio) {
         case 4:
         case 5: {
             // Moved along the kept X axis, sight, or the current banking
-            const core::Vec3 d = p.type == 3 ? p.initX : p.type == 4 ? p.initSight : banking;
-            const core::Vec3 to{v * d.x + p.initPosition.x, v * d.y + p.initPosition.y, v * d.z + p.initPosition.z};
+            const Gear::Vec3 d = p.type == 3 ? p.initX : p.type == 4 ? p.initSight : banking;
+            const Gear::Vec3 to{v * d.x + p.initPosition.x, v * d.y + p.initPosition.y, v * d.z + p.initPosition.z};
             o->posSet(&to);  // vt+0x1C
 
             return;

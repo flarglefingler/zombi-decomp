@@ -118,13 +118,13 @@ bool PlayableActor::thirdPerson() const {
     return puppet_ && puppet()->puppetOfKind(2) != nullptr;
 }
 
-core::Mat4 PlayableActor::flashLightFrame() const {
+Gear::Mat4 PlayableActor::flashLightFrame() const {
     // The frame the torch follows: the actor's puppet's (vt+0x94(0): the puppet itself) head as
     // its frame cached it (vt+0xF4): the first person's CamProp1 (+0x6D8, after-apply), the third
     // person's Head (+0x668, 0x1007EEA0, the object pass's end); without a puppet the camera
     // object's matrix (FUN_100DF330(4) -> vt+0x54 -> vt+0x3C) [I: taken as the actor's camera],
     // else the actor's.
-    core::Mat4 m;
+    Gear::Mat4 m;
     if (puppet_)
         if (const auto* p = dynamic_cast<const HumanPuppet*>(puppet()->puppetOfKind(0))) return p->headFrameCached();
     if (camera_ && camera_->object)
@@ -142,15 +142,15 @@ void PlayableActor::flashLightUpdate(f32 dt) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (flashLight_) {
         flashLight_->controlRenderSet(true);  // vt+0x74(1), every frame
-        core::Mat4 m;                           // (0x1000C8C0: the identity)
+        Gear::Mat4 m;                           // (0x1000C8C0: the identity)
         if (!overrideMatrix_) {
             const int view = thirdPerson() ? 1 : 0;
-            const core::Vec3 off = offsetPos_[view], rot = offsetRotations_[view];
+            const Gear::Vec3 off = offsetPos_[view], rot = offsetRotations_[view];
             const f32 blend = blendCoef_[view];
-            core::Mat4 current;
+            Gear::Mat4 current;
 
             flashLight_->matrixGetM44(&current);  // vt+0x3C
-            core::Mat4 r = flashLightFrame();
+            Gear::Mat4 r = flashLightFrame();
 
             // The offset along the frame's axes, added to its position
             const f32 wx = r.m[4] * off.y + r.m[0] * off.x + r.m[8] * off.z;

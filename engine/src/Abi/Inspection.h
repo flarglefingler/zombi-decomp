@@ -151,7 +151,7 @@ struct PlayerState {
     // The last capsule sweep of the weapon in use or the front kick (when they swept this frame):
     // its axis, radius, half-length, centre, direction and length, and how many hits it had
     bool sweep = false;
-    core::Vec3 sweepAxis, sweepCentre, sweepDirection;
+    Gear::Vec3 sweepAxis, sweepCentre, sweepDirection;
     f32 sweepRadius = 0, sweepHalfLength = 0, sweepLength = 0;
     i32 sweepHits = 0;
 };
@@ -165,7 +165,7 @@ struct DebugTextLineReport {
 
 // A stimulus a weapon's shot emitted (0x10295490's call; the interest manager isn't mirrored).
 struct StimulusInfo {
-    core::Vec3 position;
+    Gear::Vec3 position;
     i32 type = 0;
     f32 timer = 0, radius = 0;
     i32 priority = 0;
@@ -178,9 +178,9 @@ struct ShotRecordInfo {
     i32 kind = 0, part = -1;   // a body part's (its flags' bits 1-2 and from 3), −1 an environment's
     bool one = false;          // its flags' bit 0 (a body part's)
     i32 material = 0;          // (an environment's sign-extended)
-    core::Vec3 position;       // the hit (an environment's), the offset from its body (a press's body
+    Gear::Vec3 position;       // the hit (an environment's), the offset from its body (a press's body
                                // part), the body's position plus it (a shot's record)
-    core::Vec3 normal;
+    Gear::Vec3 normal;
     i32 order = 0;
     f32 distance = 0;          // a shot's record's, from the weapon's object
 };
@@ -188,7 +188,7 @@ struct ShotRecordInfo {
 struct ShotInfo {
     OBJ* weapon = nullptr;
     bool shot = false;  // false: the press; true: its shot's records
-    core::Vec3 origin, aim, aimPoint, dir;
+    Gear::Vec3 origin, aim, aimPoint, dir;
     f32 angle = 0, tilt = 0, roll = 0;
     i32 rayHits = 0;
     f32 criticalBonus = 0;
@@ -201,11 +201,11 @@ struct ShotInfo {
 struct BulletInfo {
     i32 kind = 0;              // 0 launched, 1 impact, 2 the arrow's in-flight sample
     OBJ* object = nullptr;  // the bullet
-    core::Vec3 position;
-    core::Vec3 dir;            // the flight's direction
+    Gear::Vec3 position;
+    Gear::Vec3 dir;            // the flight's direction
     f32 speed = 0, life = 0;
     i32 order = 0;             // the record's order
-    core::Vec3 velocity;       // a weapon launch's velocity (+0x138: a thrown item's; zero for the guns)
+    Gear::Vec3 velocity;       // a weapon launch's velocity (+0x138: a thrown item's; zero for the guns)
 };
 
 // A paf as it was sent (docs/gameplay/melee.md 5.2), for the headless mode's lines.
@@ -214,10 +214,10 @@ struct PafInfo {
     OBJ* sender = nullptr;  // the sender entity's object (none: null)
     u32 type = 0;
     f32 damage = 0, impulse = 0;
-    core::Vec3 pos, dir;
+    Gear::Vec3 pos, dir;
     i32 weaponType = 0;
     u16 partFlags = 0;         // its first body-part record's flags (bits 1-2 the kind, from 3 the part)
-    core::Vec3 partNormal;
+    Gear::Vec3 partNormal;
     u32 partMaterial = 0;
 };
 
@@ -259,7 +259,7 @@ struct GoreEvent {
     OBJ* owner = nullptr;    // spawn: the puppet's object that spawned it; cut: the puppet's object
     u32 templateKey = 0;        // spawn, impact: its template (.obj; 0 none)
     u32 bone = 0;               // spawn: the bone it's linked to (0 none); cut: the part
-    core::Vec3 position, axisX, axisY, axisZ;  // spawn, impact: its matrix (an impact's: its position)
+    Gear::Vec3 position, axisX, axisY, axisZ;  // spawn, impact: its matrix (an impact's: its position)
     i32 from = 0, to = 0;       // state: the change
 
     // projector: its handle and the description's full size, roll, near and far planes and alpha;
@@ -336,7 +336,7 @@ struct LootState {
 struct LootCallbackState {
     OBJ* object = nullptr;
     i32 enterSaved = -1, exitSaved = -1;
-    core::Vec3 enterPoint{}, exitPoint{};
+    Gear::Vec3 enterPoint{}, exitPoint{};
 };
 
 // A pickup (rabbids::PickableObject, docs/gameplay/inventory.md 7), for ZOMBI --headless --pickups: its
@@ -387,7 +387,7 @@ struct ZombieState {
     OBJ* puppet = nullptr; // its body (an outfit's copy with the fixed part's modifiers)
     bool actorApplies = false, puppetApplies = false;
     i32 actorRank = 0, puppetRank = 0;  // OBJ_ApplyRankGet
-    core::Vec3 position, sight;         // the puppet's
+    Gear::Vec3 position, sight;         // the puppet's
     f32 health = 0, maxHealth = 0;
     bool registered = false;  // with the enemy manager
     i32 speedCategory = 0;    // +0x46C
@@ -418,13 +418,13 @@ struct ZombieState {
     char behaviours[64] = {};   // the behaviour manager's (pending p, suspended s)
     OBJ* target = nullptr;
     bool pointValid = false;
-    core::Vec3 point;
+    Gear::Vec3 point;
     u32 pointStimulus = 0;
     u32 phase = 0;
 
     // The path move's (when the handle holds one): its outcome, its crossing state, its waypoint
     i32 pathOutcome = -1, pathCrossing = -1;
-    core::Vec3 waypoint;
+    Gear::Vec3 waypoint;
 
     // The detector: the perceived type (+0x434), the first player slot's flags and memory, whether
     // it ran this frame (+0x3CC), the target it would take
@@ -441,7 +441,7 @@ struct ZombieState {
     i32 lookType = -1;
 
     // The anti-penetration (docs/deviations.md T309): the smoothed reach (+0xAF0) and the hips' shift (+0xAFC)
-    core::Vec3 penetrationReach, penetrationShift;
+    Gear::Vec3 penetrationReach, penetrationShift;
     f32 maxSpeed = 0;
 
     // Its hits (docs/gameplay/melee.md 5.3): how many, the last one's bone (0x102668E0's hash),
@@ -453,7 +453,7 @@ struct ZombieState {
     i32 stuckBolts = 0;
     i32 liveBolts = 0, visibleBolts = 0;
     bool hanging = false, ropeVisible = false;
-    core::Vec3 firstBoltPosition;
+    Gear::Vec3 firstBoltPosition;
     u32 lastHitBone = 0;
     f32 lastHitDamage = 0;
     i32 lastHitLevel = 0;
@@ -713,8 +713,8 @@ struct AimSnapCase {
     f32 offsets[2] = {0, 0};  // m_ShapeSnapBoneOffSet
     u32 boneId[4] = {};  // m_ShapeSnapBoneId (0: none)
     f32 boneFactor[4] = {};  // m_ShapeSnapBoneFactor
-    core::Vec3 bonePosition[4];  // the bones' positions in the object's frame
-    core::Mat4 frame;  // the object's matrix (vt+0x3C)
+    Gear::Vec3 bonePosition[4];  // the bones' positions in the object's frame
+    Gear::Mat4 frame;  // the object's matrix (vt+0x3C)
 };
 
 struct SurvivorLook {
@@ -764,7 +764,7 @@ struct MountedWeaponState {
     i32 ammunition = 0;
     f32 heat = 0;
     bool occupied = false, canFire = false, enterEnabled = false, exitEnabled = false;
-    core::Vec3 point{}, direction{};
+    Gear::Vec3 point{}, direction{};
     f32 range = 0, angle = 0, allowedAngle = 0;
     u32 interactionType = 0;
 };
@@ -812,7 +812,7 @@ struct ExplosionState {
     i32 weaponType = 0;
     f32 wait = 0, waitElapsed = 0;
     bool falling = false;
-    core::Vec3 fallingPosition;
+    Gear::Vec3 fallingPosition;
     f32 zoneSize = 0, life = 0;
     i32 copies = 0;
 };
@@ -824,7 +824,7 @@ public:
     // manager's player spawn (ZOMBI --headless --start, ZOMBI --play-start), and the set-up makes the
     // player even in a state whose worlds have no rabbids::MapOverwriter (which the game needs to
     // make one); null: the game's. Set before the session's first frame.
-    virtual void playerStartSet(const core::Mat4* start) = 0;
+    virtual void playerStartSet(const Gear::Mat4* start) = 0;
 
     // The game flow's current (leaf) state (Rabbids/Flow/GameFlow/GameFlow.h: 0x14 in play), -1 without the
     // universe.
@@ -905,7 +905,7 @@ public:
 
     // The viewer's teleport: as the game flow's start places the player, and the DYN stopped (no
     // fall speed carried over).
-    virtual void playerTeleport(const core::Mat4* to) = 0;
+    virtual void playerTeleport(const Gear::Mat4* to) = 0;
     virtual bool playerSpawned() = 0;
     virtual PlayerObjects playerObjectsGet() = 0;
     virtual SurvivorLook survivorLookGet() = 0;

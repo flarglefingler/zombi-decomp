@@ -39,19 +39,19 @@ namespace render {
 
 // Z-up free camera, matching the game's coordinate system.
 struct Camera {
-    core::Vec3 position;
+    Gear::Vec3 position;
     f32 yaw = 0;    // radians, around +Z; 0 looks along +X
     f32 pitch = 0;  // radians, positive looks up
     f32 fovY = 1.05f;
 
     // An explicit orientation instead of yaw and pitch (the faces of an environment light's
     // capture): the camera looks along `look` with `up` up. Unused while `up` is zero.
-    core::Vec3 look, up;
+    Gear::Vec3 look, up;
     f32 aspect = 0;  // 0 uses the render target's aspect
 
-    core::Vec3 forward() const;
-    core::Vec3 right() const;
-    core::Mat4 view() const;
+    Gear::Vec3 forward() const;
+    Gear::Vec3 right() const;
+    Gear::Mat4 view() const;
 };
 
 struct FrameStats {
@@ -129,7 +129,7 @@ public:
     // over every frame, tinted by their triangles' flags, and `path` (a path's points) in red
     // (debug.mm); built the first frame they're drawn, and again when the layer changes. The
     // manager must outlive the renderer's use.
-    void setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path);
+    void setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<Gear::Vec3>& path);
 
     // Debugging (ZD_PICK): every draw visible at the pixel (x, y) of the last frame rendered from
     // this camera at this size, logged (debug.mm). The caller makes sure that frame's GPU work is

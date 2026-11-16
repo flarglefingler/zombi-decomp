@@ -27,7 +27,7 @@ void CAM_BaseCamera::reset() {
     blend_ = 0;
     blendTime_ = 0;
     zoom = 1;
-    blendFrom_ = core::Mat4{};  // 0x10048FB0
+    blendFrom_ = Gear::Mat4{};  // 0x10048FB0
 }
 
 void CAM_BaseCamera::contextSet(i32 context) {
@@ -39,7 +39,7 @@ void CAM_BaseCamera::contextSet(i32 context) {
 
 void CAM_BaseCamera::cameraUpdate(f32 dt) {
     // 0x10190C40
-    core::Mat4 m;
+    Gear::Mat4 m;
     object->matrixGetM44(&m);  // vt+0x3C
     if (target_) {
         // The target's vt+0 (0x10051070): its puppet's vt+0x15C (the first-person puppet's head
@@ -78,7 +78,7 @@ void CAM_BaseCamera::cameraUpdate(f32 dt) {
     object->matrixSetM44(&m);  // vt+0x40
 }
 
-void CAM_BaseCamera::blendStep(core::Mat4& m, f32 dt) {
+void CAM_BaseCamera::blendStep(Gear::Mat4& m, f32 dt) {
     // 0x10190AD0: +0x38 runs from 1 to 0 over the blend time (at once when it's below 1e-7); the
     // rotation from +0x40's toward the view's by the curve's factor of 1 − +0x38 (0x102FEFB0,
     // rebuilt from their quaternions), the position by the same factor clamped to 0..1; the focal
@@ -111,7 +111,7 @@ void CAM_BaseCamera::blendStep(core::Mat4& m, f32 dt) {
     }
 }
 
-void CAM_BaseCamera::blendStart(const core::Mat4& from, f32 time, f32 focalTo, MathCurve* curve) {
+void CAM_BaseCamera::blendStart(const Gear::Mat4& from, f32 time, f32 focalTo, MathCurve* curve) {
     // 0x10190A30
     blendTime_ = time;
     blend_ = 1.0f;

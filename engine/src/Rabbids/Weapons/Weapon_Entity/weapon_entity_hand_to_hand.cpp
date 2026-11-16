@@ -39,7 +39,7 @@ void Weapon_Entity_HandToHand::init() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zone_ = ai.OBJ_MDFGet(object, kZone, 0);  // +0x740
     if (zone_) ai.MDF_ControlApplySet(zone_, 1);
-    lastMatrix_ = core::Mat4::identity();  // +0x744..+0x780 (FUN_10048FB0's)
+    lastMatrix_ = Gear::Mat4::identity();  // +0x744..+0x780 (FUN_10048FB0's)
     lastValid_ = false;                    // +0x784 = 0, +0x785 = 1
     missAllowed_ = true;
     wallAllowed_ = true;                   // +0x786
@@ -156,7 +156,7 @@ bool Weapon_Entity_HandToHand::shotHits(WeaponHits& hits) {
 bool Weapon_Entity_HandToHand::pafSend(const WeaponPafRecord& record) {
     // 0x10065AF0: the paf's origin (+0x554): the entity's object's position, 1.2 m along its banking
     // (vt+0x34)
-    const core::Vec3 here = object->posGet(), up = object->bankingGet();
+    const Gear::Vec3 here = object->posGet(), up = object->bankingGet();
     shotPos_ = {here.x + up.x * 1.2f, here.y + up.y * 1.2f, here.z + up.z * 1.2f};
     Entity* target = record.entity;
     if (!target) {
@@ -208,7 +208,7 @@ bool Weapon_Entity_HandToHand::pafSend(const WeaponPafRecord& record) {
 
     // 0x10010780: the projectile type, the owner's sight (its object's vt+0x2C), the damage, the
     // primary attack's impulse (+0x1E0), the owner, where, the weapon type
-    const core::Vec3 dir = owner_ ? owner_->object->sightGet() : core::Vec3{};
+    const Gear::Vec3 dir = owner_ ? owner_->object->sightGet() : Gear::Vec3{};
     pafMessageSend(mdf, m_Projectile_Type, dir, damage, attackPrimary_.physicsImpulse, owner_, record.position,
                    m_WeaponType, 0, 0, part, nullptr);
 

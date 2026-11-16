@@ -30,7 +30,7 @@ int motionOverlapCheck() {
 
     body.addShape(std::make_unique<mot::ShapeSphere>(0.5f), at);
     at.t = {3, 0, 0};
-    body.addShape(std::make_unique<mot::ShapeBox>(core::Vec3{0.5f, 0.5f, 0.5f}), at);
+    body.addShape(std::make_unique<mot::ShapeBox>(Gear::Vec3{0.5f, 0.5f, 0.5f}), at);
     at.t = {6, 0, 0};
     body.addShape(std::make_unique<mot::ShapeCapsule>(0.5f, 1.0f), at);
     entity.addBody(body);
@@ -63,7 +63,7 @@ int motionOverlapCheck() {
 
     // The box queries (0x881160 -> 0x880AC0, physics::Interface vt+0xB4): the same shapes, the box at
     // `at` with half extents `h` (the engine's queries are axis-aligned)
-    auto boxAt = [&](core::Vec3 at, core::Vec3 h, u32 max = 16) {
+    auto boxAt = [&](Gear::Vec3 at, Gear::Vec3 h, u32 max = 16) {
         mot::Transform frame;
         frame.t = at;
         return mot::overlapBoxWorld(world, frame, h, max, filter);
@@ -99,7 +99,7 @@ int motionOverlapCheck() {
     {
         mot::Entity meshEntity("mesh");
         mot::Body meshBody(mot::Body::kStatic);
-        std::vector<core::Vec3> points = {{-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, {-1, 1, 0}};
+        std::vector<Gear::Vec3> points = {{-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, {-1, 1, 0}};
         auto data = std::make_shared<mot::MeshData>(points, std::vector<u16>{0, 1, 2, 0, 2, 3});
         auto mesh = std::make_unique<mot::ShapeMesh>(data);
 
@@ -124,7 +124,7 @@ int motionOverlapCheck() {
 
         // The sphere-mesh pair (0x91CF20, the sphere-then-mesh order's wrapper at 0x908DC9): the same
         // plane, the sphere's centre against the nearest point of a triangle (0x8CB7D0)
-        auto sphereAt = [&](core::Vec3 at, f32 radius) {
+        auto sphereAt = [&](Gear::Vec3 at, f32 radius) {
             return mot::overlapSphereWorld(world, at, radius, 16, filter);
         };
 
@@ -170,7 +170,7 @@ int motionNonFiniteCheck() {
     world.addEntity(entity);
     int failures = 0;
     mot::QueryFilter filter;
-    auto query = [&](const char* name, core::Vec3 centre, core::Vec3 half, bool hit) {
+    auto query = [&](const char* name, Gear::Vec3 centre, Gear::Vec3 half, bool hit) {
         mot::Transform frame;
         frame.t = centre;
         std::printf("non-finite query %s: ", name);
@@ -182,7 +182,7 @@ int motionNonFiniteCheck() {
     };
 
     const f32 nan = std::numeric_limits<f32>::quiet_NaN(), inf = std::numeric_limits<f32>::infinity();
-    const core::Vec3 half{0.5f, 0.5f, 0.5f};
+    const Gear::Vec3 half{0.5f, 0.5f, 0.5f};
     query("finite box on the capsule", {0, 0.4f, 0}, half, true);
     query("finite box on the far capsule", {-311.32f, 113.96f, 6.2f}, half, true);
     query("centre z NaN (the freeze's)", {-311.32f, 113.96f, nan}, half, false);
@@ -229,7 +229,7 @@ mot::Transform randomFrame(Draw& d, f32 reach) {
 }
 
 std::unique_ptr<mot::ShapeConvex> randomHull(Draw& d) {
-    std::vector<core::Vec3> points;
+    std::vector<Gear::Vec3> points;
     for (int i = 0; i < 10; i++) points.push_back({d.next(-1.5f, 1.5f), d.next(-1.0f, 1.0f), d.next(-2.0f, 2.0f)});
     return mot::ShapeConvex::build(points.data(), u32(points.size()), 0.03f);
 }

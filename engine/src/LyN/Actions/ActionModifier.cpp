@@ -27,7 +27,7 @@ Modifier::Modifier(const Modifier& o)
 
 std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aciKey, u32 objectKey) {
     auto bytes = library.read(aciKey);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", aciKey));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", aciKey));
     const res::Resource aci(std::move(*bytes));
     aci.expectTag("ACI");
 
@@ -117,10 +117,10 @@ constexpr u32 kRootMotionRotation = 0x100000;
 // object's X, Y and Z rows (0x479230) onto its position; then the rotation, the magic box's 3x3
 // times the object's (0x4B0D20, the row-vector product). The set is the object's matrix set
 // (0x62F880 with 1, 1).
-void ownerMagicBoxMove(obj::GameObject& owner, const core::Mat4& box, bool translate, bool rotate) {
-    core::Mat4 matrix = owner.matrix;
+void ownerMagicBoxMove(obj::GameObject& owner, const Gear::Mat4& box, bool translate, bool rotate) {
+    Gear::Mat4 matrix = owner.matrix;
     if (translate) {
-        const core::Vec3 move{box.m[12], box.m[13], box.m[14]};
+        const Gear::Vec3 move{box.m[12], box.m[13], box.m[14]};
         for (int axis = 0; axis < 3; axis++) {
             matrix.m[12 + axis] +=
                 move.x * owner.matrix.m[axis] + move.y * owner.matrix.m[4 + axis] + move.z * owner.matrix.m[8 + axis];
@@ -185,8 +185,8 @@ void Modifier::apply(f32) {
         return;
     }
 
-    std::vector<core::Mat4>& l = poseLocals_;
-    std::vector<core::Mat4>& o = poseOwners_;
+    std::vector<Gear::Mat4>& l = poseLocals_;
+    std::vector<Gear::Mat4>& o = poseOwners_;
     l.resize(locals.size());
     o.resize(owners.size());
     for (size_t j = 0; j < locals.size(); j++)

@@ -26,12 +26,12 @@ void Actor::groundMaterialUpdate(f32 dt) {
     if (!m_GMat_Check) return;
     GMatManager* gmat = GMatManager::instance();  // (DAT_1038D7B4 + 0x70)
     if (!puppet_) return;
-    const core::Vec3 up{0.0f, 0.0f, 1.0f};              // DAT_1035C0E8
-    const core::Vec3 down{-0.0f, -0.0f, -1.0f};         // the same, negated
+    const Gear::Vec3 up{0.0f, 0.0f, 1.0f};              // DAT_1035C0E8
+    const Gear::Vec3 down{-0.0f, -0.0f, -1.0f};         // the same, negated
 
     // The ray's start is the puppet's object's position (vt+0x18), the puppet's object ignored
     // (0x10272B50); the record is the list's, else the default one (0x102A8EB0)
-    auto sample = [&](const core::Vec3& dir, OBJ*& hitObject) -> const GMatManager::Damage* {
+    auto sample = [&](const Gear::Vec3& dir, OBJ*& hitObject) -> const GMatManager::Damage* {
         hitObject = nullptr;
         if (!gmat) return nullptr;
         const i32 material = gmat->materialRay(puppet_->object->posGet(), dir, puppet_->object, &hitObject);

@@ -302,7 +302,7 @@ void PlayerController::weaponControl(f32 dt) {
                 boots->armedBy(&a);  // vt+0x14C
 
                 // Its aim matrix the view's (PA vt+0x200, 0x100E4EC0); its object joins the actor's
-                core::Mat4 view = core::Mat4::identity();
+                Gear::Mat4 view = Gear::Mat4::identity();
                 if (a.camera()) a.camera()->object->matrixGetM44(&view);
                 boots->aimMatrixSet(view);
                 ai.OBJ_RejoinAndOrient(boots->object, a.object);

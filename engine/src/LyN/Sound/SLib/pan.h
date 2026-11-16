@@ -30,9 +30,9 @@ struct PanBoundsOverride {
 
 // Mirrors the single-micro path of 0x5F2BB0/0x5F2EA0. The source is positioned;
 // unpositioned voices keep the mixer's ordinary 2D routing.
-std::array<PanPair, 8> positionedPan(const Insert::Pan& pan, u32 flags, core::Vec3 source, core::Vec3 listener,
-                                     core::Vec3 forward, core::Vec3 up, const PanThresholds& thresholds,
-                                     const Volume3d* volume, const core::Vec3 sourceAxes[3],
+std::array<PanPair, 8> positionedPan(const Insert::Pan& pan, u32 flags, Gear::Vec3 source, Gear::Vec3 listener,
+                                     Gear::Vec3 forward, Gear::Vec3 up, const PanThresholds& thresholds,
+                                     const Volume3d* volume, const Gear::Vec3 sourceAxes[3],
                                      const PanBoundsOverride* over = nullptr);
 
 // 0x5F2980: an unpositioned sound uses fixed per-channel positions, or draws

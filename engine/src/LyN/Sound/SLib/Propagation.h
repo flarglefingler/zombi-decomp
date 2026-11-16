@@ -51,10 +51,10 @@ public:
 
         // The point the sound is heard from (+0x10): the source until the probe has completed a cycle, then smoothed
         // towards `target` (0x5D0310)
-        core::Vec3 perceived;
-        core::Vec3 target;  // +0x1C: the point the line or the path gives (0x5CE550's states 3 to 5)
-        core::Vec3 listener;  // +0x28: the listener when the cycle began
-        core::Vec3 source;  // +0x34: the instance's position, taken each update (0x5D0790)
+        Gear::Vec3 perceived;
+        Gear::Vec3 target;  // +0x1C: the point the line or the path gives (0x5CE550's states 3 to 5)
+        Gear::Vec3 listener;  // +0x28: the listener when the cycle began
+        Gear::Vec3 source;  // +0x34: the instance's position, taken each update (0x5D0790)
         bool blocked = false;  // +0x1E4
 
         // The reset (0x5E7860) leaves +0x1D0 at 0: no result yet, which 0x5CF1F0 hands on as "none".
@@ -79,7 +79,7 @@ public:
             bool valid = false;  // the path object's status is complete
             f32 length = 0;
             u32 cutoff = 20000;  // +0x1C8: the lowest of its links' cutoffs
-            std::array<core::Vec3, 16> samples{};
+            std::array<Gear::Vec3, 16> samples{};
             u32 count = 0;  // +0x1C0
         } paths[2];
     };
@@ -94,7 +94,7 @@ public:
 
     // 0x5CE550: one update of a probe that steps itself. `listener` is the listener's position without the config's
     // height. A probe that completes a cycle looks for a leader (0x5CF960) among `leaders`.
-    void step(Probe& probe, core::Vec3 listener, f32 dt, std::vector<Probe*>& leaders);
+    void step(Probe& probe, Gear::Vec3 listener, f32 dt, std::vector<Probe*>& leaders);
 
     // 0x5CD610: a probe that follows `leader` takes its direction
     void follow(Probe& probe, const Probe& leader, f32 dt) const;
@@ -107,15 +107,15 @@ public:
 
     // 0x5D0310: `perceived` turned towards `target` about `listener` by the share of the angle the config does not keep
     // and moved in distance by its share; its height is the source's
-    void perceive(core::Vec3& perceived, core::Vec3 target, core::Vec3 source, core::Vec3 listener) const;
+    void perceive(Gear::Vec3& perceived, Gear::Vec3 target, Gear::Vec3 source, Gear::Vec3 listener) const;
     const Config& config() const { return config_; }
     size_t holdersFree() const { return holders_; }
 
 private:
-    bool rayBlocked(core::Vec3 from, core::Vec3 to) const;
-    Probe::Path findPath(core::Vec3 from, core::Vec3 to, f32 spacing) const;
+    bool rayBlocked(Gear::Vec3 from, Gear::Vec3 to) const;
+    Probe::Path findPath(Gear::Vec3 from, Gear::Vec3 to, f32 spacing) const;
     u32 turnCutoff(const Probe::Path& path) const;  // 0x5CDD10
-    core::Vec3 pathDirection(const Probe::Path& path) const;  // 0x5CDFE0
+    Gear::Vec3 pathDirection(const Probe::Path& path) const;  // 0x5CDFE0
     void clearLine(Probe& probe) const;  // 0x5CE60B
 
     Config config_;

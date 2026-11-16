@@ -38,7 +38,7 @@ f64 Renderer::submitOffscreenFrame(u32 width, u32 height,
             [old waitUntilCompleted];
             waitMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
             r.benchFlight[slot] = nil;
-            if (core::perf::enabled()) core::perf::current[core::perf::kDrawableWait] += waitMs;
+            if (Gear::perf::enabled()) Gear::perf::current[Gear::perf::kDrawableWait] += waitMs;
         }
         id<MTLTexture> target = r.benchTargets[slot];
         if (!target || target.width != width || target.height != height) {
@@ -60,7 +60,7 @@ f64 Renderer::submitOffscreenFrame(u32 width, u32 height,
         pass.colorAttachments[0].clearColor = MTLClearColorMake(0.10, 0.10, 0.10, 1);
         id<MTLCommandBuffer> cb = [r.queue commandBuffer];
         {
-            core::perf::Scope scope(core::perf::kRenderEncode);
+            Gear::perf::Scope scope(Gear::perf::kRenderEncode);
             encode((__bridge void*)cb, (__bridge void*)pass);
         }
         // The frame's time on the GPU (start of its first pass to the end of its last, from the command buffer),
@@ -70,7 +70,7 @@ f64 Renderer::submitOffscreenFrame(u32 width, u32 height,
           gpuFrames.fetch_add(1, std::memory_order_relaxed);
         }];
         {
-            core::perf::Scope scope(core::perf::kPresentCommit);
+            Gear::perf::Scope scope(Gear::perf::kPresentCommit);
             [cb commit];
         }
         r.benchFlight[slot] = cb;

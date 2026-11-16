@@ -9,7 +9,7 @@ namespace tools {
 void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt) {
     for (const pilot::NavMesh* mesh : navigation.meshes().meshes()) {
         if (mesh->actorId() == -1 || mesh->triangleCount() == 0) continue;
-        const core::Mat4 transform = mesh->frame();
+        const Gear::Mat4 transform = mesh->frame();
         const pilot::Triangle& triangle = *mesh->triangle(0);
         const pilot::Vec4 centre =
             (mesh->vertex(triangle.v[0]) + mesh->vertex(triangle.v[1]) + mesh->vertex(triangle.v[2])) * (1.0f / 3.0f);
@@ -20,7 +20,7 @@ void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt
         endpoint.layer = mesh->layer();
         pilot::NavIndex projected;
         const bool hit = mesh->locate(endpoint, &projected, false);
-        const core::Vec3 p = projected.pos.xyz();
+        const Gear::Vec3 p = projected.pos.xyz();
 
         std::printf("%6u %7.3f nav actor %d mesh %016llX layer %u kind %d frame %.4f,%.4f,%.4f "
                     "project %d at %.4f,%.4f,%.4f\n",
@@ -29,8 +29,8 @@ void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt
         if (!hit) continue;
 
         // A short path entirely on this triangle exercises the live ABI point conversion too.
-        const core::Vec3 from = mesh->toWorld(centre).xyz();
-        const core::Vec3 to = mesh->toWorld((centre + mesh->vertex(triangle.v[0])) * 0.5f).xyz();
+        const Gear::Vec3 from = mesh->toWorld(centre).xyz();
+        const Gear::Vec3 to = mesh->toWorld((centre + mesh->vertex(triangle.v[0])) * 0.5f).xyz();
         navigation::PathRequest request;
 
         request.start = from;

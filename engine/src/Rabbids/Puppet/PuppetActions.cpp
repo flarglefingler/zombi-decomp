@@ -136,12 +136,12 @@ void PuppetActions::request(f32 dt, OBJ* object) {
     // The action set on the node, and where its magic box ends (the object's axes applied)
     auto set = [&] {
         ai.ACT_NodeActionSet(kit_, 0, node_, want, flags_);
-        core::Mat4 m;
+        Gear::Mat4 m;
         object->matrixGetM44(&m);
 
         // [I] Left as the DLL's stack had it for an item with a tree, for which the native writes
         // nothing: zero here
-        core::Vec3 p;
+        Gear::Vec3 p;
         ai.ACT_MBFinalPosGet(kit_, want, 0, &p);
         mbFinal_ = {(m.m[4] * p.y + m.m[0] * p.x) + m.m[8] * p.z, (m.m[5] * p.y + m.m[1] * p.x) + m.m[9] * p.z,
                     (m.m[6] * p.y + m.m[2] * p.x) + m.m[10] * p.z};
@@ -207,14 +207,14 @@ f32 PuppetActions::nodeRatio(i32 action) const {
     return ai.ACT_NodeRatioGet(kit_, 0, node_);
 }
 
-core::Vec3 PuppetActions::mbMove(OBJ* object) {
+Gear::Vec3 PuppetActions::mbMove(OBJ* object) {
     // 0x10271FE0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.ACT_NodeActionGet(kit_, 0, node_) != -1 && ai.ACT_NodeActionIsFinished(kit_, 0, node_) == 0)
         ai.ACT_CurMBMoveGet(kit_, &mbMove_);
     else if (!b2_)
         mbMove_ = {};
-    core::Vec3 out;
+    Gear::Vec3 out;
     ai.OBJ_VecLocalToGlobal(object, &mbMove_, &out);
 
     return out;

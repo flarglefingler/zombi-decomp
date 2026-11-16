@@ -149,7 +149,7 @@ u32 SFXManager::lookup(const WeaponSFX& table, i32 material) const {
     return loaded(m_GenericSFX.byDefault) ? m_GenericSFX.byDefault : 0;
 }
 
-void SFXManager::impact(OBJ* object, core::Vec3 position, core::Vec3 normal, i32 material, i32 weaponType) {
+void SFXManager::impact(OBJ* object, Gear::Vec3 position, Gear::Vec3 normal, i32 material, i32 weaponType) {
     // 0x1028E1F0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (object && (ai.OBJ_CustomBitsGet(object) & 0x40000000)) return;
@@ -228,11 +228,11 @@ void SFXManager::impact(OBJ* object, core::Vec3 position, core::Vec3 normal, i32
         s->impactSoundPlay(material, soundObject, weaponType);
 }
 
-OBJ* SFXManager::spawn(OBJ* model, core::Vec3 position, core::Vec3 normal) {
+OBJ* SFXManager::spawn(OBJ* model, Gear::Vec3 position, Gear::Vec3 normal) {
     // 0x1028E430
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     OBJ* o = ai.OBJ_DuplicatePosSet(model, &position);
-    const core::Vec3 sight = model->sightGet();  // the template's (vt+0x2C)
+    const Gear::Vec3 sight = model->sightGet();  // the template's (vt+0x2C)
 
     ai.OBJ_BankingSet(o, &normal, &sight);
     ai.OBJ_ControlRenderSet(o, 1);

@@ -82,7 +82,7 @@ void APPNotebook::update(f32 dt) {
         }
 
         // Action 0x110's vector in the menus' set (the left stick, W / S / D / A over it)
-        core::Vec3 stick{};
+        Gear::Vec3 stick{};
         if (c) c->menuStick(&stick);
         const u32 touch = c ? c->touchFlags() : 0;  // +0x33A8
         i32 target = page_;
@@ -269,7 +269,7 @@ void APPNotebook::update(f32 dt) {
         if (!scrollDrag_) {
             // Action 0x107's vector (the right stick), up unless the options invert it (the byte
             // U+0x10D0 is isInvertedYaxis: the controller page's item 1, 0x101A8CD0), 200 a second
-            core::Vec3 right{};
+            Gear::Vec3 right{};
             if (c) c->menuStickRight(&right);
             if (0.5f < std::fabs(right.y)) {
                 if (!(c && c->options.invertY)) right.y = -right.y;

@@ -174,11 +174,11 @@ void BehaviourPathMove::doorBash(f32 dt) {
     request();
 }
 
-core::Vec3 BehaviourPathMove::linkDir() const {
+Gear::Vec3 BehaviourPathMove::linkDir() const {
     // 0x100A75A0: the way from the current point to the next in the plane, (0, 1, 0) when they're
     // one above the other (DAT_1035C0DC)
 #pragma clang fp contract(off)
-    core::Vec3 d{next_.pos.x - cur_.pos.x, next_.pos.y - cur_.pos.y, 0.0f};
+    Gear::Vec3 d{next_.pos.x - cur_.pos.x, next_.pos.y - cur_.pos.y, 0.0f};
     if (std::fabs(d.x) <= 0.0001f && std::fabs(d.y) <= 0.0001f) d = {0.0f, 1.0f, 0.0f};
     const f32 inv = 1.0f / std::sqrt((d.y * d.y + d.x * d.x) + d.z * d.z);
     return {inv * d.x, inv * d.y, inv * d.z};

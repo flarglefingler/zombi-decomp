@@ -73,27 +73,27 @@ public:
 protected:
     // vt+0x44 / vt+0x48 (0x10272340 in the base: nothing): the view's hooks, before and after the
     // blend
-    virtual void view(core::Mat4& m, f32 dt) {
+    virtual void view(Gear::Mat4& m, f32 dt) {
         (void)m;
         (void)dt;
     }
 
-    virtual void viewAfter(core::Mat4& m, f32 dt) {
+    virtual void viewAfter(Gear::Mat4& m, f32 dt) {
         (void)m;
         (void)dt;
     }
 
     // 0x10190AD0: the blend from +0x40 to the view, and the focal
-    void blendStep(core::Mat4& m, f32 dt);
+    void blendStep(Gear::Mat4& m, f32 dt);
 
     // 0x10190A30
-    void blendStart(const core::Mat4& from, f32 time, f32 focalTo, MathCurve* curve);
+    void blendStart(const Gear::Mat4& from, f32 time, f32 focalTo, MathCurve* curve);
 
     PlayableActor* target_ = nullptr;        // +0x30
     i32 m_cameraContext = 0;                        // +0x2C m_cameraContext
     f32 blend_ = 0;                          // +0x38: what's left of the blend, 1 -> 0
     f32 blendTime_ = 0;                      // +0x3C
-    core::Mat4 blendFrom_;                   // +0x40
+    Gear::Mat4 blendFrom_;                   // +0x40
     f32 focalFrom_ = 0, focalTo_ = -1;       // +0x80, +0x84 (−1 from the constructor)
     MathCurve* blendCurve_ = nullptr;  // +0x88
 };

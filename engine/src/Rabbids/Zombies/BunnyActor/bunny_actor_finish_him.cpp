@@ -55,8 +55,8 @@ void BunnyActor::finishHimRefresh() {
     // (The fake player zombie's parts, +0xE79: not mirrored, never set.)
     InteractiveCallback& cb = *m_finishHimCallback;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const core::Vec3 sight = object->sightGet();  // vt+0x2C
-    core::Vec3 point = eye();                          // vt+0x5C
+    const Gear::Vec3 sight = object->sightGet();  // vt+0x2C
+    Gear::Vec3 point = eye();                          // vt+0x5C
 
     point.z = point.z + 0.2f;
     cb.pointHeightSet(0.0f);
@@ -74,9 +74,9 @@ void BunnyActor::finishHimRefresh() {
         const bool e8b = decaying_; // 0x10095F60
         on = on && !deathOver && !e8b && !d2e() && (armoured() & 1) == 0;
         if (on) {
-            core::Vec3 down{0.0f * -0.5f, 0.0f * -0.5f, 1.0f * -0.5f};
+            Gear::Vec3 down{0.0f * -0.5f, 0.0f * -0.5f, 1.0f * -0.5f};
             if (p->actions().action() == 0x71) down = {-0.0f, -0.0f, -1.0f};
-            core::Vec3 head;
+            Gear::Vec3 head;
             ai.SKL_GlobalTranslationGet(p->skeleton(), i64(kHead), &head);  // the actor's +0xE9C
             physics::Interface& phys = *g_physics_Interface;
             physics::QueryParams* params = phys.queryParamsNew();
@@ -121,13 +121,13 @@ bool BunnyActor::finishHimLastTest(Player* player) const {
     // 0x10097AE0: nothing (query mask 0x800) between the zombie's position 0.5 m up and the
     // player's actor's 0.5 m up (a ray from the one along the difference of their positions)
     if (!player) return true;
-    const core::Vec3 P = player->actor ? player->actor->object->posGet() : core::Vec3{};  // 0x1019A150
-    const core::Vec3 Z = object->posGet();
+    const Gear::Vec3 P = player->actor ? player->actor->object->posGet() : Gear::Vec3{};  // 0x1019A150
+    const Gear::Vec3 Z = object->posGet();
     physics::Interface& phys = *g_physics_Interface;
     physics::QueryParams* params = phys.queryParamsNew();
     physics::Ray* ray = phys.rayNew();
-    const core::Vec3 delta{P.x - Z.x, P.y - Z.y, P.z - Z.z};
-    const core::Vec3 origin{Z.x, Z.y, Z.z + 0.5f};
+    const Gear::Vec3 delta{P.x - Z.x, P.y - Z.y, P.z - Z.z};
+    const Gear::Vec3 origin{Z.x, Z.y, Z.z + 0.5f};
 
     ray->set(&origin, &delta);
     params->queryMaskSet(0x800, 0);

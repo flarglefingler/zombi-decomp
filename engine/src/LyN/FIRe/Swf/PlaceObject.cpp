@@ -26,7 +26,7 @@ size_t filterSize(u8 id, std::span<const u8> d, size_t pos) {
             return 80;  // colour matrix
     }
 
-    throw core::LoadError(core::format("fire: filter %u", id));
+    throw Gear::LoadError(Gear::format("fire: filter %u", id));
 }
 
 }  // namespace

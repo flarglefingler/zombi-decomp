@@ -159,7 +159,7 @@ private:
     bool flipLeft_ = false, flipRight_ = false;  // +0x1B8, +0x1B9
     bool popup_ = false;                      // +0x1BA
     i32 gotoPage_ = -1;                       // +0x1BC
-    core::Vec3 lastStick_{};                  // +0x1C0
+    Gear::Vec3 lastStick_{};                  // +0x1C0
     i32 summarySelection_ = 0;                // +0x1CC
     u32 leftZone_ = 0x80, rightZone_ = 0x80;  // +0x1D0, +0x1D4
     std::unique_ptr<HudElement> scrollbar_;    // +0x1D8 dps_notebook_popup_scrollbar

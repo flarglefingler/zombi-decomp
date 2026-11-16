@@ -11,12 +11,12 @@ namespace nav {
 std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 key,
                                          navigation::EditorImplementation& editor) {
     auto bytes = library.read(key);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
     const res::Resource resource(std::move(*bytes));
     std::unique_ptr<Modifier> m(new Modifier(key, parse(resource), editor));
     if (m->file_.owner) {
         auto ownerBytes = library.read(m->file_.owner);
-        if (!ownerBytes) throw core::LoadError(core::format(".nav owner %08X is absent", m->file_.owner));
+        if (!ownerBytes) throw Gear::LoadError(Gear::format(".nav owner %08X is absent", m->file_.owner));
         m->ownerTransform_ = obj::parse(res::Resource(std::move(*ownerBytes))).transform.matrix();
     }
 
@@ -36,7 +36,7 @@ std::vector<std::unique_ptr<Modifier>> Modifier::loadWorld(const big::Library& l
     std::vector<std::unique_ptr<Modifier>> out;
     try {
         auto bytes = library.read(worldKey);
-        if (!bytes) throw core::LoadError("not in the archives");
+        if (!bytes) throw Gear::LoadError("not in the archives");
         const wor::World world = wor::parse(worldKey, res::Resource(std::move(*bytes)));
         for (const res::Ref& ref : world.refs) {
             auto mdf = library.read(ref.key);
@@ -77,7 +77,7 @@ void Modifier::attach() {
     if (file_.version > 15)
         for (navigation::LinkDescriptor d : file_.navlinks) {
             if (file_.owner) {
-                const core::Vec3 origin = ownerTransform_.transformPoint({});
+                const Gear::Vec3 origin = ownerTransform_.transformPoint({});
                 for (auto& e : d.extremities) {
                     e.position = ownerTransform_.transformPoint(e.position);
                     e.position2 = ownerTransform_.transformPoint(e.position2);

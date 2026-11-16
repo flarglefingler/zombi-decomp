@@ -67,15 +67,15 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
     NavMesh& m = *mesh;
     m.version_ = r.readU32();  // +0x20C
     if (m.version_ < 0x82)
-        throw core::LoadError(
+        throw Gear::LoadError(
             "Attempting to load navmesh version that is no longer supported, navmesh needs rebuilding.");
     m.id_ = readU64(r);  // +0xB8
     if (manager.mesh(m.id_))
-        throw core::LoadError(
-            core::format("Try to load a NavMesh with an already registered MeshID. You have to destroy "
+        throw Gear::LoadError(
+            Gear::format("Try to load a NavMesh with an already registered MeshID. You have to destroy "
                          "the NavMesh 0x%016llX before loading a new one with the same MeshID",
                          (unsigned long long)m.id_));
-    if (r.readU32() != 1) throw core::LoadError("Attempting to load navmesh saved with a different areatype size.");
+    if (r.readU32() != 1) throw Gear::LoadError("Attempting to load navmesh saved with a different areatype size.");
     const u16 index = manager.indexFor(m.id_);  // +0xB0 = vt+0x30(id)
     m.index_ = index;
     for (u32 n = r.readU32(); n; n--) r.skip(8);  // +0xE0 [empty in the data]
@@ -125,7 +125,7 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
     m.kind_ = i32(r.readU32());     // +0x11C
     for (f32& f : m.matrix_) f = r.readF32();  // +0x120, column by column (0x427A20)
     if (m.version_ >= 0x83) m.word118_ = r.readU32();  // +0x118
-    if (m.version_ < 0x84) throw core::LoadError(".nav: a Pilot navmesh below 0x84 (0x430F90) isn't read");
+    if (m.version_ < 0x84) throw Gear::LoadError(".nav: a Pilot navmesh below 0x84 (0x430F90) isn't read");
     for (u32 n = r.readU32(); n; n--) r.skip(2);  // +0xF0 (0x430F30) [empty]
     for (u32 n = r.readU32(); n; n--) {             // edge records (+0x54, 0x404780) [none]
         if (m.version_ >= 0x85)
@@ -171,7 +171,7 @@ Vec4 NavMesh::normal(u16 tri) const {
     return normalizeNewton(cross(b, a));
 }
 
-void NavMesh::place(const core::Mat4& owner) {
+void NavMesh::place(const Gear::Mat4& owner) {
     if (vertices_.empty() || isMoving()) return;
     for (Vertex& v : vertices_) v.pos = Vec4::from(owner.transformPoint(v.pos.xyz()));
     for (Triangle& t : triangles_) t.centre = Vec4::from(owner.transformPoint(t.centre.xyz()));

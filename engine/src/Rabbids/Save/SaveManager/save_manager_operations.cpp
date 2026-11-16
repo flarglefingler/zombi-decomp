@@ -383,7 +383,7 @@ void SaveManager::jobsUpdate() {
 
             try {
                 machine_.dispatch(job.result == 0 ? 8 : 9);
-            } catch (const core::LoadError& error) {
+            } catch (const Gear::LoadError& error) {
                 // Malformed reflection is a failed read on the native host.
                 LOG_WARN("save: %s", error.what());
                 if (currentJob_) {

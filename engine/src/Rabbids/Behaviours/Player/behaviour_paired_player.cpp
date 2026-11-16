@@ -72,10 +72,10 @@ void BehaviourPairedPlayer::place() {
 #pragma clang fp contract(off)
     Puppet* p = owner_->puppet();
     if (!p) return;
-    core::Mat4 before;
-    const core::Mat4 m = placement(before);
-    const core::Vec3 from{before.m[12], before.m[13], before.m[14]};
-    core::Vec3 pos{m.m[12], m.m[13], m.m[14]};
+    Gear::Mat4 before;
+    const Gear::Mat4 m = placement(before);
+    const Gear::Vec3 from{before.m[12], before.m[13], before.m[14]};
+    Gear::Vec3 pos{m.m[12], m.m[13], m.m[14]};
 
     if (1e-07f < std::fabs(pos.x - from.x) || 1e-07f < std::fabs(pos.y - from.y) ||
         1e-07f < std::fabs(pos.z - from.z)) {
@@ -102,16 +102,16 @@ void BehaviourPairedPlayer::place() {
             c.size = -1.0f;
             if (ai.DYN_ZDMTypeGet(dyn, i) == -1) continue;
             if ((ai.DYN_ZDMFlagsGet(dyn, i) & 2) != 0) continue;
-            core::Vec3 l;
+            Gear::Vec3 l;
             ai.DYN_ZDMLocalPosGet(dyn, i, &l);
 
             // The shape's centre before (the old matrix) and after (the new one)
-            const core::Vec3 w0{(M[4] * l.y + M[0] * l.x) + M[8] * l.z, (M[5] * l.y + M[1] * l.x) + M[9] * l.z,
+            const Gear::Vec3 w0{(M[4] * l.y + M[0] * l.x) + M[8] * l.z, (M[5] * l.y + M[1] * l.x) + M[9] * l.z,
                                 (M[6] * l.y + M[2] * l.x) + M[10] * l.z};
-            const core::Vec3 a{M[12] + w0.x, M[13] + w0.y, M[14] + w0.z};
-            const core::Vec3 w1{(N[4] * l.y + N[0] * l.x) + N[8] * l.z, (N[5] * l.y + N[1] * l.x) + N[9] * l.z,
+            const Gear::Vec3 a{M[12] + w0.x, M[13] + w0.y, M[14] + w0.z};
+            const Gear::Vec3 w1{(N[4] * l.y + N[0] * l.x) + N[8] * l.z, (N[5] * l.y + N[1] * l.x) + N[9] * l.z,
                                 (N[6] * l.y + N[2] * l.x) + N[10] * l.z};
-            core::Vec3 d{(pos.x + w1.x) - a.x, (pos.y + w1.y) - a.y, (pos.z + w1.z) - a.z};
+            Gear::Vec3 d{(pos.x + w1.x) - a.x, (pos.y + w1.y) - a.y, (pos.z + w1.z) - a.z};
 
             if (!(1e-07f < std::fabs(d.x)) && !(1e-07f < std::fabs(d.y)) && !(1e-07f < std::fabs(d.z))) continue;
 

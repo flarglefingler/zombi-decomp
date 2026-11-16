@@ -17,7 +17,7 @@ class PhysicsEntity;
 struct ContactAnalysis {
     bool on = false;                 // +0x18: m_contactAnalyze
     std::vector<u32> bodies;         // +0x1C: the analysed bodies' indices
-    core::Vec3 previous, current;    // +0x2C, +0x38: the averaged velocity
+    Gear::Vec3 previous, current;    // +0x2C, +0x38: the averaged velocity
     f32 impactThreshold = 1.0f;      // +0x44
     f32 movementThreshold = 0.3f;    // +0x48
     f32 hysteresis = 0.2f;           // +0x4C

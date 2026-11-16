@@ -46,34 +46,34 @@ public:
 
     // The animation job's result (0xC2E3A0, waited for at the first access, 0x638D90): every
     // bone's local and owner matrix (the game's row layout, core::Mat4's storage), up to date.
-    void poseSet(const std::vector<core::Mat4>& locals, const std::vector<core::Mat4>& owners);
+    void poseSet(const std::vector<Gear::Mat4>& locals, const std::vector<Gear::Mat4>& owners);
 
     // A bone's matrix in the object's space (0x637F50, SKL_OwnerGet): the buffer at the index, the
     // owners recomputed first when +0x64 is clear (a set, or the animation's new locals, left them
     // out of date). After a flip with +0x64 kept that is the pose before the last update.
     // Unknown bones read as identity.
-    core::Mat4 bone(u32 boneHash);
+    Gear::Mat4 bone(u32 boneHash);
 
     // (tools) The bone's matrix as the skinned visuals draw it (renderOwners), not counted as a read.
-    core::Mat4 boneDrawn(u32 boneHash);
+    Gear::Mat4 boneDrawn(u32 boneHash);
 
     // SKL_OwnerSet (0x71A050): the bone's local becomes the matrix against its parent's owner
     // matrix (0x4B0A90, 0x4B0EE0), and the owners are out of date. Unknown bones are ignored.
-    void boneSet(u32 boneHash, const core::Mat4& m);
+    void boneSet(u32 boneHash, const Gear::Mat4& m);
 
     // SKL_OwnerTranslationGet (0x71A450): the translation of bone(). Unknown bones: zero.
-    core::Vec3 boneTranslation(u32 boneHash);
+    Gear::Vec3 boneTranslation(u32 boneHash);
 
     // SKL_OwnerTranslationSet (0x71A640): the bone's local translation becomes `t` taken into its
     // parent's owner space (0x4B0A90, 0x48D030; a root's is `t`), its rotation kept (0x71A890), and
     // the owners are out of date. Unknown bones are ignored.
-    void boneTranslationSet(u32 boneHash, core::Vec3 t);
+    void boneTranslationSet(u32 boneHash, Gear::Vec3 t);
 
     // SKL_GlobalTranslationSet (0x716C50): the bone's local translation becomes the world point `t`
     // through its parent's world matrix (0x6379F0; a root's, the object's world matrix, 0xB65140)
     // inverted (0x4B0A90, 0x48D030), its rotation kept (0x71A890), and the owners out of date.
     // Unknown bones are ignored.
-    void globalTranslationSet(u32 boneHash, core::Vec3 t);
+    void globalTranslationSet(u32 boneHash, Gear::Vec3 t);
 
     // [I] Whether a native set a bone (SKL_OwnerSet, SKL_OwnerTranslationSet, SKL_GlobalRotationSet,
     // SKL_GlobalTranslationSet, SKL_LocalSet): a level object's skinned visuals then draw with this
@@ -85,34 +85,34 @@ public:
     // through the object's world matrix, 0x4B0EE0) with its translation the global vector
     // DAT_00DB932C ([I] zero); for an unknown bone the object's matrix ([I] the copy of its
     // transform block's +0x40, 0x476350, taken as its world matrix), translation included.
-    core::Mat4 globalRotation(u32 boneHash);
+    Gear::Mat4 globalRotation(u32 boneHash);
 
     // SKL_GlobalRotationSet (0x715EA0): the bone's local 3x3 becomes `m` against its parent's world
     // matrix (0x6379F0; a root's, the object's world matrix, 0xB65140) inverted (0x4B0A90): the 3x3
     // of m × P⁻¹ (0x4B0EE0, copied by 0xB62580), its local translation kept, and the owners out of
     // date (+0x64 = 0; +0x65 = 1, which prepare() reads, 0x637560). Unknown bones are ignored.
-    void globalRotationSet(u32 boneHash, const core::Mat4& m);
+    void globalRotationSet(u32 boneHash, const Gear::Mat4& m);
 
     // 0x7165F0: the entire matrix against the parent world matrix, including translation.
-    void globalSet(u32 boneHash, const core::Mat4& m);
+    void globalSet(u32 boneHash, const Gear::Mat4& m);
 
     // SKL_LocalGet (0x717460): the bone's local matrix (+0x3C; the animation job waited for,
     // 0x638D90), the identity (DAT_00DB9218) for an unknown bone.
-    core::Mat4 local(u32 boneHash) const;
+    Gear::Mat4 local(u32 boneHash) const;
 
     // SKL_LocalSet (0x7189E0): the bone's local matrix, the owners out of date (+0x64 = 0; +0x65 = 1,
     // which prepare() reads, 0x637560). Unknown bones are ignored.
-    void localSet(u32 boneHash, const core::Mat4& m);
+    void localSet(u32 boneHash, const Gear::Mat4& m);
 
     // Every bone's owner matrix as a read finds them (0x637F50: the buffer skl+0x4C + skl[0x48]·0xC,
     // recomputed first when +0x64 is clear).
-    const std::vector<core::Mat4>& owners();
+    const std::vector<Gear::Mat4>& owners();
 
     // The owners the skinned visuals draw with: the buffer the last update or recompute wrote (the
     // exe's bindings hold that buffer from the hand-over, 0x63DAC0, before the flip), recomputed
     // first when +0x64 is clear. [I] The bindings' hand-over only on a state change with flag 2 isn't
     // mirrored: a skin always takes the latest pose.
-    const std::vector<core::Mat4>& renderOwners();
+    const std::vector<Gear::Mat4>& renderOwners();
 
     // vt+0x3C (0x637560), before the frame renders: with the locals changed (+0x65), their owners are
     // computed into the buffer at the index (0x6375E0), +0x66 set and +0x65 cleared.
@@ -148,11 +148,11 @@ private:
 
     u32 sknKey_ = 0;
     Skeleton skeleton_;
-    std::vector<core::Mat4> locals_;  // +0x3C
-    std::vector<core::Mat4> owners_[2];  // +0x4C, +0x58
+    std::vector<Gear::Mat4> locals_;  // +0x3C
+    std::vector<Gear::Mat4> owners_[2];  // +0x4C, +0x58
     u32 index_ = 0;                      // +0x48
     u32 latest_ = 0;                     // the buffer written last (renderOwners)
-    std::vector<core::Mat4> job_;        // the animation job's owners for the current locals
+    std::vector<Gear::Mat4> job_;        // the animation job's owners for the current locals
     bool jobValid_ = false;
     bool posed_ = false;
     bool ownersValid_ = false;        // +0x64

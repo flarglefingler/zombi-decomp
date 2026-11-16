@@ -44,7 +44,7 @@ public:
 
 private:
     // 0x100AAFA0: within the height (+0x318) and the angle (+0x314) of the zombie's sight
-    bool inAngle(core::Vec3 zombie, core::Vec3 target) const;
+    bool inAngle(Gear::Vec3 zombie, Gear::Vec3 target) const;
 
     // vt+0x38 at the decision: the punch's nothing (0x10272340); the grab's 0x100AAC50 (avoided: the
     // miss, 0x2000007 for the variant 1 else 0x2000002, and a rage step)

@@ -154,14 +154,14 @@ void PlayableActor::pafReceive(const DamageInfo& paf) {
                 if (sender && sender->type() == 0xC) {
                     shake = 7;
                 } else {
-                    const core::Vec3 sight = object->sightGet();
+                    const Gear::Vec3 sight = object->sightGet();
                     const f32 dot = sight.y * paf.dir.y + paf.dir.x * sight.x + sight.z * paf.dir.z;
                     if (dot <= -0.7f)
                         shake = 2;
                     else if (0.7f <= dot)
                         shake = 1;
                     else {
-                        const core::Vec3 x = object->xAxisGet();
+                        const Gear::Vec3 x = object->xAxisGet();
                         const f32 side = paf.dir.y * x.y + paf.dir.x * x.x + paf.dir.z * x.z;
                         shake = side <= 0.0f ? 4 : 3;
                     }

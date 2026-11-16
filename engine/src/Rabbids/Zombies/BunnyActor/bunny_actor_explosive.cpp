@@ -68,7 +68,7 @@ void BunnyActor::explode() {
 
     // (the puppet's CharacterVFX's stuck projectiles destroyed, 0x102697F0: [I] its list is
     // empty, no weapon sticks here)
-    const core::Vec3 p = object->posGet();  // vt+0x18
+    const Gear::Vec3 p = object->posGet();  // vt+0x18
     zone->posSet(&p);                       // vt+0x1C
 
     // Its AI (OBJ_MDFGet 0x45, ai::EngineInterface vt+0x2C), an Effect_Explosion: applied (vt+0x58:

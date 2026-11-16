@@ -49,7 +49,7 @@ public:
     // to the world, +0xF4) is projected; the score (+0x108) comes from the shape test and the distance
     // curve, the snap score (+0x114) from the snap box's. `point` the screen's centre (0.5, 0.5), `view`
     // the world matrix of the view (rows horizon, sight, banking, position), `viewIndex` its index.
-    bool record(core::Vec2 point, const core::Mat4& view, i32 viewIndex, bool aiming);
+    bool record(Gear::Vec2 point, const Gear::Mat4& view, i32 viewIndex, bool aiming);
 
     // 0x102B31D0: the clear line of sight from the view to the helper: the physics rays (the query mask 0x801
     // for the bones' points, the default one for the aim point alone) from the view's position that the
@@ -61,21 +61,21 @@ public:
 
     // 0x102B2750: the snap's 2D vector (yaw in out->x, pitch in out->y, radians) that carries the crosshair
     // `point` onto the helper's bones' span: aiming_helper_snap.cpp
-    void snapVector(core::Vec2* out, core::Vec2 point, i32 viewIndex) const;
+    void snapVector(Gear::Vec2* out, Gear::Vec2 point, i32 viewIndex) const;
 
     // A snap bone (m_ShapeSnapBones: four rabbids::AimingHelper::ShapeSnapBonesParams of 0x14 bytes at +0x7C: a
     // bone's name hash, its factor and the position the object pass's end gives it)
     struct SnapBone {
         u32 id = 0;           // m_ShapeSnapBoneId (0: none)
         f32 factor = 0;       // m_ShapeSnapBoneFactor
-        core::Vec3 position;  // m_ShapeSnapBonePosition: the bone's position in the object's frame, each frame
+        Gear::Vec3 position;  // m_ShapeSnapBonePosition: the bone's position in the object's frame, each frame
     };
 
     // 0x102B2750's body on explicit data: the four bones, m_ShapeSnapBoneOffSet's two numbers and the object's frame
     // (vt+0x3C's matrix). snapVector gives it the helper's own; the check against the DLL's code under an emulator
     // (tools/aim_snap_golden.py) gives it invented ones
-    static void snapVectorOf(core::Vec2* out, core::Vec2 point, i32 viewIndex, const std::array<SnapBone, 4>& bones,
-                             const f32 (&offsets)[2], const core::Mat4& frame);
+    static void snapVectorOf(Gear::Vec2* out, Gear::Vec2 point, i32 viewIndex, const std::array<SnapBone, 4>& bones,
+                             const f32 (&offsets)[2], const Gear::Mat4& frame);
 
     // The record (this+0xF4 in the original, the manager reads it through them)
     f32 score() const { return score_; }                // +0x108
@@ -85,7 +85,7 @@ public:
     f32 ratio() const { return ratio_; }
     f32 snapScore() const { return snapScore_; }        // +0x114
     f32 snapRatio() const { return snapRatio_; }        // +0x118
-    core::Vec3 aimPoint() const { return aimPoint_; }   // +0xF4
+    Gear::Vec3 aimPoint() const { return aimPoint_; }   // +0xF4
 
 private:
     // The listener (+0x30, vtable 0x1034B058): vt+0x40 (0x102B3A30) at the object pass's end
@@ -97,13 +97,13 @@ private:
     // The shape's size, scaled by the distance curves, and the snap bones
     // The curves read from the reflection; the helper's own reflected fields
     i32 m_HelperShape = 0;                       // +0x34 m_HelperShape: 0 an ellipse, 1 a box
-    core::Vec3 m_HelperShapeSize;                // +0x38 m_HelperShapeSize (x, y read)
-    core::Vec3 m_HelperShapePosition;  // +0x44 m_HelperShapePosition (the bones' weighted position replaces it)
+    Gear::Vec3 m_HelperShapeSize;                // +0x38 m_HelperShapeSize (x, y read)
+    Gear::Vec3 m_HelperShapePosition;  // +0x44 m_HelperShapePosition (the bones' weighted position replaces it)
     MathCurve* m_DistanceFactorCurve = nullptr;  // +0x50 m_DistanceFactorCurve
     MathCurve* m_DistanceScaleCurve_X = nullptr;  // +0x58 m_DistanceScaleCurve_X
     MathCurve* m_DistanceScaleCurve_Y = nullptr;  // +0x60 m_DistanceScaleCurve_Y
     MathCurve* m_ShapeFactorCurve = nullptr;  // +0x68 m_ShapeFactorCurve
-    core::Vec3 m_ShapeAimingScale;  // +0x70 m_ShapeAimingScale (x, y read)
+    Gear::Vec3 m_ShapeAimingScale;  // +0x70 m_ShapeAimingScale (x, y read)
     std::array<SnapBone, 4> m_ShapeSnapBones;  // +0x7C m_ShapeSnapBones
     f32 m_ShapeSnapBoneOffSet[2] = {0, 0};  // +0xCC m_ShapeSnapBoneOffSet
     MathCurve* m_SnapShapeFactorCurve = nullptr;  // +0xD4 m_SnapShapeFactorCurve
@@ -112,8 +112,8 @@ private:
     MathCurve* m_SnapDistanceScaleCurve_Y = nullptr;  // +0xEC m_SnapDistanceScaleCurve_Y
 
     // The record
-    core::Vec3 aimPoint_;  // +0xF4
-    core::Vec2 screen_;  // +0x100: the aim point on the screen
+    Gear::Vec3 aimPoint_;  // +0xF4
+    Gear::Vec2 screen_;  // +0x100: the aim point on the screen
     f32 score_ = 0;  // +0x108
     f32 distance_ = 0;  // +0x10C
     f32 ratio_ = 0;  // +0x110

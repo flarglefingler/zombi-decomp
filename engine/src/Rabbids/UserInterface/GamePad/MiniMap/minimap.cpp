@@ -39,14 +39,14 @@ HudDrc* MiniMap::hudDrc() {
     return hud ? hud->drcPart() : nullptr;
 }
 
-core::Vec3 MiniMap::playerPos() const {
+Gear::Vec3 MiniMap::playerPos() const {
     // 0x1019A150
-    return player_ && player_->actor ? player_->actor->object->posGet() : core::Vec3{};
+    return player_ && player_->actor ? player_->actor->object->posGet() : Gear::Vec3{};
 }
 
-core::Vec3 MiniMap::playerSight() const {
+Gear::Vec3 MiniMap::playerSight() const {
     // 0x1019A180 (vt+0x2C)
-    return player_ && player_->actor ? player_->actor->object->sightGet() : core::Vec3{};
+    return player_ && player_->actor ? player_->actor->object->sightGet() : Gear::Vec3{};
 }
 
 MiniMap::MiniMap(const reflx::View& values) : DRCApplication(values) {
@@ -167,10 +167,10 @@ void MiniMap::start() {
 
     // Above it by m_cameraDistanceClose (DAT_1035C0E8: (0, 0, 1)), its sight −DAT_1035C0DC (0, −1, 0)
     // and its banking DAT_1035C0E8
-    const core::Vec3 pos{lastPlayer_.x + 0.0f * m_cameraDistanceClose, lastPlayer_.y + 0.0f * m_cameraDistanceClose,
+    const Gear::Vec3 pos{lastPlayer_.x + 0.0f * m_cameraDistanceClose, lastPlayer_.y + 0.0f * m_cameraDistanceClose,
                          lastPlayer_.z + 1.0f * m_cameraDistanceClose};
     object->posSet(&pos);  // vt+0x1C
-    const core::Vec3 sight{-0.0f, -1.0f, -0.0f}, banking{0.0f, 0.0f, 1.0f};
+    const Gear::Vec3 sight{-0.0f, -1.0f, -0.0f}, banking{0.0f, 0.0f, 1.0f};
     object->sightBankingSet(&sight, &banking);  // vt+0x30
     state_ &= ~4u;
     dotsInRadius_ = 0;

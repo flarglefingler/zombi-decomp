@@ -62,7 +62,7 @@ struct Player::Host : as::Host {
 
     const TextLayout& layout(const TextField& field) override { return player.layout(field); }
     as::Value localize(as::Runtime& rt, as::Args args) override {
-        if (core::debugTraces().fireLocalize) {
+        if (Gear::debugTraces().fireLocalize) {
             std::fprintf(stderr, "FIRe Localizer.getText");
             for (const as::Value& a : args) std::fprintf(stderr, " |%s", rt.toString(a).c_str());
             std::fprintf(stderr, "\n");
@@ -299,7 +299,7 @@ const Font* Player::font(const std::string& face, u16 fieldFontId) {
         std::unique_ptr<Font> f;
         try {
             auto bytes = library_.read(key);
-            if (!bytes) throw core::LoadError("not in the archives");
+            if (!bytes) throw Gear::LoadError("not in the archives");
             f = Font::fromResource(res::Resource(std::move(*bytes)));
         } catch (const std::exception& e) {
             LOG_WARN("fire: font %08X (%s): %s", key, def->name.c_str(), e.what());

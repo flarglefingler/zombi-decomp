@@ -78,8 +78,8 @@ void BehaviourPunch::hitWindow() {
         // A jammer tests the dodge again at the hit with the punch's settings, its line of sight, and
         // turns a lethal punch into the grab's kill (+0xD2D) instead of sending it
         const BunnyActor::Avoid& av = bunny->avoidPunch();
-        const core::Vec3 zp = owner_->object->posGet();
-        const core::Vec3 tp = pa->object->posGet();
+        const Gear::Vec3 zp = owner_->object->posGet();
+        const Gear::Vec3 tp = pa->object->posGet();
         const f32 dx = zp.x - tp.x, dy = zp.y - tp.y, dz = zp.z - tp.z;
         const bool near = dx * dx + dy * dy + dz * dz < av.distance * av.distance;
 
@@ -87,7 +87,7 @@ void BehaviourPunch::hitWindow() {
         // m_AvoidAngleMin_Punch in degrees, as radians (docs/known-bugs.md #60)
         auto inAngle = [&] {
             if (!(std::fabs(tp.z - zp.z) < av.height)) return false;
-            const core::Vec3 s = owner_->object->sightGet();
+            const Gear::Vec3 s = owner_->object->sightGet();
             f32 x = tp.x - zp.x, y = tp.y - zp.y, z = 0.0f;
             if (0.0001f < std::fabs(x) || 0.0001f < std::fabs(y)) {
                 const f32 k = 1.0f / std::sqrt(y * y + x * x);
@@ -142,7 +142,7 @@ void BehaviourPunch::hitWindow() {
     Puppet* tp = t->puppet();
     const Puppet* first = tp ? tp->puppetOfKind(0) : nullptr;
     MDF* target = first ? g_AIFunctionTable->OBJ_MdfByRankGet(first->object, 0) : nullptr;
-    const core::Vec3 pos = owner_->object->posGet();
+    const Gear::Vec3 pos = owner_->object->posGet();
 
     pafMessageSend(target, 0x1008001, owner_->object->sightGet(), damage_, 0.0f, owner_, pos, -1, 0, 0,
                    DamageInfoBodyPart{}, nullptr);

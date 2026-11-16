@@ -7,9 +7,9 @@ namespace vfx {
 ParticleSystemDef parseParticleSystem(const res::Resource& resource) {
     resource.expectTag("PAR");
     const u32 resVersion = resource.version();
-    if (resVersion < 51) throw core::LoadError(core::format("particle system version %u not supported", resVersion));
+    if (resVersion < 51) throw Gear::LoadError(Gear::format("particle system version %u not supported", resVersion));
     res::Reader r(resource.data());
-    if (r.readU32() != 0xC0DEC0DE) throw core::LoadError("particle system without 0xC0DEC0DE header");
+    if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError("particle system without 0xC0DEC0DE header");
     r.readU16();  // mu16_MDF_Version
     const u32 modifierFlags = r.readU32();  // mu32_Flags
     r.readU16();  // u16Type (10)
@@ -18,7 +18,7 @@ ParticleSystemDef parseParticleSystem(const res::Resource& resource) {
     ParticleSystemDef def;
     def.modifierFlags = modifierFlags;
     const u32 count = r.readU32();
-    if (count > 128) throw core::LoadError(core::format("%u sub-systems", count));
+    if (count > 128) throw Gear::LoadError(Gear::format("%u sub-systems", count));
 
     def.slotCount = count;
     for (u32 i = 0; i < count; i++) {
@@ -32,9 +32,9 @@ ParticleSystemDef parseParticleSystem(const res::Resource& resource) {
             f32 rows[16], rotation[16];
             for (f32& v : rows) v = r.readF32();
             for (f32& v : rotation) v = r.readF32();
-            core::Vec3 t{r.readF32(), r.readF32(), r.readF32()};
+            Gear::Vec3 t{r.readF32(), r.readF32(), r.readF32()};
             r.readU32();
-            e.local = core::Mat4::fromRowAxes(rows, t);
+            e.local = Gear::Mat4::fromRowAxes(rows, t);
         }
 
         if (e.version > 3) e.freqFactor = r.readF32();

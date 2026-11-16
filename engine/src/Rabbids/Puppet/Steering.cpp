@@ -16,9 +16,9 @@
 namespace rabbids {
 
 namespace {
-f32 len(core::Vec3 v) { return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+f32 len(Gear::Vec3 v) { return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
 
-core::Vec3 unit(core::Vec3 v) {
+Gear::Vec3 unit(Gear::Vec3 v) {
     const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
     if (l == 0.0f) return {};
     const f32 k = 1.0f / l;
@@ -34,8 +34,8 @@ f32 wrapAngle(f32 a) {
 
 // The rotation rows (X, Y, Z) of FUN_102FF9F0(up, sight): Y the sight, Z the up, X = Y × Z
 // (with Y.x + 1 when they're parallel), then Y = Z × X
-void rowsFromUpSight(core::Vec3 up, core::Vec3 sight, core::Vec3 rows[3]) {
-    core::Vec3 y = unit(sight), z = unit(up), x;
+void rowsFromUpSight(Gear::Vec3 up, Gear::Vec3 sight, Gear::Vec3 rows[3]) {
+    Gear::Vec3 y = unit(sight), z = unit(up), x;
     x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
     if (std::fabs(x.x) <= 1e-07f && std::fabs(x.y) <= 1e-07f && std::fabs(x.z) <= 1e-07f) {
         y.x = y.x + 1.0f;
@@ -51,8 +51,8 @@ void rowsFromUpSight(core::Vec3 up, core::Vec3 sight, core::Vec3 rows[3]) {
 
 // FUN_102FF6F0(sight, up): Y the sight, Z the up, X = Y × Z (with Z.y + 1 when they're parallel),
 // then Z = X × Y
-void rowsFromSightUp(core::Vec3 sight, core::Vec3 up, core::Vec3 rows[3]) {
-    core::Vec3 y = unit(sight), z = unit(up), x;
+void rowsFromSightUp(Gear::Vec3 sight, Gear::Vec3 up, Gear::Vec3 rows[3]) {
+    Gear::Vec3 y = unit(sight), z = unit(up), x;
     x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
     if (std::fabs(x.x) <= 1e-07f && std::fabs(x.y) <= 1e-07f && std::fabs(x.z) <= 1e-07f) {
         z.y = z.y + 1.0f;
@@ -133,10 +133,10 @@ const Steering::SpeedBlock& Steering::block() const {
     return running ? run_ : normal_;
 }
 
-core::Vec3 Steering::facing() const {
+Gear::Vec3 Steering::facing() const {
     // FUN_1027E070: the object's sight (vt+0x2C)
 #pragma clang fp contract(off)
-    core::Vec3 s = puppet_->object->sightGet();
+    Gear::Vec3 s = puppet_->object->sightGet();
     if (puppet_->category(3)) return s;
     if (!onZ_) s.z = 0.0f;
     if (std::fabs(s.x) <= 0.0001f && std::fabs(s.y) <= 0.0001f && std::fabs(s.z) <= 0.0001f) return {0, 1, 0};
@@ -160,7 +160,7 @@ void Steering::maxSpeedSet(f32 s) {
     }
 }
 
-void Steering::update(f32 dt, core::Vec3 push, f32 avoid) {
+void Steering::update(f32 dt, Gear::Vec3 push, f32 avoid) {
     // FUN_1027F580
     tickVariations(dt);
     measure(dt);
@@ -201,11 +201,11 @@ void Steering::ragdollFollow(f32 dt) {
     MDF* motion = g_AIFunctionTable->OBJ_MDFGet(puppet_->object, 0x44, 1);
     if (!motion) return;
     physics::Interface& phys = *g_physics_Interface;
-    core::Vec3 point;
+    Gear::Vec3 point;
     phys.entityGet(motion)->bodyGet(0)->positionGet(&point);  // vt+0x2C, vt+0x28(0), vt+0x84
     physics::QueryParams* params = phys.queryParamsNew();         // vt+0xF4
     physics::Ray* ray = phys.rayNew();                            // vt+0xBC
-    const core::Vec3 down{0.0f, 0.0f, -1.0f};
+    const Gear::Vec3 down{0.0f, 0.0f, -1.0f};
 
     ray->set(&point, &down);   // vt+8
     params->queryMaskSet(2, 0);  // +0x10 / +0x14
@@ -219,7 +219,7 @@ void Steering::ragdollFollow(f32 dt) {
         point = hit->position;  // +0x1C
     }
 
-    const core::Vec3 pos = puppet_->object->posGet();  // vt+0x18
+    const Gear::Vec3 pos = puppet_->object->posGet();  // vt+0x18
     const f32 r = 1.0f / dt;
     velocitySet({(point.x - pos.x) * r, (point.y - pos.y) * r, (point.z - pos.z) * r});  // 0x10282190
     SteeringTarget& t = puppet_->targetMutable();  // +0x1C4
@@ -232,7 +232,7 @@ void Steering::ragdollFollow(f32 dt) {
     phys.rayRelease(ray);
 }
 
-void Steering::velocitySet(core::Vec3 v) {
+void Steering::velocitySet(Gear::Vec3 v) {
     // FUN_10282190
 #pragma clang fp contract(off)
     speed_ = std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z);  // +0x1F8
@@ -248,8 +248,8 @@ void Steering::wobble(f32 avoid) {
     const SpeedBlock& b = block();
     if (!b.angleCurve) return;
     SteeringTarget& t = puppet_->targetMutable();
-    const core::Vec3 p = puppet_->position();
-    core::Vec3 d{t.pos.x - p.x, t.pos.y - p.y, t.pos.z - p.z};
+    const Gear::Vec3 p = puppet_->position();
+    Gear::Vec3 d{t.pos.x - p.x, t.pos.y - p.y, t.pos.z - p.z};
     const f32 m = maxSpeed();
     const f32 len = std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
 
@@ -257,17 +257,17 @@ void Steering::wobble(f32 avoid) {
     const f32 c = g_AIFunctionTable->MTH_FloatCurve(b.angleCurve, len / m);
     const f32 a = c * b.sine * (1.0f / std::sqrt(m)) + avoid;
     d = rotateCW(d, a, {0, 0, 1});  // 0x10301500 (DAT_1035C0E8)
-    const core::Vec3 p2 = puppet_->position();
+    const Gear::Vec3 p2 = puppet_->position();
     t.pos = {p2.x + d.x, p2.y + d.y, p2.z + d.z};
     t.dir = rotateCW(t.dir, a, {0, 0, 1});
 }
 
-void Steering::bezier(SteeringTarget& t, core::Vec3 pos, f32 dt, f32 dist, core::Vec3& dirTo) {
+void Steering::bezier(SteeringTarget& t, Gear::Vec3 pos, f32 dt, f32 dist, Gear::Vec3& dirTo) {
     // FUN_10280FE0's branch (0x1028131D..0x10281826), when dist > 0.3 × the maximum speed
 #pragma clang fp contract(off)
     // The start tangent: the body's sight (0x1027E070), or the move's direction while disturbed
-    core::Vec3 face = facing();
-    core::Vec3 start = face;
+    Gear::Vec3 face = facing();
+    Gear::Vec3 start = face;
     if (0.0f < disturbance_) {
         start = dir_;
         if (!onZ_) start.z = 0.0f;
@@ -279,7 +279,7 @@ void Steering::bezier(SteeringTarget& t, core::Vec3 pos, f32 dt, f32 dist, core:
         }
     }
 
-    core::Vec3 p0 = pos, sight = t.dir, p3 = t.pos;
+    Gear::Vec3 p0 = pos, sight = t.dir, p3 = t.pos;
     if (!onZ_) {
         p0.z = 0.0f;
         start.z = 0.0f;
@@ -302,23 +302,23 @@ void Steering::bezier(SteeringTarget& t, core::Vec3 pos, f32 dt, f32 dist, core:
     if (0.0f < disturbance_) tc = 0.0f;
     if (m_BezierTangentDestinationPointCurve)
         td = g_AIFunctionTable->MTH_FloatCurve(m_BezierTangentDestinationPointCurve, dist);
-    const core::Vec3 p1{p0.x + start.x * tc, p0.y + start.y * tc, start.z * tc + p0.z};
-    const core::Vec3 p2{p3.x - sight.x * td, p3.y - sight.y * td, p3.z - td * sight.z};
+    const Gear::Vec3 p1{p0.x + start.x * tc, p0.y + start.y * tc, start.z * tc + p0.z};
+    const Gear::Vec3 p2{p3.x - sight.x * td, p3.y - sight.y * td, p3.z - td * sight.z};
 
     // 0x10011120 (de Casteljau) at t = the maximum speed × dt / dist: the point and the tangent
     const f32 u = maxSpeed() * dt / dist;
-    core::Vec3 tangent;
+    Gear::Vec3 tangent;
     if (u <= 0.0f) {
         tangent = {p1.x - p0.x, p1.y - p0.y, p1.z - p0.z};
     } else if (1.0f <= u) {
         tangent = {p3.x - p2.x, p3.y - p2.y, p3.z - p2.z};
     } else {
         auto lerp = [u](f32 a, f32 b) { return (b - a) * u + a; };
-        const core::Vec3 a{lerp(p0.x, p1.x), lerp(p0.y, p1.y), lerp(p0.z, p1.z)};
-        const core::Vec3 b{lerp(p1.x, p2.x), lerp(p1.y, p2.y), lerp(p1.z, p2.z)};
-        const core::Vec3 ab{lerp(a.x, b.x), lerp(a.y, b.y), lerp(a.z, b.z)};
-        const core::Vec3 c{lerp(p2.x, p3.x), lerp(p2.y, p3.y), lerp(p2.z, p3.z)};
-        const core::Vec3 bc{lerp(b.x, c.x), lerp(b.y, c.y), lerp(b.z, c.z)};
+        const Gear::Vec3 a{lerp(p0.x, p1.x), lerp(p0.y, p1.y), lerp(p0.z, p1.z)};
+        const Gear::Vec3 b{lerp(p1.x, p2.x), lerp(p1.y, p2.y), lerp(p1.z, p2.z)};
+        const Gear::Vec3 ab{lerp(a.x, b.x), lerp(a.y, b.y), lerp(a.z, b.z)};
+        const Gear::Vec3 c{lerp(p2.x, p3.x), lerp(p2.y, p3.y), lerp(p2.z, p3.z)};
+        const Gear::Vec3 bc{lerp(b.x, c.x), lerp(b.y, c.y), lerp(b.z, c.z)};
 
         tangent = {bc.x - ab.x, bc.y - ab.y, bc.z - ab.z};
     }
@@ -331,7 +331,7 @@ void Steering::bezier(SteeringTarget& t, core::Vec3 pos, f32 dt, f32 dist, core:
     // (the debug display, +0x1A4 == 1, draws the curve)
 }
 
-void Steering::pushAdd(core::Vec3 push) {
+void Steering::pushAdd(Gear::Vec3 push) {
     // FUN_1027F950: +0x22D = not climbing and no custom flag 0x800; then the push kept (+0x1EC) and
     // added to the velocity, or zeroed
 #pragma clang fp contract(off)
@@ -362,7 +362,7 @@ void Steering::errorCorrection(f32 dt) {
     const f32 len = std::sqrt(ex * ex + ey * ey + ez * ez);
 
     correction_ = {};
-    core::Vec3 move{};
+    Gear::Vec3 move{};
     if (0.0001f < std::fabs(len)) {
         f32 c = correctionCoeff_ * speed_;
         if (c - correctionSpeedMin_ < 0.0f) c = correctionSpeedMin_;
@@ -450,7 +450,7 @@ f32 Steering::maxSpeed() const {
 void Steering::measure(f32 dt) {
     // FUN_10280C60. The velocity is the DYN's, unless the steering runs without one (+0x1A9) or a
     // control bit moves the object itself (+0x1AC).
-    core::Vec3 v;
+    Gear::Vec3 v;
     const bool dynOn = !m_bSteering_ForceNoDYN && controlBits == 0;
     if (!dynOn)
         v = dir_ * speed_;
@@ -489,12 +489,12 @@ void Steering::measure(f32 dt) {
     if (0.0001f < speed_) dir_ = v * (1.0f / speed_);
 }
 
-void Steering::climbingGoTo(SteeringTarget& target, core::Vec3 pos, f32 dt) {
+void Steering::climbingGoTo(SteeringTarget& target, Gear::Vec3 pos, f32 dt) {
     // 0x10281FF0: the displacement over one frame becomes the wanted 3D velocity, capped at
     // 0x1027E370's current maximum. It has no acceleration, ground projection or braking branch.
     if (dt <= 0.0f) return;
     const f32 inv = 1.0f / dt;
-    core::Vec3 v{(target.pos.x - pos.x) * inv, (target.pos.y - pos.y) * inv, (target.pos.z - pos.z) * inv};
+    Gear::Vec3 v{(target.pos.x - pos.x) * inv, (target.pos.y - pos.y) * inv, (target.pos.z - pos.z) * inv};
     f32 s = len(v);
     const f32 maximum = maxSpeed();
 
@@ -508,12 +508,12 @@ void Steering::climbingGoTo(SteeringTarget& target, core::Vec3 pos, f32 dt) {
     if (0.0001f < s) dir_ = v * (1.0f / s);
 }
 
-void Steering::goTo(SteeringTarget& target, core::Vec3 pos, f32 dt) {
+void Steering::goTo(SteeringTarget& target, Gear::Vec3 pos, f32 dt) {
     // FUN_1027E220: the current velocity, speed and direction
     const f32 s0 = speed_;
-    core::Vec3 v0 = dir_ * s0;
+    Gear::Vec3 v0 = dir_ * s0;
     if (!onZ_) v0.z = 0;
-    core::Vec3 curDir = dir_;
+    Gear::Vec3 curDir = dir_;
     if (!onZ_) curDir.z = 0;
     if (std::fabs(curDir.x) <= 0.0001f && std::fabs(curDir.y) <= 0.0001f && std::fabs(curDir.z) <= 0.0001f)
         curDir = {0, 1, 0};
@@ -530,18 +530,18 @@ void Steering::goTo(SteeringTarget& target, core::Vec3 pos, f32 dt) {
     else
         distAccel = (dv * dv) / (accel * 2.0f);
 
-    core::Vec3 d = target.pos - pos;
+    Gear::Vec3 d = target.pos - pos;
     if (!onZ_) d.z = 0;
     const f32 invDt = 1.0f / dt;
     const f32 needSpeed = std::sqrt(invDt * d.y * invDt * d.y + invDt * d.x * invDt * d.x + invDt * d.z * invDt * d.z);
     const f32 dist = len(d);
-    core::Vec3 dirTo = 0.0001f < dist ? d * (1.0f / dist) : curDir;
+    Gear::Vec3 dirTo = 0.0001f < dist ? d * (1.0f / dist) : curDir;
 
     // m_bSteering_UseBezier (off for the player) bends dirTo beyond 0.3 × the maximum speed
     if (m_bSteering_UseBezier && maxSpeed() * 0.3f < dist) bezier(target, pos, dt, dist, dirTo);
 
-    core::Vec3 nv;
-    if (distBrake <= dist || core::dot(dirTo, curDir) < -0.0001f) {
+    Gear::Vec3 nv;
+    if (distBrake <= dist || Gear::dot(dirTo, curDir) < -0.0001f) {
         f32 s;
         if (distAccel < dist) {
             s = target.cruiseSpeed;
@@ -552,15 +552,15 @@ void Steering::goTo(SteeringTarget& target, core::Vec3 pos, f32 dt) {
 
         const f32 m = maxSpeed();
         if (0.0f <= s - m) s = m;
-        const core::Vec3 wanted = dirTo * s;
-        const core::Vec3 change = wanted - v0;
-        const core::Vec3 need = change * invDt;
+        const Gear::Vec3 wanted = dirTo * s;
+        const Gear::Vec3 change = wanted - v0;
+        const Gear::Vec3 need = change * invDt;
         f32 limit = accel;
 
-        if (0.0f < s0 && core::dot(need, v0) < 0.0f) limit = decel;
+        if (0.0f < s0 && Gear::dot(need, v0) < 0.0f) limit = decel;
         const f32 needLen = len(need);
         nv = limit <= needLen ? v0 + change * (limit / needLen) : wanted;
-        if (core::dot(nv, v0) < 0.0f) {  // reversing: stop rather than overshoot
+        if (Gear::dot(nv, v0) < 0.0f) {  // reversing: stop rather than overshoot
             const f32 step = len(nv - v0);
             if (step < std::fabs(v0.x) || step < std::fabs(v0.y) || step < std::fabs(v0.z)) nv = {};
         }
@@ -587,7 +587,7 @@ void Steering::noCommand(f32 dt) {
     // FUN_102808F0
     f32 s = speed_ - decel_ * dt;
     if (s < 0.0f) s = 0.0f;
-    const core::Vec3 v = dir_ * s;
+    const Gear::Vec3 v = dir_ * s;
     speed_ = len(v);
     if (0.0001f < speed_) dir_ = v * (1.0f / speed_);
 }
@@ -600,7 +600,7 @@ void Steering::clampToMaxSpeed() {
         f32 m = maxSpeed();
         if (m_StrafeSpeedCurve) {
 #pragma clang fp contract(off)
-            const core::Vec3 f = facing();
+            const Gear::Vec3 f = facing();
             const f32 dot = dir_.y * f.y + f.x * dir_.x + dir_.z * f.z;
             m = g_AIFunctionTable->MTH_FloatCurve(m_StrafeSpeedCurve, dot) * m;
         }
@@ -608,7 +608,7 @@ void Steering::clampToMaxSpeed() {
         if (m - s < 0.0f) s = m;
     }
 
-    const core::Vec3 v = dir_ * s;
+    const Gear::Vec3 v = dir_ * s;
     speed_ = len(v);
     if (0.0001f < speed_) dir_ = v * (1.0f / speed_);
 }
@@ -619,8 +619,8 @@ void Steering::snapToGroundApply(OBJ* object) {
     // hit's normal taken off the direction, which isn't normalised again: the wanted velocity gets
     // |v| into the surface below. (The caller checks the grace time: the puppet's +0x234 <= 0.)
     physics::Interface& physics = *g_physics_Interface;
-    const core::Vec3 origin = object->posGet();  // the object's vt+0x18
-    const core::Vec3 delta{0, 0, -0.5f};
+    const Gear::Vec3 origin = object->posGet();  // the object's vt+0x18
+    const Gear::Vec3 delta{0, 0, -0.5f};
     physics::QueryParams* params = physics.queryParamsNew();
     physics::Ray* ray = physics.rayNew();
 
@@ -649,12 +649,12 @@ f32 Steering::sightSpeedMaxGet(const SteeringTarget& target) const {
     return sightScale_ * m;
 }
 
-void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, MDF* kit, f32 rates[2]) {
+void Steering::sight(Gear::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, MDF* kit, f32 rates[2]) {
     // FUN_1027E6E0 (its third argument the rates, the steering's +0x204 from 0x1027F1E0)
     const f32* r = m.m;
-    const core::Vec3 sight0{r[4], r[5], r[6]}, up0{r[8], r[9], r[10]};
+    const Gear::Vec3 sight0{r[4], r[5], r[6]}, up0{r[8], r[9], r[10]};
     f32 w[2] = {rates[0], rates[1]};
-    core::Vec3 d = target.dir;
+    Gear::Vec3 d = target.dir;
 
     // +0x14D: category 3 (wall climbing) keeps the sight's own height and rebuilds the body from
     // it; categories 4, 2 and 6 slerp the up toward the ground's (FUN_10272740): not the player's
@@ -662,7 +662,7 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
     if (!rebuild) {
         // FUN_103013A0: the sight's part along the body's up taken off; the body's sight when
         // nothing is left
-        const core::Vec3 u = unit(up0);
+        const Gear::Vec3 u = unit(up0);
         const f32 k = d.y * u.y + d.x * u.x + d.z * u.z;
         d = {d.x - u.x * k, d.y - u.y * k, d.z - u.z * k};
         if (std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z) < 0.0001f) d = sight0;
@@ -671,7 +671,7 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
     }
 
     // Into the body's frame (FUN_100246B0, its transpose): the yaw and the pitch to turn
-    core::Vec3 l{r[1] * d.y + r[0] * d.x + r[2] * d.z, r[5] * d.y + r[4] * d.x + r[6] * d.z,
+    Gear::Vec3 l{r[1] * d.y + r[0] * d.x + r[2] * d.z, r[5] * d.y + r[4] * d.x + r[6] * d.z,
                  r[9] * d.y + r[8] * d.x + r[10] * d.z};
     const f32 front = d.y * sight0.y + d.x * sight0.x + d.z * sight0.z;
     const f32 n = 1.0f / std::sqrt(l.x * l.x + l.y * l.y + l.z * l.z);
@@ -679,7 +679,7 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
     l = {l.x * n, l.y * n, l.z * n};
     const f32 pitch = wrapAngle(std::asin((front <= 0.0f ? -1.0f : 1.0f) * l.z));
     const f32 yaw = wrapAngle(f32(std::atan2(double(-l.x), double(l.y))));
-    core::Vec3 out;  // the new sight in the body's frame
+    Gear::Vec3 out;  // the new sight in the body's frame
 
     if (!m_bSight_ForceImmediate && !target.sightExact) {
         // Each angle at a rate that accelerates (SIGHT_ACCEL_MAX), brakes (SIGHT_DECEL_MAX) to
@@ -737,22 +737,22 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
 
     // The magic box's turn (custom flag 0x1000), unless the puppet is fully ragdolled (+0x282)
     if (kit && !(puppet_ && puppet_->ragdollFull()) && (bits & 0x1000u)) {
-        core::Vec3 rv;
+        Gear::Vec3 rv;
         g_AIFunctionTable->ACT_CurMBRotGet(kit, &rv);
-        out = mbTurnBlend_ == 1.0f ? rv : vecSlerp(core::Vec3{0, 1, 0}, rv, mbTurnBlend_, false);
+        out = mbTurnBlend_ == 1.0f ? rv : vecSlerp(Gear::Vec3{0, 1, 0}, rv, mbTurnBlend_, false);
         rebuild = ((bits >> 15) & 1u) != 0;
     }
 
     mbTurnBlend_ = 1.0f;
-    const core::Vec3 ns{r[0] * out.x + out.y * r[4] + r[8] * out.z, r[5] * out.y + r[1] * out.x + r[9] * out.z,
+    const Gear::Vec3 ns{r[0] * out.x + out.y * r[4] + r[8] * out.z, r[5] * out.y + r[1] * out.x + r[9] * out.z,
                         r[6] * out.y + r[2] * out.x + r[10] * out.z};
-    core::Vec3 rows[3];
+    Gear::Vec3 rows[3];
 
     if (rebuild) {
         rowsFromSightUp(ns, up0, rows);
     } else {
         // The up slerped toward the target's at 0.5 rad/s
-        const core::Vec3 upT = target.up;
+        const Gear::Vec3 upT = target.up;
         const f32 lengths =
             (upT.y * upT.y + upT.x * upT.x + upT.z * upT.z) * (up0.y * up0.y + up0.x * up0.x + up0.z * up0.z);
         f32 a;
@@ -781,14 +781,14 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
     m.m[15] = 1.0f;
 }
 
-void Steering::rootMotionApply(f32 dt, u32 bits, f32 blend, core::Vec3 mb) {
+void Steering::rootMotionApply(f32 dt, u32 bits, f32 blend, Gear::Vec3 mb) {
     // FUN_10280320 (after the flags' test; +0x200 keeps the last speed and +0x20D the flags' bit
     // 0x10000, which nothing here reads). FUN_1027E220: the current speed, velocity and direction
     // (z dropped unless on Z; (0,1,0) when too small)
     const f32 speed0 = speed_;
-    core::Vec3 vel = dir_ * speed0;
+    Gear::Vec3 vel = dir_ * speed0;
     if (!onZ_) vel.z = 0;
-    core::Vec3 dir = dir_;
+    Gear::Vec3 dir = dir_;
     if (!onZ_) dir.z = 0;
     if (std::fabs(dir.x) <= 0.0001f && std::fabs(dir.y) <= 0.0001f && std::fabs(dir.z) <= 0.0001f)
         dir = {0, 1, 0};
@@ -798,20 +798,20 @@ void Steering::rootMotionApply(f32 dt, u32 bits, f32 blend, core::Vec3 mb) {
     // The move's scale (+0x220..+0x228, 1 each frame) and the time scale (+0x238): over dt; the
     // time scale back to 1
     const f32 k = mbTimeScale_ / dt;
-    const core::Vec3 mbv{mb.x * k, mb.y * k, mb.z * mbVerticalScale_ * k};
+    const Gear::Vec3 mbv{mb.x * k, mb.y * k, mb.z * mbVerticalScale_ * k};
     mbTimeScale_ = 1.0f;
 
     // Plus the soft collision's push (+0x1EC / +0x1F0) the steering's own share keeps
     const f32 hx = push_.x * (1.0f - blend) + mbv.x, hy = push_.y * (1.0f - blend) + mbv.y;
     if ((bits & 0x2000u) && (std::fabs(hx) > 0.0001f || std::fabs(hy) > 0.0001f)) {
         const f32 l = std::sqrt(hx * hx + hy * hy);
-        dir = vecSlerp(core::Vec3{hx / l, hy / l, 0.0f}, dir, blend, true);  // 0x103006B0
+        dir = vecSlerp(Gear::Vec3{hx / l, hy / l, 0.0f}, dir, blend, true);  // 0x103006B0
     }
 
     f32 speed = speed0;
     const f32 h = std::sqrt(hx * hx + hy * hy);
     if (bits & 0x4000u) speed = (speed - h) * blend + h;
-    core::Vec3 out{dir.x * speed, dir.y * speed, vel.z};
+    Gear::Vec3 out{dir.x * speed, dir.y * speed, vel.z};
     if (bits & 0x8000u) out.z = mbv.z;
     speed_ = len(out);
     if (0.0001f < speed_) dir_ = out * (1.0f / speed_);
@@ -832,7 +832,7 @@ void Steering::applyToDyn(MDF* dyn, f32 dt, OBJ* object, f32 groundTimer, u32 bi
 
     // The ground snap, once the puppet has been off the ground for its grace time
     if (snapToGround && !onZ_ && !special1 && groundTimer <= 0.0f) snapToGroundApply(object);
-    core::Vec3 wanted = dir_ * speed_;
+    Gear::Vec3 wanted = dir_ * speed_;
 
     // When the puppet's actor (+0xBC, vt+0xAC) may not think (vt+0x130: a zombie's 0x10095790 is the
     // game-active bit and the cinematics' NPC lock, the player's 0x10254310 the bit alone), the
@@ -851,8 +851,8 @@ void Steering::applyToDyn(MDF* dyn, f32 dt, OBJ* object, f32 groundTimer, u32 bi
     ai.MDF_ControlApplySet(dyn, dynOn ? 1 : 0);
     if (!dynOn) {
         const f32 t = ai.TIME_GetDT();
-        const core::Vec3 p = object->posGet();
-        const core::Vec3 to{p.x + wanted.x * t, p.y + wanted.y * t, p.z + wanted.z * t};
+        const Gear::Vec3 p = object->posGet();
+        const Gear::Vec3 to{p.x + wanted.x * t, p.y + wanted.y * t, p.z + wanted.z * t};
 
         object->posSet(&to);
         return;
@@ -865,12 +865,12 @@ void Steering::applyToDyn(MDF* dyn, f32 dt, OBJ* object, f32 groundTimer, u32 bi
     ai.DYN_FlagsSet(dyn, 0x40, 0);  // always collide
     ai.DYN_MaxStepSet(dyn, maxStep_);
     ai.DYN_WallCosAngleSet(dyn, std::cos(maxFloorAngleDeg_ * 0.017453292f));
-    core::Vec3 k;
+    Gear::Vec3 k;
     ai.DYN_FrictionGet(dyn, &k);
-    const core::Vec3 traction{k.x * wanted.x, k.y * wanted.y, k.z * wanted.z};
+    const Gear::Vec3 traction{k.x * wanted.x, k.y * wanted.y, k.z * wanted.z};
     ai.DYN_TractionSet(dyn, &traction);
     if (!onZ_ && !special1) {
-        core::Vec3 v;
+        Gear::Vec3 v;
         ai.DYN_SpeedGet(dyn, &v);
         if (std::fabs(wanted.x) <= minSpeed_ && std::fabs(wanted.y) <= minSpeed_ && std::fabs(wanted.z) <= minSpeed_) {
             // Near-still: don't slide down, and stop sooner
@@ -892,7 +892,7 @@ void Steering::applyToDyn(MDF* dyn, f32 dt, OBJ* object, f32 groundTimer, u32 bi
             // and 1e-4 short of 1) FUN_100110E0, a maximum, takes the larger of the curve's value and
             // how much the steering's direction goes along the slope's horizontal normal
             // (MTH_FloatCurveMarkerSet, the curve editor's marker, is not mirrored)
-            core::Vec3 n{0, 0, 1};
+            Gear::Vec3 n{0, 0, 1};
             ai.DYN_ReportGetV(dyn, 0, 2, 1, &n);
             const f32 slope = std::acos(std::fmin(1.0f, std::fmax(-1.0f, n.z)));
             factor = ai.MTH_FloatCurve(slopeGravity_, slope / (maxFloorAngleDeg_ * 0.017453292f));
@@ -905,7 +905,7 @@ void Steering::applyToDyn(MDF* dyn, f32 dt, OBJ* object, f32 groundTimer, u32 bi
         }
     }
 
-    const core::Vec3 gravity = gravity_ * (special2 ? 0.0f : factor);
+    const Gear::Vec3 gravity = gravity_ * (special2 ? 0.0f : factor);
     ai.DYN_GravitySet(dyn, &gravity);
 
     // ZDM 0 (the feet) is off in the second special state

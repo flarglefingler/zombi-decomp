@@ -10,17 +10,17 @@ namespace physics {
 
 struct CapsuleContact {
     f32 time = 0;           // along the ray, 0..1
-    core::Vec3 onCapsule;   // the ray's point at that time
-    core::Vec3 onTarget;    // the closest point of the target's segment (a point for a sphere)
+    Gear::Vec3 onCapsule;   // the ray's point at that time
+    Gear::Vec3 onTarget;    // the closest point of the target's segment (a point for a sphere)
 };
 
 // The closest points of segments p0p1 and q0q1; their distance.
-f32 segmentSegment(core::Vec3 p0, core::Vec3 p1, core::Vec3 q0, core::Vec3 q1, core::Vec3& cp, core::Vec3& cq);
+f32 segmentSegment(Gear::Vec3 p0, Gear::Vec3 p1, Gear::Vec3 q0, Gear::Vec3 q1, Gear::Vec3& cp, Gear::Vec3& cq);
 
 // A ray against a capsule or sphere (the segment q0q1 within `reach`; a point when q0 == q1): its
 // first contact (0..1), solved exactly (the cylinder, then the end spheres); a ray that starts
 // inside doesn't hit it. onCapsule is the ray's point at that time, onTarget the segment's closest
 // point to it.
-bool raySegment(core::Vec3 origin, core::Vec3 delta, core::Vec3 q0, core::Vec3 q1, f32 reach, CapsuleContact& out);
+bool raySegment(Gear::Vec3 origin, Gear::Vec3 delta, Gear::Vec3 q0, Gear::Vec3 q1, f32 reach, CapsuleContact& out);
 
 }  // namespace physics

@@ -24,6 +24,6 @@ struct SceneMotionObject;
 namespace tools {
 
 void motionChain(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects, u32 ragdollKey,
-                 core::Vec3 drop, int frames, f32 dt, bool powered);
+                 Gear::Vec3 drop, int frames, f32 dt, bool powered);
 
 }  // namespace tools

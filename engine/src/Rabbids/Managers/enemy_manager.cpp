@@ -29,7 +29,7 @@ void EnemyManager::zonesRebuild() {
     }
 }
 
-bool EnemyManager::inZone(core::Vec3 position) const {
+bool EnemyManager::inZone(Gear::Vec3 position) const {
     // 0x10291840: the first zone whose object lives, with a zone that holds the position
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (const Zone& z : zones_)
@@ -38,7 +38,7 @@ bool EnemyManager::inZone(core::Vec3 position) const {
     return false;
 }
 
-void EnemyManager::actorsWithin(core::Vec3 position, f32 range, std::vector<Entity*>& out) const {
+void EnemyManager::actorsWithin(Gear::Vec3 position, f32 range, std::vector<Entity*>& out) const {
     // 0x10291D10
 #pragma clang fp contract(off)
     out.clear();
@@ -47,7 +47,7 @@ void EnemyManager::actorsWithin(core::Vec3 position, f32 range, std::vector<Enti
         if (!e.modifier) continue;
         auto* a = dynamic_cast<Actor*>(g_ai_EngineInterface->modelGet(e.modifier));
         if (!a) continue;
-        const core::Vec3 p = a->object->posGet();
+        const Gear::Vec3 p = a->object->posGet();
         if ((position.x - p.x) * (position.x - p.x) + (position.y - p.y) * (position.y - p.y) < r2) out.push_back(a);
     }
 }
@@ -77,7 +77,7 @@ void EnemyManager::cadaverActorsAppend(std::vector<Entity*>& out) const {
             if (auto* a = dynamic_cast<Actor*>(g_ai_EngineInterface->modelGet(e.modifier))) out.push_back(a);
 }
 
-Entity* EnemyManager::nearest(core::Vec3 position, f32* distance, bool) const {
+Entity* EnemyManager::nearest(Gear::Vec3 position, f32* distance, bool) const {
     // 0x10291FC0 (vt+0x10C: the registered zombies' 0x1000B910 is false, so `any` changes nothing)
 #pragma clang fp contract(off)
     Entity* best = nullptr;
@@ -86,7 +86,7 @@ Entity* EnemyManager::nearest(core::Vec3 position, f32* distance, bool) const {
         if (!e.modifier) continue;
         auto* a = dynamic_cast<Actor*>(g_ai_EngineInterface->modelGet(e.modifier));
         if (!a) continue;
-        const core::Vec3 p = a->object->posGet();
+        const Gear::Vec3 p = a->object->posGet();
         const f32 d2 = (position.y - p.y) * (position.y - p.y) + (position.x - p.x) * (position.x - p.x);
         if (d2 < bestD2) {
             bestD2 = d2;
@@ -222,7 +222,7 @@ void EnemyManager::managerUpdate(f32 dt) {
     // scan of the DLL finds no other reader in the class), the debug texts
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    core::Vec3 pp{};
+    Gear::Vec3 pp{};
     PlayerManager* pm = PlayerManager::instance();
     Player* p0 = pm ? pm->slot(0) : nullptr;
     const bool players = p0 && p0->state == 0 && p0->actor;  // 0x102DB610
@@ -402,7 +402,7 @@ void EnemyManager::weatherChannelSet(i32 channel, bool on) {
     }
 }
 
-std::vector<Actor*> EnemyManager::actorsWithin(core::Vec3 position, f32 radius) const {
+std::vector<Actor*> EnemyManager::actorsWithin(Gear::Vec3 position, f32 radius) const {
     // 0x10291D10
 #pragma clang fp contract(off)
     std::vector<Actor*> out;
@@ -411,7 +411,7 @@ std::vector<Actor*> EnemyManager::actorsWithin(core::Vec3 position, f32 radius) 
         if (!e.modifier) continue;
         auto* a = dynamic_cast<Actor*>(g_ai_EngineInterface->modelGet(e.modifier));
         if (!a) continue;
-        const core::Vec3 p = a->object->posGet();
+        const Gear::Vec3 p = a->object->posGet();
         if ((position.x - p.x) * (position.x - p.x) + (position.y - p.y) * (position.y - p.y) < r2) out.push_back(a);
     }
 

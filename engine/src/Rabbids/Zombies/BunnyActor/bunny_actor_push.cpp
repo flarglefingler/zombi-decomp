@@ -24,8 +24,8 @@ void BunnyActor::pushNeighbours(i32 id) {
     MDF* zone = p ? p->softColGet()->zone() : nullptr;
     if (!zone) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const core::Vec3 v = velocity();  // vt+0x70: the puppet's velocity (vt+0xB0)
-    const core::Vec3 at = p->object->posGet();
+    const Gear::Vec3 v = velocity();  // vt+0x70: the puppet's velocity (vt+0xB0)
+    const Gear::Vec3 at = p->object->posGet();
 
     // The zones of class 0x13 and ID 11 (the other bodies' soft collision zones) the zone overlaps
     ai.SCR_AddFilter(0x10001, kZde, 0, 0, 0);
@@ -47,10 +47,10 @@ void BunnyActor::pushNeighbours(i32 id) {
         if (done) continue;
 
         // The direction to it; front when the velocity along it is above 0.9 (m/s)
-        const core::Vec3 o = other->posGet();
+        const Gear::Vec3 o = other->posGet();
         const f32 dx = o.x - at.x, dy = o.y - at.y, dz = o.z - at.z;
         const f32 inv = 1.0f / std::sqrt((dy * dy + dx * dx) + dz * dz);
-        const core::Vec3 dir{inv * dx, inv * dy, inv * dz};
+        const Gear::Vec3 dir{inv * dx, inv * dy, inv * dz};
         const bool front = 0.9f < (v.y * dir.y + v.x * dir.x) + v.z * dir.z;
 
         pushed_.push_back(ai.OBJ_ObjRefGet(other));  // (0x10006150)

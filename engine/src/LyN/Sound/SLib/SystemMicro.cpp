@@ -7,7 +7,7 @@ namespace snd {
 // `level` is what the instance's register of that micro gets (0x5E1BA0: its +0x184), `cutoff` the weighted mean of
 // the angle low-pass cutoffs, which joins the instance's lowest cutoff (+0x30). False when no micro of the set's mask
 // has the angle insert (the instance is then untouched).
-bool System::microAngle(const SoundSet& set, core::Vec3 source, Millibel& level, u32& cutoff) const {
+bool System::microAngle(const SoundSet& set, Gear::Vec3 source, Millibel& level, u32& cutoff) const {
     if (microConfig_.micros.empty() || !microConfig_.micros[0].hasAngleInsert) return false;
     const MicroDef& def = microConfig_.micros[0];
     MicAngleMicro micro;

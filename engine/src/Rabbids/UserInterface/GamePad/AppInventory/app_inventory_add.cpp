@@ -52,7 +52,7 @@ bool gearType(i32 type) {
 
 }  // namespace
 
-i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMax) {
+i32 AppInventory::add(i32 type, const Gear::Mat4& matrix, i32 count, i32 countMax) {
     // 0x101F31E0
     if (type == -1 || type == 0x259) return 0;
     const i32 asked = count;
@@ -73,7 +73,7 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
         // A backpack while naked: dressed again, with the bat and the torch (0x101F76A0, the
         // identity), and the specific rebirth rule cancelled (0x1019CB80)
         naked_ = false;
-        const core::Mat4 identity = core::Mat4::identity();
+        const Gear::Mat4 identity = Gear::Mat4::identity();
         place(6, 1, -1, true, false, identity);
         place(0x1F6, 1, 99, true, false, identity);
         if (GameFlow* flow = GameFlow::instance()) flow->specificRebirthCancel();
@@ -248,7 +248,7 @@ bool AppInventory::newSlot(i32 type, i32* n, i32 countMax) {
     return false;
 }
 
-i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bool flag, const core::Mat4& matrix) {
+i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bool flag, const Gear::Mat4& matrix) {
     // 0x101F77A0
     if (count < 0) count = 1;
     if (type == 0x1F7 || type == 0x1F6) {
@@ -307,7 +307,7 @@ i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bo
     if (0 < n) {
 #pragma clang fp contract(off)
         const f32 c = f32(std::cos(0.5235987901687622)), s = f32(std::sin(0.5235987901687622));
-        core::Mat4 m = matrix;
+        Gear::Mat4 m = matrix;
         for (i32 r = 0; r < 3; r++) {
             const f32 x = m.m[r * 4], y = m.m[r * 4 + 1];
             m.m[r * 4 + 1] = y * c + x * s;

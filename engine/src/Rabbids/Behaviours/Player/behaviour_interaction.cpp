@@ -22,7 +22,7 @@ namespace {
 constexpr i32 kMove = 38, kWait = 39, kCrouchWait = 210, kCrouchMove = 211;
 constexpr i64 kSignalViewMode = 1009, kSignalWalk = 6005;
 
-bool nonNull(core::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
+bool nonNull(Gear::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
 
 // FUN_100113D0(0, to, maxStep): `to` limited to maxStep either way
 f32 moveToward0(f32 to, f32 maxStep) {
@@ -81,7 +81,7 @@ void BehaviourInteraction::enter(bool) {
     // A generic action 0x1000008 (a corpse's loot): the actor's object matrix kept (0x100F6900), to
     // be put back after the exit
     if (template_->genericAction() == 0x1000008) {
-        core::Mat4 frame;
+        Gear::Mat4 frame;
         a.object->matrixGetM44(&frame);
         a.interactionFrameKeep(frame);
     }
@@ -101,14 +101,14 @@ void BehaviourInteraction::thirdPersonEnter() {
     // object's sight's way (0x10024BE0(π))
     auto custom = [&](i32 actionSet, f32 in, f32 out, bool collide) {
         OBJ* on = a.object;
-        core::Mat4 m;  // DAT_1035C090: the identity
+        Gear::Mat4 m;  // DAT_1035C090: the identity
         if (c.pivotDefault && template_->object) {  // +0x50
             on = template_->object;
             m.at(0, 3) = c.pivotDefaultOffset.x;
             m.at(1, 3) = c.pivotDefaultOffset.y;
             m.at(2, 3) = c.pivotDefaultOffset.z;
-            const core::Vec3 d = template_->direction();  // vt+0x6C
-            const core::Vec3 s = on->sightGet();       // vt+0x2C
+            const Gear::Vec3 d = template_->direction();  // vt+0x6C
+            const Gear::Vec3 s = on->sightGet();       // vt+0x2C
             if (0.0f < s.y * d.y + d.x * s.x + s.z * d.z) {
                 m.at(0, 0) = -1.0f;
                 m.at(1, 1) = -1.0f;
@@ -182,27 +182,27 @@ bool BehaviourInteraction::walkIn(f32 dt) {
     HumanPuppet* puppet = a.puppet();
     bool cut = true;     // local_8c: the final placement is a cut unless the teleport placed the actor
     bool exact = false;  // local_5: the sight is to be faced exactly (the orientation was slerped)
-    core::Mat4 frame;    // local_7c..local_4c: the side, the sight, the up and the position
+    Gear::Mat4 frame;    // local_7c..local_4c: the side, the sight, the up and the position
     OBJ* waypoint = template_->reachWaypoint();  // vt+0xD8
 
     if (!waypoint || !template_->reachPosition()) {
-        core::Vec3 pos = template_->point();       // vt+0x70
+        Gear::Vec3 pos = template_->point();       // vt+0x70
         pos.z = pos.z - template_->pointHeight();  // vt+0x60
-        core::Vec3 d = template_->direction();     // vt+0x6C
+        Gear::Vec3 d = template_->direction();     // vt+0x6C
         if (nonNull(d)) {
             const f32 n = 1.0f / std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
             d = {n * d.x, n * d.y, n * d.z};
         }
 
         d = d * -1.0f;
-        core::Vec3 side{1.0f, 0.0f, 0.0f};  // DAT_1035C0D0 for a vertical direction
+        Gear::Vec3 side{1.0f, 0.0f, 0.0f};  // DAT_1035C0D0 for a vertical direction
         if (1e-07f < std::fabs(std::fabs(d.z) - 1.0f)) {
             const f32 k = 1.0f / std::sqrt(d.x * d.x + d.y * d.y);
             side = {k * d.y, k * -d.x, 0.0f};
         }
 
-        const core::Vec3 up{side.y * d.z - side.z * d.y, side.z * d.x - side.x * d.z, side.x * d.y - side.y * d.x};
-        const core::Vec3 axes[] = {side, d, up, pos};
+        const Gear::Vec3 up{side.y * d.z - side.z * d.y, side.z * d.x - side.x * d.z, side.x * d.y - side.y * d.x};
+        const Gear::Vec3 axes[] = {side, d, up, pos};
         for (int i = 0; i < 4; ++i) {
             frame.m[i * 4] = axes[i].x;
             frame.m[i * 4 + 1] = axes[i].y;
@@ -217,15 +217,15 @@ bool BehaviourInteraction::walkIn(f32 dt) {
         }
     } else {
         waypoint->matrixGetM44(&frame);  // vt+0x3C
-        const core::Vec3 pos{frame.m[12], frame.m[13], frame.m[14]};
+        const Gear::Vec3 pos{frame.m[12], frame.m[13], frame.m[14]};
         if (template_->reachTeleport()) {
             a.placeAt(pos, {frame.m[4], frame.m[5], frame.m[6]}, {frame.m[8], frame.m[9], frame.m[10]}, false, true,
                       template_->needToResetAimOrientation(), true);
         } else if (template_->reachOrientation() && puppet) {
             // How far along the walk is: 1 - 0.9 of the share of the way from the behaviour's start
             // that the puppet's object still has to go (1 when the start is on the waypoint)
-            const core::Vec3 startPos{start_.m[12], start_.m[13], start_.m[14]};
-            const core::Vec3 here = puppet->object->posGet();
+            const Gear::Vec3 startPos{start_.m[12], start_.m[13], start_.m[14]};
+            const Gear::Vec3 here = puppet->object->posGet();
             const f32 dy = startPos.y - pos.y, dx = startPos.x - pos.x, dz = startPos.z - pos.z;
             const f32 whole = std::sqrt((dy * dy + dx * dx) + dz * dz);
             f32 t = 1.0f;
@@ -237,22 +237,22 @@ bool BehaviourInteraction::walkIn(f32 dt) {
                 t = 1.0f - share * 0.9f;
             }
 
-            const core::Mat4 turned = matrixSlerp(start_, frame, t);  // 0x102FEFB0
+            const Gear::Mat4 turned = matrixSlerp(start_, frame, t);  // 0x102FEFB0
             for (int i = 0; i < 12; ++i) frame.m[i] = turned.m[i];
             exact = true;
         }
     }
 
-    const core::Vec3 pos{frame.m[12], frame.m[13], frame.m[14]};
-    const core::Vec3 sight{frame.m[4], frame.m[5], frame.m[6]};
-    const core::Vec3 up{frame.m[8], frame.m[9], frame.m[10]};
+    const Gear::Vec3 pos{frame.m[12], frame.m[13], frame.m[14]};
+    const Gear::Vec3 sight{frame.m[4], frame.m[5], frame.m[6]};
+    const Gear::Vec3 up{frame.m[8], frame.m[9], frame.m[10]};
 
     // The look: toward the template's point from the eye, at most pi rad/s, about the object's X
     // (the commode's pitch, 0x10101D76, without the 0.2 m)
-    core::Vec3 look = puppet ? puppet->look() : core::Vec3{0.0f, 1.0f, 0.0f};  // 0x10024220
-    const core::Vec3 eye = a.eye();                                            // vt+0x5C
-    const core::Vec3 tp = template_->point();
-    const core::Vec3 toward{tp.x - eye.x, tp.y - eye.y, tp.z - eye.z};
+    Gear::Vec3 look = puppet ? puppet->look() : Gear::Vec3{0.0f, 1.0f, 0.0f};  // 0x10024220
+    const Gear::Vec3 eye = a.eye();                                            // vt+0x5C
+    const Gear::Vec3 tp = template_->point();
+    const Gear::Vec3 toward{tp.x - eye.x, tp.y - eye.y, tp.z - eye.z};
 
     if (nonNull(toward)) {
         const f32 n = 1.0f / std::sqrt(toward.y * toward.y + toward.x * toward.x + toward.z * toward.z);
@@ -260,7 +260,7 @@ bool BehaviourInteraction::walkIn(f32 dt) {
         const f32 diff = std::asin(look.z) - std::asin(vz);
 
         if (1e-07f < std::fabs(diff)) {
-            const core::Vec3 ax = a.object->xAxisGet();                  // vt+0x24
+            const Gear::Vec3 ax = a.object->xAxisGet();                  // vt+0x24
             look = rotateCW(look, moveToward0(diff, dt * 3.1415927f), ax);  // 0x103016D0
         }
     }
@@ -290,8 +290,8 @@ bool BehaviourInteraction::walkIn(f32 dt) {
     if (ratio == 0.0f) {
         arrived = a.reached(pos, up, 0.001f);  // vt+0xE8
     } else {
-        const core::Vec3 o = a.object->posGet();
-        core::Vec3 dir{pos.x - o.x, pos.y - o.y, 0.0f};
+        const Gear::Vec3 o = a.object->posGet();
+        Gear::Vec3 dir{pos.x - o.x, pos.y - o.y, 0.0f};
         if (nonNull(dir)) {
             const f32 n = 1.0f / std::sqrt(dir.y * dir.y + dir.x * dir.x);
             dir = {n * dir.x, n * dir.y, n * 0.0f};
@@ -299,8 +299,8 @@ bool BehaviourInteraction::walkIn(f32 dt) {
             dir = sight;
         }
 
-        const core::Vec3 prev{pos.x - dir.x, pos.y - dir.y, pos.z - dir.z};
-        const core::Vec3 next{sight.x + pos.x, sight.y + pos.y, sight.z + pos.z};
+        const Gear::Vec3 prev{pos.x - dir.x, pos.y - dir.y, pos.z - dir.z};
+        const Gear::Vec3 next{sight.x + pos.x, sight.y + pos.y, sight.z + pos.z};
         arrived = a.reachedOnPath(prev, pos, next, up, ratio * 0.1f);  // 0x102564B0
     }
 
@@ -314,19 +314,19 @@ bool BehaviourInteraction::walkIn(f32 dt) {
     return true;
 }
 
-void BehaviourInteraction::teleport(core::Mat4& frame) {
+void BehaviourInteraction::teleport(Gear::Mat4& frame) {
     // 0x101049C0's teleport branch: the point's two sphere sweeps (0x10062230 / 0x10064DA0) stop the
     // actor at an obstacle on the way in, then place its feet on the ground. World/context 0, one
     // hit, query mask 0x1002; the DLL does not exclude the corpse or the player. The actor is placed
     // (0x1025C8C0: not still, not cut) and the frame's position is the swept one.
     PlayableActor& a = *actor_;
     physics::Interface& physics = *g_physics_Interface;
-    core::Vec3 pos{frame.m[12], frame.m[13], frame.m[14]};
+    Gear::Vec3 pos{frame.m[12], frame.m[13], frame.m[14]};
     auto* params = physics.queryParamsNew();
     auto* sweep = physics.sphereSweepNew();
 
     params->queryMaskSet(0x1002, 0);
-    auto cast = [&](f32 radius, core::Vec3 origin, core::Vec3 delta, f32& distance) {
+    auto cast = [&](f32 radius, Gear::Vec3 origin, Gear::Vec3 delta, f32& distance) {
         sweep->set(radius, &origin, &delta);
         sweep->commit();
         params->commit();
@@ -344,13 +344,13 @@ void BehaviourInteraction::teleport(core::Mat4& frame) {
         return hit;
     };
 
-    const core::Vec3 from = a.object->posGet();
-    const core::Vec3 delta = pos - from;
+    const Gear::Vec3 from = a.object->posGet();
+    const Gear::Vec3 delta = pos - from;
     f32 distance;
 
     if (std::fabs(delta.x) > 1e-07f || std::fabs(delta.y) > 1e-07f || std::fabs(delta.z) > 1e-07f) {
         const f32 length = std::sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
-        const core::Vec3 direction = delta * (1.0f / length);
+        const Gear::Vec3 direction = delta * (1.0f / length);
         if (cast(0.3f, {from.x, from.y, from.z + 1.0f}, delta, distance)) pos = from + direction * distance;
     }
 

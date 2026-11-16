@@ -22,9 +22,9 @@ struct ContactReport final : public physics::Contact {
     PhysicsBody* body = nullptr;   // +8 (its entity +4)
     PhysicsBody* other = nullptr;  // +0x3C (+0x38)
     u16 shape = 0, otherShape = 0;  // +0xC, +0x40: the shapes' indices
-    core::Vec3 local, point;             // +0x14, +0x20
-    core::Vec3 otherLocal, otherPoint;   // +0x48, +0x54
-    core::Vec3 normal;                   // +0x6C
+    Gear::Vec3 local, point;             // +0x14, +0x20
+    Gear::Vec3 otherLocal, otherPoint;   // +0x48, +0x54
+    Gear::Vec3 normal;                   // +0x6C
     f32 separation = 0;                  // +0x78
 
     // 0x7A0990

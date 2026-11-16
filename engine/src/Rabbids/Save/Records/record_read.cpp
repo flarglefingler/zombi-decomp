@@ -74,7 +74,7 @@ reflx::Node recordRead(const std::vector<u8>& stream, const char* className) {
     const u32 classHash = reflx::hashName(className);
     reflx::Node source = reflx::decodeNode(stream);
 
-    if (source.hash != classHash) throw core::LoadError("save: unexpected record class");
+    if (source.hash != classHash) throw Gear::LoadError("save: unexpected record class");
 
     reflx::Node result = service.construct(classHash);
     const bool legacyKeys = migrateLegacyKeyType(source);

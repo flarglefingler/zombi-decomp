@@ -29,7 +29,7 @@ public:
     // 1 Street, 2 Ext Wide, 3 Indoor, 4 WareHouse) at a point: m_Sound_WeaponSwitch_VarId 1, 2 or
     // 3 as it is; 6 (the data's), the class of the layer-1 area at the point (the first field whose
     // snf::Interface vt+0x24 gives one); else 0. docs/gameplay/firearms.md 8.3
-    i32 weaponSwitchValue(core::Vec3 point) const;
+    i32 weaponSwitchValue(Gear::Vec3 point) const;
 
     // 0x102A4B90: an area UID's class, its tens (0..5; −1 and past 59: 0)
     static i32 areaClass(i32 uid);

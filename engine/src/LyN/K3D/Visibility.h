@@ -36,12 +36,12 @@ struct SectorList {
 // moved by the object's matrix with the radius unscaled (0xB668D0), a box's the moved centre and
 // |M| x half-size (0xB705D0).
 struct WorldBox {
-    core::Vec3 center, half;
+    Gear::Vec3 center, half;
     f32 sphere = -1;  // >= 0: a sphere of this radius (half is then its box), for the tree's plane tests (0xB66750)
 
     // A box's axes, the matrix's times its half-size: the tree's plane tests take its reach along
     // the normal as |n.a0| + |n.a1| + |n.a2| (0xB70060). Unset (oriented false): half's.
-    std::array<core::Vec3, 3> axes{};
+    std::array<Gear::Vec3, 3> axes{};
     bool oriented = false;
 };
 
@@ -55,7 +55,7 @@ struct ViewVolume {
 // What the traversal needs of a view (0x47D990): the camera position (view+0x150) and its
 // frustum (0x47C890, stored by 0x47C670 as the near plane then the four sides).
 struct SectorCamera {
-    core::Vec3 eye;
+    Gear::Vec3 eye;
     ViewVolume frustum;
     f32 nearDistance = 0.05f;  // DAT_00D93D64 (frustum +0xA4): how close to a portal counts as at it
     f32 farDistance = 3000;    // DAT_00D93CA4: 1.05 x the depth from the near to the far plane
@@ -65,7 +65,7 @@ struct SectorCamera {
     const OcclusionView* occlusion = nullptr;
 
     // From a view-projection with Metal's 0..1 depth: the near plane, then the four sides.
-    static SectorCamera fromViewProj(const core::Mat4& viewProj, core::Vec3 eye, f32 zNear, f32 zFar);
+    static SectorCamera fromViewProj(const Gear::Mat4& viewProj, Gear::Vec3 eye, f32 zNear, f32 zFar);
 };
 
 // One view's result: the sectors it reached and through which volumes.
@@ -100,28 +100,28 @@ struct SectorView {
     // 0x47D820 for an item with a bounding sphere: in a reached sector, inside the volume it was
     // reached through (0xB65A20: outside a plane by more than the radius, or beyond the far
     // distance, fails), or hidden by a group of the pair's occluder planes.
-    bool accepts(const SectorList& list, core::Vec3 center, f32 radius) const;
+    bool accepts(const SectorList& list, Gear::Vec3 center, f32 radius) const;
 
     // The same with a world box (lights whose volume isn't a sphere).
-    bool acceptsBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi) const;
+    bool acceptsBox(const SectorList& list, Gear::Vec3 lo, Gear::Vec3 hi) const;
 
     // 0x47D820 for an item whose bounding volume is a box under the item's matrix (the box volume's
     // vt+0x24, 0xB70D30): the box's centre and half-extents are tested in the box's own space,
     // against each volume plane carried into it, so the box keeps its orientation. `world` is the
     // item's matrix (column-major, its axes in the first three columns' rows as core::Mat4 keeps
     // them), `lo` / `hi` the local box.
-    bool acceptsOrientedBox(const SectorList& list, const core::Mat4& world, core::Vec3 lo, core::Vec3 hi) const;
+    bool acceptsOrientedBox(const SectorList& list, const Gear::Mat4& world, Gear::Vec3 lo, Gear::Vec3 hi) const;
 
     // The same for a volume object's own centre and half-size (its +0x10 and +0x20: what 0xB70D30 reads, with no
     // min / max round trip): a particle system's item volume (Particles/ParticleVolume.h)
-    bool acceptsOrientedVolume(const SectorList& list, const core::Mat4& world, core::Vec3 center,
-                               core::Vec3 half) const;
+    bool acceptsOrientedVolume(const SectorList& list, const Gear::Mat4& world, Gear::Vec3 center,
+                               Gear::Vec3 half) const;
 
     // The first recorded pair, in traversal order, whose volume holds the item (the one it is collected through:
     // 0x47D820 stamps an item once, so it joins the view's lists at the first pair of its sectors that accepts
     // it, in that sector's own array order); -1 when none does, 0 when the view sees everything.
-    i32 firstPair(const SectorList& list, core::Vec3 center, f32 radius) const;
-    i32 firstPairBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi) const;
+    i32 firstPair(const SectorList& list, Gear::Vec3 center, f32 radius) const;
+    i32 firstPairBox(const SectorList& list, Gear::Vec3 lo, Gear::Vec3 hi) const;
 
     // The first pair of any of the item's sectors (an item with an infinite volume)
     i32 firstPairAny(const SectorList& list) const;
@@ -144,13 +144,13 @@ public:
     // (negative) or add (positive, when the sector exists) sectors. Nothing left: sector 0.
     // `outside`, when given, tells whether the query ran and found no sector.
     SectorList objectSectors(u8 mask, const std::vector<u16>& exceptions, const WorldBox* bv, bool infinite,
-                             core::Vec3 point, bool* outside = nullptr) const;
+                             Gear::Vec3 point, bool* outside = nullptr) const;
 
     // 0x602340: ViD_SectoUpdateApply searches with spheres of radius .1, 1, then 10 until
     // it finds a sector, before limiting the actor's list to its requested capacity.
     // (the list of a query's sectors: at most 10, kept on the stack)
-    using Found = core::InlineVec<u16, 16>;
-    Found applyQuery(core::Vec3 point, u32 max) const;
+    using Found = Gear::InlineVec<u16, 16>;
+    Found applyQuery(Gear::Vec3 point, u32 max) const;
 
     // 0x600E50: raising a sector also raises the sectors in its au32_Actif list.
     const std::vector<u16>& activeLinks(u16 sector) const;
@@ -183,7 +183,7 @@ private:
         bool located = false;      // in the spatial tree (0x4A30D0): index >= 1, a volume, not flag 0x40
         bool alwaysListed = false; // +0xE: flags 0x180
         bool hasBox = false;
-        core::Vec3 center, half;   // the box volume (0x50DE20)
+        Gear::Vec3 center, half;   // the box volume (0x50DE20)
         std::vector<u16> visible;  // visible links (0x4A3810 -> 0x50C6D0), in list order
         std::vector<u16> active;   // +0x144: sectors raised with this sector (0x600E50)
         struct Link {
@@ -196,10 +196,10 @@ private:
 
     struct Portal {
         std::string name;
-        std::vector<core::Vec3> vertices;  // welded (0xB72F10)
-        core::Vec3 normal;                 // the plane through the first three (0xB72850)
+        std::vector<Gear::Vec3> vertices;  // welded (0xB72F10)
+        Gear::Vec3 normal;                 // the plane through the first three (0xB72850)
         f32 d = 0;
-        core::Vec3 center;                 // the vertices' average and the farthest one's distance
+        Gear::Vec3 center;                 // the vertices' average and the farthest one's distance
         f32 radius = 0;
         u16 a = 0, b = 0;                  // a: the sector on the positive side (0x4A2C80)
         bool linked = false;
@@ -224,9 +224,9 @@ private:
 
     // The queries' working lists stay on the stack: a query keeps at most twice `max` hits (max <= 10 in every
     // caller) and the sectors are 256.
-    using Hits = core::InlineVec<Hit, 32>;
+    using Hits = Gear::InlineVec<Hit, 32>;
     using Visited = std::array<u8, 256>;
-    Found pointQuery(core::Vec3 p, u8 mask, u32 max) const;       // 0x4A3000
+    Found pointQuery(Gear::Vec3 p, u8 mask, u32 max) const;       // 0x4A3000
     Found boxQuery(const WorldBox& box, u8 mask, u32 max) const;  // 0x4A2EC0
     void boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap, Hits& hits, Visited& visited) const;  // 0x4A2AB0
     Found keepHighest(const Hits& hits, u32 max) const;  // 0x4A28D0

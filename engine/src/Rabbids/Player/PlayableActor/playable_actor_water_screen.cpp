@@ -67,12 +67,12 @@ void PlayableActor::waterScreenUpdate(f32 dt) {
         const CAM_PlayableActorCamera* cam = player_ ? player_->camera() : nullptr;
         OBJ* view = cam ? cam->object : nullptr;
         if (view && ai.OBJ_HieGetFather(fx) != view) {
-            const core::Vec3 sight = view->sightGet();
-            const core::Vec3 p = view->posGet();
-            const core::Vec3 at{p.x + sight.x * 0.15f, p.y + sight.y * 0.15f, p.z + sight.z * 0.15f};
+            const Gear::Vec3 sight = view->sightGet();
+            const Gear::Vec3 p = view->posGet();
+            const Gear::Vec3 at{p.x + sight.x * 0.15f, p.y + sight.y * 0.15f, p.z + sight.z * 0.15f};
 
             fx->posSet(&at);
-            const core::Vec3 banking = view->bankingGet();
+            const Gear::Vec3 banking = view->bankingGet();
             fx->sightBankingSet(&sight, &banking);
             ai.OBJ_HieSetFather(fx, view);
         }

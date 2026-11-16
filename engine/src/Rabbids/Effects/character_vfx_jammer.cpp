@@ -22,10 +22,10 @@ OBJ* templateObject(u32 key) { return key ? g_ai_EngineInterface->objectGet(key)
 
 // 0x102FF6F0 with the sight (0, 1, 0) and the banking (1, 0, 0) (DAT_1035C0DC, DAT_1035C0D0): X
 // (0, 0, −1), Y (0, 1, 0), Z (1, 0, 0), no translation
-core::Mat4 hipsOffset() {
-    core::Vec3 rows[3];
+Gear::Mat4 hipsOffset() {
+    Gear::Vec3 rows[3];
     frameRows({0, 1, 0}, {1, 0, 0}, rows);
-    core::Mat4 m = core::Mat4::identity();
+    Gear::Mat4 m = Gear::Mat4::identity();
     for (int r = 0; r < 3; r++) {
         m.m[r * 4] = rows[r].x;
         m.m[r * 4 + 1] = rows[r].y;
@@ -71,7 +71,7 @@ void CharacterVFX::jammerLookSet(bool on, bool sound) {
     if (sound) soundListStop(jammerHum_);
 }
 
-void CharacterVFX::ghostMake(core::Vec3 dir) {
+void CharacterVFX::ghostMake(Gear::Vec3 dir) {
     // 0x10268630: m_JammerTeleport_PuppetTemplate copied at the puppet's position facing `dir`
     // (vt+0x30 with the up (0, 0, 1)), placed (OBJ_PosSetCut), shown and applied (+0x32C); with
     // m_JammerTeleport_PuppetSFXTemplate, a copy of it (not destroyable: 0x1011FDF0(0, 0)) and of
@@ -83,8 +83,8 @@ void CharacterVFX::ghostMake(core::Vec3 dir) {
     OBJ* ghost = model ? ai.OBJ_Duplicate(model) : nullptr;
 
     if (!ghost) return;
-    core::Vec3 pos = puppet_->object->posGet();
-    const core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
+    Gear::Vec3 pos = puppet_->object->posGet();
+    const Gear::Vec3 up{0, 0, 1};  // DAT_1035C0E8
     ghost->sightBankingSet(&dir, &up);
     ai.OBJ_PosSetCut(ghost, &pos);
     ghost->controlRenderSet(true);  // vt+0x74(1)
@@ -98,9 +98,9 @@ void CharacterVFX::ghostMake(core::Vec3 dir) {
 
     if (!trail || !flash) return;  // [I] (the DLL goes on with them)
     if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(trail)) fx->canBeDestroyedSet(false, false);
-    core::Mat4 m;
+    Gear::Mat4 m;
     ghost->matrixGetM44(&m);  // vt+0x3C
-    const core::Mat4 offset = hipsOffset();
+    const Gear::Mat4 offset = hipsOffset();
     trail->matrixSetM44(&m);  // vt+0x40
     flash->matrixSetM44(&m);
     MDF* table = ai.OBJ_MDFGet(ghost, kTable, 0);
@@ -135,7 +135,7 @@ void CharacterVFX::ghostDestroy() {
 void CharacterVFX::teleportFlash() {
     // 0x102685F0: m_JammerTeleport_SFXTemplate at the puppet's object (its matrix, no bone,
     // destroyable)
-    core::Mat4 m;
+    Gear::Mat4 m;
     puppet_->object->matrixGetM44(&m);
     puppet_->effectSpawn(m_JammerTeleport_SFXTemplate, 0, &m, true);
 }
@@ -153,7 +153,7 @@ void CharacterVFX::explodingDeath(f32 time) {
     if (!o) return;
     ai.OBJ_ControlRenderSet(o, 1);
     ai.OBJ_ControlApplySet(o, 1);
-    core::Vec3 hips{};
+    Gear::Vec3 hips{};
     ai.SKL_GlobalTranslationGet(skeleton_, kHips, &hips);
     ai.OBJ_PosSetCut(o, &hips);
 }

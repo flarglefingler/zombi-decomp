@@ -31,7 +31,7 @@ void ParameterTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
 
     // A cue's value (+0x24) and its control points (+0xC, +0x18): the payload's three vectors' x
     auto value = [&](const EventCueRef& c, size_t at) {
-        return c.payloadSize >= at + 4 ? core::readF32(data.data() + c.payload + at) : 0.0f;
+        return c.payloadSize >= at + 4 ? Gear::readF32(data.data() + c.payload + at) : 0.0f;
     };
 
     f32 v = 0;

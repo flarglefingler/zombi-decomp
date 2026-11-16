@@ -25,8 +25,8 @@ public:
     f32 pointHeight() const override { return position_.z; } // +0x60 (0x1015FDB0)
     f32 approachSpeedRatio() const override { return speed_; } // +0x64 (0x1015FEF0)
     f32 holdTime() const override { return duration_; }     // +0x68 (0x1015FDA0)
-    const core::Vec3& direction() const override;
-    const core::Vec3& point() const override;
+    const Gear::Vec3& direction() const override;
+    const Gear::Vec3& point() const override;
     f32 range() const override { return range_; }
     f32 angle() const override { return angle_; }
     f32 allowedAngle() const override { return allowedAngle_; }
@@ -60,7 +60,7 @@ private:
     void directionUpdate() const;                          // 0x1015FE80
 
     f32 range_ = 0, angle_ = 0, directionAngle_ = 0, allowedAngle_ = 0;
-    core::Vec3 position_{};
+    Gear::Vec3 position_{};
     i32 mode_ = 0, button_ = 0, animation_ = 0, press_ = 0, initialMode_ = 0;
     f32 speed_ = 0, duration_ = 0, delay_ = 0;
     bool reachPosition_ = false, reachOrientation_ = false, reachTeleport_ = false, noAction_ = false;
@@ -70,7 +70,7 @@ private:
     const Panel* active_ = nullptr;
     bool selected_ = false, toggle_ = false, available_ = true, prompt_ = false;
     f32 timerRemaining_ = 0;
-    mutable core::Vec3 point_{}, direction_{};
+    mutable Gear::Vec3 point_{}, direction_{};
 };
 
 } // namespace rabbids

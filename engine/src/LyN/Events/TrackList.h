@@ -16,7 +16,7 @@
 namespace eve {
 
 struct EventSpin {
-    core::Vec3 step;  // radians about the local X, Y and Z axes per loop, applied in that order
+    Gear::Vec3 step;  // radians about the local X, Y and Z axes per loop, applied in that order
     f32 period = 0;   // seconds per loop: the events' frame delays x the list's m_FrameDelay
 };
 
@@ -115,8 +115,8 @@ struct EventTimeline {
 // camera lists use version 1, interpolation version 2 and linear channels.
 // A type-0 cue is a terminal marker and yields no value.
 struct EventCameraValue {
-    core::Vec3 rotationDegrees;
-    core::Vec3 position;
+    Gear::Vec3 rotationDegrees;
+    Gear::Vec3 position;
     f32 focal = 0;
     u8 flags = 0;
     u32 rotationType[3] = {};
@@ -124,7 +124,7 @@ struct EventCameraValue {
     u32 focalType = 0;
     f32 focalParam0 = 0, focalParam1 = 0;
     u32 translationSplineType = 0;
-    std::vector<core::Vec3> translationControls;
+    std::vector<Gear::Vec3> translationControls;
 };
 
 std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, const EventCueRef& cue);

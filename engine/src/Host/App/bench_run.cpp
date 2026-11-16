@@ -45,7 +45,7 @@ f64 mib(u64 bytes) { return f64(bytes) / (1024.0 * 1024.0); }
 
 Run::Run(render::Renderer& renderer, u32 warmup, bool allocSites)
     : renderer_(renderer), warmup_(warmup), allocSites_(allocSites), created_(processStats()) {
-    core::perf::keepAll = false;
+    Gear::perf::keepAll = false;
 }
 
 void Run::beginFrame(u32 frame) {
@@ -63,8 +63,8 @@ void Run::beginFrame(u32 frame) {
         renderer_.resetGpuProfile();
         renderer_.resetOffscreenGpu();
         startAllocCounting(allocSites_);
-        core::perf::all.clear();
-        core::perf::keepAll = true;
+        Gear::perf::all.clear();
+        Gear::perf::keepAll = true;
         start_ = afterWarmup_ = lastTick_ = processStats();
         threadsStart_ = threadCpu();
         wallStart_ = nowSeconds();
@@ -200,7 +200,7 @@ void Run::finish(u32 width, u32 height) {
         if (delta > 0.0005) std::printf("ZD_BENCH thread %s cpu_ms_per_frame=%.4f\n", name.c_str(), delta * 1000.0 / n);
     }
 
-    core::perf::summary(stdout);
+    Gear::perf::summary(stdout);
     if (std::getenv("ZD_BENCH_LARGE"))
         for (const std::string& site : largeSites(40)) std::printf("ZD_BENCH large %s\n", site.c_str());
     if (allocSites_)

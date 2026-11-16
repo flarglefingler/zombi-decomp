@@ -132,12 +132,12 @@ u32 findByName(const big::Library& lib, std::string name, const std::string& ext
     return 0;
 }
 
-std::vector<core::Vec3> parsePath(const std::string& s) {
-    std::vector<core::Vec3> out;
+std::vector<Gear::Vec3> parsePath(const std::string& s) {
+    std::vector<Gear::Vec3> out;
     std::stringstream in(s);
     std::string item;
     while (std::getline(in, item, ';')) {
-        core::Vec3 v;
+        Gear::Vec3 v;
         if (std::sscanf(item.c_str(), "%f,%f,%f", &v.x, &v.y, &v.z) == 3) out.push_back(v);
     }
 
@@ -258,7 +258,7 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
                 std::string limits;
                 if (bank->items[i].type == 3)
                     if (auto set = system.set(bank->items[i].key))
-                        limits = core::format(" (priority %u, max %u, limitation %u, category %08X)", set->priority,
+                        limits = Gear::format(" (priority %u, max %u, limitation %u, category %08X)", set->priority,
                                               set->playingMax, set->playingLimitation, set->category);
                 std::printf("  %3zu %08X type %u %s%s\n", i, bank->items[i].key, bank->items[i].type,
                             lib.nameOf(bank->items[i].key).c_str(), limits.c_str());
@@ -303,7 +303,7 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
 
     snd::PlayParams params;
     params.owner = owner;
-    core::Vec3 velocity;
+    Gear::Vec3 velocity;
     if (!o.move.empty()) {
         // The owner (the puppet, at the feet) moves at that velocity and the listener (the
         // camera, at the eye) moves with it, like the player.
@@ -384,8 +384,8 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
             params.position = params.position + velocity * (1.0f / 60.0f);
             for (snd::System::InstanceId i : list.ids) system.setPosition(i, params.position);
             snd::Listener listener;
-            listener.position = params.position + core::Vec3{0, 0, 1.66f};
-            if (core::length(velocity) > 1e-4f) listener.forward = core::normalize(velocity);
+            listener.position = params.position + Gear::Vec3{0, 0, 1.66f};
+            if (Gear::length(velocity) > 1e-4f) listener.forward = Gear::normalize(velocity);
             system.setListener(listener);
         }
 
@@ -406,13 +406,13 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
         std::string now;
         for (const auto& v : system.voices(id)) {
             if (v.snapshot) {
-                now += core::format("\n      snapshot %s: weight %.3f (fade %d mB)", lib.nameOf(v.setKey).c_str(),
+                now += Gear::format("\n      snapshot %s: weight %.3f (fade %d mB)", lib.nameOf(v.setKey).c_str(),
                                     v.weight, v.level);
             } else {
-                now += core::format("\n      %s / %s: bus %u, level %d mB (user inserts %d mB), pitch x%.4f",
+                now += Gear::format("\n      %s / %s: bus %u, level %d mB (user inserts %d mB), pitch x%.4f",
                                     lib.nameOf(v.setKey).c_str(), lib.nameOf(v.waveKey).c_str(), v.bus, v.level,
                                     v.userVolume, v.pitch);
-                if (v.userLowCut < 20000) now += core::format(", user low-pass %u Hz", v.userLowCut);
+                if (v.userLowCut < 20000) now += Gear::format(", user low-pass %u Hz", v.userLowCut);
             }
         }
 
@@ -572,7 +572,7 @@ int rngCheck(const std::string& path) {
         return 2;
     }
 
-    core::RandomTable& table = core::randomTable();
+    Gear::RandomTable& table = Gear::randomTable();
     auto bitsOf = [](f32 f) { return std::bit_cast<u32>(f); };
     auto floatOf = [](u32 b) { return std::bit_cast<f32>(b); };
     std::string line;
@@ -726,7 +726,7 @@ int kitCheck(const std::string& path) {
             f32 data[9];
             for (f32& v : data) v = floatOf(hex());
             bar();
-            const core::Vec3 draw{floatOf(hex()), floatOf(hex()), floatOf(hex())};
+            const Gear::Vec3 draw{floatOf(hex()), floatOf(hex()), floatOf(hex())};
             bar();
             const f32 expected[3] = {floatOf(hex()), floatOf(hex()), floatOf(hex())};
             zde::Zone zone;
@@ -740,7 +740,7 @@ int kitCheck(const std::string& path) {
                 zone.max = {data[6], data[7], data[8]};
             }
 
-            const core::Vec3 got = zone.randomPoint(block, draw);
+            const Gear::Vec3 got = zone.randomPoint(block, draw);
             const f32 gotv[3] = {got.x, got.y, got.z};
             for (int i = 0; i < 3; i++) {
                 if (shape == 0)
@@ -749,7 +749,7 @@ int kitCheck(const std::string& path) {
                     ok &= bitsOf(gotv[i]) == bitsOf(expected[i]);
             }
 
-            kind += core::format(" shape %u", shape);
+            kind += Gear::format(" shape %u", shape);
         } else {
             std::fprintf(stderr, "kit-check: unknown line '%s'\n", kind.c_str());
             return 2;
@@ -947,7 +947,7 @@ int selfTestPropagationFollowers(snd::System& system) {
 
     // The point heard 10 m east, the path pointing north: it turns towards it by (1 - angle share) of 90 degrees
     {
-        core::Vec3 perceived{10, 0, 0};
+        Gear::Vec3 perceived{10, 0, 0};
         propagation.perceive(perceived, {0, 10, 0}, {10, 0, 1.5f}, {0, 0, 0});
         const f32 angle = std::atan2(perceived.y, perceived.x) * 180.0f / pi;
         const f32 wanted = (1.0f - c.perceivedAngle) * 90.0f;
@@ -956,11 +956,11 @@ int selfTestPropagationFollowers(snd::System& system) {
         expect(std::fabs(std::hypot(perceived.x, perceived.y) - 10.0f) < 0.01f,
                "...at the same distance when the target is as far");
         expect(perceived.z == 1.5f, "...at the source's height");
-        core::Vec3 south{10, 0, 0};
+        Gear::Vec3 south{10, 0, 0};
         propagation.perceive(south, {0, -10, 0}, {10, 0, 1.5f}, {0, 0, 0});
         expect(std::fabs(std::atan2(south.y, south.x) * 180.0f / pi + wanted) < 0.01f,
                "...and the other way for a target the other side");
-        core::Vec3 far{10, 0, 0};
+        Gear::Vec3 far{10, 0, 0};
         propagation.perceive(far, {0, 20, 0}, {10, 0, 1.5f}, {0, 0, 0});
         const f32 scale = ((400.0f - 100.0f) * c.perceivedDistance + 100.0f) / 100.0f;
         expect(std::fabs(std::hypot(far.x, far.y) - 10.0f * scale) < 0.01f,
@@ -1147,11 +1147,11 @@ int selfTestMicAngle(const big::Library& lib, snd::System& system) {
     struct Place {
         const char* name;
         f32 angle;
-        core::Vec3 at;
+        Gear::Vec3 at;
     };
 
     const Place places[3] = {{"front", 0, {0, 5, 0}}, {"side", 90, {5, 0, 0}}, {"behind", 180, {0, -5, 0}}};
-    auto hear = [&](u32 key, core::Vec3 at, i32& level, u32& cutoff) {
+    auto hear = [&](u32 key, Gear::Vec3 at, i32& level, u32& cutoff) {
         snd::PlayParams params;
         params.positioned = true;
         params.position = at;
@@ -1620,7 +1620,7 @@ int scanPlayLimits(const big::Library& lib, snd::System& system) {
                     key, lib.nameOf(key).c_str(), set->playingLimitation, (set->overrideMask >> 16) & 1,
                     (set->overrideMask >> 17) & 1, set->parentKey,
                     parent
-                        ? core::format(" (max %u limitation %u)", parent->playingMax, parent->playingLimitation).c_str()
+                        ? Gear::format(" (max %u limitation %u)", parent->playingMax, parent->playingLimitation).c_str()
                         : "");
     }
 
@@ -1653,7 +1653,7 @@ int scanVoiceSlots(const big::Library& lib, snd::System& system) {
         const auto set = system.set(key);
         std::string slots;
         for (size_t i = 0; i < set->files.size(); i++)
-            if (set->files[i]) slots += core::format(" %zu", i);
+            if (set->files[i]) slots += Gear::format(" %zu", i);
         std::printf("no English: %s, files in slots:%s\n", lib.nameOf(key).c_str(),
                     slots.empty() ? " none" : slots.c_str());
     }
@@ -1664,7 +1664,7 @@ int scanVoiceSlots(const big::Library& lib, snd::System& system) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    core::installFatalHandler();
+    Gear::installFatalHandler();
     if (argc < 2) {
         std::fprintf(
             stderr,
@@ -2273,7 +2273,7 @@ int main(int argc, char** argv) {
     }
 
     if (probeFields) {
-        for (const core::Vec3& p : parsePath(pathArg)) {
+        for (const Gear::Vec3& p : parsePath(pathArg)) {
             snd::Listener probe;
             probe.position = p;
             world.update(1.0f / 60.0f, probe);
@@ -2308,7 +2308,7 @@ int main(int argc, char** argv) {
                     &yaw);
     }
 
-    const std::vector<core::Vec3> path = parsePath(pathArg);
+    const std::vector<Gear::Vec3> path = parsePath(pathArg);
     const u32 rate = system.outputRate();
     const u32 block = rate / 60;  // one game frame
     const u32 blocks = u32(seconds * 60);
@@ -2349,8 +2349,8 @@ int main(int argc, char** argv) {
             const f32 u = t - f32(i);
 
             listener.position = path[i] + (path[i + 1] - path[i]) * u;
-            const core::Vec3 d = path[i + 1] - path[i];
-            if (core::length(d) > 1e-4f) yaw = std::atan2(d.y, d.x) * 180.0f / 3.14159265f;
+            const Gear::Vec3 d = path[i + 1] - path[i];
+            if (Gear::length(d) > 1e-4f) yaw = std::atan2(d.y, d.x) * 180.0f / 3.14159265f;
         }
 
         const f32 yr = yaw * 3.14159265f / 180.0f;

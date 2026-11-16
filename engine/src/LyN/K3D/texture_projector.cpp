@@ -6,14 +6,14 @@ namespace k3d {
 
 namespace {
 
-core::Vec3 unit(core::Vec3 v) {  // 0x498B70 / 0x498C00: a zero vector stays zero
+Gear::Vec3 unit(Gear::Vec3 v) {  // 0x498B70 / 0x498C00: a zero vector stays zero
     const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
     if (l == 0.0f) return {};
     const f32 inv = 1.0f / l;
     return {v.x * inv, inv * v.y, v.z * inv};
 }
 
-core::Vec3 crossRows(core::Vec3 a, core::Vec3 b) {  // 0x498B10: a × b
+Gear::Vec3 crossRows(Gear::Vec3 a, Gear::Vec3 b) {  // 0x498B10: a × b
     return {a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
 }
 
@@ -84,15 +84,15 @@ Rows inverse(const Rows& a) {
 
 }  // namespace
 
-core::Mat4 projectorMatrix(const TextureProjectorDesc& d) {
-    core::Mat4 matrix;
-    const core::Vec3 dir = unit(d.direction);
+Gear::Mat4 projectorMatrix(const TextureProjectorDesc& d) {
+    Gear::Mat4 matrix;
+    const Gear::Vec3 dir = unit(d.direction);
     if (d.matrix[15] == 0.0f) {
         // 0xB63390(dir, (0, 0, 1) DAT_00DB9350): Z the direction, Y up, X = Y × Z (Y.x + 1 when
         // that's within 1e-7 of zero), normalised, Y = Z × X
-        const core::Vec3 z = dir;
-        core::Vec3 y{0, 0, 1};
-        core::Vec3 x = crossRows(y, z);
+        const Gear::Vec3 z = dir;
+        Gear::Vec3 y{0, 0, 1};
+        Gear::Vec3 x = crossRows(y, z);
 
         if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {
             y.x = y.x + 1.0f;
@@ -104,7 +104,7 @@ core::Mat4 projectorMatrix(const TextureProjectorDesc& d) {
 
         // 0xB63EA0(roll, dir): the axis in the frame's own axes (0x4792C0, 0x479230), normalised,
         // its quaternion's rotation (0xB62C90) applied before the frame (0x4B0EE0)
-        const core::Vec3 a = unit({x.x * dir.x + x.y * dir.y + x.z * dir.z, y.x * dir.x + y.y * dir.y + y.z * dir.z,
+        const Gear::Vec3 a = unit({x.x * dir.x + x.y * dir.y + x.z * dir.z, y.x * dir.x + y.y * dir.y + y.z * dir.z,
                                    z.x * dir.x + z.y * dir.y + z.z * dir.z});
         const f32 h = d.roll * 0.5f;
         const f32 s = std::sin(h), c = std::cos(h);
@@ -114,10 +114,10 @@ core::Mat4 projectorMatrix(const TextureProjectorDesc& d) {
                           1.0f - (qx * qx * 2.0f + qz * qz * 2.0f), qy * qz * 2.0f + c * qx * 2.0f,
                           qx * qz * 2.0f + c * qy * 2.0f,           qy * qz * 2.0f - c * qx * 2.0f,
                           1.0f - (qx * qx * 2.0f + qy * qy * 2.0f)};
-        const core::Vec3 axes[3] = {x, y, z};
+        const Gear::Vec3 axes[3] = {x, y, z};
 
         for (int i = 0; i < 3; i++) {
-            const core::Vec3 row = axes[0] * r[3 * i] + axes[1] * r[3 * i + 1] + axes[2] * r[3 * i + 2];
+            const Gear::Vec3 row = axes[0] * r[3 * i] + axes[1] * r[3 * i + 1] + axes[2] * r[3 * i + 2];
             matrix.m[4 * i] = row.x;
             matrix.m[4 * i + 1] = row.y;
             matrix.m[4 * i + 2] = row.z;
@@ -179,7 +179,7 @@ void TextureProjector::textureMatrixBuild() {
 }
 
 WorldBox TextureProjector::worldBox() const {
-    const core::Vec3 x{matrix.m[0], matrix.m[1], matrix.m[2]}, y{matrix.m[4], matrix.m[5], matrix.m[6]},
+    const Gear::Vec3 x{matrix.m[0], matrix.m[1], matrix.m[2]}, y{matrix.m[4], matrix.m[5], matrix.m[6]},
         z{matrix.m[8], matrix.m[9], matrix.m[10]}, o{matrix.m[12], matrix.m[13], matrix.m[14]};
     const f32 hd = (farPlane - nearPlane) * 0.5f;
     WorldBox box;

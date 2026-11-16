@@ -25,7 +25,7 @@ namespace {
 // --headless: the Data folder given first (as the former zd_player took it) or with --data, else
 // looked for (never with a picker); then the headless mode, with argv[1] the folder.
 int runHeadless(int argc, char** argv) {
-    core::installFatalHandler();  // a bad argument prints and exits instead of opening the crash window
+    Gear::installFatalHandler();  // a bad argument prints and exits instead of opening the crash window
     std::vector<std::string> options(argv + 2, argv + argc);  // after "ZOMBI --headless"
 
     // No options: the headless mode's usage
@@ -64,7 +64,7 @@ int main(int argc, char** argv) {
     // A screenshot or front-end-play run is offline too: it must not write the player's real saves
     for (int i = 1; i < argc; i++)
         if (!std::strcmp(argv[i], "--screenshot") || !std::strcmp(argv[i], "--front-end-play")) {
-            core::installFatalHandler();
+            Gear::installFatalHandler();
             break;
         }
 

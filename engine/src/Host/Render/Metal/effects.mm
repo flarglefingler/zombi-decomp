@@ -19,7 +19,7 @@ void Renderer::Impl::buildShaftMesh() {
     constexpr int kFloats = 10;  // position, normal, UV0, UV1
     std::vector<f32> v;
     std::vector<u32> idx;
-    core::RandomTable& rnd = core::randomTable();
+    Gear::RandomTable& rnd = Gear::randomTable();
     const f32 dirs[3][2] = {{2, 0}, {-1, 2}, {-1, -2}};
     f32 walkU = 0, walkV = 0;
     u32 dir = 0;
@@ -62,10 +62,10 @@ void Renderer::Impl::buildShaftMesh() {
     }
 
     for (size_t t = 0; t < idx.size(); t += 3) {  // flat: one normal per slice
-        core::Vec3 p[3];
+        Gear::Vec3 p[3];
         for (int k = 0; k < 3; k++)
             p[k] = {v[idx[t + k] * kFloats], v[idx[t + k] * kFloats + 1], v[idx[t + k] * kFloats + 2]};
-        const core::Vec3 n = core::normalize(core::cross(p[1] - p[0], p[2] - p[0]));
+        const Gear::Vec3 n = Gear::normalize(Gear::cross(p[1] - p[0], p[2] - p[0]));
         for (int k = 0; k < 3; k++) {
             f32* vn = &v[idx[t + k] * kFloats + 3];
             vn[0] = n.x, vn[1] = n.y, vn[2] = n.z;
@@ -111,7 +111,7 @@ id<MTLTexture> Renderer::Impl::restoredDirt(u32 texKey, k3d::Assets& assets) {
     return restored;
 }
 
-void Renderer::Impl::placeLensFlare(GpuLensFlare& flare, const core::Mat4& matrix) {
+void Renderer::Impl::placeLensFlare(GpuLensFlare& flare, const Gear::Mat4& matrix) {
     // 0x63F550(change 2) -> 0x4C2B90: the visual item's current matrix. The flare's source, the
     // occlusion query's cube (0xC13AC0) and the instance's bounding volume all use it, including
     // for a moving hierarchy child.
@@ -121,8 +121,8 @@ void Renderer::Impl::placeLensFlare(GpuLensFlare& flare, const core::Mat4& matri
         // 0xC13AC0 draws the view's helper cube (view +0x2F48; 0x4CE130 with side 2 puts its
         // corners at (i - 0.5) * 2 = -1 and 1) with the instance's matrix times the view-projection.
         // The .lns box isn't part of the query.
-        const core::Vec3 cubeCorner{(i & 1) ? 1.0f : -1.0f, (i & 2) ? 1.0f : -1.0f, (i & 4) ? 1.0f : -1.0f};
-        const core::Vec3 cubeWorld = matrix.transformPoint(cubeCorner);
+        const Gear::Vec3 cubeCorner{(i & 1) ? 1.0f : -1.0f, (i & 2) ? 1.0f : -1.0f, (i & 4) ? 1.0f : -1.0f};
+        const Gear::Vec3 cubeWorld = matrix.transformPoint(cubeCorner);
         flare.cube[i][0] = cubeWorld.x;
         flare.cube[i][1] = cubeWorld.y;
         flare.cube[i][2] = cubeWorld.z;
@@ -131,10 +131,10 @@ void Renderer::Impl::placeLensFlare(GpuLensFlare& flare, const core::Mat4& matri
         // The .lns box is the instance's bounding volume (0x8342A0 writes it into the volume
         // 0x76D5F0 made from -1..1 and gave the instance, 0x4D0760: +0x60), which the view's
         // collection tests under the instance's matrix (0x47D820: volume vt+0x24).
-        const core::Vec3 boxCorner{(i & 1) ? flare.flare->boxMax[0] : flare.flare->boxMin[0],
+        const Gear::Vec3 boxCorner{(i & 1) ? flare.flare->boxMax[0] : flare.flare->boxMin[0],
                                    (i & 2) ? flare.flare->boxMax[1] : flare.flare->boxMin[1],
                                    (i & 4) ? flare.flare->boxMax[2] : flare.flare->boxMin[2]};
-        const core::Vec3 boxWorld = matrix.transformPoint(boxCorner);
+        const Gear::Vec3 boxWorld = matrix.transformPoint(boxCorner);
 
         if (i == 0) {
             flare.boundsMin = boxWorld;
@@ -200,8 +200,8 @@ void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> cb, const Frame
         const GpuLensFlare& g = flares[fi];
         bool seen = false;
         if (g.registered && g.flare && viewSees(g.flare->viewports)) {
-            const core::Vec3 boxMin{g.flare->boxMin[0], g.flare->boxMin[1], g.flare->boxMin[2]};
-            const core::Vec3 boxMax{g.flare->boxMax[0], g.flare->boxMax[1], g.flare->boxMax[2]};
+            const Gear::Vec3 boxMin{g.flare->boxMin[0], g.flare->boxMin[1], g.flare->boxMin[2]};
+            const Gear::Vec3 boxMax{g.flare->boxMax[0], g.flare->boxMax[1], g.flare->boxMax[2]};
             seen = sectorView.acceptsOrientedBox(flareSectors[fi], g.world, boxMin, boxMax);
         }
 
@@ -247,12 +247,12 @@ void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> cb, const Frame
 
 // 0xC13C60 for every flare the view collected (encodeLensFlareQueries), into the half-size lens
 // flare buffer. Returns false when nothing was drawn.
-bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp,
+bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Gear::Mat4& vp,
                                       const Camera& cam, u32 w, u32 h) {
     if (flares.empty() || flareSeen.size() != flares.size()) return false;
     const f32 screenAspect = f32(w) / f32(std::max(h, 1u));
     const f32 tanHalfFov = std::tan(cam.fovY * 0.5f);
-    const core::Vec3 forward = cam.forward();
+    const Gear::Vec3 forward = cam.forward();
     const std::vector<u8>& seen = flareSeen;
 
     // Each flare's visibility: the query result times the distance fades, eased over
@@ -265,7 +265,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
     for (size_t fi = 0; fi < flares.size(); fi++) {
         if (!seen[fi]) continue;
         const k3d::LensFlare& f = *flares[fi].flare;
-        const f32 camDist = core::length(cam.position - flares[fi].position);
+        const f32 camDist = Gear::length(cam.position - flares[fi].position);
         f32 fade = 1;
 
         if (f.flags & 2) fade = std::clamp((camDist - f.fadeIn[0]) / (f.fadeIn[1] - f.fadeIn[0]), 0.0f, 1.0f);
@@ -301,7 +301,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
         if (!seen[fi]) continue;
         const GpuLensFlare& g = flares[fi];
         const k3d::LensFlare& f = *g.flare;
-        const core::Vec3 p = g.position;
+        const Gear::Vec3 p = g.position;
         const f32 clip[4] = {vp.at(0, 0) * p.x + vp.at(0, 1) * p.y + vp.at(0, 2) * p.z + vp.at(0, 3),
                              vp.at(1, 0) * p.x + vp.at(1, 1) * p.y + vp.at(1, 2) * p.z + vp.at(1, 3), 0,
                              vp.at(3, 0) * p.x + vp.at(3, 1) * p.y + vp.at(3, 2) * p.z + vp.at(3, 3)};
@@ -310,7 +310,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
         const f32 lx = clip[0] / clip[3] * 0.5f + 0.5f, ly = clip[1] / clip[3] * 0.5f + 0.5f;
         const f32 cx = 0.5f - lx, cy = 0.5f - ly;
         const f32 dist = std::sqrt(cx * cx + cy * cy);  // from the screen centre
-        const bool inFront = core::dot(p - cam.position, forward) > 0;
+        const bool inFront = Gear::dot(p - cam.position, forward) > 0;
 
         for (size_t i = 0; i < f.elements.size(); i++) {
             const k3d::LensFlare::Element& el = f.elements[i];
@@ -455,7 +455,7 @@ bool Renderer::Impl::encodeRefraction(id<MTLCommandBuffer> cb, const FrameUnifor
 
     if (particles) {  // world-space quads with vertex colours
         [enc setRenderPipelineState:refractionParticlePass];
-        const core::Mat4 identity = core::Mat4::identity();
+        const Gear::Mat4 identity = Gear::Mat4::identity();
         for (const ParticleDraw& p : particleDraws) {
             bind(*p.material->refraction, identity.m, true);
             drawParticles(enc, p, particleVertices, stats);

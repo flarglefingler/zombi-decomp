@@ -41,7 +41,7 @@ public:
 
 private:
     // 0x1026F870: a point's contribution (its angle and distance in the puppet's frame)
-    void contrib(core::Vec3 p, f32 near, bool* flag);
+    void contrib(Gear::Vec3 p, f32 near, bool* flag);
 
     f32 m_DistanceMax = 0;                 // +0 m_DistanceMax
     MathCurve* m_CoeffByDistanceCurve = nullptr;    // +4 m_CoeffByDistanceCurve
@@ -53,8 +53,8 @@ private:
     f32 weights_ = 0;                     // +0x20
     f32 angles_ = 0;                      // +0x24
     f32 k_ = 0;                           // +0x28
-    core::Vec3 pos_, sight_, right_;      // +0x2C, +0x38, +0x44
-    core::Mat4 matrix_;                   // +0x50
+    Gear::Vec3 pos_, sight_, right_;      // +0x2C, +0x38, +0x44
+    Gear::Mat4 matrix_;                   // +0x50
 
     // The two rays (+0x88..: shape, params, pending result), left and right
     struct Ray {

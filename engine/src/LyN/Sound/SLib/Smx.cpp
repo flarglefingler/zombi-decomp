@@ -92,9 +92,9 @@ void setName(SceneMix& mix, u32 id, std::string name) {
 // stops early the name table is found by its header instead. Names are only for logs.
 void readNames(std::span<const u8> data, size_t from, SceneMix& mix) {
     for (size_t p = from; p + 12 <= data.size(); p += 4) {
-        if (core::readU32(&data[p]) != 10) continue;
-        const u32 count = core::readU32(&data[p + 4]);
-        const u32 size = core::readU32(&data[p + 8]);
+        if (Gear::readU32(&data[p]) != 10) continue;
+        const u32 count = Gear::readU32(&data[p + 4]);
+        const u32 size = Gear::readU32(&data[p + 8]);
         if (count == 0 || count > 256 || size == 0 || size > 0x400 || p + 12 + size_t(count) * size > data.size())
             continue;
         for (u32 i = 0; i < count; i++) {
@@ -181,9 +181,9 @@ SceneMix parseSceneMix(const res::Resource& resource) {
 
     mix.version = r.readU16();
     mix.groups.resize(count);
-    if (mix.version >= 0x100C) throw core::LoadError(core::format("scene mix version %#x not supported", mix.version));
+    if (mix.version >= 0x100C) throw Gear::LoadError(Gear::format("scene mix version %#x not supported", mix.version));
     auto group = [&](u32 index) -> SceneMix::Group& {
-        if (index >= mix.groups.size()) throw core::LoadError(core::format("scene mix group %u out of range", index));
+        if (index >= mix.groups.size()) throw Gear::LoadError(Gear::format("scene mix group %u out of range", index));
         return mix.groups[index];
     };
     auto key = [&] {  // curve references go through the reference table (0x5E62B0)

@@ -64,7 +64,7 @@ u32 findByName(const big::Library& lib, std::string name, const std::string& ext
     return 0;
 }
 
-bool parseVec3(const std::string& s, core::Vec3* v) {
+bool parseVec3(const std::string& s, Gear::Vec3* v) {
     return std::sscanf(s.c_str(), "%f,%f,%f", &v->x, &v->y, &v->z) == 3;
 }
 
@@ -98,7 +98,7 @@ int check(const big::Library& lib) {
                     res::Reader rd(r.data());
                     rd.skip(f.blobOffset);
                     editor.loadBlob(rd, &ids);
-                    if (rd.remaining() != 0) throw core::LoadError(core::format("%zu bytes left", rd.remaining()));
+                    if (rd.remaining() != 0) throw Gear::LoadError(Gear::format("%zu bytes left", rd.remaining()));
                 }
 
                 files++;
@@ -127,7 +127,7 @@ void printPoint(const pilot::Vec4& p) { std::printf("(%.4f, %.4f, %.4f)", p.x, p
 }  // namespace
 
 int main(int argc, char** argv) {
-    core::installFatalHandler();
+    Gear::installFatalHandler();
     if (argc < 2) {
         std::fprintf(
             stderr,
@@ -142,8 +142,8 @@ int main(int argc, char** argv) {
     const std::string dataDir = argv[1];
     std::string wog;
     std::vector<u32> worlds;
-    std::vector<std::pair<core::Vec3, core::Vec3>> paths;
-    std::vector<core::Vec3> projections;
+    std::vector<std::pair<Gear::Vec3, Gear::Vec3>> paths;
+    std::vector<Gear::Vec3> projections;
     int layer = 0;
     f32 radius = 0.5f;
     bool partial = true, listMeshes = false, doCheck = false, tris = false, listLinks = false;
@@ -164,7 +164,7 @@ int main(int argc, char** argv) {
         } else if (a == "--path") {
             const std::string v = value();
             const size_t colon = v.find(':');
-            core::Vec3 from, to;
+            Gear::Vec3 from, to;
 
             if (colon == std::string::npos || !parseVec3(v.substr(0, colon), &from) ||
                 !parseVec3(v.substr(colon + 1), &to)) {
@@ -174,7 +174,7 @@ int main(int argc, char** argv) {
 
             paths.push_back({from, to});
         } else if (a == "--project") {
-            core::Vec3 p;
+            Gear::Vec3 p;
             if (!parseVec3(value(), &p)) return 2;
 
             projections.push_back(p);
@@ -360,12 +360,12 @@ int main(int argc, char** argv) {
                     none, maxNodes);
     }
 
-    for (const core::Vec3& p : projections) {
+    for (const Gear::Vec3& p : projections) {
         navigation::ProjectionRequest req;
         req.pos = p;
         req.layer = u8(layer);
         req.surface = -1;
-        core::Vec3 out;
+        Gear::Vec3 out;
         if (path->project(&req, &out))
             std::printf("project (%.4f, %.4f, %.4f): (%.5f, %.5f, %.5f)\n", p.x, p.y, p.z, out.x, out.y, out.z);
         else

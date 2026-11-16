@@ -52,7 +52,7 @@ SwitchVariables parseSwitchVariables(const res::Resource& resource) {
     resource.expectTag("SVA_");
     res::Reader r(resource.data());
     const u32 version = r.readU32();
-    if (version > 1) throw core::LoadError(core::format("switch variables version %u not supported", version));
+    if (version > 1) throw Gear::LoadError(Gear::format("switch variables version %u not supported", version));
     auto name = [&] {
         const char* s = reinterpret_cast<const char*>(r.take(0x40));
         return std::string(s, strnlen(s, 0x40));
@@ -62,7 +62,7 @@ SwitchVariables parseSwitchVariables(const res::Resource& resource) {
     const u16 count = r.readU16();
     for (u16 i = 0; i < count; i++) {
         const u32 v = r.readU32();
-        if (v >= 4) throw core::LoadError(core::format("switch variable version %u not supported", v));
+        if (v >= 4) throw Gear::LoadError(Gear::format("switch variable version %u not supported", v));
         SwitchVariables::Variable var;
         var.id = r.readU16();
         var.global = r.readU32() != 0;  // 0x5CADB0 tests the whole word

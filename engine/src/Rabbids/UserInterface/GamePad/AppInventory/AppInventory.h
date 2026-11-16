@@ -156,10 +156,10 @@ public:
 
     // --- Adding (app_inventory_add.cpp; inventory.md 6.2, 6.3) ---
     // 0x101F31E0: an item come in (`matrix` where the rest is dropped); what was placed
-    i32 add(i32 type, const core::Mat4& matrix, i32 count, i32 countMax);
+    i32 add(i32 type, const Gear::Mat4& matrix, i32 count, i32 countMax);
 
     // 0x101F77A0: the slots filled; what was placed
-    i32 place(i32 type, i32 count, i32 countMax, bool holsterFirst, bool flag, const core::Mat4& matrix);
+    i32 place(i32 type, i32 count, i32 countMax, bool holsterFirst, bool flag, const Gear::Mat4& matrix);
 
     // 0x101F8620: whether `count` of `type` fits
     bool fits(i32 type, i32 count) const;
@@ -347,7 +347,7 @@ private:
     void itemInfoSend();
 
     // 0x101FA990's loot side (app_inventory_keys.cpp): the loot list's selection and E's take
-    void lootKeys(core::Vec3& stick);
+    void lootKeys(Gear::Vec3& stick);
 
     // 0x101FA990's E while looting a chest from the slots' side: the put-in (0x10177100)
     void chestPut();
@@ -483,9 +483,9 @@ private:
     bool intoContainer_ = false;  // +0x85D: onto the chest
     i32 pressedSlot_ = -1;  // +0xEC
     i32 pressedLoot_ = -1;  // +0xF0
-    core::Vec3 touchAt_{};  // +0xF4: the press's place on the GamePad's screen
-    core::Vec3 dropAt_{};  // +0x100: the release's
-    core::Vec3 lastAt_{};  // +0x10C: the last move's
+    Gear::Vec3 touchAt_{};  // +0xF4: the press's place on the GamePad's screen
+    Gear::Vec3 dropAt_{};  // +0x100: the release's
+    Gear::Vec3 lastAt_{};  // +0x10C: the last move's
     f32 pressTime_ = 0;  // +0x8D8
     f32 dragStartTime_ = 0;  // +0x9A4
     bool moved_ = false;  // +0x9B0: moved before a drag

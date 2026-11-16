@@ -37,7 +37,7 @@ constexpr const char16_t* kOrange = u"/C000088FF/";
 constexpr const char16_t* kLight = u"/C00ACB523/";
 constexpr const char16_t* kBlack = u"/C00000000/";
 
-void markerDraw(const core::Vec3& at, int alpha, const char16_t* colour) {
+void markerDraw(const Gear::Vec3& at, int alpha, const char16_t* colour) {
     char head[32];
     std::snprintf(head, sizeof(head), "/jxcyc//F8//A%02X", alpha);
     std::u16string text;
@@ -81,8 +81,8 @@ bool ScannerPickable::worldMarkerDraw() {
         if (!u || !u->saves().hasLostItems()) return false;
         MiniMap_Objective* objective = instanceOf<MiniMap_Objective>(object);  // 0x1001AFB0
         if (!objective || objective->objectiveEnumId() != 0xB) return false;
-        const core::Vec3 at = point(true, {});
-        core::Vec3 screen{};
+        const Gear::Vec3 at = point(true, {});
+        Gear::Vec3 screen{};
         ai.CAM_View3Dto2D(0, &at, &screen);
         if (screen.z <= 0.0f) return false;
         markerDraw(screen, 0xFF, kGreen);
@@ -98,7 +98,7 @@ bool ScannerPickable::worldMarkerDraw() {
     PlayerManager* pm = PlayerManager::instance();
     const Player* player = pm ? pm->slot(0) : nullptr;
 
-    core::Vec3 at = point(true, {});
+    Gear::Vec3 at = point(true, {});
     const char16_t* colour = nullptr;
     if (!destructible_ && !destructibleAlt_) {
         if (m_type == kZombie) {
@@ -159,13 +159,13 @@ bool ScannerPickable::worldMarkerDraw() {
 
     // The distance from the player's position (0x1019A150: its actor's object) within the scanner's
     // range; the alpha 1 at 5 m inside it, 0 at the edge
-    const core::Vec3 p = player->actor ? player->actor->object->posGet() : core::Vec3{};
+    const Gear::Vec3 p = player->actor ? player->actor->object->posGet() : Gear::Vec3{};
     const f32 dx = (p.x - at.x) * (p.x - at.x);
     const f32 dist = std::sqrt(((p.y - at.y) * (p.y - at.y) + dx) + (p.z - at.z) * (p.z - at.z));
     const f32 range = scanner->distanceDetection();
 
     if (range <= dist) return false;
-    core::Vec3 screen{};
+    Gear::Vec3 screen{};
     ai.CAM_View3Dto2D(0, &at, &screen);
     if (screen.z <= 0.0f) return false;
     const f32 a = (range - dist) * 0.2f;

@@ -21,7 +21,7 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
                                  [track](const EventScriptTrack& t) { return t.trackIndex == track; });
     obj::GameObject* target = event.targetObject(track);
 
-    if (core::debugTraces().eve && fraction < 0.02f) {  // (a cue's first frames)
+    if (Gear::debugTraces().eve && fraction < 0.02f) {  // (a cue's first frames)
         const EventTrackRef& ref = file.timeline.tracks[track];
         const obj::Modifier* linked = event.linkedModifier(track);
         LOG_INFO("EVE %08X script track %zu cue %zu: object %u flags %X modifier %08X: %s %08X", event.fileKey(), track,

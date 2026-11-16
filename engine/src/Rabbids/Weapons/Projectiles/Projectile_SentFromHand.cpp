@@ -14,7 +14,7 @@
 namespace rabbids {
 
 namespace {
-constexpr core::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
+constexpr Gear::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
 }
 
 Projectile_SentFromHand::Projectile_SentFromHand(const reflx::View& values)
@@ -70,7 +70,7 @@ void Projectile_SentFromHand::init() {
     soundTimer_ = 0.0f;  // +0x2F8
     if (ai.OBJ_IsDuplicated(object) != 0) {
         if (OBJ* tpl = m_IdleFx_Template ? g_ai_EngineInterface->objectGet(m_IdleFx_Template) : nullptr) {
-            core::Vec3 p = object->posGet();
+            Gear::Vec3 p = object->posGet();
             idleFx_ = ai.OBJ_DuplicatePosSet(tpl, &p);
             p = {m_IdleFx_offset.x + p.x, m_IdleFx_offset.y + p.y, m_IdleFx_offset.z + p.z};
             idleFx_->posSet(&p);  // vt+0x1C
@@ -100,19 +100,19 @@ void Projectile_SentFromHand::flightEnter() {
     physics::Body* b = entity_ ? entity_->bodyGet(0) : nullptr;
     if (!b) return;
     b->linearVelocitySet(&velocity_, true);  // vt+0x20(+0x138, 1)
-    core::Vec3 box[2];
+    Gear::Vec3 box[2];
     b->boxGet(box);
     boxCentre_ = {(box[0].x + box[1].x) * 0.5f, (box[0].y + box[1].y) * 0.5f, (box[0].z + box[1].z) * 0.5f};
 
     // The spin: normalize(banking × m_AngularVelocity_AxePercentBanking − X) × m_AngularVelocity_Speed
-    const core::Vec3 bk = object->bankingGet();
+    const Gear::Vec3 bk = object->bankingGet();
     const f32 k = m_AngularVelocity_AxePercentBanking;
     const f32 by = bk.y * k, bz = bk.z * k;
-    const core::Vec3 x = object->xAxisGet();
+    const Gear::Vec3 x = object->xAxisGet();
     const f32 wx = -x.x + bk.x * k, wy = -x.y + by, wz = -x.z + bz;
     const f32 inv = 1.0f / std::sqrt(wy * wy + wx * wx + wz * wz);
     const f32 s = m_AngularVelocity_Speed;
-    const core::Vec3 w{inv * wx * s, inv * wy * s, inv * wz * s};
+    const Gear::Vec3 w{inv * wx * s, inv * wy * s, inv * wz * s};
 
     b->angularVelocitySet(&w, true);  // vt+0x28(.., 1)
 
@@ -132,9 +132,9 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
     bool impact = false;
     OBJ* last = nullptr;  // the last contact's object (local_14)
     if (!touched_) {
-        core::Vec3 box[2];
+        Gear::Vec3 box[2];
         b->boxGet(box);
-        const core::Vec3 c{(box[0].x + box[1].x) * 0.5f, (box[0].y + box[1].y) * 0.5f, (box[0].z + box[1].z) * 0.5f};
+        const Gear::Vec3 c{(box[0].x + box[1].x) * 0.5f, (box[0].y + box[1].y) * 0.5f, (box[0].z + box[1].z) * 0.5f};
         for (u32 i = 0; i < b->contactCountGet(); i++) {
             if (const physics::Contact* k = b->contactGet(i)) {
                 touched_ = true;
@@ -161,7 +161,7 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
             touchedObject_ = last;  // +0x344
         }
     } else if (m_CollReaction == 2) {
-        core::Vec3 v;
+        Gear::Vec3 v;
         b->linearVelocityGet(&v);
         impact = std::fabs(v.x * v.x + v.y * v.y + v.z * v.z) <= 0.15f;
     }
@@ -182,7 +182,7 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
                                    u32(s.type), nullptr);
                 stimuli_ = true;
             }
-        core::Vec3 v;
+        Gear::Vec3 v;
         b->linearVelocityGet(&v);
         if (m_SoundImpact_MinSpeedbyLinearVelocity * m_SoundImpact_MinSpeedbyLinearVelocity <
                 v.x * v.x + v.y * v.y + v.z * v.z &&
@@ -197,10 +197,10 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
 
     if (m_SoundImpact_DelayBetweenTwoPlay <= soundTimer_) impactPlayed_ = false;
     soundTimer_ = soundTimer_ + dt;
-    core::Vec3 v;
+    Gear::Vec3 v;
     b->linearVelocityGet(&v);
     soundListParamSet(roll_, 0x6F, std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z));  // 0x10039E00
-    core::Vec3 w;
+    Gear::Vec3 w;
     b->angularVelocityGet(&w);  // vt+0x2C
     const f32 w2 = w.x * w.x + w.y * w.y + w.z * w.z;
     const f32 min2 = m_SoundRoll_MinSpeedbyAngularVelocity * m_SoundRoll_MinSpeedbyAngularVelocity;
@@ -237,9 +237,9 @@ void Projectile_SentFromHand::impactEnter() {
                 physics::Interface& phys = *g_physics_Interface;
                 physics::QueryParams* q = phys.queryParamsNew();  // 0x1003C1C0
                 physics::Ray* r = phys.rayNew();
-                const core::Vec3 delta{-kUp.x * 3.0f, -kUp.y * 3.0f, -kUp.z * 3.0f};
-                const core::Vec3 p = object->posGet();
-                const core::Vec3 from{p.x - velocity_.x * 0.1f, p.y - velocity_.y * 0.1f, p.z - velocity_.z * 0.1f};
+                const Gear::Vec3 delta{-kUp.x * 3.0f, -kUp.y * 3.0f, -kUp.z * 3.0f};
+                const Gear::Vec3 p = object->posGet();
+                const Gear::Vec3 from{p.x - velocity_.x * 0.1f, p.y - velocity_.y * 0.1f, p.z - velocity_.z * 0.1f};
 
                 r->set(&from, &delta);
                 q->ignoreObject(object);

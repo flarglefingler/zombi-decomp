@@ -22,11 +22,11 @@ namespace rabbids {
 
 namespace {
 
-constexpr core::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
+constexpr Gear::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
 
-bool nonZero(core::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
+bool nonZero(Gear::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
 
-core::Vec3 unit(core::Vec3 v) {
+Gear::Vec3 unit(Gear::Vec3 v) {
     const f32 inv = 1.0f / std::sqrt(v.y * v.y + v.x * v.x + v.z * v.z);
     return {inv * v.x, inv * v.y, inv * v.z};
 }
@@ -116,7 +116,7 @@ void Effect_Explosion::reset() {
     radiusImpulse_ = m_RadiusImpulsionMax == -1.0f ? r * 0.5f * 2.5f : m_RadiusImpulsionMax;  // +0x24C
 
     // The zone's size: R for an explosion, 0.1 otherwise
-    const core::Vec3 size = m_Explosion_ZoneEffect_Type == 1 ? core::Vec3{r, r, r} : core::Vec3{0.1f, 0.1f, 0.1f};
+    const Gear::Vec3 size = m_Explosion_ZoneEffect_Type == 1 ? Gear::Vec3{r, r, r} : Gear::Vec3{0.1f, 0.1f, 0.1f};
     if (zone_) ai.ZDE_SizeSet(zone_, &size);
 }
 
@@ -166,7 +166,7 @@ void Effect_Explosion::effectsMake() {
     if (!m_Explosion_FromExposiveZombie) waterTest();
     Effect_Base::effectsMake();  // 0x1003BBE0
     if (onWater_ && weaponType_ != 0x52 && weaponType_ != 0x55 && sfxCopy_) {
-        const core::Vec3 p{waterSurface_.x + kUp.x * 0.025f, waterSurface_.y + kUp.y * 0.025f,
+        const Gear::Vec3 p{waterSurface_.x + kUp.x * 0.025f, waterSurface_.y + kUp.y * 0.025f,
                            waterSurface_.z + kUp.z * 0.025f};
         sfxCopy_->posSet(&p);  // vt+0x1C
     }
@@ -193,12 +193,12 @@ void Effect_Explosion::waterTest() {
         x.ray = phys.rayNew();
     }
 
-    const core::Vec3 p = object->posGet();
+    const Gear::Vec3 p = object->posGet();
 
     // From 15 m above down 30 m, the water mask 0x40000
     {
-        const core::Vec3 from{kUp.x * 15.0f + p.x, p.y + kUp.y * 15.0f, p.z + kUp.z * 15.0f};
-        const core::Vec3 delta{kUp.x * -30.0f, kUp.y * -30.0f, kUp.z * -30.0f};
+        const Gear::Vec3 from{kUp.x * 15.0f + p.x, p.y + kUp.y * 15.0f, p.z + kUp.z * 15.0f};
+        const Gear::Vec3 delta{kUp.x * -30.0f, kUp.y * -30.0f, kUp.z * -30.0f};
         q[0].ray->set(&from, &delta);
         if (projectile) q[0].params->ignoreObject(projectile);
         q[0].params->queryMaskSet(0x40000, 0);
@@ -209,8 +209,8 @@ void Effect_Explosion::waterTest() {
 
     // From 0.25 m above down 0.5 m, mask 1
     {
-        const core::Vec3 from{kUp.x * 0.25f + p.x, p.y + kUp.y * 0.25f, p.z + kUp.z * 0.25f};
-        const core::Vec3 delta{kUp.x * -0.5f, kUp.y * -0.5f, kUp.z * -0.5f};
+        const Gear::Vec3 from{kUp.x * 0.25f + p.x, p.y + kUp.y * 0.25f, p.z + kUp.z * 0.25f};
+        const Gear::Vec3 delta{kUp.x * -0.5f, kUp.y * -0.5f, kUp.z * -0.5f};
         q[1].ray->set(&from, &delta);
         if (projectile) q[1].params->ignoreObject(projectile);
         q[1].params->queryMaskSet(1, 0);
@@ -255,21 +255,21 @@ void Effect_Explosion::state8Enter() {
 
     // The base effect's projector: along −(its Z + the offset's direction), or −Z
     auto projectorDir = [&](OBJ* copy) {
-        core::Vec3 d;
+        Gear::Vec3 d;
         if (nonZero(offset_)) {
             offset_ = unit(offset_);  // (kept: +0xD4)
-            const core::Vec3 z = copy->bankingGet();
+            const Gear::Vec3 z = copy->bankingGet();
             d = {offset_.x + z.x, z.y + offset_.y, z.z + offset_.z};
             if (nonZero(d)) d = unit(d);
         } else {
             d = copy->bankingGet();
         }
 
-        return core::Vec3{d.x * -1.0f, d.y * -1.0f, d.z * -1.0f};
+        return Gear::Vec3{d.x * -1.0f, d.y * -1.0f, d.z * -1.0f};
     };
 
     if (sfxCopy_) {
-        const core::Vec3 d = projectorDir(sfxCopy_);
+        const Gear::Vec3 d = projectorDir(sfxCopy_);
         if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(sfxCopy_)) fx->directionSet(d);
         if (GFX_LightAnim* light = instanceOf<GFX_LightAnim>(sfxCopy_)) light->directionSet(d);  // 0x1003E4C0
     }
@@ -278,9 +278,9 @@ void Effect_Explosion::state8Enter() {
     deployTime_ = 0.0f;                              // +0x250
     waiting_ = false;                                // +0x218
     PlayableActor* player = player0();
-    const core::Vec3 zp = object->posGet();
-    const core::Vec3 pp = player && player->object ? player->object->posGet() : core::Vec3{};
-    const core::Vec3 d{zp.x - pp.x, zp.y - pp.y, zp.z - pp.z};
+    const Gear::Vec3 zp = object->posGet();
+    const Gear::Vec3 pp = player && player->object ? player->object->posGet() : Gear::Vec3{};
+    const Gear::Vec3 d{zp.x - pp.x, zp.y - pp.y, zp.z - pp.z};
 
     if (m_Explosion_ZoneEffect_Type == 2) {
         // The loop (item 5), the timers, the persistent effects
@@ -294,28 +294,28 @@ void Effect_Explosion::state8Enter() {
             if (!tpl) continue;
             OBJ* copy;
             if (!e.oriented) {
-                const core::Vec3 p{e.offset.x + zp.x, zp.y + e.offset.y, zp.z + e.offset.z};
+                const Gear::Vec3 p{e.offset.x + zp.x, zp.y + e.offset.y, zp.z + e.offset.z};
                 copy = ai.OBJ_DuplicatePosSet(tpl, &p);
             } else {
                 copy = ai.OBJ_DuplicatePosSet(tpl, &zp);
 
                 // Its Z the zone's banking, Y its sight (vt+0x38: 0xB63390, as OBJ_BankingSet)
-                const core::Vec3 banking = object->bankingGet(), sight = object->sightGet();
+                const Gear::Vec3 banking = object->bankingGet(), sight = object->sightGet();
                 ai.OBJ_BankingSet(copy, &banking, &sight);
 
                 // Then moved along its Z by the offset's z
                 const f32 k = e.offset.z;
-                const core::Vec3 z = copy->bankingGet();
+                const Gear::Vec3 z = copy->bankingGet();
                 const f32 zx = k * z.x, zz = z.z * k, zy = z.y * k;
-                const core::Vec3 cp = copy->posGet();
-                const core::Vec3 np{zx + cp.x, cp.y + zy, cp.z + zz};
+                const Gear::Vec3 cp = copy->posGet();
+                const Gear::Vec3 np{zx + cp.x, cp.y + zy, cp.z + zz};
 
                 copy->posSet(&np);
             }
 
             ai.OBJ_ControlApplySet(copy, 1);
             ai.OBJ_ControlRenderSet(copy, 1);
-            const core::Vec3 dir = projectorDir(copy);
+            const Gear::Vec3 dir = projectorDir(copy);
             if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(copy)) fx->directionSet(dir);
             if (GFX_LightAnim* light = instanceOf<GFX_LightAnim>(copy)) {
                 light->directionSet(dir);
@@ -330,7 +330,7 @@ void Effect_Explosion::state8Enter() {
         if (!onWater_) {
             groundSnap();  // 0x10040E50
         } else if (sfxCopy_) {
-            const core::Vec3 sight = sfxCopy_->sightGet();
+            const Gear::Vec3 sight = sfxCopy_->sightGet();
             ai.OBJ_BankingSet(sfxCopy_, &kUp, &sight);  // vt+0x38(up, its sight)
         }
     }
@@ -363,7 +363,7 @@ void Effect_Explosion::physicsImpulse() {
     physics::Interface& phys = *g_physics_Interface;
     auto* params = phys.queryParamsNew();
     auto* sphere = phys.sphereNew();
-    const core::Vec3 centre = object->posGet();
+    const Gear::Vec3 centre = object->posGet();
 
     sphere->set(&centre, radiusImpulse_);
     params->queryMaskSet(0x110800, 0);
@@ -375,9 +375,9 @@ void Effect_Explosion::physicsImpulse() {
         const auto* hit = result->hitGet(i);
         if (hit->bodyStaticGet()) continue;
         auto* body = hit->bodyGet();
-        core::Vec3 p;
+        Gear::Vec3 p;
         body->worldCenterOfMassGet(&p);
-        const core::Vec3 d = p - centre;
+        const Gear::Vec3 d = p - centre;
         const f32 distance = std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
         const f32 inverse = 1.0f / distance;  // The DLL has no zero-distance guard.
         const f32 ratio = distance / radiusImpulse_;
@@ -387,7 +387,7 @@ void Effect_Explosion::physicsImpulse() {
         if (1.0f - ratio < 0.0f) clamped = 1.0f;
         const f32 y = inverse * d.y * m_ForceImpulsionMaximum;
         const f32 scale = 1.0f - clamped * 0.3f;
-        const core::Vec3 impulse{scale * inverse * d.x * m_ForceImpulsionMaximum, scale * y,
+        const Gear::Vec3 impulse{scale * inverse * d.x * m_ForceImpulsionMaximum, scale * y,
                                  scale * inverse * d.z * m_ForceImpulsionMaximum};
 
         body->impulseApply(&impulse, true, true);
@@ -410,7 +410,7 @@ void Effect_Explosion::state8Update(f32 dt) {
         if (0.0f < m_Explosion_SpeedDeployement && zoneCurrent_ < radius_) {
             const f32 s = radius_ - t < 0.0f ? radius_ : t;
             zoneCurrent_ = s;
-            const core::Vec3 size{s, s, s};
+            const Gear::Vec3 size{s, s, s};
             if (zone_) g_AIFunctionTable->ZDE_SizeSet(zone_, &size);
         }
 
@@ -479,9 +479,9 @@ void Effect_Explosion::groundSnap() {
     }
 
     auto cast = [&](Query& x, OBJ* o) {
-        const core::Vec3 p = o->posGet();
-        const core::Vec3 from{p.x + kUp.x * 0.1f, p.y + kUp.y * 0.1f, p.z + kUp.z * 0.1f};
-        const core::Vec3 delta{kUp.x * -5.0f, kUp.y * -5.0f, kUp.z * -5.0f};
+        const Gear::Vec3 p = o->posGet();
+        const Gear::Vec3 from{p.x + kUp.x * 0.1f, p.y + kUp.y * 0.1f, p.z + kUp.z * 0.1f};
+        const Gear::Vec3 delta{kUp.x * -5.0f, kUp.y * -5.0f, kUp.z * -5.0f};
 
         x.ray->set(&from, &delta);
         x.params->queryMaskSet(0x52801u & 0xFFFF9FFFu, 0);  // the default without 0x6000
@@ -499,7 +499,7 @@ void Effect_Explosion::groundSnap() {
         if (!h->bodyStaticGet()) continue;
         OBJ* o = i == 0 ? sfxCopy_ : copies_[i - 1];
         if (!o) continue;
-        const core::Vec3 sight = o->sightGet();
+        const Gear::Vec3 sight = o->sightGet();
         if (i == 0 && onWater_) {
             ai.OBJ_BankingSet(o, &kUp, &sight);
             continue;
@@ -536,12 +536,12 @@ void Effect_Explosion::pafPass() {
         if (!objs[i]) continue;
 
         // In sight: from 0.5 m above the zone to its centre (its position + 0.1 up without one)
-        const core::Vec3 p = objs[i]->posGet();
-        core::Vec3 from = object->posGet();
-        core::Vec3 c{};
+        const Gear::Vec3 p = objs[i]->posGet();
+        Gear::Vec3 from = object->posGet();
+        Gear::Vec3 c{};
 
         ai.OBJ_BVCenterGet(objs[i], &c);
-        core::Vec3 to = p;
+        Gear::Vec3 to = p;
         if (c.x == 0.0f && c.y == 0.0f && c.z == 0.0f)  // (every bit but the signs clear)
             to.z = to.z + 0.1f;
         else
@@ -549,7 +549,7 @@ void Effect_Explosion::pafPass() {
         from.z = from.z + 0.5f;
         physics::QueryParams* q = phys.queryParamsNew();
         physics::Ray* r = phys.rayNew();
-        const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
+        const Gear::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
 
         r->set(&from, &delta);
         q->queryMaskSet(0x801, 0);
@@ -571,7 +571,7 @@ void Effect_Explosion::pafPass() {
         phys.rayRelease(r);
     }
 
-    const core::Vec3 dir = object->bankingGet();  // vt+0x34: the paf's direction
+    const Gear::Vec3 dir = object->bankingGet();  // vt+0x34: the paf's direction
     for (i64 i = 0; i < n; i++) {
         OBJ* o = objs[i];
         if (!o) continue;
@@ -580,8 +580,8 @@ void Effect_Explosion::pafPass() {
         // A player's puppet (0x10140E70: its actor's type 0x15)
         const Puppet* pup = instanceOf<Puppet>(o);
         const bool isPlayer = pup && pup->entity() && pup->entity()->type() == 0x15;
-        const core::Vec3 p = o->posGet();
-        const core::Vec3 zp = object->posGet();
+        const Gear::Vec3 p = o->posGet();
+        const Gear::Vec3 zp = object->posGet();
         const f32 hd = std::sqrt((zp.y - p.y) * (zp.y - p.y) + (zp.x - p.x) * (zp.x - p.x));
         f32 dmg = curveWithin(isPlayer ? m_Zone_DamageByDistancePC : m_Zone_DamageByDistance, hd);
 
@@ -611,7 +611,7 @@ void Effect_Explosion::pafPass() {
             Player* slot = pm->slot(i);
             if (!slot || slot->state != 0 || !slot->actor) continue;
             PlayableActor* actor = slot->actor;
-            const core::Vec3 d = actor->object->posGet() - object->posGet();
+            const Gear::Vec3 d = actor->object->posGet() - object->posGet();
             const f32 dist2 = d.y * d.y + d.x * d.x + d.z * d.z;
             const ShakeCam* pick = nullptr;
 
@@ -631,7 +631,7 @@ void Effect_Explosion::stateGet(ExplosionState* out) const {
     out->waitElapsed = waitElapsed_;
     OBJ* falling = falling_ ? g_AIFunctionTable->SCR_ObjRefResolve(falling_) : nullptr;
     out->falling = falling != nullptr;
-    out->fallingPosition = falling ? falling->posGet() : core::Vec3{};
+    out->fallingPosition = falling ? falling->posGet() : Gear::Vec3{};
     out->zoneSize = zoneCurrent_;
     out->life = m_ExploDuration_PersistantDuration.current;
     out->copies = i32(copies_.size());

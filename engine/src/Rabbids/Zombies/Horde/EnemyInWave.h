@@ -74,7 +74,7 @@ public:
     // Tools: the horde's log names its spawns (rabbids::AI_Horde)
     struct SpawnNote {
         bool spawned = false;
-        core::Vec3 position;
+        Gear::Vec3 position;
     };
 
     std::vector<SpawnNote> takeNotes();

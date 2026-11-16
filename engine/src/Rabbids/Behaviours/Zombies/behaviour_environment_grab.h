@@ -22,7 +22,7 @@ protected:
 
     OBJRef* target_ = nullptr;
     BehaviourHandle zombiePair_, playerPair_;
-    core::Mat4 frame_;
+    Gear::Mat4 frame_;
     i32 phase_ = 1;
     bool bitten_ = false;
     bool spared_ = true;
@@ -36,7 +36,7 @@ public:
     i32 stop(i32 reason) override;            // 0x100A39F0
 
 private:
-    core::Vec3 center_;
+    Gear::Vec3 center_;
     f32 radius_ = -1.0f;
     bool opposite_ = false;
     bool struggleStarted_ = false;  // +0x5D, set when phase 3 starts the struggle pair

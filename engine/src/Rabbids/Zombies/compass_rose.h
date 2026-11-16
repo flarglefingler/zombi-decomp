@@ -36,7 +36,7 @@ public:
 
     // 0x1026CC30: the root action node's magic-box move (ACT_NodeMBMoveGet) in the world's axes
     // (OBJ_VecLocalToGlobal)
-    core::Vec3 mbMove() const;
+    Gear::Vec3 mbMove() const;
 
     // 0x1026CCD0(speed category, category, -, in water)
     static i32 genericFor(i32 speedCategory, i32 category, bool water);

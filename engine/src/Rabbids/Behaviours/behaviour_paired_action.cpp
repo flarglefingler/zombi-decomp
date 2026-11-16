@@ -15,39 +15,39 @@ namespace rabbids {
 
 namespace {
 
-constexpr core::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
+constexpr Gear::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
 
 // The reference bones by +0x58
 constexpr u32 kReferenceBones[4] = {0x9BD6CFAB, 0x02DF9E11, 0x75D8AE87, 0x9D9EEAFF};
 
-core::Vec3 row(const core::Mat4& m, int r) { return {m.m[r * 4], m.m[r * 4 + 1], m.m[r * 4 + 2]}; }
-void rowSet(core::Mat4& m, int r, core::Vec3 v) {
+Gear::Vec3 row(const Gear::Mat4& m, int r) { return {m.m[r * 4], m.m[r * 4 + 1], m.m[r * 4 + 2]}; }
+void rowSet(Gear::Mat4& m, int r, Gear::Vec3 v) {
     m.m[r * 4] = v.x;
     m.m[r * 4 + 1] = v.y;
     m.m[r * 4 + 2] = v.z;
 }
 
 // 0x10012A20: every component within 1e-7 of 0
-bool nullVec(core::Vec3 v) { return std::fabs(v.x) <= 1e-07f && std::fabs(v.y) <= 1e-07f && std::fabs(v.z) <= 1e-07f; }
+bool nullVec(Gear::Vec3 v) { return std::fabs(v.x) <= 1e-07f && std::fabs(v.y) <= 1e-07f && std::fabs(v.z) <= 1e-07f; }
 
 // v × up, the DLL's operation order
-core::Vec3 crossUp(core::Vec3 v) {
+Gear::Vec3 crossUp(Gear::Vec3 v) {
     return {v.y * kUp.z - v.z * kUp.y, v.z * kUp.x - v.x * kUp.z, v.x * kUp.y - v.y * kUp.x};
 }
 
 // The axis normalised, (y² + x²) + z² as the DLL sums it
-core::Vec3 unit(core::Vec3 a) {
+Gear::Vec3 unit(Gear::Vec3 a) {
     const f32 inv = 1.0f / std::sqrt((a.y * a.y + a.x * a.x) + a.z * a.z);
     return {inv * a.x, inv * a.y, inv * a.z};
 }
 
 // 0x1025EC20's first step for each matrix: turned about its position so that its Z is up
-void upright(core::Mat4& m) {
+void upright(Gear::Mat4& m) {
 #pragma clang fp contract(off)
-    const core::Vec3 z = row(m, 2);
-    const core::Vec3 axis = crossUp(z);
+    const Gear::Vec3 z = row(m, 2);
+    const Gear::Vec3 axis = crossUp(z);
     if (nullVec(axis)) return;
-    const core::Vec3 a = unit(axis);
+    const Gear::Vec3 a = unit(axis);
     const f32 angle = signedAngle(z, kUp, a);              // 0x10300540
     m = mulRows(m, rotationAbout(row(m, 3), a, angle));   // 0x102FF610, 0x10012790
 }
@@ -55,11 +55,11 @@ void upright(core::Mat4& m) {
 // The tilt 0x1025EC20's modes 4 and 5 end with: about the ground's normal under the puppet
 // (signal list 8001) or, without signal list 8002, by the slope from `from` to `to`; false
 // when there's none
-bool tilt(const Puppet& ground, bool noLift, core::Vec3 from, core::Vec3 to, core::Vec3& axis, f32& angle) {
+bool tilt(const Puppet& ground, bool noLift, Gear::Vec3 from, Gear::Vec3 to, Gear::Vec3& axis, f32& angle) {
 #pragma clang fp contract(off)
-    core::Vec3 n, s;
+    Gear::Vec3 n, s;
     if (ground.signalNow(0x1F41) && ground.groundContact(n, s)) {  // 0x10272740
-        const core::Vec3 c = crossUp(n);
+        const Gear::Vec3 c = crossUp(n);
         if (!nullVec(c)) {
             axis = unit(c);
             angle = -signedAngle(n, kUp, axis);
@@ -68,10 +68,10 @@ bool tilt(const Puppet& ground, bool noLift, core::Vec3 from, core::Vec3 to, cor
     }
 
     if (!noLift) return false;
-    const core::Vec3 d{to.x - from.x, to.y - from.y, to.z - from.z};
-    const core::Vec3 v{d.x, d.y, 0.0f};
+    const Gear::Vec3 d{to.x - from.x, to.y - from.y, to.z - from.z};
+    const Gear::Vec3 v{d.x, d.y, 0.0f};
     if (!(d.y * d.y + d.x * d.x > 0.001f)) return false;
-    const core::Vec3 c{d.y * kUp.z - d.z * kUp.y, d.z * kUp.x - d.x * kUp.z, 0.0f};
+    const Gear::Vec3 c{d.y * kUp.z - d.z * kUp.y, d.z * kUp.x - d.x * kUp.z, 0.0f};
     if (nullVec(c)) return false;
     const f32 inv = 1.0f / std::sqrt(c.y * c.y + c.x * c.x);
     axis = {c.x * inv, c.y * inv, inv * 0.0f};
@@ -83,7 +83,7 @@ bool tilt(const Puppet& ground, bool noLift, core::Vec3 from, core::Vec3 to, cor
 }  // namespace
 
 void BehaviourPairedAction::configure(i32 generic, const Entity* partner, u32 update, i32 reference, i32 align,
-                                      bool done, const core::Mat4& fixedFrame, f32 verticalScale) {
+                                      bool done, const Gear::Mat4& fixedFrame, f32 verticalScale) {
     // 0x100A3360 (+0x60..+0x9C the fixed alignment frame; +0xA4 = 1, 1, 1 by default)
     generic_ = generic;
     partner_ = partner ? g_AIFunctionTable->OBJ_ObjRefGet(partner->object) : nullptr;
@@ -141,7 +141,7 @@ i32 BehaviourPairedAction::pairedUpdate(bool abort, bool player, void (*hook)(vo
     return abort ? 3 : r;
 }
 
-bool BehaviourPairedAction::reference(core::Mat4& out) const {
+bool BehaviourPairedAction::reference(Gear::Mat4& out) const {
     // 0x10091530 / 0x100F66D0
 #pragma clang fp contract(off)
     const Puppet* p = owner_ ? owner_->puppet() : nullptr;
@@ -181,13 +181,13 @@ bool BehaviourPairedAction::align() {
         other->align_ = 0;
     }
 
-    core::Mat4 ro, rp;
+    Gear::Mat4 ro, rp;
     if (!reference(ro) || !other->reference(rp) || align_ == 0) return false;
-    core::Mat4 mo = p->matrix(), mp = pp->matrix();  // the objects' (vt+0x1C -> vt+0x3C)
+    Gear::Mat4 mo = p->matrix(), mp = pp->matrix();  // the objects' (vt+0x1C -> vt+0x3C)
     upright(mo);
     upright(mp);
-    const core::Mat4 row_ = mulRows(ro, mo);
-    core::Mat4 rpw = mulRows(rp, mp);
+    const Gear::Mat4 row_ = mulRows(ro, mo);
+    Gear::Mat4 rpw = mulRows(rp, mp);
     switch (align_) {
         case 1:
             frame_ = rpw;
@@ -196,10 +196,10 @@ bool BehaviourPairedAction::align() {
             frame_ = row_;
             return true;
         case 3: {
-            core::Mat4 x = matrixSlerp(row_, rpw, 0.5f);  // 0x102FEFB0
+            Gear::Mat4 x = matrixSlerp(row_, rpw, 0.5f);  // 0x102FEFB0
 
             // 0x10042BF0: the translations halfway
-            const core::Vec3 a = row(row_, 3), b = row(rpw, 3);
+            const Gear::Vec3 a = row(row_, 3), b = row(rpw, 3);
             rowSet(x, 3, {(b.x - a.x) * 0.5f + a.x, (b.y - a.y) * 0.5f + a.y, (b.z - a.z) * 0.5f + a.z});
             frame_ = x;
 
@@ -207,24 +207,24 @@ bool BehaviourPairedAction::align() {
         }
         case 4: {
             if (!near3(row(row_, 1), row(rpw, 1), 0.01f) || !near3(row(row_, 2), row(rpw, 2), 0.01f)) {
-                const core::Vec3 to = row(mo, 3), at = row(mp, 3);
+                const Gear::Vec3 to = row(mo, 3), at = row(mp, 3);
                 const f32 dx = to.x - at.x, dy = to.y - at.y;
                 const f32 len = std::sqrt(dy * dy + dx * dx);
 
                 if (len > 0.1f) {
                     const f32 inv = 1.0f / len;
-                    const core::Vec3 dir{inv * dx, inv * dy, inv * 0.0f};
-                    const core::Vec3 y = row(mo, 1);
-                    const core::Vec3 ry = row(row_, 1), py = row(rpw, 1);
+                    const Gear::Vec3 dir{inv * dx, inv * dy, inv * 0.0f};
+                    const Gear::Vec3 y = row(mo, 1);
+                    const Gear::Vec3 ry = row(row_, 1), py = row(rpw, 1);
                     bool turn = 0.0f > (y.y * dir.y + y.x * dir.x) + y.z * dir.z;
 
                     if (!turn) turn = 0.0f > (py.y * ry.y + py.x * ry.x) + py.z * ry.z;
                     if (turn) {
                         // The partner's frame faced from it toward this one (0x102FF6F0 with its Z), its
                         // position kept, and its reference again
-                        core::Vec3 rows[3];
+                        Gear::Vec3 rows[3];
                         frameRows(dir, row(mp, 2), rows);
-                        core::Mat4 f;
+                        Gear::Mat4 f;
                         rowSet(f, 0, rows[0]);
                         rowSet(f, 1, rows[1]);
                         rowSet(f, 2, rows[2]);
@@ -237,7 +237,7 @@ bool BehaviourPairedAction::align() {
 
             frame_ = rpw;
             const bool noLift = !p->signalNow(0x1F42) && !pp->signalNow(0x1F42);
-            core::Vec3 axis;
+            Gear::Vec3 axis;
             f32 angle = 0.0f;
 
             if (tilt(*pp, noLift, row(mo, 3), row(mp, 3), axis, angle))
@@ -245,19 +245,19 @@ bool BehaviourPairedAction::align() {
             return true;
         }
         case 5: {
-            const core::Vec3 at = row(mo, 3), to = row(mp, 3);
+            const Gear::Vec3 at = row(mo, 3), to = row(mp, 3);
             const f32 dx = to.x - at.x, dy = to.y - at.y;
             const f32 len = std::sqrt(dy * dy + dx * dx);
             bool face = false;
-            core::Vec3 dir;
+            Gear::Vec3 dir;
 
             if (len > 0.1f) {
                 const f32 inv = 1.0f / len;
                 dir = {dx * inv, dy * inv, inv * 0.0f};
-                const core::Vec3 y = row(mo, 1);
+                const Gear::Vec3 y = row(mo, 1);
                 face = (y.y * dir.y + y.x * dir.x) + y.z * dir.z > 0.0f;
                 if (!face) {
-                    const core::Vec3 ry = row(row_, 1), py = row(rpw, 1);
+                    const Gear::Vec3 ry = row(row_, 1), py = row(rpw, 1);
                     face = 0.0f > (py.y * ry.y + py.x * ry.x) + py.z * ry.z;
                 }
             }
@@ -265,9 +265,9 @@ bool BehaviourPairedAction::align() {
             if (face) {
                 // The object turned to face the partner where it stands (0x102FF6F0 with its Z), with
                 // its reference
-                core::Vec3 rows[3];
+                Gear::Vec3 rows[3];
                 frameRows(dir, row(mo, 2), rows);
-                core::Mat4 f;
+                Gear::Mat4 f;
                 rowSet(f, 0, rows[0]);
                 rowSet(f, 1, rows[1]);
                 rowSet(f, 2, rows[2]);
@@ -275,13 +275,13 @@ bool BehaviourPairedAction::align() {
                 frame_ = mulRows(ro, f);
             } else {
                 // The object as its reference would be on the partner's, its position kept
-                core::Mat4 y = mulRows(mulRows(mo, inverseRows(row_)), rpw);
+                Gear::Mat4 y = mulRows(mulRows(mo, inverseRows(row_)), rpw);
                 rowSet(y, 3, at);
                 frame_ = mulRows(ro, y);
             }
 
             const bool noLift = !p->signalNow(0x1F42) && !pp->signalNow(0x1F42);
-            core::Vec3 axis;
+            Gear::Vec3 axis;
             f32 angle = 0.0f;
 
             if (tilt(*p, noLift, row(mo, 3), row(mp, 3), axis, angle))
@@ -296,26 +296,26 @@ bool BehaviourPairedAction::align() {
     }
 }
 
-core::Mat4 BehaviourPairedAction::placement(core::Mat4& before) {
+Gear::Mat4 BehaviourPairedAction::placement(Gear::Mat4& before) {
     // 0x10091EB0 / 0x101061E0 up to the new matrix
 #pragma clang fp contract(off)
     Puppet* p = owner_->puppet();
-    core::Mat4 m = p->matrix();  // (+0x1C) vt+0x3C
+    Gear::Mat4 m = p->matrix();  // (+0x1C) vt+0x3C
     before = m;
     if (!align()) return m;      // vt+0x34
     const f32 dt = g_AIFunctionTable->TIME_GetDT();
-    core::Mat4 t = frame_;       // 0x100914C0
-    core::Mat4 r;
+    Gear::Mat4 t = frame_;       // 0x100914C0
+    Gear::Mat4 r;
 
     if (!reference(r)) return m;  // vt+0x38
-    const core::Mat4 a = mulRows(r, m);              // the reference in the world
-    const core::Mat4 b = mulRows(m, inverseRows(a));  // the object in the reference's frame
+    const Gear::Mat4 a = mulRows(r, m);              // the reference in the world
+    const Gear::Mat4 b = mulRows(m, inverseRows(a));  // the object in the reference's frame
     const f32 f = dt * 8.0f;
     f32 s = 0.0f <= f ? f : 0.0f;
 
     if (1.0f - f < 0.0f) s = 1.0f;
-    const core::Vec3 at = row(a, 3), to = row(t, 3);
-    const core::Vec3 pos{(to.x - at.x) * s + at.x, (to.y - at.y) * s + at.y, (to.z - at.z) * s + at.z};
+    const Gear::Vec3 at = row(a, 3), to = row(t, 3);
+    const Gear::Vec3 pos{(to.x - at.x) * s + at.x, (to.y - at.y) * s + at.y, (to.z - at.z) * s + at.z};
     t = matrixSlerp(a, t, f);  // 0x102FEFB0 (by f itself)
     rowSet(t, 3, pos);
 

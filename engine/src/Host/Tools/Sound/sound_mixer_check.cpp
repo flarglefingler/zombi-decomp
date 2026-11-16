@@ -428,7 +428,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         pan.bounds[1] = {2.0f, -1.0f, 1.0f, 0.0f};
         pan.channelFlags[0] = 0x10000u;
         const snd::PanThresholds thresholds;
-        const core::Vec3 axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+        const Gear::Vec3 axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
         const auto plain =
             snd::positionedPan(pan, 0x10000u, {1, -5, 0}, {0, 0, 0}, {0, 1, 0}, {0, 0, 1}, thresholds, nullptr, axes);
         snd::PanBoundsOverride centre;
@@ -568,8 +568,8 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         if (coneSet) {
             const auto set = system.set(coneSet);
             const snd::Insert& cone = *set->insert(snd::Insert::kCone);
-            const core::Vec3 o{cone.coneOrientation[0], cone.coneOrientation[1], cone.coneOrientation[2]};
-            const core::Vec3 axis = o * (1.0f / core::length(o));
+            const Gear::Vec3 o{cone.coneOrientation[0], cone.coneOrientation[1], cone.coneOrientation[2]};
+            const Gear::Vec3 axis = o * (1.0f / Gear::length(o));
             snd::PlayParams p;
 
             p.positioned = true;

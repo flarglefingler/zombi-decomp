@@ -10,7 +10,7 @@ namespace obj {
 Group parseGroup(const res::Resource& resource) {
     resource.expectTag("GRP");
     res::Reader r(resource.data());
-    if (r.readU32() != 0xC0DEC0DE) throw core::LoadError("group without 0xC0DEC0DE header");
+    if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError("group without 0xC0DEC0DE header");
     const u16 mdfVersion = r.readU16();
     if (mdfVersion == 3) r.skip(2);
     Group g;

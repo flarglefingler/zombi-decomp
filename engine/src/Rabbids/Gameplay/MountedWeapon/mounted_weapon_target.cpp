@@ -11,10 +11,10 @@ namespace rabbids {
 
 bool MountedWeapon::targetHit() const {
     // 0x1015A490: a 150-m muzzle ray, mask 0x10000, context/world 0, one hit.
-    core::Vec3 origin, sight;
+    Gear::Vec3 origin, sight;
     g_AIFunctionTable->SKL_GlobalTranslationGet(skeleton_, 0xF1F657E4, &origin);
     g_AIFunctionTable->SKL_GlobalSightGet(skeleton_, 0xF1F657E4, &sight);
-    const core::Vec3 delta = sight * 150.0f;
+    const Gear::Vec3 delta = sight * 150.0f;
     auto& physics = *g_physics_Interface;
     auto* params = physics.queryParamsNew();
     auto* ray = physics.rayNew();

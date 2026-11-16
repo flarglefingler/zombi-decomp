@@ -23,7 +23,7 @@ bool sameRuleName(std::string_view a, std::string_view b) {
 
 res::Resource resource(const big::Library& library, u32 key) {
     auto bytes = library.read(key);
-    if (!bytes) throw core::LoadError("SCR resource is absent from the archives");
+    if (!bytes) throw Gear::LoadError("SCR resource is absent from the archives");
     return res::Resource(std::move(*bytes));
 }
 
@@ -48,12 +48,12 @@ Program Program::load(const big::Library& library, u32 key) {
                                          [&](const Variable& v) { return sameRuleName(v.name, source.name); });
         if (target == out.globals.entries.end()) continue;  // 0x6EE340 leaves link null
         if (!source.fields.empty() || !target->fields.empty())
-            throw core::LoadError("SCR structured instance override needs 0x6EF680 conversion");
+            throw Gear::LoadError("SCR structured instance override needs 0x6EF680 conversion");
         const size_t bytes = std::min(source.size, target->size);
         if (source.position > out.instance.variables.initial.size() ||
             bytes > out.instance.variables.initial.size() - source.position ||
             target->position > out.globals.initial.size() || bytes > out.globals.initial.size() - target->position)
-            throw core::LoadError("SCR instance override exceeds a variable buffer");
+            throw Gear::LoadError("SCR instance override exceeds a variable buffer");
         std::memcpy(out.globals.initial.data() + target->position,
                     out.instance.variables.initial.data() + source.position, bytes);
     }
@@ -111,7 +111,7 @@ void Program::linkRules(std::span<const u32> code) {
     // bytes are its name; 0x6EF000 lazily replaces its +0x40 word with a 1-based index.
     for (size_t ip = 0; ip < code.size(); ++ip) {
         if (code[ip] != 0x00340000) continue;
-        if (code.size() - ip < 18) throw core::LoadError("SCR rule literal exceeds stream");
+        if (code.size() - ip < 18) throw Gear::LoadError("SCR rule literal exceeds stream");
         std::string name;
         for (size_t word = ip + 1; word < ip + 17 && name.size() < 64; ++word) {
             const u32 packed = code[word];
@@ -124,7 +124,7 @@ void Program::linkRules(std::span<const u32> code) {
             if (name.size() < (word - ip) * 4) break;
         }
 
-        if (name.empty() || !rule(name)) throw core::LoadError("SCR rule has no target: " + name);
+        if (name.empty() || !rule(name)) throw Gear::LoadError("SCR rule has no target: " + name);
         ++linkedRules;
         ip += 17;
     }
@@ -136,7 +136,7 @@ void Program::linkCalls(std::span<const u32> code) {
     for (size_t ip = 0; ip < code.size(); ++ip) {
         if (code[ip] != 0x08220000) continue;
         if (code.size() - ip < 3 || code[ip + 2] > code.size() - ip - 3)
-            throw core::LoadError("SCR call name exceeds stream");
+            throw Gear::LoadError("SCR call name exceeds stream");
         const u32 count = code[ip + 2];
         std::string name;
         for (u32 word = 0; word < count; ++word) {
@@ -148,7 +148,7 @@ void Program::linkCalls(std::span<const u32> code) {
             }
         }
 
-        if (!procedure(name)) throw core::LoadError("SCR call has no procedure: " + name);
+        if (!procedure(name)) throw Gear::LoadError("SCR call has no procedure: " + name);
         ++linkedCalls;
         ip += count + 2;
     }

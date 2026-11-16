@@ -21,7 +21,7 @@ Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Group> grou
 std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 tblKey, u32 objectKey) {
     auto read = [&](u32 key) {
         auto bytes = library.read(key);
-        if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
+        if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
         return res::Resource(std::move(*bytes));
     };
 
@@ -102,7 +102,7 @@ void Modifier::shapeSet(i32 shape) {
 
             // At the bone: the entry's offset times the bone's world matrix (0x6379F0, 0x4B0EE0),
             // set with 0x62F880 (1, 1)
-            const core::Mat4 m = mth::mul(e.offset, boneWorld(bone));
+            const Gear::Mat4 m = mth::mul(e.offset, boneWorld(bone));
             copy->matrixSetM44(&m);
 
             // 0x6A06F0(channel, id, object, 2), its offset the entry's (0x476350)
@@ -144,7 +144,7 @@ obj::GameObject* Modifier::objectCopy(obj::GameObject& model) {
     return copy;
 }
 
-core::Mat4 Modifier::boneWorld(int bone) const {
+Gear::Mat4 Modifier::boneWorld(int bone) const {
     // 0x6379F0: the bone's owner matrix (0x637F50) through the object's transform block
     return mth::mul(skeleton_->owners()[size_t(bone)], owner()->matrix);
 }
@@ -161,7 +161,7 @@ void Modifier::prepare() {
         for (const Link& l : links_) {
             const int bone = skeleton_->skeleton().find(l.channel);
             if (bone < 0) continue;  // (0x6379F0 with -1 isn't guarded in the exe)
-            const core::Mat4 m = mth::mul(l.offset, boneWorld(bone));
+            const Gear::Mat4 m = mth::mul(l.offset, boneWorld(bone));
             l.object->matrixSetM44(&m);
         }
     }
@@ -172,7 +172,7 @@ void Modifier::prepare() {
             for (const auto& m : l.object->modifiers()) m->prepare();
 }
 
-void Modifier::skinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {
+void Modifier::skinPlace(const Gear::Mat4& world, Gear::Vec3 position, skl::Modifier& skeleton) {
     // 0x69EBC0 -> 0x63DAC0 on each linked object with bit 2
     for (const Link& l : links_)
         if (l.type & 2)
@@ -197,15 +197,15 @@ void Modifier::stateChange(u32 flags) {
 
     // Flag 4: +0x68 around the shape objects' volumes in the owner's space
     box_.reset();
-    const core::Mat4 inverse = mth::invertAffine(owner()->matrix);  // 0x4B0A90
-    core::Vec3 lo, hi;
+    const Gear::Mat4 inverse = mth::invertAffine(owner()->matrix);  // 0x4B0A90
+    Gear::Vec3 lo, hi;
     bool any = false;
 
     for (const Link& l : links_) {
         if ((l.type & 1) || !l.object->volume) continue;
-        const core::Mat4 m = mth::mul(l.object->matrix, inverse);  // 0x4B0EE0
+        const Gear::Mat4 m = mth::mul(l.object->matrix, inverse);  // 0x4B0EE0
         const k3d::WorldBox b = k3d::worldBox(*l.object->volume, m);  // the volume's vt+0x38
-        const core::Vec3 blo = b.center - b.half, bhi = b.center + b.half;
+        const Gear::Vec3 blo = b.center - b.half, bhi = b.center + b.half;
 
         if (!any) {
             lo = blo, hi = bhi, any = true;
@@ -252,7 +252,7 @@ u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
     // every frame (0x6A11A0). The zombies' heads and accessories (secto mask 0xFF) follow their
     // bones' sectors; a weapon's puppet (mask 0) stays in sector 0.
     const u32 serial = nextSerial_++;
-    links_.push_back({serial, channel, ~0u, core::Mat4::identity(), &o, type});
+    links_.push_back({serial, channel, ~0u, Gear::Mat4::identity(), &o, type});
 
     return serial;
 }
@@ -267,7 +267,7 @@ void Modifier::linkDestroy(u32 serial) {
         }
 }
 
-void Modifier::linkOffsetSet(u32 serial, const core::Mat4& offset) {
+void Modifier::linkOffsetSet(u32 serial, const Gear::Mat4& offset) {
     // TBL_LinkOffsetSet (0x73A740): the link found by its serial (0xB9F5D0), its offset (+0x14)
     // copied (0x476350)
     for (Link& l : links_)

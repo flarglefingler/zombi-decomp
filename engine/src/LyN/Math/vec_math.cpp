@@ -7,41 +7,41 @@
 
 namespace mth {
 
-i64 MTH_VecNullEpsilon(const core::Vec3* v) {
+i64 MTH_VecNullEpsilon(const Gear::Vec3* v) {
     if (!v) return 0;
     const f32 e = 0.0001f;
     return std::fabs(v->x) <= e && std::fabs(v->y) <= e && std::fabs(v->z) <= e ? 1 : 0;
 }
 
-f32 MTH_VecNorm(core::Vec3* v) {
+f32 MTH_VecNorm(Gear::Vec3* v) {
 #pragma clang fp contract(off)
     if (!v) return 0.0f;
     const f32 x = v->x * v->x, y = v->y * v->y, z = v->z * v->z;
     return std::sqrt((x + y) + z);
 }
 
-f32 MTH_VecDistance(core::Vec3* a, core::Vec3* b) {
+f32 MTH_VecDistance(Gear::Vec3* a, Gear::Vec3* b) {
 #pragma clang fp contract(off)
-    core::Vec3 d{a->x - b->x, a->y - b->y, a->z - b->z};
+    Gear::Vec3 d{a->x - b->x, a->y - b->y, a->z - b->z};
     return MTH_VecNorm(&d);
 }
 
 namespace {
 
 // 0x498CB0: every component's magnitude at most eps
-bool nullWithin(const core::Vec3& v, f32 eps) {
+bool nullWithin(const Gear::Vec3& v, f32 eps) {
     return std::fabs(v.x) <= eps && std::fabs(v.y) <= eps && std::fabs(v.z) <= eps;
 }
 
 // 0x478EA0: (x·x + y·y) + z·z
-f32 squaredLength(const core::Vec3& v) {
+f32 squaredLength(const Gear::Vec3& v) {
 #pragma clang fp contract(off)
     return (v.x * v.x + v.y * v.y) + v.z * v.z;
 }
 
 }  // namespace
 
-core::Vec3 vecBlendRotate(const core::Vec3& a, const core::Vec3& b, f32 t, bool clamp) {
+Gear::Vec3 vecBlendRotate(const Gear::Vec3& a, const Gear::Vec3& b, f32 t, bool clamp) {
     // 0xB6BE70
 #pragma clang fp contract(off)
     if (clamp) {
@@ -49,7 +49,7 @@ core::Vec3 vecBlendRotate(const core::Vec3& a, const core::Vec3& b, f32 t, bool 
         if (t > 1.0f) t = 1.0f;
     }
 
-    core::Vec3 out{};
+    Gear::Vec3 out{};
     bool done = false;
     if (nullWithin(a, 1e-07f)) {
         done = true;
@@ -63,7 +63,7 @@ core::Vec3 vecBlendRotate(const core::Vec3& a, const core::Vec3& b, f32 t, bool 
 
     if (!done) {
         // 0x4CF210 (on a): a × b
-        core::Vec3 axis{a.y * b.z - a.z * b.y, b.x * a.z - a.x * b.z, a.x * b.y - b.x * a.y};
+        Gear::Vec3 axis{a.y * b.z - a.z * b.y, b.x * a.z - a.x * b.z, a.x * b.y - b.x * a.y};
         if (nullWithin(axis, 1e-05f)) {
             if ((a.x * b.x + a.y * b.y) + a.z * b.z > 0.0f) {
                 out = a;
@@ -85,7 +85,7 @@ core::Vec3 vecBlendRotate(const core::Vec3& a, const core::Vec3& b, f32 t, bool 
             }
 
             const f32 angle = vecSignedAngle(a, b, axis) * t;     // 0xB6BCD0
-            const core::Mat4 r = rotationFromAxisAngle(axis, angle);  // 0xB62C90
+            const Gear::Mat4 r = rotationFromAxisAngle(axis, angle);  // 0xB62C90
             const f32* m = r.m;
 
             // 0x479230: a through the rotation's rows
@@ -113,7 +113,7 @@ core::Vec3 vecBlendRotate(const core::Vec3& a, const core::Vec3& b, f32 t, bool 
     return {out.x * s, out.y * s, out.z * s};  // 0x47ECD0
 }
 
-void MTH_VecBlendRotate(const core::Vec3* from, const core::Vec3* to, f32 t, core::Vec3* out) {
+void MTH_VecBlendRotate(const Gear::Vec3* from, const Gear::Vec3* to, f32 t, Gear::Vec3* out) {
     // 0x652DE0 -> 0xB6C220(out, from, to, t, 1)
     if (!from || !to || !out) return;
     *out = vecBlendRotate(*from, *to, t, true);

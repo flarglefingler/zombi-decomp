@@ -57,7 +57,7 @@ int motionIgnoreCensus(const big::Library& lib) {
             motion::File f;
             try {
                 f = motion::parseFile(res::Resource(archive->read(e)));
-            } catch (const core::LoadError&) {
+            } catch (const Gear::LoadError&) {
                 continue;
             }
 

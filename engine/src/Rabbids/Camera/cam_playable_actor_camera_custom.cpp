@@ -45,7 +45,7 @@ void CAM_PlayableActorCamera::customSet(const CamModeParams& q) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (custom_) {
         ai.OBJ_RejoinAndOrient(custom_, q.object);
-        core::Mat4 c;
+        Gear::Mat4 c;
         custom_->matrixGetM44(&c);
         c = mulRows(q.matrix, c);
         custom_->matrixSetM44(&c);  // OBJ_MatrixSetM44 (1108), the object's vt+0x40
@@ -78,26 +78,26 @@ i32 CAM_PlayableActorCamera::customPick() {
     if (!p) return -1;
     MDF* dyn = p->dyn();  // +0x1F8
     if (!dyn || !custom_) return -1;
-    core::Mat4 c, pm;
+    Gear::Mat4 c, pm;
     custom_->matrixGetM44(&c);
     p->object->matrixGetM44(&pm);
     const f32* P = pm.m;
-    core::Vec3 l;
+    Gear::Vec3 l;
     ai.DYN_ZDMLocalPosGet(dyn, 0, &l);
-    const core::Vec3 r0{(P[4] * l.y + P[0] * l.x) + P[8] * l.z, (P[5] * l.y + P[1] * l.x) + P[9] * l.z,
+    const Gear::Vec3 r0{(P[4] * l.y + P[0] * l.x) + P[8] * l.z, (P[5] * l.y + P[1] * l.x) + P[9] * l.z,
                         (P[6] * l.y + P[2] * l.x) + P[10] * l.z};
-    core::Vec3 a{P[12] + r0.x, P[13] + r0.y, P[14] + r0.z};
+    Gear::Vec3 a{P[12] + r0.x, P[13] + r0.y, P[14] + r0.z};
     const f32 size = ai.DYN_ZDMSizeGet(dyn, 0);
 
     a = {P[8] * size + a.x, P[9] * size + a.y, P[10] * size + a.z};
-    core::Vec3 b;
+    Gear::Vec3 b;
     if (Entity* actor = p->entity()) {  // +0xBC
         if (ai.DYN_ZDMTypeGet(dyn, 2) == -1) {
             b = {P[8] + a.x, P[9] + a.y, P[10] + a.z};
         } else {
-            core::Vec3 l2;
+            Gear::Vec3 l2;
             ai.DYN_ZDMLocalPosGet(dyn, 2, &l2);
-            const core::Vec3 r2{(P[4] * l2.y + P[0] * l2.x) + P[8] * l2.z, (P[5] * l2.y + P[1] * l2.x) + P[9] * l2.z,
+            const Gear::Vec3 r2{(P[4] * l2.y + P[0] * l2.x) + P[8] * l2.z, (P[5] * l2.y + P[1] * l2.x) + P[9] * l2.z,
                                 (P[6] * l2.y + P[2] * l2.x) + P[10] * l2.z};
             b = {P[12] + r2.x, P[13] + r2.y, P[14] + r2.z};
         }
@@ -123,15 +123,15 @@ i32 CAM_PlayableActorCamera::customPick() {
         k.ray = physics.rayNew();             // vt+0xBC
         const i64 act = customActions_[i];
         const f32 d = ai.ACT_ActionDurationGet(customKit_, act, 0);
-        core::Mat4 cam, tgt;
+        Gear::Mat4 cam, tgt;
 
         ai.ACT_ActionItemBonePosGet(customKit_, act, 0, d, kCameraBone, &cam);
         ai.ACT_ActionItemBonePosGet(customKit_, act, 0, d, kTargetBone, &tgt);
         cam = mulRows(cam, c);
         tgt = mulRows(tgt, c);
-        const core::Vec3 camPos{cam.m[12], cam.m[13], cam.m[14]};
-        core::Vec3 t{tgt.m[12], tgt.m[13], tgt.m[14]};
-        const core::Vec3 q = projectOnLine(t, a, b);  // 0x10300F50
+        const Gear::Vec3 camPos{cam.m[12], cam.m[13], cam.m[14]};
+        Gear::Vec3 t{tgt.m[12], tgt.m[13], tgt.m[14]};
+        const Gear::Vec3 q = projectOnLine(t, a, b);  // 0x10300F50
         const f32 dx = q.x - t.x, dy = q.y - t.y, dz = q.z - t.z;
 
         if (size < std::sqrt((dy * dy + dx * dx) + dz * dz)) {
@@ -142,7 +142,7 @@ i32 CAM_PlayableActorCamera::customPick() {
             t = {sx * inv * kk + q.x, sy * inv * kk + q.y, sz * inv * kk + q.z};
         }
 
-        const core::Vec3 dir{camPos.x - t.x, camPos.y - t.y, camPos.z - t.z};
+        const Gear::Vec3 dir{camPos.x - t.x, camPos.y - t.y, camPos.z - t.z};
         k.ray->set(&t, &dir);
         k.params->queryMaskSet(0x1047, 0);  // +0x10 / +0x14
         k.params->ignoreObject(p->object);

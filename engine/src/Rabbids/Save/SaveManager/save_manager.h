@@ -32,7 +32,7 @@ public:
     struct QuestItemLost {
         std::vector<QuestItem> items;
         i32 world = 0;  // the map (a data::EnumRef's value)
-        core::Vec3 position{};
+        Gear::Vec3 position{};
         u32 id = 0;
     };
 
@@ -158,7 +158,7 @@ public:
     // mission items (+0xBE0, the first's type not −1): with `keep`, a record of them at `position` in
     // the map, its id the last record's + 1 (0 for the first), appended (0x101C1F50); the mission items
     // emptied; true. False otherwise
-    bool missionItemsLose(core::Vec3 position, bool keep);
+    bool missionItemsLose(Gear::Vec3 position, bool keep);
 
     // 0x101BB610: the records of map `map` (none for map 0)
     std::vector<QuestItemLost> lostItemsOfMap(i32 map) const;
@@ -186,7 +186,7 @@ public:
 
     struct LastZombie {
         i32 map = 0, backpackLevel = 0;
-        core::Vec3 position{};
+        Gear::Vec3 position{};
         u32 score = 0;
         bool fake = false, infected = false;
         std::vector<ZombieItem> inventory;
@@ -194,7 +194,7 @@ public:
     };
 
     // `infected`: the death's (0x101A03E0's second argument, the record's m_IsInfected +0xCB8)
-    void lastZombieRecord(i32 map, core::Vec3 position, bool infected);
+    void lastZombieRecord(i32 map, Gear::Vec3 position, bool infected);
     const LastZombie* lastZombieForMap(i32 map) const;
     void lastZombieClear();  // 0x101BDE40: clear location, inventory, score and zombified map/state
     void lastZombieFamilySet(i32 family, u32 enumKey);  // 0x101BE8A0

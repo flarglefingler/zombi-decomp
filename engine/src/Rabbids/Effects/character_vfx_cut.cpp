@@ -70,13 +70,13 @@ void CharacterVFX::cut(u32 part) {
     // none, no such weapon.) The frame: the stump bone's world matrix's Y as the sight and X as the
     // banking (0x102FF6F0), at the part's position
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    core::Mat4 g = core::Mat4::identity();
+    Gear::Mat4 g = Gear::Mat4::identity();
     ai.SKL_GlobalGet(skeleton_, i64(u64(s->bone)), &g);
-    core::Vec3 rows[3];
+    Gear::Vec3 rows[3];
     frameRows({g.m[4], g.m[5], g.m[6]}, {g.m[0], g.m[1], g.m[2]}, rows);
-    core::Vec3 p;
+    Gear::Vec3 p;
     ai.SKL_GlobalTranslationGet(skeleton_, i64(u64(part)), &p);
-    core::Mat4 m = core::Mat4::identity();
+    Gear::Mat4 m = Gear::Mat4::identity();
     for (int r = 0; r < 3; r++) {
         m.m[4 * r] = rows[r].x;
         m.m[4 * r + 1] = rows[r].y;
@@ -147,22 +147,22 @@ void CharacterVFX::headSmash() {
     // normalised; Y = Z × X normalised
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 zl = 1.0f / std::sqrt(0.0f * 0.0f + 0.0f * 0.0f + 1.0f * 1.0f);
-    const core::Vec3 z{zl * 0.0f, zl * 0.0f, zl * 1.0f};
-    core::Vec3 h{0, 0, 1};  // (the global it starts from, DAT_1035C0E8)
+    const Gear::Vec3 z{zl * 0.0f, zl * 0.0f, zl * 1.0f};
+    Gear::Vec3 h{0, 0, 1};  // (the global it starts from, DAT_1035C0E8)
 
     ai.SKL_GlobalHorizonGet(skeleton_, i64(u64(kNeck)), &h);
     const f32 hl = 1.0f / std::sqrt(h.x * h.x + h.y * h.y);
-    const core::Vec3 x{hl * h.x, hl * h.y, hl * 0.0f};
+    const Gear::Vec3 x{hl * h.x, hl * h.y, hl * 0.0f};
     const f32 cz = x.y * z.x - x.x * z.y;
-    core::Vec3 y{z.y * x.z - x.y * z.z, x.x * z.z - z.x * x.z, cz};
+    Gear::Vec3 y{z.y * x.z - x.y * z.z, x.x * z.z - z.x * x.z, cz};
     const f32 yl = 1.0f / std::sqrt(y.x * y.x + y.y * y.y + cz * cz);
 
     y = {yl * y.x, yl * y.y, yl * cz};
-    core::Mat4 m = core::Mat4::identity();  // (0x10048FB0)
+    Gear::Mat4 m = Gear::Mat4::identity();  // (0x10048FB0)
     m.m[0] = y.x, m.m[1] = y.y, m.m[2] = y.z;
     m.m[4] = z.x, m.m[5] = z.y, m.m[6] = z.z;
     m.m[8] = x.x, m.m[9] = x.y, m.m[10] = x.z;
-    core::Mat4 neck = core::Mat4::identity();
+    Gear::Mat4 neck = Gear::Mat4::identity();
     ai.SKL_GlobalGet(skeleton_, i64(u64(kNeck)), &neck);
     m.m[12] = neck.m[12];
     m.m[13] = neck.m[13];

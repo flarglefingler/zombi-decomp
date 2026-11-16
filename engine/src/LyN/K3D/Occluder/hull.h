@@ -15,7 +15,7 @@ struct PlaneEq {
     f32 d = 0;
 };
 
-PlaneEq planeThrough3(const core::Vec3& a, const core::Vec3& b, const core::Vec3& c);
+PlaneEq planeThrough3(const Gear::Vec3& a, const Gear::Vec3& b, const Gear::Vec3& c);
 
 // 0xB72F10(out, &count, points, n, weld): the points within `weld` of an earlier one are dropped
 // (0x479410), a polygon of fewer than 3 given points is empty, the rest is flattened onto the plane
@@ -23,7 +23,7 @@ PlaneEq planeThrough3(const core::Vec3& a, const core::Vec3& b, const core::Vec3
 // on a key of the cosine from the first point, descending, 0xB749C0), started from the point least
 // along the first point's direction, and every point that does not turn the same way as its
 // neighbours is removed (the walk restarts after each removal). Returns the points in order.
-std::vector<core::Vec3> convexHull(const std::vector<core::Vec3>& points, f32 weld);
+std::vector<Gear::Vec3> convexHull(const std::vector<Gear::Vec3>& points, f32 weld);
 
 // The exe's weld distance for polygons (0x38D1B717, 9.99999e-5), shared by 0x7607B0, 0x4A5640 and the portals.
 constexpr f32 kPolygonWeld = 9.99999974737875e-05f;

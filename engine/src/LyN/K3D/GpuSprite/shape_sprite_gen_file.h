@@ -26,7 +26,7 @@ struct ShapeSpriteGenFile {
         f32 fade = 0.1f;       // +0x1C (version 3): the far fade's share of ahead + radius
 
         // (version 2) m_positionOffsetMin / Max, m_initSpeedMin / Max: world space
-        core::Vec3 positionOffsetMin, positionOffsetMax, initSpeedMin, initSpeedMax;  // +0x20, +0x2C, +0x38, +0x44
+        Gear::Vec3 positionOffsetMin, positionOffsetMax, initSpeedMin, initSpeedMax;  // +0x20, +0x2C, +0x38, +0x44
         f32 scaleMin[2] = {1, 1}, scaleMax[2] = {1, 1};  // +0x50, +0x58: m_scaleMin, m_scaleMax
         f32 lifeMin = 1, lifeMax = 1;  // +0x60, +0x64: times the material's lifetime
         u32 color = 0xFFFFFFFF;        // +0x6C: D3DCOLOR (A in the top byte)
@@ -36,7 +36,7 @@ struct ShapeSpriteGenFile {
     // A triangle of the shape (0x2C bytes, 0xC15A50): its corners, its area and the areas of the
     // part's triangles before it
     struct Triangle {
-        core::Vec3 a, b, c;
+        Gear::Vec3 a, b, c;
         f32 area = 0;
         f32 start = 0;
     };
@@ -45,7 +45,7 @@ struct ShapeSpriteGenFile {
     struct Part {
         std::vector<Triangle> triangles;
         f32 area = 0;                                   // +0xC
-        core::Vec3 min{1e7f, 1e7f, 1e7f}, max{-1e7f, -1e7f, -1e7f};  // +0x1C, +0x28
+        Gear::Vec3 min{1e7f, 1e7f, 1e7f}, max{-1e7f, -1e7f, -1e7f};  // +0x1C, +0x28
     };
 
     u32 version = 0;            // the class data's (0xC15DF0); the shipped files are 7
@@ -55,7 +55,7 @@ struct ShapeSpriteGenFile {
     // The shape (+0x2C, version 1): read when the version isn't 0
     u32 shapeKey = 0;           // the .geo it was made from (flag 0x10000000: never loaded)
     std::vector<Part> parts;
-    core::Vec3 min, max;        // the shape's box (+0x18, +0x24)
+    Gear::Vec3 min, max;        // the shape's box (+0x18, +0x24)
 };
 
 // 0xC15DF0 after the modifier header (0x6ECC80) and the visual item's 14-byte block. Throws

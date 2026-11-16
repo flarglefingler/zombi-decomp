@@ -6,7 +6,7 @@ namespace fire::tess {
 
 std::string Coverage::describe() const {
     std::string s;
-    auto line = [&](const char* name, u64 v) { s += core::format("  %-18s %llu\n", name, (unsigned long long)v); };
+    auto line = [&](const char* name, u64 v) { s += Gear::format("  %-18s %llu\n", name, (unsigned long long)v); };
     s += "segments (0xADD5D0)\n";
     line("monotoneSplits", monotoneSplits);
     line("halvings", halvings);

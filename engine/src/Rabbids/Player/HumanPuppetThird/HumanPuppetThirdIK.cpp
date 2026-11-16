@@ -28,7 +28,7 @@ constexpr u32 kAimPivot = 0xA2F1B7B2;
 constexpr u32 kRightProp = 0x9820BF06, kLeftProp = 0xFA3E2E67;
 
 // A point through a matrix (rows): ((x X + y Y) + z Z) + T
-core::Vec3 pointThrough(core::Vec3 p, const core::Mat4& m) {
+Gear::Vec3 pointThrough(Gear::Vec3 p, const Gear::Mat4& m) {
     const f32* r = m.m;
     return {((p.x * r[0] + r[4] * p.y) + r[8] * p.z) + r[12], ((p.x * r[1] + r[5] * p.y) + r[9] * p.z) + r[13],
             ((p.x * r[2] + r[6] * p.y) + r[10] * p.z) + r[14]};
@@ -92,32 +92,32 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     // The aim: the body frame's look (+0xB2C) kept within 1.2 rad of the object's sight (its
     // matrix's Y, vt+0x3C; 0x10300CD0). [I] The original also inverts the object's matrix
     // (0x1005F560) and never reads it
-    core::Mat4 objectMatrix;
+    Gear::Mat4 objectMatrix;
     object->matrixGetM44(&objectMatrix);
-    core::Vec3 sight{objectMatrix.m[4], objectMatrix.m[5], objectMatrix.m[6]};
-    const core::Vec3 aim = coneClamp(frameLook_, sight, 1.2f);
+    Gear::Vec3 sight{objectMatrix.m[4], objectMatrix.m[5], objectMatrix.m[6]};
+    const Gear::Vec3 aim = coneClamp(frameLook_, sight, 1.2f);
 
     // The pivot's matrix in the object's space and the aimed point: its position plus the aim in
     // the object's axes (the object's vt+0x48, OBJ_VecGlobalToLocal's)
-    core::Mat4 pivot;
+    Gear::Mat4 pivot;
     ai.SKL_OwnerGet(skeleton_, kAimPivot, &pivot);
-    const core::Vec3 pivotPos{pivot.m[12], pivot.m[13], pivot.m[14]};
-    core::Vec3 aimLocal;
+    const Gear::Vec3 pivotPos{pivot.m[12], pivot.m[13], pivot.m[14]};
+    Gear::Vec3 aimLocal;
     ai.OBJ_VecGlobalToLocal(object, &aim, &aimLocal);
-    const core::Vec3 target{aimLocal.x + pivotPos.x, aimLocal.y + pivotPos.y, aimLocal.z + pivotPos.z};
+    const Gear::Vec3 target{aimLocal.x + pivotPos.x, aimLocal.y + pivotPos.y, aimLocal.z + pivotPos.z};
 
     // The room ahead (+0xAE0): a sphere of 0.1 m swept from the pivot in the world along the aim
     // (query mask 0x1002, the puppet's own bodies ignored, world 0, one hit): a hit's distance when
     // nearer than the room grown by dt; clear, the room grows by dt while below 2
-    core::Vec3 from = pivotPos;
+    Gear::Vec3 from = pivotPos;
     ai.OBJ_VecLocalToGlobal(object, &from, &from);
-    const core::Vec3 pos = object->posGet();  // vt+0x18
+    const Gear::Vec3 pos = object->posGet();  // vt+0x18
     from = {pos.x + from.x, pos.y + from.y, pos.z + from.z};
-    const core::Vec3 to{aim.x + from.x, aim.y + from.y, aim.z + from.z};
+    const Gear::Vec3 to{aim.x + from.x, aim.y + from.y, aim.z + from.z};
     physics::Interface& physics = *g_physics_Interface;
     physics::QueryParams* params = physics.queryParamsNew();  // vt+0xF4
     physics::SphereSweep* sweep = physics.sphereSweepNew();   // vt+0xC4
-    const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
+    const Gear::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
 
     sweep->set(0.1f, &from, &delta);
     params->ignoreObject(object);
@@ -138,16 +138,16 @@ void HumanPuppetThird::aimingIk(f32 dt) {
 
     // The hands' targets: each hand in its prop's frame (H·P⁻¹) and each prop in the pivot's
     // (P·V⁻¹), both from the animation's pose
-    const core::Mat4 pivotInv = inverseRows(pivot);
-    core::Mat4 rightHand, rightProp, leftHand, leftProp;
+    const Gear::Mat4 pivotInv = inverseRows(pivot);
+    Gear::Mat4 rightHand, rightProp, leftHand, leftProp;
     ai.SKL_OwnerGet(skeleton_, kRightArm[2], &rightHand);
     ai.SKL_OwnerGet(skeleton_, kRightProp, &rightProp);
-    const core::Mat4 rightHandInProp = mulRows(rightHand, inverseRows(rightProp));
+    const Gear::Mat4 rightHandInProp = mulRows(rightHand, inverseRows(rightProp));
     ai.SKL_OwnerGet(skeleton_, kLeftArm[2], &leftHand);
     ai.SKL_OwnerGet(skeleton_, kLeftProp, &leftProp);
-    const core::Mat4 leftHandInProp = mulRows(leftHand, inverseRows(leftProp));
-    core::Mat4 rightPropInPivot = mulRows(rightProp, pivotInv);
-    core::Mat4 leftPropInPivot = mulRows(leftProp, pivotInv);
+    const Gear::Mat4 leftHandInProp = mulRows(leftHand, inverseRows(leftProp));
+    Gear::Mat4 rightPropInPivot = mulRows(rightProp, pivotInv);
+    Gear::Mat4 leftPropInPivot = mulRows(leftProp, pivotInv);
 
     // Both props pulled back along the pivot's Z by the most either reaches past the room ahead,
     // never nearer than 0.3 of its own distance
@@ -177,17 +177,17 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     // The aim's yaw: from the pivot's Z to the aimed point in its frame flattened on its XZ plane,
     // about its Y (0x10300540); the pivot turned by it about its own Y; then the pitch the same
     // in the turned frame on its YZ plane about its X, the pivot turned about its own X
-    const core::Vec3 inPivot = pointThrough(target, pivotInv);
+    const Gear::Vec3 inPivot = pointThrough(target, pivotInv);
     const f32 yaw = signedAngle({0.0f, 0.0f, 1.0f}, {inPivot.x, 0.0f, inPivot.z}, {0.0f, 1.0f, 0.0f});
     rotateLocalY(pivot, yaw);
-    const core::Vec3 inTurned = pointThrough(target, inverseRows(pivot));
+    const Gear::Vec3 inTurned = pointThrough(target, inverseRows(pivot));
     const f32 pitch = signedAngle({0.0f, 0.0f, 1.0f}, {0.0f, inTurned.y, inTurned.z}, {1.0f, 0.0f, 0.0f});
     rotateLocalX(pivot, pitch);
 
     // The spine: each bone's local turned about its X by its yaw curve's value and about its Z by
     // its pitch curve's, each turn following its curve at the bone's speed (+0x760..), set and kept
     for (int i = 0; i < 3; i++) {
-        core::Mat4 m;
+        Gear::Mat4 m;
         ai.SKL_LocalGet(skeleton_, kSpine[i], &m);
         const f32 k = blendStep(m_Aiming_BlendSpeed_Spine0[i], dt);
         if (m_HorizontalAiming_Spine0[i]) {
@@ -209,7 +209,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     // The shoulders: the yaw curve's turn about their Z (the right one +, the left one −), the
     // pitch curve's about their Y (the same), at the shoulders' speed
     {
-        core::Mat4 right, left;
+        Gear::Mat4 right, left;
         ai.SKL_LocalGet(skeleton_, kShoulder[0], &right);
         ai.SKL_LocalGet(skeleton_, kShoulder[1], &left);
         const f32 k = blendStep(m_Aiming_BlendSpeed_Shoulder, dt);
@@ -239,12 +239,12 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     // locals: the arm against its shoulder, the forearm against the arm, the hand the target
     // against the forearm
     {
-        core::Mat4 shoulder;
+        Gear::Mat4 shoulder;
         ai.SKL_OwnerGet(skeleton_, kShoulder[0], &shoulder);
-        const core::Mat4 shoulderInv = inverseRows(shoulder);
-        core::Mat4 chain[3];
+        const Gear::Mat4 shoulderInv = inverseRows(shoulder);
+        Gear::Mat4 chain[3];
         for (int i = 0; i < 3; i++) ai.SKL_OwnerGet(skeleton_, kRightArm[i], &chain[i]);
-        const core::Mat4 handTarget = mulRows(rightHandInProp, mulRows(rightPropInPivot, pivot));
+        const Gear::Mat4 handTarget = mulRows(rightHandInProp, mulRows(rightPropInPivot, pivot));
         chainSolve(chain, 3, handTarget, 20, 0.01f);
         rightArmPose_[0] = mulRows(chain[0], shoulderInv);
         rightArmPose_[1] = mulRows(chain[1], inverseRows(chain[0]));
@@ -252,12 +252,12 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     }
 
     {
-        core::Mat4 shoulder;
+        Gear::Mat4 shoulder;
         ai.SKL_OwnerGet(skeleton_, kShoulder[1], &shoulder);
-        const core::Mat4 shoulderInv = inverseRows(shoulder);
-        core::Mat4 chain[3];
+        const Gear::Mat4 shoulderInv = inverseRows(shoulder);
+        Gear::Mat4 chain[3];
         for (int i = 0; i < 3; i++) ai.SKL_OwnerGet(skeleton_, kLeftArm[i], &chain[i]);
-        const core::Mat4 handTarget = mulRows(leftHandInProp, mulRows(leftPropInPivot, pivot));
+        const Gear::Mat4 handTarget = mulRows(leftHandInProp, mulRows(leftPropInPivot, pivot));
         chainSolve(chain, 3, handTarget, 20, 0.01f);
         leftArmPose_[0] = mulRows(chain[0], shoulderInv);
         leftArmPose_[1] = mulRows(chain[1], inverseRows(chain[0]));
@@ -271,15 +271,15 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     // first. Kept as locals: Neck against Spine2, Head against Neck's first matrix (so Head turns
     // with Neck's share twice)
     {
-        core::Mat4 head, neck, spine2;
+        Gear::Mat4 head, neck, spine2;
         ai.SKL_OwnerGet(skeleton_, kHead, &head);
         ai.SKL_OwnerGet(skeleton_, kNeck, &neck);
         ai.SKL_OwnerGet(skeleton_, kSpine[2], &spine2);
-        const core::Mat4 spine2Inv = inverseRows(spine2);
-        const core::Mat4 neckInv = inverseRows(neck);
+        const Gear::Mat4 spine2Inv = inverseRows(spine2);
+        const Gear::Mat4 neckInv = inverseRows(neck);
         if (m_Aiming_Head) {
             const f32 k = blendStep(m_Aiming_BlendSpeed_Head, dt);
-            core::Vec3 d{target.x - head.m[12], target.y - head.m[13], target.z - head.m[14]};
+            Gear::Vec3 d{target.x - head.m[12], target.y - head.m[13], target.z - head.m[14]};
             const f32 dl = std::sqrt((d.y * d.y + d.x * d.x) + d.z * d.z);
 
             if (dl == 0.0f) {
@@ -289,8 +289,8 @@ void HumanPuppetThird::aimingIk(f32 dt) {
                 d = {inv * d.x, inv * d.y, inv * d.z};
             }
 
-            const core::Vec3 h{head.m[4], head.m[5], head.m[6]};
-            core::Vec3 axis{h.z * d.y - h.y * d.z, h.x * d.z - h.z * d.x, h.y * d.x - h.x * d.y};
+            const Gear::Vec3 h{head.m[4], head.m[5], head.m[6]};
+            Gear::Vec3 axis{h.z * d.y - h.y * d.z, h.x * d.z - h.z * d.x, h.y * d.x - h.x * d.y};
             const f32 al = std::sqrt((axis.y * axis.y + axis.x * axis.x) + axis.z * axis.z);
 
             if (al == 0.0f) {
@@ -302,17 +302,17 @@ void HumanPuppetThird::aimingIk(f32 dt) {
 
             const f32 angle = ai.MTH_FloatCurve(m_Aiming_Head, signedAngle(h, d, axis));
             headAngle_ = (angle - headAngle_) * k + headAngle_;
-            const core::Mat4 turn = axisRotation(axis, headAngle_);
-            const core::Mat4 identity;
-            const core::Mat4 neckTurn = matrixSlerp(identity, turn, 0.2f);
-            const core::Mat4 headTurn = matrixSlerp(identity, turn, 0.6f);
-            const core::Vec3 neckPos{neck.m[12], neck.m[13], neck.m[14]};
+            const Gear::Mat4 turn = axisRotation(axis, headAngle_);
+            const Gear::Mat4 identity;
+            const Gear::Mat4 neckTurn = matrixSlerp(identity, turn, 0.2f);
+            const Gear::Mat4 headTurn = matrixSlerp(identity, turn, 0.6f);
+            const Gear::Vec3 neckPos{neck.m[12], neck.m[13], neck.m[14]};
 
             neck.m[12] = neck.m[13] = neck.m[14] = 0.0f;
             neck = mulRows(neck, neckTurn);
             neck.m[12] = neckPos.x, neck.m[13] = neckPos.y, neck.m[14] = neckPos.z;
             head = mulRows(mulRows(head, neckInv), neck);
-            const core::Vec3 headPos{head.m[12], head.m[13], head.m[14]};
+            const Gear::Vec3 headPos{head.m[12], head.m[13], head.m[14]};
             head.m[12] = head.m[13] = head.m[14] = 0.0f;  // DAT_1039A3B0
             head = mulRows(head, headTurn);
             head.m[12] = headPos.x, head.m[13] = headPos.y, head.m[14] = headPos.z;
@@ -332,7 +332,7 @@ void HumanPuppetThird::aimingPoseBlend(AimingLocals& anim) {
     // Each bone in the IK's order: its translation lerped from the animation's local toward the
     // kept one by the blend (kept to 0..1), its rotation slerped (0x102FEFB0), set (SKL_LocalSet)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    auto blend = [&](core::Mat4& m, const core::Mat4& pose, u32 bone) {
+    auto blend = [&](Gear::Mat4& m, const Gear::Mat4& pose, u32 bone) {
         const f32 f = m_Aiming_Blend_Factor;
         f32 c = f;
         if (f < 0.0f) c = 0.0f;

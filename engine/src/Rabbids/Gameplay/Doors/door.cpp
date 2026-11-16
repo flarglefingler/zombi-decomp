@@ -54,8 +54,8 @@ Player* player0() {
 // 0x1019A150: a player's actor's position (its object's vt+0x18). [I] The DLL dereferences the
 // player without a test; without one, zero (the null vector DAT_1039A3B0 it returns for an actor-less
 // player).
-core::Vec3 playerPosition(const Player* p) {
-    return p && p->actor && p->actor->object ? p->actor->object->posGet() : core::Vec3{};
+Gear::Vec3 playerPosition(const Player* p) {
+    return p && p->actor && p->actor->object ? p->actor->object->posGet() : Gear::Vec3{};
 }
 
 // 0x10151390 / 0x101514D0 / 0x1001B0F0: the first AI instance on the object of a class (OBJ_MDFGet
@@ -67,9 +67,9 @@ T* aiOf(OBJ* o) {
 }
 
 // 0x103013A0: v projected on n's direction: n̂ = n / |n| (zero for a null n), n̂ · (v · n̂)
-core::Vec3 projectOn(core::Vec3 v, core::Vec3 n) {
+Gear::Vec3 projectOn(Gear::Vec3 v, Gear::Vec3 n) {
     const f32 len = std::sqrt(n.x * n.x + n.y * n.y + n.z * n.z);
-    core::Vec3 u{};
+    Gear::Vec3 u{};
     if (len != 0.0f) {
         const f32 inv = 1.0f / len;
         u = {n.x * inv, n.y * inv, n.z * inv};
@@ -83,19 +83,19 @@ core::Vec3 projectOn(core::Vec3 v, core::Vec3 n) {
 // with the visual away from the door, the dot of the door-to-visual and door-to-viewer vectors
 // projected on the door's sight; with the visual at the door (within 1e-7), the viewer-to-visual
 // direction against the visual's own sight. Returns that value and which case it was.
-f32 sideDot(const core::Vec3& door, const core::Vec3& doorSight, OBJ* blocker, const core::Vec3& viewer, bool& atDoor) {
-    const core::Vec3 bp = blocker->posGet();
-    const core::Vec3 toBlocker{bp.x - door.x, bp.y - door.y, bp.z - door.z};
+f32 sideDot(const Gear::Vec3& door, const Gear::Vec3& doorSight, OBJ* blocker, const Gear::Vec3& viewer, bool& atDoor) {
+    const Gear::Vec3 bp = blocker->posGet();
+    const Gear::Vec3 toBlocker{bp.x - door.x, bp.y - door.y, bp.z - door.z};
     atDoor = !(1e-07f < std::fabs(toBlocker.x) || 1e-07f < std::fabs(toBlocker.y) || 1e-07f < std::fabs(toBlocker.z));
     if (!atDoor) {
-        const core::Vec3 toViewer{viewer.x - door.x, viewer.y - door.y, viewer.z - door.z};
-        const core::Vec3 a = projectOn(toBlocker, doorSight), b = projectOn(toViewer, doorSight);
+        const Gear::Vec3 toViewer{viewer.x - door.x, viewer.y - door.y, viewer.z - door.z};
+        const Gear::Vec3 a = projectOn(toBlocker, doorSight), b = projectOn(toViewer, doorSight);
         return a.x * b.x + a.y * b.y + a.z * b.z;
     }
 
-    const core::Vec3 to{bp.x - viewer.x, bp.y - viewer.y, bp.z - viewer.z};
+    const Gear::Vec3 to{bp.x - viewer.x, bp.y - viewer.y, bp.z - viewer.z};
     const f32 inv = 1.0f / std::sqrt(to.y * to.y + to.x * to.x + to.z * to.z);
-    const core::Vec3 s = blocker->sightGet();
+    const Gear::Vec3 s = blocker->sightGet();
     const f32 xy = s.y * (to.y * inv) + (to.x * inv) * s.x;
 
     return xy + s.z * (to.z * inv);
@@ -389,9 +389,9 @@ void Door::init() {
 
     // The navigation link placed at m_NavlinkOffset through the object, with its initial sight
     if (navlink_ || soundNav_) {
-        core::Vec3 off;
+        Gear::Vec3 off;
         g_AIFunctionTable->OBJ_VecLocalToGlobal(object, &m_NavlinkOffset, &off);
-        const core::Vec3 at{off.x + initPosition_.x, initPosition_.y + off.y, initPosition_.z + off.z};
+        const Gear::Vec3 at{off.x + initPosition_.x, initPosition_.y + off.y, initPosition_.z + off.z};
         if (navlink_) {
             navlink_->typeStore(0x200);  // +0x30 = 0x200 directly
             navlink_->placeSet(at, initSight_);
@@ -418,13 +418,13 @@ void Door::init() {
                          : m_RotationDirection == 1 ? 1.0f
                          : m_InitialState == 2      ? -1.0f
                                                     : 1.0f;
-            const core::Vec3 sight = direction_ < 0.0f ? openSightMinus_ : openSightPlus_;
+            const Gear::Vec3 sight = direction_ < 0.0f ? openSightMinus_ : openSightPlus_;
             object->sightBankingSet(&sight, &axis_);  // vt+0x30
         } else if (m_OpeningType == 1) {
-            const core::Vec3 d = translateDirection();
-            const core::Vec3 move{d.x * m_TranslateMove, d.y * m_TranslateMove, d.z * m_TranslateMove};
-            const core::Vec3 p = object->posGet();
-            const core::Vec3 to{move.x + p.x, p.y + move.y, p.z + move.z};
+            const Gear::Vec3 d = translateDirection();
+            const Gear::Vec3 move{d.x * m_TranslateMove, d.y * m_TranslateMove, d.z * m_TranslateMove};
+            const Gear::Vec3 p = object->posGet();
+            const Gear::Vec3 to{move.x + p.x, p.y + move.y, p.z + move.z};
 
             object->posSet(&to);  // vt+0x1C
         }
@@ -473,8 +473,8 @@ void Door::update1(f32 dt) {
     entityUpdate(dt);  // 0x1025B790
 
     // Within 10 m of player 0 (after the 6th update), or always with m_ForceFullUpdate
-    const core::Vec3 p = object->posGet();
-    const core::Vec3 q = playerPosition(player0());
+    const Gear::Vec3 p = object->posGet();
+    const Gear::Vec3 q = playerPosition(player0());
     bool near = true;
 
     if (!m_ForceFullUpdate && 5 < updates_) {
@@ -660,9 +660,9 @@ void Door::open(Player* opener, bool force, bool sound, i32 direction) {
         direction_ = 1.0f;
     } else if (opener) {
         // Away from the opener: (door − opener) · the sight; ≥ 0 → −1
-        const core::Vec3 s = object->sightGet();
-        const core::Vec3 o = playerPosition(opener);
-        const core::Vec3 p = object->posGet();
+        const Gear::Vec3 s = object->sightGet();
+        const Gear::Vec3 o = playerPosition(opener);
+        const Gear::Vec3 p = object->posGet();
         const f32 d = (p.x - o.x) * s.x + (p.y - o.y) * s.y + (p.z - o.z) * s.z;
 
         direction_ = 0.0f > d ? 1.0f : -1.0f;
@@ -670,10 +670,10 @@ void Door::open(Player* opener, bool force, bool sound, i32 direction) {
         // No opener: away from a stored position (a zombie's, +0x64C, 0x10050230), which is then
         // cleared, each barricade (lock type 4) burst while the door's locked (0x10155680,
         // 0x1016D010) and its use cancelled (cb+0xA3); while it's null, from player 0 (0x102DB660)
-        const core::Vec3 zero{};
+        const Gear::Vec3 zero{};
         if (storedOpener_.x != zero.x || storedOpener_.y != zero.y || storedOpener_.z != zero.z) {
-            const core::Vec3 s = object->sightGet();
-            const core::Vec3 p = object->posGet();
+            const Gear::Vec3 s = object->sightGet();
+            const Gear::Vec3 p = object->posGet();
             const f32 d = (p.y - storedOpener_.y) * s.y + (p.x - storedOpener_.x) * s.x + (p.z - storedOpener_.z) * s.z;
 
             direction_ = 0.0f <= d ? -1.0f : 1.0f;
@@ -684,9 +684,9 @@ void Door::open(Player* opener, bool force, bool sound, i32 direction) {
                 l.callback().cancelledSet(true);
             }
         } else if (Player* p0 = player0()) {
-            const core::Vec3 s = object->sightGet();
-            const core::Vec3 o = playerPosition(p0);
-            const core::Vec3 p = object->posGet();
+            const Gear::Vec3 s = object->sightGet();
+            const Gear::Vec3 o = playerPosition(p0);
+            const Gear::Vec3 p = object->posGet();
             const f32 d = (p.y - o.y) * s.y + (p.x - o.x) * s.x + (p.z - o.z) * s.z;
 
             direction_ = 0.0f <= d ? -1.0f : 1.0f;
@@ -737,9 +737,9 @@ void Door::streamingRequest(Player* opener) {
     if (!opener || streamingLoading()) return;
     for (DynLoading* d : dynLoadingObjects_) {
         if (!d) continue;
-        const core::Vec3 p = object->posGet();  // vt+0x18
-        const core::Vec3 s = d->object->sightGet();  // vt+0x2C
-        const core::Vec3 o = playerPosition(opener);  // 0x1019A150
+        const Gear::Vec3 p = object->posGet();  // vt+0x18
+        const Gear::Vec3 s = d->object->sightGet();  // vt+0x2C
+        const Gear::Vec3 o = playerPosition(opener);  // 0x1019A150
         const f32 dot = (o.y - p.y) * (s.y - p.y) + (o.x - p.x) * (s.x - p.x) + (o.z - p.z) * (s.z - p.z);
 
         if (0.0001f < dot) {
@@ -785,19 +785,19 @@ void Door::unstick() {
         if (!dyn || !(ai.DYN_FlagsGet(dyn) & 0x10000000)) continue;
 
         // Beside the door: 0.6 m along its leaf (X) and 0.8 m out on the puppet's side of its sight
-        core::Vec3 s = object->sightGet();  // vt+0x2C
-        const core::Vec3 pp = puppet->object->posGet(), dp = object->posGet();
+        Gear::Vec3 s = object->sightGet();  // vt+0x2C
+        const Gear::Vec3 pp = puppet->object->posGet(), dp = object->posGet();
         if ((pp.x - dp.x) * s.x + (pp.y - dp.y) * s.y + (pp.z - dp.z) * s.z < 0.0f) s = {-s.x, -s.y, -s.z};
         s = {s.x * 0.8f, s.y * 0.8f, s.z * 0.8f};  // 0x1031AFE0
-        const core::Vec3 x = object->xAxisGet();  // vt+0x24
-        const core::Vec3 a{x.x * 0.6f, x.y * 0.6f, x.z * 0.6f};  // 0x1031E214
-        const core::Vec3 p = object->posGet();
-        const core::Vec3 to{p.x + a.x + s.x, p.y + a.y + s.y, p.z + a.z + s.z};
+        const Gear::Vec3 x = object->xAxisGet();  // vt+0x24
+        const Gear::Vec3 a{x.x * 0.6f, x.y * 0.6f, x.z * 0.6f};  // 0x1031E214
+        const Gear::Vec3 p = object->posGet();
+        const Gear::Vec3 to{p.x + a.x + s.x, p.y + a.y + s.y, p.z + a.z + s.z};
 
         // The puppet's actor (+0xBC), placed facing the puppet's sight, Z up (0x1035C0E8), with
         // its puppet (0x1025C8C0(to, sight, up, 1, 0, 1, 1))
         if (PlayableActor* actor = puppet->playableActor()) {
-            const core::Vec3 sight = puppet->object->sightGet();
+            const Gear::Vec3 sight = puppet->object->sightGet();
             actor->placeAt(to, sight, {0.0f, 0.0f, 1.0f}, true, false, true, true);
             unstickReport_.placed++;
         }
@@ -993,7 +993,7 @@ void Door::fieldDoorUpdate(bool open) {
         if (SoundManager* sm = m ? m->sound() : nullptr) {
             for (const SoundManager::Field& f : sm->fields()) {
                 if (!f.object || !f.field) continue;
-                core::Vec3 p = object->posGet();  // vt+0x18
+                Gear::Vec3 p = object->posGet();  // vt+0x18
                 p.z = p.z + 0.5f;
                 for (u32 layer = 0; layer < 2; layer++) {
                     const i32 bind = g_snf_Interface->bindFind(f.field, layer, &p, 1.0f);
@@ -1045,7 +1045,7 @@ void Door::promptClosedSide() {
 
 f32 Door::openAngle() const { return std::fabs(vecAngle(object->sightGet(), initSight_, axis_)) * kRadToDeg; }
 
-core::Vec3 Door::translateDirection() const {
+Gear::Vec3 Door::translateDirection() const {
     // m_TranslateDirection: 0 +Z, 1 −Z, 2 +Y, 3 −Y, 4 +X, 5 −X of the object's current axes
     switch (m_TranslateDirection) {
         case 0:

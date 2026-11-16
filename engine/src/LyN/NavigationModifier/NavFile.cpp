@@ -6,8 +6,8 @@ namespace nav {
 
 namespace {
 
-core::Vec3 readVec3(res::Reader& r) {
-    core::Vec3 v;
+Gear::Vec3 readVec3(res::Reader& r) {
+    Gear::Vec3 v;
     v.x = r.readF32();
     v.y = r.readF32();
     v.z = r.readF32();
@@ -22,11 +22,11 @@ NavFile parse(const res::Resource& resource) {
     NavFile f;
     f.version = u16(resource.version());
     const u16 v = f.version;
-    if (v < 6) throw core::LoadError(core::format(".nav version %u isn't read (none shipped)", v));
+    if (v < 6) throw Gear::LoadError(Gear::format(".nav version %u isn't read (none shipped)", v));
     res::Reader r(resource.data());
 
     // the modifier header (0x6ECBB0): 0xC0DEC0DE, u16 4, u32 flags, u16 type 0x50, u16 id, u32 prefab
-    if (r.readU32() != 0xC0DEC0DE) throw core::LoadError(".nav: no modifier header");
+    if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError(".nav: no modifier header");
     r.skip(2 + 4 + 2 + 2 + 4);
 
     // maxNbLayers, then each layer's generation descriptor (0x76AFF8..0x76B639): skipped

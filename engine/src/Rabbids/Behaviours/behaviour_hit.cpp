@@ -13,7 +13,7 @@
 
 namespace rabbids {
 
-void BehaviourHit::init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, core::Vec3 pos, core::Vec3 dir,
+void BehaviourHit::init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, Gear::Vec3 pos, Gear::Vec3 dir,
                         i32 weaponType, EntityHandle sender) {
     // 0x10262550
     paf_.type = type;

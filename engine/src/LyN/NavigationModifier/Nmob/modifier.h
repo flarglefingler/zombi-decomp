@@ -37,7 +37,7 @@ private:
     navigation::EditorImplementation* editor_ = nullptr;
     bool registered_ = false;
     bool active_ = false;
-    core::Mat4 frame_;
+    Gear::Mat4 frame_;
     DelayedPlacement delayed_;
     bool hasMeshes_ = false;
 };

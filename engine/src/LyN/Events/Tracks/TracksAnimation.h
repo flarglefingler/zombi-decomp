@@ -34,7 +34,7 @@ private:
     void stopSounds(EventModifier& event);
     void rootMotionApply(EventModifier& event, size_t track, obj::GameObject& target,
                          const anim::AnimationTrackList& list, const edge::Skeleton& skeleton, f32 baseTime,
-                         f32 poseTime, const core::Mat4& now);
+                         f32 poseTime, const Gear::Mat4& now);
 
     u32 key_ = 0;
     std::shared_ptr<const anim::AnimationTrackList> list_;
@@ -44,7 +44,7 @@ private:
 
     // The magic box (joint 0) of the last pose, which the exe keeps in the skeleton's local 0 between
     // frames, and the animation player's time (0x841F30's local_8 +0x14): the root motion's base
-    core::Mat4 magicBox_;
+    Gear::Mat4 magicBox_;
     bool haveMagicBox_ = false;
     f32 playerTime_ = 0;
     std::unordered_map<const anim::Signal*, u32> sounds_;

@@ -22,10 +22,10 @@ struct Zdm {
     enum Type : u8 { kSphere = 0, kBox = 1, kEllipsoid = 2 };
     Type type = kSphere;
     u8 flags = 0;             // 1 radius not scaled by the object, 2 disabled, 4 wall-only
-    core::Vec3 center;        // object space, origin at the feet
+    Gear::Vec3 center;        // object space, origin at the feet
     f32 radius = 0;           // sphere
-    core::Vec3 min, max;      // box
-    core::Vec3 radii;         // ellipsoid
+    Gear::Vec3 min, max;      // box
+    Gear::Vec3 radii;         // ellipsoid
     u32 ellipsoidFlags = 0;
 };
 
@@ -86,17 +86,17 @@ public:
     static Dyn load(const res::Resource& resource);
 
     // --- The natives (docs/formats/physics.md, 2.1) ---
-    void frictionSet(core::Vec3 k) { friction_ = k; }
-    core::Vec3 friction() const { return friction_; }
+    void frictionSet(Gear::Vec3 k) { friction_ = k; }
+    Gear::Vec3 friction() const { return friction_; }
     void frictionModelMinSpeedSet(f32 v) { minSpeed_ = v; }
     void frictionModelMinTractionSet(f32 v) { minTraction_ = v; }
     void frictionModelTimeToStopSet(f32 v) { timeToStop_ = v; }
-    void gravitySet(core::Vec3 g) { gravity_ = g; }
-    core::Vec3 gravity() const { return gravity_; }
-    void tractionSet(core::Vec3 t) { traction_ = t; }
-    core::Vec3 traction() const { return traction_; }
-    void speedSet(core::Vec3 v) { speed_ = v; }
-    core::Vec3 speed() const { return speed_; }
+    void gravitySet(Gear::Vec3 g) { gravity_ = g; }
+    Gear::Vec3 gravity() const { return gravity_; }
+    void tractionSet(Gear::Vec3 t) { traction_ = t; }
+    Gear::Vec3 traction() const { return traction_; }
+    void speedSet(Gear::Vec3 v) { speed_ = v; }
+    Gear::Vec3 speed() const { return speed_; }
     void massSet(f32 m) { mass_ = m; }
     void flagsSet(u32 set, u32 clear) { flags_ = (flags_ | set) & ~clear; }
     u32 flags() const { return flags_; }
@@ -113,8 +113,8 @@ public:
     size_t zdmCount() const { return zdms_.size(); }
     const Zdm& zdm(size_t i) const { return zdms_[i]; }
     void zdmFlagsSet(size_t i, u8 set, u8 clear) { zdms_[i].flags = u8((zdms_[i].flags | set) & ~clear); }
-    void zdmLocalPosSet(size_t i, core::Vec3 p) { zdms_[i].center = p; }
-    void zdmSizeSet(size_t i, core::Vec3 size) {
+    void zdmLocalPosSet(size_t i, Gear::Vec3 p) { zdms_[i].center = p; }
+    void zdmSizeSet(size_t i, Gear::Vec3 size) {
         Zdm& z = zdms_[i];
         switch (z.type) {
             case Zdm::kSphere:
@@ -143,10 +143,10 @@ public:
     bool hasWallReport() const { return (reportFlags_ & kWall) != 0; }
     struct Report {  // DYN_tt_Report_ (0xE8 bytes, built by 0x7BBF60)
         u32 flags = 0;              // +0xD0 field 200: kWall / kGround and the contact bits
-        core::Vec3 point;           // +0x04 field 3: the contact point (world)
-        core::Vec3 speed;           // +0x10 field 4: the speed when it was built
-        core::Vec3 responseNormal;  // +0xAC field 0: normalize(centre − contact) for spheres
-        core::Vec3 triangleNormal;  // +0xB8 field 1
+        Gear::Vec3 point;           // +0x04 field 3: the contact point (world)
+        Gear::Vec3 speed;           // +0x10 field 4: the speed when it was built
+        Gear::Vec3 responseNormal;  // +0xAC field 0: normalize(centre − contact) for spheres
+        Gear::Vec3 triangleNormal;  // +0xB8 field 1
         i32 material = -1;          // field 201: the layer-0 game material id
         i32 soundMaterial = -1;     // field 202: the layer-1 sound material id (m_soundId)
         u32 zdm = 0;                // +0xD4 field 207
@@ -172,12 +172,12 @@ public:
     // once per frame with the frame dt. `owner` is the object's world matrix, moved in place.
     // `world` may be null (no collision objects). The sweep starts from the old transform, which
     // apply leaves as it found it.
-    void apply(f32 dt, core::Mat4& owner, const cob::World* world, ObjectLayer* objects = nullptr);
+    void apply(f32 dt, Gear::Mat4& owner, const cob::World* world, ObjectLayer* objects = nullptr);
 
     // The end of the frame (the world's 0x610BE0, after every object's update): the old transform
     // becomes the owner's current one. Call it once per frame after apply and after anything else
     // that moved or turned the owner (the player's body turns after its DYN applies).
-    void frameEnd(const core::Mat4& owner);
+    void frameEnd(const Gear::Mat4& owner);
 
     // The owner was placed rather than moved (OBJ_PosSetCut): the next apply sweeps from where it
     // is then, not from where the last apply left it.
@@ -185,7 +185,7 @@ public:
 
     // The owner's old transform's position (0x633B20 +0x80, OBJ_OldPosGet); false before the first
     // frame's end or after a cut.
-    bool oldPosition(core::Vec3& out) const {
+    bool oldPosition(Gear::Vec3& out) const {
         if (!hasOld_) return false;
         out = old_.t;
         return true;
@@ -205,9 +205,9 @@ private:
     void collideShapeWithCob(u32 zdm, u32& colFlags);
     void collideOctreeNode(u32 zdm, u16 node, u32& colFlags);
     void collideOctreeLeaf(u32 zdm, u16 node, u32& colFlags);
-    void testAndCollideTriangle(u32 zdm, u32 element, u32 triangle, core::Vec3 lo, core::Vec3 hi, u32& colFlags);
-    void collideSphereTriangle(u32 zdm, u32 element, u32 triangle, core::Vec3 faceNormal, u32& colFlags);
-    bool buildReport(Report& rep, u32 zdm, core::Vec3 contact, core::Vec3& newCenter, core::Vec3 faceNormal,
+    void testAndCollideTriangle(u32 zdm, u32 element, u32 triangle, Gear::Vec3 lo, Gear::Vec3 hi, u32& colFlags);
+    void collideSphereTriangle(u32 zdm, u32 element, u32 triangle, Gear::Vec3 faceNormal, u32& colFlags);
+    bool buildReport(Report& rep, u32 zdm, Gear::Vec3 contact, Gear::Vec3& newCenter, Gear::Vec3 faceNormal,
                      u32 triangle, u32 element, f32 distance, u32& localFlags);
     void pushReport(const Report& rep);
     void updateLinearSpeedAfterCollision(const Report& rep);
@@ -223,7 +223,7 @@ private:
     f32 mass_ = 1;
     f32 minSpeed_ = 0, minTraction_ = 0, timeToStop_ = 1;
     f32 stopTimer_ = 0;  // +0x2D4, the friction model's timer
-    core::Vec3 friction_, gravity_{0, 0, -9.81f}, traction_, speed_;
+    Gear::Vec3 friction_, gravity_{0, 0, -9.81f}, traction_, speed_;
     u32 reportFlags_ = 0;  // +0x40
 
     // The report array (+0x30) and its counters.
@@ -246,11 +246,11 @@ private:
 
     // The per-shape sweep in COB space (dyn+0x58..0xA4, 0x1C8, 0x138, 0x258..0x264)
     struct Sweep {
-        core::Vec3 newCenter;   // +0x58: the ZDM's centre at the current transform
-        core::Vec3 oldCenter;   // +0x64: at the old transform
-        core::Vec3 mid;         // +0x70: the swept box's centre
-        core::Vec3 disp;        // +0x7C: new − old
-        core::Vec3 dir;         // +0x88: normalised disp (0 when there's none)
+        Gear::Vec3 newCenter;   // +0x58: the ZDM's centre at the current transform
+        Gear::Vec3 oldCenter;   // +0x64: at the old transform
+        Gear::Vec3 mid;         // +0x70: the swept box's centre
+        Gear::Vec3 disp;        // +0x7C: new − old
+        Gear::Vec3 dir;         // +0x88: normalised disp (0 when there's none)
         f32 length = 0;         // +0x94
         f32 worldRadius = 0;    // +0x98
         f32 radius = 0;         // +0x9C: in COB space
@@ -258,7 +258,7 @@ private:
         const cob::Instance* cob = nullptr;  // +0xA4
         mth::TrMatrix cobMatrix;   // +0x1C8
         mth::TrMatrix cobInverse;  // +0x138
-        core::Vec3 sphereCenter;   // +0x258: the sphere tested (the old centre)
+        Gear::Vec3 sphereCenter;   // +0x258: the sphere tested (the old centre)
         f32 sphereRadius = 0;      // +0x264
     } sweep_;
     Owner* owner_ = nullptr;  // during apply

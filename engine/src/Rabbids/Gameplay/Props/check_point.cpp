@@ -26,7 +26,7 @@ void CheckPoint::update(f32) {
         if (!player || player->state != 0 || !player->actor) continue;
 
         // 0x1019A150: the actor's object position
-        core::Vec3 position = player->actor->object->posGet();
+        Gear::Vec3 position = player->actor->object->posGet();
         for (i64 k = 0; k < zones; k++) {
             MDF* zone = ai.OBJ_MDFGet(object, 0x13, k);
             if (!zone || ai.MDF_IsApply(zone) == 0) continue;
@@ -38,7 +38,7 @@ void CheckPoint::update(f32) {
             // Tools: ZD_CHECKPOINT_TRACE prints each checkpoint taken ("checkpoint t=<clock> at x,y,z")
             static const bool trace = std::getenv("ZD_CHECKPOINT_TRACE") != nullptr;
             if (trace) {
-                const core::Vec3 at = object->posGet();
+                const Gear::Vec3 at = object->posGet();
                 std::fprintf(stderr, "checkpoint t=%.3f at %.3f,%.3f,%.3f\n", f64(ai.TIME_Get()), at.x, at.y, at.z);
             }
 

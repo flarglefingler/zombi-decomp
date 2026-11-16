@@ -55,15 +55,15 @@ Millibel attenuationAxis(const Volume3d& v, u32 axis, f32 d, f32 rolloff, const 
     return linearToMb((midD - d) * slope + gainAtMid);
 }
 
-Millibel attenuation(const Volume3d& v, core::Vec3 source, const core::Vec3 axes[3], core::Vec3 listener, f32 rolloff,
+Millibel attenuation(const Volume3d& v, Gear::Vec3 source, const Gear::Vec3 axes[3], Gear::Vec3 listener, f32 rolloff,
                      const std::array<const k3d::Curve*, 3>& curves, const Volume3dScale* scale) {
-    const core::Vec3 delta = listener - source;
-    if (v.flags & 1) return attenuationAxis(v, 0, core::length(delta), rolloff, curves[0], scale);
+    const Gear::Vec3 delta = listener - source;
+    if (v.flags & 1) return attenuationAxis(v, 0, Gear::length(delta), rolloff, curves[0], scale);
     if ((v.flags & 0xE) == 0) return 0;
     i64 sum = 0;
     for (u32 i = 0; i < 3; i++) {
         if (v.flags & (2u << i))
-            sum += attenuationAxis(v, i, std::fabs(core::dot(axes[i], delta)), rolloff, curves[i], scale);
+            sum += attenuationAxis(v, i, std::fabs(Gear::dot(axes[i], delta)), rolloff, curves[i], scale);
     }
 
     return clampMb(sum);

@@ -104,10 +104,10 @@ public:
     // What snf::Interface asks of the field the scene's object `objectKey` carries (none: −1, 0):
     // vt+0x28 (0x6DD8F0): the UID of the layer's first bind, in m_sortedBindIndex order, whose
     // shape holds the world point, at most `height` above its box (0x6DE010); −1 for none.
-    i32 bindFind(u32 objectKey, u32 layer, core::Vec3 world, f32 height) const;
+    i32 bindFind(u32 objectKey, u32 layer, Gear::Vec3 world, f32 height) const;
 
     // vt+0x24 (0x6E59C0 -> 0x6DD800): the layer's area UID under the world point, −1 for none
-    i32 areaFind(u32 objectKey, u32 layer, core::Vec3 world) const;
+    i32 areaFind(u32 objectKey, u32 layer, Gear::Vec3 world) const;
 
     // vt+0x1C (0x6E5B90 -> 0x771DF0, 0x779A90): the open level of the layer's bind with that UID,
     // kept on its shape (+0x60, clamped to 0..1); a layer-0 bind shares its layer-1 bind's shape.
@@ -148,11 +148,11 @@ private:
     void updateEmitter(Emitter& e, f32 dt);
     void sectorsPass();  // 0x602FE0 / 0x630A10 for the scene's sound objects the engine's world doesn't run
     void updateFields();
-    u32 occlusionFrequency(core::Vec3 source) const;
+    u32 occlusionFrequency(Gear::Vec3 source) const;
     Field* field(u32 objectKey) const;  // the field the scene's object carries
     i32 runTrigger(Emitter& e, SoundKit::TriggerSlot slot) const;
-    std::optional<core::Vec3> activatorPosition(bool isMicro, u32 value) const;
-    bool zoneHolds(const Emitter& e, u32 index, core::Vec3 point) const;  // 0x775D90
+    std::optional<Gear::Vec3> activatorPosition(bool isMicro, u32 value) const;
+    bool zoneHolds(const Emitter& e, u32 index, Gear::Vec3 point) const;  // 0x775D90
     bool playCondition(Emitter& e) const;
     bool stopCondition(Emitter& e) const;
     wor::Objects* objects_ = nullptr;
@@ -161,12 +161,12 @@ private:
 
     // 0x6E10C0 (modes 3, 4 and 7 of the kit's localizer): the place the localizer objects give the sound against
     // the listener, none when none of them exists (or is applied, with the localizer flag's bit 0)
-    std::optional<core::Vec3> localizerPlace(const Emitter& e) const;
+    std::optional<Gear::Vec3> localizerPlace(const Emitter& e) const;
     static bool localizerPlaces(const Emitter& e);  // the kit's mode is 3, 4 or 7
 
     // 0x6E2140: where the object of a localizer entry stands, none when the loader found no such object or it is
     // not requested active (control flag 0x8) while the flag asks for that
-    std::optional<core::Vec3> localizerObject(u32 objectKey, bool needsApplied) const;
+    std::optional<Gear::Vec3> localizerObject(u32 objectKey, bool needsApplied) const;
 
     // 0x6E0D70 / 0x6E0240: the position (and the silence) a placed instance gets
     void localizerApply(const Emitter& e, System::InstanceId id);

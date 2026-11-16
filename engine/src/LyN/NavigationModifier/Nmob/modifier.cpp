@@ -37,7 +37,7 @@ NmobModifier::~NmobModifier() {
 
 std::unique_ptr<NmobModifier> NmobModifier::load(const big::Library& library, u32 key, u32 object) {
     auto bytes = library.read(key);
-    if (!bytes) throw core::LoadError(".nmo not in the archives");
+    if (!bytes) throw Gear::LoadError(".nmo not in the archives");
     const res::Resource resource(std::move(*bytes));
     auto result = std::make_unique<NmobModifier>(key, object, parseNmob(resource));
     result->appliedSet((obj::readModifierHeader(resource).flags & 1) != 0);
@@ -50,7 +50,7 @@ std::unique_ptr<obj::Modifier> NmobModifier::copy() const {
     // sequence the gamecode's draws share (Gear/Math/CrtRand.h, T335). The creation (0x76CA00, from the
     // loader) draws one too, on the loader thread's own state, and the file's id replaces it.
     Nmob file = file_;
-    file.id = u16(core::crtRand().next() & 0x7FFF);
+    file.id = u16(Gear::crtRand().next() & 0x7FFF);
     auto result = std::make_unique<NmobModifier>(fileKey(), objectKey(), file);
 
     // The common modifier copy (0x63EB50) carries flags and the modifier id too.

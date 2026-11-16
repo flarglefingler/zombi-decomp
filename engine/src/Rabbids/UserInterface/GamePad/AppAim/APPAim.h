@@ -66,7 +66,7 @@ public:
 
     // 0x101D7F00: the view's matrix (+0x1EC, 0x101D6100's), which a shot takes its aim from while the
     // sniper is the GamePad's current application (the actor's 0x100E5BC0)
-    const core::Mat4& viewMatrix() const { return view_; }
+    const Gear::Mat4& viewMatrix() const { return view_; }
 
     // The weapon's shot (0x10055620, a Remington, m_WeaponType 0x12 with m_DRC_HaveAimApplication):
     // the kick started while the sniper is shown (+0xD0 bit 4, mode 1): +0x1DA
@@ -161,9 +161,9 @@ private:
     // m_AimSniper_RecoilShoot (+0x12C): the curve's value at its time (+0x1DC; halved at the second
     // zoom) lifts the view's sight toward up (DAT_1035C0E8), its Y and Z turned about X by that angle;
     // past the curve the kick over (the time 0)
-    void recoilKick(f32 dt, core::Mat4& m);
-    static void viewTurnYaw(core::Mat4& m, f32 angle);
-    static void viewTurnPitch(core::Mat4& m, f32 angle);
+    void recoilKick(f32 dt, Gear::Mat4& m);
+    static void viewTurnYaw(Gear::Mat4& m, f32 angle);
+    static void viewTurnPitch(Gear::Mat4& m, f32 angle);
 
     // 0x101D74B0's mode-3 part: the HUD's scanner hidden, the pickups' highlight off, the focus
     // released, the scanned non-persistent pickables retired (+0xC3)
@@ -177,7 +177,7 @@ private:
     // 0x101D8B20 (Rabbids/UserInterface/GamePad/AppAim/app_aim_scan_target.cpp): a candidate's test: rendered (or its custom
     // bit 2), in range, on screen, in sight (a ray through the look-through materials); its tag on the
     // HUD; within the validation circle the nearest to the centre focused (0x101DB380)
-    bool targetTest(f32 dt, const Target& c, const core::Vec3& camera, const core::Vec3& player, u32* inCircle);
+    bool targetTest(f32 dt, const Target& c, const Gear::Vec3& camera, const Gear::Vec3& player, u32* inCircle);
 
     // 0x101DB380: the focus (+0x370 / +0x374) set, the previous one released (0x101E0890)
     void focusSet(const Target& t);
@@ -347,9 +347,9 @@ private:
     f32 m_Pad_CoefRotationFromAimView_SniperInZoom4 = 0;  // +0xE8 m_Pad_CoefRotationFromAimView_SniperInZoom4
     f32 m_MaxVerticalAngle = 0;  // +0x134 m_MaxVerticalAngle (degrees)
     f32 m_MaxHorizontalAngle = 0;  // +0x138 m_MaxHorizontalAngle (degrees)
-    core::Mat4 viewBase_;  // +0x2BC: the view's base, the player camera's at the opening
-    core::Vec3 viewOffset_;  // +0x2FC: the base's position from the player's at the opening
-    core::Mat4 view_;  // +0x1EC: the view's matrix (0x101D6100)
+    Gear::Mat4 viewBase_;  // +0x2BC: the view's base, the player camera's at the opening
+    Gear::Vec3 viewOffset_;  // +0x2FC: the base's position from the player's at the opening
+    Gear::Mat4 view_;  // +0x1EC: the view's matrix (0x101D6100)
     MathCurve* m_AimSniper_RecoilShoot = nullptr;  // +0x12C m_AimSniper_RecoilShoot
     bool recoilOn_ = false;  // +0x1DA: the shot's kick running
     f32 recoilTime_ = 0;  // +0x1DC: its time

@@ -61,7 +61,7 @@ public:
     void screamerAuraStop();
     void screamBurstStart();
     void screamBurstStop();
-    void ghostMake(core::Vec3 dir);
+    void ghostMake(Gear::Vec3 dir);
     void ghostDestroy();
     void teleportFlash();
 
@@ -124,13 +124,13 @@ public:
     // generator (a hole only with m_bCanGetHoles: [I] recorded); then the wound on the bone (Head,
     // Spine, the forearms, the legs: its size, roll and texture drawn) handed to the Shape_Manager
     // (0x10271400: a projection on the blood channel's entries of the bone's region)
-    void hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 type, i32 weaponType, i32 level, u32 bone,
+    void hitEffect(Gear::Vec3 pos, Gear::Vec3 dir, f32 damage, u32 type, i32 weaponType, i32 level, u32 bone,
                    bool armour);
 
     // 0x102657C0: the blood splash behind: a ray 5 m from `pos` along −v (v = −dir, tilted: a
     // quarter of the way to up, 0x103006B0), the puppet's object ignored; at its hit
     // m_BloodSplash_SFXTemplate spawned (Z = v, Y = (0, 1, 0)), kept in the splashes' list (+0x2B0)
-    void splash(core::Vec3 pos, core::Vec3 dir, bool tilted);
+    void splash(Gear::Vec3 pos, Gear::Vec3 dir, bool tilted);
 
     // 0x102663C0 (CUT): with m_bCanGetDismembered, a part not cut yet among the limbs, the head and
     // HeadDeform1: into the cut set (shrunk every frame), its ragdoll body off ([I] MOTION:
@@ -171,7 +171,7 @@ public:
     void boneStick(u32 bone) { stuck_.insert(bone); }
 
     // 0x10269250: retain a crossbow projectile on the hit bone and follow its skeleton/table.
-    bool projectileStick(OBJRef* projectile, u32 bone, core::Vec3 hit, bool cut);
+    bool projectileStick(OBJRef* projectile, u32 bone, Gear::Vec3 hit, bool cut);
     void projectileRemove();  // 0x10268A90: destroy the first retained projectile whose reference resolves
     size_t stuckProjectileCount() const { return stuckProjectiles_.size(); }
     OBJ* stuckProjectileObject(size_t i) const;

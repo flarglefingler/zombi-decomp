@@ -13,12 +13,12 @@ namespace rabbids {
 
 void GPE_Raven::fallUpdate(f32 dt) {
     // 0x10181B60: one motion ray and five downward ground rays, all in context 2.
-    const core::Vec3 position = object->posGet();
+    const Gear::Vec3 position = object->posGet();
     speed_ += (terminalSpeed_ - speed_) * dt;
-    core::Vec3 delta = (object->sightGet() * 0.08f + velocity_ - core::Vec3{0, 0, 1}) * (dt * speed_);
+    Gear::Vec3 delta = (object->sightGet() * 0.08f + velocity_ - Gear::Vec3{0, 0, 1}) * (dt * speed_);
     if (bounced_) delta = rotateCW(delta, 3.1415927f, {0, 0, 1});
     if ((std::fabs(velocity_.x) > 1e-7f || std::fabs(velocity_.y) > 1e-7f || std::fabs(velocity_.z) > 1e-7f) &&
-        core::dot(velocity_, velocity_) > 0.001f)
+        Gear::dot(velocity_, velocity_) > 0.001f)
         velocity_ = velocity_ - velocity_ * 0.25f;
     else
         velocity_ = {};
@@ -31,13 +31,13 @@ void GPE_Raven::fallUpdate(f32 dt) {
     };
 
     std::array<Query, 6> queries{};
-    const core::Vec3 offsets[] = {{0, 0, 0.1f}, {0.1f, 0, 0.1f}, {0, 0.1f, 0.1f}, {-0.1f, 0, 0.1f}, {0, -0.1f, 0.1f}};
+    const Gear::Vec3 offsets[] = {{0, 0, 0.1f}, {0.1f, 0, 0.1f}, {0, 0.1f, 0.1f}, {-0.1f, 0, 0.1f}, {0, -0.1f, 0.1f}};
     for (size_t i = 0; i < queries.size(); ++i) {
         Query& query = queries[i];
         query.ray = physics.rayNew();
         query.params = physics.queryParamsNew();
-        const core::Vec3 origin = i == 0 ? position - delta * 0.2f : position + offsets[i - 1];
-        const core::Vec3 rayDelta = i == 0 ? delta * 1.7f : core::Vec3{0, 0, -0.5f};
+        const Gear::Vec3 origin = i == 0 ? position - delta * 0.2f : position + offsets[i - 1];
+        const Gear::Vec3 rayDelta = i == 0 ? delta * 1.7f : Gear::Vec3{0, 0, -0.5f};
         query.ray->set(&origin, &rayDelta);
         query.params->queryMaskSet(0x801, 0);
         query.ray->commit();
@@ -62,7 +62,7 @@ void GPE_Raven::fallUpdate(f32 dt) {
 
     const auto land = [&] {
         object->posSet(&groundPosition_);
-        const core::Vec3 sight = object->sightGet();
+        const Gear::Vec3 sight = object->sightGet();
         object->bankingSightSet(&groundNormal_, &sight);
         deathAction_ = 0x35;
         g_AIFunctionTable->ACT_CurSet(action_, deathAction_, 0);
@@ -83,7 +83,7 @@ void GPE_Raven::fallUpdate(f32 dt) {
             land();
         } else {
             if (!bounced_) delta = rotateCW(delta, 3.1415927f, {0, 0, 1});
-            const core::Vec3 next = position + delta;
+            const Gear::Vec3 next = position + delta;
             object->posSet(&next);
             bounced_ = true;
         }
@@ -94,7 +94,7 @@ void GPE_Raven::fallUpdate(f32 dt) {
         }
 
         if (!grounded_) {
-            const core::Vec3 next = position + delta;
+            const Gear::Vec3 next = position + delta;
             object->posSet(&next);
         }
     }

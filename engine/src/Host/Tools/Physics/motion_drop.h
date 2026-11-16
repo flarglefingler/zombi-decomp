@@ -20,6 +20,6 @@ struct SceneMotionObject;
 namespace tools {
 
 void motionDrop(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects, u32 ragdollKey,
-                core::Vec3 drop, int frames, f32 dt);
+                Gear::Vec3 drop, int frames, f32 dt);
 
 }  // namespace tools

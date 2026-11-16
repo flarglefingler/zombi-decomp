@@ -20,7 +20,7 @@ TrailDef parseTrail(const res::Resource& resource) {
     d.headerFlags = r.readU32();
     r.skip(2 + 2 + 4);
     d.type = r.readU32();
-    if (d.type != 0 && d.type != 4) throw core::LoadError("TRG: unsupported generator type");
+    if (d.type != 0 && d.type != 4) throw Gear::LoadError("TRG: unsupported generator type");
     r.skip(2);  // material ID
     d.zList = r.readU8();
     d.drawMask = r.readU32();
@@ -32,7 +32,7 @@ TrailDef parseTrail(const res::Resource& resource) {
         const size_t materialOffset = r.pos();
         const u32 materialWord = r.readU32();
         d.materialKey = resource.keyAt(materialOffset, materialWord);
-        if (r.remaining()) throw core::LoadError("TRG: trailing disabled-generator bytes");
+        if (r.remaining()) throw Gear::LoadError("TRG: trailing disabled-generator bytes");
 
         return d;
     }
@@ -40,7 +40,7 @@ TrailDef parseTrail(const res::Resource& resource) {
     d.flags = r.readU32();
     d.interval = r.readF32();
     const u32 exponent = r.readU32();
-    if (exponent > 8) throw core::LoadError("TRG: history too large");
+    if (exponent > 8) throw Gear::LoadError("TRG: history too large");
     d.history = 1u << std::max(1u, exponent);  // 0x543960 raises a zero exponent to one
     const u32 bones = r.readU32();
     d.mode = r.readU32();
@@ -49,14 +49,14 @@ TrailDef parseTrail(const res::Resource& resource) {
     d.fadeSeconds = r.readF32();  // +0x50; 0x543960 sets +0x58 to its reciprocal
     d.uvScale = r.readF32();  // +0x5C
     r.skip(8);               // +0x60, +0x64
-    if (bones != 1 || d.mode != 3) throw core::LoadError("TRG: unsupported XMen bone/mode");
+    if (bones != 1 || d.mode != 3) throw Gear::LoadError("TRG: unsupported XMen bone/mode");
     r.skip(4);  // bone index
     d.width = r.readF32();
     r.skip(24);  // bone offset and direction
     r.skip(24);  // local bounds
     r.skip(16);  // tail of the modifier's XMen data; material reference is at 0x91
     d.materialKey = resource.keyAt(r.pos(), r.readU32());
-    if (r.remaining()) throw core::LoadError("TRG: trailing bytes");
+    if (r.remaining()) throw Gear::LoadError("TRG: trailing bytes");
 
     return d;
 }
@@ -71,7 +71,7 @@ TrailModifier::TrailModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const T
 
 std::unique_ptr<TrailModifier> TrailModifier::load(const big::Library& library, u32 key, u32 objectKey) {
     auto bytes = library.read(key);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in archives", key));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in archives", key));
     return std::make_unique<TrailModifier>(
         key, objectKey, std::make_shared<const TrailDef>(parseTrail(res::Resource(std::move(*bytes)))));
 }
@@ -85,7 +85,7 @@ std::unique_ptr<obj::Modifier> TrailModifier::copy() const {
 void TrailModifier::enterWorld() {
     const obj::GameObject* o = owner();
     if (!o || !points_.empty() || def_->type == 0) return;
-    const core::Vec3 p{o->matrix.m[12], o->matrix.m[13], o->matrix.m[14]};
+    const Gear::Vec3 p{o->matrix.m[12], o->matrix.m[13], o->matrix.m[14]};
     points_.assign(def_->history, p);
     edges_.assign(def_->history, {p, p});
     alpha_.assign(def_->history, 0.0f);
@@ -104,7 +104,7 @@ void TrailModifier::stateChange(u32 flags) {
 void TrailModifier::renderUpdate(f32 dt) {
     if (!registered_ || points_.empty()) return;
     const obj::GameObject* o = owner();
-    const core::Vec3 p{o->matrix.m[12], o->matrix.m[13], o->matrix.m[14]};
+    const Gear::Vec3 p{o->matrix.m[12], o->matrix.m[13], o->matrix.m[14]};
     clock_ += std::max(0.0f, dt);
 
     // 0x543960: +0x58 = 1 / +0x50; 0x543F40 subtracts dt * +0x58 from every ring entry.
@@ -126,9 +126,9 @@ void TrailModifier::renderUpdate(f32 dt) {
     // previous edge midpoint)); 0x543F40 flag 0x10 places the two edges at +/- half width.
     // The camera-world Z axis points backward (0x477BA0 -> 0x48D200 -> 0x4B5970).
     const TrailEdge& prev = edges_[edges_.size() - 2];
-    const core::Vec3 midpoint = (prev.first + prev.second) * 0.5f;
-    const core::Vec3 side = core::normalize(core::cross(viewBackward_, p - midpoint));
-    const core::Vec3 offset = side * (def_->width * 0.5f);
+    const Gear::Vec3 midpoint = (prev.first + prev.second) * 0.5f;
+    const Gear::Vec3 side = Gear::normalize(Gear::cross(viewBackward_, p - midpoint));
+    const Gear::Vec3 offset = side * (def_->width * 0.5f);
 
     points_.back() = p;
     edges_.back() = {p - offset, p + offset};

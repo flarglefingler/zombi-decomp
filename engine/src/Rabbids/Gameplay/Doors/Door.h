@@ -106,10 +106,10 @@ public:
     // --- What a commode's lock and the player's push read (docs/gpe/commodes.md) ---
     // The initial frame (D+0x5AC the sight, D+0x5B8 the rotation axis, D+0x5C4 X, D+0x5D0 the
     // position), which a commode's places are computed in
-    const core::Vec3& initSight() const { return initSight_; }
-    const core::Vec3& axis() const { return axis_; }
-    const core::Vec3& initX() const { return initX_; }
-    const core::Vec3& initPosition() const { return initPosition_; }
+    const Gear::Vec3& initSight() const { return initSight_; }
+    const Gear::Vec3& axis() const { return axis_; }
+    const Gear::Vec3& initX() const { return initX_; }
+    const Gear::Vec3& initPosition() const { return initPosition_; }
 
     // 0x100DF3C0: its first lock of type 5 (a commode), null for none
     DoorBlocker* commode();
@@ -210,7 +210,7 @@ public:
     bool zombiesHeldOff() const { return damageTimerOn_; }
 
     // +0x64C: where the zombie hitting it stands, which the shake and the burst push away from
-    void storedOpenerSet(core::Vec3 p) { storedOpener_ = p; }
+    void storedOpenerSet(Gear::Vec3 p) { storedOpener_ = p; }
 
 private:
     i32 rank() const override { return 30; }  // vt+0xC4 (0x100A09B0)
@@ -304,7 +304,7 @@ private:
     bool streamingClose() const;  // 0x10154910
 
     // The translation's direction (m_TranslateDirection: the object's current axes)
-    core::Vec3 translateDirection() const;
+    Gear::Vec3 translateDirection() const;
 
     // MOTION's bodies switched (body 0 and 1, physics::Interface vt+0x2C; none here)
     void bodiesSet(bool body0, bool body1);
@@ -342,7 +342,7 @@ private:
     std::unique_ptr<InteractiveCallback> m_OpenCloseCallback;  // +0x278 m_OpenCloseCallback
     StringStruct textOpen_, textClose_, textLockedOtherSide_;  // +0x4E8, +0x4FC, +0x510
     std::vector<DoorBlocker> m_Locks;  // +0x534 m_Locks
-    core::Vec3 m_NavlinkOffset;  // +0x544 m_NavlinkOffset
+    Gear::Vec3 m_NavlinkOffset;  // +0x544 m_NavlinkOffset
     f32 navlinkHeavyDoorDelay_ = 15;  // +0x550
     i32 m_Audio_CrossableType = 0x200;  // +0x554 m_Audio_CrossableType
     bool m_IsDoorImpactSoundBind = true;  // +0x558 m_IsDoorImpactSoundBind
@@ -354,9 +354,9 @@ private:
     MDF* zone_ = nullptr;  // +0x564: the zone (class 0x13)
     f32 savedAllowedAngle_ = 0;  // +0x568
     StateMachine machine_;  // +0x56C (definition) / +0x584 (running)
-    core::Vec3 initSight_, axis_, initX_, initPosition_;  // +0x5AC, +0x5B8, +0x5C4, +0x5D0
-    core::Vec3 openSightPlus_, openSightMinus_;  // +0x5DC (+1), +0x5E8 (−1)
-    core::Vec3 positionCopy_;  // +0x5F4
+    Gear::Vec3 initSight_, axis_, initX_, initPosition_;  // +0x5AC, +0x5B8, +0x5C4, +0x5D0
+    Gear::Vec3 openSightPlus_, openSightMinus_;  // +0x5DC (+1), +0x5E8 (−1)
+    Gear::Vec3 positionCopy_;  // +0x5F4
     f32 turned_ = 0;  // +0x600: the angle turned (deg), as the last step measured it
     f32 smashTimer_ = 0;  // +0x604
     f32 direction_ = 1;  // +0x608
@@ -373,7 +373,7 @@ private:
     f32 damageBlocked_ = 0;  // +0x640: the hits on a door that won't break
     bool hitLatch_ = false;  // +0x65C: a hit's sound and shake taken
     OBJ* dust_ = nullptr;  // +0x668: the dust template of the damage's part
-    core::Vec3 storedOpener_;  // +0x64C
+    Gear::Vec3 storedOpener_;  // +0x64C
     bool hitEnemies_ = false;  // +0x65D
     u32 updates_ = 0;  // +0x660
     f32 navDelay_ = 0;  // +0x664

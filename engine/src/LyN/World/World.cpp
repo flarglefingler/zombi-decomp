@@ -10,7 +10,7 @@ namespace {
 // version, camMatrix, isoZoom, a float, _pt_View->u32_Flags, _pt_View->u32_DrawGlobalMask.
 void skipView(res::Reader& r) {
     u32 version = r.readU32();
-    if (version < 6) throw core::LoadError(core::format("view version %u not supported", version));
+    if (version < 6) throw Gear::LoadError(Gear::format("view version %u not supported", version));
     r.skip(16 * 4 + 4 + 4 + 4 + 4);
 }
 
@@ -160,7 +160,7 @@ PostProcessSettings readPost(res::Reader& r) {
 RenderSettings readSettings(res::Reader& r) {
     RenderSettings s;
     s.version = r.readU32();
-    if (s.version < 0x13) throw core::LoadError(core::format("render settings version %u not supported", s.version));
+    if (s.version < 0x13) throw Gear::LoadError(Gear::format("render settings version %u not supported", s.version));
     r.readU8();                        // +0
     s.priority = r.readU8();
     if (s.version > 0x11) s.layer = r.readU8();  // +4
@@ -305,10 +305,10 @@ World parse(u32 key, const res::Resource& resource) {
             try {
                 readSettingsTail(r, *w.settings);
                 w.sectors = readSectors(r);
-            } catch (const core::LoadError& e) {
+            } catch (const Gear::LoadError& e) {
                 LOG_WARN("world %08X: sectors not read: %s", key, e.what());
             }
-        } catch (const core::LoadError& e) {
+        } catch (const Gear::LoadError& e) {
             LOG_WARN("world %08X: render settings not read: %s", key, e.what());
         }
     }
@@ -320,7 +320,7 @@ RenderParams parseRenderParams(const res::Resource& resource) {
     resource.expectTag("RDP");
     auto data = resource.data();
     res::Reader r(data);
-    if (r.readU32() != 0xC0DEC0DE) throw core::LoadError("render parameters without 0xC0DEC0DE header");
+    if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError("render parameters without 0xC0DEC0DE header");
     u16 mdfVersion = r.readU16();
     if (mdfVersion == 3) r.skip(2);
     const u32 flags = r.readU32();  // mu32_Flags
@@ -331,11 +331,11 @@ RenderParams parseRenderParams(const res::Resource& resource) {
     readSettingsTail(r, p.settings);
     if (mdfVersion > 1) {
         // The boxes are the last 24 bytes.
-        if (data.size() < r.pos() + 24) throw core::LoadError("render parameters too short for their boxes");
+        if (data.size() < r.pos() + 24) throw Gear::LoadError("render parameters too short for their boxes");
         const u8* box = data.data() + data.size() - 24;
         for (int i = 0; i < 3; i++) {
-            p.boxNear[i] = core::readF32(box + 4 * i);
-            p.boxFar[i] = core::readF32(box + 12 + 4 * i);
+            p.boxNear[i] = Gear::readF32(box + 4 * i);
+            p.boxFar[i] = Gear::readF32(box + 12 + 4 * i);
         }
 
         p.hasBox = true;

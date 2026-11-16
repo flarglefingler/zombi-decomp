@@ -69,7 +69,7 @@ public:
     // +0x5C: the target's object reference (the actor's 0x10096700 hands out a new reference to it)
     OBJRef* targetRef() const { return target_; }
     bool pointValid() const { return pointValid_; }
-    core::Vec3 point() const { return point_; }
+    Gear::Vec3 point() const { return point_; }
     u32 pointStimulus() const { return pointStimulus_; }
     u32 phase() const { return phase_; }
 
@@ -178,10 +178,10 @@ private:
 
     BunnyActor& actor_;              // +4, +0x48
     StateMachine machine_;        // +8
-    core::Vec3 home_;                // +0x4C
+    Gear::Vec3 home_;                // +0x4C
     BehaviourHandle handle_;      // +0x58
     OBJRef* target_ = nullptr;    // +0x5C
-    core::Vec3 point_;               // +0x60
+    Gear::Vec3 point_;               // +0x60
     bool pointValid_ = false;        // +0x6C
     u32 pointStimulus_ = 0;          // +0x70
     f32 time_ = 0;                   // +0x74

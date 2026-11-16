@@ -101,7 +101,7 @@ V3 footPoint(const V3& a, const V3& e, f32 along, f32 reachDepth, bool plus) {
 
 }  // namespace
 
-bool perimeterInside(const SoundField::Bind& s, core::Vec3 local) {
+bool perimeterInside(const SoundField::Bind& s, Gear::Vec3 local) {
     const u32 count = vertexCount(s);
     if (!(2 < count)) return false;
     const f32 x = local.x, y = local.y;
@@ -139,7 +139,7 @@ bool perimeterInside(const SoundField::Bind& s, core::Vec3 local) {
     // Else within the reach of a vertex of the list, either end of its edge
     for (u32 i = 0; i < node->vertices.size(); i++) {
         u32 v = node->vertices[i];
-        const core::Vec3 a = point(s, v);
+        const Gear::Vec3 a = point(s, v);
         if (length2D(x - a.x, y - a.y) <= r) {
             rec.kind = 2;
             rec.index = i;
@@ -148,7 +148,7 @@ bool perimeterInside(const SoundField::Bind& s, core::Vec3 local) {
         }
 
         v = (v + 1) % count;
-        const core::Vec3 b = point(s, v);
+        const Gear::Vec3 b = point(s, v);
         if (length2D(x - b.x, y - b.y) <= r) {
             rec.kind = 2;
             rec.index = i;
@@ -160,7 +160,7 @@ bool perimeterInside(const SoundField::Bind& s, core::Vec3 local) {
     return false;
 }
 
-void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec3 forward, BindFrame& out) {
+void perimeterProgression(const SoundField::Bind& s, Gear::Vec3 local, Gear::Vec3 forward, BindFrame& out) {
     // The record of this position, or the inside test (0x6DDF80: the box and vt+4) making one
     const PerimeterRecord* rec = findRecord(s, local.x, local.y);
     if (!rec) {
@@ -254,7 +254,7 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
         f32 bestD = 0.0f;
         for (size_t i = rec->index; i < node.vertices.size(); i++) {
             u32 v = node.vertices[i];
-            core::Vec3 a = point(s, v);
+            Gear::Vec3 a = point(s, v);
             f32 d = length2D(x - a.x, y - a.y);
 
             if (d <= r && (best == kNone || d < bestD)) {
@@ -325,7 +325,7 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
     out.progression = t;
 }
 
-int perimeterSidePoints(const SoundField::Bind& s, core::Vec3 (&points)[4]) {
+int perimeterSidePoints(const SoundField::Bind& s, Gear::Vec3 (&points)[4]) {
     const V3 v0 = v3(point(s, 0)), v1 = v3(point(s, 1)), last = v3(point(s, size_t(vertexCount(s)) - 1));
     const V3 e0 = normalizedUnchecked(V3{v1.x - v0.x, v1.y - v0.y, v1.z - v0.z});
     const V3 e1 = normalizedUnchecked(V3{v0.x - last.x, v0.y - last.y, v0.z - last.z});

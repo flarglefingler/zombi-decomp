@@ -322,7 +322,7 @@ void PlayableActor::lookReset(bool on) {
     // vt+0x60 (0x100E1670): the puppet's (vt+0x94(0): itself) look at the actor's sight
     // (OBJ_SightGet), Z up, the pitch 0 (vt+0x108)
     if (!on || !puppet_) return;
-    core::Vec3 s;
+    Gear::Vec3 s;
     g_AIFunctionTable->OBJ_SightGet(object, &s);
     puppet()->lookSet(s, {0.0f, 0.0f, 1.0f}, 0.0f);
 }

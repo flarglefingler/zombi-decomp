@@ -44,41 +44,41 @@ i32 BehaviourCrouchIn::update(f32 dt, bool abort) {
     HumanPuppet* p = a.puppet();
 
     // The point: the area's anchor on the ground (−0.9, vt+0x60), 0.1 m into the crawl direction
-    core::Vec3 pt = area_->point();  // vt+0x70
+    Gear::Vec3 pt = area_->point();  // vt+0x70
     pt.z = pt.z - area_->pointHeight();
-    core::Vec3 d = area_->direction();  // vt+0x6C: Y'
+    Gear::Vec3 d = area_->direction();  // vt+0x6C: Y'
     if (1e-07f < std::fabs(d.x) || 1e-07f < std::fabs(d.y) || 1e-07f < std::fabs(d.z)) {
         const f32 n = 1.0f / std::sqrt((d.y * d.y + d.x * d.x) + d.z * d.z);
         d = {d.x * n, d.y * n, d.z * n};
     }
 
-    const core::Vec3 f{d.x * -1.0f, d.y * -1.0f, d.z * -1.0f};  // the crawl direction
-    core::Vec3 s{1, 0, 0};  // DAT_1035C0D0
+    const Gear::Vec3 f{d.x * -1.0f, d.y * -1.0f, d.z * -1.0f};  // the crawl direction
+    Gear::Vec3 s{1, 0, 0};  // DAT_1035C0D0
     if (1e-07f < std::fabs(std::fabs(f.z) - 1.0f)) {
         const f32 mx = f.x * -1.0f;
         const f32 n = 1.0f / std::sqrt(f.y * f.y + mx * mx);
         s = {f.y * n, mx * n, n * 0.0f};
     }
 
-    const core::Vec3 u{s.y * f.z - s.z * f.y, s.z * f.x - s.x * f.z, s.x * f.y - s.y * f.x};
+    const Gear::Vec3 u{s.y * f.z - s.z * f.y, s.z * f.x - s.x * f.z, s.x * f.y - s.y * f.x};
     pt = {pt.x + f.x * 0.1f, pt.y + f.y * 0.1f, f.z * 0.1f + pt.z};
 
     // The view pitches toward 3 m ahead of the anchor (from the eye) at most π rad/s, about the
     // actor's X
-    const core::Vec3 anchor = area_->point();
-    const core::Vec3 look{anchor.x - d.x * 3.0f, anchor.y - d.y * 3.0f, anchor.z - d.z * 3.0f};
-    const core::Vec3 eye = a.eye();  // vt+0x5C
-    core::Vec3 v{look.x - eye.x, look.y - eye.y, look.z - eye.z};
-    core::Mat4 am;
+    const Gear::Vec3 anchor = area_->point();
+    const Gear::Vec3 look{anchor.x - d.x * 3.0f, anchor.y - d.y * 3.0f, anchor.z - d.z * 3.0f};
+    const Gear::Vec3 eye = a.eye();  // vt+0x5C
+    Gear::Vec3 v{look.x - eye.x, look.y - eye.y, look.z - eye.z};
+    Gear::Mat4 am;
 
     a.object->matrixGetM44(&am);
-    core::Vec3 cur = p ? p->look() : core::Vec3{am.m[4], am.m[5], am.m[6]};
+    Gear::Vec3 cur = p ? p->look() : Gear::Vec3{am.m[4], am.m[5], am.m[6]};
     if (1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z)) {
         const f32 n = 1.0f / std::sqrt((v.y * v.y + v.x * v.x) + v.z * v.z);
         v = {n * v.x, v.y * n, n * v.z};
         const f32 diff = std::asin(cur.z) - std::asin(v.z);
         if (1e-07f < std::fabs(diff)) {
-            const core::Vec3 x{am.m[0], am.m[1], am.m[2]};  // the actor object's vt+0x24
+            const Gear::Vec3 x{am.m[0], am.m[1], am.m[2]};  // the actor object's vt+0x24
             cur = rotateCW(cur, moveToward0(diff, dt * 3.1415927f), x);  // FUN_103016D0
         }
     }
@@ -101,7 +101,7 @@ i32 BehaviourCrouchIn::update(f32 dt, bool abort) {
     if (ratio == 0.0f) {
         arrived = a.reached(pt, u, 0.001f);
     } else {
-        const core::Vec3 prev{pt.x - f.x, pt.y - f.y, pt.z - f.z}, next{f.x + pt.x, f.y + pt.y, f.z + pt.z};
+        const Gear::Vec3 prev{pt.x - f.x, pt.y - f.y, pt.z - f.z}, next{f.x + pt.x, f.y + pt.y, f.z + pt.z};
         arrived = a.reachedOnPath(prev, pt, next, u, ratio * 0.2f);
     }
 

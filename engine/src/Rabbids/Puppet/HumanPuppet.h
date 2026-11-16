@@ -134,20 +134,20 @@ public:
 
     // vt+0xF4: the head's matrix as the frame cached it (the first person's CamProp1, +0x6D8; the
     // third person's Head, +0x668)
-    virtual const core::Mat4& headFrameCached() const = 0;
+    virtual const Gear::Mat4& headFrameCached() const = 0;
 
     // vt+0x100 / +0x104: the look's up and the pitch (the look is vt+0xFC)
-    virtual core::Vec3 lookUp() = 0;
+    virtual Gear::Vec3 lookUp() = 0;
     virtual f32 pitch() const = 0;
 
     // vt+0x108: the look, its up and the pitch set as they are
-    virtual void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch) = 0;
+    virtual void lookSet(Gear::Vec3 look, Gear::Vec3 up, f32 pitch) = 0;
 
     // vt+0x138: adjust an interaction target by its action's approach offset.
-    virtual void interactionFrameAdjust(core::Mat4& frame, i32 action) const = 0;
+    virtual void interactionFrameAdjust(Gear::Mat4& frame, i32 action) const = 0;
 
     // vt+0x15C: the camera's frame (the first person's CamProp1, the third person's CamBox)
-    virtual core::Mat4 headFrame() const = 0;
+    virtual Gear::Mat4 headFrame() const = 0;
 
     // vt+0x168 / +0x16C / +0x170 / +0x174: the crouch's requests and the headroom test, the first
     // person's (the third person's do nothing, 0x101FFEF0, and answer false, 0x1000B910)
@@ -172,7 +172,7 @@ public:
 
     // The tools' spawn (PlayerManager::spawn, standing in for 0x1025C850's placement): the object's
     // matrix (feet; X right, Y the sight, Z up), placed rather than moved (OBJ_PosSetCut)
-    virtual void setMatrix(const core::Mat4& m);
+    virtual void setMatrix(const Gear::Mat4& m);
 
     // The viewer's teleport: the DYN stopped
     void stopDyn();
@@ -201,7 +201,7 @@ public:
 
 protected:
     // Shared maths of 0x10076000 / 0x1007EBA0; the subclasses supply their loot action.
-    void interactionFrameAdjust(core::Mat4& frame, i32 action, i32 lootAction) const;
+    void interactionFrameAdjust(Gear::Mat4& frame, i32 action, i32 lootAction) const;
 
     // 0x10071D10 (vt+0x54 of the survivors' puppets; the first-person one's 0x10074860 runs it
     // first): the base's signals (0x10271420), then its own lists, among them 0x1772 (the actor's

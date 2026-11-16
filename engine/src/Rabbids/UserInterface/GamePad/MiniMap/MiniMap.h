@@ -113,7 +113,7 @@ private:
         OBJRef* object = nullptr;         // +0x00
         const SonarActor* entry = nullptr; // +0x04
         bool shown = false;                  // +0x08: within the radius at the last update
-        core::Vec3 position{};               // +0x0C
+        Gear::Vec3 position{};               // +0x0C
         f32 time = 0;                        // +0x18
         i32 frame = 0;                       // +0x1C: 6 a previous survivor, 7 a zombie, 0x19 another
     };
@@ -141,8 +141,8 @@ private:
 
     // 0x1019A150 / 0x1019A180: the game player's actor's object's position and sight (the zero vector
     // without an actor)
-    core::Vec3 playerPos() const;
-    core::Vec3 playerSight() const;
+    Gear::Vec3 playerPos() const;
+    Gear::Vec3 playerSight() const;
 
     // --- minimap_camera.cpp ---
     // 0x101EC570: the zoom (+0x444's 2, +0x1F8 over m_cameraZoomDuration) between the far (+0x444's 1
@@ -182,7 +182,7 @@ private:
     // 0x101EB450: a point of view 1 kept within the map's ellipse (×2.5 of √(1.5·dy² + 2·dx²)) around
     // `centre`, kept to the screen or (`inner`) to 0.05..0.95, 0.2..0.95; its arrow's angle (π inside,
     // unless `arrow`); true inside
-    bool ellipseClamp(const core::Vec3& point, core::Vec3* out, f32* angle, bool inner, const core::Vec3& centre,
+    bool ellipseClamp(const Gear::Vec3& point, Gear::Vec3* out, f32* angle, bool inner, const Gear::Vec3& centre,
                       bool arrow) const;
 
     // --- minimap_markers.cpp ---
@@ -194,7 +194,7 @@ private:
 
     // 0x101EC3A0: a marker icon at an object (its sonar entry's place with one) + an offset, its frame,
     // scaled by the zoom
-    bool markerIconPlace(HudElement* icon, i32 frame, OBJ* object, const core::Vec3& offset, f32 scale);
+    bool markerIconPlace(HudElement* icon, i32 frame, OBJ* object, const Gear::Vec3& offset, f32 scale);
 
     // --- minimap_doors.cpp ---
     // 0x101E91D0: the players list's doors (+0x1114) as marker icons (MINI_MAP_ITEM's door frames), at
@@ -282,9 +282,9 @@ private:
     u32 dotsInRadius_ = 0;                                  // +0x1F0
     u32 dotsShown_ = 0;                                     // +0x1F4: the dots on the map last time
     f32 zoomTime_ = 0;                                      // +0x1F8
-    core::Vec3 lastPlayer_{}, lastSight_{};                 // +0x1FC, +0x208
-    core::Vec3 cameraScroll_{};                             // +0x22C: the touch's scroll (x, y)
-    core::Vec3 player2D_{}, player3D_{};                    // +0x238, +0x244
+    Gear::Vec3 lastPlayer_{}, lastSight_{};                 // +0x1FC, +0x208
+    Gear::Vec3 cameraScroll_{};                             // +0x22C: the touch's scroll (x, y)
+    Gear::Vec3 player2D_{}, player3D_{};                    // +0x238, +0x244
     bool newDot_ = false;                                   // +0x250
     SoundKitPlayer soundKit_;                            // +0x2B0 (its own list +0x2BC)
     f32 sonarTime_ = 0;                                     // +0x2E4
@@ -303,7 +303,7 @@ private:
     u32 markerIconsUsed_ = 0;                               // +0x370
     u32 field374_ = 0;  // +0x374: the doors counted (0x101E91D0; nothing reads it)
     u32 markersCount_ = 0;  // +0x378: the markers drawn as icons
-    core::Vec3 cameraBanking_{};  // +0x37C
+    Gear::Vec3 cameraBanking_{};  // +0x37C
     std::vector<std::unique_ptr<HudElement>> objectiveIcons_;  // +0x38C (miniMapObj_%d)
     std::vector<bool> lostHiddenLogged_;  // tools only: the icons the lost items hide, to log the changes
     std::vector<std::unique_ptr<HudElement>> arrowIcons_;  // +0x39C (miniMapObjArrow_%d)
@@ -311,16 +311,16 @@ private:
     std::vector<std::unique_ptr<HudElement>> dangerIcons_;  // +0x3B0 (miniMapDanger_%d)
     u32 zone2_ = 0x80;  // +0x3BC: a touch zone (0x80 none)
     f32 recalTime_ = 0;  // +0x3C0
-    core::Vec3 recalFrom_{}, recalFromSight_{};  // +0x3C4, +0x3D0
+    Gear::Vec3 recalFrom_{}, recalFromSight_{};  // +0x3C4, +0x3D0
     u32 floorIndex_ = 0x29A;  // +0x3DC
     u32 hubFloorIndex_ = 0x29A;  // +0x3E0
     i32 floorId_ = -1;  // +0x3E4
     std::array<i32, 6> floorObjectives_{};  // +0x3E8..+0x3FC
     bool floorsDirty_ = false;  // +0x400
-    core::Vec3 touchPos_{};  // +0x404
+    Gear::Vec3 touchPos_{};  // +0x404
     bool touched_ = false;  // +0x410
     OBJRef* selected_ = nullptr;  // +0x418
-    core::Vec3 selectedPos_{};  // +0x41C
+    Gear::Vec3 selectedPos_{};  // +0x41C
     OBJRef* popupObject_ = nullptr;  // +0x428
     bool popupShown_ = false;  // +0x430
     bool visible_ = false;  // +0x43C

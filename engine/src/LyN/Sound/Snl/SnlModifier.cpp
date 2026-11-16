@@ -23,7 +23,7 @@ std::unique_ptr<SnlModifier> SnlModifier::load(const big::Library& library, u32 
     // 0 (Mng_Music.snl's is 4); the .sld's key (big::RefSerializer, +0x2C), which the resource manager
     // loads with 0x81A1B0 into +0x30
     auto bytes = library.read(snlKey);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", snlKey));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", snlKey));
     const res::Resource snl(std::move(*bytes));
     snl.expectTag("SNL");
     res::Reader r(snl.data());
@@ -35,7 +35,7 @@ std::unique_ptr<SnlModifier> SnlModifier::load(const big::Library& library, u32 
 
     if (linkKey) {
         auto sld = library.read(linkKey);
-        if (!sld) throw core::LoadError(core::format("%08X: its .sld %08X isn't in the archives", snlKey, linkKey));
+        if (!sld) throw Gear::LoadError(Gear::format("%08X: its .sld %08X isn't in the archives", snlKey, linkKey));
         link = std::make_shared<const SnlLink>(SnlLink::parse(res::Resource(std::move(*sld))));
     }
 
@@ -274,7 +274,7 @@ void SnlModifier::allInstanceSetPosition() {
         if (id) s->setPosition(id, position_);
 }
 
-void SnlModifier::soundPositionSet(const core::Vec3& position) {
+void SnlModifier::soundPositionSet(const Gear::Vec3& position) {
     // 0x762DC0
     position_ = position;
     allInstanceSetPosition();

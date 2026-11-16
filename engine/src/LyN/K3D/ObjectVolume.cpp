@@ -12,10 +12,10 @@
 
 namespace k3d {
 
-void ObjectVolume::box(core::Vec3& lo, core::Vec3& hi) const {
+void ObjectVolume::box(Gear::Vec3& lo, Gear::Vec3& hi) const {
     if (kind == Kind::Sphere) {
-        lo = center - core::Vec3{half.x, half.x, half.x};
-        hi = center + core::Vec3{half.x, half.x, half.x};
+        lo = center - Gear::Vec3{half.x, half.x, half.x};
+        hi = center + Gear::Vec3{half.x, half.x, half.x};
     } else if (kind == Kind::Cone) {  // the cone's box about +Y (see coneBox)
         const f32 r = far * std::sin(angle);
         lo = {-r, 0, -r};
@@ -38,7 +38,7 @@ void ObjectVolume::add(const ObjectVolume& v) {
         return;
     }
 
-    core::Vec3 lo, hi, vlo, vhi;
+    Gear::Vec3 lo, hi, vlo, vhi;
     box(lo, hi);
     v.box(vlo, vhi);
     lo = {std::min(lo.x, vlo.x), std::min(lo.y, vlo.y), std::min(lo.z, vlo.z)};
@@ -49,18 +49,18 @@ void ObjectVolume::add(const ObjectVolume& v) {
     merged = true;
 }
 
-WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) {
-    axis = core::normalize(axis);
+WorldBox coneBox(Gear::Vec3 apex, Gear::Vec3 axis, f32 length, f32 angle) {
+    axis = Gear::normalize(axis);
     const f32 r1 = length * std::sin(angle), d1 = length * std::cos(angle);
     const f32 r2 = angle <= 1e-7f ? 0.0f : r1 - (length - d1) / std::tan(angle);
-    const core::Vec3 span{std::sqrt(std::max(0.0f, 1.0f - axis.x * axis.x)),
+    const Gear::Vec3 span{std::sqrt(std::max(0.0f, 1.0f - axis.x * axis.x)),
                           std::sqrt(std::max(0.0f, 1.0f - axis.y * axis.y)),
                           std::sqrt(std::max(0.0f, 1.0f - axis.z * axis.z))};
-    core::Vec3 lo = apex, hi = apex;
+    Gear::Vec3 lo = apex, hi = apex;
     const std::pair<f32, f32> discs[2] = {{d1, r1}, {length, r2}};
 
     for (auto [d, r] : discs) {
-        const core::Vec3 c = apex + axis * d;
+        const Gear::Vec3 c = apex + axis * d;
         lo = {std::min(lo.x, c.x - span.x * r), std::min(lo.y, c.y - span.y * r), std::min(lo.z, c.z - span.z * r)};
         hi = {std::max(hi.x, c.x + span.x * r), std::max(hi.y, c.y + span.y * r), std::max(hi.z, c.z + span.z * r)};
     }
@@ -68,25 +68,25 @@ WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) {
     return {(lo + hi) * 0.5f, (hi - lo) * 0.5f};
 }
 
-core::Vec3 volumeCenter(const ObjectVolume& v, const core::Mat4& m) {
+Gear::Vec3 volumeCenter(const ObjectVolume& v, const Gear::Mat4& m) {
     if (v.kind == ObjectVolume::Kind::Cone)
-        return core::Vec3{m.m[12], m.m[13], m.m[14]} + core::Vec3{m.m[4], m.m[5], m.m[6]} * (v.far * 0.5f);
+        return Gear::Vec3{m.m[12], m.m[13], m.m[14]} + Gear::Vec3{m.m[4], m.m[5], m.m[6]} * (v.far * 0.5f);
     return m.transformPoint(v.center);
 }
 
-WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m) {
+WorldBox worldBox(const ObjectVolume& v, const Gear::Mat4& m) {
     if (v.kind == ObjectVolume::Kind::Cone)
         return coneBox({m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]}, v.far, v.angle);
-    const core::Vec3 c = m.transformPoint(v.center);
+    const Gear::Vec3 c = m.transformPoint(v.center);
     if (v.kind == ObjectVolume::Kind::Sphere) return {c, {v.half.x, v.half.x, v.half.x}, v.half.x};
-    const core::Vec3 h = v.half;
+    const Gear::Vec3 h = v.half;
     WorldBox b{c,
                {std::fabs(m.at(0, 0)) * h.x + std::fabs(m.at(0, 1)) * h.y + std::fabs(m.at(0, 2)) * h.z,
                 std::fabs(m.at(1, 0)) * h.x + std::fabs(m.at(1, 1)) * h.y + std::fabs(m.at(1, 2)) * h.z,
                 std::fabs(m.at(2, 0)) * h.x + std::fabs(m.at(2, 1)) * h.y + std::fabs(m.at(2, 2)) * h.z}};
 
-    b.axes = {core::Vec3{m.m[0], m.m[1], m.m[2]} * h.x, core::Vec3{m.m[4], m.m[5], m.m[6]} * h.y,
-              core::Vec3{m.m[8], m.m[9], m.m[10]} * h.z};
+    b.axes = {Gear::Vec3{m.m[0], m.m[1], m.m[2]} * h.x, Gear::Vec3{m.m[4], m.m[5], m.m[6]} * h.y,
+              Gear::Vec3{m.m[8], m.m[9], m.m[10]} * h.z};
     b.oriented = true;
     return b;
 }
@@ -135,8 +135,8 @@ ObjectVolume volumeObjectAsMade() {
 
 ObjectVolume lensFlareVolume(const LensFlare& flare) {
     // 0x8342A0 (version above 4): the render instance's volume box (0xB6ECF0, min +0x10, max +0x20)
-    const core::Vec3 lo{flare.boxMin[0], flare.boxMin[1], flare.boxMin[2]};
-    const core::Vec3 hi{flare.boxMax[0], flare.boxMax[1], flare.boxMax[2]};
+    const Gear::Vec3 lo{flare.boxMin[0], flare.boxMin[1], flare.boxMin[2]};
+    const Gear::Vec3 hi{flare.boxMax[0], flare.boxMax[1], flare.boxMax[2]};
     ObjectVolume v;
 
     v.kind = ObjectVolume::Kind::Box;
@@ -157,7 +157,7 @@ ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool prepared) {
             ObjectVolume v;
             v.kind = mv.sphere ? ObjectVolume::Kind::Sphere : ObjectVolume::Kind::Box;
             v.center = mv.center;
-            v.half = mv.sphere ? core::Vec3{mv.radius, mv.radius, mv.radius} : mv.half;
+            v.half = mv.sphere ? Gear::Vec3{mv.radius, mv.radius, mv.radius} : mv.half;
             volume.add(v);
         } else if (ref.role == obj::kComponentLight) {
             if (auto light = assets.light(ref.key)) {
@@ -194,9 +194,9 @@ ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool prepared) {
 }
 
 SectorPlacement placeObject(const SectorSystem& sectors, const ObjectVolume& volume, u32 controlFlags, u8 sectoMask,
-                            const std::vector<u16>& exceptions, const core::Mat4& world) {
+                            const std::vector<u16>& exceptions, const Gear::Mat4& world) {
     SectorPlacement p;
-    const core::Vec3 position{world.m[12], world.m[13], world.m[14]};
+    const Gear::Vec3 position{world.m[12], world.m[13], world.m[14]};
     p.point = position;
     if (sectors.empty() && exceptions.empty()) return p;
     p.infinite = volume.kind == ObjectVolume::Kind::Infinite;

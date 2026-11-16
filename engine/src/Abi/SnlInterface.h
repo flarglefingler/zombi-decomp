@@ -24,7 +24,7 @@ public:
     virtual i32 statusGet(MDF* snl) = 0;
 
     // vt+0x18 (0x6E5980 -> 0x762DC0, SNL::SetSoundPosition): the position its sounds play at
-    virtual void posSet(MDF* snl, const core::Vec3* position) = 0;
+    virtual void posSet(MDF* snl, const Gear::Vec3* position) = 0;
 
 protected:
     ~Interface() = default;

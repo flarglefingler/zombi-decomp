@@ -54,7 +54,7 @@ public:
     void remove();
 
     // 0x1014C120: placed by a door: the position and the sight (+0xE8, +0xF4; +0x100 set), rebuilt
-    void placeSet(core::Vec3 position, core::Vec3 sight);
+    void placeSet(Gear::Vec3 position, Gear::Vec3 sight);
 
     // 0x1014BA20: m_NavLink_Type (+0x30), rebuilt on a change
     void typeSet(i32 type);
@@ -81,10 +81,10 @@ public:
     u64 clientId() const { return clientId_; }
 
     // The descriptor's ends (+0x7C, +0xA4) as the last build placed them
-    core::Vec3 end(int i) const { return desc_.extremities[i & 1].position; }
+    Gear::Vec3 end(int i) const { return desc_.extremities[i & 1].position; }
 
     // 0x1014C3D0: the NET node objects between a start and destination on opposite ends.
-    std::vector<OBJ*> nodePath(core::Vec3 start, core::Vec3 destination) const;
+    std::vector<OBJ*> nodePath(Gear::Vec3 start, Gear::Vec3 destination) const;
 
     // vt+0x60 (0x1014C6A0): the navigation's link enabled or not (Exec_NavLinkEnable); false without one
     bool linkEnableSet(bool on);
@@ -116,7 +116,7 @@ private:
     MDF* net_ = nullptr;    // +0x58: the object's NET (class 5)
     std::vector<i32> netEndRanks_[2];  // +0xCC / +0xDC
     navigation::LinkDescriptor desc_;  // +0x60
-    core::Vec3 placedPosition_, placedSight_;  // +0xE8, +0xF4
+    Gear::Vec3 placedPosition_, placedSight_;  // +0xE8, +0xF4
     bool placed_ = false;      // +0x100
     u16 flags_ = 0;            // +0x102
     OBJRef* crosser_ = nullptr;  // +0x104: the crossing object's reference (weak handle)

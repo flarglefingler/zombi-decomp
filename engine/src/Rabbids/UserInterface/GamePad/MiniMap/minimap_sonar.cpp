@@ -154,7 +154,7 @@ void MiniMap::sonarUpdate(f32 dt) {
             bool draw = true;
             if (const ScannerPickable* p = instanceOf<ScannerPickable>(obj); p && p->scanDone()) draw = false;
             if (state_ & 0x80000) {
-                core::Vec3 at{};
+                Gear::Vec3 at{};
                 if (draw) {
                     // "/jxcyc//F8//A%02X" with the alpha (1 − its fade) × 256, then grey (//C00888888/C) out of
                     // the radius or blue (//C000000FF/C) in it: font 8's 'C' centred at its place in view 1
@@ -174,7 +174,7 @@ void MiniMap::sonarUpdate(f32 dt) {
             }
         }
 
-        const core::Vec3 cam = object->posGet();  // vt+0x18
+        const Gear::Vec3 cam = object->posGet();  // vt+0x18
         const f32 cx = cam.x - d.position.x, cy = cam.y - d.position.y;
         const f32 dist2 = cy * cy + cx * cx;
 

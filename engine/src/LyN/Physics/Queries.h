@@ -42,8 +42,8 @@ public:
     Entity* entityGet(MDF* motion) override;
 
     // vt+0x5C / +0x70: a point-to-point joint between two MOTION bodies (motion::Joint), its release
-    Joint* pointToPointCreate(const char* name, Body* a, Body* b, const core::Vec3* anchorA,
-                              const core::Vec3* anchorB) override;
+    Joint* pointToPointCreate(const char* name, Body* a, Body* b, const Gear::Vec3* anchorA,
+                              const Gear::Vec3* anchorB) override;
     void jointRelease(Joint* joint) override;
     Result* castRayWorld(i32 context, World* world, Ray* ray, i32 maxHits, QueryParams* params) override;
     Result* castSphereSweepWorld(i32 context, World* world, SphereSweep* sweep, i32 maxHits,
@@ -78,10 +78,10 @@ public:
     u32 ragdollMaxCountGet() const override;
 
     // vt+0x108 (0x643050): the ballistic solve
-    bool ballisticVelocityGet(f32 speed, core::Vec3 from, core::Vec3 to, f32 gravity, core::Vec3* out) const override;
+    bool ballisticVelocityGet(f32 speed, Gear::Vec3 from, Gear::Vec3 to, f32 gravity, Gear::Vec3* out) const override;
 
     // The world's vt+0x2C, +0xC and +0x10: its gravity and the disabled pairs (motion::PhysicsWorld)
-    void worldGravityGet(World* world, core::Vec3* out) override;
+    void worldGravityGet(World* world, Gear::Vec3* out) override;
     void worldCollisionsOff(World* world, Entity* a, Entity* b, bool flag) override;
     void worldBodyCollisionsOff(World* world, Body* a, Entity* b, bool flag) override;
 

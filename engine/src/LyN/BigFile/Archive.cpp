@@ -25,11 +25,11 @@ Archive::Archive(std::filesystem::path path) : id_(nextArchiveId++), path_(std::
     const OpenFile& f = *file;
     std::vector<u8> header = f.read(0, 0x70);
 
-    if (std::memcmp(header.data(), "ABE\0", 4) != 0) throw core::LoadError(path_.string() + ": bad magic");
+    if (std::memcmp(header.data(), "ABE\0", 4) != 0) throw Gear::LoadError(path_.string() + ": bad magic");
 
-    u64 filesOff = core::readU64(&header[0x28]);
-    u64 chunksOff = core::readU64(&header[0x38]);
-    u32 fileCount = core::readU32(&header[0x40]);
+    u64 filesOff = Gear::readU64(&header[0x28]);
+    u64 chunksOff = Gear::readU64(&header[0x38]);
+    u32 fileCount = Gear::readU32(&header[0x40]);
 
     std::vector<u8> table = f.read(filesOff + 16, size_t(fileCount) * (24 + 0x60));
     entries_.resize(fileCount);
@@ -38,9 +38,9 @@ Archive::Archive(std::filesystem::path path) : id_(nextArchiveId++), path_(std::
         const u8* name = &table[size_t(fileCount) * 24 + size_t(i) * 0x60];
         Entry& e = entries_[i];
 
-        e.offset = core::readU64(row);
-        e.size = core::readU64(row + 8);
-        e.key = core::readU32(row + 16);
+        e.offset = Gear::readU64(row);
+        e.size = Gear::readU64(row + 8);
+        e.key = Gear::readU32(row + 16);
         e.name.assign(reinterpret_cast<const char*>(name), strnlen(reinterpret_cast<const char*>(name), 0x40));
     }
 
@@ -49,30 +49,30 @@ Archive::Archive(std::filesystem::path path) : id_(nextArchiveId++), path_(std::
     // as the archive's chunk count (+0x54) leaves. One block in 513 archives, two in 18 (their
     // second block maps the files the first doesn't: the .nav of four Safe House and Ravens Flat
     // mission worlds among them).
-    const u32 blocks = core::readU32(&header[0x20]);
-    const u32 chunkCount = core::readU32(&header[0x54]);
+    const u32 blocks = Gear::readU32(&header[0x20]);
+    const u32 chunkCount = Gear::readU32(&header[0x54]);
     u64 blockOff = chunksOff;
     u32 taken = 0;
 
     for (u32 b = 0; b < blocks; b++) {
         std::vector<u8> blockHeader = f.read(blockOff, 16);
-        const u32 rows = core::readU32(blockHeader.data());
+        const u32 rows = Gear::readU32(blockHeader.data());
         std::vector<u8> chunkTable = f.read(blockOff + 16, size_t(rows) * 32);
         const u32 use = std::min(rows, chunkCount - std::min(chunkCount, taken));
 
         for (u32 i = 0; i < use; i++) {
             const u8* row = &chunkTable[size_t(i) * 32];
             Chunk c;
-            c.unpackedOffset = core::readU64(row);
-            c.fileOffset = core::readU64(row + 8);
-            c.size = core::readU32(row + 24);
-            c.packedSize = core::readU32(row + 28);
+            c.unpackedOffset = Gear::readU64(row);
+            c.fileOffset = Gear::readU64(row + 8);
+            c.size = Gear::readU32(row + 24);
+            c.packedSize = Gear::readU32(row + 28);
             if (c.size == kUnusedChunkRow) continue;
             chunks_.push_back(c);
         }
 
         taken += use;
-        blockOff = core::readU64(blockHeader.data() + 8);
+        blockOff = Gear::readU64(blockHeader.data() + 8);
     }
 
     std::sort(chunks_.begin(), chunks_.end(),
@@ -90,7 +90,7 @@ std::function<std::shared_ptr<const std::vector<u8>>()> Archive::chunkDecoder(co
         long n = lzo1xDecompress(packed.data(), packed.size(), data->data(), data->size());
 
         if (n != long(chunk.size)) {
-            throw core::LoadError(core::format("%s: bad LZO chunk at 0x%llx", path.filename().c_str(),
+            throw Gear::LoadError(Gear::format("%s: bad LZO chunk at 0x%llx", path.filename().c_str(),
                                                (unsigned long long)chunk.fileOffset));
         }
 
@@ -126,8 +126,8 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
     }
 
     if (covered != end) {
-        throw core::LoadError(
-            core::format("%s: %s not mapped by the chunk table", path_.filename().c_str(), entry.name.c_str()));
+        throw Gear::LoadError(
+            Gear::format("%s: %s not mapped by the chunk table", path_.filename().c_str(), entry.name.c_str()));
     }
 
     // A file over several chunks has them decoded side by side on the cache's workers
@@ -160,7 +160,7 @@ Library::Library(const std::filesystem::path& dataDir) {
     for (const auto& p : paths) {
         try {
             archives_.push_back(std::make_unique<Archive>(p));
-        } catch (const core::LoadError& e) {
+        } catch (const Gear::LoadError& e) {
             LOG_WARN("skipping archive: %s", e.what());
         }
     }
@@ -185,12 +185,12 @@ std::optional<std::vector<u8>> Library::read(u32 key) const {
     if (!loc) return std::nullopt;
     try {
         return loc->archive->read(*loc->entry);
-    } catch (const core::LoadError&) {
+    } catch (const Gear::LoadError&) {
         auto [begin, end] = otherCopies_.equal_range(key);
         for (auto it = begin; it != end; ++it) {
             try {
                 return it->second.archive->read(*it->second.entry);
-            } catch (const core::LoadError&) {}
+            } catch (const Gear::LoadError&) {}
         }
 
         throw;

@@ -82,7 +82,7 @@ public:
 
     // 0x10273050: the bone `hash`'s own transform in the kit action's item at `time`
     // (ACT_ActionItemBonePosGet on the kit, +0xE4; the action as given, not resolved)
-    void actionBone(u32 hash, i32 action, i32 item, f32 time, core::Mat4& out) const;
+    void actionBone(u32 hash, i32 action, i32 item, f32 time, Gear::Mat4& out) const;
 
     // 0x10272F90: the kit has the action (with `withItems`, and items); true without a kit
     bool hasAction(i32 action, bool withItems) const;
@@ -141,15 +141,15 @@ public:
 
     // +0xC0: the move the steering's error correction made this frame (0x1027F6C0), which the
     // actor's follow takes off (0x1025B140)
-    void steeringCorrectionSet(core::Vec3 move) { steeringCorrection_ = move; }
-    core::Vec3 steeringCorrection() const { return steeringCorrection_; }
+    void steeringCorrectionSet(Gear::Vec3 move) { steeringCorrection_ = move; }
+    Gear::Vec3 steeringCorrection() const { return steeringCorrection_; }
 
     // +0xD4: the sight the interactions' walk-in (0x101049C0) last gave the player's puppet once it
     // stood at its point; the constructor (0x102708B0) and the reset (0x10276570) zero it. [I] No
     // reader of the word turned up in the DLL (a scan of every use of the displacement), so it is
     // kept, not used (docs/deviations.md T330).
-    void keptSightSet(core::Vec3 sight) { keptSight_ = sight; }
-    core::Vec3 keptSight() const { return keptSight_; }
+    void keptSightSet(Gear::Vec3 sight) { keptSight_ = sight; }
+    Gear::Vec3 keptSight() const { return keptSight_; }
 
     // vt+0x118: the custom flags the steering reads (the Puppet's 0x10271EC0, the current item's;
     // BunnyPuppet's 0x10086540 adds 0x16000 with a command)
@@ -157,7 +157,7 @@ public:
 
     // vt+0x11C: the magic box's move this frame in the world's axes (the Puppet's 0x10271FE0;
     // BunnyPuppet's 0x10086590 takes the compass rose's with a command)
-    virtual core::Vec3 mbMove() { return actions_.mbMove(object); }
+    virtual Gear::Vec3 mbMove() { return actions_.mbMove(object); }
 
     // vt+0xD8: placed by a target block (the first-person puppet's 0x1007A850, rabbids/
     // Player/HumanPuppetFPS/HumanPuppetFPS.h; BaseEnemy_Puppet's 0x100D0360), Puppet 0x10275080's part first (placeObject)
@@ -177,11 +177,11 @@ public:
 
     // vt+0xFC: the look direction (the first-person puppet's 0x10076670: the view's; BaseEnemy_Puppet's
     // 0x100CF040: its head's horizontal sight)
-    virtual core::Vec3 look() = 0;
+    virtual Gear::Vec3 look() = 0;
 
     // vt+0xB0: its velocity (BunnyPuppet's 0x1008D710: the steering's measured one). [I] The other
     // puppets' aren't mirrored: zero.
-    virtual core::Vec3 steeringVelocity() const { return {}; }
+    virtual Gear::Vec3 steeringVelocity() const { return {}; }
 
     // +0x1F0: what 0x10272BF0 answers for a puppet without a playable actor, set by the path
     // following (0x100A7970: whether its link action is over, 0 when it stops)
@@ -240,7 +240,7 @@ public:
 
     // 0x10273E30: a bone's world matrix (SKL_GlobalGet on the skeleton) when the skeleton has it, else
     // the object's matrix (its vt+0x3C)
-    void boneMatrixGet(u32 bone, core::Mat4* m) const;
+    void boneMatrixGet(u32 bone, Gear::Mat4* m) const;
 
     // An object the DYN doesn't collide with (0x10272350: DYN_UnColAdd, kept in +0x254) / again
     // (0x102724B0)
@@ -258,21 +258,21 @@ public:
 
     // 0x10273E90: a bone's owner matrix when the skeleton has it, else identity (the ladder's
     // SnapBox1, 0x9BD6CFAB)
-    core::Mat4 boneOrIdentity(u32 hash) const;
+    Gear::Mat4 boneOrIdentity(u32 hash) const;
 
     // 0x10272150: `o` linked to the bone of its table (TBL_LinkCreate), at `offset` from it when
     // given (TBL_LinkOffsetSet); the link's serial, -1 without a table (the backpack's bag, the hammer)
-    i32 boneLink(OBJ* o, u32 bone, const core::Mat4* offset);
+    i32 boneLink(OBJ* o, u32 bone, const Gear::Mat4* offset);
 
     // 0x102722D0: the link undone when the table still has it (TBL_LinkExists, TBL_LinkDestroy), -1
     void boneUnlink(i32& link);
 
     // --- The object ---
-    core::Mat4 matrix() const;
-    core::Vec3 position() const { return object->posGet(); }
-    core::Vec3 sight() const;
-    core::Vec3 right() const;
-    core::Vec3 up() const;
+    Gear::Mat4 matrix() const;
+    Gear::Vec3 position() const { return object->posGet(); }
+    Gear::Vec3 sight() const;
+    Gear::Vec3 right() const;
+    Gear::Vec3 up() const;
 
     // --- The ground timer (+0x234) ---
     // vt+0x160 (0x10272690): 0.1 s while the DYN reports ground, counting down to 0 otherwise
@@ -284,7 +284,7 @@ public:
 
     // 0x10272740: on the ground (the timer above 0), with the last ground report's triangle normal
     // and speed (+0x238, +0x244); the outputs untouched otherwise
-    bool groundContact(core::Vec3& normal, core::Vec3& speed) const {
+    bool groundContact(Gear::Vec3& normal, Gear::Vec3& speed) const {
         if (!(groundTimer_ > 0.0f)) return false;
         normal = groundNormal_;
         speed = groundSpeed_;
@@ -292,7 +292,7 @@ public:
     }
 
     // 0x102727A0: first wall report, followed by the ground report at the caller.
-    bool wallContact(core::Vec3& normal, core::Vec3& speed) const;
+    bool wallContact(Gear::Vec3& normal, Gear::Vec3& speed) const;
 
     // 0x10272BA0: airborne reaction permitted outside climbs and protected actions.
     bool canFall() const;
@@ -349,7 +349,7 @@ public:
     // object) or, with a bone, linked to the puppet's table on the bone with the matrix's offset from
     // it; applied and rendered, its MOTION bodies activated. Its reference (OBJ_ObjRefGet), null
     // when the template doesn't resolve. docs/gameplay/gore.md 2.3.
-    OBJRef* effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix, bool canBeDestroyed);
+    OBJRef* effectSpawn(u32 templateKey, u32 bone, const Gear::Mat4* matrix, bool canBeDestroyed);
 
     // 0x10272820: an effect's reference let go: an SFX_ParticuleAutoDestroy object told it can be
     // destroyed and its particle systems stopped (0x1011FDF0(1, 1)), any other object destroyed
@@ -374,7 +374,7 @@ public:
     // 0x10274760: the surface under `position` (GMatManager's ground ray from 0.3 m up, or the
     // water's), kept (+0x1F4) and set as the Material switch of the item's play; the rain's wet
     // add. `position` becomes the hit's.
-    void surfaceSoundPlay(i32 item, core::Vec3& position, i32 kitRank);
+    void surfaceSoundPlay(i32 item, Gear::Vec3& position, i32 kitRank);
     i32 lastMaterial() const { return lastMaterial_; }  // +0x1F4: the footsteps' last surface
 
     // +0x1B4: its own list (the voices some behaviours play through the actor)
@@ -464,7 +464,7 @@ public:
     // 0x10276160(out, body, up, down, side): the sight the lying body `body` gives (its pose by
     // 0x10276320 picking its matrix's row: 1, 2 Y; 3 X; 4, 5, 6 −X; else (1, 0, 0)), made
     // horizontal and unit; (1, 0, 0) without the body
-    core::Vec3 ragdollSight(u32 body, f32 up, f32 down, f32 side) const;
+    Gear::Vec3 ragdollSight(u32 body, f32 up, f32 down, f32 side) const;
 
     // 0x10276080: when allowed, an effector command to the ragdoll (the object's MOTION component of
     // index 1, physics::Interface vt+0x2C -> the entity's vt+0x48) with a value (a list 3000
@@ -560,8 +560,8 @@ protected:
 
     Entity* actor_ = nullptr;       // +0xBC
     SteeringTarget target_;         // +0x68 (vt+0x110)
-    core::Vec3 steeringCorrection_;  // +0xC0
-    core::Vec3 keptSight_;           // +0xD4
+    Gear::Vec3 steeringCorrection_;  // +0xC0
+    Gear::Vec3 keptSight_;           // +0xD4
     PuppetActions actions_;         // +0xE4 (the action kit)..+0x21C
 
     // The category (+0x130) and its parents (+0x134, 8-byte entries, the parent first)
@@ -594,8 +594,8 @@ protected:
 
     // State
     f32 groundTimer_ = 0;   // +0x234: 0.1 s while the DYN reports ground, then counts down (0x10272690)
-    core::Vec3 groundNormal_;  // +0x238: the ground report's triangle normal (DYN_ReportGetV field 1)
-    core::Vec3 groundSpeed_;   // +0x244: its speed (field 4)
+    Gear::Vec3 groundNormal_;  // +0x238: the ground report's triangle normal (DYN_ReportGetV field 1)
+    Gear::Vec3 groundSpeed_;   // +0x244: its speed (field 4)
     f32 speed_ = 0;         // +0x264: the steering's measured speed, for the animation weights
     f32 yawSpeed_ = 0;      // +0x268
     f32 pitchSpeed_ = 0;    // +0x26C

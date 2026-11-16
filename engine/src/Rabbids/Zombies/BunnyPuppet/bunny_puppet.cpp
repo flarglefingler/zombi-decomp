@@ -151,13 +151,13 @@ void BunnyPuppet::movementStep(f32 dt) {
 
     // The soft collision's push (0x10012C60: its zone applies), bit 4 (the other zombies) excluded
     // while the command's root-motion blend (+0xAC, the target's +0x44) is positive
-    core::Vec3 push{};
+    Gear::Vec3 push{};
     if (softCol_.applied()) {
         if (target_.blend <= 0.0f)
             softCol_.excludedSet(0, 4);
         else
             softCol_.excludedSet(4, 0);
-        const core::Vec3 p = softCol_.compute(1.0f);  // 0x10012D00
+        const Gear::Vec3 p = softCol_.compute(1.0f);  // 0x10012D00
         const f32 m = maxSpeed();                      // vt+0xA4
         push = {p.x * m, p.y * m, p.z * m};
     }
@@ -165,7 +165,7 @@ void BunnyPuppet::movementStep(f32 dt) {
     // The obstacle avoidance while the DYN's feet sphere is on (DYN_ZDMFlagsGet bit 2)
     f32 avoid = 0.0f;
     if ((ai.DYN_ZDMFlagsGet(dyn_, 0) & 2) == 0) {
-        const core::Vec3 pos = object->posGet();
+        const Gear::Vec3 pos = object->posGet();
         const f32 dx = target_.pos.x - pos.x, dy = target_.pos.y - pos.y, dz = target_.pos.z - pos.z;
         const f32 distance = std::sqrt(dy * dy + dx * dx + dz * dz);
 
@@ -193,9 +193,9 @@ void BunnyPuppet::movementStep(f32 dt) {
     if (actor && 0.0f < actor->health()) {
         standRoom_ = !effects_.legCut();
         ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
-        core::Vec3 p = object->posGet();
+        Gear::Vec3 p = object->posGet();
         if (standRoom_) {
-            const core::Vec3 sight = object->sightGet();
+            const Gear::Vec3 sight = object->sightGet();
             p = {sight.x * shouldCrawlFactor_ + p.x, sight.y * shouldCrawlFactor_ + p.y,
                  sight.z * shouldCrawlFactor_ + p.z};
         }
@@ -221,7 +221,7 @@ u32 BunnyPuppet::customFlags() const {
     return bits;
 }
 
-core::Vec3 BunnyPuppet::mbMove() {
+Gear::Vec3 BunnyPuppet::mbMove() {
     // 0x10086590
     if (hasCommand()) return compassRose_.mbMove();  // 0x1026CC30
     return actions_.mbMove(object);                  // 0x10271FE0
@@ -276,17 +276,17 @@ void BunnyPuppet::ropeFollow() {
     // and turned as the neck (SKL_GlobalRotationGet / Set)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     constexpr i64 kNeck = i64(i32(0x8023796Du)), kRopeEnd = i64(i32(0xB09596B9u));
-    core::Vec3 neck{};
+    Gear::Vec3 neck{};
 
     ai.SKL_GlobalTranslationGet(skeleton(), kNeck, &neck);
-    const core::Vec3 r = rope_->posGet();  // vt+0x18
-    const core::Vec3 up{r.x - neck.x, r.y - neck.y, r.z - neck.z};
-    core::Vec3 sight{};
+    const Gear::Vec3 r = rope_->posGet();  // vt+0x18
+    const Gear::Vec3 up{r.x - neck.x, r.y - neck.y, r.z - neck.z};
+    Gear::Vec3 sight{};
 
     ai.OBJ_SightGet(rope_, &sight);
     ai.OBJ_BankingSet(rope_, &up, &sight);
     ai.SKL_GlobalTranslationSet(ropeSkeleton_, kRopeEnd, &neck);
-    core::Mat4 rot;
+    Gear::Mat4 rot;
     ai.SKL_GlobalRotationGet(skeleton(), kNeck, &rot);
     ai.SKL_GlobalRotationSet(ropeSkeleton_, kRopeEnd, &rot);
 }

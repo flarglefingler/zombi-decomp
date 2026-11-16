@@ -19,7 +19,7 @@ using namespace rabbids;
 
 namespace {
 
-core::Vec3 axis(const core::Mat4& m, int c) { return {m.at(0, c), m.at(1, c), m.at(2, c)}; }
+Gear::Vec3 axis(const Gear::Mat4& m, int c) { return {m.at(0, c), m.at(1, c), m.at(2, c)}; }
 
 }  // namespace
 
@@ -104,11 +104,11 @@ i32 teleport(ai::Model*, const reflx::MethodParams* p) {
     OBJ* target = paramObject(*v, "m_target");
     OBJ* dest = paramObject(*v, "m_dest");
     if (target && dest) {
-        core::Vec3 at = dest->posGet();
+        Gear::Vec3 at = dest->posGet();
         const f32 maxSpeed = v->f32Field("m_MaxSpeed").value_or(0.0f);
         if (0.0f < maxSpeed) {
-            const core::Vec3 from = target->posGet();
-            core::Vec3 d = at - from;
+            const Gear::Vec3 from = target->posGet();
+            Gear::Vec3 d = at - from;
             const f32 step = g_AIFunctionTable->TIME_GetDT() * maxSpeed;
             const f32 len = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
 
@@ -133,9 +133,9 @@ i32 teleportSight(ai::Model*, const reflx::MethodParams* p) {
     OBJ* target = paramObject(*v, "m_target");
     OBJ* dest = paramObject(*v, "m_dest");
     if (!target || !dest) return 1;
-    const core::Vec3 at = dest->posGet();
+    const Gear::Vec3 at = dest->posGet();
     target->posSet(&at);
-    const core::Vec3 sight = dest->sightGet(), banking = dest->bankingGet();
+    const Gear::Vec3 sight = dest->sightGet(), banking = dest->bankingGet();
     target->sightBankingSet(&sight, &banking);
 
     return 1;
@@ -157,24 +157,24 @@ i32 teleporter(ai::Model*, const reflx::MethodParams* p) {
     OBJ* dest = dests.empty() ? nullptr : dests[0];
 
     if (!dest) return 1;  // ([I] the original reads a null destination unchecked)
-    const core::Vec3 d0 = dest->posGet();
-    core::Vec3 at{d0.x + 0.0f * 0.01f, d0.y + 0.0f * 0.01f, d0.z + 1.0f * 0.01f};
+    const Gear::Vec3 d0 = dest->posGet();
+    Gear::Vec3 at{d0.x + 0.0f * 0.01f, d0.y + 0.0f * 0.01f, d0.z + 1.0f * 0.01f};
     const f32 maxSpeed = v->f32Field("m_MaxSpeed").value_or(0.0f);
 
     if (0.0f < maxSpeed) {
-        const core::Vec3 from = actor->object->posGet();
-        core::Vec3 d = at - from;
+        const Gear::Vec3 from = actor->object->posGet();
+        Gear::Vec3 d = at - from;
         const f32 step = g_AIFunctionTable->TIME_GetDT() * maxSpeed;
         const f32 len2 = d.x * d.x + d.y * d.y + d.z * d.z;
 
         if (step * step < len2) {
             const f32 len = std::sqrt(len2);
-            const core::Vec3 n = len != 0.0f ? d * (1.0f / len) : core::Vec3{};
+            const Gear::Vec3 n = len != 0.0f ? d * (1.0f / len) : Gear::Vec3{};
             at = from + n * step;
         }
     }
 
-    core::Mat4 m;
+    Gear::Mat4 m;
     (v->boolField("m_WithOrientation").value_or(false) ? dest : actor->object)->matrixGetM44(&m);
     actor->placeAt(at, axis(m, 1), axis(m, 2), true, v->boolField("m_ZeroSpeed").value_or(false), true, true);
     return 1;
@@ -193,18 +193,18 @@ i32 duplicateObj(ai::Model*, const reflx::MethodParams* p) {
     made = nullptr;
     OBJ* where = paramObject(*v, "m_where");
     if (where) {
-        const core::Vec3 off = v->vec3Field("m_offset").value_or(core::Vec3{});
-        core::Mat4 m;
+        const Gear::Vec3 off = v->vec3Field("m_offset").value_or(Gear::Vec3{});
+        Gear::Mat4 m;
         where->matrixGetM44(&m);
-        const core::Vec3 x = axis(m, 0), y = axis(m, 1), z = axis(m, 2), w = where->posGet();
-        core::Vec3 at{x.x * off.x + y.x * off.y + z.x * off.z, x.y * off.x + y.y * off.y + z.y * off.z,
+        const Gear::Vec3 x = axis(m, 0), y = axis(m, 1), z = axis(m, 2), w = where->posGet();
+        Gear::Vec3 at{x.x * off.x + y.x * off.y + z.x * off.z, x.y * off.x + y.y * off.y + z.y * off.z,
                       x.z * off.x + y.z * off.y + z.z * off.z};
 
         at = at + w;
         OBJ* dup = paramObject(*v, "m_dup");
         made = dup ? g_AIFunctionTable->OBJ_DuplicatePosSet(dup, &at) : nullptr;
         if (made) {
-            const core::Vec3 banking = where->bankingGet(), sight = where->sightGet();
+            const Gear::Vec3 banking = where->bankingGet(), sight = where->sightGet();
             made->bankingSightSet(&banking, &sight);  // vt+0x38
             const bool on = v->i32Field("m_how").value_or(0) != 0;
             g_AIFunctionTable->OBJ_ControlRenderSet(made, on ? 1 : 0);

@@ -19,17 +19,17 @@ Skeleton Skeleton::load(const res::Resource& resource) {
         f32 m[16];
         for (f32& v : m) v = r.readF32();
         Bone b;
-        b.local = core::Mat4::fromRowAxes(m, {m[12], m[13], m[14]});
+        b.local = Gear::Mat4::fromRowAxes(m, {m[12], m[13], m[14]});
         b.parent = i32(r.readU32());
         r.skip(2 + 2 + 2);
         b.hash = r.readU32();
         r.skip(2);
         const u32 nameLength = r.readU32();
         const u32 nameSize = r.readU32();
-        if (nameLength > nameSize) throw core::LoadError(".skn: bad bone name");
+        if (nameLength > nameSize) throw Gear::LoadError(".skn: bad bone name");
         b.name = r.readFixedString(nameSize);
         if (b.parent >= i32(i))
-            throw core::LoadError(core::format(".skn: bone %u's parent %d comes after it", i, b.parent));
+            throw Gear::LoadError(Gear::format(".skn: bone %u's parent %d comes after it", i, b.parent));
         s.parents_.push_back(b.parent);
         s.bones_.push_back(std::move(b));
     }
@@ -38,7 +38,7 @@ Skeleton Skeleton::load(const res::Resource& resource) {
     // (skn+0x18: a root's local copied, 0x476350; else local x the parent's, 0x4B0EE0) and its
     // inverse (0x4B0A90) pushed onto skn+0x38. Computed here, before the rest is read: they
     // depend on the bones alone.
-    std::vector<core::Mat4> global(count);
+    std::vector<Gear::Mat4> global(count);
     s.invBind_.reserve(count);
     for (u32 i = 0; i < count; i++) {
         const i32 p = s.parents_[i];

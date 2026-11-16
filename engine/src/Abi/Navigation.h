@@ -32,10 +32,10 @@ public:
     // false (0x1000B910), so its entries are never applied (docs/known-bugs.md #44).
     virtual bool costFilterWanted() const { return false; }
 
-    core::Vec3 start;                 // +4
-    core::Vec3 startUp{0, 0, 1};      // +0x10
-    core::Vec3 dest;                  // +0x1C
-    core::Vec3 destUp{0, 0, 1};       // +0x28
+    Gear::Vec3 start;                 // +4
+    Gear::Vec3 startUp{0, 0, 1};      // +0x10
+    Gear::Vec3 dest;                  // +0x1C
+    Gear::Vec3 destUp{0, 0, 1};       // +0x28
     f32 radius = 5.0f;                // +0x34
     u32 surface = 1;                  // +0x38
     u8 areaMask = 0xFF;               // +0x3C
@@ -50,8 +50,8 @@ public:
 
 // A path point as the DLL keeps it (0x38 bytes, filled by 0xBC40E0).
 struct PathPoint {
-    core::Vec3 pos;                 // +0
-    core::Vec3 up{0, 0, 1};         // +0xC: (0, 0, 1) through a moving navmesh's frame
+    Gear::Vec3 pos;                 // +0
+    Gear::Vec3 up{0, 0, 1};         // +0xC: (0, 0, 1) through a moving navmesh's frame
     u32 kind = 1;                   // +0x18: the navmesh's kind
     u32 isLink = 0;                 // +0x1C: the point starts a navlink
     u32 linkTypeHigh = 0;           // +0x20: the link's type's high half (0 for every link)
@@ -63,8 +63,8 @@ struct PathPoint {
 
 // A projection request (0x24 bytes, 0x100A6BC0).
 struct ProjectionRequest {
-    core::Vec3 pos;             // +0
-    core::Vec3 up{0, 0, 1};     // +0xC
+    Gear::Vec3 pos;             // +0
+    Gear::Vec3 up{0, 0, 1};     // +0xC
     i32 surface = 1;            // +0x18 (callers set −1)
     u8 areaMask = 0xFF;         // +0x1C
     u8 layer = 0;               // +0x1D
@@ -81,9 +81,9 @@ struct LinkDescriptor {
     u8 layer = 0;         // +0x14
     struct Extremity {
         u32 surfaceType = 1;  // +0
-        core::Vec3 position;  // +4
-        core::Vec3 position2; // +0x10
-        core::Vec3 normal;    // +0x1C
+        Gear::Vec3 position;  // +4
+        Gear::Vec3 position2; // +0x10
+        Gear::Vec3 normal;    // +0x1C
     } extremities[2];     // +0x18, +0x40
 };
 
@@ -112,7 +112,7 @@ public:
     virtual bool pointGet(u32 i, PathPoint* out) const = 0; // +0x2C (0xBC4AA0)
 
     // +0x30 (0xBC45B0): a position put on the navmesh of the request's layer
-    virtual bool project(const ProjectionRequest* req, core::Vec3* out) = 0;
+    virtual bool project(const ProjectionRequest* req, Gear::Vec3* out) = 0;
 
 protected:
     ~Path() = default;

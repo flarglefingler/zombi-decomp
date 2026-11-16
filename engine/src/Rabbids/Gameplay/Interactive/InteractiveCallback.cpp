@@ -40,7 +40,7 @@ InteractiveCallback::InteractiveCallback(const reflx::View& values, const char* 
     m_Position = t.v("m_Position");
     m_PositionGlobal = t.v("m_PositionGlobal");
     for (size_t i = 0; i < 2; i++)
-        m_ZoneInteraction[i] = values.vec3Element("m_ZoneInteraction", i).value_or(core::Vec3{});
+        m_ZoneInteraction[i] = values.vec3Element("m_ZoneInteraction", i).value_or(Gear::Vec3{});
     m_CheckCollisionToInteract = t.b("m_CheckCollisionToInteract");
     m_InteractivePositionUpdate = t.b("m_InteractivePositionUpdate");
     m_ForceInteraction = t.b("m_ForceInteraction");
@@ -53,7 +53,7 @@ void InteractiveCallback::objectSet(OBJ* o, MDF* m) {
     modifier = m;
     if (!o) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    core::Vec3 position, sight, banking;
+    Gear::Vec3 position, sight, banking;
     ai.OBJ_PosInitGet(o, &position);
     ai.OBJ_SightInitGet(o, &sight);
     ai.OBJ_BankingInitGet(o, &banking);
@@ -81,24 +81,24 @@ void InteractiveCallback::beforeDestroy() {
 void InteractiveCallback::callbackUpdate(f32 dt) {
     // 0x1015D790
     InteractiveTemplate::update(dt);  // 0x10161300
-    core::Vec3 local;
+    Gear::Vec3 local;
     if (object) {
         if (m_InteractivePositionUpdate) {
             g_AIFunctionTable->OBJ_VecLocalToGlobal(object, &m_Position, &local);
         } else {
             // m_Position through the object's initial frame (+0x1DC)
-            const core::Vec3 p = m_Position;
-            const core::Vec3* r = initRows_;
+            const Gear::Vec3 p = m_Position;
+            const Gear::Vec3* r = initRows_;
             local = {r[1].x * p.y + p.x * r[0].x + r[2].x * p.z, r[0].y * p.x + r[1].y * p.y + r[2].y * p.z,
                      r[0].z * p.x + r[1].z * p.y + r[2].z * p.z};
         }
     }
 
-    const core::Vec3 g{m_PositionGlobal.x + local.x, m_PositionGlobal.y + local.y, m_PositionGlobal.z + local.z};
+    const Gear::Vec3 g{m_PositionGlobal.x + local.x, m_PositionGlobal.y + local.y, m_PositionGlobal.z + local.z};
     position_ = {basePosition_.x + g.x, basePosition_.y + g.y, basePosition_.z + g.z};
 
     // The base direction turned by m_Direction about Z (FUN_10301500, DAT_1035C0E8)
-    direction_ = rotateCW(baseDirection_, m_Direction * 0.017453292f, core::Vec3{0, 0, 1});
+    direction_ = rotateCW(baseDirection_, m_Direction * 0.017453292f, Gear::Vec3{0, 0, 1});
 
     // A timed text's end: for the user it was shown to, the HUD's message hidden when its slots
     // are empty (0x1012F9B0, then 0x1012E530(0, "", 10)), the text it replaced back, the prompt
@@ -167,9 +167,9 @@ void InteractiveCallback::promptOff() {
     displayed_ = displayed2_ = false;
 }
 
-bool InteractiveCallback::aimBox(core::Vec3* lo, core::Vec3* hi) const {
+bool InteractiveCallback::aimBox(Gear::Vec3* lo, Gear::Vec3* hi) const {
     // 0x1015E0B0: none when both corners are zero (the bits of the six floats but the signs)
-    auto zero = [](core::Vec3 v) { return v.x == 0.0f && v.y == 0.0f && v.z == 0.0f; };
+    auto zero = [](Gear::Vec3 v) { return v.x == 0.0f && v.y == 0.0f && v.z == 0.0f; };
     if (zero(m_ZoneInteraction[0]) && zero(m_ZoneInteraction[1])) return false;
     *lo = m_ZoneInteraction[0];
     *hi = m_ZoneInteraction[1];

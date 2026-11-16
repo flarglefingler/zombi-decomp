@@ -71,20 +71,20 @@ void BunnyPuppet::antiPenetration(f32 dt) {
     }
 
     // The direction the animation's magic box ends in (+0x124): any component past 0.01
-    const core::Vec3 dir = actions_.mbFinal();
+    const Gear::Vec3 dir = actions_.mbFinal();
     const bool hasDir = kEpsilon < std::fabs(dir.x) || kEpsilon < std::fabs(dir.y) || kEpsilon < std::fabs(dir.z);
 
     // The bone whose horizontal offset, taken out to its radius, lies most along the direction (or,
     // without one, is the longest): that offset (x, y; z 0) and the bone's height above the object
     f32 best = 0.0f;
     f32 wantedX = 0.0f, wantedY = 0.0f, wantedZ = 0.0f;  // (the original's stack, unread unless a bone scored)
-    core::Mat4 matrix;
+    Gear::Mat4 matrix;
 
     object->matrixGetM44(&matrix);  // vt+0x3C
     if (measure) {
         const std::vector<PenetrationBone>& bones = low ? penetrationBonesLow_ : penetrationBones_;
         for (const PenetrationBone& b : bones) {
-            core::Vec3 p{};
+            Gear::Vec3 p{};
             ai.SKL_GlobalTranslationGet(skeleton(), i64(i32(b.bone)), &p);
             f32 x = p.x - matrix.m[12];
             f32 y = p.y - matrix.m[13];
@@ -112,7 +112,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
 
     // The last cast's answer (context 1, read a frame late): the first keyframed body it hit, the
     // reach (+0xAF0) taken out by what the hit lies short of it
-    core::Vec3 target{};  // the correction wanted (local_34, local_28, local_18)
+    Gear::Vec3 target{};  // the correction wanted (local_34, local_28, local_18)
     if (penetrationResult_ && penetrationResult_->countGet() != 0) {
         const i32 count = penetrationResult_->countGet();
         for (i32 i = 0; i < count; i++) {
@@ -126,7 +126,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
         }
     }
 
-    const core::Vec3 shift = penetrationShift_;  // (local_20, local_24, local_1c)
+    const Gear::Vec3 shift = penetrationShift_;  // (local_20, local_24, local_1c)
     if (penetrationResult_) {
         physics.resultRelease(penetrationResult_);  // vt+0xB8
         penetrationResult_ = nullptr;
@@ -136,7 +136,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
 
     // The reach: back to nothing, and, when a bone scored, moved 6 m/s toward the wanted offset (its
     // height the ray's) and the ray cast from the object along it, for the next frame's answer
-    const core::Vec3 reach = penetrationReach_;
+    const Gear::Vec3 reach = penetrationReach_;
     penetrationReach_ = {};
     if (kScoreMin < best) {
         const f32 dx = wantedX - reach.x;
@@ -155,8 +155,8 @@ void BunnyPuppet::antiPenetration(f32 dt) {
         penetrationReach_.z = u * dz + reach.z;
 
         // The ray from the object's position, at the reach's height, along the reach (z 0)
-        const core::Vec3 origin{matrix.m[12], matrix.m[13], penetrationReach_.z};
-        const core::Vec3 delta{penetrationReach_.x, penetrationReach_.y, 0.0f};
+        const Gear::Vec3 origin{matrix.m[12], matrix.m[13], penetrationReach_.z};
+        const Gear::Vec3 delta{penetrationReach_.x, penetrationReach_.y, 0.0f};
         penetrationRay_->set(&origin, &delta);  // vt+8
         penetrationParams_->queryMaskSet(0x1002, 0);
         penetrationParams_->ignoreObject(object);  // vt+0xC
@@ -194,7 +194,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
     // The hips moved by it
     if (kShiftMin < std::fabs(penetrationShift_.x) || kShiftMin < std::fabs(penetrationShift_.y) ||
         kShiftMin < std::fabs(penetrationShift_.z)) {
-        core::Vec3 hips{};
+        Gear::Vec3 hips{};
         ai.SKL_GlobalTranslationGet(skeleton(), i64(i32(kHips)), &hips);
         hips = {penetrationShift_.x + hips.x, penetrationShift_.y + hips.y, hips.z + penetrationShift_.z};
         ai.SKL_GlobalTranslationSet(skeleton(), i64(i32(kHips)), &hips);

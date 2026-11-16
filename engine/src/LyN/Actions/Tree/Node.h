@@ -77,7 +77,7 @@ public:
     // +0x50: the magic box's move over the node's last goForward (Actions/MagicBox.h), a row-vector
     // matrix; identity from the constructor, and again at the start of every goForward and
     // goForwardRatio, before the frozen test
-    core::Mat4 mb;
+    Gear::Mat4 mb;
 };
 
 }  // namespace act

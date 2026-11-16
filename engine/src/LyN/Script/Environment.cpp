@@ -30,7 +30,7 @@ obj::GameObject* Environment::object(u32 keyOrToken) {
     // gamecode's raw-stock methods resolve the same words (wor::Objects::scrObject).
     const bool loaded = world_.loadedObject(keyOrToken) != nullptr;
     obj::GameObject* result = world_.scrObject(keyOrToken);
-    if (result && !loaded && result->key() == keyOrToken && core::debugTraces().scr)
+    if (result && !loaded && result->key() == keyOrToken && Gear::debugTraces().scr)
         LOG_INFO("SCR take-in %08X %s", keyOrToken, world_.library().nameOf(keyOrToken).c_str());
 
     return result;

@@ -6,10 +6,10 @@ namespace navigation {
 
 namespace {
 
-pilot::Vec4 point(core::Vec3 v) { return {v.x, v.y, v.z, 0}; }
+pilot::Vec4 point(Gear::Vec3 v) { return {v.x, v.y, v.z, 0}; }
 
 // −up, the sign of each lane flipped (XOR 0x80000000), w 0
-pilot::Vec4 down(core::Vec3 up) { return {-up.x, -up.y, -up.z, 0}; }
+pilot::Vec4 down(Gear::Vec3 up) { return {-up.x, -up.y, -up.z, 0}; }
 
 }  // namespace
 
@@ -127,7 +127,7 @@ bool PathImplementation::pointGet(u32 i, PathPoint* out) const {
     return true;
 }
 
-bool PathImplementation::project(const ProjectionRequest* req, core::Vec3* out) {
+bool PathImplementation::project(const ProjectionRequest* req, Gear::Vec3* out) {
     // 0xBC45B0: NavMeshManager vt+0xB4 (0x40DCE0), the locate with the near search
     pilot::PathEndpoint e;
     e.pos = point(req->pos);

@@ -20,8 +20,8 @@ mot::Constraint& Joint::addLibrary(PhysicsBody& base, PhysicsBody& attached, std
     return eb->addConstraint(std::move(j));
 }
 
-std::unique_ptr<Joint> Joint::pointToPoint(PhysicsBody& base, PhysicsBody& attached, core::Vec3 anchorBase,
-                                           core::Vec3 anchorAttached) {
+std::unique_ptr<Joint> Joint::pointToPoint(PhysicsBody& base, PhysicsBody& attached, Gear::Vec3 anchorBase,
+                                           Gear::Vec3 anchorAttached) {
     // 0x72B1E0
     mot::Constraint& lib = addLibrary(
         base, attached,
@@ -79,7 +79,7 @@ void Joint::setHingeMode(u32 mode) {
     applyHingeMotor();
 }
 
-void Joint::setSphericalTarget(const core::Mat4& m) {
+void Joint::setSphericalTarget(const Gear::Mat4& m) {
     // 0x72B840: only with the motor on; the matrix's 3x3 (0x79F8A0) into the description (0x87C800)
     auto& spherical = static_cast<mot::Spherical&>(*library_);
     if (!spherical.desc.motorOn) return;

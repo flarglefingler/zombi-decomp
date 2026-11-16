@@ -5,8 +5,8 @@
 
 namespace motion {
 
-core::Mat4 Shape::transform() const {
-    return core::Mat4::fromRowAxes(transformInBody, {transformInBody[12], transformInBody[13], transformInBody[14]});
+Gear::Mat4 Shape::transform() const {
+    return Gear::Mat4::fromRowAxes(transformInBody, {transformInBody[12], transformInBody[13], transformInBody[14]});
 }
 
 namespace {
@@ -17,8 +17,8 @@ u32 readKey(const res::Resource& resource, res::Reader& r) {
     return resource.keyAt(at, r.readU32());
 }
 
-core::Vec3 readVec3(res::Reader& r) {
-    core::Vec3 v;
+Gear::Vec3 readVec3(res::Reader& r) {
+    Gear::Vec3 v;
     v.x = r.readF32();
     v.y = r.readF32();
     v.z = r.readF32();
@@ -48,7 +48,7 @@ Shape readShape(const res::Resource& resource, res::Reader& r) {
             s.geoKey = readKey(resource, r);
             break;  // 0x7A7F20
         default:
-            throw core::LoadError(core::format("shape type %u", s.type));
+            throw Gear::LoadError(Gear::format("shape type %u", s.type));
     }
 
     s.flags = r.readU32();
@@ -69,7 +69,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
     // 0x73E250 (the factory by type) -> 0x73F990, then the type's tail (vt+0x14)
     Body b;
     b.type = r.readU32();
-    if (b.type > Body::kDoor) throw core::LoadError(core::format("body type %u", b.type));
+    if (b.type > Body::kDoor) throw Gear::LoadError(Gear::format("body type %u", b.type));
     b.sleepingLinearVelocity = r.readF32();
     b.sleepingAngularVelocity = r.readF32();
     b.sleepingStillDuration = r.readF32();
@@ -150,7 +150,7 @@ Constraint readConstraint(const res::Resource& resource, res::Reader& r) {
     // 0x7C3170 (the factory by type) -> 0x7C3F10
     Constraint c;
     c.type = r.readU32();
-    if (c.type > Constraint::kSpherical) throw core::LoadError(core::format("constraint type %u", c.type));
+    if (c.type > Constraint::kSpherical) throw Gear::LoadError(Gear::format("constraint type %u", c.type));
     c.ownerKey = readKey(resource, r);  // 0x47AE70 (reference flags 0x10000001)
     c.attachedModifierRank = r.readU32();
     c.attachedBodyIndex = r.readU32();
@@ -158,9 +158,9 @@ Constraint readConstraint(const res::Resource& resource, res::Reader& r) {
     switch (c.type) {
         case Constraint::kSixDof:  // version >= 0xE
             c.anchorOnBase = readVec3(r);
-            for (core::Vec3& a : c.sixDofAxesBase) a = readVec3(r);
+            for (Gear::Vec3& a : c.sixDofAxesBase) a = readVec3(r);
             c.anchorOnAttached = readVec3(r);
-            for (core::Vec3& a : c.sixDofAxesAttached) a = readVec3(r);
+            for (Gear::Vec3& a : c.sixDofAxesAttached) a = readVec3(r);
             for (Constraint::Linear& l : c.linear) {
                 l.freedom = r.readU32();
                 l.limitMin = r.readF32();
@@ -251,7 +251,7 @@ Effector readEffector(res::Reader& r) {
 File parseFile(const res::Resource& resource) {
     // 0x7C8320 (only version 56 ships)
     resource.expectTag("MOTI");
-    if (resource.version() != 56) throw core::LoadError(core::format("MOTI version %u", resource.version()));
+    if (resource.version() != 56) throw Gear::LoadError(Gear::format("MOTI version %u", resource.version()));
     const obj::ModifierHeader header = obj::readModifierHeader(resource);
     res::Reader r(resource.data());
     r.skip(18);  // the modifier header (0x6ECC80) with its prefab reference

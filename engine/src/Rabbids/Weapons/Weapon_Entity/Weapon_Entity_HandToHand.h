@@ -74,7 +74,7 @@ public:
     // length) and the swing's counters
     struct Sweep {
         bool valid = false;
-        core::Vec3 axis, centre, direction;
+        Gear::Vec3 axis, centre, direction;
         f32 radius = 0, halfLength = 0, length = 0;
         i32 hits = 0;
     };
@@ -106,7 +106,7 @@ private:
     // The line of sight from an entity to the holder (the capsule's, 0x10066970; the push's,
     // 0x100676F0): a ray of world 0 (one hit, the mask's low word `mask`) ignoring the weapon
     // puppet, the holder's puppet and the entity's puppet; clear when it hits nothing
-    bool lineOfSight(core::Vec3 from, core::Vec3 to, Entity& entity, u32 mask) const;
+    bool lineOfSight(Gear::Vec3 from, Gear::Vec3 to, Entity& entity, u32 mask) const;
 
     // The reflected fields (0x10068670)
     i32 m_Paf_MaxTargets = 0;          // +0x6C0 m_Paf_MaxTargets (the sphere sweep's)
@@ -119,7 +119,7 @@ private:
 
     // State
     MDF* zone_ = nullptr;         // +0x740: the zone (class 0x13)
-    core::Mat4 lastMatrix_ = core::Mat4::identity();  // +0x744: the weapon puppet's matrix at the last sweep
+    Gear::Mat4 lastMatrix_ = Gear::Mat4::identity();  // +0x744: the weapon puppet's matrix at the last sweep
     bool lastValid_ = false;         // +0x784
     bool missAllowed_ = true;        // +0x785: one miss's effect a shot
     bool wallAllowed_ = true;        // +0x786: one wall hit a shot

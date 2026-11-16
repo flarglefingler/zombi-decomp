@@ -34,7 +34,7 @@ void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
     }
 
     if (l.classVersion < 17)
-        throw core::LoadError(core::format("BasicRabbids version %u not supported", l.classVersion));
+        throw Gear::LoadError(Gear::format("BasicRabbids version %u not supported", l.classVersion));
     l.rgbaoMode = r.readU32();                                // +0x5C
     for (f32& v : l.rim) v = r.readF32();                     // +0xF0..+0xFC
     r.skip(20);                                               // +0x100 object (0x515A90): vec4, u32
@@ -824,7 +824,7 @@ std::vector<u32> parseMaterialList(const res::Resource& resource) {
     u16 count = r.readU16();
 
     if (marker != 0xFFFF || version < 4) {
-        throw core::LoadError(core::format("material list version %u not supported", version));
+        throw Gear::LoadError(Gear::format("material list version %u not supported", version));
     }
 
     std::vector<u32> keys(count);
@@ -837,7 +837,7 @@ Material parseMaterial(const res::Resource& resource) {
     resource.expectTag("MTA");
     res::Reader r(resource.data());
     u32 version = r.readU32();
-    if (version != 6) throw core::LoadError(core::format("material version %u not supported", version));
+    if (version != 6) throw Gear::LoadError(Gear::format("material version %u not supported", version));
     const u16 flags = r.readU16();  // zd_MTA_Load (0x54CAF0)
     r.skip(4);                      // +0x4
     const u32 passFlags = r.readU32();  // +0x18

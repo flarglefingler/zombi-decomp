@@ -21,7 +21,7 @@ struct SonarActor {
     // +0x04: detectable now (the owner's update: the zombie's while alive and its puppet not in
     // mode 6, 0x1009AFF0; a SonarActorMdl's always once registered, 0x101F1490)
     bool detectable = false;
-    core::Vec3 position{};        // +0x08: where its object was at its owner's last update
+    Gear::Vec3 position{};        // +0x08: where its object was at its owner's last update
     i32 cycle = 0;                // +0x14: the sonar cycle (the minimap's +0x1EC) that last found it
     bool registered = false;      // +0x18: in the players list's
     bool ownerFlag = false;       // +0x20 (the owner's): found without a sonar running

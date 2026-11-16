@@ -19,7 +19,7 @@ void put32(u8* p, u32 v) {
 u32 checksum(const u8* p, u32 size) {
     // 0xBC3420 ignores any trailing one to three bytes.
     u32 sum = 0;
-    for (u32 i = 0; i + 4 <= size; i += 4) sum += core::readU32(p + i);
+    for (u32 i = 0; i + 4 <= size; i += 4) sum += Gear::readU32(p + i);
     return sum;
 }
 
@@ -76,9 +76,9 @@ bool SaveImplementation::read(const char* name, std::vector<u8>& payload, u32 ve
     std::ifstream in(file, std::ios::binary);
     if (!in) return false;
     std::vector<u8> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    if (bytes.size() < 16 || core::readU32(bytes.data()) != 0x464D5453 || core::readU32(bytes.data() + 8) != version ||
-        core::readU32(bytes.data() + 12) != bytes.size() - 16 ||
-        core::readU32(bytes.data() + 4) != checksum(bytes.data() + 16, u32(bytes.size() - 16)))
+    if (bytes.size() < 16 || Gear::readU32(bytes.data()) != 0x464D5453 || Gear::readU32(bytes.data() + 8) != version ||
+        Gear::readU32(bytes.data() + 12) != bytes.size() - 16 ||
+        Gear::readU32(bytes.data() + 4) != checksum(bytes.data() + 16, u32(bytes.size() - 16)))
         return false;
     payload.assign(bytes.begin() + 16, bytes.end());
 

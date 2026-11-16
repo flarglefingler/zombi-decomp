@@ -135,7 +135,7 @@ void BunnyController::idleUpdate(f32 dt) {
         // 0x100B43F0: reachable (a spitter, or within m_DistanceThresholdForPrepareGrab, or a
         // complete path)
         bool reachable = true;
-        const core::Vec3 a = actor_.object->posGet(), p = t->object->posGet();
+        const Gear::Vec3 a = actor_.object->posGet(), p = t->object->posGet();
         const f32 x = p.x - a.x, y = p.y - a.y, z = p.z - a.z;
         const f32 x2 = x * x;
 
@@ -280,16 +280,16 @@ void BunnyController::phaseStart() {
     const auto& phases = actor_.phases();
     if (phase_ >= phases.size()) return;
     const ScriptPhase& ph = phases[phase_];
-    const core::Vec3 pos = actor_.object->posGet();
-    core::Vec3 dest = pos;
-    core::Vec3 destSight{};
+    const Gear::Vec3 pos = actor_.object->posGet();
+    Gear::Vec3 dest = pos;
+    Gear::Vec3 destSight{};
 
     if (OBJ* o = ph.destination ? g_AIFunctionTable->SCR_ObjRefResolve(ph.destination) : nullptr) {
         dest = o->posGet();
         destSight = o->sightGet();
     }
 
-    core::Vec3 d{dest.x - pos.x, dest.y - pos.y, 0.0f};
+    Gear::Vec3 d{dest.x - pos.x, dest.y - pos.y, 0.0f};
     if (std::fabs(d.x) <= 0.0001f && std::fabs(d.y) <= 0.0001f) d = actor_.object->sightGet();
     const f32 inv = 1.0f / std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
     d = {inv * d.x, inv * d.y, inv * d.z};
@@ -388,8 +388,8 @@ void BunnyController::goToEnter() {
 std::unique_ptr<Behaviour> BunnyController::goToBehaviour() {
     // vt+0x14 (0x100B00A0)
 #pragma clang fp contract(off)
-    const core::Vec3 pos = actor_.object->posGet();
-    const core::Vec3 p = pointValid_ ? point_ : pos;
+    const Gear::Vec3 pos = actor_.object->posGet();
+    const Gear::Vec3 p = pointValid_ ? point_ : pos;
     if (actor_.perceived() == 0) {
         // The roaming growl: voice item 3 on the puppet's list (0x10274E90)
         roamVoice_ = true;
@@ -398,14 +398,14 @@ std::unique_ptr<Behaviour> BunnyController::goToBehaviour() {
         roamCentreReset_ = true;
     }
 
-    core::Vec3 d{p.x - pos.x, p.y - pos.y, 0.0f};
+    Gear::Vec3 d{p.x - pos.x, p.y - pos.y, 0.0f};
     if (std::fabs(d.x) <= 0.0001f && std::fabs(d.y) <= 0.0001f) d = actor_.object->sightGet();
     const f32 inv = 1.0f / std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
     d = {inv * d.x, inv * d.y, inv * d.z};
     command_.reset();
     command_.goToValue(p, 0.2f, 0.0f);
     command_.speed.factor2(1.0f);
-    core::Vec3 waitSight;
+    Gear::Vec3 waitSight;
     f32 waitTime = 0.0f;
     if (actor_.waitGet(&waitSight, &waitTime)) {  // 0x10258380
         command_.sight.direction(waitSight);
@@ -522,14 +522,14 @@ void BunnyController::engageDecide() {
     }
 
     if (tgt && !handle_.null() && armed_) {
-        const core::Vec3 a = actor_.object->posGet();
-        const core::Vec3 p = tgt->object->posGet();
+        const Gear::Vec3 a = actor_.object->posGet();
+        const Gear::Vec3 p = tgt->object->posGet();
         f32 dx = p.x - a.x, dy = p.y - a.y;
         const f32 dz = p.z - a.z;
         const f32 d = std::sqrt(dx * dx + dy * dy + dz * dz);
 
         // The facing: the 2D cosine between the actor's sight and the way to the target
-        const core::Vec3 s = actor_.object->sightGet();
+        const Gear::Vec3 s = actor_.object->sightGet();
         const f32 inv = 1.0f / d;
         const f32 fx = inv * dx, fy = inv * dy;
         f32 facing = 0.0f;
@@ -578,13 +578,13 @@ void BunnyController::engageDecide() {
 
             // The sweep: a 0.2 m sphere from 1 m (0.5 crawling) above the actor's feet to 1 m (0.5 in
             // a crouch area) above the target's, both at the higher one
-            core::Vec3 from{a.x, a.y, a.z + (crawling ? 0.5f : 1.0f)};
+            Gear::Vec3 from{a.x, a.y, a.z + (crawling ? 0.5f : 1.0f)};
             f32 toZ = p.z + 1.0f;
             if (dz <= 0.0f)
                 toZ = toZ - dz;
             else
                 from.z = from.z + dz;
-            const core::Vec3 delta{p.x - from.x, p.y - from.y, toZ - from.z};
+            const Gear::Vec3 delta{p.x - from.x, p.y - from.y, toZ - from.z};
             physics::Interface& phys = *g_physics_Interface;
             physics::QueryParams* q = phys.queryParamsNew();  // 0x10062230
             physics::SphereSweep* sw = phys.sphereSweepNew();
@@ -649,7 +649,7 @@ void BunnyController::engageDecide() {
                 by = bi * by;
             }
 
-            const core::Vec3 fwd = tgt->puppet() ? tgt->puppet()->object->sightGet() : tgt->object->sightGet();
+            const Gear::Vec3 fwd = tgt->puppet() ? tgt->puppet()->object->sightGet() : tgt->object->sightGet();
             const bool behind = fwd.y * by + fwd.x * bx + fwd.z * 0.0f < actor_.forbiddenGrabAngle();
             const f32 damage = actor_.punchDamage();  // 0x10096730
             const f32 health = static_cast<Actor*>(tgt)->health();  // 0x10255200(0)
@@ -695,7 +695,7 @@ void BunnyController::backOffEnter() {
 #pragma clang fp contract(off)
     Entity* t = bestTarget(true, true);
     if (t) {
-        const core::Vec3 a = actor_.object->posGet(), p = t->object->posGet();
+        const Gear::Vec3 a = actor_.object->posGet(), p = t->object->posGet();
         f32 x = p.x - a.x, y = p.y - a.y, z = p.z - a.z;
         const f32 d = std::sqrt(y * y + x * x + z * z);
 
@@ -759,9 +759,9 @@ void BunnyController::reactEnter() {
     // The turn toward the look (the command resolved from the actor, 0x1025A5E0)
     EntityCommand c;
     c.merge(command_);
-    const core::Vec3 pos = actor_.object->posGet();
-    const core::Vec3 sight = actor_.object->sightGet();
-    const core::Vec3 look = actor_.puppet() ? actor_.puppet()->look() : sight;
+    const Gear::Vec3 pos = actor_.object->posGet();
+    const Gear::Vec3 sight = actor_.object->sightGet();
+    const Gear::Vec3 look = actor_.puppet() ? actor_.puppet()->look() : sight;
 
     c.resolve(pos, sight, actor_.eye(), look, actor_.maxSpeed());
     f32 turn = 0.0f, angle = 0.0f;
@@ -769,7 +769,7 @@ void BunnyController::reactEnter() {
     f32 duration = randomBetween(actor_.soundDetection(0), actor_.soundDetection(1));
 
     if (visual && alive) {
-        const core::Vec3 tp = alive->object->posGet();
+        const Gear::Vec3 tp = alive->object->posGet();
         const f32 far = actor_.distanceFarSee();
         if (far * far <
             (tp.y - pos.y) * (tp.y - pos.y) + (tp.x - pos.x) * (tp.x - pos.x) + (tp.z - pos.z) * (tp.z - pos.z))
@@ -830,7 +830,7 @@ void BunnyController::sleeperUpdate() {
     }
 
     if (targetable(t)) targetSet(t);
-    const core::Vec3 tp = t->object->posGet(), a = actor_.object->posGet();
+    const Gear::Vec3 tp = t->object->posGet(), a = actor_.object->posGet();
     const f32 x = a.x - tp.x, y = a.y - tp.y, z = a.z - tp.z;
     const f32 d = std::sqrt(y * y + x * x + z * z);
     f32 immediate = actor_.sleeperImmediate();
@@ -838,7 +838,7 @@ void BunnyController::sleeperUpdate() {
     if (immediate - 0.0001f < 0.0f) immediate = 0.0001f;
     if (immediate <= d) {
         const f32 inv = 1.0f / d;
-        const core::Vec3 s = t->object->sightGet();
+        const Gear::Vec3 s = t->object->sightGet();
         const f32 c = s.y * (inv * y) + s.x * (inv * x) + s.z * (inv * z);
 
         if (std::cos(actor_.sleeperAngleMax() * 0.017453292f) <= c) {
@@ -1077,15 +1077,15 @@ void BunnyController::prepareGrabUpdate() {
 bool BunnyController::tryEnvironmentGrab(PlayableActor& player, bool crawling) {
     // 0x100B3500–0x100B3C91: the crouch area and both ladder endpoints.
     const auto& limits = actor_.environmentGrabDistances();
-    const core::Vec3 zombie = actor_.object->posGet();
-    const core::Vec3 feet = player.object->posGet();
-    const core::Vec3 delta = feet - zombie;
-    const f32 distance = core::length(delta);
+    const Gear::Vec3 zombie = actor_.object->posGet();
+    const Gear::Vec3 feet = player.object->posGet();
+    const Gear::Vec3 delta = feet - zombie;
+    const f32 distance = Gear::length(delta);
 
     if (player.inCrouchArea() && !crawling && distance < limits.crouch) {
         const CrouchArea* area = player.crouchAreaIn();
         if (area && !area->noZombieGrab() &&
-            core::dot(area->object->sightGet(), area->object->posGet() - zombie) > 0.0f) {
+            Gear::dot(area->object->sightGet(), area->object->posGet() - zombie) > 0.0f) {
             machine_.dispatch(0x1E);
             return true;
         }
@@ -1093,25 +1093,25 @@ bool BunnyController::tryEnvironmentGrab(PlayableActor& player, bool crawling) {
 
     Ladder* ladder = player.ladder();
     if (!ladder) return false;
-    const core::Vec3 sight = ladder->object->sightGet();
-    core::Vec3 bottom = ladder->down().point();
-    core::Vec3 top = ladder->up().point();
+    const Gear::Vec3 sight = ladder->object->sightGet();
+    Gear::Vec3 bottom = ladder->down().point();
+    Gear::Vec3 top = ladder->up().point();
 
     bottom.z -= ladder->down().pointHeight();
     top.z -= ladder->up().pointHeight();
-    const core::Vec3 atBottom = zombie - bottom, atTop = zombie - top;
+    const Gear::Vec3 atBottom = zombie - bottom, atTop = zombie - top;
     const f32 far = std::numeric_limits<f32>::max();
-    const f32 playerTop = std::abs(atTop.z) < 1.0f ? core::length(feet - top) : far;
-    const f32 playerBottom = std::abs(atBottom.z) < 1.0f ? core::length(feet - bottom) : far;
+    const f32 playerTop = std::abs(atTop.z) < 1.0f ? Gear::length(feet - top) : far;
+    const f32 playerBottom = std::abs(atBottom.z) < 1.0f ? Gear::length(feet - bottom) : far;
 
-    if (playerTop < limits.topPlayer && core::dot(sight, atTop) >= -0.2f && core::length(atTop) < limits.topZombie) {
+    if (playerTop < limits.topPlayer && Gear::dot(sight, atTop) >= -0.2f && Gear::length(atTop) < limits.topZombie) {
         machine_.dispatch(0x21);
         return true;
     }
 
     if (crawling) return false;
-    if (playerBottom < limits.bottomPlayer && core::dot(sight, atBottom) <= 0.2f &&
-        core::length(atBottom) < limits.bottomZombie) {
+    if (playerBottom < limits.bottomPlayer && Gear::dot(sight, atBottom) <= 0.2f &&
+        Gear::length(atBottom) < limits.bottomZombie) {
         machine_.dispatch(0x22);
         return true;
     }
@@ -1146,7 +1146,7 @@ void BunnyController::environmentGrabStart(i32 event) {
         Puppet* p = player->puppet();
         Puppet* z = actor_.puppet();
         if (!p || !z) return;
-        const f32 side = core::dot(p->object->xAxisGet(), z->position() - p->position());
+        const f32 side = Gear::dot(p->object->xAxisGet(), z->position() - p->position());
         kind = side < 0.0f ? BehaviourLadderGrab::kBottomLeft : BehaviourLadderGrab::kBottomRight;
     }
 

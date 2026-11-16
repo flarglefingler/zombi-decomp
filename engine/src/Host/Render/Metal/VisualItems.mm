@@ -104,8 +104,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
 
         // The render instance's matrix: the binding's (the skeleton's object's) for a skinned draw
         // (0x529FF0 -> the Skin modifier's vt+0x34, 0x51A490), else the item's (0x4D3E70)
-        const core::Mat4 visual = k3d::visualTransform(it.transform, vi.instanceFlags);
-        const core::Mat4& model = skinned ? it.skinTransform : visual;
+        const Gear::Mat4 visual = k3d::visualTransform(it.transform, vi.instanceFlags);
+        const Gear::Mat4& model = skinned ? it.skinTransform : visual;
         DrawUniforms du{};
 
         copyMatrix(model, du.model);
@@ -127,17 +127,17 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         // -0.60 to 0.70, where their bind pose spans z 1.16 to 1.53, y -0.14 to 0.12): culled by
         // the bind pose's bounds, the arms vanished in the vault while the animation held them in
         // front of the camera.
-        const core::Mat4& cullMatrix = visual;
+        const Gear::Mat4& cullMatrix = visual;
         const k3d::RenderMesh::Volume& vol = it.volume;
 
         // ([I] A mesh without a stored volume, none of the first-person parts, takes its vertices'
         // bounds.)
         const bool stored =
             vol.sphere ? vol.radius > 0.0f : (vol.half.x > 0.0f || vol.half.y > 0.0f || vol.half.z > 0.0f);
-        const core::Vec3 r3{vol.radius, vol.radius, vol.radius};
-        const core::Vec3 lo = !stored ? rm.boundsMin : vol.sphere ? vol.center - r3 : vol.center - vol.half;
-        const core::Vec3 hi = !stored ? rm.boundsMax : vol.sphere ? vol.center + r3 : vol.center + vol.half;
-        const core::Vec3 center = cullMatrix.transformPoint((lo + hi) * 0.5f);
+        const Gear::Vec3 r3{vol.radius, vol.radius, vol.radius};
+        const Gear::Vec3 lo = !stored ? rm.boundsMin : vol.sphere ? vol.center - r3 : vol.center - vol.half;
+        const Gear::Vec3 hi = !stored ? rm.boundsMax : vol.sphere ? vol.center + r3 : vol.center + vol.half;
+        const Gear::Vec3 center = cullMatrix.transformPoint((lo + hi) * 0.5f);
 
         // The item's view distance (+0x64, 0x4D1D70): its volume's radius and its matrix's scale
         // ([I] a mesh without a stored volume takes the box around its vertices)
@@ -147,8 +147,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         const f32 viewDistance = k3d::cullDistance(stored ? &vol : &boundsVolume, cullMatrix, vi.farCullFactor);
         f32 radius = 0;
         for (int c = 0; c < 8; c++) {
-            const core::Vec3 corner{(c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z};
-            radius = std::max(radius, core::length(cullMatrix.transformPoint(corner) - center));
+            const Gear::Vec3 corner{(c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z};
+            radius = std::max(radius, Gear::length(cullMatrix.transformPoint(corner) - center));
         }
 
         // 0x5297C0, the render instance made: a visual instance that isn't dynamic (+0x70 < 3) with
@@ -173,7 +173,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         // the exe's visibility-manager update timing. Copies of the same .obj don't share SH.
         if (it.dynamicState >= 3) {
             du.params[0] = 1;
-            const core::Vec3 p = skinned ? it.skinPosition : center;
+            const Gear::Vec3 p = skinned ? it.skinPosition : center;
             if (it.shData) {
                 if (!it.shData->hasHit || it.shData->frameStamp != shFrameStamp) {
                     if (k3d::sampleProbeClouds(probeClouds, p, it.shData->coefficients, &it.shData->group)) {
@@ -243,7 +243,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 gbufferStencilOf(it.drawMask), lod ? "LOD set," : "mesh,", levels,
                 lod ? "the first level only, T21" : "one level", skinned ? "skinned" : "rigid",
                 !stored         ? "the vertices' bounds"
-                : it.volumeBone ? core::format("in bone %08X's space (0x63EDD0)", it.volumeBone).c_str()
+                : it.volumeBone ? Gear::format("in bone %08X's space (0x63EDD0)", it.volumeBone).c_str()
                                 : "the visual's own",
                 center.x, center.y, center.z, radius);
         }
@@ -457,7 +457,7 @@ void Renderer::Impl::logItemDraw(const DrawItem& d, const char* pass, const Frus
     if (debug.logItems.empty() || !logItem(d.objectKey)) return;
     const k3d::SectorList& sl = sectorLists[d.sectors];
     std::string s;
-    for (u8 i = 0; i < sl.count; i++) s += core::format("%s%u", i ? "," : "", sl.sector[i]);
+    for (u8 i = 0; i < sl.count; i++) s += Gear::format("%s%u", i ? "," : "", sl.sector[i]);
     const bool reached = sectorView.sees(sl), accepted = sectorVisible(d);
     const bool inFrustum = d.material->sfx || frustum.overlaps(d.center, d.radius * 1.001f + 0.01f);
     LOG_INFO("item %s part %td %s layer %d (%s): %s; sectors [%s], centre %.3f %.3f %.3f radius %.3f",

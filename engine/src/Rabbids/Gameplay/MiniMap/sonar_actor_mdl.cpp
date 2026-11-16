@@ -59,7 +59,7 @@ void SonarActorMdl::init() {
 void SonarActorMdl::update(f32) {
     // 0x101F1490
     if (!sonar_.registered) return;
-    core::Vec3 p{};
+    Gear::Vec3 p{};
     g_AIFunctionTable->OBJ_PosGet(object, &p);
     sonar_.position = p;
     sonar_.detectable = true;

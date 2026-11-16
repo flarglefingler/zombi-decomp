@@ -73,9 +73,9 @@ void BehaviourJammerTeleport::vanish() {
     // The ghost runs off toward the living target (its object less hers), else along her body's
     // sight (0x10268630); her disappearing voice (item 0x39, Zmb_Nrs_N1_Sfx_Teleport_Disappear, on
     // her untracked list +0x18C)
-    core::Vec3 dir;
+    Gear::Vec3 dir;
     if (Entity* t = livingEntity(target_)) {
-        const core::Vec3 a = owner_->object->posGet(), b = t->object->posGet();
+        const Gear::Vec3 a = owner_->object->posGet(), b = t->object->posGet();
         dir = {b.x - a.x, b.y - a.y, b.z - a.z};
     } else {
         dir = body->object->sightGet();
@@ -92,8 +92,8 @@ void BehaviourJammerTeleport::reappear() {
     BaseEnemy_Puppet* body = zombie ? zombie->body() : nullptr;
     if (body) body->effects().ghostDestroy();  // 0x10268930
     Entity* t = livingEntity(target_);
-    core::Vec3 pos = owner_->object->posGet();
-    core::Vec3 sight = owner_->object->sightGet();
+    Gear::Vec3 pos = owner_->object->posGet();
+    Gear::Vec3 sight = owner_->object->sightGet();
 
     // Her teleport points (0x100A5E40, A+0xCB0). With a target that's a player's actor: those
     // farther than m_JammerTeleportPointsRadiusMin (A+0x498) from it and off its view
@@ -103,17 +103,17 @@ void BehaviourJammerTeleport::reappear() {
     if (!points.empty()) {
         auto* pa = t ? dynamic_cast<PlayableActor*>(t->actorGet()) : nullptr;
         if (pa && pa->player()) {
-            const core::Vec3 tp = t->object->posGet();
+            const Gear::Vec3 tp = t->object->posGet();
             const f32 minR = zombie->jammerPointsRadiusMin();
             std::vector<OBJ*> kept;
 
             for (OBJ* o : points) {
-                const core::Vec3 pp = o->posGet();
+                const Gear::Vec3 pp = o->posGet();
                 const f32 dx = pp.x - tp.x, dy = pp.y - tp.y, dz = pp.z - tp.z;
                 const f32 d = std::sqrt(dy * dy + dx * dx + dz * dz);
 
                 if (!(minR < d)) continue;
-                core::Vec3 v{};
+                Gear::Vec3 v{};
                 g_AIFunctionTable->CAM_View3Dto2D(0, &pp, &v);
                 if (v.z < 0.0f || v.x < 0.0f || 1.0f < v.x || v.y < 0.0f || 1.0f < v.y) kept.push_back(o);
             }
@@ -128,7 +128,7 @@ void BehaviourJammerTeleport::reappear() {
 
     // Facing the target (3D, normalised) when it's away from the point, else her own sight
     if (t) {
-        const core::Vec3 tp = t->object->posGet();
+        const Gear::Vec3 tp = t->object->posGet();
         const f32 x = tp.x - pos.x, y = tp.y - pos.y, z = tp.z - pos.z;
         if (0.0001f < std::fabs(x) || 0.0001f < std::fabs(y) || 0.0001f < std::fabs(z)) {
             const f32 k = 1.0f / std::sqrt(x * x + y * y + z * z);

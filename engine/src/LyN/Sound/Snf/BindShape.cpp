@@ -15,7 +15,7 @@ namespace {
 using namespace bindgeo;
 
 // 0x84DD90 (types 2 and 6)
-bool insideDoorQuad(const SoundField::Bind& s, core::Vec3 local) {
+bool insideDoorQuad(const SoundField::Bind& s, Gear::Vec3 local) {
     const V3 p = flat(local);
     const V3 p0 = flat(point(s, 0)), p1 = flat(point(s, 1)), p2 = flat(point(s, 2)), p3 = flat(point(s, 3));
     if (inQuad(p, p0, p1, p3, p2)) return true;
@@ -33,7 +33,7 @@ bool insideDoorQuad(const SoundField::Bind& s, core::Vec3 local) {
 }
 
 // 0x856910 (type 7)
-bool insideMidLine(const SoundField::Bind& s, core::Vec3 local) {
+bool insideMidLine(const SoundField::Bind& s, Gear::Vec3 local) {
     const V3 p = flat(local);
     if (inQuad(p, v3(point(s, 0)), v3(point(s, 1)), v3(point(s, 2)), v3(point(s, 3)))) return true;
     const f32 d0[3] = {at(s.depths, 0), at(s.depths, 1), at(s.depths, 2)};
@@ -44,7 +44,7 @@ bool insideMidLine(const SoundField::Bind& s, core::Vec3 local) {
 }
 
 // 0x852FB0 (type 5)
-bool insideLine(const SoundField::Bind& s, core::Vec3 local) {
+bool insideLine(const SoundField::Bind& s, Gear::Vec3 local) {
     const V3 p = v3(local), a = v3(point(s, 0)), b = v3(point(s, 1));
     V3 dir{b.x - a.x, b.y - a.y, b.z - a.z};
     const f32 len = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);  // 0x498C00
@@ -68,7 +68,7 @@ bool insideLine(const SoundField::Bind& s, core::Vec3 local) {
 }
 
 // 0x84CA00 (type 0)
-bool insideSegments(const SoundField::Bind& s, core::Vec3 local) {
+bool insideSegments(const SoundField::Bind& s, Gear::Vec3 local) {
     const V3 p = flat(local);
     V3 a, b;
     if (!zeroSegment(s, p, a, b)) return false;
@@ -79,7 +79,7 @@ bool insideSegments(const SoundField::Bind& s, core::Vec3 local) {
 
 }  // namespace
 
-bool bindShapeInside(const SoundField::Bind& shape, core::Vec3 local) {
+bool bindShapeInside(const SoundField::Bind& shape, Gear::Vec3 local) {
     switch (shape.type) {
         case 0:
             return insideSegments(shape, local);
@@ -97,7 +97,7 @@ bool bindShapeInside(const SoundField::Bind& shape, core::Vec3 local) {
     }
 }
 
-bool bindShapeHolds(const SoundField::Bind& shape, core::Vec3 local) {
+bool bindShapeHolds(const SoundField::Bind& shape, Gear::Vec3 local) {
     // 0x6DDF80: below the floor, or outside the box in x or y, isn't held (inclusive)
     if (shape.boxMin.z > local.z) return false;
     if (shape.boxMin.x > local.x || local.x > shape.boxMax.x || shape.boxMin.y > local.y || local.y > shape.boxMax.y)
@@ -106,7 +106,7 @@ bool bindShapeHolds(const SoundField::Bind& shape, core::Vec3 local) {
     return bindShapeInside(shape, local);
 }
 
-bool bindShapeHolds(const SoundField::Bind& shape, core::Vec3 local, f32 height) {
+bool bindShapeHolds(const SoundField::Bind& shape, Gear::Vec3 local, f32 height) {
     // 0x6DE010
     if (shape.boxMin.z > local.z) return false;
     if (local.z > shape.boxMax.z + height) return false;

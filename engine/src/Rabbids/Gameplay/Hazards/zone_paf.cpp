@@ -102,7 +102,7 @@ void GPE_ZonePaf::pafPass() {
 
             const Puppet* puppet = instanceOf<Puppet>(target);  // 0x10140E70
             const bool player = puppet && puppet->entity() && puppet->entity()->type() == 0x15;
-            const core::Vec3 origin = object->posGet(), position = target->posGet();
+            const Gear::Vec3 origin = object->posGet(), position = target->posGet();
             const f32 dx = origin.x - position.x, dy = origin.y - position.y;
             const f32 distance = std::sqrt(dy * dy + dx * dx);  // horizontal, even for stacked floors
             MathCurve* curve = player ? playerDamageRadius_ : damageRadius_;

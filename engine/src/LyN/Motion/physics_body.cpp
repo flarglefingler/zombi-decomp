@@ -50,7 +50,7 @@ u32 PhysicsBody::index() const { return library_->indexInEntity; }
 
 bool PhysicsBody::isStatic() const { return library_->isStatic(); }
 
-void PhysicsBody::setLinearVelocity(core::Vec3 v, bool wake) {
+void PhysicsBody::setLinearVelocity(Gear::Vec3 v, bool wake) {
     // 0x729610 -> 0x880100
     mot::RigidBody* r = rigid();
     if (!r) return;
@@ -59,7 +59,7 @@ void PhysicsBody::setLinearVelocity(core::Vec3 v, bool wake) {
         if (mot::World* w = r->world()) w->wakeBody(*r);
 }
 
-void PhysicsBody::setAngularVelocity(core::Vec3 v, bool wake) {
+void PhysicsBody::setAngularVelocity(Gear::Vec3 v, bool wake) {
     // 0x728F50 -> 0x87FFF0
     mot::RigidBody* r = rigid();
     if (!r) return;
@@ -68,14 +68,14 @@ void PhysicsBody::setAngularVelocity(core::Vec3 v, bool wake) {
         if (mot::World* w = r->world()) w->wakeBody(*r);
 }
 
-core::Vec3 PhysicsBody::linearVelocity() const {
+Gear::Vec3 PhysicsBody::linearVelocity() const {
     const auto* r = dynamic_cast<const mot::RigidBody*>(library_.get());
-    return r ? r->linearVelocity : core::Vec3{};
+    return r ? r->linearVelocity : Gear::Vec3{};
 }
 
-core::Vec3 PhysicsBody::angularVelocity() const {
+Gear::Vec3 PhysicsBody::angularVelocity() const {
     const auto* r = dynamic_cast<const mot::RigidBody*>(library_.get());
-    return r ? r->angularVelocity : core::Vec3{};
+    return r ? r->angularVelocity : Gear::Vec3{};
 }
 
 void PhysicsBody::setMass(f32 m) {
@@ -105,7 +105,7 @@ f32 PhysicsBody::volume() const {
     return r ? r->volume() : 0.0f;
 }
 
-void PhysicsBody::setLocalCenterOfMass(core::Vec3 c) {
+void PhysicsBody::setLocalCenterOfMass(Gear::Vec3 c) {
     // 0x729650 -> 0x880050
     if (mot::RigidBody* r = rigid()) {
         r->setLocalCenterOfMass(c);
@@ -160,21 +160,21 @@ void PhysicsBody::setAngularDamping(f32 d) {
     if (mot::RigidBody* r = rigid()) r->angularDamping = dampingToLibrary(d);
 }
 
-void PhysicsBody::setMatrix(const core::Mat4& m) {
+void PhysicsBody::setMatrix(const Gear::Mat4& m) {
     // 0x729CB0: 0x79FA10, then 0x878CC0 (the library's vt+0x48 and the wake)
-    core::nanTraceCheck("PhysicsBody::setMatrix", m.m, 16);
+    Gear::nanTraceCheck("PhysicsBody::setMatrix", m.m, 16);
     library_->setTransform(mot::Transform::fromMat4(m));
     if (mot::World* w = library_->world()) w->wakeBody(*library_);
 }
 
-core::Mat4 PhysicsBody::matrix() const {
+Gear::Mat4 PhysicsBody::matrix() const {
     // 0x725F00: 0x878A60 then 0x79F3A0 (the w column 0, 0, 0, 1)
     return library_->transform().toMat4();
 }
 
-core::Vec3 PhysicsBody::position() const { return library_->transform().t; }
+Gear::Vec3 PhysicsBody::position() const { return library_->transform().t; }
 
-void PhysicsBody::setPosition(core::Vec3 p) {
+void PhysicsBody::setPosition(Gear::Vec3 p) {
     // 0x729950 -> 0x878C90
     mot::Transform t = library_->transform();
     t.t = p;
@@ -182,13 +182,13 @@ void PhysicsBody::setPosition(core::Vec3 p) {
     if (mot::World* w = library_->world()) w->wakeBody(*library_);
 }
 
-core::Vec3 PhysicsBody::localCenterOfMass() const {
+Gear::Vec3 PhysicsBody::localCenterOfMass() const {
     // 0x725AB0: a static body's is the zero vector (DAT_00DB932C)
     const auto* r = dynamic_cast<const mot::RigidBody*>(library_.get());
-    return r ? r->localCenterOfMass() : core::Vec3{};
+    return r ? r->localCenterOfMass() : Gear::Vec3{};
 }
 
-PhysicsBody::Drive PhysicsBody::driveVelocities(const core::Mat4& c, const core::Mat4& t, core::Vec3 com, f32 dt) {
+PhysicsBody::Drive PhysicsBody::driveVelocities(const Gear::Mat4& c, const Gear::Mat4& t, Gear::Vec3 com, f32 dt) {
     // 0x7267B0's arithmetic. 1/dt: rcpps, then two Newton steps (the second's r scaled by the
     // table's 1.0 first)
     const f32 r0 = mth::rcpps(dt);
@@ -197,7 +197,7 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const core::Mat4& c, const core:
     const f32 inv = s1 - s1 * (r1 * dt - 1.0f);
 
     // The centres of mass in the world: ((r0·c.x + t) + r1·c.y) + r2·c.z, lane by lane
-    auto centre = [&](const core::Mat4& m, int i) {
+    auto centre = [&](const Gear::Mat4& m, int i) {
         return ((m.m[i] * com.x + m.m[12 + i]) + m.m[4 + i] * com.y) + m.m[8 + i] * com.z;
     };
 
@@ -234,10 +234,10 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const core::Mat4& c, const core:
     return d;
 }
 
-void PhysicsBody::driveTo(const core::Mat4& target, f32 dt, f32 maxLinear, f32 maxAngular) {
+void PhysicsBody::driveTo(const Gear::Mat4& target, f32 dt, f32 maxLinear, f32 maxAngular) {
     // 0x7267B0: the velocities read first (vt+0x24, +0x2C)
-    const core::Mat4 c = physicsMatrix();
-    const core::Vec3 v0 = linearVelocity(), w0 = angularVelocity();
+    const Gear::Mat4 c = physicsMatrix();
+    const Gear::Vec3 v0 = linearVelocity(), w0 = angularVelocity();
 
     // At the target: each row's x, y and z within 1e−4 (CMPLEPS on the ANDNPS'd differences;
     // PSLLDQ, PCMPEQD, MOVMSKPS 0xF leave the w lanes out)
@@ -249,7 +249,7 @@ void PhysicsBody::driveTo(const core::Mat4& target, f32 dt, f32 maxLinear, f32 m
     if (at) {
         // Still moving faster than 1e−3 on a lane: stopped (the zero vector DAT_00DB932C, woken)
         const f32 still = std::bit_cast<f32>(0x3A83126Fu);
-        auto moving = [&](core::Vec3 v) {
+        auto moving = [&](Gear::Vec3 v) {
             return !(std::fabs(v.x) <= still && std::fabs(v.y) <= still && std::fabs(v.z) <= still);
         };
 
@@ -270,7 +270,7 @@ void PhysicsBody::driveTo(const core::Mat4& target, f32 dt, f32 maxLinear, f32 m
     setAngularVelocity(d.w, true);  // vt+0x28
 }
 
-void PhysicsBody::driveParentMotor(const core::Mat4& m) {
+void PhysicsBody::driveParentMotor(const Gear::Mat4& m) {
     // 0x7264D0: the parent joint's kind (vt+4)
     if (!parentJoint) return;
     const u32 kind = parentJoint->kind();
@@ -281,7 +281,7 @@ void PhysicsBody::driveParentMotor(const core::Mat4& m) {
         const mot::V4 secBase = h.swapped ? h.desc.secondaryB : h.desc.secondaryA;
         const mot::V4 secAttached = h.swapped ? h.desc.secondaryA : h.desc.secondaryB;
         const mot::V4 axisBase = h.swapped ? h.desc.axisB : h.desc.axisA;
-        core::Vec3 b;
+        Gear::Vec3 b;
 
         for (int i = 0; i < 3; i++)
             (&b.x)[i] = (m.m[4 + i] * secAttached.y + m.m[i] * secAttached.x) + m.m[8 + i] * secAttached.z;
@@ -342,7 +342,7 @@ void PhysicsBody::setEnabled(bool on) {
     updateActive();
 }
 
-core::Vec3 PhysicsBody::shotImpulse(core::Vec3 j) const {
+Gear::Vec3 PhysicsBody::shotImpulse(Gear::Vec3 j) const {
     // 0x7247C0, in its order
 #pragma clang fp contract(off)
     const f32 m = mass();  // vt+0x44
@@ -357,7 +357,7 @@ core::Vec3 PhysicsBody::shotImpulse(core::Vec3 j) const {
     return {j.x * f, j.y * f, j.z * f};
 }
 
-void PhysicsBody::applyImpulse(core::Vec3 j, bool shot, bool wake) {
+void PhysicsBody::applyImpulse(Gear::Vec3 j, bool shot, bool wake) {
     // 0x7249B0
     if (isStatic()) return;  // vt+0xC
     if (shot) j = shotImpulse(j);
@@ -372,19 +372,19 @@ void PhysicsBody::applyImpulse(core::Vec3 j, bool shot, bool wake) {
     }
 }
 
-core::Vec3 PhysicsBody::shotPoint(core::Vec3 p) const {
+Gear::Vec3 PhysicsBody::shotPoint(Gear::Vec3 p) const {
     // 0x724660 with 0: vt+0x5C (0x725FB0: vt+0x58 through vt+0x7C, 0x48D030)
 #pragma clang fp contract(off)
-    const core::Vec3 l = localCenterOfMass();
-    const core::Mat4 m = matrix();
-    const core::Vec3 c{m.m[4] * l.y + l.x * m.m[0] + m.m[8] * l.z + m.m[12],
+    const Gear::Vec3 l = localCenterOfMass();
+    const Gear::Mat4 m = matrix();
+    const Gear::Vec3 c{m.m[4] * l.y + l.x * m.m[0] + m.m[8] * l.z + m.m[12],
                        m.m[1] * l.x + m.m[5] * l.y + m.m[9] * l.z + m.m[13],
                        m.m[2] * l.x + m.m[6] * l.y + m.m[10] * l.z + m.m[14]};
 
     return {p.x * 0.39999998f + c.x * 0.6f, p.y * 0.39999998f + c.y * 0.6f, p.z * 0.39999998f + c.z * 0.6f};
 }
 
-void PhysicsBody::applyImpulseAt(core::Vec3 j, core::Vec3 p, bool shot, bool wake) {
+void PhysicsBody::applyImpulseAt(Gear::Vec3 j, Gear::Vec3 p, bool shot, bool wake) {
     // 0x724A30
     if (isStatic()) return;  // vt+0xC
     if (shot) j = shotImpulse(j);
@@ -603,7 +603,7 @@ bool PhysicsBody::collides() const {
     return false;
 }
 
-void PhysicsBody::boxGet(core::Vec3 minMax[2]) const {
+void PhysicsBody::boxGet(Gear::Vec3 minMax[2]) const {
     // 0x725480 -> 0x8789A0: the proxy's box (+4)
     minMax[0] = library_->proxy.aabb.min;
     minMax[1] = library_->proxy.aabb.max;
@@ -666,11 +666,11 @@ void PhysicsBody::setMotorsStrength(f32 s) {
     if (parentJoint) parentJoint->setStrength(s);
 }
 
-void PhysicsBody::worldCenterOfMassGet(core::Vec3* out) const {
+void PhysicsBody::worldCenterOfMassGet(Gear::Vec3* out) const {
     // 0x725FB0 -> 0x48D030: local centre through the body's matrix.
 #pragma clang fp contract(off)
-    const core::Vec3 c = localCenterOfMass();
-    const core::Mat4 m = matrix();
+    const Gear::Vec3 c = localCenterOfMass();
+    const Gear::Mat4 m = matrix();
     *out = {((m.m[4] * c.y + c.x * m.m[0]) + m.m[8] * c.z) + m.m[12],
             ((m.m[1] * c.x + m.m[5] * c.y) + m.m[9] * c.z) + m.m[13],
             ((m.m[2] * c.x + m.m[6] * c.y) + m.m[10] * c.z) + m.m[14]};

@@ -52,7 +52,7 @@ bool MiniMap::shownOnFloor(OBJ* obj, i32 kind) const {
     // 0x101EBAA0
     if (m_IconDisplayMode == 3) return true;
     PlayerManager* pm = PlayerManager::instance();  // (DAT_103952F4)
-    core::Vec3 pos = obj->posGet();  // vt+0x18
+    Gear::Vec3 pos = obj->posGet();  // vt+0x18
 
     // Its sonar entry's place with one (0x10006150, 0x101EB360)
     if (pm)
@@ -132,10 +132,10 @@ bool MiniMap::shownOnFloor(OBJ* obj, i32 kind) const {
     return otherZMin_ <= dz && dz <= otherZMax_;
 }
 
-bool MiniMap::ellipseClamp(const core::Vec3& point, core::Vec3* out, f32* angle, bool inner, const core::Vec3& centre,
+bool MiniMap::ellipseClamp(const Gear::Vec3& point, Gear::Vec3* out, f32* angle, bool inner, const Gear::Vec3& centre,
                            bool arrow) const {
     // 0x101EB450
-    core::Vec3 p{};
+    Gear::Vec3 p{};
     g_AIFunctionTable->CAM_View3Dto2D(1, &point, &p);
     f32 dx = p.x - centre.x, dy = p.y - centre.y;
     bool inside = true;
@@ -179,8 +179,8 @@ void MiniMap::playerUpdate() {
     if (!hud) return;
     HudElement* icon = hud->playerIcon();    // +0x10
     HudElement* arrow = hud->playerArrow();  // +0x0C
-    const core::Vec3 player = playerPos();
-    core::Vec3 out;
+    const Gear::Vec3 player = playerPos();
+    Gear::Vec3 out;
     f32 angle = 0;
     const bool inside = ellipseClamp(player, &out, &angle, true, {0.5f, 0.5f, 0.0f}, false);
 
@@ -255,7 +255,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
             continue;
         }
 
-        const core::Vec3 pos = obj->posGet();
+        const Gear::Vec3 pos = obj->posGet();
         MiniMap_Objective* objective = entry.instance;
         const bool big = objective && objective->icon() == 2;  // m_icon
         const bool onFloor = shownOnFloor(obj, 0);
@@ -263,7 +263,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
         bool arrow = false;   // (local_30)
         f32 angle = 0.0f;
         f32 scale = 1.0f;
-        core::Vec3 at{};
+        Gear::Vec3 at{};
 
         if (!onFloor || !objective || objective->icon() != 1) {
             // An icon: within the map's ellipse at the screen's edge, its arrow outside
@@ -274,7 +274,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
             // A circle (m_icon 1) on the floor: of m_CircleRadius, its edge toward the player
             scale = objective->circleRadius();
             circle = true;
-            const core::Vec3 player = playerPos();
+            const Gear::Vec3 player = playerPos();
             f32 vx = player.x - pos.x, vy = player.y - pos.y, vz = 0.0f;
             const f32 len = std::sqrt(vy * vy + vx * vx);
 
@@ -286,7 +286,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
                 vz = r * k * 0.0f;
             }
 
-            core::Vec3 edge{vx + pos.x, vy + pos.y, vz + pos.z};
+            Gear::Vec3 edge{vx + pos.x, vy + pos.y, vz + pos.z};
 
             // (MTH_VecDotProduct of the offset with itself, below 0: the edge at the centre; never)
             if ((vx * vx + vy * vy) + vz * vz < 0.0f) edge = pos;

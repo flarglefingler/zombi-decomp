@@ -2,7 +2,7 @@
 
 namespace rabbids {
 
-CamModeParams camModeParamsCustom(OBJ* object, i32 actionSet, const core::Mat4& matrix, f32 firstToThird,
+CamModeParams camModeParamsCustom(OBJ* object, i32 actionSet, const Gear::Mat4& matrix, f32 firstToThird,
                                   f32 thirdToFirst, f32 focal, bool flag2C, bool flag2D, bool collide) {
     // 0x100F5290 (on a block 0x100F46A0 made)
     CamModeParams q;

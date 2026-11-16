@@ -28,10 +28,10 @@ bool BunnyActor::canSpit(Entity* target) {
     // The puppet (vt+0x94(0)) crawling, eating, lying or on a ladder (0x102720B0)
     if (puppet_ && (puppet_->category(4) || puppet_->category(7) || puppet_->category(2) || puppet_->category(3)))
         return false;
-    const core::Vec3 te = target->eye();  // vt+0x5C
-    const core::Vec3 oe = eye();
-    const core::Vec3 d{te.x - oe.x, te.y - oe.y, te.z - oe.z};
-    const core::Vec3 s = object->sightGet();  // vt+0x2C
+    const Gear::Vec3 te = target->eye();  // vt+0x5C
+    const Gear::Vec3 oe = eye();
+    const Gear::Vec3 d{te.x - oe.x, te.y - oe.y, te.z - oe.z};
+    const Gear::Vec3 s = object->sightGet();  // vt+0x2C
 
     if (!(0.0f < s.y * d.y + s.x * d.x + s.z * d.z)) return false;
 

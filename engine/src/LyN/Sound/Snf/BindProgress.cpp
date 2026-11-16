@@ -34,7 +34,7 @@ V3 lerp(const V3& a, const V3& b, f32 t) {
 // the shapes whose transition flag has bit 0 write beside the progression. `t` is the final
 // progression: the line it takes is the p0p1 face before the middle, p2p3 after it, and at exactly 0.5
 // the line between the faces at the listener's place along the middle.
-f32 doorAngle(const V3& a, const V3& b, const V3& c, const V3& d, f32 t, const V3& pos, core::Vec3 forward) {
+f32 doorAngle(const V3& a, const V3& b, const V3& c, const V3& d, f32 t, const V3& pos, Gear::Vec3 forward) {
     const V3 p{pos.x, pos.y, 0.0f};
     const V3 A{a.x, a.y, 0.0f}, B{b.x, b.y, 0.0f}, C{c.x, c.y, 0.0f}, D{d.x, d.y, 0.0f};
     const V3 face{forward.x, forward.y, 0.0f};
@@ -125,7 +125,7 @@ void progressionLine(const SoundField::Bind& s, f32 open, const V3& pos, const B
 // 0x84CBC0 (type 2): the quad p0 p1 p3 p2 is the middle of the door (0.5), the transition zones fall
 // towards side 0 on the p0p1 face and 1 on the p2p3 face, the corner sectors fall radially, and beyond
 // all of them the progression steps (1 on one side of the middle line, 0 on the other).
-void progressionDoorQuad(const SoundField::Bind& s, f32 open, const V3& posIn, core::Vec3 forward, BindFrame& out) {
+void progressionDoorQuad(const SoundField::Bind& s, f32 open, const V3& posIn, Gear::Vec3 forward, BindFrame& out) {
     const V3 p = flat(vec(posIn));
     const V3 p0 = flat(point(s, 0)), p1 = flat(point(s, 1)), p2 = flat(point(s, 2)), p3 = flat(point(s, 3));
     f32 t;
@@ -215,7 +215,7 @@ void progressionDoorQuad(const SoundField::Bind& s, f32 open, const V3& posIn, c
 
 // 0x8546C0 (type 6): the quad p0 p1 p3 p2's two halves around the mid-line p4p5, then the zones beyond
 // each face, each interpolating the corner progressions (shape +0x50..+0x5C).
-void progressionMidQuad(const SoundField::Bind& s, f32 open, const V3& pos, core::Vec3 forward, BindFrame& out) {
+void progressionMidQuad(const SoundField::Bind& s, f32 open, const V3& pos, Gear::Vec3 forward, BindFrame& out) {
     const V3 q0 = v3(point(s, 0)), q1 = v3(point(s, 1)), q2 = v3(point(s, 2)), q3 = v3(point(s, 3)),
              q4 = v3(point(s, 4)), q5 = v3(point(s, 5));
     const f32 c0 = s.corner[0], c1 = s.corner[1], c2 = s.corner[2], c3 = s.corner[3];
@@ -300,7 +300,7 @@ void progressionMidQuad(const SoundField::Bind& s, f32 open, const V3& pos, core
 
 // 0x8562F0 (type 7): 0.5 inside the quad p0 p1 p2 p3 (both halves interpolate the corner progressions
 // towards it), the half-ellipses beyond the faces fall from 0.5 to 0 (p0p1) and rise to 1 (p2p3).
-void progressionEllipses(const SoundField::Bind& s, f32 open, const V3& posIn, core::Vec3 forward, BindFrame& out) {
+void progressionEllipses(const SoundField::Bind& s, f32 open, const V3& posIn, Gear::Vec3 forward, BindFrame& out) {
     const V3 pos = posIn;
     const V3 q0 = v3(point(s, 0)), q1 = v3(point(s, 1)), q2 = v3(point(s, 2)), q3 = v3(point(s, 3));
     f32 t = 0.0f;
@@ -345,7 +345,7 @@ void progressionEllipses(const SoundField::Bind& s, f32 open, const V3& posIn, c
 
 // 0x856AB0: a face's anchors: its middle pulled back along the face by the along-start depth, pushed
 // across by the middle depth, pushed on by the along-end depth
-void faceAnchors(const SoundField::Bind& s, size_t a, size_t b, size_t d, core::Vec3* out) {
+void faceAnchors(const SoundField::Bind& s, size_t a, size_t b, size_t d, Gear::Vec3* out) {
     const V3 pa = v3(point(s, a)), pb = v3(point(s, b));
     const V3 dir = normalized(V3{pb.x - pa.x, pb.y - pa.y, pb.z - pa.z});
     const V3 mid{(pb.x + pa.x) * 0.5f, (pb.y + pa.y) * 0.5f, (pb.z + pa.z) * 0.5f};
@@ -359,7 +359,7 @@ void faceAnchors(const SoundField::Bind& s, size_t a, size_t b, size_t d, core::
 
 }  // namespace
 
-void bindShapeProgression(const SoundField::Bind& shape, f32 openLevel, core::Vec3 local, core::Vec3 forward,
+void bindShapeProgression(const SoundField::Bind& shape, f32 openLevel, Gear::Vec3 local, Gear::Vec3 forward,
                           const BindCurveFn& curve, BindFrame& out) {
     const V3 pos = v3(local);
     switch (shape.type) {
@@ -386,7 +386,7 @@ void bindShapeProgression(const SoundField::Bind& shape, f32 openLevel, core::Ve
     }
 }
 
-int bindShapeSidePoints(const SoundField::Bind& s, core::Vec3 (&points)[4]) {
+int bindShapeSidePoints(const SoundField::Bind& s, Gear::Vec3 (&points)[4]) {
     switch (s.type) {
         case 0:
             points[0] = point(s, 0);
@@ -430,7 +430,7 @@ void finishBindShape(SoundField::Bind& s) {
         // 0x854390: the mid-line p4 p5 across the quad
         const f32 t0 = s.midFraction[0], t1 = s.midFraction[1];
         const f32 g0 = 1.0f - t0, g1 = 1.0f - t1;
-        const core::Vec3 p0 = s.vects[0], p1 = s.vects[1], p2 = s.vects[2], p3 = s.vects[3];
+        const Gear::Vec3 p0 = s.vects[0], p1 = s.vects[1], p2 = s.vects[2], p3 = s.vects[3];
 
         s.vects[4] = {p0.x * t0 + p2.x * g0, p0.y * t0 + p2.y * g0, p0.z * t0 + p2.z * g0};
         s.vects[5] = {p1.x * t1 + p3.x * g1, p1.y * t1 + p3.y * g1, p1.z * t1 + p3.z * g1};
@@ -450,7 +450,7 @@ void finishBindShape(SoundField::Bind& s) {
     {
         const f32 t0 = s.midFraction[0], t1 = s.midFraction[1];
         const f32 g0 = 1.0f - t0, g1 = 1.0f - t1;
-        const core::Vec3 p0 = s.vects[0], p1 = s.vects[1], p2 = s.vects[2], p3 = s.vects[3];
+        const Gear::Vec3 p0 = s.vects[0], p1 = s.vects[1], p2 = s.vects[2], p3 = s.vects[3];
 
         s.vects[5] = {p0.x * g0 + p3.x * t0, p0.y * g0 + p3.y * t0, p0.z * g0 + p3.z * t0};
         s.vects[4] = {p1.x * g1 + p2.x * t1, p1.y * g1 + p2.y * t1, p1.z * g1 + p2.z * t1};

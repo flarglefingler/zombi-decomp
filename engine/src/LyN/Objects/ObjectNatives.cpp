@@ -65,7 +65,7 @@ void OBJ_Rejoin(OBJ* object, OBJ* to) {
     // 1123, 0x6D0C70: `to`'s transform brought up to date (0x62F340 with its flag 0x8000000), its
     // translation (+0x80 of its block) given to zd_OBJ_SetPosition(.., 1, 1)
     if (!object || !to) return;
-    const core::Vec3 position = GameObject::from(to)->posGet();
+    const Gear::Vec3 position = GameObject::from(to)->posGet();
     GameObject::from(object)->posSet(&position);
 }
 
@@ -73,7 +73,7 @@ void OBJ_RejoinAndOrient(OBJ* object, OBJ* to) {
     // 1124, 0x6D0C20: `to`'s transform brought up to date (0x62F340 with its flag 0x8000000) and
     // set as the object's (0x62F880(block, 1, 1): a matrix change)
     if (!object || !to) return;
-    const core::Mat4 m = GameObject::from(to)->matrix;
+    const Gear::Mat4 m = GameObject::from(to)->matrix;
     GameObject::from(object)->matrixSetM44(&m);
 }
 
@@ -90,11 +90,11 @@ f32 rotationScale() {
 // father's space (+0xC's +0x10), else the object's (+0x74). [I] The engine's matrix keeps the
 // axes with their scale, which these rotate: the same for an unscaled or uniformly scaled
 // object (docs/deviations.md T140).
-core::Mat4 rotationBlock(const GameObject& o) { return o.father ? o.hierarchyLocal : o.matrix; }
+Gear::Mat4 rotationBlock(const GameObject& o) { return o.father ? o.hierarchyLocal : o.matrix; }
 
 // 0x62FA40(block, 1, 1), or 0x62F650 for a child's local block, the child then placed in its
 // father's space
-void rotationBlockSet(GameObject& o, core::Mat4 m) {
+void rotationBlockSet(GameObject& o, Gear::Mat4 m) {
     if (o.father) {
         o.hierarchyLocal = m;
         o.hierarchyMatrixSet(mth::mul(m, o.father->matrix));
@@ -114,7 +114,7 @@ void OBJ_RotateLocal(OBJ* object, f32 x, f32 y, f32 z) {
     y *= scale;
     z *= scale;
     GameObject& o = *GameObject::from(object);
-    core::Mat4 m = rotationBlock(o);
+    Gear::Mat4 m = rotationBlock(o);
     auto turn = [&m](int a, int b, f32 angle) {  // axis a toward axis b
         const f32 c = crt::libm_sse2_cosf(angle), s = crt::libm_sse2_sinf(angle);
         for (int row = 0; row < 3; ++row) {
@@ -139,7 +139,7 @@ void OBJ_RotateGlobal(OBJ* object, f32 x, f32 y, f32 z) {
     y *= scale;
     z *= scale;
     GameObject& o = *GameObject::from(object);
-    core::Mat4 m = rotationBlock(o);
+    Gear::Mat4 m = rotationBlock(o);
     auto turn = [&m](int a, int b, f32 angle) {  // component a toward component b
         const f32 c = crt::libm_sse2_cosf(angle), s = crt::libm_sse2_sinf(angle);
         for (int axis = 0; axis < 3; ++axis) {
@@ -176,7 +176,7 @@ i64 OBJ_IsRender(OBJ* object) {
     return object && (GameObject::from(object)->control & GameObject::kControlRendered) ? 1 : 0;
 }
 
-void OBJ_OldPosGet(OBJ* object, core::Vec3* out) {
+void OBJ_OldPosGet(OBJ* object, Gear::Vec3* out) {
     // 0x6CFFB0: the old transform (0x633B20) +0x80. [I] The engine's old transform is its DYN's
     // (OBJ_PosSetCut); without one, or before the first frame's end, the position.
     if (!object) return;
@@ -243,7 +243,7 @@ i64 OBJ_IsDuplicated(OBJ* object) { return object && GameObject::from(object)->d
 
 i64 OBJ_IsDying(OBJ* object) { return object && GameObject::from(object)->destroyed ? 1 : 0; }
 
-void OBJ_PosGet(OBJ* object, core::Vec3* out) {
+void OBJ_PosGet(OBJ* object, Gear::Vec3* out) {
     // [I] The engine's matrix is always up to date (T26 (3))
     if (!object || !out) return;
     *out = object->posGet();
@@ -298,38 +298,38 @@ void OBJ_RenderRankSet(OBJ* object, i64 rank) {
     if (object) GameObject::from(object)->renderRank = u8(rank);
 }
 
-void OBJ_PosInitGet(OBJ* object, core::Vec3* out) {
+void OBJ_PosInitGet(OBJ* object, Gear::Vec3* out) {
     if (!object || !out) return;
-    const core::Mat4& m = GameObject::from(object)->initTransform();
+    const Gear::Mat4& m = GameObject::from(object)->initTransform();
     *out = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
 }
 
-void OBJ_SightInitGet(OBJ* object, core::Vec3* out) {
+void OBJ_SightInitGet(OBJ* object, Gear::Vec3* out) {
     // (+0x50: the rotation's row 1; [I] the matrix's Y axis, as OBJ::sightGet)
     if (!object || !out) return;
-    const core::Mat4& m = GameObject::from(object)->initTransform();
+    const Gear::Mat4& m = GameObject::from(object)->initTransform();
     *out = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
 }
 
-void OBJ_SightGet(OBJ* object, core::Vec3* out) {
+void OBJ_SightGet(OBJ* object, Gear::Vec3* out) {
     // [I] The matrix's Y axis (T26 (3)); the engine's matrix is always up to date
     if (!object || !out) return;
     *out = object->sightGet();
 }
 
-void OBJ_BankingInitGet(OBJ* object, core::Vec3* out) {
+void OBJ_BankingInitGet(OBJ* object, Gear::Vec3* out) {
     if (!object || !out) return;
-    const core::Mat4& m = GameObject::from(object)->initTransform();
+    const Gear::Mat4& m = GameObject::from(object)->initTransform();
     *out = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
 }
 
 OBJ* OBJ_Duplicate(OBJ* model) { return model ? GameObject::from(model)->duplicate() : nullptr; }
 
-OBJ* OBJ_DuplicatePosSet(OBJ* model, const core::Vec3* position) {
+OBJ* OBJ_DuplicatePosSet(OBJ* model, const Gear::Vec3* position) {
     // 0x6CE340: the model's transform block copied (0x48F550) with its translation set to the
     // position, the copy made with that block (0x633320(1, block, 1)) and initialised (0x632560)
     if (!model || !position) return nullptr;
-    core::Mat4 m = GameObject::from(model)->matrix;
+    Gear::Mat4 m = GameObject::from(model)->matrix;
     m.at(0, 3) = position->x;
     m.at(1, 3) = position->y;
     m.at(2, 3) = position->z;
@@ -337,7 +337,7 @@ OBJ* OBJ_DuplicatePosSet(OBJ* model, const core::Vec3* position) {
     return GameObject::from(model)->duplicate(&m);
 }
 
-void OBJ_BVCenterGet(OBJ* object, core::Vec3* out) {
+void OBJ_BVCenterGet(OBJ* object, Gear::Vec3* out) {
     if (!out) return;
     *out = {};
     if (!object) return;
@@ -345,61 +345,61 @@ void OBJ_BVCenterGet(OBJ* object, core::Vec3* out) {
     if (o->volume) *out = o->volume->center;
 }
 
-void OBJ_BVMaxGet(OBJ* object, core::Vec3* out) {
+void OBJ_BVMaxGet(OBJ* object, Gear::Vec3* out) {
     if (!out) return;
     *out = {};
     if (!object) return;
     const GameObject* o = GameObject::from(object);
-    core::Vec3 lo{}, hi{};
+    Gear::Vec3 lo{}, hi{};
     if (o->volume) {
         o->volume->box(lo, hi);
         *out = hi;
     }
 }
 
-void OBJ_BVMinGet(OBJ* object, core::Vec3* out) {
+void OBJ_BVMinGet(OBJ* object, Gear::Vec3* out) {
     if (!out) return;
     *out = {};
     if (!object) return;
     const GameObject* o = GameObject::from(object);
-    core::Vec3 lo{}, hi{};
+    Gear::Vec3 lo{}, hi{};
     if (o->volume) {
         o->volume->box(lo, hi);
         *out = lo;
     }
 }
 
-i64 OBJ_BVView3Dto2DRect(OBJ* object, i64 viewport, core::Vec3* min, core::Vec3* max) {
+i64 OBJ_BVView3Dto2DRect(OBJ* object, i64 viewport, Gear::Vec3* min, Gear::Vec3* max) {
     // 0x6CCF80
     if (!object || !min || !max) return 0;
     const GameObject* o = GameObject::from(object);
-    core::Vec3 lo{-0.2f, -0.2f, -0.2f}, hi{0.2f, 0.2f, 0.2f};
+    Gear::Vec3 lo{-0.2f, -0.2f, -0.2f}, hi{0.2f, 0.2f, 0.2f};
     if (o->volume) o->volume->box(lo, hi);
 
     return cam::View3Dto2DRect(viewport, lo, hi, o->matrix, min, max) ? 1 : 0;
 }
 
-void OBJ_BankingSet(OBJ* object, const core::Vec3* banking, const core::Vec3* sight) {
+void OBJ_BankingSet(OBJ* object, const Gear::Vec3* banking, const Gear::Vec3* sight) {
     // 0x6CD210: 0xB63390(block, banking, sight), then 0x62FA40(block, 1, 1): the rotation set, the
     // position kept, a matrix change (0x62F3F0)
 #pragma clang fp contract(off)
     if (!object || !banking || !sight) return;
-    auto unit = [](core::Vec3 v) {  // 0x498B70 (a zero vector stays zero)
+    auto unit = [](Gear::Vec3 v) {  // 0x498B70 (a zero vector stays zero)
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-        if (l == 0.0f) return core::Vec3{};
+        if (l == 0.0f) return Gear::Vec3{};
         const f32 inv = 1.0f / l;
-        return core::Vec3{v.x * inv, inv * v.y, v.z * inv};
+        return Gear::Vec3{v.x * inv, inv * v.y, v.z * inv};
     };
 
-    auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10: a × b
-        return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
+    auto cross = [](Gear::Vec3 a, Gear::Vec3 b) {  // 0x498B10: a × b
+        return Gear::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     };
 
     // 0xB63390: Y the sight, Z the banking, both normalised; X = Y × Z (Y.x + 1 first when that's
     // within 1e-7 of zero, 0x498CB0), normalised (0x498C00); then Y = Z × X
-    core::Vec3 y = unit(*sight);
-    const core::Vec3 z = unit(*banking);
-    core::Vec3 x = cross(y, z);
+    Gear::Vec3 y = unit(*sight);
+    const Gear::Vec3 z = unit(*banking);
+    Gear::Vec3 x = cross(y, z);
 
     if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {
         y.x = y.x + 1.0f;
@@ -408,7 +408,7 @@ void OBJ_BankingSet(OBJ* object, const core::Vec3* banking, const core::Vec3* si
 
     x = unit(x);
     y = cross(z, x);
-    const core::Vec3 axes[3] = {x, y, z};
+    const Gear::Vec3 axes[3] = {x, y, z};
     GameObject::from(object)->rotationSet(axes);
 }
 
@@ -439,25 +439,25 @@ i64 OBJ_MdfCountGetByType(OBJ* object, i64 type) {
     return object ? i64(GameObject::from(object)->modifierCount(u32(u16(type)))) : 0;
 }
 
-void OBJ_VecLocalToGlobal(OBJ* object, const core::Vec3* v, core::Vec3* out) {
+void OBJ_VecLocalToGlobal(OBJ* object, const Gear::Vec3* v, Gear::Vec3* out) {
     // 0x6D3CA0: the matrix brought up to date first when its flag 0x8000000 is set (0x62F340, [I]
     // this object's matrix is always current), then 0x479230 on it: the vector through the
     // rotation rows, scale included, without the translation
     if (!object) return;
     const f32* m = GameObject::from(object)->matrix.m;
-    const core::Vec3 p = *v;
+    const Gear::Vec3 p = *v;
     *out = {m[4] * p.y + p.x * m[0] + m[8] * p.z, m[1] * p.x + m[5] * p.y + m[9] * p.z,
             m[2] * p.x + m[6] * p.y + m[10] * p.z};
 }
 
-void OBJ_VecGlobalToLocal(OBJ* object, const core::Vec3* v, core::Vec3* out) {
+void OBJ_VecGlobalToLocal(OBJ* object, const Gear::Vec3* v, Gear::Vec3* out) {
     // 0x6D3AB0: the matrix brought up to date first (0x62F340, as above), then its inverse as a
     // rigid one (0x478360: the rotation transposed) and 0x479230 on it: the vector through the
     // rotation's columns, without the translation (scale ignored)
 #pragma clang fp contract(off)  // (the exe's SSE products and sums, each rounded)
     if (!object) return;
     const f32* m = GameObject::from(object)->matrix.m;
-    const core::Vec3 p = *v;
+    const Gear::Vec3 p = *v;
     *out = {m[1] * p.y + p.x * m[0] + m[2] * p.z, m[4] * p.x + m[5] * p.y + m[6] * p.z,
             m[8] * p.x + m[9] * p.y + m[10] * p.z};
 }
@@ -467,7 +467,7 @@ OBJ* MDF_OwnerGet(MDF* modifier) {
     return m ? m->owner() : nullptr;
 }
 
-void OBJ_PosSetCut(OBJ* object, const core::Vec3* position) {
+void OBJ_PosSetCut(OBJ* object, const Gear::Vec3* position) {
     // 0x6D0730: the object's matrix with the position, set through 0x62F880(m, 1, 1) (the chain of
     // OBJ_PosSet / matrixSetM44: a child keeps its place in its father's space, 0x62EC80, the
     // change is queued for the flush and the object's children are placed), the old transform set
@@ -512,7 +512,7 @@ void MDF_Seti(MDF* modifier, i64 param, i64 index, i64 value) {
     if (Modifier* m = Modifier::from(modifier)) m->seti(parameterKey(param, index), value);
 }
 
-void MDF_Setv(MDF* modifier, i64 param, i64 index, const core::Vec3* value) {
+void MDF_Setv(MDF* modifier, i64 param, i64 index, const Gear::Vec3* value) {
     if (Modifier* m = Modifier::from(modifier); m && value) m->setv(parameterKey(param, index), *value);
 }
 
@@ -527,7 +527,7 @@ using scr::Evaluator;
 using scr::NativeResult;
 using Vector = std::array<f32, 3>;
 
-core::Vec3 vec3(const Vector& v) { return {v[0], v[1], v[2]}; }
+Gear::Vec3 vec3(const Vector& v) { return {v[0], v[1], v[2]}; }
 
 // The SCR's object natives act on the object ultraobj selected (+0x24008), which each sets back
 // to the frame's own (+0x2400C): an object word (a shipped key or the world's token, T108)
@@ -604,7 +604,7 @@ void scrRegister(scr::Registry& r) {
             if (word == 0x1BC1FFFFu)
                 destination->matrixSetM44(&source->matrix);
             else {
-                const core::Vec3 position = source->posGet();
+                const Gear::Vec3 position = source->posGet();
                 destination->posSet(&position);
             }
 
@@ -622,7 +622,7 @@ void scrRegister(scr::Registry& r) {
         if (!a || !b) return NativeResult::stop("SCR object distance target is unresolved");
 
         // the two translations subtracted, then 0x478EA0's squared length and its square root
-        const core::Vec3 pa = a->posGet(), pb = b->posGet();
+        const Gear::Vec3 pa = a->posGet(), pb = b->posGet();
         const f32 x = pa.x - pb.x, y = pa.y - pb.y, z = pa.z - pb.z;
         e.pushFloat(std::sqrt((x * x + y * y) + z * z));
 
@@ -641,7 +641,7 @@ void scrRegister(scr::Registry& r) {
             if (!source) return NativeResult::stop("SCR duplicate source is unresolved");
             OBJ* copy = nullptr;
             if (position) {
-                const core::Vec3 at = vec3(*position);
+                const Gear::Vec3 at = vec3(*position);
                 copy = OBJ_DuplicatePosSet(source, &at);
             } else {
                 copy = OBJ_Duplicate(source);
@@ -691,7 +691,7 @@ void scrRegister(scr::Registry& r) {
             if (!env) return NativeResult::stop("SCR object vector has no world host");
             GameObject* target = selectedObject(e, *env);
             if (!target) return NativeResult::stop("SCR object vector source is unresolved");
-            core::Vec3 value{};
+            Gear::Vec3 value{};
             switch (word) {
                 case 0x189CFFFFu:
                     OBJ_PosGet(target, &value);
@@ -719,7 +719,7 @@ void scrRegister(scr::Registry& r) {
         r.add(word, [word](Evaluator& e) {
             scr::Environment* env = e.environment();
             if (!env) return NativeResult::stop("SCR object position has no world host");
-            const core::Vec3 position = vec3(e.popVector());
+            const Gear::Vec3 position = vec3(e.popVector());
             GameObject* target = selectedObject(e, *env);
             if (!target) return NativeResult::stop("SCR positioned object is unresolved");
             if (word == 0x18A0FFFFu)
@@ -736,7 +736,7 @@ void scrRegister(scr::Registry& r) {
         r.add(word, [word](Evaluator& e) {
             scr::Environment* env = e.environment();
             if (!env) return NativeResult::stop("SCR object axes have no world host");
-            const core::Vec3 second = vec3(e.popVector()), first = vec3(e.popVector());
+            const Gear::Vec3 second = vec3(e.popVector()), first = vec3(e.popVector());
             GameObject* target = selectedObject(e, *env);
             if (!target) return NativeResult::stop("SCR object axes target is unresolved");
             if (word == 0x18A8FFFFu)
@@ -751,8 +751,8 @@ void scrRegister(scr::Registry& r) {
     r.add(0x18A9FFFF, [](Evaluator& e) {  // 0x6D31B0 -> 0x6D3270 -> 0xB63050: OBJ_SightSet
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR object sight has no world host");
-        const core::Vec3 banking = vec3(e.popVector());
-        const core::Vec3 sight = vec3(e.popVector());
+        const Gear::Vec3 banking = vec3(e.popVector());
+        const Gear::Vec3 sight = vec3(e.popVector());
         GameObject* target = selectedObject(e, *env);
 
         if (!target) return NativeResult::stop("SCR sight object is unresolved");
@@ -883,7 +883,7 @@ void scrRegister(scr::Registry& r) {
     r.add(0x3AA0FFFF, [](Evaluator& e) {  // 0x754470 -> 0x7545E0: MDF_Setv(param, index, vector)
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR MDF_Setv has no world host");
-        const core::Vec3 value = vec3(e.popVector());
+        const Gear::Vec3 value = vec3(e.popVector());
         const i32 index = i32(e.popWord());
         const i32 param = i32(e.popWord());
 

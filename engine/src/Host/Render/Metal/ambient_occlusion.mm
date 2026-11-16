@@ -94,7 +94,7 @@ void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camer
     ao.projection[1] = halfFov;
     ao.projection[2] = 1.0f / f32(qw);
     ao.projection[3] = 1.0f / f32(qh);
-    const core::Mat4 view = cam.view();
+    const Gear::Mat4 view = cam.view();
     for (int row = 0; row < 3; row++)
         for (int col = 0; col < 3; col++) ao.viewRows[row][col] = view.at(row, col) * (row == 2 ? -1.0f : 1.0f);
 

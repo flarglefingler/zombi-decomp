@@ -36,8 +36,8 @@ public:
     // 0x72B1E0: a point-to-point joint (the library's, 0x87C3A0, its name a debug name) from `base`
     // at `anchorBase` to `attached` at `anchorAttached`; `attached`'s parent joint when both are of
     // one entity
-    static std::unique_ptr<Joint> pointToPoint(PhysicsBody& base, PhysicsBody& attached, core::Vec3 anchorBase,
-                                               core::Vec3 anchorAttached);
+    static std::unique_ptr<Joint> pointToPoint(PhysicsBody& base, PhysicsBody& attached, Gear::Vec3 anchorBase,
+                                               Gear::Vec3 anchorAttached);
 
     mot::Constraint& library() { return *library_; }
     PhysicsBody& base() const { return *base_; }
@@ -54,7 +54,7 @@ public:
 
     // vt+0x18 (0x72B840): a spherical joint's motor target (the relative rotation, 0x79F8A0), when
     // its motor is on (0x87C800, then a wake of body A)
-    void setSphericalTarget(const core::Mat4& m);
+    void setSphericalTarget(const Gear::Mat4& m);
 
     // vt+0x1C / +0x20 (0x72B580, 0x72B6D0): a hinge's motor mode (then 0x72B900 and the info +0x5C,
     // 0x72B9D0)

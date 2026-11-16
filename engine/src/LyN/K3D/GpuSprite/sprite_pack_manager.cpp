@@ -47,7 +47,7 @@ void SpritePackManager::submit(const SpriteRecord* sprites, u32 n, u32 materialK
         SpritePack& pack = *group->packs[i];
         if (pack.viewportMask() == viewportMask) {
             const SpriteRecord& s = sprites[used];
-            const core::Vec3 c = pack.center();
+            const Gear::Vec3 c = pack.center();
             const f32 dy = c.y - s.position[1], dx = c.x - s.position[0], dz = c.z - s.position[2];
 
             if (!pack.full(clock_) && dy * dy + dx * dx + dz * dz < r * r) {

@@ -58,11 +58,11 @@ void GPE_TorchLight::update(f32) {
     if (!halo && !flare && haloModel && flareModel) {
         g_ai_EngineInterface->callbackRemove(modifier, ai::kCallbackApplyOff, modifier, &applyOff);
         g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &applyOff);
-        core::Mat4 matrix;
+        Gear::Mat4 matrix;
         object->matrixGetM44(&matrix);
-        const core::Vec3 position = matrix.transformPoint(offset_);
-        const core::Vec3 sight = object->sightGet() * -1.0f;
-        const core::Vec3 bank{matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)};
+        const Gear::Vec3 position = matrix.transformPoint(offset_);
+        const Gear::Vec3 sight = object->sightGet() * -1.0f;
+        const Gear::Vec3 bank{matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)};
 
         halo = ai.OBJ_DuplicatePosSet(haloModel, &position);
         halo_ = ai.OBJ_ObjRefGet(halo);

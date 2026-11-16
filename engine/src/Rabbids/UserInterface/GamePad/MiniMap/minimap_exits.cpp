@@ -57,11 +57,11 @@ void MiniMap::exitsUpdate() {
             std::string html = std::string("<p align=\"") + align + "\">" + name + "</p>";
             if (html.size() > 0x7F) html.resize(0x7F);
             label->textSet(html);  // 0x10125720
-            const core::Vec3 pos = obj->posGet();
-            core::Vec3 at{};
+            const Gear::Vec3 pos = obj->posGet();
+            Gear::Vec3 at{};
             ai.CAM_View3Dto2D(1, &pos, &at);
             sortie->positionSetRatio(at.x, at.y, 1, true);
-            const core::Vec3 x{1.0f, 0.0f, 0.0f}, z{0.0f, 0.0f, 1.0f};
+            const Gear::Vec3 x{1.0f, 0.0f, 0.0f}, z{0.0f, 0.0f, 1.0f};
             const f32 a = signedAngle(x, object->bankingGet(), z);  // the camera's banking (vt+0x34)
             const f32 b = signedAngle(obj->sightGet(), x, z);       // its object's sight (vt+0x2C)
             f32 r = b + a;

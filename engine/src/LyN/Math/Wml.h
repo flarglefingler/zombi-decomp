@@ -9,16 +9,16 @@
 namespace mth::wml {
 
 struct Triangle {  // Wml::Triangle3<float>: origin, edge0 = V1 − V0, edge1 = V2 − V0
-    core::Vec3 origin, edge0, edge1;
+    Gear::Vec3 origin, edge0, edge1;
 };
 
 struct Sphere {    // Wml::Sphere3<float>
-    core::Vec3 center;
+    Gear::Vec3 center;
     f32 radius = 0;
 };
 
 struct Segment {   // Wml::Segment3<float>: origin, direction = end − origin
-    core::Vec3 origin, direction;
+    Gear::Vec3 origin, direction;
 };
 
 // Quantity codes LyN added: the sphere starts overlapping the triangle's face (666, time −1) or one
@@ -29,21 +29,21 @@ constexpr int kEdge = 667;
 
 // Wml::FindIntersection(Triangle3, Vector3 triVelocity, Sphere3, Vector3 sphVelocity, float& tFirst,
 // float tMax, int& quantity, Vector3 points[6]) (0xBBA750).
-bool findIntersection(const Triangle& tri, core::Vec3 triVelocity, const Sphere& sphere, core::Vec3 sphVelocity,
-                      f32& tFirst, f32 tMax, int& quantity, core::Vec3 points[6]);
+bool findIntersection(const Triangle& tri, Gear::Vec3 triVelocity, const Sphere& sphere, Gear::Vec3 sphVelocity,
+                      f32& tFirst, f32 tMax, int& quantity, Gear::Vec3 points[6]);
 
 // The pieces, exposed for tests.
-bool findSphereVertexIntersection(core::Vec3 vertex, const Sphere& sphere, core::Vec3 sphVelocity,
-                                  core::Vec3 triVelocity, f32& tFirst, f32 tMax, int& quantity,
-                                  core::Vec3 points[6]);  // 0xBBC2B0
-bool findIntersection(const Segment& seg, core::Vec3 segVelocity, const Sphere& sphere, core::Vec3 sphVelocity,
-                      f32& tFirst, f32 tMax, int& quantity, core::Vec3 points[6], core::Vec3 triNormal);  // 0xBCDFD0
-bool findDeepestIntersection(const Segment& seg, const Sphere& sphere, core::Vec3& point);  // 0xBCDB20
+bool findSphereVertexIntersection(Gear::Vec3 vertex, const Sphere& sphere, Gear::Vec3 sphVelocity,
+                                  Gear::Vec3 triVelocity, f32& tFirst, f32 tMax, int& quantity,
+                                  Gear::Vec3 points[6]);  // 0xBBC2B0
+bool findIntersection(const Segment& seg, Gear::Vec3 segVelocity, const Sphere& sphere, Gear::Vec3 sphVelocity,
+                      f32& tFirst, f32 tMax, int& quantity, Gear::Vec3 points[6], Gear::Vec3 triNormal);  // 0xBCDFD0
+bool findDeepestIntersection(const Segment& seg, const Sphere& sphere, Gear::Vec3& point);  // 0xBCDB20
 
 // Wml::Vector3<float> operations, in the order the exe computes them.
-f32 dot(core::Vec3 a, core::Vec3 b);     // 0xBBCB70: ((0 + a0·b0) + a1·b1) + a2·b2
-f32 squaredLength(core::Vec3 a);         // 0xBBCCF0
-f32 normalize(core::Vec3& a);            // 0xBBCC40: zero when the length is ≤ Math<float>::EPSILON (1e-7)
-core::Vec3 cross(core::Vec3 a, core::Vec3 b);
+f32 dot(Gear::Vec3 a, Gear::Vec3 b);     // 0xBBCB70: ((0 + a0·b0) + a1·b1) + a2·b2
+f32 squaredLength(Gear::Vec3 a);         // 0xBBCCF0
+f32 normalize(Gear::Vec3& a);            // 0xBBCC40: zero when the length is ≤ Math<float>::EPSILON (1e-7)
+Gear::Vec3 cross(Gear::Vec3 a, Gear::Vec3 b);
 
 }  // namespace mth::wml

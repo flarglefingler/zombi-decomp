@@ -21,7 +21,7 @@ void Projectile_Arrow::flightUpdate(f32 dt) {
     // already travelled BEFORE moving this frame; at the hit it snaps to the paf position.
 #pragma clang fp contract(off)
     Projectile_Base::flightUpdate(dt);
-    const core::Vec3 p = object->posGet();
+    const Gear::Vec3 p = object->posGet();
     const f32 dx = start_.x - p.x, dy = start_.y - p.y, dz = start_.z - p.z;
     travelled2_ = dx * dx + dy * dy + dz * dz;
     if (travelled2_ > distanceMax_ * distanceMax_) {
@@ -35,7 +35,7 @@ void Projectile_Arrow::flightUpdate(f32 dt) {
         return;
     }
 
-    const core::Vec3 q{p.x + dir_.x * speed_ * dt, p.y + dir_.y * speed_ * dt, p.z + dir_.z * speed_ * dt};
+    const Gear::Vec3 q{p.x + dir_.x * speed_ * dt, p.y + dir_.y * speed_ * dt, p.z + dir_.z * speed_ * dt};
     object->posSet(&q);
     if (trail_) trail_->posSet(&q);
     eventRecord({false, object, q, dir_, speed_, life_, record_.order, true});
@@ -72,7 +72,7 @@ void Projectile_Arrow::impactEnter() {
         OBJ* fx = g_AIFunctionTable->OBJ_DuplicatePosSet(tpl, &record_.position);
         if (fx) {
             if (record_.normal.x != 0 || record_.normal.y != 0 || record_.normal.z != 0) {
-                const core::Vec3 sight = fx->sightGet();
+                const Gear::Vec3 sight = fx->sightGet();
                 fx->bankingSightSet(&record_.normal, &sight);
             }
 

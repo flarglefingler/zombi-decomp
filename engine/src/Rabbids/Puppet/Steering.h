@@ -14,11 +14,11 @@ namespace rabbids {
 // way to face. 0x1025B300 fills it from the actor's command each frame (0x100909D0 has the layout
 // and its defaults); the puppet keeps it at +0x68 (vt+0x110, 0x10072770).
 struct SteeringTarget {
-    core::Vec3 pos;            // +0x00
-    core::Vec3 dir{0, 1, 0};   // +0x0C: the commanded sight, which the sight steering (0x1027E6E0) faces
-    core::Vec3 up{0, 0, 1};    // +0x18: the commanded up
-    core::Vec3 look{0, 1, 0};  // +0x24: the commanded look (the view's pitch, 0x1007AEC0)
-    core::Vec3 delta;          // +0x30: the actor's offset from where the puppet was, taken off pos
+    Gear::Vec3 pos;            // +0x00
+    Gear::Vec3 dir{0, 1, 0};   // +0x0C: the commanded sight, which the sight steering (0x1027E6E0) faces
+    Gear::Vec3 up{0, 0, 1};    // +0x18: the commanded up
+    Gear::Vec3 look{0, 1, 0};  // +0x24: the commanded look (the view's pitch, 0x1007AEC0)
+    Gear::Vec3 delta;          // +0x30: the actor's offset from where the puppet was, taken off pos
     f32 speed = 0;             // +0x3C: the speed to arrive at
     f32 cruiseSpeed = 0;       // +0x40: the speed on the way, further than the acceleration distance
 
@@ -60,7 +60,7 @@ public:
     // correction (0x1027F6C0). `avoid`: the obstacle avoidance's yaw, which reaches the steering only
     // through the wobble. The target is the puppet's (+0x1C4 -> its +0x68): the wobble and the Bezier
     // write its position and sight.
-    void update(f32 dt, core::Vec3 push, f32 avoid);
+    void update(f32 dt, Gear::Vec3 push, f32 avoid);
 
     // FUN_1027FAF0 (the puppet's after-anim callback for a zombie, its after-apply for the player):
     // the root motion unless +0x21C, then the ragdoll's follow (0x102806F0), then the push into the
@@ -76,7 +76,7 @@ public:
 
     // FUN_10282190: the speed (+0x1F8) the velocity's length (√((x² + y²) + z²)), and above 1e−4
     // the direction (+0x1C8) the velocity made unit
-    void velocitySet(core::Vec3 v);
+    void velocitySet(Gear::Vec3 v);
 
     // FUN_1027E570: the current mode's STEERING_SPEED_MAX_* set (the compass rose's track-list speed):
     // climbing, crawling, aiming by the category, else RUN when running, else NORMAL
@@ -87,7 +87,7 @@ public:
     f32 disturbance() const { return disturbance_; }
 
     // +0x1EC: the push the last update added
-    core::Vec3 push() const { return push_; }
+    Gear::Vec3 push() const { return push_; }
 
     // 0x102827D0's draws (the steering's init, from the puppet's): each speed block's variation
     // (CruisingSpeedVariation) gets its sine's phase (+0x30, the random table's next x 2 pi) and its
@@ -108,8 +108,8 @@ public:
 
     // FUN_10280FE0: accelerate toward the target (the object at `pos`); with m_bSteering_UseBezier
     // along a cubic curve, the target's sight set to its tangent.
-    void goTo(SteeringTarget& target, core::Vec3 pos, f32 dt);
-    void climbingGoTo(SteeringTarget& target, core::Vec3 pos, f32 dt);  // 0x10281FF0
+    void goTo(SteeringTarget& target, Gear::Vec3 pos, f32 dt);
+    void climbingGoTo(SteeringTarget& target, Gear::Vec3 pos, f32 dt);  // 0x10281FF0
 
     // FUN_102808F0: no command, the speed decays by DECEL·dt.
     void noCommand(f32 dt);
@@ -173,13 +173,13 @@ public:
     // toward the target's at 0.5 rad/s. With the custom flag 0x1000 (`bits`) the magic box's turn
     // (ACT_CurMBRotGet on `kit`) gives the sight instead, and with 0x8000 too the body is rebuilt
     // from it alone. Keeps the turn rates (+0x204 yaw, +0x208 pitch).
-    void sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, MDF* kit) {
+    void sight(Gear::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, MDF* kit) {
         sight(m, target, dt, bits, kit, rates_);
     }
 
     // The same with the turn rates kept elsewhere (the third-person puppet's body frame keeps its
     // own, +0xB24, 0x1007F490)
-    void sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, MDF* kit, f32 rates[2]);
+    void sight(Gear::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, MDF* kit, f32 rates[2]);
 
     // +0x204: the yaw rate the sight steering turned at (rad/s; the puppet's +0x268 copies it)
     f32 yawRate() const { return rates_[0]; }
@@ -194,12 +194,12 @@ public:
     // else RUN's or NORMAL's, times the block's variation coefficient and the scale.
     f32 maxSpeed() const;
 
-    core::Vec3 velocity() const { return dir_ * speed_; }  // +0x1C8 · +0x1F8
+    Gear::Vec3 velocity() const { return dir_ * speed_; }  // +0x1C8 · +0x1F8
     f32 speed() const { return speed_; }
 
     // The DYN's velocity as measured at the start of the update (+0x1D4 · +0x1FC): what the
     // puppet reports as its velocity (vt+0xB0).
-    core::Vec3 measuredVelocity() const { return measuredDir_ * measuredSpeed_; }
+    Gear::Vec3 measuredVelocity() const { return measuredDir_ * measuredSpeed_; }
 
     // +0x1FC, that velocity's length (the puppet's +0x264 copies it, puppet +0x500).
     f32 measuredSpeed() const { return measuredSpeed_; }
@@ -272,11 +272,11 @@ private:
     f32 sightAccel_ = 0;                    // SIGHT_ACCEL_MAX (+0x168)
     f32 sightDecel_ = 0;                    // SIGHT_DECEL_MAX (+0x16C)
     f32 sightSpeedMax_ = 0;                 // SIGHT_SPEED_MAX (+0x170)
-    core::Vec3 frictionGround_;             // Cv_DYNAMIC_FrictionGround
+    Gear::Vec3 frictionGround_;             // Cv_DYNAMIC_FrictionGround
     f32 minSpeed_ = 0, minTraction_ = 0;    // Cf_DYNAMIC_MinSpeed / MinTraction
     f32 maxStep_ = 0, maxFloorAngleDeg_ = 0;
     MathCurve* slopeGravity_ = nullptr;
-    core::Vec3 gravity_;                    // DYN_GRAVITY
+    Gear::Vec3 gravity_;                    // DYN_GRAVITY
     bool m_bSteering_ForceNoDYN = false;               // m_bSteering_ForceNoDYN (+0x1A9)
     bool unbound_ = false;                  // +0x22C: unboundSet's
     bool noGravityHold_ = false;            // +0x1B4: gravity and the feet sphere off (the reset's push)
@@ -292,7 +292,7 @@ private:
 
     // FUN_10282250: the ground snap
     void snapToGroundApply(OBJ* object);
-    void rootMotionApply(f32 dt, u32 bits, f32 blend, core::Vec3 mb);
+    void rootMotionApply(f32 dt, u32 bits, f32 blend, Gear::Vec3 mb);
 
     // FUN_1027E180: the sight's maximum turn rate
     f32 sightSpeedMaxGet(const SteeringTarget& target) const;
@@ -303,17 +303,17 @@ private:
 
     // FUN_1027E070: the puppet object's sight, its z dropped (unless STEERING_ON_Z) and normalised
     // ((0, 1, 0) when too small); the raw sight while climbing
-    core::Vec3 facing() const;
+    Gear::Vec3 facing() const;
 
     // FUN_10282610: the target's position and sight turned about Z
     void wobble(f32 avoid);
 
     // FUN_10280FE0's Bezier branch: the direction the GoTo takes (`dirTo`, its distance `dist`
     // unchanged), the target's sight set to it
-    void bezier(SteeringTarget& target, core::Vec3 pos, f32 dt, f32 dist, core::Vec3& dirTo);
+    void bezier(SteeringTarget& target, Gear::Vec3 pos, f32 dt, f32 dist, Gear::Vec3& dirTo);
 
     // FUN_1027F950
-    void pushAdd(core::Vec3 push);
+    void pushAdd(Gear::Vec3 push);
 
     // FUN_1027F6C0
     void errorCorrection(f32 dt);
@@ -322,15 +322,15 @@ private:
     MDF* dyn_ = nullptr;             // +0x1BC
     bool bunny_ = false;                // +0x23E: the puppet is a rabbids::BunnyPuppet
     f32 disturbance_ = 0;               // +0x230
-    core::Vec3 push_;                   // +0x1EC
-    core::Vec3 correction_;             // +0x1E0: the error correction's velocity
+    Gear::Vec3 push_;                   // +0x1EC
+    Gear::Vec3 correction_;             // +0x1E0: the error correction's velocity
     f32 speedBeforeRootMotion_ = 0;     // +0x200
     bool rootMotionBit16_ = false;      // +0x20D: the custom flags' bit 0x10000 at the last root motion
     // (+0x20C, the GoTo's "SUCCESS", has no reader: not kept)
 
-    core::Vec3 dir_{0, 1, 0};  // +0x1C8, unit
+    Gear::Vec3 dir_{0, 1, 0};  // +0x1C8, unit
     f32 speed_ = 0;            // +0x1F8
-    core::Vec3 measuredDir_{0, 1, 0};  // +0x1D4
+    Gear::Vec3 measuredDir_{0, 1, 0};  // +0x1D4
     f32 measuredSpeed_ = 0;            // +0x1FC
     f32 rates_[2] = {0, 0};    // +0x204 / +0x208: the sight's yaw and pitch rates
     f32 sightScale_ = 1;       // +0x218 (1 from the constructor; the zombies' prepares write it)

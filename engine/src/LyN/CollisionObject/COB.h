@@ -39,7 +39,7 @@ CobFile parseCob(const res::Resource& resource);  // throws core::LoadError
 
 // A collision mesh: the parts of the .geo (K3D_geometric) that collision reads.
 struct Geometry {
-    std::vector<core::Vec3> points;  // geo+0x30
+    std::vector<Gear::Vec3> points;  // geo+0x30
     struct Element {                 // geo+0x6C, 0x1C bytes each
         u16 materialId = 0;          // +4: the visual material (RAY_MatIdGet)
         u16 flags = 0;               // +6
@@ -48,7 +48,7 @@ struct Geometry {
         // +0xC: face normals as the file has them; empty: the element is skipped. 0x7BA650 snaps a
         // triangle's in place (components under 1e-5 become 0) at its first test, so a neighbour the
         // mesh reaper reads before then is unsnapped: `snapped` marks the tested ones
-        std::vector<core::Vec3> normals;
+        std::vector<Gear::Vec3> normals;
         mutable std::vector<u8> snapped;
     };
 
@@ -62,11 +62,11 @@ struct Geometry {
     k3d::Octree octree;  // no nodes: the triangles are tested one by one
 
     // The visual's bounding volume (geo+0x10), mesh space: the broadphase box (0x6B3CB0).
-    core::Vec3 boundsMin, boundsMax;
+    Gear::Vec3 boundsMin, boundsMax;
 
     // 0x7BA650's first lines: the triangle's normal with its components under 1e-5 set to 0, in
     // place (the mesh is shared by every COB that names it), as the exe does at each test
-    const core::Vec3& normalSnapped(u32 element, u32 triangle) const;
+    const Gear::Vec3& normalSnapped(u32 element, u32 triangle) const;
 
     // 0x511E00: a triangle's id in a layer (0 or 1), 0 when absent.
     u16 materialId(int layer, u32 element, u32 triangle) const;
@@ -113,7 +113,7 @@ struct Instance {
     // [I] The collision modifier it's linked to (a DYN report's COB, DYN_ReportGetI field 206 is that
     // modifier in the exe: MDF_OwnerGet gives its object); null for a level's COB no object runs
     void* modifier = nullptr;
-    core::Vec3 boxMin, boxMax;  // world box: the bounding volume through the matrix
+    Gear::Vec3 boxMin, boxMax;  // world box: the bounding volume through the matrix
 };
 
 // Every COB of the loaded worlds. The DYN takes its candidates here (the game uses a
@@ -123,7 +123,7 @@ public:
     std::vector<Instance> instances;
 
     // The instances whose world box overlaps [lo, hi], in the order they were added.
-    void query(core::Vec3 lo, core::Vec3 hi, std::vector<const Instance*>& out) const;
+    void query(Gear::Vec3 lo, Gear::Vec3 hi, std::vector<const Instance*>& out) const;
     size_t triangleCount() const;
 };
 
@@ -135,6 +135,6 @@ public:
 World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionObject>& objects);
 
 // World box of a mesh-space box through a transform.
-void transformBox(const mth::TrMatrix& m, core::Vec3 lo, core::Vec3 hi, core::Vec3& outLo, core::Vec3& outHi);
+void transformBox(const mth::TrMatrix& m, Gear::Vec3 lo, Gear::Vec3 hi, Gear::Vec3& outLo, Gear::Vec3& outHi);
 
 }  // namespace cob

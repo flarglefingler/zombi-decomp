@@ -19,7 +19,7 @@ SoundManager::SoundManager(const reflx::View& values) {
     limitationPlayInCountTrame_ = t.i("m_Sound_LimitationPlayInCountTrameLimitation");
 }
 
-i32 SoundManager::weaponSwitchValue(core::Vec3 point) const {
+i32 SoundManager::weaponSwitchValue(Gear::Vec3 point) const {
     // 0x102A46C0 (its +0x30 read as a byte)
     switch (m_Sound_WeaponSwitch_VarId & 0xFF) {
         case 1:

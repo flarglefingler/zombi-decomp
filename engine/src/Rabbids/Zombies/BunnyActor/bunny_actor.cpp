@@ -463,7 +463,7 @@ void BunnyActor::update3(f32 dt) {
         for (int i = 0; i < 4 && !pa; i++)
             if (Player* p = pm->slot(i); p && p->state == 0 && p->actor) pa = p->actor;
     if (!pa || !pa->player()) return;
-    const core::Vec3 a = object->posGet(), b = pa->object->posGet();
+    const Gear::Vec3 a = object->posGet(), b = pa->object->posGet();
     const f32 dy = a.y - b.y;
     const f32 d = std::sqrt((a.x - b.x) * (a.x - b.x) + dy * dy + (a.z - b.z) * (a.z - b.z));
 
@@ -552,15 +552,15 @@ bool BunnyActor::runningRage() const {
     return puppet_ && puppet_->category(0x1B);
 }
 
-i32 BunnyActor::turnGeneric(core::Vec3 direction, bool alerted, f32* turn, f32* angle) const {
+i32 BunnyActor::turnGeneric(Gear::Vec3 direction, bool alerted, f32* turn, f32* angle) const {
     // 0x100972A0
     const Puppet* p = puppet_;
     if (!p) return -1;
     const i32 base = alerted ? 0x5000002 : 0x6000001;
     *turn = 0.0f;
     *angle = 0.0f;
-    const core::Vec3 up = object->bankingGet();  // vt+0x34
-    const core::Vec3 sight = object->sightGet();  // vt+0x2C
+    const Gear::Vec3 up = object->bankingGet();  // vt+0x34
+    const Gear::Vec3 sight = object->sightGet();  // vt+0x2C
     const f32 a = vecAngle(direction, sight, up);  // 0x10300540
 
     *angle = a;
@@ -612,7 +612,7 @@ void BunnyActor::roam() {
 #pragma clang fp contract(off)
     const f32 r = g_zd_RandomTable.next() * roamingRadius_;
     const f32 a = g_zd_RandomTable.next() * 6.2831855f - 3.1415927f;
-    const core::Vec3 p{std::cos(a) * r + roamingCenter_.x, std::sin(a) * r + roamingCenter_.y, roamingCenter_.z};
+    const Gear::Vec3 p{std::cos(a) * r + roamingCenter_.x, std::sin(a) * r + roamingCenter_.y, roamingCenter_.z};
     navigation::Path* path = g_navigation_Interface ? g_navigation_Interface->pathNew() : nullptr;
 
     if (!path) {
@@ -629,7 +629,7 @@ void BunnyActor::roam() {
     if (path->compute(&req) == 0) {
         // An interest point near it (InterestManager 0x10295C80, the one the last roam took given
         // back first, 0x10295B60, and not picked again)
-        core::Vec3 listed;
+        Gear::Vec3 listed;
         InterestManager* interest = InterestManager::instance();  // (DAT_1038D7B4 + 0x50, not tested)
         InterestPoint* point = interest ? interest->pointNearest(p, &listed, interestPoint_) : nullptr;
 
@@ -643,7 +643,7 @@ void BunnyActor::roam() {
             // Go there, and wait its m_WaitingTime facing its sight (0x10258BE0)
             point->ticketTake();  // 0x10295B70
             roamPointSet(point->object->posGet());
-            core::Vec3 sight;
+            Gear::Vec3 sight;
             g_AIFunctionTable->OBJ_SightGet(point->object, &sight);
             waitSet(true, point->waitingTime(), sight);
             interestPoint_ = g_AIFunctionTable->OBJ_ObjRefGet(point->object);
@@ -657,7 +657,7 @@ void BunnyActor::roam() {
     path->release();
 }
 
-core::Vec3 BunnyActor::eye() const {
+Gear::Vec3 BunnyActor::eye() const {
     // vt+0x5C (0x100534E0): the puppet's vt+0xF0 (0x1008D630, the head's cached position)
     if (const BaseEnemy_Puppet* p = body()) return p->headPosition();
     return object->posGet();
@@ -765,7 +765,7 @@ void BunnyActor::tuningTake(const ZombiTunning& t) {
                 b->sleepingStillDurationSet(0.4f);  // vt+0xD0
             }
 
-            const core::Vec3 onTop{0.0f, 0.0f, 0.0f}, onHead{t.constraintLength, 0.0f, 0.0f};
+            const Gear::Vec3 onTop{0.0f, 0.0f, 0.0f}, onHead{t.constraintLength, 0.0f, 0.0f};
             if (rope_) {
                 phys.jointRelease(rope_);
                 rope_ = nullptr;
@@ -777,7 +777,7 @@ void BunnyActor::tuningTake(const ZombiTunning& t) {
             if (auto* bp = dynamic_cast<BunnyPuppet*>(body())) bp->ropeSet(rope);  // vt+0xA4
             ropeSkeleton_ = ai.OBJ_MDFGet(rope, 6, 0);
             if (ropeSkeleton_) {
-                const core::Vec3 at = rope->posGet();  // vt+0x18
+                const Gear::Vec3 at = rope->posGet();  // vt+0x18
                 ai.SKL_GlobalTranslationSet(ropeSkeleton_, i64(0xF00211B5u), &at);
             }
         }

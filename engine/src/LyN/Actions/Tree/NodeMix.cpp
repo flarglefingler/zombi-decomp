@@ -118,7 +118,7 @@ void NodeMix::magicBoxCombine() {
         const f32 f = weights[i] / total;
         acc = acc + f;
         const f32 t = f / acc;
-        const core::Mat4& c = children[i]->mb;
+        const Gear::Mat4& c = children[i]->mb;
         mb = mth::matrixInterp(mb, c, t);
         for (int k = 0; k < 4; k++) mb.m[12 + k] = t * (c.m[12 + k] - mb.m[12 + k]) + mb.m[12 + k];
     }
@@ -127,7 +127,7 @@ void NodeMix::magicBoxCombine() {
 f32 NodeMix::goForward(f32 dt, u32 goFlags) {
     // 0x77F220 (the magic box's move starts as the identity; every path that moves the children
     // combines theirs)
-    mb = core::Mat4{};
+    mb = Gear::Mat4{};
     if (frozenFor(goFlags)) return 0.0f;
     flagsSet(kWeightsDirty);
     if (mode == 0 || mode == 1) {
@@ -170,7 +170,7 @@ f32 NodeMix::goForwardInStep(f32 dt, u32 goFlags) {
 
 f32 NodeMix::goForwardRatio(f32 dRatio, u32 goFlags) {
     // 0x77F430
-    mb = core::Mat4{};
+    mb = Gear::Mat4{};
     if (frozenFor(goFlags)) return 0.0f;
     f32 left = 0.0f;
     for (size_t i = 0; i < children.size() && i < weights.size(); i++)

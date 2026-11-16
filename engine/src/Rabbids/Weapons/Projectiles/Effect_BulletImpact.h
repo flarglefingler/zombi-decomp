@@ -22,13 +22,13 @@ public:
     void update(f32 dt) override;
 
     // vt+0x58 (0x1003C820)
-    void apply(core::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
+    void apply(Gear::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
                OBJ* projectile, i32 a9, bool a10) override;
 
 private:
     // 0x1003C2E0: the target (the record's entity's object, its puppet's, or what a ray from the
     // point finds) and its body, the paf
-    void target(core::Vec3 offset, f32 impulse);
+    void target(Gear::Vec3 offset, f32 impulse);
 
     // The reflected fields (0x1003CBA0)
     f32 m_BulletImpact_LifeTimeMax = 0;  // +0xE0 m_BulletImpact_LifeTimeMax

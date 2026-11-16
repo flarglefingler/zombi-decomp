@@ -96,12 +96,12 @@ public:
     // vt+0x58 (0x1025C850): spawned at a position with a sight (the banking kept: vt+0x34, vt+0x1C,
     // vt+0x30), the puppet placed at it (vt+0xB0(1, 0, 1)), vt+0x60(1), then its apply and render
     // (vt+0x54)
-    void spawn(core::Vec3 position, core::Vec3 sight, bool apply, bool render);
+    void spawn(Gear::Vec3 position, Gear::Vec3 sight, bool apply, bool render);
 
     // 0x1025C8C0: placed at `position`, its sight and banking set (object vt+0x1C, vt+0x30); with a
     // puppet, vt+0xB0 with `full`, `still` and `cut`; then vt+0x60 with `look`. A door places an
     // actor stuck in it this way (docs/gpe/doors.md 8.2).
-    void placeAt(core::Vec3 position, core::Vec3 sight, core::Vec3 banking, bool full, bool still, bool look, bool cut);
+    void placeAt(Gear::Vec3 position, Gear::Vec3 sight, Gear::Vec3 banking, bool full, bool still, bool look, bool cut);
 
     // vt+0xB0 (rabbids::Actor's 0x10255A20): the puppet placed at the entity (0x1025C910)
     virtual void puppetPlace(bool full, bool still, bool cut) { puppetAt(full, still, cut); }
@@ -131,7 +131,7 @@ public:
     // TIME's dt): the entity's object follows its puppet (its move, its sight and banking), then the
     // puppet's vt+0x80 (its animation's signals)
     void afterPhysics(f32 dt);
-    core::Vec3 puppetPositionKept() const { return lastPuppetPos_; }  // +0x188
+    Gear::Vec3 puppetPositionKept() const { return lastPuppetPos_; }  // +0x188
 
     // vt+0x98 (0x1025C000): a sound of the entity, played by its puppet (Puppet::playSound); none
     // without one.
@@ -150,7 +150,7 @@ public:
 
     // vt+0x5C (0x100534E0): the eye, the puppet's vt+0xF0 (rabbids::PlayableActor's: its cached
     // CamProp1 position). [I] The others' aren't mirrored: the entity's position.
-    virtual core::Vec3 eye() const { return object->posGet(); }
+    virtual Gear::Vec3 eye() const { return object->posGet(); }
 
     // vt+0x64: the puppet's maximum speed (rabbids::PlayableActor's 0x10053A20: its vt+0xA4). [I]
     // The others' aren't mirrored: 0.
@@ -206,7 +206,7 @@ protected:
     SoundKitPlayer sounds_;  // +0x78
     Puppet* puppet_ = nullptr;  // +0xBC
     EntityCommand command_;  // +0xC0
-    core::Vec3 lastPuppetPos_;  // +0x188: the puppet's position at the last follow
+    Gear::Vec3 lastPuppetPos_;  // +0x188: the puppet's position at the last follow
     i32 followMode_ = 0;        // +0x1A4 (the door's vt+0xD4, 0x1006D420: 0)
 
     // 0x1025CA20's AfterPhysics_CB on the world's event 1 (0x1000B220, list 0)
@@ -238,7 +238,7 @@ private:
     EntityHandle handle_; // +0x198 / +0x19C
     i32 m_type = -1;          // +0x54 m_type
     bool active_ = false;    // +0x1A0: the object and the AI modifier apply (0x1025B980)
-    core::Vec3 position_;    // +0x68: the position the after-physics keeps (for the AI's perception)
+    Gear::Vec3 position_;    // +0x68: the position the after-physics keeps (for the AI's perception)
 };
 
 }  // namespace rabbids

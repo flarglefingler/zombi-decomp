@@ -8,7 +8,7 @@
 // them are built with -ffp-contract=off, so every product and sum rounds on its own).
 namespace mot {
 
-using core::Vec3;
+using Gear::Vec3;
 
 // A rigid transform as the library keeps it (a body's +0x20..+0x5C, a shape entry's local
 // transform): the rotation's rows X, Y, Z (the axes, row vectors) and the translation T.
@@ -16,7 +16,7 @@ struct Transform {
     Vec3 x{1, 0, 0}, y{0, 1, 0}, z{0, 0, 1}, t;
 
     // 0x79FA10: from the engine's 4x4 (rows X, Y, Z, T; core::Mat4's storage)
-    static Transform fromMat4(const core::Mat4& m) {
+    static Transform fromMat4(const Gear::Mat4& m) {
         Transform r;
         r.x = {m.m[0], m.m[1], m.m[2]};
         r.y = {m.m[4], m.m[5], m.m[6]};
@@ -26,8 +26,8 @@ struct Transform {
         return r;
     }
 
-    core::Mat4 toMat4() const {
-        core::Mat4 m;
+    Gear::Mat4 toMat4() const {
+        Gear::Mat4 m;
         m.m[0] = x.x, m.m[1] = x.y, m.m[2] = x.z, m.m[3] = 0;
         m.m[4] = y.x, m.m[5] = y.y, m.m[6] = y.z, m.m[7] = 0;
         m.m[8] = z.x, m.m[9] = z.y, m.m[10] = z.z, m.m[11] = 0;

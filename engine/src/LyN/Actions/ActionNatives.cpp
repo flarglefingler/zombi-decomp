@@ -40,22 +40,22 @@ const Action* actionOf(Modifier& k, i64 action) {
 
 }  // namespace
 
-void ACT_CurMBMoveGet(MDF* kit, core::Vec3* out) {
+void ACT_CurMBMoveGet(MDF* kit, Gear::Vec3* out) {
     // 0x7F7730: the current action node's (+0x10B4) magic-box move over its last goForward, the T
     // row of its +0x50 (in the object's axes while the magic box doesn't turn). [I] The exe reads
     // through a null node; nothing is written without one here.
     Modifier* k = kitOf(kit);
     if (!k || !k->currentNode) return;
-    const core::Mat4& m = k->currentNode->mb;
+    const Gear::Mat4& m = k->currentNode->mb;
     *out = {m.m[12], m.m[13], m.m[14]};
 }
 
-void ACT_CurMBRotGet(MDF* kit, core::Vec3* out) {
+void ACT_CurMBRotGet(MDF* kit, Gear::Vec3* out) {
     // 0x7F7880: the current action node's magic-box turn, the Y row of its +0x50 (where the turn
     // takes the object's forward axis). [I] Nothing written without a node, as ACT_CurMBMoveGet.
     Modifier* k = kitOf(kit);
     if (!k || !k->currentNode) return;
-    const core::Mat4& m = k->currentNode->mb;
+    const Gear::Mat4& m = k->currentNode->mb;
     *out = {m.m[4], m.m[5], m.m[6]};
 }
 
@@ -99,7 +99,7 @@ f32 ACT_ItemSpeedGet(MDF* kit, i64 action, i64 item) {
     return speed * it.freqMul;
 }
 
-void ACT_NodeMBMoveGet(MDF* kit, i64 tree, i64 node, core::Vec3* out) {
+void ACT_NodeMBMoveGet(MDF* kit, i64 tree, i64 node, Gear::Vec3* out) {
     // 0x830570: the node's +0x80..+0x88 (the T row of its magic box, +0x50). [I] Nothing written
     // for a node that isn't the tree's (the exe reads through it).
     Modifier* k = kitOf(kit);
@@ -108,7 +108,7 @@ void ACT_NodeMBMoveGet(MDF* kit, i64 tree, i64 node, core::Vec3* out) {
     *out = {n->mb.m[12], n->mb.m[13], n->mb.m[14]};
 }
 
-void ACT_MBFinalPosGet(MDF* kit, i64 action, i64 item, core::Vec3* out) {
+void ACT_MBFinalPosGet(MDF* kit, i64 action, i64 item, Gear::Vec3* out) {
     // 0x7FBFA0: for an item that plays a track list, the magic box's (the bone 0x9D9EEAFF) position
     // at the end of its animation (the track list's duration, not the item's range; 0x6E9490 ->
     // 0x6E3BB0 -> 0x6E2C40, the bone's own channels); nothing for an item with a tree. [I] A
@@ -121,11 +121,11 @@ void ACT_MBFinalPosGet(MDF* kit, i64 action, i64 item, core::Vec3* out) {
     const skl::Skeleton& s = k->skeletonModifier()->skeleton();
     const int bone = s.find(0x9D9EEAFFu);
     if (bone < 0 || !s.edge()) return;
-    const core::Mat4 m = magicBoxSample(it.trl->animation(), *s.edge(), it.trl->duration(), u32(bone));
+    const Gear::Mat4 m = magicBoxSample(it.trl->animation(), *s.edge(), it.trl->duration(), u32(bone));
     *out = {m.m[12], m.m[13], m.m[14]};
 }
 
-i64 ACT_ActionItemBonePosGet(MDF* kit, i64 action, i64 item, f32 time, i64 bone, core::Mat4* out) {
+i64 ACT_ActionItemBonePosGet(MDF* kit, i64 action, i64 item, f32 time, i64 bone, Gear::Mat4* out) {
     // 0x7F67A0: the item's track list (its +8 + item × 0x18 slot) played from its span's start
     // (0x8368F0: 0, or with the item's byte +0x10 not 0xFF and the track list's signals (m_Flags
     // 2), the time of that signal of list 60000) plus `time`, the bone found by its hash in the

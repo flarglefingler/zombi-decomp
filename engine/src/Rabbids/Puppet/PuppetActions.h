@@ -124,11 +124,11 @@ public:
     // vt+0x11C (0x10271FE0): the node's magic-box move this frame (ACT_CurMBMoveGet into +0x118)
     // while it plays an action it hasn't finished; else +0x118 kept with +0xF6, zeroed without;
     // returned through the object's axes (OBJ_VecLocalToGlobal).
-    core::Vec3 mbMove(OBJ* object);
+    Gear::Vec3 mbMove(OBJ* object);
 
     // +0x124: the magic box's end in the world's axes, as the last action set left it (the zombie's
     // anti-penetration reads it as the direction the body is going)
-    core::Vec3 mbFinal() const { return mbFinal_; }
+    Gear::Vec3 mbFinal() const { return mbFinal_; }
 
     // vt+0x134 (0x10273880, from 0x102751A0): the action on the node when it isn't the one wanted
     // (ACT_NodeActionSet, and the magic box's end ACT_MBFinalPosGet), its speed
@@ -198,10 +198,10 @@ private:
     i32 variationBase_ = -1;       // +0x830: the action the armed variation replaces
     i32 variationArmed_ = -1;      // +0x82C: the armed variation's action, −1 none
     i64 node_ = i64(u32(-1));      // +0x110 / +0x114
-    core::Vec3 mbMove_;            // +0x118: the magic box's last move (vt+0x11C)
+    Gear::Vec3 mbMove_;            // +0x118: the magic box's last move (vt+0x11C)
     i32 genericPick_ = 0;          // +0xF0: the generic map's last pick
     GenericActionMap* genericMap_ = nullptr;  // +0x218
-    core::Vec3 mbFinal_;           // +0x124: the magic box's end in the world's axes (root motion)
+    Gear::Vec3 mbFinal_;           // +0x124: the magic box's end in the world's axes (root motion)
     void* endContext_ = nullptr;   // +0x208
     EndCallback endFn_ = nullptr;  // +0x210
     i32 generic_ = -1;             // +0x21C: the generic action asked for (PlayGenericAction)

@@ -62,14 +62,14 @@ struct DebugFeatures::Impl {
 };
 
 DebugFeatures::DebugFeatures() : impl_(std::make_unique<Impl>()) {
-    const std::string line = core::debugStartupLine();
+    const std::string line = Gear::debugStartupLine();
     if (!line.empty()) std::fprintf(stderr, "%s\n", line.c_str());
 }
 
 DebugFeatures::~DebugFeatures() = default;
 
 bool DebugFeatures::on() const {
-    return core::debugFeature(core::DebugFeature::Menu) || core::debugFeature(core::DebugFeature::Displays);
+    return Gear::debugFeature(Gear::DebugFeature::Menu) || Gear::debugFeature(Gear::DebugFeature::Displays);
 }
 
 void DebugFeatures::attach(render::Renderer* renderer, std::function<tools::PlayerSession*()> session) {

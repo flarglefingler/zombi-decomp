@@ -21,26 +21,26 @@ namespace snd {
 // then groups of four, then the rest, in that order (float addition isn't associative). The last slot
 // takes the draw the running sums leave over; the exe's loop reads one weight past the range there,
 // which is taken as 0.
-i32 weightedDraw(const std::vector<f32>& weights, u32 from, u32 to, core::RandomTable& table);
+i32 weightedDraw(const std::vector<f32>& weights, u32 from, u32 to, Gear::RandomTable& table);
 
 // 0x5EB6F0: the child a random multi-player (.smp mode 1) starts. `cumulative` is its chance table
 // as the file stores it, u16 totals (the shipped files: 50, 100, 150): one draw, scaled by the last
 // total plus one and rounded half away from zero, and the first child whose total reaches it; 0 (no
 // draw) for no child or a last total of 0.
-i32 multiPlayerPick(const std::vector<u16>& cumulative, core::RandomTable& table);
+i32 multiPlayerPick(const std::vector<u16>& cumulative, Gear::RandomTable& table);
 
 // 0x5C9510: a file's start delay f_Delay +- f_DeltaDelay, at least 0 (one draw, made for every voice
 // 0x5CA2F0 starts, and by 0x5C7EC0 for a file whose f_Delay isn't 0).
-f32 startDelayDraw(const FileDesc& file, core::RandomTable& table);
+f32 startDelayDraw(const FileDesc& file, Gear::RandomTable& table);
 
 // 0x5C7980: the set instance's volume, mi_Volume plus a draw between mi_VolRandomMin and
 // mi_VolRandomMax + 1 rounded half away from zero.
-i32 volumeDraw(const SoundSet& set, core::RandomTable& table);
+i32 volumeDraw(const SoundSet& set, Gear::RandomTable& table);
 
 // 0x5F6C10: the pitch insert's value, a draw between its lower and upper factor that avoids the
 // resource's last value (+0x18) by min(span / 2, 0.03): a second draw when the first is too near, then
 // the last value moved by the separation. Returns the new value (the exe stores it as +0x18 and
 // returns ratio x value).
-f32 pitchDraw(const Insert& pitch, f32 last, core::RandomTable& table);
+f32 pitchDraw(const Insert& pitch, f32 last, Gear::RandomTable& table);
 
 }  // namespace snd

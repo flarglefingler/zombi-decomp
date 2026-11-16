@@ -90,7 +90,7 @@ void APPMacroMap::input(f32 dt) {
 
     // Held while the popup isn't shown and no zone press: a drag
     if ((touch & kTouchHeld) && popupEl_ && !(popupEl_->flags() & 1) && !zonePressed_) dragging_ = true;
-    const core::Vec3 at = in->touchScreen();  // 0x10196D20
+    const Gear::Vec3 at = in->touchScreen();  // 0x10196D20
 
     // Outside the travel a touch at the screen's bottom centre (the carousel's call) isn't the map's
     bool bottom = false;
@@ -113,8 +113,8 @@ void APPMacroMap::input(f32 dt) {
                 if (!(0.0f < bx && bx < 1.0f)) continue;
                 const f32 by = (buttonAt_[size_t(i)].y * 0.8f + scrollY_) / 384.0f;
                 if (!(0.0f < by && by < 1.0f)) continue;
-                core::Vec3 a{(at.x - 0.09953161f) / 0.80093676f, (at.y - 0.10000001f) / 0.8000001f, 1.0f};
-                core::Vec3 b{bx, by, 1.0f};
+                Gear::Vec3 a{(at.x - 0.09953161f) / 0.80093676f, (at.y - 0.10000001f) / 0.8000001f, 1.0f};
+                Gear::Vec3 b{bx, by, 1.0f};
                 if (ai.MTH_VecDistance(&a, &b) < 0.1f) {
                     popupOpen(i, now);
                     used = true;
@@ -137,7 +137,7 @@ void APPMacroMap::input(f32 dt) {
     if ((!travel_ || !popup_) && !bottomPress_ && !used) {
         if (touch & kTouchPressed) {
             // The press: its place (the last move's, × 854 and × 480), its time, the scroll's start
-            const core::Vec3 p = in->touchScreenLast();  // 0x10196E00
+            const Gear::Vec3 p = in->touchScreenLast();  // 0x10196E00
             pressAt_ = {p.x * 854.0f, p.y * 480.0f, p.z};
             pressTime_ = now;
             pressed_ = true;
@@ -151,7 +151,7 @@ void APPMacroMap::input(f32 dt) {
         if (!(touch & kTouchHeld) || (manager_ && manager_->askedIs(type_)) || zonePressed_) {
             if (!travel_) {
                 // The stick (0x110) scrolls past 0.2 at 200 a second (x the other way)
-                core::Vec3 stick{};
+                Gear::Vec3 stick{};
                 if (inputsAllowed() && in->menuStick(&stick) &&
                     0.2f < std::sqrt(stick.y * stick.y + stick.x * stick.x + stick.z * stick.z)) {
                     scrollX_ = scrollX_ - stick.x * dt * 200.0f;
@@ -161,7 +161,7 @@ void APPMacroMap::input(f32 dt) {
         } else {
             // Held: a drag sample (the last 30 kept)
             dragging_ = true;
-            const core::Vec3 p = in->touchScreenLast();
+            const Gear::Vec3 p = in->touchScreenLast();
             dragX_ = p.x * 854.0f;
             dragY_ = p.y * 480.0f;
             if (29 < sampleCount_) {
@@ -198,7 +198,7 @@ void APPMacroMap::input(f32 dt) {
             }
 
             const f32 inv = 1.0f / (t - earliest);
-            core::Vec3 v{(1.0f / f32(n)) * sx * inv, (1.0f / f32(n)) * sy * inv, 0.0f};
+            Gear::Vec3 v{(1.0f / f32(n)) * sx * inv, (1.0f / f32(n)) * sy * inv, 0.0f};
             const f32 len = ai.MTH_VecNorm(&v);
 
             if (10.0f < ai.MTH_FloatAbs(len)) {
@@ -219,7 +219,7 @@ void APPMacroMap::input(f32 dt) {
 
     if (dragging_ && !bottom && !bottomPress_) {
         // A drag past 10 pixels moves the scroll from its start
-        core::Vec3 a{dragX_, dragY_, 0}, b = pressAt_;
+        Gear::Vec3 a{dragX_, dragY_, 0}, b = pressAt_;
         if (10.0f < ai.MTH_VecDistance(&a, &b)) {
             scrollX_ = (dragX_ - pressAt_.x) + dragFromX_;
             scrollY_ = (dragY_ - pressAt_.y) + dragFromY_;
@@ -241,7 +241,7 @@ void APPMacroMap::input(f32 dt) {
         if (!dragging_) {
             // The stick (0x110) past 0.8 long with the timer past 20: one of eight directions (past 0.7)
             // other than the last, its first level of the navigation with a sewer flag
-            core::Vec3 s{};
+            Gear::Vec3 s{};
             if (!inputsAllowed() || !in->menuStick(&s) || std::sqrt(s.y * s.y + s.x * s.x + s.z * s.z) <= 0.8f) {
                 stickDir_ = -1;
             } else if (20.0f < selectTimer_) {
@@ -312,7 +312,7 @@ void APPMacroMap::input(f32 dt) {
 
     // The popup: the stick picks yes or no (x past 0.7, the timer past 20; the notice 0xE)
     popupTimer_ = ai.MTH_FloatBlend(popupTimer_, 50.0f, ai.TIME_GetDT() * 3.0f);
-    core::Vec3 s{};
+    Gear::Vec3 s{};
     if (inputsAllowed() && in->menuStick(&s) && 0.8f < std::sqrt(s.y * s.y + s.x * s.x + s.z * s.z) &&
         20.0f < popupTimer_) {
         i32 c = popupChoice_;

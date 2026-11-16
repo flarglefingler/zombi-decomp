@@ -37,7 +37,7 @@ public:
 private:
     void jammerStart(BunnyActor& jammer);
     bool jammerUpdate(BunnyActor& jammer);
-    core::Mat4 jammerCamera_{};       // +0x10: the player's saved world camera frame
+    Gear::Mat4 jammerCamera_{};       // +0x10: the player's saved world camera frame
     CAM_BaseCamera* scannerCamera_ = nullptr;  // +0x50: camera replaced during the scare
     i32 state_ = 0;         // +8: the jammer's death phase (0 none, 1 BoohDeath, 2 BOUH)
     i32 f0C_ = -1;          // +0xC

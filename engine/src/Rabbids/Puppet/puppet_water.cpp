@@ -47,9 +47,9 @@ void Puppet::waterRay() {
     physics::Interface& phys = *g_physics_Interface;
     physics::QueryParams* params = phys.queryParamsNew();  // vt+0xF4
     physics::Ray* ray = phys.rayNew();                     // vt+0xBC
-    const core::Vec3 delta{0.0f, 0.0f, -2.0f};
-    const core::Vec3 pos = object->posGet();
-    const core::Vec3 start{pos.x - delta.x, pos.y - delta.y, pos.z - delta.z};
+    const Gear::Vec3 delta{0.0f, 0.0f, -2.0f};
+    const Gear::Vec3 pos = object->posGet();
+    const Gear::Vec3 start{pos.x - delta.x, pos.y - delta.y, pos.z - delta.z};
 
     ray->set(&start, &delta);                // vt+8
     params->queryMaskSet(0x40000, 0);        // +0x10 / +0x14
@@ -100,7 +100,7 @@ void Puppet::waterUpdate() {
         slot = &deadRipple_;
     }
 
-    const core::Vec3 pos = object->posGet();
+    const Gear::Vec3 pos = object->posGet();
     if (!*slot) {
         // None yet: made (0x102728D0 at the object's matrix, vt+0x3C, kept, not destroyable by
         // itself): the dead one's blood (SFX type 0x75), the living one's by the water's material:
@@ -113,7 +113,7 @@ void Puppet::waterUpdate() {
         else if (waterMaterial_ == 0x14)
             type = 0x71;
         if (type != -1) {
-            core::Mat4 m;
+            Gear::Mat4 m;
             object->matrixGetM44(&m);
             *slot = effectSpawn(sfxTemplate(type), 0, &m, false);
         }
@@ -129,7 +129,7 @@ void Puppet::waterUpdate() {
             else if (waterMaterial_ == 0x14)
                 splash = 0x72;
             if (splash != -1) {
-                core::Mat4 m;
+                Gear::Mat4 m;
                 object->matrixGetM44(&m);
                 m.m[12] = pos.x;
                 m.m[13] = pos.y;
@@ -143,7 +143,7 @@ void Puppet::waterUpdate() {
 
     // The ripple on the surface under the object, every frame (SCR_ObjRefResolve, vt+0x1C)
     if (OBJ* r = *slot ? g_AIFunctionTable->SCR_ObjRefResolve(*slot) : nullptr) {
-        const core::Vec3 p{pos.x, pos.y, waterLevel_};
+        const Gear::Vec3 p{pos.x, pos.y, waterLevel_};
         r->posSet(&p);
     }
 
@@ -153,7 +153,7 @@ void Puppet::waterUpdate() {
             // at or under the level dips once (+0x28E, +0x28F): a splash at its x, y on the surface
             // (0x73 water, 0x74 mud; destroyable), no sound; above it, the dip forgotten
             for (int i = 0; i < 2; i++) {
-                core::Vec3 hand;
+                Gear::Vec3 hand;
                 g_AIFunctionTable->SKL_GlobalTranslationGet(skeleton_, i64(i32(kHands[i])), &hand);
                 if (hand.z < waterLevel_ || hand.z == waterLevel_) {
                     if (!handInWater_[i]) {
@@ -164,7 +164,7 @@ void Puppet::waterUpdate() {
                         else if (waterMaterial_ == 0x14)
                             type = 0x74;
                         if (type != -1) {
-                            core::Mat4 m;
+                            Gear::Mat4 m;
                             object->matrixGetM44(&m);
                             m.m[12] = hand.x;
                             m.m[13] = hand.y;

@@ -74,7 +74,7 @@ void GameFlow::deathBookkeeping(i32, bool infected) {
     if (rule_ & 1) {
         // 0x1019A150, then 0x10288EA0 on the game manager (the AI manager's +0x44): a death inside a
         // ProhibitedPlayerZombie zone is moved to that zone's object (every record below takes it)
-        core::Vec3 position = actor->object->posGet();
+        Gear::Vec3 position = actor->object->posGet();
         if (GameManager* game = GameManager::instance()) game->prohibitedZoneMove(position);
         inventoryHotkeysReset();  // after 0x10288EA0, before bits 3/4
 
@@ -242,7 +242,7 @@ void GameFlow::deathUpdate(f32 dt) {
 
         // 0x1019EA85: the music 2 (Mus_Gen_Screen_Scores_Lp.set with GameOver.smx), priority 5000,
         // 5000, at the zero vector (0x102BBA80 on the AI manager's +0x88)
-        if (MusicManager* mm = MusicManager::instance()) mm->play(2, 5000, 5000, core::Vec3{});
+        if (MusicManager* mm = MusicManager::instance()) mm->play(2, 5000, 5000, Gear::Vec3{});
     }
 
     if (!confirmPressed()) return;

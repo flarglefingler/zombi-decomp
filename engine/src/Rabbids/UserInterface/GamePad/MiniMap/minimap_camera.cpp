@@ -16,7 +16,7 @@ f32 kept(f32 t) {
     return w;
 }
 
-core::Vec3 lerp(const core::Vec3& from, const core::Vec3& to, f32 w) {
+Gear::Vec3 lerp(const Gear::Vec3& from, const Gear::Vec3& to, f32 w) {
     return {(to.x - from.x) * w + from.x, (to.y - from.y) * w + from.y, (to.z - from.z) * w + from.z};
 }
 
@@ -41,10 +41,10 @@ void MiniMap::cameraUpdate(f32 dt) {
         }
     }
 
-    const core::Vec3 player = playerPos();   // 0x1019A150
-    const core::Vec3 sight = playerSight();  // 0x1019A180
-    const core::Vec3 moved{lastPlayer_.x - player.x, lastPlayer_.y - player.y, lastPlayer_.z - player.z};
-    const core::Vec3 turned{lastSight_.x - sight.x, lastSight_.y - sight.y, lastSight_.z - sight.z};
+    const Gear::Vec3 player = playerPos();   // 0x1019A150
+    const Gear::Vec3 sight = playerSight();  // 0x1019A180
+    const Gear::Vec3 moved{lastPlayer_.x - player.x, lastPlayer_.y - player.y, lastPlayer_.z - player.z};
+    const Gear::Vec3 turned{lastSight_.x - sight.x, lastSight_.y - sight.y, lastSight_.z - sight.z};
     const bool hasMoved = ai.MTH_VecNullEpsilon(&moved) == 0;
     const bool hasTurned = ai.MTH_VecNullEpsilon(&turned) == 0;
 
@@ -54,8 +54,8 @@ void MiniMap::cameraUpdate(f32 dt) {
         if (!hasMoved && !hasTurned) {
             // Left where it is, moved by the touch's scroll, at the distance above the last place; the
             // recal to come from there
-            const core::Vec3 at = object->posGet();  // vt+0x18
-            const core::Vec3 pos{cameraScroll_.x + at.x, cameraScroll_.y + at.y, distance + zoom + lastPlayer_.z};
+            const Gear::Vec3 at = object->posGet();  // vt+0x18
+            const Gear::Vec3 pos{cameraScroll_.x + at.x, cameraScroll_.y + at.y, distance + zoom + lastPlayer_.z};
             object->posSet(&pos);  // vt+0x1C
             state_ |= 0x10000;
             recalFrom_ = pos;
@@ -65,9 +65,9 @@ void MiniMap::cameraUpdate(f32 dt) {
             state_ |= 8;
         }
     } else {
-        core::Vec3 pos{player.x, player.y, distance + zoom + lastPlayer_.z};
-        core::Vec3 up = playerSight();
-        const core::Vec3 down{-0.0f, -0.0f, -1.0f};  // −DAT_1035C0E8
+        Gear::Vec3 pos{player.x, player.y, distance + zoom + lastPlayer_.z};
+        Gear::Vec3 up = playerSight();
+        const Gear::Vec3 down{-0.0f, -0.0f, -1.0f};  // −DAT_1035C0E8
 
         if (state_ & 0x10000) {
             recalTime_ = dt / m_cameraAutoRecalDuration + recalTime_;

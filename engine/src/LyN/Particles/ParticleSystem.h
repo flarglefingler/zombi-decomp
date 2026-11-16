@@ -38,10 +38,10 @@ struct ParticleVertex {
 };
 
 struct Particle {
-    core::Vec3 pos, vel, dir, acc;
+    Gear::Vec3 pos, vel, dir, acc;
     bool fresh = true;         // first update: 0x4E6FD0 skips emitter movement for a new particle
-    core::Vec3 radial;          // +0x70: speed type 0xE's direction from the emitter
-    core::Vec3 velStart;        // +0x120: initial velocity (speed boost curve)
+    Gear::Vec3 radial;          // +0x70: speed type 0xE's direction from the emitter
+    Gear::Vec3 velStart;        // +0x120: initial velocity (speed boost curve)
     f32 boostPrev = 0;          // +0x12C
     f32 age = 0;                // +0x0C: seconds
     f32 elapsed = 0;            // +0x8C: in the phase
@@ -68,15 +68,15 @@ struct Particle {
 // death and continuous transfers). The receiver spawns one particle per record (InTransfert 2).
 struct TransferRecord {
     Particle parent;
-    core::Vec3 normal{0, 0, 1};
+    Gear::Vec3 normal{0, 0, 1};
 };
 
 struct Emitter {
     std::shared_ptr<const EmitterDef> def;
     ParticleElement element;
-    core::Mat4 matrix;              // object x element: rows = axes (with scale), translation
-    core::Mat4 steppedMatrix;       // emitter matrix at the previous particle update
-    core::Vec3 axes[3];             // unit axes (the rotation part, +0x40)
+    Gear::Mat4 matrix;              // object x element: rows = axes (with scale), translation
+    Gear::Mat4 steppedMatrix;       // emitter matrix at the previous particle update
+    Gear::Vec3 axes[3];             // unit axes (the rotation part, +0x40)
     std::shared_ptr<const k3d::Curve> curves[kEmitterCurveCount];
     std::shared_ptr<const k3d::Curve> positionCurve;
     u32 materialKey = 0;            // the .mta of phase 0's sub-material
@@ -89,7 +89,7 @@ struct Emitter {
     f32 invEmitterLife = 1;         // +0x558
     u32 seed = 1;
     std::vector<Particle> particles;
-    core::Vec3 objectPos;           // the object's position: force fields and relative planes are around it
+    Gear::Vec3 objectPos;           // the object's position: force fields and relative planes are around it
     int targets[4] = {-1, -1, -1, -1};  // transfer targets: indices into the system's emitters
     std::shared_ptr<const k3d::Curve> transferCurves[4];
     std::vector<TransferRecord> inbox;  // gen+0x56C: records waiting for this emitter's next step
@@ -99,7 +99,7 @@ struct Emitter {
 struct ParticleSystem {
     u32 objectKey = 0;
     u32 parKey = 0;
-    core::Vec3 position;
+    Gear::Vec3 position;
 
     // Its render item's matrix (+0x20: the object's, which the PAR modifier hands it when its object's matrix
     // changes, 0x7E9C00 flag 2 -> 0x4C2B90) and its volume object (+0x60, vt+0x10 / vt+0x24: the sort centre and
@@ -107,7 +107,7 @@ struct ParticleSystem {
     // the preparation hands it the item's box (0x538C70, Particles/ParticleVolume.h): then it is that box, in the
     // object's space. The mesh particles' items (below) keep the same two values (0x538C70 hands the box to each
     // mesh's volume together with the item's).
-    core::Mat4 matrix = core::Mat4::identity();
+    Gear::Mat4 matrix = Gear::Mat4::identity();
     k3d::ObjectVolume volume = k3d::volumeObjectAsMade();
     u32 globalColor = 0xFFFFFFFF;   // the .par's global colour (gen+0x98): multiplies the quads' colour
     f32 globalSize = 1;             // the .par's global size (gen+0x94)
@@ -124,7 +124,7 @@ struct ParticleSystem {
 // through the item's matrix.
 // (ZD_PARTICLE_OLD_ORDER=1, a debugging aid like ZD_NO_PARTICLE_VOLUMES: the system's position, as the sort took it
 // before 2026-11-13; a render that differs with it unset and not with it set owes the difference to the item's centre.)
-core::Vec3 itemCentre(const ParticleSystem& sys);
+Gear::Vec3 itemCentre(const ParticleSystem& sys);
 
 // The sort centre of one of an emitter's mesh items (the render items 0x490470 makes per mesh of a mesh particle
 // emitter, +0x530, children of the system's item, 0x4DCAA0 -> 0x4C2BD0: the lists add them after their parent,
@@ -133,7 +133,7 @@ core::Vec3 itemCentre(const ParticleSystem& sys);
 // emitter keeps its particles in its own space (flag 0x200 of its +0x524: 0x4E6330 gives it the emitter's matrix,
 // +0x214, every frame). The box lies in the object's space, so a mesh item sorts by its object-space centre
 // taken as a world point (docs/known-bugs.md).
-core::Vec3 meshItemCentre(const ParticleSystem& sys, const Emitter& emitter);
+Gear::Vec3 meshItemCentre(const ParticleSystem& sys, const Emitter& emitter);
 
 // A run-time object's registered system as the renderer takes it (Particles/ParticleModifier.h,
 // Renderer::setRuntimeParticles): the system and its object's sectors.
@@ -148,7 +148,7 @@ struct MeshParticle {
     const ParticleSystem* system = nullptr;  // its item: the render list draws a system's elements together
     const Emitter* emitter = nullptr;
     u32 mesh = 0;                   // index into the emitter's meshes
-    core::Mat4 transform;           // position, tumbling rotation, per-axis size
+    Gear::Mat4 transform;           // position, tumbling rotation, per-axis size
     u32 color = 0xFFFFFFFF;         // bytes R, G, B, A
 };
 
@@ -160,7 +160,7 @@ struct ParticleBatch {
     u32 firstVertex = 0, vertexCount = 0;  // 4 per quad
 
     // the system's position (the forward lights' pick); the sort and the cull take itemCentre / its volume
-    core::Vec3 center;
+    Gear::Vec3 center;
 };
 
 // The .pam definitions with their phase curves baked (0x4E4A40), each loaded once by key (the
@@ -177,13 +177,13 @@ private:
 // .pam, only those flagged 0x4 (emitting) with `emittingOnly` (the scene's self-starting systems);
 // the transfer targets resolved (0x7E9940). [I] The emitters' random seeds come from `seedKey` and
 // the element's index (the game's particles draw the engine's shared LCG, DAT_00D91CC0).
-ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKey, const core::Mat4& transform,
+ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKey, const Gear::Mat4& transform,
                           k3d::Assets& assets, EmitterDefs& defs, bool emittingOnly, u32 seedKey);
 
 // Its emitters at a new object matrix (object × element), as the PAR modifier hands its object's
 // matrix to each sub-system (0x7E9C00 flag 2 -> 0x849990). The element's 0x200 flag stores
 // particles in emitter space; a .pam with 0x1040 moves its live particles at the next step.
-void systemPlace(ParticleSystem& sys, const core::Mat4& transform);
+void systemPlace(ParticleSystem& sys, const Gear::Mat4& transform);
 
 // One step of every emitter in element order (the frame function 0x538480's work for each element:
 // the spawn driver 0x4DF4A0, then the update 0x4E6FD0); after the first, the .par's global size
@@ -197,8 +197,8 @@ void systemPrewarm(ParticleSystem& sys, f32 step);
 inline bool emitterDead(const Emitter& e) { return e.state == 5; }
 
 // Quads for these systems' current state, facing the camera (0x491010 / 0x492830).
-void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 camPos, core::Vec3 camRight,
-                core::Vec3 camUp, core::Vec3 camForward, std::vector<ParticleVertex>& vertices,
+void quadsBuild(const std::vector<const ParticleSystem*>& systems, Gear::Vec3 camPos, Gear::Vec3 camRight,
+                Gear::Vec3 camUp, Gear::Vec3 camForward, std::vector<ParticleVertex>& vertices,
                 std::vector<ParticleBatch>& batches);
 
 // The mesh particles (render type 2) of these systems (0x4E6330).
@@ -227,7 +227,7 @@ public:
     void prepare(const SectorGate& active);
 
     // Quads for the current state, facing the camera.
-    void build(core::Vec3 camPos, core::Vec3 camRight, core::Vec3 camUp, core::Vec3 camForward,
+    void build(Gear::Vec3 camPos, Gear::Vec3 camRight, Gear::Vec3 camUp, Gear::Vec3 camForward,
                std::vector<ParticleVertex>& vertices, std::vector<ParticleBatch>& batches) const;
 
     // The mesh particles (render type 2) for the current state.

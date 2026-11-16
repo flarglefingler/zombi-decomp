@@ -27,7 +27,7 @@ class GenericActionMap;
 class HumanPuppetThird final : public HumanPuppet {
 public:
     // vt+0x138 (0x1007EBA0): the loot action supplies the approach distance.
-    void interactionFrameAdjust(core::Mat4& frame, i32 action) const override {
+    void interactionFrameAdjust(Gear::Mat4& frame, i32 action) const override {
         HumanPuppet::interactionFrameAdjust(frame, action, 0x102);
     }
 
@@ -100,37 +100,37 @@ public:
 
     // vt+0x15C (0x1007DC30): the camera box's matrix (+0x6A8), as AfterAction_CB and the object
     // pass's end cache it, which the camera's view starts from
-    const core::Mat4& camBox() const { return camBox_; }
-    core::Mat4 headFrame() const override { return camBox_; }
+    const Gear::Mat4& camBox() const { return camBox_; }
+    Gear::Mat4 headFrame() const override { return camBox_; }
 
     // vt+0xF4 (0x1007EEA0): the head's matrix (+0x668, the object pass's end's cache)
-    const core::Mat4& headMatrix() const { return head_; }
-    const core::Mat4& headFrameCached() const override { return head_; }
+    const Gear::Mat4& headMatrix() const { return head_; }
+    const Gear::Mat4& headFrameCached() const override { return head_; }
 
     // vt+0xF0 (0x1007EF30): the head's position (+0x698)
-    core::Vec3 headPosition() const { return {head_.m[12], head_.m[13], head_.m[14]}; }
+    Gear::Vec3 headPosition() const { return {head_.m[12], head_.m[13], head_.m[14]}; }
 
     // vt+0xE4 / +0xE8 / +0xEC (0x1007EE40, 0x1007EE50, 0x1007EE30): the body frame's X axis, sight
     // and up (+0xAE4, +0xAF4, +0xB04)
-    core::Vec3 frameAxis(int row) const { return {frame_.m[row * 4], frame_.m[row * 4 + 1], frame_.m[row * 4 + 2]}; }
+    Gear::Vec3 frameAxis(int row) const { return {frame_.m[row * 4], frame_.m[row * 4 + 1], frame_.m[row * 4 + 2]}; }
 
     // vt+0xFC / +0x100 (0x1007EE80, 0x1007EE70): the look and its up (+0x6F4, +0x700), rebuilt
     // first (0x1007F0C0) when asked (+0x6F0): the frame's up turned by −the pitch about its X axis,
     // the look its cross with X
-    core::Vec3 look() override;
-    core::Vec3 lookUp() override;
+    Gear::Vec3 look() override;
+    Gear::Vec3 lookUp() override;
 
     // vt+0x104 (0x1007EE90): the pitch (+0x6EC)
     f32 pitch() const override { return pitch_; }
 
     // vt+0x108 (0x1007F1B0): the look, its up and the pitch set as they are
-    void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch) override;
+    void lookSet(Gear::Vec3 look, Gear::Vec3 up, f32 pitch) override;
 
     // vt+0xA4 (0x10076750): the steering's maximum speed
     f32 maxSpeed() const override { return m_Steering.maxSpeed(); }
 
     // vt+0xB0 (0x1007EF60): the steering's measured velocity (+0x4D8.. × +0x500)
-    core::Vec3 steeringVelocity() const override { return m_Steering.measuredVelocity(); }
+    Gear::Vec3 steeringVelocity() const override { return m_Steering.measuredVelocity(); }
 
     // vt+0xBC / +0xC0 (0x1007F220, 0x1007EE60): the steering's acceleration scale (+0x514)
     void accelScaleSet(f32 s) override { m_Steering.accelScale = s; }
@@ -197,7 +197,7 @@ private:
     // spine's three, the shoulders' two (right, left), the right arm's and the left arm's three,
     // Neck and Head
     struct AimingLocals {
-        core::Mat4 spine[3], shoulder[2], rightArm[3], leftArm[3], neck, head;
+        Gear::Mat4 spine[3], shoulder[2], rightArm[3], leftArm[3], neck, head;
     };
 
     // 0x1007FBA0's flag-0x20 branch (human_puppet_third_ik.cpp): the aim's turns of the spine and
@@ -259,11 +259,11 @@ private:
     MathCurve* m_Aiming_Head = nullptr;                 // +0x5D0 m_Aiming_Head
     f32 m_Aiming_BlendSpeed_Head = 0;                          // +0x5D8 m_Aiming_BlendSpeed_Head
     f32 m_Aiming_Blend_Factor = 0;                // +0x5DC m_Aiming_Blend_Factor (the init's 0)
-    core::Mat4 head_;                    // +0x668: Head's world matrix
-    core::Mat4 camBox_;                  // +0x6A8: CamBox's world matrix
+    Gear::Mat4 head_;                    // +0x668: Head's world matrix
+    Gear::Mat4 camBox_;                  // +0x6A8: CamBox's world matrix
     f32 pitch_ = 0;                      // +0x6EC
     bool lookDirty_ = true;              // +0x6F0
-    core::Vec3 look_, lookUp_;           // +0x6F4, +0x700
+    Gear::Vec3 look_, lookUp_;           // +0x6F4, +0x700
     bool jumped_ = false;                // +0x6E8
 
     // The aiming IK's turns (the init's 0): each spine bone's by the yaw and by the pitch (+0x748..),
@@ -276,19 +276,19 @@ private:
     // The aiming IK's pose, the locals it set last: the spine's (+0x79C), the shoulders' (+0x85C
     // right, +0x89C left), the left arm's (+0x8DC), the right arm's (+0x99C), Neck's (+0xA5C) and
     // Head's (+0xA9C)
-    core::Mat4 spinePose_[3];
-    core::Mat4 shoulderPose_[2];
-    core::Mat4 leftArmPose_[3];
-    core::Mat4 rightArmPose_[3];
-    core::Mat4 neckPose_, headPose_;
+    Gear::Mat4 spinePose_[3];
+    Gear::Mat4 shoulderPose_[2];
+    Gear::Mat4 leftArmPose_[3];
+    Gear::Mat4 rightArmPose_[3];
+    Gear::Mat4 neckPose_, headPose_;
     bool ikRan_ = false;                 // +0xADC: the aiming IK has run (never cleared)
 
     // +0xAE0: the room ahead along the aim, the IK's sphere sweep's hit distance (FLT_MAX while the
     // IK is off; growing back by dt, up to 2, while the sweep is clear)
     f32 aimRoom_ = 3.402822e+38f;
-    core::Mat4 frame_;                   // +0xAE4: the body frame (rows X, sight, up, position)
+    Gear::Mat4 frame_;                   // +0xAE4: the body frame (rows X, sight, up, position)
     f32 frameRates_[2] = {0, 0};         // +0xB24: its sight steering's yaw and pitch rates
-    core::Vec3 frameLook_;               // +0xB2C
+    Gear::Vec3 frameLook_;               // +0xB2C
     i32 viewMode_ = 0;                   // +0xB3C
 };
 

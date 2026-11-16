@@ -140,8 +140,8 @@ void AI_Spawner_Template::headShot() {
     if (!o) return;
     auto* a = dynamic_cast<Actor*>(firstInstance(o));
     if (!a) return;
-    const core::Vec3 sight = a->object->sightGet();
-    const core::Vec3 direction{-sight.x, -sight.y, -sight.z};
+    const Gear::Vec3 sight = a->object->sightGet();
+    const Gear::Vec3 direction{-sight.x, -sight.y, -sight.z};
     auto hit = a->behaviourTable().create(7);
 
     if (!dynamic_cast<BehaviourHitReaction*>(hit.get())) hit = std::make_unique<BehaviourHitReaction>();

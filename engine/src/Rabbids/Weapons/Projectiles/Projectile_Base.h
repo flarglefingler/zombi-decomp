@@ -62,8 +62,8 @@ public:
     // life time 0; then a ray of `range` along the direction from the start (world 0, one hit,
     // its puppet left out). A hit fills the world point, normal and material; an entity
     // hit also retains its object reference and body part (0x10045570).
-    virtual void launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 range, const ProjectileAttack& attack,
-                          OBJ* effect, core::Vec3 velocity, Entity* actor);
+    virtual void launchBy(Gear::Vec3 dir, const Gear::Mat4& matrix, f32 range, const ProjectileAttack& attack,
+                          OBJ* effect, Gear::Vec3 velocity, Entity* actor);
 
     // 0x100447F0: the damage curve (+0x19C) at a distance (−1: the distance flown, √+0x144), 1
     // without one
@@ -77,7 +77,7 @@ public:
     i32 weaponType() const { return weaponType_; }        // +0x14C (and +0x1F4)
     Entity* owner() const { return owner_; }              // +0x190
     f32 travelled2() const { return travelled2_; }        // +0x144: the distance flown, squared
-    core::Vec3 startPoint() const { return start_; }           // +0x12C
+    Gear::Vec3 startPoint() const { return start_; }           // +0x12C
     bool autoDeleteByEffect() const { return m_AutoDeleteByEffect; }  // +0x71 m_AutoDeleteByEffect
     bool desactivateAtSpawnEffect() const { return m_AutomaticDesactivateAtSpawnEffect; }  // +0x70
 
@@ -89,11 +89,11 @@ public:
     struct Event {
         bool impact = false;
         OBJ* object = nullptr;
-        core::Vec3 position, dir;
+        Gear::Vec3 position, dir;
         f32 speed = 0, life = 0;
         i32 order = 0;
         bool flight = false;  // tools: the crossbow's moving bolt, one sample per update
-        core::Vec3 velocity;  // tools: a weapon launch's +0x138 (WE vt+0x124; zero for the guns)
+        Gear::Vec3 velocity;  // tools: a weapon launch's +0x138 (WE vt+0x124; zero for the guns)
     };
 
     static std::vector<Event> eventsTake();
@@ -155,20 +155,20 @@ protected:
     f32 speed_ = 0;                           // +0x108
     f32 lifeMax_ = 0;                         // +0x10C: the speed curve's last x
     f32 life_ = 0;                            // +0x110
-    core::Vec3 launchDir_;                    // +0x114
-    core::Vec3 dir_;                          // +0x120
-    core::Vec3 start_;                        // +0x12C
+    Gear::Vec3 launchDir_;                    // +0x114
+    Gear::Vec3 dir_;                          // +0x120
+    Gear::Vec3 start_;                        // +0x12C
     f32 travelled2_ = 0;                      // +0x144
     f32 distanceMax_ = 1;                     // +0x148: the damage curve's last x
     i32 weaponType_ = 0;                      // +0x14C (+0x1F4)
-    core::Mat4 weaponMatrix_ = core::Mat4::identity();  // +0x150: the weapon's object's
+    Gear::Mat4 weaponMatrix_ = Gear::Mat4::identity();  // +0x150: the weapon's object's
     Entity* owner_ = nullptr;                 // +0x190
     u32 projectileType_ = 0;                  // +0x194
     MathCurve* damageCurve_ = nullptr;  // +0x19C
     WeaponPafRecord record_;               // +0x1A4
     OBJ* ignored_ = nullptr;               // the weapon's +0x4D0 (the holder's first-person puppet); +0x220
     u32 attackF20_ = 0;                       // +0x1A0 (the attack's +0x20)
-    core::Vec3 velocity_;                     // +0x138: a launch by an actor's
+    Gear::Vec3 velocity_;                     // +0x138: a launch by an actor's
     f32 damage_ = 0;                          // +0x210
     f32 reduction_ = 0;                       // +0x214
     f32 damage2_ = 0;                         // +0x218

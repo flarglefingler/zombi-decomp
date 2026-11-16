@@ -20,17 +20,17 @@ struct LineEffect {
     u8 zList = 0;
     u32 flags = 0;
     u16 drawMask = 0;
-    std::array<core::Vec3, 3> vectors{};  // A, B, Z: 0x52F840
-    std::array<core::Vec3, 2> basis{};    // 150/151: item +0x38/+0x44 (0x5318A0)
+    std::array<Gear::Vec3, 3> vectors{};  // A, B, Z: 0x52F840
+    std::array<Gear::Vec3, 2> basis{};    // 150/151: item +0x38/+0x44 (0x5318A0)
     u32 color = 0;
     f32 width = 0;
-    core::Vec3 boundMin{}, boundMax{};
+    Gear::Vec3 boundMin{}, boundMax{};
 };
 
 LineEffect parseLineEffect(const res::Resource& resource);
 
 // 0x52ECF0: the four corners of a type-2 effect for one camera position.
-std::array<core::Vec3, 4> lineEffectCorners(const LineEffect& line, core::Vec3 camera);
+std::array<Gear::Vec3, 4> lineEffectCorners(const LineEffect& line, Gear::Vec3 camera);
 
 class EffectModifier final : public obj::Modifier {
 public:
@@ -39,7 +39,7 @@ public:
     std::unique_ptr<obj::Modifier> copy() const override;
     void seti(u64 key, i64 value) override;
     void setf(u64 key, f32 value) override;
-    bool setv(u64 key, const core::Vec3& value) override;
+    bool setv(u64 key, const Gear::Vec3& value) override;
     void stateChange(u32 flags) override;
     void renderChanged(bool) override { stateChange(1); }
 

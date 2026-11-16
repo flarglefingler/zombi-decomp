@@ -250,7 +250,7 @@ void DRCManager::carouselInput() {
         // +0x3374 to the position +0x2C68), the strip not sliding
         const u32 strip = zones_[kZoneStrip];
         if (controller_->zoneReleased(strip) && controller_->zoneStartInside(strip) && !sliding_) {
-            core::Vec3 start = controller_->touchStart(), at = controller_->touchPosition();
+            Gear::Vec3 start = controller_->touchStart(), at = controller_->touchPosition();
             if (ai.MTH_VecDistance(&start, &at) < 0.05f) {
                 const f32 x = controller_->touchScreen().x;  // 0x10196D20
                 if (0.54f < x && x < 0.62f) {

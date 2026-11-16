@@ -12,7 +12,7 @@ namespace render {
 // scripts) move it on too; the engine has no other user of the generator yet.
 void Renderer::Impl::makeNoiseTexture() {
     std::vector<u32> px(32 * 32);
-    core::Rand17& rnd = core::rand17();
+    Gear::Rand17& rnd = Gear::rand17();
     auto next = [&rnd]() { return rnd.step() % 0xFF; };
 
     for (u32& p : px) {
@@ -168,7 +168,7 @@ void Renderer::Impl::encodeBloom(QuadPass& quadPass, const ViewSettings& vs, Aft
 
 // The post chain, from the lit scene (hdrRT) to the output.
 void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w,
-                                u32 h, const ViewSettings& vs, FrameUniforms& fu, const core::Mat4& vp,
+                                u32 h, const ViewSettings& vs, FrameUniforms& fu, const Gear::Mat4& vp,
                                 const SceneRefraction& refraction, FrameStats& stats) {
     // Tone mapping into the post chain's source
     auto quadPass = [&](id<MTLTexture> target, id<MTLRenderPipelineState> pipe, id<MTLTexture> source,

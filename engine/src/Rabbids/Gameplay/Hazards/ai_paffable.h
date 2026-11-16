@@ -40,8 +40,8 @@ private:
     f32 execTimer_ = 0;
     f32 mass_ = 0;
     f32 impactTime_ = 0;
-    core::Vec3 initialBanking_, initialSight_, initialPosition_;
-    core::Vec3 banking_, sight_, offset_;
+    Gear::Vec3 initialBanking_, initialSight_, initialPosition_;
+    Gear::Vec3 banking_, sight_, offset_;
 };
 
 }  // namespace rabbids

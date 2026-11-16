@@ -157,7 +157,7 @@ void PlayerManager::minimapGhostRemove(OBJ* object) {
     floorsFrame_ = aim ? aim->updates() : 0xFFFFFFFFu;
 }
 
-bool PlayerManager::minimapFloorOf(const core::Vec3& point, u32* index, OBJ* hub) const {
+bool PlayerManager::minimapFloorOf(const Gear::Vec3& point, u32* index, OBJ* hub) const {
     // 0x102DAE30
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     *index = 0;
@@ -167,9 +167,9 @@ bool PlayerManager::minimapFloorOf(const core::Vec3& point, u32* index, OBJ* hub
         OBJ* o = resolve(f.ghost);
         bool in = false;
         if (o) {
-            const core::Vec3 pos = o->posGet();
+            const Gear::Vec3 pos = o->posGet();
             if (ai.OBJ_MDFGet(o, 0x35, 0)) {
-                core::Vec3 lo{}, hi{};
+                Gear::Vec3 lo{}, hi{};
                 ai.OBJ_BVMinGet(o, &lo);
                 ai.OBJ_BVMaxGet(o, &hi);
                 lo = pos + lo;
@@ -311,7 +311,7 @@ void PlayerManager::minimapUpdate(f32 dt) {
     minimapTime_ += dt;
     if (minimapTime_ <= 1.0f) return;
     if (slotActive(0) && player_.actor) {
-        const core::Vec3 p = player_.actor->object->posGet();  // (0x1019A150)
+        const Gear::Vec3 p = player_.actor->object->posGet();  // (0x1019A150)
         u32 index = 0;
         minimapFloorOf(p, &index);
         if (index < floors_.size()) {

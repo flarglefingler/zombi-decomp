@@ -23,17 +23,17 @@ namespace motion {
 namespace {
 
 // 0x7255A0: the box's centre, (min + max)·0.5 per axis
-core::Vec3 centreOf(const mot::Aabb& b) {
+Gear::Vec3 centreOf(const mot::Aabb& b) {
     return {(b.min.x + b.max.x) * 0.5f, (b.min.y + b.max.y) * 0.5f, (b.min.z + b.max.z) * 0.5f};
 }
 
 // 0x478EA0, SQRTSS
-f32 norm3(core::Vec3 v) { return std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z); }
+f32 norm3(Gear::Vec3 v) { return std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z); }
 
 // A world ray (world 0, the mask, "any hit": maxHits 0) through the physics interface; whether
 // it hit (result vt+0x10): the library's ray on MOTION's bodies (formats/motion_library.md 9.2;
 // front faces only, so "there and back" can disagree on a mesh's one side)
-bool worldRayHits(physics::Interface& q, core::Vec3 origin, core::Vec3 delta, u32 mask) {
+bool worldRayHits(physics::Interface& q, Gear::Vec3 origin, Gear::Vec3 delta, u32 mask) {
     physics::Ray* ray = q.rayNew();
     ray->set(&origin, &delta);
     ray->commit();
@@ -54,14 +54,14 @@ bool worldRayHits(physics::Interface& q, core::Vec3 origin, core::Vec3 delta, u3
 // mask 0x20000): its last hit on the body. [I] The library's ray against an entity isn't
 // reimplemented: the body's spheres and capsules whose query flags have the mask's bit, at its
 // physics pose (Physics/CapsuleCast.h: no hit from inside, so none from the body's own centre)
-bool bodyRayHit(PhysicsBody& b, core::Vec3 origin, core::Vec3 delta, core::Vec3& hit) {
+bool bodyRayHit(PhysicsBody& b, Gear::Vec3 origin, Gear::Vec3 delta, Gear::Vec3& hit) {
     bool any = false;
     const mot::Transform frame = b.library().transform();
     for (auto& s : b.shapes()) {
         const mot::ShapeEntry& e = b.library().entries()[s->entry()];
         if (!(e.queryFlags & 0x20000) || !e.shape) continue;
         const mot::Transform f = e.transformIn(frame);
-        core::Vec3 q0 = f.t, q1 = f.t;
+        Gear::Vec3 q0 = f.t, q1 = f.t;
         f32 reach = 0;
 
         if (e.shape->type() == mot::Shape::kSphere) {
@@ -108,10 +108,10 @@ void PhysicsEntity::extractTree(f32 factor, bool twoWay) {
     extractFrom(0, true, {}, factor, twoWay);
 }
 
-void PhysicsEntity::extractFrom(u32 index, bool clear, core::Vec3 ref, f32 factor, bool twoWay) {
+void PhysicsEntity::extractFrom(u32 index, bool clear, Gear::Vec3 ref, f32 factor, bool twoWay) {
     // 0x72D060: this body's box centre (vt+0x1C, 0x7255A0), the reference when it's clear
     PhysicsBody& b = *bodies_[index];
-    const core::Vec3 c = centreOf(b.library().proxy.aabb);
+    const Gear::Vec3 c = centreOf(b.library().proxy.aabb);
     if (clear) ref = c;
     const Body* data = b.motionBody ? &b.motionBody->data() : nullptr;
     const u32 n = data ? u32(data->children.size()) : 0;  // vt+0x158 (0x7256F0)
@@ -121,29 +121,29 @@ void PhysicsEntity::extractFrom(u32 index, bool clear, core::Vec3 ref, f32 facto
         const u32 childIndex = data->children[i];  // vt+0x15C (0x725690)
         if (childIndex >= bodies_.size()) continue;
         PhysicsBody& ch = *bodies_[childIndex];
-        const core::Vec3 cc = centreOf(ch.library().proxy.aabb);
+        const Gear::Vec3 cc = centreOf(ch.library().proxy.aabb);
         bool ok = clear;
 
         if (clear && !ch.isStatic() && !ch.keyframed() && q) {
-            const core::Vec3 off{cc.x - c.x, cc.y - c.y, cc.z - c.z};
+            const Gear::Vec3 off{cc.x - c.x, cc.y - c.y, cc.z - c.z};
             const f32 dist = norm3(off);
             if (dist != 0.0f) {
-                core::Vec3 push{};
+                Gear::Vec3 push{};
                 if (0.0f < factor) {
                     // The child's half diagonal (0x72DEE0) along the offset, from its centre
                     const mot::Aabb& box = ch.library().proxy.aabb;
                     const f32 half =
                         norm3({box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z}) * 0.5f;
                     const f32 k = half / dist;
-                    const core::Vec3 dir{off.x * k, off.y * k, off.z * k};
-                    core::Vec3 hit;
+                    const Gear::Vec3 dir{off.x * k, off.y * k, off.z * k};
+                    Gear::Vec3 hit;
 
                     if (bodyRayHit(ch, cc, dir, hit))
                         push = {(hit.x - cc.x) * factor, (hit.y - cc.y) * factor, (hit.z - cc.z) * factor};
                 }
 
-                const core::Vec3 end{cc.x + push.x, cc.y + push.y, cc.z + push.z};
-                const core::Vec3 d{end.x - c.x, end.y - c.y, end.z - c.z};
+                const Gear::Vec3 end{cc.x + push.x, cc.y + push.y, cc.z + push.z};
+                const Gear::Vec3 d{end.x - c.x, end.y - c.y, end.z - c.z};
 
                 // The world from this body's centre to the child's (mask 2: the LD surfaces); both
                 // ways agreeing, or one way clear
@@ -159,7 +159,7 @@ void PhysicsEntity::extractFrom(u32 index, bool clear, core::Vec3 ref, f32 facto
 
         if (!ok) {
             // Moved by the offset from its centre to the reference (vt+0x84, vt+0x80)
-            const core::Vec3 p = ch.position();
+            const Gear::Vec3 p = ch.position();
             ch.setPosition({p.x + (ref.x - cc.x), p.y + (ref.y - cc.y), p.z + (ref.z - cc.z)});
         }
 

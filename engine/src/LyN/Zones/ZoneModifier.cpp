@@ -38,7 +38,7 @@ Modifier::Modifier(const Modifier& o) : obj::Modifier(o), zone_(o.zone_), flags_
 
 std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 zdeKey, u32 objectKey) {
     auto bytes = library.read(zdeKey);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", zdeKey));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", zdeKey));
     return std::make_unique<Modifier>(parse(res::Resource(std::move(*bytes))), zdeKey, objectKey);
 }
 
@@ -105,7 +105,7 @@ void Modifier::shapeCreate() {
     if (zone_.shape == 0) {
         shape = std::make_unique<mot::ShapeSphere>(zone_.radius);
     } else if (zone_.shape < 4) {
-        const core::Vec3 half{(zone_.max.x - zone_.min.x) * kHalf, (zone_.max.y - zone_.min.y) * kHalf,
+        const Gear::Vec3 half{(zone_.max.x - zone_.min.x) * kHalf, (zone_.max.y - zone_.min.y) * kHalf,
                               (zone_.max.z - zone_.min.z) * kHalf};
         shape = std::make_unique<mot::ShapeBox>(half);
     }
@@ -140,7 +140,7 @@ void Modifier::shapePlace() {
     if (zone_.shape == 0) {
         if (differs(0, 4)) {
             shape.setRadius(zone_.radius);
-            core::Mat4 m = core::Mat4::identity();
+            Gear::Mat4 m = Gear::Mat4::identity();
             m.at(0, 3) = zone_.center.x;
             m.at(1, 3) = zone_.center.y;
             m.at(2, 3) = zone_.center.z;
@@ -149,10 +149,10 @@ void Modifier::shapePlace() {
     } else if (zone_.shape < 4) {
         if (differs(0, 9)) {
 #pragma clang fp contract(off)
-            const core::Vec3 span{zone_.max.x - zone_.min.x, zone_.max.y - zone_.min.y, zone_.max.z - zone_.min.z};
-            const core::Vec3 half{span.x * kHalf, span.y * kHalf, span.z * kHalf};
+            const Gear::Vec3 span{zone_.max.x - zone_.min.x, zone_.max.y - zone_.min.y, zone_.max.z - zone_.min.z};
+            const Gear::Vec3 half{span.x * kHalf, span.y * kHalf, span.z * kHalf};
             shape.setHalfExtents(half);
-            core::Mat4 m = core::Mat4::identity();
+            Gear::Mat4 m = Gear::Mat4::identity();
             m.at(0, 3) = (zone_.center.x + half.x) + zone_.min.x;
             m.at(1, 3) = (zone_.center.y + half.y) + zone_.min.y;
             m.at(2, 3) = (zone_.center.z + half.z) + zone_.min.z;
@@ -197,14 +197,14 @@ void Modifier::layerSet(u8 layer) {
     groupApply();
 }
 
-void Modifier::sizeSet(core::Vec3 size) {
+void Modifier::sizeSet(Gear::Vec3 size) {
 #pragma clang fp contract(off)
     // 0x75E150
     if (zone_.shape == 0) {
         zone_.radius = size.x;
         shapePlace();
     } else if (zone_.shape <= 3) {
-        const core::Vec3 h{size.x * kHalf, size.y * kHalf, size.z * kHalf};
+        const Gear::Vec3 h{size.x * kHalf, size.y * kHalf, size.z * kHalf};
         zone_.min = {zone_.center.x - h.x, zone_.center.y - h.y, zone_.center.z - h.z};
         shapePlace();
         zone_.max = {zone_.center.x + h.x, zone_.center.y + h.y, zone_.center.z + h.z};
@@ -212,13 +212,13 @@ void Modifier::sizeSet(core::Vec3 size) {
     }
 }
 
-core::Mat4 Modifier::block() const {
+Gear::Mat4 Modifier::block() const {
     // 0x75CEA0: the shape types 0 and 1 copy the object's transform (+0x74's block, whose out-of-date flag
     // 0x8000000 the engine never has: its matrix is always current); 2 and 3 only its translation; the block is
     // otherwise the identity it started as
-    core::Mat4 b = core::Mat4::identity();
+    Gear::Mat4 b = Gear::Mat4::identity();
     if (!owner()) return b;
-    const core::Mat4& m = owner()->matrix;
+    const Gear::Mat4& m = owner()->matrix;
     switch (zone_.shape) {
         case 0:
         case 1:
@@ -242,7 +242,7 @@ void Modifier::prePhysics() {
     // translation equal the ones the body was last carried to (+0x15C, +0x19C; a NaN is a difference) nothing
     // more; else the body's matrix set (0xB652B0, vt+0x78: the library body woken) and the block kept (+0x11C)
     if (!entity_ || !owner()) return;
-    const core::Mat4 b = block();
+    const Gear::Mat4 b = block();
     bool same = true;
     for (int row = 0; row < 3 && same; row++)
         for (int col = 0; col < 3; col++)
@@ -257,12 +257,12 @@ void Modifier::prePhysics() {
     followed_ = b;
 }
 
-core::Vec3 Modifier::globalPos() const {
+Gear::Vec3 Modifier::globalPos() const {
     // 0x75CFA0 (then the zone's vt+0x64, [I] its effect isn't traced: the position is the result)
-    return owner() ? zone_.worldCenter(owner()->matrix) : core::Vec3{};
+    return owner() ? zone_.worldCenter(owner()->matrix) : Gear::Vec3{};
 }
 
-bool Modifier::overlapPos(core::Vec3 point) const {
+bool Modifier::overlapPos(Gear::Vec3 point) const {
     // 0x775D90: the zone active (0x775DE0: its body in its world, vt+0x14) and body 0's shape wrapper (0x75D330:
     // the entity's first body when it has shapes, its first shape) asked (vt+0x94)
     if (!active() || !entity_ || !entity_->inWorld()) return false;

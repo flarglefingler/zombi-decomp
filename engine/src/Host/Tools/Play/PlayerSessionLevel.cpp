@@ -61,7 +61,7 @@ void PlayerSession::levelPrepBegin(u32 state) {
     levelPrep_ = std::async(std::launch::async, [library, state, currentWorlds] {
         // The player waits for this load, so not the background class (the streamer's), but below the
         // main thread's: the window keeps its frames while it runs
-        core::setThreadQos(core::ThreadQos::UserInitiated);
+        Gear::setThreadQos(Gear::ThreadQos::UserInitiated);
         const auto start = std::chrono::steady_clock::now();
         PreparedLevel out;
         out.state = state;

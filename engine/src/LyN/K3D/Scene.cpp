@@ -17,13 +17,13 @@
 
 namespace k3d {
 
-bool sampleProbeClouds(const std::vector<SceneLight>& clouds, core::Vec3 p, f32 out[16], u8* group) {
+bool sampleProbeClouds(const std::vector<SceneLight>& clouds, Gear::Vec3 p, f32 out[16], u8* group) {
     // 0x4D0570 walks the active clouds in list order. 0xB72310 first tests the point against
     // each cloud's box in the light object's space; 0x4CF790 then looks for a tetrahedron.
     for (const SceneLight& sl : clouds) {
         if (!sl.light || !sl.light->probeCloud) continue;
-        const core::Vec3 q = sl.transform.inverse().transformPoint(p);
-        const core::Vec3 h = sl.light->boxHalfSize;
+        const Gear::Vec3 q = sl.transform.inverse().transformPoint(p);
+        const Gear::Vec3 h = sl.light->boxHalfSize;
         if (std::fabs(q.x) > h.x || std::fabs(q.y) > h.y || std::fabs(q.z) > h.z) continue;
         if (sl.light->probeCloud->sample(p, out)) {
             if (group) *group = sl.light->shGroup;  // 0x4D0570: the block's +0x40
@@ -36,7 +36,7 @@ bool sampleProbeClouds(const std::vector<SceneLight>& clouds, core::Vec3 p, f32 
 
 std::optional<res::Resource> Assets::load(u32 key) {
     auto bytes = lib_.read(key);
-    if (!bytes) throw core::LoadError(core::format("key %08X not in any archive", key));
+    if (!bytes) throw Gear::LoadError(Gear::format("key %08X not in any archive", key));
     return res::Resource(std::move(*bytes));
 }
 
@@ -77,7 +77,7 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
             key = visual.lod.levels[0];
             resource = load(key);
             visual = parseVisual(*resource);
-            if (visual.type != VisualType::Mesh) throw core::LoadError("LOD level isn't a mesh");
+            if (visual.type != VisualType::Mesh) throw Gear::LoadError("LOD level isn't a mesh");
         }
 
         auto m = std::make_shared<Mesh>();
@@ -330,7 +330,7 @@ void collectWorldModifiers(const big::Library& lib, const wor::World& world, Lig
 
 Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivity activity) {
     Scene scene;
-    std::vector<core::Vec3> positions;
+    std::vector<Gear::Vec3> positions;
     const big::Library& lib = assets.library();
 
     // Lightmap lists first: the lighting layer can come after the geometry layer.
@@ -371,7 +371,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     for (u32 worldKey : worldKeys) {
         try {
             auto bytes = lib.read(worldKey);
-            if (!bytes) throw core::LoadError("not in any archive");
+            if (!bytes) throw Gear::LoadError("not in any archive");
             worlds.push_back(wor::parse(worldKey, res::Resource(std::move(*bytes))));
             if (!scene.settings && worlds.back().settings) scene.settings = worlds.back().settings;
             collectWorldModifiers(lib, worlds.back(), lightmaps, scene.lightmapLists, scene.worldModifiers);
@@ -388,7 +388,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     struct Loaded {
         u32 key;
         obj::Object object;
-        core::Mat4 world;  // the object's transform composed with its father's
+        Gear::Mat4 world;  // the object's transform composed with its father's
         bool placed = false;
         int rendered = -1;  // -1 not worked out yet
         u32 worldKey = 0;   // the world that listed it (or the group's that carried it)
@@ -427,12 +427,12 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             scene.objectCount++;
             try {
                 auto bytes = lib.read(objectKey);
-                if (!bytes) throw core::LoadError("not in any archive");
+                if (!bytes) throw Gear::LoadError("not in any archive");
                 obj::Object o = obj::parse(res::Resource(std::move(*bytes)));
                 if (const res::Ref* grp = o.component(obj::kComponentGroup)) {
                     try {
                         auto gbytes = lib.read(grp->key);
-                        if (!gbytes) throw core::LoadError("not in any archive");
+                        if (!gbytes) throw Gear::LoadError("not in any archive");
                         obj::Group group = obj::parseGroup(res::Resource(std::move(*gbytes)));
                         scene.groups++;
                         for (auto it = group.members.rbegin(); it != group.members.rend(); ++it) {
@@ -457,7 +457,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
 
     // A child in a hierarchy stores its transform relative to its father (zd_OBJ_CreateHierarchy,
     // 0x62ED80). The composition rule isn't traced; the usual world = father * local fits.
-    std::function<const core::Mat4&(size_t)> place = [&](size_t i) -> const core::Mat4& {
+    std::function<const Gear::Mat4&(size_t)> place = [&](size_t i) -> const Gear::Mat4& {
         Loaded& l = objects[i];
         if (l.placed) return l.world;
         l.placed = true;  // set first: a cycle ends at the local transform
@@ -546,8 +546,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         const Loaded& l = objects[li];
         const u32 objectKey = l.key;
         const obj::Object& o = l.object;
-        const core::Mat4& world = l.world;
-        const core::Vec3 position{world.m[12], world.m[13], world.m[14]};
+        const Gear::Mat4& world = l.world;
+        const Gear::Vec3 position{world.m[12], world.m[13], world.m[14]};
 
         positions.push_back(position);
         scene.placements.push_back({objectKey, position, (o.controlFlags & obj::kControlApplyInit) != 0});
@@ -555,7 +555,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             if (const res::Ref* rdp = o.component(obj::kComponentRenderParams)) {
                 try {
                     auto rbytes = lib.read(rdp->key);
-                    if (!rbytes) throw core::LoadError("not in any archive");
+                    if (!rbytes) throw Gear::LoadError("not in any archive");
                     SceneRenderParams sp;
                     sp.objectKey = objectKey;
                     sp.params = wor::parseRenderParams(res::Resource(std::move(*rbytes)));
@@ -692,10 +692,10 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 static const char* findText = std::getenv("ZD_FIND");  // how the object was placed
                 if (!hiddenAtLoad && findText && lib.nameOf(objectKey).find(findText) != std::string::npos) {
                     std::string ex, list;
-                    for (u16 e : o.sectoExceptions) ex += core::format("%s%+d", ex.empty() ? "" : ",", int(i16(e)));
+                    for (u16 e : o.sectoExceptions) ex += Gear::format("%s%+d", ex.empty() ? "" : ",", int(i16(e)));
                     for (u8 i = 0; i < sectors.count; i++)
-                        list += core::format("%s%u", i ? "," : "", sectors.sector[i]);
-                    const core::Vec3 at = byBox ? placed.box.center : placed.point;
+                        list += Gear::format("%s%u", i ? "," : "", sectors.sector[i]);
+                    const Gear::Vec3 at = byBox ? placed.box.center : placed.point;
                     LOG_INFO("placed %s: control flags %08X, secto mask %02X, exceptions [%s], by %s at %.2f %.2f %.2f "
                              "(half %.2f %.2f %.2f) -> sectors [%s]%s",
                              lib.nameOf(objectKey).c_str(), o.controlFlags, o.sectoMask, ex.c_str(),
@@ -779,7 +779,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     sl.light = light;
                     sl.transform = world;
                     sl.position = position;
-                    sl.direction = core::normalize({world.m[4], world.m[5], world.m[6]});  // the Y axis
+                    sl.direction = Gear::normalize({world.m[4], world.m[5], world.m[6]});  // the Y axis
                     sl.sectors = sectors;
 
                     // The object's event tracks (.eve -> .tre): only a spin is understood
@@ -932,19 +932,19 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // PS_SHData, and 0x4D0570 leaves it unchanged if no cloud contains this position.
             inst.hasSh = true;
             auto mesh = assets.mesh(inst.meshKey);
-            core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
+            Gear::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
             sampleProbeClouds(scene.probeClouds, c, inst.sh, &inst.precompGroup);
         }
 
     if (!positions.empty()) {
-        auto median = [&](f32 core::Vec3::* axis) {
+        auto median = [&](f32 Gear::Vec3::* axis) {
             std::vector<f32> v;
             for (auto& p : positions) v.push_back(p.*axis);
             std::nth_element(v.begin(), v.begin() + v.size() / 2, v.end());
             return v[v.size() / 2];
         };
 
-        scene.focus = {median(&core::Vec3::x), median(&core::Vec3::y), median(&core::Vec3::z)};
+        scene.focus = {median(&Gear::Vec3::x), median(&Gear::Vec3::y), median(&Gear::Vec3::z)};
     }
 
     return scene;

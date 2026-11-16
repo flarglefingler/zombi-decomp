@@ -135,7 +135,7 @@ private:
     i32 page_ = 0;                            // +0x184: FIRe's NotebookPage
     bool flipLeft_ = false, flipRight_ = false;  // +0x188, +0x189
     i32 gotoPage_ = -1;                       // +0x18C
-    core::Vec3 lastStick_{};                  // +0x190
+    Gear::Vec3 lastStick_{};                  // +0x190
     i32 summarySelection_ = 0;                // +0x19C
     u32 leftZone_ = 0x80, rightZone_ = 0x80;  // +0x1A0, +0x1A4
 };

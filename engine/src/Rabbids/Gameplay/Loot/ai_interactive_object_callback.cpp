@@ -56,9 +56,9 @@ AI_InteractiveObjectCallback::AI_InteractiveObjectCallback(const reflx::View& va
         p.value = e.f32Field("m_animationValue").value_or(0.0f);
         p.duration = e.f32Field("m_animationDuration").value_or(0.0f);
         p.progress = e.f32Field("m_animationProgress").value_or(0.0f);
-        p.initSight = e.vec3Field("m_initSight").value_or(core::Vec3{});
-        p.initX = e.vec3Field("m_initHorizon").value_or(core::Vec3{});
-        p.initPosition = e.vec3Field("m_initPosition").value_or(core::Vec3{});
+        p.initSight = e.vec3Field("m_initSight").value_or(Gear::Vec3{});
+        p.initX = e.vec3Field("m_initHorizon").value_or(Gear::Vec3{});
+        p.initPosition = e.vec3Field("m_initPosition").value_or(Gear::Vec3{});
         m_animatedParts.push_back(p);
     }
 
@@ -172,7 +172,7 @@ void AI_InteractiveObjectCallback::update(f32 dt) {
     if (basesFollow_ && object) {
         // +0x5AC: the callbacks' bases (+0x290 / +0x284, +0x500 / +0x4F4) the object's position and
         // sight (vt+0x18, vt+0x2C)
-        const core::Vec3 p = object->posGet(), s = object->sightGet();
+        const Gear::Vec3 p = object->posGet(), s = object->sightGet();
         m_enterCallback->baseSet(p, s);
         m_exitCallback->baseSet(p, s);
     }

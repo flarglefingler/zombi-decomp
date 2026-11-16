@@ -72,9 +72,9 @@ void Door::scriptBreak(bool hasTime, f32 timeToBreak) {
     // the time given (none or not positive: the frame's, and no damage)
     const f32 needed = damageExtra_ + breaking1_ + breaking2_;
     const f32 t = hasTime ? timeToBreak : needed;
-    const core::Vec3 p = object->posGet(), y = object->sightGet();
+    const Gear::Vec3 p = object->posGet(), y = object->sightGet();
 
-    storedOpener_ = core::Vec3{y.x + p.x, y.y + p.y, y.z + p.z};  // +0x64C
+    storedOpener_ = Gear::Vec3{y.x + p.x, y.y + p.y, y.z + p.z};  // +0x64C
     const f32 scale = t <= 0.0f ? 1.0f : needed / t;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     shake(ai.TIME_GetDT() * scale);  // 0x101563C0
@@ -130,16 +130,16 @@ void Door::shake(f32 dt) {
         }
     }
 
-    const core::Vec3 zero{};
+    const Gear::Vec3 zero{};
     if (1e-07f < std::fabs(offset) &&
         (storedOpener_.x != zero.x || storedOpener_.y != zero.y || storedOpener_.z != zero.z)) {
         // Along its sight, away from the hitter, from its initial position
-        const core::Vec3 s = object->sightGet();
-        const core::Vec3 p = object->posGet();
+        const Gear::Vec3 s = object->sightGet();
+        const Gear::Vec3 p = object->posGet();
         if ((p.y - storedOpener_.y) * s.y + (p.x - storedOpener_.x) * s.x + (p.z - storedOpener_.z) * s.z < 0.0f)
             side = -1.0f;
-        const core::Vec3 s2 = object->sightGet();
-        const core::Vec3 to{s2.x * offset * side + initPosition_.x, initPosition_.y + s2.y * offset * side,
+        const Gear::Vec3 s2 = object->sightGet();
+        const Gear::Vec3 to{s2.x * offset * side + initPosition_.x, initPosition_.y + s2.y * offset * side,
                             initPosition_.z + s2.z * offset * side};
 
         object->posSet(&to);  // vt+0x1C
@@ -156,9 +156,9 @@ void Door::dustSpawn(OBJ* dust) {
     if (!dust) return;
     OBJ* copy = g_AIFunctionTable->OBJ_Duplicate(dust);
     if (!copy) return;
-    const core::Vec3 at = object->posGet();
+    const Gear::Vec3 at = object->posGet();
     copy->posSet(&at);  // vt+0x1C
-    const core::Vec3 sight{-initX_.x, -initX_.y, -initX_.z};
+    const Gear::Vec3 sight{-initX_.x, -initX_.y, -initX_.z};
     copy->sightBankingSet(&sight, &axis_);  // vt+0x30
     g_AIFunctionTable->OBJ_ControlApplySet(copy, 1);
     g_AIFunctionTable->OBJ_ControlRenderSet(copy, 1);

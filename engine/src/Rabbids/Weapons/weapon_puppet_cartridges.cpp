@@ -55,11 +55,11 @@ void Weapon_Puppet::cartridgesEject(bool both) {
     auto eject = [&](u32 key, u32 bone) {
         OBJ* tpl = key ? g_ai_EngineInterface->objectGet(key) : nullptr;
         if (!tpl) return false;
-        core::Vec3 pos, sight;
+        Gear::Vec3 pos, sight;
         ai.SKL_GlobalTranslationGet(skeleton_, i64(i32(bone)), &pos);
         ai.SKL_GlobalSightGet(skeleton_, i64(i32(bone)), &sight);
         if (OBJ* o = ai.OBJ_DuplicatePosSet(tpl, &pos)) {
-            const core::Vec3 banking = o->bankingGet();
+            const Gear::Vec3 banking = o->bankingGet();
             o->sightBankingSet(&sight, &banking);
             ai.OBJ_HieSetFather(o, object);
             ai.OBJ_ControlRenderSet(o, 1);
@@ -119,7 +119,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
             for (int i : {kLeft, kLeftFired, kRight, kRightFired}) {
                 if (cartridge(i)) continue;
                 const i64 bone = i64(i32(kBone[i]));
-                core::Vec3 pos, sight;
+                Gear::Vec3 pos, sight;
                 ai.SKL_GlobalTranslationGet(skeleton_, bone, &pos);
                 ai.SKL_GlobalSightGet(skeleton_, bone, &sight);
                 OBJ* o = ai.OBJ_DuplicatePosSet(tpl, &pos);  // (0x1000B810: the reference)
@@ -127,7 +127,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
                 const bool fired = i == kLeftFired || i == kRightFired;
                 auto turn = [&] {
                     if (!o) return;
-                    const core::Vec3 banking = o->bankingGet();
+                    const Gear::Vec3 banking = o->bankingGet();
                     o->sightBankingSet(&sight, &banking);
                 };
 
@@ -138,11 +138,11 @@ void Weapon_Puppet::cartridges(i32 mode) {
                 if (i == kRightFired) rightShown_ = true;
                 if (cartridgeLink_[i] != -1 || !o) continue;
                 cartridgeLink_[i] = ai.TBL_LinkCreate(table_, bone, o);  // (0x1001E210: the object)
-                core::Mat4 m, b;
+                Gear::Mat4 m, b;
                 o->matrixGetM44(&m);
                 ai.SKL_GlobalGet(skeleton_, bone, &b);
                 rotateLocalZ(b, kTurn[i]);
-                const core::Mat4 offset = mulRows(m, inverseRows(b));
+                const Gear::Mat4 offset = mulRows(m, inverseRows(b));
                 ai.TBL_LinkOffsetSet(table_, cartridgeLink_[i], &offset);
             }
 

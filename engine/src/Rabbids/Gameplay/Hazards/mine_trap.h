@@ -54,7 +54,7 @@ private:
     MDF* zone_ = nullptr; // +0x6A8
     bool playerSafe_ = false; // +0x6AC
     struct Initial {
-        core::Vec3 position;
+        Gear::Vec3 position;
         OBJRef* object;
     };
 

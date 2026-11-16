@@ -70,7 +70,7 @@ void APPAim::scanUpdate(f32 dt) {
 
     // The camera's position (CAM_ViewPosGet(0)). (The pad's cursor in 3D, CAM_View2Dto3D with +0x30C, isn't
     // read: the GamePad's)
-    core::Vec3 camera;
+    Gear::Vec3 camera;
     ai.CAM_ViewPosGet(0, &camera);
     std::vector<Target> list;
     bool readyToScan = player_ && controller_;  // (+0x98 and its +0x34)
@@ -83,7 +83,7 @@ void APPAim::scanUpdate(f32 dt) {
         if (scannerShown_) blueLightPlace();
 
         // The player's position (the game player's 0x1019A150: its actor's)
-        const core::Vec3 player = player_->actor ? player_->actor->object->posGet() : core::Vec3{};
+        const Gear::Vec3 player = player_->actor ? player_->actor->object->posGet() : Gear::Vec3{};
         const f32 range2 = m_scannerDistanceDetection * m_scannerDistanceDetection;
 
         // The game manager's list (0x100446C0's copy)
@@ -109,7 +109,7 @@ void APPAim::scanUpdate(f32 dt) {
                 }
             f32 reach2 = range2;
             if (p->overrideMinDistance()) reach2 = p->minDistance() * p->minDistance();
-            core::Vec3 pos{};  // (0x50's starts at zero)
+            Gear::Vec3 pos{};  // (0x50's starts at zero)
             OBJRef* ref = nullptr;
             const i32 type = p->type();
 
@@ -153,7 +153,7 @@ void APPAim::scanUpdate(f32 dt) {
                 ref = ai.OBJ_ObjRefGet(o);
             }
 
-            const core::Vec3 d{pos.x - player.x, pos.y - player.y, pos.z - player.z};
+            const Gear::Vec3 d{pos.x - player.x, pos.y - player.y, pos.z - player.z};
             if (objective || d.y * d.y + d.x * d.x + d.z * d.z < reach2) {
                 // A candidate unless it's one already (0x101DD380)
                 bool known = false;
@@ -400,7 +400,7 @@ void APPAim::scanUpdate(f32 dt) {
     if (io::Interface* io = g_io_Interface) {
         f32 m = 0.0f;
         if (io->drcPadIndex() == -1) {
-            core::Vec3 stick;
+            Gear::Vec3 stick;
             io->padStick(&stick, io->xboxPadIndex(), 1);  // vt+0x30(pad, 1)
             m = stick.x;
             if (m - 0.0f < 0.0f) m = 0.0f;

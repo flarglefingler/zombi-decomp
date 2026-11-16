@@ -19,11 +19,11 @@ void GPE_Raven::paf(ai::Model* model, const DamageInfo& hit) {
     raven->die(hit.dir);
 }
 
-void GPE_Raven::die(core::Vec3 direction) {
+void GPE_Raven::die(Gear::Vec3 direction) {
     // 0x10181620: both branches use bone 0xDED10611 (verified in the raw call arguments).
     const auto& ai = *g_AIFunctionTable;
     dying_ = true;
-    core::Mat4 bone;
+    Gear::Mat4 bone;
     ai.SKL_GlobalGet(skeleton_, 0xDED10611, &bone);
     deathAction_ = 0x32;
     if (animalType_ != 1) {
@@ -31,7 +31,7 @@ void GPE_Raven::die(core::Vec3 direction) {
         if (ai.ACT_CurGet(action_) != 0) deathAction_ = 0x33;
     }
 
-    const core::Vec3 position{bone.at(0, 3), bone.at(1, 3), bone.at(2, 3)};
+    const Gear::Vec3 position{bone.at(0, 3), bone.at(1, 3), bone.at(2, 3)};
     ai.OBJ_ControlRenderSet(object, 0);
     ai.OBJ_ControlApplySet(object, 0);
     OBJ* corpse = ai.OBJ_DuplicatePosSet(object, &position);
@@ -42,7 +42,7 @@ void GPE_Raven::die(core::Vec3 direction) {
     // The original instance also keeps the copy's ACT, not its own old ACT.
     action_ = ai.OBJ_MDFGet(corpse, 0xF, 0);
     ai.ACT_CurSet(action_, deathAction_, 0);
-    if (core::dot(direction, direction) != 0) direction = core::normalize(direction) * 1.7f;
+    if (Gear::dot(direction, direction) != 0) direction = Gear::normalize(direction) * 1.7f;
     if (GPE_Raven* copy = instanceOf<GPE_Raven>(corpse)) {
         copy->velocity_ = direction;
         copy->dying_ = true;

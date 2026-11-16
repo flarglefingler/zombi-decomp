@@ -18,8 +18,8 @@ OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(re
 void AppMountedWeapon::muzzleFlash() {
     // 0x1020C2D0: a fresh muzzle effect for each shot, oriented with world up.
     const auto& ai = *g_AIFunctionTable;
-    core::Vec3 position, sight;
-    const core::Vec3 up{0, 0, 1};
+    Gear::Vec3 position, sight;
+    const Gear::Vec3 up{0, 0, 1};
 
     ai.SKL_GlobalTranslationGet(weapon_->skeleton_, 0xF1F657E4, &position);
     ai.SKL_GlobalSightGet(weapon_->skeleton_, 0xF1F657E4, &sight);
@@ -35,7 +35,7 @@ void AppMountedWeapon::muzzleFlash() {
 void AppMountedWeapon::cartridgeUpdate() {
     // 0x1020C0D0: reuse the casing emitter; its attachment is distinct from the muzzle.
     const auto& ai = *g_AIFunctionTable;
-    core::Vec3 position, sight, bank;
+    Gear::Vec3 position, sight, bank;
     ai.SKL_GlobalTranslationGet(weapon_->skeleton_, 0xF70A8149, &position);
     ai.SKL_GlobalSightGet(weapon_->skeleton_, 0xF70A8149, &sight);
     ai.SKL_GlobalBankingGet(weapon_->skeleton_, 0xF70A8149, &bank);
@@ -103,9 +103,9 @@ void AppMountedWeapon::cameraShake() {
     if (player_ && player_->actor) player_->actor->shakeAdd(18, 4, 0.2f, false);
     if (!player_ || !player_->cameras[1]) return;
     shakeSecond_ = true;
-    core::Mat4 matrix;
+    Gear::Mat4 matrix;
     player_->cameras[1]->viewObject()->matrixGetM44(&matrix);
-    const core::Vec3 position{matrix.at(0, 3), matrix.at(1, 3), matrix.at(2, 3)};
+    const Gear::Vec3 position{matrix.at(0, 3), matrix.at(1, 3), matrix.at(2, 3)};
     if (shakeFirst_) {
         lastPosition_ = position;
         shakeFirst_ = false;
@@ -114,8 +114,8 @@ void AppMountedWeapon::cameraShake() {
     const f32 x = 2.0f * shakeAmplitude_ * g_zd_RandomTable.next() - shakeAmplitude_;
     const f32 zMin = -shakeAmplitude_ * (1.0f / 3.0f);
     const f32 z = (shakeAmplitude_ - zMin) * g_zd_RandomTable.next() + zMin;
-    const core::Vec3 displaced = position + core::Vec3{matrix.at(0, 0), matrix.at(1, 0), matrix.at(2, 0)} * x +
-                                 core::Vec3{matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)} * z;
+    const Gear::Vec3 displaced = position + Gear::Vec3{matrix.at(0, 0), matrix.at(1, 0), matrix.at(2, 0)} * x +
+                                 Gear::Vec3{matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)} * z;
 
     object->posSet(&displaced);
 }

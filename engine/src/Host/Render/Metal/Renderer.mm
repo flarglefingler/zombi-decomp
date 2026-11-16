@@ -34,17 +34,17 @@ namespace render {
 
 static bool hasAxes(const Camera& c) { return c.up.x != 0 || c.up.y != 0 || c.up.z != 0; }
 
-core::Vec3 Camera::forward() const {
-    if (hasAxes(*this)) return core::normalize(look);
+Gear::Vec3 Camera::forward() const {
+    if (hasAxes(*this)) return Gear::normalize(look);
     return {std::cos(pitch) * std::cos(yaw), std::cos(pitch) * std::sin(yaw), std::sin(pitch)};
 }
 
-core::Vec3 Camera::right() const {
-    return core::normalize(core::cross(forward(), hasAxes(*this) ? up : core::Vec3{0, 0, 1}));
+Gear::Vec3 Camera::right() const {
+    return Gear::normalize(Gear::cross(forward(), hasAxes(*this) ? up : Gear::Vec3{0, 0, 1}));
 }
 
-core::Mat4 Camera::view() const {
-    return core::Mat4::lookAt(position, position + forward(), hasAxes(*this) ? up : core::Vec3{0, 0, 1});
+Gear::Mat4 Camera::view() const {
+    return Gear::Mat4::lookAt(position, position + forward(), hasAxes(*this) ? up : Gear::Vec3{0, 0, 1});
 }
 
 void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
@@ -99,10 +99,10 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
         LodGroup g;
         auto first = assets.mesh(inst.lodLevels[0].meshKey);
         if (!first) continue;
-        const core::Vec3 lo = first->render.boundsMin, hi = first->render.boundsMax;
+        const Gear::Vec3 lo = first->render.boundsMin, hi = first->render.boundsMax;
         g.center = inst.transform.transformPoint((lo + hi) * 0.5f);
         g.halfDiagonal =
-            core::length(inst.transform.transformPoint(hi - lo) - inst.transform.transformPoint({0, 0, 0})) * 0.5f;
+            Gear::length(inst.transform.transformPoint(hi - lo) - inst.transform.transformPoint({0, 0, 0})) * 0.5f;
         std::copy(inst.lod->distances, inst.lod->distances + 6, g.distances);
         for (int i = 0; i < 6; i++) g.levels[i] = inst.lodLevels[i].meshKey != 0;
         g.castsShadow = (inst.drawMask & 0x400000) != 0;
@@ -112,7 +112,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
             std::string levels;
             for (int i = 0; i < 6; i++)
                 if (g.levels[i])
-                    levels += core::format(" %d from %.1f (%s)", i, i ? g.distances[i] : 0.0f,
+                    levels += Gear::format(" %d from %.1f (%s)", i, i ? g.distances[i] : 0.0f,
                                            assets.library().nameOf(inst.lodLevels[i].meshKey).c_str());
             LOG_INFO("LOD %s (%s) at %.2f %.2f %.2f, half diagonal %.2f:%s",
                      assets.library().nameOf(inst.objectKey).c_str(), assets.library().nameOf(inst.meshKey).c_str(),
@@ -173,8 +173,8 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
         LOG_INFO("ZD_LOAD_PROFILE renderer setScene: draws %.1f ms, lights %.1f, settings %.1f, flares %.1f", drawMs,
                  lightMs - drawMs, settingsMs - lightMs, loadMs() - settingsMs);
     if (std::getenv("ZD_LIST_SHADOW_CASTERS")) {  // debug: the forward and SplashRabbids casters in each spot's frustum
-        auto inFrustum = [](const core::Mat4& vp, core::Vec3 c) {
-            const core::Vec3 p = vp.transformPoint(c);
+        auto inFrustum = [](const Gear::Mat4& vp, Gear::Vec3 c) {
+            const Gear::Vec3 p = vp.transformPoint(c);
             const f32 w = vp.at(3, 0) * c.x + vp.at(3, 1) * c.y + vp.at(3, 2) * c.z + vp.at(3, 3);
             return w > 0 && std::fabs(p.x / w) < 1 && std::fabs(p.y / w) < 1 && p.z / w > 0 && p.z / w < 1;
         };
@@ -335,17 +335,17 @@ Renderer::Impl::EmitterGpu Renderer::Impl::emitterGpuMake(const vfx::Emitter& e,
     g.sectors = sectors;
     g.stencil = gbufferStencilOf(drawMask);
     DrawUniforms& du = g.uniforms;
-    copyMatrix(core::Mat4::identity(), du.model);
+    copyMatrix(Gear::Mat4::identity(), du.model);
     std::fill(du.instanceColor, du.instanceColor + 4, 1.0f);
     du.features2[0] = 1;  // vertex colours
-    const core::Vec3 center{e.matrix.m[12], e.matrix.m[13], e.matrix.m[14]};
+    const Gear::Vec3 center{e.matrix.m[12], e.matrix.m[13], e.matrix.m[14]};
     const vfx::EmitterDef& d = *e.def;
-    const core::Vec3 half{0.5f * (d.boundsMax[0] - d.boundsMin[0]), 0.5f * (d.boundsMax[1] - d.boundsMin[1]),
+    const Gear::Vec3 half{0.5f * (d.boundsMax[0] - d.boundsMin[0]), 0.5f * (d.boundsMax[1] - d.boundsMin[1]),
                           0.5f * (d.boundsMax[2] - d.boundsMin[2])};
 
     // SH at the emitter (the probe cloud), like any object without a lightmap
     if (k3d::sampleProbeClouds(probeClouds, center, du.sh)) du.params[0] = 1;
-    g.radius = std::max(core::length(half), 1.0f);
+    g.radius = std::max(Gear::length(half), 1.0f);
     if (d.renderType == 2) setupMeshParticles(g, e, assets);
     for (int layer : drawnLayers(e.materialKey, assets)) {
         const GpuMaterial* m = gpuMaterial(e.materialKey, layer, assets);
@@ -375,12 +375,12 @@ void Renderer::setTrailItems(const std::vector<k3d::TrailItem>& items) { impl_->
 void Renderer::setEffectItems(const std::vector<const k3d::EffectModifier*>& items) { impl_->runtimeEffects = items; }
 void Renderer::setEventVideoFrames(const std::vector<eve::EventVideoFrame>& frames) {
     impl_->eventVideoFrames = frames;
-    if (core::debugTraces().eve)
+    if (Gear::debugTraces().eve)
         LOG_INFO("EVE render: %zu video frame(s), %zu video texture(s)", frames.size(), impl_->videoTextures.size());
     for (auto& [key, video] : impl_->videoTextures) video.eventFrame = nullptr;
     if (!impl_->assets) return;
     for (const auto& event : frames) {
-        if (core::debugTraces().eve)
+        if (Gear::debugTraces().eve)
             LOG_INFO("EVE render: target %08X frame %p full %d", event.textureKey, event.frame, event.fullScreen);
         if (!event.frame || !event.textureKey) continue;
 
@@ -393,7 +393,7 @@ void Renderer::setEventVideoFrames(const std::vector<eve::EventVideoFrame>& fram
             // Upload when assigned, including a capture with no later clock tick.
             impl_->uploadVideoPlanes(it->second, event.frame);
             it->second.dirty = true;
-        } else if (core::debugTraces().eve)
+        } else if (Gear::debugTraces().eve)
             LOG_WARN("EVE render: texture %08X is not an animated TEX", event.textureKey);
     }
 }
@@ -495,7 +495,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     FrameStats stats;
     ++shFrameStamp;
     {
-        core::perf::Scope scope(core::perf::kRenderTargets);
+        Gear::perf::Scope scope(Gear::perf::kRenderTargets);
         ensureTargets(w, h);
     }
 
@@ -534,7 +534,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     // ZD_SHOW_NAVMESH (debug.mm)
     if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, frameOutput, cam, w, h);
     {
-        core::perf::Scope scope(core::perf::kFireEncode);
+        Gear::perf::Scope scope(Gear::perf::kFireEncode);
         if (!firePlayers.empty()) encodeFire(cb, frameOutput, w, h, firePlayers, kFullRect);
     }  // the HUD (fire.mm)
 
@@ -632,7 +632,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         // The run-time objects' visuals (the first-person body), with the camera's +0x120 (the
         // settings' camera block +0xDC) for their depth range
         {
-            core::perf::Scope scope(core::perf::kVisualCollect);
+            Gear::perf::Scope scope(Gear::perf::kVisualCollect);
             collectVisualItems(vs.camera.dc);
         }
 
@@ -652,7 +652,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         // frame in the original; here the maps they would draw something different into (updateShadowRedraws)
         updateShadowRedraws();
         {
-            core::perf::Scope scope(core::perf::kShadows);
+            Gear::perf::Scope scope(Gear::perf::kShadows);
             if (shadowsDirty) renderShadowMaps(cb, stats);
         }
 
@@ -669,7 +669,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     // (the environment lights' too)
     depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
     const f32 aspect = cam.aspect > 0 ? cam.aspect : f32(w) / f32(std::max(h, 1u));
-    updateSectors(cam, core::Mat4::perspective(cam.fovY, aspect, clipNear, clipFar) * cam.view(), aspect, display);
+    updateSectors(cam, Gear::Mat4::perspective(cam.fovY, aspect, clipNear, clipFar) * cam.view(), aspect, display);
     depthCull.distance = 0;
 
     // The view's sun, and its shadow buffer's cascades drawn with the other shadow buffers before
@@ -683,14 +683,14 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     // The environment lights this frame, capturing the cubes they lack (0x4B13C0, at the start of
     // the scene's render 0x47FD00)
     {
-        core::perf::Scope scope(core::perf::kEnvCaptures);
+        Gear::perf::Scope scope(Gear::perf::kEnvCaptures);
         prepareEnvLights(cb, cam, w, h, vs, stats);
     }
 
     // This frame's lights (the scene's and the run-time objects'), with this frame's environment maps
     std::vector<GpuLight> frameList = lights;
     for (const EnvLight& e : envLights) frameList[e.light].misc[2] = envSlotOf(e.light);
-    core::Mat4 vp;
+    Gear::Mat4 vp;
 
     // The view's object distance (settings +0xE4 -> view +0x358, 0x480C60), 100000 in every
     // block the engine reaches: in practice the far plane x 1.05
@@ -698,13 +698,13 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     SceneRefraction refraction;
     FrameUniforms fu;
     {
-        core::perf::Scope scope(core::perf::kSceneEncode);
+        Gear::perf::Scope scope(Gear::perf::kSceneEncode);
         fu = encodeScene(cb, cam, w, h, vs, frameList, false, stats, vp, &refraction);
     }
 
     depthCull.distance = 0;
     {
-        core::perf::Scope scope(core::perf::kPostEncode);
+        Gear::perf::Scope scope(Gear::perf::kPostEncode);
         encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats);
     }
 }
@@ -799,7 +799,7 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDes
 // in `refraction` when given.
 FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h,
                                           const ViewSettings& vs, const std::vector<GpuLight>& frameLightList,
-                                          bool capture, FrameStats& stats, core::Mat4& vp,
+                                          bool capture, FrameStats& stats, Gear::Mat4& vp,
                                           SceneRefraction* refraction) {
     FrameUniforms fu{};
     zReadRT = depthRT;  // until a draw with a depth range is drawn (encodeGBufferDepth)
@@ -808,7 +808,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     // with the camera's field of view (camera +0x84), which a capture doesn't change
     updateLods(cam.position, viewFovY);
     const f32 aspect = cam.aspect > 0 ? cam.aspect : f32(w) / f32(std::max(h, 1u));
-    core::Mat4 proj = core::Mat4::perspective(cam.fovY, aspect, clipNear, clipFar);
+    Gear::Mat4 proj = Gear::Mat4::perspective(cam.fovY, aspect, clipNear, clipFar);
     vp = proj * cam.view();
 
     // The view's object distance scale (view +0x2F0, 0x47C7B0): a perspective projection (its _34 is not 0)
@@ -893,7 +893,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     // +0x4 is always on; the mask decides, and the bloom test (0x4BC8A0) needs a blur weight.
     const bool bloomWeights = vs.bloomWeight >= 1.0f / 255.0f || vs.bloomAlphaWeight >= 1.0f / 255.0f;
     fu.bloom[0] = !debug.noBloom && (vs.effects & 1) && bloomWeights ? 1.0f : 0.0f;
-    const core::Vec3 forward = cam.forward();
+    const Gear::Vec3 forward = cam.forward();
     fu.cameraForward[0] = forward.x;
     fu.cameraForward[1] = forward.y;
     fu.cameraForward[2] = forward.z;
@@ -937,9 +937,9 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         fu.smog[3] = debug.smogScale;
 
         // VS_Smog3D.f4_NearPlane (0x4FD470): the forward axis through a point 1 cm past the near plane
-        const core::Vec3 f = cam.forward(), p = cam.position + f * (clipNear + 0.01f);
+        const Gear::Vec3 f = cam.forward(), p = cam.position + f * (clipNear + 0.01f);
         fu.smogNearPlane[0] = f.x, fu.smogNearPlane[1] = f.y, fu.smogNearPlane[2] = f.z;
-        fu.smogNearPlane[3] = -core::dot(f, p);
+        fu.smogNearPlane[3] = -Gear::dot(f, p);
     }
 
     if (vs.fog.on) {  // 0x4BE4B0
@@ -1055,7 +1055,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         u64 group = 0;
         u32 sub = 0;
         u8 zList = 3;
-        core::Vec3 centre;
+        Gear::Vec3 centre;
     };
 
     constexpr u64 kInstance = 1ull << 62, kSystem = 2ull << 62, kMeshItem = 3ull << 62;
@@ -1109,8 +1109,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     }
 
     {
-        const core::Vec3 forward = cam.forward();
-        const f32 translation = -core::dot(cam.position, forward);
+        const Gear::Vec3 forward = cam.forward();
+        const f32 translation = -Gear::dot(cam.position, forward);
         std::vector<std::vector<size_t>> items;
         std::unordered_map<u64, size_t> itemOf;
 
@@ -1561,13 +1561,13 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
         const f32* v = static_cast<const f32*>(flareVisibility.contents);
         for (size_t i = 0; i < flares.size(); i++) {
             const GpuLensFlare& g = flares[i];
-            const core::Vec3 edge{g.cube[1][0] - g.cube[0][0], g.cube[1][1] - g.cube[0][1],
+            const Gear::Vec3 edge{g.cube[1][0] - g.cube[0][0], g.cube[1][1] - g.cube[0][1],
                                   g.cube[1][2] - g.cube[0][2]};
 
             LOG_INFO("flare %zu at %.1f %.1f %.1f: visibility %.3f, registered %d, seen %d, query cube %.2f m, "
                      "bounds %.1f %.1f %.1f .. %.1f %.1f %.1f",
                      i, g.position.x, g.position.y, g.position.z, v[i], int(g.registered),
-                     i < flareSeen.size() ? int(flareSeen[i]) : -1, core::length(edge), g.boundsMin.x, g.boundsMin.y,
+                     i < flareSeen.size() ? int(flareSeen[i]) : -1, Gear::length(edge), g.boundsMin.x, g.boundsMin.y,
                      g.boundsMin.z, g.boundsMax.x, g.boundsMax.y, g.boundsMax.z);
         }
     }
@@ -1580,7 +1580,7 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
             const LodGroup& g = lodGroups[i];
             LOG_INFO("LOD %zu at %.1f %.1f %.1f: level %u (measure %.2f)", i, g.center.x, g.center.y, g.center.z,
                      unsigned(g.current),
-                     std::max(core::length(g.center - cam.position) - g.halfDiagonal, 0.0f) * cam.fovY);
+                     std::max(Gear::length(g.center - cam.position) - g.halfDiagonal, 0.0f) * cam.fovY);
         }
     }
 
@@ -1735,7 +1735,7 @@ void Renderer::setRenderParams(const k3d::RenderParamsManager::View& view) {
 
 void Renderer::setCollision(const cob::World* world) { impl_->setCollision(world); }
 void Renderer::setDynamicCollision(const mot::World* world) { impl_->dynamicCollisionWorld = world; }
-void Renderer::setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path) {
+void Renderer::setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<Gear::Vec3>& path) {
     impl_->setNavMesh(meshes, path);
 }
 

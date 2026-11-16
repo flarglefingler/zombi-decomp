@@ -17,7 +17,7 @@ namespace rabbids {
 
 namespace {
 
-f32 touchLength(const core::Vec3& v) { return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+f32 touchLength(const Gear::Vec3& v) { return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
 
 // 0x1019A060: the game manager's DRC manager's m_DRCTouch_ClickMaxDistance (+0x50)
 f32 clickMaxDistance() {
@@ -38,7 +38,7 @@ void PlayerManager::touchMouse(f32 x, f32 y, i32 event) {
     if (inputType_ == 4) return;
     Touch& t = touch_;
     const bool owned = player_.controller == this;  // 0x102DB210: the game player of this controller
-    const core::Vec3 at{x, y, 0};
+    const Gear::Vec3 at{x, y, 0};
 
     if (event == 0) {
         // Pressed: unless a press is pending (0x200), pressed and held (0x600), the press's and the
@@ -55,7 +55,7 @@ void PlayerManager::touchMouse(f32 x, f32 y, i32 event) {
         t.flags = (t.flags & ~0x400u) | 0x800;
         t.down = false;
         if (!owned) return;
-        const core::Vec3 d{t.last.x - t.start.x, t.last.y - t.start.y, t.last.z - t.start.z};
+        const Gear::Vec3 d{t.last.x - t.start.x, t.last.y - t.start.y, t.last.z - t.start.z};
         if (touchLength(d) < clickMaxDistance()) t.flags |= 0x100;
 
         return;
@@ -68,7 +68,7 @@ void PlayerManager::touchMouse(f32 x, f32 y, i32 event) {
         // Neither, not touching: a hover (0x2000) when the mouse moved while it isn't held
         // (0x10001BA0: the keyboard input's +0x428 clear)
         if (event == 8 && !mouseHeld_) {
-            core::Vec3 move{};
+            Gear::Vec3 move{};
             g_AIFunctionTable->IO_MouseMove(&move);
             if (move.x != 0 || move.y != 0) t.flags |= 0x2000;
         }
@@ -78,7 +78,7 @@ void PlayerManager::touchMouse(f32 x, f32 y, i32 event) {
         t.time += g_AIFunctionTable->TIME_GetDT();
         if (event != 8) return;
         t.flags |= 0x21400;
-        const core::Vec3 d{t.start.x - x, t.start.y - y, t.start.z};
+        const Gear::Vec3 d{t.start.x - x, t.start.y - y, t.start.z};
         if (0.05f < touchLength(d)) t.flags |= 0x40;
         t.delta = {(x - t.last.x) * 3.0f, (y - t.last.y) * 3.0f, -t.last.z * 3.0f};
         t.last = at;
@@ -175,7 +175,7 @@ bool PlayerManager::zoneStartInside(u32 zone) const {
 }
 
 namespace {
-core::Vec3 onScreen(const core::Vec3& p) {
+Gear::Vec3 onScreen(const Gear::Vec3& p) {
     // 0x10196D20's: (p - the views manager's main view origin +0x44 / +0x48) / its scale +0x38
     const ViewportManager* views = ViewportManager::instance();
     if (!views) return {p.x, p.y, 0};
@@ -185,9 +185,9 @@ core::Vec3 onScreen(const core::Vec3& p) {
 }
 }  // namespace
 
-core::Vec3 PlayerManager::touchScreen() const { return onScreen(touch_.position); }    // 0x10196D20
-core::Vec3 PlayerManager::touchScreenStart() const { return onScreen(touch_.start); }  // 0x10196D90
-core::Vec3 PlayerManager::touchScreenLast() const { return onScreen(touch_.last); }    // 0x10196E00
+Gear::Vec3 PlayerManager::touchScreen() const { return onScreen(touch_.position); }    // 0x10196D20
+Gear::Vec3 PlayerManager::touchScreenStart() const { return onScreen(touch_.start); }  // 0x10196D90
+Gear::Vec3 PlayerManager::touchScreenLast() const { return onScreen(touch_.last); }    // 0x10196E00
 
 void PlayerManager::touchUpdate(f32 dt) {
     // 0x10197FE0's part after the platform and the gyro: last frame's events dropped (& 0xFFFBFF13);
@@ -236,7 +236,7 @@ bool PlayerManager::pointerInputUsed() const {
     for (u32 action : {0x110u, 0x107u, 0x108u}) {
         const i32 g = padGroupOf(padXbox360_, action);
         if (g != 17 && g != 18) continue;  // (a stick's group: 0x10004EA0's value)
-        core::Vec3 v{};
+        Gear::Vec3 v{};
         io->padStick(&v, player_.pad, g == 17 ? 0 : 1);
         if (0.45f < touchLength(v)) return true;
     }
@@ -275,8 +275,8 @@ void PlayerManager::pointerUpdate(f32 dt) {
     const bool aimBound = aimGroup >= 0;
     const bool aimHeld =
         padThere && aimBound && aimGroup < i32(padGroupHeld_.size()) && padGroupHeld_[size_t(aimGroup)];
-    const core::Vec3 pos = t.position;
-    const core::Vec3 last0 = t.last;
+    const Gear::Vec3 pos = t.position;
+    const Gear::Vec3 last0 = t.last;
     bool released = false, pressed = false, held = false;
 
     if (t.down) {
@@ -306,7 +306,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
                 } else {
                     t.flags |= 0x21400;
                     t.time += dt;
-                    const core::Vec3 d{t.start.x - pos.x, t.start.y - pos.y, t.start.z - pos.z};
+                    const Gear::Vec3 d{t.start.x - pos.x, t.start.y - pos.y, t.start.z - pos.z};
                     if (click < touchLength(d)) t.flags |= 0x40;
                     t.delta = {(pos.x - last0.x) * 3.0f, (pos.y - last0.y) * 3.0f, (pos.z - last0.z) * 3.0f};
                 }
@@ -340,7 +340,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
             if (released || (aim && pointerChanged())) {
                 if (!(t.flags & 0x8000)) {
                     t.flags |= 0x800;
-                    const core::Vec3 d{t.start.x - t.last.x, t.start.y - t.last.y, t.start.z - t.last.z};
+                    const Gear::Vec3 d{t.start.x - t.last.x, t.start.y - t.last.y, t.start.z - t.last.z};
                     if (!(t.flags & 0x40) && touchLength(d) < click) t.flags |= 4;
                     t.flags |= 0x100;
                     if (!(t.flags & 0x80000))
@@ -387,7 +387,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
     if (!t.cursor) draw = false;
 
     // STR's "+" at the position less (0.009, 0.037) in viewport 3 (option 0x3727C5AC)
-    const core::Vec3 at{pos.x - 0.009f, pos.y - 0.037f, 0};
+    const Gear::Vec3 at{pos.x - 0.009f, pos.y - 0.037f, 0};
     if (!(t.flags & 0x4000) && !t.down) {
         // Not touching: white; the tap (4) and 0x40000 dropped
         if (draw) g_AIFunctionTable->STR_DisplayViewport_W(u"/CFFFFFFFF/+", &at, 0x3727C5AC, 3);

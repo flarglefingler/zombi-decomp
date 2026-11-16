@@ -194,7 +194,7 @@ ViewSettings Renderer::Impl::neutralSettings() {
 
 // 0x747600: a volume's weight at the camera. Per axis of the object's scaled space, 1 inside
 // the inner box falling to 0 at the outer box; the smallest of the three.
-f32 Renderer::Impl::volumeWeight(const SettingsSource& v, core::Vec3 p) {
+f32 Renderer::Impl::volumeWeight(const SettingsSource& v, Gear::Vec3 p) {
     return k3d::RenderParamsManager::boxWeight(v.worldToLocal, v.nearBox, v.farBox, p);
 }
 
@@ -650,7 +650,7 @@ void Renderer::Impl::settingsFromFades(ViewSettings& s, f32* coverage, int* winn
 // Without a session (a --wog view, --map): per group the highest-priority world modifier applied at load, with the
 // volumes' composite, weighted here at the camera `p`, blended over it by its coverage when the composite's
 // priority is at least as high; no block switches, so there are no cross-fades.
-void Renderer::Impl::settingsFromSources(core::Vec3 p, ViewSettings& s, f32* coverage, int* winnerPriority) {
+void Renderer::Impl::settingsFromSources(Gear::Vec3 p, ViewSettings& s, f32* coverage, int* winnerPriority) {
     const ViewSettings base;  // the engine's defaults (mgr+0x4A70), priority 0, every group
     const ViewSettings neutral = neutralSettings();
 
@@ -723,7 +723,7 @@ void Renderer::Impl::settingsFromSources(core::Vec3 p, ViewSettings& s, f32* cov
 
 // The settings of the view being drawn at its camera `p`: with a session, the render parameters' update's choice of
 // block per group and their cross-fades (settingsFromFades); without, the static mix (settingsFromSources)
-ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) {
+ViewSettings Renderer::Impl::settingsAt(Gear::Vec3 p) {
     ViewSettings s;  // the engine's defaults (mgr+0x4A70), priority 0, every group
     f32 coverage[32] = {};
     int winnerPriority[32] = {};
@@ -775,8 +775,8 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) {
 
         auto info = [&](u32 group) {
             const int g = std::countr_zero(group);
-            return core::format("%d%s", winnerPriority[g],
-                                coverage[g] > 0 ? core::format(" (volumes %.2f)", coverage[g]).c_str() : "");
+            return Gear::format("%d%s", winnerPriority[g],
+                                coverage[g] > 0 ? Gear::format(" (volumes %.2f)", coverage[g]).c_str() : "");
         };
 
         LOG_INFO(

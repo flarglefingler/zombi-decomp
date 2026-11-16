@@ -100,8 +100,8 @@ void InteractiveObjects::pointUpdate() const {
     // 0x1015FDC0: the object's world position is rotated into its local axes, m_Position added,
     // then the sum rotated back. OBJ_VecLocalToGlobal rotates a vector; it does not translate it.
     if (!object) return;
-    core::Vec3 local;
-    const core::Vec3 world = object->posGet();
+    Gear::Vec3 local;
+    const Gear::Vec3 world = object->posGet();
     g_AIFunctionTable->OBJ_VecGlobalToLocal(object, &world, &local);
     local = local + position_;
     g_AIFunctionTable->OBJ_VecLocalToGlobal(object, &local, &point_);
@@ -113,12 +113,12 @@ void InteractiveObjects::directionUpdate() const {
     direction_ = rotateCW(object->sightGet(), directionAngle_ * 0.01745329252f, {0, 0, 1});
 }
 
-const core::Vec3& InteractiveObjects::point() const {
+const Gear::Vec3& InteractiveObjects::point() const {
     pointUpdate();
     return point_;
 }
 
-const core::Vec3& InteractiveObjects::direction() const {
+const Gear::Vec3& InteractiveObjects::direction() const {
     directionUpdate();
     return direction_;
 }

@@ -458,8 +458,8 @@ void APP_CCTV::update(f32 dt) {
     const auto& ai = *g_AIFunctionTable;
     rowMoveTimer_ = ai.MTH_FloatBlend(rowMoveTimer_, 50.0f, dt * 3.0f);
     wardMoveTimer_ = ai.MTH_FloatBlend(wardMoveTimer_, 50.0f, dt * 3.0f);
-    core::Vec3 stick;
-    if (controller_->menuStick(&stick) && core::dot(stick, stick) > 0.64f) {
+    Gear::Vec3 stick;
+    if (controller_->menuStick(&stick) && Gear::dot(stick, stick) > 0.64f) {
         if (wardMoveTimer_ > 40 && std::abs(stick.x) > 0.7f && wards_.size() > 1) {
             wardMove(stick.x > 0 ? 1 : -1);
             wardMoveTimer_ = 0;

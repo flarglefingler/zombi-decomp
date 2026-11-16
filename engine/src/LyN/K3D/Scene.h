@@ -127,7 +127,7 @@ struct DrawInstance {
     f32 instanceColor[4] = {1, 1, 1, 1};  // f4_ExtraColor (the .vii's instanceColor)
     f32 extraParam[3] = {};               // f3_ExtraParam (the .vii's extra)
     u32 meshKey = 0;
-    core::Mat4 transform;
+    Gear::Mat4 transform;
     std::vector<u32> partMaterials;  // .mta key per mesh part (0 = none)
     std::vector<u8> partNoMaterial;  // 1: the material list's slot for this part is empty; the game has
                                      // no material to draw it with, so it isn't drawn
@@ -162,9 +162,9 @@ struct SceneLight {
     u32 objectKey = 0;
     u32 ligKey = 0;
     std::shared_ptr<const Light> light;
-    core::Mat4 transform;   // object transform (rows = axes)
-    core::Vec3 position;
-    core::Vec3 direction;   // the object's Y axis: where spots and box lights point
+    Gear::Mat4 transform;   // object transform (rows = axes)
+    Gear::Vec3 position;
+    Gear::Vec3 direction;   // the object's Y axis: where spots and box lights point
     std::optional<eve::EventSpin> spin;  // its event track turns it (the Ravens Flat disco lights)
     SectorList sectors;     // its object's sectors
 };
@@ -202,7 +202,7 @@ struct VisualItem {
     std::shared_ptr<const VisualInstance> vi;  // the draw mask, lists, colours and the visual (.geo / .lod)
     u32 instanceColor = 0xFFFFFFFF;  // 0x7DB1E0: per-copy VIS_InstanceColorSet
     f32 extra[3] = {};               // 0x7DB7B0: per-copy VIS_InstanceExtraSet
-    core::Mat4 transform;        // the item's matrix (vi +0x20): its object's (0x63F550, flag 2)
+    Gear::Mat4 transform;        // the item's matrix (vi +0x20): its object's (0x63F550, flag 2)
     u8 dynamicState = 0;         // vi +0x70 (0x63F550, flag 8): 3 or more takes SH (0x529FF0)
     std::shared_ptr<VisualShData> shData;  // the render instance's persistent SH block
     u32 drawMask = 0;            // vi +0x18 as it is (VIS_DrawMaskSet): the depth range 0x100, the casters 0x400000
@@ -219,8 +219,8 @@ struct VisualItem {
     bool skinned = false;
 
     // +0x00: the skeleton's object's world matrix, the skinned draw's (0x529FF0 -> 0x51A490)
-    core::Mat4 skinTransform;
-    core::Vec3 skinPosition;     // +0x40: its Hips' world position, where the SH are sampled (0x4D04E0)
+    Gear::Mat4 skinTransform;
+    Gear::Vec3 skinPosition;     // +0x40: its Hips' world position, where the SH are sampled (0x4D04E0)
     std::vector<f32> palette;    // this frame's matrices, 3 float4 per skin bone (0x5199A0)
 
     // Its material animation instances (vi +0xD4, K3D/MaterialAnimation/material_anim.h): a part whose .mat entry has
@@ -239,8 +239,8 @@ struct SceneLensFlare {
     // (ObjectPlacement::lensFlares)
     bool registered = true;
     std::shared_ptr<const LensFlare> flare;
-    core::Mat4 transform;
-    core::Vec3 position;
+    Gear::Mat4 transform;
+    Gear::Vec3 position;
     SectorList sectors;  // its object's sectors
 };
 
@@ -251,7 +251,7 @@ struct SceneOccluder {
     u32 objectKey = 0;
     u32 occKey = 0;
     bool registered = false;
-    std::vector<core::Vec3> polygon;  // the welded points in the world (0x7607B0)
+    std::vector<Gear::Vec3> polygon;  // the welded points in the world (0x7607B0)
     SectorList sectors;  // its object's sectors
 };
 
@@ -259,14 +259,14 @@ struct SceneOccluder {
 struct SceneRenderParams {
     u32 objectKey = 0;
     wor::RenderParams params;
-    core::Mat4 transform;  // object transform; scales the boxes
+    Gear::Mat4 transform;  // object transform; scales the boxes
 };
 
 // An object with sound components (event zones 19, sound kits 22, sound fields 23), for snd.
 struct SceneSoundObject {
     u32 objectKey = 0;
     u32 controlFlags = 0;  // mu32_ControlFlags: bit 0x4 = applied (active) at load
-    core::Mat4 transform;  // world transform (rows = axes)
+    Gear::Mat4 transform;  // world transform (rows = axes)
     std::vector<res::Ref> refs;  // the object's references; component class in the role
 
     // its object's sectors (0x63E1E0): the object pass applies it only while one is active (0x602FE0)
@@ -278,7 +278,7 @@ struct SceneSoundObject {
 // whose loader keeps the object's pointer, 0x80B8B0).
 struct ScenePlacement {
     u32 objectKey = 0;
-    core::Vec3 position;
+    Gear::Vec3 position;
     bool requested = false;
 };
 
@@ -305,7 +305,7 @@ struct SceneCollisionObject {
 struct SceneMotionObject {
     u32 objectKey = 0;
     u32 mtnKey = 0;
-    core::Mat4 transform;  // the object's world transform
+    Gear::Mat4 transform;  // the object's world transform
     u32 worldKey = 0;  // the world that listed it (a prefab group's member: the group's world)
     bool applied = true;  // 0x632250: object's initial apply state, including its fathers
 };
@@ -316,12 +316,12 @@ struct SceneMotionObject {
 struct SceneAiObject {
     u32 objectKey = 0;
     u16 listFlagInit = 0;  // .obj +0x50: LST_ObjectGet/NbGet lists (weather uses bits 5 and 6)
-    core::Mat4 transform;  // the object's world transform
+    Gear::Mat4 transform;  // the object's world transform
     ObjectVolume volume;  // its components' volume, which places it in the sectors (K3D/ObjectVolume.h)
     u32 worldKey = 0;  // the world that listed it (a prefab group's member: the group's world), which
     // an area change's unload drops it with (wor::Objects::worldsDrop)
     u32 fatherKey = 0;  // .obj hierarchy's father, 0x62ED80; 0 when this object has none
-    core::Mat4 hierarchyLocal;  // the .obj transform in its father's space, before scene composition
+    Gear::Mat4 hierarchyLocal;  // the .obj transform in its father's space, before scene composition
     u32 controlFlags = 0;
     u8 sectoMask = 0;
     std::vector<u16> sectoExceptions;
@@ -339,7 +339,7 @@ struct SceneAiObject {
 // of the run-time object (docs/deviations.md T26).
 struct ObjectPlacement {
     u32 objectKey = 0;
-    core::Mat4 transform;
+    Gear::Mat4 transform;
     SectorList sectors;
     std::vector<u32> hiddenVisuals;  // the .vii keys of its visuals that don't render
 
@@ -374,7 +374,7 @@ struct SceneParticles {
     u32 objectKey = 0;
     u32 fatherKey = 0;
     u32 parKey = 0;  // .par
-    core::Mat4 transform;  // the object's world transform
+    Gear::Mat4 transform;  // the object's world transform
     bool scripted = false;  // the object also has an .ai component: gamecode starts and drives it
     SectorList sectors;  // its object's sectors
 
@@ -448,12 +448,12 @@ struct Scene {
     // only in those.
     struct SectorlessObject {
         u32 objectKey;
-        core::Vec3 point;  // the volume's centre, or the point queried
+        Gear::Vec3 point;  // the volume's centre, or the point queried
         SectorList sectors;
     };
 
     std::vector<SectorlessObject> sectorless;
-    core::Vec3 focus;  // median object position, a good place to start the camera
+    Gear::Vec3 focus;  // median object position, a good place to start the camera
     size_t objectCount = 0;
     size_t objectsWithoutMesh = 0;
     size_t groups = 0, groupMembers = 0;  // prefab groups followed, and their members
@@ -475,6 +475,6 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
 // cloud with a containing tetrahedron supplies PS_SHData, and its precomputed-light group `group`
 // (the SH block's +0x40). A miss leaves both unchanged; the caller decides its USE_SH flag
 // independently.
-bool sampleProbeClouds(const std::vector<SceneLight>& clouds, core::Vec3 p, f32 out[16], u8* group = nullptr);
+bool sampleProbeClouds(const std::vector<SceneLight>& clouds, Gear::Vec3 p, f32 out[16], u8* group = nullptr);
 
 }  // namespace k3d

@@ -25,10 +25,10 @@ void BehaviourUTurn::enter(bool) {
     // 0x100F8410: the way round, the sign of the pad's last turn, the steering's scale and the
     // foley
     PlayableActor& a = *actor_;
-    core::Mat4 m;
+    Gear::Mat4 m;
     a.object->matrixGetM44(&m);
-    const core::Vec3 sight{m.m[4], m.m[5], m.m[6]};  // vt+0x2C
-    const core::Vec3 up{m.m[8], m.m[9], m.m[10]};    // vt+0x34
+    const Gear::Vec3 sight{m.m[4], m.m[5], m.m[6]};  // vt+0x2C
+    const Gear::Vec3 up{m.m[8], m.m[9], m.m[10]};    // vt+0x34
     target_ = rotateCW(sight, kPi, up);              // FUN_10301500(this+8, sight, pi, up)
     direction_ = 0.0f < a.lastPadYaw() ? 1.0f : -1.0f;
     angle_ = 0.0f;
@@ -43,7 +43,7 @@ BehaviourUTurn::LookStick BehaviourUTurn::lookStick() const {
     // the gameplay's with its look stick enabled (+0x250 == 0, +8 & 0x20000) and the look stick's
     // device (+0x70, vt+0x18) answers: PlayerManager::lookStick (0x100050A0)
     LookStick s;
-    core::Vec3 v;
+    Gear::Vec3 v;
     PlayerManager* pm = actor_->manager();
 
     if (pm && pm->lookStick(&v)) {
@@ -58,9 +58,9 @@ i32 BehaviourUTurn::update(f32 dt, bool) {
     // 0x10104300. (Its first command, built and never used, and the dot product it stores at +0x14
     // are dropped: nothing reads them.) `abort` isn't looked at: the turn runs to its end.
     PlayableActor& a = *actor_;
-    core::Mat4 m;
+    Gear::Mat4 m;
     a.object->matrixGetM44(&m);  // vt+0x3C (the same matrix as vt+0x2C's row)
-    const core::Vec3 sight{m.m[4], m.m[5], m.m[6]};
+    const Gear::Vec3 sight{m.m[4], m.m[5], m.m[6]};
 
     if (angle_ == kPi) {
         // The turn is complete: with the look stick untouched the steering's yaw and pitch rates are
@@ -101,8 +101,8 @@ i32 BehaviourUTurn::update(f32 dt, bool) {
     // The body's X and Y rows turned about the vertical by the step
     const f32 cosine = std::cos(step);
     const f32 sine = std::sin(step);
-    const core::Vec3 x{m.m[0], m.m[1], m.m[2]};
-    const core::Vec3 turnedY{sight.x * cosine - x.x * sine, sight.y * cosine - x.y * sine,
+    const Gear::Vec3 x{m.m[0], m.m[1], m.m[2]};
+    const Gear::Vec3 turnedY{sight.x * cosine - x.x * sine, sight.y * cosine - x.y * sine,
                              sight.z * cosine - x.z * sine};
 
     a.uturnStepSet(step);  // +0xC4C
@@ -115,7 +115,7 @@ i32 BehaviourUTurn::update(f32 dt, bool) {
     if (dot < kMoveAllowedDot) {
         c.stay();
     } else {
-        const core::Vec3 v = a.moveVelocity();  // +0x864
+        const Gear::Vec3 v = a.moveVelocity();  // +0x864
         if (v.x == 0.0f && v.y == 0.0f && v.z == 0.0f) {
             c.stay();
         } else {

@@ -60,15 +60,15 @@ void GMatManager::init() { g_instance = this; }
 
 GMatManager* GMatManager::instance() { return g_instance; }
 
-u32 GMatManager::groundRay(const core::Vec3& start, const core::Vec3& dir, OBJ* ignore, OBJ** hitObject,
-                           core::Vec3* hitPosition) const {
+u32 GMatManager::groundRay(const Gear::Vec3& start, const Gear::Vec3& dir, OBJ* ignore, OBJ** hitObject,
+                           Gear::Vec3* hitPosition) const {
     // 0x102A9050
     physics::Interface& physics = *g_physics_Interface;
     physics::QueryParams* params = physics.queryParamsNew();  // vt+0xF4
     physics::Ray* ray = physics.rayNew();                     // vt+0xBC
     const f32 k = m_Direction_CoefAdd;
-    const core::Vec3 delta{dir.x * k, dir.y * k, dir.z * k};
-    const core::Vec3 origin{start.x - dir.x * 0.5f, start.y - dir.y * 0.5f, start.z - dir.z * 0.5f};
+    const Gear::Vec3 delta{dir.x * k, dir.y * k, dir.z * k};
+    const Gear::Vec3 origin{start.x - dir.x * 0.5f, start.y - dir.y * 0.5f, start.z - dir.z * 0.5f};
 
     ray->set(&origin, &delta);                   // ray vt+8
     if (ignore) params->ignoreObject(ignore);    // params vt+0xC
@@ -92,15 +92,15 @@ u32 GMatManager::groundRay(const core::Vec3& start, const core::Vec3& dir, OBJ* 
     return material;
 }
 
-i32 GMatManager::materialRay(const core::Vec3& start, const core::Vec3& dir, OBJ* ignore, OBJ** hitObject) const {
+i32 GMatManager::materialRay(const Gear::Vec3& start, const Gear::Vec3& dir, OBJ* ignore, OBJ** hitObject) const {
     // 0x102A8CF0: the ground ray's cast (0x102A9050) with the query mask 0x801 and the hit's game
     // material (vt+0x10) instead of its sound id (vt+0xC)
     physics::Interface& physics = *g_physics_Interface;
     physics::QueryParams* params = physics.queryParamsNew();  // vt+0xF4
     physics::Ray* ray = physics.rayNew();                     // vt+0xBC
     const f32 k = m_Direction_CoefAdd;
-    const core::Vec3 delta{dir.x * k, dir.y * k, dir.z * k};
-    const core::Vec3 origin{start.x - dir.x * 0.5f, start.y - dir.y * 0.5f, start.z - dir.z * 0.5f};
+    const Gear::Vec3 delta{dir.x * k, dir.y * k, dir.z * k};
+    const Gear::Vec3 origin{start.x - dir.x * 0.5f, start.y - dir.y * 0.5f, start.z - dir.z * 0.5f};
 
     ray->set(&origin, &delta);                   // ray vt+8
     params->queryMaskSet(0x801, 0);              // params +0x10, +0x14

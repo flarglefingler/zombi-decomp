@@ -46,12 +46,12 @@ private:
     struct MovingObject {
         u32 key = 0;                  // [0] m_Object: the moving object (the owner for an empty list)
         u32 destination = 0;          // [2] m_ObjectToReach: this object's own waypoint (reach)
-        core::Mat4 from{}, to{};      // [4] m_Mat_Original and [0x14] m_Mat_ToReach (the reach legs' ends)
+        Gear::Mat4 from{}, to{};      // [4] m_Mat_Original and [0x14] m_Mat_ToReach (the reach legs' ends)
         i32 reachLegs = 0;            // [0x24] m_ObjectToReach_CurrentCycle
         bool reachStopped = false;    // [0x25] m_ObjectToReach_Stop
         f32 reachElapsed = 0;         // [0x26] m_ObjectToReach_TimeElapase
         i32 legs = 0;                 // [0x27] m_Translation_CurrentCycle
-        core::Vec3 direction{};       // [0x28] m_TranslationReach_Direction: the unit direction of the leg
+        Gear::Vec3 direction{};       // [0x28] m_TranslationReach_Direction: the unit direction of the leg
         i32 rotationLegs = 0;         // [0x2B] m_Rotation_CurrentCycle
         bool rotationReturning = false;  // [0x2C] m_Rotation_SecondHalfCycle
         f32 angleMax = 0;             // [0x2D] m_AngleZ_Max (radians), then [0x2F] Y and [0x31] X
@@ -62,7 +62,7 @@ private:
         bool atPointA = true;         // [0x35] m_IsPointA
 
         // [0x10]/[0x20]: the translation's ends (the matrices' translation rows, swapped at each leg)
-        core::Vec3 start{}, end{};
+        Gear::Vec3 start{}, end{};
     };
 
     OBJ* resolve(const MovingObject& item) const;
@@ -82,7 +82,7 @@ private:
     void trace(const char* event, const MovingObject* item = nullptr) const;
 
     std::vector<MovingObject> items_;
-    core::Vec3 localDirection_{};
+    Gear::Vec3 localDirection_{};
     f32 distance_ = 0, speed_ = 0, returnSpeed_ = 0;   // +0x204, +0x208, +0x20C
     f32 distanceSquared_ = 0;                          // +0x240: the leg's length squared (0x101487F0)
     f32 waitA_ = 0, waitB_ = 0;                        // +0x1E4, +0x1E8
@@ -90,7 +90,7 @@ private:
     i32 cycles_ = 1;                                   // +0x24C: the cycles left to make (-1 endless)
     u32 m_ObjectToReach_Obj = 0;                              // +0x1EC m_ObjectToReach_Obj
     f32 reachTime_ = 0;                                // +0x1F4
-    core::Vec3 rotation_{};                            // +0x210 m_Rotation_AxeAndDegre (degrees)
+    Gear::Vec3 rotation_{};                            // +0x210 m_Rotation_AxeAndDegre (degrees)
     f32 rotationSpeed_ = 0;                            // +0x21C
     i32 m_SoundIDPlay[2]{-1, -1};                        // +0x1AC, +0x1C8 m_SoundIDPlay of the points
     SoundInstanceList pointSounds_[2];              // +0x1B0, +0x1CC

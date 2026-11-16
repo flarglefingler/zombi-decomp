@@ -52,7 +52,7 @@ public:
     i32 status() const { return (curr_.sound || next_.sound) ? 1 : 0; }
 
     // SNL::SetSoundPosition (0x762DC0; vt+0x18, SNL_PosSet): +0xB8, given to every instance
-    void soundPositionSet(const core::Vec3& position);
+    void soundPositionSet(const Gear::Vec3& position);
 
     // Tools: the state (+0x38: 0 idle, 1 playing, 2 waiting for a cue, 3 changing, 4 stopped, 5 a
     // change back), the current and next entries (+0x4C, +0x50) and the instances
@@ -120,7 +120,7 @@ private:
     f32 backTime_ = 0;                       // +0xA4
     f32 oldTime_ = 0;                        // +0xA8
     Instance held_;                          // +0xAC (transition mode 1)
-    core::Vec3 position_;                    // +0xB8
+    Gear::Vec3 position_;                    // +0xB8
 };
 
 }  // namespace snd

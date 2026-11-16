@@ -27,7 +27,7 @@ void gatherOccluders(const OcclusionView& view, const std::vector<Occluder*>& in
     if (!(-0.9f <= view.direction[2] && view.direction[2] <= 0.9f)) return;
 
     // the volume's planes as a flat array for 0x4A5B70
-    core::InlineVec<f32, 64> flat;  // (on the stack: a volume has a few planes)
+    Gear::InlineVec<f32, 64> flat;  // (on the stack: a volume has a few planes)
     for (const auto& p : *volume.planes)
         for (f32 v : p) flat.push_back(v);
     const u8 count = u8(volume.planes->size());
@@ -181,7 +181,7 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
     list.resize(keep);
 }
 
-bool groupsHideSphere(const std::vector<PlaneGroup>& groups, core::Vec3 c, f32 r) {
+bool groupsHideSphere(const std::vector<PlaneGroup>& groups, Gear::Vec3 c, f32 r) {
     for (const PlaneGroup& g : groups) {
         bool passed = false;
         for (const auto& p : g.planes) {
@@ -198,13 +198,13 @@ bool groupsHideSphere(const std::vector<PlaneGroup>& groups, core::Vec3 c, f32 r
     return false;
 }
 
-bool groupsHideOrientedBox(const std::vector<PlaneGroup>& groups, const core::Mat4& world, core::Vec3 c, core::Vec3 e) {
+bool groupsHideOrientedBox(const std::vector<PlaneGroup>& groups, const Gear::Mat4& world, Gear::Vec3 c, Gear::Vec3 e) {
     if (groups.empty()) return false;
     const f32* m = world.m;
-    const core::Vec3 ctr{((m[0] * c.x + m[12]) + m[4] * c.y) + m[8] * c.z,
+    const Gear::Vec3 ctr{((m[0] * c.x + m[12]) + m[4] * c.y) + m[8] * c.z,
                          ((m[1] * c.x + m[13]) + m[5] * c.y) + m[9] * c.z,
                          ((m[2] * c.x + m[14]) + m[6] * c.y) + m[10] * c.z};
-    const core::Vec3 a0{m[0] * e.x, m[1] * e.x, m[2] * e.x}, a1{m[4] * e.y, m[5] * e.y, m[6] * e.y},
+    const Gear::Vec3 a0{m[0] * e.x, m[1] * e.x, m[2] * e.x}, a1{m[4] * e.y, m[5] * e.y, m[6] * e.y},
         a2{m[8] * e.z, m[9] * e.z, m[10] * e.z};
 
     return groupsHideBox(groups, ctr, [&](const std::array<f32, 4>& p) {

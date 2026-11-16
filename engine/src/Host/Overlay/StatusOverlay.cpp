@@ -67,7 +67,7 @@ std::vector<std::string> StatusOverlay::lines() {
     const bool playing = source_.playing && source_.playing() && player && player->spawned();
 
     if (playing) {
-        const core::Mat4& m = player->puppetMatrix();
+        const Gear::Mat4& m = player->puppetMatrix();
         const PlayerState s = player->state();
         out.push_back(format("feet: %.3f %.3f %.3f", m.at(0, 3), m.at(1, 3), m.at(2, 3)));
         out.push_back(

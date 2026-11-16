@@ -22,7 +22,7 @@ struct Shape {
     u32 soundMaterialId = 0;  // +0x14
     f32 radius = 0;           // sphere (+0x90), capsule (+0x94)
     f32 halfLength = 0;       // capsule (+0x90)
-    core::Vec3 halfExtents;   // box (+0x90)
+    Gear::Vec3 halfExtents;   // box (+0x90)
     u32 geoKey = 0;           // mesh, hull: the .geo (zd_VISU_LoadCallback into +0x90)
 
     // m_flags (+0x88): 0x1 no collision detection, 0x2 no contact reports, 0x4 the library entry's
@@ -37,7 +37,7 @@ struct Shape {
 
     // m_transformInBody (+0x1C): the shape in its body, rows X, Y, Z, T as stored
     f32 transformInBody[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
-    core::Mat4 transform() const;  // the same as a matrix (columns the axes)
+    Gear::Mat4 transform() const;  // the same as a matrix (columns the axes)
 };
 
 // The zone bodies' tails (body vt+0x14).
@@ -92,7 +92,7 @@ struct Body {
     std::vector<u32> children;
     f32 mass = 0;                        // m_mass (+0xAC)
     f32 density = 0.05f;                 // m_density (+0xB0; × 1000 = kg/m³)
-    core::Vec3 localCenterOfMass;        // +0xA0
+    Gear::Vec3 localCenterOfMass;        // +0xA0
     f32 shootSensibility = 0.4f;         // +0xC8
     f32 floatingZonesSensibility = 0.4f; // +0xCC
     f32 repulsiveZonesSensibility = 1;   // +0xD0
@@ -120,12 +120,12 @@ struct Constraint {
     u32 baseBodyIndex = 0;
 
     // The info, in each body's frame (offsets in the info object)
-    core::Vec3 anchorOnBase;      // +0x8
-    core::Vec3 anchorOnAttached;  // +0x14
+    Gear::Vec3 anchorOnBase;      // +0x8
+    Gear::Vec3 anchorOnAttached;  // +0x14
 
     // hinge: the rotation axes (+0x20 base, +0x38 attached), the secondary axes (+0x2C, +0x44);
     // spherical: the main axes and the secondary axes at the same offsets
-    core::Vec3 axisOnBase, axisOnAttached, secondaryOnBase, secondaryOnAttached;
+    Gear::Vec3 axisOnBase, axisOnAttached, secondaryOnBase, secondaryOnAttached;
 
     // hinge
     f32 minLimit = 0, maxLimit = 0;  // +0x54, +0x58
@@ -146,7 +146,7 @@ struct Constraint {
 
     // sixDof: the axes on each body (+0x20.. base, +0x44.. attached), per x, y, z linear: freedom,
     // limits, stiffness, damping; per x, y, z angular: freedom, limits
-    core::Vec3 sixDofAxesBase[3], sixDofAxesAttached[3];
+    Gear::Vec3 sixDofAxesBase[3], sixDofAxesAttached[3];
     struct Linear {
         u32 freedom = 0;
         f32 limitMin = 0, limitMax = 0, stiffness = 0, damping = 0;

@@ -23,15 +23,15 @@ struct TextureProjectionUniforms {
 // 0x522D80: the box's screen rectangle, left, top, right, bottom in 0..1 (the top left the
 // origin): its eight corners through the view's projection, the whole screen when one is behind
 // the camera (clip z < 0). The clamps are the exe's, the bottom's included.
-void screenRect(const k3d::TextureProjector& p, const core::Mat4& vp, f32 rect[4]) {
-    const core::Vec3 x{p.matrix.m[0], p.matrix.m[1], p.matrix.m[2]}, y{p.matrix.m[4], p.matrix.m[5], p.matrix.m[6]},
+void screenRect(const k3d::TextureProjector& p, const Gear::Mat4& vp, f32 rect[4]) {
+    const Gear::Vec3 x{p.matrix.m[0], p.matrix.m[1], p.matrix.m[2]}, y{p.matrix.m[4], p.matrix.m[5], p.matrix.m[6]},
         z{p.matrix.m[8], p.matrix.m[9], p.matrix.m[10]}, t{p.matrix.m[12], p.matrix.m[13], p.matrix.m[14]};
     f32 minX = 1, maxX = -1, minY = 1, maxY = -1;
 
     for (u32 i = 0; i < 8; i++) {
         const f32 lx = (i & 4) ? p.halfWidth : -p.halfWidth, ly = (i & 2) ? p.halfHeight : -p.halfHeight,
                   lz = (i & 1) ? p.farPlane : p.nearPlane;
-        const core::Vec3 w{x.x * lx + y.x * ly + z.x * lz + t.x, x.y * lx + y.y * ly + z.y * lz + t.y,
+        const Gear::Vec3 w{x.x * lx + y.x * ly + z.x * lz + t.x, x.y * lx + y.y * ly + z.y * lz + t.y,
                            x.z * lx + y.z * ly + z.z * lz + t.z};
 
         const auto clip = [&](int r) {
@@ -128,7 +128,7 @@ void Renderer::Impl::setupTextureProjection() {
     NSError* error = nil;
     textureProjectionPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
     if (!textureProjectionPass)
-        throw core::LoadError(std::string("texture projection pipeline: ") + error.localizedDescription.UTF8String);
+        throw Gear::LoadError(std::string("texture projection pipeline: ") + error.localizedDescription.UTF8String);
 
     // The stencil volume's draws: core/utils.fx's tech_QuadStencil and tech_GeomStencil (renderer
     // +0x1388, +0x1389; 0x4829D0) with blend state 0x14 (no colour writes)
@@ -145,7 +145,7 @@ void Renderer::Impl::setupTextureProjection() {
         sd.stencilAttachmentPixelFormat = kStencilFormat;
         id<MTLRenderPipelineState> ps = [device newRenderPipelineStateWithDescriptor:sd error:&error];
         if (!ps)
-            throw core::LoadError(std::string("stencil volume pipeline: ") + error.localizedDescription.UTF8String);
+            throw Gear::LoadError(std::string("stencil volume pipeline: ") + error.localizedDescription.UTF8String);
         (k == 0 ? quadStencilPass : geomStencilPass) = ps;
     }
 
@@ -183,7 +183,7 @@ void Renderer::Impl::setTextureProjectors(const std::vector<k3d::TextureProjecto
     textureProjectors = projectors;
 }
 
-void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp,
+void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Gear::Mat4& vp,
                                              FrameStats& stats) {
     // The view's projectors: those of the sectors it reaches whose box is inside the volumes it
     // reaches them through (0x47D820), collected into its list (0x4A93C0). [I] The box tested as its

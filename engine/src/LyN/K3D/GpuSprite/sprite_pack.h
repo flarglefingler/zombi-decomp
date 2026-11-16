@@ -75,12 +75,12 @@ public:
     u32 materialKey() const { return materialKey_; }
     u32 viewportMask() const { return viewportMask_; }
     void viewportMaskSet(u32 mask) { viewportMask_ = mask; }
-    core::Vec3 center() const { return center_; }
-    void centerSet(core::Vec3 c) { center_ = c; }
+    Gear::Vec3 center() const { return center_; }
+    void centerSet(Gear::Vec3 c) { center_ = c; }
 
     // The box (+0x110, +0x11C) the item's volume and sectors follow (0x4EBE80), only grown
-    core::Vec3 boxMin() const { return min_; }
-    core::Vec3 boxMax() const { return max_; }
+    Gear::Vec3 boxMin() const { return min_; }
+    Gear::Vec3 boxMax() const { return max_; }
 
     // The ring: `count` sprites from `head`, wrapping at kCapacity, oldest first
     u32 head() const { return head_; }
@@ -95,8 +95,8 @@ private:
     u32 head_ = 0, count_ = 0;  // the visual's +0x50, +0x54
     std::vector<SpriteRecord> ring_;  // the vertex buffer (+0x34), one record per four vertices
     std::vector<f32> births_;         // +0x4C
-    core::Vec3 min_, max_;            // +0x110, +0x11C
-    core::Vec3 center_;               // +0x128
+    Gear::Vec3 min_, max_;            // +0x110, +0x11C
+    Gear::Vec3 center_;               // +0x128
     f32 margin_ = 1;                  // +0x134
 };
 

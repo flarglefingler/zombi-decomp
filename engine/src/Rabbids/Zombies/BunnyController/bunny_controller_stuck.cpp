@@ -53,7 +53,7 @@ void BunnyController::stuckUpdate() {
     if (Entity* t = entityOfRef(target_)) {
         const auto* a = dynamic_cast<const Actor*>(t->actorGet());
         if (!(a && a->health() <= 0.0f)) {
-            const core::Vec3 p = actor_.object->posGet(), q = t->object->posGet();
+            const Gear::Vec3 p = actor_.object->posGet(), q = t->object->posGet();
             const f32 x = q.x - p.x, y = q.y - p.y, z = q.z - p.z;
             d = std::sqrt(x * x + y * y + z * z);
         }

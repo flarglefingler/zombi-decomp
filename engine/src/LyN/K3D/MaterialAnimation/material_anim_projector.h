@@ -27,7 +27,7 @@ struct MatAnimProjectorDraw {
         // each: (x, y, z, 1) · column j is the texture coordinate j)
         f32 worldToTexture[3][4] = {};
         f32 direction[4] = {};        // +0x3A0 + 0x10 k: −(the projector's Z axis in the world), w −0
-        core::Vec3 origin;            // (tools) the projector's origin in the world this frame
+        Gear::Vec3 origin;            // (tools) the projector's origin in the world this frame
         i32 rank = -1;                // (tools) +0x120
         f32 boneOffset = 0;           // (tools) the origin's distance from the bone's world position
     } slots[4];

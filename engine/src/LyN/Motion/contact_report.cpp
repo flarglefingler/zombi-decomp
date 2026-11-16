@@ -33,10 +33,10 @@ u32 ContactReport::surface(f32 length, u32 mask) const {
     // ·0.5) along −d (d = −normal) over `length`
     physics::Interface* q = Physics::instance() ? Physics::instance()->queries : nullptr;
     if (!q) return 0;
-    const core::Vec3 d{-normal.x, -normal.y, -normal.z};
-    const core::Vec3 half{(d.x * length) * 0.5f, (d.y * length) * 0.5f, (d.z * length) * 0.5f};
-    const core::Vec3 origin{otherPoint.x + half.x, otherPoint.y + half.y, otherPoint.z + half.z};
-    const core::Vec3 delta{-d.x * length, -d.y * length, -d.z * length};
+    const Gear::Vec3 d{-normal.x, -normal.y, -normal.z};
+    const Gear::Vec3 half{(d.x * length) * 0.5f, (d.y * length) * 0.5f, (d.z * length) * 0.5f};
+    const Gear::Vec3 origin{otherPoint.x + half.x, otherPoint.y + half.y, otherPoint.z + half.z};
+    const Gear::Vec3 delta{-d.x * length, -d.y * length, -d.z * length};
     physics::Ray* ray = q->rayNew();
 
     ray->set(&origin, &delta);

@@ -59,7 +59,7 @@ static bool knownFormat(u8 code) {
 TextureDesc parseTex(const res::Resource& resource) {
     resource.expectTag("TEX_");
     u32 version = resource.version();
-    if (version < 16) throw core::LoadError(core::format("texture version %u not supported", version));
+    if (version < 16) throw Gear::LoadError(Gear::format("texture version %u not supported", version));
     res::Reader r(resource.data());
     TextureDesc d;
     d.flags = r.readU32();
@@ -78,9 +78,9 @@ TextureDesc parseTex(const res::Resource& resource) {
         // 0x54E8E0 calls the registered animation class's vt+0x14. The type-1 loader
         // at 0x4DA240 reads version 3, the resolved Bink reference, and two float4s.
         u32 kind = r.readU32();
-        if (kind != 1) throw core::LoadError("animated texture type not supported");
+        if (kind != 1) throw Gear::LoadError("animated texture type not supported");
         u32 animationVersion = r.readU32();
-        if (animationVersion < 3) throw core::LoadError("old animated texture version not supported");
+        if (animationVersion < 3) throw Gear::LoadError("old animated texture version not supported");
         d.videoKey = r.readU32();
         r.skip(32);  // the type-1 animation's two float4s
     }
@@ -106,8 +106,8 @@ TextureData parseTdt(const res::Resource& resource) {
     u32 w = r.readU16();
     u32 h = r.readU16();
 
-    if (!knownFormat(format)) throw core::LoadError(core::format("texture format %u not supported", format));
-    if (kind != 1 && kind != 6) throw core::LoadError(core::format("texture kind %u not supported", kind));
+    if (!knownFormat(format)) throw Gear::LoadError(Gear::format("texture format %u not supported", format));
+    if (kind != 1 && kind != 6) throw Gear::LoadError(Gear::format("texture kind %u not supported", kind));
 
     // Every level after the first carries its size, including each cube face's first level.
     TextureData t;
@@ -127,7 +127,7 @@ TextureData parseTdt(const res::Resource& resource) {
         }
     }
 
-    if (r.remaining() != 0) throw core::LoadError("unparsed bytes after texture levels");
+    if (r.remaining() != 0) throw Gear::LoadError("unparsed bytes after texture levels");
     return t;
 }
 

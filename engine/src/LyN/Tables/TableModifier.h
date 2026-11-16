@@ -54,7 +54,7 @@ public:
 
     // vt+0x48 (0x69EBC0): handed on to the objects of the links with bit 2 (the shape links, and
     // the skinned ones TBL_LinkCreate makes) (0x63DAC0).
-    void skinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) override;
+    void skinPlace(const Gear::Mat4& world, Gear::Vec3 position, skl::Modifier& skeleton) override;
 
     // vt+0x40 (0x69EF20): with flag 0x100 (the owner placed in other sectors, 0x63E1E0's
     // 0x63DB30(0x101), or the end of a shape's set, 0x104) the shape links' objects (+0x4C bit 0
@@ -127,7 +127,7 @@ public:
     bool linkExists(u32 serial) const;
 
     // TBL_LinkOffsetSet (0x73A740): the link's offset from its bone (+0x14)
-    void linkOffsetSet(u32 serial, const core::Mat4& offset);
+    void linkOffsetSet(u32 serial, const Gear::Mat4& offset);
 
     // 0x6A0E10 / 0x6A0EB0: the objects of the links that are a shape's (+0x58 bit 0 clear), in the
     // map's order
@@ -144,7 +144,7 @@ private:
     obj::GameObject* objectCopy(obj::GameObject& model);
 
     // A bone's world matrix: its owner matrix through the object's (0x6379F0).
-    core::Mat4 boneWorld(int bone) const;
+    Gear::Mat4 boneWorld(int bone) const;
 
     std::shared_ptr<const Group> group_;        // +0x2C
     std::shared_ptr<const ShapeTable> shapes_;  // +0x30
@@ -156,7 +156,7 @@ private:
         u32 serial = 0;                         // +0x60 when it was made
         u32 channel = 0;                        // +0xC: the bone's hash
         u32 id = 0;                             // +0x10
-        core::Mat4 offset;                      // +0x14
+        Gear::Mat4 offset;                      // +0x14
         obj::GameObject* object = nullptr;      // +0x54
         u32 type = 0;                           // +0x58: 1 rigid, 2 a shape's, 3 skinned (bit 0: not a shape's)
     };

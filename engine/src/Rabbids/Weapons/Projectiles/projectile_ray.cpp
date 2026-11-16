@@ -26,10 +26,10 @@ void Projectile_Ray::launchEnter() {
     timer_ = 0.0f;               // +0x23C
     timer234_ = 0.0f;            // +0x234
     speed_ = ai.MTH_FloatCurve(m_ProjectileSpeed_ByLifeTime, life_);
-    const core::Vec3 banking = object->bankingGet();
+    const Gear::Vec3 banking = object->bankingGet();
     object->sightBankingSet(&dir_, &banking);
     if (OBJ* tpl = m_Trail_Sfx_Template ? g_ai_EngineInterface->objectGet(m_Trail_Sfx_Template) : nullptr) {
-        const core::Vec3 p = object->posGet();
+        const Gear::Vec3 p = object->posGet();
         trail_ = ai.OBJ_DuplicatePosSet(tpl, &p);
 
         // (an SFX_ParticuleAutoDestroy trail's 0x1011FDF0(0, 0): [I] that class isn't mirrored yet,
@@ -43,8 +43,8 @@ void Projectile_Ray::flightUpdate(f32 dt) {
     // 0x1004CB70 (the event's dt: the tick's)
 #pragma clang fp contract(off)
     Projectile_Base::flightUpdate(dt);  // 0x10044860
-    const core::Vec3 p = object->posGet();
-    const core::Vec3 q{dir_.x * speed_ * dt + p.x, dir_.y * speed_ * dt + p.y, dir_.z * speed_ * dt + p.z};
+    const Gear::Vec3 p = object->posGet();
+    const Gear::Vec3 q{dir_.x * speed_ * dt + p.x, dir_.y * speed_ * dt + p.y, dir_.z * speed_ * dt + p.z};
     object->posSet(&q);  // vt+0x1C
     if (trail_) trail_->posSet(&q);
 
@@ -89,7 +89,7 @@ void Projectile_Ray::impact() {
     // 0x1004CFE0
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const core::Vec3 pos = record_.position;  // +0x1D0
+    const Gear::Vec3 pos = record_.position;  // +0x1D0
     OBJ* o = ai.OBJ_DuplicatePosSet(effect_, &pos);
     Effect_Base* fx = o ? instanceOf<Effect_Base>(o) : nullptr;  // 0x10043F50
 

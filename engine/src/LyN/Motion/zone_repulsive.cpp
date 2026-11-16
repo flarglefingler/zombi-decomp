@@ -16,7 +16,7 @@ namespace motion {
 
 namespace {
 
-using core::Vec3;
+using Gear::Vec3;
 
 // 0x478EA0: (x² + y²) + z²
 f32 len2(const Vec3& v) { return (v.x * v.x + v.y * v.y) + v.z * v.z; }
@@ -148,7 +148,7 @@ void PhysicsBody::updateRepulsiveZone() {
     Vec3 pos[4];
     for (int b = 0; b < 4; b++) {
         if (skeleton->skeleton().find(repulsive.bones[b]) < 0) return;  // 0x635660
-        const core::Mat4 m = skeleton->bone(repulsive.bones[b]);         // 0x637F50
+        const Gear::Mat4 m = skeleton->bone(repulsive.bones[b]);         // 0x637F50
         pos[b] = {m.m[12], m.m[13], m.m[14]};
     }
 
@@ -162,7 +162,7 @@ void PhysicsBody::updateRepulsiveZone() {
     if (!(1e-7f < half)) return;
     const f32 k = 1.0f / (half * 2.0f);
     const Vec3 axis = {(mid2.x - mid1.x) * k, (mid2.y - mid1.y) * k, (mid2.z - mid1.z) * k};
-    core::Mat4 frame = mth::fromYAxis(axis);  // 0xB631A0
+    Gear::Mat4 frame = mth::fromYAxis(axis);  // 0xB631A0
 
     frame.m[12] = mid.x, frame.m[13] = mid.y, frame.m[14] = mid.z;
     shapes_[0]->setTransform(frame);         // vt+0x1C

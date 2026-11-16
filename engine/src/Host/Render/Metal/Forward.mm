@@ -139,10 +139,10 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         u32 key = 0;        // 0x4D10D0 of its item
         u64 group = 0;      // its render item: 0 alone, else an instance's or a particle system's draws
         u32 sub = 0;        // its place in its item: a particle system draws its emitters in order
-        core::Vec3 centre;  // its item's centre
+        Gear::Vec3 centre;  // its item's centre
     };
 
-    const core::Vec3 forward = cam.forward();
+    const Gear::Vec3 forward = cam.forward();
     postDepth = zReadRT;  // GBufferZRead's, until a forward draw may write depth
     std::vector<Entry> entries;
     entries.reserve(blend.size() + particleDraws.size() + trailDraws.size() + effectDraws.size());
@@ -204,7 +204,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         // 0x4A9F40: an item (all its draws) is one entry of the list, keyed by 0x4D10D0 from its centre's
         // view depth (2 x far - depth for this back-to-front list) and its ZList; the keys go through
         // 0x4A6BA0. An item's draws stay together, in their own order (0x480EF0).
-        const f32 translation = -core::dot(cam.position, forward);
+        const f32 translation = -Gear::dot(cam.position, forward);
         std::vector<std::vector<size_t>> items;
         std::unordered_map<u64, size_t> itemOf;
 
@@ -258,13 +258,13 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             std::string what;
             if (en.item) {
                 const GpuMaterial& m = *en.item->material;
-                what = core::format("%s %s layer %d ", nameOf(en.item->objectKey).c_str(),
+                what = Gear::format("%s %s layer %d ", nameOf(en.item->objectKey).c_str(),
                                     nameOf(en.item->mtaKey).c_str(), en.item->layer);
-                what += m.sfx ? core::format("SplashRabbids blend %u", m.sfx->p.blendMode)
-                              : core::format("BasicRabbids blend %u", m.blendMode);
+                what += m.sfx ? Gear::format("SplashRabbids blend %u", m.sfx->p.blendMode)
+                              : Gear::format("BasicRabbids blend %u", m.blendMode);
             } else if (en.particles) {
                 const vfx::ParticleBatch& b = *en.particles->batch;
-                what = core::format("particles %s %s", nameOf(b.system->objectKey).c_str(),
+                what = Gear::format("particles %s %s", nameOf(b.system->objectKey).c_str(),
                                     nameOf(b.emitter->element.pamKey).c_str());
             } else if (en.trail) {
                 what = "trail";

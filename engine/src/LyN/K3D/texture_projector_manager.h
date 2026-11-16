@@ -30,7 +30,7 @@ public:
     void update(i32 id, const TextureProjectorDesc* desc) override;
     i32 countGet() override { return i32(projectors_.size()); }
     void sizeSet(i32 id, const f32* size) override;
-    void matrixSet(i32 id, const core::Mat4* matrix) override;
+    void matrixSet(i32 id, const Gear::Mat4* matrix) override;
     void farSet(i32 id, f32 farPlane) override;
     void alphaSet(i32 id, f32 alpha) override;
 

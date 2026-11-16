@@ -120,7 +120,7 @@ void BunnyController::tick(f32 dt) {
     Entity* t = target(true);
     f32 dist = 3.402822e+38f;
     if (t) {
-        const core::Vec3 a = actor_.object->posGet(), b = t->object->posGet();
+        const Gear::Vec3 a = actor_.object->posGet(), b = t->object->posGet();
         const f32 x = b.x - a.x, y = b.y - a.y, z = b.z - a.z;
         dist = std::sqrt(y * y + x * x + z * z);
     }
@@ -216,7 +216,7 @@ bool BunnyController::fresh(u32 mask) const {
     Entity* best = bestTarget(true, true);
     Entity* cur = target(true);
     if (best) return best != cur;
-    core::Vec3 p;
+    Gear::Vec3 p;
     if (!cur && actor_.pointGet(&p)) {
         if (!pointValid_) return true;
         return point_.x != p.x || point_.y != p.y || point_.z != p.z;  // 0x10050230

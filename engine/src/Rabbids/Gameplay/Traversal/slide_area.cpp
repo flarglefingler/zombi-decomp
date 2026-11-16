@@ -14,9 +14,9 @@ namespace rabbids {
 
 namespace {
 // X and Y turned by π about Z, with cos and sin of π as doubles (0x1032B2C0) taken to float
-void turnHalf(core::Vec3& X, core::Vec3& Y) {
+void turnHalf(Gear::Vec3& X, Gear::Vec3& Y) {
     const f32 c = f32(std::cos(3.1415927410125732)), s = f32(std::sin(3.1415927410125732));
-    const core::Vec3 x = X, y = Y;
+    const Gear::Vec3 x = X, y = Y;
     Y = {y.x * c - x.x * s, y.y * c - x.y * s, y.z * c - x.z * s};
     X = {y.x * s + x.x * c, y.y * s + x.y * c, y.z * s + x.z * c};
 }
@@ -37,7 +37,7 @@ void SlideArea::reset() {
     InteractiveTemplate::reset();
     type_ = 3;
     enabledSet(true);
-    core::Mat4 m;
+    Gear::Mat4 m;
     object->matrixGetM44(&m);  // vt+0x3C into +0x100: rows X, Y, Z, T
     frameX_ = {m.at(0, 0), m.at(1, 0), m.at(2, 0)};
     frameY_ = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
@@ -60,7 +60,7 @@ void SlideArea::refresh(Player* player) {
 
 void SlideArea::frame() {
     // 0x1017B8B0
-    core::Mat4 m;
+    Gear::Mat4 m;
     object->matrixGetM44(&m);
     if (!player_ || !player_->actor) {
         // As the reset's
@@ -75,16 +75,16 @@ void SlideArea::frame() {
     }
 
     // T the object's position, Y its horizontal sight, Z up (DAT_1035C0E8), X = Y × Z
-    const core::Vec3 T = object->posGet();
-    core::Vec3 Y{m.at(0, 1), m.at(1, 1), 0.0f};
-    const core::Vec3 Z{0, 0, 1};
+    const Gear::Vec3 T = object->posGet();
+    Gear::Vec3 Y{m.at(0, 1), m.at(1, 1), 0.0f};
+    const Gear::Vec3 Z{0, 0, 1};
     const f32 n = 1.0f / std::sqrt(Y.x * Y.x + Y.y * Y.y + Y.z * Y.z);
 
     Y = {n * Y.x, n * Y.y, n * Y.z};
-    core::Vec3 X{Z.z * Y.y - Z.y * Y.z, Z.x * Y.z - Z.z * Y.x, Z.y * Y.x - Z.x * Y.y};
+    Gear::Vec3 X{Z.z * Y.y - Z.y * Y.z, Z.x * Y.z - Z.z * Y.x, Z.y * Y.x - Z.x * Y.y};
 
     // Turned toward the player's side
-    const core::Vec3 P = player_->actor->object->posGet();
+    const Gear::Vec3 P = player_->actor->object->posGet();
     const f32 dx = P.x - T.x, dy = P.y - T.y;
     if (Y.y * dy + dx * Y.x + Y.z * 0.0f < 0.0f) turnHalf(X, Y);
 
@@ -95,9 +95,9 @@ void SlideArea::frame() {
         angle_ = angleInit_;
         allowedAngle_ = allowedAngleInit_;
     } else {
-        core::Mat4 am;
+        Gear::Mat4 am;
         player_->actor->object->matrixGetM44(&am);  // FUN_1019A180: the actor object's sight
-        const core::Vec3 back{-am.at(0, 1), -am.at(1, 1), -am.at(2, 1)};
+        const Gear::Vec3 back{-am.at(0, 1), -am.at(1, 1), -am.at(2, 1)};
         const f32 k = 1.0f - d2;
         f32 f = 1.5707964f - std::fabs(vecAngle(Y, back, Z));  // 0x10300540
 
@@ -137,7 +137,7 @@ bool SlideArea::canInteract(Player* player) {
     if (!m_InteractionOnlyInZDE || !zoneF_) {
         const HumanPuppet* fp = player->actor->puppet();  // +0xBC, vt+0x94(0)
         if (!fp) return r;
-        const core::Vec3 O = object->posGet(), Pp = fp->object->posGet();
+        const Gear::Vec3 O = object->posGet(), Pp = fp->object->posGet();
         if (m_InteractionWidth + 0.1f <
             std::fabs((Pp.y - O.y) * frameX_.y + (Pp.x - O.x) * frameX_.x + (Pp.z - O.z) * frameX_.z))
             return false;
@@ -145,7 +145,7 @@ bool SlideArea::canInteract(Player* player) {
         return r;
     }
 
-    const core::Vec3 Pa = player->actor->object->posGet();  // FUN_1019A150
+    const Gear::Vec3 Pa = player->actor->object->posGet();  // FUN_1019A150
     if (g_AIFunctionTable->ZDE_OverlapBvPos(zoneF_, &Pa) == 0) return false;
     return r;
 }

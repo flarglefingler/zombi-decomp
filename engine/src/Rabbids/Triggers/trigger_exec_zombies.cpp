@@ -62,7 +62,7 @@ i32 activatorAddInterestingPointForZombie(ai::Model*, const reflx::MethodParams*
     if (!source || !interest) return 0;
 
     if (!point.used) {
-        core::Vec3 position;
+        Gear::Vec3 position;
         g_AIFunctionTable->OBJ_PosGet(source, &position);
         interest->emit(position, point.life, point.radius, point.radius, point.priority, point.follow, source,
                        point.type, nullptr);

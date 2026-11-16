@@ -75,7 +75,7 @@ k3d::ObjectVolume initialVolume() { return k3d::volumeObjectAsMade(); }
 
 ParticleVolumeData particleVolumeData(const big::Library& library, u32 parKey) {
     auto bytes = library.read(parKey);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", parKey));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", parKey));
     const ParticleSystemDef def = parseParticleSystem(res::Resource(std::move(*bytes)));
     ParticleVolumeData data;
     data.modifierFlags = def.modifierFlags;

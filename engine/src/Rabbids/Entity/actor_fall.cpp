@@ -14,8 +14,8 @@ void Actor::fallUpdate(f32 dt) {
     if (!puppet_) return;
     Puppet* p = puppet_->puppetOfKind(0);
     if (!p) return;
-    const core::Vec3 speed = velocity();
-    core::Vec3 normal{0, 1, 0}, surfaceVelocity{};  // DAT_1035C0DC / zero
+    const Gear::Vec3 speed = velocity();
+    Gear::Vec3 normal{0, 1, 0}, surfaceVelocity{};  // DAT_1035C0DC / zero
     const bool wall = p->wallContact(normal, surfaceVelocity);
     const bool ground = p->groundContact(normal, surfaceVelocity);
 

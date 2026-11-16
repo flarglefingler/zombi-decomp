@@ -17,13 +17,13 @@ constexpr f32 kRadians = 0.017453292f;
 f32 sign(f32 value) { return value < 0 ? -1.0f : value > 0 ? 1.0f : 0.0f; }
 
 // 0x1020A1D0's two identical rotation frames: sight Y, horizontal X, their cross product Z.
-core::Mat4 rotation(core::Vec3 sight) {
-    const core::Vec3 y = sight * (1.0f / core::length(sight));
-    core::Vec3 x{y.y, -y.x, 0};
-    x = x * (1.0f / core::length(x));
-    core::Vec3 z = core::cross(x, y);
-    z = z * (1.0f / core::length(z));
-    core::Mat4 matrix = core::Mat4::identity();
+Gear::Mat4 rotation(Gear::Vec3 sight) {
+    const Gear::Vec3 y = sight * (1.0f / Gear::length(sight));
+    Gear::Vec3 x{y.y, -y.x, 0};
+    x = x * (1.0f / Gear::length(x));
+    Gear::Vec3 z = Gear::cross(x, y);
+    z = z * (1.0f / Gear::length(z));
+    Gear::Mat4 matrix = Gear::Mat4::identity();
     matrix.m[0] = x.x;
     matrix.m[1] = x.y;
     matrix.m[2] = x.z;
@@ -64,12 +64,12 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
         controller_->touchFlagsAdd(0x200000);
     }
 
-    core::Vec3 stick;
+    Gear::Vec3 stick;
     const bool available = controller_->lookStick(&stick);
     f32 tolerance = padTolerance_;
 
     if (tolerance < 0 && g_io_Interface) tolerance = g_io_Interface->padDeadZone();
-    const bool noStick = !available || core::dot(stick, stick) <= tolerance;
+    const bool noStick = !available || Gear::dot(stick, stick) <= tolerance;
     f32 yaw = 0, pitch = 0;
     if (!noStick) {
         if (stick.x == 0 && stick.y == 0 && stick.z == 0)
@@ -80,7 +80,7 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
             accelerationTime_ += dt;
         else
             accelerationTime_ = 0;
-        if (core::dot(stick, stick) < 0.99f || std::fabs(stick.x) < horizontalThreshold_)
+        if (Gear::dot(stick, stick) < 0.99f || std::fabs(stick.x) < horizontalThreshold_)
             horizontalTime_ = 0;
         else
             horizontalTime_ += dt;
@@ -105,7 +105,7 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
         }
     }
 
-    core::Vec3 mouse;
+    Gear::Vec3 mouse;
     controller_->lookMouse(&mouse);
     yaw += mouse.x * 0.0002f;
     pitch -= mouse.y * 0.0002f;
@@ -113,36 +113,36 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
     movement_ = (std::fabs(pitch) + std::fabs(yaw)) * 0.5f;
 
     const auto& ai = *g_AIFunctionTable;
-    core::Vec3 horizon;
+    Gear::Vec3 horizon;
     ai.SKL_LocalHorizonGet(weapon_->skeleton_, 0x4CA613DD, &horizon);
     const f32 oldPitch = vecAngle(weapon_->barrelSight_, barrelAxis_, horizon);
     const f32 pitchFactor = anglePillow(oldPitch, previousPitch_, weapon_->maxVerticalAngle_, anglePillow_);
     previousPitch_ = oldPitch;
-    const core::Vec3 barrel = rotateCW(barrelAxis_, pitchFactor * pitch * dt, horizon);
+    const Gear::Vec3 barrel = rotateCW(barrelAxis_, pitchFactor * pitch * dt, horizon);
     if (std::fabs(vecAngle(weapon_->barrelSight_, barrel, horizon)) >= weapon_->maxVerticalAngle_ * kRadians) {
         if (noStick) {
             movement_ = yaw * 0.5f;
         } else {
             stick.y = 0;
-            movement_ = core::length(stick);
+            movement_ = Gear::length(stick);
         }
     } else {
         barrelAxis_ = barrel;
-        const core::Mat4 matrix = rotation(barrel);
+        const Gear::Mat4 matrix = rotation(barrel);
         ai.SKL_LocalRotationSet(weapon_->skeleton_, 0x4CA613DD, &matrix);
     }
 
     const f32 oldYaw = vecAngle(weapon_->rootSight_, rootAxis_, up_);
     const f32 yawFactor = anglePillow(oldYaw, previousYaw_, weapon_->maxHorizontalAngle_, anglePillow_);
     previousYaw_ = oldYaw;
-    const core::Vec3 root = rotateCW(rootAxis_, yawFactor * yaw * dt, up_);
+    const Gear::Vec3 root = rotateCW(rootAxis_, yawFactor * yaw * dt, up_);
     if (std::fabs(vecAngle(weapon_->rootSight_, root, up_)) >= weapon_->maxHorizontalAngle_ * kRadians) {
         movement_ = noStick ? pitch * 0.5f : std::sqrt(stick.y * stick.y + stick.z * stick.z);
         return;
     }
 
     rootAxis_ = root;
-    const core::Mat4 matrix = rotation(root);
+    const Gear::Mat4 matrix = rotation(root);
     ai.SKL_LocalRotationSet(weapon_->skeleton_, 0x00596A66, &matrix);
 }
 

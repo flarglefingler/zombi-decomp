@@ -126,12 +126,12 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::MethodParams* params) {
 
     if (targeter) {
         command.sight.object(targeter);
-        const core::Vec3 direction = targeter->posGet() - actor->eye();
-        const core::Vec3 sight = actor->object->sightGet();
+        const Gear::Vec3 direction = targeter->posGet() - actor->eye();
+        const Gear::Vec3 sight = actor->object->sightGet();
         const bool nonzero =
             std::fabs(direction.x) > 1e-7f || std::fabs(direction.y) > 1e-7f || std::fabs(direction.z) > 1e-7f;
 
-        if (!onlyInFront || (nonzero && core::dot(sight, direction) > 0.0f)) {
+        if (!onlyInFront || (nonzero && Gear::dot(sight, direction) > 0.0f)) {
             command.look.direction(vecSlerp(actor->puppet()->look(), direction, 0.1f, true));  // 0x103006B0
         }
     }
@@ -239,7 +239,7 @@ i32 teleportObjectToPlayerBone(ai::Model*, const reflx::MethodParams* p) {
     // zero in the two shipped cues.
     OBJ* object = nullptr;
     u32 bone = 0;
-    core::Vec3 offset;
+    Gear::Vec3 offset;
 
     if (const auto stock = methodStock(p); !stock.empty()) {
         object = stockObject(stock, 0x28);
@@ -250,7 +250,7 @@ i32 teleportObjectToPlayerBone(ai::Model*, const reflx::MethodParams* p) {
         if (!v) return 0;
         object = paramObject(*v, "m_Object");
         bone = u32(v->i32Field("m_Bone").value_or(0));
-        offset = v->vec3Field("m_PositionOffset").value_or(core::Vec3{});
+        offset = v->vec3Field("m_PositionOffset").value_or(Gear::Vec3{});
     }
 
     if (!object) return 0;
@@ -263,14 +263,14 @@ i32 teleportObjectToPlayerBone(ai::Model*, const reflx::MethodParams* p) {
     if (!body) return 0;
 
     // The bone's world matrix, the puppet's object's without that bone (0x10273E30)
-    core::Mat4 boneMatrix;
+    Gear::Mat4 boneMatrix;
     body->boneMatrixGet(bone, &boneMatrix);
 
     constexpr f32 kMinusDegrees = -0.017453292f;  // DAT_1031CAD4
     const f32 angle[3] = {offset.x * kMinusDegrees, offset.y * kMinusDegrees, offset.z * kMinusDegrees};
 
     // The matrix's rows in the DLL's memory are its axes and its translation: Mat4::m in fours
-    core::Mat4 out = boneMatrix;  // 0x1000C8C0
+    Gear::Mat4 out = boneMatrix;  // 0x1000C8C0
     f32* axisX = &out.m[0];
     f32* axisY = &out.m[4];
     f32* axisZ = &out.m[8];

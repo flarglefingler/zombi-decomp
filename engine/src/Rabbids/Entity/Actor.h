@@ -158,14 +158,14 @@ public:
     // --- Where it is (the path following's and the interactions' tests) ---
     // vt+0xE8 (0x10256320): the actor's and the puppet's positions within `tolerance` of `pos`,
     // what's along `up` left out
-    bool reached(core::Vec3 pos, core::Vec3 up, f32 tolerance) const;
+    bool reached(Gear::Vec3 pos, Gear::Vec3 up, f32 tolerance) const;
 
     // 0x102564B0: reached `cur` (vt+0xE8), on a path from `prev` to `next`: also when there's no
     // way in, or the actor is already past `cur`
-    bool reachedOnPath(core::Vec3 prev, core::Vec3 cur, core::Vec3 next, core::Vec3 up, f32 tolerance) const;
+    bool reachedOnPath(Gear::Vec3 prev, Gear::Vec3 cur, Gear::Vec3 next, Gear::Vec3 up, f32 tolerance) const;
 
     // vt+0xEC (0x102566B0): the actor's and the puppet's sights within `angle` of `dir`
-    bool facing(core::Vec3 dir, f32 angle) const;
+    bool facing(Gear::Vec3 dir, f32 angle) const;
 
     // --- The path finding (docs/gameplay/zombies.md 6.1, 6.3) ---
     // +0x218 m_PathFindRecomputeCoef (a curve, null without one)
@@ -194,7 +194,7 @@ public:
     }
 
     // vt+0x70 (0x10053A50): the puppet's velocity (its vt+0xB0); zero without one
-    core::Vec3 velocity() const;
+    Gear::Vec3 velocity() const;
 
     // vt+0x17C: something in the way (BunnyActor's 0x100974B0, through its puppet): `walls` the
     // obstacle avoidance's two rays both hit (and, with `strict`, a wall report faces the sight),

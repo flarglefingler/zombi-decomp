@@ -30,7 +30,7 @@ void Weapon_Puppet::idleEffectsCreate() {
         if (!link.objectTemplate || (link.offset.x == 0 && link.offset.y == 0 && link.offset.z == 0)) continue;
         OBJ* model = g_ai_EngineInterface->objectGet(link.objectTemplate);
         if (!model) continue;
-        core::Vec3 pos = object->posGet();
+        Gear::Vec3 pos = object->posGet();
         OBJ* o = ai.OBJ_DuplicatePosSet(model, &pos);
         if (!o) continue;
         link.instance = ai.OBJ_ObjRefGet(o);

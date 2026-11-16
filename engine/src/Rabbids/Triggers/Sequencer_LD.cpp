@@ -124,7 +124,7 @@ void Sequencer_LD::bypassRun(const Sequence::Bypass& b) {
     // 0x80 each: 0x102FE8D0). An element is a reference the loader's table resolved to the object
     // it made (a null one, or one that resolved to none, is skipped): the placed object, the level
     // object, not the model (objectGet: the template), as Trigger::bind's lookup.
-    if (core::debugTraces().eve)
+    if (Gear::debugTraces().eve)
         LOG_INFO("EVE sequencer %08X bypass: %zu on, %zu off, %zu execs", object ? object->saveKeyGet() : 0,
                  b.activate.size(), b.deactivate.size(), b.exec.size());
     for (const auto& [keys, on] : {std::pair{&b.activate, true}, std::pair{&b.deactivate, false}})

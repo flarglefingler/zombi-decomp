@@ -8,7 +8,7 @@
 namespace big {
 
 OpenFile::OpenFile(const std::filesystem::path& path) : fd_(::open(path.c_str(), O_RDONLY)) {
-    if (fd_ < 0) throw core::LoadError("can't open " + path.string());
+    if (fd_ < 0) throw Gear::LoadError("can't open " + path.string());
 }
 
 OpenFile::~OpenFile() {
@@ -20,7 +20,7 @@ std::vector<u8> OpenFile::read(u64 offset, size_t size) const {
     size_t done = 0;
     while (done < size) {
         ssize_t n = ::pread(fd_, buf.data() + done, size - done, off_t(offset + done));
-        if (n <= 0) throw core::LoadError("short read");
+        if (n <= 0) throw Gear::LoadError("short read");
         done += size_t(n);
     }
 

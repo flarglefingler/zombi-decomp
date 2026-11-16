@@ -29,17 +29,17 @@ public:
     // through 0x87B4A0: the library body's vt+0x58 with its update, the body woken when its entity
     // is in a world (0x890C60). [I] Then 0x7A0530 on the wrapper's +4 object, null from its
     // construction (0x735DB0) and set by nothing traced: not mirrored (docs/deviations.md T60)
-    void setTransform(const core::Mat4& m);
+    void setTransform(const Gear::Mat4& m);
 
     // vt+0xA0 (0x736070 -> 0x87A5B0): a capsule's half length (mot::setCapsuleHalfLength)
     void setCapsuleHalfLength(f32 h);
 
     // vt+0x98 (a sphere's 0x736070 -> 0x87A5B0, a box's 0x736590 -> 0x87A510): its radius / its half extents
     void setRadius(f32 r);
-    void setHalfExtents(core::Vec3 h);
+    void setHalfExtents(Gear::Vec3 h);
 
     // vt+0x94 (0x736010 -> 0x87B020): a world point inside the shape (mot::Body::containsPoint)
-    bool containsPoint(core::Vec3 p) const;
+    bool containsPoint(Gear::Vec3 p) const;
 
     // vt+0x34 (0x736040 -> 0x79FE10): the group's bit (0x87B1D0); with `fromTable` the group's
     // rules from the manager's table (0x735B60 -> 0x79FF60); then the ragdoll's swap for the body's

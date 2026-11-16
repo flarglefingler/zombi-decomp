@@ -77,7 +77,7 @@ void Puppet::ragdollBodies(ZombieState& out) const {
         out.ragdollCountedMask |= 1u << i;
         if (b->isAsleep()) out.ragdollAsleepMask |= 1u << i;
         if (b->isEnabled()) out.ragdollEnabledMask |= 1u << i;
-        core::Vec3 v, w;
+        Gear::Vec3 v, w;
         b->linearVelocityGet(&v);
         b->angularVelocityGet(&w);
         const f32 lv = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z), aw = std::sqrt(w.x * w.x + w.y * w.y + w.z * w.z);
@@ -99,16 +99,16 @@ void Puppet::repulsiveZonesUpdate() {
         if (e->bodyGet(i)->isRepulsiveZone()) e->bodyGet(i)->enableSet(on);  // vt+0x134, vt+0xDC
 }
 
-core::Vec3 Puppet::ragdollSight(u32 body, f32 up, f32 down, f32 side) const {
+Gear::Vec3 Puppet::ragdollSight(u32 body, f32 up, f32 down, f32 side) const {
     // 0x10276160 (its debug display, DAT_1038BC6E, isn't mirrored)
 #pragma clang fp contract(off)
-    core::Vec3 out{1.0f, 0.0f, 0.0f};
+    Gear::Vec3 out{1.0f, 0.0f, 0.0f};
     MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotion, 1);
     if (!motion) return out;
     physics::Entity* e = g_physics_Interface->entityGet(motion);
     if (!e || !(body < e->bodyCountGet())) return out;
     const i32 stance = stanceFromBody(body, up, down, side);  // 0x10276320
-    core::Mat4 m;
+    Gear::Mat4 m;
     e->bodyGet(body)->matrixGet(&m);  // vt+0x7C
     switch (stance) {
         case 1:
@@ -173,7 +173,7 @@ i32 Puppet::stanceFromBody(u32 body, f32 up, f32 down, f32 side) const {
     if (!motion) return 0;
     physics::Entity* e = g_physics_Interface->entityGet(motion);
     if (!e || body >= e->bodyCountGet()) return 0;
-    core::Mat4 m;
+    Gear::Mat4 m;
     e->bodyGet(body)->matrixGet(&m);  // vt+0x7C
 
     // Each row's z through (m0 + m1) × 0 + m2, as the DLL computes it

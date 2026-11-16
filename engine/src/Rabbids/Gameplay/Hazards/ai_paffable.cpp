@@ -77,8 +77,8 @@ void AI_Paffable::receive(const DamageInfo& paf) {
 
     constexpr f32 epsilon = 0.0001f;
     if (impact_ && (std::abs(paf.dir.x) > epsilon || std::abs(paf.dir.y) > epsilon || std::abs(paf.dir.z) > epsilon)) {
-        const core::Vec3 direction = core::normalize(paf.dir);
-        const core::Vec3 x = object->xAxisGet();
+        const Gear::Vec3 direction = Gear::normalize(paf.dir);
+        const Gear::Vec3 x = object->xAxisGet();
         auto perturb = [] { return g_zd_RandomTable.next() * 0.2f - 0.1f; };
 
         banking_ = banking_ + direction * 0.1f;
@@ -109,8 +109,8 @@ void AI_Paffable::update1(f32 dt) {
     sight_ = vecSlerp(sight_, initialSight_, speed, true);
     g_AIFunctionTable->OBJ_BankingSet(object, &banking_, &sight_);
     offset_ = offset_ * (1.0f - std::clamp(speed * 2.0f, 0.0f, 1.0f));
-    const core::Vec3 from = object->posGet();
-    const core::Vec3 to = from + (initialPosition_ + offset_ - from) * std::clamp(speed, 0.0f, 1.0f);
+    const Gear::Vec3 from = object->posGet();
+    const Gear::Vec3 to = from + (initialPosition_ + offset_ - from) * std::clamp(speed, 0.0f, 1.0f);
     object->posSet(&to);
 
     impactTime_ -= dt;

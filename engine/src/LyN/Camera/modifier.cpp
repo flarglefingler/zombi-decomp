@@ -7,12 +7,12 @@ namespace cam {
 
 std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 fileKey, u32 objectKey) {
     auto bytes = library.read(fileKey);
-    if (!bytes) throw core::LoadError(core::format("%08X: camera not in the archives", fileKey));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: camera not in the archives", fileKey));
     const res::Resource file(std::move(*bytes));
     file.expectTag("CAM");
     const obj::ModifierHeader header = obj::readModifierHeader(file);
     if (file.version() != 0 || header.type != 0x34 || file.data().size() != 34)
-        throw core::LoadError("unsupported camera component");
+        throw Gear::LoadError("unsupported camera component");
     res::Reader r(file.data());
     r.skip(14);               // 0x6ECC80: modifier header
     r.readU32();              // +0xA8: 0 in all 36 shipped .cam resources

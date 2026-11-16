@@ -136,46 +136,46 @@ u32 EventModifier::currentFrameNumber() const {
 
 std::unique_ptr<EventModifier> EventModifier::load(const big::Library& library, u32 key, u32 objectKey) {
     auto bytes = library.read(key);
-    if (!bytes) throw core::LoadError(core::format("%08X: event component not in archives", key));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: event component not in archives", key));
     const res::Resource event(std::move(*bytes));
     event.expectTag("EVE");
     if (event.version() != 4 || event.data().size() < 0x16)
-        throw core::LoadError("EVE: unsupported version or short component");
+        throw Gear::LoadError("EVE: unsupported version or short component");
 
     // 0x6C9C50 registers EVE as the class-13 modifier. The common MDF header
     // occupies 0x12 bytes (0x6ECC80); the next reference resolves to TRE_.
-    const u32 stored = core::readU32(event.data().data() + 0x12);
+    const u32 stored = Gear::readU32(event.data().data() + 0x12);
     const u32 trackListKey = event.keyAt(0x12, stored);
     auto trackBytes = library.read(trackListKey);
 
-    if (!trackBytes) throw core::LoadError(core::format("EVE: TRE_ %08X is absent", trackListKey));
+    if (!trackBytes) throw Gear::LoadError(Gear::format("EVE: TRE_ %08X is absent", trackListKey));
     res::Resource trackList(std::move(*trackBytes));
     trackList.expectTag("TRE_");
     auto timeline = parseEventTimeline(trackList);
-    if (!timeline) throw core::LoadError(core::format("EVE: TRE_ %08X has an unsupported serializer", trackListKey));
+    if (!timeline) throw Gear::LoadError(Gear::format("EVE: TRE_ %08X has an unsupported serializer", trackListKey));
     auto sounds = parseEventSoundTracks(trackList, library);
     auto videos = parseEventVideoTracks(trackList, library);
     auto scripts = parseEventScriptTracks(trackList);
     std::vector<EventComponent::Binding> bindings;
     const auto data = event.data();
 
-    if (data.size() < 0x1e) throw core::LoadError("EVE: short binding header");
-    const u32 flags = core::readU32(data.data() + 0x16);
-    if (flags & ~7u) throw core::LoadError("EVE: unknown binding header flags");
+    if (data.size() < 0x1e) throw Gear::LoadError("EVE: short binding header");
+    const u32 flags = Gear::readU32(data.data() + 0x16);
+    if (flags & ~7u) throw Gear::LoadError("EVE: unknown binding header flags");
 
     // [I, T112] The optional prefixes' sizes are fitted to the 250 shipped files; their own
     // serializer isn't traced.
     const size_t countOffset = 0x1a + ((flags & 1) ? 44 : 0) + ((flags & 2) ? 88 : 0) + ((flags & 4) ? 176 : 0);
-    if (countOffset + 4 > data.size()) throw core::LoadError("EVE: short binding count");
-    const u32 count = core::readU32(data.data() + countOffset);
+    if (countOffset + 4 > data.size()) throw Gear::LoadError("EVE: short binding count");
+    const u32 count = Gear::readU32(data.data() + countOffset);
     if (count > 1024 || data.size() != countOffset + 4 + size_t(count) * 12 + 4)
-        throw core::LoadError("EVE: binding list does not reach its footer");
+        throw Gear::LoadError("EVE: binding list does not reach its footer");
     for (u32 i = 0; i < count; ++i) {
         const size_t at = countOffset + 4 + size_t(i) * 12;
-        const u32 type = core::readU32(data.data() + at + 4);
-        if (type != 1 && type != 2) throw core::LoadError("EVE: unknown binding type");
-        const u32 stored = core::readU32(data.data() + at + 8);
-        bindings.push_back({core::readU32(data.data() + at), type, event.keyAt(at + 8, stored)});
+        const u32 type = Gear::readU32(data.data() + at + 4);
+        if (type != 1 && type != 2) throw Gear::LoadError("EVE: unknown binding type");
+        const u32 stored = Gear::readU32(data.data() + at + 8);
+        bindings.push_back({Gear::readU32(data.data() + at), type, event.keyAt(at + 8, stored)});
     }
 
     auto file = std::make_shared<EventComponent>(

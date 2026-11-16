@@ -25,8 +25,8 @@ void trace(const Modifier& zone, const motion::PhysicsBody& body) {
     char key[16];
     std::snprintf(key, sizeof key, "%08X", zone.owner()->key());
     if (std::strcmp(filter, "1") != 0 && !std::strstr(key, filter)) return;
-    const core::Vec3 at = body.position();
-    const core::Mat4& m = zone.owner()->matrix;
+    const Gear::Vec3 at = body.position();
+    const Gear::Mat4& m = zone.owner()->matrix;
     std::fprintf(stderr, "zone-query %s frame %u body %.4f,%.4f,%.4f object %.4f,%.4f,%.4f reports", key,
                  motion::Physics::instance() ? motion::Physics::instance()->frame() : 0u, at.x, at.y, at.z, m.at(0, 3),
                  m.at(1, 3), m.at(2, 3));
@@ -86,7 +86,7 @@ size_t World::overlapObjectsAt(const Modifier& zone, OBJ** out, size_t max) {
     size_t n = 0;
     pairs(zone, [&](Modifier& other) {
         obj::GameObject& o = *other.owner();
-        const core::Vec3 at{o.matrix.at(0, 3), o.matrix.at(1, 3), o.matrix.at(2, 3)};
+        const Gear::Vec3 at{o.matrix.at(0, 3), o.matrix.at(1, 3), o.matrix.at(2, 3)};
         if (!zone.overlapPos(at)) return true;
         OBJ* h = other.owner();
         if (std::find(out, out + n, h) != out + n) return true;

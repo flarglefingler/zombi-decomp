@@ -19,7 +19,7 @@ constexpr size_t kStockPivot = 0x00, kStockShape = 0x04, kStockObject = 0x28, kS
 constexpr size_t kStockImpulse = 0x5C;
 constexpr i64 kMotionModifier = 0x44;  // OBJ_MDFGet's class of the MOTION modifier
 
-core::Vec3 stockVector(std::span<const u8> stock, size_t at) {
+Gear::Vec3 stockVector(std::span<const u8> stock, size_t at) {
     return {stockFloat(stock, at), stockFloat(stock, at + 4), stockFloat(stock, at + 8)};
 }
 }  // namespace
@@ -36,7 +36,7 @@ i32 addLinearImpulse(ai::Model*, const reflx::MethodParams* p) {
     // 1 when applied.
     OBJ* object = nullptr;
     bool useObjectPivot = false;
-    core::Vec3 offset, impulsion;
+    Gear::Vec3 offset, impulsion;
     i32 shape = 0;
 
     if (const auto stock = methodStock(p); !stock.empty()) {
@@ -52,8 +52,8 @@ i32 addLinearImpulse(ai::Model*, const reflx::MethodParams* p) {
         const bool pivotBool = v->boolField("m_useObjectPivot").value_or(false);
         useObjectPivot = v->i32Field("m_useObjectPivot").value_or(pivotBool ? 1 : 0) != 0;
         shape = v->i32Field("m_shapeId").value_or(0);
-        offset = v->vec3Field("m_offset").value_or(core::Vec3{});
-        impulsion = v->vec3Field("m_impulsion").value_or(core::Vec3{});
+        offset = v->vec3Field("m_offset").value_or(Gear::Vec3{});
+        impulsion = v->vec3Field("m_impulsion").value_or(Gear::Vec3{});
     }
 
     if (!object || !g_physics_Interface) return 0;
@@ -67,7 +67,7 @@ i32 addLinearImpulse(ai::Model*, const reflx::MethodParams* p) {
     physics::Body* body = entity->bodyGet(u32(shape));
     if (!body || body->staticIs()) return 0;
 
-    core::Vec3 point;
+    Gear::Vec3 point;
     if (useObjectPivot) {
         point = object->posGet();
     } else {
@@ -76,9 +76,9 @@ i32 addLinearImpulse(ai::Model*, const reflx::MethodParams* p) {
 
     point = point + offset;
 
-    core::Mat4 frame;
+    Gear::Mat4 frame;
     object->matrixGetM44(&frame);
-    const core::Vec3 impulse = vecInFrame(frame, impulsion);  // 0x100247F0
+    const Gear::Vec3 impulse = vecInFrame(frame, impulsion);  // 0x100247F0
     body->impulseApplyAt(&impulse, &point, true, true, true);
 
     return 1;

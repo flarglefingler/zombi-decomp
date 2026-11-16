@@ -15,7 +15,7 @@ namespace motion {
 namespace {
 
 // 0x478EA0 then SQRTSS: √((x·x + y·y) + z·z)
-f32 norm3(core::Vec3 v) { return std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z); }
+f32 norm3(Gear::Vec3 v) { return std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z); }
 
 }  // namespace
 
@@ -37,7 +37,7 @@ void ContactAnalysis::analyze(PhysicsEntity& entity, f32 dt) {
             found = b.contact(0);
         }
 
-        const core::Vec3 v = b.linearVelocity();  // vt+0x24
+        const Gear::Vec3 v = b.linearVelocity();  // vt+0x24
         current = {current.x + v.x, current.y + v.y, current.z + v.z};
     }
 

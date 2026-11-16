@@ -13,14 +13,14 @@ namespace snd {
 
 // The position a set instance has (+0x3C, 0x5D5CE0): once the filter insert gave it a probe (the instance's flag
 // 0x80000) the probe's perceived point (0x5CF260), else the instance's own
-core::Vec3 System::soundPosition(const Instance& inst, const SetPlay& sp) const {
+Gear::Vec3 System::soundPosition(const Instance& inst, const SetPlay& sp) const {
     return sp.probeListed ? sp.propagation.perceived : inst.params.position;
 }
 
 // 0x5CD8E0: where an object is, or its bone: bone 0xFF the object's position (the transform block's +0x80); another the
 // translation of that bone's world matrix when the object has a skeleton modifier (the first of class 6 that applies,
 // 0x6338D0) that knows the bone (0x635660, 0x6379F0). False, and `out` left as it was, otherwise.
-bool System::objectPoint(OBJRef* ref, u32 bone, core::Vec3& out) const {
+bool System::objectPoint(OBJRef* ref, u32 bone, Gear::Vec3& out) const {
     const obj::GameObject* object = obj::GameObject::resolve(ref);
     if (!object) return false;
     if (bone == 0xFF) {
@@ -37,7 +37,7 @@ bool System::objectPoint(OBJRef* ref, u32 bone, core::Vec3& out) const {
     }
 
     if (!skeleton || skeleton->skeleton().find(bone) == -1) return false;
-    const core::Mat4 g = object->matrix * skeleton->bone(bone);
+    const Gear::Mat4 g = object->matrix * skeleton->bone(bone);
     out = {g.at(0, 3), g.at(1, 3), g.at(2, 3)};
     return true;
 }
@@ -76,7 +76,7 @@ void System::propagationUpdate(f32 dt) {
     probeSources();
 
     // The listener (0x5CD310: its object's position, the environment listener, plus the config's height)
-    core::Vec3 listener = listener_.position;
+    Gear::Vec3 listener = listener_.position;
     listener.z += propagation_.config().listenerHeight;
 
     // The probes that step: those without a leader step themselves, those with one are moved by it

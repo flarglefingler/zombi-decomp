@@ -9,7 +9,7 @@ namespace k3d {
 
 namespace {
 
-using core::Vec3;
+using Gear::Vec3;
 
 // 0x498B10: out = a x b
 Vec3 cross3(const Vec3& a, const Vec3& b) {

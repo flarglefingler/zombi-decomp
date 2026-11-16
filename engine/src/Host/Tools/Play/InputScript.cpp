@@ -52,14 +52,14 @@ void padToken(io::XInputPad& pad, const std::string& token, int lineNo) {
 
     const size_t eq = name.find('=');
     if (eq == std::string::npos)
-        throw core::LoadError(core::format("input script line %d: unknown pad control '%s'", lineNo, token.c_str()));
+        throw Gear::LoadError(Gear::format("input script line %d: unknown pad control '%s'", lineNo, token.c_str()));
     const std::string axis = name.substr(0, eq);
     const char* value = name.c_str() + eq + 1;
     char* end = nullptr;
     const long n = std::strtol(value, &end, 10);
 
     if (end == value || *end || n < -32768 || n > 32767)
-        throw core::LoadError(core::format("input script line %d: bad pad axis '%s'", lineNo, token.c_str()));
+        throw Gear::LoadError(Gear::format("input script line %d: bad pad axis '%s'", lineNo, token.c_str()));
     if ((axis == "lt" || axis == "rt") && n >= 0 && n <= 255) {
         (axis == "lt" ? pad.leftTrigger : pad.rightTrigger) = u8(n);
     } else if (axis == "lx")
@@ -71,7 +71,7 @@ void padToken(io::XInputPad& pad, const std::string& token, int lineNo) {
     else if (axis == "ry")
         pad.thumbRY = i16(n);
     else
-        throw core::LoadError(core::format("input script line %d: bad pad axis '%s'", lineNo, token.c_str()));
+        throw Gear::LoadError(Gear::format("input script line %d: bad pad axis '%s'", lineNo, token.c_str()));
 }
 
 }  // namespace
@@ -96,8 +96,8 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
             char* end = nullptr;
             step.frames = u32(std::strtoul(word.c_str(), &end, 10));
             if (*end)
-                throw core::LoadError(
-                    core::format("input script line %d: '%s' isn't a frame count", lineNo, word.c_str()));
+                throw Gear::LoadError(
+                    Gear::format("input script line %d: '%s' isn't a frame count", lineNo, word.c_str()));
             while (words >> word) {
                 if (word == ".") continue;
                 if (word == "unfocused") {  // the game's window not the active one
@@ -109,8 +109,8 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
                     if (std::sscanf(word.c_str() + 8, "%f,%f", &step.input.pointerX, &step.input.pointerY) != 2 ||
                         !(step.input.pointerX >= 0 && step.input.pointerX <= 1 && step.input.pointerY >= 0 &&
                           step.input.pointerY <= 1))
-                        throw core::LoadError(
-                            core::format("input script line %d: bad pointer '%s'", lineNo, word.c_str()));
+                        throw Gear::LoadError(
+                            Gear::format("input script line %d: bad pointer '%s'", lineNo, word.c_str()));
 
                     continue;
                 }
@@ -122,8 +122,8 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
 
                 if (word.find(',') != std::string::npos) {
                     if (std::sscanf(word.c_str(), "%f,%f", &step.input.mouseX, &step.input.mouseY) != 2)
-                        throw core::LoadError(
-                            core::format("input script line %d: bad mouse '%s'", lineNo, word.c_str()));
+                        throw Gear::LoadError(
+                            Gear::format("input script line %d: bad mouse '%s'", lineNo, word.c_str()));
                     continue;
                 }
 
@@ -145,8 +145,8 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
                     else if (const int vk = virtualKey(key))
                         step.input.vk[size_t(vk)] = true;
                     else
-                        throw core::LoadError(
-                            core::format("input script line %d: unknown key '%s'", lineNo, key.c_str()));
+                        throw Gear::LoadError(
+                            Gear::format("input script line %d: unknown key '%s'", lineNo, key.c_str()));
                 }
             }
 

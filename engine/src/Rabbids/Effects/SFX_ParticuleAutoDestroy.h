@@ -56,7 +56,7 @@ public:
 
     // +0xD4: the projector's direction, which a zone effect sets on its persistent effects before
     // their start (rabbids::Effect_Explosion, 0x1003F3A0)
-    void directionSet(core::Vec3 d) { direction_ = d; }
+    void directionSet(Gear::Vec3 d) { direction_ = d; }
 
     State state() const { return state_; }
 
@@ -86,7 +86,7 @@ private:
         f32 scaleMin = 0.8f;      // +8 m_scaleMin
         f32 scaleMax = 2.0f;      // +0xC m_scaleMax
         f32 zDepth = 10.0f;       // +0x10 m_zDepth
-        core::Vec3 offsetLocal{0, 0, 0.1f};  // +0x14 m_offsetLocal
+        Gear::Vec3 offsetLocal{0, 0, 0.1f};  // +0x14 m_offsetLocal
     } projected_;
     bool m_CanBeDestroyed = true;    // +0x60 m_CanBeDestroyed
     bool m_DestroyAfterLife = true;  // +0x64 m_DestroyAfterLife
@@ -94,7 +94,7 @@ private:
     bool retired_ = false;          // +0x65
     SoundKitPlayer sounds_;      // +0x68
     SoundInstanceList startSound_{{0}, 0};  // +0xC0 (one slot, 0, as the constructor's)
-    core::Vec3 direction_;          // +0xD4: the projector's direction (the start's)
+    Gear::Vec3 direction_;          // +0xD4: the projector's direction (the start's)
     std::vector<MDF*> systems_;  // +0xE0 (their count), +0xF4: the object's PAR modifiers
     f32 timer_ = 0;                 // +0xE4
     i32 projector_ = -1;            // +0xE8: the projector's handle, -1 none

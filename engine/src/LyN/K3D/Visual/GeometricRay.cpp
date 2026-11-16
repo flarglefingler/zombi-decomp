@@ -7,7 +7,7 @@
 
 namespace k3d {
 
-using core::Vec3;
+using Gear::Vec3;
 
 namespace {
 

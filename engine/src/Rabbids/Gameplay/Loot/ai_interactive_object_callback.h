@@ -141,14 +141,14 @@ public:
 
     // 0x10098800 (a body's, every update): both callbacks' bases (+0x228, +0x21C) set, no longer
     // the object's (+0x5AC cleared)
-    void basesSet(core::Vec3 position, core::Vec3 direction) {
+    void basesSet(Gear::Vec3 position, Gear::Vec3 direction) {
         m_enterCallback->baseSet(position, direction);
         m_exitCallback->baseSet(position, direction);
         basesFollow_ = false;
     }
 
     // 0x100986E0 (a corpse's): both callbacks' m_PositionGlobal (+0x114)
-    void pointOffsetSet(core::Vec3 offset) {
+    void pointOffsetSet(Gear::Vec3 offset) {
         m_enterCallback->globalPositionSet(offset);
         m_exitCallback->globalPositionSet(offset);
     }
@@ -183,9 +183,9 @@ private:
         f32 value = 0;          // +0xC m_animationValue (degrees, or metres for 3..5)
         f32 duration = 0;       // +0x10 m_animationDuration
         f32 progress = 0;       // +0x14 m_animationProgress
-        core::Vec3 initSight;   // +0x18 m_initSight
-        core::Vec3 initX;       // +0x24 m_initHorizon
-        core::Vec3 initPosition;  // +0x30 m_initPosition
+        Gear::Vec3 initSight;   // +0x18 m_initSight
+        Gear::Vec3 initX;       // +0x24 m_initHorizon
+        Gear::Vec3 initPosition;  // +0x30 m_initPosition
     };
 
     // rabbids::AI_InteractiveObjectCallback::DialogByMission (0x14)

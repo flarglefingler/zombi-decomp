@@ -56,10 +56,10 @@ public:
 
     // 0x100B0390: the perceived stimulus' position (+0x41C, with +0x462) or else the roaming
     // destination (+0x428, with +0x463); false with neither (`out` untouched)
-    bool pointGet(core::Vec3* out) const;
+    bool pointGet(Gear::Vec3* out) const;
 
     // The roaming destination (+0x428 / +0x463: 0x10096480 sets it, 0x100986D0 clears it)
-    void roamPointSet(core::Vec3 p) {
+    void roamPointSet(Gear::Vec3 p) {
         roamPoint_ = p;
         roamValid_ = true;
     }
@@ -68,13 +68,13 @@ public:
 
     // 0x10258BE0 / 0x10258380: the interest point's wait (+0x465 the flag, +0x44C the time, +0x450
     // the sight)
-    void waitSet(bool on, f32 time, core::Vec3 sight) {
+    void waitSet(bool on, f32 time, Gear::Vec3 sight) {
         waitFlag_ = on;
         waitTime_ = time;
         waitSight_ = sight;
     }
 
-    bool waitGet(core::Vec3* sight, f32* time) const {
+    bool waitGet(Gear::Vec3* sight, f32* time) const {
         *sight = waitSight_;
         *time = waitTime_;
         return waitFlag_;
@@ -121,7 +121,7 @@ public:
     void stimulusEntitySet(const Entity* e, u32 type);
 
     // The selection's end (0x102955A0): the stimulus' position, heard (+0x462), type, priority
-    void stimulusSet(core::Vec3 position, u32 type, i32 priority);
+    void stimulusSet(Gear::Vec3 position, u32 type, i32 priority);
 
     // 0x10258600: a clear line from 1 m above the feet to 1 m above the target's, within the half
     // angle of the look (not tested at π)
@@ -185,8 +185,8 @@ protected:
     Slot slots_[4];                 // +0x3E0
     OBJRef* attacker_ = nullptr;        // +0x410
     OBJRef* stimulusEntity_ = nullptr;  // +0x414
-    core::Vec3 stimulusPos_;        // +0x41C
-    core::Vec3 roamPoint_;          // +0x428
+    Gear::Vec3 stimulusPos_;        // +0x41C
+    Gear::Vec3 roamPoint_;          // +0x428
     u32 perceived_ = 0;             // +0x434
     i32 priority_ = 0;              // +0x438
 
@@ -199,7 +199,7 @@ protected:
 
     std::vector<Ignore> ignore_;
     f32 waitTime_ = 0;              // +0x44C
-    core::Vec3 waitSight_;          // +0x450
+    Gear::Vec3 waitSight_;          // +0x450
     f32 recheck_ = 0;               // +0x45C
     bool hasMemory_ = false;        // +0x460
     bool detectAllPending_ = false; // +0x461

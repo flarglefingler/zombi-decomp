@@ -37,7 +37,7 @@ Player* gamePlayer(Entity* owner) {
 // map's page 0 (+0x250, +8 + page × 8) and the map has the device (+0x6C, vt+0x18). [I] The
 // player manager stands in for the input map (docs/deviations.md T10): its keys' stick, as the
 // player's controller read it this frame
-bool stickRead(Entity* owner, core::Vec3& stick) {
+bool stickRead(Entity* owner, Gear::Vec3& stick) {
     const GameManager* gm = GameManager::instance();
     if (gm && !gm->stickRead()) return false;
     Entity* p = owner ? owner->playableGet() : nullptr;
@@ -81,7 +81,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         Entity* pa = owner_->playableGet();
         if (!pa) return;  // (the DLL calls through a null playable actor)
         const f32 ratio = pa->speed() / pa->maxSpeed();
-        core::Vec3 stick{};
+        Gear::Vec3 stick{};
         stickRead(owner_, stick);
         Crosshair* c = hud->crosshair();
         if (static_cast<PlayableActor*>(pa)->behaviours().isRunning(0x2D)) {  // 0x1025DA10
@@ -182,7 +182,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         // ratio fell by more than 0.01 with the stick under 0.1
         const f32 k = g_AIFunctionTable->MTH_FloatCurve(m_Crosshair_Dispersion_SpeedBlendUp, ratio);  // 0x10011490
         const f32 d = ratio - crosshairRatio_;
-        core::Vec3 stick{};
+        Gear::Vec3 stick{};
         const bool read = stickRead(owner_, stick);
         const bool still =
             -0.01f > d && read && 0.1f > std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z);

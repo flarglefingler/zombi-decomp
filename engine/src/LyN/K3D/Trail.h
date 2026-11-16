@@ -31,7 +31,7 @@ struct TrailDef {
 TrailDef parseTrail(const res::Resource& resource);
 
 struct TrailEdge {
-    core::Vec3 first, second;
+    Gear::Vec3 first, second;
 };
 
 struct TrailItem;
@@ -44,14 +44,14 @@ public:
     void stateChange(u32 flags) override;
     void renderChanged(bool) override { stateChange(1); }
     void renderUpdate(f32 dt) override;
-    void setViewBackward(core::Vec3 axis) { viewBackward_ = axis; }
+    void setViewBackward(Gear::Vec3 axis) { viewBackward_ = axis; }
     bool registered() const { return registered_; }
     TrailItem item() const;
     const TrailDef& def() const { return *def_; }
 
     // Ordered from oldest to newest. Repeated positions and their degenerate quads are retained,
     // as in the XMen ring and buffer builder (0x543F40 / 0x53B300).
-    const std::vector<core::Vec3>& points() const { return points_; }
+    const std::vector<Gear::Vec3>& points() const { return points_; }
     const std::vector<f32>& alpha() const { return alpha_; }
 
     // 0x53B300: four refined edge pairs per history entry, in oldest-to-newest order.
@@ -60,12 +60,12 @@ public:
 
 private:
     std::shared_ptr<const TrailDef> def_;
-    std::vector<core::Vec3> points_;
+    std::vector<Gear::Vec3> points_;
     std::vector<TrailEdge> edges_;
     std::vector<f32> alpha_;
     SectorList sectors_;
     f32 clock_ = 0;
-    core::Vec3 viewBackward_{};
+    Gear::Vec3 viewBackward_{};
     bool registered_ = false;
 };
 

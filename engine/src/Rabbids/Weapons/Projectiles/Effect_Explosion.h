@@ -105,7 +105,7 @@ private:
 
     // rabbids::SfxZonePersistante (0x18 bytes)
     struct Persistant {
-        core::Vec3 offset;          // m_Offset
+        Gear::Vec3 offset;          // m_Offset
         bool oriented = false;      // m_OrientionZObject
         u32 sfx = 0;                // m_Sfx
     };
@@ -133,7 +133,7 @@ private:
     f32 waitElapsed_ = 0;           // +0x21C
     OBJRef* falling_ = nullptr;  // +0x268
     OBJRef* glass_ = nullptr;    // +0x26C
-    core::Vec3 fallTo_, fallDelta_, fallFrom_; // +0x270, +0x27C, +0x288
+    Gear::Vec3 fallTo_, fallDelta_, fallFrom_; // +0x270, +0x27C, +0x288
     std::vector<OBJ*> copies_;   // +0x22C: the persistent effects' copies
     bool matAnim_ = false;          // +0x238
     f32 endTime_ = 0;               // +0x23C
@@ -143,7 +143,7 @@ private:
     f32 deployTime_ = 0;            // +0x250
     bool onWater_ = false;          // +0x254
     bool shakePending_ = true;      // +0x255
-    core::Vec3 waterSurface_;       // +0x258
+    Gear::Vec3 waterSurface_;       // +0x258
 };
 
 }  // namespace rabbids

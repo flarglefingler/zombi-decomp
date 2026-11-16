@@ -126,7 +126,7 @@ void C4_Wall::stateApply(bool exploded) {
     if (!exploded && !charge()) {
         if (OBJ* model = g_ai_EngineInterface->objectGet(chargeTemplate_)) {
             OBJ* c = ai.OBJ_Duplicate(model);
-            core::Mat4 matrix;
+            Gear::Mat4 matrix;
             object->matrixGetM44(&matrix);
             c->matrixSetM44(&matrix);
             charge_ = ai.OBJ_ObjRefGet(c);
@@ -166,7 +166,7 @@ void C4_Wall::update(f32 dt) {
     if (countdown_ <= 0) {
         if (OBJ* model = g_ai_EngineInterface->objectGet(explosionTemplate_)) {
             OBJ* copy = g_AIFunctionTable->OBJ_Duplicate(model);
-            core::Mat4 matrix;
+            Gear::Mat4 matrix;
             object->matrixGetM44(&matrix);
             copy->matrixSetM44(&matrix);
             if (Effect_Zone* effect = instanceOf<Effect_Zone>(copy)) {

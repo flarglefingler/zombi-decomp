@@ -24,17 +24,17 @@ std::vector<RawTag> readTags(std::span<const u8> data) {
     std::vector<RawTag> out;
     size_t pos = 0;
     while (pos + 2 <= data.size()) {
-        const u16 h = core::readU16(data.data() + pos);
+        const u16 h = Gear::readU16(data.data() + pos);
         pos += 2;
         const u16 code = h >> 6;
         size_t length = h & 0x3F;
         if (length == 0x3F) {
-            if (pos + 4 > data.size()) throw core::LoadError("fire: tag header past the end");
-            length = core::readU32(data.data() + pos);
+            if (pos + 4 > data.size()) throw Gear::LoadError("fire: tag header past the end");
+            length = Gear::readU32(data.data() + pos);
             pos += 4;
         }
 
-        if (pos + length > data.size()) throw core::LoadError(core::format("fire: tag %u past the end", code));
+        if (pos + length > data.size()) throw Gear::LoadError(Gear::format("fire: tag %u past the end", code));
         out.push_back({code, data.subspan(pos, length)});
         pos += length;
         if (code == 0) break;
@@ -68,7 +68,7 @@ Movie::Movie(std::vector<u8> swf) : swf_(std::move(swf)) {
     const bool uef = d.size() >= 8 && d[0] == 'U' && d[1] == 'E' && d[2] == 'F';
     const bool fws = d.size() >= 8 && d[0] == 'F' && d[1] == 'W' && d[2] == 'S';
 
-    if (!uef && !fws) throw core::LoadError("fire: not a FIRe movie (no UEF)");
+    if (!uef && !fws) throw Gear::LoadError("fire: not a FIRe movie (no UEF)");
     version_ = d[3];
     TagReader r(d, 8);
     {

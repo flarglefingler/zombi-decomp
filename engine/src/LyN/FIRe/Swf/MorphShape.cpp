@@ -36,7 +36,7 @@ MorphFillStyle readMorphFill(TagReader& r) {
         f.endMatrix = readMatrix(bits);
         r.seek(bits.bytePos());
     } else {
-        throw core::LoadError(core::format("fire: morph fill style type %#x", f.type));
+        throw Gear::LoadError(Gear::format("fire: morph fill style type %#x", f.type));
     }
 
     return f;
@@ -62,7 +62,7 @@ void readEdges(std::span<const u8> payload, size_t pos, std::vector<Edge>& out, 
             if (flags & 0x02) fill0 = bits.ub(fillBits);
             if (flags & 0x04) fill1 = bits.ub(fillBits);
             if (flags & 0x08) line = bits.ub(lineBits);
-            if (flags & 0x10) throw core::LoadError("fire: a morph shape's records bring new styles");
+            if (flags & 0x10) throw Gear::LoadError("fire: a morph shape's records bring new styles");
 
             continue;
         }
@@ -132,7 +132,7 @@ void asCurve(Edge& e) {
 }  // namespace
 
 MorphShape parseMorphShape(u16 tagCode, std::span<const u8> payload) {
-    if (tagCode != 46) throw core::LoadError(core::format("fire: morph shape tag %u isn't read", tagCode));
+    if (tagCode != 46) throw Gear::LoadError(Gear::format("fire: morph shape tag %u isn't read", tagCode));
     MorphShape m;
     TagReader r(payload);
     m.id = r.u16_();
@@ -164,7 +164,7 @@ MorphShape parseMorphShape(u16 tagCode, std::span<const u8> payload) {
     readEdges(payload, r.pos(), m.startEdges, true);
     if (endEdges < payload.size()) readEdges(payload, endEdges, m.endEdges, false);
     if (m.endEdges.size() != m.startEdges.size())
-        throw core::LoadError(core::format("fire: morph shape %u has %zu start edges and %zu end edges", m.id,
+        throw Gear::LoadError(Gear::format("fire: morph shape %u has %zu start edges and %zu end edges", m.id,
                                            m.startEdges.size(), m.endEdges.size()));
 
     return m;

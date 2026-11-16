@@ -44,7 +44,7 @@ i64 IO_KeyboardKeyPressed(i64 virtualKey);  // 0x6BDD80 -> 0xBB6F20
 
 // A mask of 8: the wheel moved up this frame; 16: down (0x45F0F0); the others the buttons.
 i64 IO_MouseButtonPressed(i64 buttonMask);  // 0x6BE0A0 -> 0x45F0F0
-void IO_MouseMove(core::Vec3* move);         // 0x6BE180 -> 0x45EA20
+void IO_MouseMove(Gear::Vec3* move);         // 0x6BE180 -> 0x45EA20
 
 // The edges: held this frame and not the last (just pressed), or the other way round (just
 // released). The exe asks its input device (the keyboard's 0xBB6xxx, the mouse's 0x45EF90 /

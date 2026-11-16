@@ -101,11 +101,11 @@ const Player* livePlayer() {
 // record's kind (bits 1-2) on the entity's puppet's object (vt+0x94(0)), else on the entity's,
 // its body of the record's part (bits 3+, physics::Interface vt+0x2C -> vt+0x28), that body's
 // position (vt+0x84), plus the record's position; the record's position alone without one
-core::Vec3 bodyPartPosition(const Entity& entity, const DamageInfoBodyPart& part) {
+Gear::Vec3 bodyPartPosition(const Entity& entity, const DamageInfoBodyPart& part) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     Puppet* p0 = entity.puppet() ? entity.puppet()->puppetOfKind(0) : nullptr;
     OBJ* o = p0 ? p0->object : entity.object;
-    core::Vec3 p{};
+    Gear::Vec3 p{};
     MDF* motion = o ? ai.OBJ_MDFGet(o, 0x44, part.kind()) : nullptr;
     physics::Entity* e = motion ? g_physics_Interface->entityGet(motion) : nullptr;
     physics::Body* body = e ? e->bodyGet(u32(part.part())) : nullptr;
@@ -123,7 +123,7 @@ std::vector<Weapon_Entity::Stimulus>& stimuliEmitted() {
 // 0x10295490 (from 0x10055ED6): a stimulus posted to the interest manager at the weapon object's
 // position: its timer as the life, its radius, its pathfinding radius, its priority, following
 // (1) no emitter, its type, for everyone; also logged for the tools
-void stimulusEmit(core::Vec3 position, const Weapon_Entity::Stimulus& s) {
+void stimulusEmit(Gear::Vec3 position, const Weapon_Entity::Stimulus& s) {
     Weapon_Entity::Stimulus e = s;
     e.position = position;
     stimuliEmitted().push_back(e);
@@ -200,7 +200,7 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     m_Dispersion_Factor = t.f("m_Dispersion_Factor");
     m_Dispersion_Factor_WithPerk = t.f("m_Dispersion_Factor_WithPerk");
     for (size_t i = 0, n = values.arraySize("m_Dispersion_Offset"); i < n; i++)
-        m_Dispersion_Offset.push_back(values.vec3Element("m_Dispersion_Offset", i).value_or(core::Vec3{}));
+        m_Dispersion_Offset.push_back(values.vec3Element("m_Dispersion_Offset", i).value_or(Gear::Vec3{}));
     m_Crosshair_RatioScreenPosition_X = t.f("m_Crosshair_RatioScreenPosition_X");
 
     crosshairY_ = t.f("m_Crosshair_RatioScreenPosition_Y");
@@ -536,7 +536,7 @@ void Weapon_Entity::chargingUpdate(f32 dt) {
         machine_.post(kShooting);
 }
 
-void Weapon_Entity::shoot(i32 index, core::Vec3 pos, core::Vec3 dir) {
+void Weapon_Entity::shoot(i32 index, Gear::Vec3 pos, Gear::Vec3 dir) {
     // 0x10051190
     attack_ = &attack(index);  // vt+0x110
     attackIndex_ = index;
@@ -561,7 +561,7 @@ void Weapon_Entity::matrixUpdate() {
     puppetMatrixGet(matrix_);
 }
 
-void Weapon_Entity::puppetMatrixGet(core::Mat4& m) const {
+void Weapon_Entity::puppetMatrixGet(Gear::Mat4& m) const {
     // 0x1005ED50: without a skeleton, its object's matrix; with one and its type's bone (+0x360's),
     // that bone's world matrix (0x10273E30: SKL_GlobalGet, or the object's matrix without the bone)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -583,9 +583,9 @@ OBJ* Weapon_Entity::effectTemplate() const {
 
 void Weapon_Entity::pafRecordsFrom(const WeaponHits& hits) {
     // 0x100508F0: the records emptied (room for 12 at least), the weapon object's position
-    const core::Vec3 here = object->posGet();
+    const Gear::Vec3 here = object->posGet();
     pafRecords_.clear();
-    auto distance = [&](core::Vec3 p) {
+    auto distance = [&](Gear::Vec3 p) {
         const f32 dx = here.x - p.x, dy = here.y - p.y, dz = here.z - p.z;
         return std::sqrt(dx * dx + dy * dy + dz * dz);
     };
@@ -770,16 +770,16 @@ bool Weapon_Entity::pafSend(const WeaponPafRecord& record) {
     // entity object's sight when every component is within 1e-3
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const core::Vec3 from = shotPos_, to = record.position;
+    const Gear::Vec3 from = shotPos_, to = record.position;
     const bool close =
         (to.y - from.y) * (to.y - from.y) + (to.x - from.x) * (to.x - from.x) + (to.z - from.z) * (to.z - from.z) <=
         1.0f;
-    core::Vec3 s;
+    Gear::Vec3 s;
 
     if (close) {
         s = {aim_.m[12], aim_.m[13], aim_.m[14]};
     } else {
-        core::Mat4 m = core::Mat4::identity();  // ([I] the DLL's local is left unset without the bone)
+        Gear::Mat4 m = Gear::Mat4::identity();  // ([I] the DLL's local is left unset without the bone)
         if (puppet_) puppetMatrixGet(m);
         s = {m.m[12], m.m[13], m.m[14]};
     }
@@ -802,7 +802,7 @@ bool Weapon_Entity::pafSend(const WeaponPafRecord& record) {
         tpl->posSet(&s);
         OBJ* b = ai.OBJ_DuplicatePosSet(tpl, &s);
         if (b) {
-            const core::Vec3 sight = object->sightGet(), banking = object->bankingGet();
+            const Gear::Vec3 sight = object->sightGet(), banking = object->bankingGet();
             b->sightBankingSet(&sight, &banking);
             Projectile_Base* bullet = instanceOf<Projectile_Base>(b);  // 0x1003B4F0
             ai.OBJ_ControlApplySet(b, 1);
@@ -944,11 +944,11 @@ void Weapon_Entity::continuousSound(bool start) {
     }
 }
 
-void Weapon_Entity::critical(core::Vec3 pos, f32* bonus) const {
+void Weapon_Entity::critical(Gear::Vec3 pos, f32* bonus) const {
     // 0x10053AA0
     if (!m_HeadShot_Proba) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const core::Vec3 o{aim_.m[12], aim_.m[13], aim_.m[14]};
+    const Gear::Vec3 o{aim_.m[12], aim_.m[13], aim_.m[14]};
     const f32 dx = pos.x - o.x, dy = pos.y - o.y, dz = pos.z - o.z;
     const f32 d = std::sqrt(dx * dx + dy * dy + dz * dz);
     const f32 percent = ai.MTH_FloatCurve(m_HeadShot_Proba, d);

@@ -26,7 +26,7 @@ u64 NavMeshManager::load(res::Reader& r) {
         byIndex_[m->index()] = std::move(m);
 
         return id;
-    } catch (const core::LoadError& e) {
+    } catch (const Gear::LoadError& e) {
         LOG_WARN("Pilot: %s", e.what());
         return ~u64(0);
     }

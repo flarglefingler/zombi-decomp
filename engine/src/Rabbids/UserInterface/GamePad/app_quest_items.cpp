@@ -206,7 +206,7 @@ void APPQuestItems::savedAdd(i32 type, i32 count) {
     itemEventSend(1, i, type, entries_[size_t(i)].count);  // 0x10211890
 }
 
-void APPQuestItems::missionItemsLost(core::Vec3 position, bool keep) {
+void APPQuestItems::missionItemsLost(Gear::Vec3 position, bool keep) {
     // 0x10210D20
     Universe* universe = Universe::instance();
     if (!universe || !universe->saves().missionItemsLose(position, keep)) return;  // 0x101BD2C0
@@ -227,9 +227,9 @@ void APPQuestItems::lostBagsSpawn() {
     PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
     for (const SaveManager::QuestItemLost& r : universe->saves().lostItemsOfMap(map)) {  // 0x101BB610
         // DAT_1035C0E8: (0, 0, 1); the throw from 1 m above, along it times −0.75 (0x1033E27C)
-        const core::Vec3 up{0.0f, 0.0f, 1.0f};
-        const core::Vec3 from{up.x + r.position.x, up.y + r.position.y, up.z + r.position.z};
-        const core::Vec3 along{up.x * -0.75f, up.y * -0.75f, up.z * -0.75f};
+        const Gear::Vec3 up{0.0f, 0.0f, 1.0f};
+        const Gear::Vec3 from{up.x + r.position.x, up.y + r.position.y, up.z + r.position.z};
+        const Gear::Vec3 along{up.x * -0.75f, up.y * -0.75f, up.z * -0.75f};
         OBJ* bag = actor ? actor->itemThrow(from, along, 0x204, 1, i32(r.id)) : nullptr;  // 0x100DECD0
 
         if (!bag) continue;

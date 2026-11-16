@@ -47,7 +47,7 @@ void PlayerManager::readPadActions(f32 dt) {
         doubleChanged[i] = d.justPressed && d.active;
     }
 
-    core::Vec3 left{}, right{};
+    Gear::Vec3 left{}, right{};
     io->padStick(&left, pad, 0);
     io->padStick(&right, pad, 1);
     for (size_t group = 0; group < 28 && group < padXbox360_.size(); group++) {

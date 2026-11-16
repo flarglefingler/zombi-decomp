@@ -24,7 +24,7 @@ struct ReflectionFiles::File {
 
 ReflectionFiles::ReflectionFiles(const big::Library& library, u32 reflxKey, std::string_view className) {
     auto bytes = library.read(reflxKey);
-    if (!bytes) throw core::LoadError(core::format("reflection %08X: not in the archives", reflxKey));
+    if (!bytes) throw Gear::LoadError(Gear::format("reflection %08X: not in the archives", reflxKey));
     instance_ = std::make_unique<File>(res::Resource(std::move(*bytes)));
     std::string defaultsName(className);
     for (size_t p; (p = defaultsName.find("::")) != std::string::npos;) defaultsName.replace(p, 2, "_");
@@ -33,7 +33,7 @@ ReflectionFiles::ReflectionFiles(const big::Library& library, u32 reflxKey, std:
         if (auto d = library.read(key)) {
             try {
                 defaults_ = std::make_unique<File>(res::Resource(std::move(*d)));
-            } catch (const core::LoadError& e) {
+            } catch (const Gear::LoadError& e) {
                 LOG_WARN("reflection: %s: %s", defaultsName.c_str(), e.what());
             }
         }
@@ -48,7 +48,7 @@ ReflectionFiles::ReflectionFiles(const big::Library& library, std::string_view c
     defaultsName += ".rflxi";
     const u32 key = library.keyByName(defaultsName);
     auto bytes = key ? library.read(key) : std::nullopt;
-    if (!bytes) throw core::LoadError(core::format("reflection: no %s", defaultsName.c_str()));
+    if (!bytes) throw Gear::LoadError(Gear::format("reflection: no %s", defaultsName.c_str()));
     instance_ = std::make_unique<File>(res::Resource(std::move(*bytes)));
 }
 

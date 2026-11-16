@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <vector>
 
-namespace core {
+namespace Gear {
 
 const DebugTraces& debugTraces() {
     static const DebugTraces traces = [] {
@@ -47,4 +47,4 @@ void log(LogLevel level, const char* fmt, ...) {
     std::fputc('\n', stderr);
 }
 
-}  // namespace core
+}  // namespace Gear

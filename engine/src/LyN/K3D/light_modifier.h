@@ -83,7 +83,7 @@ private:
     u32 flags_ = 0;                      // +0xD4 (the light's +0xA4)
     f32 multiplier_ = 0;                 // +0xE0 (the light's +0xB0)
     bool inactive_ = false;              // modifier flag 0x1000 (0x759340)
-    core::Mat4 matrix_;                  // the item's matrix (the light's +0x20, 0x50A4D0)
+    Gear::Mat4 matrix_;                  // the item's matrix (the light's +0x20, 0x50A4D0)
     bool registered_ = false;            // registered with the visibility manager (the item's +0x78)
     SectorList sectors_;                 // the sectors it's registered in
 };

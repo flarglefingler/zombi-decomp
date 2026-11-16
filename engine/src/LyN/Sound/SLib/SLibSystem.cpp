@@ -97,8 +97,8 @@ Config parseConfig(const std::string& text) {
             c.filterResonanceFactor = std::clamp(hundredths, 0.7f, 10.0f);
         else
             for (u32 l = 0; l < 3; ++l) {
-                if (key == core::format("SND_FadeInCurve[Pauselevel%u]", l)) c.pauseFadeIn[l] = u32(v);
-                if (key == core::format("SND_FadeOutCurve[Pauselevel%u]", l)) c.pauseFadeOut[l] = u32(v);
+                if (key == Gear::format("SND_FadeInCurve[Pauselevel%u]", l)) c.pauseFadeIn[l] = u32(v);
+                if (key == Gear::format("SND_FadeOutCurve[Pauselevel%u]", l)) c.pauseFadeOut[l] = u32(v);
             }
     }
 
@@ -173,7 +173,7 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
 
     try {
         auto bytes = lib_.read(config_.sceneMix);
-        if (!bytes) throw core::LoadError("not in any archive");
+        if (!bytes) throw Gear::LoadError("not in any archive");
         sceneMix_ = parseSceneMix(res::Resource(std::move(*bytes)));
     } catch (const std::exception& e) {
         LOG_WARN("scene mix %08X: %s; buses at 0 mB", config_.sceneMix, e.what());
@@ -181,7 +181,7 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
 
     try {
         auto bytes = lib_.read(config_.variables);
-        if (!bytes) throw core::LoadError("not in any archive");
+        if (!bytes) throw Gear::LoadError("not in any archive");
         variables_ = parseSwitchVariables(res::Resource(std::move(*bytes)));
     } catch (const std::exception& e) {
         LOG_WARN("switch variables %08X: %s; switches read 0", config_.variables, e.what());
@@ -189,7 +189,7 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
 
     try {
         auto bytes = lib_.read(config_.categories);
-        if (!bytes) throw core::LoadError("not in any archive");
+        if (!bytes) throw Gear::LoadError("not in any archive");
         categories_ = parseCategories(res::Resource(std::move(*bytes)));
     } catch (const std::exception& e) {
         LOG_WARN("categories %08X: %s; playing limits unavailable", config_.categories, e.what());
@@ -209,7 +209,7 @@ std::shared_ptr<const T> System::cached(std::unordered_map<u32, std::shared_ptr<
     if (failed_.count(key)) return nullptr;
     try {
         auto bytes = lib_.read(key);
-        if (!bytes) throw core::LoadError("not in any archive");
+        if (!bytes) throw Gear::LoadError("not in any archive");
         auto value = std::make_shared<const T>(parse(res::Resource(std::move(*bytes))));
         cache.emplace(key, value);
 
@@ -271,7 +271,7 @@ const WaveFormat* System::waveFormat(u32 key) {
 
 // The engine's shared table and its one cursor (DAT_00DB9360, DAT_00DBB360), as every SLib draw reads
 // them (random_draws.h)
-f32 System::random() { return core::randomTable().next(); }
+f32 System::random() { return Gear::randomTable().next(); }
 
 System::Instance* System::find(InstanceId id) {
     if (!id) return nullptr;
@@ -347,7 +347,7 @@ void System::addChild(Instance& inst, u32 key, u32 type, int depth) {
             if (m->mode == MultiPlayer::kRandom) {
                 // 0x5DAED0 -> 0x5EB790 -> 0x5EB6F0: the chances are the file's u16 totals, one draw (history
                 // depth 0 in every shipped file; the history modes of 0x5EB790 are not built, B)
-                const int i = multiPlayerPick(m->chances, core::randomTable());
+                const int i = multiPlayerPick(m->chances, Gear::randomTable());
                 if (i >= 0 && size_t(i) < m->children.size())
                     addChild(inst, m->children[i].key, m->children[i].type, depth + 1);
             } else if (m->mode == MultiPlayer::kSwitch) {
@@ -434,7 +434,7 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
 
     // Start delay (0x5C9510): f_Delay +- f_DeltaDelay, at least 0.
     f32 delay = 0;
-    if (withDelay) delay = startDelayDraw(fd, core::randomTable());
+    if (withDelay) delay = startDelayDraw(fd, Gear::randomTable());
     Track t;
     t.slot = slot;
     t.waveKey = waveKey;
@@ -657,7 +657,7 @@ void System::startSet(SetPlay& sp) {
         return;
     }
 
-    sp.volume = volumeDraw(s, core::randomTable());
+    sp.volume = volumeDraw(s, Gear::randomTable());
     Cursor& c = cursor(s, sp.key);
     auto chance = [&](u32 i) { return i < s.fileDescs.size() ? s.fileDescs[i].chance : 0.0f; };
     switch (s.playMode) {
@@ -672,11 +672,11 @@ void System::startSet(SetPlay& sp) {
             if (slot >= s.fileCount) break;  // 0x5CA2F0 finds no file past the count (the draw found none)
             startTrack(sp, slot, true);
             if (s.modeFlags & 6) c.weights[c.current] = 0;
-            i32 next = weightedDraw(c.weights, 0, s.fileCount, core::randomTable());
+            i32 next = weightedDraw(c.weights, 0, s.fileCount, Gear::randomTable());
             if (next == -1) {
                 for (u32 i = 0; i < s.fileCount; i++) c.weights[i] = chance(i);
                 if (s.modeFlags & 6) c.weights[c.current] = 0;
-                next = weightedDraw(c.weights, 0, s.fileCount, core::randomTable());
+                next = weightedDraw(c.weights, 0, s.fileCount, Gear::randomTable());
             }
 
             if (s.modeFlags & 2) c.weights[c.current] = chance(c.current);
@@ -738,7 +738,7 @@ void System::createSet(Instance& inst, SetPlay& sp) {
     Cursor& c = cursor(s, sp.key);
     if (c.drawsCurrent) {
         c.drawsCurrent = false;  // 0x5C9260 clears the top bit (flags &= 0x7FFFFFFF)
-        if (s.playMode == 1) c.current = u32(weightedDraw(c.weights, 0, s.fileCount, core::randomTable()));
+        if (s.playMode == 1) c.current = u32(weightedDraw(c.weights, 0, s.fileCount, Gear::randomTable()));
     }
 
     sp.sourceChannels = 1;  // +0x124: the first file with a wave's channels, else 1 (and 48 kHz)
@@ -1242,7 +1242,7 @@ std::optional<f32> System::playPosition(InstanceId id) const {
     return 0.0f;
 }
 
-std::optional<core::Vec3> System::positionOf(InstanceId id) const {
+std::optional<Gear::Vec3> System::positionOf(InstanceId id) const {
     const Instance* inst = find(id);
     if (!inst || !inst->params.positioned) return std::nullopt;
     return inst->params.position;
@@ -1260,7 +1260,7 @@ Owner System::owner(InstanceId id) const {
     return inst ? inst->params.owner : 0;
 }
 
-void System::setPosition(InstanceId id, core::Vec3 position) {
+void System::setPosition(InstanceId id, Gear::Vec3 position) {
     Instance* inst = find(id);
     if (!inst) return;
 
@@ -1274,7 +1274,7 @@ void System::setPosition(InstanceId id, core::Vec3 position) {
     inst->params.position = position;
 }
 
-void System::followPosition(InstanceId id, core::Vec3 position) {
+void System::followPosition(InstanceId id, Gear::Vec3 position) {
     if (Instance* inst = find(id)) inst->params.position = position;
 }
 
@@ -1368,9 +1368,9 @@ Millibel System::fade(const Instance& inst, const SetPlay& sp) const {
 // listener, 3..18 instance parameter 0..15 (+0xDC), 0x13..0x32 global parameter 0..31.
 f32 System::userSource(const Instance& inst, const SetPlay& sp, const UserState& u) const {
     const u32 source = u.in->userSource();
-    if (source == 2) return core::length(sp.velocity);
+    if (source == 2) return Gear::length(sp.velocity);
     if (source == 0x33)
-        return inst.params.positioned ? core::length(soundPosition(inst, sp) - listener_.position) : 0.0f;
+        return inst.params.positioned ? Gear::length(soundPosition(inst, sp) - listener_.position) : 0.0f;
     if (source - 3 < 16) return inst.instanceParams[source - 3];
     if (source - 0x13 < 32) return gameParams_[source - 0x13];
 
@@ -1565,7 +1565,7 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
 // 0x5F6C10 (random_draws.cpp): the last draw belongs to the resource, not to a playing voice
 f32 System::resourcePitchDraw(const Insert& in) {
     f32& last = pitchLast_.try_emplace(&in, 1.0f).first->second;  // 0x5F6AD0
-    const f32 value = pitchDraw(in, last, core::randomTable());
+    const f32 value = pitchDraw(in, last, Gear::randomTable());
     last = value;
     return in.pitchRatio * value;
 }
@@ -1580,18 +1580,18 @@ void System::applyDoppler(Instance& inst, SetPlay& sp, const Insert& in) {
     // The exe takes the instance's +0x3C as the source whatever it is; an instance without a position (a sound of
     // the menus) is [I] taken to have none to move relative to
     if (!inst.params.positioned) return;
-    const core::Vec3 d = soundPosition(inst, sp) - listener_.position;
-    const f32 length = core::length(d);
+    const Gear::Vec3 d = soundPosition(inst, sp) - listener_.position;
+    const f32 length = Gear::length(d);
     f32 factor = 1.0f;
     f32 speed = 0.0f;
 
     if (length >= 1e-5f) {
-        const core::Vec3 rel = micVelocity_ - sp.velocity;
-        const f32 along = core::dot(rel, d);
-        speed = core::length(rel);
+        const Gear::Vec3 rel = micVelocity_ - sp.velocity;
+        const f32 along = Gear::dot(rel, d);
+        speed = Gear::length(rel);
         if (along < 0.0f) speed = -speed;
         if (!in.dopplerCurve) {
-            const f32 denominator = length * 300.0f - core::dot(micVelocity_, d);
+            const f32 denominator = length * 300.0f - Gear::dot(micVelocity_, d);
             const f32 ratio = denominator != 0.0f ? along / denominator : 1.0f;
             factor = in.dopplerFactor * ratio * config_.doppler + 1.0f;
             if (factor < in.dopplerMin) factor = in.dopplerMin;
@@ -1616,14 +1616,14 @@ void System::applyDoppler(Instance& inst, SetPlay& sp, const Insert& in) {
 void System::applyCone(Instance& inst, SetPlay& sp, const Insert& in) {
     if (!inst.params.positioned) return;  // [I] as applyDoppler
     const auto& axes = inst.params.axes;
-    const core::Vec3 o{in.coneOrientation[0], in.coneOrientation[1], in.coneOrientation[2]};
-    core::Vec3 axis = axes[0] * o.x + axes[1] * o.y + axes[2] * o.z;
-    const f32 axisLength = core::length(axis);
+    const Gear::Vec3 o{in.coneOrientation[0], in.coneOrientation[1], in.coneOrientation[2]};
+    Gear::Vec3 axis = axes[0] * o.x + axes[1] * o.y + axes[2] * o.z;
+    const f32 axisLength = Gear::length(axis);
 
-    axis = axisLength != 0.0f ? axis * (1.0f / axisLength) : core::Vec3{};
-    const core::Vec3 toMicro = listener_.position - soundPosition(inst, sp);
-    const f32 length = core::length(toMicro);
-    const f32 cosine = length > 1e-7f ? core::dot(axis, toMicro * (1.0f / length)) : 1.0f;
+    axis = axisLength != 0.0f ? axis * (1.0f / axisLength) : Gear::Vec3{};
+    const Gear::Vec3 toMicro = listener_.position - soundPosition(inst, sp);
+    const f32 length = Gear::length(toMicro);
+    const f32 cosine = length > 1e-7f ? Gear::dot(axis, toMicro * (1.0f / length)) : 1.0f;
     const auto volumeCurve = in.coneVolumeCurve ? curve(in.coneVolumeCurve) : nullptr;
     const auto filterCurve = in.coneFilterCurve ? curve(in.coneFilterCurve) : nullptr;
     auto atMb = [](const k3d::Curve& c, f32 x) { return roundAway(c.evaluate(x) * 100.0f); };
@@ -1791,7 +1791,7 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
     if (mix.nearFar) {
         // 0x5DBB80, called by 0x5DBF40 before its final weight: the loudest micro's
         // linear near/far distance ramp, converted to mB. There is one FPS micro here.
-        const f32 distance = core::length(listener_.position - inst.params.position);
+        const f32 distance = Gear::length(listener_.position - inst.params.position);
         if (distance > mix.near)
             volume += distance < mix.far ? linearToMb((mix.far - distance) / (mix.far - mix.near)) : kSilence;
     }
@@ -1873,7 +1873,7 @@ Millibel System::setBusLevel(u32 group, u32 setKey) const {
 void System::applyGains(Instance& inst) {
     for (SetPlay& sp : inst.sets) {
         // +0x3C: the probe's perceived point once it has one (0x5D5CE0)
-        const core::Vec3 where = soundPosition(inst, sp);
+        const Gear::Vec3 where = soundPosition(inst, sp);
         const Insert* v3 = sp.set ? sp.set->insert(Insert::kVolume3d) : nullptr;
         const Insert* panInsert = sp.set ? sp.set->insert(Insert::kPan) : nullptr;
         const Insert* filter = sp.set ? sp.set->insert(Insert::kFilter) : nullptr;
@@ -1894,7 +1894,7 @@ void System::applyGains(Instance& inst) {
                 const auto c = curve(send.curveKey);
                 if (!c) return send.level;
                 // 0x5C9F10 / 0x5E10A0: loudest micro's distance curve, in dB.
-                const f32 distance = core::length(where - listener_.position);
+                const f32 distance = Gear::length(where - listener_.position);
                 return roundAway(c->evaluate(std::clamp(distance, c->minX, c->maxX)) * 100.0f);
             };
             const i64 level =
@@ -1961,7 +1961,7 @@ void System::applyGains(Instance& inst) {
                 if (!curveKey || !inst.params.positioned) return base;
                 const auto c = curve(curveKey);
                 if (!c) return base;
-                const f32 distance = std::max(0.01f, core::length(where - listener_.position));
+                const f32 distance = std::max(0.01f, Gear::length(where - listener_.position));
                 return u32(std::clamp(roundAway(c->evaluate(std::clamp(distance, c->minX, c->maxX))), 0, 20000));
             };
             if (mode == 0 || mode == 2) lowpass = cutoff(filter->lowFrequencyCut, filter->curveKey);
@@ -1990,7 +1990,7 @@ void System::applyGains(Instance& inst) {
             // The micros' angle insert (0x5F6450, its update event): a level on the micro and a cutoff
             Millibel angleLevel = 0;
             u32 angleCutoff = 0;
-            if (microAngle(*sp.set, inst.params.positioned ? where : core::Vec3{}, angleLevel, angleCutoff)) {
+            if (microAngle(*sp.set, inst.params.positioned ? where : Gear::Vec3{}, angleLevel, angleCutoff)) {
                 mb += angleLevel;
                 lowpass = std::min(lowpass, angleCutoff);
             }
@@ -2181,7 +2181,7 @@ void System::update(f32 dt, f32 wallDt) {
         // 0x5D5CE0 (SLib +0x1830 taken as 1 / frame time), per set instance, from the place it has (its probe's perceived
         // point once it has one).
         for (SetPlay& sp : inst.sets) {
-            const core::Vec3 where = soundPosition(inst, sp);
+            const Gear::Vec3 where = soundPosition(inst, sp);
             if (sp.hasLastPosition && dt > 0) {
                 sp.velocity = (where - sp.lastPosition) * (1.0f / dt);
             } else {
@@ -2363,7 +2363,7 @@ std::string System::describe(InstanceId id) const {
         if (!sp.admitted && !inst->pending) continue;  // (a deferred play names its sets before its start admits them)
         if (!s.empty()) s += ", ";
         s += lib_.nameOf(sp.key);
-        if (sp.set) s += core::format(" (%d mB, bus %u)", sp.volume, sp.set->group);
+        if (sp.set) s += Gear::format(" (%d mB, bus %u)", sp.volume, sp.set->group);
     }
 
     for (const Snapshot& snap : inst->snapshots) {

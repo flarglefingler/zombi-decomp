@@ -10,7 +10,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace core {
+namespace Gear {
 
 template <class T, size_t N>
 class InlineVec {
@@ -71,4 +71,4 @@ private:
     size_t size_ = 0;
 };
 
-}  // namespace core
+}  // namespace Gear

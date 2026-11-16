@@ -46,7 +46,7 @@ void MiniMap::dangersUpdate(f32 dt) {
             continue;
         }
 
-        const core::Vec3 pos = obj->posGet();
+        const Gear::Vec3 pos = obj->posGet();
         f32 scale = 1.0f;
 
         // Shown while its object's first AI modifier applies (OBJ_MDFGet, MDF_IsApply) and its circle's
@@ -60,7 +60,7 @@ void MiniMap::dangersUpdate(f32 dt) {
             shown = false;
         } else {
             const f32 radius = danger->radius();  // +0x34
-            const core::Vec3 player = playerPos();
+            const Gear::Vec3 player = playerPos();
             f32 vx = player.x - pos.x, vy = player.y - pos.y, vz = 0.0f;
             const f32 len = std::sqrt(vy * vy + vx * vx);
 
@@ -71,11 +71,11 @@ void MiniMap::dangersUpdate(f32 dt) {
                 vz = radius * (k * 0.0f);
             }
 
-            core::Vec3 edge{vx + pos.x, vy + pos.y, pos.z + vz};
+            Gear::Vec3 edge{vx + pos.x, vy + pos.y, pos.z + vz};
 
             // (MTH_VecDotProduct of the offset with itself, below 0: the edge at the centre; never)
             if ((vx * vx + vy * vy) + vz * vz < 0.0f) edge = pos;
-            core::Vec3 at{};
+            Gear::Vec3 at{};
             ai.CAM_View3Dto2D(1, &edge, &at);
             if (0.13f <= at.x && at.x <= 0.87f && 0.02f <= at.y && at.y <= 0.98f) {
                 const i32 frame = danger->iconState();

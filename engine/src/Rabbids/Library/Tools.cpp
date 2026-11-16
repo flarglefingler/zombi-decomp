@@ -139,11 +139,11 @@ public:
         return true;
     }
 
-    void playerStartSet(const core::Mat4* start) override {
+    void playerStartSet(const Gear::Mat4* start) override {
         if (PlayerManager* m = PlayerManager::instance()) m->startOverrideSet(start);
     }
 
-    void playerTeleport(const core::Mat4* to) override {
+    void playerTeleport(const Gear::Mat4* to) override {
         if (PlayerManager* m = PlayerManager::instance()) m->teleport(*to);
     }
 
@@ -160,7 +160,7 @@ public:
             bones[k].position = c.bonePosition[k];
         }
 
-        core::Vec2 yawPitch;
+        Gear::Vec2 yawPitch;
         AimingHelper::snapVectorOf(&yawPitch, {c.point[0], c.point[1]}, c.view, bones, c.offsets, c.frame);
         out[0] = yawPitch.x;
         out[1] = yawPitch.y;
@@ -518,14 +518,14 @@ public:
         if (!m || !m->actor() || !m->puppet()) return;
         const HumanPuppet& p = *m->puppet();
         MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
-        core::Vec3 dir = p.sight();
-        core::Vec3 pos = p.position();
+        Gear::Vec3 dir = p.sight();
+        Gear::Vec3 pos = p.position();
 
         if (fromDegrees == fromDegrees) {
             // The sight turned clockwise by the angle (the flat sight; 0x10301500's convention)
-            const core::Vec3 s = p.sight();
+            const Gear::Vec3 s = p.sight();
             const f32 a = fromDegrees * 0.017453292f;
-            const core::Vec3 from{s.x * std::cos(a) + s.y * std::sin(a), s.y * std::cos(a) - s.x * std::sin(a), 0.0f};
+            const Gear::Vec3 from{s.x * std::cos(a) + s.y * std::sin(a), s.y * std::cos(a) - s.x * std::sin(a), 0.0f};
 
             pos = {pos.x + from.x * 3.0f, pos.y + from.y * 3.0f, pos.z};
             dir = {-from.x, -from.y, 0.0f};
@@ -544,13 +544,13 @@ public:
     const BunnyActor* nearestZombieActor() const {
         const PlayerManager* m = PlayerManager::instance();
         if (!m || !m->puppet()) return nullptr;
-        const core::Vec3 at = m->puppet()->position();
+        const Gear::Vec3 at = m->puppet()->position();
         const BunnyActor* best = nullptr;
         f32 bestD = 0.0f;
 
         auto consider = [&](const BunnyActor* a) {
             if (!a || !a->puppet() || !a->alive()) return;
-            const core::Vec3 p = a->puppet()->position();
+            const Gear::Vec3 p = a->puppet()->position();
             const f32 d = (p.x - at.x) * (p.x - at.x) + (p.y - at.y) * (p.y - at.y) + (p.z - at.z) * (p.z - at.z);
             if (!best || d < bestD) best = a, bestD = d;
         };
@@ -626,7 +626,7 @@ public:
         if (!body) return false;
         const Puppet& p = *body;
         MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
-        core::Vec3 pos = p.position();
+        Gear::Vec3 pos = p.position();
 
         if (const auto* e = dynamic_cast<const BaseEnemy_Puppet*>(&p)) pos = e->headPosition();
         DamageInfoBodyPart record;

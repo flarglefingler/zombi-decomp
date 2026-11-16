@@ -54,7 +54,7 @@ bool sameSectors(const k3d::SectorList& a, const k3d::SectorList& b) {
     return a.count == b.count && std::equal(a.sector, a.sector + a.count, b.sector);
 }
 
-bool sameMatrix(const core::Mat4& a, const core::Mat4& b) { return std::memcmp(a.m, b.m, sizeof(a.m)) == 0; }
+bool sameMatrix(const Gear::Mat4& a, const Gear::Mat4& b) { return std::memcmp(a.m, b.m, sizeof(a.m)) == 0; }
 
 }  // namespace
 
@@ -73,7 +73,7 @@ void ObjectsCheck::compare(const char* sweep, const std::vector<const obj::Modif
     if (got == expected) return;
     size_t at = 0;
     while (at < got.size() && at < expected.size() && got[at] == expected[at]) at++;
-    fail(sweep, core::format("%zu modifiers where the original visits %zu, the first difference at %zu", got.size(),
+    fail(sweep, Gear::format("%zu modifiers where the original visits %zu, the first difference at %zu", got.size(),
                              expected.size(), at));
 }
 
@@ -193,7 +193,7 @@ void ObjectsCheck::compareVideoFrames(const std::vector<eve::EventVideoFrame>& g
         same = got[i].textureKey == expected[i].textureKey && got[i].display == expected[i].display &&
                got[i].fullScreen == expected[i].fullScreen && got[i].frame == expected[i].frame;
     if (!same)
-        fail("eventVideoFrames", core::format("%zu frames where the original gives %zu", got.size(), expected.size()));
+        fail("eventVideoFrames", Gear::format("%zu frames where the original gives %zu", got.size(), expected.size()));
 }
 
 // The original placements(), as it was before the lists
@@ -227,21 +227,21 @@ std::vector<k3d::ObjectPlacement> ObjectsCheck::placements(const Objects& w) {
     }
 
     if (w.placed_) {
-        std::unordered_map<u32, std::optional<core::Mat4>> cache;
+        std::unordered_map<u32, std::optional<Gear::Mat4>> cache;
         std::unordered_set<u32> visiting;
-        std::function<std::optional<core::Mat4>(const k3d::SceneAiObject&)> followed =
-            [&](const k3d::SceneAiObject& child) -> std::optional<core::Mat4> {
+        std::function<std::optional<Gear::Mat4>(const k3d::SceneAiObject&)> followed =
+            [&](const k3d::SceneAiObject& child) -> std::optional<Gear::Mat4> {
             if (!child.fatherKey) return std::nullopt;
             if (auto it = cache.find(child.objectKey); it != cache.end()) return it->second;
             if (!visiting.insert(child.objectKey).second) return std::nullopt;
-            std::optional<core::Mat4> parent;
+            std::optional<Gear::Mat4> parent;
             if (auto it = live.find(child.fatherKey); it != live.end())
                 parent = it->second->matrix;
             else if (auto it = w.placedIndex_.find(child.fatherKey); it != w.placedIndex_.end())
                 parent = followed((*w.placed_)[it->second]);
             visiting.erase(child.objectKey);
             return cache[child.objectKey] =
-                       parent ? std::optional<core::Mat4>(mth::mul(child.hierarchyLocal, *parent)) : std::nullopt;
+                       parent ? std::optional<Gear::Mat4>(mth::mul(child.hierarchyLocal, *parent)) : std::nullopt;
         };
         for (size_t index : w.placedChildren_) {
             const auto& child = (*w.placed_)[index];
@@ -267,7 +267,7 @@ void ObjectsCheck::comparePlacements(const std::vector<k3d::ObjectPlacement>& go
                                      const std::vector<k3d::ObjectPlacement>& expected) {
     tally().compared++;
     if (got.size() != expected.size())
-        fail("placements", core::format("%zu placements where the original gives %zu", got.size(), expected.size()));
+        fail("placements", Gear::format("%zu placements where the original gives %zu", got.size(), expected.size()));
     for (size_t i = 0; i < got.size(); i++) {
         const k3d::ObjectPlacement& a = got[i];
         const k3d::ObjectPlacement& b = expected[i];
@@ -282,7 +282,7 @@ void ObjectsCheck::comparePlacements(const std::vector<k3d::ObjectPlacement>& go
                           a.viewports == b.viewports && a.lightsVisible == b.lightsVisible &&
                           a.lightMultipliers == b.lightMultipliers && lensFlares && a.precompGroups == b.precompGroups;
 
-        if (!same) fail("placements", core::format("placement %zu (object %08X) differs", i, a.objectKey));
+        if (!same) fail("placements", Gear::format("placement %zu (object %08X) differs", i, a.objectKey));
     }
 }
 

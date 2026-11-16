@@ -11,7 +11,7 @@ namespace rabbids {
 void APPDigicode::selectionUpdate(f32 dt) {
     // 0x1022E2D0: the same exponential repeat clock as the backpack, toward 50 at 3/s.
     repeat_ += (50.0f - repeat_) * dt * 3.0f;
-    core::Vec3 stick{};
+    Gear::Vec3 stick{};
     controller_->menuStick(&stick);
     if (std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z) > 0.8f && repeat_ > 20) {
         i32 next = selection_;

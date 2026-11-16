@@ -16,7 +16,7 @@ PropagationWorld::PropagationWorld(const big::Library& library, const k3d::Scene
     for (const k3d::SceneMotionObject& o : scene.motionObjects) {
         try {
             bodies_.push_back(motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform));
-        } catch (const core::LoadError& e) {
+        } catch (const Gear::LoadError& e) {
             LOG_WARN("sound motion: %08X: %s", o.mtnKey, e.what());
         }
     }

@@ -79,10 +79,10 @@ bool BaseEnemy_Puppet::blocked(bool walls, bool actors, bool strict) const {
         // 0x102727A0: the first wall report's normal (field 0; its field 4 read too)
         w = false;
         if (dyn_ && ai.DYN_HasWallReport(dyn_)) {
-            core::Vec3 n, field4;
+            Gear::Vec3 n, field4;
             ai.DYN_ReportGetV(dyn_, 0, 1, 0, &n);
             ai.DYN_ReportGetV(dyn_, 0, 1, 4, &field4);
-            const core::Vec3 s = object->sightGet();
+            const Gear::Vec3 s = object->sightGet();
             w = s.y * n.y + s.x * n.x + s.z * n.z < -0.70710677f;
         }
     }
@@ -136,7 +136,7 @@ void BaseEnemy_Puppet::baseEnemyInit(PuppetActions::GenericMapGet genericMap, i3
     lookAtWeight_ = 0.0f;
     lookAtDir_ = {};
     headSight_ = {0.0f, 1.0f, 0.0f};
-    headMatrix_ = spineMatrix_ = camBox_ = core::Mat4::identity();
+    headMatrix_ = spineMatrix_ = camBox_ = Gear::Mat4::identity();
     camBoxBlend_ = 1.0f;
     camBoxOn_ = false;
     lookAtYaw_ = lookAtPitch_ = 0.0f;
@@ -147,7 +147,7 @@ void BaseEnemy_Puppet::baseEnemyInit(PuppetActions::GenericMapGet genericMap, i3
     steering_.bind(this, dyn_, bunny);
     steering_.initVariations();
     if (dyn_) {
-        const core::Vec3 zero{};
+        const Gear::Vec3 zero{};
         ai.DYN_GravitySet(dyn_, &zero);
         ai.DYN_ZDMFlagsSet(dyn_, 0, 2, 0);
         if (bunny) ai.DYN_ZDMFlagsSet(dyn_, 1, 2, 0);
@@ -165,7 +165,7 @@ void BaseEnemy_Puppet::afterDyna(f32 dt) {
     if (!sightSteering_) return;
 
     // 0x1027F1E0 -> 0x1027E6E0: the object's matrix turned toward the target's sight
-    core::Mat4 m;
+    Gear::Mat4 m;
     object->matrixGetM44(&m);
     steering_.sight(m, target_, dt, actions_.customFlags(), actions_.kit());
     object->matrixSetM44(&m);
@@ -176,15 +176,15 @@ void BaseEnemy_Puppet::afterDyna(f32 dt) {
     // turn (+0xE0, the path following's turn on the spot: the sight turned about the up,
     // 0x10301500, then vt+0x30)
     if (pendingSight_.x != 0.0f || pendingSight_.y != 0.0f || pendingSight_.z != 0.0f) {
-        const core::Vec3 up = object->bankingGet();
+        const Gear::Vec3 up = object->bankingGet();
         object->sightBankingSet(&pendingSight_, &up);
         pendingSight_ = {};
     }
 
     if (pendingTurn_ != 0.0f) {
-        const core::Vec3 s = object->sightGet();  // vt+0x2C
-        const core::Vec3 up = object->bankingGet();  // vt+0x34
-        const core::Vec3 turned = rotateCW(s, pendingTurn_, up);
+        const Gear::Vec3 s = object->sightGet();  // vt+0x2C
+        const Gear::Vec3 up = object->bankingGet();  // vt+0x34
+        const Gear::Vec3 turned = rotateCW(s, pendingTurn_, up);
 
         object->sightBankingSet(&turned, &up);
         pendingTurn_ = 0.0f;

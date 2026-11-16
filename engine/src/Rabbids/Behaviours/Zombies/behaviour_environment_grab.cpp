@@ -40,7 +40,7 @@ f32 ladderFallScale(const Puppet& puppet, i32 generic, f32 baseZ) {
     const i32 action = puppet.genericLookup(generic);
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     MDF* kit = puppet.actions().kit();
-    core::Vec3 end{};
+    Gear::Vec3 end{};
 
     if (kit && action >= 0 && ai.ACT_ActionExists(kit, action)) ai.ACT_MBFinalPosGet(kit, action, 0, &end);
     return distance < 0.0f && end.z < 0.0f ? std::clamp(distance / end.z, 0.3f, 3.0f) : 1.0f;
@@ -112,10 +112,10 @@ void BehaviourCrouchGrab::enter(bool resumed) {
     if (radius_ < 0.0f) return;
     ai.DYN_ZDMLocalPosGet(dyn, 0, &center_);
     const f32 r = 0.8f * radius_;
-    const core::Vec3 size{r, r, r};
+    const Gear::Vec3 size{r, r, r};
 
     // 0x100A3810: local_20/local_1C/local_18 form (0, 0, r), keeping the sphere above the feet.
-    const core::Vec3 origin{0.0f, 0.0f, r};
+    const Gear::Vec3 origin{0.0f, 0.0f, r};
     ai.DYN_ZDMSizeSet(dyn, 0, &size);
     ai.DYN_ZDMLocalPosSet(dyn, 0, &origin);
 }
@@ -130,12 +130,12 @@ i32 BehaviourCrouchGrab::update(f32, bool abort) {
             CrouchArea* area = target->crouchAreaIn();
             if (!area) return kFailed;
             i32 generic = 0x20001C;
-            opposite_ = core::dot(target->object->sightGet(), owner_->object->sightGet()) < 0.0f;
+            opposite_ = Gear::dot(target->object->sightGet(), owner_->object->sightGet()) < 0.0f;
             if (opposite_) {
                 generic = 0x20001E;
-                const core::Vec3 delta = owner_->object->posGet() - area->object->posGet();
+                const Gear::Vec3 delta = owner_->object->posGet() - area->object->posGet();
                 if (std::abs(delta.x) > 0.0001f || std::abs(delta.y) > 0.0001f || std::abs(delta.z) > 0.0001f) {
-                    const f32 side = core::dot(area->object->xAxisGet(), core::normalize(delta));
+                    const f32 side = Gear::dot(area->object->xAxisGet(), Gear::normalize(delta));
                     if (side > 0.4f) generic = 0x20001D;
                     if (side < -0.4f) generic = 0x20001F;
                 }
@@ -185,7 +185,7 @@ i32 BehaviourCrouchGrab::update(f32, bool abort) {
         case 5:
             if (zombie) {
                 MDF* hit = g_AIFunctionTable->OBJ_MdfByRankGet(zombie->object, 0);
-                const core::Vec3 pos = owner_->object->posGet() + owner_->object->bankingGet();
+                const Gear::Vec3 pos = owner_->object->posGet() + owner_->object->bankingGet();
                 pafMessageSend(hit, 0x8010, owner_->object->sightGet() * -1.0f, 1.0f, 0.0f, target, pos, 9, 0, 0,
                                DamageInfoBodyPart{}, nullptr);
             }
@@ -209,7 +209,7 @@ i32 BehaviourCrouchGrab::stop(i32 reason) {
     Puppet* puppet = owner_->puppet();
     MDF* dyn = puppet ? puppet->dyn() : nullptr;
     if (dyn && radius_ >= 0.0f) {
-        const core::Vec3 size{radius_, radius_, radius_};
+        const Gear::Vec3 size{radius_, radius_, radius_};
         g_AIFunctionTable->DYN_ZDMSizeSet(dyn, 0, &size);
         g_AIFunctionTable->DYN_ZDMLocalPosSet(dyn, 0, &center_);
     }
@@ -250,21 +250,21 @@ i32 BehaviourLadderGrab::begin(PlayableActor& player) {
 
     if (kind_ == kTop && action == 321) {
         const f32 ratio = puppet->actions().nodeRatio(-1);
-        core::Vec3 top = ladder->up().point();
+        Gear::Vec3 top = ladder->up().point();
         top.z -= ladder->up().pointHeight();
-        if (ratio <= 0.7f || (ratio < 0.95f && core::length(owner_->object->posGet() - top) > 1.5f)) return kRunning;
+        if (ratio <= 0.7f || (ratio < 0.95f && Gear::length(owner_->object->posGet() - top) > 1.5f)) return kRunning;
     }
 
     if (kind_ == kBottomRight || kind_ == kBottomLeft) {
         if (action == 310 && puppet->actions().nodeRatio(-1) <= 0.9f) return kRunning;
         if (kind_ == kBottomRight &&
-            core::dot(puppet->object->xAxisGet(), zombie->position() - puppet->position()) < 0.0f)
+            Gear::dot(puppet->object->xAxisGet(), zombie->position() - puppet->position()) < 0.0f)
             generic = first[kBottomLeft];
     }
 
     // 0x101750D0: the ladder's frame at its last bar.
     ladder->object->matrixGetM44(&frame_);
-    const core::Vec3 offset =
+    const Gear::Vec3 offset =
         ladder->object->bankingGet() * (ladder->barDistance() * f32(ladder->barCount()) + ladder->barOffset());
     frame_.m[12] += offset.x;
     frame_.m[13] += offset.y;

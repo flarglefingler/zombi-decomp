@@ -47,7 +47,7 @@ public:
     // object's world matrix. Its physics side is made at once and put in the world (as the level's
     // load and init would).
     static std::unique_ptr<Modifier> level(const big::Library& library, u32 mtnKey, u32 objectKey,
-                                           const core::Mat4& world);
+                                           const Gear::Mat4& world);
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
     const File& file() const { return *file_; }
@@ -106,9 +106,9 @@ public:
     // without the scale (0xB652B0: the rotation rows), and the scale (0x4B5C50). [I] The engine's
     // objects keep one matrix, scale included: the rotation is its rows normalised when their
     // lengths aren't 1 within 1e−6, the scale those lengths
-    core::Mat4 objectMatrix() const;
-    core::Mat4 objectRotationMatrix() const;
-    core::Vec3 objectScale() const;
+    Gear::Mat4 objectMatrix() const;
+    Gear::Mat4 objectRotationMatrix() const;
+    Gear::Vec3 objectScale() const;
 
     // A .geo's mesh data for its shapes, with its triangles' game materials (Motion/geometry.h)
     std::shared_ptr<const mot::MeshData> meshData(u32 geoKey) const;
@@ -128,7 +128,7 @@ private:
 
     std::shared_ptr<const File> file_;
     const big::Library* library_ = nullptr;
-    std::optional<core::Mat4> levelMatrix_;
+    std::optional<Gear::Mat4> levelMatrix_;
     std::unique_ptr<PhysicsEntity> entity_;
     std::vector<std::unique_ptr<MotionBody>> bodies_;
     std::vector<std::unique_ptr<MtnConstraint>> constraints_;

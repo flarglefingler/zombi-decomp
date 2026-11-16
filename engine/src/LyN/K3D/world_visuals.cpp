@@ -104,7 +104,7 @@ std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32
     for (u32 worldKey : worldKeys) {
         try {
             auto bytes = library.read(worldKey);
-            if (!bytes) throw core::LoadError("not in any archive");
+            if (!bytes) throw Gear::LoadError("not in any archive");
             const wor::World world = wor::parse(worldKey, res::Resource(std::move(*bytes)));
             for (u32 objectKey : world.objectKeys) visit(objectKey, 0);
         } catch (const std::exception& e) {

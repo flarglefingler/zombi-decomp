@@ -23,7 +23,7 @@ namespace {
 constexpr i32 kTakeOut = 0x15E, kLoop = 0x15F, kScary = 0x161, kTurnLeft = 0x162, kTurnRight = 0x163,
               kTurnLeft2 = 0x164, kTurnRight2 = 0x165;
 
-constexpr core::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
+constexpr Gear::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
 
 APPAim* scanner() {
     DRCManager* drc = DRCManager::instance();
@@ -122,7 +122,7 @@ i32 BehaviourScanner::update(f32 dt, bool abort) {
                         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
                         if (MDF* table = third->table()) {
                             link_ = i32(ai.TBL_LinkCreate(table, i64(0x9820BF06u), model));
-                            const core::Mat4 identity;
+                            const Gear::Mat4 identity;
                             ai.TBL_LinkOffsetSet(table, link_, &identity);
                         }
 
@@ -133,7 +133,7 @@ i32 BehaviourScanner::update(f32 dt, bool abort) {
             // The scanner's sight (0x101D7F00: its view's +0x1FC) kept (+0x14)
             if (APPAim* s = scanner(); s && s->object) aim_ = s->object->sightGet();
             Puppet* first = puppet ? puppet->puppetOfKind(0) : nullptr;  // (+0xBC vt+0x94(0))
-            const core::Vec3 sight = first && first->object ? first->object->sightGet() : owner_->object->sightGet();
+            const Gear::Vec3 sight = first && first->object ? first->object->sightGet() : owner_->object->sightGet();
 
             if ((!a.scannerRaised() || !keyHeld(a)) && camSettled) {
                 // Released: state 2
@@ -236,11 +236,11 @@ i32 BehaviourScanner::update(f32 dt, bool abort) {
             // its AI 0x10140E70; 0x102722D0) and hidden (vt+0x74(0)); the body turned to the scanner's
             // horizontal sight (0x1025C8C0 with it, look and cut) and the command along it (exact); done
             modelUnlink();
-            core::Vec3 h{aim_.x, aim_.y, 0.0f};
+            Gear::Vec3 h{aim_.x, aim_.y, 0.0f};
             if (1e-07f < std::fabs(h.x) || 1e-07f < std::fabs(h.y)) {
                 const f32 inv = 1.0f / std::sqrt(h.x * h.x + h.y * h.y);
                 h = {h.x * inv, h.y * inv, inv * 0.0f};
-                a.placeAt(owner_->object->posGet(), h, core::Vec3{0.0f, 0.0f, 1.0f}, false, false, true, true);
+                a.placeAt(owner_->object->posGet(), h, Gear::Vec3{0.0f, 0.0f, 1.0f}, false, false, true, true);
                 EntityCommand c;
                 c.sight.direction(h);
                 c.sight.exact = true;

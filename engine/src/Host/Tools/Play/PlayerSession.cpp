@@ -58,13 +58,13 @@ namespace {
 
 std::vector<u8> readFile(const big::Library& library, u32 key) {
     auto bytes = library.read(key);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
     return std::move(*bytes);
 }
 
 u32 requireKey(const big::Library& library, const char* name) {
     const u32 key = library.keyByName(name);
-    if (!key) throw core::LoadError(core::format("no %s in the archives", name));
+    if (!key) throw Gear::LoadError(Gear::format("no %s in the archives", name));
     return key;
 }
 
@@ -125,7 +125,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision,
     // T35), and its interface (0x607F40 registers it as "FIRe::FIRe_Interface")
     try {
         const u32 fir = library.keyByName("FireGlobalMng.fir");
-        if (!fir) throw core::LoadError("no FireGlobalMng.fir in the archives");
+        if (!fir) throw Gear::LoadError("no FireGlobalMng.fir in the archives");
         fire_ = std::make_unique<fire::Manager>(library, fire::parseManager(res::Resource(readFile(library, fir))),
                                                 "English", fireEngineClock);
         fireInterface_ = std::make_unique<fire::Interface>(*fire_);
@@ -138,7 +138,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision,
     library_ = std::make_unique<ai::Library>("librabbids.dylib", registry_);
     const auto toolsGet = reinterpret_cast<RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
     tools_ = toolsGet ? toolsGet() : nullptr;
-    if (!tools_) throw core::LoadError("librabbids.dylib: no tools interface");
+    if (!tools_) throw Gear::LoadError("librabbids.dylib: no tools interface");
 
     // The FIR modifier's localizer with the gamecode's FireLocalizer (0x710380), once its classes are
     // registered
@@ -199,7 +199,7 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     }
 }
 
-void PlayerSession::startSession(const core::Mat4* start) {
+void PlayerSession::startSession(const Gear::Mat4* start) {
     if (kitLoaded_) return;
     const big::Library& library = objects_.library();
 
@@ -218,7 +218,7 @@ void PlayerSession::startSession(const core::Mat4* start) {
             saves_.update();
             tools_->saveServiceStep();
             if (std::chrono::steady_clock::now() >= deadline)
-                throw core::LoadError("save initialization did not finish");
+                throw Gear::LoadError("save initialization did not finish");
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     }
@@ -229,7 +229,7 @@ void PlayerSession::startSession(const core::Mat4* start) {
     if (pendingContinue_) {
         continueOk_ = tools_->saveContinue(*pendingContinue_);
         pendingContinue_.reset();
-        if (!continueOk_) throw core::LoadError("save: cannot load continue slot");
+        if (!continueOk_) throw Gear::LoadError("save: cannot load continue slot");
     }
 
     if (pendingOpening_) openingDone();
@@ -282,7 +282,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
     for (u32 w : stateWorlds_) objects_.loadWorldModifiers(w, false);
     const u32 cycling = requireKey(library, "MNG_CharactersCycling.obj");
     const u32 manager = requireKey(library, "Mng_Player.obj");
-    if (!loadKitObject(cycling) || !loadKitObject(manager)) throw core::LoadError("the kit's managers can't be loaded");
+    if (!loadKitObject(cycling) || !loadKitObject(manager)) throw Gear::LoadError("the kit's managers can't be loaded");
 
     // The views manager (Mng_Viewport.obj, in _kit_fixe, [I] by name): the views' cameras and
     // displays, which the player's camera slots lay out (0x1019A7C0 -> 0x102DF440)
@@ -408,7 +408,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
         if (!flare || !pad) continue;
         flare->fatherSet(pad);
         flare->hierarchyLocal = flare->matrix;
-        const core::Mat4 m = mth::mul(flare->hierarchyLocal, pad->matrix);
+        const Gear::Mat4 m = mth::mul(flare->hierarchyLocal, pad->matrix);
         flare->matrixSetM44(&m);
     }
 
@@ -604,7 +604,7 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
     }
 
     if (!spawned())
-        throw core::LoadError(core::format("the game flow made no player (state %#x after %u frames)",
+        throw Gear::LoadError(Gear::format("the game flow made no player (state %#x after %u frames)",
                                            u32(tools_->flowStateGet()), startFrames_));
 
     // What the player is made of (the actor, the camera, the puppet's fixed part and DYN, the
@@ -786,7 +786,7 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
             }
 
             levelMotionWorlds_.push_back(o.worldKey);
-        } catch (const core::LoadError& e) {
+        } catch (const Gear::LoadError& e) {
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, library.nameOf(o.objectKey).c_str(), e.what());
         }
     }
@@ -801,7 +801,7 @@ void PlayerSession::loadNavigation(const std::vector<u32>& worldKeys) {
         }
 }
 
-std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, const std::vector<u32>& worldKeys,
+std::optional<Gear::Mat4> PlayerSession::findStart(const big::Library& library, const std::vector<u32>& worldKeys,
                                                    std::string_view name) {
     auto lower = [](std::string s) {
         for (char& c : s) c = char(std::tolower(u8(c)));
@@ -815,7 +815,7 @@ std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, 
             for (u32 key : world.objectKeys) {
                 if (lower(library.nameOf(key)) != want) continue;
                 const obj::Object o = obj::parse(res::Resource(readFile(library, key)));
-                core::Mat4 m = o.transform.matrix();
+                Gear::Mat4 m = o.transform.matrix();
                 if (o.fatherKey) {
                     // (a child's transform is relative to its father's: the scene's rule)
                     const obj::Object f = obj::parse(res::Resource(readFile(library, o.fatherKey)));
@@ -881,7 +881,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     saves_.update();
     time_::frame(dt);
     projectors_.setClock(time_::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
-    if (core::debugFeature(core::DebugFeature::Menu)) debugKeysFrame(input);
+    if (Gear::debugFeature(Gear::DebugFeature::Menu)) debugKeysFrame(input);
     io::set(input);
 
     // The object pass (0x601010): first the AI universe (its game flow, loading and save managers:
@@ -901,12 +901,12 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     const i32 flowState = tools_->flowStateGet();
     const bool loadingSession = (flowState >= 0xD && flowState <= 0xF) || flowState == 0x11;
     {
-        core::perf::Scope scope(core::perf::kObjectPass);
+        Gear::perf::Scope scope(Gear::perf::kObjectPass);
         objects_.pass(dt, loadingSession);
     }
 
     {
-        core::perf::Scope scope(core::perf::kObjectEnd);
+        Gear::perf::Scope scope(Gear::perf::kObjectEnd);
         objects_.endFrame();
     }
 
@@ -915,11 +915,11 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // context 1 (iface vt+0xFC(1): the zombies' obstacle avoidance rays, read on the next frame,
     // 0x1026FAE0). [I] What runs those in the exe (its worker, 0x87EA90) isn't traced
     {
-        core::perf::Scope scope(core::perf::kMotion);
+        Gear::perf::Scope scope(Gear::perf::kMotion);
         if (!objects_.physicsPaused()) motion_.update(dt);
     }
 
-    if (core::perf::enabled() && motion_.frame() % 240 == 0) {
+    if (Gear::perf::enabled() && motion_.frame() % 240 == 0) {
         const auto& entities = motion_.world(0).library().entities();
         size_t bodies = 0;
         std::unordered_map<std::string, size_t> names;
@@ -942,7 +942,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     }
 
     {
-        core::perf::Scope scope(core::perf::kQueries);
+        Gear::perf::Scope scope(Gear::perf::kQueries);
         physics_.queriesRun(1);
     }
 
@@ -958,8 +958,8 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // clock (DAT_00D93A58)
     // with the view's camera for the volumes' weights (0x6ACED0: the render view's +0xB8)
     const auto cameraOf = [](u32 v) {
-        const core::Mat4& m = cam::view(v)->matrix;
-        return core::Vec3{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+        const Gear::Mat4& m = cam::view(v)->matrix;
+        return Gear::Vec3{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
     };
 
     renderParams_.viewUpdate(0, time_::TIME_Get(), cameraOf(0));
@@ -975,21 +975,21 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // 0x538420): after the flush, with the frame's dt
     // 0x5431E0 takes the third column of the PC camera-world matrix. The game camera's
     // +Y axis is its look direction, so that column is the backward axis in our view.
-    const core::Mat4& camera = cam::view(0)->matrix;
+    const Gear::Mat4& camera = cam::view(0)->matrix;
     {
-        core::perf::Scope scope(core::perf::kRenderUpdate);
+        Gear::perf::Scope scope(Gear::perf::kRenderUpdate);
         objects_.renderUpdate(dt, {-camera.m[4], -camera.m[5], -camera.m[6]});
     }
 
     {
-        core::perf::Scope scope(core::perf::kAiSound);
+        Gear::perf::Scope scope(Gear::perf::kAiSound);
         slibAi_.update();
     }
 
     // The render's HUD step (0x4C1050): FIRe's players advance by the frame's dt (0x62A9A0, the
     // dt in microseconds) before they draw (0x62A6D0, the renderer)
     {
-        core::perf::Scope scope(core::perf::kFire);
+        Gear::perf::Scope scope(Gear::perf::kFire);
         if (fire_) {
             // FIRe's own mouse feed (0x70EB90) and then the players' advance
             const io::Input& in = io::current();
@@ -1010,10 +1010,10 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     loading_.frameEnd();
 }
 
-int PlayerSession::spawnerPlace(const big::Library& library, const std::string& name, core::Vec3 pos, f32 yawDeg) {
+int PlayerSession::spawnerPlace(const big::Library& library, const std::string& name, Gear::Vec3 pos, f32 yawDeg) {
     int moved = 0;
     const f32 yaw = yawDeg * 0.017453292f;
-    const core::Vec3 sight{std::cos(yaw), std::sin(yaw), 0.0f}, banking{0.0f, 0.0f, 1.0f};
+    const Gear::Vec3 sight{std::cos(yaw), std::sin(yaw), 0.0f}, banking{0.0f, 0.0f, 1.0f};
 
     for (const ZombieState& z : zombies()) {
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
@@ -1080,11 +1080,11 @@ std::string PlayerSession::zonePairs(const big::Library& library, const std::str
         OBJ* found[32];
         const size_t n = zde::World::overlapObjects(*zone, found, 32);
         char line[480];
-        core::Vec3 at{};
+        Gear::Vec3 at{};
 
         if (zone->entity() && zone->entity()->inWorld()) at = zone->entity()->body(0).position();
         const zde::Zone& z = zone->zone();
-        const core::Mat4& m = o->matrix;
+        const Gear::Mat4& m = o->matrix;
         std::snprintf(
             line, sizeof line,
             "%s[%zu] key %08X active %d layer %u shape %u center %.4f,%.4f,%.4f radius %.4f min %.4f,%.4f,%.4f max "
@@ -1275,10 +1275,10 @@ bool PlayerSession::eventActivate(const big::Library& library, const std::string
     return true;
 }
 
-const core::Mat4& PlayerSession::viewMatrix() const { return cam::view(0)->matrix; }
+const Gear::Mat4& PlayerSession::viewMatrix() const { return cam::view(0)->matrix; }
 f32 PlayerSession::fovY() const { return cam::view(0)->focal; }
 
-const core::Mat4& PlayerSession::puppetMatrix() const { return gameObject(tools_->playerObjectsGet().puppet)->matrix; }
+const Gear::Mat4& PlayerSession::puppetMatrix() const { return gameObject(tools_->playerObjectsGet().puppet)->matrix; }
 
 obj::GameObject* PlayerSession::puppetObject() const {
     OBJ* p = tools_->playerObjectsGet().puppet;

@@ -11,7 +11,7 @@
 namespace rabbids {
 
 namespace {
-void rotationSet(core::Mat4& matrix, const core::Vec3 rows[3]) {
+void rotationSet(Gear::Mat4& matrix, const Gear::Vec3 rows[3]) {
     for (int i = 0; i < 3; ++i) {
         matrix.m[i * 4] = rows[i].x;
         matrix.m[i * 4 + 1] = rows[i].y;
@@ -77,10 +77,10 @@ void CharacterVFX::decayStart() {
     decayHidden_ = false;
     const auto& ai = *g_AIFunctionTable;
     if (skeleton_) {
-        core::Mat4 matrix;
+        Gear::Mat4 matrix;
         ai.SKL_GlobalGet(skeleton_, i64(u64(m_BoneId_Default)), &matrix);
         const int axis = std::fabs(matrix.m[6]) < std::fabs(matrix.m[2]) ? 4 : 0;
-        core::Vec3 rows[3];
+        Gear::Vec3 rows[3];
         frameRows({matrix.m[axis], matrix.m[axis + 1], matrix.m[axis + 2]}, {0, 0, 1}, rows);
         rotationSet(matrix, rows);
         decayFx_ = puppet_->effectSpawn(decayTemplate_, 0, &matrix, false);
@@ -100,13 +100,13 @@ void CharacterVFX::decayAlign() {
     MDF* m = ai.OBJ_MDFGet(puppet_->object, 0x44, 1);
     auto* entity = m ? g_physics_Interface->entityGet(m) : nullptr;
     if (!entity) return;
-    core::Vec3 normal, position;
+    Gear::Vec3 normal, position;
     entity->contactNormalGet(&normal);
     normal = {-normal.x, -normal.y, -normal.z};
     ai.SKL_GlobalTranslationGet(skeleton_, i64(u64(0xDED10611u)), &position);
-    core::Mat4 matrix = core::Mat4::identity();
+    Gear::Mat4 matrix = Gear::Mat4::identity();
     if ((normal.x * normal.x + normal.y * normal.y) + normal.z * normal.z >= 1e-7f) {
-        core::Vec3 rows[3];
+        Gear::Vec3 rows[3];
         frameZY(normal, puppet_->object->sightGet(), rows);
         rotationSet(matrix, rows);
     }

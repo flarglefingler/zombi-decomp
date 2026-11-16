@@ -14,7 +14,7 @@ namespace str {
 // seconds (a float's bits: the generic menu's pointer /FFFFFFFF/+, DLL 0x10009A60, passes 1e-5, so it
 // is drawn for one frame; Exec_DisplayText its m_timedisplay). Returns the entry's number (−1 for a
 // null text or a full store), which STR_InsText_W and STR_Del take.
-i64 STR_DisplayViewport_W(const char16_t* text, const core::Vec3* position, i64 option, i64 viewport);
+i64 STR_DisplayViewport_W(const char16_t* text, const Gear::Vec3* position, i64 option, i64 viewport);
 
 // AI table 1597, exe 0x6764D0 -> 0x517690: `text` inserted into that entry at a visible-character
 // position (negative: appended); nothing for a number that isn't displayed

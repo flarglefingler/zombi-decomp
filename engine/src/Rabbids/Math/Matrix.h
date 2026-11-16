@@ -12,7 +12,7 @@ namespace rabbids {
 
 // Turns the matrix's axes about its own axis by `angle` (thiscall on the matrix; cosf, sinf).
 // 0x10024BE0, about Z: X' = Y s + X c, Y' = Y c - X s.
-inline void rotateLocalZ(core::Mat4& m, f32 angle) {
+inline void rotateLocalZ(Gear::Mat4& m, f32 angle) {
     const f32 c = std::cos(angle), s = std::sin(angle);
     for (int k = 0; k < 3; k++) {
         const f32 x = m.m[k], y = m.m[4 + k];
@@ -22,7 +22,7 @@ inline void rotateLocalZ(core::Mat4& m, f32 angle) {
 }
 
 // 0x10024A40, about X: Y' = Z s + Y c, Z' = Z c - Y s.
-inline void rotateLocalX(core::Mat4& m, f32 angle) {
+inline void rotateLocalX(Gear::Mat4& m, f32 angle) {
     const f32 c = std::cos(angle), s = std::sin(angle);
     for (int k = 0; k < 3; k++) {
         const f32 y = m.m[4 + k], z = m.m[8 + k];
@@ -33,7 +33,7 @@ inline void rotateLocalX(core::Mat4& m, f32 angle) {
 
 // 0x10195BE0, about the world's Z (each axis's x and y turned; the translation kept): x' = x c - y s,
 // y' = y c + x s.
-inline void rotateWorldZ(core::Mat4& m, f32 angle) {
+inline void rotateWorldZ(Gear::Mat4& m, f32 angle) {
     const f32 c = std::cos(angle), s = std::sin(angle);
     for (int k = 0; k < 3; k++) {
         const f32 x = m.m[4 * k], y = m.m[4 * k + 1];
@@ -43,7 +43,7 @@ inline void rotateWorldZ(core::Mat4& m, f32 angle) {
 }
 
 // 0x10024B10, about Y: X' = X c - Z s, Z' = Z c + X s.
-inline void rotateLocalY(core::Mat4& m, f32 angle) {
+inline void rotateLocalY(Gear::Mat4& m, f32 angle) {
     const f32 c = std::cos(angle), s = std::sin(angle);
     for (int k = 0; k < 3; k++) {
         const f32 x = m.m[k], z = m.m[8 + k];
@@ -55,16 +55,16 @@ inline void rotateLocalY(core::Mat4& m, f32 angle) {
 // 0x102FF6F0: the rows X, Y, Z of a frame from a sight and a banking: Y and Z normalised (zero when
 // null), X = Y × Z (Z.y + 1 first when that's within 1e-7 of zero) normalised, then Z = X × Y
 // (the interactive callbacks' initial frame, a commode's door frame)
-inline void frameRows(core::Vec3 sight, core::Vec3 banking, core::Vec3 rows[3]) {
-    auto unit = [](core::Vec3 v) {
+inline void frameRows(Gear::Vec3 sight, Gear::Vec3 banking, Gear::Vec3 rows[3]) {
+    auto unit = [](Gear::Vec3 v) {
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-        if (l == 0.0f) return core::Vec3{};
+        if (l == 0.0f) return Gear::Vec3{};
         const f32 inv = 1.0f / l;
-        return core::Vec3{v.x * inv, v.y * inv, v.z * inv};
+        return Gear::Vec3{v.x * inv, v.y * inv, v.z * inv};
     };
 
-    core::Vec3 y = unit(sight), z = unit(banking);
-    core::Vec3 x{y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
+    Gear::Vec3 y = unit(sight), z = unit(banking);
+    Gear::Vec3 x{y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
     if (std::fabs(x.x) <= 1e-07f && std::fabs(x.y) <= 1e-07f && std::fabs(x.z) <= 1e-07f) {
         z.y = z.y + 1.0f;
         x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
@@ -87,16 +87,16 @@ inline void frameRows(core::Vec3 sight, core::Vec3 banking, core::Vec3 rows[3]) 
 // 0x102FF9F0: the rows X, Y, Z of a frame from a direction (its Z) and a second one (its Y, made
 // orthogonal): Y the second normalised, Z the first normalised (each zero when null), X = Y × Z
 // (Y.x + 1 first when that's within 1e-7 of zero) normalised, then Y = Z × X
-inline void frameZY(core::Vec3 z0, core::Vec3 y0, core::Vec3 rows[3]) {
-    auto unit = [](core::Vec3 v) {
+inline void frameZY(Gear::Vec3 z0, Gear::Vec3 y0, Gear::Vec3 rows[3]) {
+    auto unit = [](Gear::Vec3 v) {
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-        if (l == 0.0f) return core::Vec3{};
+        if (l == 0.0f) return Gear::Vec3{};
         const f32 inv = 1.0f / l;
-        return core::Vec3{v.x * inv, v.y * inv, v.z * inv};
+        return Gear::Vec3{v.x * inv, v.y * inv, v.z * inv};
     };
 
-    core::Vec3 y = unit(y0), z = unit(z0);
-    core::Vec3 x{y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
+    Gear::Vec3 y = unit(y0), z = unit(z0);
+    Gear::Vec3 x{y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
     if (std::fabs(x.x) <= 1e-07f && std::fabs(x.y) <= 1e-07f && std::fabs(x.z) <= 1e-07f) {
         y.x = y.x + 1.0f;
         x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
@@ -123,8 +123,8 @@ struct Quat {
 // 0x102FFCF0: a frame whose Z is the unit of `z` (zero for a zero one), its X the unit of a
 // perpendicular made from z's smallest (signed) component's axis ((0, −z.z, z.y) for x, (−z.z, 0,
 // z.x) for y, (−z.y, z.x, 0) for z; zero when null), its Y = Z × X; no translation
-inline core::Mat4 frameFromZ(core::Vec3 z0) {
-    core::Mat4 m;
+inline Gear::Mat4 frameFromZ(Gear::Vec3 z0) {
+    Gear::Mat4 m;
     f32* p = m.m;
     const f32 zl = std::sqrt(z0.x * z0.x + z0.y * z0.y + z0.z * z0.z);
 
@@ -177,7 +177,7 @@ inline core::Mat4 frameFromZ(core::Vec3 z0) {
 }
 
 // 0x10301A50: the rotation of a matrix as a unit quaternion.
-inline Quat quatFromMatrix(const core::Mat4& matrix) {
+inline Quat quatFromMatrix(const Gear::Mat4& matrix) {
     const f32* m = matrix.m;
     const f32 m00 = m[0], m11 = m[5], m22 = m[10];
     const f32 trace = m00 + m11 + m22;
@@ -241,7 +241,7 @@ inline Quat quatSlerp(const Quat& a, const Quat& b, f32 t) {
 }
 
 // 0x10301F40: the rotation matrix of a unit quaternion, with no translation.
-inline core::Mat4 matrixFromQuat(const Quat& q) {
+inline Gear::Mat4 matrixFromQuat(const Quat& q) {
     const f32 x2 = q.x * 2.0f;
     const f32 a = 0.5f - x2 * q.x;
     const f32 xy2 = q.y * x2, xz2 = q.z * x2, xw2 = q.w * x2;
@@ -251,7 +251,7 @@ inline core::Mat4 matrixFromQuat(const Quat& q) {
     const f32 b = 0.5f - yy2;
     const f32 zz2 = z2 * q.z, zw2 = z2 * q.w;
     const f32 c = 0.5f - zz2;
-    core::Mat4 m;
+    Gear::Mat4 m;
 
     m.m[0] = c + b;
     m.m[1] = zw2 + xy2;
@@ -273,16 +273,16 @@ inline core::Mat4 matrixFromQuat(const Quat& q) {
 
 // 0x102FEFB0 -> 0x10301CA0: the rotation from `from` toward `to` by t, through their quaternions
 // (so even t = 1 gives `to`'s rotation rebuilt from its quaternion); no translation.
-inline core::Mat4 matrixSlerp(const core::Mat4& from, const core::Mat4& to, f32 t) {
+inline Gear::Mat4 matrixSlerp(const Gear::Mat4& from, const Gear::Mat4& to, f32 t) {
     return matrixFromQuat(quatSlerp(quatFromMatrix(from), quatFromMatrix(to), t));
 }
 
 // 0x10012790 (thiscall on the result): a then b in the DLL's rows: a's axes through b's 3x3, a's
 // translation through it plus b's; the bottom row (0, 0, 0, 1). Safe when the result is a or b.
-inline core::Mat4 mulRows(const core::Mat4& A, const core::Mat4& B) {
+inline Gear::Mat4 mulRows(const Gear::Mat4& A, const Gear::Mat4& B) {
     const f32* a = A.m;
     const f32* b = B.m;
-    core::Mat4 r;
+    Gear::Mat4 r;
     f32* o = r.m;
 
     o[13] = ((a[12] * b[1] + a[13] * b[5]) + b[9] * a[14]) + b[13];
@@ -305,9 +305,9 @@ inline core::Mat4 mulRows(const core::Mat4& A, const core::Mat4& B) {
 
 // 0x100246B0 (thiscall: into `this`): the inverse of a rigid frame, its 3x3 transposed and the
 // translation −T taken back through it
-inline core::Mat4 rigidInverseRows(const core::Mat4& M) {
+inline Gear::Mat4 rigidInverseRows(const Gear::Mat4& M) {
     const f32* m = M.m;
-    core::Mat4 r;
+    Gear::Mat4 r;
     f32* o = r.m;
 
     o[0] = m[0];
@@ -331,7 +331,7 @@ inline core::Mat4 rigidInverseRows(const core::Mat4& M) {
 
 // 0x1005F560: the inverse of an affine matrix: its 3x3 by cofactors over the determinant (the
 // identity when it's 0), the translation −T through it
-inline core::Mat4 inverseRows(const core::Mat4& M) {
+inline Gear::Mat4 inverseRows(const Gear::Mat4& M) {
     const f32* m = M.m;
     const f32 c01 = m[6] * m[8] - m[4] * m[10];
     const f32 c00 = m[5] * m[10] - m[9] * m[6];
@@ -353,7 +353,7 @@ inline core::Mat4 inverseRows(const core::Mat4& M) {
     }
 
     const f32 ny = -m[13], nx = -m[12], nz = -m[14];
-    core::Mat4 r;
+    Gear::Mat4 r;
     f32* o = r.m;
 
     o[0] = r00, o[1] = r01, o[2] = r02, o[3] = 0.0f;
@@ -368,7 +368,7 @@ inline core::Mat4 inverseRows(const core::Mat4& M) {
 }
 
 // 0x102FF480: the rotation of `angle` about the unit `axis`, through its half-angle quaternion
-inline core::Mat4 axisRotation(core::Vec3 axis, f32 angle) {
+inline Gear::Mat4 axisRotation(Gear::Vec3 axis, f32 angle) {
     const f32 h = angle * 0.5f;
     const f32 s = std::sin(h);
     const f32 qx = axis.x * s, qy = axis.y * s, qz = axis.z * s;
@@ -376,7 +376,7 @@ inline core::Mat4 axisRotation(core::Vec3 axis, f32 angle) {
     const f32 z2 = qz * 2.0f, x2 = qx * 2.0f, y2 = qy * 2.0f;
     const f32 xw2 = x2 * w, xx2 = x2 * qx, yw2 = y2 * w, zw2 = z2 * w, yy2 = y2 * qy;
     const f32 yz2 = z2 * qy, zz2 = z2 * qz, xy2 = y2 * qx, xz2 = z2 * qx;
-    core::Mat4 r;
+    Gear::Mat4 r;
     f32* o = r.m;
 
     o[0] = 1.0f - (zz2 + yy2);
@@ -398,8 +398,8 @@ inline core::Mat4 axisRotation(core::Vec3 axis, f32 angle) {
 }
 
 // 0x102FF610: the same rotation about the line through `p`
-inline core::Mat4 rotationAbout(core::Vec3 p, core::Vec3 axis, f32 angle) {
-    core::Mat4 r = axisRotation(axis, angle);
+inline Gear::Mat4 rotationAbout(Gear::Vec3 p, Gear::Vec3 axis, f32 angle) {
+    Gear::Mat4 r = axisRotation(axis, angle);
     f32* o = r.m;
     o[12] = ((p.x - o[0] * p.x) - o[4] * p.y) - o[8] * p.z;
     o[13] = ((p.y - o[1] * p.x) - o[5] * p.y) - o[9] * p.z;
@@ -412,7 +412,7 @@ inline core::Mat4 rotationAbout(core::Vec3 p, core::Vec3 axis, f32 angle) {
 // product over the axis's squared length) kept, the rest (p) as p cos + (n × p)' sin with n the
 // unit axis (zero for a null one) and (n × p)' = (n.z p.y − n.y p.z, n.x p.z − n.z p.x,
 // n.y p.x − n.x p.y), i.e. p × n: the turn is clockwise about the axis
-inline core::Vec3 turnAbout(core::Vec3 v, f32 angle, core::Vec3 axis) {
+inline Gear::Vec3 turnAbout(Gear::Vec3 v, f32 angle, Gear::Vec3 axis) {
     const f32 a2 = (axis.x * axis.x + axis.y * axis.y) + axis.z * axis.z;
     const f32 d = ((axis.x * v.x + axis.y * v.y) + axis.z * v.z) / a2;
     const f32 ax = axis.x * d, ay = axis.y * d, az = axis.z * d;
@@ -436,7 +436,7 @@ inline core::Vec3 turnAbout(core::Vec3 v, f32 angle, core::Vec3 axis) {
 
 // 0x10300540: the angle from a to b (acos of their cosine, 0 for a null one, kept to −1..1),
 // negative when a × b points against `axis`
-inline f32 signedAngle(core::Vec3 a, core::Vec3 b, core::Vec3 axis) {
+inline f32 signedAngle(Gear::Vec3 a, Gear::Vec3 b, Gear::Vec3 axis) {
     const f32 lb = (b.x * b.x + b.y * b.y) + b.z * b.z;
     const f32 la = (a.x * a.x + a.y * a.y) + a.z * a.z;
     const f32 d = lb * la;
@@ -456,7 +456,7 @@ inline f32 signedAngle(core::Vec3 a, core::Vec3 b, core::Vec3 axis) {
 }
 
 // 0x10049040: every component of a − b within eps
-inline bool near3(core::Vec3 a, core::Vec3 b, f32 eps) {
+inline bool near3(Gear::Vec3 a, Gear::Vec3 b, f32 eps) {
     return std::fabs(a.x - b.x) <= eps && std::fabs(a.y - b.y) <= eps && std::fabs(a.z - b.z) <= eps;
 }
 
@@ -465,7 +465,7 @@ inline bool near3(core::Vec3 a, core::Vec3 b, f32 eps) {
 // and |y| below 1e−7) the pitch is −π/2 for z > 0, else π/2, and the yaw 0; else, n the
 // direction made horizontal ((x, y, 0) over √(y² + x²), zero for a zero length), the pitch is the
 // angle from s to n about X and the yaw from n to Y about Z (0x10300540)
-inline void sightAngles(core::Vec3 s, f32* yaw, f32* pitch) {
+inline void sightAngles(Gear::Vec3 s, f32* yaw, f32* pitch) {
     if (std::fabs(s.x) < 1e-07f && std::fabs(s.y) < 1e-07f) {
         *pitch = 0.0f < s.z ? -1.5707964f : 1.5707964f;
         *yaw = 0.0f;
@@ -473,7 +473,7 @@ inline void sightAngles(core::Vec3 s, f32* yaw, f32* pitch) {
     }
 
     const f32 l = std::sqrt(s.y * s.y + s.x * s.x);
-    core::Vec3 n{};
+    Gear::Vec3 n{};
     if (l != 0.0f) {
         const f32 k = 1.0f / l;
         n = {k * s.x, k * s.y, k * 0.0f};
@@ -485,7 +485,7 @@ inline void sightAngles(core::Vec3 s, f32* yaw, f32* pitch) {
 
 // 0x102FF000: Euler angles of the three rotation rows. The SSE atan2 wrapper
 // takes its numerator in xmm0 and denominator in xmm1 (0x102FF01C..0x102FF0AF).
-inline core::Vec3 matrixAngles(const core::Mat4& m) {
+inline Gear::Vec3 matrixAngles(const Gear::Mat4& m) {
     if (std::fabs(m.m[2]) > 0.999f) return {f32(std::atan2(-double(m.m[9]), double(m.m[5]))), m.m[2] * 1.5707964f, 0};
     return {f32(std::atan2(double(m.m[6]), double(m.m[10]))), -std::asin(m.m[2]),
             f32(std::atan2(double(m.m[1]), double(m.m[0])))};
@@ -494,12 +494,12 @@ inline core::Vec3 matrixAngles(const core::Mat4& m) {
 // 0x102FF2B0: the rotation of the Euler angles e (an angle within 1e−7 of zero, or a NaN, taken
 // as cos 1 and sin 0; else cosf, sinf): X = (c2 c1, s2 c1, −s1), Y = ((s1 s0) c2 − s2 c0,
 // (s1 s0) s2 + c2 c0, c1 s0), Z = ((s1 c0) c2 + s2 s0, (s1 c0) s2 − c2 s0, c1 c0); no translation
-inline core::Mat4 eulerRotation(core::Vec3 e) {
+inline Gear::Mat4 eulerRotation(Gear::Vec3 e) {
     f32 c0 = 1.0f, s0 = 0.0f, c1 = 1.0f, s1 = 0.0f, c2 = 1.0f, s2 = 0.0f;
     if (std::fabs(e.x) > 1e-07f) c0 = std::cos(e.x), s0 = std::sin(e.x);
     if (std::fabs(e.y) > 1e-07f) c1 = std::cos(e.y), s1 = std::sin(e.y);
     if (std::fabs(e.z) > 1e-07f) c2 = std::cos(e.z), s2 = std::sin(e.z);
-    core::Mat4 r;
+    Gear::Mat4 r;
     f32* o = r.m;
     o[0] = c2 * c1;
     o[1] = s2 * c1;
@@ -517,7 +517,7 @@ inline core::Mat4 eulerRotation(core::Vec3 e) {
 }
 
 // 0x100247F0: a vector in a frame's axes, through its rigid inverse (0x100246B0): (v·X, v·Y, v·Z)
-inline core::Vec3 vecInFrame(const core::Mat4& f, core::Vec3 v) {
+inline Gear::Vec3 vecInFrame(const Gear::Mat4& f, Gear::Vec3 v) {
     const f32* m = f.m;
     return {(v.y * m[1] + v.x * m[0]) + v.z * m[2], (v.x * m[4] + v.y * m[5]) + v.z * m[6],
             (v.x * m[8] + v.y * m[9]) + v.z * m[10]};
@@ -527,7 +527,7 @@ inline core::Vec3 vecInFrame(const core::Mat4& f, core::Vec3 v) {
 // length); inside the cone (cos(angle) < (v · axis) / |v|) the result is v, else the axis turned
 // toward v by `angle`, at v's length: (axis cos + n sin) |v|, n the unit (axis × v) × axis (zero
 // for a zero length). A zero v gives zero.
-inline core::Vec3 coneClamp(core::Vec3 v, core::Vec3& axis, f32 angle) {
+inline Gear::Vec3 coneClamp(Gear::Vec3 v, Gear::Vec3& axis, f32 angle) {
     const f32 la = std::sqrt((axis.x * axis.x + axis.y * axis.y) + axis.z * axis.z);
     if (la != 0.0f) {
         const f32 k = 1.0f / la;
@@ -536,15 +536,15 @@ inline core::Vec3 coneClamp(core::Vec3 v, core::Vec3& axis, f32 angle) {
         axis = {};
     }
 
-    const core::Vec3 a = axis;
+    const Gear::Vec3 a = axis;
     const f32 lv = std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z);
     const f32 c = std::cos(angle);
 
     if (((v.x * a.x + v.y * a.y) + v.z * a.z) / lv > c) return v;
-    const core::Vec3 c1{v.z * a.y - v.y * a.z, v.x * a.z - v.z * a.x, v.y * a.x - v.x * a.y};
-    const core::Vec3 c2{a.z * c1.y - a.y * c1.z, a.x * c1.z - a.z * c1.x, a.y * c1.x - a.x * c1.y};
+    const Gear::Vec3 c1{v.z * a.y - v.y * a.z, v.x * a.z - v.z * a.x, v.y * a.x - v.x * a.y};
+    const Gear::Vec3 c2{a.z * c1.y - a.y * c1.z, a.x * c1.z - a.z * c1.x, a.y * c1.x - a.x * c1.y};
     const f32 l2 = std::sqrt((c2.y * c2.y + c2.x * c2.x) + c2.z * c2.z);
-    core::Vec3 n{};
+    Gear::Vec3 n{};
 
     if (l2 != 0.0f) {
         const f32 k = 1.0f / l2;

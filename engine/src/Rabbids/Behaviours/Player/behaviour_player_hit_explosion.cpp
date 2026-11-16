@@ -37,13 +37,13 @@ i32 BehaviourPlayerHitExplosion::update(f32 dt, bool abort) {
         if (std::fabs(x) <= 1e-07f && std::fabs(y) <= 1e-07f) {
             if (Entity* s = paf_.sender.get()) {  // 0x1025C1C0
                 if (s == owner_) {
-                    const core::Vec3 sight = owner_->object->sightGet();  // vt+0x2C
+                    const Gear::Vec3 sight = owner_->object->sightGet();  // vt+0x2C
                     x = -sight.x;
                     y = -sight.y;
                 } else {
-                    const core::Vec3 from = s->object->posGet();
+                    const Gear::Vec3 from = s->object->posGet();
                     const Puppet* first = owner_->puppet() ? owner_->puppet()->puppetOfKind(0) : nullptr;
-                    const core::Vec3 to = first ? first->object->posGet() : core::Vec3{};
+                    const Gear::Vec3 to = first ? first->object->posGet() : Gear::Vec3{};
 
                     x = to.x - from.x;
                     y = to.y - from.y;

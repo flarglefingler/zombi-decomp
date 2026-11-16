@@ -14,7 +14,7 @@ const ScriptPhase* phaseOf(const Actor* a, u32 i) {
 }  // namespace
 
 void BehaviourScriptedMove::configure(const EntityCommand& command, i32 speedCategory, i32 animation, i32 stance,
-                                      bool ragdoll, core::Vec3 sight, u32 phase) {
+                                      bool ragdoll, Gear::Vec3 sight, u32 phase) {
     // 0x100ADED0
     BehaviourMoveAndPlay::configure(command, speedCategory, animation, -1, sight);
     phaseIndex_ = phase;

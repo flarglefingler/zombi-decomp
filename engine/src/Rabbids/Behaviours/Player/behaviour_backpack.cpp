@@ -60,7 +60,7 @@ i32 BehaviourBackpack::update(f32, bool abort) {
                 // camera's m_CustomCam_Focale), the flags 1, 1, 1 (the lag follows the pad)
                 if (cam) {
                     cam->thirdPersonRequest(
-                        camModeParamsCustom(a.object, 0, core::Mat4{}, 0.0f, 0.0f, -1.0f, true, true, true));
+                        camModeParamsCustom(a.object, 0, Gear::Mat4{}, 0.0f, 0.0f, -1.0f, true, true, true));
                     cam->limitsSet(-1.0f, 1.0f, -1.0f, 1.0f);  // +0x154..+0x160
                 }
 

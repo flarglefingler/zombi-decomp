@@ -20,7 +20,7 @@ void BehaviourMountedWeapon::enter(bool) {
     if (OBJ* waypoint = template_->reachWaypoint()) {
         actor_->placeAt(waypoint->posGet(), waypoint->sightGet(), waypoint->bankingGet(), false, false, true, true);
     } else {
-        const core::Vec3 position = weapon_->object->posGet() - weapon_->object->sightGet() * 0.2f;
+        const Gear::Vec3 position = weapon_->object->posGet() - weapon_->object->sightGet() * 0.2f;
         actor_->placeAt(position, actor_->object->sightGet(), actor_->object->bankingGet(), false, false, true, true);
     }
 

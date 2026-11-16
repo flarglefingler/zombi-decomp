@@ -21,8 +21,8 @@ void BehaviourPairedBunny::place() {
     // 0x10091EB0
     Puppet* p = owner_->puppet();
     if (!p) return;
-    core::Mat4 before;
-    const core::Mat4 m = placement(before);
+    Gear::Mat4 before;
+    const Gear::Mat4 m = placement(before);
     SteeringTarget t;  // 0x100909D0
 
     t.pos = {m.m[12], m.m[13], m.m[14]};

@@ -26,8 +26,8 @@ bool loaded(u32 key) { return key != 0 && g_ai_EngineInterface->objectGet(key) !
 // The generator's next value as a float
 f32 lcg() { return f32(i32(g_zd_Random.step())); }
 
-core::Mat4 placed(const core::Vec3 rows[3], core::Vec3 pos) {
-    core::Mat4 m = core::Mat4::identity();
+Gear::Mat4 placed(const Gear::Vec3 rows[3], Gear::Vec3 pos) {
+    Gear::Mat4 m = Gear::Mat4::identity();
     for (int r = 0; r < 3; r++) {
         m.m[4 * r] = rows[r].x;
         m.m[4 * r + 1] = rows[r].y;
@@ -44,7 +44,7 @@ core::Mat4 placed(const core::Vec3 rows[3], core::Vec3 pos) {
 }
 }  // namespace
 
-void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 type, i32 weaponType, i32 level, u32 bone,
+void CharacterVFX::hitEffect(Gear::Vec3 pos, Gear::Vec3 dir, f32 damage, u32 type, i32 weaponType, i32 level, u32 bone,
                              bool armour) {
     // 0x10267A00
 #pragma clang fp contract(off)
@@ -57,15 +57,15 @@ void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 typ
         if ((type & 0x200) && loaded(h.sfxTemplateFire)) t = h.sfxTemplateFire;
         if (armour && loaded(h.sfxTemplateArmored)) t = h.sfxTemplateArmored;
         if (loaded(t)) {
-            core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
+            Gear::Vec3 up{0, 0, 1};  // DAT_1035C0E8
             if (h.randomRotate) {
                 const f32 a = ai.MTH_FloatRand(0.0f, 6.2831855f);  // 0x40C90FDB
                 up = rotateCW(up, a, dir);                       // 0x103016D0 -> 0x10301500
             }
 
-            core::Vec3 rows[3];
+            Gear::Vec3 rows[3];
             frameZY(dir, up, rows);  // 0x102FF9F0: Z the direction, Y up
-            const core::Mat4 m = placed(rows, pos);
+            const Gear::Mat4 m = placed(rows, pos);
             hitFx_.push_back(puppet_->effectSpawn(t, 0, &m, true));  // +0x2A0
         }
 
@@ -100,7 +100,7 @@ void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 typ
 
     if (!(0.0f < s)) return;
     MDF* skeleton = ai.OBJ_MDFGet(puppet_->object, kSkeleton, 0);
-    core::Vec3 bonePos;
+    Gear::Vec3 bonePos;
     ai.SKL_GlobalTranslationGet(skeleton, i64(u64(bone)), &bonePos);
     const i64 rank = ai.SKL_RankByChannelGet(skeleton, i64(u64(bone)));
 
@@ -135,17 +135,17 @@ void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 typ
     goreLogAdd(e);
 }
 
-void CharacterVFX::splash(core::Vec3 pos, core::Vec3 dir, bool tilted) {
+void CharacterVFX::splash(Gear::Vec3 pos, Gear::Vec3 dir, bool tilted) {
     // 0x102657C0
 #pragma clang fp contract(off)
     if (!loaded(m_BloodSplash_SFXTemplate) || decaying_ || !enabled_) return;
     physics::Interface& phys = *g_physics_Interface;
     physics::QueryParams* params = phys.queryParamsNew();  // vt+0xF4
     physics::Ray* ray = phys.rayNew();                      // vt+0xBC
-    core::Vec3 v{-dir.x, -dir.y, -dir.z};
+    Gear::Vec3 v{-dir.x, -dir.y, -dir.z};
 
     if (tilted) v = vecSlerp(v, {0, 0, 1}, 0.25f, true);  // 0x103006B0 toward DAT_1035C0E8
-    const core::Vec3 delta{v.x * -5.0f, v.y * -5.0f, v.z * -5.0f};
+    const Gear::Vec3 delta{v.x * -5.0f, v.y * -5.0f, v.z * -5.0f};
     ray->set(&pos, &delta);
     params->ignoreObject(puppet_->object);
     ray->commit();
@@ -154,9 +154,9 @@ void CharacterVFX::splash(core::Vec3 pos, core::Vec3 dir, bool tilted) {
     phys.queriesRun(0);
     if (r && r->countGet() != 0) {
         const physics::CastHit* h = r->hitGet(0);
-        core::Vec3 rows[3];
+        Gear::Vec3 rows[3];
         frameZY(v, {0, 1, 0}, rows);  // 0x102FF9F0 with DAT_1035C0DC
-        const core::Mat4 m = placed(rows, h->position);
+        const Gear::Mat4 m = placed(rows, h->position);
         splashFx_.push_back(puppet_->effectSpawn(m_BloodSplash_SFXTemplate, 0, &m, true));  // +0x2B0
     }
 
@@ -180,11 +180,11 @@ void CharacterVFX::puddle() {
     // 0x1003C1C0: the query's params (vt+0xF4) and ray (vt+0xBC)
     physics::QueryParams* params = phys.queryParamsNew();
     physics::Ray* ray = phys.rayNew();
-    core::Vec3 pos{0, 0, 0};  // DAT_1039A3B0, then m_BoneId_Default's on the skeleton (+0x1A8)
+    Gear::Vec3 pos{0, 0, 0};  // DAT_1039A3B0, then m_BoneId_Default's on the skeleton (+0x1A8)
 
     ai.SKL_GlobalTranslationGet(skeleton_, i64(u64(m_BoneId_Default)), &pos);
-    const core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
-    const core::Vec3 delta{up.x * -0.5f, up.y * -0.5f, up.z * -0.5f};
+    const Gear::Vec3 up{0, 0, 1};  // DAT_1035C0E8
+    const Gear::Vec3 delta{up.x * -0.5f, up.y * -0.5f, up.z * -0.5f};
     ray->set(&pos, &delta);
     params->ignoreObject(puppet_->object);  // +0x1A4's object
 
@@ -195,12 +195,12 @@ void CharacterVFX::puddle() {
     phys.queriesRun(0);
     if (r && r->countGet() != 0) {
         const physics::CastHit* h = r->hitGet(0);  // 0x1003CB20(0)
-        core::Vec3 rows[3];
+        Gear::Vec3 rows[3];
 
         // 0x102FF9F0: Z the hit's normal (+0x28), Y the puppet's object's sight (its vt+0x2C,
         // 0x710970)
         frameZY(h->normal, puppet_->object->sightGet(), rows);
-        const core::Mat4 m = placed(rows, {h->position.x, h->position.y, h->position.z + 0.01f});
+        const Gear::Mat4 m = placed(rows, {h->position.x, h->position.y, h->position.z + 0.01f});
         puddleFx_ = puppet_->effectSpawn(m_BloodPuddle_SFXTemplate, 0, &m, false);  // 0x102728D0(+0xE8, 0, m, 0)
     }
 

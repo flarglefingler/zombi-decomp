@@ -123,7 +123,7 @@ public:
 
     // 0x10288EA0: when `position` is in an applied zone of a listed object that applies, it becomes that
     // object's position and the answer is true
-    bool prohibitedZoneMove(core::Vec3& position) const;
+    bool prohibitedZoneMove(Gear::Vec3& position) const;
 
     // --- The scanner's pickables (game_manager_scanner.cpp; docs/gameplay/scanner.md 2) ---
     // 0x10288A10: an object with a rabbids::ScannerPickable into the list (+0x4E8: data +0x4EC, count

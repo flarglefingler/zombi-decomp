@@ -264,7 +264,7 @@ public:
 
     // 0x102DC6D0 (the start's enter, 0x1019D320): an active slot's actor placed at the matrix (its
     // network entity's vt+0x3C, else the actor's vt+0x58: spawn() stands in)
-    void playerPlace(u32 index, const core::Mat4& m);
+    void playerPlace(u32 index, const Gear::Mat4& m);
 
     // +0x44 m_ForceUseNetworkPlayer, which a rabbids::MapOverwriter's init sets
     bool forceUseNetworkPlayer() const { return forceUseNetworkPlayer_; }
@@ -272,13 +272,13 @@ public:
 
     // Tools only (Abi/Inspection.h, playerStartSet): player 0's place at the session's first start,
     // instead of the level manager's spawn (an area change's start is the level's); null the game's
-    void startOverrideSet(const core::Mat4* m) {
-        startOverride_ = m ? *m : core::Mat4::identity();
+    void startOverrideSet(const Gear::Mat4* m) {
+        startOverride_ = m ? *m : Gear::Mat4::identity();
         hasStartOverride_ = m != nullptr;
         startOverrideUsed_ = false;
     }
 
-    const core::Mat4* startOverride() const { return hasStartOverride_ ? &startOverride_ : nullptr; }
+    const Gear::Mat4* startOverride() const { return hasStartOverride_ ? &startOverride_ : nullptr; }
 
     // The player's objects, the part of the spawn (0x102D93A0 -> 0x102DC1D0, 0x100E2BD0) that
     // makes them: the actor and the camera copied from their models (OBJ_Duplicate), the camera
@@ -287,11 +287,11 @@ public:
     bool createPlayer();
 
     // Spawns the player with its feet at the matrix's position, facing its sight (Y).
-    void spawn(const core::Mat4& start);
+    void spawn(const Gear::Mat4& start);
 
     // Viewer tool, not game behaviour: moves the spawned player to the matrix like spawn() and
     // stops its DYN (no fall speed carried over).
-    void teleport(const core::Mat4& to);
+    void teleport(const Gear::Mat4& to);
     bool spawned() const { return spawned_; }
 
     // Tools only (docs/deviations.md T71): the save manager's current player state's inventory part,
@@ -307,8 +307,8 @@ public:
     ControlInput controlInput();
 
     // 0x100050A0 / 0x10196E70: action-17 axes without advancing the controller.
-    bool lookStick(core::Vec3* out) const;
-    bool lookMouse(core::Vec3* out) const;
+    bool lookStick(Gear::Vec3* out) const;
+    bool lookMouse(Gear::Vec3* out) const;
 
     // 0x1000A7B0 (the set, the action): the action counts when the controller's set is the action's
     // group (below 0x100 group 0, 0x1xx group 1, ...) and its low byte's bit is in that set's mask
@@ -390,13 +390,13 @@ public:
     // stick with the menus' keys over it (0x111 up, else 0x112 down; 0x114 right, else 0x113 left:
     // W / S / D / A). False in another set, or while a cinematic locks the inputs (0x10288D60).
     // ([I] The pad's slot (+4) passes, as for the move stick.)
-    bool menuStick(core::Vec3* out) const;
+    bool menuStick(Gear::Vec3* out) const;
 
     // Action 0x107's vector (the Xbox table's group 18 in the menus' set, vt+0x18) while the controller's
     // set is its group, 1: the right stick (the left one left-handed), dead-zoned as the move stick
     // ([I] its binding's own dead zone isn't traced). False in another set or while a cinematic locks
     // the inputs
-    bool menuStickRight(core::Vec3* out) const;
+    bool menuStickRight(Gear::Vec3* out) const;
 
     // A group-1 or group-2 action's binding held (vt+0x1C) or changed (vt+0x20) read straight off the
     // controller's table (its group's +0x2C + 4 × the low byte), in any set and through a cinematic's
@@ -456,9 +456,9 @@ public:
 
     f32 touchTime() const { return touch_.time; }               // +0x3398: since the press
     bool pointerShown() const { return touch_.cursor; }      // +0x33A4
-    core::Vec3 touchPosition() const { return touch_.position; }  // +0x2C68
-    core::Vec3 touchStart() const { return touch_.start; }        // +0x3374: the press's place
-    core::Vec3 touchLast() const { return touch_.last; }          // +0x3380: the last move's place
+    Gear::Vec3 touchPosition() const { return touch_.position; }  // +0x2C68
+    Gear::Vec3 touchStart() const { return touch_.start; }        // +0x3374: the press's place
+    Gear::Vec3 touchLast() const { return touch_.last; }          // +0x3380: the last move's place
 
     // 0x10199460: the PC's mouse as the touch, `event` 0 pressed, 1 released, 8 neither (a move);
     // x, y the pointer's window-normalised position (io::Interface vt+0xB8)
@@ -488,9 +488,9 @@ public:
     // 0x10196D20 / 0x10196D90 / 0x10196E00: the touch's position (+0x2C68), its press's (+0x3374)
     // and its last move's (+0x3380) on the GamePad's screen (the views manager's main view: less its
     // origin +0x44 / +0x48, over its scale +0x38)
-    core::Vec3 touchScreen() const;
-    core::Vec3 touchScreenStart() const;
-    core::Vec3 touchScreenLast() const;
+    Gear::Vec3 touchScreen() const;
+    Gear::Vec3 touchScreenStart() const;
+    Gear::Vec3 touchScreenLast() const;
 
     // Player slot i (0..3), null when empty: single player has slot 0 (0x102DBCF0: its +0x10C4
     // active byte)
@@ -550,7 +550,7 @@ public:
     // 0x102DB110: the player nearest to `pos` (of the active slots whose actor has an object,
     // 0x1019A080), by squared distance, the first of equals; its distance into `distance`
     // (3.402822e+38 and null without one)
-    Player* nearestPlayer(core::Vec3 pos, f32* distance);
+    Player* nearestPlayer(Gear::Vec3 pos, f32* distance);
 
     // +0x11E8 (of DAT_103952F4, the manager 0x102D75F0 makes): the HUD's flags, 2 from the start;
     // the player's death clears 2 and sets 4, which the controller's next update turns into the
@@ -674,7 +674,7 @@ public:
     // whose ghost's volume holds it, its zone's (ZDE_OverlapBvPos) when its object has a zone and
     // no BV modifier (0x35), else its box (OBJ_BVMinGet / Max, around its position, strictly);
     // only the floors of the hub `hub` with one
-    bool minimapFloorOf(const core::Vec3& point, u32* index, OBJ* hub = nullptr) const;
+    bool minimapFloorOf(const Gear::Vec3& point, u32* index, OBJ* hub = nullptr) const;
 
     // 0x102DA990 / 0x102DA900: the lowest and the highest floor ID (666 / −666 without one; with a
     // hub, its floors')
@@ -833,7 +833,7 @@ private:
     // The touch (+0x2C68..+0x33A8, +0x29) and its zones (+0x254)
     struct TouchZone {
         u32 shape = 0;                // +0x254: 0 a rectangle (1 a circle, 2 a quad: none made on PC)
-        core::Vec3 centre{};          // +0x258
+        Gear::Vec3 centre{};          // +0x258
         f32 x0 = 0, y0 = 0, x1 = 0, y1 = 0;  // +0x270..+0x27C
 
         // +0x2A0..+0x2A7: touching, pressed, held, released, tapped, moved, free, +0x40000's
@@ -842,10 +842,10 @@ private:
     };
 
     struct Touch {
-        core::Vec3 position{};  // +0x2C68
-        core::Vec3 start{};     // +0x3374
-        core::Vec3 last{};      // +0x3380
-        core::Vec3 delta{};     // +0x338C
+        Gear::Vec3 position{};  // +0x2C68
+        Gear::Vec3 start{};     // +0x3374
+        Gear::Vec3 last{};      // +0x3380
+        Gear::Vec3 delta{};     // +0x338C
         f32 time = 0;           // +0x3398
         f32 tapTime = 0;        // +0x33A0
         bool cursor = false;    // +0x33A4: the pointer shown since a hover or a move
@@ -930,7 +930,7 @@ private:
     bool active_ = false;  // slot 0's +0x10C4
     u32 count_ = 0;        // +0x10E4
     bool forceUseNetworkPlayer_ = false;  // +0x44
-    core::Mat4 startOverride_ = core::Mat4::identity();
+    Gear::Mat4 startOverride_ = Gear::Mat4::identity();
     bool hasStartOverride_ = false;
     bool startOverrideUsed_ = false;  // tools: one override per session, across player replacements
     u32 hudFlags_ = 2;  // +0x11E8 (0x102D75F0: 0, then | 2)

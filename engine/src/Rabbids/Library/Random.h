@@ -12,7 +12,7 @@
 // weighted picks 0x102C78B0 / 0x102C6850, the shape pick 0x1027B110...). Nothing reseeds them.
 namespace rabbids {
 
-extern core::Rand17 g_zd_Random;  // DAT_1035C010
+extern Gear::Rand17 g_zd_Random;  // DAT_1035C010
 
 // DAT_10397CA0 and its cursor DAT_10399CA0 (in .bss: 0 at start)
 struct RandomTable {
@@ -22,7 +22,7 @@ struct RandomTable {
     // 0x102FDE30: 2,048 steps of the generator, each (s >> 8 ^ s) as a float times 1 / 131071
     // (the constant 0x37000040, mulss). rabbids_Library_start calls it, then 0x102FDE80, which
     // calls it again at its end: the table holds the second fill, the generator 4,096 steps on.
-    void fill(core::Rand17& r) {
+    void fill(Gear::Rand17& r) {
         const f32 k = std::bit_cast<f32>(0x37000040u);
         for (f32& v : values) v = f32(i32(r.step())) * k;
     }

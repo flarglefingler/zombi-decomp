@@ -14,11 +14,11 @@ namespace k3d {
 // AddProjDesc (0x4FD980) make it: the explicit one (+0x44) when its +0x80 isn't 0, else Z the
 // normalised direction (zero when it's zero), Y up (0, 0, 1) made orthogonal (0xB63390), turned by
 // the roll about Z (0xB63EA0), at the origin. Rows X, Y, Z, T (the game's layout, core::Mat4's storage).
-core::Mat4 projectorMatrix(const TextureProjectorDesc& desc);
+Gear::Mat4 projectorMatrix(const TextureProjectorDesc& desc);
 
 struct TextureProjector {
     i32 id = -1;
-    core::Mat4 matrix;            // +0x20..+0x5C: X, Y, Z (the direction) and the origin
+    Gear::Mat4 matrix;            // +0x20..+0x5C: X, Y, Z (the direction) and the origin
     u32 texture = 0;              // +0x90
     f32 halfWidth = 0.5f, halfHeight = 0.5f;  // +0xDC, +0xE0
     f32 nearPlane = 0, farPlane = 10;         // +0xE4, +0xE8 (the constructor's 0, 10)
@@ -35,7 +35,7 @@ struct TextureProjector {
     // +0x9C (0x522920): world to texture, in the DLL's rows (a row vector times it): the inverse
     // of the matrix, the box's off-centre orthographic projection (0xB63A40: x / hw, y / hh, (z -
     // near) / (far - near)) and the bias u = 0.5x + 0.5, v = 0.5y + 0.5, w = 2z - 1
-    core::Mat4 worldToTexture;
+    Gear::Mat4 worldToTexture;
     k3d::SectorList sectors;      // where it's registered (0x523970), never again
 
     // 0x523F20: filled from a description: its matrix (an explicit one, or Z the normalised

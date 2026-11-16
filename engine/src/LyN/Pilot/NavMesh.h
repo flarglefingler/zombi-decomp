@@ -62,7 +62,7 @@ public:
 
     // vt+0x10 (0x42B170): it moves with an actor (or its kind is 2 or 4).
     void actorsSet(const ActorManager* actors) { actors_ = actors; }
-    core::Mat4 frame() const;  // vt+0x14, 0x42ADE0: actor frame, then kind-2/4 local frame
+    Gear::Mat4 frame() const;  // vt+0x14, 0x42ADE0: actor frame, then kind-2/4 local frame
     Vec4 toWorld(Vec4 point) const;
     Vec4 toLocal(Vec4 point) const;
     Vec4 directionToWorld(Vec4 direction) const;
@@ -102,7 +102,7 @@ public:
 
     // The .nav owner's matrix applied by 0x833CC0 through EditorInterface vt+0x3C/+0x58.
     // The host stores static vertices in world space after placement.
-    void place(const core::Mat4& owner);
+    void place(const Gear::Mat4& owner);
 
     // vt+0x8C (0x42DB60, the box shape): the triangles meeting the box, as (mesh index << 16) |
     // triangle, appended in index order (nav_mesh_query.cpp). [I] The partitioner's quadtree isn't

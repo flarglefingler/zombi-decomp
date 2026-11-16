@@ -14,7 +14,7 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
         const auto& alpha = item.trail->alpha();
 
         if (points.size() < 2) continue;
-        const core::Vec3 center = points.back();
+        const Gear::Vec3 center = points.back();
         if (!viewSees(kItemViewports)) continue;  // the item's default viewport bits (0x47D820)
         if (debug.sectors && !sectorView.accepts(item.trail->sectors(), center, 3.0f)) continue;
         auto list = assets->materialList(def.materialKey);
@@ -45,14 +45,14 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
 
         const u8 rgb[3] = {u8(def.color), u8(def.color >> 8), u8(def.color >> 16)};
         f32 distance = 0;
-        auto makeVertex = [&](core::Vec3 p, f32 u, f32 v, f32 life) {
+        auto makeVertex = [&](Gear::Vec3 p, f32 u, f32 v, f32 life) {
             TrailVertex out{
                 {p.x, p.y, p.z}, {u, v}, {rgb[0], rgb[1], rgb[2], u8(std::clamp(life * 255.0f + 0.5f, 0.0f, 255.0f))}};
             vertices.push_back(out);
         };
 
         for (size_t i = 0; i + 1 < points.size(); i++) {
-            const f32 segment = core::length(points[i + 1] - points[i]);
+            const f32 segment = Gear::length(points[i + 1] - points[i]);
 
             // 0x53B300 writes four pairs for each history sample. Its alpha is the sample's
             // ring value across those four pairs; the UV follows the unsmoothed distance ring.
@@ -93,14 +93,14 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::P
     for (const k3d::EffectModifier* modifier : runtimeEffects) {
         if (!modifier || !modifier->registered()) continue;
         const k3d::LineEffect& line = modifier->effect();
-        const core::Vec3 a = line.vectors[0], b = line.vectors[1];
-        const core::Vec3 axis = b - a;
-        const f32 length2 = core::dot(axis, axis);
+        const Gear::Vec3 a = line.vectors[0], b = line.vectors[1];
+        const Gear::Vec3 axis = b - a;
+        const f32 length2 = Gear::dot(axis, axis);
 
         if (length2 <= 0 || line.width <= 0) continue;
-        const core::Vec3 center = (a + b) * 0.5f;
+        const Gear::Vec3 center = (a + b) * 0.5f;
         if (!viewSees(kItemViewports)) continue;  // the item's default viewport bits (0x47D820)
-        if (debug.sectors && !sectorView.accepts(modifier->sectors(), center, core::length(axis) * 0.5f + line.width))
+        if (debug.sectors && !sectorView.accepts(modifier->sectors(), center, Gear::length(axis) * 0.5f + line.width))
             continue;
         auto list = assets->materialList(line.materialKey);
         if (!list || line.materialId >= list->size()) continue;
@@ -112,7 +112,7 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::P
 
         // 0x4DAEA0: two triangles, indices 0,1,2,2,3,0.
         for (u32 corner : {0u, 1u, 2u, 2u, 3u, 0u}) {
-            const core::Vec3 p = corners[corner];
+            const Gear::Vec3 p = corners[corner];
             vertices.push_back({{p.x, p.y, p.z},
                                 {uv[corner][0], uv[corner][1]},
                                 {line.vectors[2].x, line.vectors[2].y, line.vectors[2].z},
@@ -121,7 +121,7 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::P
         }
 
         DrawUniforms uniforms{};
-        copyMatrix(core::Mat4::identity(), uniforms.model);
+        copyMatrix(Gear::Mat4::identity(), uniforms.model);
         std::fill(uniforms.instanceColor, uniforms.instanceColor + 4, 1.0f);
         uniforms.features2[0] = 1;
         if (k3d::sampleProbeClouds(probeClouds, center, uniforms.sh)) uniforms.params[0] = 1;

@@ -328,7 +328,7 @@ public:
     // 0x100972A0(direction, alerted, &turn, &angle): the generic action that turns the body toward
     // `direction` (0x6000001, or 0x5000002 alerted; + 1 / 3 by 90°, + 2 / 4 by 180° past 60° / 150°
     // when the puppet has it), the turn it makes (±π/2, ±π, 0) and the angle; −1 without one
-    i32 turnGeneric(core::Vec3 direction, bool alerted, f32* turn, f32* angle) const;
+    i32 turnGeneric(Gear::Vec3 direction, bool alerted, f32* turn, f32* angle) const;
 
     // --- The navigation links' crossing (bunny_actor_links.cpp) ---
     // vt+0xF8 (0x10096F80): the kit action of a link type's step `sub`, −1 for none: a door
@@ -442,8 +442,8 @@ public:
     void jammerFinishedSet() { cc1_ = true; }
     void jammerSearchedSet() { jammerSearched_ = true; }  // (the loot's begin check, 0x10177B70)
     void jammerDeathHandledSet() { jammerDeathHandled_ = true; }
-    core::Vec3 jammerTorchOffset() const { return m_JammerFlashLight_OffsetPos; }
-    core::Vec3 jammerTorchRotations() const { return m_JammerFlashLight_OffsetRotations; }
+    Gear::Vec3 jammerTorchOffset() const { return m_JammerFlashLight_OffsetPos; }
+    Gear::Vec3 jammerTorchRotations() const { return m_JammerFlashLight_OffsetRotations; }
     bool jammerNeedBooh() const { return jammerNeedBooh_; }
 
     // +0xD2C: the next attack is the first (cleared by the punch state's exit, 0x100B68D0)
@@ -472,7 +472,7 @@ public:
     void deadStanceSet() { deadStance_ = true; }
 
     // Entity's and Actor's virtuals
-    core::Vec3 eye() const override;  // vt+0x5C (0x100534E0 -> the puppet's vt+0xF0)
+    Gear::Vec3 eye() const override;  // vt+0x5C (0x100534E0 -> the puppet's vt+0xF0)
 
     // vt+0x184 (0x10095CC0): a jammer's +0xCC1; a dead stance's (+0xE8A) once its puppet is fully
     // ragdolled (+0x282; without a puppet at once); else at once
@@ -593,7 +593,7 @@ private:
     // unless the doctor's (+0xD2E); a corpse's point at its bone 0x1630ABF4's height once fully
     // ragdolled (0x100986E0). The finishing blow's enable (`finishOn`) also needs the loot's enter
     // callback not in use
-    bool lootRefresh(const core::Vec3& finishPoint, bool& finishOn);
+    bool lootRefresh(const Gear::Vec3& finishPoint, bool& finishOn);
     bool finishHimTest(Player* player) const;
     bool finishHimLastTest(Player* player) const;
     bool finishHimBegin();
@@ -631,7 +631,7 @@ private:
     MathCurve* m_CurveToPunchFromPlayerHealth_Survivor = nullptr;  // +0xBEC m_CurveToPunchFromPlayerHealth_Survivor
     f32 roamingRadiusAfterAttack_ = 0;  // +0xC14
     OBJRef* interestPoint_ = nullptr;  // +0xEAC: the interest point the last roam took a ticket of
-    core::Vec3 roamingCenter_;  // +0xC1C
+    Gear::Vec3 roamingCenter_;  // +0xC1C
     f32 distanceFarSee_ = 0;  // +0xC28
     f32 habituationTime_ = 0;  // +0xC2C
     f32 habituationRate_ = 0;  // +0xC30
@@ -705,8 +705,8 @@ private:
     bool m_Explosif_ExplodeOnMembersShoot = false;  // +0x4D4 m_Explosif_ExplodeOnMembersShoot
     bool m_Explosif_ExplodeOnPush = false;  // +0x4D5 m_Explosif_ExplodeOnPush
     f32 m_Explosif_DistanceToStopSound = 0;  // +0x4E4 m_Explosif_DistanceToStopSound
-    core::Vec3 m_JammerFlashLight_OffsetPos{};  // +0x4B4 m_JammerFlashLight_OffsetPos
-    core::Vec3 m_JammerFlashLight_OffsetRotations{};  // +0x4C0 m_JammerFlashLight_OffsetRotations
+    Gear::Vec3 m_JammerFlashLight_OffsetPos{};  // +0x4B4 m_JammerFlashLight_OffsetPos
+    Gear::Vec3 m_JammerFlashLight_OffsetRotations{};  // +0x4C0 m_JammerFlashLight_OffsetRotations
     f32 m_JammerDamageBeforeTeleport = 0;  // +0x484 m_JammerDamageBeforeTeleport
     f32 m_JammerTeleportPointsRadiusMin = 0;  // +0x498 m_JammerTeleportPointsRadiusMin
     f32 m_JammerRadiusNotToFlick = 0;  // +0x4A0 m_JammerRadiusNotToFlick

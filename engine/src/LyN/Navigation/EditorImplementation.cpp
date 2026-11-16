@@ -18,7 +18,7 @@ bool EditorImplementation::loadBlob(res::Reader& r, std::vector<u64>* ids) {
     return true;
 }
 
-void EditorImplementation::place(const std::vector<u64>& ids, const core::Mat4& owner) {
+void EditorImplementation::place(const std::vector<u64>& ids, const Gear::Mat4& owner) {
     for (u64 id : ids)
         if (pilot::NavMesh* mesh = navigation_.meshes().meshMutable(id)) mesh->place(owner);
 }
@@ -55,13 +55,13 @@ bool EditorImplementation::actorHasMeshes(u16 id) const {
     return false;
 }
 
-bool EditorImplementation::actorAdd(u16 id, const void* owner, const core::Mat4& frame) {
+bool EditorImplementation::actorAdd(u16 id, const void* owner, const Gear::Mat4& frame) {
     return navigation_.actors().add(id, owner, frame);
 }
 
 void EditorImplementation::actorRemove(u16 id, const void* owner) { navigation_.actors().remove(id, owner); }
 
-void EditorImplementation::actorPlace(u16 id, const void* owner, const core::Mat4& frame) {
+void EditorImplementation::actorPlace(u16 id, const void* owner, const Gear::Mat4& frame) {
     navigation_.actors().place(id, owner, frame);
 }
 

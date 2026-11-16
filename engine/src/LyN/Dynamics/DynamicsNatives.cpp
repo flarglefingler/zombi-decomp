@@ -27,7 +27,7 @@ void DYN_FlagsSet(MDF* m, i64 set, i64 clear) {
     if (Dyn* d = of(m)) d->flagsSet(u32(set), u32(clear));
 }
 
-void DYN_FrictionGet(MDF* m, core::Vec3* friction) {
+void DYN_FrictionGet(MDF* m, Gear::Vec3* friction) {
     if (Dyn* d = of(m)) *friction = d->friction();
 }
 
@@ -43,11 +43,11 @@ void DYN_FrictionModel_TimeToStopSet(MDF* m, f32 v) {
     if (Dyn* d = of(m)) d->frictionModelTimeToStopSet(v);
 }
 
-void DYN_FrictionSet(MDF* m, const core::Vec3* friction) {
+void DYN_FrictionSet(MDF* m, const Gear::Vec3* friction) {
     if (Dyn* d = of(m)) d->frictionSet(*friction);
 }
 
-void DYN_GravitySet(MDF* m, const core::Vec3* gravity) {
+void DYN_GravitySet(MDF* m, const Gear::Vec3* gravity) {
     if (Dyn* d = of(m)) d->gravitySet(*gravity);
 }
 
@@ -102,7 +102,7 @@ i64 DYN_ReportGetI(MDF* m, i64 n, i64 typeMask, i64 field) {
     }
 }
 
-void DYN_ReportGetV(MDF* m, i64 n, i64 typeMask, i64 field, core::Vec3* out) {
+void DYN_ReportGetV(MDF* m, i64 n, i64 typeMask, i64 field, Gear::Vec3* out) {
     // 0x7BA2E0: the n-th kept report of the type, counting back from the newest; the vector
     // fields (docs/formats/physics.md, 2.7)
     const Dyn* d = of(m);
@@ -126,19 +126,19 @@ void DYN_ReportGetV(MDF* m, i64 n, i64 typeMask, i64 field, core::Vec3* out) {
     }
 }
 
-void DYN_SpeedGet(MDF* m, core::Vec3* speed) {
+void DYN_SpeedGet(MDF* m, Gear::Vec3* speed) {
     if (Dyn* d = of(m)) *speed = d->speed();
 }
 
-void DYN_SpeedSet(MDF* m, const core::Vec3* speed) {
+void DYN_SpeedSet(MDF* m, const Gear::Vec3* speed) {
     if (Dyn* d = of(m)) d->speedSet(*speed);
 }
 
-void DYN_TractionGet(MDF* m, core::Vec3* traction) {
+void DYN_TractionGet(MDF* m, Gear::Vec3* traction) {
     if (Dyn* d = of(m)) *traction = d->traction();
 }
 
-void DYN_TractionSet(MDF* m, const core::Vec3* traction) {
+void DYN_TractionSet(MDF* m, const Gear::Vec3* traction) {
     if (Dyn* d = of(m)) d->tractionSet(*traction);
 }
 
@@ -185,7 +185,7 @@ i64 DYN_ZDMFlagsGet(MDF* m, i64 zdm) {
     return i64(d->zdm(size_t(zdm)).flags);
 }
 
-void DYN_ZDMGlobalPosGet(MDF* m, i64 zdm, core::Vec3* position) {
+void DYN_ZDMGlobalPosGet(MDF* m, i64 zdm, Gear::Vec3* position) {
     // 0x7B5F10 -> 0x74E0B0: the shape's centre (0x74E240) turned by the owner's transform block's
     // rotation rows (0x479230: x·X + y·Y + z·Z, the sums in its order) and moved by its position
     // (0x498AD0); either flag-1 branch the same. Then 0x74D4E0, the DYN's box from its shapes [I: no
@@ -194,17 +194,17 @@ void DYN_ZDMGlobalPosGet(MDF* m, i64 zdm, core::Vec3* position) {
     Modifier* md = obj::modifierOf<Modifier>(m, kComponent);
     Dyn* d = md ? &md->dyn : nullptr;
     if (!d || zdm < 0 || size_t(zdm) >= d->zdmCount() || !md->owner()) return;
-    const core::Vec3 c = d->zdm(size_t(zdm)).center;
-    const core::Mat4& w = md->owner()->matrix;
-    const core::Vec3 x{w.at(0, 0), w.at(1, 0), w.at(2, 0)}, y{w.at(0, 1), w.at(1, 1), w.at(2, 1)},
+    const Gear::Vec3 c = d->zdm(size_t(zdm)).center;
+    const Gear::Mat4& w = md->owner()->matrix;
+    const Gear::Vec3 x{w.at(0, 0), w.at(1, 0), w.at(2, 0)}, y{w.at(0, 1), w.at(1, 1), w.at(2, 1)},
         z{w.at(0, 2), w.at(1, 2), w.at(2, 2)};
-    const core::Vec3 r{(y.x * c.y + c.x * x.x) + z.x * c.z, (x.y * c.x + y.y * c.y) + z.y * c.z,
+    const Gear::Vec3 r{(y.x * c.y + c.x * x.x) + z.x * c.z, (x.y * c.x + y.y * c.y) + z.y * c.z,
                        (x.z * c.x + y.z * c.y) + z.z * c.z};
 
     *position = {r.x + w.at(0, 3), r.y + w.at(1, 3), r.z + w.at(2, 3)};
 }
 
-void DYN_ZDMLocalPosGet(MDF* m, i64 zdm, core::Vec3* center) {
+void DYN_ZDMLocalPosGet(MDF* m, i64 zdm, Gear::Vec3* center) {
     // 0x7B60B0 -> 0x74E240: the shape's centre (object space) for its three types; out untouched
     // past the last
     Dyn* d = of(m);
@@ -240,13 +240,13 @@ f32 DYN_ZDMSizeGet(MDF* m, i64 zdm) {
     return -1.0f;
 }
 
-void DYN_ZDMSizeSet(MDF* m, i64 zdm, const core::Vec3* size) {
+void DYN_ZDMSizeSet(MDF* m, i64 zdm, const Gear::Vec3* size) {
     // 0x7B6600 -> 0x74E6A0: resize the shape about its stored centre.
     Dyn* d = of(m);
     if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmSizeSet(size_t(zdm), *size);
 }
 
-void DYN_ZDMLocalPosSet(MDF* m, i64 zdm, const core::Vec3* center) {
+void DYN_ZDMLocalPosSet(MDF* m, i64 zdm, const Gear::Vec3* center) {
     Dyn* d = of(m);
     if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmLocalPosSet(size_t(zdm), *center);
 }

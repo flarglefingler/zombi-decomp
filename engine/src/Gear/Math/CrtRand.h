@@ -2,7 +2,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace core {
+namespace Gear {
 
 // The C runtime's rand() for the game thread (MSVCR110's, imported by the exe and the DLL): holdrand
 // × 214013 + 2531011 and bits 16..30 of the new value. Its state is the calling thread's and starts
@@ -24,4 +24,4 @@ struct CrtRand {
 // campaign object makes (docs/deviations.md T335).
 CrtRand& crtRand();
 
-}  // namespace core
+}  // namespace Gear

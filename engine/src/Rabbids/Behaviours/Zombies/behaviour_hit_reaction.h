@@ -31,7 +31,7 @@ public:
     void initHit(const DamageInfo& paf, bool b);
 
     // 0x102626A0, Sondra: the forced head reaction without a dispatched PAF.
-    void initSniperHit(core::Vec3 position, core::Vec3 direction);
+    void initSniperHit(Gear::Vec3 position, Gear::Vec3 direction);
 
     // What the enter found, for the tools
     u32 bone() const { return bone_; }        // +0x84: the hit bone's hash

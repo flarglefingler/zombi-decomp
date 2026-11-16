@@ -35,7 +35,7 @@ VisualModifier::~VisualModifier() {
 std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library, u32 viiKey, u32 objectKey) {
     auto read = [&](u32 key) {
         auto bytes = library.read(key);
-        if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
+        if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
         return res::Resource(std::move(*bytes));
     };
 
@@ -167,15 +167,15 @@ void VisualModifier::boneVolume() {
     if (index < 0 || size_t(index) >= skeleton->skeleton().invBind().size()) return;
 
     // The volume's box (vt+0x30) and the bone's inverse bind pose (skn +0x38 + index x 0x40)
-    const core::Vec3 c = volume_.center;
-    const core::Vec3 h = volume_.sphere ? core::Vec3{volume_.radius, volume_.radius, volume_.radius} : volume_.half;
+    const Gear::Vec3 c = volume_.center;
+    const Gear::Vec3 h = volume_.sphere ? Gear::Vec3{volume_.radius, volume_.radius, volume_.radius} : volume_.half;
     const f32* m = skeleton->skeleton().invBind()[size_t(index)].m;  // rows X, Y, Z, T (as the exe's)
-    core::Vec3 lo, hi;
+    Gear::Vec3 lo, hi;
 
     for (int k = 0; k < 8; k++) {
         // the corners (+-x, +-y, +-z) + the centre (0x498AD0), through the matrix (0x48D030)
-        const core::Vec3 p{((k & 1) ? -h.x : h.x) + c.x, ((k & 2) ? -h.y : h.y) + c.y, ((k & 4) ? -h.z : h.z) + c.z};
-        const core::Vec3 q{((m[4] * p.y + m[0] * p.x) + m[8] * p.z) + m[12],
+        const Gear::Vec3 p{((k & 1) ? -h.x : h.x) + c.x, ((k & 2) ? -h.y : h.y) + c.y, ((k & 4) ? -h.z : h.z) + c.z};
+        const Gear::Vec3 q{((m[4] * p.y + m[0] * p.x) + m[8] * p.z) + m[12],
                            ((m[1] * p.x + m[5] * p.y) + m[9] * p.z) + m[13],
                            ((m[2] * p.x + m[6] * p.y) + m[10] * p.z) + m[14]};
 
@@ -217,7 +217,7 @@ void VisualModifier::skinBind(skl::Modifier& skeleton) {
     binding_->position = {};
 }
 
-void VisualModifier::skinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {
+void VisualModifier::skinPlace(const Gear::Mat4& world, Gear::Vec3 position, skl::Modifier& skeleton) {
     // 0x4D31B0: only with a binding; the buffer when the call has one
     if (!binding_) return;
     binding_->matrix = world;
@@ -225,10 +225,10 @@ void VisualModifier::skinPlace(const core::Mat4& world, core::Vec3 position, skl
     binding_->skeleton = &skeleton;
 }
 
-bool VisualModifier::bindingBone(i32 rank, core::Mat4& bone, core::Mat4& matrix) const {
+bool VisualModifier::bindingBone(i32 rank, Gear::Mat4& bone, Gear::Mat4& matrix) const {
     if (!binding_ || !binding_->skeleton) return false;
-    const std::vector<core::Mat4>& owners = binding_->skeleton->renderOwners();
-    bone = rank >= 0 && size_t(rank) < owners.size() ? owners[size_t(rank)] : core::Mat4::identity();
+    const std::vector<Gear::Mat4>& owners = binding_->skeleton->renderOwners();
+    bone = rank >= 0 && size_t(rank) < owners.size() ? owners[size_t(rank)] : Gear::Mat4::identity();
     matrix = binding_->matrix;
 
     return true;

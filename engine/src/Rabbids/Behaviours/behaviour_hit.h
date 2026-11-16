@@ -16,7 +16,7 @@ public:
     // 0x100000): +0x24 the type, +0x34 the damage, +0x38 the impulse, +0x3C the position, +0x28 the
     // direction, +0x48 the weapon type, the sender (0x1025C820), +0x50, +0x70, +0x7D `animate`,
     // +0x7C `kill`, +0x7E cleared
-    void init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, core::Vec3 pos, core::Vec3 dir,
+    void init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, Gear::Vec3 pos, Gear::Vec3 dir,
               i32 weaponType, EntityHandle sender);
 
     // 0x10262650: from a paf (copied, 0x1006D230): +0x7C its type's bit 0x800000, +0x7D set, +0x7E

@@ -25,8 +25,8 @@ public:
     void promptShow(bool show) override;                         // +0x58 (0x1016AB40)
     f32 pointHeight() const override;                            // +0x60 (0x1016ACD0): T.z − the object's z
     f32 approachSpeedRatio() const override { return 1.0f; }    // +0x64
-    const core::Vec3& direction() const override { return frameY_; }  // +0x6C (0x1016AD10)
-    const core::Vec3& point() const override { return frameT_; }      // +0x70 (0x1016AD00)
+    const Gear::Vec3& direction() const override { return frameY_; }  // +0x6C (0x1016AD10)
+    const Gear::Vec3& point() const override { return frameT_; }      // +0x70 (0x1016AD00)
     f32 range() const override { return m_Range; }               // +0x7C (0x10179B10)
     f32 angle() const override { return cone_; }                 // +0x80 (0x1016ACC0): 60 or 160
     f32 allowedAngle() const override { return 60.0f; }          // +0x84 (0x1016ACA0)
@@ -59,7 +59,7 @@ private:
     StringStruct m_JumpOverText;   // +0xE8 m_JumpOverText
     StringStruct m_ClimbOverText;  // +0xFC m_ClimbOverText
     Player* player_ = nullptr; // +0x110
-    core::Vec3 frameX_, frameY_, frameZ_, frameT_;  // +0x114 .. +0x144
+    Gear::Vec3 frameX_, frameY_, frameZ_, frameT_;  // +0x114 .. +0x144
     MDF* zoneF_ = nullptr;  // +0x154
     f32 cone_ = 60.0f;         // +0x158
 };

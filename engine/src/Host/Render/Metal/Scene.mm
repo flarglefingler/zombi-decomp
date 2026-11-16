@@ -15,7 +15,7 @@ u32 Renderer::Impl::sectorListIndex(const k3d::SectorList& s) {
 
 // 0x47D990 for a view's camera (between the camera's clip planes), and the lights it leaves
 // out. The main view's result also goes to the window title and the log.
-void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, f32 aspect, bool capture) {
+void Renderer::Impl::updateSectors(const Camera& cam, const Gear::Mat4& vp, f32 aspect, bool capture) {
     if (sectorSystem && debug.sectors && !sectorSystem->empty()) {
         k3d::SectorCamera sc = k3d::SectorCamera::fromViewProj(vp, cam.position, clipNear, clipFar);
 
@@ -28,8 +28,8 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, f32 
         // device cameras aren't traced.
         k3d::OcclusionView occlusion;
         if (debug.occluders && sectorSystem->occluderCount() > 0) {
-            const core::Vec3 fw = cam.forward(), rt = cam.right();
-            const core::Vec3 up = core::cross(rt, fw);  // the view's up (lookAt's)
+            const Gear::Vec3 fw = cam.forward(), rt = cam.right();
+            const Gear::Vec3 up = Gear::cross(rt, fw);  // the view's up (lookAt's)
             const f32 e[3] = {cam.position.x, cam.position.y, cam.position.z}, r[3] = {rt.x, rt.y, rt.z},
                       u[3] = {up.x, up.y, up.z}, f[3] = {fw.x, fw.y, fw.z};
 
@@ -76,7 +76,7 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, f32 
 
     for (size_t i = 0; i < lights.size() && i < lightSectors.size(); i++) {
         const GpuLight& g = lights[i];
-        const core::Vec3 pos{g.position[0], g.position[1], g.position[2]};
+        const Gear::Vec3 pos{g.position[0], g.position[1], g.position[2]};
 
         // The pair (in traversal order) it is collected through, which orders the view's lists (0x47DDD0 hands the
         // pairs to 0x47D820 in the order the traversal recorded them)
@@ -115,10 +115,10 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, f32 
 // diagonal) x the vertical field of view (0x4A0980). The script-set offset (K3D_LodOffsetSet,
 // DAT_00d9717c) and the low-detail view flag (view +0x278 & 8) are 0 here. True when a level
 // that casts spot shadows changed.
-bool Renderer::Impl::updateLods(core::Vec3 camera, f32 fovY) {
+bool Renderer::Impl::updateLods(Gear::Vec3 camera, f32 fovY) {
     bool changed = false;
     for (LodGroup& g : lodGroups) {
-        const f32 measure = std::max(core::length(g.center - camera) - g.halfDiagonal, 0.0f) * fovY;
+        const f32 measure = std::max(Gear::length(g.center - camera) - g.halfDiagonal, 0.0f) * fovY;
         u8 level = 0;
         while (level < 5 && g.levels[level + 1] && measure > g.distances[level + 1]) level++;
         changed |= level != g.current && g.castsShadow;
@@ -186,16 +186,16 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                                      ? k3d::cullDistance(&firstLevel->render.volume, inst.transform, inst.farCullFactor)
                                      : k3d::cullDistance(nullptr, inst.transform, inst.farCullFactor);
 
-        core::Vec3 localCenter = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
-        core::Vec3 center = inst.transform.transformPoint(localCenter);
+        Gear::Vec3 localCenter = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
+        Gear::Vec3 center = inst.transform.transformPoint(localCenter);
         f32 radius = 0;  // the bounds' corners in the world, around the centre
 
         for (int c = 0; c < 8; c++) {
-            const core::Vec3 corner{(c & 1) ? mesh->render.boundsMax.x : mesh->render.boundsMin.x,
+            const Gear::Vec3 corner{(c & 1) ? mesh->render.boundsMax.x : mesh->render.boundsMin.x,
                                     (c & 2) ? mesh->render.boundsMax.y : mesh->render.boundsMin.y,
                                     (c & 4) ? mesh->render.boundsMax.z : mesh->render.boundsMin.z};
 
-            radius = std::max(radius, core::length(inst.transform.transformPoint(corner) - center));
+            radius = std::max(radius, Gear::length(inst.transform.transformPoint(corner) - center));
         }
 
         // The geometry's bounding sphere (0xB66420, from the points: the box centre and the
@@ -204,8 +204,8 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
         if (fresh) {
             f32 r2 = 0;
             for (const k3d::Vertex& v : mesh->render.vertices) {
-                const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} - localCenter;
-                r2 = std::max(r2, core::dot(d, d));
+                const Gear::Vec3 d = Gear::Vec3{v.position[0], v.position[1], v.position[2]} - localCenter;
+                r2 = std::max(r2, Gear::dot(d, d));
             }
 
             bv->second = std::sqrt(r2);
@@ -424,17 +424,17 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
 // at its instance's bounds centre for a dynamic object (0x529FF0 samples the probe cloud for the
 // visual instance every update; the scene's assembly did it once, scene.cpp), and its LOD set's
 // box (0x4DBA70).
-void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& objectMatrix) {
-    const core::Mat4 m = k3d::visualTransform(objectMatrix, d.mirrorAxes);
+void Renderer::Impl::placeItem(DrawItem& d, const Gear::Mat4& objectMatrix) {
+    const Gear::Mat4 m = k3d::visualTransform(objectMatrix, d.mirrorAxes);
     copyMatrix(m, d.uniforms.model);
     if (!assets) return;
     if (auto mesh = d.meshKey ? assets->mesh(d.meshKey) : nullptr) {
-        const core::Vec3 lo = mesh->render.boundsMin, hi = mesh->render.boundsMax;
+        const Gear::Vec3 lo = mesh->render.boundsMin, hi = mesh->render.boundsMax;
         d.center = m.transformPoint((lo + hi) * 0.5f);
         f32 radius = 0;
         for (int c = 0; c < 8; c++) {
-            const core::Vec3 corner{(c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z};
-            radius = std::max(radius, core::length(m.transformPoint(corner) - d.center));
+            const Gear::Vec3 corner{(c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z};
+            radius = std::max(radius, Gear::length(m.transformPoint(corner) - d.center));
         }
 
         d.radius = radius;
@@ -446,7 +446,7 @@ void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& objectMatrix) {
         if (d.lodGroup >= 0 && d.lodLevel == 0 && size_t(d.lodGroup) < lodGroups.size()) {
             LodGroup& g = lodGroups[size_t(d.lodGroup)];
             g.center = m.transformPoint((lo + hi) * 0.5f);
-            g.halfDiagonal = core::length(m.transformPoint(hi - lo) - m.transformPoint({0, 0, 0})) * 0.5f;
+            g.halfDiagonal = Gear::length(m.transformPoint(hi - lo) - m.transformPoint({0, 0, 0})) * 0.5f;
         }
     }
 
@@ -454,7 +454,7 @@ void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& objectMatrix) {
         // 0x529FF0 -> 0x4D04E0 leaves USE_SH set and preserves PS_SHData on a miss.
         d.uniforms.params[0] = 1;
         if (auto mesh = d.instanceMeshKey ? assets->mesh(d.instanceMeshKey) : nullptr) {
-            const core::Vec3 c = m.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
+            const Gear::Vec3 c = m.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
             k3d::sampleProbeClouds(probeClouds, c, d.uniforms.sh, &d.precompGroup);
         }
     }
@@ -510,7 +510,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                     for (const auto& [lig, multiplier] : p.lightMultipliers)
                         if (lig == lightSources[index].ligKey) {
                             staticLightMultiplierSet(index, multiplier);
-                            const core::Vec3 c = lightSources[index].rgb;
+                            const Gear::Vec3 c = lightSources[index].rgb;
                             bright =
                                 (0.299f * c.x + 0.587f * c.y + 0.114f * c.z) * std::fabs(multiplier) >= 1.0f / 255.0f;
 
@@ -581,7 +581,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
             for (size_t index : it->second) {
                 if (index >= lights.size()) continue;
                 GpuLight& light = lights[index];
-                const core::Vec3 pos{p.transform.m[12], p.transform.m[13], p.transform.m[14]};
+                const Gear::Vec3 pos{p.transform.m[12], p.transform.m[13], p.transform.m[14]};
                 if (light.position[0] != pos.x || light.position[1] != pos.y || light.position[2] != pos.z) {
                     light.position[0] = pos.x;
                     light.position[1] = pos.y;
@@ -649,7 +649,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
     }
 }
 
-void Renderer::Impl::setPassViewProj(const core::Mat4& proj, const core::Mat4& view) {
+void Renderer::Impl::setPassViewProj(const Gear::Mat4& proj, const Gear::Mat4& view) {
     for (int c = 0; c < 4; c++)
         for (int r = 0; r < 4; r++) {
             f64 sum = 0;
@@ -702,16 +702,16 @@ bool Renderer::Impl::itemBeyondView(const DrawItem& d) const {
     f32 far = depthCull.distance;
     const f32 own = d.viewDistance * itemViewScale;
     if (own - far < 0.0f) far = own;
-    core::Vec3 center = d.center;
+    Gear::Vec3 center = d.center;
     f32 reach = d.radius;
     if (d.boxVolume) {
-        const core::Vec3 h = (d.boundsMax - d.boundsMin) * 0.5f;
+        const Gear::Vec3 h = (d.boundsMax - d.boundsMin) * 0.5f;
         center = (d.boundsMax + d.boundsMin) * 0.5f;
         reach =
             std::fabs(depthCull.axis.x) * h.x + std::fabs(depthCull.axis.y) * h.y + std::fabs(depthCull.axis.z) * h.z;
     }
 
-    const f32 depth = core::dot(center - depthCull.origin, depthCull.axis) - clipNear;
+    const f32 depth = Gear::dot(center - depthCull.origin, depthCull.axis) - clipNear;
     return depth - reach > far;
 }
 
@@ -723,7 +723,7 @@ bool Renderer::Impl::visible(const Frustum& frustum, const DrawItem& d) const {
     if (!viewShown(d)) return false;  // the view's masks (0x47D820)
     if (!sectorVisible(d)) return false;  // every item, SplashRabbids included, goes through its sectors
     if (depthCull.distance > 0 &&
-        core::dot(d.center - depthCull.origin, depthCull.axis) - d.radius > depthCull.distance)
+        Gear::dot(d.center - depthCull.origin, depthCull.axis) - d.radius > depthCull.distance)
         return false;
     if (itemBeyondView(d)) return false;  // its own view distance (0x47D820)
     if (!debug.frustumCulling || d.material->sfx) return true;
