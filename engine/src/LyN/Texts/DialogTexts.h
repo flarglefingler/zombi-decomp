@@ -15,7 +15,7 @@
 // 0x10010C50, docs/formats/fire.md 7.4). The .txd's loader is traced (0x709F50 -> 0x70A190); the
 // .oli's isn't: its layout is read off the data [I] (an .oli's languages follow its label,
 // English first). docs/deviations.md T36.
-namespace txt {
+namespace LyN::Texts {
 
 struct TextFile {
     struct Entry {
@@ -74,4 +74,4 @@ struct Line {
 // Throws core::LoadError.
 Line parseLine(const LyN::Resource::Resource& resource);
 
-}  // namespace txt
+}  // namespace LyN::Texts

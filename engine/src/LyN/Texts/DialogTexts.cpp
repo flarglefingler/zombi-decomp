@@ -2,7 +2,7 @@
 
 #include "Gear/Core/Bytes.h"
 
-namespace txt {
+namespace LyN::Texts {
 
 const TextFile::Entry* TextFile::byRank(u32 rank) const {
     // 0x709750 walks the file's rank list (+0x18), which the load's last step (0x708EB0 ->
@@ -138,4 +138,4 @@ Line parseLine(const LyN::Resource::Resource& resource) {
     return out;
 }
 
-}  // namespace txt
+}  // namespace LyN::Texts

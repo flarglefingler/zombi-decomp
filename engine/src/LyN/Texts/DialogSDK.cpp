@@ -4,7 +4,7 @@
 #include "Sound/SLib/Set.h"
 #include "Texts/TextModifier.h"
 
-namespace txt {
+namespace LyN::Texts {
 
 const TextFile* DialogSdk::file(u32 key) {
     if (auto it = files_.find(key); it != files_.end()) return it->second.get();
@@ -172,4 +172,4 @@ const SLibSound* DialogSdk::lineVoiceGet(u32 key) {
     return reinterpret_cast<const SLibSound*>(&it->second);
 }
 
-}  // namespace txt
+}  // namespace LyN::Texts

@@ -13,7 +13,7 @@
 // and their lines, loaded once, in the current language. The languages (DAT_00DA7650, DAT_00DA7658)
 // are set through 0x6A1A60's table; [I] the start's own language (0x6A1AE0: the system's, 0x462D90)
 // is English, the lines' first block, for the texts and the voices. docs/deviations.md T36.
-namespace txt {
+namespace LyN::Texts {
 
 class DialogSdk final : public TeXTs::DialogSDK {
 public:
@@ -65,4 +65,4 @@ private:
     std::unordered_map<u32, LyN::Sound::Bank::Item> voices_;
 };
 
-}  // namespace txt
+}  // namespace LyN::Texts

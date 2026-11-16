@@ -4,7 +4,7 @@
 
 #include "Resource/ResourceContainer.h"
 
-namespace txt {
+namespace LyN::Texts {
 
 std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 txtKey, u32 objectKey) {
     auto bytes = library.read(txtKey);
@@ -22,4 +22,4 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     return std::make_unique<Modifier>(std::move(files), txtKey, objectKey);
 }
 
-}  // namespace txt
+}  // namespace LyN::Texts

@@ -813,7 +813,7 @@ private:
     LyN::Sound::SnkInterface snk_;
     LyN::Sound::SnfInterface snf_;
     LyN::Sound::SnlInterface snl_;
-    txt::DialogSdk texts_;
+    LyN::Texts::DialogSdk texts_;
     navigation::Implementation navigation_;
     LyN::K3D::TextureProjectorManager projectors_;
     navigation::EditorImplementation navEditor_{navigation_};

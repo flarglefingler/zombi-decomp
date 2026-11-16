@@ -10,7 +10,7 @@
 // order (the rank TeXTs::DialogSDK's vt+0x20 takes, 0x6E2680: the modifier's +0x2C list, count +0x30).
 // InteractiveText.obj (in the kit world _kit_fixe) owns Interaction Prompt.txd, whose entries the
 // interactive templates' prompts name (rabbids::StringStruct).
-namespace txt {
+namespace LyN::Texts {
 
 constexpr u32 kComponent = 8;
 
@@ -31,4 +31,4 @@ private:
     std::vector<u32> files_;
 };
 
-}  // namespace txt
+}  // namespace LyN::Texts

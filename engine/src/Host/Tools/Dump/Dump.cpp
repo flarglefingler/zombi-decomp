@@ -306,19 +306,21 @@ static int checkTexts(const LyN::BigFile::Library& lib) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".txd") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
-                const txt::TextFile f = txt::parseTextFile(LyN::Resource::Resource(archive->read(e)));
+                const LyN::Texts::TextFile f = LyN::Texts::parseTextFile(LyN::Resource::Resource(archive->read(e)));
                 files++;
                 exact += f.trailingBytes == 0;
                 if (f.trailingBytes) std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), f.trailingBytes);
                 entries += f.entries.size();
-                for (const txt::TextFile::Entry& t : f.entries) {
+                for (const LyN::Texts::TextFile::Entry& t : f.entries) {
                     user1[t.user1]++;
                     if (t.user0 != 1) continue;
                     messages++;
                     std::string line = "?";
                     if (auto bytes = lib.read(t.lineKey)) {
                         try {
-                            line = txt::parseLine(LyN::Resource::Resource(std::move(*bytes))).languages.front().text;
+                            line = LyN::Texts::parseLine(LyN::Resource::Resource(std::move(*bytes)))
+                                       .languages.front()
+                                       .text;
                         } catch (const Gear::LoadError&) {}
                     }
 
@@ -354,13 +356,13 @@ static int checkTextMarkup(const LyN::BigFile::Library& lib) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".txd") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
-                const txt::TextFile f = txt::parseTextFile(LyN::Resource::Resource(archive->read(e)));
+                const LyN::Texts::TextFile f = LyN::Texts::parseTextFile(LyN::Resource::Resource(archive->read(e)));
                 files++;
-                for (const txt::TextFile::Entry& t : f.entries) {
+                for (const LyN::Texts::TextFile::Entry& t : f.entries) {
                     if (!lines.insert(t.lineKey).second) continue;
                     auto bytes = lib.read(t.lineKey);
                     if (!bytes) continue;
-                    const txt::Line line = txt::parseLine(LyN::Resource::Resource(std::move(*bytes)));
+                    const LyN::Texts::Line line = LyN::Texts::parseLine(LyN::Resource::Resource(std::move(*bytes)));
                     for (const auto& language : line.languages) {
                         texts++;
                         const std::string& text = language.text;
