@@ -8,7 +8,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kNeutreToAim = 0x2F, kAimToNeutre = 0x30, kTakeOut = 0x1E, kTakeOutToAim = 0x33, kRushToAim = 0x3E;
@@ -150,4 +150,4 @@ i32 BehaviourAim::stop(i32 reason) {
     return reason == kAborted ? kFailed : reason;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

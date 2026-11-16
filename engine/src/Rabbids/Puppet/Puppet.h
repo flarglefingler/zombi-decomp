@@ -25,7 +25,7 @@ namespace sharedLib {
 class SoftCol;
 }
 
-namespace rabbids {
+namespace Rabbids {
 
 class Entity;
 class GenericActionMap;
@@ -642,4 +642,4 @@ protected:
     std::vector<std::pair<i32, f32>> ragdollCommands_;  // (tools)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

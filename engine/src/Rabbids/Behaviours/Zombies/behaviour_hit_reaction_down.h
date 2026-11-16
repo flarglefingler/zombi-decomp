@@ -7,7 +7,7 @@
 // 0x10252660; enter 0x10261620 = 0x10260650, update 0x10261E20): initialised by 0x10262780, which
 // leaves the reaction unplayed (+0x7D / +0x7E cleared, no turn, +0x89 cleared), so the hit's damage
 // and sounds count and the body keeps its pose. docs/gameplay/melee.md 5.3.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourHitReactionDown final : public BehaviourHitReaction {
 public:
@@ -25,4 +25,4 @@ public:
     }
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

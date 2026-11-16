@@ -10,7 +10,7 @@
 // weapon), enter 0x10261830, the hit base's update (0x10261D10); priority 5, channels 2 and 4, blocked
 // the same (0x100914B0, 0x10091480). The player doesn't use it: its own paf receiver (0x100E16D0)
 // starts its hit behaviour for every type. docs/gameplay/zombies.md 5.10.
-namespace rabbids {
+namespace Rabbids {
 
 class Entity;
 
@@ -29,4 +29,4 @@ public:
     void enter(bool resumed) override;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

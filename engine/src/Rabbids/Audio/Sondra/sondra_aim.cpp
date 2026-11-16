@@ -7,7 +7,7 @@
 #include "Rabbids/Math/ik_chain.h"
 #include "Rabbids/Math/Matrix.h"
 
-namespace rabbids {
+namespace Rabbids {
 namespace {
 constexpr u32 kAimPivot = 0xA2F1B7B2;
 constexpr u32 kProps[] = {0x9820BF06, 0xFA3E2E67};  // RightProp1, LeftProp1
@@ -164,4 +164,4 @@ void Sondra::aimPoseUpdate(f32 dt) {
         ai.SKL_LocalSet(skeleton_, kBones[i], &pose);
     }
 }
-}  // namespace rabbids
+}  // namespace Rabbids

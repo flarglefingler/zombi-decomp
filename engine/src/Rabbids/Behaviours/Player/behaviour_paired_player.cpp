@@ -10,7 +10,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Puppet/SoftCol.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -191,4 +191,4 @@ void BehaviourPairedPlayer::exit(bool) {
     if (s) s->excludedSet(0, 6);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

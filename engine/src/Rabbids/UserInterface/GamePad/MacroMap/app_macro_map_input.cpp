@@ -15,7 +15,7 @@
 #include "Rabbids/Effects/fade_params.h"
 #include "Rabbids/Effects/sfx_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -347,4 +347,4 @@ void APPMacroMap::input(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

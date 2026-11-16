@@ -20,7 +20,7 @@
 // their emitters. The inhibition zones (+0x40) aren't filled here: nothing adds them. The interest
 // points (+0x50: rabbids::InterestPoint's list for roaming zombies, apart from the tree, so no zombie
 // ever perceives one as a stimulus) are. docs/gameplay/zombies.md 5.8, 5.11.
-namespace rabbids {
+namespace Rabbids {
 
 class ActorDetector;
 class InterestPoint;
@@ -130,4 +130,4 @@ private:
     std::vector<Stimulus> points_;  // +0x50 / +0x54: the interest points (0x38 bytes each)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -13,7 +13,7 @@
 
 #pragma clang fp contract(off)
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -634,6 +634,6 @@ reflx::Method methods[] = {
 
 }  // namespace
 
-void GPE_Destructible_Gen::methodsRegister() { rabbids::methodsRegister(kClassName, methods); }
+void GPE_Destructible_Gen::methodsRegister() { Rabbids::methodsRegister(kClassName, methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -20,7 +20,7 @@
 // in it, and FIRe's player 7 (HUD_MENU_COMMANDER, screen 1) over it: the sonar's wave and dots, the
 // objectives, the markers, the dangers, the exits, the player and the floors' indicator.
 // docs/gameplay/minimap.md 3, 4.
-namespace rabbids {
+namespace Rabbids {
 
 class HudElement;
 class HudDrc;
@@ -334,4 +334,4 @@ private:
     u32 state_ = 0;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

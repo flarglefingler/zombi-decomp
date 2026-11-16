@@ -9,7 +9,7 @@
 #include "Rabbids/Library/StringStruct.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -174,4 +174,4 @@ std::string WeaponStats::perkText(u32 perk) const {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

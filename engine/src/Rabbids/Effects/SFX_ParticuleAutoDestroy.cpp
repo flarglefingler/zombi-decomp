@@ -10,7 +10,7 @@
 #include "Rabbids/Effects/sfx_manager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -250,4 +250,4 @@ void SFX_ParticuleAutoDestroy::stateSet(State s) {
     state_ = s;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kPointBusy = 0x20000000;       // a spawn point's custom bit that passes it over
@@ -117,4 +117,4 @@ void EnemyInWave::filterRebuild() {
     phys.rayRelease(firstRay);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

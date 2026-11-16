@@ -10,7 +10,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // 0x102DBCF0(0) and the manager's +0x10C8: player 0
@@ -82,4 +82,4 @@ void DialogManager::cineEnd() {
     cine_ = false;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

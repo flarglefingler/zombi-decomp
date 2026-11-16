@@ -6,7 +6,7 @@
 #include "Rabbids/Flow/key_by_mission.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 struct Args {
@@ -83,6 +83,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void APPMacroMap::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void APPMacroMap::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

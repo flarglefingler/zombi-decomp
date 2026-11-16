@@ -20,7 +20,7 @@
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -291,4 +291,4 @@ std::vector<Weapon_Entity::Press> Weapon_Entity::pressesTake() {
     return p;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

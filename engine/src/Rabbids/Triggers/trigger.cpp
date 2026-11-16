@@ -24,7 +24,7 @@ Trigger::Trigger(const reflx::View& v) {
 }
 
 void Trigger::bind(MDF* owner) {
-    using namespace rabbids;
+    using namespace Rabbids;
     method_ = nullptr;
     modifier_ = nullptr;
 
@@ -76,7 +76,7 @@ i32 Trigger::run() const {
         return -1;
     }
 
-    ai::Model* instance = rabbids::g_ai_EngineInterface->modelGet(modifier_);
+    ai::Model* instance = Rabbids::g_ai_EngineInterface->modelGet(modifier_);
 
     // [I] The original calls the method with a null instance when the modifier has none; here none is
     // possible only for a class the gamecode doesn't implement, which has no methods
@@ -99,7 +99,7 @@ void Trigger::trace(i32 result) const {
     traceLast_ = result;
     if (!std::strstr(method_->name, filter)) return;
     std::fprintf(stderr, "trigger %s object %08X t=%.3f -> %d\n", method_->name, objectKey_,
-                 f64(rabbids::g_AIFunctionTable->TIME_Get()), result);
+                 f64(Rabbids::g_AIFunctionTable->TIME_Get()), result);
 }
 
 i32 Trigger::runCueStock(u32 lineKey, f32 cueDuration) const {
@@ -107,7 +107,7 @@ i32 Trigger::runCueStock(u32 lineKey, f32 cueDuration) const {
     // word is the OLI key and +0x14 is the cue's remaining duration.
     if (!method_) return -2;
     if (!modifier_) return -1;
-    ai::Model* instance = rabbids::g_ai_EngineInterface->modelGet(modifier_);
+    ai::Model* instance = Rabbids::g_ai_EngineInterface->modelGet(modifier_);
     if (!instance) return -1;
     std::array<u8, 0x8c> stock{};
     std::memcpy(stock.data(), &lineKey, sizeof(lineKey));
@@ -128,7 +128,7 @@ public:
 
     i32 run(OBJ* owner) override {
         // 0x700CD0: resolve the target instance and call the loaded stock.
-        MDF* ai = owner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(owner, 0x45, 0) : nullptr;
+        MDF* ai = owner ? Rabbids::g_AIFunctionTable->OBJ_MDFGet(owner, 0x45, 0) : nullptr;
         trigger_.bind(ai);
         return trigger_.run();
     }
@@ -168,7 +168,7 @@ i32 eventTriggerRun(const u8* stock, u64 size, OBJ* eventOwner) {
         reflx::Reflected reflected(resource, nullptr);
         if (reflected.view().rawNode()->hash != 0x334E832Au) return -2;
         Trigger trigger(reflected.view());
-        MDF* ownerAI = eventOwner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, 0x45, 0) : nullptr;
+        MDF* ownerAI = eventOwner ? Rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, 0x45, 0) : nullptr;
         trigger.bind(ownerAI);
 
         return trigger.run();
@@ -185,7 +185,7 @@ i32 eventDialogueRun(const u8* stock, u64 size, OBJ* eventOwner, u32 lineKey, f3
         reflx::Reflected reflected(resource, nullptr);
         if (reflected.view().rawNode()->hash != kTriggerClass) return -2;
         Trigger trigger(reflected.view());
-        MDF* ownerAI = eventOwner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, 0x45, 0) : nullptr;
+        MDF* ownerAI = eventOwner ? Rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, 0x45, 0) : nullptr;
         trigger.bind(ownerAI);
 
         return trigger.runCueStock(lineKey, cueDuration);

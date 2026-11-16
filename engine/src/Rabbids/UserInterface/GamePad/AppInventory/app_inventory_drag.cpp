@@ -19,7 +19,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -792,4 +792,4 @@ void AppInventory::scrollDrag(bool ended) {
     xOffset_ = (span - kScrollEnd) * *ratio / 684.0f;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

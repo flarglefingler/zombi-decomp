@@ -24,7 +24,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void Actor::decayEnd() {
     // 0x1006D370 -> 0x102A7010. [I] T203: AIBasic +0x18's optional lifetime
@@ -389,4 +389,4 @@ i32 Actor::comboGrade(f32 damage, bool fatal, bool& down, bool& animate) {
     return r;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

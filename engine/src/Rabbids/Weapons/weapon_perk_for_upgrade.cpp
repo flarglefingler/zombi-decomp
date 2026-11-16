@@ -3,7 +3,7 @@
 
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -57,4 +57,4 @@ bool WeaponPerkForUpdagrade::counts(u32 perk) const {
     return false;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

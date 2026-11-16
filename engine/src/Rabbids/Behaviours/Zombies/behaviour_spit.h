@@ -11,7 +11,7 @@
 // looking at the target every frame; once the vomit's hit window (signal list 1001) opens, the
 // slime ball (m_Spitter_Projectile) launched from the chin at the target's eye on a ballistic
 // arc. docs/gameplay/zombie_types.md 5.2.
-namespace rabbids {
+namespace Rabbids {
 
 class Entity;
 
@@ -46,4 +46,4 @@ private:
     bool launched_ = false;        // +0x14
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

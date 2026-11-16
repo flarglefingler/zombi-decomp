@@ -13,7 +13,7 @@ class CastHit;
 // attack's by a capsule along the weapon puppet's bone (0x10066970), the push's (attack 1,
 // m_Attack_Push) by a capsule from its zone (0x100676F0); its pafs (0x10065AF0) mark a zombie's
 // head and roll a critical by distance. docs/gameplay/melee.md 2–5.
-namespace rabbids {
+namespace Rabbids {
 
 class Weapon_Entity_HandToHand final : public Weapon_Entity {
 public:
@@ -129,4 +129,4 @@ private:
     Sweep lastSweep_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

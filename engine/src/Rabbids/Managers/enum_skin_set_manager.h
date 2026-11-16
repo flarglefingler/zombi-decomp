@@ -10,7 +10,7 @@
 // the head, the upper body and the lower body; it registers itself with the characters manager at
 // its init (0x102C8040: +0xE4). Only the lookup the looks' picks read is mirrored (0x102C84E0).
 // docs/gameplay/zombies.md 7.7.
-namespace rabbids {
+namespace Rabbids {
 
 class EnumSkinSetManager final : public ai::Model {
 public:
@@ -37,4 +37,4 @@ private:
     std::vector<SkinSet> sets_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

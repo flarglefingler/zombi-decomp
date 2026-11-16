@@ -15,7 +15,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 PlayableActor* playableOf(Entity* owner) {
@@ -370,4 +370,4 @@ void Weapon_Entity::reloadExit() {
         if (Weapon_Puppet* p = cartridgePuppet()) p->cartridgesRender(false);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -12,7 +12,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr Gear::Vec3 kUp{0, 0, 1};  // DAT_1035C0E8
@@ -256,4 +256,4 @@ void Puppet::footstepEffectLoad(const reflx::View& puppet) {
     m_Footstep_ProbabilityCurve = curveGet(puppet.keyField("m_Footstep_ProbabilityCurve").value_or(0));
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

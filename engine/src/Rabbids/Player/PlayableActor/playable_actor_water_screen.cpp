@@ -8,7 +8,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void PlayableActor::waterScreenStart(bool immediate) {
     // 0x100E5130: with m_Water_OnScreen loaded (+0xB4C): without a copy, one made (OBJ_Duplicate)
@@ -134,4 +134,4 @@ void PlayableActor::waterCurtainUpdate() {
         third->fxItemStop(2);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

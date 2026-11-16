@@ -15,7 +15,7 @@
 // (+0x3CC, from the brain's tick). The reset (0x10259420) keeps the type, the distance, the
 // capacity and the memory at +0x3D0 .. +0x3DC, which the omniscience switch (vt+0x150, 0x10257E80)
 // restores. docs/gameplay/zombies.md 5.
-namespace rabbids {
+namespace Rabbids {
 
 class PlayableActor;
 
@@ -212,4 +212,4 @@ protected:
     friend class InterestManager;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

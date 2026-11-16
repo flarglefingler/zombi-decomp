@@ -11,7 +11,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -415,4 +415,4 @@ void APPWorkbench::carouselInput(f32 dt) {
     field2DE_ = false;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

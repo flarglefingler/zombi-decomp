@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -164,4 +164,4 @@ void Door::dustSpawn(OBJ* dust) {
     g_AIFunctionTable->OBJ_ControlRenderSet(copy, 1);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

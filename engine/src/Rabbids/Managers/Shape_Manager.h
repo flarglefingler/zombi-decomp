@@ -14,7 +14,7 @@
 // its skin and textile sets, a head and an accessory (the characters manager's lists, rabbids/
 // Managers/enum_list_enum_manager.h), and shows or hides the outfit's parts by body part (m_Objects).
 // docs/player.md, The first-person body; docs/gameplay/zombies.md 7.7.
-namespace rabbids {
+namespace Rabbids {
 
 class Shape_Manager final : public ai::Model {
 public:
@@ -313,4 +313,4 @@ private:
     void channelAdd(OBJ* object, MDF* visual, i64 inst, i64 sub, i64 level, i32 region, i32 group);  // 0x10279720
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

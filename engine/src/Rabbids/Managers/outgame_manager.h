@@ -6,7 +6,7 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // Mng_Outgame.obj, class hash E50318E2, registration 0x102EECA0.
 // The reflected event objects drive the outgame cameras; its own sound kit
@@ -40,4 +40,4 @@ private:
     SoundKitPlayer sounds_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

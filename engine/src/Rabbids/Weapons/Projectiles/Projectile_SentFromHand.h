@@ -15,7 +15,7 @@ class Entity;
 // m_CollReact_TimerBeforeEffect, 2 once it nearly stops) or when shot (m_DeadIfShooting), and its
 // impact makes its m_Effect (an Effect_Explosion: the spitter's puddle), drops its idle effect to
 // the ground and sends a paf to the human puppet it touched. docs/gameplay/zombie_types.md 5.3.
-namespace rabbids {
+namespace Rabbids {
 
 class Projectile_SentFromHand final : public Projectile_Throwing {
 public:
@@ -87,4 +87,4 @@ private:
     bool listening_ = false;          // (the listener registered, for its removal)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

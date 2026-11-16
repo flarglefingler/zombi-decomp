@@ -13,7 +13,7 @@
 // 0x100106E0) gets it at once. An actor listens on its puppet's rank-0 modifier with
 // "Callback_Paf" (0x102553C0, 0x102529E0) and queues it for its next update (Rabbids/Entity/Actor.h).
 // docs/gameplay/melee.md 5.2.
-namespace rabbids {
+namespace Rabbids {
 
 // A hit's body-part record (0x24 bytes, made by 0x10050600; the paf's +0x38 list): the flags
 // (bit 0 set; bits 1-2 the hit body's kind, its body vt+0xC; from bit 3 the body part, the hit
@@ -80,4 +80,4 @@ void pafMessageSend(MDF* target, u32 type, Gear::Vec3 dir, f32 damage, f32 impul
 // Tools: every paf sent, as it was sent (the headless mode prints them), since the last take
 std::vector<DamageInfo> pafsTake();
 
-}  // namespace rabbids
+}  // namespace Rabbids

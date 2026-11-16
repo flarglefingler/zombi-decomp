@@ -15,7 +15,7 @@
 // object (0x102BC930; docs/player.md, Objects). The outfit managers and the look's lists register
 // with it (rabbids::EnumObjectManager, rabbids::EnumListEnumManager). Its reset reseeds the
 // gamecode's random generator with the local time's second. docs/gameplay/zombies.md 3.1, 3.2.
-namespace rabbids {
+namespace Rabbids {
 
 class EnumObjectManager;
 class EnumListEnumManager;
@@ -170,4 +170,4 @@ private:
     i32 maleVoice_ = 0, femaleVoice_ = 0;          // +0xF8, +0xFC
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -12,7 +12,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -165,4 +165,4 @@ void MiniMap::markersUpdate(f32 dt) {
     if (gone) gm->markersClean();  // 0x10289120
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

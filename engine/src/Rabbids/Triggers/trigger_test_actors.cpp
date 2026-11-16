@@ -11,7 +11,7 @@
 
 namespace sharedLib {
 
-using namespace rabbids;
+using namespace Rabbids;
 
 namespace {
 constexpr i32 kShootBehaviour = 0x20;  // the behaviour 0x1025DA10 looks for in 0x10030610

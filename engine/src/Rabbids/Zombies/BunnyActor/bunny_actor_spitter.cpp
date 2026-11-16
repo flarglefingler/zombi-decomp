@@ -6,7 +6,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 bool BunnyActor::spitRange(f32 d) {
     // 0x10098FF0
@@ -62,4 +62,4 @@ void BunnyActor::spitRearm() {
     spitIn_ = spitterSpitTime_[1] * g_zd_RandomTable.next() + spitterSpitTime_[0];
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

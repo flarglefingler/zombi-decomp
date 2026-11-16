@@ -10,7 +10,7 @@
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void PlayableActor::weaponsReset() {
     // 0x100E66E0 (vt+0x218)
@@ -198,4 +198,4 @@ void PlayableActor::interactionFrameUpdate() {
     interactionFrameFrames_ = 0;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

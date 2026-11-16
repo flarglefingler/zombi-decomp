@@ -9,7 +9,7 @@
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void AppMountedWeapon::puppetVisibility(bool visible) {
     // 0x1020B4B0 / 0x1020C860: torch effects plus viewport bit 0, not separate body/head objects.
@@ -75,4 +75,4 @@ void AppMountedWeapon::reloadUpdate() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

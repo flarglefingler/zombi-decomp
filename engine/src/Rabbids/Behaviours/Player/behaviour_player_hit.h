@@ -10,7 +10,7 @@
 // 29 / 39 / 40 for explosions, burns and blinding) and the effects kit's sound. The update is the
 // hit's (0x10261D10): with no action played it's done on its first. An explosion's hit is
 // behaviour 0x57 (behaviour_player_hit_explosion.h), on the same enter. docs/gameplay/melee.md 7.2.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourPlayerHit : public BehaviourHit {
 public:
@@ -25,4 +25,4 @@ protected:
     void hitEnter(bool resumed);
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

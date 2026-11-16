@@ -4,7 +4,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BaseEnemy_Puppet::effectsReset(bool start) {
     // 0x100D01A0
@@ -197,4 +197,4 @@ void BaseEnemy_Puppet::place(const SteeringTarget& cmd) {
     steering_.reset(cmd, dyn_, g_AIFunctionTable->TIME_GetDT(), object, groundTimer_, customFlags());  // 0x10282410
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

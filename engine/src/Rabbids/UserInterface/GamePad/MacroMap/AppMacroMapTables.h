@@ -7,7 +7,7 @@
 // rabbids::APPMacroMap's constant tables, which its constructor (0x10212E90) fills: each level's scroll
 // (+0x1458) and the travel's navigation between the levels by the stick's direction (+0x8C8). Private to
 // Rabbids/UserInterface/GamePad/MacroMap/.
-namespace rabbids::macro_map {
+namespace Rabbids::macro_map {
 
 // +0x1458 + 8 × level: the scroll that shows the level (x, y)
 inline constexpr std::array<std::array<f32, 2>, 20> kScrolls = {{
@@ -416,4 +416,4 @@ inline constexpr const char* kRegions[10] = {
     "dps_nursery_name",          "dps_church_name",
 };
 
-}  // namespace rabbids::macro_map
+}  // namespace Rabbids::macro_map

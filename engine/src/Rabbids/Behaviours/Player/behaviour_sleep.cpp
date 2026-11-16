@@ -16,7 +16,7 @@
 
 #include <cstdio>
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -103,4 +103,4 @@ i32 BehaviourSleep::stop(i32) {
     return done_ ? kDone : kFailed;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

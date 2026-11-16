@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void AppMountedWeapon::cameraUpdate(f32 dt) {
     // 0x10209BD0. Camera bone 0x51E2BAEB, sight offset then banking offset.
@@ -36,4 +36,4 @@ void AppMountedWeapon::cameraUpdate(f32 dt) {
     object->sightBankingSet(&sight, &banking);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

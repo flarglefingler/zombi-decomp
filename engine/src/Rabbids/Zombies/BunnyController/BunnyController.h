@@ -24,7 +24,7 @@
 // scripted phase, +0x148..+0x150 the idle's timers, +0x155 the roaming centre's reset, +0x156 the
 // roaming voice, +0x164 the phase's time, +0x16C the look-around's duration.
 // docs/gameplay/zombies.md 4.
-namespace rabbids {
+namespace Rabbids {
 
 class BunnyActor;
 class Entity;
@@ -204,4 +204,4 @@ private:
     f32 lookAround_ = -1;            // +0x16C
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

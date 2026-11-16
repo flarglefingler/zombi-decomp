@@ -42,7 +42,7 @@
 #include "Rabbids/Behaviours/Player/behaviour_weapon_clear.h"
 #include "Rabbids/Behaviours/Player/behaviour_weapon_switch.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -145,4 +145,4 @@ const BehaviourTable& playerBehaviourTable() {
     return t;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

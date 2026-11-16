@@ -18,7 +18,7 @@
 // alignment aims at, +0x50 the generic action, +0x54 the update to start on, +0x58 the reference
 // bone (0..3), +0x5C the alignment's mode (3 by default), +0x60 a fixed frame (mode 6; the
 // identity by default), +0xA0 done once played, +0xA4 the root motion's scale (1, 1, 1).
-namespace rabbids {
+namespace Rabbids {
 
 class Entity;
 
@@ -79,4 +79,4 @@ protected:
     bool done_ = true;               // +0xA0
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -11,7 +11,7 @@
 // the bone, the dead flag and the fall. The zombie puppet's vt+0x144 (0x100872F0) fills it once,
 // with the generic actions (Rabbids/Zombies/BunnyPuppet/bunny_puppet_generic_actions.cpp); the zombie's reaction
 // (BunnyActor vt+0x140) asks it through its puppet (0x100CEEF0). docs/gameplay/melee.md 5.3.
-namespace rabbids {
+namespace Rabbids {
 
 struct HitKey {
     i32 level = 0;    // +0x10: 1 light, 2 medium, 3 heavy
@@ -42,4 +42,4 @@ private:
     std::map<Order, i32> entries_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

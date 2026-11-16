@@ -10,7 +10,7 @@
 
 namespace sharedLib {
 
-using namespace rabbids;
+using namespace Rabbids;
 
 namespace {
 constexpr i64 kZde = 0x13, kSoftColZone = 0xB;

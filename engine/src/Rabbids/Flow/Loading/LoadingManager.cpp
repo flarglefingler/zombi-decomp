@@ -5,7 +5,7 @@
 #include "Rabbids/Managers/EnemyManager.h"
 #include "Rabbids/Managers/WeatherManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 loading::Status status() { return g_loading_Interface ? g_loading_Interface->statusGet() : loading::kIdle; }
@@ -197,4 +197,4 @@ void LoadingManager::step(bool hold) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

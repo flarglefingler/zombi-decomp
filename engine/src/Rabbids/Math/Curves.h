@@ -9,7 +9,7 @@
 // the engine resolving it when it applies the .reflx), evaluated with MTH_FloatCurve (ABI 746,
 // exe 0xB61450: k3d::Curve::evaluate) and measured with MTH_FloatCurveMaxXGet / MaxYGet (748 /
 // 749).
-namespace rabbids {
+namespace Rabbids {
 
 // Null for key 0 or a curve that can't be read.
 inline MathCurve* curveGet(u32 key) { return g_ai_EngineInterface->curveGet(key); }
@@ -26,4 +26,4 @@ inline f32 moveToward(f32 from, f32 to, f32 step) {
     return to;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

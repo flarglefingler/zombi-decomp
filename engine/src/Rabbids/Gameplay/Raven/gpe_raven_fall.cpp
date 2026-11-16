@@ -9,7 +9,7 @@
 #include "Rabbids/Audio/Sound/SoundManager.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void GPE_Raven::fallUpdate(f32 dt) {
     // 0x10181B60: one motion ray and five downward ground rays, all in context 2.
@@ -107,4 +107,4 @@ void GPE_Raven::fallUpdate(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

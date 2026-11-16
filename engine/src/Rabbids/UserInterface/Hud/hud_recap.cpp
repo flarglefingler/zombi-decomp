@@ -5,7 +5,7 @@
 #include "Rabbids/UserInterface/Hud/string_format.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 void recapEvent(u32 player, const char* name, std::initializer_list<std::string> args) {
@@ -53,4 +53,4 @@ void Hud::recapObjectiveDisplay(const std::string& text, i32 state) {
     recapEvent(firePlayer_, "displayRecapObjectiveEvent", {stateWord(state), text});
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

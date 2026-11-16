@@ -2,7 +2,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void Weapon_Puppet::controlSet(bool apply, bool render) {
     // 0x1005CDA0: the linked effects stay active if either control is on.
@@ -49,4 +49,4 @@ void Weapon_Puppet::idleEffectsShow(bool on) {
             g_AIFunctionTable->OBJ_ControlRenderSet(o, on ? 1 : 0);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

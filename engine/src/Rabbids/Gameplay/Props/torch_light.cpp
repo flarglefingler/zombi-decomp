@@ -6,7 +6,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 namespace {
 
 OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
@@ -123,7 +123,7 @@ void GPE_TorchLight::methodsRegister() {
              return 0;
          }},
     };
-    rabbids::methodsRegister(kClassName, methods);
+    Rabbids::methodsRegister(kClassName, methods);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

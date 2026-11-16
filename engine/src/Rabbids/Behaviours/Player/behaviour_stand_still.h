@@ -6,7 +6,7 @@
 // controller's stopped idle state (0xE) starts it on entry (resumable, without CanDo); it commands
 // the actor to stay where it is and ends once there (which displaces the walk that was still
 // running). docs/player.md, Behaviours.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourStandStill final : public Behaviour {
 public:
@@ -14,4 +14,4 @@ public:
     i32 update(f32 dt, bool abort) override;  // 0x10104110
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

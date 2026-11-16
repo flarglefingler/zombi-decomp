@@ -2,7 +2,7 @@
 
 #include "Rabbids/Managers/CharactersCyclingManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 i32 enumValue(const reflx::View& v, const char* name) { return v.structField(name).i32Field("m_value").value_or(0); }
@@ -28,4 +28,4 @@ const EnumTextileSetManager::TextileSet* EnumTextileSetManager::find(i32 id) con
     return nullptr;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

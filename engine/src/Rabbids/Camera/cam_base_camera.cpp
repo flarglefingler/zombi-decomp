@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 CAM_BaseCamera::CAM_BaseCamera(const reflx::View& camera) {
     // The registration 0x10190EF0's fields; the constructor 0x101906B0: no target, zoom 1, no
@@ -121,4 +121,4 @@ void CAM_BaseCamera::blendStart(const Gear::Mat4& from, f32 time, f32 focalTo, M
     blendCurve_ = curve;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -15,7 +15,7 @@
 // records (vt+0x80, 0x10045260), flying on its speed curve, whose machine (+0x34, built by
 // 0x10044AD0) goes 6 (the launch) → 7 (the flight) → 8 (the impact). The fire-arms' bullets are
 // its rabbids::Projectile_Ray (projectile_ray.h). docs/gameplay/firearms.md 4.3.
-namespace rabbids {
+namespace Rabbids {
 
 class Entity;
 class Weapon_Entity;
@@ -175,4 +175,4 @@ protected:
     f32 impulse_ = 0;                         // +0x21C
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

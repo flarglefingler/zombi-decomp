@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -326,4 +326,4 @@ void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

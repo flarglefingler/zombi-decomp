@@ -10,7 +10,7 @@
 // zombie, its zombi_type (+0x34), which the spawn reads (0x1023CF20) and the zombie takes
 // (rabbids::BunnyActor 0x100994A0, which copies it to its +0xD30). The offsets are the struct's.
 // docs/gameplay/zombies.md 3.1.
-namespace rabbids {
+namespace Rabbids {
 
 struct ZombiTunning {
     // 0x1023EA20: rabbids::AI_Spawner_Template::SpanwerScriptedPhases (0xA0 bytes).
@@ -86,4 +86,4 @@ struct ZombiTunning {
     static ZombiTunning read(const reflx::View& v);
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

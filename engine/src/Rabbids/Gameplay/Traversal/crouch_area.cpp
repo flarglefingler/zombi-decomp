@@ -8,7 +8,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 CrouchArea::CrouchArea(const reflx::View& values) : InteractiveTemplate(values, kClassName), m_Text(values, "m_Text") {
     Tuning t(values, kClassName);
@@ -72,4 +72,4 @@ void CrouchArea::use(Player* player) {
     player->actor->crouchAreaSet(this);  // 0x100DD6C0: PA +0xC90 = +0xC98 = the area
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

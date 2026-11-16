@@ -12,7 +12,7 @@
 // rabbids::ScannerPickable in state 4 or 5) or m_alreadyScanned, its area is scanned for the manager
 // (m_HUB_Maps_Binding's hasBeenScanned, the profile's HUBStatus) and its own record (the world's
 // HUB_CCTV records, not written to the files) remembers it for the session.
-namespace rabbids {
+namespace Rabbids {
 
 class HUB_CCTV final : public ai::Model {
 public:
@@ -47,4 +47,4 @@ private:
     bool scanned_ = false;        // +0x41
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

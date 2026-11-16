@@ -14,7 +14,7 @@
 // +0x2A0: climbing down, its point h m up by type, facing +Y). Their use starts the actor's
 // behaviour 0x44. The rungs are m_LadderBarDistance apart from m_LadderBarOffset above the
 // origin, along the ladder's Z. docs/player.md, Vault and ladders.
-namespace rabbids {
+namespace Rabbids {
 
 class Ladder final : public ai::Model {
 public:
@@ -56,4 +56,4 @@ private:
     bool unfolding_ = false;      // +0x680
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

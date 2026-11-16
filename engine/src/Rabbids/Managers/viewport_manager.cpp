@@ -6,7 +6,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 ViewportManager* g_instance = nullptr;  // DAT_10395FE4
@@ -223,4 +223,4 @@ void ViewportManager::viewsRelease() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

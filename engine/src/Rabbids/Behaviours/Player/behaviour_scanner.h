@@ -12,7 +12,7 @@
 // (350 Scanner_TakeOut, 351 Scanner_Loop, the turns 354..357) with the DRC manager's scanner open
 // (0x102ACAF0) while the key stays held; its release lowers it (352's wait, 0.3 s) and the exit
 // closes the scanner (0x102ACDC0). docs/gameplay/scanner.md 3.
-namespace rabbids {
+namespace Rabbids {
 
 class PlayableActor;
 
@@ -49,4 +49,4 @@ private:
 // 0x100EB7D0: the actor's table's 0x47 when it has a factory, else this class
 std::unique_ptr<Behaviour> behaviourScannerMake();
 
-}  // namespace rabbids
+}  // namespace Rabbids

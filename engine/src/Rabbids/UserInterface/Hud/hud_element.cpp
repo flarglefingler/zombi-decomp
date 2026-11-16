@@ -2,7 +2,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 HudElement::HudElement(const std::string& dpsId, u32 player) : player_(player), dpsId_(dpsId) {}
 
@@ -156,4 +156,4 @@ void HudElement::elementCreate() {
         element_ = g_FIRe_FIRe_Interface->movieElementCreate(player_, dpsId_.c_str());
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

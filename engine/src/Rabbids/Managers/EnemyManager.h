@@ -17,7 +17,7 @@
 // is over become cadavers, which it keeps at most ms_MaxCadaverCount of, the nearest players' first,
 // ms_MaxNonCheapCadaverCount of them full ragdolls and the others cheap. docs/gameplay/zombies.md
 // 3.2, 5.9; docs/formats/motion.md 5.3, 5.4.
-namespace rabbids {
+namespace Rabbids {
 
 class Actor;
 
@@ -188,4 +188,4 @@ private:
     u32 cadaversFull_ = 0;      // the cadavers not made cheap by the last pass (0x10292D70's local_14)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

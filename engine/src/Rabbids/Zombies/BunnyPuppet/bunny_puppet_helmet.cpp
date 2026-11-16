@@ -10,7 +10,7 @@
 #include "Rabbids/Managers/Shape_Manager.h"
 #include "Rabbids/Puppet/generic_action_map.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BunnyPuppet::helmetSet(bool on) {
     // 0x100869C0: +0x270, then instance parameter 10 (id 0x78) on the helper's list (0x10039E60(0x78,
@@ -98,4 +98,4 @@ void BunnyPuppet::hatEject(Gear::Vec3 dir, Gear::Vec3 pos, bool sound) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

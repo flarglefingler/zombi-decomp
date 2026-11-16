@@ -11,7 +11,7 @@
 // (0x10006910); 0x10006550 sends it as displaySoloMultiEvent's 21 strings and keeps its actions
 // and row count in two DLL globals (DAT_1035C1B8, DAT_1035C1B0) that the pages' input and action
 // lookups read until the next list is shown.
-namespace rabbids {
+namespace Rabbids {
 
 class MenuList {
 public:
@@ -114,4 +114,4 @@ void menuPopupShow(const std::string& title, const std::string& first, const std
                    bool flag);
 void menuPopupHide(bool flag);
 
-}  // namespace rabbids
+}  // namespace Rabbids

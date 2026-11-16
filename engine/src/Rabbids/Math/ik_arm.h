@@ -9,7 +9,7 @@
 // human_puppet_fps_hand_ik.cpp): joints B (upper arm), C (forearm) and D (hand) as global matrices in
 // the DLL's rows (the position in the fourth row), reaching E, a target frame; only its position
 // is read. The DLL's single-precision operation order (built with -ffp-contract=off).
-namespace rabbids {
+namespace Rabbids {
 
 namespace ik_arm_detail {
 
@@ -97,4 +97,4 @@ inline void armSolve(Gear::Mat4& B, Gear::Mat4& C, Gear::Mat4& D, const Gear::Ma
     D = mulRows(D, aim);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

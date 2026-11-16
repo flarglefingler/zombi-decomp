@@ -8,7 +8,7 @@
 // precision operation order (the files that use them are built with -ffp-contract=off). A matrix
 // is the engine's transform block as core::Mat4 holds it: m[0..2] the X axis, m[4..6] Y, m[8..10] Z,
 // m[12..14] the translation.
-namespace rabbids {
+namespace Rabbids {
 
 // Turns the matrix's axes about its own axis by `angle` (thiscall on the matrix; cosf, sinf).
 // 0x10024BE0, about Z: X' = Y s + X c, Y' = Y c - X s.
@@ -555,4 +555,4 @@ inline Gear::Vec3 coneClamp(Gear::Vec3 v, Gear::Vec3& axis, f32 angle) {
     return {(a.x * c + s * n.x) * lv, (a.y * c + s * n.y) * lv, (a.z * c + s * n.z) * lv};
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

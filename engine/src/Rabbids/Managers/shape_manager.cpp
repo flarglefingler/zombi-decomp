@@ -11,7 +11,7 @@
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kTable = 7;  // the TBL modifier's component class
@@ -539,4 +539,4 @@ void Shape_Manager::partMaterialLevelSet(u32 bodyParts, i32 sub, i32 level) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

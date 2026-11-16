@@ -7,7 +7,7 @@
 
 // rabbids::PlayableActor's stimuli for the zombies (docs/gameplay/zombies.md 5.8): its smell, its
 // nemesis smell and its noise, following it, and the noise's radius each frame.
-namespace rabbids {
+namespace Rabbids {
 
 void PlayableActor::stimuliLoad(const reflx::View& actor) {
     // The reflected fields (0x100E88A0's +0x8C8 .. +0x8D4)
@@ -73,4 +73,4 @@ bool PlayableActor::flashLightHighLit() const {
     return m_displayFlashLight;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

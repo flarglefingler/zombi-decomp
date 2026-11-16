@@ -4,7 +4,7 @@
 
 // The default controller's part in the player's finishing blow: the freeze (state 8) and its end.
 // docs/gameplay/melee.md 6, docs/gameplay/zombies.md 4.
-namespace rabbids {
+namespace Rabbids {
 
 void BunnyController::finishHimFreeze() {
     // 0x10096320 (called by the actor's begin delegate 0x10098AD0 on its +0x2F0): the dispatch
@@ -27,4 +27,4 @@ void BunnyController::finishHimEnter() {
     start(std::move(b));
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

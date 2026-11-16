@@ -3,7 +3,7 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 Puppet* BehaviourAction::puppet() const { return owner_ ? owner_->puppet() : nullptr; }
 
@@ -61,4 +61,4 @@ void BehaviourAction::exit(bool) {
         p->stopGenericAction(generic_);  // 0x1025BFE0
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

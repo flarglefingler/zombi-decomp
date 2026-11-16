@@ -25,7 +25,7 @@
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -186,4 +186,4 @@ void ScannerPickable::worldMarker() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

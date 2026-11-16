@@ -4,7 +4,7 @@
 #include "Rabbids/Entity/entity.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 EntityManager::EntityManager(const reflx::View&) {}
 
@@ -189,4 +189,4 @@ void EntityManager::managerUpdate(f32) {
     destroy_.clear();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

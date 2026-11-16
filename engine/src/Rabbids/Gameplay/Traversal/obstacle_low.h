@@ -10,7 +10,7 @@
 // when two-sided), the point the nearest one along its width, at about the player's eye height. Its
 // use starts the actor's behaviour 0x4B: the walk to the stand point, then the vault's action, whose
 // magic box moves the player. docs/player.md, Vault and ladders.
-namespace rabbids {
+namespace Rabbids {
 
 class ObstacleLow final : public InteractiveTemplate {
 public:
@@ -64,4 +64,4 @@ private:
     f32 cone_ = 60.0f;         // +0x158
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

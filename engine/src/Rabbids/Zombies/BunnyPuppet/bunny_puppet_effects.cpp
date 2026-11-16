@@ -6,7 +6,7 @@
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Effects/sfx_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BunnyPuppet::effectSpawnSignal(i32 id) {
     // 0x10086280: nothing without the SFX manager (the AI manager's +0x4C)
@@ -52,4 +52,4 @@ void BunnyPuppet::effectSpawnSignal(i32 id) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

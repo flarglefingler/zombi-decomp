@@ -6,7 +6,7 @@
 // rabbids::Dismemberment (hash 0xAC1FF0F9, size 0x18, registration 0x1026C810): a stump or a flesh
 // pendulum for the limbs it's flagged for (CharacterVFX's m_Dismemberment_Templates,
 // docs/gameplay/gore.md 2.2, 5.1).
-namespace rabbids {
+namespace Rabbids {
 
 struct Dismemberment {
     u32 sfxTemplate = 0;        // +0: SFXTemplate (a template's reference: [I] its key, T42 (1))
@@ -28,4 +28,4 @@ struct Dismemberment {
     }
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

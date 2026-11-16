@@ -9,7 +9,7 @@
 // in a crouch area. Any behaviour holding channel 0x10 with a higher priority (the run, the
 // interactions, the aim) displaces it. Its enter and exit are the action behaviours' (0x1000E600,
 // 0x1000E720). docs/player.md, Behaviours; docs/formats/animation.md 5.4.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourArms final : public BehaviourAction {
 public:
@@ -17,4 +17,4 @@ public:
     i32 update(f32 dt, bool abort) override;     // 0x1000E8A0
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

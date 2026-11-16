@@ -4,7 +4,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -122,4 +122,4 @@ void BehaviourDeepWater::exit(bool) {
     a.raiseWeapon(true);  // 0x100E5870(1)
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

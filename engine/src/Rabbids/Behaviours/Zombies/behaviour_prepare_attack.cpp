@@ -8,7 +8,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // The target's playable actor (SCR_ObjRefResolve, OBJ_MDFGet class 0x45, its vt+0x12C), null
@@ -212,4 +212,4 @@ void BehaviourPrepareAttack::exit(bool aborted) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

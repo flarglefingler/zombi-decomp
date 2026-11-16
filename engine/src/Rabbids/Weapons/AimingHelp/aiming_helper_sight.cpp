@@ -9,7 +9,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -111,4 +111,4 @@ bool AimingHelper::lineOfSight(i32 viewIndex, const PlayableActor& actor) const 
     return blockedCount <= kBlockedMax;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

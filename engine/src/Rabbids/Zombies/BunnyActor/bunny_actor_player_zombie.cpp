@@ -15,7 +15,7 @@
 #include "Rabbids/Managers/Shape_Manager.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kBugOutBag = 0x214;             // the little backpack
@@ -112,4 +112,4 @@ i32 BunnyActor::playerZombieLootTake() {
     return taken;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

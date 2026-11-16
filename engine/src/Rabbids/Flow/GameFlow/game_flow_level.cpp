@@ -18,7 +18,7 @@
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // 0x101A4950: the skip button: FIRe's player 9 (HUD_VIDEO) DisplaySkipButtonEvent with "1" and "4"
 // (shown) or "0" and "10" (hidden), and the prompt, the players list's menu bank's (+0x1000) file 7,
@@ -187,4 +187,4 @@ void GameFlow::loadingCineUpdate() {
 
 bool GameFlow::loadingCineIs(const ActivatorEvent* event) const { return event && cine_.instance == event; }
 
-}  // namespace rabbids
+}  // namespace Rabbids

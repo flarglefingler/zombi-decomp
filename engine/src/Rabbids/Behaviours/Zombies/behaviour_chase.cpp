@@ -11,7 +11,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourChase::chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnemy_Puppet& puppet) {
     // 0x100A0B90, after the first switch to category 2 (0x100D01D0): voice item 7 on the puppet's
@@ -67,4 +67,4 @@ i32 BehaviourChase::update(f32 dt, bool abort) {
     return r;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

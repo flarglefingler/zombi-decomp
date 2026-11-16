@@ -6,7 +6,7 @@
 #include "Rabbids/Zombies/Horde/ai_horde.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 struct Args {
@@ -147,6 +147,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void AI_Horde::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void AI_Horde::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

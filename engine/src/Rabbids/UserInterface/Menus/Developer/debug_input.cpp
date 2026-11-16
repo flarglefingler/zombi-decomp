@@ -4,7 +4,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 std::array<bool, DebugInput::kCount> g_host{}, g_now{};
@@ -28,4 +28,4 @@ void DebugInput::frame() {
 
 bool DebugInput::pressed(Button button) { return g_now[button]; }
 
-}  // namespace rabbids
+}  // namespace Rabbids

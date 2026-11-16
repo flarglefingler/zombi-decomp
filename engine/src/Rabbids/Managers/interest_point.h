@@ -13,7 +13,7 @@
 // (BunnyActor::roam, 0x10296480, through InterestManager::pointNearest, 0x10295C80) takes a ticket and
 // gives it back at its next roam. Nothing traced reads m_Type, Stance or Animation: the zombie waits
 // m_WaitingTime facing the point's sight. docs/gameplay/zombies.md 5.11.
-namespace rabbids {
+namespace Rabbids {
 
 class InterestPoint final : public Entity {
 public:
@@ -46,4 +46,4 @@ private:
     i32 tickets_ = 0;               // +0x1C4
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

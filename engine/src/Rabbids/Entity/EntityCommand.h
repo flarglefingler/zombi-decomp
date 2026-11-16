@@ -11,7 +11,7 @@
 // by part: the later submit wins a part it sets, 0x10259C50), and the actor resolves it once, after
 // every behaviour ran (0x1025B300), into the puppet's target (vt+0x110). docs/player.md, Movement
 // and Interactions.
-namespace rabbids {
+namespace Rabbids {
 
 class Entity;
 
@@ -162,4 +162,4 @@ struct CommandContext {
 // 0x1025B300 (the follow mode +0x1A4 being 0): the command resolved into the puppet's target.
 SteeringTarget entityCommandResolve(const EntityCommand& command, const CommandContext& ctx);
 
-}  // namespace rabbids
+}  // namespace Rabbids

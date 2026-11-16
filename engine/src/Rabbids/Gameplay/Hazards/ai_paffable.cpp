@@ -10,7 +10,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 AI_Paffable::AI_Paffable(const reflx::View& values, const char* className) : Entity(values, className) {
     const reflx::View base = values.base(kClassName);
@@ -127,7 +127,7 @@ void AI_Paffable::methodsRegister() {
              return static_cast<AI_Paffable*>(m)->paffed_;  // 0x10134190 -> 0x10134900
          }},
     };
-    rabbids::methodsRegister(kClassName, methods);
+    Rabbids::methodsRegister(kClassName, methods);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

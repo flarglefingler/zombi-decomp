@@ -7,7 +7,7 @@
 // Weapon_Entity_HandToHand's m_Attack_Push at +0x6F8; registration 0x1004D5C0, 0x48 bytes): what one
 // attack does. A shot takes the weapon's attack of its index (vt+0x110) into +0x570. docs/gameplay/
 // melee.md 2.2.
-namespace rabbids {
+namespace Rabbids {
 
 struct AttackType {
     AttackType() = default;
@@ -43,4 +43,4 @@ struct AttackType {
     bool copied = false;               // +0x44
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

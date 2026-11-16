@@ -8,7 +8,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // The Xbox table's groups 20 and 21 (0x10005210: cases 0x14 and 0x15) and their threshold (+0x10,
@@ -330,4 +330,4 @@ void PlayerManager::triggerPressUpdate(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kWhite = 0xFFFFFFFF;
@@ -224,4 +224,4 @@ void CheatMenu::draw() const {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -9,7 +9,7 @@
 // one space (parent first, the last one the chain's end), as the third-person aiming IK reaches
 // each hand's target with it (0x1007FBA0, human_puppet_third_ik.cpp). The DLL's single-precision
 // operation order (its users are built with -ffp-contract=off).
-namespace rabbids {
+namespace Rabbids {
 
 // 0x10011F70(chain, n, target, iterations, tolerance): at most `iterations` passes; each turns every
 // joint but the last, root first, about its own position: the unit direction from it to the chain's
@@ -98,4 +98,4 @@ inline void chainSolve(Gear::Mat4* chain, int n, const Gear::Mat4& target, int i
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

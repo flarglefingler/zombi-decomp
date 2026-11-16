@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/DebugSwitches.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 std::vector<DebugTextLine> g_current, g_last;
@@ -26,4 +26,4 @@ void DebugText::beginFrame() {
 
 const std::vector<DebugTextLine>& DebugText::lastFrame() { return g_last; }
 
-}  // namespace rabbids
+}  // namespace Rabbids

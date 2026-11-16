@@ -13,7 +13,7 @@
 // (sharedLib::TriggerExec's and TriggerTest's mission methods); its update chains an objective
 // done to the next, a mission done to the next, and shows the changes on the HUD (the recap
 // banners, Rabbids/Flow/Missions/mission_display.cpp).
-namespace rabbids {
+namespace Rabbids {
 
 class Hud;
 class MissionRecap;
@@ -268,4 +268,4 @@ private:
     u32 recapFlags_ = 0;                         // +0x128: bit 0 the recap shown
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

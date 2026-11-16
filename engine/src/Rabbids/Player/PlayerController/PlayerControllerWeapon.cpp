@@ -35,7 +35,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr f32 kBuffer = 0.3f;        // 0x3E99999A: a press kept this long
@@ -479,4 +479,4 @@ void PlayerController::reloadControl(bool drcReload) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

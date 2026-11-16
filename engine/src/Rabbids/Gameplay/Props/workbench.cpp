@@ -5,7 +5,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -75,4 +75,4 @@ void GPE_Workbench::end(bool) {
     on_ = true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

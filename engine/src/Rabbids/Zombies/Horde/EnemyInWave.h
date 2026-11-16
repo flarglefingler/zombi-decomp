@@ -12,7 +12,7 @@
 // each at a spawn point (the horde's own object or one of its m_Horde_ListObjectSpawn), and more by
 // its micro waves once few are left. It keeps what it spawned while they live.
 // docs/gameplay/zombies.md 3.4.
-namespace rabbids {
+namespace Rabbids {
 
 // rabbids::MicroWave (0x2C bytes, m_EnemyInWave_ListMicroWave): once the enemy has spawned its
 // count and at most m_MicroWave_Treshold of them live, after m_MicroWave_WaitTime,
@@ -126,4 +126,4 @@ private:
     std::vector<SpawnNote> notes_;  // (tools)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

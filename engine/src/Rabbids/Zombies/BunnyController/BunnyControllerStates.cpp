@@ -26,7 +26,7 @@
 #include "Rabbids/Library/Random.h"
 
 // The zombie's brain's states (Rabbids/Zombies/BunnyController/BunnyController.h; docs/gameplay/zombies.md 4.4).
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // An entity counts as a target while it isn't a dead playable actor (the states' test)
@@ -1197,4 +1197,4 @@ void BunnyController::unmirroredEnter(i32 state) {
     LOG_WARN("zombie: brain state 0x%X isn't mirrored", u32(state));
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

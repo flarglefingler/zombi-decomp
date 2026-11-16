@@ -11,7 +11,7 @@
 // movement step writes into the steering's maximum every frame; the root motion takes the action
 // node's magic box. Its registered fields are two debug flags; the tables its reflection data
 // carries are fields the DLL no longer registers. docs/gameplay/zombies.md 7.4.
-namespace rabbids {
+namespace Rabbids {
 
 class Puppet;
 
@@ -48,4 +48,4 @@ private:
     f32 speed_ = 0;             // +0x10
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -15,7 +15,7 @@
 // DRC_AppSniper.obj, m_currentType 1). The scanner's inventory names, its mode (Rabbids/UserInterface/GamePad/
 // app_aim_scanner*.cpp: the view, the candidates, the focus, the scan and the analysis;
 // docs/gameplay/scanner.md 3, 4) and the sniper's use the same class.
-namespace rabbids {
+namespace Rabbids {
 class CAM_BaseCamera;
 class MiniMap;
 class ScannerPickable;
@@ -375,4 +375,4 @@ private:
     SoundInstanceList oneShots_, ambient_, scanLoop_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

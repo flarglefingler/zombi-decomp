@@ -8,7 +8,7 @@
 // weapon, and walks the player to the area's point facing its crawl direction while the view
 // pitches toward a point 3 m ahead; on arrival the puppet starts testing the headroom and
 // Crouched (0x46) starts. After 1 s without arriving it gives up and stands. docs/player.md, Crouch.
-namespace rabbids {
+namespace Rabbids {
 
 class CrouchArea;
 
@@ -24,4 +24,4 @@ private:
     f32 timer_ = 0;               // +0xC
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

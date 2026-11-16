@@ -14,7 +14,7 @@
 // order): the doors' and the zombies' spawns go through it (docs/gpe/doors.md 3, docs/gameplay/
 // zombies.md 3.2). It also holds the one-spawn-per-frame lock the spawners test (+0x30) and a list of
 // objects to destroy (+0x60).
-namespace rabbids {
+namespace Rabbids {
 
 class Entity;
 
@@ -103,4 +103,4 @@ private:
     std::vector<Request*> abandoned_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

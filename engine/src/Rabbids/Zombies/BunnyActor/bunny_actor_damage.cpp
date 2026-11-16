@@ -11,7 +11,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 bool melee(i32 weaponType) { return weaponType == 6 || weaponType == 0x15 || weaponType == 0x16; }
@@ -261,4 +261,4 @@ void BunnyActor::hitRecord(const BehaviourHitReaction& b) {
     lastHit_.front = b.front();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

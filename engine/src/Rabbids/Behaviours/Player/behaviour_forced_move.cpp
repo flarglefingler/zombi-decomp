@@ -2,7 +2,7 @@
 
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 i32 BehaviourForcedMove::update(f32, bool abort) {
     // 0x10100E90: even an interrupted update submits and consumes this
@@ -11,4 +11,4 @@ i32 BehaviourForcedMove::update(f32, bool abort) {
     return abort ? kAborted : kRunning;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

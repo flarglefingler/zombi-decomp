@@ -10,7 +10,7 @@
 // 120 to 123, the bag linked to its bone RightProp1) until the water is no deeper than 1.08 m.
 // While it runs the puppet is in deep water (+0x28D), which the weapon's, the run's, the
 // interactions' and the applications' tests read. docs/gameplay/water.md 4.
-namespace rabbids {
+namespace Rabbids {
 
 class Puppet;
 
@@ -37,4 +37,4 @@ private:
     Puppet* puppet_ = nullptr; // +0x14
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

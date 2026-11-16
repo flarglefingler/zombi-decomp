@@ -20,7 +20,7 @@
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void PlayableActor::weaponRenderFollow() {
     // 0x100DB340, after the spoolable timers: with a weapon in use (+0xDE0) that has a puppet (+0xBC)
@@ -526,4 +526,4 @@ void PlayableActor::refireStart() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

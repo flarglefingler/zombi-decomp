@@ -20,7 +20,7 @@
 //
 // The base's screen runs in phases (+0xD0): 8 opening (vt+0x8C), 0x10 shown (vt+0x90), 0x20
 // closing (vt+0x94), 1 done (set by the closing phase), 2 ready (vt+0x80 said so).
-namespace rabbids {
+namespace Rabbids {
 
 class DRCManager;
 class PlayerManager;
@@ -202,4 +202,4 @@ protected:
     i32 icons_[7] = {};              // +0x70..+0x88: the key guide's actions (iconSet)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

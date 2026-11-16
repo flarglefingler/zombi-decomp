@@ -10,7 +10,7 @@
 // on the game manager's list, its prompt the navigation's, its activated visual. Unlocked, its use
 // opens the GamePad's map to travel (the DRC manager's 0x102AC9A0), which tells it the generic action
 // to play (vt+0xF8): 0x100002D back out, 0x100002E down into the sewer.
-namespace rabbids {
+namespace Rabbids {
 
 class ShortcutLoading final : public InteractiveCallback {
 public:
@@ -71,4 +71,4 @@ private:
     bool unlocked_ = false;        // +0x2B0
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

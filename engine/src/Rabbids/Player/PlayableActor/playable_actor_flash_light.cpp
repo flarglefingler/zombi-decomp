@@ -16,7 +16,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kLightComponent = 9;  // OBJ_MDFGet's type for a light (a .lig component)
@@ -390,4 +390,4 @@ void PlayableActor::switchFlashLightMode(int mode) {
         flashLightSetOn(false, false);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

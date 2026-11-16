@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kMotion = 0x44;  // the MOTION component's class
@@ -65,4 +65,4 @@ bool Actor::cheapAllowed() const {
     return still && noPaf && deathAlone;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

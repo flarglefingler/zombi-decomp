@@ -7,7 +7,7 @@
 // the area whose volume the player is in, and once the puppet's headroom test passes asks it to
 // stand and ends; meanwhile the walk halves its move and the run is refused. Its exit raises the
 // weapon. docs/player.md, Crouch.
-namespace rabbids {
+namespace Rabbids {
 
 class CrouchArea;
 
@@ -29,4 +29,4 @@ private:
     bool raise_ = true;           // +0x10: raise the weapon on exit
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

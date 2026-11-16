@@ -9,7 +9,7 @@
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -357,4 +357,4 @@ void HumanPuppetThird::aimingPoseBlend(AimingLocals& anim) {
     blend(anim.head, headPose_, kHead);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

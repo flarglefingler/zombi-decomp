@@ -2,7 +2,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -57,4 +57,4 @@ MatAnimCall matAnimSetFloatCall(i64 param, f32 value) {
     return [param, value](i64 inst, i64 level) { g_AIFunctionTable->MATANIM_SetFloat(inst, level, param, value); };
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

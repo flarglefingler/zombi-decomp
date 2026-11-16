@@ -9,7 +9,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -75,4 +75,4 @@ void MiniMap::doorsUpdate(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

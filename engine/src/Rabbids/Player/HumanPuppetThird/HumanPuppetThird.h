@@ -20,7 +20,7 @@
 // +0x6F4), the steering into its DYN, the head's and the camera box's matrices (+0x668, +0x6A8) the
 // camera reads, and its aiming IK at the end of the object pass. docs/player.md, The survivor's
 // puppets.
-namespace rabbids {
+namespace Rabbids {
 
 class GenericActionMap;
 
@@ -292,4 +292,4 @@ private:
     i32 viewMode_ = 0;                   // +0xB3C
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

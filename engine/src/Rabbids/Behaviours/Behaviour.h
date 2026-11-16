@@ -7,7 +7,7 @@
 // enters, updates every frame until it returns non-zero, stops and exits. Its priority, channels
 // and blocked channels are its table slot's (0x1000CF80; vt+0x24 / +0x28 / +0x2C return the same
 // values). docs/player.md, Behaviours.
-namespace rabbids {
+namespace Rabbids {
 
 class Actor;
 class PlayableActor;
@@ -52,4 +52,4 @@ protected:
     PlayableActor* actor_ = nullptr;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

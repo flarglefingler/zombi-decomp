@@ -10,7 +10,7 @@
 // characters manager's family pick 0x102BCAB0, 0x10046D90's ranges...), and a table of 2,048 floats
 // of it (DAT_10397CA0, read at a shared cursor DAT_10399CA0: the steering's init 0x102827D0, the
 // weighted picks 0x102C78B0 / 0x102C6850, the shape pick 0x1027B110...). Nothing reseeds them.
-namespace rabbids {
+namespace Rabbids {
 
 extern Gear::Rand17 g_zd_Random;  // DAT_1035C010
 
@@ -39,4 +39,4 @@ inline i32 randomRange(i32 a, i32 b) {
     return i32(g_zd_Random.step()) % (n < 0 ? -n : n) + a;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

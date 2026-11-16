@@ -3,7 +3,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 bool CharacterVFX::quiet() const {
     // 0x10265D00: not burning (+0x1B6), electrified (+0x1B7: T65, never), decaying (+0x1BE) or
@@ -72,4 +72,4 @@ void CharacterVFX::burnFadeUpdate(f32 dt) {
     }
 }
 
-} // namespace rabbids
+} // namespace Rabbids

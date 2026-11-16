@@ -4,7 +4,7 @@
 #include "Rabbids/Managers/TutorialManager.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void DRCManager::tutorialsUpdate() {
     // 0x102AE110
@@ -67,6 +67,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void DRCManager::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void DRCManager::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

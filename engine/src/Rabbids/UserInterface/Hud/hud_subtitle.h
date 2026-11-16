@@ -7,8 +7,8 @@
 // (pushSubtitleTextEvent with `show`'s "%d" and each piece), then displaySubtitleEvent with `show`, the
 // duration in milliseconds ("%f") and whether the text language is Japanese (TeXTs vt+0x18, 0x1A).
 // docs/gameplay/flow/dialogues.md 4.
-namespace rabbids {
+namespace Rabbids {
 
 void hudSubtitle(bool show, const char* text, f32 duration);
 
-}  // namespace rabbids
+}  // namespace Rabbids

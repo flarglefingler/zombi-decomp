@@ -8,7 +8,7 @@
 #include "Abi/Navigation.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // rabbids::WeatherManager, 0x102BB210 (hash B867B7CC, vtable 0x1034B648). The kit's
 // Mng_Weather.obj drives weather from the map overwriter and the level's sequencers.
@@ -100,4 +100,4 @@ private:
     navigation::Path* shelterPath_ = nullptr;  // +0x120
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

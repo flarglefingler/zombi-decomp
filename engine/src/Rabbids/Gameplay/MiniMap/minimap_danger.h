@@ -7,7 +7,7 @@
 // factory 0x101F0C70, vtable 0x1033C478): a danger's circle on the minimap (the gas tanks' prefabs,
 // PFB_GPE_GazTank). Applied, it's on the players list's dangers (rabbids::PlayerManager's minimap
 // lists), which the minimap draws (0x101E8BB0). docs/gameplay/minimap.md 2.
-namespace rabbids {
+namespace Rabbids {
 
 class MiniMap_Danger final : public ai::Model {
 public:
@@ -60,4 +60,4 @@ private:
     i32 iconState_ = 3;    // +0x3C
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

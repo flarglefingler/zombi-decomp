@@ -14,7 +14,7 @@
 
 #pragma clang fp contract(off)
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kSnapBox1 = 0x9BD6CFAB;
@@ -258,4 +258,4 @@ void BehaviourFinishHim::exit(bool aborted) {
     if (p) p->softColGet()->excludedSet(0, 6);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

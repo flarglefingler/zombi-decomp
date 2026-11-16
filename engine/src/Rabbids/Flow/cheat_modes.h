@@ -3,7 +3,7 @@
 #include "Gear/Core/Types.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // rabbids::Universe's developer flags, registered by 0x1018F890: m_DebugOptions_* (+0x1068..+0x106A),
 // m_CheatMode_* (+0x106B..+0x107C) and m_DebugMode_* (+0x1080..+0x108C). The DLL's developer menus
@@ -56,4 +56,4 @@ struct CheatModes {
     static CheatModes make(const reflx::View& values);
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

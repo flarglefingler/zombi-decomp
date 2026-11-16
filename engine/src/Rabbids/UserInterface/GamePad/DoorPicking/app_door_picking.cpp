@@ -10,7 +10,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 namespace {
 // DAT_1035A15C: the three pins' angle ranges, also used by the PC draw.
 constexpr f32 ranges[] = {0.4886921942f, 1.0471975803f, 1.5707963705f};
@@ -164,4 +164,4 @@ void AppDoorPicking::update(f32 dt) {
     if (!done()) pinUpdate(dt);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

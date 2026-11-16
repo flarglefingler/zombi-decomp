@@ -13,7 +13,7 @@
 // list of actions (the action and its variations) and a byte saying a stored pick is reused. The
 // maps are global, one per kind of puppet (0x10273CF0: 11 of them, made on first use); the
 // first-person puppet's is map 9, filled once by its vt+0x144 (0x10074D10).
-namespace rabbids {
+namespace Rabbids {
 
 class GenericActionMap {
 public:
@@ -56,4 +56,4 @@ private:
     std::map<std::pair<u32, i32>, Entry> entries_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

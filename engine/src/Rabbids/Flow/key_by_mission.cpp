@@ -2,7 +2,7 @@
 
 #include "Rabbids/Flow/Missions/MissionManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 i32 enumValue(const reflx::View& v, const char* name) { return v.structField(name).i32Field("m_value").value_or(0); }
 
@@ -50,4 +50,4 @@ u32 KeyByMission::key() const {
     return keys.empty() ? 0 : keys[0].key;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

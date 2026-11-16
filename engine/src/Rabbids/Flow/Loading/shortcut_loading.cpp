@@ -12,7 +12,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 ShortcutLoading::ShortcutLoading(const reflx::View& values)
     : InteractiveCallback(values, kClassName), m_UnlockParams(values.structField("m_UnlockParams"), "m_Text"),
@@ -139,4 +139,4 @@ void ShortcutLoading::visualsUpdate() {
     render(m_ClosedVisual, !unlocked_);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

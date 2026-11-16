@@ -17,7 +17,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -314,4 +314,4 @@ void MiniMap::sonarSound(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

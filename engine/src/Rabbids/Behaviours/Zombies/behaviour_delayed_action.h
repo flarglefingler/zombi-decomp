@@ -7,7 +7,7 @@
 // left, +0x20 started). The zombie's start starts it directly (BunnyActor vt+0x208, 0x10095C00:
 // action 0x4C when the actor's +0x2EC is 1, else none, no delay), which blocks every other
 // behaviour's channels until it ends. docs/gameplay/zombies.md 4.3.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourDelayedAction final : public BehaviourPlayAction {
 public:
@@ -28,4 +28,4 @@ private:
     bool started_ = false;  // +0x20
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

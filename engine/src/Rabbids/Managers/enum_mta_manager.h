@@ -11,7 +11,7 @@
 // the colour list it takes its colour from (m_DependancyId); it registers itself with the
 // characters manager at its init (0x102C70D0: +0xE0). The look uses both the colour-list
 // lookup (0x102C7020) and the material reference (0x102C7070). docs/gameplay/zombies.md 7.7.
-namespace rabbids {
+namespace Rabbids {
 
 class EnumMtaManager final : public ai::Model {
 public:
@@ -41,4 +41,4 @@ private:
     std::vector<MtaId> mtas_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

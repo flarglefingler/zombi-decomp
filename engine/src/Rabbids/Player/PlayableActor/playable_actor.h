@@ -25,7 +25,7 @@
 // input) and then its behaviours, which command the first-person puppet, and its vt+0x50 resolves
 // the command into the puppet's target. It also keeps the stamina, the torch and the running
 // zoom. docs/player.md, Movement, Behaviours, Camera.
-namespace rabbids {
+namespace Rabbids {
 
 class CAM_BaseCamera;
 class CAM_PlayableActorCamera;
@@ -1234,4 +1234,4 @@ private:
     i32 weatherWeaponState_ = 0;  // +0xF8C: last rain state
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

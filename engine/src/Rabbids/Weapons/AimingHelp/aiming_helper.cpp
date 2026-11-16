@@ -12,7 +12,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 AimingHelper::AimingHelper(const reflx::View& values) {
     // 0x102B3B80's fields (the constructor 0x102B1E10 zeroes the record and the curves)
@@ -190,4 +190,4 @@ bool AimingHelper::record(Gear::Vec2 point, const Gear::Mat4& view, i32 viewInde
     return false;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

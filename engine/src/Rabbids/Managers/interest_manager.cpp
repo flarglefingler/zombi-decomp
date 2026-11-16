@@ -12,7 +12,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // 0x10140FB0: the object's first AI instance that is a rabbids::Entity
@@ -351,4 +351,4 @@ void InterestManager::radiiDrive(OBJ* emitter, u32 type, f32 radius, f32 pathRad
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

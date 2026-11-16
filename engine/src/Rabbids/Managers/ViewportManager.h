@@ -18,7 +18,7 @@
 // camera's matrix and the sound's listeners at the frame's end (event 0x1000000, 0x102E0C10). The
 // player's puppets ask it which kinds of view a camera is in and in which views (0x102DF700,
 // 0x102DF620). docs/player.md, Camera, The views.
-namespace rabbids {
+namespace Rabbids {
 
 class CAM_BaseCamera;
 struct Player;
@@ -177,4 +177,4 @@ private:
     std::array<CAM_BaseCamera*, 4> screenCameras_{};
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

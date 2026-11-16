@@ -10,7 +10,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // X and Y turned by π about Z, with cos and sin of π as doubles (0x1032B2C0) taken to float
@@ -158,4 +158,4 @@ void SlideArea::promptShow(bool show) {
     promptToHud(*this, show, text);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

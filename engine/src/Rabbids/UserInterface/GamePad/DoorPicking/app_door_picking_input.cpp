@@ -10,7 +10,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 namespace {
 constexpr f32 ranges[] = {0.4886921942f, 1.0471975803f, 1.5707963705f};
 
@@ -124,4 +124,4 @@ void AppDoorPicking::displayUpdate() {
     fire->eventCall(1, "updateLockPickEvent", 9, args);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

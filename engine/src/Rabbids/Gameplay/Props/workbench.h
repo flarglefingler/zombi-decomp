@@ -12,7 +12,7 @@
 // teleport to POS_Workbench, the prompt InteractiveText.obj's rank 8) opens the GamePad's workbench
 // application (the DRC manager's 26) while the survivor bends over the bench, and the
 // application's close ends the use with the bench's exit animation. docs/gameplay/workbench.md 3.
-namespace rabbids {
+namespace Rabbids {
 
 class GPE_Workbench final : public ai::Model {
 public:
@@ -56,4 +56,4 @@ private:
     bool on_ = true;    // +0x2A1
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

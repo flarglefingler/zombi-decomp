@@ -10,7 +10,7 @@
 // manager's +0x6B8): set at the on (setCharacterIDEvent: the first and last names, the job, the age,
 // the sex, the score, the kills, the survivor's number and the best score), its time survived
 // (dps_time_survived, +0x6BC) written every update. docs/gameplay/character_id.md.
-namespace rabbids {
+namespace Rabbids {
 
 class HudDrc;
 
@@ -47,4 +47,4 @@ private:
     HudDrc* hudDrc_ = nullptr;  // +0xDC
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

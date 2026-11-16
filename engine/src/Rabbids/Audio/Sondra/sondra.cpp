@@ -13,7 +13,7 @@
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kRightProp = 0x9820BF06;
@@ -504,4 +504,4 @@ void Sondra::laserUpdate(OBJ& rifle, OBJ& laser) {
     laser.posSet(&start);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

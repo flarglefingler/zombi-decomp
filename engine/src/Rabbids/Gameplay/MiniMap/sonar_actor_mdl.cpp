@@ -3,7 +3,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -42,7 +42,7 @@ SonarActorMdl::~SonarActorMdl() {
     if (sonar_.registered) sonar_.unregister();
 }
 
-void SonarActorMdl::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void SonarActorMdl::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
 void SonarActorMdl::reset() {
     // 0x101F1500
@@ -75,4 +75,4 @@ void SonarActorMdl::applyOff() {
     sonar_.unregister();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -18,7 +18,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -98,7 +98,7 @@ APPNotebook::APPNotebook(const reflx::View& values) : DRCApplication(values) {
 
 APPNotebook::~APPNotebook() = default;
 
-void APPNotebook::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void APPNotebook::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
 void APPNotebook::reset() {
     // 0x1021CD70
@@ -213,4 +213,4 @@ i32 APPNotebook::summaryPrevious(i32 fallback) const {
     return fallback;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

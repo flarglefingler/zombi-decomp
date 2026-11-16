@@ -19,7 +19,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kHeartbeat = 0x22;     // 34 MC_Fol_HeartBeat_NoMoreLife (the effects kit)
@@ -257,4 +257,4 @@ void PlayableActor::deadUpdate(f32 dt) {
         if (ScoreManager* score = m->score()) score->deathDialog();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

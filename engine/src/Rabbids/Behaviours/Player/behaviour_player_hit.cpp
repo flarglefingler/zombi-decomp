@@ -2,7 +2,7 @@
 
 #include "Rabbids/Entity/Actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourPlayerHit::enter(bool resumed) {
     // 0x100F7450: first person, no reaction animation
@@ -50,4 +50,4 @@ void BehaviourPlayerHit::hitEnter(bool resumed) {
     owner_->playSound(item, voice, -1, -1, 1);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

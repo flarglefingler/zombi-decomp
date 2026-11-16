@@ -3,7 +3,7 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // 0x1025BF00: the puppet's 0x102735D0 (the speed when `action` is the wanted one)
@@ -43,4 +43,4 @@ void BehaviourFinishHimFreeze::exit(bool) {
     speedSet(owner_, currentAction(owner_), speed_);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -11,7 +11,7 @@
 // (docs/gameplay/flow/streaming.md 4). When its trigger fires (Test_DoorIsOpened on its door,
 // Test_SubSeqOver on the lift's sequence, Test_AlwaysTrue in the Nightmare), a second later it has the
 // game flow load the picked state of the next area (event 9).
-namespace rabbids {
+namespace Rabbids {
 
 class SynchroLoading final : public ai::Model {
 public:
@@ -49,4 +49,4 @@ private:
     f32 timer_ = -1.0f;             // +0xC8
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -43,7 +43,7 @@ void migrateNativeRecord(reflx::Node& value) {
             characters->elements.clear();
             characters->children.clear();
             for (u8 seen : bytes) {
-                auto record = rabbids::g_reflx_IdentifiableServicesInterface->construct(
+                auto record = Rabbids::g_reflx_IdentifiableServicesInterface->construct(
                     reflx::hashName("rabbids_save::CharacterSave"));
                 field(record, "seen")->value = {u8(seen != 0)};
                 characters->children.push_back(std::move(record));
@@ -70,7 +70,7 @@ void migrateNativeRecord(reflx::Node& value) {
 }  // namespace
 
 reflx::Node recordRead(const std::vector<u8>& stream, const char* className) {
-    auto& service = *rabbids::g_reflx_IdentifiableServicesInterface;
+    auto& service = *Rabbids::g_reflx_IdentifiableServicesInterface;
     const u32 classHash = reflx::hashName(className);
     reflx::Node source = reflx::decodeNode(stream);
 

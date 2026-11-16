@@ -1,6 +1,6 @@
 #include "Rabbids/Flow/flow_log.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 std::vector<FlowEvent>& events() {
@@ -20,4 +20,4 @@ std::vector<FlowEvent> flowLogTake() {
     return e;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

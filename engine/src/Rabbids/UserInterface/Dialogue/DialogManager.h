@@ -17,7 +17,7 @@
 // is preceded by the Prepper radio's click and static (SND_PrepperVoice_Radio's kit) and followed by
 // its end; the subtitle (the HUD's player 9) is shown when the option allows. The levels' scripts ask
 // whether the voice still plays (Test_IsDialogFinished). docs/gameplay/flow/dialogues.md.
-namespace rabbids {
+namespace Rabbids {
 
 class DialogManager final : public ai::Model {
 public:
@@ -153,4 +153,4 @@ private:
     i32 radioClick_ = 0;              // +0x108: the click's instance (item 1)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -11,7 +11,7 @@
 // the first of a type wins): 1 the heads' lists (MNG_Heads_List), 2 the skin sets' (MNG_Material_List),
 // 3 the textile sets' (MNG_Color_List), 6 the accessories' (MNG_Accessories_List). The outfits' look
 // picks from them (rabbids::Shape_Manager, 0x102BD180). docs/gameplay/zombies.md 7.7.
-namespace rabbids {
+namespace Rabbids {
 
 class EnumListEnumManager final : public ai::Model {
 public:
@@ -48,4 +48,4 @@ private:
     std::vector<List> lists_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

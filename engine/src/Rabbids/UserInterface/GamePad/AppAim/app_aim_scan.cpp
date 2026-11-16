@@ -18,7 +18,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -414,4 +414,4 @@ void APPAim::scanUpdate(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -8,7 +8,7 @@
 // 0x102827D0): turns the puppet's move commands into a velocity with acceleration limits, and
 // pushes it into the DYN every frame; and turns the body toward the commanded sight.
 // docs/player.md, Movement; docs/formats/physics.md, 2.6.
-namespace rabbids {
+namespace Rabbids {
 
 // A move target (the command block the steering points at, +0x1C4): where to go, how fast, which
 // way to face. 0x1025B300 fills it from the actor's command each frame (0x100909D0 has the layout
@@ -340,4 +340,4 @@ private:
     f32 mbTimeScale_ = 1;      // +0x238: the magic box's move's time scale (1 each frame)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

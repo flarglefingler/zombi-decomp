@@ -10,7 +10,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 Actor::Actor(const reflx::View& values, const char* className)
     : Entity(values.base("rabbids::Entity"), className), table_(&playerBehaviourTable()) {
@@ -263,4 +263,4 @@ void Actor::puppetPlace(bool full, bool still, bool cut) {
     fallReference_ = object->posGet().z;       // +0x304
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

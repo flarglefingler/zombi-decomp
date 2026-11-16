@@ -12,7 +12,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -321,4 +321,4 @@ void APPNotebook::iconsUpdate() {
     iconsShow(true);  // 0x101CF510
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

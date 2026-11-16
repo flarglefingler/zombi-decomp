@@ -2,7 +2,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 namespace {
 BasicGlobal* g_basicGlobal = nullptr; // 0x1018DB00 / 0x1018DCF0
 }
@@ -33,4 +33,4 @@ void BasicGlobal::reset() {
         g_AIFunctionTable->STR_MaterialSet(material);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

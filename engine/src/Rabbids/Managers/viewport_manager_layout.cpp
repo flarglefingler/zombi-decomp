@@ -8,7 +8,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -232,4 +232,4 @@ void ViewportManager::mainRect(View* view, f32 scale) {
     g_AIFunctionTable->CAM_ViewRectSet(view->index, o, o, scale, scale);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

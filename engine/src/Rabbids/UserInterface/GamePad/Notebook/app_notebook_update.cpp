@@ -11,7 +11,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -346,4 +346,4 @@ void APPNotebook::update(f32 dt) {
     popupContent_->update(dt);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

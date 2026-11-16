@@ -8,7 +8,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 namespace {
 
 OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
@@ -120,4 +120,4 @@ void AppMountedWeapon::cameraShake() {
     object->posSet(&displaced);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

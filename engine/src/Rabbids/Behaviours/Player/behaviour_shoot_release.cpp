@@ -3,7 +3,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourShootRelease::enter(bool resumed) {
     // 0x1000E6F0: the actor's 0x10256110: the weapon in hand's (vt+0x1D4) shot ended (vt+0x158)
@@ -22,4 +22,4 @@ i32 BehaviourShootRelease::update(f32 dt, bool abort) {
     return kRunning;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

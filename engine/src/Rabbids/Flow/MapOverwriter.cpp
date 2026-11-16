@@ -14,7 +14,7 @@
 #include "Rabbids/Managers/WeatherManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // DAT_1035EC94: the map type of the session (MapOverwriter's m_MapType at its init)
@@ -149,4 +149,4 @@ void MapOverwriter_PlayerStart::init() {
     flowLogAdd(e);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

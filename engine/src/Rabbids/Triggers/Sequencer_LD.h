@@ -12,7 +12,7 @@
 // activation tests pass (AND, or OR), after its delays, it runs its execution list once
 // (docs/gameplay/flow/scripts.md 3). 797 in the data; an object with this AI modifier, switched on and
 // off like any.
-namespace rabbids {
+namespace Rabbids {
 
 class Sequencer_LD final : public ai::Model {
 public:
@@ -90,4 +90,4 @@ private:
     Sequence::Bypass m_SkipActivate;  // +0x44 m_SkipActivate / +0x54 m_SkipDeactivate / +0x64 m_SkipTriggers
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

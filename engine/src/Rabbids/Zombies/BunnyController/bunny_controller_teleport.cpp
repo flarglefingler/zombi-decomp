@@ -8,7 +8,7 @@
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // The reference's entity when it's alive (an entity with no actor counts; vt+0xAC, +0x1B4)
@@ -89,4 +89,4 @@ void BunnyController::reattackUpdate(f32 dt) {
     reappearTarget_ = nullptr;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

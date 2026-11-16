@@ -6,7 +6,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 Dialog::Dialog(const reflx::View& values) {
     // 0x1017AE70 and the reflected fields (0x1017AF00)
@@ -93,6 +93,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void Dialog::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void Dialog::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

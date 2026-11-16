@@ -8,7 +8,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 bool DRCManager::buttonReleased(i32 group, i32 which) const {
     // 0x102ABEA0
@@ -50,4 +50,4 @@ void DRCManager::closeButtonInput() {
     if (player_) player_->drcDisplaySet(false);  // 0x1019A8E0(0)
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

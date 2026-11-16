@@ -12,7 +12,7 @@
 // stopped by the DYN's spheres' sweeps; the head smashed past a third of the action when the
 // zombie doesn't play its own. Its end ends the template's use, which kills the zombie.
 // docs/gameplay/melee.md 6.
-namespace rabbids {
+namespace Rabbids {
 
 class InteractiveTemplate;
 
@@ -45,4 +45,4 @@ private:
     bool viewMode_ = false;                    // +0x14
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -21,7 +21,7 @@
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -776,4 +776,4 @@ i32 APPAim::iconOf(const Target& t, i32 count) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

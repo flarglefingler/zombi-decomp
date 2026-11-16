@@ -12,7 +12,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void CAM_PlayableActorCamera::frameEnd() {
     // 0x10193660: the base's (0x10190910), then, with the game flags' bits 3, 4 and 8 clear (0x8,
@@ -146,4 +146,4 @@ void CAM_PlayableActorCamera::contextSet(i32 context) {
     flag1EC_ = true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

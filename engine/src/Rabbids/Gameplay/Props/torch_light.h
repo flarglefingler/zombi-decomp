@@ -4,7 +4,7 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // 0x10180960: the third-person torch's two attached visual effects.
 class GPE_TorchLight final : public ai::Model {
@@ -25,4 +25,4 @@ private:
     bool lit_ = false;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

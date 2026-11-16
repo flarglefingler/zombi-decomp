@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/DebugSwitches.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 CheatModes CheatModes::make(const reflx::View& values) {
     CheatModes c;
@@ -86,4 +86,4 @@ CheatModes CheatModes::make(const reflx::View& values) {
     return c;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

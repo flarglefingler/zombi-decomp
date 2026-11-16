@@ -5,7 +5,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 void Weapon_Entity::trapPlace() {
     // 0x10055620's types 302/303: a 2.5 m ground ray, half a metre above the owner's
     // kind-0 puppet, ahead by its first DYN shape's size minus 0.2 m. Mask 1, context/world 0.
@@ -61,4 +61,4 @@ void Weapon_Entity::trapPlace() {
     phys.queryParamsRelease(params);
     phys.rayRelease(ray);
 }
-} // namespace rabbids
+} // namespace Rabbids

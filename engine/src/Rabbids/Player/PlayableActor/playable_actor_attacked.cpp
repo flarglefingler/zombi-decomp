@@ -9,7 +9,7 @@
 // rabbids::PlayableActor's side of the zombies' attacks: the slots a zombie takes while it
 // prepares a grab or a punch (+0xE50, +0xE54), whether it may attack (0x100DCF70), the dodge's
 // window with its HUD text, and the grab's level (m_grabBiteParams). docs/gameplay/zombies.md 4.4.
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
@@ -104,4 +104,4 @@ bool PlayableActor::avoidTake() {
     return r;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

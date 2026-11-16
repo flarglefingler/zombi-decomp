@@ -19,7 +19,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -79,7 +79,7 @@ APP_CCTV::APP_CCTV(const reflx::View& values)
     }
 }
 
-void APP_CCTV::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void APP_CCTV::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
 void APP_CCTV::reset() {
     // 0x102280B0
@@ -532,4 +532,4 @@ void APP_CCTV::update(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

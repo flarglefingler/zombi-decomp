@@ -12,7 +12,7 @@
 // (0x10 starts 0x2D), 8 idle (0xC, then 0xE starts 0x1B once stopped), 9 into a crouch area (0x11
 // starts CrouchIn 0x45). Any behaviour that refuses the walk and the U-turn (the interactions, prio
 // 5) sends it to state 8, which only reads the input. docs/player.md, The controller.
-namespace rabbids {
+namespace Rabbids {
 
 class PlayableActor;
 struct ControlInput;
@@ -167,4 +167,4 @@ private:
     const ControlInput* in_ = nullptr;  // this frame's input
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

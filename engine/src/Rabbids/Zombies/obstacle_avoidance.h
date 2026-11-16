@@ -15,7 +15,7 @@
 // sign(a) and its weight; the result is the weighted mean (over at least 1). A positive yaw turns
 // the target clockwise (MTH_VecRotate), to the right: away from an obstacle on the left. Without a
 // curve nothing is added. docs/gameplay/zombies.md 6.5.
-namespace rabbids {
+namespace Rabbids {
 
 class Puppet;
 
@@ -64,4 +64,4 @@ private:
     } rays_[2];
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

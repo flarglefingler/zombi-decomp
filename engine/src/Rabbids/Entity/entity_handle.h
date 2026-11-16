@@ -6,7 +6,7 @@
 // 0x10259B20 makes it, keeping it at the entity's +0x198 / +0x19C; 0x102A6CC0 resolves it): the
 // entity while its object exists, null once it's destroyed. Pafs carry their sender this way and
 // the hits lists their entities. docs/gameplay/melee.md 5.2.
-namespace rabbids {
+namespace Rabbids {
 
 class Entity;
 
@@ -20,4 +20,4 @@ struct EntityHandle {
     bool operator==(const EntityHandle& o) const { return ref == o.ref && entity == o.entity; }
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

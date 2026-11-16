@@ -21,7 +21,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Gameplay/Traversal/slide_area.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // 0x100D8E20: the object's first AI instance (OBJ_MDFGet, class 0x45) of class rabbids::Ladder
@@ -147,4 +147,4 @@ bool PlayableActor::canSelectInteraction() {
     return currentInteraction() == nullptr;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

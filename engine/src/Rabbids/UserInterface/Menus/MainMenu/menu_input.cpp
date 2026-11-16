@@ -6,7 +6,7 @@
 #include "Rabbids/UserInterface/Menus/MainMenu/MainMenu.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -282,4 +282,4 @@ i32 menuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask) {
     return r.code;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

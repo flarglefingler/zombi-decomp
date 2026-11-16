@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/EntityManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // The delay's minimum (0x3DF5C28F) and the timer's start
@@ -205,4 +205,4 @@ OBJ* EnemyInWave::point(size_t i) const {
     return i < points_.size() && points_[i] ? g_AIFunctionTable->OBJ_IsLoaded(points_[i]) : nullptr;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -8,7 +8,7 @@
 // The C runtime's rand() and the two standard algorithms the DLL's resources manager runs on its
 // lists, as the DLL's compiler (Visual C++ 2010) builds them, so an equal key or a draw comes out
 // in the same order. docs/gameplay/loot.md 8.
-namespace rabbids {
+namespace Rabbids {
 
 // rand(), the C runtime's (imported from MSVCR110.DLL like the exe's, its state the calling thread's):
 // holdrand × 214013 + 2531011, bits 16..30, from the engine's one game-thread state, so the exe's
@@ -209,4 +209,4 @@ void msvcSort(It first, It last, Less less) {
     msvc_sort::sort(first, last, last - first, less);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

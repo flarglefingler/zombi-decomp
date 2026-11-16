@@ -6,7 +6,7 @@
 // refill. The explore state starts it (resumable) every tick it may, which is whenever it isn't
 // running and the run isn't (the run blocks channel 0x80); the run's start kills it.
 // docs/player.md, Stamina and breathing.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourStaminaRefill final : public Behaviour {
 public:
@@ -14,4 +14,4 @@ public:
     i32 update(f32 dt, bool abort) override;  // 0x101040D0
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

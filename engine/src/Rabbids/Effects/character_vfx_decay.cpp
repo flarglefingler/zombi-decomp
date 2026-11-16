@@ -8,7 +8,7 @@
 
 #pragma clang fp contract(off)
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 void rotationSet(Gear::Mat4& matrix, const Gear::Vec3 rows[3]) {
@@ -150,4 +150,4 @@ void CharacterVFX::decayStop() {
     }
 }
 
-} // namespace rabbids
+} // namespace Rabbids

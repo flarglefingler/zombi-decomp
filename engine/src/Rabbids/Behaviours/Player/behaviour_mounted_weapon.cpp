@@ -10,7 +10,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourMountedWeapon::enter(bool) {
     // 0x100F7C50
@@ -152,4 +152,4 @@ void BehaviourMountedWeapon::exit(bool) {
     if (CAM_PlayableActorCamera* camera = actor_->camera()) camera->firstPersonRequest(false);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

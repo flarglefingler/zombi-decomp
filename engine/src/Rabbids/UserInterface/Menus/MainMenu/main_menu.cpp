@@ -20,7 +20,7 @@
 #include "Rabbids/Triggers/ActivatorEvent.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr f32 kTransition = 0.7f;  // 0x3F333333: a page's selection transition
@@ -856,4 +856,4 @@ void MainMenu::readyEnter() {
     if (GameFlow* flow = GameFlow::instance()) flow->playersMake();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

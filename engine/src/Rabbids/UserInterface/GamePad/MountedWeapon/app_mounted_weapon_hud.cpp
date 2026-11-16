@@ -13,7 +13,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void AppMountedWeapon::hudUpdate(f32 dt) {
     // 0x1020B970
@@ -56,4 +56,4 @@ void AppMountedWeapon::hudUpdate(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

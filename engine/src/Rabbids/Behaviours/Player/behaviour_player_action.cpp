@@ -6,7 +6,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourPlayerAction::enter(bool) {
     // 0x100F8170: the weapon put away at once (the actor's vt+0x12C, then 0x100E5A40(-1): a
@@ -37,4 +37,4 @@ void BehaviourPlayerAction::exit(bool aborted) {
         if (AchievementManager* manager = AchievementManager::instance()) manager->award(6);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

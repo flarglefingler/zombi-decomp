@@ -20,7 +20,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -294,4 +294,4 @@ void AI_InteractiveObjectCallback::closeByApp(Player* player) {
     if (!m_exitCallback->inUse() && player) m_exitCallback->startUse(player);  // 0x10161CB0, 0x10161CC0 (vt+0xC4)
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

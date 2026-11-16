@@ -9,7 +9,7 @@
 // handed to the ragdoll (+0x284, command 0x35) with the paf's impulse on the hit body (central, a
 // shot's); it ends once the ragdoll rests after 1 s, or after 5 s. docs/gameplay/melee.md 5.3, 6;
 // docs/formats/motion.md 5.3.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourHitReactionRagdoll final : public BehaviourHitReaction {
 public:
@@ -39,4 +39,4 @@ private:
     f32 maxTime_ = 5.0f;   // +0x9C
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

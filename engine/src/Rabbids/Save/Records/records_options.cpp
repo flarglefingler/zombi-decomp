@@ -40,7 +40,7 @@ void optionsRecordsRegister() {
             {"HasEnteredMenuOnce", reflx::hashName("HasEnteredMenuOnce"), 0x00200400, 0x00000000, 0},
             {"keyBindings", reflx::hashName("keyBindings"), 0x00201006, 0x00000000, 165},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -59,7 +59,7 @@ void optionsRecordsRegister() {
             {"progressionMaskNormal", reflx::hashName("progressionMaskNormal"), 0x00200406, 0x00000000, 0},
             {"progressionMaskSurvival", reflx::hashName("progressionMaskSurvival"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -73,7 +73,7 @@ void optionsRecordsRegister() {
             {"Buyed", reflx::hashName("Buyed"), 0x00201000, 0x00000000, 4},
             {"OptionsChoise", reflx::hashName("OptionsChoise"), 0x00201002, 0x00000000, 4},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -85,7 +85,7 @@ void optionsRecordsRegister() {
         record.fields = {
             {"m_score", reflx::hashName("m_score"), 0x00201420, 0x4DEA4E1D, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -101,7 +101,7 @@ void optionsRecordsRegister() {
             {"m_firstTime", reflx::hashName("m_firstTime"), 0x00200400, 0x00000000, 0},
             {"m_scoreboard", reflx::hashName("m_scoreboard"), 0x00200420, 0x69A25A37, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 }
 

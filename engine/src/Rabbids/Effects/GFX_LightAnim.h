@@ -7,7 +7,7 @@
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // rabbids::GFX_LightAnim (0x1013D520, vtable 0x1032EFE0). Drives the same light
 // modifier on a muzzle flash or on a duplicated explosion light. Multiplier and radius curves
@@ -60,4 +60,4 @@ private:
     std::vector<MDF*> lights_;       // +0x188
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

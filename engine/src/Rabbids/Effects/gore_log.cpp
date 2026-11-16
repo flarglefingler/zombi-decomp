@@ -1,6 +1,6 @@
 #include "Rabbids/Effects/gore_log.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 std::vector<GoreEvent>& events() {
@@ -23,4 +23,4 @@ std::vector<GoreEvent> goreLogTake() {
     return e;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

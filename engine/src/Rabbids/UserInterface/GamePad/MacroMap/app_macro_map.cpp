@@ -11,7 +11,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 APPMacroMap::APPMacroMap(const reflx::View& values) : DRCApplication(values) {
     // 0x10212E90 and the reflected fields (0x10218430); the scrolls' and the navigation's tables are
@@ -172,4 +172,4 @@ void APPMacroMap::travelClose() {
     manhole_ = nullptr;  // (released)
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -5,7 +5,7 @@
 #include "Rabbids/Managers/EnemyManager.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 i32 enemiesCountGet(ai::Model* instance, const reflx::MethodParams*) {
@@ -80,6 +80,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void EnemyManager::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void EnemyManager::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

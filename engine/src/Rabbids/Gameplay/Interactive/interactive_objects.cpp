@@ -8,7 +8,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 InteractiveObjects::Panel::Panel(const reflx::View& v) : text(v, "m_Text") {
     connector = v.i32Field("m_LogicalConnector").value_or(0);
@@ -222,6 +222,6 @@ reflx::Method methods[] = {
 };
 } // namespace
 
-void InteractiveObjects::methodsRegister() { rabbids::methodsRegister(kClassName, methods); }
+void InteractiveObjects::methodsRegister() { Rabbids::methodsRegister(kClassName, methods); }
 
-} // namespace rabbids
+} // namespace Rabbids

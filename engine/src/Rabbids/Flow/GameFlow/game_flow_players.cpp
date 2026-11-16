@@ -4,7 +4,7 @@
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void GameFlow::firePlayersOff() {
     // 0x1019F8E0, from the direct start's enter (0x1019CF30): every one of FIRe's ten players
@@ -63,4 +63,4 @@ void GameFlow::firePlayersStep() {
     firePlayersOffFrames_++;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

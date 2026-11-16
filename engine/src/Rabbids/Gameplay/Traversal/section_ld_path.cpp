@@ -9,7 +9,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -105,4 +105,4 @@ void Section_LD::LD_Path::apply(bool on, u32 sectionKey) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

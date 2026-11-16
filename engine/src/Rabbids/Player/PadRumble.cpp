@@ -6,7 +6,7 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 PadRumbleDescriptor PadRumbleDescriptor::read(const reflx::View& owner, const char* field) {
     const reflx::View v = owner.structField(field);
@@ -115,4 +115,4 @@ void PadRumble::reset() {
     m.current_ = -1;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

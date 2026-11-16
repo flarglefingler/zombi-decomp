@@ -6,7 +6,7 @@
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // The template (the DLL's global reference 0x10363E6C, loaded by its key through the engine
@@ -166,4 +166,4 @@ void Weapon_Puppet::cartridges(i32 mode) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

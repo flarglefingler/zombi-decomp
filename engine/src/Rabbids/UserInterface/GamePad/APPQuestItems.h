@@ -17,7 +17,7 @@
 // player 2: dps_quest_slot_0..18, the backpack's line, the 15 quest items' grid with the stick's or
 // the touch's selection and the selected item's information) is app_quest_items_screen.cpp
 // (docs/gameplay/quest_items.md).
-namespace rabbids {
+namespace Rabbids {
 
 class HudElement;
 
@@ -175,4 +175,4 @@ private:
     i32 documents_ = 0;                      // +0x1AC
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

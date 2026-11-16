@@ -4,7 +4,7 @@
 #include "Rabbids/UserInterface/Menus/Developer/developer_menus.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // _global.obj's AI, class 0x86A54A12, vtable 0x10335128.
 // The font binding is mirrored; the developer menus (+0x38, +0x3C, +0x40, Rabbids/UserInterface/Menus/Developer)
@@ -31,4 +31,4 @@ private:
     bool paused_ = false;   // +0x4C
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

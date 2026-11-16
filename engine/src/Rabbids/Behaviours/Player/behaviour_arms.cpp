@@ -3,7 +3,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kMove = 38, kWait = 39, kCrouchWait = 210, kCrouchMove = 211, kAction48 = 48;
@@ -31,4 +31,4 @@ i32 BehaviourArms::update(f32, bool abort) {
     return kRunning;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

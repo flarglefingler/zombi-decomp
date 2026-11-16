@@ -10,7 +10,7 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void MainMenu::loadingScreenShow(bool full, const std::string& text) {
     // 0x101A4420. [I] The full screen (the game flow's +0x20: its loading states) first takes the
@@ -46,4 +46,4 @@ void MainMenu::loadingScreensHide() {
     menuEvent(9, "displaySavingScreenEvent", {"0"});
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

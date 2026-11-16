@@ -4,7 +4,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Audio/Sound/SoundManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void SoundAreaForManager::init() {
     // 0x102A5F50
@@ -26,4 +26,4 @@ void SoundAreaForManager::beforeDestroy(ai::Model* model) {
     g_ai_EngineInterface->worldCallbacksRemove(model->modifier);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

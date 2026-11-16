@@ -3,7 +3,7 @@
 #include "Rabbids/UserInterface/Inventory/Inventory.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourWeaponClear::enter(bool) {
     // 0x100F7F40: repeatedly remove the first weapon. Inventory::remove also removes its app slot.
@@ -22,4 +22,4 @@ i32 BehaviourWeaponClear::update(f32, bool abort) {
     return abort ? kAborted : kRunning;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

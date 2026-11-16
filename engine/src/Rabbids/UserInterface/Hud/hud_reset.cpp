@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/TutorialManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kDrcFirePlayer = 8;  // watchYourDRCEvent's player (0x1012DB2B: the call's first argument)
@@ -85,4 +85,4 @@ void Hud::reset() {
     partsDelete();   // 0x1012E190
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

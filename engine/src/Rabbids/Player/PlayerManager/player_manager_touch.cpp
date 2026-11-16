@@ -13,7 +13,7 @@
 #include "Rabbids/Managers/ViewportManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -430,4 +430,4 @@ void PlayerManager::zonesUpdate() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -15,7 +15,7 @@
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -371,4 +371,4 @@ void AppInventory::dragCancel() {
     dropEndTime_ = g_AIFunctionTable->TIME_Get();  // +0x83C
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

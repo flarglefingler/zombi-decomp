@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kVisual = 3, kSkeleton = 6, kTable = 7, kDyn = 0x15;
@@ -142,4 +142,4 @@ void Weapon_Puppet::casingStop() {
     for (i64 i = 0; i < n; i++) ai.MDF_Seti(par, 0x3D, ai.MDF_Geti(par, 0x33, i), 0);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

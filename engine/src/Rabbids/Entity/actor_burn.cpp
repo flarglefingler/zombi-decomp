@@ -2,7 +2,7 @@
 
 #include "Rabbids/Behaviours/Zombies/behaviour_burn.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void Actor::burnStart(const DamageInfo& paf, bool) {
     // 0x102543F0: keep one burn handle; subsequent hits do not refresh its clocks.
@@ -12,4 +12,4 @@ void Actor::burnStart(const DamageInfo& paf, bool) {
     startDirect(burn_, std::move(b));
 }
 
-} // namespace rabbids
+} // namespace Rabbids

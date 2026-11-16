@@ -8,7 +8,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 GameFlow* GameFlow::instance() {
     Universe* u = Universe::instance();
@@ -304,4 +304,4 @@ void GameFlow::post(i32 event) {
     machine_.post(event);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

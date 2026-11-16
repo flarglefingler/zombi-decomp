@@ -6,7 +6,7 @@
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 
-namespace rabbids {
+namespace Rabbids {
 class HudElement;
 class HudDrc;
 
@@ -62,4 +62,4 @@ private:
     f32 repeat_ = 0;                     // +0x194
     SoundKitPlayer sounds_;
 };
-}  // namespace rabbids
+}  // namespace Rabbids

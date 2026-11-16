@@ -8,7 +8,7 @@
 #include "Rabbids/Managers/score_manager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -129,4 +129,4 @@ void GameManager::shortcutsCount() {
     twoDiscovered_ = 1 < n;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

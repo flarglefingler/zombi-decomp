@@ -8,7 +8,7 @@
 // damage applied when it's entered (0x10260620 -> 0x1025FDE0), and an update that ends once the
 // reaction it played is over, or turns into the death's generic action (+0x78) when the hit killed
 // an actor standing (0x10261D10). docs/gameplay/melee.md 5.3, 7.2.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourHit : public BehaviourAction {
 public:
@@ -54,4 +54,4 @@ protected:
     bool b8B_ = false;         // +0x8B
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

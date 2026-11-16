@@ -15,7 +15,7 @@
 // object (its position, and its sight or its X axis), or by a door that carries one (its
 // navigation link, and its sound navigation of ID 6 on layer 7: docs/gpe/doors.md 2.1, 5.4), which
 // also drives its type, flags and one-way flag. docs/gameplay/zombies.md 6.2.
-namespace rabbids {
+namespace Rabbids {
 
 class Crossable_Gen final : public ai::Model {
 public:
@@ -122,4 +122,4 @@ private:
     OBJRef* crosser_ = nullptr;  // +0x104: the crossing object's reference (weak handle)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

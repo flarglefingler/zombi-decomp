@@ -13,7 +13,7 @@
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kSkeleton = 6;
@@ -210,4 +210,4 @@ void CharacterVFX::puddle() {
     phys.rayRelease(ray);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

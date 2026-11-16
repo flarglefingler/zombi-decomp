@@ -14,7 +14,7 @@
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -160,4 +160,4 @@ void MissionRecap::update(f32 dt) {
     description_->update(dt);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

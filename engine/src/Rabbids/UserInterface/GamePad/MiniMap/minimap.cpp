@@ -18,7 +18,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -114,7 +114,7 @@ MiniMap::~MiniMap() {
     trustZonesFree();
 }
 
-void MiniMap::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void MiniMap::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
 CAM_BaseCamera* MiniMap::camera() const {
     // 0x1001AE70 on its object
@@ -446,4 +446,4 @@ void MiniMap::update(f32 dt) {
     for (auto& e : exits_) e->update(dt);  // vt+0x10
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

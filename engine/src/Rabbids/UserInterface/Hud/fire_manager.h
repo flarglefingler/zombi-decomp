@@ -12,7 +12,7 @@
 // FIRe's interface when it's made, and what those commands left for the gamecode to poll
 // (0x102F33F0): the notebook's page and flip, and one-shot flags (ClearCross, which the HUD's
 // update reads; docs/formats/fire.md 7.1). Its constructor makes it the global DAT_10397118.
-namespace rabbids {
+namespace Rabbids {
 
 class FireManager final : public ai::Model {
 public:
@@ -54,4 +54,4 @@ private:
     i32 clearCross_ = 0;          // +0x54
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -15,7 +15,7 @@
 // object's other AI instances (a door's locks, a pickup's item, a minimap objective). The scanner
 // sets its state as it focuses, scans and analyses it, and runs the result of the analysis (a door's
 // Prepper hack, the CCTV hubs). docs/gameplay/scanner.md.
-namespace rabbids {
+namespace Rabbids {
 
 class Door;
 
@@ -231,4 +231,4 @@ protected:
     bool markerShown_ = false;  // (the tools' row: the TV marker drew last frame)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

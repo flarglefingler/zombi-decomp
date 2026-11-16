@@ -32,7 +32,7 @@
 // while offered and used, and a use that fails shows m_Text_FailUnlock with the door's sound 10
 // (a card lock, type 8, always fails; a DRC hack, type 10, succeeds once its door is analysed;
 // docs/gpe/doors.md 11.1).
-namespace rabbids {
+namespace Rabbids {
 
 class Door;
 
@@ -292,4 +292,4 @@ private:
     mutable bool blockerResolved_ = false, destroyedResolved_ = false;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -17,7 +17,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // 0x10092E90 then 0x10091DB0(generic, 0, 0, −1): the table's behaviour 0x3E (or the default),
@@ -168,4 +168,4 @@ void BehaviourScream::scream() {
                    DamageInfoBodyPart{}, nullptr);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

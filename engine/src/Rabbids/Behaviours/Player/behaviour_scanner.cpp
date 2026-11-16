@@ -14,7 +14,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -280,4 +280,4 @@ void BehaviourScanner::exit(bool) {
     if (CAM_PlayableActorCamera* c = a.camera()) c->firstPersonRequest(false);  // 0x101935F0(0)
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

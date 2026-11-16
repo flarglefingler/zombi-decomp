@@ -8,7 +8,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void PlayableActor::armsStart() {
     // 0x100DB340's 0x100DBC90..0x100DBD7A: the actor's puppet of kind 0 (+0xBC vt+0x94(0)) deeper
@@ -31,4 +31,4 @@ void PlayableActor::armsStart() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

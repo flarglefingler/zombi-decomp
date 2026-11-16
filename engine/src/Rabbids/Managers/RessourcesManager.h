@@ -24,7 +24,7 @@
 // to the area's spawners shuffled. A resource picked up leaves the lists (0x102C4D80); a CCTV hub
 // analysed marks its area scanned (HUBStatus). On a death (and Exec_RessourcesManager_Reroll) it
 // deals again and shows the CCTV log. docs/gameplay/loot.md 8.
-namespace rabbids {
+namespace Rabbids {
 
 class HUB_CCTV;
 class RessourceSpawner;
@@ -205,4 +205,4 @@ private:
     bool waitMap_ = false;        // +0x128
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -8,7 +8,7 @@
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -128,4 +128,4 @@ void Section_LD::update(f32) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

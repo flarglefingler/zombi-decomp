@@ -14,7 +14,7 @@
 // type it has held (the item's instance: for a weapon, the weapon the player holds); its counts are
 // the GamePad's inventory application's (rabbids::AppInventory, +0x580). docs/gameplay/inventory.md
 // 2.1.
-namespace rabbids {
+namespace Rabbids {
 
 struct WeaponStats;
 
@@ -177,4 +177,4 @@ private:
     Player* player_ = nullptr;            // +0x58C
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -1,6 +1,6 @@
 #include "Rabbids/Zombies/Spawning/ZombiTunning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 ZombiTunning ZombiTunning::read(const reflx::View& v) {
     // registration 0x1023EBD0's fields (the class defaults' values when the instance hasn't any)
@@ -79,4 +79,4 @@ ZombiTunning ZombiTunning::read(const reflx::View& v) {
     return t;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

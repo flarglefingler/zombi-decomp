@@ -13,7 +13,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr size_t kMaxIndicators = 8;        // 0x100DF6C0 drops the oldest while 8 or more are kept
@@ -116,4 +116,4 @@ void PlayableActor::vomitUpdate(f32 dt) {
     if (gameHud()) vomiting_ = 0.0f < vomitTimer_;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -13,7 +13,7 @@
 // its priorities (Rabbids/Audio/Music/MusicManager.h) and its execs run; with m_TestStop, its two stop
 // tests (m_OperatorStop) then ask the manager to stop. A trigger without a method counts as passed
 // for the "both" operators only. docs/formats/sound.md, Music.
-namespace rabbids {
+namespace Rabbids {
 
 class MusicPlayer final : public ai::Model {
 public:
@@ -56,4 +56,4 @@ private:
     bool pending_ = false;            // +0x278: the tests passed, the delay running
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

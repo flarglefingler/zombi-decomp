@@ -10,7 +10,7 @@
 
 // The controller's construction, its tick and its helpers; its states are
 // Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp.
-namespace rabbids {
+namespace Rabbids {
 
 BunnyController::BunnyController(BunnyActor& actor) : actor_(actor) {
     // 0x100AFAD0: the machine (0x100134A0), the fields cleared, +0x15C and +0x16C −1
@@ -248,4 +248,4 @@ void BunnyController::commandStay() {
 
 bool BunnyController::actorCrossing(bool both) const { return actor_.crossing(both); }  // 0x10255390
 
-}  // namespace rabbids
+}  // namespace Rabbids

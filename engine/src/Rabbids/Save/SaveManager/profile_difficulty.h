@@ -12,7 +12,7 @@
 // by them: Easy first, then Survivor, else Normal.
 //
 // Without a universe (a tool that runs no session) neither is set: Normal.
-namespace rabbids {
+namespace Rabbids {
 
 inline bool profileEasy() {
     const Universe* universe = Universe::instance();
@@ -24,4 +24,4 @@ inline bool profileSurvivor() {
     return universe && universe->saves().survivorMode();  // 0x101BD280
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

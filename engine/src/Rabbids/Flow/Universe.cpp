@@ -10,7 +10,7 @@
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 Universe* g_universe = nullptr;  // DAT_10379E8C
@@ -76,4 +76,4 @@ void Universe::managerReset() {
     if (g_io_Interface) g_io_Interface->padDeadZoneSet(zone);  // vt+0x28
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

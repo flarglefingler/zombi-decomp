@@ -20,7 +20,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 std::vector<PlayerZombieSpawner*>& all() {
@@ -178,4 +178,4 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     flowLogAdd(log);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

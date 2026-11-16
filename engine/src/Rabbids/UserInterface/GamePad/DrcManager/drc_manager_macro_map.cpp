@@ -3,7 +3,7 @@
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {}  // namespace
 
@@ -49,4 +49,4 @@ bool DRCManager::macroMapTravelling() const {
     return map && map->travel();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

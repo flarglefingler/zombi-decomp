@@ -4,7 +4,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourShoot::init(i32 attack, const WeaponHits& hits, i32 action, bool b2) {
     // 0x1025EBF0
@@ -147,4 +147,4 @@ i32 BehaviourShoot::stop(i32 reason) {
     return reason;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

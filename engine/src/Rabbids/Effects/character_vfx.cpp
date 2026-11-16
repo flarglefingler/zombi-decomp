@@ -11,7 +11,7 @@
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kVisual = 3, kSkeleton = 6, kTable = 7;
@@ -520,4 +520,4 @@ void CharacterVFX::mouthStop() {
     mouthOn_ = false;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

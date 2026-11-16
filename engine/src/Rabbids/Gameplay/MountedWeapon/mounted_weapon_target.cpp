@@ -7,7 +7,7 @@
 #include "Rabbids/Gameplay/Raven/GPE_Raven.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 bool MountedWeapon::targetHit() const {
     // 0x1015A490: a 150-m muzzle ray, mask 0x10000, context/world 0, one hit.
@@ -45,4 +45,4 @@ bool MountedWeapon::targetHit() const {
     return target;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

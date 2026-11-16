@@ -13,7 +13,7 @@
 #include "Rabbids/Puppet/SoftCol.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kHitTeleport = 0x8002F;  // 602 HIT_TELEPORT
@@ -198,4 +198,4 @@ void BehaviourJammerTeleport::exit(bool) {
     body->effects().ghostDestroy();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

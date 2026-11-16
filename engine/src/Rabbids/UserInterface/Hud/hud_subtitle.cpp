@@ -5,7 +5,7 @@
 #include "Rabbids/UserInterface/Hud/string_format.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kVideoPlayer = 9;  // HUD_VIDEO (docs/formats/fire.md 2.3)
@@ -67,4 +67,4 @@ void hudSubtitle(bool show, const char* text, f32 duration) {
     videoEvent("displaySubtitleEvent", flag, ms, &japanese);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

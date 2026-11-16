@@ -8,7 +8,7 @@
 #include "Rabbids/Gameplay/Traversal/slide_area.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kSlideUnder = 0x100000A;
@@ -188,4 +188,4 @@ void BehaviourSlide::exit(bool aborted) {
     if (HumanPuppet* p = a.puppet()) p->softColGet()->excludedSet(0, 6);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

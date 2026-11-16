@@ -10,7 +10,7 @@
 // or backward when the player sent it) at m_Hit_MoveAnim's speed for the time left, the steering's
 // maximum raised to 20 for those frames; once the time is out, done when the reaction's action is
 // over. docs/gameplay/melee.md 7.2; docs/gameplay/zombie_types.md 6.4.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourPlayerHitExplosion final : public BehaviourPlayerHit {
 public:
@@ -29,4 +29,4 @@ private:
     i32 reaction_ = -1;    // +0x8C: the puppet's action when it entered (with +0x7D)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

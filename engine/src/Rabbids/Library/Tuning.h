@@ -10,7 +10,7 @@
 // Reads the gamecode's reflected fields for the rabbids:: classes. Every tuning value comes from
 // the data (the instance over its class defaults); a field that is missing from both is an error
 // in our reading, logged, and read as 0.
-namespace rabbids {
+namespace Rabbids {
 
 class Tuning {
 public:
@@ -39,4 +39,4 @@ private:
     std::string what_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

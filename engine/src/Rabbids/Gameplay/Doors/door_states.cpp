@@ -18,7 +18,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr f32 kDegToRad = 0.017453292f;  // 0x1031EE38
@@ -414,4 +414,4 @@ bool Door::streamingClose() const {
     return streaming_ && streamingIdle();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

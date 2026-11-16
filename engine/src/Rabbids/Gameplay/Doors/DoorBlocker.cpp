@@ -16,7 +16,7 @@
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 DoorBlocker::DoorBlocker(const reflx::View& values) {
     // 0x1016BDC0 with the reflected fields (0x1016E730)
@@ -806,4 +806,4 @@ void DoorBlocker::hackUpdate(f32 dt) {
     hackTime_ = hackTime_ + dt;  // +0x440
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

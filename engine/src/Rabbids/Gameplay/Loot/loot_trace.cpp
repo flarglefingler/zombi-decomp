@@ -9,7 +9,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids::loot_trace {
+namespace Rabbids::loot_trace {
 
 namespace {
 
@@ -48,4 +48,4 @@ void line(const char* format, ...) {
     std::fflush(stdout);
 }
 
-}  // namespace rabbids::loot_trace
+}  // namespace Rabbids::loot_trace

@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Puppet/SoftCol.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourPunch::configure(const Entity* target, i32 generic, f32 damage, bool connected) {
     // 0x100A11D0
@@ -155,4 +155,4 @@ void BehaviourPunch::exit(bool) {
         if (Puppet* p = owner_->puppet()) p->stopGenericAction(generic_);  // 0x1025BFE0
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

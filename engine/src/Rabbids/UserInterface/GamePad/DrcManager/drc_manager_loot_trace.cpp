@@ -11,7 +11,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -50,4 +50,4 @@ void DRCManager::lootTrace(const char* why) const {
                      groupOneMayOpen() ? 1 : 0, pauseMayCome() ? 1 : 0, puncher, grabber);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -8,7 +8,7 @@
 // rabbids::Puppet's water (docs/gameplay/water.md 3): the ray that finds the water under a
 // character (the player's at the object pass's end, 0x1007B6D0; a zombie's after the physics,
 // 0x100867A0), its ripple, splash and sounds.
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -203,4 +203,4 @@ void Puppet::waterUpdate() {
     deepExitPlayed_ = true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

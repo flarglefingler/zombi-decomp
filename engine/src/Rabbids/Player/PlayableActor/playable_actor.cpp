@@ -14,7 +14,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbids::Actor"), kClassName) {
     Tuning t(actor, kClassName);
@@ -444,4 +444,4 @@ use:
     camera.zoom = 1.0f / moveToward(z, target, dt * 3.1415927f);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

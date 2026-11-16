@@ -5,7 +5,7 @@
 #include "Rabbids/Flow/key_by_mission.h"
 #include <cstdio>
 
-namespace rabbids {
+namespace Rabbids {
 
 AchievementManager::AchievementManager(const reflx::View& values) {
     // 0x102B1090, attach 0x102B1660.
@@ -110,4 +110,4 @@ void AchievementManager::restore(u32 saved) {
         if (saved & (1u << index)) award(index);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

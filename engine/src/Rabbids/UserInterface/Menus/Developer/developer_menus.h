@@ -13,7 +13,7 @@
 // draw with, so retail never shows them (docs/debug_features.md, 1). ZD_DEBUG=menu does both: the
 // window's F10 posts the event ([I], docs/deviations.md T346), the host prints the text over the
 // frame.
-namespace rabbids {
+namespace Rabbids {
 
 // The pages' list: the selection moved down or up with a wrap (0x10122110, 0x101236F0, 0x10124950)
 struct DebugMenuList {
@@ -167,4 +167,4 @@ private:
     CheatMenu cheat_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

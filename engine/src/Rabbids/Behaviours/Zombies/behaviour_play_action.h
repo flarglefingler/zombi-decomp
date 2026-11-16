@@ -8,7 +8,7 @@
 // generic action behaviours (Rabbids/Behaviours/Zombies/behaviour_generic_action.h) and of the start's delayed action
 // (Rabbids/Behaviours/Zombies/behaviour_delayed_action.h). Its enter plays (0x1000E600) and its update ends once
 // what it plays has ended (0x1000E770). docs/gameplay/zombies.md 4.3.
-namespace rabbids {
+namespace Rabbids {
 
 class Puppet;
 
@@ -44,4 +44,4 @@ protected:
     bool b2_ = false;      // +0x19
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

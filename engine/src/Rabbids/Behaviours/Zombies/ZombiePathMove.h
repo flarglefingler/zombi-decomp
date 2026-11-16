@@ -25,7 +25,7 @@
 // is claimed and crossed by its type's steps (the actor's vt+0xF8) or, a closed door, bashed.
 // A link's NET uses +0x2C0's nodes, +0x298 / +0x2A0 and crossing state 4 for the
 // shipped two-node ladders. docs/gameplay/zombies.md 6.2, 6.3; deviations T72.
-namespace rabbids {
+namespace Rabbids {
 
 class Actor;
 class BaseEnemy_Puppet;
@@ -118,4 +118,4 @@ protected:
     OBJ* netNext_ = nullptr;      // +0x2A0
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

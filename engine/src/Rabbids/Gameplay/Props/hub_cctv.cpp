@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/RessourcesManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 HUB_CCTV::HUB_CCTV(const reflx::View& values) {
     // 0x102512B0 (m_area 6, the rest 0) with the reflected fields (0x10251710)
@@ -44,4 +44,4 @@ void HUB_CCTV::update(f32) {
     m_alreadyScanned = false;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

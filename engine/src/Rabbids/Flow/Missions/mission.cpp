@@ -2,7 +2,7 @@
 
 #include "Rabbids/Flow/key_by_mission.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 s_objective::s_objective(const reflx::View& v) {
     // (the values, read by their names)
@@ -41,4 +41,4 @@ s_objective* s_mission::objective(i32 id) {
     return nullptr;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

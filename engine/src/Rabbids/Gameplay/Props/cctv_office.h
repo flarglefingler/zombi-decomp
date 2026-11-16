@@ -9,7 +9,7 @@
 // rabbids::InteractiveCallback, the third-person view and camera mode 4 at LD_IA_CCTV_CAM_LD_Position)
 // through which the player watches the CCTV hubs on the GamePad's CCTV application (27). The scripts
 // switch it on and off (Exec_CCTV_Apply). docs/gameplay/flow/macro_map.md.
-namespace rabbids {
+namespace Rabbids {
 
 class CCTV_Office final : public ai::Model {
 public:
@@ -27,4 +27,4 @@ private:
     InteractiveCallback m_UseCCTVCallback;  // +0x30 m_UseCCTVCallback
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

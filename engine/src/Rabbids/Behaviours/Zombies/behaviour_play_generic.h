@@ -7,7 +7,7 @@
 // 0x1000E600, update 0x1000E770, exit 0x1000E720) with a generic action, done once it has played.
 // The grab-bite starts it on the zombie over the player it killed (docs/gameplay/zombies.md 4.4),
 // the finishing blow's use for the zombie's own reaction (0x10099080, docs/gameplay/melee.md 6).
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourPlayGeneric final : public BehaviourPlayAction {
 public:
@@ -24,4 +24,4 @@ public:
     // (exit 0x1000E720: with b2, as the grab and the finishing blow set it, nothing)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

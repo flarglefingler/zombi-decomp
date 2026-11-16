@@ -5,7 +5,7 @@
 #include "Rabbids/Weapons/AimingHelp/AimingHelper.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -195,4 +195,4 @@ void AimingHelper::snapVectorOf(Gear::Vec2* out, Gear::Vec2 point, i32 viewIndex
     out->y = vecAngle(crosshairSide, targetSide, horizon);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

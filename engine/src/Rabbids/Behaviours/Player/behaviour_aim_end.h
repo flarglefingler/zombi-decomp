@@ -6,7 +6,7 @@
 // blocked 0x50): started by the controller when the aim is no longer asked for, it displaces the
 // aim (0x32, whose stop lowers the weapon) and is done at once (its update 0x1000E9D0 returns 1).
 // docs/gameplay/melee.md 3.2.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourAimEnd final : public Behaviour {
 public:
@@ -16,4 +16,4 @@ public:
     i32 update(f32, bool) override { return kDone; }
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

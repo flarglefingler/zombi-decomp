@@ -29,7 +29,7 @@
 // The zombies' behaviour table (DAT_10366930, filled by 0x10090620: 0x60 slots, 42 registered).
 // The factories of the behaviours that aren't mirrored are null: a start of one is dropped.
 // docs/gameplay/zombies.md 4.3.
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 template <typename T>
@@ -103,4 +103,4 @@ const BehaviourTable& bunnyBehaviourTable() {
     return t;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

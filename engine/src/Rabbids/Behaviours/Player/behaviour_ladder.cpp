@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -372,4 +372,4 @@ void BehaviourLadder::exit(bool aborted) {
     a.landingReactionsSet(false);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

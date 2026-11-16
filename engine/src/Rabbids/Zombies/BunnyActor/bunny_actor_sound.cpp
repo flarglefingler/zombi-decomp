@@ -6,7 +6,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BunnyActor::smellSoundUpdate() {
     // 0x100957C0: no animation request. Sound kit item 6 follows this puppet while a living
@@ -47,4 +47,4 @@ void BunnyActor::smellSoundUpdate() {
     if (playing) puppet->smellSoundStop();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

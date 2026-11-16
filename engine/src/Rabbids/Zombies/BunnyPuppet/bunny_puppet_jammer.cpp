@@ -4,7 +4,7 @@
 #include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Puppet/generic_action_map.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BunnyPuppet::jammerMapSet() {
     // 0x10086BF0: the global map 2 (0x10273CF0(2)). Every time, Rage (27) loses its children (its
@@ -44,4 +44,4 @@ void BunnyPuppet::jammerMapSet() {
     for (const R& r : kReplaced) map.replace(kit, r.generic, r.action, r.category, false);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

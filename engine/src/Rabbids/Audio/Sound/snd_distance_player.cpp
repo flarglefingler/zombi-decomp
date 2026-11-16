@@ -6,7 +6,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 SND_DistancePlayer::SND_DistancePlayer(const reflx::View&) {}
 
@@ -60,6 +60,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void SND_DistancePlayer::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void SND_DistancePlayer::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

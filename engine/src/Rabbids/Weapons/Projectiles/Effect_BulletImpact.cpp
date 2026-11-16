@@ -13,7 +13,7 @@
 #include "Rabbids/Effects/sfx_manager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 Effect_BulletImpact::Effect_BulletImpact(const reflx::View& values)
     : Effect_Base(values.base("rabbids::Effect_Base"), kClassName) {
@@ -153,4 +153,4 @@ void Effect_BulletImpact::target(Gear::Vec3 offset, f32 impulse) {
                    projectile_);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

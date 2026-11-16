@@ -5,7 +5,7 @@
 #include "Rabbids/Gameplay/Traversal/Section_LD.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -31,6 +31,6 @@ reflx::Method g_methods[] = {
 
 }  // namespace
 
-void Section_LD::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void Section_LD::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

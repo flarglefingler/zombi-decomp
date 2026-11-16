@@ -10,7 +10,7 @@
 // Interaction_SlideUnder), whose magic box moves the player (the puppet's root motion: direction,
 // speed and turn, gravity on) with the head sphere off, the view levelling back to the body's at
 // π/2 rad/s. docs/player.md, Slide under.
-namespace rabbids {
+namespace Rabbids {
 
 class SlideArea;
 
@@ -31,4 +31,4 @@ private:
     Gear::Vec3 lookStart_;       // +0x10: the look when it started
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -11,7 +11,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kTakeIn = 0x31, kTakeInFromAim = 0x36, kTakeOut = 0x1E;
@@ -196,4 +196,4 @@ bool PlayableActor::weaponGive(u32 entityKey, i32 clip, i32 reserve) {
     return true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

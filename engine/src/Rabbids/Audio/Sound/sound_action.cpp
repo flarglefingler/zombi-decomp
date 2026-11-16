@@ -3,7 +3,7 @@
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -91,4 +91,4 @@ void SoundAction::update(f32) {
 
 void soundActionRegister() { registerClass<SoundAction>(); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

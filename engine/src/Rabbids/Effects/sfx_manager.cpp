@@ -9,7 +9,7 @@
 #include "Rabbids/Audio/Sound/SoundManager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 SFXManager::SFXManager(const reflx::View& values) {
     const Tuning t(values, kClassName);
@@ -264,4 +264,4 @@ void SFXManager::cap(OBJRef* ref) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

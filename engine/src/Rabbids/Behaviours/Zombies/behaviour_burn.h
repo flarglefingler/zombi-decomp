@@ -2,7 +2,7 @@
 
 #include "Rabbids/Behaviours/behaviour_hit.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // 0x1025FC60 / 0x10346528: an independent, channel-free burn alongside the brain.
 class BehaviourBurn final : public Behaviour {
@@ -31,4 +31,4 @@ public:
     void exit(bool aborted) override;
 };
 
-} // namespace rabbids
+} // namespace Rabbids

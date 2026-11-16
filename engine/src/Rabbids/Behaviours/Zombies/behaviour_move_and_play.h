@@ -9,7 +9,7 @@
 // own orientations; a sound item (+0x30C) at the start. Its phase (+0x300): 1 moving, 2 arrived,
 // 3 playing. The brain's back-off takes it for its random reposition (docs/gameplay/zombies.md 4.4),
 // and the scripted phases' move is one (Rabbids/Behaviours/Zombies/behaviour_scripted_move.h).
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourMoveAndPlay : public BehaviourPathMove {
 public:
@@ -44,4 +44,4 @@ protected:
     bool keepGeneric_ = false;  // +0x31C
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -8,7 +8,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void DRCManager::jam(OBJ* source, i32 mask) {
     // 0x102AC2E0: the mask (+0x670: 1 the minimap, 2 the scanner) set when it's 3 or none was, else 3 when
@@ -68,4 +68,4 @@ void DRCManager::jammingUpdate() {
     jamSource_ = nullptr;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -11,7 +11,7 @@
 #include "Rabbids/Library/StringStruct.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kReload = 0x22, kReloadFromAim = 0x40, kReloadExpert = 0x51, kReloadFromAimExpert = 0x52;
@@ -266,4 +266,4 @@ void PlayableActor::reloadRequestUpdate(f32 dt) {
     reloadRequestTimer_ = 0.0f;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

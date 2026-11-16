@@ -4,7 +4,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/GameManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void GPE_Raven::paf(ai::Model* model, const DamageInfo& hit) {
     // 0x101819C0: every paf kills a live animal; no damage/type threshold.
@@ -64,4 +64,4 @@ void GPE_Raven::die(Gear::Vec3 direction) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

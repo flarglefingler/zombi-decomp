@@ -10,7 +10,7 @@
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Weapons/weapon_stats.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 i32 Inventory::ammunitionTypeOf(i32 weaponType) {
     // 0x10053670
@@ -435,4 +435,4 @@ void Inventory::currentSet(i32 type, bool forward) {
     if (app_) app_->currentSet(type, forward);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

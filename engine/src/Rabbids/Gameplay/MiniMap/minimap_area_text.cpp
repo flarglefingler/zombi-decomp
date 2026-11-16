@@ -9,7 +9,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -56,7 +56,7 @@ MiniMap_AreaText::~MiniMap_AreaText() {
     if (PlayerManager* pm = PlayerManager::instance()) pm->minimapAreaTextRemove(object);
 }
 
-void MiniMap_AreaText::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void MiniMap_AreaText::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
 void MiniMap_AreaText::start() {
     // 0x101F1DF0
@@ -90,4 +90,4 @@ bool MiniMap_AreaText::shown() const {
     return linkOpen && hubAnalysed;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

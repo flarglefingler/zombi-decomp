@@ -10,7 +10,7 @@
 // the weapon controller hand to a shot (the behaviours' +0xC, 0x28-byte entries), and the weapon's
 // paf records made from it (+0x580, 0x50-byte entries, 0x100508F0). Their classes aren't
 // reflected: the names are ours.
-namespace rabbids {
+namespace Rabbids {
 
 class Entity;
 
@@ -55,4 +55,4 @@ struct WeaponPafRecord {
     OBJRef* objectRef = nullptr;  // +0x4C
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

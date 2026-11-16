@@ -3,7 +3,7 @@
 #include <cstdarg>
 #include <cstdio>
 
-namespace rabbids {
+namespace Rabbids {
 
 std::string formatW(size_t size, size_t count, const char* format, ...) {
     char buffer[256];
@@ -26,4 +26,4 @@ std::string formatW(size_t size, size_t count, const char* format, ...) {
     return s;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

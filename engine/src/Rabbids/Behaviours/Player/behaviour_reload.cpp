@@ -7,7 +7,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourReload::enter(bool resumed) {
     // 0x1025E480: the actor's vt+0x1DC with no length and the speed 1
@@ -57,4 +57,4 @@ i32 BehaviourReload::stop(i32 reason) {
     return reason;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

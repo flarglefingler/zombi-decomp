@@ -15,7 +15,7 @@
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -361,4 +361,4 @@ bool Weapon_Entity_HandToHand::pushHits(WeaponHits& hits) {
     return found;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

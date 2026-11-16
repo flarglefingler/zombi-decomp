@@ -9,7 +9,7 @@
 // (+0x30, Rabbids/Gameplay/MiniMap/sonar_actor.h) registered while it's applied. No object of the PC
 // data carries one [V: no .ai names its class]; the zombies' actors embed their own entry.
 // docs/gameplay/minimap.md 4.
-namespace rabbids {
+namespace Rabbids {
 
 class SonarActorMdl final : public ai::Model {
 public:
@@ -42,4 +42,4 @@ private:
     SonarActor sonar_;  // +0x30
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

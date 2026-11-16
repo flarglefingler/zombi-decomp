@@ -14,7 +14,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr f32 kAboveEye = 0.2f;  // 0x10094640: the tag's point above the zombie's eye
@@ -89,4 +89,4 @@ void BunnyActor::gamerTagRemove() {
     gamerTag_ = nullptr;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

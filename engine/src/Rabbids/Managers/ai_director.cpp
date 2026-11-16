@@ -8,7 +8,7 @@
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 AIDirector::AIDirector(const reflx::View&) {
     // 0x102A0A20 (its reflected fields aren't read: nothing here uses them)
@@ -98,6 +98,6 @@ reflx::Method g_methods[] = {
 
 }  // namespace
 
-void AIDirector::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void AIDirector::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

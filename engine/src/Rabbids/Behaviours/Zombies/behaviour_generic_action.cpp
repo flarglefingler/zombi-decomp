@@ -3,7 +3,7 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourGenericAction::configure(i32 generic, i32 soundItem, const EntityCommand& command, bool b1, bool b2,
                                        f32 duration) {
@@ -57,4 +57,4 @@ i32 BehaviourGenericAction::update(f32 dt, bool abort) {
     return kRunning;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

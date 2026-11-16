@@ -10,7 +10,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void AppInventory::setNaked(bool naked, OBJ* lootObject) {
     // 0x101F6480: a missing loot callback cancels the request without touching the inventory.
@@ -55,4 +55,4 @@ void AppInventory::setNaked(bool naked, OBJ* lootObject) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

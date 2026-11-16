@@ -9,7 +9,7 @@
 // rabbids::CAM_PlayableActorCamera, cam_playable_actor_camera.h): the block 0x100F46A0 makes (these
 // defaults; 0x100F4F50 lets its object reference go) and 0x10192EA0 copies into the camera's
 // +0x27C. Negative times and focal take the camera's own. docs/player.md, Camera, The modes.
-namespace rabbids {
+namespace Rabbids {
 
 struct CamModeParams {
     i32 camMode = 1;               // +0: m_CamMode's values (0 attached to the bone .. 5 custom)
@@ -33,4 +33,4 @@ struct CamModeParams {
 CamModeParams camModeParamsCustom(OBJ* object, i32 actionSet, const Gear::Mat4& matrix, f32 firstToThird,
                                   f32 thirdToFirst, f32 focal, bool flag2C, bool flag2D, bool collide);
 
-}  // namespace rabbids
+}  // namespace Rabbids

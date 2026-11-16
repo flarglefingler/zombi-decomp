@@ -16,7 +16,7 @@
 // makes them; [I] its touch part (+0x00, 0x10128330 "dps_Commander_Touch"), its characters' part
 // (+0x04, 0x10126BF0 with dps_Commander_PNJ, _Arrow, _Health), its lists (+0x60...+0x8C) and
 // whatever runs it aren't (the multiplayer commander's).
-namespace rabbids {
+namespace Rabbids {
 
 class HudElement;
 
@@ -134,4 +134,4 @@ private:
     u32 firePlayer_ = 0;  // +0x90
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

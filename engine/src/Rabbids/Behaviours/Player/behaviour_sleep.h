@@ -3,7 +3,7 @@
 #include "Abi/Handles.h"
 #include "Rabbids/Behaviours/Behaviour.h"
 
-namespace rabbids {
+namespace Rabbids {
 class InteractiveBed;
 
 // Behaviour 0x4A (vtable 0x1031AAA4, 0x14 bytes; priority 3, channel 1), the sleep a bed's use
@@ -42,4 +42,4 @@ private:
     f32 time_ = 0;              // +8
     bool done_ = false;         // +0x10
 };
-}  // namespace rabbids
+}  // namespace Rabbids

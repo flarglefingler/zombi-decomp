@@ -10,7 +10,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -191,4 +191,4 @@ void APPGameManual::input() {
     if (back && page_ != 0 && page_ != 1) gotoPage(0, m_gotoPageSpeed);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

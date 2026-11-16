@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 const char* DRCApplication::iconGlyph(i32 action, bool keyboard) {
     // 0x101CEB70: the glyph code by the action: setKeyMappingEvent's index (0x10001E90) whose key
@@ -124,4 +124,4 @@ void DRCApplication::iconsUpdate() {
     iconsShow(true);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

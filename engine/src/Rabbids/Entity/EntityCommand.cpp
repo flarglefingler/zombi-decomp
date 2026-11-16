@@ -5,7 +5,7 @@
 #include "Rabbids/Entity/entity.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 Entity* entityOfRef(OBJRef* ref) {
     // 0x10259AE0: SCR_ObjRefResolve, OBJ_MDFGet(object, 0x45, 0), ai::EngineInterface vt+0x2C
@@ -299,4 +299,4 @@ SteeringTarget entityCommandResolve(const EntityCommand& command, const CommandC
     return t;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -2,7 +2,7 @@
 
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 i32 BehaviourStaminaRefill::update(f32 dt, bool abort) {
     // 0x101040D0: the refill (0x100E0870 kind 3), until stopped
@@ -10,4 +10,4 @@ i32 BehaviourStaminaRefill::update(f32 dt, bool abort) {
     return abort ? kAborted : kRunning;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

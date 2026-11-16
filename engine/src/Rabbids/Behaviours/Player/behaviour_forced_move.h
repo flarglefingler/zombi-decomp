@@ -2,7 +2,7 @@
 
 #include "Rabbids/Behaviours/Behaviour.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // 0x1000DF30, vtable 0x1031A4F4: consume the event's per-frame command.
 class BehaviourForcedMove final : public Behaviour {
@@ -22,4 +22,4 @@ public:
     i32 update(f32, bool) override { return kDone; }  // 0x1000E9D0
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

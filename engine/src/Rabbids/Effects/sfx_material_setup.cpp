@@ -2,7 +2,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kVisual = 3;                // OBJ_MDFGet's visual class
@@ -55,4 +55,4 @@ void SFX_MaterialSetup::update(f32) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

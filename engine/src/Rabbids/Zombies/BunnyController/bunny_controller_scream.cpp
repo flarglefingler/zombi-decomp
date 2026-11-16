@@ -8,7 +8,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // The reference's entity when it's alive (an entity with no actor counts; vt+0xAC, +0x1B4)
@@ -63,4 +63,4 @@ bool BunnyController::sleeperWake() {
     return true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

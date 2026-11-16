@@ -10,7 +10,7 @@
 // body no longer pushes or blocks anyone; it runs until aborted by decay. The Nursery
 // jammer's second death phase follows her CamProp1 before releasing the player view.
 // docs/gameplay/zombies.md 4.4 and gameplay/zombie_types.md 8.4.
-namespace rabbids {
+namespace Rabbids {
 
 class BunnyActor;
 class CAM_BaseCamera;
@@ -44,4 +44,4 @@ private:
     bool started_ = false;  // +0x54: vt+0x184's latch
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

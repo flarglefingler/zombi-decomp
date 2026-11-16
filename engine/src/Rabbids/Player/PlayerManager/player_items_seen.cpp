@@ -4,7 +4,7 @@
 #include "Rabbids/UserInterface/Inventory/Inventory.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kFlowMultiplayer = 0x40;  // GF+0x84 bit 6
@@ -115,4 +115,4 @@ bool Player::itemIsSeen(i32 item) const {
     return slot < 0x70 && seenItems[slot].seen;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

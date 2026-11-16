@@ -26,7 +26,7 @@
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -127,7 +127,7 @@ RessourcesManager* RessourcesManager::instance() {
     return m ? m->ressources() : nullptr;
 }
 
-void RessourcesManager::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void RessourcesManager::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
 void RessourcesManager::reset() {
     // 0x102C4CF0
@@ -547,4 +547,4 @@ void RessourcesManager::scannedRestore(const std::vector<i32>& areas) {
             }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

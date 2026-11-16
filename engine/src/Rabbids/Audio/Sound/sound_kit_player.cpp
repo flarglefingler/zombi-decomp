@@ -2,7 +2,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kSoundKit = 0x16;  // a sound kit's component type
@@ -99,4 +99,4 @@ i32 SoundKitPlayer::playKit(SoundInstanceList& list, i32 kitRank, i32 item, OBJ*
     return instance;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

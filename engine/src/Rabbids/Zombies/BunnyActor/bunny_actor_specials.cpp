@@ -12,7 +12,7 @@
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BunnyActor::specialsRead(const reflx::View& values) {
     // The fields of the registration 0x1009BF30 the take reads
@@ -259,4 +259,4 @@ void BunnyActor::linkTypesSet() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

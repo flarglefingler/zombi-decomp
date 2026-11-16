@@ -10,7 +10,7 @@
 // puppet (+0x2DC: its slave's, or the one SetupPuppets links, 0x100E47B0) and hands it what it
 // gets (the actions, the target, the placement, the weapon). docs/player.md, Objects and frame
 // order, The survivor's puppets.
-namespace rabbids {
+namespace Rabbids {
 
 class HumanPuppetFPS;
 class PlayableActor;
@@ -235,4 +235,4 @@ private:
     void cameraSignals();      // 0x10071D10's 4001 part
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

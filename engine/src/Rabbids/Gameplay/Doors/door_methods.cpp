@@ -5,7 +5,7 @@
 #include "Rabbids/Gameplay/Doors/Door.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 const Door* door(ai::Model* instance) { return dynamic_cast<const Door*>(instance); }
@@ -136,6 +136,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void Door::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void Door::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

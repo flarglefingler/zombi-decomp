@@ -18,7 +18,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr Gear::Vec3 kZ{0, 0, 1};  // DAT_1035C0E8
@@ -632,4 +632,4 @@ f32 PlayerController::angleRemap(Gear::Vec3& stick, f32 length, bool aiming) {
     return value;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

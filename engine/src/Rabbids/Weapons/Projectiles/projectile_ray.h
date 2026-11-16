@@ -9,7 +9,7 @@
 // for the objects behind the first: on its first update (projectile_bullet.h). Its impact makes
 // the weapon's impact effect at the record (Rabbids/Weapons/Projectiles/effect_base.h), which sends the paf.
 // docs/gameplay/firearms.md 4.3.
-namespace rabbids {
+namespace Rabbids {
 
 class Projectile_Ray : public Projectile_Base {
 public:
@@ -54,4 +54,4 @@ protected:
     f32 timer_ = 0;                  // +0x23C
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

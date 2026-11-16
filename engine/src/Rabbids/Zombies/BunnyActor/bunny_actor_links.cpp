@@ -6,7 +6,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // The zombie kit's link actions (ZombieActionKit.ack): NAVLINK_Type1_UP_1M (+ var2..4), its
@@ -100,4 +100,4 @@ f32 BunnyActor::doorBreakRate() const {
     return evolved_ ? m_Evolve_DoorBreakCoeff : 1.0f;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

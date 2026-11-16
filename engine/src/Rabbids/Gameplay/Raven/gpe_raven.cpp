@@ -6,7 +6,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 GPE_Raven::GPE_Raven(const reflx::View& values)
     : ScannerPickable(values), pickup_(values.structField("m_PickableCallback")) {
@@ -113,7 +113,7 @@ void GPE_Raven::methodsRegister() {
              return 0;
          }},
     };
-    rabbids::methodsRegister(kClassName, methods);
+    Rabbids::methodsRegister(kClassName, methods);
 }
 
 void GPE_Raven::update(f32 dt) {
@@ -154,4 +154,4 @@ void GPE_Raven::deathUpdate(f32 dt) {
     if (dead_) pickup_.callbackUpdate(dt);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

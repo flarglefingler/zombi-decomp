@@ -10,7 +10,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/Shape_Manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kLowerBodySignals = 6000;
@@ -48,4 +48,4 @@ void HumanPuppetFPS::lowerBodyUpdate() {
     lowerBodyShown_ = show;                           // +0x824
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -10,7 +10,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 MiniMap_Objective::MiniMap_Objective(const reflx::View& values) : ScannerPickable(values) {
     // 0x101F0380 with the reflected fields (0x101F03C0)
@@ -92,7 +92,7 @@ reflx::Method g_methods[] = {
 
 }  // namespace
 
-void MiniMap_Objective::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void MiniMap_Objective::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
 bool MiniMap_Objective::hiddenByLostItems() const {
     // 0x101BCE00 (the save manager's +0xBF8 is the count of its lost-items records), 0x102E6C50, 0x102E6B40
@@ -105,4 +105,4 @@ bool MiniMap_Objective::hiddenByLostItems() const {
     return m && m->hasGenericObjective && m_objective_enumID != 0xB;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

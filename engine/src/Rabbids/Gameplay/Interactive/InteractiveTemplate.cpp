@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -247,4 +247,4 @@ void InteractiveTemplate::input(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

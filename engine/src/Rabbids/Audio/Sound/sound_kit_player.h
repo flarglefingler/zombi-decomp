@@ -9,7 +9,7 @@
 // type 0x16) by ID, and plays of their banks' items into instance lists, through the table's
 // SND_* functions and slib::ai / snk::Interface. The names aren't known (they are ours). docs/formats/
 // sound.md, The gamecode's interface; docs/player.md, How the player plays a sound.
-namespace rabbids {
+namespace Rabbids {
 
 // An instance list ({+4 data, +8 count, +0xC capacity, +0x10 item}): the instances a caller keeps
 // for one sound, and the bank item they play (-1 none).
@@ -83,4 +83,4 @@ private:
     std::vector<MDF*> kits_;      // +0x38
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

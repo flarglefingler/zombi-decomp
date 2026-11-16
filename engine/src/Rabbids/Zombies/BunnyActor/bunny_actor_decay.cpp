@@ -6,7 +6,7 @@
 #include "Rabbids/Managers/EnemyManager.h"
 #include "Rabbids/Managers/EntityManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 bool BunnyActor::deathCounting() const {
     // 0x10096010: base death clock, then the previous survivor's killed flag and empty loot.
@@ -39,4 +39,4 @@ void BunnyActor::decayStart() {
     if (auto* p = body()) p->effects().decayStart();
 }
 
-} // namespace rabbids
+} // namespace Rabbids

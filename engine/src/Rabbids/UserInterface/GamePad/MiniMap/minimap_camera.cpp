@@ -4,7 +4,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -90,4 +90,4 @@ void MiniMap::cameraUpdate(f32 dt) {
     lastSight_ = sight;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

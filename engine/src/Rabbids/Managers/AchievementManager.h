@@ -4,7 +4,7 @@
 #include "Abi/AiModel.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // 0x102B1770, vtable 0x1034AEF8, AIManager +0x6C.
 class AchievementManager final : public ai::Model {
@@ -46,4 +46,4 @@ private:
     u32 earned_ = 0;          // +0x5C, cleared by save restore, not worldInit
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

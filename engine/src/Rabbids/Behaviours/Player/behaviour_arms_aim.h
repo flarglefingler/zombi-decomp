@@ -11,7 +11,7 @@
 // pending. The melee kit has no 42 / 43 (empty after the merge): with the bat the arms stay on
 // 47's last frame. Its enter does nothing (0x1019F8A0); its exit is the action behaviours'
 // (0x1000E720). docs/gameplay/firearms.md 3.4.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourArmsAim final : public BehaviourAction {
 public:
@@ -20,4 +20,4 @@ public:
     i32 update(f32 dt, bool abort) override;              // 0x1000E7D0
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

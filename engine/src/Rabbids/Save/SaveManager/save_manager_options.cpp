@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 using namespace save_detail;
 
@@ -243,4 +243,4 @@ void SaveManager::soundOutputApply() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

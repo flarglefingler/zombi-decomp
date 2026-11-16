@@ -14,7 +14,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // The HUD's states (0x1012D9B0 / 0x1012DA40): 1 "on", 2 "off", 3 "validate", 4 "offToutNu"
@@ -282,4 +282,4 @@ void MissionManager::displayUpdate(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

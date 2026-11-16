@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace rabbids {
+namespace Rabbids {
 
 void StateMachine::stateAdd(i32 id, i32 parent, Delegate enter, Delegate exit, Delegate update) {
     State s;
@@ -156,4 +156,4 @@ void StateMachine::tick(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

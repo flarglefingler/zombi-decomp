@@ -12,7 +12,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void HumanPuppet::interactionFrameAdjust(Gear::Mat4& frame, i32 action, i32 lootAction) const {
     // HumanPuppetFPS 0x10076000 / HumanPuppetThird 0x1007EBA0. Most actions stand one
@@ -360,4 +360,4 @@ const HumanPuppetFPS* HumanPuppet::puppetOfType(int kind) const {
     return dynamic_cast<const HumanPuppetFPS*>(const_cast<HumanPuppet*>(this)->puppetOfKind(kind));
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

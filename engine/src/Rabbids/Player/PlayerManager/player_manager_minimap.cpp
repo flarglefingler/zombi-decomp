@@ -13,7 +13,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -363,4 +363,4 @@ void PlayerManager::minimapUpdate(f32 dt) {
     if (ai.MTH_FloatCurveMaxXGet(curve) <= revealTime_) revealBlinking_ = false;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

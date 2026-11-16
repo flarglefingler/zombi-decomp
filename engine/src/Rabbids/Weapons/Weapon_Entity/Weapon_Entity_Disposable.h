@@ -2,7 +2,7 @@
 
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // 0x1006B6E0, hash 0x23E69C3E, size 0x6E0, vtable 0x10321778. The shipped hand
 // grenade, molotov and flare all use this class. docs/gameplay/throwables.md.
@@ -26,4 +26,4 @@ private:
     f32 launchSpeed_ = 1;           // +0x6D8, 0x1006B690
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -10,8 +10,8 @@
 // (8, 7) is "0.89899". The formats the HUD's callers pass: "%d" and "%f" (L"%d" 0x10319260, L"%f"
 // 0x10329294). [I] The host's printf stands in for the CRT's (the same digits for these values);
 // the result is UTF-8 (docs/deviations.md T35 (2)).
-namespace rabbids {
+namespace Rabbids {
 
 std::string formatW(size_t size, size_t count, const char* format, ...);
 
-}  // namespace rabbids
+}  // namespace Rabbids

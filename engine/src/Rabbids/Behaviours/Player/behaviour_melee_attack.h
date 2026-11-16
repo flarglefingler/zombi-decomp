@@ -8,7 +8,7 @@
 // weapon's strain speed for the stamina (vt+0x11C), drains the stamina (the hand-to-hand bash
 // rate), turns into its "Win" follow-up (41) once a hit has counted, and voices the hit (47
 // ONO_EFF_KICKBAT). docs/gameplay/melee.md 3.3.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourMeleeAttack final : public BehaviourShoot {
 public:
@@ -26,4 +26,4 @@ private:
     bool voiceAllowed_ = true; // +0x30
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -9,7 +9,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void MiniMap::dangersUpdate(f32 dt) {
     // 0x101E8BB0 (Ghidra drops its loops; read from its code): a copy of the players list's dangers
@@ -99,4 +99,4 @@ void MiniMap::dangersUpdate(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

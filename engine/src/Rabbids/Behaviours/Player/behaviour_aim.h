@@ -8,7 +8,7 @@
 // (0x100DC1F0: the behaviours' channel 0x40, which the swing needs), the gait 2 and the puppet's
 // category 5; its stop lowers it (48 AimToNeutre). The controller starts it and the aim's end
 // (behaviour 0x33) ends it. docs/gameplay/melee.md 3.2.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourAim final : public Behaviour {
 public:
@@ -32,4 +32,4 @@ private:
     bool hud_ = false;  // +0x10: the DRC's aim application shown
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

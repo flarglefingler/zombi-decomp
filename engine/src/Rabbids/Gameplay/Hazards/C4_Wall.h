@@ -4,7 +4,7 @@
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // rabbids::C4_Wall, 0xD59B5579 (0x10184830): its interaction plants the charge;
 // the countdown destroys the blocker and writes rabbids_save::C4Wall.
@@ -45,4 +45,4 @@ private:
     OBJRef* charge_ = nullptr;              // +0x320
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

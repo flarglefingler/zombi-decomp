@@ -11,7 +11,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // Behaviour 0 (0x100AFA10: the actor's table's (+0x324, 0x1025D300(0)), else 0x10263580) with the
@@ -109,4 +109,4 @@ void BunnyController::stuckUpdate() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

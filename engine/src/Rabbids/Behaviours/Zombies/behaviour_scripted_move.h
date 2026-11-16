@@ -7,7 +7,7 @@
 // scripted phase's move (the brain's state 0xA): the puppet in the phase's stance, a path move to
 // its destination at its speed, then its wait animation. Its fields: +0x320 the phase's index,
 // +0x324 the stance, +0x328 the ragdoll. docs/gameplay/zombies.md 4.4.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourScriptedMove final : public BehaviourMoveAndPlay {
 public:
@@ -34,4 +34,4 @@ private:
     bool ragdoll_ = false;  // +0x328
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

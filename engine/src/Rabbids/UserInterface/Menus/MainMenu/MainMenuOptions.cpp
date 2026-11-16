@@ -17,7 +17,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr f32 kTransition = 0.7f;
@@ -1230,4 +1230,4 @@ void MainMenu::rewardsUpdate() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

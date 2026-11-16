@@ -10,7 +10,7 @@
 // keeps for each of its 30 slots (bag_<n>), its 32 loot slots (Loot<n>) and the dragged item
 // (dps_dragNdrop) on HUD_COMMANDER (FIRe's player 2), with its touch zone in the controller (+0x3C,
 // +0x40), which the PC's mouse reaches (docs/gameplay/inventory.md 9.4)
-namespace rabbids {
+namespace Rabbids {
 
 class PlayerManager;
 
@@ -102,4 +102,4 @@ private:
     PlayerManager* zoneController_ = nullptr; // +0x40
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -7,7 +7,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 FireLocalizer::FireLocalizer(const reflx::View&) {}
 
@@ -28,4 +28,4 @@ const char* FireLocalizer::localize(const char* reference) {
     return text_.empty() ? nullptr : text_.c_str();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

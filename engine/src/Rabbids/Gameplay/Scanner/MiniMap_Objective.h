@@ -7,7 +7,7 @@
 // mission objective's marker, the AI modifier the mission manager applies while its objective is
 // active (m_MiniMapObjective, 0x1001AFB0). As a scanner pickable it's always analysed (type 0x56,
 // 0x101E08D0) and in reach of the scanner. docs/gameplay/scanner.md 2.
-namespace rabbids {
+namespace Rabbids {
 
 class MiniMap_Objective final : public ScannerPickable {
 public:
@@ -70,4 +70,4 @@ private:
     i32 m_Specific_MiniMap_Floor_ID = 0;         // +0x114 m_Specific_MiniMap_Floor_ID
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

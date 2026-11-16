@@ -7,7 +7,7 @@
 // rabbids::Projectile_Base): a thrown projectile, a MOTION body that flies by itself: its sound
 // kit (+0x298), its sound helper and two lists (+0x270, +0x284 untracked). rabbids::Projectile_SentFromHand
 // (projectile_sent_from_hand.h) is the one the data uses. docs/gameplay/zombie_types.md 5.3.
-namespace rabbids {
+namespace Rabbids {
 
 class Projectile_Throwing : public Projectile_Base {
 public:
@@ -28,4 +28,4 @@ protected:
     MDF* kit_ = nullptr;          // +0x298
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

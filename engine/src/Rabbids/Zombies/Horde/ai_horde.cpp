@@ -7,7 +7,7 @@
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 AI_Horde::AI_Horde(const reflx::View& values) {
     // 0x101703D0 and the reflected fields (0x10173320; the wave's struct, the enemy's and the micro
@@ -114,4 +114,4 @@ void AI_Horde::log(i32 wave, i32 what, i32 enemy, const char* text) const {
     flowLogAdd(e);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

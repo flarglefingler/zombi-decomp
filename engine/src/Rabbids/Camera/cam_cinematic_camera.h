@@ -12,7 +12,7 @@
 // ending's (CineCam_CThaToCI_TOWER_EvacFINAL). The player's camera derives from it in the DLL
 // with no m_EmptyObject (cam_playable_actor_camera.h). docs/gameplay/flow/scripts.md, Cinematic
 // cameras.
-namespace rabbids {
+namespace Rabbids {
 
 class CAM_CinematicCamera final : public CAM_BaseCamera {
 public:
@@ -37,4 +37,4 @@ private:
     MDF* kit_ = nullptr;         // +0xB0
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

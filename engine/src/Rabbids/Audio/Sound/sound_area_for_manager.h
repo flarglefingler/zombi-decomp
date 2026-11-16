@@ -7,7 +7,7 @@
 // 0x102A5FF0, vtable 0x1034A3D8; the AI of each of the game's 53 sound field objects, SND_SNF_*.obj):
 // gives its object's sound field to the rabbids::SoundManager. It has no fields and its update
 // does nothing (vt+0x48, +0x4C, +0x50: 0x1019F8A0).
-namespace rabbids {
+namespace Rabbids {
 
 class SoundAreaForManager final : public ai::Model {
 public:
@@ -28,4 +28,4 @@ private:
     static void beforeDestroy(ai::Model* model);
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

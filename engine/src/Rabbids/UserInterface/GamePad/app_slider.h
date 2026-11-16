@@ -12,7 +12,7 @@
 // m_templates (+0xD8), m_ZombieMode (+0xE8), m_TimeToDisplayZombie (+0xEC),
 // m_TimeToWaitDisplayingZombie (+0xF0). [I] Its own slots (the slides on the GamePad's touch screen,
 // never on PC) aren't mirrored: it keeps the base's.
-namespace rabbids {
+namespace Rabbids {
 
 class AppSlider final : public DRCApplication {
 public:
@@ -26,4 +26,4 @@ private:
     f32 m_TimeToWaitDisplayingZombie = 0;     // +0xF0 m_TimeToWaitDisplayingZombie
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

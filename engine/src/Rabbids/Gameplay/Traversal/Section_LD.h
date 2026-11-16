@@ -27,7 +27,7 @@
 // first int equal to +0x4C. No trigger of the data names it (tools/level_scripts.py --methods) and the registration
 // gives its parameter struct no class or field name (the record's third word is 0), so the test reads the first
 // field of whatever struct the trigger carries.
-namespace rabbids {
+namespace Rabbids {
 
 class Section_LD final : public ai::Model {
 public:
@@ -109,4 +109,4 @@ private:
     std::array<u32, kCounters> counters_{};  // +0x50
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

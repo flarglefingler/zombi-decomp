@@ -9,7 +9,7 @@
 // m_heightOffset (+0x3C). Its vtable keeps the base's reset, init, start and update (0x101FFEF0,
 // 0x1019F8A0): nothing reads it on PC [V: no reader of its class (0x87DCD0FD) or its fields in the
 // DLL besides its registration]. docs/gameplay/minimap.md 2.
-namespace rabbids {
+namespace Rabbids {
 
 class MiniMap_Sector final : public ai::Model {
 public:
@@ -28,4 +28,4 @@ private:
     f32 heightOffset_ = 0;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

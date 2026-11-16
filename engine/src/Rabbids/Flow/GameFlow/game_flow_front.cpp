@@ -13,7 +13,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 
 void GameFlow::startScreenEnter() {
@@ -116,4 +116,4 @@ void GameFlow::quitToMenu() {
     if (currentIs(kPause)) pauseQuit_ = true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

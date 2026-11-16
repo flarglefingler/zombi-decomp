@@ -4,7 +4,7 @@
 #include "Rabbids/Puppet/generic_action_map.h"
 #include "Rabbids/Puppet/hit_action_map.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -294,4 +294,4 @@ GenericActionMap* BunnyPuppet::genericActionsGet(MDF* kit) {
     return &map;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

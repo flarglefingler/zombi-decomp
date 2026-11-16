@@ -19,7 +19,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Puppet/SoftCol.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -373,4 +373,4 @@ void BehaviourLadderGrab::exit(bool aborted) {
     excludeGrabCollision(*owner_, false);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

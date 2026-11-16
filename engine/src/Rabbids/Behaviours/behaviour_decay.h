@@ -2,7 +2,7 @@
 
 #include "Rabbids/Behaviours/Behaviour.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // 0x1010C290, vtable 0x1031A3BC: released corpse decay, behaviour 3.
 class BehaviourDecay final : public Behaviour {
@@ -16,4 +16,4 @@ private:
     f32 clock_ = 0; // +8
 };
 
-} // namespace rabbids
+} // namespace Rabbids

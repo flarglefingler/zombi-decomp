@@ -20,7 +20,7 @@
 // are kept at (0x10059B80 -> 0x100543C0, 0x10199E40, the workbench's 0x1021FA00; Inventory::
 // templateWeaponStats, Rabbids/UserInterface/GamePad/Workbench). docs/gameplay/inventory.md 9.4,
 // docs/gameplay/workbench.md 4.
-namespace rabbids {
+namespace Rabbids {
 
 struct WeaponStats {
     // m_Attack_Primary (rabbids::AttackType, +0x1B0)
@@ -69,4 +69,4 @@ struct WeaponStats {
     std::string perkText(u32 perk) const;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

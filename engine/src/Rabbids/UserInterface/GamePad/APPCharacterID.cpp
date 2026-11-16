@@ -14,7 +14,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -105,4 +105,4 @@ void APPCharacterID::update(f32 dt) {
     fire->movieElementSetText(kPlayer, manager_->timeSurvivedElement(), time.c_str());  // vt+0x80
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

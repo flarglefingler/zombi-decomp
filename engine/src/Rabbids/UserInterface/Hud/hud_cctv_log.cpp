@@ -6,7 +6,7 @@
 #include "Rabbids/UserInterface/Hud/string_format.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void Hud::cctvLogShow(bool shown, const std::string& text) {
     // 0x1012E9A0: displayCCTVLogEvent(L"%d" 0x10319260 of shown, the text)
@@ -16,4 +16,4 @@ void Hud::cctvLogShow(bool shown, const std::string& text) {
     g_FIRe_FIRe_Interface->eventCall(firePlayer_, "displayCCTVLogEvent", 2, argv);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

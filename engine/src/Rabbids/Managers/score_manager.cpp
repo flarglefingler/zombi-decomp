@@ -8,7 +8,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 ScoreManager::ScoreManager(const reflx::View& values) {
     // 0x102A83A0: the AI manager's +0x64 (the table at +0x64..+0x6C emptied)
@@ -86,4 +86,4 @@ void ScoreManager::deathDialog() {
     if (DialogManager* dm = DialogManager::instance()) dm->ownerPlay(object, 0, false, pick->txdRank, sub, 3);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -26,7 +26,7 @@
 // and, when its m_AIDirector_IsUsed is off, +0x428's flags with 0x1029F290; the director's own start copies +0x41C
 // (the mission a script set, Exec_AIDirector_MissionSet) over +0x418 unless it is -1. Nothing in the data calls the
 // two methods that write +0x41C and +0x424 (tools/level_scripts.py --methods), so the id is the MapOverwriter's.
-namespace rabbids {
+namespace Rabbids {
 
 class AIDirector final : public ai::Model {
 public:
@@ -71,4 +71,4 @@ private:
     u32 flags_ = 0;            // +0x428
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

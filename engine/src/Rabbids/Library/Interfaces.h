@@ -24,7 +24,7 @@
 // asks the registry for each by name and fills these, the DLL's globals (named as
 // tools/ghidra/ZombiApplyNames.java names them). The gamecode reaches the engine only through
 // them.
-namespace rabbids {
+namespace Rabbids {
 
 extern const ai::AIFunctionTable* g_AIFunctionTable;                         // 0x1035C308
 extern io::Interface* g_io_Interface;                                       // the pad tests' LyN IO interface
@@ -47,4 +47,4 @@ extern savegame::SaveInterface* g_savegame_SaveInterface;                   // 0
 extern bootEnvironment::Interface* g_bootEnvironment_Interface;              // 0x1035C2E0
 extern msvcr110::Interface* g_msvcr110_Interface;                            // [I] the CRT's rand() (T335)
 
-}  // namespace rabbids
+}  // namespace Rabbids

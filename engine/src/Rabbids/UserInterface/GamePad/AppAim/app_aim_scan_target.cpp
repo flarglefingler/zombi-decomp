@@ -21,7 +21,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -280,4 +280,4 @@ bool APPAim::targetTest(f32 dt, const Target& c, const Gear::Vec3& camera, const
     return true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

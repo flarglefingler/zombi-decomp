@@ -6,7 +6,7 @@
 #include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 #include "Rabbids/Entity/Actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourBurn::enter(bool) {
     // 0x10260270: +0x238, +0x244, +0x23C copied, then vt+0xA4's VFX.
@@ -76,4 +76,4 @@ void BehaviourBurnDeath::exit(bool aborted) {
     if (auto* p = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet())) p->effects().burnStop();
 }
 
-} // namespace rabbids
+} // namespace Rabbids

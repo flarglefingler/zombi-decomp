@@ -12,7 +12,7 @@
 // (blood: recorded), the knock-down or the death's lying down (category 2, a ragdoll when one may
 // run), the sounds. Behaviours 8 and 9 are the same class with other vtables and inits
 // (Rabbids/Behaviours/Zombies/behaviour_hit_reaction_down.h, _ragdoll.h). docs/gameplay/melee.md 5.3.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourHitReaction : public BehaviourHit {
 public:
@@ -65,4 +65,4 @@ protected:
 // RightForeArm); Spine (0x530EC1CB) without one
 u32 pafBone(const std::vector<DamageInfoBodyPart>& parts);
 
-}  // namespace rabbids
+}  // namespace Rabbids

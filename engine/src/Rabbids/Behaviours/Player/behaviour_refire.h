@@ -11,7 +11,7 @@
 // weapon puppet's 1 Shoot from their chambering part (the actor's 0x100E19E0); its update ends with
 // the arms' action, or at once when the weapon may chain into its next shot. docs/gameplay/
 // firearms.md 3.5.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourRefire final : public Behaviour {
 public:
@@ -20,4 +20,4 @@ public:
     i32 update(f32 dt, bool abort) override;   // 0x1025E8A0
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

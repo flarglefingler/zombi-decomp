@@ -18,7 +18,7 @@
 // point 0.8 m above the feet that the four bones' weighted positions replace each frame), the curves that
 // scale it by the distance and score a hit by how near the centre it is and by the distance, and the snap
 // box's (the same by the snap's own curves).
-namespace rabbids {
+namespace Rabbids {
 
 class Puppet;
 class PlayableActor;
@@ -124,4 +124,4 @@ private:
     bool listed_ = false;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

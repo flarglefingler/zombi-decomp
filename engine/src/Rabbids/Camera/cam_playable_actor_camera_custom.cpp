@@ -18,7 +18,7 @@
 
 #pragma clang fp contract(off)
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -201,4 +201,4 @@ i32 CAM_PlayableActorCamera::customPick() {
     return pick;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

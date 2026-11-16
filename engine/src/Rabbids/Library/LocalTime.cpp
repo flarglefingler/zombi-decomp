@@ -2,7 +2,7 @@
 
 #include <ctime>
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 i32 g_second = -1;
@@ -21,4 +21,4 @@ i32 localSecond() {
 
 void localSecondSet(i32 second) { g_second = second; }
 
-}  // namespace rabbids
+}  // namespace Rabbids

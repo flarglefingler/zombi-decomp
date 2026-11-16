@@ -7,7 +7,7 @@
 // (0x1001BD30 -> 0x10022D20 -> 0x100242E0) starts with its m_ActionId at +8. The rebirth and
 // first-survival wake events ask for action 500, the first-person get-up from the Safe House bed
 // (docs/gameplay/flow/death.md 3).
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourPlayerAction final : public Behaviour {
 public:
@@ -22,4 +22,4 @@ private:
     i32 action_ = 0;  // +8
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

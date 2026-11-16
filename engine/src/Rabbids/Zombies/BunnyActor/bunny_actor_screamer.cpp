@@ -10,7 +10,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 bool BunnyActor::screamDue(f32 d) const {
     // 0x100B29B0: alive; forced (+0xCED), or his clock (+0xCF0) past its time (+0xCF4) with the
@@ -89,4 +89,4 @@ bool BunnyActor::sleeperWake() {
     return controller_ && controller_->sleeperWake();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

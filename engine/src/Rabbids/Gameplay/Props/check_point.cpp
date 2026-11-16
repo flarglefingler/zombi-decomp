@@ -7,7 +7,7 @@
 #include "Rabbids/Managers/level_manager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void CheckPoint::update(f32) {
     // 0x10286F70
@@ -47,4 +47,4 @@ void CheckPoint::update(f32) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -8,7 +8,7 @@
 // level): while a game player stands in one of its object's zones, the level manager's player spawn
 // (+0x94, the object the flow places the players at) is this object. It has no fields.
 // docs/gameplay/flow/streaming.md 5.
-namespace rabbids {
+namespace Rabbids {
 
 class CheckPoint final : public ai::Model {
 public:
@@ -23,4 +23,4 @@ public:
     void update(f32 dt) override;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -27,7 +27,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("rabbids::ActorDetector"), kClassName) {
     Tuning t(values, kClassName);
@@ -811,4 +811,4 @@ void BunnyActor::tuningTake(const ZombiTunning& t) {
     healthSet(maxHealth() * healthCoefficient(), false, true);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

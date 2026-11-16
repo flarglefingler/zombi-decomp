@@ -2,7 +2,7 @@
 #include "Rabbids/UserInterface/Dialogue/DialogManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kTextFile = 0;       // the manager's own text modifier's file 0: PlayerItemDiscovery.txd
@@ -22,4 +22,4 @@ void PlayerManager::itemDiscoveryPlay(i32 item) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

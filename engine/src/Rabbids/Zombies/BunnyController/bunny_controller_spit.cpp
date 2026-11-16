@@ -8,7 +8,7 @@
 #include "Rabbids/Zombies/BunnyController/BunnyController.h"
 #include "Rabbids/Entity/Actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 bool BunnyController::engageSpit(Entity* target, f32 d, bool crawling, bool hitOk) {
     // 0x100B38FC: a spitter not crawling, in range (0x10098FF0)
@@ -80,4 +80,4 @@ void BunnyController::spitUpdate() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -7,7 +7,7 @@
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 SynchroLoading::SynchroLoading(const reflx::View& values)
     : m_TriggerTest(values.structField("m_TriggerTest")), m_TargetMapId(enumValue(values, "m_TargetMapId")),
@@ -82,6 +82,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void SynchroLoading::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void SynchroLoading::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

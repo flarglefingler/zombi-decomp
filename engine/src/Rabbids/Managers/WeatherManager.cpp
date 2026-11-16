@@ -17,7 +17,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 namespace {
 
 OBJ* live(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
@@ -158,7 +158,7 @@ u32 WeatherManager::cameraRainGroups() const {
     return groups;
 }
 
-void WeatherManager::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void WeatherManager::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
 void WeatherManager::reset() {
     // 0x102B85C0: the weather returns dry at world reinit, forced to update once (+0xE3); the
@@ -796,4 +796,4 @@ void WeatherManager::managerUpdate(f32 dt) {
     forceUpdate_ = false;  // end of 0x102B9220
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

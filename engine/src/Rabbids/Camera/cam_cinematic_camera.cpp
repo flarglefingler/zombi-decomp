@@ -3,7 +3,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 CAM_CinematicCamera::CAM_CinematicCamera(const reflx::View& camera) : CAM_BaseCamera(camera) {
     // The registration 0x10192210's fields. The constructor 0x10191C00 clears the object
@@ -39,4 +39,4 @@ void CAM_CinematicCamera::init() {
     g_AIFunctionTable->TBL_LinkCreate(table, m_TargetBone, boneObject_);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

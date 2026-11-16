@@ -3,7 +3,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourFatalFall::enter(bool) {
     // 0x100F79D0: the fall sound, weapon lowered at speed 3, action 10 driven by the command.
@@ -31,4 +31,4 @@ i32 BehaviourFatalFall::stop(i32 reason) {
     return reason == kAborted ? kFailed : reason;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

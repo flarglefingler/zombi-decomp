@@ -3,7 +3,7 @@
 #include "Rabbids/Gameplay/Props/PickableObject.h"
 #include "Rabbids/Library/StateMachine.h"
 
-namespace rabbids {
+namespace Rabbids {
 // AI_Trap, registrar 0x101642F0, hash 0x298AB3FB. Its state ids/events are 0x10163DB0's.
 class AI_Trap : public PickableObject {
 public:
@@ -28,4 +28,4 @@ protected:
     StateMachine machine_; // +0x64C
     f32 dt_ = 0; // +0x650
 };
-} // namespace rabbids
+} // namespace Rabbids

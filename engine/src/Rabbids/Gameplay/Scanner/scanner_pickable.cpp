@@ -14,7 +14,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -187,4 +187,4 @@ Gear::Vec3 ScannerPickable::point(bool local, const Gear::Vec3& from) const {
             p.z + m_verticalOffset + x.z * m_horizontalOffset + y.z * f};
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

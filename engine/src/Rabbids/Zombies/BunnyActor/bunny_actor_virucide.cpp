@@ -17,7 +17,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kAutoInjector = 0x1FB;  // item 507
@@ -131,4 +131,4 @@ void BunnyActor::virucideExtractionResult(bool success) {
     if (success) virucide_ = false;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

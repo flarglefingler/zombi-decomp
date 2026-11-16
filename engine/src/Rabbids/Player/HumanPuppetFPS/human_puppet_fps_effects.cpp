@@ -6,7 +6,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Effects/sfx_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void HumanPuppetFPS::effectSpawnSignal(i32 id) {
     // 0x100746F0: nothing without the SFX manager (the AI manager's +0x4C), nor for another id than
@@ -29,4 +29,4 @@ void HumanPuppetFPS::effectSpawnSignal(i32 id) {
     effectSpawn(tpl, kNeck, &m, true);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

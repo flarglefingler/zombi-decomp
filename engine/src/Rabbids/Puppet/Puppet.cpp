@@ -9,7 +9,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 Gear::Vec3 column(const Gear::Mat4& m, int c) { return {m.at(0, c), m.at(1, c), m.at(2, c)}; }
@@ -504,4 +504,4 @@ bool Puppet::canFall() const {
     return true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

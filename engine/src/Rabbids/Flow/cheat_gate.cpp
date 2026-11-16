@@ -6,7 +6,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 const CheatModes* modes() {
@@ -54,4 +54,4 @@ bool cheatFlyHeld(const PlayerManager* controller) {
     return controller->held(1) || DebugInput::pressed(DebugInput::kFlyCombo);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

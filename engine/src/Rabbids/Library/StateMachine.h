@@ -14,7 +14,7 @@
 // update makes one. A transition may carry an action, run between the exits and the enters, or
 // alone when its target is already active (0x10013890). docs/player.md, The controller;
 // docs/gameplay/zombies.md 4.2.
-namespace rabbids {
+namespace Rabbids {
 
 class StateMachine {
 public:
@@ -101,4 +101,4 @@ private:
     i32 event_ = 0;              // the event being processed
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

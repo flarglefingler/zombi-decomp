@@ -9,7 +9,7 @@
 // (dps_minimap_sortie1..4 and their texts, 0x101E86E0) once its macro map link is open or its hub
 // analysed. Applied, it's on the players list's area texts (rabbids::PlayerManager's minimap
 // lists). docs/gameplay/minimap.md 2, 6.
-namespace rabbids {
+namespace Rabbids {
 
 class MiniMap_AreaText final : public ai::Model {
 public:
@@ -55,4 +55,4 @@ private:
     bool visible_ = false;           // +0x4C mb_Visible
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

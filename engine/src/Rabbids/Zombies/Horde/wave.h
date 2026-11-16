@@ -12,7 +12,7 @@
 // trigger's, the previous wave's end or a script's Exec_OnOffWave), finished once all it spawned
 // are dead; it lets the next run once its count is out and at most m_Wave_ThresholdBeforeNextWave
 // still stand. docs/gameplay/zombies.md 3.4.
-namespace rabbids {
+namespace Rabbids {
 
 class Wave {
 public:
@@ -57,4 +57,4 @@ private:
         radiusMax_ = 0;  // +0xA0 / +0xA4 m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin / Max
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

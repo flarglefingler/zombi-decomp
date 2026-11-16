@@ -8,7 +8,7 @@
 // Weapon_Rush_Cycle), commands the move and the turn and drains the stamina, until the gait
 // changes (2) or the stamina is low (1); its exit puts the walking gait back. docs/player.md,
 // Movement and Behaviours.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourRun final : public Behaviour {
 public:
@@ -18,4 +18,4 @@ public:
     void exit(bool aborted) override;         // 0x100F9F30
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

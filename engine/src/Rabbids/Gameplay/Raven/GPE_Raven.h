@@ -5,7 +5,7 @@
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // 0x10182C70, class 0xE6D23CD1: ravens, rats and pigeons share the animal pickup and death path.
 class GPE_Raven final : public ScannerPickable {
@@ -49,4 +49,4 @@ private:
     bool grounded_ = false, pickedUp_ = false;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -9,7 +9,7 @@
 // manager's list (+0x4FC) from the class's init (vt+0x14, 0x1018D870) until its destructor
 // (0x1018D810); a death inside one of its zones is moved to the object's position
 // (rabbids::GameManager::prohibitedZoneMove, docs/gameplay/flow/death.md 4). It has no fields.
-namespace rabbids {
+namespace Rabbids {
 
 class ProhibitedPlayerZombie final : public ai::Model {
 public:
@@ -22,4 +22,4 @@ public:
     void init() override;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

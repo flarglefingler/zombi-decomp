@@ -4,7 +4,7 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kSpine = 0x530EC1CB;       // the hit effect's bone
@@ -34,4 +34,4 @@ void BehaviourHitSurface::enter(bool resumed) {
         enemy->effects().hitEffect(paf_.pos, paf_.dir, paf_.damage, paf_.type, paf_.weaponType, 1, kSpine, false);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

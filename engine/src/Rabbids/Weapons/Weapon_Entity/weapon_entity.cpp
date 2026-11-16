@@ -25,7 +25,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -964,4 +964,4 @@ std::vector<Weapon_Entity::Stimulus> Weapon_Entity::stimuliTake() {
     return s;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

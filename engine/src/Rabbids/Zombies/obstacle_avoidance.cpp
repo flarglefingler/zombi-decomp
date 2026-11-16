@@ -10,7 +10,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 ObstacleAvoidance::~ObstacleAvoidance() {
     if (!g_physics_Interface) return;
@@ -144,4 +144,4 @@ f32 ObstacleAvoidance::compute(f32 distance, f32 k) {
     return yaw;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

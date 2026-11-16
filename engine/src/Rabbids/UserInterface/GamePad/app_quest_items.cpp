@@ -21,7 +21,7 @@
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 i32 APPQuestItems::backpackSize(i32 type) {
     // 0x10210B00
@@ -394,4 +394,4 @@ void APPQuestItems::slotsApply() {
     if (PlayableActor* actor = pm ? pm->actor() : nullptr) actor->backpackShow();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

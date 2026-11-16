@@ -5,7 +5,7 @@
 
 // rabbids::HitEntry (hash 0xF54C690A, size 0x28, registration 0x1026C9B0): one weapon type's hit
 // effect on a character (CharacterVFX's m_Hit_SFXTemplates, docs/gameplay/gore.md 2.2, 3.2).
-namespace rabbids {
+namespace Rabbids {
 
 struct HitEntry {
     i32 weapon = 0;            // +0: Weapon, the weapon type (docs/gameplay/melee.md 2.2)
@@ -29,4 +29,4 @@ struct HitEntry {
     }
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

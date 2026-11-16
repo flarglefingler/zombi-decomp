@@ -20,7 +20,7 @@
 // pad, the backpack and the Safe House, every page acquired in the data. Opened, the four sections
 // after the controls are the book's, each page its template, its title and up to ten paragraphs
 // (the application object's own text file 0); the summary opens a section. docs/gameplay/game_manual.md.
-namespace rabbids {
+namespace Rabbids {
 
 class HudDrc;
 class HudElement;
@@ -140,4 +140,4 @@ private:
     u32 leftZone_ = 0x80, rightZone_ = 0x80;  // +0x1A0, +0x1A4
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

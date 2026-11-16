@@ -3,7 +3,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kRushBegin = 0x2002E, kRushCycle = 0x2002F;
@@ -50,4 +50,4 @@ void BehaviourRun::exit(bool) {
     if (p->actions().generic() == kRushBegin) p->actions().endCallbackClear();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

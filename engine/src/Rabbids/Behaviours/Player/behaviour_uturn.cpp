@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr f32 kPi = 3.1415927f;              // [0x1031AFD8]
@@ -134,4 +134,4 @@ i32 BehaviourUTurn::stop(i32 reason) {
     return reason;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

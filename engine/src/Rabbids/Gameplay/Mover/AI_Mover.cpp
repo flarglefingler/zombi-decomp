@@ -12,7 +12,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -448,6 +448,6 @@ reflx::Method methods[] = {
 };
 }  // namespace
 
-void AI_Mover::methodsRegister() { rabbids::methodsRegister(kClassName, methods); }
+void AI_Mover::methodsRegister() { Rabbids::methodsRegister(kClassName, methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

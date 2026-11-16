@@ -14,7 +14,7 @@
 // place of a figure; m_DEBUG_ForceUpgrade turns them all on. The perks' indices are the game
 // player's bits' (0x10199E40) and the save's perkType: 0 fire power, 1 firing speed, 2 clip
 // capacity, 3 precision, 4 scope, 5 silencer.
-namespace rabbids {
+namespace Rabbids {
 
 struct WeaponPerkForUpdagrade {
     enum Perk : u32 { kFirePower, kFiringSpeed, kClipCapacity, kPrecision, kScope, kSilencer, kPerks };
@@ -57,4 +57,4 @@ struct WeaponPerkForUpdagrade {
     bool counts(u32 perk) const;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

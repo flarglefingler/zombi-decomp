@@ -14,7 +14,7 @@
 #include "Rabbids/Managers/Shape_Manager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -403,4 +403,4 @@ OBJ* CharactersCyclingManager::puppetMake(OBJ* survivor, i32 kind) const {
     return p;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

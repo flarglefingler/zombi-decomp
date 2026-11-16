@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-namespace rabbids {
+namespace Rabbids {
 
 void methodsRegister(const char* className, std::span<reflx::Method> methods) {
     const u32 cls = reflx::hashName(className);
@@ -73,4 +73,4 @@ std::vector<OBJ*> paramObjects(const reflx::View& v, const char* name) {
     return out;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

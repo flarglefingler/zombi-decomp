@@ -8,7 +8,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourCrouched::enter(bool) {
     // 0x100F7070: the weapon disabled for being crouched (+0xDE8 bit 4; the RELOAD prompt
@@ -78,4 +78,4 @@ void BehaviourCrouched::exit(bool) {
     a.weaponFlagsClear(4);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

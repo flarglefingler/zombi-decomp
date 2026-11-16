@@ -5,7 +5,7 @@
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -86,4 +86,4 @@ void LevelManager::structSet(const LevelManager_Struct& s) {
     spawnCommander_ = pick(struct_.spawnsCommander);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

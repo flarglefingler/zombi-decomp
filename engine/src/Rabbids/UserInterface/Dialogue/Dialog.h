@@ -12,7 +12,7 @@
 // object's TXT modifiers, each a file of lines by rank. The scripts play a line with Exec_Dialog_Play
 // through the dialogue manager (Rabbids/UserInterface/Dialogue/DialogManager.h); with m_RandomSpeech it plays a random
 // line of its own every m_RandomSpeech_Delay. docs/gameplay/flow/dialogues.md 2.
-namespace rabbids {
+namespace Rabbids {
 
 class Dialog final : public ai::Model {
 public:
@@ -57,4 +57,4 @@ private:
     f32 timer_ = 0;                 // +0x50
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -1,6 +1,6 @@
 #include "Rabbids/Behaviours/Zombies/behaviour_delayed_action.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourDelayedAction::configure(i32 action, f32 delay) {
     // 0x10091DE0
@@ -35,4 +35,4 @@ i32 BehaviourDelayedAction::update(f32 dt, bool abort) {
     return BehaviourPlayAction::update(dt, false);  // 0x1000E770
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

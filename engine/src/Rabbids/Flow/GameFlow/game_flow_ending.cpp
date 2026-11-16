@@ -5,7 +5,7 @@
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void GameFlow::saveAndGoToMainMenu() {
     // 0x10022080. Only when no life has ended (GF+0x14): rule 4's death in the post-credits M17 already
@@ -25,4 +25,4 @@ void GameFlow::saveAndGoToMainMenu() {
     quitToMenu();  // 0x101A0760: event 0x14, so state 0x1E loads the front end
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

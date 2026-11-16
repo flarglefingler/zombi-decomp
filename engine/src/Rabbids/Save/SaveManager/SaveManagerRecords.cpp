@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 using namespace save_detail;
 
@@ -566,4 +566,4 @@ void SaveManager::profileFilesPrepare() {
     infoBuffer_ = g_reflx_IdentifiableServicesInterface->write(info, info.hash, 1, 0xFF);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

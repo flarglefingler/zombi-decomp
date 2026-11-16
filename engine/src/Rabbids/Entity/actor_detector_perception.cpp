@@ -13,7 +13,7 @@
 // rabbids::ActorDetector's perception (Rabbids/Entity/ActorDetector.h): its update (vt+0x204,
 // 0x10258C60), the line of sight (0x10258600), the torch (0x10257F20) and the habituation
 // (0x10257CA0, 0x102592E0, 0x10295BF0). docs/gameplay/zombies.md 5.2 to 5.4.
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 i32 validPlayers(Player* out[4]) {
@@ -323,4 +323,4 @@ void ActorDetector::attackerLearn(const DamageInfo& paf) {
     if (sender && sender->type() != 0x15) attacker_ = g_AIFunctionTable->OBJ_ObjRefGet(sender->object);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

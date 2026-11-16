@@ -7,7 +7,7 @@
 
 // The shipped MNG_Material_Association.obj maps a living skin material ID to its
 // infected counterpart. 0x10279880 uses this manager for Shape_Manager kind 0.
-namespace rabbids {
+namespace Rabbids {
 
 class MaterialAssociationManager final : public ai::Model {
 public:
@@ -26,4 +26,4 @@ private:
     std::vector<Association> associations_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

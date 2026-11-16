@@ -15,7 +15,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -188,4 +188,4 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

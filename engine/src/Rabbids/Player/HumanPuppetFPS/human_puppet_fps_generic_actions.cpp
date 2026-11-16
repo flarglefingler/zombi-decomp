@@ -3,7 +3,7 @@
 #include "Rabbids/Puppet/generic_action_map.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -53,4 +53,4 @@ GenericActionMap* HumanPuppetFPS::genericActionsGet(MDF* kit) {
     return &map;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

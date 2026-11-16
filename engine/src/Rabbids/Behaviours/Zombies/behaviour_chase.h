@@ -8,7 +8,7 @@
 // and the puppet's speed category by the distance to the target: 2 within m_AggressiveRadius (6 m),
 // 1 beyond m_NormalRadius (8 m), kept between; the first switch to 2 plays its voice item 7 when
 // it's off the target's screen (chaseVoiceAt). Failed without a target entity. docs/gameplay/zombies.md 4.4, 6.3.
-namespace rabbids {
+namespace Rabbids {
 
 class BaseEnemy_Puppet;
 class BunnyActor;
@@ -25,4 +25,4 @@ private:
     void chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnemy_Puppet& puppet);
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

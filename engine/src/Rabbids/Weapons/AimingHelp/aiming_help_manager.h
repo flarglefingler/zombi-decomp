@@ -17,7 +17,7 @@
 // to it is clear (0x102B31D0). Its four curves (reflected): the look stick's factor
 // (m_RotationStickFactorCurve, +0x30) and the strafe tracking's shape, speed and distance factors
 // (+0x38, +0x40, +0x48). Its three unnamed floats (the registration lists none) aren't read.
-namespace rabbids {
+namespace Rabbids {
 
 class AimingHelper;
 class PlayableActor;
@@ -74,4 +74,4 @@ private:
     AimingHelper* snap_ = nullptr;                    // +0x64
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

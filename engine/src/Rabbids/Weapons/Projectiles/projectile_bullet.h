@@ -10,7 +10,7 @@
 // registered by the class (stale). On its first update a real record impacts: one 400 × dt step
 // from the muzzle (6.7 m at 60 fps), then its impact effect, wherever the bullet is.
 // docs/gameplay/firearms.md 4.3.
-namespace rabbids {
+namespace Rabbids {
 
 class Projectile_Bullet final : public Projectile_Ray {
 public:
@@ -20,4 +20,4 @@ public:
         : Projectile_Ray(values.base("rabbids::Projectile_Ray"), kClassName) {}
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

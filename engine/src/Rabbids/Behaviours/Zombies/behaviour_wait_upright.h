@@ -9,7 +9,7 @@
 // category, generic 0, or 1 crawling), before the generic action's enter; then the body laid down
 // (category 2) with its ragdoll flags cleared. The get-up actions' list 1007 signals stand it up;
 // it ends with the action. docs/gameplay/zombies.md 4.4; docs/gameplay/melee.md 5.3.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourWaitUpright final : public BehaviourGenericAction {
 public:
@@ -19,4 +19,4 @@ public:
     void enter(bool resumed) override;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

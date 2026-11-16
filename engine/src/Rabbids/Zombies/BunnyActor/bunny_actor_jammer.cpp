@@ -8,7 +8,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BunnyActor::healthSet(f32 value, bool head, bool notify) {
     // 0x10097500 (vt+0xE0): a jammer adds every loss that doesn't kill to +0xCBC; then the Actor's
@@ -82,4 +82,4 @@ void BunnyActor::jammerTorchUpdate(PlayableActor& player, f32 d, f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

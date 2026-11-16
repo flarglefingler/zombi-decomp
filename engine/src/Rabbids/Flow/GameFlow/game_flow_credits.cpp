@@ -10,7 +10,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void GameFlow::launchCredits() {
     // 0x10020F00, called by the ending cinematic's Exec_LaunchCredits.
@@ -73,4 +73,4 @@ void GameFlow::creditsUpdate(f32 dt) {
 
     mainMenu_.overlayUpdate(dt);  // 0x101B0190
 }
-}  // namespace rabbids
+}  // namespace Rabbids

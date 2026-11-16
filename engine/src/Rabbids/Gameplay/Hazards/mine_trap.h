@@ -3,7 +3,7 @@
 #include "Rabbids/Gameplay/Hazards/trap.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 
-namespace rabbids {
+namespace Rabbids {
 class ScannerPickable;
 
 // AI_MineTrap (0x10167CE0, hash 0x2B9BD7AF): a placed mine or an unarmed pickup, using the
@@ -63,4 +63,4 @@ private:
     ScannerPickable* scanner_ = nullptr; // +0x6C4
     MDF* pafTarget_ = nullptr;
 };
-} // namespace rabbids
+} // namespace Rabbids

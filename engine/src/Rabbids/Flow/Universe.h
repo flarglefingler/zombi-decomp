@@ -13,7 +13,7 @@
 // from default.cfg's AI_UniverseData (rabbids_Universe.ai, the engine's AiNative/universe.h) and applies
 // first in every frame's object pass. It holds the game flow (+0x10CC), the loading manager (+0x58)
 // and the save manager (+0xA4). docs/gameplay/flow/campaign.md 1.
-namespace rabbids {
+namespace Rabbids {
 
 class GameFlow;
 class LoadingManager;
@@ -100,4 +100,4 @@ private:
     bool subtitlesOff_ = true;  // +0x10D5
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

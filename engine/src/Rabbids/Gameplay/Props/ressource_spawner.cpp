@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 RessourceSpawner::RessourceSpawner(const reflx::View& values) {
     m_HUB = values.keyField("m_HUB").value_or(0);
@@ -74,4 +74,4 @@ HUB_CCTV* RessourceSpawner::hubInstance() const {
     return h ? instanceOf<HUB_CCTV>(h) : nullptr;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -10,7 +10,7 @@
 // volume: the players list's floors (rabbids::PlayerManager's minimap lists) give a point the
 // floor whose ghost holds it, and render the ghosts of the player's floor (0x102DBD20); its
 // viewports leave it to the minimap's views. docs/gameplay/minimap.md 2.
-namespace rabbids {
+namespace Rabbids {
 
 class NavGeometryGhost final : public ai::Model {
 public:
@@ -45,4 +45,4 @@ private:
     u32 m_CCTV_Hub = 0;         // +0x3C m_CCTV_Hub (an object reference)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

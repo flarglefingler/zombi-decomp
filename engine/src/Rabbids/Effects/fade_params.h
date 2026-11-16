@@ -7,7 +7,7 @@
 // 0x101FFEF0 over zeroed memory): a fade of the screen (and the world's sound) to or from black or
 // white, which the SFX manager runs (SFXManager::fade, 0x1028E960): Exec_StartFade's parameters,
 // rabbids::ActivatorEvent's m_Start_Fade / m_Stop_Fade. docs/formats/postprocess.md, Timed cross-fades.
-namespace rabbids {
+namespace Rabbids {
 
 struct FadeParams {
     i32 way = 0;        // m_Way (+0): 0 none, 1 from the colour (its block off), 2 to it (its block on)
@@ -22,4 +22,4 @@ struct FadeParams {
     }
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

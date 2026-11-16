@@ -8,7 +8,7 @@
 // PlayableActor's): unless its name hash is registered already, the class and how to create an
 // instance from an object's values (Abi/Reflection.h). T names itself with `kClassName` and is built
 // from a reflx::View (the instance's .reflx over the class's .rflxi).
-namespace rabbids {
+namespace Rabbids {
 
 template <class T>
 ai::Model* createInstance(const reflx::Resource* instance, const reflx::Resource* defaults) {
@@ -41,4 +41,4 @@ T* instanceOf(OBJ* object) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

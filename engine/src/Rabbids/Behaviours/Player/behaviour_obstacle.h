@@ -10,7 +10,7 @@
 // generic action (JumpOver 0xE8, ClimbOver 0xE9), whose magic box moves the player (the puppet's
 // root motion), with the obstacle's own collision and the head sphere off, the yaw input coming
 // back after 20 % of the action. docs/player.md, Vault and ladders.
-namespace rabbids {
+namespace Rabbids {
 
 class ObstacleLow;
 
@@ -33,4 +33,4 @@ private:
     f32 moveBlend_ = 0;              // +0x28: written, never read
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

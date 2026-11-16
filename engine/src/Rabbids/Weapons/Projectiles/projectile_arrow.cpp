@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 Projectile_Arrow::Projectile_Arrow(const reflx::View& values)
     : Projectile_Ray(values.base("rabbids::Projectile_Ray"), kClassName) {
@@ -84,4 +84,4 @@ void Projectile_Arrow::impactEnter() {
     end();  // vt+0x84, 0x1004BA10
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

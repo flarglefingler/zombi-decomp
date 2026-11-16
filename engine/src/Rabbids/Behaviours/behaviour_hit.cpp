@@ -11,7 +11,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourHit::init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, Gear::Vec3 pos, Gear::Vec3 dir,
                         i32 weaponType, EntityHandle sender) {
@@ -135,4 +135,4 @@ i32 BehaviourHit::update(f32, bool abort) {
     return r;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

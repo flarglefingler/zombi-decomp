@@ -5,7 +5,7 @@
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void AppInventory::itemRemove(i32 type) {
     // 0x101F94C0: a quest item off the quest items' application's list (0x102AAF70 -> 0x10210F00)
@@ -59,4 +59,4 @@ bool AppInventory::take(i32 type, i32 n) {
     return done;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

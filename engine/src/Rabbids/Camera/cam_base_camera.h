@@ -16,7 +16,7 @@
 // toward it, orthonormalised. The sniper application's camera (DRC_AppSniper_Camera) is one; the
 // player's (CAM_PlayableActorCamera) derives from it (through rabbids::CAM_CinematicCamera: [I] not
 // mirrored, docs/deviations.md T82). docs/player.md, Camera.
-namespace rabbids {
+namespace Rabbids {
 
 class PlayableActor;
 
@@ -98,4 +98,4 @@ protected:
     MathCurve* blendCurve_ = nullptr;  // +0x88
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

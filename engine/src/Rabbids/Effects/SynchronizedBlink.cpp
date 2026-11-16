@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // An object reference of the data: the object the level placed with that key, null once it's
@@ -129,4 +129,4 @@ void SynchronizedBlink::blinkUpdate(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -7,7 +7,7 @@
 #include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kNeck = 0x8023796D;
@@ -201,4 +201,4 @@ void BunnyPuppet::antiPenetration(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -21,7 +21,7 @@
 #include "Rabbids/Managers/score_manager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 MissionManager* g_instance = nullptr;  // DAT_1039602C
@@ -699,4 +699,4 @@ void MissionManager::reminderPlay() {
         dm->ownerPlay(object, 0, false, reminders_[size_t(i)].txdRank, 0, 2);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

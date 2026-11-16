@@ -15,7 +15,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 
 InteractiveCallback::InteractiveCallback(const reflx::View& values) : InteractiveCallback(values, kClassName) {}
@@ -266,4 +266,4 @@ void InteractiveCallback::promptShow(bool show) {
     hud->activeTextSet(true, text, icon);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

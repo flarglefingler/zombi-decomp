@@ -26,7 +26,7 @@
 #include "Rabbids/Library/StringStruct.h"
 #include "Rabbids/Effects/sfx_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 void note(const char* message) {
@@ -255,4 +255,4 @@ void GameFlow::deathUpdate(f32 dt) {
         post(0x14);  // back to the front end
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

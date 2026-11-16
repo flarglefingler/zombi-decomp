@@ -9,7 +9,7 @@
 // the first active player's actor while its object applies. Mission 10's labyrinth chill
 // (SND_Global20_Chill_Labyrinth) is the only one in the data; its script method switches it off.
 // docs/formats/sound.md.
-namespace rabbids {
+namespace Rabbids {
 
 class SND_DistancePlayer final : public ai::Model {
 public:
@@ -32,4 +32,4 @@ public:
     static constexpr u32 kGlobalParameterId = 0xAA;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

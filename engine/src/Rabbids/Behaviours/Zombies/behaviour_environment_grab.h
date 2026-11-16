@@ -3,7 +3,7 @@
 #include "Abi/Handles.h"
 #include "Rabbids/Behaviours/BehaviourManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 class Entity;
 
@@ -60,4 +60,4 @@ private:
     f32 fallDamage_ = 0.0f;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

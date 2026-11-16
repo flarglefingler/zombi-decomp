@@ -8,7 +8,7 @@
 // the wheel down), through the selection (0x100E6BE0) and its switch (0x100E6890); done once the
 // switch is over, or into the aim when it's wanted during the take-out. docs/gameplay/
 // inventory.md 4.2.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourWeaponSwitch final : public Behaviour {
 public:
@@ -29,4 +29,4 @@ private:
     i32 type_ = -1;          // +0x10
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

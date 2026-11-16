@@ -13,7 +13,7 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 const std::vector<Universe::MapLauncherEntry>& entries() {
@@ -114,4 +114,4 @@ void MainMenu::mapLauncherUpdate() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

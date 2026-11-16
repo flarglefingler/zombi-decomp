@@ -3,7 +3,7 @@
 #include "Rabbids/Managers/interest_manager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 InterestPoint::InterestPoint(const reflx::View& values) : Entity(values.base("rabbids::Entity"), kClassName) {
     // 0x10297050's fields
@@ -29,4 +29,4 @@ void InterestPoint::teardown() {
     if (InterestManager* manager = InterestManager::instance()) manager->remove(object, 0x1000);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -6,7 +6,7 @@
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void PlayableActor::shakeAdd(i32 action, i32 channel, f32 duration, bool unique) {
     // 0x100E31B0: duplicate channels refused; -2 takes item 0's action duration.
@@ -56,4 +56,4 @@ void PlayableActor::shakeUpdate() {
     if (camera_) camera_->shakeAction(shakes_.empty() ? 0 : shakes_.front().action);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

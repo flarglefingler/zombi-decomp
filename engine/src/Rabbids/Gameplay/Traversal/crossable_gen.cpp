@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -252,4 +252,4 @@ Crossable_Gen* Crossable_Gen::byClientId(u64 id) {
     return it == registry().end() ? nullptr : it->second;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

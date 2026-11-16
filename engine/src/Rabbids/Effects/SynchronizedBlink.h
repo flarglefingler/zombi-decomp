@@ -12,7 +12,7 @@
 // the same value, with a beep each time the value rises past 0.85. The doors' warning lights (the
 // Prepper doors' red lights while the scanner hacks them: their sequencers switch it on with
 // Exec_MdfActive). docs/gameplay/scanner.md 5.
-namespace rabbids {
+namespace Rabbids {
 
 class SynchronizedBlink final : public ai::Model {
 public:
@@ -68,4 +68,4 @@ private:
     bool above_ = false;            // +0xD8: the value at or above 0.85 (item 2 played on the way up)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

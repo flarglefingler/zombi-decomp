@@ -7,7 +7,7 @@
 
 struct MathCurve;
 
-namespace rabbids {
+namespace Rabbids {
 
 // The reflected 28-byte rumble descriptor passed to RumbleManager::queue (0x102BE6B0): +0 the
 // priority, +4 the mode, +8 the curve, (+0xC), +0x10 the force, +0x14 the duration, +0x18 the time
@@ -50,4 +50,4 @@ private:
     static void send(const Event& e);  // 0x102BE490 (mode 1) / 0x102BE560 (the others)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

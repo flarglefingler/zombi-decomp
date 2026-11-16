@@ -24,7 +24,7 @@
 // own interactions (rabbids::DoorBlocker), the zombies' damage and shakes, the save, the HUD's
 // loading icon and the bash's noise stimulus. The streaming and special gates' answers refuse, as the
 // data has none on an ordinary door (docs/gpe/doors.md 12, docs/deviations.md T27).
-namespace rabbids {
+namespace Rabbids {
 
 class Crossable_Gen;
 class DynLoading;
@@ -395,4 +395,4 @@ private:
     UnstickReport unstickReport_;  // (tools)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

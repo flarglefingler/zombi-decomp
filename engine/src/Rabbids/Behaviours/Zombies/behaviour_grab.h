@@ -13,7 +13,7 @@
 // (0x20000B; lethal 0x20000C, the jammer's 0x20001B), whose hit (the zombie's signal list 1001, or
 // its end) takes m_DamageFirstattack, or all the health when lethal; over a dead player the zombie
 // feeds (behaviour 0x3E, 0x20000F). docs/gameplay/zombies.md 4.4.
-namespace rabbids {
+namespace Rabbids {
 
 class Actor;
 class Entity;
@@ -58,4 +58,4 @@ private:
     bool prompt_ = false;          // +0x61: the struggle's prompt is up
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

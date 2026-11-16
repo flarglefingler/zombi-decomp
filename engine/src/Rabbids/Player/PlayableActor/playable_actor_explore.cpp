@@ -13,7 +13,7 @@
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr Gear::Vec3 kY{0, 1, 0}, kZ{0, 0, 1};  // DAT_1035C0DC / C0E8
@@ -295,4 +295,4 @@ f32 PlayableActor::calibrationFactor(MathCurve* curve, const Gear::Vec3& stick) 
 
 f32 PlayableActor::aimRotationCoef() const { return weaponInUse_ ? weaponInUse_->aimRotationCoef() : 1.0f; }
 
-}  // namespace rabbids
+}  // namespace Rabbids

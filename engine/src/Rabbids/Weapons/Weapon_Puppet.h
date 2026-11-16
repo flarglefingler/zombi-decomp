@@ -16,7 +16,7 @@
 // special reload (weapon_puppet_cartridges.cpp); not its component parts (charger, cosmetic), the
 // slave puppet or the alternate visual. Muzzle flashes, cartridge effects and idle effects
 // are mirrored too. docs/gameplay/melee.md 2.3, firearms.md 6.7, 10.4, throwables.md.
-namespace rabbids {
+namespace Rabbids {
 
 class Weapon_Puppet final : public Puppet {
 public:
@@ -172,4 +172,4 @@ private:
     bool rightShown_ = true;       // +0x380
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

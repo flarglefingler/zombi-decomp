@@ -3,7 +3,7 @@
 #include "Rabbids/UserInterface/Inventory/Inventory.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourWeaponCurrent::enter(bool) {
     // 0x100F69E0: each type that isn't −1 made current (0x1024A800(type, 1)); with its instance's
@@ -25,4 +25,4 @@ i32 BehaviourWeaponCurrent::update(f32, bool abort) {
     return abort ? kAborted : kRunning;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

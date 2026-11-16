@@ -77,7 +77,7 @@
 #include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -813,7 +813,7 @@ public:
         return n;
     }
 
-    void localSecondSet(i32 second) override { rabbids::localSecondSet(second); }
+    void localSecondSet(i32 second) override { Rabbids::localSecondSet(second); }
     void criticalRollForce(bool on) override { Weapon_Entity::criticalRollForced = on; }
 
     i32 flowStateGet() override {
@@ -1643,6 +1643,6 @@ Tools g_tools;
 
 }  // namespace
 
-}  // namespace rabbids
+}  // namespace Rabbids
 
-extern "C" __attribute__((visibility("default"))) RabbidsTools* rabbidsToolsGet() { return &rabbids::g_tools; }
+extern "C" __attribute__((visibility("default"))) RabbidsTools* rabbidsToolsGet() { return &Rabbids::g_tools; }

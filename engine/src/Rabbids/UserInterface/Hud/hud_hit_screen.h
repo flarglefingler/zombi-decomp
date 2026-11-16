@@ -7,7 +7,7 @@
 // The HUD's hit screen (its +0x48: 0x18 bytes, no vtable, constructor 0x1012C5F0 with
 // "hitScreen" and frame 2; no RTTI, so the name is ours): the clip of that _fireDPSId, which every update sends
 // its alpha, visibility and frame while its element is valid (0x1012C6D0).
-namespace rabbids {
+namespace Rabbids {
 
 class HudHitScreen {
 public:
@@ -39,4 +39,4 @@ private:
     u32 bits_ = 0;       // +0x14: 1 shown
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

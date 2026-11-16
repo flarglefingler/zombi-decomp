@@ -20,7 +20,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 bool melee(i32 t) { return t == 6 || t == 0x16 || t == 0x15; }
@@ -658,4 +658,4 @@ void AppInventory::emptyCount() {
         if (slots_[size_t(i)].type == -1) emptySlots_++;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

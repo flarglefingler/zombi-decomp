@@ -19,7 +19,7 @@
 // rabbids::SaveManager (hash 0x81459685, universe +0xA4). The shipped profile and rebirth
 // state are sparse reflected values; keep their node trees so fields not yet interpreted by a
 // mirrored class survive a save and load. The operations are served in the exe's counter order.
-namespace rabbids {
+namespace Rabbids {
 
 class SaveManager {
 public:
@@ -411,4 +411,4 @@ private:
     bool casual_ = false, survivorMode_ = false;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

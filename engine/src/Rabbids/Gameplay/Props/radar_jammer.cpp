@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 RadarJammer::RadarJammer(const reflx::View& values) : AI_Paffable(values, kClassName) {
     const Tuning t(values, kClassName);
@@ -52,4 +52,4 @@ void RadarJammer::onHit(const DamageInfo& paf) {
     g_AIFunctionTable->OBJ_DestroyRequest(object);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

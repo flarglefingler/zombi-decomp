@@ -10,7 +10,7 @@
 // hit's (0x10261D10). Its channels meet an interaction's (0x34: blocked 0x32 holds 0x10), so with
 // the same priority its start ends the interaction (a loot's kneel: the screen's close, the
 // callback's exit). docs/gameplay/melee.md 7.2, docs/gameplay/loot.md 4.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourPlayerHitThird final : public BehaviourPlayerHit {
 public:
@@ -20,4 +20,4 @@ public:
     void enter(bool resumed) override { hitEnter(resumed); }
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

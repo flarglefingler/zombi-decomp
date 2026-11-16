@@ -28,7 +28,7 @@ namespace physics {
 class Joint;
 }
 
-namespace rabbids {
+namespace Rabbids {
 
 class BunnyController;
 class BaseEnemy_Puppet;
@@ -815,4 +815,4 @@ private:
     //     constant 16.0 (written, never read), +0xEE8 the optional zombie object (never made)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

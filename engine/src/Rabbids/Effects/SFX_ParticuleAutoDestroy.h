@@ -12,7 +12,7 @@
 // kit's template (_kit_VFX_characters, _kit_VFX_weapons) the gamecode duplicates (the Puppet's
 // 0x102728D0, the SFX manager's 0x1028E430). It lists its object's particle systems at its start
 // and destroys the copy once they're all dead and its timers are out. docs/gameplay/gore.md 2.3.
-namespace rabbids {
+namespace Rabbids {
 
 class SFX_ParticuleAutoDestroy final : public ai::Model {
 public:
@@ -102,4 +102,4 @@ private:
     State state_ = kStopped;        // +0x100
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

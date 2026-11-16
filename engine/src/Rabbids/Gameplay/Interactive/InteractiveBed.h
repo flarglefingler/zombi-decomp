@@ -13,7 +13,7 @@
 // player's sleep (behaviour 0x4A, Rabbids/Behaviours/Player/behaviour_sleep.h), which switches the
 // bed's cinematic (m_CineToActivate) on, refills, snapshots and saves, with the resume state its
 // m_ResumeWogByMission picks.
-namespace rabbids {
+namespace Rabbids {
 
 class InteractiveBed final : public ai::Model {
 public:
@@ -61,4 +61,4 @@ private:
     bool on_ = true;                                  // +0x338 (the constructors' and the reset's 1)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

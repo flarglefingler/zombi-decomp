@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 GMatManager* g_instance = nullptr;
@@ -160,4 +160,4 @@ f32 GMatManager::audioStimulus(i32 gameMaterial, f32 speed, f32 maxSpeed) const 
     return 0.0f;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

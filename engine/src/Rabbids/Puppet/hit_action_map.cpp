@@ -1,6 +1,6 @@
 #include "Rabbids/Puppet/hit_action_map.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 HitActionMap& HitActionMap::get() {
     // 0x10273EF0: made on first use
@@ -17,4 +17,4 @@ bool HitActionMap::find(const HitKey& key, i32* generic) const {
     return true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

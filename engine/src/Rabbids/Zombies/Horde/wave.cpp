@@ -1,6 +1,6 @@
 #include "Rabbids/Zombies/Horde/wave.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 Wave::Wave(const reflx::View& v) : test(v.structField("m_Wave_TrigTest")), exec(v.structField("m_Wave_TrigExec")) {
     canBeRun = v.boolField("m_Wave_CanBeRun").value_or(false);
@@ -72,4 +72,4 @@ void Wave::count() {
     if (!canActivateNext && maxCount <= spawnedCount) canActivateNext = listed <= m_Wave_ThresholdBeforeNextWave;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

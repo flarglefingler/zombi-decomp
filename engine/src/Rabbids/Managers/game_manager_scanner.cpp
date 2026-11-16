@@ -4,7 +4,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/GameManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void GameManager::scannableAdd(OBJ* object) {
     // 0x10288A10: a handle on a live object, unless one of the list's (+0x4EC, +0x4F0) is on that
@@ -28,4 +28,4 @@ void GameManager::scannableMarkers() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

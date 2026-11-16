@@ -3,7 +3,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void CompassRose::init(Puppet* puppet) {
     // 0x1026CD30
@@ -55,4 +55,4 @@ Gear::Vec3 CompassRose::mbMove() const {
     return out;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

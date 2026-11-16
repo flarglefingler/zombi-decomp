@@ -17,7 +17,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // OBJ_MDFGet(object, 0x45, 0) and ai::EngineInterface vt+0x2C: the object's first AI instance
@@ -302,6 +302,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void AI_Spawner_Template::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void AI_Spawner_Template::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

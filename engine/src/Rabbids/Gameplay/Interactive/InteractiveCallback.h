@@ -15,7 +15,7 @@
 // delegates (+0x168 the test, +0x178 the last test, +0x188 the begin, +0x198 the activation,
 // +0x1A8 the end), the forced values a door writes, and the use that ends the interaction at once
 // (+0x160, behaviour 0x35). docs/player.md, Vault and ladders; Doors.
-namespace rabbids {
+namespace Rabbids {
 
 class InteractiveCallback : public InteractiveTemplate {
 public:
@@ -215,4 +215,4 @@ private:
     std::function<void(bool)> end_;               // +0x1A8
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -13,7 +13,7 @@
 // stop (0x1025E690: a continuous gun's loop stopped and an automatic's tail; the weapon's shot ended,
 // vt+0x158; aborted, the action stopped unless the release, 0x21, runs) and its vt+0x34 (0x1025E470: the actor's vt+0x1F8, whether the next shot may
 // follow). docs/gameplay/melee.md 3.3, docs/gameplay/firearms.md 3.3.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourShoot : public Behaviour {
 public:
@@ -46,4 +46,4 @@ protected:
     i32 clip_ = 0;            // +0x24: the clip at the enter
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

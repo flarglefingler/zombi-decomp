@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void Effect_Explosion::state7Enter() {
     // 0x1003FE70: glass breaks at impact; the burning liquid falls to the floor
@@ -116,4 +116,4 @@ void Effect_Explosion::state7Update(f32 dt) {
     waitElapsed_ += dt;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

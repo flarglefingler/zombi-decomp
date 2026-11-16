@@ -5,7 +5,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void Player::drcLevelSet(i32 level) {
     // 0x1019A820
@@ -21,4 +21,4 @@ void Player::drcLevelSet(i32 level) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

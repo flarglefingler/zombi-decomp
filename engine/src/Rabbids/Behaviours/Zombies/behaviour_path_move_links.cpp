@@ -13,7 +13,7 @@
 #include "Rabbids/Gameplay/Doors/Door.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -308,4 +308,4 @@ void BehaviourPathMove::netAdvance() {
     crossing_ = 0;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

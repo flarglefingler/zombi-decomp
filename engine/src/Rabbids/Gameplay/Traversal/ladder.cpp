@@ -10,7 +10,7 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 Ladder::Ladder(const reflx::View& values) : m_TrigLadderUnfold(values.structField("m_TrigLadderUnfold")) {
     // 0x10174AB0: the callbacks (0x1015D4B0) from their structs
@@ -182,4 +182,4 @@ void Ladder::unfold() {
         universe->saves().ladderWrite(object->saveKeyGet(), true);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

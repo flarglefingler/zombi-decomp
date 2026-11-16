@@ -7,7 +7,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Puppet/SoftCol.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourDecay::enter(bool) {
     // 0x10262B30: the first puppet's controller and zones stop applying. The
@@ -51,4 +51,4 @@ void BehaviourDecay::exit(bool) {
     owner_->decayEnd();
 }
 
-} // namespace rabbids
+} // namespace Rabbids

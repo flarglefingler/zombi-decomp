@@ -25,7 +25,7 @@
 #include "Rabbids/Library/StringStruct.h"
 #include "Rabbids/Weapons/weapon_stats.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -450,4 +450,4 @@ void AppInventory::itemInfoSend() {
     send(icon, titleText, formatStatistics(descriptionText, texts), 4, 0x4D);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

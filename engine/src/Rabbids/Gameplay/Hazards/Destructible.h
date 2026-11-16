@@ -11,7 +11,7 @@
 // The Entity-based destructibles (docs/gameplay/throwables.md 10). The class 0xE6D23CD1 the
 // melee's and the scanner's helper 0x1004EA90 asks for is rabbids::GPE_Raven (0x10182C70), not
 // one of these.
-namespace rabbids {
+namespace Rabbids {
 
 // rabbids::GPE_Destructible (hash 0x8F016E05, 0x1C8 bytes, registration 0x101401D0, constructor
 // 0x1013FC40, vtable 0x1032F580; base rabbids::Entity): its destruction's damage effect
@@ -172,4 +172,4 @@ private:
     SoundInstanceList destructionSounds_{{0}, 0};  // +0x7BC (untracked from the reset)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

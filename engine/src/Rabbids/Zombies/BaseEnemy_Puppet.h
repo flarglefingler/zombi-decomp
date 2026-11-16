@@ -21,7 +21,7 @@
 // draws, the obstacle avoidance's and the soft collision's), the sight steering after the DYN
 // (0x100D0200) and the speed category (0x100D01D0); the movement step is the class's
 // (rabbids::BunnyPuppet, docs/gameplay/zombies.md 6.4). docs/gameplay/zombies.md 7.1.
-namespace rabbids {
+namespace Rabbids {
 
 class BaseEnemy_Puppet : public Puppet {
 public:
@@ -188,4 +188,4 @@ protected:
     std::vector<const char*> effectHooks_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

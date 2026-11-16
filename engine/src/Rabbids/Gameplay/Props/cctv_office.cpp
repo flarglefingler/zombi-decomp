@@ -7,7 +7,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 CCTV_Office::CCTV_Office(const reflx::View& values)
     : m_UseCCTVCallback(values.structField("m_UseCCTVCallback")) {}  // 0x10183530
@@ -62,6 +62,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void CCTV_Office::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void CCTV_Office::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

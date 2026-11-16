@@ -12,7 +12,7 @@
 // (0x1025D300). The player's (the global *(0x1036DC98), filled by 0x1000CF80) and the zombies'
 // (DAT_10366930, filled by 0x10090620: Rabbids/Behaviours/Zombies/ZombieBehaviourTable.cpp). docs/player.md,
 // Behaviours; docs/gameplay/zombies.md 4.3.
-namespace rabbids {
+namespace Rabbids {
 
 struct BehaviourSlot {
     std::unique_ptr<Behaviour> (*factory)() = nullptr;  // null: not implemented here
@@ -50,4 +50,4 @@ const BehaviourTable& bunnyBehaviourTable();
 inline const BehaviourSlot* behaviourSlotGet(i32 id) { return playerBehaviourTable().slot(id); }
 inline std::unique_ptr<Behaviour> behaviourCreate(i32 id) { return playerBehaviourTable().create(id); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

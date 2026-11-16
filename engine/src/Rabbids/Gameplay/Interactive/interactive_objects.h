@@ -9,7 +9,7 @@
 // rabbids::InteractiveObjects (hash 0x66EAC631, registration 0x101603A0, vtable 0x10331B60):
 // the four reflected panels on generators, switches and mission placeholders. The selected panel's
 // prerequisites and execution triggers are evaluated by 0x1015FB10 / 0x1015FF90.
-namespace rabbids {
+namespace Rabbids {
 
 class InteractiveObjects final : public InteractiveTemplate {
 public:
@@ -73,4 +73,4 @@ private:
     mutable Gear::Vec3 point_{}, direction_{};
 };
 
-} // namespace rabbids
+} // namespace Rabbids

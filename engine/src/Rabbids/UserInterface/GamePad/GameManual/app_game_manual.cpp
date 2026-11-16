@@ -14,7 +14,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -75,7 +75,7 @@ APPGameManual::APPGameManual(const reflx::View& values) : DRCApplication(values)
 
 APPGameManual::~APPGameManual() = default;
 
-void APPGameManual::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void APPGameManual::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
 void APPGameManual::reset() {
     // 0x10235E00
@@ -139,4 +139,4 @@ void APPGameManual::restore(const Saved& saved) {
                 if (p.pageId == s.first && p.pageKey == s.second) p.acquired = true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -3,7 +3,7 @@
 #include "Rabbids/Entity/entity.h"
 #include "Rabbids/Triggers/trigger.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 struct DamageInfo;
 
@@ -44,4 +44,4 @@ private:
     Gear::Vec3 banking_, sight_, offset_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

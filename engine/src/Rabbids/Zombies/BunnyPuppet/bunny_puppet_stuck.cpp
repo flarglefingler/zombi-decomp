@@ -4,7 +4,7 @@
 #include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Puppet/generic_action_map.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // The global map `index` into +0x218 (0x10273CF0); made once (0x100D1490) as a copy of map 0
@@ -42,4 +42,4 @@ void BunnyPuppet::stuckMap3Set() {
     stuckMapSet(map, actions_.kit(), {0x260, 0x261, 0x262, 0x263, 0x264, 0x264, 0x265});
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

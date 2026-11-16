@@ -10,7 +10,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // The machine's states (0x100EC890)
@@ -310,4 +310,4 @@ void PlayerController::lockedUpdate(f32 dt) {
     actor_.rawLookSet(rawLook_);  // +0xC24 (0x100EE523)
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

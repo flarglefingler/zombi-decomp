@@ -17,7 +17,7 @@
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 bool AppMountedWeapon::cameraOriginBlocked() const {
     // 0x10209F30: a three-metre ray from camera 0; true for a hit other than the player's puppet.
@@ -160,4 +160,4 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         dispersionTime_ += dt * 2.0f;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

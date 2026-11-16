@@ -6,7 +6,7 @@
 #include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourHitReactionRagdoll::enter(bool resumed) {
     // 0x10261440
@@ -60,4 +60,4 @@ i32 BehaviourHitReactionRagdoll::update(f32 dt, bool abort) {
     return kDone;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

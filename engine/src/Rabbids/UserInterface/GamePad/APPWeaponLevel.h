@@ -11,7 +11,7 @@
 // (updateWeaponLevelEvent); and the HUD's weapon level notice (displayHUDWeaponLevelEvent), which the
 // player's HUD update asks for every frame (0x100E4220 -> 0x10210140) and which shows once its delay
 // is over, a level gained with its sound and loot log line. docs/gameplay/weapon_level.md.
-namespace rabbids {
+namespace Rabbids {
 
 class HudDrc;
 
@@ -69,4 +69,4 @@ private:
     f32 noticeDelay_ = 0;          // +0xF4
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

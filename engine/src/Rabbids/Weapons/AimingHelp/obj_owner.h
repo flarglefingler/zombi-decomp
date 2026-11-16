@@ -9,7 +9,7 @@
 // 0x1008EB10, the object's first instance of the class) lets a ray that hits such an object count as hitting
 // its owner. No shipped object carries one (tools/level_scripts.py --classes lists none), so the line of sight
 // always finds none; the class is registered so that an object that did would get its instance.
-namespace rabbids {
+namespace Rabbids {
 
 class ObjOwner final : public ai::Model {
 public:
@@ -24,4 +24,4 @@ private:
     u32 owner_ = 0;  // +0x30
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

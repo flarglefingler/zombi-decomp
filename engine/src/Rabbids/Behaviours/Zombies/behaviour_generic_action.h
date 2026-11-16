@@ -11,7 +11,7 @@
 // fields: +0x1C the duration, +0x20 the time left, +0x24 the mode (4: the idle's generic 0x10000 by
 // the puppet's speed category), +0x28 "until the generic action ends", +0x2C the command.
 // docs/gameplay/zombies.md 4.3.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourGenericAction : public BehaviourPlayAction {
 public:
@@ -43,4 +43,4 @@ protected:
     EntityCommand command_;  // +0x2C
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

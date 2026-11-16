@@ -8,7 +8,7 @@
 #include "Rabbids/Effects/fade_params.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // rabbids::ActivatorEvent (hash BE0C20C6, registration 0x1014EA50): the
 // gamecode owner of an engine class-13 EVE modifier. See flow/scripts.md.
@@ -89,4 +89,4 @@ private:
     const FadeParams* fadeRunning_ = nullptr;  // +0xF8
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

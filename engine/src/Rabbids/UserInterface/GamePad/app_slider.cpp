@@ -2,7 +2,7 @@
 
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 AppSlider::AppSlider(const reflx::View& values) : DRCApplication(values) {
     // 0x10206190 with the reflected fields (0x10206200). ([I] m_templates isn't read: the slides
@@ -13,4 +13,4 @@ AppSlider::AppSlider(const reflx::View& values) : DRCApplication(values) {
     m_TimeToWaitDisplayingZombie = t.f("m_TimeToWaitDisplayingZombie");
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

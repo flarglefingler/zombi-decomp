@@ -12,7 +12,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 OBJ* PlayableActor::itemDrop(i32 type, i32 count, i32 countMax) {
     // 0x100DEA90
@@ -142,4 +142,4 @@ void PlayableActor::itemLay(i32 type, Gear::Vec3 normal, OBJ* copy) {
     copy->posSet(&to);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

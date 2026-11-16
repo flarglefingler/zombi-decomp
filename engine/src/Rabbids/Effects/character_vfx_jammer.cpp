@@ -11,7 +11,7 @@
 #include "Rabbids/Effects/character_vfx.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kHips = i64(u64(0xDED10611u));
@@ -168,4 +168,4 @@ void CharacterVFX::deathShaderUpdate(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -12,7 +12,7 @@
 // outfit family's templates (MNG_Casual_Z_Template...: the map +0xC8 by m_MngId), 4 the zombies'
 // heads (MNG_Heads, +0xD8), 2 their accessories (MNG_HeadAccessories, +0xF0). docs/gameplay/
 // zombies.md 3.1, 7.7.
-namespace rabbids {
+namespace Rabbids {
 
 class EnumObjectManager final : public ai::Model {
 public:
@@ -62,4 +62,4 @@ private:
     std::vector<ObjectId> objects_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

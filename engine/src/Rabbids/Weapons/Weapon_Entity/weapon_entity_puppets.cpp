@@ -7,7 +7,7 @@
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 OBJ* Weapon_Entity::puppetOfContext(int kind) {
     // 0x10053960: the context's entry of the kind (1 the first, 2 the second); a template is copied
@@ -78,4 +78,4 @@ void Weapon_Entity::puppetsSetup() {
     if (main != oldMain && oldMain) main->stateFrom(*oldMain);  // vt+0xA0
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

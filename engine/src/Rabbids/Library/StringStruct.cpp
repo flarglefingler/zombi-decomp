@@ -3,7 +3,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 StringStruct::StringStruct(const reflx::View& values, const char* name) {
     // A struct field (or a one-element array of it, as the obstacle's texts are stored)
@@ -47,4 +47,4 @@ u32 StringStruct::user0() const {
     return g_TeXTs_DialogSDK_Interface->entryUser0Get(txt, txtRank, txdRank, subRank);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

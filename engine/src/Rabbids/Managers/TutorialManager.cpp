@@ -14,7 +14,7 @@
 #include "Rabbids/Library/StringStruct.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 TutorialManager* g_instance = nullptr;  // DAT_10396E60
@@ -226,6 +226,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void TutorialManager::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void TutorialManager::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

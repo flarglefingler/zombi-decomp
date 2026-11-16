@@ -14,7 +14,7 @@
 // (its vt+0x58); its stimuli emitted; with m_AutoDeleteByEffect, it deletes the projectile when it
 // goes (0x1003B810). The bullets' is rabbids::Effect_BulletImpact (effect_bullet_impact.h).
 // docs/gameplay/firearms.md 4.4.
-namespace rabbids {
+namespace Rabbids {
 
 class Entity;
 
@@ -93,4 +93,4 @@ protected:
     Gear::Vec3 offset_;                 // +0xD4
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

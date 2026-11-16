@@ -4,7 +4,7 @@
 #include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void HudDrc::scannerDisplay(bool shown, i32 progress, const std::string& name, const std::string& line1,
                             const std::string& line2, i32 icon, i32 level, i32 last) {
@@ -55,4 +55,4 @@ void HudDrc::scannerLight(i32 visible, i32 state) {
     g_FIRe_FIRe_Interface->eventCall(4, "setScannerLightEvent", 3, args);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

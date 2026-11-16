@@ -24,7 +24,7 @@
 // map items' objective (0x102E1280), the game manager's list
 // (0x102893A0), the scanner's (m_MustBeScannedToBePickable, the display's other callers), the bat's
 // reward variants (Ubisoft's services), the versus modes' use.
-namespace rabbids {
+namespace Rabbids {
 
 class PickableObject : public Entity {
 public:
@@ -131,4 +131,4 @@ private:
     Gear::Mat4 m_Pickable_Offset{};  // +0x458 m_Pickable_Offset (its translation +0x488)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

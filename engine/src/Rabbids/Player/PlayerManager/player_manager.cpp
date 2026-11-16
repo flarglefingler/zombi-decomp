@@ -25,7 +25,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -81,7 +81,7 @@ PlayerManager* g_instance = nullptr;
 
 }  // namespace
 
-void PlayerManager::methodsRegister() { rabbids::methodsRegister(kClassName, g_scrMethods); }
+void PlayerManager::methodsRegister() { Rabbids::methodsRegister(kClassName, g_scrMethods); }
 
 void Player::dnaSet(const reflx::View& source) {
     const reflx::Node* dna = source.rawNode();
@@ -1014,4 +1014,4 @@ i32 Player::weaponProgress(u32 category) const {
     return n;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

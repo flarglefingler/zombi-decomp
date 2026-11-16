@@ -11,7 +11,7 @@
 // manager at its init (0x102C8520: +0xE8). An outfit's skin-set variation (enum 0x38D01994) looks
 // its picked material set up here (0x102BD1F0 -> 0x102C84E0), and the set's materials become the
 // body's material picks (Shape_Manager 0x1027B110). docs/gameplay/zombies.md 7.7.
-namespace rabbids {
+namespace Rabbids {
 
 class EnumTextileSetManager final : public ai::Model {
 public:
@@ -38,4 +38,4 @@ private:
     std::vector<TextileSet> sets_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

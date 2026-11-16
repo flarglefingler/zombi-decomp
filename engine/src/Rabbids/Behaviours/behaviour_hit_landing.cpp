@@ -4,7 +4,7 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourHitLanding::configure(bool quiet, f32 damage, f32 impulse, Gear::Vec3 normal, Gear::Vec3 surfaceVelocity,
                                     f32 height) {
@@ -38,4 +38,4 @@ void BehaviourHitLanding::enter(bool resumed) {
             enemy->effects().splash(enemy->position(), normal_ * -1.0f, false);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

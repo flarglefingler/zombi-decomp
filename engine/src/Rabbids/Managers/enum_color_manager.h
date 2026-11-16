@@ -7,7 +7,7 @@
 
 // MNG_Color_Definition.reflx: skin and garment colours. The DLL's 0x102C60A0 looks up
 // m_ColorsList by m_Id and returns m_Color, or 0x7F000000 when absent.
-namespace rabbids {
+namespace Rabbids {
 class EnumColorManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::EnumColorManager";
@@ -23,4 +23,4 @@ private:
 
     std::vector<Entry> colors_;
 };
-}  // namespace rabbids
+}  // namespace Rabbids

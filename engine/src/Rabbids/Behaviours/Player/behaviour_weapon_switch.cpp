@@ -5,7 +5,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kTakeOut = 0x1E;
@@ -58,4 +58,4 @@ i32 BehaviourWeaponSwitch::stop(i32 reason) {
     return reason;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

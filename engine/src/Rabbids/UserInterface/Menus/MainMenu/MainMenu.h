@@ -8,7 +8,7 @@
 #include "Gear/Core/Types.h"
 #include "Rabbids/Library/StateMachine.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // GF+0xCC (0x258 bytes, constructed by 0x1019B040 -> 0x101A16C0): the PC menus. Its machine (+4,
 // context +0x1C) runs the front end's pages and the in-game pause list on the shipped HUD_MENU
@@ -270,4 +270,4 @@ private:
     i32 creditsFinished_ = 0;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

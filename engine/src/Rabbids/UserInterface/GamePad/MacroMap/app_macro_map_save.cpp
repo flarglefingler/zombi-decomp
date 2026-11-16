@@ -3,7 +3,7 @@
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/Flow/macromap_state.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void APPMacroMap::stateRecord(MacromapState& out) const {
     // 0x10214E90: each array 20 entries (10 for the links and the names), 1 or 0
@@ -76,4 +76,4 @@ void APPMacroMap::stateRestore(const MacromapState& in) {
     linkNotice_ = kLinks;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

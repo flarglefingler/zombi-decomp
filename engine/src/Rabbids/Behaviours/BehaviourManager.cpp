@@ -5,7 +5,7 @@
 
 #include "Rabbids/Behaviours/BehaviourTable.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // Each pass walks its list with 0x1025E120: the next node read after the call, the node unlinked
@@ -281,4 +281,4 @@ std::string BehaviourManager::text() const {
     return s;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

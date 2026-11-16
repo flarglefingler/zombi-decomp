@@ -9,7 +9,7 @@
 // they act when the game flow's session set-up (state 0xC: GF+0x84 bit 2) is on, which the world's
 // reinit at the end of loading (WOR_Reinit, 0x1019DA00) brings: their reset (vt+0x10) and init
 // (vt+0x14) run again then.
-namespace rabbids {
+namespace Rabbids {
 
 // rabbids::MapOverwriter (hash 0xEA440FDF, 0x4F8 bytes; registration 0x10244230, constructor
 // 0x10242D70, vtable 0x10343F38): the map's id, type and priority, the level manager's spawns, the
@@ -86,4 +86,4 @@ private:
     u32 playerStart_ = 0;  // +0x24
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -10,7 +10,7 @@
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kPointBusy = 0x20000000;  // a spawn point's custom bit that passes it over
@@ -146,4 +146,4 @@ bool EnemyInWave::spawn(OBJ* model, OBJ* point, f32 radius, i32 count) {
     return true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

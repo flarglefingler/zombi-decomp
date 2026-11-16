@@ -12,7 +12,7 @@
 #include "Rabbids/UserInterface/Hud/string_format.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // [I] The game flags (DAT_10379E8C +0x10CC -> +0x84) the HUD reads are taken as clear, there's no
@@ -410,4 +410,4 @@ i32 Hud::icon(i32 type, i32 action, i32 press) {
     return 0;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

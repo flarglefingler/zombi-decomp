@@ -9,7 +9,7 @@
 // made radial and its weapon type 0x12F, half the time (m_DamageExplosion_BurningProbability) the
 // zombie set on fire, then the hit's enter, whose explosion branch throws the zombie (kills it) or
 // pushes it, and cuts its limbs. docs/gameplay/zombie_types.md 6.4; docs/gameplay/gore.md 5.2.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourHitExplosion final : public BehaviourHitReaction {
 public:
@@ -23,4 +23,4 @@ public:
     void enter(bool resumed) override;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -8,7 +8,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kSignalWalk = 6005;
@@ -215,4 +215,4 @@ void BehaviourObstacle::exit(bool aborted) {
     if (p) p->softColGet()->excludedSet(0, 6);  // vt+0xE0 -> 0x100130C0
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

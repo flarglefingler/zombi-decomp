@@ -17,7 +17,7 @@
 #include "Rabbids/Library/StringStruct.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -455,4 +455,4 @@ void APPWorkbench::popupInput() {
     if (ai.IO_KeyboardKeyJustPressed(0x1B) != 0) popupNo();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

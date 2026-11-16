@@ -11,7 +11,7 @@
 // input may carry the body forward once it is within about 75 degrees of the way round. It ends
 // when the turn reaches pi; a pad's look stick pushed sideways lets the last step carry on past
 // it. docs/player.md, The U-turn.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourUTurn final : public Behaviour {
 public:
@@ -40,4 +40,4 @@ private:
     f32 direction_ = -1;   // +0x1C: +1 when the pad's last turn was left (+0xC14 > 0), else -1
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

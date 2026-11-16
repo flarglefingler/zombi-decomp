@@ -2,7 +2,7 @@
 
 #include "Rabbids/Managers/GameManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 ProhibitedPlayerZombie::~ProhibitedPlayerZombie() {
     // 0x1018D810: with a game manager, the object taken out of its list
@@ -14,4 +14,4 @@ void ProhibitedPlayerZombie::init() {
     if (GameManager* game = GameManager::instance()) game->prohibitedZoneAdd(object);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

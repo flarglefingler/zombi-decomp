@@ -13,7 +13,7 @@
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -172,4 +172,4 @@ void MissionRecap::listUpdate(f32 dt) {
     rebuilt_ = false;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

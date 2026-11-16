@@ -2,7 +2,7 @@
 
 #include "Rabbids/Save/SaveManager/save_manager.h"
 
-namespace rabbids::save_detail {
+namespace Rabbids::save_detail {
 
 using reflx::Node;
 
@@ -48,4 +48,4 @@ Node flagNode(const char* className, u32 key, const char* name, bool value);
 void rebirthTorchesFill(Node& state);
 void note(const char* message);
 
-}  // namespace rabbids::save_detail
+}  // namespace Rabbids::save_detail

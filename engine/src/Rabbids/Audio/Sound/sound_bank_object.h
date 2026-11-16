@@ -7,7 +7,7 @@
 // survivor's sound bank object (PC_SoundBank_Male_01.obj ... in the kit worlds
 // _kit_PC_SoundBank_*), whose sound kits (Pc_SoundBank_Commun.skm, ID 0: PC_Gen_Sfx.snk and
 // PC_Weapon.snk; PC_SoundBank_<voice>.skm, ID 1) become the first-person puppet's (0x102BC930).
-namespace rabbids {
+namespace Rabbids {
 
 class SoundBankObject final : public ai::Model {
 public:
@@ -19,4 +19,4 @@ public:
     void init() override;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

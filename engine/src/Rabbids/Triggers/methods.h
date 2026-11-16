@@ -11,7 +11,7 @@
 // class registrator right after their class (vt+0x28 with a static record {name, hash(name), 0,
 // function}: sharedLib::TriggerExec's 0x10027890), and what their bodies share: the parameters' view
 // and the object references they name.
-namespace rabbids {
+namespace Rabbids {
 
 // The records registered for the class (their hashes filled in first): the registrator keeps
 // pointers to them, so they're static. [I] Only the methods the gamecode mirrors are registered: a
@@ -45,4 +45,4 @@ OBJ* paramObject(const reflx::View& v, const char* name);
 // An array of object keys' objects (m_objects): every element, null for one the world doesn't have
 std::vector<OBJ*> paramObjects(const reflx::View& v, const char* name);
 
-}  // namespace rabbids
+}  // namespace Rabbids

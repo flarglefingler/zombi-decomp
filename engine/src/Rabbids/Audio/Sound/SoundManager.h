@@ -12,7 +12,7 @@
 // of the loaded level, which their rabbids::SoundAreaForManager registers (+0x74), and what the
 // game's sound reads from them every frame (the global parameters 0 and 16). The doors search its
 // fields for their bind (docs/gpe/doors.md 9.2).
-namespace rabbids {
+namespace Rabbids {
 
 class SoundManager final : public ai::Model {
 public:
@@ -110,4 +110,4 @@ private:
     i32 lastMaterial_ = -1;               // +0x240 (the constructor's -1)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

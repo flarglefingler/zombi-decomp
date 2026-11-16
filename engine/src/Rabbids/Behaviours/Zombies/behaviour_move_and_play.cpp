@@ -3,7 +3,7 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourMoveAndPlay::configure(const EntityCommand& command, i32 speedCategory, i32 generic, i32 soundItem,
                                      Gear::Vec3 sight) {
@@ -79,4 +79,4 @@ void BehaviourMoveAndPlay::exit(bool aborted) {
         if (BaseEnemy_Puppet* p = puppet()) p->stopGenericAction(generic_);  // 0x1025BFE0
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

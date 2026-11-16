@@ -11,7 +11,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr Gear::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
@@ -283,4 +283,4 @@ void Projectile_SentFromHand::projectileIsPaffed(ai::Model* instance, const Dama
     if (auto* p = dynamic_cast<Projectile_SentFromHand*>(instance)) p->machine_.post(7);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

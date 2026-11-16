@@ -3,7 +3,7 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 Puppet* BehaviourPlayAction::puppet() const { return owner_ ? owner_->puppet() : nullptr; }
 
@@ -58,4 +58,4 @@ i32 BehaviourPlayAction::update(f32, bool abort) {
     return kRunning;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

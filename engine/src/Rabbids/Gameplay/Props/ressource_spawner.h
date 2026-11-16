@@ -12,7 +12,7 @@
 // type's pickup onto itself (one at most). The loot containers derive from it
 // (Gameplay/Loot/ai_interactive_object_callback.h) but don't register (their init is their own): a
 // container with a hub is only emptied at its reset.
-namespace rabbids {
+namespace Rabbids {
 
 class HUB_CCTV;
 
@@ -70,4 +70,4 @@ protected:
     i32 flag54_ = 0;              // +0x54
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

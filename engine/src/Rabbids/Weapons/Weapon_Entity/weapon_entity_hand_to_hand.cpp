@@ -12,7 +12,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kVisual = 3, kZone = 0x13;
@@ -215,4 +215,4 @@ bool Weapon_Entity_HandToHand::pafSend(const WeaponPafRecord& record) {
     return true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

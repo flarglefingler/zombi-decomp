@@ -13,7 +13,7 @@
 
 #pragma clang fp contract(off)
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -143,4 +143,4 @@ void CAM_PlayableActorCamera::lagApply(Gear::Mat4& m, HumanPuppet& p, f32 dt) {
     rotateLocalX(m, lag_[1]);  // 0x10024A40
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

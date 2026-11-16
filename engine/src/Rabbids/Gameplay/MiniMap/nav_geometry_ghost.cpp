@@ -6,7 +6,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 NavGeometryGhost::NavGeometryGhost(const reflx::View& values) {
     // 0x1010C090 with the reflected fields (0x1010C0D0)
@@ -32,4 +32,4 @@ void NavGeometryGhost::start() {
         if (ScannerPickable* p = instanceOf<ScannerPickable>(h)) p->relatedMiniMapAdd(object);  // 0x101E0380
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

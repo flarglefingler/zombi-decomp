@@ -8,7 +8,7 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // 0x10298660: the speaker's type by the line's output (0x10301720's comparisons, in its order); one it
@@ -88,4 +88,4 @@ void DialogManager::radioEnd() {
         g_slib_ai->play(end, 3, kit);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

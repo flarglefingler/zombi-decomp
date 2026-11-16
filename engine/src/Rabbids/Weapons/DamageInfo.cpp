@@ -5,7 +5,7 @@
 #include "Rabbids/Entity/entity.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -122,4 +122,4 @@ std::vector<DamageInfo> pafsTake() {
     return s;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -16,7 +16,7 @@
 // the damage records (m_Materials: a surface that hurts the actor standing on it, 0x102A8EB0) and
 // the main character's audio stimuli (m_AudioStimulusData: the noise a surface makes by the speed,
 // 0x102A8F70; docs/gameplay/zombies.md 5.10).
-namespace rabbids {
+namespace Rabbids {
 
 class GMatManager final : public ai::Model {
 public:
@@ -86,4 +86,4 @@ private:
     std::vector<AudioStimulus> m_AudioStimulusData;   // +0x108: m_AudioStimulusData
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -5,7 +5,7 @@
 #include "Gear/Math/Math.h"
 
 // The vector helpers the gamecode's controller uses, with their exact conventions.
-namespace rabbids {
+namespace Rabbids {
 
 // The signed angle from a to b (rad): acos of the normalised dot, negative when axis·(a×b) < 0,
 // so counter-clockwise about the axis is positive. A zero vector gives π/2. MTH_VecAngle (ABI
@@ -192,4 +192,4 @@ inline bool segmentCross2D(Gear::Vec2* out, Gear::Vec2 p1, Gear::Vec2 p2, Gear::
     return true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

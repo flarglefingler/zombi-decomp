@@ -11,7 +11,7 @@
 // 11 s) she's back at a point at least 2 m from the player and off his view (any point when none
 // is), facing him, with her look and a flash. While it runs the paf receiver skips her (no damage).
 // docs/gameplay/zombie_types.md 8.2.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourJammerTeleport final : public Behaviour {
 public:
@@ -47,4 +47,4 @@ private:
     OBJRef* target_ = nullptr;  // +0x10
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -10,7 +10,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -130,4 +130,4 @@ void BehaviourSpit::launch(Entity& target) {
     launched_ = true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

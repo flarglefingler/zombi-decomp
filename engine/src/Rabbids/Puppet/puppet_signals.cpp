@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kSounds = 2000;     // the sound signals
@@ -181,4 +181,4 @@ void Puppet::signalSoundsForget() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

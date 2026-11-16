@@ -1,6 +1,6 @@
 #pragma once
 
-namespace rabbids {
+namespace Rabbids {
 
 class Puppet;
 class PlayerManager;
@@ -32,4 +32,4 @@ bool cheatFly();
 // 0x100F1A90 / 0x10102830 (through it) test
 bool cheatFlyHeld(const PlayerManager* controller);
 
-}  // namespace rabbids
+}  // namespace Rabbids

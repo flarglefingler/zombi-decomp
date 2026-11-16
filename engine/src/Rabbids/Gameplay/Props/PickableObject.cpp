@@ -14,7 +14,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // m_TextFull's default (0x101697F0, when its rank is −1): InteractiveText.obj's entry 0x24
@@ -287,4 +287,4 @@ void PickableObject::offsetApply() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -10,7 +10,7 @@
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -369,4 +369,4 @@ void PlayerManager::mouseRecentre() const {
     g_io_Interface->cursorCentre();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

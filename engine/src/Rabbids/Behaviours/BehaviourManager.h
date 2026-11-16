@@ -12,7 +12,7 @@
 // (+0x14) and ended (+0x1C). A start schedules a record and decides at once what it displaces
 // (0x1025D770 / 0x1025D880); the manager's update (0x1025DE30, after the controller each frame)
 // carries it out in four passes. docs/player.md, Behaviours.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourHandle;
 
@@ -146,4 +146,4 @@ private:
     List ended_;        // +0x1C
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

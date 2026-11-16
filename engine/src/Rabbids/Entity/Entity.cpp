@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 Entity::Entity(const reflx::View& values, const char*) {
     // 0x1025AEA0 (m_circleSelectionScale and m_NetPosition aren't read by what's mirrored)
@@ -335,4 +335,4 @@ void Entity::puppetRelease() {
     puppet_ = nullptr;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -9,7 +9,7 @@
 // animation's hit window is live (the puppet's signal list 1001, +0x144) a connected punch sends its
 // damage once to the target's first-person puppet (0x10010780: type 0x1008001, the zombie's sight,
 // the damage, the zombie's position); it ends with the generic action. docs/gameplay/zombies.md 4.4.
-namespace rabbids {
+namespace Rabbids {
 
 class Entity;
 
@@ -47,4 +47,4 @@ private:
     bool touching_ = false;        // +0x7E
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

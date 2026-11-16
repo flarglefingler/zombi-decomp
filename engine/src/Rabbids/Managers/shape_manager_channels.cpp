@@ -7,7 +7,7 @@
 #include "Rabbids/Managers/Shape_Manager.h"
 #include "Rabbids/Managers/WeatherManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kTable = 7, kVisual = 3;
@@ -190,4 +190,4 @@ bool Shape_Manager::channelOn(i32 channel) const {
     return it != channels_.end() && it->second.on;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

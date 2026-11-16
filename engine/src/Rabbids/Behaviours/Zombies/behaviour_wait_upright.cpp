@@ -3,7 +3,7 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourWaitUpright::enter(bool resumed) {
     // 0x10263520: the enemy puppet (vt+0xA4); the idle's generic (0x10000) becomes 0, then the
@@ -22,4 +22,4 @@ void BehaviourWaitUpright::enter(bool resumed) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -18,7 +18,7 @@
 // 0x102DE340, size 0x11F0): the key bindings and the player's model objects. It makes the player
 // (0x102D93A0's chain: the actor PC_Actor.obj, the camera CineCAM_mesh.obj, the first-person
 // puppet) and places it; the controller reads the input through its bindings. docs/player.md.
-namespace rabbids {
+namespace Rabbids {
 
 class HumanPuppet;
 class HumanPuppetFPS;
@@ -986,4 +986,4 @@ private:
 // unless `force`, only while the game's display is the active window. False for a slot past the table
 bool slotKeyJustPressed(i32 slot, bool force);
 
-}  // namespace rabbids
+}  // namespace Rabbids

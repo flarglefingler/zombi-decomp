@@ -19,7 +19,7 @@
 // application and runs the present applications' updates every frame, and the inventory's enter
 // and exit events (+0x6E0), the jamming (drc_manager_jamming.cpp). The GamePad's touch, its carousel
 // and its call buttons and the FIRe elements are mirrored (drc_manager_carousel.cpp); the touch's pulls and swipes aren't.
-namespace rabbids {
+namespace Rabbids {
 
 class AI_InteractiveObjectCallback;
 class HudDrc;
@@ -607,4 +607,4 @@ private:
     u32 jamMask_ = 0;                           // +0x670
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

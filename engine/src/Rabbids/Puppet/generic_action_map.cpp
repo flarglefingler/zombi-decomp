@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 GenericActionMap& GenericActionMap::get(int index) {
     static std::array<GenericActionMap, 11> maps;
@@ -83,4 +83,4 @@ i32 GenericActionMap::lookup(u32 generic, i32 category, const std::vector<i32>& 
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

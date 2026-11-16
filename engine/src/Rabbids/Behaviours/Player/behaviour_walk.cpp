@@ -5,7 +5,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourWalk::enter(bool) {
     // 0x100F7DF0: the first-move foley armed
@@ -59,4 +59,4 @@ void BehaviourWalk::exit(bool) {
     if (breath_.item != -1) soundListStop(breath_);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -16,7 +16,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -384,4 +384,4 @@ std::vector<APPWorkbench::KitLine> APPWorkbench::kits() const {
     return out;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

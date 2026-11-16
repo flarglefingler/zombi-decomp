@@ -7,7 +7,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 bool GPE_Raven::pickup() {
     // 0x10181440: rat 212, pigeon 213, raven 211. The callback's user owns the inventory.
@@ -40,4 +40,4 @@ bool GPE_Raven::pickup() {
     return false;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

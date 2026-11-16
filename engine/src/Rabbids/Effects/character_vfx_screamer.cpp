@@ -6,7 +6,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Effects/character_vfx.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kSpine2 = 0x1630ABF4;
@@ -36,4 +36,4 @@ void CharacterVFX::screamBurstStop() {
     screamBurstFx_ = nullptr;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

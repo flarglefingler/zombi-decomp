@@ -8,7 +8,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kSignalNoCrouch = 6009;  // 0x1779: an action with this signal list keeps the body up
@@ -204,4 +204,4 @@ void HumanPuppetFPS::crouchClock(f32 dt, Gear::Vec3& armsOffset) {
     crouchT_ = crouchT_ + dt;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

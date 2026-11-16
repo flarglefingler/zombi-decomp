@@ -17,7 +17,7 @@
 // (pitch), pushes the steering into the object's DYN and runs the first-person IK that places the
 // camera bone CamProp1 in the object's skeleton. docs/player.md: Objects and frame order,
 // Movement, Camera, Collision shape.
-namespace rabbids {
+namespace Rabbids {
 
 class GenericActionMap;
 class PlayableActor;
@@ -429,4 +429,4 @@ private:
     bool jumped_ = false;  // +0x6D4: set by vt+0x17C, cleared by vt+0x180 in the air
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -12,7 +12,7 @@
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // The puppet's actions (+0x47C): begin, right, left, end; the expert's
@@ -143,4 +143,4 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
     if ((puppetAction_ == kEnd || puppetAction_ == kEndExpert) && puppetActionPlayed(puppetAction_)) machine_.post(9);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -24,7 +24,7 @@
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Effects/sfx_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 LoadingManager* loadingManager() {
@@ -480,4 +480,4 @@ void GameFlow::frontEndLoadExit() {
     firePlayersOff();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

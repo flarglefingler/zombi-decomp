@@ -19,7 +19,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -402,4 +402,4 @@ bool AppInventory::fits(i32 type, i32 count) const {
     return full();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

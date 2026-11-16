@@ -6,7 +6,7 @@
 
 // The HUD's crosshairs (no RTTI, so the name is ours): the HUD (Rabbids/UserInterface/Hud/Hud.h) holds six, +0x30...+0x44, of
 // which +0xC is the current one (the others hidden every update). docs/formats/fire.md 7.
-namespace rabbids {
+namespace Rabbids {
 
 // The crosshairs' base (0xC bytes, vtable 0x1032CC38: +4 0, +8 FIRe's player): every method does
 // nothing (the HUD's +0x40, an empty slot)
@@ -96,4 +96,4 @@ private:
     f32 subScaleX_ = 1, subScaleY_ = 1;  // +0x44, +0x48
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

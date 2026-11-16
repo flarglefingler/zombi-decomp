@@ -3,7 +3,7 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourFall::enter(bool) {
     // 0x10091670: category drives the airborne action; do not call PlayAction::enter.
@@ -31,4 +31,4 @@ i32 BehaviourFall::update(f32, bool abort) {
     return abort ? kAborted : kRunning;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

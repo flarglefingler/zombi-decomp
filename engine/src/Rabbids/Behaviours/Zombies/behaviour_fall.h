@@ -2,7 +2,7 @@
 
 #include "Rabbids/Behaviours/behaviour_action.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // Vtable 0x103244E0; factory 0x10090E80 (zombie behaviour 0x15).
 class BehaviourFall : public BehaviourAction {
@@ -13,4 +13,4 @@ public:
     i32 update(f32 dt, bool abort) override;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

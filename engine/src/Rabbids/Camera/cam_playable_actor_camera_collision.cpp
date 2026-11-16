@@ -17,7 +17,7 @@
 
 #pragma clang fp contract(off)
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -158,4 +158,4 @@ void CAM_PlayableActorCamera::viewAfter(Gear::Mat4& m, f32) {
     physics.sphereSweepRelease(sweep);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

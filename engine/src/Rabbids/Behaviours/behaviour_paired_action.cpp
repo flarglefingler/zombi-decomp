@@ -11,7 +11,7 @@
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -322,4 +322,4 @@ Gear::Mat4 BehaviourPairedAction::placement(Gear::Mat4& before) {
     return mulRows(b, t);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

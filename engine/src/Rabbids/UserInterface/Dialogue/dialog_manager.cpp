@@ -12,7 +12,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 DialogManager* g_instance = nullptr;  // DAT_1038EAFC
@@ -273,6 +273,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void DialogManager::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void DialogManager::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

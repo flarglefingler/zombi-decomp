@@ -15,7 +15,7 @@
 // (missionItem_<n>, AddMissionRecapItemEvent), the selected one's name, description and objectives
 // (updateMissionDescriptionEvent, updateRecapObjectiveDescriptionEvent) in a description that
 // scrolls with the right stick or its scrollbar; W / S and the touch select. docs/gameplay/mission_recap.md.
-namespace rabbids {
+namespace Rabbids {
 
 class HudElement;
 
@@ -95,4 +95,4 @@ private:
     i32 field18C_ = 0;                          // +0x18C (the readiness's and the reset's 0)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kJumpOver = 0x1000004, kClimbOver = 0x1000005, kClimbOverZde = 0x100001D;
@@ -144,4 +144,4 @@ void ObstacleLow::promptShow(bool show) {
     promptToHud(*this, show, text);  // with its icon
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

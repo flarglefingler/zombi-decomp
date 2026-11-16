@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/EnemyManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kWhite = 0xFFFFFFFF;
@@ -355,4 +355,4 @@ void DebugMenu::draw() const {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

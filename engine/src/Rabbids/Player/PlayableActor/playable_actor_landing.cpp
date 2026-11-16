@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr Gear::Vec3 kDown{-0.0f, -0.0f, -1.0f};  // DAT_1035C0E8 with its signs flipped
@@ -75,4 +75,4 @@ void PlayableActor::landing(f32 dt) {
     landingMaterial_ = m;  // +0xC5C
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

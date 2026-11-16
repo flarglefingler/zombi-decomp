@@ -3,7 +3,7 @@
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 i32 BehaviourStandStill::update(f32, bool abort) {
     // 0x10104110: go to the actor's own position (within 1e-4, arriving at 0; 0x1025A460), the
@@ -28,4 +28,4 @@ i32 BehaviourStandStill::update(f32, bool abort) {
     return abort ? kAborted : kRunning;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

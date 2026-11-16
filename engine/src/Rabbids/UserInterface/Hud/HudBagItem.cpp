@@ -5,7 +5,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 HudBagItem::HudBagItem(const std::string& dpsId, const std::string& content, const std::string& count,
                        const std::string& max, const std::string& selection, u32 player)
@@ -384,4 +384,4 @@ bool HudBagItem::zoneReleased() const {
     return zone_ < 0x80 && zoneController_ && zoneController_->zoneReleased(zone_);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

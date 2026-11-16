@@ -5,7 +5,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -47,7 +47,7 @@ MiniMap_Danger::~MiniMap_Danger() {
     if (PlayerManager* pm = PlayerManager::instance()) pm->minimapDangerRemove(object);
 }
 
-void MiniMap_Danger::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void MiniMap_Danger::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
 void MiniMap_Danger::reset() {
     // 0x101F0C60
@@ -86,4 +86,4 @@ bool MiniMap_Danger::radiusFromCurve(MathCurve* curve) {
     return true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -12,7 +12,7 @@
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -306,4 +306,4 @@ void ScannerPickable::classify() {
     classified_ = true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

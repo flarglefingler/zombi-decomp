@@ -22,7 +22,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void Door::saveRecord() {
     // 0x101BFB20 -> 0x10156B20: state, one release bit per blocker, digicode number.
@@ -1077,4 +1077,4 @@ void Door::bodiesSet(bool body0, bool body1) {
     if (1 < n) e->bodyGet(1)->collisionSet(body1);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -8,7 +8,7 @@
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 bool GameFlow::debugMenuOpen() {
     if (!currentIs(kPlay) && !currentIs(kPause)) return false;
@@ -64,4 +64,4 @@ void GameFlow::debugRestart() {
     g_AIFunctionTable->WOR_Reinit();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -1,6 +1,6 @@
 #include "Rabbids/Camera/cam_mode_params.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 CamModeParams camModeParamsCustom(OBJ* object, i32 actionSet, const Gear::Mat4& matrix, f32 firstToThird,
                                   f32 thirdToFirst, f32 focal, bool flag2C, bool flag2D, bool collide) {
@@ -30,4 +30,4 @@ CamModeParams camModeParamsCustom(OBJ* object, i32 actionSet, const Gear::Mat4& 
     return q;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

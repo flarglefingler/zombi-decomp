@@ -13,7 +13,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -325,4 +325,4 @@ void BehaviourCommode::exit(bool aborted) {
     if (p) p->softColGet()->excludedSet(0, 6);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

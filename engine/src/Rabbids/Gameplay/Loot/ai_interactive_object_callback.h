@@ -16,7 +16,7 @@
 // its items (m_itemsToLoot, drawn at its reset), an enter callback whose use opens it (its animated
 // parts, its sounds) and hands it to the GamePad's inventory for the looting (the DRC manager's
 // 0x102AC8C0), and an exit callback whose use closes it. docs/gameplay/loot.md.
-namespace rabbids {
+namespace Rabbids {
 
 struct Player;
 
@@ -260,4 +260,4 @@ private:
     SoundInstanceList searchSound_;           // +0x60C
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

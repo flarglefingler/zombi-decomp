@@ -20,7 +20,7 @@
 #include "Rabbids/Library/StringStruct.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 AppMountedWeapon::AppMountedWeapon(const reflx::View& values) : DRCApplication(values) {
     // 0x10209930 / 0x1020D930: the reflection fields, including the four C_Player constants.
@@ -186,4 +186,4 @@ void AppMountedWeapon::exitRequest() {
     soundListStop(weapon_->firingSound_);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

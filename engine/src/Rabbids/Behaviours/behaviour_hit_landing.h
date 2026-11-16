@@ -2,7 +2,7 @@
 
 #include "Rabbids/Behaviours/behaviour_hit.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // Vtable 0x10324478; factory 0x10090CE0 (zombie behaviour 0xE).
 class BehaviourHitLanding : public BehaviourHit {
@@ -17,4 +17,4 @@ private:
     bool quiet_ = false;                          // +0xB0
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

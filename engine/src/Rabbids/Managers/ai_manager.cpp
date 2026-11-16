@@ -16,7 +16,7 @@
 #include "Rabbids/Audio/Sound/SoundManager.h"
 #include "Rabbids/Effects/sfx_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 AIManager* g_aiManager = nullptr;  // DAT_1038D7B4
@@ -69,4 +69,4 @@ void AIManager::update(f32 dt) {
     PadRumble::update(dt);               // +0x90, 0x102BE720 (T64 (3): it ran from the player's input before)
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

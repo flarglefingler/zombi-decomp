@@ -11,7 +11,7 @@
 // (rabbids::MiniMap, 0x101ECBE0) reads the object, the position and the flags of each, and the
 // byte its owner keeps past it (+0x20: [I] none of the mirrored owners sets it).
 // docs/gameplay/minimap.md 4.
-namespace rabbids {
+namespace Rabbids {
 
 class PlayerManager;
 
@@ -50,4 +50,4 @@ struct SonarActor {
     void reset();
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

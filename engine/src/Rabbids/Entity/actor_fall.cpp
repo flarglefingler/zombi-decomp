@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void Actor::fallUpdate(f32 dt) {
     // 0x1025395C..0x10253B40, part of Actor::update (0x10253210).
@@ -52,4 +52,4 @@ void Actor::fallUpdate(f32 dt) {
     if (ground || !(speed.z < 0)) fallReference_ = object->posGet().z;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

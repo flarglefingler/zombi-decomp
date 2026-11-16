@@ -6,7 +6,7 @@
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BunnyActor::stuckSet(bool on, i32 type) {
     // 0x10099340: +0xE78 and +0xE74 set for every zombie; a stuck one walks (speed category 1,
@@ -30,4 +30,4 @@ void BunnyActor::stuckSet(bool on, i32 type) {
         bp->stuckMap3Set();  // 0x10087060
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

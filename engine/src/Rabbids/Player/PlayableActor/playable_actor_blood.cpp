@@ -14,7 +14,7 @@
 #include "Rabbids/Managers/Shape_Manager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -163,4 +163,4 @@ void PlayableActor::headshotBloodUpdate() {
     if (e.from != e.to) goreLogAdd(e);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

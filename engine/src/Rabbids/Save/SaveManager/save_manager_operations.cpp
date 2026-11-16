@@ -8,7 +8,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Save/Records/Records.h"
 
-namespace rabbids {
+namespace Rabbids {
 namespace {
 constexpr i32 kOperationStates[] = {0x11, 0xA, 0xB, 0xC, 0xD, 0xE, 0xF, 0x10};
 
@@ -405,4 +405,4 @@ void SaveManager::update() {
     jobsUpdate();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

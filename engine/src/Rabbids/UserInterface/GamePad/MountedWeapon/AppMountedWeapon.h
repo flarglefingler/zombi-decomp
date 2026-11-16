@@ -5,7 +5,7 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 class MountedWeapon;
 class CAM_BaseCamera;
@@ -85,4 +85,4 @@ private:
     f32 field258_ = 0, previousPitch_ = 0, previousYaw_ = 0;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

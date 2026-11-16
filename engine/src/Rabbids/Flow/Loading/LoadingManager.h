@@ -14,7 +14,7 @@
 // preloaded (+0x28) and whether the commit is followed by WOR_Reinit (+0x29), the session's kits
 // (+0x38) and their two flags (+0x48: to load with the next request, +0x49: in the loader's load).
 // docs/gameplay/flow/streaming.md; keys are the level states' (.wog), 0 none.
-namespace rabbids {
+namespace Rabbids {
 
 class LoadingManager {
 public:
@@ -105,4 +105,4 @@ private:
     u32 outgameWog_ = 0;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

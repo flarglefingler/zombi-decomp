@@ -4,7 +4,7 @@
 
 #include "Rabbids/Entity/Actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourHitExplosion::enter(bool resumed) {
     // 0x10260470
@@ -26,4 +26,4 @@ void BehaviourHitExplosion::enter(bool resumed) {
     BehaviourHitReaction::enter(resumed);  // 0x10260650
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

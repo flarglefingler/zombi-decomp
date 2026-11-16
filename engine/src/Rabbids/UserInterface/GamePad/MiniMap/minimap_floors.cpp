@@ -7,7 +7,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void MiniMap::floorsUpdate() {
     // 0x101E9990
@@ -97,4 +97,4 @@ void MiniMap::floorsUpdate() {
     minimapLog(11, object, idCount, rank);  // (tools)
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

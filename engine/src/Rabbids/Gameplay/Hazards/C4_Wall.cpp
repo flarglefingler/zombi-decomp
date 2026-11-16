@@ -14,7 +14,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 namespace {
 
 // 0x10011010: one layer of one submaterial on a visual, through its instance animation.
@@ -214,7 +214,7 @@ void C4_Wall::methodsRegister() {
              return static_cast<C4_Wall*>(model)->exploded();
          }},
     };
-    rabbids::methodsRegister(kClassName, methods);
+    Rabbids::methodsRegister(kClassName, methods);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

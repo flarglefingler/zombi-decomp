@@ -24,7 +24,7 @@
 #include "Rabbids/Puppet/SoftCol.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -409,4 +409,4 @@ void BehaviourGrab::exit(bool aborted) {
         if (sharedLib::SoftCol* s = zp->softColGet()) s->excludedSet(0, 6);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

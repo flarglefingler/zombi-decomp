@@ -11,7 +11,7 @@
 // the cone and the allowed angle widen as the player faces it. Its use starts the actor's
 // behaviour 0x49: the walk to 1 m before it, then the generic action 0x100000A (349
 // Interaction_SlideUnder), whose magic box moves the player under. docs/player.md, Slide under.
-namespace rabbids {
+namespace Rabbids {
 
 class SlideArea final : public InteractiveTemplate {
 public:
@@ -63,4 +63,4 @@ private:
     f32 angleInit_ = 0;             // +0x148: m_Angle as the file has it
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

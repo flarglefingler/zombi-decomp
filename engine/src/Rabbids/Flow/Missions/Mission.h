@@ -9,7 +9,7 @@
 // rabbids::MissionManager's m_missions holds them. Their numbers (m_enumID) are data::EnumRef values,
 // the save's ids; the scripts name them so. (m_name, the designers' label, isn't read: the debug
 // display 0x102E61F0 shows the mission texts' lines.)
-namespace rabbids {
+namespace Rabbids {
 
 // rabbids::s_objective (hash 0x8086E009, 0x50 bytes in memory)
 struct s_objective {
@@ -58,4 +58,4 @@ struct s_mission {
     s_objective* objective(i32 enumID);
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

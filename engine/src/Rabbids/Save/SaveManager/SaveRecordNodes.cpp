@@ -6,7 +6,7 @@
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids::save_detail {
+namespace Rabbids::save_detail {
 
 Node makeNode(const char* name, u8 type, u8 flags) {
     if (type == 0x20 && std::strstr(name, "::"))
@@ -170,4 +170,4 @@ void note(const char* message) {
     std::snprintf(e.text, sizeof(e.text), "%s", message);
     flowLogAdd(e);
 }
-}  // namespace rabbids::save_detail
+}  // namespace Rabbids::save_detail

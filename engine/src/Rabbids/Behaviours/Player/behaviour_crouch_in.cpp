@@ -8,7 +8,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kCrouched = 0x46;
@@ -150,4 +150,4 @@ i32 BehaviourCrouchIn::stop(i32 reason) {
     return reason;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

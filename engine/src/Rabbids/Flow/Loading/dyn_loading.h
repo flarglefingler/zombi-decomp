@@ -11,7 +11,7 @@
 // Test_PivotInBV on player 0 against their own zone), it asks the loading manager for its picked state
 // (keeping the current worlds); with a state picked it waits while it loads, and drops it once the
 // loading manager wants or has another.
-namespace rabbids {
+namespace Rabbids {
 
 class DynLoading final : public ai::Model {
 public:
@@ -50,4 +50,4 @@ private:
     u32 picked_ = 0;          // +0xB8 (DAT_1037B2FC none)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -5,7 +5,7 @@
 // rabbids::Projectile_Arrow (0x21C35459, 0x1004C020, vtable 0x1031F390): the crossbow's
 // Projectile_Ray. Its shot already has a paf record when launched. It flies to that record with
 // the resource's speed curve, without a per-frame physics cast or MOTION body (0x1004BA90).
-namespace rabbids {
+namespace Rabbids {
 
 class Projectile_Arrow final : public Projectile_Ray {
 public:
@@ -23,4 +23,4 @@ private:
     bool m_Break_AtZombiImpact = false;      // +0x4B4 m_Break_AtZombiImpact
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

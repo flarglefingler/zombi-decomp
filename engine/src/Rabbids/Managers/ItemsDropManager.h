@@ -16,7 +16,7 @@
 // bodies' loot (0x102CA290): how many over the curve of the zombies' count, of which categories,
 // of which types the player has seen, the special zombies first, at most m_NbMaxItemsbyZombie each.
 // docs/gameplay/loot.md 6.1.
-namespace rabbids {
+namespace Rabbids {
 
 class ItemsDropManager final : public ai::Model {
 public:
@@ -125,4 +125,4 @@ private:
     bool seenPending_ = true;           // +0x288
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

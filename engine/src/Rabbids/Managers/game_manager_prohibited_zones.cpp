@@ -4,7 +4,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/GameManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void GameManager::prohibitedZoneAdd(OBJ* object) {
     // 0x10289200: a handle on the object pushed at the end of the list (+0x4FC, count +0x500), whether
@@ -39,4 +39,4 @@ bool GameManager::prohibitedZoneMove(Gear::Vec3& position) const {
     return false;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

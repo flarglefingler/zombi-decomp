@@ -6,7 +6,7 @@
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -93,4 +93,4 @@ void HudDrc::update(f32 dt) {
     for (size_t slot : {0, 6, 7, 16, 2, 1, 3, 4, 5}) elements_[slot]->update(dt);  // vt+0x10
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -10,7 +10,7 @@
 
 namespace sharedLib {
 
-using namespace rabbids;
+using namespace Rabbids;
 
 namespace exec {
 

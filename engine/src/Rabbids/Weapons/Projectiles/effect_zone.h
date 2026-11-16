@@ -11,7 +11,7 @@
 // 8 (enter vt+0x6C, update vt+0x70); 9 (enter vt+0x74, update vt+0x78); the root's events 6, 7
 // and 8 lead to 7, 8 and 9. rabbids::Effect_Explosion (effect_explosion.h) is the one the data
 // uses. docs/gameplay/zombie_types.md 5.3, 6.3.
-namespace rabbids {
+namespace Rabbids {
 
 class Effect_Zone : public Effect_Base {
 public:
@@ -58,4 +58,4 @@ protected:
     f32 zoneSize_ = 0;         // +0x128
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

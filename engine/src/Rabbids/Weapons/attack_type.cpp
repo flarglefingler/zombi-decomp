@@ -3,7 +3,7 @@
 #include "Rabbids/Math/Curves.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 AttackType::AttackType(const reflx::View& values) {
     // 0x1004D5C0's fields
@@ -22,4 +22,4 @@ AttackType::AttackType(const reflx::View& values) {
     physicsImpulse = t.f("m_PhysicsImpulse");
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

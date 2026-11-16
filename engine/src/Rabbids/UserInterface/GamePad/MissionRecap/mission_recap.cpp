@@ -9,7 +9,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -123,4 +123,4 @@ void MissionRecap::activeSet(bool on) {
     description_->update(0.0f);                            // vt+0x10
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

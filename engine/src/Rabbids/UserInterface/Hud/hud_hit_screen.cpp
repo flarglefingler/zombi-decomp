@@ -2,7 +2,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 HudHitScreen::HudHitScreen(const std::string& dpsId, i32 frame, u32 player)
     : player_(player), dpsId_(dpsId), frame_(frame) {}
@@ -27,4 +27,4 @@ void HudHitScreen::elementCreate() {
     if (g_FIRe_FIRe_Interface) element_ = g_FIRe_FIRe_Interface->movieElementCreate(player_, dpsId_.c_str());
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

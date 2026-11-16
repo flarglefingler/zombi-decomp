@@ -6,7 +6,7 @@
 #include "Rabbids/Weapons/Projectiles/projectile_ray.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 Effect_Base::Effect_Base(const reflx::View& values, const char* className) {
     // The fields 0x1003BED0 registers.
@@ -120,4 +120,4 @@ void Effect_Base::effectsMake() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

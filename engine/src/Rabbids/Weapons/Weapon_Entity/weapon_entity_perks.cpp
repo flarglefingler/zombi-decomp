@@ -3,7 +3,7 @@
 // runtime values (0x10054F80). docs/gameplay/workbench.md 2.
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 using P = WeaponPerkForUpdagrade;
@@ -68,4 +68,4 @@ void Weapon_Entity::perksPass() {
         stimuliAtShootNow_.clear();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

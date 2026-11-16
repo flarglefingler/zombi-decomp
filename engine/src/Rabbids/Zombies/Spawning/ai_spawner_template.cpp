@@ -13,7 +13,7 @@
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 std::vector<AI_Spawner_Template*>& spawners() {
@@ -241,4 +241,4 @@ void AI_Spawner_Template::post() {
     if (zombie_ && zombie_->health() <= 0.0f) status_ = 1;  // (vt+0x180, reviving: never here)
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

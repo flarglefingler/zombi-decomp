@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 bool Crossable_Gen::linkEnableSet(bool on) {
     // 0x1014C6A0 (vt+0x60): without a client id (-1) nothing; else the navigation's link enabled or not
@@ -64,6 +64,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void Crossable_Gen::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void Crossable_Gen::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

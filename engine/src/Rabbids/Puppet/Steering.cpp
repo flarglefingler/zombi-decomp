@@ -13,7 +13,7 @@
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 f32 len(Gear::Vec3 v) { return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
@@ -935,4 +935,4 @@ void Steering::reset(const SteeringTarget& target, MDF* dyn, f32 dt, OBJ* object
     noGravityHold_ = hold;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

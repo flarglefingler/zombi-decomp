@@ -19,7 +19,7 @@
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kChest = 6;          // m_lootType 6: the Safe House's chest
@@ -376,6 +376,6 @@ reflx::Method g_methods[] = {
 
 }  // namespace
 
-void AI_InteractiveObjectCallback::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void AI_InteractiveObjectCallback::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

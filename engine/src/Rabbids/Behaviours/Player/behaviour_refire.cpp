@@ -3,7 +3,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourRefire::enter(bool resumed) {
     // 0x1025E4A0: the actor's playable (vt+0x12C), its 0x100E19E0
@@ -25,4 +25,4 @@ i32 BehaviourRefire::update(f32 dt, bool abort) {
     return kAborted;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

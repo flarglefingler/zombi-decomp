@@ -20,7 +20,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -488,4 +488,4 @@ void ItemsDropManager::simulationUpdate() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

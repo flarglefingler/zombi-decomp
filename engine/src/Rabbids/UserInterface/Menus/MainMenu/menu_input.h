@@ -7,7 +7,7 @@
 // 0x10007D40), the menu's own controller (bit 2, 0x10007270), the pads (bit 8, 0x100079B0) and the
 // mouse (bit 1: the popup's buttons 0x100081F0, then the rows 0x10007F70), stopping at the first
 // that gives a code; then it draws the pointer and wraps or clamps the selection.
-namespace rabbids {
+namespace Rabbids {
 
 // The codes (0x10009A60's result)
 enum MenuCode : i32 {
@@ -40,4 +40,4 @@ enum MenuCode : i32 {
 // given a code: the menu's flag +0xCC (0x101A6CE0 / 0x101AFED0), set by the first code, keeps it.
 i32 menuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask);
 
-}  // namespace rabbids
+}  // namespace Rabbids

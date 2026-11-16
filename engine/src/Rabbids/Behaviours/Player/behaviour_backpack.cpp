@@ -8,7 +8,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -177,4 +177,4 @@ void BehaviourBackpack::exit(bool aborted) {
                 human->lookSet(p->object->sightGet(), p->object->bankingGet(), 0.0f);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

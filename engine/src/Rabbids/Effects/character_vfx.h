@@ -15,7 +15,7 @@
 // blood of its hits, the splash behind, the head's stages, the cut limbs (their bones shrunk every
 // frame), the blood mouth, the pool under the body (never armed). docs/gameplay/gore.md 2.1, 3, 4,
 // 5, 11. [I]s: docs/deviations.md T47.
-namespace rabbids {
+namespace Rabbids {
 
 class Puppet;
 
@@ -352,4 +352,4 @@ private:
     bool curtainOn_ = false;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

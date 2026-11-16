@@ -7,7 +7,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 void APPDigicode::selectionUpdate(f32 dt) {
     // 0x1022E2D0: the same exponential repeat clock as the backpack, toward 50 at 3/s.
     repeat_ += (50.0f - repeat_) * dt * 3.0f;
@@ -100,4 +100,4 @@ void APPDigicode::update(f32 dt) {
 
     elementsUpdate(dt);
 }
-}  // namespace rabbids
+}  // namespace Rabbids

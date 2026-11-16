@@ -9,7 +9,7 @@
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kSurfaceDamageType = 0x4000;  // 0x10254FF0's paf type, behaviour 0xD (0x10254890)
@@ -108,4 +108,4 @@ void Actor::surfaceDamage(OBJ* hitObject) {
                    0, DamageInfoBodyPart{}, nullptr);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -6,7 +6,7 @@
 // 0x10091270, also the default of 0x100A1920; prio 4, channels 0, blocked 0xB7): the zombie's side
 // of a grab's phase, which places the zombie so that its reference bone meets the player's.
 // docs/gameplay/zombies.md 4.4.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourPairedBunny final : public BehaviourPairedAction {
 public:
@@ -25,4 +25,4 @@ private:
     static void placeThunk(void* self) { static_cast<BehaviourPairedBunny*>(self)->place(); }
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

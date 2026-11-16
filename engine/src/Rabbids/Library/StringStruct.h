@@ -9,7 +9,7 @@
 // named by its owner object's text modifier and two ranks (m_String_TxtOwner +0, an object
 // reference; m_String_TxtRank +8, the owner's text file; m_String_TxdRank +0xC, the file's entry;
 // m_String_TxdSubRank +0x10, a sub-entry, −1 none). The interactive templates' prompts are ones.
-namespace rabbids {
+namespace Rabbids {
 
 struct StringStruct {
     StringStruct() = default;
@@ -36,4 +36,4 @@ struct StringStruct {
     u32 user0() const;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

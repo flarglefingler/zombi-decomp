@@ -3,7 +3,7 @@
 #include "Rabbids/Audio/Music/MusicManager.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 MusicPlayer::MusicPlayer(const reflx::View& values)
     : m_Test1(values.structField("m_Test1")), m_Test2(values.structField("m_Test2")),
@@ -115,4 +115,4 @@ void MusicPlayer::update(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

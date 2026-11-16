@@ -19,7 +19,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kHead = 0x07C159A2;
@@ -217,4 +217,4 @@ void BunnyActor::finishHimEnd() {
     if (controller_) controller_->finishHimRelease();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

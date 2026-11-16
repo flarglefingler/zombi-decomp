@@ -9,7 +9,7 @@
 // starts the actor's interaction behaviour 0x34, which marks the actor in the area, and the crouch
 // follows (CrouchIn 0x45, Crouched 0x46). Its zone with ID 0 is the crouch volume, the one with ID
 // 0xF limits the interaction to it (m_InteractionOnlyInZDE). docs/player.md, Crouch.
-namespace rabbids {
+namespace Rabbids {
 
 class CrouchArea final : public InteractiveTemplate {
 public:
@@ -61,4 +61,4 @@ private:
     MDF* zone0_ = nullptr;       // +0x140: the zone with ID 0
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

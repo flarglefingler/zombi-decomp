@@ -9,7 +9,7 @@
 // sets itself in its slot (its vt+0x0C), and its update (vt+0x1C, 0x10284E80), which the world
 // applies before every object (0x601010 -> 0x6A21D0), runs the managers' updates (vt+0x4C) in a
 // fixed order. docs/player.md, Interactions.
-namespace rabbids {
+namespace Rabbids {
 
 class AIDirector;
 class AimingHelpManager;
@@ -167,4 +167,4 @@ private:
     MusicManager* music_ = nullptr;      // +0x88
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

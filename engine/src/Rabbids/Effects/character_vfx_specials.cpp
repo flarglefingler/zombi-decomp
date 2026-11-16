@@ -4,7 +4,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Effects/character_vfx.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void CharacterVFX::spitterSmokeStart() {
     // 0x1026A210
@@ -62,4 +62,4 @@ void CharacterVFX::superArms() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

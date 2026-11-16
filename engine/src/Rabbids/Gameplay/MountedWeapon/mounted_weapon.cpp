@@ -8,7 +8,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 MountedWeapon::MountedWeapon(const reflx::View& values)
     : Entity(values, kClassName), enter_(values.structField("m_Enter_Callback")),
@@ -181,7 +181,7 @@ void MountedWeapon::methodsRegister() {
              return 0;
          }},
     };
-    rabbids::methodsRegister(kClassName, methods);
+    Rabbids::methodsRegister(kClassName, methods);
 }
 
 MountedWeapon_Gun::MountedWeapon_Gun(const reflx::View& values) : Entity(values, kClassName) {
@@ -208,4 +208,4 @@ void MountedWeapon_Gun::start() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

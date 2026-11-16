@@ -4,7 +4,7 @@
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 
 // Player behavior 0x29, vtable 0x1031A764: the airborne fatal-fall fallback.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourFatalFall final : public Behaviour {
 public:
@@ -17,4 +17,4 @@ private:
     SoundInstanceList sound_;  // +8: item 24 from sound kit 1
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

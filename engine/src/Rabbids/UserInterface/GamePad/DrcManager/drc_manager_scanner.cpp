@@ -3,7 +3,7 @@
 
 #include "Rabbids/Flow/flow_log.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void DRCManager::scannerOpen() {
     // 0x102ACAF0: its entry's group at +0x254, the current one's at +0x5C + 0x1C × current; its
@@ -23,4 +23,4 @@ void DRCManager::scannerClose() {
     scannerLog(2);  // (tools)
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

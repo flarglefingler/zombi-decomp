@@ -5,7 +5,7 @@
 #include "Abi/AiModel.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // Registration 0x101857A0, class 0x1C69805D: authored continuous damage volumes.
 class GPE_ZonePaf final : public ai::Model {
@@ -35,4 +35,4 @@ private:
     std::vector<Cooling> cooling_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -2,7 +2,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void Projectile_Throwing::throwingReset() {
     // 0x1004B280
@@ -13,4 +13,4 @@ void Projectile_Throwing::throwingReset() {
     impacts_ = {{-1}, -1};   // 0x10039B10: untracked
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

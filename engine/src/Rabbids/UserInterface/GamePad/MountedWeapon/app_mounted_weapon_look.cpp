@@ -10,7 +10,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 namespace {
 constexpr f32 kRadians = 0.017453292f;
 
@@ -146,4 +146,4 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
     ai.SKL_LocalRotationSet(weapon_->skeleton_, 0x00596A66, &matrix);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

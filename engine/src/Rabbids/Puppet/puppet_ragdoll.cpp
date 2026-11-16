@@ -14,7 +14,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kMotion = 0x44;  // the MOTION component's class
@@ -195,4 +195,4 @@ f32 Puppet::genericDuration(i32 generic) const {
     return actionDuration(genericLookup(generic));
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

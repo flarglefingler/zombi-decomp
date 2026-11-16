@@ -4,7 +4,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kMusicComponent = 0x29;  // SNL
@@ -77,4 +77,4 @@ void musicLog(i32 music, i32 priority, i32 what, OBJ* object) {
     flowLogAdd(e);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

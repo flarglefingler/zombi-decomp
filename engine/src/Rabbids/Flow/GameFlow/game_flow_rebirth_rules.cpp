@@ -5,7 +5,7 @@
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void GameFlow::rebirthRuleSet(i32 rule) {
     // 0x102439D0 -> 0x101A0BA0. Survival keeps its rule; unknown numbers leave it alone.
@@ -53,4 +53,4 @@ void GameFlow::specificRebirthCancel() {
     deathTriggers_.clear();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

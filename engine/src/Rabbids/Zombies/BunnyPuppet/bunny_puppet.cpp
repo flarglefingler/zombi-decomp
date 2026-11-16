@@ -8,7 +8,7 @@
 #include "Rabbids/Player/PadRumble.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BunnyPuppet::effectsReset(bool start) {
     // 0x1008D920 -> 0x10086A60, then 0x100D01A0.
@@ -318,4 +318,4 @@ void BunnyPuppet::categorySet(i32 c) {
     category_ = c;  // 0x10272100
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

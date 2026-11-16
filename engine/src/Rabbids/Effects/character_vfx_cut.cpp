@@ -11,7 +11,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kHead = 0x07C159A2, kHeadDeform1 = 0x64C9BE01, kNeck = 0x8023796D, kSpine = 0x530EC1CB;
@@ -202,4 +202,4 @@ u32 CharacterVFX::explode(i32 limbs, bool head) {
     return bone;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

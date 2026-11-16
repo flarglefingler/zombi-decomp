@@ -12,7 +12,7 @@
 #include "Rabbids/Managers/ViewportManager.h"
 #include "Rabbids/Triggers/ActivatorEvent.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 bool PlayerManager::cinematicCanStart(const ActivatorEvent* candidate) const {
     // 0x10288E40: a current cinematic blocks a new one of equal or lower
@@ -201,4 +201,4 @@ bool PlayerManager::cinematicHidesCrosshair() const {
     return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::hideCrosshair, true);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

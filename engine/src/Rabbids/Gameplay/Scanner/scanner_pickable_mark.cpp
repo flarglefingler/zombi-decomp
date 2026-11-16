@@ -12,7 +12,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void ScannerPickable::markAdd(i32 kind, OBJ* marked, OBJ* target, i32 floor, i32 targetFloor) {
     // 0x101DF010: with the AI manager's game manager; without an object its own (0x1000B810); that
@@ -120,4 +120,4 @@ void ScannerPickable::minimapFloorFind() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

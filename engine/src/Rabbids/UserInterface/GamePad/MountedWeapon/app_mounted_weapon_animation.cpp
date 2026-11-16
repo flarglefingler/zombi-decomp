@@ -12,7 +12,7 @@
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void AppMountedWeapon::bodyBlend() {
     // 0x1020D1F0: these are raw puppet actions, not generic-action-map IDs.
@@ -97,4 +97,4 @@ void AppMountedWeapon::bodyBlend() {
     for (i32 i = 0; i < 5; ++i) puppet->actionVariableSet(action, i, std::max(0.0f, weights[i]));
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -4,7 +4,7 @@
 #include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Puppet/generic_action_map.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BunnyPuppet::superMapSet() {
     // 0x10087170: the global map 3 (0x10273CF0(3)); made once (0x100D1490) as a copy of map 0
@@ -37,4 +37,4 @@ void BunnyPuppet::superMapSet() {
     categoryHasChildren_[40] = 0;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

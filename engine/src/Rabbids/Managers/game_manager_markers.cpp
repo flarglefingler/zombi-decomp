@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/GameManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -71,4 +71,4 @@ void GameManager::markersClean() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

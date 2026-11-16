@@ -9,7 +9,7 @@
 // loads a state carries (docs/gameplay/flow/streaming.md 2): its m_Keys, each a
 // rabbids::KeyByMission::Entry (0x14 bytes: m_FromMission +0 and m_FromObjective +8, data::EnumRef
 // values; m_Key +0x10, the state).
-namespace rabbids {
+namespace Rabbids {
 
 struct KeyByMission {
     struct Entry {
@@ -35,4 +35,4 @@ struct KeyByMission {
 // A data::EnumRef field's value (m_value; its m_enumKey isn't read)
 i32 enumValue(const reflx::View& v, const char* name);
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -21,7 +21,7 @@
 #include "Rabbids/Puppet/SoftCol.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -295,4 +295,4 @@ void PlayableActor::backpackShow() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

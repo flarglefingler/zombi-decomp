@@ -5,7 +5,7 @@
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // PC vtable 0x1033D570, registration 0x102088F0. The PC update uses FIRe's lockpick;
 // the reflected slider/picker models belong to the older 3D implementation.
@@ -71,4 +71,4 @@ private:
     bool success_ = false, feedbackPlaying_ = false;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -15,7 +15,7 @@ void profileRecordsRegister() {
             {"type", reflx::hashName("type"), 0x00200405, 0x00000000, 0},
             {"count", reflx::hashName("count"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -27,7 +27,7 @@ void profileRecordsRegister() {
         record.fields = {
             {"items", reflx::hashName("items"), 0x00201420, 0xBBBEB291, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -42,7 +42,7 @@ void profileRecordsRegister() {
             {"items", reflx::hashName("items"), 0x00201420, 0xF666FD99, 0},
             {"hotkeyAssignments", reflx::hashName("hotkeyAssignments"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -56,7 +56,7 @@ void profileRecordsRegister() {
             {"count", reflx::hashName("count"), 0x00200405, 0x00000000, 0},
             {"countMax", reflx::hashName("countMax"), 0x00200405, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -69,7 +69,7 @@ void profileRecordsRegister() {
             {"type", reflx::hashName("type"), 0x00200405, 0x00000000, 0},
             {"count", reflx::hashName("count"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -84,7 +84,7 @@ void profileRecordsRegister() {
             {"lostItems", reflx::hashName("lostItems"), 0x00201420, 0x4C23AD8F, 0},
             {"backPackItem", reflx::hashName("backPackItem"), 0x00200420, 0x3CF9DB31, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -99,7 +99,7 @@ void profileRecordsRegister() {
             {"position", reflx::hashName("position"), 0x00200430, 0x00000000, 0},
             {"id", reflx::hashName("id"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -121,7 +121,7 @@ void profileRecordsRegister() {
             {"currentShelter", reflx::hashName("currentShelter"), 0x00200406, 0x00000000, 0},
             {"currentLevel", reflx::hashName("currentLevel"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -133,7 +133,7 @@ void profileRecordsRegister() {
         record.fields = {
             {"currentItem", reflx::hashName("currentItem"), 0x00200405, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -148,7 +148,7 @@ void profileRecordsRegister() {
             {"idInfos", reflx::hashName("idInfos"), 0x00200420, 0xCB88DFBD, 0},
             {"m_SpawnData", reflx::hashName("m_SpawnData"), 0x00200420, 0x1E566E25, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -170,7 +170,7 @@ void profileRecordsRegister() {
             {"xp", reflx::hashName("xp"), 0x00200420, 0x7A08BE9E, 0},
             {"score", reflx::hashName("score"), 0x00200420, 0xF0CE03BC, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -184,7 +184,7 @@ void profileRecordsRegister() {
             {"combinedPlayTime", reflx::hashName("combinedPlayTime"), 0x00200410, 0x00000000, 0},
             {"highScore", reflx::hashName("highScore"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -203,7 +203,7 @@ void profileRecordsRegister() {
             {"m_IsInfected", reflx::hashName("m_IsInfected"), 0x00200400, 0x00000000, 0},
             {"fakePlayerZombie", reflx::hashName("fakePlayerZombie"), 0x00200400, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -223,7 +223,7 @@ void profileRecordsRegister() {
             {"macromapState", reflx::hashName("macromapState"), 0x00200420, 0xB7E778EB, 0},
             {"DRC_Level", reflx::hashName("DRC_Level"), 0x00200405, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -235,7 +235,7 @@ void profileRecordsRegister() {
         record.fields = {
             {"weaponsXP", reflx::hashName("weaponsXP"), 0x00201406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -249,7 +249,7 @@ void profileRecordsRegister() {
             {"known", reflx::hashName("known"), 0x00200400, 0x00000000, 0},
             {"perks", reflx::hashName("perks"), 0x00201420, 0x0333801E, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -261,7 +261,7 @@ void profileRecordsRegister() {
         record.fields = {
             {"weapons", reflx::hashName("weapons"), 0x00201420, 0x003606BF, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -274,7 +274,7 @@ void profileRecordsRegister() {
             {"perkType", reflx::hashName("perkType"), 0x00200405, 0x00000000, 0},
             {"active", reflx::hashName("active"), 0x00200400, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -286,7 +286,7 @@ void profileRecordsRegister() {
         record.fields = {
             {"currentScore", reflx::hashName("currentScore"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -315,7 +315,7 @@ void profileRecordsRegister() {
             {"reserved1", reflx::hashName("reserved1"), 0x00200406, 0x00000000, 0},
             {"reserved2", reflx::hashName("reserved2"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -327,7 +327,7 @@ void profileRecordsRegister() {
         record.fields = {
             {"unlockedShortcuts", reflx::hashName("unlockedShortcuts"), 0x00201405, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -341,7 +341,7 @@ void profileRecordsRegister() {
             {"active", reflx::hashName("active"), 0x00200400, 0x00000000, 0},
             {"validated", reflx::hashName("validated"), 0x00200400, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -356,7 +356,7 @@ void profileRecordsRegister() {
             {"validated", reflx::hashName("validated"), 0x00200400, 0x00000000, 0},
             {"objectives", reflx::hashName("objectives"), 0x00201420, 0x8D8786A7, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -368,7 +368,7 @@ void profileRecordsRegister() {
         record.fields = {
             {"missions", reflx::hashName("missions"), 0x00201420, 0x098F4AF8, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -392,7 +392,7 @@ void profileRecordsRegister() {
             {"reserved1", reflx::hashName("reserved1"), 0x00200406, 0x00000000, 0},
             {"reserved2", reflx::hashName("reserved2"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -404,7 +404,7 @@ void profileRecordsRegister() {
         record.fields = {
             {"seen", reflx::hashName("seen"), 0x00200400, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -416,7 +416,7 @@ void profileRecordsRegister() {
         record.fields = {
             {"characters", reflx::hashName("characters"), 0x00201420, 0x42DA4D90, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -429,7 +429,7 @@ void profileRecordsRegister() {
             {"tutorialId", reflx::hashName("tutorialId"), 0x00200420, 0x6E64E0F4, 0},
             {"count", reflx::hashName("count"), 0x00200402, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -441,7 +441,7 @@ void profileRecordsRegister() {
         record.fields = {
             {"content", reflx::hashName("content"), 0x00201420, 0x5B8D1F65, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -456,7 +456,7 @@ void profileRecordsRegister() {
             {"mapId", reflx::hashName("mapId"), 0x00200406, 0x00000000, 0},
             {"areaId", reflx::hashName("areaId"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -469,7 +469,7 @@ void profileRecordsRegister() {
             {"ressourceDistribution", reflx::hashName("ressourceDistribution"), 0x00201420, 0xA2E9BFA0, 0},
             {"deeLettersUnlocked", reflx::hashName("deeLettersUnlocked"), 0x00200400, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -481,7 +481,7 @@ void profileRecordsRegister() {
         record.fields = {
             {"scannedHub", reflx::hashName("scannedHub"), 0x00201405, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -494,7 +494,7 @@ void profileRecordsRegister() {
             {"m_PageId", reflx::hashName("m_PageId"), 0x00200420, 0x6E64E0F4, 0},
             {"m_Pageacquired", reflx::hashName("m_Pageacquired"), 0x00200400, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -511,7 +511,7 @@ void profileRecordsRegister() {
             {"m_survivorNotesList", reflx::hashName("m_survivorNotesList"), 0x00201420, 0x45C0219B, 0},
             {"m_variousItemsList", reflx::hashName("m_variousItemsList"), 0x00201420, 0x45C0219B, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -524,7 +524,7 @@ void profileRecordsRegister() {
             {"m_PageId", reflx::hashName("m_PageId"), 0x00200420, 0x6E64E0F4, 0},
             {"m_Pageacquired", reflx::hashName("m_Pageacquired"), 0x00200400, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -540,7 +540,7 @@ void profileRecordsRegister() {
             {"m_backpackList", reflx::hashName("m_backpackList"), 0x00201420, 0xDB771297, 0},
             {"m_safehouseList", reflx::hashName("m_safehouseList"), 0x00201420, 0xDB771297, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -557,7 +557,7 @@ void profileRecordsRegister() {
             {"min", reflx::hashName("min"), 0x00200406, 0x00000000, 0},
             {"sec", reflx::hashName("sec"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -591,7 +591,7 @@ void profileRecordsRegister() {
             {"m_score", reflx::hashName("m_score"), 0x00201006, 0x00000000, 2},
             {"m_MatchesPlayedSurvival", reflx::hashName("m_MatchesPlayedSurvival"), 0x00201006, 0x00000000, 2},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -604,7 +604,7 @@ void profileRecordsRegister() {
             {"m_value", reflx::hashName("m_value"), 0x00200405, 0x00000000, 0},
             {"m_enumKey", reflx::hashName("m_enumKey"), 0x00200427, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -620,7 +620,7 @@ void profileRecordsRegister() {
             {"m_Age", reflx::hashName("m_Age"), 0x00200406, 0x00000000, 0},
             {"m_IsWoman", reflx::hashName("m_IsWoman"), 0x00200400, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -644,7 +644,7 @@ void profileRecordsRegister() {
             {"m_bHasHat", reflx::hashName("m_bHasHat"), 0x00200400, 0x00000000, 0},
             {"m_BankSoundIndex", reflx::hashName("m_BankSoundIndex"), 0x00200405, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
+        Rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 }
 

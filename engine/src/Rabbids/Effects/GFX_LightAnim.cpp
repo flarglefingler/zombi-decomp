@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 void beforeDestroy(ai::Model* model) {
@@ -243,4 +243,4 @@ void GFX_LightAnim::decayUpdate(f32 dt) {
     if (!stopping_) duration_ -= dt;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -11,7 +11,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 namespace {
 i32 activateZone(ai::Model* model, const reflx::MethodParams* params) {
     // 0x10184EB0 -> 0x10185190: raw SCR stock or ParamActivateZone.
@@ -46,7 +46,7 @@ GPE_ZonePaf::GPE_ZonePaf(const reflx::View& values) {
     frequency_ = t.f("m_CountPafBySeconde");
 }
 
-void GPE_ZonePaf::methodsRegister() { rabbids::methodsRegister(kClassName, methods); }
+void GPE_ZonePaf::methodsRegister() { Rabbids::methodsRegister(kClassName, methods); }
 
 void GPE_ZonePaf::init() {
     // 0x101856A0: period falls back to one second for a nonpositive frequency.
@@ -123,4 +123,4 @@ void GPE_ZonePaf::pafPass() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -5,7 +5,7 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 LoadingManager* loadingManager() {
@@ -103,6 +103,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void DynLoading::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void DynLoading::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // 0x102DB660 (PlayerManager, max 4): the slots with a player whose state (+0x18) is 0 and that
@@ -214,4 +214,4 @@ void ActorDetector::chaseFlagSet(const Entity* target, bool on) {
     s.flags = (s.flags & ~0x10u) | (on ? 0x10u : 0u);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

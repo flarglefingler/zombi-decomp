@@ -22,7 +22,7 @@
 // (addNotebookPagesEvent), the summary lists the sections that have some, and a page's text (the
 // application object's own text file 0, its m_contentID) shows in a scrolled popup.
 // docs/gameplay/notebook.md.
-namespace rabbids {
+namespace Rabbids {
 
 class HudDrc;
 class HudElement;
@@ -174,4 +174,4 @@ private:
     i32 sideSent_ = 0;                        // +0x1FC
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

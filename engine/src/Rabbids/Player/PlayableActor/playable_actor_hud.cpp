@@ -18,7 +18,7 @@
 #include "Rabbids/UserInterface/Hud/string_format.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -339,4 +339,4 @@ void PlayableActor::hudDeath() {
     h->hitScreenVisibleSet(false);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -11,7 +11,7 @@
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -323,4 +323,4 @@ void HumanPuppetThird::stateFrom(Puppet& old) {
     m_Aiming_Blend_Factor = 0.0f;  // +0x5DC
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

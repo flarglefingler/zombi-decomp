@@ -15,7 +15,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 std::vector<std::pair<i32, i32>> pairs(const reflx::View& values, const char* list, const char* first,
@@ -421,4 +421,4 @@ std::string APPAim::entityName(i32 type, bool matchup) const {
     return "UNKNOWN SCANNED ENTITY !!!";
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

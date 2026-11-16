@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kWhite = 0xFFFFFFFF;
@@ -167,4 +167,4 @@ void PauseDebugMenu::draw(Page page) const {
         DebugText::print(0.4f, y, item == list_.selection ? kSelected : kWhite, label(page, item));
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

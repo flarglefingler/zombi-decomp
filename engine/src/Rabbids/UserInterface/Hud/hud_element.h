@@ -10,7 +10,7 @@
 // and FIRe's player, keeps the properties it was asked for with a flag each, and its update
 // sends the changed ones while its element is valid and its player active (0x10125740). The HUD
 // (Rabbids/UserInterface/Hud/Hud.h) holds ten. docs/formats/fire.md 3.
-namespace rabbids {
+namespace Rabbids {
 
 class HudElement {
 public:
@@ -128,4 +128,4 @@ private:
     u32 flags_ = 2;            // +0x38
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

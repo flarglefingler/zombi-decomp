@@ -15,7 +15,7 @@
 // what the HUD needs: it owns the HUD (+0x508, Rabbids/UserInterface/Hud/Hud.h), which the interactions show their
 // prompts on and the game flow updates (docs/formats/fire.md 7); and the weapons' handling tables
 // (docs/gameplay/firearms.md 7.1).
-namespace rabbids {
+namespace Rabbids {
 
 class Hud;
 
@@ -260,4 +260,4 @@ Hud* gameHud();
 class InteractiveTemplate;
 void promptToHud(const InteractiveTemplate& t, bool show, const std::string& text);
 
-}  // namespace rabbids
+}  // namespace Rabbids

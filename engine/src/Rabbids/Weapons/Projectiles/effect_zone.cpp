@@ -4,7 +4,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 Effect_Zone::Effect_Zone(const reflx::View& values, const char* className)
     : Effect_Base(values.base("rabbids::Effect_Base"), className) {
@@ -50,4 +50,4 @@ void Effect_Zone::destroy() {
     g_AIFunctionTable->OBJ_DestroyRequest(object);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

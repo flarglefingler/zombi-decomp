@@ -11,7 +11,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void APPAim::viewOpen() {
     // 0x101D6CF0's common part, once an activation (+0x55C's 2): the player camera's matrix (its
@@ -154,4 +154,4 @@ void APPAim::viewTurnPitch(Gear::Mat4& m, f32 angle) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

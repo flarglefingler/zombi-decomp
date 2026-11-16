@@ -9,7 +9,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // The voice kit (rank 1: the survivor's PC_Male_Gen_*.snk) and its items. Each is a switch
@@ -116,4 +116,4 @@ void PlayableActor::anxiousVoice() {
     anxious_ = false;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -13,7 +13,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // The HUD's GamePad part's health bar (its +0x14), which the travel hides
@@ -222,4 +222,4 @@ void APPMacroMap::iconsUpdate() {
     iconsShow(true);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

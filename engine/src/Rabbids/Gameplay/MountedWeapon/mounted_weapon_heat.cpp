@@ -5,7 +5,7 @@
 
 #include "Rabbids/Math/Curves.h"
 
-namespace rabbids {
+namespace Rabbids {
 namespace {
 
 OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
@@ -151,4 +151,4 @@ void MountedWeapon::smokeEndUpdate() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -15,7 +15,7 @@
 // (rabbids::InteractiveObjectsManager), the template shows its prompt and, on the frame its action
 // key goes down, starts its use: the actor's interaction behaviour. docs/player.md, Interactions.
 // The virtuals are the vtable's slots that the manager, the input and the behaviours call.
-namespace rabbids {
+namespace Rabbids {
 
 struct Player;
 
@@ -232,4 +232,4 @@ private:
     std::shared_ptr<const char> life_ = std::make_shared<const char>(0);  // (tools, life)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

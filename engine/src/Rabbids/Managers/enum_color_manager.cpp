@@ -2,7 +2,7 @@
 
 #include "Rabbids/Managers/CharactersCyclingManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 EnumColorManager::EnumColorManager(const reflx::View& values) {
     for (size_t i = 0, n = values.arraySize("m_ColorsList"); i < n; ++i) {
@@ -23,4 +23,4 @@ u32 EnumColorManager::color(i32 id) const {
     return 0x7F000000;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -2,7 +2,7 @@
 
 #include "Rabbids/Gameplay/Hazards/ai_paffable.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // 0x1017D300. Placed jammers and invisible jamming waypoints use the same class.
 class RadarJammer final : public AI_Paffable {
@@ -20,4 +20,4 @@ private:
     f32 radius_ = 0;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

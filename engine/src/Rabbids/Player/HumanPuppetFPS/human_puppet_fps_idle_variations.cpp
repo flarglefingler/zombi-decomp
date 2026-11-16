@@ -10,7 +10,7 @@
 
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr f32 kNoDelay = -1.0f;        // [0x103193E4]: no forced launch matched the action played before
@@ -124,4 +124,4 @@ void HumanPuppetFPS::idleVariationsUpdate(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

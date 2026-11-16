@@ -14,7 +14,7 @@
 // and its pafs to what it overlaps: by the horizontal distance through the curves, the player's
 // (+0xE8) or the zombies' (+0xE0), each object at most every m_ExploDuration_TimerEachPaf, behind
 // no blocking surface. docs/gameplay/zombie_types.md 5.3, 6.3.
-namespace rabbids {
+namespace Rabbids {
 
 class Effect_Explosion final : public Effect_Zone {
 public:
@@ -146,4 +146,4 @@ private:
     Gear::Vec3 waterSurface_;       // +0x258
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

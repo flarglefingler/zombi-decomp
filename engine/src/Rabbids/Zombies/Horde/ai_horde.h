@@ -13,7 +13,7 @@
 // switches its object off, or starts again with m_Horde_LoopAtEnd. The scripts start and stop
 // waves and test them (its eight methods). 25 in the data, 16 in the opening (the Nightmare's,
 // M01a's two, the supermarket's and M03's twelve). docs/gameplay/zombies.md 3.4.
-namespace rabbids {
+namespace Rabbids {
 
 class AI_Horde final : public ai::Model {
 public:
@@ -56,4 +56,4 @@ private:
     u32 saveMask_ = 0;                      // +0x58: the finished waves the save holds
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

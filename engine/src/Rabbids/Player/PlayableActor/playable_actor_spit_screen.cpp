@@ -6,7 +6,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void PlayableActor::spitScreen() {
     // 0x100E2DF0: with m_SpitterScreen loaded (+0xB44)
@@ -46,4 +46,4 @@ void PlayableActor::spitScreenUpdate() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -14,7 +14,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 f32 clampUnit(f32 v) {
@@ -163,4 +163,4 @@ void HumanPuppetFPS::jumpSpeedSet(f32 z) {
     ai.DYN_SpeedSet(dyn_, &speed);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

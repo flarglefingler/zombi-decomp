@@ -20,7 +20,7 @@
 // path finding's (m_PathFindLayer, m_PathFindRecomputeCoef): what's mirrored reads them where it
 // uses them. docs/player.md, The actor's behaviours; docs/gameplay/zombies.md 2.1;
 // docs/gameplay/melee.md 5.
-namespace rabbids {
+namespace Rabbids {
 
 // What a hit's enter hands the actor's reaction (vt+0x140) and gets back (0x10260650's locals):
 // the combo's severity, dead or knocked down, the headshot, a cut, the bone, the armour, the
@@ -444,4 +444,4 @@ private:
     i32 comboLevel_ = 0;  // +0x368
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

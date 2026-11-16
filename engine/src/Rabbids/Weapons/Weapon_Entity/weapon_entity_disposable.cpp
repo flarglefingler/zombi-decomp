@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 Weapon_Entity_Disposable::Weapon_Entity_Disposable(const reflx::View& values)
     : Weapon_Entity(values.base("rabbids::Weapon_Entity"), kClassName) {
@@ -91,4 +91,4 @@ Gear::Vec3 Weapon_Entity_Disposable::projectileVelocity() const {
     return {s * inv * x, s * inv * y, inv * z * s};
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

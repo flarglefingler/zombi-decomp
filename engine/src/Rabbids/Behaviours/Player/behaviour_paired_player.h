@@ -7,7 +7,7 @@
 // the walk, the run and the arms): the player's side of a grab's phase, its generic action played
 // on the first-person puppet, the player turned to face the zombie by its placement.
 // docs/gameplay/zombies.md 4.4.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourPairedPlayer final : public BehaviourPairedAction {
 public:
@@ -39,4 +39,4 @@ private:
     static void placeThunk(void* self) { static_cast<BehaviourPairedPlayer*>(self)->place(); }
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

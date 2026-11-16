@@ -7,7 +7,7 @@
 // 0x1000E720, 0x1000EBC0, 0x1000EC20): what it asked for (+8 the action, +0xC the kit action it
 // resolved to, +0x10 a generic action, +0x14 a sound, +0x18 / +0x19 PlayAction's b1 / b2), asked
 // for again when it's entered (resumed), stopped when it exits. docs/player.md, Behaviours.
-namespace rabbids {
+namespace Rabbids {
 
 class Puppet;
 
@@ -39,4 +39,4 @@ protected:
     bool b2_ = false;     // +0x19
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

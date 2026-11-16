@@ -13,7 +13,7 @@
 // 0x10000001) on (non-zero) or off. With m_GetVisualFromTBL the visuals are those of the object the
 // object's table links to the bone m_BoneHavingVisualInTBL with the id m_BoneChannelId (TBL_ObjGetById).
 // docs/formats/material.md, Material animation instances.
-namespace rabbids {
+namespace Rabbids {
 
 class SFX_MaterialSetup final : public ai::Model {
 public:
@@ -31,4 +31,4 @@ private:
     i32 m_BoneChannelId = 0;  // +0x48 m_BoneChannelId
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

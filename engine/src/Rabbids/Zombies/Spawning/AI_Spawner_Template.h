@@ -13,7 +13,7 @@
 // zombie, the entity manager places it on its next update, 0x1023D390), at most one spawner a frame
 // across the level (the entity manager's lock). Scripts start the others by applying their object.
 // docs/gameplay/zombies.md 3.1.
-namespace rabbids {
+namespace Rabbids {
 
 class BunnyActor;
 class Entity;
@@ -151,4 +151,4 @@ private:
     bool perceptionPending_ = false;  // +0x178
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

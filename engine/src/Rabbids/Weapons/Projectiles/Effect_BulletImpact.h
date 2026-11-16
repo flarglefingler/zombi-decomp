@@ -9,7 +9,7 @@
 // (0x101 for a pistol) sent to what the record hit with its body part, the impact's visual and
 // sound asked of the SFX manager, then gone after m_BulletImpact_LifeTimeMax. docs/gameplay/
 // firearms.md 4.4, 5.
-namespace rabbids {
+namespace Rabbids {
 
 class Effect_BulletImpact final : public Effect_Base {
 public:
@@ -42,4 +42,4 @@ private:
     i32 weaponType2_ = 0;  // +0x12C
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

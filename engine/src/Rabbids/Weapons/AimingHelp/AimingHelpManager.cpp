@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 AimingHelpManager::AimingHelpManager(const reflx::View& values) {
     // 0x102B4770's fields (the constructor 0x102B4150 makes the list empty)
@@ -122,4 +122,4 @@ f32 AimingHelpManager::strafeFactor(f32 shape, f32 speed, f32 distance) const {
     return c * b * a;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

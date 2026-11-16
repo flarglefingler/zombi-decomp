@@ -2,7 +2,7 @@
 
 #include "Rabbids/Behaviours/Behaviour.h"
 
-namespace rabbids {
+namespace Rabbids {
 class InteractiveTemplate;
 class MountedWeapon;
 
@@ -24,4 +24,4 @@ private:
     i32 cancelCount_ = 0;
     bool exitActionStarted_ = false;
 };
-}  // namespace rabbids
+}  // namespace Rabbids

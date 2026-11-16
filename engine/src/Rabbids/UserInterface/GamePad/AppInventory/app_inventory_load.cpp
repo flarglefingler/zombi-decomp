@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 bool weapon(i32 t) { return (-1 < t && t < 0x56) || t == 0x12E || t == 0x12F; }
@@ -117,4 +117,4 @@ bool AppInventory::slotPut(i32 type, i32 count) {
     return false;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

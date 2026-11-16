@@ -16,7 +16,7 @@
 // spawn 0x1025C850), its update (0x1025B790) and the frame's split (0x10251910: vt+0x48, +0x4C,
 // +0x50), the actor's follow of its puppet after the physics (0x1025B140) and its sound helper
 // (+0x78). docs/player.md, The actor's behaviours; docs/gameplay/zombies.md 2.
-namespace rabbids {
+namespace Rabbids {
 
 class Puppet;
 
@@ -241,4 +241,4 @@ private:
     Gear::Vec3 position_;    // +0x68: the position the after-physics keeps (for the AI's perception)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

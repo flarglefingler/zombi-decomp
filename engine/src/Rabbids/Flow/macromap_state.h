@@ -4,7 +4,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // rabbids_save::MacromapState (hash 0xB7E778EB, 0x74 bytes, registration 0x101B6AF0): the player's
 // macromapState (rabbids_save::Player), the save manager's +0xCC8, which the GamePad's macro map
@@ -25,4 +25,4 @@ struct MacromapState {
     i32 currentLevel = 0;                // +0x70: the current place (+0x7B0; written, never read back)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

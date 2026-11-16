@@ -11,7 +11,7 @@
 // 0x1005C470 runs a list of calls on every level of that group, 0x10010E20 switches them on or off; the
 // player's close headshot blood uses both on the weapon in hand (0x100DC660), the weapons' pickup and
 // highlight their own (0x1005F1C0, 0x100E1EF0, 0x101DFB80). Unnamed in the DLL: the names are ours.
-namespace rabbids {
+namespace Rabbids {
 
 // A call on a matching level (the DLL's functors, vt+0(instance, level); a list of them is its
 // vtable 0x103207B4's, whose vt+4, 0x1005CC60, runs each in order)
@@ -33,4 +33,4 @@ i32 matAnimGroupEnable(OBJ* object, i64 index, i64 group, bool on, bool first);
 MatAnimCall matAnimSetIntCall(i64 param, i32 value);
 MatAnimCall matAnimSetFloatCall(i64 param, f32 value);
 
-}  // namespace rabbids
+}  // namespace Rabbids

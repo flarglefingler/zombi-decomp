@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Save/Records/Records.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 using namespace save_detail;
 
@@ -202,4 +202,4 @@ void SaveManager::slotRead(u32 slot, const std::vector<u8>& payload) {
     slotInfos_[slot] = out;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

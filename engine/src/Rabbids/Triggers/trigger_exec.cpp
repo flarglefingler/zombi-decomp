@@ -72,6 +72,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void TriggerExec::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void TriggerExec::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
 }  // namespace sharedLib

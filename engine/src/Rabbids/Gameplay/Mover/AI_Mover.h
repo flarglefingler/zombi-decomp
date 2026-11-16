@@ -7,7 +7,7 @@
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // Class 0xDE59D95A, registration 0x1014A270 (docs/gpe/mover.md). The mover owns a list of objects
 // (rabbids::AIMovabaleObject, 0xD8 bytes each, 0x230/0x234) and runs one of two motions on them, by
@@ -106,4 +106,4 @@ private:
     bool updated_ = false;                             // +0x248
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -12,7 +12,7 @@
 #include "Rabbids/Managers/outgame_manager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr f32 kSlotTransition = 0.3f;  // 0x3E99999A
@@ -335,4 +335,4 @@ void MainMenu::slotsUpdate() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

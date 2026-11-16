@@ -8,7 +8,7 @@ struct MountedWeaponState;
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Player/PadRumble.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 class AppMountedWeapon;
 class BehaviourMountedWeapon;
@@ -117,4 +117,4 @@ private:
     i64 material_ = 0;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

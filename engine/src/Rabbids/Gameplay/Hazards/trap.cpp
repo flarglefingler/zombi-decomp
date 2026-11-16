@@ -1,7 +1,7 @@
 #include "Rabbids/Gameplay/Hazards/trap.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 AI_Trap::AI_Trap(const reflx::View& v, const char* name) : PickableObject(v.base(PickableObject::kClassName), name) {
     activeAtInit_ = Tuning(v, kClassName).b("m_Trap_IsActifAtInit"); // 0x101642F0
 }
@@ -29,4 +29,4 @@ void AI_Trap::update1(f32 dt) {
     PickableObject::update1(dt);
     machine_.tick(dt);
 }
-} // namespace rabbids
+} // namespace Rabbids

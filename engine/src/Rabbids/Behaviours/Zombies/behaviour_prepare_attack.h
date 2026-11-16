@@ -10,7 +10,7 @@
 // type (the distance, the angle, the push) and the target's line of sight and slots: connected (1)
 // or avoided (2). The grab's avoided case plays the miss and sets the cool-down before it ends.
 // docs/gameplay/zombies.md 4.4.
-namespace rabbids {
+namespace Rabbids {
 
 class Entity;
 class PlayableActor;
@@ -72,4 +72,4 @@ private:
     f32 rate_ = 0;                 // +0x338
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

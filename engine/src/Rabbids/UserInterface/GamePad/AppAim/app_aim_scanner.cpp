@@ -24,7 +24,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 OBJ* APPAim::Target::object() const { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
 
@@ -436,4 +436,4 @@ void APPAim::scannerClosing() {
                     if (s->scanKnown() && !s->persistant() && !s->retired()) s->retiredSet(true);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

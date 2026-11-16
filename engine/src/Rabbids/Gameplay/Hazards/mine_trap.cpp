@@ -19,7 +19,7 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 namespace {
 f32 distance2(Gear::Vec3 a, Gear::Vec3 b) {
     return (a.y - b.y) * (a.y - b.y) + (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z);
@@ -328,5 +328,5 @@ i32 activate(ai::Model* m, const reflx::MethodParams*) {
 
 reflx::Method methods[] = {{"Exec_ActivateTrap", 0, 0, &activate}}; // 0x10164A00 -> 0x10166060
 }  // namespace
-void AI_MineTrap::methodsRegister() { rabbids::methodsRegister(kClassName, methods); }
-} // namespace rabbids
+void AI_MineTrap::methodsRegister() { Rabbids::methodsRegister(kClassName, methods); }
+} // namespace Rabbids

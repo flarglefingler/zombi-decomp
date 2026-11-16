@@ -20,7 +20,7 @@
 // asking to confirm (dps_workbench_popup, yes / no). A kit fitted to a weapon that can have its
 // perk and that the survivor holds sets the game player's bit, upgrades the weapon in hand and is
 // taken from the quest items. docs/gameplay/workbench.md 4, 5.
-namespace rabbids {
+namespace Rabbids {
 
 class APPQuestItems;
 class AppInventory;
@@ -211,4 +211,4 @@ private:
     bool movedRight_ = false;             // +0x31D
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

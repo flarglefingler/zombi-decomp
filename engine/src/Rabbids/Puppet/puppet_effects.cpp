@@ -9,7 +9,7 @@
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 #include "Rabbids/Managers/Shape_Manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kMotion = 0x44;  // the .mtn's component class
@@ -148,4 +148,4 @@ i32 Puppet::channelProjectionAdd(i32 region, i32 channel, const TextureProjector
     return m ? m->channelProjectionAdd(region, channel, desc, rank, attach) : 0;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

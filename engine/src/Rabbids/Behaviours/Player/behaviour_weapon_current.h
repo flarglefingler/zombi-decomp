@@ -7,7 +7,7 @@
 // refreshed when it's the weapon in hand's (0x100E5740); done once the switch is over. The actor's
 // spawn starts it with the Browning and 0 when the inventory holds a Browning (0x100E2BD0:
 // 0x100D85B0, 0x10105F60(1, 0)). docs/gameplay/inventory.md 4.3.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourWeaponCurrent final : public Behaviour {
 public:
@@ -24,4 +24,4 @@ private:
     i32 types_[2] = {-1, -1};   // +0xC, +0x10
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

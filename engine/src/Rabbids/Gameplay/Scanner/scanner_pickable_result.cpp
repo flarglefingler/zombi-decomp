@@ -16,7 +16,7 @@
 #include "Rabbids/Gameplay/MiniMap/nav_geometry_ghost.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void ScannerPickable::relatedMiniMapAdd(OBJ* ghost) {
     // 0x101E0380
@@ -162,4 +162,4 @@ void ScannerPickable::doorHackArm(Door& door) {
     door.locksHackArm();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

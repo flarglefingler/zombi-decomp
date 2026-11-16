@@ -5,7 +5,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr Gear::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
@@ -115,4 +115,4 @@ void AI_InteractiveObjectCallback::partReset(i32 i) {
     o->posSet(&p.initPosition);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -10,7 +10,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // A point as the DLL makes a fresh one (0x100A6C30, the request's local_80): zero but the up's
@@ -674,4 +674,4 @@ i32 BehaviourPathMove::update(f32 dt, bool abort) {
     return state_;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

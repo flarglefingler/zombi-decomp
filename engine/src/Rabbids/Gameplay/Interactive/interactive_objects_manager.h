@@ -13,7 +13,7 @@
 // against every registered interactive template (range, cone, sight, line of sight), groups the
 // candidates by object and point, scores them with its three curves and selects the best: the
 // selected template shows its prompt and takes the player's input. docs/player.md, Interactions.
-namespace rabbids {
+namespace Rabbids {
 
 class InteractiveTemplate;
 struct Player;
@@ -81,4 +81,4 @@ private:
     bool busy_ = false;                            // +0x111
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

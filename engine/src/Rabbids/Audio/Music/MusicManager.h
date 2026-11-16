@@ -12,7 +12,7 @@
 // another music with a higher priority than the one playing, which then holds the request's
 // "playing" priority. The level's rabbids::MusicPlayers ask for theirs (Rabbids/Audio/Music/MusicPlayer.h),
 // the death's camera and the death's recap theirs. docs/formats/sound.md, Music.
-namespace rabbids {
+namespace Rabbids {
 
 class MusicManager final : public ai::Model {
 public:
@@ -58,4 +58,4 @@ private:
 // ZOMBI --headless --music (FlowEvent::kMusic)
 void musicLog(i32 music, i32 priority, i32 what, OBJ* object = nullptr);
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void GameManager::weaponsRead(const reflx::View& values) {
     // 0x1028A1F0's: m_XP_WeaponsPerLevel (+0xFC, six curves), m_XP_WeaponsModifierPerLevel (+0x12C,
@@ -74,4 +74,4 @@ const WeaponModifiers* GameManager::weaponModifiers(u32 category, i32 level) con
     return &m_XP_WeaponsModifierPerLevel[category].modifiersByLevel[size_t(level)];
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

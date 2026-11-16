@@ -13,7 +13,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Weapons/Projectiles/effect_base.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kSpine = 0x530EC1CB, kHead = 0x07C159A2, kNeck = 0x8023796D;
@@ -92,4 +92,4 @@ void BunnyActor::gasLeakUpdate(f32 d) {
     bp->gasLeakSet(!(decaying_ || exploded_ || m_Explosif_DistanceToStopSound <= d));
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

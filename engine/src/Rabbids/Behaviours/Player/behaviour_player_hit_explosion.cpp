@@ -6,7 +6,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourPlayerHitExplosion::enter(bool resumed) {
     // 0x100F73E0: the reaction's b1 (+0x7E), the player's hit enter (the reaction played: +0x7D
@@ -70,4 +70,4 @@ i32 BehaviourPlayerHitExplosion::update(f32 dt, bool abort) {
     return r;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

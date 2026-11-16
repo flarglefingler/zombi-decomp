@@ -16,7 +16,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void EnemyManager::zonesRebuild() {
     // 0x10292A50
@@ -453,4 +453,4 @@ void EnemyManager::unregisterEnemy(OBJ* object) {
                     list->end());
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

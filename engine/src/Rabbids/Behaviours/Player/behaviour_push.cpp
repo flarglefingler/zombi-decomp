@@ -5,7 +5,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kPush = 0x2E, kPushCrouched = 0xD4;
@@ -113,4 +113,4 @@ void BehaviourPush::exit(bool aborted) {
     if (aborted) pa->puppet()->stopAction(action_);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

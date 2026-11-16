@@ -7,7 +7,7 @@
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // rabbids::APP_CCTV (0xC377C8FB), DRC app 27: 0x10228C40, vtable 0x10341820.
 class APP_CCTV final : public DRCApplication {
@@ -97,4 +97,4 @@ private:
     SoundKitPlayer audio_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

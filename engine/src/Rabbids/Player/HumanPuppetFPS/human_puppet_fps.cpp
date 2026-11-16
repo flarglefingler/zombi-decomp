@@ -12,7 +12,7 @@
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -645,4 +645,4 @@ void HumanPuppetFPS::ik(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

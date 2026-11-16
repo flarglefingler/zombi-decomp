@@ -16,7 +16,7 @@
 #include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -387,4 +387,4 @@ void InteractiveObjectsManager::noCandidate(int p) {
     promptShown_ = busy_ = false;  // (u16 +0x110)
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

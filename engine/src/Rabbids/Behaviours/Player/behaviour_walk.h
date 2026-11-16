@@ -8,7 +8,7 @@
 // the turn every frame (0x100F5A50) until something displaces it (stand-still 0x1B once stopped,
 // the run, an interaction), and plays the first move's foley and the crouched breath.
 // docs/player.md, Movement and Behaviours.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourWalk final : public Behaviour {
 public:
@@ -26,4 +26,4 @@ private:
     SoundInstanceList breath_{{0}, 0};
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

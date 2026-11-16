@@ -6,7 +6,7 @@
 // blocked 0x12; ours: the class's name isn't known): the zombie held still while the player's
 // finishing blow runs (its brain's state 8, 0x100B7BA0): its current action slowed to a stop over
 // 0.1 s; it never ends by itself (the blow's end kills the zombie, docs/gameplay/melee.md 6).
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourFinishHimFreeze final : public Behaviour {
 public:
@@ -29,4 +29,4 @@ private:
     f32 speed_ = 0;         // +0x10
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

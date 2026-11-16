@@ -2,7 +2,7 @@
 
 #include "Rabbids/Managers/CharactersCyclingManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 MaterialAssociationManager::MaterialAssociationManager(const reflx::View& values) {
     for (size_t i = 0, n = values.arraySize("m_AssocList"); i < n; ++i) {
@@ -22,4 +22,4 @@ i32 MaterialAssociationManager::zombieMaterial(i32 humanMaterial) const {
     return humanMaterial;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

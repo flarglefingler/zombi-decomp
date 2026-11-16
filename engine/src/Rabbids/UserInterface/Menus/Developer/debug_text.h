@@ -5,7 +5,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // DAT_10397C88: the printer the DLL's developer menus and debug displays draw their text with
 // (vtable +0x18: this, x, y, 0, ARGB colour, 0, text). On Wii U it was the developer overlay's; on PC
@@ -28,4 +28,4 @@ public:
     static const std::vector<DebugTextLine>& lastFrame();
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

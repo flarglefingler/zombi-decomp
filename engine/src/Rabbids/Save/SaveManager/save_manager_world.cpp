@@ -11,7 +11,7 @@
 #include <cstdlib>
 #include <string>
 
-namespace rabbids {
+namespace Rabbids {
 
 using namespace save_detail;
 
@@ -259,4 +259,4 @@ std::optional<u32> SaveManager::dialogRead(u32 key) const {
     return std::nullopt;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

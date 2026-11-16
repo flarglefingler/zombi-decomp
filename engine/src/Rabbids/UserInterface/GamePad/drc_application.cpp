@@ -7,7 +7,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 DRCApplication::DRCApplication(const reflx::View& values) {
     m_status = values.i32Field("m_status").value_or(0);
@@ -133,4 +133,4 @@ void DRCApplication::managerUpdate(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

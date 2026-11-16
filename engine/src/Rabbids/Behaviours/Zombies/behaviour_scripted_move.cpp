@@ -4,7 +4,7 @@
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 const ScriptPhase* phaseOf(const Actor* a, u32 i) {
@@ -79,4 +79,4 @@ void BehaviourScriptedMove::exit(bool aborted) {
     if (BaseEnemy_Puppet* p = puppet()) p->steeringMutable().noGravityHoldSet(false);  // vt+0xD4 +0x1B4
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

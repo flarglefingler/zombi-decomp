@@ -10,7 +10,7 @@
 // ONO_EFF_PUSHBACK when it reached an entity; done once the action has played. Every frame: the
 // action's speed by the push curve and the strain, the controller's move and turn factors
 // (hthCoefFromTime_Move / _Rotate) and the push-back stamina drain. docs/gameplay/melee.md 3.4.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourPush final : public Behaviour {
 public:
@@ -38,4 +38,4 @@ private:
     bool shot_ = false;        // +0x2C: the push's shot made
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

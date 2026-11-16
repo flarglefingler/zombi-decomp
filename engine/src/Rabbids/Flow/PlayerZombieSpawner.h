@@ -7,7 +7,7 @@
 #include "Gear/Core/Types.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 class BunnyActor;
 class Entity;
@@ -36,4 +36,4 @@ private:
     OBJRef* zombieRef_ = nullptr;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

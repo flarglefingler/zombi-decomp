@@ -10,7 +10,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Triggers/methods.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 void bypassRead(Sequencer_LD::Sequence::Bypass& b, const reflx::View& v) {
@@ -296,6 +296,6 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void Sequencer_LD::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+void Sequencer_LD::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -2,7 +2,7 @@
 
 #include "Rabbids/Managers/CharactersCyclingManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void SoundBankObject::init() {
     // 0x102BDD50: through the game's managers (DAT_1038D7B4 +0x8C, the characters manager; [I]
@@ -10,4 +10,4 @@ void SoundBankObject::init() {
     if (CharactersCyclingManager* m = CharactersCyclingManager::instance()) m->setSoundBankObject(this);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -21,7 +21,7 @@
 // camera, GPE_Camera.obj (cam_playable_actor_camera_custom.cpp). The view is set as the camera
 // object's matrix; the views manager's views take it (rabbids::ViewportManager: the focal
 // 0x102E0A60, the matrix at the frame's end 0x102E0C10). docs/player.md, Camera.
-namespace rabbids {
+namespace Rabbids {
 
 class HumanPuppet;
 
@@ -179,4 +179,4 @@ private:
     bool requestNoBlend_ = false;    // +0x2A8
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

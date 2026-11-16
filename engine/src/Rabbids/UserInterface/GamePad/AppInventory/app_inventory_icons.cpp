@@ -10,7 +10,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -126,4 +126,4 @@ void AppInventory::iconsUpdate() {
     iconsShow(true);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

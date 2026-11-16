@@ -32,7 +32,7 @@
 // shot's sound, the last round's animation), and the perks (the workbench's upgrades,
 // weapon_entity_perks.cpp; docs/gameplay/workbench.md 2); not the fire-arms' projectiles' impacts,
 // recoil, reload, scope. Shot, paf and reload rumble are mirrored.
-namespace rabbids {
+namespace Rabbids {
 
 class Puppet;
 class Weapon_Puppet;
@@ -655,4 +655,4 @@ protected:
     Press press_;  // (tools: the last press, pressesTake)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

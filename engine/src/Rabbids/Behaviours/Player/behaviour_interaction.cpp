@@ -16,7 +16,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Math/Vector.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kMove = 38, kWait = 39, kCrouchWait = 210, kCrouchMove = 211;
@@ -486,4 +486,4 @@ void BehaviourExtractVirucide::exit(bool aborted) {
         if (DRCManager* drc = DRCManager::instance()) drc->mashingClose();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

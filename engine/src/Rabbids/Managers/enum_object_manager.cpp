@@ -4,7 +4,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // An enum field's value (data::EnumRef's m_value)
@@ -93,4 +93,4 @@ i32 EnumObjectManager::headAccessoryList(i32 id) const {
     return 0;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

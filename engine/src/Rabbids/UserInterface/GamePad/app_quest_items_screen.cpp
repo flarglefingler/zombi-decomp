@@ -14,7 +14,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -215,4 +215,4 @@ void APPQuestItems::update(f32 dt) {
     touchedZone_ = 0x80;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

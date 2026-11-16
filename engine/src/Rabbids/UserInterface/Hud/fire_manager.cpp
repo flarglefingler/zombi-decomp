@@ -4,7 +4,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 FireManager* g_fireManager = nullptr;  // DAT_10397118
@@ -67,4 +67,4 @@ i32 FireManager::commandGet(const std::string& name) {
     return -1;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

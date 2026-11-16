@@ -13,7 +13,7 @@
 // ground timer, the steering, the action request), then its action kit applies and its after-apply
 // callback pushes the steering into its DYN, then its DYN applies and its after-apply callback turns
 // the body. docs/gameplay/zombies.md 2.3, 7.
-namespace rabbids {
+namespace Rabbids {
 
 class GenericActionMap;
 
@@ -250,4 +250,4 @@ private:
     bool crawlZone_ = false;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

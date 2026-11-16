@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 SoundManager::SoundManager(const reflx::View& values) {
     const Tuning t(values, kClassName);
@@ -215,4 +215,4 @@ void SoundManager::managerUpdate(f32 dt) {
     progression_ = 0;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

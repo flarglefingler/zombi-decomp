@@ -4,7 +4,7 @@
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // [I] The game flags (DAT_10379E8C +0x10CC -> +0x84: bits 6 and 12, the multiplayer's keyboard
@@ -90,4 +90,4 @@ void ViseurDouble::elementCreate() {
     subElement_ = g_FIRe_FIRe_Interface->movieElementCreate(player_, subDpsId_.c_str());
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

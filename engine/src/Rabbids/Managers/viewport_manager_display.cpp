@@ -5,7 +5,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Managers/ViewportManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void ViewportManager::displayModeSet(View& v, u32 mode) {
     // 0x102E0040. The displays by the view's kind: the TV's 0x100, the GamePad's 0x200, the second
@@ -83,4 +83,4 @@ void ViewportManager::displayModeSet(View& v, u32 mode) {
     g_lynutils_DisplayInterface->viewDisplayOnSet(u32(v.index), true);                   // vt+0x40
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -10,7 +10,7 @@
 #include "Rabbids/Gameplay/Loot/loot_trace.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kLootBone = 0x1630ABF4;  // a corpse's point's height
@@ -81,4 +81,4 @@ bool BunnyActor::lootRefresh(const Gear::Vec3& finishPoint, bool& finishOn) {
     return lootable;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Triggers/ActivatorEvent.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -130,4 +130,4 @@ bool InteractiveBed::cineReady() const {
     return !event || !event->running();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

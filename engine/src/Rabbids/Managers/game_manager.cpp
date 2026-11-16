@@ -8,7 +8,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 GameManager::GameManager(const reflx::View& values) {
     weaponsRead(values);
@@ -99,4 +99,4 @@ void GameManager::managerUpdate(f32) {
     if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicSkipUpdate(m_SkipRTCPromptDuration);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -13,7 +13,7 @@
 // score's events (m_ScoreIncreasePerEvents, +0x30: 0x102A80E0, docs/gameplay/score.md) and the fields
 // they read, and the former survivors' thresholds (+0x54, +0x58) the player zombie spawner reads.
 // docs/gameplay/flow/death.md.
-namespace rabbids {
+namespace Rabbids {
 
 class ScoreManager final : public ai::Model {
 public:
@@ -68,4 +68,4 @@ private:
     std::vector<DeathDialog> deathDialogs_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

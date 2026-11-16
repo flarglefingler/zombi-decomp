@@ -4,7 +4,7 @@
 #include "Rabbids/Managers/ViewportManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void Player::cameraSet(u32 slot, CAM_BaseCamera* camera) {
     // 0x1019A7C0
@@ -39,4 +39,4 @@ void Player::drcDisplaySet(bool on) {
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

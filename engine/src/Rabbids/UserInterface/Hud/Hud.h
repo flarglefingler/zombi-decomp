@@ -14,7 +14,7 @@
 // go to (0x1012E530) and its update sends as displayActiveTextEvent (0x1012EEE0), the crosshairs,
 // the hit screen, the ten HUD elements it moves through the interface's movie elements and the loot
 // log on the left (hud_loot_log.cpp). docs/formats/fire.md 7, docs/gameplay/inventory.md 8.
-namespace rabbids {
+namespace Rabbids {
 
 class Crosshair;
 class HudDrc;
@@ -274,4 +274,4 @@ private:
     f32 queueTimer_ = 0;      // +0xE0
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

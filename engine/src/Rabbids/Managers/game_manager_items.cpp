@@ -5,7 +5,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 std::string GameManager::itemName(i32 type) {
     // 0x10289010: the DRC manager's application 18 (0x102AABF0(0x12)); 0x1FB asks the quest items'
@@ -21,4 +21,4 @@ std::string GameManager::itemName(i32 type) {
     return aim->itemName(type, true);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

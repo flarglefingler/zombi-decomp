@@ -11,7 +11,7 @@
 
 #pragma clang fp contract(off)
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i64 kZde = 0x13, kSoftColZone = 11;
@@ -64,4 +64,4 @@ void BunnyActor::pushNeighbours(i32 id) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

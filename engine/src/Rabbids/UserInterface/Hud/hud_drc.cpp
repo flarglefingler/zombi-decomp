@@ -2,7 +2,7 @@
 
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 HudDrc::HudDrc(u32 firePlayer) : firePlayer_(firePlayer) {
     // 0x10128A30: the elements (0x101252B0 with the dps id and FIRe's player), in the constructor's
@@ -30,4 +30,4 @@ HudDrc::HudDrc(u32 firePlayer) : firePlayer_(firePlayer) {
 
 HudDrc::~HudDrc() = default;
 
-}  // namespace rabbids
+}  // namespace Rabbids

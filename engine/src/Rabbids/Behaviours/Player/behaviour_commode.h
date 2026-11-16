@@ -14,7 +14,7 @@
 // SnapBox1 through the puppet's update delegate (0x10106CB0), until the player passes the commode's
 // destination (aside, or the door's interaction point), then the end (362 / 365). State 2 waits for
 // it and marks the lock used, which switches it once the use is over. docs/gpe/commodes.md.
-namespace rabbids {
+namespace Rabbids {
 
 class DoorBlocker;
 class InteractiveCallback;
@@ -52,4 +52,4 @@ private:
     i64 loopSound_ = 0;  // +0x5C: the loop's sound instance
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

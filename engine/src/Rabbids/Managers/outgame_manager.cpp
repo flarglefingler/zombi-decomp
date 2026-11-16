@@ -2,7 +2,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 namespace {
 OutgameManager* g_instance = nullptr;  // DAT_10396B5C
 constexpr i64 kEvents = 0xD;
@@ -117,4 +117,4 @@ void OutgameManager::update(f32) {
 
 void OutgameManager::sound(i32 item) { sounds_.playItem(item, false, nullptr, 0, false, i64(0xFFFFFFFFu)); }
 
-}  // namespace rabbids
+}  // namespace Rabbids

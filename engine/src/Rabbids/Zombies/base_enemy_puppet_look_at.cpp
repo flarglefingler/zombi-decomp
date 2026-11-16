@@ -9,7 +9,7 @@
 // rabbids::BaseEnemy_Puppet's look-at (0x100CF1F0, 0x100CF7C0, 0x100CF3A0) and its look
 // (0x100CF040): docs/gameplay/zombies.md 7.6. The joints go through the AI function table as the
 // DLL pushes them (zero-extended to 64 bits).
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kHead = 0x07C159A2, kNeck = 0x8023796D, kSpine2 = 0x1630ABF4;
@@ -190,4 +190,4 @@ void BaseEnemy_Puppet::lookAtEye(u32 eye, u32 head, Gear::Vec3 point, f32 w, f32
     ai.SKL_GlobalRotationSet(skeleton_, eye, &turned);
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

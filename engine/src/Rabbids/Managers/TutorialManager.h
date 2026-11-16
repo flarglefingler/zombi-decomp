@@ -11,7 +11,7 @@
 // tutorial by its id (Exec_DisplayTutorial); each of its 19 tutorials (m_tutorialList) is a text of
 // the manager's own object (its TXT modifier's file 0, entry m_oasisId) shown as its template allows:
 // once, a number of times, always. docs/gameplay/flow/tutorials.md.
-namespace rabbids {
+namespace Rabbids {
 
 class TutorialManager final : public ai::Model {
 public:
@@ -76,4 +76,4 @@ private:
     const Tutorial* shown_ = nullptr;  // +0x50
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -12,7 +12,7 @@
 // it by name (0x710380 -> 0x61DEC0: "<the first AI library>::FireLocalizer", 0x61E310) on its own
 // AI modifier, and its lookup (0x708280) asks the instance's vt+0x3C for the localizer (its +0x30)
 // and calls that one's vt+4 (0x1024F640).
-namespace rabbids {
+namespace Rabbids {
 
 class FireLocalizer final : public ai::Model, public FIRe::Localizer {
 public:
@@ -31,4 +31,4 @@ private:
     std::string text_;  // [I] the returned text's storage, until the next call (the original's is the TXT's)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

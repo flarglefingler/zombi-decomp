@@ -16,7 +16,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 using namespace save_detail;
 
@@ -615,4 +615,4 @@ i32 SaveManager::currentMap() const {
     return active ? active : resumeMapId_;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

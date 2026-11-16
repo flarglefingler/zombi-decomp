@@ -22,7 +22,7 @@
 // with its "press to continue". [I] The others' handlers (the front end 5-0xB and 0x1E, the pause and
 // in-game menus 0x15-0x19, the end of a life 0x1A-0x1D) aren't mirrored: their states do nothing
 // (docs/deviations.md). Fields are named by their offsets in GF.
-namespace rabbids {
+namespace Rabbids {
 
 class ActivatorEvent;
 
@@ -316,4 +316,4 @@ bool padsJustPressed(u32 mask);
 // 0x101A4950: the skip button ("press to continue") of FIRe's player 9 shown or hidden
 void skipButtonShow(bool on);
 
-}  // namespace rabbids
+}  // namespace Rabbids

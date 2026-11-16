@@ -15,7 +15,7 @@
 // docs/gameplay/flow/macro_map.md 5). docs/gpe/doors.md 11.1. Its screen is on
 // FIRe's player 1: dps_mashing_bar (the gauge's frame), dps_mashing_message, dps_mashing_area and
 // displayMashEvent / hideMashIconsEvent.
-namespace rabbids {
+namespace Rabbids {
 
 class HudElement;
 
@@ -97,4 +97,4 @@ private:
     MDF* kit_ = nullptr;       // +0x124: DRC_AppMashing.skm
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

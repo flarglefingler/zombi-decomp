@@ -5,7 +5,7 @@
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Effects/sfx_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void HumanPuppetThird::effectSpawnSignal(i32 id) {
     // 0x1007DA00: nothing without the SFX manager (the AI manager's +0x4C). 100: its template of
@@ -81,4 +81,4 @@ void HumanPuppetThird::fxRainPhase(bool light, bool heavy) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

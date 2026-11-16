@@ -5,7 +5,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 enum : i32 { kLaunch = 6, kFlight = 7 };
@@ -114,4 +114,4 @@ void Projectile_Ray::end() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

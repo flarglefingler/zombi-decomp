@@ -6,7 +6,7 @@
 #include "Rabbids/Gameplay/Doors/Door.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void Door::scannerClear() {
     // 0x1001B0F0 (the object's rabbids::ScannerPickable), 0x101E0620
@@ -93,4 +93,4 @@ void Door::barricadesSet(bool on) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -2,7 +2,7 @@
 
 #include "Rabbids/Library/Tuning.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 MiniMap_Sector::MiniMap_Sector(const reflx::View& values) {
     // 0x101EFB70 with the reflected fields (0x101EFBB0)
@@ -12,4 +12,4 @@ MiniMap_Sector::MiniMap_Sector(const reflx::View& values) {
     heightOffset_ = t.f("m_heightOffset");
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

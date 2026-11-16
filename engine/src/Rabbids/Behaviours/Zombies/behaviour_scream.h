@@ -11,7 +11,7 @@
 // 1001) or at its end, once, the scream: up to m_Screamer_NbZombiToSpawn of his listed spawners
 // copied (the nearest first), the sleepers within m_Screamer_AwakeSleepersRadius woken, and the
 // first player sent a paf 0x200000. docs/gameplay/zombie_types.md 9.2, 9.3.
-namespace rabbids {
+namespace Rabbids {
 
 class Entity;
 
@@ -47,4 +47,4 @@ private:
     bool screamed_ = false;        // +0x14
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

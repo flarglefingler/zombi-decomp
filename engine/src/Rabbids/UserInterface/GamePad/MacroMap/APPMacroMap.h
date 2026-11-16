@@ -16,7 +16,7 @@
 // sewers' manholes, the current place, the scroll and the drag's inertia, the travel through a
 // manhole (the popup, the choice by the stick or a tap, the game manager's shortcut list's state
 // loaded), the quick view and the new area's banner on the TV. docs/gameplay/flow/macro_map.md.
-namespace rabbids {
+namespace Rabbids {
 
 class HudDrc;
 class HudElement;
@@ -337,4 +337,4 @@ private:
     i32 quickViewLevel_ = kLevels;            // +0x1454
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -5,7 +5,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void PlayableActor::burnUpdate(f32 dt) {
     // 0x100E1260, after spit/water effects in 0x100DB2E0. This is the
@@ -20,4 +20,4 @@ void PlayableActor::burnUpdate(f32 dt) {
         third->fxItemStop(0);             // 0x1007EAB0
 }
 
-} // namespace rabbids
+} // namespace Rabbids

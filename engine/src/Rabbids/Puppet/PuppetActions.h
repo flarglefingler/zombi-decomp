@@ -10,7 +10,7 @@
 // action it wants (PlayAction), the per-frame request that sets it on the node, and the variables
 // the first-person puppet weighs the action's tree with (0x1007A8A0). All through the ACT_*
 // natives of the AI function table.
-namespace rabbids {
+namespace Rabbids {
 
 class GenericActionMap;
 
@@ -207,4 +207,4 @@ private:
     i32 generic_ = -1;             // +0x21C: the generic action asked for (PlayGenericAction)
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

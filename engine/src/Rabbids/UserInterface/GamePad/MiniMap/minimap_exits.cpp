@@ -11,7 +11,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void MiniMap::exitsUpdate() {
     // 0x101E86E0: a copy of the players list's area texts (+0x1144, 0x101E7DF0); the first four shown,
@@ -82,4 +82,4 @@ void MiniMap::exitsUpdate() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

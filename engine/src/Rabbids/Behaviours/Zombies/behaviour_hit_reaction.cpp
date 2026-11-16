@@ -13,7 +13,7 @@
 #include "Rabbids/Weapons/Projectiles/projectile_arrow.h"
 #include "Rabbids/Library/Random.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr u32 kSpine = 0x530EC1CB, kSpine1 = 0x8F39FA4E, kHead = 0x07C159A2, kNeck = 0x8023796D;
@@ -381,4 +381,4 @@ i32 BehaviourHitReaction::update(f32 dt, bool abort) {
     return r;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

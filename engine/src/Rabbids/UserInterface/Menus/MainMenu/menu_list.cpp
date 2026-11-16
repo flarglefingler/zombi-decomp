@@ -10,7 +10,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 // DAT_1035C1B8 / DAT_1035C1B0: the shown list's actions and row count
@@ -207,4 +207,4 @@ void menuPopupHide(bool flag) {
     menuEvent(8, "SetMainMenuPopupEvent", {"0", "", "", "", "0", "0", flag ? "1" : "0", "0", ""});
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

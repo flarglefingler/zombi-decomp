@@ -10,7 +10,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -300,4 +300,4 @@ void CAM_PlayableActorCamera::deadSet(bool dead) {
     if (MusicManager* mm = MusicManager::instance()) mm->play(music, 4000, 4000, Gear::Vec3{});
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

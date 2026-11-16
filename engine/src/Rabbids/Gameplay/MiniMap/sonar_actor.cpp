@@ -3,7 +3,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 SonarActor::~SonarActor() {
     if (listedIn) listedIn->sonarActorForget(this);
@@ -33,4 +33,4 @@ void SonarActor::reset() {
     position = {};
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

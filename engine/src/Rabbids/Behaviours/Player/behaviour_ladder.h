@@ -12,7 +12,7 @@
 // up or down from the tables, the exits at the top (rung count − 7) and the bottom (rung 1); at
 // the top, looking up peeks over. State 2 waits for the exit's end. The actions' magic boxes move
 // the player (the steering's kinematic branch). docs/player.md, Vault and ladders.
-namespace rabbids {
+namespace Rabbids {
 
 class Ladder;
 class InteractiveCallback;
@@ -46,4 +46,4 @@ private:
     Gear::Vec3 lookStart_;                // +0x60
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

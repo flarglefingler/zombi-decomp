@@ -13,7 +13,7 @@
 // camera's third person by its camera fields, so the third-person puppet plays the action (the
 // loot's loops until the close); the walk-in's teleport places the actor at the reach point.
 // docs/player.md, Interactions; docs/gameplay/loot.md 4.
-namespace rabbids {
+namespace Rabbids {
 
 class InteractiveTemplate;
 
@@ -77,4 +77,4 @@ private:
     bool doctor_;
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

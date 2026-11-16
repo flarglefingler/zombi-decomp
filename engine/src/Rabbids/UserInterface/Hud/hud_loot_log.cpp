@@ -10,7 +10,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/GameManager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr size_t kRows = 4;          // a line at row 4 goes
@@ -156,4 +156,4 @@ std::vector<Hud::LootLineInfo> Hud::lootLines() const {
     return out;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

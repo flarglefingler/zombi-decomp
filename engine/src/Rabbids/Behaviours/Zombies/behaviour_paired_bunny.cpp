@@ -4,7 +4,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Puppet/Steering.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 i32 BehaviourPairedBunny::update(f32, bool abort) {
     // 0x10091A60
@@ -32,4 +32,4 @@ void BehaviourPairedBunny::place() {
     p->place(t);  // vt+0xD8
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

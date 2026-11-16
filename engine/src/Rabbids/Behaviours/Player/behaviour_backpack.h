@@ -13,7 +13,7 @@
 // bag (the actor's puppet's backpack object, linked to its bone 0x9BD6CFAB) shown while a
 // third-person puppet exists: the custom camera's third person makes the actor's puppet the third
 // person's (docs/player.md, The swap). docs/gameplay/inventory.md 9.3.
-namespace rabbids {
+namespace Rabbids {
 
 class PlayableActor;
 
@@ -52,4 +52,4 @@ private:
 // 0x102A9C40: the actor's table's 0x43 when it has a factory (the player's hasn't), else this class
 std::unique_ptr<Behaviour> behaviourBackpackMake();
 
-}  // namespace rabbids
+}  // namespace Rabbids

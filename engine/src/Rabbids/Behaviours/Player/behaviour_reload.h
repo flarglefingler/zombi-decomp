@@ -9,7 +9,7 @@
 // live, and cancels the reload when aborted; its stop starts the aim (mode 1: 93 ReloadToAim) when
 // the aim is wanted at the end. Its exit is the action behaviours' (0x1000E720). docs/gameplay/
 // firearms.md 6.3.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourReload final : public BehaviourAction {
 public:
@@ -19,4 +19,4 @@ public:
     i32 stop(i32 reason) override;          // 0x1025E5F0
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

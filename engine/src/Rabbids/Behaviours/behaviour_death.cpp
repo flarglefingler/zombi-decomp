@@ -19,7 +19,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BehaviourDeath::enter(bool) {
     // 0x10262980
@@ -221,4 +221,4 @@ void BehaviourDeath::exit(bool) {
     if (Puppet* p = owner_->puppet()) soundListStop(p->ownSounds());  // 0x10274FF0 on +0x1B4
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

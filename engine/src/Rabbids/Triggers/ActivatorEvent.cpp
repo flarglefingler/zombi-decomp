@@ -10,7 +10,7 @@
 #include "Rabbids/Effects/sfx_manager.h"
 #include <utility>
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 std::vector<ai::Trigger> triggersRead(const reflx::View& values, const char* field) {
@@ -289,4 +289,4 @@ void ActivatorEvent::bypassRun() {
         if (t.hasMethod()) t.run();
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

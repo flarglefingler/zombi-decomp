@@ -15,7 +15,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -152,4 +152,4 @@ void APPWeaponLevel::update(f32 dt) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

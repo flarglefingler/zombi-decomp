@@ -16,7 +16,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -531,4 +531,4 @@ void DRCManager::carouselUpdate() {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

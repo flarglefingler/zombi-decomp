@@ -7,7 +7,7 @@
 
 #include "Rabbids/Triggers/trigger.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 // rabbids::Sondra (0x8E6582C1, DLL registration 0x1018CF40). The live ally in
 // the Swamp and Tower has an action kit and an ordered list of interest points.
@@ -108,4 +108,4 @@ private:
     Gear::Vec3 travel_{};
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

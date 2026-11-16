@@ -11,7 +11,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 APPDigicode::APPDigicode(const reflx::View& values) : DRCApplication(values) {
     valid_.element = std::make_unique<HudElement>("dps_digicode_valid", 1);
     cancel_.element = std::make_unique<HudElement>("dps_digicode_cancel", 1);
@@ -189,4 +189,4 @@ void APPDigicode::elementsUpdate(f32 dt) {
     green_->update(dt);
     red_->update(dt);
 }
-}  // namespace rabbids
+}  // namespace Rabbids

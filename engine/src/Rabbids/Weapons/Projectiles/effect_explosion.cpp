@@ -18,7 +18,7 @@
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 #include "Rabbids/Effects/GFX_LightAnim.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -637,4 +637,4 @@ void Effect_Explosion::stateGet(ExplosionState* out) const {
     out->copies = i32(copies_.size());
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

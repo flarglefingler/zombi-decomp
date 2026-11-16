@@ -12,7 +12,7 @@
 // actor's vt+0x1F0: the attack action over and the weapon ready) or the next shot could follow
 // (vt+0x1F8); its stop is the base's (0x1000E700, its exit 0x1019F8A0: nothing). A press while it
 // runs kills it and shoots (0x100F24AD). docs/gameplay/firearms.md 8.6.
-namespace rabbids {
+namespace Rabbids {
 
 class BehaviourShootRelease final : public Behaviour {
 public:
@@ -21,4 +21,4 @@ public:
     i32 update(f32 dt, bool abort) override;  // 0x1000E980
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

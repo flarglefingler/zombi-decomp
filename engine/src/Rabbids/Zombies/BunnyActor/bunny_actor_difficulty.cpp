@@ -6,7 +6,7 @@
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Save/SaveManager/profile_difficulty.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 f32 BunnyActor::healthCoefficient() const {
     // 0x100967E0
@@ -40,4 +40,4 @@ f32 BunnyActor::helmetMax() const {
     return m_Armored_HeadShotDamageMaxBeforeRemoveHelmet;                                    // +0x4F0
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

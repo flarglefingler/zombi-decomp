@@ -15,7 +15,7 @@
 // decals (docs/gameplay/gore.md 6.2; the [I]s: docs/deviations.md T43); and the screen's fades to and
 // from black or white (fade, docs/formats/postprocess.md, Timed cross-fades). Its update (vt+0x1C,
 // and the AI manager's vt+0x4C) does nothing.
-namespace rabbids {
+namespace Rabbids {
 
 class SFXManager final : public ai::Model {
 public:
@@ -123,4 +123,4 @@ private:
     f32 fadeStart_ = 0;              // +0x94C: the fade's clock (TIME_Get at its start), 0 none
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

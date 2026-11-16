@@ -17,7 +17,7 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/StringStruct.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kLabelText = 7;       // 0x10010D10's text file (the menus' bank, as the rebirth log's)
@@ -75,4 +75,4 @@ void Hud::gamerTagRemove(i32 id, bool partsDelete) {
     }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

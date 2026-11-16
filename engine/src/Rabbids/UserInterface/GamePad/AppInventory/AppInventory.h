@@ -16,7 +16,7 @@
 // counts, the selection's and the wheel's queries, the shot's and the transfer's counts) and its
 // screen (HUD_COMMANDER's elements, their state, the keys, the use, the looting, and the drag and
 // drop by the controller's touch, the PC's mouse: inventory.md 9.4).
-namespace rabbids {
+namespace Rabbids {
 
 class AI_InteractiveObjectCallback;
 class Inventory;
@@ -603,4 +603,4 @@ private:
     f32 letterTimer_ = 0;  // +0x9FC
 };
 
-}  // namespace rabbids
+}  // namespace Rabbids

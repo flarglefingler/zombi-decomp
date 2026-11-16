@@ -5,7 +5,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void MiniMap::trustZonesFree() {
     // 0x101E8560 (the controller's 0x10196BE0)
@@ -46,4 +46,4 @@ void MiniMap::trustDraw() {
     if (!(state_ & 0x200000) || !trustTarget_) return;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

@@ -4,7 +4,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/Interfaces.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 void BunnyActor::burnStart(const DamageInfo& paf, bool quiet) {
     // 0x10095920: the initial one-point flinch is suppressed for explosion rolls,
@@ -32,4 +32,4 @@ void BunnyActor::burnStart(const DamageInfo& paf, bool quiet) {
     Actor::burnStart(paf, quiet);
 }
 
-} // namespace rabbids
+} // namespace Rabbids

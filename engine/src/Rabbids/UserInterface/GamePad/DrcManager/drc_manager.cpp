@@ -22,7 +22,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 bool DRCManager::Entry::on() const { return app ? app->on() : onState; }
 
@@ -755,4 +755,4 @@ void DRCManager::tabInput() {
     if (controller_->held(25) && controller_->changed(25)) open_ = true;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

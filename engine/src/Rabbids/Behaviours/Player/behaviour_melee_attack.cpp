@@ -4,7 +4,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 constexpr i32 kVoiceKickBat = 0x2F;  // 47 ONO_EFF_KICKBAT (the voice kit)
@@ -69,4 +69,4 @@ i32 BehaviourMeleeAttack::update(f32 dt, bool abort) {
     return r;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

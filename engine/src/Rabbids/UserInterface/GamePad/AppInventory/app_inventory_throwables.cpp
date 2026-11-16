@@ -2,7 +2,7 @@
 
 #include "Rabbids/UserInterface/Inventory/Inventory.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 bool AppInventory::replaceSpentThrowable(i32 type, bool forced) {
     // 0x100E5060 first calls 0x101F9350(1): clear the spent equipped stack.
@@ -40,4 +40,4 @@ void AppInventory::selectFallbackWeapon(bool forced) {
             }
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids

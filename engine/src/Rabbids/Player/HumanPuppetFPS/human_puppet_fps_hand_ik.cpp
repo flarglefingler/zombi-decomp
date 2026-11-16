@@ -9,7 +9,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-namespace rabbids {
+namespace Rabbids {
 
 namespace {
 
@@ -79,4 +79,4 @@ void HumanPuppetFPS::handIk() {
     handIkRuns_++;
 }
 
-}  // namespace rabbids
+}  // namespace Rabbids
