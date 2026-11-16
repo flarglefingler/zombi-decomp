@@ -4,8 +4,8 @@
 #include <algorithm>
 #include <vector>
 
-#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
@@ -14,9 +14,9 @@
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
-#include "Rabbids/Zombies/Spawning/AI_Spawner_Template.h"
+#include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Library/MsvcAlgorithm.h"
-#include "Rabbids/Zombies/EnemyManager.h"
+#include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Library/Random.h"

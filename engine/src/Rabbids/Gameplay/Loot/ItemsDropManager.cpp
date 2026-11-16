@@ -5,7 +5,7 @@
 #include <bit>
 #include <cstdlib>
 
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Math/Curves.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"

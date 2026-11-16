@@ -558,6 +558,65 @@ class MergeTool(unittest.TestCase):
         self.assertIn("MISSING", out)
 
 
+class MergeToolShapes(unittest.TestCase):
+    """cleanup_merge.py: a part that opens with its comment, then its includes and a pragma; a target without a header."""
+
+    FILES = {
+        "engine/src/Rabbids/Pets/pet_c.cpp": """
+            // Pet C: its comment comes first.
+
+            #include <cmath>
+
+            #include "Rabbids/Pets/Base.h"
+
+            #pragma clang fp contract(off)
+
+            namespace Rabbids {
+
+            int petC() { return 3; }
+
+            }  // namespace Rabbids
+            """,
+        "engine/src/Rabbids/Pets/pet_d.cpp": """
+            #include <cmath>
+
+            #include "Rabbids/Pets/Base.h"
+
+            namespace Rabbids {
+
+            int petD() { return 4; }
+
+            }  // namespace Rabbids
+            """,
+        "engine/src/Rabbids/Pets/Base.h": "#pragma once\n",
+        "engine/CMakeLists.txt": "add_library(x\n  src/Rabbids/Pets/pet_c.cpp\n  src/Rabbids/Pets/pet_d.cpp\n)\n",
+        "docs/after-finishing/target-structure.csv": """
+            old_path,new_path,action,merge_group,new_namespace,notes
+            engine/src/Rabbids/Pets/pet_c.cpp,engine/src/Rabbids/Pets/PetMore.cpp,merge-into,Pets/PetMore,Rabbids,merge 1/2
+            engine/src/Rabbids/Pets/pet_d.cpp,engine/src/Rabbids/Pets/PetMore.cpp,merge-into,Pets/PetMore,Rabbids,merge 2/2
+            engine/src/Rabbids/Pets/Base.h,engine/src/Rabbids/Pets/Base.h,move,,Rabbids,
+            """,
+    }
+
+    def test_comment_first_part_and_no_own_header(self):
+        repo = Repo(self.FILES)
+        try:
+            csv_path = os.path.join(repo.dir, "docs/after-finishing/target-structure.csv")
+            rc, out = quiet(cleanup_merge.main, ["--apply", "Rabbids/Pets/PetMore", "--csv", csv_path])
+            self.assertEqual(rc, 0, out)
+            self.assertNotIn("NOTE", out)  # the shape is usual now
+            c = repo.read("engine/src/Rabbids/Pets/PetMore.cpp")
+            self.assertNotIn("PetMore.h", c)  # the target has no header
+            self.assertEqual(c.count("#include <cmath>"), 1)
+            self.assertEqual(c.count('#include "Rabbids/Pets/Base.h"'), 1)
+            self.assertLess(c.index("// Pet C"), c.index("#pragma clang fp contract(off)"))
+            self.assertLess(c.index("#pragma clang fp contract(off)"), c.index("petC"))
+            self.assertLess(c.index("petC"), c.index("petD"))
+            self.assertEqual(c.count("namespace Rabbids {"), 1)
+        finally:
+            repo.close()
+
+
 @unittest.skipUnless(shutil.which("clang++") and shutil.which("xcrun"), "needs clang++ and Xcode's llvm-objdump")
 class Fingerprint(unittest.TestCase):
     def build(self, src, name, d):

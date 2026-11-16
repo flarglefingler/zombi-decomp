@@ -98,7 +98,7 @@ A scan of `engine/src` as it is today (about 2,000 files; a line-by-line pattern
 | `Rabbids/Triggers` | 104 | 10 |  |
 | `Rabbids/UserInterface` | 459 | 485 |  |
 | `Rabbids/Weapons` | 161 | 42 |  |
-| `Rabbids/Zombies` | 143 | 333 |  |
+| `Rabbids/Bunnies` | 143 | 333 |  |
 | all | 6117 | 1828 | 371 decompiler names, 14 snake_case locals, 6 snake_case functions |
 
 Notes on the counts: *names of 1 to 3 letters* counts declarations of a local, a parameter or a loop variable whose name is one to three letters and not one of the allowed ones (`i j k x y z w t u v n m a b c d f p q r s`, and the plain words `dt id it ok fn ptr end pos rot min max len key idx out src dst tmp ref ctx cmd buf obj mat tex sum rgb dir box row col pad log map set vec ang rad top low mid old fix run now`); *unnamed hex literals* are in the gamecode only, outside `constexpr`, `kName =`, enums and hash lines (the largest groups are the icon tables, the save records' type words, the generic-action ids and the menu button codes); *decompiler names* are `fVarN`, `local_X`, `param_N`, `in_`, `unaff_` (all 371 sites are in `LyN/K3D/Occluder`, the occluder's polygon code, `OccluderNarrow` and `occluder.cpp`); *snake_case free functions* are the six `libm_sse2_*` of `CRuntime`, which spell the CRT's own exports (`__libm_sse2_powf`): a name the original has, so they stay unless the register says otherwise; the *snake_case locals* are the same decompiler locals and two others. The scan finds no `FUN_`, `DAT_` or `sub_` name.
@@ -116,7 +116,7 @@ Five sites per kind:
 **unnamed hex literals (gamecode)** (1828); five sites, from the five families with the most:
 
 - `Rabbids/UserInterface/GamePad/drc_application_icons.cpp:75` (Rabbids/UserInterface): `-1,    -1,    0xF0, 0xF1, 0xEB, 0xED,  0xF2,  0xF3,  0xEC,  0x112,`
-- `Rabbids/Zombies/base_enemy_puppet.cpp:42` (Rabbids/Zombies): `return HitActionMap::get().find(key, &generic) ? generic : 0x80000;`
+- `Rabbids/Bunnies/BaseEnemy_Puppet.cpp:126` (Rabbids/Bunnies): `return HitActionMap::get().find(key, &generic) ? generic : 0x80000;`
 - `Rabbids/Save/Records/records_options.cpp:15` (Rabbids/Save): `{"", reflx::hashName(""), 0x00201002, 0x00000000, 32},`
 - `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:61` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
 - `Rabbids/Gameplay/Interactive/cctv_office.cpp:20` (Rabbids/Gameplay): `m_UseCCTVCallback.genericActionSet(0x1000011);`
@@ -233,53 +233,57 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **4.2a** (41 sources: `BaseEnemy_Puppet`, `ZombieNavigation`, `EnemyManager`, `InterestManager`, `BunnyActor`, `BunnyActorDamage`, ...); **4.2b** (34 sources: `BunnyControllerStates`, `BunnyPuppet`, `BunnyPuppetActions`, `AI_Horde`, `EnemyInWave`, `AI_Spawner_Template`, ...).
 
+**Status (4.2a merged and rewritten, 2026-11-17)**: `BaseEnemy_Puppet`, `ZombieNavigation`, `EnemyManager`, `InterestManager`, `BunnyActor`, `BunnyActorDamage`, `BunnyActorSpecials` and `BunnyActorLoot` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.2a"). None of the eight targets differs from a source only by case, so no temporary name was needed (the ones of 4.2b that do: `AI_Horde`, `AI_Spawner_Template`, `Section_LD`). `tools/cleanup_merge.py` now handles a part that opens with its comment and then its includes, and writes the own-header include only for a header that exists; the one hand fix was the name clash `kNeck` (`kNeckBone`) and one `#pragma clang fp contract(on)` / `(off)` pair around `BunnyActor::smellSoundUpdate`. The rewrite cut `BunnyActor::hitAction` (three steps and a helper); `tuningTake` stays whole.
+
+**Status (4.2b merged and rewritten, 2026-11-17)**: `BunnyController`, `BunnyPuppet`, `BunnyPuppetActions`, `AI_Horde`, `EnemyInWave`, `AI_Spawner_Template`, `PlayerZombieSpawner` and `Section_LD` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.2b"). **`BunnyPuppet` is two files**: `BunnyPuppet` and `BunnyPuppetSpecials` (the super zombie's map, the effect signals, the stuck, jammer and helmet parts), because the effect signals inline a `Rabbids/Math` header function that only an unflagged unit keeps fused. `AI_Horde` (header and source), `AI_Spawner_Template` and `Section_LD` went through a temporary name (case-only targets). The rewrite cut `BunnyController::engageDecide` (three helpers); `BunnyControllerStates` is 1,392 lines after it (a later cut by sub-topic is possible).
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
-`Rabbids/Zombies/`
+`Rabbids/Bunnies/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `BaseEnemy_Puppet` | 584 | `base_enemy_puppet` 200; `base_enemy_puppet_look_at` 193; `BaseEnemy_Puppet` 191 | pair split by name (`BaseEnemy_Puppet.h` / `base_enemy_puppet.cpp`); hub: header included by 44 files |
-| `ZombieNavigation` | 323 | `compass_rose` 109; `obstacle_avoidance` 214 |  |
-| `EnemyManager` | 732 | `enemy_manager` 456; `enemy_manager_methods` 85; `EnemyManager` 191 | pair split by name (`EnemyManager.h` / `enemy_manager.cpp`) |
-| `InterestManager` | 568 | `interest_manager` 487; `interest_point` 81 |  |
+| `BaseEnemy_Puppet` | 584 | `base_enemy_puppet` 200; `base_enemy_puppet_look_at` 193; `BaseEnemy_Puppet` 191 | pair split by name (the header and the old snake_case source); done (4.2a); hub: header included by 44 files |
+| `ZombieNavigation` | 323 | `compass_rose` 109; `obstacle_avoidance` 214 | done (4.2a) |
+| `EnemyManager` | 732 | `enemy_manager` 456; `enemy_manager_methods` 85; `EnemyManager` 191 | pair split by name (the header and the old snake_case source); done (4.2a) |
+| `InterestManager` | 568 | `interest_manager` 487; `interest_point` 81 | done (4.2a) |
 
-`Rabbids/Zombies/BunnyActor/`
-
-| target | lines | sources (lines) | notes |
-|---|---|---|---|
-| `BunnyActor` | 1902 | `bunny_actor` 814; `bunny_actor_burn` 35; `bunny_actor_decay` 42; `bunny_actor_difficulty` 43; `bunny_actor_push` 67; `bunny_actor_sound` 50; `bunny_actor_stuck` 33; `BunnyActor` 818 | pair split by name (`BunnyActor.h` / `bunny_actor.cpp`); hub: header included by 66 files; 1084 lines in one file |
-| `BunnyActorDamage` | 691 | `bunny_actor_damage` 264; `bunny_actor_finish_him` 220; `bunny_actor_gamer_tag` 92; `bunny_actor_player_zombie` 115 |  |
-| `BunnyActorSpecials` | 599 | `bunny_actor_explosive` 95; `bunny_actor_jammer` 85; `bunny_actor_screamer` 92; `bunny_actor_specials` 262; `bunny_actor_spitter` 65 |  |
-| `BunnyActorLoot` | 321 | `bunny_actor_links` 103; `bunny_actor_loot` 84; `bunny_actor_virucide` 134 |  |
-
-`Rabbids/Zombies/BunnyController/`
+`Rabbids/Bunnies/BunnyActor/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `BunnyController` | 841 | `bunny_controller` 251; `bunny_controller_finish_him` 30; `bunny_controller_scream` 66; `bunny_controller_spit` 83; `bunny_controller_stuck` 112; `bunny_controller_teleport` 92; `BunnyController` 207 | pair split by name (`BunnyController.h` / `bunny_controller.cpp`) |
+| `BunnyActor` | 1902 | `bunny_actor` 814; `bunny_actor_burn` 35; `bunny_actor_decay` 42; `bunny_actor_difficulty` 43; `bunny_actor_push` 67; `bunny_actor_sound` 50; `bunny_actor_stuck` 33; `BunnyActor` 818 | pair split by name (the header and the old snake_case source); done (4.2a); hub: header included by 66 files; 1084 lines in one file |
+| `BunnyActorDamage` | 691 | `bunny_actor_damage` 264; `bunny_actor_finish_him` 220; `bunny_actor_gamer_tag` 92; `bunny_actor_player_zombie` 115 | done (4.2a) |
+| `BunnyActorSpecials` | 599 | `bunny_actor_explosive` 95; `bunny_actor_jammer` 85; `bunny_actor_screamer` 92; `bunny_actor_specials` 262; `bunny_actor_spitter` 65 | done (4.2a) |
+| `BunnyActorLoot` | 321 | `bunny_actor_links` 103; `bunny_actor_loot` 84; `bunny_actor_virucide` 134 | done (4.2a) |
 
-`Rabbids/Zombies/BunnyPuppet/`
-
-| target | lines | sources (lines) | notes |
-|---|---|---|---|
-| `BunnyPuppet` | 862 | `bunny_puppet` 321; `bunny_puppet_effects` 55; `bunny_puppet_helmet` 101; `bunny_puppet_jammer` 47; `bunny_puppet_stuck` 45; `bunny_puppet_super` 40; `BunnyPuppet` 253 | pair split by name (`BunnyPuppet.h` / `bunny_puppet.cpp`) |
-| `BunnyPuppetActions` | 501 | `bunny_puppet_anti_penetration` 204; `bunny_puppet_generic_actions` 297 |  |
-
-`Rabbids/Zombies/Horde/`
+`Rabbids/Bunnies/BunnyController/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `AI_Horde` | 640 | `ai_horde` 176; `ai_horde_methods` 152; `wave` 135; `ai_director` 177 |  |
-| `EnemyInWave` | 606 | `enemy_in_wave` 208; `enemy_in_wave_filter` 120; `enemy_in_wave_spawn` 149; `EnemyInWave` 129 | pair split by name (`EnemyInWave.h` / `enemy_in_wave.cpp`) |
+| `BunnyController` | 841 | `bunny_controller` 251; `bunny_controller_finish_him` 30; `bunny_controller_scream` 66; `bunny_controller_spit` 83; `bunny_controller_stuck` 112; `bunny_controller_teleport` 92; `BunnyController` 207 | pair split by name (the header and the old snake_case source); done (4.2b) |
 
-`Rabbids/Zombies/Spawning/`
+`Rabbids/Bunnies/BunnyPuppet/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `AI_Spawner_Template` | 876 | `ai_spawner_template` 244; `ai_spawner_template_methods` 307; `ZombiTunning` 171; `AI_Spawner_Template` 154 | pair split by name (`AI_Spawner_Template.h` / `ai_spawner_template.cpp`) |
-| `PlayerZombieSpawner` | 262 | `PlayerZombieSpawner` 220; `prohibited_player_zombie` 42 |  |
-| `Section_LD` | 387 | `section_ld` 131; `section_ld_methods` 36; `section_ld_path` 108; `Section_LD` 112 | pair split by name (`Section_LD.h` / `section_ld.cpp`) |
+| `BunnyPuppet` | 862 | `bunny_puppet` 321; `bunny_puppet_effects` 55; `bunny_puppet_helmet` 101; `bunny_puppet_jammer` 47; `bunny_puppet_stuck` 45; `bunny_puppet_super` 40; `BunnyPuppet` 253 | pair split by name (the header and the old snake_case source); done (4.2b): two files, `BunnyPuppet` and `BunnyPuppetSpecials` (the satellites, unflagged) |
+| `BunnyPuppetActions` | 501 | `bunny_puppet_anti_penetration` 204; `bunny_puppet_generic_actions` 297 | done (4.2b) |
+
+`Rabbids/Bunnies/Horde/`
+
+| target | lines | sources (lines) | notes |
+|---|---|---|---|
+| `AI_Horde` | 640 | `ai_horde` 176; `ai_horde_methods` 152; `wave` 135; `ai_director` 177 | done (4.2b) (through a temporary name) |
+| `EnemyInWave` | 606 | `enemy_in_wave` 208; `enemy_in_wave_filter` 120; `enemy_in_wave_spawn` 149; `EnemyInWave` 129 | pair split by name (the header and the old snake_case source); done (4.2b) |
+
+`Rabbids/Bunnies/Spawning/`
+
+| target | lines | sources (lines) | notes |
+|---|---|---|---|
+| `AI_Spawner_Template` | 876 | `ai_spawner_template` 244; `ai_spawner_template_methods` 307; `ZombiTunning` 171; `AI_Spawner_Template` 154 | pair split by name (the header and the old snake_case source); done (4.2b) (through a temporary name) |
+| `PlayerZombieSpawner` | 262 | `PlayerZombieSpawner` 220; `prohibited_player_zombie` 42 | done (4.2b) |
+| `Section_LD` | 387 | `section_ld` 131; `section_ld_methods` 36; `section_ld_path` 108; `Section_LD` 112 | pair split by name (the header and the old snake_case source); done (4.2b) (through a temporary name) |
 
 ### 4.3 Player
 

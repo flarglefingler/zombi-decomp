@@ -2,10 +2,10 @@
 
 #include <cmath>
 
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Zombies/interest_manager.h"
+#include "Rabbids/Bunnies/InterestManager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Reflection/Tuning.h"

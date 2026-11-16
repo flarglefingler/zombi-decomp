@@ -4,7 +4,7 @@
 
 #include <vector>
 
-#include "Rabbids/Zombies/Spawning/AI_Spawner_Template.h"
+#include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Triggers/TriggerTest.h"

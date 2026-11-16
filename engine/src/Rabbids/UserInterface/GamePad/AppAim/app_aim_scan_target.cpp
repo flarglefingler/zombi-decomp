@@ -8,7 +8,7 @@
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
 #include "Rabbids/Gameplay/GPE_Raven.h"
 #include "Rabbids/Gameplay/Scanner/MiniMap_Objective.h"

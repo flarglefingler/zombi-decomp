@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Library/Interfaces.h"

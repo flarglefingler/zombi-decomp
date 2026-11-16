@@ -6,7 +6,7 @@
 #include "Rabbids/Gameplay/Scanner/MiniMap_Objective.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"

@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"

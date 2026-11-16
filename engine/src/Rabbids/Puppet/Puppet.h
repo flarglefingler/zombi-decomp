@@ -131,7 +131,7 @@ public:
     i32 categoryCurrent() const { return category_; }
 
     // vt+0x120 (Puppet 0x10272100: the category set as it is; BunnyPuppet 0x100865C0 picks a
-    // random child, Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h)
+    // random child, Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h)
     virtual void categorySet(i32 c) { category_ = c; }
 
     // vt+0x124 (0x1005E910): 0, the category a placement gives back

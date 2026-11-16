@@ -464,7 +464,7 @@ With health and its maximum in place, the heartbeat of [../player.md](../player.
 [V] The melee weapon machine, bat swings, shove sweeps, damage queues, reactions,
 finishing blows and player death are implemented. The matching code is in
 `rabbids/weapons/weapon_entity_hand_to_hand*.cpp`, `Rabbids/Behaviours/`,
-`Rabbids/Zombies/` and the player's controller. §§2–8 contain the behavior and
+`Rabbids/Bunnies/` and the player's controller. §§2–8 contain the behavior and
 binary addresses; [gore.md](gore.md) covers the effects and ragdoll transitions,
 [inventory.md](inventory.md) the pickups, and [flow/death.md](flow/death.md) rebirth.
 Remaining host differences are in [../deviations.md](../deviations.md).

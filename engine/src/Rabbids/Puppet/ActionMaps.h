@@ -68,7 +68,7 @@ private:
 // class's name isn't known): a generic action by the hit's {severity, from behind, bone, dead,
 // fall}, a sorted tree (0x1008DE40 its lower bound) compared on the side first, then the severity,
 // the bone, the dead flag and the fall. The zombie puppet's vt+0x144 (0x100872F0) fills it once,
-// with the generic actions (Rabbids/Zombies/BunnyPuppet/bunny_puppet_generic_actions.cpp); the zombie's reaction
+// with the generic actions (Rabbids/Bunnies/BunnyPuppet/BunnyPuppetActions.cpp); the zombie's reaction
 // (BunnyActor vt+0x140) asks it through its puppet (0x100CEEF0). docs/gameplay/melee.md 5.3.
 struct HitKey {
     i32 level = 0;      // +0x10: 1 light, 2 medium, 3 heavy

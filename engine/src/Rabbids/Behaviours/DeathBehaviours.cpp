@@ -2,11 +2,11 @@
 
 #include <algorithm>
 
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
-#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Puppet/SoftCol.h"
 #include "Rabbids/Camera/cam_base_camera.h"

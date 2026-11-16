@@ -677,7 +677,7 @@ add_library(rabbids SHARED
   src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps_recoil.cpp
   src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps_arms.cpp
   src/Rabbids/Player/PlayableActor/playable_actor_interaction.cpp
-  src/Rabbids/Zombies/Horde/ai_director.cpp
+  src/Rabbids/Bunnies/Horde/AI_Horde.cpp
   src/Rabbids/Managers/ai_manager.cpp
   src/Rabbids/Effects/WeatherManager.cpp
   src/Rabbids/Flow/outgame_manager.cpp
@@ -727,7 +727,7 @@ add_library(rabbids SHARED
   src/Rabbids/Managers/game_manager.cpp
   src/Rabbids/Managers/game_manager_scanner.cpp
   src/Rabbids/Managers/game_manager_prohibited_zones.cpp
-  src/Rabbids/Zombies/Spawning/prohibited_player_zombie.cpp
+  src/Rabbids/Bunnies/Spawning/PlayerZombieSpawner.cpp
   src/Rabbids/Managers/game_manager_markers.cpp
   src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_jamming.cpp
   src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_macro_map.cpp
@@ -763,7 +763,6 @@ add_library(rabbids SHARED
   src/Rabbids/Save/Records/records_options.cpp
   src/Rabbids/Save/Records/RecordsProfile.cpp
   src/Rabbids/Save/Records/records_world.cpp
-  src/Rabbids/Zombies/Spawning/PlayerZombieSpawner.cpp
   src/Rabbids/Flow/key_by_mission.cpp
   src/Rabbids/Flow/MapOverwriter.cpp
   src/Rabbids/Flow/Loading/synchro_loading.cpp
@@ -793,9 +792,7 @@ add_library(rabbids SHARED
   src/Rabbids/UserInterface/Hud/hud_subtitle.cpp
   src/Rabbids/Triggers/trigger_test_objects.cpp
   src/Rabbids/Triggers/Sequencer_LD.cpp
-  src/Rabbids/Zombies/Spawning/section_ld.cpp
-  src/Rabbids/Zombies/Spawning/section_ld_methods.cpp
-  src/Rabbids/Zombies/Spawning/section_ld_path.cpp
+  src/Rabbids/Bunnies/Spawning/Section_LD.cpp
   src/Rabbids/Triggers/ActivatorEvent.cpp
   src/Rabbids/Player/PlayerManager/player_manager_cinematic.cpp
   src/Rabbids/Triggers/trigger_exec_missions.cpp
@@ -831,11 +828,11 @@ add_library(rabbids SHARED
   src/Rabbids/Behaviours/Zombies/ZombieGrabs.cpp
   src/Rabbids/Behaviours/Zombies/ZombieEnvironmentGrabs.cpp
   src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp
-  src/Rabbids/Zombies/BunnyController/bunny_controller_finish_him.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_finish_him.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_loot.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_push.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_specials.cpp
+  src/Rabbids/Bunnies/BunnyController/BunnyController.cpp
+  src/Rabbids/Bunnies/BunnyActor/BunnyActorDamage.cpp
+  src/Rabbids/Bunnies/BunnyActor/BunnyActorLoot.cpp
+  src/Rabbids/Bunnies/BunnyActor/BunnyActor.cpp
+  src/Rabbids/Bunnies/BunnyActor/BunnyActorSpecials.cpp
   src/Rabbids/Behaviours/Player/PlayerHit.cpp
   src/Rabbids/Behaviours/DeathBehaviours.cpp
   src/Rabbids/Behaviours/Zombies/ZombiePursuit.cpp
@@ -844,8 +841,6 @@ add_library(rabbids SHARED
   src/Rabbids/Player/PlayableActor/playable_actor_attacked.cpp
   src/Rabbids/Player/PlayableActor/playable_actor_health.cpp
   src/Rabbids/Player/PlayableActor/playable_actor_burn.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_damage.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_burn.cpp
   src/Rabbids/Weapons/attack_type.cpp
   src/Rabbids/Weapons/Weapon_Entity/weapon_entity.cpp
   src/Rabbids/Weapons/Weapon_Entity/weapon_entity_trap.cpp
@@ -886,44 +881,13 @@ add_library(rabbids SHARED
   src/Rabbids/Audio/MusicManager.cpp
   src/Rabbids/Audio/MusicPlayer.cpp
   src/Rabbids/Entity/EntityManager.cpp
-  src/Rabbids/Zombies/enemy_manager.cpp
-  src/Rabbids/Zombies/enemy_manager_methods.cpp
-  src/Rabbids/Zombies/Spawning/ZombiTunning.cpp
-  src/Rabbids/Zombies/Spawning/ai_spawner_template.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_player_zombie.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_virucide.cpp
-  src/Rabbids/Zombies/Spawning/ai_spawner_template_methods.cpp
-  src/Rabbids/Zombies/Horde/ai_horde.cpp
-  src/Rabbids/Zombies/Horde/ai_horde_methods.cpp
-  src/Rabbids/Zombies/Horde/wave.cpp
-  src/Rabbids/Zombies/Horde/enemy_in_wave.cpp
-  src/Rabbids/Zombies/Horde/enemy_in_wave_spawn.cpp
-  src/Rabbids/Zombies/Horde/enemy_in_wave_filter.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_links.cpp
-  src/Rabbids/Zombies/base_enemy_puppet.cpp
-  src/Rabbids/Zombies/base_enemy_puppet_look_at.cpp
-  src/Rabbids/Zombies/BunnyPuppet/bunny_puppet.cpp
-  src/Rabbids/Zombies/BunnyPuppet/bunny_puppet_anti_penetration.cpp
-  src/Rabbids/Zombies/BunnyPuppet/bunny_puppet_generic_actions.cpp
-  src/Rabbids/Zombies/BunnyPuppet/bunny_puppet_helmet.cpp
-  src/Rabbids/Zombies/BunnyPuppet/bunny_puppet_super.cpp
-  src/Rabbids/Zombies/BunnyPuppet/bunny_puppet_jammer.cpp
-  src/Rabbids/Zombies/BunnyPuppet/bunny_puppet_stuck.cpp
-  src/Rabbids/Zombies/BunnyPuppet/bunny_puppet_effects.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_spitter.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_explosive.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_gamer_tag.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_jammer.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_screamer.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_stuck.cpp
-  src/Rabbids/Zombies/BunnyController/bunny_controller_spit.cpp
-  src/Rabbids/Zombies/BunnyController/bunny_controller_teleport.cpp
-  src/Rabbids/Zombies/BunnyController/bunny_controller_scream.cpp
-  src/Rabbids/Zombies/BunnyController/bunny_controller_stuck.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_decay.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_difficulty.cpp
-  src/Rabbids/Zombies/BunnyActor/bunny_actor_sound.cpp
+  src/Rabbids/Bunnies/EnemyManager.cpp
+  src/Rabbids/Bunnies/Spawning/AI_Spawner_Template.cpp
+  src/Rabbids/Bunnies/Horde/EnemyInWave.cpp
+  src/Rabbids/Bunnies/BaseEnemy_Puppet.cpp
+  src/Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.cpp
+  src/Rabbids/Bunnies/BunnyPuppet/BunnyPuppetSpecials.cpp
+  src/Rabbids/Bunnies/BunnyPuppet/BunnyPuppetActions.cpp
   src/Rabbids/Effects/character_vfx_decay.cpp
   src/Rabbids/Weapons/Projectiles/projectile_throwing.cpp
   src/Rabbids/Weapons/Projectiles/Projectile_SentFromHand.cpp
@@ -937,19 +901,16 @@ add_library(rabbids SHARED
   src/Rabbids/Player/PlayableActor/playable_actor_spit_screen.cpp
   src/Rabbids/Player/PlayableActor/playable_actor_water_screen.cpp
   src/Rabbids/Player/PlayableActor/playable_actor_hit_indicators.cpp
-  src/Rabbids/Zombies/compass_rose.cpp
-  src/Rabbids/Zombies/obstacle_avoidance.cpp
+  src/Rabbids/Bunnies/ZombieNavigation.cpp
   src/Rabbids/Puppet/SoftCol.cpp
-  src/Rabbids/Zombies/BunnyController/bunny_controller.cpp
-  src/Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp
+  src/Rabbids/Bunnies/BunnyController/BunnyControllerStates.cpp
   src/Rabbids/Behaviours/Zombies/ZombiePathMove.cpp
   src/Rabbids/Behaviours/Zombies/ZombiePathMoveLinks.cpp
-  src/Rabbids/Zombies/interest_manager.cpp
+  src/Rabbids/Bunnies/InterestManager.cpp
   src/Rabbids/Weapons/AimingHelpManager.cpp
   src/Rabbids/Weapons/aiming_helper.cpp
   src/Rabbids/Weapons/aiming_helper_sight.cpp
   src/Rabbids/Weapons/aiming_helper_snap.cpp
-  src/Rabbids/Zombies/interest_point.cpp
   src/Rabbids/Gameplay/Loot/ItemsDropManager.cpp
   src/Rabbids/Gameplay/Loot/RessourcesManager.cpp
   src/Rabbids/Managers/AchievementManager.cpp
@@ -1099,13 +1060,13 @@ set_source_files_properties(src/Rabbids/Player/PlayableActor/playable_actor_flas
                             src/Rabbids/Gameplay/Doors/door_zombies.cpp src/Rabbids/Behaviours/Zombies/ZombiePathMoveLinks.cpp
                             src/Rabbids/Gameplay/Doors/DoorBlocker.cpp
                             src/Rabbids/Puppet/Outfits/EnumManagers.cpp
-                            src/Rabbids/Puppet/Outfits/Shape_Manager.cpp src/Rabbids/Zombies/Spawning/ai_spawner_template.cpp src/Rabbids/Zombies/Horde/enemy_in_wave_spawn.cpp
-                            src/Rabbids/Zombies/BunnyActor/bunny_actor.cpp src/Rabbids/Zombies/base_enemy_puppet.cpp src/Rabbids/Zombies/base_enemy_puppet_look_at.cpp src/Rabbids/Zombies/BunnyPuppet/bunny_puppet.cpp
-                            src/Rabbids/Zombies/compass_rose.cpp src/Rabbids/Zombies/obstacle_avoidance.cpp src/Rabbids/Puppet/SoftCol.cpp
-                            src/Rabbids/Zombies/enemy_manager.cpp src/Rabbids/Entity/Actor.cpp src/Rabbids/Entity/ActorDetector.cpp
-                            src/Rabbids/Zombies/BunnyController/bunny_controller.cpp src/Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp
+                            src/Rabbids/Puppet/Outfits/Shape_Manager.cpp src/Rabbids/Bunnies/Spawning/AI_Spawner_Template.cpp src/Rabbids/Bunnies/Horde/EnemyInWave.cpp
+                            src/Rabbids/Bunnies/BunnyActor/BunnyActor.cpp src/Rabbids/Bunnies/BaseEnemy_Puppet.cpp src/Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.cpp
+                            src/Rabbids/Bunnies/ZombieNavigation.cpp src/Rabbids/Puppet/SoftCol.cpp
+                            src/Rabbids/Bunnies/EnemyManager.cpp src/Rabbids/Entity/Actor.cpp src/Rabbids/Entity/ActorDetector.cpp
+                            src/Rabbids/Bunnies/BunnyController/BunnyController.cpp src/Rabbids/Bunnies/BunnyController/BunnyControllerStates.cpp
                             src/Rabbids/Behaviours/Zombies/ZombiePathMove.cpp src/Rabbids/Behaviours/Zombies/ZombiePursuit.cpp
-                            src/Rabbids/Zombies/interest_manager.cpp src/Rabbids/Gameplay/Loot/ItemsDropManager.cpp
+                            src/Rabbids/Bunnies/InterestManager.cpp src/Rabbids/Gameplay/Loot/ItemsDropManager.cpp
                             src/Rabbids/Gameplay/Loot/RessourcesManager.cpp src/Rabbids/Gameplay/Loot/ressource_spawner.cpp
                             src/Rabbids/Player/PlayableActor/playable_actor_stimuli.cpp src/Rabbids/Behaviours/Zombies/ZombieSpecials.cpp
                             src/Rabbids/Behaviours/Zombies/ZombieGrabs.cpp src/Rabbids/Behaviours/ActionBehaviours.cpp src/Rabbids/Behaviours/Player/PlayerPaired.cpp

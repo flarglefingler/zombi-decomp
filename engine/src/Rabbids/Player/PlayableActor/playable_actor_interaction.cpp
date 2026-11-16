@@ -2,7 +2,7 @@
 // use, the current interaction, whether the manager may select for the actor.
 
 #include "Rabbids/Behaviours/Player/PlayerTraversal.h"
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Behaviours/Player/PlayerFinishHim.h"
 #include "Rabbids/Behaviours/Player/PlayerInteraction.h"
 #include "Rabbids/Behaviours/Player/PlayerWeapons.h"

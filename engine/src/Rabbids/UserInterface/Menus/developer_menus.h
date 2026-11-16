@@ -96,7 +96,7 @@ private:
     // The AI director's two settings the Ai Director page shows and changes (the AI manager's +0x60, the
     // AIDirector: +0x27C "Display notes", +0x27D "Force Init Level", 100 from its constructor 0x1029ACE0, so
     // "Hard" until the item is confirmed: 0x101220E0 reads 1 Easy, 2 Medium, any other Hard). [I] The
-    // director's object isn't reachable from here (its update never runs, ai_director.h), so the menu holds
+    // director's object isn't reachable from here (its update never runs, AI_HordeMerged.h), so the menu holds
     // them
     bool displayNotes_ = false;
     u8 forceInitLevel_ = 100;

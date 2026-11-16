@@ -1,8 +1,8 @@
 #include "Rabbids/Gameplay/Hazards/mine_trap.h"
 
 #include "Abi/Physics.h"
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Math/Curves.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"

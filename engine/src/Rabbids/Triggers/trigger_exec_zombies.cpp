@@ -5,7 +5,7 @@
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Zombies/interest_manager.h"
+#include "Rabbids/Bunnies/InterestManager.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Triggers/trigger.h"
 #include "Rabbids/Triggers/TriggerExec.h"

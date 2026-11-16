@@ -4,7 +4,7 @@
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Zombies/EnemyManager.h"
+#include "Rabbids/Bunnies/EnemyManager.h"
 
 namespace Rabbids {
 

@@ -1,7 +1,7 @@
 #include "Rabbids/Gameplay/MountedWeapon.h"
 
 #include "Abi/Physics.h"
-#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Gameplay/GPE_Raven.h"

@@ -409,7 +409,7 @@ struct ZombieState {
     i32 upSkinSub = -1, upClothSub = -1, lowSkinSub = -1, lowClothSub = -1;
     bool hat = false;
 
-    // The brain (Rabbids/Zombies/BunnyController/BunnyController.h): its leaf state, the behaviour its handle holds (−1
+    // The brain (Rabbids/Bunnies/BunnyController/BunnyController.h): its leaf state, the behaviour its handle holds (−1
     // none) and that one's flags, the target (its object), the point and the stimulus it came from,
     // the scripted phase
     i32 brainState = -1;

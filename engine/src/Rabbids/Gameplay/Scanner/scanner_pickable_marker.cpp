@@ -8,8 +8,8 @@
 #include <cstdio>
 #include <string>
 
-#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"

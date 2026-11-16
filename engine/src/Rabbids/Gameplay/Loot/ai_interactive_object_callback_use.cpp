@@ -4,9 +4,9 @@
 
 #include <cmath>
 
-#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"

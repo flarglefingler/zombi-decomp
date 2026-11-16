@@ -2,7 +2,7 @@
 
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 
 // The zombies' behaviours that play an action or a generic action (the header, ZombieActions.h, says what each class
 // does):

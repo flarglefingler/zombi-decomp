@@ -1,8 +1,8 @@
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.h"
 
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Entity/Actor.h"
-#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Math/Curves.h"

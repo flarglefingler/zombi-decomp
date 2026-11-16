@@ -1,5 +1,5 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Zombies/interest_manager.h"
+#include "Rabbids/Bunnies/InterestManager.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/gmat_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"

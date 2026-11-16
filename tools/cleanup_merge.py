@@ -52,6 +52,7 @@ CLOSE_NS = re.compile(r"^\}\s*// namespace Rabbids\s*$")
 FWD = re.compile(r"^(class|struct) [A-Za-z_]\w*;\s*$")
 CLASS = re.compile(r"^(?:class|struct) ([A-Za-z_]\w*)\b(?![^{;]*;\s*$)")
 ANON = re.compile(r"^namespace \{")
+PRAGMA = re.compile(r"^\s*#\s*pragma\s+(?!once\b)")
 SKIP_TEXT = ("docs/names.csv", "docs/after-finishing/target-structure.csv", "docs/after-finishing/target-structure-relocations.csv")
 SKIP_PREFIX = ("tools/cleanup_", "tools/test_cleanup", "tools/check_doc_paths", "tools/check_comment_preservation")
 TEXT_EXTS = (".md", ".py", ".sh", ".txt", ".csv", ".cmake", ".json", ".yml", ".yaml", ".toml", ".in", ".h", ".cpp", ".mm")
@@ -77,6 +78,7 @@ class Part:
     def parse(self):
         lines = self.text.split("\n")
         i = 0
+        lead = []  # comments and pragmas among the includes (a file that opens with a comment, then its includes)
         while i < len(lines):
             line = lines[i]
             m = INCLUDE.match(line)
@@ -84,17 +86,19 @@ class Part:
                 self.includes.append((m.group(1), m.group(2)))
             elif line.strip() in ("", "#pragma once"):
                 pass
+            elif line.lstrip().startswith("//") or PRAGMA.match(line):
+                lead.append(line)
             else:
                 break
             i += 1
-        body = lines[i:]
+        body = lead + lines[i:]
         while body and not body[-1].strip():
             body.pop()
         opens = [k for k, l in enumerate(body) if OPEN_NS.match(l)]
         closes = [k for k, l in enumerate(body) if CLOSE_NS.match(l)]
         if len(opens) == 1 and len(closes) == 1 and opens[0] < closes[0] and closes[0] == len(body) - 1:
             pre = body[:opens[0]]
-            if all(l.strip() == "" or l.lstrip().startswith("//") for l in pre):
+            if all(l.strip() == "" or l.lstrip().startswith("//") or PRAGMA.match(l) for l in pre):
                 self.pre = pre
                 self.inner = body[opens[0] + 1:closes[0]]
                 while self.inner and not self.inner[0].strip():
@@ -208,7 +212,7 @@ def mapped_include(name, includer_dir, mapping, roots):
     return mapping.get(p)
 
 
-def compose(group, parts, header_target, mapping, in_group):
+def compose(group, parts, header_target, mapping, in_group, own_headers=()):
     """The text of the merged file."""
     is_header = group.ext == ".h"
     out = []
@@ -224,7 +228,7 @@ def compose(group, parts, header_target, mapping, in_group):
             seen.add(key)
             includes.append(key)
 
-    if not is_header:
+    if not is_header and (os.path.exists(os.path.join(cc.ROOT, header_target)) or header_target in own_headers):
         inc_own = module_relative(header_target)
         seen.add(('"', inc_own))
     for p in parts:
@@ -433,7 +437,7 @@ def main(argv=None):
             continue
         in_group = {module_relative(p) for p in g.source_paths() if p.endswith(".h")}
         header_target = header_of.get(g.stem(), g.stem() + ".h")
-        text = compose(g, parts, header_target, mapping, in_group)
+        text = compose(g, parts, header_target, mapping, in_group, set(header_of.values()))
         composed[g.new_path] = (g, parts, text)
         print("%s  <-  %s" % (module_relative(g.new_path), ", ".join(os.path.basename(p.path) for p in parts)))
         for p in parts:

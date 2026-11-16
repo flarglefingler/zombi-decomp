@@ -59,7 +59,7 @@ engine/src/
     Gameplay/ (Doors Hazards Interactive Loot MiniMap MountedWeapon Mover Props Raven Scanner Traversal)
     Library/  Managers/  Math/  Player/ (HumanPuppetFPS HumanPuppetThird PlayableActor PlayerController PlayerManager)
     Puppet/  Reflection/  Save/ (Records SaveManager)  Triggers/
-    UserInterface/ (Dialogue GamePad Hud Inventory Menus)  Weapons/ (AimingHelp Projectiles Weapon_Entity)  Zombies/ (BunnyActor BunnyController BunnyPuppet Horde Spawning)
+    UserInterface/ (Dialogue GamePad Hud Inventory Menus)  Weapons/ (AimingHelp Projectiles Weapon_Entity)  Bunnies/ (BunnyActor BunnyController BunnyPuppet Horde Spawning)
   Host/                     101
     App/ DebugFeatures/ Overlay/ Platform/ (MacOS Sdl) Render/ (Metal) Tools/ (Bink Dump Fire Nav Physics Play Scene Scr Sound)
 ```
@@ -174,7 +174,7 @@ Today's 23 folders mixed things the game keeps apart: `puppet/` held a controlle
 | old folder | new | why |
 |---|---|---|
 | `behaviours` (143 files) | `Behaviours/` with `Player/` and `Zombies/` (38) | by family, section 8 |
-| `bunny` (60) | `Zombies/` with `BunnyActor/ BunnyController/ BunnyPuppet/ Horde/ Spawning/` (23) | "bunny" is the DLL's word for the enemies; the folder says zombies, the class names stay `BunnyActor` (registered), README explains |
+| `bunny` (60) | `Bunnies/` with `BunnyActor/ BunnyController/ BunnyPuppet/ Horde/ Spawning/` (23) | "bunny" is the DLL's word for the enemies (the DLL's own folder was `bunny`; the classes are `BunnyActor`, `BunnyController`, `BunnyPuppet`), so the folder is `Bunnies` (renamed from `Zombies` after wave 4.2, 2026-11-17); the tuning, behaviours and docs keep saying zombie (`ZombieBehaviourTable`, `ZombiTunning`, `Rabbids/Behaviours/Zombies/`), the README explains |
 | `camera` (12) | `Camera/` (4) | the `CAM_*` classes |
 | `dialog` (6) | `UserInterface/Dialogue/` (4) | what the player reads |
 | `drc` (87) | `UserInterface/GamePad/` (46 with the manager) | DRC is the Wii U GamePad's codename; the apps keep their `APP*` names; the manager moves in (it is the GamePad's) |
@@ -205,7 +205,7 @@ Files in the largest classes, after the regrouping (the class folder holds the c
 - `Player/PlayableActor/`: 23 files to 6 (the class, its health and feedback, weapons and inventory, puppets and landing, senses: interaction, exploring, torch, HUD). The 1,238-line header is split in two in wave 4 (interface and state records).
 - `Zombies/BunnyActor/`: 19 files to 4 (the class, damage, specials, links and loot).
 - `UserInterface/GamePad/AppInventory/`: 13 files to 5.
-- Zombies/BunnyController/BunnyControllerStates.cpp (1,200 lines): stays whole in the map and is split by state in wave 4 (a state table).
+- Bunnies/BunnyController/BunnyControllerStates.cpp (1,200 lines): stays whole in the map and is split by state in wave 4 (a state table).
 
 ## 6. The invented names
 
@@ -795,7 +795,7 @@ The gamecode loses little more than before (385 to 375) because its families wer
 | `Rabbids/Triggers` | 37 | 13 | 15 | 0 to 0 | 425 | 712 (`TriggerTestObjects`) |
 | `Rabbids/UserInterface` | 151 | 74 | 73 | 0 to 0 | 608 | 1640 (`AppInventory`) |
 | `Rabbids/Weapons` | 55 | 29 | 27 | 1 to 1 | 519 | 1625 (`Weapon_Entity`) |
-| `Rabbids/Zombies` | 75 | 23 | 29 | 0 to 0 | 606 | 1902 (`BunnyActor`) |
+| `Rabbids/Bunnies` | 75 | 23 | 29 | 0 to 0 | 606 | 1902 (`BunnyActor`) |
 
 What is left under 150 lines is on purpose: the exe's one-class modules (`Time`, `UserManager`, `Resource`, the `Abi` interfaces that are the exe's own small headers: 13 of them), the CMake and plist files, `DebugFeatures`, `Weapon_Entity_Disposable`.
 

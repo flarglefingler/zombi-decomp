@@ -4,7 +4,7 @@
 
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Entity/EntityCommand.h"

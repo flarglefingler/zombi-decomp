@@ -1,7 +1,7 @@
 #include "Rabbids/Behaviours/HitBehaviours.h"
 
 #include "Rabbids/Managers/AchievementManager.h"
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
@@ -10,7 +10,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 
 // The behaviours of an actor that has been hit.
 //   BehaviourHit         the base: init copies the paf that hurt the actor, enter takes its damage (apply: the health,
