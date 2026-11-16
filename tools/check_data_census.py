@@ -17,6 +17,9 @@ gamecode and the engine register or read.
   bypass    the sequencers' whole-sequencer bypass fields and their sequences' own m_Skip (scripts.md 3)
   scr       no shipped library procedure holds a wait opcode (scripts.md 6)
   known bugs  the horde spawn point indices and the type 3 ladders' parts (known-bugs 111, 34)
+  dead classes  no object of the data instances the gamecode classes only dead code reaches (GenericEnemy_Actor,
+            which alone writes the Actor's six effect records, GenericAttack, NemesisActor, BunnyActorShield,
+            AI_WolfTrap: open-traces OT-1225, OT-1227, OT-0686)
   zones     a CheckPoint's zone makes its object the player's spawn (ZD_CHECKPOINT_TRACE); a death inside a
             ProhibitedPlayerZombie zone puts the dead survivor's zombie at the zone's object
 
@@ -100,6 +103,25 @@ def classes(out):
                          "rabbids::Section_LD", "rabbids::AimingHelper", "rabbids::AimingHelpManager"}
     print("ok  classes: 169 in the data, 43 not registered (census.md 2); CheckPoint, SFX_MaterialSetup, "
           "ProhibitedPlayerZombie, Section_LD, AimingHelper and AimingHelpManager are")
+
+
+def dead_classes():
+    """The classes whose code nothing in the data reaches (open-traces OT-1225, OT-1227, OT-0686).
+
+    GenericEnemy_Actor's update (0x100BB810) is the only caller of 0x100BBE10, whose only call is the Actor's effect
+    record writer 0x10253D10 (+0x330..+0x344), so with no such object the six records stay empty; AI_WolfTrap alone
+    sends the wolf trap's paf and enters the brain states 0x15 to 0x18 that no zombie enters otherwise."""
+    out, _ = run(PYTHON, str(ROOT / "tools/level_scripts.py"), str(DATA), "--classes")
+    pattern = r"^\s*\d+ objects \(\d+ applied at load\),\s+\d+ level states\s+(\S+)\s+e\.g\."
+    listed = set(re.findall(pattern, out, re.M))
+    assert re.search(r"^169 AI classes, 8034 instances in 6493 objects; 553 level states$", out, re.M), out[:200]
+    dead = {"rabbids::GenericEnemy_Actor", "rabbids::GenericAttack", "rabbids::NemesisActor",
+            "rabbids::BunnyActorShield", "rabbids::AI_WolfTrap"}
+    assert not listed & dead, sorted(listed & dead)
+    assert {"rabbids::BunnyActor", "rabbids::AI_Spawner_Template"} <= listed, "the class listing didn't parse"
+    print("ok  dead classes: none of GenericEnemy_Actor, GenericAttack, NemesisActor, BunnyActorShield, AI_WolfTrap is "
+          "instanced (169 classes, 553 level states): the Actor's effect records have no writer, the wolf trap's states "
+          "are never entered")
 
 
 def data_censuses():
@@ -218,6 +240,7 @@ def main():
         out = census(folder)
         methods_and_bindings(out)
         classes(out)
+        dead_classes()
         data_censuses()
         weights()
         zones(folder)
