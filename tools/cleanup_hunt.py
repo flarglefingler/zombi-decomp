@@ -38,7 +38,7 @@ NOTE = re.compile(r"\b(TODO|FIXME|XXX|HACK)\b|stand-in|stand in|placeholder|not 
 
 def files():
     out = {}
-    for p, rel in cm.collect():
+    for p, rel in cm.collect(legacy=True):
         text = open(p, encoding="utf-8", errors="replace").read()
         code, comments = cm.strip(text)
         raw = text.split("\n")

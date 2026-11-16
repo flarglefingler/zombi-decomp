@@ -283,14 +283,15 @@ def legacy_rel(rel):
     return "/".join(parts)
 
 
-def collect():
+def collect(legacy=False):
+    """(path, path relative to engine/src); with legacy=True the relative path is in the old spelling the area tables use."""
     files = []
     for dp, dn, fn in os.walk(SRC):
         dn.sort()
         for f in sorted(fn):
             if f.endswith(EXTS):
                 p = os.path.join(dp, f)
-                files.append((p, legacy_rel(os.path.relpath(p, SRC))))
+                files.append((p, legacy_rel(os.path.relpath(p, SRC)) if legacy else os.path.relpath(p, SRC)))
     return files
 
 
@@ -402,7 +403,7 @@ def main():
     args = ap.parse_args()
 
     infos = {}
-    for p, rel in collect():
+    for p, rel in collect(legacy=True):
         infos[rel] = analyse(p, rel)
 
     sel = {r: d for r, d in infos.items() if args.area == "all" or r.startswith(args.area + "/")}
