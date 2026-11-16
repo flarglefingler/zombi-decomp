@@ -1,6 +1,6 @@
 #include "Sound/SLib/mix_files.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 void MixFiles::begin() {
     registered_ = nullptr;
@@ -66,4 +66,4 @@ Millibel MixFiles::level(u32 setKey, Millibel base) const {
     return clampMb(roundAway(value));
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

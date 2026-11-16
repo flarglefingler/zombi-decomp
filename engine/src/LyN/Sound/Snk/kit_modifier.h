@@ -14,7 +14,7 @@
 // own player (play and stop modes, zones) is stepped by the modifier's apply, at its object's turn in the object pass
 // (vt+0x38, 0x6E0240), through the sound world (Sound/SoundWorld.h): the scene's sound objects, which the world takes in
 // whole, are stepped by the world itself.
-namespace snd {
+namespace LyN::Sound {
 
 class KitModifier final : public LyN::Objects::Modifier {
 public:
@@ -57,4 +57,4 @@ private:
     std::vector<const SnkBank*> merged_;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

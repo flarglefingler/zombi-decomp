@@ -44,7 +44,7 @@
 //   slib::ai +0x4C (0xC32510)       setSwitch
 //   slib::ai +0x90                  setPosition each frame (InstanceOwnerSet makes SLib follow
 //                                   the object; here the caller moves the instance)
-namespace snd {
+namespace LyN::Sound {
 
 // The project config (default.cfg, tag CFG_, text; every SND_* key 0x5D0C70 reads, with the exe's default for a key the
 // file lacks; the engine copies it into SLib's fields at 0x5C0990). The numbers are integers in the file: the ones the
@@ -658,4 +658,4 @@ private:
     bool reset_ = true;  // +8
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

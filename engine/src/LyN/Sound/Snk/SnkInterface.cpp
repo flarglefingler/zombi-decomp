@@ -4,7 +4,7 @@
 #include "Sound/Snk/kit_modifier.h"
 #include "Sound/SLib/system.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 const SnkBank* SnkInterface::kitBankGet(MDF* kit, u32 bank) {
     const auto* k = dynamic_cast<const KitModifier*>(LyN::Objects::Modifier::from(kit));
@@ -18,4 +18,4 @@ void SnkInterface::kitBankSet(MDF* kit, u32 bank, const SnkBank* merged) {
     if (k && merged) k->mergedBankSet(bank, merged);
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

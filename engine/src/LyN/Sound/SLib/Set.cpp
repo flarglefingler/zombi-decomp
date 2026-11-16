@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
@@ -390,4 +390,4 @@ void inheritSet(SoundSet& c, const SoundSet& p) {
     }
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

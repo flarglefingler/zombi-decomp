@@ -18,7 +18,7 @@
 // and very long ones are streamed: a ring buffer per voice is refilled from the archive in
 // small reads, so a 57-second bed never sits unpacked in memory. The rest are loaded whole
 // once and kept, like SLib's resident waves.
-namespace snd {
+namespace LyN::Sound {
 
 class Streamer {
 public:
@@ -69,4 +69,4 @@ private:
     std::thread thread_;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

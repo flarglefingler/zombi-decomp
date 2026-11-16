@@ -14,7 +14,7 @@
 #include "Sound/SLib/RandomDraws.h"
 #include "Sound/SLib/SystemState.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
@@ -2451,7 +2451,8 @@ void stop(System& system, InstanceList& list) {
 System::InstanceId ItemPlayer::play(InstanceList& list, const SoundKit& kit, u32 item, const PlayParams& params,
                                     i32 switchVariable, i32 switchValue, bool force) {
     // FUN_10039F00: no restart while the list's item still plays.
-    if (!list.untracked && !list.ids.empty() && !force && snd::playing(system_, list) && list.item == i32(item)) {
+    if (!list.untracked && !list.ids.empty() && !force && LyN::Sound::playing(system_, list) &&
+        list.item == i32(item)) {
         return list.ids.front();
     }
 
@@ -2462,7 +2463,7 @@ System::InstanceId ItemPlayer::play(InstanceList& list, const SoundKit& kit, u32
         id = system_.playKitItem(kit, item, params);  // SND_Play
     } else {
         if (reset_) {
-            snd::stop(system_, list);  // FUN_1003A440
+            LyN::Sound::stop(system_, list);  // FUN_1003A440
             list.ids.clear();
             list.item = i32(item);
             reset_ = false;
@@ -2476,4 +2477,4 @@ System::InstanceId ItemPlayer::play(InstanceList& list, const SoundKit& kit, u32
     return id;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

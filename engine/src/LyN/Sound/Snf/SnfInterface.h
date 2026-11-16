@@ -8,7 +8,7 @@
 // 23, kept in its list by wor::Objects) stands for the field of the scene's object of the same key.
 // [I] The field's state isn't the modifier's own: the level's sound objects are still the scene's
 // (docs/deviations.md T26).
-namespace snd {
+namespace LyN::Sound {
 
 class SoundWorld;
 
@@ -30,4 +30,4 @@ private:
     SoundWorld* world_ = nullptr;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

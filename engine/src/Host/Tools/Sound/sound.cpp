@@ -145,12 +145,12 @@ std::vector<Gear::Vec3> parsePath(const std::string& s) {
 }
 
 // "Material=Carpet", "4=30", "MC_State=1" -> (variable id, value)
-bool parseSwitch(const snd::SwitchVariables& vars, const std::string& arg, u32& var, u32& value) {
+bool parseSwitch(const LyN::Sound::SwitchVariables& vars, const std::string& arg, u32& var, u32& value) {
     const size_t eq = arg.find('=');
     if (eq == std::string::npos) return false;
     const std::string a = arg.substr(0, eq), b = arg.substr(eq + 1);
     char* end = nullptr;
-    const snd::SwitchVariables::Variable* v = nullptr;
+    const LyN::Sound::SwitchVariables::Variable* v = nullptr;
     const unsigned long n = std::strtoul(a.c_str(), &end, 0);
 
     if (end && *end == 0) {
@@ -200,7 +200,7 @@ struct ItemOptions {
 };
 
 // --kit mode: plays one bank item with switches and parameters and prints what plays.
-int playItem(const LyN::BigFile::Library& lib, snd::System& system, const ItemOptions& o) {
+int playItem(const LyN::BigFile::Library& lib, LyN::Sound::System& system, const ItemOptions& o) {
     char* end = nullptr;
     u32 key = u32(std::strtoul(o.kit.c_str(), &end, 16));
     if (!(end && *end == 0 && lib.find(key))) key = findByName(lib, o.kit, ".skm");
@@ -211,7 +211,7 @@ int playItem(const LyN::BigFile::Library& lib, snd::System& system, const ItemOp
         return 2;
     }
 
-    snd::SoundKit kit;
+    LyN::Sound::SoundKit kit;
     const std::string name = lib.nameOf(key);
     const bool playsSet = name.size() > 4 && name.substr(name.size() - 4) == ".set";
 
@@ -221,8 +221,8 @@ int playItem(const LyN::BigFile::Library& lib, snd::System& system, const ItemOp
             std::printf("set %08X %s: mode %u, %u files, loop %u..%u x%d, flags %02X\n", key, name.c_str(),
                         set->playMode, set->fileCount, set->loopBegin, set->loopEnd, set->loopCount, set->modeFlags);
             for (u32 i = 0; i < set->fileCount && i < set->files.size(); i++) {
-                const snd::WaveFormat* format =
-                    set->fileTypes[i] == u32(snd::SlibType::Wave) ? system.waveFormat(set->files[i]) : nullptr;
+                const LyN::Sound::WaveFormat* format =
+                    set->fileTypes[i] == u32(LyN::Sound::SlibType::Wave) ? system.waveFormat(set->files[i]) : nullptr;
                 std::printf("  file %u: %s, %u frames at %u Hz, delay %.2f s, chance %.0f\n", i,
                             format ? lib.nameOf(set->files[i]).c_str() : "(none)", format ? format->frames() : 0,
                             format ? format->sampleRate : 0, i < set->fileDescs.size() ? set->fileDescs[i].delay : 0.0f,
@@ -235,7 +235,7 @@ int playItem(const LyN::BigFile::Library& lib, snd::System& system, const ItemOp
     } else {
         auto bytes = lib.read(key);
         if (!bytes) return 1;
-        kit = snd::parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
+        kit = LyN::Sound::parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
     }
 
     if (!playsSet && (!kit.useBank || kit.banks.empty())) {
@@ -243,7 +243,7 @@ int playItem(const LyN::BigFile::Library& lib, snd::System& system, const ItemOp
         return 1;
     }
 
-    std::shared_ptr<const snd::Bank> bank;
+    std::shared_ptr<const LyN::Sound::Bank> bank;
     if (!playsSet) {
         bank = system.bank(kit.banks[0]);
         if (!bank) return 1;
@@ -273,7 +273,7 @@ int playItem(const LyN::BigFile::Library& lib, snd::System& system, const ItemOp
         return 2;
     }
 
-    const snd::Owner owner = key;  // the kit's key stands for the kit component
+    const LyN::Sound::Owner owner = key;  // the kit's key stands for the kit component
     for (const std::string& a : o.switches) {
         u32 var = 0, value = 0;
         if (!parseSwitch(system.switchVariables(), a, var, value)) {
@@ -288,7 +288,7 @@ int playItem(const LyN::BigFile::Library& lib, snd::System& system, const ItemOp
     for (const std::string& a : o.globals) {
         u32 n = 0;
         f32 v = 0;
-        if (!parsePair(a, n, v) || !system.setParam(0, snd::System::kGlobalParamId + n, v)) {
+        if (!parsePair(a, n, v) || !system.setParam(0, LyN::Sound::System::kGlobalParamId + n, v)) {
             std::fprintf(stderr, "bad --global %s\n", a.c_str());
             return 2;
         }
@@ -297,11 +297,11 @@ int playItem(const LyN::BigFile::Library& lib, snd::System& system, const ItemOp
     }
 
     if (bank) {
-        const snd::Bank::Item& it = bank->items[o.item];
+        const LyN::Sound::Bank::Item& it = bank->items[o.item];
         std::printf("item %d: %08X %s (type %u)\n", o.item, it.key, lib.nameOf(it.key).c_str(), it.type);
     }
 
-    snd::PlayParams params;
+    LyN::Sound::PlayParams params;
     params.owner = owner;
     Gear::Vec3 velocity;
     if (!o.move.empty()) {
@@ -311,23 +311,23 @@ int playItem(const LyN::BigFile::Library& lib, snd::System& system, const ItemOp
         params.positioned = true;
     }
 
-    snd::InstanceList list;
-    snd::ItemPlayer player(system);
+    LyN::Sound::InstanceList list;
+    LyN::Sound::ItemPlayer player(system);
     auto start = [&] {
-        const snd::System::InstanceId id =
-            playsSet ? system.play(key, u32(snd::SlibType::Set), params) : player.play(list, kit, u32(o.item), params);
+        const LyN::Sound::System::InstanceId id = playsSet ? system.play(key, u32(LyN::Sound::SlibType::Set), params)
+                                                           : player.play(list, kit, u32(o.item), params);
         if (playsSet && id) list.ids = {id};
         for (const std::string& a : o.iparams) {
             u32 n = 0;
             f32 v = 0;
-            if (parsePair(a, n, v)) system.setParam(id, snd::System::kInstanceParamId + n, v);
+            if (parsePair(a, n, v)) system.setParam(id, LyN::Sound::System::kInstanceParamId + n, v);
         }
 
         std::printf("play -> instance %u: %s\n", id, id ? system.describe(id).c_str() : "nothing plays");
         return id;
     };
 
-    snd::System::InstanceId id = start();
+    LyN::Sound::System::InstanceId id = start();
     if (o.renderPath.empty()) return 0;
 
     const u32 rate = system.outputRate();
@@ -382,8 +382,8 @@ int playItem(const LyN::BigFile::Library& lib, snd::System& system, const ItemOp
 
         if (!o.move.empty()) {  // the instances follow their owner (slib::ai +0x90)
             params.position = params.position + velocity * (1.0f / 60.0f);
-            for (snd::System::InstanceId i : list.ids) system.setPosition(i, params.position);
-            snd::Listener listener;
+            for (LyN::Sound::System::InstanceId i : list.ids) system.setPosition(i, params.position);
+            LyN::Sound::Listener listener;
             listener.position = params.position + Gear::Vec3{0, 0, 1.66f};
             if (Gear::length(velocity) > 1e-4f) listener.forward = Gear::normalize(velocity);
             system.setListener(listener);
@@ -420,7 +420,7 @@ int playItem(const LyN::BigFile::Library& lib, snd::System& system, const ItemOp
             std::printf("t %5.2f s  %zu instances %zu voices  block rms %6.1f dB%s\n", (b + 1) / 60.0,
                         system.instanceCount(), system.voiceCount(), rms > 0 ? 20 * std::log10(rms) : -999.0,
                         now.c_str());
-            for (const snd::SceneMix::Group& g : system.sceneMix().groups) {
+            for (const LyN::Sound::SceneMix::Group& g : system.sceneMix().groups) {
                 if (g.defined && system.busOffset(g.id)) {
                     std::printf("      bus %u %s: snapshot %+d mB -> chain %d mB\n", g.id, g.name.c_str(),
                                 system.busOffset(g.id), system.busLevel(g.id));
@@ -441,7 +441,7 @@ int playItem(const LyN::BigFile::Library& lib, snd::System& system, const ItemOp
 }
 
 // --music: ZombiU_Musics.sld through snd::SnlLink, each entry's sound described from the set
-int listMusic(const LyN::BigFile::Library& lib, snd::System& system) {
+int listMusic(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     const u32 key = findByName(lib, "ZombiU_Musics", ".sld");
     const auto bytes = key ? lib.read(key) : std::nullopt;
     if (!bytes) {
@@ -449,15 +449,15 @@ int listMusic(const LyN::BigFile::Library& lib, snd::System& system) {
         return 2;
     }
 
-    const snd::SnlLink link = snd::SnlLink::parse(LyN::Resource::Resource(*bytes));
+    const LyN::Sound::SnlLink link = LyN::Sound::SnlLink::parse(LyN::Resource::Resource(*bytes));
     std::printf("music %08X %s: version %u, %zu entries, %zu transitions\n", key, lib.nameOf(key).c_str(), link.version,
                 link.entries.size(), link.transitions.size());
     auto name = [&](u32 k) { return k ? lib.nameOf(k) : std::string("-"); };
     for (size_t i = 0; i < link.entries.size(); i++) {
-        const snd::SnlLink::Entry& e = link.entries[i];
+        const LyN::Sound::SnlLink::Entry& e = link.entries[i];
         std::printf("entry %3zu name %3u type %u %s%s%s\n", i, e.name, e.soundType,
                     e.sound ? name(e.sound).c_str() : "(hole)", e.mix ? " mix " : "", e.mix ? name(e.mix).c_str() : "");
-        const auto set = (e.sound && e.soundType == u32(snd::SlibType::Set)) ? system.set(e.sound) : nullptr;
+        const auto set = (e.sound && e.soundType == u32(LyN::Sound::SlibType::Set)) ? system.set(e.sound) : nullptr;
         if (!set) continue;
         std::printf("    bus %u volume %d mB (random %d..%d) flags %04X mode %u files %u", set->group, set->volume,
                     set->volRandomMin, set->volRandomMax, set->flags, set->playMode, set->fileCount);
@@ -470,18 +470,18 @@ int listMusic(const LyN::BigFile::Library& lib, snd::System& system) {
         }
 
         std::printf("\n");
-        for (const snd::Insert& in : set->inserts) {
-            if (in.type == snd::Insert::kPitch)
+        for (const LyN::Sound::Insert& in : set->inserts) {
+            if (in.type == LyN::Sound::Insert::kPitch)
                 std::printf("  pitch: ratio %.6f, random %.6f..%.6f\n", in.pitchRatio, in.pitchMin, in.pitchMax);
             if (in.isUser())
                 std::printf("    user source %u target %u flags %08X mask %X curve %s\n", in.userSource(),
                             in.userTarget(), in.flags, in.insertFlag, name(in.curveKey).c_str());
-            else if (in.type == snd::Insert::kPan)
+            else if (in.type == LyN::Sound::Insert::kPan)
                 std::printf("    pan flags %08X channel flags %08X\n", in.flags, in.pan.channelFlags[0]);
-            else if (in.type == snd::Insert::kVolume3d)
+            else if (in.type == LyN::Sound::Insert::kVolume3d)
                 std::printf("    3d volume\n");
-            else if (in.type == snd::Insert::kFadeIn || in.type == snd::Insert::kFadeOut)
-                std::printf("    fade %s %s %.2f s\n", in.type == snd::Insert::kFadeIn ? "in" : "out",
+            else if (in.type == LyN::Sound::Insert::kFadeIn || in.type == LyN::Sound::Insert::kFadeOut)
+                std::printf("    fade %s %s %.2f s\n", in.type == LyN::Sound::Insert::kFadeIn ? "in" : "out",
                             name(in.curveKey).c_str(), in.duration);
             else
                 std::printf("    insert %u\n", in.type);
@@ -489,7 +489,7 @@ int listMusic(const LyN::BigFile::Library& lib, snd::System& system) {
     }
 
     for (size_t t = 0; t < link.transitions.size(); t++) {
-        const snd::SnlLink::Transition& tr = link.transitions[t];
+        const LyN::Sound::SnlLink::Transition& tr = link.transitions[t];
         std::printf(
             "transition %2zu users %u mode %u stop %u: out %s scale %g delay %g, in %s scale %g delay %g, back %g/%g, "
             "aux %s, stinger %s delay %g\n",
@@ -510,7 +510,7 @@ int listMusic(const LyN::BigFile::Library& lib, snd::System& system) {
 
 // --selftest-chain: the chain's queue (Sound/SLib/ChainSource.h) hands its segments over without a gap, in
 // one read or in many, a silence between two files included, and ends once it is sealed and drained
-class RampSource final : public snd::Source {
+class RampSource final : public LyN::Sound::Source {
 public:
     RampSource(i16 from, u32 length) : next_(from), left_(length) {}
     u32 channels() const override { return 1; }
@@ -534,8 +534,8 @@ private:
 // at the aux voice's wet gain, and not before the delay
 int selfTestEcho() {
     int failures = 0;
-    snd::Echo echo(48000);
-    snd::EchoSettings settings;
+    LyN::Sound::Echo echo(48000);
+    LyN::Sound::EchoSettings settings;
 
     settings.enabled = true;
     settings.wetGain = 0.5f;
@@ -616,7 +616,7 @@ int rngCheck(const std::string& path) {
             bar();
             const i64 expected = dec();
             const u32 cursor = u32(dec());
-            const i32 got = snd::weightedDraw(weights, from, to, table);
+            const i32 got = LyN::Sound::weightedDraw(weights, from, to, table);
 
             ok = got == expected && table.cursor == cursor;
         } else if (kind == "pick") {
@@ -627,24 +627,24 @@ int rngCheck(const std::string& path) {
             bar();
             const i64 expected = dec();
             const u32 cursor = u32(dec());
-            const i32 got = snd::multiPlayerPick(totals, table);
+            const i32 got = LyN::Sound::multiPlayerPick(totals, table);
 
             ok = got == expected && table.cursor == cursor;
         } else if (kind == "delay") {
             table.cursor = u32(dec());
             dec();  // the descriptor's index in the exe's array
-            snd::FileDesc file;
+            LyN::Sound::FileDesc file;
             file.delay = floatOf(hex());
             file.deltaDelay = floatOf(hex());
             bar();
             const u32 expected = hex();
             const u32 cursor = u32(dec());
-            const f32 got = snd::startDelayDraw(file, table);
+            const f32 got = LyN::Sound::startDelayDraw(file, table);
 
             ok = bitsOf(got) == expected && table.cursor == cursor;
         } else if (kind == "pitch") {
             table.cursor = u32(dec());
-            snd::Insert pitch;
+            LyN::Sound::Insert pitch;
             pitch.pitchRatio = floatOf(hex());
             pitch.pitchMax = floatOf(hex());
             pitch.pitchMin = floatOf(hex());
@@ -652,17 +652,17 @@ int rngCheck(const std::string& path) {
             bar();
             const u32 expected = hex();
             const u32 cursor = u32(dec());
-            const f32 got = snd::pitchDraw(pitch, last, table);
+            const f32 got = LyN::Sound::pitchDraw(pitch, last, table);
 
             ok = bitsOf(got) == expected && table.cursor == cursor;
         } else if (kind == "mb") {
             const f32 gain = floatOf(hex());
             bar();
-            ok = snd::linearToMb(gain) == dec();
+            ok = LyN::Sound::linearToMb(gain) == dec();
         } else if (kind == "log10") {
             const f32 x = floatOf(hex());
             bar();
-            ok = bitsOf(snd::log10Table(x)) == hex();
+            ok = bitsOf(LyN::Sound::log10Table(x)) == hex();
         } else {
             std::fprintf(stderr, "rng-check: unknown line '%s'\n", kind.c_str());
             return 2;
@@ -771,7 +771,7 @@ int kitCheck(const std::string& path) {
 // --selftest-keyed-probes: the keyed propagation probes (0x5CFC50, 0x5D06E0, 0x5D00C0): the sounds that follow one object
 // share one probe, which outlives the last of them by the grace time and is taken back by a new sound; 0x40 of them at
 // most, a full table refusing a new object unless a probe waits on the grace list; the object's death frees its probes
-int selfTestKeyedProbes(const LyN::BigFile::Library& lib, snd::System& system) {
+int selfTestKeyedProbes(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     int failures = 0;
     auto expect = [&](bool ok, const char* what) {
         std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
@@ -784,8 +784,8 @@ int selfTestKeyedProbes(const LyN::BigFile::Library& lib, snd::System& system) {
         for (const LyN::BigFile::Entry& e : a->entries()) {
             if (key || e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
             const auto set = system.set(e.key);
-            const snd::Insert* filter = set ? set->insert(snd::Insert::kFilter) : nullptr;
-            if (!filter || !(filter->insertFlag & snd::Insert::kFilterPropagation)) continue;
+            const LyN::Sound::Insert* filter = set ? set->insert(LyN::Sound::Insert::kFilter) : nullptr;
+            if (!filter || !(filter->insertFlag & LyN::Sound::Insert::kFilterPropagation)) continue;
             if (set->category != 0 || set->playingLimitation != 0 || set->playingMax != 0) continue;
             if (set->loops() || set->fileCount == 0) continue;
             key = e.key;
@@ -794,9 +794,9 @@ int selfTestKeyedProbes(const LyN::BigFile::Library& lib, snd::System& system) {
     if (!key) return 1;
     system.setPropagationInterfaces(nullptr, nullptr);
     auto follow = [&](const void* object) {
-        snd::PlayParams params;
+        LyN::Sound::PlayParams params;
         params.positioned = true;
-        const snd::System::InstanceId id = system.play(key, u32(snd::SlibType::Set), params);
+        const LyN::Sound::System::InstanceId id = system.play(key, u32(LyN::Sound::SlibType::Set), params);
         if (id) system.followObject(id, object, nullptr, 0xFF, true);
 
         return id;
@@ -813,10 +813,10 @@ int selfTestKeyedProbes(const LyN::BigFile::Library& lib, snd::System& system) {
         // SA-035: a deferred play (SLib's flag 0x20: the kits' player, SND_Play) starts at the next update, so the follow
         // that comes right after it (0x5C82B0 tests the instance's flag 0x80000, which the filter insert's start event
         // sets) joins no keyed probe; a follow of the started instance does
-        snd::PlayParams params;
+        LyN::Sound::PlayParams params;
         params.positioned = true;
         params.deferred = true;
-        const snd::System::InstanceId late = system.play(key, u32(snd::SlibType::Set), params);
+        const LyN::Sound::System::InstanceId late = system.play(key, u32(LyN::Sound::SlibType::Set), params);
         if (late) system.followObject(late, &objects[75], nullptr, 0xFF, true);
         expect(late && system.keyedProbeCount() == 0 && !system.probeFollowsKeyed(late),
                "a follow before a deferred play's start joins no keyed probe");
@@ -836,7 +836,7 @@ int selfTestKeyedProbes(const LyN::BigFile::Library& lib, snd::System& system) {
     }
 
     const void* x = &objects[0];
-    snd::System::InstanceId a = follow(x), b = follow(x);
+    LyN::Sound::System::InstanceId a = follow(x), b = follow(x);
     expect(a && b && system.keyedProbeCount() == 1, "two sounds that follow one object share one keyed probe");
     expect(system.probeFollowsKeyed(a) && system.probeFollowsKeyed(b), "...and follow it");
     system.destroy(a);
@@ -849,7 +849,7 @@ int selfTestKeyedProbes(const LyN::BigFile::Library& lib, snd::System& system) {
            "the last one going puts the probe on the grace list");
     settle(3.0f);
     expect(system.keyedProbeCount() == 1, "...where it stays for the grace time");
-    const snd::System::InstanceId c = follow(x);
+    const LyN::Sound::System::InstanceId c = follow(x);
     expect(c && system.keyedProbeCount() == 1 && system.keyedGraceCount() == 0,
            "a new sound of the object takes it back");
     system.destroy(c);
@@ -864,7 +864,7 @@ int selfTestKeyedProbes(const LyN::BigFile::Library& lib, snd::System& system) {
            "a probe made ahead (vt+0x150) waits on the grace list");
     system.keyedWarm(&objects[70], 0xFF, nullptr);
     expect(system.keyedProbeCount() == 1, "...and asking again for the same object makes no second");
-    const snd::System::InstanceId warm = follow(&objects[70]);
+    const LyN::Sound::System::InstanceId warm = follow(&objects[70]);
     expect(warm && system.keyedProbeCount() == 1 && system.keyedGraceCount() == 0 && system.probeFollowsKeyed(warm),
            "the first sound that follows the object takes it back");
     system.destroy(warm);
@@ -880,20 +880,20 @@ int selfTestKeyedProbes(const LyN::BigFile::Library& lib, snd::System& system) {
     expect(system.keyedProbeCount() == 0, "...and they all go when the time is out");
 
     // 0x40 objects fill the table; a 65th is refused (its sound keeps its own probe)
-    std::vector<snd::System::InstanceId> ids;
+    std::vector<LyN::Sound::System::InstanceId> ids;
     for (int i = 0; i < 64; i++) ids.push_back(follow(&objects[i]));
     expect(system.keyedProbeCount() == 64, "64 objects, 64 keyed probes");
-    const snd::System::InstanceId extra = follow(&objects[64]);
+    const LyN::Sound::System::InstanceId extra = follow(&objects[64]);
     expect(extra && system.keyedProbeCount() == 64 && !system.probeFollowsKeyed(extra),
            "a 65th sound gets no probe while 64 are live (the instance cap, 0x5CFBA0)");
     system.destroy(ids[3]);
     settle(0.1f);
-    const snd::System::InstanceId again = follow(&objects[65]);
+    const LyN::Sound::System::InstanceId again = follow(&objects[65]);
     expect(system.keyedProbeCount() == 64 && system.probeFollowsKeyed(again),
            "a probe on the grace list is freed for a new object");
 
     // an object's death frees its probes and the sets that followed them go back to their own
-    system.objectEvent(snd::System::ObjectEvent::Destroyed, &objects[5]);
+    system.objectEvent(LyN::Sound::System::ObjectEvent::Destroyed, &objects[5]);
     expect(system.keyedProbeCount() == 63 && !system.probeFollowsKeyed(ids[5]),
            "an object's death frees its keyed probe and its sounds' follow");
 
@@ -906,14 +906,14 @@ int selfTestKeyedProbes(const LyN::BigFile::Library& lib, snd::System& system) {
     system.keyedWarm(&objects[67], 0xFF, nullptr);
     expect(system.keyedProbeCount() == 64 && system.keyedGraceCount() == 6,
            "the next one frees the one with the least time left");
-    const snd::System::InstanceId held = follow(&objects[67]);
+    const LyN::Sound::System::InstanceId held = follow(&objects[67]);
     expect(held && system.probeFollowsKeyed(held) && system.keyedGraceCount() == 5,
            "...and a sound of that object takes it");
 
     // the instance's vt+0x1C (0x5C8370 -> 0x5D01C0 with no object, 0x5D58A0): a position set ends the follow, the keyed
     // probe is let go of and the sound's own probe runs at the position (the localizers of the sound kits do this); the
     // position the object's follow gives (the instance's +0x9C) leaves it
-    const snd::System::InstanceId moved = follow(&objects[70]), carried = follow(&objects[71]);
+    const LyN::Sound::System::InstanceId moved = follow(&objects[70]), carried = follow(&objects[71]);
     expect(moved && carried && system.probeFollowsKeyed(moved) && system.probeFollowsKeyed(carried),
            "two more sounds follow their objects");
     const size_t graced = system.keyedGraceCount();  // (the freed instances' probes wait there)
@@ -931,15 +931,15 @@ int selfTestKeyedProbes(const LyN::BigFile::Library& lib, snd::System& system) {
 // path gives by what the config's +0x20 does not keep of the angle) and the followers by angle (0x5CF960 joins the first
 // leader within the config's 15 degrees, only while both results are paths; 0x5CD610 takes the leader's direction at its
 // own distance and lets go after the config's 2 s)
-int selfTestPropagationFollowers(snd::System& system) {
+int selfTestPropagationFollowers(LyN::Sound::System& system) {
     int failures = 0;
     auto expect = [&](bool ok, const char* what) {
         std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
         if (!ok) failures++;
     };
 
-    snd::Propagation propagation(system.propagationConfig());
-    const snd::Propagation::Config& c = propagation.config();
+    LyN::Sound::Propagation propagation(system.propagationConfig());
+    const LyN::Sound::Propagation::Config& c = propagation.config();
     std::printf(
         "config: perceived angle %.3f distance %.3f, follow every %.2f s for %.2f s within %.1f degrees, height %.3f\n",
         c.perceivedAngle, c.perceivedDistance, c.followInterval, c.followTime, c.followAngle, c.listenerHeight);
@@ -969,7 +969,7 @@ int selfTestPropagationFollowers(snd::System& system) {
 
     // The followers by angle
     auto probe = [&](f32 degrees, f32 distance, u32 result) {
-        snd::Propagation::Probe p;
+        LyN::Sound::Propagation::Probe p;
         p.listener = {0, 0, 0};
         const f32 radians = degrees * pi / 180.0f;
         p.perceived = {distance * std::cos(radians), distance * std::sin(radians), 0};
@@ -980,9 +980,9 @@ int selfTestPropagationFollowers(snd::System& system) {
         return p;
     };
 
-    std::vector<snd::Propagation::Probe*> leaders;
-    snd::Propagation::Probe first = probe(0, 10, 0), near = probe(10, 14, 1), far = probe(40, 8, 0),
-                            clear = probe(5, 6, 3), blocked = probe(2, 9, 2);
+    std::vector<LyN::Sound::Propagation::Probe*> leaders;
+    LyN::Sound::Propagation::Probe first = probe(0, 10, 0), near = probe(10, 14, 1), far = probe(40, 8, 0),
+                                   clear = probe(5, 6, 3), blocked = probe(2, 9, 2);
 
     propagation.join(first, leaders);
     expect(leaders.size() == 1 && first.leading && !first.leader, "a probe with no leader to follow leads");
@@ -1024,23 +1024,23 @@ int selfTestPropagationFollowers(snd::System& system) {
 // --selftest-object-events: SLib's object events (0xC31AA0 cases 0xE .. 0x12, 0x5E6C10 ..): a sound that follows an object
 // is stopped or held by its set's flags (us_Flags 0x100 / 0x200 / 0x400 for the object's death and apply, 0x800 / 0x1000
 // for its sector), and an event for another object leaves it alone
-int selfTestObjectEvents(const LyN::BigFile::Library& lib, snd::System& system) {
+int selfTestObjectEvents(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     int failures = 0;
     auto expect = [&](bool ok, const char* what) {
         std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
         if (!ok) failures++;
     };
 
-    using Event = snd::System::ObjectEvent;
+    using Event = LyN::Sound::System::ObjectEvent;
     const int object = 0, other = 0;  // two addresses to stand for objects
     const void* thing = &object;
     const void* another = &other;
 
     auto start = [&](const char* name, const void* follows) {
         const u32 key = findByName(lib, name, ".set");
-        snd::PlayParams params;
+        LyN::Sound::PlayParams params;
         params.positioned = true;
-        const snd::System::InstanceId id = key ? system.play(key, u32(snd::SlibType::Set), params) : 0;
+        const LyN::Sound::System::InstanceId id = key ? system.play(key, u32(LyN::Sound::SlibType::Set), params) : 0;
         if (id) system.trackObject(id, follows);
         for (int i = 0; i < 3; i++) system.update(1.0f / 60);
 
@@ -1048,10 +1048,10 @@ int selfTestObjectEvents(const LyN::BigFile::Library& lib, snd::System& system) 
     };
 
     // (a stop request: what SND_InstanceStop and the events make; the sound may play on for its release or its file's end)
-    auto stopped = [&](snd::System::InstanceId id) { return system.stopRequested(id); };
+    auto stopped = [&](LyN::Sound::System::InstanceId id) { return system.stopRequested(id); };
 
     // 0x200: stopped when the object stops applying (0xF)
-    snd::System::InstanceId id = start("Mus_Gen_Menu_Screen_Start_Lp", thing);
+    LyN::Sound::System::InstanceId id = start("Mus_Gen_Menu_Screen_Start_Lp", thing);
     expect(id && system.playing(id), "a flag 0x200 set plays");
     system.objectEvent(Event::Deactivated, another);
     expect(system.playing(id) && system.instancePauseFlags(id) == 0 && !stopped(id),
@@ -1098,7 +1098,7 @@ int selfTestObjectEvents(const LyN::BigFile::Library& lib, snd::System& system) 
 // --selftest-mic-angle: the sets' insert type 27 (0x5F6450): a zombie voice heard from the front, the side and behind the
 // listener at one distance gets the micro's angle curves (Curves_Mic_Vol: 0 dB in front, -12 dB behind, Curves_Mic_Filt:
 // 20 kHz in front, 5 kHz behind) on top of its distance law; a set without the insert does not
-int selfTestMicAngle(const LyN::BigFile::Library& lib, snd::System& system) {
+int selfTestMicAngle(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     int failures = 0;
     auto expect = [&](bool ok, const char* what) {
         std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
@@ -1114,14 +1114,14 @@ int selfTestMicAngle(const LyN::BigFile::Library& lib, snd::System& system) {
         for (const LyN::BigFile::Entry& e : a->entries()) {
             if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
             const auto set = system.set(e.key);
-            if (!set || !set->insert(snd::Insert::kVolume3d)) continue;
-            if (set->insert(snd::Insert::kMicAngle)) {
+            if (!set || !set->insert(LyN::Sound::Insert::kVolume3d)) continue;
+            if (set->insert(LyN::Sound::Insert::kMicAngle)) {
                 withCount++;
 
                 // (a set with a propagation probe is silent until its probe has a result, which this tool has no
                 // physics world to give)
-                const snd::Insert* filter = set->insert(snd::Insert::kFilter);
-                const bool probed = filter && (filter->insertFlag & snd::Insert::kFilterPropagation);
+                const LyN::Sound::Insert* filter = set->insert(LyN::Sound::Insert::kFilter);
+                const bool probed = filter && (filter->insertFlag & LyN::Sound::Insert::kFilterPropagation);
                 if (!probed && e.name.rfind("Zmb_", 0) == 0) candidates.push_back(e.key);
             } else if (!withoutKey && e.name.rfind("Wea_", 0) == 0) {
                 withoutKey = e.key;
@@ -1129,7 +1129,7 @@ int selfTestMicAngle(const LyN::BigFile::Library& lib, snd::System& system) {
         }
     expect(!candidates.empty() && withoutKey && withCount > 100,
            "the data has sets with the angle insert (Zmb_ voices) and sets without");
-    const snd::MicroConfig& micros = system.microConfig();
+    const LyN::Sound::MicroConfig& micros = system.microConfig();
     expect(!micros.micros.empty() && micros.micros[0].hasAngleInsert,
            "micro 0 has the type 1 insert (Curves_Mic_Vol / _Filt)");
     if (failures) return 1;
@@ -1139,7 +1139,7 @@ int selfTestMicAngle(const LyN::BigFile::Library& lib, snd::System& system) {
            "the angle curves load, the distance curves are none");
 
     // The listener at the origin looking along +Y; the source 5 m away at 0, 90 and 180 degrees
-    snd::Listener listener;
+    LyN::Sound::Listener listener;
     listener.position = {0, 0, 0};
     listener.forward = {0, 1, 0};
     listener.up = {0, 0, 1};
@@ -1152,10 +1152,10 @@ int selfTestMicAngle(const LyN::BigFile::Library& lib, snd::System& system) {
 
     const Place places[3] = {{"front", 0, {0, 5, 0}}, {"side", 90, {5, 0, 0}}, {"behind", 180, {0, -5, 0}}};
     auto hear = [&](u32 key, Gear::Vec3 at, i32& level, u32& cutoff) {
-        snd::PlayParams params;
+        LyN::Sound::PlayParams params;
         params.positioned = true;
         params.position = at;
-        const snd::System::InstanceId id = system.play(key, u32(snd::SlibType::Set), params);
+        const LyN::Sound::System::InstanceId id = system.play(key, u32(LyN::Sound::SlibType::Set), params);
         for (int frame = 0; frame < 20; frame++) system.update(1.0f / 60);  // (a voice starts after its delay)
         level = -100000;
         cutoff = 20000;
@@ -1195,7 +1195,7 @@ int selfTestMicAngle(const LyN::BigFile::Library& lib, snd::System& system) {
                     level[1][k], cutoff[1][k]);
     for (int k = 1; k < 3; k++) {
         const f32 x = std::clamp(places[k].angle, volume->minX, volume->maxX);
-        const i32 wantLevel = snd::roundAway(volume->evaluate(x) * 100.0f);
+        const i32 wantLevel = LyN::Sound::roundAway(volume->evaluate(x) * 100.0f);
         const i32 gotLevel = level[0][k] - level[0][0];
 
         std::printf("  %s: level %+d mB against the front (the curve says %+d), cutoff %u Hz (front %u)\n",
@@ -1214,7 +1214,7 @@ int selfTestMicAngle(const LyN::BigFile::Library& lib, snd::System& system) {
 // --selftest-mix-state: the group counts the sound kits' mode 7 reads (0x5C8A20 counts an updated set instance on its
 // bus, 0x5DF210 adds a group's count to every group above it and commits them) and the custom limit's registry
 // (0x6E1690: the play count plus what the kit registered before, against the limit)
-int selfTestMixState(const LyN::BigFile::Library& lib, snd::System& system) {
+int selfTestMixState(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     int failures = 0;
     auto expect = [&](bool ok, const char* what) {
         std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
@@ -1225,7 +1225,7 @@ int selfTestMixState(const LyN::BigFile::Library& lib, snd::System& system) {
     const auto set = system.set(line);
     expect(line && set && set->group == 35, "the test line is on bus 35 (DIALOG_WITH_DUCKING)");
     expect(!system.groupActive(35) && !system.groupActive(4), "no group is active before a sound plays");
-    const snd::System::InstanceId id = system.play(line, u32(snd::SlibType::Set));
+    const LyN::Sound::System::InstanceId id = system.play(line, u32(LyN::Sound::SlibType::Set));
     expect(id != 0, "the line plays");
     expect(!system.groupActive(35), "the count is committed by the update, not by the play");
     system.update(1.0f / 60);
@@ -1241,8 +1241,9 @@ int selfTestMixState(const LyN::BigFile::Library& lib, snd::System& system) {
     // insert raises its signal while it plays and drops it as the instance is destroyed, not at the next update
     const u32 shot = findByName(lib, "Wea_ShotGun_Shoot_Gen", ".set");
     const auto shotSet = system.set(shot);
-    expect(shot && shotSet && shotSet->insert(snd::Insert::kSignal), "the shotgun's shot set carries a signal insert");
-    const snd::System::InstanceId signalId = system.play(shot, u32(snd::SlibType::Set));
+    expect(shot && shotSet && shotSet->insert(LyN::Sound::Insert::kSignal),
+           "the shotgun's shot set carries a signal insert");
+    const LyN::Sound::System::InstanceId signalId = system.play(shot, u32(LyN::Sound::SlibType::Set));
     expect(signalId != 0 && system.signalTest(0xFFFF, 0), "while it plays its signal is raised");
     system.destroy(signalId);
     expect(!system.signalTest(0xFFFF, 0), "the destroy drops the signal at once (0x5C72B0 releases the set first)");
@@ -1261,7 +1262,7 @@ int selfTestMixState(const LyN::BigFile::Library& lib, snd::System& system) {
 int selfTestChain() {
     int failures = 0;
     for (const u32 piece : {1u, 7u, 1000u}) {
-        snd::ChainSource chain(1, 32000);
+        LyN::Sound::ChainSource chain(1, 32000);
         chain.push(std::make_shared<RampSource>(0, 100), 0);
         chain.pushSilence(10, 1);
         chain.push(std::make_shared<RampSource>(200, 50), 1);
@@ -1295,7 +1296,7 @@ int selfTestChain() {
 
     // a flush keeps the segment playing and drops what's queued; a cut drops that too
     {
-        snd::ChainSource chain(1, 32000);
+        LyN::Sound::ChainSource chain(1, 32000);
         chain.push(std::make_shared<RampSource>(0, 100), 4);
         chain.push(std::make_shared<RampSource>(500, 100), 5);
         std::vector<i16> block(40);
@@ -1307,7 +1308,7 @@ int selfTestChain() {
         std::vector<i16> rest(200);
         const u32 n = chain.read(rest.data(), 200);
         const bool flushed = n == 70 && rest[0] == 40 && rest[59] == 99 && rest[60] == 900 && rest[69] == 909;
-        snd::ChainSource cut(1, 32000);
+        LyN::Sound::ChainSource cut(1, 32000);
 
         cut.push(std::make_shared<RampSource>(0, 100), 4);
         cut.read(block.data(), 40);
@@ -1333,7 +1334,7 @@ int selfTestChain() {
 // 0x5EBE20 makes the effect of a slot's preset by its type; the engine routes slot 0's type 1 to its reverb)
 // --scan-census: how many shipped resources reach each piece of SLib the engine doesn't apply, so that each is
 // either a piece to build or one nothing uses (the counts are in docs/formats/sound.md, Not done)
-int scanCensus(const LyN::BigFile::Library& lib, snd::System& system) {
+int scanCensus(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     std::map<u32, u32> insertTypes, userTargets, groupInsertTypes, histories, playModes, stopModes, playKinds,
         stopKinds;
     std::map<u32, std::set<std::string>> examples;
@@ -1356,7 +1357,7 @@ int scanCensus(const LyN::BigFile::Library& lib, snd::System& system) {
                 if (!set) continue;
                 sets++;
                 std::set<u32> own;
-                for (const snd::Insert& in : set->inserts) {
+                for (const LyN::Sound::Insert& in : set->inserts) {
                     if (in.isUser()) {
                         userTargets[in.userTarget()]++;
                         if (in.userTarget() != 1 && in.userTarget() != 2 && examples[1000 + in.userTarget()].size() < 3)
@@ -1378,22 +1379,23 @@ int scanCensus(const LyN::BigFile::Library& lib, snd::System& system) {
                 if (mix->mixFiles) mixFiles++;
                 if (mix->overriding) mixOverriding++;
                 if (mix->autoDucking) ducking++;
-                for (const snd::SceneMix::Group& g : mix->groups) {
+                for (const LyN::Sound::SceneMix::Group& g : mix->groups) {
                     if (!g.defined) continue;
                     if (g.flags & 1) groupOverrides++;
-                    for (const snd::SceneMix::GroupInsert& in : g.inserts) groupInsertTypes[in.type]++;
+                    for (const LyN::Sound::SceneMix::GroupInsert& in : g.inserts) groupInsertTypes[in.type]++;
                 }
             } else if (ext(entry.name, ".smp")) {
                 const auto smp = system.multiPlayer(entry.key);
 
                 if (!smp) continue;
                 multiPlayers++;
-                if (smp->mode == snd::MultiPlayer::kRandom) histories[smp->history]++;
+                if (smp->mode == LyN::Sound::MultiPlayer::kRandom) histories[smp->history]++;
                 if (smp->history) historyDepth++;
             } else if (ext(entry.name, ".skm")) {
                 try {
                     if (auto bytes = lib.read(entry.key)) {
-                        const snd::SoundKit kit = snd::parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
+                        const LyN::Sound::SoundKit kit =
+                            LyN::Sound::parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
                         kits++;
                         playModes[kit.mode()]++;
                         stopModes[kit.stopModeByte()]++;
@@ -1406,12 +1408,12 @@ int scanCensus(const LyN::BigFile::Library& lib, snd::System& system) {
                         }
 
                         if (kit.stopModeByte() != 0 && ((kit.stopMode >> 16) & 0xFF) == 2) kind2Stop++;
-                        if (kit.mode() == snd::SoundKit::kMixState) {
+                        if (kit.mode() == LyN::Sound::SoundKit::kMixState) {
                             mode7Play++;
                             examples[2001].insert(entry.name + " (play, group " + std::to_string(kit.playArg) + ")");
                         }
 
-                        if (kit.stopModeByte() == snd::SoundKit::kMixState) {
+                        if (kit.stopModeByte() == LyN::Sound::SoundKit::kMixState) {
                             mode7Stop++;
                             examples[2001].insert(entry.name + " (stop)");
                         }
@@ -1453,7 +1455,7 @@ int scanCensus(const LyN::BigFile::Library& lib, snd::System& system) {
     return 0;
 }
 
-int scanAuxSends(const LyN::BigFile::Library& lib, snd::System& system) {
+int scanAuxSends(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     std::map<u32, u32> setSlots, groupSlots;  // slot -> sets / (mix, group) pairs that send on it
     std::map<std::pair<u32, u32>, u32> presets;  // (slot, type + 1) -> mixes
     std::map<std::pair<u32, u32>, std::set<std::string>> examples;
@@ -1488,7 +1490,7 @@ int scanAuxSends(const LyN::BigFile::Library& lib, snd::System& system) {
                             examples[{slot, mix->auxTypes[slot]}].insert(entry.name);
                     }
 
-                    for (const snd::SceneMix::Group& g : mix->groups)
+                    for (const LyN::Sound::SceneMix::Group& g : mix->groups)
                         if (g.defined && g.auxSends[slot].present) groupSlots[slot]++;
                 }
             }
@@ -1514,7 +1516,7 @@ int scanAuxSends(const LyN::BigFile::Library& lib, snd::System& system) {
 
 // --scan-modes: the play modes of every shipped set (the inherited me_PlayMode), and for the chains and
 // sequences which banks, multi-players and kits name them
-int scanPlayModes(const LyN::BigFile::Library& lib, snd::System& system) {
+int scanPlayModes(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     std::map<u32, std::vector<u32>> byMode;  // mode -> unique set keys
     std::map<u32, std::set<std::string>> users;  // set key -> the resources that play it
     std::set<u32> seen;
@@ -1530,16 +1532,17 @@ int scanPlayModes(const LyN::BigFile::Library& lib, snd::System& system) {
                 if (auto set = system.set(entry.key)) byMode[set->playMode].push_back(entry.key);
             } else if (ext(entry.name, ".snk")) {
                 if (auto bank = system.bank(entry.key))
-                    for (const snd::Bank::Item& item : bank->items)
+                    for (const LyN::Sound::Bank::Item& item : bank->items)
                         if (item.key) users[item.key].insert("bank " + entry.name);
             } else if (ext(entry.name, ".smp")) {
                 if (auto smp = system.multiPlayer(entry.key))
-                    for (const snd::MultiPlayer::Child& child : smp->children)
+                    for (const LyN::Sound::MultiPlayer::Child& child : smp->children)
                         if (child.key) users[child.key].insert("smp " + entry.name);
             } else if (ext(entry.name, ".skm")) {
                 try {
                     if (auto bytes = lib.read(entry.key)) {
-                        const snd::SoundKit kit = snd::parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
+                        const LyN::Sound::SoundKit kit =
+                            LyN::Sound::parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
                         if (!kit.useBank && kit.soundKey) users[kit.soundKey].insert("kit " + entry.name);
                     }
                 } catch (const std::exception&) {}
@@ -1596,7 +1599,7 @@ int scanPlayModes(const LyN::BigFile::Library& lib, snd::System& system) {
 // mu_PlayingMaxCount): the sets per limitation and maximum, and the ones SLib's admission (0x5C9030)
 // can never start: a limitation 1..4 with a maximum of 0 (the count 0 is already "full", and no
 // other instance of the set is there to steal from). The engine admits them (deviations.md T323)
-int scanPlayLimits(const LyN::BigFile::Library& lib, snd::System& system) {
+int scanPlayLimits(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     std::map<std::pair<u32, bool>, size_t> counts;  // (limitation, maximum is 0) -> sets
     std::vector<u32> never;
     std::set<u32> seen;
@@ -1630,7 +1633,7 @@ int scanPlayLimits(const LyN::BigFile::Library& lib, snd::System& system) {
 // --scan-voice-slots: the sets of play mode 7 (one file per audio language; SLib's DAT_00DA7650 picks the slot, 0x5C2D80,
 // and slot 0 is English's, SA-030). The engine plays slot 0. Which of them have no slot-0 wave: the parents the dialogue
 // banks inherit their inserts from (DIAL_*_Mod, no files at all) and any line that exists in other languages only
-int scanVoiceSlots(const LyN::BigFile::Library& lib, snd::System& system) {
+int scanVoiceSlots(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     size_t modeSeven = 0, withEnglish = 0;
     std::set<u32> seen;
     std::vector<u32> without;
@@ -1819,7 +1822,7 @@ int main(int argc, char** argv) {
     if (!rngFile.empty()) return rngCheck(rngFile);
     if (!kitFile.empty()) return kitCheck(kitFile);
     LyN::BigFile::Library lib(dataDir);
-    snd::System system(lib, dataDir, /*background=*/false);
+    LyN::Sound::System system(lib, dataDir, /*background=*/false);
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());
     if (selfTestMix) return selfTestMixState(lib, system);
     if (selfTestMic) return selfTestMicAngle(lib, system);
@@ -1844,7 +1847,7 @@ int main(int argc, char** argv) {
                 if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".set") continue;
                 auto set = system.set(entry.key);
                 if (!set) continue;
-                const snd::Insert* pan = set->insert(snd::Insert::kPan);
+                const LyN::Sound::Insert* pan = set->insert(LyN::Sound::Insert::kPan);
                 if (!pan) continue;
                 panSets++;
                 insertFlags[pan->flags]++;
@@ -1876,7 +1879,7 @@ int main(int argc, char** argv) {
     }
 
     if (list) {
-        for (const snd::SceneMix::Group& g : system.sceneMix().groups) {
+        for (const LyN::Sound::SceneMix::Group& g : system.sceneMix().groups) {
             if (!g.defined) continue;
             std::printf("  bus %2u %-24s -> %-10s %5d mB (chain %5d mB)\n", g.id, g.name.c_str(),
                         g.output >= 0x80000000u ? "device" : std::to_string(g.output).c_str(), g.level,
@@ -1928,13 +1931,13 @@ int main(int argc, char** argv) {
                             j < set->fileDescs.size() ? set->fileDescs[j].flags : 0);
         }
 
-        for (const snd::Insert& in : set->inserts) {
-            if (in.type == snd::Insert::kPitch)
+        for (const LyN::Sound::Insert& in : set->inserts) {
+            if (in.type == LyN::Sound::Insert::kPitch)
                 std::printf("  pitch: ratio %.6f, random %.6f..%.6f\n", in.pitchRatio, in.pitchMin, in.pitchMax);
             if (in.isUser())
                 std::printf("  user: source %u target %u flags %08X insertMask %08X curve %08X smooth %.3f\n",
                             in.userSource(), in.userTarget(), in.flags, in.insertFlag, in.curveKey, in.smooth);
-            if (in.type == snd::Insert::kPan) {
+            if (in.type == LyN::Sound::Insert::kPan) {
                 std::printf("  pan: version %04X flags %08X spread %.3f/%.3f/%.3f/%.3f\n", in.version, in.flags,
                             in.pan.spread[0], in.pan.spread[1], in.pan.spread[2], in.pan.spread[3]);
                 for (int side = 0; side < 2; side++) {
@@ -1950,8 +1953,8 @@ int main(int argc, char** argv) {
                 std::printf("\n");
             }
 
-            if (in.type == snd::Insert::kVolume3d) {
-                const snd::Volume3d& v = in.volume3d;
+            if (in.type == LyN::Sound::Insert::kVolume3d) {
+                const LyN::Sound::Volume3d& v = in.volume3d;
                 std::printf("  3D volume: flags %X box size %.3f\n", v.flags, v.boxSize);
                 for (int axis = 0; axis < 3; axis++)
                     std::printf(
@@ -1960,7 +1963,7 @@ int main(int argc, char** argv) {
                         v.gainMid[axis], v.curves[axis]);
             }
 
-            if (in.type == snd::Insert::kFilter)
+            if (in.type == LyN::Sound::Insert::kFilter)
                 std::printf(
                     "  filter: version %u low %u Hz, words %u/%u/%u, curves %08X/%08X, flags %08X, occlusion floor %u Hz\n",
                     in.version, in.lowFrequencyCut, in.filterFrequencies[0], in.filterFrequencies[1],
@@ -2031,7 +2034,7 @@ int main(int argc, char** argv) {
                 if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
                 auto set = system.set(e.key);
                 if (!set) continue;
-                for (const snd::Insert& in : set->inserts) {
+                for (const LyN::Sound::Insert& in : set->inserts) {
                     if (in.type < 8 || in.type >= 24 || in.userSource() != u32(scanUser)) continue;
                     count++;
                     const auto c = system.curve(in.curveKey);
@@ -2040,7 +2043,7 @@ int main(int argc, char** argv) {
                     if (c)
                         std::printf(" x %.3f..%.3f y %.3f..%.3f", c->minX, c->maxX, c->evaluate(c->minX),
                                     c->evaluate(c->maxX));
-                    if (const snd::Insert* f = set->insert(snd::Insert::kFilter))
+                    if (const LyN::Sound::Insert* f = set->insert(LyN::Sound::Insert::kFilter))
                         std::printf(", filter mode %u", f->version >= 4 ? f->filterFrequencies[0] : 0);
                     else
                         std::printf(", no filter");
@@ -2081,8 +2084,8 @@ int main(int argc, char** argv) {
                 if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
                 auto set = system.set(e.key);
                 if (!set) continue;
-                const snd::Insert* filter = set->insert(snd::Insert::kFilter);
-                if (const snd::Insert* v3 = set->insert(snd::Insert::kVolume3d)) {
+                const LyN::Sound::Insert* filter = set->insert(LyN::Sound::Insert::kFilter);
+                if (const LyN::Sound::Insert* v3 = set->insert(LyN::Sound::Insert::kVolume3d)) {
                     volumes3d++;
                     spherical += (v3->volume3d.flags & 1) != 0;
                     perAxis += (v3->volume3d.flags & 0xE) != 0;
@@ -2143,8 +2146,9 @@ int main(int argc, char** argv) {
                 if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".skm") continue;
                 if (auto bytes = lib.read(e.key)) {
                     try {
-                        const snd::SoundKit k = snd::parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
-                        if (k.mode() == snd::SoundKit::kNone && !k.complete) continue;
+                        const LyN::Sound::SoundKit k =
+                            LyN::Sound::parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
+                        if (k.mode() == LyN::Sound::SoundKit::kNone && !k.complete) continue;
                         kitsByMode[k.localizerMode].insert(e.key);
                         if (k.localizerMode == 1 && k.localizerZone != 0xFFFFFFFFu)
                             std::printf("kit %08X %s: mode 1 with the zone %u\n", e.key, e.name.c_str(),
@@ -2175,14 +2179,15 @@ int main(int argc, char** argv) {
                 if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".snf") continue;
                 if (auto bytes = lib.read(e.key)) {
                     try {
-                        const snd::SoundField field = snd::parseSoundField(LyN::Resource::Resource(std::move(*bytes)));
+                        const LyN::Sound::SoundField field =
+                            LyN::Sound::parseSoundField(LyN::Resource::Resource(std::move(*bytes)));
                         std::printf("field %08X %s: flags %u, layer areas %zu/%zu\n", e.key, e.name.c_str(),
                                     field.flags, field.layers[0].areas.size(), field.layers[1].areas.size());
 
                         // the binds' shape classes (m_loadedBindType, 0x835C40); -1: a shared slot, no shape of its own
                         for (int l = 0; l < 2; l++) {
                             std::map<u32, u32> types;
-                            for (const snd::SoundField::Bind& b : field.layers[l].binds)
+                            for (const LyN::Sound::SoundField::Bind& b : field.layers[l].binds)
                                 types[b.hasShape ? b.type : 0xFFFFu]++;
                             for (const auto& [type, count] : types)
                                 std::printf("  layer %d: %u binds of shape type %d\n", l, count,
@@ -2199,7 +2204,7 @@ int main(int argc, char** argv) {
 
     if (!waveKey.empty()) {
         const u32 key = u32(std::strtoul(waveKey.c_str(), nullptr, 16));
-        const snd::WaveFormat* f = system.waveFormat(key);
+        const LyN::Sound::WaveFormat* f = system.waveFormat(key);
         auto bytes = lib.read(key);
 
         if (!f || !bytes) {
@@ -2235,7 +2240,7 @@ int main(int argc, char** argv) {
     for (const std::string& a : item.globals) {
         u32 n = 0;
         f32 v = 0;
-        if (!parsePair(a, n, v) || !system.setParam(0, snd::System::kGlobalParamId + n, v)) {
+        if (!parsePair(a, n, v) || !system.setParam(0, LyN::Sound::System::kGlobalParamId + n, v)) {
             std::fprintf(stderr, "bad --global %s\n", a.c_str());
             return 2;
         }
@@ -2246,7 +2251,7 @@ int main(int argc, char** argv) {
     LyN::K3D::Assets assets(lib);
     LyN::K3D::Scene scene = LyN::K3D::buildScene(assets, worlds);
     std::printf("%zu objects, %zu with sound components\n", scene.objectCount, scene.soundObjects.size());
-    snd::SoundWorld world(system, scene);
+    LyN::Sound::SoundWorld world(system, scene);
     world.setSourceOnly(sourceOnly);
 
     // Diagnostic snapshots use the same instance/fade path as sound-field room mixes.
@@ -2261,9 +2266,9 @@ int main(int argc, char** argv) {
             return 2;
         }
 
-        snd::PlayParams params;
-        params.volume = snd::linearToMb(weight);
-        system.play(key, u32(snd::SlibType::SceneMix), params);
+        LyN::Sound::PlayParams params;
+        params.volume = LyN::Sound::linearToMb(weight);
+        system.play(key, u32(LyN::Sound::SlibType::SceneMix), params);
     }
 
     if (list) world.list();
@@ -2274,7 +2279,7 @@ int main(int argc, char** argv) {
 
     if (probeFields) {
         for (const Gear::Vec3& p : parsePath(pathArg)) {
-            snd::Listener probe;
+            LyN::Sound::Listener probe;
             probe.position = p;
             world.update(1.0f / 60.0f, probe);
             std::printf("probe %.2f,%.2f,%.2f: %s\n", p.x, p.y, p.z, world.status().c_str());
@@ -2297,10 +2302,10 @@ int main(int argc, char** argv) {
     }
 
     if (renderPath.empty()) return 0;
-    snd::PropagationWorld propagationWorld(lib, scene, worlds);
+    LyN::Sound::PropagationWorld propagationWorld(lib, scene, worlds);
     system.setPropagationInterfaces(&propagationWorld.physics(), &propagationWorld.navigation());
 
-    snd::Listener listener;
+    LyN::Sound::Listener listener;
     listener.position = scene.focus;
     f32 yaw = 0;
     if (!cameraArg.empty()) {
@@ -2318,9 +2323,9 @@ int main(int argc, char** argv) {
 
     out.reserve(size_t(blocks) * block * 2);
     f64 sum2 = 0, peak = 0;
-    snd::System::InstanceId sourceId = 0;
+    LyN::Sound::System::InstanceId sourceId = 0;
     bool sourceCut = false;
-    snd::PlayParams sourceParams;
+    LyN::Sound::PlayParams sourceParams;
 
     if (!sourceSet.empty()) {
         const u32 key = setKey(sourceSet);
@@ -2332,14 +2337,14 @@ int main(int argc, char** argv) {
             return 2;
         }
 
-        sourceId = system.play(key, u32(snd::SlibType::Set), sourceParams);
+        sourceId = system.play(key, u32(LyN::Sound::SlibType::Set), sourceParams);
         std::printf("source %08X %s at %.2f,%.2f,%.2f -> instance %u\n", key, lib.nameOf(key).c_str(),
                     sourceParams.position.x, sourceParams.position.y, sourceParams.position.z, sourceId);
     }
 
     for (u32 b = 0; b < blocks; b++) {
         if (sourceId && !sourceCut && stopSourceAt >= 0 && f32(b) / 60.0f >= stopSourceAt) {
-            system.setVolume(sourceId, snd::kSilence);  // isolate the room's decay from the source
+            system.setVolume(sourceId, LyN::Sound::kSilence);  // isolate the room's decay from the source
             sourceCut = true;
         }
 

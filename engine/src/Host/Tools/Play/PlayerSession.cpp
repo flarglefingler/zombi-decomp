@@ -49,7 +49,7 @@ void PlayerSession::setDeterministicRun(bool on) {
     LyN::NavigationModifier::nmobClockStepped(on);
 }
 
-void PlayerSession::setSoundWorld(snd::SoundWorld* world) {
+void PlayerSession::setSoundWorld(LyN::Sound::SoundWorld* world) {
     snf_.setWorld(world);
     if (world) world->setObjects(&objects_);
 }
@@ -136,7 +136,7 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
         LOG_WARN("player: no FIRe: %s", e.what());
     }
 
-    snd::nativesSet(&slibAi_, &snk_);
+    LyN::Sound::nativesSet(&slibAi_, &snk_);
     library_ = std::make_unique<ai::Library>("librabbids.dylib", registry_);
     const auto toolsGet = reinterpret_cast<RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
     tools_ = toolsGet ? toolsGet() : nullptr;
@@ -645,7 +645,7 @@ PlayerSession::~PlayerSession() {
     objects_.clear();
     objects_.setUniverse(nullptr);
     universe_.reset();
-    snd::nativesSet(nullptr, nullptr);
+    LyN::Sound::nativesSet(nullptr, nullptr);
     wor::nativesSet(nullptr);
 }
 
@@ -1233,7 +1233,7 @@ void PlayerSession::openingDone() {
         tools_->testSequenceDone(map, requireKey(library, name.c_str()), sequence);
 }
 
-void PlayerSession::setSound(snd::System* system) {
+void PlayerSession::setSound(LyN::Sound::System* system) {
     slibAi_.setSystem(system);
     snk_.setSystem(system);
     objects_.setEventSound(system);
@@ -1243,16 +1243,16 @@ void PlayerSession::setSound(snd::System* system) {
     if (system)
         objects_.setSoundPause([system](u32 code) { system->worldPause(code); }, [system] { system->worldReinit(); },
                                [] {
-                                   if (snd::SoundWorld* w = snd::SoundWorld::active()) w->reinit();
+                                   if (LyN::Sound::SoundWorld* w = LyN::Sound::SoundWorld::active()) w->reinit();
                                });
     else
         objects_.setSoundPause({}, {}, {});
 }
 
-const snd::SnlModifier* PlayerSession::music() const {
+const LyN::Sound::SnlModifier* PlayerSession::music() const {
     const u32 key = objects_.library().keyByName("Mng_Music.obj");
     const LyN::Objects::GameObject* o = key ? objects_.kitObject(key) : nullptr;
-    return o ? dynamic_cast<const snd::SnlModifier*>(o->modifier(snd::kComponentMusic, 0)) : nullptr;
+    return o ? dynamic_cast<const LyN::Sound::SnlModifier*>(o->modifier(LyN::Sound::kComponentMusic, 0)) : nullptr;
 }
 
 const std::vector<LyN::K3D::LightItem>& PlayerSession::lightItems() const { return objects_.lightItems(); }

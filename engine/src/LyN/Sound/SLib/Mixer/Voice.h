@@ -8,7 +8,7 @@
 #include "Sound/SLib/SLibMixer.h"
 #include "Sound/SLib/Mixer/kernel.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 // What every voice of one render block shares
 struct MixerBlock {
@@ -82,4 +82,4 @@ private:
     f64 delayFrames_ = 0;       // output frames still to wait
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

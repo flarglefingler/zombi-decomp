@@ -4,7 +4,7 @@
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "NavigationModifier/NavModifier.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 PropagationWorld::PropagationWorld(const LyN::BigFile::Library& library, const LyN::K3D::Scene& scene,
                                    const std::vector<u32>& worlds) {
@@ -28,4 +28,4 @@ PropagationWorld::~PropagationWorld() {
     LyN::Motion::Physics::setInstance(previous_);
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

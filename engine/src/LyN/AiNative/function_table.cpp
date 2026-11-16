@@ -190,12 +190,12 @@ AIFunctionTable build() {
     t.OBJ_PosSetCut = LyN::Objects::OBJ_PosSetCut;
     t.OBJ_VecGlobalToLocal = LyN::Objects::OBJ_VecGlobalToLocal;
     t.OBJ_VecLocalToGlobal = LyN::Objects::OBJ_VecLocalToGlobal;
-    t.SND_InstanceIsPlaying = snd::SND_InstanceIsPlaying;
-    t.SND_InstanceStop = snd::SND_InstanceStop;
+    t.SND_InstanceIsPlaying = LyN::Sound::SND_InstanceIsPlaying;
+    t.SND_InstanceStop = LyN::Sound::SND_InstanceStop;
 
-    t.SND_InstanceRqPlay = snd::SND_InstanceRqPlay;
-    t.SND_Play = snd::SND_Play;
-    t.SND_Stop = snd::SND_Stop;
+    t.SND_InstanceRqPlay = LyN::Sound::SND_InstanceRqPlay;
+    t.SND_Play = LyN::Sound::SND_Play;
+    t.SND_Stop = LyN::Sound::SND_Stop;
     t.TIME_Get = time_::TIME_Get;
     t.TIME_GetDT = time_::TIME_GetDT;
     t.SKL_OwnerGet = LyN::Skeleton::SKL_OwnerGet;
@@ -243,7 +243,7 @@ AIFunctionTable build() {
     t.ACT_CurSignalSoundModifierRankGet = LyN::Actions::ACT_CurSignalSoundModifierRankGet;
     t.ACT_CurSignalSoundChannelGet = LyN::Actions::ACT_CurSignalSoundChannelGet;
     t.ACT_CurSignalSoundBankGet = LyN::Actions::ACT_CurSignalSoundBankGet;
-    t.SND_InstanceParamSet = snd::SND_InstanceParamSet;
+    t.SND_InstanceParamSet = LyN::Sound::SND_InstanceParamSet;
 
     // The doors (docs/gpe/doors.md, stage 1)
     t.DYN_FlagsGet = LyN::Dynamics::DYN_FlagsGet;

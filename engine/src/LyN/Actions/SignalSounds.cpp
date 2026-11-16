@@ -25,16 +25,18 @@ void SignalSounds::dispatch(const CurSignals& signals, LyN::Objects::GameObject&
         if (crossing & kStartCrossing) {
             // 0x84BE60: the owner's sound kit of rank m_mdfRank (0x6339A0), its bank and item played
             // (0x812720), then the instance's owner set with m_channel
-            auto* kit = dynamic_cast<snd::KitModifier*>(owner.modifier(snd::kComponentSoundKit, size_t(signal.id)));
+            auto* kit = dynamic_cast<LyN::Sound::KitModifier*>(
+                owner.modifier(LyN::Sound::kComponentSoundKit, size_t(signal.id)));
             if (!kit || current.soundStarted) return;
             current.soundStarted = true;
-            snd::signalSoundPlay(kit->handle(), signal.soundBank, signal.soundId, &owner, signal.channel);
+            LyN::Sound::signalSoundPlay(kit->handle(), signal.soundBank, signal.soundId, &owner, signal.channel);
         } else if (crossing & kEndCrossing) {
             // 0x84BDA0 -> 0x84BF30 -> 0x812880: every instance of that sound that follows the owner stops, whoever
             // started it (another signal of the same sound, the gamecode's SND_Play) and whether or not this signal's
             // start was seen: the exe's end has no guard (SA-029, OT-0197). Only the start keeps the [I] guard above
-            auto* kit = dynamic_cast<snd::KitModifier*>(owner.modifier(snd::kComponentSoundKit, size_t(signal.id)));
-            if (kit) snd::signalSoundStop(kit->handle(), signal.soundBank, signal.soundId, &owner);
+            auto* kit = dynamic_cast<LyN::Sound::KitModifier*>(
+                owner.modifier(LyN::Sound::kComponentSoundKit, size_t(signal.id)));
+            if (kit) LyN::Sound::signalSoundStop(kit->handle(), signal.soundBank, signal.soundId, &owner);
             current.soundStarted = false;
         }
     });

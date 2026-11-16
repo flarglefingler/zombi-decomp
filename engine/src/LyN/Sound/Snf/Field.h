@@ -15,7 +15,7 @@
 // another. An area's UID is its item index in the layer's bank. Each triangle of the mesh
 // carries the area UID of both layers. Loaders 0x7A48D0 (tail) and 0x835360 (layers);
 // binds 0x84BAD0 with their shape data 0x859860. Format notes: docs/formats/sound.md.
-namespace snd {
+namespace LyN::Sound {
 
 constexpr u32 kComponentSoundField = 23;
 
@@ -101,4 +101,4 @@ struct SoundField {
 
 SoundField parseSoundField(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
-}  // namespace snd
+}  // namespace LyN::Sound

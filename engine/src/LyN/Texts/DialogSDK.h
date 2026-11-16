@@ -62,7 +62,7 @@ private:
 
     // The voices handed out (lineVoiceGet): the sound slib::ai plays stands for its resource as a
     // bank's item does (Sound/SLib/Smp.h: its key and SLib type), [I] where the exe hands the loaded .set
-    std::unordered_map<u32, snd::Bank::Item> voices_;
+    std::unordered_map<u32, LyN::Sound::Bank::Item> voices_;
 };
 
 }  // namespace txt

@@ -4,7 +4,7 @@
 #include "Sound/Snf/Field.h"
 #include "Sound/SoundWorld.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 // The field's object, from its sound field modifier (class 23); 0 for anything else
@@ -50,4 +50,4 @@ i32 SnfInterface::areaFind(MDF* field, u32 layer, const Gear::Vec3* point) {
     return world_ && key && point ? world_->areaFind(key, layer, *point) : -1;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

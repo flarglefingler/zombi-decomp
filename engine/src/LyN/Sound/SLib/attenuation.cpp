@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace snd {
+namespace LyN::Sound {
 
 Millibel attenuationAxis(const Volume3d& v, u32 axis, f32 d, f32 rolloff, const LyN::K3D::Curve* curve,
                          const Volume3dScale* scale) {
@@ -69,4 +69,4 @@ Millibel attenuation(const Volume3d& v, Gear::Vec3 source, const Gear::Vec3 axes
     return clampMb(sum);
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

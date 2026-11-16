@@ -11,7 +11,7 @@
 // (u_PlayMode), when to stop (mu_StopMode), delays, limits and how the sound follows the
 // object (localizer). Loader 0x80B8B0 (component vtable 0xCA4B50); the player's per-frame
 // state machine is 0x6E0240. Format notes: docs/formats/sound.md.
-namespace snd {
+namespace LyN::Sound {
 
 constexpr u32 kComponentSoundKit = 22;
 
@@ -94,4 +94,4 @@ struct SoundKit {
 
 SoundKit parseSoundKit(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
-}  // namespace snd
+}  // namespace LyN::Sound

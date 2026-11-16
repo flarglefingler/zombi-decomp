@@ -12,7 +12,7 @@
 // sound system (Sound/SLib/system.h): the gamecode's plays of bank items, switch variables, instance
 // parameters and the instances that follow an object. The SND_* natives go through it too
 // (Sound/SoundNatives.h), as the exe's go through DAT_00DF81FC.
-namespace snd {
+namespace LyN::Sound {
 
 class SlibAi final : public slib::ai {
 public:
@@ -106,4 +106,4 @@ private:
     std::vector<System::InstanceId> started_;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

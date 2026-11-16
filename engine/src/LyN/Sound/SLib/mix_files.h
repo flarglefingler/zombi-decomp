@@ -21,7 +21,7 @@
 //    takes the sum of the record and its bus's level, or, with overrides, moves the bus's level toward the
 //    pairs' levels by their weights.
 // The files are the resource keys of the sets (0x5C8A20 passes the set's key, +4).
-namespace snd {
+namespace LyN::Sound {
 
 class MixFiles {
 public:
@@ -59,4 +59,4 @@ private:
     std::unordered_map<u32, Record> records_;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

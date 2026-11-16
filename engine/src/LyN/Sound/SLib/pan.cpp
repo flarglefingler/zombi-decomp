@@ -5,7 +5,7 @@
 
 #include "Sound/SLib/volume.h"
 
-namespace snd {
+namespace LyN::Sound {
 namespace {
 
 f32 directionCoordinate(f32 dot, f32 inner, f32 outer) {
@@ -150,4 +150,4 @@ std::array<PanPair, 8> unpositionedPan(const Insert::Pan& pan, u32 flags, u32 ch
     return result;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

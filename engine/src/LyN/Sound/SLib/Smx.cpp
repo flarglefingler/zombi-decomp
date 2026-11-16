@@ -5,7 +5,7 @@
 
 #include "Gear/Core/Bytes.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
@@ -371,4 +371,4 @@ Millibel SceneMix::chainLevel(u32 id) const {
     return clampMb(sum);
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

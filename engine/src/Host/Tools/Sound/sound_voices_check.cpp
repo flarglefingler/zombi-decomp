@@ -45,11 +45,11 @@ u32 keyOf(const LyN::BigFile::Library& lib, const std::string& name) {
 }
 
 // The seconds of the set's first file, 0 when it plays no wave first
-float firstFileSeconds(snd::System& system, const snd::SoundSet& set, u32* channels = nullptr) {
+float firstFileSeconds(LyN::Sound::System& system, const LyN::Sound::SoundSet& set, u32* channels = nullptr) {
     if (set.fileCount == 0 || set.files.empty() || set.fileTypes.empty() ||
-        set.fileTypes[0] != u32(snd::SlibType::Wave))
+        set.fileTypes[0] != u32(LyN::Sound::SlibType::Wave))
         return 0;
-    const snd::WaveFormat* f = system.waveFormat(set.files[0]);
+    const LyN::Sound::WaveFormat* f = system.waveFormat(set.files[0]);
     if (!f || f->sampleRate == 0) return 0;
     if (channels) *channels = f->channels;
 
@@ -58,7 +58,7 @@ float firstFileSeconds(snd::System& system, const snd::SoundSet& set, u32* chann
 
 // The first set (by name) of the plain kind a scenario needs: no limit of its own, no category, a mode that plays its first
 // file, and at least `seconds` of it. `channels` 0: any
-std::pair<std::string, u32> pickPlain(const LyN::BigFile::Library& lib, snd::System& system, float seconds,
+std::pair<std::string, u32> pickPlain(const LyN::BigFile::Library& lib, LyN::Sound::System& system, float seconds,
                                       u32 channels, float atMostSeconds = 1.0e9f) {
     for (const auto& [name, key] : shippedSets(lib)) {
         const auto set = system.set(key);
@@ -80,7 +80,7 @@ std::pair<std::string, u32> pickPlain(const LyN::BigFile::Library& lib, snd::Sys
 }
 
 // A set whose limit steals the oldest play (limitation 2) after one
-std::pair<std::string, u32> pickStealing(const LyN::BigFile::Library& lib, snd::System& system) {
+std::pair<std::string, u32> pickStealing(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     for (const auto& [name, key] : shippedSets(lib)) {
         const auto set = system.set(key);
         if (!set || set->playingLimitation != 2 || set->playingMax != 1 || set->category != 0 || set->playMode > 1)
@@ -93,14 +93,14 @@ std::pair<std::string, u32> pickStealing(const LyN::BigFile::Library& lib, snd::
     return {"", 0};
 }
 
-snd::Millibel levelOf(const snd::System& system, snd::System::InstanceId id) {
+LyN::Sound::Millibel levelOf(const LyN::Sound::System& system, LyN::Sound::System::InstanceId id) {
     for (const auto& v : system.voices(id))
         if (!v.snapshot) return v.level;
-    return snd::kSilence - 1;  // no voice
+    return LyN::Sound::kSilence - 1;  // no voice
 }
 
 // One update and the frame's audio pulled, as the headless modes do
-void frame(snd::System& system, float wallDt = -1.0f) {
+void frame(LyN::Sound::System& system, float wallDt = -1.0f) {
     system.update(kFrame, wallDt);
     std::vector<float> pcm(size_t(system.outputRate() / 60) * 2);
     system.render(pcm.data(), u32(pcm.size() / 2));
@@ -108,12 +108,12 @@ void frame(snd::System& system, float wallDt = -1.0f) {
 
 }  // namespace
 
-int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
+int selfTestVoices(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     Check c;
 
     // ---- SA-023: default.cfg, every key the exe reads (0x5D0C70), against the shipped file and the exe's defaults ----
     {
-        const snd::Config& k = system.config();
+        const LyN::Sound::Config& k = system.config();
         c.expect(k.urgentFadeOutFrames == 2, "default.cfg: SND_UrgentFadeOutFrames 2 (0x5D0C70 -> SLib +0x3C)");
         c.expect(k.polyphonyThreshold == 90, "default.cfg: SND_PolyphonyThreshold[PC] 90");
         c.expect(k.maxStreams == 10, "default.cfg: SND_MaxStream[PC] 10");
@@ -125,7 +125,7 @@ int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
         c.expect(k.virtualizationTime == 1.0f, "SND_VirtualizationTime is not in the file: the exe's 1.0 s");
         c.expect(k.memorySizeTotal == 40000000 && k.memorySizePrefetch == 0x400000,
                  "default.cfg: SND_MemorySize[Total][PC] 40000000; [Prefetch][PC] is not in the file: the exe's 4 MB");
-        const snd::Config d = snd::parseConfig("");
+        const LyN::Sound::Config d = LyN::Sound::parseConfig("");
         c.expect(
             d.urgentFadeOutFrames == 4 && d.polyphonyThreshold == 96 && d.maxStreams == 8 &&
                 d.emulationThreshold == -9000 && d.occlusionInitFreq == 800 && d.occlusionInitUpdatePeriod == 20 &&
@@ -133,7 +133,7 @@ int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
                 d.filterResonanceFactor == 1.0f && d.memorySizeTotal == 0xA00000 && d.memorySizePrefetch == 0x400000 &&
                 d.projectOptions == 0,
             "no keys: the exe's defaults (0x5D0C70: 4 frames, 96 channels, 8 streams, -9000 mB, 800 Hz / 20, 10 m/s2, 10 MB / 4 MB)");
-        const snd::Config s = snd::parseConfig(
+        const LyN::Sound::Config s = LyN::Sound::parseConfig(
             "SND_Rolloff = 150\nSND_Doppler = 25\nSND_VirtualizationTime = 250\nSND_MicAccMax = 2000\n"
             "SND_FilterResonanceFactor = 5\nSND_UrgentFadeOutFrames = 0\nSND_OcclusionInitFreq = 10\n");
 
@@ -148,16 +148,16 @@ int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
         const auto [name, key] = pickStealing(lib, system);
         c.expect(key != 0, "a set that steals its oldest play after one is shipped: " + name);
         if (key) {
-            const auto a = system.play(key, u32(snd::SlibType::Set));
+            const auto a = system.play(key, u32(LyN::Sound::SlibType::Set));
             for (int i = 0; i < 3; i++) frame(system);
-            const snd::Millibel before = levelOf(system, a);
-            const snd::Millibel vol = system.committedVolume(a);
-            const snd::System::InstanceId b = system.play(key, u32(snd::SlibType::Set));  // steals a
+            const LyN::Sound::Millibel before = levelOf(system, a);
+            const LyN::Sound::Millibel vol = system.committedVolume(a);
+            const LyN::Sound::System::InstanceId b = system.play(key, u32(LyN::Sound::SlibType::Set));  // steals a
 
             // 0x5C8500: the step is a 2^n-th of the way to -10000 (n = SND_UrgentFadeOutFrames, 2); the register takes it, then twice
             // it, then four times it (0x5C8A20), and the set goes when the register is below -10000: the fourth update
             const int step = std::min(std::max((-10000 - int(vol)) / 4, -10000), -1);
-            std::vector<snd::Millibel> levels;
+            std::vector<LyN::Sound::Millibel> levels;
             std::vector<bool> alive;
 
             for (int i = 0; i < 5; i++) {
@@ -170,9 +170,9 @@ int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
             c.expect(alive[0] && alive[1] && alive[2],
                      "the stolen set is not cut: it plays on for three updates (0x5C8500)");
             c.expect(!alive[3], "and ends on the fourth, when its register is below -10000 (0x5C8A20)");
-            const bool steps = levels[0] == snd::clampMb(i64(before) + step) &&
-                               levels[1] == snd::clampMb(i64(before) + 2 * step) &&
-                               levels[2] == snd::clampMb(i64(before) + 4 * step);
+            const bool steps = levels[0] == LyN::Sound::clampMb(i64(before) + step) &&
+                               levels[1] == LyN::Sound::clampMb(i64(before) + 2 * step) &&
+                               levels[2] == LyN::Sound::clampMb(i64(before) + 4 * step);
 
             c.expect(steps, "its level takes one, two and four times the step: " + std::to_string(before) + " mB, " +
                                 std::to_string(levels[0]) + ", " + std::to_string(levels[1]) + ", " +
@@ -191,10 +191,10 @@ int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
         if (key) {
             system.worldReinit();  // (every instance destroyed: the budget is empty)
             for (int i = 0; i < 6; i++) frame(system);
-            std::vector<snd::System::InstanceId> ids;
+            std::vector<LyN::Sound::System::InstanceId> ids;
             int refused = 0;
             for (int i = 0; i < 120; i++) {
-                const auto id = system.play(key, u32(snd::SlibType::Set));
+                const auto id = system.play(key, u32(LyN::Sound::SlibType::Set));
                 if (id)
                     ids.push_back(id);
                 else
@@ -211,9 +211,9 @@ int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
             // one set let go frees its channel: stopped, and its voice played out the ramp
             system.stop(ids.front());
             for (int i = 0; i < 3; i++) frame(system);
-            const auto again = system.play(key, u32(snd::SlibType::Set));
+            const auto again = system.play(key, u32(LyN::Sound::SlibType::Set));
             c.expect(again != 0, "a channel freed by a stop is taken by the next play");
-            const auto over = system.play(key, u32(snd::SlibType::Set));
+            const auto over = system.play(key, u32(LyN::Sound::SlibType::Set));
             c.expect(over == 0, "and the budget is full again");
             for (auto id : ids) system.stop(id);
             if (again) system.stop(again);
@@ -228,7 +228,8 @@ int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
             const auto set = system.set(key);
             if (!set || set->playingLimitation != 0 || set->category != 0 || set->playMode > 1 || set->fileCount == 0)
                 continue;
-            if (set->files.empty() || set->fileTypes.empty() || set->fileTypes[0] != u32(snd::SlibType::Wave)) continue;
+            if (set->files.empty() || set->fileTypes.empty() || set->fileTypes[0] != u32(LyN::Sound::SlibType::Wave))
+                continue;
             const auto loc = lib.find(set->files[0]);
             if (!loc || loc->archive->path().filename().string().rfind("SndStream_", 0) != 0) continue;
             if (firstFileSeconds(system, *set) < 3.0f) continue;
@@ -241,9 +242,9 @@ int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
         if (streamed.second) {
             system.worldReinit();
             for (int i = 0; i < 6; i++) frame(system);
-            std::vector<snd::System::InstanceId> ids;
+            std::vector<LyN::Sound::System::InstanceId> ids;
             for (int i = 0; i < 14; i++)
-                if (const auto id = system.play(streamed.second, u32(snd::SlibType::Set))) ids.push_back(id);
+                if (const auto id = system.play(streamed.second, u32(LyN::Sound::SlibType::Set))) ids.push_back(id);
             frame(system);
             c.expect(ids.size() == 14 && system.streamCount() == 14,
                      "14 streams at once, past SND_MaxStream[PC] = 10: all play (" +
@@ -260,7 +261,7 @@ int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
         if (key) {
             system.worldReinit();
             for (int i = 0; i < 6; i++) frame(system);
-            const auto id = system.play(key, u32(snd::SlibType::Set));
+            const auto id = system.play(key, u32(LyN::Sound::SlibType::Set));
             frame(system);
             frame(system);
 
@@ -305,7 +306,7 @@ int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
         if (flagged.second) {
             system.worldReinit();
             for (int i = 0; i < 6; i++) frame(system);
-            const auto id = system.play(flagged.second, u32(snd::SlibType::Set));
+            const auto id = system.play(flagged.second, u32(LyN::Sound::SlibType::Set));
             frame(system);
             frame(system);
             system.setVolume(id, -7500 - levelOf(system, id));
@@ -326,9 +327,9 @@ int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
         c.expect(key != 0, "a set for the start delay is shipped: " + name);
         if (key) {
             auto updatesToStart = [&](float wallDt) {
-                snd::PlayParams deferred;
+                LyN::Sound::PlayParams deferred;
                 deferred.deferred = true;
-                const auto id = system.play(key, u32(snd::SlibType::Set), deferred);
+                const auto id = system.play(key, u32(LyN::Sound::SlibType::Set), deferred);
                 system.startDelaySet(id, 0.5f);
                 int n = 0;
                 while (n < 200 && system.voices(id).empty()) {
@@ -362,7 +363,7 @@ int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
     {
         const auto [name, key] = pickPlain(lib, system, 3.0f, 0);
         if (key) {
-            const auto id = system.play(key, u32(snd::SlibType::Set));
+            const auto id = system.play(key, u32(LyN::Sound::SlibType::Set));
             for (int i = 0; i < 30; i++) system.update(kFrame);  // updates alone play nothing
             const auto idle = system.playPosition(id);
             c.expect(idle && *idle == 0.0f, "the clock stands at 0 while no audio is pulled: " + name);
@@ -397,7 +398,7 @@ int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
         const auto [shortName, shortKey] = pickPlain(lib, system, 0.5f, 0, 2.0f);
         c.expect(shortKey != 0, "a short set without limits is shipped: " + shortName);
         if (shortKey) {
-            const auto id = system.play(shortKey, u32(snd::SlibType::Set));
+            const auto id = system.play(shortKey, u32(LyN::Sound::SlibType::Set));
             frame(system);
             for (int i = 0; i < 60 * 3; i++) {  // the audio pulled for longer than the sound, no update in between
                 std::vector<float> pcm(system.outputRate() / 60 * 2);
@@ -415,7 +416,7 @@ int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
 
         const u32 mix = keyOf(lib, "SMX_CINE.smx");
         if (mix) {
-            const auto id = system.play(mix, u32(snd::SlibType::SceneMix));
+            const auto id = system.play(mix, u32(LyN::Sound::SlibType::SceneMix));
             c.expect(id != 0 && !system.playPosition(id),
                      "a scene mix has no clock (0x404A30): the tracks that play one run by dt");
             system.stop(id);

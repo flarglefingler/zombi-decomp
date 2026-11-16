@@ -41,7 +41,7 @@ const Registry& natives() {
         LyN::K3D::visScrRegister(r);
         LyN::K3D::matAnimScrRegister(r);
         vfx::scrRegister(r);
-        snd::scrRegister(r);
+        LyN::Sound::scrRegister(r);
 
         return r;
     }();

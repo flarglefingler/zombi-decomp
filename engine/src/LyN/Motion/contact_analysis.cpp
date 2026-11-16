@@ -85,9 +85,9 @@ void ContactAnalysis::playSounds(PhysicsEntity& entity) {
     Modifier* m = entity.owner;
     if (!m) return;
     Physics* physics = Physics::instance();
-    snd::SlibAi* slib = physics ? physics->sound : nullptr;
+    LyN::Sound::SlibAi* slib = physics ? physics->sound : nullptr;
     auto active = [&](int i) {
-        return slib && slib->system() && slib->system()->playing(snd::System::InstanceId(sound[i]));
+        return slib && slib->system() && slib->system()->playing(LyN::Sound::System::InstanceId(sound[i]));
     };  // 0x72DFC0
 
     const bool inContact = (state & 0xC) != 0;

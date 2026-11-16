@@ -36,24 +36,24 @@ u32 keyOf(const LyN::BigFile::Library& lib, const std::string& name) {
     return 0;
 }
 
-void frames(snd::System& system, int count) {
+void frames(LyN::Sound::System& system, int count) {
     for (int i = 0; i < count; i++) system.update(kFrame);
 }
 
-snd::Millibel levelOf(const snd::System& system, snd::System::InstanceId id) {
+LyN::Sound::Millibel levelOf(const LyN::Sound::System& system, LyN::Sound::System::InstanceId id) {
     for (const auto& v : system.voices(id))
         if (!v.snapshot) return v.level;
-    return snd::kSilence - 1;  // no voice
+    return LyN::Sound::kSilence - 1;  // no voice
 }
 
-snd::Millibel groupLevel(const snd::SceneMix& mix, u32 group) {
-    const snd::SceneMix::Group* g = mix.find(group);
+LyN::Sound::Millibel groupLevel(const LyN::Sound::SceneMix& mix, u32 group) {
+    const LyN::Sound::SceneMix::Group* g = mix.find(group);
     return g ? g->level : 0;
 }
 
 }  // namespace
 
-int scanMixTags(const LyN::BigFile::Library& lib, snd::System& system) {
+int scanMixTags(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     std::vector<std::pair<std::string, u32>> mixes;
     for (const auto& archive : lib.archives())
         for (const LyN::BigFile::Entry& e : archive->entries())
@@ -86,10 +86,10 @@ int scanMixTags(const LyN::BigFile::Library& lib, snd::System& system) {
     return 0;
 }
 
-int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
+int selfTestMixer(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     Check c;
-    const u32 setType = u32(snd::SlibType::Set);
-    const u32 mixType = u32(snd::SlibType::SceneMix);
+    const u32 setType = u32(LyN::Sound::SlibType::Set);
+    const u32 mixType = u32(LyN::Sound::SlibType::SceneMix);
 
     // ---- SA-005: the aux slot's effect class (0x5DDF90, 0x5DE620, 0x5DE520, 0x5DE5A0) ----
     // The project mix gives every slot class 3, no effect (0x5F7840; its aux voice has no platform effect, 0x5D8E70,
@@ -148,15 +148,16 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
                 if (g.defined && g.level == -400) bus = g.id;
         c.expect(mix && mix->autoDucking && mix->complete && bus,
                  "SA-002 SMX_Gun_Automatic parses with the flag and its -400 mB bus");
-        snd::PlayParams half;
-        half.volume = snd::linearToMb(0.6f);
+        LyN::Sound::PlayParams half;
+        half.volume = LyN::Sound::linearToMb(0.6f);
         const auto a = system.play(gun, mixType, half);
         frames(system, 3);
-        const snd::Millibel one = system.busOffset(bus);
+        const LyN::Sound::Millibel one = system.busOffset(bus);
         const auto b = system.play(gun, mixType, half);
         frames(system, 3);
-        const snd::Millibel two = system.busOffset(bus);
-        const snd::Millibel w1 = snd::clampMb(snd::roundAway(-400.0f * snd::mbToLinear(snd::linearToMb(0.6f))));
+        const LyN::Sound::Millibel two = system.busOffset(bus);
+        const LyN::Sound::Millibel w1 =
+            LyN::Sound::clampMb(LyN::Sound::roundAway(-400.0f * LyN::Sound::mbToLinear(LyN::Sound::linearToMb(0.6f))));
         c.expect(one == w1, "SA-002 one instance at weight 0.6 ducks the bus by " + std::to_string(w1) + " mB (" +
                                 std::to_string(one) + ")");
         c.expect(two == -400,
@@ -194,7 +195,7 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
                 if (listed) break;
                 const auto probe = system.play(file.key, setType);
                 frames(system, 3);
-                if (probe && levelOf(system, probe) > snd::kSilence) listed = file.key;
+                if (probe && levelOf(system, probe) > LyN::Sound::kSilence) listed = file.key;
                 if (probe) system.destroy(probe);
                 frames(system, 2);
             }
@@ -205,10 +206,10 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
         const auto otherId = system.play(other, setType);
 
         frames(system, 3);
-        const snd::Millibel listedBefore = levelOf(system, listedId), otherBefore = levelOf(system, otherId);
+        const LyN::Sound::Millibel listedBefore = levelOf(system, listedId), otherBefore = levelOf(system, otherId);
         const auto mixId = system.play(mixKey, mixType);
         frames(system, 3);
-        c.expect(listedBefore > snd::kSilence && levelOf(system, listedId) == snd::kSilence,
+        c.expect(listedBefore > LyN::Sound::kSilence && levelOf(system, listedId) == LyN::Sound::kSilence,
                  "SA-004 a set in a snapshot's per-file list takes its -10000 mB (" + std::to_string(listedBefore) +
                      " -> " + std::to_string(levelOf(system, listedId)) + ")");
         c.expect(levelOf(system, otherId) == otherBefore, "SA-004 a set not in the list is left alone");
@@ -225,19 +226,20 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
         const auto sp = system.play(speaker, setType);
 
         frames(system, 3);
-        const snd::Millibel base = levelOf(system, sp);
-        snd::PlayParams halfWeight;
-        halfWeight.volume = snd::linearToMb(0.5f);
+        const LyN::Sound::Millibel base = levelOf(system, sp);
+        LyN::Sound::PlayParams halfWeight;
+        halfWeight.volume = LyN::Sound::linearToMb(0.5f);
         const auto needleId = system.play(needle, mixType, halfWeight);
         frames(system, 24);  // into its 0.5 s fade in; the weight is read below
         const f32 w = system.voices(needleId).empty() ? 0.0f : system.voices(needleId).front().weight;
 
         // the snapshot also ducks buses (15, 29, 33) by its weight: the set's bus level is what the record moves
         const u32 bus = system.set(speaker)->group;
-        const snd::Millibel busNow = system.busLevel(bus);
-        const snd::Millibel expected = snd::clampMb(snd::roundAway((-10000.0f - f32(busNow)) * w + f32(busNow)));
+        const LyN::Sound::Millibel busNow = system.busLevel(bus);
+        const LyN::Sound::Millibel expected =
+            LyN::Sound::clampMb(LyN::Sound::roundAway((-10000.0f - f32(busNow)) * w + f32(busNow)));
 
-        c.expect(base > snd::kSilence && w > 0 && system.setBusLevel(bus, speaker) == expected,
+        c.expect(base > LyN::Sound::kSilence && w > 0 && system.setBusLevel(bus, speaker) == expected,
                  "SA-004 an overriding snapshot moves the set's bus level toward its file's by the weight: bus " +
                      std::to_string(busNow) + " -> " + std::to_string(system.setBusLevel(bus, speaker)) +
                      " at weight " + std::to_string(w) + " (" + std::to_string(expected) + ")");
@@ -260,11 +262,12 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
                 const auto s = system.set(e.key);
                 bool timed = false;
                 if (s)
-                    for (const snd::Insert& in : s->inserts)
-                        timed |= in.isUser() || in.type == snd::Insert::kFadeIn || in.type == snd::Insert::kFadeOut;
+                    for (const LyN::Sound::Insert& in : s->inserts)
+                        timed |= in.isUser() || in.type == LyN::Sound::Insert::kFadeIn ||
+                                 in.type == LyN::Sound::Insert::kFadeOut;
                 if (s && gateSet && s->group == gateSet->group && e.key != gate && s->playMode == 0 &&
-                    !s->files.empty() && s->fileTypes[0] == u32(snd::SlibType::Wave) &&
-                    !s->insert(snd::Insert::kVolume3d) && !timed && s->fileDescs[0].delay == 0)
+                    !s->files.empty() && s->fileTypes[0] == u32(LyN::Sound::SlibType::Wave) &&
+                    !s->insert(LyN::Sound::Insert::kVolume3d) && !timed && s->fileDescs[0].delay == 0)
                     control = e.key;
             }
         }
@@ -272,10 +275,10 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
         const auto gateId = system.play(gate, setType);
         const auto controlId = control ? system.play(control, setType) : 0;
         frames(system, 3);
-        const snd::Millibel gateBefore = levelOf(system, gateId), controlBefore = levelOf(system, controlId);
+        const LyN::Sound::Millibel gateBefore = levelOf(system, gateId), controlBefore = levelOf(system, controlId);
         const auto focusId = system.play(focus, mixType);
         frames(system, 3);
-        c.expect(control && gateBefore > snd::kSilence && controlBefore > snd::kSilence,
+        c.expect(control && gateBefore > LyN::Sound::kSilence && controlBefore > LyN::Sound::kSilence,
                  "SA-004 a set with no inserts shares the excluded set's bus");
         c.expect(levelOf(system, gateId) == gateBefore,
                  "SA-004 the excluded set does not hear the snapshot's -1208 mB on its bus (" +
@@ -302,16 +305,17 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
             for (const auto& g : mix->groups)
                 if (g.defined && g.level == 417) bus = g.id;
             const f32 xs[2] = {curve->minX, curve->maxX};
-            snd::Millibel offsets[2] = {};
-            snd::Millibel expected[2] = {};
+            LyN::Sound::Millibel offsets[2] = {};
+            LyN::Sound::Millibel expected[2] = {};
 
             for (int i = 0; i < 2; i++) {
                 system.setGameParam(5, xs[i]);
                 const auto id = system.play(rain, mixType);
                 frames(system, 3);
                 offsets[i] = system.busOffset(bus);
-                const snd::Millibel y = snd::roundAway(curve->evaluate(xs[i]) * 100.0f);
-                expected[i] = snd::clampMb(snd::roundAway(417.0f * snd::mbToLinear(snd::clampMb(y))));
+                const LyN::Sound::Millibel y = LyN::Sound::roundAway(curve->evaluate(xs[i]) * 100.0f);
+                expected[i] =
+                    LyN::Sound::clampMb(LyN::Sound::roundAway(417.0f * LyN::Sound::mbToLinear(LyN::Sound::clampMb(y))));
                 system.destroy(id);
                 frames(system, 3);
             }
@@ -341,7 +345,7 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
                     e.name.substr(e.name.size() - 4) != ".set")
                     continue;
                 const auto s = system.set(e.key);
-                const snd::Insert* v3 = s ? s->insert(snd::Insert::kVolume3d) : nullptr;
+                const LyN::Sound::Insert* v3 = s ? s->insert(LyN::Sound::Insert::kVolume3d) : nullptr;
                 if (v3 && v3->volume3d.curves[0]) {
                     setKey = e.key;
                     found = e.name;
@@ -352,13 +356,13 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
         c.expect(setKey != 0, "SA-007 a zombie body-fall set names a curve for its 3D volume (" + found + ")");
         if (setKey) {
             const auto set = system.set(setKey);
-            const snd::Volume3d& v = set->insert(snd::Insert::kVolume3d)->volume3d;
+            const LyN::Sound::Volume3d& v = set->insert(LyN::Sound::Insert::kVolume3d)->volume3d;
             const auto curve = system.curve(v.curves[0]);
-            snd::Millibel measured[3] = {};
+            LyN::Sound::Millibel measured[3] = {};
             const f32 distances[3] = {2.0f, 9.0f, 26.0f};
 
             // one instance moved along the x axis: its random volume stays, and so do all but the distance's terms
-            snd::PlayParams p;
+            LyN::Sound::PlayParams p;
             p.positioned = true;
             p.position = {distances[0], 0, 0};
             const auto id = system.play(setKey, setType, p);
@@ -374,13 +378,13 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
             system.destroy(id);
             frames(system, 2);
             auto atDistance = [&](f32 d) {
-                return snd::roundAway(curve->evaluate(std::min(std::max(d, curve->minX), curve->maxX)) * 100.0f);
+                return LyN::Sound::roundAway(curve->evaluate(std::min(std::max(d, curve->minX), curve->maxX)) * 100.0f);
             };
 
             const bool shape = measured[0] - measured[1] == atDistance(2.0f) - atDistance(9.0f) &&
                                measured[1] - measured[2] == atDistance(9.0f) - atDistance(26.0f);
             const bool differs = atDistance(2.0f) - atDistance(26.0f) !=
-                                 snd::attenuationAxis(v, 0, 2.0f) - snd::attenuationAxis(v, 0, 26.0f);
+                                 LyN::Sound::attenuationAxis(v, 0, 2.0f) - LyN::Sound::attenuationAxis(v, 0, 26.0f);
 
             c.expect(shape && differs,
                      "SA-007 the level follows the authored curve with distance, not the near/mid/far law: " +
@@ -423,20 +427,20 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
     // ---- SA-006: group inserts 0 (the pan insert's bounds) and 2 (the 3D volume insert's distances), 0x5E0430 ----
     {
         // type 0 at the function the engine calls (0x5F26E0): a scale of 0 centres a source off to the side
-        snd::Insert::Pan pan;
+        LyN::Sound::Insert::Pan pan;
         pan.bounds[0] = {2.0f, -1.0f, 1.0f, 0.0f};
         pan.bounds[1] = {2.0f, -1.0f, 1.0f, 0.0f};
         pan.channelFlags[0] = 0x10000u;
-        const snd::PanThresholds thresholds;
+        const LyN::Sound::PanThresholds thresholds;
         const Gear::Vec3 axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
-        const auto plain =
-            snd::positionedPan(pan, 0x10000u, {1, -5, 0}, {0, 0, 0}, {0, 1, 0}, {0, 0, 1}, thresholds, nullptr, axes);
-        snd::PanBoundsOverride centre;
+        const auto plain = LyN::Sound::positionedPan(pan, 0x10000u, {1, -5, 0}, {0, 0, 0}, {0, 1, 0}, {0, 0, 1},
+                                                     thresholds, nullptr, axes);
+        LyN::Sound::PanBoundsOverride centre;
 
         centre.values = {0, 0, -1, -1, 1, 1};
         centre.weight = 1.0f;
-        const auto centred = snd::positionedPan(pan, 0x10000u, {1, -5, 0}, {0, 0, 0}, {0, 1, 0}, {0, 0, 1}, thresholds,
-                                                nullptr, axes, &centre);
+        const auto centred = LyN::Sound::positionedPan(pan, 0x10000u, {1, -5, 0}, {0, 0, 0}, {0, 1, 0}, {0, 0, 1},
+                                                       thresholds, nullptr, axes, &centre);
         c.expect(plain[0].left != plain[0].right && std::fabs(centred[0].left - centred[0].right) < 1e-6f,
                  "SA-006 a type-0 group insert with scale 0 centres a positioned source (" +
                      std::to_string(plain[0].left) + "/" + std::to_string(plain[0].right) + " -> " +
@@ -459,11 +463,11 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
             for (const LyN::BigFile::Entry& e : archive->entries()) {
                 if (setKey || e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
                 const auto s = system.set(e.key);
-                const snd::Insert* v3 = s ? s->insert(snd::Insert::kVolume3d) : nullptr;
+                const LyN::Sound::Insert* v3 = s ? s->insert(LyN::Sound::Insert::kVolume3d) : nullptr;
                 bool audible = false;  // loud enough between mid and far to see a change
 
                 if (s && v3 && s->playMode == 0 && !s->files.empty()) {
-                    snd::PlayParams probe;
+                    LyN::Sound::PlayParams probe;
                     probe.positioned = true;
                     probe.position = {
                         v3->volume3d.range[0][1] + 0.1f * (v3->volume3d.range[0][2] - v3->volume3d.range[0][1]), 0, 0};
@@ -485,24 +489,24 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
                  "SA-006 Tower_WaterLabyrinth has its type-2 insert on bus 15, and a 3D set plays below it");
         if (bus && setKey) {
             const auto set = system.set(setKey);
-            const snd::Volume3d& v = set->insert(snd::Insert::kVolume3d)->volume3d;
-            snd::PlayParams p;
+            const LyN::Sound::Volume3d& v = set->insert(LyN::Sound::Insert::kVolume3d)->volume3d;
+            LyN::Sound::PlayParams p;
 
             p.positioned = true;
             const f32 d = v.range[0][1] + 0.1f * (v.range[0][2] - v.range[0][1]);  // between mid and far
             p.position = {d, 0, 0};
             const auto id = system.play(setKey, setType, p);
             frames(system, 3);
-            const snd::Millibel before = levelOf(system, id);
-            const snd::Millibel busBefore = system.busLevel(set->group);
+            const LyN::Sound::Millibel before = levelOf(system, id);
+            const LyN::Sound::Millibel busBefore = system.busLevel(set->group);
             const auto mixId = system.play(keyOf(lib, "Tower_WaterLabyrinth.smx"), mixType);
 
             frames(system, 3);
             const f32 w = system.voices(mixId).empty() ? 0.0f : system.voices(mixId).front().weight;
-            snd::Volume3dScale scale{words[0], words[1], words[2], words[3], w};
-            const snd::Millibel delta =
-                snd::attenuationAxis(v, 0, d, 1.0f, nullptr, &scale) - snd::attenuationAxis(v, 0, d);
-            const snd::Millibel busDelta = system.busLevel(set->group) - busBefore;
+            LyN::Sound::Volume3dScale scale{words[0], words[1], words[2], words[3], w};
+            const LyN::Sound::Millibel delta =
+                LyN::Sound::attenuationAxis(v, 0, d, 1.0f, nullptr, &scale) - LyN::Sound::attenuationAxis(v, 0, d);
+            const LyN::Sound::Millibel busDelta = system.busLevel(set->group) - busBefore;
 
             c.expect(w > 0.99f && delta != 0 && levelOf(system, id) - before == delta + busDelta,
                      "SA-006 a type-2 group insert stretches the 3D law of a set on its bus: " +
@@ -518,11 +522,11 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
     {
         const u32 heli = keyOf(lib, "GPE_Helicopter_Lp.set");
         const auto set = system.set(heli);
-        const snd::Insert* dop = set ? set->insert(snd::Insert::kDoppler) : nullptr;
+        const LyN::Sound::Insert* dop = set ? set->insert(LyN::Sound::Insert::kDoppler) : nullptr;
 
         c.expect(dop != nullptr, "SA-009 the helicopter loop carries a Doppler insert");
         if (dop) {
-            snd::PlayParams p;
+            LyN::Sound::PlayParams p;
             p.positioned = true;
             p.position = {100, 0, 0};
             const auto id = system.play(heli, setType, p);
@@ -561,39 +565,41 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
         for (const char* name :
              {"Amb_Sfx_Neon_Buzz_Lp_01.set", "Amb_Sfx_Neon_Buzz_Lp_02.set", "Amb_Sfx_WaterStream_Sink.set"}) {
             const auto s = system.set(keyOf(lib, name));
-            if (!coneSet && s && s->insert(snd::Insert::kCone)) coneSet = keyOf(lib, name);
+            if (!coneSet && s && s->insert(LyN::Sound::Insert::kCone)) coneSet = keyOf(lib, name);
         }
 
         c.expect(coneSet != 0, "SA-009 a neon buzz carries a cone insert");
         if (coneSet) {
             const auto set = system.set(coneSet);
-            const snd::Insert& cone = *set->insert(snd::Insert::kCone);
+            const LyN::Sound::Insert& cone = *set->insert(LyN::Sound::Insert::kCone);
             const Gear::Vec3 o{cone.coneOrientation[0], cone.coneOrientation[1], cone.coneOrientation[2]};
             const Gear::Vec3 axis = o * (1.0f / Gear::length(o));
-            snd::PlayParams p;
+            LyN::Sound::PlayParams p;
 
             p.positioned = true;
             p.position = {0, 0, 0};
             const auto id = system.play(coneSet, setType, p);
-            snd::Listener ahead;
+            LyN::Sound::Listener ahead;
             ahead.position = axis * 1.5f;
             system.setListener(ahead);
             frames(system, 3);
             const auto front = system.voices(id).front();
-            snd::Listener behind;
+            LyN::Sound::Listener behind;
             behind.position = axis * -1.5f;
             system.setListener(behind);
             frames(system, 3);
             const auto back = system.voices(id).front();
             const auto volume = cone.coneVolumeCurve ? system.curve(cone.coneVolumeCurve) : nullptr;
-            const snd::Millibel inside = volume ? snd::roundAway(volume->evaluate(volume->minX) * 100.0f) : 0;
-            const snd::Millibel outside = volume ? snd::roundAway(volume->evaluate(volume->maxX) * 100.0f) : -10000;
+            const LyN::Sound::Millibel inside =
+                volume ? LyN::Sound::roundAway(volume->evaluate(volume->minX) * 100.0f) : 0;
+            const LyN::Sound::Millibel outside =
+                volume ? LyN::Sound::roundAway(volume->evaluate(volume->maxX) * 100.0f) : -10000;
 
             c.expect(front.userVolume - back.userVolume == inside - outside && inside != outside,
                      "SA-009 the cone is " + std::to_string(inside) + " mB inside and " + std::to_string(outside) +
                          " mB behind its axis (measured " + std::to_string(front.userVolume) + " / " +
                          std::to_string(back.userVolume) + ")");
-            system.setListener(snd::Listener{});
+            system.setListener(LyN::Sound::Listener{});
             system.destroy(id);
             frames(system, 3);
         }
@@ -603,10 +609,10 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
     {
         const u32 choir = keyOf(lib, "Music_Radio_Choir_Rd.set");
         const auto set = system.set(choir);
-        const snd::Insert* send5 = nullptr;
+        const LyN::Sound::Insert* send5 = nullptr;
 
         if (set)
-            for (const snd::Insert& in : set->inserts)
+            for (const LyN::Sound::Insert& in : set->inserts)
                 if (in.isUser() && in.userTarget() == 5) send5 = &in;
         c.expect(send5 != nullptr, "SA-008 the choir radio has a user insert on aux send 0 (target 5)");
         if (send5) {
@@ -625,14 +631,14 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
             t = std::min(std::max(0.0f, curve->minX), curve->maxX);
             for (int i = 0; i < count; i++) t += kFrame;  // the insert's clock, as it accumulates it
             const f32 late = system.voices(id).front().wetSend;
-            const snd::Millibel y =
-                snd::roundAway(curve->evaluate(std::min(std::max(t, curve->minX), curve->maxX)) * 100.0f);
+            const LyN::Sound::Millibel y =
+                LyN::Sound::roundAway(curve->evaluate(std::min(std::max(t, curve->minX), curve->maxX)) * 100.0f);
 
-            c.expect(early > 0 && std::fabs(late / early - snd::mbToLinear(snd::clampMb(y))) <
+            c.expect(early > 0 && std::fabs(late / early - LyN::Sound::mbToLinear(LyN::Sound::clampMb(y))) <
                                       0.02f * (late / early + 1e-6f) + 1e-4f,
                      "SA-008 the send follows the insert's curve: x" + std::to_string(late / early) +
                          " after 5 s, the curve's " + std::to_string(y) + " mB is x" +
-                         std::to_string(snd::mbToLinear(snd::clampMb(y))));
+                         std::to_string(LyN::Sound::mbToLinear(LyN::Sound::clampMb(y))));
             system.destroy(id);
             frames(system, 3);
         }
@@ -640,13 +646,13 @@ int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
         // target 3 on a set with no pan insert: a whisper at coordinate -1 is heard on the left only
         const u32 whisper = keyOf(lib, "Amb_Sfx_Whisper_Child1_Rd.set");
         const auto id = system.play(whisper, setType);
-        snd::System::VoiceInfo voice;
+        LyN::Sound::System::VoiceInfo voice;
         bool got = false;
 
         for (int i = 0; i < 600 && !got; i++) {  // its first file starts after a delay of 3 s
             system.update(kFrame);
             const auto v = system.voices(id);
-            if (!v.empty() && v.front().level > snd::kSilence) {
+            if (!v.empty() && v.front().level > LyN::Sound::kSilence) {
                 voice = v.front();
                 got = true;
             }

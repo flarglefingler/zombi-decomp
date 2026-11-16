@@ -34,11 +34,11 @@ class Objects;
 namespace LyN::Objects {
 class GameObject;
 }
-namespace snd {
+namespace LyN::Sound {
 class KitModifier;
 }
 
-namespace snd {
+namespace LyN::Sound {
 
 class SoundWorld {
 public:
@@ -200,4 +200,4 @@ private:
     bool sourceOnly_ = false;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

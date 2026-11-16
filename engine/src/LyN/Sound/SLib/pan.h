@@ -5,7 +5,7 @@
 #include "Gear/Math/Math.h"
 #include "Sound/SLib/Set.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 // One output pair for each source channel. The PC mastering voice has two speakers;
 // the exe first writes two pan coordinates per source channel (0x5F2BB0), then
@@ -44,4 +44,4 @@ PanPair panFromCoordinate(f32 coordinate);
 std::array<PanPair, 8> unpositionedPan(const Insert::Pan& pan, u32 flags, u32 channels,
                                        const std::array<f32, 16>& draws);
 
-}  // namespace snd
+}  // namespace LyN::Sound

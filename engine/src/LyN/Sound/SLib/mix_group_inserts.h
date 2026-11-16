@@ -19,7 +19,7 @@
 //  - type 2, four floats (defaults 1): the 3D volume insert's near, mid and far distances and rolloff scale
 //    (0x5F3830 via 0x5FB4D0), by the weight.
 // Type 3 (a nested object) is in no shipped mix.
-namespace snd {
+namespace LyN::Sound {
 
 struct ActiveGroupInsert {
     u32 priority = 0;
@@ -66,4 +66,4 @@ private:
     std::unordered_map<u64, ActiveGroupInsert> active_;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

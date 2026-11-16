@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace snd {
+namespace LyN::Sound {
 
 Echo::Echo(u32 sampleRate) : sampleRate_(sampleRate) {
     // FXEcho's longest delay is 2000 ms
@@ -37,4 +37,4 @@ void Echo::process(f32* output, const f32* sends, u32 frames) {
     }
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

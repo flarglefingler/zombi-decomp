@@ -5,7 +5,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 // ZD_AUDIO_STATS=1 (off by default): how the mixer's render callback is doing, for a check of crackle on
 // the player's own machine. The callback costs `render`'s time against the time its block lasts (frames /
@@ -46,4 +46,4 @@ private:
     u64 totalOverBudget_ = 0;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

@@ -6,7 +6,7 @@
 
 // SLib category tree (Categories.sca, loaded by SND_Category from default.cfg). The playing
 // limit and steal path are 0x5CB200 / 0x5C90D0; each leaf also counts against its parents.
-namespace snd {
+namespace LyN::Sound {
 
 struct Category {
     u32 id = 0;
@@ -18,4 +18,4 @@ struct Category {
 
 std::vector<Category> parseCategories(const LyN::Resource::Resource& resource);
 
-}  // namespace snd
+}  // namespace LyN::Sound

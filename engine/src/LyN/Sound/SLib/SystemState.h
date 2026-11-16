@@ -15,7 +15,7 @@
 // A set instance is SetPlay (SLib's 0x5C7980 / 0x5C8A20 object, size 0x2xx), a scene-mix instance
 // Snapshot (0x5DB9C0), and Instance holds what SLib's play of a resource made: the sets and snapshots
 // of its children, flattened.
-namespace snd {
+namespace LyN::Sound {
 
 struct System::Cursor {
     u32 current = 0;            // +0x34: the slot the next play uses
@@ -211,4 +211,4 @@ struct System::Instance {
     }
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

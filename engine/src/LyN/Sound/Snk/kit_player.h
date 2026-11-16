@@ -23,7 +23,7 @@ class Modifier;
 // that the per-frame update 0x6E0240 (the modifier's vt+0x38) steps. The scene's sound objects keep theirs in
 // snd::SoundWorld; a run-time object's kit modifier keeps its own (Sound/Snk/kit_modifier.h), stepped by its object's
 // apply at the object's turn, which is where the exe runs it.
-namespace snd {
+namespace LyN::Sound {
 
 struct KitPlayer {
     u32 objectKey = 0;
@@ -68,4 +68,4 @@ struct KitPlayer {
     bool sectorHeld = false;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

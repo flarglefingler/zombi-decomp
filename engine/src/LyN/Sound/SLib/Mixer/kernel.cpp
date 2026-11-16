@@ -5,7 +5,7 @@
 #include <cmath>
 #include <memory>
 
-namespace snd {
+namespace LyN::Sound {
 
 MixerKernel::MixerKernel(f32 fc) : cutoff(fc), rows(size_t(kPhases + 1) * kTaps) {
     for (int p = 0; p <= kPhases; p++) {
@@ -61,4 +61,4 @@ const MixerKernel& mixerKernelForStep(f64 step) {
     return *kernels()[size_t(n - 1)];
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

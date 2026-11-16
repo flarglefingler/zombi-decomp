@@ -16,7 +16,7 @@
 // low-pass cutoff (Curves_Mic_Filt over the angle: 20 kHz in front, 5 kHz behind), the cutoffs of the micros averaged
 // with the weight of the inverse of the distance. The cutoff joins the instance's other low-pass cutoffs (the lowest
 // wins, +0x30), the level its micro level register (+0x184).
-namespace snd {
+namespace LyN::Sound {
 
 struct MicAngleMicro {
     Gear::Vec3 position;               // micro +0x2C
@@ -45,4 +45,4 @@ struct MicAngleResult {
 // 0x5F6450. `source` is the instance's position (+0x3C), `micros` the SLib micros in order (0x5E0CC0).
 MicAngleResult micAngle(Gear::Vec3 source, std::span<const MicAngleMicro> micros);
 
-}  // namespace snd
+}  // namespace LyN::Sound

@@ -9,7 +9,7 @@
 // passes from one area to the other (the M10 Tower beach's `UnderPerimeter` and `UnderPerimeter2`, the Brick
 // Lane street's `perimeter`). docs/formats/sound.md, Sound fields, Bind shapes. Private to Sound/Snf;
 // bind_shape.cpp, bind_progress.cpp dispatch to it by the shape's type.
-namespace snd {
+namespace LyN::Sound {
 
 // vt+4 (0x852460): the position's x and y within the larger of depths 1 and 3 of an edge of the polygon (in
 // the middle of the edge's extent) or of a vertex, looking only at the edges and vertices of the leaf of the
@@ -28,4 +28,4 @@ void perimeterProgression(const SoundField::Bind& shape, Gear::Vec3 local, Gear:
 // by depth 1 either way.
 int perimeterSidePoints(const SoundField::Bind& shape, Gear::Vec3 (&points)[4]);
 
-}  // namespace snd
+}  // namespace LyN::Sound

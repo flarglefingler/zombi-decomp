@@ -4,7 +4,7 @@
 #include <bit>
 #include <cmath>
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
@@ -109,4 +109,4 @@ MicAngleResult micAngle(Gear::Vec3 source, std::span<const MicAngleMicro> micros
     return out;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

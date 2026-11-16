@@ -9,7 +9,7 @@ namespace LyN::Motion {
 i32 soundPlay(const SLibSound* sound, u32 surface, OBJ* object, Modifier& modifier) {
     // 0x72ED60
     Physics* physics = Physics::instance();
-    snd::SlibAi* slib = physics ? physics->sound : nullptr;
+    LyN::Sound::SlibAi* slib = physics ? physics->sound : nullptr;
     if (!slib || !sound) return 0;
     const i32 variable = slib->switchVariableGet(sound);  // vt+0x38
     if (variable != -1) slib->switchSet(modifier.handle(), variable, i32(surface));  // vt+0x4C

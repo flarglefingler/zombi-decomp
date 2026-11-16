@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
@@ -107,4 +107,4 @@ f32 pitchDraw(const Insert& pitch, f32 last, Gear::RandomTable& table) {
     return value;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

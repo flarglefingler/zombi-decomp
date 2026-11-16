@@ -8,7 +8,7 @@
 #include "Script/Registry.h"
 #include "Sound/Snk/SnkInterface.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 SlibAi* g_ai = nullptr;          // DAT_00DF81FC
@@ -114,4 +114,4 @@ void scrRegister(LyN::Script::Registry& r) {
     });
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

@@ -7,7 +7,7 @@
 // The global SNF manager's update (0x7380B0, docs/formats/sound.md, Sound fields, Runtime): the fields
 // of a level are not independent. Per layer one field is picked for the listener, the others stand
 // down or follow it.
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
@@ -140,4 +140,4 @@ void globalSnfUpdate(System& system, std::vector<Field*>& fields) {
     }
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

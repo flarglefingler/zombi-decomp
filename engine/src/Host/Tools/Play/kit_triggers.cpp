@@ -17,13 +17,13 @@ int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& sessio
     struct Row {
         u32 stocks = 0;
         std::set<u32> kits;
-        u32 slots[snd::SoundKit::kTriggerCount] = {};
+        u32 slots[LyN::Sound::SoundKit::kTriggerCount] = {};
         std::vector<std::string> examples;
     };
 
     std::map<std::pair<u32, u32>, Row> rows;
     u32 kitCount = 0, withTriggers = 0, stocks = 0, unreadable = 0;
-    const char* slotName[snd::SoundKit::kTriggerCount] = {"play test", "play exec", "stop test", "stop exec"};
+    const char* slotName[LyN::Sound::SoundKit::kTriggerCount] = {"play test", "play exec", "stop test", "stop exec"};
 
     for (const auto& archive : library.archives()) {
         for (const LyN::BigFile::Entry& entry : archive->entries()) {
@@ -31,17 +31,17 @@ int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& sessio
             const auto bytes = library.read(entry.key);
             if (!bytes) continue;
             kitCount++;
-            snd::SoundKit kit;
+            LyN::Sound::SoundKit kit;
             try {
-                kit = snd::parseSoundKit(LyN::Resource::Resource(*bytes));
+                kit = LyN::Sound::parseSoundKit(LyN::Resource::Resource(*bytes));
             } catch (const std::exception&) {
                 unreadable++;
                 continue;
             }
 
             bool any = false;
-            for (int slot = 0; slot < snd::SoundKit::kTriggerCount; slot++) {
-                const snd::SoundKit::TriggerStock& stock = kit.triggers[slot];
+            for (int slot = 0; slot < LyN::Sound::SoundKit::kTriggerCount; slot++) {
+                const LyN::Sound::SoundKit::TriggerStock& stock = kit.triggers[slot];
                 if (stock.bytes.empty()) continue;
                 any = true;
                 const reflx::Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(),

@@ -29,8 +29,8 @@ struct Bink {
     std::deque<Frame> decoded;       // decoded ahead, from frame FrameNum + 1 once one is shown
     std::unique_ptr<Frame> current;  // BinkDoFrame's frame buffers
     std::shared_ptr<AudioSource> audio;
-    snd::Mixer* mixer = nullptr;
-    snd::Mixer::VoiceId voice = 0;
+    LyN::Sound::Mixer* mixer = nullptr;
+    LyN::Sound::Mixer::VoiceId voice = 0;
     double time = 0;                 // the clip's clock
     u32 decodedCount = 0;
     bool endSeen = false;
@@ -39,7 +39,7 @@ struct Bink {
 // BinkOpen (0x6AED50): the clip of that key from the user's data; its first sound track to the
 // mixer's left and right outputs, as 0x6AED50's BinkSetSoundTrack / BinkSetSpeakerVolumes route
 // track 0 (no shipped clip has tracks 1-3)
-std::unique_ptr<Bink> BinkOpen(const LyN::BigFile::Library& library, u32 key, snd::Mixer* mixer);
+std::unique_ptr<Bink> BinkOpen(const LyN::BigFile::Library& library, u32 key, LyN::Sound::Mixer* mixer);
 
 // BinkClose (0x6AE040)
 void BinkClose(Bink& bink);

@@ -4,7 +4,7 @@
 #include "Objects/GameObject.h"
 #include "Sound/SoundWorld.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 std::unique_ptr<KitModifier> KitModifier::load(const LyN::BigFile::Library& library, u32 skmKey, u32 objectKey) {
     auto bytes = library.read(skmKey);
@@ -32,4 +32,4 @@ void KitModifier::apply(f32 dt) {
     if (SoundWorld* world = SoundWorld::active()) world->kitApply(*this, dt);
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

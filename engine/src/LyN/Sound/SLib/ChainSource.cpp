@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace snd {
+namespace LyN::Sound {
 
 void ChainSource::push(std::shared_ptr<Source> wave, u32 slot) {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -104,4 +104,4 @@ bool ChainSource::ended() const {
     return playing_.wave ? playing_.wave->ended() : playing_.silence == 0;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

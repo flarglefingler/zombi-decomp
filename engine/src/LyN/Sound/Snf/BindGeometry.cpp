@@ -5,7 +5,7 @@
 #include <vector>
 
 // The exe's single-precision operation order, without fused multiply-adds (CMakeLists.txt).
-namespace snd::bindgeo {
+namespace LyN::Sound::Bindgeo {
 
 f32 at(const std::vector<f32>& a, size_t i) { return i < a.size() ? a[i] : 0.0f; }
 Gear::Vec3 point(const SoundField::Bind& s, size_t i) { return i < s.vects.size() ? s.vects[i] : Gear::Vec3{}; }
@@ -268,4 +268,4 @@ bool zeroSegment(const SoundField::Bind& s, const V3& p, V3& a, V3& b) {
     return true;
 }
 
-}  // namespace snd::bindgeo
+}  // namespace LyN::Sound::Bindgeo

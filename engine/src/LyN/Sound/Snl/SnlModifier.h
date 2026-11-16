@@ -16,7 +16,7 @@
 // the current sound fades out, the next starts (and fades in) at their delays, a stinger plays
 // over it. Its sounds are ordinary SLib instances (the world's pause holds them, a world's reinit
 // ends them). docs/formats/sound.md, Music.
-namespace snd {
+namespace LyN::Sound {
 
 constexpr u32 kComponentMusic = 0x29;
 
@@ -123,4 +123,4 @@ private:
     Gear::Vec3 position_;                    // +0xB8
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

@@ -5,7 +5,7 @@
 
 #include "Sound/SLib/Mixer/Voice.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 constexpr f32 kStopSeconds = 0.006f;     // de-click ramp when a voice is cut
@@ -381,4 +381,4 @@ void Mixer::render(f32* out, u32 frames) {
     if (timed) stats_.record(frames, outputRate_, MixerStats::Clock::now() - begun, lockWait);
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

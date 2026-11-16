@@ -14,7 +14,7 @@
 // The game thread pushes the segments (a few ahead of the playhead, snd::System::chainFeed) and
 // changes the queue at a stop; the audio thread reads. A segment is a file's wave, or silence (an empty
 // slot's blank, 0x5C7EC0, and a file's start delay).
-namespace snd {
+namespace LyN::Sound {
 
 class ChainSource final : public Source {
 public:
@@ -68,4 +68,4 @@ private:
     bool sealed_ = false;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

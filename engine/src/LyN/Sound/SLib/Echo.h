@@ -4,7 +4,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 // The echo effect of an aux slot (SLib's effect type 0, class 0x5EC5B0; XAPOFX's FXEcho in the original).
 // Its parameters are the preset's: the aux voice's level (mB), the delay in seconds (×1000, clamped to
@@ -34,4 +34,4 @@ private:
     size_t cursor_ = 0;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

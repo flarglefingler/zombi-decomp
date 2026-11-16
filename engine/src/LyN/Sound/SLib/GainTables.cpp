@@ -4,7 +4,7 @@
 
 #include "Sound/SLib/volume.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
@@ -205,4 +205,4 @@ f32 log10Table(f32 x) {
     return ((y0 - y1) / (x0 - x1)) * (x - x0) + y0;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

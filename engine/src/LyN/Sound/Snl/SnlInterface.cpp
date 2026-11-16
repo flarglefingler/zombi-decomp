@@ -2,7 +2,7 @@
 
 #include "Sound/Snl/SnlModifier.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 SnlModifier* music(MDF* handle) { return LyN::Objects::modifierOf<SnlModifier>(handle, kComponentMusic); }
@@ -27,4 +27,4 @@ void SnlInterface::posSet(MDF* snl, const Gear::Vec3* position) {
     if (SnlModifier* m = music(snl); m && position) m->soundPositionSet(*position);
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

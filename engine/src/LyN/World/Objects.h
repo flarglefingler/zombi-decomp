@@ -31,7 +31,7 @@ namespace vfx {
 class EmitterDefs;
 struct ParticleItem;
 }  // namespace vfx
-namespace snd {
+namespace LyN::Sound {
 class System;
 }
 namespace navigation {
@@ -62,8 +62,8 @@ public:
     const ai::ClassRegistrator& classes() const { return classes_; }
     void setNavigationEditor(navigation::EditorImplementation* editor) { navigationEditor_ = editor; }
     navigation::EditorImplementation* navigationEditor() const { return navigationEditor_; }
-    void setEventSound(snd::System* sound) { eventSound_ = sound; }
-    snd::System* eventSound() const { return eventSound_; }
+    void setEventSound(LyN::Sound::System* sound) { eventSound_ = sound; }
+    LyN::Sound::System* eventSound() const { return eventSound_; }
 
     // SLib's object events (0xC31AA0 cases 0xE .. 0x12, snd::System::ObjectEvent): the object is deleted (0xE), stops or
     // starts applying (0xF / 0x10: 0x630A10 from 0x632BA0), its sector goes inactive or active (0x11 / 0x12: 0x630A10
@@ -477,7 +477,7 @@ private:
 
     const LyN::BigFile::Library& library_;
     navigation::EditorImplementation* navigationEditor_ = nullptr;
-    snd::System* eventSound_ = nullptr;
+    LyN::Sound::System* eventSound_ = nullptr;
     const ai::ClassRegistrator& classes_;
     ai::Curves curves_;
 

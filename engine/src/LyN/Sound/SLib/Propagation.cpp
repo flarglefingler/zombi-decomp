@@ -10,7 +10,7 @@
 #include "Gear/Logging/Log.h"
 #include "Sound/SLib/volume.h"
 
-namespace snd {
+namespace LyN::Sound {
 namespace {
 
 u32 word(std::span<const u8> d, size_t at) {
@@ -555,4 +555,4 @@ void Propagation::release(Probe& p) {
     }
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

@@ -19,7 +19,7 @@ public:
     // call BinkSetWillLoop(1), which only lets Bink read on past the last frame: the worker
     // still ends there. 0x10 presents the frames itself (0x4B64B0), which the host's renderer
     // does instead.
-    Player(const LyN::BigFile::Library& library, u32 bikKey, snd::Mixer* mixer = nullptr, u32 flags = 0);
+    Player(const LyN::BigFile::Library& library, u32 bikKey, LyN::Sound::Mixer* mixer = nullptr, u32 flags = 0);
     ~Player();
     Player(const Player&) = delete;
     Player& operator=(const Player&) = delete;

@@ -16,7 +16,7 @@
 // A sound field's run-time state: the SNF modifier (class 23) as the exe keeps it, and what it does each
 // frame (docs/formats/sound.md, Sound fields, Runtime). Offsets in the comments are the modifier's.
 // Private to snd (world.cpp, snf/global_snf.cpp, snf/layer_update.cpp).
-namespace snd {
+namespace LyN::Sound {
 
 struct SoundWorld::Field {
     u32 objectKey = 0;
@@ -127,4 +127,4 @@ void globalSnfUpdate(System& system, std::vector<SoundWorld::Field*>& fields);
 
 // 0x69DE00's end: every instance the field stopped gets −10000 mB again; the ended ones leave the list
 void fieldStoppedMute(System& system, SoundWorld::Field& f);
-}  // namespace snd
+}  // namespace LyN::Sound

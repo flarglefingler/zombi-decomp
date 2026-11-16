@@ -4,7 +4,7 @@
 #include <bit>
 #include <cmath>
 
-namespace snd {
+namespace LyN::Sound {
 namespace {
 
 using Preset = SceneMix::ReverbPreset;
@@ -269,4 +269,4 @@ ReverbSettings AuxBus::update(f32 dt, const SceneMix& base, const CurveGet& curv
     return settings(output_, gain_);
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

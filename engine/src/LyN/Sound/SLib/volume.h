@@ -8,7 +8,7 @@
 // Volumes in SLib are integer millibels (mB = 100 x dB = 2000 x log10(gain)), clamped to
 // [-10000, +600]; -10000 means silence. Everything is added in mB and only converted to a
 // linear gain at the voice, like the original, so the formulas can be ported one to one.
-namespace snd {
+namespace LyN::Sound {
 
 using Millibel = i32;
 
@@ -35,4 +35,4 @@ inline f32 mbToLinear(Millibel mb) {
 // -1000 (a sentinel that ends up as silence) at or below 0.0076314984.
 f32 log10Table(f32 x);
 
-}  // namespace snd
+}  // namespace LyN::Sound

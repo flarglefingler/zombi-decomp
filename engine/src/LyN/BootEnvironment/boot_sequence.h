@@ -6,7 +6,7 @@
 #include "BigFile/Archive.h"
 #include "Bink/BinkPlayer.h"
 
-namespace snd {
+namespace LyN::Sound {
 class Mixer;
 }
 
@@ -32,7 +32,7 @@ public:
     static constexpr std::array<Entry, 5> kTable = {
         {{0, 0, 0.0f}, {1, 0xD4D00086u, -1.0f}, {1, 0x000001C2u, -1.0f}, {2, 0xCCC00C00u, 5.0f}, {4, 0, 0.0f}}};
 
-    BootSequence(const LyN::BigFile::Library& library, snd::Mixer* mixer = nullptr);
+    BootSequence(const LyN::BigFile::Library& library, LyN::Sound::Mixer* mixer = nullptr);
 
     // 0xBC1F10's work for `dt` of the host's time
     void update(double dt);
@@ -52,7 +52,7 @@ private:
     void next();
 
     const LyN::BigFile::Library& library_;
-    snd::Mixer* mixer_ = nullptr;
+    LyN::Sound::Mixer* mixer_ = nullptr;
     std::unique_ptr<LyN::Bink::Player> video_;
     size_t entry_ = 0;
     double entryTime_ = 0;      // since the entry began (+0x10)

@@ -10,7 +10,7 @@ namespace LyN::Script {
 class Registry;
 }
 
-namespace snd {
+namespace LyN::Sound {
 
 class SlibAi;
 class SnkInterface;
@@ -38,4 +38,4 @@ void signalSoundStop(MDF* kit, u32 bank, i64 item, OBJ* owner);
 // for scripts (0x80CDC0: 0x00010016/0x00020016)
 void scrRegister(LyN::Script::Registry& registry);
 
-}  // namespace snd
+}  // namespace LyN::Sound

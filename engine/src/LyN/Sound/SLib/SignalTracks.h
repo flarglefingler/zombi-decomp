@@ -13,7 +13,7 @@
 // insert's tracks while it plays: the insert's start event (4) adds (0x5F6DA0 -> 0x5D3130), its end
 // event (5) removes (0x5D32D0). The gamecode asks whether a signal is raised through
 // slib::ai vt+0x154 (0xC32380 -> 0x5D35F0), which `Test_SoundSignal` (0x1002EAC0) calls.
-namespace snd {
+namespace LyN::Sound {
 
 class SignalTracks {
 public:
@@ -42,4 +42,4 @@ private:
     std::set<Owner> owners_;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

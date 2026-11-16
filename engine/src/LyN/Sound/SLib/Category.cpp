@@ -2,7 +2,7 @@
 
 #include <functional>
 
-namespace snd {
+namespace LyN::Sound {
 
 std::vector<Category> parseCategories(const LyN::Resource::Resource& resource) {
     resource.expectTag("SCA_");
@@ -34,4 +34,4 @@ std::vector<Category> parseCategories(const LyN::Resource::Resource& resource) {
     return categories;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

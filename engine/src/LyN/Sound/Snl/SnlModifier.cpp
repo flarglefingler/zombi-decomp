@@ -9,7 +9,7 @@
 #include "Sound/SLib/modifier_owner.h"
 #include "World/Objects.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 i32 roundHalfAway(f32 f) { return i32(f <= 0 ? f - 0.5f : f + 0.5f); }
@@ -492,4 +492,4 @@ void SnlModifier::apply(f32) {
     allInstanceSetPosition();
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

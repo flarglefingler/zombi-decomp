@@ -5,7 +5,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 // The room preset comes from an .smx aux effect (0x5EA460 -> 0x5EBE20 -> 0x5F9490).
 // The original processes it with XAPOFX. This stereo delay network consumes its actual
@@ -45,4 +45,4 @@ private:
     std::array<Comb, 4> combs_;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

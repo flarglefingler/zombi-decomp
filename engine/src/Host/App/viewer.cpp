@@ -536,7 +536,8 @@ public:
     // syncLoading: the level states load in the frame that commits them (a test run's, repeatable)
     // instead of on the loader's worker as the live window's do
     Viewer(render::Renderer& renderer, vfx::ParticleWorld& particles, render::Camera camera,
-           const std::unique_ptr<snd::SoundWorld>& sound, Play& play, bool startPlaying, bool syncLoading = false)
+           const std::unique_ptr<LyN::Sound::SoundWorld>& sound, Play& play, bool startPlaying,
+           bool syncLoading = false)
         : play_(play), freeFovY_(camera.fovY), renderer_(renderer), particles_(particles), camera_(camera),
           sound_(sound), syncLoading_(syncLoading) {
         if (startPlaying) startPlay();
@@ -703,7 +704,7 @@ public:
 
         {
             Gear::perf::Scope scope(Gear::perf::kSound);
-            if (snd::SoundWorld* const sound = sound_.get()) {
+            if (LyN::Sound::SoundWorld* const sound = sound_.get()) {
                 // SLib's clocks (0x5C1EC0): the frame time is the game's (0x469930's cap), the wall-clock time between its updates the
                 // real one (1/60 s on the first update): the music's fades and the start delays follow the real time of a long frame
                 sound->update(gameDt(dt, !soundUpdated_), {camera_.position, camera_.forward(), {0, 0, 1}},
@@ -718,7 +719,7 @@ public:
 
     // ZD_FIRE's player, drawn by the renderer; it advances only with ZD_FIRE_PLAY
     // logos: the BootSequence's videos and image first (off: the front end at once, a test run's)
-    void setRetailBoot(const LyN::BigFile::Library& library, snd::Mixer* mixer, bool logos = true) {
+    void setRetailBoot(const LyN::BigFile::Library& library, LyN::Sound::Mixer* mixer, bool logos = true) {
         retailBoot_ = true;
         if (logos) startup_ = std::make_unique<bootEnvironment::BootSequence>(library, mixer);
         play_.player->bootSequenceSet(startup_.get());
@@ -951,7 +952,7 @@ private:
 
     // The sound world heard: the owner's, read each time, as an area change replaces it (the level state's commit can come
     // inside the constructor's startPlay, before the owner has the viewer to tell)
-    const std::unique_ptr<snd::SoundWorld>& sound_;
+    const std::unique_ptr<LyN::Sound::SoundWorld>& sound_;
     bool soundUpdated_ = false;  // SLib has had its first update
     f32 speed_ = 6.0f;
     f32 fps_ = 0;
@@ -992,7 +993,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     bool benchAllocSites = false;  // --bench-alloc-sites: the main thread's allocations grouped by call stack
     bool frontEndPlayAsync = false;  // --front-end-play-async: the live window's worker loads (timing varies)
     bool frontEndPlaySounds = false;  // --front-end-play-sounds: the sounds the gamecode starts
-    std::vector<snd::System::InstanceId> frontEndPlayUnnamed;  // those whose start has not come yet
+    std::vector<LyN::Sound::System::InstanceId> frontEndPlayUnnamed;  // those whose start has not come yet
     bool frontEndPlayFire = false;  // --front-end-play-fire: the FIRe events the gamecode sends
 
     // --front-end-play-wall-dt: each frame's time from the wall clock, as the window's
@@ -2085,9 +2086,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
     // Sound: the level's ambience, heard from the camera. Declared in this order so the output
     // stops before the sound world and engine go away.
-    std::unique_ptr<snd::PropagationWorld> soundGeometry;
-    std::unique_ptr<snd::System> soundSystem;
-    std::unique_ptr<snd::SoundWorld> soundWorld;
+    std::unique_ptr<LyN::Sound::PropagationWorld> soundGeometry;
+    std::unique_ptr<LyN::Sound::System> soundSystem;
+    std::unique_ptr<LyN::Sound::SoundWorld> soundWorld;
     std::unique_ptr<platform::AudioOutput> audio;
 
     if (!std::getenv("ZD_NO_SOUND")) {
@@ -2095,17 +2096,17 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         // (render() flushes the streamer) as the headless mode's do, not on the streaming thread, whose
         // pace decides when a voice's wave is ready, so when it ends (docs/engine.md, Headless
         // determinism). --front-end-play-async, like the window, keeps the thread.
-        soundSystem = std::make_unique<snd::System>(library, dataDir, frontEndPlay.empty() || frontEndPlayAsync);
+        soundSystem = std::make_unique<LyN::Sound::System>(library, dataDir, frontEndPlay.empty() || frontEndPlayAsync);
         if (playState.player) {
             soundSystem->setPropagationInterfaces(&playState.player->physics(), &playState.player->navigation());
         } else {
-            soundGeometry = std::make_unique<snd::PropagationWorld>(library, scene, worlds);
+            soundGeometry = std::make_unique<LyN::Sound::PropagationWorld>(library, scene, worlds);
             soundSystem->setPropagationInterfaces(&soundGeometry->physics(), &soundGeometry->navigation());
         }
 
-        soundWorld = std::make_unique<snd::SoundWorld>(*soundSystem, scene);
+        soundWorld = std::make_unique<LyN::Sound::SoundWorld>(*soundSystem, scene);
         if (std::getenv("ZD_SND_LIST")) soundWorld->list();
-        snd::System* system = soundSystem.get();
+        LyN::Sound::System* system = soundSystem.get();
         if (frontEndPlay.empty()) {  // (--front-end-play pulls the audio itself, below)
             // The mixer's calls from the game thread queue, and its blocks on the audio thread take the queue
             // (Sound/SLib/SLibMixer.h); a run with no device keeps the mixer's own-thread calls
@@ -2154,7 +2155,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             }
 
             if (soundSystem) {
-                auto next = std::make_unique<snd::SoundWorld>(*soundSystem, s);
+                auto next = std::make_unique<LyN::Sound::SoundWorld>(*soundSystem, s);
                 next->takeRetainedFrom(*soundWorld);
                 soundWorld = std::move(next);  // stops only the old world's dropped sources
                 soundWorld->activate();  // old destructor cleared the field callback
@@ -2295,7 +2296,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
             if (frontEndPlayStalls && updateMs > 250.0)
                 std::printf("front-end-play frame %u held %.0f ms\n", frame, updateMs);
-            for (snd::System::InstanceId id : playState.player->takeStartedSounds())
+            for (LyN::Sound::System::InstanceId id : playState.player->takeStartedSounds())
                 if (frontEndPlaySounds && soundSystem) frontEndPlayUnnamed.push_back(id);
 
             // (a deferred play, SA-035, is named once its start came)
@@ -2346,7 +2347,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 // The sound instances alive as the state changes (a radio's static left playing into
                 // the menu, docs/formats/sound.md, The world's pause)
                 if (frontEndPlayLive && soundSystem)
-                    for (snd::System::InstanceId id : soundSystem->liveInstances())
+                    for (LyN::Sound::System::InstanceId id : soundSystem->liveInstances())
                         say(Gear::format("front-end-play frame %u live %s", frame, soundSystem->describe(id).c_str()));
                 previous = state;
             }

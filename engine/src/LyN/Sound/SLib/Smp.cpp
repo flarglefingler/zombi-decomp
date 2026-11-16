@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-namespace snd {
+namespace LyN::Sound {
 
 MultiPlayer parseMultiPlayer(const LyN::Resource::Resource& resource) {
     resource.expectTag("SMP_");
@@ -89,4 +89,4 @@ const SwitchVariables::Variable* SwitchVariables::find(u32 id) const {
     return nullptr;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

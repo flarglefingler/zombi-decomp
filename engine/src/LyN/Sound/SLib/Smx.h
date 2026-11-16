@@ -13,7 +13,7 @@
 // (mu_OutputId) and a level. Any other .smx is a snapshot: played as an instance (a
 // multi-player's child, a sound field's mix bank item), it adds its groups' levels to those
 // buses while it lasts (0x5DBF40 -> 0x5DFB20). Format notes: docs/formats/sound.md.
-namespace snd {
+namespace LyN::Sound {
 
 struct SceneMix {
     // An aux slot's effect preset (the slot's effect class, 0x5EBE20): type 1, the room reverb, or type 0,
@@ -124,4 +124,4 @@ struct SceneMix {
 
 SceneMix parseSceneMix(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
-}  // namespace snd
+}  // namespace LyN::Sound

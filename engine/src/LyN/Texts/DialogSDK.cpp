@@ -168,7 +168,7 @@ const SLibSound* DialogSdk::lineVoiceGet(u32 key) {
     if (voice == 0 || voice == 0xFFFFFFFFu) return nullptr;
 
     // (every line's voice in the data is a .set, SLib type 3)
-    auto it = voices_.try_emplace(voice, snd::Bank::Item{voice, u32(snd::SlibType::Set)}).first;
+    auto it = voices_.try_emplace(voice, LyN::Sound::Bank::Item{voice, u32(LyN::Sound::SlibType::Set)}).first;
     return reinterpret_cast<const SLibSound*>(&it->second);
 }
 

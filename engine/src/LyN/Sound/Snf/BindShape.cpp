@@ -8,11 +8,11 @@
 #include "Sound/Snf/BindPerimeter.h"
 
 // The exe's single-precision operation order, without fused multiply-adds (CMakeLists.txt).
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
-using namespace bindgeo;
+using namespace Bindgeo;
 
 // 0x84DD90 (types 2 and 6)
 bool insideDoorQuad(const SoundField::Bind& s, Gear::Vec3 local) {
@@ -134,4 +134,4 @@ f32 bindShapeOpenLevel(f32 level) {
     return 1.0f - level < 0.0f ? 1.0f : low;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

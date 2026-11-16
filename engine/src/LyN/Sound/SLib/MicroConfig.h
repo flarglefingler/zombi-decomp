@@ -12,7 +12,7 @@
 // has is the type 1, four curves of the angle and of the distance between the micro's forward axis and the source
 // (Curves_Mic_Vol, Curves_Mic_Filt, then two distance curves that are absent), which the sets' insert type 27 applies
 // (Sound/SLib/MicAngle.h).
-namespace snd {
+namespace LyN::Sound {
 
 struct MicroDef {
     u32 id = 0;                       // def +0: the micro's number (the ID 100 + n the kits' activators name)
@@ -41,4 +41,4 @@ struct MicroConfig {
 // Reads a .mic of version 0x1008 (the shipped one); throws core::LoadError for another.
 MicroConfig parseMicroConfig(const LyN::Resource::Resource& resource);
 
-}  // namespace snd
+}  // namespace LyN::Sound

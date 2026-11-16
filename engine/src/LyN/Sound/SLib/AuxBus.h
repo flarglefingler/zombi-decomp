@@ -10,7 +10,7 @@
 #include "Sound/SLib/Reverb.h"
 #include "Sound/SLib/Smx.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 // SLib's auxiliary bus (0x5DDF90): snapshot selection and the effect's own transition. One bus per aux
 // slot: the native mixer processes the type-1 reverb on slot 0 and the type-0 echo on slot 1 (DSP
@@ -60,4 +60,4 @@ private:
     f32 gain_ = 0;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

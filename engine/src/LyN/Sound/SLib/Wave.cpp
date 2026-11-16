@@ -6,7 +6,7 @@
 #include "Gear/Core/Bytes.h"
 #include "Gear/Logging/Log.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 constexpr size_t kResourceHeader = 0x20;
@@ -84,4 +84,4 @@ const WaveFormat* SoundHeaders::find(u32 key) const {
     return it == formats_.end() ? nullptr : &it->second;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

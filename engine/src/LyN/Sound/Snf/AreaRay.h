@@ -7,7 +7,7 @@
 // The ray a sound field casts down onto its area mesh (docs/formats/sound.md, Sound fields, Runtime): the
 // field's vt+0x6C (0x7A6370) into the K3D mesh ray (0x512940, K3D/Visual/GeometricRay.h) from 0x6DD790 (a
 // point in the field's space) and 0x6DD800 (a world point), and the field's frame 0x6DF590 / 0x6DF500.
-namespace snd {
+namespace LyN::Sound {
 
 // The field's frame (0x835360 reads the matrix and the offset after the mesh key): the file's 16 floats with the
 // rows made orthonormal (0x4B5D20: the second row from the third and the first, the third from the first two,
@@ -34,4 +34,4 @@ std::optional<AreaRay> castFromField(const SoundWorld::Field& f, Gear::Vec3 poin
 // 0x6DD800: the same from a world point
 std::optional<AreaRay> castFromWorld(const SoundWorld::Field& f, Gear::Vec3 point);
 
-}  // namespace snd
+}  // namespace LyN::Sound

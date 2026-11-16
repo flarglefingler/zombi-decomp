@@ -4,7 +4,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 constexpr int kHalfTaps = 8;          // zero crossings each side
 constexpr int kTaps = 2 * kHalfTaps;  // input frames per output frame
@@ -25,4 +25,4 @@ struct MixerKernel {
 // compute one.
 const MixerKernel& mixerKernelForStep(f64 step);
 
-}  // namespace snd
+}  // namespace LyN::Sound

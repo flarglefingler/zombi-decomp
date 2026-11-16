@@ -14,7 +14,7 @@
 // read; the checks are tools/sound_rng_golden.py (the same functions run by the exe's own code under
 // an x86 emulator) and zd_sound --rng-check. 0x5D4300's draw (a random seek on an instance started
 // with SLib play flag 8) has no caller: slib::ai's play never sets that flag (0xC33040).
-namespace snd {
+namespace LyN::Sound {
 
 // 0x5CA5E0: a slot in [from, to) drawn with probability weight / sum; -1 (and no draw) when the weights
 // add up to 0.1 or less. The sum is the exe's: eight partial sums while at least eight weights are left,
@@ -43,4 +43,4 @@ i32 volumeDraw(const SoundSet& set, Gear::RandomTable& table);
 // returns ratio x value).
 f32 pitchDraw(const Insert& pitch, f32 last, Gear::RandomTable& table);
 
-}  // namespace snd
+}  // namespace LyN::Sound

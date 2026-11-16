@@ -327,7 +327,7 @@ void eventPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem:
     if (!key) throw std::runtime_error("event object not found: " + std::string(name));
     ai::ClassRegistrator classes;
     wor::Objects world(lib, classes);
-    snd::System sound(lib, dataDir, false);
+    LyN::Sound::System sound(lib, dataDir, false);
 
     world.setEventSound(&sound);
     LyN::Objects::GameObject* object = world.load(key);
@@ -358,7 +358,7 @@ void eventPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem:
                   << '\n';
         for (const LyN::Events::EventSoundTrack& track : event->component().sounds)
             for (const LyN::Events::EventSoundCue& cue : track.cues)
-                for (snd::System::InstanceId id : sound.instances(cue.resourceKey)) {
+                for (LyN::Sound::System::InstanceId id : sound.instances(cue.resourceKey)) {
                     std::cout << name << " track " << track.trackIndex << " sound " << lib.nameOf(cue.resourceKey);
                     if (const auto p = sound.positionOf(id))
                         std::cout << " at " << p->x << " " << p->y << " " << p->z << '\n';
@@ -386,8 +386,8 @@ void cinaPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem::
     const u32 key = lib.keyByName(std::string(name) + ".obj");
     if (!key) throw std::runtime_error("event object not found: " + std::string(name));
     ai::ClassRegistrator classes;
-    std::unique_ptr<snd::System> sound;
-    if (sounds) sound = std::make_unique<snd::System>(lib, dataDir, false);
+    std::unique_ptr<LyN::Sound::System> sound;
+    if (sounds) sound = std::make_unique<LyN::Sound::System>(lib, dataDir, false);
     wor::Objects world(lib, classes);
     if (sound) world.setEventSound(sound.get());
     if (!paramsWorld.empty()) world.loadWorldModifiers(lib.keyByName(std::string(paramsWorld)), true, true);
@@ -537,7 +537,7 @@ void eventBindings(const LyN::BigFile::Library& lib, std::string_view name) {
             if (resource.tag() == "OBJ_") {
                 const auto object = LyN::Objects::parse(resource);
                 std::cout << " transformFlags " << std::hex << object.transform.flags << std::dec;
-                const auto kits = object.components(snd::kComponentSoundKit);
+                const auto kits = object.components(LyN::Sound::kComponentSoundKit);
                 std::cout << " soundKits " << kits.size();
                 for (const auto* kit : kits) std::cout << ' ' << lib.nameOf(kit->key);
             }

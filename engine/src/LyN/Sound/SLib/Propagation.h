@@ -19,7 +19,7 @@ class Interface;
 // paths on navigation layer 7. Its output +0x1D0 is a low-pass cutoff read by 0x5CF1F0; its +0x10 is the point the sound
 // is heard from (0x5D5CE0 places a registered voice there), smoothed by 0x5D0310 towards the point the path gives (+0x1C).
 // The probes that look in one direction share a leader's result for up to two seconds (0x5CF960, 0x5CD610).
-namespace snd {
+namespace LyN::Sound {
 
 class Propagation {
 public:
@@ -124,4 +124,4 @@ private:
     size_t holders_ = 16;  // 0x5CE120's pool of query holders (the rays of one update are limited to them)
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

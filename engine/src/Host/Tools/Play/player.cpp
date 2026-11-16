@@ -1328,8 +1328,8 @@ int headlessMain(int argc, char** argv) {
     // Keep the borrowed sound interfaces alive through the session's object
     // teardown: Entity::puppetRelease (0x1025C270) stops sounds through
     // 0x10274490 / 0x10274FB0 while Objects::flush runs.
-    std::unique_ptr<snd::System> sound;
-    std::unique_ptr<snd::SoundWorld> soundWorld;
+    std::unique_ptr<LyN::Sound::System> sound;
+    std::unique_ptr<LyN::Sound::SoundWorld> soundWorld;
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision, true);
 
     if (kitTriggers) return tools::kitTriggerCensus(lib, player);
@@ -1368,19 +1368,19 @@ int headlessMain(int argc, char** argv) {
     const bool soundStarts = withSound;
 
     // the starts waiting to be named (SA-035)
-    std::vector<std::pair<snd::System::InstanceId, std::string>> soundStartLines;
+    std::vector<std::pair<LyN::Sound::System::InstanceId, std::string>> soundStartLines;
     withSound = withSound || musicLog;
 
     // --sound: the gamecode's sounds play in a sound system without a device (the torch's On / Off)
     if (withSound) {
-        sound = std::make_unique<snd::System>(lib, argv[1], false);
+        sound = std::make_unique<LyN::Sound::System>(lib, argv[1], false);
         sound->setPropagationInterfaces(&player.physics(), &player.navigation());
         player.setSound(sound.get());
     }
 
     // --fields: the level's sound world, whose binds the doors open and close
     if (fields || musicLog) {
-        soundWorld = std::make_unique<snd::SoundWorld>(*sound, scene);
+        soundWorld = std::make_unique<LyN::Sound::SoundWorld>(*sound, scene);
         player.setSoundWorld(soundWorld.get());
     }
 
@@ -1388,7 +1388,7 @@ int headlessMain(int argc, char** argv) {
     // dropped worlds' players (0x610FD0 -> 0x60EC90 -> 0x6311A0).
     player.setLevelChanged([&](const LyN::K3D::Scene& s, LyN::CollisionObject::World&) {
         if (!soundWorld) return;
-        auto next = std::make_unique<snd::SoundWorld>(*sound, s);
+        auto next = std::make_unique<LyN::Sound::SoundWorld>(*sound, s);
         next->takeRetainedFrom(*soundWorld);
         soundWorld = std::move(next);
         soundWorld->activate();
@@ -1459,8 +1459,8 @@ int headlessMain(int argc, char** argv) {
         std::array<f32, 3> pointerShown{-1, -1, 0};
 
         // --front-end-input with --sound: the started sounds, to log when each ends (a stop's or its own)
-        std::vector<std::pair<snd::System::InstanceId, std::string>> soundsLive;
-        std::vector<snd::System::InstanceId> soundsUnnamed;  // the plays whose start (SA-035) has not come yet
+        std::vector<std::pair<LyN::Sound::System::InstanceId, std::string>> soundsLive;
+        std::vector<LyN::Sound::System::InstanceId> soundsUnnamed;  // the plays whose start (SA-035) has not come yet
         bool quitShown = false;
 
         for (u32 frame = 1; frame <= frontEndFrames; ++frame) {
@@ -1629,7 +1629,7 @@ int headlessMain(int argc, char** argv) {
             }
 
             if (sound) {
-                for (snd::System::InstanceId id : player.takeStartedSounds()) soundsUnnamed.push_back(id);
+                for (LyN::Sound::System::InstanceId id : player.takeStartedSounds()) soundsUnnamed.push_back(id);
                 sound->update(dt);
 
                 // (a deferred play is named once its start came, after its update and its delay)
@@ -1983,16 +1983,16 @@ int headlessMain(int argc, char** argv) {
     // and on the rows each of its sounds' voices (set, bus, level with its fade, snapshot weights)
     struct MusicSeen {
         i32 state = -1, current = -2, next = -2;
-        snd::System::InstanceId currSound = 0, nextSound = 0, xtraSound = 0;
+        LyN::Sound::System::InstanceId currSound = 0, nextSound = 0, xtraSound = 0;
     } musicSeen;
 
     auto musicCheck = [&](u32 frame, bool row) {
-        const snd::SnlModifier* m = player.music();
+        const LyN::Sound::SnlModifier* m = player.music();
         if (!m || !sound) return;
-        const snd::SnlLink* link = m->link();
+        const LyN::Sound::SnlLink* link = m->link();
         auto entry = [&](i32 idx) -> std::string {
             if (!link || idx < 0 || size_t(idx) >= link->entries.size()) return "-";
-            const snd::SnlLink::Entry& e = link->entries[size_t(idx)];
+            const LyN::Sound::SnlLink::Entry& e = link->entries[size_t(idx)];
             return Gear::format("%u (%s%s%s)", e.name, e.sound ? lib.nameOf(e.sound).c_str() : "hole",
                                 e.mix ? " + " : "", e.mix ? lib.nameOf(e.mix).c_str() : "");
         };
@@ -2008,7 +2008,7 @@ int headlessMain(int argc, char** argv) {
         }
 
         if (!row) return;
-        for (const auto& [what, id] : {std::pair<const char*, snd::System::InstanceId>{"current", now.currSound},
+        for (const auto& [what, id] : {std::pair<const char*, LyN::Sound::System::InstanceId>{"current", now.currSound},
                                        {"next", now.nextSound},
                                        {"stinger", now.xtraSound}}) {
             if (!id) continue;
@@ -2499,9 +2499,9 @@ int headlessMain(int argc, char** argv) {
         if (breath && sound) {
             // The breath list, the Stamina (10) and MC_State (7) switches (global: owner 0), and the
             // breath instance's voices: level (mB, with the user inserts' part) and wave
-            const auto id = snd::System::InstanceId(p.breathInstance);
+            const auto id = LyN::Sound::System::InstanceId(p.breathInstance);
             std::string voices;
-            for (const snd::System::VoiceInfo& v : sound->voices(id))
+            for (const LyN::Sound::System::VoiceInfo& v : sound->voices(id))
                 if (!v.snapshot)
                     voices += Gear::format(" %d mB (user %d) %s", v.level, v.userVolume, lib.nameOf(v.waveKey).c_str());
             std::printf("%6s breath low %d item %d playing %d p5 %.4f Stamina %u MC_State %u bump %d%s\n", "",
@@ -2667,7 +2667,8 @@ int headlessMain(int argc, char** argv) {
     const u32 mixFrames = sound ? u32(std::lround(f32(sound->outputRate()) * dt)) : 0;
     std::vector<f32> mixBuffer;
     std::vector<i16> soundPcm;
-    std::vector<std::pair<snd::System::InstanceId, u32>> muteWatch;  // --sound-mute: the instance, its first frame
+    std::vector<std::pair<LyN::Sound::System::InstanceId, u32>>
+        muteWatch;  // --sound-mute: the instance, its first frame
     u32 soundProbeKey = soundProbeSet.empty() ? 0 : lib.keyByName(soundProbeSet);
 
     if (!soundProbeSet.empty() && !soundProbeKey && soundProbeSet.find('.') == std::string::npos)
@@ -2677,7 +2678,7 @@ int headlessMain(int argc, char** argv) {
         return 2;
     }
 
-    std::vector<snd::System::InstanceId> soundProbes;
+    std::vector<LyN::Sound::System::InstanceId> soundProbes;
 
     // --breath: the breath list's last item, instance, playing state and what the instance plays
     i32 breathItem = -1, breathInstance = 0;
@@ -3332,10 +3333,10 @@ int headlessMain(int argc, char** argv) {
                         soundWorld->bindName(1, d.fieldBind[1]).c_str());
         }
 
-        const std::vector<snd::SoundWorld::LayerReport> now = soundWorld->report();
+        const std::vector<LyN::Sound::SoundWorld::LayerReport> now = soundWorld->report();
         lastFields.resize(now.size());
         for (size_t i = 0; i < now.size(); i++) {
-            const snd::SoundWorld::LayerReport& r = now[i];
+            const LyN::Sound::SoundWorld::LayerReport& r = now[i];
             std::string what;
             if (r.state == 2)
                 what = Gear::format("bind %s %s|%s p %.4f open %.3f vol %d/%d", r.bind.c_str(), r.side0.c_str(),
@@ -3762,11 +3763,11 @@ int headlessMain(int argc, char** argv) {
             // The sounds the gamecode started this frame (with the Material switch of their kit
             // and the globals 10, the fall's height, and 11, the speed, as the frame left
             // them), then the sound system's update with the listener at the eye
-            const std::vector<snd::System::InstanceId> started = player.takeStartedSounds();
+            const std::vector<LyN::Sound::System::InstanceId> started = player.takeStartedSounds();
 
             // (a play of the game's is a deferred start, SA-035: the instance's sets are there once the update below has
             // started them, so the line names them after it; the switch value and the globals are taken now)
-            for (snd::System::InstanceId id : started)
+            for (LyN::Sound::System::InstanceId id : started)
                 if (soundStarts) {
                     char tail[96];
                     std::snprintf(tail, sizeof tail, " Material %u g10 %.4f g11 %.4f",
@@ -3774,13 +3775,13 @@ int headlessMain(int argc, char** argv) {
                     soundStartLines.emplace_back(id, tail);
                 }
             const Gear::Mat4& cam = player.viewMatrix();
-            const snd::Listener listener{
+            const LyN::Sound::Listener listener{
                 {cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)}, {cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)}, {0, 0, 1}};
             if (rows && soundProbeKey && (frame - 1) % soundProbeEvery == 0) {
-                snd::PlayParams probe;
+                LyN::Sound::PlayParams probe;
                 probe.positioned = true;
                 probe.position = soundProbePosition;
-                const auto id = sound->play(soundProbeKey, u32(snd::SlibType::Set), probe);
+                const auto id = sound->play(soundProbeKey, u32(LyN::Sound::SlibType::Set), probe);
                 soundProbes.push_back(id);
                 std::printf("%6u %7.3f sound probe %s at %.3f,%.3f,%.3f -> %u\n", frame, frame * dt,
                             soundProbeSet.c_str(), probe.position.x, probe.position.y, probe.position.z, id);
@@ -3854,7 +3855,7 @@ int headlessMain(int argc, char** argv) {
             if (!soundWav.empty())
                 for (f32 x : mixBuffer) soundPcm.push_back(i16(std::clamp(x, -1.0f, 1.0f) * 32767.0f));
             if (soundFilters)
-                for (snd::System::InstanceId id : started)
+                for (LyN::Sound::System::InstanceId id : started)
                     for (const auto& v : sound->voices(id))
                         if (!v.snapshot)
                             std::printf("%6u %7.3f sound filter %s: p10 %.0f, user low-pass %u Hz, low-pass %u Hz\n",
@@ -3863,11 +3864,11 @@ int headlessMain(int argc, char** argv) {
 
             if (soundMute) {
                 // A set whose filter insert asks for propagation starts muted (-10000 mB) until its probe has a cutoff
-                for (snd::System::InstanceId id : started) {
+                for (LyN::Sound::System::InstanceId id : started) {
                     for (const auto& v : sound->voices(id)) {
                         const auto set = v.snapshot ? nullptr : sound->set(v.setKey);
-                        const snd::Insert* filter = set ? set->insert(snd::Insert::kFilter) : nullptr;
-                        if (filter && (filter->insertFlag & snd::Insert::kFilterPropagation)) {
+                        const LyN::Sound::Insert* filter = set ? set->insert(LyN::Sound::Insert::kFilter) : nullptr;
+                        if (filter && (filter->insertFlag & LyN::Sound::Insert::kFilterPropagation)) {
                             muteWatch.emplace_back(id, frame);
                             break;
                         }
@@ -3895,19 +3896,20 @@ int headlessMain(int argc, char** argv) {
                 // item or instance changes, or the instance ends (an ended one's set is the one
                 // seen while it played)
                 const PlayerState p = player.state();
-                const auto id = snd::System::InstanceId(p.breathInstance);
+                const auto id = LyN::Sound::System::InstanceId(p.breathInstance);
                 const bool on = id && sound->playing(id);
 
-                if (id != snd::System::InstanceId(breathInstance)) breathSet = on ? sound->describe(id) : "-";
+                if (id != LyN::Sound::System::InstanceId(breathInstance)) breathSet = on ? sound->describe(id) : "-";
                 if (p.breathItem != breathItem || p.breathInstance != breathInstance || on != breathPlaying)
                     std::printf("%6u %7.3f breath item %d playing %d p5 %.4f %s\n", frame, frame * dt, p.breathItem,
                                 on ? 1 : 0, sound->instanceParam(id, 5), breathSet.c_str());
                 breathItem = p.breathItem;
                 breathInstance = p.breathInstance;
                 breathPlaying = on;
-                const auto aid = snd::System::InstanceId(p.anxiousInstance);
+                const auto aid = LyN::Sound::System::InstanceId(p.anxiousInstance);
                 const bool aon = aid && sound->playing(aid);
-                if (aid != snd::System::InstanceId(anxiousInstance)) anxiousSet = aon ? sound->describe(aid) : "-";
+                if (aid != LyN::Sound::System::InstanceId(anxiousInstance))
+                    anxiousSet = aon ? sound->describe(aid) : "-";
                 if (p.anxiousItem != anxiousItem || p.anxiousInstance != anxiousInstance || aon != anxiousPlaying)
                     std::printf("%6u %7.3f anxious item %d playing %d %s\n", frame, frame * dt, p.anxiousItem,
                                 aon ? 1 : 0, anxiousSet.c_str());
@@ -3999,7 +4001,7 @@ int headlessMain(int argc, char** argv) {
             // its sets, where it is (none: unpositioned), the switch owner, and each voice's level and cutoffs
             const auto live = sound->liveInstances();
             std::printf("%6u %7.3f sound voices: %zu instances\n", frame, frame * dt, live.size());
-            for (const snd::System::InstanceId id : live) {
+            for (const LyN::Sound::System::InstanceId id : live) {
                 std::string where = "2D";
                 if (const auto at = sound->positionOf(id)) where = Gear::format("%.1f,%.1f,%.1f", at->x, at->y, at->z);
                 std::printf("%6u %7.3f   instance %u %s @ %s owner %llx\n", frame, frame * dt, id,

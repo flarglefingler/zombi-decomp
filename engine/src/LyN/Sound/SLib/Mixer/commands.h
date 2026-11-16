@@ -5,7 +5,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 // What the game thread asks of a voice (Mixer's setters), kept in order until the audio thread applies them
 // between two render blocks. The mixer used to apply each one at once under the lock the audio thread held for
@@ -53,4 +53,4 @@ struct MixerCommandBatch {
     bool empty() const { return commands.empty(); }
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

@@ -22,7 +22,7 @@ class Modifier;
 // The same MOTION and Pilot world interfaces PlayerSession registers, for the sound-only
 // viewer and zd_sound. A playing viewer instead uses PlayerSession's live world: its doors
 // move their MOTION bodies as the gamecode opens them.
-namespace snd {
+namespace LyN::Sound {
 class PropagationWorld {
 public:
     PropagationWorld(const LyN::BigFile::Library& library, const LyN::K3D::Scene& scene,
@@ -40,4 +40,4 @@ private:
     std::vector<std::unique_ptr<LyN::Motion::Modifier>> bodies_;
     std::vector<std::unique_ptr<LyN::NavigationModifier::Modifier>> nav_;
 };
-}  // namespace snd
+}  // namespace LyN::Sound

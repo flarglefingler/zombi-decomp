@@ -10,7 +10,7 @@
 // 0x5D6930). Each instance's update (0x5DBF40) passes its weight through 0x5D68F0, so that all the
 // instances of one such mix together never weigh more than 1: a second shot 0.1 s after the first
 // ducks the buses by the one shot's levels, not by two.
-namespace snd {
+namespace LyN::Sound {
 
 class MixDucking {
 public:
@@ -31,4 +31,4 @@ private:
     std::unordered_map<const SceneMix*, f32> sums_;  // +0x70
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

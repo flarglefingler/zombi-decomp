@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 MicroConfig parseMicroConfig(const LyN::Resource::Resource& resource) {
     // 0x5EAC20: the version and the micro count (u32: the version in the high half), then tagged blocks until the tag
@@ -75,4 +75,4 @@ MicroConfig parseMicroConfig(const LyN::Resource::Resource& resource) {
     return config;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

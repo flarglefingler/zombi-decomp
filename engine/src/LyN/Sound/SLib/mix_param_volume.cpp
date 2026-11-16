@@ -1,6 +1,6 @@
 #include "Sound/SLib/mix_param_volume.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
@@ -100,4 +100,4 @@ Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::ParamVolume& c
     }
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

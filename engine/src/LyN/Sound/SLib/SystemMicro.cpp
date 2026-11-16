@@ -1,6 +1,6 @@
 #include "Sound/SLib/system.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 // The set's insert type 27 for one instance (the update event 1, 0x5C8A20 -> vt+4 0x5F6320 -> 0x5F6450): the micros
 // are SLib's (0x5E0CC0), here the one FPS micro, at the camera, looking along the listener's forward axis.
@@ -29,4 +29,4 @@ bool System::microAngle(const SoundSet& set, Gear::Vec3 source, Millibel& level,
     return true;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

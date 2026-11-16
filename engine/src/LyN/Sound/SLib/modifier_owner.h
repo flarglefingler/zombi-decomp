@@ -3,7 +3,7 @@
 #include "Objects/modifier.h"
 #include "Sound/SLib/system.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 // A modifier (a sound kit, the music's) as the switch owner of its instances (SLib's instance +0x14C,
 // the owner the switch manager's values are kept for, 0x5CADB0). The exe compares the owner's address
@@ -14,4 +14,4 @@ namespace snd {
 // apart from the addresses the other owners (the sound world's emitters, the tools') are.
 inline Owner modifierOwner(const LyN::Objects::Modifier* kit) { return kit ? (u64(1) << 63) | kit->identity() : 0; }
 
-}  // namespace snd
+}  // namespace LyN::Sound

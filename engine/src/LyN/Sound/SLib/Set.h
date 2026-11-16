@@ -11,7 +11,7 @@
 // sets bit `tag` of the override mask (+0x144); a set that names a parent (tag 5) inherits
 // every field whose bit isn't set (0x5E9040). Field names are the loader's labels.
 // Format notes: docs/formats/sound.md.
-namespace snd {
+namespace LyN::Sound {
 
 // SLib resource types (the factory 0x5C2E10). In sound resources a reference with flags 1
 // carries the type in its role. 4 is SLib_hole (0x5D6440), a silence of a duration: no file has
@@ -176,4 +176,4 @@ SoundSet parseSet(const LyN::Resource::Resource& resource);  // throws core::Loa
 // child neither sends on nor removes takes the parent's send.
 void inheritSet(SoundSet& child, const SoundSet& parent);
 
-}  // namespace snd
+}  // namespace LyN::Sound

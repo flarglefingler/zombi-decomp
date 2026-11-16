@@ -6,7 +6,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
@@ -81,4 +81,4 @@ void MixerStats::report(bool final) {
              (unsigned long long)totalOverHalf_, (unsigned long long)totalOverBudget_);
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

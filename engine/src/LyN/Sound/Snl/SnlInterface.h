@@ -5,7 +5,7 @@
 // The engine's snl::Interface (Abi/SnlInterface.h; the exe's snl::Implementation, vtable
 // 0xC8FFA4): the music's SNL modifier (Sound/Snl/SnlModifier.h) behind the handle. A handle that isn't
 // an SNL modifier does nothing (the original would read another modifier's memory).
-namespace snd {
+namespace LyN::Sound {
 
 class SnlInterface final : public snl::Interface {
 public:
@@ -15,4 +15,4 @@ public:
     void posSet(MDF* snl, const Gear::Vec3* position) override; // 0x6E5980
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

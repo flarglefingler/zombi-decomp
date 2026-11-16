@@ -8,7 +8,7 @@
 // Multi-players (.smp, tag SMP_, version 6; SLib type 7). Loader 0x5EB350. Children come from
 // the reference table: flags 1, role = SLib type (3 set, 5 scene mix, 6 micro, 7 multi-player).
 // Format notes: docs/formats/sound.md.
-namespace snd {
+namespace LyN::Sound {
 
 struct MultiPlayer {
     // The instance's start (0x5DAED0) by mode: 0 plays every child together (0x5DAF90; e.g. a
@@ -78,4 +78,4 @@ struct Bank {
 
 Bank parseBank(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
-}  // namespace snd
+}  // namespace LyN::Sound

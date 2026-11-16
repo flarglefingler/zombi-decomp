@@ -7,7 +7,7 @@
 #include "Sound/SLib/modifier_owner.h"
 #include "Sound/SLib/Smp.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 // A kit is its instances' switch owner (SLib's instance +0x14C)
@@ -179,4 +179,4 @@ void SlibAi::update() {
     }
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

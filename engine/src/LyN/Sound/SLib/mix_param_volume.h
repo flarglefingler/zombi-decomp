@@ -9,7 +9,7 @@
 // instance parameter or a global parameter, 0x5EF840) is smoothed, the curve is read at it (0x5EF8B0) and
 // the curve's y, in dB, is added to the instance's volume (0x5EF7F0), round(y x 100) mB. Three shipped
 // mixes carry it: the heavy rain's, the rain objects' and the radio music's dip.
-namespace snd {
+namespace LyN::Sound {
 
 struct ParamVolumeState {
     int state = 0;     // +0x00: 0 following the source, 1 held, 2 moving to the object's target
@@ -31,4 +31,4 @@ ParamVolumeState startParamVolume(const LyN::K3D::Curve* curve);  // 0x5EF9F0
 Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::ParamVolume& config, const LyN::K3D::Curve* curve,
                          const ParamVolumeSources& sources, f32 dt);
 
-}  // namespace snd
+}  // namespace LyN::Sound

@@ -13,7 +13,7 @@
 // found), "fmt " (PCM or EXTENSIBLE with a PCM subtype and channel mask 0), "fact" (sample
 // count, then "LyN " and a u32), optional "cue " (standard cue points) and "data".
 // 32 kHz mono or stereo, a few multichannel music stems. Format notes: docs/formats/sound.md.
-namespace snd {
+namespace LyN::Sound {
 
 struct CuePoint {
     u32 id = 0;
@@ -57,4 +57,4 @@ private:
     std::unordered_map<u32, WaveFormat> formats_;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

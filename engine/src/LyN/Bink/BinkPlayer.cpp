@@ -2,7 +2,7 @@
 
 namespace LyN::Bink {
 
-Player::Player(const LyN::BigFile::Library& library, u32 bikKey, snd::Mixer* mixer, u32 flags)
+Player::Player(const LyN::BigFile::Library& library, u32 bikKey, LyN::Sound::Mixer* mixer, u32 flags)
     : bink_(BinkOpen(library, bikKey, mixer)), flags_(flags) {
     update(0.0);
 }

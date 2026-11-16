@@ -1,7 +1,7 @@
 #include "Sound/SLib/system.h"
 #include "Sound/SLib/SystemState.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 void System::trackObject(InstanceId id, const void* object) {
     // The instance's vt+0x2C (slib::ai's InstanceOwnerSet 0xC32AF0, the kits' start 0x6E0D70): the object it follows
@@ -68,4 +68,4 @@ void System::objectEvent(ObjectEvent code, const void* object) {
     }
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

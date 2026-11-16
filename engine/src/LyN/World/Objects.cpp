@@ -334,18 +334,18 @@ std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
                 }
 
                 break;
-            case snd::kComponentSoundKit:
+            case LyN::Sound::kComponentSoundKit:
                 try {
-                    o->modifierAdd(snd::KitModifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::Sound::KitModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
-            case snd::kComponentMusic:  // SNL (0x819450): Mng_Music.snl
+            case LyN::Sound::kComponentMusic:  // SNL (0x819450): Mng_Music.snl
                 try {
-                    o->modifierAdd(snd::SnlModifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::Sound::SnlModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
@@ -1560,7 +1560,7 @@ LyN::Objects::ObjectRef* Objects::refMake(LyN::Objects::GameObject& o) {
 }
 
 void Objects::soundObjectEvent(u32 code, const LyN::Objects::GameObject& object) const {
-    if (eventSound_) eventSound_->objectEvent(static_cast<snd::System::ObjectEvent>(code), &object);
+    if (eventSound_) eventSound_->objectEvent(static_cast<LyN::Sound::System::ObjectEvent>(code), &object);
 }
 
 void Objects::destroy(LyN::Objects::GameObject& o) {

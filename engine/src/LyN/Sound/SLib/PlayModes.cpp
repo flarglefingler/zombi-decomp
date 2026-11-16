@@ -22,7 +22,7 @@
 // Mode flags (+0x2C): 2 / 4 no repeat in the random modes, 8 a chain's stop cuts at once, 0x100 a
 // sequence's stop lets the file playing end, and what follows a stop: 0x10 the rest of the intro, 0x20
 // the region (once), 0x40 the outro.
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
@@ -599,4 +599,4 @@ bool System::modeStop(SetPlay& sp) {
     }
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

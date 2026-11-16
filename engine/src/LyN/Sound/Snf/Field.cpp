@@ -7,7 +7,7 @@
 #include "K3D/light.h"  // readModifierHeader
 #include "Sound/Snf/BindShape.h"  // finishBindShape
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
@@ -234,4 +234,4 @@ SoundField parseSoundField(const LyN::Resource::Resource& resource) {
     return f;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

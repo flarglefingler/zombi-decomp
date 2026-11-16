@@ -10,7 +10,7 @@
 // object, which sits at the object (or its bone), steps like any other (0x5CE550) and outlives its last sound by a
 // grace time. Zombies are objects that follow their voices (by the neck), steps and cloth, so what a wall does to one of
 // them is decided once.
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 constexpr size_t kMaxKeyed = 0x40;  // 0x5CFC50: 0x3F < the count (+0xCC) evicts
@@ -251,4 +251,4 @@ void System::keyedDestroyObject(const void* object) {
     }
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

@@ -7,7 +7,7 @@
 #include "Gear/Logging/Log.h"
 #include "Gear/Core/ThreadQos.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 constexpr size_t kRingSamples = size_t(1) << 17;  // 2 s of 32 kHz stereo
@@ -315,4 +315,4 @@ void Streamer::sleep() {
     while (wake_->try_acquire()) {}
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

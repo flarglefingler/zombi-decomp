@@ -28,7 +28,7 @@ void VideoTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
     const f32 cueTime = event.transport().state(track).cueTime;
     if (!player_ || (event.transport().state(track).flags & 4) == 0) {
         wor::Objects& world = event.owner()->world();
-        snd::System* sound = world.eventSound();
+        LyN::Sound::System* sound = world.eventSound();
         player_ = std::make_unique<LyN::Bink::Player>(world.library(), c.clipKey, sound ? &sound->mixer() : nullptr);
         cueTime_ = 0;
     }

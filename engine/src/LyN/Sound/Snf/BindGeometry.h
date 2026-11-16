@@ -9,7 +9,7 @@
 // docs/formats/sound.md, Sound fields): the single-precision helpers the shapes' inside tests
 // (vt+4, bind_shape.cpp) and progressions (vt+8, bind_progress.cpp) call, with the exe's operation
 // order (no fused multiply-adds, CMakeLists.txt). Private to Sound/Snf.
-namespace snd::bindgeo {
+namespace LyN::Sound::Bindgeo {
 
 struct V3 {
     f32 x = 0, y = 0, z = 0;
@@ -77,4 +77,4 @@ void quadCoordinates(const V3& a, const V3& b, const V3& c, const V3& d, const V
 // 0x84C170: the segment a type-0 shape tests a point against
 bool zeroSegment(const SoundField::Bind& s, const V3& p, V3& a, V3& b);
 
-}  // namespace snd::bindgeo
+}  // namespace LyN::Sound::Bindgeo

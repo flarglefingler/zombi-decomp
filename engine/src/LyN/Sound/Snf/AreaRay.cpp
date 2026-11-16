@@ -3,7 +3,7 @@
 
 #include <cmath>
 
-namespace snd {
+namespace LyN::Sound {
 
 LyN::Math::TrMatrix fieldFrame(const SoundField& field) {
     f32 p[16];
@@ -86,4 +86,4 @@ std::optional<AreaRay> castFromField(const SoundWorld::Field& f, Gear::Vec3 poin
 
 std::optional<AreaRay> castFromWorld(const SoundWorld::Field& f, Gear::Vec3 point) { return cast(f, point); }
 
-}  // namespace snd
+}  // namespace LyN::Sound

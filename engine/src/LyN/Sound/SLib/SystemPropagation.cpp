@@ -9,7 +9,7 @@
 // SLib's propagation update (0x5CD310, docs/formats/sound.md, Field cutoff and propagation): the probes' places taken, the
 // probes that step themselves stepped (or, following a leader, moved by it), the followers of a keyed probe given its place
 // and cutoff, the leaders drawn every few seconds and the grace list counted down.
-namespace snd {
+namespace LyN::Sound {
 
 // The position a set instance has (+0x3C, 0x5D5CE0): once the filter insert gave it a probe (the instance's flag
 // 0x80000) the probe's perceived point (0x5CF260), else the instance's own
@@ -116,4 +116,4 @@ void System::propagationUpdate(f32 dt) {
     }
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

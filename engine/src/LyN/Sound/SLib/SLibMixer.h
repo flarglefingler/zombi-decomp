@@ -26,7 +26,7 @@
 // never waits for the game thread, allocates or frees (the mixer's buffers are sized before the first block)
 // and mixes exactly as the offline mixer does. What the game thread reads back (playing, playedFrames) is
 // what the last block left.
-namespace snd {
+namespace LyN::Sound {
 
 // PCM for one voice, read on the audio thread.
 class Source {
@@ -157,4 +157,4 @@ private:
     MixerStats stats_;
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

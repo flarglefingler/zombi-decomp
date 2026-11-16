@@ -1,6 +1,6 @@
 #include "Sound/SLib/SignalTracks.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 void SignalTracks::add(Owner owner, u32 trackMask, u32 id) {
     // 0x5D3130
@@ -38,4 +38,4 @@ void SignalTracks::clear() {
     owners_.clear();
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

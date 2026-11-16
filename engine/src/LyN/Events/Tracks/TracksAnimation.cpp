@@ -114,7 +114,7 @@ void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, LyN::Ob
 
 void AnimationTrack::stopSounds(EventModifier& event) {
     // The in-flight signal records end: their sounds stop when the signal's m_flags has bit 1
-    if (snd::System* sound = event.owner() ? event.owner()->world().eventSound() : nullptr)
+    if (LyN::Sound::System* sound = event.owner() ? event.owner()->world().eventSound() : nullptr)
         for (const auto& [signal, instance] : sounds_)
             if (signal->flags & 2) sound->stop(instance);
     sounds_.clear();
@@ -247,10 +247,10 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     // only when m_flags has bit 1. Type-0 id signals have empty vt+4
     // (0xBC68D0). The shipped video TRLs' sound signals all use rank 0,
     // bank 0 and channel 255.
-    if (snd::System* sound = world.eventSound(); sound && list.duration() > 0) {
+    if (LyN::Sound::System* sound = world.eventSound(); sound && list.duration() > 0) {
         const f32 oldTime = time_;
         const f32 period = list.duration();
-        auto* kit = dynamic_cast<snd::KitModifier*>(target->modifier(snd::kComponentSoundKit, 0));
+        auto* kit = dynamic_cast<LyN::Sound::KitModifier*>(target->modifier(LyN::Sound::kComponentSoundKit, 0));
 
         for (const LyN::EdgeAnimation::SignalList& group : list.signalLists())
             for (const LyN::EdgeAnimation::Signal& signal : group.signals) {
@@ -265,10 +265,10 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                     if (it == sounds_.end()) {
                         u32 instance = 0;
                         if (kit && signal.id == 0) {
-                            snd::PlayParams params;
+                            LyN::Sound::PlayParams params;
                             params.positioned = true;
                             params.position = target->posGet();
-                            params.owner = snd::modifierOwner(kit);
+                            params.owner = LyN::Sound::modifierOwner(kit);
                             for (int col = 0; col < 3; ++col)
                                 params.axes[col] = {target->matrix.at(0, col), target->matrix.at(1, col),
                                                     target->matrix.at(2, col)};

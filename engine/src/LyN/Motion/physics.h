@@ -15,7 +15,7 @@
 namespace physics {
 class Interface;
 }
-namespace snd {
+namespace LyN::Sound {
 class SlibAi;
 }
 
@@ -59,7 +59,7 @@ public:
     // 0x72D060), and SLib's interface (DAT_00DF81FC), which its contact sounds play through. Null:
     // none (the tools without them)
     physics::Interface* queries = nullptr;
-    snd::SlibAi* sound = nullptr;
+    LyN::Sound::SlibAi* sound = nullptr;
 
     // DAT_00D32700: the RagdollMaxCount option (0x5FEA10: 5 by default; `RagdollMaxCount:N`, a bare
     // `RagdollMaxCount` 0), which physics::Interface vt+0x10C answers (0x645530)

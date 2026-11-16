@@ -225,7 +225,7 @@ public:
 
     // Tools: the music, _kit_interne's Mng_Music.obj's SNL modifier (Sound/Snl/SnlModifier.h); null
     // before the kit is in
-    const snd::SnlModifier* music() const;
+    const LyN::Sound::SnlModifier* music() const;
 
     // The spawn's place: the object named `name` among the worlds' objects (Player_Start_LD for
     // the Safe House room; docs/player.md, Spawn). Its world matrix, or nullopt.
@@ -377,14 +377,14 @@ public:
 
     // The sound system the gamecode's sounds play in (slib::ai, snk::Interface and the SND_*
     // natives); null: none play. The caller updates it (with the listener) after each frame.
-    void setSound(snd::System* system);
+    void setSound(LyN::Sound::System* system);
 
     // The sound world whose fields the gamecode's doors open and close (snf::Interface); null: no
     // field (the doors find no bind). The caller updates it after each frame.
-    void setSoundWorld(snd::SoundWorld* world);
+    void setSoundWorld(LyN::Sound::SoundWorld* world);
 
     // Tools: the sound instances the gamecode started since the last call.
-    std::vector<snd::System::InstanceId> takeStartedSounds() { return slibAi_.takeStarted(); }
+    std::vector<LyN::Sound::System::InstanceId> takeStartedSounds() { return slibAi_.takeStarted(); }
 
     // The gamecode's state, and an action held in the last frame (Abi/Inspection.h).
     PlayerState state() const { return tools_->playerStateGet(); }
@@ -809,10 +809,10 @@ private:
     std::vector<std::tuple<i32, std::string, u32>> sequencersDone_;  // sequencerDoneSet
     bool continueOk_ = false;
     physics::Queries physics_;
-    snd::SlibAi slibAi_;
-    snd::SnkInterface snk_;
-    snd::SnfInterface snf_;
-    snd::SnlInterface snl_;
+    LyN::Sound::SlibAi slibAi_;
+    LyN::Sound::SnkInterface snk_;
+    LyN::Sound::SnfInterface snf_;
+    LyN::Sound::SnlInterface snl_;
     txt::DialogSdk texts_;
     navigation::Implementation navigation_;
     LyN::K3D::TextureProjectorManager projectors_;

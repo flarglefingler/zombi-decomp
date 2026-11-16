@@ -134,7 +134,7 @@ private:
     std::vector<std::unique_ptr<MtnConstraint>> constraints_;
     std::vector<MtnConstraint*> attached_;  // +0x70
     std::vector<std::unique_ptr<MtnEffector>> effectors_;
-    snd::Bank::Item contactSounds_[2];
+    LyN::Sound::Bank::Item contactSounds_[2];
     LyN::Skeleton::Modifier* skeleton_ = nullptr;
 };
 

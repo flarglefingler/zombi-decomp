@@ -24,7 +24,7 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
                                  [track](const EventSoundTrack& t) { return t.trackIndex == track; });
 
     if (it == file.sounds.end() || cue >= it->cues.size()) return;
-    snd::System* sound = event.owner()->world().eventSound();
+    LyN::Sound::System* sound = event.owner()->world().eventSound();
     if (!sound) return;
     const EventSoundCue& c = it->cues[cue];
     const size_t mark = cue + 1;
@@ -50,7 +50,7 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
 
     // None for this cue yet: it starts
     if (!instance_ && slotCue_ != mark) {
-        snd::PlayParams params;
+        LyN::Sound::PlayParams params;
         if (target) {
             params.positioned = true;
             params.position = target->posGet();
@@ -78,7 +78,7 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
 
 void SoundTrack::stop(EventModifier& event) {
     if (!event.owner()) return;
-    if (snd::System* sound = event.owner()->world().eventSound(); sound && instance_) sound->stop(instance_);
+    if (LyN::Sound::System* sound = event.owner()->world().eventSound(); sound && instance_) sound->stop(instance_);
     instance_ = 0;
     slotCue_ = 0;
 }

@@ -10,7 +10,7 @@
 // A sound field's layers, per frame (docs/formats/sound.md, Sound fields, Runtime): the listener
 // into the field (0x6DC9D0), what it is over (0x737E90 / 0x6DF5F0), the layer's change of area or bind
 // (0x6DE8F0) and the beds' progression and volumes (0x6DBDC0), with the area slots' instance moves.
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
@@ -458,4 +458,4 @@ void fieldStoppedMute(System& system, SoundWorld::Field& f) {
     }
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

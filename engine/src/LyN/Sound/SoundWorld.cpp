@@ -19,7 +19,7 @@
 #include "Sound/Snk/kit_modifier.h"
 #include "Zones/ZoneModifier.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
@@ -564,7 +564,7 @@ std::optional<Gear::Vec3> SoundWorld::localizerPlace(const Emitter& e) const {
     }
 
     // 0x6E10C0 gives the one micro of the engine, the listener's, to 0x6E1CF0
-    return snd::localizerPlace(found, u32(k.localizers.size()), listener_.position, k.localizerMode != 3);
+    return LyN::Sound::localizerPlace(found, u32(k.localizers.size()), listener_.position, k.localizerMode != 3);
 }
 
 void SoundWorld::localizerApply(const Emitter& e, System::InstanceId id) {
@@ -1221,4 +1221,4 @@ void SoundWorld::list() const {
     }
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

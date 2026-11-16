@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace snd {
+namespace LyN::Sound {
 namespace {
 
 constexpr f32 kMinDistance = 1e-05f;       // a distance under it counts as this (0x6E1CF0)
@@ -60,4 +60,4 @@ std::optional<Gear::Vec3> localizerPlace(const std::vector<LocalizerObject>& fou
     return Gear::Vec3{micro.x + direction.x * reach, micro.y + direction.y * reach, micro.z + direction.z * reach};
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

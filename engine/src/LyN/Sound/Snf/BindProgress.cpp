@@ -9,11 +9,11 @@
 // the exe's classes (vtables 0xCB16B8 type 0, 0xCB16D0 type 2, 0xCB171C type 5, 0xCB1734 type 6,
 // 0xCB174C type 7), in the exe's single-precision operation order (CMakeLists.txt, no fused
 // multiply-adds). Every progression ends with the open level (0x84C080).
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 
-using namespace bindgeo;
+using namespace Bindgeo;
 
 f32 clamp01(f32 v) {
     // The exe's two-step clamp: `v − 0 < 0` then `1 − v < 0`
@@ -469,4 +469,4 @@ void finishBindShape(SoundField::Bind& s) {
     faceAnchors(s, 2, 3, 3, &s.apex[3]);
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

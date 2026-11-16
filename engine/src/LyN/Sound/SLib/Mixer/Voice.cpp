@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 // The scale of a 16-bit sample
@@ -291,4 +291,4 @@ void MixerVoice::mix(const MixerBlock& block, u32 first, u32 n) {
     if (stopping && std::all_of(gain_.begin(), gain_.end(), [](f32 value) { return value <= 0; })) done = true;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

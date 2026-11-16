@@ -12,7 +12,7 @@
 // for), and the transitions from one entry to another. The one shipped is ZombiU_Musics.sld
 // (C2D0197B: 103 entries, 42 transitions), which Mng_Music.snl names (Sound/Snl/SnlModifier.h).
 // docs/formats/sound.md, Music.
-namespace snd {
+namespace LyN::Sound {
 
 class SnlLink {
 public:
@@ -68,4 +68,4 @@ private:
     std::unordered_map<u32, u32> lookup_;  // +0xC: u_Name -> index
 };
 
-}  // namespace snd
+}  // namespace LyN::Sound

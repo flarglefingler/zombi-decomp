@@ -126,7 +126,7 @@ private:
     u32 index_;
     PhysicsBody* wrapper_ = nullptr;
     LyN::Objects::GameObject* floatingEffects_[2] = {};  // +0xE8, +0xEC
-    snd::Bank::Item floatingSound_{};           // +0xF8 (as the key and type it was loaded from)
+    LyN::Sound::Bank::Item floatingSound_{};           // +0xF8 (as the key and type it was loaded from)
 };
 
 }  // namespace LyN::Motion

@@ -11,7 +11,7 @@
 // (vt+8) and side points (vt+0xC) (bind_progress.cpp); the base keeps the box (tag 7, +0x70 min, +0x7C
 // max: absolute in the data, the third vector their middle) and the open level a door sets (+0x60, 1
 // from the constructor). docs/formats/sound.md, Sound fields.
-namespace snd {
+namespace LyN::Sound {
 
 // The shape's vt+4, its own inside test of a local point:
 //  - type 2 and 6 (0x84DD90): the quad p0 p1 p3 p2, the transition zones beyond each face (p0p1 out
@@ -76,4 +76,4 @@ int bindShapeSidePoints(const SoundField::Bind& shape, Gear::Vec3 (&points)[4]);
 // its face corners' progressions (0x854200, 0x856120) and a type 7's face anchors (0x857AE0).
 void finishBindShape(SoundField::Bind& shape);
 
-}  // namespace snd
+}  // namespace LyN::Sound

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace snd {
+namespace LyN::Sound {
 
 namespace {
 f32 dbToGain(f32 db) { return std::pow(10.0f, db * 0.05f); }
@@ -66,4 +66,4 @@ void Reverb::process(f32* output, const f32* sends, u32 frames) {
     }
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace snd {
+namespace LyN::Sound {
 
 SnlLink SnlLink::parse(const LyN::Resource::Resource& resource) {
     // 0x81A1B0 (the serializer's labels are the fields' names)
@@ -79,4 +79,4 @@ const SnlLink::Transition* SnlLink::transition(u32 from, u32 to) const {
     return index < transitions.size() ? &transitions[index] : nullptr;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

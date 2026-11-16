@@ -4,7 +4,7 @@
 
 #include "K3D/light.h"  // readModifierHeader
 
-namespace snd {
+namespace LyN::Sound {
 namespace {
 
 // The localizer tables after mu_MaxInstance (0x80B8B0): mu_LocalizerCount, then by the mode: 3, 4 and 5 a pair
@@ -143,4 +143,4 @@ SoundKit parseSoundKit(const LyN::Resource::Resource& resource) {
     return k;
 }
 
-}  // namespace snd
+}  // namespace LyN::Sound

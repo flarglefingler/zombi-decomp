@@ -8,7 +8,7 @@
 namespace LyN::Bink {
 
 // The sound track's PCM as the mixer reads it
-class Bink::AudioSource final : public snd::Source {
+class Bink::AudioSource final : public LyN::Sound::Source {
 public:
     AudioSource(u32 rate, u32 channels) : rate_(rate), channels_(channels) {}
     u32 channels() const override { return channels_; }
@@ -84,7 +84,7 @@ bool nextFrameDue(const Bink& bink) {
 
 }  // namespace
 
-std::unique_ptr<Bink> BinkOpen(const LyN::BigFile::Library& library, u32 key, snd::Mixer* mixer) {
+std::unique_ptr<Bink> BinkOpen(const LyN::BigFile::Library& library, u32 key, LyN::Sound::Mixer* mixer) {
     auto encoded = library.read(key);
     if (!encoded) throw std::runtime_error("BinkOpen: clip is absent from the user's Data folder");
     auto bink = std::make_unique<Bink>();

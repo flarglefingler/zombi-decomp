@@ -7,7 +7,7 @@
 #include "Sound/SLib/Set.h"
 
 // Distance attenuation of the 3D volume insert (SLib_insert_instance_3dVolume).
-namespace snd {
+namespace LyN::Sound {
 
 // The gain in mB for one axis at distance d (0x5F3830), with the global SND_Rolloff factor
 // (default.cfg leaves it at 1.0):
@@ -38,4 +38,4 @@ Millibel attenuation(const Volume3d& v, Gear::Vec3 source, const Gear::Vec3 axes
                      f32 rolloff = 1.0f, const std::array<const LyN::K3D::Curve*, 3>& curves = {},
                      const Volume3dScale* scale = nullptr);
 
-}  // namespace snd
+}  // namespace LyN::Sound
