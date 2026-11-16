@@ -721,7 +721,7 @@ public:
     // logos: the BootSequence's videos and image first (off: the front end at once, a test run's)
     void setRetailBoot(const LyN::BigFile::Library& library, LyN::Sound::Mixer* mixer, bool logos = true) {
         retailBoot_ = true;
-        if (logos) startup_ = std::make_unique<bootEnvironment::BootSequence>(library, mixer);
+        if (logos) startup_ = std::make_unique<LyN::BootEnvironment::BootSequence>(library, mixer);
         play_.player->bootSequenceSet(startup_.get());
 
         // The level states load on the loader's worker while the frames go on (the exe's loading
@@ -814,7 +814,7 @@ public:
     bool playing() const { return playing_; }
 
 private:
-    std::unique_ptr<bootEnvironment::BootSequence> startup_;
+    std::unique_ptr<LyN::BootEnvironment::BootSequence> startup_;
     bool retailBoot_ = false, frontEndStarted_ = false, frontEndFrameSeen_ = false;
     bool syncLoading_ = false;
     bool frontEscapeQueued_ = false;
@@ -1421,7 +1421,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         render::Renderer bootRenderer(bootDevice, (app::resourcesDir() / "shaders").string());
 
         bootRenderer.setScene(bootScene, bootAssets);
-        bootEnvironment::BootSequence startup(library);
+        LyN::BootEnvironment::BootSequence startup(library);
         constexpr f32 tick = 1.0f / 60.0f;
         for (f32 at = 0; at < bootTime && !startup.done(); at += tick) startup.update(std::min(tick, bootTime - at));
         if (const LyN::Bink::Frame* frame = startup.frame()) bootRenderer.setEventVideoFrames({{0, 0, true, frame}});

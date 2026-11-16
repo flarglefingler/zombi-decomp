@@ -298,7 +298,7 @@ void workerCheck(const LyN::BigFile::Library& lib, std::string_view name) {
 }
 
 void startupCheck(const LyN::BigFile::Library& lib) {
-    bootEnvironment::BootSequence startup(lib);
+    LyN::BootEnvironment::BootSequence startup(lib);
 
     // 0xD920F0's entries by what they show
     auto name = [](size_t entry) {

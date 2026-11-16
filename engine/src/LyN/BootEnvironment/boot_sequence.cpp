@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace bootEnvironment {
+namespace LyN::BootEnvironment {
 
 BootSequence::BootSequence(const LyN::BigFile::Library& library, LyN::Sound::Mixer* mixer)
     : library_(library), mixer_(mixer) {
@@ -55,4 +55,4 @@ void BootSequence::update(double dt) {
     if (expired) next();
 }
 
-}  // namespace bootEnvironment
+}  // namespace LyN::BootEnvironment

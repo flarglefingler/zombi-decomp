@@ -14,7 +14,7 @@ class Mixer;
 // vt+0x28, 0xB95AC0): the boot splash table at 0xD920F0, which 0xBC1F10 walks before
 // rabbids::GameFlow leaves its logo state: its Bink videos, then the launch image fading in and out,
 // up to the handoff entry. The table is the exe's own, not an EVE list, so it has its own players.
-namespace bootEnvironment {
+namespace LyN::BootEnvironment {
 
 class BootSequence {
 public:
@@ -61,4 +61,4 @@ private:
     int alphaStep_ = 15;        // +0x18
 };
 
-}  // namespace bootEnvironment
+}  // namespace LyN::BootEnvironment

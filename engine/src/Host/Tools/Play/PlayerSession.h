@@ -144,7 +144,7 @@ public:
     void frontEndFrame(f32 dt, const io::Input& input);
 
     // The BootSequence (the retail boot's logos) the gamecode's user wait asks about (0xB95950)
-    void bootSequenceSet(const bootEnvironment::BootSequence* sequence) { bootEnvironment_.sequenceSet(sequence); }
+    void bootSequenceSet(const LyN::BootEnvironment::BootSequence* sequence) { bootEnvironment_.sequenceSet(sequence); }
     void runToPlay(f32 dt, const std::function<void(u32)>& onFrame = {});
 
     // How many frames the start ran
@@ -704,7 +704,7 @@ private:
     std::vector<u32> levelMotionWorlds_;  // each one's world
     LyN::AiNative::ClassRegistrator classes_;
     reflx::IdentifiableServices identifiableServices_{classes_};
-    bootEnvironment::Implementation bootEnvironment_;
+    LyN::BootEnvironment::Implementation bootEnvironment_;
     LyN::AiNative::Msvcr110 msvcr110_;  // the C runtime's rand() the gamecode shares with the engine (T335)
     LyN::UserManager::UserManager users_;
     LyN::Camera::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
