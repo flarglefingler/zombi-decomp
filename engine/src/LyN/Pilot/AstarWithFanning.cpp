@@ -44,12 +44,14 @@ int AStarWithFanning::run(const PathCostFilter& filter, const PathRequest& req, 
 int AStarWithFanning::init(const PathRequest& req, const NavIndex& start, const NavIndex& end, PathResult* result) {
     // 0x4190F0 ("ComputeAStarPath")
     if (req.start.surface == 0) {
-        LOG_WARN("Error: Requested path with source position on non-navigable surface.");
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9010,
+                       "Error: Requested path with source position on non-navigable surface.");
         return 2;
     }
 
     if ((req.dest.surface & req.start.surface) == 0) {
-        LOG_WARN("Error: Requested path with dest position on non-navigable surface.");
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9011,
+                       "Error: Requested path with dest position on non-navigable surface.");
         return 2;
     }
 

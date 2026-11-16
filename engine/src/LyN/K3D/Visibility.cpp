@@ -335,7 +335,8 @@ void SectorSystem::build(const std::vector<LyN::World::World>& worlds) {
             }
 
             if (p.vertices.size() < 3) {
-                LOG_WARN("portal %s: fewer than 3 distinct vertices", src.name.c_str());
+                Gear::logCoded("K3D", Gear::Severity::Warning, 9009, "portal %s: fewer than 3 distinct vertices",
+                               src.name.c_str());
                 portals_.push_back(std::move(p));
                 continue;
             }

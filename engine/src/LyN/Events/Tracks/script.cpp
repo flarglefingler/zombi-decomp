@@ -63,8 +63,8 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
     // itself, 0x6CDDC0) ends the cue's script as a return does.
     const LyN::Script::EvalResult result = eval.run(body);
     if (result.status != LyN::Script::EvalResult::kReturned && result.status != LyN::Script::EvalResult::kAborted)
-        LOG_WARN("EVE %08X track %zu cue %zu: SCR %08X %s", event.fileKey(), track, cue, result.opcode,
-                 result.reason.c_str());
+        Gear::logCoded("EVE", Gear::Severity::Warning, 9002, "$k%08X track %zu cue %zu: SCR %08X %s", event.fileKey(),
+                       track, cue, result.opcode, result.reason.c_str());
 }
 
 }  // namespace LyN::Events

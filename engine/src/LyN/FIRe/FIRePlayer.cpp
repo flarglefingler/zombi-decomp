@@ -306,7 +306,8 @@ const Font* Player::font(const std::string& face, u16 fieldFontId) {
             if (!bytes) throw Gear::LoadError("not in the archives");
             f = Font::fromResource(LyN::Resource::Resource(std::move(*bytes)));
         } catch (const std::exception& e) {
-            LOG_WARN("fire: font %08X (%s): %s", key, def->name.c_str(), e.what());
+            Gear::logCoded("FIRe", Gear::Severity::Warning, 9003, "font $k%08X (%s): %s", key, def->name.c_str(),
+                           e.what());
         }
 
         it = fonts_.emplace(key, std::move(f)).first;

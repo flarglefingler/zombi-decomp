@@ -65,7 +65,8 @@ bool SaveImplementation::write(const char* name, const u8* payload, u32 size, u3
     std::filesystem::rename(temporary, file, ec);
     if (ec) {
         std::filesystem::remove(temporary);
-        LOG_WARN("savegame: can't commit %s: %s", file.string().c_str(), ec.message().c_str());
+        Gear::logCoded("SAV", Gear::Severity::Warning, 9001, "can't commit %s: %s", file.string().c_str(),
+                       ec.message().c_str());
     }
 
     return !ec;

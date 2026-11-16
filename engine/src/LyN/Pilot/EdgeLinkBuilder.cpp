@@ -267,16 +267,18 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
 
     std::vector<Segment> source, destination;
     if (!findSegments(meshes_, ctx, desc.layer, desc.ends[0], desc.ends[1], &source)) {
-        LOG_WARN("Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) source triangles not found",
-                 (unsigned long long)desc.clientId, double(desc.ends[0].pos.x), double(desc.ends[0].pos.y),
-                 double(desc.ends[0].pos.z));
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9002,
+                       "Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) source triangles not found",
+                       (unsigned long long)desc.clientId, double(desc.ends[0].pos.x), double(desc.ends[0].pos.y),
+                       double(desc.ends[0].pos.z));
         return false;
     }
 
     if (!findSegments(meshes_, ctx, desc.layer, desc.ends[2], desc.ends[3], &destination)) {
-        LOG_WARN("Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) destination triangles not found",
-                 (unsigned long long)desc.clientId, double(desc.ends[2].pos.x), double(desc.ends[2].pos.y),
-                 double(desc.ends[2].pos.z));
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9003,
+                       "Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) destination triangles not found",
+                       (unsigned long long)desc.clientId, double(desc.ends[2].pos.x), double(desc.ends[2].pos.y),
+                       double(desc.ends[2].pos.z));
         return false;
     }
 

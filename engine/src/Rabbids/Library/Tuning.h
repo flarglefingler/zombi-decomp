@@ -31,7 +31,8 @@ private:
     template <class T>
     T get(const std::optional<T>& value, const char* name, T fallback) const {
         if (value) return *value;
-        LOG_ERROR("%s: no field %s in the reflection data", what_.c_str(), name);
+        Gear::logCoded("Rabbids", Gear::Severity::Error, 9003, "%s: no field %s in the reflection data", what_.c_str(),
+                       name);
         return fallback;
     }
 

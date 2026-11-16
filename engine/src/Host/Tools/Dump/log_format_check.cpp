@@ -4,12 +4,14 @@
 
 #include <cstdio>
 #include <cstring>
+#include <functional>
 #include <set>
 #include <string>
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
 #include "Gear/Logging/Trace.h"
+#include "Objects/group_modifier.h"
 
 // The logging layer's checks (docs/conventions.md, Diagnostics): the coded line's format, what logCoded writes to
 // stderr, the trace channels while their switches are unset, and the switch table's shape.
@@ -32,16 +34,15 @@ void expectTrue(bool condition, const char* what) {
     if (!condition) g_failures++;
 }
 
-// What logCoded writes to stderr, read back through a pipe
-std::string captured(const char* tag, Gear::Severity severity, int code, const char* fmt, unsigned key,
-                     const char* name) {
+// What a call writes to stderr, read back through a pipe
+std::string captured(const std::function<void()>& call) {
     int pipeEnds[2];
     if (pipe(pipeEnds) != 0) return "(no pipe)";
 
     std::fflush(stderr);
     const int saved = dup(2);
     dup2(pipeEnds[1], 2);
-    Gear::logCoded(tag, severity, code, fmt, key, name);
+    call();
     std::fflush(stderr);
     dup2(saved, 2);
     close(saved);
@@ -70,8 +71,26 @@ int logFormatCheck() {
     expect(Gear::codedLine("K3D", Severity::Fatal, 12, "too recent"), "[K3D]FAT0012: too recent", "a fatal line");
 
     // logCoded: printf formatting, a LyN key as $k%08X, the newline, nothing else on the line
-    expect(captured("GRP", Severity::Error, 5029, "GRP modifier $k%08X contains a hole (%s).", 0xAFD0B96Cu, "x.grp"),
+    expect(captured([] {
+               Gear::logCoded("GRP", Severity::Error, 5029, "GRP modifier $k%08X contains a hole (%s).", 0xAFD0B96Cu,
+                              "x.grp");
+           }),
            "[GRP]ERR5029: GRP modifier $kAFD0B96C contains a hole (x.grp).\n", "logCoded writes one line to stderr");
+
+    // A line of the exe's, fired where the code mirrors its condition (0x7E0FD4: a group member that is the null key)
+    expect(captured([] {
+               LyN::Objects::Group group;
+               group.members = {{0x11111111u, 0}, {0, 0}, {0x22222222u, 0}};
+               LyN::Objects::GroupModifier modifier(0xAFD0B96Cu, 0x33333333u, group);
+           }),
+           "[GRP]ERR5029: GRP modifier $kAFD0B96C contains a hole.\n",
+           "a group with a null member writes the exe's line");
+    expect(captured([] {
+               LyN::Objects::Group group;
+               group.members = {{0x11111111u, 0}};
+               LyN::Objects::GroupModifier modifier(0xAFD0B96Cu, 0x33333333u, group);
+           }),
+           "", "a group without a hole writes nothing");
 
     // The trace channels are quiet while their switch is unset (a script's environment has none of them)
     expectTrue(!Gear::traceOn(Gear::Channel::DoorSave) || Gear::switchGet("ZD_DOOR_SAVE_TRACE") != nullptr,

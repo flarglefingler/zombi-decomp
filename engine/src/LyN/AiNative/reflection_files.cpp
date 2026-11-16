@@ -34,11 +34,13 @@ ReflectionFiles::ReflectionFiles(const LyN::BigFile::Library& library, u32 reflx
             try {
                 defaults_ = std::make_unique<File>(LyN::Resource::Resource(std::move(*d)));
             } catch (const Gear::LoadError& e) {
-                LOG_WARN("reflection: %s: %s", defaultsName.c_str(), e.what());
+                Gear::logCoded("AI", Gear::Severity::Warning, 9004, "reflection: %s: %s", defaultsName.c_str(),
+                               e.what());
             }
         }
     } else {
-        LOG_WARN("reflection: no %s for %s", defaultsName.c_str(), library.nameOf(reflxKey).c_str());
+        Gear::logCoded("AI", Gear::Severity::Warning, 9005, "reflection: no %s for %s", defaultsName.c_str(),
+                       library.nameOf(reflxKey).c_str());
     }
 }
 

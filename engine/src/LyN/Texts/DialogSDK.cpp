@@ -14,7 +14,8 @@ const TextFile* DialogSdk::file(u32 key) {
         if (!bytes) throw Gear::LoadError("not in the archives");
         f = std::make_unique<TextFile>(parseTextFile(LyN::Resource::Resource(std::move(*bytes))));
     } catch (const std::exception& e) {
-        LOG_WARN("text file %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
+        Gear::logCoded("TXT", Gear::Severity::Warning, 9001, "text file $k%08X (%s): %s", key,
+                       library_.nameOf(key).c_str(), e.what());
     }
 
     return files_.emplace(key, std::move(f)).first->second.get();
@@ -28,7 +29,8 @@ const Line* DialogSdk::line(u32 key) {
         if (!bytes) throw Gear::LoadError("not in the archives");
         l = std::make_unique<Line>(parseLine(LyN::Resource::Resource(std::move(*bytes))));
     } catch (const std::exception& e) {
-        LOG_WARN("line %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
+        Gear::logCoded("TXT", Gear::Severity::Warning, 9002, "line $k%08X (%s): %s", key, library_.nameOf(key).c_str(),
+                       e.what());
     }
 
     return lines_.emplace(key, std::move(l)).first->second.get();

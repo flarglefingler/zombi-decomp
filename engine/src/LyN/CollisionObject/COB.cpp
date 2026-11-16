@@ -189,7 +189,8 @@ World buildWorld(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::S
             if (!bytes) throw Gear::LoadError("not in any archive");
             l = std::make_shared<GameMaterialList>(parseGameMaterialList(LyN::Resource::Resource(std::move(*bytes))));
         } catch (const std::exception& e) {
-            LOG_WARN("game materials %08X (%s): %s", key, lib.nameOf(key).c_str(), e.what());
+            Gear::logCoded("COB", Gear::Severity::Warning, 9001, "game materials $k%08X (%s): %s", key,
+                           lib.nameOf(key).c_str(), e.what());
         }
         lists[key] = l;
         return l;
@@ -227,8 +228,8 @@ World buildWorld(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::S
                     if (visual.type != LyN::K3D::VisualType::Mesh) throw Gear::LoadError("not a mesh");
                     g = std::make_shared<Geometry>(buildGeometry(visual.mesh));
                 } catch (const std::exception& e) {
-                    LOG_WARN("collision mesh %08X (%s): %s", inst.cob.geoKey, lib.nameOf(inst.cob.geoKey).c_str(),
-                             e.what());
+                    Gear::logCoded("COB", Gear::Severity::Warning, 9002, "collision mesh $k%08X (%s): %s",
+                                   inst.cob.geoKey, lib.nameOf(inst.cob.geoKey).c_str(), e.what());
                 }
 
                 it = geometries.emplace(inst.cob.geoKey, g).first;
@@ -241,8 +242,9 @@ World buildWorld(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::S
             transformBox(inst.matrix, inst.geometry->boundsMin, inst.geometry->boundsMax, inst.boxMin, inst.boxMax);
             world.instances.push_back(std::move(inst));
         } catch (const std::exception& e) {
-            LOG_WARN("collision object %08X (%s) of %08X (%s): %s", o.coiKey, lib.nameOf(o.coiKey).c_str(), o.objectKey,
-                     lib.nameOf(o.objectKey).c_str(), e.what());
+            Gear::logCoded("COB", Gear::Severity::Warning, 9003, "collision object $k%08X (%s) of $k%08X (%s): %s",
+                           o.coiKey, lib.nameOf(o.coiKey).c_str(), o.objectKey, lib.nameOf(o.objectKey).c_str(),
+                           e.what());
         }
     }
 

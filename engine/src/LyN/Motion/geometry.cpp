@@ -41,7 +41,8 @@ std::shared_ptr<const MeshGeometry> loadMeshGeometry(const LyN::BigFile::Library
 
         out->data = std::make_shared<const LyN::MotionLibrary::MeshData>(visual.mesh.points, indices);
     } catch (const std::exception& e) {
-        LOG_WARN("motion: mesh %08X (%s): %s", geoKey, library.nameOf(geoKey).c_str(), e.what());
+        Gear::logCoded("MOTION", Gear::Severity::Warning, 9001, "mesh $k%08X (%s): %s", geoKey,
+                       library.nameOf(geoKey).c_str(), e.what());
         out.reset();
     }
 

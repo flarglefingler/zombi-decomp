@@ -96,8 +96,8 @@ ParticleVolumeData particleVolumeData(const LyN::BigFile::Library& library, u32 
             e.hi = {pam.boundsMax[0], pam.boundsMax[1], pam.boundsMax[2]};
             emitters.push_back(e);
         } catch (const std::exception& ex) {
-            LOG_WARN("particle volume %08X: emitter %08X (%s): %s", parKey, el.pamKey,
-                     library.nameOf(el.pamKey).c_str(), ex.what());
+            Gear::logCoded("PAR", Gear::Severity::Warning, 9003, "particle volume $k%08X: emitter $k%08X (%s): %s",
+                           parKey, el.pamKey, library.nameOf(el.pamKey).c_str(), ex.what());
         }
     }
 

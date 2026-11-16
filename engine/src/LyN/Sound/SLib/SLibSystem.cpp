@@ -117,7 +117,7 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
                     auto d = r.data();
                     config_ = parseConfig(std::string(reinterpret_cast<const char*>(d.data()), d.size()));
                 } catch (const std::exception& ex) {
-                    LOG_WARN("default.cfg: %s", ex.what());
+                    Gear::logCoded("Sound", Gear::Severity::Warning, 9006, "default.cfg: %s", ex.what());
                 }
             }
 
@@ -138,7 +138,7 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
             resource.expectTag("SPO_");
             propagation_ = Propagation(Propagation::parse(resource.data()));
         } catch (const std::exception& ex) {
-            LOG_WARN("propagation config: %s", ex.what());
+            Gear::logCoded("Sound", Gear::Severity::Warning, 9007, "propagation config: %s", ex.what());
         }
     }
 
@@ -168,7 +168,8 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
             }
         }
     } catch (const std::exception& e) {
-        LOG_WARN("micro config %08X: %s; no angle insert", config_.microConfig, e.what());
+        Gear::logCoded("Sound", Gear::Severity::Warning, 9008, "micro config $k%08X: %s; no angle insert",
+                       config_.microConfig, e.what());
     }
 
     try {
@@ -176,7 +177,8 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
         if (!bytes) throw Gear::LoadError("not in any archive");
         sceneMix_ = parseSceneMix(LyN::Resource::Resource(std::move(*bytes)));
     } catch (const std::exception& e) {
-        LOG_WARN("scene mix %08X: %s; buses at 0 mB", config_.sceneMix, e.what());
+        Gear::logCoded("Sound", Gear::Severity::Warning, 9009, "scene mix $k%08X: %s; buses at 0 mB", config_.sceneMix,
+                       e.what());
     }
 
     try {
@@ -184,7 +186,8 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
         if (!bytes) throw Gear::LoadError("not in any archive");
         variables_ = parseSwitchVariables(LyN::Resource::Resource(std::move(*bytes)));
     } catch (const std::exception& e) {
-        LOG_WARN("switch variables %08X: %s; switches read 0", config_.variables, e.what());
+        Gear::logCoded("Sound", Gear::Severity::Warning, 9010, "switch variables $k%08X: %s; switches read 0",
+                       config_.variables, e.what());
     }
 
     try {
@@ -192,11 +195,13 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
         if (!bytes) throw Gear::LoadError("not in any archive");
         categories_ = parseCategories(LyN::Resource::Resource(std::move(*bytes)));
     } catch (const std::exception& e) {
-        LOG_WARN("categories %08X: %s; playing limits unavailable", config_.categories, e.what());
+        Gear::logCoded("Sound", Gear::Severity::Warning, 9011, "categories $k%08X: %s; playing limits unavailable",
+                       config_.categories, e.what());
     }
 
     if (!headers_.load(dataDir / "SoundHeaders.bin")) {
-        LOG_WARN("no SoundHeaders.bin in %s; wave headers are read from the archives", dataDir.c_str());
+        Gear::logCoded("Sound", Gear::Severity::Warning, 9012,
+                       "no SoundHeaders.bin in %s; wave headers are read from the archives", dataDir.c_str());
     }
 }
 
@@ -216,7 +221,8 @@ std::shared_ptr<const T> System::cached(std::unordered_map<u32, std::shared_ptr<
         return value;
     } catch (const std::exception& e) {
         failed_.insert(key);
-        LOG_WARN("%s %08X (%s): %s", what, key, lib_.nameOf(key).c_str(), e.what());
+        Gear::logCoded("Sound", Gear::Severity::Warning, 9013, "%s $k%08X (%s): %s", what, key,
+                       lib_.nameOf(key).c_str(), e.what());
         return nullptr;
     }
 }

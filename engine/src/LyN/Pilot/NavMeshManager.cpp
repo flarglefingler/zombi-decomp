@@ -27,7 +27,7 @@ u64 NavMeshManager::load(LyN::Resource::Reader& r) {
 
         return id;
     } catch (const Gear::LoadError& e) {
-        LOG_WARN("Pilot: %s", e.what());
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9012, "%s", e.what());
         return ~u64(0);
     }
 }
@@ -36,14 +36,16 @@ bool NavMeshManager::destroy(u64 id) {
     // 0x40B2F0 → 0x40B3E0: the slot emptied; the id keeps its index
     const u16 index = indexOf(id);
     if (index == 0xFFFF) {
-        LOG_WARN("Tried to destroy NavMesh with ID %lld, but no NavMesh with that ID exists in the manager.",
-                 (long long)id);
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9013,
+                       "Tried to destroy NavMesh with ID %lld, but no NavMesh with that ID exists in the manager.",
+                       (long long)id);
         return false;
     }
 
     if (!byIndex_[index]) {
-        LOG_WARN("Tried to destroy NavMesh with ID %lld, but NavMesh associated with this ID is already NULL.",
-                 (long long)id);
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9014,
+                       "Tried to destroy NavMesh with ID %lld, but NavMesh associated with this ID is already NULL.",
+                       (long long)id);
         return false;
     }
 

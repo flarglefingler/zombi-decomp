@@ -108,8 +108,9 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
     const EventTransport::TrackState& state = event.transport().state(track);
     if (!target) {
         if (Gear::traceOn(Gear::Channel::Eve) && !(state.flags & 4))
-            LOG_WARN("EVE %08X CINA track %zu cue %zu: target binding %u absent", event.fileKey(), track, cue,
-                     ref.objectIndex);
+            Gear::logCoded("EVE", Gear::Severity::Warning, 9001,
+                           "$k%08X CINA track %zu cue %zu: target binding %u absent", event.fileKey(), track, cue,
+                           ref.objectIndex);
         return;
     }
 

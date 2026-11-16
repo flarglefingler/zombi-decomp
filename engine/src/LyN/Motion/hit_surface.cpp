@@ -92,7 +92,8 @@ std::shared_ptr<const std::vector<u32>> loadSurfaceSounds(const LyN::BigFile::Li
             id = LyN::K3D::parseMaterial(LyN::Resource::Resource(std::move(*bytes)))
                      .soundTypeId;  // MAT_SoundTypeIdGet (+0x20)
         } catch (const std::exception& e) {
-            LOG_WARN("motion: material %08X (%s): %s", mta, library.nameOf(mta).c_str(), e.what());
+            Gear::logCoded("MOTION", Gear::Severity::Warning, 9003, "hit material $k%08X (%s): %s", mta,
+                           library.nameOf(mta).c_str(), e.what());
         }
         sounds[mta] = id;
         return id;
@@ -106,7 +107,8 @@ std::shared_ptr<const std::vector<u32>> loadSurfaceSounds(const LyN::BigFile::Li
         for (u32 mta : LyN::K3D::parseMaterialList(LyN::Resource::Resource(std::move(*bytes))))
             list->push_back(soundOf(mta));
     } catch (const std::exception& e) {
-        LOG_WARN("motion: material list %08X (%s): %s", matKey, library.nameOf(matKey).c_str(), e.what());
+        Gear::logCoded("MOTION", Gear::Severity::Warning, 9004, "hit material list $k%08X (%s): %s", matKey,
+                       library.nameOf(matKey).c_str(), e.what());
         list.reset();
     }
 

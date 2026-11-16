@@ -110,7 +110,8 @@ std::vector<u32> worldVisuals(const LyN::BigFile::Library& library, const std::v
             const LyN::World::World world = LyN::World::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
             for (u32 objectKey : world.objectKeys) visit(objectKey, 0);
         } catch (const std::exception& e) {
-            LOG_WARN("world %08X (%s): %s", worldKey, library.nameOf(worldKey).c_str(), e.what());
+            Gear::logCoded("K3D", Gear::Severity::Warning, 9010, "world $k%08X (%s): %s", worldKey,
+                           library.nameOf(worldKey).c_str(), e.what());
         }
     }
 

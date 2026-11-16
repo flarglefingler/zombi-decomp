@@ -40,8 +40,9 @@ void Modifier::apply(f32 dt) {
 
     if (!lastResult_.ok()) {
         stopped_ = true;
-        LOG_WARN("SCR %08X (%s) stopped at word %zu, opcode %08X: %s", fileKey(), lastResult_.context.c_str(),
-                 lastResult_.evaluation.nextWord, lastResult_.evaluation.opcode, lastResult_.evaluation.reason.c_str());
+        Gear::logCoded("Script", Gear::Severity::Error, 9001, "$k%08X (%s) stopped at word %zu, opcode %08X: %s",
+                       fileKey(), lastResult_.context.c_str(), lastResult_.evaluation.nextWord,
+                       lastResult_.evaluation.opcode, lastResult_.evaluation.reason.c_str());
     }
 }
 

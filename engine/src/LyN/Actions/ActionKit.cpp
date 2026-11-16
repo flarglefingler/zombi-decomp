@@ -37,7 +37,8 @@ std::shared_ptr<const Kit> Kit::load(const LyN::BigFile::Library& library, u32 a
                 t = std::make_unique<LyN::EdgeAnimation::AnimationTrackList>(
                     LyN::EdgeAnimation::AnimationTrackList::load(read(key)));
             } catch (const std::exception& e) {
-                LOG_WARN("%s: %s", library.nameOf(key).c_str(), e.what());
+                Gear::logCoded("ACT", Gear::Severity::Warning, 9001, "action kit %s: %s", library.nameOf(key).c_str(),
+                               e.what());
             }
             it = kit->trackLists_.emplace(key, std::move(t)).first;
         }
@@ -50,7 +51,8 @@ std::shared_ptr<const Kit> Kit::load(const LyN::BigFile::Library& library, u32 a
         try {
             a = std::make_unique<Action>(Action::load(read(ref.key)));
         } catch (const std::exception& e) {
-            LOG_WARN("%s: %s", library.nameOf(ref.key).c_str(), e.what());
+            Gear::logCoded("ACT", Gear::Severity::Warning, 9002, "action %s: %s", library.nameOf(ref.key).c_str(),
+                           e.what());
             continue;
         }
 

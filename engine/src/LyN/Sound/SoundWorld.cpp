@@ -46,7 +46,8 @@ SoundWorld::SoundWorld(System& system, const LyN::K3D::Scene& scene) : system_(s
                 if (!bytes) throw Gear::LoadError("not in any archive");
                 zones.push_back(LyN::Zones::parse(LyN::Resource::Resource(std::move(*bytes))));
             } catch (const std::exception& e) {
-                LOG_WARN("zone %08X (%s): %s", ref.key, lib.nameOf(ref.key).c_str(), e.what());
+                Gear::logCoded("Sound", Gear::Severity::Warning, 9001, "zone $k%08X (%s): %s", ref.key,
+                               lib.nameOf(ref.key).c_str(), e.what());
                 zones.push_back({});
             }
         }
@@ -100,8 +101,8 @@ SoundWorld::SoundWorld(System& system, const LyN::K3D::Scene& scene) : system_(s
                     fields_.push_back(std::move(f));
                 }
             } catch (const std::exception& e) {
-                LOG_WARN("sound component %08X (%s) on %s: %s", ref.key, lib.nameOf(ref.key).c_str(), objName.c_str(),
-                         e.what());
+                Gear::logCoded("Sound", Gear::Severity::Warning, 9002, "sound component $k%08X (%s) on %s: %s", ref.key,
+                               lib.nameOf(ref.key).c_str(), objName.c_str(), e.what());
             }
         }
     }
@@ -778,7 +779,14 @@ void SoundWorld::updateFields() {
     for (auto& f : fields_) {
         f->bedsMuted = sourceOnly_;
         fieldStoppedMute(system_, *f);
-        if (f->field.flags & 0x40) continue;  // "Global SNF is not enabled on WORLD" (0x7383B0): an error in the exe
+        if (f->field.flags & 0x40) {
+            // 0x737DB0 / 0x7383B0: the exe's assert, which writes the line every time the update runs (its sink is
+            // empty in retail); here once for each field
+            static std::set<const void*> reported;
+            if (reported.insert(f.get()).second)
+                Gear::logCoded("SNF", Gear::Severity::Error, 1006, "Global SNF is not enabled on WORLD !n");
+            continue;
+        }
         if (f->field.flags & 1) {
             fieldListenerUpdate(*f, listener_);
             global.push_back(f.get());

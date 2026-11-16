@@ -19,7 +19,8 @@ void Loading::request(const u32* keys, u32 count) {
 
     // [I] Another state: loaded at once, the current worlds kept until the commit
     if (!swap_) {
-        LOG_ERROR("loading: %08X: another level state can't be loaded (no swap)", state);
+        Gear::logCoded("WORld", Gear::Severity::Error, 9001,
+                       "level state $k%08X: another level state can't be loaded (no swap)", state);
         status_ = loading::kLoading;
         return;
     }
@@ -40,7 +41,7 @@ void Loading::commitAllow() {
     if (commitStep_) status_ = loading::kCommitting;
     if (!swap_(state)) {
         if (commitStep_ && commitPending_ && commitPending_()) return;
-        LOG_ERROR("loading: %08X: the swap failed", state);
+        Gear::logCoded("WORld", Gear::Severity::Error, 9002, "level state $k%08X: the swap failed", state);
         status_ = loading::kLoading;
         return;
     }

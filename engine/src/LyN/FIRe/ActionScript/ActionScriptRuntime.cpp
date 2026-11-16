@@ -233,7 +233,7 @@ void Runtime::error(const char* fmt, ...) {
     errors_++;
     if (errorsSeen_.insert(buf).second) {
         errorList_.push_back(buf);
-        LOG_WARN("fire as: %s", buf);
+        Gear::logCoded("FIRe", Gear::Severity::Warning, 9007, "ActionScript: %s", buf);
     }
 }
 

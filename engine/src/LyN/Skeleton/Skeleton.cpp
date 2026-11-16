@@ -65,7 +65,8 @@ Skeleton Skeleton::load(const LyN::Resource::Resource& resource) {
     const u32 pc = r.readU32();
     if (pc) s.edge_ = LyN::EdgeAnimation::Skeleton::parse({r.take(pc), pc});
     if (s.edge_ && s.edge_->numJoints() != count) {
-        LOG_WARN(".skn: the Edge skeleton has %u joints for %u bones; not used", s.edge_->numJoints(), count);
+        Gear::logCoded("SKL", Gear::Severity::Warning, 9001, "the Edge skeleton has %u joints for %u bones; not used",
+                       s.edge_->numJoints(), count);
         s.edge_.reset();
     }
 

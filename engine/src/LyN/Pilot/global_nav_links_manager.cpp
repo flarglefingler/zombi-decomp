@@ -10,7 +10,8 @@ bool GlobalNavLinksManager::add(std::unique_ptr<NavLink> link) {
     // 0x41C150 (both meshes present; [I] the pending map, +0x48, for a link one of whose meshes is
     // missing isn't reproduced: the links are made once the level's meshes are loaded)
     if (links_.count(link->id)) {
-        LOG_WARN("Link [0x%016llX] already registered", (unsigned long long)link->id);
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9005, "Link [0x%016llX] already registered",
+                       (unsigned long long)link->id);
         return false;
     }
 
@@ -51,7 +52,7 @@ bool GlobalNavLinksManager::removeClient(u8 layer, u64 clientId) {
     auto& clients = clients_[layer & 7];
     const auto it = clients.find(clientId);
     if (it == clients.end() || it->second.empty()) {
-        LOG_WARN("Links not found");
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9006, "Links not found");
         if (it != clients.end()) clients.erase(it);
         return false;
     }

@@ -47,7 +47,8 @@ void Modifier::instantiate(const LyN::World::Objects& world) {
         const ReflectionFiles files(world.library(), component_.reflxKey, component_.className);
         m = create(&files.instance(), files.defaults());
     } catch (const std::exception& e) {
-        LOG_WARN("%s: %s", component_.className.c_str(), e.what());
+        Gear::logCoded("AI", Gear::Severity::Warning, 9001, "class instance %s: %s", component_.className.c_str(),
+                       e.what());
     }
 
     if (!m) return;

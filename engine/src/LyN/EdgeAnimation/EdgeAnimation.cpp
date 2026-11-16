@@ -147,7 +147,7 @@ bool Animation::frameLocate(f32 time, Frame& f) const {
     f.last[1] = f.last[0] + ns[0];
     f.last[2] = f.last[1] + ns[1];
     if (f.last[2] + ns[2] > blob_.size()) {
-        LOG_WARN("edgeAnim: frame set %u is out of the animation", lo);
+        Gear::logCoded("Edge", Gear::Severity::Warning, 9001, "frame set %u is out of the animation", lo);
         return false;
     }
 

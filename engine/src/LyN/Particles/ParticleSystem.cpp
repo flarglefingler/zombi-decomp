@@ -116,7 +116,8 @@ std::shared_ptr<const EmitterDef> EmitterDefs::get(u32 pamKey, LyN::K3D::Assets&
 
         pam = d;
     } catch (const std::exception& e) {
-        LOG_WARN("emitter %08X (%s): %s", pamKey, lib.nameOf(pamKey).c_str(), e.what());
+        Gear::logCoded("PAR", Gear::Severity::Warning, 9001, "emitter $k%08X (%s): %s", pamKey,
+                       lib.nameOf(pamKey).c_str(), e.what());
     }
 
     defs_[pamKey] = pam;
@@ -286,7 +287,8 @@ ParticleWorld::ParticleWorld(const LyN::K3D::Scene& scene, LyN::K3D::Assets& ass
             prepared_.push_back(std::move(prep));
         } catch (const std::exception& e) {
             failed++;
-            LOG_WARN("particle system %08X (%s): %s", sp.parKey, lib.nameOf(sp.parKey).c_str(), e.what());
+            Gear::logCoded("PAR", Gear::Severity::Warning, 9002, "particle system $k%08X (%s): %s", sp.parKey,
+                           lib.nameOf(sp.parKey).c_str(), e.what());
         }
     }
 

@@ -153,7 +153,7 @@ std::unique_ptr<reflx::TriggerStock> triggerStockCreate(const reflx::Resource& r
         const reflx::View view = reflected.view();
         if (view.rawNode() && view.rawNode()->hash == kTriggerClass) return std::make_unique<TriggerStock>(view);
     } catch (const std::exception& e) {
-        LOG_WARN("sound trigger stock: %s", e.what());
+        Gear::logCoded("Rabbids", Gear::Severity::Warning, 9011, "sound trigger stock: %s", e.what());
     }
 
     return nullptr;
@@ -175,7 +175,7 @@ i32 eventTriggerRun(const u8* stock, u64 size, OBJ* eventOwner) {
 
         return trigger.run();
     } catch (const std::exception& e) {
-        LOG_WARN("EVE trigger stock: %s", e.what());
+        Gear::logCoded("Rabbids", Gear::Severity::Warning, 9012, "EVE trigger stock: %s", e.what());
         return -2;
     }
 }
@@ -192,7 +192,7 @@ i32 eventDialogueRun(const u8* stock, u64 size, OBJ* eventOwner, u32 lineKey, f3
 
         return trigger.runCueStock(lineKey, cueDuration);
     } catch (const std::exception& e) {
-        LOG_WARN("EVE dialogue stock: %s", e.what());
+        Gear::logCoded("Rabbids", Gear::Severity::Warning, 9013, "EVE dialogue stock: %s", e.what());
         return -2;
     }
 }

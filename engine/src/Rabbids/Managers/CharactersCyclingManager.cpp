@@ -302,8 +302,9 @@ OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i32 o
     // 0x102BD3A0: the outfit manager of the family, then the outfit by its id or by weight
     auto it = outfits_.find(familyManagerId(family));
     if (it == outfits_.end()) {
-        LOG_WARN("rabbids::CharactersCyclingManager: no outfit manager for family %d (id %d)", family,
-                 familyManagerId(family));
+        Gear::logCoded("Rabbids", Gear::Severity::Warning, 9005,
+                       "rabbids::CharactersCyclingManager: no outfit manager for family %d (id %d)", family,
+                       familyManagerId(family));
         return nullptr;
     }
 

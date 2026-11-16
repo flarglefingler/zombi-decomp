@@ -198,7 +198,7 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_FIRE_TRACE` | number | FIRe's ActionScript trace: 1 the traces, 2 also every call |
 | `ZD_FIRE_LOCALIZE_TRACE` | set | FIRe's Localizer.getText calls |
 | `ZD_LOG_UNLOADED` | set | each object a lookup by key does not find because no world of the level state loads it, once |
-| `ZD_SND_LOG` | set | every sound the level's emitters, areas and event tracks start |
+| `ZD_SND_LOG` | set | every sound the level's emitters, areas and event tracks start, and the SPY lines of the script sound natives |
 | `ZD_PROP_TRACE` | set | the sound propagation's rays and perceived points |
 | `ZD_CCD_TRACE` | set | the CCD pass's constraints and queries that reach half the hit limit |
 | `ZD_ZONE_TRACE` | text | the zone queries of the zones whose name has the text (1 or all: every zone) |

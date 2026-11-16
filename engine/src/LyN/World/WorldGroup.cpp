@@ -52,7 +52,8 @@ std::vector<u32> flatten(const LyN::BigFile::Library& lib, u32 groupKey, bool sk
         if (skipKits && (name.rfind("MAP_kit", 0) == 0 || name.find("_kit_ZombiePuppet") != std::string::npos)) return;
         auto bytes = lib.read(key);
         if (!bytes) {
-            LOG_WARN("world group %08X (%s): not in any archive", key, name.c_str());
+            Gear::logCoded("WORld", Gear::Severity::Error, 9003, "world group $k%08X (%s): not in any archive", key,
+                           name.c_str());
             return;
         }
 
@@ -96,7 +97,8 @@ std::vector<u32> zombieKitWorlds(const LyN::BigFile::Library& lib, u32 groupKey)
                 }
             }
         } catch (const std::exception& e) {
-            LOG_WARN("world group %08X (%s): %s", key, lib.nameOf(key).c_str(), e.what());
+            Gear::logCoded("WORld", Gear::Severity::Warning, 9007, "world group $k%08X (%s): %s", key,
+                           lib.nameOf(key).c_str(), e.what());
         }
     };
 
@@ -124,7 +126,8 @@ const std::vector<KitGroup>& kitGroups(const LyN::BigFile::Library& lib) {
                 if (o.component(LyN::Objects::kComponentGroup)) out.push_back({worldKey, key});
             }
         } catch (const std::exception& e) {
-            LOG_WARN("kit world %08X (%s): %s", worldKey, lib.nameOf(worldKey).c_str(), e.what());
+            Gear::logCoded("WORld", Gear::Severity::Warning, 9008, "kit world $k%08X (%s): %s", worldKey,
+                           lib.nameOf(worldKey).c_str(), e.what());
         }
     }
 
@@ -175,11 +178,13 @@ const std::vector<u32>& worldObjects(const LyN::BigFile::Library& lib, u32 world
                                 for (const LyN::Tables::Group::Object& m : LyN::Tables::parseGroup(*gr).objects)
                                     queue.push_back(m.key);
             } catch (const std::exception& e) {
-                LOG_WARN("object %08X (%s): %s", key, lib.nameOf(key).c_str(), e.what());
+                Gear::logCoded("WORld", Gear::Severity::Warning, 9002, "object $k%08X (%s): %s", key,
+                               lib.nameOf(key).c_str(), e.what());
             }
         }
     } catch (const std::exception& e) {
-        LOG_WARN("world %08X (%s): %s", worldKey, lib.nameOf(worldKey).c_str(), e.what());
+        Gear::logCoded("WORld", Gear::Severity::Warning, 9003, "world $k%08X (%s): %s", worldKey,
+                       lib.nameOf(worldKey).c_str(), e.what());
     }
 
     return out;

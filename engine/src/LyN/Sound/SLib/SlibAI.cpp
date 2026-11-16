@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "Gear/Logging/Log.h"
+#include "Gear/Logging/Trace.h"
 #include "Objects/GameObject.h"
 #include "Objects/modifier.h"
 #include "Sound/SLib/modifier_owner.h"
@@ -10,6 +12,12 @@
 namespace LyN::Sound {
 
 namespace {
+// The exe's "SPY:" lines of the script sound natives (the PC build's slib::ai wrappers call a sink that is empty in
+// retail, FUN_00403CA0): written here under ZD_SND_LOG, the one switch of the sound trace ([I]). A native whose line
+// isn't written has no counterpart in this interface (SND_InstanceInsertActivate 1536, SightSet 1540, BankingSet 1541,
+// HorizonSet 1542, the seek time 1554: the natives are not implemented, OT-1228).
+bool spy() { return Gear::traceOn(Gear::Channel::Sound); }
+
 // A kit is its instances' switch owner (SLib's instance +0x14C)
 Owner ownerOf(MDF* kit) { return modifierOwner(LyN::Objects::Modifier::from(kit)); }
 }  // namespace
@@ -38,12 +46,16 @@ i32 SlibAi::play(const SLibSound* sound, u32 flags, MDF* owner) {
     }
 
     const System::InstanceId id = system_->play(item->key, item->type, params);
+    if (id && spy()) Gear::logCoded("Sound", Gear::Severity::Msg, 1532, "SPY:\tSCR SND_Play.");  // 0xC330A7
     if (id) started_.push_back(id);
     return i32(id);
 }
 
 void SlibAi::instanceParamSet(i32 instance, u32 id, f32 value) {
-    // 0xC32B90
+    // 0xC32B90: the ids 0x6E to 0x7D are the instance's own parameters, the line is written before the set (0xC32BC5)
+    if (system_ && id - 0x6Eu < 0x10u && spy())
+        Gear::logCoded("Sound", Gear::Severity::Msg, 1537, "SPY:\tSCR SND_InstanceParamSet idx=%d val=%.3f.",
+                       int(id) - 0x6E, double(value));
     if (system_) system_->setParam(System::InstanceId(instance), id, value);
 }
 
@@ -53,6 +65,8 @@ void SlibAi::instanceOwnerSet(i32 instance, OBJ* object, i32 position, i32 orien
     // (update); the orientation and the mode aren't mirrored.
     if (!system_ || !object || !instance || !position) return;
     if (LyN::Objects::GameObject::from(object)->destroyed) return;  // (+0x18 & 2: the exe reports it, 0xE)
+    // 0xC32B3F: the exe passes a literal 0 for the key
+    if (spy()) Gear::logCoded("Sound", Gear::Severity::Msg, 1538, "SPY:\tSCR SND_InstanceOwnerSet $k%08X.", 0u);
     system_->trackObject(System::InstanceId(instance), LyN::Objects::GameObject::from(object));
     system_->followObject(System::InstanceId(instance), LyN::Objects::GameObject::from(object),
                           LyN::Objects::GameObject::from(object)->ref(), u32(mode),
@@ -69,12 +83,14 @@ f32 SlibAi::soundDurationGet(const SLibSound* sound) {
 }
 
 void SlibAi::instancePause(i32 instance) {
-    // 0xC32950: the instance (0x5C4C70) flagged 0x800 (0x5D5470)
+    // 0xC32950: the instance (0x5C4C70) flagged 0x800 (0x5D5470); the line is written whatever the instance (0xC3295E)
+    if (spy()) Gear::logCoded("Sound", Gear::Severity::Msg, 1555, "SPY:\tSCR SND_InstancePause.");
     if (system_) system_->pause(System::InstanceId(instance));
 }
 
 void SlibAi::instanceResume(i32 instance) {
-    // 0xC32A10: the flag cleared (0x5D5930)
+    // 0xC32A10: the flag cleared (0x5D5930); the line is written whatever the instance (0xC32A1E)
+    if (spy()) Gear::logCoded("Sound", Gear::Severity::Msg, 1556, "SPY:\tSCR SND_InstanceResume.");
     if (system_) system_->resume(System::InstanceId(instance));
 }
 
@@ -89,6 +105,9 @@ void SlibAi::instancePosSet(i32 instance, const Gear::Vec3* position) {
     // 0xC32C10: the instance's position (its vt+0x1C), which ends its following of an object (0x5D58A0 clears the
     // position object, 0x5C8370 the keyed probe)
     if (!system_ || !position) return;
+    if (spy())  // 0xC32C54
+        Gear::logCoded("Sound", Gear::Severity::Msg, 1539, "SPY:\tSCR SND_InstancePosSet (%.3f:%.3f:%.3f).",
+                       double(position->x), double(position->y), double(position->z));
     following_.erase(std::remove_if(following_.begin(), following_.end(),
                                     [&](const Following& f) { return f.instance == System::InstanceId(instance); }),
                      following_.end());
@@ -160,6 +179,8 @@ void SlibAi::stop(const SLibSound* sound, OBJ* owner) {
 i64 SlibAi::state(i32 instance) const { return system_ && system_->playing(System::InstanceId(instance)) ? 1 : 0; }
 
 void SlibAi::stop(i32 instance) {
+    // 0xC32D60: the line is written whatever the instance (0xC32D6E), then the instance flagged 2 (0x5D5560)
+    if (spy()) Gear::logCoded("Sound", Gear::Severity::Msg, 1535, "SPY:\tSCR SND_InstanceStop.");
     if (system_) system_->stop(System::InstanceId(instance));
 }
 

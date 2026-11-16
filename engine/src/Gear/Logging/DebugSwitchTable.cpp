@@ -178,7 +178,7 @@ const std::vector<DebugSwitch>& debugSwitches() {
         {"ZD_FIRE_TRACE", "number", "trace", "FIRe's ActionScript trace: 1 the traces, 2 also every call"},
         {"ZD_FIRE_LOCALIZE_TRACE", "set", "trace", "FIRe's Localizer.getText calls"},
         {"ZD_LOG_UNLOADED", "set", "trace", "each object a lookup by key does not find because no world of the level state loads it, once"},
-        {"ZD_SND_LOG", "set", "trace", "every sound the level's emitters, areas and event tracks start"},
+        {"ZD_SND_LOG", "set", "trace", "every sound the level's emitters, areas and event tracks start, and the SPY lines of the script sound natives"},
         {"ZD_PROP_TRACE", "set", "trace", "the sound propagation's rays and perceived points"},
         {"ZD_CCD_TRACE", "set", "trace", "the CCD pass's constraints and queries that reach half the hit limit"},
         {"ZD_ZONE_TRACE", "text", "trace", "the zone queries of the zones whose name has the text (1 or all: every zone)"},

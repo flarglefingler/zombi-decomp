@@ -217,7 +217,9 @@ void Pathfinder::linkFrames(const std::vector<Portal>& portals) const {
         const Vec4 proj = upB - n * dot(upB, n);
         const f32 angle = f32(std::acos(double(dot(upA, proj))));
 
-        if (!(0.08726646f > angle)) LOG_WARN("Pilot: a segment link's hinge frame (0x41B160) isn't transcribed");
+        if (!(0.08726646f > angle))
+            Gear::logCoded("Pilot", Gear::Severity::Warning, 9018,
+                           "a segment link's hinge frame (0x41B160) isn't transcribed");
     }
 }
 
@@ -281,7 +283,8 @@ void Pathfinder::linkExit(const PathResult& result, u32 i, std::vector<PathPoint
     const u32 from = result.corridor[i - 1].tri;
     const NavLink* l = meshes_.linkFind(result.corridor[i].link);  // vt+0x98
     if (!l) {
-        LOG_WARN("Navlink [0x%016llX] not found", (unsigned long long)result.corridor[i].link);
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9004, "Navlink [0x%016llX] not found",
+                       (unsigned long long)result.corridor[i].link);
         return;
     }
 

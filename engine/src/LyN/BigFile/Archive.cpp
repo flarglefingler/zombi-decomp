@@ -161,7 +161,7 @@ Library::Library(const std::filesystem::path& dataDir) {
         try {
             archives_.push_back(std::make_unique<Archive>(p));
         } catch (const Gear::LoadError& e) {
-            LOG_WARN("skipping archive: %s", e.what());
+            Gear::logCoded("BIGfile", Gear::Severity::Warning, 9001, "skipping archive: %s", e.what());
         }
     }
 

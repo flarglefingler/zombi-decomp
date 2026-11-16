@@ -57,7 +57,7 @@ struct Context {
 void warnOnce(const char* what, u32 value) {
     static std::unordered_set<u64> seen;
     if (seen.insert(u64(reinterpret_cast<uintptr_t>(what)) << 32 | value).second)
-        LOG_WARN("fire: %s %#x not drawn", what, value);
+        Gear::logCoded("FIRe", Gear::Severity::Warning, 9002, "%s %#x not drawn", what, value);
 }
 
 // The draw's colour constants from the colour and the colour transform (FIRe's state flush

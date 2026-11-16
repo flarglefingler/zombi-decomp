@@ -385,7 +385,7 @@ void SaveManager::jobsUpdate() {
                 machine_.dispatch(job.result == 0 ? 8 : 9);
             } catch (const Gear::LoadError& error) {
                 // Malformed reflection is a failed read on the native host.
-                LOG_WARN("save: %s", error.what());
+                Gear::logCoded("Rabbids", Gear::Severity::Warning, 9004, "save: %s", error.what());
                 if (currentJob_) {
                     currentJob_->result = 2;
                     machine_.dispatch(9);

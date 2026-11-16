@@ -1,5 +1,6 @@
 #include "Objects/group_modifier.h"
 
+#include "Gear/Logging/Log.h"
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
 
@@ -7,6 +8,12 @@ namespace LyN::Objects {
 
 GroupModifier::GroupModifier(u32 fileKey, u32 objectKey, Group group)
     : Modifier(4, fileKey, objectKey), group_(std::move(group)) {
+    // 0x7E0D40 (the loader), at 0x7E0FD4: a member reference whose key is the null key is a hole; the exe writes the
+    // line and goes on with the next member
+    for (const Group::Member& member : group_.members)
+        if (member.key == 0)
+            Gear::logCoded("GRP", Gear::Severity::Error, 5029, "GRP modifier $k%08X contains a hole.", fileKey);
+
     // 0x63EBC0 derives the runtime flags from the modifier's initial bits.
     appliedSet((group_.flags & 1) != 0);
     renderedSet((group_.flags & 4) != 0);

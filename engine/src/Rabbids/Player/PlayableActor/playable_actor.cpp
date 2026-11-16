@@ -32,7 +32,8 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     // The gamecode falls back to index 0's curves when the type's are null; with index 0 itself
     // there is nothing to fall back to.
     const reflx::View mv = actor.element("m_MoveTweaks", 0);
-    if (!mv.valid()) LOG_ERROR("rabbids::PlayableActor: no m_MoveTweaks[0]");
+    if (!mv.valid())
+        Gear::logCoded("Rabbids", Gear::Severity::Error, 9004, "rabbids::PlayableActor: no m_MoveTweaks[0]");
     Tuning m(mv, "m_MoveTweaks[0]");
     tweak_.frictionCoefInAir = m.f("frictionCoef_InAir");
     tweak_.frictionCoefStoppingOnGround = m.f("frictionCoef_StoppingOnGround");
@@ -51,7 +52,8 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
 
     // 0x100EFA70: Xbox controller type 1 uses tweak index 0, with the IS_ fields when aiming.
     const reflx::View rv = actor.element("m_RotationTweaks", 0);
-    if (!rv.valid()) LOG_ERROR("rabbids::PlayableActor: no m_RotationTweaks[0]");
+    if (!rv.valid())
+        Gear::logCoded("Rabbids", Gear::Severity::Error, 9005, "rabbids::PlayableActor: no m_RotationTweaks[0]");
     Tuning rot(rv, "m_RotationTweaks[0]");
     rotationTweak_.runningCoef = rot.f("rotationRunningCoef");
     const char* prefix[2] = {"", "IS_"};
@@ -153,7 +155,8 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     // The view tweaks (rabbids::ViewTweakData, 0x48 bytes, registration 0x100EB1E0): index 0's
     // ladder curves (the other profiles fall back to it, 0x100F4220 / 0x100F42D0)
     const reflx::View vt = actor.element("m_ViewTweaks", 0);
-    if (!vt.valid()) LOG_ERROR("rabbids::PlayableActor: no m_ViewTweaks[0]");
+    if (!vt.valid())
+        Gear::logCoded("Rabbids", Gear::Severity::Error, 9006, "rabbids::PlayableActor: no m_ViewTweaks[0]");
     Tuning v(vt, "m_ViewTweaks[0]");
     viewCalibration_ = curveGet(v.key("CalibrationCurve"));
     aimingHelperSnapSpeed_ = curveGet(v.key("aimingHelperSnapSpeed"));
@@ -173,7 +176,9 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     blendCoef_[1] = t.f("m_flashLight_BlendCoef_Third");
     auto curves = [&](const char* name, MathCurve** out, size_t count) {
         const size_t n = actor.arraySize(name);
-        if (n != count) LOG_WARN("rabbids::PlayableActor: %s has %zu curves, expected %zu", name, n, count);
+        if (n != count)
+            Gear::logCoded("Rabbids", Gear::Severity::Warning, 9006,
+                           "rabbids::PlayableActor: %s has %zu curves, expected %zu", name, n, count);
         for (size_t i = 0; i < count && i < n; i++)
             if (auto key = actor.keyElement(name, i)) out[i] = curveGet(*key);
     };

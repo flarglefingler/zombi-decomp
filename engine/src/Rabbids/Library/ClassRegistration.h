@@ -16,7 +16,7 @@ ai::Model* createInstance(const reflx::Resource* instance, const reflx::Resource
         const reflx::Reflected values(*instance, defaults);
         return new T(values.view());
     } catch (const std::exception& e) {
-        LOG_ERROR("%s: %s", T::kClassName, e.what());
+        Gear::logCoded("Rabbids", Gear::Severity::Error, 9002, "%s: %s", T::kClassName, e.what());
         return nullptr;
     }
 }

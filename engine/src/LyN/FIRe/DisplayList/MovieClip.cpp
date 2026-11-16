@@ -45,7 +45,7 @@ std::unique_ptr<DisplayObject> MovieClip::instantiate(u16 id) const {
     if (const SpriteDef* s = m.sprite(id)) return std::make_unique<MovieClip>(m, id, *s, host_);
     if (const EditTextDef* e = m.editText(id)) return std::make_unique<TextField>(m, id, *e);
     if (const MorphShape* s = m.morphShape(id)) return std::make_unique<MorphShapeObject>(m, id, *s);
-    LOG_WARN("fire: character %u can't be placed", id);
+    Gear::logCoded("FIRe", Gear::Severity::Warning, 9008, "character %u can't be placed", id);
 
     return nullptr;
 }

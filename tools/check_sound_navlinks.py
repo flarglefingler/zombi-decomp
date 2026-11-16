@@ -72,7 +72,7 @@ def main():
         total_made += len(made)
         print("%s (%s): %d segment links made, %d refused" % (state, name, len(made), len(failed)))
         for f in failed:
-            print("  " + re.sub(r"^warning: ", "", f))
+            print("  " + (f.split(": ", 1)[1] if f.startswith(("warning: ", "[")) else f))  # (the coded line's prefix, [Pilot]WAR9002: )
         for cid in sorted(made):
             m = made[cid]
             n = len(m["sides"][0])
