@@ -7,6 +7,7 @@
 #include "Objects/ObjectNatives.h"
 #include "Script/modifier.h"
 #include "World/Objects.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Script {
 
@@ -30,8 +31,9 @@ LyN::Objects::GameObject* Environment::object(u32 keyOrToken) {
     // gamecode's raw-stock methods resolve the same words (wor::Objects::scrObject).
     const bool loaded = world_.loadedObject(keyOrToken) != nullptr;
     LyN::Objects::GameObject* result = world_.scrObject(keyOrToken);
-    if (result && !loaded && result->key() == keyOrToken && Gear::debugTraces().scr)
-        LOG_INFO("SCR take-in %08X %s", keyOrToken, world_.library().nameOf(keyOrToken).c_str());
+    if (result && !loaded && result->key() == keyOrToken && Gear::traceOn(Gear::Channel::Scr))
+        Gear::trace(Gear::Channel::Scr, "SCR take-in %08X %s\n", keyOrToken,
+                    world_.library().nameOf(keyOrToken).c_str());
 
     return result;
 }

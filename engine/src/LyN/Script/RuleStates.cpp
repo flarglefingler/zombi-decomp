@@ -4,6 +4,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "Script/Program.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Script {
 
@@ -63,20 +64,20 @@ RuleStates::State* RuleStates::find(std::string_view name) {
 void RuleStates::pause(std::string_view name) {
     // 0x66E900 sets paused and clears active only on the first pause transition.
     State* state = find(name);
-    if (Gear::debugTraces().scr)
-        LOG_INFO("SCR rule %s pause %.*s found %d flags %X",
-                 current_ < entries_.size() ? entries_[current_].rule->name.c_str() : "<track>", int(name.size()),
-                 name.data(), state != nullptr, state ? state->flags : 0);
+    if (Gear::traceOn(Gear::Channel::Scr))
+        Gear::trace(Gear::Channel::Scr, "SCR rule %s pause %.*s found %d flags %X\n",
+                    current_ < entries_.size() ? entries_[current_].rule->name.c_str() : "<track>", int(name.size()),
+                    name.data(), state != nullptr, state ? state->flags : 0);
     if (state && !(state->flags & 2u)) state->flags = (state->flags | 2u) & ~1u;
 }
 
 void RuleStates::unpause(std::string_view name) {
     // 0x66EAF0 clears paused but leaves the other runtime bits intact.
     State* state = find(name);
-    if (Gear::debugTraces().scr)
-        LOG_INFO("SCR rule %s unpause %.*s found %d flags %X",
-                 current_ < entries_.size() ? entries_[current_].rule->name.c_str() : "<track>", int(name.size()),
-                 name.data(), state != nullptr, state ? state->flags : 0);
+    if (Gear::traceOn(Gear::Channel::Scr))
+        Gear::trace(Gear::Channel::Scr, "SCR rule %s unpause %.*s found %d flags %X\n",
+                    current_ < entries_.size() ? entries_[current_].rule->name.c_str() : "<track>", int(name.size()),
+                    name.data(), state != nullptr, state ? state->flags : 0);
     if (state && (state->flags & 2u)) state->flags &= ~2u;
 }
 

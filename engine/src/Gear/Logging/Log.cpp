@@ -4,25 +4,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
-#include "Gear/Logging/DebugSwitches.h"
 
 namespace Gear {
-
-const DebugTraces& debugTraces() {
-    static const DebugTraces traces = [] {
-        DebugTraces t;
-        t.scr = Gear::switchGet("ZD_SCR_TRACE") != nullptr;
-        if (const char* rule = Gear::switchGet("ZD_SCR_TRACE_RULE")) t.scrRule = rule;
-        t.eve = Gear::switchGet("ZD_EVE_TRACE") != nullptr;
-        t.bink = Gear::switchGet("ZD_BINK_INFO") != nullptr;
-        t.fireLocalize = Gear::switchGet("ZD_FIRE_LOCALIZE_TRACE") != nullptr;
-        t.unloaded = Gear::switchGet("ZD_LOG_UNLOADED") != nullptr;
-
-        return t;
-    }();
-
-    return traces;
-}
 
 std::string format(const char* fmt, ...) {
     va_list args;

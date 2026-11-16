@@ -194,7 +194,6 @@ const std::vector<DebugSwitch>& debugSwitches() {
         {"ZD_LOOT_TRACE", "on", "trace", "the looting's frames and waits, with the wall time"},
         {"ZD_NAN_TRACE", "set", "trace", "the writers of positions and matrices report a non-finite value with the call stack"},
         {"ZD_NAN_TRAP", "set", "trace", "with ZD_NAN_TRACE: aborts there, for a debugger"},
-        {"ZD_DBGMB", "set", "trace", "the actions' magic box position every frame of a root motion (a debug leftover)"},
     };
     return table;
 }

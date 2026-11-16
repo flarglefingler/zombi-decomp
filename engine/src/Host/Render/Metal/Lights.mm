@@ -624,9 +624,7 @@ void Renderer::Impl::setLights(const LyN::K3D::Scene& scene, LyN::K3D::Assets& a
         }
 
         if (l.type != LyN::K3D::LightType::Omni && l.type != LyN::K3D::LightType::Spot) {
-            skipped++;  // box lights aren't drawn yet
-            LOG_INFO("renderer: light %s (type %u) not drawn yet", assets.library().nameOf(sl.objectKey).c_str(),
-                     unsigned(l.type));
+            skipped++;  // box lights aren't drawn yet (OT-0519, OT-0525)
             continue;
         }
 

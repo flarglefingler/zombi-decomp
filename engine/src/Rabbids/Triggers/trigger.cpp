@@ -7,7 +7,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 #include "Gear/Logging/Log.h"
-#include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace ai {
 
@@ -51,21 +51,22 @@ void Trigger::bind(MDF* owner) {
 
     // 0x102FE760: with the modifier, the class registrator's method (vt+0x48(class, m_operationId))
     if (modifier_) method_ = g_reflx_ClassRegistratorInterface->methodGet(classId_, operation_);
-    static const bool traceUnbound = Gear::switchGet("ZD_TRIGGER_TRACE_UNBOUND") != nullptr;
+    const bool traceUnbound = Gear::traceOn(Gear::Channel::TriggerUnbound);
     if (traceUnbound && !method_ && operation_)
-        std::fprintf(stderr, "trigger unbound at bind: operation %08X class %08X object %08X (%s)\n", operation_,
-                     classId_, objectKey_, modifier_ ? "no such method" : "no such instance");
+        Gear::trace(Gear::Channel::TriggerUnbound,
+                    "trigger unbound at bind: operation %08X class %08X object %08X (%s)\n", operation_, classId_,
+                    objectKey_, modifier_ ? "no such method" : "no such instance");
 }
 
 i32 Trigger::run() const {
     // 0x102FE8D0
     if (!method_) {
         // Tools: ZD_TRIGGER_TRACE_UNBOUND prints each unbound trigger once (its operation hash and object)
-        static const bool traceUnbound = Gear::switchGet("ZD_TRIGGER_TRACE_UNBOUND") != nullptr;
+        const bool traceUnbound = Gear::traceOn(Gear::Channel::TriggerUnbound);
         if (traceUnbound && traceLast_ != -2) {
             traceLast_ = -2;
-            std::fprintf(stderr, "trigger unbound operation %08X class %08X object %08X\n", operation_, classId_,
-                         objectKey_);
+            Gear::trace(Gear::Channel::TriggerUnbound, "trigger unbound operation %08X class %08X object %08X\n",
+                        operation_, classId_, objectKey_);
         }
 
         return -2;
@@ -95,12 +96,12 @@ i32 Trigger::run() const {
 void Trigger::trace(i32 result) const {
     // Tools: ZD_TRIGGER_TRACE=<text> prints, to stderr, each result a trigger of a method whose name
     // contains <text> returns when it differs from its last one: "trigger <name> object <key> t=<clock> -> r"
-    static const char* filter = Gear::switchGet("ZD_TRIGGER_TRACE");
+    const char* filter = Gear::traceText(Gear::Channel::Trigger);
     if (!filter || result == traceLast_) return;
     traceLast_ = result;
     if (!std::strstr(method_->name, filter)) return;
-    std::fprintf(stderr, "trigger %s object %08X t=%.3f -> %d\n", method_->name, objectKey_,
-                 f64(Rabbids::g_AIFunctionTable->TIME_Get()), result);
+    Gear::trace(Gear::Channel::Trigger, "trigger %s object %08X t=%.3f -> %d\n", method_->name, objectKey_,
+                f64(Rabbids::g_AIFunctionTable->TIME_Get()), result);
 }
 
 i32 Trigger::runCueStock(u32 lineKey, f32 cueDuration) const {

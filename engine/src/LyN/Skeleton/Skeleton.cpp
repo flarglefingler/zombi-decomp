@@ -50,7 +50,7 @@ Skeleton Skeleton::load(const LyN::Resource::Resource& resource) {
 
     // u32 b_HasMorph (0x636950): morph targets follow when set, and they aren't read
     if (r.readU32()) {
-        LOG_WARN(".skn: morph targets aren't read; no Edge skeleton");
+        // Not read: no Edge skeleton (OT-1229)
         return s;
     }
 

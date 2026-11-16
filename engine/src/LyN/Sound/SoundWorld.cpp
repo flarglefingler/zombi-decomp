@@ -18,7 +18,7 @@
 #include "Sound/Snk/kit_localizer.h"
 #include "Sound/Snk/kit_modifier.h"
 #include "Zones/ZoneModifier.h"
-#include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Sound {
 
@@ -149,8 +149,9 @@ void SoundWorld::kitApplyChanged(KitModifier& modifier, bool applies, bool flag)
 }
 
 void SoundWorld::kitApplyChanged(Emitter& e, bool applies, bool flag) {
-    if (Gear::switchGet("ZD_SND_LOG"))
-        LOG_INFO("sound: %s %s (flag %d)", e.name.c_str(), applies ? "applies" : "unapplies", flag ? 1 : 0);
+    if (Gear::traceOn(Gear::Channel::Sound))
+        Gear::trace(Gear::Channel::Sound, "sound: %s %s (flag %d)\n", e.name.c_str(), applies ? "applies" : "unapplies",
+                    flag ? 1 : 0);
     if (applies) {
         // 0x75EFC0: the control and ordinary activation bits of the kit player.
         if (flag) e.signals |= 1;
@@ -211,8 +212,9 @@ void SoundWorld::kitApply(KitModifier& modifier, f32 dt) {
     if (sceneKit(object) && sceneKit(object->key(), modifier.fileKey())) return;
     if (!modifier.player()) {
         modifier.playerSet(kitPlayerMake(modifier));
-        if (Gear::switchGet("ZD_SND_LOG"))
-            LOG_INFO("sound: %s's kit steps (mode %u)", modifier.player()->name.c_str(), modifier.kit().mode());
+        if (Gear::traceOn(Gear::Channel::Sound))
+            Gear::trace(Gear::Channel::Sound, "sound: %s's kit steps (mode %u)\n", modifier.player()->name.c_str(),
+                        modifier.kit().mode());
     }
 
     KitPlayer& e = *modifier.player();
@@ -617,11 +619,11 @@ void SoundWorld::playKit(Emitter& e) {
             if (placed) localizerApply(e, id);
             if (e.kit.localizerMode == 1) zoneOffsetApply(e, id);
             e.instances.push_back(id);
-            if (Gear::switchGet("ZD_SND_LOG"))
-                LOG_INFO("sound: %s plays %s", e.name.c_str(), system_.describe(id).c_str());
-        } else if (Gear::switchGet("ZD_SND_LOG")) {
-            LOG_INFO("sound: %s plays nothing (%s, type %u)", e.name.c_str(), system_.library().nameOf(key).c_str(),
-                     type);
+            if (Gear::traceOn(Gear::Channel::Sound))
+                Gear::trace(Gear::Channel::Sound, "sound: %s plays %s\n", e.name.c_str(), system_.describe(id).c_str());
+        } else if (Gear::traceOn(Gear::Channel::Sound)) {
+            Gear::trace(Gear::Channel::Sound, "sound: %s plays nothing (%s, type %u)\n", e.name.c_str(),
+                        system_.library().nameOf(key).c_str(), type);
         }
     };
 

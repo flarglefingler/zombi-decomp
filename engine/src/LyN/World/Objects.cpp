@@ -47,6 +47,7 @@
 #include "Particles/ParticleSystem.h"
 #include "Zones/ZoneModifier.h"
 #include "Tables/TableModifier.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::World {
 
@@ -851,9 +852,10 @@ bool Objects::loaderHolds(u32 key) const {
     if (loaded_.empty() || loaded_.count(key) || loadedKits_.count(key)) return true;
     for (const auto& o : objects_)
         if (o && o->key() == key && !o->duplicated && !o->destroyed) return true;
-    if (Gear::debugTraces().unloaded && unloadedLogged_.insert(key).second)
-        LOG_INFO("object %08X (%s): no world of the level state loads it, the lookup finds none", key,
-                 library_.nameOf(key).c_str());
+    if (Gear::traceOn(Gear::Channel::Unloaded) && unloadedLogged_.insert(key).second)
+        Gear::trace(Gear::Channel::Unloaded,
+                    "object %08X (%s): no world of the level state loads it, the lookup finds none\n", key,
+                    library_.nameOf(key).c_str());
 
     return false;
 }

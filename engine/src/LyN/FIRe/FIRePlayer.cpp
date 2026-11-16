@@ -20,6 +20,7 @@
 #include "FIRe/DisplayList/TextField.h"
 #include "Resource/ResourceContainer.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::FIRe {
 
@@ -64,10 +65,11 @@ struct Player::Host : ActionScript::Host {
 
     const TextLayout& layout(const TextField& field) override { return player.layout(field); }
     ActionScript::Value localize(ActionScript::Runtime& rt, ActionScript::Args args) override {
-        if (Gear::debugTraces().fireLocalize) {
-            std::fprintf(stderr, "FIRe Localizer.getText");
-            for (const ActionScript::Value& a : args) std::fprintf(stderr, " |%s", rt.toString(a).c_str());
-            std::fprintf(stderr, "\n");
+        if (Gear::traceOn(Gear::Channel::FireLocalize)) {
+            Gear::trace(Gear::Channel::FireLocalize, "FIRe Localizer.getText");
+            for (const ActionScript::Value& a : args)
+                Gear::trace(Gear::Channel::FireLocalize, " |%s", rt.toString(a).c_str());
+            Gear::trace(Gear::Channel::FireLocalize, "\n");
         }
 
         if (!player.localize_) return ActionScript::Value();

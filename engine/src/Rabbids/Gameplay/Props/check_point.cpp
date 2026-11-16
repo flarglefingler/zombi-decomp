@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/level_manager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Rabbids {
 
@@ -37,10 +37,11 @@ void CheckPoint::update(f32) {
             level->spawnSet(0, object);
 
             // Tools: ZD_CHECKPOINT_TRACE prints each checkpoint taken ("checkpoint t=<clock> at x,y,z")
-            static const bool trace = Gear::switchGet("ZD_CHECKPOINT_TRACE") != nullptr;
+            const bool trace = Gear::traceOn(Gear::Channel::Checkpoint);
             if (trace) {
                 const Gear::Vec3 at = object->posGet();
-                std::fprintf(stderr, "checkpoint t=%.3f at %.3f,%.3f,%.3f\n", f64(ai.TIME_Get()), at.x, at.y, at.z);
+                Gear::trace(Gear::Channel::Checkpoint, "checkpoint t=%.3f at %.3f,%.3f,%.3f\n", f64(ai.TIME_Get()),
+                            at.x, at.y, at.z);
             }
 
             return;

@@ -18,12 +18,6 @@ f32 wrap(f32 r) {
     return r - whole;
 }
 
-void warnMode(i32 mode) {
-    static bool warned = false;
-    if (!warned) LOG_WARN("ACT: mix mode %d (by the lead, 0x77F600) isn't implemented", mode);
-    warned = true;
-}
-
 }  // namespace
 
 void NodeMix::childAdd(Node* child) {
@@ -97,7 +91,7 @@ f32 NodeMix::totalPlayTime() {
                 cachedTotal = cachedTotal + (t < 0.0f ? 0.0f : (weights[i] / timed) * t);
             }
         } else {
-            if (mode == 1) warnMode(mode);
+            // Mode 1 (by the lead, 0x77F600) isn't implemented (OT-0581)
             cachedTotal = -1.0f;
         }
     }
@@ -133,7 +127,7 @@ f32 NodeMix::goForward(f32 dt, u32 goFlags) {
     if (mode == 0 || mode == 1) {
         if (timedWeight() == 0.0f) return 0.0f;
         if (mode == 0) return goForwardInStep(dt, goFlags);
-        warnMode(mode);
+        // Mode 1 (by the lead, 0x77F600) isn't implemented (OT-0581)
         return 0.0f;
     }
 

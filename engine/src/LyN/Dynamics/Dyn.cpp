@@ -42,17 +42,11 @@ Vec3 divPerAxis(Vec3 a, Vec3 k) {
     return {k.x == 0 ? 0.0f : a.x / k.x, k.y == 0 ? 0.0f : a.y / k.y, k.z == 0 ? 0.0f : a.z / k.z};
 }
 
-void warnLocalFrame() {
-    static bool once = false;
-    if (!once)
-        LOG_WARN("DYN flag 2 (integrate in the object's frame) isn't implemented; integrating in the world frame");
-    once = true;
-}
+// Flag 2 (integrate in the object's frame) isn't implemented: the world frame is used (OT-0051, OT-0477)
 
 // 0x7C0850 ComputeSpeedAfterDt, per axis: F/k + (v0 − F/k)·e^(−k·dt/m), or v0 + F/m·dt when k is 0.
 void speedAfterDt(f32 dt, Vec3 v0, f32 mass, Vec3 k, Vec3 gravity, Vec3 traction, Vec3& out, u32 flags) {
     if (flags & flag::Kinematic) return;
-    if (flags & flag::LocalFrame) warnLocalFrame();
     const Vec3 f = sumOfForces(mass, gravity, traction);
     const Vec3 fk = divPerAxis(f, k);
     const Vec3 diff = sub(fk, v0);
@@ -78,7 +72,6 @@ void speedAfterDt(f32 dt, Vec3 v0, f32 mass, Vec3 k, Vec3 gravity, Vec3 traction
 // p0 + v0·dt + F·dt²/2m when k is 0; p0 + v0·dt when kinematic.
 Vec3 posAfterDt(f32 dt, Vec3 p0, Vec3 v0, f32 mass, Vec3 k, Vec3 gravity, Vec3 traction, u32 flags) {
     if (flags & flag::Kinematic) return add(p0, scale(v0, dt));
-    if (flags & flag::LocalFrame) warnLocalFrame();
     const Vec3 f = sumOfForces(mass, gravity, traction);
     auto axis = [&](f32 kk, f32 ff, f32 v, f32& a, f32& b) {
         if (kk == 0) {
@@ -733,10 +726,7 @@ void Dyn::testAndCollideTriangle(u32 j, u32 e, u32 t, Vec3 lo, Vec3 hi, u32& col
             collideSphereTriangle(j, e, t, n, colFlags);
             break;
         default: {
-            // Boxes (0x7BB9F0) and ellipsoids (0x7BD2D0): no shipped .dyn uses them
-            static bool once = false;
-            if (!once) LOG_WARN("DYN box and ellipsoid shapes aren't implemented");
-            once = true;
+            // Boxes (0x7BB9F0) and ellipsoids (0x7BD2D0): no shipped .dyn uses them (OT-0471)
 
             break;
         }
@@ -888,10 +878,7 @@ bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Ve
     const Vec3 delta = sub(newCenter, s.oldCenter);
     if (rotate) {
         // A shape off the object's Z axis turns the object about it (0x7BBF60's other branch);
-        // no shipped .dyn has one
-        static bool once = false;
-        if (!once) LOG_WARN("DYN shape off the object's axis: the contact's turn isn't implemented");
-        once = true;
+        // no shipped .dyn has one: the turn isn't implemented (OT-0052)
     }
 
     const f32 len = std::sqrt(LyN::Math::lengthSq(delta));

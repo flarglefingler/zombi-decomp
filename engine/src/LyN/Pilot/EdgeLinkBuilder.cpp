@@ -282,11 +282,8 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
 
     // 0x44CD90: by the edge mode. Mode 0 (what 0x401EE0 sets, so every link the LyN descriptors
     // make): every source sub-segment with every destination one (0x44E350)
-    if (desc.edgeMode != 0) {
-        LOG_WARN("Pilot: segment navlink [0x%016llX]: edge mode %u (ClosestFit / Projection) isn't transcribed",
-                 (unsigned long long)desc.clientId, desc.edgeMode);
-        return false;
-    }
+    if (desc.edgeMode != 0)
+        return false;  // modes 1 and 2 (ClosestFit / Projection) aren't transcribed (OT-0474, OT-0576)
 
     std::vector<Record> records;
     for (const Segment& a : source)

@@ -24,6 +24,7 @@
 #include "Skeleton/SkeletonModifier.h"
 #include "Sound/SLib/system.h"
 #include "World/Objects.h"
+#include "Gear/Logging/Trace.h"
 
 namespace {
 
@@ -50,7 +51,7 @@ uint64_t check(const LyN::BigFile::Library& lib, std::string_view name, int fram
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("Bink clip unreadable: " + std::string(name));
     LyN::Bink::Stream video(std::move(*bytes));
-    if (Gear::debugTraces().bink)
+    if (Gear::traceOn(Gear::Channel::Bink))
         std::cerr << name << " audio tracks " << video.audioTrackCount() << " first rate " << video.audioSampleRate()
                   << " channels " << video.audioChannels() << '\n';
     LyN::Bink::Frame frame;

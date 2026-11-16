@@ -214,6 +214,5 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_LOOT_TRACE` | on | the looting's frames and waits, with the wall time |
 | `ZD_NAN_TRACE` | set | the writers of positions and matrices report a non-finite value with the call stack |
 | `ZD_NAN_TRAP` | set | with ZD_NAN_TRACE: aborts there, for a debugger |
-| `ZD_DBGMB` | set | the actions' magic box position every frame of a root motion (a debug leftover) |
 
-163 switches.
+162 switches.

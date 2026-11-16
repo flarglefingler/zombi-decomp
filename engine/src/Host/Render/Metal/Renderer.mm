@@ -24,6 +24,7 @@
 
 #include "Gear/Core/Perf.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 // Frame structure, after the game's deferred renderer:
 //   1. shadow maps for shadow-casting spot lights (static scene: rendered once) and the view's sun's cascades
@@ -380,13 +381,15 @@ void Renderer::setEffectItems(const std::vector<const LyN::K3D::EffectModifier*>
 }
 void Renderer::setEventVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& frames) {
     impl_->eventVideoFrames = frames;
-    if (Gear::debugTraces().eve)
-        LOG_INFO("EVE render: %zu video frame(s), %zu video texture(s)", frames.size(), impl_->videoTextures.size());
+    if (Gear::traceOn(Gear::Channel::Eve))
+        Gear::trace(Gear::Channel::Eve, "EVE render: %zu video frame(s), %zu video texture(s)\n", frames.size(),
+                    impl_->videoTextures.size());
     for (auto& [key, video] : impl_->videoTextures) video.eventFrame = nullptr;
     if (!impl_->assets) return;
     for (const auto& event : frames) {
-        if (Gear::debugTraces().eve)
-            LOG_INFO("EVE render: target %08X frame %p full %d", event.textureKey, event.frame, event.fullScreen);
+        if (Gear::traceOn(Gear::Channel::Eve))
+            Gear::trace(Gear::Channel::Eve, "EVE render: target %08X frame %p full %d\n", event.textureKey, event.frame,
+                        event.fullScreen);
         if (!event.frame || !event.textureKey) continue;
 
         // 0x796900 replaces the GPU texture the scene material already samples.
@@ -398,7 +401,7 @@ void Renderer::setEventVideoFrames(const std::vector<LyN::Events::EventVideoFram
             // Upload when assigned, including a capture with no later clock tick.
             impl_->uploadVideoPlanes(it->second, event.frame);
             it->second.dirty = true;
-        } else if (Gear::debugTraces().eve)
+        } else if (Gear::traceOn(Gear::Channel::Eve))
             LOG_WARN("EVE render: texture %08X is not an animated TEX", event.textureKey);
     }
 }

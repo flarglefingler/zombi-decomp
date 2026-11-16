@@ -2,7 +2,7 @@
 
 Everything the docs and the code comments say is **explicitly not mirrored, not traced, not implemented, not built, not decoded, left open or still to be checked**, collected once, de-duplicated, verified against the code where the sweep could, and sorted into five categories so it can be worked one category at a time. It exists to make the project feel complete: each item can change behaviour however slightly, so none is dropped as "minor" unless it cannot change anything observable (libm last bits, log wording, debug text; those are not listed). Plain `[I]` stand-ins that state no missing piece are not listed either; they live in [deviations.md](deviations.md) (Temporary).
 
-Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; nothing was built or run). Sources: every non-retired row of [deviations.md](deviations.md) (the permanent table and T1 to T321), [known-bugs.md](known-bugs.md), [roadmap.md](roadmap.md), [player.md](player.md), [levels.md](levels.md), [engine.md](engine.md), `docs/formats/**`, `docs/gameplay/**`, `docs/gpe/**`, and the comments in `engine/src/**` and `tools/**`. The after-finishing docs are excluded. 1,475 raw findings from 11 sweeps merged into 1,093 items (1,029 rows are listed on 2026-11-14, after the done rows were deleted and the new ones added, counted from the rows; 1,049 on 2026-11-16 after the 19 rows of the [untraced-items audit](after-finishing/untraced-audit.md), OT-1223 to OT-1241: 6 A, 12 B, 1 C); where two sweeps disagreed on an item the one with the longer evidence decided, and a "see" in the Needs column cross-references other items that cite the same address.
+Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; nothing was built or run). Sources: every non-retired row of [deviations.md](deviations.md) (the permanent table and T1 to T321), [known-bugs.md](known-bugs.md), [roadmap.md](roadmap.md), [player.md](player.md), [levels.md](levels.md), [engine.md](engine.md), `docs/formats/**`, `docs/gameplay/**`, `docs/gpe/**`, and the comments in `engine/src/**` and `tools/**`. The after-finishing docs are excluded. 1,475 raw findings from 11 sweeps merged into 1,093 items (1,029 rows are listed on 2026-11-14, after the done rows were deleted and the new ones added, counted from the rows; 1,049 on 2026-11-16 after the 19 rows of the [untraced-items audit](after-finishing/untraced-audit.md), OT-1223 to OT-1241: 6 A, 12 B, 1 C; 1,050 after OT-1242, wave 3c); where two sweeps disagreed on an item the one with the longer evidence decided, and a "see" in the Needs column cross-references other items that cite the same address.
 
 **How far to trust a row.** The A, B and E calls are readings of the docs checked against the code by grep and `git log -S`, not Ghidra sessions. A row whose verification says "status not verified" or "may be STALE" rests on the doc wording alone and must be re-checked in the code before work starts; some B rows say a census is needed (if it finds a shipped user the row moves to A). An item that turns out already done is a category D finding: delete the row and fix the text.
 
@@ -11,11 +11,11 @@ Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; noth
 | Category | Meaning | Items | File |
 |---|---|---:|---|
 | A | traceable and implementable now | 207 | one file per agent group, below |
-| B | unreachable with shipped data | 359 | [b.md](open-traces/b.md) |
+| B | unreachable with shipped data | 360 | [b.md](open-traces/b.md) |
 | C | needs a retail check by the user | 209 | [c.md](open-traces/c.md) |
 | D | stale, duplicate or already done | 166 | [d.md](open-traces/d.md) |
 | E | blocked on tooling or a permanent platform adaptation | 108 | [e.md](open-traces/e.md) |
-| | total | 1049 | |
+| | total | 1050 | |
 
 By module group (the six groups are also the six agents of category A). The A column is counted from the rows on 2026-11-14; B, D and E are the rows of their files by group as of 2026-11-11 (their totals still hold); C is listed by area in section 4, not by group:
 

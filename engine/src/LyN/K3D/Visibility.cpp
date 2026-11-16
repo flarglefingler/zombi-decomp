@@ -290,7 +290,6 @@ void SectorSystem::build(const std::vector<LyN::World::World>& worlds) {
         t.index = u16(i);
         t.name = s.name;
         t.flags = s.flags;
-        if (s.hierarchy != 0) LOG_WARN("sector %zu (%s): hierarchy %u not supported", i, s.name.c_str(), s.hierarchy);
     }
 
     // Second loop: visible lists (0x4A3810: not itself, not missing sectors), volumes, level
@@ -307,9 +306,8 @@ void SectorSystem::build(const std::vector<LyN::World::World>& worlds) {
             t.hasBox = true;
             t.center = (s.boxMin + s.boxMax) * 0.5f;
             t.half = s.boxMax - t.center;
-        } else {
-            LOG_WARN("sector %zu (%s): volume type %u not supported", i, s.name.c_str(), s.volumeType);
         }
+        // A hierarchy other than 0 and a volume type other than the box aren't supported (OT-1235)
 
         t.levelMask = u8(1u << (s.level & 0x1F));
         t.alwaysListed = (s.flags & LyN::World::SectorFlags::kAlwaysListed) != 0;

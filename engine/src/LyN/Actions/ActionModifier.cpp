@@ -161,9 +161,6 @@ void Modifier::apply(f32) {
     // root's magic box moves the owner (the ravens' flights, the quest injector's pickup).
     const bool translate = (flags_ & kRootMotionTranslation) != 0;
     const bool rotate = (flags_ & kRootMotionRotation) != 0;
-    if (translate && Gear::switchGet("ZD_DBGMB"))
-        fprintf(stderr, "MB %p %f %f %f dt %f\n", (void*)owner(), tree_.mb().m[12], tree_.mb().m[13], tree_.mb().m[14],
-                dt);
     const bool moveOwnerAfterJob = (translate || rotate) && dt != 0.0f && owner();
 
     // 0x6E8F70: the job, when there's a leaf and the skeleton has an Edge skeleton; without one

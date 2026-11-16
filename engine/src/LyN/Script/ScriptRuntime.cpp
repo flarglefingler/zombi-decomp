@@ -5,6 +5,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "Script/Registry.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Script {
 namespace {
@@ -250,15 +251,16 @@ TickResult Runtime::runRules(f32 dt) {
         rules_.setCurrent(state.rule);
         Evaluator& evaluator = *ruleEvaluators_[i];
         evaluator.setFrameDt(dt);
-        const auto& traceRule = Gear::debugTraces().scrRule;
-        const bool traced = traceRule && state.rule->name.find(*traceRule) != std::string::npos;
+        const char* traceRule = Gear::traceText(Gear::Channel::ScrRule);
+        const bool traced = traceRule && state.rule->name.find(traceRule) != std::string::npos;
         if (traced)
-            LOG_INFO("SCR run %s flags %X wait %.3f pc %zu", state.rule->name.c_str(), state.flags, state.wait,
-                     state.resumeWord);
+            Gear::trace(Gear::Channel::ScrRule, "SCR run %s flags %X wait %.3f pc %zu\n", state.rule->name.c_str(),
+                        state.flags, state.wait, state.resumeWord);
         EvalResult result = evaluator.run(state.rule->execution, state.resumeWord);
         if (traced)
-            LOG_INFO("SCR result %s status %u next %zu wait %.3f opcode %08X flags %X", state.rule->name.c_str(),
-                     unsigned(result.status), result.nextWord, result.waitSeconds, result.opcode, state.flags);
+            Gear::trace(Gear::Channel::ScrRule, "SCR result %s status %u next %zu wait %.3f opcode %08X flags %X\n",
+                        state.rule->name.c_str(), unsigned(result.status), result.nextWord, result.waitSeconds,
+                        result.opcode, state.flags);
         if (result.status == EvalResult::kUnsupported || result.status == EvalResult::kInvalid)
             return {std::move(result), "rule " + state.rule->name + " execution"};
         if (result.status == EvalResult::kWaiting) {

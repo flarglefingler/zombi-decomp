@@ -9,6 +9,7 @@
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Effects/sfx_manager.h"
 #include <utility>
+#include "Gear/Logging/Trace.h"
 
 namespace Rabbids {
 
@@ -134,9 +135,9 @@ void ActivatorEvent::init() {
     }
 
     if (skip) {
-        if (Gear::debugTraces().eve)
-            LOG_INFO("EVE activator %08X bypassed at its init (skip probability %d, saved %d)",
-                     object ? object->saveKeyGet() : 0, skipProba_, int(save_));
+        if (Gear::traceOn(Gear::Channel::Eve))
+            Gear::trace(Gear::Channel::Eve, "EVE activator %08X bypassed at its init (skip probability %d, saved %d)\n",
+                        object ? object->saveKeyGet() : 0, skipProba_, int(save_));
         over_ = true;
         bypassRun();
     }

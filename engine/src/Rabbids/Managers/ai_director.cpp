@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Rabbids {
 
@@ -34,7 +34,7 @@ void AIDirector::directorStart() {
     g_AIFunctionTable->MTH_RandSeedSet(seed);
 
     // (ours) ZD_DIRECTOR_TRACE=1: the seed, to stdout (tools/check_ai_director.py, docs/engine.md)
-    if (Gear::switchGet("ZD_DIRECTOR_TRACE")) std::printf("ai-director start: reseed %d\n", int(seed));
+    Gear::trace(Gear::Channel::Director, "ai-director start: reseed %d\n", int(seed));
 }
 
 void AIDirector::missionSet(i32 mission) {

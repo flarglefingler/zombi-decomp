@@ -10,7 +10,7 @@
 #include "Objects/GameObject.h"
 #include "Sound/SLib/system.h"
 #include "World/Objects.h"
-#include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Events {
 
@@ -61,9 +61,9 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
         slotCue_ = mark;
 
         // (Tools: with ZD_SND_LOG, as the level's emitters', Sound/SoundWorld.cpp)
-        if (instance_ && Gear::switchGet("ZD_SND_LOG"))
-            LOG_INFO("sound: event %08X track %zu plays %s", event.owner()->key(), track,
-                     sound->describe(instance_).c_str());
+        if (instance_ && Gear::traceOn(Gear::Channel::Sound))
+            Gear::trace(Gear::Channel::Sound, "sound: event %08X track %zu plays %s\n", event.owner()->key(), track,
+                        sound->describe(instance_).c_str());
     }
 
     // A sound that has ended is let go (its state is 1: gone) while time is passing

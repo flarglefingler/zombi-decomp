@@ -141,8 +141,8 @@ f32 SnlModifier::initTriggerClock(const Transition& t) {
     // against the cue's, over the rate), no earlier than min(f_XtraSoundDelay, f_FadeInDelay);
     // 0 starts at once. [I] Only 0 is mirrored: every shipped transition has u_ModeStop 0
     // (docs/deviations.md T177)
-    if (t.modeStop != 0)
-        LOG_WARN("music: transition mode stop %u (a cue's) isn't mirrored: changed at once", t.modeStop);
+    // (a mode stop other than 0 changes at once: OT-0565, OT-0587)
+    static_cast<void>(t);
 
     return 0.0f;
 }

@@ -758,8 +758,7 @@ public:
             // (the interactions' prompts are the HUD's, which FIRe draws)
             std::snprintf(
                 status_, sizeof(status_),
-                "%.0f fps · play · %.2f m/s · stamina %.0f%% · feet %.2f,%.2f,%.2f · pitch %.0f deg · fov %.1f deg · "
-                "\\ flies · Esc pauses",
+                "%.0f fps · play · %.2f m/s · stamina %.0f%% · feet %.2f,%.2f,%.2f · pitch %.0f deg · fov %.1f deg",
                 fps_, std::sqrt(v.x * v.x + v.y * v.y), st.stamina * 100.0f, feet.x, feet.y, feet.z,
                 st.pitch / kDegToRad, camera_.fovY / kDegToRad);
 
@@ -884,9 +883,6 @@ private:
             renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
             renderer_.prepareVisualItems();
         }
-
-        LOG_INFO(
-            "play: W/A/S/D to move, hold Left Shift to run, mouse to look, F torch; Esc pauses, backslash flies, Enter drops the player at the camera");
     }
 
     Play& play_;

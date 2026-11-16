@@ -7,6 +7,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Tuning.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Rabbids {
 
@@ -182,10 +183,10 @@ void SoundManager::fieldRemove(MDF* field) {
 
 void SoundManager::managerUpdate(f32 dt) {
     // Tools: ZD_SOUND_FIELDS_TRACE prints "sound fields N" (stderr) when the number of fields the manager holds changes
-    static const bool trace = Gear::switchGet("ZD_SOUND_FIELDS_TRACE") != nullptr;
+    const bool trace = Gear::traceOn(Gear::Channel::SoundFields);
     if (trace && fieldsTraced_ != fields_.size()) {
         fieldsTraced_ = fields_.size();
-        std::fprintf(stderr, "sound fields %zu\n", fieldsTraced_);
+        Gear::trace(Gear::Channel::SoundFields, "sound fields %zu\n", fieldsTraced_);
     }
 
     // 0x102A51A0: the impacts' play limits

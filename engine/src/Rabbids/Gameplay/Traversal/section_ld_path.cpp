@@ -8,17 +8,14 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/Random.h"
-#include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Rabbids {
 
 namespace {
 
 // Tools: ZD_SECTION_TRACE=1 (section_ld.cpp)
-bool trace() {
-    static const bool on = Gear::switchGet("ZD_SECTION_TRACE") != nullptr;
-    return on;
-}
+bool trace() { return Gear::traceOn(Gear::Channel::Section); }
 
 // An object a path names: the level's object of its key, null when the key is 0 or the state doesn't load it (the
 // original's handle: its count (+8) above 0 and its object (+4))
@@ -33,8 +30,9 @@ void objectSwitch(OBJ* object, bool on, u32 sectionKey, u32 key) {
     ai.OBJ_ControlApplySet(object, on ? 1 : 0);
     ai.OBJ_ControlRenderSet(object, on ? 1 : 0);
     if (trace())
-        std::printf("section-ld %08X object %08X switched %d: apply %d -> %d render %d -> %d\n", sectionKey, key,
-                    on ? 1 : 0, wasApply, int(ai.OBJ_IsApply(object)), wasRender, int(ai.OBJ_IsRender(object)));
+        Gear::trace(Gear::Channel::Section, "section-ld %08X object %08X switched %d: apply %d -> %d render %d -> %d\n",
+                    sectionKey, key, on ? 1 : 0, wasApply, int(ai.OBJ_IsApply(object)), wasRender,
+                    int(ai.OBJ_IsRender(object)));
 }
 
 }  // namespace
@@ -42,7 +40,8 @@ void objectSwitch(OBJ* object, bool on, u32 sectionKey, u32 key) {
 void Section_LD::LD_Path::apply(bool on, u32 sectionKey) {
     // 0x10246F10. `on` is its byte argument: 1 from the start of Choice 1, 0 from Choice 3's
     if (trace())
-        std::printf("section-ld %08X path '%s' apply %d: %zu objects, %zu triggers, %zu random lists\n", sectionKey,
+        Gear::trace(Gear::Channel::Section,
+                    "section-ld %08X path '%s' apply %d: %zu objects, %zu triggers, %zu random lists\n", sectionKey,
                     name.c_str(), on ? 1 : 0, objects.size(), trigExec.size(), randomObjects.size());
 
     // m_Objects: each one that's there
@@ -53,7 +52,9 @@ void Section_LD::LD_Path::apply(bool on, u32 sectionKey) {
     for (const ai::Trigger& trigger : trigExec) {
         if (!trigger.hasMethod()) continue;
         const i32 result = trigger.run();
-        if (trace()) std::printf("section-ld %08X trigger %08X result %d\n", sectionKey, trigger.operation(), result);
+        if (trace())
+            Gear::trace(Gear::Channel::Section, "section-ld %08X trigger %08X result %d\n", sectionKey,
+                        trigger.operation(), result);
     }
 
     // m_RandomObjects: the game manager's +0x34 (m_MapType, the MapOverwriter's) picks the pair of the list's
@@ -91,11 +92,12 @@ void Section_LD::LD_Path::apply(bool on, u32 sectionKey) {
         }
 
         if (trace()) {
-            std::printf("section-ld %08X random state %u count %d min %d max %d map-type %d n %d picks", sectionKey,
+            Gear::trace(Gear::Channel::Section,
+                        "section-ld %08X random state %u count %d min %d max %d map-type %d n %d picks", sectionKey,
                         stateBefore, count, lo, hi, mapType, n);
             for (i32 i = 0; i < i32(picked.size()); i++)
-                if (picked[size_t(i)]) std::printf(" %d", i);
-            std::printf(" state-after %u\n", g_zd_Random.state);
+                if (picked[size_t(i)]) Gear::trace(Gear::Channel::Section, " %d", i);
+            Gear::trace(Gear::Channel::Section, " state-after %u\n", g_zd_Random.state);
         }
 
         for (i32 i = 0; i < count; i++) {

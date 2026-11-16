@@ -59,7 +59,7 @@ SnlLink SnlLink::parse(const LyN::Resource::Resource& resource) {
     }
 
     // (Versions 1 and 3 to 5 have more after this, which 0x81A1B0 drops; the shipped file is version 6.)
-    if (l.version < 6) LOG_WARN(".sld version %u: its tail isn't read", l.version);
+    // (the tail of a version below 6 isn't read: OT-1240)
 
     // 0x819E00 (BuildEntriesLookup): u_Name -> index. [I] Of two entries of one name the first is
     // kept (the registry's insert 0xB7E6E0 isn't traced; the shipped names are all different)

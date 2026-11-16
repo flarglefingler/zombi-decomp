@@ -11,14 +11,7 @@
 
 namespace LyN::K3D {
 
-namespace {
-// A parameter the engine doesn't implement yet: logged once per call and key.
-void notImplemented(const char* call, u64 key) {
-    static std::set<std::pair<std::string, u64>> logged;
-    if (logged.insert({call, key}).second)
-        LOG_WARN("light modifier: %s parameter %llu isn't implemented", call, (unsigned long long)key);
-}
-}  // namespace
+namespace {}  // namespace
 
 LightModifier::LightModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Light> light)
     : LyN::Objects::Modifier(kComponentLight, fileKey, objectKey), file_(std::move(light)),
@@ -167,8 +160,7 @@ void LightModifier::seti(u64 key, i64 value) {
         flags_ &= ~(u32(value) & LightFlags::kEnabled);
     } else {
         // 1: the colour (0x50A090); 0x1F8: a sun's cascade count; 700: a render command
-        // (0x505160). Not needed yet.
-        notImplemented("MDF_Seti", key);
+        // (0x505160). Not needed yet (OT-0462).
         return;
     }
 
@@ -240,7 +232,7 @@ void LightModifier::setf(u64 key, f32 value) {
         return;
     }
 
-    notImplemented("MDF_Setf", key);
+    // The other keys aren't implemented (OT-0462)
 }
 
 f32 LightModifier::getf(u64 key) const {
@@ -271,7 +263,7 @@ f32 LightModifier::getf(u64 key) const {
         if (key == 502) return current_->sunThresholdFarCulling;
     }
 
-    if (key != 0 && key < 0x1F7) notImplemented("MDF_Getf", key);
+    // The keys below 0x1F7 that aren't read above aren't implemented (OT-0462)
     return 0.0f;
 }
 

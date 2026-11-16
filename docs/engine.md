@@ -150,7 +150,7 @@ Debug controls are the environment variables of the table below. Material-specif
 **Debug environment variables.** The renderer's and the loaders' debugging switches are environment variables, set before ZOMBI starts (`ZD_DEBUG_VIEW=3 ZOMBI --wog ... --screenshot out.png`); `tools/regress.sh` sets them the same way. The renderer reads its per-frame ones into `render::DebugSettings` (`Host/Render/Renderer.h`) when it is made. They stay read at start: there is no way to change one while the window runs. Unset, the frame is the game's.
 
 Every switch is declared once, with its kind and a one-line description, in `engine/src/Gear/Logging/DebugSwitchTable.cpp`
-(163 names, all `ZD_*`, frozen): `ZOMBI --list-switches` prints the table, [debug_switches.md](debug_switches.md) is generated
+(162 names, all `ZD_*`, frozen): `ZOMBI --list-switches` prints the table, [debug_switches.md](debug_switches.md) is generated
 from it (`tools/debug_switches.py generate`) and `tools/debug_switches.py check` compares it with the sources (every name
 the code reads has a row, every row is read, no `getenv("ZD_...")` outside `Gear::switchGet`, the doc is current). The
 code reads a switch with `Gear::switchGet("ZD_NAME")`, which is `getenv`: each place keeps its own default and parsing. The

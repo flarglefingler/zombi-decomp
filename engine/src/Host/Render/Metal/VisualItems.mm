@@ -80,7 +80,6 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
     sectorLists.resize(sceneSectorLists);
     itemDepthRange = false;
     if (!assets) return;
-    static std::unordered_map<u64, bool> logged;  // what isn't drawn yet, once per material layer
     for (const LyN::K3D::VisualItem& it : visualItems) {
         const LyN::K3D::VisualInstance& vi = *it.vi;
         const auto meshStart =
@@ -432,16 +431,9 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     itemSfxOpaque.push_back(item);
                 } else if (decal) {
                     itemDecals.push_back(item);
-                } else if (logged.emplace((u64(dl.mtaKey) << 8) | u64(layer), true).second) {
-                    // [I] A run-time item's refracting SplashRabbids, smog or sky layer isn't drawn
-                    // (no run-time object's material has one)
-                    LOG_WARN("renderer: %s, layer %d of %s: a run-time item's %s layer isn't drawn yet",
-                             assets->library().nameOf(it.objectKey).c_str(), layer,
-                             assets->library().nameOf(dl.mtaKey).c_str(),
-                             mat->sfx   ? "refracting SplashRabbids"
-                             : mat->sky ? "sky"
-                                        : "smog");
                 }
+                // [I] A run-time item's refracting SplashRabbids, smog or sky layer isn't drawn (no run-time
+                // object's material has one: OT-0495, T44 (8))
             }
         }
     }

@@ -9,7 +9,7 @@
 #include "Abi/Physics.h"
 #include "Gear/Logging/Log.h"
 #include "Sound/SLib/volume.h"
-#include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Sound {
 namespace {
@@ -87,13 +87,14 @@ bool Propagation::rayBlocked(Gear::Vec3 from, Gear::Vec3 to) const {
     auto* result = physics_->castRayWorld(2, physics_->worldGet(0), ray, 1, params);
     physics_->queriesRun(2);  // 0x5CD421, after queued propagation rays
     const bool blocked = result && result->countGet() != 0;  // 0x5CE674: hit count only
-    if (Gear::switchGet("ZD_PROP_TRACE")) {
+    if (Gear::traceOn(Gear::Channel::Propagation)) {
         if (blocked) {
             const physics::CastHit* hit = result->hitGet(0);
-            LOG_INFO("prop ray %.3f %.3f %.3f -> %.3f %.3f %.3f hit %.3f %.3f %.3f", from.x, from.y, from.z, to.x, to.y,
-                     to.z, hit->position.x, hit->position.y, hit->position.z);
+            Gear::trace(Gear::Channel::Propagation, "prop ray %.3f %.3f %.3f -> %.3f %.3f %.3f hit %.3f %.3f %.3f\n",
+                        from.x, from.y, from.z, to.x, to.y, to.z, hit->position.x, hit->position.y, hit->position.z);
         } else {
-            LOG_INFO("prop ray %.3f %.3f %.3f -> %.3f %.3f %.3f clear", from.x, from.y, from.z, to.x, to.y, to.z);
+            Gear::trace(Gear::Channel::Propagation, "prop ray %.3f %.3f %.3f -> %.3f %.3f %.3f clear\n", from.x, from.y,
+                        from.z, to.x, to.y, to.z);
         }
     }
 
@@ -422,9 +423,10 @@ void Propagation::step(Probe& p, Gear::Vec3 listener, f32 dt, std::vector<Probe*
                                       (p.target.z - p.source.z) * near + p.source.z};
 
             perceive(p.perceived, point, p.source, p.listener);
-            if (Gear::switchGet("ZD_PROP_TRACE"))
-                LOG_INFO(
-                    "prop cycle result %u listener %.2f,%.2f,%.2f source %.2f,%.2f,%.2f target %.2f,%.2f,%.2f perceived %.2f,%.2f,%.2f",
+            if (Gear::traceOn(Gear::Channel::Propagation))
+                Gear::trace(
+                    Gear::Channel::Propagation,
+                    "prop cycle result %u listener %.2f,%.2f,%.2f source %.2f,%.2f,%.2f target %.2f,%.2f,%.2f perceived %.2f,%.2f,%.2f\n",
                     p.result, p.listener.x, p.listener.y, p.listener.z, p.source.x, p.source.y, p.source.z, p.target.x,
                     p.target.y, p.target.z, p.perceived.x, p.perceived.y, p.perceived.z);
             p.targetCutoff = blend(20000, p.targetCutoff, near);

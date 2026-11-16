@@ -14,6 +14,7 @@
 #include "Script/Registry.h"
 #include "World/Objects.h"
 #include "World/QueryFilters.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Script {
 namespace {
@@ -178,13 +179,15 @@ void scrRegister(Registry& r) {
         const std::span<u8> bytes{stock.bytes, 0x8c};
         const i32 result = target ? SCR_CallAINativeOperation(*target, env->world().classes(), method, bytes) : -1;
 
-        if (Gear::debugTraces().scr) {
+        if (Gear::traceOn(Gear::Channel::Scr)) {
             if (method == "Test_ActorPivotInBV") {
                 u32 zone = 0;
                 std::memcpy(&zone, bytes.data() + 0x28, 4);
-                LOG_INFO("SCR AI %08X %.*s zone %08X -> %d", selected, int(method.size()), method.data(), zone, result);
+                Gear::trace(Gear::Channel::Scr, "SCR AI %08X %.*s zone %08X -> %d\n", selected, int(method.size()),
+                            method.data(), zone, result);
             } else {
-                LOG_INFO("SCR AI %08X %.*s -> %d", selected, int(method.size()), method.data(), result);
+                Gear::trace(Gear::Channel::Scr, "SCR AI %08X %.*s -> %d\n", selected, int(method.size()), method.data(),
+                            result);
             }
         }
 
