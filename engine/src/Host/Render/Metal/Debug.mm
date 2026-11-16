@@ -221,7 +221,7 @@ bool Renderer::Impl::ensureCollision() {
                 const auto& tri = el.triangles[t];
                 const Gear::Vec3 a = g.points[tri[0]], b = g.points[tri[1]], c = g.points[tri[2]];
                 const Gear::Vec3 local = t < el.normals.size() ? el.normals[t] : Gear::cross(b - a, c - a);
-                const Gear::Vec3 n = Gear::normalize(mth::mulVector(inst.matrix, local));
+                const Gear::Vec3 n = Gear::normalize(LyN::Math::mulVector(inst.matrix, local));
                 u8 rgb[3] = {255, 150, 40};  // wall
 
                 if (!inst.active) {

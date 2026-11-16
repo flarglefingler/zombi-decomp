@@ -148,13 +148,13 @@ Geometry buildGeometry(const LyN::K3D::GeometricMesh& mesh) {
     return g;
 }
 
-void transformBox(const mth::TrMatrix& m, Gear::Vec3 lo, Gear::Vec3 hi, Gear::Vec3& outLo, Gear::Vec3& outHi) {
+void transformBox(const LyN::Math::TrMatrix& m, Gear::Vec3 lo, Gear::Vec3 hi, Gear::Vec3& outLo, Gear::Vec3& outHi) {
     constexpr f32 inf = std::numeric_limits<f32>::infinity();
     outLo = {inf, inf, inf};
     outHi = {-inf, -inf, -inf};
     for (int c = 0; c < 8; c++) {
         const Gear::Vec3 p{c & 1 ? hi.x : lo.x, c & 2 ? hi.y : lo.y, c & 4 ? hi.z : lo.z};
-        const Gear::Vec3 w = mth::mulPoint(m, p);
+        const Gear::Vec3 w = LyN::Math::mulPoint(m, p);
         outLo = {std::min(outLo.x, w.x), std::min(outLo.y, w.y), std::min(outLo.z, w.z)};
         outHi = {std::max(outHi.x, w.x), std::max(outHi.y, w.y), std::max(outHi.z, w.z)};
     }

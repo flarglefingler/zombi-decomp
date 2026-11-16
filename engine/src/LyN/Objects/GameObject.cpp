@@ -95,7 +95,8 @@ OBJ* GameObject::duplicate(bool) { return duplicate(); }
 void GameObject::matrixSetM44(const Gear::Mat4* m) {
     // 0x710F00 -> 0x62F880(1, 1) -> 0x62EC80: retain an explicit world move in father space.
     hierarchyMatrixSet(*m);
-    if (father && (hierarchyFlags & 0x10000) == 0) hierarchyLocal = mth::mul(matrix, mth::invertAffine(father->matrix));
+    if (father && (hierarchyFlags & 0x10000) == 0)
+        hierarchyLocal = LyN::Math::mul(matrix, LyN::Math::invertAffine(father->matrix));
 }
 
 void GameObject::hierarchyMatrixSet(const Gear::Mat4& world) {
@@ -114,7 +115,7 @@ void GameObject::hierarchyMatrixSet(const Gear::Mat4& world) {
     // father moves only through these sets (the pass still places a child before its apply)
     for (GameObject* c : children) {
         if (c->destroyed) continue;
-        const Gear::Mat4 cm = mth::mul(c->hierarchyLocal, matrix);
+        const Gear::Mat4 cm = LyN::Math::mul(c->hierarchyLocal, matrix);
         c->hierarchyMatrixSet(cm);
     }
 }
@@ -235,7 +236,7 @@ void GameObject::rotationSet(const Gear::Vec3 (&axes)[3]) {
 
     if (scaled) {
         const Gear::Mat4 rotation = m;
-        mth::mul3x3(m, scale, rotation);
+        LyN::Math::mul3x3(m, scale, rotation);
     }
 
     matrixSetM44(&m);
@@ -243,7 +244,7 @@ void GameObject::rotationSet(const Gear::Vec3 (&axes)[3]) {
 
 Gear::Vec3 GameObject::axis(int c) const {
     // The rotation's row c (the block's +0x40 + 0x10 x c), without the scale
-    const Gear::Mat4 rotation = scaled ? mth::mul(mth::invertAffine(scale), matrix) : matrix;
+    const Gear::Mat4 rotation = scaled ? LyN::Math::mul(LyN::Math::invertAffine(scale), matrix) : matrix;
     return {rotation.at(0, c), rotation.at(1, c), rotation.at(2, c)};
 }
 

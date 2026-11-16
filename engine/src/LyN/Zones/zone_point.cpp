@@ -16,11 +16,11 @@ Gear::Vec3 mulBlock(const f32* m, Gear::Vec3 v) {
 
 // 0x775500: the box's two corners (the centre plus t_Min, plus t_Max) in the object's space, the object's scale on each
 // when it applies
-void boxCorners(const Zone& zone, bool scales, const mth::TrMatrix& t, Gear::Vec3& a, Gear::Vec3& b) {
+void boxCorners(const Zone& zone, bool scales, const LyN::Math::TrMatrix& t, Gear::Vec3& a, Gear::Vec3& b) {
     a = {zone.center.x + zone.min.x, zone.center.y + zone.min.y, zone.center.z + zone.min.z};
     b = {zone.center.x + zone.max.x, zone.center.y + zone.max.y, zone.center.z + zone.max.z};
     if (!scales) return;
-    const Gear::Vec3 s = mth::scaleOf(t);
+    const Gear::Vec3 s = LyN::Math::scaleOf(t);
     a = {a.x * s.x, a.y * s.y, a.z * s.z};
     b = {b.x * s.x, b.y * s.y, b.z * s.z};
 }
@@ -34,10 +34,10 @@ Gear::Vec3 between(Gear::Vec3 draw, Gear::Vec3 a, Gear::Vec3 b) {
 }  // namespace
 
 Gear::Vec3 Zone::randomPoint(const Gear::Mat4& objectWorld, Gear::Vec3 draw) const {
-    return randomPoint(mth::TrMatrix::fromMat4(objectWorld), draw);
+    return randomPoint(LyN::Math::TrMatrix::fromMat4(objectWorld), draw);
 }
 
-Gear::Vec3 Zone::randomPoint(const mth::TrMatrix& t, Gear::Vec3 draw) const {
+Gear::Vec3 Zone::randomPoint(const LyN::Math::TrMatrix& t, Gear::Vec3 draw) const {
     // 0x775940: `draw` is three values of [0, 1) (the table's, 0x6E0D70). The object's block is the owner's
     // (0x62F340 brought it up to date); the zone's own copy of it (0x75CEA0) is the same for shapes 0 and 1, and for
     // shapes 2 and 3 keeps the zone's matrix as it was made, at the owner's position.
@@ -49,7 +49,7 @@ Gear::Vec3 Zone::randomPoint(const mth::TrMatrix& t, Gear::Vec3 draw) const {
             Gear::Vec3 centre;
             f32 reach = radius;
             if (scales) {
-                const Gear::Vec3 s = mth::scaleOf(t);
+                const Gear::Vec3 s = LyN::Math::scaleOf(t);
                 f32 largest = s.x - s.y >= 0.0f ? s.x : s.y;
                 if (!(largest - s.z >= 0.0f)) largest = s.z;
                 centre = mulBlock(t.m, this->center);

@@ -1,6 +1,6 @@
 #include "Math/RandomSeed.h"
 
-namespace mth {
+namespace LyN::Math {
 
 RandomSeed::RandomSeed() {
     // 0xB928A0
@@ -64,4 +64,4 @@ i64 MTH_IntRandSeed(i64 min, i64 max) { return randomSeed().range(i32(min), i32(
 
 void MTH_RandSeedSet(i64 seed) { randomSeed().seed(u32(seed)); }
 
-}  // namespace mth
+}  // namespace LyN::Math

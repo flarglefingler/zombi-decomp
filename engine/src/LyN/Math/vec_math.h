@@ -3,7 +3,7 @@
 #include "Gear/Math/Math.h"
 
 // MTH's vector natives of the AI function table (Abi/AiFunctionTable.h).
-namespace mth {
+namespace LyN::Math {
 
 // 823 (0x653680 -> 0x478EA0): the length: (x·x + y·y) + z·z in floats, then its square root
 f32 MTH_VecNorm(Gear::Vec3* v);
@@ -28,4 +28,4 @@ Gear::Vec3 vecBlendRotate(const Gear::Vec3& from, const Gear::Vec3& to, f32 t, b
 // 812 (0x652DE0 -> 0xB6C220): vecBlendRotate(from, to, t, clamped) into `out`
 void MTH_VecBlendRotate(const Gear::Vec3* from, const Gear::Vec3* to, f32 t, Gear::Vec3* out);
 
-}  // namespace mth
+}  // namespace LyN::Math

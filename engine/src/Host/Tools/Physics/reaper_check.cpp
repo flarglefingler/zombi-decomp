@@ -26,7 +26,7 @@ Gear::Vec3 readVec(const std::vector<std::string>& t, size_t at) {
 // One invented mesh as tools/reaper_golden.py wrote it, with the exe's adjacency for it
 struct Mesh {
     LyN::CollisionObject::Geometry geometry;
-    mth::TrMatrix matrix;
+    LyN::Math::TrMatrix matrix;
     std::vector<std::vector<LyN::CollisionObject::Geometry::Adjacent>> exeAdjacency;
     bool adjacencyChecked = false;
     u32 id = 0;
@@ -71,7 +71,7 @@ int reaperCheck(const char* file) {
 
             mesh.exeAdjacency.back().push_back(a);
         } else if (t[0] == "m") {
-            mth::TrMatrix m;
+            LyN::Math::TrMatrix m;
             for (int i = 0; i < 12; i++) m.m[i] = m.r[i] = asFloat(t[1 + i]);
             m.t = readVec(t, 13);
             mesh.matrix = m;
@@ -105,13 +105,14 @@ int reaperCheck(const char* file) {
             sweeps++;
             const Gear::Vec3 a = readVec(t, 1), b = readVec(t, 4), c = readVec(t, 7), centre = readVec(t, 10),
                              velocity = readVec(t, 14);
-            const mth::wml::Triangle triangle{a, {b.x - a.x, b.y - a.y, b.z - a.z}, {c.x - a.x, c.y - a.y, c.z - a.z}};
-            const mth::wml::Sphere sphere{centre, asFloat(t[13])};
+            const LyN::Math::Wml::Triangle triangle{
+                a, {b.x - a.x, b.y - a.y, b.z - a.z}, {c.x - a.x, c.y - a.y, c.z - a.z}};
+            const LyN::Math::Wml::Sphere sphere{centre, asFloat(t[13])};
             f32 time = 0;
             int quantity = 0;
             Gear::Vec3 points[6];
-            const bool hit = mth::wml::findIntersection(triangle, {0, 0, 0}, sphere, velocity, time, 3.4028222e+38f,
-                                                        quantity, points);
+            const bool hit = LyN::Math::Wml::findIntersection(triangle, {0, 0, 0}, sphere, velocity, time,
+                                                              3.4028222e+38f, quantity, points);
             const bool wantHit = t[18] == "1";
             bool ok = hit == wantHit;
 

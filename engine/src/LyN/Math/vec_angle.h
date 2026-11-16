@@ -4,7 +4,7 @@
 
 // MTH's angle between two vectors (0xB67030, its arguments in XMM0..XMM2), as MOTION's mode-2 drive
 // reads a hinge's target from the animation (0x7264D0). Built with -ffp-contract=off.
-namespace mth {
+namespace LyN::Math {
 
 // 0xB67030: the angle from `a` to `b` (their w lanes cleared), signed by (a × b)·axis: the cosine
 // (a·b)/√(|a|²·|b|²) (the four sums (x + y) + z through a transpose; the rsqrtps refined), clamped
@@ -19,4 +19,4 @@ f32 vecAngle(const Gear::Vec3& a, const Gear::Vec3& b, const Gear::Vec3& axis);
 // 0x498B10's, the dot summed (x + y) + z)
 f32 vecSignedAngle(const Gear::Vec3& a, const Gear::Vec3& b, const Gear::Vec3& axis);
 
-}  // namespace mth
+}  // namespace LyN::Math

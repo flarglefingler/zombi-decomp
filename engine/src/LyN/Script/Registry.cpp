@@ -29,7 +29,7 @@ const Registry& natives() {
         scr::scrRegister(r);
         time_::scrRegister(r);
         str::scrRegister(r);
-        mth::scrRegister(r);
+        LyN::Math::scrRegister(r);
         LyN::Camera::scrRegister(r);
 
         // 0xB7E6E0's AI native wrappers

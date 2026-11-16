@@ -6,7 +6,7 @@
 // code built without optimisation), as they are in ZOMBI.exe: with LyN's changes (the 666 and 667
 // codes, the triangle normal passed to the segment test) and the library's own quirks. Used by
 // DYN's sphere against triangle (0x7BD850). Addresses and names: docs/formats/physics.md, 2.4.
-namespace mth::wml {
+namespace LyN::Math::Wml {
 
 struct Triangle {  // Wml::Triangle3<float>: origin, edge0 = V1 − V0, edge1 = V2 − V0
     Gear::Vec3 origin, edge0, edge1;
@@ -46,4 +46,4 @@ f32 squaredLength(Gear::Vec3 a);         // 0xBBCCF0
 f32 normalize(Gear::Vec3& a);            // 0xBBCC40: zero when the length is ≤ Math<float>::EPSILON (1e-7)
 Gear::Vec3 cross(Gear::Vec3 a, Gear::Vec3 b);
 
-}  // namespace mth::wml
+}  // namespace LyN::Math::Wml

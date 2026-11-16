@@ -42,8 +42,8 @@ Skeleton Skeleton::load(const res::Resource& resource) {
     s.invBind_.reserve(count);
     for (u32 i = 0; i < count; i++) {
         const i32 p = s.parents_[i];
-        global[i] = p < 0 ? s.bones_[i].local : mth::mul(s.bones_[i].local, global[size_t(p)]);
-        s.invBind_.push_back(mth::invertAffine(global[i]));
+        global[i] = p < 0 ? s.bones_[i].local : LyN::Math::mul(s.bones_[i].local, global[size_t(p)]);
+        s.invBind_.push_back(LyN::Math::invertAffine(global[i]));
     }
 
     s.bind_ = global;  // skn+0x18

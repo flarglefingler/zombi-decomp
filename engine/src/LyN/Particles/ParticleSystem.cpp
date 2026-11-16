@@ -367,7 +367,7 @@ void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
     const bool follow = moved && (d.parFlags & ParFlags::kFollowTranslation);
     if (follow) {
         if (d.parFlags & ParFlags::kLocalSpace) {
-            delta = mth::mul(mth::invertAffine(e.steppedMatrix), e.matrix);
+            delta = LyN::Math::mul(LyN::Math::invertAffine(e.steppedMatrix), e.matrix);
         } else {
             // 0x4E6FD0, !0x40 && 0x1000: add generator +0x498..+0x4A0 to position
             // after motion. The Molotov's Fire1.pam uses precisely this branch.
@@ -751,7 +751,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
         // 0x4E12A0, element +0x524 & 0x200: the quad builder applies the live
         // emitter matrix at draw time. Position, velocity and direction are stored local.
         if (e.element.flags & ElementFlags::kEmitterSpace) {
-            const Gear::Mat4 inv = mth::invertAffine(e.matrix);
+            const Gear::Mat4 inv = LyN::Math::invertAffine(e.matrix);
             p.pos = inv.transformPoint(p.pos);
             p.vel = transformVector(inv, p.vel);
             p.dir = transformVector(inv, p.dir);

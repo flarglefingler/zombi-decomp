@@ -39,7 +39,7 @@ struct ReaperResult {
 // of `geometry`, placed by `matrix`, walking up the surface: the direction on each triangle is
 // whichever of dirA / dirB lies more in its plane, pushed into the plane along the other.
 // Returns the last rule's flag (0 when the walk failed); the point is set either way.
-u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Gear::Vec3 start, Gear::Vec3 dirA, Gear::Vec3 dirB,
+u32 reaperStartOnDynCol(const LyN::Math::TrMatrix& matrix, Gear::Vec3 start, Gear::Vec3 dirA, Gear::Vec3 dirB,
                         const Geometry& geometry, u32 element, u32 triangle, const ReaperParams& params,
                         ReaperResult& result);
 

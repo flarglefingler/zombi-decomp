@@ -5,7 +5,7 @@
 #include "Math/matrix.h"
 #include "Math/vec_angle.h"
 
-namespace mth {
+namespace LyN::Math {
 
 i64 MTH_VecNullEpsilon(const Gear::Vec3* v) {
     if (!v) return 0;
@@ -119,4 +119,4 @@ void MTH_VecBlendRotate(const Gear::Vec3* from, const Gear::Vec3* to, f32 t, Gea
     *out = vecBlendRotate(*from, *to, t, true);
 }
 
-}  // namespace mth
+}  // namespace LyN::Math

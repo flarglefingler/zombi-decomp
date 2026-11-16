@@ -7,7 +7,7 @@
 // a quaternion, a slerp, back to a matrix, and the translation lerped. Row-vector matrices (rows X,
 // Y, Z, T: core::Mat4's storage), four SSE lanes at a time in the exe; the same operations here,
 // with the rsqrtps estimates exact (docs/deviations.md #8). Built with -ffp-contract=off.
-namespace mth {
+namespace LyN::Math {
 
 struct Quat4 {
     f32 x = 0, y = 0, z = 0, w = 1;
@@ -25,4 +25,4 @@ Quat4 slerp(Quat4 a, const Quat4& b, f32 t);
 // normalising it), its translation t·(b.T − a.T) + a.T (the four lanes; read before out is written).
 Gear::Mat4 matrixInterp(const Gear::Mat4& a, const Gear::Mat4& b, f32 t);
 
-}  // namespace mth
+}  // namespace LyN::Math

@@ -4,7 +4,7 @@
 
 #include "Math/Sse.h"
 
-namespace mth {
+namespace LyN::Math {
 
 Gear::Mat4 invertAffine(const Gear::Mat4& a) {
     // 0x4B0A90
@@ -214,4 +214,4 @@ void orthonormalize(Gear::Mat4& m) {
     }
 }
 
-}  // namespace mth
+}  // namespace LyN::Math

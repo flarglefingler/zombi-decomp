@@ -119,7 +119,7 @@ int geoRayCheck(const char* file) {
             i += 4;
             const Gear::Vec3 direction{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])};
             i += 4;
-            mth::TrMatrix matrix;
+            LyN::Math::TrMatrix matrix;
             for (int k = 0; k < 16; k++) matrix.m[k] = asFloat(t[i++]);
             for (int k = 0; k < 16; k++) matrix.r[k] = asFloat(t[i++]);
             matrix.t = {asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])};

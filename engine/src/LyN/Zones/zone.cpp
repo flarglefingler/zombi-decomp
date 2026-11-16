@@ -76,19 +76,19 @@ Zone parse(const res::Resource& resource) {
 }
 
 bool Zone::contains(const Gear::Mat4& objectWorld, Gear::Vec3 point) const {
-    const mth::TrMatrix t = mth::TrMatrix::fromMat4(objectWorld);
+    const LyN::Math::TrMatrix t = LyN::Math::TrMatrix::fromMat4(objectWorld);
     const Gear::Vec3 d = point - t.t;
-    Gear::Vec3 local{mth::dot(d, {t.r[0], t.r[1], t.r[2]}), mth::dot(d, {t.r[4], t.r[5], t.r[6]}),
-                     mth::dot(d, {t.r[8], t.r[9], t.r[10]})};
+    Gear::Vec3 local{LyN::Math::dot(d, {t.r[0], t.r[1], t.r[2]}), LyN::Math::dot(d, {t.r[4], t.r[5], t.r[6]}),
+                     LyN::Math::dot(d, {t.r[8], t.r[9], t.r[10]})};
 
     if (t.scaled() && !(flags & 1)) {
-        const Gear::Vec3 s = mth::scaleOf(t);
+        const Gear::Vec3 s = LyN::Math::scaleOf(t);
         local = {local.x / s.x, local.y / s.y, local.z / s.z};
     }
 
     if (shape == 0) {
         const Gear::Vec3 e = local - center;
-        return mth::lengthSq(e) <= radius * radius;
+        return LyN::Math::lengthSq(e) <= radius * radius;
     }
 
     if (shape < 4) {
@@ -106,8 +106,8 @@ Gear::Vec3 Zone::worldCenter(const Gear::Mat4& objectWorld) const {
     // 0x75CFA0: 0x75D090 (the centre, (0, 0, 0) without a shape), through 0x75CEA0's matrix (the
     // object's, scaled unless flag 1: 0x479230), plus its translation (0x498AD0)
     if (shape >= 4) return {};
-    const mth::TrMatrix t = mth::TrMatrix::fromMat4(objectWorld);
-    if (t.scaled() && !(flags & 1)) return mth::mulPoint(t, center);
+    const LyN::Math::TrMatrix t = LyN::Math::TrMatrix::fromMat4(objectWorld);
+    if (t.scaled() && !(flags & 1)) return LyN::Math::mulPoint(t, center);
 
     return Gear::Vec3{t.t.x + center.x * t.r[0] + center.y * t.r[4] + center.z * t.r[8],
                       t.t.y + center.x * t.r[1] + center.y * t.r[5] + center.z * t.r[9],

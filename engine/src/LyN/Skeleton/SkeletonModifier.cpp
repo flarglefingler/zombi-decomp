@@ -142,7 +142,7 @@ void Modifier::stateChange(u32 flags) {
     // position
     if (const int hips = skeleton_.find(kHips); hips >= 0) {
         if (!ownersValid_) ownersUpdate();
-        const Gear::Mat4 bone = mth::mul(owners_[index_][size_t(hips)], world);
+        const Gear::Mat4 bone = LyN::Math::mul(owners_[index_][size_t(hips)], world);
         position = {bone.m[12], bone.m[13], bone.m[14]};
     } else if (o.volume && o.volume->kind != LyN::K3D::ObjectVolume::Kind::None) {
         position = LyN::K3D::volumeCenter(*o.volume, world);
@@ -180,7 +180,7 @@ void Modifier::boneSet(u32 boneHash, const Gear::Mat4& m) {
         locals_[size_t(b)] = m;
     } else {
         if (!ownersValid_) ownersUpdate();
-        locals_[size_t(b)] = mth::mul(m, mth::invertAffine(owners_[index_][size_t(parent)]));
+        locals_[size_t(b)] = LyN::Math::mul(m, LyN::Math::invertAffine(owners_[index_][size_t(parent)]));
     }
 
     localsChanged();
@@ -209,7 +209,7 @@ Gear::Mat4 Modifier::globalRotation(u32 boneHash) {
     const int b = skeleton_.find(boneHash);  // 0x635660
     if (b < 0) return world;
     if (!ownersValid_) ownersUpdate();
-    Gear::Mat4 g = mth::mul(owners_[index_][size_t(b)], world);  // 0x6379F0
+    Gear::Mat4 g = LyN::Math::mul(owners_[index_][size_t(b)], world);  // 0x6379F0
     g.m[12] = g.m[13] = g.m[14] = 0.0f;
 
     return g;
@@ -225,10 +225,10 @@ void Modifier::globalRotationSet(u32 boneHash, const Gear::Mat4& m) {
 
     if (parent >= 0) {
         if (!ownersValid_) ownersUpdate();
-        p = mth::mul(owners_[index_][size_t(parent)], world);  // 0x6379F0
+        p = LyN::Math::mul(owners_[index_][size_t(parent)], world);  // 0x6379F0
     }
 
-    const Gear::Mat4 t = mth::mul(m, mth::invertAffine(p));  // 0x4B0A90, 0x4B0EE0
+    const Gear::Mat4 t = LyN::Math::mul(m, LyN::Math::invertAffine(p));  // 0x4B0A90, 0x4B0EE0
     Gear::Mat4& l = locals_[size_t(b)];
     for (int r = 0; r < 3; r++)
         for (int c = 0; c < 3; c++) l.m[4 * r + c] = t.m[4 * r + c];  // 0xB62580: the 3x3 only
@@ -245,10 +245,10 @@ void Modifier::globalSet(u32 boneHash, const Gear::Mat4& m) {
 
     if (parent >= 0) {
         if (!ownersValid_) ownersUpdate();
-        p = mth::mul(owners_[index_][size_t(parent)], world);
+        p = LyN::Math::mul(owners_[index_][size_t(parent)], world);
     }
 
-    locals_[size_t(b)] = mth::mul(m, mth::invertAffine(p));
+    locals_[size_t(b)] = LyN::Math::mul(m, LyN::Math::invertAffine(p));
     localsChanged();
 }
 
@@ -262,11 +262,11 @@ void Modifier::globalTranslationSet(u32 boneHash, Gear::Vec3 t) {
 
     if (parent >= 0) {
         if (!ownersValid_) ownersUpdate();
-        p = mth::mul(owners_[index_][size_t(parent)], world);  // 0x6379F0
+        p = LyN::Math::mul(owners_[index_][size_t(parent)], world);  // 0x6379F0
     }
 
     // 0x4B0A90, then 0x48D030: the point through the inverse (row vectors)
-    const Gear::Mat4 inv = mth::invertAffine(p);
+    const Gear::Mat4 inv = LyN::Math::invertAffine(p);
     const f32* r = inv.m;
     const Gear::Vec3 local{r[4] * t.y + t.x * r[0] + r[8] * t.z + r[12], r[1] * t.x + r[5] * t.y + r[9] * t.z + r[13],
                            r[2] * t.x + r[6] * t.y + r[10] * t.z + r[14]};
@@ -289,7 +289,7 @@ void Modifier::boneTranslationSet(u32 boneHash, Gear::Vec3 t) {
         if (!ownersValid_) ownersUpdate();
 
         // 0x48D030: the point through the parent's inverse (row vectors)
-        const Gear::Mat4 inv = mth::invertAffine(owners_[index_][size_t(parent)]);
+        const Gear::Mat4 inv = LyN::Math::invertAffine(owners_[index_][size_t(parent)]);
         const f32* r = inv.m;
         local = {r[4] * t.y + t.x * r[0] + r[8] * t.z + r[12], r[1] * t.x + r[5] * t.y + r[9] * t.z + r[13],
                  r[2] * t.x + r[6] * t.y + r[10] * t.z + r[14]};

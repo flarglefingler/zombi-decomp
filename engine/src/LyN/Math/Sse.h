@@ -10,7 +10,7 @@
 // original itself isn't bit-identical across machines (docs/formats/motion_library.md 7). [I] We
 // take the exact IEEE quotient as the instruction's result, which every machine computes the
 // same, then the exe's own refinement (docs/deviations.md #10).
-namespace mth {
+namespace LyN::Math {
 
 inline f32 rcpps(f32 x) { return 1.0f / x; }
 inline f32 rsqrtps(f32 x) { return 1.0f / std::sqrt(x); }
@@ -47,4 +47,4 @@ inline f32 rsqrtRefined(f32 y) {
     return (0.5f - (r * r) * (0.5f * y)) * r + r;
 }
 
-}  // namespace mth
+}  // namespace LyN::Math

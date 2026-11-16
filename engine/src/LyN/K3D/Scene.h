@@ -287,7 +287,7 @@ struct ScenePlacement {
 struct SceneCollisionObject {
     u32 objectKey = 0;
     u32 coiKey = 0;
-    mth::TrMatrix transform;  // the object's world transform block (its own when it has no father)
+    LyN::Math::TrMatrix transform;  // the object's world transform block (its own when it has no father)
     u32 controlFlags = 0;  // mu32_ControlFlags
     bool hasFather = false;  // composed with its father's (the block then comes from the matrix)
 

@@ -5,7 +5,7 @@
 
 namespace snd {
 
-mth::TrMatrix fieldFrame(const SoundField& field) {
+LyN::Math::TrMatrix fieldFrame(const SoundField& field) {
     f32 p[16];
     for (int i = 0; i < 16; i++) p[i] = field.matrix[i];
 
@@ -27,7 +27,7 @@ mth::TrMatrix fieldFrame(const SoundField& field) {
         p[row + 2] = p[row + 2] * inverse;
     }
 
-    mth::TrMatrix frame;
+    LyN::Math::TrMatrix frame;
     for (int i = 0; i < 16; i++) frame.r[i] = p[i];
     for (int i = 0; i < 16; i++) frame.m[i] = p[i];  // 0x4B5EF0, 0x476350: unscaled, the rows are both
     frame.t = field.offset;
@@ -36,9 +36,9 @@ mth::TrMatrix fieldFrame(const SoundField& field) {
     return frame;
 }
 
-Gear::Vec3 fieldToWorld(const SoundWorld::Field& f, Gear::Vec3 point) { return mth::mulPoint(f.matrix, point); }
+Gear::Vec3 fieldToWorld(const SoundWorld::Field& f, Gear::Vec3 point) { return LyN::Math::mulPoint(f.matrix, point); }
 
-Gear::Vec3 worldToField(const SoundWorld::Field& f, Gear::Vec3 point) { return mth::mulPoint(f.inverse, point); }
+Gear::Vec3 worldToField(const SoundWorld::Field& f, Gear::Vec3 point) { return LyN::Math::mulPoint(f.inverse, point); }
 
 namespace {
 

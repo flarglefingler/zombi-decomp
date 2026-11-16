@@ -12,7 +12,7 @@
 // docs/gameplay/zombies.md 3.4) draw from it. The AI director's start (0x1029F3C0, the AI manager's
 // init) reseeds it with MTH_IntRand(0, 100000) through MTH_RandSeedSet
 // (Rabbids/Managers/ai_director.h).
-namespace mth {
+namespace LyN::Math {
 
 class RandomSeed {
 public:
@@ -54,4 +54,4 @@ i64 MTH_IntRandSeed(i64 min, i64 max);
 // 805, 0x652630: the generator's vt+0x10 (0xB92C10, seed()) with the AI's 64-bit argument's low word
 void MTH_RandSeedSet(i64 seed);
 
-}  // namespace mth
+}  // namespace LyN::Math

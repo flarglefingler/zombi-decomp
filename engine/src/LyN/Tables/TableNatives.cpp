@@ -36,7 +36,7 @@ OBJ* TBL_DuplicateShapeObj(MDF* table, i64 channel, i64 id, Gear::Mat4* bind) {
             if (bind) *bind = b;  // 0x476350
 
             // 0x4B0A90 (the inverse, the .skn's own +0x38 made the same way), 0xB64820, 0x4E41F0
-            const Gear::Mat4 m = mth::mul(s->skeleton().invBind()[size_t(bone)], copy->matrix);
+            const Gear::Mat4 m = LyN::Math::mul(s->skeleton().invBind()[size_t(bone)], copy->matrix);
             copy->matrixSetM44(&m);  // 0x62F880(.., 1, 1)
         }
     }

@@ -58,12 +58,12 @@ Gear::Mat4 magicBoxDelta(const Gear::Mat4& P, const Gear::Mat4& J) {
         I.m[12 + c] = ((I0[c] * nx + one[c]) + I1[c] * ny) + I2[c] * nz;
     }
 
-    return mth::mulAffine(J, I);  // 0xB6AD40
+    return LyN::Math::mulAffine(J, I);  // 0xB6AD40
 }
 
 void magicBoxCompose(Gear::Mat4& acc, const Gear::Mat4& child) {
     Gear::Mat4 t;
-    mth::mul3x3(t, acc, child);  // 0x4B0D20
+    LyN::Math::mul3x3(t, acc, child);  // 0x4B0D20
     t.m[3] = t.m[7] = t.m[11] = 0.0f;
     t.m[12] = acc.m[12] + child.m[12];
     t.m[13] = acc.m[13] + child.m[13];

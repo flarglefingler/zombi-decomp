@@ -43,7 +43,7 @@ void OBJ_HieSetFather(OBJ* object, OBJ* father) {
 
     GameObject& f = *GameObject::from(father);
     o.fatherSet(&f);
-    o.hierarchyLocal = mth::mul(o.matrix, mth::invertAffine(f.matrix));
+    o.hierarchyLocal = LyN::Math::mul(o.matrix, LyN::Math::invertAffine(f.matrix));
 }
 
 OBJ* OBJ_HieGetFather(OBJ* object) {
@@ -97,7 +97,7 @@ Gear::Mat4 rotationBlock(const GameObject& o) { return o.father ? o.hierarchyLoc
 void rotationBlockSet(GameObject& o, Gear::Mat4 m) {
     if (o.father) {
         o.hierarchyLocal = m;
-        o.hierarchyMatrixSet(mth::mul(m, o.father->matrix));
+        o.hierarchyMatrixSet(LyN::Math::mul(m, o.father->matrix));
     } else {
         o.matrixSetM44(&m);
     }

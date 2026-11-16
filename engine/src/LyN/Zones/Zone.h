@@ -3,7 +3,7 @@
 #include "Gear/Math/Math.h"
 #include "Resource/ResourceContainer.h"
 
-namespace mth {
+namespace LyN::Math {
 struct TrMatrix;
 }
 
@@ -43,7 +43,8 @@ struct Zone {
     // by angles and a fraction of its radius, a box's between its two corners, through the object's matrix. The sound
     // kits' localizer mode 1 places a sound at one (0x6E0D70).
     Gear::Vec3 randomPoint(const Gear::Mat4& objectWorld, Gear::Vec3 draw) const;
-    Gear::Vec3 randomPoint(const mth::TrMatrix& block, Gear::Vec3 draw) const;  // from the object's transform block
+    Gear::Vec3 randomPoint(const LyN::Math::TrMatrix& block,
+                           Gear::Vec3 draw) const;  // from the object's transform block
 
     // ZDE_GlobalPosGet (0x75CFA0): the shape's centre (0x75D090: t_Center for both shapes) through
     // the object's matrix (0x75CEA0's: with its scale unless flag 1 is set, as `contains`)

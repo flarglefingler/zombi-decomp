@@ -107,7 +107,7 @@ void PhysicsBody::updateRepulsiveZone() {
 
         // The zone's velocity turned half way toward the body (about Z, 0xDB9350)
         const Vec3 up = {0.0f, 0.0f, 1.0f};
-        const f32 angle = mth::vecSignedAngle(dir, nrm, up);  // 0xB6BCD0
+        const f32 angle = LyN::Math::vecSignedAngle(dir, nrm, up);  // 0xB6BCD0
         const Vec3 vr = rotate(vz, -0.5f * angle, up);
         const f32 lr = std::sqrt(len2(vr));
         const f32 e = lr > 1e-7f ? lr : 1.0f;
@@ -162,7 +162,7 @@ void PhysicsBody::updateRepulsiveZone() {
     if (!(1e-7f < half)) return;
     const f32 k = 1.0f / (half * 2.0f);
     const Vec3 axis = {(mid2.x - mid1.x) * k, (mid2.y - mid1.y) * k, (mid2.z - mid1.z) * k};
-    Gear::Mat4 frame = mth::fromYAxis(axis);  // 0xB631A0
+    Gear::Mat4 frame = LyN::Math::fromYAxis(axis);  // 0xB631A0
 
     frame.m[12] = mid.x, frame.m[13] = mid.y, frame.m[14] = mid.z;
     shapes_[0]->setTransform(frame);         // vt+0x1C

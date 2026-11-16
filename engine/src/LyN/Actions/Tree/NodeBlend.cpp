@@ -46,7 +46,7 @@ void NodeBlend::magicBoxCombine() {
     const Gear::Mat4& b = children[1]->mb;
     const f32 u = 1.0f - r;
 
-    mb = mth::matrixInterp(a, b, u);
+    mb = LyN::Math::matrixInterp(a, b, u);
     for (int k = 0; k < 4; k++) mb.m[12 + k] = u * (b.m[12 + k] - a.m[12 + k]) + a.m[12 + k];
 }
 

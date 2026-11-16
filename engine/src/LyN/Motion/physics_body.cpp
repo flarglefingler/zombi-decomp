@@ -193,7 +193,7 @@ Gear::Vec3 PhysicsBody::localCenterOfMass() const {
 PhysicsBody::Drive PhysicsBody::driveVelocities(const Gear::Mat4& c, const Gear::Mat4& t, Gear::Vec3 com, f32 dt) {
     // 0x7267B0's arithmetic. 1/dt: rcpps, then two Newton steps (the second's r scaled by the
     // table's 1.0 first)
-    const f32 r0 = mth::rcpps(dt);
+    const f32 r0 = LyN::Math::rcpps(dt);
     const f32 r1 = r0 - r0 * (r0 * dt - 1.0f);
     const f32 s1 = r1 * 1.0f;
     const f32 inv = s1 - s1 * (r1 * dt - 1.0f);
@@ -209,8 +209,8 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const Gear::Mat4& c, const Gear:
 
     // The rotation still to go: q = a ⊗ conj(q_current), a the target's quaternion turned to the
     // current one's side (negated when (x + z) + (y + w) of their products isn't positive)
-    const mth::Quat4 qc = mth::matrixToQuat(c);
-    mth::Quat4 a = mth::matrixToQuat(t);
+    const LyN::Math::Quat4 qc = LyN::Math::matrixToQuat(c);
+    LyN::Math::Quat4 a = LyN::Math::matrixToQuat(t);
     const f32 dot = (a.x * qc.x + a.z * qc.z) + (a.y * qc.y + a.w * qc.w);
 
     if (dot <= 0.0f) a = {-a.x, -a.y, -a.z, -a.w};
@@ -223,7 +223,7 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const Gear::Mat4& c, const Gear:
     f32 w[3];
     for (int i = 0; i < 3; i++) {
         const f32 x = std::fabs(q[i]);
-        const f32 asin = std::bit_cast<f32>(0x3FC90FDBu) - mth::sqrtOneMinus(x) * mth::acosPoly(x);
+        const f32 asin = std::bit_cast<f32>(0x3FC90FDBu) - LyN::Math::sqrtOneMinus(x) * LyN::Math::acosPoly(x);
         const f32 s = std::bit_cast<f32>(std::bit_cast<u32>(asin) | (std::bit_cast<u32>(q[i]) & 0x80000000u));
         const f32 k = s * inv;
 
@@ -287,7 +287,8 @@ void PhysicsBody::driveParentMotor(const Gear::Mat4& m) {
 
         for (int i = 0; i < 3; i++)
             (&b.x)[i] = (m.m[4 + i] * secAttached.y + m.m[i] * secAttached.x) + m.m[8 + i] * secAttached.z;
-        const f32 angle = mth::vecAngle({secBase.x, secBase.y, secBase.z}, b, {axisBase.x, axisBase.y, axisBase.z});
+        const f32 angle =
+            LyN::Math::vecAngle({secBase.x, secBase.y, secBase.z}, b, {axisBase.x, axisBase.y, axisBase.z});
         parentJoint->setHingeTarget(angle);  // vt+0x24
     } else if (kind == LyN::MotionLibrary::Constraint::kSpherical) {
         parentJoint->setSphericalTarget(m);  // vt+0x18

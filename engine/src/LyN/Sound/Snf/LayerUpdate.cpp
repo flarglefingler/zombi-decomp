@@ -181,7 +181,7 @@ void fieldListenerUpdate(SoundWorld::Field& f, const Listener& listener) {
     f.listenerZ = listener.position.z;
     f.listenerLocal =
         worldToField(f, {listener.position.x, listener.position.y, listener.position.z + f.field.activatorZ});
-    f.forwardLocal = mth::mulVector(f.inverse, listener.forward);
+    f.forwardLocal = LyN::Math::mulVector(f.inverse, listener.forward);
     for (Layer& st : f.layers)
         for (SoundWorld::Field::Frame& frame : st.frame)
             for (Gear::Vec3& p : frame.points) p = listener.position;

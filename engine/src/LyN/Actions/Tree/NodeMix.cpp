@@ -119,7 +119,7 @@ void NodeMix::magicBoxCombine() {
         acc = acc + f;
         const f32 t = f / acc;
         const Gear::Mat4& c = children[i]->mb;
-        mb = mth::matrixInterp(mb, c, t);
+        mb = LyN::Math::matrixInterp(mb, c, t);
         for (int k = 0; k < 4; k++) mb.m[12 + k] = t * (c.m[12 + k] - mb.m[12 + k]) + mb.m[12 + k];
     }
 }

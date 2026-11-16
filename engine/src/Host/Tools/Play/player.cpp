@@ -2556,7 +2556,7 @@ int headlessMain(int argc, char** argv) {
                     f32 best = 0.0f;
 
                     for (size_t i = 0; i < owners.size() && i < sk.invBind().size(); i++) {
-                        const Gear::Mat4 bind = mth::invertAffine(sk.invBind()[i]);
+                        const Gear::Mat4 bind = LyN::Math::invertAffine(sk.invBind()[i]);
                         const f32 dx = owners[i].m[12] - bind.m[12], dy = owners[i].m[13] - bind.m[13],
                                   dz = owners[i].m[14] - bind.m[14];
                         const f32 d = std::sqrt(dx * dx + dy * dy + dz * dz) * 1000.0f;

@@ -717,7 +717,7 @@ int kitCheck(const std::string& path) {
             u32 shape = 0, flags = 0;
             words >> shape >> flags;
             bar();
-            mth::TrMatrix block;
+            LyN::Math::TrMatrix block;
             for (f32& v : block.m) v = floatOf(hex());
             for (f32& v : block.r) v = floatOf(hex());
             block.t = {floatOf(hex()), floatOf(hex()), floatOf(hex())};

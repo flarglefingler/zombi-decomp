@@ -12,7 +12,7 @@ namespace snd {
 // The field's frame (0x835360 reads the matrix and the offset after the mesh key): the file's 16 floats with the
 // rows made orthonormal (0x4B5D20: the second row from the third and the first, the third from the first two,
 // each one unit), the offset as its translation, not scaled (0x62FD20)
-mth::TrMatrix fieldFrame(const SoundField& field);
+LyN::Math::TrMatrix fieldFrame(const SoundField& field);
 
 // 0x6DF590: a point of the field's space in the world (the field's transform, then its offset)
 Gear::Vec3 fieldToWorld(const SoundWorld::Field& f, Gear::Vec3 point);

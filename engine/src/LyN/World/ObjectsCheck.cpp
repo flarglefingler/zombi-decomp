@@ -241,7 +241,7 @@ std::vector<LyN::K3D::ObjectPlacement> ObjectsCheck::placements(const Objects& w
                 parent = followed((*w.placed_)[it->second]);
             visiting.erase(child.objectKey);
             return cache[child.objectKey] =
-                       parent ? std::optional<Gear::Mat4>(mth::mul(child.hierarchyLocal, *parent)) : std::nullopt;
+                       parent ? std::optional<Gear::Mat4>(LyN::Math::mul(child.hierarchyLocal, *parent)) : std::nullopt;
         };
         for (size_t index : w.placedChildren_) {
             const auto& child = (*w.placed_)[index];

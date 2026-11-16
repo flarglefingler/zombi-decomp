@@ -2,7 +2,7 @@
 
 #include "K3D/Curve.h"
 
-namespace mth {
+namespace LyN::Math {
 
 namespace {
 const LyN::K3D::Curve* of(MathCurve* c) { return reinterpret_cast<const LyN::K3D::Curve*>(c); }
@@ -13,4 +13,4 @@ f32 MTH_FloatCurveMaxXGet(MathCurve* curve) { return curve ? of(curve)->maxX : 0
 f32 MTH_FloatCurveMaxYGet(MathCurve* curve) { return curve ? of(curve)->maxY : 0.0f; }
 f32 MTH_FloatCurveMinXGet(MathCurve* curve) { return curve ? of(curve)->minX : 0.0f; }
 
-}  // namespace mth
+}  // namespace LyN::Math

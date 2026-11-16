@@ -157,7 +157,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
         Gear::Mat4 drawn = o->matrix;
         drawn.m[12] = drawn.m[13] = drawn.m[14] = 0;
         const auto rotation = Gear::Mat4::fromRowAxes(file.transform.rotation, {0, 0, 0});
-        o->scale = mth::mulRigidInverse(drawn, rotation);
+        o->scale = LyN::Math::mulRigidInverse(drawn, rotation);
     }
 
     o->initMatrix = o->matrix;  // the block's initial copy (+0x90), kept with control flag 0x80
@@ -939,7 +939,7 @@ std::optional<Gear::Mat4> Objects::hierarchyWorld(const LyN::K3D::SceneAiObject&
     HierarchySlot& slot = hierarchySlots_[own];
     slot.visiting = false;
     slot.stamp = hierarchyStamp_;
-    slot.world = parent ? std::optional<Gear::Mat4>(mth::mul(child.hierarchyLocal, *parent)) : std::nullopt;
+    slot.world = parent ? std::optional<Gear::Mat4>(LyN::Math::mul(child.hierarchyLocal, *parent)) : std::nullopt;
 
     return slot.world;
 }
@@ -1492,7 +1492,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
                 if (o->father->destroyed) {
                     o->fatherSet(nullptr);
                 } else {
-                    const Gear::Mat4 m = mth::mul(o->hierarchyLocal, o->father->matrix);
+                    const Gear::Mat4 m = LyN::Math::mul(o->hierarchyLocal, o->father->matrix);
                     o->hierarchyMatrixSet(m);
                 }
             }

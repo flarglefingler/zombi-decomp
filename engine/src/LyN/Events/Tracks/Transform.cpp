@@ -77,12 +77,12 @@ Gear::Vec3 positionSpline(const PositionKey& from, Gear::Vec3 to, f32 t) {
 // (0x83FBB0, 0x83F8B0); no base is the identity
 Gear::Mat4 baseRotation(const Gear::Mat4& rotation, const Gear::Mat4* base) {
     if (!base) return rotation;
-    const mth::TrMatrix block = mth::TrMatrix::fromMat4(*base);
+    const LyN::Math::TrMatrix block = LyN::Math::TrMatrix::fromMat4(*base);
     Gear::Mat4 r;
     for (int axis = 0; axis < 3; ++axis)
         for (int c = 0; c < 3; ++c) r.at(c, axis) = block.r[4 * axis + c];
 
-    return mth::mul(rotation, r);
+    return LyN::Math::mul(rotation, r);
 }
 
 }  // namespace
@@ -96,7 +96,7 @@ std::optional<size_t> eventNextKey(const EventTrackRef& track, size_t cue) {
     return cue + 1;
 }
 
-mth::Quat quatAt(const u8* p) {
+LyN::Math::Quat quatAt(const u8* p) {
     return {Gear::readF32(p), Gear::readF32(p + 4), Gear::readF32(p + 8), Gear::readF32(p + 12)};
 }
 
@@ -162,15 +162,17 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                  from.value.z * w + to->value.z * t};
         }
 
-        if (base) p = mth::mulPoint(mth::TrMatrix::fromMat4(*base), p);  // 0x479230, 0x498AD0
+        if (base) p = LyN::Math::mulPoint(LyN::Math::TrMatrix::fromMat4(*base), p);  // 0x479230, 0x498AD0
         m.at(0, 3) = p.x;
         m.at(1, 3) = p.y;
         m.at(2, 3) = p.z;
     } else if (ref.type == 3) {
         // 0x83FBB0: q(a) below 0.0001 of the cue, q(b) above 0.9999, else their slerp
-        const mth::Quat qa = quatAt(a);
-        const mth::Quat q = !next || t < 0.0001f ? qa : t > 0.9999f ? quatAt(b) : mth::slerp(qa, quatAt(b), t);
-        const Gear::Mat4 rotation = baseRotation(mth::quatMatrix(q), base);
+        const LyN::Math::Quat qa = quatAt(a);
+        const LyN::Math::Quat q = !next || t < 0.0001f ? qa
+                                  : t > 0.9999f        ? quatAt(b)
+                                                       : LyN::Math::slerp(qa, quatAt(b), t);
+        const Gear::Mat4 rotation = baseRotation(LyN::Math::quatMatrix(q), base);
 
         for (int col = 0; col < 3; ++col)
             for (int row = 0; row < 3; ++row) m.at(row, col) = rotation.at(row, col);
@@ -205,14 +207,14 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         }
 
         const Gear::Mat4 rotation =
-            baseRotation(mth::quatMatrix(mth::eulerQuaternion({angle[0], angle[1], angle[2]})), base);
+            baseRotation(LyN::Math::quatMatrix(LyN::Math::eulerQuaternion({angle[0], angle[1], angle[2]})), base);
         for (int col = 0; col < 3; ++col)
             for (int row = 0; row < 3; ++row) m.at(row, col) = rotation.at(row, col);
     }
 
     if (target->father) {
         target->hierarchyLocal = m;
-        m = mth::mul(m, target->father->matrix);
+        m = LyN::Math::mul(m, target->father->matrix);
     }
 
     target->matrixSetM44(&m);

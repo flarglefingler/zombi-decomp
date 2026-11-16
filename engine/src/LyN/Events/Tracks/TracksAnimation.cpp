@@ -56,14 +56,14 @@ void animationBlend(std::vector<Gear::Mat4>& locals, std::vector<Gear::Mat4>& ow
     if (previous.size() != locals.size()) return;
     alpha = std::clamp(alpha, 0.0f, 1.0f);
     for (size_t j = 0; j < locals.size(); ++j) {
-        const Gear::Mat4 rotation =
-            mth::quatMatrix(mth::slerp(mth::matrixQuat(previous[j]), mth::matrixQuat(locals[j]), alpha));
+        const Gear::Mat4 rotation = LyN::Math::quatMatrix(
+            LyN::Math::slerp(LyN::Math::matrixQuat(previous[j]), LyN::Math::matrixQuat(locals[j]), alpha));
         Gear::Mat4 blended = rotation;
 
         for (int i = 0; i < 3; ++i) blended.at(i, 3) = previous[j].at(i, 3) * (1 - alpha) + locals[j].at(i, 3) * alpha;
         locals[j] = blended;
         const i32 father = skeleton.parents()[j];
-        owners[j] = father < 0 ? blended : mth::mul(blended, owners[size_t(father)]);
+        owners[j] = father < 0 ? blended : LyN::Math::mul(blended, owners[size_t(father)]);
     }
 }
 
@@ -93,20 +93,20 @@ void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::Ga
         held = magicBox_;
     }
 
-    Gear::Mat4 base = mth::rigidInverse(held);  // 0x478360
+    Gear::Mat4 base = LyN::Math::rigidInverse(held);  // 0x478360
     if (poseTime - playerTime_ < 0.0f) {
         playerTime_ = 0.0f;
-        base = mth::rigidInverse(LyN::Actions::magicBoxSample(list.animation(), skeleton, 0.0f));
+        base = LyN::Math::rigidInverse(LyN::Actions::magicBoxSample(list.animation(), skeleton, 0.0f));
     }
 
     // the player's advance (0x6E3940): its time plus the step, kept at the list's end
     playerTime_ = playerTime_ + (poseTime - playerTime_);
     if (duration < playerTime_) playerTime_ = duration;
-    const Gear::Mat4 move = mth::mul(now, base);
+    const Gear::Mat4 move = LyN::Math::mul(now, base);
     Gear::Mat4 object = target.matrix;  // 0xB652B0: the rotation rows, the translation, the w lanes
     object.m[3] = object.m[7] = object.m[11] = 0.0f;
     object.m[15] = 1.0f;
-    const Gear::Mat4 placed = mth::mul(move, object);
+    const Gear::Mat4 placed = LyN::Math::mul(move, object);
     target.matrixSetM44(&placed);
     magicBox_ = now;
     haveMagicBox_ = true;

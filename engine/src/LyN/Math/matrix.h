@@ -5,7 +5,7 @@
 // MTH's 4x4 matrices as the skeleton uses them (JD4 MTH_tt_Matrix): rows X, Y, Z (the axes) and T
 // (the translation), row vectors, which is core::Mat4's storage (m[0..3] X, m[12..15] T). The
 // exe's operation order; built with -ffp-contract=off.
-namespace mth {
+namespace LyN::Math {
 
 // 0x4B0A90: the inverse of an affine matrix: the 3x3 by cofactors over the determinant
 // ((m0·c00 + m1·c10) + m2·c20; identity when it's 0), T' = −T through it.
@@ -48,4 +48,4 @@ void MTH_M44FromRotation(const Gear::Vec3* axis, f32 angle, Gear::Mat4* out);
 // Y × Z (0x498B10). T 0, the w lanes (0, 0, 0, 1).
 Gear::Mat4 fromYAxis(const Gear::Vec3& y);
 
-}  // namespace mth
+}  // namespace LyN::Math

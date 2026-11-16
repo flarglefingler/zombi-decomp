@@ -64,7 +64,7 @@ void Modifier::activeUpdate() {
 void Modifier::stateChange(u32 flags) {
     if (!(flags & 2) || !instance_ || !owner()) return;
     Instance& i = *instance_;
-    i.matrix = mth::TrMatrix::fromMat4(owner()->matrix);
+    i.matrix = LyN::Math::TrMatrix::fromMat4(owner()->matrix);
     i.oldMatrix = i.matrix;  // 0x633B20 without control flag 0x100: the current transform
     if (i.geometry) transformBox(i.matrix, i.geometry->boundsMin, i.geometry->boundsMax, i.boxMin, i.boxMax);
 }

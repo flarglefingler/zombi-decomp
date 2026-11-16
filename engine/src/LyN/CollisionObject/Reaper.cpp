@@ -45,12 +45,12 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
     info = 0;
     const Vec3 a = pA, b = pB, c = pC;
     const Vec3 ab = b - a, ac = c - a;
-    Vec3 n = mth::cross(ab, ac);
-    const Vec3 e = mth::normalized(ab);
+    Vec3 n = LyN::Math::cross(ab, ac);
+    const Vec3 e = LyN::Math::normalized(ab);
 
-    n = mth::normalized(n);
-    const f32 kB = mth::dot(n, dirB);
-    const f32 kA = mth::dot(n, dirA);
+    n = LyN::Math::normalized(n);
+    const f32 kB = LyN::Math::dot(n, dirB);
+    const f32 kA = LyN::Math::dot(n, dirA);
     Vec3 inPlane, across;
 
     if (std::fabs(kA) <= std::fabs(kB)) {
@@ -61,8 +61,8 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
         across = dirA;
     }
 
-    const Vec3 f = mth::cross(n, e);
-    mth::TrMatrix frame;  // rows e, f, n at the current point (0x490CB0, 0x4B5EF0)
+    const Vec3 f = LyN::Math::cross(n, e);
+    LyN::Math::TrMatrix frame;  // rows e, f, n at the current point (0x490CB0, 0x4B5EF0)
     const Vec3 rows[3] = {e, f, n};
 
     for (int i = 0; i < 3; i++) {
@@ -75,13 +75,13 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
     for (int i = 0; i < 16; i++) frame.m[i] = frame.r[i];
     frame.t = cur;
     frame.flags = 0;
-    const mth::TrMatrix toFrame = mth::invert(frame);
-    const Vec3 la = mth::mulPoint(toFrame, a);
-    const Vec3 lb = mth::mulPoint(toFrame, b);
-    const Vec3 lc = mth::mulPoint(toFrame, c);
-    const Vec3 d0 = mth::mulVector(toFrame, inPlane);
-    const Vec3 d1 = mth::mulVector(toFrame, across);
-    const f32 k = mth::dot(n, across);
+    const LyN::Math::TrMatrix toFrame = LyN::Math::invert(frame);
+    const Vec3 la = LyN::Math::mulPoint(toFrame, a);
+    const Vec3 lb = LyN::Math::mulPoint(toFrame, b);
+    const Vec3 lc = LyN::Math::mulPoint(toFrame, c);
+    const Vec3 d0 = LyN::Math::mulVector(toFrame, inPlane);
+    const Vec3 d1 = LyN::Math::mulVector(toFrame, across);
+    const f32 k = LyN::Math::dot(n, across);
     Vec3 dir;
 
     if (0.001 <= f64(std::fabs(k))) {  // compared in double
@@ -89,9 +89,9 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
         const f32 s = diff.z / d1.z;
         const Vec3 pushed{d1.x * s + d0.x, d1.y * s + d0.y, d1.z * s + d0.z};
 
-        dir = mth::normalized(pushed);
+        dir = LyN::Math::normalized(pushed);
     } else {
-        dir = mth::normalized(d1);
+        dir = LyN::Math::normalized(d1);
     }
 
     const Vec3 lab = lb - la, lac = lc - la, lbc = lc - lb;
@@ -151,8 +151,8 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
 // 0x6B7530: across edge `edge` (0 points 0-1, 1 points 0-2, 2 points 1-2) of (element, triangle)
 // to the neighbour that has both points. Moves there (returns 1, `next` set) unless a stop rule
 // fires; then `next` stays null and prev names the neighbour.
-u32 crossEdge(u32& element, u32& triangle, u32 edge, const mth::TrMatrix& matrix, const Geometry& g, u32& prevElement,
-              u32& prevTriangle, const std::array<u16, 3>*& next, const ReaperParams& p) {
+u32 crossEdge(u32& element, u32& triangle, u32 edge, const LyN::Math::TrMatrix& matrix, const Geometry& g,
+              u32& prevElement, u32& prevTriangle, const std::array<u16, 3>*& next, const ReaperParams& p) {
     if (element == 0xFFFFFFFF || triangle == 0xFFFFFFFF) return 0;
     next = nullptr;
     const auto& tri = g.elements[element].triangles[triangle];
@@ -201,7 +201,7 @@ u32 crossEdge(u32& element, u32& triangle, u32 edge, const mth::TrMatrix& matrix
             stop = true;
         }
 
-        const f32 z = upness(mth::mulVector(matrix, nNext));
+        const f32 z = upness(LyN::Math::mulVector(matrix, nNext));
         const bool floor = p.floorCos < z || z < p.ceilingCos;
         if (p.floorValue && floor) {
             prevElement = nElem;
@@ -236,8 +236,8 @@ u32 crossEdge(u32& element, u32& triangle, u32 edge, const mth::TrMatrix& matrix
 
 }  // namespace
 
-u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3 dirB, const Geometry& g, u32 element,
-                        u32 triangle, const ReaperParams& p, ReaperResult& out) {
+u32 reaperStartOnDynCol(const LyN::Math::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3 dirB, const Geometry& g,
+                        u32 element, u32 triangle, const ReaperParams& p, ReaperResult& out) {
     Vec3 cur = start;
     const std::array<u16, 3>* curTri = &g.elements[element].triangles[triangle];
     const std::array<u16, 3>* lastTri = nullptr;
@@ -245,7 +245,7 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
     u32 ret = 1;
 
     if (p.floorValue || p.wallValue) {
-        const Vec3 n = mth::mulVector(matrix, faceNormal(g, element, triangle));
+        const Vec3 n = LyN::Math::mulVector(matrix, faceNormal(g, element, triangle));
         const f32 z = upness(n);
         const bool floor = p.floorCos < z || z < p.ceilingCos;
 
@@ -265,7 +265,9 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
     u8 iter = 0;
     u16 enter0 = 0xFFFF, enter1 = 0xFFFF;
     u32 prevElement = 0xFFFFFFFF, prevTriangle = 0xFFFFFFFF;
-    auto tooFar = [&] { return 0 < p.maxDistance && p.maxDistance * p.maxDistance < mth::lengthSq(cur - origin); };
+    auto tooFar = [&] {
+        return 0 < p.maxDistance && p.maxDistance * p.maxDistance < LyN::Math::lengthSq(cur - origin);
+    };
     auto tooHigh = [&] { return 0 < p.maxHeight && p.maxHeight < std::fabs(cur.z - origin.z); };
 
     for (;;) {
@@ -284,9 +286,9 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
 
         if (done) break;
         const auto& tri = *curTri;
-        Vec3 a = mth::mulPoint(matrix, g.points[tri[0]]);
-        Vec3 b = mth::mulPoint(matrix, g.points[tri[1]]);
-        Vec3 c = mth::mulPoint(matrix, g.points[tri[2]]);
+        Vec3 a = LyN::Math::mulPoint(matrix, g.points[tri[0]]);
+        Vec3 b = LyN::Math::mulPoint(matrix, g.points[tri[1]]);
+        Vec3 c = LyN::Math::mulPoint(matrix, g.points[tri[2]]);
         Vec3 pA = a, pB = b, pC = c;
         f32 t = 0;
         u32 info = 0;
@@ -341,13 +343,13 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
     if (!curTri && lastTri) {
         const auto& tri = *lastTri;
         const Vec3 a = g.points[tri[0]], b = g.points[tri[1]], c = g.points[tri[2]];
-        out.normal = mth::mulVector(matrix, mth::normalized(mth::cross(b - a, c - a)));
+        out.normal = LyN::Math::mulVector(matrix, LyN::Math::normalized(LyN::Math::cross(b - a, c - a)));
         if (prevElement == 0xFFFFFFFF || prevTriangle == 0xFFFFFFFF) {
             out.nextNormal = {};
             out.element = element;
             out.triangle = triangle;
         } else {
-            out.nextNormal = mth::mulVector(matrix, faceNormal(g, prevElement, prevTriangle));
+            out.nextNormal = LyN::Math::mulVector(matrix, faceNormal(g, prevElement, prevTriangle));
             out.element = prevElement;
             out.triangle = prevTriangle;
         }

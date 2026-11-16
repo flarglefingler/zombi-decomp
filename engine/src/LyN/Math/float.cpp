@@ -4,7 +4,7 @@
 
 #include "Gear/Math/Random.h"
 
-namespace mth {
+namespace LyN::Math {
 
 i64 MTH_FloatNullEpsilon(f32 value) { return 0.0001f >= std::fabs(value) ? 1 : 0; }
 
@@ -33,4 +33,4 @@ i64 MTH_IntRand(i64 min, i64 max) {
     return i64(d == 0 ? lo : r % d + lo);
 }
 
-}  // namespace mth
+}  // namespace LyN::Math

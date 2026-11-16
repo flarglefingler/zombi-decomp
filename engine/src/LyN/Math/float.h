@@ -6,7 +6,7 @@
 
 // The MTH_Float* natives of the AI function table that aren't curves, MTH_IntAbs and MTH_IntRand
 // (Abi/AiFunctionTable.h).
-namespace mth {
+namespace LyN::Math {
 
 // 743 (0xBCDAD0): |x| (the sign bit cleared)
 inline f32 MTH_FloatAbs(f32 x) { return std::fabs(x); }
@@ -38,4 +38,4 @@ i64 MTH_IntAbs(i64 value);
 // zero in the exe: 0 + min here
 i64 MTH_IntRand(i64 min, i64 max);
 
-}  // namespace mth
+}  // namespace LyN::Math

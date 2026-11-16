@@ -409,7 +409,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
         if (!flare || !pad) continue;
         flare->fatherSet(pad);
         flare->hierarchyLocal = flare->matrix;
-        const Gear::Mat4 m = mth::mul(flare->hierarchyLocal, pad->matrix);
+        const Gear::Mat4 m = LyN::Math::mul(flare->hierarchyLocal, pad->matrix);
         flare->matrixSetM44(&m);
     }
 

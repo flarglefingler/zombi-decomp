@@ -118,9 +118,9 @@ void Modifier::apply(f32) {
 
         // The move since the last sample: the new sample (+0x190) times the last one's inverse
         // (0x4B0A90, 0x4B0EE0), added to this frame's (0x4B0D20 on the 3x3, the translations summed)
-        const Gear::Mat4 inverse = mth::invertAffine(lastMb_);
+        const Gear::Mat4 inverse = LyN::Math::invertAffine(lastMb_);
         lastMb_ = mb;
-        const Gear::Mat4 delta = mth::mul(lastMb_, inverse);
+        const Gear::Mat4 delta = LyN::Math::mul(lastMb_, inverse);
         LyN::Actions::magicBoxCompose(move_, delta);
         done = left <= 1e-7f;  // DAT_00CA4674
         if (!done) {

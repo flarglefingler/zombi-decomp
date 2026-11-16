@@ -25,7 +25,7 @@ struct SnapshotCue {
     bool keyed = false;
     u32 frame = 0;
     u32 flags = 0;
-    std::optional<mth::TrMatrix> offset;
+    std::optional<LyN::Math::TrMatrix> offset;
 };
 
 // A cue's source transform: its object's, or its bone's world transform (0x6379F0 -> 0xB64820);
@@ -35,9 +35,9 @@ using SnapshotSource = std::function<std::optional<Gear::Mat4>(size_t cue)>;
 // 0x842CB0 for cue `cue` of a track's cues (the last one its terminal cue) and the bound object's
 // transform `target`, `cueTime` into the cue, the list's frame delay; `interpolate` is 0x843DF0's
 // flag-0x20 test (param_7). None when the cue's source doesn't resolve (known-bugs.md #141).
-std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues, const SnapshotSource& source,
-                                               size_t cue, const Gear::Mat4& target, f32 frameDelay, f32 cueTime,
-                                               bool interpolate);
-Gear::Mat4 snapshotMatrix(const mth::TrMatrix& t);
+std::optional<LyN::Math::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues, const SnapshotSource& source,
+                                                     size_t cue, const Gear::Mat4& target, f32 frameDelay, f32 cueTime,
+                                                     bool interpolate);
+Gear::Mat4 snapshotMatrix(const LyN::Math::TrMatrix& t);
 
 }  // namespace LyN::Events

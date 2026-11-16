@@ -155,7 +155,7 @@ public:
         // Also mirrored:
         f32 distance = 0;           // +0xC4: how far the centre moved to the contact (minus the 1 mm skin)
         u32 element = 0, triangle = 0;  // +0xCC, +0xC8
-        mth::TrMatrix matrix;       // +0x1C: the object's transform at the contact (position +0x9C)
+        LyN::Math::TrMatrix matrix;       // +0x1C: the object's transform at the contact (position +0x9C)
         const LyN::CollisionObject::GameMaterial* gmat0 = nullptr;  // +0xD8
         const LyN::CollisionObject::GameMaterial* gmat1 = nullptr;  // +0xDC
         bool taken = false;         // +0xE0
@@ -236,7 +236,7 @@ private:
     bool groundLatch_ = false;  // +0x310: a ground report was taken in this apply
 
     // The owner's old transform (0x633B20): frameEnd's, the world's 0x610BE0 after the frame.
-    mth::TrMatrix old_;
+    LyN::Math::TrMatrix old_;
     bool hasOld_ = false;
     f32 frameDt_ = 0;  // the frame's dt (DAT_00D93A64), which the friction model's timer adds
     u32 lastIterations_ = 0;
@@ -256,8 +256,8 @@ private:
         f32 radius = 0;         // +0x9C: in COB space
         f32 half = 0;           // +0xA0: the swept box's half size
         const LyN::CollisionObject::Instance* cob = nullptr;  // +0xA4
-        mth::TrMatrix cobMatrix;   // +0x1C8
-        mth::TrMatrix cobInverse;  // +0x138
+        LyN::Math::TrMatrix cobMatrix;   // +0x1C8
+        LyN::Math::TrMatrix cobInverse;  // +0x138
         Gear::Vec3 sphereCenter;   // +0x258: the sphere tested (the old centre)
         f32 sphereRadius = 0;      // +0x264
     } sweep_;

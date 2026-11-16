@@ -572,7 +572,7 @@ int checkSkin(const LyN::BigFile::Library& lib, const char* meshName, const char
     std::vector<Gear::Mat4> owners(skeleton.bones().size());
     for (size_t i = 0; i < owners.size(); i++) {
         const i32 p = skeleton.bones()[i].parent;
-        owners[i] = p < 0 ? skeleton.bones()[i].local : mth::mul(skeleton.bones()[i].local, owners[size_t(p)]);
+        owners[i] = p < 0 ? skeleton.bones()[i].local : LyN::Math::mul(skeleton.bones()[i].local, owners[size_t(p)]);
     }
 
     std::vector<f32> palette;

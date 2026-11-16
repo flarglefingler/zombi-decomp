@@ -5,7 +5,7 @@
 // MTH: the LyN transform block and the vector helpers the physics code calls, with the exe's
 // operation order so that results match bit for bit (the exe does these in SSE single precision;
 // mth/*.cpp and the physics files are built with -ffp-contract=off, see CMakeLists.txt).
-namespace mth {
+namespace LyN::Math {
 
 // An object's transform (0x90 bytes; the same block as obj::Transform, zd_Transform_Serialize
 // 0x51A400): rows are the local axes. JD4 MTH_tt_TrMatrix.
@@ -53,4 +53,4 @@ bool isNearZero(Gear::Vec3 v, f32 eps);               // 0x498CB0: every |compon
 bool isNear(Gear::Vec3 a, Gear::Vec3 b, f32 eps);     // 0x4CDE40: every |a − b| ≤ eps
 f32 distance(Gear::Vec3 a, Gear::Vec3 b);             // 0x479410: √((ay−by)² + (ax−bx)² + (az−bz)²)
 
-}  // namespace mth
+}  // namespace LyN::Math

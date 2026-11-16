@@ -19,8 +19,8 @@ namespace {
 // engine keeps an object's axes with their scale: unscaled (fromMat4's test) they're both blocks
 // as they are, scaled fromMat4's normalised rotation block is the second. [I] The exe's block
 // keeps its scale flag rather than detecting it.
-mth::TrMatrix snapshotBlock(const Gear::Mat4& m) {
-    mth::TrMatrix t = mth::TrMatrix::fromMat4(m);
+LyN::Math::TrMatrix snapshotBlock(const Gear::Mat4& m) {
+    LyN::Math::TrMatrix t = LyN::Math::TrMatrix::fromMat4(m);
     if (!t.scaled())
         for (int i = 0; i < 3; ++i)
             for (int c = 0; c < 3; ++c) t.m[4 * i + c] = t.r[4 * i + c] = m.at(c, i);
@@ -43,7 +43,7 @@ Rows mul3(const Rows& a, const f32* b, size_t stride) {
 
 // 0x4B5C50: the block's scale (0xB637A0: s[i][j] = (m_i·r_j), each dot (x + y) + z), the
 // identity unscaled (0x4791A0)
-Rows scaleMatrix(const mth::TrMatrix& t) {
+Rows scaleMatrix(const LyN::Math::TrMatrix& t) {
     if (!t.scaled()) return {1, 0, 0, 0, 1, 0, 0, 0, 1};
     Rows s{};
     for (int i = 0; i < 3; ++i)
@@ -56,7 +56,7 @@ Rows scaleMatrix(const mth::TrMatrix& t) {
 
 // 0x4B5EF0: the rotation set, a scaled block keeping its scale (its axes the scale times the
 // new rotation, 0x4B0EE0)
-void rotationSet(mth::TrMatrix& t, const Rows& rotation) {
+void rotationSet(LyN::Math::TrMatrix& t, const Rows& rotation) {
     const Rows scale = scaleMatrix(t);
     for (int i = 0; i < 3; ++i)
         for (int c = 0; c < 3; ++c) t.r[4 * i + c] = rotation[size_t(3 * i + c)];
@@ -67,11 +67,11 @@ void rotationSet(mth::TrMatrix& t, const Rows& rotation) {
 
 // 0x62FD60: a scale within 0.0001 of the identity drops the block's (0x62FD20), any other makes
 // its axes the scale times its rotation (0x4B0D20) and sets its flag
-void scaleSet(mth::TrMatrix& t, const Rows& s) {
+void scaleSet(LyN::Math::TrMatrix& t, const Rows& s) {
     auto near = [](f32 v, f32 to) { return std::fabs(v - to) < 0.0001f; };
     if (near(s[0], 1) && near(s[4], 1) && near(s[8], 1) && near(s[1], 0) && near(s[2], 0) && near(s[3], 0) &&
         near(s[5], 0) && near(s[6], 0) && near(s[7], 0)) {
-        mth::dropScale(t);
+        LyN::Math::dropScale(t);
         return;
     }
 
@@ -81,29 +81,29 @@ void scaleSet(mth::TrMatrix& t, const Rows& s) {
     t.flags |= 1;
 }
 
-Rows rotationRows(const mth::TrMatrix& t) {
+Rows rotationRows(const LyN::Math::TrMatrix& t) {
     return {t.r[0], t.r[1], t.r[2], t.r[4], t.r[5], t.r[6], t.r[8], t.r[9], t.r[10]};
 }
 
-Rows quatRows(mth::Quat q) {
-    const Gear::Mat4 m = mth::quatMatrix(q);  // 0xBB5C90
+Rows quatRows(LyN::Math::Quat q) {
+    const Gear::Mat4 m = LyN::Math::quatMatrix(q);  // 0xBB5C90
     return {m.at(0, 0), m.at(1, 0), m.at(2, 0), m.at(0, 1), m.at(1, 1), m.at(2, 1), m.at(0, 2), m.at(1, 2), m.at(2, 2)};
 }
 
-mth::Quat rowsQuat(const Rows& r) {  // 0xBB53F0
+LyN::Math::Quat rowsQuat(const Rows& r) {  // 0xBB53F0
     Gear::Mat4 m;
     for (int i = 0; i < 3; ++i)
         for (int c = 0; c < 3; ++c) m.at(c, i) = r[size_t(3 * i + c)];
-    return mth::matrixQuat(m);
+    return LyN::Math::matrixQuat(m);
 }
 
 }  // namespace
 
-Gear::Mat4 snapshotMatrix(const mth::TrMatrix& t) { return t.toMat4(); }
+Gear::Mat4 snapshotMatrix(const LyN::Math::TrMatrix& t) { return t.toMat4(); }
 
-std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues, const SnapshotSource& source,
-                                               size_t cue, const Gear::Mat4& target, f32 frameDelay, f32 cueTime,
-                                               bool interpolate) {
+std::optional<LyN::Math::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues, const SnapshotSource& source,
+                                                     size_t cue, const Gear::Mat4& target, f32 frameDelay, f32 cueTime,
+                                                     bool interpolate) {
     // 0x842CB0(cue, interpolate = the cue's snap flag 0x20, passed as param_7). The cue's source
     // object (+8, OBJRef) and, unless 0xFF, its bone (+0xC, 0x635660 in the class-6 skeleton)
     // must resolve, or it returns without writing. [I] 0x843DF0 then sets the bound object's
@@ -121,11 +121,11 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
         if (flags & 1) {
             // 0x4E41F0(the cue's offset, source) before the position and rotation are taken
             if (!key.offset) return std::nullopt;
-            from = mth::mul(key.offset->toMat4(), from);
+            from = LyN::Math::mul(key.offset->toMat4(), from);
         }
 
-        const mth::TrMatrix src = snapshotBlock(from);
-        mth::TrMatrix out = snapshotBlock(target);           // 0x48F550 of the bound object's block
+        const LyN::Math::TrMatrix src = snapshotBlock(from);
+        LyN::Math::TrMatrix out = snapshotBlock(target);           // 0x48F550 of the bound object's block
         if (flags & 4) out.t = src.t;                        // the position
         if (flags & 8) rotationSet(out, rotationRows(src));  // the rotation (0x4B5EF0)
         if (flags & 0x10) scaleSet(out, scaleMatrix(src));   // the scale (0x4B5C50, 0x62FD60)
@@ -142,12 +142,12 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
     const f32 now = f32(key.frame) * delay + cueTime;
     f32 posFrom = none, rotFrom = none, scaleFrom = none, posTo = none, rotTo = none, scaleTo = none;
     Gear::Vec3 posA, posB;
-    mth::Quat rotA{}, rotB{};
+    LyN::Math::Quat rotA{}, rotB{};
     Rows scaleA{}, scaleB{};
 
     // The snapshot buffer the sampled keys share (local_23c): a key that reuses another's
     // time reads the buffer as the last sample left it.
-    mth::TrMatrix buffer = snapshotBlock(target);
+    LyN::Math::TrMatrix buffer = snapshotBlock(target);
     auto sample = [&](size_t c) {
         if (auto s = snapshotTransform(cues, source, c, target, frameDelay, cueTime, false)) buffer = *s;
     };
@@ -231,7 +231,7 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
         }
     }
 
-    mth::TrMatrix out = snapshotBlock(target);
+    LyN::Math::TrMatrix out = snapshotBlock(target);
     if (posFrom != none) {
         if (posTo == none || posTo == posFrom) {
             out.t = posA;
@@ -248,7 +248,7 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
             rotationSet(out, quatRows(rotA));  // 0xBB5C90, 0x4B5EF0
         } else {
             const f32 u = (now - rotFrom) / (rotTo - rotFrom);
-            rotationSet(out, quatRows(mth::slerp(rotA, rotB, u)));  // 0xBB5810, 0x7BEAD0
+            rotationSet(out, quatRows(LyN::Math::slerp(rotA, rotB, u)));  // 0xBB5810, 0x7BEAD0
         }
     }
 
@@ -288,7 +288,7 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
         cues[c].keyed = true;
         cues[c].flags = Gear::readU32(data.data() + k.payload + 8);
         if ((cues[c].flags & 1) && k.payloadSize >= 12 + 0x90) {
-            mth::TrMatrix offset;
+            LyN::Math::TrMatrix offset;
             std::memcpy(&offset, data.data() + k.payload + 12, sizeof(offset));
             cues[c].offset = offset;
         }
@@ -304,7 +304,7 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
         if (bone != 0xff) {
             auto* skeleton = dynamic_cast<skl::Modifier*>(object->modifier(skl::kComponent, 0));
             if (!skeleton || skeleton->skeleton().find(bone) < 0) return std::nullopt;
-            from = mth::mul(skeleton->bone(bone), from);
+            from = LyN::Math::mul(skeleton->bone(bone), from);
         }
         return from;
     };

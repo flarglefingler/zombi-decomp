@@ -314,10 +314,10 @@ Gear::Mat4 MotionBody::target() const {
         if (!skeleton || skeleton->skeleton().find(data_.boneChannel) < 0)
             t = Gear::Mat4::identity();  // "[PHYSICS] ... SKL ..." / "Body rank is invalid.", never printed
         else
-            t = mth::mulAffine(skeleton->bone(data_.boneChannel), owner_.objectMatrix());  // 0x637A70
+            t = LyN::Math::mulAffine(skeleton->bone(data_.boneChannel), owner_.objectMatrix());  // 0x637A70
     }
 
-    mth::orthonormalize(t);  // 0xB6B760
+    LyN::Math::orthonormalize(t);  // 0xB6B760
     return t;
 }
 
@@ -355,7 +355,7 @@ Gear::Mat4 MotionBody::animLocal() const {
     if (data_.parentBodyIndex == -1) return b;
     const MotionBody* p = parentBody();
 
-    return mth::mulRigidInverse(b, skeleton->bone(p ? p->data_.boneChannel : 0));
+    return LyN::Math::mulRigidInverse(b, skeleton->bone(p ? p->data_.boneChannel : 0));
 }
 
 void MotionBody::prePhysics(f32 dt) {
@@ -382,8 +382,8 @@ void MotionBody::prePhysics(f32 dt) {
             if (evolutionType == 0) {
                 // The pose blend: from the captured pose to the animation's local matrix by the
                 // progress (0xBB8290), into the parent body's frame (0xB6AD40)
-                const Gear::Mat4 m = mth::matrixInterp(evolutionStart, animLocal(), evolutionProgress);
-                t = mth::mulAffine(m, parentFrame());
+                const Gear::Mat4 m = LyN::Math::matrixInterp(evolutionStart, animLocal(), evolutionProgress);
+                t = LyN::Math::mulAffine(m, parentFrame());
             } else {
                 t = target();
             }
@@ -394,7 +394,7 @@ void MotionBody::prePhysics(f32 dt) {
         }
         case 2:
             // The inverse of the animation's local matrix (inlined; mth::rigidInverse)
-            wrapper_->driveParentMotor(mth::rigidInverse(animLocal()));  // 0x7264D0
+            wrapper_->driveParentMotor(LyN::Math::rigidInverse(animLocal()));  // 0x7264D0
             break;
         case 3:
             wrapper_->teleport(target());
@@ -455,9 +455,9 @@ void MotionBody::writeBack() {
         // the object's for the skeleton's root
         const Gear::Mat4 p =
             father < 0 ? owner_.objectMatrix()
-                       : mth::mulAffine(skeleton->bone(s.bones()[size_t(father)].hash), owner_.objectMatrix());
+                       : LyN::Math::mulAffine(skeleton->bone(s.bones()[size_t(father)].hash), owner_.objectMatrix());
 
-        skeleton->localSet(data_.boneChannel, mth::mulRigidInverse(w, p));  // 0x73C930
+        skeleton->localSet(data_.boneChannel, LyN::Math::mulRigidInverse(w, p));  // 0x73C930
 
         // [I] A level object's skinned visual follows its skeleton once posed (wor::Objects::
         // renderUpdate, docs/deviations.md T22 (1)): its bodies pose it as the gamecode's natives do
@@ -473,7 +473,7 @@ void MotionBody::startPoseBlend(f32 rate) {
     evolutionRate = rate;
     evolutionProgress = 0;
     if (data_.linkedEntityType == 1)
-        evolutionStart = mth::mulRigidInverse(wrapper_->physicsMatrix(), parentFrame());
+        evolutionStart = LyN::Math::mulRigidInverse(wrapper_->physicsMatrix(), parentFrame());
     else
         evolutionStart = wrapper_->physicsMatrix();
     PhysicsWorld::listAdd(wrapper_->entity().managerWorld().evolutions, this);  // 0x73CA00

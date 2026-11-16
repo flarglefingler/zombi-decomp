@@ -146,21 +146,21 @@ AIFunctionTable build() {
     t.LIG_TypeGet = LyN::K3D::LIG_TypeGet;
     t.MDF_Seti = obj::MDF_Seti;
     t.MDF_Setv = obj::MDF_Setv;
-    t.MTH_FloatCurve = mth::MTH_FloatCurve;
-    t.MTH_FloatCurveMaxXGet = mth::MTH_FloatCurveMaxXGet;
-    t.MTH_FloatCurveMaxYGet = mth::MTH_FloatCurveMaxYGet;
-    t.MTH_FloatCurveMinXGet = mth::MTH_FloatCurveMinXGet;
-    t.MTH_M44FromRotation = mth::MTH_M44FromRotation;
-    t.MTH_VecBlendRotate = mth::MTH_VecBlendRotate;
+    t.MTH_FloatCurve = LyN::Math::MTH_FloatCurve;
+    t.MTH_FloatCurveMaxXGet = LyN::Math::MTH_FloatCurveMaxXGet;
+    t.MTH_FloatCurveMaxYGet = LyN::Math::MTH_FloatCurveMaxYGet;
+    t.MTH_FloatCurveMinXGet = LyN::Math::MTH_FloatCurveMinXGet;
+    t.MTH_M44FromRotation = LyN::Math::MTH_M44FromRotation;
+    t.MTH_VecBlendRotate = LyN::Math::MTH_VecBlendRotate;
 
-    t.MTH_FloatAbs = mth::MTH_FloatAbs;
-    t.MTH_FloatNullEpsilon = mth::MTH_FloatNullEpsilon;
-    t.MTH_FloatBlend = mth::MTH_FloatBlend;
-    t.MTH_FloatMax = mth::MTH_FloatMax;
-    t.MTH_FloatMin = mth::MTH_FloatMin;
-    t.MTH_IntAbs = mth::MTH_IntAbs;
-    t.MTH_IntRand = mth::MTH_IntRand;
-    t.MTH_VecDistance = mth::MTH_VecDistance;
+    t.MTH_FloatAbs = LyN::Math::MTH_FloatAbs;
+    t.MTH_FloatNullEpsilon = LyN::Math::MTH_FloatNullEpsilon;
+    t.MTH_FloatBlend = LyN::Math::MTH_FloatBlend;
+    t.MTH_FloatMax = LyN::Math::MTH_FloatMax;
+    t.MTH_FloatMin = LyN::Math::MTH_FloatMin;
+    t.MTH_IntAbs = LyN::Math::MTH_IntAbs;
+    t.MTH_IntRand = LyN::Math::MTH_IntRand;
+    t.MTH_VecDistance = LyN::Math::MTH_VecDistance;
     t.OBJ_ControlApplySet = obj::OBJ_ControlApplySet;
     t.OBJ_ControlRenderSet = obj::OBJ_ControlRenderSet;
     t.TBL_SetShape = tbl::TBL_SetShape;
@@ -270,12 +270,12 @@ AIFunctionTable build() {
     // The zombies' perception (docs/gameplay/zombies.md 5)
     t.OBJ_IsDying = obj::OBJ_IsDying;
     t.OBJ_PosGet = obj::OBJ_PosGet;
-    t.MTH_VecNorm = mth::MTH_VecNorm;
+    t.MTH_VecNorm = LyN::Math::MTH_VecNorm;
 
     // The minimap (docs/gameplay/minimap.md)
-    t.MTH_VecNullEpsilon = mth::MTH_VecNullEpsilon;
-    t.MTH_IntMax = mth::MTH_IntMax;
-    t.MTH_IntMin = mth::MTH_IntMin;
+    t.MTH_VecNullEpsilon = LyN::Math::MTH_VecNullEpsilon;
+    t.MTH_IntMax = LyN::Math::MTH_IntMax;
+    t.MTH_IntMin = LyN::Math::MTH_IntMin;
     t.OBJ_BVMaxGet = obj::OBJ_BVMaxGet;
     t.OBJ_BVMinGet = obj::OBJ_BVMinGet;
     t.ZDE_TypeGet = zde::ZDE_TypeGet;
@@ -289,10 +289,10 @@ AIFunctionTable build() {
     t.ACT_NodeMBMoveGet = LyN::Actions::ACT_NodeMBMoveGet;
     t.DYN_ZDMFlagsGet = LyN::Dynamics::DYN_ZDMFlagsGet;
     t.MDF_IDGet = obj::MDF_IDGet;
-    t.MTH_FloatCos = mth::MTH_FloatCos;
-    t.MTH_FloatRand = mth::MTH_FloatRand;
-    t.MTH_IntRandSeed = mth::MTH_IntRandSeed;  // the horde's spawn points (rabbids::AI_Horde)
-    t.MTH_RandSeedSet = mth::MTH_RandSeedSet;   // the AI director's start (rabbids::AIDirector)
+    t.MTH_FloatCos = LyN::Math::MTH_FloatCos;
+    t.MTH_FloatRand = LyN::Math::MTH_FloatRand;
+    t.MTH_IntRandSeed = LyN::Math::MTH_IntRandSeed;  // the horde's spawn points (rabbids::AI_Horde)
+    t.MTH_RandSeedSet = LyN::Math::MTH_RandSeedSet;   // the AI director's start (rabbids::AIDirector)
     t.ZDE_CustomBitsGet = zde::ZDE_CustomBitsGet;
     t.ZDE_CustomBitsSet = zde::ZDE_CustomBitsSet;
     t.ZDE_GlobalPosGet = zde::ZDE_GlobalPosGet;

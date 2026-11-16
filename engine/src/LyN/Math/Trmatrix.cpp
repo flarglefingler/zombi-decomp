@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace mth {
+namespace LyN::Math {
 
 using Gear::Vec3;
 
@@ -18,7 +18,7 @@ TrMatrix TrMatrix::fromMat4(const Gear::Mat4& a) {
         t.m[4 * i + 1] = axis.y;
         t.m[4 * i + 2] = axis.z;
         t.m[4 * i + 3] = 0;
-        const f32 len = std::sqrt(mth::lengthSq(axis));
+        const f32 len = std::sqrt(LyN::Math::lengthSq(axis));
         if (std::fabs(len - 1.0f) > 1e-5f) scaled = true;
         const Vec3 unit = len > 0 ? axis * (1.0f / len) : axis;
         t.r[4 * i] = unit.x;
@@ -121,8 +121,8 @@ Vec3 scaleOf(const TrMatrix& a) {
     // [I] 0xB637A0 builds the scale matrix from the scaled and unscaled blocks; its diagonal is
     // each scaled axis measured along its unit axis. The exact operation order isn't mirrored
     // (only scaled COBs and DYNs use it; see docs/formats/physics.md).
-    return {mth::dot(a.axis(0), {a.r[0], a.r[1], a.r[2]}), mth::dot(a.axis(1), {a.r[4], a.r[5], a.r[6]}),
-            mth::dot(a.axis(2), {a.r[8], a.r[9], a.r[10]})};
+    return {LyN::Math::dot(a.axis(0), {a.r[0], a.r[1], a.r[2]}), LyN::Math::dot(a.axis(1), {a.r[4], a.r[5], a.r[6]}),
+            LyN::Math::dot(a.axis(2), {a.r[8], a.r[9], a.r[10]})};
 }
 
 bool uniformScale(const TrMatrix& a) {
@@ -143,7 +143,7 @@ void dropScale(TrMatrix& a) {
 f32 lengthSq(Vec3 v) { return (v.x * v.x + v.y * v.y) + v.z * v.z; }
 
 Vec3 normalized(Vec3 v) {
-    const f32 len = std::sqrt(mth::lengthSq(v));
+    const f32 len = std::sqrt(LyN::Math::lengthSq(v));
     if (len != 0) {
         const f32 inv = 1.0f / len;
         return {v.x * inv, v.y * inv, v.z * inv};
@@ -176,4 +176,4 @@ f32 distance(Vec3 a, Vec3 b) {
     return std::sqrt((dy * dy + dx * dx) + dz * dz);
 }
 
-}  // namespace mth
+}  // namespace LyN::Math

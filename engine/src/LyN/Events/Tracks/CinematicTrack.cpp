@@ -70,9 +70,9 @@ void CinaTrack::applyChild(Nested& nested, obj::GameObject& target, size_t track
             nested.hasPosition = true;
         } else if (track.type == 3) {
             // 0x83FBB0: quaternion slerp through 0xBB57D0.
-            const mth::Quat qa = quatAt(a), qb = quatAt(b);
-            const mth::Quat q = t < 0.0001f ? qa : t > 0.9999f ? qb : mth::slerp(qa, qb, t);
-            nested.rotation = mth::quatMatrix(q);
+            const LyN::Math::Quat qa = quatAt(a), qb = quatAt(b);
+            const LyN::Math::Quat q = t < 0.0001f ? qa : t > 0.9999f ? qb : LyN::Math::slerp(qa, qb, t);
+            nested.rotation = LyN::Math::quatMatrix(q);
             nested.hasRotation = true;
         } else {
             // 0x840630: interpolate every element of the 3x3 scale matrix.
@@ -162,13 +162,13 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
     // rotation and scale channels. A single composed matrix must be sent
     // to the host object's live visuals, lights, and hierarchy children.
     if (nested.hasPosition && nested.hasRotation && nested.hasScale) {
-        Gear::Mat4 m = mth::mul(nested.rotation, nested.scale);  // 0x4B5C50 -> 0xB637A0
+        Gear::Mat4 m = LyN::Math::mul(nested.rotation, nested.scale);  // 0x4B5C50 -> 0xB637A0
         m.at(0, 3) = nested.position.x;
         m.at(1, 3) = nested.position.y;
         m.at(2, 3) = nested.position.z;
         if (target->father) {
             target->hierarchyLocal = m;
-            m = mth::mul(m, target->father->matrix);  // 0x62F7F0/0x62F650/0x62F6D0
+            m = LyN::Math::mul(m, target->father->matrix);  // 0x62F7F0/0x62F650/0x62F6D0
         }
 
         target->matrixSetM44(&m);

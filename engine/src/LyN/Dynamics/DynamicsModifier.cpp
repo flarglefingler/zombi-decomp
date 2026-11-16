@@ -46,7 +46,7 @@ public:
         // 0x62ED80 / 0x62F1D0: the COB's object becomes the father and the owner keeps its place:
         // its local is its matrix in the father's space (0x62EC80)
         owner_.fatherSet(father);
-        owner_.hierarchyLocal = mth::mul(owner_.matrix, mth::invertAffine(father->matrix));
+        owner_.hierarchyLocal = LyN::Math::mul(owner_.matrix, LyN::Math::invertAffine(father->matrix));
     }
 
 private:

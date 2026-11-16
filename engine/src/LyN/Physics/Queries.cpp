@@ -190,7 +190,7 @@ struct Queries::BodyImplementation final : Body {
         const LyN::Motion::Body& b = modifier->file().bodies[index];
         auto* skeleton = static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0));
         if (b.linkedEntityType != 1 || !skeleton || skeleton->skeleton().find(b.boneChannel) < 0) return;
-        const Gear::Mat4 w = mth::mul(skeleton->bone(b.boneChannel), m);
+        const Gear::Mat4 w = LyN::Math::mul(skeleton->bone(b.boneChannel), m);
         *out = {w.m[12], w.m[13], w.m[14]};
     }
 
@@ -214,7 +214,7 @@ struct Queries::BodyImplementation final : Body {
         const LyN::Motion::Body& b = modifier->file().bodies[index];
         auto* skeleton = static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0));
         if (b.linkedEntityType != 1 || !skeleton || skeleton->skeleton().find(b.boneChannel) < 0) return;
-        *out = mth::mul(skeleton->bone(b.boneChannel), o->matrix);
+        *out = LyN::Math::mul(skeleton->bone(b.boneChannel), o->matrix);
     }
 
     // [I] Nothing simulated: an impulse does nothing, every body awake, enabled, keyframed (mode

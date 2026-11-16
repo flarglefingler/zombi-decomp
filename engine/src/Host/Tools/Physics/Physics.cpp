@@ -332,10 +332,10 @@ int main(int argc, char** argv) {
                 for (u32 t = 0; t < g.elements[e].triangles.size(); t++) {
                     const auto& tri = g.elements[e].triangles[t];
                     Gear::Vec3 p[3];
-                    for (int k = 0; k < 3; k++) p[k] = mth::mulPoint(i.matrix, g.points[tri[k]]);
+                    for (int k = 0; k < 3; k++) p[k] = LyN::Math::mulPoint(i.matrix, g.points[tri[k]]);
                     const Gear::Vec3 n = g.elements[e].normals.empty()
                                              ? Gear::Vec3{}
-                                             : mth::mulVector(i.matrix, g.elements[e].normals[t]);
+                                             : LyN::Math::mulVector(i.matrix, g.elements[e].normals[t]);
                     std::printf(
                         "  %u/%u n %6.3f %6.3f %6.3f  %.3f %.3f %.3f | %.3f %.3f %.3f | %.3f %.3f %.3f  gmat %u/%u\n",
                         e, t, n.x, n.y, n.z, p[0].x, p[0].y, p[0].z, p[1].x, p[1].y, p[1].z, p[2].x, p[2].y, p[2].z,

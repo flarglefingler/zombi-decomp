@@ -249,7 +249,7 @@ void snapshotCheck() {
     target.at(0, 3) = 5;
     target.at(1, 3) = 5;
     target.at(2, 3) = 5;
-    auto describe = [](const std::optional<mth::TrMatrix>& t, f32& scale, f32& degrees, Gear::Vec3& position) {
+    auto describe = [](const std::optional<LyN::Math::TrMatrix>& t, f32& scale, f32& degrees, Gear::Vec3& position) {
         if (!t) return false;
         const Gear::Mat4 m = LyN::Events::snapshotMatrix(*t);
         scale = std::sqrt(m.at(0, 0) * m.at(0, 0) + m.at(1, 0) * m.at(1, 0) + m.at(2, 0) * m.at(2, 0));

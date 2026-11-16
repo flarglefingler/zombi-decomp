@@ -6,7 +6,7 @@
 
 #include "Math/Sse.h"
 
-namespace mth {
+namespace LyN::Math {
 
 namespace {
 
@@ -112,4 +112,4 @@ Gear::Mat4 matrixInterp(const Gear::Mat4& A, const Gear::Mat4& B, f32 t) {
     return o;
 }
 
-}  // namespace mth
+}  // namespace LyN::Math

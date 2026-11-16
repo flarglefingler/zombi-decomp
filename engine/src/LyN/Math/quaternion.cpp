@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace mth {
+namespace LyN::Math {
 
 Quat slerp(Quat a, Quat b, f32 t) {
     f32 d = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
@@ -88,4 +88,4 @@ Quat eulerQuaternion(Gear::Vec3 degrees) {
             cx * cy * cz + sx * sy * sz};
 }
 
-}  // namespace mth
+}  // namespace LyN::Math

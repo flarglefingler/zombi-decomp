@@ -24,6 +24,6 @@ public:
 std::optional<size_t> eventNextKey(const EventTrackRef& track, size_t cue);
 
 // A quaternion key's four floats
-mth::Quat quatAt(const u8* p);
+LyN::Math::Quat quatAt(const u8* p);
 
 }  // namespace LyN::Events

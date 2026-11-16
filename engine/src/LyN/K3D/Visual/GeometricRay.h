@@ -42,7 +42,7 @@ public:
     // hit (the closest, the first of equal distances in the walk's order, the cached triangle before all)
     // is in `ray`. No element or triangle filter (the callers that pass them, RAY_CastWorld's COB casts,
     // aren't implemented).
-    bool cast(const mth::TrMatrix& matrix, Gear::Vec3 origin, Gear::Vec3 direction, RayRecord& ray) const;
+    bool cast(const LyN::Math::TrMatrix& matrix, Gear::Vec3 origin, Gear::Vec3 direction, RayRecord& ray) const;
 
     // 0x511E00: a triangle's tag, the layer's u16 of its two (layer 0 in the low half): 0 when the mesh has none
     u32 triangleTag(u32 element, u32 triangle) const;

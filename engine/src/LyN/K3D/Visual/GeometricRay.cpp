@@ -84,14 +84,14 @@ bool segmentTouchesBox(Vec3 o, Vec3 d, Vec3 lo, Vec3 hi, f32 length) {
 RayRecord RayRecord::start(u32 flags, Vec3 vector) {
     RayRecord r;
     r.flags = flags;
-    r.distance = std::sqrt(mth::lengthSq(vector));
+    r.distance = std::sqrt(LyN::Math::lengthSq(vector));
     return r;
 }
 
 // What 0x512940 keeps on its stack and hands 0x513080 and the octree walk
 struct GeometricRay::Context {
-    const mth::TrMatrix* matrix = nullptr;   // +0x38
-    const mth::TrMatrix* inverse = nullptr;  // +0x3C
+    const LyN::Math::TrMatrix* matrix = nullptr;   // +0x38
+    const LyN::Math::TrMatrix* inverse = nullptr;  // +0x3C
     Vec3 origin, direction;                  // +0x04, +0x08: the ray in the mesh's space, the direction unit
     f32 length = 0;                          // +0x10: what is left of it
     RayRecord* ray = nullptr;                // +0x2C
@@ -193,7 +193,7 @@ bool GeometricRay::testTriangle(Context& c) const {
     // 0xB772E0, Moller and Trumbore: barycentric u and v of the hit and the distance along the ray
     const Vec3 e1{e1x, e1y, e1z};
     const Vec3 e2{e2x, e2y, e2z};
-    const Vec3 p = mth::cross(d, e2);
+    const Vec3 p = LyN::Math::cross(d, e2);
     const f32 determinant = (e1.x * p.x + e1.y * p.y) + e1.z * p.z;
 
     if (!(kMinDeterminant <= determinant || determinant <= -kMinDeterminant)) return false;
@@ -202,7 +202,7 @@ bool GeometricRay::testTriangle(Context& c) const {
     const f32 u = ((toOrigin.x * p.x + toOrigin.y * p.y) + toOrigin.z * p.z) * inverseDeterminant;
 
     if (u < 0.0f || 1.0f < u) return false;
-    const Vec3 q = mth::cross(toOrigin, e1);
+    const Vec3 q = LyN::Math::cross(toOrigin, e1);
     const f32 v = ((d.x * q.x + d.y * q.y) + d.z * q.z) * inverseDeterminant;
     if (v < 0.0f || 1.0f < u + v) return false;
     const f32 distance = ((e2.x * q.x + e2.y * q.y) + e2.z * q.z) * inverseDeterminant;
@@ -218,19 +218,20 @@ bool GeometricRay::testTriangle(Context& c) const {
 
     // the hit: its distance, position and normal in the world, the triangle
     ray.distance = distance;
-    ray.position = mth::mulPoint(*c.matrix, local);
-    ray.normal = mth::normalized(mth::mulVector(*c.matrix, n));
+    ray.position = LyN::Math::mulPoint(*c.matrix, local);
+    ray.normal = LyN::Math::normalized(LyN::Math::mulVector(*c.matrix, n));
     ray.element = c.element;
     ray.triangle = c.triangle;
     if (c.matrix->scaled()) {
         // a scaled transform: the distance is measured again in world units, and what is left of the
         // ray in the mesh's space follows from it
         const Vec3 along{d.x * distance, d.y * distance, d.z * distance};
-        const Vec3 world = mth::mulVector(*c.matrix, along);
+        const Vec3 world = LyN::Math::mulVector(*c.matrix, along);
         const f32 worldDistance = std::sqrt((world.x * world.x + world.y * world.y) + world.z * world.z);
 
         ray.distance = worldDistance;
-        const Vec3 back = mth::mulVector(*c.inverse, {d.x * worldDistance, d.y * worldDistance, d.z * worldDistance});
+        const Vec3 back =
+            LyN::Math::mulVector(*c.inverse, {d.x * worldDistance, d.y * worldDistance, d.z * worldDistance});
         c.length = std::sqrt((back.y * back.y + back.x * back.x) + back.z * back.z);
         return true;
     }
@@ -297,8 +298,8 @@ void GeometricRay::walkNode(u32 index, Context& c) const {
     for (u32 i = 0; i < count; i++) walkNode(first + i, c);
 }
 
-bool GeometricRay::cast(const mth::TrMatrix& matrix, Vec3 origin, Vec3 direction, RayRecord& ray) const {
-    const mth::TrMatrix inverse = mth::invert(matrix);  // 0x48F550 copies the matrix, 0x4E3CC0 inverts it
+bool GeometricRay::cast(const LyN::Math::TrMatrix& matrix, Vec3 origin, Vec3 direction, RayRecord& ray) const {
+    const LyN::Math::TrMatrix inverse = LyN::Math::invert(matrix);  // 0x48F550 copies the matrix, 0x4E3CC0 inverts it
 
     Context c;
     c.matrix = &matrix;
@@ -306,15 +307,15 @@ bool GeometricRay::cast(const mth::TrMatrix& matrix, Vec3 origin, Vec3 direction
     c.ray = &ray;
 
     // the ray into the mesh's space: the origin as a point, the direction made unit
-    c.origin = mth::mulPoint(inverse, origin);
-    const Vec3 turned = mth::mulVector(inverse, direction);
-    c.direction = mth::normalized(turned);
+    c.origin = LyN::Math::mulPoint(inverse, origin);
+    const Vec3 turned = LyN::Math::mulVector(inverse, direction);
+    c.direction = LyN::Math::normalized(turned);
 
     // the length: the record's, in the mesh's space too when the transform scales
     c.length = ray.distance;
     if (matrix.scaled()) {
         const Vec3 span{direction.x * ray.distance, direction.y * ray.distance, direction.z * ray.distance};
-        const Vec3 local = mth::mulVector(inverse, span);
+        const Vec3 local = LyN::Math::mulVector(inverse, span);
         c.length = std::sqrt((local.y * local.y + local.x * local.x) + local.z * local.z);
     }
 

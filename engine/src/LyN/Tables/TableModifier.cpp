@@ -102,7 +102,7 @@ void Modifier::shapeSet(i32 shape) {
 
             // At the bone: the entry's offset times the bone's world matrix (0x6379F0, 0x4B0EE0),
             // set with 0x62F880 (1, 1)
-            const Gear::Mat4 m = mth::mul(e.offset, boneWorld(bone));
+            const Gear::Mat4 m = LyN::Math::mul(e.offset, boneWorld(bone));
             copy->matrixSetM44(&m);
 
             // 0x6A06F0(channel, id, object, 2), its offset the entry's (0x476350)
@@ -146,7 +146,7 @@ obj::GameObject* Modifier::objectCopy(obj::GameObject& model) {
 
 Gear::Mat4 Modifier::boneWorld(int bone) const {
     // 0x6379F0: the bone's owner matrix (0x637F50) through the object's transform block
-    return mth::mul(skeleton_->owners()[size_t(bone)], owner()->matrix);
+    return LyN::Math::mul(skeleton_->owners()[size_t(bone)], owner()->matrix);
 }
 
 void Modifier::apply(f32 dt) {
@@ -161,7 +161,7 @@ void Modifier::prepare() {
         for (const Link& l : links_) {
             const int bone = skeleton_->skeleton().find(l.channel);
             if (bone < 0) continue;  // (0x6379F0 with -1 isn't guarded in the exe)
-            const Gear::Mat4 m = mth::mul(l.offset, boneWorld(bone));
+            const Gear::Mat4 m = LyN::Math::mul(l.offset, boneWorld(bone));
             l.object->matrixSetM44(&m);
         }
     }
@@ -197,13 +197,13 @@ void Modifier::stateChange(u32 flags) {
 
     // Flag 4: +0x68 around the shape objects' volumes in the owner's space
     box_.reset();
-    const Gear::Mat4 inverse = mth::invertAffine(owner()->matrix);  // 0x4B0A90
+    const Gear::Mat4 inverse = LyN::Math::invertAffine(owner()->matrix);  // 0x4B0A90
     Gear::Vec3 lo, hi;
     bool any = false;
 
     for (const Link& l : links_) {
         if ((l.type & 1) || !l.object->volume) continue;
-        const Gear::Mat4 m = mth::mul(l.object->matrix, inverse);  // 0x4B0EE0
+        const Gear::Mat4 m = LyN::Math::mul(l.object->matrix, inverse);  // 0x4B0EE0
         const LyN::K3D::WorldBox b = LyN::K3D::worldBox(*l.object->volume, m);  // the volume's vt+0x38
         const Gear::Vec3 blo = b.center - b.half, bhi = b.center + b.half;
 

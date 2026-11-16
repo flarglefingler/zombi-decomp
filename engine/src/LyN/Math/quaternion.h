@@ -4,7 +4,7 @@
 
 // MTH's scalar quaternions, as the event tracks, the snapshots and the animation blend use them
 // (0xBB5xxx). The SSE ones of the action tree's magic box are matrix_interp.h's.
-namespace mth {
+namespace LyN::Math {
 
 struct Quat {
     f32 x, y, z, w;
@@ -23,4 +23,4 @@ Quat matrixQuat(const Gear::Mat4& m);
 // 0xBB5280: three Euler degree channels as a quaternion, before the rotation setter
 Quat eulerQuaternion(Gear::Vec3 degrees);
 
-}  // namespace mth
+}  // namespace LyN::Math

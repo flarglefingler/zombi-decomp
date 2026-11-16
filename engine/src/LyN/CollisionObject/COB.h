@@ -97,8 +97,8 @@ struct Instance {
     CobFile cob;
     std::shared_ptr<const Geometry> geometry;
     std::shared_ptr<const GameMaterialList> gml, gml2;  // null: none (the default material)
-    mth::TrMatrix matrix;     // the object's transform (obj+0x74)
-    mth::TrMatrix oldMatrix;  // its old transform (0x633B20): the same while nothing moves it
+    LyN::Math::TrMatrix matrix;     // the object's transform (obj+0x74)
+    LyN::Math::TrMatrix oldMatrix;  // its old transform (0x633B20): the same while nothing moves it
     u32 controlFlags = 0;     // the object's mu32_ControlFlags
     // 0x602FE0's flags (see World); a run-time object's follow it (CollisionObject/CollisionModifier.h)
     bool active = true;
@@ -135,6 +135,6 @@ public:
 World buildWorld(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::SceneCollisionObject>& objects);
 
 // World box of a mesh-space box through a transform.
-void transformBox(const mth::TrMatrix& m, Gear::Vec3 lo, Gear::Vec3 hi, Gear::Vec3& outLo, Gear::Vec3& outHi);
+void transformBox(const LyN::Math::TrMatrix& m, Gear::Vec3 lo, Gear::Vec3 hi, Gear::Vec3& outLo, Gear::Vec3& outHi);
 
 }  // namespace LyN::CollisionObject

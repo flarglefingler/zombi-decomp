@@ -130,8 +130,8 @@ f32 maxOf3(Vec3 s) {
 
 // The owner object's transforms during an apply (obj+0x74 and its old block).
 struct Dyn::Owner {
-    mth::TrMatrix cur;
-    mth::TrMatrix old;
+    LyN::Math::TrMatrix cur;
+    LyN::Math::TrMatrix old;
     bool hasFather = false;  // a hierarchy with a father at the apply's start (0x7BEC80)
 };
 
@@ -233,7 +233,7 @@ void Dyn::apply(f32 dt, Gear::Mat4& ownerMatrix, const LyN::CollisionObject::Wor
     Owner o;
     o.hasFather = objects && objects->hasFather();
     objects_ = objects;
-    o.cur = mth::TrMatrix::fromMat4(ownerMatrix);
+    o.cur = LyN::Math::TrMatrix::fromMat4(ownerMatrix);
     if (!hasOld_) {
         old_ = o.cur;
         hasOld_ = true;
@@ -250,8 +250,8 @@ void Dyn::apply(f32 dt, Gear::Mat4& ownerMatrix, const LyN::CollisionObject::Wor
     // The report state before the pre-pass, which the resting shortcut puts back
     const u32 savedCount = reportCount_, savedFlags = reportFlags_, savedFirst = passFirst_, savedKept = keptCount_;
     const i32 savedFirstKept = firstKept_, savedLastKept = lastKept_;
-    const mth::TrMatrix startCur = o.cur;        // [EBP-0x2CC]
-    const mth::TrMatrix startOld = o.old;        // [EBP-0x35C]
+    const LyN::Math::TrMatrix startCur = o.cur;        // [EBP-0x2CC]
+    const LyN::Math::TrMatrix startOld = o.old;        // [EBP-0x35C]
     Vec3 v0 = speed_;                            // local_40
     bool stop = false;
     u32 colFlags = 0;
@@ -291,9 +291,9 @@ void Dyn::apply(f32 dt, Gear::Mat4& ownerMatrix, const LyN::CollisionObject::Wor
 
         if (i == 0 && !(flags_ & flag::SkipRest)) {
             // Resting: on the ground and moving only along gravity (within 1 mm): stay
-            if ((flags_ & flag::OnGround) && !(flags_ & flag::AlwaysCollide) && !mth::isNearZero(gravity_, kSkin) &&
-                !stop && !prePassReport) {
-                const Vec3 g = mth::normalized(gravity_);
+            if ((flags_ & flag::OnGround) && !(flags_ & flag::AlwaysCollide) &&
+                !LyN::Math::isNearZero(gravity_, kSkin) && !stop && !prePassReport) {
+                const Vec3 g = LyN::Math::normalized(gravity_);
                 const f32 d = (g.x * disp.x + g.y * disp.y) + g.z * disp.z;
                 if (0 < d) {
                     const Vec3 along = scale(g, d);
@@ -329,9 +329,9 @@ void Dyn::apply(f32 dt, Gear::Mat4& ownerMatrix, const LyN::CollisionObject::Wor
             for (const Zdm& z : zdms_) {
                 if (z.flags & 2) continue;
                 tiny = true;
-                const Vec3 oldC = mth::mulPoint(o.old, z.center);
-                const Vec3 newC = mth::mulPoint(o.cur, z.center);
-                moveLen = std::sqrt(mth::lengthSq(sub(newC, oldC)));
+                const Vec3 oldC = LyN::Math::mulPoint(o.old, z.center);
+                const Vec3 newC = LyN::Math::mulPoint(o.cur, z.center);
+                moveLen = std::sqrt(LyN::Math::lengthSq(sub(newC, oldC)));
                 if (frameDt_ * 0.03f < moveLen || (flags_ & flag::AlwaysCollide)) {
                     tiny = false;
                     break;
@@ -364,7 +364,7 @@ void Dyn::apply(f32 dt, Gear::Mat4& ownerMatrix, const LyN::CollisionObject::Wor
             lastRep = repIndex;
             const f32 inv = 1.0f / dtLeft;
             speed_ = scale(disp, inv);
-            const f32 moved = std::sqrt(mth::lengthSq(sub(o.cur.t, o.old.t)));
+            const f32 moved = std::sqrt(LyN::Math::lengthSq(sub(o.cur.t, o.old.t)));
             if (moved != 0 && moveLen != 0) dtLeft = dtLeft - (moved / moveLen) * dtLeft;
             v0 = speed_;
             updateLinearSpeedAfterCollision(*rep);
@@ -397,7 +397,7 @@ void Dyn::apply(f32 dt, Gear::Mat4& ownerMatrix, const LyN::CollisionObject::Wor
 void Dyn::frameEnd(const Gear::Mat4& ownerMatrix) {
     // The world's 0x610BE0, after every object's update and the apply pass: old := current, with
     // whatever moved or turned the owner after its DYN applied.
-    old_ = mth::TrMatrix::fromMat4(ownerMatrix);
+    old_ = LyN::Math::TrMatrix::fromMat4(ownerMatrix);
     hasOld_ = true;
 }
 
@@ -420,7 +420,7 @@ const Dyn::Report* Dyn::collide(Owner& o, bool prePass, u32 iteration, bool& sto
 
     i32 best = -1;
     f32 bestDist = kFar;  // local_1C: distance of the report's position from the old one
-    auto dist = [&](const Report& r) { return std::sqrt(mth::lengthSq(sub(r.matrix.t, saved))); };
+    auto dist = [&](const Report& r) { return std::sqrt(LyN::Math::lengthSq(sub(r.matrix.t, saved))); };
 
     if (!(colFlags & 1)) {
         f32 bestT = kFar;  // local_24
@@ -503,11 +503,11 @@ void Dyn::collideCandidates(Owner& o, bool prePass, u32 iteration, u32& colFlags
     Vec3 lo{kFar, kFar, kFar}, hi{-kFar, -kFar, -kFar};
     for (const Zdm& z : zdms_) {
         f32 r = z.type == Zdm::kSphere ? z.radius : z.type == Zdm::kEllipsoid ? maxOf3(z.radii) : 0;
-        if (z.type == Zdm::kBox) r = std::sqrt(mth::lengthSq(scale(sub(z.max, z.min), 0.5f)));
-        if (o.cur.scaled() && !(z.flags & 1)) r *= maxOf3(mth::scaleOf(o.cur));
+        if (z.type == Zdm::kBox) r = std::sqrt(LyN::Math::lengthSq(scale(sub(z.max, z.min), 0.5f)));
+        if (o.cur.scaled() && !(z.flags & 1)) r *= maxOf3(LyN::Math::scaleOf(o.cur));
         r += 0.01f;
-        for (const mth::TrMatrix* m : {&o.cur, &o.old}) {
-            const Vec3 c = mth::mulPoint(*m, z.center);
+        for (const LyN::Math::TrMatrix* m : {&o.cur, &o.old}) {
+            const Vec3 c = LyN::Math::mulPoint(*m, z.center);
             lo = {std::min(lo.x, c.x - r), std::min(lo.y, c.y - r), std::min(lo.z, c.z - r)};
             hi = {std::max(hi.x, c.x + r), std::max(hi.y, c.y + r), std::max(hi.z, c.z + r)};
         }
@@ -566,10 +566,10 @@ void Dyn::collideCob(Owner& o, const LyN::CollisionObject::Instance& inst, bool 
     // The pre-pass: carry the character from the COB's old transform to its current one; collide
     // from there if that moves it more than 1 mm (doors pushing the player)
     const Vec3 d = sub(o.cur.t, inst.oldMatrix.t);
-    const Vec3 local = mth::mulVector(mth::invert(inst.oldMatrix), d);  // 0xB65330
-    const Vec3 carried = add(mth::mulVector(inst.matrix, local), inst.matrix.t);
+    const Vec3 local = LyN::Math::mulVector(LyN::Math::invert(inst.oldMatrix), d);  // 0xB65330
+    const Vec3 carried = add(LyN::Math::mulVector(inst.matrix, local), inst.matrix.t);
 
-    if (!mth::isNear(carried, o.cur.t, kSkin)) {
+    if (!LyN::Math::isNear(carried, o.cur.t, kSkin)) {
         o.old.t = carried;
         collideCob(o, inst, false, colFlags);
     }
@@ -581,8 +581,8 @@ void Dyn::computeShapeGlobalVars(Owner& o, u32 j, const LyN::CollisionObject::In
     Sweep& s = sweep_;
     if (j == 0) {
         s.cobMatrix = inst.matrix;                                      // +0x1C8
-        if (!mth::uniformScale(s.cobMatrix)) mth::dropScale(s.cobMatrix);
-        s.cobInverse = mth::invert(s.cobMatrix);                        // +0x138
+        if (!LyN::Math::uniformScale(s.cobMatrix)) LyN::Math::dropScale(s.cobMatrix);
+        s.cobInverse = LyN::Math::invert(s.cobMatrix);                        // +0x138
         s.cob = &inst;                                                  // +0xA4
     }
 
@@ -597,22 +597,22 @@ void Dyn::computeShapeGlobalVars(Owner& o, u32 j, const LyN::CollisionObject::In
     } else {
         // Box: the centre of its box and half its diagonal (not used by any shipped .dyn)
         c = add(scale(add(z.min, z.max), 0.5f), z.center);
-        r = std::sqrt(mth::lengthSq(scale(sub(z.max, z.min), 0.5f)));
+        r = std::sqrt(LyN::Math::lengthSq(scale(sub(z.max, z.min), 0.5f)));
     }
 
     s.worldRadius = r;
-    if (!(z.flags & 1) && o.cur.scaled()) s.worldRadius = s.worldRadius * maxOf3(mth::scaleOf(o.cur));
-    const Vec3 wNew = mth::mulPoint(o.cur, c);
-    s.newCenter = mth::mulPoint(s.cobInverse, wNew);
-    const Vec3 wOld = mth::mulPoint(o.old, c);
-    s.oldCenter = mth::mulPoint(s.cobInverse, wOld);
+    if (!(z.flags & 1) && o.cur.scaled()) s.worldRadius = s.worldRadius * maxOf3(LyN::Math::scaleOf(o.cur));
+    const Vec3 wNew = LyN::Math::mulPoint(o.cur, c);
+    s.newCenter = LyN::Math::mulPoint(s.cobInverse, wNew);
+    const Vec3 wOld = LyN::Math::mulPoint(o.old, c);
+    s.oldCenter = LyN::Math::mulPoint(s.cobInverse, wOld);
     s.disp = sub(s.newCenter, s.oldCenter);
-    s.length = std::sqrt(mth::lengthSq(s.disp));
-    s.dir = mth::isZero(s.disp) ? Vec3{0, 0, 0} : mth::normalized(s.disp);
+    s.length = std::sqrt(LyN::Math::lengthSq(s.disp));
+    s.dir = LyN::Math::isZero(s.disp) ? Vec3{0, 0, 0} : LyN::Math::normalized(s.disp);
     s.mid = add(scale(sub(s.newCenter, s.oldCenter), 0.5f), s.oldCenter);
-    s.half = mth::distance(s.mid, s.oldCenter);
+    s.half = LyN::Math::distance(s.mid, s.oldCenter);
     s.radius = s.worldRadius;
-    if (s.cobMatrix.scaled()) s.radius = (1.0f / maxOf3(mth::scaleOf(s.cobMatrix))) * s.radius;
+    if (s.cobMatrix.scaled()) s.radius = (1.0f / maxOf3(LyN::Math::scaleOf(s.cobMatrix))) * s.radius;
     s.half = s.half + s.radius;
     if (z.type == Zdm::kEllipsoid) {
         s.sphereCenter = {s.oldCenter.x / z.radii.x, s.oldCenter.y / z.radii.y, s.oldCenter.z / z.radii.z};
@@ -708,7 +708,7 @@ void Dyn::collideOctreeLeaf(u32 j, u16 node, u32& colFlags) {
 void Dyn::testAndCollideTriangle(u32 j, u32 e, u32 t, Vec3 lo, Vec3 hi, u32& colFlags) {
     const LyN::CollisionObject::Geometry& g = *sweep_.cob->geometry;
     const Vec3 n = g.normalSnapped(e, t);  // 0x7BA650 snaps the face normal in place, on its first test
-    if (mth::isZero(n)) return;
+    if (LyN::Math::isZero(n)) return;
     if (1e-7f < (n.x * sweep_.dir.x + n.y * sweep_.dir.y) + n.z * sweep_.dir.z) colFlags |= 4;
     const auto& tri = g.elements[e].triangles[t];
     const Vec3 a = g.points[tri[0]], b = g.points[tri[1]], c = g.points[tri[2]];
@@ -749,14 +749,14 @@ void Dyn::collideSphereTriangle(u32 j, u32 e, u32 t, Vec3 faceNormal, u32& colFl
     const LyN::CollisionObject::Geometry& g = *sweep_.cob->geometry;
     const auto& tri = g.elements[e].triangles[t];
     const Vec3 a = g.points[tri[0]], b = g.points[tri[1]], c = g.points[tri[2]];
-    const mth::wml::Triangle wt{a, sub(b, a), sub(c, a)};  // 0xBBA5B0
+    const LyN::Math::Wml::Triangle wt{a, sub(b, a), sub(c, a)};  // 0xBBA5B0
     const Vec3 velocity = scale(sweep_.dir, sweep_.length);  // 0x7B8F10
-    const mth::wml::Sphere sphere{sweep_.sphereCenter, sweep_.sphereRadius};
+    const LyN::Math::Wml::Sphere sphere{sweep_.sphereCenter, sweep_.sphereRadius};
     f32 time = 0;
     int quantity = 0;
     Vec3 points[6];
 
-    if (!mth::wml::findIntersection(wt, {0, 0, 0}, sphere, velocity, time, kTMax, quantity, points)) return;
+    if (!LyN::Math::Wml::findIntersection(wt, {0, 0, 0}, sphere, velocity, time, kTMax, quantity, points)) return;
     if (!(time <= 1.0f)) return;
     if (0 < time && 0.001f > time) time = 0;
     f32 dist = time * sweep_.length;
@@ -767,7 +767,7 @@ void Dyn::collideSphereTriangle(u32 j, u32 e, u32 t, Vec3 faceNormal, u32& colFl
     if (f32(quantity) == 666.0f) {
         local |= 1;
         const Vec3 p = points[0];
-        Vec3 push = mth::normalized(faceNormal);
+        Vec3 push = LyN::Math::normalized(faceNormal);
         push = scale(push, sweep_.sphereRadius + kSkin);
         Vec3 newCenter = add(p, push);
         if (buildReport(rep, j, p, newCenter, faceNormal, t, e, dist, local)) {
@@ -787,7 +787,7 @@ void Dyn::collideSphereTriangle(u32 j, u32 e, u32 t, Vec3 faceNormal, u32& colFl
         }
 
         const Vec3 n = faceNormal;
-        const f32 lenSq = mth::lengthSq(d);
+        const f32 lenSq = LyN::Math::lengthSq(d);
         const f32 rr = sweep_.radius * sweep_.radius;
         const f32 nd = (d.x * n.x + d.y * n.y) + d.z * n.z;
         const f32 s = std::sqrt((nd * nd + rr) - lenSq) + nd;
@@ -819,10 +819,10 @@ bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Ve
     const LyN::CollisionObject::Instance& inst = *s.cob;
     rep = Report{};
     rep.cob = &inst;
-    rep.triangleNormal = mth::normalized(mth::mulVector(s.cobMatrix, faceNormal));
-    rep.point = mth::mulPoint(s.cobMatrix, contactPoint);
+    rep.triangleNormal = LyN::Math::normalized(LyN::Math::mulVector(s.cobMatrix, faceNormal));
+    rep.point = LyN::Math::mulPoint(s.cobMatrix, contactPoint);
     rep.speed = speed_;
-    Vec3 g = mth::isZero(gravity_) ? Vec3{0, 0, -1.0f} : mth::normalized(gravity_);
+    Vec3 g = LyN::Math::isZero(gravity_) ? Vec3{0, 0, -1.0f} : LyN::Math::normalized(gravity_);
     const Vec3 up{-g.x, -g.y, -g.z};
     const f32 u = (up.x * rep.triangleNormal.x + up.y * rep.triangleNormal.y) + up.z * rep.triangleNormal.z;
     const Zdm& z = zdms_[j];
@@ -851,7 +851,7 @@ bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Ve
                                                   result);
         const f32 down = -s.worldRadius;
         const Vec3 lift{up.x * down, up.y * down, up.z * down};
-        const Vec3 foot = add(mth::mulPoint(s.cobMatrix, s.oldCenter), lift);
+        const Vec3 foot = add(LyN::Math::mulPoint(s.cobMatrix, s.oldCenter), lift);
         const Vec3 d = sub(result.point, foot);
 
         if ((d.x * up.x + d.y * up.y) + d.z * up.z < maxStep_) return false;
@@ -873,13 +873,13 @@ bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Ve
     bool rotate = false;
     if (!groundLatch_) {
         f32 along = 0;
-        if (mth::lengthSq(speed_) != 0) {
-            const Vec3 vd = mth::normalized(speed_);
-            const Vec3 vl = mth::normalized(mth::mulVector(s.cobInverse, vd));
+        if (LyN::Math::lengthSq(speed_) != 0) {
+            const Vec3 vd = LyN::Math::normalized(speed_);
+            const Vec3 vl = LyN::Math::normalized(LyN::Math::mulVector(s.cobInverse, vd));
             along = (vl.x * s.dir.x + vl.y * s.dir.y) + vl.z * s.dir.z;
         }
 
-        const Vec3 off = mth::mulVector(owner_->cur, z.center);
+        const Vec3 off = LyN::Math::mulVector(owner_->cur, z.center);
         rotate = !((std::fabs(off.x) <= 0.1f && std::fabs(off.y) <= 0.1f) || 0.99f <= along);
     }
 
@@ -893,14 +893,14 @@ bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Ve
         once = true;
     }
 
-    const f32 len = std::sqrt(mth::lengthSq(delta));
+    const f32 len = std::sqrt(LyN::Math::lengthSq(delta));
     if (!(0.001f < len) && !(rep.flags & contact::Embedded)) {
         newCenter = s.oldCenter;  // the caller's centre too
         rep.flags |= contact::NoMove;
         local |= 8;
         rep.matrix = owner_->old;
     } else {
-        const Vec3 w = mth::mulVector(s.cobMatrix, delta);
+        const Vec3 w = LyN::Math::mulVector(s.cobMatrix, delta);
         rep.matrix = owner_->old;
         rep.matrix.t = add(w, owner_->old.t);
     }
@@ -911,7 +911,7 @@ bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Ve
     }
 
     if (z.type != Zdm::kSphere && z.type != Zdm::kEllipsoid) return true;
-    rep.responseNormal = mth::normalized(mth::mulVector(s.cobMatrix, sub(newCenter, contactPoint)));
+    rep.responseNormal = LyN::Math::normalized(LyN::Math::mulVector(s.cobMatrix, sub(newCenter, contactPoint)));
     return true;
 }
 
@@ -921,10 +921,10 @@ void Dyn::updateLinearSpeedAfterCollision(const Report& rep) {
     f32 slide = rep.gmat0 ? rep.gmat0->slide : 1.0f;
     const f32 bounce = rep.gmat0 ? rep.gmat0->bounce : 0.0f;
     const Vec3 n = (rep.flags & contact::Edge) ? rep.triangleNormal : rep.responseNormal;
-    const f32 speedLen = std::sqrt(mth::lengthSq(speed_));
+    const f32 speedLen = std::sqrt(LyN::Math::lengthSq(speed_));
 
     if (!(rep.flags & kWall)) {
-        const f32 tractionLen = std::sqrt(mth::lengthSq(traction_));
+        const f32 tractionLen = std::sqrt(LyN::Math::lengthSq(traction_));
         if (minSpeed_ < speedLen || minTraction_ < tractionLen) {
             stopTimer_ = 0;
         } else {

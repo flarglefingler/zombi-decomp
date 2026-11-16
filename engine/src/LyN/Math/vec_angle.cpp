@@ -6,7 +6,7 @@
 #include "CRuntime/Libm.h"
 #include "Math/Sse.h"
 
-namespace mth {
+namespace LyN::Math {
 
 f32 vecAngle(const Gear::Vec3& a, const Gear::Vec3& b, const Gear::Vec3& axis) {
     // 0xB67030. a × b through SHUFPS 0xC9: (a·b.yzx − b·a.yzx).yzx, then times the axis
@@ -56,4 +56,4 @@ f32 vecSignedAngle(const Gear::Vec3& a, const Gear::Vec3& b, const Gear::Vec3& a
     return !(s >= 0.0f) ? -angle : angle;
 }
 
-}  // namespace mth
+}  // namespace LyN::Math

@@ -584,7 +584,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 sc.hasFather = l.object.fatherKey && byKey.count(l.object.fatherKey);
                 sc.applied = applied(li);
                 if (sc.hasFather) {
-                    sc.transform = mth::TrMatrix::fromMat4(world);
+                    sc.transform = LyN::Math::TrMatrix::fromMat4(world);
                 } else {
                     const obj::Transform& t = o.transform;
                     std::copy(t.transform, t.transform + 16, sc.transform.m);

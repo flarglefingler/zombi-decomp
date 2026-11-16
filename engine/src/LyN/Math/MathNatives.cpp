@@ -13,7 +13,7 @@
 #include "Script/Registry.h"
 #include "World/Objects.h"
 
-namespace mth {
+namespace LyN::Math {
 namespace {
 
 using scr::Evaluator;
@@ -273,4 +273,4 @@ void scrRegister(scr::Registry& r) {
     }
 }
 
-}  // namespace mth
+}  // namespace LyN::Math

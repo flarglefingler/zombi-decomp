@@ -110,7 +110,7 @@ SoundWorld::SoundWorld(System& system, const LyN::K3D::Scene& scene) : system_(s
                     // The field's frame is the file's own (0x835360: the matrix and the offset after the mesh key), not
                     // its object's transform (0x6DF590, 0x6DF500)
                     f->matrix = fieldFrame(f->field);
-                    f->inverse = mth::invert(f->matrix);
+                    f->inverse = LyN::Math::invert(f->matrix);
                     auto geo = lib.read(f->field.meshKey);
                     if (!geo) throw Gear::LoadError(Gear::format("area mesh %08X missing", f->field.meshKey));
                     LyN::K3D::Visual visual = LyN::K3D::parseVisual(res::Resource(std::move(*geo)));

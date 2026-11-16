@@ -105,7 +105,7 @@ void cameraOrderApply(const res::Resource& file, const EventTrackRef& track, siz
     // one, the world's (zd_OBJ_SetPosition, 0x62FA40)
     if (target.father) {
         target.hierarchyLocal = m;
-        m = mth::mul(m, target.father->matrix);
+        m = LyN::Math::mul(m, target.father->matrix);
     }
 
     target.matrixSetM44(&m);
