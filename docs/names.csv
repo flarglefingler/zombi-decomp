@@ -125,8 +125,8 @@ type,physics::Queries,Entity,EntityImplementation,engine/src/lyn/physics/queries
 type,physics::Queries,Ray,RayImplementation,engine/src/lyn/physics/queries.h,,,invented,,D1 collision: zd_Ray becomes physics::Ray: the engine's implementation of it takes the descriptive name (as PathImplementation),applied
 type,physics::Queries,Result,ResultImplementation,engine/src/lyn/physics/queries.h,,,invented,,D1 collision: the interface zd_Result became physics::Result (abi/physics.h); the engine's nested implementation takes the descriptive name (as PathImplementation),applied
 type,physics::Queries,Sphere,SphereImplementation,engine/src/lyn/physics/queries.h,,,invented,,D1 collision: zd_Sphere becomes physics::Sphere: the engine's implementation of it takes the descriptive name (as PathImplementation),applied
-type,rabbids,DRCApplication,DRCApplication,,,rabbids::DRCApplication,dll-string,registered class,"D6: kept; DRC is the Wii U GamePad codename, explained in the GamePad README",proposed
-type,rabbids,DRCManager,DRCManager,,,rabbids::DRCManager,dll-string,registered class,D6: kept,proposed
+type,rabbids,DRCApplication,DRCApplication,,,rabbids::DRCApplication,dll-string,registered class,"D6: kept; DRC is the Wii U GamePad codename, explained in the GamePad README; kept: the DLL registers this class under this exact name (D6)",applied
+type,rabbids,DRCManager,DRCManager,,,rabbids::DRCManager,dll-string,registered class,D6: kept; kept: the DLL registers this class under this exact name (D6),applied
 type,rabbids,zd_Behaviour,Behaviour,engine/src/rabbids/behaviours/behaviour.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_BehaviourAction,BehaviourAction,engine/src/rabbids/behaviours/behaviour_action.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_BehaviourAfterRaise,BehaviourAfterRaise,engine/src/rabbids/behaviours/player/behaviour_after_raise.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
@@ -298,7 +298,7 @@ type,reflx,zd_Resource,Resource,engine/src/abi/reflx.h,,,invented,,"D1: the zd_ 
 type,reflx,zd_TriggerStock,TriggerStock,engine/src/abi/reflx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,reflx,zd_TriggerStockFn,TriggerStockFn,engine/src/abi/reflx.h,,,invented,alias: a trigger stock's function (class registrator),"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,savegame,Files,SaveImplementation,engine/src/lyn/savegame/files.h,,savegame::SaveImplementation,exe-string,PC exe and PS4 eboot (eboot+0xeeb77b); Wii U path Contrib/Ambre/Sources/SAVeslot2/SAV_SaveImplementation.cpp,"target-structure.md 3: the exe names the class; our methods become save, load, enumerate, remove, commit (states SM_*)",applied
-type,sharedLib,SoftCol,SoftCol,,,sharedLib::SoftCol,dll-string,registered class (rabbids registry),"D6: kept; the file is SoftCol, the README says what it is (the push-apart zone of characters)",proposed
+type,sharedLib,SoftCol,SoftCol,,,sharedLib::SoftCol,dll-string,registered class (rabbids registry),"D6: kept; the file is SoftCol, the README says what it is (the push-apart zone of characters); kept: the DLL registers this class under this exact name (D6)",applied
 type,snd::SceneMix,zd_ParamVolume,ParamVolume,engine/src/lyn/snd/slib/smx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,snd::SlibAi,zd_Listener,Listener,engine/src/lyn/snd/slib/slib_ai.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,,zd_rabbids_ToolsGet,rabbidsToolsGet,engine/src/rabbids/tools.cpp,,,invented,"the gamecode library's tools-only export (extern ""C""): its name string in abi/tools.h changes with it","D1: the zd_ prefix goes; the name is ours, not the game's",applied

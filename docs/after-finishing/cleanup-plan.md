@@ -873,3 +873,60 @@ The fingerprint is the strong gate here: a formatting or blank-line change compi
 
 `ZD_BIN=engine/build ZD_SAVE_DIR=<scratch> ZD_CONFIG_DIR=<scratch> tools/regress.sh -j 2` against `out/regress/base` (never `--update`), on the last code commit (the sixth paragraphing pass; the two commits after it change docs and `.git-blame-ignore-revs` only): 902 cases (texts and renders), 892 identical, 10 reported as differing. The 10 are the ones whose baseline already holds a Python traceback (`circus_campaign`, `corpse_attachments`, `crossbow_head_attachment`, `data_census`, `grab_counter`, `nav_moving_lift`, `player_idle_variation`, `player_shove_turn`, `ragdoll_slots`, `zombie_outfit_materials`); with the checkout path in the traceback normalised, all 10 are identical to their baselines (0 differing lines each).
 
+
+### Wave 2a and 2b (2026-11-15): the symbol renames: done, merged-ready (full regress result below)
+
+The brief: the ABI slots in one commit on both sides (2a), then every other `zd_` symbol and the style renames of the approved rows (2b); folders, files and namespaces (2c, 2d) are the next agent's. Twelve commits on the branch, from `cf7df63f` (the hashes are in `.git-blame-ignore-revs`). No behaviour, CMake target, `ZD_*` variable, regress case name, printed line or AI-table name changed.
+
+| commit | scope | rows applied | edits |
+|---|---|---|---|
+| 2a | the ABI slots (the virtual functions the engine and the gamecode share), the handle types of the AI table, `tools/abi_table.py` and the generated header | 833 (371 spellings of slots, 10 types, 22 collision renames, the padding fields) | about 9,000 token edits in 700 files (the engine and the gamecode in one commit) |
+| 2b batch 1 | the abi's own types and aliases | 85 | about 3,000 |
+| 2b batch 2 | the engine (`lyn`) | 100 | 588 |
+| 2b batch 3 | gamecode: behaviours, bunny, entity, puppet, camera, weapons, projectiles, vfx | 165 | 1,784 |
+| 2b batch 4 | gamecode: player, gpe, hud, inventory, save, reflx, sound, music, dialog, scripts | 89 | 1,517 |
+| 2b batch 5 | gamecode: managers, drc, flow, missions, rest; the tools export `rabbidsToolsGet` | 126 | 1,523 |
+| prose | the comments and docs that explained the prefix | 0 | 47 lines in 43 files |
+| style A | D5: the enumerators of 25 unscoped enums; `AnimationTrackList`, `SaveImplementation` | 180 | clangd, per symbol |
+| style B1 to B4 | D2: members that mirror a reflected field take its exact spelling (`m_Name`) | 167, 180, 298, 188 | clangd, per symbol |
+
+After batch 5 a whole-tree scan finds no `zd_` code token except the build targets and tool names (`zd_dump`, `zd_core`...) and the shader entry points (the shader wave). The names of the exe's and DLL's functions in the docs' address tables (`zd_WOR_Load`...) are the Ghidra database's and keep the prefix.
+
+#### What I decided (the brief left it open)
+
+1. **A new mode, `cleanup_rename.py --token-only`, for the prefix removal** ([facelift-tools.md](facelift-tools.md), Wave 2 notes). A `zd_` spelling means one thing everywhere, so the clangd per-symbol pass (about 4 minutes per batch) was not needed; clangd was used for every rename that depends on scope (the collision renames, the enumerators, the members).
+2. **The slots: `zd_Update` becomes `update`, `zd_Init` `init`, `zd_Reset` `reset`, `zd_Start` `start`; the accessors that mirror the AI table's natives keep their Noun-Verb shape** (`posGet`, `seti`, `matrixGetM44`), which is how the original's own names read and how a reader finds `OBJ_PosGet`. A slot whose meaning is not recovered is named by its place: `update1`, `update2`, `update3` (vt+0x48, +0x4C, +0x50, the three updates the object update calls), `vt6C`, `vt84`, `vtA4`. `zd_Delete` is `deleteFiles` (`delete` is a keyword). The 150 padding fields of the generated table are `unused<from>To<to>`.
+3. **Handle types**: `OBJ`, `MDF`, `OBJRef`, `MAT` (the JD4 ELF's spellings), `MathCurve` (JD4's `MTH_tt_Curve`), `SnkBank`, `SLibSound`; register `source` `lyn-jd4`. `zd_Paf` and `zd_PafBodyPart` are `DamageInfo` and `DamageInfoBodyPart` (the design's names); the functions that mention paf (`pafMessageSend`, `pafListenerAdd`) keep the word, as the registered `Callback_Paf` and `AI_Paffable` do.
+4. **Collisions** (every one is a row in `docs/names.csv` with its reason). Renamed first, by clangd: 17 existing methods that the slot names would have captured or hidden (`CAM_BaseCamera::update` is `cameraUpdate`, the managers' own `update`/`reset` are `managerUpdate`/`managerReset`, `Effect_Base::start` is `effectStart`, `HumanPuppet::effectsReset` is `humanEffectsReset`, `Projectile_Base::start()` is `startPoint`, `Path::pointGet` is `pointRead`, `AimingHelpManager::update(...)` is `aimingUpdate`...). The engine's implementations of interfaces whose abi name became the plain word get `...Implementation`: `navigation::PathImplementation`, `physics::Queries::{Ray,Sphere,Box,Body,Entity,Result}Implementation`, `ai::InterfaceRegistryImplementation`. Descriptive names for the rest: `zd_All` is `allInstances`, `zd_CinePlayer` is `cinePlayerObject`, `zd_KeySlotJustPressed` is `slotKeyJustPressed`, `zd_PafSend` is `pafMessageSend`, `zd_CarouselIndex` is `selectedCarouselIndex`, `zd_PitchDraw` is `resourcePitchDraw`, `zd_DebugTextLine` is `DebugTextLineReport`, `zd_Application` (a nested struct of `DRCManager`) is `AvailableApplication`, the horde's tools flags are `startedLogged` and `finishedLogged`, `Door::zd_unstick` is `unstickReport`. Overload merges accepted (`overload-ok`): `MissionManager::reset(i32)` beside the slot, `SlibAi::stop(i32)`, `GameObject::duplicate(const Mat4*)`, two file-local helpers.
+5. **Docs**: every doc says the current name; the plan documents under `docs/after-finishing/` and the register keep the old names (rule in conventions.md section 4). The names of the exe's functions in the docs (`zd_WOR_Load`, `zd_DYN_Apply`: about 700 mentions) are the Ghidra database's and stay with their prefix until the user renames them there.
+6. **Not done, on purpose**: the namespace, folder and file rows (2c, 2d: 33 + 30 + 16 rows stay `proposed`); locals and parameters (wave 4); the design's note that `savegame::Files` gets the methods `save`, `load`, `enumerate`, `remove`, `commit` (its slots there are `write`, `read`, `erase`, `beginWork`, `commitWork`, `deleteFiles`...: renaming them is a judgement for the wave that merges the save module); header-comment "Original:" lines (the register is the primary provenance, and the class headers already cite the DLL's name and addresses); `Bink*`, `libm_*`, `push_back`, `View3Dto2DRect` (the binkw32 API's, the CRT's and the STL's own names: kept). The three "kept" rows (`DRCApplication`, `DRCManager`, `SoftCol`) are marked applied.
+
+#### What the tools could not see
+
+1. **A rename can capture an unrelated method.** The first 2a attempt was clean in the build and wrong: 17 classes that had their own non-virtual `update`, `start` or `reset` silently became overrides of the renamed slot (so the engine would have called them twice). The object fingerprint reported 50 objects; the tree was reset and the 17 were renamed first. `tools/cleanup_collisions.py` (new) finds this kind with `-Wsuggest-override` and friends before a build; it found nothing in any later batch. The syntax-only pass also finds every "base class has incomplete type" (the implementations above) in one pass instead of one per build.
+2. **The fingerprint reports 5 objects as `DIFFERS`** after the renames (`APP_CCTV`, `BehaviourLadderGrab`, `Hud`, `HudDrc`, `GPE_Destructible_Gen`): the object code is the same. `tools/cleanup_asm_compare.py` compiles each translation unit from the original tree and from here and compares the assembly with the names masked: identical except RTTI name strings and the names of local constants (the tool's structural hash of a callee chain depends on the order the renamed names are visited in).
+3. **`census-check` limits**: the census keys a row by its scope's name, so a member or enumerator of a class that an earlier batch renamed is off by one (`BehaviourLadderGrab` and 8 members: 16 names), a `zd_` data member is invisible to it before the rename (`effectHooks_`, `notes_`, `ragdollCommands_`, `unstickReport_`, `life_`, `currentTemplateLife_`), and a declaration the formatter rewrapped counts once less (`ladderCurves_`, `methods_`). All are listed; nothing else is unexpected.
+4. **The census calls nine nested types methods** (`ChunkCache::Workers`, `Stream::Impl`, `FrameBuffers::Frame`...): proposing camelCase for them broke the build in two places and was dropped.
+5. **Docs rewrite and PascalCase words**: a pass that rewrote docs and comments for the enumerators changed the word `Shadows` (a shader header's name) into `kShadows` inside a path in a doc; the tree was reset and redone without the rewrite (it stays for `zd_` spellings and reflected members).
+6. **The deps log**: two `ninja` runs at once in one build directory truncated `.ninja_deps`, and every later run rebuilt everything until one clean run rewrote it (it cost the first hour).
+
+#### The register after the wave (`tools/cleanup_names.py stats`)
+
+2,513 rows: namespace 33, type 269, function 103, method 1,009, member 871, enumerator 178, folder 30, file 20. Sources: invented 1,655, reflx-field 847 (14 of the dry run), lyn-jd4 7, dll-string 3, exe-string 1. Status: applied 2,434, proposed 79 (the 2c and 2d rows). `validate`: 0 errors, 10 warnings (names of 1 to 3 characters that the accessors keep, and the overload merges). 2,414 rows applied in the wave (20 before it); 1,217 files changed from `cf7df63f`.
+
+#### The 10 files to spot-check (this wave's list from target-structure.md 12)
+
+1. `engine/src/abi/ai_model.h` (the slot names: `reset`, `init`, `start`, `update`, `fireLocalizerGet`).
+2. `engine/src/rabbids/player/playable_actor/playable_actor.h` (members: `m_Name` for the reflected ones, `name_` for the rest).
+3. `engine/src/abi/handles.h` and the first lines of `engine/src/abi/ai_function_table.h` (`OBJ`, `MDF`, `MathCurve`, `unused0To37`; the header is generated by `tools/abi_table.py`).
+4. `engine/src/lyn/obj/natives.cpp` (a natives file: the table's names are untouched, the engine's own accessors are renamed).
+5. `docs/names.csv`: 20 rows by `source` (the `lyn-jd4` rows, the `dll-string` rows and a few collision rows; `reason` says why).
+6. `engine/src/rabbids/managers/weather_manager.h` and `engine/src/rabbids/camera/cam_base_camera.h` (the captured methods: `managerUpdate`, `cameraUpdate`).
+7. `engine/src/lyn/physics/queries.h` (the `...Implementation` nested types beside the abi's `Ray`, `Sphere`, `Box`).
+8. `CLAUDE.md` (the hard rule and the names rule) and `docs/conventions.md` section 4 (the conventions as normative text, the Ghidra-name rule, the doc rule).
+9. `docs/after-finishing/facelift-tools.md`, "Wave 2 notes" (the capture finding and the tools).
+10. `tools/cleanup_rename.py` (`--token-only`, `--keep`) and `tools/cleanup_collisions.py`.
+
+#### Gates, per commit
+
+Every commit: full build with 0 errors and 0 new warnings (the 26 unique warnings of the start and no other; the three Metal shader warnings appear only when the shaders recompile and are in the baseline of the first build); `tools/cleanup_fingerprint.py compare` against the pre-wave snapshot (1,092 objects, 29,123 functions): IDENTICAL except the objects named above, whose assembly is identical; `check_comment_preservation.py compare --docs`: nothing lost; `cleanup_names.py validate`: 0 errors, `census-check` as above; `check_doc_paths.py`: 0 new misses; `format.sh --check` clean; the include-boundary check ok; `cleanup_output_contract.py check`: static 0 new and dynamic 0 drifted on the logs of the cases run (the regexes that matched: 114, 39, 44, 99, 55, 7, 61, 71, 145, 107, 77: all still match); regress text cases identical (4 to 8 per commit, none updated). `python3 tools/test_cleanup_tools.py`: 36 tests pass.
