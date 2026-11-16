@@ -8,7 +8,7 @@
 // IO: the input the game reads this frame, which the platform (or a scripted input) sets before
 // the frame, and the IO_* natives that read it (Abi/AiFunctionTable.h). The game reads the
 // keyboard by Windows virtual key; the platform maps its key codes to them.
-namespace io {
+namespace LyN::Input {
 
 struct Input {
     std::array<bool, 256> vk{};  // Windows virtual-key states
@@ -22,7 +22,7 @@ struct Input {
     // "buttons" 8 (up) and 16 (down) read (0x45F0F0, 0x45EF90, 0x45F040; the poll 0x45EEE0 keeps it
     // at 0xD92834 and the change, the last poll's less this one, at 0xD92838)
     i32 wheel = 0;
-    XInputPad pads[4];           // XInputGetState's four user indices (0x54F850, 0x5677A0)
+    ::io::XInputPad pads[4];           // XInputGetState's four user indices (0x54F850, 0x5677A0)
     bool windowActive = true;    // GetActiveWindow == the game's display (0x10001A80)
 };
 
@@ -57,4 +57,4 @@ i64 IO_KeyboardKeyJustReleased(i64 virtualKey);  // 583, 0x6BDCC0
 i64 IO_MouseButtonJustPressed(i64 buttonMask);   // 585, 0x6BDE40 -> 0x45EF90
 i64 IO_MouseButtonJustReleased(i64 buttonMask);  // 586, 0x6BDF00 -> 0x45F040
 
-}  // namespace io
+}  // namespace LyN::Input

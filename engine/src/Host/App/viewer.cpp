@@ -383,8 +383,8 @@ void placePlayerAtCamera(tools::PlayerSession& player, const render::Camera& cam
     player.teleport(m);
 }
 
-io::Input rawInput(const platform::Input& in) {
-    io::Input r;
+LyN::Input::Input rawInput(const platform::Input& in) {
+    LyN::Input::Input r;
     for (size_t i = 0; i < r.vk.size(); i++) r.vk[i] = in.vk[i];
     r.mouseButtons = in.mouseButtons;
 
@@ -570,7 +570,7 @@ public:
                 frontEndStarted_ = true;
             }
 
-            io::Input input = rawInput(in);
+            LyN::Input::Input input = rawInput(in);
             if (frontEscapeQueued_) input.vk[0x1B] = true;
             play_.player->frontEndFrame(gameDt(dt, !frontEndFrameSeen_), input);
             cursorHeld_ = play_.player->cursorCentredTake();
@@ -594,7 +594,7 @@ public:
             if (enter && !enterHeld_ && !playing_) startPlay();
             enterHeld_ = enter;
             if (playing_) {
-                io::Input input = rawInput(in);
+                LyN::Input::Input input = rawInput(in);
                 if (frontEscapeQueued_) input.vk[0x1B] = true;
                 frontEscapeQueued_ = false;
                 play_.player->frame(gameDt(dt, firstPlayFrame_), input);
@@ -1687,7 +1687,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                                                            : enterCategory + 35;
 
             for (u32 frame = 1; frame <= stop; ++frame) {
-                io::Input input;
+                LyN::Input::Input input;
                 input.pointerX = frontEndPointer.x;
                 input.pointerY = frontEndPointer.y;
                 if (frontEndScreen != "start") input.vk[0x0D] = frame == 30;
@@ -1775,7 +1775,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             const bool log = std::getenv("ZD_PLAY_LOG") != nullptr;
 
             // The input frame by frame
-            std::vector<const io::Input*> inputs;
+            std::vector<const LyN::Input::Input*> inputs;
             for (const tools::InputStep& step : steps)
                 for (u32 i = 0; i < step.frames; i++) inputs.push_back(&step.input);
             size_t played = 0;
@@ -2172,7 +2172,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (!frontEndPlay.empty()) {
         // --front-end-play: the live loop's frames (Viewer::update) at 60 Hz with the script's input,
         // the audio pulled and dropped; the flow's states and the window's view printed as they change
-        std::vector<io::Input> inputs;
+        std::vector<LyN::Input::Input> inputs;
         try {
             if (!playState.player) throw Gear::LoadError("the gamecode library isn't loaded");
             for (const tools::InputStep& step : tools::loadInputScript(frontEndPlay))
@@ -2224,7 +2224,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             Gear::perf::frameBegin();
             const auto benchFrameStart = std::chrono::steady_clock::now();
             if (bench) bench->beginFrame(frame);
-            const io::Input& s = inputs[std::min<size_t>(frame, inputs.size()) - 1];
+            const LyN::Input::Input& s = inputs[std::min<size_t>(frame, inputs.size()) - 1];
             platform::Input in;
             for (size_t k = 0; k < 256; ++k) in.vk[k] = s.vk[k];
             in.mouseButtons = s.mouseButtons;

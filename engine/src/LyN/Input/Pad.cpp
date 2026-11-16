@@ -6,10 +6,10 @@
 #include "Input/Input.h"
 #include "Input/LastDevice.h"
 
-namespace io {
+namespace LyN::Input {
 namespace {
 
-const XInputPad* state(const Input& in, i32 pad) {
+const ::io::XInputPad* state(const Input& in, i32 pad) {
     if (pad < 0 || pad >= 4 || !in.pads[pad].connected) return nullptr;
     return &in.pads[pad];
 }
@@ -17,7 +17,7 @@ const XInputPad* state(const Input& in, i32 pad) {
 // 0x567340: the XInput buttons become Gear values 0 or 255; triggers retain their 0..255 value.
 // 0xBB6F60 maps LyN's single-bit masks to those values. Mask 0x10000 is Gear button 9, absent
 // from XInput; Back is its Gear button 20 for a device of type 3.
-u8 value(const XInputPad* p, u32 mask) {
+u8 value(const ::io::XInputPad* p, u32 mask) {
     if (!p) return 0;
     u16 bit = 0;
 
@@ -104,7 +104,7 @@ bool PadInterface::padExists(i32 pad) const { return state(current(), pad) != nu
 
 void PadInterface::padStick(Gear::Vec3* out, i32 pad, i32 stick) const {
     *out = {};
-    const XInputPad* p = state(current(), pad);
+    const ::io::XInputPad* p = state(current(), pad);
     if (!p) return;
     if (stick == 2) {
         // 0xBB7940: stick 2 exposes (right trigger, left trigger), scaled by 255.
@@ -169,4 +169,4 @@ void PadInterface::padVibrate(i32 pad, i32 motor, f32 force, f32 duration) {
     rumble_(pad, motor == 0 ? strength : 0, motor == 1 ? strength : 0, ms);
 }
 
-}  // namespace io
+}  // namespace LyN::Input

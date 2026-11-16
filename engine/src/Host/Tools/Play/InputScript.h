@@ -25,7 +25,7 @@ namespace tools {
 
 struct InputStep {
     u32 frames = 0;
-    io::Input input;
+    LyN::Input::Input input;
 };
 
 // From the text of a script, or a file path. Throws core::LoadError on a bad line.

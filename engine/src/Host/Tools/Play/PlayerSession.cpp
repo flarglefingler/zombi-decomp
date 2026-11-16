@@ -572,7 +572,7 @@ void PlayerSession::startFrontEnd() {
     universe_->init();
 }
 
-void PlayerSession::frontEndFrame(f32 dt, const io::Input& input) {
+void PlayerSession::frontEndFrame(f32 dt, const LyN::Input::Input& input) {
     frameRun(dt, input);
 
     // The outgame state commits with WOR_Reinit (0x1019D6B0). The host's
@@ -599,7 +599,7 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
 
     // The session's frames until play (the loading, the set-up that makes the player, the start that
     // places it, play), without input
-    const io::Input none;
+    const LyN::Input::Input none;
     for (startFrames_ = 0; startFrames_ < 600 && !(tools_->flowStateGet() == 0x14 && spawned());) {
         frameRun(dt, none);
         startFrames_++;
@@ -839,7 +839,7 @@ std::optional<Gear::Mat4> PlayerSession::findStart(const LyN::BigFile::Library& 
     return std::nullopt;
 }
 
-void PlayerSession::debugKeysFrame(const io::Input& input) {
+void PlayerSession::debugKeysFrame(const LyN::Input::Input& input) {
     // Windows virtual keys (Platform/Sdl/Keyboard.cpp); the buttons are rabbids::DebugInput's
     enum Button : i32 { kUp, kDown, kLeft, kRight, kConfirm, kBack, kStart, kX, kY, kFlyCombo };
     const auto pressed = [&](u8 vk) { return input.vk[vk] && !debugKeysPrev_[vk]; };
@@ -865,12 +865,12 @@ void PlayerSession::debugKeysFrame(const io::Input& input) {
     debugKeysPrev_ = input.vk;
 }
 
-void PlayerSession::frame(f32 dt, const io::Input& input) {
+void PlayerSession::frame(f32 dt, const LyN::Input::Input& input) {
     if (!created_) return;
     frameRun(dt, input);
 }
 
-void PlayerSession::frameRun(f32 dt, const io::Input& input) {
+void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
     // [I] T31: finish NAV Attach once the selective host load has created NMOB actors.
     // The EXE does both in its world loading walk before the first play frame.
     // Not while an area change's commit is still initialising the new objects (the loader's 5 ms
@@ -888,7 +888,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     LyN::Time::frame(dt);
     projectors_.setClock(LyN::Time::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
     if (Gear::debugFeature(Gear::DebugFeature::Menu)) debugKeysFrame(input);
-    io::set(input);
+    LyN::Input::set(input);
 
     // The object pass (0x601010): first the AI universe (its game flow, loading and save managers:
     // 0x61DDA0, whatever the pause), the worlds' own modifiers (the AI manager), then, unless the
@@ -998,13 +998,13 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
         Gear::perf::Scope scope(Gear::perf::kFire);
         if (fire_) {
             // FIRe's own mouse feed (0x70EB90) and then the players' advance
-            const io::Input& in = io::current();
+            const LyN::Input::Input& in = LyN::Input::current();
             LyN::FIRe::Manager::PointerInput pointer;
             pointer.x = in.pointerX;
             pointer.y = in.pointerY;
             pointer.moved = in.mouseX != 0 || in.mouseY != 0;
-            pointer.pressed = io::IO_MouseButtonJustPressed(1) != 0;
-            pointer.released = io::IO_MouseButtonJustReleased(1) != 0;
+            pointer.pressed = LyN::Input::IO_MouseButtonJustPressed(1) != 0;
+            pointer.released = LyN::Input::IO_MouseButtonJustReleased(1) != 0;
             fire_->feedPointer(pointer);
             fire_->advance(dt);
         }

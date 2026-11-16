@@ -2,7 +2,7 @@
 
 #include "Input/Input.h"
 
-namespace io {
+namespace LyN::Input {
 
 // [I] The input device the player last used, which decides whether the movies' buttons are the pad's
 // or the keyboard's while a pad is connected (docs/deviations.md T356). The exe and the DLL keep no
@@ -22,4 +22,4 @@ void lastDeviceUpdate(const Input& before, const Input& now);
 LastDevice lastDevice();
 void lastDeviceReset();
 
-}  // namespace io
+}  // namespace LyN::Input

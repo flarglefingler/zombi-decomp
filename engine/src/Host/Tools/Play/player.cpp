@@ -1404,7 +1404,7 @@ int headlessMain(int argc, char** argv) {
     if (frontEndProbe) {
         // --front-end-input: the script's steps, one input a frame; it also logs the list's other
         // events and the menu pointer's draws (the STR glyph 0x10009A60 submits)
-        std::vector<io::Input> scripted;
+        std::vector<LyN::Input::Input> scripted;
         if (!frontEndInput.empty()) {
             try {
                 for (const tools::InputStep& step : tools::loadInputScript(frontEndInput))
@@ -1464,7 +1464,7 @@ int headlessMain(int argc, char** argv) {
         bool quitShown = false;
 
         for (u32 frame = 1; frame <= frontEndFrames; ++frame) {
-            io::Input input;
+            LyN::Input::Input input;
             if (frontEndOpeningProbe && !openingDoorPlaced && player.flowState() == 0x14 &&
                 player.levelState() == 0xADD199BF) {
                 Gear::Mat4 m = Gear::Mat4::identity();

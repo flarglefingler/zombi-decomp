@@ -45,7 +45,7 @@ void Engine::worldCallbacksRemove(MDF* aiModifier) {
 bool Engine::applicationActive() {
     // [I] The host's window focus (io::Input::windowActive, the platform's) for the exe's three
     // conditions (docs/deviations.md T124)
-    return io::current().windowActive;
+    return LyN::Input::current().windowActive;
 }
 
 MathCurve* Engine::curveGet(u32 key) {

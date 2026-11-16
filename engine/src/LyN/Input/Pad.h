@@ -6,10 +6,10 @@
 #include "Abi/Input.h"
 #include "Input/Input.h"
 
-namespace io {
+namespace LyN::Input {
 
 // LyN's pad view over XInputGetState, 0x54F850 -> 0x5677A0/0x567340 -> 0xBB6F60/0xBB7940.
-class PadInterface final : public Interface {
+class PadInterface final : public ::io::Interface {
 public:
     i32 drcPadIndex() const override { return -1; }  // 0xBA0A00
     i32 xboxPadIndex() const override;
@@ -45,4 +45,4 @@ private:
     bool cursorCentred_ = false;
 };
 
-}  // namespace io
+}  // namespace LyN::Input

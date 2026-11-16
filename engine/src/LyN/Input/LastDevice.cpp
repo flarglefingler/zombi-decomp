@@ -5,7 +5,7 @@
 
 #include "Input/Pad.h"
 
-namespace io {
+namespace LyN::Input {
 namespace {
 
 LastDevice g_last = LastDevice::None;
@@ -32,8 +32,8 @@ bool stickMoved(i16 nowX, i16 nowY, i16 beforeX, i16 beforeY, i32 stick) {
 
 bool padActivity(const Input& before, const Input& now) {
     for (size_t i = 0; i < 4; i++) {
-        const XInputPad& p = now.pads[i];
-        const XInputPad& q = before.pads[i];
+        const ::io::XInputPad& p = now.pads[i];
+        const ::io::XInputPad& q = before.pads[i];
         if (!p.connected) continue;
         if (!q.connected) return true;  // a pad plugged in: the pad is the device at hand
         if (p.buttons & ~q.buttons) return true;
@@ -61,4 +61,4 @@ void lastDeviceUpdate(const Input& before, const Input& now) {
 LastDevice lastDevice() { return g_last; }
 void lastDeviceReset() { g_last = LastDevice::None; }
 
-}  // namespace io
+}  // namespace LyN::Input

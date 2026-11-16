@@ -28,7 +28,7 @@ int viewPointerCheck() {
             // the cursor at fraction f down and across the viewport (whole pixels, as a cursor is)
             const f32 cx = std::floor(f32(vp.x) + f * f32(vp.width)), cy = std::floor(f32(vp.y) + f * f32(vp.height));
             f32 px = 0, py = 0;
-            io::pointerInWindow(cx, cy, s.w, s.h, px, py);
+            LyN::Input::pointerInWindow(cx, cy, s.w, s.h, px, py);
 
             // what the menus see, in viewport pixels, against where the cursor is in the viewport
             const f32 ex = std::fabs(px * f32(vp.width) - (cx - f32(vp.x)));
@@ -38,7 +38,7 @@ int viewPointerCheck() {
 
         // a cursor in a bar reads outside 0..1 (the window's corner, when there are bars)
         f32 bx = 0, by = 0;
-        io::pointerInWindow(0, 0, s.w, s.h, bx, by);
+        LyN::Input::pointerInWindow(0, 0, s.w, s.h, bx, by);
         const bool bars = !vp.covers(u32(s.w), u32(s.h));
         const bool barOut = !bars || bx < 0 || by < 0;
 

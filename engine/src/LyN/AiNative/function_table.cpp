@@ -136,10 +136,10 @@ namespace {
     t.DYN_ZDMLocalPosSet = LyN::Dynamics::DYN_ZDMLocalPosSet;
     t.DYN_ZDMSizeGet = LyN::Dynamics::DYN_ZDMSizeGet;
     t.DYN_ZDMSizeSet = LyN::Dynamics::DYN_ZDMSizeSet;
-    t.IO_KeyboardKeyPressed = io::IO_KeyboardKeyPressed;
-    t.IO_MouseButtonPressed = io::IO_MouseButtonPressed;
+    t.IO_KeyboardKeyPressed = LyN::Input::IO_KeyboardKeyPressed;
+    t.IO_MouseButtonPressed = LyN::Input::IO_MouseButtonPressed;
 
-    t.IO_MouseMove = io::IO_MouseMove;
+    t.IO_MouseMove = LyN::Input::IO_MouseMove;
     t.MDF_Getf = LyN::Objects::MDF_Getf;
     t.MDF_OwnerGet = LyN::Objects::MDF_OwnerGet;
     t.MDF_Setf = LyN::Objects::MDF_Setf;
@@ -304,10 +304,10 @@ namespace {
     // Melee (docs/gameplay/melee.md, stage 1)
     t.ACT_KitMerge = LyN::Actions::ACT_KitMerge;
     t.ACT_ActionDurationGet = LyN::Actions::ACT_ActionDurationGet;
-    t.IO_KeyboardKeyJustPressed = io::IO_KeyboardKeyJustPressed;
-    t.IO_KeyboardKeyJustReleased = io::IO_KeyboardKeyJustReleased;
-    t.IO_MouseButtonJustPressed = io::IO_MouseButtonJustPressed;
-    t.IO_MouseButtonJustReleased = io::IO_MouseButtonJustReleased;
+    t.IO_KeyboardKeyJustPressed = LyN::Input::IO_KeyboardKeyJustPressed;
+    t.IO_KeyboardKeyJustReleased = LyN::Input::IO_KeyboardKeyJustReleased;
+    t.IO_MouseButtonJustPressed = LyN::Input::IO_MouseButtonJustPressed;
+    t.IO_MouseButtonJustReleased = LyN::Input::IO_MouseButtonJustReleased;
     t.OBJ_HieSetFather = LyN::Objects::OBJ_HieSetFather;
     t.OBJ_HieGetFather = LyN::Objects::OBJ_HieGetFather;
     t.OBJ_SetViewportVisibility = LyN::Objects::OBJ_SetViewportVisibility;

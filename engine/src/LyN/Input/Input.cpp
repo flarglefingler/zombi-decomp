@@ -4,7 +4,7 @@
 
 #include "Input/LastDevice.h"
 
-namespace io {
+namespace LyN::Input {
 
 void pointerInWindow(f32 cursorX, f32 cursorY, i32 windowWidth, i32 windowHeight, f32& x, f32& y) {
     x = y = 0;
@@ -79,4 +79,4 @@ i64 IO_MouseButtonJustReleased(i64 buttonMask) {
     return (g_input.mouseButtons & m) == 0 && (g_previous.mouseButtons & m) != 0 ? 1 : 0;
 }
 
-}  // namespace io
+}  // namespace LyN::Input

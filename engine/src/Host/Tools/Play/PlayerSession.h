@@ -141,7 +141,7 @@ public:
     // Retail's no-state boot: make the universe without taking in a level
     // state. Its flow requests m_OutgameWog on entering state 8.
     void startFrontEnd();
-    void frontEndFrame(f32 dt, const io::Input& input);
+    void frontEndFrame(f32 dt, const LyN::Input::Input& input);
 
     // The BootSequence (the retail boot's logos) the gamecode's user wait asks about (0xB95950)
     void bootSequenceSet(const LyN::BootEnvironment::BootSequence* sequence) { bootEnvironment_.sequenceSet(sequence); }
@@ -173,7 +173,7 @@ public:
     // The keys of the developer menus (ZD_DEBUG=menu) read off a frame's input: F10 or ] opens the
     // developer pause (and leaves it), the arrows and W A S D, Return or Space, Backspace or Esc press the
     // pad buttons the DLL's pages read ([I], docs/deviations.md T346)
-    void debugKeysFrame(const io::Input& input);
+    void debugKeysFrame(const LyN::Input::Input& input);
     void debugMenuKey(i32 button) { tools_->debugMenuKey(button); }
     bool debugMenuActive() { return tools_->debugMenuActive(); }
     i32 debugTextGet(DebugTextLineReport* out, i32 max) { return tools_->debugTextGet(out, max); }
@@ -243,7 +243,7 @@ public:
 
     // One frame with TIME's dt (the caller clamps it) and this frame's input; nothing before the
     // session's start.
-    void frame(f32 dt, const io::Input& input);
+    void frame(f32 dt, const LyN::Input::Input& input);
 
     // The view (viewport 0): the camera object's matrix (X right, Y the view, Z up; the eye) and
     // the vertical field of view (rad).
@@ -821,7 +821,7 @@ private:
     std::vector<u32> navWorlds_;  // each navigation modifier's world
     LyN::World::WorldCallbacks callbacks_;
     LyN::AiNative::Engine engine_;
-    io::PadInterface pads_;
+    LyN::Input::PadInterface pads_;
     LyN::AiNative::InterfaceRegistryImplementation registry_;
     std::unique_ptr<LyN::AiNative::Library> library_;
     RabbidsTools* tools_ = nullptr;
@@ -829,7 +829,7 @@ private:
     // FIRe's localizer (the FIR modifier's) with the gamecode's FireLocalizer: after the library, so
     // that its instance goes before the library does
     LyN::FIRe::Localizer fireLocalizer_;
-    void frameRun(f32 dt, const io::Input& input);
+    void frameRun(f32 dt, const LyN::Input::Input& input);
     std::array<bool, 256> debugKeysPrev_{};  // the last frame's keys, for debugKeysFrame's presses
 
     // [I] The objects of a kit world whose AI is one of `classes`, loaded into the world (the game
