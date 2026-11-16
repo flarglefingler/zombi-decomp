@@ -93,3 +93,5 @@ bc70b88769e3a329f0c9a44f31d2108ac007e35a
 de23ec9198e73b24567fbb55717643b106fb56c8
 # wave 4.1a: the readability rewrite of the merged files (names, constants, layout; the same compiled code)
 23f5e5580d8ac2653a680e550b4c6cc1a6ae3c4a
+# wave 4.1b: the readability rewrite of the player behaviours
+e4bb087a40dfaf23af7107a0b4d91d488f57072c
