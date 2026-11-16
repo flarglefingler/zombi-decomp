@@ -2,7 +2,7 @@
 
 Everything the docs and the code comments say is **explicitly not mirrored, not traced, not implemented, not built, not decoded, left open or still to be checked**, collected once, de-duplicated, verified against the code where the sweep could, and sorted into five categories so it can be worked one category at a time. It exists to make the project feel complete: each item can change behaviour however slightly, so none is dropped as "minor" unless it cannot change anything observable (libm last bits, log wording, debug text; those are not listed). Plain `[I]` stand-ins that state no missing piece are not listed either; they live in [deviations.md](deviations.md) (Temporary).
 
-Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; nothing was built or run). Sources: every non-retired row of [deviations.md](deviations.md) (the permanent table and T1 to T321), [known-bugs.md](known-bugs.md), [roadmap.md](roadmap.md), [player.md](player.md), [levels.md](levels.md), [engine.md](engine.md), `docs/formats/**`, `docs/gameplay/**`, `docs/gpe/**`, and the comments in `engine/src/**` and `tools/**`. The after-finishing docs are excluded. 1,475 raw findings from 11 sweeps merged into 1,093 items (1,029 rows are listed on 2026-11-14, after the done rows were deleted and the new ones added, counted from the rows); where two sweeps disagreed on an item the one with the longer evidence decided, and a "see" in the Needs column cross-references other items that cite the same address.
+Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; nothing was built or run). Sources: every non-retired row of [deviations.md](deviations.md) (the permanent table and T1 to T321), [known-bugs.md](known-bugs.md), [roadmap.md](roadmap.md), [player.md](player.md), [levels.md](levels.md), [engine.md](engine.md), `docs/formats/**`, `docs/gameplay/**`, `docs/gpe/**`, and the comments in `engine/src/**` and `tools/**`. The after-finishing docs are excluded. 1,475 raw findings from 11 sweeps merged into 1,093 items (1,029 rows are listed on 2026-11-14, after the done rows were deleted and the new ones added, counted from the rows; 1,049 on 2026-11-16 after the 19 rows of the [untraced-items audit](after-finishing/untraced-audit.md), OT-1223 to OT-1241: 6 A, 12 B, 1 C); where two sweeps disagreed on an item the one with the longer evidence decided, and a "see" in the Needs column cross-references other items that cite the same address.
 
 **How far to trust a row.** The A, B and E calls are readings of the docs checked against the code by grep and `git log -S`, not Ghidra sessions. A row whose verification says "status not verified" or "may be STALE" rests on the doc wording alone and must be re-checked in the code before work starts; some B rows say a census is needed (if it finds a shipped user the row moves to A). An item that turns out already done is a category D finding: delete the row and fix the text.
 
@@ -10,25 +10,25 @@ Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; noth
 
 | Category | Meaning | Items | File |
 |---|---|---:|---|
-| A | traceable and implementable now | 201 | one file per agent group, below |
-| B | unreachable with shipped data | 347 | [b.md](open-traces/b.md) |
-| C | needs a retail check by the user | 208 | [c.md](open-traces/c.md) |
+| A | traceable and implementable now | 207 | one file per agent group, below |
+| B | unreachable with shipped data | 359 | [b.md](open-traces/b.md) |
+| C | needs a retail check by the user | 209 | [c.md](open-traces/c.md) |
 | D | stale, duplicate or already done | 166 | [d.md](open-traces/d.md) |
 | E | blocked on tooling or a permanent platform adaptation | 108 | [e.md](open-traces/e.md) |
-| | total | 1030 | |
+| | total | 1049 | |
 
 By module group (the six groups are also the six agents of category A). The A column is counted from the rows on 2026-11-14; B, D and E are the rows of their files by group as of 2026-11-11 (their totals still hold); C is listed by area in section 4, not by group:
 
 | Group | A | B | C | D | E |
 |---|---:|---:|---:|---:|---:|
-| physics-world | 34 | 77 | - | 3 | 26 |
-| rendering | 94 | 63 | - | 15 | 8 |
-| sound-misc | 32 | 49 | - | 69 | 41 |
-| player-ui | 24 | 53 | - | 21 | 9 |
-| enemies-combat | 16 | 46 | - | 19 | 2 |
-| flow-gpe | 1 | 59 | - | 39 | 22 |
+| physics-world | 34 | 78 | - | 3 | 26 |
+| rendering | 94 | 64 | - | 15 | 8 |
+| sound-misc | 33 | 54 | - | 69 | 41 |
+| player-ui | 25 | 54 | - | 21 | 9 |
+| enemies-combat | 20 | 49 | - | 19 | 2 |
+| flow-gpe | 1 | 60 | - | 39 | 22 |
 
-Category A by size (S about an agent-hour, M a few hours, L a day or more), counted from the rows on 2026-11-14: S 109, M 68, L 23 (S 175, M 98, L 27 on 2026-11-11; the 52 done rows were deleted on 2026-11-14, [marker-sweep.md](marker-sweep.md) 5.1).
+Category A by size (S about an agent-hour, M a few hours, L a day or more), counted from the rows on 2026-11-14: S 113, M 70, L 23 (S 175, M 98, L 27 on 2026-11-11; the 52 done rows were deleted on 2026-11-14, [marker-sweep.md](marker-sweep.md) 5.1).
 
 IDs are `OT-0001` and up, numbered by category, group and source, and are stable: when an item closes, delete its row and leave the number unused (do not renumber).
 
@@ -49,9 +49,9 @@ IDs are `OT-0001` and up, numbered by category, group and source, and are stable
 |---|---|---:|---|---|
 | Agent A1: physics, world, navigation, AI, data | [a-physics-world.md](open-traces/a-physics-world.md) | 34 | 13 / 10 / 11 | `LyN/World` 20, `LyN/MotionLibrary` 9, `LyN/Objects` 8, `LyN/Motion` 4, `LyN/Dynamics` 3, `LyN/Texts` 3 |
 | Agent A2: rendering and effects | [a-rendering.md](open-traces/a-rendering.md) | 93 | 45 / 39 / 9 | `Host/Render/Metal` 23, `LyN/K3D` 19, `LyN/Particles` 14, `engine/graphics/render` 8, `Rabbids/Effects` 5, `LyN/Camera` 3 |
-| Agent A3: sound, animation, base, host, tools, abi, reflection | [a-sound-misc.md](open-traces/a-sound-misc.md) | 32 | 25 / 6 / 1 | `LyN/Sound` 30, `LyN/Actions` 11, `LyN/Events` 6, `LyN/Skeleton` 3, `Host/Tools` 2, `Rabbids/Reflection` 2 |
-| Agent A4: player, GamePad and UI | [a-player-ui.md](open-traces/a-player-ui.md) | 24 | 11 / 11 / 2 | `Rabbids/Player` 30, `LyN/FIRe` 22, `Rabbids/UserInterface/GamePad` 20, `Rabbids/Camera` 2, `Rabbids/Player (player_manager_touch)` 2, `Rabbids/UserInterface/Inventory` 2 |
-| Agent A5: enemies and combat | [a-enemies-combat.md](open-traces/a-enemies-combat.md) | 16 | 14 / 2 / 0 | `Rabbids/Zombies` 12, `Rabbids/Weapons` 7, `Rabbids/Behaviours` 6, `Rabbids/Entity` 5, `Rabbids/Puppet` 4, `Rabbids/Weapons/Projectiles` 1 |
+| Agent A3: sound, animation, base, host, tools, abi, reflection | [a-sound-misc.md](open-traces/a-sound-misc.md) | 33 | 25 / 7 / 1 | `LyN/Sound` 30, `LyN/Actions` 11, `LyN/Events` 6, `LyN/Skeleton` 3, `Host/Tools` 2, `Rabbids/Reflection` 2 |
+| Agent A4: player, GamePad and UI | [a-player-ui.md](open-traces/a-player-ui.md) | 25 | 12 / 11 / 2 | `Rabbids/Player` 30, `LyN/FIRe` 22, `Rabbids/UserInterface/GamePad` 20, `Rabbids/Camera` 2, `Rabbids/Player (player_manager_touch)` 2, `Rabbids/UserInterface/Inventory` 2 |
+| Agent A5: enemies and combat | [a-enemies-combat.md](open-traces/a-enemies-combat.md) | 20 | 17 / 3 / 0 | `Rabbids/Zombies` 12, `Rabbids/Weapons` 7, `Rabbids/Behaviours` 6, `Rabbids/Entity` 5, `Rabbids/Puppet` 4, `Rabbids/Weapons/Projectiles` 1 |
 | Agent A6: game flow, world gameplay and scripts | [a-flow-gpe.md](open-traces/a-flow-gpe.md) | 1 | 1 / 0 / 0 | `Rabbids/Gameplay` 15, `Rabbids/Managers` 13, `Rabbids/Flow` 13, `Rabbids/Triggers` 6, `Rabbids/Flow/Missions` 4, `Rabbids/Gameplay (door_blocker)` 2 |
 
 Cross-group dependencies to schedule: the occluder groups and sun-cascade hull planes (A1 builds the volumes in `wor`, A2 draws and culls with them); the MOTION trees (A1 only, a full-suite round, do them alone); render collection order ties (A2 with `sector` arrays from A1: agree the interface first); score awards (A6) and the zombie class by score (A5); the sound RNG (A3, `DAT_00DB9360`) and the particle RNG (A2, `0x4E60A0`) both stand in for the exe's shared random generators and may be one generator: look at both before choosing, and do them in one branch if so.
@@ -79,7 +79,7 @@ Proposed split: three agents, (physics-world + sound-misc), (rendering + player-
 
 The walk-through, in the order of the game with the steps and what each outcome means, is [retail-checklist.md](retail-checklist.md); c.md is the row list it was built from.
 
-208 checks in [c.md](open-traces/c.md), grouped by level or area so one session can run through them (each line has the steps and what to look for):
+209 checks in [c.md](open-traces/c.md), grouped by level or area so one session can run through them (each line has the steps and what to look for):
 
 | Area | Checks |
 |---|---:|
@@ -90,7 +90,7 @@ The walk-through, in the order of the game with the steps and what each outcome 
 | Circus, Nightmare, Nursery and Church | 12 |
 | Palace, Tower, Swamp, Ravens Flat, crypt and lifts | 11 |
 | Window, display, menus, options and input | 22 |
-| Audio (any level) | 2 |
+| Audio (any level) | 3 |
 | Rendering look (any level) | 16 |
 | Any level (general) | 37 |
 

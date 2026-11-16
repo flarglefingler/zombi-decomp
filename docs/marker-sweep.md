@@ -327,6 +327,8 @@ Found by reading every code comment and `LOG_WARN` that says not mirrored, not t
 | N-A-18 | LyN/Skeleton/Skeleton.cpp:53, tools/zombi/skeleton.py:123 | `.skn` morph targets (b_HasMorph, 0x636950) are not read and the file throws: no census over all shipped .skn exists (the player's skeleton has none) | S: census first; 0 means B |
 | N-A-19 | T324 (1), T331 (3) | the Doppler (0x5F44E0) and cone (0x5F5AD0) inserts run for positioned instances only (the exe reads the instance position whatever it is), and SND_Play's other flags (a loop, the instance kept after its end) are not mirrored: the game's calls pass only the two that matter [I] | S each; LyN/Sound/SLib; audible only if a shipped call or set reaches them (count first) |
 
+**Dispositions, 2026-11-16** ([after-finishing/untraced-audit.md](after-finishing/untraced-audit.md)): N-A-02, 03, 05, 06, 07, 09, 11, 12, 13, 14 and 18 are still real and now have rows (OT-1223 to OT-1227, OT-1229 to OT-1233); N-A-15, 16, 17 and 19 are tracked by OT-0050, T327 / T333 / T334, known-bugs #102 and T324 / T331; N-A-01 is harmless (the exe's slot is a bare `ret`); N-A-04, 08 and 10 were done since (their comments are outdated); the `N-B` items are OT-1234 to OT-1239 and `N-C-01` is OT-1241.
+
 ---
 
 ## 3. Bucket B: unreachable with the shipped data

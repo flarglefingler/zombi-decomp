@@ -1,25 +1,35 @@
 #!/usr/bin/env python3
 """The facelift's target map: where every file of engine/src goes (docs/after-finishing/target-structure.md).
 
-    tools/cleanup_target_map.py csv  OUT.csv        write the map (old_path, new_path, action, merge_group, new_namespace, notes)
-    tools/cleanup_target_map.py check               coverage, collisions, merged-file sizes (exit 1 on an error)
-    tools/cleanup_target_map.py counts              files before and after per area
-    tools/cleanup_target_map.py modules             the LyN module table as markdown
+The map is the committed CSV (docs/after-finishing/target-structure.csv). It was generated from the tree as it was
+before wave 2 and reviewed on 2026-11-16 (target-structure.md, "Map review"); since then it is edited by hand and the
+generator below (`csv`, `check`, `counts`, `areas`, `tree`, `small`, `modules`, `behaviours`) no longer runs: it reads
+the lowercase folders `lyn rabbids host` that wave 2c renamed. What runs on the committed map:
+
     tools/cleanup_target_map.py moves LEVEL [--csv CSV] [--ledger FILE]
                                                     wave 2c: the file-level moves of one level, `old,new` lines for
                                                     `cleanup_move.py --moves-file`: LEVEL is `top` (the five top folders
                                                     take their PascalCase names), `dirs` (every file into its final folder,
-                                                    its own file name kept) or `files` (the `move` rows take their final
-                                                    file names). `--ledger` names the moves made so far, so a file is found
-                                                    where an earlier level left it
-    tools/cleanup_target_map.py verify LEVEL [--csv CSV]
-                                                    wave 2c: the tree is what LEVEL says (exit 1 on a difference)
-    tools/cleanup_target_map.py behaviours          the behaviour-class table as markdown
+                                                    its own file name kept), `files` (the `move` rows take their final
+                                                    file names) or `relocate` (the files the 2026-11-16 review moved to
+                                                    another folder or renamed after wave 2c: the pairs of the relocations
+                                                    file, to be applied first in wave 4). `--ledger` names the moves made so
+                                                    far, so a file is found where an earlier level left it
+    tools/cleanup_target_map.py verify LEVEL [--csv CSV] [--relocations FILE|none]
+                                                    the tree is what LEVEL says (exit 1 on a difference); files that the
+                                                    relocations file still lists are expected at their `tree_path`
+    tools/cleanup_target_map.py lint [--csv CSV]    the map's rules (exit 1 on an error): every target name PascalCase (an
+                                                    underscore only in a class the gamecode registers), at most 8 source
+                                                    stems per merged file, no target over 1,250 lines unless its row says
+                                                    "documented giant", no case-insensitive collision, every `merge-into`
+                                                    group numbered
+    tools/cleanup_target_map.py report [--csv CSV]  files in and out, median and largest file per family, as markdown
 
-It reads the tree as it is BEFORE wave 2 (lowercase folders `abi gear lyn rabbids host`); once wave 2 has moved
-files the committed CSV is the record, not this script's output. Nothing is moved or edited here: it only
-reads engine/src and writes a table. The rules are the data below: MODULES (the LyN folders), the per-area
-merge groups (GROUPS_*), and the automatic rules (case, class-named files, topic folding, prefix merging).
+Rows: `move` is a file that is, or will be after the relocation, named after its class (only its path changes);
+`merge-into` is one of several files that become `new_path` (`merge_group` names the target, the note `merge K/N` is
+its place in the merged file); `split` is a part of a file that becomes several (a part with the file's own final name
+is a `move`, the new parts are `split`). The relocations file lists `tree_path,step0_path` for every file whose folder
+or name changed after the map was last applied; wave 4 begins by applying it (`moves relocate`) and then empties it.
 """
 import csv
 import os
@@ -1358,6 +1368,13 @@ def read_map(path):
         return list(csv.DictReader(f))
 
 
+def file_name(row):
+    """The name the file has in the tree before its merge: its old name, or the `file=NAME` of the row's notes (a file
+    that was a `move` in wave 2c is named after its class already and is merged into another file later)."""
+    m = re.search(r"file=([^;]+)", row.get("notes", ""))
+    return m.group(1).strip() if m else os.path.basename(row["old_path"])
+
+
 def map_destinations(rows):
     """{old path: the path the file has once folders are final (`dirs`) and once names are final (`files`)}.
     A `move` row takes its new path; a `merge-into` or `split` row goes to the new path's folder and keeps its own
@@ -1373,7 +1390,7 @@ def map_destinations(rows):
             dirs[old] = os.path.dirname(new) + "/" + os.path.basename(old)
             final[old] = new
         else:
-            dirs[old] = final[old] = os.path.dirname(new) + "/" + os.path.basename(old)
+            dirs[old] = final[old] = os.path.dirname(new) + "/" + file_name(r)
     by_name = defaultdict(list)
     for old, d in dirs.items():
         by_name[d.lower()].append(old)
@@ -1417,6 +1434,10 @@ def level_target(level, old, dirs, final):
 
 
 def moves_cmd(level, csv_path, ledger):
+    if level == "relocate":
+        for tree_path, step0 in read_relocations(RELOCATIONS).values():
+            print("%s,%s" % (tree_path, step0))
+        return 0
     rows = read_map(csv_path)
     dirs, final = map_destinations(rows)
     step = read_ledger(ledger)
@@ -1436,8 +1457,161 @@ def moves_cmd(level, csv_path, ledger):
     return 0
 
 
-def verify_cmd(level, csv_path):
+RELOCATIONS = os.path.join(REPO, "docs/after-finishing/target-structure-relocations.csv")
+
+
+def read_relocations(path):
+    """{old path: (tree path, step-0 path)} of the files the 2026-11-16 review moved or renamed after wave 2c."""
+    if not path or path == "none" or not os.path.exists(path):
+        return {}
+    with open(path, newline="") as f:
+        return {r["old_path"]: (r["tree_path"], r["step0_path"]) for r in csv.DictReader(f)}
+
+
+def tree_paths(rows, level, reloc):
+    """{old path: where the file is in the tree for LEVEL}: a file with a pending relocation is at its tree path."""
+    dirs, final = map_destinations(rows)
+    out = {}
+    for old in dirs:
+        out[old] = dirs[old] if level == "dirs" else final[old]
+        if old in reloc:
+            out[old] = reloc[old][0]
+    return out
+
+
+def line_count(path):
+    try:
+        with open(os.path.join(REPO, path), "rb") as f:
+            return f.read().count(b"\n")
+    except OSError:
+        return None
+
+
+def registered_classes():
+    """The class names the gamecode registers (`kClassName`), the only names that may keep an underscore."""
+    out = subprocess.run(["grep", "-rhoE", r'kClassName *= *"[A-Za-z_]+::[A-Za-z0-9_]+"', os.path.join(REPO, SRC)],
+                         capture_output=True, text=True).stdout
+    return set(re.findall(r'"[A-Za-z_]+::([A-Za-z0-9_]+)"', out))
+
+
+# registered by the DLL without a creator (abstract), so no `kClassName` in our code
+ABSTRACT_REGISTERED = {"BaseEnemy_Puppet"}
+LINE_CAP = 1250
+PASCAL = re.compile(r"^[A-Z][A-Za-z0-9]*$")
+
+
+def distinct_targets(rows):
+    """{new path: [old paths]} for every row but a split's later parts of the same new path."""
+    out = OrderedDict()
+    for r in rows:
+        lst = out.setdefault(r["new_path"], [])
+        if r["old_path"] not in lst:
+            lst.append(r["old_path"])
+    return out
+
+
+def lint_cmd(csv_path, reloc_path):
     rows = read_map(csv_path)
+    reloc = read_relocations(reloc_path)
+    where = tree_paths(rows, "files", reloc)
+    targets = distinct_targets(rows)
+    registered = registered_classes() | ABSTRACT_REGISTERED
+    errors = []
+    lowered = defaultdict(set)
+    for new in targets:
+        lowered[new.lower()].add(new)
+        base = os.path.splitext(os.path.basename(new))[0]
+        if base.endswith(".plist"):
+            base = base[:-6]
+        if not PASCAL.match(base) and not (base in registered and re.match(r"^[A-Z][A-Za-z0-9_]*$", base)):
+            errors.append("name is not PascalCase and not a registered class: " + new)
+        for part in os.path.dirname(new)[len(SRC) + 1:].split("/"):
+            if not PASCAL.match(part) and part not in registered:
+                errors.append("folder name is not PascalCase: " + new)
+    for k, v in lowered.items():
+        if len(v) > 1:
+            errors.append("case collision: " + ", ".join(sorted(v)))
+    notes = {r["new_path"]: r["notes"] for r in rows}
+    stems = defaultdict(set)
+    for r in rows:
+        if r["action"] in ("merge-into", "move"):
+            stems[os.path.splitext(r["new_path"])[0]].add(os.path.splitext(where[r["old_path"]])[0])
+    for stem, srcs in stems.items():
+        if len(srcs) > 8:
+            errors.append("%d source stems in one merged file: %s" % (len(srcs), stem))
+    for new, olds in targets.items():
+        if not new.endswith((".cpp", ".mm", ".h")):
+            continue
+        if any(r["new_path"] == new and ("part " in r["notes"] and "/" in r["notes"]) for r in rows):
+            continue  # the planned parts of a split file: their sizes are the rewrite's
+        lines = [line_count(where[o]) for o in olds]
+        total = sum(n for n in lines if n)
+        if total > LINE_CAP and not any("documented giant" in r["notes"] for r in rows if r["new_path"] == new):
+            errors.append("%d lines (cap %d), not a documented giant: %s" % (total, LINE_CAP, new))
+    groups = defaultdict(list)
+    for r in rows:
+        if r["action"] == "merge-into":
+            groups[r["merge_group"]].append(r)
+    for g, rs in groups.items():
+        for r in rs:
+            if not g:
+                errors.append("merge-into row without a merge_group: " + r["old_path"])
+    for e in errors:
+        print("ERROR", e)
+    print("lint: %d target files, %d rows, %d errors" % (len(targets), len(rows), len(errors)))
+    return 1 if errors else 0
+
+
+def family_of(path):
+    parts = path[len(SRC) + 1:].split("/")
+    if parts[0] in ("LyN", "Rabbids", "Host") and len(parts) > 2:
+        return parts[0] + "/" + parts[1]
+    return parts[0]
+
+
+def report_cmd(csv_path, reloc_path):
+    """Per family: source files in, target files out, target stems (a header and its source are one stem), the median
+    and the largest stem in lines, and the stems and the .cpp/.mm files under 150 lines. The planned parts of a split
+    file and the CMake and plist files have no size and are left out of the line columns."""
+    rows = read_map(csv_path)
+    reloc = read_relocations(reloc_path)
+    where = tree_paths(rows, "files", reloc)
+    targets = distinct_targets(rows)
+    fam_in = defaultdict(set)
+    for r in rows:
+        fam_in[family_of(r["new_path"])].add(r["old_path"])
+    fam_files = defaultdict(int)
+    stem_lines = defaultdict(int)
+    cpp_small = defaultdict(int)
+    for new, olds in targets.items():
+        fam = family_of(new)
+        fam_files[fam] += 1
+        parts = [r for r in rows if r["new_path"] == new]
+        if any("part " in r["notes"] and "/" in r["notes"] for r in parts) or not new.endswith((".cpp", ".mm", ".h")):
+            continue
+        n = sum(line_count(where[o]) or 0 for o in olds)
+        stem_lines[(fam, os.path.splitext(new)[0])] += n
+        if new.endswith((".cpp", ".mm")) and n < 150:
+            cpp_small[fam] += 1
+    print("| family | files in | files out | stems | median stem | largest stem | stems under 150 | .cpp under 150 |")
+    print("|---|---|---|---|---|---|---|---|")
+    tot = [0, 0, 0, 0, 0]
+    for fam in sorted(fam_files):
+        st = sorted((n, k) for (f, k), n in stem_lines.items() if f == fam)
+        med = st[len(st) // 2][0] if st else 0
+        big = st[-1] if st else (0, "")
+        small = len([1 for n, _ in st if n < 150])
+        print("| `%s` | %d | %d | %d | %d | %d (`%s`) | %d | %d |" % (fam, len(fam_in[fam]), fam_files[fam], len(st), med, big[0],
+                                                                  os.path.basename(big[1]), small, cpp_small[fam]))
+        for i, v in enumerate((len(fam_in[fam]), fam_files[fam], len(st), small, cpp_small[fam])):
+            tot[i] += v
+    print("| all | %d | %d | %d | | | %d | %d |" % tuple(tot))
+    return 0
+
+
+def verify_cmd(level, csv_path, reloc_path=RELOCATIONS):
+    rows = read_map(csv_path)
+    reloc = read_relocations(reloc_path)
     dirs, final = map_destinations(rows)
     tree = set(subprocess.check_output(["git", "ls-files", SRC], text=True, cwd=REPO).split("\n")) - {""}
     tree = {p for p in tree if not p.endswith("/README.md")}  # the READMEs of step 6 are not source files of the map
@@ -1447,6 +1621,8 @@ def verify_cmd(level, csv_path):
             parts = old.split("/")
             parts[2] = TOP_FOLDERS.get(parts[2], parts[2])
             want.add("/".join(parts))
+        elif old in reloc:
+            want.add(reloc[old][0])
         else:
             want.add(dirs[old] if level == "dirs" else final[old])
     errors = 0
@@ -1456,37 +1632,34 @@ def verify_cmd(level, csv_path):
     for p in sorted(tree - want):
         print("unexpected  " + p)
         errors += 1
-    print("%s: %d files expected, %d in the tree, %d differences" % (level, len(want), len(tree), errors))
+    print("%s: %d files expected, %d in the tree, %d differences (%d relocations pending)"
+          % (level, len(want), len(tree), errors, len(reloc)))
     return 1 if errors else 0
+
+
+GENERATOR_COMMANDS = ("csv", "check", "counts", "behaviours", "areas", "tree", "small", "modules")
 
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
-    if cmd == "csv":
-        rows = write_csv(sys.argv[2])
-        print("wrote %d rows" % len(rows))
-    elif cmd == "check":
-        sys.exit(check())
-    elif cmd == "counts":
-        counts()
-    elif cmd == "behaviours":
-        behaviours_md()
-    elif cmd == "areas":
-        areas_md()
-    elif cmd == "tree":
-        top_tree(int(sys.argv[2]) if len(sys.argv) > 2 else 2)
-    elif cmd == "small":
-        small(sys.argv[2] if len(sys.argv) > 2 else "", int(sys.argv[3]) if len(sys.argv) > 3 else 90)
-    elif cmd == "modules":
-        modules_md()
-    elif cmd in ("moves", "verify"):
-        args = sys.argv[3:]
-        opts = {"--csv": os.path.join(REPO, "docs/after-finishing/target-structure.csv"), "--ledger": ""}
-        for i in range(0, len(args), 2):
+    args = sys.argv[3:] if cmd in ("moves", "verify") else sys.argv[2:]
+    opts = {"--csv": os.path.join(REPO, "docs/after-finishing/target-structure.csv"), "--ledger": "",
+            "--relocations": RELOCATIONS}
+    for i in range(0, len(args) - 1, 2):
+        if args[i] in opts:
             opts[args[i]] = args[i + 1]
-        if cmd == "moves":
-            sys.exit(moves_cmd(sys.argv[2], opts["--csv"], opts["--ledger"]))
-        sys.exit(verify_cmd(sys.argv[2], opts["--csv"]))
+    if cmd in GENERATOR_COMMANDS:
+        print("the generator reads the tree as it was before wave 2 (lyn, rabbids, host); the committed CSV is the "
+              "record now (see the top of this file)")
+        sys.exit(2)
+    elif cmd == "moves":
+        sys.exit(moves_cmd(sys.argv[2], opts["--csv"], opts["--ledger"]))
+    elif cmd == "verify":
+        sys.exit(verify_cmd(sys.argv[2], opts["--csv"], opts["--relocations"]))
+    elif cmd == "lint":
+        sys.exit(lint_cmd(opts["--csv"], opts["--relocations"]))
+    elif cmd == "report":
+        sys.exit(report_cmd(opts["--csv"], opts["--relocations"]))
     else:
         print(__doc__)
         sys.exit(2)
