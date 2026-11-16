@@ -2,12 +2,13 @@
 
 #include "Rabbids/Behaviours/HitBehaviours.h"
 
-// PlayerHit (header): BehaviourPlayerHit, BehaviourPlayerHitExplosion, BehaviourPlayerHitThird.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PlayerHit.h             BehaviourPlayerHit
-//   PlayerHit.h   BehaviourPlayerHitExplosion
-//   PlayerHit.h       BehaviourPlayerHitThird
+// PlayerHit: the player's hit behaviours, what the player's receiver (0x100E16D0) starts when a hit lands:
+//   BehaviourPlayerHit           (slot 8)     the hit in first person
+//   BehaviourPlayerHitThird      (slot 7)     the hit in the third person (an interaction's puppet)
+//   BehaviourPlayerHitExplosion  (slot 0x57)  the hit by an explosion or a kick, with a knock-back
+// Was: behaviour_player_hit.h / behaviour_player_hit.cpp, behaviour_player_hit_explosion.h /
+// behaviour_player_hit_explosion.cpp, behaviour_player_hit_third.h (folded together in wave 4).
+// Spec: docs/gameplay/melee.md 7.2, docs/gameplay/zombie_types.md 6.4, docs/gameplay/loot.md 4.
 
 namespace Rabbids {
 
@@ -21,7 +22,9 @@ namespace Rabbids {
 // behaviour 0x57 (PlayerHit.h), on the same enter. docs/gameplay/melee.md 7.2.
 class BehaviourPlayerHit : public BehaviourHit {
 public:
-    i32 id() const override { return 8; }
+    static constexpr i32 kSlotId = kBehaviourPlayerHit;  // the behaviour table's slot
+
+    i32 id() const override { return kSlotId; }
 
     // 0x100F7450 -> 0x100F7240
     void enter(bool resumed) override;
@@ -42,7 +45,9 @@ protected:
 // over. docs/gameplay/melee.md 7.2; docs/gameplay/zombie_types.md 6.4.
 class BehaviourPlayerHitExplosion final : public BehaviourPlayerHit {
 public:
-    i32 id() const override { return 0x57; }
+    static constexpr i32 kSlotId = kBehaviourPlayerHitExplosion;  // the behaviour table's slot
+
+    i32 id() const override { return kSlotId; }
 
     // 0x100F73E0
     void enter(bool resumed) override;
@@ -67,7 +72,9 @@ private:
 // callback's exit). docs/gameplay/melee.md 7.2, docs/gameplay/loot.md 4.
 class BehaviourPlayerHitThird final : public BehaviourPlayerHit {
 public:
-    i32 id() const override { return 7; }
+    static constexpr i32 kSlotId = kBehaviourPlayerHitThird;  // the behaviour table's slot
+
+    i32 id() const override { return kSlotId; }
 
     // 0x100F7240
     void enter(bool resumed) override { hitEnter(resumed); }

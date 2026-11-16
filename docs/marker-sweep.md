@@ -312,7 +312,7 @@ Found by reading every code comment and `LOG_WARN` that says not mirrored, not t
 | N-A-03 | bunny_actor.cpp:307, BunnyActor.h:502 | the puppet's CharacterVFX at a zombie's death (0x10266250) and a screamer's aura and burst let go (0x10269D90, 0x10269D20), the hanged one's rope (0x10098600) are not mirrored | S; Rabbids/Zombies, vfx; visible if the effects are authored |
 | N-A-04 | DRCManager.h:274 | the macro map's 0x102ACCF0 is not mirrored (macro_map.md names it) | S; Rabbids/Managers, drc |
 | N-A-05 | bunny_controller.cpp:75 | the transitions' actions of the four other grab states besides the grab-bite (0x100B0510) and their behaviours are not mirrored | S; census of which grab states the data reaches first |
-| N-A-06 | PlayerArms.cpp:245 | StartDirect of 0x32 (the aim) from 0x100EB600 after a raise is not mirrored | S; Rabbids/Behaviours/Player; visible if a weapon raise ends in the aim |
+| N-A-06 | PlayerArms.cpp:294 | StartDirect of 0x32 (the aim) from 0x100EB600 after a raise is not mirrored | S; Rabbids/Behaviours/Player; visible if a weapon raise ends in the aim |
 | N-A-07 | Weapon_Entity.h:430, :373 | the weapon puppet's water test (0x10273F90 into +0x6A8), the upgrades' visuals, the game flow's sequence and the holster state's exit (0x10053D30) are not mirrored | S to M; Rabbids/Weapons |
 | N-A-08 | projectile_ray.cpp:35 | an SFX_ParticuleAutoDestroy trail (0x1011FDF0) class is not mirrored | S; Rabbids/Weapons/Projectiles, vfx; trail visible if a projectile uses it |
 | N-A-09 | puppet.h:603, Projectile_SentFromHand.cpp:41, playable_actor.h:102, :138 | the writer of Puppet +0x1F0 (0x10272BF0), the thrown projectile's destructor 0x10049880, the rest of PlayableActor's init after 0x100E00A0 and the writer of +0xCDC (0x100E2810) are untraced | S each; gamecode |
@@ -692,7 +692,7 @@ The A tables kept 52 rows whose Verification column says DONE, CLOSED or STALE (
 | OT-0298 | DONE | (on main by the enemies-combat round, commit 78b01d60, the same mirror: `Inventory::reloadPick`, `AppInventory::use`, the weapon part's request; my i |
 | OT-0299 | CLOSED | the arming's call site is traced: 0x1024A7E0's only caller is the weapon's state 7 (0x10052CC0 at 0x10052E7B), mirrored in `weapon_entity.cpp` (inv- |
 | OT-0303 | CLOSED | see OT-0259 |
-| OT-0305 | STALE | the only caller of 0x10263490 is the death behaviour's update (0x10262D80, vtable 0x1031A388 + 0x14), mirrored in `DeathBehaviours.cpp:202` (`zd_Fla |
+| OT-0305 | STALE | the only caller of 0x10263490 is the death behaviour's update (0x10262D80, vtable 0x1031A388 + 0x14), mirrored in `DeathBehaviours.cpp:259` (`zd_Fla |
 | OT-0308 | CLOSED | see OT-0257 |
 | OT-0310 | CLOSED | (Round 4): the object maker `0xAE0A10` gives every object its `+4` from the context's `+0x508`, a record `0xAD7040` allocates at the context's start, |
 | OT-0312 | DONE | (Round 4): `HumanPuppetFPS::handIk` (`human_puppet_fps_hand_ik.cpp`, solver 0x10011820 in `Rabbids/Math/ik_arm.h`): for a weapon in hand that isn't type 6 |
@@ -719,7 +719,7 @@ Rows only partly stale (keep the rest as A): OT-0164 (its 'sorts each mesh parti
 | OT-1057 | `engine/src/Rabbids/Zombies/BunnyActor/bunny_actor.cpp:157-158` | 'only the tuning's armoured zombie sets them, 0x100994A0, [I] not mirrored': `armouredTake` sets them (bunny_actor_specials.cpp:71-73) | **fixed 2026-11-13 (L8)**: the comment is the reset's full list now |
 | OT-1058 | `engine/src/Rabbids/Zombies/BunnyActor/BunnyActor.h:22-23, bunny_actor.cpp:272-273` | 'Its loot and serum callbacks and the auto-injector aren't mirrored' and 'the loot's callback ... isn't mirrored': mirrored (bunny_actor_loot.cpp, bunny_actor_virucide.cpp, serum_->beforeDestroy at bunny_actor.cpp:181) | **fixed 2026-11-13 (L8)**: `BunnyActor.h` and `bunny_actor.cpp` say what is mirrored |
 | new | `engine/src/LyN/World/Objects.cpp:1499` | '(the physics steps, 0xB690A0 / 0xB68FA0 / 0xB68CA0: MOTION isn't implemented)': MOTION is implemented (motion::Modifier at objects.cpp:27, :357-359; roadmap MOTION packages 1-7); the comment can say which step runs where | **fixed 2026-11-14**: it says the physics steps run once a frame in the host's frame, `Physics::update`, 0x647E00(1) |
-| new | `engine/src/Rabbids/Player/PlayableActor/playable_actor_interaction.cpp:140` | 'behaviours 0x3D and 0x43 aren't mirrored': 0x3D is `BehaviourPairedPlayer` (Behaviour.cpp:96) and 0x43 is `BehaviourBackpack` (PlayerInteraction.h:89) | **fixed 2026-11-14**: it names the two behaviours' classes |
+| new | `engine/src/Rabbids/Player/PlayableActor/playable_actor_interaction.cpp:140` | 'behaviours 0x3D and 0x43 aren't mirrored': 0x3D is `BehaviourPairedPlayer` (Behaviour.cpp:107) and 0x43 is `BehaviourBackpack` (PlayerInteraction.h:137) | **fixed 2026-11-14**: it names the two behaviours' classes |
 | new | `docs/deviations.md T45 (6)` | 'of the player manager's init (0x102DD2B0) only the sound helper on m_LoadingSoundBank': OT-0258 mirrored it whole in `PlayerManager::init` (2026-11-12) | **fixed 2026-11-14**: struck through, `PlayerManager::init` mirrors the init whole |
 
 ### 5.3 `d.md`: the 166 rows

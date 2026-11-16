@@ -15,7 +15,7 @@ address,size,SND natives called,interfaces used,status,evidence (first citation)
 0x1004bc40,0x3a0,SND_Playx1,,MIRRORED,engine/src/Rabbids/Zombies/BunnyActor/BunnyActor.h:395,
 0x10053020,0x1a0,SND_InstanceParamSetx2,,MIRRORED,engine/src/Rabbids/Weapons/Weapon_Entity/weapon_entity.cpp:819,
 0x100531c0,0x1f0,SND_InstanceParamSetx2,,MIRRORED,engine/src/Rabbids/Weapons/Weapon_Entity/weapon_entity.cpp:819,
-0x100550f0,0x1d0,SND_InstanceStopx3,,MIRRORED,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp:87,
+0x100550f0,0x1d0,SND_InstanceStopx3,,MIRRORED,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp:141,
 0x10055fb0,0x130,SND_InstanceParamSetx1,,MIRRORED,engine/src/Rabbids/Weapons/Weapon_Entity/weapon_entity_reload.cpp:171,
 0x10056e20,0x400,SND_InstanceParamSetx1,,MIRRORED,engine/src/Rabbids/Weapons/Weapon_Entity/weapon_entity_reload.cpp:187,
 0x1005d8f0,0xb0,COB_GMATGetSoundx1,,MIRRORED,engine/src/Rabbids/Weapons/Weapon_Entity/weapon_entity.cpp:689,
@@ -23,8 +23,8 @@ address,size,SND natives called,interfaces used,status,evidence (first citation)
 0x100db340,0xe20,SND_InstanceParamSetx1,,MIRRORED,engine/src/Rabbids/Managers/gmat_manager.h:13,
 0x100dc1f0,0x2c0,,slib::ai,MIRRORED,engine/src/Rabbids/Entity/Actor.h:208,
 0x100e09f0,0x160,,slib::ai,MIRRORED,engine/src/Rabbids/Player/PlayableActor/playable_actor.cpp:346,
-0x100f9e30,0x390,SND_InstanceStopx1,,MIRRORED,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp:1000,
-0x10101a60,0xd40,"SND_InstanceStopx1,SND_Playx2",,MIRRORED,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp:742,
+0x100f9e30,0x390,SND_InstanceStopx1,,MIRRORED,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp:1146,
+0x10101a60,0xd40,"SND_InstanceStopx1,SND_Playx2",,MIRRORED,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp:875,
 0x1010a8e0,0x80,"SND_InstanceIsPlayingx1,SND_Playx1",,UNREACHABLE,,King of Zombies multiplayer classes (constructors 0x10116380 .. 0x1011C310): the data holds no instance (census.md 2.1)
 0x1010a960,0x20,SND_InstanceStopx1,,UNREACHABLE,,King of Zombies multiplayer classes (constructors 0x10116380 .. 0x1011C310): the data holds no instance (census.md 2.1)
 0x1010f980,0xd00,,slib::ai,MIRRORED,engine/src/Rabbids/UserInterface/Hud/Hud.h:231,

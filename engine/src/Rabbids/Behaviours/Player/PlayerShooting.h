@@ -4,15 +4,17 @@
 #include "Rabbids/Weapons/weapon_hits.h"
 #include "Rabbids/Behaviours/ActionBehaviours.h"
 
-// PlayerShooting (header): BehaviourShoot, BehaviourShootRelease, BehaviourRefire, BehaviourReload, BehaviourMeleeAttack, BehaviourPush.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PlayerShooting.h                  BehaviourShoot
-//   PlayerShooting.h          BehaviourShootRelease
-//   PlayerShooting.h                 BehaviourRefire
-//   PlayerShooting.h                 BehaviourReload
-//   PlayerShooting.h           BehaviourMeleeAttack
-//   PlayerShooting.h                   BehaviourPush
+// PlayerShooting: the player's firing, reloading and hand-to-hand behaviours, one class each.
+//   BehaviourShoot (slot 0x20)         a shot of the weapon in hand; also the common base of the melee swing
+//   BehaviourShootRelease (0x21)       a continuous gun's release after its burst
+//   BehaviourRefire (0x5F)             the chambering of a manual-action gun after a shot
+//   BehaviourReload (0x22)             the reload
+//   BehaviourMeleeAttack (0x3F)        the swing of the hand-to-hand weapon in hand
+//   BehaviourPush (0x2B)               the push (the shove) with the boots
+// Was: behaviour_shoot.h / behaviour_shoot.cpp, behaviour_shoot_release.h / .cpp, behaviour_refire.h / .cpp,
+// behaviour_reload.h / .cpp, behaviour_melee_attack.h / .cpp, behaviour_push.h / .cpp.
+// Specified in docs/gameplay/firearms.md (the shot 3.3, the refire 3.5, the reload 6.3, the release 8.6) and
+// docs/gameplay/melee.md (the swing 3.3, the push 3.4); docs/player.md, Behaviours.
 
 namespace Rabbids {
 
@@ -28,7 +30,7 @@ namespace Rabbids {
 // follow). docs/gameplay/melee.md 3.3, docs/gameplay/firearms.md 3.3.
 class BehaviourShoot : public Behaviour {
 public:
-    i32 id() const override { return 0x20; }
+    i32 id() const override { return kBehaviourShoot; }
 
     // vt+0x34 (0x1025E470 -> the actor's vt+0x1F8, 0x10255E70): no weapon in hand, or its
     // vt+0x134 (chainReady): the weapon controller's chain of a shot into the next (0x100F1A90)
@@ -69,7 +71,7 @@ protected:
 // runs kills it and shoots (0x100F24AD). docs/gameplay/firearms.md 8.6.
 class BehaviourShootRelease final : public Behaviour {
 public:
-    i32 id() const override { return 0x21; }  // vt+0x20 (0x1000E240)
+    i32 id() const override { return kBehaviourShootRelease; }  // vt+0x20 (0x1000E240)
     void enter(bool resumed) override;        // 0x1000E6F0
     i32 update(f32 dt, bool abort) override;  // 0x1000E980
 };
@@ -85,7 +87,7 @@ public:
 // firearms.md 3.5.
 class BehaviourRefire final : public Behaviour {
 public:
-    i32 id() const override { return 0x5F; }   // vt+0x20 (0x1000E220)
+    i32 id() const override { return kBehaviourRefire; }   // vt+0x20 (0x1000E220)
     void enter(bool resumed) override;         // 0x1025E4A0
     i32 update(f32 dt, bool abort) override;   // 0x1025E8A0
 };
@@ -99,7 +101,7 @@ public:
 // firearms.md 6.3.
 class BehaviourReload final : public BehaviourAction {
 public:
-    i32 id() const override { return 0x22; }
+    i32 id() const override { return kBehaviourReload; }
     void enter(bool resumed) override;      // 0x1025E480
     i32 update(f32 dt, bool abort) override;  // 0x1025E830
     i32 stop(i32 reason) override;          // 0x1025E5F0
@@ -113,7 +115,7 @@ public:
 // ONO_EFF_KICKBAT). docs/gameplay/melee.md 3.3.
 class BehaviourMeleeAttack final : public BehaviourShoot {
 public:
-    i32 id() const override { return 0x3F; }
+    i32 id() const override { return kBehaviourMeleeAttack; }
 
     // 0x100F8B60
     void enter(bool resumed) override;
@@ -136,7 +138,7 @@ private:
 // (hthCoefFromTime_Move / _Rotate) and the push-back stamina drain. docs/gameplay/melee.md 3.4.
 class BehaviourPush final : public Behaviour {
 public:
-    i32 id() const override { return 0x2B; }
+    i32 id() const override { return kBehaviourPush; }
 
     // 0x10105F80: the hits found at the press (+0x1C list)
     void init(const WeaponHits& hits) { hits_ = hits; }
@@ -151,9 +153,19 @@ public:
     void exit(bool aborted) override;
 
 private:
+    // The states of state_
+    enum State : i32 {
+        kBootsArmed = 0,  // waiting until the boots' shot isn't running
+        kPushing = 1,     // the push's shot, then its voice
+        kPushEnded = 2,   // the action plays out
+        kResumed = 3,     // entered resumed: done at once
+    };
+
+    static constexpr i32 kPushAction = 0x2E;  // 46 Weapon_Pickaxe_Push (212 in a crouch area)
+
     i32 state_ = 0;            // +8: 0 the boots armed, 1 the push, 2 its end, 3 resumed
     f32 time_ = 0;             // +0xC
-    i32 action_ = 0x2E;        // +0x10
+    i32 action_ = kPushAction; // +0x10
     f32 strain_ = 0;           // +0x14
     bool voiceAllowed_ = true; // +0x18
     WeaponHits hits_;       // +0x1C

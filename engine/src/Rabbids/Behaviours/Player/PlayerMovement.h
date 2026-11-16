@@ -4,16 +4,19 @@
 #include "Rabbids/Audio/sound_kit_player.h"
 #include "Gear/Math/Math.h"
 
-// PlayerMovement (header): BehaviourWalk, BehaviourRun, BehaviourStandStill, BehaviourForcedMove, BehaviourForcedMoveEnd, BehaviourUTurn, BehaviourStaminaRefill, BehaviourFatalFall.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PlayerMovement.h                   BehaviourWalk
-//   PlayerMovement.h                    BehaviourRun
-//   PlayerMovement.h            BehaviourStandStill
-//   PlayerMovement.h            BehaviourForcedMove, BehaviourForcedMoveEnd
-//   PlayerMovement.h                  BehaviourUTurn
-//   PlayerMovement.h         BehaviourStaminaRefill
-//   PlayerMovement.h             BehaviourFatalFall
+// How the player moves on the ground, as eight behaviours of the player's behaviour table:
+//   BehaviourWalk (0x18)            walks: commands the move and the turn, plays the first move's foley
+//   BehaviourRun (0x2D)             runs: the running gait, the rush action, drains the stamina
+//   BehaviourStandStill (0x1B)      stays where the actor is, until it is there
+//   BehaviourForcedMove (0x19)      applies the event's per-frame move command
+//   BehaviourForcedMoveEnd (0x1A)   the forced move's completed handback
+//   BehaviourUTurn (0x2F)           the half turn about the vertical (the V key)
+//   BehaviourStaminaRefill (0x3C)   refills the stamina, until stopped
+//   BehaviourFatalFall (0x29)       the airborne fatal-fall fallback
+// Was: behaviour_walk.h / .cpp, behaviour_run.h / .cpp, behaviour_stand_still.h / .cpp,
+// behaviour_forced_move.h / .cpp, behaviour_uturn.h / .cpp, behaviour_stamina_refill.h / .cpp,
+// behaviour_fatal_fall.h / .cpp (Behaviours/Player/).
+// Specified in docs/player.md (Movement, Behaviours, The U-turn, Stamina and breathing).
 
 namespace Rabbids {
 
@@ -24,7 +27,7 @@ namespace Rabbids {
 // docs/player.md, Movement and Behaviours.
 class BehaviourWalk final : public Behaviour {
 public:
-    i32 id() const override { return 0x18; }
+    i32 id() const override { return kBehaviourWalk; }
     void enter(bool resumed) override;        // 0x100F7DF0
     i32 update(f32 dt, bool abort) override;  // 0x10100CC0
     void exit(bool aborted) override;         // 0x100F9930
@@ -46,7 +49,7 @@ private:
 // Movement and Behaviours.
 class BehaviourRun final : public Behaviour {
 public:
-    i32 id() const override { return 0x2D; }
+    i32 id() const override { return kBehaviourRun; }
     void enter(bool resumed) override;        // 0x100F7FD0
     i32 update(f32 dt, bool abort) override;  // 0x101027A0
     void exit(bool aborted) override;         // 0x100F9F30
@@ -58,14 +61,14 @@ public:
 // running). docs/player.md, Behaviours.
 class BehaviourStandStill final : public Behaviour {
 public:
-    i32 id() const override { return 0x1B; }
+    i32 id() const override { return kBehaviourStandStill; }
     i32 update(f32 dt, bool abort) override;  // 0x10104110
 };
 
-// 0x1000DF30, vtable 0x1031A4F4: consume the event's per-frame command.
+// 0x1000DF30, vtable 0x1031A4F4: consume the event's per-frame command (behaviour 0x19).
 class BehaviourForcedMove final : public Behaviour {
 public:
-    i32 id() const override { return 0x19; }
+    i32 id() const override { return kBehaviourForcedMove; }
     i32 update(f32 dt, bool abort) override;
 
     // 0x1000E750: an interruption completes this behaviour rather than
@@ -73,10 +76,11 @@ public:
     i32 stop(i32 reason) override { return reason == kAborted ? kDone : reason; }
 };
 
-// 0x1000DF50, vtable 0x1031A528: the controller's completed handback.
+// 0x1000DF50, vtable 0x1031A528: the controller's completed handback (behaviour 0x1A: the forced
+// move's end; it is done at once).
 class BehaviourForcedMoveEnd final : public Behaviour {
 public:
-    i32 id() const override { return 0x1A; }
+    i32 id() const override { return kBehaviourForcedMoveEnd; }
     i32 update(f32, bool) override { return kDone; }  // 0x1000E9D0
 };
 
@@ -90,7 +94,7 @@ public:
 // it. docs/player.md, The U-turn.
 class BehaviourUTurn final : public Behaviour {
 public:
-    i32 id() const override { return 0x2F; }
+    i32 id() const override { return kBehaviourUTurn; }
     void enter(bool resumed) override;        // 0x100F8410
     i32 update(f32 dt, bool abort) override;  // 0x10104300
 
@@ -121,14 +125,15 @@ private:
 // docs/player.md, Stamina and breathing.
 class BehaviourStaminaRefill final : public Behaviour {
 public:
-    i32 id() const override { return 0x3C; }
+    i32 id() const override { return kBehaviourStaminaRefill; }
     i32 update(f32 dt, bool abort) override;  // 0x101040D0
 };
 
-// Player behavior 0x29, vtable 0x1031A764: the airborne fatal-fall fallback.
+// Player behavior 0x29, vtable 0x1031A764: the airborne fatal-fall fallback (the fall that would
+// kill: plays action 10 and the fall sound, lowers the weapon, stays put).
 class BehaviourFatalFall final : public Behaviour {
 public:
-    i32 id() const override { return 0x29; }
+    i32 id() const override { return kBehaviourFatalFall; }
     void enter(bool resumed) override;        // 0x100F79D0
     i32 update(f32 dt, bool abort) override;  // 0x100FF280
     i32 stop(i32 reason) override;            // 0x100F9640

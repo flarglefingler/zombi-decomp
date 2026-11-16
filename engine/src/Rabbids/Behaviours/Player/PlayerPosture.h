@@ -4,13 +4,14 @@
 #include "Gear/Math/Math.h"
 #include "Abi/Handles.h"
 
-// PlayerPosture (header): BehaviourCrouchIn, BehaviourCrouched, BehaviourSlide, BehaviourSleep.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PlayerPosture.h              BehaviourCrouchIn
-//   PlayerPosture.h               BehaviourCrouched
-//   PlayerPosture.h                  BehaviourSlide
-//   PlayerPosture.h                  BehaviourSleep
+// PlayerPosture: the player's behaviours for changing posture, one class per behaviour:
+//   BehaviourCrouchIn  (slot 0x45)  walks the player into a crouch area and starts the crouch
+//   BehaviourCrouched  (slot 0x46)  stays crouched in the area until the player may stand up
+//   BehaviourSlide     (slot 0x49)  walks to a slide area and slides under it (the slide-under action)
+//   BehaviourSleep     (slot 0x4A)  sleeps in a bed: fade out, refill, save, wake up
+// Was: behaviour_crouch_in.h / behaviour_crouch_in.cpp, behaviour_crouched.h / behaviour_crouched.cpp,
+// behaviour_slide.h / behaviour_slide.cpp, behaviour_sleep.h / behaviour_sleep.cpp (folded together in wave 4).
+// Spec: docs/player.md (Crouch, Slide under, Behaviours), docs/gameplay/flow/saves.md 1 (the sleep).
 
 namespace Rabbids {
 
@@ -26,7 +27,9 @@ class InteractiveBed;
 // Crouched (0x46) starts. After 1 s without arriving it gives up and stands. docs/player.md, Crouch.
 class BehaviourCrouchIn final : public Behaviour {
 public:
-    i32 id() const override { return 0x45; }
+    static constexpr i32 kSlotId = kBehaviourCrouchIn;  // the behaviour table's slot
+
+    i32 id() const override { return kSlotId; }
     void enter(bool resumed) override;        // 0x100F70D0
     i32 update(f32 dt, bool abort) override;  // 0x100FDB70
     i32 stop(i32 reason) override;            // 0x100F93D0 (its exit does nothing)
@@ -43,7 +46,9 @@ private:
 // weapon. docs/player.md, Crouch.
 class BehaviourCrouched final : public Behaviour {
 public:
-    i32 id() const override { return 0x46; }
+    static constexpr i32 kSlotId = kBehaviourCrouched;  // the behaviour table's slot
+
+    i32 id() const override { return kSlotId; }
     void keepWeaponLowered() { raise_ = false; }  // 0x100F64F0
     void enter(bool resumed) override;        // 0x100F7070
     i32 update(f32 dt, bool abort) override;  // 0x100FDAA0
@@ -69,14 +74,16 @@ private:
 class BehaviourSlide final : public Behaviour {
 public:
     explicit BehaviourSlide(SlideArea* area = nullptr) : area_(area) {}
-    i32 id() const override { return 0x49; }
+    static constexpr i32 kSlotId = kBehaviourSlide;  // the behaviour table's slot
+
+    i32 id() const override { return kSlotId; }
     void enter(bool resumed) override;        // 0x100F8230
     i32 update(f32 dt, bool abort) override;  // 0x10103170
     void exit(bool aborted) override;         // 0x100FA2F0
 
 private:
-    i32 walkIn();          // state 0
-    i32 slide(f32 dt);     // state 1
+    i32 walkIn();       // state 0
+    i32 slide(f32 dt);  // state 1
 
     i32 state_ = 0;              // +8: 0 the walk-in, 1 the slide
     SlideArea* area_ = nullptr;  // +0xC
@@ -88,7 +95,9 @@ private:
 // its time (+8) and whether the one-shot ran (+0x10). docs/gameplay/flow/saves.md 1.
 class BehaviourSleep final : public Behaviour {
 public:
-    i32 id() const override { return 0x4A; }  // vt+0x20 (0x1000E430)
+    static constexpr i32 kSlotId = kBehaviourSleep;  // the behaviour table's slot
+
+    i32 id() const override { return kSlotId; }  // vt+0x20 (0x1000E430)
 
     // +0xC: the bed's object's reference (OBJ_ObjRefGet), which the activation writes
     void bedSet(OBJRef* ref) { bed_ = ref; }

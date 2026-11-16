@@ -3,6 +3,14 @@
 #include "Abi/AiModel.h"
 #include "Rabbids/Behaviours/Behaviour.h"
 
+// PlayerFinishHim: the player's finishing blow on a zombie that is down.
+//   BehaviourFinishHim (slot 0x53): plays the blow's generic action and pulls the player onto the zombie's head
+//   while it plays; its end ends the interactive template's use, which kills the zombie.
+// The update is cut into its steps (the anchor on the zombie's head, the finishing action, the body's frame on the
+// anchor, the pull, the move held back by the DYN's shapes, the placement), called in the original's order.
+// Was: behaviour_finish_him.h / behaviour_finish_him.cpp.
+// Specified in docs/player.md (Behaviours, the finishing blow) and docs/gameplay/melee.md 6.
+
 // Behaviour 0x53 (vtable 0x1031AC84, 0x18 bytes, made by 0x100D87F0: the actor's table slot or this
 // class; prio 5, channels 0x13, blocked 0x32; ours: the class's name isn't known): the player's
 // finishing blow on a zombie that's down, which the zombie's m_finishHimCallback (template type 6)
@@ -18,11 +26,11 @@ class InteractiveTemplate;
 
 class BehaviourFinishHim final : public Behaviour {
 public:
-    i32 id() const override { return 0x53; }  // 0x1000E360
+    i32 id() const override { return kBehaviourFinishHim; }  // 0x1000E360
 
     // 0x100E2770: the template (+0xC), its object's reference (+8, OBJ_ObjRefGet), the view mode
     // off (+0x14); none without a template
-    void templateSet(InteractiveTemplate* t);
+    void templateSet(InteractiveTemplate* interactiveTemplate);
 
     // 0x100F7A40: with the template's object there (SCR_ObjRefResolve): interactions allowed by the
     // template's m_CanUseInteractiveTemp (+0xF60), the view mode 2 (vt+0x1C8, 0.2 s), the template

@@ -14,40 +14,84 @@ namespace Rabbids {
 
 namespace {
 
-bool letsGo(i32 g, bool& cameraBack) {
+// The generic actions of the paired actions (the grabs, the bites, the throw-offs, the deaths) after which
+// 0x100F9B20 lets the player go. Named from docs/gameplay/zombies.md 4.4 and docs/player.md (Camera, The modes);
+// the ones those don't explain are named by their number.
+
+// The first set: the camera goes back to its first-person mode too
+constexpr i32 kPairedGeneric200003 = 0x200003;
+constexpr i32 kPairedGeneric200004 = 0x200004;
+constexpr i32 kPairedGeneric200008 = 0x200008;
+constexpr i32 kPairedGeneric200007 = 0x200007;
+constexpr i32 kPlayerBiteLethalGeneric = 0x20000C;  // the player's lethal bite
+constexpr i32 kJammerBiteGeneric = 0x20001B;        // the jammer's lethal bite (her crunch)
+constexpr i32 kCrawlerGeneric20000E = 0x20000E;     // a crawler's grab
+constexpr i32 kCrawlerGeneric200049 = 0x200049;     // a crawler's grab
+constexpr i32 kCrawlerGeneric20000D = 0x20000D;     // a crawler's grab
+
+// The second set: the grab let go, the camera left as it is
+constexpr i32 kPlayerBiteNonLethalGeneric = 0x20000B;  // the player's non-lethal bite
+constexpr i32 kThrowOffGeneric200014 = 0x200014;       // thrown off
+constexpr i32 kThrowOffGeneric200015 = 0x200015;       // thrown off
+constexpr i32 kThrowOffGeneric200047 = 0x200047;       // thrown off
+constexpr i32 kCrouchAreaGeneric200024 = 0x200024;     // thrown off, in a crouch area
+constexpr i32 kPairedGeneric200029 = 0x200029;
+constexpr i32 kPairedGeneric20002C = 0x20002C;
+constexpr i32 kPairedGeneric20002A = 0x20002A;
+constexpr i32 kPairedGeneric20002D = 0x20002D;
+constexpr i32 kPairedGeneric200030 = 0x200030;
+constexpr i32 kPairedGeneric200031 = 0x200031;
+constexpr i32 kPairedGeneric200034 = 0x200034;
+constexpr i32 kPairedGeneric200035 = 0x200035;
+constexpr i32 kPairedGeneric200038 = 0x200038;
+constexpr i32 kPairedGeneric200039 = 0x200039;
+constexpr i32 kPairedGeneric20004C = 0x20004C;
+constexpr i32 kPairedGeneric20004D = 0x20004D;
+constexpr i32 kPairedGeneric200042 = 0x200042;
+constexpr i32 kPairedGeneric200043 = 0x200043;
+
+// The player's move is cut short of the level (0x101061E0): the DYN's shapes (DYN_ZDM*) cast as rays
+constexpr i32 kShapeCount = 3;           // the first three of the DYN's shapes
+constexpr i64 kShapeOffFlag = 2;         // DYN_ZDMFlagsGet bit 2: the shape is off
+constexpr u32 kRayQueryMask = 0x1002;    // the rays' query mask (the low word; the high word is 0)
+constexpr i32 kRayQueryContext = 2;      // the physics query context the rays are cast in
+constexpr i32 kWorldIndex = 0;           // world 0 (the level's)
+constexpr u32 kPairedSoftColBits = 6;    // the soft collision's excluded bits while paired (0x100130C0)
+
+bool letsGoOfGrab(i32 genericAction, bool& cameraBack) {
     // 0x100F9B20's two sets: the first also puts the camera back to its mode 1 (0x101935F0(0) on
     // the actor's +0xBC4)
-    switch (g) {
-        case 0x200003:
-        case 0x200004:
-        case 0x200008:
-        case 0x200007:
-        case 0x20000C:
-        case 0x20001B:
-        case 0x20000E:
-        case 0x200049:
-        case 0x20000D:
+    switch (genericAction) {
+        case kPairedGeneric200003:
+        case kPairedGeneric200004:
+        case kPairedGeneric200008:
+        case kPairedGeneric200007:
+        case kPlayerBiteLethalGeneric:
+        case kJammerBiteGeneric:
+        case kCrawlerGeneric20000E:
+        case kCrawlerGeneric200049:
+        case kCrawlerGeneric20000D:
             cameraBack = true;
             return true;
-        case 0x20000B:
-        case 0x200014:
-        case 0x200015:
-        case 0x200047:
-        case 0x200024:
-        case 0x200029:
-        case 0x20002C:
-        case 0x20002A:
-        case 0x20002D:
-        case 0x200030:
-        case 0x200031:
-        case 0x200034:
-        case 0x200035:
-        case 0x200038:
-        case 0x200039:
-        case 0x20004C:
-        case 0x20004D:
-        case 0x200042:
-        case 0x200043:
+        case kPlayerBiteNonLethalGeneric:
+        case kThrowOffGeneric200014:
+        case kThrowOffGeneric200015:
+        case kThrowOffGeneric200047:
+        case kCrouchAreaGeneric200024:
+        case kPairedGeneric200029:
+        case kPairedGeneric20002C:
+        case kPairedGeneric20002A:
+        case kPairedGeneric20002D:
+        case kPairedGeneric200030:
+        case kPairedGeneric200031:
+        case kPairedGeneric200034:
+        case kPairedGeneric200035:
+        case kPairedGeneric200038:
+        case kPairedGeneric200039:
+        case kPairedGeneric20004C:
+        case kPairedGeneric20004D:
+        case kPairedGeneric200042:
+        case kPairedGeneric200043:
             return true;
         default:
             return false;
@@ -58,8 +102,9 @@ bool letsGo(i32 g, bool& cameraBack) {
 
 void BehaviourPairedPlayer::enter(bool) {
     // 0x100F7E40: the puppet (+0xBC, vt+0x94(0)), its soft collision (vt+0xE0)
-    Puppet* p = owner_->puppet();
-    if (sharedLib::SoftCol* s = p ? p->softColGet() : nullptr) s->excludedSet(6, 0);
+    Puppet* puppet = owner_->puppet();
+    sharedLib::SoftCol* softCol = puppet ? puppet->softColGet() : nullptr;
+    if (softCol) softCol->excludedSet(kPairedSoftColBits, 0);
 }
 
 i32 BehaviourPairedPlayer::update(f32, bool abort) {
@@ -70,125 +115,147 @@ i32 BehaviourPairedPlayer::update(f32, bool abort) {
 void BehaviourPairedPlayer::place() {
     // 0x101061E0
 #pragma clang fp contract(off)
-    Puppet* p = owner_->puppet();
-    if (!p) return;
-    Gear::Mat4 before;
-    const Gear::Mat4 m = placement(before);
-    const Gear::Vec3 from{before.m[12], before.m[13], before.m[14]};
-    Gear::Vec3 pos{m.m[12], m.m[13], m.m[14]};
+    Puppet* puppet = owner_->puppet();
+    if (!puppet) return;
+
+    Gear::Mat4 matrixBefore;
+    const Gear::Mat4 matrixAfter = placement(matrixBefore);
+    const Gear::Vec3 from{matrixBefore.m[12], matrixBefore.m[13], matrixBefore.m[14]};
+    Gear::Vec3 pos{matrixAfter.m[12], matrixAfter.m[13], matrixAfter.m[14]};
 
     if (1e-07f < std::fabs(pos.x - from.x) || 1e-07f < std::fabs(pos.y - from.y) ||
         1e-07f < std::fabs(pos.z - from.z)) {
         physics::Interface& physics = *g_physics_Interface;
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
         struct Cast {
             physics::Ray* ray = nullptr;
             physics::QueryParams* params = nullptr;
             physics::Result* result = nullptr;
             f32 size = -1.0f;
-        } casts[3];
-        for (int i = 2; i >= 0; i--) {
-            casts[2 - i].params = physics.queryParamsNew();  // vt+0xF4
-            casts[2 - i].ray = physics.rayNew();             // vt+0xBC
+        } casts[kShapeCount];
+
+        for (int i = kShapeCount - 1; i >= 0; i--) {
+            casts[kShapeCount - 1 - i].params = physics.queryParamsNew();  // vt+0xF4
+            casts[kShapeCount - 1 - i].ray = physics.rayNew();             // vt+0xBC
         }
 
-        MDF* dyn = p->dyn();  // +0x1F8
-        const std::vector<OBJ*> ignored = p->unColList();  // a copy of +0x254 (0x10041F60)
-        const f32* M = before.m;
-        const f32* N = m.m;
+        MDF* dyn = puppet->dyn();                                // +0x1F8
+        const std::vector<OBJ*> ignored = puppet->unColList();  // a copy of +0x254 (0x10041F60)
+        const f32* oldMat = matrixBefore.m;
+        const f32* newMat = matrixAfter.m;
 
-        for (int i = 0; i < 3; i++) {
-            Cast& c = casts[i];
-            c.size = -1.0f;
+        for (int i = 0; i < kShapeCount; i++) {
+            Cast& cast = casts[i];
+            cast.size = -1.0f;
+
             if (ai.DYN_ZDMTypeGet(dyn, i) == -1) continue;
-            if ((ai.DYN_ZDMFlagsGet(dyn, i) & 2) != 0) continue;
-            Gear::Vec3 l;
-            ai.DYN_ZDMLocalPosGet(dyn, i, &l);
+            if ((ai.DYN_ZDMFlagsGet(dyn, i) & kShapeOffFlag) != 0) continue;
+
+            Gear::Vec3 localPos;
+            ai.DYN_ZDMLocalPosGet(dyn, i, &localPos);
 
             // The shape's centre before (the old matrix) and after (the new one)
-            const Gear::Vec3 w0{(M[4] * l.y + M[0] * l.x) + M[8] * l.z, (M[5] * l.y + M[1] * l.x) + M[9] * l.z,
-                                (M[6] * l.y + M[2] * l.x) + M[10] * l.z};
-            const Gear::Vec3 a{M[12] + w0.x, M[13] + w0.y, M[14] + w0.z};
-            const Gear::Vec3 w1{(N[4] * l.y + N[0] * l.x) + N[8] * l.z, (N[5] * l.y + N[1] * l.x) + N[9] * l.z,
-                                (N[6] * l.y + N[2] * l.x) + N[10] * l.z};
-            Gear::Vec3 d{(pos.x + w1.x) - a.x, (pos.y + w1.y) - a.y, (pos.z + w1.z) - a.z};
+            const Gear::Vec3 offsetBefore{(oldMat[4] * localPos.y + oldMat[0] * localPos.x) + oldMat[8] * localPos.z,
+                                          (oldMat[5] * localPos.y + oldMat[1] * localPos.x) + oldMat[9] * localPos.z,
+                                          (oldMat[6] * localPos.y + oldMat[2] * localPos.x) + oldMat[10] * localPos.z};
+            const Gear::Vec3 centreBefore{oldMat[12] + offsetBefore.x, oldMat[13] + offsetBefore.y,
+                                          oldMat[14] + offsetBefore.z};
+            const Gear::Vec3 offsetAfter{(newMat[4] * localPos.y + newMat[0] * localPos.x) + newMat[8] * localPos.z,
+                                         (newMat[5] * localPos.y + newMat[1] * localPos.x) + newMat[9] * localPos.z,
+                                         (newMat[6] * localPos.y + newMat[2] * localPos.x) + newMat[10] * localPos.z};
+            Gear::Vec3 rayDir{(pos.x + offsetAfter.x) - centreBefore.x, (pos.y + offsetAfter.y) - centreBefore.y,
+                              (pos.z + offsetAfter.z) - centreBefore.z};
 
-            if (!(1e-07f < std::fabs(d.x)) && !(1e-07f < std::fabs(d.y)) && !(1e-07f < std::fabs(d.z))) continue;
+            if (!(1e-07f < std::fabs(rayDir.x)) && !(1e-07f < std::fabs(rayDir.y)) && !(1e-07f < std::fabs(rayDir.z))) {
+                continue;
+            }
 
             // 0x10011710: normalised in place, its length returned
-            const f32 len = std::sqrt((d.x * d.x + d.y * d.y) + d.z * d.z);
-            if (0.0f < len) {
-                const f32 inv = 1.0f / len;
-                d = {inv * d.x, inv * d.y, inv * d.z};
+            const f32 length = std::sqrt((rayDir.x * rayDir.x + rayDir.y * rayDir.y) + rayDir.z * rayDir.z);
+            if (0.0f < length) {
+                const f32 inverseLength = 1.0f / length;
+                rayDir = {inverseLength * rayDir.x, inverseLength * rayDir.y, inverseLength * rayDir.z};
             }
 
             const f32 size = ai.DYN_ZDMSizeGet(dyn, i);
-            c.size = size;
-            const f32 k = size + len;
-            d = {d.x * k, d.y * k, d.z * k};
-            c.ray->set(&a, &d);                  // vt+8
-            c.params->queryMaskSet(0x1002, 0);   // +0x10, +0x14
-            for (OBJ* o : ignored) c.params->ignoreObject(o);  // vt+0xC
-            physics::World* world = physics.worldGet(0);  // vt+0x1C
-            c.ray->commit();                     // vt+0x10
-            c.params->commit();                  // vt+8
-            if (c.result) physics.resultRelease(c.result);
-            c.result = physics.castRayWorld(2, world, c.ray, 1, c.params);  // vt+0x84
+            cast.size = size;
+            const f32 rayLength = size + length;
+            rayDir = {rayDir.x * rayLength, rayDir.y * rayLength, rayDir.z * rayLength};
+
+            cast.ray->set(&centreBefore, &rayDir);        // vt+8
+            cast.params->queryMaskSet(kRayQueryMask, 0);  // +0x10, +0x14
+            for (OBJ* ignoredObject : ignored) cast.params->ignoreObject(ignoredObject);  // vt+0xC
+            physics::World* world = physics.worldGet(kWorldIndex);  // vt+0x1C
+            cast.ray->commit();                                     // vt+0x10
+            cast.params->commit();                                  // vt+8
+            if (cast.result) physics.resultRelease(cast.result);
+            cast.result = physics.castRayWorld(kRayQueryContext, world, cast.ray, 1, cast.params);  // vt+0x84
         }
 
-        physics.queriesRun(2);  // vt+0xFC
+        physics.queriesRun(kRayQueryContext);  // vt+0xFC
+
         f32 share = 1.0f;
-        for (int i = 0; i < 3; i++) {
-            const Cast& c = casts[i];
-            if (!(c.size > 0.0f) || !c.result || c.result->countGet() == 0) continue;
-            f32 h = 0.0f;
-            const physics::CastHit* hit = c.result->hitGet(0);
-            if (hit && hit->distance > c.size) h = hit->distance / c.ray->lengthGet();  // the ray's +0x1C
-            if (share > h) share = h;
+        for (int i = 0; i < kShapeCount; i++) {
+            const Cast& cast = casts[i];
+            if (!(cast.size > 0.0f) || !cast.result || cast.result->countGet() == 0) continue;
+
+            f32 hitShare = 0.0f;
+            const physics::CastHit* hit = cast.result->hitGet(0);
+            if (hit && hit->distance > cast.size) {
+                hitShare = hit->distance / cast.ray->lengthGet();  // the ray's +0x1C
+            }
+
+            if (share > hitShare) share = hitShare;
         }
 
-        f32 s = 0.0f <= share ? share : 0.0f;
-        if (1.0f - share < 0.0f) s = 1.0f;
-        pos = {(pos.x - from.x) * s + from.x, (pos.y - from.y) * s + from.y, (pos.z - from.z) * s + from.z};
-        for (int i = 2; i >= 0; i--) {
-            Cast& c = casts[i];
-            if (c.result) physics.resultRelease(c.result);   // vt+0xB8
-            if (c.params) physics.queryParamsRelease(c.params);  // vt+0xF8
-            if (c.ray) physics.rayRelease(c.ray);             // vt+0xC0
+        f32 moveShare = 0.0f <= share ? share : 0.0f;
+        if (1.0f - share < 0.0f) moveShare = 1.0f;
+        pos = {(pos.x - from.x) * moveShare + from.x, (pos.y - from.y) * moveShare + from.y,
+               (pos.z - from.z) * moveShare + from.z};
+
+        for (int i = kShapeCount - 1; i >= 0; i--) {
+            Cast& cast = casts[i];
+            if (cast.result) physics.resultRelease(cast.result);        // vt+0xB8
+            if (cast.params) physics.queryParamsRelease(cast.params);  // vt+0xF8
+            if (cast.ray) physics.rayRelease(cast.ray);                // vt+0xC0
         }
     }
 
-    SteeringTarget t;  // (0x100909D0's defaults)
-    t.pos = pos;
-    t.dir = {m.m[4], m.m[5], m.m[6]};
-    t.up = {m.m[8], m.m[9], m.m[10]};
-    t.look = t.dir;
-    p->place(t);  // vt+0xD8
+    SteeringTarget target;  // (0x100909D0's defaults)
+    target.pos = pos;
+    target.dir = {matrixAfter.m[4], matrixAfter.m[5], matrixAfter.m[6]};
+    target.up = {matrixAfter.m[8], matrixAfter.m[9], matrixAfter.m[10]};
+    target.look = target.dir;
+    puppet->place(target);  // vt+0xD8
 }
 
 void BehaviourPairedPlayer::exit(bool) {
     // 0x100F9B20 (the puppet's object matrix it reads first goes unused)
     owner_->followModeSet(0);  // +0x1A4
-    Puppet* pd = owner_->puppet();
-    if (pd) pd->updateDelegateSet(nullptr, nullptr);  // +0x220, +0x228
+    Puppet* delegatePuppet = owner_->puppet();
+    if (delegatePuppet) delegatePuppet->updateDelegateSet(nullptr, nullptr);  // +0x220, +0x228
+
     bool cameraBack = false;
-    const bool release = letsGo(generic_, cameraBack);
-    auto* pa = dynamic_cast<PlayableActor*>(owner_);  // vt+0x12C
-    Puppet* p = owner_->puppet();
-    const bool raise = 0.0f < owner_->health() && !(pa && pa->inCrouchArea()) && !(p && p->inDeepWater());
+    const bool release = letsGoOfGrab(generic_, cameraBack);
+    auto* playable = dynamic_cast<PlayableActor*>(owner_);  // vt+0x12C
+    Puppet* puppet = owner_->puppet();
+    const bool raise =
+        0.0f < owner_->health() && !(playable && playable->inCrouchArea()) && !(puppet && puppet->inDeepWater());
     auto* partner = dynamic_cast<Actor*>(entityOfRef(partner_));  // 0x10090330
 
     // (the puppet's update delegates cleared above) The first set: the camera back to the first
     // person (vt+0x12C -> +0xBC4, 0x101935F0(0))
-    if (cameraBack && pa && pa->camera()) pa->camera()->firstPersonRequest(false);
-    sharedLib::SoftCol* s = p ? p->softColGet() : nullptr;
+    if (cameraBack && playable && playable->camera()) playable->camera()->firstPersonRequest(false);
+
+    sharedLib::SoftCol* softCol = puppet ? puppet->softColGet() : nullptr;
     if (release || !partner || partner->health() <= 0.0f) {
-        if (s) s->excludedSet(0, 6);
-        if (pa && raise) pa->raiseWeapon(true);  // 0x100E5870(1)
-        if (pa) pa->grabLetGo();
+        if (softCol) softCol->excludedSet(0, kPairedSoftColBits);
+        if (playable && raise) playable->raiseWeapon(true);  // 0x100E5870(1)
+        if (playable) playable->grabLetGo();
     }
 
-    if (s) s->excludedSet(0, 6);
+    if (softCol) softCol->excludedSet(0, kPairedSoftColBits);
 }
 
 }  // namespace Rabbids

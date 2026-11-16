@@ -5,3 +5,9 @@
 # wave 4.1a, the merge into Player/PlayerTraversal: the ladder, obstacle and commode files each had the same constant
 # `kSnapBox1 = 0x9BD6CFAB`; the merged file has one
 address 0x9BD6CFAB 1
+
+# wave 4.1a-b, the readability rewrite: a literal that was written at several places is now one named constant; the
+# value stays in the constant's definition (and the code cites it by name)
+address 0x0010001E 1
+address 0x0010001F 1
+address 0x01000008 1

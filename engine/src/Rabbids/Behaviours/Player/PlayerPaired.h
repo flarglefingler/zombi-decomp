@@ -2,6 +2,12 @@
 
 #include "Rabbids/Behaviours/ActionBehaviours.h"
 
+// PlayerPaired: the player's side of a zombie's grab, bite or throw-off.
+//   BehaviourPairedPlayer (slot 0x3D): plays the player's generic action of the grab's phase on the first-person
+//   puppet, while the placement turns the player to face the zombie and keeps its move short of the level.
+// Was: behaviour_paired_player.h / behaviour_paired_player.cpp.
+// Specified in docs/gameplay/zombies.md 4.4 (the paired actions) and docs/player.md (Behaviours, the paired action).
+
 // The player's paired action (behaviour 0x3D of the player's table: vtable 0x1031ABE0, factory
 // 0x1000DAC0, also the default of 0x100A1970; prio 5, channels 0x12, blocked 0x12, so it displaces
 // the walk, the run and the arms): the player's side of a grab's phase, its generic action played
