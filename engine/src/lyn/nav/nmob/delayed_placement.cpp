@@ -4,14 +4,14 @@
 
 namespace nav {
 
-void zd_DelayedPlacement::reset(const core::Mat4& frame) {
+void DelayedPlacement::reset(const core::Mat4& frame) {
     // 0x76C850 / 0x76C700: clocks reset to zero, second matrix takes the owner.
     frame_ = frame;
     lastCheck_ = 0;
     lastPlacement_ = 0;
 }
 
-bool zd_DelayedPlacement::take(const core::Mat4& frame, f32 now, const Nmob& tuning) {
+bool DelayedPlacement::take(const core::Mat4& frame, f32 now, const Nmob& tuning) {
     // 0x76CC10: both comparisons are strictly greater, including the exact-position timer.
     if (!(now - lastCheck_ > tuning.minimumDelayToCheck)) return false;
     lastCheck_ = now;

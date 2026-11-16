@@ -46,6 +46,6 @@ i64 PAR_SubFX_Geti(i64 subFx, i64 param, i64 index);
 
 // PAR_SubFX_Seti and PAR_ResetOldMatrix's stack wrappers, which the PAR component's interface 10
 // registers for the scripts (0x7EEA90: 0x0064000A, 0x0010000A); a sub-FX is MDF_Geti's token
-void zd_ScrRegister(scr::Registry& registry);
+void scrRegister(scr::Registry& registry);
 
 }  // namespace vfx

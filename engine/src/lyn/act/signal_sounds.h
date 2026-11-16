@@ -19,7 +19,7 @@ namespace act {
 class SignalSounds {
 public:
     // One apply's pass over the crossed signals; the instances follow the owner each frame. What
-    // has started is on the crossed signals (zd_CurSignal::soundStarted), which the component's
+    // has started is on the crossed signals (CurSignal::soundStarted), which the component's
     // re-init (CurSignals::clear) drops with them
     static void dispatch(const CurSignals& signals, obj::GameObject& owner);
 };

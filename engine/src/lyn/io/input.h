@@ -32,7 +32,7 @@ struct Input {
 // its origin half the leftover rounded down (which can differ by a pixel from the game's viewport,
 // 0x48D2D0, rounded to the nearest). A cursor in a bar reads below 0 or above 1; a window with no
 // rectangle reads 0.
-void zd_PointerInWindow(f32 cursorX, f32 cursorY, i32 windowWidth, i32 windowHeight, f32& x, f32& y);
+void pointerInWindow(f32 cursorX, f32 cursorY, i32 windowWidth, i32 windowHeight, f32& x, f32& y);
 
 // This frame's input (the last frame's kept for the edge tests).
 void set(const Input& input);

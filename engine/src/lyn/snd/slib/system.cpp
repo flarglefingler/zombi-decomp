@@ -1563,7 +1563,7 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
 }
 
 // 0x5F6C10 (random_draws.cpp): the last draw belongs to the resource, not to a playing voice
-f32 System::zd_PitchDraw(const Insert& in) {
+f32 System::resourcePitchDraw(const Insert& in) {
     f32& last = pitchLast_.try_emplace(&in, 1.0f).first->second;  // 0x5F6AD0
     const f32 value = pitchDraw(in, last, core::randomTable());
     last = value;
@@ -1670,7 +1670,7 @@ void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
         // (0x5F6AA0 flags 3); 0x5F6B90 stores once, then multiplies and clamps.
         if (in.type == Insert::kPitch) {
             if (event == 0)
-                sp.pitchDraws.push_back(zd_PitchDraw(in));
+                sp.pitchDraws.push_back(resourcePitchDraw(in));
             else if (event == 1 && pitchIndex < sp.pitchDraws.size())
                 sp.pitch = std::clamp(sp.pitch * sp.pitchDraws[pitchIndex], 0.001f, 20.0f);
             ++pitchIndex;

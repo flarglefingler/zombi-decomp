@@ -45,7 +45,7 @@ Vector projectOnAxis(const Vector& source, const Vector& axis, bool offAxis) {
 
 }  // namespace
 
-void zd_ScrRegister(scr::Registry& r) {
+void scrRegister(scr::Registry& r) {
     r.add(0x20420000, [](Evaluator& e) {  // 0x651750 -> seeded generator vt+0x2C (0xB92B70)
         const i32 max = i32(e.popWord());
         const i32 min = i32(e.popWord());

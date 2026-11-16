@@ -21,7 +21,7 @@ MatAnimInstance* instanceOf(i64 inst) { return reinterpret_cast<MatAnimInstance*
 // A set's message (0x477AF0): run at the next render's start, or at once without a render list
 template <typename F>
 void post(MatAnimInstance* inst, F&& command) {
-    if (zd_MatAnimCommands* commands = inst->commands()) {
+    if (MatAnimCommands* commands = inst->commands()) {
         commands->post(inst, [keep = inst->shared_from_this(), command = std::forward<F>(command)] { command(*keep); });
     } else {
         command(*inst);
@@ -57,7 +57,7 @@ void MATANIM_SetFloat(i64 inst, i64 level, i64 param, f32 value) {
 
     // command 4: {instance, level, parameter, value} (0x4EAF10)
     MatAnimInstance* i = instanceOf(inst);
-    if (zd_MatAnimCommands* commands = i->commands()) {
+    if (MatAnimCommands* commands = i->commands()) {
         commands->postSetFloat(i->shared_from_this(), u32(level), u32(param), value);
     } else {
         i->setFloat(u32(level), u32(param), value);
@@ -68,7 +68,7 @@ void MATANIM_SetFloat4(i64 inst, i64 level, i64 param, f32 x, f32 y, f32 z, f32 
     if (!inst) return;
     const std::array<f32, 4> value{x, y, z, w};
     MatAnimInstance* i = instanceOf(inst);
-    if (zd_MatAnimCommands* commands = i->commands()) {
+    if (MatAnimCommands* commands = i->commands()) {
         commands->postSetFloat4(i->shared_from_this(), u32(level), u32(param), value.data());
     } else {
         i->setFloat4(u32(level), u32(param), value.data());
@@ -80,7 +80,7 @@ void MATANIM_SetInt(i64 inst, i32 level, i64 param, i32 value) {
 
     // command 7: {instance, level, parameter, value} (0x4EAF40)
     MatAnimInstance* i = instanceOf(inst);
-    if (zd_MatAnimCommands* commands = i->commands()) {
+    if (MatAnimCommands* commands = i->commands()) {
         commands->postSetInt(i->shared_from_this(), u32(level), u32(param), value);
     } else {
         i->setInt(u32(level), u32(param), value);
@@ -125,7 +125,7 @@ void MATANIM_AddHole(i64, i64, i32, const core::Vec3*, const core::Vec3*, f32, i
     // 0x829D80: an empty function
 }
 
-void zd_MatAnimScrRegister(scr::Registry& r) {
+void matAnimScrRegister(scr::Registry& r) {
     r.add(0x00AB0003, [](scr::Evaluator& e) {  // 0x7D50C0 -> 0x7D5460: MATANIM_CreateInstanceAnim(sub)
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR material animation has no world host");

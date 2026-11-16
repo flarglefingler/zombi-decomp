@@ -46,7 +46,7 @@ namespace tools {
 
 void PlayerSession::setDeterministicRun(bool on) {
     deterministicSaveJobs_ = on;
-    nav::zd_NmobClockStepped(on);
+    nav::nmobClockStepped(on);
 }
 
 void PlayerSession::setSoundWorld(snd::SoundWorld* world) {
@@ -406,7 +406,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
     for (const char* name : {"VFX_BlueLight_Third.obj", "VFX_BlueLight_Third_Flare.obj"}) {
         obj::GameObject* flare = loadKitObject(requireKey(library, name));
         if (!flare || !pad) continue;
-        flare->zd_FatherSet(pad);
+        flare->fatherSet(pad);
         flare->hierarchyLocal = flare->matrix;
         const core::Mat4 m = mth::mul(flare->hierarchyLocal, pad->matrix);
         flare->matrixSetM44(&m);
@@ -877,7 +877,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
 
     // Headless runs otherwise execute hundreds of frames before the OS schedules a file worker.
     // Keep the gamecode's operation/delay polls, but finish each worker before its next poll.
-    if (deterministicSaveJobs_) saves_.zd_WaitForWorker();
+    if (deterministicSaveJobs_) saves_.waitForWorker();
     saves_.update();
     time_::frame(dt);
     projectors_.setClock(time_::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's

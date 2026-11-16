@@ -55,8 +55,8 @@ void particlesSet(obj::GameObject* o, bool on, f32 scale) {
     if (!o) return;
     auto* par = static_cast<vfx::Modifier*>(o->modifier(vfx::kComponent, 0));
     if (!par) return;
-    par->zd_GlobalSizeScale(scale);
-    par->zd_EmittingSet(on);
+    par->globalSizeScale(scale);
+    par->emittingSet(on);
 }
 
 }  // namespace

@@ -56,7 +56,7 @@ public:
     // its object applied, 0x602FE0): the item's box is made from the emitters' (vfx/particle_volume.h) and
     // handed to the volume object, once (the item's two dirty flags, +0x154 and +0x164, which start set; no
     // other writer is traced, and the box depends only on the file). The gate is the exe's (0x602FE0,
-    // wor::Objects::zd_ObjectActive); the item's own volume object (vfx::ParticleSystem::volume) gets the box too
+    // wor::Objects::objectActive); the item's own volume object (vfx::ParticleSystem::volume) gets the box too
     // (docs/formats/world.md, Placing objects; deviations.md T350).
     void prepare() override;
 
@@ -84,11 +84,11 @@ public:
     // +0x1AC, the system's global size (the .par's; its particle item's +0x16C, the item being the
     // modifier's +0x40, which each step hands the generators, 0x538480 -> 0x4E6D60), multiplied:
     // MOTION's floating zones size their splash and ripples by the body (0x79C5A0)
-    void zd_GlobalSizeScale(f32 k);
+    void globalSizeScale(f32 k);
 
     // Each sub-system's emission on or off (0x7E96E0 on each of the +0x198 slots' +0x2C entries:
     // 0x79C5A0)
-    void zd_EmittingSet(bool on);
+    void emittingSet(bool on);
     bool registered() const { return registered_; }
     ParticleSystem* system() { return system_.get(); }
     const ParticleSystem* system() const { return system_.get(); }

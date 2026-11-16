@@ -126,7 +126,7 @@ i64 PAR_SubFX_Geti(i64 subFx, i64 param, i64 index) {
     return e ? subFxGeti(*e, u32(param), index) : 0;
 }
 
-void zd_ScrRegister(scr::Registry& r) {
+void scrRegister(scr::Registry& r) {
     r.add(0x0064000A, [](scr::Evaluator& e) {  // 0x7EE6F0 -> 0x7EE810: PAR_SubFX_Seti(subFx, param, index, value)
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR PAR_SubFX_Seti has no world host");

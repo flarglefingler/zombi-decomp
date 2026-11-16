@@ -43,7 +43,7 @@ bool Files::start(std::function<Result()> operation) {
     return true;
 }
 
-bool Files::zd_BeginWork() {
+bool Files::beginWork() {
     // 0xB98360 -> 0xBC31C0 -> 0xBC32D0.
     return start([] {
         Result result;
@@ -52,7 +52,7 @@ bool Files::zd_BeginWork() {
     });
 }
 
-bool Files::zd_CommitWork() {
+bool Files::commitWork() {
     // 0xB983F0 -> 0xBC31C0 -> 0xBC3400.
     return start([] {
         Result result;
@@ -61,7 +61,7 @@ bool Files::zd_CommitWork() {
     });
 }
 
-bool Files::zd_SaveStart(const char* name, const std::vector<u8>& payload) {
+bool Files::saveStart(const char* name, const std::vector<u8>& payload) {
     // 0xBC2EC0 copies the caller's payload before the job starts.
     return start([this, name = std::string(name), payload] {
         Result result;
@@ -75,7 +75,7 @@ bool Files::zd_SaveStart(const char* name, const std::vector<u8>& payload) {
     });
 }
 
-bool Files::zd_LoadStart(const char* name) {
+bool Files::loadStart(const char* name) {
     return start([this, name = std::string(name)] {
         Result result;
         result.output = Result::Output::Read;
@@ -95,7 +95,7 @@ bool Files::zd_LoadStart(const char* name) {
     });
 }
 
-bool Files::zd_Enumerate() {
+bool Files::enumerate() {
     // 0xB98550 clears the old list before starting 0xBC3650 / 0xBD3140.
     if (busy()) {
         result_ = 1;
@@ -121,7 +121,7 @@ bool Files::zd_Enumerate() {
     });
 }
 
-bool Files::zd_Delete(const std::vector<std::string>& names) {
+bool Files::deleteFiles(const std::vector<std::string>& names) {
     // 0xBC3500 attempts each name and reports success even if an individual remove fails.
     if (names.empty()) {
         if (busy()) {

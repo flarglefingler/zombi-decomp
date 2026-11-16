@@ -78,8 +78,8 @@ public:
     // [I] Whether a native set a bone (SKL_OwnerSet, SKL_OwnerTranslationSet, SKL_GlobalRotationSet,
     // SKL_GlobalTranslationSet, SKL_LocalSet): a level object's skinned visuals then draw with this
     // skeleton's pose instead of the scene's static draw (wor::Objects::renderUpdate)
-    bool zd_Posed() const { return posed_; }
-    void zd_PosedSet() { posed_ = true; }
+    bool posed() const { return posed_; }
+    void posedSet() { posed_ = true; }
 
     // SKL_GlobalRotationGet (0x715C70): the bone's world matrix (0x6379F0: its owner matrix
     // through the object's world matrix, 0x4B0EE0) with its translation the global vector

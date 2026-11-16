@@ -90,13 +90,13 @@ public:
 
     // 0x6A0AA0 (vt+0x14, its object's deletion): each link undone: a shape's copy destroyed (the
     // DLL deletes it at once, 0x6311A0; here it goes in the same flush, wor::Objects::flush), any
-    // other linked object let go (+0x58 freed, +0x18 & ~0x100: its zd_tableLink)
-    void zd_Teardown();
+    // other linked object let go (+0x58 freed, +0x18 & ~0x100: its tableLink)
+    void teardown();
     skl::Modifier* tableSkeleton() const override { return skeleton_; }  // +0x3C
 
     // Tools: each link's bone hash, id and object, in the map's order (the headless mode's survivor look)
     template <class F>
-    void zd_LinksVisit(F&& f) const {
+    void linksVisit(F&& f) const {
         for (const auto& l : links_) f(l.channel, l.id, *l.object);
     }
 

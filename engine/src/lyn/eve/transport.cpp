@@ -5,8 +5,8 @@
 
 namespace eve {
 
-zd_EventCueScale& zd_eventCueScale() {
-    static zd_EventCueScale scale;  // DAT_00DAD3B8, DAT_00DAD3BC
+EventCueScale& eventCueScale() {
+    static EventCueScale scale;  // DAT_00DAD3B8, DAT_00DAD3BC
     return scale;
 }
 
@@ -133,7 +133,7 @@ f32 EventTransport::advanceTrack(size_t trackIndex, f32 dt, const ApplyCue& appl
             }
 
             const f32 fraction = state.cueDuration == 0.0f ? 0.0f : state.cueTime / state.cueDuration;
-            zd_eventCueScale().fraction = fraction;  // DAT_00DAD3BC
+            eventCueScale().fraction = fraction;  // DAT_00DAD3BC
             if (!(cue.flags & 6) && (!(cue.flags & 8) || !(state.flags & 4))) {
                 if (apply) apply(trackIndex, state.cueIndex, fraction);
                 if (state.cueDuration <= state.cueTime && state.cueTime != state.cueDuration)

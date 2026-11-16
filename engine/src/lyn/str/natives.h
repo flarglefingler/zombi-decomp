@@ -26,6 +26,6 @@ void STR_MaterialSet(MAT* material);
 
 // The STR natives' stack wrappers, which 0x657520 registers for the scripts: display, delete,
 // insert (text, integer, hexadecimal, float), the text's pointer, 3D, order and the font material
-void zd_ScrRegister(scr::Registry& registry);
+void scrRegister(scr::Registry& registry);
 
 }  // namespace str

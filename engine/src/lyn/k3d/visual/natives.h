@@ -27,6 +27,6 @@ i64 MAT_SubCountGet(MAT* mat);
 
 // VIS_MaterialGet and VIS_InstanceColorSet's stack wrappers, which the visual component's
 // interface 3 registers for the scripts (0x7D7630: 0x000D0003, 0x00290003)
-void zd_VisScrRegister(scr::Registry& registry);
+void visScrRegister(scr::Registry& registry);
 
 }  // namespace k3d

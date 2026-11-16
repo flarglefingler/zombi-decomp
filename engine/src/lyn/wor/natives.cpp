@@ -86,7 +86,7 @@ i64 WOR_PauseIsActive(i64 level, i64 second) {
     return g_world->paused(i32(level)) ? 1 : 0;
 }
 
-void zd_ScrRegister(scr::Registry& r) {
+void scrRegister(scr::Registry& r) {
     r.add(0x3AB7FFFF, [](scr::Evaluator& e) {  // 0x7555B0 -> 0x755780 -> 0x6A2980: WOR_GetMdfWorScript
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR world modifier has no host");

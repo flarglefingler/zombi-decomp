@@ -7,9 +7,9 @@ namespace k3d {
 
 // 0x4D10D0: `(uint)fVar3 >> 3 | (uint)bVar1 << 0x1d`, the float read as its bits (MOVSS into the
 // compared register, no conversion).
-u32 zd_RenderListKey(f32 depth, u8 zList) { return (std::bit_cast<u32>(depth) >> 3) | (u32(zList) << 29); }
+u32 renderListKey(f32 depth, u8 zList) { return (std::bit_cast<u32>(depth) >> 3) | (u32(zList) << 29); }
 
-f32 zd_RenderListDepth(core::Vec3 centre, core::Vec3 forward, f32 translation, bool backToFront, f32 farTwice) {
+f32 renderListDepth(core::Vec3 centre, core::Vec3 forward, f32 translation, bool backToFront, f32 farTwice) {
     // 0x4D10D0: MULSS e8 * x, MULSS f8 * y, ADDSS, MULSS 108 * z, ADDSS, ADDSS 118
     volatile f32 byX = forward.x * centre.x;
     volatile f32 byY = forward.y * centre.y;
@@ -77,7 +77,7 @@ std::vector<u32> radixSort(const std::vector<u32>& keys) {
 
 // 0x4A6BA0: nothing to do below two entries, the exchange sort below 60 (0x3C), the radix sort from
 // there.
-std::vector<u32> zd_RenderListSort(const std::vector<u32>& keys) {
+std::vector<u32> renderListSort(const std::vector<u32>& keys) {
     if (keys.size() < 2) {
         std::vector<u32> order(keys.size());
         for (size_t i = 0; i < order.size(); i++) order[i] = u32(i);

@@ -15,7 +15,7 @@ namespace {
 constexpr u32 kViewportMask = 0xFFFF;
 }  // namespace
 
-std::vector<ShapeSpriteGen::View> zd_GeneratorViews() {
+std::vector<ShapeSpriteGen::View> generatorViews() {
     std::vector<ShapeSpriteGen::View> views;
     for (size_t i = 0; i < cam::kViewCount && views.size() < 4; i++) {
         const cam::View* v = cam::view(i);
@@ -75,7 +75,7 @@ void ShapeSpriteGenModifier::init() {
 void ShapeSpriteGenModifier::renderUpdate(f32 dt) {
     if (!registered_ || !generator_) return;
     obj::GameObject* o = owner();
-    generator_->update(o->matrix, kViewportMask, zd_GeneratorViews(), dt, o->world().spritePacks());
+    generator_->update(o->matrix, kViewportMask, generatorViews(), dt, o->world().spritePacks());
 }
 
 void ShapeSpriteGenModifier::post(u32 parameter, u32 index, u32 bits) {

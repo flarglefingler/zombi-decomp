@@ -75,8 +75,8 @@ bool bodyRayHit(PhysicsBody& b, core::Vec3 origin, core::Vec3 delta, core::Vec3&
             continue;
         }
 
-        physics::zd_CapsuleContact k;
-        if (!physics::zd_RaySegment(origin, delta, q0, q1, reach, k)) continue;
+        physics::CapsuleContact k;
+        if (!physics::raySegment(origin, delta, q0, q1, reach, k)) continue;
         hit = k.onCapsule;
         any = true;
     }

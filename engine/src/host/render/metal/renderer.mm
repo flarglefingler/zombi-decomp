@@ -558,7 +558,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
             // The fit is on FIRe's display (800 x 450 for the game's ratio, 0x4C1620), which the entry's
             // rectangle is stretched over, so its places are fractions of the display
             u32 dw = 0, dh = 0;
-            fire::zd_FireDisplaySize(globals.ratio, w, h, w, h, dw, dh);
+            fire::fireDisplaySize(globals.ratio, w, h, w, h, dw, dh);
             const fire::Affine fit = fire::stageFit(stage, dw, dh);
             const f32 x = stage.xMin * fit.a + fit.tx;
             const f32 y = stage.yMin * fit.d + fit.ty;
@@ -1130,8 +1130,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             std::stable_sort(items[g].begin(), items[g].end(),
                              [&](size_t a, size_t b) { return gEntries[a].sub < gEntries[b].sub; });
             const GEntry& first = gEntries[items[g].front()];
-            keys[g] = k3d::zd_RenderListKey(k3d::zd_RenderListDepth(first.centre, forward, translation, false, 0),
-                                            first.zList);
+            keys[g] =
+                k3d::renderListKey(k3d::renderListDepth(first.centre, forward, translation, false, 0), first.zList);
         }
 
         std::vector<GEntry> sorted;
@@ -1139,7 +1139,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         static const bool collectionOrder =
             std::getenv("ZD_LIST_COLLECTION_ORDER") && std::strchr(std::getenv("ZD_LIST_COLLECTION_ORDER"), 'g');
         if (!collectionOrder) {  // (the diagnostic keeps the draws as collected, this engine's old order)
-            for (u32 g : k3d::zd_RenderListSort(keys))
+            for (u32 g : k3d::renderListSort(keys))
                 for (size_t i : items[g]) sorted.push_back(gEntries[i]);
             gEntries = std::move(sorted);
         }

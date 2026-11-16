@@ -64,7 +64,7 @@ public:
 
     // vt+0x38 (0xC32400): the switch variable a sound plays by (a multi-player's, SLib type 7;
     // 0x5EB9D0), −1 for another sound. MOTION's contact sounds set it to the surface (0x72ED60)
-    i32 zd_SwitchVariableGet(const SLibSound* sound) const;
+    i32 switchVariableGet(const SLibSound* sound) const;
 
     // The slots the natives use: vt+0x74 (0xC32E40, as SND_InstanceIsPlaying maps it: 1 while it
     // plays, else 0) and vt+0x68 (0xC32D60: a stop request, the fade-out inserts run).

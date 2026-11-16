@@ -8,6 +8,6 @@ class Registry;
 // over the viewports (cam/view.h)
 namespace cam {
 
-void zd_ScrRegister(scr::Registry& registry);
+void scrRegister(scr::Registry& registry);
 
 }  // namespace cam

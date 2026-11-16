@@ -62,6 +62,6 @@ void MATANIM_AddHole(i64 inst, i64 level, i32 owner, const core::Vec3* direction
 // MATANIM_CreateInstanceAnim, MATANIM_SetFloat and MATANIM_SetFloat4's stack wrappers, which the
 // visual component's interface 3 registers for the scripts (0x7D7630: 0x00AB0003, 0x00AE0003,
 // 0x00B00003); an instance is an even handle there (scr::Environment, T108)
-void zd_MatAnimScrRegister(scr::Registry& registry);
+void matAnimScrRegister(scr::Registry& registry);
 
 }  // namespace k3d

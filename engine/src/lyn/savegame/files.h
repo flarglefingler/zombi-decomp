@@ -20,12 +20,12 @@ public:
     bool read(const char* name, std::vector<u8>& payload, u32 version) override;
     bool exists(const char* name) const override;
     bool erase(const char* name) override;
-    bool zd_BeginWork() override;
-    bool zd_CommitWork() override;
-    bool zd_SaveStart(const char* name, const std::vector<u8>& payload) override;
-    bool zd_LoadStart(const char* name) override;
-    bool zd_Enumerate() override;
-    bool zd_Delete(const std::vector<std::string>& names) override;
+    bool beginWork() override;
+    bool commitWork() override;
+    bool saveStart(const char* name, const std::vector<u8>& payload) override;
+    bool loadStart(const char* name) override;
+    bool enumerate() override;
+    bool deleteFiles(const std::vector<std::string>& names) override;
     bool reset() override { return true; }  // 0x6278E0, no state changed
     const std::vector<u8>& readBuffer() const override { return readBuffer_; }
     void readBufferRelease() override { readBuffer_.clear(); }
@@ -35,7 +35,7 @@ public:
     void update() override;
 
     // Headless probes can wait between simulated frames without advancing game time.
-    void zd_WaitForWorker() {
+    void waitForWorker() {
         if (task_.valid()) task_.wait();
     }
 

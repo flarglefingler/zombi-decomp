@@ -9,7 +9,7 @@
 
 namespace act {
 class CurSignals;
-struct zd_CurSignal;
+struct CurSignal;
 }  // namespace act
 
 // The anim node (type 4, 0x130 bytes, vtable 0xCA7348, constructor 0x7815F0): one track list
@@ -88,7 +88,7 @@ private:
     // The player's signal state (+0xA4 + 0x10): the signals it's inside of, by (list id, index),
     // made by 0x796F90 (null until then) on its tree's lists (+0xB0).
     CurSignals* signalOwner_ = nullptr;
-    std::unique_ptr<std::map<std::pair<u32, u32>, zd_CurSignal*>> signalMap_;
+    std::unique_ptr<std::map<std::pair<u32, u32>, CurSignal*>> signalMap_;
     f32 carryWeight_ = 1;         // player +0xC
     u16 carryAction_ = 0xFFFF;    // player +0x10
     u32 carryHandle_ = 0;         // player +0x14

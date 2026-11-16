@@ -3,7 +3,7 @@
 
 The window (and `ZD_ASYNC_LOADING=1` in the headless mode) loads an area change in slices: the new worlds'
 navigation is loaded first, then the level's objects are initialised a few milliseconds at a time, the lift
-car's NMOB registering its actor (`nav::zd_NmobModifier::enterWorld`, 0x76C700) when its object's turn comes.
+car's NMOB registering its actor (`nav::NmobModifier::enterWorld`, 0x76C700) when its object's turn comes.
 The host's NAV Attach (`PlayerSession::frameRun`) used to run on the first frame after the navigation was
 loaded: it drops every actor-bound mesh whose actor isn't registered (`navigation::EditorImplementation::
 isValid`), and with the car's two meshes went every link to them. The shaft zombies (`AscShaft_A1_4`, `_5`,

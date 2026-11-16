@@ -56,6 +56,6 @@ i64 LST_ObjectNbGet(i64 list, i64 world);  // 617, 0x6CC5F0
 // WOR_GetMdfWorScript, WOR_MDFGetByID and WOR_PauseIsActive's stack wrappers, which 0xB7E6E0
 // registers for the scripts (the ...FFFF words); they act on the script's world
 // (scr::Environment), not on nativesWorld
-void zd_ScrRegister(scr::Registry& registry);
+void scrRegister(scr::Registry& registry);
 
 }  // namespace wor

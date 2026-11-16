@@ -17,9 +17,9 @@ enum class LastDevice { None, Keyboard, Pad };
 // a mouse move makes the keyboard the last device; a pad button pressed, a trigger past the pad's
 // threshold or a stick moved past its dead zone, or a pad that has just been connected, the pad.
 // With the game's window not the active one nothing counts (0x10001A80). Called by io::set.
-void zd_LastDeviceUpdate(const Input& before, const Input& now);
+void lastDeviceUpdate(const Input& before, const Input& now);
 
-LastDevice zd_LastDevice();
-void zd_LastDeviceReset();
+LastDevice lastDevice();
+void lastDeviceReset();
 
 }  // namespace io

@@ -139,7 +139,7 @@ void PadInterface::padStick(core::Vec3* out, i32 pad, i32 stick) const {
 
 bool PadInterface::padLastUsed(i32 pad) const {
     // [I] T356: a connected pad is the device in hand until the keyboard or the mouse is used
-    return padExists(pad) && zd_LastDevice() != LastDevice::Keyboard;
+    return padExists(pad) && lastDevice() != LastDevice::Keyboard;
 }
 
 bool PadInterface::padInUse(i32 pad) const {

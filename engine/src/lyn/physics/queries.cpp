@@ -554,7 +554,7 @@ OBJ* Queries::levelObjectOf(const motion::Modifier& m) {
 
     // A level object the world runs (one with a gamecode instance), else a stand-in of it
     for (const auto& up : objects_->all())
-        if (up->zd_level && !up->destroyed && up->key() == key) return up.get();
+        if (up->level && !up->destroyed && up->key() == key) return up.get();
     std::unique_ptr<obj::GameObject>& o = levelObjectsByKey_[key];
     if (!o) {
         o = std::make_unique<obj::GameObject>(*objects_, key, false);

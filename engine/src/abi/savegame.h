@@ -18,12 +18,12 @@ public:
     virtual bool erase(const char* name) = 0;
 
     // 0xD112B8: asynchronous operations, polled by the DLL job at 0x101C0240.
-    virtual bool zd_BeginWork() = 0;                                  // vt+0x14, 0xB98360
-    virtual bool zd_CommitWork() = 0;                                 // vt+0x18, 0xB983F0
-    virtual bool zd_SaveStart(const char* name, const std::vector<u8>& payload) = 0; // +0x20
-    virtual bool zd_LoadStart(const char* name) = 0;                   // vt+0x28, 0xB985F0
-    virtual bool zd_Enumerate() = 0;                                 // vt+0x30, 0xB98550
-    virtual bool zd_Delete(const std::vector<std::string>& names) = 0; // vt+0x34, 0xB98480
+    virtual bool beginWork() = 0;                                  // vt+0x14, 0xB98360
+    virtual bool commitWork() = 0;                                 // vt+0x18, 0xB983F0
+    virtual bool saveStart(const char* name, const std::vector<u8>& payload) = 0; // +0x20
+    virtual bool loadStart(const char* name) = 0;                   // vt+0x28, 0xB985F0
+    virtual bool enumerate() = 0;                                 // vt+0x30, 0xB98550
+    virtual bool deleteFiles(const std::vector<std::string>& names) = 0; // vt+0x34, 0xB98480
     virtual bool reset() = 0;                                     // vt+0x3C, 0x6278E0
     virtual const std::vector<u8>& readBuffer() const = 0;          // vt+0x44, 0xB97CD0
     virtual void readBufferRelease() = 0;                         // vt+0x48, 0xB97F80

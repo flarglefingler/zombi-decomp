@@ -37,7 +37,7 @@ void Modifier::enterWorld() {
     if (!o || system_) return;
     wor::Objects& world = o->world();
     system_ = std::make_unique<ParticleSystem>(systemMake(*def_, objectKey(), fileKey(), o->matrix, world.assets(),
-                                                          world.emitterDefs(), false, world.zd_ParticleSeed()));
+                                                          world.emitterDefs(), false, world.particleSeed()));
 }
 
 void Modifier::stateChange(u32 changes) {
@@ -72,7 +72,7 @@ void Modifier::prepare() {
     // active, its applied bit 0x400 without 0x20000000)
     if (boxed_ || !applied()) return;
     obj::GameObject* o = owner();
-    if (!o || !o->world().zd_ObjectActive(*o)) return;
+    if (!o || !o->world().objectActive(*o)) return;
     const auto data = o->world().assets().particleVolume(fileKey());
     if (!data) return;
     boxed_ = true;
@@ -80,7 +80,7 @@ void Modifier::prepare() {
 
     // the item's volume object, which its sort and cull read, and its mesh items'
     if (system_) system_->volume = volume_;
-    o->zd_ModifierVolumeChanged(*this);
+    o->modifierVolumeChanged(*this);
 }
 
 void Modifier::seti(u64 key, i64 value) {
@@ -130,11 +130,11 @@ i64 Modifier::geti(u64 key) const {
     return first.element.slot == 0 ? subFxGeti(first, param, i64(key >> 16)) : 0;
 }
 
-void Modifier::zd_GlobalSizeScale(f32 k) {
+void Modifier::globalSizeScale(f32 k) {
     if (system_) system_->globalSize = system_->globalSize * k;
 }
 
-void Modifier::zd_EmittingSet(bool on) {
+void Modifier::emittingSet(bool on) {
     if (!system_) return;
     for (Emitter& e : system_->emitters) subFxSeti(e, 0x3A, 0, on ? 1 : 0);  // 0x7E96E0(on)
 }

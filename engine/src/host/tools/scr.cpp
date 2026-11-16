@@ -798,7 +798,7 @@ int main(int argc, char** argv) {
             // otherwise: a quarter turn at fraction 0.5 turns by an eighth
             obj::GameObject* turned = world.loadedObject(0x60006592u);
             const core::Mat4 before = turned->matrix;
-            auto& scale = eve::zd_eventCueScale();
+            auto& scale = eve::eventCueScale();
 
             scale = {true, 0.5f};
             obj::OBJ_RotateLocal(turned, 0, 0, 1.5707964f);

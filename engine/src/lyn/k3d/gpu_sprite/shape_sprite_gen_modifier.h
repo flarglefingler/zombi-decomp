@@ -52,7 +52,7 @@ public:
     f32 getf(u64 key) const override;
 
     // In the render's update list (the tools' probes)
-    bool zd_Registered() const { return registered_; }
+    bool registered() const { return registered_; }
     const ShapeSpriteGen* generator() const { return generator_.get(); }
 
 private:
@@ -64,7 +64,7 @@ private:
     u32 headerFlags_ = 0;
     std::shared_ptr<const ShapeSpriteGenFile> file_;
     mutable std::unique_ptr<ShapeSpriteGen> generator_;
-    zd_MatAnimCommands* commands_ = nullptr;  // the render command list it posted to
+    MatAnimCommands* commands_ = nullptr;  // the render command list it posted to
     bool registered_ = false;
 };
 
@@ -73,6 +73,6 @@ private:
 // isn't drawn to a texture (view flags 0xC1 clear: viewport flags 0x1800 clear), each with its
 // matrix as CAM_ViewMatrixSet took it (0x4766D0 copies the viewport's +0x30, 0x4B5B40's rows
 // X, -Z, Y, T: the third the sight, the fourth the eye)
-std::vector<ShapeSpriteGen::View> zd_GeneratorViews();
+std::vector<ShapeSpriteGen::View> generatorViews();
 
 }  // namespace k3d

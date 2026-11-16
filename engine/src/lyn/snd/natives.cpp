@@ -56,7 +56,7 @@ void SND_Stop(MDF* kit, i64 item, OBJ* owner, i64) {
     if (const SLibSound* sound = g_ai->bankItemGet(bank, u32(item))) g_ai->stop(sound, owner);
 }
 
-i64 zd_SignalSoundPlay(MDF* kit, u32 bank, i64 item, OBJ* owner, u32 channel) {
+i64 signalSoundPlay(MDF* kit, u32 bank, i64 item, OBJ* owner, u32 channel) {
     // 0x812720(kit, bank, item, owner, 1), then the instance's owner set with the signal's channel (0x84BE60)
     if (!g_ai || !g_snk || !kit) return 0;
     const SLibSound* sound = g_ai->bankItemGet(g_snk->kitBankGet(kit, bank), u32(item));
@@ -67,13 +67,13 @@ i64 zd_SignalSoundPlay(MDF* kit, u32 bank, i64 item, OBJ* owner, u32 channel) {
     return instance;
 }
 
-void zd_SignalSoundStop(MDF* kit, u32 bank, i64 item, OBJ* owner) {
+void signalSoundStop(MDF* kit, u32 bank, i64 item, OBJ* owner) {
     // 0x812880(kit, bank, item, owner) (0x84BF30)
     if (!g_ai || !g_snk || !kit) return;
     if (const SLibSound* sound = g_ai->bankItemGet(g_snk->kitBankGet(kit, bank), u32(item))) g_ai->stop(sound, owner);
 }
 
-void zd_ScrRegister(scr::Registry& r) {
+void scrRegister(scr::Registry& r) {
     // 0x80CDC0 registers 0x10000 + sound component 22 as SND_Play: its script wrapper 0x811C80
     // pops the item, the owner and the flags and calls the native 0x811E80 on the selected kit
     r.add(0x00010016, [](scr::Evaluator& e) {

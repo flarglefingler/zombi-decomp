@@ -29,7 +29,7 @@ public:
 
     // The player's display over the target (the frame's output, w x h), in the command buffer, in
     // a view's rectangle of it (CAM_ViewRectSet's x, y, width, height; {0, 0, 1, 1} the whole)
-    // `ratio` is the game's screen ratio, which sets the display's size (fire::zd_FireDisplaySize)
+    // `ratio` is the game's screen ratio, which sets the display's size (fire::fireDisplaySize)
     // `frame` is the renderer's frame (FrameBuffers). The players of one loop of encode()s share a render
     // pass where the stencil's clear can't be seen (a display whose first draws use no stencil), so a pass
     // stays open after encode() until finish(), which the caller calls before it encodes anything else.

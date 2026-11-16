@@ -15,7 +15,7 @@ class GameObject;
 
 // The SCR_* natives: the script module's services the gamecode calls through the AI function
 // table (abi/ai_function_table.h), and those 0x657520 registers for the scripts, with DBG_Error
-// (their stack wrappers: zd_ScrRegister, scr/registry.h).
+// (their stack wrappers: scrRegister, scr/registry.h).
 namespace scr {
 
 class Registry;
@@ -39,6 +39,6 @@ i32 SCR_CallAINativeOperation(obj::GameObject& object, const ai::ClassRegistrato
 // (0x618D10) does
 void mainActorsClear();
 
-void zd_ScrRegister(Registry& registry);
+void scrRegister(Registry& registry);
 
 }  // namespace scr

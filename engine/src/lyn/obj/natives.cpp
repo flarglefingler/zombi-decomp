@@ -37,12 +37,12 @@ void OBJ_HieSetFather(OBJ* object, OBJ* father) {
     if (!object) return;
     GameObject& o = *GameObject::from(object);
     if (!father) {
-        o.zd_FatherSet(nullptr);
+        o.fatherSet(nullptr);
         return;
     }
 
     GameObject& f = *GameObject::from(father);
-    o.zd_FatherSet(&f);
+    o.fatherSet(&f);
     o.hierarchyLocal = mth::mul(o.matrix, mth::invertAffine(f.matrix));
 }
 
@@ -58,7 +58,7 @@ void OBJ_SetViewportVisibility(OBJ* object, i64 value, i64 mask) {
 
 void OBJ_HieResetFather(OBJ* object) {
     // 1090, 0x6CE9C0: with a hierarchy, 0x62F1D0(0): out of its father's children, where it is
-    if (object) GameObject::from(object)->zd_FatherSet(nullptr);
+    if (object) GameObject::from(object)->fatherSet(nullptr);
 }
 
 void OBJ_Rejoin(OBJ* object, OBJ* to) {
@@ -80,9 +80,9 @@ void OBJ_RejoinAndOrient(OBJ* object, OBJ* to) {
 namespace {
 
 // 0x6D1500 / 0x6D1A00: the angles times DAT_00DAD3BC while DAT_00DAD3B8 is set (an event
-// modifier applying its tracks, eve::zd_eventCueScale), else as given
+// modifier applying its tracks, eve::eventCueScale), else as given
 f32 rotationScale() {
-    const eve::zd_EventCueScale& scale = eve::zd_eventCueScale();
+    const eve::EventCueScale& scale = eve::eventCueScale();
     return scale.applying ? scale.fraction : 1.0f;
 }
 
@@ -97,7 +97,7 @@ core::Mat4 rotationBlock(const GameObject& o) { return o.father ? o.hierarchyLoc
 void rotationBlockSet(GameObject& o, core::Mat4 m) {
     if (o.father) {
         o.hierarchyLocal = m;
-        o.zd_HierarchyMatrixSet(mth::mul(m, o.father->matrix));
+        o.hierarchyMatrixSet(mth::mul(m, o.father->matrix));
     } else {
         o.matrixSetM44(&m);
     }
@@ -259,13 +259,13 @@ void OBJ_ControlOldPosSet(OBJ* object, i64 on) {
 }
 
 void OBJ_ControlSet(OBJ* object, i64 set, i64 clear) {
-    if (object) GameObject::from(object)->zd_ControlSet(u32(set), u32(clear));
+    if (object) GameObject::from(object)->controlSet(u32(set), u32(clear));
 }
 
 OBJRef* OBJ_ObjRefGet(OBJ* object) { return object ? GameObject::from(object)->ref() : nullptr; }
 
 void OBJ_MdfMergeById(OBJ* object, OBJ* from, i64 type, i64 id) {
-    if (object) GameObject::from(object)->zd_MdfMerge(from, i32(type), i32(id));
+    if (object) GameObject::from(object)->mdfMerge(from, i32(type), i32(id));
 }
 
 void OBJ_DestroyRequest(OBJ* object) {
@@ -288,7 +288,7 @@ void OBJ_DestroyRequest(OBJ* object) {
     if (o->duplicated && !(o->flags & GameObject::kFlagTableShape))
         o->world().destroy(*o);
     else
-        o->zd_destroyRequestedOff = true;
+        o->destroyRequestedOff = true;
 }
 
 i64 OBJ_RenderRankGet(OBJ* object) { return object ? GameObject::from(object)->renderRank : 0; }
@@ -409,19 +409,19 @@ void OBJ_BankingSet(OBJ* object, const core::Vec3* banking, const core::Vec3* si
     x = unit(x);
     y = cross(z, x);
     const core::Vec3 axes[3] = {x, y, z};
-    GameObject::from(object)->zd_RotationSet(axes);
+    GameObject::from(object)->rotationSet(axes);
 }
 
 void OBJ_ScaleSet(OBJ* object, f32 x, f32 y, f32 z) {
-    // 1145: the script's 0x6D2900 pops the three floats for 0x6D2AC0 (GameObject::zd_ScaleSet)
-    if (object) GameObject::from(object)->zd_ScaleSet({x, y, z});
+    // 1145: the script's 0x6D2900 pops the three floats for 0x6D2AC0 (GameObject::scaleSet)
+    if (object) GameObject::from(object)->scaleSet({x, y, z});
 }
 
 OBJ* OBJ_OwnerGet(OBJ* object) {
     // 0x6D0480: a table link's owner (+0x58[0]), else none
     if (!object) return nullptr;
     const GameObject* o = GameObject::from(object);
-    return o->zd_tableLink ? o->zd_tableLink->owner : nullptr;
+    return o->tableLink ? o->tableLink->owner : nullptr;
 }
 
 MDF* OBJ_MDFGet(OBJ* object, i64 type, i64 index) {
@@ -544,7 +544,7 @@ bool selectedModifier(Evaluator& e, scr::Environment& env, Modifier*& out) {
 
 }  // namespace
 
-void zd_ScrRegister(scr::Registry& r) {
+void scrRegister(scr::Registry& r) {
     r.add(0x1BC7FFFF, [](Evaluator& e) {  // 0x6D1430 -> 0x6D14C0: OBJ_RotateGlobalZ, 0x6D1500
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR object rotation has no world host");

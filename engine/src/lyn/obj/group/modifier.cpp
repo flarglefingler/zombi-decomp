@@ -40,14 +40,14 @@ void GroupModifier::applyChanged(bool, bool flag) {
     // 0x756A80: only the ordinary (flag == 0) change recomputes members.
     if (flag) return;
     for (ObjectRef* ref : members_)
-        if (ref->object) ref->object->zd_AppliedUpdate();
+        if (ref->object) ref->object->appliedUpdate();
 }
 
 void GroupModifier::renderChanged(bool) {
     // 0x756AF0 -> 0x632D10 for every member.
     stateChange(1);
     for (ObjectRef* ref : members_)
-        if (ref->object) ref->object->zd_RenderedUpdate();
+        if (ref->object) ref->object->renderedUpdate();
 }
 
 void GroupModifier::stateChange(u32 changes) {

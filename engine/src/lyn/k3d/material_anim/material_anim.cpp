@@ -32,7 +32,7 @@ u16 clampLevel(u32 level, size_t count) {
 }  // namespace
 
 std::shared_ptr<MatAnimInstance> MatAnimInstance::create(const std::vector<u32>& mat, u32 sub, Assets& assets,
-                                                         zd_MatAnimCommands* commands, u32 specifiedMaterial) {
+                                                         MatAnimCommands* commands, u32 specifiedMaterial) {
     // 0x4EA700: the entry exists, is loaded and has layers
     if (sub >= mat.size() || !mat[sub]) return nullptr;
     const u32 materialKey = specifiedMaterial ? specifiedMaterial : mat[sub];

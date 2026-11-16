@@ -7,16 +7,16 @@
 namespace act {
 
 namespace {
-constexpr u32 kStartCrossing = 1;  // zd_CurSignal::kIn
-constexpr u32 kEndCrossing = 2;    // zd_CurSignal::kOut
+constexpr u32 kStartCrossing = 1;  // CurSignal::kIn
+constexpr u32 kEndCrossing = 2;    // CurSignal::kOut
 constexpr u32 kSoundSignal = 1;    // anim::Signal::type: 1 a sound
 }  // namespace
 
 void SignalSounds::dispatch(const CurSignals& signals, obj::GameObject& owner) {
-    // [I] (the signal's start is kept on the signal itself, zd_CurSignal::soundStarted: a signal
+    // [I] (the signal's start is kept on the signal itself, CurSignal::soundStarted: a signal
     // that stays crossed and is dispatched again, one that began and ended in the same step, doesn't
     // play twice, and the start goes with the signal when the render pass drops it)
-    signals.each([&](zd_CurSignal& current) {
+    signals.each([&](CurSignal& current) {
         const anim::Signal& signal = *current.signal;
         if (signal.type != kSoundSignal) return;
 
@@ -28,13 +28,13 @@ void SignalSounds::dispatch(const CurSignals& signals, obj::GameObject& owner) {
             auto* kit = dynamic_cast<snd::KitModifier*>(owner.modifier(snd::kComponentSoundKit, size_t(signal.id)));
             if (!kit || current.soundStarted) return;
             current.soundStarted = true;
-            snd::zd_SignalSoundPlay(kit->handle(), signal.soundBank, signal.soundId, &owner, signal.channel);
+            snd::signalSoundPlay(kit->handle(), signal.soundBank, signal.soundId, &owner, signal.channel);
         } else if (crossing & kEndCrossing) {
             // 0x84BDA0 -> 0x84BF30 -> 0x812880: every instance of that sound that follows the owner stops, whoever
             // started it (another signal of the same sound, the gamecode's SND_Play) and whether or not this signal's
             // start was seen: the exe's end has no guard (SA-029, OT-0197). Only the start keeps the [I] guard above
             auto* kit = dynamic_cast<snd::KitModifier*>(owner.modifier(snd::kComponentSoundKit, size_t(signal.id)));
-            if (kit) snd::zd_SignalSoundStop(kit->handle(), signal.soundBank, signal.soundId, &owner);
+            if (kit) snd::signalSoundStop(kit->handle(), signal.soundBank, signal.soundId, &owner);
             current.soundStarted = false;
         }
     });

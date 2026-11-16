@@ -40,7 +40,7 @@ void STR_MaterialSet(MAT* material) {
     system().selectMaterial(material, materialSources(world->library(), submaterials));
 }
 
-void zd_ScrRegister(scr::Registry& r) {
+void scrRegister(scr::Registry& r) {
     // STR_Display_W / STR_DisplayViewport_W (0x6759B0 / 0x675880 -> 0x517C30): text, vector and
     // option, the latter with a fourth viewport byte; both pass the option as 0x517C30's param_5
     // and only the latter supplies param_8

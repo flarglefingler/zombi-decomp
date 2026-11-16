@@ -2547,7 +2547,7 @@ int headlessMain(int argc, char** argv) {
                 int own = 0;
                 for (const auto& m : wo->modifiers())
                     if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->skinned())
-                        own = v->zd_SkinSkeleton() == ws ? 1 : v->zd_SkinSkeleton() ? 2 : own;
+                        own = v->skinSkeleton() == ws ? 1 : v->skinSkeleton() ? 2 : own;
                 std::string moved = "-";
                 if (ws) {
                     const std::vector<core::Mat4>& owners = ws->owners();
@@ -2979,7 +2979,7 @@ int headlessMain(int argc, char** argv) {
         std::string firstParts;
         if (s.first)
             if (const auto* table = dynamic_cast<const tbl::Modifier*>(obj::GameObject::from(s.first)->modifier(7, 0)))
-                table->zd_LinksVisit([&](u32 channel, u32 id, const obj::GameObject& o) {
+                table->linksVisit([&](u32 channel, u32 id, const obj::GameObject& o) {
                     auto* v = dynamic_cast<const k3d::VisualModifier*>(o.modifier(3, 0));
                     firstParts += core::format("%s%08X/%u=%s:%08X", firstParts.empty() ? "" : ",", channel, id,
                                                lib.nameOf(o.key()).c_str(), v ? v->item().instanceColor : 0u);
@@ -3040,7 +3040,7 @@ int headlessMain(int argc, char** argv) {
 
         u32 armsOn = 0, armsAll = 0, weaponOn = 0, weaponAll = 0;
         if (const auto* table = dynamic_cast<const tbl::Modifier*>(puppet->modifier(7, 0)))
-            table->zd_LinksVisit([&](u32, u32, const obj::GameObject& o) {
+            table->linksVisit([&](u32, u32, const obj::GameObject& o) {
                 // (the weapon's puppet hangs on the same table: counted apart)
                 if (!p.weaponPuppetObject || &o != obj::GameObject::from(p.weaponPuppetObject))
                     ranged(o, armsOn, armsAll);
@@ -3075,8 +3075,8 @@ int headlessMain(int argc, char** argv) {
             const k3d::VisualItem it = v ? v->item() : k3d::VisualItem{};
             std::printf(
                 "%6u %7.3f visual %s %s serial %u control %08X at %.3f,%.3f,%.3f owner %s sectors %s dynamic %u sh %u\n",
-                f, f * dt, label, objName(object).c_str(), o->zd_serial, o->control, p.x, p.y, p.z,
-                o->zd_tableLink && o->zd_tableLink->owner ? lib.nameOf(o->zd_tableLink->owner->key()).c_str() : "-",
+                f, f * dt, label, objName(object).c_str(), o->serial, o->control, p.x, p.y, p.z,
+                o->tableLink && o->tableLink->owner ? lib.nameOf(o->tableLink->owner->key()).c_str() : "-",
                 sectors.c_str(), it.dynamicState, it.shData && it.shData->hasHit ? 1u : 0u);
         };
 
@@ -4148,14 +4148,14 @@ int headlessMain(int argc, char** argv) {
                                 core::format(" %u:%u/%.4f/%d", g->generator()->id(i), g->generator()->on(i) ? 1u : 0u,
                                              states[i].rate, states[i].spawnedPerSecond);
                         std::printf("%6u %7.3f splashes gen %s registered %d%s\n", frame, frame * dt,
-                                    lib.nameOf(o->key()).c_str(), int(g->zd_Registered()), subs.c_str());
+                                    lib.nameOf(o->key()).c_str(), int(g->registered()), subs.c_str());
                     }
                 }
 
-                const k3d::zd_SpritePackManager& packs = player.objects().spritePacks();
+                const k3d::SpritePackManager& packs = player.objects().spritePacks();
                 std::printf("%6u %7.3f splashes packs %u live %u groups %zu clock %.3f views %zu\n", frame, frame * dt,
-                            packs.zd_PackCount(), packs.zd_LiveSpriteCount(), packs.groups().size(), packs.clock(),
-                            k3d::zd_GeneratorViews().size());
+                            packs.packCount(), packs.liveSpriteCount(), packs.groups().size(), packs.clock(),
+                            k3d::generatorViews().size());
             }
 
             if (!skinPlacementFilter.empty()) {
@@ -4297,7 +4297,7 @@ int headlessMain(int argc, char** argv) {
                                 gun.direction.y, gun.direction.z, gun.range, gun.angle, gun.allowedAngle);
                     for (const auto& modifier : object->modifiers()) {
                         const auto* visual = dynamic_cast<const k3d::VisualModifier*>(modifier.get());
-                        if (!visual || !visual->zd_ItemShown()) continue;
+                        if (!visual || !visual->itemShown()) continue;
                         const k3d::VisualItem item = visual->item();
                         const core::Mat4& matrix = item.skinned ? item.skinTransform : item.transform;
                         std::printf("%6u %7.3f mounted visual %08X skinned %d at %.3f,%.3f,%.3f\n", frame, frame * dt,

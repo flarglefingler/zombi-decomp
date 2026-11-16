@@ -14,8 +14,8 @@ std::unique_ptr<obj::Modifier> Modifier::copy() const {
 void Modifier::link(Instance* instance) {
     instance_ = instance;
     if (instance_) {
-        instance_->zd_followsObject = true;
-        instance_->zd_modifier = handle();
+        instance_->followsObject = true;
+        instance_->modifier = handle();
         obj::Modifier::appliedSet((instance_->cob.mdfFlags & 2) != 0);
         activeUpdate();
     }

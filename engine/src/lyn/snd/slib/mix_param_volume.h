@@ -3,7 +3,7 @@
 #include "k3d/curve.h"
 #include "snd/slib/smx.h"
 
-// The volume a scene-mix snapshot takes from a curve of a game value (tag 19, SceneMix::zd_ParamVolume).
+// The volume a scene-mix snapshot takes from a curve of a game value (tag 19, SceneMix::ParamVolume).
 // A snapshot instance that has the object (0x5DB9C0's +0x168, made at its start by 0x5DC280 -> 0x5EF9F0)
 // steps it every update before it takes its weight (0x5DBF40 -> 0x5EF6D0): the source (the time, an
 // instance parameter or a global parameter, 0x5EF840) is smoothed, the curve is read at it (0x5EF8B0) and
@@ -28,7 +28,7 @@ struct ParamVolumeSources {
 ParamVolumeState startParamVolume(const k3d::Curve* curve);  // 0x5EF9F0
 
 // 0x5EF6D0: one update by `dt` (SLib's frame time); returns the millibels to add to the instance's volume.
-Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::zd_ParamVolume& config, const k3d::Curve* curve,
+Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::ParamVolume& config, const k3d::Curve* curve,
                          const ParamVolumeSources& sources, f32 dt);
 
 }  // namespace snd

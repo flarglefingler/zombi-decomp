@@ -25,7 +25,7 @@ void SKL_GlobalGet(MDF* m, i64 joint, core::Mat4* out) {
 void SKL_OwnerSet(MDF* m, i64 joint, const core::Mat4* matrix) {
     if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) {
         s->boneSet(u32(joint), *matrix);
-        s->zd_PosedSet();
+        s->posedSet();
     }
 }
 
@@ -38,7 +38,7 @@ void SKL_GlobalRotationSet(MDF* m, i64 joint, const core::Mat4* matrix) {
     // 0x715EA0 (skl::Modifier::globalRotationSet)
     if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) {
         s->globalRotationSet(u32(joint), *matrix);
-        s->zd_PosedSet();
+        s->posedSet();
     }
 }
 
@@ -61,7 +61,7 @@ void SKL_GlobalTranslationSet(MDF* m, i64 joint, const core::Vec3* t) {
     core::nanTraceCheck("SKL_GlobalTranslationSet", &t->x, 3);
     if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) {
         s->globalTranslationSet(u32(joint), *t);
-        s->zd_PosedSet();
+        s->posedSet();
     }
 }
 
@@ -76,7 +76,7 @@ void SKL_OwnerTranslationSet(MDF* m, i64 joint, const core::Vec3* t) {
     core::nanTraceCheck("SKL_OwnerTranslationSet", &t->x, 3);
     if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) {
         s->boneTranslationSet(u32(joint), *t);
-        s->zd_PosedSet();
+        s->posedSet();
     }
 }
 
@@ -88,7 +88,7 @@ void SKL_LocalGet(MDF* m, i64 joint, core::Mat4* out) {
 void SKL_LocalSet(MDF* m, i64 joint, const core::Mat4* matrix) {
     if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) {
         s->localSet(u32(joint), *matrix);
-        s->zd_PosedSet();
+        s->posedSet();
     }
 }
 
@@ -125,7 +125,7 @@ i64 SKL_RankByChannelGet(MDF* m, i64 joint) {
 void SKL_GlobalSet(MDF* m, i64 joint, const core::Mat4* matrix) {
     if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) {
         s->globalSet(u32(joint), *matrix);
-        s->zd_PosedSet();
+        s->posedSet();
     }
 }
 
@@ -158,7 +158,7 @@ void SKL_LocalRotationSet(MDF* m, i64 joint, const core::Mat4* matrix) {
     }
 
     s->localSet(u32(joint), local);
-    s->zd_PosedSet();
+    s->posedSet();
 }
 
 void SKL_LocalBankingGet(MDF* m, i64 joint, core::Vec3* out) {

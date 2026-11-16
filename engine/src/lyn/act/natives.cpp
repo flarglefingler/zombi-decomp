@@ -324,7 +324,7 @@ f32 ACT_ActionDurationGet(MDF* kit, i64 action, i64 item) {
 // reads the index-th signal without a check; here a list or index that isn't there gives 0. ---
 
 namespace {
-const zd_CurSignal* curSignalOf(MDF* kit, i64 list, i64 index) {
+const CurSignal* curSignalOf(MDF* kit, i64 list, i64 index) {
     const Modifier* k = kitOf(kit);
     const auto* v = k ? k->signals().list(u32(list)) : nullptr;
     return v && u64(index) < v->size() ? (*v)[size_t(index)].get() : nullptr;
@@ -341,67 +341,67 @@ i64 ACT_CurNumSignalsGet(MDF* kit, i64 list) {
 i64 ACT_CurSignalIdIdGet(MDF* kit, i64 list, i64 index) {
     // 0x7F9880 (the same native as ACT_CurSignalSoundModifierRankGet): the data's first word, a
     // type-0 signal's id
-    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    const CurSignal* s = curSignalOf(kit, list, index);
     return s ? i64(s->signal->id) : 0;
 }
 
 i64 ACT_CurSignalTypeGet(MDF* kit, i64 list, i64 index) {
     // 0x7F9CD0: +0xC
-    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    const CurSignal* s = curSignalOf(kit, list, index);
     return s ? i64(i32(s->signal->type)) : 0;
 }
 
 f32 ACT_CurSignalWeightGet(MDF* kit, i64 list, i64 index) {
     // 0x7F9ED0: +0x20
-    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    const CurSignal* s = curSignalOf(kit, list, index);
     return s ? s->weight : 0.0f;
 }
 
 f32 ACT_CurSignalLengthGet(MDF* kit, i64 list, i64 index) {
     // 0x7F8D30: the copied signal's +4, its m_length
-    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    const CurSignal* s = curSignalOf(kit, list, index);
     return s ? s->signal->length : 0.0f;
 }
 
 i64 ACT_CurSignalFlagsGet(MDF* kit, i64 list, i64 index) {
     // 0x7F88F0: +0x18 (1 in, 2 out, 4 cut)
-    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    const CurSignal* s = curSignalOf(kit, list, index);
     return s ? i64(s->flags) : 0;
 }
 
 i64 ACT_CurSignalInvokingActionGet(MDF* kit, i64 list, i64 index) {
     // 0x7F8B20: the u16 at +0x24
-    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    const CurSignal* s = curSignalOf(kit, list, index);
     return s ? i64(s->invokingAction) : 0;
 }
 
 i64 ACT_CurSignalSoundIdGet(MDF* kit, i64 list, i64 index) {
     // 0x7F93F0: the sound data's +0xC, m_soundId
-    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    const CurSignal* s = curSignalOf(kit, list, index);
     return s ? i64(s->signal->soundId) : 0;
 }
 
 i64 ACT_CurSignalSoundIsStopOnOut(MDF* kit, i64 list, i64 index) {
     // 0x7F9630: m_flags (+8) & 2 (0xCB0534)
-    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    const CurSignal* s = curSignalOf(kit, list, index);
     return s && (s->signal->flags & 2) ? 1 : 0;
 }
 
 i64 ACT_CurSignalSoundModifierRankGet(MDF* kit, i64 list, i64 index) {
     // 0x7F9880: the sound data's +4, m_mdfRank (a type-0 signal's id sits there too)
-    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    const CurSignal* s = curSignalOf(kit, list, index);
     return s ? i64(s->signal->id) : 0;
 }
 
 i64 ACT_CurSignalSoundChannelGet(MDF* kit, i64 list, i64 index) {
     // Table slot 2705, called by SoundAction at DLL 0x1024D9EA.
-    const zd_CurSignal* signal = curSignalOf(kit, list, index);
+    const CurSignal* signal = curSignalOf(kit, list, index);
     return signal ? i64(signal->signal->channel) : 0;
 }
 
 i64 ACT_CurSignalSoundBankGet(MDF* kit, i64 list, i64 index) {
     // 0x7F8F70: the sound data's +8, m_soundBank
-    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    const CurSignal* s = curSignalOf(kit, list, index);
     return s ? i64(s->signal->soundBank) : 0;
 }
 

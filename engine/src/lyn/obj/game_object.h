@@ -54,7 +54,7 @@ public:
     // 0x710F00 -> 0x62F880: the matrix, and the change noted for the flush (0x62F3F0: pending
     // flag 2), which hands it to the modifiers before the frame renders (wor::Objects::flush).
     void matrixSetM44(const core::Mat4* m) override;
-    void zd_HierarchyMatrixSet(const core::Mat4& world);
+    void hierarchyMatrixSet(const core::Mat4& world);
     bool controlRenderGet() const override { return (control & kControlRender) != 0; }  // 0x710B90
     void controlRenderSet(bool render) override;
     OBJ* duplicate(bool flag) override;
@@ -63,7 +63,7 @@ public:
     bool controlAppliedGet() const override { return (control & kControlApplied) != 0; }  // 0x710B60
     void reinit() override;
     u32 saveKeyGet() const override { return key_; }
-    u32 debugSerialGet() const override { return zd_serial; }
+    u32 debugSerialGet() const override { return serial; }
 
     u32 key() const { return key_; }  // the .obj it was loaded from (its model's, for a copy)
     bool inWorld() const { return inWorld_; }
@@ -72,17 +72,17 @@ public:
     core::Mat4 matrix;  // the world matrix (the transform block at +0x74)
 
     // The block's scale (its flag +0x8C bit 1, the scale matrix in its drawn +0x00 times the
-    // rotation rows at +0x40), which OBJ_ScaleSet gives (zd_ScaleSet): `matrix`'s axes are the
-    // rotation's times this while `scaled`. The rotation setters keep it (zd_RotationSet), the
+    // rotation rows at +0x40), which OBJ_ScaleSet gives (scaleSet): `matrix`'s axes are the
+    // rotation's times this while `scaled`. The rotation setters keep it (rotationSet), the
     // axis getters leave it out.
     core::Mat4 scale = core::Mat4::identity();
     bool scaled = false;
 
     // 0x62FA40: the rotation's three axes set, times the scale (the position kept)
-    void zd_RotationSet(const core::Vec3 (&axes)[3]);
+    void rotationSet(const core::Vec3 (&axes)[3]);
 
     // 0x6D2AC0: OBJ_ScaleSet's scale
-    void zd_ScaleSet(core::Vec3 s);
+    void scaleSet(core::Vec3 s);
 
     // The rotation's axis c (0 X, 1 the sight, 2 the banking), without the scale
     core::Vec3 axis(int c) const;
@@ -111,20 +111,20 @@ public:
     // is the object's too, without a flag 4 (the next placement, a matrix change or a flush, then uses it); with
     // two or more it makes a box of its own (0xB6ECF0), which later changes of the components leave as it is.
     // volumeShared_ is that one component (null otherwise).
-    void zd_ModifierVolumeChanged(const Modifier& m);
+    void modifierVolumeChanged(const Modifier& m);
 
     // [I] A level object the world runs (wor::Objects::loadLevel): its visuals and lights are the
     // scene's draws and lights, which follow it (k3d::ObjectPlacement), not run-time items.
-    bool zd_level = false;
+    bool level = false;
 
     // [I] The level world it was taken in from (k3d::SceneAiObject::worldKey), which an area change's
     // unload drops it with (wor::Objects::worldsDrop; the exe's objects belong to their world's lists)
-    u32 zd_worldKey = 0;
-    bool zd_unloaded = false;  // destroyed with its world (its scene draws went with the scene)
+    u32 worldKey = 0;
+    bool unloaded = false;  // destroyed with its world (its scene draws went with the scene)
 
     // Added by the level's load and waiting for its turn of the init walk (wor::Objects::levelInitStep;
     // the exe's object flag 0x10 until 0x601E90 inits it); not applied until then [I]
-    bool zd_initPending = false;
+    bool initPending = false;
 
     // Its reset (0x632250 -> model vt+0x10) made by the level's init walk, its init (model vt+0x14, `0x6E9680`, which
     // reads the save's records) not yet: wor::Objects::levelInitFinish ends it. The exe's commit slices its objects'
@@ -134,14 +134,14 @@ public:
     // a door applied before its init updated with its locks as the reset left them, saved that default state over
     // its record in its first update, and read the default back at its init (docs/gpe/doors.md 11.8). Not applied
     // until the load's init ends [I].
-    bool zd_initFinishPending = false;
+    bool initFinishPending = false;
 
     // [I] The world's order of the objects it took in (wor::Objects::add, from 1), and the one being
     // applied in the object pass when this one came in (0 none: the universe, the worlds' modifiers,
     // the callbacks, a load), which an area change's unload follows to the copies a dropped object
     // made (wor::Objects::worldsDrop; docs/deviations.md T80)
-    u32 zd_serial = 0;
-    u32 zd_maker = 0;
+    u32 serial = 0;
+    u32 maker = 0;
     u32 customBitsInit = 0;  // +0x1C: mu32_CustomBitsInit, the file's
     u32 customBits = 0;  // +0x20: the custom bits (OBJ_CustomBitsGet), +0x1C's at each init and reinit (0x632250)
     u16 listFlagInit = 0;  // .obj +0x50: the initial membership in the world's object lists
@@ -169,7 +169,7 @@ public:
 
     // [I, T130] Host marker: switched off by OBJ_DestroyRequest without being destroyed (not a
     // copy), so the world's reinit gives it its file's apply and render again (0x632250)
-    bool zd_destroyRequestedOff = false;
+    bool destroyRequestedOff = false;
     static constexpr u32 kFlagLights = 0x1000, kFlagVisuals = 0x800;
 
     // +0x18 & 0x200: a table's shape object (0x6A0760 sets 0x300): it isn't placed in the world's
@@ -187,13 +187,13 @@ public:
     // follows 0x8) and the rendered bit (0x632D10: 0x40 follows 0x20), each handing the change on as
     // controlApplySet / controlRenderSet do. (Bit 0x10000's 0x627F00 and bit 0x1000's
     // 0x63DB30(0x101) aren't mirrored: nothing sets them here.)
-    void zd_ControlSet(u32 set, u32 clear);
-    void zd_AppliedUpdate();  // 0x632BA0: requested activity filtered through containing groups
+    void controlSet(u32 set, u32 clear);
+    void appliedUpdate();  // 0x632BA0: requested activity filtered through containing groups
 
     // OBJ_MdfMergeById (0x631C70): a copy of `from`'s modifier of that class and ID (0x633930) put
     // among this object's by class order (0x631E40: before the first component whose class sort
     // key, the class descriptor's +0x18, is greater). [I] The sort keys aren't traced: appended.
-    void zd_MdfMerge(OBJ* from, i32 type, i32 id);
+    void mdfMerge(OBJ* from, i32 type, i32 id);
 
     // OBJ_ObjRefGet (0x6541B0): the object's reference (+0x5C, made once by 0x606980), which the
     // world keeps after the object is destroyed (wor::Objects::destroy nulls it)
@@ -204,12 +204,12 @@ public:
 
     // A table's shape object (tbl/modifier.h, 0x6A0760 sets +0x18 | 0x300): its table applies it
     // (0x69E710), not the object pass. [I] What 0x300 does in the exe isn't traced.
-    bool zd_appliedByOwner = false;
+    bool appliedByOwner = false;
 
     // ... and isn't placed in the sectors (+0x18 & 0x200, 0x63E1E0): it keeps those its copy took
     // from its owner (0x63D960). (An object TBL_LinkCreate linked isn't one: it's placed by itself,
     // tbl/modifier.h.)
-    bool zd_ownerSectors = false;
+    bool ownerSectors = false;
 
     // Linked by a table (+0x18 & 0x100 and +0x58: a table's shape object, 0x6A0760, or an object
     // TBL_LinkCreate linked, 0x6A0580): +0x58 holds {the table's owner, the table's skeleton
@@ -222,7 +222,7 @@ public:
         Modifier* table = nullptr;  // +0x58[2]: the table, whose link the object's deletion undoes
     };
 
-    std::optional<TableLink> zd_tableLink;
+    std::optional<TableLink> tableLink;
 
     // Destroyed (0x632A60: +0x18 | 2), waiting for the world to drop it (wor::Objects::destroy).
     bool destroyed = false;
@@ -242,11 +242,11 @@ public:
     std::vector<GameObject*> children;
 
     // 0x62F1D0: out of its father's children, into the new one's (null: none)
-    void zd_FatherSet(GameObject* f);
+    void fatherSet(GameObject* f);
 
     // Out of its hierarchy before it's deleted: out of its father's children, its children
     // without a father
-    void zd_HierarchyLeave();
+    void hierarchyLeave();
 
     // 0x63DB30: with change flag 1, its lights and visuals bits from the render state; then every
     // modifier gets the flags (vt+0x40).
@@ -266,7 +266,7 @@ public:
     // register again, a table hands the change on to its shape objects). [I] The hierarchy
     // fathers' part (+0x60: the father rendered) and 0x630B40's list cleanup when hidden
     // (0x606DA0(3)) aren't mirrored.
-    void zd_RenderedUpdate();
+    void renderedUpdate();
 
     // Change flags waiting for the flush (+0x6C, 0x62F3F0 / 0x610AE0); the world queues the object.
     u32 pendingChanges = 0;
@@ -309,7 +309,7 @@ private:
     u32 key_ = 0;
     bool inWorld_ = false;
     std::vector<std::unique_ptr<Modifier>> modifiers_;
-    const Modifier* volumeShared_ = nullptr;  // see zd_ModifierVolumeChanged
+    const Modifier* volumeShared_ = nullptr;  // see modifierVolumeChanged
 };
 
 }  // namespace obj

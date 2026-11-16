@@ -2375,11 +2375,11 @@ int main(int argc, char** argv) {
         const std::string st = world.status();
         if ((b + 1) % 15 == 0) {
             if (probeReverb) {
-                const auto& p = system.zd_ReverbPreset();
+                const auto& p = system.reverbPreset();
                 std::printf("  reverb: active %d wet %d reflection %u late %u decay %.4f\n", p.defined, p.wetLevel(),
                             p.reflectionsDelay(), p.words[2] & 255, p.decayTime());
                 for (u32 bus : {2u, 16u, 30u, 35u}) {
-                    const auto send = system.zd_ReverbSend(bus);
+                    const auto send = system.reverbSend(bus);
                     std::printf("  reverb bus %u: present %d flags %X level %d\n", bus, send.present, send.flags,
                                 send.level);
                 }

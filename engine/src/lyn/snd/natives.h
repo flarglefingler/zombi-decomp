@@ -31,11 +31,11 @@ void SND_Stop(MDF* kit, i64 item, OBJ* owner, i64 flags);    // 0x812470 -> 0x81
 // bank `bank` (not only 0), the item played with the kit as the switch owner and its instance following
 // the owner with `channel`, the instance (0 for none); and the stop of that sound's instances following
 // the owner
-i64 zd_SignalSoundPlay(MDF* kit, u32 bank, i64 item, OBJ* owner, u32 channel);
-void zd_SignalSoundStop(MDF* kit, u32 bank, i64 item, OBJ* owner);
+i64 signalSoundPlay(MDF* kit, u32 bank, i64 item, OBJ* owner, u32 channel);
+void signalSoundStop(MDF* kit, u32 bank, i64 item, OBJ* owner);
 
 // SND_Play/SND_Stop stack wrappers (0x811C80/0x8121C0), which component 22 registers
 // for scripts (0x80CDC0: 0x00010016/0x00020016)
-void zd_ScrRegister(scr::Registry& registry);
+void scrRegister(scr::Registry& registry);
 
 }  // namespace snd

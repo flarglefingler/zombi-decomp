@@ -147,12 +147,12 @@ public:
     // How many frames the start ran
     u32 startFrames() const { return startFrames_; }
     void setPadRumbleOutput(std::function<void(i32, u16, u16, u32)> output) {
-        pads_.zd_RumbleOutputSet(std::move(output));
+        pads_.rumbleOutputSet(std::move(output));
     }
 
     // The gamecode put the cursor at the window's centre (the player controller's 0x10004500, while
     // the keyboard input's +0x428 holds the mouse) since the last call
-    bool cursorCentredTake() { return pads_.zd_CursorCentredTake(); }
+    bool cursorCentredTake() { return pads_.cursorCentredTake(); }
 
     // The local time's second the gamecode reads (abi/tools.h): fixed (the default: 0, so a run is
     // reproducible) or -1 for the clock's. Before startSession.
@@ -281,7 +281,7 @@ public:
 
     // The world's GPU sprite packs (the shape sprite generators' splashes), for the renderer
     // (render::Renderer::setSpritePacks), which drops a drawn pack's expired sprites
-    k3d::zd_SpritePackManager* spritePacks() { return &objects_.spritePacks(); }
+    k3d::SpritePackManager* spritePacks() { return &objects_.spritePacks(); }
     const std::vector<eve::EventVideoFrame>& eventVideoFrames() const;
 
     // Inspection: EVE_PlayAll (0x772760) on a placed event object's class-13
@@ -655,7 +655,7 @@ public:
     }
 
     bool quitRequested() const { return displays_.quitRequested(); }
-    void displayModesSet(std::vector<std::pair<u32, u32>> modes) { displays_.zd_ModesSet(std::move(modes)); }
+    void displayModesSet(std::vector<std::pair<u32, u32>> modes) { displays_.modesSet(std::move(modes)); }
     bool displayPresentationTake(u32& w, u32& h, bool& fullscreen, bool& vsync) {
         return displays_.presentationTake(w, h, fullscreen, vsync);
     }

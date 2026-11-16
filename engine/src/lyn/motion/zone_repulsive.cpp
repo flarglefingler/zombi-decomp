@@ -68,7 +68,7 @@ void PhysicsBody::updateRepulsiveZone() {
         if (other.isStatic() || other.keyframed()) continue;
         const obj::GameObject* object = objectOf(other);
         if (object == self) continue;
-        const obj::GameObject* linkOwner = object && object->zd_tableLink ? object->zd_tableLink->owner : nullptr;
+        const obj::GameObject* linkOwner = object && object->tableLink ? object->tableLink->owner : nullptr;
         if (linkOwner == self) continue;
 
         // Its box (vt+0x1C) and centre, its velocity (vt+0x24; its length, 0x478EA0, unused)

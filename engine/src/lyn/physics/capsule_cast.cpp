@@ -13,7 +13,7 @@ f32 lengthOf(core::Vec3 v) { return std::sqrt(core::dot(v, v)); }
 
 }  // namespace
 
-f32 zd_SegmentSegment(core::Vec3 p0, core::Vec3 p1, core::Vec3 q0, core::Vec3 q1, core::Vec3& cp, core::Vec3& cq) {
+f32 segmentSegment(core::Vec3 p0, core::Vec3 p1, core::Vec3 q0, core::Vec3 q1, core::Vec3& cp, core::Vec3& cq) {
     const core::Vec3 d1 = p1 - p0, d2 = q1 - q0, r = p0 - q0;
     const f32 a = core::dot(d1, d1), e = core::dot(d2, d2), f = core::dot(d2, r);
     f32 s = 0.0f, t = 0.0f;
@@ -49,13 +49,12 @@ f32 zd_SegmentSegment(core::Vec3 p0, core::Vec3 p1, core::Vec3 q0, core::Vec3 q1
     return lengthOf(cp - cq);
 }
 
-bool zd_RaySegment(core::Vec3 origin, core::Vec3 delta, core::Vec3 q0, core::Vec3 q1, f32 reach,
-                   zd_CapsuleContact& out) {
+bool raySegment(core::Vec3 origin, core::Vec3 delta, core::Vec3 q0, core::Vec3 q1, f32 reach, CapsuleContact& out) {
     auto contact = [&](f32 t) {
         out.time = t;
         out.onCapsule = origin + delta * t;
         core::Vec3 cp;
-        zd_SegmentSegment(out.onCapsule, out.onCapsule, q0, q1, cp, out.onTarget);
+        segmentSegment(out.onCapsule, out.onCapsule, q0, q1, cp, out.onTarget);
 
         return true;
     };
@@ -63,7 +62,7 @@ bool zd_RaySegment(core::Vec3 origin, core::Vec3 delta, core::Vec3 q0, core::Vec
     // A ray that starts inside the shape doesn't hit it (the library's rays against a sphere, box
     // or hull, docs/formats/motion_library.md 9.3; [I] its ray–capsule isn't decoded: the same)
     core::Vec3 cp, cq;
-    if (zd_SegmentSegment(origin, origin, q0, q1, cp, cq) < reach) return false;
+    if (segmentSegment(origin, origin, q0, q1, cp, cq) < reach) return false;
     const f32 r2 = reach * reach, nn = core::dot(delta, delta);
     if (nn <= 0.0f) return false;
     f32 best = 2.0f;

@@ -13,7 +13,7 @@
 // wrapper (the ...FFFF words: OBJ_*, MDF_*, WOR_*); the visual component's interface 3 (VIS_*,
 // MATANIM_*, 0x7D7630), the particles' interface 10 (PAR_*, 0x7EEA90) and the sound kits'
 // component 22 (SND_Play, 0x80CDC0). Here each module registers its own in its natives file
-// (zd_ScrRegister), and natives() is the engine's table.
+// (scrRegister), and natives() is the engine's table.
 namespace scr {
 
 class Evaluator;

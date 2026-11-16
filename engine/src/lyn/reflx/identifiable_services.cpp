@@ -168,7 +168,7 @@ Node IdentifiableServices::writeClass(const Node& value, u32 classHash, u32 kind
 }
 
 std::vector<u8> IdentifiableServices::write(const Node& value, u32 classHash, u32 kind, u8 mask) const {
-    return zd_StreamWrite(writeClass(value, classHash, kind, mask));
+    return streamWrite(writeClass(value, classHash, kind, mask));
 }
 
 void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) const {
@@ -231,7 +231,7 @@ void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) 
 }
 
 void IdentifiableServices::read(const std::vector<u8>& stream, Node& value, u8 mask) const {
-    const Node source = zd_StreamRead(stream);
+    const Node source = streamRead(stream);
     if (!value.hash) value = construct(source.hash);
     readClass(source, value, mask);
 }

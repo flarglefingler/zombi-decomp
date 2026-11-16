@@ -33,7 +33,7 @@ Affine stageFit(const Rect& stage, u32 width, u32 height);
 // other 512 x 512. The game's ratio is 3 (the gamecode sets it, 0x102E09A0), so FIRe lays its stage out
 // on 800 x 450 display pixels whatever the window; 0x4C0800 then stretches that display over the view's
 // rectangle (host/render/metal/fire.mm).
-void zd_FireDisplaySize(u32 ratio, u32 viewportWidth, u32 viewportHeight, u32 targetWidth, u32 targetHeight, u32& width,
-                        u32& height);
+void fireDisplaySize(u32 ratio, u32 viewportWidth, u32 viewportHeight, u32 targetWidth, u32 targetHeight, u32& width,
+                     u32& height);
 
 }  // namespace fire

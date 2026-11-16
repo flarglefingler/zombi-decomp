@@ -11,7 +11,7 @@ i32 soundPlay(const SLibSound* sound, u32 surface, OBJ* object, Modifier& modifi
     Physics* physics = Physics::instance();
     snd::SlibAi* slib = physics ? physics->sound : nullptr;
     if (!slib || !sound) return 0;
-    const i32 variable = slib->zd_SwitchVariableGet(sound);  // vt+0x38
+    const i32 variable = slib->switchVariableGet(sound);  // vt+0x38
     if (variable != -1) slib->switchSet(modifier.handle(), variable, i32(surface));  // vt+0x4C
 
     // 0x72C2F0's flags: bits 1 and 2 set, 4 to 0x40 clear (0xC33040 maps them to SLib's 0x20, the kits' player's)

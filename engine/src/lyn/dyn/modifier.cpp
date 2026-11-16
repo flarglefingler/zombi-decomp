@@ -34,7 +34,7 @@ public:
     void groundOn(const cob::Instance& cob, bool parents) override {
         if (!parents) {
             // 0x62F1D0(0): out of its father's children, where it is
-            if (owner_.father) owner_.zd_FatherSet(nullptr);
+            if (owner_.father) owner_.fatherSet(nullptr);
             return;
         }
 
@@ -43,7 +43,7 @@ public:
 
         // 0x62ED80 / 0x62F1D0: the COB's object becomes the father and the owner keeps its place:
         // its local is its matrix in the father's space (0x62EC80)
-        owner_.zd_FatherSet(father);
+        owner_.fatherSet(father);
         owner_.hierarchyLocal = mth::mul(owner_.matrix, mth::invertAffine(father->matrix));
     }
 
@@ -51,7 +51,7 @@ private:
     // The COB modifier's object: a COB the engine's world runs (a lift, a door) has its instance
     // linked to its modifier; a level COB that no object runs has none to parent to [I]
     static obj::GameObject* objectOf(const cob::Instance& cob) {
-        obj::Modifier* m = obj::Modifier::from(reinterpret_cast<MDF*>(cob.zd_modifier));
+        obj::Modifier* m = obj::Modifier::from(reinterpret_cast<MDF*>(cob.modifier));
         return m ? m->owner() : nullptr;
     }
 

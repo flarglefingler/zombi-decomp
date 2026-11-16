@@ -82,7 +82,7 @@ public:
         stopTrack_ = std::move(stop);
     }
 
-    // 0x770770's walk of the tracks, with DAT_00DAD3B8 set while it runs (zd_eventCueScale)
+    // 0x770770's walk of the tracks, with DAT_00DAD3B8 set while it runs (eventCueScale)
     void advance(f32 dt);
 
     // The frame time of the advance in progress (DAT_00D93A64, which the sound track's apply tests: eve/tracks/sound.h)

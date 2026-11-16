@@ -105,7 +105,7 @@ void VisualModifier::stateChange(u32 changes) {
         // vt+0x20 (0x4D1D50): the visual's own volume (+0x10) back (0x4D0760); then, for an object
         // a table links (+0x18 & 0x100), 0x63EDD0
         if (vi_->visualKey) volume_ = storedVolume_, volumeBone_ = 0;
-        if (o->zd_tableLink) boneVolume();
+        if (o->tableLink) boneVolume();
     }
 
     if (changes & 2) matrix_ = o->matrix;  // 0x4C2B90: the object's transform block
@@ -155,7 +155,7 @@ void VisualModifier::boneVolume() {
         }
     };
     if (firstApplied(*o, skl::kComponent)) return;  // it has a skeleton of its own
-    const obj::GameObject* linker = o->zd_tableLink->owner;  // +0x58[0]
+    const obj::GameObject* linker = o->tableLink->owner;  // +0x58[0]
     if (!linker) return;
     const obj::Modifier* table = firstApplied(*linker, 7);  // the TBL modifier's class
     if (!table) return;
@@ -195,13 +195,13 @@ void VisualModifier::boneVolume() {
     volumeBone_ = bone;
 }
 
-bool VisualModifier::zd_ItemShown() const {
+bool VisualModifier::itemShown() const {
     if (!sceneDrawn_) return registered_;
     const obj::GameObject* o = owner();
-    return zd_DrawnAsItem() && rendered() && o && (o->control & obj::GameObject::kControlRender);
+    return drawnAsItem() && rendered() && o && (o->control & obj::GameObject::kControlRender);
 }
 
-void VisualModifier::zd_SceneDrawnSet() {
+void VisualModifier::sceneDrawnSet() {
     sceneDrawn_ = true;
     renderedSet((vi_->modifierFlags & 4) != 0);  // 0x63EBC0: the header's bit 2 (scene.cpp's rule)
 }
@@ -225,7 +225,7 @@ void VisualModifier::skinPlace(const core::Mat4& world, core::Vec3 position, skl
     binding_->skeleton = &skeleton;
 }
 
-bool VisualModifier::zd_BindingBone(i32 rank, core::Mat4& bone, core::Mat4& matrix) const {
+bool VisualModifier::bindingBone(i32 rank, core::Mat4& bone, core::Mat4& matrix) const {
     if (!binding_ || !binding_->skeleton) return false;
     const std::vector<core::Mat4>& owners = binding_->skeleton->renderOwners();
     bone = rank >= 0 && size_t(rank) < owners.size() ? owners[size_t(rank)] : core::Mat4::identity();

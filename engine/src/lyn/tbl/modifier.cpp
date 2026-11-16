@@ -128,9 +128,9 @@ obj::GameObject* Modifier::objectCopy(obj::GameObject& model) {
     obj::GameObject* owner = this->owner();
     obj::GameObject* copy = model.duplicate();
     if (!copy) return nullptr;
-    copy->zd_appliedByOwner = true;
-    copy->zd_ownerSectors = true;
-    copy->zd_tableLink = obj::GameObject::TableLink{owner, skeleton_, this};  // +0x18 | 0x100, +0x58
+    copy->appliedByOwner = true;
+    copy->ownerSectors = true;
+    copy->tableLink = obj::GameObject::TableLink{owner, skeleton_, this};  // +0x18 | 0x100, +0x58
     copy->flags |= obj::GameObject::kFlagTableShape;                     // +0x18 | 0x200
     copy->dynamicState = owner->dynamicState;
     copy->sectors = owner->sectors;
@@ -138,8 +138,8 @@ obj::GameObject* Modifier::objectCopy(obj::GameObject& model) {
 
     // The second initialisation (0x632250, the link made) recomputes its effective apply
     // and render bits (0x632BA0, 0x632D10), following the table owner.
-    copy->zd_AppliedUpdate();
-    copy->zd_RenderedUpdate();
+    copy->appliedUpdate();
+    copy->renderedUpdate();
 
     return copy;
 }
@@ -225,7 +225,7 @@ void Modifier::stateChange(u32 flags) {
 
 u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
     // 0x6A0580: +0x18 | 0x100 and +0x58 first
-    o.zd_tableLink = obj::GameObject::TableLink{owner(), skeleton_, this};
+    o.tableLink = obj::GameObject::TableLink{owner(), skeleton_, this};
     u32 type = 1;
     if (!o.modifier(skl::kComponent, 0) && skeleton_) {
         for (const auto& m : o.modifiers())
@@ -261,7 +261,7 @@ void Modifier::linkDestroy(u32 serial) {
     // 0x6A09F0
     for (size_t i = 0; i < links_.size(); i++)
         if (links_[i].serial == serial) {
-            links_[i].object->zd_tableLink.reset();  // +0x58 freed, +0x18 & ~0x100
+            links_[i].object->tableLink.reset();  // +0x58 freed, +0x18 & ~0x100
             links_.erase(links_.begin() + i64(i));
             return;
         }
@@ -292,24 +292,24 @@ void Modifier::viewportVisibilitySet(u32 value, u32 mask) {
 void Modifier::applyChanged(bool, bool) {
     // vt+0x9C (0x69E880): shape links only; free links retain their own apply control.
     for (const Link& l : links_)
-        if (!(l.type & 1)) l.object->zd_AppliedUpdate();
+        if (!(l.type & 1)) l.object->appliedUpdate();
 }
 
 void Modifier::renderChanged(bool) {
     // vt+0xA0 (0x69E920): vt+0x40(1), then each shape link's object's rendered bit again (0x632D10)
     stateChange(1);
     for (const Link& l : links_)
-        if (!(l.type & 1)) l.object->zd_RenderedUpdate();
+        if (!(l.type & 1)) l.object->renderedUpdate();
 }
 
-void Modifier::zd_Teardown() {
+void Modifier::teardown() {
     // 0x6A0AA0
     for (const Link& l : links_) {
         if (!l.object) continue;
         if (!(l.type & 1)) {
             l.object->world().destroy(*l.object);
-        } else if (l.object->zd_tableLink && l.object->zd_tableLink->table == this) {
-            l.object->zd_tableLink.reset();
+        } else if (l.object->tableLink && l.object->tableLink->table == this) {
+            l.object->tableLink.reset();
         }
     }
 

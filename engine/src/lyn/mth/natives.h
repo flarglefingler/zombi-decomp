@@ -8,6 +8,6 @@ class Registry;
 // channel getters with them): their stack wrappers over the MTH functions
 namespace mth {
 
-void zd_ScrRegister(scr::Registry& registry);
+void scrRegister(scr::Registry& registry);
 
 }  // namespace mth

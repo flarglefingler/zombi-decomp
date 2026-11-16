@@ -92,15 +92,15 @@ void ortho(f32 l, f32 r, f32 b, f32 t, f32 n, f32 f, f32* out) {
 // answering true; for a negative rank the render instance's matrix (+0x20) in `matrix`, false
 bool followed(const VisualModifier& ri, i32 rank, M16 bone, M16 matrix) {
     if (rank < 0) {
-        copy16(ri.zd_Matrix().m, matrix);
+        copy16(ri.matrix().m, matrix);
         return false;
     }
 
     core::Mat4 b, m;
-    if (!ri.zd_BindingBone(rank, b, m)) {
+    if (!ri.bindingBone(rank, b, m)) {
         // [I] A render instance without a skin binding: the exe reads through its null +0xB0; here the
         // render instance's matrix stands in (docs/deviations.md T58 (1))
-        copy16(ri.zd_Matrix().m, matrix);
+        copy16(ri.matrix().m, matrix);
         return false;
     }
 

@@ -134,7 +134,7 @@ void SlibAi::listenerObjectSet(u32 listener, OBJ* object) {
     listeners_[listener].positionFixed = false;
 }
 
-i32 SlibAi::zd_SwitchVariableGet(const SLibSound* sound) const {
+i32 SlibAi::switchVariableGet(const SLibSound* sound) const {
     // vt+0x38 (0xC32400): a multi-player's (SLib type 7) switch variable (0x5EB9D0), else −1
     const auto* item = reinterpret_cast<const Bank::Item*>(sound);
     if (!system_ || !item || item->type != 7) return -1;

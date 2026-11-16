@@ -51,8 +51,8 @@ public:
 
     // [I] The kinds the world's lists (wor/object_lists.h) file this modifier under, worked out from its class once,
     // the first time a list is built: 0 until then (a copy starts at 0 too: its class decides)
-    u32 zd_kinds() const { return kinds_; }
-    void zd_kindsSet(u32 kinds) const { kinds_ = kinds; }
+    u32 kinds() const { return kinds_; }
+    void kindsSet(u32 kinds) const { kinds_ = kinds; }
 
     // The apply in the object pass, with the frame's dt.
     virtual void apply(f32 dt) {}
@@ -231,7 +231,7 @@ private:
     bool applied_ = true;
     bool rendered_ = true;
     bool inserted_ = false;  // +0xC bit 0x10: inserted by OBJ::mdfCopy (0x631CF0)
-    mutable u32 kinds_ = 0;  // zd_kinds
+    mutable u32 kinds_ = 0;  // kinds
     GameObject* owner_ = nullptr;
     std::vector<Callback> callbacks_;
 };

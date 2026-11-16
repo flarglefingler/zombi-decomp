@@ -99,8 +99,8 @@ struct SceneMix {
 
     // Tag 19 (+0x68; object 0x5EABC0, loader 0x5F7250): a curve of one of the game's values (time, an instance
     // parameter or a global parameter) whose y, in dB, is added to the snapshot's volume while it lives.
-    // The exe gives the object no name; zd_ParamVolume is ours.
-    struct zd_ParamVolume {
+    // The exe gives the object no name; ParamVolume is ours.
+    struct ParamVolume {
         bool present = false;
 
         // +0x00 beyond the curve's x range: 0 wraps, 1 holds the end, 3 moves to `target`, else clamps
@@ -113,7 +113,7 @@ struct SceneMix {
         u32 curveKey = 0;  // +0x18
     };
 
-    zd_ParamVolume paramVolume;
+    ParamVolume paramVolume;
     u32 autoDucking = 0;  // tag 20 m_autoExclusiveDucking.on (+0x6C): 0x5D68F0 caps the weights (mix_ducking.h)
     bool complete = false;  // the walk reached the end tag (else a class-sized payload stopped it)
 

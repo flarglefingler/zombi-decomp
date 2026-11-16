@@ -224,8 +224,8 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             std::stable_sort(items[g].begin(), items[g].end(),
                              [&](size_t a, size_t b) { return entries[a].sub < entries[b].sub; });
             const Entry& first = entries[items[g].front()];
-            const f32 depth = k3d::zd_RenderListDepth(first.centre, forward, translation, false, 0);
-            keys[g] = k3d::zd_RenderListKey(clipFar * 2.0f - depth, first.zList);
+            const f32 depth = k3d::renderListDepth(first.centre, forward, translation, false, 0);
+            keys[g] = k3d::renderListKey(clipFar * 2.0f - depth, first.zList);
             for (size_t i : items[g]) {
                 entries[i].key = keys[g];
                 entries[i].depth = depth;
@@ -243,7 +243,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
                 return a.zList != b.zList ? a.zList < b.zList : a.depth > b.depth;
             });
         } else {
-            for (u32 g : k3d::zd_RenderListSort(keys))
+            for (u32 g : k3d::renderListSort(keys))
                 for (size_t i : items[g]) sorted.push_back(entries[i]);
             entries = std::move(sorted);
         }

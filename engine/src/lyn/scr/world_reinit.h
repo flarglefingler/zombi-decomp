@@ -10,6 +10,6 @@ namespace scr {
 // mirrored, as nothing shipped reads them: the call-link counter (0xD32738), the SF flag buffer
 // (0x66EB90), the PHOTO table's reallocation (0x4D9920 on 0xD945A8) and the SCR_Universe
 // model's reset (0x617B70(1) on 0xDA7350), whose model the shipped default.cfg doesn't load.
-void zd_WorldReinit();
+void worldReinit();
 
 }  // namespace scr

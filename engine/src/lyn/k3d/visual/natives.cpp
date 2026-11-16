@@ -37,7 +37,7 @@ i64 MAT_SubCountGet(MAT* mat) {
     return mat ? i64(u16(reinterpret_cast<const std::vector<u32>*>(mat)->size())) : 0;
 }
 
-void zd_VisScrRegister(scr::Registry& r) {
+void visScrRegister(scr::Registry& r) {
     r.add(0x000D0003, [](scr::Evaluator& e) {  // 0x7DB960: VIS_MaterialGet
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR visual has no world host");

@@ -68,7 +68,7 @@ i32 SCR_CallAINativeOperation(obj::GameObject& object, const ai::ClassRegistrato
     return -1;
 }
 
-void zd_ScrRegister(Registry& r) {
+void scrRegister(Registry& r) {
     r.add(0x1BE80000, [](Evaluator& e) {  // 0x66E5A0 -> 0x66E5F0 -> 0x618010: SCR_ResetStock
         const Evaluator::Address stock = e.popAddress();
         if (stock.size < 0x8c) throw std::runtime_error("SCR stock is smaller than 140 bytes");

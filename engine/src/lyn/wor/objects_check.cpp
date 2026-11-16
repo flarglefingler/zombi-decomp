@@ -82,7 +82,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::shownVisuals(const Objects& w) {
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_ItemShown())
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->itemShown())
                 out.push_back(v);
     }
 
@@ -127,7 +127,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::registeredEffects(const Objects&
 std::vector<const obj::Modifier*> ObjectsCheck::registeredLights(const Objects& w) {
     std::vector<const obj::Modifier*> out;
     for (const auto& o : w.objects_) {
-        const bool sceneLights = o->zd_level && (o->control & obj::kControlRenderInit);
+        const bool sceneLights = o->level && (o->control & obj::kControlRenderInit);
         for (const auto& m : o->modifiers())
             if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get());
                 l && l->registered() && !(sceneLights && l->fileRendered()))
@@ -164,7 +164,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::levelSkeletons(const Objects& w)
         out.push_back(skeleton);
         for (const auto& m : o->modifiers())
             if (const auto* visual = dynamic_cast<const k3d::VisualModifier*>(m.get()))
-                if (visual->zd_SceneDrawn()) out.push_back(visual);
+                if (visual->sceneDrawn()) out.push_back(visual);
     }
 
     return out;
@@ -218,8 +218,8 @@ std::vector<k3d::ObjectPlacement> ObjectsCheck::placements(const Objects& w) {
                 p.precompGroups = std::array<f32, 4>{r->settings().precompGroups[0], r->settings().precompGroups[1],
                                                      r->settings().precompGroups[2], r->settings().precompGroups[3]};
         for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn()) {
-                if (!v->rendered() || !(o->flags & obj::GameObject::kFlagVisuals) || v->zd_DrawnAsItem())
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->sceneDrawn()) {
+                if (!v->rendered() || !(o->flags & obj::GameObject::kFlagVisuals) || v->drawnAsItem())
                     p.hiddenVisuals.push_back(v->fileKey());
                 p.viewports.emplace_back(v->fileKey(), v->viewportVisibility());
             }

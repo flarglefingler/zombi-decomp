@@ -29,7 +29,7 @@ void NodeAnim::trackListSet(const anim::TrackList* trackList, f32 rangeStart, f3
 void NodeAnim::signalsCut() {
     // 0x776D00
     for (auto& [key, s] : *signalMap_) {
-        s->flags = zd_CurSignal::kOut | zd_CurSignal::kCut;  // 6
+        s->flags = CurSignal::kOut | CurSignal::kCut;  // 6
         s->animHandle = 0xFFFFFFFF;
     }
 
@@ -49,7 +49,7 @@ void NodeAnim::reset() {
     if (!trl) return;
     if (signalOwner_) {
         signalMapDelete();
-        signalMap_ = std::make_unique<std::map<std::pair<u32, u32>, zd_CurSignal*>>();  // 0x796F90
+        signalMap_ = std::make_unique<std::map<std::pair<u32, u32>, CurSignal*>>();  // 0x796F90
     }
 
     playTime = start;
@@ -75,7 +75,7 @@ void NodeAnim::setRatio(f32 r) {
     if (signalMap_)
         signalsCut();
     else
-        signalMap_ = std::make_unique<std::map<std::pair<u32, u32>, zd_CurSignal*>>();  // 0x796F90
+        signalMap_ = std::make_unique<std::map<std::pair<u32, u32>, CurSignal*>>();  // 0x796F90
     playTime = (end - start) * ratio + start;
 }
 
@@ -99,14 +99,14 @@ void NodeAnim::signalsCross(const anim::SignalList& list, f32 from, f32 to) {
         auto it = signalMap_->find(key);  // 0x776DC0
         if (it != signalMap_->end()) {
             // 0x776F90: still inside (flags 0), or it ends now (2: no anim, out of the map, 0x776C20)
-            zd_CurSignal* c = it->second;
+            CurSignal* c = it->second;
             c->curTime = to;
             c->weight = carryWeight_;
             c->invokingAction = carryAction_;
             c->animHandle = carryHandle_;
             c->flags = 0;
             if (c->signal->time + c->signal->length <= to + 1e-07f) {
-                c->flags = zd_CurSignal::kOut;
+                c->flags = CurSignal::kOut;
                 c->animHandle = 0xFFFFFFFF;
                 signalMap_->erase(it);
             }
@@ -117,15 +117,15 @@ void NodeAnim::signalsCross(const anim::SignalList& list, f32 from, f32 to) {
         // 0x776B00: it begins (1), and ends in the same step (| 2); one that goes on is kept in the
         // map, one that ended has no anim
         if (!signalOwner_) continue;  // (the exe would write through a null list: never happens)
-        u32 f = zd_CurSignal::kIn;
-        if (sEnd <= to) f |= zd_CurSignal::kOut;
-        zd_CurSignal* c = signalOwner_->add(list.id, &s);  // 0x786D30
+        u32 f = CurSignal::kIn;
+        if (sEnd <= to) f |= CurSignal::kOut;
+        CurSignal* c = signalOwner_->add(list.id, &s);  // 0x786D30
         c->flags = f;
         c->weight = carryWeight_;
         c->invokingAction = carryAction_;
         c->animHandle = carryHandle_;
         c->curTime = to;
-        if (!(f & zd_CurSignal::kOut))
+        if (!(f & CurSignal::kOut))
             (*signalMap_)[key] = c;  // 0x7767A0
         else
             c->animHandle = 0xFFFFFFFF;

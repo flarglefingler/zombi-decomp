@@ -63,7 +63,7 @@ int saveStreamCheck() {
         set(field(field(value, 12).children[0], 21), 99);
         const auto bytes = service.write(value, 1, 1, 0xFF);
         require(core::readU32(bytes.data() + 4) == 0x420, "class descriptor");
-        Node stream = reflx::zd_StreamRead(bytes);
+        Node stream = reflx::streamRead(bytes);
         require(stream.children.front().hash == 13 && stream.children.back().hash == 10,
                 "reverse field registration order");
         require(field(stream, 13).value == std::vector<u8>({1, 0, 0, 0, 0, 0}),
@@ -79,11 +79,11 @@ int saveStreamCheck() {
         Node partial = stream;
         partial.children = {field(stream, 11)};
         array(partial.children[0], {7});
-        service.read(reflx::zd_StreamWrite(partial), restored, 0xFF);
+        service.read(reflx::streamWrite(partial), restored, 0xFF);
         require(field(restored, 11).value == std::vector<u8>({7, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0}),
                 "short fixed array must retain its tail");
         array(partial.children[0], {8, 9, 10, 11});
-        service.read(reflx::zd_StreamWrite(partial), restored, 0xFF);
+        service.read(reflx::streamWrite(partial), restored, 0xFF);
         require(field(restored, 11).value == std::vector<u8>({8, 0, 0, 0, 9, 0, 0, 0, 10, 0, 0, 0}),
                 "long fixed array must ignore surplus values");
         require(core::readU32(field(restored, 10).value.data()) == 42, "absent field must survive");
@@ -92,11 +92,11 @@ int saveStreamCheck() {
         // reconstructs all elements, then reads the fields present in the stream.
         partial.children = {field(stream, 12)};
         partial.children[0].children[0].children.clear();
-        service.read(reflx::zd_StreamWrite(partial), restored, 0xFF);
+        service.read(reflx::streamWrite(partial), restored, 0xFF);
         require(core::readU32(field(field(restored, 12).children[0], 21).value.data()) == 99,
                 "same-sized vector must preserve absent members");
         partial.children[0].children.push_back(partial.children[0].children.front());
-        service.read(reflx::zd_StreamWrite(partial), restored, 0xFF);
+        service.read(reflx::streamWrite(partial), restored, 0xFF);
         for (auto& element : field(restored, 12).children)
             require(core::readU32(field(element, 21).value.data()) == 0xFFFFFFFF,
                     "resized vector must run element constructors");

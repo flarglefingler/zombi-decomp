@@ -234,7 +234,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     }
 
     skeleton->poseSet(l, o);
-    skeleton->zd_PosedSet();
+    skeleton->posedSet();
     if (rootMotion) rootMotionApply(event, track, *target, list, *skel.edge(), baseTime, poseTime, magicBoxNow);
 
     // 0x841F30 calls 0x6E92F0, which visits the TRL signal lists through

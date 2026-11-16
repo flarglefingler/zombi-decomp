@@ -307,7 +307,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
             case 19: {  // 0x5EABC0 makes the object, 0x5F7250 loads it: a version (anything but 0 reads no more)
                 mix.paramVolume.present = true;
                 if (r.readU32() != 0) break;
-                SceneMix::zd_ParamVolume& pv = mix.paramVolume;
+                SceneMix::ParamVolume& pv = mix.paramVolume;
                 pv.mode = r.readU32();
                 pv.mute = r.readU32();
                 pv.source = r.readU32();

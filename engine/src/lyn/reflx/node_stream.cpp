@@ -97,13 +97,13 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
 }
 }  // namespace
 
-std::vector<u8> zd_StreamWrite(const Node& root) {
+std::vector<u8> streamWrite(const Node& root) {
     std::vector<u8> bytes;
     write(bytes, root);
     return bytes;
 }
 
-Node zd_StreamRead(std::span<const u8> data) {
+Node streamRead(std::span<const u8> data) {
     size_t cursor = 0;
     Node root = read(data, cursor, 0);
     if (cursor != data.size()) throw core::LoadError("reflection: trailing stream bytes");

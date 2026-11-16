@@ -4,7 +4,7 @@
 
 namespace k3d {
 
-SpritePack* zd_SpritePackManager::take(u32 viewportMask) {
+SpritePack* SpritePackManager::take(u32 viewportMask) {
     // 0x4991A0: the first pack of any group that holds no sprite once its expired ones are
     // dropped (0x4EBD80, which drops them from every pack it asks), out of its group (the group's
     // last pack takes its place); else a new one of 1,000 (0x4EB580)
@@ -25,8 +25,8 @@ SpritePack* zd_SpritePackManager::take(u32 viewportMask) {
     return p;
 }
 
-void zd_SpritePackManager::submit(const SpriteRecord* sprites, u32 n, u32 materialKey,
-                                  const MaterialLayer::GpuSprite& material, u32 viewportMask) {
+void SpritePackManager::submit(const SpriteRecord* sprites, u32 n, u32 materialKey,
+                               const MaterialLayer::GpuSprite& material, u32 viewportMask) {
     // 0x498F30
     if (n == 0) return;
     Group* group = nullptr;
@@ -70,16 +70,16 @@ void zd_SpritePackManager::submit(const SpriteRecord* sprites, u32 n, u32 materi
     }
 }
 
-u32 zd_SpritePackManager::zd_PackCount() const {
+u32 SpritePackManager::packCount() const {
     u32 n = 0;
     for (const auto& g : groups_) n += u32(g->packs.size());
     return n;
 }
 
-u32 zd_SpritePackManager::zd_LiveSpriteCount() const {
+u32 SpritePackManager::liveSpriteCount() const {
     u32 n = 0;
     for (const auto& g : groups_)
-        for (const auto& p : g->packs) n += p->zd_LiveCount(clock_);
+        for (const auto& p : g->packs) n += p->liveCount(clock_);
     return n;
 }
 

@@ -71,7 +71,7 @@ void VisualModifier::renderUpdate(f32 dt) {
     // 0x52A470, for a registered item: per part, its entry (clamped to the .mat's last) through
     // 0x4EAAA0, the instance's layers' update (0x499E80); each layer runs once a frame (SplashRabbids'
     // +0x5C), so an instance two parts share updates once
-    if (matAnims_.empty() || !zd_ItemShown()) return;
+    if (matAnims_.empty() || !itemShown()) return;
     const std::vector<u32>* mat = materialList();
     if (!mat || mat->empty()) return;
     const u32 last = u32(mat->size() - 1);

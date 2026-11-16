@@ -52,7 +52,7 @@ constexpr u32 kKnown = 1u << 31;  // the other bits are worked out
 // sweeps this replaces tested every modifier of every object by class, every frame). Each list holds all of the
 // kind's modifiers, destroyed objects' included, in the order the sweep over the world's objects gave: the objects in
 // the world's order (Objects::all), and each one's modifiers in its list's order. A sweep still tests the live state
-// its predicate asked for (registered(), zd_ItemShown(), the object's destroyed flag) as it reaches each entry, so
+// its predicate asked for (registered(), itemShown(), the object's destroyed flag) as it reaches each entry, so
 // what it visits, and in which order, is what the dynamic_cast sweep gave.
 //
 // The lists are rebuilt when something came or went (invalidate: an object entered or left the world, a modifier was

@@ -101,7 +101,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
                      project.reverb[1].defined && project.reverb[1].type == 3,
                  "SA-005 the project mix parses to its end and gives slots 0 and 1 the no-effect class 3");
         frames(system, 3);
-        c.expect(system.zd_ReverbPreset().type == 3 && system.zd_EchoPreset().type == 3,
+        c.expect(system.reverbPreset().type == 3 && system.echoPreset().type == 3,
                  "SA-005 before any snapshot both slots hold the no-effect class");
         const u32 room = keyOf(lib, "SafeHouse_Room_Living.smx");
         const auto id = system.play(room, mixType);
@@ -109,20 +109,20 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
 
         for (int i = 1; i <= 1200 && arrival < 0; i++) {
             system.update(kFrame);
-            if (system.zd_ReverbPreset().type == 1) arrival = i;
+            if (system.reverbPreset().type == 1) arrival = i;
         }
 
         c.expect(arrival > 3,
                  "SA-005 the room reverb replaces the no-effect class only after its fade out and the swap (frame " +
                      std::to_string(arrival) + ")");
         frames(system, 300);
-        c.expect(system.zd_ReverbPreset().type == 1,
+        c.expect(system.reverbPreset().type == 1,
                  "SA-005 while the room's snapshot lives its reverb is the slot's effect");
         system.stop(id);
         int departure = -1;
         for (int i = 1; i <= 3000 && departure < 0; i++) {
             system.update(kFrame);
-            if (system.zd_ReverbPreset().type == 3) departure = i;
+            if (system.reverbPreset().type == 3) departure = i;
         }
 
         c.expect(departure > 0,
@@ -131,10 +131,10 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         const u32 street = keyOf(lib, "Ext_Street_Large_REV_ECH.smx");
         const auto outdoor = system.play(street, mixType);
         frames(system, 600);
-        c.expect(system.zd_EchoPreset().type == 0, "SA-005 an outdoor mix brings its echo on slot 1");
+        c.expect(system.echoPreset().type == 0, "SA-005 an outdoor mix brings its echo on slot 1");
         system.stop(outdoor);
         frames(system, 3000);
-        c.expect(system.zd_EchoPreset().type == 3, "SA-005 and the echo goes with it");
+        c.expect(system.echoPreset().type == 3, "SA-005 and the echo goes with it");
     }
 
     // ---- SA-002: the exclusive-ducking cap (0x5D68F0) ----

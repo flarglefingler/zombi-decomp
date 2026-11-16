@@ -140,9 +140,9 @@ public:
     const big::Library& library() const { return lib_; }
     Mixer& mixer() { return mixer_; }
     const SceneMix& sceneMix() const { return sceneMix_; }
-    const SceneMix::ReverbPreset& zd_ReverbPreset() const { return reverbBus_.preset(); }
-    const SceneMix::ReverbPreset& zd_EchoPreset() const { return echoBus_.preset(); }
-    SceneMix::Group::AuxSend zd_ReverbSend(u32 group) const { return reverbBus_.groupSend(sceneMix_, group); }
+    const SceneMix::ReverbPreset& reverbPreset() const { return reverbBus_.preset(); }
+    const SceneMix::ReverbPreset& echoPreset() const { return echoBus_.preset(); }
+    SceneMix::Group::AuxSend reverbSend(u32 group) const { return reverbBus_.groupSend(sceneMix_, group); }
     const Config& config() const { return config_; }
     const MicroConfig& microConfig() const { return microConfig_; }  // _Mic_Config.mic
 
@@ -522,7 +522,7 @@ private:
     void signalsStart(SetPlay& sp);
     void signalsEnd(SetPlay& sp);
     void commitGroupStates();  // 0x5DF210's tail
-    f32 zd_PitchDraw(const Insert& insert);
+    f32 resourcePitchDraw(const Insert& insert);
     void stopSnapshot(Snapshot& s);
     void updateSnapshot(Instance& inst, Snapshot& s, f32 dt);
     void applyGains(Instance& inst);

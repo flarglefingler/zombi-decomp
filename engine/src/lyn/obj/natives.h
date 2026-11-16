@@ -75,7 +75,7 @@ void OBJ_BVMinGet(OBJ* object, core::Vec3* out);
 i64 OBJ_BVView3Dto2DRect(OBJ* object, i64 viewport, core::Vec3* min, core::Vec3* max);
 void OBJ_BankingSet(OBJ* object, const core::Vec3* banking, const core::Vec3* sight);
 
-// 1145 (0x6D2900 -> 0x6D2AC0): the object's scale, which its rotation keeps (GameObject::zd_ScaleSet)
+// 1145 (0x6D2900 -> 0x6D2AC0): the object's scale, which its rotation keeps (GameObject::scaleSet)
 void OBJ_ScaleSet(OBJ* object, f32 x, f32 y, f32 z);
 OBJ* OBJ_OwnerGet(OBJ* object);  // 2376, 0x6D0480: +0x58's first word
 MDF* OBJ_MDFGet(OBJ* object, i64 type, i64 index);          // 0x754850 -> 0x633A10
@@ -98,7 +98,7 @@ void OBJ_Rejoin(OBJ* object, OBJ* to);
 void OBJ_RejoinAndOrient(OBJ* object, OBJ* to);
 
 // The rotations in radians, X then Y then Z, each skipped at 0, scaled while an event modifier
-// applies its tracks (eve::zd_eventCueScale): about the object's own axes (1135, 0x6D1A00; the
+// applies its tracks (eve::eventCueScale): about the object's own axes (1135, 0x6D1A00; the
 // SCR's OBJ_RotateLocalX/Y/Z 0x6D1820/0x6D18F0/0x6D19C0 give one angle), or the axes of its space,
 // the world's or its father's (1131, 0x6D1500; OBJ_RotateGlobalZ 0x6D14C0)
 void OBJ_RotateLocal(OBJ* object, f32 x, f32 y, f32 z);
@@ -113,6 +113,6 @@ i64 MDF_Geti(MDF* modifier, i64 param, i64 index);                 // 657, 0x753
 
 // The OBJ_ and MDF_ natives' stack wrappers, which 0xB7E6E0 registers for the scripts (the ...FFFF
 // words): on ultraobj's object and ultramdf's modifier (scr::Evaluator::takeObject, takeModifier)
-void zd_ScrRegister(scr::Registry& registry);
+void scrRegister(scr::Registry& registry);
 
 }  // namespace obj

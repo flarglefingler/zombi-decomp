@@ -19,7 +19,7 @@ namespace wor {
 using namespace ModifierKind;
 
 u32 ObjectLists::kindsOf(const obj::Modifier& modifier) {
-    if (const u32 known = modifier.zd_kinds()) return known;
+    if (const u32 known = modifier.kinds()) return known;
 
     // The classes the sweeps asked for, each as the dynamic_cast they did (every one is a final class: no class is
     // two kinds, but the sweeps' else-if chains are kept where they were, in the lists' building)
@@ -34,7 +34,7 @@ u32 ObjectLists::kindsOf(const obj::Modifier& modifier) {
     if (dynamic_cast<const k3d::LensFlareModifier*>(&modifier)) kinds |= kLensFlare;
     if (dynamic_cast<const rdp::Modifier*>(&modifier)) kinds |= kRenderParams;
     if (dynamic_cast<const skl::Modifier*>(&modifier)) kinds |= kSkeleton;
-    modifier.zd_kindsSet(kinds);
+    modifier.kindsSet(kinds);
 
     return kinds;
 }

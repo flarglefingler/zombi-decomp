@@ -334,22 +334,22 @@ void SaveManager::jobsUpdate() {
         const Job& job = *currentJob_;
         switch (job.kind) {
             case Job::Begin:
-                files.zd_BeginWork();
+                files.beginWork();
                 break;
             case Job::Commit:
-                files.zd_CommitWork();
+                files.commitWork();
                 break;
             case Job::Write:
-                files.zd_SaveStart(job.name.c_str(), job.payload);
+                files.saveStart(job.name.c_str(), job.payload);
                 break;
             case Job::Read:
-                files.zd_LoadStart(job.name.c_str());
+                files.loadStart(job.name.c_str());
                 break;
             case Job::Enumerate:
-                files.zd_Enumerate();
+                files.enumerate();
                 break;
             case Job::Delete:
-                files.zd_Delete({job.name});
+                files.deleteFiles({job.name});
                 break;
             case Job::Reset:
                 files.reset();

@@ -454,8 +454,8 @@ Matrix stageMatrix(const Rect& stage, u32 width, u32 height) {
 
 Affine stageFit(const Rect& stage, u32 width, u32 height) { return deviceMatrix(stageMatrix(stage, width, height)); }
 
-void zd_FireDisplaySize(u32 ratio, u32 viewportWidth, u32 viewportHeight, u32 targetWidth, u32 targetHeight, u32& width,
-                        u32& height) {
+void fireDisplaySize(u32 ratio, u32 viewportWidth, u32 viewportHeight, u32 targetWidth, u32 targetHeight, u32& width,
+                     u32& height) {
     switch (ratio) {
         case 0:
             width = viewportWidth, height = viewportHeight;

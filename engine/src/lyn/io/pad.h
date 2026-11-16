@@ -29,11 +29,11 @@ public:
     void padVibrate(i32 pad, i32 motor, f32 force, f32 duration) override;
     void cursorCentre() override { cursorCentred_ = true; }
 
-    void zd_RumbleOutputSet(std::function<void(i32, u16, u16, u32)> output) { rumble_ = std::move(output); }
+    void rumbleOutputSet(std::function<void(i32, u16, u16, u32)> output) { rumble_ = std::move(output); }
 
     // Whether the gamecode put the cursor at the window's centre (cursorCentre) since the last
     // call: the host's mouse capture for the frames it does
-    bool zd_CursorCentredTake() {
+    bool cursorCentredTake() {
         const bool centred = cursorCentred_;
         cursorCentred_ = false;
         return centred;

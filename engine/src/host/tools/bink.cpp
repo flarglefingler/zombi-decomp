@@ -452,7 +452,7 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
                 if (!skl || skl->skeleton().bones().empty()) continue;
                 const size_t sample = std::min<size_t>(10, skl->owners().size() - 1);
                 const auto& owner = skl->owners()[sample];
-                std::cout << "  skeleton " << lib.nameOf(binding.key) << " posed " << skl->zd_Posed() << " bone "
+                std::cout << "  skeleton " << lib.nameOf(binding.key) << " posed " << skl->posed() << " bone "
                           << std::hex << skl->skeleton().bones()[sample].hash << std::dec << " root " << owner.at(0, 3)
                           << ' ' << owner.at(1, 3) << ' ' << owner.at(2, 3) << " axes " << owner.at(0, 0) << ' '
                           << owner.at(1, 0) << ' ' << owner.at(2, 0) << '\n';
