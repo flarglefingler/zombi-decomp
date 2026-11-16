@@ -1,5 +1,6 @@
 #include "Rabbids/Behaviours/Player/behaviour_after_raise.h"
 
+#include "Rabbids/Behaviours/Player/behaviour_aim.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
@@ -32,14 +33,25 @@ i32 BehaviourAfterRaise::update(f32, bool) {
     // A run waiting (its record pending, 0x1025D940 / 0x1025D730): its command meanwhile
     if (a.behaviours().pendingNow(0x2D)) a.runCommand();
 
-    // (the aim held, 0x100DC4B0, with the TakeOut playing: 0x32 next; no weapon to aim)
-    return kRunning;
+    // The aim held (0x100DC4B0) with 30 Weapon_TakeOut the puppet's action: +8 set and done, and the
+    // stop starts the aim (the same test as the weapon switch's, behaviour_weapon_switch.cpp); else
+    // running, whatever the abort (the original ignores it)
+    if (!a.aimWanted() || acts.action() != kTakeOut) return kRunning;
+    aimed_ = true;
+
+    return kDone;
 }
 
 i32 BehaviourAfterRaise::stop(i32 reason) {
-    // 0x100F8F40: done after the aim: 0x32 (not here, +8 stays 0); aborted: failed (no resumption)
-    if (reason == kDone && aimed_) {
-        // (StartDirect of 0x32, from 0x100EB600: the aim, not mirrored)
+    // 0x100F8F40 (shared with the weapon switch, 0x10104290): done with +8: the aim (0x100EB600, its +8 =
+    // 0: the take-out's) started directly (0x10253F60); aborted: failed (no resumption)
+    if (reason == kDone) {
+        if (aimed_ && actor_) {
+            auto aim = std::make_unique<BehaviourAim>();
+            aim->modeSet(0);
+            BehaviourHandle h;
+            actor_->startDirect(h, std::move(aim));
+        }
     } else if (reason == kAborted) {
         return kFailed;
     }

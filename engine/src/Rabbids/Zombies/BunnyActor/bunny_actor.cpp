@@ -406,8 +406,11 @@ void BunnyActor::deathStart() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (InterestManager* im = InterestManager::instance()) im->removeFor(ai.OBJ_ObjRefGet(object));
 
-    // (the puppet's CharacterVFX: 0x10266250: [I] not mirrored.) The super zombie's look off
-    // (0x1026AA80)
+    // The puppet's rain attachments let go (0x10266250: the three linked objects destroyed), for every
+    // zombie with a puppet (vt+0xA4): a zombie killed in the rain doesn't keep them until the decay
+    if (BaseEnemy_Puppet* p = body()) p->effects().rainFxClear();
+
+    // The super zombie's look off (0x1026AA80)
     if (superZombie_)
         if (BaseEnemy_Puppet* p = body()) p->effects().superLookStop();
 

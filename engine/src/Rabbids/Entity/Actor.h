@@ -312,8 +312,10 @@ protected:
     // The Entity's update as the actors run it (0x10253210, from their vt+0x48): the Entity's own
     // (0x1025B790); while the actor takes damage (+0x2F8), the queued pafs dispatched and the
     // death started; the combo's timers counted down. The ground material's samples (0x10255B50,
-    // m_GMat_Check) run first; [I] the electrified handle +0x318 and the effects' timers
-    // (0x10255AC0) aren't mirrored; falls follow in fallUpdate
+    // m_GMat_Check) run first; [I] the electrified handle +0x318 isn't mirrored; nor are the effects'
+    // timers (0x10255AC0, the six records +0x330..+0x344): their only writer, 0x10253D10 (called by
+    // 0x100BBE10, GenericEnemy_Actor's update, m_AI_Type 4), belongs to a class no shipped object
+    // instances (OT-1225, B); falls follow in fallUpdate
     void actorUpdate(f32 dt);
 
     // 0x10255B50 (actor_ground_material.cpp, docs/gameplay/zombies.md 5.10): with m_GMat_Check

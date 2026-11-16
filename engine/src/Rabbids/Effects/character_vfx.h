@@ -68,6 +68,10 @@ public:
     // 0x10269EA0 / 0x1026AF90: wet material and linked shoulder/head rain
     // emitters, exposed only when projected onto outdoor navmesh layer 5.
     void rainSet(bool on, i32 channel);
+
+    // 0x10266250: the three rain attachments unlinked and destroyed (the rain's stop, the decay's start and,
+    // for every zombie with a puppet, the death behaviour's start 0x10095D50)
+    void rainFxClear();
     i32 rainChannel() const { return rainChannel_; }
     bool rainVisible() const { return rainVisible_; }
     i32 rainFxCount() const {
@@ -218,7 +222,6 @@ private:
     // m_SuperZombie_SFXTemplate_Arm (+0x20C, +0x210)
     void superArms();
     void rainUpdate(f32 dt);
-    void rainFxClear();
     void rainFxPhase(OBJRef* ref, bool light, bool heavy);
     OBJRef* rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse);
 

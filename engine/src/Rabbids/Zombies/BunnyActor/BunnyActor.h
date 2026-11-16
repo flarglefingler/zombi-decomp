@@ -528,10 +528,10 @@ protected:
 
     // vt+0x1A8 (0x10095D50), the death behaviour's start: the Entity's (0x10254C90: the +0x18
     // gate's vt+8, none here), the stimuli meant for this zombie only dropped (0x102959F0), the
-    // super zombie's look and the spitter's smoke off (0x1026AA80, 0x1026A250), the run-time control
-    // bit 0x40000 cleared on its object and its puppet's (OBJ_ControlSet); a screamer's (or his
-    // spawn's) aura and burst let go (0x10269D90, 0x10269D20). [I] Not mirrored: the puppet's
-    // effects (0x10266250) and the hanged one's rope (+0xE7A without +0xE8A, 0x10098600)
+    // puppet's rain attachments let go (0x10266250, OT-1223), the super zombie's look and the spitter's
+    // smoke off (0x1026AA80, 0x1026A250), the run-time control bit 0x40000 cleared on its object and its
+    // puppet's (OBJ_ControlSet); a screamer's (or his spawn's) aura and burst let go (0x10269D90,
+    // 0x10269D20); the former survivor's death (+0xE7A without +0xE8A, 0x10098600: playerZombieKilled)
     void deathStart() override;
 
     // vt+0xB4 (0x10097E10), its object's BeforeDestroy_CB's last step: out of the enemy manager's

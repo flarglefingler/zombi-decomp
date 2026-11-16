@@ -167,7 +167,8 @@ void Actor::actorUpdate(f32 dt) {
 
     fallUpdate(dt);
 
-    // (0x10255AC0, the effects' timers: not mirrored.) The combo's timers
+    // (0x10255AC0, the six effect records' timers: not mirrored, OT-1225: only GenericEnemy_Actor writes them.)
+    // The combo's timers
     if (0.0f < comboTime_) {
         comboTime_ = comboTime_ - dt;
         if (comboTime_ <= 0.0f) {

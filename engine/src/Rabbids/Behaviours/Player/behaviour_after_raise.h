@@ -5,7 +5,8 @@
 // Behaviour 0x48 (vtable 0x1031A96C, 0xC bytes; prio 3, channels 0x11, blocked 0x10): what
 // RaiseWeapon(true) starts (0x100E5870), holding the arms' channel while 30 Weapon_TakeOut plays.
 // It ignores abort, so a run asked for meanwhile waits (and gets its command from it). With the
-// aim held at the end it would start 0x32 (the aim; no weapon here). docs/player.md, Interactions.
+// aim held while the take-out plays it ends and its stop starts the aim (0x32, as the weapon
+// switch's does: OT-1224). docs/player.md, Interactions.
 namespace Rabbids {
 
 class BehaviourAfterRaise final : public Behaviour {
