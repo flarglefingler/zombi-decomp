@@ -173,7 +173,7 @@ private:
 
     // 0x100B2AC0 / 0x100B2BB0: the grabber's / puncher's slot taken or given back
     void slotSet(bool grabber, bool on);
-    void unmirroredEnter(i32 state);  // the states whose behaviours aren't mirrored
+    void unmirroredEnter(i32 state);  // the wolf trap's states 0x16 / 0x17, whose behaviours aren't mirrored
     void finishHimEnter();      // 8: 0x100B7BA0 (Rabbids/Zombies/BunnyController/bunny_controller_finish_him.cpp)
 
     BunnyActor& actor_;              // +4, +0x48

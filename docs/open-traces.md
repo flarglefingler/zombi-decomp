@@ -10,10 +10,10 @@ Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; noth
 
 | Category | Meaning | Items | File |
 |---|---|---:|---|
-| A | traceable and implementable now | 206 | one file per agent group, below |
+| A | traceable and implementable now | 205 | one file per agent group, below |
 | B | unreachable with shipped data | 361 | [b.md](open-traces/b.md) |
 | C | needs a retail check by the user | 209 | [c.md](open-traces/c.md) |
-| D | stale, duplicate or already done | 166 | [d.md](open-traces/d.md) |
+| D | stale, duplicate or already done | 167 | [d.md](open-traces/d.md) |
 | E | blocked on tooling or a permanent platform adaptation | 108 | [e.md](open-traces/e.md) |
 | | total | 1050 | |
 
@@ -25,7 +25,7 @@ By module group (the six groups are also the six agents of category A). The A co
 | rendering | 94 | 64 | - | 15 | 8 |
 | sound-misc | 33 | 54 | - | 69 | 41 |
 | player-ui | 25 | 54 | - | 21 | 9 |
-| enemies-combat | 19 | 50 | - | 19 | 2 |
+| enemies-combat | 18 | 50 | - | 20 | 2 |
 | flow-gpe | 1 | 60 | - | 39 | 22 |
 
 Category A by size (S about an agent-hour, M a few hours, L a day or more), counted from the rows on 2026-11-14: S 113, M 70, L 23 (S 175, M 98, L 27 on 2026-11-11; the 52 done rows were deleted on 2026-11-14, [marker-sweep.md](marker-sweep.md) 5.1).

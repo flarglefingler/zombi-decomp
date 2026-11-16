@@ -71,9 +71,9 @@ void BunnyController::init() {
     m.stateAdd(0x17, 0x15, [this](f32) { unmirroredEnter(0x17); });
     m.stateAdd(0x18, 0x15);
 
-    // The transitions (0x10013F00: from, to, event, no guard; the grabs' five with an action that
-    // starts their behaviour: the grab-bite's (0x100B0510); [I] the other four aren't mirrored, nor
-    // are their behaviours)
+    // The transitions (0x10013F00: from, to, event, no guard; the grabs' five have an action that
+    // starts their behaviour, all mirrored: the grab-bite's (0x100B0510: 0x39) and the crouch-area and
+    // ladder grabs' four (0x100B0640: 0x52; 0x100B0BB0, 0x100B07C0, 0x100B0A20: 0x5C); OT-1227)
     m.transitionAdd(0x11, 5, 6);
     m.transitionAdd(0x11, 0xB, 0xC);
     m.transitionAdd(0x11, 0x19, 0x19);
