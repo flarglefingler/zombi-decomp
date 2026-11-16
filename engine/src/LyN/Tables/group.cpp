@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace tbl {
+namespace LyN::Tables {
 
 int Group::find(u32 id) const {
     // 0x6A1130: the ids as u16
@@ -20,4 +20,4 @@ Group parseGroup(const LyN::Resource::Resource& resource) {
     return g;
 }
 
-}  // namespace tbl
+}  // namespace LyN::Tables

@@ -27,16 +27,16 @@ bool isObject(const std::vector<u8>& bytes) {
 // The objects a table's shapes pick from its group: the parts of the outfits it makes (.tbl, component class 7),
 // each once, in the order the shapes name them
 std::vector<u32> tableParts(const LyN::BigFile::Library& library, const LyN::Resource::Resource& table) {
-    std::optional<tbl::Group> group;
-    std::optional<tbl::ShapeTable> shapes;
+    std::optional<LyN::Tables::Group> group;
+    std::optional<LyN::Tables::ShapeTable> shapes;
     for (const LyN::Resource::Ref& ref : table.refs()) {
         auto bytes = library.read(ref.key);
         if (!bytes || bytes->size() < 0x18) continue;
         const std::string tag(reinterpret_cast<const char*>(bytes->data() + 0x14), 4);
         if (tag == "GRP_")
-            group = tbl::parseGroup(LyN::Resource::Resource(std::move(*bytes)));
+            group = LyN::Tables::parseGroup(LyN::Resource::Resource(std::move(*bytes)));
         else if (tag == "SHP_")
-            shapes = tbl::parseShapeTable(LyN::Resource::Resource(std::move(*bytes)));
+            shapes = LyN::Tables::parseShapeTable(LyN::Resource::Resource(std::move(*bytes)));
     }
 
     std::vector<u32> parts;
@@ -49,10 +49,10 @@ std::vector<u32> tableParts(const LyN::BigFile::Library& library, const LyN::Res
     };
 
     if (shapes) {
-        for (const tbl::Shape& shape : shapes->shapes)
-            for (const tbl::Shape::Entry& entry : shape.entries) add(entry.object);
+        for (const LyN::Tables::Shape& shape : shapes->shapes)
+            for (const LyN::Tables::Shape::Entry& entry : shape.entries) add(entry.object);
     } else {
-        for (const tbl::Group::Object& object : group->objects) add(object.id);
+        for (const LyN::Tables::Group::Object& object : group->objects) add(object.id);
     }
 
     return parts;
@@ -78,7 +78,7 @@ std::vector<u32> worldVisuals(const LyN::BigFile::Library& library, const std::v
 
             // An outfit's parts: the visuals of the objects its table's shapes name
             if (withOutfits) {
-                for (const LyN::Resource::Ref* table : object.components(tbl::kComponent)) {
+                for (const LyN::Resource::Ref* table : object.components(LyN::Tables::kComponent)) {
                     auto tableBytes = library.read(table->key);
                     if (!tableBytes) continue;
                     for (u32 partKey : tableParts(library, LyN::Resource::Resource(std::move(*tableBytes)))) {

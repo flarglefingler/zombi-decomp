@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace tbl {
+namespace LyN::Tables {
 
 ShapeTable parseShapeTable(const LyN::Resource::Resource& resource) {
     resource.expectTag("SHP_");
@@ -36,4 +36,4 @@ ShapeTable parseShapeTable(const LyN::Resource::Resource& resource) {
     return t;
 }
 
-}  // namespace tbl
+}  // namespace LyN::Tables

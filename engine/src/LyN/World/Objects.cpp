@@ -325,9 +325,9 @@ std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
                 }
 
                 break;
-            case tbl::kComponent:
+            case LyN::Tables::kComponent:
                 try {
-                    o->modifierAdd(tbl::Modifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::Tables::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
@@ -1575,7 +1575,7 @@ void Objects::destroy(LyN::Objects::GameObject& o) {
 
 void Objects::modifierRelease(std::unique_ptr<LyN::Objects::Modifier> m) {
     if (!m) return;
-    if (auto* t = dynamic_cast<tbl::Modifier*>(m.get())) t->teardown();
+    if (auto* t = dynamic_cast<LyN::Tables::Modifier*>(m.get())) t->teardown();
     if (worldCallbacks_) worldCallbacks_->remove(m.get());
     if (users_) users_->modifierDestroyed(m->handle());
     modifierForget(m.get());
@@ -1628,7 +1628,7 @@ void Objects::flush() {
             // Its table's links undone (0x6A0AA0, the table's vt+0x14): its shapes' copies destroyed
             // (they go in this flush too), the objects linked to it let go
             for (const auto& m : o->modifiers())
-                if (auto* t = dynamic_cast<tbl::Modifier*>(m.get())) t->teardown();
+                if (auto* t = dynamic_cast<LyN::Tables::Modifier*>(m.get())) t->teardown();
 
             // Its AI modifiers' teardown (0x7049A0 -> 0x706450(0)) takes their world callbacks out
             // (0x6059A0)

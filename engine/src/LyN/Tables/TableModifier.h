@@ -16,7 +16,7 @@
 // its entry's bone; before every frame renders the linked objects follow their bones (0x6A11A0).
 // This is how a character wears an outfit: the first-person survivor's table links the arms to
 // Spine2 and the lower body to Hips. docs/formats/visual.md, The first-person body.
-namespace tbl {
+namespace LyN::Tables {
 
 constexpr u32 kComponent = 7;
 
@@ -166,4 +166,4 @@ private:
     std::optional<LyN::K3D::ObjectVolume> box_;      // +0x68 (flag 4)
 };
 
-}  // namespace tbl
+}  // namespace LyN::Tables

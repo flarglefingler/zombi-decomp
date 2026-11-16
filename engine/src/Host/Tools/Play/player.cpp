@@ -2989,7 +2989,7 @@ int headlessMain(int argc, char** argv) {
         std::string firstParts;
         if (s.first)
             if (const auto* table =
-                    dynamic_cast<const tbl::Modifier*>(LyN::Objects::GameObject::from(s.first)->modifier(7, 0)))
+                    dynamic_cast<const LyN::Tables::Modifier*>(LyN::Objects::GameObject::from(s.first)->modifier(7, 0)))
                 table->linksVisit([&](u32 channel, u32 id, const LyN::Objects::GameObject& o) {
                     auto* v = dynamic_cast<const LyN::K3D::VisualModifier*>(o.modifier(3, 0));
                     firstParts += Gear::format("%s%08X/%u=%s:%08X", firstParts.empty() ? "" : ",", channel, id,
@@ -3054,7 +3054,7 @@ int headlessMain(int argc, char** argv) {
         };
 
         u32 armsOn = 0, armsAll = 0, weaponOn = 0, weaponAll = 0;
-        if (const auto* table = dynamic_cast<const tbl::Modifier*>(puppet->modifier(7, 0)))
+        if (const auto* table = dynamic_cast<const LyN::Tables::Modifier*>(puppet->modifier(7, 0)))
             table->linksVisit([&](u32, u32, const LyN::Objects::GameObject& o) {
                 // (the weapon's puppet hangs on the same table: counted apart)
                 if (!p.weaponPuppetObject || &o != LyN::Objects::GameObject::from(p.weaponPuppetObject))

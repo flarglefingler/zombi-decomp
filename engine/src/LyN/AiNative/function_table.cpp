@@ -101,8 +101,8 @@ AIFunctionTable build() {
 
     t.LST_ObjectGet = wor::LST_ObjectGet;
     t.LST_ObjectNbGet = wor::LST_ObjectNbGet;
-    t.TBL_NumShapeObjsGet = tbl::TBL_NumShapeObjsGet;
-    t.TBL_ShapeObjsGet = tbl::TBL_ShapeObjsGet;
+    t.TBL_NumShapeObjsGet = LyN::Tables::TBL_NumShapeObjsGet;
+    t.TBL_ShapeObjsGet = LyN::Tables::TBL_ShapeObjsGet;
     t.VIS_DrawMaskGet = LyN::K3D::VIS_DrawMaskGet;
     t.VIS_DrawMaskSet = LyN::K3D::VIS_DrawMaskSet;
     t.VIS_InstanceColorSet = LyN::K3D::VIS_InstanceColorSet;
@@ -163,11 +163,11 @@ AIFunctionTable build() {
     t.MTH_VecDistance = LyN::Math::MTH_VecDistance;
     t.OBJ_ControlApplySet = LyN::Objects::OBJ_ControlApplySet;
     t.OBJ_ControlRenderSet = LyN::Objects::OBJ_ControlRenderSet;
-    t.TBL_SetShape = tbl::TBL_SetShape;
-    t.TBL_ObjGetById = tbl::TBL_ObjGetById;
-    t.TBL_DuplicateShapeObj = tbl::TBL_DuplicateShapeObj;
+    t.TBL_SetShape = LyN::Tables::TBL_SetShape;
+    t.TBL_ObjGetById = LyN::Tables::TBL_ObjGetById;
+    t.TBL_DuplicateShapeObj = LyN::Tables::TBL_DuplicateShapeObj;
 
-    t.TBL_NumShapesGet = tbl::TBL_NumShapesGet;
+    t.TBL_NumShapesGet = LyN::Tables::TBL_NumShapesGet;
     t.OBJ_ApplyRankGet = LyN::Objects::OBJ_ApplyRankGet;
     t.OBJ_ApplyRankSet = LyN::Objects::OBJ_ApplyRankSet;
     t.OBJ_CustomBitsGet = LyN::Objects::OBJ_CustomBitsGet;
@@ -260,9 +260,9 @@ AIFunctionTable build() {
     t.OBJ_MdfMergeById = LyN::Objects::OBJ_MdfMergeById;
     t.OBJ_DestroyRequest = LyN::Objects::OBJ_DestroyRequest;
     t.SCR_ObjRefResolve = LyN::Script::SCR_ObjRefResolve;
-    t.TBL_LinkCreate = tbl::TBL_LinkCreate;
-    t.TBL_LinkDestroy = tbl::TBL_LinkDestroy;
-    t.TBL_LinkExists = tbl::TBL_LinkExists;
+    t.TBL_LinkCreate = LyN::Tables::TBL_LinkCreate;
+    t.TBL_LinkDestroy = LyN::Tables::TBL_LinkDestroy;
+    t.TBL_LinkExists = LyN::Tables::TBL_LinkExists;
     t.OBJ_RenderRankSet = LyN::Objects::OBJ_RenderRankSet;
     t.OBJ_SightInitGet = LyN::Objects::OBJ_SightInitGet;
     t.OBJ_SightGet = LyN::Objects::OBJ_SightGet;
@@ -316,7 +316,7 @@ AIFunctionTable build() {
     t.OBJ_RejoinAndOrient = LyN::Objects::OBJ_RejoinAndOrient;
     t.TIME_Elapsed = time_::TIME_Elapsed;
 
-    t.TBL_LinkOffsetSet = tbl::TBL_LinkOffsetSet;
+    t.TBL_LinkOffsetSet = LyN::Tables::TBL_LinkOffsetSet;
     t.ZDE_LocalPosGet = zde::ZDE_LocalPosGet;
     t.ZDE_GetMin = zde::ZDE_GetMin;
     t.ZDE_GetMax = zde::ZDE_GetMax;

@@ -5,7 +5,7 @@
 
 // The TBL_* natives of the AI function table (Abi/AiFunctionTable.h), on a table modifier
 // (Tables/TableModifier.h). A handle that isn't a table does nothing (reads give 0 or null).
-namespace tbl {
+namespace LyN::Tables {
 
 void TBL_SetShape(MDF* table, i64 shape);                         // 0x73AD90 -> 0x69EC70(shape + 1)
 i64 TBL_NumShapesGet(MDF* table);                                 // 0x73AA40 -> 0x6A0DF0
@@ -25,4 +25,4 @@ void TBL_LinkDestroy(MDF* table, i64 link);                       // 2345, 0x73A
 i64 TBL_LinkExists(MDF* table, i64 link);                         // 2703, 0x73A380
 void TBL_LinkOffsetSet(MDF* table, i64 link, const Gear::Mat4* offset);  // 2346, 0x73A740
 
-}  // namespace tbl
+}  // namespace LyN::Tables

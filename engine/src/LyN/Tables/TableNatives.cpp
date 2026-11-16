@@ -5,7 +5,7 @@
 #include "Skeleton/SkeletonModifier.h"
 #include "Tables/TableModifier.h"
 
-namespace tbl {
+namespace LyN::Tables {
 
 void TBL_SetShape(MDF* table, i64 shape) {
     // 0x69EC70(shape + 1): 0 is none
@@ -83,4 +83,4 @@ void TBL_LinkOffsetSet(MDF* table, i64 link, const Gear::Mat4* offset) {
         t->linkOffsetSet(u32(link), *offset);
 }
 
-}  // namespace tbl
+}  // namespace LyN::Tables

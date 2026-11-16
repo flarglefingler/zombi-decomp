@@ -12,7 +12,7 @@
 // (TBL_SetShape) makes a copy of each entry's object, linked to its bone (Tables/TableModifier.h). The
 // first-person survivor's Casual_First_H_M_Reg_Test.shp has 24 shapes of two entries each (the
 // arms on Spine2, the lower body on Hips). docs/formats/visual.md, The first-person body.
-namespace tbl {
+namespace LyN::Tables {
 
 struct Shape {
     struct Entry {
@@ -34,4 +34,4 @@ struct ShapeTable {
 
 ShapeTable parseShapeTable(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
-}  // namespace tbl
+}  // namespace LyN::Tables

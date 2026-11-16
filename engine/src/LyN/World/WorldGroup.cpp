@@ -168,11 +168,12 @@ const std::vector<u32>& worldObjects(const LyN::BigFile::Library& lib, u32 world
                     if (auto gr = read(g->key))
                         for (const LyN::Objects::Group::Member& m : LyN::Objects::parseGroup(*gr).members)
                             queue.push_back(m.key);
-                for (const LyN::Resource::Ref* t : o.components(tbl::kComponent))
+                for (const LyN::Resource::Ref* t : o.components(LyN::Tables::kComponent))
                     if (auto tr = read(t->key))
-                        if (const u32 groupKey = tbl::Modifier::groupKey(*tr))
+                        if (const u32 groupKey = LyN::Tables::Modifier::groupKey(*tr))
                             if (auto gr = read(groupKey))
-                                for (const tbl::Group::Object& m : tbl::parseGroup(*gr).objects) queue.push_back(m.key);
+                                for (const LyN::Tables::Group::Object& m : LyN::Tables::parseGroup(*gr).objects)
+                                    queue.push_back(m.key);
             } catch (const std::exception& e) {
                 LOG_WARN("object %08X (%s): %s", key, lib.nameOf(key).c_str(), e.what());
             }

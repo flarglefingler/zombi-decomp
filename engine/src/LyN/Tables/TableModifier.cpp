@@ -11,7 +11,7 @@
 #include "Skeleton/SkeletonModifier.h"
 #include "World/Objects.h"
 
-namespace tbl {
+namespace LyN::Tables {
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Group> group,
                    std::shared_ptr<const ShapeTable> shapes, u32 defaultShape, u32 defaultSkeleton)
@@ -342,4 +342,4 @@ LyN::Objects::GameObject* Modifier::linkObject(u32 channel, u32 id) const {
     return nullptr;
 }
 
-}  // namespace tbl
+}  // namespace LyN::Tables
