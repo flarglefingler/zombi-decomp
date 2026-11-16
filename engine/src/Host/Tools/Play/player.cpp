@@ -353,6 +353,7 @@ int headlessMain(int argc, char** argv) {
     bool boneReads = false;
     bool corpseAttachments = false;  // --corpse-attachments: retained bolts and hanging rope
     bool corpseBehaviours = false;  // --corpse-behaviours: the dead actors' behaviour lists and brain states
+    bool corpseRain = false;  // --corpse-rain: the dead actors' rain channel and linked rain copies
     bool corpseRows = false;  // --corpses: actors retained after their spawners report death
 
     bool ragdollBodiesToo = false;  // --ragdoll-bodies: --ragdoll-slots with every counted body's speed
@@ -919,6 +920,8 @@ int headlessMain(int argc, char** argv) {
             corpseAttachments = true;
         } else if (a == "--corpse-behaviours") {
             corpseBehaviours = true;
+        } else if (a == "--corpse-rain") {
+            corpseRain = true;
         } else if (a == "--corpses") {
             corpseRows = true;
         } else if (a == "--ragdoll-slots") {
@@ -3702,6 +3705,13 @@ int headlessMain(int argc, char** argv) {
             for (const ZombieState& corpse : player.corpses())
                 std::printf("%6u %7.3f corpse-beh %s beh [%s] brain %#X\n", frame, frame * dt,
                             objName(corpse.puppet).c_str(), corpse.behaviours, u32(corpse.brainState));
+        }
+
+        if (rows && corpseRain && frame % u32(std::max(1, every)) == 0) {
+            for (const ZombieState& corpse : player.corpses())
+                std::printf("%6u %7.3f corpse-rain %s channel %d exposed %d fx %d\n", frame, frame * dt,
+                            objName(corpse.puppet).c_str(), corpse.rainChannel, corpse.rainVisible ? 1 : 0,
+                            corpse.rainFxCount);
         }
 
         inventoryCheck(frame);
