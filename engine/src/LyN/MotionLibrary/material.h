@@ -11,7 +11,7 @@
 // .gml's materials through physics::Interface vt+0x78 (0x72BAC0 -> 0x87BD10); a shape without one
 // has the library's "Default material" (0x8797C0 -> 0x8E8DD0: friction 0.25, every query flag,
 // restitution 0).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct Material {
     std::string name;
@@ -35,4 +35,4 @@ inline bool materialsMeet(const Material& cast, const Material& target) {
     return ((target.rules & cast.group) | (cast.rules & target.group)) != 0;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

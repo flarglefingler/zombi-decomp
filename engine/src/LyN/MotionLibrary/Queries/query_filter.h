@@ -8,7 +8,7 @@
 
 // A query's filter on the broadphase's proxies and on the bodies' shape entries
 // (docs/formats/motion_library.md 9.2).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 // 0x8DF570: an entry answers when its query flags share a bit with the any-mask and hold all of
 // the all-mask
@@ -43,4 +43,4 @@ inline bool proxyAnswers(const QueryRecord& q, const Body& b, const Aabb& box, V
              box.min.y - margin.y > a.max.y || a.min.z > box.max.z + margin.z || box.min.z - margin.z > a.max.z);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

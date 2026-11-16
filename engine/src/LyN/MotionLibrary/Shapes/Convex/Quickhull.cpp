@@ -5,7 +5,7 @@
 
 #include "MotionLibrary/Shapes/Convex/point_box.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -319,8 +319,9 @@ void QuickHull::extendVisible(Vec3 p, u16 flag) {
                             return std::fabs(v.x) <= 1e-7f && std::fabs(v.y) <= 1e-7f && std::fabs(v.z) <= 1e-7f;
                         };
 
-                        degenerate =
-                            parallel(mot::cross(a, b)) || parallel(mot::cross(b, c)) || parallel(mot::cross(c, a));
+                        degenerate = parallel(LyN::MotionLibrary::cross(a, b)) ||
+                                     parallel(LyN::MotionLibrary::cross(b, c)) ||
+                                     parallel(LyN::MotionLibrary::cross(c, a));
                     }
                 }
             }
@@ -329,7 +330,7 @@ void QuickHull::extendVisible(Vec3 p, u16 flag) {
             const f32 dot = (f.normal.y * nb.normal.y + nb.normal.x * f.normal.x) + f.normal.z * nb.normal.z;
             if (!(dot > 0.5f) && !degenerate) continue;
             const Vec3 U = points_[f.v[k]] - p, W = points_[f.v[(k + 1) % 3]] - p;
-            const Vec3 uw = mot::cross(U, W);
+            const Vec3 uw = LyN::MotionLibrary::cross(U, W);
             const f32 side = (nb.normal.x * uw.x + nb.normal.y * uw.y) + nb.normal.z * uw.z;
 
             if (side <= 0.0f) {
@@ -458,4 +459,4 @@ i32 quickHull(const Vec3* points, u32 count, f32 tolerance, std::vector<Vec3>& v
     return state.run(points, count, vertices, triangles);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

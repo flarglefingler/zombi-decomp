@@ -7,7 +7,7 @@
 // its inertia about it (+0xE0, a 3x3 in rows of four) and the inverse (+0x110), its velocities
 // (+0x140 linear, +0x14C angular), its damping and its sleep thresholds (+0x15C: the body's own,
 // null for the world's).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class RigidBody final : public Body {
 public:
@@ -93,4 +93,4 @@ private:
     Matrix3 inertia_{}, inverseInertia_{};  // +0xE0, +0x110
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

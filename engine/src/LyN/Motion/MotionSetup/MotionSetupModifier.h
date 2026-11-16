@@ -9,7 +9,7 @@
 #include "Objects/modifier.h"
 #include "Sound/SLib/Smp.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 class MeshData;
 }
 namespace skl {
@@ -111,7 +111,7 @@ public:
     Gear::Vec3 objectScale() const;
 
     // A .geo's mesh data for its shapes, with its triangles' game materials (Motion/geometry.h)
-    std::shared_ptr<const mot::MeshData> meshData(u32 geoKey) const;
+    std::shared_ptr<const LyN::MotionLibrary::MeshData> meshData(u32 geoKey) const;
     std::shared_ptr<const MeshGeometry> meshGeometry(u32 geoKey) const;
 
     // Its .gml's materials (the header's key, +0x44; Motion/game_materials.h), null without one

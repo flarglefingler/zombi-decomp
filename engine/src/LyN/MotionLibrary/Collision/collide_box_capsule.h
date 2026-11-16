@@ -10,8 +10,8 @@
 // parallel to the box's face that faces it, the segment clipped by that face's side planes for two;
 // touching: the box as a polytope against the segment, a face's or an edge's contacts. Writes up to
 // two contacts whatever `max` (the exe ignores it); returns their count.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideBoxCapsule(const CollisionPair& pair, Contact* out, u32 max);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

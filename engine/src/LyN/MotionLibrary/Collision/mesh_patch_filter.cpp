@@ -3,7 +3,7 @@
 #include <cmath>
 #include <vector>
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 void filterPatches(Contact* c, u32& count) {
     std::vector<u16> patches;
@@ -37,4 +37,4 @@ void filterPatches(Contact* c, u32& count) {
     }
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

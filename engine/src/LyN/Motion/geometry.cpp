@@ -39,7 +39,7 @@ std::shared_ptr<const MeshGeometry> loadMeshGeometry(const LyN::BigFile::Library
             out->elementMaterials.push_back(element.materialId);
         }
 
-        out->data = std::make_shared<const mot::MeshData>(visual.mesh.points, indices);
+        out->data = std::make_shared<const LyN::MotionLibrary::MeshData>(visual.mesh.points, indices);
     } catch (const std::exception& e) {
         LOG_WARN("motion: mesh %08X (%s): %s", geoKey, library.nameOf(geoKey).c_str(), e.what());
         out.reset();
@@ -49,7 +49,7 @@ std::shared_ptr<const MeshGeometry> loadMeshGeometry(const LyN::BigFile::Library
     return out;
 }
 
-std::shared_ptr<const mot::MeshData> loadMeshData(const LyN::BigFile::Library& library, u32 geoKey) {
+std::shared_ptr<const LyN::MotionLibrary::MeshData> loadMeshData(const LyN::BigFile::Library& library, u32 geoKey) {
     std::shared_ptr<const MeshGeometry> g = loadMeshGeometry(library, geoKey);
     return g ? g->data : nullptr;
 }

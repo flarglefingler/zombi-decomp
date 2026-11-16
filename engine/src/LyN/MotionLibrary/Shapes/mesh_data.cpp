@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 MeshData::MeshData(std::vector<Vec3> points, const std::vector<u16>& indices) : points_(std::move(points)) {
     for (size_t i = 0; i + 2 < indices.size(); i += 3)
@@ -185,4 +185,4 @@ void MeshData::query(const Aabb& box, std::vector<u16>& out) const {
     }
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

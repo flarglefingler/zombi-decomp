@@ -8,8 +8,8 @@
 // mesh's scale queried in the mesh's tree, each triangle met (its points scaled) tested by
 // 0x8B8E20 with the key triangle << 16 | its patch, then the patch filter. Up to `max` contacts;
 // returns their count.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideMeshCapsule(const CollisionPair& pair, Contact* out, u32 max);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

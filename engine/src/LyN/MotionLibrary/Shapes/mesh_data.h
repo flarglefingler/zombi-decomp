@@ -13,7 +13,7 @@
 // (0x887C50), the map back to the original triangle indices that hits report (+0x34, only when a
 // triangle was dropped), the coplanar patch of each triangle (+0x3C, 0x889A10) and the quantised
 // AABB tree (0x889880, mesh_tree.h). Shared by every mesh shape made from one .geo.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class MeshData {
 public:
@@ -62,4 +62,4 @@ private:
     std::optional<MeshTree> tree_;
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

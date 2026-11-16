@@ -9,7 +9,7 @@
 // here is one instruction lane by lane, so code written with them keeps the exe's operation order
 // (built with -ffp-contract=off). The w lane follows the same arithmetic; the library masks it off
 // (0xDB5B20) where it loads vectors from bodies.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct V4 {
     f32 x = 0, y = 0, z = 0, w = 0;
@@ -138,4 +138,4 @@ inline Frame inverse(const Frame& f) {
     return {inv.r0, inv.r1, inv.r2, mulRows(inv, -f.t)};
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

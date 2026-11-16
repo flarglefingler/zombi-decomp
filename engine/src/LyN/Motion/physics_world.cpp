@@ -150,7 +150,8 @@ void PhysicsWorld::disablePair(PhysicsBody& a, PhysicsBody& b, bool flag) {
     auto ready = [](PhysicsBody& x) { return x.library().enabled() && x.collides() && x.entity().world(); };
     if (!ready(a) || !ready(b)) return;
     if (pairDisabled(a, b)) return;
-    if (mot::World* w = a.library().world()) w->broadPhase().exclude(a.library(), b.library());  // 0x8779F0
+    if (LyN::MotionLibrary::World* w = a.library().world())
+        w->broadPhase().exclude(a.library(), b.library());  // 0x8779F0
 
     // With the flag, a pair that is now excluded is recorded for the re-test (0x7302B0, 0x730A00)
     if (flag && pairDisabled(a, b)) listPair(a, b);
@@ -158,7 +159,7 @@ void PhysicsWorld::disablePair(PhysicsBody& a, PhysicsBody& b, bool flag) {
 
 void PhysicsWorld::enablePair(PhysicsBody& a, PhysicsBody& b, bool flag) {
     // 0x731410: 0x877AF0, the library's broadphase letting the pair go (the world of `a`)
-    if (mot::World* w = a.library().world()) w->broadPhase().include(a.library(), b.library());
+    if (LyN::MotionLibrary::World* w = a.library().world()) w->broadPhase().include(a.library(), b.library());
 
     // With the flag, the pair out of the list (0x731480)
     if (flag) unlistPair(a, b);
@@ -209,7 +210,7 @@ void PhysicsWorld::disablePairs(PhysicsEntity& a, PhysicsEntity& b, bool flag) {
 
 bool PhysicsWorld::pairDisabled(PhysicsBody& a, PhysicsBody& b) const {
     // 0x731240 -> 0x877AB0
-    mot::World* w = a.library().world();
+    LyN::MotionLibrary::World* w = a.library().world();
     return w && w->broadPhase().excluded(a.library(), b.library());
 }
 

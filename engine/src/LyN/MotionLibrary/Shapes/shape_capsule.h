@@ -4,7 +4,7 @@
 
 // The capsule (type 0x8004, vtable 0xCB23B8, 0x20 bytes: +0x18 the half length of its cylinder,
 // +0x1C the radius; its axis is the local Y; made by 0x87A800 from the .mtn's capsule shape).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class ShapeCapsule final : public Shape {
 public:
@@ -28,4 +28,4 @@ class Body;
 // then the box and the world's notice (0x8E68A0(0), Body::changed)
 void setCapsuleHalfLength(Body& body, u32 entry, f32 halfLength);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

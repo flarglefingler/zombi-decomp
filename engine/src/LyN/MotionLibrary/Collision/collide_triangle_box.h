@@ -9,9 +9,9 @@
 // −n, and three edges, in the identity frame), the separating axis (0x8B86B0, the edges with
 // `edges`) and its contacts (0x893B30, four of a face's kept with `reduce`), from the box to the
 // triangle. Up to `max` contacts; returns their count.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideTriangleBox(const ShapeBox& box, const Frame& frame, Vec3 a, Vec3 b, Vec3 c, Contact* out, u32 max,
                        bool reduce, bool edges);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

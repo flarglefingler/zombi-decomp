@@ -17,7 +17,7 @@
 #include "MotionLibrary/Shapes/shape_sphere.h"
 #include "MotionLibrary/world.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -134,4 +134,4 @@ void CcdPass::removeConstraints() {
     made_.clear();
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

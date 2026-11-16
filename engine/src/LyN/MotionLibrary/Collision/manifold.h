@@ -7,7 +7,7 @@
 // A contact manifold (0x120 bytes from the narrowphase's pool, 0x88B570; docs/formats/motion_library.md
 // 8.4): up to four points, each in its two bodies' frames with its normal impulse kept from the
 // last solve, the count (+0x110) and the flags (+0x114: bit 0, both shapes' entries respond).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 struct ContactRecord;
@@ -43,4 +43,4 @@ struct Manifold {
 // and across it), copied to the first four slots
 void reduceContacts(Contact* contacts, u32& count);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

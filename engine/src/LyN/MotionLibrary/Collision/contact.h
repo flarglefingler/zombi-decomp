@@ -9,7 +9,7 @@
 // the normal from shape A to shape B, the signed separation (negative: penetrating), the points on
 // A and on B in the world, a feature id (0 from the mesh routines) and a key (0xFFFF0000 for a
 // convex pair; triangle << 16 | its coplanar patch for a mesh).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct Contact {
     Vec3 normal;           // +0
@@ -37,4 +37,4 @@ inline void swapContacts(Contact* begin, Contact* end) {
     }
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

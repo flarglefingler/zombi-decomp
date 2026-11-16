@@ -3,7 +3,7 @@
 #include "MotionLibrary/Collision/polygon_clip.h"
 #include "MotionLibrary/Shapes/shape_box.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -208,4 +208,4 @@ u32 collideBoxBox(const CollisionPair& pair, Contact* out, u32 max) {
     return count;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

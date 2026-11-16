@@ -14,7 +14,7 @@
 // only, gjk_simplex.cpp); the search ends when the closest point stops shortening (the step's
 // simplex dropped), inside (four points), or after `maxIterations` steps. Every operation is a
 // packed one, the dot products summed (y + x) + z.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct GjkResult {
     V4 distance;  // +0: splat
@@ -28,7 +28,7 @@ struct GjkPoint {
     V4 onA, onB;
 };
 
-namespace gjk {
+namespace Gjk {
 
 // A simplex point (0x50 bytes: +0 A's feature, +4 B's, +0x10 A's point, +0x20 B's, +0x30 their
 // difference, +0x40 its weight)
@@ -52,12 +52,12 @@ inline constexpr f32 kProgress = std::bit_cast<f32>(0x3F7FFFEFu);          // 0x
 // weights set, the points kept reordered and counted)
 void solve(Simplex& s);
 
-}  // namespace gjk
+}  // namespace Gjk
 
 // `support.first()` the first point, `support.along(d)` the furthest point along d
 template <class Support>
 GjkResult runGjk(const Support& support, i32 maxIterations) {
-    using namespace gjk;
+    using namespace Gjk;
     const V4 one = V4::splat(1.0f);  // 0xD25210
     Simplex s;
     s.count = 1;
@@ -143,4 +143,4 @@ GjkResult runGjk(const Support& support, i32 maxIterations) {
     return out;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

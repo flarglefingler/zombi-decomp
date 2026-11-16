@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 Aabb ShapeMesh::aabb(const Transform& w) const {
     // 0x8F38B0: the mesh's box (its minimum and size, scaled) turned into the world: half extents
@@ -19,4 +19,4 @@ Aabb ShapeMesh::aabb(const Transform& w) const {
     return {cw - e, cw + e};
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

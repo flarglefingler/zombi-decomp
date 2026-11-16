@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 Vec3 vertexAverage(const Vec3* p, u16 count) {
     // 0x8F87B0 (the sum four points a turn, in order all the same)
@@ -65,7 +65,7 @@ HullMass hullMass(const Vec3* p, const HullTriangle* triangles, u32 count, Vec3 
         const HullTriangle& t = triangles[i];
         const Vec3 a = p[t.v[0]], b = p[t.v[1]], c = p[t.v[2]];
         const Vec3 e1{b.x - a.x, b.y - a.y, b.z - a.z}, e2{c.x - a.x, c.y - a.y, c.z - a.z};
-        Vec3 n = mot::cross(e1, e2);
+        Vec3 n = LyN::MotionLibrary::cross(e1, e2);
         const f32 side = ((a.y - average.y) * n.y + (a.x - average.x) * n.x) + (a.z - average.z) * n.z;
 
         if (0.0f > side) n = {-n.x, -n.y, -n.z};
@@ -102,4 +102,4 @@ HullMass hullMass(const Vec3* p, const HullTriangle* triangles, u32 count, Vec3 
     return m;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

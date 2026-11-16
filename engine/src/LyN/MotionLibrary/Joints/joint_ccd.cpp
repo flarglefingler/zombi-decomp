@@ -4,7 +4,7 @@
 #include "MotionLibrary/Joints/joint_rows.h"
 #include "MotionLibrary/RigidBody.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 CcdConstraint::CcdConstraint(Body& body, Body& hit, Vec3 point, Vec3 n, f32 separation) : Constraint(body, &hit) {
     // 0x918AD0: P (w cleared), N and d as the pass hands them (0x90E4F0 masks the vectors, the
@@ -119,4 +119,4 @@ void CcdConstraint::setupRows(JointRowContext& c) {
     }
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

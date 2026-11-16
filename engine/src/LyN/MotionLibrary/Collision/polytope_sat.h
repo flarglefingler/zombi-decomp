@@ -6,7 +6,7 @@
 // The separating-axis test of two convex polytopes in their frames (docs/formats/motion_library.md
 // 8.4): A's faces, B's faces, then (with the edge switch) the pairs of edges whose arcs cross on
 // the Gauss map, the best of them chosen with a bias toward faces.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 // 0x8CC1F0: A's faces against B: for each face of A (its plane into the world by A's frame), B's
 // point furthest along the face's inverted normal (in B's frame, the first of equals), its
@@ -41,4 +41,4 @@ struct SatResult {
 
 SatResult querySat(const Frame& frameA, const Polytope& a, const Frame& frameB, const Polytope& b, bool edges);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

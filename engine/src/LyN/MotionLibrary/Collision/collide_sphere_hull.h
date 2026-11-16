@@ -9,8 +9,8 @@
 // (0x89ED50); beyond the radius, nothing; apart, one contact from the closest points; touching,
 // one contact on the hull's face the centre is least deep behind. Writes one contact at most
 // (`max` isn't read); returns their count.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideSphereHull(const CollisionPair& pair, Contact* out, u32 max);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

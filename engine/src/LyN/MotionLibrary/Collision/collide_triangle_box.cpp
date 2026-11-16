@@ -6,7 +6,7 @@
 #include "MotionLibrary/Collision/polytope_contacts.h"
 #include "MotionLibrary/Collision/polytope_sat.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -38,4 +38,4 @@ u32 collideTriangleBox(const ShapeBox& box, const Frame& frame, Vec3 a, Vec3 b, 
     return polytopeContacts(out, max, frame, boxPoly.polytope, identity, triPoly, axis, reduce);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -7,7 +7,7 @@
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/RigidBody.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -190,4 +190,4 @@ void addOrientationMotor(JointRowContext& c, const JointBodies& j, V4 maxVelocit
     }
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

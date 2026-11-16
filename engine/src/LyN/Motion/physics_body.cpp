@@ -35,15 +35,17 @@ f32 dampingToLibrary(f32 d) {
 
 }  // namespace
 
-PhysicsBody::PhysicsBody(std::unique_ptr<mot::Body> library, PhysicsEntity& entity)
+PhysicsBody::PhysicsBody(std::unique_ptr<LyN::MotionLibrary::Body> library, PhysicsEntity& entity)
     : library_(std::move(library)), entity_(entity) {
     library_->userData = this;
 }
 
 PhysicsBody::~PhysicsBody() = default;
 
-mot::RigidBody* PhysicsBody::rigid() {
-    return library_->kind() == mot::Body::kRigid ? static_cast<mot::RigidBody*>(library_.get()) : nullptr;
+LyN::MotionLibrary::RigidBody* PhysicsBody::rigid() {
+    return library_->kind() == LyN::MotionLibrary::Body::kRigid
+               ? static_cast<LyN::MotionLibrary::RigidBody*>(library_.get())
+               : nullptr;
 }
 
 u32 PhysicsBody::index() const { return library_->indexInEntity; }
@@ -52,39 +54,39 @@ bool PhysicsBody::isStatic() const { return library_->isStatic(); }
 
 void PhysicsBody::setLinearVelocity(Gear::Vec3 v, bool wake) {
     // 0x729610 -> 0x880100
-    mot::RigidBody* r = rigid();
+    LyN::MotionLibrary::RigidBody* r = rigid();
     if (!r) return;
     if (r->proxy.state != 2 || wake) r->linearVelocity = v;
     if (wake)
-        if (mot::World* w = r->world()) w->wakeBody(*r);
+        if (LyN::MotionLibrary::World* w = r->world()) w->wakeBody(*r);
 }
 
 void PhysicsBody::setAngularVelocity(Gear::Vec3 v, bool wake) {
     // 0x728F50 -> 0x87FFF0
-    mot::RigidBody* r = rigid();
+    LyN::MotionLibrary::RigidBody* r = rigid();
     if (!r) return;
     if (r->proxy.state != 2 || wake) r->angularVelocity = v;
     if (wake)
-        if (mot::World* w = r->world()) w->wakeBody(*r);
+        if (LyN::MotionLibrary::World* w = r->world()) w->wakeBody(*r);
 }
 
 Gear::Vec3 PhysicsBody::linearVelocity() const {
-    const auto* r = dynamic_cast<const mot::RigidBody*>(library_.get());
+    const auto* r = dynamic_cast<const LyN::MotionLibrary::RigidBody*>(library_.get());
     return r ? r->linearVelocity : Gear::Vec3{};
 }
 
 Gear::Vec3 PhysicsBody::angularVelocity() const {
-    const auto* r = dynamic_cast<const mot::RigidBody*>(library_.get());
+    const auto* r = dynamic_cast<const LyN::MotionLibrary::RigidBody*>(library_.get());
     return r ? r->angularVelocity : Gear::Vec3{};
 }
 
 void PhysicsBody::setMass(f32 m) {
     // 0x7296B0 -> 0x880160 (then the .mtn body's mass and density read back, 0x72A450, 0x72A250)
-    if (mot::RigidBody* r = rigid()) r->setMass(m);
+    if (LyN::MotionLibrary::RigidBody* r = rigid()) r->setMass(m);
 }
 
 f32 PhysicsBody::mass() const {
-    const auto* r = dynamic_cast<const mot::RigidBody*>(library_.get());
+    const auto* r = dynamic_cast<const LyN::MotionLibrary::RigidBody*>(library_.get());
     return r ? r->mass() : 0.0f;
 }
 
@@ -101,24 +103,24 @@ f32 PhysicsBody::density() const {
 }
 
 f32 PhysicsBody::volume() const {
-    const auto* r = dynamic_cast<const mot::RigidBody*>(library_.get());
+    const auto* r = dynamic_cast<const LyN::MotionLibrary::RigidBody*>(library_.get());
     return r ? r->volume() : 0.0f;
 }
 
 void PhysicsBody::setLocalCenterOfMass(Gear::Vec3 c) {
     // 0x729650 -> 0x880050
-    if (mot::RigidBody* r = rigid()) {
+    if (LyN::MotionLibrary::RigidBody* r = rigid()) {
         r->setLocalCenterOfMass(c);
-        if (mot::World* w = r->world()) w->wakeBody(*r);
+        if (LyN::MotionLibrary::World* w = r->world()) w->wakeBody(*r);
     }
 }
 
 void PhysicsBody::setAutomaticCenterOfMass() {
     // 0x728B60 -> 0x87FFA0: the centre from the shapes (0x8EC9A0) [I: without the inertia's update,
     // as the library function does]
-    if (mot::RigidBody* r = rigid()) {
+    if (LyN::MotionLibrary::RigidBody* r = rigid()) {
         r->recomputeCenterOfMass();
-        if (mot::World* w = r->world()) w->wakeBody(*r);
+        if (LyN::MotionLibrary::World* w = r->world()) w->wakeBody(*r);
     }
 }
 
@@ -131,7 +133,7 @@ void PhysicsBody::setLinearDamping(f32 d) {
     }
 
     linearDamping_[0] = linearDamping_[1] = linearDamping_[2] = d;
-    if (mot::RigidBody* r = rigid()) {
+    if (LyN::MotionLibrary::RigidBody* r = rigid()) {
         const f32 l = dampingToLibrary(d);
         r->linearDamping[0] = r->linearDamping[1] = r->linearDamping[2] = l;
     }
@@ -142,7 +144,7 @@ void PhysicsBody::setLinearDampingAxes(f32 x, f32 y, f32 z) {
     linearDamping_[0] = x;
     linearDamping_[1] = y;
     linearDamping_[2] = z;
-    if (mot::RigidBody* r = rigid()) {
+    if (LyN::MotionLibrary::RigidBody* r = rigid()) {
         r->linearDamping[0] = dampingToLibrary(x);
         r->linearDamping[1] = dampingToLibrary(y);
         r->linearDamping[2] = dampingToLibrary(z);
@@ -157,14 +159,14 @@ void PhysicsBody::setAngularDamping(f32 d) {
     }
 
     angularDamping_ = d;
-    if (mot::RigidBody* r = rigid()) r->angularDamping = dampingToLibrary(d);
+    if (LyN::MotionLibrary::RigidBody* r = rigid()) r->angularDamping = dampingToLibrary(d);
 }
 
 void PhysicsBody::setMatrix(const Gear::Mat4& m) {
     // 0x729CB0: 0x79FA10, then 0x878CC0 (the library's vt+0x48 and the wake)
     Gear::nanTraceCheck("PhysicsBody::setMatrix", m.m, 16);
-    library_->setTransform(mot::Transform::fromMat4(m));
-    if (mot::World* w = library_->world()) w->wakeBody(*library_);
+    library_->setTransform(LyN::MotionLibrary::Transform::fromMat4(m));
+    if (LyN::MotionLibrary::World* w = library_->world()) w->wakeBody(*library_);
 }
 
 Gear::Mat4 PhysicsBody::matrix() const {
@@ -176,15 +178,15 @@ Gear::Vec3 PhysicsBody::position() const { return library_->transform().t; }
 
 void PhysicsBody::setPosition(Gear::Vec3 p) {
     // 0x729950 -> 0x878C90
-    mot::Transform t = library_->transform();
+    LyN::MotionLibrary::Transform t = library_->transform();
     t.t = p;
     library_->setTransform(t);
-    if (mot::World* w = library_->world()) w->wakeBody(*library_);
+    if (LyN::MotionLibrary::World* w = library_->world()) w->wakeBody(*library_);
 }
 
 Gear::Vec3 PhysicsBody::localCenterOfMass() const {
     // 0x725AB0: a static body's is the zero vector (DAT_00DB932C)
-    const auto* r = dynamic_cast<const mot::RigidBody*>(library_.get());
+    const auto* r = dynamic_cast<const LyN::MotionLibrary::RigidBody*>(library_.get());
     return r ? r->localCenterOfMass() : Gear::Vec3{};
 }
 
@@ -274,20 +276,20 @@ void PhysicsBody::driveParentMotor(const Gear::Mat4& m) {
     // 0x7264D0: the parent joint's kind (vt+4)
     if (!parentJoint) return;
     const u32 kind = parentJoint->kind();
-    if (kind == mot::Constraint::kHinge) {
+    if (kind == LyN::MotionLibrary::Constraint::kHinge) {
         // The library's description as given (0x87C5E0: its parts unswapped): the base's secondary
         // axis, the attached one's through m ((r1·b.y + r0·b.x) + r2·b.z), the base's axis
-        const auto& h = static_cast<const mot::Hinge&>(parentJoint->library());
-        const mot::V4 secBase = h.swapped ? h.desc.secondaryB : h.desc.secondaryA;
-        const mot::V4 secAttached = h.swapped ? h.desc.secondaryA : h.desc.secondaryB;
-        const mot::V4 axisBase = h.swapped ? h.desc.axisB : h.desc.axisA;
+        const auto& h = static_cast<const LyN::MotionLibrary::Hinge&>(parentJoint->library());
+        const LyN::MotionLibrary::V4 secBase = h.swapped ? h.desc.secondaryB : h.desc.secondaryA;
+        const LyN::MotionLibrary::V4 secAttached = h.swapped ? h.desc.secondaryA : h.desc.secondaryB;
+        const LyN::MotionLibrary::V4 axisBase = h.swapped ? h.desc.axisB : h.desc.axisA;
         Gear::Vec3 b;
 
         for (int i = 0; i < 3; i++)
             (&b.x)[i] = (m.m[4 + i] * secAttached.y + m.m[i] * secAttached.x) + m.m[8 + i] * secAttached.z;
         const f32 angle = mth::vecAngle({secBase.x, secBase.y, secBase.z}, b, {axisBase.x, axisBase.y, axisBase.z});
         parentJoint->setHingeTarget(angle);  // vt+0x24
-    } else if (kind == mot::Constraint::kSpherical) {
+    } else if (kind == LyN::MotionLibrary::Constraint::kSpherical) {
         parentJoint->setSphericalTarget(m);  // vt+0x18
     }
 }
@@ -306,7 +308,7 @@ void PhysicsBody::setSleepingLinearVelocity(f32 v) {
     // 0x729B50: in a floating zone only kept (+0xA4)
     if (floatingZone)
         savedSleeping[0] = v;
-    else if (mot::RigidBody* r = rigid())
+    else if (LyN::MotionLibrary::RigidBody* r = rigid())
         r->sleepThresholds[0] = v;  // 0x8801B0 -> 0x87F7F0
 }
 
@@ -314,7 +316,7 @@ void PhysicsBody::setSleepingAngularVelocity(f32 v) {
     // 0x729AD0: in a floating zone only kept (+0xA8)
     if (floatingZone)
         savedSleeping[1] = v;
-    else if (mot::RigidBody* r = rigid())
+    else if (LyN::MotionLibrary::RigidBody* r = rigid())
         r->sleepThresholds[1] = v;  // 0x880190 -> 0x87F6E0
 }
 
@@ -322,13 +324,13 @@ void PhysicsBody::setSleepingStillDuration(f32 t) {
     // 0x729BD0: in a floating zone only kept (+0xAC)
     if (floatingZone)
         savedSleeping[2] = t;
-    else if (mot::RigidBody* r = rigid())
+    else if (LyN::MotionLibrary::RigidBody* r = rigid())
         r->sleepThresholds[2] = t;  // 0x8801D0 -> 0x87F910
 }
 
 f32 PhysicsBody::sleepingThreshold(u32 i) const {
     // 0x87FD90 / 0x87FD50 / 0x87FDC0: the library's (−1 without its own); 0 for a static body
-    const auto* r = dynamic_cast<const mot::RigidBody*>(library_.get());
+    const auto* r = dynamic_cast<const LyN::MotionLibrary::RigidBody*>(library_.get());
     return r ? r->sleepThresholds[i] : 0.0f;
 }
 
@@ -363,12 +365,12 @@ void PhysicsBody::applyImpulse(Gear::Vec3 j, bool shot, bool wake) {
     if (shot) j = shotImpulse(j);
 
     // 0x87FB90
-    mot::RigidBody* r = rigid();
+    LyN::MotionLibrary::RigidBody* r = rigid();
     if (!r) return;
     if (r->proxy.state != 2 || wake) {
         r->applyLinearImpulse({j.x, j.y, j.z});  // 0x8EBEE0
         if (wake)
-            if (mot::World* w = r->world()) w->wakeBody(*r);  // 0x890C60
+            if (LyN::MotionLibrary::World* w = r->world()) w->wakeBody(*r);  // 0x890C60
     }
 }
 
@@ -390,12 +392,12 @@ void PhysicsBody::applyImpulseAt(Gear::Vec3 j, Gear::Vec3 p, bool shot, bool wak
     if (shot) j = shotImpulse(j);
 
     // 0x87FC10: unless asleep (+0x4B & 0xF) and not woken
-    mot::RigidBody* r = rigid();
+    LyN::MotionLibrary::RigidBody* r = rigid();
     if (!r) return;
     if (r->sleepState() != 2 || wake) {
         r->applyImpulse({j.x, j.y, j.z}, {p.x, p.y, p.z});  // 0x8EBCA0
         if (wake)
-            if (mot::World* w = r->world()) w->wakeBody(*r);  // 0x890C60
+            if (LyN::MotionLibrary::World* w = r->world()) w->wakeBody(*r);  // 0x890C60
     }
 }
 
@@ -425,7 +427,7 @@ void PhysicsBody::updateActive() {
 
     library_->setEnabled(active);  // 0x878BF0
     if (!active)
-        if (mot::RigidBody* r = rigid()) r->linearVelocity = r->angularVelocity = {};
+        if (LyN::MotionLibrary::RigidBody* r = rigid()) r->linearVelocity = r->angularVelocity = {};
     updateLists(false);
     entity_.updateLists();  // 0x72F9A0
 }
@@ -453,14 +455,14 @@ void PhysicsBody::setEffectorOnContact(bool on) {
 
 bool PhysicsBody::keyframed() const {
     // 0x7261E0 -> 0x87FE10: a rigid body's flag
-    return library_->kind() == mot::Body::kRigid && library_->keyframed();
+    return library_->kind() == LyN::MotionLibrary::Body::kRigid && library_->keyframed();
 }
 
 void PhysicsBody::setKeyframed(bool on) {
     // 0x729350
     if (isStatic() || on == keyframed()) return;
     library_->setKeyframed(on);  // 0x880090 (vt+0x44, then the wake)
-    if (mot::World* w = library_->world()) w->wakeBody(*library_);
+    if (LyN::MotionLibrary::World* w = library_->world()) w->wakeBody(*library_);
 
     // [I] 0x72A380: its .mtn body's type set to 1 or 2 (a readback into the file's data, not
     // mirrored: docs/deviations.md T51 (5))
@@ -477,7 +479,8 @@ void PhysicsBody::setIgnoreOverlapOnUnkeyframe(bool on) { flags = on ? flags | 0
 
 void PhysicsBody::setFlag1000(bool on) {
     // 0x728FF0 -> 0x878BC0
-    library_->flags6E = u8(on ? library_->flags6E | mot::Body::Flag40 : library_->flags6E & ~mot::Body::Flag40);
+    library_->flags6E = u8(on ? library_->flags6E | LyN::MotionLibrary::Body::Flag40
+                              : library_->flags6E & ~LyN::MotionLibrary::Body::Flag40);
 }
 
 void PhysicsBody::updateLists(bool removing) {
@@ -522,7 +525,7 @@ void PhysicsBody::gatherContacts() {
     // 0x799C50: when its entity is in a world (vt+0x14); the buffer's growth (50, then 1.2 times
     // what's needed, 0x79B360) only sizes its allocation
     if (!entity_.inWorld()) return;
-    mot::bodyContacts(*library_, contacts_);  // 0x8789D0, appended (0x79AF50)
+    LyN::MotionLibrary::bodyContacts(*library_, contacts_);  // 0x8789D0, appended (0x79AF50)
 }
 
 void PhysicsBody::makeContactReports() {
@@ -554,7 +557,7 @@ void PhysicsBody::makeContactReports() {
 void PhysicsBody::gatherOverlaps() {
     // 0x799DB0: the buffer's growth (50, then 1.2 times what's needed, 0x79B4B0) only sizes its
     // allocation
-    const u32 n = mot::bodyOverlaps(*library_, overlaps_);  // 0x878AB0, appended (0x79B160)
+    const u32 n = LyN::MotionLibrary::bodyOverlaps(*library_, overlaps_);  // 0x878AB0, appended (0x79B160)
     overlapCounts_.push_back(n);                             // 0x857EC0
 }
 

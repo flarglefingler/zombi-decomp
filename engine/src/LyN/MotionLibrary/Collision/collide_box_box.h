@@ -16,8 +16,8 @@
 // [I] The edge pairs (0x9289A0, with the pair's +0x89 switch: one contact, feature 0xFF) aren't
 // transcribed: the switch comes from a body's .mtn flag 0x1000, which no .mtn in the data sets
 // (zd_physics --motion-check).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideBoxBox(const CollisionPair& pair, Contact* out, u32 max);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

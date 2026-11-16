@@ -10,7 +10,7 @@
 // nor wake, the active islands (+0x14C) and the sleeping ones (+0x158), the pairs to re-validate
 // after a wake (+0x1AC), and the bodies woken (+0x194) and put to sleep (+0x1A0) this step.
 // Single-threaded here: the islands are solved one after the other in the active list's order.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 struct Constraint;
@@ -101,4 +101,4 @@ private:
     std::vector<Body*> woken_, slept_;
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

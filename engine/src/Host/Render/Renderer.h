@@ -17,7 +17,7 @@ struct ParticleItem;
 namespace LyN::CollisionObject {
 class World;
 }
-namespace mot {
+namespace LyN::MotionLibrary {
 class World;
 }
 namespace LyN::FIRe {
@@ -122,7 +122,7 @@ public:
     void setCollision(const LyN::CollisionObject::World* world);
 
     // Live rigid/keyframed MOTION shapes, read each col_show frame; same lifetime contract.
-    void setDynamicCollision(const mot::World* world);
+    void setDynamicCollision(const LyN::MotionLibrary::World* world);
 
     // Debugging (DebugSettings::navMesh and navLayer, ZD_SHOW_NAVMESH=<layer>;
     // ZD_NAVMESH_DEPTH=0 draws through everything): the registered navmeshes of that layer drawn

@@ -13,20 +13,20 @@ namespace motion {
 
 namespace {
 
-mot::ShapeEntry& entryOf(PhysicsBody& b, u32 i) { return b.library().entries()[i]; }
+LyN::MotionLibrary::ShapeEntry& entryOf(PhysicsBody& b, u32 i) { return b.library().entries()[i]; }
 
 // The setters' tail: the proxy's ORs and flags (0x879440 and the like), the body woken when its
 // entity is in a world (0x890C60)
 void refresh(PhysicsBody& b) {
     b.library().updateFilter();
-    if (mot::World* w = b.library().world()) w->wakeBody(b.library());
+    if (LyN::MotionLibrary::World* w = b.library().world()) w->wakeBody(b.library());
 }
 
 }  // namespace
 
 u32 PhysicsShape::type() const {
     // 0x87AC80
-    const mot::Shape* s = entryOf(body_, entry_).shape.get();
+    const LyN::MotionLibrary::Shape* s = entryOf(body_, entry_).shape.get();
     const u32 t = s ? s->type() & 0x7FFF : 0;
     return 2 <= t && t <= 7 ? t - 1 : 0;
 }
@@ -34,19 +34,19 @@ u32 PhysicsShape::type() const {
 void PhysicsShape::setTransform(const Gear::Mat4& m) {
     // 0x7A0100 -> 0x87B4A0
     Gear::nanTraceCheck("PhysicsShape::setTransform", m.m, 16);
-    body_.library().setShapeTransform(entry_, mot::Transform::fromMat4(m), true);
-    if (mot::World* w = body_.library().world()) w->wakeBody(body_.library());
+    body_.library().setShapeTransform(entry_, LyN::MotionLibrary::Transform::fromMat4(m), true);
+    if (LyN::MotionLibrary::World* w = body_.library().world()) w->wakeBody(body_.library());
 }
 
 void PhysicsShape::setCapsuleHalfLength(f32 h) {
     // 0x736070
     Gear::nanTraceCheck("PhysicsShape::setCapsuleHalfLength", &h, 1);
-    mot::setCapsuleHalfLength(body_.library(), entry_, h);
+    LyN::MotionLibrary::setCapsuleHalfLength(body_.library(), entry_, h);
 }
 
-void PhysicsShape::setRadius(f32 r) { mot::setSphereRadius(body_.library(), entry_, r); }
+void PhysicsShape::setRadius(f32 r) { LyN::MotionLibrary::setSphereRadius(body_.library(), entry_, r); }
 
-void PhysicsShape::setHalfExtents(Gear::Vec3 h) { mot::setBoxHalfExtents(body_.library(), entry_, h); }
+void PhysicsShape::setHalfExtents(Gear::Vec3 h) { LyN::MotionLibrary::setBoxHalfExtents(body_.library(), entry_, h); }
 
 bool PhysicsShape::containsPoint(Gear::Vec3 p) const { return body_.library().containsPoint(entry_, p); }
 
@@ -101,9 +101,10 @@ void PhysicsShape::setQueryFlags(u64 flags) {
 void PhysicsShape::setDetects(bool on) {
     // 0x79FFB0 -> 0x87B290 (0x87A2C0: the entry's bit 0x4, the proxy's "no detection" flag); unless the
     // entry already collides and detects as asked (0x87AFF0)
-    mot::ShapeEntry& e = entryOf(body_, entry_);
+    LyN::MotionLibrary::ShapeEntry& e = entryOf(body_, entry_);
     if (detects() == on) return;
-    e.flags = u8(on ? e.flags | mot::ShapeEntry::Detects : e.flags & ~mot::ShapeEntry::Detects);
+    e.flags =
+        u8(on ? e.flags | LyN::MotionLibrary::ShapeEntry::Detects : e.flags & ~LyN::MotionLibrary::ShapeEntry::Detects);
     refresh(body_);
 
     // Switching it on makes its body ignore what it overlaps (0x726080, only with the .mtn flag 0x800)
@@ -112,23 +113,25 @@ void PhysicsShape::setDetects(bool on) {
 
 bool PhysicsShape::detects() const {
     const u8 f = body_.library().entries()[entry_].flags;
-    return (f & mot::ShapeEntry::Collidable) && (f & mot::ShapeEntry::Detects);
+    return (f & LyN::MotionLibrary::ShapeEntry::Collidable) && (f & LyN::MotionLibrary::ShapeEntry::Detects);
 }
 
 void PhysicsShape::setReports(bool on) {
     // 0x7A01E0 -> 0x87B2C0: the entry's bit 0x8, then +0x6E bit 0 when no entry reports
-    mot::ShapeEntry& e = entryOf(body_, entry_);
-    if (bool(e.flags & mot::ShapeEntry::Reports) == on) return;
-    e.flags = u8(on ? e.flags | mot::ShapeEntry::Reports : e.flags & ~mot::ShapeEntry::Reports);
+    LyN::MotionLibrary::ShapeEntry& e = entryOf(body_, entry_);
+    if (bool(e.flags & LyN::MotionLibrary::ShapeEntry::Reports) == on) return;
+    e.flags =
+        u8(on ? e.flags | LyN::MotionLibrary::ShapeEntry::Reports : e.flags & ~LyN::MotionLibrary::ShapeEntry::Reports);
     refresh(body_);
 }
 
 void PhysicsShape::setFlag10(bool on) {
     // 0x7A0040 -> 0x87B330: the entry's bit 0x10 and the body's +0x6C bit 0 (the world's event 4 / 5:
     // the CCD pass, MotionLibrary/Ccd/CcdPass.h, casts the bodies with the bit)
-    mot::ShapeEntry& e = entryOf(body_, entry_);
-    if (bool(e.flags & mot::ShapeEntry::Flag10) == on) return;
-    e.flags = u8(on ? e.flags | mot::ShapeEntry::Flag10 : e.flags & ~mot::ShapeEntry::Flag10);
+    LyN::MotionLibrary::ShapeEntry& e = entryOf(body_, entry_);
+    if (bool(e.flags & LyN::MotionLibrary::ShapeEntry::Flag10) == on) return;
+    e.flags =
+        u8(on ? e.flags | LyN::MotionLibrary::ShapeEntry::Flag10 : e.flags & ~LyN::MotionLibrary::ShapeEntry::Flag10);
     body_.library().updateCcd();
 }
 

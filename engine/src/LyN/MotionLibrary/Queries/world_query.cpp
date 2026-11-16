@@ -10,7 +10,7 @@
 #include "MotionLibrary/Shapes/shape_mesh.h"
 #include "MotionLibrary/world.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 void QueryHits::insert(const ShapeHit& h, Body& body, u32 entry, const Transform& f) {
     // 0x8E0A30
@@ -174,4 +174,4 @@ QueryResult castRayBodies(const std::vector<Body*>& candidates, Vec3 origin, Vec
     return r;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

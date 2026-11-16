@@ -11,7 +11,7 @@
 // after the descriptor went into the frame). The contacts go to `out` (0x30 bytes each as the pair
 // routines write them: the normal, the separation, the point on the cast shape at +0x10, the one on
 // the target at +0x20); the routines before the target's type is decoded give none.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Shape;
 struct BoxCast;
@@ -42,4 +42,4 @@ void contactsCapsule(const Shape& target, V4 p0, V4 p1, f32 radius, const CastMo
 // `target`; the cast's direction and length only reach a mesh's candidates
 void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& motion, std::vector<Contact>& out);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

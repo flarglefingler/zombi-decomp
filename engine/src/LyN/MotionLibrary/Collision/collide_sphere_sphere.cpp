@@ -2,7 +2,7 @@
 
 #include "MotionLibrary/Shapes/shape_sphere.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideSphereSphere(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const auto& a = static_cast<const ShapeSphere&>(*pair.shapeA);
@@ -39,4 +39,4 @@ u32 collideSphereSphere(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     return 1;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

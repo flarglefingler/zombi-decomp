@@ -7,7 +7,7 @@
 // 0x8F6720, the direction turned into the hull's frame; its feature the vertex's index), starting
 // from its first vertex; the point's the point (feature 0); the segment's its end further along
 // (its second when (p1 − p0)·d > 0), starting from its first. The result's onA is the hull's point.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class ShapeConvex;
 
@@ -17,4 +17,4 @@ GjkResult gjkHullPoint(const Frame& hullFrame, const ShapeConvex& hull, V4 point
 // 0x8A1220 (the capsule–hull routine's)
 GjkResult gjkHullSegment(const Frame& hullFrame, const ShapeConvex& hull, const V4 segment[2], i32 maxIterations);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

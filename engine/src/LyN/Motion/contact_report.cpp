@@ -11,7 +11,7 @@
 
 namespace motion {
 
-ContactReport ContactReport::from(const mot::BodyContact& c) {
+ContactReport ContactReport::from(const LyN::MotionLibrary::BodyContact& c) {
     // 0x7A0990: each body's wrapper (the library body's +0x14)
     ContactReport r;
     r.body = static_cast<PhysicsBody*>(c.body->userData);

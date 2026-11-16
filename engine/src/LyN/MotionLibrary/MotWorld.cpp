@@ -9,7 +9,7 @@
 #include "MotionLibrary/Collision/contact_record.h"
 #include "MotionLibrary/Entity.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 World::World(std::string name) : name_(std::move(name)) {}
 
@@ -281,4 +281,4 @@ void World::bodyEnabled(Body& body, bool on) {
     release(records);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

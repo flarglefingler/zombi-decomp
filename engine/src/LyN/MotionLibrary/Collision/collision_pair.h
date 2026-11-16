@@ -7,7 +7,7 @@
 // local one, 0x88C690), the shapes, and two switches: the coplanar-patch filter of the mesh
 // routines (+0x88, always set) and the hulls' edge-edge axes (+0x89, from either body's +0x6E
 // flag 0x40).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Shape;
 
@@ -22,4 +22,4 @@ struct CollisionPair {
     CollisionPair swapped() const { return {frameB, frameA, shapeB, shapeA, patchFilter, edgeAxes}; }
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

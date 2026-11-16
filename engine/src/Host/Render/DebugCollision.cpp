@@ -12,7 +12,7 @@
 
 namespace render {
 
-std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
+std::vector<CollisionVertex> dynamicCollisionVertices(const LyN::MotionLibrary::World& world) {
     std::vector<CollisionVertex> vertices;
     for (const auto* entity : world.entities())
         for (const auto* body : entity->bodies()) {
@@ -21,7 +21,7 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
                 if (!entry.shape) continue;
                 const auto transform = entry.transformIn(body->transform());
                 u8 color[4]{255, 210, 65, 255};
-                if (!body->enabled() || !(entry.flags & mot::ShapeEntry::Collidable))
+                if (!body->enabled() || !(entry.flags & LyN::MotionLibrary::ShapeEntry::Collidable))
                     color[0] = color[1] = color[2] = 128;
                 else if (body->keyframed())
                     color[0] = 90, color[1] = 210, color[2] = 255;
@@ -34,8 +34,8 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
 
                 const auto& shape = *entry.shape;
                 switch (shape.type()) {
-                    case mot::Shape::kBox: {
-                        const auto h = static_cast<const mot::ShapeBox&>(shape).halfExtents;
+                    case LyN::MotionLibrary::Shape::kBox: {
+                        const auto h = static_cast<const LyN::MotionLibrary::ShapeBox&>(shape).halfExtents;
                         Gear::Vec3 corners[8];
                         for (u32 i = 0; i < 8; ++i)
                             corners[i] = {i & 1 ? h.x : -h.x, i & 2 ? h.y : -h.y, i & 4 ? h.z : -h.z};
@@ -48,29 +48,31 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
 
                         break;
                     }
-                    case mot::Shape::kConvex: {
-                        const auto& hull = static_cast<const mot::ShapeConvex&>(shape);
+                    case LyN::MotionLibrary::Shape::kConvex: {
+                        const auto& hull = static_cast<const LyN::MotionLibrary::ShapeConvex&>(shape);
                         for (const auto& t : hull.triangles)
                             tri(hull.points[t.v[0]], hull.points[t.v[1]], hull.points[t.v[2]]);
                         break;
                     }
-                    case mot::Shape::kTriMesh: {
-                        const auto& mesh = static_cast<const mot::ShapeMesh&>(shape);
+                    case LyN::MotionLibrary::Shape::kTriMesh: {
+                        const auto& mesh = static_cast<const LyN::MotionLibrary::ShapeMesh&>(shape);
                         if (mesh.data)
                             for (const auto& t : mesh.data->triangles()) {
                                 const auto& p = mesh.data->points();
-                                tri(mot::mul(p[t[0]], mesh.scale), mot::mul(p[t[1]], mesh.scale),
-                                    mot::mul(p[t[2]], mesh.scale));
+                                tri(LyN::MotionLibrary::mul(p[t[0]], mesh.scale),
+                                    LyN::MotionLibrary::mul(p[t[1]], mesh.scale),
+                                    LyN::MotionLibrary::mul(p[t[2]], mesh.scale));
                             }
 
                         break;
                     }
-                    case mot::Shape::kSphere:
-                    case mot::Shape::kCapsule: {
-                        const bool capsule = shape.type() == mot::Shape::kCapsule;
-                        const f32 radius = capsule ? static_cast<const mot::ShapeCapsule&>(shape).radius
-                                                   : static_cast<const mot::ShapeSphere&>(shape).radius;
-                        const f32 halfLength = capsule ? static_cast<const mot::ShapeCapsule&>(shape).halfLength : 0;
+                    case LyN::MotionLibrary::Shape::kSphere:
+                    case LyN::MotionLibrary::Shape::kCapsule: {
+                        const bool capsule = shape.type() == LyN::MotionLibrary::Shape::kCapsule;
+                        const f32 radius = capsule ? static_cast<const LyN::MotionLibrary::ShapeCapsule&>(shape).radius
+                                                   : static_cast<const LyN::MotionLibrary::ShapeSphere&>(shape).radius;
+                        const f32 halfLength =
+                            capsule ? static_cast<const LyN::MotionLibrary::ShapeCapsule&>(shape).halfLength : 0;
 
                         // Display tessellation only. Capsule cylinder axis is local Y (shape_capsule.h).
                         constexpr int sides = 12, rings = 4;

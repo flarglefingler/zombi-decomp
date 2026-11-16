@@ -9,7 +9,7 @@
 // The contacts of two convex polytopes from their separating axis (docs/formats/motion_library.md
 // 8.4): a face's (its plane, the other's most opposed face clipped by its side planes, the points
 // below it), or an edge pair's (their closest points).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 // 0x8934F0: the side planes of `a`'s face `face` in the world (frame `fa`): each of its edges
 // (from its last point to its first, then in order) × the face's normal, normalised; returns their
@@ -22,4 +22,4 @@ u32 polytopeSidePlanes(ClipPlane* out, const Frame& fa, const Polytope& a, u32 f
 u32 polytopeContacts(Contact* out, u32 max, const Frame& frameA, const Polytope& a, const Frame& frameB,
                      const Polytope& b, const SatResult& axis, bool reduce);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

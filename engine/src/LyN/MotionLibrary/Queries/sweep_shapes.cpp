@@ -7,7 +7,7 @@
 #include "MotionLibrary/Shapes/shape_mesh.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -18,21 +18,21 @@ template <class B>
 bool sweepConvexShape(Vec3 dir, f32 length, const Shape& s, const B& b, f32 rB, ShapeHits* hits) {
     switch (s.type()) {
         case Shape::kSphere: {
-            const gjk::PointSide a{V4{}};
+            const Gjk::PointSide a{V4{}};
             return sweepConvex(dir, length, a, static_cast<const ShapeSphere&>(s).radius, s.hitMaterial(), b, rB, hits);
         }
         case Shape::kBox: {
             const Vec3 he = static_cast<const ShapeBox&>(s).halfExtents;
-            const gjk::BoxSide a{Frame{}, V4{he.x, he.y, he.z, 0.0f}};
+            const Gjk::BoxSide a{Frame{}, V4{he.x, he.y, he.z, 0.0f}};
             return sweepConvex(dir, length, a, 0.0f, s.hitMaterial(), b, rB, hits);
         }
         case Shape::kCapsule: {
             const auto& c = static_cast<const ShapeCapsule&>(s);
-            const gjk::SegmentSide a{V4{0.0f, c.halfLength, 0.0f, 0.0f}, V4{0.0f, -c.halfLength, 0.0f, 0.0f}};
+            const Gjk::SegmentSide a{V4{0.0f, c.halfLength, 0.0f, 0.0f}, V4{0.0f, -c.halfLength, 0.0f, 0.0f}};
             return sweepConvex(dir, length, a, c.radius, s.hitMaterial(), b, rB, hits);
         }
         case Shape::kConvex: {
-            const gjk::HullSide a{Frame{}, &static_cast<const ShapeConvex&>(s)};
+            const Gjk::HullSide a{Frame{}, &static_cast<const ShapeConvex&>(s)};
             return sweepConvex(dir, length, a, 0.0f, s.hitMaterial(), b, rB, hits);
         }
         default:
@@ -46,7 +46,7 @@ bool sweepSphereShape(const QueryRecord& q, const Shape& s, V4 centre, f32 radiu
     // 0x8C6AF0, by the type less 2 (0x8C6C48's table)
     if (hits) hits->clear();
     if (s.type() == Shape::kTriMesh) return sweepSphereMesh(q, static_cast<const ShapeMesh&>(s), centre, radius, hits);
-    const gjk::PointSide b{centre};
+    const Gjk::PointSide b{centre};
 
     return sweepConvexShape(q.sphere.dir, q.sphere.length, s, b, radius, hits);
 }
@@ -55,9 +55,9 @@ bool sweepCapsuleShape(const QueryRecord& q, const Shape& s, V4 p0, V4 p1, f32 r
     // 0x8C6D50, by the type less 2 (0x8C6EA8's table)
     if (hits) hits->clear();
     if (s.type() == Shape::kTriMesh) return sweepCapsuleMesh(q, static_cast<const ShapeMesh&>(s), p0, p1, radius, hits);
-    const gjk::SegmentSide b{p0, p1};
+    const Gjk::SegmentSide b{p0, p1};
 
     return sweepConvexShape(q.capsule.dir, q.capsule.length, s, b, radius, hits);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

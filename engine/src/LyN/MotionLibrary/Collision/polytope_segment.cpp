@@ -5,7 +5,7 @@
 
 #include "MotionLibrary/Collision/polytope_contacts.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -222,4 +222,4 @@ u32 segmentEdgeContact(Contact* out, const Frame& f, const Polytope& poly, const
     return 1;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

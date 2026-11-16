@@ -7,8 +7,8 @@
 // The box is its frame and half extents (the support object 0x8CEF10 builds: the frame's 0x40
 // bytes, then the half extents), the segment its two ends in the world. The result's onA is the
 // box's point, onB the segment's.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 GjkResult gjkBoxSegment(const Frame& boxFrame, V4 halfExtents, const V4 segment[2], i32 maxIterations);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -43,7 +43,7 @@ void PhysicsBody::updateDoorZone(f32 dt) {
         // The zone's matrix (vt+0x7C: rows X, Y, Z, T), the body's box centre (vt+0x1C, 0x7255A0)
         const Gear::Mat4 m = matrix();
         const Vec3 x{m.m[0], m.m[1], m.m[2]}, y{m.m[4], m.m[5], m.m[6]}, t{m.m[12], m.m[13], m.m[14]};
-        const mot::Aabb box = other.library().proxy.aabb;
+        const LyN::MotionLibrary::Aabb box = other.library().proxy.aabb;
         const Vec3 c{(box.min.x + box.max.x) * 0.5f, (box.min.y + box.max.y) * 0.5f, (box.min.z + box.max.z) * 0.5f};
 
         // Its offset from the zone's origin, flat; its distance (0x478EA0, √)

@@ -7,7 +7,7 @@
 // shape's box in 0x8F5D10): from the first point, a later one lowers a minimum unless
 // v − min ≥ 0 and raises a maximum when v − max ≥ 0 (the comparisons on the differences, so a NaN
 // lowers a minimum and never raises a maximum).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 inline void pointBox(const Vec3* p, u32 count, Vec3& min, Vec3& max) {
     min = max = p[0];
@@ -22,4 +22,4 @@ inline void pointBox(const Vec3* p, u32 count, Vec3& min, Vec3& max) {
     }
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

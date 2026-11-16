@@ -4,7 +4,7 @@
 #include "MotionLibrary/v4.h"
 
 // The library's scalar 3x3 helpers.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 // 0x8E7FE0: the rotation of `angle` about the unit `axis`, through the quaternion of the half angle
 // (__libm_sse2_sinf and cosf): with x2 = 2·q.x etc., rows (1 − (zz + yy), xy + wz, xz − wy),
@@ -32,4 +32,4 @@ struct Quaternion {
 
 Quaternion quaternionOf(const Matrix3& m);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -8,7 +8,7 @@
 // swapped the bodies it was made with (+0x35: the description's A and B parts swapped too), the
 // island it's in (+0x38) and its index in that island's list (+0x3C). Each kind (vt+8) builds its
 // rows for an island's solve (0x909E40).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 class Island;
@@ -49,4 +49,4 @@ void unlinkConstraint(Constraint& c);
 // enabled, and A not keyframed or B moving and not keyframed
 bool joinsIslands(const Constraint& c);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

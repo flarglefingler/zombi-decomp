@@ -15,7 +15,7 @@
 // 2, 3): its description, its entities and their bodies, the broadphase (+0x14), the island
 // manager (+0x18), the narrowphase (+0x1C), and the step (0x877990: collide 0x891610, solve
 // 0x891B50).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 class Entity;
@@ -111,4 +111,4 @@ private:
     u32 state_ = 0;
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -73,9 +73,11 @@ struct Diagnosis {
     f32 overrun = 0;  // the worst limit overrun (rad)
 };
 
-mot::V4 world(const mot::Body& b, mot::V4 local) { return mot::Frame::from(b.transform()).apply(local); }
-mot::V4 direction(const mot::Body& b, mot::V4 local) {
-    return mot::mulRows(mot::Frame::from(b.transform()).rotation(), local);
+LyN::MotionLibrary::V4 world(const LyN::MotionLibrary::Body& b, LyN::MotionLibrary::V4 local) {
+    return LyN::MotionLibrary::Frame::from(b.transform()).apply(local);
+}
+LyN::MotionLibrary::V4 direction(const LyN::MotionLibrary::Body& b, LyN::MotionLibrary::V4 local) {
+    return LyN::MotionLibrary::mulRows(LyN::MotionLibrary::Frame::from(b.transform()).rotation(), local);
 }
 
 // Each joint's anchor gap and limits, measured as its setup does (the swing's ellipse error, the
@@ -85,49 +87,54 @@ Diagnosis diagnose(motion::Modifier& m, bool print) {
     for (size_t i = 0; i < m.constraintCount(); i++) {
         motion::Joint* j = m.constraint(i).joint.get();
         if (!j) continue;
-        const mot::Constraint& c = j->library();
-        const mot::Body& a = *c.bodyA;
-        const mot::Body& b = *c.bodyB;
+        const LyN::MotionLibrary::Constraint& c = j->library();
+        const LyN::MotionLibrary::Body& a = *c.bodyA;
+        const LyN::MotionLibrary::Body& b = *c.bodyB;
 
-        if (c.type() == mot::Constraint::kHinge) {
-            const auto& h = static_cast<const mot::Hinge&>(c);
-            const mot::V4 g = world(a, h.desc.anchorA) - world(b, h.desc.anchorB);
-            d.gap = std::max(d.gap, std::sqrt(mot::dot3(g, g)));
-            const f32 angle = mot::angleAbout(direction(b, h.desc.axisB), direction(a, h.desc.secondaryA),
-                                              direction(b, h.desc.secondaryB))
-                                  .x;
+        if (c.type() == LyN::MotionLibrary::Constraint::kHinge) {
+            const auto& h = static_cast<const LyN::MotionLibrary::Hinge&>(c);
+            const LyN::MotionLibrary::V4 g = world(a, h.desc.anchorA) - world(b, h.desc.anchorB);
+            d.gap = std::max(d.gap, std::sqrt(LyN::MotionLibrary::dot3(g, g)));
+            const f32 angle =
+                LyN::MotionLibrary::angleAbout(direction(b, h.desc.axisB), direction(a, h.desc.secondaryA),
+                                               direction(b, h.desc.secondaryB))
+                    .x;
             const f32 over = std::max(angle - h.desc.maxLimit, h.desc.minLimit - angle);
 
             d.overrun = std::max(d.overrun, over);
             if (print)
                 std::printf("  hinge %u -> %u: gap %.5f angle %.4f in [%.3f, %.3f]\n",
                             m.file().constraints[i].baseBodyIndex, m.file().constraints[i].attachedBodyIndex,
-                            std::sqrt(mot::dot3(g, g)), angle, h.desc.minLimit, h.desc.maxLimit);
-        } else if (c.type() == mot::Constraint::kSpherical) {
-            const auto& s = static_cast<const mot::Spherical&>(c);
-            const mot::V4 g = world(a, s.desc.anchorA) - world(b, s.desc.anchorB);
-            d.gap = std::max(d.gap, std::sqrt(mot::dot3(g, g)));
-            const mot::V4 axisA = direction(a, s.desc.axisA), axisB = direction(b, s.desc.axisB);
-            const mot::V4 secA = direction(a, s.desc.secondaryA), secB = direction(b, s.desc.secondaryB);
-            mot::V4 n = mot::cross4(axisA, axisB);
+                            std::sqrt(LyN::MotionLibrary::dot3(g, g)), angle, h.desc.minLimit, h.desc.maxLimit);
+        } else if (c.type() == LyN::MotionLibrary::Constraint::kSpherical) {
+            const auto& s = static_cast<const LyN::MotionLibrary::Spherical&>(c);
+            const LyN::MotionLibrary::V4 g = world(a, s.desc.anchorA) - world(b, s.desc.anchorB);
+            d.gap = std::max(d.gap, std::sqrt(LyN::MotionLibrary::dot3(g, g)));
+            const LyN::MotionLibrary::V4 axisA = direction(a, s.desc.axisA), axisB = direction(b, s.desc.axisB);
+            const LyN::MotionLibrary::V4 secA = direction(a, s.desc.secondaryA), secB = direction(b, s.desc.secondaryB);
+            LyN::MotionLibrary::V4 n = LyN::MotionLibrary::cross4(axisA, axisB);
 
-            if (std::sqrt(mot::dot3(n, n)) < 1e-4f) n = mot::cross4(axisB, mot::V4{1, 0, 0, 0});
-            n = n * mot::V4::splat(1.0f / std::sqrt(mot::dot3(n, n)));
-            const mot::V4 swing = mot::angleAbout(n, axisA, axisB);
-            const mot::V4 phi = mot::angleAbout(axisB, secB, n);
-            const mot::ConeLimit cone =
-                mot::coneLimit(-swing, phi, mot::V4::splat(s.desc.cone1), mot::V4::splat(s.desc.cone2), n, axisA);
-            const mot::Matrix3 undo = mot::axisAngle(n.xyz(), swing.x);
-            const mot::M34 rows{mot::V4::from(undo.row[0]), mot::V4::from(undo.row[1]), mot::V4::from(undo.row[2])};
-            const f32 twist = mot::angleAbout(axisA, secA, mot::mulRows(rows, secB)).x;
+            if (std::sqrt(LyN::MotionLibrary::dot3(n, n)) < 1e-4f)
+                n = LyN::MotionLibrary::cross4(axisB, LyN::MotionLibrary::V4{1, 0, 0, 0});
+            n = n * LyN::MotionLibrary::V4::splat(1.0f / std::sqrt(LyN::MotionLibrary::dot3(n, n)));
+            const LyN::MotionLibrary::V4 swing = LyN::MotionLibrary::angleAbout(n, axisA, axisB);
+            const LyN::MotionLibrary::V4 phi = LyN::MotionLibrary::angleAbout(axisB, secB, n);
+            const LyN::MotionLibrary::ConeLimit cone =
+                LyN::MotionLibrary::coneLimit(-swing, phi, LyN::MotionLibrary::V4::splat(s.desc.cone1),
+                                              LyN::MotionLibrary::V4::splat(s.desc.cone2), n, axisA);
+            const LyN::MotionLibrary::Matrix3 undo = LyN::MotionLibrary::axisAngle(n.xyz(), swing.x);
+            const LyN::MotionLibrary::M34 rows{LyN::MotionLibrary::V4::from(undo.row[0]),
+                                               LyN::MotionLibrary::V4::from(undo.row[1]),
+                                               LyN::MotionLibrary::V4::from(undo.row[2])};
+            const f32 twist = LyN::MotionLibrary::angleAbout(axisA, secA, LyN::MotionLibrary::mulRows(rows, secB)).x;
 
             d.overrun = std::max({d.overrun, -cone.error.x, std::fabs(twist) - s.desc.twistLimit});
             if (print)
                 std::printf(
                     "  spherical %u -> %u: gap %.5f swing %.4f cone error %.4f (cones %.2f / %.2f) twist %.4f (limit %.3f)\n",
                     m.file().constraints[i].baseBodyIndex, m.file().constraints[i].attachedBodyIndex,
-                    std::sqrt(mot::dot3(g, g)), -swing.x, cone.error.x, s.desc.cone1, s.desc.cone2, twist,
-                    s.desc.twistLimit);
+                    std::sqrt(LyN::MotionLibrary::dot3(g, g)), -swing.x, cone.error.x, s.desc.cone1, s.desc.cone2,
+                    twist, s.desc.twistLimit);
         }
     }
 
@@ -185,19 +192,19 @@ void motionChain(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::S
         for (size_t i = 0; i < ragdoll->constraintCount(); i++) {
             motion::Joint* j = ragdoll->constraint(i).joint.get();
             if (!j) continue;
-            const mot::Constraint& c = j->library();
-            if (c.type() == mot::Constraint::kHinge) {
-                const auto& h = static_cast<const mot::Hinge&>(c);
-                j->setHingeTarget(mot::angleAbout(direction(*c.bodyB, h.desc.axisB),
-                                                  direction(*c.bodyA, h.desc.secondaryA),
-                                                  direction(*c.bodyB, h.desc.secondaryB))
+            const LyN::MotionLibrary::Constraint& c = j->library();
+            if (c.type() == LyN::MotionLibrary::Constraint::kHinge) {
+                const auto& h = static_cast<const LyN::MotionLibrary::Hinge&>(c);
+                j->setHingeTarget(LyN::MotionLibrary::angleAbout(direction(*c.bodyB, h.desc.axisB),
+                                                                 direction(*c.bodyA, h.desc.secondaryA),
+                                                                 direction(*c.bodyB, h.desc.secondaryB))
                                       .x);
-            } else if (c.type() == mot::Constraint::kSpherical) {
-                const mot::M34 ra = mot::Frame::from(c.bodyA->transform()).rotation();
-                const mot::M34 rb = mot::Frame::from(c.bodyB->transform()).rotation();
-                const mot::M34 rel = mot::mulBA(mot::inverse3(rb), ra);
+            } else if (c.type() == LyN::MotionLibrary::Constraint::kSpherical) {
+                const LyN::MotionLibrary::M34 ra = LyN::MotionLibrary::Frame::from(c.bodyA->transform()).rotation();
+                const LyN::MotionLibrary::M34 rb = LyN::MotionLibrary::Frame::from(c.bodyB->transform()).rotation();
+                const LyN::MotionLibrary::M34 rel = LyN::MotionLibrary::mulBA(LyN::MotionLibrary::inverse3(rb), ra);
                 Gear::Mat4 t;
-                const mot::V4 rr[3] = {rel.r0, rel.r1, rel.r2};
+                const LyN::MotionLibrary::V4 rr[3] = {rel.r0, rel.r1, rel.r2};
 
                 for (int r = 0; r < 3; r++) t.m[4 * r] = rr[r].x, t.m[4 * r + 1] = rr[r].y, t.m[4 * r + 2] = rr[r].z;
                 j->setSphericalTarget(t);
@@ -205,7 +212,7 @@ void motionChain(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::S
         }
     }
 
-    mot::World& world = physics.world(0).library();
+    LyN::MotionLibrary::World& world = physics.world(0).library();
     std::printf(
         "%zu MOTION components; the ragdoll's %zu bodies and %zu joints, %s, its lowest body 1 m above (%.3f, %.3f, %.3f)\n",
         modifiers.size(), n, ragdoll->constraintCount(),
@@ -220,12 +227,12 @@ void motionChain(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::S
         for (size_t i = 0; i < n; i++)
             if (entity.body(i).library().sleepState() == 2) asleep++;
         const Diagnosis d = diagnose(*ragdoll, false);
-        const mot::Transform& hips = entity.body(0).library().transform();
+        const LyN::MotionLibrary::Transform& hips = entity.body(0).library().transform();
         std::printf("frame %d | hips z %.6f | asleep %u | gap %.6f | overrun %.6f\n", f, hips.t.z, asleep, d.gap,
                     d.overrun);
         if (f % 20 == 0)
             for (size_t i = 0; i < n; i++) {
-                const mot::Transform& t = entity.body(i).library().transform();
+                const LyN::MotionLibrary::Transform& t = entity.body(i).library().transform();
                 std::printf("  body %zu at (%.5f, %.5f, %.5f) state %u\n", i, t.t.x, t.t.y, t.t.z,
                             entity.body(i).library().sleepState());
             }

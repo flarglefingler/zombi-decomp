@@ -4,7 +4,7 @@
 // face. The flags' 0x2 (the exit) isn't transcribed: the engine's queries leave them 0.
 #include "MotionLibrary/Shapes/ShapeConvex.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -77,4 +77,4 @@ bool ShapeConvex::anyRayHit(const QueryRecord& q) const {
     return (q.flags & 2) || c.tEnter > 0.0f;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

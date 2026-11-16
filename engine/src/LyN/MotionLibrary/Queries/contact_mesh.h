@@ -11,7 +11,7 @@
 // 0x886F60) are tried in order, each as a polytope (its plane and its three side planes, 0x8C74D0 /
 // 0x8C7890) against the cast shape like a box's face (contact_polytope.h), the capsule's falling back
 // to the GJK distance of the triangle and its axis (0x8BD7D0); the contacts stop at the record's limit.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class ShapeMesh;
 struct BoxCast;
@@ -36,4 +36,4 @@ void contactsCapsuleTriangle(const V4 tri[3], V4 p0, V4 p1, f32 radius, const Ca
 // 0x8B1560)
 void contactsBoxTriangle(const V4 tri[3], const BoxCast& box, const CastMotion& motion, std::vector<Contact>& out);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

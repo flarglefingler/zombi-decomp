@@ -18,11 +18,11 @@ namespace motion {
 
 struct GameMaterials {
     LyN::CollisionObject::GameMaterialList list;
-    std::vector<mot::Material> physics;  // by the list's index
+    std::vector<LyN::MotionLibrary::Material> physics;  // by the list's index
 
     // 0x737480 then the record's handle: the library material of game material `id`; null for the
     // default record (an id the list lacks), whose handle is 0
-    const mot::Material* find(u32 id) const;
+    const LyN::MotionLibrary::Material* find(u32 id) const;
 };
 
 // Loaded once per key; null (logged once) when the .gml can't be read

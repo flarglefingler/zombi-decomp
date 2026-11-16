@@ -49,8 +49,8 @@ void PhysicsEntity::enabledBox(Gear::Vec3 minMax[2]) const {
     }
 }
 
-PhysicsBody& PhysicsEntity::addBody(std::unique_ptr<mot::Body> body) {
-    mot::Body& b = *body;
+PhysicsBody& PhysicsEntity::addBody(std::unique_ptr<LyN::MotionLibrary::Body> body) {
+    LyN::MotionLibrary::Body& b = *body;
     library_.addBody(b);  // 0x8E43B0
     bodies_.push_back(std::make_unique<PhysicsBody>(std::move(body), *this));
     return *bodies_.back();

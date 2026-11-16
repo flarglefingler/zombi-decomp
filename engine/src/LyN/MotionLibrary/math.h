@@ -6,7 +6,7 @@
 // 0x87xxxx-0x95xxxx; docs/formats/motion_library.md). The library works in single precision with
 // SSE packed operations; each helper here names the operation order it keeps (the files that use
 // them are built with -ffp-contract=off, so every product and sum rounds on its own).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 using Gear::Vec3;
 
@@ -76,4 +76,4 @@ struct Aabb {
     Vec3 min, max;
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

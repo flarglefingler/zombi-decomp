@@ -10,7 +10,7 @@
 // body is in, from the body's side (the parts of a record where it's B swapped, the normal
 // negated), which the engine gathers each substep for the bodies with contact reports
 // (docs/formats/motion.md 4.7).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 
@@ -31,4 +31,4 @@ struct BodyContact {
 // with +0x6E bit 7 ([0x1E..]): nothing the engine runs reads them
 u32 bodyContacts(const Body& body, std::vector<BodyContact>& out);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

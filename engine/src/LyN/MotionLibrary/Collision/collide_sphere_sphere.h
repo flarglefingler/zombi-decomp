@@ -10,8 +10,8 @@
 // separation min(length − (rB + rA), 0), the point on A the centre plus the normal × rA, on B its
 // centre less the normal × rB. Feature 0, key 0xFFFF0000. Writes its one contact whatever `max`
 // is (the routine doesn't read it).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideSphereSphere(const CollisionPair& pair, Contact* out, u32 max);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

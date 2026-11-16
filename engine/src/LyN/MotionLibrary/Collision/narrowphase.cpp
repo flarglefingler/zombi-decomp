@@ -9,7 +9,7 @@
 #include "MotionLibrary/Collision/overlap_record.h"
 #include "MotionLibrary/Shapes/ShapesShape.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -188,4 +188,4 @@ void NarrowPhase::collide(const PairEntry& pair) {
     record->flags = u8(any ? record->flags | ContactRecord::AnyActive : record->flags & ~ContactRecord::AnyActive);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

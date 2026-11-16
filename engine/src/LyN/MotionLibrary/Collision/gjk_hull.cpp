@@ -2,7 +2,7 @@
 
 #include "MotionLibrary/Shapes/ShapeConvex.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -58,4 +58,4 @@ GjkResult gjkHullSegment(const Frame& frame, const ShapeConvex& hull, const V4 s
     return runGjk(HullSegmentSupport{{frame, hull}, segment}, maxIterations);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

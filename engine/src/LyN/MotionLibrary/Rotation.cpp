@@ -4,7 +4,7 @@
 
 #include "CRuntime/Libm.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 Matrix3 axisAngle(Vec3 axis, f32 angle) {
     const f32 half = angle * 0.5f;
@@ -95,4 +95,4 @@ Quaternion quaternionOf(const Matrix3& m) {
     return q;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

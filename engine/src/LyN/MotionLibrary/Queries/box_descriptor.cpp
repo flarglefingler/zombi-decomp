@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -55,4 +55,4 @@ BoxDescriptor boxDescriptorIn(const BoxDescriptor& d, const Transform& f) {
     return r;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

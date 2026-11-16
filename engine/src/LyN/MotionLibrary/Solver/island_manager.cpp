@@ -8,7 +8,7 @@
 #include "MotionLibrary/Solver/solver.h"
 #include "MotionLibrary/world_desc.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -403,4 +403,4 @@ void IslandManager::clearEvents() {
     woken_.clear();
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -10,7 +10,7 @@
 // +0x54); the normal from the body toward the other (+0x6C) and the separation (+0x78). The post
 // frame makes one per other body a body touched (0x7995B0), which the effectors' contact triggers
 // count and contact analysis reads.
-namespace mot {
+namespace LyN::MotionLibrary {
 struct BodyContact;
 }
 
@@ -28,7 +28,7 @@ struct ContactReport final : public physics::Contact {
     f32 separation = 0;                  // +0x78
 
     // 0x7A0990
-    static ContactReport from(const mot::BodyContact& c);
+    static ContactReport from(const LyN::MotionLibrary::BodyContact& c);
 
     // vt+0x20 (0x7A06D0 -> 0x647B30): the surface's sound id (a value of the Material switch): a ray
     // of `length` through the other body's point along the normal, from length/2 before it, through

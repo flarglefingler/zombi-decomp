@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -98,4 +98,4 @@ bool overlapTriangleBox(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 half) {
     return std::fabs(project(p0, n)) <= reach(half, n);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

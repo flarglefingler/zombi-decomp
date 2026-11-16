@@ -1,6 +1,6 @@
 #include "MotionLibrary/Collision/closest_point_triangle.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 V4 closestPointOnTriangle(V4 p, V4 a, V4 b, V4 c) {
     const V4 ab = b - a, ac = c - a, bc = c - b;
@@ -31,4 +31,4 @@ V4 closestPointOnTriangle(V4 p, V4 a, V4 b, V4 c) {
     return (a * v + b * w) + c * u;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

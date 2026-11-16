@@ -19,7 +19,7 @@
 #include "MotionLibrary/Queries/sweep_shapes.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -112,7 +112,7 @@ bool sweepMesh(const ShapeMesh& m, Vec3 dir, f32 length, Vec3 c, Vec3 e, const B
         const f32 nz = e1x * e2y - e1y * e2x;
 
         if ((nx * dx + ny * dy) + nz * dz > 0.0f) continue;
-        const gjk::TriangleSide tri{{v0, v1, v2}};
+        const Gjk::TriangleSide tri{{v0, v1, v2}};
         AdvanceOut out;
         if (!conservativeAdvance(tri, 0.0f, V4{}, b, radius, vB, true, 32, out)) continue;
         any = true;
@@ -145,7 +145,7 @@ bool sweepSphereMesh(const QueryRecord& q, const ShapeMesh& m, V4 centre, f32 ra
     const SphereDescriptor& d = q.sphere;
     const Vec3 e{d.boxMax.x - (d.boxMax.x + d.boxMin.x) * 0.5f, d.boxMax.y - (d.boxMax.y + d.boxMin.y) * 0.5f,
                  d.boxMax.z - (d.boxMax.z + d.boxMin.z) * 0.5f};
-    const gjk::PointSide b{centre};
+    const Gjk::PointSide b{centre};
 
     return sweepMesh(m, d.dir, d.length, d.centre, e, b, centre, radius, q, hits);
 }
@@ -160,9 +160,9 @@ bool sweepCapsuleMesh(const QueryRecord& q, const ShapeMesh& m, V4 p0, V4 p1, f3
     const V4 pr = (p1 - p0) * dm;
     const V4 sum = (pr.yyyy() + pr.xxxx()) + pr.zzzz();
     const V4 lead = 0.0f < sum.x ? p1 : p0;
-    const gjk::SegmentSide b{p0, p1};
+    const Gjk::SegmentSide b{p0, p1};
 
     return sweepMesh(m, d.dir, d.length, d.centre, e, b, lead, radius, q, hits);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

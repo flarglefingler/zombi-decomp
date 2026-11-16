@@ -11,7 +11,7 @@
 // bit 0x8000 marks a volumetric shape (it has mass and collides on a dynamic body). The shapes the
 // data uses are the sphere (0x8002), the box (0x8003), the capsule (0x8004), the convex hull (0x8005)
 // and the triangle mesh (6), one file each.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Shape {
 public:
@@ -62,4 +62,4 @@ private:
 
 inline const Material* Shape::hitMaterial() const { return material ? material : &Material::defaultMaterial(); }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

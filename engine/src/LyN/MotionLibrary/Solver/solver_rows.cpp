@@ -1,6 +1,6 @@
 #include "MotionLibrary/Solver/solver_rows.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -426,4 +426,4 @@ void solveRow(HingeRow2& r, SolverState& s) {
     s.lambda[r.slot] = l;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

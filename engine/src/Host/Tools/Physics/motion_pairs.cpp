@@ -28,26 +28,27 @@ f32 asFloat(const std::string& hex) { return std::bit_cast<f32>(u32(std::strtoul
 u32 asBits(const std::string& hex) { return u32(std::strtoul(hex.c_str(), nullptr, 16)); }
 u32 bitsOf(f32 v) { return std::bit_cast<u32>(v); }
 
-mot::Frame readFrame(const std::vector<std::string>& t, size_t at) {
+LyN::MotionLibrary::Frame readFrame(const std::vector<std::string>& t, size_t at) {
     auto row = [&](size_t i) {
-        return mot::V4{asFloat(t[at + i]), asFloat(t[at + i + 1]), asFloat(t[at + i + 2]), asFloat(t[at + i + 3])};
+        return LyN::MotionLibrary::V4{asFloat(t[at + i]), asFloat(t[at + i + 1]), asFloat(t[at + i + 2]),
+                                      asFloat(t[at + i + 3])};
     };
 
-    mot::Frame f;
+    LyN::MotionLibrary::Frame f;
     f.r0 = row(0), f.r1 = row(4), f.r2 = row(8), f.t = row(12);
     return f;
 }
 
 // A shape from its parameters at t[i], advancing i: 's' a sphere (radius), 'c' a capsule (half length,
 // radius)
-std::unique_ptr<mot::Shape> readShape(char kind, const std::vector<std::string>& t, size_t& i) {
+std::unique_ptr<LyN::MotionLibrary::Shape> readShape(char kind, const std::vector<std::string>& t, size_t& i) {
     if (kind == 's') {
-        auto s = std::make_unique<mot::ShapeSphere>(asFloat(t[i]));
+        auto s = std::make_unique<LyN::MotionLibrary::ShapeSphere>(asFloat(t[i]));
         i += 1;
         return s;
     }
 
-    auto c = std::make_unique<mot::ShapeCapsule>(asFloat(t[i]), asFloat(t[i + 1]));
+    auto c = std::make_unique<LyN::MotionLibrary::ShapeCapsule>(asFloat(t[i]), asFloat(t[i + 1]));
     i += 2;
     return c;
 }
@@ -58,20 +59,20 @@ std::unique_ptr<mot::Shape> readShape(char kind, const std::vector<std::string>&
 // contacts lets it fall through.
 struct Settle {
     const char* name;
-    std::function<std::unique_ptr<mot::Shape>()> lowerShape, upperShape;
-    mot::Transform lower, upper;
+    std::function<std::unique_ptr<LyN::MotionLibrary::Shape>()> lowerShape, upperShape;
+    LyN::MotionLibrary::Transform lower, upper;
     f32 expected;
 };
 
 bool settles(const Settle& c) {
-    mot::World world("pairs settle");
-    mot::Entity lowerEntity("lower"), upperEntity("upper");
-    mot::Body lower(mot::Body::kStatic);
-    mot::RigidBody upper;
+    LyN::MotionLibrary::World world("pairs settle");
+    LyN::MotionLibrary::Entity lowerEntity("lower"), upperEntity("upper");
+    LyN::MotionLibrary::Body lower(LyN::MotionLibrary::Body::kStatic);
+    LyN::MotionLibrary::RigidBody upper;
 
-    lower.addShape(c.lowerShape(), mot::Transform{});
+    lower.addShape(c.lowerShape(), LyN::MotionLibrary::Transform{});
     lower.setTransform(c.lower);
-    upper.addShape(c.upperShape(), mot::Transform{});
+    upper.addShape(c.upperShape(), LyN::MotionLibrary::Transform{});
     upper.setTransform(c.upper);
     lowerEntity.addBody(lower);
     upperEntity.addBody(upper);
@@ -89,15 +90,15 @@ bool settles(const Settle& c) {
     return ok;
 }
 
-mot::Transform at(f32 x, f32 y, f32 z) {
-    mot::Transform t;
+LyN::MotionLibrary::Transform at(f32 x, f32 y, f32 z) {
+    LyN::MotionLibrary::Transform t;
     t.t = {x, y, z};
     return t;
 }
 
 // A capsule's axis (local Y) along the world X: rows X = (0, -1, 0), Y = (1, 0, 0), Z = (0, 0, 1)
-mot::Transform alongX(f32 x, f32 y, f32 z) {
-    mot::Transform t;
+LyN::MotionLibrary::Transform alongX(f32 x, f32 y, f32 z) {
+    LyN::MotionLibrary::Transform t;
     t.x = {0, -1, 0};
     t.y = {1, 0, 0};
     t.z = {0, 0, 1};
@@ -109,9 +110,12 @@ mot::Transform alongX(f32 x, f32 y, f32 z) {
 }  // namespace
 
 int motionPairsSettle() {
-    auto sphere = [](f32 r) { return [r] { return std::unique_ptr<mot::Shape>(new mot::ShapeSphere(r)); }; };
+    auto sphere = [](f32 r) {
+        return [r] { return std::unique_ptr<LyN::MotionLibrary::Shape>(new LyN::MotionLibrary::ShapeSphere(r)); };
+    };
     auto capsule = [](f32 h, f32 r) {
-        return [h, r] { return std::unique_ptr<mot::Shape>(new mot::ShapeCapsule(h, r)); };
+        return
+            [h, r] { return std::unique_ptr<LyN::MotionLibrary::Shape>(new LyN::MotionLibrary::ShapeCapsule(h, r)); };
     };
 
     const std::vector<Settle> cases = {
@@ -152,18 +156,18 @@ int motionPairsCheck(const char* file) {
         const char kindA = name[0] == 's' ? 's' : 'c';
         const char kindB = name[1] == 's' ? 's' : 'c';
         size_t i = 1;
-        const std::unique_ptr<mot::Shape> a = readShape(kindA, t, i);
-        const std::unique_ptr<mot::Shape> b = readShape(kindB, t, i);
-        const mot::Frame fa = readFrame(t, i + 1);
-        const mot::Frame fb = readFrame(t, i + 1 + 16 + 1);
+        const std::unique_ptr<LyN::MotionLibrary::Shape> a = readShape(kindA, t, i);
+        const std::unique_ptr<LyN::MotionLibrary::Shape> b = readShape(kindB, t, i);
+        const LyN::MotionLibrary::Frame fa = readFrame(t, i + 1);
+        const LyN::MotionLibrary::Frame fb = readFrame(t, i + 1 + 16 + 1);
 
         i += 1 + 16 + 1 + 16 + 1;
         const u32 expected = asBits(t[i++]);
-        mot::CollisionPair pair;
+        LyN::MotionLibrary::CollisionPair pair;
         pair.frameA = fa, pair.frameB = fb;
         pair.shapeA = a.get(), pair.shapeB = b.get();
-        std::vector<mot::Contact> got(mot::kMaxContacts);
-        const u32 n = mot::collideShapes(pair, got.data(), mot::kMaxContacts);
+        std::vector<LyN::MotionLibrary::Contact> got(LyN::MotionLibrary::kMaxContacts);
+        const u32 n = LyN::MotionLibrary::collideShapes(pair, got.data(), LyN::MotionLibrary::kMaxContacts);
         bool ok = n == expected;
 
         for (u32 c = 0; ok && c < n; c++) {
@@ -171,7 +175,7 @@ int motionPairsCheck(const char* file) {
                                   asBits(t[i + 12 * c + 3]), asBits(t[i + 12 * c + 4]),  asBits(t[i + 12 * c + 5]),
                                   asBits(t[i + 12 * c + 6]), asBits(t[i + 12 * c + 7]),  asBits(t[i + 12 * c + 8]),
                                   asBits(t[i + 12 * c + 9]), asBits(t[i + 12 * c + 10]), asBits(t[i + 12 * c + 11])};
-            const mot::Contact& k = got[c];
+            const LyN::MotionLibrary::Contact& k = got[c];
             const u32 have[12] = {bitsOf(k.normal.x), bitsOf(k.normal.y), bitsOf(k.normal.z), bitsOf(k.separation),
                                   bitsOf(k.pointA.x), bitsOf(k.pointA.y), bitsOf(k.pointA.z), k.featureId,
                                   bitsOf(k.pointB.x), bitsOf(k.pointB.y), bitsOf(k.pointB.z), k.key};

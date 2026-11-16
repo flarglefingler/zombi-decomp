@@ -10,7 +10,7 @@
 // data (+0x18), a material table and per-triangle material indices (+0x1C..+0x28), the scale
 // (+0x2C, (1, 1, 1) by default: the engine scales the points itself). Not volumetric: it has no
 // mass, and collides only on a static or keyframed body.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class ShapeMesh final : public Shape {
 public:
@@ -36,4 +36,4 @@ public:
     }
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -13,9 +13,10 @@
 
 namespace motion {
 
-mot::Constraint& Joint::addLibrary(PhysicsBody& base, PhysicsBody& attached, std::unique_ptr<mot::Constraint> j) {
-    mot::Entity* eb = base.library().entity();
-    mot::Entity* ea = attached.library().entity();
+LyN::MotionLibrary::Constraint& Joint::addLibrary(PhysicsBody& base, PhysicsBody& attached,
+                                                  std::unique_ptr<LyN::MotionLibrary::Constraint> j) {
+    LyN::MotionLibrary::Entity* eb = base.library().entity();
+    LyN::MotionLibrary::Entity* ea = attached.library().entity();
     if (ea != eb) return eb->world()->addConstraint(std::move(j));
     return eb->addConstraint(std::move(j));
 }
@@ -23,9 +24,10 @@ mot::Constraint& Joint::addLibrary(PhysicsBody& base, PhysicsBody& attached, std
 std::unique_ptr<Joint> Joint::pointToPoint(PhysicsBody& base, PhysicsBody& attached, Gear::Vec3 anchorBase,
                                            Gear::Vec3 anchorAttached) {
     // 0x72B1E0
-    mot::Constraint& lib = addLibrary(
-        base, attached,
-        std::make_unique<mot::PointToPoint>(base.library(), &attached.library(), anchorBase, anchorAttached));
+    LyN::MotionLibrary::Constraint& lib =
+        addLibrary(base, attached,
+                   std::make_unique<LyN::MotionLibrary::PointToPoint>(base.library(), &attached.library(), anchorBase,
+                                                                      anchorAttached));
     auto joint = std::make_unique<Joint>(lib, base, attached);
 
     if (&base.entity() == &attached.entity()) attached.parentJoint = joint.get();
@@ -35,8 +37,8 @@ std::unique_ptr<Joint> Joint::pointToPoint(PhysicsBody& base, PhysicsBody& attac
 namespace {
 
 // 0x890C60 on the library joint's body A (the library's setters end with it)
-void wakeA(mot::Constraint& c) {
-    if (mot::World* w = c.bodyA->world()) w->wakeBody(*c.bodyA);
+void wakeA(LyN::MotionLibrary::Constraint& c) {
+    if (LyN::MotionLibrary::World* w = c.bodyA->world()) w->wakeBody(*c.bodyA);
 }
 
 }  // namespace
@@ -52,7 +54,7 @@ u32 Joint::kind() const { return library_->type(); }
 
 void Joint::applyHingeMotor() {
     // 0x72B900 -> 0x87C740 (0x8F0D20: the mode, then a wake of A); the lists (0x72F9A0)
-    auto& hinge = static_cast<mot::Hinge&>(*library_);
+    auto& hinge = static_cast<LyN::MotionLibrary::Hinge&>(*library_);
     hinge.desc.motorMode = hingeStrength_ == 0.0f ? 0 : hingeMode_;
     wakeA(hinge);
     base_->entity().updateLists();
@@ -60,7 +62,7 @@ void Joint::applyHingeMotor() {
 
 void Joint::applySphericalMotor() {
     // 0x72B970 -> 0x87C960 (0x8F19A0, a wake of A); the lists
-    auto& spherical = static_cast<mot::Spherical&>(*library_);
+    auto& spherical = static_cast<LyN::MotionLibrary::Spherical&>(*library_);
     spherical.desc.motorOn = sphericalStrength_ == 0.0f ? false : sphericalMotor_;
     wakeA(spherical);
     base_->entity().updateLists();
@@ -81,7 +83,7 @@ void Joint::setHingeMode(u32 mode) {
 
 void Joint::setSphericalTarget(const Gear::Mat4& m) {
     // 0x72B840: only with the motor on; the matrix's 3x3 (0x79F8A0) into the description (0x87C800)
-    auto& spherical = static_cast<mot::Spherical&>(*library_);
+    auto& spherical = static_cast<LyN::MotionLibrary::Spherical&>(*library_);
     if (!spherical.desc.motorOn) return;
     for (int r = 0; r < 3; r++) spherical.desc.target.row[r] = {m.m[4 * r], m.m[4 * r + 1], m.m[4 * r + 2]};
     wakeA(spherical);
@@ -89,7 +91,7 @@ void Joint::setSphericalTarget(const Gear::Mat4& m) {
 
 void Joint::setHingeTarget(f32 target) {
     // 0x72B680: only when the mode isn't 0 (0x87C670 -> 0x8F0DB0)
-    auto& hinge = static_cast<mot::Hinge&>(*library_);
+    auto& hinge = static_cast<LyN::MotionLibrary::Hinge&>(*library_);
     if (hinge.desc.motorMode == 0) return;
     hinge.desc.motorTarget = target;
     wakeA(hinge);
@@ -99,16 +101,18 @@ void Joint::setStrength(f32 s) {
     // 0x7297B0: 0x72B5E0 for a hinge, 0x72B790 for a spherical joint: the gain into the
     // description (0x87C6A0 / 0x87C8A0, a wake of A), the motor applied, the strength into the
     // constraint's info (+0x68 / +0x8C: MtnConstraint::strength)
-    if (link && (kind() == mot::Constraint::kHinge || kind() == mot::Constraint::kSpherical)) link->strength = s;
-    if (kind() == mot::Constraint::kHinge) {
+    if (link &&
+        (kind() == LyN::MotionLibrary::Constraint::kHinge || kind() == LyN::MotionLibrary::Constraint::kSpherical))
+        link->strength = s;
+    if (kind() == LyN::MotionLibrary::Constraint::kHinge) {
         hingeStrength_ = s;
-        auto& hinge = static_cast<mot::Hinge&>(*library_);
+        auto& hinge = static_cast<LyN::MotionLibrary::Hinge&>(*library_);
         hinge.desc.maxForce = motorGain(s);
         wakeA(hinge);
         applyHingeMotor();
-    } else if (kind() == mot::Constraint::kSpherical) {
+    } else if (kind() == LyN::MotionLibrary::Constraint::kSpherical) {
         sphericalStrength_ = s;
-        auto& spherical = static_cast<mot::Spherical&>(*library_);
+        auto& spherical = static_cast<LyN::MotionLibrary::Spherical&>(*library_);
         spherical.desc.maxForce = motorGain(s);
         wakeA(spherical);
         applySphericalMotor();

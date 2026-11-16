@@ -11,8 +11,8 @@
 // with the key triangle << 16 | its patch; then the patch filter. Unlike the box's, it reads the
 // triangle's points at 3 × its index in 32 bits. The hull–mesh pair (vtable 0xCB3330) is the same
 // through the swap (0x904970). Up to `max` contacts; returns their count.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideMeshHull(const CollisionPair& pair, Contact* out, u32 max);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

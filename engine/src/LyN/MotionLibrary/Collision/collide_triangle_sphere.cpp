@@ -2,7 +2,7 @@
 
 #include "MotionLibrary/Collision/closest_point_triangle.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideTriangleSphere(V4 centre, f32 radius, V4 a, V4 b, V4 c, const Frame& mesh, u32 key, Contact& out) {
     const V4 q = closestPointOnTriangle(centre, a, b, c);
@@ -30,4 +30,4 @@ u32 collideTriangleSphere(V4 centre, f32 radius, V4 a, V4 b, V4 c, const Frame& 
     return 1;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

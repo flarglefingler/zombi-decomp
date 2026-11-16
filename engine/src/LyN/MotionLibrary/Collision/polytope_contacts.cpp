@@ -4,7 +4,7 @@
 
 #include "MotionLibrary/Collision/polygon_clip.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -225,4 +225,4 @@ u32 polytopeContacts(Contact* out, u32 max, const Frame& fa, const Polytope& a, 
     }
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

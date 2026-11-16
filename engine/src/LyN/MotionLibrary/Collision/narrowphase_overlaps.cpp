@@ -8,7 +8,7 @@
 #include "MotionLibrary/Shapes/ShapesShape.h"
 
 // The narrowphase's overlap records: the pairs with a zone (docs/formats/motion_library.md 8.5).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -180,4 +180,4 @@ void NarrowPhase::removeOverlaps(Body& body) {
     }
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

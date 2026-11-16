@@ -6,7 +6,7 @@
 #include "MotionLibrary/Joints/constraint.h"
 #include "MotionLibrary/world.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 Entity::Entity(std::string name) : name_(std::move(name)) {}
 
@@ -67,4 +67,4 @@ void Entity::removeBody(Body& body) {
     body.indexInEntity = ~0u;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -8,9 +8,9 @@
 // the capsule's (radius + half length) × 2), the ray starts where it comes within `extent` of the
 // centre along its direction (no earlier than its origin) and ends `extent` past it (no later than
 // its end); the cast adds the offset back to its hits' distances.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 // `out` the ray to cast, the offset its origin moved along the direction (0 when it didn't)
 f32 bringRayNear(const RayDescriptor& ray, f32 extent, RayDescriptor& out);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

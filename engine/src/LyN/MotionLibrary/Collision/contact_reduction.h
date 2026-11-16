@@ -11,7 +11,7 @@
 // line those two span and across it (the first of equals winning each). The manifolds' reduction
 // (0x909880, the contacts' points on A and the first contact's normal) and the convex face
 // clipping's (0x90FC70, the clipped points and the reference face's normal) call it.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 template <class Point>
 void pickFour(u32 n, Point point, Vec3 normalIn, u32 out[4]) {
@@ -77,4 +77,4 @@ void pickFour(u32 n, Point point, Vec3 normalIn, u32 out[4]) {
     }
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

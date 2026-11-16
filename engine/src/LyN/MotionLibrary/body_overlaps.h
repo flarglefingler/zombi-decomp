@@ -7,7 +7,7 @@
 // A body's overlaps as the library lists them (0x878AB0 -> 0x8E5030 -> 0x9039A0, 0x10 bytes each;
 // docs/formats/motion_library.md 8.5): one per overlap record in its ring, from the head, which
 // the engine gathers each substep for its zones (docs/formats/motion.md 4.8).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 
@@ -23,4 +23,4 @@ struct BodyOverlap {
 // grows its buffer and asks again, 0x799DB0, so it gets these entries.)
 u32 bodyOverlaps(const Body& body, std::vector<BodyOverlap>& out);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

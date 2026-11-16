@@ -10,9 +10,9 @@
 //   0x8A3760 point–point, 0x897670 box–point, 0x8AF150 segment–point, 0x8A81A0 point–segment,
 //   0x8AA580 segment–segment, 0x8B3D00 triangle–point, 0x8B61C0 triangle–segment
 // (and the contacts' 0x899D40 box–segment, 0x89ED50 hull–point, 0x8A1220 hull–segment).
-namespace mot {
+namespace LyN::MotionLibrary {
 
-namespace gjk {
+namespace Gjk {
 
 struct Support {
     u32 feature = 0;
@@ -118,6 +118,6 @@ GjkResult distance(const A& a, const B& b, i32 maxIterations) {
     return runGjk(PairSupport<A, B>{a, b}, maxIterations);
 }
 
-}  // namespace gjk
+}  // namespace Gjk
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

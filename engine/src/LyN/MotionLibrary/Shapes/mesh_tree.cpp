@@ -6,7 +6,7 @@
 
 // The build (0x884FB0) in the exe's own order of operations, every float expression as it computes
 // it (built with -ffp-contract=off); the walk is mesh_tree_walk.cpp.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -427,4 +427,4 @@ MeshTree::MeshTree(const std::vector<Vec3>& points, const std::vector<std::array
     builder.build(size, origin, nodes_);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

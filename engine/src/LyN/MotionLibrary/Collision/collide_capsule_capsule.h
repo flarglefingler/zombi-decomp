@@ -19,8 +19,8 @@
 // sum, the points on the shapes the segment points moved along the normal by the radii. Key
 // 0xFFFF0000; the feature id the clipped point's tag (0 for the one contact). The routine doesn't
 // read `max`.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 max);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

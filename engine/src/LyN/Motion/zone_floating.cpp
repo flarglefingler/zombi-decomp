@@ -65,7 +65,7 @@ void PhysicsBody::setFloatingZone(PhysicsBody* zone) {
     // 0x79C0F0
     if (zone == floatingZone) return;
     const bool movable = !isStatic();  // vt+0xC
-    mot::RigidBody* r = rigid();
+    LyN::MotionLibrary::RigidBody* r = rigid();
     if (floatingZone) {
         // Out of the old one (flag 0x1000 cleared): its own damping (0x729580 with +0x9C, every axis;
         // +0x24 = +0xA0 and the library's) and sleep thresholds (+0xA4 .. +0xAC) back, each kept
@@ -128,7 +128,7 @@ void PhysicsBody::applyBuoyancy(f32 h) {
 
     // The world's gravity (0x645820(entity +0x10) vt+0x2C), the body's box and centre, the zone's
     // box and centre
-    const mot::Vec3 g = entity_.managerWorld().library().desc().gravity;
+    const LyN::MotionLibrary::Vec3 g = entity_.managerWorld().library().desc().gravity;
     Vec3 box[2];
     boxGet(box);  // vt+0x1C
     const Vec3 c = centre(box);
@@ -177,7 +177,7 @@ void PhysicsBody::applyBuoyancy(f32 h) {
         // I11) + I22)·3/(2m) and so on, each body axis × its half extent dotted with (0, 0, −1), × (1
         // − f), through the body's rotation about the box's centre (the matrix's translation
         // overwritten with it, 0x48D030)
-        const mot::Matrix3 inertia = rigid() ? rigid()->inertiaRead() : mot::Matrix3{};
+        const LyN::MotionLibrary::Matrix3 inertia = rigid() ? rigid()->inertiaRead() : LyN::MotionLibrary::Matrix3{};
         const f32 mass = this->mass();
         const f32 i00 = (inertia.row[0].x * 1.0f + inertia.row[0].y * 0.0f) + inertia.row[0].z * 0.0f;
         const f32 i11 = (inertia.row[1].x * 0.0f + inertia.row[1].y * 1.0f) + inertia.row[1].z * 0.0f;

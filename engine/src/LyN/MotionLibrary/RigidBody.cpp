@@ -7,7 +7,7 @@
 #include "MotionLibrary/Shapes/ShapesShape.h"
 #include "MotionLibrary/world.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -332,4 +332,4 @@ void RigidBody::setLocalCenterOfMass(Vec3 c) {
     com_ = c;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

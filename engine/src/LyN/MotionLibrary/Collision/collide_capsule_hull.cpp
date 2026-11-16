@@ -9,7 +9,7 @@
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/ShapeConvex.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -135,4 +135,4 @@ u32 collideCapsuleHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     return 1;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

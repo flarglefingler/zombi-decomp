@@ -10,9 +10,9 @@
 // the target to the cast shape ((onA − onB) / distance), the surface point on the cast shape at
 // +0x10 (rB·n + onB) and the one on the target at +0x20 (−rA·n + onA); touching or overlapping,
 // none.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 // Returns the contact count (0 or 1) and writes `out` when it is 1
 u32 roundContact(const GjkResult& g, f32 rA, f32 rB, Contact& out);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

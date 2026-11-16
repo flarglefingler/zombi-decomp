@@ -31,26 +31,26 @@ void MotionBody::create(PhysicsEntity& entity) {
     if (data_.type == Body::kFloating) resolveFloatingEffects();
 
     // vt+0xC by type: the library body (0x878D90 static, 0x8801F0 rigid), its wrapper (0x7237B0)
-    std::unique_ptr<mot::Body> body;
+    std::unique_ptr<LyN::MotionLibrary::Body> body;
     const bool isStatic = data_.type == Body::kStatic || data_.type == Body::kFloating;
     if (isStatic)
-        body = std::make_unique<mot::Body>(mot::Body::kStatic);
+        body = std::make_unique<LyN::MotionLibrary::Body>(LyN::MotionLibrary::Body::kStatic);
     else
-        body = std::make_unique<mot::RigidBody>();
+        body = std::make_unique<LyN::MotionLibrary::RigidBody>();
     PhysicsBody& w = entity.addBody(std::move(body));
 
     switch (data_.type) {
         case Body::kFloating:  // 0x724F70: a phantom (0x878C80), overlaps (0x79BAC0), floating (0x7291A0)
-            w.library().proxy.flags |= mot::Proxy::Phantom;
+            w.library().proxy.flags |= LyN::MotionLibrary::Proxy::Phantom;
             w.flags |= 0x40 | 0x400;
             break;
         case Body::kRepulsive:  // 0x725000: a keyframed phantom, overlaps, repulsive (0x79D760)
-            w.library().proxy.flags |= mot::Proxy::Phantom;
+            w.library().proxy.flags |= LyN::MotionLibrary::Proxy::Phantom;
             w.flags |= 0x40 | 0x100;
             w.setKeyframed(true);
             break;
         case Body::kDoor:  // 0x724E50: a keyframed phantom, overlaps, door (0x79EC40)
-            w.library().proxy.flags |= mot::Proxy::Phantom;
+            w.library().proxy.flags |= LyN::MotionLibrary::Proxy::Phantom;
             w.flags |= 0x40 | 0x8000;
             w.setKeyframed(true);
             break;
@@ -141,8 +141,8 @@ void MotionBody::createShapes() {
     // engine wrapper, then its properties (0x7A7020)
     PhysicsBody& w = *wrapper_;
     for (const Shape& s : data_.shapes) {
-        const mot::Transform local = mot::Transform::fromMat4(s.transform());
-        std::unique_ptr<mot::Shape> shape;
+        const LyN::MotionLibrary::Transform local = LyN::MotionLibrary::Transform::fromMat4(s.transform());
+        std::unique_ptr<LyN::MotionLibrary::Shape> shape;
         f32 density = 0.0f;
         const bool volumetric =
             s.type == Shape::kSphere || s.type == Shape::kBox || s.type == Shape::kCapsule || s.type == Shape::kHull;
@@ -150,18 +150,18 @@ void MotionBody::createShapes() {
         if (volumetric && !w.isStatic()) density = w.density();
         switch (s.type) {
             case Shape::kSphere:
-                shape = std::make_unique<mot::ShapeSphere>(s.radius);
+                shape = std::make_unique<LyN::MotionLibrary::ShapeSphere>(s.radius);
                 break;      // 0x735850
             case Shape::kBox:
-                shape = std::make_unique<mot::ShapeBox>(s.halfExtents);
+                shape = std::make_unique<LyN::MotionLibrary::ShapeBox>(s.halfExtents);
                 break;       // 0x736270
             case Shape::kCapsule:                                                                   // 0x735E90
-                shape = std::make_unique<mot::ShapeCapsule>(s.halfLength, s.radius);
+                shape = std::make_unique<LyN::MotionLibrary::ShapeCapsule>(s.halfLength, s.radius);
                 break;
             case Shape::kMesh: {  // 0x7A7430 -> 0x736A80 -> 0x881D10, the object's scale (0x881F10)
                 std::shared_ptr<const MeshGeometry> geometry = owner_.meshGeometry(s.geoKey);
                 if (!geometry || !geometry->data) continue;
-                auto m = std::make_unique<mot::ShapeMesh>(geometry->data);
+                auto m = std::make_unique<LyN::MotionLibrary::ShapeMesh>(geometry->data);
                 m->scale = owner_.objectScale();
                 setTriangleMaterials(*m, *geometry);
                 shape = std::move(m);
@@ -169,12 +169,12 @@ void MotionBody::createShapes() {
                 break;
             }
             case Shape::kHull: {  // 0x7A7360 -> 0x7366E0 -> 0x881980 (quickhull within 0.03, 0x3CF5C28F)
-                std::shared_ptr<const mot::MeshData> mesh = owner_.meshData(s.geoKey);
+                std::shared_ptr<const LyN::MotionLibrary::MeshData> mesh = owner_.meshData(s.geoKey);
                 if (!mesh) continue;
                 const Gear::Vec3 sc = owner_.objectScale();
                 std::vector<Gear::Vec3> points;
                 for (const Gear::Vec3& p : mesh->points()) points.push_back({p.x * sc.x, p.y * sc.y, p.z * sc.z});
-                shape = mot::ShapeConvex::build(points.data(), u32(points.size()), 0.03f);
+                shape = LyN::MotionLibrary::ShapeConvex::build(points.data(), u32(points.size()), 0.03f);
 
                 // [I] On a quickhull failure 0x881980 adds no library shape and 0x7366E0 goes on
                 // with the null entry; the shape is skipped here (no .mtn hull of the data fails,
@@ -189,7 +189,7 @@ void MotionBody::createShapes() {
 
         const u32 entry = w.library().addShape(std::move(shape), local);
         if (density != 0.0f)
-            if (mot::RigidBody* r = w.rigid()) r->setShapeDensity(entry, density * 1000.0f);
+            if (LyN::MotionLibrary::RigidBody* r = w.rigid()) r->setShapeDensity(entry, density * 1000.0f);
         w.shapes().push_back(std::make_unique<PhysicsShape>(w, entry, &s));
         PhysicsShape& ps = *w.shapes().back();
 
@@ -217,7 +217,7 @@ void MotionBody::createShapes() {
     }
 }
 
-void MotionBody::setTriangleMaterials(mot::ShapeMesh& mesh, const MeshGeometry& geometry) {
+void MotionBody::setTriangleMaterials(LyN::MotionLibrary::ShapeMesh& mesh, const MeshGeometry& geometry) {
     // 0x7A7A10, with a .gml and the .geo: each triangle's game material (0x511E00), the distinct
     // library materials in the order met (0x736D90 -> 0x881E60), each triangle's pick written at
     // its index within its element (known-bugs.md #64: the elements after the first overwrite the
@@ -228,10 +228,10 @@ void MotionBody::setTriangleMaterials(mot::ShapeMesh& mesh, const MeshGeometry& 
     size_t total = 0;
     for (const auto& e : geometry.materialIds) total += e.size();
     std::vector<u32> pick(total, 0);
-    std::vector<const mot::Material*> table;
+    std::vector<const LyN::MotionLibrary::Material*> table;
     for (const auto& element : geometry.materialIds) {
         for (size_t t = 0; t < element.size(); t++) {
-            const mot::Material* m = gml->find(element[t]);
+            const LyN::MotionLibrary::Material* m = gml->find(element[t]);
             size_t k = 0;
             while (k < table.size() && table[k] != m) k++;
             if (k == table.size()) table.push_back(m);
@@ -240,7 +240,7 @@ void MotionBody::setTriangleMaterials(mot::ShapeMesh& mesh, const MeshGeometry& 
     }
 
     mesh.triangleMaterials = std::move(table);
-    const mot::MeshData& data = *mesh.data;
+    const LyN::MotionLibrary::MeshData& data = *mesh.data;
     mesh.triangleMaterial.resize(data.triangles().size());
     for (size_t i = 0; i < data.triangles().size(); i++) {
         const u32 original = data.originalIndex(u32(i));

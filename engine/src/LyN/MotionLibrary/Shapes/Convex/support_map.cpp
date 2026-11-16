@@ -5,7 +5,7 @@
 
 #include "CRuntime/Libm.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -20,7 +20,7 @@ std::vector<Vec3> outwardNormals(const Vec3* p, const HullTriangle* triangles, u
         const HullTriangle& t = triangles[i];
         const Vec3 a = p[t.v[0]], b = p[t.v[1]], c = p[t.v[2]];
         const Vec3 e1{b.x - a.x, b.y - a.y, b.z - a.z}, e2{c.x - a.x, c.y - a.y, c.z - a.z};
-        Vec3 n = mot::cross(e1, e2);
+        Vec3 n = LyN::MotionLibrary::cross(e1, e2);
 
         if (!(std::fabs(n.x) <= 1e-10f) || !(std::fabs(n.y) <= 1e-10f) || !(std::fabs(n.z) <= 1e-10f)) {
             const f32 inv = 1.0f / std::sqrt((n.y * n.y + n.x * n.x) + n.z * n.z);
@@ -105,7 +105,7 @@ bool cornerVertex(std::vector<Vec3> fan) {
 
     const f32 it = 1.0f / std::sqrt((t.x * t.x + t.y * t.y) + t.z * t.z);
     t = {t.x * it, t.y * it, t.z * it};
-    Vec3 b = mot::cross(a, t);
+    Vec3 b = LyN::MotionLibrary::cross(a, t);
     const f32 ib = 1.0f / std::sqrt((b.y * b.y + b.x * b.x) + b.z * b.z);
     b = {b.x * ib, b.y * ib, b.z * ib};
     sortByAngle(fan, t, b);
@@ -198,4 +198,4 @@ u32 SupportMap::support(const Vec3* p, u32 count, Vec3 d) const {
     return index;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

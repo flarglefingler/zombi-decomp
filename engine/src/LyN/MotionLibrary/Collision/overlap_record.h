@@ -11,7 +11,7 @@
 // B's), its state (+0x3C) and whether this step's run touched it (+0x40). Both bodies keep it in
 // their overlap ring (+0x64, the ring of type 0: the record's +0x18 / +0x1C next and previous in
 // A's, +0x20 / +0x24 in B's).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 
@@ -43,4 +43,4 @@ void linkOverlap(OverlapRecord& r);
 // the last one moves to the front)
 void unlinkOverlap(OverlapRecord& r);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

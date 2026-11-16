@@ -3,7 +3,7 @@
 #include <vector>
 #include "Gear/Core/Types.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 class World;
 }
 
@@ -15,5 +15,5 @@ struct CollisionVertex {
 };
 
 static_assert(sizeof(CollisionVertex) == 16, "matches zd/debug/collision.metal");
-std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world);
+std::vector<CollisionVertex> dynamicCollisionVertices(const LyN::MotionLibrary::World& world);
 }  // namespace render

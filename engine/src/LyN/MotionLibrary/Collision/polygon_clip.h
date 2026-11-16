@@ -6,7 +6,7 @@
 // The convex routines' face clipping (docs/formats/motion_library.md 8.4): an incident polygon
 // clipped by a reference face's side planes, then the points below the reference plane kept with
 // their separations. The polytope pairs (0x894190) and the box pair (0x927D10) share it.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 // A point of a clipped polygon: its position and, in the w lane, a feature id (the incident
 // polygon's makers write it: 0x893A20, 0x926FE0; a crossing takes the outside point's)
@@ -38,4 +38,4 @@ u32 clipPolygon(ClipPoint* poly, u32 n, const ClipPlane* planes, u32 planeCount)
 // four kept of more (0x90FED0 along the plane's normal). Returns the count.
 u32 filterClipped(f32* sep, ClipPoint* poly, u32 n, const ClipPlane& plane, bool reduce);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

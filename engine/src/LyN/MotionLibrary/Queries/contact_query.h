@@ -21,7 +21,7 @@
 // and length (the record's +0x60 / +0x6C, which the plane routines read: a ray from the shape's
 // centre along the motion, 0x894450); a box's routines don't read them but for a mesh's triangles
 // (docs/deviations.md T54).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 class Entity;
@@ -62,4 +62,4 @@ struct ContactHit {
 // the rules filter of 0x90F2B0), each tested (0x8D4CF0 / 0x8D3DB0), the hits in discovery order
 std::vector<ContactHit> runContactQuery(const World& world, const ContactQuery& q);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

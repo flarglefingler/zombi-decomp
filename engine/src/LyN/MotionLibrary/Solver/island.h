@@ -10,7 +10,7 @@
 // sleeping list (+8), its bodies (+0xC / +0x10, each knowing its slot), its contact records
 // (+0x28 / +0x2C) and joints (+0x54 / +0x58, each knowing its index), asleep (+0x60) and marked for
 // splitting (+0x61). The lists are arrays: a removal moves the last element into the gap.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 struct ContactRecord;
@@ -56,4 +56,4 @@ public:
     bool marked = false;                    // +0x61
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

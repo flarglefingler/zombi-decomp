@@ -5,7 +5,7 @@
 #include "MotionLibrary/Shapes/Convex/mass_properties.h"
 #include "MotionLibrary/Shapes/Convex/point_box.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 std::unique_ptr<ShapeConvex> ShapeConvex::build(const Vec3* source, u32 count, f32 tolerance, i32* error) {
     // 0x881980: quickhull on a copy of the points (12 bytes each); on failure no shape
@@ -62,4 +62,4 @@ Vec3 ShapeConvex::supportPoint(Vec3 direction) const {
     return points[supportMap.support(points.data(), u32(points.size()), direction)];
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

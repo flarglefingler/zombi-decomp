@@ -50,17 +50,17 @@ const char* constraintType(u32 t) {
     return t < 4 ? names[t] : "?";
 }
 
-const char* libraryShape(mot::Shape::Type t) {
+const char* libraryShape(LyN::MotionLibrary::Shape::Type t) {
     switch (t) {
-        case mot::Shape::kSphere:
+        case LyN::MotionLibrary::Shape::kSphere:
             return "sphere";
-        case mot::Shape::kBox:
+        case LyN::MotionLibrary::Shape::kBox:
             return "box";
-        case mot::Shape::kCapsule:
+        case LyN::MotionLibrary::Shape::kCapsule:
             return "capsule";
-        case mot::Shape::kConvex:
+        case LyN::MotionLibrary::Shape::kConvex:
             return "convex";
-        case mot::Shape::kTriMesh:
+        case LyN::MotionLibrary::Shape::kTriMesh:
             return "trimesh";
     }
 
@@ -186,17 +186,18 @@ void printFile(const LyN::BigFile::Library& lib, const motion::File& f) {
 }
 
 void printBody(const LyN::BigFile::Library& lib, motion::PhysicsBody& w, u32 objectKey) {
-    mot::Body& b = w.library();
+    LyN::MotionLibrary::Body& b = w.library();
     std::printf("  body %u", w.index());
     if (objectKey) std::printf(" of %s", lib.nameOf(objectKey).c_str());
     std::printf(": %s%s%s%s%s, flags %#x, serial %u\n", b.isStatic() ? "static" : "rigid",
-                w.keyframed() ? " keyframed" : "", (b.proxy.flags & mot::Proxy::Phantom) ? " phantom" : "",
-                b.enabled() ? "" : " disabled", w.canSleep() ? "" : " never-sleeps", w.flags, b.proxy.serial);
-    if (mot::RigidBody* r = w.rigid()) {
+                w.keyframed() ? " keyframed" : "",
+                (b.proxy.flags & LyN::MotionLibrary::Proxy::Phantom) ? " phantom" : "", b.enabled() ? "" : " disabled",
+                w.canSleep() ? "" : " never-sleeps", w.flags, b.proxy.serial);
+    if (LyN::MotionLibrary::RigidBody* r = w.rigid()) {
         std::printf("    mass %.6g (inverse %.6g) volume %.6g density %.6g", r->mass(), r->inverseMass(), r->volume(),
                     w.density());
         printVec(" com", r->localCenterOfMass());
-        const mot::Matrix3& I = r->inertia();
+        const LyN::MotionLibrary::Matrix3& I = r->inertia();
         std::printf("\n    inertia (%.6g %.6g %.6g / %.6g %.6g %.6g / %.6g %.6g %.6g)\n", I.row[0].x, I.row[0].y,
                     I.row[0].z, I.row[1].x, I.row[1].y, I.row[1].z, I.row[2].x, I.row[2].y, I.row[2].z);
         std::printf("    damping %.6g / %.6g (library %.9g / %.9g), sleep %.6g / %.6g / %.6g%s\n", w.linearDamping(),
@@ -204,19 +205,20 @@ void printBody(const LyN::BigFile::Library& lib, motion::PhysicsBody& w, u32 obj
                     r->sleepThresholds[1], r->sleepThresholds[2], b.gravityDisabled() ? ", no gravity" : "");
     }
 
-    const mot::Transform& t = b.transform();
+    const LyN::MotionLibrary::Transform& t = b.transform();
     std::printf(
         "    at (%.4f %.4f %.4f) X (%.4f %.4f %.4f) Y (%.4f %.4f %.4f), box (%.3f %.3f %.3f) .. (%.3f %.3f %.3f)\n",
         t.t.x, t.t.y, t.t.z, t.x.x, t.x.y, t.x.z, t.y.x, t.y.y, t.y.z, b.proxy.aabb.min.x, b.proxy.aabb.min.y,
         b.proxy.aabb.min.z, b.proxy.aabb.max.x, b.proxy.aabb.max.y, b.proxy.aabb.max.z);
-    for (const mot::ShapeEntry& e : b.entries()) {
+    for (const LyN::MotionLibrary::ShapeEntry& e : b.entries()) {
         if (!e.shape) continue;
-        std::printf(
-            "    %s mass %.6g group %u rules %#llx local %#x/%#x query %#llx%s%s%s%s\n", libraryShape(e.shape->type()),
-            e.mass, groupIndex(e.group), (unsigned long long)e.rules, e.localGroup, e.localRules,
-            (unsigned long long)e.queryFlags, (e.flags & mot::ShapeEntry::Collidable) ? " collidable" : "",
-            (e.flags & mot::ShapeEntry::Detects) ? " detects" : "",
-            (e.flags & mot::ShapeEntry::Reports) ? " reports" : "", (e.flags & mot::ShapeEntry::Flag10) ? " 0x10" : "");
+        std::printf("    %s mass %.6g group %u rules %#llx local %#x/%#x query %#llx%s%s%s%s\n",
+                    libraryShape(e.shape->type()), e.mass, groupIndex(e.group), (unsigned long long)e.rules,
+                    e.localGroup, e.localRules, (unsigned long long)e.queryFlags,
+                    (e.flags & LyN::MotionLibrary::ShapeEntry::Collidable) ? " collidable" : "",
+                    (e.flags & LyN::MotionLibrary::ShapeEntry::Detects) ? " detects" : "",
+                    (e.flags & LyN::MotionLibrary::ShapeEntry::Reports) ? " reports" : "",
+                    (e.flags & LyN::MotionLibrary::ShapeEntry::Flag10) ? " 0x10" : "");
     }
 }
 
@@ -275,7 +277,8 @@ void motionHulls(const LyN::BigFile::Library& lib) {
                     for (size_t si = 0; si < f.bodies[bi].shapes.size(); si++) {
                         const motion::Shape& s = f.bodies[bi].shapes[si];
                         if (s.type != motion::Shape::kHull) continue;
-                        const std::shared_ptr<const mot::MeshData> mesh = motion::loadMeshData(lib, s.geoKey);
+                        const std::shared_ptr<const LyN::MotionLibrary::MeshData> mesh =
+                            motion::loadMeshData(lib, s.geoKey);
                         if (!mesh) continue;
                         std::printf("hull %08X %zu %zu %zu", e.key, bi, si, mesh->points().size());
                         for (const Gear::Vec3& p : mesh->points())
@@ -363,9 +366,9 @@ void motionRows(const LyN::BigFile::Library& lib, const wor::Objects& objects, u
                     bone = Gear::format(" bone %08X d %.2e", data.boneChannel, d);
                 }
 
-                const mot::Body& b = w.library();
+                const LyN::MotionLibrary::Body& b = w.library();
                 u32 group = 0;
-                for (const mot::ShapeEntry& e : b.entries())
+                for (const LyN::MotionLibrary::ShapeEntry& e : b.entries())
                     if (e.shape) {
                         group = groupIndex(e.group);
                         break;
@@ -380,9 +383,9 @@ void motionRows(const LyN::BigFile::Library& lib, const wor::Objects& objects, u
                 if (w.isFloatingZone() && w.rippleCount()) water += Gear::format(" ripples %zu", w.rippleCount());
                 std::printf("%6u %7.3f motion %s/%zu.%zu %s%s%s%s m%u%s%s g%u at %.5f,%.5f,%.5f%s%s\n", frame, time,
                             name.c_str(), mi, i, b.isStatic() ? "static" : "rigid", w.keyframed() ? " keyframed" : "",
-                            (b.proxy.flags & mot::Proxy::Phantom) ? " phantom" : "", w.enabled() ? "" : " off",
-                            w.moveMode(), w.asleep() ? " asleep" : "", contacts.c_str(), group, bm.m[12], bm.m[13],
-                            bm.m[14], bone.c_str(), water.c_str());
+                            (b.proxy.flags & LyN::MotionLibrary::Proxy::Phantom) ? " phantom" : "",
+                            w.enabled() ? "" : " off", w.moveMode(), w.asleep() ? " asleep" : "", contacts.c_str(),
+                            group, bm.m[12], bm.m[13], bm.m[14], bone.c_str(), water.c_str());
 
                 // Its contact reports: the other body's object, the shapes, the separation and normal
                 for (size_t k = 0; k < w.contactCount(); k++) {
@@ -392,7 +395,7 @@ void motionRows(const LyN::BigFile::Library& lib, const wor::Objects& objects, u
                     u32 otherType = 0, otherGroup = 0;
 
                     if (r.other && r.otherShape < r.other->library().entries().size()) {
-                        const mot::ShapeEntry& e = r.other->library().entries()[r.otherShape];
+                        const LyN::MotionLibrary::ShapeEntry& e = r.other->library().entries()[r.otherShape];
                         if (e.shape) otherType = e.shape->type();
                         otherGroup = groupIndex(e.group);
                     }
@@ -414,8 +417,8 @@ void motionSupport(const LyN::BigFile::Library& lib, const wor::Objects& objects
                    const std::string& filter) {
     motion::Physics* physics = motion::Physics::instance();
     if (!physics || physics->worldCount() == 0) return;
-    const mot::World& world = physics->world(0).library();
-    auto nameOf = [&](const mot::Body* b) -> std::string {
+    const LyN::MotionLibrary::World& world = physics->world(0).library();
+    auto nameOf = [&](const LyN::MotionLibrary::Body* b) -> std::string {
         auto* w = b ? static_cast<motion::PhysicsBody*>(b->userData) : nullptr;
         const motion::Modifier* m = w ? w->entity().owner : nullptr;
         if (!m) return "-";
@@ -429,16 +432,18 @@ void motionSupport(const LyN::BigFile::Library& lib, const wor::Objects& objects
             if (!m || !m->entity()) continue;
             for (size_t i = 0; i < m->entity()->bodyCount(); i++) {
                 motion::PhysicsBody& w = m->entity()->body(i);
-                const mot::Body& b = w.library();
-                if (b.isStatic() || w.keyframed() || (b.proxy.flags & mot::Proxy::Phantom) || !w.enabled()) continue;
+                const LyN::MotionLibrary::Body& b = w.library();
+                if (b.isStatic() || w.keyframed() || (b.proxy.flags & LyN::MotionLibrary::Proxy::Phantom) ||
+                    !w.enabled())
+                    continue;
 
                 // The box of the shapes that collide (a prop's query-only mesh, group 13, isn't one
                 // and can reach past its hull); the proxy's when none does
-                mot::Aabb box = b.proxy.aabb;
+                LyN::MotionLibrary::Aabb box = b.proxy.aabb;
                 bool any = false;
-                for (const mot::ShapeEntry& e : b.entries()) {
-                    if (!(e.flags & mot::ShapeEntry::Collidable)) continue;
-                    const mot::Aabb a = e.shape->aabb(e.transformIn(b.transform()));
+                for (const LyN::MotionLibrary::ShapeEntry& e : b.entries()) {
+                    if (!(e.flags & LyN::MotionLibrary::ShapeEntry::Collidable)) continue;
+                    const LyN::MotionLibrary::Aabb a = e.shape->aabb(e.transformIn(b.transform()));
                     if (!any) box = a;
                     box.min = {std::min(box.min.x, a.min.x), std::min(box.min.y, a.min.y),
                                std::min(box.min.z, a.min.z)};
@@ -450,7 +455,7 @@ void motionSupport(const LyN::BigFile::Library& lib, const wor::Objects& objects
                 const f32 dx = (box.max.x - box.min.x) * 0.4f, dy = (box.max.y - box.min.y) * 0.4f;
                 const f32 cx = (box.max.x + box.min.x) * 0.5f, cy = (box.max.y + box.min.y) * 0.5f;
                 const f32 top = box.min.z + 0.05f;
-                mot::QueryFilter f;
+                LyN::MotionLibrary::QueryFilter f;
 
                 f.ignored.push_back(&m->entity()->library());
                 f32 gap = 3.0f;
@@ -460,7 +465,8 @@ void motionSupport(const LyN::BigFile::Library& lib, const wor::Objects& objects
                                            {cx + dx, cy - dy},
                                            {cx - dx, cy + dy},
                                            {cx + dx, cy + dy}}) {
-                    const mot::QueryResult r = mot::castRayWorld(world, {x, y, top}, {0.0f, 0.0f, -1.0f}, 3.05f, 1, f);
+                    const LyN::MotionLibrary::QueryResult r =
+                        LyN::MotionLibrary::castRayWorld(world, {x, y, top}, {0.0f, 0.0f, -1.0f}, 3.05f, 1, f);
                     if (r.hits.empty()) continue;
                     const f32 g = r.hits[0].distance - 0.05f;
                     if (g < gap) {
@@ -473,8 +479,8 @@ void motionSupport(const LyN::BigFile::Library& lib, const wor::Objects& objects
                 bool sunk = false;
                 if (on == "-") {
                     const f32 above = box.max.z + 0.05f;
-                    const mot::QueryResult r =
-                        mot::castRayWorld(world, {cx, cy, above}, {0.0f, 0.0f, -1.0f}, above - box.min.z, 1, f);
+                    const LyN::MotionLibrary::QueryResult r = LyN::MotionLibrary::castRayWorld(
+                        world, {cx, cy, above}, {0.0f, 0.0f, -1.0f}, above - box.min.z, 1, f);
 
                     if (!r.hits.empty()) {
                         gap = box.min.z - (above - r.hits[0].distance);

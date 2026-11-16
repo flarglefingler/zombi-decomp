@@ -8,7 +8,7 @@
 namespace LyN::BigFile {
 class Library;
 }
-namespace mot {
+namespace LyN::MotionLibrary {
 class MeshData;
 }
 
@@ -20,7 +20,7 @@ class MeshData;
 namespace motion {
 
 struct MeshGeometry {
-    std::shared_ptr<const mot::MeshData> data;
+    std::shared_ptr<const LyN::MotionLibrary::MeshData> data;
 
     // Per element, per triangle: the game-material id
     std::vector<std::vector<u16>> materialIds;
@@ -32,6 +32,6 @@ struct MeshGeometry {
 };
 
 std::shared_ptr<const MeshGeometry> loadMeshGeometry(const LyN::BigFile::Library& library, u32 geoKey);
-std::shared_ptr<const mot::MeshData> loadMeshData(const LyN::BigFile::Library& library, u32 geoKey);
+std::shared_ptr<const LyN::MotionLibrary::MeshData> loadMeshData(const LyN::BigFile::Library& library, u32 geoKey);
 
 }  // namespace motion

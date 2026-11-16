@@ -28,26 +28,27 @@ namespace {
 f32 asFloat(const std::string& hex) { return std::bit_cast<f32>(u32(std::strtoul(hex.c_str(), nullptr, 16))); }
 u32 asBits(const std::string& hex) { return u32(std::strtoul(hex.c_str(), nullptr, 16)); }
 
-mot::Frame readFrame(const std::vector<std::string>& t, size_t at) {
+LyN::MotionLibrary::Frame readFrame(const std::vector<std::string>& t, size_t at) {
     auto row = [&](size_t i) {
-        return mot::V4{asFloat(t[at + i]), asFloat(t[at + i + 1]), asFloat(t[at + i + 2]), asFloat(t[at + i + 3])};
+        return LyN::MotionLibrary::V4{asFloat(t[at + i]), asFloat(t[at + i + 1]), asFloat(t[at + i + 2]),
+                                      asFloat(t[at + i + 3])};
     };
 
-    mot::Frame f;
+    LyN::MotionLibrary::Frame f;
     f.r0 = row(0), f.r1 = row(4), f.r2 = row(8), f.t = row(12);
     return f;
 }
 
 // The group (low, high words) and the rules (low, high) at t[at .. at + 3]
-void readGroups(const std::vector<std::string>& t, size_t at, mot::Material& m) {
+void readGroups(const std::vector<std::string>& t, size_t at, LyN::MotionLibrary::Material& m) {
     m.group = u64(asBits(t[at])) | u64(asBits(t[at + 1])) << 32;
     m.rules = u64(asBits(t[at + 2])) | u64(asBits(t[at + 3])) << 32;
 }
 
 struct Mesh {
-    std::shared_ptr<mot::MeshData> data;
-    std::vector<std::unique_ptr<mot::Material>> materials;
-    std::unique_ptr<mot::ShapeMesh> shape;
+    std::shared_ptr<LyN::MotionLibrary::MeshData> data;
+    std::vector<std::unique_ptr<LyN::MotionLibrary::Material>> materials;
+    std::unique_ptr<LyN::MotionLibrary::ShapeMesh> shape;
 };
 
 // A line's groups of words, split at its "|" separators
@@ -77,12 +78,12 @@ bool readMesh(const std::vector<std::vector<std::string>>& g, Mesh& m, u32& id, 
         points[i] = {asFloat(g[2][i * 3]), asFloat(g[2][i * 3 + 1]), asFloat(g[2][i * 3 + 2])};
     std::vector<u16> indices(nt * 3);
     for (size_t i = 0; i < nt * 3; i++) indices[i] = u16(std::stoul(g[3][i]));
-    m.data = std::make_shared<mot::MeshData>(std::move(points), indices);
-    m.shape = std::make_unique<mot::ShapeMesh>(m.data);
+    m.data = std::make_shared<LyN::MotionLibrary::MeshData>(std::move(points), indices);
+    m.shape = std::make_unique<LyN::MotionLibrary::ShapeMesh>(m.data);
     m.shape->scale = {asFloat(h[5]), asFloat(h[6]), asFloat(h[7])};
     if (!g[1].empty() && g[1][0] != "-") {
         for (size_t i = 0; i + 4 < g[1].size(); i += 5) {
-            m.materials.push_back(std::make_unique<mot::Material>());
+            m.materials.push_back(std::make_unique<LyN::MotionLibrary::Material>());
             m.materials.back()->queriesFlags = asBits(g[1][i]);
             readGroups(g[1], i + 1, *m.materials.back());
             m.shape->triangleMaterials.push_back(m.materials.back().get());
@@ -140,23 +141,25 @@ int motionMeshCheck(const char* path) {
                 return 2;
             }
 
-            mot::Material material;
+            LyN::MotionLibrary::Material material;
             readGroups(g[2], shapeWords + 2, material);
-            std::unique_ptr<mot::Shape> shape;
+            std::unique_ptr<LyN::MotionLibrary::Shape> shape;
             if (sphereLine)
-                shape = std::make_unique<mot::ShapeSphere>(asFloat(g[2][0]));
+                shape = std::make_unique<LyN::MotionLibrary::ShapeSphere>(asFloat(g[2][0]));
             else
-                shape =
-                    std::make_unique<mot::ShapeBox>(Gear::Vec3{asFloat(g[2][0]), asFloat(g[2][1]), asFloat(g[2][2])});
+                shape = std::make_unique<LyN::MotionLibrary::ShapeBox>(
+                    Gear::Vec3{asFloat(g[2][0]), asFloat(g[2][1]), asFloat(g[2][2])});
             shape->material = &material;
-            mot::CollisionPair pair;
+            LyN::MotionLibrary::CollisionPair pair;
             pair.frameA = readFrame(g[0], 2);
             pair.frameB = readFrame(g[1], 0);
             pair.shapeA = it->second.shape.get();
             pair.shapeB = shape.get();
-            const auto filter = mot::MeshOverlapFilter::query(asBits(g[2][shapeWords]), asBits(g[2][shapeWords + 1]));
-            const bool query = sphereLine ? mot::overlapMeshSphere(pair, filter) : mot::overlapMeshBox(pair, filter);
-            const bool zone = mot::overlapShapes(pair);
+            const auto filter =
+                LyN::MotionLibrary::MeshOverlapFilter::query(asBits(g[2][shapeWords]), asBits(g[2][shapeWords + 1]));
+            const bool query = sphereLine ? LyN::MotionLibrary::overlapMeshSphere(pair, filter)
+                                          : LyN::MotionLibrary::overlapMeshBox(pair, filter);
+            const bool zone = LyN::MotionLibrary::overlapShapes(pair);
             const bool expectedQuery = g[3][0] == "1", expectedZone = g[3][1] == "1";
 
             if (sphereLine) {
@@ -179,7 +182,7 @@ int motionMeshCheck(const char* path) {
                 return 2;
             }
 
-            const mot::MeshTree* tree = it->second.data->tree();
+            const LyN::MotionLibrary::MeshTree* tree = it->second.data->tree();
             ++trees;
             bool ok = tree && tree->nodes().size() == std::stoul(g[0][8]) && g[1].size() == tree->nodes().size();
             if (ok) {
@@ -190,7 +193,7 @@ int motionMeshCheck(const char* path) {
 
                 for (int k = 0; k < 6; k++) ok = ok && std::bit_cast<u32>(want[k]) == std::bit_cast<u32>(have[k]);
                 for (size_t i = 0; ok && i < g[1].size(); i++) {
-                    const mot::MeshTreeNode& n = tree->nodes()[i];
+                    const LyN::MotionLibrary::MeshTreeNode& n = tree->nodes()[i];
                     char hex[24];
                     std::snprintf(hex, sizeof hex, "%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X", n.low[0], n.low[1],
                                   n.low[2], n.flags, n.high[0], n.high[1], n.high[2], n.child[0] & 0xFF,
@@ -217,9 +220,9 @@ int motionMeshCheck(const char* path) {
                 return 2;
             }
 
-            const mot::MeshTree* tree = it->second.data->tree();
-            const mot::Aabb box{{asFloat(g[0][2]), asFloat(g[0][3]), asFloat(g[0][4])},
-                                {asFloat(g[0][5]), asFloat(g[0][6]), asFloat(g[0][7])}};
+            const LyN::MotionLibrary::MeshTree* tree = it->second.data->tree();
+            const LyN::MotionLibrary::Aabb box{{asFloat(g[0][2]), asFloat(g[0][3]), asFloat(g[0][4])},
+                                               {asFloat(g[0][5]), asFloat(g[0][6]), asFloat(g[0][7])}};
             const u32 limit = u32(std::stoul(g[0][8]));
             std::vector<u16> got(limit + 1);
 
@@ -241,7 +244,7 @@ int motionMeshCheck(const char* path) {
                 return 2;
             }
 
-            const mot::MeshTree* tree = it->second.data->tree();
+            const LyN::MotionLibrary::MeshTree* tree = it->second.data->tree();
             auto v3 = [&](size_t i) {
                 return Gear::Vec3{asFloat(g[0][i]), asFloat(g[0][i + 1]), asFloat(g[0][i + 2])};
             };

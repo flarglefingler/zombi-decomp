@@ -1579,7 +1579,7 @@ struct Renderer::Impl {
     // frame. 0 off, 1 depth-tested, 2 through everything. COB geometry is cached; its placement
     // and the dynamic shapes are read each enabled frame.
     const LyN::CollisionObject::World* collisionWorld = nullptr;
-    const mot::World* dynamicCollisionWorld = nullptr;
+    const LyN::MotionLibrary::World* dynamicCollisionWorld = nullptr;
     bool collisionBuilt = false;
     bool ensureCollision();
     struct CollisionMesh {

@@ -4,7 +4,7 @@
 
 #include "MotionLibrary/RigidBody.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 Aabb ShapeBox::aabb(const Transform& w) const {
     // 0x8ED420: per world axis (|X_i|·hx + |Y_i|·hy) + |Z_i|·hz round the centre
@@ -50,4 +50,4 @@ V4 ShapeBox::support(V4 dir) const {
     return {dir.x < 0.0f ? -h.x : h.x, dir.y < 0.0f ? -h.y : h.y, dir.z < 0.0f ? -h.z : h.z, dir.w < 0.0f ? -h.w : h.w};
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

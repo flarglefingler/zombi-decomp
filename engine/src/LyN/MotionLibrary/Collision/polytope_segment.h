@@ -11,7 +11,7 @@
 // polytope is in its frame `f`, the segment's ends in the world, `radius` the capsule's (splat).
 // `swapped`: the polytope is the pair's B (the hull–capsule routine's), the contacts turned to go
 // from the capsule to the polytope.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 // A point of the clipped segment: its position (w cleared) and the feature id its w lane carries
 // (0x80000000 | the face for the segment's first end, 0x81000000 | the face for its second)
@@ -51,4 +51,4 @@ u32 segmentFaceContacts(Contact* out, const Frame& f, const Polytope& poly, cons
 u32 segmentEdgeContact(Contact* out, const Frame& f, const Polytope& poly, const V4 seg[2], V4 radius, u32 edge,
                        bool swapped);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

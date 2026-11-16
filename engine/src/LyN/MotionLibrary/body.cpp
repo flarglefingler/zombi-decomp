@@ -6,7 +6,7 @@
 #include "MotionLibrary/Shapes/ShapesShape.h"
 #include "MotionLibrary/world.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -230,4 +230,4 @@ void Body::setCanSleep(bool on) {
     if (World* w = world()) w->wakeBody(*this);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

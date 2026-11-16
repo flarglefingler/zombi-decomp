@@ -926,7 +926,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
         size_t bodies = 0;
         std::unordered_map<std::string, size_t> names;
 
-        for (const mot::Entity* e : entities) {
+        for (const LyN::MotionLibrary::Entity* e : entities) {
             bodies += e->bodies().size();
             names[e->name()]++;
         }

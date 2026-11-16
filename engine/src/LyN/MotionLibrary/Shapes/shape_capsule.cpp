@@ -4,7 +4,7 @@
 
 #include "MotionLibrary/RigidBody.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 void setCapsuleHalfLength(Body& body, u32 entry, f32 halfLength) {
     // 0x87A5B0
@@ -50,4 +50,4 @@ V4 ShapeCapsule::support(V4 dir) const {
     return {n.x, h + n.y, n.z, n.w};
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

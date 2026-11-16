@@ -12,7 +12,7 @@
 // contact query along the velocity (MotionLibrary/Queries/contact_query.h), and each contact with another body
 // becomes a CCD constraint (MotionLibrary/Joints/joint_ccd.h) in the entity's list (both bodies of one
 // entity) or the world's, live for this step's solve alone.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class RigidBody;
 class World;
@@ -40,4 +40,4 @@ private:
     std::vector<Constraint*> made_;  // ctx +0xA1C / +0xA20
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

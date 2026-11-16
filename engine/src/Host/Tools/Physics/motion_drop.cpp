@@ -25,17 +25,17 @@ namespace tools {
 
 namespace {
 
-u32 points(const mot::Body& b) {
+u32 points(const LyN::MotionLibrary::Body& b) {
     u32 n = 0;
-    for (const mot::ContactRecord* r : b.records)
+    for (const LyN::MotionLibrary::ContactRecord* r : b.records)
         for (const auto& s : r->manifolds)
-            if (s.manifold->flags & mot::Manifold::Active) n += s.manifold->count;
+            if (s.manifold->flags & LyN::MotionLibrary::Manifold::Active) n += s.manifold->count;
 
     return n;
 }
 
-void row(const char* name, const mot::RigidBody& b) {
-    const mot::Transform& t = b.transform();
+void row(const char* name, const LyN::MotionLibrary::RigidBody& b) {
+    const LyN::MotionLibrary::Transform& t = b.transform();
     std::printf(" | %s z %.6f vz %.6f state %u pts %u", name, t.t.z, b.linearVelocity.z, b.sleepState(), points(b));
     if (std::getenv("ZD_DROP_DEBUG"))
         std::printf(" v (%.4f %.4f) w (%.4f %.4f %.4f) timer %.3f flags %02X thr %.2f %.2f %.2f", b.linearVelocity.x,
@@ -85,9 +85,9 @@ void motionDrop(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::Sc
         b->setAngularVelocity({0, 0, 0}, true);
     }
 
-    mot::World& world = physics.world(0).library();
-    const auto& h = static_cast<const mot::RigidBody&>(hips.library());
-    const auto& t = static_cast<const mot::RigidBody&>(thigh.library());
+    LyN::MotionLibrary::World& world = physics.world(0).library();
+    const auto& h = static_cast<const LyN::MotionLibrary::RigidBody&>(hips.library());
+    const auto& t = static_cast<const LyN::MotionLibrary::RigidBody&>(thigh.library());
 
     std::printf(
         "%zu MOTION components; dropped at (%.3f, %.3f, %.3f) + 1 m: hips (sphere) and thigh (capsule) at x + 1\n",

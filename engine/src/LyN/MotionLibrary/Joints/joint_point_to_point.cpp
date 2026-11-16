@@ -3,7 +3,7 @@
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/Joints/joint_rows.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 PointToPoint::PointToPoint(Body& first, Body* second, Vec3 anchorFirst, Vec3 anchorSecond) : Constraint(first, second) {
     anchorA = V4::from(swapped ? anchorSecond : anchorFirst);
@@ -14,4 +14,4 @@ void PointToPoint::setupRows(JointRowContext& c) {
     addAnchorBlock(c, JointBodies::of(*bodyA, *bodyB), anchorA, anchorB);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

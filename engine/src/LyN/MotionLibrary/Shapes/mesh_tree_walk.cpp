@@ -11,7 +11,7 @@
 // in the order first child, second child of the first node, then the second node's; the ones that are
 // nodes take the free slot among the nodes in hand, else join the queue, whose entries are taken first
 // in, first out.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -216,4 +216,4 @@ u32 MeshTree::querySegment(Vec3 origin, Vec3 dir, f32 length, Vec3 extents, Vec3
     return walk(nodes_, size, start, maxCount, out, test);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

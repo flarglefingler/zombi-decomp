@@ -16,7 +16,7 @@
 #include "MotionLibrary/Collision/collide_sphere_hull.h"
 #include "MotionLibrary/Shapes/ShapesShape.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -77,4 +77,4 @@ u32 collideShapes(const CollisionPair& pair, Contact* out, u32 max) {
     return n;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

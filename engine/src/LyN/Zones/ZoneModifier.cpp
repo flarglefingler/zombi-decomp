@@ -86,9 +86,9 @@ void Modifier::physicsCreate() {
     if (entity_ || !physics) return;
     entity_ = std::make_unique<motion::PhysicsEntity>(std::string(), 1);
     entity_->zone = this;
-    motion::PhysicsBody& body = entity_->addBody(std::make_unique<mot::RigidBody>());
+    motion::PhysicsBody& body = entity_->addBody(std::make_unique<LyN::MotionLibrary::RigidBody>());
     body.setKeyframed(true);
-    body.library().proxy.flags |= mot::Proxy::Phantom;
+    body.library().proxy.flags |= LyN::MotionLibrary::Proxy::Phantom;
     body.flags |= 0x40;
     body.updateLists(false);
     shapeCreate();
@@ -101,20 +101,20 @@ void Modifier::shapeCreate() {
     // its collision group (0x75E5D0)
     if (!entity_ || zone_.shape == shapeMade_) return;
     motion::PhysicsBody& body = entity_->body(0);
-    std::unique_ptr<mot::Shape> shape;
+    std::unique_ptr<LyN::MotionLibrary::Shape> shape;
     if (zone_.shape == 0) {
-        shape = std::make_unique<mot::ShapeSphere>(zone_.radius);
+        shape = std::make_unique<LyN::MotionLibrary::ShapeSphere>(zone_.radius);
     } else if (zone_.shape < 4) {
         const Gear::Vec3 half{(zone_.max.x - zone_.min.x) * kHalf, (zone_.max.y - zone_.min.y) * kHalf,
                               (zone_.max.z - zone_.min.z) * kHalf};
-        shape = std::make_unique<mot::ShapeBox>(half);
+        shape = std::make_unique<LyN::MotionLibrary::ShapeBox>(half);
     }
 
     if (shape) {
         const f32 density = body.isStatic() ? 0.0f : body.density();
-        const u32 entry = body.library().addShape(std::move(shape), mot::Transform());
+        const u32 entry = body.library().addShape(std::move(shape), LyN::MotionLibrary::Transform());
         if (density != 0.0f)
-            if (mot::RigidBody* r = body.rigid()) r->setShapeDensity(entry, density * 1000.0f);
+            if (LyN::MotionLibrary::RigidBody* r = body.rigid()) r->setShapeDensity(entry, density * 1000.0f);
         body.shapes().push_back(std::make_unique<motion::PhysicsShape>(body, entry, nullptr));
     }
 

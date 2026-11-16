@@ -7,7 +7,7 @@
 #include "MotionLibrary/Queries/mesh_candidates.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -63,11 +63,11 @@ void contactsCapsuleTriangle(const V4 tri[3], V4 p0, V4 p1, f32 radius, const Ca
     const V4 mid = (p0 + p1) / V4::splat(2.0f);
     const TriangleFace f = triangleFace(tri, mid);
     if (segmentAgainstFace(motion, p0, p1, f.sides, 3, f.face, radius, out)) return;
-    const gjk::TriangleSide a{{tri[0], tri[1], tri[2]}};
-    const gjk::SegmentSide b{p0, p1};
+    const Gjk::TriangleSide a{{tri[0], tri[1], tri[2]}};
+    const Gjk::SegmentSide b{p0, p1};
     Contact c;
 
-    if (roundContact(gjk::distance(a, b, 16), 0.0f, radius, c)) out.push_back(c);
+    if (roundContact(Gjk::distance(a, b, 16), 0.0f, radius, c)) out.push_back(c);
 }
 
 void contactsBoxTriangle(const V4 tri[3], const BoxCast& box, const CastMotion& motion, std::vector<Contact>& out) {
@@ -76,11 +76,11 @@ void contactsBoxTriangle(const V4 tri[3], const BoxCast& box, const CastMotion& 
     const TriangleFace f = triangleFace(tri, box.centre);
     const size_t before = out.size();
     if (boxAgainstFace(motion, box, f.face.masked(), f.sides, 3, f.face, 0.0f, out) != before) return;
-    const gjk::TriangleSide a{{tri[0], tri[1], tri[2]}};
-    const gjk::BoxSide b{Frame{box.x, box.y, box.z, box.centre}, box.halfExtents};
+    const Gjk::TriangleSide a{{tri[0], tri[1], tri[2]}};
+    const Gjk::BoxSide b{Frame{box.x, box.y, box.z, box.centre}, box.halfExtents};
     Contact c;
 
-    if (roundContact(gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
+    if (roundContact(Gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
 }
 
 namespace {
@@ -132,4 +132,4 @@ void contactsBoxMesh(const ShapeMesh& mesh, const BoxCast& box, const CastMotion
     eachTriangle(mesh, motion, out, [&](const V4* tri) { contactsBoxTriangle(tri, box, motion, out); });
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

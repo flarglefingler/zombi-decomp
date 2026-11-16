@@ -10,7 +10,7 @@
 // polytope (a box's, a hull's, a triangle's) as a plane (n.xyz, d in w: points above it have
 // n·p − d > 0) and the planes of its sides (outward, a point inside the face's outline is below them
 // all), against a sphere or a capsule's axis.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 // 0x8D0970: the face of a box (half extents `he`) a point is nearest to among the slabs it is
 // outside of (the least excess |p| − he above 0; the x axis when it is inside all three, then the
@@ -46,4 +46,4 @@ void sphereAgainstFace(const CastMotion& motion, V4 centre, const V4* sides, u32
 bool segmentAgainstFace(const CastMotion& motion, V4 p0, V4 p1, const V4* sides, u32 count, V4 face, f32 radius,
                         std::vector<Contact>& out);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

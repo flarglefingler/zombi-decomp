@@ -4,7 +4,7 @@
 
 #include "MotionLibrary/body.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 Constraint::Constraint(Body& first, Body* second) {
     // 0x8777A0: a moving body before a static one, else the lower serial first (the second only
@@ -52,4 +52,4 @@ bool joinsIslands(const Constraint& c) {
     return c.bodyB && c.bodyB->proxy.movable() && !c.bodyB->keyframed();
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

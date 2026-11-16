@@ -11,11 +11,11 @@
 // iterations: the joints' rows, then the normals, the patches and the 1D frictions, each type's
 // two-body rows first), the normal impulses kept for the next step (0x90D170), the velocities
 // written back (0x90D0E0), then the island's sleep test and integration (0x8FB7E0).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Island;
 struct WorldDesc;
 
 void solveIsland(Island& island, f32 h, const WorldDesc& desc);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

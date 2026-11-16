@@ -7,7 +7,7 @@
 // The rows the joints' setups share (docs/formats/motion_library.md 5.2, 5.4): the anchor's 3D block
 // (0x936030's, 0x9363C0's first part), a limit (0x954C20), a bounded motor (0x955D40) and the
 // orientation motor (0x9557D0). Each row takes the next λ slot when it's made.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 
@@ -56,4 +56,4 @@ void addMotorRow(JointRowContext& c, const JointBodies& j, u32 mode, V4 axis, V4
 void addOrientationMotor(JointRowContext& c, const JointBodies& j, V4 maxVelocity, V4 maxForce, const Matrix3& target,
                          const Matrix3& rel, const M34& rotationA);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

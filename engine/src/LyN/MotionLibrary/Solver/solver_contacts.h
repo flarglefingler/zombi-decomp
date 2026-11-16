@@ -8,7 +8,7 @@
 // (0x90BD90, 0x90AA60). The friction is √(μA·μB) (0x90A030, mode 5), the restitution the
 // larger; a mesh's material is the one of the triangle of the manifold's first point. Each point's
 // λ slot is noted in the manifold for the store (0x90D170).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct Manifold;
 
@@ -29,4 +29,4 @@ void setupContactPatch(Manifold& m, const ContactConstants& c, SolverState& s, S
 void setupContactPoints2(Manifold& m, const ContactConstants& c, SolverState& s, SolverRows& rows);  // 0x90BD90
 void setupContactPatch2(Manifold& m, const ContactConstants& c, SolverState& s, SolverRows& rows);   // 0x90AA60
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

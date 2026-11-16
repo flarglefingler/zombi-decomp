@@ -9,7 +9,7 @@
 // normal and offset, n·p = offset on the face, then a u16 point count and the u16 index of its
 // first point in +0xC), +8 its edges (8 bytes: its two points' indices, then its two faces'), +0xC
 // the faces' points in order, +0x10 / +0x12 / +0x14 the u16 counts of points, faces and edges.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct PolytopeFace {
     Vec3 normal;
@@ -30,4 +30,4 @@ struct Polytope {
     u16 pointCount = 0, faceCount = 0, edgeCount = 0;
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -4,7 +4,7 @@
 
 #include "CRuntime/Libm.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -245,4 +245,4 @@ ConvexPolytope::ConvexPolytope(const Vec3* p, u16 pointCount, const HullTriangle
              pointCount,    u16(faces.size()), u16(edges.size())};
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

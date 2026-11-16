@@ -8,7 +8,7 @@
 #include "MotionLibrary/Rotation.h"
 #include "MotionLibrary/v4.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -66,4 +66,4 @@ void reduceContacts(Contact* c, u32& count) {
     count = 4;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

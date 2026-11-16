@@ -7,8 +7,8 @@
 // its frame minus shape A at its frame contains the origin, walked through the shapes' support
 // mappings (vt+0x20) from their centres (vt+0x34). The exe's loops have no iteration limit and no exit on a NaN (so a
 // non-finite pair hangs); ours ends such a pair, and one of 1,024 steps, with no overlap (docs/deviations.md 15).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 bool mprOverlap(const CollisionPair& pair);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

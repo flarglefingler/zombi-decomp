@@ -12,7 +12,7 @@
 // with the shape pair and key each belongs to (+0x38 / +0x3C, 0x10 bytes each), its index in its
 // island's pair list (+0x5C) and its flags (+0x60: bit 0 a manifold of it is active). Each body
 // keeps the records it's in, in the order they were made (0x903250).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 
@@ -62,4 +62,4 @@ struct ContactRecord {
     bool shapesRespond(u16 shapeA, u16 shapeB) const;
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

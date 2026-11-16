@@ -2,7 +2,7 @@
 
 #include "MotionLibrary/RigidBody.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 void setSphereRadius(Body& body, u32 entry, f32 radius) {
     // 0x87A5B0 (as setCapsuleHalfLength)
@@ -42,4 +42,4 @@ V4 ShapeSphere::support(V4 dir) const {
     return {radius, 0, 0, 0};
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

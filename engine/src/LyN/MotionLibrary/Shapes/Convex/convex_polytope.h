@@ -12,7 +12,7 @@
 // edges and the faces' points, as the library's convex routines read them (MotionLibrary/Collision/
 // polytope.h). The exe keeps it in one block (the 0x18-byte header, then the points, faces, edges
 // and indices); the vectors here hold the same arrays, and view() the header.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class ConvexPolytope {
 public:
@@ -34,4 +34,4 @@ private:
     Polytope view_;
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

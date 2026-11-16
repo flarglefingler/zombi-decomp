@@ -19,7 +19,7 @@ namespace motion {
 
 namespace {
 
-mot::V4 v4(Gear::Vec3 v) { return {v.x, v.y, v.z, 0}; }
+LyN::MotionLibrary::V4 v4(Gear::Vec3 v) { return {v.x, v.y, v.z, 0}; }
 
 PhysicsBody* wrapperOf(Modifier* m, u32 index) {
     if (!m || index >= m->bodyCount()) return nullptr;
@@ -81,14 +81,14 @@ void MtnConstraint::createJoint() {
     if (!base->entity().inWorld() || !attached->entity().inWorld()) return;
     if (&base->entity().managerWorld() != &attached->entity().managerWorld()) return;
     if (base == attached || (base->isStatic() && attached->isStatic())) return;
-    mot::Body& b = base->library();
-    mot::Body& a = attached->library();
+    LyN::MotionLibrary::Body& b = base->library();
+    LyN::MotionLibrary::Body& a = attached->library();
 
     switch (info.type) {
         case Constraint::kHinge: {
             // 0x7C3610 -> 0x72B030: the base's parts as A; ±10000 without limits; the info's motor
             // (+0x5C mode 0, +0x60 target 0, +0x64 1000, +0x68 strength 1: the constructor's)
-            mot::HingeDesc d;
+            LyN::MotionLibrary::HingeDesc d;
             d.anchorA = v4(info.anchorOnBase);
             d.anchorB = v4(info.anchorOnAttached);
             d.axisA = v4(info.axisOnBase);
@@ -101,7 +101,8 @@ void MtnConstraint::createJoint() {
             d.motorTarget = info.motorTarget;
             d.maxVelocity = info.motorMaxVelocity;
             d.maxForce = motorGain(strength);
-            mot::Constraint& lib = Joint::addLibrary(*base, *attached, std::make_unique<mot::Hinge>(b, &a, d));
+            LyN::MotionLibrary::Constraint& lib =
+                Joint::addLibrary(*base, *attached, std::make_unique<LyN::MotionLibrary::Hinge>(b, &a, d));
             joint = std::make_unique<Joint>(lib, *base, *attached);
             joint->hingeStrength_ = strength;
             joint->hingeMode_ = info.motorMode;
@@ -112,7 +113,7 @@ void MtnConstraint::createJoint() {
         }
         case Constraint::kSpherical: {
             // 0x7C3840 -> 0x72B2C0 (+0x60 motor 0, +0x64 the identity, +0x88 1000, +0x8C 1)
-            mot::SphericalDesc d;
+            LyN::MotionLibrary::SphericalDesc d;
             d.anchorA = v4(info.anchorOnBase);
             d.anchorB = v4(info.anchorOnAttached);
             d.axisA = v4(info.axisOnBase);
@@ -126,7 +127,8 @@ void MtnConstraint::createJoint() {
             d.motorOn = info.motorOn != 0;
             d.maxVelocity = info.motorMaxVelocity;
             d.maxForce = motorGain(strength);
-            mot::Constraint& lib = Joint::addLibrary(*base, *attached, std::make_unique<mot::Spherical>(b, &a, d));
+            LyN::MotionLibrary::Constraint& lib =
+                Joint::addLibrary(*base, *attached, std::make_unique<LyN::MotionLibrary::Spherical>(b, &a, d));
             joint = std::make_unique<Joint>(lib, *base, *attached);
             joint->sphericalStrength_ = strength;
             joint->sphericalMotor_ = info.motorOn != 0;

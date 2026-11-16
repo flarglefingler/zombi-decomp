@@ -4,7 +4,7 @@
 #include "MotionLibrary/Collision/polytope_sat.h"
 #include "MotionLibrary/Shapes/ShapeConvex.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideHullHull(const CollisionPair& pair, Contact* out, u32 max) {
     // 0x92F250
@@ -16,4 +16,4 @@ u32 collideHullHull(const CollisionPair& pair, Contact* out, u32 max) {
     return polytopeContacts(out, max, fa, a, fb, b, axis, pair.patchFilter);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

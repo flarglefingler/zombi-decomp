@@ -5,7 +5,7 @@
 #include "CRuntime/Libm.h"
 #include "MotionLibrary/Rotation.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -155,4 +155,4 @@ ConeLimit coneLimit(V4 swing, V4 phi, V4 cone1, V4 cone2, V4 c, V4 base) {
     return out;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

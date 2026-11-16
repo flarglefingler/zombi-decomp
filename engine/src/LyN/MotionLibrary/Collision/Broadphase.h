@@ -15,7 +15,7 @@
 // every body that can make a pair (one that moves and isn't keyframed, or a zone) against every
 // proxy. The pairs, their order and the difference are the tree's, since the list is sorted by the
 // serials; only the cost differs (docs/deviations.md).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 
@@ -72,4 +72,4 @@ private:
     std::vector<u32> gone_;
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

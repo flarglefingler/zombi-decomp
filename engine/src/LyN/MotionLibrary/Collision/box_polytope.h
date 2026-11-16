@@ -6,7 +6,7 @@
 // 0x92CD00 box–hull): eight points {(hx, −hy, hz), (hx, −hy, −hz), (−hx, −hy, −hz), (−hx, −hy, hz),
 // then the same with +hy}; six faces +x, −z, −x, +z, −y, +y (offsets the half extents) of four
 // points each (0xCB27BC); twelve edges (0xDB5930, filled at the first call).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct BoxPolytope {
     explicit BoxPolytope(Vec3 halfExtents);
@@ -18,4 +18,4 @@ struct BoxPolytope {
     Polytope polytope;  // its arrays point into this object
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -11,7 +11,7 @@
 // extents, the w lanes cleared), against a face as a plane and its side planes (contact_polytope.h).
 // Unlike the sphere's and the capsule's it doesn't read the cast's direction: the contacts are the
 // box's six silhouette edges seen along the face's normal, clipped to the face and measured above it.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct BoxCast {
     V4 x, y, z;       // the axes (rows of the box's frame in the target's)
@@ -36,4 +36,4 @@ u32 silhouetteEdges(const BoxCast& box, V4 n, BoxEdge out[12]);
 size_t boxAgainstFace(const CastMotion& motion, const BoxCast& box, V4 normal, const V4* sides, u32 count, V4 plane,
                       f32 radius, std::vector<Contact>& out);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

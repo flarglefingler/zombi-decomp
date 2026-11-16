@@ -12,8 +12,8 @@
 // turned to the centre's side; the normal out of the sphere into the box, the separation −(r +
 // depth), the point on A the centre less r along the axis, on B the centre plus the depth). Feature
 // 0, key 0xFFFF0000. Writes its one contact whatever `max` is (the routine doesn't read it).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideSphereBox(const CollisionPair& pair, Contact* out, u32 max);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

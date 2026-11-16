@@ -10,7 +10,7 @@
 // filter tells apart (two bodies of one entity also need their local groups and rules to pass,
 // docs/formats/motion_library.md 8.2) and the queries' ignore lists name. The engine makes one per
 // .mtn modifier (its physics entity, Motion/physics_entity.h).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 class World;
@@ -51,4 +51,4 @@ private:
     bool localOnly_ = false;
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -10,8 +10,8 @@
 //
 // [I] Every pair is in but type 7's (the heightfield's: no .mtn shape is of that type), which gives
 // no contact (docs/deviations.md T53).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideShapes(const CollisionPair& pair, Contact* out, u32 max);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 std::vector<FacePlane> distinctFacePlanes(const Vec3* p, const HullTriangle* triangles, u16 indexCount) {
     // 0x8F9300
@@ -30,4 +30,4 @@ std::vector<FacePlane> distinctFacePlanes(const Vec3* p, const HullTriangle* tri
     return planes;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

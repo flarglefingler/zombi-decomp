@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -139,4 +139,4 @@ SatResult querySat(const Frame& fa, const Polytope& a, const Frame& fb, const Po
     return {1, -1, qb.face, qb.separation};
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

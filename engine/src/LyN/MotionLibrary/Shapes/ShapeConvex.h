@@ -20,7 +20,7 @@
 // another shape), vt+0x20 / +0x24 0x8F66F0 / 0x8F66B0 (the support point), vt+0x28 / +0x2C
 // 0x8815C0 / 0x881540 (a point inside the face planes), vt+0x30 / +0x34 / +0x38 the volume, the
 // centre of mass and the inertia, vt+0x3C / +0x40 0x8816B0 and vt+0x44 0x8816C0 the diameter.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class ShapeConvex final : public Shape {
 public:
@@ -62,4 +62,4 @@ private:
     ConvexPolytope polytope_;  // +0xB0
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

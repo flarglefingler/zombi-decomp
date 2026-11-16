@@ -16,12 +16,12 @@
 #include "MotionLibrary/Shapes/shape_mesh.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
 // A capsule target as the GJK's A side: its axis from (0, h, 0) to (0, −h, 0) (0x8BAED0, 0x8BAFE0)
-gjk::SegmentSide axisOf(const ShapeCapsule& c) {
+Gjk::SegmentSide axisOf(const ShapeCapsule& c) {
     return {V4{0.0f, c.halfLength, 0.0f, 0.0f}, V4{0.0f, -c.halfLength, 0.0f, 0.0f}};
 }
 
@@ -67,18 +67,18 @@ HullFace hullFaceOf(const ShapeConvex& hull, u32 face) {
 
 void contactsSphere(const Shape& target, V4 centre, f32 radius, const CastMotion& motion, std::vector<Contact>& out) {
     (void)motion;
-    const gjk::PointSide b{centre};
+    const Gjk::PointSide b{centre};
     Contact c;
     switch (target.type()) {
         case Shape::kSphere: {  // 0x8C7010 -> 0x8BC7A0 (the distance 0x8A3760)
-            const gjk::PointSide a{V4{}};
-            if (roundContact(gjk::distance(a, b, 16), static_cast<const ShapeSphere&>(target).radius, radius, c))
+            const Gjk::PointSide a{V4{}};
+            if (roundContact(Gjk::distance(a, b, 16), static_cast<const ShapeSphere&>(target).radius, radius, c))
                 out.push_back(c);
             return;
         }
         case Shape::kCapsule: {  // 0x8BAED0 -> 0x8BD5D0 (0x8AF150)
             const auto& cap = static_cast<const ShapeCapsule&>(target);
-            if (roundContact(gjk::distance(axisOf(cap), b, 16), cap.radius, radius, c)) out.push_back(c);
+            if (roundContact(Gjk::distance(axisOf(cap), b, 16), cap.radius, radius, c)) out.push_back(c);
             return;
         }
         case Shape::kBox: {  // 0x8BA990: the face of the box under the centre and the ray against it
@@ -109,18 +109,18 @@ void contactsSphere(const Shape& target, V4 centre, f32 radius, const CastMotion
 void contactsCapsule(const Shape& target, V4 p0, V4 p1, f32 radius, const CastMotion& motion,
                      std::vector<Contact>& out) {
     (void)motion;
-    const gjk::SegmentSide b{p0, p1};
+    const Gjk::SegmentSide b{p0, p1};
     Contact c;
     switch (target.type()) {
         case Shape::kSphere: {  // 0x8C7070 -> 0x8BCD50 (0x8A81A0)
-            const gjk::PointSide a{V4{}};
-            if (roundContact(gjk::distance(a, b, 16), static_cast<const ShapeSphere&>(target).radius, radius, c))
+            const Gjk::PointSide a{V4{}};
+            if (roundContact(Gjk::distance(a, b, 16), static_cast<const ShapeSphere&>(target).radius, radius, c))
                 out.push_back(c);
             return;
         }
         case Shape::kCapsule: {  // 0x8BAFE0 -> 0x8BD040 (0x8AA580)
             const auto& cap = static_cast<const ShapeCapsule&>(target);
-            if (roundContact(gjk::distance(axisOf(cap), b, 16), cap.radius, radius, c)) out.push_back(c);
+            if (roundContact(Gjk::distance(axisOf(cap), b, 16), cap.radius, radius, c)) out.push_back(c);
             return;
         }
         case Shape::kBox: {  // 0x8BAB70: the face under the axis' middle, the axis clipped to it; failing
@@ -161,18 +161,18 @@ void contactsCapsule(const Shape& target, V4 p0, V4 p1, f32 radius, const CastMo
 
 void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& motion, std::vector<Contact>& out) {
     // The box is the GJK's B side: its axes as a frame at the centre, its half extents
-    const gjk::BoxSide b{Frame{box.x, box.y, box.z, box.centre}, box.halfExtents};
+    const Gjk::BoxSide b{Frame{box.x, box.y, box.z, box.centre}, box.halfExtents};
     Contact c;
     switch (target.type()) {
         case Shape::kSphere: {  // 0x8C6FB0 -> 0x8BCA60 (the distance 0x8A5AB0), the cast's own radius 0
-            const gjk::PointSide a{V4{}};
-            if (roundContact(gjk::distance(a, b, 16), static_cast<const ShapeSphere&>(target).radius, 0.0f, c))
+            const Gjk::PointSide a{V4{}};
+            if (roundContact(Gjk::distance(a, b, 16), static_cast<const ShapeSphere&>(target).radius, 0.0f, c))
                 out.push_back(c);
             return;
         }
         case Shape::kCapsule: {  // 0x8BADC0 -> 0x8BD300 (0x8ACA10)
             const auto& cap = static_cast<const ShapeCapsule&>(target);
-            if (roundContact(gjk::distance(axisOf(cap), b, 16), cap.radius, 0.0f, c)) out.push_back(c);
+            if (roundContact(Gjk::distance(axisOf(cap), b, 16), cap.radius, 0.0f, c)) out.push_back(c);
             return;
         }
         case Shape::kBox: {  // 0x8BA730: the face of the target under the cast box's centre and the box's
@@ -185,8 +185,8 @@ void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& moti
             if (boxAgainstFace(motion, box, face.normal, face.sides, face.count, boxFacePlane(face.normal, he), 0.0f,
                                out) != 0)
                 return;
-            const gjk::BoxSide a{Frame{}, he};
-            if (roundContact(gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
+            const Gjk::BoxSide a{Frame{}, he};
+            if (roundContact(Gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
 
             return;
         }
@@ -199,8 +199,8 @@ void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& moti
             if (boxAgainstFace(motion, box, f.plane.masked(), f.sides.data(), u32(f.sides.size()), f.plane, 0.0f,
                                out) != 0)
                 return;
-            const gjk::HullSide a{Frame{}, &hull};
-            if (roundContact(gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
+            const Gjk::HullSide a{Frame{}, &hull};
+            if (roundContact(Gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
 
             return;
         }
@@ -212,4 +212,4 @@ void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& moti
     }
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -18,8 +18,8 @@
 // Whose triangles it tests depends on the pair's entry (overlap_mesh_filter.h): vt+8 0x91EE90, a
 // query's, by the query's material masks; vt+4 0x91E730, a zone's, by the materials' groups and
 // rules. Checked bit for bit against the exe (tools/motion_mesh_golden.py, regress motion_mesh).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 bool overlapMeshBox(const CollisionPair& pair, const MeshOverlapFilter& filter);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

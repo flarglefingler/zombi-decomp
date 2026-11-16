@@ -3,7 +3,7 @@
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideSphereCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const auto& sphere = static_cast<const ShapeSphere&>(*pair.shapeA);
@@ -56,4 +56,4 @@ u32 collideSphereCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     return 1;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

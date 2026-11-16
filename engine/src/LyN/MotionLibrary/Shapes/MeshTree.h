@@ -27,7 +27,7 @@
 //
 // Nodes are numbered as the build makes them (the root 0, a node's two children in order, the
 // triangles' leaves taking no number); a triangle is a leaf when its node holds two or less of them.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct MeshTreeNode {
     u8 low[3];
@@ -63,4 +63,4 @@ private:
     std::vector<MeshTreeNode> nodes_;
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

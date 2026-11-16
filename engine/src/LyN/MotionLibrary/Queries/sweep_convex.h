@@ -12,7 +12,7 @@
 // sub-index −1). Without a list (the any-hit test) the first hit returns at once. The flags'
 // 0x2 (a second, reverse cast from the sweep's end) isn't transcribed: the engine's queries leave
 // the flags 0.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 // 0x8E09B0: the advancement's hit into the shape's list
 inline void emitSweepHit(const AdvanceOut& out, f32 length, const Material* m, u32 sub, ShapeHits& hits) {
@@ -35,4 +35,4 @@ bool sweepConvex(Vec3 dir, f32 length, const A& a, f32 rA, const Material* m, co
     return true;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

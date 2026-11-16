@@ -6,7 +6,7 @@
 #include "MotionLibrary/Shapes/shape_box.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 bool overlapMeshBox(const CollisionPair& pair, const MeshOverlapFilter& filter) {
     const auto& mesh = static_cast<const ShapeMesh&>(*pair.shapeA);
@@ -58,4 +58,4 @@ bool overlapMeshBox(const CollisionPair& pair, const MeshOverlapFilter& filter) 
     return false;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

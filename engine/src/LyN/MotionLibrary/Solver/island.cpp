@@ -6,7 +6,7 @@
 #include "MotionLibrary/Collision/contact_record.h"
 #include "MotionLibrary/RigidBody.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 bool Island::addBody(Body& body) {
     if (0xFFFF <= bodies.size()) return false;
@@ -215,4 +215,4 @@ void Island::integrateVelocities(f32 h, Vec3 gravity) {
     }
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

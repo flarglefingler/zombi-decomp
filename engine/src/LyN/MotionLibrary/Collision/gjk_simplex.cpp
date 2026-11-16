@@ -3,7 +3,7 @@
 // The GJK's simplex solver (gjk.h), the same code in its three routines: 0x899D40 (two points at
 // 0x89BCE6, three at 0x89B717, four at 0x89A3AD), 0x89ED50 (0x8A0AA7, 0x8A0526, 0x89F290) and
 // 0x8A1220 (0x8A2FC7, 0x8A2A4F, 0x8A17CD). The addresses below are 0x899D40's.
-namespace mot::gjk {
+namespace LyN::MotionLibrary::Gjk {
 
 namespace {
 
@@ -229,4 +229,4 @@ void solve(Simplex& s) {
         solve4(s);
 }
 
-}  // namespace mot::gjk
+}  // namespace LyN::MotionLibrary::Gjk

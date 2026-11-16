@@ -6,7 +6,7 @@
 // group bit, local rules) let their bodies collide (docs/formats/motion_library.md 8.2). Two bodies
 // of different entities need a group in the other's rules; of one entity, their local groups and
 // rules too, or those alone when `localOnly` (never set).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct FilterMasks {
     u64 group = 0, rules = 0;
@@ -22,4 +22,4 @@ inline bool collisionFilter(const FilterMasks& a, const FilterMasks& b, bool sam
     return grp && loc;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

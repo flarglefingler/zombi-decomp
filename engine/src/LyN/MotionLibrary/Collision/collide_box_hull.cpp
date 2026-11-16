@@ -6,7 +6,7 @@
 #include "MotionLibrary/Shapes/shape_box.h"
 #include "MotionLibrary/Shapes/ShapeConvex.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideBoxHull(const CollisionPair& pair, Contact* out, u32 max) {
     // 0x92CD00
@@ -19,4 +19,4 @@ u32 collideBoxHull(const CollisionPair& pair, Contact* out, u32 max) {
     return polytopeContacts(out, max, fa, boxPoly.polytope, fb, hull.polytope(), axis, pair.patchFilter);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

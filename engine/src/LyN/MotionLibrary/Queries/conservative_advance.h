@@ -16,7 +16,7 @@
 // grows less than 1.0000119 times), both sides moved there and their distance taken again (done at
 // 0 or within the skin). The hit: the time, the normal −n, A's point its closest less rA·n, B's its
 // closest plus rB·n. Every operation is a packed one, the sums (y + x) + z; the values are splats.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct AdvanceOut {
     f32 t = 0;     // +0
@@ -36,7 +36,7 @@ bool conservativeAdvance(const A& a, f32 rA, V4 vA, const B& b, f32 rB, V4 vB, b
     const V4 vrel = vB - vA;
     const V4 R = V4::splat(rA) + V4::splat(rB);
     V4 t{}, n{};
-    GjkResult g = gjk::distance(a, b, 16);
+    GjkResult g = Gjk::distance(a, b, 16);
     const V4 Rs = skin + R;
 
     if (g.distance.x <= Rs.x) {  // (CMPLEPS, all four lanes: the splats agree)
@@ -72,7 +72,7 @@ bool conservativeAdvance(const A& a, f32 rA, V4 vA, const B& b, f32 rB, V4 vB, b
             pa.move(vA * step);
             pb.move(step * vB);
             t = tNew;
-            const GjkResult g2 = gjk::distance(pa, pb, 16);
+            const GjkResult g2 = Gjk::distance(pa, pb, 16);
             if (g2.distance.x == 0.0f) {  // touching: the last closest points
                 done = true;
                 break;
@@ -105,4 +105,4 @@ bool conservativeAdvance(const A& a, f32 rA, V4 vA, const B& b, f32 rB, V4 vB, b
     return true;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -10,7 +10,7 @@
 // normal from A to B (+0x70); its rows are a type 2 (B static) or type 3 normal row (0x937120)
 // whose bias lets the bodies close the gap and an allowed penetration in one step, with no
 // restitution and no friction.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct CcdConstraint final : Constraint {
     // 0x918AD0(0, body, hit, &P, &N, &d): `body` the cast shape's body, `hit` the body it met, `point`
@@ -26,4 +26,4 @@ struct CcdConstraint final : Constraint {
     V4 normal;          // +0x70: from A to B
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

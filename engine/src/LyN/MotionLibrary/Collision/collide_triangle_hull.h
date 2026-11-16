@@ -14,9 +14,9 @@
 //
 // [I] The edge pairs (0x922A80, 0x9219D0, with `edges`, the pair's +0x89 switch) aren't
 // transcribed: the switch comes from a body's .mtn flag 0x1000, which no .mtn in the data sets.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideTriangleHull(const Polytope& hull, const Frame& frame, Vec3 a, Vec3 b, Vec3 c, Contact* out, u32 max,
                         bool reduce, bool edges);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

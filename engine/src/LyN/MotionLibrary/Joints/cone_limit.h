@@ -5,7 +5,7 @@
 // A spherical joint's swing limit (docs/formats/motion_library.md 5.4): the cone the attached
 // axis may swing in, circular when its two limits agree within 1e−4 (their ratio), else an
 // ellipse in the swing's plane.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct ConeLimit {
     V4 axis;   // the limit row's axis
@@ -27,4 +27,4 @@ void ellipseClosestPoint(f32 x, f32 y, f32 a, f32 b, f32& px, f32& py);
 // 0x956210: the ellipse's unit normal at (px, py): (px, a²·py/b²) normalised
 void ellipseNormal(f32 a, f32 b, f32 px, f32 py, f32& nx, f32& ny);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

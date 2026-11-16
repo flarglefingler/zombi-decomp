@@ -27,8 +27,8 @@ public:
     PhysicsWorld(const PhysicsWorld&) = delete;
     PhysicsWorld& operator=(const PhysicsWorld&) = delete;
 
-    mot::World& library() { return library_; }
-    const mot::World& library() const { return library_; }
+    LyN::MotionLibrary::World& library() { return library_; }
+    const LyN::MotionLibrary::World& library() const { return library_; }
 
     // 0x7317A0: the frame of `dt` seconds by the step mode (+0xEC): mode 0 n = +0xFC substeps of
     // dt/n; modes 1 to 3 the fixed step +0xF0 (docs/formats/motion.md 3). Each: the pre-frame, per
@@ -116,7 +116,7 @@ private:
     bool listPair(PhysicsBody& a, PhysicsBody& b);    // 0x730A00
     bool unlistPair(PhysicsBody& a, PhysicsBody& b);  // 0x731480
 
-    mot::World library_;  // +4
+    LyN::MotionLibrary::World library_;  // +4
     std::vector<DisabledPair> disabledPairs_;  // +0xDC
 };
 

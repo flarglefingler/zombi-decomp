@@ -5,7 +5,7 @@
 #include "MotionLibrary/Collision/polygon_clip.h"
 #include "MotionLibrary/Collision/polytope_sat.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -182,4 +182,4 @@ u32 collideTriangleHull(const Polytope& hull, const Frame& frame, Vec3 a, Vec3 b
     }
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -11,7 +11,7 @@
 #include "MotionLibrary/Solver/solver_rows.h"
 #include "MotionLibrary/world_desc.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -151,4 +151,4 @@ void solveIsland(Island& island, f32 h, const WorldDesc& desc) {
     island.finish(h, desc.deactivation, desc.sleepDuration, desc.sleepLinearVelocity, desc.sleepAngularVelocity);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

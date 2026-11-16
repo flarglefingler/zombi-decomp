@@ -5,7 +5,7 @@
 
 #include "MotionLibrary/Collision/contact_reduction.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 clipByPlane(ClipPoint* out, const ClipPoint* in, u32 n, const ClipPlane& plane) {
     // 0x90F9D0 (its output limit, the second argument, isn't read)
@@ -116,4 +116,4 @@ u32 filterClipped(f32* sep, ClipPoint* poly, u32 n, const ClipPlane& plane, bool
     return kept;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

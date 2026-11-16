@@ -13,7 +13,7 @@
 //    own pair filter, the triangle's rules (+0x30 / +0x34) against the other shape's material's
 //    group (+0x28 / +0x2C) or its rules against the triangle's group, either way on either word
 //    (materialsMeet, MotionLibrary/material.h).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct MeshOverlapFilter {
     bool byGroups = false;  // vt+4; else vt+8
@@ -32,4 +32,4 @@ struct MeshOverlapFilter {
     }
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

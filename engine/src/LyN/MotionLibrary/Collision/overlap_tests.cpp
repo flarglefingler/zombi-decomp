@@ -10,7 +10,7 @@
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -211,4 +211,4 @@ bool overlapShapesQuery(const CollisionPair& p, u32 materialAny, u32 materialAll
     return overlapShapes(p);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

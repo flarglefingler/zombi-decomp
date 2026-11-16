@@ -1,6 +1,6 @@
 #include "MotionLibrary/Collision/box_polytope.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -18,4 +18,4 @@ BoxPolytope::BoxPolytope(Vec3 h)
             {{0, 0, 1}, h.z, 4, 12}, {{0, -1, 0}, h.y, 4, 16}, {{0, 1, 0}, h.y, 4, 20}},
       polytope{points, faces, kBoxEdges, kBoxIndices, 8, 6, 12} {}
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

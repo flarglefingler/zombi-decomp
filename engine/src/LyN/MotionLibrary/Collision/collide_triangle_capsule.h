@@ -13,7 +13,7 @@
 //   triangle's edges, or, when the segment pierces the triangle (0x8D9BF0), from the end nearest
 //   the plane to its projection.
 // The contacts (feature id 0) go to `out`, at most `max`; returns their count.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct CapsuleSegment {
     V4 p0, p1;  // the ends
@@ -23,4 +23,4 @@ struct CapsuleSegment {
 u32 collideTriangleCapsule(const CapsuleSegment& seg, f32 halfLength, f32 radius, V4 a, V4 b, V4 c, const Frame& mesh,
                            Contact* out, u32 max, u32 key);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -13,8 +13,8 @@
 // axis instead (0x90A130) and a separation of 0, which the routine doesn't set; else the
 // separation is the length less (rS + rC). The point on the sphere is c + n × rS, on the capsule
 // q − n × rC. Feature 0, key 0xFFFF0000. Writes its one contact whatever `max` is.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideSphereCapsule(const CollisionPair& pair, Contact* out, u32 max);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

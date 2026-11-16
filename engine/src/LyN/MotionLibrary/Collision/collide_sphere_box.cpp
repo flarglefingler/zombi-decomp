@@ -5,7 +5,7 @@
 #include "MotionLibrary/Shapes/shape_box.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -79,4 +79,4 @@ u32 collideSphereBox(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     return 1;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

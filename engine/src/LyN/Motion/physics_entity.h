@@ -12,7 +12,7 @@
 // 4.1): one per .mtn modifier, with its library entity (+8) in world 0, its body wrappers, and what
 // the frame's lists need. It is the physics::Entity the gamecode gets for an MTN modifier
 // (physics::Interface vt+0x2C).
-namespace mot {
+namespace LyN::MotionLibrary {
 class Body;
 }
 namespace obj {
@@ -44,11 +44,11 @@ public:
 
     // The object of its owner, the MTN modifier's or the zone's (+0x20); null for neither
     obj::GameObject* ownerObject() const;
-    mot::Entity& library() { return library_; }
+    LyN::MotionLibrary::Entity& library() { return library_; }
 
     // A body made for it (0x7250B0 / 0x724F00): its wrapper, which the entity keeps, and the
     // library body joins the library entity (0x8E43B0)
-    PhysicsBody& addBody(std::unique_ptr<mot::Body> body);
+    PhysicsBody& addBody(std::unique_ptr<LyN::MotionLibrary::Body> body);
 
     // vt+0x14 (0x72DFA0): its library entity is in a world
     bool inWorld() const { return library_.world() != nullptr; }
@@ -122,7 +122,7 @@ private:
     void extractTree(f32 factor, bool twoWay);                                     // 0x72CFB0
     void extractFrom(u32 index, bool clear, Gear::Vec3 ref, f32 factor, bool twoWay);  // 0x72D060
 
-    mot::Entity library_;  // +8
+    LyN::MotionLibrary::Entity library_;  // +8
     u32 worldIndex_ = 0;   // +0x10
     PhysicsWorld* world_ = nullptr;  // +0x14
     bool frozen_ = false;            // +0xC

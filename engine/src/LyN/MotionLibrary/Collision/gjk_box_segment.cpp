@@ -2,7 +2,7 @@
 
 #include "MotionLibrary/Collision/gjk.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -43,4 +43,4 @@ GjkResult gjkBoxSegment(const Frame& box, V4 he, const V4 segment[2], i32 maxIte
     return runGjk(BoxSegmentSupport{box, he, segment}, maxIterations);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

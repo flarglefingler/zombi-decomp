@@ -143,7 +143,7 @@ struct Queries::Params final : QueryParams {
     void queryFlagsAdd(u32 f) override { flags |= f; }
     std::vector<u32> ignored;
     std::vector<const OBJ*> ignoredObjects;
-    std::vector<const mot::Entity*> entities;
+    std::vector<const LyN::MotionLibrary::Entity*> entities;
     u32 flags = 0;                         // +0x08
     u64 mask = motion::kDefaultQueryMask;  // +0x10 (0x6400A0)
     u64 all = 0;                           // +0x18
@@ -330,7 +330,7 @@ struct Queries::Cast {
     // (0x733D30)
     u64 mask = 0, all = 0;
     u32 flags = 0;
-    std::vector<const mot::Entity*> entities;
+    std::vector<const LyN::MotionLibrary::Entity*> entities;
 
     // The descriptor as the record pushes copy it (0x87D990 a ray, 0x87DCB0 a sphere, 0x87D810 a
     // capsule): the origin (a sweep's centre), the unit direction and the length; a sweep's
@@ -342,7 +342,7 @@ struct Queries::Cast {
     // 0x732A80) the library bodies behind the wrappers
     Gear::Mat4 frame = Gear::Mat4::identity();
     Gear::Vec3 halfExtents;
-    std::vector<mot::Body*> bodies;
+    std::vector<LyN::MotionLibrary::Body*> bodies;
 };
 
 Queries::Queries() = default;
@@ -409,7 +409,7 @@ namespace {
 // The params' library filter (0x733D30 at the params' +0x48), or 0xD42790's without params (any
 // −1: 0x733560, 0x7336A0)
 template <class P>
-void filterOf(const P* p, u64& mask, u64& all, u32& flags, std::vector<const mot::Entity*>& entities) {
+void filterOf(const P* p, u64& mask, u64& all, u32& flags, std::vector<const LyN::MotionLibrary::Entity*>& entities) {
     mask = p ? p->mask : ~0ull;
     all = p ? p->all : 0ull;
     flags = p ? p->flags : 0u;
@@ -574,30 +574,34 @@ void Queries::libraryCast(const Cast& c) {
     motion::Physics* p = motion::Physics::instance();
     const bool bodyList = c.kind == Cast::kOverlapBoxBodies;
     if (!p || (!bodyList && (!c.world || u32(c.world->index) >= p->worldCount()))) return;
-    const mot::World& world = p->world(bodyList ? 0u : u32(c.world->index)).library();
-    mot::QueryFilter f;
+    const LyN::MotionLibrary::World& world = p->world(bodyList ? 0u : u32(c.world->index)).library();
+    LyN::MotionLibrary::QueryFilter f;
     f.any = c.mask;
     f.all = c.all;
     f.ignored = c.entities;
     f.flags = c.flags;
     const u32 maxHits = u32(std::max(0, c.maxHits));
-    mot::QueryResult r;
+    LyN::MotionLibrary::QueryResult r;
 
     if (c.kind == Cast::kRay)
-        r = mot::castRayWorld(world, c.origin, c.dir, c.length, maxHits, f);
+        r = LyN::MotionLibrary::castRayWorld(world, c.origin, c.dir, c.length, maxHits, f);
     else if (c.kind == Cast::kSphere)
-        r = mot::castSphereWorld(world, mot::sphereDescriptor(c.origin, c.radius, c.dir, c.length), maxHits, f);
+        r = LyN::MotionLibrary::castSphereWorld(
+            world, LyN::MotionLibrary::sphereDescriptor(c.origin, c.radius, c.dir, c.length), maxHits, f);
     else if (c.kind == Cast::kOverlapSphere)
-        r = mot::overlapSphereWorld(world, c.origin, c.radius, maxHits, f);
+        r = LyN::MotionLibrary::overlapSphereWorld(world, c.origin, c.radius, maxHits, f);
     else if (c.kind == Cast::kOverlapBox)
-        r = mot::overlapBoxWorld(world, mot::Transform::fromMat4(c.frame), c.halfExtents, maxHits, f);
+        r = LyN::MotionLibrary::overlapBoxWorld(world, LyN::MotionLibrary::Transform::fromMat4(c.frame), c.halfExtents,
+                                                maxHits, f);
     else if (c.kind == Cast::kOverlapBoxBodies)
-        r = mot::overlapBoxBodies(c.bodies, mot::Transform::fromMat4(c.frame), c.halfExtents, maxHits, f);
+        r = LyN::MotionLibrary::overlapBoxBodies(c.bodies, LyN::MotionLibrary::Transform::fromMat4(c.frame),
+                                                 c.halfExtents, maxHits, f);
     else
-        r = mot::castCapsuleWorld(
-            world, mot::capsuleDescriptor(c.origin, c.axis, c.halfLength, c.radius, c.dir, c.length), maxHits, f);
+        r = LyN::MotionLibrary::castCapsuleWorld(
+            world, LyN::MotionLibrary::capsuleDescriptor(c.origin, c.axis, c.halfLength, c.radius, c.dir, c.length),
+            maxHits, f);
     c.result->hit = r.hit;
-    for (const mot::QueryHit& q : r.hits) {
+    for (const LyN::MotionLibrary::QueryHit& q : r.hits) {
         auto* body = static_cast<motion::PhysicsBody*>(q.body->userData);
         Hit h;
         h.position = q.position;

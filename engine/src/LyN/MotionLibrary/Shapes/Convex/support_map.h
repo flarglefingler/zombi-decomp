@@ -12,7 +12,7 @@
 // triangle normals (its Gauss map patch); the hull's support point, vt+0x24 0x8F66B0 (and
 // vt+0x20 0x8F66F0, the same with w cleared, which MPR 0x91ACF0 calls), is the furthest of its
 // cell's vertices (0x8F6720).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class SupportMap {
 public:
@@ -31,4 +31,4 @@ public:
     f32 half = 0.0f;         // +0xA4: resolution / 2
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

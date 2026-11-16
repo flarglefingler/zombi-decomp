@@ -2,7 +2,7 @@
 
 #include <bit>
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -146,4 +146,4 @@ bool segmentAgainstFace(const CastMotion& motion, V4 p0, V4 p1, const V4* sides,
     return added;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

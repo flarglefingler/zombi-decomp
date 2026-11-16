@@ -10,7 +10,7 @@
 // docs/formats/motion_library.md 5.1, 5.2): its description at +0x40, the A and B parts swapped
 // with the bodies; its rows (0x9363C0) the anchor's 3D block, a swing limit (the cone, 0x936E50),
 // with the twist limit four limit rows, and with its motor on the orientation motor (0x9557D0).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 // The description (0x8F1070's defaults, 0xB0 bytes; the engine's 0x72B2C0 fills it)
 struct SphericalDesc {
@@ -38,4 +38,4 @@ struct Spherical final : Constraint {
     SphericalDesc desc;  // +0x40
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

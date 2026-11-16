@@ -22,7 +22,7 @@ using Gear::Vec3;
 f32 len2(const Vec3& v) { return (v.x * v.x + v.y * v.y) + v.z * v.z; }
 
 // 0x7255A0: a box's centre, (min + max)·0.5
-Vec3 centre(const mot::Aabb& b) {
+Vec3 centre(const LyN::MotionLibrary::Aabb& b) {
     return {(b.min.x + b.max.x) * 0.5f, (b.min.y + b.max.y) * 0.5f, (b.min.z + b.max.z) * 0.5f};
 }
 
@@ -72,7 +72,7 @@ void PhysicsBody::updateRepulsiveZone() {
         if (linkOwner == self) continue;
 
         // Its box (vt+0x1C) and centre, its velocity (vt+0x24; its length, 0x478EA0, unused)
-        const mot::Aabb box = other.library().proxy.aabb;
+        const LyN::MotionLibrary::Aabb box = other.library().proxy.aabb;
         const Vec3 c = centre(box);
         const Vec3 vb = other.linearVelocity();
 

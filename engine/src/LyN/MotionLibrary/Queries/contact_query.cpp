@@ -10,7 +10,7 @@
 #include "MotionLibrary/Shapes/ShapesShape.h"
 #include "MotionLibrary/world.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -164,4 +164,4 @@ std::vector<ContactHit> runContactQuery(const World& world, const ContactQuery& 
     return hits;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

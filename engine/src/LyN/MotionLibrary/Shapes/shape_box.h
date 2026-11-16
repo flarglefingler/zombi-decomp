@@ -4,7 +4,7 @@
 
 // The box (type 0x8003, vtable 0xCB2370, 0x28 bytes: +0x18 the half extents; made by 0x87A690
 // from the .mtn's box shape).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class ShapeBox final : public Shape {
 public:
@@ -24,4 +24,4 @@ public:
 // written, then as setSphereRadius
 void setBoxHalfExtents(class Body& body, u32 entry, Vec3 halfExtents);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

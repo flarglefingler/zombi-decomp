@@ -23,7 +23,7 @@
 // walk gives the same candidates in its own order, which shows only in ties, an any-hit test's
 // first hit (whose yes or no it doesn't change) and the cast's shortening once full (the ulps of a
 // capsule's or a hull's distance, which depend on the length they're cast with).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 class Entity;
@@ -116,4 +116,4 @@ private:
     std::vector<u16> order_;
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

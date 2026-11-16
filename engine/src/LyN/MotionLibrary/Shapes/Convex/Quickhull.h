@@ -8,7 +8,7 @@
 // Quickhull as MOTION's library builds a convex hull shape's triangles (0x8F5BC0, called by
 // 0x881980 for a .mtn hull; docs/formats/motion_library.md 8.1). The points are first mapped into
 // their unit box, and every distance (the tolerance's included) is measured there.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 // A hull triangle: its vertices' indices (6 bytes, outward by the right-hand rule)
 struct HullTriangle {
@@ -22,4 +22,4 @@ struct HullTriangle {
 i32 quickHull(const Vec3* points, u32 count, f32 tolerance, std::vector<Vec3>& vertices,
               std::vector<HullTriangle>& triangles);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

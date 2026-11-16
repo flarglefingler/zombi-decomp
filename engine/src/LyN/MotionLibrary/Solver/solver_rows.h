@@ -13,7 +13,7 @@
 // solved as a normal), 10 / 11 (an anchor's 3D block), 12 / 13 (an orientation motor, the same
 // block), 14 / 15 (a bounded 1D motor), 22 / 23 (a hinge's 5-DOF block). Each prepare and solve
 // keeps the exe's packed operation order.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct SolverState {
     std::vector<M34> invInertia;  // M: the world inverse inertia's rows
@@ -217,4 +217,4 @@ void solveRow(BoundedRow2& r, SolverState& s);     // 0x951C70
 void solveRow(HingeRow& r, SolverState& s);        // 0x950B30
 void solveRow(HingeRow2& r, SolverState& s);       // 0x9507C0
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

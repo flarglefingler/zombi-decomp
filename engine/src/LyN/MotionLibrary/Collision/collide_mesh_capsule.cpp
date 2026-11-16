@@ -7,7 +7,7 @@
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideMeshCapsule(const CollisionPair& pair, Contact* out, u32 max) {
     const auto& mesh = static_cast<const ShapeMesh&>(*pair.shapeA);
@@ -47,4 +47,4 @@ u32 collideMeshCapsule(const CollisionPair& pair, Contact* out, u32 max) {
     return count;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

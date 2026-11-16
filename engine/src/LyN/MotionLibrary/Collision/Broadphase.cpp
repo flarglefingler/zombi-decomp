@@ -5,7 +5,7 @@
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/Collision/collision_filter.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -171,4 +171,4 @@ void BroadPhase::include(Body& a, Body& b) {
     if (it != excluded_.end() && *it == std::make_pair(e.serialA, e.serialB)) excluded_.erase(it);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

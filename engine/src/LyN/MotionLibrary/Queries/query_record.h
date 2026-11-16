@@ -10,7 +10,7 @@
 // its filter, its capacity and its descriptor, which the per-body tests bring into each shape's
 // frame before the shape's cast reads it (0x8D41F0, 0x8D47F0, 0x8D3950). A shape's hit (0x24 bytes, the local
 // hits' 0x889640) is in the shape's frame; the world's insert (0x8E0A30) takes it into the world.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct Material;
 
@@ -89,4 +89,4 @@ struct ShapeHit {
 
 using ShapeHits = std::vector<ShapeHit>;
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

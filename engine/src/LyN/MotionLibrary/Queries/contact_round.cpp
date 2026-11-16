@@ -1,6 +1,6 @@
 #include "MotionLibrary/Queries/contact_round.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 roundContact(const GjkResult& g, f32 rA, f32 rB, Contact& out) {
     // The radii are splats, as is the distance: the three lanes the test reads (MOVMSKPS & 7) agree
@@ -19,4 +19,4 @@ u32 roundContact(const GjkResult& g, f32 rA, f32 rB, Contact& out) {
     return 1;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

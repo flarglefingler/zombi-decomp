@@ -7,8 +7,8 @@
 // first appear, the deepest contact's normal (the least separation, the first of equals) is the
 // patch's; every contact of the patch whose normal differs from it by more than 0.001 in a
 // component is replaced by the last contact (the count dropping by one) and the slot checked again.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 void filterPatches(Contact* contacts, u32& count);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

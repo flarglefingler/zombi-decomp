@@ -28,9 +28,10 @@ struct Prop {
 Prop makeProp(const char* name, Gear::Vec3 half, Gear::Vec3 at, bool ignore, u64 queryFlags) {
     Prop p;
     p.entity = std::make_unique<motion::PhysicsEntity>(name, 0);
-    auto library = std::make_unique<mot::RigidBody>();
-    const u32 entry = library->addShape(std::make_unique<mot::ShapeBox>(half), mot::Transform{});
-    mot::Transform t;
+    auto library = std::make_unique<LyN::MotionLibrary::RigidBody>();
+    const u32 entry =
+        library->addShape(std::make_unique<LyN::MotionLibrary::ShapeBox>(half), LyN::MotionLibrary::Transform{});
+    LyN::MotionLibrary::Transform t;
 
     t.t = at;
     library->setTransform(t);

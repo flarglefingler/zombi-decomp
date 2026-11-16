@@ -14,7 +14,7 @@
 #include "MotionLibrary/Queries/mesh_candidates.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -157,4 +157,4 @@ bool ShapeMesh::anyRayHit(const QueryRecord& q) const {
     return hit;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

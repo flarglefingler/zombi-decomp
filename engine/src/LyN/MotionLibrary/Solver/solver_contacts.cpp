@@ -12,7 +12,7 @@
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -414,4 +414,4 @@ void setupContactPatch2(Manifold& m, const ContactConstants& c, SolverState& s, 
     patch.sum = sum;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

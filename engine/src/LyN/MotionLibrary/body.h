@@ -10,7 +10,7 @@
 // broadphase proxy (+0x1C), its transform (+0x20..+0x5C), its shape entries (+0x78, 0x30 bytes
 // each, u16 count at +0x7C) and its flags (+0x6C, +0x6E). A static body (0x878D90) is one of these
 // with kind 1; a rigid body (0x87EB50, MotionLibrary/RigidBody.h) adds the mass and the velocities.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Entity;
 struct Constraint;
@@ -192,4 +192,4 @@ protected:
     bool ccd_ = false;  // +0x6C bit 0
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

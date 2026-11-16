@@ -14,7 +14,7 @@
 // the face's side planes for two; touching or crossing, the hull's polytope against the segment
 // (polytope_segment.h, the contacts turned). Writes up to two contacts (`max` isn't read); returns
 // their count.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 collideCapsuleHull(const CollisionPair& pair, Contact* out, u32 max);
 
@@ -26,4 +26,4 @@ class ShapeConvex;
 // at the edge's first point (the CCD contact queries take them in the hull's own frame)
 std::vector<ClipPlane> hullFaceSidePlanes(const ShapeConvex& hull, u32 face, const Frame& f);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

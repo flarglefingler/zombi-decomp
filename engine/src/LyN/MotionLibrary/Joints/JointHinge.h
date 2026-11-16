@@ -9,7 +9,7 @@
 // 5.1, 5.2): its description at +0x40, the A and B parts swapped with the bodies; its rows
 // (0x9358C0) the 5-DOF block (the anchor and the axis), two limit rows and, when its motor's mode
 // isn't 0, a bounded motor row.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 // The description (0x8F09A0's defaults, 0x80 bytes; the engine's 0x72B030 fills it)
 struct HingeDesc {
@@ -35,4 +35,4 @@ struct Hinge final : Constraint {
     HingeDesc desc;  // +0x40
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

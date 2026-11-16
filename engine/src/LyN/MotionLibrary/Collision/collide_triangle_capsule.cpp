@@ -1,6 +1,6 @@
 #include "MotionLibrary/Collision/collide_triangle_capsule.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -304,4 +304,4 @@ u32 collideTriangleCapsule(const CapsuleSegment& seg, f32 halfLength, f32 radius
     return crossing(seg, radius, dist, tri, mesh, out, key);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -15,7 +15,7 @@
 // update's new records, sorted by (serial A, serial B) (qsort with 0x88CD70), which the islands
 // take. A pair with a zone (a phantom body) gets an overlap record instead (8.6,
 // MotionLibrary/Collision/overlap_record.h), in a second tree (+0x28).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 class Body;
 struct OverlapRecord;
@@ -72,4 +72,4 @@ private:
     std::vector<std::unique_ptr<OverlapRecord>> newOverlaps_;
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

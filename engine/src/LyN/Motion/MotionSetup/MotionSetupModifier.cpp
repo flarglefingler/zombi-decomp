@@ -275,7 +275,7 @@ Gear::Vec3 Modifier::objectScale() const {
     return s;
 }
 
-std::shared_ptr<const mot::MeshData> Modifier::meshData(u32 geoKey) const {
+std::shared_ptr<const LyN::MotionLibrary::MeshData> Modifier::meshData(u32 geoKey) const {
     if (!library_ || !geoKey) return nullptr;
     return loadMeshData(*library_, geoKey);
 }

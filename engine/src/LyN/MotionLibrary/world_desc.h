@@ -6,7 +6,7 @@
 // The world description (0x8E3EC0, 0x48 bytes, vtable 0xCB2978; docs/formats/motion_library.md 2.2).
 // The engine changes only the gravity (0x877B90: (0, 0, −20) for both worlds) and the velocity
 // iterations (0x877BF0: the Zde world 1).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 struct WorldDesc {
     Vec3 gravity{0, 0, -10};             // +0x04
@@ -29,4 +29,4 @@ struct WorldDesc {
     f32 keyframedStillAngularVelocity = 0.001f;  // +0x44
 };
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

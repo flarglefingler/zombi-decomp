@@ -3,7 +3,7 @@
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/Collision/overlap_record.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 u32 bodyOverlaps(const Body& body, std::vector<BodyOverlap>& out) {
     u32 n = 0;
@@ -17,4 +17,4 @@ u32 bodyOverlaps(const Body& body, std::vector<BodyOverlap>& out) {
     return n;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -4,7 +4,7 @@
 
 #include "MotionLibrary/body.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -51,4 +51,4 @@ void unlinkOverlap(OverlapRecord& r) {
     unlink(r.bodyB->overlaps, &r);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

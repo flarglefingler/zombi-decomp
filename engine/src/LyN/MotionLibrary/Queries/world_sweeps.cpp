@@ -14,7 +14,7 @@
 #include "MotionLibrary/Queries/world_query.h"
 #include "MotionLibrary/world.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -251,4 +251,4 @@ QueryResult castCapsuleWorld(const World& world, const CapsuleDescriptor& capsul
                              maxHits, filter);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

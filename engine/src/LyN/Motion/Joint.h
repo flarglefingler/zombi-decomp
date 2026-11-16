@@ -6,7 +6,7 @@
 #include "Gear/Math/Math.h"
 #include "Gear/Core/Types.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 struct Constraint;
 }
 
@@ -23,7 +23,7 @@ struct MtnConstraint;
 
 class Joint final : public physics::Joint {
 public:
-    Joint(mot::Constraint& library, PhysicsBody& base, PhysicsBody& attached)
+    Joint(LyN::MotionLibrary::Constraint& library, PhysicsBody& base, PhysicsBody& attached)
         : library_(&library), base_(&base), attached_(&attached) {}
 
     // 0x72AC10: nothing of the library's joint released
@@ -31,7 +31,8 @@ public:
 
     // 0x87C2D0 / 0x87C4B0 / 0x87C3A0: the library joint of the base and attached bodies, in the
     // entity when they're of one (0x8E4420), else in the world (0x890D00)
-    static mot::Constraint& addLibrary(PhysicsBody& base, PhysicsBody& attached, std::unique_ptr<mot::Constraint> j);
+    static LyN::MotionLibrary::Constraint& addLibrary(PhysicsBody& base, PhysicsBody& attached,
+                                                      std::unique_ptr<LyN::MotionLibrary::Constraint> j);
 
     // 0x72B1E0: a point-to-point joint (the library's, 0x87C3A0, its name a debug name) from `base`
     // at `anchorBase` to `attached` at `anchorAttached`; `attached`'s parent joint when both are of
@@ -39,7 +40,7 @@ public:
     static std::unique_ptr<Joint> pointToPoint(PhysicsBody& base, PhysicsBody& attached, Gear::Vec3 anchorBase,
                                                Gear::Vec3 anchorAttached);
 
-    mot::Constraint& library() { return *library_; }
+    LyN::MotionLibrary::Constraint& library() { return *library_; }
     PhysicsBody& base() const { return *base_; }
     PhysicsBody& attached() const { return *attached_; }
     MtnConstraint* link = nullptr;  // +4: the engine constraint that made it
@@ -78,7 +79,7 @@ public:
     void applySphericalMotor();  // 0x72B970
 
 private:
-    mot::Constraint* library_;  // +0x10
+    LyN::MotionLibrary::Constraint* library_;  // +0x10
     PhysicsBody* base_;         // +8
     PhysicsBody* attached_;     // +0xC
 };

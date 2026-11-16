@@ -10,7 +10,7 @@
 
 #include "MotionLibrary/Shapes/ShapesShape.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -139,4 +139,4 @@ bool mprOverlap(const CollisionPair& pair) {
     }
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

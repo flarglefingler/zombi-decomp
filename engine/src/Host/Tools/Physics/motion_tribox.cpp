@@ -41,7 +41,7 @@ int motionTriboxCheck(const char* path) {
 
         auto v = [&](size_t i) { return Gear::Vec3{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])}; };
         const bool expected = t[13] == "1";
-        const bool got = mot::overlapTriangleBox(v(0), v(3), v(6), v(9));
+        const bool got = LyN::MotionLibrary::overlapTriangleBox(v(0), v(3), v(6), v(9));
 
         overlapping += expected;
         if (got != expected && ++failures <= 10)

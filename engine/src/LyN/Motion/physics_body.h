@@ -15,10 +15,10 @@
 // 4.2): the library body it owns, its .mtn body, its entity, its shapes, its flags and what the
 // engine keeps beside the library (the damping as set, the zones' sensibilities). It is the
 // physics::Body the gamecode gets from an entity (vt+0x28).
-namespace mot {
+namespace LyN::MotionLibrary {
 class Body;
 class RigidBody;
-}  // namespace mot
+}  // namespace LyN::MotionLibrary
 
 namespace motion {
 
@@ -29,14 +29,14 @@ class PhysicsEntity;
 class PhysicsBody final : public physics::Body {
 public:
     // 0x7237B0 (flags 0x803; the sensibilities 0.4, 0.4, 1, 1), bound to its library body
-    PhysicsBody(std::unique_ptr<mot::Body> library, PhysicsEntity& entity);
+    PhysicsBody(std::unique_ptr<LyN::MotionLibrary::Body> library, PhysicsEntity& entity);
     ~PhysicsBody();
     PhysicsBody(const PhysicsBody&) = delete;
     PhysicsBody& operator=(const PhysicsBody&) = delete;
 
-    mot::Body& library() { return *library_; }
-    const mot::Body& library() const { return *library_; }
-    mot::RigidBody* rigid();  // null for a static body
+    LyN::MotionLibrary::Body& library() { return *library_; }
+    const LyN::MotionLibrary::Body& library() const { return *library_; }
+    LyN::MotionLibrary::RigidBody* rigid();  // null for a static body
     PhysicsEntity& entity() const { return entity_; }
     MotionBody* motionBody = nullptr;  // +4: its .mtn body (null for one made by the gamecode)
 
@@ -425,14 +425,14 @@ private:
     void stopRipples(const PhysicsBody* body);  // 0x79BD50 (null: every one)
     void removeRipple(size_t i);                // 0x79BDD0
     std::vector<Ripple> ripples_;  // +0x11C
-    std::unique_ptr<mot::Body> library_;  // +0xC
+    std::unique_ptr<LyN::MotionLibrary::Body> library_;  // +0xC
     PhysicsEntity& entity_;               // +8
     std::vector<std::unique_ptr<PhysicsShape>> shapes_;
     f32 linearDamping_[3] = {0, 0, 0};  // +0x18
     f32 angularDamping_ = 0;            // +0x24
-    std::vector<mot::BodyContact> contacts_;  // +0x2C: this frame's library contacts
+    std::vector<LyN::MotionLibrary::BodyContact> contacts_;  // +0x2C: this frame's library contacts
     std::vector<ContactReport> reports_;      // +0x3C
-    std::vector<mot::BodyOverlap> overlaps_;      // +0x48: this frame's library overlaps
+    std::vector<LyN::MotionLibrary::BodyOverlap> overlaps_;      // +0x48: this frame's library overlaps
     std::vector<u32> overlapCounts_;              // +0x58: each substep's count
     std::vector<OverlapReport> overlapReports_;   // +0x68
 };

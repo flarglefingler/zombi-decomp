@@ -11,7 +11,7 @@
 #include "MotionLibrary/Queries/Rays.h"
 #include "MotionLibrary/Shapes/shape_capsule.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -195,4 +195,4 @@ bool ShapeCapsule::anyRayHit(const QueryRecord& q) const {
     return radius * radius >= (dy * dy + dx * dx) + dz * dz;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

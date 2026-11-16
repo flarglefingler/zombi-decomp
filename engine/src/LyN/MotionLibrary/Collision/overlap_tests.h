@@ -13,7 +13,7 @@
 // (0x91C940, swapped through 0x907940) or a box (0x91E730, through 0x907520) the routines of
 // overlap_mesh_sphere.h / overlap_mesh_box.h with the zones' triangle filter. [I] A mesh with a capsule
 // (0x920770) or a hull (0x924E20) and type 7's answer no overlap (docs/deviations.md T60).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 bool overlapShapes(const CollisionPair& pair);
 
@@ -26,4 +26,4 @@ bool overlapShapes(const CollisionPair& pair);
 // overlap (physics::Interface vt+0xA8 / +0xAC) has no caller (docs/formats/motion_library.md 9.3)
 bool overlapShapesQuery(const CollisionPair& pair, u32 materialAny, u32 materialAll);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

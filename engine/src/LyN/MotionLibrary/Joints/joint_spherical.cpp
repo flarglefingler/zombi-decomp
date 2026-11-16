@@ -7,7 +7,7 @@
 #include "MotionLibrary/Rotation.h"
 #include "MotionLibrary/world.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -130,4 +130,4 @@ void Spherical::setupRows(JointRowContext& c) {
         if (World* w = bodyA->world()) w->wakeBody(*bodyA);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

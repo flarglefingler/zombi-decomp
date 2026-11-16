@@ -11,8 +11,8 @@
 // axes (the triangle's extent in each against the half extent), then the triangle's plane (the
 // distance of its first point from the origin against the box's reach along the normal). Every
 // comparison is strict where a separation is declared (a touching triangle overlaps).
-namespace mot {
+namespace LyN::MotionLibrary {
 
 bool overlapTriangleBox(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 half);
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

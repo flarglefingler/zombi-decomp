@@ -2,7 +2,7 @@
 
 #include "MotionLibrary/Queries/contact_polytope.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -68,4 +68,4 @@ size_t boxAgainstFace(const CastMotion& motion, const BoxCast& box, V4 normal, c
     return out.size();
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

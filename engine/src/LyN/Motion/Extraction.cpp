@@ -23,7 +23,7 @@ namespace motion {
 namespace {
 
 // 0x7255A0: the box's centre, (min + max)·0.5 per axis
-Gear::Vec3 centreOf(const mot::Aabb& b) {
+Gear::Vec3 centreOf(const LyN::MotionLibrary::Aabb& b) {
     return {(b.min.x + b.max.x) * 0.5f, (b.min.y + b.max.y) * 0.5f, (b.min.z + b.max.z) * 0.5f};
 }
 
@@ -56,18 +56,18 @@ bool worldRayHits(physics::Interface& q, Gear::Vec3 origin, Gear::Vec3 delta, u3
 // physics pose (Physics/CapsuleCast.h: no hit from inside, so none from the body's own centre)
 bool bodyRayHit(PhysicsBody& b, Gear::Vec3 origin, Gear::Vec3 delta, Gear::Vec3& hit) {
     bool any = false;
-    const mot::Transform frame = b.library().transform();
+    const LyN::MotionLibrary::Transform frame = b.library().transform();
     for (auto& s : b.shapes()) {
-        const mot::ShapeEntry& e = b.library().entries()[s->entry()];
+        const LyN::MotionLibrary::ShapeEntry& e = b.library().entries()[s->entry()];
         if (!(e.queryFlags & 0x20000) || !e.shape) continue;
-        const mot::Transform f = e.transformIn(frame);
+        const LyN::MotionLibrary::Transform f = e.transformIn(frame);
         Gear::Vec3 q0 = f.t, q1 = f.t;
         f32 reach = 0;
 
-        if (e.shape->type() == mot::Shape::kSphere) {
-            reach = static_cast<const mot::ShapeSphere&>(*e.shape).radius;
-        } else if (e.shape->type() == mot::Shape::kCapsule) {
-            const auto& c = static_cast<const mot::ShapeCapsule&>(*e.shape);
+        if (e.shape->type() == LyN::MotionLibrary::Shape::kSphere) {
+            reach = static_cast<const LyN::MotionLibrary::ShapeSphere&>(*e.shape).radius;
+        } else if (e.shape->type() == LyN::MotionLibrary::Shape::kCapsule) {
+            const auto& c = static_cast<const LyN::MotionLibrary::ShapeCapsule&>(*e.shape);
             reach = c.radius;
             q0 = {f.t.x - f.y.x * c.halfLength, f.t.y - f.y.y * c.halfLength, f.t.z - f.y.z * c.halfLength};
             q1 = {f.t.x + f.y.x * c.halfLength, f.t.y + f.y.y * c.halfLength, f.t.z + f.y.z * c.halfLength};
@@ -131,7 +131,7 @@ void PhysicsEntity::extractFrom(u32 index, bool clear, Gear::Vec3 ref, f32 facto
                 Gear::Vec3 push{};
                 if (0.0f < factor) {
                     // The child's half diagonal (0x72DEE0) along the offset, from its centre
-                    const mot::Aabb& box = ch.library().proxy.aabb;
+                    const LyN::MotionLibrary::Aabb& box = ch.library().proxy.aabb;
                     const f32 half =
                         norm3({box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z}) * 0.5f;
                     const f32 k = half / dist;

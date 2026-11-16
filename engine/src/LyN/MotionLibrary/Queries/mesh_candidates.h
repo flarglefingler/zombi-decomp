@@ -11,7 +11,7 @@
 // `dir` x `length`, grown by `extents`, in the shape's scaled frame (mesh_tree.h). The tree's own order
 // is the order they are tested in, which the contact queries' limit on their contacts and the
 // sweeps' equal keys show.
-namespace mot {
+namespace LyN::MotionLibrary {
 
 // The first call's room is 0x80 and the second's every triangle when the first fills (0x8881A0's
 // pattern): the second call gives the same list, longer, so one call for all of them
@@ -34,4 +34,4 @@ inline void sweptCandidates(const ShapeMesh& m, Vec3 c, Vec3 d, f32 length, Vec3
     for (u16 k : segmentCandidates(m, c, d, length, e)) fn(u32(k));
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

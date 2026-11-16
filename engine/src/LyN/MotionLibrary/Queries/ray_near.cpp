@@ -1,6 +1,6 @@
 #include "MotionLibrary/Queries/Rays.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 f32 bringRayNear(const RayDescriptor& r, f32 e, RayDescriptor& out) {
     // 0x8EF8B0 / 0x8EF1D0, in their order
@@ -25,4 +25,4 @@ f32 bringRayNear(const RayDescriptor& r, f32 e, RayDescriptor& out) {
     return a;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -3,7 +3,7 @@
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/Collision/contact_record.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -51,4 +51,4 @@ u32 bodyContacts(const Body& body, std::vector<BodyContact>& out) {
     return n;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

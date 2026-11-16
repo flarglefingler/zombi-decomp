@@ -7,7 +7,7 @@
 
 #include "MotionLibrary/Shapes/shape_box.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -147,4 +147,4 @@ bool ShapeBox::anyRayHit(const QueryRecord& q) const {
     return !(cx >= 0.0f) || !(cy >= 0.0f) || !(cz >= 0.0f);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

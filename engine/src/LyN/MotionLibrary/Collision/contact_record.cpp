@@ -3,7 +3,7 @@
 #include "CRuntime/Qsort.h"
 #include "MotionLibrary/body.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -115,4 +115,4 @@ void ContactRecord::updateMeshManifolds(Contact* c, u32 n, u16 shapeA, u16 shape
     }
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -9,7 +9,7 @@
 #include "MotionLibrary/Shapes/shape_sphere.h"
 #include "MotionLibrary/world.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 namespace {
 
@@ -95,4 +95,4 @@ QueryResult overlapBoxBodies(const std::vector<Body*>& candidates, const Transfo
     return overlapShape(candidates, box, frame, maxHits, filter);
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary

@@ -7,7 +7,7 @@
 #include "MotionLibrary/Queries/Rays.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
 
-namespace mot {
+namespace LyN::MotionLibrary {
 
 bool ShapeSphere::castRay(const QueryRecord& q, ShapeHits& hits) const {
     // 0x8EF5A0, in its order
@@ -63,4 +63,4 @@ bool ShapeSphere::anyRayHit(const QueryRecord& q) const {
     return b2 >= disc || e2 >= disc;
 }
 
-}  // namespace mot
+}  // namespace LyN::MotionLibrary
