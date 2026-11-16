@@ -43,3 +43,13 @@ address 0xFFFFFFFF 1
 
 # wave 4.2b, the merge of the horde's files: the spawn point's busy bit was a constant in two parts; one copy stays (the same value, the same comment)
 address 0x20000000 1
+
+# wave 4.2b, the readability rewrite of the controller, puppet, horde and spawning files: a literal written at several places is now one named constant, or an existing named constant (the forearm and leg bone hashes of the anti-penetration, the hands, the hit generic 0x04000008, the 0x10000 idle generic); the value stays in the constant definition
+address 0x00010000 3
+address 0x04000008 1
+address 0x060DF401 1
+address 0x7257A1AA 2
+address 0x75F94D30 1
+address 0x863D09FC 1
+address 0x89B93A80 2
+address 0xB675F36C 1

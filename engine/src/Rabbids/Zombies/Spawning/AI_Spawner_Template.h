@@ -8,11 +8,13 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/Triggers/trigger.h"
 
-// AI_Spawner_Template (header): AI_Spawner_Template, ZombiTunning.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   AI_Spawner_Template.h              AI_Spawner_Template
-//   ZombiTunning.h                     ZombiTunning
+// A zombie spawner and the tuning of the zombie it makes.
+// ZombiTunning is the spawner's zombi_type struct (registration 0x1023EBD0, 0x10C bytes): the zombie's speed, jammer,
+// perception, special types, items and scripted phases, which spawn() hands to the zombie (BunnyActor::tuningTake).
+// rabbids::AI_Spawner_Template (hash 0x1AB0B55D, size 0x180, registration 0x1023DEF0, constructor 0x1023C600) counts
+// its delay, spawns once and answers the level scripts' methods (AI_Spawner_Template.cpp has the bodies).
+// Was: AI_Spawner_Template.h, ZombiTunning.h (wave 4.2)
+// Specified by docs/gameplay/zombies.md 3.1 and docs/gameplay/zombie_types.md (the special types).
 
 namespace Rabbids {
 
@@ -24,6 +26,11 @@ class Entity;
 // (rabbids::BunnyActor 0x100994A0, which copies it to its +0xD30). The offsets are the struct's.
 // docs/gameplay/zombies.md 3.1.
 struct ZombiTunning {
+    // The defaults of the registration's fields that are not 0 (0x1023EBD0), for the member and for the read
+    static constexpr i32 kDefaultJammerType = 3;
+    static constexpr u32 kDefaultScreamerMax = 6;
+    static constexpr i32 kDefaultSpecialType = 4;
+
     // 0x1023EA20: rabbids::AI_Spawner_Template::SpanwerScriptedPhases (0xA0 bytes).
     struct ScriptedPhase {
         u32 destination = 0;
@@ -37,7 +44,7 @@ struct ZombiTunning {
 
     i32 speedCategory = 0;          // +0x00 m_SpeedCategory
     bool radarJammer = false;       // +0x04 m_RadarJammer_Enabled (an int)
-    i32 jammerType = 3;             // +0x08 m_JammerType
+    i32 jammerType = kDefaultJammerType;             // +0x08 m_JammerType
     f32 jamRadius = 0;              // +0x0C m_JamRadius
     std::vector<u32> jammerTeleportPoints;  // +0x10 m_JammerTeleportPoints (objects' keys)
     bool jammerNeedBooh = false;    // +0x20 m_Jammer_NeedBooh
@@ -70,7 +77,7 @@ struct ZombiTunning {
     i32 stuckType = 0;              // +0x84 m_StuckZombie_Type
     bool screamer = false;          // +0x88 m_Screamer
     std::vector<u32> screamerList;  // +0x8C m_ScreamerListToSpawn (spawner objects' keys)
-    u32 screamerMax = 6;            // +0x9C m_Screamer_MaxNbZombie
+    u32 screamerMax = kDefaultScreamerMax;            // +0x9C m_Screamer_MaxNbZombie
     bool doctor = false;            // +0xA0 m_bIsDoctor
     u32 constraint = 0;             // +0xA4 m_Constraint (an object's key)
     f32 constraintLength = 1;       // +0xAC m_ConstraintLength
@@ -81,7 +88,7 @@ struct ZombiTunning {
     i32 zombieType = 0;             // +0xC4 m_ZombieType: 0 a family's, 1 a special
     i32 outfit = 0;                 // +0xC8 m_Template (its m_value: 0 any)
     std::vector<i32> familySet;     // +0xD0 m_FamilySet
-    i32 specialType = 4;            // +0xE0 m_ZombieSpecialType
+    i32 specialType = kDefaultSpecialType;            // +0xE0 m_ZombieSpecialType
     i32 itemPolicy = 0;             // +0xE4 m_ItemPolicy
     struct Item {
         i32 type = 0;
@@ -94,7 +101,7 @@ struct ZombiTunning {
     Gear::Vec3 offset;              // +0x100 m_Offset
 
     // Read from the spawner's zombi_type struct (its instance over the class defaults)
-    static ZombiTunning read(const reflx::View& v);
+    static ZombiTunning read(const reflx::View& values);
 };
 
 // rabbids::AI_Spawner_Template (hash 0x1AB0B55D, size 0x180, registration 0x1023DEF0, constructor

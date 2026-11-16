@@ -311,7 +311,7 @@ Found by reading every code comment and `LOG_WARN` that says not mirrored, not t
 | N-A-02 | ActorDamage.cpp:333, actor.h:316 | the Actor update's effects' timers (0x10255AC0) are not mirrored | S; Rabbids/Entity |
 | N-A-03 | BunnyActor.cpp:424, BunnyActor.h:507 | the puppet's CharacterVFX at a zombie's death (0x10266250) and a screamer's aura and burst let go (0x10269D90, 0x10269D20), the hanged one's rope (0x10098600) are not mirrored | S; Rabbids/Zombies, vfx; visible if the effects are authored |
 | N-A-04 | DRCManager.h:274 | the macro map's 0x102ACCF0 is not mirrored (macro_map.md names it) | S; Rabbids/Managers, drc |
-| N-A-05 | BunnyController.cpp:93 | the transitions' actions of the four other grab states besides the grab-bite (0x100B0510) and their behaviours are not mirrored | S; census of which grab states the data reaches first |
+| N-A-05 | BunnyController.cpp:224 | the transitions' actions of the four other grab states besides the grab-bite (0x100B0510) and their behaviours are not mirrored | S; census of which grab states the data reaches first |
 | N-A-06 | PlayerArms.cpp:294 | StartDirect of 0x32 (the aim) from 0x100EB600 after a raise is not mirrored | S; Rabbids/Behaviours/Player; visible if a weapon raise ends in the aim |
 | N-A-07 | Weapon_Entity.h:430, :373 | the weapon puppet's water test (0x10273F90 into +0x6A8), the upgrades' visuals, the game flow's sequence and the holster state's exit (0x10053D30) are not mirrored | S to M; Rabbids/Weapons |
 | N-A-08 | projectile_ray.cpp:35 | an SFX_ParticuleAutoDestroy trail (0x1011FDF0) class is not mirrored | S; Rabbids/Weapons/Projectiles, vfx; trail visible if a projectile uses it |
@@ -483,8 +483,8 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 
 | Site | The warning | Bucket and rows |
 |---|---|---|
-| `Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp:310` | zombie: a scripted phase's punch (0x4000008) isn't mirrored | B: OT-0654, OT-0661 (no phase in the data waits 0x4000008) |
-| `Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp:1193` | zombie: brain state 0x%X isn't mirrored (0x16 and 0x17, the wolf trap's states) | B: OT-0686, OT-0685 (no AI_WolfTrap instance in the data; eat-the-dead is cut content) |
+| `Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp:566` | zombie: a scripted phase's punch (0x4000008) isn't mirrored | B: OT-0654, OT-0661 (no phase in the data waits 0x4000008) |
+| `Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp:1388` | zombie: brain state 0x%X isn't mirrored (0x16 and 0x17, the wolf trap's states) | B: OT-0686, OT-0685 (no AI_WolfTrap instance in the data; eat-the-dead is cut content) |
 | `Rabbids/Puppet/Steering.cpp:98` | STEERING_SPEED_MAX_RUN_CURVE isn't implemented | B: OT-0355 (0 in every puppet) |
 | `Rabbids/Player/PlayableActor/playable_actor.cpp:51` | the move CalibrationCurve (FUN_100E3290) isn't implemented | B: OT-0238 (all 0); the rest of the pad look is A-23 |
 | `LyN/Pilot/EdgeLinkBuilder.cpp:286, PathfinderCorners.cpp:220` | segment navlink edge mode 1/2, hinge frame 0x41B160 isn't transcribed | B: OT-0474, OT-0576 (0x401EE0 sets mode 0) |

@@ -16,17 +16,130 @@
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 
-// BunnyController (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   bunny_controller.cpp               (no class of its own)
-//   bunny_controller_finish_him.cpp    (no class of its own)
-//   bunny_controller_scream.cpp        (no class of its own)
-//   bunny_controller_spit.cpp          (no class of its own)
-//   bunny_controller_stuck.cpp         (no class of its own)
-//   bunny_controller_teleport.cpp      (no class of its own)
+// The zombie's brain, rabbids::BunnyActor's default controller (m_WhichController 0; constructor 0x100AFAD0): its
+// construction, its tick (0x100B2E20), the machine it builds (init 0x100B0D40, 27 states) and the helpers the states
+// share, then the parts of the states that belong to the special zombies and to the player's finishing blow:
+//   state 8   frozen for the finishing blow (behaviour 0x59, 0x100B7BA0; the actor's delegates 0x10096320 / 0x100990E0)
+//   state 0x1E  the screamer's scream (behaviour 0x5A, 0x100B87C0) and the scream's waking of sleepers (0x100963E0)
+//   state 0x1D  the spitter's spit (behaviour 0x55, 0x100B8A30) and the engage state's spit branch (0x100B38FC)
+//   state 9   the stuck zombie's, which lies where it is and plays its map's generics (0x100B8D70, 0x100B6080)
+//   state 0x1C  the radar jammer's teleport (behaviour 0x50, 0x100B7DD0) and the re-attack after it (0x100B4590)
+// The other states are in Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp.
+// Was: bunny_controller.cpp, bunny_controller_finish_him.cpp, bunny_controller_scream.cpp, bunny_controller_spit.cpp,
+// bunny_controller_stuck.cpp, bunny_controller_teleport.cpp (wave 4.2).
+// Specified by docs/gameplay/zombies.md 4, docs/gameplay/zombie_types.md 5.2, 8.2, 9.2, 9.3, 10 and
+// docs/gameplay/melee.md 6 (the finishing blow).
 
 namespace Rabbids {
+
+namespace {
+
+// The machine's states, as built by 0x100B0D40 (docs/gameplay/zombies.md 4.2); the states' own code is
+// BunnyControllerStates.cpp. Ours: the names (the ids are the DLL's [V]).
+constexpr i32 kNoParent = -1;
+constexpr i32 kStateRoot = 4;
+constexpr i32 kStateInterrupted = 0x12;  // the start, and after an aborted behaviour
+constexpr i32 kStateIdle = 7;
+constexpr i32 kStateFinishHim = 8;  // frozen for the player's finishing blow
+constexpr i32 kStateStuck = 9;
+constexpr i32 kStateActive = 0x11;  // the superstate of the awake zombie's states
+constexpr i32 kStateHub = 0x19;     // "decide": the active state's default child
+constexpr i32 kStateJammerTeleport = 0x1C;
+constexpr i32 kStateScream = 0x1E;
+constexpr i32 kStatePhase = 0xA;  // the scripted phases
+constexpr i32 kStateGoTo = 6;     // roaming or investigating a point
+constexpr i32 kStateEngage = 5;   // the chase and the attack decision
+constexpr i32 kStateBackOff = 0xC;
+constexpr i32 kStateReact = 0xE;  // reacts to a sight or a sound
+constexpr i32 kStateSmell = 0xD;  // reacts to a smell
+constexpr i32 kStateSleeperWake = 0xF;
+constexpr i32 kStateNotUpright = 0x10;
+constexpr i32 kStateEmpty = 0xB;  // empty: the engage state is entered again through it
+constexpr i32 kStatePrepareGrab = 0x13;
+constexpr i32 kStateGrab = 0x14;
+constexpr i32 kStateSpit = 0x1D;
+constexpr i32 kStatePreparePunch = 0x1A;
+constexpr i32 kStatePunch = 0x1B;
+constexpr i32 kStateEat = 0x1F;  // unreachable: the cut "eat the dead target" (docs/gameplay/zombies.md 4.8)
+constexpr i32 kStateWolfTrap = 0x15;
+constexpr i32 kStateWolfTrapFirst = 0x16;
+constexpr i32 kStateWolfTrapSecond = 0x17;
+constexpr i32 kStateWolfTrapLast = 0x18;
+
+// The events the transitions listen to (0x100B0D40's transitions: from, to, event). Ours: the names.
+constexpr i32 kEventEngage = 6;             // active -> engage
+constexpr i32 kEventToEmptyState = 0xC;     // active -> the empty state (engage is entered again with kEventEngage)
+constexpr i32 kEventHub = 0x19;             // active -> the hub
+constexpr i32 kEventTeleport = 0x1D;        // root -> the jammer's teleport
+constexpr i32 kEventScream = 0x20;          // root -> the screamer's scream
+constexpr i32 kEventPrepareGrab = 0x14;     // engage, or the punch -> prepare grab
+constexpr i32 kEventGrab = 0x15;            // prepare grab -> grab (its action starts the grab-bite)
+constexpr i32 kEventGrabCrouchArea = 0x1E;  // engage -> grab, the crouch-area grab (behaviour 0x52)
+constexpr i32 kEventGrabLadderTop = 0x21;   // engage -> grab, the ladder grabs (behaviour 0x5C)
+constexpr i32 kEventGrabLadderBottom = 0x22;
+constexpr i32 kEventGrabLadderMiddle = 0x23;
+constexpr i32 kEventSpit = 0x1F;           // engage -> the spit
+constexpr i32 kEventEat = 0x24;            // active -> the unreachable eating state: never dispatched
+constexpr i32 kEventPreparePunch = 0x1A;   // engage -> prepare punch
+constexpr i32 kEventPunchConnects = 0x1B;  // prepare punch -> punch
+constexpr i32 kEventPunchMisses = 0x1C;
+constexpr i32 kEventStuck = 0xA;         // root -> the stuck zombie's state
+constexpr i32 kEventFinishHim = 9;       // root -> frozen for the finishing blow
+constexpr i32 kEventIdle = 8;            // root -> idle
+constexpr i32 kEventInterrupted = 0x13;  // root -> interrupted
+constexpr i32 kEventActivate = 0x12;     // root -> active
+constexpr i32 kEventBackOff = 0xD;       // engage -> back off
+constexpr i32 kEventSmell = 0xE;         // the hub -> the smell reaction
+constexpr i32 kEventReact = 0xF;         // the hub -> the sight / sound reaction
+constexpr i32 kEventSleeperWake = 0x10;
+constexpr i32 kEventNotUpright = 0x11;
+constexpr i32 kEventWolfTrap = 0x16;  // the hub -> the wolf trap
+constexpr i32 kEventGoTo = 7;         // the hub -> go to a point
+constexpr i32 kEventPhase = 0xB;      // the hub -> the scripted phases
+constexpr i32 kEventWolfTrapNext = 0x17;
+constexpr i32 kEventWolfTrapEnd = 0x18;
+
+// A tick's distance to a target when there is none (0x100B2E20): the compiler's FLT_MAX-like literal, kept as it is
+constexpr f32 kNoTargetDistance = 3.402822e+38f;
+
+// The stay command's arrival tolerance (0x1025A460, m)
+constexpr f32 kStayTolerance = 0.0001f;
+
+// The puppet's category "lying" (the sleeper's wake-up, 0x100963E0)
+constexpr i32 kPuppetCategoryLying = 6;
+
+// The spitter's aggressive wait: the generic action behaviour 0 plays while it stares (0x100AFA10 -> 0x10263860)
+constexpr i32 kAggressiveWaitGenericAction = 0x2000003;
+
+// The detector's stimulus types (the bits of the perceived type; docs/gameplay/zombies.md 5.7, InterestManager.cpp)
+constexpr u32 kStimulusSmell = 0x1;
+constexpr u32 kStimulusTorch = 0x2;
+constexpr u32 kStimulusAudition = 0x10;
+constexpr u32 kStimulusVision = 0x100;
+constexpr u32 kStimulusInterestPoint = 0x1000;
+constexpr u32 kStimulusLastKnownPosition = 0x2000;
+
+// The stuck zombie's (state 9, docs/gameplay/zombie_types.md 10): the stimuli that wake it (0x3113: the zombie's
+// whole perception capacity), the generic actions it plays, its steps (+0x168), the distances of its steps (m) and
+// the cricket bat's inventory item that wakes the fake former survivor
+constexpr u32 kStuckWakeStimuli = kStimulusVision | kStimulusInterestPoint | kStimulusLastKnownPosition |
+                                  kStimulusAudition | kStimulusTorch | kStimulusSmell;
+constexpr i32 kStuckGenericLyingStill = 8;
+constexpr i32 kStuckGenericWaking = 9;
+constexpr i32 kStuckGenericWaiting = 10;
+constexpr i32 kStuckGenericAggressive = 11;
+constexpr u32 kStuckStepLying = 0;
+constexpr u32 kStuckStepWaking = 1;
+constexpr u32 kStuckStepWaiting = 2;
+constexpr u32 kStuckStepAggressive = 3;
+constexpr f32 kStuckAggressiveRange = 6.0f;
+constexpr f32 kStuckWaitRange = 8.0f;
+constexpr i32 kCricketBatItem = 6;
+
+// The jammer's re-attack voice: the puppet's sound item 0x3A (Zmb_Nrs_N1_Sfx_Teleport_Appear_Attack)
+constexpr i32 kReappearAttackVoiceItem = 0x3A;
+
+}  // namespace
 
 // The controller's construction, its tick and its helpers; its states are
 // Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp.
@@ -39,107 +152,137 @@ BunnyController::~BunnyController() { machine_.reset(); }
 void BunnyController::init() {
     // 0x100B0D40
     home_ = actor_.object->posGet();  // +0x4C
-    handle_.release();                   // +0x58: the null record
-    phase_ = 0;                          // +0x144
-    reappear_ = -1.0f;                   // +0x15C
-    targetSet(nullptr);                  // +0x5C
+    handle_.release();                // +0x58: the null record
+    phase_ = 0;                       // +0x144
+    reappear_ = -1.0f;                // +0x15C
+    targetSet(nullptr);               // +0x5C
     commandStay();
 
     // The states (0x10013CF0 the root, 0x10013D80 each: id, parent, enter, exit, update), in the
     // DLL's order: a parent's first child is its default
-    StateMachine& m = machine_;
-    m.stateAdd(4, -1);
-    m.stateAdd(0x12, 4, [this](f32) { interruptedEnter(); });
-    m.stateAdd(7, 4, [this](f32) { idleEnter(); }, {}, [this](f32 dt) { idleUpdate(dt); });
-    m.stateAdd(8, 4, [this](f32) { finishHimEnter(); });    // the finish-him freeze (beh 0x59)
-    m.stateAdd(
-        9, 4, [this](f32) { stuckEnter(); }, [this](f32) { stuckExit(); },
+    StateMachine& machine = machine_;
+    machine.stateAdd(kStateRoot, kNoParent);
+    machine.stateAdd(kStateInterrupted, kStateRoot, [this](f32) { interruptedEnter(); });
+    machine.stateAdd(kStateIdle, kStateRoot, [this](f32) { idleEnter(); }, {}, [this](f32 dt) { idleUpdate(dt); });
+    machine.stateAdd(kStateFinishHim, kStateRoot,
+                     [this](f32) { finishHimEnter(); });  // the finish-him freeze (beh 0x59)
+    machine.stateAdd(
+        kStateStuck, kStateRoot, [this](f32) { stuckEnter(); }, [this](f32) { stuckExit(); },
         [this](f32) { stuckUpdate(); });  // the stuck zombie's
-    m.stateAdd(
-        0x11, 4, [this](f32) { activeEnterExit(); }, [this](f32) { activeEnterExit(); },
+    machine.stateAdd(
+        kStateActive, kStateRoot, [this](f32) { activeEnterExit(); }, [this](f32) { activeEnterExit(); },
         [this](f32 dt) { activeUpdate(dt); });
-    m.stateAdd(0x19, 0x11, {}, {}, [this](f32) { hubUpdate(); });
+    machine.stateAdd(kStateHub, kStateActive, {}, {}, [this](f32) { hubUpdate(); });
 
     // the jammer's teleport (beh 0x50)
-    m.stateAdd(0x1C, 0x11, [this](f32) { teleportEnter(); }, {}, [this](f32) { teleportUpdate(); });
-    m.stateAdd(
-        0x1E, 0x11, [this](f32) { screamEnter(); }, [this](f32) { screamExit(); },
+    machine.stateAdd(
+        kStateJammerTeleport, kStateActive, [this](f32) { teleportEnter(); }, {}, [this](f32) { teleportUpdate(); });
+    machine.stateAdd(
+        kStateScream, kStateActive, [this](f32) { screamEnter(); }, [this](f32) { screamExit(); },
         [this](f32) { screamUpdate(); });  // the screamer's scream (beh 0x5A)
-    m.stateAdd(0xA, 0x11, [this](f32) { phaseEnter(); }, [this](f32) { phaseExit(); }, [this](f32) { phaseUpdate(); });
-    m.stateAdd(6, 0x11, [this](f32) { goToEnter(); }, [this](f32) { goToExit(); }, [this](f32) { goToUpdate(); });
+    machine.stateAdd(
+        kStatePhase, kStateActive, [this](f32) { phaseEnter(); }, [this](f32) { phaseExit(); },
+        [this](f32) { phaseUpdate(); });
+    machine.stateAdd(
+        kStateGoTo, kStateActive, [this](f32) { goToEnter(); }, [this](f32) { goToExit(); },
+        [this](f32) { goToUpdate(); });
 
     // (exit vt+0x20: nothing)
-    m.stateAdd(5, 0x11, [this](f32) { engageEnter(); }, {}, [this](f32) { engageUpdate(); });
-    m.stateAdd(
-        0xC, 0x11, [this](f32) { backOffEnter(); }, [this](f32) { actor_.alwaysLookingAtTargetSet(true); },
-        [this](f32) { backOffUpdate(); });  // (exit 0x100B6890)
-    m.stateAdd(0xE, 0x11, [this](f32) { reactEnter(); }, {}, [this](f32) { reactUpdate(); });
-    m.stateAdd(0xD, 0x11, [this](f32) { smellEnter(); }, {}, [this](f32) { smellUpdate(); });
-    m.stateAdd(0xF, 0x11, [this](f32) { sleeperEnter(); }, {}, [this](f32) { sleeperUpdate(); });
-    m.stateAdd(0x10, 0x11, [this](f32) { notUprightEnter(); }, {}, [this](f32) { notUprightUpdate(); });
-    m.stateAdd(0xB, 0x11);
-    m.stateAdd(0x13, 0x11, [this](f32) { prepareGrabEnter(); }, {}, [this](f32) { prepareGrabUpdate(); });
-    m.stateAdd(0x14, 0x11, [this](f32) { grabEnter(); }, [this](f32) { grabExit(); }, [this](f32) { grabUpdate(); });
-    m.stateAdd(0x1D, 0x11, [this](f32) { spitEnter(); }, {}, [this](f32) { spitUpdate(); });  // the spit (beh 0x55)
-    m.stateAdd(0x1A, 0x11, [this](f32) { preparePunchEnter(); }, {}, [this](f32) { preparePunchUpdate(); });
-    m.stateAdd(0x1B, 0x11, [this](f32) { punchEnter(); }, [this](f32) { punchExit(); }, [this](f32) { punchUpdate(); });
-    m.stateAdd(0x1F, 0x11);  // (unreachable: its event 0x24 is never dispatched)
-    m.stateAdd(0x15, 0x11);  // the wolf trap
-    m.stateAdd(0x16, 0x15, [this](f32) { unmirroredEnter(0x16); });
-    m.stateAdd(0x17, 0x15, [this](f32) { unmirroredEnter(0x17); });
-    m.stateAdd(0x18, 0x15);
+    machine.stateAdd(kStateEngage, kStateActive, [this](f32) { engageEnter(); }, {}, [this](f32) { engageUpdate(); });
+    machine.stateAdd(
+        kStateBackOff, kStateActive, [this](f32) { backOffEnter(); },
+        [this](f32) { actor_.alwaysLookingAtTargetSet(true); }, [this](f32) { backOffUpdate(); });  // (exit 0x100B6890)
+    machine.stateAdd(kStateReact, kStateActive, [this](f32) { reactEnter(); }, {}, [this](f32) { reactUpdate(); });
+    machine.stateAdd(kStateSmell, kStateActive, [this](f32) { smellEnter(); }, {}, [this](f32) { smellUpdate(); });
+    machine.stateAdd(
+        kStateSleeperWake, kStateActive, [this](f32) { sleeperEnter(); }, {}, [this](f32) { sleeperUpdate(); });
+    machine.stateAdd(
+        kStateNotUpright, kStateActive, [this](f32) { notUprightEnter(); }, {}, [this](f32) { notUprightUpdate(); });
+    machine.stateAdd(kStateEmpty, kStateActive);
+    machine.stateAdd(
+        kStatePrepareGrab, kStateActive, [this](f32) { prepareGrabEnter(); }, {}, [this](f32) { prepareGrabUpdate(); });
+    machine.stateAdd(
+        kStateGrab, kStateActive, [this](f32) { grabEnter(); }, [this](f32) { grabExit(); },
+        [this](f32) { grabUpdate(); });
+
+    machine.stateAdd(
+        kStateSpit, kStateActive, [this](f32) { spitEnter(); }, {},
+        [this](f32) { spitUpdate(); });  // the spit (beh 0x55)
+    machine.stateAdd(
+        kStatePreparePunch, kStateActive, [this](f32) { preparePunchEnter(); }, {},
+        [this](f32) { preparePunchUpdate(); });
+    machine.stateAdd(
+        kStatePunch, kStateActive, [this](f32) { punchEnter(); }, [this](f32) { punchExit(); },
+        [this](f32) { punchUpdate(); });
+    machine.stateAdd(kStateEat, kStateActive);  // (unreachable: its event 0x24 is never dispatched)
+    machine.stateAdd(kStateWolfTrap, kStateActive);  // the wolf trap
+    machine.stateAdd(kStateWolfTrapFirst, kStateWolfTrap, [this](f32) { unmirroredEnter(kStateWolfTrapFirst); });
+    machine.stateAdd(kStateWolfTrapSecond, kStateWolfTrap, [this](f32) { unmirroredEnter(kStateWolfTrapSecond); });
+    machine.stateAdd(kStateWolfTrapLast, kStateWolfTrap);
 
     // The transitions (0x10013F00: from, to, event, no guard; the grabs' five have an action that
     // starts their behaviour, all mirrored: the grab-bite's (0x100B0510: 0x39) and the crouch-area and
     // ladder grabs' four (0x100B0640: 0x52; 0x100B0BB0, 0x100B07C0, 0x100B0A20: 0x5C); OT-1227)
-    m.transitionAdd(0x11, 5, 6);
-    m.transitionAdd(0x11, 0xB, 0xC);
-    m.transitionAdd(0x11, 0x19, 0x19);
-    m.transitionAdd(4, 0x1C, 0x1D);
-    m.transitionAdd(4, 0x1E, 0x20);
-    m.transitionAdd(5, 0x13, 0x14);
-    m.transitionAdd(0x13, 0x14, 0x15, {}, [this](f32) { grabStart(); });  // (action 0x100B0510: beh 0x39)
-    m.transitionAdd(5, 0x14, 0x1E, {}, [this](f32) { environmentGrabStart(0x1E); });  // 0x100B0640
-    m.transitionAdd(5, 0x14, 0x21, {}, [this](f32) { environmentGrabStart(0x21); });  // 0x100B0BB0
-    m.transitionAdd(5, 0x14, 0x22, {}, [this](f32) { environmentGrabStart(0x22); });  // 0x100B07C0
-    m.transitionAdd(5, 0x14, 0x23, {}, [this](f32) { environmentGrabStart(0x23); });  // 0x100B0A20
-    m.transitionAdd(5, 0x1D, 0x1F);
-    m.transitionAdd(0x11, 0x1F, 0x24);
-    m.transitionAdd(5, 0x1A, 0x1A);
-    m.transitionAdd(0x1A, 0x1B, 0x1B);
-    m.transitionAdd(0x1A, 0x1B, 0x1C);
-    m.transitionAdd(0x1B, 0x13, 0x14);
+    machine.transitionAdd(kStateActive, kStateEngage, kEventEngage);
+    machine.transitionAdd(kStateActive, kStateEmpty, kEventToEmptyState);
+    machine.transitionAdd(kStateActive, kStateHub, kEventHub);
+    machine.transitionAdd(kStateRoot, kStateJammerTeleport, kEventTeleport);
+    machine.transitionAdd(kStateRoot, kStateScream, kEventScream);
+    machine.transitionAdd(kStateEngage, kStatePrepareGrab, kEventPrepareGrab);
+    machine.transitionAdd(kStatePrepareGrab, kStateGrab, kEventGrab, {},
+                          [this](f32) { grabStart(); });  // (action 0x100B0510: beh 0x39)
+    machine.transitionAdd(kStateEngage, kStateGrab, kEventGrabCrouchArea, {},
+                          [this](f32) { environmentGrabStart(kEventGrabCrouchArea); });  // 0x100B0640
+    machine.transitionAdd(kStateEngage, kStateGrab, kEventGrabLadderTop, {},
+                          [this](f32) { environmentGrabStart(kEventGrabLadderTop); });  // 0x100B0BB0
+    machine.transitionAdd(kStateEngage, kStateGrab, kEventGrabLadderBottom, {},
+                          [this](f32) { environmentGrabStart(kEventGrabLadderBottom); });  // 0x100B07C0
+    machine.transitionAdd(kStateEngage, kStateGrab, kEventGrabLadderMiddle, {},
+                          [this](f32) { environmentGrabStart(kEventGrabLadderMiddle); });  // 0x100B0A20
+    machine.transitionAdd(kStateEngage, kStateSpit, kEventSpit);
+    machine.transitionAdd(kStateActive, kStateEat, kEventEat);
+    machine.transitionAdd(kStateEngage, kStatePreparePunch, kEventPreparePunch);
+    machine.transitionAdd(kStatePreparePunch, kStatePunch, kEventPunchConnects);
+    machine.transitionAdd(kStatePreparePunch, kStatePunch, kEventPunchMisses);
+    machine.transitionAdd(kStatePunch, kStatePrepareGrab, kEventPrepareGrab);
 
-    m.transitionAdd(4, 9, 0xA);
-    m.transitionAdd(4, 8, 9);
-    m.transitionAdd(4, 7, 8);
-    m.transitionAdd(4, 0x12, 0x13);
-    m.transitionAdd(4, 0x11, 0x12);
-    m.transitionAdd(5, 0xC, 0xD);
-    m.transitionAdd(0x19, 0xD, 0xE);
-    m.transitionAdd(0x19, 0xE, 0xF);
-    m.transitionAdd(0x19, 0xF, 0x10);
-    m.transitionAdd(0x19, 0x10, 0x11);
-    m.transitionAdd(0x19, 0x15, 0x16);
-    m.transitionAdd(0x19, 6, 7);
-    m.transitionAdd(0x19, 0xA, 0xB);
-    m.transitionAdd(0x16, 0x17, 0x17);
-    m.transitionAdd(0x15, 0x18, 0x18);
-    m.start();                  // 0x10014660: 4, then 0x12
-    actor_.perceptionReset();   // 0x102584A0
+    machine.transitionAdd(kStateRoot, kStateStuck, kEventStuck);
+    machine.transitionAdd(kStateRoot, kStateFinishHim, kEventFinishHim);
+    machine.transitionAdd(kStateRoot, kStateIdle, kEventIdle);
+    machine.transitionAdd(kStateRoot, kStateInterrupted, kEventInterrupted);
+    machine.transitionAdd(kStateRoot, kStateActive, kEventActivate);
+    machine.transitionAdd(kStateEngage, kStateBackOff, kEventBackOff);
+    machine.transitionAdd(kStateHub, kStateSmell, kEventSmell);
+    machine.transitionAdd(kStateHub, kStateReact, kEventReact);
+    machine.transitionAdd(kStateHub, kStateSleeperWake, kEventSleeperWake);
+    machine.transitionAdd(kStateHub, kStateNotUpright, kEventNotUpright);
+    machine.transitionAdd(kStateHub, kStateWolfTrap, kEventWolfTrap);
+    machine.transitionAdd(kStateHub, kStateGoTo, kEventGoTo);
+    machine.transitionAdd(kStateHub, kStatePhase, kEventPhase);
+    machine.transitionAdd(kStateWolfTrapFirst, kStateWolfTrapSecond, kEventWolfTrapNext);
+    machine.transitionAdd(kStateWolfTrap, kStateWolfTrapLast, kEventWolfTrapEnd);
+
+    machine.start();  // 0x10014660: 4, then 0x12
+    actor_.perceptionReset();  // 0x102584A0
     actor_.idleExtraSet(1.0f);  // +0xE54
-    roamCentreReset_ = true;    // +0x155
+    roamCentreReset_ = true;  // +0x155
 }
 
 void BunnyController::tick(f32 dt) {
     // 0x100B2E20
     if (!actor_.puppet() || !actor_.puppet()->object) return;
-    actor_.jammerTeleportingSet(machine_.active(0x1C));  // A+0xCA8
-    Entity* t = target(true);
-    f32 dist = 3.402822e+38f;
-    if (t) {
-        const Gear::Vec3 a = actor_.object->posGet(), b = t->object->posGet();
-        const f32 x = b.x - a.x, y = b.y - a.y, z = b.z - a.z;
+
+    actor_.jammerTeleportingSet(machine_.active(kStateJammerTeleport));  // A+0xCA8
+
+    Entity* targetEntity = target(true);
+    f32 dist = kNoTargetDistance;
+    if (targetEntity) {
+        const Gear::Vec3 actorPosition = actor_.object->posGet();
+        const Gear::Vec3 targetPosition = targetEntity->object->posGet();
+        const f32 x = targetPosition.x - actorPosition.x;
+        const f32 y = targetPosition.y - actorPosition.y;
+        const f32 z = targetPosition.z - actorPosition.z;
+
         dist = std::sqrt(y * y + x * x + z * z);
     }
 
@@ -148,50 +291,56 @@ void BunnyController::tick(f32 dt) {
         // root -> 9); nothing else
         if (!stuckEntered_) {
             actor_.detectorRunSet(true);  // A+0x3CC
-            machine_.dispatch(0xA);
+            machine_.dispatch(kEventStuck);
         }
     } else {
         tickDecide(dist);
     }
 
     actor_.rageRadiusSet(dist);  // 0x10098400
-    machine_.tick(dt);           // 0x10014800
+    machine_.tick(dt);  // 0x10014800
     time_ = time_ + dt;
 }
 
 void BunnyController::tickDecide(f32 dist) {
     // 0x100B2E20's part without +0xE78
-    const bool active = machine_.active(0x11);
+    const bool active = machine_.active(kStateActive);
 
     // The detector runs next frame inside the active state, or idle once its first wait is over
-    actor_.detectorRunSet(active || (idle_[0] == 0.0f && machine_.active(7)));
+    actor_.detectorRunSet(active || (idle_[0] == 0.0f && machine_.active(kStateIdle)));
+
     bool skip = false;
     if (!active) {
         if (!handle_.null() && !handle_.ended()) {
             skip = true;
-        } else if (actor_.canDo(0x17, true) && !machine_.active(8)) {
+        } else if (actor_.canDo(kBehaviourMoveAndPlay, true) && !machine_.active(kStateFinishHim)) {
             handle_.release();
-            machine_.dispatch(0x12);
+            machine_.dispatch(kEventActivate);
         }
-    } else if (!machine_.active(8) && !machine_.active(0x15) && !machine_.active(0x13) && !machine_.active(0x14) &&
-               !machine_.active(0x1A) && !machine_.active(0x1B) && !handle_.null() && handle_.ended()) {
+    } else if (!machine_.active(kStateFinishHim) && !machine_.active(kStateWolfTrap) &&
+               !machine_.active(kStatePrepareGrab) && !machine_.active(kStateGrab) &&
+               !machine_.active(kStatePreparePunch) && !machine_.active(kStatePunch) && !handle_.null() &&
+               handle_.ended()) {
         // (+0x15A, the scripted move's latch: never set here)
         if (handle_.aborted()) {
-            machine_.dispatch(0x13);
+            machine_.dispatch(kEventInterrupted);
         } else if (handle_.failed()) {
             actor_.idleExtraSet(1.0f);
-            machine_.dispatch(8);
+            machine_.dispatch(kEventIdle);
         }
     }
 
     (void)skip;
 
     // A jammer sent away by the damage she took (0x100B2540) teleports (0x1D: root -> 0x1C)
-    if (actor_.jammer() && actor_.jammerTeleportDue() && !machine_.active(0x1C)) machine_.dispatch(0x1D);
+    if (actor_.jammer() && actor_.jammerTeleportDue() && !machine_.active(kStateJammerTeleport)) {
+        machine_.dispatch(kEventTeleport);
+    }
 
     // A screamer ready to scream (0x100B29B0) with a target screams (0x20: root -> 0x1E)
-    if (actor_.screamer() && actor_.screamDue(dist) && !machine_.active(0x1E) && bestTarget(true, true))
-        machine_.dispatch(0x20);
+    if (actor_.screamer() && actor_.screamDue(dist) && !machine_.active(kStateScream) && bestTarget(true, true)) {
+        machine_.dispatch(kEventScream);
+    }
 }
 
 void BunnyController::pointForget() {
@@ -203,25 +352,34 @@ void BunnyController::pointForget() {
 
 Entity* BunnyController::target(bool alive) const {
     // 0x100B0480
-    Entity* e = entityOfRef(target_);
-    if (alive && e)
-        if (Entity* p = e->playableGet(); p && !static_cast<Actor*>(p)->alive()) return nullptr;
+    Entity* entity = entityOfRef(target_);
+    if (alive && entity) {
+        if (Entity* playable = entity->playableGet(); playable && !static_cast<Actor*>(playable)->alive()) {
+            return nullptr;
+        }
+    }
 
-    return e;
+    return entity;
 }
 
-void BunnyController::targetSet(const Entity* e) {
+void BunnyController::targetSet(const Entity* entity) {
     // 0x1000B810: the object's reference (ref-counted in the DLL)
-    target_ = e ? g_AIFunctionTable->OBJ_ObjRefGet(e->object) : nullptr;
+    target_ = entity ? g_AIFunctionTable->OBJ_ObjRefGet(entity->object) : nullptr;
 }
 
-void BunnyController::targetTake(Entity* e, bool living) {
+void BunnyController::targetTake(Entity* entity, bool onlyIfAlive) {
     // 0x100B2CA0
     target_ = nullptr;
-    if (!e) return;
-    if (living)
-        if (const auto* a = dynamic_cast<const Actor*>(e->actorGet()); a && a->health() <= 0.0f) return;
-    targetSet(e);
+    if (!entity) return;
+
+    if (onlyIfAlive) {
+        if (const auto* targetActor = dynamic_cast<const Actor*>(entity->actorGet());
+            targetActor && targetActor->health() <= 0.0f) {
+            return;
+        }
+    }
+
+    targetSet(entity);
 }
 
 Entity* BunnyController::bestTarget(bool playersOnly, bool playersFirst) const {
@@ -231,23 +389,27 @@ Entity* BunnyController::bestTarget(bool playersOnly, bool playersFirst) const {
 bool BunnyController::fresh(u32 mask) const {
     // vt+0x24 (0x100B4500)
     if ((actor_.perceived() & mask) == 0) return false;
+
     Entity* best = bestTarget(true, true);
-    Entity* cur = target(true);
-    if (best) return best != cur;
-    Gear::Vec3 p;
-    if (!cur && actor_.pointGet(&p)) {
+    Entity* current = target(true);
+    if (best) return best != current;
+
+    Gear::Vec3 perceivedPoint;
+    if (!current && actor_.pointGet(&perceivedPoint)) {
         if (!pointValid_) return true;
-        return point_.x != p.x || point_.y != p.y || point_.z != p.z;  // 0x10050230
+
+        // 0x10050230
+        return point_.x != perceivedPoint.x || point_.y != perceivedPoint.y || point_.z != perceivedPoint.z;
     }
 
     return false;
 }
 
-void BunnyController::start(std::unique_ptr<Behaviour> b) {
+void BunnyController::start(std::unique_ptr<Behaviour> behaviour) {
     // 0x10253DA0 into a fresh handle, assigned to +0x58 (0x100942F0)
-    BehaviourHandle h;
-    actor_.startResumable(h, std::move(b));
-    handle_.assign(h.record());
+    BehaviourHandle started;
+    actor_.startResumable(started, std::move(behaviour));
+    handle_.assign(started.record());
 }
 
 void BunnyController::handleKill(bool clearResumable) {
@@ -257,10 +419,10 @@ void BunnyController::handleKill(bool clearResumable) {
 }
 
 void BunnyController::commandStay() {
-    command_.reset();                                          // 0x10259F00
-    command_.goToValue(actor_.object->posGet(), 0.0001f, 0.0f);  // 0x1025A460
-    command_.speed.factor2(1.0f);                              // 0x1025A5B0
-    command_.sight.type = 0;                                   // 0x1025A520
+    command_.reset();  // 0x10259F00
+    command_.goToValue(actor_.object->posGet(), kStayTolerance, 0.0f);  // 0x1025A460
+    command_.speed.factor2(1.0f);  // 0x1025A5B0
+    command_.sight.type = 0;  // 0x1025A520
     command_.look.type = 0;
 }
 
@@ -272,21 +434,21 @@ void BunnyController::finishHimFreeze() {
     // 0x10096320 (called by the actor's begin delegate 0x10098AD0 on its +0x2F0): the dispatch
     // follows whether or not the handle held a behaviour
     if (!handle_.null()) handleKill(true);
-    machine_.dispatch(9);
+    machine_.dispatch(kEventFinishHim);
 }
 
 void BunnyController::finishHimRelease() {
     // 0x100990E0 (the end delegate 0x100991A0)
     if (!handle_.null()) handleKill(false);
-    machine_.dispatch(0x12);
+    machine_.dispatch(kEventActivate);
 }
 
 void BunnyController::finishHimEnter() {
     // 0x100B7BA0: behaviour 0x59 (the table's, or the class 0x10324200 when the slot has no
     // factory) started resumable into the handle
-    std::unique_ptr<Behaviour> b = bunnyBehaviourTable().create(0x59);
-    if (!b) b = std::make_unique<BehaviourFinishHimFreeze>();
-    start(std::move(b));
+    std::unique_ptr<Behaviour> behaviour = bunnyBehaviourTable().create(kBehaviourFinishHimFreeze);
+    if (!behaviour) behaviour = std::make_unique<BehaviourFinishHimFreeze>();
+    start(std::move(behaviour));
 }
 
 // BunnyController's screamer state (0x1E) and a sleeper's waking by his scream.
@@ -294,10 +456,14 @@ void BunnyController::finishHimEnter() {
 namespace {
 // The reference's entity when it's alive (an entity with no actor counts; vt+0xAC, +0x1B4)
 Entity* living(OBJRef* ref) {
-    Entity* e = entityOfRef(ref);
-    if (!e) return nullptr;
-    if (const auto* a = dynamic_cast<const Actor*>(e->actorGet()); a && a->health() <= 0.0f) return nullptr;
-    return e;
+    Entity* entity = entityOfRef(ref);
+    if (!entity) return nullptr;
+
+    if (const auto* actor = dynamic_cast<const Actor*>(entity->actorGet()); actor && actor->health() <= 0.0f) {
+        return nullptr;
+    }
+
+    return entity;
 }
 }  // namespace
 
@@ -311,15 +477,15 @@ void BunnyController::screamEnter() {
         if (best && living(g_AIFunctionTable->OBJ_ObjRefGet(best->object))) targetSet(best);
     }
 
-    std::unique_ptr<Behaviour> made = actor_.behaviourTable().create(0x5A);
-    auto* scream = dynamic_cast<BehaviourScream*>(made.get());
+    std::unique_ptr<Behaviour> fromTable = actor_.behaviourTable().create(kBehaviourScream);
+    auto* scream = dynamic_cast<BehaviourScream*>(fromTable.get());
     if (!scream) {
-        made = std::make_unique<BehaviourScream>();
-        scream = static_cast<BehaviourScream*>(made.get());
+        fromTable = std::make_unique<BehaviourScream>();
+        scream = static_cast<BehaviourScream*>(fromTable.get());
     }
 
     scream->configure(target_);  // vt+0x34
-    start(std::move(made));      // 0x10253DA0, into +0x58
+    start(std::move(fromTable));  // 0x10253DA0, into +0x58
 }
 
 void BunnyController::screamExit() {
@@ -330,58 +496,63 @@ void BunnyController::screamExit() {
 void BunnyController::screamUpdate() {
     // 0x100B5820: once the scream's over, the handle let go and the hub (0x19)
     if (handle_.null() || !handle_.ended()) return;
+
     handle_.release();
-    machine_.dispatch(0x19);
+    machine_.dispatch(kEventHub);
 }
 
 bool BunnyController::sleeperWake() {
     // 0x100963E0
-    if (!machine_.active(0xA)) return false;
+    if (!machine_.active(kStatePhase)) return false;
+
     const Puppet* first = actor_.puppet() ? actor_.puppet()->puppetOfKind(0) : nullptr;  // vt+0x94(0)
-    if (!first || !first->category(6)) return false;
-    machine_.dispatch(0x19);
+    if (!first || !first->category(kPuppetCategoryLying)) return false;
+
+    machine_.dispatch(kEventHub);
 
     return true;
 }
 
 // The zombie's brain's spitter parts (Rabbids/Zombies/BunnyController/BunnyController.h; docs/gameplay/
 // zombie_types.md 5.2): the engage state's spit branch and state 0x1D.
-bool BunnyController::engageSpit(Entity* target, f32 d, bool crawling, bool hitOk) {
+bool BunnyController::engageSpit(Entity* targetEntity, f32 distance, bool crawling, bool hitOk) {
     // 0x100B38FC: a spitter not crawling, in range (0x10098FF0)
-    if (crawling || !actor_.spitter() || !actor_.spitRange(d)) return false;
+    if (crawling || !actor_.spitter() || !actor_.spitRange(distance)) return false;
 
     // Facing and looking at the target (0x1000CBA0, 0x1025A4E0 twice), submitted (0x1025B880)
-    EntityCommand c;
-    c.sight.entity(target);
-    c.look.entity(target);
-    actor_.commandSubmit(c);
+    EntityCommand faceCommand;
+    faceCommand.sight.entity(targetEntity);
+    faceCommand.look.entity(targetEntity);
+    actor_.commandSubmit(faceCommand);
 
     // A living player and the spit ready (0x10098DB0): state 0x1D (event 0x1F)
-    if (hitOk && actor_.canSpit(target)) {
-        machine_.dispatch(0x1F);
+    if (hitOk && actor_.canSpit(targetEntity)) {
+        machine_.dispatch(kEventSpit);
         return true;
     }
 
     // From m_Spitter_LongRangeSpitRadius on, the chase goes on; under it, it stays and stares:
     // behaviour 0 with the aggressive wait (0x100AFA10 -> 0x10263860(0x2000003, −1, the command,
     // 1, 0, 0)), resumable (0x10253DA0) into +0x58
-    if (actor_.spitLongRange() <= d) return true;
-    if (actor_.isRunning(0)) return true;  // 0x1025DA10(0)
+    if (actor_.spitLongRange() <= distance) return true;
+    if (actor_.isRunning(kBehaviourIdle)) return true;  // 0x1025DA10(0)
     if (!handle_.null()) handleKill(true);  // 0x10093A10, 0x10097990(.., 1), 0x100942F0(null)
-    EntityCommand s;
-    s.sight.entity(target);
-    s.look.entity(target);
-    std::unique_ptr<BehaviourGenericAction> b;
-    std::unique_ptr<Behaviour> made = bunnyBehaviourTable().create(0);
-    if (auto* g = dynamic_cast<BehaviourGenericAction*>(made.get())) {
-        made.release();
-        b.reset(g);
+
+    EntityCommand stareCommand;
+    stareCommand.sight.entity(targetEntity);
+    stareCommand.look.entity(targetEntity);
+
+    std::unique_ptr<BehaviourGenericAction> behaviour;
+    std::unique_ptr<Behaviour> fromTable = bunnyBehaviourTable().create(kBehaviourIdle);
+    if (auto* genericAction = dynamic_cast<BehaviourGenericAction*>(fromTable.get())) {
+        fromTable.release();
+        behaviour.reset(genericAction);
     } else {
-        b = std::make_unique<BehaviourGenericAction>(0);
+        behaviour = std::make_unique<BehaviourGenericAction>(kBehaviourIdle);
     }
 
-    b->configure(0x2000003, -1, s, true, false, 0.0f);
-    start(std::move(b));
+    behaviour->configure(kAggressiveWaitGenericAction, -1, stareCommand, true, false, 0.0f);
+    start(std::move(behaviour));
     return true;
 }
 
@@ -389,21 +560,21 @@ void BunnyController::spitEnter() {
     // 0x100B8A30: the target (+0x5C's entity; none when its actor is dead), behaviour 0x55 (the
     // table's, 0x1025D300, else 0x100ADF10) configured with it (0x100AE6F0) and started resumable
     // into +0x58; the spit's clock rearmed
-    Entity* t = entityOfRef(target_);
-    if (t) {
-        const auto* a = dynamic_cast<const Actor*>(t->actorGet());  // vt+0xAC
-        if (a && a->health() <= 0.0f) t = nullptr;
+    Entity* targetEntity = entityOfRef(target_);
+    if (targetEntity) {
+        const auto* targetActor = dynamic_cast<const Actor*>(targetEntity->actorGet());  // vt+0xAC
+        if (targetActor && targetActor->health() <= 0.0f) targetEntity = nullptr;
     }
 
-    std::unique_ptr<Behaviour> made = actor_.behaviourTable().create(0x55);
-    auto* spit = dynamic_cast<BehaviourSpit*>(made.get());
+    std::unique_ptr<Behaviour> fromTable = actor_.behaviourTable().create(kBehaviourSpit);
+    auto* spit = dynamic_cast<BehaviourSpit*>(fromTable.get());
     if (!spit) {
-        made = std::make_unique<BehaviourSpit>();
-        spit = static_cast<BehaviourSpit*>(made.get());
+        fromTable = std::make_unique<BehaviourSpit>();
+        spit = static_cast<BehaviourSpit*>(fromTable.get());
     }
 
-    spit->configure(t);
-    start(std::move(made));  // 0x10253DA0, 0x100942F0 into +0x58
+    spit->configure(targetEntity);
+    start(std::move(fromTable));  // 0x10253DA0, 0x100942F0 into +0x58
     actor_.spitRearm();
 }
 
@@ -411,7 +582,7 @@ void BunnyController::spitUpdate() {
     // 0x100B5EE0: the spit over, the hub (0x19) and the grab's cool-down flag (+0xE58) cleared
     if (!handle_.null() && handle_.ended()) {
         handle_.release();
-        machine_.dispatch(0x19);
+        machine_.dispatch(kEventHub);
         actor_.grabCoolDownOverSet(false);
     }
 }
@@ -423,17 +594,17 @@ namespace {
 // generic `generic` and the command, until the generic action ends (0x10263860(generic, −1, the
 // command, 0, 1, 0))
 std::unique_ptr<Behaviour> stuckGeneric(const BunnyActor& actor, i32 generic, const EntityCommand& command) {
-    std::unique_ptr<BehaviourGenericAction> b;
-    std::unique_ptr<Behaviour> made = actor.behaviourTable().create(0);
-    if (auto* g = dynamic_cast<BehaviourGenericAction*>(made.get())) {
-        made.release();
-        b.reset(g);
+    std::unique_ptr<BehaviourGenericAction> behaviour;
+    std::unique_ptr<Behaviour> fromTable = actor.behaviourTable().create(kBehaviourIdle);
+    if (auto* genericAction = dynamic_cast<BehaviourGenericAction*>(fromTable.get())) {
+        fromTable.release();
+        behaviour.reset(genericAction);
     } else {
-        b = std::make_unique<BehaviourGenericAction>(0);
+        behaviour = std::make_unique<BehaviourGenericAction>(kBehaviourIdle);
     }
 
-    b->configure(generic, -1, command, false, true, 0.0f);
-    return b;
+    behaviour->configure(generic, -1, command, false, true, 0.0f);
+    return behaviour;
 }
 }  // namespace
 
@@ -444,8 +615,8 @@ void BunnyController::stuckEnter() {
     // lying still (generic 8), started resumable into +0x58; step 0 (+0x168)
     stuckEntered_ = true;
     commandStay();
-    start(stuckGeneric(actor_, 8, command_));
-    stuckStep_ = 0;
+    start(stuckGeneric(actor_, kStuckGenericLyingStill, command_));
+    stuckStep_ = kStuckStepLying;
 }
 
 void BunnyController::stuckExit() {
@@ -454,27 +625,31 @@ void BunnyController::stuckExit() {
 }
 
 void BunnyController::stuckUpdate() {
-    // 0x100B6080. d: the distance to its target (+0x5C) while the target's actor (vt+0xAC) lives
+    // 0x100B6080. distance: the distance to its target (+0x5C) while the target's actor (vt+0xAC) lives
     // (+0x1B4 > 0), −1 without one
-    f32 d = -1.0f;
-    if (Entity* t = entityOfRef(target_)) {
-        const auto* a = dynamic_cast<const Actor*>(t->actorGet());
-        if (!(a && a->health() <= 0.0f)) {
-            const Gear::Vec3 p = actor_.object->posGet(), q = t->object->posGet();
-            const f32 x = q.x - p.x, y = q.y - p.y, z = q.z - p.z;
-            d = std::sqrt(x * x + y * y + z * z);
+    f32 distance = -1.0f;
+    if (Entity* targetEntity = entityOfRef(target_)) {
+        const auto* targetActor = dynamic_cast<const Actor*>(targetEntity->actorGet());
+        if (!(targetActor && targetActor->health() <= 0.0f)) {
+            const Gear::Vec3 zombiePosition = actor_.object->posGet();
+            const Gear::Vec3 targetPosition = targetEntity->object->posGet();
+            const f32 x = targetPosition.x - zombiePosition.x;
+            const f32 y = targetPosition.y - zombiePosition.y;
+            const f32 z = targetPosition.z - zombiePosition.z;
+
+            distance = std::sqrt(x * x + y * y + z * z);
         }
     }
 
     // Each step's generic replaces the last: a stay, then behaviour 0, resumable into +0x58
-    const auto play = [this](i32 generic, u32 step) {
+    const auto playGeneric = [this](i32 generic, u32 step) {
         commandStay();
         start(stuckGeneric(actor_, generic, command_));
         stuckStep_ = step;
     };
 
     switch (stuckStep_) {
-        case 0: {
+        case kStuckStepLying: {
             // 0x100B6080: the fake former survivor ignores detector stimuli. It wakes as soon as
             // DRC application 0xC's inventory reports any cricket bat (item 6) through 0x101F6E30.
             // Other stuck zombies instead wait for a fresh 0x3113 stimulus.
@@ -482,34 +657,39 @@ void BunnyController::stuckUpdate() {
             if (actor_.fakePlayerZombie()) {
                 const DRCManager* drc = DRCManager::instance();  // 0x102AABF0(0xC)
                 const AppInventory* inventory = drc ? drc->inventory() : nullptr;
-                wake = inventory && inventory->countOf(6) > 0;
+                wake = inventory && inventory->countOf(kCricketBatItem) > 0;
             } else {
-                wake = fresh(0x3113);
+                wake = fresh(kStuckWakeStimuli);
             }
 
-            if (wake) play(9, 1);  // waking
+            if (wake) playGeneric(kStuckGenericWaking, kStuckStepWaking);
             break;
         }
-        case 1:
+        case kStuckStepWaking:
             // Once the wake has ended: its best target (vt+0x28(1, 1)) taken while it lives, waiting
             if (!handle_.null() && !handle_.ended()) return;
+
             commandStay();
             targetTake(bestTarget(true, true), true);
-            start(stuckGeneric(actor_, 10, command_));
-            stuckStep_ = 2;
+            start(stuckGeneric(actor_, kStuckGenericWaiting, command_));
+            stuckStep_ = kStuckStepWaiting;
 
             break;
-        case 2:
+        case kStuckStepWaiting:
             // Aggressive within 6 m; with no target, lying still again
-            if (0.0f <= d && d < 6.0f)
-                play(11, 3);
-            else if (d < 0.0f)
-                play(8, 0);
+            if (0.0f <= distance && distance < kStuckAggressiveRange) {
+                playGeneric(kStuckGenericAggressive, kStuckStepAggressive);
+            } else if (distance < 0.0f) {
+                playGeneric(kStuckGenericLyingStill, kStuckStepLying);
+            }
 
             break;
-        case 3:
+        case kStuckStepAggressive:
             // Waiting again outside [0, 8] m
-            if (!(0.0f <= d && d <= 8.0f)) play(10, 2);
+            if (!(0.0f <= distance && distance <= kStuckWaitRange)) {
+                playGeneric(kStuckGenericWaiting, kStuckStepWaiting);
+            }
+
             break;
         default:
             break;
@@ -540,26 +720,28 @@ void BunnyController::teleportEnter() {
     actor_.perceptionForget();
     reappear_ = -1.0f;
     actor_.jammerDamageReset();
-    std::unique_ptr<Behaviour> made = actor_.behaviourTable().create(0x50);
-    auto* teleport = dynamic_cast<BehaviourJammerTeleport*>(made.get());
+
+    std::unique_ptr<Behaviour> fromTable = actor_.behaviourTable().create(kBehaviourJammerTeleport);
+    auto* teleport = dynamic_cast<BehaviourJammerTeleport*>(fromTable.get());
     if (!teleport) {
-        made = std::make_unique<BehaviourJammerTeleport>();
-        teleport = static_cast<BehaviourJammerTeleport*>(made.get());
+        fromTable = std::make_unique<BehaviourJammerTeleport>();
+        teleport = static_cast<BehaviourJammerTeleport*>(fromTable.get());
     }
 
     teleport->configure(reappearTarget_);  // vt+0x34
-    start(std::move(made));  // 0x10253DA0, into +0x58
+    start(std::move(fromTable));  // 0x10253DA0, into +0x58
 }
 
 void BunnyController::teleportUpdate() {
     // 0x100B5430: once the teleport's over, the target and the perception forgotten again, the
     // re-attack's clock started (+0x15C = 0), the handle let go, the hub (0x19), +0xE58 cleared
     if (handle_.null() || !handle_.ended()) return;
+
     target_ = nullptr;
     actor_.perceptionForget();
     reappear_ = 0.0f;
     handle_.release();
-    machine_.dispatch(0x19);
+    machine_.dispatch(kEventHub);
     actor_.grabCoolDownOverSet(false);
 }
 
@@ -571,19 +753,23 @@ void BunnyController::reattackUpdate(f32 dt) {
     // then the hub (0x19). The clock off and the target let go either way
 #pragma clang fp contract(off)
     if (reappear_ < 0.0f || !reappearTarget_) return;
+
     reappear_ = dt + reappear_;
-    if (!(actor_.jammerReattackIn() + actor_.jammerReattackTime() + actor_.jammerReappearIn() +
-              actor_.jammerReappearTime() <
-          reappear_))
-        return;
+
+    const f32 reappearAt = actor_.jammerReattackIn() + actor_.jammerReattackTime() + actor_.jammerReappearIn() +
+                           actor_.jammerReappearTime();
+    if (!(reappearAt < reappear_)) return;
+
     if (!target(true)) {
         if (living(reappearTarget_)) {
             actor_.forceTorchSet();
-            if (Puppet* p = actor_.puppet() ? actor_.puppet()->puppetOfKind(0) : nullptr)  // vt+0x94(0)
-                p->playSoundAt(0x3A, p->wetSoundList(), p->object, -1, -1, 0);
+            if (Puppet* voicePuppet = actor_.puppet() ? actor_.puppet()->puppetOfKind(0) : nullptr) {  // vt+0x94(0)
+                voicePuppet->playSoundAt(kReappearAttackVoiceItem, voicePuppet->wetSoundList(), voicePuppet->object, -1,
+                                         -1, 0);
+            }
         }
 
-        machine_.dispatch(0x19);
+        machine_.dispatch(kEventHub);
     }
 
     reappear_ = -1.0f;

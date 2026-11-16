@@ -13,6 +13,9 @@
 // ground timer, the steering, the action request), then its action kit applies and its after-apply
 // callback pushes the steering into its DYN, then its DYN applies and its after-apply callback turns
 // the body. docs/gameplay/zombies.md 2.3, 7.
+// Its member functions are in BunnyPuppet.cpp (the core: built with -ffp-contract=off), BunnyPuppetSpecials.cpp (the
+// special types) and BunnyPuppetActions.cpp (the generic actions and the anti-penetration).
+// Was: BunnyPuppet.h (same name; wave 4.2).
 namespace Rabbids {
 
 class GenericActionMap;
@@ -55,10 +58,10 @@ public:
     // vt+0x120 (0x100865C0): 13 is 0; a category with children keeps the current one when it's one
     // of its random children, takes the forced one (+0xACC) for 0 and 27, else draws one of its
     // random children with the gamecode's generator; else the category as it is
-    void categorySet(i32 c) override;
+    void categorySet(i32 requested) override;
 
     // +0xACC: the category a set of 0 or 27 takes (the rage's run, 0x10098430)
-    void forcedCategorySet(i32 c) { forcedCategory_ = c; }
+    void forcedCategorySet(i32 forced) { forcedCategory_ = forced; }
 
     // vt+0x144 (0x10086A70 -> 0x100872F0): the zombies' generic-action map (global map 0), filled
     // once from the kit (576 adds over 42 categories). (The hit-reaction map, +0x94C, waits for the
@@ -82,7 +85,7 @@ public:
     // other ids nothing
     void effectSignal(i32 id) override;
 
-    // vt+0x58 (0x10086280, BunnyPuppet.cpp): list 4000's ids, the SFX manager's templates
+    // vt+0x58 (0x10086280, BunnyPuppetSpecials.cpp): list 4000's ids, the SFX manager's templates
     // of that type (0x1028E7A0) spawned (0x102728D0, can be destroyed): 0x6A at the Head's matrix,
     // linked to it; 0x6B on the chin (+0x6CC); 0x70 on the chin turned π about its Z (the
     // spitter's mouth burst); 0x6C the jammer's ([I] not mirrored: the jammer's package)
@@ -99,7 +102,7 @@ public:
     Gear::Vec3 penetrationReach() const { return penetrationReach_; }
     Gear::Vec3 penetrationShift() const { return penetrationShift_; }
 
-    // --- The hat and the armored zombie's helmet (BunnyPuppet.cpp; docs/gameplay/
+    // --- The hat and the armored zombie's helmet (BunnyPuppetSpecials.cpp; docs/gameplay/
     // zombie_types.md 4) ---
     // 0x1008CA20(dir, pos, sound): the hat comes off once (+0xACA): the worn part of body part 0x40
     // (the armored body's helmet, an outfit's hat), when rendered, copied from the table
@@ -118,16 +121,16 @@ public:
     // the kick's reaction 0x80025 its action 105 (HIT_KICK_FRONT_HEAVY_CRS)
     void armoredMapSet();
 
-    // 0x10087170 (BunnyPuppet.cpp): the super zombie's generic map: the global map 3, made
+    // 0x10087170 (BunnyPuppetSpecials.cpp): the super zombie's generic map: the global map 3, made
     // once from map 0 with its rush in Rage, RageA and RageB; RageC cut out of the category tree
     // when the map is made (known-bugs.md #95)
     void superMapSet();
 
-    // 0x10086BF0 (BunnyPuppet.cpp): the radar jammer's generic map: the global map 2, made
+    // 0x10086BF0 (BunnyPuppetSpecials.cpp): the radar jammer's generic map: the global map 2, made
     // once from map 0 with her actions; every time, Rage's children cut out of the category tree
     void jammerMapSet();
 
-    // The stuck zombie's generic maps (BunnyPuppet.cpp): each made once from map 0 with its
+    // The stuck zombie's generic maps (BunnyPuppetSpecials.cpp): each made once from map 0 with its
     // lying actions in category 0. 0x10086AE0: type 1's, the global map 4 (under a counter, the
     // wake a "booh"); 0x10086F50: type 2's, map 6 (under a shutter); 0x10087060: type 3's, map 5
     // (under a counter, the wake a getting up)
@@ -140,7 +143,7 @@ public:
     // that list stopped (0x10274FF0 -> 0x1003A440)
     void gasLeakSet(bool on) {
         if (on)
-            playSound(0x69, gasLeak_, -1, -1, 0);
+            playSound(kGasLeakSoundItem, gasLeak_, -1, -1, 0);
         else
             soundListStop(gasLeak_);
     }
@@ -148,13 +151,15 @@ public:
     // 0x1008D8E0 / 0x1008DA10 (its loot's open and close, docs/gameplay/loot.md 4): the search's
     // sound, item 0x38 in water deeper than 0.1 (0x10273F90) else 0x34, played into +0xA70
     // (0x10274DE0) / that list stopped (0x10274FF0)
-    void lootSoundStart() { playSound(waterDepthOver(0.1f) ? 0x38 : 0x34, lootSounds_, -1, -1, 0); }
+    void lootSoundStart() {
+        playSound(waterDepthOver(kLootWaterDepth) ? kLootSoundItemInWater : kLootSoundItem, lootSounds_, -1, -1, 0);
+    }
     void lootSoundStop() { soundListStop(lootSounds_); }
 
     // 0x1008D770 / 0x1008D8B0 / 0x1008D9F0: proximity smell sound, item 6 of kit 0.
     bool smellSoundOn() const { return smellSoundOn_; }
     void smellSoundStart() {
-        playSoundAt(6, smellSounds_, object, -1, -1, 0);
+        playSoundAt(kSmellSoundItem, smellSounds_, object, -1, -1, 0);
         smellSoundOn_ = true;
     }
 
@@ -168,8 +173,15 @@ public:
     void ropeSet(OBJ* rope);
 
 private:
+    // The sound kit's items of kit rank 0 these inline functions play, and the loot search's water depth.
+    static constexpr i32 kGasLeakSoundItem = 0x69;      // 105: the explosive zombie's gas leak (0x10097D50)
+    static constexpr i32 kLootSoundItem = 0x34;         // the loot search's sound (0x1008D8E0)
+    static constexpr i32 kLootSoundItemInWater = 0x38;  // the same in water deeper than kLootWaterDepth
+    static constexpr f32 kLootWaterDepth = 0.1f;        // the depth the water's search sound starts at (0x10273F90)
+    static constexpr i32 kSmellSoundItem = 6;           // the proximity smell sound (0x1008D770)
+
     SoundInstanceList smellSounds_;  // +0xA84
-    bool smellSoundOn_ = false;         // +0xAAC
+    bool smellSoundOn_ = false;      // +0xAAC
 
     // The listener the puppet registers with the user manager (+0xA40, vtable 0x10323C28): its event
     // 0x2000 (the object pass's end), vt+0x40 = 0x101FFEF0, an empty return (a zombie's water ray
@@ -206,13 +218,13 @@ private:
         f32 radius;
     };
 
-    std::vector<PenetrationBone> penetrationBones_;     // +0xAD0: a body on its feet (7)
-    std::vector<PenetrationBone> penetrationBonesLow_;  // +0xAE0: category 7 or 4 (5)
-    Gear::Vec3 penetrationReach_;                       // +0xAF0: the reach smoothed toward the wanted one
-    Gear::Vec3 penetrationShift_;                       // +0xAFC: the hips' shift
-    physics::Ray* penetrationRay_ = nullptr;           // +0xB08
-    physics::QueryParams* penetrationParams_ = nullptr; // +0xB0C
-    physics::Result* penetrationResult_ = nullptr;     // +0xB10: the last frame's cast
+    std::vector<PenetrationBone> penetrationBones_;      // +0xAD0: a body on its feet (7)
+    std::vector<PenetrationBone> penetrationBonesLow_;   // +0xAE0: category 7 or 4 (5)
+    Gear::Vec3 penetrationReach_;                        // +0xAF0: the reach smoothed toward the wanted one
+    Gear::Vec3 penetrationShift_;                        // +0xAFC: the hips' shift
+    physics::Ray* penetrationRay_ = nullptr;             // +0xB08
+    physics::QueryParams* penetrationParams_ = nullptr;  // +0xB0C
+    physics::Result* penetrationResult_ = nullptr;       // +0xB10: the last frame's cast
 
     // vt+0x6C (0x1008DA80): the soft collision's push (its excluded bit 4 while the command's root
     // motion blend is positive) times the maximum speed; the obstacle avoidance's yaw (× (1 − the
@@ -232,17 +244,17 @@ private:
 
     OBJ* rope_ = nullptr;          // +0xA68
     MDF* ropeSkeleton_ = nullptr;  // +0xA6C
-    i32 forcedCategory_ = -1;  // +0xACC
+    i32 forcedCategory_ = -1;      // +0xACC
     SoundInstanceList lootSounds_{{0}, 0};  // +0xA70 (one slot, 0, as the constructor's)
-    SoundInstanceList gasLeak_{{0}, 0};  // +0xA98 (one slot, 0, as the constructor's)
-    bool hatEjected_ = false;  // +0xACA
+    SoundInstanceList gasLeak_{{0}, 0};     // +0xA98 (one slot, 0, as the constructor's)
+    bool hatEjected_ = false;               // +0xACA
     f32 m_HatEjection_ImpulsionFactor = 0;  // +0xA4C m_HatEjection_ImpulsionFactor
-    bool m_needToUsedPushedAnim = false;  // +0xA49 m_needToUsedPushedAnim
-    i32 pushedId_ = -1;                 // +0xA64 (the constructor's −1)
-    MDF* zde4_ = nullptr;   // +0xA60
-    MDF* ragdollMotion_ = nullptr;  // +0xB1C: the ragdoll's MOTION component (rank 1)
-    User user_;                // +0xA40
-    f32 shouldCrawlFactor_ = 0;  // +0xA50 m_ShouldCrawl_Factor
+    bool m_needToUsedPushedAnim = false;    // +0xA49 m_needToUsedPushedAnim
+    i32 pushedId_ = -1;                     // +0xA64 (the constructor's −1)
+    MDF* zde4_ = nullptr;                   // +0xA60
+    MDF* ragdollMotion_ = nullptr;          // +0xB1C: the ragdoll's MOTION component (rank 1)
+    User user_;                             // +0xA40
+    f32 shouldCrawlFactor_ = 0;             // +0xA50 m_ShouldCrawl_Factor
 
     // +0xAC8: room to stand ahead (no leg missing, 0x10266E60, and no zone of ID 14 at the position
     // m_ShouldCrawl_Factor ahead); +0xAC9: such a zone was found

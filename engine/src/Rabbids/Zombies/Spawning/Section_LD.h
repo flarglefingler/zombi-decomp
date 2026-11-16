@@ -21,6 +21,7 @@
 // (vt+0x10, +0x14) are the default's: nothing. The start runs once each time the object applies for the first
 // time after the world's (re)init, as every instance's does (ai::Modifier::apply).
 //
+// Was: section_ld.cpp, section_ld_methods.cpp, section_ld_path.cpp (wave 4.2); the header keeps its name.
 // The dataset id the paths are chosen by is the AI director's (rabbids::AIDirector::datasetId: m_Mission_Forced2
 // of the highest-priority MapOverwriter, whose init gives it to the director).
 // Its one method, `Test_Section_LD_PathChosen` (0x10246BE0 -> 0x102471B0, Section_LD.cpp): the trigger's

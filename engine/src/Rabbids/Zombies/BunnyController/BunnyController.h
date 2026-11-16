@@ -24,6 +24,8 @@
 // scripted phase, +0x148..+0x150 the idle's timers, +0x155 the roaming centre's reset, +0x156 the
 // roaming voice, +0x164 the phase's time, +0x16C the look-around's duration.
 // docs/gameplay/zombies.md 4.
+// Was: BunnyController.h (wave 4.2); the parts of the states are BunnyController.cpp (the core, the finishing blow, the
+// scream, the spit, the stuck zombie's state, the teleport) and BunnyControllerStates.cpp (the others).
 namespace Rabbids {
 
 class BunnyActor;
@@ -82,13 +84,13 @@ private:
     Entity* bestTarget(bool playersOnly, bool playersFirst) const;
 
     // 0x1000B810 on +0x5C: the target's object reference, released first
-    void targetSet(const Entity* e);
+    void targetSet(const Entity* entity);
 
-    // 0x100B2CA0: the target let go, then `e` taken unless `living` and its actor (vt+0xAC) is dead
-    void targetTake(Entity* e, bool living);
+    // 0x100B2CA0: the target let go, then `entity` taken unless `onlyIfAlive` and its actor (vt+0xAC) is dead
+    void targetTake(Entity* entity, bool onlyIfAlive);
 
     // The behaviour started resumable into the handle (0x10253DA0, 0x100942F0)
-    void start(std::unique_ptr<Behaviour> b);
+    void start(std::unique_ptr<Behaviour> behaviour);
 
     // 0x10097990 on the handle (the record kept), then the handle released (0x100942F0)
     void handleKill(bool clearResumable);
@@ -164,7 +166,7 @@ private:
     void reattackUpdate(f32 dt);
 
     // The engage state's spitter branch (0x100B38FC): true when it took the frame
-    bool engageSpit(Entity* target, f32 d, bool crawling, bool hitOk);
+    bool engageSpit(Entity* targetEntity, f32 distance, bool crawling, bool hitOk);
     void grabUpdate();          // 0x100B5380
     void grabExit();            // 0x100B68C0
 

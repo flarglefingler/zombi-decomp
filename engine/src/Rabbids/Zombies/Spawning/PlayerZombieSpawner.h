@@ -7,11 +7,13 @@
 #include "Gear/Types.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// PlayerZombieSpawner (header): PlayerZombieSpawner, ProhibitedPlayerZombie.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PlayerZombieSpawner.h              PlayerZombieSpawner
-//   prohibited_player_zombie.h         ProhibitedPlayerZombie
+// The two gamecode classes of the player's dead survivor coming back as a zombie
+// (docs/gameplay/flow/death.md 4):
+//   PlayerZombieSpawner      the kit object (PlayerZombieSpawner.obj, _kit_interne) that, on its first update,
+//                            makes the previous survivor's zombie in the map the survivor died in
+//   ProhibitedPlayerZombie   (hash 0xE77EFB0F) a zone where he doesn't come back (the 98 AI_NoRespawn objects)
+// Was: PlayerZombieSpawner.h, prohibited_player_zombie.h (wave 4.2); the .cpp: PlayerZombieSpawner.cpp,
+// prohibited_player_zombie.cpp.
 
 namespace Rabbids {
 

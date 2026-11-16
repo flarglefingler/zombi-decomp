@@ -4,11 +4,13 @@
 #include "Rabbids/Puppet/ActionMaps.h"
 #include "Rabbids/Library/Interfaces.h"
 
-// BunnyPuppetActions (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   bunny_puppet_generic_actions.cpp   (no class of its own)
-//   bunny_puppet_anti_penetration.cpp  (no class of its own)
+// BunnyPuppetActions (source): two parts of rabbids::BunnyPuppet (the class is in BunnyPuppet.h), in this order:
+//   the generic actions   the puppet's map of generic actions (vt+0x144, 0x10086A70 -> 0x100872F0): the kit's actions
+//                         behind each generic id, and the hit map (which action answers a hit on which bone)
+//   the anti-penetration  0x1008CD50, the first step of the after-physics callback 0x100867A0: a zombie's hips are
+//                         pushed out of a keyframed body its limbs lean into
+// Specified in docs/gameplay/zombies.md 7.4 (the generic actions) and 2.3 (the anti-penetration, deviation T309).
+// Was: bunny_puppet_generic_actions.cpp, bunny_puppet_anti_penetration.cpp (wave 4.2)
 
 namespace Rabbids {
 
@@ -16,12 +18,18 @@ namespace Rabbids {
 // which PlayGenericAction (vt+0x140, Puppet 0x10273790) reads. docs/gameplay/zombies.md 7.4.
 namespace {
 
-constexpr u32 kSpine = 0x530EC1CB, kHead = 0x07C159A2, kLeftLeg = 0x060DF401, kRightLeg = 0x863D09FC;
-constexpr u32 kLeftForeArm = 0x89B93A80, kRightForeArm = 0x7257A1AA;
+// The bone hashes of the hit map's keys (the skeleton's bone ids)
+constexpr u32 kSpine = 0x530EC1CB;
+constexpr u32 kHead = 0x07C159A2;
+constexpr u32 kLeftLeg = 0x060DF401;
+constexpr u32 kRightLeg = 0x863D09FC;
+constexpr u32 kLeftForeArm = 0x89B93A80;
+constexpr u32 kRightForeArm = 0x7257A1AA;
 
 // 0x100872F0's hit map entries in order (its 90 calls of 0x10086020, among the adds below):
 // {severity, from behind, bone, dead, fall} -> the generic action. [V: transcribed from the calls'
 // stack stores]
+// Columns: {level, back, bone, dead, fall, generic}
 constexpr struct {
     i32 level, back;
     u32 bone;
@@ -79,6 +87,7 @@ constexpr struct {
 // 0x100872F0's adds in order: {replace, generic id, kit action, category, reuse}. replace: 0x100D1650
 // (the entry emptied first, its reuse flag set), else 0x100D13F0 (added to the entry, made with the
 // reuse flag when new). [V: the 576 calls of 0x100872F0, transcribed]
+// Columns: {replace, generic, action, category, reuse}
 constexpr struct {
     bool replace;
     u32 generic;
@@ -288,15 +297,15 @@ GenericActionMap* BunnyPuppet::genericActionsGet(MDF* kit) {
     // action, 0x100D12F0) and the hit map's 90 keys
     GenericActionMap& map = GenericActionMap::get(0);
     if (map.empty()) {
-        for (const auto& e : kGenericActions) {
-            if (e.replace)
-                map.replace(kit, e.generic, e.action, e.category, e.reuse);
+        for (const auto& entry : kGenericActions) {
+            if (entry.replace)
+                map.replace(kit, entry.generic, entry.action, entry.category, entry.reuse);
             else
-                map.add(kit, e.generic, e.action, e.category, e.reuse);
+                map.add(kit, entry.generic, entry.action, entry.category, entry.reuse);
         }
 
         HitActionMap& hits = HitActionMap::get();
-        for (const auto& h : kHitActions) hits.set({h.level, h.back, h.bone, h.dead, h.fall}, h.generic);
+        for (const auto& hit : kHitActions) hits.set({hit.level, hit.back, hit.bone, hit.dead, hit.fall}, hit.generic);
     }
 
     return &map;
@@ -306,15 +315,29 @@ GenericActionMap* BunnyPuppet::genericActionsGet(MDF* kit) {
 // 0x100867A0): a zombie's hips pushed out of a keyframed body its limbs lean into.
 // docs/gameplay/zombies.md 2.3, docs/deviations.md T309.
 namespace {
+
+// The bones that push (the skeleton's bone ids; the arm and leg ones are the hit map's above)
 constexpr u32 kNeck = 0x8023796D;
-constexpr u32 kHips = 0xDED10611;
-constexpr f32 kEpsilon = 0.01f;       // DAT_103199f4: a push direction's smallest component
-constexpr f32 kScoreMin = 1e-4f;      // DAT_1031afd0
-constexpr f32 kReachHeightMin = 0.2f; // DAT_1031afdc
-constexpr f32 kReachRate = 6.0f;      // DAT_1031ee4c
-constexpr f32 kShiftRateMin = 3.0f;   // DAT_1031ee40
-constexpr f32 kShiftRateStill = 0.5f; // DAT_10319a04
-constexpr f32 kShiftMin = 0.001f;     // DAT_10320588
+constexpr u32 kLeftHand = 0xB675F36C;
+constexpr u32 kRightHand = 0x75F94D30;
+constexpr u32 kHips = 0xDED10611;  // the bone the shift moves
+
+// How far from its bone a push reaches: the neck, the hands and forearms, the legs (m)
+constexpr f32 kNeckRadius = 0.4f;
+constexpr f32 kArmRadius = 0.2f;
+constexpr f32 kLegRadius = 0.3f;
+
+// The physics query of the ray: the world's query mask (the one of ZombieNavigation's rays)
+constexpr u32 kRayQueryMask = 0x1002;
+
+constexpr f32 kEpsilon = 0.01f;        // DAT_103199f4: a push direction's smallest component
+constexpr f32 kScoreMin = 1e-4f;       // DAT_1031afd0
+constexpr f32 kReachHeightMin = 0.2f;  // DAT_1031afdc
+constexpr f32 kReachRate = 6.0f;       // DAT_1031ee4c
+constexpr f32 kShiftRateMin = 3.0f;    // DAT_1031ee40
+constexpr f32 kShiftRateStill = 0.5f;  // DAT_10319a04
+constexpr f32 kShiftMin = 0.001f;      // DAT_10320588
+
 }  // namespace
 
 void BunnyPuppet::antiPenetrationInit() {
@@ -323,10 +346,14 @@ void BunnyPuppet::antiPenetrationInit() {
     // four 0.2 m bones); the correction cleared; the pending cast and the ray's and the params' state
     // let go (the ray and the params are the constructor's, 0x10085A50: made here, as the obstacle
     // avoidance's)
-    penetrationBones_ = {{kNeck, 0.4f},      {0xB675F36C, 0.2f}, {0x75F94D30, 0.2f}, {0x89B93A80, 0.2f},
-                         {0x7257A1AA, 0.2f}, {0x060DF401, 0.3f}, {0x863D09FC, 0.3f}};
-    penetrationBonesLow_ = {
-        {kNeck, 0.4f}, {0xB675F36C, 0.2f}, {0x75F94D30, 0.2f}, {0x89B93A80, 0.2f}, {0x7257A1AA, 0.2f}};
+    penetrationBones_ = {{kNeck, kNeckRadius},       {kLeftHand, kArmRadius},     {kRightHand, kArmRadius},
+                         {kLeftForeArm, kArmRadius}, {kRightForeArm, kArmRadius}, {kLeftLeg, kLegRadius},
+                         {kRightLeg, kLegRadius}};
+    penetrationBonesLow_ = {{kNeck, kNeckRadius},
+                            {kLeftHand, kArmRadius},
+                            {kRightHand, kArmRadius},
+                            {kLeftForeArm, kArmRadius},
+                            {kRightForeArm, kArmRadius}};
     penetrationShift_ = {};
     physics::Interface& physics = *g_physics_Interface;
     if (penetrationResult_) {
@@ -367,35 +394,41 @@ void BunnyPuppet::antiPenetration(f32 dt) {
     }
 
     // The direction the animation's magic box ends in (+0x124): any component past 0.01
-    const Gear::Vec3 dir = actions_.mbFinal();
-    const bool hasDir = kEpsilon < std::fabs(dir.x) || kEpsilon < std::fabs(dir.y) || kEpsilon < std::fabs(dir.z);
+    const Gear::Vec3 direction = actions_.mbFinal();
+    const bool hasDirection =
+        kEpsilon < std::fabs(direction.x) || kEpsilon < std::fabs(direction.y) || kEpsilon < std::fabs(direction.z);
 
     // The bone whose horizontal offset, taken out to its radius, lies most along the direction (or,
     // without one, is the longest): that offset (x, y; z 0) and the bone's height above the object
     f32 best = 0.0f;
-    f32 wantedX = 0.0f, wantedY = 0.0f, wantedZ = 0.0f;  // (the original's stack, unread unless a bone scored)
+
+    // (the original's stack, unread unless a bone scored)
+    f32 wantedX = 0.0f;
+    f32 wantedY = 0.0f;
+    f32 wantedZ = 0.0f;
     Gear::Mat4 matrix;
 
     object->matrixGetM44(&matrix);  // vt+0x3C
     if (measure) {
         const std::vector<PenetrationBone>& bones = low ? penetrationBonesLow_ : penetrationBones_;
-        for (const PenetrationBone& b : bones) {
-            Gear::Vec3 p{};
-            ai.SKL_GlobalTranslationGet(skeleton(), i64(i32(b.bone)), &p);
-            f32 x = p.x - matrix.m[12];
-            f32 y = p.y - matrix.m[13];
-            const f32 height = p.z - matrix.m[14];
+        for (const PenetrationBone& bone : bones) {
+            Gear::Vec3 position{};
+            ai.SKL_GlobalTranslationGet(skeleton(), i64(i32(bone.bone)), &position);
+            f32 x = position.x - matrix.m[12];
+            f32 y = position.y - matrix.m[13];
+            const f32 height = position.z - matrix.m[14];
             f32 length = std::sqrt(y * y + x * x);
-            f32 scale = (b.radius + length) / length;
+            f32 scale = (bone.radius + length) / length;
 
             x = x * scale;
             y = y * scale;
             const f32 z = scale * 0.0f;
             f32 score;
-            if (!hasDir)
+            if (!hasDirection)
                 score = y * y + x * x + z * z;
             else
-                score = y * dir.y + x * dir.x + dir.z * z;
+                score = y * direction.y + x * direction.x + direction.z * z;
+
             if (best < score) {
                 wantedX = x;
                 wantedY = y;
@@ -438,26 +471,26 @@ void BunnyPuppet::antiPenetration(f32 dt) {
         const f32 dx = wantedX - reach.x;
         const f32 dy = wantedY - reach.y;
         const f32 dz = wantedZ - reach.z;
-        f32 inverse = dy * dy + dx * dx + dz * dz;
+        f32 inverseLength = dy * dy + dx * dx + dz * dz;  // (the squared length until the next line)
 
-        if (inverse != 0.0f) inverse = 1.0f / std::sqrt(inverse);
-        f32 t = dt * kReachRate * inverse;
+        if (inverseLength != 0.0f) inverseLength = 1.0f / std::sqrt(inverseLength);
+        f32 t = dt * kReachRate * inverseLength;
         if (1.0f - t < 0.0f) t = 1.0f;
-        f32 u = t;
-        if (t < 0.0f) u = 0.0f;
-        if (1.0f - t < 0.0f) u = 1.0f;
-        penetrationReach_.y = u * dy + reach.y;
-        penetrationReach_.x = u * dx + reach.x;
-        penetrationReach_.z = u * dz + reach.z;
+        f32 clamped = t;
+        if (t < 0.0f) clamped = 0.0f;
+        if (1.0f - t < 0.0f) clamped = 1.0f;
+        penetrationReach_.y = clamped * dy + reach.y;
+        penetrationReach_.x = clamped * dx + reach.x;
+        penetrationReach_.z = clamped * dz + reach.z;
 
         // The ray from the object's position, at the reach's height, along the reach (z 0)
         const Gear::Vec3 origin{matrix.m[12], matrix.m[13], penetrationReach_.z};
         const Gear::Vec3 delta{penetrationReach_.x, penetrationReach_.y, 0.0f};
         penetrationRay_->set(&origin, &delta);  // vt+8
-        penetrationParams_->queryMaskSet(0x1002, 0);
+        penetrationParams_->queryMaskSet(kRayQueryMask, 0);
         penetrationParams_->ignoreObject(object);  // vt+0xC
         physics::World* world = physics.worldGet(0);
-        penetrationRay_->commit();    // vt+0x10
+        penetrationRay_->commit();     // vt+0x10
         penetrationParams_->commit();  // vt+8
         if (penetrationResult_) physics.resultRelease(penetrationResult_);
         penetrationResult_ = physics.castRayWorld(1, world, penetrationRay_, 3, penetrationParams_);
@@ -467,24 +500,24 @@ void BunnyPuppet::antiPenetration(f32 dt) {
     // twice the maximum speed
     if (target.x != shift.x || target.y != shift.y || target.z != shift.z) {
         f32 rate = kShiftRateStill;
-        if (hasDir) {
-            const f32 m = maxSpeed();  // vt+0xA4
+        if (hasDirection) {
+            const f32 speed = maxSpeed();  // vt+0xA4
             rate = kShiftRateMin;
-            if (kShiftRateMin - m * 2.0f < 0.0f) rate = m * 2.0f;
+            if (kShiftRateMin - speed * 2.0f < 0.0f) rate = speed * 2.0f;
         }
 
         const f32 dx = target.x - shift.x;
         const f32 dy = target.y - shift.y;
         const f32 dz = target.z - shift.z;
-        f32 inverse = dy * dy + dx * dx + dz * dz;
+        f32 inverseLength = dy * dy + dx * dx + dz * dz;  // (the squared length until the next line)
 
-        if (inverse != 0.0f) inverse = 1.0f / std::sqrt(inverse);
-        f32 t = rate * dt * inverse;
+        if (inverseLength != 0.0f) inverseLength = 1.0f / std::sqrt(inverseLength);
+        f32 t = rate * dt * inverseLength;
         if (1.0f - t < 0.0f) t = 1.0f;
-        f32 u = t;
-        if (t < 0.0f) u = 0.0f;
-        if (1.0f - t < 0.0f) u = 1.0f;
-        penetrationShift_ = {u * dx + shift.x, u * dy + shift.y, u * dz + shift.z};
+        f32 clamped = t;
+        if (t < 0.0f) clamped = 0.0f;
+        if (1.0f - t < 0.0f) clamped = 1.0f;
+        penetrationShift_ = {clamped * dx + shift.x, clamped * dy + shift.y, clamped * dz + shift.z};
     }
 
     // The hips moved by it

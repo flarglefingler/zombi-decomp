@@ -8,12 +8,13 @@
 #include "Rabbids/Zombies/Horde/EnemyInWave.h"
 #include "Rabbids/Triggers/trigger.h"
 
-// AI_Horde (header): AI_Horde, Wave, AIDirector.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ai_horde.h                         AI_Horde
-//   wave.h                             Wave
-//   ai_director.h                      AIDirector
+// AI_Horde (header): a level's horde of zombies, its waves and the AI director.
+//   Wave      one wave of a horde (0x168 bytes, the horde's m_Horde_ListWave): not registered, a struct of the horde
+//   AI_Horde  rabbids::AI_Horde (hash 0xE28B93D9, registration 0x10173320, constructor 0x101703D0): the horde itself
+//   AIDirector  rabbids::AIDirector (hash 0x2E48852C, registration 0x102A0AA0): the Wii U build's horde director,
+//             registered on its own (its two script methods have their own table)
+// Specified in docs/gameplay/zombies.md 3.4 (the horde and its waves) and docs/formats/census.md 2.1 (the director).
+// Was: ai_horde.h, wave.h, ai_director.h (wave 4.2)
 
 namespace Rabbids {
 
@@ -24,7 +25,7 @@ namespace Rabbids {
 // still stand. docs/gameplay/zombies.md 3.4.
 class Wave {
 public:
-    explicit Wave(const reflx::View& v);
+    explicit Wave(const reflx::View& values);
 
     // [I] The triggers bound when the horde initialises (ai::Trigger::bind; the original binds
     // them at the load)
@@ -35,7 +36,7 @@ public:
     // the horde's object taken (+0x13C, +0x14C), m_Wave_CanBeRun; each enemy reset by the filter
     // (m_Wave_Filter_ValueEnum: 0 its own reset, 1 with the wave's spawn point indices, 2 with the
     // scripted search: section 3.2) and its count added to the total, its counters cleared
-    void reset(const std::vector<u32>& points, OBJ* hordeObject, bool canBeRun);
+    void reset(const std::vector<u32>& points, OBJ* hordeObject, bool mayRun);
 
     // 0x10171B60: while it may run, each enemy's update (0x10171A10)
     void spawnUpdate(f32 dt);
@@ -55,14 +56,16 @@ public:
     std::vector<EnemyInWave> enemies; // +0x128 m_Wave_ListEnemyInWave
 
     // Tools: the horde's log
-    bool startedLogged = false, finishedLogged = false;
+    bool startedLogged = false;
+    bool finishedLogged = false;
 
 private:
     i32 m_Wave_Filter_ValueEnum = 0;                  // +0x88 m_Wave_Filter_ValueEnum
     std::vector<u32> m_Wave_Filter_ListSpawnPointIndex;        // +0x8C m_Wave_Filter_ListSpawnPointIndex
     u32 m_Wave_ThresholdBeforeNextWave = 0;               // +0x9C m_Wave_ThresholdBeforeNextWave
-    f32 m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin = 0,
-        radiusMax_ = 0;  // +0xA0 / +0xA4 m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin / Max
+    // +0xA0 / +0xA4 m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin / Max
+    f32 m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin = 0;
+    f32 radiusMax_ = 0;
 };
 
 // rabbids::AI_Horde (hash 0xE28B93D9, size 0x60, registration 0x10173320, constructor 0x101703D0,

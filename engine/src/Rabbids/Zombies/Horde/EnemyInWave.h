@@ -10,7 +10,11 @@
 // wave spawns: m_EnemyInWave_Spawn_CountAtStart of the spawner m_EnemyInWave_Spawn_ObjectToSpawn,
 // one every m_EnemyInWave_Spawn_DelayBetweenEachSpawn after m_EnemyInWave_Spawn_WaitBeforeSpawn,
 // each at a spawn point (the horde's own object or one of its m_Horde_ListObjectSpawn), and more by
-// its micro waves once few are left. It keeps what it spawned while they live.
+// its micro waves once few are left. It keeps what it spawned while they live. Two classes: MicroWave
+// (0x2C bytes) and EnemyInWave (0x98 bytes), both plain reflected structs without a registered class of
+// their own. The .cpp holds the wave's reset, update and prune, the scripted spawn search (filter 2) and
+// the spawn itself.
+// Was: enemy_in_wave.cpp, enemy_in_wave_filter.cpp, enemy_in_wave_spawn.cpp (wave 4.2); the header keeps its name.
 // docs/gameplay/zombies.md 3.4.
 namespace Rabbids {
 
@@ -19,7 +23,7 @@ namespace Rabbids {
 // m_MicroWave_SpawnCount more. (No horde of the data has one.) [I] The fields' widths: no data
 // to read them from (u32, f32, u32, f32, bool, as the code uses them)
 struct MicroWave {
-    explicit MicroWave(const reflx::View& v);
+    explicit MicroWave(const reflx::View& values);
     u32 threshold = 0;   // +0x04 m_MicroWave_Treshold
     f32 waitTime = 0;    // +0x08 m_MicroWave_WaitTime
     u32 spawnCount = 0;  // +0x0C m_MicroWave_SpawnCount
@@ -30,7 +34,7 @@ struct MicroWave {
 
 class EnemyInWave {
 public:
-    explicit EnemyInWave(const reflx::View& v);
+    explicit EnemyInWave(const reflx::View& values);
 
     // 0x101710C0 (thiscall, with the wave's spawn objects, its horde point and the debug flag):
     // the filter type (+0) 0, the objects and the horde point taken, the total (+0x6C) the count
@@ -86,13 +90,13 @@ private:
     // with custom bit 0x20000000 passed over for the first without it
     OBJ* pick();
 
-    // 0x10171C00: `count` spawns of `model` at `point` (moved by up to `radius` on a random
+    // 0x10171C00: `count` spawns of `model` at `spawnPoint` (moved by up to `radius` on a random
     // bearing, then down to the ground under it); false without a model or a point
-    bool spawn(OBJ* model, OBJ* point, f32 radius, i32 count);
+    bool spawn(OBJ* model, OBJ* spawnPoint, f32 radius, i32 count);
 
     // The point list's element (its object loaded), null past the end; with filter 2 the engine's
     // object list 0's (scriptedPoints_)
-    OBJ* point(size_t i) const;
+    OBJ* point(size_t index) const;
     size_t pointCount() const;
 
     // 0x10172780 (EnemyInWave.cpp): filter 2's indices rebuilt from the list-0 points that lie
