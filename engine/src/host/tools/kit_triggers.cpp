@@ -55,7 +55,7 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
 
                 stocks++;
                 u32 classHash = 0, methodHash = 0;
-                trigger->zd_Describe(classHash, methodHash);
+                trigger->describe(classHash, methodHash);
                 Row& row = rows[{classHash, methodHash}];
                 row.stocks++;
                 row.slots[slot]++;

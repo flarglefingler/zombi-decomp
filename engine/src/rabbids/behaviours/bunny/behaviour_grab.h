@@ -46,7 +46,7 @@ private:
     // 0x100A3440: the bite, once (+0x18)
     void bite(Actor& player);
 
-    zd_OBJRef* target_ = nullptr;  // +8
+    OBJRef* target_ = nullptr;  // +8
     zd_BehaviourHandle paired_;    // +0x10: the zombie's paired action of the phase
     i32 phase_ = 1;                // +0x14
     bool bitten_ = false;          // +0x18

@@ -31,8 +31,8 @@ void AppInventory::lootStart(AI_InteractiveObjectCallback* container) {
         return;
     }
 
-    loot_trace::line("inventory looting STARTS: container %08X (serial %u) app on %d",
-                     container->object->zd_SaveKeyGet(), container->object->zd_DebugSerialGet(), on_ ? 1 : 0);
+    loot_trace::line("inventory looting STARTS: container %08X (serial %u) app on %d", container->object->saveKeyGet(),
+                     container->object->debugSerialGet(), on_ ? 1 : 0);
     lootRight_ = true;       // +0x9C5
     lootSelection_ = 0;      // +0x868
     lootColumnLast_ = 6;     // +0x864
@@ -74,7 +74,7 @@ void AppInventory::lootEndAs(bool appOn) {
 }
 
 AI_InteractiveObjectCallback* AppInventory::lootContainer() const {
-    zd_OBJ* o = lootRef_ ? g_AIFunctionTable->SCR_ObjRefResolve(lootRef_) : nullptr;
+    OBJ* o = lootRef_ ? g_AIFunctionTable->SCR_ObjRefResolve(lootRef_) : nullptr;
     return o ? instanceOf<AI_InteractiveObjectCallback>(o) : nullptr;  // 0x10093150
 }
 

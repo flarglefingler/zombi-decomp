@@ -45,7 +45,7 @@ void SCR_AddFilter(i64 filter, i64 a, i64 b, i64 c, i64 d) {
     wor::queryFilters().add(u32(filter), u32(a), u32(b), u32(c), u32(d));
 }
 
-zd_OBJ* SCR_ObjRefResolve(zd_OBJRef* ref) { return obj::GameObject::resolve(ref); }
+OBJ* SCR_ObjRefResolve(OBJRef* ref) { return obj::GameObject::resolve(ref); }
 
 void mainActorsClear() { g_mainActors = {}; }
 

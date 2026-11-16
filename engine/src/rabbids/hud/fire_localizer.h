@@ -22,10 +22,10 @@ public:
     explicit FireLocalizer(const reflx::View& values);
 
     // vt+0x3C (0x1024F4C0): its +0x30
-    FIRe::Localizer* zd_FireLocalizerGet() override { return this; }
+    FIRe::Localizer* fireLocalizerGet() override { return this; }
 
     // +0x30's vt+4 (0x1024F640)
-    const char* zd_Localize(const char* reference) override;
+    const char* localize(const char* reference) override;
 
 private:
     std::string text_;  // [I] the returned text's storage, until the next call (the original's is the TXT's)

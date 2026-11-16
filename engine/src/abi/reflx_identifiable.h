@@ -30,9 +30,9 @@ struct zd_RecordDescriptor {
 // then asks this engine interface to serialize them (DLL 0x101B7820).
 class IdentifiableServicesInterface {
 public:
-    virtual Node zd_Construct(u32 classHash) const = 0;
-    virtual std::vector<u8> zd_Write(const Node& value, u32 classHash, u32 kind, u8 mask) const = 0;
-    virtual void zd_Read(const std::vector<u8>& stream, Node& value, u8 mask) const = 0;
+    virtual Node construct(u32 classHash) const = 0;
+    virtual std::vector<u8> write(const Node& value, u32 classHash, u32 kind, u8 mask) const = 0;
+    virtual void read(const std::vector<u8>& stream, Node& value, u8 mask) const = 0;
 
 protected:
     ~IdentifiableServicesInterface() = default;

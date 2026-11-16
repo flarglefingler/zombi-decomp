@@ -111,11 +111,11 @@ public:
 
     // 0x10257CA0: an emitter's stimuli of that type habituated (for `duration`, then fading at
     // `rate` a second)
-    void ignoreAdd(zd_OBJRef* emitter, u32 type, f32 rate, f32 duration);
+    void ignoreAdd(OBJRef* emitter, u32 type, f32 rate, f32 duration);
 
     // 0x10295BF0: a stimulus of that emitter and type ignored this time (a random draw under the
     // entry's probability)
-    bool ignored(zd_OBJRef* emitter, u32 type) const;
+    bool ignored(OBJRef* emitter, u32 type) const;
 
     // 0x10258A50: the perceived type and the stimulus' entity (+0x414)
     void stimulusEntitySet(const Entity* e, u32 type);
@@ -162,7 +162,7 @@ protected:
     i32 detectorType_ = 0;          // +0x378 m_DetectorType
     f32 detectionDistance_ = 0;     // +0x37C m_detectionDistance
     f32 detectionHeight_ = 0;       // +0x380 m_detectionHeight
-    zd_MTH_tt_Curve* distanceByDotCurve_ = nullptr;  // +0x384 m_DistancebyDotProductCurve
+    MathCurve* distanceByDotCurve_ = nullptr;  // +0x384 m_DistancebyDotProductCurve
     f32 sightAngle_ = 0;            // +0x38C m_SightAngle
     f32 targetLifeTime_ = 0;        // +0x390 m_targetLifeTime
     f32 flashLightRadius_ = 0;      // +0x398 m_detectFlashLight_Radius
@@ -183,8 +183,8 @@ protected:
     u32 savedCapacity_ = 0;         // +0x3D8
     f32 savedLifeTime_ = 0;         // +0x3DC
     Slot slots_[4];                 // +0x3E0
-    zd_OBJRef* attacker_ = nullptr;        // +0x410
-    zd_OBJRef* stimulusEntity_ = nullptr;  // +0x414
+    OBJRef* attacker_ = nullptr;        // +0x410
+    OBJRef* stimulusEntity_ = nullptr;  // +0x414
     core::Vec3 stimulusPos_;        // +0x41C
     core::Vec3 roamPoint_;          // +0x428
     u32 perceived_ = 0;             // +0x434
@@ -192,7 +192,7 @@ protected:
 
     // +0x43C: the habituation list {emitter, type, timer, duration, probability, rate}
     struct Ignore {
-        zd_OBJRef* emitter = nullptr;
+        OBJRef* emitter = nullptr;
         u32 type = 0;
         f32 timer = 0, duration = 0, probability = 1, rate = 0;
     };

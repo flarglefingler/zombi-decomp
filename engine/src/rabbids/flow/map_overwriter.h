@@ -23,7 +23,7 @@ public:
 
     // vt+0x10 (0x10244090): +0x4F0 = the session's set-up is on and m_priority is at least the
     // session's priority, which it raises to m_priority
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x10243D30): when +0x4F0 still holds (the priority checked again), the map's set-up:
     // GF+0xA8 the map id and the rebirth rule (0x102439D0), or with m_activateRTS the level manager's
@@ -35,13 +35,13 @@ public:
     // lists pick their pair of limits by it).
     // [I] Not mirrored: the async download manager's (0x102EDAB0), the RTS branch (m_activateRTS), the
     // sound propagation and the GMat debug (slib::ai vt+0x12C, +0x4C)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x10243BC0): the first apply's: when +0x4F0 (the priority checked again), the enemy
     // manager's struct (m_EnemyManager_IsUsed), the achievements, GF+0x88 = m_GameModeType when it
     // was 4, the multiplayer bit (GF+0x84 & 0x40) brought to m_activateRTS with WOR_Reinit. [I] Of
     // those only the flow's two are mirrored
-    void zd_Start() override;
+    void start() override;
 
     i32 mapId() const { return mapId_; }
 
@@ -80,7 +80,7 @@ public:
 
     // vt+0x14 (0x10243FB0): with the session's set-up on (GF+0x84 bit 2) and the level manager, its
     // player spawn (0x10286AB0(0, m_PlayerStart))
-    void zd_Init() override;
+    void init() override;
 
 private:
     u32 playerStart_ = 0;  // +0x24

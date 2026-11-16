@@ -14,8 +14,8 @@ i32 zd_BehaviourFall::update(f32, bool abort) {
     // 0x100917D0: flatten whichever actor axis has the larger horizontal projection.
     // This rights a tumbling pose without commanding horizontal movement.
     if (Puppet* p = puppet()) p->categorySet(1);
-    const core::Vec3 sight = owner_->object->zd_SightGet();
-    const core::Vec3 up = owner_->object->zd_BankingGet();
+    const core::Vec3 sight = owner_->object->sightGet();
+    const core::Vec3 up = owner_->object->bankingGet();
     core::Vec3 horizontal{sight.x, sight.y, 0};
 
     if (sight.x * sight.x + sight.y * sight.y < up.x * up.x + up.y * up.y) {

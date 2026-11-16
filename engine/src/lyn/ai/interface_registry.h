@@ -13,7 +13,7 @@ namespace ai {
 class InterfaceRegistry final : public zd_InterfaceRegistry {
 public:
     void add(const std::string& name, void* iface) { interfaces_[name] = iface; }
-    void* zd_InterfaceGet(const char* name) override;
+    void* interfaceGet(const char* name) override;
 
 private:
     std::unordered_map<std::string, void*> interfaces_;

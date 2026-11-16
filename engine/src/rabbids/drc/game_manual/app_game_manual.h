@@ -51,10 +51,10 @@ public:
 
     // vt+0x10 (0x10235E00): the six touch zones' indices none (0x80, not freed), the base's reset,
     // not ready (+0x134)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (0x102351A0, app_game_manual_update.cpp)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x64 (0x10235030): the key guide
     void iconsUpdate() override;

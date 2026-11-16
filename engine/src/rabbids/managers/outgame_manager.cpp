@@ -30,7 +30,7 @@ OutgameManager::~OutgameManager() {
     if (g_instance == this) g_instance = nullptr;
 }
 
-void OutgameManager::zd_Reset() {
+void OutgameManager::reset() {
     // 0x102EEAC0: stop the current EVE, reinitialise the sound helper and
     // request the first fixed camera on the next update.
     sounds_.init(object);
@@ -40,16 +40,16 @@ void OutgameManager::zd_Reset() {
     transitionPending_ = false;
     fixedPending_ = true;
     fixedIndex_ = 0;
-    if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x76)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
+    if (MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x76)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
 }
 
-void OutgameManager::zd_Init() {
+void OutgameManager::init() {
     // 0x102EEC20: m_Fonts reference -> first visual -> its material ->
     // STR_MaterialSet. The engine reads that material's shipped FOD pages.
     if (!fonts_ || !g_ai_EngineInterface || !g_AIFunctionTable) return;
-    zd_OBJ* fonts = g_ai_EngineInterface->zd_LevelObjectGet(fonts_);
-    zd_MDF* visual = fonts ? g_AIFunctionTable->OBJ_MDFGet(fonts, 3, 0) : nullptr;
-    if (zd_MAT* material = visual ? g_AIFunctionTable->VIS_MaterialGet(visual) : nullptr)
+    OBJ* fonts = g_ai_EngineInterface->levelObjectGet(fonts_);
+    MDF* visual = fonts ? g_AIFunctionTable->OBJ_MDFGet(fonts, 3, 0) : nullptr;
+    if (MAT* material = visual ? g_AIFunctionTable->VIS_MaterialGet(visual) : nullptr)
         g_AIFunctionTable->STR_MaterialSet(material);
 }
 
@@ -62,7 +62,7 @@ void OutgameManager::eventStop() {
     }
 
     if (currentObject_) {
-        currentObject_->zd_ControlApplySet(false);
+        currentObject_->controlApplySet(false);
         currentObject_ = nullptr;
     }
 
@@ -75,10 +75,10 @@ void OutgameManager::eventStart(u32 key) {
 
     // The reflected object reference points into the loaded menu cine world.
     // LevelObjectGet takes it in if that scene object has not been taken yet.
-    zd_OBJ* target = g_ai_EngineInterface->zd_LevelObjectGet(key);
+    OBJ* target = g_ai_EngineInterface->levelObjectGet(key);
     if (!target) return;
     currentObject_ = target;
-    currentObject_->zd_ControlApplySet(true);
+    currentObject_->controlApplySet(true);
     currentEvent_ = g_AIFunctionTable->OBJ_MDFGet(target, kEvents, 0);
     if (currentEvent_) g_AIFunctionTable->EVE_PlayAll(currentEvent_);
 }
@@ -101,7 +101,7 @@ bool OutgameManager::transition(i32 which) {
     return transitionPending_;
 }
 
-void OutgameManager::zd_Update(f32) {
+void OutgameManager::update(f32) {
     // 0x102EEB80: while the transition's first track runs, keep it. After
     // it ends, stop/reinit and launch the destination's fixed camera EVE.
     if (transitionPending_) {

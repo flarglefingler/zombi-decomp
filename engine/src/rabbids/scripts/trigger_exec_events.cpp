@@ -32,7 +32,7 @@ void cameraBitNote(const rabbids::zd_GameFlow& flow) {
 // (registrations 0x10025130..0x100254A0).
 rabbids::ActivatorEvent* eventParam(const reflx::zd_MethodParams* params) {
     const reflx::View* view = rabbids::methodParams(params);
-    zd_OBJ* object = view ? rabbids::paramObject(*view, "m_ActivatorEvent") : nullptr;
+    OBJ* object = view ? rabbids::paramObject(*view, "m_ActivatorEvent") : nullptr;
     return object ? rabbids::instanceOf<rabbids::ActivatorEvent>(object) : nullptr;
 }
 }  // namespace
@@ -111,7 +111,7 @@ i32 displayIntroCinematicText(ai::Model*, const reflx::zd_MethodParams*) {
     // (HUD_VIDEO), with this exact event and no arguments. The movie's own
     // ActionScript controls its text and timing.
     return rabbids::g_FIRe_FIRe_Interface &&
-           rabbids::g_FIRe_FIRe_Interface->zd_EventCall(9, "displayIntroTextEvent", 0, nullptr);
+           rabbids::g_FIRe_FIRe_Interface->eventCall(9, "displayIntroTextEvent", 0, nullptr);
 }
 
 i32 setGameInPause(ai::Model*, const reflx::zd_MethodParams* params) {
@@ -156,7 +156,7 @@ i32 renderParamActivate(ai::Model*, const reflx::zd_MethodParams* params) {
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
     const i64 id = view->i32Field("m_RdpId").value_or(-1);
-    if (zd_MDF* modifier = rabbids::g_AIFunctionTable->WOR_MDFGetByID(0x28, id))
+    if (MDF* modifier = rabbids::g_AIFunctionTable->WOR_MDFGetByID(0x28, id))
         rabbids::g_AIFunctionTable->MDF_ControlApplySet(modifier, view->boolField("m_Active").value_or(false) ? 1 : 0);
 
     return 0;
@@ -190,7 +190,7 @@ i32 startCinematicCamera(ai::Model*, const reflx::zd_MethodParams* params) {
     // the loading bit 0x100), then 0x102E07D0 takes that screen.
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
-    zd_OBJ* object = rabbids::paramObject(*view, "m_CameraObject");
+    OBJ* object = rabbids::paramObject(*view, "m_CameraObject");
     auto* camera = object ? rabbids::instanceOf<rabbids::CAM_BaseCamera>(object) : nullptr;
     auto* views = rabbids::ViewportManager::instance();
 
@@ -214,7 +214,7 @@ i32 stopCinematicCamera(ai::Model*, const reflx::zd_MethodParams* params) {
     // 0x102E0890 restores the player's camera with the requested blend.
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
-    zd_OBJ* object = rabbids::paramObject(*view, "m_CameraObject");
+    OBJ* object = rabbids::paramObject(*view, "m_CameraObject");
     auto* camera = object ? rabbids::instanceOf<rabbids::CAM_BaseCamera>(object) : nullptr;
     auto* views = rabbids::ViewportManager::instance();
 

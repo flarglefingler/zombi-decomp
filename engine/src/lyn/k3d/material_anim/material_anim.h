@@ -75,7 +75,7 @@ public:
     // The render list's command 12 (MATANIM_AddProjDesc, 0x4EAF80 -> 0x499A30): a level from 0 to the
     // last (else nothing), its low 16 bits; the layer's vt+0x8C with the render instance (then its
     // pass mask again, 0x499AA0, and the render instance's vt+0x10: nothing here needs them)
-    void addProjDesc(i32 level, const zd_TextureProjectorDesc& desc, i32 rank, bool attach);
+    void addProjDesc(i32 level, const TextureProjectorDesc& desc, i32 rank, bool attach);
 
     // 0x499E80: every layer's update (vt+0x1C)
     void update(f32 dt);

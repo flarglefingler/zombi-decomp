@@ -115,7 +115,7 @@ public:
     // leave (null for none).
     void setWorldCallbacks(WorldCallbacks* callbacks) { worldCallbacks_ = callbacks; }
 
-    // A modifier an object's list dropped (zd_OBJ::zd_MdfCopiesRemove, 0x631100): as an object's
+    // A modifier an object's list dropped (OBJ::mdfCopiesRemove, 0x631100): as an object's
     // deletion treats its modifiers (a table's links undone and its shape copies destroyed, its
     // world callbacks and listeners told, its handle forgotten), deleted at the next flush.
     void modifierRelease(std::unique_ptr<obj::Modifier> modifier);
@@ -228,7 +228,7 @@ public:
 
     // An object the tools took into the world by its key (load: the kit's managers and the
     // GamePad's applications), not a copy and not destroyed; null without one (ai::EngineInterface's
-    // zd_KitObjectGet, docs/deviations.md T71)
+    // kitObjectGet, docs/deviations.md T71)
     obj::GameObject* kitObject(u32 key) const;
 
     // The level objects the world runs, for the renderer (Renderer::setObjectPlacements): each one's
@@ -382,7 +382,7 @@ public:
     const std::vector<const k3d::EffectModifier*>& effectItems() const;
     const std::vector<eve::EventVideoFrame>& eventVideoFrames() const;
 
-    // [I] The K3D render's update of the objects' registered items (obj::Modifier::zd_RenderUpdate:
+    // [I] The K3D render's update of the objects' registered items (obj::Modifier::renderUpdate:
     // the particle systems' steps, 0x538420; the material animations' layers, 0x529FF0 -> 0x52A470),
     // once a frame after the flush, with the frame's dt; first the render list's material-animation
     // messages the frame posted (0xB60CF0 at the render's start, k3d/material_anim/material_anim_commands.h).
@@ -403,7 +403,7 @@ public:
 
     // The .crv curves the scripts and the gamecode name by key, each loaded once and shared: the
     // SCR's MTH_FloatCurve natives (which set a curve's marker in it, 0x64F790) and the gamecode's
-    // reflection curves (ai::Engine::zd_CurveGet)
+    // reflection curves (ai::Engine::curveGet)
     ai::Curves& curves() { return curves_; }
 
     // [I] The seed of the next run-time particle system's emitters (a counter: the game's particles
@@ -414,7 +414,7 @@ public:
     // run-time objects' MOTION bodies, physics/queries.h)
     const std::vector<std::unique_ptr<obj::GameObject>>& all() const { return objects_; }
 
-    // An object's modifier list changed (obj::GameObject::modifierInsert, zd_MdfCopiesRemove): the per-kind
+    // An object's modifier list changed (obj::GameObject::modifierInsert, mdfCopiesRemove): the per-kind
     // lists (wor/object_lists.h) are built again at the next sweep
     void modifiersChanged() { lists_.invalidate(); }
 
@@ -434,7 +434,7 @@ public:
     // deleted (0x102FE8D0 / ai::EngineInterface vt+0x1C).
     void modifierTrack(const obj::Modifier* modifier);
     void modifierForget(const obj::Modifier* modifier);
-    bool modifierHandleLive(const zd_MDF* handle) const;
+    bool modifierHandleLive(const MDF* handle) const;
 
 private:
     std::unique_ptr<obj::GameObject> read(u32 key, bool inWorld);

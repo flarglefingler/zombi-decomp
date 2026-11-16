@@ -117,7 +117,7 @@ void LightModifier::init() {
     // flags the object's init queued reach stateChange at the flush, 0x759340)
 }
 
-std::optional<ObjectVolume> LightModifier::zd_Volume() const {
+std::optional<ObjectVolume> LightModifier::volume() const {
     // 0x7671E0: +0x90 (the light's +0x60, made by 0x506800 as the scene's lights' are)
     const ObjectVolume v = lightVolume(*current_);
     if (v.kind == ObjectVolume::Kind::None) return std::nullopt;
@@ -157,7 +157,7 @@ void LightModifier::stateChange(u32 changes) {
     }
 }
 
-void LightModifier::zd_Seti(u64 key, i64 value) {
+void LightModifier::seti(u64 key, i64 value) {
     // 0x7E9060: keys 1..0x2BC
     if (key == 0 || key >= 0x2BD) return;
     const u32 before = flags_;
@@ -176,7 +176,7 @@ void LightModifier::zd_Seti(u64 key, i64 value) {
         if (obj::GameObject* o = owner()) o->stateChange(1);
 }
 
-void LightModifier::zd_Setf(u64 key, f32 value) {
+void LightModifier::setf(u64 key, f32 value) {
     // 0x7E8750: keys 1..0x1F6
     if (key == 0 || key >= 0x1F7) return;
     if (key == 1) {
@@ -243,7 +243,7 @@ void LightModifier::zd_Setf(u64 key, f32 value) {
     notImplemented("MDF_Setf", key);
 }
 
-f32 LightModifier::zd_Getf(u64 key) const {
+f32 LightModifier::getf(u64 key) const {
     // 0x7E7730: keys 1..0x1F6
     if (key == 1) return multiplier_;
     const LightType type = current_->type;
@@ -290,7 +290,7 @@ LightItem LightModifier::item() const {
     return it;
 }
 
-i64 LIG_TypeGet(zd_MDF* light) {
+i64 LIG_TypeGet(MDF* light) {
     if (!light) return -1;
     auto* modifier = reinterpret_cast<obj::Modifier*>(light);
     if (modifier->type() != kComponentLight) return -1;

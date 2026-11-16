@@ -51,7 +51,7 @@ constexpr f32 kAssistMin = 0.0001f;
 constexpr f32 kAssistSlowRate = -100.0f;  // 0x1032AFA0: exp(-100 h dt)
 
 // A tweak curve value, 0 without one (FUN_100F3C20 and its family: the profile's curve, else element 0's)
-f32 curveOr(zd_MTH_tt_Curve* curve, f32 x, f32 ifNull) { return evalCurve(curve, x, ifNull); }
+f32 curveOr(MathCurve* curve, f32 x, f32 ifNull) { return evalCurve(curve, x, ifNull); }
 
 f32 clamp01(f32 v) {
     // The DLL's clamp, as its comiss / jae pairs make it (0x100F14AE..): not at least 0 (a NaN too) gives 0, then
@@ -233,7 +233,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     bool decay = view == nullptr || manager == nullptr;
 
     if (!decay) {
-        const f32 score = manager->update(centre, view->index, actor_);
+        const f32 score = manager->aimingUpdate(centre, view->index, actor_);
         const f32 factor = manager->rotationStickFactor(lengthSquared);  // 0x102B4590 at the stick's squared length
         strength = factor * score;
         target = manager->best();         // 0x102B4570
@@ -288,10 +288,10 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
         if (body == nullptr) {
             strafe_ = 0.0f;  // (the DLL reads the missing puppet's object: not reachable, the player always has one)
         } else {
-            const core::Vec3 bodyPosition = body->object->zd_PosGet();
-            const core::Vec3 targetPosition = target->object->zd_PosGet();
+            const core::Vec3 bodyPosition = body->object->posGet();
+            const core::Vec3 targetPosition = target->object->posGet();
             const core::Vec3 offset{targetPosition.x - bodyPosition.x, targetPosition.y - bodyPosition.y, 0.0f};
-            const core::Vec3 sight = body->object->zd_SightGet();  // vt+0x2C
+            const core::Vec3 sight = body->object->sightGet();  // vt+0x2C
             const core::Vec3 sightFlat{sight.x, sight.y, 0.0f};
             const f32 along = (sight.y * offset.y + sight.x * offset.x) + offset.z * 0.0f;
 
@@ -536,7 +536,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             }
 
             const f32 t = elapsed / actor_.aimingHelperSnapTime();
-            zd_OBJ* snapObject = ai.SCR_ObjRefResolve(snapTarget_);
+            OBJ* snapObject = ai.SCR_ObjRefResolve(snapTarget_);
             AimingHelper* snapOf = snapObject ? instanceOf<AimingHelper>(snapObject) : nullptr;  // 0x100EB920
 
             if (snapOn_ && snapOf != nullptr && t <= 1.0f) {
@@ -594,7 +594,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     // The front kick out (+0xE20, never set): the pitch pulled back inside m_Footkick_MinPitch .. MaxPitch
     if (actor_.kickOut()) {
         HumanPuppet* puppet = actor_.puppet();
-        const core::Vec3 sight = puppet ? puppet->look() : actor_.object->zd_SightGet();
+        const core::Vec3 sight = puppet ? puppet->look() : actor_.object->sightGet();
         const f32 current = std::asin(sight.z);
         f32 limited = actor_.footkickMinPitch() * kDegreesToRadians;
 

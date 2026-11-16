@@ -25,7 +25,7 @@ protected:
     zd_SoundInstanceList roll_;      // +0x270
     zd_SoundInstanceList impacts_;   // +0x284
     zd_SoundKitPlayer sounds_;
-    zd_MDF* kit_ = nullptr;          // +0x298
+    MDF* kit_ = nullptr;          // +0x298
 };
 
 }  // namespace rabbids

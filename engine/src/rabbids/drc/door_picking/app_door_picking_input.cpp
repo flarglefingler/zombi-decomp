@@ -29,7 +29,7 @@ void AppDoorPicking::inputUpdate(f32 dt) {
     // +0x33AA bit 0 is the high word of the controller's touch flags.
     if (!(controller_->touchFlags() & 0x10000)) {
         core::Vec3 stick{};
-        if (auto* io = g_io_Interface) io->zd_PadStick(&stick, io->zd_XboxPadIndex(), 0);
+        if (auto* io = g_io_Interface) io->padStick(&stick, io->xboxPadIndex(), 0);
         const f32 length = std::sqrt(stick.x * stick.x + stick.y * stick.y);
         stickAngle_ = angleFrom({stick.x * length, (-stick.y - 1.0f) * length + 1.0f, 0});
         moving = length > 0.25f;
@@ -64,9 +64,9 @@ void AppDoorPicking::feedback(f32 amount) {
     if (strength > 0 && (s.feedback == 0 || s.feedback == 2)) {
         if (auto* io = g_io_Interface;
             io && !(Universe::instance() && Universe::instance()->saves().optionBool("noVibration", false))) {
-            i32 pad = io->zd_DrcPadIndex();
-            if (pad == -1) pad = io->zd_XboxPadIndex();
-            io->zd_PadVibrate(pad, 0, std::max(0.1f, strength), 0.1f);
+            i32 pad = io->drcPadIndex();
+            if (pad == -1) pad = io->xboxPadIndex();
+            io->padVibrate(pad, 0, std::max(0.1f, strength), 0.1f);
         }
     }
 }
@@ -109,7 +109,7 @@ void AppDoorPicking::displayUpdate() {
     auto* fire = g_FIRe_FIRe_Interface;
 
     if (!fire) return;
-    const i32 element = fire->zd_MovieElementCreate(1, "dps_lockpick");
+    const i32 element = fire->movieElementCreate(1, "dps_lockpick");
     fire->movieElementSetRotation(1, element, rotation);
     fire->movieElementSetPosXY(1, element, x, y);
     char angles[3][32]{};
@@ -121,7 +121,7 @@ void AppDoorPicking::displayUpdate() {
         args[i * 3 + 2] = i < pin_ ? "1.0" : "0.0";
     }
 
-    fire->zd_EventCall(1, "updateLockPickEvent", 9, args);
+    fire->eventCall(1, "updateLockPickEvent", 9, args);
 }
 
 }  // namespace rabbids

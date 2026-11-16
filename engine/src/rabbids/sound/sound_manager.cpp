@@ -35,7 +35,7 @@ i32 SoundManager::weaponSwitchValue(core::Vec3 point) const {
             if (fields_.empty()) return 0;
             i32 uid = -1;
             for (const Field& f : fields_) {
-                uid = g_snf_Interface->zd_AreaFind(f.field, 1, &point);
+                uid = g_snf_Interface->areaFind(f.field, 1, &point);
                 if (uid != -1) break;
             }
 
@@ -75,11 +75,11 @@ i32 SoundManager::weaponBindAreas(i32& first, i32& second) const {
     bool found = false;
 
     for (const Field& f : fields_) {
-        if (g_snf_Interface->zd_BindCurrentGet(f.field, 1) == -1) continue;
+        if (g_snf_Interface->bindCurrentGet(f.field, 1) == -1) continue;
         found = true;
 
         // (vt+0x14 returns how many of the bind's area slots are filled: the weapons need exactly the two sides)
-        count = g_snf_Interface->zd_BindAreasGet(f.field, 1, sides);
+        count = g_snf_Interface->bindAreasGet(f.field, 1, sides);
         break;
     }
 
@@ -101,31 +101,31 @@ SoundManager::~SoundManager() {
     if (AIManager* m = AIManager::instance(); m && m->sound() == this) m->soundSet(nullptr);
 }
 
-void SoundManager::zd_Init() {
+void SoundManager::init() {
     // 0x102A5770 (the managers' block has no null check)
     if (AIManager* m = AIManager::instance()) m->soundSet(this);
     fields_.clear();
 
     // 0x102A4C00's impacts
     for (int i = 0; i < kImpactCount; i++) {
-        zd_OBJ* o = impactObjects_[i] ? g_ai_EngineInterface->zd_ObjectGet(impactObjects_[i]) : nullptr;
+        OBJ* o = impactObjects_[i] ? g_ai_EngineInterface->objectGet(impactObjects_[i]) : nullptr;
         if (!o) continue;
         impactSounds_[i].init(o);         // 0x10039B30
         impactLists_[i] = {{-1}, -1};     // 0x10039B10
     }
 }
 
-void SoundManager::animalWater(zd_OBJ* object) {
+void SoundManager::animalWater(OBJ* object) {
     // 0x102A4EE0: +0x88 / +0xCC, no material switch or impact-count limit.
     impactSounds_[kBullet].play(impactLists_[kBullet], 1, object, 0, false, 0xFFFFFFFF, -1, -1, 0);
 }
 
-void SoundManager::explosionWater(zd_OBJ* object) {
+void SoundManager::explosionWater(OBJ* object) {
     // 0x102A4EB0: +0x88 / +0xCC, no material switch or impact-count limit.
     impactSounds_[kBullet].play(impactLists_[kBullet], 2, object, 0, false, 0xFFFFFFFF, -1, -1, 0);
 }
 
-void SoundManager::impactSoundPlay(i32 material, zd_OBJ* object, i32 weaponType) {
+void SoundManager::impactSoundPlay(i32 material, OBJ* object, i32 weaponType) {
     // 0x102A4F10
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (impactBlocked_ && frameCounter_ < countTrameLimitation_ - 1) return;
@@ -161,7 +161,7 @@ void SoundManager::impactSoundPlay(i32 material, zd_OBJ* object, i32 weaponType)
     if (f32(limitationPlayInCountTrame_) <= impactTime_ / ai.TIME_GetDT()) impactBlocked_ = true;
 }
 
-void SoundManager::fieldAdd(zd_MDF* field, zd_OBJ* object) {
+void SoundManager::fieldAdd(MDF* field, OBJ* object) {
     // 0x102A45B0: no duplicate; the entries whose object is gone are dropped as the walk passes
     // them (none is left to drop here: a field's object takes it out when it is deleted,
     // SoundAreaForManager::beforeDestroy)
@@ -170,7 +170,7 @@ void SoundManager::fieldAdd(zd_MDF* field, zd_OBJ* object) {
     fields_.push_back({field, object});  // 0x102A5B40
 }
 
-void SoundManager::fieldRemove(zd_MDF* field) {
+void SoundManager::fieldRemove(MDF* field) {
     // 0x102A50B0: the first entry of that field
     for (auto it = fields_.begin(); it != fields_.end(); ++it)
         if (it->field == field) {
@@ -179,7 +179,7 @@ void SoundManager::fieldRemove(zd_MDF* field) {
         }
 }
 
-void SoundManager::update(f32 dt) {
+void SoundManager::managerUpdate(f32 dt) {
     // Tools: ZD_SOUND_FIELDS_TRACE prints "sound fields N" (stderr) when the number of fields the manager holds changes
     static const bool trace = std::getenv("ZD_SOUND_FIELDS_TRACE") != nullptr;
     if (trace && fieldsTraced_ != fields_.size()) {
@@ -206,9 +206,9 @@ void SoundManager::update(f32 dt) {
     // none, +0x84 is 0 and the parameter is left as it was. (The debug display of the bind and its
     // areas, m_DEBUG_DisplayInformation_Sound, isn't mirrored.)
     for (const Field& f : fields_) {
-        if (g_snf_Interface->zd_BindCurrentGet(f.field, 1) == -1) continue;
-        progression_ = g_snf_Interface->zd_ProgressionGet(f.field, 1);
-        g_slib_ai->zd_InstanceParamSet(0, 0xA6, g_snf_Interface->zd_ProgressionGet(f.field, 1));
+        if (g_snf_Interface->bindCurrentGet(f.field, 1) == -1) continue;
+        progression_ = g_snf_Interface->progressionGet(f.field, 1);
+        g_slib_ai->instanceParamSet(0, 0xA6, g_snf_Interface->progressionGet(f.field, 1));
         return;
     }
 

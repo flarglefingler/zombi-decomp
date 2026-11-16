@@ -16,8 +16,8 @@ public:
 
     explicit APP_CCTV(const reflx::View& values);
     static void methodsRegister();
-    void zd_Reset() override;
-    void zd_Update(f32 dt) override;
+    void reset() override;
+    void update(f32 dt) override;
     bool ready() override;
     void activeSet(bool on) override;
     void lettersUnlock();

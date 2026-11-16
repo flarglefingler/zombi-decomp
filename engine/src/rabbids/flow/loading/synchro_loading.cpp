@@ -14,19 +14,19 @@ SynchroLoading::SynchroLoading(const reflx::View& values)
       targetMap_(values.structField("m_TargetMapByMission")),
       noEllipseCine_(values.boolField("m_NoEllipseCine").value_or(false)) {}
 
-void SynchroLoading::zd_Reset() {
+void SynchroLoading::reset() {
     // 0x101B48D0
     picked_ = 0;
     timer_ = -1.0f;
 }
 
-void SynchroLoading::zd_Init() {
+void SynchroLoading::init() {
     // 0x101B4780 (0x1019F8A0: nothing). [I] The trigger bound now (the original binds it as the
     // values load: ai::Trigger::bind)
     trigger_.bind(modifier);
 }
 
-void SynchroLoading::zd_Update(f32 dt) {
+void SynchroLoading::update(f32 dt) {
     // 0x101B47A0
     if (-1.0f < timer_) {
         if (timer_ <= 1.0f) {

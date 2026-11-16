@@ -100,19 +100,19 @@ struct zd_LinkInfo {
 // The path object (0x5C bytes, constructor 0xBC3DE0, vtable 0xD1964C).
 class zd_Path {
 public:
-    virtual void zd_Release() = 0;                                // +0 (0xBC5380)
+    virtual void release() = 0;                                // +0 (0xBC5380)
 
-    // +8 (0xBC4820): synchronous; 0 a complete path, else none or a partial one (zd_HasPath)
-    virtual i32 zd_Compute(const zd_PathRequest* req) = 0;
-    virtual f32 zd_LengthGet() const = 0;                         // +0x18 (0xBC4A80)
-    virtual bool zd_HasPath() const = 0;                          // +0x1C (0xBC5150)
-    virtual bool zd_PointFirst(zd_PathPoint* out) = 0;            // +0x20 (0xBC4980)
-    virtual bool zd_PointNext(zd_PathPoint* out) = 0;             // +0x24 (0xBC49F0)
-    virtual u32 zd_PointCountGet() const = 0;                     // +0x28 (0xBC4A60)
-    virtual bool zd_PointGet(u32 i, zd_PathPoint* out) const = 0; // +0x2C (0xBC4AA0)
+    // +8 (0xBC4820): synchronous; 0 a complete path, else none or a partial one (hasPath)
+    virtual i32 compute(const zd_PathRequest* req) = 0;
+    virtual f32 lengthGet() const = 0;                         // +0x18 (0xBC4A80)
+    virtual bool hasPath() const = 0;                          // +0x1C (0xBC5150)
+    virtual bool pointFirst(zd_PathPoint* out) = 0;            // +0x20 (0xBC4980)
+    virtual bool pointNext(zd_PathPoint* out) = 0;             // +0x24 (0xBC49F0)
+    virtual u32 pointCountGet() const = 0;                     // +0x28 (0xBC4A60)
+    virtual bool pointGet(u32 i, zd_PathPoint* out) const = 0; // +0x2C (0xBC4AA0)
 
     // +0x30 (0xBC45B0): a position put on the navmesh of the request's layer
-    virtual bool zd_Project(const zd_ProjectionRequest* req, core::Vec3* out) = 0;
+    virtual bool project(const zd_ProjectionRequest* req, core::Vec3* out) = 0;
 
 protected:
     ~zd_Path() = default;
@@ -120,16 +120,16 @@ protected:
 
 class Interface {
 public:
-    virtual zd_Path* zd_PathNew() = 0;                                  // vt+0xC (0xB9C500)
-    virtual bool zd_LinkCreate(const zd_LinkDescriptor* desc) = 0;     // vt+0x10 (0xB9A580)
-    virtual bool zd_LinkRemove(u64 id) = 0;                             // vt+0x18 (0xB9D4C0)
-    virtual bool zd_LinkInfoGet(u64 id, zd_LinkInfo* out) = 0;         // vt+0x1C (0xB9C380)
-    virtual bool zd_LinkEnable(u64 id, bool on) = 0;                    // vt+0x20 (0xB9AEB0)
+    virtual zd_Path* pathNew() = 0;                                  // vt+0xC (0xB9C500)
+    virtual bool linkCreate(const zd_LinkDescriptor* desc) = 0;     // vt+0x10 (0xB9A580)
+    virtual bool linkRemove(u64 id) = 0;                             // vt+0x18 (0xB9D4C0)
+    virtual bool linkInfoGet(u64 id, zd_LinkInfo* out) = 0;         // vt+0x1C (0xB9C380)
+    virtual bool linkEnable(u64 id, bool on) = 0;                    // vt+0x20 (0xB9AEB0)
 
     // vt+0x28 (0xB9D600) / vt+0x2C (0xB9C580): the high 16 bits of the link's state, the gamecode's
-    virtual bool zd_LinkStateSet(u64 id, u16 state) = 0;
-    virtual bool zd_LinkStateGet(u64 id, u16* state) = 0;
-    virtual u64 zd_LinkIdNext() = 0;                                    // vt+0x34 (0xB9B7F0), from 1
+    virtual bool linkStateSet(u64 id, u16 state) = 0;
+    virtual bool linkStateGet(u64 id, u16* state) = 0;
+    virtual u64 linkIdNext() = 0;                                    // vt+0x34 (0xB9B7F0), from 1
 
 protected:
     ~Interface() = default;

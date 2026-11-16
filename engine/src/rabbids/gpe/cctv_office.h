@@ -20,8 +20,8 @@ public:
     // 0x10183570's methods (vt+0x28): Exec_CCTV_Apply (0x10183250 -> 0x10183370). (Its
     // BeforeDestroy_InteractiveTemplate_CB, 0x1017E870, an engine callback: not registered)
     static void methodsRegister();
-    void zd_Init() override;
-    void zd_Update(f32 dt) override;
+    void init() override;
+    void update(f32 dt) override;
 
 private:
     InteractiveCallback callback_;  // +0x30 m_UseCCTVCallback

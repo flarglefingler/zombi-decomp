@@ -21,8 +21,8 @@ zd_Viseur::zd_Viseur(const std::string& dpsId, u32 player) : zd_Crosshair(player
 zd_Viseur::~zd_Viseur() {
     // 0x101285B0
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
-    if (element_ != -1 && fire && fire->zd_PlayerActiveGet(player_)) {
-        fire->zd_MovieElementRemove(player_, element_);
+    if (element_ != -1 && fire && fire->playerActiveGet(player_)) {
+        fire->movieElementRemove(player_, element_);
         element_ = -1;
     }
 }
@@ -55,7 +55,7 @@ void zd_Viseur::update(f32) {
 
 void zd_Viseur::elementCreate() {
     // 0x101289B0
-    if (g_FIRe_FIRe_Interface) element_ = g_FIRe_FIRe_Interface->zd_MovieElementCreate(player_, dpsId_.c_str());
+    if (g_FIRe_FIRe_Interface) element_ = g_FIRe_FIRe_Interface->movieElementCreate(player_, dpsId_.c_str());
 }
 
 zd_ViseurDouble::zd_ViseurDouble(const std::string& dpsId, const std::string& subDpsId, u32 player)
@@ -67,8 +67,8 @@ zd_ViseurDouble::zd_ViseurDouble(const std::string& dpsId, const std::string& su
 zd_ViseurDouble::~zd_ViseurDouble() {
     // 0x10128610 (then the base's)
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
-    if (subElement_ != -1 && fire && fire->zd_PlayerActiveGet(player_)) {
-        fire->zd_MovieElementRemove(player_, subElement_);
+    if (subElement_ != -1 && fire && fire->playerActiveGet(player_)) {
+        fire->movieElementRemove(player_, subElement_);
         subElement_ = -1;
     }
 }
@@ -86,8 +86,8 @@ void zd_ViseurDouble::update(f32 dt) {
 void zd_ViseurDouble::elementCreate() {
     // 0x101289E0
     if (!g_FIRe_FIRe_Interface) return;
-    element_ = g_FIRe_FIRe_Interface->zd_MovieElementCreate(player_, dpsId_.c_str());
-    subElement_ = g_FIRe_FIRe_Interface->zd_MovieElementCreate(player_, subDpsId_.c_str());
+    element_ = g_FIRe_FIRe_Interface->movieElementCreate(player_, dpsId_.c_str());
+    subElement_ = g_FIRe_FIRe_Interface->movieElementCreate(player_, subDpsId_.c_str());
 }
 
 }  // namespace rabbids

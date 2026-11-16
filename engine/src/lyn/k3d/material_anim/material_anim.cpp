@@ -124,7 +124,7 @@ i32 MatAnimInstance::customBitsGet(i64 level) const {
     return i32(layers_[size_t(l)].group());
 }
 
-void MatAnimInstance::addProjDesc(i32 level, const zd_TextureProjectorDesc& desc, i32 rank, bool attach) {
+void MatAnimInstance::addProjDesc(i32 level, const TextureProjectorDesc& desc, i32 rank, bool attach) {
     // 0x4EAF80: the level from 0 to the last; 0x499A30 then takes its low 16 bits (clamped to the last)
     if (level < 0 || u32(level) >= layers_.size()) return;
     layers_[clampLevel(u32(level), layers_.size())].addProjDesc(desc, rank, attach, renderInstance_);

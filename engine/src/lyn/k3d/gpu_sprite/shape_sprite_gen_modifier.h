@@ -35,21 +35,21 @@ public:
     // The render's update list (0x48D630: each item's visual's vt+0x5C with the render's dt): the
     // generator's update at its object's matrix (the item's +0x20, 0x63F550 flag 2) for the views
     // (0x477FC0, below)
-    void zd_RenderUpdate(f32 dt) override;
+    void renderUpdate(f32 dt) override;
 
     // MDF_Seti (vt+0x7C, 0x835000): parameter 2 posts message 0x1A (on or off) to the render
     // command list (0xC16680 -> 0x477AF0); the others nothing
-    void zd_Seti(u64 key, i64 value) override;
+    void seti(u64 key, i64 value) override;
 
     // MDF_Setf (vt+0x80, 0x834F70): parameter 1 posts message 3 (the rate, 0xC166D0), 6 message 5
     // (a factor of the file's rate, 0xC16730)
-    void zd_Setf(u64 key, f32 value) override;
+    void setf(u64 key, f32 value) override;
 
     // MDF_Geti (vt+0x88, 0x834ED0): 2 whether the subsystem is on, 3 how many subsystems, 4 its ID
-    i64 zd_Geti(u64 key) const override;
+    i64 geti(u64 key) const override;
 
     // MDF_Getf (vt+0x8C, 0x834E60): 1 its rate, 5 its file's rate
-    f32 zd_Getf(u64 key) const override;
+    f32 getf(u64 key) const override;
 
     // In the render's update list (the tools' probes)
     bool zd_Registered() const { return registered_; }

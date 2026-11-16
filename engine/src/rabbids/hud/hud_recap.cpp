@@ -13,7 +13,7 @@ void recapEvent(u32 player, const char* name, std::initializer_list<std::string>
     const char* argv[4] = {};
     u16 n = 0;
     for (const std::string& a : args) argv[n++] = a.c_str();
-    g_FIRe_FIRe_Interface->zd_EventCall(player, name, n, argv);
+    g_FIRe_FIRe_Interface->eventCall(player, name, n, argv);
 }
 
 // The state's word (0x102FDC20 of it into a 0x104 buffer)

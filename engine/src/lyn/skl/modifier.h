@@ -128,13 +128,13 @@ public:
 
     // vt+0x40 (0x6382C0): when its object moved (flag 2), its object's modifiers get the object's
     // world matrix, the Hips bone's world position (the object's own without a Hips) and this
-    // skeleton (0x63DAC0 -> their vt+0x48, obj::Modifier::zd_SkinPlace); then, with an update run
+    // skeleton (0x63DAC0 -> their vt+0x48, obj::Modifier::skinPlace); then, with an update run
     // (+0x66), the buffer index flips (0x6382A0) and +0x66 clears, +0x64 kept.
     void stateChange(u32 flags) override;
 
     // 0x638050: binds an object's skinned visuals to this skeleton (0x63DA50: each of the object's
     // modifiers' vt+0x44 with the bone count, the matrix buffer, the inverse bind poses (skn+0x38)
-    // and the bones' hashes; obj::Modifier::zd_SkinBind).
+    // and the bones' hashes; obj::Modifier::skinBind).
     void bind(obj::GameObject& object);
 
 private:

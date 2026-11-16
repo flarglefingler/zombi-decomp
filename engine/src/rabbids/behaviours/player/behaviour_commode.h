@@ -37,7 +37,7 @@ private:
     // 0x10106CB0, the puppet's update delegate while the loop plays: the commode at SnapBox1
     void follow();
     static void followThunk(void* self) { static_cast<zd_BehaviourCommode*>(self)->follow(); }
-    zd_OBJ* commode() const;  // 0x100F6570: the lock's m_Blocker when it's a commode
+    OBJ* commode() const;  // 0x100F6570: the lock's m_Blocker when it's a commode
 
     // The pull's actions by the commode's side and place: the "right" ones (360..362) when it's in
     // place with side 0 or aside with side 1, else the "left" ones (363..365)
@@ -48,7 +48,7 @@ private:
     InteractiveCallback* callback_ = nullptr;  // +0x10: the lock's callback (the template in use)
     core::Mat4 snapStart_;  // +0x14: SnapBox1's world matrix in the begin's first two frames (not read)
     i32 beginFrames_ = 0;  // +0x54
-    zd_MDF* kit_ = nullptr;  // +0x58: the commode's sound kit (OBJ_MDFGet class 0x16)
+    MDF* kit_ = nullptr;  // +0x58: the commode's sound kit (OBJ_MDFGet class 0x16)
     i64 loopSound_ = 0;  // +0x5C: the loop's sound instance
 };
 

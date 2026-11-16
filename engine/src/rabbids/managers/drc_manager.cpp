@@ -54,7 +54,7 @@ DRCManager::~DRCManager() {
     if (AIManager* m = AIManager::instance(); m && m->drc() == this) m->drcSet(nullptr);
 }
 
-void DRCManager::zd_Reset() {
+void DRCManager::reset() {
     tutorials_ = {};  // +0x6C4..+0x6D4
 
     // 0x102AFD30's mirrored part
@@ -86,7 +86,7 @@ void DRCManager::zd_Reset() {
     }
 }
 
-void DRCManager::zd_Init() {
+void DRCManager::init() {
     if (AIManager* m = AIManager::instance()) m->drcSet(this);
 }
 
@@ -100,11 +100,11 @@ ai::Model* DRCManager::application(i32 type) const {
     // 0x45, 0), ai::EngineInterface vt+0x2C)
     for (const zd_Application& a : applications_) {
         if (a.type != type) continue;
-        zd_OBJ* o = a.object ? g_ai_EngineInterface->zd_KitObjectGet(a.object) : nullptr;
+        OBJ* o = a.object ? g_ai_EngineInterface->kitObjectGet(a.object) : nullptr;
         if (!o) return nullptr;
-        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0);
+        MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0);
 
-        return m ? g_ai_EngineInterface->zd_ModelGet(m) : nullptr;
+        return m ? g_ai_EngineInterface->modelGet(m) : nullptr;
     }
 
     return nullptr;
@@ -126,7 +126,7 @@ void DRCManager::appsInit() {
     // 0x102AB360: the listed applications' manager (+0x94: the object's first AI instance that is a
     // DRC application, 0x102A9DB0)
     for (const zd_Application& a : applications_) {
-        zd_OBJ* o = a.object ? g_ai_EngineInterface->zd_KitObjectGet(a.object) : nullptr;
+        OBJ* o = a.object ? g_ai_EngineInterface->kitObjectGet(a.object) : nullptr;
         if (!o) continue;
         if (DRCApplication* app = instanceOf<DRCApplication>(o)) app->managerSet(this, app->type());
     }
@@ -167,7 +167,7 @@ void DRCManager::appsInit() {
         {kJam, 2, "dps_jam"},
     };
     for (const Made& m : kMade)
-        elements_[m.at] = g_FIRe_FIRe_Interface ? g_FIRe_FIRe_Interface->zd_MovieElementCreate(m.player, m.name) : -1;
+        elements_[m.at] = g_FIRe_FIRe_Interface ? g_FIRe_FIRe_Interface->movieElementCreate(m.player, m.name) : -1;
 }
 
 void DRCManager::applicationInputClear() { touchClose_ = close_ = open_ = swipeLeft_ = swipeRight_ = false; }
@@ -313,9 +313,9 @@ void DRCManager::entryFill(i32 type) {
 
     // Its AI instance (OBJ_MDFGet(object, 0x45, 0)). [I] One the world doesn't have, or that isn't a
     // mirrored DRC application (the sniper's, 10's, …), leaves no instance (zd_Entry)
-    zd_OBJ* o = g_ai_EngineInterface->zd_KitObjectGet(listed->object);
-    zd_MDF* m = o ? g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0) : nullptr;
-    e.app = m ? dynamic_cast<DRCApplication*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
+    OBJ* o = g_ai_EngineInterface->kitObjectGet(listed->object);
+    MDF* m = o ? g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0) : nullptr;
+    e.app = m ? dynamic_cast<DRCApplication*>(g_ai_EngineInterface->modelGet(m)) : nullptr;
     if (e.app) e.app->managerSet(this, listed->type);
 
     // A group-1 application's carousel icon (+0x0C) by its type: the inventory "1", 0x15 "3", 0x17
@@ -354,7 +354,7 @@ void DRCManager::entryFill(i32 type) {
     }
 }
 
-void DRCManager::update(f32 dt) {
+void DRCManager::managerUpdate(f32 dt) {
     // 0x102ACE00 (the game flags' bits 4 and 8 clear: [I] the campaign's)
     loot_trace::tick();
     if (loot_trace::on()) {
@@ -424,13 +424,13 @@ bool DRCManager::readyTest() {
     // The call buttons', the carousel's and the fade's elements on FIRe's player 2 (vt+0x58), dps_call
     // shown (vt+0x74)
     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) {
-        callEl_ = fire->zd_MovieElementCreate(2, "dps_call");
+        callEl_ = fire->movieElementCreate(2, "dps_call");
         fire->movieElementSetVisible(2, callEl_, true);
-        callTxtEl_ = fire->zd_MovieElementCreate(2, "dps_call_txt");
-        callBackEl_ = fire->zd_MovieElementCreate(2, "dps_call_back");
-        callBackTxtEl_ = fire->zd_MovieElementCreate(2, "dps_call_back_txt");
-        carouselEl_ = fire->zd_MovieElementCreate(2, "dps_carousel");
-        fadeEl_ = fire->zd_MovieElementCreate(2, "dps_fade_screen");
+        callTxtEl_ = fire->movieElementCreate(2, "dps_call_txt");
+        callBackEl_ = fire->movieElementCreate(2, "dps_call_back");
+        callBackTxtEl_ = fire->movieElementCreate(2, "dps_call_back_txt");
+        carouselEl_ = fire->movieElementCreate(2, "dps_carousel");
+        fadeEl_ = fire->movieElementCreate(2, "dps_fade_screen");
     }
 
     current_ = -1;
@@ -552,7 +552,7 @@ void DRCManager::applicationOpen(i32 type) {
     if (entries_[size_t(type)].group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = type;
 }
 
-void DRCManager::mashingOpen(i32 mode, zd_OBJ* target) {
+void DRCManager::mashingOpen(i32 mode, OBJ* target) {
     // 0x102ACA00
     zd_Entry& e = entries_[kMashingApplication];
     if (!e.present) return;
@@ -713,7 +713,7 @@ void DRCManager::switchUpdate(f32 dt) {
         if (!e.present) continue;
         if (!e.app) continue;  // ([I] an application not mirrored: the sniper's (7), 10's; T77)
         e.app->managerUpdate(dt);  // 0x101CF790
-        e.app->zd_Update(dt);      // vt+0x1C
+        e.app->update(dt);      // vt+0x1C
     }
 
     if (next != -1) {

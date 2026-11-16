@@ -20,7 +20,7 @@ public:
 
     // vt+0x10 (0x1016B2C0): the base's reset, then the type (4), the zone 0xF, the frame from the
     // object, the cone 60°, enabled
-    void zd_Reset() override;
+    void reset() override;
 
     void promptShow(bool show) override;                         // +0x58 (0x1016AB40)
     f32 pointHeight() const override;                            // +0x60 (0x1016ACD0): T.z − the object's z
@@ -59,7 +59,7 @@ private:
     StringStruct climbOverText_;  // +0xFC m_ClimbOverText
     zd_Player* player_ = nullptr; // +0x110
     core::Vec3 frameX_, frameY_, frameZ_, frameT_;  // +0x114 .. +0x144
-    zd_MDF* zoneF_ = nullptr;  // +0x154
+    MDF* zoneF_ = nullptr;  // +0x154
     f32 cone_ = 60.0f;         // +0x158
 };
 

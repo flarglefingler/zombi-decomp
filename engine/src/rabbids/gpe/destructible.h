@@ -22,21 +22,21 @@ class GPE_Destructible : public Entity {
 public:
     static constexpr const char* kClassName = "rabbids::GPE_Destructible";
     explicit GPE_Destructible(const reflx::View& v) : GPE_Destructible(v, kClassName) {}
-    void zd_Reset() override;
+    void reset() override;
 
     // +0x1B8/+0x1C0: the owner delegate invoked by 0x1013FD60.
     void destructionCallbackSet(std::function<void()> callback) { destructionCallback_ = std::move(callback); }
 
     // vt+0x18 (0x10140140): the Entity's start (0x1025CA20), then the object's custom bit 4
-    void zd_Start() override;
+    void start() override;
 
     // vt+0xD0 (0x1013FD50): every weapon but the boots (9)
-    bool zd_HittableBy(i32 weapon) const override { return weapon != 9; }
+    bool hittableBy(i32 weapon) const override { return weapon != 9; }
 
 protected:
     GPE_Destructible(const reflx::View& v, const char* name);
     i32 rank() const override { return 30; }
-    void zd_Update1(f32 dt) override { entityUpdate(dt); }  // 0x1025B790
+    void update1(f32 dt) override { entityUpdate(dt); }  // 0x1025B790
 
     // 0x1013FDC0: m_DamageEffectAtDestruction copied at the object, its Z turned to the ground
     // under the first body's box centre, applied with `attacker` and started
@@ -60,10 +60,10 @@ public:
     ~GPE_Destructible_Gen() override;
 
     // vt+0x10 (0x101434C0)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x10143460): the Entity's init (0x1025CAA0), then CB_Paf on its rank-0 modifier
-    void zd_Init() override;
+    void init() override;
 
     // 0x10143740's methods (TrigExec_ObjectDestroy, TrigTest_Paf, TrigTest_Destroy,
     // TrigTest_NotDestroy, TrigTest_PafThreshold, TrigExec_StopText)
@@ -90,11 +90,11 @@ public:
     bool threshold(f32 percent, bool invert) const;
 
     // Tools only (ZOMBI --headless --destructibles)
-    void zd_StateGet(zd_DestructibleState* out) const;
+    void stateGet(zd_DestructibleState* out) const;
 
 protected:
     // vt+0x48 (0x10141B30): the Gen's update, which doesn't call the Entity's
-    void zd_Update1(f32 dt) override;
+    void update1(f32 dt) override;
 
 private:
     // CB_Paf (0x10141DD0)
@@ -143,16 +143,16 @@ private:
     i32 afterSound_ = -1;                           // +0x668 Sound_OnPafAfterDestruction
 
     // State
-    std::vector<zd_OBJRef*> impactFx_;  // +0x670: m_VFX_IdleAtImpact's copies
-    zd_MDF* zone_ = nullptr;            // +0x67C: its zone (class 0x13), the kick prompt's
-    zd_MDF* action_ = nullptr;          // +0x680: its action kit (class 0xF)
-    zd_MDF* soundKit_ = nullptr;        // +0x684: its sound kit (class 0x16)
+    std::vector<OBJRef*> impactFx_;  // +0x670: m_VFX_IdleAtImpact's copies
+    MDF* zone_ = nullptr;            // +0x67C: its zone (class 0x13), the kick prompt's
+    MDF* action_ = nullptr;          // +0x680: its action kit (class 0xF)
+    MDF* soundKit_ = nullptr;        // +0x684: its sound kit (class 0x16)
 
     // +0x688: the last hit's sender when it's a player (type 0x15). [I] Held through the Entity's
     // handle where the DLL keeps the pointer (T204)
     zd_EntityHandle attacker_;
     zd_Paf lastPaf_;                    // +0x694..+0x6B0: its type, position, direction (normalised), damage
-    zd_MDF* pafTarget_ = nullptr;       // CB_Paf's modifier
+    MDF* pafTarget_ = nullptr;       // CB_Paf's modifier
     bool paffed_ = false;               // +0x6B4
     bool depleted_ = false;             // +0x6B5
     bool destroyed_ = false;            // +0x6B6
@@ -162,7 +162,7 @@ private:
     f32 leakTimer_ = 0;                 // +0x6C8
     bool firstHit_ = false;             // +0x6CC
     bool idlePending_ = true;           // +0x6CD: Sound_Idle played once, at the first update
-    zd_OBJRef* idleFx_ = nullptr;       // +0x6D0: m_VFX_Idle's copy
+    OBJRef* idleFx_ = nullptr;       // +0x6D0: m_VFX_Idle's copy
     bool kickShown_ = false;            // +0x6D4
     bool kickPrompt_ = true;            // +0x6D5
     i32 state_ = 0;                     // +0x6D8: 0 idle, 1 hit (the force tests), 2 destruction, 3 removal

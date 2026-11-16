@@ -36,23 +36,22 @@ void Actor::activated() {
     // vt+0xB8 (0x102553C0): with a puppet, Callback_Paf on its object's rank-0 modifier
     // (0x100106E0). [I] slib::ai vt+0x140 with the puppet's object isn't mirrored.
     if (!puppet_) return;
-    if (zd_MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerAdd(m, this, &callbackPaf);
+    if (MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerAdd(m, this, &callbackPaf);
 }
 
 void Actor::deactivated() {
     // vt+0xBC (0x10255420): its record taken out (0x10010840)
     if (!puppet_) return;
-    if (zd_MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0))
-        zd_PafListenerRemove(m, this, &callbackPaf);
+    if (MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerRemove(m, this, &callbackPaf);
 }
 
 void Actor::puppetChanged(Puppet* old) {
     // 0x10255460 (puppetSet, 0x1025C780, has set +0xBC before vt+0xC8)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (old && puppet_)
-        if (zd_MDF* m = ai.OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerRemove(m, this, &callbackPaf);
+        if (MDF* m = ai.OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerRemove(m, this, &callbackPaf);
     if (puppet_ && active())
-        if (zd_MDF* m = ai.OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerAdd(m, this, &callbackPaf);
+        if (MDF* m = ai.OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerAdd(m, this, &callbackPaf);
     Entity::puppetChanged(old);  // 0x1025C2D0
 }
 
@@ -108,12 +107,12 @@ void Actor::pafsDispatch() {
             p.dir = {k * p.dir.x, k * p.dir.y, k * p.dir.z};
             if (damageCoefFromDotDir_) {
                 // × the curve at dot(−dir, the object's sight) (vt+0x2C)
-                const core::Vec3 s = object->zd_SightGet();
+                const core::Vec3 s = object->sightGet();
                 const f32 d = -p.dir.y * s.y + -p.dir.x * s.x + -p.dir.z * s.z;
                 p.damage = g_AIFunctionTable->MTH_FloatCurve(damageCoefFromDotDir_, d) * p.damage;
             }
         } else {
-            const core::Vec3 s = object->zd_SightGet();
+            const core::Vec3 s = object->sightGet();
             p.dir = {-s.x, -s.y, -s.z};
         }
 
@@ -225,7 +224,7 @@ void Actor::pafDispatch(const zd_Paf& paf) {
         // the manager's next update, the health untouched, no death, no corpse
         if (0.0f < health_) {
             Entity* sender = paf.sender.get();  // 0x1025C1C0
-            auto* playable = sender ? dynamic_cast<PlayableActor*>(sender->zd_PlayableGet()) : nullptr;
+            auto* playable = sender ? dynamic_cast<PlayableActor*>(sender->playableGet()) : nullptr;
             if (zd_Player* gp = playable ? playable->player() : nullptr) {
                 if (ScoreManager* s = ScoreManager::instance()) s->award(gp->index, ScoreManager::kInfected);
                 if (const GameManager* g = GameManager::instance()) {

@@ -32,7 +32,7 @@ PlayerManager* controllerOf(PlayableActor* actor) {
 InteractiveBed* zd_BehaviourSleep::bed() const {
     // SCR_ObjRefResolve(+0xC) -> 0x100F45A0: the object's class-0x45 instances in rank order, the
     // first that is a rabbids::InteractiveBed (0x31DDF48F)
-    zd_OBJ* o = bed_ ? g_AIFunctionTable->SCR_ObjRefResolve(bed_) : nullptr;
+    OBJ* o = bed_ ? g_AIFunctionTable->SCR_ObjRefResolve(bed_) : nullptr;
     return o ? instanceOf<InteractiveBed>(o) : nullptr;
 }
 

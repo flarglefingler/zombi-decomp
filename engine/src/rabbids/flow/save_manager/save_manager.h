@@ -97,8 +97,8 @@ public:
     i32 backpackItem() const { return quest_.backpack.count != 0 ? quest_.backpack.type : -1; }
     void newGame(u32 slot);                // 0x101BB750
     bool zd_TestProfileSelect(bool rebirth); // tools: use the universe's new/rebirth template
-    void zd_TestSurvivalSet(bool on);       // tools: menu's Survival choice before the first set-up
-    void zd_TestChickenSet(bool on);        // tools: menu's Chicken choice (0x101BE870) before the first set-up
+    void testSurvivalSet(bool on);       // tools: menu's Survival choice before the first set-up
+    void testChickenSet(bool on);        // tools: menu's Chicken choice (0x101BE870) before the first set-up
 
     // tools: the new profile (0x101BB750 when none yet) with map `map`'s world record of the
     // sequencer whose save key is `key` holding sequence `index` as done (its `details` byte's bit
@@ -107,11 +107,11 @@ public:
     // (an `index` of kSequencerComplete: the whole sequencer's record, `complete` set, which the
     // init replays with 0x10248A70(0), the whole-sequencer bypass 0x1024E330 and 0x1014D960)
     static constexpr u32 kSequencerComplete = 0xFFFFFFFFu;
-    void zd_TestSequenceDone(i32 map, u32 key, u32 index);
+    void testSequenceDone(i32 map, u32 key, u32 index);
 
     // tools: likewise an ActivatorEvent's record (rabbids_save::ActivatorEvent `done`, 0x101BFA80),
     // which 0x101BDEC0 reads at the event's init (0x1014E500: the event over and bypassed)
-    void zd_TestActivatorDone(i32 map, u32 key);
+    void testActivatorDone(i32 map, u32 key);
     void easyModeSet(bool on);               // 0x101BE870: normal slot's Chicken choice
 
     // 0x101BB520 (Exec_AllowFriendZombies): the profile's allowFriendZombies (Profile+7, SM+0xAFF) set.

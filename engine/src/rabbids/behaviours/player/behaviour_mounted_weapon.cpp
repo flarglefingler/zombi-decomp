@@ -17,13 +17,11 @@ void zd_BehaviourMountedWeapon::enter(bool) {
     exitActionStarted_ = false;
     if (!actor_ || !template_ || !weapon_) return;
     actor_->lowerWeapon(1.0f);
-    if (zd_OBJ* waypoint = template_->reachWaypoint()) {
-        actor_->placeAt(waypoint->zd_PosGet(), waypoint->zd_SightGet(), waypoint->zd_BankingGet(), false, false, true,
-                        true);
+    if (OBJ* waypoint = template_->reachWaypoint()) {
+        actor_->placeAt(waypoint->posGet(), waypoint->sightGet(), waypoint->bankingGet(), false, false, true, true);
     } else {
-        const core::Vec3 position = weapon_->object->zd_PosGet() - weapon_->object->zd_SightGet() * 0.2f;
-        actor_->placeAt(position, actor_->object->zd_SightGet(), actor_->object->zd_BankingGet(), false, false, true,
-                        true);
+        const core::Vec3 position = weapon_->object->posGet() - weapon_->object->sightGet() * 0.2f;
+        actor_->placeAt(position, actor_->object->sightGet(), actor_->object->bankingGet(), false, false, true, true);
     }
 
     if (HumanPuppet* puppet = actor_->puppet())
@@ -33,7 +31,7 @@ void zd_BehaviourMountedWeapon::enter(bool) {
         manager->mountedWeaponOpen();
     }
 
-    initialSight_ = actor_->object->zd_SightGet();
+    initialSight_ = actor_->object->sightGet();
     state_ = 0;
 }
 
@@ -56,7 +54,7 @@ i32 zd_BehaviourMountedWeapon::update(f32, bool abort) {
                     const auto& source = weapon_->enter_.camera();
                     if (source.mode == 4) {
                         params.camMode = 4;
-                        params.object = g_ai_EngineInterface->zd_ObjectGet(source.pivot);
+                        params.object = g_ai_EngineInterface->objectGet(source.pivot);
                         params.firstToThirdTime = source.blendIn;
                         params.thirdToFirstTime = source.blendOut;
                         params.flag2C = true;

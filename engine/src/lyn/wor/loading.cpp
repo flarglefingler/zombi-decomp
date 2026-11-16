@@ -4,7 +4,7 @@
 
 namespace wor {
 
-void Loading::zd_Request(const u32* keys, u32 count) {
+void Loading::request(const u32* keys, u32 count) {
     // 0x6E42D0 -> 0x610F30(keys, count, 1, 1): keys[0] the state, the rest the session's kits
     if (count == 0) return;
     if (requested_) requested_(keys[0]);
@@ -33,7 +33,7 @@ void Loading::zd_Request(const u32* keys, u32 count) {
     }
 }
 
-void Loading::zd_CommitAllow() {
+void Loading::commitAllow() {
     // 0x6E4200 -> the commit (0x60DE30): the swap
     if (status_ != loading::kLoaded) return;
     const u32 state = pending_;
@@ -56,7 +56,7 @@ void Loading::finishCommit() {
     committedFrames_ = 0;
 }
 
-void Loading::zd_Cancel(bool) {
+void Loading::cancel(bool) {
     // 0x6E41D0 (0x60E7A0 / 0x60E7D0)
     if (status_ != loading::kCommitted && status_ != loading::kCommitting) {
         status_ = loading::kIdle;

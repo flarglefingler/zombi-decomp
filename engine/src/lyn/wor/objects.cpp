@@ -131,8 +131,8 @@ void Objects::modifierTrack(const obj::Modifier* modifier) { modifierHandles_.in
 
 void Objects::modifierForget(const obj::Modifier* modifier) { modifierHandles_.erase(modifier); }
 
-bool Objects::modifierHandleLive(const zd_MDF* handle) const {
-    return handle && modifierHandles_.contains(obj::Modifier::from(const_cast<zd_MDF*>(handle)));
+bool Objects::modifierHandleLive(const MDF* handle) const {
+    return handle && modifierHandles_.contains(obj::Modifier::from(const_cast<MDF*>(handle)));
 }
 
 void Objects::setUniverse(obj::Modifier* universe) {
@@ -871,7 +871,7 @@ obj::GameObject* Objects::loadedObjectBySerial(u32 serial) const {
 
 u32 Objects::scrObjectWord(const obj::GameObject* object) {
     if (!object || object->destroyed) return 0;
-    const u32 serial = object->zd_DebugSerialGet();
+    const u32 serial = object->debugSerialGet();
     if (const auto found = scrSerialTokens_.find(serial); found != scrSerialTokens_.end()) return found->second;
 
     // These words stand for pointers. Avoid every shipped resource key so a literal object
@@ -1334,7 +1334,7 @@ void Objects::worldFrameEnd() {
             // 0x632250: the run-time control flags from the file's again, as at the load: apply (8)
             // from 4, render (0x20) from 0x10, 0x40000 from 0x20000, 0x1000 and 0x4000000 cleared;
             // then 0x632BA0 / 0x632D10 (the applied and rendered bits, their modifiers told).
-            // Restore every retained object's file control, before Entity::zd_Init decides
+            // Restore every retained object's file control, before Entity::init decides
             // whether to enqueue its new spawn. EntityManager's reset (0x102A7B30) discards
             // the old requests; preserving only those old requests left stale copy pointers.
             o->zd_destroyRequestedOff = false;
@@ -1346,8 +1346,8 @@ void Objects::worldFrameEnd() {
             u32 c = o->control;
             c = (c & 0x20000u) ? (c | 0x40000u) : (c & ~0x40000u);
             o->control = c & ~(0x1000u | 0x4000000u);
-            o->zd_ControlApplySet((c & 4u) != 0);
-            o->zd_ControlRenderSet((c & obj::kControlRenderInit) != 0);
+            o->controlApplySet((c & 4u) != 0);
+            o->controlRenderSet((c & obj::kControlRenderInit) != 0);
             o->flags &= ~0x30C000u;
 
             // 0x632250 -> 0x62F470: every object back at its initial transform (zd_OBJ_GetInitTransform,
@@ -1357,7 +1357,7 @@ void Objects::worldFrameEnd() {
             // had opened (open in the level, or by its saved state after a load) was opened a second
             // time from there, the leaf turned 180 degrees into the wall (gpe/doors.md 11.4). A
             // child's (0x62F540, as its local transform) isn't mirrored: its father's set places it
-            if ((o->control & obj::GameObject::kControlInitCopy) && !o->father) o->zd_MatrixSetM44(&o->initMatrix);
+            if ((o->control & obj::GameObject::kControlInitCopy) && !o->father) o->matrixSetM44(&o->initMatrix);
             if ((flags_ & 0x1000u) && !(o->control & 0x4000u)) o->flags |= 0x100000u;
             if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
         }
@@ -1389,19 +1389,19 @@ void Objects::worldFrameEnd() {
         for (obj::GameObject* o : retained)
             for (const auto& m : o->modifiers()) {
                 m->callbacksClear();
-                m->zd_Reinit();
+                m->reinit();
             }
 
         // (the scene objects' sound kits and fields, the sound world's: 0x75F340, 0x738D50)
         if (soundObjectsReinit_) soundObjectsReinit_();
         for (const auto& m : worldModifiers_) {
             m->callbacksClear();
-            m->zd_Reinit();
+            m->reinit();
         }
 
-        for (const auto& m : worldModifiers_) m->zd_ReinitInit();
+        for (const auto& m : worldModifiers_) m->reinitInit();
         for (obj::GameObject* o : retained)
-            for (const auto& m : o->modifiers()) m->zd_ReinitInit();
+            for (const auto& m : o->modifiers()) m->reinitInit();
         if (users_) users_->worldReinitEnd();  // 0x4639E0
     }
 }
@@ -1455,7 +1455,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
                 o.flags |= 0x10000u;
             soundObjectEvent(sectorActive ? 0x12 : 0x11, o);  // 0x630A10 tells SLib first
             for (const auto& m : o.modifiers())
-                if (m->applied()) m->zd_ApplyChanged(sectorActive, true);
+                if (m->applied()) m->applyChanged(sectorActive, true);
         }
 
         return sectorActive && (o.control & obj::GameObject::kControlApplied) && !(o.control & 0x20000000u);
@@ -1619,7 +1619,7 @@ void Objects::flush() {
             for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroy);
             if (o->control & obj::GameObject::kControlDestroyRequested)
                 for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroyRequested);
-            if (o->zd_tableLink && o->zd_tableLink->table) o->zd_tableLink->table->zd_LinkForget(*o);
+            if (o->zd_tableLink && o->zd_tableLink->table) o->zd_tableLink->table->linkForget(*o);
 
             // Its table's links undone (0x6A0AA0, the table's vt+0x14): its shapes' copies destroyed
             // (they go in this flush too), the objects linked to it let go
@@ -1640,7 +1640,7 @@ void Objects::flush() {
             // A COB modifier's destructor (0x6B9A50) frees its sweep-and-prune reference (0xBB66D0): the
             // instance leaves the DYN's pairs
             for (const auto& m : o->modifiers())
-                if (auto* c = dynamic_cast<cob::Modifier*>(m.get())) c->zd_Release();
+                if (auto* c = dynamic_cast<cob::Modifier*>(m.get())) c->release();
         }
     }
 
@@ -1845,7 +1845,7 @@ void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
         if (fresh) skeleton->stateChange(2);
     }
 
-    // Every modifier of the world's objects had its zd_RenderUpdate called, in order; only these four classes have
+    // Every modifier of the world's objects had its renderUpdate called, in order; only these four classes have
     // one (a trail first takes the view's backward axis). An object destroyed is skipped whole: its flag is read when
     // the sweep reaches the object (its entries are together), not again for each modifier
     const obj::GameObject* current = nullptr;
@@ -1860,7 +1860,7 @@ void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
         if (skip) continue;
         if (check) visitedUpdates.push_back(e.modifier);
         if (e.trail) e.trail->setViewBackward(viewBackward);
-        e.modifier->zd_RenderUpdate(dt);
+        e.modifier->renderUpdate(dt);
     }
 
     if (check) {

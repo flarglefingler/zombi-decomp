@@ -16,14 +16,14 @@ namespace rabbids {
 
 namespace {
 
-zd_OBJ* resolve(zd_OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
+OBJ* resolve(OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
 
 // An object's place: its sonar entry's with one (0x10006150, 0x101EB360), else its own
-core::Vec3 placeOf(zd_OBJ* obj) {
+core::Vec3 placeOf(OBJ* obj) {
     if (const PlayerManager* pm = PlayerManager::instance())
         for (const zd_SonarActor* s : pm->sonarActors())
             if (s && resolve(s->object) == obj) return s->position;
-    return obj->zd_PosGet();
+    return obj->posGet();
 }
 
 }  // namespace
@@ -49,7 +49,7 @@ zd_HudElement* MiniMap::markerIcon() {
     return icon;
 }
 
-bool MiniMap::markerIconPlace(zd_HudElement* icon, i32 frame, zd_OBJ* obj, const core::Vec3& offset, f32 scale) {
+bool MiniMap::markerIconPlace(zd_HudElement* icon, i32 frame, OBJ* obj, const core::Vec3& offset, f32 scale) {
     // 0x101EC3A0
     if (!icon) return false;
     if (icon->frame() != frame || (icon->flags() & 4)) {
@@ -87,7 +87,7 @@ void MiniMap::markersUpdate(f32 dt) {
 
     for (size_t i = 0; i < markers.size(); i++) {
         const GameManager::zd_Marker& m = markers[i];
-        zd_OBJ* obj = resolve(m.object);
+        OBJ* obj = resolve(m.object);
         if (!obj) {
             gone = true;
             continue;
@@ -127,8 +127,8 @@ void MiniMap::markersUpdate(f32 dt) {
                             frame = 0x16;
                         } else if (m.targetFloor < m.floor) {
                             frame = 0x15;
-                        } else if (zd_OBJ* hub = resolve(m.target)) {
-                            const core::Vec3 hubPlace = hub->zd_PosGet();
+                        } else if (OBJ* hub = resolve(m.target)) {
+                            const core::Vec3 hubPlace = hub->posGet();
                             core::Vec3 centre{};
                             ai.CAM_View3Dto2D(1, &place, &centre);
                             centre.z = 0.0f;

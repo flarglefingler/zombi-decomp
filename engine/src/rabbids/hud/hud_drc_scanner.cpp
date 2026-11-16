@@ -21,7 +21,7 @@ void zd_HudDrc::scannerDisplay(bool shown, i32 progress, const std::string& name
     const char* args[8] = {a0.c_str(),    a1.c_str(),    name.c_str(), a3.c_str(),
                            line1.c_str(), line2.c_str(), a6.c_str(),   a7.c_str()};
 
-    g_FIRe_FIRe_Interface->zd_EventCall(4, "displayScannerEvent", 8, args);
+    g_FIRe_FIRe_Interface->eventCall(4, "displayScannerEvent", 8, args);
 }
 
 void zd_HudDrc::scannerLineDisplay(bool shown, i32 index, const std::string& text, i32 icon, bool flag) {
@@ -36,14 +36,14 @@ void zd_HudDrc::scannerLineDisplay(bool shown, i32 index, const std::string& tex
                       a4 = std::to_string(flag ? 1 : 0);
     const char* args[5] = {a0.c_str(), a1.c_str(), text.c_str(), a3.c_str(), a4.c_str()};
 
-    g_FIRe_FIRe_Interface->zd_EventCall(4, "displayLootEvent", 5, args);
+    g_FIRe_FIRe_Interface->eventCall(4, "displayLootEvent", 5, args);
 }
 
 void zd_HudDrc::scannerInit(const std::string& a, const std::string& b, const std::string& c, const std::string& d) {
     // 0x1012B170: scannerInitEvent(a, b, c, d) on player 4
     if (!g_FIRe_FIRe_Interface) return;
     const char* args[4] = {a.c_str(), b.c_str(), c.c_str(), d.c_str()};
-    g_FIRe_FIRe_Interface->zd_EventCall(4, "scannerInitEvent", 4, args);
+    g_FIRe_FIRe_Interface->eventCall(4, "scannerInitEvent", 4, args);
 }
 
 void zd_HudDrc::scannerLight(i32 visible, i32 state) {
@@ -52,7 +52,7 @@ void zd_HudDrc::scannerLight(i32 visible, i32 state) {
     if (!g_FIRe_FIRe_Interface) return;
     const std::string a0 = std::to_string(visible), a1 = std::to_string(state);
     const char* args[3] = {a0.c_str(), a1.c_str(), ""};
-    g_FIRe_FIRe_Interface->zd_EventCall(4, "setScannerLightEvent", 3, args);
+    g_FIRe_FIRe_Interface->eventCall(4, "setScannerLightEvent", 3, args);
 }
 
 }  // namespace rabbids

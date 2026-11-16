@@ -6,8 +6,8 @@ AI_Trap::AI_Trap(const reflx::View& v, const char* name) : PickableObject(v.base
     activeAtInit_ = Tuning(v, kClassName).b("m_Trap_IsActifAtInit"); // 0x101642F0
 }
 
-void AI_Trap::zd_Init() {
-    PickableObject::zd_Init(); // 0x10164240
+void AI_Trap::init() {
+    PickableObject::init(); // 0x10164240
     machine_ = {}; // 0x10163DB0 deletes the old machine before rebuilding it.
     machine_.stateAdd(5, -1);
     machine_.stateAdd(6, 5, [this](f32) { idleEnter(); });
@@ -24,9 +24,9 @@ void AI_Trap::zd_Init() {
     machine_.post(activeAtInit_ ? 8 : 6);
 }
 
-void AI_Trap::zd_Update1(f32 dt) {
+void AI_Trap::update1(f32 dt) {
     dt_ = dt; // 0x10163D20
-    PickableObject::zd_Update1(dt);
+    PickableObject::update1(dt);
     machine_.tick(dt);
 }
 } // namespace rabbids

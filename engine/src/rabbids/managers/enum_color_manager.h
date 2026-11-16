@@ -12,7 +12,7 @@ class EnumColorManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::EnumColorManager";
     explicit EnumColorManager(const reflx::View& values);
-    void zd_Init() override;
+    void init() override;
     u32 color(i32 id) const;
 
 private:

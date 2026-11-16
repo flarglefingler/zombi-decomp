@@ -53,7 +53,7 @@ DoorBlocker::DoorBlocker(const reflx::View& values) {
     prepperHackDialogEnd_ = t.i("m_PrepperHack_dialogEnd");
 }
 
-void DoorBlocker::init(zd_MDF* owner) {
+void DoorBlocker::init(MDF* owner) {
     // 0x1016E250
     prepperHackTrigTest_.bind(owner);
     for (ai::Trigger& trigger : lockExec_) trigger.bind(owner);
@@ -65,7 +65,7 @@ void DoorBlocker::init(zd_MDF* owner) {
     // (+0x290 0x1016D660, +0x2A0 0x1016D960). (The commode's push never activates it: behaviour 0x4C
     // ends the use itself)
     cb.objectSet(door_, nullptr);
-    cb.zd_Reset();
+    cb.reset();
     cb.beginCheckSet([this](zd_Player* p) { return beginCheck(p); });
     cb.activationSet([this] { activation(); });
     initialOn_ = on_;  // +0x3E6
@@ -107,7 +107,7 @@ void DoorBlocker::init(zd_MDF* owner) {
     } else if (lockType_ == 6) {
         cb.cameraModeDefaultSet(0);
         if (cb.camera().mode != 4) cb.cameraModeSet(-1);
-        if (zd_OBJ* b = blocker()) cb.exclusionAdd(b);
+        if (OBJ* b = blocker()) cb.exclusionAdd(b);
     }
 
     hackWait_ = -1.0f;               // +0x438
@@ -145,19 +145,19 @@ void DoorBlocker::saveUnlockedRestore(bool unlocked) {
     onSet(false);
 }
 
-zd_OBJ* DoorBlocker::blocker() const {
+OBJ* DoorBlocker::blocker() const {
     // (the reference resolved once, as the engine resolves it at load in the original)
     if (!blockerResolved_) {
-        blocker_ = blockerKey_ ? g_ai_EngineInterface->zd_LevelObjectGet(blockerKey_) : nullptr;
+        blocker_ = blockerKey_ ? g_ai_EngineInterface->levelObjectGet(blockerKey_) : nullptr;
         blockerResolved_ = true;
     }
 
     return blocker_;
 }
 
-zd_OBJ* DoorBlocker::destroyedBlocker() const {
+OBJ* DoorBlocker::destroyedBlocker() const {
     if (!destroyedResolved_) {
-        destroyed_ = destroyedKey_ ? g_ai_EngineInterface->zd_LevelObjectGet(destroyedKey_) : nullptr;
+        destroyed_ = destroyedKey_ ? g_ai_EngineInterface->levelObjectGet(destroyedKey_) : nullptr;
         destroyedResolved_ = true;
     }
 
@@ -168,7 +168,7 @@ Door* DoorBlocker::door() const { return door_ ? instanceOf<Door>(door_) : nullp
 
 void DoorBlocker::visualOff() {
     // 0x1016D5A0
-    if (zd_OBJ* b = blocker()) {
+    if (OBJ* b = blocker()) {
         g_AIFunctionTable->OBJ_ControlApplySet(b, 0);
         g_AIFunctionTable->OBJ_ControlRenderSet(b, 0);
     }
@@ -272,10 +272,10 @@ void DoorBlocker::refuse(zd_Player* player, i32 rank) {
 
 void DoorBlocker::visualSet(i32 index, bool on) {
     // 0x1016E1F0
-    zd_OBJ* b = blocker();
+    OBJ* b = blocker();
     if (!b) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (zd_MDF* m = ai.OBJ_MDFGet(b, 3, i64(index))) ai.MDF_ControlRenderSet(m, on ? 1 : 0);
+    if (MDF* m = ai.OBJ_MDFGet(b, 3, i64(index))) ai.MDF_ControlRenderSet(m, on ? 1 : 0);
 }
 
 void DoorBlocker::damage(f32 doorDamage) {
@@ -302,11 +302,11 @@ void DoorBlocker::damage(f32 doorDamage) {
 void DoorBlocker::damageShow(i32 stage) {
     // 0x1016D2E0: the dusts' objects loaded once (DAT_103769B8..C0, ai::EngineInterface vt+0x18:
     // [I] through its stand-in, docs/deviations.md T9)
-    static zd_OBJ* dust[3] = {};
+    static OBJ* dust[3] = {};
     static const u32 kDust[3] = {0x7A300179u, 0x7A30017Au, 0x7A30017Bu};  // VFX_Dust_WoodPlank_Step1..3
     for (int i = 0; i < 3; i++)
-        if (!dust[i]) dust[i] = g_ai_EngineInterface->zd_ObjectGet(kDust[i]);
-    zd_OBJ* tpl = nullptr;
+        if (!dust[i]) dust[i] = g_ai_EngineInterface->objectGet(kDust[i]);
+    OBJ* tpl = nullptr;
     if (stage == 1 || stage == 2) {
         tpl = dust[stage - 1];
         visualSet(0, false);
@@ -321,11 +321,11 @@ void DoorBlocker::damageShow(i32 stage) {
         visualSet(3, true);
     }
 
-    zd_OBJ* b = blocker();
+    OBJ* b = blocker();
     if (!b || !tpl) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const core::Vec3 at = b->zd_PosGet();
-    zd_OBJ* copy = ai.OBJ_DuplicatePosSet(tpl, &at);
+    const core::Vec3 at = b->posGet();
+    OBJ* copy = ai.OBJ_DuplicatePosSet(tpl, &at);
 
     ai.OBJ_ControlApplySet(copy, 1);
     ai.OBJ_ControlRenderSet(copy, 1);
@@ -333,7 +333,7 @@ void DoorBlocker::damageShow(i32 stage) {
 
 void DoorBlocker::burst() {
     // 0x1016D010
-    if (zd_OBJ* b = blocker()) {
+    if (OBJ* b = blocker()) {
         g_AIFunctionTable->OBJ_ControlApplySet(b, 0);
         g_AIFunctionTable->OBJ_ControlRenderSet(b, 0);
     }
@@ -345,12 +345,12 @@ void DoorBlocker::burst() {
 void DoorBlocker::barricadeShow() {
     // 0x1016CE60
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* b = blocker();
+    OBJ* b = blocker();
     if (!b) return;
     ai.OBJ_ControlApplySet(b, 1);
     ai.OBJ_ControlRenderSet(b, 1);
     for (i64 i = 0; i < 4; i++)
-        if (zd_MDF* m = ai.OBJ_MDFGet(b, 3, i)) ai.MDF_ControlRenderSet(m, i == 1 ? 1 : 0);
+        if (MDF* m = ai.OBJ_MDFGet(b, 3, i)) ai.MDF_ControlRenderSet(m, i == 1 ? 1 : 0);
 }
 
 void DoorBlocker::useEnd(bool succeeded) {
@@ -389,7 +389,7 @@ void DoorBlocker::update(f32 dt) {
     // a door they lock could not be tried.)
     {
         tries_ = tries_ < 2 ? 0 : tries_ - 1;
-        callback_->update(dt);  // cb vt+0x48 (0x1015D790)
+        callback_->callbackUpdate(dt);  // cb vt+0x48 (0x1015D790)
         if (placePending_ && enable_ == 1) {
             placePending_ = false;
             if (lockType_ == 5)
@@ -635,15 +635,15 @@ void DoorBlocker::barricadePlace() {
     // 0x1016C0C0 with +0x3E4 and m_IsEnable 1: the planks applied and rendered by m_IsOn, then at the
     // door's position plus m_Visual.m_Position in the planks' axes (OBJ_VecLocalToGlobal, vt+0x1C)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* b = blocker();
+    OBJ* b = blocker();
     if (!b || !door_) return;
     ai.OBJ_ControlApplySet(b, on_ ? 1 : 0);
     ai.OBJ_ControlRenderSet(b, on_ ? 1 : 0);
     core::Vec3 out;
     ai.OBJ_VecLocalToGlobal(b, &visualPosition_, &out);
-    const core::Vec3 d = door_->zd_PosGet();
+    const core::Vec3 d = door_->posGet();
     const core::Vec3 at{out.x + d.x, d.y + out.y, d.z + out.z};
-    b->zd_PosSet(&at);
+    b->posSet(&at);
 }
 
 void DoorBlocker::failShow(bool sound) {
@@ -668,24 +668,24 @@ void DoorBlocker::visualPlace() {
     // m_Visual.m_Position in its own axes (OBJ_VecLocalToGlobal, vt+0x1C), its sight and banking the
     // door's Y and Z (vt+0x2C, vt+0x34; the visual's vt+0x30)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* b = blocker();
+    OBJ* b = blocker();
     if (!b || !door_) return;
     ai.OBJ_ControlApplySet(b, on_ ? 1 : 0);
     ai.OBJ_ControlRenderSet(b, on_ ? 1 : 0);
     core::Vec3 out;
     ai.OBJ_VecLocalToGlobal(b, &visualPosition_, &out);
-    const core::Vec3 d = door_->zd_PosGet();
+    const core::Vec3 d = door_->posGet();
     const core::Vec3 at{out.x + d.x, d.y + out.y, d.z + out.z};
-    b->zd_PosSet(&at);
-    const core::Vec3 sight = door_->zd_SightGet(), banking = door_->zd_BankingGet();
-    b->zd_SightBankingSet(&sight, &banking);
+    b->posSet(&at);
+    const core::Vec3 sight = door_->sightGet(), banking = door_->bankingGet();
+    b->sightBankingSet(&sight, &banking);
 }
 
 void DoorBlocker::commodePlace() {
     // 0x1016C0C0 with +0x3E4 and m_IsEnable 1: the visual applied and rendered by m_IsOn, then for
     // a commode its places in the door's initial frame and the commode put at the one m_IsOn says
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* b = blocker();
+    OBJ* b = blocker();
     if (!b || !door_) return;
     ai.OBJ_ControlApplySet(b, on_ ? 1 : 0);
     ai.OBJ_ControlRenderSet(b, on_ ? 1 : 0);
@@ -693,7 +693,7 @@ void DoorBlocker::commodePlace() {
     if (!d) return;
 
     // The door's interaction point (its callback's vt+0x70, 0x100F65B0) in the door's axes
-    const core::Vec3 doorPos = d->object->zd_PosGet();
+    const core::Vec3 doorPos = d->object->posGet();
     const core::Vec3 pt = d->callback().point();
     const core::Vec3 rel{pt.x - doorPos.x, pt.y - doorPos.y, pt.z - doorPos.z};
     core::Vec3 local;
@@ -715,7 +715,7 @@ void DoorBlocker::commodePlace() {
     onPosition_ = at(fx, fy);  // +0x418: in front of the door, m_Visual.m_Position out
     const core::Vec3 s = d->initSight(), axis = d->axis();
     const core::Vec3 facing{-s.x, -s.y, -s.z};  // facing the door
-    zd_OBJ* broken = restoredMoved_ ? destroyedBlocker() : nullptr;
+    OBJ* broken = restoredMoved_ ? destroyedBlocker() : nullptr;
 
     if (!broken) {
         ai.OBJ_ControlApplySet(b, 1);
@@ -723,8 +723,8 @@ void DoorBlocker::commodePlace() {
 
         // +0x424: m_CommodeDistance along the door's X (side 0) or back (side 1)
         offPosition_ = at(commodeSide_ == 0 ? commodeDistance_ + fx : fx - commodeDistance_, fy);
-        b->zd_PosSet(on_ ? &onPosition_ : &offPosition_);  // vt+0x1C
-        b->zd_SightBankingSet(&facing, &axis);              // vt+0x30
+        b->posSet(on_ ? &onPosition_ : &offPosition_);  // vt+0x1C
+        b->sightBankingSet(&facing, &axis);              // vt+0x30
     } else {
         // Restored moved: the broken commode a quarter of a metre along the door's X from the place
         ai.OBJ_ControlApplySet(b, 0);
@@ -733,8 +733,8 @@ void DoorBlocker::commodePlace() {
         ai.OBJ_ControlRenderSet(broken, 1);
         const core::Vec3 x = d->initX();
         const core::Vec3 p{x.x * 0.25f + onPosition_.x, onPosition_.y + x.y * 0.25f, onPosition_.z + x.z * 0.25f};
-        broken->zd_PosSet(&p);
-        broken->zd_SightBankingSet(&facing, &axis);
+        broken->posSet(&p);
+        broken->sightBankingSet(&facing, &axis);
     }
 }
 
@@ -742,9 +742,9 @@ void DoorBlocker::lateUpdate() {
     // 0x1016E060: a commode's base follows its visual (its +0x38); every other type, whatever it is,
     // the door's object (+0x3D8). The base is that object's position and sight; the callback is
     // enabled while offered (+0x3D4), a hack lock not while it is armed and not done.
-    zd_OBJ* o = lockType_ == 5 ? blocker() : door_;
+    OBJ* o = lockType_ == 5 ? blocker() : door_;
     if (!o) return;
-    callback_->baseSet(o->zd_PosGet(), o->zd_SightGet());  // +0x330 (cb+0x228), +0x324 (cb+0x21C)
+    callback_->baseSet(o->posGet(), o->sightGet());  // +0x330 (cb+0x228), +0x324 (cb+0x21C)
     callback_->enable(offered_ && !(lockType_ == 10 && hackArmed_ && !hackDone_));  // +0x1A9 (cb+0xA1)
 }
 

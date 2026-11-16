@@ -18,15 +18,15 @@
 
 namespace rabbids {
 
-void ScannerPickable::relatedMiniMapAdd(zd_OBJ* ghost) {
+void ScannerPickable::relatedMiniMapAdd(OBJ* ghost) {
     // 0x101E0380
-    if (ghost) cctvHubRelatedMiniMaps_.push_back(ghost->zd_SaveKeyGet());
+    if (ghost) cctvHubRelatedMiniMaps_.push_back(ghost->saveKeyGet());
 }
 
 void ScannerPickable::relatedMiniMapsReveal() {
     // 0x101E04B0
     for (u32 key : cctvHubRelatedMiniMaps_)
-        if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(key))
+        if (OBJ* o = g_ai_EngineInterface->levelObjectGet(key))
             if (NavGeometryGhost* g = instanceOf<NavGeometryGhost>(o)) g->visibleSet(true);  // 0x1001B050, 0x1010BFE0
     if (PlayerManager* pm = PlayerManager::instance()) {
         pm->minimapFloorReveal(!flagE7_);  // 0x102DC030
@@ -34,7 +34,7 @@ void ScannerPickable::relatedMiniMapsReveal() {
     }
 }
 
-bool ScannerPickable::result(zd_OBJ* target) {
+bool ScannerPickable::result(OBJ* target) {
     // 0x101DFB80
     DRCManager* drc = DRCManager::instance();
     auto* scanner = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
@@ -80,12 +80,11 @@ bool ScannerPickable::result(zd_OBJ* target) {
                 // pointing at m_FakeCCTVCameraHub when that resolves (0x1001E210), else at the hub, with
                 // their specific floors (+0x80 with +0x7C); then the hub's check (0x101DF500)
                 const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-                zd_OBJ* hub = cctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_) : nullptr;
+                OBJ* hub = cctvCameraHub_ ? g_ai_EngineInterface->levelObjectGet(cctvCameraHub_) : nullptr;
                 const ScannerPickable* hubPickable = hub ? instanceOf<ScannerPickable>(hub) : nullptr;  // 0x1001B0F0
 
                 if (scanner->displayCctvArrow() && hubPickable && !hubPickable->analysed()) {
-                    zd_OBJ* fake =
-                        fakeCctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(fakeCctvCameraHub_) : nullptr;
+                    OBJ* fake = fakeCctvCameraHub_ ? g_ai_EngineInterface->levelObjectGet(fakeCctvCameraHub_) : nullptr;
                     GameManager::zd_Marker m;
 
                     m.object = target ? ai.OBJ_ObjRefGet(target) : nullptr;
@@ -143,14 +142,14 @@ bool ScannerPickable::result(zd_OBJ* target) {
 
 void ScannerPickable::hubCheck() {
     // 0x101DF500
-    zd_OBJ* hub = cctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_) : nullptr;
+    OBJ* hub = cctvCameraHub_ ? g_ai_EngineInterface->levelObjectGet(cctvCameraHub_) : nullptr;
     ScannerPickable* p = hub ? instanceOf<ScannerPickable>(hub) : nullptr;  // 0x1001B0F0
     if (!p || p->scanKnown()) return;
 
     // 0x101E0440: its related cameras known
     u32 known = 0;
     for (u32 key : p->cctvHubRelatedCameras_)
-        if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(key))
+        if (OBJ* o = g_ai_EngineInterface->levelObjectGet(key))
             if (const ScannerPickable* c = instanceOf<ScannerPickable>(o); c && c->scanKnown()) known++;
     if (known != p->cctvHubRelatedCameras_.size()) return;
     if (MiniMap_Objective* objective = instanceOf<MiniMap_Objective>(hub))  // 0x1001AFB0

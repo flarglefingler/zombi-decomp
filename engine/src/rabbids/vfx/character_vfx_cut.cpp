@@ -54,8 +54,8 @@ void CharacterVFX::cut(u32 part) {
     zd_GoreLogAdd(e);
 
     // The ragdoll's body off: the object's MOTION 1 (physics vt+0x2C -> vt+0x28(body) -> vt+0xDC(0))
-    if (zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(puppet_->object, 0x44, 1); motion && s->body != -1)
-        g_physics_Interface->zd_EntityGet(motion)->zd_BodyGet(u32(s->body))->zd_EnableSet(false);
+    if (MDF* motion = g_AIFunctionTable->OBJ_MDFGet(puppet_->object, 0x44, 1); motion && s->body != -1)
+        g_physics_Interface->entityGet(motion)->bodyGet(u32(s->body))->enableSet(false);
     if (part == kHead) {
         headOff(s->bone);
         return;

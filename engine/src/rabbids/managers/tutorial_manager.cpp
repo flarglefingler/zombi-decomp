@@ -26,7 +26,7 @@ void windowEvent(bool visible, const std::string& text) {
     if (g_FIRe_FIRe_Interface) {
         const std::string v = zd_FormatW(8, 7, "%d", visible ? 1 : 0);
         const char* argv[2] = {v.c_str(), text.c_str()};
-        g_FIRe_FIRe_Interface->zd_EventCall(kHudPlayer, "DisplayTutoWindowEvent", 2, argv);
+        g_FIRe_FIRe_Interface->eventCall(kHudPlayer, "DisplayTutoWindowEvent", 2, argv);
     }
 
     zd_FlowEvent e;  // (tools)
@@ -59,7 +59,7 @@ TutorialManager::~TutorialManager() {
     if (g_instance == this) g_instance = nullptr;
 }
 
-void TutorialManager::zd_Init() {
+void TutorialManager::init() {
     // 0x102F1770
     restored_ = false;
     duration_ = -1.0f;
@@ -74,7 +74,7 @@ void TutorialManager::zd_Init() {
         restore({});
 }
 
-void TutorialManager::zd_Update(f32 dt) {
+void TutorialManager::update(f32 dt) {
     // 0x102F17E0
     if (!restored_ || duration_ == -1.0f) return;
     time_ = dt + time_;

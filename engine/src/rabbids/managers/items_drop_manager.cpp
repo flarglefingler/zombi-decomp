@@ -39,7 +39,7 @@ bool seenTest(i32 type) {
 
 // An object's BunnyActor (0x10049490) when it isn't a previous survivor's (+0xE7A), and its loot
 // container (0x10093150); null else
-AI_InteractiveObjectCallback* zombieLoot(zd_OBJ* object) {
+AI_InteractiveObjectCallback* zombieLoot(OBJ* object) {
     if (!object) return nullptr;
     const BunnyActor* b = instanceOf<BunnyActor>(object);
     if (!b || b->playerZombie()) return nullptr;
@@ -47,7 +47,7 @@ AI_InteractiveObjectCallback* zombieLoot(zd_OBJ* object) {
 }
 
 // Tools only (ZOMBI --headless --drops): a drop's record
-void dropLog(i32 a, zd_OBJ* object, i32 b, i32 c) {
+void dropLog(i32 a, OBJ* object, i32 b, i32 c) {
     zd_FlowEvent e;
     e.kind = zd_FlowEvent::kDrop;
     e.a = a;
@@ -115,7 +115,7 @@ ItemsDropManager* ItemsDropManager::instance() {
     return m ? m->itemsDrop() : nullptr;
 }
 
-void ItemsDropManager::zd_Reset() {
+void ItemsDropManager::reset() {
     // 0x102CB690
     seenPending_ = true;
     seen_.clear();
@@ -129,11 +129,11 @@ void ItemsDropManager::zd_Reset() {
     corpses_ = 0;
 }
 
-void ItemsDropManager::zombieRegister(zd_OBJ* object) {
+void ItemsDropManager::zombieRegister(OBJ* object) {
     // 0x102C9F40
     if (!object) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJRef* ref = ai.OBJ_ObjRefGet(object);
+    OBJRef* ref = ai.OBJ_ObjRefGet(object);
     const BunnyActor* b = instanceOf<BunnyActor>(object);  // 0x10049490
 
     if (!b || b->playerZombie() || !instanceOf<AI_InteractiveObjectCallback>(object)) return;  // 0x10093150
@@ -143,7 +143,7 @@ void ItemsDropManager::zombieRegister(zd_OBJ* object) {
     if (b->keepCadaver()) corpses_++;
 }
 
-void ItemsDropManager::zd_Update(f32 dt) {
+void ItemsDropManager::update(f32 dt) {
     // 0x102CB0F0
     if (seenPending_) {
         // The types the drops may take, those the player has seen (0x102C4B30): the weapons 1..0x16,
@@ -227,7 +227,7 @@ i32 ItemsDropManager::decide() {
     // the ratio) (a gun whose pickup doesn't resolve isn't asked)
     bool need = !guns_.empty();
     for (size_t i = 0; i < guns_.size() && inv; i++) {
-        zd_OBJ* o = inv->itemObject(gunEntries_[i]);  // SCR_ObjRefResolve
+        OBJ* o = inv->itemObject(gunEntries_[i]);  // SCR_ObjRefResolve
         const PickableObject* p = o ? instanceOf<PickableObject>(o) : nullptr;  // 0x100D9000
         if (!p) continue;
         const i32 scaled = i32(f32(p->capacityCount()) * ammoRatioMin_);
@@ -425,7 +425,7 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
     // The special zombies first, one drop each in their order
     i32 given = 0;
     for (size_t z = 0; z < special_.size() && given < i32(drops.size()); z++) {
-        zd_OBJ* o = ai.SCR_ObjRefResolve(special_[z]);
+        OBJ* o = ai.SCR_ObjRefResolve(special_[z]);
         AI_InteractiveObjectCallback* loot = zombieLoot(o);
         if (!loot) continue;
         loot->add(drops[size_t(given)].first, drops[size_t(given)].second);  // vt+0x54
@@ -440,7 +440,7 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
     i32 misses = 0;
     while (given < i32(drops.size())) {
         if (special_.empty() && ordinary_.empty()) break;
-        std::vector<zd_OBJRef*>* list = nullptr;
+        std::vector<OBJRef*>* list = nullptr;
         if (ordinary_.empty()) {
             list = &special_;
         } else if (special_.empty()) {
@@ -452,7 +452,7 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
 
         const i32 size = i32(list->size());
         const i32 pick = i32(g_zd_Random.step()) % std::abs(size);
-        zd_OBJ* o = ai.SCR_ObjRefResolve((*list)[size_t(pick)]);
+        OBJ* o = ai.SCR_ObjRefResolve((*list)[size_t(pick)]);
         AI_InteractiveObjectCallback* loot = zombieLoot(o);
         bool remove = true, dealt = false;
 

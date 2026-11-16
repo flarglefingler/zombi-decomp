@@ -4,7 +4,7 @@
 
 namespace lyn {
 
-void UserManager::zd_UserAdd(zd_LyNUser* user, u32 events) {
+void UserManager::userAdd(zd_LyNUser* user, u32 events) {
     // 0x464180: a listener already in gets the new events; otherwise it goes at the end
     for (auto& u : users_) {
         if (u.first == user) {
@@ -16,7 +16,7 @@ void UserManager::zd_UserAdd(zd_LyNUser* user, u32 events) {
     users_.push_back({user, events});
 }
 
-void UserManager::zd_UserRemove(zd_LyNUser* user) {
+void UserManager::userRemove(zd_LyNUser* user) {
     // 0x4642E0: while the listeners are being called, noted and done after (0x463260)
     if (dispatching_) {
         removed_.push_back(user);
@@ -37,12 +37,12 @@ void UserManager::dispatch(u32 event, Call call) {
     dispatching_ = false;
     const std::vector<zd_LyNUser*> removed = std::move(removed_);
     removed_.clear();
-    for (zd_LyNUser* u : removed) zd_UserRemove(u);
+    for (zd_LyNUser* u : removed) userRemove(u);
 }
 
 void UserManager::worldReinitBegin() {
     // 0x463490: event 4
-    dispatch(kWorldReinitBegin, [](zd_LyNUser* u) { u->zd_WorldReinitBegin(); });
+    dispatch(kWorldReinitBegin, [](zd_LyNUser* u) { u->worldReinitBegin(); });
 }
 
 void UserManager::worldReinitEnd() {
@@ -52,7 +52,7 @@ void UserManager::worldReinitEnd() {
 
 void UserManager::objectPassEnd() {
     // 0x4632E0: event 0x2000
-    dispatch(kObjectPassEnd, [](zd_LyNUser* u) { u->zd_ObjectPassEnd(); });
+    dispatch(kObjectPassEnd, [](zd_LyNUser* u) { u->objectPassEnd(); });
 }
 
 void UserManager::prepareEnd() {
@@ -60,9 +60,9 @@ void UserManager::prepareEnd() {
     dispatch(kPrepareEnd, [](zd_LyNUser* u) { u->zd_PrepareEnd(); });
 }
 
-void UserManager::modifierDestroyed(zd_MDF* modifier) {
+void UserManager::modifierDestroyed(MDF* modifier) {
     // 0x463F10: event 0x8000000, with the modifier
-    dispatch(kModifierDestroyed, [&](zd_LyNUser* u) { u->zd_ModifierDestroyed(modifier); });
+    dispatch(kModifierDestroyed, [&](zd_LyNUser* u) { u->modifierDestroyed(modifier); });
 }
 
 }  // namespace lyn

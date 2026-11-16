@@ -17,7 +17,7 @@ i32 miniMapObjectiveSetFloorId(ai::Model*, const reflx::zd_MethodParams* p) {
     // path, param[2] 0xA423B612, would pass m_floor_ID != 0 as the floor (setne): not taken)
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
-    zd_OBJ* o = paramObject(*v, "m_miniMap_Objective");
+    OBJ* o = paramObject(*v, "m_miniMap_Objective");
     MiniMap_Objective* m = o ? instanceOf<MiniMap_Objective>(o) : nullptr;
     if (!m) return 0;
     m->floorSet(v->i32Field("m_floor_ID").value_or(0));
@@ -31,7 +31,7 @@ i32 resetScanState(ai::Model*, const reflx::zd_MethodParams* p) {
     // cleared); 1, 0 without one
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
-    zd_OBJ* o = paramObject(*v, "m_Object");
+    OBJ* o = paramObject(*v, "m_Object");
     ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr;
     if (!s) return 0;
     s->stateSet(ScannerPickable::kNone, true);

@@ -27,7 +27,7 @@ void event(u32 player, const char* name, std::initializer_list<std::string> args
     const char* argv[5] = {};
     u16 n = 0;
     for (const std::string& a : args) argv[n++] = a.c_str();
-    g_FIRe_FIRe_Interface->zd_EventCall(player, name, n, argv);
+    g_FIRe_FIRe_Interface->eventCall(player, name, n, argv);
 }
 
 std::string lineName(i32 id) { return zd_FormatW(0x20, 0x1F, "logLootLine_%d", id); }

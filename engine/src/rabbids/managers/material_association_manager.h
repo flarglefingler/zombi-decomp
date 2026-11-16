@@ -14,7 +14,7 @@ public:
     static constexpr const char* kClassName = "rabbids::MaterialAssociationManager";
 
     explicit MaterialAssociationManager(const reflx::View& values);
-    void zd_Init() override;  // vtable +0x14, 0x102C8A30: CharactersCyclingManager +0xEC
+    void init() override;  // vtable +0x14, 0x102C8A30: CharactersCyclingManager +0xEC
 
     i32 zombieMaterial(i32 humanMaterial) const;  // 0x102C89F0: first match, else unchanged
 

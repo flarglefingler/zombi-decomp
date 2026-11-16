@@ -13,7 +13,7 @@ namespace rabbids {
 namespace {
 // The target's playable actor (SCR_ObjRefResolve, OBJ_MDFGet class 0x45, its vt+0x12C), null
 // when gone or not a player
-PlayableActor* playableOf(zd_OBJRef* ref) { return dynamic_cast<PlayableActor*>(zd_EntityOfRef(ref)); }
+PlayableActor* playableOf(OBJRef* ref) { return dynamic_cast<PlayableActor*>(zd_EntityOfRef(ref)); }
 }  // namespace
 
 void zd_BehaviourPrepareAttack::configure(const Entity* target, i32 generic, i32 variant, i32 avoidType, f32 window,
@@ -57,7 +57,7 @@ bool zd_BehaviourPrepareAttack::inAngle(core::Vec3 zombie, core::Vec3 target) co
     // 0x100AAFA0
 #pragma clang fp contract(off)
     if (!(std::fabs(target.z - zombie.z) < height_)) return false;
-    const core::Vec3 s = actor().object->zd_SightGet();  // vt+0x2C
+    const core::Vec3 s = actor().object->sightGet();  // vt+0x2C
     f32 x = target.x - zombie.x, y = target.y - zombie.y, z = 0.0f;
     if (0.0001f < std::fabs(x) || 0.0001f < std::fabs(y)) {
         const f32 k = 1.0f / std::sqrt(y * y + x * x);
@@ -90,8 +90,8 @@ i32 zd_BehaviourPrepareAttack::update(f32 dt, bool) {
     }
 
     if (!((timer_ < window_ && alive) || decided_)) {
-        const core::Vec3 zp = a.object->zd_PosGet();
-        const core::Vec3 tp = pa->object->zd_PosGet();
+        const core::Vec3 zp = a.object->posGet();
+        const core::Vec3 tp = pa->object->posGet();
         const f32 dx = zp.x - tp.x, dy = zp.y - tp.y, dz = zp.z - tp.z;
         const bool beyond = distance_ * distance_ <= dy * dy + dx * dx + dz * dz;
         bool avoided = false;
@@ -170,7 +170,7 @@ void zd_BehaviourPrepareAttack::decided(PlayableActor* target) {
     // target's playable actor (vt+0x12C) queues m_Rumble_GrabNearly (+0xB0C..+0xB24 to
     // 0x102BE6B0, 0x100AACD6)
     if (target) {
-        target->grabNearlyShake(actor().object->zd_PosGet());
+        target->grabNearlyShake(actor().object->posGet());
         target->rumbleGrabNearly();
     }
 

@@ -19,6 +19,6 @@ i32 zd_LocalSecond() {
     return t.tm_sec;
 }
 
-void zd_LocalSecondSet(i32 second) { g_second = second; }
+void localSecondSet(i32 second) { g_second = second; }
 
 }  // namespace rabbids

@@ -85,7 +85,7 @@ zd_GameFlow::zd_GameFlow() {
         [this](f32) {
             // 0x1019D2B0: event 0x19 once the EXE's boot sequence is done (bootEnvironment vt+0x38,
             // 0xB95950) and the save manager isn't busy (0x101BD0E0)
-            const bool ready = !g_bootEnvironment_Interface || g_bootEnvironment_Interface->zd_SequenceReady();
+            const bool ready = !g_bootEnvironment_Interface || g_bootEnvironment_Interface->sequenceReady();
             Universe* u = Universe::instance();
             const bool busy = u && u->saves().busy();
 
@@ -242,8 +242,8 @@ namespace {
 std::string menuBankText(i32 rank) {
     const PlayerManager* pm = PlayerManager::instance();
     const u32 bank = pm ? pm->localizationMenuBank() : 0;
-    return StringStruct::textOf(bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr, 7,
-                                rank, 0);
+    return StringStruct::textOf(bank && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(bank) : nullptr, 7, rank,
+                                0);
 }
 }  // namespace
 

@@ -10,7 +10,7 @@ namespace rabbids {
 
 SND_DistancePlayer::SND_DistancePlayer(const reflx::View&) {}
 
-void SND_DistancePlayer::zd_Update(f32) {
+void SND_DistancePlayer::update(f32) {
     // 0x10250DC0: the first active player's actor (0x102DB610) object's position, the origin
     // (DAT_1039A3B0) without one; the distance to this object's position as a float (SQRTPS)
     core::Vec3 player{};
@@ -18,23 +18,23 @@ void SND_DistancePlayer::zd_Update(f32) {
     for (u32 slot = 0; pm && slot < 4; ++slot) {
         const zd_Player* gamePlayer = pm->player(slot);
         if (gamePlayer && gamePlayer->state == 0 && gamePlayer->actor) {
-            player = gamePlayer->actor->object->zd_PosGet();
+            player = gamePlayer->actor->object->posGet();
             break;
         }
     }
 
-    const core::Vec3 own = object->zd_PosGet();
+    const core::Vec3 own = object->posGet();
     const f32 dy = player.y - own.y;
     const f32 dx = player.x - own.x;
     const f32 dz = player.z - own.z;
     const f32 distance = std::sqrt(dy * dy + dx * dx + dz * dz);
 
-    g_slib_ai->zd_InstanceParamSet(0, kGlobalParameterId, distance);  // vt+0x88
+    g_slib_ai->instanceParamSet(0, kGlobalParameterId, distance);  // vt+0x88
 }
 
 void SND_DistancePlayer::startStop(i32 start) {
     // 0x10250D40
-    if (start == 0) g_slib_ai->zd_InstanceParamSet(0, kGlobalParameterId, 0.0f);
+    if (start == 0) g_slib_ai->instanceParamSet(0, kGlobalParameterId, 0.0f);
     g_AIFunctionTable->OBJ_ControlApplySet(object, start);  // sign-extended: the DLL passes the int as an i64
 }
 

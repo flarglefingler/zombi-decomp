@@ -40,8 +40,8 @@ void PlayerSession::setLevelState(u32 state, const std::vector<u32>& worlds) {
 }
 
 bool PlayerSession::levelRequest(u32 state) {
-    loading_.zd_Request(&state, 1);
-    loading_.zd_CommitAllow();
+    loading_.request(&state, 1);
+    loading_.commitAllow();
     return state_ == state;
 }
 
@@ -173,7 +173,7 @@ bool PlayerSession::levelSwap(u32 state) {
     if (!dropped.empty())
         if (obj::GameObject* viewport = objects_.kitObject(library.keyByName("Mng_Viewport.obj")))
             for (const auto& modifier : viewport->modifiers())
-                if (ai::Model* model = modifier->model()) model->zd_Reset();
+                if (ai::Model* model = modifier->model()) model->reset();
 
     // The unload (0x610FD0): the dropped worlds' objects and own modifiers, their navigation meshes and
     // MOTION's level statics

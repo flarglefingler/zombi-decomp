@@ -19,7 +19,7 @@ KitModifier::~KitModifier() {
         if (SoundWorld* world = SoundWorld::active()) world->kitPlayerRelease(*player_);
 }
 
-void KitModifier::zd_ApplyChanged(bool applies, bool flag) {
+void KitModifier::applyChanged(bool applies, bool flag) {
     // ZOMBI.exe 0x75EFC0, the sound-kit modifier's vtable +0x9C.
     if (!owner()) return;
     if (flag && !(owner()->control & obj::GameObject::kControlApplied)) return;

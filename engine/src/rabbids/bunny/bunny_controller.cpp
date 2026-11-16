@@ -20,7 +20,7 @@ zd_BunnyController::~zd_BunnyController() { machine_.reset(); }
 
 void zd_BunnyController::init() {
     // 0x100B0D40
-    home_ = actor_.object->zd_PosGet();  // +0x4C
+    home_ = actor_.object->posGet();  // +0x4C
     handle_.release();                   // +0x58: the null record
     phase_ = 0;                          // +0x144
     reappear_ = -1.0f;                   // +0x15C
@@ -120,7 +120,7 @@ void zd_BunnyController::tick(f32 dt) {
     Entity* t = target(true);
     f32 dist = 3.402822e+38f;
     if (t) {
-        const core::Vec3 a = actor_.object->zd_PosGet(), b = t->object->zd_PosGet();
+        const core::Vec3 a = actor_.object->posGet(), b = t->object->posGet();
         const f32 x = b.x - a.x, y = b.y - a.y, z = b.z - a.z;
         dist = std::sqrt(y * y + x * x + z * z);
     }
@@ -187,7 +187,7 @@ Entity* zd_BunnyController::target(bool alive) const {
     // 0x100B0480
     Entity* e = zd_EntityOfRef(target_);
     if (alive && e)
-        if (Entity* p = e->zd_PlayableGet(); p && !static_cast<Actor*>(p)->alive()) return nullptr;
+        if (Entity* p = e->playableGet(); p && !static_cast<Actor*>(p)->alive()) return nullptr;
 
     return e;
 }
@@ -202,7 +202,7 @@ void zd_BunnyController::targetTake(Entity* e, bool living) {
     target_ = nullptr;
     if (!e) return;
     if (living)
-        if (const auto* a = dynamic_cast<const Actor*>(e->zd_ActorGet()); a && a->health() <= 0.0f) return;
+        if (const auto* a = dynamic_cast<const Actor*>(e->actorGet()); a && a->health() <= 0.0f) return;
     targetSet(e);
 }
 
@@ -240,7 +240,7 @@ void zd_BunnyController::handleKill(bool clearResumable) {
 
 void zd_BunnyController::commandStay() {
     command_.reset();                                          // 0x10259F00
-    command_.goToValue(actor_.object->zd_PosGet(), 0.0001f, 0.0f);  // 0x1025A460
+    command_.goToValue(actor_.object->posGet(), 0.0001f, 0.0f);  // 0x1025A460
     command_.speed.factor2(1.0f);                              // 0x1025A5B0
     command_.sight.type = 0;                                   // 0x1025A520
     command_.look.type = 0;

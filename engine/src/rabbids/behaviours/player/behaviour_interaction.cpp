@@ -32,7 +32,7 @@ f32 moveToward0(f32 to, f32 maxStep) {
 
 // 0x100F5080: a signal of `list` with id `id` crossed this frame (any flags)
 bool signalCrossed(HumanPuppet& p, i64 list, i64 id) {
-    zd_MDF* kit = p.actions().kit();
+    MDF* kit = p.actions().kit();
     if (!kit) return false;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 n = ai.ACT_CurNumSignalsGet(kit, list);
@@ -57,13 +57,13 @@ void zd_BehaviourInteraction::enter(bool) {
     if (template_ && template_->object)
         loot_trace::line("interaction 0x34 ENTER: template object %08X (serial %u) generic 0x%X third-person %d "
                          "walk-in %d teleport %d",
-                         template_->object->zd_SaveKeyGet(), template_->object->zd_DebugSerialGet(),
+                         template_->object->saveKeyGet(), template_->object->debugSerialGet(),
                          template_->genericAction(), template_->needToUseThirdPersonView() ? 1 : 0,
                          template_->reachPosition() ? 1 : 0, template_->reachTeleport() ? 1 : 0);
     state_ = 0;
     viewMode_ = false;
     timer_ = template_ && template_->reachPosition() ? 1.5f : 0.0f;  // vt+0xA0: the walk-in's time
-    if (HumanPuppet* p = a.puppet()) p->object->zd_MatrixGetM44(&start_);
+    if (HumanPuppet* p = a.puppet()) p->object->matrixGetM44(&start_);
     if (!template_ || !template_->object) return;
     if (template_->needToUseThirdPersonView()) thirdPersonEnter();  // +0x34
 
@@ -82,7 +82,7 @@ void zd_BehaviourInteraction::enter(bool) {
     // be put back after the exit
     if (template_->genericAction() == 0x1000008) {
         core::Mat4 frame;
-        a.object->zd_MatrixGetM44(&frame);
+        a.object->matrixGetM44(&frame);
         a.interactionFrameKeep(frame);
     }
 }
@@ -100,7 +100,7 @@ void zd_BehaviourInteraction::thirdPersonEnter() {
     // template's, at its offset, turned by a half turn when the template's direction goes the
     // object's sight's way (0x10024BE0(π))
     auto custom = [&](i32 actionSet, f32 in, f32 out, bool collide) {
-        zd_OBJ* on = a.object;
+        OBJ* on = a.object;
         core::Mat4 m;  // DAT_1035C090: the identity
         if (c.pivotDefault && template_->object) {  // +0x50
             on = template_->object;
@@ -108,7 +108,7 @@ void zd_BehaviourInteraction::thirdPersonEnter() {
             m.at(1, 3) = c.pivotDefaultOffset.y;
             m.at(2, 3) = c.pivotDefaultOffset.z;
             const core::Vec3 d = template_->direction();  // vt+0x6C
-            const core::Vec3 s = on->zd_SightGet();       // vt+0x2C
+            const core::Vec3 s = on->sightGet();       // vt+0x2C
             if (0.0f < s.y * d.y + d.x * s.x + s.z * d.z) {
                 m.at(0, 0) = -1.0f;
                 m.at(1, 1) = -1.0f;
@@ -119,7 +119,7 @@ void zd_BehaviourInteraction::thirdPersonEnter() {
     };
 
     if (cam) {
-        zd_OBJ* pivot = c.pivot ? g_ai_EngineInterface->zd_LevelObjectGet(c.pivot) : nullptr;  // (+0x70 loaded)
+        OBJ* pivot = c.pivot ? g_ai_EngineInterface->levelObjectGet(c.pivot) : nullptr;  // (+0x70 loaded)
         if (c.mode == -1) {
             if (c.modeDefault == 0) {
                 zd_CamModeParams q;  // 0x100F46A0
@@ -162,7 +162,7 @@ void zd_BehaviourInteraction::thirdPersonEnter() {
 
     if (HumanPuppet* p = a.puppet()) p->softColGet()->excludedSet(6, 0);
     if (const i32 id = template_->renderParamId(); id != -1)  // vt+0xE4
-        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(m, 1);
+        if (MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(m, 1);
 }
 
 bool zd_BehaviourInteraction::walkIn(f32 dt) {
@@ -183,7 +183,7 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
     bool cut = true;     // local_8c: the final placement is a cut unless the teleport placed the actor
     bool exact = false;  // local_5: the sight is to be faced exactly (the orientation was slerped)
     core::Mat4 frame;    // local_7c..local_4c: the side, the sight, the up and the position
-    zd_OBJ* waypoint = template_->reachWaypoint();  // vt+0xD8
+    OBJ* waypoint = template_->reachWaypoint();  // vt+0xD8
 
     if (!waypoint || !template_->reachPosition()) {
         core::Vec3 pos = template_->point();       // vt+0x70
@@ -210,13 +210,13 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
         }
 
         // 0x101049C0 resolves the generic action, then calls the active puppet's vt+0x138.
-        if (puppet) puppet->zd_InteractionFrameAdjust(frame, puppet->genericLookup(template_->genericAction()));
+        if (puppet) puppet->interactionFrameAdjust(frame, puppet->genericLookup(template_->genericAction()));
         if (template_->reachTeleport()) {
             teleport(frame);
             cut = false;
         }
     } else {
-        waypoint->zd_MatrixGetM44(&frame);  // vt+0x3C
+        waypoint->matrixGetM44(&frame);  // vt+0x3C
         const core::Vec3 pos{frame.m[12], frame.m[13], frame.m[14]};
         if (template_->reachTeleport()) {
             a.placeAt(pos, {frame.m[4], frame.m[5], frame.m[6]}, {frame.m[8], frame.m[9], frame.m[10]}, false, true,
@@ -225,7 +225,7 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
             // How far along the walk is: 1 - 0.9 of the share of the way from the behaviour's start
             // that the puppet's object still has to go (1 when the start is on the waypoint)
             const core::Vec3 startPos{start_.m[12], start_.m[13], start_.m[14]};
-            const core::Vec3 here = puppet->object->zd_PosGet();
+            const core::Vec3 here = puppet->object->posGet();
             const f32 dy = startPos.y - pos.y, dx = startPos.x - pos.x, dz = startPos.z - pos.z;
             const f32 whole = std::sqrt((dy * dy + dx * dx) + dz * dz);
             f32 t = 1.0f;
@@ -260,7 +260,7 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
         const f32 diff = std::asin(look.z) - std::asin(vz);
 
         if (1e-07f < std::fabs(diff)) {
-            const core::Vec3 ax = a.object->zd_XAxisGet();                  // vt+0x24
+            const core::Vec3 ax = a.object->xAxisGet();                  // vt+0x24
             look = rotateCW(look, moveToward0(diff, dt * 3.1415927f), ax);  // 0x103016D0
         }
     }
@@ -290,7 +290,7 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
     if (ratio == 0.0f) {
         arrived = a.reached(pos, up, 0.001f);  // vt+0xE8
     } else {
-        const core::Vec3 o = a.object->zd_PosGet();
+        const core::Vec3 o = a.object->posGet();
         core::Vec3 dir{pos.x - o.x, pos.y - o.y, 0.0f};
         if (nonNull(dir)) {
             const f32 n = 1.0f / std::sqrt(dir.y * dir.y + dir.x * dir.x);
@@ -307,7 +307,7 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
     if (!arrived) return false;
     a.puppetPlace(false, true, cut);  // vt+0xB0: the puppet placed at the actor
     if (!a.facing(sight, 0.017453292f)) {  // vt+0xEC, 0x3C8F4730
-        a.object->zd_SightBankingSet(&sight, &up);  // vt+0x30
+        a.object->sightBankingSet(&sight, &up);  // vt+0x30
         if (puppet) puppet->keptSightSet(sight);    // +0xD4
     }
 
@@ -322,29 +322,29 @@ void zd_BehaviourInteraction::teleport(core::Mat4& frame) {
     PlayableActor& a = *actor_;
     physics::Interface& physics = *g_physics_Interface;
     core::Vec3 pos{frame.m[12], frame.m[13], frame.m[14]};
-    auto* params = physics.zd_QueryParamsNew();
-    auto* sweep = physics.zd_SphereSweepNew();
+    auto* params = physics.queryParamsNew();
+    auto* sweep = physics.sphereSweepNew();
 
-    params->zd_QueryMaskSet(0x1002, 0);
+    params->queryMaskSet(0x1002, 0);
     auto cast = [&](f32 radius, core::Vec3 origin, core::Vec3 delta, f32& distance) {
-        sweep->zd_Set(radius, &origin, &delta);
-        sweep->zd_Commit();
-        params->zd_Commit();
-        auto* result = physics.zd_CastSphereSweepWorld(0, physics.zd_WorldGet(0), sweep, 1, params);
-        physics.zd_QueriesRun(0);
+        sweep->set(radius, &origin, &delta);
+        sweep->commit();
+        params->commit();
+        auto* result = physics.castSphereSweepWorld(0, physics.worldGet(0), sweep, 1, params);
+        physics.queriesRun(0);
         bool hit = false;
-        if (result && result->zd_CountGet()) {
-            if (const auto* first = result->zd_HitGet(0)) {
+        if (result && result->countGet()) {
+            if (const auto* first = result->hitGet(0)) {
                 distance = first->distance;
                 hit = true;
             }
         }
 
-        if (result) physics.zd_ResultRelease(result);
+        if (result) physics.resultRelease(result);
         return hit;
     };
 
-    const core::Vec3 from = a.object->zd_PosGet();
+    const core::Vec3 from = a.object->posGet();
     const core::Vec3 delta = pos - from;
     f32 distance;
 
@@ -356,8 +356,8 @@ void zd_BehaviourInteraction::teleport(core::Mat4& frame) {
 
     if (cast(0.2f, {pos.x, pos.y, pos.z + 1.0f}, {0.0f, 0.0f, -2.0f}, distance))
         pos.z = (pos.z + 1.0f) - (distance + 0.2f);
-    physics.zd_QueryParamsRelease(params);
-    physics.zd_SphereSweepRelease(sweep);
+    physics.queryParamsRelease(params);
+    physics.sphereSweepRelease(sweep);
     loot_trace::line("interaction walk-in: from %.3f,%.3f,%.3f to %.3f,%.3f,%.3f (the template's point %.3f,%.3f,%.3f)",
                      f64(from.x), f64(from.y), f64(from.z), f64(pos.x), f64(pos.y), f64(pos.z),
                      f64(template_->point().x), f64(template_->point().y), f64(template_->point().z));
@@ -393,7 +393,7 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
         timer_ = timer_ - dt;
         if (0.0f < timer_ && !walkIn(dt)) return abort ? kAborted : kRunning;  // not there yet
         loot_trace::line("interaction 0x34 state 0: the template's use (feet z %.3f fall reference %.3f)",
-                         f64(a.object->zd_PosGet().z), f64(a.fallReference()));
+                         f64(a.object->posGet().z), f64(a.fallReference()));
         template_->use(a.player());  // vt+0xC8 (a crouch area marks the actor in it)
         if (!template_->interaction35()) {
             if (p) {
@@ -423,7 +423,7 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
                 waitTrace_ = 0.0f;
                 loot_trace::line("interaction 0x34 %s: generic 0x%X feet z %.3f fall reference %.3f template in-use "
                                  "%d enabled %d",
-                                 state_ == 2 ? "DONE" : "waiting", generic_, f64(a.object->zd_PosGet().z),
+                                 state_ == 2 ? "DONE" : "waiting", generic_, f64(a.object->posGet().z),
                                  f64(a.fallReference()), template_->inUse() ? 1 : 0, template_->enabled() ? 1 : 0);
                 if (DRCManager* drc = DRCManager::instance()) drc->zd_LootTrace("while the interaction waits");
             }
@@ -463,7 +463,7 @@ void zd_BehaviourInteraction::exit(bool aborted) {
     if (template_ && template_->needToUseThirdPersonView()) a.raiseWeapon(!aborted);
     if (template_)
         if (const i32 id = template_->renderParamId(); id != -1)
-            if (zd_MDF* md = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(md, 0);
+            if (MDF* md = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(md, 0);
     p = a.puppet();
     if (p) p->softColGet()->excludedSet(0, 6);
     if (template_) {

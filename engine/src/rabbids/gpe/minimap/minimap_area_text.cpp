@@ -58,10 +58,10 @@ MiniMap_AreaText::~MiniMap_AreaText() {
 
 void MiniMap_AreaText::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
 
-void MiniMap_AreaText::zd_Start() {
+void MiniMap_AreaText::start() {
     // 0x101F1DF0
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
     if (PlayerManager* pm = PlayerManager::instance()) pm->minimapAreaTextAdd(object, this);
 }
 
@@ -84,7 +84,7 @@ bool MiniMap_AreaText::shown() const {
             linkOpen = macroMapLink_ < APPMacroMap::kLinks && map->linkOpen(macroMapLink_);
     bool hubAnalysed = true;
     if (hubKey_)
-        if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(hubKey_))
+        if (OBJ* o = g_ai_EngineInterface->levelObjectGet(hubKey_))
             if (const ScannerPickable* p = instanceOf<ScannerPickable>(o)) hubAnalysed = p->analysed();
 
     return linkOpen && hubAnalysed;

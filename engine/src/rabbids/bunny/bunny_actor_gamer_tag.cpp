@@ -27,7 +27,7 @@ void BunnyActor::gamerTagUpdate(PlayableActor& player, f32 dt) {
     // 0x10094640 from `if (+0xE7A == 0) return`: the HUD's FIRe player must be drawn (vt+0x2C)
     if (!playerZombie_) return;
     zd_Hud* hud = zd_GameHud();
-    if (!hud || !g_FIRe_FIRe_Interface || !g_FIRe_FIRe_Interface->zd_PlayerDrawnGet(hud->firePlayer())) return;
+    if (!hud || !g_FIRe_FIRe_Interface || !g_FIRe_FIRe_Interface->playerDrawnGet(hud->firePlayer())) return;
 
     // Made once: the survivor's name (empty when none), score and whether a network identity is held
     // (0x10097A70: never offline, T93), the element's own movie element made (vt+0x14)
@@ -39,9 +39,9 @@ void BunnyActor::gamerTagUpdate(PlayableActor& player, f32 dt) {
     }
 
     // The zombie in front of the player (its vector from the player's object along the player's sight)
-    const core::Vec3 zombie = object->zd_PosGet();
-    const core::Vec3 at = player.object->zd_PosGet();
-    const core::Vec3 sight = player.object->zd_SightGet();
+    const core::Vec3 zombie = object->posGet();
+    const core::Vec3 at = player.object->posGet();
+    const core::Vec3 sight = player.object->sightGet();
     const f32 ahead = sight.y * (zombie.y - at.y) + sight.x * (zombie.x - at.x) + sight.z * (zombie.z - at.z);
     zd_Player* owner = player.player();
     bool shown = false;

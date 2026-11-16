@@ -30,7 +30,7 @@ void playGeneric(Actor& on, zd_BehaviourHandle& h, i32 generic) {
 }
 
 // 0x10090330: the reference's object's actor
-Entity* targetEntity(zd_OBJRef* ref) { return zd_EntityOfRef(ref); }
+Entity* targetEntity(OBJRef* ref) { return zd_EntityOfRef(ref); }
 }  // namespace
 
 void zd_BehaviourScream::enter(bool resumed) {
@@ -109,21 +109,21 @@ void zd_BehaviourScream::scream() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
 
     // His listed spawners (0x100AD8C0); one of them gone: nothing at all
-    std::vector<zd_OBJ*> list;
+    std::vector<OBJ*> list;
     if (!zombie->screamerSpawners(list)) return;
     u32 n = zombie->screamerSpawnCount();  // +0x56C m_Screamer_NbZombiToSpawn
     if (n < list.size()) {
         // The nearest him first (0x100ACE50 over 0x100AC580: MSVC's sort, an introsort whose
         // insertion sort takes 32 entries or fewer, rabbids/msvc_algorithm.h), by the 3D distance
         // to his object
-        const core::Vec3 at = zombie->object->zd_PosGet();
-        auto distance = [&](zd_OBJ* o) {
-            const core::Vec3 p = o->zd_PosGet();
+        const core::Vec3 at = zombie->object->posGet();
+        auto distance = [&](OBJ* o) {
+            const core::Vec3 p = o->posGet();
             const f32 dz = p.z - at.z, dy = p.y - at.y, dx = p.x - at.x;
             return std::sqrt(dy * dy + dx * dx + dz * dz);
         };
 
-        zd_MsvcSort(list.begin(), list.end(), [&](zd_OBJ* a, zd_OBJ* b) { return distance(a) < distance(b); });
+        zd_MsvcSort(list.begin(), list.end(), [&](OBJ* a, OBJ* b) { return distance(a) < distance(b); });
     } else {
         n = u32(list.size());
     }
@@ -132,9 +132,9 @@ void zd_BehaviourScream::scream() {
     // marked a screamer's (+0x16C), kept (0x100AD830), while his copies are fewer than his maximum
     for (u32 i = 0; i < n; i++) {
         if (!(zombie->screamerCopyCount() < zombie->screamerMax())) break;
-        zd_OBJ* model = list[i];
-        const core::Vec3 pos = model->zd_PosGet();
-        zd_OBJ* copy = ai.OBJ_DuplicatePosSet(model, &pos);
+        OBJ* model = list[i];
+        const core::Vec3 pos = model->posGet();
+        OBJ* copy = ai.OBJ_DuplicatePosSet(model, &pos);
 
         if (!copy) continue;
         ai.OBJ_ControlApplySet(copy, 1);
@@ -145,7 +145,7 @@ void zd_BehaviourScream::scream() {
     // The sleepers within m_Screamer_AwakeSleepersRadius (the enemy manager's 0x10291D10, 2D) whose
     // first puppet lies (category 6) wake (0x100963E0)
     if (EnemyManager* m = EnemyManager::instance())
-        for (Actor* a : m->actorsWithin(zombie->object->zd_PosGet(), zombie->screamerAwakeRadius())) {
+        for (Actor* a : m->actorsWithin(zombie->object->posGet(), zombie->screamerAwakeRadius())) {
             const Puppet* first = a->puppet() ? a->puppet()->puppetOfKind(0) : nullptr;
             if (!first || !first->category(6)) continue;
             if (auto* b = dynamic_cast<BunnyActor*>(a)) b->sleeperWake();
@@ -158,8 +158,8 @@ void zd_BehaviourScream::scream() {
         for (int i = 0; i < 4 && !pa; i++)
             if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) pa = p->actor;
     if (!pa) return;
-    const core::Vec3 pp = pa->object->zd_PosGet();
-    const core::Vec3 sp = zombie->object->zd_PosGet();
+    const core::Vec3 pp = pa->object->posGet();
+    const core::Vec3 sp = zombie->object->posGet();
     const core::Vec3 dir{pp.x - sp.x, pp.y - sp.y, pp.z - sp.z};
     const Puppet* first = pa->puppet() ? pa->puppet()->puppetOfKind(0) : nullptr;
 

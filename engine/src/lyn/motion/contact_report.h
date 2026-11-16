@@ -41,7 +41,7 @@ struct ContactReport final : public physics::zd_Contact {
     // reference's step through the modifier (its vt+0x14) isn't followed: the modifier's object
     // is what every reader takes it as (OBJ_MDFGet, OBJ_MdfByRankGet: the spitter's projectile,
     // 0x10049E70)
-    zd_OBJ* zd_OtherObjectGet() const override;
+    OBJ* otherObjectGet() const override;
 };
 
 }  // namespace motion

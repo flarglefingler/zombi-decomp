@@ -41,13 +41,13 @@ SFX_ParticuleAutoDestroy::SFX_ParticuleAutoDestroy(const reflx::View& values) {
     destroyAfterLife_ = t.b("m_DestroyAfterLife");
 }
 
-void SFX_ParticuleAutoDestroy::zd_Init() {
+void SFX_ParticuleAutoDestroy::init() {
     // 0x10120470
     retired_ = false;
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
 }
 
-void SFX_ParticuleAutoDestroy::zd_Start() {
+void SFX_ParticuleAutoDestroy::start() {
     // 0x1011FF80
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 count = ai.OBJ_MdfCountGetByType(object, kParticles);
@@ -71,7 +71,7 @@ void SFX_ParticuleAutoDestroy::zd_Start() {
     startSound_ = {{-1}, -1};       // 0x10039B10: untracked
 }
 
-void SFX_ParticuleAutoDestroy::update(f32 dt) {
+void SFX_ParticuleAutoDestroy::autoDestroyUpdate(f32 dt) {
     // 0x1011FB40
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (state_ == kStopped) {
@@ -117,7 +117,7 @@ void SFX_ParticuleAutoDestroy::update(f32 dt) {
         } else if (projector_ >= 0) {
             // the projector's alpha (Interface vt+0x28)
             const f32 alpha = timer_ / decayTime_;
-            g_Interface->zd_AlphaSet(projector_, alpha);
+            g_Interface->alphaSet(projector_, alpha);
             zd_GoreEvent e;  // (tools)
             e.kind = zd_GoreEvent::kProjectorAlpha;
             e.object = object;
@@ -129,7 +129,7 @@ void SFX_ParticuleAutoDestroy::update(f32 dt) {
 
     if (state_ == kEnding) {
         if (projector_ >= 0) {
-            g_Interface->zd_Release(projector_, 0);  // vt+0x10(handle, 0)
+            g_Interface->release(projector_, 0);  // vt+0x10(handle, 0)
             projectorLog(0);
             projector_ = -1;
         }
@@ -151,7 +151,7 @@ void SFX_ParticuleAutoDestroy::canBeDestroyedSet(bool canBeDestroyed, bool stop)
     canBeDestroyed_ = canBeDestroyed;
     if (!stop) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    for (zd_MDF* par : systems_) {
+    for (MDF* par : systems_) {
         const i64 n = ai.MDF_Geti(par, 0x32, 0);
         for (i64 i = 0; i < n; i++) ai.MDF_Seti(par, 0x3D, i, 0);
     }
@@ -164,7 +164,7 @@ void SFX_ParticuleAutoDestroy::subFxActiveSet(bool on) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 count = ai.OBJ_MdfCountGetByType(object, kParticles);
     for (i64 m = 0; m < count; m++) {
-        zd_MDF* par = ai.OBJ_MDFGet(object, kParticles, m);
+        MDF* par = ai.OBJ_MDFGet(object, kParticles, m);
         const i64 n = ai.MDF_Geti(par, 0x32, 0);
         for (i64 i = 0; i < n; i++) {
             // (the DLL keeps the handle's low 32 bits and passes them sign-extended; here the handle)
@@ -177,7 +177,7 @@ void SFX_ParticuleAutoDestroy::subFxActiveSet(bool on) {
 void SFX_ParticuleAutoDestroy::projectorRelease() {
     // 0x1011FDC0
     if (projector_ < 0) return;
-    g_Interface->zd_Release(projector_, 1);  // vt+0x10(handle, 1)
+    g_Interface->release(projector_, 1);  // vt+0x10(handle, 1)
     projectorLog(1);
     projector_ = -1;
 }
@@ -187,12 +187,12 @@ void SFX_ParticuleAutoDestroy::projectorMake() {
     // (DAT_1035C010) between m_scaleMin and m_scaleMax, the full width and height
     const f32 size = f32(i32(g_zd_Random.step())) * (projected_.scaleMax - projected_.scaleMin) * 7.629453e-06f +
                      projected_.scaleMin;
-    zd_TextureProjectorDesc d;  // 0x1011F710 (the exe's 0x523560)
+    TextureProjectorDesc d;  // 0x1011F710 (the exe's 0x523560)
 
     d.texture = projected_.texture;
     const core::Vec3 off = projected_.offsetLocal;
     const f32 len = std::sqrt(off.x * off.x + off.y * off.y + off.z * off.z);  // |m_offsetLocal|
-    const core::Vec3 p = object->zd_PosGet();  // vt+0x18
+    const core::Vec3 p = object->posGet();  // vt+0x18
     core::Vec3 origin;
 
     if (1e-07f < std::fabs(direction_.x) || 1e-07f < std::fabs(direction_.y) || 1e-07f < std::fabs(direction_.z)) {
@@ -200,7 +200,7 @@ void SFX_ParticuleAutoDestroy::projectorMake() {
         origin = {p.x - direction_.x * len, p.y - direction_.y * len, (p.z + len) - direction_.z * len};
     } else {
         // −(the object's Z axis, vt+0x34), kept (+0xD4)
-        const core::Vec3 z = object->zd_BankingGet();
+        const core::Vec3 z = object->bankingGet();
         direction_ = {-z.x, -z.y, -z.z};
         origin = {p.x - direction_.x * len, p.y - direction_.y * len, p.z - direction_.z * len};
     }
@@ -214,7 +214,7 @@ void SFX_ParticuleAutoDestroy::projectorMake() {
     d.roll = f32(i32(g_zd_Random.step())) * 4.793727e-05f - 3.1415927f;
     d.nearPlane = 0.05f;  // 0x3D4CCCCD
     d.farPlane = off.z * 2.0f + projected_.zDepth;
-    projector_ = g_Interface->zd_Create(&d);  // vt+0xC
+    projector_ = g_Interface->create(&d);  // vt+0xC
     zd_GoreEvent e;  // (tools)
     e.kind = zd_GoreEvent::kProjector;
     e.object = object;

@@ -51,7 +51,7 @@ private:
     // The COB modifier's object: a COB the engine's world runs (a lift, a door) has its instance
     // linked to its modifier; a level COB that no object runs has none to parent to [I]
     static obj::GameObject* objectOf(const cob::Instance& cob) {
-        obj::Modifier* m = obj::Modifier::from(reinterpret_cast<zd_MDF*>(cob.zd_modifier));
+        obj::Modifier* m = obj::Modifier::from(reinterpret_cast<MDF*>(cob.zd_modifier));
         return m ? m->owner() : nullptr;
     }
 
@@ -76,7 +76,7 @@ void Modifier::apply(f32 dt) {
 
     // 0x7BEC80 commits the contact transform through 0x62F880 or 0x62FA40.
     // [I, T288] Publish the final transform once. The flush places the skin with it.
-    if (!std::equal(std::begin(next.m), std::end(next.m), std::begin(o.matrix.m))) o.zd_MatrixSetM44(&next);
+    if (!std::equal(std::begin(next.m), std::end(next.m), std::begin(o.matrix.m))) o.matrixSetM44(&next);
 }
 
 void Modifier::frameEnd() { dyn.frameEnd(owner()->matrix); }

@@ -128,7 +128,7 @@ private:
     void startScreenExit();    // 0x101AF180
     void startScreenUpdate();  // 0x101AE920
     void startPressed();       // 0x101AF1F0
-    zd_OBJ* attractObject() const;  // the universe's m_LoadingCine (the attract movie's cinematic)
+    OBJ* attractObject() const;  // the universe's m_LoadingCine (the attract movie's cinematic)
     void attractEnter();       // 0x101A7800
     void attractExit();        // 0x101A7890
     void attractUpdate();      // 0x101A7690

@@ -312,7 +312,7 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
     if (const auto out =
             snapshotTransform(cues, source, cue, target->matrix, file.timeline.frameDelay, cueTime, true)) {
         const core::Mat4 m = snapshotMatrix(*out);
-        target->zd_MatrixSetM44(&m);
+        target->matrixSetM44(&m);
     }
 }
 

@@ -29,7 +29,7 @@ public:
     void enterWorld() override;
     void init() override;
     void stateChange(u32 flags) override;
-    void zd_ApplyChanged(bool on, bool flag) override;
+    void applyChanged(bool on, bool flag) override;
 
 private:
     void place();

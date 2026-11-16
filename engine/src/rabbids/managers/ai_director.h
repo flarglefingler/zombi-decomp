@@ -36,11 +36,11 @@ public:
     ~AIDirector() override;
 
     // vt+0x0C (0x102A05D0): the AI manager's +0x60
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x48 (0x1029F3C0), the AI manager's init runs it between the interest manager's and the
     // sound manager's: MTH_RandSeedSet(MTH_IntRand(0, 100000))
-    void start();
+    void directorStart();
 
     // 0x10246DE0's id: +0x418, or +0x41C when the byte +0x424 is set (by Exec_AIDirector_MissionSet)
     i32 datasetId() const { return missionSet_ ? missionForced_ : dataset_; }

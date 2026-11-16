@@ -33,14 +33,14 @@ public:
 
     // vt+0x10 (0x10192170): the base's (0x10190E80: apply and render ranks 50, no blend, no zoom,
     // the blend's start matrix the identity), the camera object's action kit, not dead.
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x10195860): first person, the data's blend times kept, no request.
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x10195AC0): the base's update (0x10190C40: the target puppet's head frame, the
     // modes, the blend; the player's spawn also runs it, with no time).
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x50 (0x10193660): the base's; then, with the game flags' bits 3, 4 and 8 clear and the game
     // manager's HUD gauges shown (0x10288C10), the game manager's 0x10289BA0 (its +0x4EC list's
@@ -49,7 +49,7 @@ public:
 
     // vt+0x54 (0x10192140, the cinematic camera's): m_EmptyObject's copy (+0xAC) when there's one,
     // else its own object. [I] m_EmptyObject is null in CineCAM_mesh's data: its own
-    zd_OBJ* viewObject() const override { return object; }
+    OBJ* viewObject() const override { return object; }
 
     // vt+0x58 (0x101944A0): the base's (0x10190A00), then for context 0 mode 1 (+0x1E8, +0x1E4),
     // for 1 mode 2 with no blend and +0x1EC set, for another no blend and +0x1EC set. The camera's
@@ -134,9 +134,9 @@ private:
 
     // The data's (CineCAM_mesh.reflx)
     f32 firstToThirdTime_ = 0;                     // m_FirstToThirdBlendTime (+0xBC)
-    zd_MTH_tt_Curve* firstToThirdCurve_ = nullptr;  // m_FirstToThirdBlendFactor (+0xC0)
+    MathCurve* firstToThirdCurve_ = nullptr;  // m_FirstToThirdBlendFactor (+0xC0)
     f32 thirdToFirstTime_ = 0;                     // m_ThirdToFirstBlendTime (+0xC8)
-    zd_MTH_tt_Curve* thirdToFirstCurve_ = nullptr;  // m_ThirdToFirstBlendFactor (+0xCC)
+    MathCurve* thirdToFirstCurve_ = nullptr;  // m_ThirdToFirstBlendFactor (+0xCC)
     i32 camMode_ = 0;                              // m_CamMode (+0xD4)
     core::Vec3 boneOffset_{};                      // m_Attached_To_Bone_Offset (+0xD8)
     f32 boneFocal_ = 0;                            // m_Attached_To_Bone_Focale (+0xE4)
@@ -151,7 +151,7 @@ private:
     u32 customObjectKey_ = 0;                      // m_CustomCam_Object (+0x144): GPE_Camera.obj
 
     // The state
-    zd_MDF* kit_ = nullptr;          // +0xB0: the camera object's action kit (the shakes)
+    MDF* kit_ = nullptr;          // +0xB0: the camera object's action kit (the shakes)
     bool dead_ = false;              // +0xB4
     core::Mat4 relFirst_;            // +0x164: the first-person view in the puppet's frame
     core::Mat4 relThird_;            // +0x1A4: the other modes' (never set in first person)
@@ -167,10 +167,10 @@ private:
     f32 firstToThirdTime0_ = 0;      // +0x240
     f32 thirdToFirstTime0_ = 0;      // +0x244
     f32 limits_[4] = {-1, 1, -1, 1};  // +0x154
-    zd_OBJ* followed_ = nullptr;     // +0x138: mode 4's object (the block's)
-    zd_OBJ* custom_ = nullptr;       // +0x144: the custom camera's object (m_CustomCam_Object)
-    zd_MDF* customKit_ = nullptr;    // +0x258: its action kit
-    zd_MDF* customSkeleton_ = nullptr;  // +0x25C: its skeleton
+    OBJ* followed_ = nullptr;     // +0x138: mode 4's object (the block's)
+    OBJ* custom_ = nullptr;       // +0x144: the custom camera's object (m_CustomCam_Object)
+    MDF* customKit_ = nullptr;    // +0x258: its action kit
+    MDF* customSkeleton_ = nullptr;  // +0x25C: its skeleton
     std::vector<i32> customActions_;  // +0x260 (+0x264 data, +0x268 count): the block's actions
     i32 customAction_ = -1;          // +0x270: the one playing (an index in the actions)
     f32 customTime_ = 0;             // +0x274: the time in mode 5 since the last pick

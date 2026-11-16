@@ -130,10 +130,10 @@ void PhysicsBody::applyBuoyancy(f32 h) {
     // box and centre
     const mot::Vec3 g = entity_.managerWorld().library().desc().gravity;
     Vec3 box[2];
-    zd_BoxGet(box);  // vt+0x1C
+    boxGet(box);  // vt+0x1C
     const Vec3 c = centre(box);
     Vec3 zoneBox[2];
-    zone->zd_BoxGet(zoneBox);
+    zone->boxGet(zoneBox);
     const Vec3 zc = centre(zoneBox);
 
     // The water line: the zone's top, waving within 20 m of view 0's camera (the world's +0x7618
@@ -228,7 +228,7 @@ void PhysicsBody::updateFloatingZone() {
             // top (the zone's box, vt+0x1C; the entity's enabled bodies' box, vt+0x3C)
             if (other->index() != 0) continue;
             Vec3 zoneBox[2];
-            zd_BoxGet(zoneBox);
+            boxGet(zoneBox);
             Vec3 entityBox[2] = {};
             other->entity().enabledBox(entityBox);
             Vec3 at = centre(entityBox);
@@ -243,7 +243,7 @@ void PhysicsBody::updateFloatingZone() {
 
             // The sound's parameter 0x7D: (its speed within 2..6) × 0.5 × (its speed within 0.25..1.5) × 4
             Vec3 vel;
-            other->zd_LinearVelocityGet(&vel);  // vt+0x24
+            other->linearVelocityGet(&vel);  // vt+0x24
             const f32 s1 = std::sqrt(len2(vel));
             f32 a = s1;
             if (s1 - 2.0f < 0.0f) a = 2.0f;
@@ -278,7 +278,7 @@ void PhysicsBody::updateFloatingZone() {
     // at its body's buoyancy point (vt+0x1C), emitting while the body isn't wholly under
     // (0x79C5A0(effect, +0xBC != 1, 1))
     Vec3 zoneBox[2];
-    zd_BoxGet(zoneBox);
+    boxGet(zoneBox);
     for (size_t i = ripples_.size(); i-- > 0;) {
         obj::GameObject* effect = obj::GameObject::resolve(ripples_[i].effect);
         if (!effect) {
@@ -288,7 +288,7 @@ void PhysicsBody::updateFloatingZone() {
 
         const PhysicsBody* body = ripples_[i].body;
         const Vec3 p = {body->buoyancyPoint.x, body->buoyancyPoint.y, zoneBox[1].z};
-        effect->zd_PosSet(&p);
+        effect->posSet(&p);
         const bool under = body->submerged == 1.0f;  // UCOMISS with the parity: a NaN isn't
         particlesSet(effect, !under, 1.0f);
     }
@@ -300,12 +300,12 @@ void PhysicsBody::spawnFloatingEffect(u32 i, PhysicsBody& body, Vec3 position, f
     // (0x79C5A0); the ripples' copy (i 1) kept with its body (+0x11C)
     obj::GameObject* model = motionBody ? motionBody->floatingEffect(i) : nullptr;
     if (!model) return;
-    zd_OBJ* made = model->zd_Duplicate(true);
+    OBJ* made = model->duplicate(true);
     if (!made) return;
     obj::GameObject* copy = obj::GameObject::from(made);
-    copy->zd_PosSet(&position);
-    copy->zd_ControlApplySet(true);
-    copy->zd_ControlRenderSet(true);
+    copy->posSet(&position);
+    copy->controlApplySet(true);
+    copy->controlRenderSet(true);
     particlesSet(copy, true, scale);
     if (i == 1) ripples_.push_back({&body, copy->ref()});  // 0x723C00, vt+0x14, 0x857EC0
 }
@@ -321,7 +321,7 @@ void PhysicsBody::playFloatingSound(u32 i, PhysicsBody& body, f32 parameter) {
     const i32 h = soundPlay(motionBody->floatingSound(i), surface, m.owner(), m);
     Physics* physics = Physics::instance();
 
-    if (physics && physics->sound) physics->sound->zd_InstanceParamSet(h, 0x7D, parameter);
+    if (physics && physics->sound) physics->sound->instanceParamSet(h, 0x7D, parameter);
 }
 
 void PhysicsBody::stopRipples(const PhysicsBody* body) {

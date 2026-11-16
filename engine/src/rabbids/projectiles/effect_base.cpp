@@ -35,18 +35,18 @@ Effect_Base::Effect_Base(const reflx::View& values, const char* className) {
 Effect_Base::~Effect_Base() {
     // 0x1003B810
     if (!autoDelete_) return;
-    zd_OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(projectile_);
+    OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(projectile_);
     if (!o) return;
     if (Projectile_Ray* p = instanceOf<Projectile_Ray>(o)) p->end();  // class 0xC0A42534, vt+0x84
 }
 
 void Effect_Base::apply(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner,
-                        i32 weaponType, zd_OBJ* projectile, i32 a9, bool a10) {
+                        i32 weaponType, OBJ* projectile, i32 a9, bool a10) {
     applyBase(offset, record, autoDelete, owner, weaponType, projectile, a9, a10);
 }
 
 void Effect_Base::applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner,
-                            i32 weaponType, zd_OBJ* projectile, i32 a9, bool a10) {
+                            i32 weaponType, OBJ* projectile, i32 a9, bool a10) {
     // 0x1003BA50
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     offset_ = offset;
@@ -59,10 +59,10 @@ void Effect_Base::applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record,
 
         if (orientationFromProjectile_) {
             core::Mat4 m;
-            projectile->zd_MatrixGetM44(&m);  // vt+0x3C
-            object->zd_MatrixSetM44(&m);      // vt+0x40
-            const core::Vec3 p0 = object->zd_PosGet();
-            object->zd_PosSet(&p0);           // (vt+0x18, vt+0x1C)
+            projectile->matrixGetM44(&m);  // vt+0x3C
+            object->matrixSetM44(&m);      // vt+0x40
+            const core::Vec3 p0 = object->posGet();
+            object->posSet(&p0);           // (vt+0x18, vt+0x1C)
         }
     }
 
@@ -77,7 +77,7 @@ void Effect_Base::applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record,
     // m_ListStimulus_Effect: each emitted at its position (0x10295490: not following, no emitter)
     if (InterestManager* im = InterestManager::instance())
         for (const Stimulus& s : stimuli_)
-            im->emit(object->zd_PosGet(), s.timer, s.radius, s.pathfindRadius, s.priority, false, nullptr, u32(s.type),
+            im->emit(object->posGet(), s.timer, s.radius, s.pathfindRadius, s.priority, false, nullptr, u32(s.type),
                      nullptr);
     record_ = record;  // 0x1003BDE0
     effectsMake();     // vt+0x54
@@ -98,14 +98,14 @@ void Effect_Base::effectsApply(u32* type, f32* damage) const {
 void Effect_Base::effectsMake() {
     // 0x1003BBE0: type 0 copies the base; type 2 copies each other effect model.
     const auto& ai = *g_AIFunctionTable;
-    zd_OBJ* base = sfxTemplate_ ? g_ai_EngineInterface->zd_ObjectGet(sfxTemplate_) : nullptr;
-    auto copy = [&](zd_OBJ* model) -> zd_OBJ* {
+    OBJ* base = sfxTemplate_ ? g_ai_EngineInterface->objectGet(sfxTemplate_) : nullptr;
+    auto copy = [&](OBJ* model) -> OBJ* {
         if (!model) return nullptr;
-        zd_OBJ* result = ai.OBJ_Duplicate(model);
+        OBJ* result = ai.OBJ_Duplicate(model);
         if (!result) return nullptr;
         core::Mat4 matrix;
-        object->zd_MatrixGetM44(&matrix);
-        result->zd_MatrixSetM44(&matrix);
+        object->matrixGetM44(&matrix);
+        result->matrixSetM44(&matrix);
         ai.OBJ_ControlApplySet(result, 1);
         ai.OBJ_ControlRenderSet(result, 1);
         return result;
@@ -114,7 +114,7 @@ void Effect_Base::effectsMake() {
         sfxCopy_ = copy(base);
     else if (effectTypeWithBase_ == 2) {
         for (const auto& effect : effectTypes_) {
-            zd_OBJ* model = effect.sfx ? g_ai_EngineInterface->zd_ObjectGet(effect.sfx) : nullptr;
+            OBJ* model = effect.sfx ? g_ai_EngineInterface->objectGet(effect.sfx) : nullptr;
             if (model && model != base) copy(model);
         }
     }

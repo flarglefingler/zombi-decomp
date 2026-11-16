@@ -290,7 +290,7 @@ void ScannerPickable::classify() {
         // digicode (its type-9 locks' m_Digicode_UnlockNumber, +0x68)
         persistant_ = true;
         if (messageLdType_ == 2 && codeDoor_)
-            if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(codeDoor_))
+            if (OBJ* o = g_ai_EngineInterface->levelObjectGet(codeDoor_))
                 if (const Door* d = instanceOf<Door>(o))
                     for (const DoorBlocker& l : d->locks())
                         if (l.type() == 9) code_ = l.digicodeUnlockNumber();
@@ -298,9 +298,9 @@ void ScannerPickable::classify() {
 
     if (type_ == kCctvHub && cctvCameraHub_) {
         // A CCTV camera adds itself to its hub's m_CCTVHubRelatedCameras (0x101E02C0)
-        if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_))
+        if (OBJ* o = g_ai_EngineInterface->levelObjectGet(cctvCameraHub_))
             if (ScannerPickable* hub = instanceOf<ScannerPickable>(o))
-                hub->cctvHubRelatedCameras_.push_back(object->zd_SaveKeyGet());
+                hub->cctvHubRelatedCameras_.push_back(object->saveKeyGet());
     }
 
     classified_ = true;

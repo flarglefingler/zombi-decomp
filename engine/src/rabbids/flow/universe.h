@@ -34,11 +34,11 @@ public:
 
     // vt+0x14 (0x1018F740): the save manager's init (0x101BCE60), the game flow's (0x101A0870), and
     // the AI manager's +0x60 ([I] not loaded here: skipped)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x1018F770): the game flow (0x101A0D00), the loading manager (0x101B24C0) and the save
     // manager (0x101C0280), in that order
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x1018F7E0, the AI manager's reset (rabbids::AIManager vt+0x10, 0x10285070): the game flow's
     // direct start (0x1019CAC0), then +0x1090 m_ControlTweaks_DeadZonesPercentage (kept as |x|, at

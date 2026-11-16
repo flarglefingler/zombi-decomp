@@ -38,16 +38,16 @@ void zd_BehaviourScanner::modelUnlink() {
     // (+0xC, its puppet's object +0x10 resolved and that object's puppet, 0x10140E70)
     if (link_ == -1) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* o = linked_ ? ai.SCR_ObjRefResolve(linked_) : nullptr;
+    OBJ* o = linked_ ? ai.SCR_ObjRefResolve(linked_) : nullptr;
     Puppet* p = o ? instanceOf<Puppet>(o) : nullptr;
 
     if (!p) return;
 
     // 0x102722D0: the link undone when it exists (TBL_LinkExists, TBL_LinkDestroy), −1
-    if (zd_MDF* table = p->table(); table && ai.TBL_LinkExists(table, link_) != 0) ai.TBL_LinkDestroy(table, link_);
+    if (MDF* table = p->table(); table && ai.TBL_LinkExists(table, link_) != 0) ai.TBL_LinkDestroy(table, link_);
     link_ = -1;
     if (APPAim* s = scanner())
-        if (zd_OBJ* model = s->scannerObject()) model->zd_ControlRenderSet(false);
+        if (OBJ* model = s->scannerObject()) model->controlRenderSet(false);
 }
 
 bool zd_BehaviourScanner::keyHeld(const PlayableActor& a) {
@@ -78,7 +78,7 @@ void zd_BehaviourScanner::enter(bool resumed) {
     if (HumanPuppet* p = a.puppet())
         if (Puppet* k = p->puppetOfKind(1)) k->categorySet(5);  // (+0xBC vt+0x94(1), vt+0x120(5))
     a.setGait(2);                // 0x100E0780(2)
-    aim_ = owner_->object->zd_SightGet();  // (the object's vt+0x2C)
+    aim_ = owner_->object->sightGet();  // (the object's vt+0x2C)
     a.interactionsAllow(false);  // +0xF60
     a.weaponFlagsSet(2);         // +0xDE8 |= 2, the prompt (0x100E6330)
     state_ = 0;
@@ -118,23 +118,22 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
             if (link_ == -1)
                 if (Puppet* third = puppet ? puppet->puppetOfKind(2) : nullptr)
                     if (APPAim* s = scanner()) {
-                        zd_OBJ* model = s->scannerObject();
+                        OBJ* model = s->scannerObject();
                         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-                        if (zd_MDF* table = third->table()) {
+                        if (MDF* table = third->table()) {
                             link_ = i32(ai.TBL_LinkCreate(table, i64(0x9820BF06u), model));
                             const core::Mat4 identity;
                             ai.TBL_LinkOffsetSet(table, link_, &identity);
                         }
 
                         linked_ = third->object ? ai.OBJ_ObjRefGet(third->object) : nullptr;
-                        if (model) model->zd_ControlRenderSet(true);
+                        if (model) model->controlRenderSet(true);
                     }
 
             // The scanner's sight (0x101D7F00: its view's +0x1FC) kept (+0x14)
-            if (APPAim* s = scanner(); s && s->object) aim_ = s->object->zd_SightGet();
+            if (APPAim* s = scanner(); s && s->object) aim_ = s->object->sightGet();
             Puppet* first = puppet ? puppet->puppetOfKind(0) : nullptr;  // (+0xBC vt+0x94(0))
-            const core::Vec3 sight =
-                first && first->object ? first->object->zd_SightGet() : owner_->object->zd_SightGet();
+            const core::Vec3 sight = first && first->object ? first->object->sightGet() : owner_->object->sightGet();
 
             if ((!a.scannerRaised() || !keyHeld(a)) && camSettled) {
                 // Released: state 2
@@ -241,7 +240,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
             if (1e-07f < std::fabs(h.x) || 1e-07f < std::fabs(h.y)) {
                 const f32 inv = 1.0f / std::sqrt(h.x * h.x + h.y * h.y);
                 h = {h.x * inv, h.y * inv, inv * 0.0f};
-                a.placeAt(owner_->object->zd_PosGet(), h, core::Vec3{0.0f, 0.0f, 1.0f}, false, false, true, true);
+                a.placeAt(owner_->object->posGet(), h, core::Vec3{0.0f, 0.0f, 1.0f}, false, false, true, true);
                 zd_EntityCommand c;
                 c.sight.direction(h);
                 c.sight.exact = true;

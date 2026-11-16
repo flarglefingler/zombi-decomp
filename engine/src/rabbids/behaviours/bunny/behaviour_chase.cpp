@@ -19,7 +19,7 @@ void zd_BehaviourChase::chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnem
     // (vt+0x94(2)) or is off the screen of its game player's main view (CAM_View3Dto2D at the
     // zombie's position: behind the camera, or past the screen's left or right edge; the height
     // isn't tested), and not in versus play (game flag bit 6) with an owner of type 0x23
-    Entity* actor = target.zd_ActorGet();
+    Entity* actor = target.actorGet();
     if (!actor) return;
     bool offScreen = false;
     Puppet* targetPuppet = actor->puppet();
@@ -29,7 +29,7 @@ void zd_BehaviourChase::chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnem
         const auto* playable = dynamic_cast<PlayableActor*>(actor);
         const zd_Player* gamePlayer = playable ? playable->player() : nullptr;
         if (!gamePlayer || !gamePlayer->view) return;
-        const core::Vec3 zombiePosition = owner.object->zd_PosGet();
+        const core::Vec3 zombiePosition = owner.object->posGet();
         core::Vec3 screen{};
         g_AIFunctionTable->CAM_View3Dto2D(gamePlayer->view->index, &zombiePosition, &screen);
         offScreen = screen.z < 0.0f || screen.x < 0.0f || 1.0f < screen.x;
@@ -50,8 +50,8 @@ i32 zd_BehaviourChase::update(f32 dt, bool abort) {
     if (a && target) a->chaseFlagSet(target, complete_);  // 0x10258C20
     BaseEnemy_Puppet* p = puppet();
     if (!p || command_.targetType != 3 || !target || !a) return kFailed;
-    const core::Vec3 ap = a->object->zd_PosGet();
-    const core::Vec3 tp = target->object->zd_PosGet();
+    const core::Vec3 ap = a->object->posGet();
+    const core::Vec3 tp = target->object->posGet();
     const f32 x = tp.x - ap.x, y = tp.y - ap.y, z = tp.z - ap.z;
     f32 d = 0.0f;
 

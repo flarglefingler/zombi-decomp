@@ -25,7 +25,7 @@ public:
     // applied); the capsule's last matrix (+0x744..+0x780) the identity, not valid (+0x784 = 0); one
     // miss and one wall allowed (+0x785, +0x786); the visual variant (+0x78C: m_WeaponType 6's
     // 0x102DC9D0(1), [I] an online unlock: 0) the only one of the weapon puppet's visuals rendered
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x14C (0x10065A90): +0x56C, event 7, and +0x790 the owner
     void armedBy(Entity* owner) override;
@@ -85,9 +85,9 @@ public:
 protected:
     // vt+0x48 (0x10065990): the Weapon_Entity's (0x100502C0), then the visual variant when the
     // unlock changed (0x102DCA30(1): [I] never)
-    void zd_Update1(f32 dt) override {
+    void update1(f32 dt) override {
         lastSweep_.valid = false;  // (the tools': the sweep of this frame's shooting update)
-        Weapon_Entity::zd_Update1(dt);
+        Weapon_Entity::update1(dt);
     }
 
     // vt+0xE4 (0x100660D0): the Weapon_Entity's (0x10055620), one miss and one wall allowed (+0x785,
@@ -101,7 +101,7 @@ private:
 
     // 0x100673F2..0x100674AC: the capsule's hit on a crow or rat (a GPE_Raven object, no entity): the
     // paf of type 0 and 100 damage sent to it at once
-    void animalHit(zd_OBJ* animal, const physics::zd_CastHit& hit);
+    void animalHit(OBJ* animal, const physics::zd_CastHit& hit);
 
     // The line of sight from an entity to the holder (the capsule's, 0x10066970; the push's,
     // 0x100676F0): a ray of world 0 (one hit, the mask's low word `mask`) ignoring the weapon
@@ -113,12 +113,12 @@ private:
     f32 effectPafImpulse_ = 0;       // +0x6C4 m_Effect_PafImpulse
     f32 capsuleRadius_ = 0;          // +0x6D8 m_CapsuleCast_Radius
     f32 capsuleLength_ = 0;          // +0x6DC m_CapsuleCast_Length
-    zd_MTH_tt_Curve* strainSpeed_[2] = {};  // +0x6E0 m_Strain_AnimSpeedRatioCurve
-    zd_MTH_tt_Curve* strainStamina_ = nullptr;  // +0x6F0 m_Strain_AnimStaminaFactorCurve
+    MathCurve* strainSpeed_[2] = {};  // +0x6E0 m_Strain_AnimSpeedRatioCurve
+    MathCurve* strainStamina_ = nullptr;  // +0x6F0 m_Strain_AnimStaminaFactorCurve
     AttackType attackPush_;          // +0x6F8 m_Attack_Push
 
     // State
-    zd_MDF* zone_ = nullptr;         // +0x740: the zone (class 0x13)
+    MDF* zone_ = nullptr;         // +0x740: the zone (class 0x13)
     core::Mat4 lastMatrix_ = core::Mat4::identity();  // +0x744: the weapon puppet's matrix at the last sweep
     bool lastValid_ = false;         // +0x784
     bool missAllowed_ = true;        // +0x785: one miss's effect a shot

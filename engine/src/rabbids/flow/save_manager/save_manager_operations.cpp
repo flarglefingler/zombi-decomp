@@ -71,7 +71,7 @@ bool SaveManager::busy() const {
     const u32 pending =
         requests_[0] + requests_[1] + requests_[2] + requests_[4] + requests_[5] * 2 + requests_[6] + requests_[7];
     return (active() && (pending != 0 || !machine_.currentIs(9))) ||
-           (g_savegame_SaveInterface && g_savegame_SaveInterface->zd_Busy());
+           (g_savegame_SaveInterface && g_savegame_SaveInterface->busy());
 }
 
 void SaveManager::queue(Job::Kind kind, i32 id, const char* name, std::vector<u8>* buffer) {
@@ -90,7 +90,7 @@ void SaveManager::jobsClear() {
 }
 
 void SaveManager::queueGlobalWrite(i32 firstId) {
-    profileBuffer_ = g_reflx_IdentifiableServicesInterface->zd_Write(global_, global_.hash, 1, 0xFF);
+    profileBuffer_ = g_reflx_IdentifiableServicesInterface->write(global_, global_.hash, 1, 0xFF);
     queue(Job::Delay, firstId);
     queue(Job::Begin, firstId + 1);
     queue(Job::Write, firstId + 2, "ZombiU_global", &profileBuffer_);
@@ -105,7 +105,7 @@ void SaveManager::operationEnter(i32 state) {
             listed_ = false;
             break;
         case 0xA:  // 0x101BED50
-            profileBuffer_ = g_reflx_IdentifiableServicesInterface->zd_Write(global_, global_.hash, 1, 0xFF);
+            profileBuffer_ = g_reflx_IdentifiableServicesInterface->write(global_, global_.hash, 1, 0xFF);
             queue(Job::Delay, -1);
             queue(Job::Configure, -1);  // 0x101BB890: this PC job's three virtual bodies are no-ops/success
             queue(Job::Begin, 0);
@@ -145,7 +145,7 @@ void SaveManager::operationEnter(i32 state) {
             queue(Job::Read, 0, slotFile("data", slot_).c_str(), &profileBuffer_);
             break;
         case 0xF:  // 0x101BF5B0
-            profileBuffer_ = g_reflx_IdentifiableServicesInterface->zd_Write(versus_, versus_.hash, 1, 0xFF);
+            profileBuffer_ = g_reflx_IdentifiableServicesInterface->write(versus_, versus_.hash, 1, 0xFF);
             queue(Job::Delay, -1);
             queue(Job::Begin, 0);
             queue(Job::Write, 1, "ZombiU_versus", &profileBuffer_);
@@ -352,7 +352,7 @@ void SaveManager::jobsUpdate() {
                 files.zd_Delete({job.name});
                 break;
             case Job::Reset:
-                files.zd_Reset();
+                files.reset();
                 break;
             default:
                 break;  // delay, select and configure have no start body in this PC DLL
@@ -366,18 +366,18 @@ void SaveManager::jobsUpdate() {
             finished = job.remaining-- <= 0;  // 0x101C02C0
         else if (job.kind == Job::Configure)
             finished = true;       // 0x1000E5E0
-        else if (!files.zd_Busy()) {
+        else if (!files.busy()) {
             finished = true;
-            job.result = files.zd_Result();                        // 0x101C0240
+            job.result = files.result();                        // 0x101C0240
         }
 
         if (finished) {
             if (job.result == 0) {
                 if (job.kind == Job::Read) {
-                    if (job.destination) *job.destination = files.zd_ReadBuffer();  // 0x101BF830
-                    files.zd_ReadBufferRelease();
+                    if (job.destination) *job.destination = files.readBuffer();  // 0x101BF830
+                    files.readBufferRelease();
                 } else if (job.kind == Job::Enumerate) {
-                    listedFiles_ = files.zd_FileList();             // 0x101BF7A0
+                    listedFiles_ = files.fileList();             // 0x101BF7A0
                 }
             }
 

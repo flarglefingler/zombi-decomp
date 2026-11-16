@@ -17,11 +17,11 @@ std::vector<u32> keys(const reflx::View& v, const char* name) {
 
 // A list's pick: one draw of the generator (DAT_1035C010), its value modulo the count; the
 // element's object (an empty slot's none)
-zd_OBJ* pick(const std::vector<u32>& list) {
+OBJ* pick(const std::vector<u32>& list) {
     if (list.empty()) return nullptr;
     const i32 n = i32(list.size());
     const u32 key = list[size_t(i32(g_zd_Random.step()) % n)];
-    return key ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr;
+    return key ? g_ai_EngineInterface->levelObjectGet(key) : nullptr;
 }
 
 }  // namespace
@@ -39,7 +39,7 @@ LevelManager::~LevelManager() {
     if (AIManager* m = AIManager::instance(); m && m->level() == this) m->levelSet(nullptr);
 }
 
-void LevelManager::zd_Init() {
+void LevelManager::init() {
     // vt+0x0C (0x10286CA0)
     if (AIManager* m = AIManager::instance()) m->levelSet(this);
 }
@@ -49,7 +49,7 @@ LevelManager* LevelManager::instance() {
     return m ? m->level() : nullptr;
 }
 
-void LevelManager::spawnSet(i32 type, zd_OBJ* spawn) {
+void LevelManager::spawnSet(i32 type, OBJ* spawn) {
     // 0x10286AB0
     if (type == 1)
         spawnCommander_ = spawn;
@@ -79,7 +79,7 @@ void LevelManager::structSet(const LevelManager_Struct& s) {
     // 0x102868F0: in multiplayer with map type 0 or 3 the deathmatch commanders' list first (taken
     // when its pick has an object); else, or without one, m_Spawns_Commander
     if (multiplayer && (mapType == 0 || mapType == 3) && !struct_.spawnsCommanderDeathmatch.empty())
-        if (zd_OBJ* o = pick(struct_.spawnsCommanderDeathmatch)) {
+        if (OBJ* o = pick(struct_.spawnsCommanderDeathmatch)) {
             spawnCommander_ = o;
             return;
         }

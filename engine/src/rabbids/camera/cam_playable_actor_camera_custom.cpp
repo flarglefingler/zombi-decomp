@@ -31,7 +31,7 @@ void CAM_PlayableActorCamera::customInit() {
     // 0x10195860's part: the object (+0x144, the reflection's reference) applied a rank before the
     // camera, its action kit (MDF 0xF, +0x258) and skeleton (MDF 6, +0x25C)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (!custom_ && customObjectKey_) custom_ = g_ai_EngineInterface->zd_KitObjectGet(customObjectKey_);
+    if (!custom_ && customObjectKey_) custom_ = g_ai_EngineInterface->kitObjectGet(customObjectKey_);
     if (!custom_) return;
     ai.OBJ_ApplyRankSet(custom_, ai.OBJ_ApplyRankGet(object) - 1);
     customKit_ = ai.OBJ_MDFGet(custom_, 0xF, 0);
@@ -46,9 +46,9 @@ void CAM_PlayableActorCamera::customSet(const zd_CamModeParams& q) {
     if (custom_) {
         ai.OBJ_RejoinAndOrient(custom_, q.object);
         core::Mat4 c;
-        custom_->zd_MatrixGetM44(&c);
+        custom_->matrixGetM44(&c);
         c = mulRows(q.matrix, c);
-        custom_->zd_MatrixSetM44(&c);  // OBJ_MatrixSetM44 (1108), the object's vt+0x40
+        custom_->matrixSetM44(&c);  // OBJ_MatrixSetM44 (1108), the object's vt+0x40
         ai.OBJ_HieSetFather(custom_, q.object);
     }
 
@@ -76,11 +76,11 @@ i32 CAM_PlayableActorCamera::customPick() {
     if (!target_) return -1;
     HumanPuppet* p = target_->puppet();
     if (!p) return -1;
-    zd_MDF* dyn = p->dyn();  // +0x1F8
+    MDF* dyn = p->dyn();  // +0x1F8
     if (!dyn || !custom_) return -1;
     core::Mat4 c, pm;
-    custom_->zd_MatrixGetM44(&c);
-    p->object->zd_MatrixGetM44(&pm);
+    custom_->matrixGetM44(&c);
+    p->object->matrixGetM44(&pm);
     const f32* P = pm.m;
     core::Vec3 l;
     ai.DYN_ZDMLocalPosGet(dyn, 0, &l);
@@ -112,15 +112,15 @@ i32 CAM_PlayableActorCamera::customPick() {
     struct Cast {
         physics::zd_Ray* ray = nullptr;
         physics::zd_QueryParams* params = nullptr;
-        physics::zd_Result* result = nullptr;
+        physics::Result* result = nullptr;
     };
 
     std::vector<Cast> casts(n);
     std::vector<f32> fractions(n, 0.0f);
     for (size_t i = 0; i < n; i++) {
         Cast& k = casts[i];
-        k.params = physics.zd_QueryParamsNew();  // vt+0xF4
-        k.ray = physics.zd_RayNew();             // vt+0xBC
+        k.params = physics.queryParamsNew();  // vt+0xF4
+        k.ray = physics.rayNew();             // vt+0xBC
         const i64 act = customActions_[i];
         const f32 d = ai.ACT_ActionDurationGet(customKit_, act, 0);
         core::Mat4 cam, tgt;
@@ -143,28 +143,28 @@ i32 CAM_PlayableActorCamera::customPick() {
         }
 
         const core::Vec3 dir{camPos.x - t.x, camPos.y - t.y, camPos.z - t.z};
-        k.ray->zd_Set(&t, &dir);
-        k.params->zd_QueryMaskSet(0x1047, 0);  // +0x10 / +0x14
-        k.params->zd_IgnoreObject(p->object);
-        physics::zd_World* world = physics.zd_WorldGet(0);
-        k.ray->zd_Commit();
-        k.params->zd_Commit();
-        k.result = physics.zd_CastRayWorld(2, world, k.ray, 1, k.params);
+        k.ray->set(&t, &dir);
+        k.params->queryMaskSet(0x1047, 0);  // +0x10 / +0x14
+        k.params->ignoreObject(p->object);
+        physics::zd_World* world = physics.worldGet(0);
+        k.ray->commit();
+        k.params->commit();
+        k.result = physics.castRayWorld(2, world, k.ray, 1, k.params);
     }
 
-    physics.zd_QueriesRun(2);  // vt+0xFC(2)
+    physics.queriesRun(2);  // vt+0xFC(2)
     i32 best = -1, clear = 0;
     f32 bestF = 0.0f;
     for (size_t i = 0; i < n; i++) {
         const Cast& k = casts[i];
-        if (!k.result || k.result->zd_CountGet() == 0) {
+        if (!k.result || k.result->countGet() == 0) {
             clear++;
             best = -1;
             bestF = -1.0f;
             fractions[i] = -1.0f;
         } else {
-            const physics::zd_CastHit* h = k.result->zd_HitGet(0);
-            const f32 f = (h ? h->distance : 0.0f) / k.ray->zd_LengthGet();  // +0x34 / the ray's +0x1C
+            const physics::zd_CastHit* h = k.result->hitGet(0);
+            const f32 f = (h ? h->distance : 0.0f) / k.ray->lengthGet();  // +0x34 / the ray's +0x1C
             fractions[i] = f;
             if (0.0f <= bestF && bestF < f) {
                 best = i32(i);
@@ -193,9 +193,9 @@ i32 CAM_PlayableActorCamera::customPick() {
 
     // 0x1003EC90(3): the casts let go
     for (Cast& k : casts) {
-        if (k.result) physics.zd_ResultRelease(k.result);
-        physics.zd_QueryParamsRelease(k.params);
-        physics.zd_RayRelease(k.ray);
+        if (k.result) physics.resultRelease(k.result);
+        physics.queryParamsRelease(k.params);
+        physics.rayRelease(k.ray);
     }
 
     return pick;

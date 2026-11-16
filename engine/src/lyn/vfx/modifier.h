@@ -43,13 +43,13 @@ public:
     // (0x4DCC80). [I] The modifier's own +0xC bit 0x40, the other way to register, isn't modelled.
     // (Flag 0x20, the sub-systems' vt+0x10 and the item's, isn't mirrored.)
     void stateChange(u32 flags) override;
-    void zd_RenderChanged(bool) override { stateChange(1); }
+    void renderChanged(bool) override { stateChange(1); }
 
     // The K3D render's update of its item (0x538420 -> 0x538480): every sub-system steps by the
     // frame's dt, after a prewarm the first time. [I] The item's update runs for the registered
     // items the render reaches; here every registered one steps once a frame (the headless mode has no
     // render), and the first step's frame (the K3D item's creation) isn't traced.
-    void zd_RenderUpdate(f32 dt) override;
+    void renderUpdate(f32 dt) override;
 
     // vt+0x3C (0x7E9B60: 0x7596F0 -> 0x538730, then 0x538C70), from the object pass's preparation (0x63D8B0,
     // for a modifier whose flags have 0x2002: its apply flag and the always-set 0x2000, 0x75A120 -> 0x63EBC0;
@@ -62,13 +62,13 @@ public:
 
     // vt+0x4C (0x7E9BE0: +0xD0): the volume object, a point at the origin until prepared (0xB6EF90), then the
     // item's box; the object places itself by it (obj::GameObject::volumeUpdate)
-    std::optional<k3d::ObjectVolume> zd_Volume() const override { return volume_; }
+    std::optional<k3d::ObjectVolume> volume() const override { return volume_; }
 
     // vt+0x7C (0x7ECF40, MDF_Seti): the key's low 16 bits the parameter, the high the index.
     // Parameters 0x32..0x37 are the modifier's own (0x32..0x34 do nothing; [I] 0x35..0x37, the
     // selected sub-system's, aren't mirrored); the others go to every sub-system (none is ever
     // selected, +0x30), the sub-FX setter (vfx/natives.h, 0x84A950) with the index and value.
-    void zd_Seti(u64 key, i64 value) override;
+    void seti(u64 key, i64 value) override;
 
     // vt+0x88 (0x7ECAB0, MDF_Geti): 0x32 how many sub-system slots (+0x198), 0x33 the slot's
     // sub-system (+0x2C[index]) as the sub-FX handle PAR_SubFX_Seti / Geti take (0 for an empty
@@ -76,7 +76,7 @@ public:
     // 0x3B whether every sub-system answers it (the sub-FX getter's 0x3B, 0 here); the others the
     // first sub-system's sub-FX getter. 0x34 finds the first sub-system with the requested
     // emitter ID (0x75A0A0); the on-lens weather path uses IDs 1..6.
-    i64 zd_Geti(u64 key) const override;
+    i64 geti(u64 key) const override;
 
     // PAR_AreAllSubFXDead (0x7ED360): every sub-system's state is 5 (a modifier without any: true)
     bool allDead() const;

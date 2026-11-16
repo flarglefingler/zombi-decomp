@@ -65,7 +65,7 @@ void MotionBody::create(PhysicsEntity& entity) {
     // 0x741160: binding the wrapper also sets its applied bit from the modifier and
     // its object's vt+0x68 (0x710B60). An initially disabled object need not produce
     // a later apply-change notification, so the creation path must set it here.
-    w.setApplied(owner_.applied() && (!owner_.owner() || owner_.owner()->zd_ControlAppliedGet()));
+    w.setApplied(owner_.applied() && (!owner_.owner() || owner_.owner()->controlAppliedGet()));
     applyProperties();
     if (data_.type == Body::Repulsive && data_.repulsive) {
         // 0x73E8C0's tail: the strength (vt+0x138) and rotation factor (vt+0x140), all round (the
@@ -129,10 +129,10 @@ void MotionBody::resolveFloatingEffects() {
     }
 }
 
-const zd_SLIB_Sound* MotionBody::floatingSound(u32 i) const {
+const SLibSound* MotionBody::floatingSound(u32 i) const {
     // +0xF8 + 4i (the one sound every shipped zone has, or none)
     if (i != 0 || !floatingSound_.key) return nullptr;
-    return reinterpret_cast<const zd_SLIB_Sound*>(&floatingSound_);
+    return reinterpret_cast<const SLibSound*>(&floatingSound_);
 }
 
 void MotionBody::createShapes() {
@@ -441,7 +441,7 @@ void MotionBody::writeBack() {
         const core::Vec3 axes[3] = {{w.m[0], w.m[1], w.m[2]}, {w.m[4], w.m[5], w.m[6]}, {w.m[8], w.m[9], w.m[10]}};
         o->zd_RotationSet(axes);
         const core::Vec3 t{w.m[12], w.m[13], w.m[14]};
-        o->zd_PosSet(&t);  // 0x62FBE0(W.T, 1, 1)
+        o->posSet(&t);  // 0x62FBE0(W.T, 1, 1)
     } else if (data_.linkedEntityType == 1) {
         skl::Modifier* skeleton = owner_.skeleton();
         if (!skeleton) return;

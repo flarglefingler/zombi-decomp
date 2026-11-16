@@ -34,7 +34,7 @@ core::Vec3 normalized(core::Vec3 v) {
     return len == 0.0f ? v : v * (1.0f / len);
 }
 
-f32 curveAt(zd_MTH_tt_Curve* curve, f32 x) {
+f32 curveAt(MathCurve* curve, f32 x) {
     // MTH_FloatCurve (no null check in the DLL; [I] a missing curve reads 0)
     return curve ? g_AIFunctionTable->MTH_FloatCurve(curve, x) : 0.0f;
 }
@@ -53,7 +53,7 @@ InteractiveObjectsManager::~InteractiveObjectsManager() {
     if (AIManager* m = AIManager::instance(); m && m->interactiveObjects() == this) m->interactiveObjectsSet(nullptr);
 }
 
-void InteractiveObjectsManager::zd_Init() {
+void InteractiveObjectsManager::init() {
     // vt+0x0C (0x102B66E0): the AIManager's +0x7C; the selections and the template list emptied
     if (AIManager* m = AIManager::instance()) m->interactiveObjectsSet(this);
     for (Candidate& c : selections_) c = Candidate{};
@@ -96,7 +96,7 @@ InteractiveTemplate* InteractiveObjectsManager::firstBusy(int p) const {
     return nullptr;
 }
 
-void InteractiveObjectsManager::update(f32) {
+void InteractiveObjectsManager::managerUpdate(f32) {
     // 0x102B5630
     if (templates_.empty()) return;
 
@@ -115,12 +115,12 @@ void InteractiveObjectsManager::update(f32) {
             // vertical axis through its position (0x10300F50)
             core::Vec3 P{};
             core::Mat4 am;
-            actor->object->zd_MatrixGetM44(&am);
+            actor->object->matrixGetM44(&am);
             if (!player->camera()) {
-                P = actor->object->zd_PosGet();  // FUN_1019A150
+                P = actor->object->posGet();  // FUN_1019A150
             } else {
-                const core::Vec3 E = player->camera()->object->zd_PosGet();
-                const core::Vec3 A = actor->object->zd_PosGet();
+                const core::Vec3 E = player->camera()->object->posGet();
+                const core::Vec3 A = actor->object->posGet();
                 const core::Vec3 Z = column(am, 2);
 
                 P = projectOnLine(E, A, A + Z);
@@ -153,7 +153,7 @@ void InteractiveObjectsManager::update(f32) {
                 core::Vec3 D{T.x - P.x, T.y - P.y, T.z - P.z};
                 if (!player->camera()) continue;
                 core::Mat4 vm;
-                player->camera()->object->zd_MatrixGetM44(&vm);
+                player->camera()->object->matrixGetM44(&vm);
                 const core::Vec3 S = column(vm, 1);  // the view object's sight
 
                 // The aim box (vt+0x74): the target moves to the box's point nearest half a metre
@@ -218,23 +218,23 @@ void InteractiveObjectsManager::update(f32) {
                 bool visible = true;
                 if (t->lineOfSight()) {
                     physics::Interface& phys = *g_physics_Interface;
-                    physics::zd_Ray* ray = phys.zd_RayNew();
-                    physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
+                    physics::zd_Ray* ray = phys.rayNew();
+                    physics::zd_QueryParams* params = phys.queryParamsNew();
 
-                    ray->zd_Set(&P, &D);
+                    ray->set(&P, &D);
                     if (HumanPuppet* puppet = actor->puppet())
-                        if (const Puppet* first = puppet->puppetOfKind(0)) params->zd_IgnoreObject(first->object);
-                    for (i32 i = 0, n = t->ignoredCount(); i < n; i++) params->zd_IgnoreObject(t->ignored(i));
-                    params->zd_QueryMaskSet(1, 0);
-                    physics::zd_World* world = phys.zd_WorldGet(0);  // 0x1003CAA0
-                    ray->zd_Commit();
-                    params->zd_Commit();
-                    physics::zd_Result* result = phys.zd_CastRayWorld(0, world, ray, 1, params);
-                    phys.zd_QueriesRun(0);
-                    visible = !result || result->zd_CountGet() == 0;
-                    if (result) phys.zd_ResultRelease(result);
-                    phys.zd_QueryParamsRelease(params);
-                    phys.zd_RayRelease(ray);
+                        if (const Puppet* first = puppet->puppetOfKind(0)) params->ignoreObject(first->object);
+                    for (i32 i = 0, n = t->ignoredCount(); i < n; i++) params->ignoreObject(t->ignored(i));
+                    params->queryMaskSet(1, 0);
+                    physics::zd_World* world = phys.worldGet(0);  // 0x1003CAA0
+                    ray->commit();
+                    params->commit();
+                    physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);
+                    phys.queriesRun(0);
+                    visible = !result || result->countGet() == 0;
+                    if (result) phys.resultRelease(result);
+                    phys.queryParamsRelease(params);
+                    phys.rayRelease(ray);
                 }
 
                 if (!t->object) continue;

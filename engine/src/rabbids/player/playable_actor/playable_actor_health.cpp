@@ -70,7 +70,7 @@ f32 PlayableActor::ladderGrabFallDamage(f32 bottomZ) const {
 bool PlayableActor::fatalFall() const {
     // 0x100E7BF0, then 0x100ED9B0: no ground contact, minimum drop, damage >= current health.
     if (!puppet() || puppet()->onGround()) return false;
-    const f32 height = fallReference_ - object->zd_PosGet().z;
+    const f32 height = fallReference_ - object->posGet().z;
     return fallToDeathMinHeight_ <= height && healthOf(false) <= fallDamageOf(height);
 }
 
@@ -81,11 +81,11 @@ void PlayableActor::fallDamage() {
     // the actor's puppet's kind 0 (vt+0x94(0): the puppet itself, the third person's while it's
     // swapped in)
     if (!puppet_ || !puppet()->onGround()) return;
-    const f32 d = fallDamageOf(fallReference_ - object->zd_PosGet().z);
+    const f32 d = fallDamageOf(fallReference_ - object->posGet().z);
     if (!(0.0001f < d)) return;
     const Puppet* first = puppet()->puppetOfKind(0);
-    zd_MDF* target = first ? g_AIFunctionTable->OBJ_MdfByRankGet(first->object, 0) : nullptr;
-    zd_PafSend(target, kFallType, {0.0f, 0.0f, 1.0f}, d, 0.0f, nullptr, object->zd_PosGet(), -1, 0, 0, zd_PafBodyPart{},
+    MDF* target = first ? g_AIFunctionTable->OBJ_MdfByRankGet(first->object, 0) : nullptr;
+    zd_PafSend(target, kFallType, {0.0f, 0.0f, 1.0f}, d, 0.0f, nullptr, object->posGet(), -1, 0, 0, zd_PafBodyPart{},
                nullptr);
 }
 
@@ -154,14 +154,14 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
                 if (sender && sender->type() == 0xC) {
                     shake = 7;
                 } else {
-                    const core::Vec3 sight = object->zd_SightGet();
+                    const core::Vec3 sight = object->sightGet();
                     const f32 dot = sight.y * paf.dir.y + paf.dir.x * sight.x + sight.z * paf.dir.z;
                     if (dot <= -0.7f)
                         shake = 2;
                     else if (0.7f <= dot)
                         shake = 1;
                     else {
-                        const core::Vec3 x = object->zd_XAxisGet();
+                        const core::Vec3 x = object->xAxisGet();
                         const f32 side = paf.dir.y * x.y + paf.dir.x * x.x + paf.dir.z * x.z;
                         shake = side <= 0.0f ? 4 : 3;
                     }

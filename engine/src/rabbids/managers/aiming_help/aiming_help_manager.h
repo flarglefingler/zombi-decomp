@@ -31,14 +31,14 @@ public:
     // 0x102B41D0: the AI manager's slot cleared, the list freed
     ~AimingHelpManager() override;
 
-    // vt+0x0C (0x102B4720): the AI manager's +0x78 (Model::zd_Init stands for it, as the interest manager's)
-    void zd_Init() override;
+    // vt+0x0C (0x102B4720): the AI manager's +0x78 (Model::init stands for it, as the interest manager's)
+    void init() override;
 
     // Through the AI manager's +0x78 (DAT_1038D7B4); null without one
     static AimingHelpManager* instance();
 
     // vt+0x48 (0x102B4660, from the AI manager's init, 0x10284DB0): the list emptied
-    void reset();
+    void managerReset();
 
     // 0x102B4240: a helper listed (its init, 0x102B39C0). 0x102B46D0 takes it out (its destructor and its
     // object's BeforeDestroy_CB), shifting the others up
@@ -51,7 +51,7 @@ public:
     // player's puppet is ignored by). Returns the greatest score of those that took the best's place (not
     // necessarily the final best's; 0 once the line of sight failed): the look's assist strength is it times
     // the stick's factor
-    f32 update(core::Vec2 point, i32 view, const PlayableActor& actor);
+    f32 aimingUpdate(core::Vec2 point, i32 view, const PlayableActor& actor);
     AimingHelper* best() const { return best_; }         // +0x60
     AimingHelper* bestSnap() const { return snap_; }     // +0x64
     size_t helperCount() const { return helpers_.size(); }  // +0x58
@@ -65,10 +65,10 @@ public:
     f32 strafeFactor(f32 shape, f32 speed, f32 distance) const;
 
 private:
-    zd_MTH_tt_Curve* rotationStickFactor_ = nullptr;  // +0x30
-    zd_MTH_tt_Curve* strafeShapeFactor_ = nullptr;    // +0x38
-    zd_MTH_tt_Curve* strafeSpeedFactor_ = nullptr;    // +0x40
-    zd_MTH_tt_Curve* strafeDistanceFactor_ = nullptr; // +0x48
+    MathCurve* rotationStickFactor_ = nullptr;  // +0x30
+    MathCurve* strafeShapeFactor_ = nullptr;    // +0x38
+    MathCurve* strafeSpeedFactor_ = nullptr;    // +0x40
+    MathCurve* strafeDistanceFactor_ = nullptr; // +0x48
     std::vector<AimingHelper*> helpers_;              // +0x54 (count +0x58)
     AimingHelper* best_ = nullptr;                    // +0x60
     AimingHelper* snap_ = nullptr;                    // +0x64

@@ -67,11 +67,11 @@ public:
     // Prepper pad, the table emptied, no current application, no request. [I] Its other fields (the
     // touch zones +0x5C8..+0x5D8, +0x610, the carousel, the jamming's but its mask +0x670) aren't
     // mirrored
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x0C (0x102AFD00): the attach, the AIManager's +0x5C. [I] As the other managers', the
     // instance's init does it here (docs/deviations.md T24).
-    void zd_Init() override;
+    void init() override;
 
     // DAT_1038D7B4 +0x5C, null without either
     // m_DRCTouch_ClickMaxDistance (+0x50, 0x1019A060): how far a press may move and still be a tap
@@ -106,11 +106,11 @@ public:
     // buttons (0x102AE350), the switch (0x102AD010), the carousel and the close by the keys (0x102AD320),
     // the jamming (0x102AE7A0), the tutorials' states (0x102AE110), Tab (0x102AE1D0); then +0x6E0's
     // events moved on
-    void update(f32 dt);
+    void managerUpdate(f32 dt);
 
     // 0x102AAB80: the AI instance of the listed object of that type (m_AvailableApplications'
     // m_Object, the first entry whose m_Type it is); null without one. [I] The object is the one the
-    // world runs (ai::EngineInterface::zd_KitObjectGet)
+    // world runs (ai::EngineInterface::kitObjectGet)
     ai::Model* application(i32 type) const;
 
     // 0x102AABF0: the table's application of that type, null when absent
@@ -133,7 +133,7 @@ public:
     // 0x102AC9A0 (a manhole's use, rabbids::ShortcutLoading 0x101B37D0): the travel asked (+0x6C1); the
     // macro map current when its entry has a group, none is current or the current one's has one; the
     // macro map travelling from the manhole (+0x8B4, +0x8C4)
-    void macroMapTravelOpen(zd_OBJ* manhole);
+    void macroMapTravelOpen(OBJ* manhole);
 
     // 0x102AC930 (the CCTV application's, 0x10228FE0): the quick view asked (+0x6C2); the CCTV application
     // (27) current: none; the macro map current as above, in its quick view of the level (0x102159B0)
@@ -197,7 +197,7 @@ public:
     // 0x102ACA00 (a door lock's use: a barricade's mode 4, a bar's 5): with the mashing application
     // listed (entry 30's +4), its set-up (0x102304C0: the mode, 8 presses, the target) and current
     // (30) when its group isn't 0, nothing is current or the current one's group isn't 0
-    void mashingOpen(i32 mode, zd_OBJ* target);
+    void mashingOpen(i32 mode, OBJ* target);
 
     // 0x102ACD50 (the mashing's closing): with it listed, none current when it's current
     void mashingClose();
@@ -240,7 +240,7 @@ public:
     // 0x102AC2E0 (a jammer within her m_RadarJammer_Radius, her command update 0x10094640): the mask
     // (+0x670: set when it's 3 or none was, else 3 when it differs); the source closest to the game player's
     // actor kept (+0x664, its distance +0x668)
-    void jam(zd_OBJ* source, i32 mask);
+    void jam(OBJ* source, i32 mask);
 
     // 0x102AE7A0 (the update, after the close): jammed (+0x660) as the mask and the applications on say;
     // the jam's sound (0x23 at its start, 0x24 at its end, the tracked list; the distance as the parameter
@@ -602,7 +602,7 @@ private:
     u32 events_ = 0;                            // +0x6E0
     bool jammed_ = false;                       // +0x660
     bool jamSound_ = false;                     // +0x661: the jam's sound playing
-    zd_OBJRef* jamSource_ = nullptr;            // +0x664: the closest jammer this frame
+    OBJRef* jamSource_ = nullptr;            // +0x664: the closest jammer this frame
     f32 jamDistance_ = 0;                       // +0x668
     u32 jamMask_ = 0;                           // +0x670
 };

@@ -30,22 +30,22 @@ core::Vec3 groundSnap(core::Vec3 p) {
     const core::Vec3 delta{p.x - p.x, p.y - p.y, (p.z - 100.0f) - origin.z};
     if (delta.x == 0.0f && delta.y == 0.0f && delta.z == 0.0f) return p;  // (the original's out is left as it was)
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.zd_QueryParamsNew();  // vt+0xF4
-    physics::zd_Ray* ray = physics.zd_RayNew();                     // vt+0xBC
+    physics::zd_QueryParams* params = physics.queryParamsNew();  // vt+0xF4
+    physics::zd_Ray* ray = physics.rayNew();                     // vt+0xBC
 
-    ray->zd_Set(&origin, &delta);                                   // vt+8
-    params->zd_QueryMaskSet(2, 0);
-    physics::zd_World* world = physics.zd_WorldGet(0);  // vt+0x1C
-    ray->zd_Commit();                                   // vt+0x10
-    params->zd_Commit();                                // vt+8
-    physics::zd_Result* result = physics.zd_CastRayWorld(0, world, ray, 1, params);  // vt+0x84
-    physics.zd_QueriesRun(0);                           // vt+0xFC
+    ray->set(&origin, &delta);                                   // vt+8
+    params->queryMaskSet(2, 0);
+    physics::zd_World* world = physics.worldGet(0);  // vt+0x1C
+    ray->commit();                                   // vt+0x10
+    params->commit();                                // vt+8
+    physics::Result* result = physics.castRayWorld(0, world, ray, 1, params);  // vt+0x84
+    physics.queriesRun(0);                           // vt+0xFC
     core::Vec3 out = p;
-    if (result && result->zd_CountGet() != 0)
-        if (const physics::zd_CastHit* hit = result->zd_HitGet(0)) out = hit->position;  // +0x1C
-    if (result) physics.zd_ResultRelease(result);  // vt+0xB8
-    physics.zd_QueryParamsRelease(params);         // vt+0xF8
-    physics.zd_RayRelease(ray);                    // vt+0xC0
+    if (result && result->countGet() != 0)
+        if (const physics::zd_CastHit* hit = result->hitGet(0)) out = hit->position;  // +0x1C
+    if (result) physics.resultRelease(result);  // vt+0xB8
+    physics.queryParamsRelease(params);         // vt+0xF8
+    physics.rayRelease(ray);                    // vt+0xC0
 
     return out;
 }
@@ -76,7 +76,7 @@ Crossable_Gen::Crossable_Gen(const reflx::View& values) {
 
     // 0x1014B6E0: the descriptor's type 1, nothing built; the client id from the navigation
     desc_.type = 1;
-    if (g_navigation_Interface) clientId_ = g_navigation_Interface->zd_LinkIdNext();  // vt+0x34
+    if (g_navigation_Interface) clientId_ = g_navigation_Interface->linkIdNext();  // vt+0x34
 }
 
 Crossable_Gen::~Crossable_Gen() {
@@ -84,20 +84,20 @@ Crossable_Gen::~Crossable_Gen() {
     remove();
 }
 
-void Crossable_Gen::zd_Reset() {
+void Crossable_Gen::reset() {
     // 0x1014C970
     remove();
     g_AIFunctionTable->OBJ_ControlSet(object, 0x40000, 0);
 }
 
-void Crossable_Gen::zd_Start() {
+void Crossable_Gen::start() {
     // 0x1014C8F0: the NET (class 5) kept; ApplyOn_CB / ApplyOff_CB hooked on its own AI modifier's
     // apply events 0x14FFFF / 0x15FFFF (0x1000B280); built unless it is. A reinit freed the last
     // start's hooks (the modifier's init, 0x63EBC0 -> 0x63E8F0).
     net_ = g_AIFunctionTable->OBJ_MDFGet(object, 5, 0);
 
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
 
     if (!built_) build();
 }
@@ -116,12 +116,12 @@ void Crossable_Gen::build() {
     // 0x1014BAA0
 #pragma clang fp contract(off)
     remove();
-    const core::Vec3 p = placed_ ? placedPosition_ : object->zd_PosGet();  // vt+0x18
+    const core::Vec3 p = placed_ ? placedPosition_ : object->posGet();  // vt+0x18
     core::Vec3 dir;
     if (placed_)
         dir = placedSight_;
     else
-        dir = crossOverHorizon_ ? object->zd_SightGet() : object->zd_XAxisGet();  // vt+0x2C / vt+0x24
+        dir = crossOverHorizon_ ? object->sightGet() : object->xAxisGet();  // vt+0x2C / vt+0x24
 
     // h: the direction × m_NavLink_Distance, or the direction itself unless the distance may be
     // edited or the link is on the sound layer (7)
@@ -146,9 +146,9 @@ void Crossable_Gen::build() {
     desc_.extremities[1].position = b;               // +0xA4
     desc_.extremities[1].normal = {0, 0, 1};         // +0xBC
     desc_.id = clientId_;                       // +0x60
-    if (!g_navigation_Interface || !g_navigation_Interface->zd_LinkCreate(&desc_)) return;  // vt+0x10
+    if (!g_navigation_Interface || !g_navigation_Interface->linkCreate(&desc_)) return;  // vt+0x10
     built_ = true;
-    g_navigation_Interface->zd_LinkEnable(clientId_, enable_);  // vt+0x20
+    g_navigation_Interface->linkEnable(clientId_, enable_);  // vt+0x20
     registry()[clientId_] = this;
 
     // 0x1014BAA0: each NET node whose object has custom bit 1 (all nodes if fewer than 3) goes
@@ -157,7 +157,7 @@ void Crossable_Gen::build() {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         const i64 count = ai.NET_GetNodeCount(net_);
         for (i64 i = 0; i < count; i++) {
-            zd_OBJ* n = ai.NET_NodeGetObj(net_, i);
+            OBJ* n = ai.NET_NodeGetObj(net_, i);
             if (!n || ((ai.OBJ_CustomBitsGet(n) & 1) == 0 && count >= 3)) continue;
             core::Vec3 pos{};
             ai.NET_NodeGetPos(net_, i, &pos);
@@ -175,12 +175,12 @@ void Crossable_Gen::remove() {
     netEndRanks_[0].clear();
     netEndRanks_[1].clear();
     if (!built_) return;
-    if (g_navigation_Interface) g_navigation_Interface->zd_LinkRemove(clientId_);
+    if (g_navigation_Interface) g_navigation_Interface->linkRemove(clientId_);
     registry().erase(clientId_);
     built_ = false;
 }
 
-std::vector<zd_OBJ*> Crossable_Gen::nodePath(core::Vec3 start, core::Vec3 destination) const {
+std::vector<OBJ*> Crossable_Gen::nodePath(core::Vec3 start, core::Vec3 destination) const {
     // 0x1014C3D0: a request crossing from one side to the other. The first candidate rank on
     // each side is passed to NET_ShortPathDijkstra; its ranks become node objects.
     if (!net_ || netEndRanks_[0].empty() || netEndRanks_[1].empty()) return {};
@@ -193,10 +193,10 @@ std::vector<zd_OBJ*> Crossable_Gen::nodePath(core::Vec3 start, core::Vec3 destin
         ai.NET_ShortPathDijkstra(net_, ranks, 100, 0, netEndRanks_[sideStart].front(), netEndRanks_[sideEnd].front());
 
     if (n <= 0 || n > 100) return {};
-    std::vector<zd_OBJ*> objects;
+    std::vector<OBJ*> objects;
     objects.reserve(size_t(n));
     for (i64 i = n; i-- > 0;)
-        if (zd_OBJ* object = ai.NET_NodeGetObj(net_, ranks[i])) objects.push_back(object);
+        if (OBJ* object = ai.NET_NodeGetObj(net_, ranks[i])) objects.push_back(object);
 
     return objects;
 }
@@ -221,7 +221,7 @@ void Crossable_Gen::flagsSet(u16 flags) {
     flags = crosserObject() ? u16(flags | 8) : u16(flags & 0xFFF7);
     if (flags_ == flags) return;
     flags_ = flags;
-    if (g_navigation_Interface) g_navigation_Interface->zd_LinkStateSet(clientId_, flags);  // vt+0x28
+    if (g_navigation_Interface) g_navigation_Interface->linkStateSet(clientId_, flags);  // vt+0x28
 }
 
 void Crossable_Gen::uniDirectionalSet(bool on) {
@@ -231,16 +231,16 @@ void Crossable_Gen::uniDirectionalSet(bool on) {
     build();
 }
 
-void Crossable_Gen::crosserSet(zd_OBJ* o) {
+void Crossable_Gen::crosserSet(OBJ* o) {
     // 0x1014C780
     crosser_ = o ? g_AIFunctionTable->OBJ_ObjRefGet(o) : nullptr;  // 0x1000B810
     const u16 flags = crosserObject() ? u16(flags_ | 8) : u16(flags_ & 0xFFF7);
     if (flags_ == flags) return;
     flags_ = flags;
-    if (g_navigation_Interface) g_navigation_Interface->zd_LinkStateSet(clientId_, flags);
+    if (g_navigation_Interface) g_navigation_Interface->linkStateSet(clientId_, flags);
 }
 
-zd_OBJ* Crossable_Gen::crosserObject() const {
+OBJ* Crossable_Gen::crosserObject() const {
     // 0x1014C670 / 0x1014C780 / 0x1014BA40 read the handle at +0x104 the same way: valid (its count
     // above 0) and holding an object. A crosser destroyed meanwhile (an explosive zombie killed
     // on the link vanishes) leaves it invalid, and the link is free again

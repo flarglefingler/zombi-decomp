@@ -22,7 +22,7 @@ constexpr i32 kBloodGroup = 0xE;  // the arms' and the weapons' libraries' Blood
 constexpr u32 kArmsRegion = 4;    // the first-person puppet's Shape_Manager region of the arms
 
 // The object of an entity's puppet of kind 0 (its +0xBC's vt+0x94(0), then +0x1C), null without
-zd_OBJ* puppetObject(const Entity* e) {
+OBJ* puppetObject(const Entity* e) {
     Puppet* p = e ? e->puppet() : nullptr;
     p = p ? p->puppetOfKind(0) : nullptr;
     return p ? p->object : nullptr;
@@ -40,8 +40,8 @@ void PlayableActor::headshotBlood() {
 
     // m_Headshot_BloodScreen (+0xB60, a loaded reference) copied, in the viewports 0x200020 / 0x300070,
     // its reference (the copy's vt+0x14, 0x10006150) listed (+0xF68, 0x10042350)
-    if (zd_OBJ* model = headshotBloodScreen_ ? g_ai_EngineInterface->zd_ObjectGet(headshotBloodScreen_) : nullptr) {
-        if (zd_OBJ* copy = ai.OBJ_Duplicate(model)) {
+    if (OBJ* model = headshotBloodScreen_ ? g_ai_EngineInterface->objectGet(headshotBloodScreen_) : nullptr) {
+        if (OBJ* copy = ai.OBJ_Duplicate(model)) {
             ai.OBJ_SetViewportVisibility(copy, 0x200020, 0x300070);
             bloodOnCam_.push_back(ai.OBJ_ObjRefGet(copy));
             e.object = copy;
@@ -62,7 +62,7 @@ void PlayableActor::headshotBlood() {
     // The weapon in hand (vt+0x1D4): its weapon puppet's first visual's levels of group 0xE off first
     // when the blood is on (0x10010E20), then on with their clock at 0 (0x1005C470 with the functors
     // SetInt 0x10000001 = 1 and SetFloat 0x1C = 0); the channel (+0xF90) set here only
-    if (zd_OBJ* w = puppetObject(weaponInHand())) {
+    if (OBJ* w = puppetObject(weaponInHand())) {
         if (bloodOn_) zd_MatAnimGroupEnable(w, 0, kBloodGroup, false, false);
         bloodChannel_ = kBloodGroup;
         e.material = zd_MatAnimGroupApply(
@@ -79,7 +79,7 @@ void PlayableActor::headshotBloodUpdate() {
     // 0x100DC8B0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (size_t i = 0; i < bloodOnCam_.size();) {
-        zd_OBJ* fx = ai.SCR_ObjRefResolve(bloodOnCam_[i]);
+        OBJ* fx = ai.SCR_ObjRefResolve(bloodOnCam_[i]);
         if (!fx) {
             // Gone: out of the list, the later ones moved down (0x100D8C80)
             bloodOnCam_.erase(bloodOnCam_.begin() + std::ptrdiff_t(i));
@@ -92,13 +92,13 @@ void PlayableActor::headshotBloodUpdate() {
         // null pointer: unreachable once spawned
         const CAM_BaseCamera* cam = nullptr;
         if (player_) cam = player_->cameras[0] ? player_->cameras[0] : player_->cameras[1];
-        zd_OBJ* view = cam ? cam->viewObject() : nullptr;
+        OBJ* view = cam ? cam->viewObject() : nullptr;
         if (view && ai.OBJ_HieGetFather(fx) != view) {
             // Placed 0.15 m along the view's sight, turned as the view, then its child
-            const core::Vec3 sight = view->zd_SightGet(), banking = view->zd_BankingGet();
-            const core::Vec3 p = view->zd_PosGet() + sight * 0.15f;
-            fx->zd_PosSet(&p);
-            fx->zd_SightBankingSet(&sight, &banking);
+            const core::Vec3 sight = view->sightGet(), banking = view->bankingGet();
+            const core::Vec3 p = view->posGet() + sight * 0.15f;
+            fx->posSet(&p);
+            fx->sightBankingSet(&sight, &banking);
             ai.OBJ_HieSetFather(fx, view);
             zd_GoreEvent e;  // (tools)
             e.kind = zd_GoreEvent::kBloodCamera;
@@ -149,7 +149,7 @@ void PlayableActor::headshotBloodUpdate() {
 
     // The weapon in hand's group off too (0x100D8A40: 0x1005C470's walk with one functor, SetInt
     // 0x10000001 = 0), unless the arms still read an opacity
-    if (zd_OBJ* w = puppetObject(weaponInHand())) {
+    if (OBJ* w = puppetObject(weaponInHand())) {
         if (opacity != 0.0f) return;
         if (bloodChannel_ != 0 && bloodCount_ == 0)
             e.material = zd_MatAnimGroupApply(w, 0, bloodChannel_, {zd_MatAnimSetIntCall(0x10000001, 0)}, false);

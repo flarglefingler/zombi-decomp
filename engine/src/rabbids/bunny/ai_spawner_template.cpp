@@ -38,7 +38,7 @@ AI_Spawner_Template::AI_Spawner_Template(const reflx::View& values) {
     spawners().push_back(this);
 }
 
-void AI_Spawner_Template::zd_Reset() {
+void AI_Spawner_Template::reset() {
     // 0x1023DD80
     callbacksRemove();
     status_ = -1;
@@ -48,20 +48,20 @@ void AI_Spawner_Template::zd_Reset() {
     screamer_ = false;
     perceptionPending_ = false;  // +0x178
     if (g_AIFunctionTable->OBJ_IsDuplicated(object) != 0) save_ = false;  // its object's vt+0x84
-    g_ai_EngineInterface->zd_CallbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
+    g_ai_EngineInterface->callbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
 }
 
-void AI_Spawner_Template::zd_Init() {
+void AI_Spawner_Template::init() {
     // 0x1023DC60
     self_ = g_AIFunctionTable->OBJ_ObjRefGet(object);
     for (auto& phase : tuning_.scriptedPhases) phase.trigger.bind(modifier);
     if (save_ && object)
-        if (Universe* u = Universe::instance(); u && u->saves().spawnerDontRespawn(object->zd_SaveKeyGet()))
+        if (Universe* u = Universe::instance(); u && u->saves().spawnerDontRespawn(object->saveKeyGet()))
             status_ = 2;  // saved `dontRespawn`: this template must not spawn again
 }
 
-zd_OBJ* AI_Spawner_Template::zombieObject() const {
+OBJ* AI_Spawner_Template::zombieObject() const {
     return zombieRef_ ? g_AIFunctionTable->SCR_ObjRefResolve(zombieRef_) : nullptr;
 }
 
@@ -71,7 +71,7 @@ BunnyActor* AI_Spawner_Template::liveZombie() const {
     return zombieObject() && zombie_ ? zombie_ : nullptr;
 }
 
-void AI_Spawner_Template::zd_Update(f32 dt) {
+void AI_Spawner_Template::update(f32 dt) {
     // 0x1023DCB0 (its frame's parts, 0x10251910, are empty)
     const f32 t = timer_;
     if (delay_ <= t) {
@@ -94,12 +94,12 @@ void AI_Spawner_Template::zd_Update(f32 dt) {
     post();
 }
 
-zd_OBJ* AI_Spawner_Template::spawn() {
+OBJ* AI_Spawner_Template::spawn() {
     // 0x1023CF20
     CharactersCyclingManager* ccm = CharactersCyclingManager::instance();
-    zd_OBJ* actorTemplate = tuning_.zombiActor ? g_ai_EngineInterface->zd_ObjectGet(tuning_.zombiActor) : nullptr;
+    OBJ* actorTemplate = tuning_.zombiActor ? g_ai_EngineInterface->objectGet(tuning_.zombiActor) : nullptr;
     if (!AIManager::instance() || !ccm || !actorTemplate) return nullptr;
-    zd_OBJ* actorObject = nullptr;
+    OBJ* actorObject = nullptr;
     if (tuning_.zombieType == 0) {
         // (0x1023CF60..0x1023CF7E: the shape -1, the variant -1, the head 0, so one is picked)
         actorObject = ccm->zombieMake(actorTemplate, tuning_.familySet, tuning_.outfit, -1, -1, 0);
@@ -156,11 +156,11 @@ void AI_Spawner_Template::ready(Entity* entity) {
 
     // The spawner's position and sight (a horde's: the entity's own position, sight (1, 0, 0)); a
     // constraint's object's position, m_ConstraintLength + 1.5 below ([I] none of the subway's)
-    core::Vec3 sight = horde_ ? core::Vec3{1, 0, 0} : object->zd_SightGet();
-    core::Vec3 pos = horde_ ? entity->object->zd_PosGet() : object->zd_PosGet();
+    core::Vec3 sight = horde_ ? core::Vec3{1, 0, 0} : object->sightGet();
+    core::Vec3 pos = horde_ ? entity->object->posGet() : object->posGet();
     if (tuning_.constraint) {
-        if (zd_OBJ* c = g_ai_EngineInterface->zd_LevelObjectGet(tuning_.constraint)) {
-            pos = c->zd_PosGet();
+        if (OBJ* c = g_ai_EngineInterface->levelObjectGet(tuning_.constraint)) {
+            pos = c->posGet();
             pos.z = pos.z - (tuning_.constraintLength + 1.5f);
         }
     }
@@ -179,14 +179,14 @@ void AI_Spawner_Template::ready(Entity* entity) {
     // A spawner's own sound kit (5 spawners in the data: the Nightmare's pursuers, the Palace's grilles)
     // gives its bank 0's items to the voice kit (rank 1) of the zombie's puppet: slib::ai vt+0xF0 with
     // flags 1 (the spawner's non-empty items replace the zombie's)
-    if (zd_MDF* ownKit = ai.OBJ_MDFGet(object, 0x16, 0)) {
+    if (MDF* ownKit = ai.OBJ_MDFGet(object, 0x16, 0)) {
         Puppet* first = zombie_ && zombie_->puppet() ? zombie_->puppet()->puppetOfKind(0) : nullptr;
-        zd_MDF* voiceKit = first ? ai.OBJ_MDFGet(first->object, 0x16, 1) : nullptr;
+        MDF* voiceKit = first ? ai.OBJ_MDFGet(first->object, 0x16, 1) : nullptr;
         if (voiceKit) {
-            const zd_SNK_Bank* own = g_snk_Interface->zd_KitBankGet(ownKit, 0);
-            const zd_SNK_Bank* voice = g_snk_Interface->zd_KitBankGet(voiceKit, 0);
-            if (const zd_SNK_Bank* merged = g_slib_ai->zd_BankMerge(voice, own, 1))
-                g_snk_Interface->zd_KitBankSet(voiceKit, 0, merged);
+            const SnkBank* own = g_snk_Interface->kitBankGet(ownKit, 0);
+            const SnkBank* voice = g_snk_Interface->kitBankGet(voiceKit, 0);
+            if (const SnkBank* merged = g_slib_ai->bankMerge(voice, own, 1))
+                g_snk_Interface->kitBankSet(voiceKit, 0, merged);
         }
     }
 
@@ -200,7 +200,7 @@ void AI_Spawner_Template::ready(Entity* entity) {
     // 0x1023D390 -> 0x1023D7F0: the same delegate handles death and object deletion.
     if (!horde_ && zombie_) {
         zombie_->deathCallbackAdd(this, &spawnedGone);
-        g_ai_EngineInterface->zd_CallbackAdd(zombie_->modifier, ai::kCallbackBeforeDestroy, modifier, &spawnedGone);
+        g_ai_EngineInterface->callbackAdd(zombie_->modifier, ai::kCallbackBeforeDestroy, modifier, &spawnedGone);
         callbacksHooked_ = true;
     }
 }
@@ -209,7 +209,7 @@ void AI_Spawner_Template::callbacksRemove() {
     // 0x1023DB70: unregister both sides while the spawned actor still exists.
     if (callbacksHooked_ && zombieObject() && zombie_) {
         zombie_->deathCallbackRemove(this, &spawnedGone);
-        g_ai_EngineInterface->zd_CallbackRemove(zombie_->modifier, ai::kCallbackBeforeDestroy, modifier, &spawnedGone);
+        g_ai_EngineInterface->callbackRemove(zombie_->modifier, ai::kCallbackBeforeDestroy, modifier, &spawnedGone);
     }
 
     callbacksHooked_ = false;
@@ -227,7 +227,7 @@ void AI_Spawner_Template::spawnedGone(ai::Model* owner) {
     spawner.zombie_ = nullptr;
     if (spawner.save_)
         if (Universe* universe = Universe::instance())
-            universe->saves().spawnerWrite(spawner.object->zd_SaveKeyGet(), true);
+            universe->saves().spawnerWrite(spawner.object->saveKeyGet(), true);
 }
 
 void AI_Spawner_Template::post() {

@@ -20,7 +20,7 @@ protected:
     void bite(PlayableActor& player);  // 0x100A4570 / 0x100A5D10
     void feed();
 
-    zd_OBJRef* target_ = nullptr;
+    OBJRef* target_ = nullptr;
     zd_BehaviourHandle zombiePair_, playerPair_;
     core::Mat4 frame_;
     i32 phase_ = 1;
@@ -55,7 +55,7 @@ private:
     i32 begin(PlayableActor& player);
     void restorePlayerCollision(PlayableActor& player);
     void fallHit(PlayableActor& player, f32 damage);
-    zd_OBJRef* ladder_ = nullptr;
+    OBJRef* ladder_ = nullptr;
     Kind kind_ = Top;
     f32 fallDamage_ = 0.0f;
 };

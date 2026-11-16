@@ -116,7 +116,7 @@ BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("r
         const reflx::View entry = values.element("m_ScriptPhases", i);
         zd_ScriptPhase ph;
         if (const u32 key = entry.keyField("m_Move_DestObj").value_or(0))
-            if (zd_OBJ* dest = g_ai_EngineInterface->zd_LevelObjectGet(key))
+            if (OBJ* dest = g_ai_EngineInterface->levelObjectGet(key))
                 ph.destination = g_AIFunctionTable->OBJ_ObjRefGet(dest);
         ph.stance = entry.i32Field("m_stance").value_or(-1);
         ph.speed = entry.f32Field("m_Move_Speed").value_or(0.0f);
@@ -162,9 +162,9 @@ void BunnyActor::corpseSet(bool cheap) {
         puppet->smellSoundStop();
 }
 
-void BunnyActor::zd_Reset() {
+void BunnyActor::reset() {
     // 0x1009B940 -> 0x10259420 (the ActorDetector's) -> 0x10256AC0 (the Actor's) -> 0x1025CE00
-    Entity::zd_Reset();
+    Entity::reset();
     actorReset();
     detectorReset();
 
@@ -276,18 +276,18 @@ void BunnyActor::teardown() {
     puppetRelease();      // 0x1025C270
 }
 
-void BunnyActor::zd_Init() {
+void BunnyActor::init() {
     // 0x102562C0: the Entity's init (0x1025CAA0), vt+0x104 (0x10097960: the table DAT_10366930,
     // 0x1025DE10(0xBF)), +0x2B0..+0x2B8 = −1
-    Entity::zd_Init();
+    Entity::init();
     behavioursInit(zd_BunnyBehaviourTable(), 0xBF);
 }
 
-void BunnyActor::zd_Start() {
+void BunnyActor::start() {
     // 0x1009B4D0 -> 0x10256290 (the Actor's start): the Entity's (0x1025CA20), then without a
     // controller (and +0x18's gate: [I] none here) vt+0x100 (0x10095AE0: m_WhichController 0 ->
     // 0x100AFAD0), set by 0x10255990 (+0x2F0, its +4 the actor) and its vt+8 (0x100B0D40)
-    Entity::zd_Start();
+    Entity::start();
     if (!controller_) {
         controller_ = std::make_unique<zd_BunnyController>(*this);
         controller_->init();
@@ -347,7 +347,7 @@ void BunnyActor::zd_Start() {
     linkTypesSet();
 }
 
-void BunnyActor::zd_Update1(f32 dt) {
+void BunnyActor::update1(f32 dt) {
     // 0x10094AC0 (frozen, +0x2C8: nothing; the skeleton's cache +0xE9C); the virucide rolled while
     // it hasn't been (+0xEE0, 0x10097840: the player had no inventory at the start)
     if (!virucideRolled_) virucideRoll();
@@ -376,8 +376,8 @@ void BunnyActor::zd_Update1(f32 dt) {
         perceptionUpdate(dt);  // vt+0x204 (0x10258C60)
     }
 
-    finishHim_->update(dt);  // +0x660 vt+0x48 (0x1015D790)
-    serum_->update(dt);  // +0x8D0 vt+0x48
+    finishHim_->callbackUpdate(dt);  // +0x660 vt+0x48 (0x1015D790)
+    serum_->callbackUpdate(dt);  // +0x8D0 vt+0x48
     smellSoundUpdate();  // 0x100957C0
 
     // Out of a push window the pushed list is forgotten; in one, push neighbours (0x100953D0).
@@ -423,23 +423,23 @@ void BunnyActor::deathStart() {
     if (puppet_) ai.OBJ_ControlSet(puppet_->object, 0, 0x40000);
 }
 
-void BunnyActor::zd_Update2(f32 dt) {
+void BunnyActor::update2(f32 dt) {
     // 0x10253CB0 calls vt+0x130 before ticking the controller or behaviours.
-    if (!zd_MayThink()) return;
+    if (!mayThink()) return;
     if (controller_) controller_->tick(dt);  // vt+4 (0x100B2E20)
     behaviours_.update(dt);                  // 0x1025DE30
 }
 
-bool BunnyActor::zd_MayThink() const {
+bool BunnyActor::mayThink() const {
     // 0x10095790: the game-active bit (0x10254310 -> 0x10288E70) [I] taken as set, then
     // 0x10288DA0's NPC-allowed result, false while a playing cinematic has m_LockNPCs set
-    if (!Entity::zd_MayThink()) return false;
+    if (!Entity::mayThink()) return false;
     const PlayerManager* pm = PlayerManager::instance();
 
     return !(pm && pm->cinematicLocksNPCs());
 }
 
-void BunnyActor::zd_Update3(f32 dt) {
+void BunnyActor::update3(f32 dt) {
     // 0x10094640 -> 0x102531D0 -> 0x1025B300
 #pragma clang fp contract(off)
     commandResolve();
@@ -447,7 +447,7 @@ void BunnyActor::zd_Update3(f32 dt) {
     // 0x1009AFF0: its sonar entry, registered (+0xED0), at its object's place (+0xEC0) and detectable
     // (+0xEBC) while alive with a puppet (+0xBC's vt+0x94(0)) not in category 6 (0x102720B0)
     if (sonar_.registered) {
-        sonar_.position = object->zd_PosGet();
+        sonar_.position = object->posGet();
         sonar_.detectable = 0.0f < health() && puppet_ && !puppet_->category(6);
     }
 
@@ -460,7 +460,7 @@ void BunnyActor::zd_Update3(f32 dt) {
         for (int i = 0; i < 4 && !pa; i++)
             if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) pa = p->actor;
     if (!pa || !pa->player()) return;
-    const core::Vec3 a = object->zd_PosGet(), b = pa->object->zd_PosGet();
+    const core::Vec3 a = object->posGet(), b = pa->object->posGet();
     const f32 dy = a.y - b.y;
     const f32 d = std::sqrt((a.x - b.x) * (a.x - b.x) + dy * dy + (a.z - b.z) * (a.z - b.z));
 
@@ -556,8 +556,8 @@ i32 BunnyActor::turnGeneric(core::Vec3 direction, bool alerted, f32* turn, f32* 
     const i32 base = alerted ? 0x5000002 : 0x6000001;
     *turn = 0.0f;
     *angle = 0.0f;
-    const core::Vec3 up = object->zd_BankingGet();  // vt+0x34
-    const core::Vec3 sight = object->zd_SightGet();  // vt+0x2C
+    const core::Vec3 up = object->bankingGet();  // vt+0x34
+    const core::Vec3 sight = object->sightGet();  // vt+0x2C
     const f32 a = vecAngle(direction, sight, up);    // 0x10300540
 
     *angle = a;
@@ -599,7 +599,7 @@ bool BunnyActor::forcePunch(bool lethal) const {
 
 void BunnyActor::roamingCenterReset() {
     // 0x10097810
-    roamingCenter_ = object->zd_PosGet();
+    roamingCenter_ = object->posGet();
 }
 
 void BunnyActor::roam() {
@@ -610,7 +610,7 @@ void BunnyActor::roam() {
     const f32 r = g_zd_RandomTable.next() * roamingRadius_;
     const f32 a = g_zd_RandomTable.next() * 6.2831855f - 3.1415927f;
     const core::Vec3 p{std::cos(a) * r + roamingCenter_.x, std::sin(a) * r + roamingCenter_.y, roamingCenter_.z};
-    navigation::zd_Path* path = g_navigation_Interface ? g_navigation_Interface->zd_PathNew() : nullptr;
+    navigation::zd_Path* path = g_navigation_Interface ? g_navigation_Interface->pathNew() : nullptr;
 
     if (!path) {
         roamValid_ = false;
@@ -618,12 +618,12 @@ void BunnyActor::roam() {
     }
 
     navigation::zd_PathRequest req;  // 0x10093AF0 (radius 5, partial)
-    req.start = object->zd_PosGet();
+    req.start = object->posGet();
     req.dest = p;
     req.layer = pathFindLayer();       // +0x220
     req.areaMask = pathAreaMask();     // vt+0xF4
     req.linkTypeLow = pathLinkTypes() | 1u;  // vt+0xF0 | 1
-    if (path->zd_Compute(&req) == 0) {
+    if (path->compute(&req) == 0) {
         // An interest point near it (InterestManager 0x10295C80, the one the last roam took given
         // back first, 0x10295B60, and not picked again)
         core::Vec3 listed;
@@ -631,7 +631,7 @@ void BunnyActor::roam() {
         InterestPoint* point = interest ? interest->pointNearest(p, &listed, interestPoint_) : nullptr;
 
         if (interestPoint_) {
-            if (zd_OBJ* previous = g_AIFunctionTable->SCR_ObjRefResolve(interestPoint_))
+            if (OBJ* previous = g_AIFunctionTable->SCR_ObjRefResolve(interestPoint_))
                 if (InterestPoint* given = instanceOf<InterestPoint>(previous)) given->ticketGive();
             interestPoint_ = nullptr;
         }
@@ -639,7 +639,7 @@ void BunnyActor::roam() {
         if (point) {
             // Go there, and wait its m_WaitingTime facing its sight (0x10258BE0)
             point->ticketTake();  // 0x10295B70
-            roamPointSet(point->object->zd_PosGet());
+            roamPointSet(point->object->posGet());
             core::Vec3 sight;
             g_AIFunctionTable->OBJ_SightGet(point->object, &sight);
             waitSet(true, point->waitingTime(), sight);
@@ -651,13 +651,13 @@ void BunnyActor::roam() {
         roamValid_ = false;
     }
 
-    path->zd_Release();
+    path->release();
 }
 
 core::Vec3 BunnyActor::eye() const {
     // vt+0x5C (0x100534E0): the puppet's vt+0xF0 (0x1008D630, the head's cached position)
     if (const BaseEnemy_Puppet* p = body()) return p->headPosition();
-    return object->zd_PosGet();
+    return object->posGet();
 }
 
 f32 BunnyActor::maxSpeed() const {
@@ -721,7 +721,7 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
         for (const auto& source : t.scriptedPhases) {
             zd_ScriptPhase ph;
             if (source.destination)
-                if (zd_OBJ* dest = g_ai_EngineInterface->zd_LevelObjectGet(source.destination))
+                if (OBJ* dest = g_ai_EngineInterface->levelObjectGet(source.destination))
                     ph.destination = g_AIFunctionTable->OBJ_ObjRefGet(dest);
             ph.stance = source.stance;
             ph.speed = 2.0f;  // 0x100994A0: local_b8 = 0x40000000
@@ -744,35 +744,35 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
     // loot callback's enter (+0x68) and exit (+0x2D8) given the water search's generics 0x1000027
     // and 0x1000028 (vt+0xFC, the saved action), so a hung body is searched with the arms reaching up
     // (the head's cut gives the ordinary 0x1000008 / 0x1000009 back, bunny_actor_damage.cpp)
-    if (zd_OBJ* rope = t.constraint ? g_ai_EngineInterface->zd_LevelObjectGet(t.constraint) : nullptr) {
+    if (OBJ* rope = t.constraint ? g_ai_EngineInterface->levelObjectGet(t.constraint) : nullptr) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-        if (zd_MDF* rm = ai.OBJ_MDFGet(rope, 0x44, 0); rm && puppet_) {
+        if (MDF* rm = ai.OBJ_MDFGet(rope, 0x44, 0); rm && puppet_) {
             physics::Interface& phys = *g_physics_Interface;
-            physics::zd_Body* top = phys.zd_EntityGet(rm)->zd_BodyGet(0);
-            physics::zd_Entity* ragdoll = phys.zd_EntityGet(ai.OBJ_MDFGet(puppet_->object, 0x44, 1));
-            physics::zd_Body* head = ragdoll->zd_BodyGet(6);
-            const u32 n = ragdoll->zd_BodyCountGet();
+            physics::zd_Body* top = phys.entityGet(rm)->bodyGet(0);
+            physics::zd_Entity* ragdoll = phys.entityGet(ai.OBJ_MDFGet(puppet_->object, 0x44, 1));
+            physics::zd_Body* head = ragdoll->bodyGet(6);
+            const u32 n = ragdoll->bodyCountGet();
 
             for (u32 i = 0; i < n; i++) {
-                physics::zd_Body* b = ragdoll->zd_BodyGet(i);
-                b->zd_SleepingAngularVelocitySet(0.3f);  // vt+0xC8
-                b->zd_SleepingLinearVelocitySet(0.3f);   // vt+0xC0
-                b->zd_SleepingStillDurationSet(0.4f);    // vt+0xD0
+                physics::zd_Body* b = ragdoll->bodyGet(i);
+                b->sleepingAngularVelocitySet(0.3f);  // vt+0xC8
+                b->sleepingLinearVelocitySet(0.3f);   // vt+0xC0
+                b->sleepingStillDurationSet(0.4f);    // vt+0xD0
             }
 
             const core::Vec3 onTop{0.0f, 0.0f, 0.0f}, onHead{t.constraintLength, 0.0f, 0.0f};
             if (rope_) {
-                phys.zd_JointRelease(rope_);
+                phys.jointRelease(rope_);
                 rope_ = nullptr;
             }
 
-            rope_ = phys.zd_PointToPointCreate("Hung zombie rope constraint", top, head, &onTop, &onHead);
+            rope_ = phys.pointToPointCreate("Hung zombie rope constraint", top, head, &onTop, &onHead);
             if (loot_) loot_->hangedBodySet();  // +0xE5C's +0x68 / +0x2D8, vt+0xFC (0x1000027 / 0x1000028)
             ropeObject_ = rope;
             if (auto* bp = dynamic_cast<BunnyPuppet*>(body())) bp->ropeSet(rope);  // vt+0xA4
             ropeSkeleton_ = ai.OBJ_MDFGet(rope, 6, 0);
             if (ropeSkeleton_) {
-                const core::Vec3 at = rope->zd_PosGet();  // vt+0x18
+                const core::Vec3 at = rope->posGet();  // vt+0x18
                 ai.SKL_GlobalTranslationSet(ropeSkeleton_, i64(0xF00211B5u), &at);
             }
         }

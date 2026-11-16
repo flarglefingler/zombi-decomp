@@ -84,7 +84,7 @@ Rows inverse(const Rows& a) {
 
 }  // namespace
 
-core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& d) {
+core::Mat4 projectorMatrix(const TextureProjectorDesc& d) {
     core::Mat4 matrix;
     const core::Vec3 dir = unit(d.direction);
     if (d.matrix[15] == 0.0f) {
@@ -135,7 +135,7 @@ core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& d) {
     return matrix;
 }
 
-void TextureProjector::fill(const zd_TextureProjectorDesc& d) {
+void TextureProjector::fill(const TextureProjectorDesc& d) {
     // 0x523F20
     matrix = projectorMatrix(d);
     texture = d.texture;  // 0x523370 (the texture object, resolved by key)

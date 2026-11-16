@@ -23,17 +23,17 @@ public:
     explicit Effect_Explosion(const reflx::View& values);
 
     // vt+0x10 (0x100423A0)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x7C (0x100414A0): +0x214 = m_Explosion_WaitBeforeExplode; positive, waiting (+0x218,
     // +0x21C 0) and event 6 queued (the wait, 7); else event 7 (8, at once)
-    void start() override;
+    void effectStart() override;
 
     // vt+0x80 (0x10043320): event 8 queued (the end)
     void finish();
 
     // Tools only (ZOMBI --headless --explosions)
-    void zd_StateGet(zd_ExplosionState* out) const;
+    void stateGet(zd_ExplosionState* out) const;
 
 private:
     // vt+0x4C (0x1003EDC0): the timers (0x100414F0), then the zone's tick
@@ -120,7 +120,7 @@ private:
 
     // State
     struct Cooling {
-        zd_OBJ* object = nullptr;   // its reference
+        OBJ* object = nullptr;   // its reference
         f32 time = 0;
     };
 
@@ -131,10 +131,10 @@ private:
     f32 wait_ = 0;                  // +0x214
     bool waiting_ = false;          // +0x218
     f32 waitElapsed_ = 0;           // +0x21C
-    zd_OBJRef* falling_ = nullptr;  // +0x268
-    zd_OBJRef* glass_ = nullptr;    // +0x26C
+    OBJRef* falling_ = nullptr;  // +0x268
+    OBJRef* glass_ = nullptr;    // +0x26C
     core::Vec3 fallTo_, fallDelta_, fallFrom_; // +0x270, +0x27C, +0x288
-    std::vector<zd_OBJ*> copies_;   // +0x22C: the persistent effects' copies
+    std::vector<OBJ*> copies_;   // +0x22C: the persistent effects' copies
     bool matAnim_ = false;          // +0x238
     f32 endTime_ = 0;               // +0x23C
     f32 zoneCurrent_ = 0;           // +0x240: the zone's size now

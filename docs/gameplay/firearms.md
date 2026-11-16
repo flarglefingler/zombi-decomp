@@ -987,7 +987,7 @@ Retail comparisons still needed are listed below.
 
 ### Mounted-gun live fixes (2026-10-20)
 
-- **Fixed, verified: initial visibility.** `MountedWeapon::zd_Reset` (`0x1015B720`)
+- **Fixed, verified: initial visibility.** `MountedWeapon::reset` (`0x1015B720`)
   creates material-animation instances for visual submaterials 0 and 1. Our scene/runtime
   split (T73) then draws the gun as a runtime item, but its skin had no initial placement
   until a bone moved on interaction. The exe's object initialization (`0x632250`) queues

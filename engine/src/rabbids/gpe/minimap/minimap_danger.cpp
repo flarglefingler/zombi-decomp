@@ -49,20 +49,20 @@ MiniMap_Danger::~MiniMap_Danger() {
 
 void MiniMap_Danger::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
 
-void MiniMap_Danger::zd_Reset() {
+void MiniMap_Danger::reset() {
     // 0x101F0C60
     iconState_ = 3;
     gone_ = false;
 }
 
-void MiniMap_Danger::zd_Start() {
+void MiniMap_Danger::start() {
     // 0x101F0BA0
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
     if (PlayerManager* pm = PlayerManager::instance()) pm->minimapDangerAdd(object, this);
     if (radiusType_ != 0) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* zone = ai.OBJ_MDFGet(object, 0x13, 0);
+    MDF* zone = ai.OBJ_MDFGet(object, 0x13, 0);
     if (zone && ai.ZDE_TypeGet(zone) == 0) radius_ = ai.ZDE_SizeGet(zone);
 }
 
@@ -77,7 +77,7 @@ void MiniMap_Danger::applyOff() {
     if (PlayerManager* pm = PlayerManager::instance()) pm->minimapDangerRemove(object);
 }
 
-bool MiniMap_Danger::radiusFromCurve(zd_MTH_tt_Curve* curve) {
+bool MiniMap_Danger::radiusFromCurve(MathCurve* curve) {
     // 0x101F0ED0
     if (!curve) return false;
     radiusType_ = 2;

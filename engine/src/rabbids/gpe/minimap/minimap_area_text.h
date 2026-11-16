@@ -27,7 +27,7 @@ public:
 
     // vt+0x18 (0x101F1DF0): ApplyOn_CB and ApplyOff_CB hooked on its AI modifier's apply events
     // (0x14FFFF, 0x15FFFF; 0x1000B280); (with the players list) on its area texts (0x101F1BD0)
-    void zd_Start() override;
+    void start() override;
 
     // 0x101F1B20 (ApplyOn_CB) / 0x101F1AF0 (ApplyOff_CB): on, off the players list's area texts
     void applyOn();

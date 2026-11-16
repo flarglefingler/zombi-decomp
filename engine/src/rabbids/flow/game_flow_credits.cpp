@@ -58,8 +58,8 @@ void zd_GameFlow::creditsUpdate(f32 dt) {
     bool confirm = zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
     if (g_io_Interface)
         for (i32 pad = 0; pad < 4; ++pad)
-            confirm = confirm || (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
-                                  g_io_Interface->zd_PadJustPressed(pad, 1));
+            confirm = confirm || (g_io_Interface->padExists(pad) && g_io_Interface->padInUse(pad) &&
+                                  g_io_Interface->padJustPressed(pad, 1));
     if (done || confirm) {
         if (!(flags_ & 0x8000))
             quitToMenu();

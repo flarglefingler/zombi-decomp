@@ -27,7 +27,7 @@ void SCR_AddFilter(i64 filter, i64 a, i64 b, i64 c, i64 d);
 
 // 1381 (0x66E120 -> 0x606D50): the object a reference names (OBJ_ObjRefGet), null once it's
 // destroyed
-zd_OBJ* SCR_ObjRefResolve(zd_OBJRef* ref);
+OBJ* SCR_ObjRefResolve(OBJRef* ref);
 
 // 0x6688B0: the object's first class-69 AI modifier whose class registered the method (by the
 // name's hash, 0x680C20) runs it with the script's raw 0x8C-byte stock (class 0xA423B612); -1 for

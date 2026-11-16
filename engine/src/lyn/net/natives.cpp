@@ -6,26 +6,26 @@
 
 namespace net {
 namespace {
-Modifier* of(zd_MDF* m) { return obj::modifierOf<Modifier>(m, kComponent); }
+Modifier* of(MDF* m) { return obj::modifierOf<Modifier>(m, kComponent); }
 }  // namespace
 
-i64 NET_GetNodeCount(zd_MDF* m) {
+i64 NET_GetNodeCount(MDF* m) {
     const Modifier* n = of(m);
     return n ? i64(n->count()) : 0;
 }
 
-zd_OBJ* NET_NodeGetObj(zd_MDF* m, i64 rank) {
+OBJ* NET_NodeGetObj(MDF* m, i64 rank) {
     const Modifier* n = of(m);
     return n && rank >= 0 ? n->nodeObject(size_t(rank)) : nullptr;
 }
 
-void NET_NodeGetPos(zd_MDF* m, i64 rank, core::Vec3* out) {
+void NET_NodeGetPos(MDF* m, i64 rank, core::Vec3* out) {
     if (!out) return;
-    zd_OBJ* o = NET_NodeGetObj(m, rank);
-    *out = o ? o->zd_PosGet() : core::Vec3{};
+    OBJ* o = NET_NodeGetObj(m, rank);
+    *out = o ? o->posGet() : core::Vec3{};
 }
 
-i64 NET_ShortPathDijkstra(zd_MDF* m, i32* out, i64 capacity, i64, i64 start, i64 end) {
+i64 NET_ShortPathDijkstra(MDF* m, i32* out, i64 capacity, i64, i64 start, i64 end) {
     const Modifier* n = of(m);
     if (!n || !out || capacity <= 0 || start < 0 || end < 0) return 0;
     const std::vector<i32> path = n->shortestPath(size_t(start), size_t(end));

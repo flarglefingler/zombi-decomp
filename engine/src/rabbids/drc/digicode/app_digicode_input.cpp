@@ -61,8 +61,8 @@ void APPDigicode::selectionUpdate(f32 dt) {
         erase();
 }
 
-void APPDigicode::zd_Update(f32 dt) {
-    DRCApplication::zd_Update(dt);
+void APPDigicode::update(f32 dt) {
+    DRCApplication::update(dt);
     iconsUpdate();
     if (!on_ || !isReady()) return;
     const bool cancel =

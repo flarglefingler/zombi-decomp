@@ -45,19 +45,19 @@ GFX_LightAnim::GFX_LightAnim(const reflx::View& values) {
         if (const auto key = values.keyElement("m_Lights_Objects", i); key && *key) lightTemplates_.push_back(*key);
 }
 
-void GFX_LightAnim::zd_Init() {
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
+void GFX_LightAnim::init() {
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
 }
 
 void GFX_LightAnim::copiesDestroy() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    for (zd_OBJRef* ref : copies_)
-        if (zd_OBJ* copy = ref ? ai.SCR_ObjRefResolve(ref) : nullptr) ai.OBJ_DestroyRequest(copy);
+    for (OBJRef* ref : copies_)
+        if (OBJ* copy = ref ? ai.SCR_ObjRefResolve(ref) : nullptr) ai.OBJ_DestroyRequest(copy);
     copies_.clear();
     lights_.clear();
 }
 
-void GFX_LightAnim::zd_Start() {
+void GFX_LightAnim::start() {
     // 0x1013CCE0: external template lights (the exploding zombie) are copied first. Its own
     // modifier is appended too (the muzzle template's .lig is on its own object).
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -75,33 +75,33 @@ void GFX_LightAnim::zd_Start() {
             direction_ = {0, 0, 1};
         const f32 offsetLength = std::sqrt(core::dot(lightOffset_, lightOffset_));
         for (u32 key : lightTemplates_) {
-            zd_OBJ* tpl = g_ai_EngineInterface->zd_ObjectGet(key);
+            OBJ* tpl = g_ai_EngineInterface->objectGet(key);
             if (!tpl) continue;
-            const core::Vec3 base = object->zd_PosGet();
+            const core::Vec3 base = object->posGet();
             const core::Vec3 pos = base - direction_ * offsetLength;  // 0x1013CCE0
-            zd_OBJ* copy = ai.OBJ_Duplicate(tpl);
+            OBJ* copy = ai.OBJ_Duplicate(tpl);
 
             if (!copy) continue;
             copies_.push_back(ai.OBJ_ObjRefGet(copy));
             ai.OBJ_ControlRenderSet(copy, 1);
             ai.OBJ_ControlApplySet(copy, 1);
-            if (zd_MDF* light = ai.OBJ_MDFGet(copy, 9, 0)) {
+            if (MDF* light = ai.OBJ_MDFGet(copy, 9, 0)) {
                 ai.MDF_ControlRenderSet(light, 1);
                 ai.MDF_ControlApplySet(light, 1);
                 lights_.push_back(light);
             }
 
             // 0x1013CCE0: duplicate and enable first, then object vt+0x1C sets position.
-            copy->zd_PosSet(&pos);
+            copy->posSet(&pos);
         }
     }
 
-    if (zd_MDF* light = ai.OBJ_MDFGet(object, 9, 0)) lights_.push_back(light);
+    if (MDF* light = ai.OBJ_MDFGet(object, 9, 0)) lights_.push_back(light);
 
     fxUpdate(0.0f, true);
 }
 
-void GFX_LightAnim::zd_Update(f32 dt) {
+void GFX_LightAnim::update(f32 dt) {
     // 0x1013BDA0 -> 0x1013C960 / 0x1013CB50 / 0x1013C840. Each light shares the four
     // animation clocks; the original advances a clock by dt / light count while visiting it.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -109,9 +109,9 @@ void GFX_LightAnim::zd_Update(f32 dt) {
     if (stopping_) return;
     if (curvesFinished_) return;
     curvesFinished_ = curves_[1] == nullptr;  // [I] colour curves remain T67; none on the flare.
-    for (zd_MDF* light : lights_) {
+    for (MDF* light : lights_) {
         for (int i : {0, 2, 3}) {
-            zd_MTH_tt_Curve* curve = curves_[i];
+            MathCurve* curve = curves_[i];
             if (!curve) continue;
             const f32 max = ai.MTH_FloatCurveMaxXGet(curve);
             f32 value = 0;
@@ -162,16 +162,16 @@ bool GFX_LightAnim::fxUpdate(f32 dt, bool start) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     bool finished = true;
     for (FxEmitters& fx : fx_) {
-        zd_OBJ* target = nullptr;
+        OBJ* target = nullptr;
         if (start) {
-            if (fx.objectKey) target = g_ai_EngineInterface->zd_LevelObjectGet(fx.objectKey);
+            if (fx.objectKey) target = g_ai_EngineInterface->levelObjectGet(fx.objectKey);
             fx.object = target ? ai.OBJ_ObjRefGet(target) : nullptr;
         } else if (fx.object) {
             target = ai.SCR_ObjRefResolve(fx.object);
         }
 
         if (!target) continue;
-        zd_MDF* par = ai.OBJ_MDFGet(target, 10, 0);
+        MDF* par = ai.OBJ_MDFGet(target, 10, 0);
         if (!par) continue;
         for (EmitterParams& emitter : fx.emitters) {
             if (start) emitter.time = 0.0f;
@@ -182,7 +182,7 @@ bool GFX_LightAnim::fxUpdate(f32 dt, bool start) {
     return finished;
 }
 
-bool GFX_LightAnim::emitterUpdate(zd_MDF* par, EmitterParams& emitter, f32 dt) const {
+bool GFX_LightAnim::emitterUpdate(MDF* par, EmitterParams& emitter, f32 dt) const {
     // 0x1013C760 uses the curve's own clock and looks up the emitter
     // by subsystem ID (the authored ID plus one), rather than by slot.
     if (!emitter.frequency) return true;
@@ -205,9 +205,9 @@ void GFX_LightAnim::stop() {
     // 0x1013C600: all copies fade from the first copy's current multiplier.
     stopping_ = true;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* source = lightIsOnObject_ ? object : copies_.empty() ? nullptr : ai.SCR_ObjRefResolve(copies_.front());
+    OBJ* source = lightIsOnObject_ ? object : copies_.empty() ? nullptr : ai.SCR_ObjRefResolve(copies_.front());
     if (source)
-        if (zd_MDF* light = ai.OBJ_MDFGet(source, 9, 0)) stopMultiplier_ = ai.MDF_Getf(light, 1, 0);
+        if (MDF* light = ai.OBJ_MDFGet(source, 9, 0)) stopMultiplier_ = ai.MDF_Getf(light, 1, 0);
 }
 
 void GFX_LightAnim::decayUpdate(f32 dt) {
@@ -219,9 +219,9 @@ void GFX_LightAnim::decayUpdate(f32 dt) {
         stopMultiplier_ = -stopMultiplier_ * 0.25f + stopMultiplier_;
     else if (duration_ <= -1.0f)
         return;
-    auto apply = [&](zd_OBJ* source) {
+    auto apply = [&](OBJ* source) {
         if (!source) return;
-        zd_MDF* light = ai.OBJ_MDFGet(source, 9, 0);
+        MDF* light = ai.OBJ_MDFGet(source, 9, 0);
         if (!light) return;
         f32 v = stopping_ ? stopMultiplier_ : ai.MDF_Getf(light, 1, 0) + duration_ * 100.0f;
         const bool nonnegative = v >= 0;
@@ -237,7 +237,7 @@ void GFX_LightAnim::decayUpdate(f32 dt) {
         if (lightIsOnObject_)
             apply(object);
         else
-            for (zd_OBJRef* ref : copies_) apply(ai.SCR_ObjRefResolve(ref));
+            for (OBJRef* ref : copies_) apply(ai.SCR_ObjRefResolve(ref));
     }
 
     if (!stopping_) duration_ -= dt;

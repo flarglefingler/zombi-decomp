@@ -745,7 +745,7 @@ int main(int argc, char** argv) {
         auto sniper = k3d::EffectModifier::load(library, 0x95D00CCEu, 0x95D00CCFu);
         const auto& line = sniper->effect();
         if (line.type != 2 || line.materialKey != 0xE4200F98u || line.width < 0.019f || line.width > 0.021f ||
-            line.vectors[0].x != -195.625f || line.vectors[0].y != -67.5f || !sniper->zd_Setv(100, {1, 2, 3}) ||
+            line.vectors[0].x != -195.625f || line.vectors[0].y != -67.5f || !sniper->setv(100, {1, 2, 3}) ||
             sniper->effect().vectors[0].x != 1 || sniper->effect().vectors[1].x != line.vectors[1].x)
             throw std::runtime_error("EFF sniper line parse or vector command failed");
         k3d::LineEffect geometry = line;
@@ -758,7 +758,7 @@ int main(int argc, char** argv) {
         // Use a shipped two-AI object to exercise 0x6688B0's class-69 search and raw-stock
         // method ABI. The method itself is a probe, not a claim that the gamecode's body runs.
         ai::ClassRegistrator classes;
-        classes.zd_ClassRegister(
+        classes.classRegister(
             0x71DDC7CAu, "sharedLib::TriggerTest",
             [](const reflx::zd_Resource*, const reflx::zd_Resource*) -> ai::Model* { return new ai::Model; });
         static const reflx::zd_Method method{
@@ -768,7 +768,7 @@ int main(int argc, char** argv) {
                 return p && p->size == 0x8c && p->classHash == 0xA423B612u && !p->flag && first == 0x12345678u ? 23
                                                                                                                : -2;
             }};
-        classes.zd_MethodRegister(0x71DDC7CAu, &method);
+        classes.methodRegister(0x71DDC7CAu, &method);
         wor::Objects world(library, classes);
 
         // The shipped Tower sector graph exercises 0x602340's three-radius actor query and
@@ -804,12 +804,12 @@ int main(int argc, char** argv) {
             obj::OBJ_RotateLocal(turned, 0, 0, 1.5707964f);
             const f32 eventCos = turned->matrix.at(0, 0) * before.at(0, 0) + turned->matrix.at(1, 0) * before.at(1, 0) +
                                  turned->matrix.at(2, 0) * before.at(2, 0);
-            turned->zd_MatrixSetM44(&before);
+            turned->matrixSetM44(&before);
             scale = {false, 0.5f};
             obj::OBJ_RotateGlobal(turned, 0, 0, 1.5707964f);
             const f32 plainCos = turned->matrix.at(0, 0) * before.at(0, 0) + turned->matrix.at(1, 0) * before.at(1, 0) +
                                  turned->matrix.at(2, 0) * before.at(2, 0);
-            turned->zd_MatrixSetM44(&before);
+            turned->matrixSetM44(&before);
             scale = {};
             if (std::fabs(eventCos - 0.70710678f) > 1e-4f || std::fabs(plainCos) > 1e-4f)
                 throw std::runtime_error("OBJ rotation event cue scale check failed");
@@ -869,7 +869,7 @@ int main(int argc, char** argv) {
 
         obj::GameObject* probeObject = world.loadedObject(0x60006592u);
         if (!probeObject) throw std::runtime_error("SCR native probe object vanished");
-        zd_MDF* aiModifier = obj::OBJ_MDFGet(probeObject, ai::kComponent, 0);
+        MDF* aiModifier = obj::OBJ_MDFGet(probeObject, ai::kComponent, 0);
         if (!modifierHandle || !*modifierHandle || (*modifierHandle & 1u) || !aiModifier ||
             !control(modifier(*modifierHandle), 0x3A9AFFFF, false) || obj::MDF_IsApply(aiModifier) ||
             !control(modifier(*modifierHandle), 0x3A9BFFFF, true))
@@ -881,7 +881,7 @@ int main(int argc, char** argv) {
             throw std::runtime_error("SCR packed modifier reference check failed");
 
         // SCR_ObjRefResolve: a live object's serial to its SCR word
-        const u32 serial = probeObject->zd_DebugSerialGet();
+        const u32 serial = probeObject->debugSerialGet();
         const auto objectHandle = runOnWorld(env, {word(serial), {0x222E0000}}).value;
         if (!objectHandle || !*objectHandle || callAI(*objectHandle, "Test_ActorPivotInBV") != 23)
             throw std::runtime_error("SCR live object reference did not select its AI object");

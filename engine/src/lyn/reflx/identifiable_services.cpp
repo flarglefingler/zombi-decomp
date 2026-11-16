@@ -74,7 +74,7 @@ std::vector<u8> stringBytes(const Node& value) {
 }
 }  // namespace
 
-Node IdentifiableServices::zd_Construct(u32 classHash) const {
+Node IdentifiableServices::construct(u32 classHash) const {
     const auto* record = classes_.record(classHash);
     if (!record) throw core::LoadError(core::format("reflection: unregistered record %08X", classHash));
     Node value;
@@ -94,13 +94,13 @@ Node IdentifiableServices::zd_Construct(u32 classHash) const {
         if (kind == 4 || kind == 5) {
             if (child.type == 0x20) {
                 for (u32 i = 0; i < descriptor.fixedCount; ++i)
-                    child.children.push_back(zd_Construct(descriptor.classHash));
+                    child.children.push_back(construct(descriptor.classHash));
                 child.arrayHeader[8] = 1;
             } else {
                 resizeArray(child, kind == 4 ? descriptor.fixedCount : 0, scalarSize(child.type));
             }
         } else if (child.type == 0x20) {
-            child.children.push_back(zd_Construct(descriptor.classHash));
+            child.children.push_back(construct(descriptor.classHash));
         } else if (child.type == 0x33 || child.type == 0x34) {
             child.value = stringBytes(child);
         } else {
@@ -122,7 +122,7 @@ Node IdentifiableServices::writeClass(const Node& value, u32 classHash, u32 kind
     output.type = 0x20;
     output.flags = u8(kind << 2);
     output.attributes = 0;
-    const Node constructed = zd_Construct(classHash);
+    const Node constructed = construct(classHash);
 
     // 0xBB34A0 walks the descriptor list, which registration prepends to.
     for (auto it = record->fields.rbegin(); it != record->fields.rend(); ++it) {
@@ -140,12 +140,12 @@ Node IdentifiableServices::writeClass(const Node& value, u32 classHash, u32 kind
                 const size_t count = descriptor.fixedCount ? descriptor.fixedCount : source->children.size();
                 for (size_t i = 0; i < count; ++i) {
                     const Node element =
-                        i < source->children.size() ? source->children[i] : zd_Construct(descriptor.classHash);
+                        i < source->children.size() ? source->children[i] : construct(descriptor.classHash);
                     outputField.children.push_back(writeClass(element, descriptor.classHash, 1, mask));
                 }
             } else {
                 const Node element =
-                    source->children.empty() ? zd_Construct(descriptor.classHash) : source->children.front();
+                    source->children.empty() ? construct(descriptor.classHash) : source->children.front();
                 outputField.children.push_back(writeClass(element, descriptor.classHash, 1, mask));
             }
 
@@ -167,7 +167,7 @@ Node IdentifiableServices::writeClass(const Node& value, u32 classHash, u32 kind
     return output;
 }
 
-std::vector<u8> IdentifiableServices::zd_Write(const Node& value, u32 classHash, u32 kind, u8 mask) const {
+std::vector<u8> IdentifiableServices::write(const Node& value, u32 classHash, u32 kind, u8 mask) const {
     return zd_StreamWrite(writeClass(value, classHash, kind, mask));
 }
 
@@ -209,7 +209,7 @@ void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) 
             if (destinationCount != output->children.size()) {
                 output->children.clear();
                 for (size_t i = 0; i < destinationCount; ++i)
-                    output->children.push_back(zd_Construct(definition.classHash));
+                    output->children.push_back(construct(definition.classHash));
             }
 
             for (size_t i = 0; i < std::min(input.children.size(), output->children.size()); ++i)
@@ -230,9 +230,9 @@ void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) 
     }
 }
 
-void IdentifiableServices::zd_Read(const std::vector<u8>& stream, Node& value, u8 mask) const {
+void IdentifiableServices::read(const std::vector<u8>& stream, Node& value, u8 mask) const {
     const Node source = zd_StreamRead(stream);
-    if (!value.hash) value = zd_Construct(source.hash);
+    if (!value.hash) value = construct(source.hash);
     readClass(source, value, mask);
 }
 

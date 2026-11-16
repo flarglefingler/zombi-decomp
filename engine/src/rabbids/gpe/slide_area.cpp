@@ -32,13 +32,13 @@ SlideArea::SlideArea(const reflx::View& values) : InteractiveTemplate(values, kC
     onlyInZde_ = t.b("m_InteractionOnlyInZDE");
 }
 
-void SlideArea::zd_Reset() {
+void SlideArea::reset() {
     // 0x1017BF10 (the ControlApplyOn / Off callbacks: as the crouch area's, crouch_area.cpp)
-    InteractiveTemplate::zd_Reset();
+    InteractiveTemplate::reset();
     type_ = 3;
     enabledSet(true);
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);  // vt+0x3C into +0x100: rows X, Y, Z, T
+    object->matrixGetM44(&m);  // vt+0x3C into +0x100: rows X, Y, Z, T
     frameX_ = {m.at(0, 0), m.at(1, 0), m.at(2, 0)};
     frameY_ = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     frameZ_ = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
@@ -61,7 +61,7 @@ void SlideArea::refresh(zd_Player* player) {
 void SlideArea::frame() {
     // 0x1017B8B0
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);
+    object->matrixGetM44(&m);
     if (!player_ || !player_->actor) {
         // As the reset's
         frameX_ = {m.at(0, 0), m.at(1, 0), m.at(2, 0)};
@@ -75,7 +75,7 @@ void SlideArea::frame() {
     }
 
     // T the object's position, Y its horizontal sight, Z up (DAT_1035C0E8), X = Y × Z
-    const core::Vec3 T = object->zd_PosGet();
+    const core::Vec3 T = object->posGet();
     core::Vec3 Y{m.at(0, 1), m.at(1, 1), 0.0f};
     const core::Vec3 Z{0, 0, 1};
     const f32 n = 1.0f / std::sqrt(Y.x * Y.x + Y.y * Y.y + Y.z * Y.z);
@@ -84,7 +84,7 @@ void SlideArea::frame() {
     core::Vec3 X{Z.z * Y.y - Z.y * Y.z, Z.x * Y.z - Z.z * Y.x, Z.y * Y.x - Z.x * Y.y};
 
     // Turned toward the player's side
-    const core::Vec3 P = player_->actor->object->zd_PosGet();
+    const core::Vec3 P = player_->actor->object->posGet();
     const f32 dx = P.x - T.x, dy = P.y - T.y;
     if (Y.y * dy + dx * Y.x + Y.z * 0.0f < 0.0f) turnHalf(X, Y);
 
@@ -96,7 +96,7 @@ void SlideArea::frame() {
         allowedAngle_ = allowedAngleInit_;
     } else {
         core::Mat4 am;
-        player_->actor->object->zd_MatrixGetM44(&am);  // FUN_1019A180: the actor object's sight
+        player_->actor->object->matrixGetM44(&am);  // FUN_1019A180: the actor object's sight
         const core::Vec3 back{-am.at(0, 1), -am.at(1, 1), -am.at(2, 1)};
         const f32 k = 1.0f - d2;
         f32 f = 1.5707964f - std::fabs(vecAngle(Y, back, Z));  // 0x10300540
@@ -137,14 +137,14 @@ bool SlideArea::canInteract(zd_Player* player) {
     if (!onlyInZde_ || !zoneF_) {
         const HumanPuppet* fp = player->actor->puppet();  // +0xBC, vt+0x94(0)
         if (!fp) return r;
-        const core::Vec3 O = object->zd_PosGet(), Pp = fp->object->zd_PosGet();
+        const core::Vec3 O = object->posGet(), Pp = fp->object->posGet();
         if (width_ + 0.1f < std::fabs((Pp.y - O.y) * frameX_.y + (Pp.x - O.x) * frameX_.x + (Pp.z - O.z) * frameX_.z))
             return false;
 
         return r;
     }
 
-    const core::Vec3 Pa = player->actor->object->zd_PosGet();  // FUN_1019A150
+    const core::Vec3 Pa = player->actor->object->posGet();  // FUN_1019A150
     if (g_AIFunctionTable->ZDE_OverlapBvPos(zoneF_, &Pa) == 0) return false;
     return r;
 }

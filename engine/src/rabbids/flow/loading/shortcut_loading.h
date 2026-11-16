@@ -22,15 +22,15 @@ public:
     // vt+0x10 (0x101B3C50): the callback's reset (0x1015E440); +0x98 0, enabled (+0xA1); its base
     // position and direction its object's position and sight (+0x228, +0x21C); locked; the prompt the
     // unlock's (m_UnlockParams, 0x10098A10)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x101B3BB0): with the game manager, its shortcut item (by m_ShortcutId) discovered while it's
     // locked: unlocked (0x101B3AB0); its visuals (0x101B39E0)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C -> vt+0x48 (0x101B3280): the callback's update (0x1015D790), then the base position and
     // direction its object's again
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0xC4 (0x101B3570): the saved generic action (vt+0xFC) 0x100002C unlocked, 0x1000029 locked; the
     // callback's begin (0x1015E300); with the player, a reach waypoint and m_Reach_Teleport, the

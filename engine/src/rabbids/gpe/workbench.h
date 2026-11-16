@@ -24,11 +24,11 @@ public:
     // object (0x1015E270) and its reset (vt+0x10); the delegates: the begin check (+0x1B8, cb+0x188:
     // 0x1017E910), the activation (+0x1C8, cb+0x198: 0x1017E960) and the end (+0x1D8, cb+0x1A8:
     // 0x1017E930)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x10251910, rabbids::AIBasic's): vt+0x48 (0x1017E8A0), vt+0x4C (nothing), vt+0x50
     // (0x101832C0)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     bool on() const { return on_; }        // +0x2A1
     bool ended() const { return ended_; }  // +0x2A0

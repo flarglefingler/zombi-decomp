@@ -125,7 +125,7 @@ void VisualModifier::stateChange(u32 changes) {
     }
 }
 
-std::optional<ObjectVolume> VisualModifier::zd_Volume() const {
+std::optional<ObjectVolume> VisualModifier::volume() const {
     // 0x7DDE10: vi +0x60
     if (!vi_->visualKey) return std::nullopt;
     ObjectVolume v;
@@ -159,9 +159,9 @@ void VisualModifier::boneVolume() {
     if (!linker) return;
     const obj::Modifier* table = firstApplied(*linker, 7);  // the TBL modifier's class
     if (!table) return;
-    const u32 bone = table->zd_LinkChannel(*o);  // 0x6A0BA0
+    const u32 bone = table->linkChannel(*o);  // 0x6A0BA0
     if (bone == 0xFF || bone == 0x9D9EEAFFu) return;
-    const skl::Modifier* skeleton = table->zd_TableSkeleton();  // +0x3C, its .skn (+0x2C)
+    const skl::Modifier* skeleton = table->tableSkeleton();  // +0x3C, its .skn (+0x2C)
     if (!skeleton) return;
     const int index = skeleton->skeleton().find(bone);  // 0x635660
     if (index < 0 || size_t(index) >= skeleton->skeleton().invBind().size()) return;
@@ -206,7 +206,7 @@ void VisualModifier::zd_SceneDrawnSet() {
     renderedSet((vi_->modifierFlags & 4) != 0);  // 0x63EBC0: the header's bit 2 (scene.cpp's rule)
 }
 
-void VisualModifier::zd_SkinBind(skl::Modifier& skeleton) {
+void VisualModifier::skinBind(skl::Modifier& skeleton) {
     // 0x7DDE40: only a skin the exe reads at version 9 or more binds
     if (!skin_ || (skin_->flags & 0x10000000) || binding_) return;  // 0x4D3200: once (+0xB0 == 0)
     std::vector<u32> hashes;  // 0x638050: the bones' hashes in bone order (skn+0x28, +4 each)
@@ -217,7 +217,7 @@ void VisualModifier::zd_SkinBind(skl::Modifier& skeleton) {
     binding_->position = {};
 }
 
-void VisualModifier::zd_SkinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {
+void VisualModifier::skinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {
     // 0x4D31B0: only with a binding; the buffer when the call has one
     if (!binding_) return;
     binding_->matrix = world;

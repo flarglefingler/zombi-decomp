@@ -83,15 +83,15 @@ void AI_InteractiveObjectCallback::callbackApplyOff(ai::Model* instance) {
     c.exit_->enable(false);   // +0x379
 }
 
-void AI_InteractiveObjectCallback::zd_Reset() {
+void AI_InteractiveObjectCallback::reset() {
     // 0x10178660
-    RessourceSpawner::zd_Reset();  // 0x10238FB0
+    RessourceSpawner::reset();  // 0x10238FB0
     flag54_ = 1;
 
     // InteractiveApplyOff_CB on the modifier's apply-off event 0x15FFFF (0x1000B280)
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
     enter_->objectSet(object, modifier);  // +0x88 the modifier, 0x1015E270
-    enter_->zd_Reset();                   // vt+0x10
+    enter_->reset();                   // vt+0x10
     enter_->testSet([this](zd_Player* p) { return enterTest(p); });          // +0x1D0: 0x101774D0
     enter_->lastTestSet([this](zd_Player* p) { return enterLastTest(p); });  // +0x1E0: 0x101779D0
     enter_->beginCheckSet([this](zd_Player* p) { return enterBegin(p); });   // +0x1F0: 0x10177B70
@@ -99,7 +99,7 @@ void AI_InteractiveObjectCallback::zd_Reset() {
     enter_->endSet([this](bool aborted) { enterEnd(aborted); });             // +0x210: 0x10178400
     enter_->enable(false);  // +0x109
     exit_->objectSet(object, modifier);  // +0x2F8
-    exit_->zd_Reset();
+    exit_->reset();
     exit_->activationSet([this] { exitActivate(); });  // +0x470: 0x10177610
     exit_->enable(false);  // +0x379
 
@@ -127,7 +127,7 @@ void AI_InteractiveObjectCallback::zd_Reset() {
     }
 }
 
-void AI_InteractiveObjectCallback::zd_Init() {
+void AI_InteractiveObjectCallback::init() {
     // 0x10178540: the locks reset again (none); (the object's vt+0xC: [I] what it is isn't traced)
     if (save_) {
         savedRead();  // 0x101BE180
@@ -139,14 +139,14 @@ void AI_InteractiveObjectCallback::zd_Init() {
     emptyShown_ = false;  // +0x5AD
 }
 
-void AI_InteractiveObjectCallback::zd_Start() {
+void AI_InteractiveObjectCallback::start() {
     // 0x101784E0: the sound helper on the object, +0x5F8 untracked (0x10039B10). (With a hub, the
     // AI manager's +0x9C and a type other than 0, 6, 9, 2: an empty call, 0x101FFEF0)
     sounds_.init(object);
     partsSound_ = zd_SoundInstanceList{{-1}, -1};
 }
 
-void AI_InteractiveObjectCallback::zd_Update(f32 dt) {
+void AI_InteractiveObjectCallback::update(f32 dt) {
     // 0x10176DC0
     const bool exitOn = partsState_ == 0 && open_ && (!items_.empty() || lootType_ == kChest);
     const bool wasEnterOn = enter_->enabled(), wasExitOn = exit_->enabled();
@@ -163,15 +163,14 @@ void AI_InteractiveObjectCallback::zd_Update(f32 dt) {
         (wasEnterOn != enter_->enabled() || wasExitOn != exit_->enabled()))
         loot_trace::line("loot callbacks of %08X (serial %u): enter %d -> %d, exit %d -> %d (parts state %d open %d "
                          "items %d)",
-                         object->zd_SaveKeyGet(), object->zd_DebugSerialGet(), wasEnterOn ? 1 : 0,
-                         enter_->enabled() ? 1 : 0, wasExitOn ? 1 : 0, exit_->enabled() ? 1 : 0, partsState_,
-                         open_ ? 1 : 0, int(items_.size()));
-    enter_->update(dt);  // vt+0x48
-    exit_->update(dt);
+                         object->saveKeyGet(), object->debugSerialGet(), wasEnterOn ? 1 : 0, enter_->enabled() ? 1 : 0,
+                         wasExitOn ? 1 : 0, exit_->enabled() ? 1 : 0, partsState_, open_ ? 1 : 0, int(items_.size()));
+    enter_->callbackUpdate(dt);  // vt+0x48
+    exit_->callbackUpdate(dt);
     if (basesFollow_ && object) {
         // +0x5AC: the callbacks' bases (+0x290 / +0x284, +0x500 / +0x4F4) the object's position and
         // sight (vt+0x18, vt+0x2C)
-        const core::Vec3 p = object->zd_PosGet(), s = object->zd_SightGet();
+        const core::Vec3 p = object->posGet(), s = object->sightGet();
         enter_->baseSet(p, s);
         exit_->baseSet(p, s);
     }
@@ -187,7 +186,7 @@ void AI_InteractiveObjectCallback::savedRead() {
     Universe* u = Universe::instance();
     if (!u || !object) return;
     const SaveManager& saves = u->saves();
-    const u32 key = object->zd_SaveKeyGet();
+    const u32 key = object->saveKeyGet();
     if (const auto* record = saves.lootRead(key)) {
         std::vector<Saved> items;
         for (const SaveManager::LootItem& i : *record) items.push_back({i.type, i.count});
@@ -197,12 +196,11 @@ void AI_InteractiveObjectCallback::savedRead() {
     if (const auto index = saves.dialogRead(key)) dialogIndex_ = i32(*index);  // 0x10178150
 }
 
-void AI_InteractiveObjectCallback::partObjectsGet(std::vector<zd_OBJ*>& out) const {
+void AI_InteractiveObjectCallback::partObjectsGet(std::vector<OBJ*>& out) const {
     // 0x10177860: room made for them (0x100C6960), then each part's object (its reference m_obj
     // resolved, null when it's gone)
     out.reserve(out.size() + parts_.size());
-    for (const Part& part : parts_)
-        out.push_back(part.key ? g_ai_EngineInterface->zd_LevelObjectGet(part.key) : nullptr);
+    for (const Part& part : parts_) out.push_back(part.key ? g_ai_EngineInterface->levelObjectGet(part.key) : nullptr);
 }
 
 i32 AI_InteractiveObjectCallback::itemTotal() const {
@@ -262,7 +260,7 @@ bool AI_InteractiveObjectCallback::remove(i32 i) {
     if (i < 0 || entryCount() <= i) return false;
     if (items_[size_t(i)].type == 0x68)
         if (BunnyActor* body = instanceOf<BunnyActor>(object)) body->boltLootRemove(items_[size_t(i)].count);
-    if (hubKey_ && g_ai_EngineInterface->zd_LevelObjectGet(hubKey_))
+    if (hubKey_ && g_ai_EngineInterface->levelObjectGet(hubKey_))
         if (RessourcesManager* m = RessourcesManager::instance())
             m->taken(items_[size_t(i)].type, items_[size_t(i)].count);
     items_.erase(items_.begin() + i);

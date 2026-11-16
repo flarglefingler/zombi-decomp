@@ -28,7 +28,7 @@ void event(u32 player, const char* name, std::initializer_list<std::string> args
     const char* argv[10] = {};
     u16 n = 0;
     for (const std::string& a : args) argv[n++] = a.c_str();
-    g_FIRe_FIRe_Interface->zd_EventCall(player, name, n, argv);
+    g_FIRe_FIRe_Interface->eventCall(player, name, n, argv);
 }
 }  // namespace
 
@@ -92,11 +92,11 @@ void zd_Hud::start() {
     if (!reset_ && drcHud_ && g_FIRe_FIRe_Interface) {
         // The GamePad's movies on its display (vt+0x4C)
         if (drcMode_) {
-            g_FIRe_FIRe_Interface->zd_PlayerDisplaySet(0, 2);
+            g_FIRe_FIRe_Interface->playerDisplaySet(0, 2);
         } else {
-            g_FIRe_FIRe_Interface->zd_PlayerDisplaySet(2, 2);
-            g_FIRe_FIRe_Interface->zd_PlayerDisplaySet(1, 2);
-            g_FIRe_FIRe_Interface->zd_PlayerDisplaySet(5, 2);
+            g_FIRe_FIRe_Interface->playerDisplaySet(2, 2);
+            g_FIRe_FIRe_Interface->playerDisplaySet(1, 2);
+            g_FIRe_FIRe_Interface->playerDisplaySet(5, 2);
         }
     }
 
@@ -294,7 +294,7 @@ void zd_Hud::activeTextSend(i32 visible, bool keep) {
     // 0x1012EEE0
     if (!keep) visible = 2;
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
-    if (!fire || !fire->zd_PlayerMovieLoaded(firePlayer_) || !fire->zd_MovieRunGet(firePlayer_)) return;
+    if (!fire || !fire->playerMovieLoaded(firePlayer_) || !fire->movieRunGet(firePlayer_)) return;
     event(firePlayer_, "displayActiveTextEvent",
           {number(visible), number(isDrc() ? 1 : 0), slots_[0], slots_[1], slots_[2], slots_[3]});
     dirty_ = false;

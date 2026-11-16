@@ -51,10 +51,10 @@ public:
 
     // vt+0x10 (0x1021CD70): the seven touch zones' indices none (0x80, not freed), the base's reset,
     // not ready (+0x148)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (0x1021B700, app_notebook_update.cpp)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x64 (0x1021B3D0): the key guide
     void iconsUpdate() override;

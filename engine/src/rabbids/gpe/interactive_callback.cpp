@@ -46,7 +46,7 @@ InteractiveCallback::InteractiveCallback(const reflx::View& values, const char* 
     animToPlay_ = t.i("m_AnimToPlay");
 }
 
-void InteractiveCallback::objectSet(zd_OBJ* o, zd_MDF* m) {
+void InteractiveCallback::objectSet(OBJ* o, MDF* m) {
     // 0x1015E270 (the AI modifier, +0x20, is the owner's: the door sets it before)
     object = o;
     modifier = m;
@@ -60,12 +60,12 @@ void InteractiveCallback::objectSet(zd_OBJ* o, zd_MDF* m) {
     initPosition_ = position;              // +0x20C
 }
 
-void InteractiveCallback::zd_Reset() {
+void InteractiveCallback::reset() {
     // 0x1015E440
-    InteractiveTemplate::zd_Reset();
+    InteractiveTemplate::reset();
     displayed_ = displayed2_ = false;  // (u16 +0x158)
     animSaved_ = -1;                    // vt+0xFC
-    if (object) basePosition_ = object->zd_PosGet();
+    if (object) basePosition_ = object->posGet();
     timer_ = -1.0f;      // +0x254
     timedUser_ = nullptr;  // +0x250
     pointHeight_ = globalPosition_.z + localPosition_.z;
@@ -77,9 +77,9 @@ void InteractiveCallback::beforeDestroy() {
     InteractiveTemplate::beforeDestroy();
 }
 
-void InteractiveCallback::update(f32 dt) {
+void InteractiveCallback::callbackUpdate(f32 dt) {
     // 0x1015D790
-    InteractiveTemplate::zd_Update(dt);  // 0x10161300
+    InteractiveTemplate::update(dt);  // 0x10161300
     core::Vec3 local;
     if (object) {
         if (positionUpdate_) {
@@ -145,9 +145,9 @@ void InteractiveCallback::timedTextShow(const StringStruct& s, f32 seconds) {
     timedUser_ = user();
 }
 
-zd_OBJ* InteractiveCallback::reachWaypoint() const {
+OBJ* InteractiveCallback::reachWaypoint() const {
     // 0x100F66B0: m_Reach_Waypoint's object when its reference is loaded
-    return reachWaypointKey_ ? g_ai_EngineInterface->zd_LevelObjectGet(reachWaypointKey_) : nullptr;
+    return reachWaypointKey_ ? g_ai_EngineInterface->levelObjectGet(reachWaypointKey_) : nullptr;
 }
 
 void InteractiveCallback::promptOff() {
@@ -234,8 +234,8 @@ void InteractiveCallback::promptShow(bool show) {
     if (!show) {
         if (displayed_) {
             if (lootPrompt)
-                loot_trace::line("loot prompt HIDDEN on %08X (serial %u)", object->zd_SaveKeyGet(),
-                                 object->zd_DebugSerialGet());
+                loot_trace::line("loot prompt HIDDEN on %08X (serial %u)", object->saveKeyGet(),
+                                 object->debugSerialGet());
             displayed_ = false;
             hud->activeTextSet(false, "", icon);
         }
@@ -249,13 +249,13 @@ void InteractiveCallback::promptShow(bool show) {
     if (object && ai.OBJ_IsRender(object) == 0 && (ai.OBJ_CustomBitsGet(object) & 2) == 0) {
         if (lootPrompt)
             loot_trace::line("loot prompt NOT shown on %08X (serial %u): its object doesn't render",
-                             object->zd_SaveKeyGet(), object->zd_DebugSerialGet());
+                             object->saveKeyGet(), object->debugSerialGet());
         return;
     }
 
     if (lootPrompt)
-        loot_trace::line("loot prompt SHOWN on %08X (serial %u): \"%s\"", object->zd_SaveKeyGet(),
-                         object->zd_DebugSerialGet(), text.c_str());
+        loot_trace::line("loot prompt SHOWN on %08X (serial %u): \"%s\"", object->saveKeyGet(),
+                         object->debugSerialGet(), text.c_str());
     displayed_ = true;
     if (text_.user0() == 1) {
         hud->activeTextSet(true, text, 10);

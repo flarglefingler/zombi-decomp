@@ -10,7 +10,7 @@ namespace rabbids::save_detail {
 
 Node makeNode(const char* name, u8 type, u8 flags) {
     if (type == 0x20 && std::strstr(name, "::"))
-        return g_reflx_IdentifiableServicesInterface->zd_Construct(reflx::hashName(name));
+        return g_reflx_IdentifiableServicesInterface->construct(reflx::hashName(name));
 
     Node n;
     n.hash = reflx::hashName(name);

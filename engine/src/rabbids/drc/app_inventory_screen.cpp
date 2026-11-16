@@ -25,7 +25,7 @@ void event(const char* name, std::initializer_list<std::string> args) {
     if (!fire) return;
     std::vector<const char*> argv;
     for (const std::string& a : args) argv.push_back(a.c_str());
-    fire->zd_EventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
+    fire->eventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
 }
 
 // The element's frame without playing (0x10096440(frame, 0), the DLL's inline form)
@@ -136,11 +136,11 @@ bool AppInventory::screenElementsMake() {
     dragEndTime_ = g_AIFunctionTable->TIME_Get();  // +0x9AC
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (fire) {
-        background_ = fire->zd_MovieElementCreate(kPlayer, "dps_background_inventory");
-        trash_ = fire->zd_MovieElementCreate(kPlayer, "dps_trash");
-        emptySlotsText_ = fire->zd_MovieElementCreate(kPlayer, "dps_inventory_empty_slots_number");
-        lootableText_ = fire->zd_MovieElementCreate(kPlayer, "dps_inventory_lootable_obj_txt");
-        lootableTitle_ = fire->zd_MovieElementCreate(kPlayer, "dps_lootable_backpack_title");
+        background_ = fire->movieElementCreate(kPlayer, "dps_background_inventory");
+        trash_ = fire->movieElementCreate(kPlayer, "dps_trash");
+        emptySlotsText_ = fire->movieElementCreate(kPlayer, "dps_inventory_empty_slots_number");
+        lootableText_ = fire->movieElementCreate(kPlayer, "dps_inventory_lootable_obj_txt");
+        lootableTitle_ = fire->movieElementCreate(kPlayer, "dps_lootable_backpack_title");
     }
 
     auto made = [](std::unique_ptr<zd_HudElement>& e, const char* id) {
@@ -156,8 +156,8 @@ bool AppInventory::screenElementsMake() {
 
     // The trash's place and size (FIRe vt+0x9C, vt+0x94: its _x, _y, _width, _height; +0x990..+0x99C)
     if (fire) {
-        fire->zd_MovieElementPosGet(kPlayer, trash_, &trashX_, &trashY_);
-        fire->zd_MovieElementSizeGet(kPlayer, trash_, &trashW_, &trashH_);
+        fire->movieElementPosGet(kPlayer, trash_, &trashX_, &trashY_);
+        fire->movieElementSizeGet(kPlayer, trash_, &trashW_, &trashH_);
     }
 
     // (In the versus modes, 0x1010A540: [I] the campaign's)
@@ -530,7 +530,7 @@ void AppInventory::screenUpdate(f32 dt) {
             f32 w = trashW_, h = trashH_;
             if (controller_->zoneHeld(trashZone_)) {
                 f32 nowW = 0, nowH = 0;
-                fire->zd_MovieElementSizeGet(kPlayer, trash_, &nowW, &nowH);  // vt+0x94
+                fire->movieElementSizeGet(kPlayer, trash_, &nowW, &nowH);  // vt+0x94
                 const ai::AIFunctionTable& ai = *g_AIFunctionTable;
                 if (ai.MTH_FloatNullEpsilon(nowW - trashW_) != 0 && ai.MTH_FloatNullEpsilon(nowH - trashH_) != 0)
                     notice(0xE);

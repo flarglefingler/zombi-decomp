@@ -23,7 +23,7 @@ void CharacterVFX::spitterArms() {
     // 0x1026A280: LeftForeArm, RightForeArm
     constexpr u32 kForearms[2] = {0x89B93A80u, 0x7257A1AAu};
     for (int i = 0; i < 2; i++) {
-        zd_OBJRef*& fx = spitterArmFx_[i];
+        OBJRef*& fx = spitterArmFx_[i];
         if (spitter_ && !boneCut(kForearms[i])) {
             if (!fx && puppet_) fx = puppet_->effectSpawn(spitterArm_, kForearms[i], nullptr, false);
         } else if (fx) {
@@ -51,7 +51,7 @@ void CharacterVFX::superArms() {
     // 0x1026AAC0: LeftForeArm, RightForeArm (+0x2D0, the cut set)
     constexpr u32 kForearms[2] = {0x89B93A80u, 0x7257A1AAu};
     for (int i = 0; i < 2; i++) {
-        zd_OBJRef*& fx = superArmFx_[i];
+        OBJRef*& fx = superArmFx_[i];
         if (super_ && !boneCut(kForearms[i])) {
             if (!fx && puppet_) fx = puppet_->effectSpawn(superArm_, kForearms[i], nullptr, false);
         } else if (fx) {

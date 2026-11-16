@@ -33,11 +33,11 @@ public:
     // projectile's impact with the offset from its start, its record, its m_AutoDeleteByEffect, the
     // owner, the weapon type, the projectile's object and two flags (0, 1)
     virtual void apply(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner,
-                       i32 weaponType, zd_OBJ* projectile, i32 a9, bool a10);
+                       i32 weaponType, OBJ* projectile, i32 a9, bool a10);
 
     // vt+0x7C: started once applied (a projectile's impact, 0x10044F30; Effect_Base's own isn't
     // traced: [I] nothing, the classes mirrored override it)
-    virtual void start() {}
+    virtual void effectStart() {}
 
     // +0x74: the paf's +0x2C flag, copied from the template's instance by the bullet's impact
     // (0x1004CFE0); 0 from the constructor (0x1003B609), its only other writer
@@ -51,7 +51,7 @@ protected:
     // (+0x60), the projectile's reference (+0x6C); applied and rendered; m_ListStimulus_Effect
     // emitted at its position (not following, no emitter); the record copied (+0x84); vt+0x54
     void applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
-                   zd_OBJ* projectile, i32 a9, bool a10);
+                   OBJ* projectile, i32 a9, bool a10);
 
     // vt+0x54 (0x1003BBE0): with m_EffectType_WithBase 0, a copy of m_EffectBase_SFX_Template
     // (+0x64) at the effect's matrix, applied and rendered; with 2, a copy of each m_EffectsType
@@ -84,8 +84,8 @@ protected:
     // State
     i32 weaponType_ = 0;                // +0x60
     u32 pafType_ = 0;                   // +0x68
-    zd_OBJRef* projectile_ = nullptr;   // +0x6C
-    zd_OBJ* sfxCopy_ = nullptr;         // +0x64: the template's copy (effectsMake)
+    OBJRef* projectile_ = nullptr;   // +0x6C
+    OBJ* sfxCopy_ = nullptr;         // +0x64: the template's copy (effectsMake)
     Entity* owner_ = nullptr;           // +0x78
     bool autoDelete_ = false;           // +0x7C
     i32 a80_ = 0;                       // +0x80

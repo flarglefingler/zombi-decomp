@@ -17,7 +17,7 @@ Dialog::Dialog(const reflx::View& values) {
     randomSpeechTxdRank_ = t.i("m_RandomSpeech_TxdRank");
 }
 
-void Dialog::zd_Reset() {
+void Dialog::reset() {
     // 0x1017ACD0
     timer_ = randomSpeechDelay_;
     entries_.clear();
@@ -27,9 +27,9 @@ void Dialog::zd_Reset() {
     i32 rank = 0;
 
     for (i64 i = 0, n = ai.OBJ_MdfCountGet(object); i < n; i++) {
-        zd_MDF* m = ai.OBJ_MdfByRankGet(object, i);
+        MDF* m = ai.OBJ_MdfByRankGet(object, i);
         if (!m || ai.MDF_GetType(m) != 8) continue;
-        const u32 count = sdk->zd_FileCountGet(m);  // vt+0x24
+        const u32 count = sdk->fileCountGet(m);  // vt+0x24
         PlayerManager* pm = PlayerManager::instance();
         if (const zd_Player* p = pm ? pm->slot(0) : nullptr; p && count) file = u32(p->characterWoman()) % count;
         Entry e;
@@ -38,10 +38,10 @@ void Dialog::zd_Reset() {
         entries_.push_back(e);  // 0x1017AC50
     }
 
-    for (Entry& e : entries_) sdk->zd_FileGet(e.txt, i32(file), &e.cursor);  // vt+0x20
+    for (Entry& e : entries_) sdk->fileGet(e.txt, i32(file), &e.cursor);  // vt+0x20
 }
 
-void Dialog::zd_Update(f32 dt) {
+void Dialog::update(f32 dt) {
     // 0x10251910 -> vt+0x48 (0x1017A7C0)
     if (!randomSpeech_) return;
     if (timer_ <= 0.0f) {

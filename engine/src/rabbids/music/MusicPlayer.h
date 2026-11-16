@@ -22,13 +22,13 @@ public:
     explicit MusicPlayer(const reflx::View& values);
 
     // vt+0x10 (0x10250750): waiting again (+0x270, +0x274, +0x278 cleared)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14: nothing (0x101FFEF0). [I] The triggers are bound here (docs/gameplay/flow/scripts.md 2)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x10250520)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     i32 state() const { return state_; }  // tools: 0 waiting, 1 played, 2 stopped
 

@@ -94,7 +94,7 @@ void ActivatorEvent::machineBuild() {
     machine_.transitionAdd(9, 5, zd_StateMachine::kTick, [this] { return fadeGuard(); });
 }
 
-void ActivatorEvent::zd_Reset() {
+void ActivatorEvent::reset() {
     // 0x1014E960: make a fresh machine and bind the object's class-13 event.
     machine_.reset();
     machine_ = zd_StateMachine{};
@@ -114,7 +114,7 @@ void ActivatorEvent::zd_Reset() {
     }
 }
 
-void ActivatorEvent::zd_Init() {
+void ActivatorEvent::init() {
     // 0x1014E500 first stops the old tracks, then can bypass a percentage of
     // cinematics. The bypass is also the manual-skip path at 0x1014E330.
     if (event_) g_AIFunctionTable->EVE_StopAll(event_);
@@ -130,19 +130,19 @@ void ActivatorEvent::zd_Init() {
 
     if (!skip && save_ && object) {
         if (Universe* universe = Universe::instance())
-            skip = universe->saves().activatorDone(object->zd_SaveKeyGet());  // 0x101BDEC0
+            skip = universe->saves().activatorDone(object->saveKeyGet());  // 0x101BDEC0
     }
 
     if (skip) {
         if (core::debugTraces().eve)
             LOG_INFO("EVE activator %08X bypassed at its init (skip probability %d, saved %d)",
-                     object ? object->zd_SaveKeyGet() : 0, skipProba_, int(save_));
+                     object ? object->saveKeyGet() : 0, skipProba_, int(save_));
         over_ = true;
         bypassRun();
     }
 }
 
-void ActivatorEvent::zd_Start() {
+void ActivatorEvent::start() {
     // 0x1014E4A0: the normal path starts the state machine; a finished or
     // eventless object has its apply control switched off.
     if (event_ && !over_)
@@ -151,7 +151,7 @@ void ActivatorEvent::zd_Start() {
         g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
 }
 
-void ActivatorEvent::zd_Update(f32 dt) {
+void ActivatorEvent::update(f32 dt) {
     // 0x1014E5A0: only with an event and a machine that's started (the context's +0x24): a finished
     // event's machine is reset here once, and the object applied off once, so an object something
     // applies again (the start screen's idle movie, 0x101A7690) stays applied and shows it's over
@@ -221,13 +221,13 @@ void ActivatorEvent::sessionEnter() {
     }
 
     if (displayCinematicInterface_)
-        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 1);
+        if (MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 1);
 }
 
 void ActivatorEvent::sessionExit() {
     // 0x1014DAD0
     if (displayCinematicInterface_)
-        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
+        if (MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
     const zd_GameFlow* flow = zd_GameFlow::instance();
     if (PlayerManager* pm = PlayerManager::instance()) {
         if (kind_ == 0) {
@@ -240,7 +240,7 @@ void ActivatorEvent::sessionExit() {
     if (!reinitAtEnd_) over_ = true;
     if (!reinitAtEnd_ && save_ && object)
         if (Universe* universe = Universe::instance())
-            universe->saves().activatorWrite(object->zd_SaveKeyGet(), true);  // 0x101BFA80
+            universe->saves().activatorWrite(object->saveKeyGet(), true);  // 0x101BFA80
     active_ = false;
 }
 
@@ -276,12 +276,12 @@ void ActivatorEvent::eventExit() {
 void ActivatorEvent::bypassRun() {
     // 0x1024E330, the same bypass record as Sequencer_LD's: each element is an object reference the
     // loader's table resolved to the object it made (0x1000B920 -> vt+0x18 -> loa vt+0x28), the placed
-    // object itself. zd_ObjectGet is the template's lookup here (the model), so the animals of a
+    // object itself. objectGet is the template's lookup here (the model), so the animals of a
     // skipped event stayed applied and rendered; the level object is the one the reference names
     // (as Trigger::bind's, 0x6DBA50).
     for (const auto& [keys, on] : {std::pair{&skip_.activate, true}, std::pair{&skip_.deactivate, false}})
         for (u32 key : *keys)
-            if (zd_OBJ* target = g_ai_EngineInterface->zd_LevelObjectGet(key)) {
+            if (OBJ* target = g_ai_EngineInterface->levelObjectGet(key)) {
                 g_AIFunctionTable->OBJ_ControlApplySet(target, on);
                 g_AIFunctionTable->OBJ_ControlRenderSet(target, on);
             }

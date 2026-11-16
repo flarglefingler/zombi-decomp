@@ -247,7 +247,7 @@ void MainMenu::optionsReset(i32 category) {
             s->optionIntSet("resolutionW", 1280);
             s->optionIntSet("resolutionH", 720);
             if (g_lynutils_DisplayInterface) {
-                const auto modes = g_lynutils_DisplayInterface->zd_DisplayModesGet();
+                const auto modes = g_lynutils_DisplayInterface->displayModesGet();
                 if (!modes.empty()) {
                     s->optionIntSet("resolutionW", i32(modes.front().first));
                     s->optionIntSet("resolutionH", i32(modes.front().second));
@@ -396,7 +396,7 @@ void MainMenu::controlsEnter() {
     PlayerManager* pm = PlayerManager::instance();
     if (!pm) return;
     const u32 bank = pm->localizationMenuBank();
-    zd_OBJ* owner = bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
+    OBJ* owner = bank && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(bank) : nullptr;
 
     // The second string: the game flow's pause flag (GF+0x84 bit 4)
     Universe* u = Universe::instance();
@@ -793,7 +793,7 @@ void MainMenu::displayUpdate() {
         // [I] The host applies the chosen presentation now (docs/deviations.md T115); the PC's takes
         // effect at the next launch, as the notice says
         if (s && g_lynutils_DisplayInterface)
-            g_lynutils_DisplayInterface->zd_PresentationSet(
+            g_lynutils_DisplayInterface->presentationSet(
                 u32(s->optionInt("resolutionW", 1280)), u32(s->optionInt("resolutionH", 720)),
                 s->optionBool("fullscreen", true), s->optionBool("VSync", false));
 
@@ -885,7 +885,7 @@ void MainMenu::displayUpdate() {
         case 3:
             // The adapter's modes (vt+0x34): the current one's neighbour, the first when it isn't listed
             if (g_lynutils_DisplayInterface) {
-                const auto modes = g_lynutils_DisplayInterface->zd_DisplayModesGet();
+                const auto modes = g_lynutils_DisplayInterface->displayModesGet();
                 if (!modes.empty()) {
                     i32 next = 0;
                     for (size_t i = 0; i < modes.size(); ++i)
@@ -1143,8 +1143,8 @@ void MainMenu::creditsMusicSet(bool on) {
     // stopped (SND_Stop), the menu music on again
     musicSet(false);
     if (!g_AIFunctionTable || !g_ai_EngineInterface) return;
-    zd_OBJ* source = g_ai_EngineInterface->zd_LevelObjectGet(0x8B0108E4);
-    zd_MDF* kit = source ? g_AIFunctionTable->OBJ_MDFGet(source, 0x16, 0) : nullptr;
+    OBJ* source = g_ai_EngineInterface->levelObjectGet(0x8B0108E4);
+    MDF* kit = source ? g_AIFunctionTable->OBJ_MDFGet(source, 0x16, 0) : nullptr;
     if (!kit) return;
     if (on) {
         if (musicInstance_ != -1 && g_AIFunctionTable->SND_InstanceIsPlaying(musicInstance_)) return;

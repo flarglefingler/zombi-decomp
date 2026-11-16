@@ -36,7 +36,7 @@ bool walkable(u32 type, u16 state) { return type == 1 || (type == 0x200 && (stat
 
 // 0x100A6800: the object's first AI that is a rabbids::Door (OBJ_MDFGet(object, 0x45, i), the class
 // test 0xFB973B9B)
-Door* doorOf(zd_OBJ* object) { return object ? instanceOf<Door>(object) : nullptr; }
+Door* doorOf(OBJ* object) { return object ? instanceOf<Door>(object) : nullptr; }
 
 }  // namespace
 
@@ -44,7 +44,7 @@ bool zd_BehaviourPathMove::claim() {
     // 0x100A8720: the link already claimed, or claimed now: its object (+0x2A8) and its door
     // (+0x2B0) kept, unless the door is out of bounds for the zombies (+0x688) or another object
     // crosses it; then it's ours (0x1014C780)
-    zd_OBJ* held = linkObject_;
+    OBJ* held = linkObject_;
     if (held) return true;
     link_ = Crossable_Gen::byClientId(cur_.linkClientId);  // 0x1014C170 (+0x2AC)
     if (link_) {
@@ -150,7 +150,7 @@ void zd_BehaviourPathMove::doorBash(f32 dt) {
 
         linkStep_ = 2;
     } else {
-        d.storedOpenerSet(actor().object->zd_PosGet());  // +0x64C
+        d.storedOpenerSet(actor().object->posGet());  // +0x64C
         const bool hit = p && p->hitSignal();            // the puppet's +0x144
         auto* bunny = dynamic_cast<BunnyActor*>(&actor());
         const f32 rate = bunny ? bunny->doorBreakRate() : 1.0f;  // vt+0xE4 ([I] the other actors')
@@ -161,7 +161,7 @@ void zd_BehaviourPathMove::doorBash(f32 dt) {
             next = true;
         }
 
-        if (!(path_ && path_->zd_HasPath()) || d.zombiesHeldOff()) state_ = 2;
+        if (!(path_ && path_->hasPath()) || d.zombiesHeldOff()) state_ = 2;
         if (!next) return;
     }
 
@@ -188,9 +188,9 @@ void zd_BehaviourPathMove::linkStart() {
     // 0x100A7E40, at a point that starts a link: its info; unless it's walked on, a door's bash
     // (state 5) or a climb's steps (state 3, the puppet climbing: category 3), from step 0
     navigation::zd_LinkInfo info = freshInfo();
-    if (!g_navigation_Interface || !g_navigation_Interface->zd_LinkInfoGet(cur_.linkClientId, &info)) return;
+    if (!g_navigation_Interface || !g_navigation_Interface->linkInfoGet(cur_.linkClientId, &info)) return;
     u16 state = 0;
-    if (info.type == 0x200) g_navigation_Interface->zd_LinkStateGet(cur_.linkClientId, &state);
+    if (info.type == 0x200) g_navigation_Interface->linkStateGet(cur_.linkClientId, &state);
     if (walkable(info.type, state)) return;
     const u32 t = info.type;
 
@@ -226,9 +226,9 @@ void zd_BehaviourPathMove::linkSkipOpen() {
     // A two-node NET contributes its route through 0x1014C3D0.
 #pragma clang fp contract(off)
     navigation::zd_LinkInfo info = freshInfo();
-    if (!g_navigation_Interface || !g_navigation_Interface->zd_LinkInfoGet(cur_.linkClientId, &info)) return;
+    if (!g_navigation_Interface || !g_navigation_Interface->linkInfoGet(cur_.linkClientId, &info)) return;
     u16 state = 0;
-    if (info.type == 0x200) g_navigation_Interface->zd_LinkStateGet(cur_.linkClientId, &state);
+    if (info.type == 0x200) g_navigation_Interface->linkStateGet(cur_.linkClientId, &state);
     if (!walkable(info.type, state)) {
         if (Crossable_Gen* crossing = Crossable_Gen::byClientId(cur_.linkClientId))
             netNodes_ = crossing->nodePath(cur_.pos, next_.pos);  // 0x1014C3D0
@@ -268,7 +268,7 @@ void zd_BehaviourPathMove::netAdvance() {
     // node's action, whose MagicBox displacement is used by 0x100A8BA0.
     if (netNodes_.size() < 2) return;
     auto* bunny = dynamic_cast<BunnyActor*>(&actor());
-    const bool ascending = netNodes_[1]->zd_PosGet().z > netNodes_[0]->zd_PosGet().z;
+    const bool ascending = netNodes_[1]->posGet().z > netNodes_[0]->posGet().z;
     if (!netCurrent_) {
         netCurrent_ = netNodes_[0];
         netNext_ = netNodes_[1];
@@ -284,7 +284,7 @@ void zd_BehaviourPathMove::netAdvance() {
     actor().crossingSet(true, true);
     if (netNext_) {
         if (p) p->categorySet(3);
-        p0_ = netCurrent_->zd_PosGet();  // 0x100A831E–0x100A8359
+        p0_ = netCurrent_->posGet();  // 0x100A831E–0x100A8359
         netCurrent_ = netNext_;
         netNext_ = nullptr;
         crossing_ = 4;

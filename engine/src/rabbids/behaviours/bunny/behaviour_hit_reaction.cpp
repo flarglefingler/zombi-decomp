@@ -160,7 +160,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     if (((deadNow && head_) || (paf_.type & 0x100000)) && !armourHit_) {
         Entity* s = paf_.sender.get();
         if (auto* pa = s && s->type() == 0x15 ? dynamic_cast<PlayableActor*>(s) : nullptr) {
-            const core::Vec3 d = s->object->zd_PosGet() - owner_->object->zd_PosGet();
+            const core::Vec3 d = s->object->posGet() - owner_->object->posGet();
             const f32 r = pa->headshotProjectionDistance();
             if (d.y * d.y + d.x * d.x + d.z * d.z <= r * r) pa->headshotBlood();
         }
@@ -171,7 +171,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         // attach it to the bone picked from the paf's parts; a successful link adds one round of
         // inventory type 104 to the zombie's loot record (+0xE90 counts those entries).
         if (paf_.f50 && paf_.weaponType == 4) {
-            zd_OBJ* boltObj = g_AIFunctionTable->SCR_ObjRefResolve(paf_.f50);
+            OBJ* boltObj = g_AIFunctionTable->SCR_ObjRefResolve(paf_.f50);
             if (auto* bolt = boltObj ? instanceOf<Projectile_Arrow>(boltObj) : nullptr) {
                 if (!bolt->breakAtZombie() &&
                     enemy->effects().projectileStick(paf_.f50, zd_PafBone(paf_.parts), paf_.pos, cut))
@@ -211,7 +211,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     turnLeft_ = 0.0f;
     bool front = true;  // local_24
     Puppet* body = owner_->puppet();
-    const core::Vec3 sight = (body ? body->object : owner_->object)->zd_SightGet();  // vt+0x2C
+    const core::Vec3 sight = (body ? body->object : owner_->object)->sightGet();  // vt+0x2C
 
     if (!b8B_ || !first || zombie->jammer() || zombie->stuck()) {
         // A jammer turns on the spot instead: +0x90 the signed angle (0x10300540) from the
@@ -232,7 +232,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
                 v = {k * x, k * y, k * 0.0f};
             }
 
-            const f32 angle = signedAngle(v, sight, first->object->zd_BankingGet());
+            const f32 angle = signedAngle(v, sight, first->object->bankingGet());
             turnLeft_ = (level == 1 ? 0.5f : 1.0f) * angle;
         }
     } else {

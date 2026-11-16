@@ -262,7 +262,7 @@ private:
     // +0x0C: the loading cinematic's ActivatorEvent instance, selected by
     // 0x1019D830 from the game manager's ellipse list.
     struct zd_LoadingCine {
-        zd_OBJ* object = nullptr;
+        OBJ* object = nullptr;
         ActivatorEvent* instance = nullptr;
     };
 

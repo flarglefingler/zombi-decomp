@@ -68,7 +68,7 @@ u32 requireKey(const big::Library& library, const char* name) {
     return key;
 }
 
-const obj::GameObject* gameObject(zd_OBJ* o) { return o ? obj::GameObject::from(o) : nullptr; }
+const obj::GameObject* gameObject(OBJ* o) { return o ? obj::GameObject::from(o) : nullptr; }
 
 }  // namespace
 
@@ -148,7 +148,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision,
             [this](const std::vector<std::string>& args) { return fireLocalizer_.localize(args); });
     }
 
-    tools_->zd_LocalSecondSet(0);
+    tools_->localSecondSet(0);
 }
 
 void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
@@ -182,7 +182,7 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
 
     // 0x610FD0 drops the previous session's kit worlds when the next load no
     // longer names them. Keeping their SoundBankObject instances through
-    // WOR_Reinit made each old zd_Init overwrite CharactersCyclingManager+0xF4
+    // WOR_Reinit made each old init overwrite CharactersCyclingManager+0xF4
     // in insertion order, so a reborn policeman could inherit the woman's bank.
     for (u32 old : kitBanks_)
         if (!requested.count(old))
@@ -190,7 +190,7 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     kitBanks_ = requested;
     for (u32 key : requested) {
         if (obj::GameObject* bank = objects_.kitObject(key)) {
-            bank->zd_Reinit();
+            bank->reinit();
         } else if (!objects_.load(key)) {
             LOG_WARN("player: the voice kit's bank %08X can't be loaded", key);
         } else {
@@ -212,11 +212,11 @@ void PlayerSession::startSession(const core::Mat4* start) {
 
         // Developer direct starts skip the front end's user-wait state. Run its
         // save activation and jobs before any level object's restore callback.
-        tools_->zd_SaveServiceStart();
+        tools_->saveServiceStart();
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-        while (!tools_->zd_SaveServiceReady()) {
-            saves_.zd_Update();
-            tools_->zd_SaveServiceStep();
+        while (!tools_->saveServiceReady()) {
+            saves_.update();
+            tools_->saveServiceStep();
             if (std::chrono::steady_clock::now() >= deadline)
                 throw core::LoadError("save initialization did not finish");
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -227,7 +227,7 @@ void PlayerSession::startSession(const core::Mat4* start) {
     // saved doors, sequencers, spawners and pickups initialise below.
     const bool continued = pendingContinue_.has_value();
     if (pendingContinue_) {
-        continueOk_ = tools_->zd_SaveContinue(*pendingContinue_);
+        continueOk_ = tools_->saveContinue(*pendingContinue_);
         pendingContinue_.reset();
         if (!continueOk_) throw core::LoadError("save: cannot load continue slot");
     }
@@ -248,10 +248,10 @@ void PlayerSession::startSession(const core::Mat4* start) {
     // every level but the session's first with it. A New Game's first level (M00_Nightmare,
     // 0x101AFEE0) and a continue's arrive with the manager fresh; any other direct start stands in for
     // an arrival after a level's play
-    if (!continued && state_ != library.keyByName("M00_Nightmare.wog")) tools_->zd_TestMissionPlayerTake();
+    if (!continued && state_ != library.keyByName("M00_Nightmare.wog")) tools_->testMissionPlayerTake();
 
     // ZOMBI --headless --start, ZOMBI --play-start: the test switch, before the session's frames
-    tools_->zd_PlayerStartSet(start);
+    tools_->playerStartSet(start);
 }
 
 void PlayerSession::kitLoad(bool defaultBank) {
@@ -409,7 +409,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
         flare->zd_FatherSet(pad);
         flare->hierarchyLocal = flare->matrix;
         const core::Mat4 m = mth::mul(flare->hierarchyLocal, pad->matrix);
-        flare->zd_MatrixSetM44(&m);
+        flare->matrixSetM44(&m);
     }
 
     if (!loadKitObject(requireKey(library, "ScannerBlueLight.obj"))) LOG_WARN("player: no scanner blue light");
@@ -597,7 +597,7 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
     // The session's frames until play (the loading, the set-up that makes the player, the start that
     // places it, play), without input
     const io::Input none;
-    for (startFrames_ = 0; startFrames_ < 600 && !(tools_->zd_FlowStateGet() == 0x14 && spawned());) {
+    for (startFrames_ = 0; startFrames_ < 600 && !(tools_->flowStateGet() == 0x14 && spawned());) {
         frameRun(dt, none);
         startFrames_++;
         if (onFrame) onFrame(startFrames_);
@@ -605,11 +605,11 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
 
     if (!spawned())
         throw core::LoadError(core::format("the game flow made no player (state %#x after %u frames)",
-                                           u32(tools_->zd_FlowStateGet()), startFrames_));
+                                           u32(tools_->flowStateGet()), startFrames_));
 
     // What the player is made of (the actor, the camera, the puppet's fixed part and DYN, the
     // survivor's skeleton)
-    const zd_PlayerObjects p = tools_->zd_PlayerObjectsGet();
+    const zd_PlayerObjects p = tools_->playerObjectsGet();
     const obj::GameObject* actor = gameObject(p.actor);
     const obj::GameObject* camera = gameObject(p.camera);
     const obj::GameObject* puppet = gameObject(p.puppet);
@@ -777,7 +777,7 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
 
             // 0x741160: object-less static placements carry the same initial apply state
             // as the object that would own the modifier (T22).
-            placed->zd_ApplyChanged(o.applied, false);
+            placed->applyChanged(o.applied, false);
             levelMotion_.push_back(std::move(placed));
             if (profile) {
                 const double ms =
@@ -838,22 +838,22 @@ void PlayerSession::debugKeysFrame(const io::Input& input) {
     enum Button : i32 { kUp, kDown, kLeft, kRight, kConfirm, kBack, kStart, kX, kY, kFlyCombo };
     const auto pressed = [&](u8 vk) { return input.vk[vk] && !debugKeysPrev_[vk]; };
     if (pressed(0x79) || pressed(0xDD)) {  // F10 or ]
-        if (tools_->zd_DebugMenuActive())
-            tools_->zd_DebugMenuKey(kStart);
+        if (tools_->debugMenuActive())
+            tools_->debugMenuKey(kStart);
         else
-            tools_->zd_DebugMenuOpen();
+            tools_->debugMenuOpen();
     }
 
     // [ or F9 held stands for the pad's LB + RB together (the Fly cheat's combination): sent each frame it is held
-    if (input.vk[0xDB] || input.vk[0x78]) tools_->zd_DebugMenuKey(kFlyCombo);
-    if (tools_->zd_DebugMenuActive()) {
+    if (input.vk[0xDB] || input.vk[0x78]) tools_->debugMenuKey(kFlyCombo);
+    if (tools_->debugMenuActive()) {
         static const struct {
             u8 vk;
             i32 button;
         } keys[] = {{0x26, kUp},    {'W', kUp},    {0x28, kDown},    {'S', kDown},     {0x25, kLeft}, {'A', kLeft},
                     {0x27, kRight}, {'D', kRight}, {0x0D, kConfirm}, {0x20, kConfirm}, {0x08, kBack}, {0x1B, kBack}};
         for (const auto& k : keys)
-            if (pressed(k.vk)) tools_->zd_DebugMenuKey(k.button);
+            if (pressed(k.vk)) tools_->debugMenuKey(k.button);
     }
 
     debugKeysPrev_ = input.vk;
@@ -878,7 +878,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // Headless runs otherwise execute hundreds of frames before the OS schedules a file worker.
     // Keep the gamecode's operation/delay polls, but finish each worker before its next poll.
     if (deterministicSaveJobs_) saves_.zd_WaitForWorker();
-    saves_.zd_Update();
+    saves_.update();
     time_::frame(dt);
     projectors_.setClock(time_::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
     if (core::debugFeature(core::DebugFeature::Menu)) debugKeysFrame(input);
@@ -898,7 +898,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // and frame order. [I] The other events (2, 6, 3, 4: nothing hooks them) aren't run.
     // 0x1019DA00 requests WOR_Reinit at the end of session loading. The
     // direct-start state (0x11) enters that same loading branch.
-    const i32 flowState = tools_->zd_FlowStateGet();
+    const i32 flowState = tools_->flowStateGet();
     const bool loadingSession = (flowState >= 0xD && flowState <= 0xF) || flowState == 0x11;
     {
         core::perf::Scope scope(core::perf::ObjectPass);
@@ -943,7 +943,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
 
     {
         core::perf::Scope scope(core::perf::Queries);
-        physics_.zd_QueriesRun(1);
+        physics_.queriesRun(1);
     }
 
     callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
@@ -1018,8 +1018,8 @@ int PlayerSession::spawnerPlace(const big::Library& library, const std::string& 
     for (const zd_ZombieState& z : zombies()) {
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
             continue;
-        z.spawner->zd_PosSet(&pos);
-        z.spawner->zd_SightBankingSet(&sight, &banking);
+        z.spawner->posSet(&pos);
+        z.spawner->sightBankingSet(&sight, &banking);
 
         // and its initial transform (+0x90), as if the level had placed it there: the session's
         // first world reinit puts every object back at it (0x632250 -> 0x62F470)
@@ -1040,8 +1040,8 @@ int PlayerSession::spawnerApply(const big::Library& library, const std::string& 
         // Startup fixture, like spawnerPlace's initial matrix: a level-authored active
         // spawner must remain active through 0x632250's file-control restoration.
         o->control |= 4u | obj::kControlRenderInit;
-        o->zd_ControlApplySet(true);
-        o->zd_ControlRenderSet(true);
+        o->controlApplySet(true);
+        o->controlRenderSet(true);
         applied++;
     }
 
@@ -1077,7 +1077,7 @@ std::string PlayerSession::zonePairs(const big::Library& library, const std::str
     for (size_t rank = 0; o; rank++) {
         auto* zone = dynamic_cast<zde::Modifier*>(o->modifier(zde::kComponent, rank));
         if (!zone) break;
-        zd_OBJ* found[32];
+        OBJ* found[32];
         const size_t n = zde::World::overlapObjects(*zone, found, 32);
         char line[480];
         core::Vec3 at{};
@@ -1114,7 +1114,7 @@ bool PlayerSession::lightMultiplierSet(const big::Library& library, const std::s
     obj::Modifier* m = o ? o->modifier(9, 0) : nullptr;  // the light's component class, rank 0
 
     if (!m) return false;
-    m->zd_Setf(1, multiplier);
+    m->setf(1, multiplier);
     return true;
 }
 
@@ -1147,7 +1147,7 @@ i32 PlayerSession::scriptMethodCall(const big::Library& library, const std::stri
         if (!named) return -4;
     }
 
-    return tools_->zd_ScriptMethodCall(found, className.c_str(), rank, method.c_str(), argument, argument1, named);
+    return tools_->scriptMethodCall(found, className.c_str(), rank, method.c_str(), argument, argument1, named);
 }
 
 i32 PlayerSession::sequencerTriggersRun(const big::Library& library, const std::string& object, i32 sequence,
@@ -1156,7 +1156,7 @@ i32 PlayerSession::sequencerTriggersRun(const big::Library& library, const std::
                                                : library.keyByName(object + ".obj");
     obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
 
-    return found ? tools_->zd_SequencerTriggersRun(found, sequence, execution) : -2;
+    return found ? tools_->sequencerTriggersRun(found, sequence, execution) : -2;
 }
 
 int PlayerSession::spawnerEvolved(const big::Library& library, const std::string& name) {
@@ -1164,7 +1164,7 @@ int PlayerSession::spawnerEvolved(const big::Library& library, const std::string
     for (const zd_ZombieState& z : zombies()) {
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
             continue;
-        if (tools_->zd_ZombieSpawnerEvolvedSet(z.spawner)) changed++;
+        if (tools_->zombieSpawnerEvolvedSet(z.spawner)) changed++;
     }
 
     return changed;
@@ -1175,7 +1175,7 @@ int PlayerSession::spawnerRoamingRadius(const big::Library& library, const std::
     for (const zd_ZombieState& z : zombies()) {
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
             continue;
-        if (tools_->zd_ZombieSpawnerRoamingRadiusSet(z.spawner, radius)) changed++;
+        if (tools_->zombieSpawnerRoamingRadiusSet(z.spawner, radius)) changed++;
     }
 
     return changed;
@@ -1186,7 +1186,7 @@ int PlayerSession::spawnerItem(const big::Library& library, const std::string& n
     for (const zd_ZombieState& z : zombies()) {
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
             continue;
-        if (tools_->zd_ZombieSpawnerItemAdd(z.spawner, type, count)) changed++;
+        if (tools_->zombieSpawnerItemAdd(z.spawner, type, count)) changed++;
     }
 
     return changed;
@@ -1199,14 +1199,14 @@ bool PlayerSession::weaponGive(const big::Library& library, const std::string& s
 
     if (comma != std::string::npos) std::sscanf(spec.c_str() + comma + 1, "%d,%d", &clip, &reserve);
     const u32 key = library.keyByName(name + ".obj");
-    return key && tools_->zd_PlayerWeaponGive(key, clip, reserve);
+    return key && tools_->playerWeaponGive(key, clip, reserve);
 }
 
 bool PlayerSession::inventoryProfile(const big::Library& library, const std::string& name) {
     // A direct-start test override, applied to the universe's SaveManager before restore.
     (void)library;
     if (name != "rebirth" && name != "new") return false;
-    return tools_->zd_ProfileSelect(name == "rebirth");
+    return tools_->profileSelect(name == "rebirth");
 }
 
 void PlayerSession::openingDone() {
@@ -1214,11 +1214,11 @@ void PlayerSession::openingDone() {
     constexpr u32 kCineRebirthSequence = 16;
     const big::Library& library = objects_.library();
 
-    tools_->zd_TestSequenceDone(kSafeHouseMap, requireKey(library, "LD_MissionObj_SEQ_M01.obj"), kCineRebirthSequence);
-    tools_->zd_TestActivatorDone(kSafeHouseMap, requireKey(library, "CineEVT_RTC_SafeHouse_M01_BOB.obj"));
-    if (generatorDone_) tools_->zd_TestActivatorDone(kSafeHouseMap, requireKey(library, "CineEVT_M01_GenOn.obj"));
+    tools_->testSequenceDone(kSafeHouseMap, requireKey(library, "LD_MissionObj_SEQ_M01.obj"), kCineRebirthSequence);
+    tools_->testActivatorDone(kSafeHouseMap, requireKey(library, "CineEVT_RTC_SafeHouse_M01_BOB.obj"));
+    if (generatorDone_) tools_->testActivatorDone(kSafeHouseMap, requireKey(library, "CineEVT_M01_GenOn.obj"));
     for (const auto& [map, name, sequence] : sequencersDone_)
-        tools_->zd_TestSequenceDone(map, requireKey(library, name.c_str()), sequence);
+        tools_->testSequenceDone(map, requireKey(library, name.c_str()), sequence);
 }
 
 void PlayerSession::setSound(snd::System* system) {
@@ -1260,7 +1260,7 @@ bool PlayerSession::eventPlay(const big::Library& library, const std::string& ob
     if (!o) return false;
     auto* event = dynamic_cast<eve::EventModifier*>(o->modifier(obj::kComponentEvents, 0));
     if (!event) return false;
-    o->zd_ControlApplySet(true);
+    o->controlApplySet(true);
     event->playAll();
 
     return true;
@@ -1270,7 +1270,7 @@ bool PlayerSession::eventActivate(const big::Library& library, const std::string
     const u32 key = library.keyByName(object + ".obj");
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     if (!o || !o->modifier(obj::kComponentEvents, 0)) return false;
-    o->zd_ControlApplySet(true);
+    o->controlApplySet(true);
 
     return true;
 }
@@ -1278,17 +1278,15 @@ bool PlayerSession::eventActivate(const big::Library& library, const std::string
 const core::Mat4& PlayerSession::viewMatrix() const { return cam::view(0)->matrix; }
 f32 PlayerSession::fovY() const { return cam::view(0)->focal; }
 
-const core::Mat4& PlayerSession::puppetMatrix() const {
-    return gameObject(tools_->zd_PlayerObjectsGet().puppet)->matrix;
-}
+const core::Mat4& PlayerSession::puppetMatrix() const { return gameObject(tools_->playerObjectsGet().puppet)->matrix; }
 
 obj::GameObject* PlayerSession::puppetObject() const {
-    zd_OBJ* p = tools_->zd_PlayerObjectsGet().puppet;
+    OBJ* p = tools_->playerObjectsGet().puppet;
     return p ? obj::GameObject::from(p) : nullptr;
 }
 
 const dyn::Dyn& PlayerSession::puppetDyn() const {
-    const obj::GameObject* puppet = gameObject(tools_->zd_PlayerObjectsGet().puppet);
+    const obj::GameObject* puppet = gameObject(tools_->playerObjectsGet().puppet);
     return static_cast<const dyn::Modifier*>(puppet->modifier(dyn::kComponent, 0))->dyn;
 }
 

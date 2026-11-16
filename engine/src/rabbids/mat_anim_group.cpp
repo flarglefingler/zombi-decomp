@@ -12,12 +12,12 @@ constexpr i64 kLevelEnable = 0x10000001;
 
 }  // namespace
 
-i32 zd_MatAnimGroupApply(zd_OBJ* object, i64 index, i64 group, const std::vector<zd_MatAnimCall>& calls, bool first) {
+i32 zd_MatAnimGroupApply(OBJ* object, i64 index, i64 group, const std::vector<zd_MatAnimCall>& calls, bool first) {
     // 0x1005C470
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     i32 matched = 0;
     i64 visual = index < 0 ? 0 : index;
-    zd_MDF* mdf = ai.OBJ_MDFGet(object, kComponentVisual, visual);
+    MDF* mdf = ai.OBJ_MDFGet(object, kComponentVisual, visual);
     bool stop = false;
     while (mdf) {
         const i64 subs = ai.MAT_SubCountGet(ai.VIS_MaterialGet(mdf));
@@ -42,7 +42,7 @@ i32 zd_MatAnimGroupApply(zd_OBJ* object, i64 index, i64 group, const std::vector
     return matched;
 }
 
-i32 zd_MatAnimGroupEnable(zd_OBJ* object, i64 index, i64 group, bool on, bool first) {
+i32 zd_MatAnimGroupEnable(OBJ* object, i64 index, i64 group, bool on, bool first) {
     // 0x10010E20: 0x1005C470's walk with the switch in place of the calls
     return zd_MatAnimGroupApply(object, index, group, {zd_MatAnimSetIntCall(kLevelEnable, on ? 1 : 0)}, first);
 }

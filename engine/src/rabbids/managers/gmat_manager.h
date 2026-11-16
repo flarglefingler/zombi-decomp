@@ -24,7 +24,7 @@ public:
 
     explicit GMatManager(const reflx::View& manager);
     ~GMatManager() override;
-    void zd_Init() override;
+    void init() override;
 
     // [I] The gamecode reaches it through its managers (DAT_1038D7B4 + 0x70), which aren't
     // mirrored: the one in the world.
@@ -34,7 +34,7 @@ public:
     // from start − 0.5·dir along dir × m_Direction_CoefAdd, ignoring `ignore`'s bodies; the first
     // hit's object into *hitObject and its position into *hitPosition (when given), and its
     // surface's sound id (hit vt+0xC) returned; 0 when nothing is hit.
-    u32 groundRay(const core::Vec3& start, const core::Vec3& dir, zd_OBJ* ignore, zd_OBJ** hitObject,
+    u32 groundRay(const core::Vec3& start, const core::Vec3& dir, OBJ* ignore, OBJ** hitObject,
                   core::Vec3* hitPosition) const;
 
     // 0x102A9020: a game material's m_PenetratingCoef (m_ListPenetratingCoefByGMat, +0x30 + id × 8),
@@ -59,7 +59,7 @@ public:
     // 0x102A8CF0: a ray (the same origin and length as groundRay's, query mask 0x801) through
     // physics::Interface, ignoring `ignore`'s bodies; the first hit's game material id (hit vt+0x10,
     // −1 for none) and its object into *hitObject
-    i32 materialRay(const core::Vec3& start, const core::Vec3& dir, zd_OBJ* ignore, zd_OBJ** hitObject) const;
+    i32 materialRay(const core::Vec3& start, const core::Vec3& dir, OBJ* ignore, OBJ** hitObject) const;
 
     // 0x102A8EB0: the record of a game material id: the list's (the first of that id), else for any
     // id but −1 the manager's default record (+0x114: the id, no damage, 0.5 s); null for −1
@@ -80,7 +80,7 @@ private:
     Damage defaultDamage_;                      // +0x114
     struct AudioStimulus {
         i32 materialType = 0;                   // m_MatType
-        zd_MTH_tt_Curve* distanceBySpeed = nullptr;  // m_DistanceBySpeed
+        MathCurve* distanceBySpeed = nullptr;  // m_DistanceBySpeed
     };
 
     std::vector<AudioStimulus> audioStimuli_;   // +0x108: m_AudioStimulusData

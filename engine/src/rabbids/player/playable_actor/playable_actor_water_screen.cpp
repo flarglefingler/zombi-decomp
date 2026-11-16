@@ -16,11 +16,11 @@ void PlayableActor::waterScreenStart(bool immediate) {
     // with one, its clock brought back into its full part (the fade out's place mapped onto the
     // fade in, the hold's to the fade in's end); `immediate`, the clock at the fade in's end
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* model = waterOnScreen_ ? g_ai_EngineInterface->zd_ObjectGet(waterOnScreen_) : nullptr;
+    OBJ* model = waterOnScreen_ ? g_ai_EngineInterface->objectGet(waterOnScreen_) : nullptr;
     if (!model) return;
     if (!ai.SCR_ObjRefResolve(waterScreenFx_)) {
         waterScreenTime_ = 0.0f;
-        zd_OBJ* copy = ai.OBJ_Duplicate(model);
+        OBJ* copy = ai.OBJ_Duplicate(model);
         waterScreenFx_ = copy ? ai.OBJ_ObjRefGet(copy) : nullptr;  // (0x1000B810)
         if (copy) ai.OBJ_SetViewportVisibility(copy, 0x200020, 0x300070);
     } else {
@@ -44,7 +44,7 @@ void PlayableActor::waterScreenStop(bool now) {
     // 0x100E5270: with a copy: `now`, destroyed and let go; else its clock at least at the hold's
     // end (the fade out then plays)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* fx = ai.SCR_ObjRefResolve(waterScreenFx_);
+    OBJ* fx = ai.SCR_ObjRefResolve(waterScreenFx_);
     if (!fx) return;
     if (now) {
         ai.OBJ_DestroyRequest(fx);
@@ -59,20 +59,20 @@ void PlayableActor::waterScreenStop(bool now) {
 void PlayableActor::waterScreenUpdate(f32 dt) {
     // 0x100E5300 (vt+0x50's)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (zd_OBJ* fx = ai.SCR_ObjRefResolve(waterScreenFx_)) {
+    if (OBJ* fx = ai.SCR_ObjRefResolve(waterScreenFx_)) {
         // The copy fathered to the view object (0x100DF330(4)'s vt+0x54; [I] as the spit screen's:
         // the player's camera's object), 0.15 m along its sight, turned as it (vt+0x1C, vt+0x30);
         // applied and rendered
         const CAM_PlayableActorCamera* cam = player_ ? player_->camera() : nullptr;
-        zd_OBJ* view = cam ? cam->object : nullptr;
+        OBJ* view = cam ? cam->object : nullptr;
         if (view && ai.OBJ_HieGetFather(fx) != view) {
-            const core::Vec3 sight = view->zd_SightGet();
-            const core::Vec3 p = view->zd_PosGet();
+            const core::Vec3 sight = view->sightGet();
+            const core::Vec3 p = view->posGet();
             const core::Vec3 at{p.x + sight.x * 0.15f, p.y + sight.y * 0.15f, p.z + sight.z * 0.15f};
 
-            fx->zd_PosSet(&at);
-            const core::Vec3 banking = view->zd_BankingGet();
-            fx->zd_SightBankingSet(&sight, &banking);
+            fx->posSet(&at);
+            const core::Vec3 banking = view->bankingGet();
+            fx->sightBankingSet(&sight, &banking);
             ai.OBJ_HieSetFather(fx, view);
         }
 
@@ -106,7 +106,7 @@ void PlayableActor::waterScreenUpdate(f32 dt) {
 
         // On each sub-material of its visual (class 3), each level of the material animation
         // instance: the opacity (MATANIM_SetFloat 0x10006)
-        if (zd_MDF* vis = ai.OBJ_MDFGet(fx, 3, 0)) {
+        if (MDF* vis = ai.OBJ_MDFGet(fx, 3, 0)) {
             const i64 n = ai.MAT_SubCountGet(ai.VIS_MaterialGet(vis));
             for (i64 i = 0; i < n; i++) {
                 const i64 inst = ai.MATANIM_CreateInstanceAnim(vis, i);

@@ -22,9 +22,9 @@ constexpr u32 kPlayer = 2;  // HUD_COMMANDER
 
 }  // namespace
 
-void APPCharacterID::zd_Reset() {
+void APPCharacterID::reset() {
     // 0x1021D720
-    DRCApplication::zd_Reset();  // 0x101CF890
+    DRCApplication::reset();  // 0x101CF890
     ready_ = false;
 }
 
@@ -60,7 +60,7 @@ void APPCharacterID::cardSend(const std::string& name, const std::string& job, c
     const char* argv[9] = {first.c_str(),     last.c_str(),      job.c_str(),      age.c_str(),     sex.c_str(),
                            scoreText.c_str(), killsText.c_str(), survivor.c_str(), bestText.c_str()};
 
-    if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(kPlayer, "setCharacterIDEvent", 9, argv);
+    if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->eventCall(kPlayer, "setCharacterIDEvent", 9, argv);
 }
 
 void APPCharacterID::activeSet(bool on) {
@@ -84,7 +84,7 @@ void APPCharacterID::activeSet(bool on) {
     if (manager_) manager_->elementsShow(this);  // 0x102AF880
 }
 
-void APPCharacterID::zd_Update(f32 dt) {
+void APPCharacterID::update(f32 dt) {
     // 0x1021D5E0
     if (!ready_) {
         ready_ = ready();  // vt+0x80

@@ -47,22 +47,22 @@ public:
 
     // vt+0x4C (0x7DDE10): the instance's volume (+0x60), as its last flag 4 left it; none without
     // a visual or a stored volume (0x7DDEE0's flag 0x1000)
-    std::optional<ObjectVolume> zd_Volume() const override;
+    std::optional<ObjectVolume> volume() const override;
 
     // vt+0x44 (0x7DDE40): with a skin of version 9 or more (flag 0x10000000 clear), the instance's
     // binding (0x4D3200, once: a second skeleton doesn't replace it): the skeleton's bone count, the
     // map of the skin's bones to its bones (0x52C8A0), the matrix +0x00 identity (0x4791A0), the
     // position +0x40 zero, the matrix buffers +0x58 / +0x5C (here the skeleton).
-    void zd_SkinBind(skl::Modifier& skeleton) override;
+    void skinBind(skl::Modifier& skeleton) override;
 
     // vt+0x48 (0x7DDEB0 -> 0x4D31B0): with a binding, its matrix (+0x00, the skeleton's object's,
     // which the skinned draw takes instead of the instance's, 0x51A490), its position (+0x40) and
     // the skeleton's buffer (+0x58).
-    void zd_SkinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) override;
+    void skinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) override;
 
     // vt+0xA0 (0x6375C0, MDF_ControlRenderSet's change while the object renders): vt+0x40(1), the
     // item registered again or taken out by the render flag.
-    void zd_RenderChanged(bool) override { stateChange(1); }
+    void renderChanged(bool) override { stateChange(1); }
 
     // [I] A level object's visual (wor::Objects::loadLevel): its instance is the scene's static draw
     // (k3d/scene.h), which follows the object (k3d::ObjectPlacement, Renderer::setObjectPlacements),
@@ -146,7 +146,7 @@ public:
     // The render collection's part (0x529FF0 -> 0x52A470): the update of each element's instance (the
     // first registered for its entry, 0x4EAAA0), once a frame. [I] Every registered item's, where the
     // render updates those its views collect (docs/deviations.md).
-    void zd_RenderUpdate(f32 dt) override;
+    void renderUpdate(f32 dt) override;
 
 private:
     // 0x63EDD0: for a skinned visual (its visual's first level has a Skin, 0x5255E0 type 2) of an

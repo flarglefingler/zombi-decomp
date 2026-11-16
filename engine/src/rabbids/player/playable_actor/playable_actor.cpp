@@ -170,7 +170,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     offsetPos_[1] = t.v("m_flashLight_OffsetPos_Third");
     offsetRotations_[1] = t.v("m_flashLight_OffsetRotations_Third");
     blendCoef_[1] = t.f("m_flashLight_BlendCoef_Third");
-    auto curves = [&](const char* name, zd_MTH_tt_Curve** out, size_t count) {
+    auto curves = [&](const char* name, MathCurve** out, size_t count) {
         const size_t n = actor.arraySize(name);
         if (n != count) LOG_WARN("rabbids::PlayableActor: %s has %zu curves, expected %zu", name, n, count);
         for (size_t i = 0; i < count && i < n; i++)
@@ -200,7 +200,7 @@ PlayableActor::~PlayableActor() {
     if (manager_) manager_->zd_ActorDestroyed(this);
 
     // vt+0xB4 (0x100E11A0): the listener out of the user manager
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&flashLightUser_);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(&flashLightUser_);
 }
 
 void PlayableActor::teardown() {
@@ -208,19 +208,19 @@ void PlayableActor::teardown() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (flashLightRef_) {
         // The reference holds a live object (its serial +8 positive, the object +4)
-        if (zd_OBJ* torch = ai.SCR_ObjRefResolve(flashLightRef_)) ai.OBJ_DestroyRequest(torch);
+        if (OBJ* torch = ai.SCR_ObjRefResolve(flashLightRef_)) ai.OBJ_DestroyRequest(torch);
         flashLightRef_ = nullptr;
         flashLight_ = nullptr;
-        for (zd_MDF*& l : highLights_) l = nullptr;  // +0xE88..+0xE90
+        for (MDF*& l : highLights_) l = nullptr;  // +0xE88..+0xE90
         lowLights_[0] = nullptr;                    // +0xE94
     }
 
     forcedMove_.reset();  // +0x1010
-    g_ai_EngineInterface->zd_WorldCallbacksRemove(modifier);  // vt+0x58
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&flashLightUser_);
+    g_ai_EngineInterface->worldCallbacksRemove(modifier);  // vt+0x58
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(&flashLightUser_);
 }
 
-void PlayableActor::zd_Init() {
+void PlayableActor::init() {
     // 0x100E72C0 (after the base's, 0x102562C0): the health's maximum (+0x2C0) m_HealthMax_Story
     // (m_HealthMax_RTS with the game flags' bit 6, [I] 0: no game flow), the health set to it
     // (vt+0xE0(max, 0, 0)); +0xE48, +0xE4C, +0xE64 cleared, +0xE60 m_TimeAfterGrab_Invicibility (not
@@ -235,7 +235,7 @@ void PlayableActor::zd_Init() {
     behaviours_.maskSet(0xBF);
 }
 
-void PlayableActor::zd_Start() {
+void PlayableActor::start() {
     // The base's (rabbids::Entity 0x10256290 -> 0x1025CA20): AfterPhysics_CB on the world's event 1
     // (0x1000B220: ai::EngineInterface vt+0x4C with list 0). [I] Its placement of the puppet at the
     // actor (vt+0xB0, 0x10255A20) is the tools' spawn's (PlayerManager::spawn; docs/deviations.md
@@ -244,11 +244,11 @@ void PlayableActor::zd_Start() {
 
     // 0x100E7280: the +0x378 listener for the object pass's end
     if (g_LyNUserManagerInterface)
-        g_LyNUserManagerInterface->zd_UserAdd(&flashLightUser_, LyNUserManagerInterface::kObjectPassEnd);
+        g_LyNUserManagerInterface->userAdd(&flashLightUser_, LyNUserManagerInterface::kObjectPassEnd);
 }
 
 
-void PlayableActor::zd_Update(f32 dt) {
+void PlayableActor::update(f32 dt) {
     if (!manager_ || !puppet_ || !camera_ || !manager_->spawned()) return;
 
     // 0x10251910: vt+0x48, vt+0x4C, vt+0x50.
@@ -314,7 +314,7 @@ void PlayableActor::placed() {
     // 0x10255A20 after the puppet's placement (0x1025C910): the puppet's position (+0x188), and
     // the fall's reference at the actor's height (+0x304)
     if (puppet_) lastPuppetPos_ = puppet()->position();
-    fallReference_ = object->zd_PosGet().z;
+    fallReference_ = object->posGet().z;
 }
 
 void PlayableActor::lookReset(bool on) {
@@ -412,7 +412,7 @@ void PlayableActor::applyStamina(f32 delta) {
     // (slib::ai vt+0x4C with no owner). No sound the player plays reads it.
     constexpr i32 kStaminaSwitch = 10;
     const i32 band = 0.5f <= stamina_ ? 0 : 0.2f <= stamina_ ? 1 : stamina_ < 0.1f ? 3 : 2;
-    g_slib_ai->zd_SwitchSet(nullptr, kStaminaSwitch, band);
+    g_slib_ai->switchSet(nullptr, kStaminaSwitch, band);
 }
 
 void PlayableActor::updateRunningZoom(f32 dt) {

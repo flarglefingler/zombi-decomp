@@ -52,9 +52,9 @@ std::string AppMountedWeapon::name() const {
     return "MOUNTED_WEAPON";
 }
 
-void AppMountedWeapon::zd_Update(f32 dt) {
+void AppMountedWeapon::update(f32 dt) {
     // 0x1020D880: the base phase runs before the weapon's exit request is copied.
-    DRCApplication::zd_Update(dt);
+    DRCApplication::update(dt);
     if (weapon_ && !exit_) exit_ = weapon_->exitRequested_;
     if (!(flags_ & 2) && ready()) flags_ |= 2;
 }
@@ -86,7 +86,7 @@ void AppMountedWeapon::activeSet(bool on) {
 
     if (zd_Hud* hud = zd_GameHud()) hud->activeTextSet(on, prompt.text(), 4);
     const auto& ai = *g_AIFunctionTable;
-    if (zd_MDF* render = ai.WOR_MDFGetByID(0x28, 0xE0)) ai.MDF_ControlApplySet(render, on);
+    if (MDF* render = ai.WOR_MDFGetByID(0x28, 0xE0)) ai.MDF_ControlApplySet(render, on);
     if (WeatherManager* weather = WeatherManager::instance()) weather->drcGateSet(on);
 }
 
@@ -126,7 +126,7 @@ void AppMountedWeapon::openingPhase(f32 dt) {
     if (camera_) camera_->contextSet(5);
     savedAmmo_ = weapon_->ammunition_;
     if (Universe* universe = Universe::instance())
-        universe->saves().mountedWeaponRead(weapon_->object->zd_SaveKeyGet(), savedAmmo_);
+        universe->saves().mountedWeaponRead(weapon_->object->saveKeyGet(), savedAmmo_);
     weapon_->ammunition_ = savedAmmo_;
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
     cameraUpdate(1000.0f);
@@ -154,7 +154,7 @@ void AppMountedWeapon::closingPhase(f32) {
     if (player_) player_->cameraSet(1, nullptr);
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
     if (Universe* universe = Universe::instance())
-        universe->saves().mountedWeaponWrite(weapon_->object->zd_SaveKeyGet(), weapon_->ammunition_);
+        universe->saves().mountedWeaponWrite(weapon_->object->saveKeyGet(), weapon_->ammunition_);
     if (player_ && player_->actor) player_->actor->weaponFlagsClear(0x20);
     flags_ |= 1;
 }

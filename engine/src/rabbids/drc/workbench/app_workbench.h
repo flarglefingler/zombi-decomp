@@ -39,10 +39,10 @@ public:
     // +0x148, +0x154, +0x160, +0x16C), the carousel's state (+0x2D0 −1, +0x2D4 −1, +0x2D8 0, +0x2DC
     // 1, +0x2DD.. 0, +0x2E8 0, +0x2F0 −1, +0x318 0), the perk selected 0 (+0x1F8, +0x1FC), the
     // popup's zone none (+0x19C) and choice 0 (+0x194, +0x198)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (0x102225A0)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x64 (0x10221740): while on, the icons cleared (0x101CE310); slot 0 action 6 (E, "Use")
     // when the selected kit (+0x1F8) has a count and is available, else none; slot 3 action 1 (Q,

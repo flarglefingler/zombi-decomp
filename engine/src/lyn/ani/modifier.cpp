@@ -145,7 +145,7 @@ void Modifier::objectMove(const core::Mat4& move) const {
     obj::GameObject* o = owner();
     if (!o || (flags_ & 0x10000) == 0) return;
     core::Mat4 m;
-    o->zd_MatrixGetM44(&m);
+    o->matrixGetM44(&m);
 
     // 0x479230: the move's translation through the object's axes; 0x498AD0: added to its position
     const f32 tx = move.m[12], ty = move.m[13], tz = move.m[14];
@@ -156,7 +156,7 @@ void Modifier::objectMove(const core::Mat4& move) const {
     m.m[12] = dx + m.m[12];
     m.m[13] = m.m[13] + dy;
     m.m[14] = m.m[14] + dz;
-    o->zd_MatrixSetM44(&m);  // 0x62F880(block, 1, 1)
+    o->matrixSetM44(&m);  // 0x62F880(block, 1, 1)
 }
 
 }  // namespace ani

@@ -16,8 +16,8 @@ zd_HudBagItem::~zd_HudBagItem() {
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire) return;
     for (i32* e : {&content_, &count_, &selection_, &max_}) {
-        if (*e != -1 && fire->zd_PlayerActiveGet(player())) {
-            fire->zd_MovieElementRemove(player(), *e);
+        if (*e != -1 && fire->playerActiveGet(player())) {
+            fire->movieElementRemove(player(), *e);
             *e = -1;
         }
     }
@@ -28,10 +28,10 @@ void zd_HudBagItem::elementCreate() {
     zd_HudElement::elementCreate();
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire) return;
-    if (content_ == -1) content_ = fire->zd_MovieElementCreate(player(), contentId_.c_str());
-    if (count_ == -1) count_ = fire->zd_MovieElementCreate(player(), countId_.c_str());
-    if (selection_ == -1) selection_ = fire->zd_MovieElementCreate(player(), selectionId_.c_str());
-    if (max_ == -1) max_ = fire->zd_MovieElementCreate(player(), maxId_.c_str());
+    if (content_ == -1) content_ = fire->movieElementCreate(player(), contentId_.c_str());
+    if (count_ == -1) count_ = fire->movieElementCreate(player(), countId_.c_str());
+    if (selection_ == -1) selection_ = fire->movieElementCreate(player(), selectionId_.c_str());
+    if (max_ == -1) max_ = fire->movieElementCreate(player(), maxId_.c_str());
 }
 
 namespace {
@@ -335,8 +335,8 @@ void zd_HudBagItem::positionSet(f32 x, f32 y) {
     if (zone_ == 0x80 || !zoneController_) return;
     f32 sx = 0, sy = 0, w = 0, h = 0;
     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) {
-        fire->zd_MovieElementScaleGet(player(), element(), &sx, &sy);  // vt+0x98
-        fire->zd_MovieElementSizeGet(player(), element(), &w, &h);     // vt+0x94
+        fire->movieElementScaleGet(player(), element(), &sx, &sy);  // vt+0x98
+        fire->movieElementSizeGet(player(), element(), &w, &h);     // vt+0x94
     }
 
     constexpr f32 kX = 0.00078125f, kY = 0.0013888889f;  // 1 / 1280, 1 / 720

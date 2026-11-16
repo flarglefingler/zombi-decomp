@@ -23,11 +23,11 @@ public:
     explicit Ladder(const reflx::View& values);
 
     // vt+0x10 (0x10175410): the frames, the callbacks' points, directions, heights and states
-    void zd_Reset() override;
-    void zd_Init() override;  // 0x10175250: saved unfold state
+    void reset() override;
+    void init() override;  // 0x10175250: saved unfold state
 
     // vt+0x1C -> vt+0x48 (0x10174E60): callbacks, then type 3's two sliding parts.
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     InteractiveCallback& down() { return *down_; }  // +0x30: the bottom's
     InteractiveCallback& up() { return *up_; }      // +0x2A0: the top's

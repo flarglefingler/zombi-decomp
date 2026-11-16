@@ -49,7 +49,7 @@ void Puppet::actionVariableSet(i32 action, i32 variable, f32 value) {
     // 0x10273630. Resolve once per call, as the virtual +0x148 does in the DLL.
     const i32 resolved = actions_.resolve(action);
     const auto& ai = *g_AIFunctionTable;
-    zd_MDF* kit = actions_.kit();
+    MDF* kit = actions_.kit();
     const i64 node = actions_.node();
 
     if (ai.ACT_NodeActionGet(kit, 0, node) != resolved) return;
@@ -91,8 +91,7 @@ void Puppet::puppetReset() {
     // The object's own visuals' draw mask bit 0x1000000 cleared
     const i64 n = ai.OBJ_MdfCountGet(object);
     for (i64 r = 0; r < n; r++)
-        if (zd_MDF* m = ai.OBJ_MdfByRankGet(object, r); m && ai.MDF_GetType(m) == 3)
-            ai.VIS_DrawMaskSet(m, 0, 0x1000000);
+        if (MDF* m = ai.OBJ_MdfByRankGet(object, r); m && ai.MDF_GetType(m) == 3) ai.VIS_DrawMaskSet(m, 0, 0x1000000);
     keptSight_ = {};      // +0xD4
     groundTimer_ = 0.1f;  // +0x234
     speed_ = yawSpeed_ = pitchSpeed_ = 0;  // +0x264, +0x268, +0x26C
@@ -124,7 +123,7 @@ void Puppet::depthRangeSet(bool on, bool) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 n = ai.OBJ_MdfCountGet(object);
     for (i64 r = 0; r < n; r++)
-        if (zd_MDF* m = ai.OBJ_MdfByRankGet(object, r); m && ai.MDF_GetType(m) == 3)
+        if (MDF* m = ai.OBJ_MdfByRankGet(object, r); m && ai.MDF_GetType(m) == 3)
             ai.VIS_DrawMaskSet(m, on ? 0x100 : 0, on ? 0 : 0x100);
 }
 
@@ -133,10 +132,10 @@ bool Puppet::hasDepthRange() const {
     // (+0x200) or, without a table, the object's own (+0x1C)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     constexpr u32 kDepthRange = 0x100;
-    auto ranged = [&](zd_OBJ* o) {
+    auto ranged = [&](OBJ* o) {
         const i64 n = ai.OBJ_MdfCountGet(o);
         for (i64 r = 0; r < n; r++) {
-            zd_MDF* m = ai.OBJ_MdfByRankGet(o, r);
+            MDF* m = ai.OBJ_MdfByRankGet(o, r);
             if (m && ai.MDF_GetType(m) == 3 && (ai.VIS_DrawMaskGet(m) & kDepthRange) != 0) return true;
         }
 
@@ -146,9 +145,9 @@ bool Puppet::hasDepthRange() const {
     if (!table_) return ranged(object);
     const i64 count = ai.TBL_NumShapeObjsGet(table_);
     if (count <= 0) return false;
-    std::vector<zd_OBJ*> objs(size_t(count), nullptr);
+    std::vector<OBJ*> objs(size_t(count), nullptr);
     ai.TBL_ShapeObjsGet(table_, objs.data(), count);
-    for (zd_OBJ* o : objs)
+    for (OBJ* o : objs)
         if (o && ranged(o)) return true;
 
     return false;
@@ -193,7 +192,7 @@ bool Puppet::signalNow(i64 list) const {
 bool Puppet::signalIdNow(i64 list, i64 id, i64 flags) const {
     // 0x100F5080
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* kit = actions_.kit();
+    MDF* kit = actions_.kit();
     if (!kit) return false;
     const i64 n = ai.ACT_CurNumSignalsGet(kit, list);
     for (i64 i = 0; i < n; i++) {
@@ -211,7 +210,7 @@ bool Puppet::hasCommand() {
 
     // The actor's vt+0xAC (the entity) -> vt+0x12C: the playable actor, itself for the player's
     // (0x100DF6B0), none for the others (0x1005E910)
-    if (actor_ && actor_->zd_PlayableGet()) {
+    if (actor_ && actor_->playableGet()) {
         if (!actions_.b1()) {
             if (!actions_.zd_NotPlaying(actions_.action()) || actions_.b2()) {
                 if (!signalNow(6005)) return false;
@@ -227,12 +226,12 @@ bool Puppet::hasCommand() {
 void Puppet::placeObject(const SteeringTarget& cmd) {
     // 0x10275080
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    object->zd_SightBankingSet(&cmd.dir, &cmd.up);  // vt+0x30
+    object->sightBankingSet(&cmd.dir, &cmd.up);  // vt+0x30
     if (!cmd.f51) {
         core::Vec3 old;
         ai.OBJ_OldPosGet(object, &old);
         ai.OBJ_PosSetCut(object, &old);
-        object->zd_PosSet(&cmd.pos);  // vt+0x1C: a move from the old position
+        object->posSet(&cmd.pos);  // vt+0x1C: a move from the old position
     } else {
         ai.OBJ_PosSetCut(object, &cmd.pos);
     }
@@ -242,15 +241,14 @@ void Puppet::placeObject(const SteeringTarget& cmd) {
     // ragdoll's bodies follow the placement as a teleport
     const i64 motions = ai.OBJ_MdfCountGetByType(object, kMotion);
     for (i64 i = 0; i < motions; i++)
-        if (zd_MDF* motion = ai.OBJ_MDFGet(object, kMotion, i))
-            if (physics::zd_Entity* entity = g_physics_Interface->zd_EntityGet(motion))
-                entity->zd_ResetBodiesToTargets();
+        if (MDF* motion = ai.OBJ_MDFGet(object, kMotion, i))
+            if (physics::zd_Entity* entity = g_physics_Interface->entityGet(motion)) entity->resetBodiesToTargets();
     target_ = cmd;  // +0x68
 }
 
 core::Mat4 Puppet::matrix() const {
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);
+    object->matrixGetM44(&m);
     return m;
 }
 
@@ -262,14 +260,14 @@ void Puppet::boneMatrixGet(u32 bone, core::Mat4* m) const {
         return;
     }
 
-    object->zd_MatrixGetM44(m);  // vt+0x3C
+    object->matrixGetM44(m);  // vt+0x3C
 }
 
 core::Vec3 Puppet::sight() const { return column(matrix(), 1); }
 core::Vec3 Puppet::right() const { return column(matrix(), 0); }
 core::Vec3 Puppet::up() const { return column(matrix(), 2); }
 
-void Puppet::unColAdd(zd_OBJ* o) {
+void Puppet::unColAdd(OBJ* o) {
     // 0x10272350: kept (a reference, +0x254), then DYN_UnColAdd
     if (!dyn_) return;
     unCol_.push_back(o);
@@ -279,11 +277,11 @@ void Puppet::unColAdd(zd_OBJ* o) {
 void Puppet::unColClear() {
     // 0x102725E0
     if (dyn_)
-        for (zd_OBJ* o : unCol_) g_AIFunctionTable->DYN_UnColRemove(dyn_, o);
+        for (OBJ* o : unCol_) g_AIFunctionTable->DYN_UnColRemove(dyn_, o);
     unCol_.clear();
 }
 
-void Puppet::unColRemove(zd_OBJ* o) {
+void Puppet::unColRemove(OBJ* o) {
     // 0x102724B0: its first reference out of +0x254, then DYN_UnColRemove
     if (!dyn_) return;
     for (auto it = unCol_.begin(); it != unCol_.end(); ++it)
@@ -318,7 +316,7 @@ void Puppet::zdmOn(i64 index) {
     for (i64 i = 0; ai.DYN_ZDMTypeGet(dyn_, i) != -1; i++) ai.DYN_ZDMFlagsSet(dyn_, i, 0, 2);
 }
 
-i32 Puppet::boneLink(zd_OBJ* o, u32 bone, const core::Mat4* offset) {
+i32 Puppet::boneLink(OBJ* o, u32 bone, const core::Mat4* offset) {
     // 0x10272150
     if (!table_) return -1;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -368,20 +366,20 @@ i32 Puppet::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, 
         instance = sounds_.play(list, item, object, kitRank, false, i64(0xFFFFFFFFu), switchVariable, switchValue, 0);
         soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);  // 0x10039E00
         if (recordedItem_ >= 0 && item == recordedItem_) recordedInstance_ = instance;
-        if (followMode_ != 0) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
+        if (followMode_ != 0) g_slib_ai->instanceOwnerSet(instance, object, 1, 1, followMode_);
     }
 
     return instance;
 }
 
-void Puppet::playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue,
+void Puppet::playSoundAt(i32 item, zd_SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue,
                          i32 kitRank) {
     // 0x10274E90
     if (!soundsAlways_ && &list == &ownSounds_) return;
     sounds_.play(list, item, at, kitRank, false, i64(0xFFFFFFFFu), switchVariable, switchValue, 0);  // 0x10039F00
     soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);                                   // 0x10039E00
     if (followMode_ != 0)  // 0x10039CE0
-        for (i32 instance : list.instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
+        for (i32 instance : list.instances) g_slib_ai->instanceOwnerSet(instance, object, 1, 1, followMode_);
 }
 
 void Puppet::playItem(i32 item, i32 kitRank) {
@@ -419,14 +417,14 @@ void Puppet::afterPhysics(f32) {
 
 void Puppet::actionBone(u32 hash, i32 action, i32 item, f32 time, core::Mat4& out) const {
     // 0x10273050
-    if (zd_MDF* kit = actions_.kit())
+    if (MDF* kit = actions_.kit())
         g_AIFunctionTable->ACT_ActionItemBonePosGet(kit, action, item, time, i64(hash), &out);
 }
 
 f32 Puppet::actionDuration(i32 action) const {
     // 0x102731E0
     const i32 a = actions_.resolve(action);  // vt+0x148
-    zd_MDF* kit = actions_.kit();
+    MDF* kit = actions_.kit();
     if (!kit) return 0.0f;
     if (g_AIFunctionTable->ACT_ActionExists(kit, a) == 0) return 0.0f;
 
@@ -480,7 +478,7 @@ void Puppet::weaponSet(Weapon_Entity* w) {
 
 bool Puppet::hasAction(i32 action, bool withItems) const {
     // 0x10272F90
-    zd_MDF* kit = actions_.kit();
+    MDF* kit = actions_.kit();
     if (!kit) return true;
     const bool exists = g_AIFunctionTable->ACT_ActionExists(kit, action) != 0;
     if (!withItems) return exists;

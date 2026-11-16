@@ -33,7 +33,7 @@ struct s_objective {
 
     // +0x3C at run time: the marker's object's reference, which its rabbids::MiniMap_Objective's start
     // writes (0x101F01E0)
-    zd_OBJRef* marker = nullptr;
+    OBJRef* marker = nullptr;
     i32 missionIndex = 0;          // +0x48: its mission's place in m_missions (the init's)
     i32 index = 0;                 // +0x4C: its place in its mission's (the init's)
 };

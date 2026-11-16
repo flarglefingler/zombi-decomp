@@ -25,14 +25,14 @@ public:
     // The render's clock, the projectors' creation time (+0xFC, the render's +0x33C)
     void setClock(f32 seconds) { clock_ = seconds; }
 
-    i32 zd_Create(const zd_TextureProjectorDesc* desc) override;
-    void zd_Release(i32 id, i32 now) override;
-    void zd_Update(i32 id, const zd_TextureProjectorDesc* desc) override;
-    i32 zd_CountGet() override { return i32(projectors_.size()); }
-    void zd_SizeSet(i32 id, const f32* size) override;
-    void zd_MatrixSet(i32 id, const core::Mat4* matrix) override;
-    void zd_FarSet(i32 id, f32 farPlane) override;
-    void zd_AlphaSet(i32 id, f32 alpha) override;
+    i32 create(const TextureProjectorDesc* desc) override;
+    void release(i32 id, i32 now) override;
+    void update(i32 id, const TextureProjectorDesc* desc) override;
+    i32 countGet() override { return i32(projectors_.size()); }
+    void sizeSet(i32 id, const f32* size) override;
+    void matrixSet(i32 id, const core::Mat4* matrix) override;
+    void farSet(i32 id, f32 farPlane) override;
+    void alphaSet(i32 id, f32 alpha) override;
 
     // The projectors in id order, for the renderer. [I] The view collects them sector by sector
     // (0x4A93C0), in the order its traversal reaches them.

@@ -27,7 +27,7 @@ Effect_Zone::Effect_Zone(const reflx::View& values, const char* className)
     machine_.transitionAdd(5, 9, 8);  // (8, 9)
 }
 
-void Effect_Zone::zd_Reset() {
+void Effect_Zone::reset() {
     // 0x1003D9D0
     machine_.start();
     zoneGet();  // vt+0x5C

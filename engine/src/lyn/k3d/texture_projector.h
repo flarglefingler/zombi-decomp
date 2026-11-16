@@ -14,7 +14,7 @@ namespace k3d {
 // AddProjDesc (0x4FD980) make it: the explicit one (+0x44) when its +0x80 isn't 0, else Z the
 // normalised direction (zero when it's zero), Y up (0, 0, 1) made orthogonal (0xB63390), turned by
 // the roll about Z (0xB63EA0), at the origin. Rows X, Y, Z, T (the game's layout, core::Mat4's storage).
-core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& desc);
+core::Mat4 projectorMatrix(const TextureProjectorDesc& desc);
 
 struct TextureProjector {
     i32 id = -1;
@@ -42,7 +42,7 @@ struct TextureProjector {
     // direction, Y up (0, 0, 1) made orthogonal (0xB63390), turned by the roll about Z (0xB63EA0),
     // at the origin), its texture, the half sizes and the rest; then 0x5233D0's volume (0x522860)
     // and texture matrix (0x522920).
-    void fill(const zd_TextureProjectorDesc& desc);
+    void fill(const TextureProjectorDesc& desc);
 
     // 0x522920
     void textureMatrixBuild();

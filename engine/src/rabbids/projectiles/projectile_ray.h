@@ -50,7 +50,7 @@ protected:
 
     // State
     f32 timer234_ = 0;               // +0x234
-    zd_OBJ* trail_ = nullptr;        // +0x238
+    OBJ* trail_ = nullptr;        // +0x238
     f32 timer_ = 0;                  // +0x23C
 };
 

@@ -42,7 +42,7 @@ void ActorDetector::stimulusSet(core::Vec3 position, u32 type, i32 priority) {
     priority_ = priority;
 }
 
-bool ActorDetector::ignored(zd_OBJRef* emitter, u32 type) const {
+bool ActorDetector::ignored(OBJRef* emitter, u32 type) const {
     // 0x10295BF0: a matching entry (emitter and type) ignores it when a draw of the random table
     // isn't over its probability; each matching entry draws
     for (const Ignore& e : ignore_) {
@@ -53,7 +53,7 @@ bool ActorDetector::ignored(zd_OBJRef* emitter, u32 type) const {
     return false;
 }
 
-void ActorDetector::ignoreAdd(zd_OBJRef* emitter, u32 type, f32 rate, f32 duration) {
+void ActorDetector::ignoreAdd(OBJRef* emitter, u32 type, f32 rate, f32 duration) {
     // 0x10257CA0: an entry of that emitter and type renewed, else added
     for (Ignore& e : ignore_)
         if (e.emitter == emitter && e.type == type) {
@@ -94,33 +94,33 @@ bool ActorDetector::lineOfSight(const Actor& target, f32 halfAngle) const {
     // look (the puppet's vt+0xFC, the object's sight without one; not tested at π), a ray of mask
     // 0x801 with the target's first puppet's bodies left out
 #pragma clang fp contract(off)
-    const core::Vec3 tp = target.object->zd_PosGet();
+    const core::Vec3 tp = target.object->posGet();
     const f32 tz = tp.z + 1.0f;
-    const core::Vec3 p = object->zd_PosGet();
+    const core::Vec3 p = object->posGet();
     const core::Vec3 from{p.x, p.y, p.z + 1.0f};
     const core::Vec3 delta{tp.x - from.x, tp.y - from.y, tz - from.z};
 
     if (halfAngle != 3.1415927f) {
-        const core::Vec3 look = puppet_ ? puppet_->look() : object->zd_SightGet();
+        const core::Vec3 look = puppet_ ? puppet_->look() : object->sightGet();
         if (halfAngle < vecAngleUnsigned(delta, look)) return false;  // 0x1006EA50
     }
 
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* q = phys.zd_QueryParamsNew();  // vt+0xF4
-    physics::zd_Ray* r = phys.zd_RayNew();                  // vt+0xBC
+    physics::zd_QueryParams* q = phys.queryParamsNew();  // vt+0xF4
+    physics::zd_Ray* r = phys.rayNew();                  // vt+0xBC
 
-    r->zd_Set(&from, &delta);
-    q->zd_QueryMaskSet(0x801, 0);
-    if (const Puppet* tpup = target.puppet()) q->zd_IgnoreObject(tpup->object);  // (its vt+0x94(0))
-    physics::zd_World* w = phys.zd_WorldGet(0);
-    r->zd_Commit();
-    q->zd_Commit();
-    physics::zd_Result* res = phys.zd_CastRayWorld(0, w, r, 0, q);  // vt+0x84
-    phys.zd_QueriesRun(0);                                          // vt+0xFC(0)
-    const bool visible = !(res && res->zd_HasHit());  // vt+0x10
-    if (res) phys.zd_ResultRelease(res);
-    phys.zd_QueryParamsRelease(q);
-    phys.zd_RayRelease(r);
+    r->set(&from, &delta);
+    q->queryMaskSet(0x801, 0);
+    if (const Puppet* tpup = target.puppet()) q->ignoreObject(tpup->object);  // (its vt+0x94(0))
+    physics::zd_World* w = phys.worldGet(0);
+    r->commit();
+    q->commit();
+    physics::Result* res = phys.castRayWorld(0, w, r, 0, q);  // vt+0x84
+    phys.queriesRun(0);                                          // vt+0xFC(0)
+    const bool visible = !(res && res->hasHit());  // vt+0x10
+    if (res) phys.resultRelease(res);
+    phys.queryParamsRelease(q);
+    phys.rayRelease(r);
 
     return visible;
 }
@@ -131,10 +131,10 @@ bool ActorDetector::torchSees(f32 distance, const PlayableActor* player) const {
     // zombie's puppet and the player's arms left out)
 #pragma clang fp contract(off)
     if (flashLightRadius_ <= distance || !player) return false;
-    zd_OBJ* light = player->flashLightObject();  // PA+0xE68
+    OBJ* light = player->flashLightObject();  // PA+0xE68
     if (!light || !player->flashLightHighLit()) return false;  // 0x10180670
-    const core::Vec3 tp = light->zd_PosGet();    // vt+0x18
-    core::Vec3 ax = light->zd_SightGet();         // vt+0x2C
+    const core::Vec3 tp = light->posGet();    // vt+0x18
+    core::Vec3 ax = light->sightGet();         // vt+0x2C
     const core::Vec3 e = eye();
     const core::Vec3 d{e.x - tp.x, e.y - tp.y, e.z - tp.z};
 
@@ -150,21 +150,21 @@ bool ActorDetector::torchSees(f32 distance, const PlayableActor* player) const {
     const f32 dl = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
     if (!(std::cos(0.2618f) < (d.x * ax.x + d.y * ax.y + d.z * ax.z) / dl)) return false;
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* q = phys.zd_QueryParamsNew();  // 0x1003C1C0 (mask 0x52801)
-    physics::zd_Ray* r = phys.zd_RayNew();
+    physics::zd_QueryParams* q = phys.queryParamsNew();  // 0x1003C1C0 (mask 0x52801)
+    physics::zd_Ray* r = phys.rayNew();
 
-    r->zd_Set(&tp, &d);
-    if (puppet_) q->zd_IgnoreObject(puppet_->object);
+    r->set(&tp, &d);
+    if (puppet_) q->ignoreObject(puppet_->object);
 
     // (the player's puppet's vt+0x94(1) and (2), the arms' third-person bodies: [I] none here)
-    r->zd_Commit();
-    q->zd_Commit();
-    physics::zd_Result* res = phys.zd_CastRayWorld(0, phys.zd_WorldGet(0), r, 1, q);  // 0x1003CAA0(1, 0)
-    phys.zd_QueriesRun(0);
-    const bool clear = !res || res->zd_CountGet() == 0;
-    if (res) phys.zd_ResultRelease(res);
-    phys.zd_QueryParamsRelease(q);
-    phys.zd_RayRelease(r);
+    r->commit();
+    q->commit();
+    physics::Result* res = phys.castRayWorld(0, phys.worldGet(0), r, 1, q);  // 0x1003CAA0(1, 0)
+    phys.queriesRun(0);
+    const bool clear = !res || res->countGet() == 0;
+    if (res) phys.resultRelease(res);
+    phys.queryParamsRelease(q);
+    phys.rayRelease(r);
 
     return clear;
 }
@@ -184,9 +184,9 @@ void ActorDetector::perceptionUpdate(f32 dt) {
     stimulusEntity_ = nullptr;
     if (ai.OBJ_IsDying(object) == 0) {
         if (InterestManager* im = InterestManager::instance()) {
-            const core::Vec3 p = object->zd_PosGet();
+            const core::Vec3 p = object->posGet();
             bits = im->inhibitionMask(capacity_, p);                                   // 0x10295AD0
-            im->select(bits, ai.OBJ_ObjRefGet(object), *this, object->zd_PosGet(), 0.9f, 1.0f);  // 0x102955A0
+            im->select(bits, ai.OBJ_ObjRefGet(object), *this, object->posGet(), 0.9f, 1.0f);  // 0x102955A0
         }
     }
 
@@ -199,7 +199,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
             slots_[i].flags &= ~8u;
         }
     } else {
-        const core::Vec3 p0 = object->zd_PosGet();
+        const core::Vec3 p0 = object->posGet();
         const f32 D = detectionDistance_, H = detectionHeight_;
         for (i32 i = 0; i < n; i++) {
             Slot& s = slots_[i];
@@ -223,7 +223,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
                         s.timer = 0.0f;
                         s.flags &= ~8u;
                         if (InterestManager* im = InterestManager::instance())
-                            im->emit(pa->object->zd_PosGet(), 5.0f, 0.0f, 0.0f, 1, false, object, 0x2000, object);
+                            im->emit(pa->object->posGet(), 5.0f, 0.0f, 0.0f, 1, false, object, 0x2000, object);
                     }
                 }
 
@@ -231,7 +231,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
             }
 
             if (!pa->alive() || (s.flags & 8)) continue;
-            const core::Vec3 pp = pa->object->zd_PosGet();  // 0x1019A150
+            const core::Vec3 pp = pa->object->posGet();  // 0x1019A150
             const f32 dx = pp.x - p0.x, dy = pp.y - p0.y;
             const f32 dz = std::fabs(pp.z - p0.z);
             const f32 d = std::sqrt(dy * dy + dx * dx);
@@ -243,7 +243,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
                         seen = d < D && dz < H;
                         break;
                     case 1: {
-                        const core::Vec3 look = puppet_ ? puppet_->look() : object->zd_SightGet();  // 0x10024220
+                        const core::Vec3 look = puppet_ ? puppet_->look() : object->sightGet();  // 0x10024220
                         core::Vec3 dir = look;
                         if (d != 0.0f) {
                             const f32 k = 1.0f / d;
@@ -290,9 +290,9 @@ void ActorDetector::perceptionUpdate(f32 dt) {
     }
 
     // An attacker whose object is dying is forgotten
-    if (zd_OBJ* a = attacker_ ? ai.SCR_ObjRefResolve(attacker_) : nullptr) {
-        zd_MDF* m = ai.OBJ_MDFGet(a, 0x45, 0);
-        if (auto* e = m ? dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr)
+    if (OBJ* a = attacker_ ? ai.SCR_ObjRefResolve(attacker_) : nullptr) {
+        MDF* m = ai.OBJ_MDFGet(a, 0x45, 0);
+        if (auto* e = m ? dynamic_cast<Entity*>(g_ai_EngineInterface->modelGet(m)) : nullptr)
             if (ai.OBJ_IsDying(e->object)) attacker_ = nullptr;
     }
 
@@ -308,8 +308,8 @@ void ActorDetector::attackerLearn(const zd_Paf& paf) {
         // (the record's +0x1C; [I] slot 0, the single player)
         auto* pa = dynamic_cast<PlayableActor*>(sender);
         if (!pa || !pa->player() || !pa->alive()) return;
-        const core::Vec3 pp = pa->object->zd_PosGet();  // 0x1019A150
-        const core::Vec3 zp = object->zd_PosGet();
+        const core::Vec3 pp = pa->object->posGet();  // 0x1019A150
+        const core::Vec3 zp = object->posGet();
         Slot& s = slots_[0];
 
         s.flags = (s.flags & ~4u) | 8u;

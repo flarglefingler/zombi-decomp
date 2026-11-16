@@ -26,10 +26,10 @@ void Projectile_Ray::launchEnter() {
     timer_ = 0.0f;               // +0x23C
     timer234_ = 0.0f;            // +0x234
     speed_ = ai.MTH_FloatCurve(speedByLifeTime_, life_);
-    const core::Vec3 banking = object->zd_BankingGet();
-    object->zd_SightBankingSet(&dir_, &banking);
-    if (zd_OBJ* tpl = trailTemplate_ ? g_ai_EngineInterface->zd_ObjectGet(trailTemplate_) : nullptr) {
-        const core::Vec3 p = object->zd_PosGet();
+    const core::Vec3 banking = object->bankingGet();
+    object->sightBankingSet(&dir_, &banking);
+    if (OBJ* tpl = trailTemplate_ ? g_ai_EngineInterface->objectGet(trailTemplate_) : nullptr) {
+        const core::Vec3 p = object->posGet();
         trail_ = ai.OBJ_DuplicatePosSet(tpl, &p);
 
         // (an SFX_ParticuleAutoDestroy trail's 0x1011FDF0(0, 0): [I] that class isn't mirrored yet,
@@ -43,10 +43,10 @@ void Projectile_Ray::flightUpdate(f32 dt) {
     // 0x1004CB70 (the event's dt: the tick's)
 #pragma clang fp contract(off)
     Projectile_Base::flightUpdate(dt);  // 0x10044860
-    const core::Vec3 p = object->zd_PosGet();
+    const core::Vec3 p = object->posGet();
     const core::Vec3 q{dir_.x * speed_ * dt + p.x, dir_.y * speed_ * dt + p.y, dir_.z * speed_ * dt + p.z};
-    object->zd_PosSet(&q);  // vt+0x1C
-    if (trail_) trail_->zd_PosSet(&q);
+    object->posSet(&q);  // vt+0x1C
+    if (trail_) trail_->posSet(&q);
 
     // A real record (an entity, a distance above 0, a material ≥ 0 as a signed word), or else the
     // flight's squared length (+0x144, accumulated here) past the damage curve's reach squared or
@@ -90,7 +90,7 @@ void Projectile_Ray::impact() {
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const core::Vec3 pos = record_.position;  // +0x1D0
-    zd_OBJ* o = ai.OBJ_DuplicatePosSet(effect_, &pos);
+    OBJ* o = ai.OBJ_DuplicatePosSet(effect_, &pos);
     Effect_Base* fx = o ? instanceOf<Effect_Base>(o) : nullptr;  // 0x10043F50
 
     if (!fx) return;

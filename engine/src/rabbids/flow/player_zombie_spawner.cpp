@@ -51,11 +51,11 @@ PlayerZombieSpawner::PlayerZombieSpawner(const reflx::View& values) {
 
 PlayerZombieSpawner::~PlayerZombieSpawner() { std::erase(all(), this); }
 
-void PlayerZombieSpawner::zd_Reset() {
+void PlayerZombieSpawner::reset() {
     // 0x601BC0 drops the old area's duplicated actor before the kit object's reinit. Its
     // general sweep is not mirrored; retire this spawner's copy before another life is loaded.
     if (zombieRef_)
-        if (zd_OBJ* old = g_AIFunctionTable->SCR_ObjRefResolve(zombieRef_)) g_AIFunctionTable->OBJ_DestroyRequest(old);
+        if (OBJ* old = g_AIFunctionTable->SCR_ObjRefResolve(zombieRef_)) g_AIFunctionTable->OBJ_DestroyRequest(old);
     pending_ = true;  // +0x120: first update after the state is loaded
     zombie_ = nullptr;
     zombieRef_ = nullptr;
@@ -65,7 +65,7 @@ BunnyActor* PlayerZombieSpawner::zombie() const {
     return zombieRef_ && g_AIFunctionTable->SCR_ObjRefResolve(zombieRef_) ? zombie_ : nullptr;
 }
 
-void PlayerZombieSpawner::zd_Update(f32) {
+void PlayerZombieSpawner::update(f32) {
     // 0x10237C10: once, outside network play, if no dead survivor belongs in this map the
     // spawner destroys itself. The entity manager's lock keeps creation to one entity a frame.
     if (!pending_) return;
@@ -82,7 +82,7 @@ void PlayerZombieSpawner::zd_Update(f32) {
 
     EntityManager* entities = EntityManager::instance();
     CharactersCyclingManager* characters = CharactersCyclingManager::instance();
-    zd_OBJ* actorTemplate = g_ai_EngineInterface->zd_ObjectGet(actorModel_ ? actorModel_ : bodyModel_);
+    OBJ* actorTemplate = g_ai_EngineInterface->objectGet(actorModel_ ? actorModel_ : bodyModel_);
 
     if (!entities || entities->locked() || !characters || !actorTemplate) return;
     const reflx::View dna({}, &record->dna, {}, nullptr);
@@ -91,8 +91,8 @@ void PlayerZombieSpawner::zd_Update(f32) {
     const i32 outfit = spawn.structField("m_Template").i32Field("m_value").value_or(0);
 
     if (!family && !familySet_.empty()) family = familySet_.front();
-    zd_OBJ* made = characters->playerZombieMake(actorTemplate, family, outfit, Shape_Manager::spawnDataOf(spawn),
-                                                record->infected);
+    OBJ* made = characters->playerZombieMake(actorTemplate, family, outfit, Shape_Manager::spawnDataOf(spawn),
+                                             record->infected);
     if (!made) return;
     Entity* entity = instanceOf<Entity>(made);
     if (!entity) return;
@@ -114,7 +114,7 @@ void PlayerZombieSpawner::ready(Entity* entity) {
         universe && flow ? universe->saves().lastZombieForMap(flow->mapId()) : nullptr;
 
     if (!entity || !record) return;
-    const core::Vec3 sight = object ? object->zd_SightGet() : core::Vec3{1, 0, 0};
+    const core::Vec3 sight = object ? object->sightGet() : core::Vec3{1, 0, 0};
     entity->spawn(record->position, sight, true, true);
     zombie_ = dynamic_cast<BunnyActor*>(entity);
     if (!zombie_) return;

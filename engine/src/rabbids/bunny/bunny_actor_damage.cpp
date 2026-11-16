@@ -92,8 +92,8 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
 
         // 0x10096850: release the hanging body's visual attachment as well as its MOTION constraint.
         const auto& ai = *g_AIFunctionTable;
-        if (zd_OBJ* constraint = g_ai_EngineInterface->zd_LevelObjectGet(tuning_.constraint)) {
-            if (zd_MDF* motion = ai.OBJ_MDFGet(constraint, 0x44, 0)) ai.MDF_ControlApplySet(motion, 0);
+        if (OBJ* constraint = g_ai_EngineInterface->levelObjectGet(tuning_.constraint)) {
+            if (MDF* motion = ai.OBJ_MDFGet(constraint, 0x44, 0)) ai.MDF_ControlApplySet(motion, 0);
             if (loot_) loot_->bodyDetached();
             if (ropeObject_) {
                 ai.OBJ_ControlRenderSet(ropeObject_, 0);
@@ -184,8 +184,8 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
 
             // By the attacker's playable actor's weapon in use (+0xDE0, its m_WeaponType +0x278)
             Entity* attacker = paf.sender.get();  // 0x1025C1C0
-            Entity* a = attacker ? attacker->zd_ActorGet() : nullptr;              // vt+0xAC
-            auto* pa = a ? dynamic_cast<PlayableActor*>(a->zd_PlayableGet()) : nullptr;  // vt+0x12C
+            Entity* a = attacker ? attacker->actorGet() : nullptr;              // vt+0xAC
+            auto* pa = a ? dynamic_cast<PlayableActor*>(a->playableGet()) : nullptr;  // vt+0x12C
 
             if (pa && pa->weaponInUse()) {
                 switch (pa->weaponInUse()->weaponType()) {

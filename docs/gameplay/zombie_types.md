@@ -282,7 +282,7 @@ v = physics::Interface vt+0x108(ShootNorm, own eye, the target's eye, g)     // 
 the projectile's launch by an actor (vt+0x7C 0x10045570)(normalize(v), m, 1, an empty record, 0, v, the actor)
 ```
 
-The solver (exe `0x643050`) [V]: Δ = to − from, a = g²/4, b = −g Δz − v², c = |Δ|²; with D = b² − 4ac > 0, T = the smaller positive root of (−b ± √D) / 2a, t = √T, the velocity (Δx / t, Δy / t, (Δz − g t² / 2) / t), each component computed as (· / (t v)) × v. Mirrored as `physics::Queries::zd_BallisticVelocityGet` in the exe's operation order.
+The solver (exe `0x643050`) [V]: Δ = to − from, a = g²/4, b = −g Δz − v², c = |Δ|²; with D = b² − 4ac > 0, T = the smaller positive root of (−b ± √D) / 2a, t = √T, the velocity (Δx / t, Δy / t, (Δz − g t² / 2) / t), each component computed as (· / (t v)) × v. Mirrored as `physics::Queries::ballisticVelocityGet` in the exe's operation order.
 
 ### 5.3 The projectile [V]
 

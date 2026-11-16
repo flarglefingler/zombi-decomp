@@ -39,7 +39,7 @@ public:
     void exit(bool aborted) override;
 
 private:
-    zd_OBJRef* objectRef_ = nullptr;           // +8
+    OBJRef* objectRef_ = nullptr;           // +8
     InteractiveTemplate* template_ = nullptr;  // +0xC
     i32 generic_ = -1;                         // +0x10
     bool viewMode_ = false;                    // +0x14

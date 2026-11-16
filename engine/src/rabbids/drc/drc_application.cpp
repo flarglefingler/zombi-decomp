@@ -14,14 +14,14 @@ DRCApplication::DRCApplication(const reflx::View& values) {
     nameId_ = values.i32Field("m_nameID").value_or(-1);
 }
 
-void DRCApplication::zd_Reset() {
+void DRCApplication::reset() {
     // 0x101CF890
     flags_ &= ~2u;
     player_ = nullptr;
     controller_ = nullptr;
 }
 
-void DRCApplication::zd_Update(f32 dt) {
+void DRCApplication::update(f32 dt) {
     // 0x101CF6E0
     if (!(flags_ & 2)) flags_ = (flags_ & ~2u) | (ready() ? 2u : 0u);
     if (!(flags_ & 2) || !on_) return;

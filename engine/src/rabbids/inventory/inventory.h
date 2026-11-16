@@ -70,7 +70,7 @@ public:
 
     i32 itemType(i32 index) const { return items_[size_t(index)].type; }
     i32 itemCount() const { return i32(items_.size()); }
-    zd_OBJ* itemObject(i32 index) const;
+    OBJ* itemObject(i32 index) const;
 
     // The weapon of an instance: its pickup's (0x100D9000) item instance (0x10169600)'s
     // Weapon_Entity (0x100D9140); null without
@@ -88,7 +88,7 @@ public:
     // The type's template's PickableObject (0x1024A530, 0x100D9000): false without one; its
     // m_Pickable_CapacityCount / _CapacityMax, and whether its item instance has a weapon (0x10169600,
     // 0x100D9140) and that weapon's clip capacity (WE+0x4B0). [I] Read off the models' values: a model
-    // has no instance here (ai::EngineInterface::zd_ModelValuesRead), and the template's item instance
+    // has no instance here (ai::EngineInterface::modelValuesRead), and the template's item instance
     // the original makes and keeps isn't made (docs/deviations.md T71)
     bool templatePickable(i32 type, i32* count, i32* countMax, bool* weapon, i32* capacity) const;
 
@@ -112,10 +112,10 @@ public:
     // The type's template's PickableObject's m_Pickable_HealRatio (+0x444) and m_Pickable_HealProba
     // (+0x448, a curve, null without) (0x1024A530, 0x100D9000); false without one. [I] Read off the
     // model's values, as above
-    bool templateHeal(i32 type, f32* ratio, zd_MTH_tt_Curve** proba) const;
+    bool templateHeal(i32 type, f32* ratio, MathCurve** proba) const;
 
     // 0x1024A530: the type's pickup prefab (m_InventoryItemsTemplate), null without
-    zd_OBJ* itemTemplate(i32 type) const;
+    OBJ* itemTemplate(i32 type) const;
 
     // 0x1024A570: the current type's slot's count (−1 without an application)
     i32 currentCount() const;
@@ -167,7 +167,7 @@ private:
 
     struct Item {
         i32 type = -1;              // m_ItemType (+0)
-        zd_OBJRef* item = nullptr;  // m_Item (+4): the pickup's copy
+        OBJRef* item = nullptr;  // m_Item (+4): the pickup's copy
     };
 
     std::array<Template, 112> templates_{};  // m_InventoryItemsTemplate (+0x30)

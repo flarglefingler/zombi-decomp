@@ -22,11 +22,11 @@ using zd_MatAnimCall = std::function<void(i64 inst, i64 level)>;
 // MAT_SubCountGet): its instance (MATANIM_CreateInstanceAnim) and, for each of the instance's levels
 // (MATANIM_GetInt 0x10000002) whose group the .mat gives as `group` (MATANIM_CustomBitsGet), the calls in
 // order; `first` stops at the first match. How many levels matched.
-i32 zd_MatAnimGroupApply(zd_OBJ* object, i64 index, i64 group, const std::vector<zd_MatAnimCall>& calls, bool first);
+i32 zd_MatAnimGroupApply(OBJ* object, i64 index, i64 group, const std::vector<zd_MatAnimCall>& calls, bool first);
 
 // 0x10010E20(object, index, group, on, first): the same, each matching level switched on or off
 // (MATANIM_SetInt 0x10000001, the value 32-bit)
-i32 zd_MatAnimGroupEnable(zd_OBJ* object, i64 index, i64 group, bool on, bool first);
+i32 zd_MatAnimGroupEnable(OBJ* object, i64 index, i64 group, bool on, bool first);
 
 // The functors: vtable 0x103207AC (0x1005CC30: MATANIM_SetInt(instance, level, +0x10, +8)) and 0x103207B0
 // (0x1005CBF0: MATANIM_SetFloat(instance, level, +8, +4))

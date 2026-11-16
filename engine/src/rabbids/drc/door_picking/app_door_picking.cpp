@@ -34,8 +34,8 @@ AppDoorPicking::AppDoorPicking(const reflx::View& values) : DRCApplication(value
     }
 }
 
-void AppDoorPicking::zd_Reset() {
-    DRCApplication::zd_Reset();
+void AppDoorPicking::reset() {
+    DRCApplication::reset();
     display(false);
     angle_ = 0;
     unlockLevel_ = -1;  // 0x10208730: +0x234
@@ -44,7 +44,7 @@ void AppDoorPicking::zd_Reset() {
 void AppDoorPicking::display(bool on) {
     if (auto* fire = g_FIRe_FIRe_Interface) {
         const char* args[] = {on ? "1" : "0", "10", "", "10", "", "10", "", "10", ""};
-        fire->zd_EventCall(1, "displayLockPickEvent", on ? 9 : 1, args);
+        fire->eventCall(1, "displayLockPickEvent", on ? 9 : 1, args);
     }
 
     if (on) {
@@ -84,7 +84,7 @@ bool AppDoorPicking::ready() {
     display(true);
     sounds_.init(object);
     feedbackPlaying_ = false;
-    if (zd_OBJ* background = g_ai_EngineInterface->zd_LevelObjectGet(backgroundKey_))
+    if (OBJ* background = g_ai_EngineInterface->levelObjectGet(backgroundKey_))
         g_AIFunctionTable->OBJ_SetViewportVisibility(background, 0x100010, 0x300070);
     if (auto* flow = zd_GameFlow::instance()) {
         savedPlayers_ = flow->firePlayers();
@@ -115,7 +115,7 @@ void AppDoorPicking::activeSet(bool on) {
         }
     }
 
-    if (zd_OBJ* background = g_ai_EngineInterface->zd_LevelObjectGet(backgroundKey_))
+    if (OBJ* background = g_ai_EngineInterface->levelObjectGet(backgroundKey_))
         g_AIFunctionTable->OBJ_ControlRenderSet(background, !on);
     if (on && displayReticule_) {
         if (auto* hud = zd_GameHud(); hud && hud->drcPart()) {
@@ -148,7 +148,7 @@ void AppDoorPicking::closingPhase(f32) {
     if (manager_) manager_->currentClear(17);
 }
 
-void AppDoorPicking::zd_Update(f32 dt) {
+void AppDoorPicking::update(f32 dt) {
     if (!on_) {
         status_ = 0;
         return;

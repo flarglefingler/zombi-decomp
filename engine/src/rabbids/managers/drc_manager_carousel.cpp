@@ -110,7 +110,7 @@ void DRCManager::carouselIconsSend(const std::array<i32, 7>& types, const std::s
     texts[7] = title;
     const char* argv[8];
     for (size_t i = 0; i < 8; i++) argv[i] = texts[i].c_str();
-    fire->zd_EventCall(kPlayer, "CarouselSetIconEvent", 8, argv);
+    fire->eventCall(kPlayer, "CarouselSetIconEvent", 8, argv);
 }
 
 void DRCManager::carouselNeighbours() {
@@ -243,7 +243,7 @@ back:
 void DRCManager::carouselInput() {
     // 0x102AEA00's carousel part
     if (!currentGroupOne() || !controller_) return;
-    if (const DRCApplication* app = entries_[size_t(current_)].app; app && app->zd_Vt_A4()) return;
+    if (const DRCApplication* app = entries_[size_t(current_)].app; app && app->vtA4()) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if ((controller_->touchFlags() & 0x20) && carouselUsable() && switching_ == 0) {
         // A tap on the strip: released on its zone, pressed there, not past 0.05 (its press's place
@@ -432,7 +432,7 @@ void DRCManager::carouselUpdate() {
     if (currentGroupOne() && !mapBusy && player_ && controller_) {
         bool still = false;
         if (const PlayableActor* actor = player_->actor; actor && actor->object)
-            still = actor->fallReference() - actor->object->zd_PosGet().z < 0.05f;
+            still = actor->fallReference() - actor->object->posGet().z < 0.05f;
         const bool escape = ai.IO_KeyboardKeyJustPressed(0x1B) != 0;
 
         // (The macro map's popup shown or closed this frame, 0x10214850 / 0x10217C20: no close)
@@ -445,7 +445,7 @@ void DRCManager::carouselUpdate() {
                                  current_, controller_->menuPressed(0x119) ? 1 : 0,
                                  controller_->menuPressed(0x11A) ? 1 : 0, escape ? 1 : 0, still ? 0 : 1,
                                  actor ? f64(actor->fallReference()) : 0.0,
-                                 actor && actor->object ? f64(actor->object->zd_PosGet().z) : 0.0);
+                                 actor && actor->object ? f64(actor->object->posGet().z) : 0.0);
             }
 
             close(entries_[size_t(current_)].type);  // 0x102AA5F0

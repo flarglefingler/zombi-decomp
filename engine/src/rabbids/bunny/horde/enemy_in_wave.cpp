@@ -15,7 +15,7 @@ constexpr f32 kMinDelay = 0.12f;
 
 // A spawned zombie that still stands: its object there and without an actor, or alive (+0x1B4 > 0),
 // or reviving (vt+0x180); null when its object is gone
-bool stands(zd_OBJ* o) {
+bool stands(OBJ* o) {
     if (!o) return false;
     const Actor* a = instanceOf<Actor>(o);  // 0x10090330
     return !a || 0.0f < a->health() || a->reviving();
@@ -48,7 +48,7 @@ EnemyInWave::EnemyInWave(const reflx::View& v) {
         micro_.emplace_back(v.element("m_EnemyInWave_ListMicroWave", i));
 }
 
-u32 EnemyInWave::reset(const std::vector<u32>& points, zd_OBJ* hordePoint) {
+u32 EnemyInWave::reset(const std::vector<u32>& points, OBJ* hordePoint) {
     // 0x101710C0
     points_ = points;          // (0x101E7DF0)
     hordePoint_ = hordePoint;  // (0x1000B810)
@@ -66,7 +66,7 @@ u32 EnemyInWave::reset(const std::vector<u32>& points, zd_OBJ* hordePoint) {
     return total;
 }
 
-u32 EnemyInWave::resetFiltered(const std::vector<u32>& points, zd_OBJ* hordePoint, const std::vector<u32>& indices) {
+u32 EnemyInWave::resetFiltered(const std::vector<u32>& points, OBJ* hordePoint, const std::vector<u32>& indices) {
     // 0x10171410's filter 1
     filter_ = indices;  // (0x10093360)
     const u32 total = reset(points, hordePoint);
@@ -76,7 +76,7 @@ u32 EnemyInWave::resetFiltered(const std::vector<u32>& points, zd_OBJ* hordePoin
     return total;
 }
 
-u32 EnemyInWave::resetScripted(const std::vector<u32>& points, zd_OBJ* hordePoint, f32 radiusMin, f32 radiusMax) {
+u32 EnemyInWave::resetScripted(const std::vector<u32>& points, OBJ* hordePoint, f32 radiusMin, f32 radiusMax) {
     // 0x10171280
     const u32 total = reset(points, hordePoint);
     searchMax_ = radiusMax;
@@ -89,7 +89,7 @@ u32 EnemyInWave::resetScripted(const std::vector<u32>& points, zd_OBJ* hordePoin
     scriptedPoints_.clear();
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (i64 i = 0, n = ai.LST_ObjectNbGet(0, 0); i < n; i++)
-        if (zd_OBJ* o = ai.LST_ObjectGet(0, 0, i, 0)) scriptedPoints_.push_back(ai.OBJ_ObjRefGet(o));
+        if (OBJ* o = ai.LST_ObjectGet(0, 0, i, 0)) scriptedPoints_.push_back(ai.OBJ_ObjRefGet(o));
     if (delay_ <= 0.06f) delay_ = kMinDelay;
 
     return total;
@@ -105,8 +105,8 @@ void EnemyInWave::update(f32 dt) {
     // 0x10171A10
     if (wait_ <= waitTimer_) {
         if (delayTimer_ <= 0.0f && requested_ < countAtStart_) {
-            zd_OBJ* model = model_ ? g_AIFunctionTable->OBJ_IsLoaded(model_) : nullptr;
-            zd_OBJ* p = pick();
+            OBJ* model = model_ ? g_AIFunctionTable->OBJ_IsLoaded(model_) : nullptr;
+            OBJ* p = pick();
             if (spawn(model, p, radius_, 1)) {
                 requested_++;
                 delayTimer_ = delay_;
@@ -141,7 +141,7 @@ void EnemyInWave::prune() {
     // 0x10172F40
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (size_t i = 0; i < list_.size();) {
-        zd_OBJ* o = ai.SCR_ObjRefResolve(list_[i]);
+        OBJ* o = ai.SCR_ObjRefResolve(list_[i]);
         if (o && stands(o)) {
             i++;
             continue;
@@ -149,8 +149,8 @@ void EnemyInWave::prune() {
 
         list_.erase(list_.begin() + i);  // (0x100930D0 / 0x1009B6D0)
         if (persistent_) {
-            zd_OBJ* model = model_ ? ai.OBJ_IsLoaded(model_) : nullptr;
-            zd_OBJ* p = pick();
+            OBJ* model = model_ ? ai.OBJ_IsLoaded(model_) : nullptr;
+            OBJ* p = pick();
             if (spawn(model, p, radius_, 1)) {
                 requested_++;
                 delayTimer_ = delay_;
@@ -161,7 +161,7 @@ void EnemyInWave::prune() {
 
 u32 EnemyInWave::standing() const {
     u32 n = 0;
-    for (zd_OBJRef* r : list_)
+    for (OBJRef* r : list_)
         if (stands(g_AIFunctionTable->SCR_ObjRefResolve(r))) n++;
     return n;
 }
@@ -169,8 +169,8 @@ u32 EnemyInWave::standing() const {
 void EnemyInWave::kill() {
     // 0x10170B40's loop
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    for (zd_OBJRef* r : list_) {
-        zd_OBJ* o = ai.SCR_ObjRefResolve(r);
+    for (OBJRef* r : list_) {
+        OBJ* o = ai.SCR_ObjRefResolve(r);
         if (!o) continue;
         if (Actor* a = instanceOf<Actor>(o)) {
             if (EntityManager* m = EntityManager::instance()) m->destroyAdd(a);  // 0x1006D3D0, 0x102A7010
@@ -186,7 +186,7 @@ std::vector<EnemyInWave::zd_SpawnNote> EnemyInWave::zd_TakeNotes() { return std:
 
 size_t EnemyInWave::pointCount() const { return filterType_ == 2 ? scriptedPoints_.size() : points_.size(); }
 
-zd_OBJ* EnemyInWave::point(size_t i) const {
+OBJ* EnemyInWave::point(size_t i) const {
     if (filterType_ == 2)
         return i < scriptedPoints_.size() && scriptedPoints_[i]
                    ? g_AIFunctionTable->SCR_ObjRefResolve(scriptedPoints_[i])

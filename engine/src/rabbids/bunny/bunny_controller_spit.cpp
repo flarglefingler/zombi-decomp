@@ -55,7 +55,7 @@ void zd_BunnyController::spitEnter() {
     // into +0x58; the spit's clock rearmed
     Entity* t = zd_EntityOfRef(target_);
     if (t) {
-        const auto* a = dynamic_cast<const Actor*>(t->zd_ActorGet());  // vt+0xAC
+        const auto* a = dynamic_cast<const Actor*>(t->actorGet());  // vt+0xAC
         if (a && a->health() <= 0.0f) t = nullptr;
     }
 

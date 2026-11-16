@@ -41,18 +41,18 @@ public:
     // (0x102E6810), every mission's and objective's flags cleared with their markers off, the active
     // list emptied, the HUD's recap reset (displayRecapEvent 0 1, hideAllRecapEvent 1) and both
     // display queues emptied
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x102E8A60): each mission's index (+0x38) and each objective's (+0x4C, +0x48 its
     // mission's), the HUD's recap reset, the display queues emptied, the sound helper (+0xD0) on the
     // object with its list (+0x114); then the save's restore (0x101BE270, [I] no saves)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x102E8B50): nothing unless the game flow is in play (GF+0x84: 0x20 set, 0x40 and
     // 0x18 clear); the Prepper's reminder after 15 frames of a continued game (+0xCA); the active
     // missions' objectives (0x102E80D0), a mission done out of the list (0x102E82C0) with its next
     // mission activated; then the banners (mission_display.cpp)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x102E6A50: the active missions' count (+0xC0); 0x102E6A20: the place in m_missions (+0x38) of
     // the active list's entry, -1 past it (the GamePad's mission recap reads them)
@@ -166,7 +166,7 @@ public:
 private:
     // 0x102E7340: the generic objectives out of the missions (0x102E6810), every mission's and
     // objective's flags cleared with their markers off, the active list emptied, the HUD's recap
-    // reset and both display queues emptied (zd_Reset's and the restore's first step)
+    // reset and both display queues emptied (reset's and the restore's first step)
     void stateReset();
     void missionStart(s_mission& m, i32 objective);       // 0x102E5FC0
     void objectiveStart(s_objective& o, f32 delay);       // 0x102E60A0

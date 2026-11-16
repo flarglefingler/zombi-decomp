@@ -109,7 +109,7 @@ void Actor::healthSet(f32 value, bool head, bool notify) {
     // with the Universe's m_CheatMode_Buddha (+0x106C, off in retail). With `notify` the hurt
     // feedback (0x10255328: the playable's 0x102558A0 -> 0x102BE6B0, the pad's m_Rumble_Hit),
     // before the health is written; nothing for an actor that isn't one.
-    if (Entity* p = zd_PlayableGet()) {
+    if (Entity* p = playableGet()) {
         const Puppet* pp = p->puppet();
         if (zd_CheatProtected(pp)) {
             const f32 current = healthOf(head);
@@ -164,7 +164,7 @@ u32 zd_Behaviour::blocked() const {
 void zd_Behaviour::actorSet(Actor* actor) {
     // 0x10262460
     owner_ = actor;
-    actor_ = actor ? static_cast<PlayableActor*>(actor->zd_PlayableGet()) : nullptr;
+    actor_ = actor ? static_cast<PlayableActor*>(actor->playableGet()) : nullptr;
 }
 
 void Actor::startDirect(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b) {
@@ -213,7 +213,7 @@ bool Actor::reached(core::Vec3 pos, core::Vec3 up, f32 tolerance) const {
         return !(tolerance * tolerance < std::fabs(b * b + a * a + c * c));
     };
 
-    if (!near(object->zd_PosGet())) return false;
+    if (!near(object->posGet())) return false;
     if (puppet_ && !near(puppet_->position())) return false;
     return true;
 }
@@ -228,7 +228,7 @@ bool Actor::reachedOnPath(core::Vec3 prev, core::Vec3 cur, core::Vec3 next, core
         // Past `cur`: the actor's side of the plane through it, normal to the path's mean direction
         const f32 ia = 1.0f / std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
         const f32 ib = 1.0f / std::sqrt(b.y * b.y + b.x * b.x + b.z * b.z);
-        const core::Vec3 p = object->zd_PosGet();
+        const core::Vec3 p = object->posGet();
 
         r = 0.0f <= (p.y - cur.y) * (ib * b.y + ia * a.y) + (p.x - cur.x) * (ib * b.x + ia * a.x) +
                         (p.z - cur.z) * (ib * b.z + ia * a.z);
@@ -241,7 +241,7 @@ bool Actor::facing(core::Vec3 dir, f32 angle) const {
     // vt+0xEC (0x102566B0): the actor object's sight, then the puppet's
     const f32 c = std::cos(angle);
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);
+    object->matrixGetM44(&m);
     const core::Vec3 s{m.m[4], m.m[5], m.m[6]};
     if (1.0f - c < std::fabs(1.0f - (s.y * dir.y + s.x * dir.x + s.z * dir.z))) return false;
     if (puppet_) {
@@ -256,7 +256,7 @@ void Actor::puppetPlace(bool full, bool still, bool cut) {
     // 0x10255A20
     puppetAt(full, still, cut);                   // 0x1025C910
     if (full) behaviours_.kill(2);                // 0x1025DB70 on +0x320
-    fallReference_ = object->zd_PosGet().z;       // +0x304
+    fallReference_ = object->posGet().z;       // +0x304
 }
 
 }  // namespace rabbids

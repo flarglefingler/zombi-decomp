@@ -234,9 +234,9 @@ public:
     void actionTakeOver(const Puppet& old);
 
     // --- The object's modifiers (the init 0x10275DC0, +0x1F8..+0x200) ---
-    zd_MDF* dyn() const { return dyn_; }            // +0x1F8
-    zd_MDF* skeleton() const { return skeleton_; }  // +0x1FC
-    zd_MDF* table() const { return table_; }        // +0x200
+    MDF* dyn() const { return dyn_; }            // +0x1F8
+    MDF* skeleton() const { return skeleton_; }  // +0x1FC
+    MDF* table() const { return table_; }        // +0x200
 
     // 0x10273E30: a bone's world matrix (SKL_GlobalGet on the skeleton) when the skeleton has it, else
     // the object's matrix (its vt+0x3C)
@@ -244,12 +244,12 @@ public:
 
     // An object the DYN doesn't collide with (0x10272350: DYN_UnColAdd, kept in +0x254) / again
     // (0x102724B0)
-    void unColAdd(zd_OBJ* o);
-    void unColRemove(zd_OBJ* o);
+    void unColAdd(OBJ* o);
+    void unColRemove(OBJ* o);
 
     // 0x102725E0: every one taken out of the DYN (DYN_UnColRemove) and the list emptied
     void unColClear();
-    const std::vector<zd_OBJ*>& unColList() const { return unCol_; }  // +0x254, count +0x258
+    const std::vector<OBJ*>& unColList() const { return unCol_; }  // +0x254, count +0x258
 
     // A DYN sphere off (flag 2 set, 0x102723F0) / on (0x10272520); −1: every sphere (while
     // DYN_ZDMTypeGet gives one)
@@ -262,14 +262,14 @@ public:
 
     // 0x10272150: `o` linked to the bone of its table (TBL_LinkCreate), at `offset` from it when
     // given (TBL_LinkOffsetSet); the link's serial, -1 without a table (the backpack's bag, the hammer)
-    i32 boneLink(zd_OBJ* o, u32 bone, const core::Mat4* offset);
+    i32 boneLink(OBJ* o, u32 bone, const core::Mat4* offset);
 
     // 0x102722D0: the link undone when the table still has it (TBL_LinkExists, TBL_LinkDestroy), -1
     void boneUnlink(i32& link);
 
     // --- The object ---
     core::Mat4 matrix() const;
-    core::Vec3 position() const { return object->zd_PosGet(); }
+    core::Vec3 position() const { return object->posGet(); }
     core::Vec3 sight() const;
     core::Vec3 right() const;
     core::Vec3 up() const;
@@ -349,27 +349,27 @@ public:
     // object) or, with a bone, linked to the puppet's table on the bone with the matrix's offset from
     // it; applied and rendered, its MOTION bodies activated. Its reference (OBJ_ObjRefGet), null
     // when the template doesn't resolve. docs/gameplay/gore.md 2.3.
-    zd_OBJRef* effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix, bool canBeDestroyed);
+    OBJRef* effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix, bool canBeDestroyed);
 
     // 0x10272820: an effect's reference let go: an SFX_ParticuleAutoDestroy object told it can be
     // destroyed and its particle systems stopped (0x1011FDF0(1, 1)), any other object destroyed
     // (OBJ_DestroyRequest); the reference cleared
-    static void effectDestroy(zd_OBJRef*& ref);
+    static void effectDestroy(OBJRef*& ref);
 
     // 0x10272890: an SFX_ParticuleAutoDestroy object's sub-effects on or off (0x1011FE80)
-    static void effectActiveSet(zd_OBJRef* ref, bool on);
+    static void effectActiveSet(OBJRef* ref, bool on);
 
     // The material animation channels of the object's Shape_Manager (0x100717C0; rabbids/
     // managers/shape_manager.h), nothing without one: 0x102742D0 (0x1027B550: a channel on or off by region),
     // 0x102742F0 (0x1027B490: a parameter set), 0x10274290 (0x1027AB70: a parameter read, 0 without)
-    virtual void zd_EffectsReset(bool start); // vt+0x18C, 0x10274510
+    virtual void effectsReset(bool start); // vt+0x18C, 0x10274510
     void channelSet(i32 channel, bool on, u32 regions);
     void channelFloatSet(i32 channel, i32 param, f32 value);
     f32 channelFloatGet(i32 channel, i32 param) const;
 
     // 0x10271400: a projection on a channel's entries of a region (0x10279FF0: the hit effect's wound);
     // how many entries it reached (tools), 0 without a Shape_Manager
-    i32 channelProjectionAdd(i32 region, i32 channel, const zd_TextureProjectorDesc* desc, i32 rank, bool attach);
+    i32 channelProjectionAdd(i32 region, i32 channel, const TextureProjectorDesc* desc, i32 rank, bool attach);
 
     // 0x10274760: the surface under `position` (GMatManager's ground ray from 0.3 m up, or the
     // water's), kept (+0x1F4) and set as the Material switch of the item's play; the rain's wet
@@ -382,8 +382,7 @@ public:
 
     // 0x10274E90 (what the actor's vt+0x94 reaches): 0x10274DE0's play on another object, with the
     // follow (0x10039CE0) on the list, without the recorded item
-    void playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue,
-                     i32 kitRank);
+    void playSoundAt(i32 item, zd_SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank);
 
     // 0x10274F20 (what the actor's vt+0x90 reaches): with the own list on (+0x1C8), bank item `item`
     // of the kit of rank `kitRank` played into the sound helper's own untracked list (0x1003A180)
@@ -568,10 +567,10 @@ protected:
     // The category (+0x130) and its parents (+0x134, 8-byte entries, the parent first)
     i32 category_ = 0;
     std::vector<i32> categoryParents_;
-    zd_MDF* dyn_ = nullptr;         // +0x1F8
-    zd_MDF* skeleton_ = nullptr;    // +0x1FC
-    zd_MDF* table_ = nullptr;       // +0x200: the object's table (OBJ_MDFGet class 7, the init 0x10275DC0)
-    std::vector<zd_OBJ*> unCol_;    // +0x254: the objects the DYN doesn't collide with
+    MDF* dyn_ = nullptr;         // +0x1F8
+    MDF* skeleton_ = nullptr;    // +0x1FC
+    MDF* table_ = nullptr;       // +0x200: the object's table (OBJ_MDFGet class 7, the init 0x10275DC0)
+    std::vector<OBJ*> unCol_;    // +0x254: the objects the DYN doesn't collide with
     void* delegateObject_ = nullptr;       // +0x220
     UpdateDelegate delegateFn_ = nullptr;  // +0x228
 
@@ -591,7 +590,7 @@ protected:
     i32 lastMaterial_ = -1;             // +0x1F4: the surface the footsteps last read
     u32 footstepNormal_ = 0;            // +0x48 m_Footstep_Normal_SFXTemplate
     u32 footstepWater_ = 0;             // +0x50 m_Footstep_Water_SFXTemplate
-    zd_MTH_tt_Curve* footstepCurve_ = nullptr;  // +0x60 m_Footstep_ProbabilityCurve
+    MathCurve* footstepCurve_ = nullptr;  // +0x60 m_Footstep_ProbabilityCurve
 
     // State
     f32 groundTimer_ = 0;   // +0x234: 0.1 s while the DYN reports ground, then counts down (0x10272690)
@@ -613,8 +612,8 @@ protected:
     f32 waterDepth_ = 0;  // +0x294
     f32 waterLevel_ = 0;  // +0x298
     i32 waterMaterial_ = -1;  // +0x29C
-    zd_OBJRef* ripple_ = nullptr;  // +0x2A0: the living puppet's ripple
-    zd_OBJRef* deadRipple_ = nullptr;  // +0x2A4: the dead body's (the blood under water)
+    OBJRef* ripple_ = nullptr;  // +0x2A0: the living puppet's ripple
+    OBJRef* deadRipple_ = nullptr;  // +0x2A4: the dead body's (the blood under water)
     int kind_ = 0;  // +0x288: the puppet's kind (1 first person, 2 third person)
     u32 viewportMask_ = 0xFFFF;  // +0x230
 

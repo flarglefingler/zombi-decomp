@@ -11,16 +11,16 @@ namespace snd {
 
 namespace {
 // A kit is its instances' switch owner (SLib's instance +0x14C)
-Owner ownerOf(zd_MDF* kit) { return modifierOwner(obj::Modifier::from(kit)); }
+Owner ownerOf(MDF* kit) { return modifierOwner(obj::Modifier::from(kit)); }
 }  // namespace
 
-void SlibAi::zd_SwitchSet(zd_MDF* owner, i32 variable, i32 value) {
+void SlibAi::switchSet(MDF* owner, i32 variable, i32 value) {
     // 0xC32510: with a switch manager (SLib +0x1814) and a variable under 0xFF
     if (!system_ || u32(variable) >= 0xFF) return;
     system_->setSwitch(ownerOf(owner), u32(variable), u32(value));
 }
 
-i32 SlibAi::zd_Play(const zd_SLIB_Sound* sound, u32 flags, zd_MDF* owner) {
+i32 SlibAi::play(const SLibSound* sound, u32 flags, MDF* owner) {
     // 0xC33040: the resource's play parameters with the kit as the switch owner (vt+0x10), played
     // by SLib (vt+4) with the flags the game's give (bit 2 SLib's 0x20, bit 8 -> 4, bit 4 -> 1, no bit 1 -> 2, bit 0x20 ->
     // 0x10) and always 0x20, the instance's handle: the start waits for SLib's next update (SA-035), so the follow that
@@ -34,7 +34,7 @@ i32 SlibAi::zd_Play(const zd_SLIB_Sound* sound, u32 flags, zd_MDF* owner) {
     params.owner = ownerOf(owner);
     if (const obj::Modifier* kit = obj::Modifier::from(owner); kit && kit->owner()) {
         params.positioned = true;
-        params.position = kit->owner()->zd_PosGet();
+        params.position = kit->owner()->posGet();
     }
 
     const System::InstanceId id = system_->play(item->key, item->type, params);
@@ -42,12 +42,12 @@ i32 SlibAi::zd_Play(const zd_SLIB_Sound* sound, u32 flags, zd_MDF* owner) {
     return i32(id);
 }
 
-void SlibAi::zd_InstanceParamSet(i32 instance, u32 id, f32 value) {
+void SlibAi::instanceParamSet(i32 instance, u32 id, f32 value) {
     // 0xC32B90
     if (system_) system_->setParam(System::InstanceId(instance), id, value);
 }
 
-void SlibAi::zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32 orientation, i32 mode) {
+void SlibAi::instanceOwnerSet(i32 instance, OBJ* object, i32 position, i32 orientation, i32 mode) {
     // 0xC32AF0: the instance's localizer takes the object for its position and orientation (the
     // instance's vt+0x2C). [I] The engine moves a following instance to the object each frame
     // (update); the orientation and the mode aren't mirrored.
@@ -62,30 +62,30 @@ void SlibAi::zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32
     following_.push_back({System::InstanceId(instance), obj::GameObject::from(object)->ref(), u32(mode)});
 }
 
-f32 SlibAi::zd_SoundDurationGet(const zd_SLIB_Sound* sound) {
+f32 SlibAi::soundDurationGet(const SLibSound* sound) {
     // 0xC323A0: the sound's wave's frames over its rate, 0 without a sound or a wave
     const auto* item = reinterpret_cast<const Bank::Item*>(sound);
     return system_ && item ? system_->duration(item->key, item->type) : 0.0f;
 }
 
-void SlibAi::zd_InstancePause(i32 instance) {
+void SlibAi::instancePause(i32 instance) {
     // 0xC32950: the instance (0x5C4C70) flagged 0x800 (0x5D5470)
     if (system_) system_->pause(System::InstanceId(instance));
 }
 
-void SlibAi::zd_InstanceResume(i32 instance) {
+void SlibAi::instanceResume(i32 instance) {
     // 0xC32A10: the flag cleared (0x5D5930)
     if (system_) system_->resume(System::InstanceId(instance));
 }
 
-void SlibAi::zd_EmitterRegister(zd_OBJ* object, u32 bone) {
+void SlibAi::emitterRegister(OBJ* object, u32 bone) {
     // 0xC33640 -> 0x5CD200 (the registry of the environment part, +0x181C: the keyed probes' table)
     if (!system_ || !object) return;
     obj::GameObject* o = obj::GameObject::from(object);
     system_->keyedWarm(o, bone, o->ref());
 }
 
-void SlibAi::zd_InstancePosSet(i32 instance, const core::Vec3* position) {
+void SlibAi::instancePosSet(i32 instance, const core::Vec3* position) {
     // 0xC32C10: the instance's position (its vt+0x1C), which ends its following of an object (0x5D58A0 clears the
     // position object, 0x5C8370 the keyed probe)
     if (!system_ || !position) return;
@@ -95,14 +95,14 @@ void SlibAi::zd_InstancePosSet(i32 instance, const core::Vec3* position) {
     system_->setPosition(System::InstanceId(instance), *position);
 }
 
-const zd_SLIB_Sound* SlibAi::zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) {
+const SLibSound* SlibAi::bankItemGet(const SnkBank* bank, u32 item) {
     // 0xC33180: item `item` of the bank, none past its end or for an empty slot
     const auto* b = reinterpret_cast<const Bank*>(bank);
     if (!b || item >= b->items.size() || !b->items[item].key) return nullptr;
-    return reinterpret_cast<const zd_SLIB_Sound*>(&b->items[item]);
+    return reinterpret_cast<const SLibSound*>(&b->items[item]);
 }
 
-const zd_SNK_Bank* SlibAi::zd_BankMerge(const zd_SNK_Bank* target, const zd_SNK_Bank* source, u32 flags) {
+const SnkBank* SlibAi::bankMerge(const SnkBank* target, const SnkBank* source, u32 flags) {
     // 0xC33120 -> 0x5D4E80: the flags' bit 0 and bit 1 (as 4); both banks needed, the target at least as long
     // as the source
     const auto* t = reinterpret_cast<const Bank*>(target);
@@ -117,24 +117,24 @@ const zd_SNK_Bank* SlibAi::zd_BankMerge(const zd_SNK_Bank* target, const zd_SNK_
     }
 
     mergedBanks_.push_back(std::move(merged));
-    return reinterpret_cast<const zd_SNK_Bank*>(mergedBanks_.back().get());
+    return reinterpret_cast<const SnkBank*>(mergedBanks_.back().get());
 }
 
-void SlibAi::zd_ListenerPositionSet(u32 listener, const core::Vec3* position) {
+void SlibAi::listenerPositionSet(u32 listener, const core::Vec3* position) {
     // 0xC333E0 -> 0x5E1010 (listener below 16). [I] SLib's +0x1808 taken as set
     if (listener >= 16 || !position) return;
     listeners_[listener].position = *position;
     listeners_[listener].positionFixed = true;
 }
 
-void SlibAi::zd_ListenerObjectSet(u32 listener, zd_OBJ* object) {
+void SlibAi::listenerObjectSet(u32 listener, OBJ* object) {
     // 0xC333C0 -> 0x5E0FA0 (listener below 16): the object for its position and orientation
     if (listener >= 16) return;
     listeners_[listener].object = object;
     listeners_[listener].positionFixed = false;
 }
 
-i32 SlibAi::zd_SwitchVariableGet(const zd_SLIB_Sound* sound) const {
+i32 SlibAi::zd_SwitchVariableGet(const SLibSound* sound) const {
     // vt+0x38 (0xC32400): a multi-player's (SLib type 7) switch variable (0x5EB9D0), else −1
     const auto* item = reinterpret_cast<const Bank::Item*>(sound);
     if (!system_ || !item || item->type != 7) return -1;
@@ -143,7 +143,7 @@ i32 SlibAi::zd_SwitchVariableGet(const zd_SLIB_Sound* sound) const {
     return mp ? i32(mp->variable) : -1;
 }
 
-void SlibAi::zd_Stop(const zd_SLIB_Sound* sound, zd_OBJ* owner) {
+void SlibAi::stop(const SLibSound* sound, OBJ* owner) {
     // 0xC32280: the live instances that play the sound and follow `owner` (an instance this
     // interface made follow an object, following_; else none) asked to stop
     const auto* item = reinterpret_cast<const Bank::Item*>(sound);

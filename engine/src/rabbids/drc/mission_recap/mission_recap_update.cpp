@@ -25,7 +25,7 @@ f32 clampScroll(f32 v) { return v < 0.0f ? 0.0f : 172.0f < v ? 172.0f : v; }
 
 }  // namespace
 
-void MissionRecap::zd_Update(f32 dt) {
+void MissionRecap::update(f32 dt) {
     // 0x1020EF20
     if (!(flags_ & 2u)) {
         if (ready())

@@ -36,7 +36,7 @@ void event(const char* name, std::initializer_list<std::string> args) {
     const char* argv[4] = {};
     u16 n = 0;
     for (const std::string& a : args) argv[n++] = a.c_str();
-    g_FIRe_FIRe_Interface->zd_EventCall(kHudPlayer, name, n, argv);
+    g_FIRe_FIRe_Interface->eventCall(kHudPlayer, name, n, argv);
 }
 
 // The element's alpha set to 1 when it isn't (the inline form of 0x100E2420 the callers repeat)

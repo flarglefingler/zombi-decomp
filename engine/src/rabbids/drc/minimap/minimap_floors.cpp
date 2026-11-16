@@ -20,7 +20,7 @@ void MiniMap::floorsUpdate() {
     // The player's floor (0x102DAE30) and its ID; its hub's floors' index of the player with a live hub
     pm->minimapFloorOf(player, &floorIndex_);
     const auto& floors = pm->minimapFloors();
-    zd_OBJ* hub = nullptr;
+    OBJ* hub = nullptr;
     if (floorIndex_ < floors.size()) {
         floorId_ = floors[floorIndex_].floor;
         hub = floors[floorIndex_].hub ? ai.SCR_ObjRefResolve(floors[floorIndex_].hub) : nullptr;
@@ -50,13 +50,13 @@ void MiniMap::floorsUpdate() {
     std::array<i32, 6> counts{};
     for (const auto& entry : pm->minimapObjectives()) {
         const MiniMap_Objective* objective = entry.instance;
-        zd_OBJ* obj = entry.object ? ai.SCR_ObjRefResolve(entry.object) : nullptr;
+        OBJ* obj = entry.object ? ai.SCR_ObjRefResolve(entry.object) : nullptr;
         if (!objective || !obj) continue;  // [I] the DLL reads a gone object's position: none listed here
         if (objective->hiddenByLostItems()) continue;  // 0x101E9990: not counted
         i32 rank = 0;
         if (!objective->useObjectiveFloor()) {
             u32 index = 0;
-            pm->minimapFloorOf(obj->zd_PosGet(), &index);
+            pm->minimapFloorOf(obj->posGet(), &index);
             if (index < floors.size()) rank = pm->minimapFloorRank(floors[index].floor);
         } else {
             rank = pm->minimapFloorRank(objective->objectiveFloor());

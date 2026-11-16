@@ -28,7 +28,7 @@ struct StringStruct {
     std::string text() const;
 
     // TextGet with the owner object itself (an application's own object, +0x1C)
-    static std::string textOf(zd_OBJ* owner, i32 txtRank, i32 txdRank, i32 subRank);
+    static std::string textOf(OBJ* owner, i32 txtRank, i32 txdRank, i32 subRank);
 
     // 0x10010C50: its text entry's +0x3C (TeXTs::DialogSDK vt+0x3C, mu16_User0: 1 for the prompts
     // that are messages, "Locked Door"...), through the same chain as text(); 0 without an owner

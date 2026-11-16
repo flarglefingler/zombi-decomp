@@ -18,7 +18,7 @@ namespace FIRe {
 // arguments after the command (0x6E5350), through the listener's vt+4.
 class zd_Listener {
 public:
-    virtual void zd_FsCommand(u16 player, u16 count, const char* const* args) = 0;
+    virtual void fsCommand(u16 player, u16 count, const char* const* args) = 0;
     i32 slot = -1;  // +4: its slot in the interface, −1 while not registered
 
 protected:
@@ -31,7 +31,7 @@ protected:
 class Localizer {
 public:
     // vt+4 (0x1024F640): the text of a reference ("5 264 0"), null for none; valid until the next call
-    virtual const char* zd_Localize(const char* reference) = 0;
+    virtual const char* localize(const char* reference) = 0;
 
 protected:
     ~Localizer() = default;
@@ -42,41 +42,41 @@ public:
     // vt+0x0C (0x6E5540 -> 0x6E5580 -> the player's movie 0xAB2A80): the event call, the event's
     // name and its arguments to the player's movie (its ExtendedEvents listeners' onEvent); true
     // when the movie took it, false for no such player
-    virtual bool zd_EventCall(u32 player, const char* name, u16 count, const char* const* args) = 0;
+    virtual bool eventCall(u32 player, const char* name, u16 count, const char* const* args) = 0;
 
     // vt+0x1C (0x6E52D0): the player's flag 0x80 (its +0x18) set or cleared [I: what it does]
-    virtual void zd_PlayerFlag80Set(u32 player, bool on) = 0;
+    virtual void playerFlag80Set(u32 player, bool on) = 0;
 
     // vt+0x20 / +0x24 (0x6E4450 / 0x6E4A70): the player's flag 0x10 set or cleared, read: it
     // advances (with its movie's flags 4 and 8, 0x62A9A0) and draws (with 0x100, 0x62A6D0)
-    virtual void zd_PlayerActiveSet(u32 player, bool on) = 0;
-    virtual bool zd_PlayerActiveGet(u32 player) = 0;
+    virtual void playerActiveSet(u32 player, bool on) = 0;
+    virtual bool playerActiveGet(u32 player) = 0;
 
     // vt+0x28 / +0x2C (0x6E57B0 / 0x6E4C60): the player's flag 0x100: it draws (0x62A6D0)
-    virtual void zd_PlayerDrawnSet(u32 player, bool on) = 0;
-    virtual bool zd_PlayerDrawnGet(u32 player) = 0;
+    virtual void playerDrawnSet(u32 player, bool on) = 0;
+    virtual bool playerDrawnGet(u32 player) = 0;
 
     // vt+0x30 / +0x34 (0x6E44C0 / 0x6E4AE0): its movie's flag 4: the movie runs and draws
-    virtual void zd_MovieRunSet(u32 player, bool on) = 0;
-    virtual bool zd_MovieRunGet(u32 player) = 0;
+    virtual void movieRunSet(u32 player, bool on) = 0;
+    virtual bool movieRunGet(u32 player) = 0;
 
     // vt+0x38 (0x6E4C00): the player's movie instance (+0x28): non-zero once it's loaded
-    virtual bool zd_PlayerMovieLoaded(u32 player) = 0;
+    virtual bool playerMovieLoaded(u32 player) = 0;
 
     // vt+0x3C (0x6E5700): its movie's flag 2 set or cleared [I: what it does]
-    virtual void zd_MovieFlag2Set(u32 player, bool on) = 0;
+    virtual void movieFlag2Set(u32 player, bool on) = 0;
 
     // vt+0x4C (0x6E5830 -> 0x629770): the display the player draws on (+0x16; 0x628900 draws it
     // only on that display)
-    virtual void zd_PlayerDisplaySet(u32 player, i16 display) = 0;
+    virtual void playerDisplaySet(u32 player, i16 display) = 0;
 
     // vt+0x58 (0x6E45E0 -> 0x628A90): the movie element of that _fireDPSId name, made when the
     // player has none (its entry in the movie's registry made too); −1 for no such player
-    virtual i32 zd_MovieElementCreate(u32 player, const char* name) = 0;
+    virtual i32 movieElementCreate(u32 player, const char* name) = 0;
 
     // vt+0x5C (0x6E4650 -> 0x628C00): the element removed, its object hidden first (its destructor
     // 0x70D150 -> 0xAB4E80 with 0); true when there was one
-    virtual bool zd_MovieElementRemove(u32 player, i32 element) = 0;
+    virtual bool movieElementRemove(u32 player, i32 element) = 0;
 
     // vt+0x64...+0x88 (0x6E4F10...): the element's object's properties through FIRe's native
     // setter (0xAFDAE0); each false when the element isn't valid or FIRe refuses the value.
@@ -102,19 +102,19 @@ public:
 
     // vt+0x94/+0x9C (called by 0x10006CC0): the stage-space hit
     // rectangle that the PC menu reads in 0x10006CC0.
-    virtual bool zd_MovieElementSizeGet(u32 player, i32 element, f32* width, f32* height) = 0;
+    virtual bool movieElementSizeGet(u32 player, i32 element, f32* width, f32* height) = 0;
 
     // vt+0x98 (0x6E4D30 -> 0x70D2F0 -> 0xAB3E30, "movieElementGetScale"): its _xscale and _yscale
     // over 100 (the inventory's bag items' touch zones, 0x101264D0)
-    virtual bool zd_MovieElementScaleGet(u32 player, i32 element, f32* x, f32* y) = 0;
-    virtual bool zd_MovieElementPosGet(u32 player, i32 element, f32* x, f32* y) = 0;
+    virtual bool movieElementScaleGet(u32 player, i32 element, f32* x, f32* y) = 0;
+    virtual bool movieElementPosGet(u32 player, i32 element, f32* x, f32* y) = 0;
 
     // vt+0xA0 (0x6E5490): the listener in a free slot (its slot written); 0, or 2 when it's
     // registered already, 3 when the eight slots are taken
-    virtual i32 zd_ListenerAdd(zd_Listener* listener) = 0;
+    virtual i32 listenerAdd(zd_Listener* listener) = 0;
 
     // vt+0xA4 (0x6E5890): out of its slot; true when it wasn't registered
-    virtual bool zd_ListenerRemove(zd_Listener* listener) = 0;
+    virtual bool listenerRemove(zd_Listener* listener) = 0;
 
 protected:
     ~FIRe_Interface() = default;

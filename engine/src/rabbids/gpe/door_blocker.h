@@ -42,7 +42,7 @@ public:
     explicit DoorBlocker(const reflx::View& values);
 
     // 0x1000B810 on +0x3D8 (the door's init): the door's object
-    void objectSet(zd_OBJ* door) { door_ = door; }
+    void objectSet(OBJ* door) { door_ = door; }
 
     // vt+0x10 (0x1016E250): the callback set up on the door's object (its initial frame), its
     // delegates and text; the run-time flags cleared, the placement asked for (+0x3E4), the hack not
@@ -53,7 +53,7 @@ public:
     // its camera's default mode 0 and its mode −1 but 4. A bar (6): the camera's and the exclusion.
     // m_PrepperHack_trigTest is bound to the door's AI modifier `owner` here (the engine's load binds
     // a reflected trigger to the modifier being loaded, ai::Trigger)
-    void init(zd_MDF* owner);
+    void init(MDF* owner);
 
     // vt+0x48 (0x1016C0C0, the door's update while the player is near): the callback's update, the
     // commode or the planks placed when asked (+0x3E4), and the switch once its use is over (a
@@ -147,18 +147,18 @@ public:
     void onSet(bool on);
 
     // m_Visual.m_Blocker (+0x38): the bar, plank, padlock or commode object, null for none; the
-    // level's object, which the world runs (ai::EngineInterface's zd_LevelObjectGet stand-in,
+    // level's object, which the world runs (ai::EngineInterface's levelObjectGet stand-in,
     // docs/deviations.md T9, T22).
-    zd_OBJ* blocker() const;
+    OBJ* blocker() const;
 
     // m_Visual.m_DestroyedBlocker (+0x4C): the broken commode shown in its place (+0x430)
-    zd_OBJ* destroyedBlocker() const;
+    OBJ* destroyedBlocker() const;
 
     // +0x3D8: the door's object (0x100F6650)
-    zd_OBJ* doorObject() const { return door_; }
+    OBJ* doorObject() const { return door_; }
 
     // +0x1C, the lock's own object as an AIBasic: none for a door's lock (nothing sets it)
-    zd_OBJ* object() const { return nullptr; }
+    OBJ* object() const { return nullptr; }
 
     // --- The commode (type 5), for the player's push (behaviour 0x4C) ---
     InteractiveCallback& callback() { return *callback_; }  // +0x108 m_LockUnlockCallback
@@ -248,7 +248,7 @@ private:
     StringStruct textLock_;     // +0x378 m_Text_Lock
     StringStruct textFailUnlock_;  // +0x38C m_Text_FailUnlock (its rank +0x398)
     StringStruct textUnlock_;   // +0x3A0 m_Text_Unlock
-    zd_OBJ* door_ = nullptr;    // +0x3D8
+    OBJ* door_ = nullptr;    // +0x3D8
 
     // +0x3DC: the user its activation keeps (0x1016D960, the callback's +0xA8); a commode's push
     // doesn't activate it: null, so its switch-off's open (useEnd) is the door's own opener's
@@ -287,8 +287,8 @@ private:
     f32 hackWait_ = -1.0f;              // +0x438
     f32 hackTime_ = 0.0f;               // +0x440
     bool hackArmed_ = false, hackDone_ = false;  // +0x43C, +0x43D
-    mutable zd_OBJ* blocker_ = nullptr;    // m_Visual.m_Blocker's object, once resolved
-    mutable zd_OBJ* destroyed_ = nullptr;  // m_Visual.m_DestroyedBlocker's
+    mutable OBJ* blocker_ = nullptr;    // m_Visual.m_Blocker's object, once resolved
+    mutable OBJ* destroyed_ = nullptr;  // m_Visual.m_DestroyedBlocker's
     mutable bool blockerResolved_ = false, destroyedResolved_ = false;
 };
 

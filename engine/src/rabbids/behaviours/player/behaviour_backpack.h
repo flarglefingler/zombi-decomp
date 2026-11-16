@@ -45,7 +45,7 @@ private:
 
     // The bag hidden, unlinked and let go (0x100FADD0's state 3, 0x100F8E00)
     void bagRelease(PlayableActor& a);
-    zd_OBJ* bag_ = nullptr;    // +0xC: the bag's reference
+    OBJ* bag_ = nullptr;    // +0xC: the bag's reference
     i32 bagLink_ = -1;         // +0x10: its link to the third-person puppet's bone
 };
 

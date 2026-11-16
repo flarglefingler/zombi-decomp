@@ -12,7 +12,7 @@
 
 namespace rabbids {
 
-void AppInventory::setNaked(bool naked, zd_OBJ* lootObject) {
+void AppInventory::setNaked(bool naked, OBJ* lootObject) {
     // 0x101F6480: a missing loot callback cancels the request without touching the inventory.
     naked_ = naked;
     if (!naked_) return;
@@ -45,7 +45,7 @@ void AppInventory::setNaked(bool naked, zd_OBJ* lootObject) {
             saved.push_back({item.type, item.count});
         }
 
-        universe->saves().lootWrite(lootObject->zd_SaveKeyGet(), saved);
+        universe->saves().lootWrite(lootObject->saveKeyGet(), saved);
     }
 
     equipped_ = -1;

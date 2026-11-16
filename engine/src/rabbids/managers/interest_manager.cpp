@@ -16,11 +16,11 @@ namespace rabbids {
 
 namespace {
 // 0x10140FB0: the object's first AI instance that is a rabbids::Entity
-Entity* entityOf(zd_OBJ* o) {
+Entity* entityOf(OBJ* o) {
     for (i64 i = 0;; i++) {
-        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, i);
+        MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, i);
         if (!m) return nullptr;
-        if (auto* e = dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(m))) return e;
+        if (auto* e = dynamic_cast<Entity*>(g_ai_EngineInterface->modelGet(m))) return e;
     }
 }
 
@@ -44,22 +44,22 @@ InterestManager::~InterestManager() {
     if (AIManager* m = AIManager::instance(); m && m->interest() == this) m->interestSet(nullptr);
 }
 
-void InterestManager::zd_Init() {
+void InterestManager::init() {
     if (AIManager* m = AIManager::instance()) m->interestSet(this);
 }
 
-void InterestManager::zd_Reset() {
+void InterestManager::reset() {
     // 0x10296EB0
     stimuli_.clear();
     points_.clear();
     zones_.clear();
 }
 
-void InterestManager::pointAdd(zd_OBJ* object, core::Vec3 position, i32 tickets, f32 radius) {
+void InterestManager::pointAdd(OBJ* object, core::Vec3 position, i32 tickets, f32 radius) {
     // 0x102953D0, with 0x10295B80's test
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (!object) return;
-    zd_OBJRef* ref = ai.OBJ_ObjRefGet(object);
+    OBJRef* ref = ai.OBJ_ObjRefGet(object);
     if (!ref) return;
     for (const Stimulus& p : points_)
         if (p.emitter == ref) return;
@@ -77,15 +77,14 @@ void InterestManager::pointAdd(zd_OBJ* object, core::Vec3 position, i32 tickets,
     points_.push_back(std::move(s));
 }
 
-InterestPoint* InterestManager::pointNearest(const core::Vec3& at, core::Vec3* position,
-                                             const zd_OBJRef* exclude) const {
+InterestPoint* InterestManager::pointNearest(const core::Vec3& at, core::Vec3* position, const OBJRef* exclude) const {
     // 0x10295C80
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     InterestPoint* best = nullptr;
     f32 bestDistance = 3.402822e+38f;
 
     for (const Stimulus& p : points_) {
-        zd_OBJ* object = ai.SCR_ObjRefResolve(p.emitter);
+        OBJ* object = ai.SCR_ObjRefResolve(p.emitter);
         if (!object || p.emitter == exclude) continue;
         InterestPoint* point = instanceOf<InterestPoint>(object);  // 0x10093290
         if (!point || !(0 < point->tickets())) continue;
@@ -107,7 +106,7 @@ InterestManager* InterestManager::instance() {
 }
 
 void InterestManager::emit(core::Vec3 position, f32 life, f32 radius, f32 pathRadius, i32 priority, bool follow,
-                           zd_OBJ* emitter, u32 type, zd_OBJ* onlyFor) {
+                           OBJ* emitter, u32 type, OBJ* onlyFor) {
     // 0x10295490
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (emitter) {
@@ -139,20 +138,20 @@ void InterestManager::emit(core::Vec3 position, f32 life, f32 radius, f32 pathRa
     stimuli_.emplace(priority, std::move(s));  // 0x10294DD0: after the equal keys
 }
 
-bool InterestManager::exists(zd_OBJ* emitter, u32 type) const {
+bool InterestManager::exists(OBJ* emitter, u32 type) const {
     // 0x10296000: some stimulus (the tree is not empty) of that emitter's handle and type
     if (stimuli_.empty() || !emitter) return false;
-    const zd_OBJRef* ref = g_AIFunctionTable->OBJ_ObjRefGet(emitter);
+    const OBJRef* ref = g_AIFunctionTable->OBJ_ObjRefGet(emitter);
     for (const auto& [k, s] : stimuli_)
         if (s.type == type && s.emitter == ref) return true;
 
     return false;
 }
 
-void InterestManager::remove(zd_OBJ* emitter, u32 type) {
+void InterestManager::remove(OBJ* emitter, u32 type) {
     // 0x10295E80
     if (!emitter || stimuli_.empty()) return;
-    const zd_OBJRef* ref = g_AIFunctionTable->OBJ_ObjRefGet(emitter);
+    const OBJRef* ref = g_AIFunctionTable->OBJ_ObjRefGet(emitter);
     for (auto it = stimuli_.begin(); it != stimuli_.end();) {
         if (it->second.type == type && it->second.emitter == ref)
             it = stimuli_.erase(it);
@@ -161,7 +160,7 @@ void InterestManager::remove(zd_OBJ* emitter, u32 type) {
     }
 }
 
-void InterestManager::removeFor(zd_OBJRef* zombie) {
+void InterestManager::removeFor(OBJRef* zombie) {
     // 0x102959F0
     for (auto it = stimuli_.begin(); it != stimuli_.end();) {
         if (it->second.onlyFor == zombie)
@@ -171,7 +170,7 @@ void InterestManager::removeFor(zd_OBJRef* zombie) {
     }
 }
 
-void InterestManager::update(f32 dt) {
+void InterestManager::managerUpdate(f32 dt) {
     // 0x10296070
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -179,7 +178,7 @@ void InterestManager::update(f32 dt) {
         Stimulus& s = it->second;
         bool keep = true;
         if (s.emitter) {
-            zd_OBJ* o = ai.SCR_ObjRefResolve(s.emitter);
+            OBJ* o = ai.SCR_ObjRefResolve(s.emitter);
             keep = o != nullptr;
             if (o) {
                 // An entity's while alive (its +0x1B4; [I] an actor's health here)
@@ -217,7 +216,7 @@ void InterestManager::update(f32 dt) {
     // The inhibition zones: followed, aged (none here)
     for (auto z = zones_.begin(); z != zones_.end();) {
         if (z->follow)
-            if (zd_OBJ* o = ai.SCR_ObjRefResolve(z->emitter)) ai.OBJ_PosGet(o, &z->position);
+            if (OBJ* o = ai.SCR_ObjRefResolve(z->emitter)) ai.OBJ_PosGet(o, &z->position);
         if (-1.0f < z->life) {
             z->life = z->life - dt;
             if (z->life < 0.0f) {
@@ -241,7 +240,7 @@ u32 InterestManager::inhibitionMask(u32 capacity, core::Vec3 p) const {
     return capacity;
 }
 
-void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& detector, core::Vec3 zpos, f32 smell,
+void InterestManager::select(u32 capacity, OBJRef* zombie, ActorDetector& detector, core::Vec3 zpos, f32 smell,
                              f32 audition) {
     // 0x102955A0
 #pragma clang fp contract(off)
@@ -280,22 +279,22 @@ void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& det
                     // A ray from the zombie's feet to 0.1 m above the stimulus, mask 0x801, the
                     // emitter's bodies left out (0x1003C1C0 .. 0x1003CAA0(0 hits, world 0))
                     physics::Interface& phys = *g_physics_Interface;
-                    physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
-                    physics::zd_Ray* r = phys.zd_RayNew();
+                    physics::zd_QueryParams* q = phys.queryParamsNew();
+                    physics::zd_Ray* r = phys.rayNew();
                     const core::Vec3 delta{s.position.x - zpos.x, s.position.y - zpos.y,
                                            (s.position.z - zpos.z) + 0.1f};
 
-                    r->zd_Set(&zpos, &delta);
-                    q->zd_QueryMaskSet(0x801, 0);
-                    if (zd_OBJ* e = ai.SCR_ObjRefResolve(s.emitter)) q->zd_IgnoreObject(e);
-                    r->zd_Commit();
-                    q->zd_Commit();
-                    physics::zd_Result* res = phys.zd_CastRayWorld(0, phys.zd_WorldGet(0), r, 0, q);
-                    phys.zd_QueriesRun(0);
-                    ok = !(res && res->zd_HasHit());  // vt+0x10
-                    if (res) phys.zd_ResultRelease(res);
-                    phys.zd_RayRelease(r);
-                    phys.zd_QueryParamsRelease(q);
+                    r->set(&zpos, &delta);
+                    q->queryMaskSet(0x801, 0);
+                    if (OBJ* e = ai.SCR_ObjRefResolve(s.emitter)) q->ignoreObject(e);
+                    r->commit();
+                    q->commit();
+                    physics::Result* res = phys.castRayWorld(0, phys.worldGet(0), r, 0, q);
+                    phys.queriesRun(0);
+                    ok = !(res && res->hasHit());  // vt+0x10
+                    if (res) phys.resultRelease(res);
+                    phys.rayRelease(r);
+                    phys.queryParamsRelease(q);
                 }
 
                 if (!ok && inPath) {
@@ -306,8 +305,8 @@ void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& det
                     req.layer = detector.pathFindLayer();
                     req.areaMask = detector.pathAreaMask();
                     req.linkTypeLow = detector.pathLinkTypes() | 1u;
-                    if (!path && g_navigation_Interface) path = g_navigation_Interface->zd_PathNew();
-                    if (path && path->zd_Compute(&req) == 0) ok = path->zd_LengthGet() < s.pathRadius;
+                    if (!path && g_navigation_Interface) path = g_navigation_Interface->pathNew();
+                    if (path && path->compute(&req) == 0) ok = path->lengthGet() < s.pathRadius;
                 }
             }
 
@@ -326,19 +325,19 @@ void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& det
     if (best) {
         // The emitter's entity (0x1001AF10) and the type (0x10258A50); the position, heard, the
         // type and the priority
-        if (zd_OBJ* o = ai.SCR_ObjRefResolve(best->emitter))
+        if (OBJ* o = ai.SCR_ObjRefResolve(best->emitter))
             if (Entity* e = entityOf(o)) detector.stimulusEntitySet(e, best->type);
         detector.stimulusSet(best->position, best->type, best->priority);
     }
 
-    if (path) path->zd_Release();
+    if (path) path->release();
 }
 
-void InterestManager::radiiDrive(zd_OBJ* emitter, u32 type, f32 radius, f32 pathRadius, f32 divisor) {
+void InterestManager::radiiDrive(OBJ* emitter, u32 type, f32 radius, f32 pathRadius, f32 divisor) {
     // 0x10296360
 #pragma clang fp contract(off)
     if (stimuli_.empty() || !emitter) return;
-    const zd_OBJRef* ref = g_AIFunctionTable->OBJ_ObjRefGet(emitter);
+    const OBJRef* ref = g_AIFunctionTable->OBJ_ObjRefGet(emitter);
     for (auto& [k, s] : stimuli_) {
         if (s.type != type || s.emitter != ref) continue;
         f32 r = s.radius - (s.radius - radius) * (1.0f / divisor);

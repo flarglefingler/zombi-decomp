@@ -33,7 +33,7 @@ void zd_SkipButtonShow(bool on) {
         s.subRank = 0;
         const std::string text = s.text();
         const char* argv[3] = {on ? "1" : "0", on ? "4" : "10", text.c_str()};
-        g_FIRe_FIRe_Interface->zd_EventCall(9, "DisplaySkipButtonEvent", 3, argv);
+        g_FIRe_FIRe_Interface->eventCall(9, "DisplaySkipButtonEvent", 3, argv);
     }
 
     zd_FlowEvent e{zd_FlowEvent::kNote};
@@ -46,8 +46,8 @@ bool zd_PadsJustPressed(u32 mask) {
     // test (+0xA4) with the mask
     if (!g_io_Interface) return false;
     for (i32 pad = 0; pad < 4; pad++)
-        if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
-            g_io_Interface->zd_PadJustPressed(pad, mask))
+        if (g_io_Interface->padExists(pad) && g_io_Interface->padInUse(pad) &&
+            g_io_Interface->padJustPressed(pad, mask))
             return true;
 
     return false;
@@ -103,7 +103,7 @@ void zd_GameFlow::loadingCineAction() {
     const size_t index = list.size() > 1 ? size_t(i32(g_zd_Random.step()) % i32(list.size() - 1)) : 0;
 
     cine_ = {};
-    cine_.object = list[index] ? g_ai_EngineInterface->zd_LevelObjectGet(list[index]) : nullptr;
+    cine_.object = list[index] ? g_ai_EngineInterface->levelObjectGet(list[index]) : nullptr;
     cine_.instance = cine_.object ? instanceOf<ActivatorEvent>(cine_.object) : nullptr;
 }
 
@@ -128,7 +128,7 @@ void zd_GameFlow::frontEndCineAction() {
     const Universe* u = Universe::instance();
     const u32 key = u ? (mainMenu_.newGame() ? u->introCine() : u->loadingCine()) : 0;
     cine_ = {};
-    cine_.object = key && g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr;
+    cine_.object = key && g_ai_EngineInterface ? g_ai_EngineInterface->levelObjectGet(key) : nullptr;
     cine_.instance = cine_.object ? instanceOf<ActivatorEvent>(cine_.object) : nullptr;
 }
 
@@ -177,7 +177,7 @@ void zd_GameFlow::loadingCineUpdate() {
             // dispatches event 6 to the activator; the flow's own
             // 0x1019D710 only posts 0x19. Our loading cinematic is not in
             // the player manager's current slot, so deliver that event here.
-            cine_.instance->zd_Cancel();
+            cine_.instance->cancel();
             done = true;
         }
     }

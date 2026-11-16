@@ -39,8 +39,8 @@ bool confirmPressed() {
     // 0x1019E870: 0x101A13A0(1), then keyboard slots 0x65 and 0x63.
     if (g_io_Interface) {
         for (i32 pad = 0; pad < 4; pad++)
-            if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
-                g_io_Interface->zd_PadJustPressed(pad, 1))
+            if (g_io_Interface->padExists(pad) && g_io_Interface->padInUse(pad) &&
+                g_io_Interface->padJustPressed(pad, 1))
                 return true;
     }
 
@@ -74,7 +74,7 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
     if (rule_ & 1) {
         // 0x1019A150, then 0x10288EA0 on the game manager (the AI manager's +0x44): a death inside a
         // ProhibitedPlayerZombie zone is moved to that zone's object (every record below takes it)
-        core::Vec3 position = actor->object->zd_PosGet();
+        core::Vec3 position = actor->object->posGet();
         if (GameManager* game = GameManager::instance()) game->prohibitedZoneMove(position);
         inventoryHotkeysReset();  // after 0x10288EA0, before bits 3/4
 
@@ -139,7 +139,7 @@ void zd_GameFlow::deathEnter() {
     if (rule_ & 0x40) {
         if (g_FIRe_FIRe_Interface) {
             const char* jamming[] = {"1"};
-            g_FIRe_FIRe_Interface->zd_EventCall(7, "displayJammingEvent", 1, jamming);
+            g_FIRe_FIRe_Interface->eventCall(7, "displayJammingEvent", 1, jamming);
         }
 
         // 0x102ABFE0(10): the DRC manager's sound helper (+0x468) plays its kit's item 10, tracked
@@ -167,7 +167,7 @@ void zd_GameFlow::deathScreen(bool continueShown) {
     const u32 best = std::max(score, deathBestBefore_);
     const char* color = !survival && deathInfected_ ? "FF0000" : "FF6600";
     const u32 bank = pm->localizationMenuBank();
-    zd_OBJ* texts = bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
+    OBJ* texts = bank && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(bank) : nullptr;
     auto label = [texts](i32 rank) { return StringStruct::textOf(texts, 5, rank, 0); };
 
     auto colored = [color](const std::string& s) {
@@ -203,7 +203,7 @@ void zd_GameFlow::deathScreen(bool continueShown) {
     std::array<const char*, 9> argv{};
 
     for (size_t i = 0; i < argv.size(); ++i) argv[i] = args[i].c_str();
-    g_FIRe_FIRe_Interface->zd_EventCall(8, "displayDeadCampaignScreenEvent", u16(argv.size()), argv.data());
+    g_FIRe_FIRe_Interface->eventCall(8, "displayDeadCampaignScreenEvent", u16(argv.size()), argv.data());
 }
 
 void zd_GameFlow::deathExit() {
@@ -216,7 +216,7 @@ void zd_GameFlow::deathExit() {
         if (SFXManager* sfx = SFXManager::instance()) sfx->fade({2, 0.0f, 0, -1});
     if (g_FIRe_FIRe_Interface) {
         const char* jamming[] = {"0"};
-        g_FIRe_FIRe_Interface->zd_EventCall(7, "displayJammingEvent", 1, jamming);
+        g_FIRe_FIRe_Interface->eventCall(7, "displayJammingEvent", 1, jamming);
     }
 
     note("death: GamePad jamming off");

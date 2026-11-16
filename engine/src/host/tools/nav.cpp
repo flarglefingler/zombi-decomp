@@ -1,7 +1,7 @@
 // zd_nav <Data dir> [--wog <level state>] [world key hex...] [options]
 // Checks the navigation without a window: the level state's .nav world modifiers registered with
 // Pilot as the game's world load does (nav/modifier.h), then paths asked of navigation::Interface
-// as the gamecode asks them (abi/navigation.h: one path object, zd_Compute with the request the
+// as the gamecode asks them (abi/navigation.h: one path object, compute with the request the
 // zombies' path behaviour builds). docs/formats/nav.md.
 //
 //   --path x,y,z:x,y,z      a path from the first point to the second (repeatable: the same path
@@ -265,8 +265,8 @@ int main(int argc, char** argv) {
         }
     }
 
-    navigation::zd_Path* path = navigation.zd_PathNew();
-    auto* impl = static_cast<navigation::Path*>(path);
+    navigation::zd_Path* path = navigation.pathNew();
+    auto* impl = static_cast<navigation::PathImplementation*>(path);
     for (const auto& [from, to] : paths) {
         navigation::zd_PathRequest req;
         req.start = from;
@@ -276,12 +276,12 @@ int main(int argc, char** argv) {
         req.partial = partial ? 1 : 0;
         req.areaMask = 0xFF;
         req.linkTypeLow = linkTypes;
-        const i32 code = path->zd_Compute(&req);
+        const i32 code = path->compute(&req);
         const pilot::PathResult& r = impl->result();
         std::printf("path (%.4f, %.4f, %.4f) -> (%.4f, %.4f, %.4f) layer %d radius %g%s: code %d, %s, length %.5f, "
                     "%u nodes\n",
                     from.x, from.y, from.z, to.x, to.y, to.z, layer, radius, partial ? " partial" : "", code,
-                    path->zd_HasPath() ? "path" : "no path", path->zd_LengthGet(),
+                    path->hasPath() ? "path" : "no path", path->lengthGet(),
                     navigation.pathfinder().astar().nodes().inUse());
         if (r.startTri != pilot::kNoTriangle) {
             std::printf("  start %04X:%u at ", r.startTri >> 16, r.startTri & 0xFFFF);
@@ -314,7 +314,7 @@ int main(int argc, char** argv) {
         }
 
         navigation::zd_PathPoint pt;
-        for (bool ok = path->zd_PointFirst(&pt); ok; ok = path->zd_PointNext(&pt)) {
+        for (bool ok = path->pointFirst(&pt); ok; ok = path->pointNext(&pt)) {
             const pilot::PathPoint& pp = impl->points()[pt.index];
             std::printf("  point %u: (%.5f, %.5f, %.5f) tri %u%s\n", pt.index, pt.pos.x, pt.pos.y, pt.pos.z,
                         pp.tri & 0xFFFF, pt.isLink ? " link" : "");
@@ -340,20 +340,20 @@ int main(int argc, char** argv) {
             req.radius = radius;
             req.layer = u8(layer);
             req.partial = partial ? 1 : 0;
-            const i32 code = path->zd_Compute(&req);
+            const i32 code = path->compute(&req);
             const u32 nodes = navigation.pathfinder().astar().nodes().inUse();
             maxNodes = std::max(maxNodes, nodes);
             if (code == 0) {
                 found++;
-                total += path->zd_LengthGet();
-            } else if (path->zd_HasPath()) {
+                total += path->lengthGet();
+            } else if (path->hasPath()) {
                 partials++;
             } else {
                 none++;
             }
 
             std::printf("sweep %d: %u -> %u code %d corridor %zu points %u length %.5f nodes %u\n", i, a, b, code,
-                        impl->result().corridor.size(), path->zd_PointCountGet(), path->zd_LengthGet(), nodes);
+                        impl->result().corridor.size(), path->pointCountGet(), path->lengthGet(), nodes);
         }
 
         std::printf("sweep: %u complete (%.3f m), %u partial, %u none; at most %u nodes\n", found, total, partials,
@@ -366,12 +366,12 @@ int main(int argc, char** argv) {
         req.layer = u8(layer);
         req.surface = -1;
         core::Vec3 out;
-        if (path->zd_Project(&req, &out))
+        if (path->project(&req, &out))
             std::printf("project (%.4f, %.4f, %.4f): (%.5f, %.5f, %.5f)\n", p.x, p.y, p.z, out.x, out.y, out.z);
         else
             std::printf("project (%.4f, %.4f, %.4f): none\n", p.x, p.y, p.z);
     }
 
-    path->zd_Release();
+    path->release();
     return 0;
 }

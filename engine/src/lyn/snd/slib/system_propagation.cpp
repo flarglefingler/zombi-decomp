@@ -20,11 +20,11 @@ core::Vec3 System::soundPosition(const Instance& inst, const SetPlay& sp) const 
 // 0x5CD8E0: where an object is, or its bone: bone 0xFF the object's position (the transform block's +0x80); another the
 // translation of that bone's world matrix when the object has a skeleton modifier (the first of class 6 that applies,
 // 0x6338D0) that knows the bone (0x635660, 0x6379F0). False, and `out` left as it was, otherwise.
-bool System::objectPoint(zd_OBJRef* ref, u32 bone, core::Vec3& out) const {
+bool System::objectPoint(OBJRef* ref, u32 bone, core::Vec3& out) const {
     const obj::GameObject* object = obj::GameObject::resolve(ref);
     if (!object) return false;
     if (bone == 0xFF) {
-        out = object->zd_PosGet();
+        out = object->posGet();
         return true;
     }
 

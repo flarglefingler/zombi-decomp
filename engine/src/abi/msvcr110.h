@@ -13,7 +13,7 @@ namespace msvcr110 {
 class Interface {
 public:
     // rand(): holdrand = holdrand × 214013 + 2531011, bits 16..30 of it
-    virtual i32 zd_Rand() = 0;
+    virtual i32 rand() = 0;
 
 protected:
     ~Interface() = default;

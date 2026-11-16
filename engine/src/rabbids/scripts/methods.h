@@ -34,15 +34,15 @@ f32 stockFloat(std::span<const u8> stock, size_t offset);
 void stockWordSet(std::span<u8> stock, size_t offset, u32 value);
 
 // An object field of the stock (an OBJ* on PC, 0x1000B810's handle on it): null without one
-// (ai::EngineInterface's zd_ScrObjectGet, docs/deviations.md T108)
-zd_OBJ* stockObject(std::span<const u8> stock, size_t offset);
-void stockObjectSet(std::span<u8> stock, size_t offset, zd_OBJ* object);
+// (ai::EngineInterface's scrObjectGet, docs/deviations.md T108)
+OBJ* stockObject(std::span<const u8> stock, size_t offset);
+void stockObjectSet(std::span<u8> stock, size_t offset, OBJ* object);
 
 // An object a parameter names (a key: the world's object of it, ai::EngineInterface's
-// zd_LevelObjectGet), null when it names none or the world has none (the handle's test: +8 > 0, +4)
-zd_OBJ* paramObject(const reflx::View& v, const char* name);
+// levelObjectGet), null when it names none or the world has none (the handle's test: +8 > 0, +4)
+OBJ* paramObject(const reflx::View& v, const char* name);
 
 // An array of object keys' objects (m_objects): every element, null for one the world doesn't have
-std::vector<zd_OBJ*> paramObjects(const reflx::View& v, const char* name);
+std::vector<OBJ*> paramObjects(const reflx::View& v, const char* name);
 
 }  // namespace rabbids

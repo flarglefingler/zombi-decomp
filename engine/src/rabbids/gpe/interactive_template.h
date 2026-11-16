@@ -36,11 +36,11 @@ public:
     // vt+0x10 (0x10161D40): the template's reset at its object's init: its state cleared, out of
     // the manager (when it was registered), the collision-exclusion objects resolved. Each class
     // calls it first from its own.
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (AIBasic's 0x10251910) -> vt+0x48 (0x10161300): registered with the manager on the
     // first update, then the input (vt+0xD0)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // --- the slots ---
     // +0x54 (0x100F64C0): selected or not by the manager for the player (the user is kept unless it
@@ -90,7 +90,7 @@ public:
     // +0xA8 / +0xAC (0x100F6640 / 0x100F6600): the objects the manager's line of sight ignores: the
     // resolved exclusion objects, then the template's own object
     i32 ignoredCount() const;
-    zd_OBJ* ignored(i32 i) const;
+    OBJ* ignored(i32 i) const;
 
     // +0xB0: the generic action the use plays (−1 none)
     virtual i32 genericAction() const { return -1; }
@@ -98,7 +98,7 @@ public:
     // +0xB4 / +0xB8 (0x100F6560 / 0x100F6550): the objects the use's behaviour doesn't collide with:
     // the template's own object
     i32 unColCount() const { return object ? 1 : 0; }
-    zd_OBJ* unColObject(i32) const { return object; }
+    OBJ* unColObject(i32) const { return object; }
 
     // +0xBC (0x10161D10): before the manager's tests, for the player
     virtual void refresh(zd_Player* player);
@@ -133,7 +133,7 @@ public:
     // the base
     virtual bool reachPosition() const { return false; }
     virtual bool reachOrientation() const { return false; }
-    virtual zd_OBJ* reachWaypoint() const { return nullptr; }
+    virtual OBJ* reachWaypoint() const { return nullptr; }
     virtual bool reachTeleport() const { return false; }
     virtual i32 renderParamId() const { return -1; }
 
@@ -162,7 +162,7 @@ public:
     void needToUseThirdPersonViewSet(bool on) { needThirdPerson_ = on; }  // (a barricade's begin)
 
     // 0x10161350: an object appended to the collision-exclusion objects (+0xC4; a barricade's planks)
-    void exclusionAdd(zd_OBJ* o) { exclusions_.push_back(o); }
+    void exclusionAdd(OBJ* o) { exclusions_.push_back(o); }
     bool canUseInteractiveTemp() const { return canUseTemp_; }           // +0x36
 
     // +0x48..+0x9C: the camera of a third-person use (behaviour 0x34's enter, 0x100F8520): the
@@ -206,7 +206,7 @@ protected:
 
 private:
     // The templates each AI modifier holds (a door's callback and its locks' share the door's)
-    static std::unordered_map<zd_MDF*, std::vector<InteractiveTemplate*>>& holders();
+    static std::unordered_map<MDF*, std::vector<InteractiveTemplate*>>& holders();
 
     // FUN_10161CC0: StartUse when there's a player
     void startUseFor(zd_Player* player);
@@ -216,7 +216,7 @@ private:
     bool resetAim_ = false;          // +0x35 m_needToResetAimOrientation
     zd_Camera camera_;               // +0x48..+0x9C
     std::vector<u32> exclusionKeys_; // +0x38 m_CollisionExclusionObject (object references)
-    std::vector<zd_OBJ*> exclusions_;  // +0xC4: their objects (null for one that isn't there)
+    std::vector<OBJ*> exclusions_;  // +0xC4: their objects (null for one that isn't there)
     bool inUse_ = false;             // +0xA0
     bool enabled_ = false;           // +0xA1
     bool used_ = false;              // +0xA2: locks the user

@@ -12,7 +12,7 @@
 namespace rabbids {
 
 namespace {
-zd_OBJ* resolve(zd_OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
+OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
 }  // namespace
 
 void PlayableActor::attackedLoad(const reflx::View& actor) {
@@ -55,11 +55,11 @@ void PlayableActor::grabLevelUpdate() {
         hitScreenTimer_ = 10.0f;
 }
 
-bool PlayableActor::attackable(zd_OBJ* zombie) const {
+bool PlayableActor::attackable(OBJ* zombie) const {
     // 0x100DCF70 (the immunity, 0x10273FC0, the actor's puppet's kind 0: vt+0x94(0), either person's)
     bool ok = !held_;
-    zd_OBJ* g = grabber();
-    zd_OBJ* p = puncher();
+    OBJ* g = grabber();
+    OBJ* p = puncher();
 
     if ((g || p) && zombie) ok = ok && (g == zombie || p == zombie);
     ok = ok && grabInvincibility_ <= sinceGrab_;
@@ -67,15 +67,15 @@ bool PlayableActor::attackable(zd_OBJ* zombie) const {
     return ok;
 }
 
-zd_OBJ* PlayableActor::grabber() const { return resolve(grabber_); }
-zd_OBJ* PlayableActor::puncher() const { return resolve(puncher_); }
+OBJ* PlayableActor::grabber() const { return resolve(grabber_); }
+OBJ* PlayableActor::puncher() const { return resolve(puncher_); }
 
-void PlayableActor::grabberSet(zd_OBJ* zombie) {
+void PlayableActor::grabberSet(OBJ* zombie) {
     // (0x1000B810 on +0xE50)
     grabber_ = zombie ? g_AIFunctionTable->OBJ_ObjRefGet(zombie) : nullptr;
 }
 
-void PlayableActor::puncherSet(zd_OBJ* zombie) {
+void PlayableActor::puncherSet(OBJ* zombie) {
     // (0x1000B810 on +0xE54)
     puncher_ = zombie ? g_AIFunctionTable->OBJ_ObjRefGet(zombie) : nullptr;
 }

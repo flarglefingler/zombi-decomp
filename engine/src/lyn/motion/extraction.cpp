@@ -34,18 +34,18 @@ f32 norm3(core::Vec3 v) { return std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z);
 // it hit (result vt+0x10): the library's ray on MOTION's bodies (formats/motion_library.md 9.2;
 // front faces only, so "there and back" can disagree on a mesh's one side)
 bool worldRayHits(physics::Interface& q, core::Vec3 origin, core::Vec3 delta, u32 mask) {
-    physics::zd_Ray* ray = q.zd_RayNew();
-    ray->zd_Set(&origin, &delta);
-    ray->zd_Commit();
-    physics::zd_QueryParams* params = q.zd_QueryParamsNew();
-    params->zd_QueryMaskSet(mask, 0);
-    params->zd_Commit();
-    physics::zd_Result* r = q.zd_CastRayWorld(0, q.zd_WorldGet(0), ray, 0, params);  // 0x5CFDB0(0, 0, 0)
-    q.zd_QueriesRun(0);
-    const bool hit = r && r->zd_HasHit();
-    q.zd_ResultRelease(r);
-    q.zd_QueryParamsRelease(params);
-    q.zd_RayRelease(ray);
+    physics::zd_Ray* ray = q.rayNew();
+    ray->set(&origin, &delta);
+    ray->commit();
+    physics::zd_QueryParams* params = q.queryParamsNew();
+    params->queryMaskSet(mask, 0);
+    params->commit();
+    physics::Result* r = q.castRayWorld(0, q.worldGet(0), ray, 0, params);  // 0x5CFDB0(0, 0, 0)
+    q.queriesRun(0);
+    const bool hit = r && r->hasHit();
+    q.resultRelease(r);
+    q.queryParamsRelease(params);
+    q.rayRelease(ray);
 
     return hit;
 }

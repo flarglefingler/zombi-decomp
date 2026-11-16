@@ -84,10 +84,10 @@ public:
     // vt+0x10 (0x102C4CF0): the object's apply rank 0xF, the spawners, the +0xE0 list and the hubs
     // emptied, delivered (+0xC9) cleared, the map (+0x11C) −1, the AI manager's +0x9C this; the lists
     // restored from the profile (the save manager's 0x101BE570 -> 0x102C4F70)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x102C31A0): delivered (+0xC9) cleared
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x102C31B0): a new map (the game flow's +0xA8): the scanned areas from the profile
     // (0x101BE5A0); with the game manager and its menus clear (0x10288C10): after a death (+0x128)
@@ -96,7 +96,7 @@ public:
     // hidden at 0); with the player's inventory: dealt (+0xC8) and not delivered on this map with
     // spawners and hubs listed, delivered (0x102C3410); not dealt, dealt (0x102C3F60, 0x102C3EB0)
     // and the profile's list written (0x101C0100)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x102C4C20: a spawner listed with its hub's map (+0x30) and area (+0x38) when its hub is
     // listed ([I] the DLL leaves the stack's words otherwise, docs/deviations.md T161: 0)
@@ -182,7 +182,7 @@ private:
     std::array<std::vector<GlobalEntry>, 4> global_;    // +0x40 m_global_distribution
     std::vector<WeaponMap> weaponByMap_;                // +0x80 m_weapon_by_map
     std::vector<Binding> bindings_;                     // +0x90 m_HUB_Maps_Binding
-    zd_MTH_tt_Curve* ammoQuantityCurve_ = nullptr;      // +0xA0 m_AmmoQuantity_Curve
+    MathCurve* ammoQuantityCurve_ = nullptr;      // +0xA0 m_AmmoQuantity_Curve
     f32 timeToDisplayCctvLog_ = 0;                      // +0xA8 m_timeToDisplayCCTV_Log
     struct LocalSetup {
         i32 mapId = 0, qtyMin = 0, qtyMax = 0;

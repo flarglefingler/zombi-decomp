@@ -12,10 +12,10 @@ namespace rabbids {
 CCTV_Office::CCTV_Office(const reflx::View& values)
     : callback_(values.structField("m_UseCCTVCallback")) {}  // 0x10183530
 
-void CCTV_Office::zd_Init() {
+void CCTV_Office::init() {
     // 0x101834A0, with the begin, use and end delegates at 0x10183410/30/70.
     callback_.objectSet(object, modifier);
-    callback_.zd_Reset();
+    callback_.reset();
     callback_.beginCheckSet([this](zd_Player*) {
         callback_.genericActionSet(0x1000011);
         return true;
@@ -31,15 +31,15 @@ void CCTV_Office::zd_Init() {
     });
 }
 
-void CCTV_Office::zd_Update(f32 dt) {
+void CCTV_Office::update(f32 dt) {
     // 0x10183320: the app's close request changes the running interaction's action.
-    callback_.update(dt);
+    callback_.callbackUpdate(dt);
     const DRCManager* drc = DRCManager::instance();
     const auto* app = drc ? dynamic_cast<const APP_CCTV*>(drc->applicationAt(DRCManager::kCctvApplication)) : nullptr;
     if (app && app->closeAsked()) callback_.genericActionSet(0x100003C);
 
     // vt+0x50 (0x101832C0): keep the desk position and enable the embedded template.
-    if (object) callback_.basePositionSet(object->zd_PosGet());
+    if (object) callback_.basePositionSet(object->posGet());
     callback_.enable(true);
 }
 

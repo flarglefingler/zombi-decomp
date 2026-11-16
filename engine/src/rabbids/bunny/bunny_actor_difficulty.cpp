@@ -26,7 +26,7 @@ f32 BunnyActor::punchDamage() const {
     return punchDamage_ * coefficient;  // +0xBC8
 }
 
-zd_MTH_tt_Curve* BunnyActor::punchCurve() const {
+MathCurve* BunnyActor::punchCurve() const {
     // 0x100B3160, at the engage decision's roll
     if (zd_ProfileEasy()) return punchCurveEasy_;  // +0xBD8
     if (zd_ProfileSurvivor()) return punchCurveSurvivor_;  // +0xBEC

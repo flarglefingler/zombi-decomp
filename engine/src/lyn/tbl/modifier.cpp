@@ -80,8 +80,8 @@ void Modifier::shapeSet(i32 shape) {
         }
 
         obj::GameObject* linked = links_[i].object;
-        linked->zd_ControlApplySet(false);
-        linked->zd_ControlRenderSet(false);
+        linked->controlApplySet(false);
+        linked->controlRenderSet(false);
         linked->world().destroy(*linked);
         links_.erase(links_.begin() + i64(i));
     }
@@ -103,7 +103,7 @@ void Modifier::shapeSet(i32 shape) {
             // At the bone: the entry's offset times the bone's world matrix (0x6379F0, 0x4B0EE0),
             // set with 0x62F880 (1, 1)
             const core::Mat4 m = mth::mul(e.offset, boneWorld(bone));
-            copy->zd_MatrixSetM44(&m);
+            copy->matrixSetM44(&m);
 
             // 0x6A06F0(channel, id, object, 2), its offset the entry's (0x476350)
             links_.push_back({nextSerial_++, e.channel, e.id, e.offset, copy, 2});
@@ -162,7 +162,7 @@ void Modifier::prepare() {
             const int bone = skeleton_->skeleton().find(l.channel);
             if (bone < 0) continue;  // (0x6379F0 with -1 isn't guarded in the exe)
             const core::Mat4 m = mth::mul(l.offset, boneWorld(bone));
-            l.object->zd_MatrixSetM44(&m);
+            l.object->matrixSetM44(&m);
         }
     }
 
@@ -172,11 +172,11 @@ void Modifier::prepare() {
             for (const auto& m : l.object->modifiers()) m->prepare();
 }
 
-void Modifier::zd_SkinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {
+void Modifier::skinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {
     // 0x69EBC0 -> 0x63DAC0 on each linked object with bit 2
     for (const Link& l : links_)
         if (l.type & 2)
-            for (const auto& m : l.object->modifiers()) m->zd_SkinPlace(world, position, skeleton);
+            for (const auto& m : l.object->modifiers()) m->skinPlace(world, position, skeleton);
 }
 
 void Modifier::stateChange(u32 flags) {
@@ -289,13 +289,13 @@ void Modifier::viewportVisibilitySet(u32 value, u32 mask) {
         if (l.object) l.object->viewportVisibilitySet(value, mask);
 }
 
-void Modifier::zd_ApplyChanged(bool, bool) {
+void Modifier::applyChanged(bool, bool) {
     // vt+0x9C (0x69E880): shape links only; free links retain their own apply control.
     for (const Link& l : links_)
         if (!(l.type & 1)) l.object->zd_AppliedUpdate();
 }
 
-void Modifier::zd_RenderChanged(bool) {
+void Modifier::renderChanged(bool) {
     // vt+0xA0 (0x69E920): vt+0x40(1), then each shape link's object's rendered bit again (0x632D10)
     stateChange(1);
     for (const Link& l : links_)
@@ -317,7 +317,7 @@ void Modifier::zd_Teardown() {
     nextSerial_ = 0;  // (+0x60 = 0)
 }
 
-void Modifier::zd_LinkForget(const obj::GameObject& object) {
+void Modifier::linkForget(const obj::GameObject& object) {
     // 0x632690's part: the object's link found (0x6A0C70: the first whose object it is, by serial)
     // and undone (0x6A09F0)
     for (const Link& l : links_)
@@ -327,7 +327,7 @@ void Modifier::zd_LinkForget(const obj::GameObject& object) {
         }
 }
 
-u32 Modifier::zd_LinkChannel(const obj::GameObject& object) const {
+u32 Modifier::linkChannel(const obj::GameObject& object) const {
     // 0x6A0BA0: in the map's order (by serial)
     for (const Link& l : links_)
         if (l.object == &object) return l.channel;

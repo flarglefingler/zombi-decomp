@@ -43,7 +43,7 @@ std::filesystem::path Files::path(const char* name) const {
     return directory_ / name;
 }
 
-bool Files::zd_Write(const char* name, const u8* payload, u32 size, u32 version) {
+bool Files::write(const char* name, const u8* payload, u32 size, u32 version) {
     const auto file = path(name);
     if (file.empty() || (!payload && size)) return false;
     std::error_code ec;
@@ -70,7 +70,7 @@ bool Files::zd_Write(const char* name, const u8* payload, u32 size, u32 version)
     return !ec;
 }
 
-bool Files::zd_Read(const char* name, std::vector<u8>& payload, u32 version) {
+bool Files::read(const char* name, std::vector<u8>& payload, u32 version) {
     const auto file = path(name);
     if (file.empty()) return false;
     std::ifstream in(file, std::ios::binary);
@@ -85,12 +85,12 @@ bool Files::zd_Read(const char* name, std::vector<u8>& payload, u32 version) {
     return true;
 }
 
-bool Files::zd_Exists(const char* name) const {
+bool Files::exists(const char* name) const {
     const auto file = path(name);
     return !file.empty() && std::filesystem::exists(file);
 }
 
-bool Files::zd_Erase(const char* name) {
+bool Files::erase(const char* name) {
     const auto file = path(name);
     if (file.empty()) return false;
     std::error_code ec;

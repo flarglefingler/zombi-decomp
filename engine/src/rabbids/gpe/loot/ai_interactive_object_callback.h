@@ -40,7 +40,7 @@ public:
     // their delegates, the animated parts still and closed, the dialogs' index 0; then, with a hub
     // (0x10238F60), the items emptied for the resources manager, else with m_isRandomGenerated each
     // item drawn (DAT_1035C010: kept when (s >> 8 ^ s) % 100 < m_randomPercent, never 0x219)
-    void zd_Reset() override;
+    void reset() override;
 
     // InteractiveApplyOff_CB (0x10176830 -> 0x101779B0), hooked by the reset on the AI modifier's
     // apply-off event (0x15FFFF): the enter and the exit callbacks off (+0x109, +0x379)
@@ -49,23 +49,23 @@ public:
     // vt+0x14 (0x10178540): the locks' reset (none in the data); with m_Save, the saved items and
     // dialogs' index (0x101BE180, savedRead); an empty container of the types 1, 3, 4, 5, 7, 8 and 13 shown open
     // (0x10177E90); the empty text's latch cleared (+0x5AD)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x101784E0): its sound helper (+0x5B4) on the object, its list +0x5F8 untracked
-    void zd_Start() override;
+    void start() override;
 
     // vt+0x1C -> vt+0x48 (0x10176DC0): the callbacks enabled (the enter while closed and still, for
     // a body or with a backpack; the exit while open and still, with items or for the chest), their
     // updates, their bases at the object, the animated parts; vt+0x50 (0x10176D80): the locks' late
     // update (none)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // --- The items (ai_interactive_object_callback.cpp) ---
     i32 lootType() const { return lootType_; }   // +0x58 m_lootType
 
     // 0x10177860: its animated parts' objects (m_animatedParts' m_obj) appended to `out` (the scanner's
     // sight ray leaves them out, 0x101D8B20)
-    void partObjectsGet(std::vector<zd_OBJ*>& out) const;
+    void partObjectsGet(std::vector<OBJ*>& out) const;
     i32 lootPicto() const { return lootPicto_; } // +0x5C m_lootPicto
     void lootTypeSet(i32 t) { lootType_ = t; }   // (the previous survivor's spawner: 9, 0x102373B0)
 
@@ -176,7 +176,7 @@ private:
     // container's open and close move
     struct Part {
         u32 key = 0;            // +0 m_obj
-        zd_OBJ* object = nullptr;
+        OBJ* object = nullptr;
         i32 type = 0;           // +8 m_animationType: 0 its sight turned about its X axis, 1 its X
                                 // axis about its sight, 2 its sight about its banking, 3..5 moved
                                 // along its X axis, sight or banking

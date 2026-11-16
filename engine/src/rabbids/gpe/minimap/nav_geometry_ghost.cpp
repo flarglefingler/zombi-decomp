@@ -22,13 +22,13 @@ NavGeometryGhost::~NavGeometryGhost() {
     if (PlayerManager* pm = PlayerManager::instance()) pm->minimapGhostRemove(object);
 }
 
-zd_OBJ* NavGeometryGhost::hub() const { return hubKey_ ? g_ai_EngineInterface->zd_LevelObjectGet(hubKey_) : nullptr; }
+OBJ* NavGeometryGhost::hub() const { return hubKey_ ? g_ai_EngineInterface->levelObjectGet(hubKey_) : nullptr; }
 
-void NavGeometryGhost::zd_Start() {
+void NavGeometryGhost::start() {
     // 0x1010BFF0
     g_AIFunctionTable->OBJ_SetViewportVisibility(object, 0x300010, 0x300070);
     if (PlayerManager* pm = PlayerManager::instance()) pm->minimapGhostAdd(object, this);
-    if (zd_OBJ* h = hub())
+    if (OBJ* h = hub())
         if (ScannerPickable* p = instanceOf<ScannerPickable>(h)) p->relatedMiniMapAdd(object);  // 0x101E0380
 }
 

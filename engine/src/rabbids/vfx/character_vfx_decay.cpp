@@ -95,26 +95,26 @@ void CharacterVFX::decayAlign() {
     // from the puppet sight. The normal is the entity's vt+0x80 report +0x6C.
     if (!decayFx_ || !puppet_ || !skeleton_ || !g_physics_Interface) return;
     const auto& ai = *g_AIFunctionTable;
-    zd_OBJ* fx = ai.SCR_ObjRefResolve(decayFx_);
+    OBJ* fx = ai.SCR_ObjRefResolve(decayFx_);
     if (!fx) return;
-    zd_MDF* m = ai.OBJ_MDFGet(puppet_->object, 0x44, 1);
-    auto* entity = m ? g_physics_Interface->zd_EntityGet(m) : nullptr;
+    MDF* m = ai.OBJ_MDFGet(puppet_->object, 0x44, 1);
+    auto* entity = m ? g_physics_Interface->entityGet(m) : nullptr;
     if (!entity) return;
     core::Vec3 normal, position;
-    entity->zd_ContactNormalGet(&normal);
+    entity->contactNormalGet(&normal);
     normal = {-normal.x, -normal.y, -normal.z};
     ai.SKL_GlobalTranslationGet(skeleton_, i64(u64(0xDED10611u)), &position);
     core::Mat4 matrix = core::Mat4::identity();
     if ((normal.x * normal.x + normal.y * normal.y) + normal.z * normal.z >= 1e-7f) {
         core::Vec3 rows[3];
-        frameZY(normal, puppet_->object->zd_SightGet(), rows);
+        frameZY(normal, puppet_->object->sightGet(), rows);
         rotationSet(matrix, rows);
     }
 
     matrix.m[12] = position.x;
     matrix.m[13] = position.y;
     matrix.m[14] = position.z;
-    fx->zd_MatrixSetM44(&matrix);  // OBJ_MatrixSetM44 (1108), the object's vt+0x40
+    fx->matrixSetM44(&matrix);  // OBJ_MatrixSetM44 (1108), the object's vt+0x40
 }
 
 void CharacterVFX::decayUpdate() {
@@ -138,7 +138,7 @@ void CharacterVFX::decayStop() {
     const auto& ai = *g_AIFunctionTable;
     for (const StuckProjectile& s : stuckProjectiles_) {
         if (table_ && ai.TBL_LinkExists(table_, s.link)) ai.TBL_LinkDestroy(table_, s.link);
-        if (zd_OBJ* bolt = ai.SCR_ObjRefResolve(s.object)) ai.OBJ_DestroyRequest(bolt);
+        if (OBJ* bolt = ai.SCR_ObjRefResolve(s.object)) ai.OBJ_DestroyRequest(bolt);
     }
 
     stuckProjectiles_.clear();

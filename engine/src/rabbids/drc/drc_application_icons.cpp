@@ -106,7 +106,7 @@ void DRCApplication::iconsShow(bool show) const {
 
     const char* argv[15];
     for (i32 i = 0; i < 15; i++) argv[i] = texts[i].c_str();
-    fire->zd_EventCall(2, "displayIconsEvent", 15, argv);  // vt+0xC
+    fire->eventCall(2, "displayIconsEvent", 15, argv);  // vt+0xC
 }
 
 void DRCApplication::iconsUpdate() {

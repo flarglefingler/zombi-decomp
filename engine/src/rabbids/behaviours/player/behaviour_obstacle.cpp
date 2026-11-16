@@ -160,7 +160,7 @@ i32 zd_BehaviourObstacle::vault(f32 dt) {
     // The yaw input comes back after 20 % of the action (0 until 0.2, 1 at its end); the head
     // sphere back on past 0.76; at once when the wanted action isn't the vault any more
     core::Mat4 m;
-    a.object->zd_MatrixGetM44(&m);  // vt+0x3C
+    a.object->matrixGetM44(&m);  // vt+0x3C
     const core::Vec3 look = p->look();
     const f32* r = m.m;
     const core::Vec3 ll{look.y * r[1] + look.x * r[0] + look.z * r[2], look.x * r[4] + look.y * r[5] + look.z * r[6],

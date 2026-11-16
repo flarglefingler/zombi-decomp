@@ -19,30 +19,30 @@ ViewportManager::ViewportManager(const reflx::View&) {
     g_instance = this;
     for (i32 i = 0; i < 4; i++) views_[size_t(i)] = {i, i, nullptr, -1, -1};
     listener_.owner = this;
-    g_LyNUserManagerInterface->zd_UserAdd(&listener_, LyNUserManagerInterface::kPrepareEnd);  // vt+0xC
+    g_LyNUserManagerInterface->userAdd(&listener_, LyNUserManagerInterface::kPrepareEnd);  // vt+0xC
 }
 
 ViewportManager::~ViewportManager() {
     // 0x102DF370: the views released (0x102DF990), the listener taken out (vt+0x10), the global
     // cleared
     viewsRelease();
-    g_LyNUserManagerInterface->zd_UserRemove(&listener_);
+    g_LyNUserManagerInterface->userRemove(&listener_);
     if (g_instance == this) g_instance = nullptr;
 }
 
-void ViewportManager::zd_Reset() {
+void ViewportManager::reset() {
     // 0x102E0D30
     viewsRelease();
     screenCameras_ = {};
 }
 
-void ViewportManager::zd_Init() {
+void ViewportManager::init() {
     // 0x102E09A0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     soundKit_ = ai.OBJ_MDFGetByID(object, 0x16, 1);
     volume65_ = ai.WOR_MDFGetByID(0x28, 0x65);
     volume66_ = ai.WOR_MDFGetByID(0x28, 0x66);
-    if (zd_MDF* m = ai.WOR_MDFGetByID(0x28, 0x67)) ai.MDF_Seti(m, 0x322, 0, 0);
+    if (MDF* m = ai.WOR_MDFGetByID(0x28, 0x67)) ai.MDF_Seti(m, 0x322, 0, 0);
     ai.K3D_RatioSet(3);
     ai.K3D_ClearUncoveredScreenSet(1, 0x121212);
     layout();
@@ -59,7 +59,7 @@ f32 ViewportManager::focalOf(const zd_View& v) {
     return c.zoom * c.focaleCurrent * f32(double(u32(fov))) * 0.017453292f;
 }
 
-void ViewportManager::zd_Update(f32) {
+void ViewportManager::update(f32) {
     // 0x102E0A60
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (const zd_View& v : views_) {
@@ -88,15 +88,15 @@ void ViewportManager::frameEnd() {
     for (u32 i = 0; i < 4; i++) {
         zd_View& v = views_[i];
         if (v.camera) {
-            if (zd_OBJ* o = v.camera->viewObject()) ai.CAM_ViewMatrixSet(v.index, o);
+            if (OBJ* o = v.camera->viewObject()) ai.CAM_ViewMatrixSet(v.index, o);
         }
 
         CAM_BaseCamera* cam = v.camera;
         if (cam) cam->frameEnd();  // vt+0x50
-        zd_OBJ* o = v.camera ? v.camera->viewObject() : nullptr;
+        OBJ* o = v.camera ? v.camera->viewObject() : nullptr;
         if (!o) continue;
-        g_slib_ai->zd_ListenerObjectSet(i, o);         // vt+0x118
-        if (i == 0) g_slib_ai->zd_EnvironmentListenerSet(o);  // vt+0x148
+        g_slib_ai->listenerObjectSet(i, o);         // vt+0x118
+        if (i == 0) g_slib_ai->environmentListenerSet(o);  // vt+0x148
         if (!cam) continue;
 
         // The target's puppet (its vt+0xC; view 2: view 0's camera's target's)
@@ -108,7 +108,7 @@ void ViewportManager::frameEnd() {
         // Its vt+0xF0: the first-person puppet's cached head frame's position (+0x708)
         const core::Mat4& h = p->headFrameCached();
         const core::Vec3 pos{h.m[12], h.m[13], h.m[14]};
-        g_slib_ai->zd_ListenerPositionSet(i, &pos);  // vt+0x110
+        g_slib_ai->listenerPositionSet(i, &pos);  // vt+0x110
     }
 }
 

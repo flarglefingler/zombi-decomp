@@ -22,7 +22,7 @@ void event(u32 player, const char* name, std::initializer_list<std::string> args
     const char* argv[10] = {};
     u16 n = 0;
     for (const std::string& a : args) argv[n++] = a.c_str();
-    g_FIRe_FIRe_Interface->zd_EventCall(player, name, n, argv);
+    g_FIRe_FIRe_Interface->eventCall(player, name, n, argv);
 }
 
 std::string number(i32 v) { return zd_FormatW(8, 7, "%d", v); }  // L"%d" 0x10319260
@@ -47,7 +47,7 @@ void zd_Hud::reset() {
     // and sent (0x1012E530(0, "", −1), 0x1012EEE0(0, 0)); the GamePad's HUD flags (+0xDC, +0xDD) cleared;
     // the subtitle emptied (0x1012ED30(0, "", 0)); the tutorial window sent again (0x102F1980(1)); then
     // the movie's variables blanked, in this order
-    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->zd_PlayerDisplaySet(firePlayer_, i16(player_));  // vt+0x4C
+    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->playerDisplaySet(firePlayer_, i16(player_));  // vt+0x4C
     activeTextSet(false, std::string(), -1);
     activeTextSend(0, false);
     drcMode_ = false;

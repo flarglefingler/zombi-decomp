@@ -44,7 +44,7 @@ core::Vec3 BaseEnemy_Puppet::look() {
         return s;
     }
 
-    s = object->zd_SightGet();  // vt+0x2C
+    s = object->sightGet();  // vt+0x2C
     return s;
 }
 
@@ -76,7 +76,7 @@ void BaseEnemy_Puppet::lookAtHeadNeck(u32 head, u32 neck, u32 parent, core::Vec3
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.SKL_BoneExists(skeleton_, head) == 0 || ai.SKL_BoneExists(skeleton_, neck) == 0) return;
     core::Mat4 objectMatrix;
-    object->zd_MatrixGetM44(&objectMatrix);  // vt+0x3C (read, then not used)
+    object->matrixGetM44(&objectMatrix);  // vt+0x3C (read, then not used)
     core::Mat4 lh, ln, op;
     ai.SKL_LocalGet(skeleton_, head, &lh);
     ai.SKL_LocalGet(skeleton_, neck, &ln);

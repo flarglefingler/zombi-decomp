@@ -32,18 +32,18 @@ void GroupModifier::enterWorld() {
 void GroupModifier::init() {
     // 0x756DC0 initializes the members after the group. The host gives each
     // placed member its own init turn; refresh the inherited control here.
-    zd_ApplyChanged(applied(), false);
-    zd_RenderChanged(rendered());
+    applyChanged(applied(), false);
+    renderChanged(rendered());
 }
 
-void GroupModifier::zd_ApplyChanged(bool, bool flag) {
+void GroupModifier::applyChanged(bool, bool flag) {
     // 0x756A80: only the ordinary (flag == 0) change recomputes members.
     if (flag) return;
     for (ObjectRef* ref : members_)
         if (ref->object) ref->object->zd_AppliedUpdate();
 }
 
-void GroupModifier::zd_RenderChanged(bool) {
+void GroupModifier::renderChanged(bool) {
     // 0x756AF0 -> 0x632D10 for every member.
     stateChange(1);
     for (ObjectRef* ref : members_)

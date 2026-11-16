@@ -470,7 +470,7 @@ correctly consumed the badge and switched the lock off; the subsequent opening g
 
 [V exe] The engine interface's vtable is `0xC8FBA0`: slot +0x7C is `0x6DB3B0`, and
 slot +0x80 at `0xC8FC20` points to `0xB84780`. That function always returns AL=1,
-ignoring the door index. `ai::EngineInterface::zd_SpecialDoorReady` now mirrors this PC
+ignoring the door index. `ai::EngineInterface::specialDoorReady` now mirrors this PC
 body, and both guards call it. This is not a bypass of the card, ordinary lock or streaming
 checks. The special-door waiting text remains unreachable through this PC readiness gate.
 

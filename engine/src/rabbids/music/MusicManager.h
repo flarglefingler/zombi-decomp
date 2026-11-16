@@ -27,7 +27,7 @@ public:
     // vt+0xC (0x102BBBB0): the attach, the AI manager's +0x88. Then its vt+0x48 (0x102BBA40), which
     // the AI manager's init runs (0x10284DB0) at every world's reinit: [I] here the instance's own
     // init does both, as the sound manager's (docs/deviations.md T24)
-    void zd_Init() override;
+    void init() override;
     // vt+0x1C: nothing (the AI manager runs the update, vt+0x4C)
 
     // The AI manager's +0x88; null without either
@@ -35,7 +35,7 @@ public:
 
     // vt+0x4C (0x102BBB50), the AI manager's update: the SNL modifier fetched while it has none; once
     // the music is silent (snl::Interface vt+0x14 0), no music and no priority (-1)
-    void update(f32 dt);
+    void managerUpdate(f32 dt);
 
     // 0x102BBA80: a music other than the current one, with a higher priority than the current one's,
     // plays (snl::Interface vt+0xC) at `position` (vt+0x18), and holds `priorityPlaying`
@@ -49,13 +49,13 @@ public:
     i32 priority() const { return priority_; }  // +0x3C: its priority, -1 none
 
 private:
-    zd_MDF* snl_ = nullptr;  // +0x34: the object's SNL modifier (OBJ_MDFGetByID 0x29, ID 0)
+    MDF* snl_ = nullptr;  // +0x34: the object's SNL modifier (OBJ_MDFGetByID 0x29, ID 0)
     i32 current_ = -1;       // +0x38
     i32 priority_ = -1;      // +0x3C
 };
 
 // Tools only (rabbids/flow/flow_log.h, docs/deviations.md #7): a music request or its answer for
 // ZOMBI --headless --music (zd_FlowEvent::kMusic)
-void musicLog(i32 music, i32 priority, i32 what, zd_OBJ* object = nullptr);
+void musicLog(i32 music, i32 priority, i32 what, OBJ* object = nullptr);
 
 }  // namespace rabbids

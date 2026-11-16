@@ -140,6 +140,13 @@ def collect_symbols(dll=(), lyn=()):
         elif kind == "type":
             parts = qual.split("::")
             scope = "::".join(parts[:-1])
+            sc = scope_cache.get(f)
+            if sc is None:
+                sc = line_scopes(cc.read(f))
+                scope_cache[f] = sc
+            enclosing = sc[min(max(r["line"] - 1, 0), len(sc) - 1)]  # a nested type's scope includes its class
+            if enclosing.startswith(scope) and (not scope or enclosing == scope or enclosing[len(scope):].startswith("::")):
+                scope = enclosing
         elif kind in ("member", "constant", "enumerator"):
             sc = scope_cache.get(f)
             if sc is None:

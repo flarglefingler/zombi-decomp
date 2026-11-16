@@ -56,21 +56,21 @@ PickableObject::PickableObject(const reflx::View& values, const char* className)
         pickedUpExec_.emplace_back(values.element("m_PickedUpExecTriggers", i));
 }
 
-void PickableObject::zd_Reset() {
+void PickableObject::reset() {
     // 0x1016A0B0: the Entity's (0x1025CE00); not picked, the objectives' flag cleared; a copy (the
     // object's vt+0x84: its +0x18's 0x10000000) never saved
-    Entity::zd_Reset();
+    Entity::reset();
     picked_ = false;
     ressource_ = false;
     if (g_AIFunctionTable->OBJ_IsDuplicated(object) != 0) save_ = false;
 }
 
-void PickableObject::zd_Init() {
+void PickableObject::init() {
     // 0x10169EA0
-    Entity::zd_Init();  // 0x1025CAA0 (the spawn queued with the entity manager)
+    Entity::init();  // 0x1025CAA0 (the spawn queued with the entity manager)
     InteractiveCallback& cb = *callback_;
     cb.objectSet(object, modifier);  // +0x1C8 = +0x20, 0x1015E270
-    cb.zd_Reset();                   // vt+0x10
+    cb.reset();                   // vt+0x10
     cb.endsAtUseSet(true);           // +0x308 (cb+0x160)
     cb.activationSet([this] { use(); });                                // +0x340: 0x102F643D -> vt+0xEC
     cb.beginCheckSet([this](zd_Player* p) { return beginCheck(p); });  // +0x330: 0x101697F0
@@ -87,18 +87,18 @@ void PickableObject::zd_Init() {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         const i64 variant = 0;
         for (i64 i = 0; i < ai.OBJ_MdfCountGet(object); i++)
-            if (zd_MDF* v = ai.OBJ_MDFGet(object, 3, i)) ai.MDF_ControlRenderSet(v, i == variant ? 1 : 0);
+            if (MDF* v = ai.OBJ_MDFGet(object, 3, i)) ai.MDF_ControlRenderSet(v, i == variant ? 1 : 0);
     }
 
     // 0x101BE310: only objects with m_Save and a stable resource key restore their taken bit.
-    picked_ = save_ && Universe::instance() && Universe::instance()->saves().pickupTaken(object->zd_SaveKeyGet());
+    picked_ = save_ && Universe::instance() && Universe::instance()->saves().pickupTaken(object->saveKeyGet());
     highlightFind();  // 0x10169690
 }
 
-void PickableObject::zd_Start() {
+void PickableObject::start() {
     // 0x10169E70: the Entity's (0x1025CA20); picked already: destroyed (vt+0xE8); else the
     // highlight's group 0x33 on
-    Entity::zd_Start();
+    Entity::start();
     if (picked_) {
         destroy();
         return;
@@ -107,13 +107,13 @@ void PickableObject::zd_Start() {
     display(shown34_, true, false);
 }
 
-void PickableObject::zd_Update1(f32 dt) {
+void PickableObject::update1(f32 dt) {
     // 0x10169490: the Entity's update (0x1025B790), then, not picked, the callback's (vt+0x48)
     entityUpdate(dt);
-    if (!picked_) callback_->update(dt);
+    if (!picked_) callback_->callbackUpdate(dt);
 }
 
-void PickableObject::zd_Update3(f32) {
+void PickableObject::update3(f32) {
     // 0x101693B0: the Entity's command resolved (0x1025B300); not picked: the refresh (vt+0xE4).
     // (The bat's reward variant changed since, 0x102DCA30(1): its visuals switched; [I] no Ubisoft
     // services, it never changes)
@@ -127,7 +127,7 @@ void PickableObject::refresh() {
     // (0x1001B0F0) not done (0x101E05B0); the highlight (0x10169C50) with group 0x34 while the
     // callback is offered (0x1015DAA0), the others as they are
     InteractiveCallback& cb = *callback_;
-    cb.basePositionSet(object->zd_PosGet());
+    cb.basePositionSet(object->posGet());
     bool enabled = true;
     if (mustBeScanned_)
         if (const ScannerPickable* s = instanceOf<ScannerPickable>(object)) enabled = s->scanDone();
@@ -171,11 +171,11 @@ bool PickableObject::use() {
     // (the map items 0x1C3..0x1C8: the objectives' notice 0x102E1280(0x21): [I] not mirrored)
     if (inv && inv->fits(inventoryType_, capacityCount_)) {
         core::Mat4 m = core::Mat4::identity();
-        object->zd_MatrixGetM44(&m);  // vt+0x3C
+        object->matrixGetM44(&m);  // vt+0x3C
         inv->add(inventoryType_, m, capacityCount_, capacityMax_, true);
         destroy();
         if (save_ && Universe::instance())
-            Universe::instance()->saves().pickupWrite(object->zd_SaveKeyGet(), true);  // 0x101BFCA0
+            Universe::instance()->saves().pickupWrite(object->saveKeyGet(), true);  // 0x101BFCA0
 
         // 0x101698D0 runs each bound m_PickedUpExecTriggers after the item is
         // added, the pickup destroyed and its taken record written
@@ -226,7 +226,7 @@ void PickableObject::highlightFind() {
     shown34_ = shown33_ = shownThird_ = false;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     visual_ = ai.OBJ_MDFGet(object, 3, 0);
-    zd_MAT* mat = visual_ ? ai.VIS_MaterialGet(visual_) : nullptr;
+    MAT* mat = visual_ ? ai.VIS_MaterialGet(visual_) : nullptr;
     const i64 subs = mat ? ai.MAT_SubCountGet(mat) : 0;
     for (i64 s = 0; s < subs && s < 10; s++) {
         const i64 inst = ai.MATANIM_CreateInstanceAnim(visual_, s);
@@ -242,14 +242,14 @@ void PickableObject::highlightFind() {
     }
 }
 
-zd_OBJ* PickableObject::itemInstance() {
+OBJ* PickableObject::itemInstance() {
     // 0x10169600: none yet (or gone) and a template: the template duplicated (OBJ_Duplicate) and
     // referenced (0x1000B810)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* item = item_ ? ai.SCR_ObjRefResolve(item_) : nullptr;
+    OBJ* item = item_ ? ai.SCR_ObjRefResolve(item_) : nullptr;
     if (!item && templateItem_) {
-        if (zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(templateItem_)) {
-            zd_OBJ* copy = ai.OBJ_Duplicate(model);
+        if (OBJ* model = g_ai_EngineInterface->objectGet(templateItem_)) {
+            OBJ* copy = ai.OBJ_Duplicate(model);
             item_ = copy ? ai.OBJ_ObjRefGet(copy) : nullptr;
             item = copy;
         }
@@ -271,16 +271,16 @@ void PickableObject::offsetApply() {
     core::Mat4 m;
     if ((std::bit_cast<u32>(offset_.m[12]) | std::bit_cast<u32>(offset_.m[13]) | std::bit_cast<u32>(offset_.m[14])) &
         0x7FFFFFFFu) {
-        const core::Vec3 p = object->zd_PosGet();  // vt+0x18
+        const core::Vec3 p = object->posGet();  // vt+0x18
         const core::Vec3 to{offset_.m[12] + p.x, offset_.m[13] + p.y, offset_.m[14] + p.z};
-        object->zd_PosSet(&to);         // vt+0x1C
-        object->zd_MatrixGetM44(&m);    // vt+0x3C
+        object->posSet(&to);         // vt+0x1C
+        object->matrixGetM44(&m);    // vt+0x3C
         for (int i = 0; i < 12; i++) m.m[i] = offset_.m[i];  // 0x10300440: the three rows
         m.m[3] = 0.0f;
         m.m[7] = 0.0f;
         m.m[11] = 0.0f;
         m.m[15] = 1.0f;
-        object->zd_MatrixSetM44(&m);    // vt+0x40
+        object->matrixSetM44(&m);    // vt+0x40
     }
 }
 

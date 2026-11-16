@@ -244,14 +244,14 @@ public:
     // keyed probe of (object, bone) when `position`, the one probe all the sounds that follow that object share, kept
     // `keyedGrace` seconds after the last of them goes (system_keyed_probes.cpp). A bone other than 0xFF [I] keeps the
     // instance's own probe. `ref` is the object's handle (GameObject::ref), which gives the probe its position.
-    void followObject(InstanceId id, const void* object, zd_OBJRef* ref, u32 bone, bool position);
+    void followObject(InstanceId id, const void* object, OBJRef* ref, u32 bone, bool position);
 
     // 0x5CD8E0: where an object's bone is (0xFF: the object itself), false and `out` left as it was when it has no such
     // bone. The place an instance that follows an object with a bone is put at each update (SlibAi::update)
-    bool objectPoint(zd_OBJRef* ref, u32 bone, core::Vec3& out) const;
+    bool objectPoint(OBJRef* ref, u32 bone, core::Vec3& out) const;
 
     // slib::ai vt+0x150 (0x5CD200): the keyed probe of (object, bone) made ahead, held by no sound (on the grace list)
-    void keyedWarm(const void* object, u32 bone, zd_OBJRef* ref);
+    void keyedWarm(const void* object, u32 bone, OBJRef* ref);
     size_t keyedProbeCount() const { return keyed_.size(); }  // tools
     f32 propagationGrace() const { return propagation_.config().keyedGrace; }  // tools
     const Propagation::Config& propagationConfig() const { return propagation_.config(); }  // tools
@@ -445,7 +445,7 @@ private:
     struct KeyedProbe {
         const void* object = nullptr;
         u32 bone = 0xFF;
-        zd_OBJRef* ref = nullptr;
+        OBJRef* ref = nullptr;
         Propagation::Probe probe;
         i32 refs = 0;  // +0x1FC: the sets that follow it
     };
@@ -461,14 +461,14 @@ private:
     bool keyedGraced(const void* object, u32 bone) const;
     bool graceAdd(const void* object, u32 bone);  // 0x5CF550
     void graceRemove(const void* object, u32 bone);  // 0x5CFF50
-    bool keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref);
+    bool keyedAcquire(const void* object, u32 bone, OBJRef* ref);
     bool keyedMakeRoom();
-    KeyedProbe& keyedMake(const void* object, u32 bone, zd_OBJRef* ref, i32 refs);
+    KeyedProbe& keyedMake(const void* object, u32 bone, OBJRef* ref, i32 refs);
     void keyedRelease(const void* object, u32 bone);
     void keyedFree(const void* object, u32 bone);  // 0x5CEE90
 
     // 0x5D01C0: the set's probe follows the keyed probe of (object, bone), none: runs its own again
-    void keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* ref);
+    void keyedFollow(SetPlay& sp, const void* object, u32 bone, OBJRef* ref);
     void keyedDestroyObject(const void* object);  // 0x5D00C0
     void probeRelease(SetPlay& sp);  // 0x5D0630: the set's probe goes (a keyed one let go of)
     void propagationUpdate(f32 dt);  // 0x5CD310

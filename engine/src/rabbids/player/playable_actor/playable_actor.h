@@ -43,31 +43,31 @@ struct zd_WeaponModifiers;
 struct MoveTweakData {
     f32 frictionCoefInAir = 0, frictionCoefStoppingOnGround = 0, speedFactorInAir = 0;
     f32 runMinPadInputToConsiderStrafing = 0, blendOnJoyForMove = 0, runYmaxValue = 0;
-    zd_MTH_tt_Curve* speedCoefFromPad = nullptr;
-    zd_MTH_tt_Curve* speedFactorFromStrafeAngle = nullptr;
-    zd_MTH_tt_Curve* speedCoefFromTimerSinceMoved = nullptr;
-    zd_MTH_tt_Curve* strafeAngleFromPadAngle = nullptr;
-    zd_MTH_tt_Curve* runStrafeAngleFromPadAngle = nullptr;
-    zd_MTH_tt_Curve* calibration = nullptr;
-    zd_MTH_tt_Curve* axeConvertionFromPadAngle = nullptr;
-    zd_MTH_tt_Curve* speedFactorInWater = nullptr;
+    MathCurve* speedCoefFromPad = nullptr;
+    MathCurve* speedFactorFromStrafeAngle = nullptr;
+    MathCurve* speedCoefFromTimerSinceMoved = nullptr;
+    MathCurve* strafeAngleFromPadAngle = nullptr;
+    MathCurve* runStrafeAngleFromPadAngle = nullptr;
+    MathCurve* calibration = nullptr;
+    MathCurve* axeConvertionFromPadAngle = nullptr;
+    MathCurve* speedFactorInWater = nullptr;
 };
 
 // m_RotationTweaks[0], 0x4C0 in PlayableActor (0x100EFA70 and its 0x100F3xxx curve accessors).
 // Profile 0 is free look; 1 is the IS_ aiming fields of the same struct.
 struct RotationTweakData {
-    zd_MTH_tt_Curve* speedMax[2]{};
-    zd_MTH_tt_Curve* padValueFromAngle[2]{};
-    zd_MTH_tt_Curve* speedFromAngle[2]{};
+    MathCurve* speedMax[2]{};
+    MathCurve* padValueFromAngle[2]{};
+    MathCurve* speedFromAngle[2]{};
     f32 blendIncrease[2]{};
     f32 blendDecrease[2]{};
     f32 runningCoef = 1;
 
     // The rest 0x100EFA70 reads (the profile's, else element 0's: only element 0 is read here, [I] T24 (2))
-    zd_MTH_tt_Curve* accelerationHor[2]{};  // rotationAccelerationFromAccelerationTime_Hor (+0x44), IS_ (+0x90)
-    zd_MTH_tt_Curve* accelerationVer[2]{};  // ..._Ver (+0x4C), IS_ (+0x98)
-    zd_MTH_tt_Curve* padXRemap[2]{};        // rotationPadValueXRemap (+0x2C), IS_ (+0x78)
-    zd_MTH_tt_Curve* padYRemap[2]{};        // rotationPadValueYRemap (+0x34), IS_ (+0x80)
+    MathCurve* accelerationHor[2]{};  // rotationAccelerationFromAccelerationTime_Hor (+0x44), IS_ (+0x90)
+    MathCurve* accelerationVer[2]{};  // ..._Ver (+0x4C), IS_ (+0x98)
+    MathCurve* padXRemap[2]{};        // rotationPadValueXRemap (+0x2C), IS_ (+0x78)
+    MathCurve* padYRemap[2]{};        // rotationPadValueYRemap (+0x34), IS_ (+0x80)
     f32 changeDirection90 = 0;              // RotTweak90DegreeChangeDirection (+0x14)
     f32 timeSameDirection = 0;              // TimeSameDirectionFor (+0x18)
     f32 joyNullEpsilon = 0;                 // JoyNullEpsilon (+0x58)
@@ -108,19 +108,19 @@ public:
     // (the movement, the torch, the landing, the stamina, the HUD's timers, the weapons through
     // vt+0x218 = 0x100E66E0, the references let go), then the Actor's reset (0x10256AC0, which
     // runs the Entity's, 0x1025CE00). The fields the campaign has no user for are listed there.
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x100E72C0): the torch (flashLightCreate); the behaviour manager's mask (vt+0x104,
     // 0x100E00A0: 0xBF); the rest of the init isn't mirrored.
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x100E7280): the base's (rabbids::Entity 0x10256290 -> 0x1025CA20: AfterPhysics_CB
     // hooked on the world's event 1), then its listener (+0x378) registered with the user manager
     // for the end of the object pass (event 0x2000), where the torch updates.
-    void zd_Start() override;
+    void start() override;
 
     // vt+0x1C (0x10251910, rank 10, before its puppet): vt+0x48, vt+0x4C, vt+0x50.
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x10255A20's part (vt+0xB0, the placement the Entity's start and a spawn make): the puppet's
     // position kept (+0x188, what the next AfterPhysics_CB moves the actor by) and the fall's
@@ -138,7 +138,7 @@ public:
     void lookReset(bool on) override;
 
     // vt+0x12C (0x100DF6B0): itself
-    Entity* zd_PlayableGet() override { return this; }
+    Entity* playableGet() override { return this; }
 
     // --- Health (playable_actor_health.cpp; docs/gameplay/melee.md 7, docs/player.md, Heartbeat) ---
     // vt+0x160 (0x100E16D0): a paf on the player: unless its type is 0x101, or the first-person
@@ -260,7 +260,7 @@ public:
     core::Vec3 blendedStick() const { return blendedStick_; }
 
     // 0x100E3290 / 0x100E33B0: the tweaks' calibration curve at the stick's direction (1 without a curve)
-    static f32 calibrationFactor(zd_MTH_tt_Curve* curve, const core::Vec3& stick);
+    static f32 calibrationFactor(MathCurve* curve, const core::Vec3& stick);
 
     // 0x100DD0E0 (called by the move input's full-stick branch with start = 1): the shot's latch on
     // the puppet's signal list 6012 (0x177C): once it has been live (+0xBC0) and is not now (+0xBC1)
@@ -298,10 +298,10 @@ public:
     const RotationTweakData& rotationTweak() const { return rotationTweak_; }
 
     // m_ViewTweaks[0].CalibrationCurve (+0x6F4)
-    zd_MTH_tt_Curve* viewCalibration() const { return viewCalibration_; }
+    MathCurve* viewCalibration() const { return viewCalibration_; }
 
     // ...aimingHelperSnapSpeed (+0x6E4)
-    zd_MTH_tt_Curve* aimingHelperSnapSpeed() const { return aimingHelperSnapSpeed_; }
+    MathCurve* aimingHelperSnapSpeed() const { return aimingHelperSnapSpeed_; }
     f32 aimingHelperBlendSpeed() const { return aimingHelperBlendSpeed_; }  // +0x8AC
     f32 noAimingHelperBlendSpeed() const { return noAimingHelperBlendSpeed_; }  // +0x8B0
     f32 aimingHelperNoAimRotationFactor() const { return noAimRotationFactor_; }  // +0x8B4
@@ -373,7 +373,7 @@ public:
 
     // The puppets' objects it made (m_PuppetsContext's copies, 0 first person, 1 third person),
     // null before (the session's teardown)
-    zd_OBJ* puppetContextObject(int i) const;
+    OBJ* puppetContextObject(int i) const;
 
     // 0x100E35F0: the backpack part of the puppet's outfit while the quest items hold one
     void backpackShow();
@@ -432,7 +432,7 @@ public:
     // The running zoom's slot (+0xBB4 / +0xBB8): its curve's time over its last x (0x100DCDC0), 1
     // without a curve; the aim behaviour waits for it
     f32 zoomDone() const;
-    zd_MTH_tt_Curve* zoomCurve() const { return zoomCurve_; }
+    MathCurve* zoomCurve() const { return zoomCurve_; }
 
     // A weapon's handling modifiers at the game player's level in its category (0x1019ABE0 on
     // +0x328, then the game manager's 0x10289D90), null for none (the melee weapons)
@@ -450,7 +450,7 @@ public:
     // and puncher (+0xE54), when it has one, `zombie` itself, the time since the last grab (+0xE60)
     // at least m_TimeAfterGrab_Invicibility (+0x944), and its first-person puppet open to pafs
     // (0x10273FC0)
-    bool attackable(zd_OBJ* zombie) const;
+    bool attackable(OBJ* zombie) const;
 
     // +0xE4F, written every frame by the human puppets' signals (0x10071D10): signal list 6002 live
     // (the shove, the melee swing's loose part, the weapon's select-out and the throwables' shot)
@@ -470,10 +470,10 @@ public:
 
     // +0xE50 / +0xE54: the zombie that holds its grabber / puncher slot (0x1000B810's handle; null
     // for none)
-    zd_OBJ* grabber() const;
-    zd_OBJ* puncher() const;
-    void grabberSet(zd_OBJ* zombie);
-    void puncherSet(zd_OBJ* zombie);
+    OBJ* grabber() const;
+    OBJ* puncher() const;
+    void grabberSet(OBJ* zombie);
+    void puncherSet(OBJ* zombie);
 
     // 0x100E3130 / 0x100DF170: the dodge's window opened / closed (+0xE4C as a word: +0xE4D the
     // window, +0xE4C its success cleared) and the HUD's "Avoid" text shown / hidden (0x1012E530,
@@ -495,10 +495,10 @@ public:
     f32 footkickSpeed(f32 ratio, f32 strain) const;
 
     // hthCoefFromTime_Move / _Rotate (+0x4B0 / +0x6AC): the push's move and turn factors by its time
-    zd_MTH_tt_Curve* hthCoefMove() const { return hthMove_; }
+    MathCurve* hthCoefMove() const { return hthMove_; }
 
     // m_UturnCurveAngularSpeed (+0x4B8): the U-turn's angular speed (rad/s) by the angle turned
-    zd_MTH_tt_Curve* uturnCurve() const { return uturnCurve_; }
+    MathCurve* uturnCurve() const { return uturnCurve_; }
 
     // +0xC14: the pad's last non-zero smoothed yaw (0x100EFA70 writes it when it isn't 0, the
     // U-turn's behaviour 0x2F turns the way it points, left when positive, right otherwise)
@@ -507,7 +507,7 @@ public:
     // +0xC4C: the angle the U-turn turned this frame (0x10104300)
     void uturnStepSet(f32 step) { uturnStep_ = step; }
     f32 uturnStep() const { return uturnStep_; }
-    zd_MTH_tt_Curve* hthCoefRotate() const { return hthRotate_; }
+    MathCurve* hthCoefRotate() const { return hthRotate_; }
 
     // The controller's per-frame factors (its +0x78 move list, +0x68 turn list), which the push
     // fills and the explore's update empties after the weapon's part
@@ -554,23 +554,23 @@ public:
     // 0x100DEA90(type, count, countMax): an item put on the ground: thrown from the DYN's first
     // shape (its world centre) along the puppet's sight turned 45° about the actor's X axis and a
     // random turn about its banking (the random table), 2 m long (straight down 1 m without a DYN)
-    zd_OBJ* itemDrop(i32 type, i32 count, i32 countMax);
+    OBJ* itemDrop(i32 type, i32 count, i32 countMax);
 
     // 0x100DECD0(from, along, type, count, countMax): the type's pickup (the inventory's template,
     // 0x1024A530) copied (OBJ_DuplicatePosSet) where a ray from `from` along `along` meets the world
     // (1 cm back), else at its end, laid on the surface (0x100DEFC0), its count and, when not
     // negative, its maximum set, its drop sound, applied and rendered; null without a template pickup
-    zd_OBJ* itemThrow(const core::Vec3& from, const core::Vec3& along, i32 type, i32 count, i32 countMax);
+    OBJ* itemThrow(const core::Vec3& from, const core::Vec3& along, i32 type, i32 count, i32 countMax);
 
     // 0x100DEC20(type, count, countMax, matrix): an add's leftover (0x101F77A0) as its pickup at the
     // matrix (OBJ_Duplicate and the copy's matrix), its count and maximum, its drop sound, applied
     // and rendered
-    zd_OBJ* itemLeftover(i32 type, i32 count, i32 countMax, const core::Mat4& matrix);
+    OBJ* itemLeftover(i32 type, i32 count, i32 countMax, const core::Mat4& matrix);
 
     // 0x100DEFC0(type, normal, object): a weapon (1..0x16) laid: the crossbow (4) with its X axis
     // the puppet's sight and its banking the normal, the others with their X axis the normal (or its
     // opposite, at the random table's draw) and their banking the sight; 3 cm off the surface
-    void itemLay(i32 type, core::Vec3 normal, zd_OBJ* object);
+    void itemLay(i32 type, core::Vec3 normal, OBJ* object);
 
     // 0x100E6BE0: a type's weapon selected (its instance's weapon, the clip from its slot, the
     // current type, PA+0xDD0 / +0xDCC / +0xDDC / +0xDD8), then the switch (0x100E6890)
@@ -584,7 +584,7 @@ public:
     // null when unset. The first-person puppet's kit merge takes its unarmed actions from it.
     // [I, T292] A copy of it, kept (the engine's models never enter the world, so their
     // action tables are empty: docs/deviations.md T42 (1); a copy does, with its kit's actions).
-    zd_OBJ* puppetFixedPart(i32 kind);
+    OBJ* puppetFixedPart(i32 kind);
 
     // 0x100E6B20 / 0x100E6B80: the next melee weapon's / previous gun's selection (the first weapon
     // first, 0x1024A320, when none was ever selected)
@@ -741,9 +741,7 @@ public:
     }
 
     // The view tweaks' ladder curves (m_ViewTweaks[0]: ladder_Climb{Up,Down}_Input_Offset_{Hor,Ver})
-    zd_MTH_tt_Curve* ladderCurve(bool down, bool vertical) const {
-        return ladderCurves_[down ? 1 : 0][vertical ? 1 : 0];
-    }
+    MathCurve* ladderCurve(bool down, bool vertical) const { return ladderCurves_[down ? 1 : 0][vertical ? 1 : 0]; }
 
     // +0x8F8 m_ViewDetection_OpeningAngleDegree_Max: the opening of the view a horde's scripted spawn
     // search treats as seen (degrees; rabbids::EnemyInWave 0x10172780)
@@ -796,11 +794,11 @@ public:
     i32 bloodChannel() const { return bloodChannel_; }
 
     // --- The torch (playable_actor_flash_light.cpp; docs/player.md, Flashlight) ---
-    zd_OBJ* flashLightObject() const;  // +0xE68: the torch's object
-    void torchHaloSet(zd_OBJRef* effect) { torchHalo_ = effect; }  // 0x101806C0
-    void torchFlareSet(zd_OBJRef* effect) { torchFlare_ = effect; }  // 0x10180740
-    zd_OBJ* torchHalo() const;
-    zd_OBJ* torchFlare() const;
+    OBJ* flashLightObject() const;  // +0xE68: the torch's object
+    void torchHaloSet(OBJRef* effect) { torchHalo_ = effect; }  // 0x101806C0
+    void torchFlareSet(OBJRef* effect) { torchFlare_ = effect; }  // 0x10180740
+    OBJ* torchHalo() const;
+    OBJ* torchFlare() const;
     bool flashLightHighLit() const;  // 0x10180670: the high beam lit
     bool flashLightOn() const { return displayFlashLight_; }  // +0x950 m_displayFlashLight
     bool flashLightHighBeam() const { return highBeam_; }  // +0xEA0
@@ -838,7 +836,7 @@ private:
     // event 0x2000 (vt+0x40, 0x100E7C30) runs the torch's update with TIME's dt.
     struct FlashLightUser final : zd_LyNUser {
         PlayableActor* actor = nullptr;
-        void zd_ObjectPassEnd() override;
+        void objectPassEnd() override;
     };
 
     // --- The stimuli for the zombies (playable_actor_stimuli.cpp) ---
@@ -858,8 +856,8 @@ private:
     bool avoidWindow_ = false;  // +0xE4D
     bool held_ = false;  // +0xE4F: signal list 6002 is live (0x10071D10)
     bool weaponHidden_ = false;  // +0xE58: signal list 1013 is live (0x10071D10)
-    zd_OBJRef* grabber_ = nullptr;  // +0xE50
-    zd_OBJRef* puncher_ = nullptr;  // +0xE54
+    OBJRef* grabber_ = nullptr;  // +0xE50
+    OBJRef* puncher_ = nullptr;  // +0xE54
     f32 sinceGrab_ = 0;  // +0xE60: the time since the last grab (0x100DB340 adds dt)
 
     // m_grabBiteParams (+0x934: +0x938 the data, +0x93C the count), GrabBiteParams of 0x3C bytes
@@ -971,7 +969,7 @@ private:
     f32 waterFadeIn_ = 0;  // +0xB54 m_Water_FadeInTime
     f32 waterDuration_ = 0;  // +0xB58 m_Water_DurationTime
     f32 waterFadeOut_ = 0;  // +0xB5C m_Water_FadeOutTime
-    zd_OBJRef* waterScreenFx_ = nullptr;  // +0xF78
+    OBJRef* waterScreenFx_ = nullptr;  // +0xF78
     f32 waterScreenTime_ = 0;  // +0xF7C
 
     // The spitter's slime on the view (playable_actor_spit_screen.cpp; docs/gameplay/
@@ -984,11 +982,11 @@ private:
     void burnUpdate(f32 dt);  // 0x100E1260
     f32 burnTime_ = 0;  // +0xF80, constructor 0x100DA0DE
     u32 spitterScreen_ = 0;  // +0xB44 m_SpitterScreen (VFX_Zombies_Spitter_SpitOnCam.obj)
-    zd_OBJRef* spitScreenFx_ = nullptr;  // +0xF74
+    OBJRef* spitScreenFx_ = nullptr;  // +0xF74
     u32 headshotBloodScreen_ = 0;  // +0xB60 m_Headshot_BloodScreen (VFX_Zombies_Generic_BloodOnCam.obj)
     f32 headshotProjectionDistance_ = 0;  // +0xB68 m_Headshot_ProjectionDistance (2 m)
-    zd_MTH_tt_Curve* hitMoveAnim_ = nullptr;  // +0xB6C m_Hit_MoveAnim
-    std::vector<zd_OBJRef*> bloodOnCam_;  // +0xF68 (count +0xF6C): the copies' references
+    MathCurve* hitMoveAnim_ = nullptr;  // +0xB6C m_Hit_MoveAnim
+    std::vector<OBJRef*> bloodOnCam_;  // +0xF68 (count +0xF6C): the copies' references
     i32 bloodCount_ = 0;  // +0xF84
     bool bloodOn_ = false;  // +0xF88
     i32 bloodChannel_ = 0;  // +0xF90
@@ -997,7 +995,7 @@ private:
     f32 fallToDeathMinHeight_ = 0.0f;  // +0x8F0 m_Fall_ToDeathMinHeight
     f32 fallHeightFactorInGrab_ = 0.0f;  // +0x8F4
     f32 viewDetectionAngleMax_ = 0.0f;  // +0x8F8 m_ViewDetection_OpeningAngleDegree_Max
-    zd_MTH_tt_Curve* fallDamageCurve_ = nullptr;  // +0x8E8 m_Fall_DamageFromHeight
+    MathCurve* fallDamageCurve_ = nullptr;  // +0x8E8 m_Fall_DamageFromHeight
     zd_SoundInstanceList heartbeat_;  // +0xD2C (its item +0xD3C)
     f32 crouchSpeedFactor_ = 0;  // m_Crouch_SpeedFactor
 
@@ -1005,9 +1003,9 @@ private:
     f32 staminaLowThreshold_[2]{}, staminaNormalThreshold_[2]{}, staminaDrainRunning_[2]{};
     f32 staminaDrainBash_[2]{}, staminaDrainPush_[2]{};  // the swing's and the shove's (0x100E0B50, 0x100E0BA0)
     f32 staminaRefill_[2]{}, staminaRefillLow_[2]{}, staminaDelay_[2]{}, staminaDelayLow_[2]{};
-    zd_MTH_tt_Curve* zoomIn_ = nullptr;  // m_ViewTweaks_RunningStartZoomCurve
-    zd_MTH_tt_Curve* zoomOut_ = nullptr;  // m_ViewTweaks_RunningEndZoomCurve
-    zd_MTH_tt_Curve* ladderCurves_[2][2]{};  // m_ViewTweaks[0]: [up, down][hor, ver] (+0x10..+0x28)
+    MathCurve* zoomIn_ = nullptr;  // m_ViewTweaks_RunningStartZoomCurve
+    MathCurve* zoomOut_ = nullptr;  // m_ViewTweaks_RunningEndZoomCurve
+    MathCurve* ladderCurves_[2][2]{};  // m_ViewTweaks[0]: [up, down][hor, ver] (+0x10..+0x28)
     Ladder* ladder_ = nullptr;  // +0xC8C
     core::Vec3 ladderMove_, ladderLook_;  // +0xC74, +0xC80
     CAM_PlayableActorCamera* camera_ = nullptr;
@@ -1061,7 +1059,7 @@ private:
     f32 reloadRequestTimer_ = 0;  // +0xDF0
     bool reloadRequested_ = false;  // +0xDF4: the automatic request
     u32 frontKickTemplate_ = 0;  // +0x91C m_Weapon_FrontKick_Template
-    zd_OBJ* frontKickObject_ = nullptr;  // +0xE10
+    OBJ* frontKickObject_ = nullptr;  // +0xE10
     Weapon_Entity* frontKick_ = nullptr;  // +0xE14 / +0xE18
     bool kickOut_ = false;  // +0xE20 ([I] its writer isn't traced: never)
     Weapon_Entity* weaponInUse_ = nullptr;  // +0xDE0
@@ -1069,8 +1067,8 @@ private:
     // +0x924 m_PuppetsContext (rabbids::PuppetsContextData): the survivor's puppets' objects, the
     // first person's (+0x924) and the third person's (+0x92C), templates then the copies made
     // (PC_Actor: Puppet_HM_First.obj, Puppet_Daren_Third.obj)
-    zd_OBJ* puppetsContext_[2] = {};
-    zd_OBJRef* fixedPartCopy_[2] = {};  // [I, T292] puppetFixedPart's copies, by kind - 1
+    OBJ* puppetsContext_[2] = {};
+    OBJRef* fixedPartCopy_[2] = {};  // [I, T292] puppetFixedPart's copies, by kind - 1
     i32 survivorFamily_ = 12, survivorOutfit_ = 1;
     Shape_Manager::SpawnData survivorLook_;
     bool survivorAppearanceBound_ = false;
@@ -1089,7 +1087,7 @@ private:
 
     // The inventory (0x100E2BD0)
     u32 inventoryTemplate_ = 0;  // +0x914 m_BackPack_Inventory_Template (PlayerInventory.obj)
-    zd_OBJ* inventoryObject_ = nullptr;  // +0xDAC
+    OBJ* inventoryObject_ = nullptr;  // +0xDAC
     Inventory* inventory_ = nullptr;  // +0xDB0
     bool weaponReEquipped_ = false;  // +0xE0A: the ammunition's display done (0x100E5E00 skips it once)
     bool throwableReplacing_ = false;  // +0xDFC: don't lower an item already thrown
@@ -1097,15 +1095,15 @@ private:
     bool aiming_ = false;  // +0xCAD
     f32 invincibility_ = 0;  // +0xE64
     f32 pushInvincibility_ = 0, meleeInvincibility_ = 0;  // +0x948, +0x94C
-    zd_MTH_tt_Curve* footkickCurve_ = nullptr;  // +0x83C m_Footkick_AnimSpeedRatioCurve
+    MathCurve* footkickCurve_ = nullptr;  // +0x83C m_Footkick_AnimSpeedRatioCurve
     f32 footkickMinPitch_ = 0, footkickMaxPitch_ = 0, footkickBlendSpeed_ = 0;  // +0x82C, +0x830, +0x834
-    zd_MTH_tt_Curve* viewCalibration_ = nullptr;  // m_ViewTweaks[0].CalibrationCurve
-    zd_MTH_tt_Curve* aimingHelperSnapSpeed_ = nullptr;  // m_ViewTweaks[0].aimingHelperSnapSpeed
+    MathCurve* viewCalibration_ = nullptr;  // m_ViewTweaks[0].CalibrationCurve
+    MathCurve* aimingHelperSnapSpeed_ = nullptr;  // m_ViewTweaks[0].aimingHelperSnapSpeed
     f32 aimingHelperBlendSpeed_ = 0, noAimingHelperBlendSpeed_ = 0, noAimRotationFactor_ = 0;  // +0x8AC, +0x8B0, +0x8B4
     f32 noAimStrafeFactor_ = 0, snapTime_ = 0, snapDistance_ = 0;  // +0x8B8, +0x8BC, +0x8C0
-    zd_MTH_tt_Curve* hthMove_ = nullptr;  // +0x4B0 hthCoefFromTime_Move
-    zd_MTH_tt_Curve* hthRotate_ = nullptr;  // +0x6AC hthCoefFromTime_Rotate
-    zd_MTH_tt_Curve* uturnCurve_ = nullptr;  // +0x4B8 m_UturnCurveAngularSpeed (Uturn.crv)
+    MathCurve* hthMove_ = nullptr;  // +0x4B0 hthCoefFromTime_Move
+    MathCurve* hthRotate_ = nullptr;  // +0x6AC hthCoefFromTime_Rotate
+    MathCurve* uturnCurve_ = nullptr;  // +0x4B8 m_UturnCurveAngularSpeed (Uturn.crv)
     f32 shootMaxInputInteraction_ = 0, footkickMaxInputInteraction_ = 0;  // +0x828, +0x84C
 
     // Actor state
@@ -1140,7 +1138,7 @@ private:
     u32 applySectorCount_ = 0;  // +0xD9C, DLL 0x100DB340
 
     // The running zoom's curve and clock (+0xBB4, +0xBB8, +0xBBC)
-    zd_MTH_tt_Curve* zoomCurve_ = nullptr;
+    MathCurve* zoomCurve_ = nullptr;
     f32 zoomT_ = 0;
     f32 zoomRate_ = 1;
 
@@ -1150,11 +1148,11 @@ private:
     u32 flashLightTemplate_ = 0;  // +0x954 m_flashLightTemplate: PC_SpotLight.obj
     core::Vec3 offsetPos_[2], offsetRotations_[2];  // +0x95C / +0x968, _Third +0x978 / +0x984
     f32 blendCoef_[2] = {};  // +0x974, _Third +0x990
-    zd_MTH_tt_Curve* blinkCurves_[10] = {};  // +0x994 m_flashLight_BlinkCurve
-    zd_MTH_tt_Curve* cinematicCurves_[10] = {};  // +0x9E4 m_flashLight_CinematicCurve
-    zd_MTH_tt_Curve* jammerCurves_[3] = {};  // +0xA34 m_flashLight_JammerCurve
-    zd_MTH_tt_Curve* fadeInCurve_ = nullptr;  // +0xA4C
-    zd_MTH_tt_Curve* fadeOutCurve_ = nullptr;  // +0xA54
+    MathCurve* blinkCurves_[10] = {};  // +0x994 m_flashLight_BlinkCurve
+    MathCurve* cinematicCurves_[10] = {};  // +0x9E4 m_flashLight_CinematicCurve
+    MathCurve* jammerCurves_[3] = {};  // +0xA34 m_flashLight_JammerCurve
+    MathCurve* fadeInCurve_ = nullptr;  // +0xA4C
+    MathCurve* fadeOutCurve_ = nullptr;  // +0xA54
     f32 consumeSpeed_ = 0;  // +0xA5C m_flashLight_BatterieConsumeSpeed (high beam)
     f32 consumeSpeedLowBeam_ = 0;  // +0xA60
     f32 highBeamToggleHoldTime_ = 0;  // +0xA64
@@ -1162,20 +1160,20 @@ private:
     f32 batteryTimeout_ = 0;  // +0xA6C m_flashLight_BatterieTimeout
     f32 minToBlink_ = 0;  // +0xA70 m_flashLight_BatterieMinToBlink
     f32 minToOrange_ = 0;  // +0xA74 m_flashLight_BatterieMinToOrange
-    zd_MTH_tt_Curve* batteryBlinkCurve_ = nullptr;  // +0xA78 m_flashLight_BatterieBlink
+    MathCurve* batteryBlinkCurve_ = nullptr;  // +0xA78 m_flashLight_BatterieBlink
 
     // State (the constructor 0x100D92A0 and the spawn 0x100E72C0)
-    zd_OBJRef* torchHalo_ = nullptr;  // +0xF5C
-    zd_OBJRef* torchFlare_ = nullptr;  // +0xF58
-    zd_OBJ* flashLight_ = nullptr;  // +0xE68: the torch, a copy of the template
-    zd_OBJRef* flashLightRef_ = nullptr;  // +0xE68's reference (valid while the copy lives)
+    OBJRef* torchHalo_ = nullptr;  // +0xF5C
+    OBJRef* torchFlare_ = nullptr;  // +0xF58
+    OBJ* flashLight_ = nullptr;  // +0xE68: the torch, a copy of the template
+    OBJRef* flashLightRef_ = nullptr;  // +0xE68's reference (valid while the copy lives)
 
     // The lights of the two beams and their base intensities (MDF_Getf param 1 at the spawn): the
     // spot, the third-person fill and the first-person fill. High: components 0, 1, 2 (+0xE88..,
     // bases +0xE70..); low: 4, 5, 6 (+0xE94.., bases +0xE7C..). Component 3, the specular-only
     // light, is never fetched.
-    zd_MDF* highLights_[3] = {};
-    zd_MDF* lowLights_[3] = {};
+    MDF* highLights_[3] = {};
+    MDF* lowLights_[3] = {};
     f32 highBase_[3] = {}, lowBase_[3] = {};
     bool highBeam_ = false;  // +0xEA0
     bool togglePending_ = false;  // +0xEA1: F held while on, waiting for release or the hold
@@ -1215,7 +1213,7 @@ private:
 
     std::vector<HitIndicator> hitIndicators_;
     struct HitIndicatorCopy {  // 0x20 bytes at +0xD68: the copy and its material animation instance
-        zd_OBJ* object = nullptr;
+        OBJ* object = nullptr;
         i64 matanim = 0;
     };
 

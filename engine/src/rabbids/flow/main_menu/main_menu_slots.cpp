@@ -123,7 +123,7 @@ void MainMenu::slotsShow(bool force) {
     slotsForce_ = false;
     std::array<const char*, 20> argv{};
     for (size_t j = 0; j < a.size(); ++j) argv[j] = a[j].c_str();
-    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->zd_EventCall(8, "displaySaveScreenEvent", 20, argv.data());
+    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->eventCall(8, "displaySaveScreenEvent", 20, argv.data());
     // (0x10006F40: the GamePad's copy, player 7's: not mirrored)
 }
 
@@ -138,7 +138,7 @@ void MainMenu::slotChosen(i32 slot, bool newGame, bool easy) {
     newGame_ = newGame;
     if (newGame) {
         s->newGame(u32(slot));
-        if (slot == 1) s->zd_TestSurvivalSet(true);
+        if (slot == 1) s->testSurvivalSet(true);
         if (easy) s->easyModeSet(true);
     } else {
         s->loadRequest(u32(slot));

@@ -31,16 +31,16 @@ public:
     ~Entity() override;
 
     // vt+0x10 (0x1025CE00)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x1025CAA0)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x1025CA20)
-    void zd_Start() override;
+    void start() override;
 
     // vt+0x1C (0x10251910): vt+0x48, vt+0x4C, vt+0x50 with dt
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     zd_SoundKitPlayer& sounds() { return sounds_; }
     i32 type() const { return type_; }  // +0x54 m_type (9 the zombies, 0x15 the player)
@@ -71,18 +71,18 @@ public:
 
     // vt+0xAC -> vt+0x12C: the playable actor (itself for rabbids::PlayableActor, 0x100DF6B0), none
     // for the others (0x1005E910)
-    virtual Entity* zd_PlayableGet() { return nullptr; }
+    virtual Entity* playableGet() { return nullptr; }
 
     // vt+0xAC: the actor (itself for the rabbids::Actor classes, 0x100DF6B0), none for the others
     // (0x1005E910)
-    virtual Entity* zd_ActorGet() { return nullptr; }
+    virtual Entity* actorGet() { return nullptr; }
 
     // vt+0x130: whether its AI may think this frame. The Entity's (0x10254310, the player's too) is
     // the game-active bit (0x10288E70: [DAT_10379E8C+0x10CC]+0x84 bit 0 without bit 4) [I] taken as
     // set, as everywhere else; a zombie's adds the cinematics' NPC lock (BunnyActor, 0x10095790).
     // Its brain and behaviours wait while it's false (0x10253CB0), and its puppet's steering keeps
     // it still with its DYN off (0x1027FB50)
-    virtual bool zd_MayThink() const { return true; }
+    virtual bool mayThink() const { return true; }
 
     // --- The move command (+0xC0; rabbids/entity/entity_command.h) ---
     // 0x1025B880: a behaviour's command merged into the entity's
@@ -115,7 +115,7 @@ public:
     virtual Puppet* enemyPuppet() const { return nullptr; }
 
     // vt+0xD0 (0x10201320 for every class here): a weapon of that type can hit it
-    virtual bool zd_HittableBy(i32 weaponType) const {
+    virtual bool hittableBy(i32 weaponType) const {
         (void)weaponType;
         return true;
     }
@@ -146,12 +146,11 @@ public:
     void playAfter(i32 next, i32 nextKitRank, i32 item);
 
     // vt+0x94 (0x1025C020): the same on another object (the puppet's 0x10274E90)
-    void playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue,
-                     i32 kitRank);
+    void playSoundAt(i32 item, zd_SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank);
 
     // vt+0x5C (0x100534E0): the eye, the puppet's vt+0xF0 (rabbids::PlayableActor's: its cached
     // CamProp1 position). [I] The others' aren't mirrored: the entity's position.
-    virtual core::Vec3 eye() const { return object->zd_PosGet(); }
+    virtual core::Vec3 eye() const { return object->posGet(); }
 
     // vt+0x64: the puppet's maximum speed (rabbids::PlayableActor's 0x10053A20: its vt+0xA4). [I]
     // The others' aren't mirrored: 0.
@@ -162,9 +161,9 @@ public:
 
 protected:
     // The frame's three parts (vt+0x48, +0x4C, +0x50; the names aren't known)
-    virtual void zd_Update1(f32 dt) { (void)dt; }
-    virtual void zd_Update2(f32 dt) { (void)dt; }
-    virtual void zd_Update3(f32 dt) { (void)dt; }
+    virtual void update1(f32 dt) { (void)dt; }
+    virtual void update2(f32 dt) { (void)dt; }
+    virtual void update3(f32 dt) { (void)dt; }
 
     // The init of a class that makes itself an entity of another kind (rabbids::InterestPoint's, 0x102965E0)
     void typeSet(i32 type) { type_ = type; }

@@ -25,14 +25,14 @@ public:
     // save manager's machine is in state 5), the begin check and activation delegates, the base
     // point the object's position and the base direction its sight, the point's height 0, on
     // (+0x338)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x1017CA80): the object's vt+0xC passed to an empty function (0x1019F8A0): nothing
-    void zd_Init() override {}
+    void init() override {}
 
     // vt+0x1C (0x1017CAA0): the callback enabled as the bed is (cb+0xA1 = +0x338), then its update
     // (vt+0x48)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // +0x338: offered or not (the sleep's enter clears it, its stop sets it, 0x100F81A0 / 0x100FA230)
     void onSet(bool on) { on_ = on; }

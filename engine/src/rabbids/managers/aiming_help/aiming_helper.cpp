@@ -43,35 +43,35 @@ AimingHelper::AimingHelper(const reflx::View& values) {
 AimingHelper::~AimingHelper() {
     // 0x102B1F60: the manager's list (when there is one), the user manager's listener
     if (AimingHelpManager* m = AimingHelpManager::instance()) m->remove(this);
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(this);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(this);
 }
 
-void AimingHelper::zd_Init() {
+void AimingHelper::init() {
     // 0x102B39C0
     if (AimingHelpManager* m = AimingHelpManager::instance()) m->add(this);
     skeleton_ = g_AIFunctionTable->OBJ_MDFGet(object, 6, 0);
 }
 
-void AimingHelper::zd_Start() {
+void AimingHelper::start() {
     // 0x102B3980
     puppet_ = instanceOf<Puppet>(object);  // 0x10140E70
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserAdd(this, LyNUserManagerInterface::kObjectPassEnd);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userAdd(this, LyNUserManagerInterface::kObjectPassEnd);
 }
 
 void AimingHelper::callbackBeforeDestroy(ai::Model* helper) {
     // 0x102B1DE0 -> 0x102B2000
     AimingHelper* h = static_cast<AimingHelper*>(helper);
     if (AimingHelpManager* m = AimingHelpManager::instance()) m->remove(h);
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(h);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(h);
 }
 
-void AimingHelper::zd_ObjectPassEnd() {
+void AimingHelper::objectPassEnd() {
     // vt+0x40 (0x102B3A30): while the object applies and has a skeleton, each bone's position in the object's
     // frame (SKL_OwnerGet's matrix translation) and the factor-weighted sum of them as the shape's position
-    if (!object->zd_ControlAppliedGet() || !skeleton_) return;
+    if (!object->controlAppliedGet() || !skeleton_) return;
     core::Mat4 unused;
-    object->zd_MatrixGetM44(&unused);  // vt+0x3C (its result isn't read)
+    object->matrixGetM44(&unused);  // vt+0x3C (its result isn't read)
     core::Vec3 sum{};
     for (SnapBone& bone : bones_) {
         if (bone.id == 0) continue;
@@ -94,12 +94,12 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
     if (!takesPart && (puppet_->category(0) || puppet_->category(4))) {
         // its actor (the puppet's +0xBC), none or alive (vt+0xAC, then the health +0x1B4 above 0)
         Entity* owner = puppet_->entity();
-        const Actor* actor = owner ? static_cast<const Actor*>(owner->zd_ActorGet()) : nullptr;
+        const Actor* actor = owner ? static_cast<const Actor*>(owner->actorGet()) : nullptr;
         takesPart = owner == nullptr || (actor != nullptr && 0.0f < actor->health());
     }
 
-    if (!takesPart || !object->zd_ControlAppliedGet() || !object->zd_ControlRenderGet()) return false;
-    const core::Vec3 position = object->zd_PosGet();
+    if (!takesPart || !object->controlAppliedGet() || !object->controlRenderGet()) return false;
+    const core::Vec3 position = object->posGet();
     const f32* m = view.m;
     const core::Vec3 eye{m[12], m[13], m[14]};
 

@@ -39,7 +39,7 @@ PlayableActor* player0() {
 }
 
 // A curve's value at x within its reach (MTH_FloatCurveMaxXGet), 0 past it or without one
-f32 curveWithin(zd_MTH_tt_Curve* c, f32 x) {
+f32 curveWithin(MathCurve* c, f32 x) {
     if (!c) return 0.0f;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.MTH_FloatCurveMaxXGet(c) < x) return 0.0f;
@@ -88,11 +88,11 @@ Effect_Explosion::Effect_Explosion(const reflx::View& values)
     }
 }
 
-void Effect_Explosion::zd_Reset() {
+void Effect_Explosion::reset() {
     // 0x100423A0
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    Effect_Zone::zd_Reset();  // 0x1003D9D0
+    Effect_Zone::reset();  // 0x1003D9D0
 
     // (+0x264's reference released)
     matAnim_ = false;    // +0x238
@@ -120,7 +120,7 @@ void Effect_Explosion::zd_Reset() {
     if (zone_) ai.ZDE_SizeSet(zone_, &size);
 }
 
-void Effect_Explosion::start() {
+void Effect_Explosion::effectStart() {
     // 0x100414A0
     wait_ = waitBeforeExplode_;
     if (0.0f < wait_) {
@@ -167,7 +167,7 @@ void Effect_Explosion::effectsMake() {
     if (onWater_ && weaponType_ != 0x52 && weaponType_ != 0x55 && sfxCopy_) {
         const core::Vec3 p{waterSurface_.x + kUp.x * 0.025f, waterSurface_.y + kUp.y * 0.025f,
                            waterSurface_.z + kUp.z * 0.025f};
-        sfxCopy_->zd_PosSet(&p);  // vt+0x1C
+        sfxCopy_->posSet(&p);  // vt+0x1C
     }
 }
 
@@ -177,55 +177,55 @@ void Effect_Explosion::waterTest() {
     onWater_ = false;      // +0x254
     waterSurface_ = {};    // +0x258
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* projectile = ai.SCR_ObjRefResolve(projectile_);  // +0x6C
+    OBJ* projectile = ai.SCR_ObjRefResolve(projectile_);  // +0x6C
     if (weaponType_ == 0x52 || weaponType_ == 0x55) return;
     physics::Interface& phys = *g_physics_Interface;
     struct Query {
         physics::zd_Ray* ray;
         physics::zd_QueryParams* params;
-        physics::zd_Result* result = nullptr;
+        physics::Result* result = nullptr;
     };
 
     Query q[2];
     for (Query& x : q) {
-        x.params = phys.zd_QueryParamsNew();
-        x.ray = phys.zd_RayNew();
+        x.params = phys.queryParamsNew();
+        x.ray = phys.rayNew();
     }
 
-    const core::Vec3 p = object->zd_PosGet();
+    const core::Vec3 p = object->posGet();
 
     // From 15 m above down 30 m, the water mask 0x40000
     {
         const core::Vec3 from{kUp.x * 15.0f + p.x, p.y + kUp.y * 15.0f, p.z + kUp.z * 15.0f};
         const core::Vec3 delta{kUp.x * -30.0f, kUp.y * -30.0f, kUp.z * -30.0f};
-        q[0].ray->zd_Set(&from, &delta);
-        if (projectile) q[0].params->zd_IgnoreObject(projectile);
-        q[0].params->zd_QueryMaskSet(0x40000, 0);
-        q[0].ray->zd_Commit();
-        q[0].params->zd_Commit();
-        q[0].result = phys.zd_CastRayWorld(2, phys.zd_WorldGet(0), q[0].ray, 1, q[0].params);
+        q[0].ray->set(&from, &delta);
+        if (projectile) q[0].params->ignoreObject(projectile);
+        q[0].params->queryMaskSet(0x40000, 0);
+        q[0].ray->commit();
+        q[0].params->commit();
+        q[0].result = phys.castRayWorld(2, phys.worldGet(0), q[0].ray, 1, q[0].params);
     }
 
     // From 0.25 m above down 0.5 m, mask 1
     {
         const core::Vec3 from{kUp.x * 0.25f + p.x, p.y + kUp.y * 0.25f, p.z + kUp.z * 0.25f};
         const core::Vec3 delta{kUp.x * -0.5f, kUp.y * -0.5f, kUp.z * -0.5f};
-        q[1].ray->zd_Set(&from, &delta);
-        if (projectile) q[1].params->zd_IgnoreObject(projectile);
-        q[1].params->zd_QueryMaskSet(1, 0);
-        q[1].ray->zd_Commit();
-        q[1].params->zd_Commit();
-        q[1].result = phys.zd_CastRayWorld(2, phys.zd_WorldGet(0), q[1].ray, 1, q[1].params);
+        q[1].ray->set(&from, &delta);
+        if (projectile) q[1].params->ignoreObject(projectile);
+        q[1].params->queryMaskSet(1, 0);
+        q[1].ray->commit();
+        q[1].params->commit();
+        q[1].result = phys.castRayWorld(2, phys.worldGet(0), q[1].ray, 1, q[1].params);
     }
 
-    phys.zd_QueriesRun(2);
-    if (q[0].result && q[0].result->zd_CountGet() != 0) {
-        const physics::zd_CastHit* water = q[0].result->zd_HitGet(0);
-        const u32 m = water->zd_MaterialGet();  // vt+0xC
+    phys.queriesRun(2);
+    if (q[0].result && q[0].result->countGet() != 0) {
+        const physics::zd_CastHit* water = q[0].result->hitGet(0);
+        const u32 m = water->materialGet();  // vt+0xC
         if (m == 0x14 || m == 0x12 || m == 0x13) {
             bool under = false;
-            if (q[1].result && q[1].result->zd_CountGet() != 0)
-                under = q[1].result->zd_HitGet(0)->position.z > water->position.z;
+            if (q[1].result && q[1].result->countGet() != 0)
+                under = q[1].result->hitGet(0)->position.z > water->position.z;
             if (!under) {
                 onWater_ = true;
                 waterSurface_ = water->position;
@@ -238,9 +238,9 @@ void Effect_Explosion::waterTest() {
 
     // 0x1003EC90(3): released, last to first
     for (int i = 1; i >= 0; i--) {
-        if (q[i].result) phys.zd_ResultRelease(q[i].result);
-        phys.zd_QueryParamsRelease(q[i].params);
-        phys.zd_RayRelease(q[i].ray);
+        if (q[i].result) phys.resultRelease(q[i].result);
+        phys.queryParamsRelease(q[i].params);
+        phys.rayRelease(q[i].ray);
     }
 }
 
@@ -253,15 +253,15 @@ void Effect_Explosion::state8Enter() {
     shakePending_ = true;
 
     // The base effect's projector: along −(its Z + the offset's direction), or −Z
-    auto projectorDir = [&](zd_OBJ* copy) {
+    auto projectorDir = [&](OBJ* copy) {
         core::Vec3 d;
         if (nonZero(offset_)) {
             offset_ = unit(offset_);  // (kept: +0xD4)
-            const core::Vec3 z = copy->zd_BankingGet();
+            const core::Vec3 z = copy->bankingGet();
             d = {offset_.x + z.x, z.y + offset_.y, z.z + offset_.z};
             if (nonZero(d)) d = unit(d);
         } else {
-            d = copy->zd_BankingGet();
+            d = copy->bankingGet();
         }
 
         return core::Vec3{d.x * -1.0f, d.y * -1.0f, d.z * -1.0f};
@@ -277,8 +277,8 @@ void Effect_Explosion::state8Enter() {
     deployTime_ = 0.0f;                              // +0x250
     waiting_ = false;                                // +0x218
     PlayableActor* player = player0();
-    const core::Vec3 zp = object->zd_PosGet();
-    const core::Vec3 pp = player && player->object ? player->object->zd_PosGet() : core::Vec3{};
+    const core::Vec3 zp = object->posGet();
+    const core::Vec3 pp = player && player->object ? player->object->posGet() : core::Vec3{};
     const core::Vec3 d{zp.x - pp.x, zp.y - pp.y, zp.z - pp.z};
 
     if (zoneType_ == 2) {
@@ -289,9 +289,9 @@ void Effect_Explosion::state8Enter() {
         persistant_.current = 0.0f;
         eachPaf_.start = true;
         for (const Persistant& e : persistants_) {
-            zd_OBJ* tpl = e.sfx ? g_ai_EngineInterface->zd_ObjectGet(e.sfx) : nullptr;
+            OBJ* tpl = e.sfx ? g_ai_EngineInterface->objectGet(e.sfx) : nullptr;
             if (!tpl) continue;
-            zd_OBJ* copy;
+            OBJ* copy;
             if (!e.oriented) {
                 const core::Vec3 p{e.offset.x + zp.x, zp.y + e.offset.y, zp.z + e.offset.z};
                 copy = ai.OBJ_DuplicatePosSet(tpl, &p);
@@ -299,17 +299,17 @@ void Effect_Explosion::state8Enter() {
                 copy = ai.OBJ_DuplicatePosSet(tpl, &zp);
 
                 // Its Z the zone's banking, Y its sight (vt+0x38: 0xB63390, as OBJ_BankingSet)
-                const core::Vec3 banking = object->zd_BankingGet(), sight = object->zd_SightGet();
+                const core::Vec3 banking = object->bankingGet(), sight = object->sightGet();
                 ai.OBJ_BankingSet(copy, &banking, &sight);
 
                 // Then moved along its Z by the offset's z
                 const f32 k = e.offset.z;
-                const core::Vec3 z = copy->zd_BankingGet();
+                const core::Vec3 z = copy->bankingGet();
                 const f32 zx = k * z.x, zz = z.z * k, zy = z.y * k;
-                const core::Vec3 cp = copy->zd_PosGet();
+                const core::Vec3 cp = copy->posGet();
                 const core::Vec3 np{zx + cp.x, cp.y + zy, cp.z + zz};
 
-                copy->zd_PosSet(&np);
+                copy->posSet(&np);
             }
 
             ai.OBJ_ControlApplySet(copy, 1);
@@ -329,7 +329,7 @@ void Effect_Explosion::state8Enter() {
         if (!onWater_) {
             groundSnap();  // 0x10040E50
         } else if (sfxCopy_) {
-            const core::Vec3 sight = sfxCopy_->zd_SightGet();
+            const core::Vec3 sight = sfxCopy_->sightGet();
             ai.OBJ_BankingSet(sfxCopy_, &kUp, &sight);  // vt+0x38(up, its sight)
         }
     }
@@ -359,22 +359,22 @@ void Effect_Explosion::physicsImpulse() {
     // 0x100407A0. One impulse per returned shape (no body deduplication or LOS ray).
 #pragma clang fp contract(off)
     physics::Interface& phys = *g_physics_Interface;
-    auto* params = phys.zd_QueryParamsNew();
-    auto* sphere = phys.zd_SphereNew();
-    const core::Vec3 centre = object->zd_PosGet();
+    auto* params = phys.queryParamsNew();
+    auto* sphere = phys.sphereNew();
+    const core::Vec3 centre = object->posGet();
 
-    sphere->zd_Set(&centre, radiusImpulse_);
-    params->zd_QueryMaskSet(0x110800, 0);
-    sphere->zd_Commit();
-    params->zd_Commit();
-    auto* result = phys.zd_OverlapSphereWorld(0, phys.zd_WorldGet(0), sphere, 16, params);
-    phys.zd_QueriesRun(0);
-    for (i32 i = 0; result && i < result->zd_CountGet(); ++i) {
-        const auto* hit = result->zd_HitGet(i);
-        if (hit->zd_BodyStaticGet()) continue;
-        auto* body = hit->zd_BodyGet();
+    sphere->set(&centre, radiusImpulse_);
+    params->queryMaskSet(0x110800, 0);
+    sphere->commit();
+    params->commit();
+    auto* result = phys.overlapSphereWorld(0, phys.worldGet(0), sphere, 16, params);
+    phys.queriesRun(0);
+    for (i32 i = 0; result && i < result->countGet(); ++i) {
+        const auto* hit = result->hitGet(i);
+        if (hit->bodyStaticGet()) continue;
+        auto* body = hit->bodyGet();
         core::Vec3 p;
-        body->zd_WorldCenterOfMassGet(&p);
+        body->worldCenterOfMassGet(&p);
         const core::Vec3 d = p - centre;
         const f32 distance = std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
         const f32 inverse = 1.0f / distance;  // The DLL has no zero-distance guard.
@@ -388,12 +388,12 @@ void Effect_Explosion::physicsImpulse() {
         const core::Vec3 impulse{scale * inverse * d.x * forceImpulsionMaximum_, scale * y,
                                  scale * inverse * d.z * forceImpulsionMaximum_};
 
-        body->zd_ImpulseApply(&impulse, true, true);
+        body->impulseApply(&impulse, true, true);
     }
 
-    if (result) phys.zd_ResultRelease(result);
-    phys.zd_QueryParamsRelease(params);
-    phys.zd_SphereRelease(sphere);
+    if (result) phys.resultRelease(result);
+    phys.queryParamsRelease(params);
+    phys.sphereRelease(sphere);
 }
 
 void Effect_Explosion::state8Update(f32 dt) {
@@ -417,7 +417,7 @@ void Effect_Explosion::state8Update(f32 dt) {
                 // 0x1003EE70: enable layer 1 on material 0 once halfway through the flare's life.
                 matAnim_ = true;
                 const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-                if (zd_MDF* visual = ai.OBJ_MDFGet(object, 3, 0))
+                if (MDF* visual = ai.OBJ_MDFGet(object, 3, 0))
                     if (i64 instance = ai.MATANIM_CreateInstanceAnim(visual, 0))
                         ai.MATANIM_SetInt(instance, 1, 0x10000001, 1);
             }
@@ -438,10 +438,10 @@ void Effect_Explosion::state9Enter() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (weaponType_ != 0x55) destroy();
     soundListStop(loop_);  // 0x1003A440 on +0x200
-    for (zd_OBJ* copy : copies_) {
+    for (OBJ* copy : copies_) {
         // Its first particle system's sub-systems stopped (MDF 10: 0x32 the count, 0x33 each,
         // 0x3D)
-        if (zd_MDF* par = ai.OBJ_MDFGet(copy, 10, 0)) {
+        if (MDF* par = ai.OBJ_MDFGet(copy, 10, 0)) {
             const i64 n = ai.MDF_Geti(par, 0x32, 0);
             for (i64 i = 0; i < n; i++) ai.MDF_Seti(par, 0x3D, ai.MDF_Geti(par, 0x33, i), 0);
         }
@@ -466,51 +466,51 @@ void Effect_Explosion::groundSnap() {
     struct Query {
         physics::zd_Ray* ray;
         physics::zd_QueryParams* params;
-        physics::zd_Result* result = nullptr;
+        physics::Result* result = nullptr;
     };
 
     std::vector<Query> q(copies_.size() + 1);
     for (Query& x : q) {
-        x.params = phys.zd_QueryParamsNew();
-        x.ray = phys.zd_RayNew();
+        x.params = phys.queryParamsNew();
+        x.ray = phys.rayNew();
     }
 
-    auto cast = [&](Query& x, zd_OBJ* o) {
-        const core::Vec3 p = o->zd_PosGet();
+    auto cast = [&](Query& x, OBJ* o) {
+        const core::Vec3 p = o->posGet();
         const core::Vec3 from{p.x + kUp.x * 0.1f, p.y + kUp.y * 0.1f, p.z + kUp.z * 0.1f};
         const core::Vec3 delta{kUp.x * -5.0f, kUp.y * -5.0f, kUp.z * -5.0f};
 
-        x.ray->zd_Set(&from, &delta);
-        x.params->zd_QueryMaskSet(0x52801u & 0xFFFF9FFFu, 0);  // the default without 0x6000
-        x.ray->zd_Commit();
-        x.params->zd_Commit();
-        x.result = phys.zd_CastRayWorld(2, phys.zd_WorldGet(0), x.ray, 1, x.params);
+        x.ray->set(&from, &delta);
+        x.params->queryMaskSet(0x52801u & 0xFFFF9FFFu, 0);  // the default without 0x6000
+        x.ray->commit();
+        x.params->commit();
+        x.result = phys.castRayWorld(2, phys.worldGet(0), x.ray, 1, x.params);
     };
 
     if (sfxCopy_) cast(q[0], sfxCopy_);
     for (size_t i = 0; i < copies_.size(); i++) cast(q[i + 1], copies_[i]);
-    phys.zd_QueriesRun(2);
+    phys.queriesRun(2);
     for (size_t i = 0; i < q.size(); i++) {
-        if (!q[i].result || q[i].result->zd_CountGet() == 0) continue;
-        const physics::zd_CastHit* h = q[i].result->zd_HitGet(0);
-        if (!h->zd_BodyStaticGet()) continue;
-        zd_OBJ* o = i == 0 ? sfxCopy_ : copies_[i - 1];
+        if (!q[i].result || q[i].result->countGet() == 0) continue;
+        const physics::zd_CastHit* h = q[i].result->hitGet(0);
+        if (!h->bodyStaticGet()) continue;
+        OBJ* o = i == 0 ? sfxCopy_ : copies_[i - 1];
         if (!o) continue;
-        const core::Vec3 sight = o->zd_SightGet();
+        const core::Vec3 sight = o->sightGet();
         if (i == 0 && onWater_) {
             ai.OBJ_BankingSet(o, &kUp, &sight);
             continue;
         }
 
-        o->zd_PosSet(&h->position);              // vt+0x1C
+        o->posSet(&h->position);              // vt+0x1C
         ai.OBJ_BankingSet(o, &h->normal, &sight);  // vt+0x38(the hit's normal, its sight)
     }
 
     // 0x1003EC90(3)
     for (size_t i = q.size(); i-- > 0;) {
-        if (q[i].result) phys.zd_ResultRelease(q[i].result);
-        phys.zd_QueryParamsRelease(q[i].params);
-        phys.zd_RayRelease(q[i].ray);
+        if (q[i].result) phys.resultRelease(q[i].result);
+        phys.queryParamsRelease(q[i].params);
+        phys.rayRelease(q[i].ray);
     }
 }
 
@@ -523,7 +523,7 @@ void Effect_Explosion::pafPass() {
 
     ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
     ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
-    zd_OBJ* objs[16] = {};
+    OBJ* objs[16] = {};
     const i64 n = zone_ ? ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, objs, 16) : 0;
     const GMatManager* gm = GMatManager::instance();
 
@@ -533,8 +533,8 @@ void Effect_Explosion::pafPass() {
         if (!objs[i]) continue;
 
         // In sight: from 0.5 m above the zone to its centre (its position + 0.1 up without one)
-        const core::Vec3 p = objs[i]->zd_PosGet();
-        core::Vec3 from = object->zd_PosGet();
+        const core::Vec3 p = objs[i]->posGet();
+        core::Vec3 from = object->posGet();
         core::Vec3 c{};
 
         ai.OBJ_BVCenterGet(objs[i], &c);
@@ -544,41 +544,41 @@ void Effect_Explosion::pafPass() {
         else
             to = {c.x + p.x, c.y + p.y, c.z + p.z};
         from.z = from.z + 0.5f;
-        physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
-        physics::zd_Ray* r = phys.zd_RayNew();
+        physics::zd_QueryParams* q = phys.queryParamsNew();
+        physics::zd_Ray* r = phys.rayNew();
         const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
 
-        r->zd_Set(&from, &delta);
-        q->zd_QueryMaskSet(0x801, 0);
-        q->zd_IgnoreObject(objs[i]);
-        r->zd_Commit();
-        q->zd_Commit();
-        physics::zd_Result* res = phys.zd_CastRayWorld(0, phys.zd_WorldGet(0), r, 4, q);
-        phys.zd_QueriesRun(0);
-        for (i32 k = 0; objs[i] && res && k < res->zd_CountGet(); k++) {
-            const physics::zd_CastHit* h = res->zd_HitGet(k);
-            if (h->zd_BodyStaticGet() || h->zd_BodyKeyframedGet()) {
-                const f32 coef = gm ? gm->penetratingCoef(h->zd_GameMaterialGet()) : 100.0f;  // 0x102A9020
+        r->set(&from, &delta);
+        q->queryMaskSet(0x801, 0);
+        q->ignoreObject(objs[i]);
+        r->commit();
+        q->commit();
+        physics::Result* res = phys.castRayWorld(0, phys.worldGet(0), r, 4, q);
+        phys.queriesRun(0);
+        for (i32 k = 0; objs[i] && res && k < res->countGet(); k++) {
+            const physics::zd_CastHit* h = res->hitGet(k);
+            if (h->bodyStaticGet() || h->bodyKeyframedGet()) {
+                const f32 coef = gm ? gm->penetratingCoef(h->gameMaterialGet()) : 100.0f;  // 0x102A9020
                 if (0.0f < coef) objs[i] = nullptr;
             }
         }
 
-        if (res) phys.zd_ResultRelease(res);
-        phys.zd_QueryParamsRelease(q);
-        phys.zd_RayRelease(r);
+        if (res) phys.resultRelease(res);
+        phys.queryParamsRelease(q);
+        phys.rayRelease(r);
     }
 
-    const core::Vec3 dir = object->zd_BankingGet();  // vt+0x34: the paf's direction
+    const core::Vec3 dir = object->bankingGet();  // vt+0x34: the paf's direction
     for (i64 i = 0; i < n; i++) {
-        zd_OBJ* o = objs[i];
+        OBJ* o = objs[i];
         if (!o) continue;
-        zd_MDF* target = ai.OBJ_MdfByRankGet(o, 0);
+        MDF* target = ai.OBJ_MdfByRankGet(o, 0);
 
         // A player's puppet (0x10140E70: its actor's type 0x15)
         const Puppet* pup = instanceOf<Puppet>(o);
         const bool isPlayer = pup && pup->entity() && pup->entity()->type() == 0x15;
-        const core::Vec3 p = o->zd_PosGet();
-        const core::Vec3 zp = object->zd_PosGet();
+        const core::Vec3 p = o->posGet();
+        const core::Vec3 zp = object->posGet();
         const f32 hd = std::sqrt((zp.y - p.y) * (zp.y - p.y) + (zp.x - p.x) * (zp.x - p.x));
         f32 dmg = curveWithin(isPlayer ? damageByDistancePC_ : damageByDistance_, hd);
 
@@ -608,7 +608,7 @@ void Effect_Explosion::pafPass() {
             zd_Player* slot = pm->slot(i);
             if (!slot || slot->state != 0 || !slot->actor) continue;
             PlayableActor* actor = slot->actor;
-            const core::Vec3 d = actor->object->zd_PosGet() - object->zd_PosGet();
+            const core::Vec3 d = actor->object->posGet() - object->posGet();
             const f32 dist2 = d.y * d.y + d.x * d.x + d.z * d.z;
             const ShakeCam* pick = nullptr;
 
@@ -621,14 +621,14 @@ void Effect_Explosion::pafPass() {
     shakePending_ = false;
 }
 
-void Effect_Explosion::zd_StateGet(zd_ExplosionState* out) const {
+void Effect_Explosion::stateGet(zd_ExplosionState* out) const {
     out->state = machine_.leaf();
     out->weaponType = weaponType_;
     out->wait = wait_;
     out->waitElapsed = waitElapsed_;
-    zd_OBJ* falling = falling_ ? g_AIFunctionTable->SCR_ObjRefResolve(falling_) : nullptr;
+    OBJ* falling = falling_ ? g_AIFunctionTable->SCR_ObjRefResolve(falling_) : nullptr;
     out->falling = falling != nullptr;
-    out->fallingPosition = falling ? falling->zd_PosGet() : core::Vec3{};
+    out->fallingPosition = falling ? falling->posGet() : core::Vec3{};
     out->zoneSize = zoneCurrent_;
     out->life = persistant_.current;
     out->copies = i32(copies_.size());

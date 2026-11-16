@@ -26,8 +26,8 @@ Universe::Universe(const big::Library& library, const wor::Objects& world) {
 void Universe::init() {
     // 0x61E650: vt+0xC0 (0x705400's world check, not mirrored), vt+0x1C (the instance's vt+0x10, the
     // first-apply call armed), vt+0xCC ([I] the instance's vt+0x14)
-    modifier_->zd_Reinit();
-    modifier_->zd_ReinitInit();
+    modifier_->reinit();
+    modifier_->reinitInit();
 }
 
 }  // namespace ai

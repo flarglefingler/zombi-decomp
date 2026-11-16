@@ -104,7 +104,7 @@ protected:
     f32 turnLeft_ = 0;               // +0x2DC
     f32 turnBlend_ = 1;              // +0x2E0
     f32 turnScale_ = 0;              // +0x2E4
-    zd_OBJ* linkObject_ = nullptr;   // +0x2A8: the claimed link's object
+    OBJ* linkObject_ = nullptr;   // +0x2A8: the claimed link's object
     Crossable_Gen* link_ = nullptr;  // +0x2AC
     Door* door_ = nullptr;           // +0x2B0: its object's door
     i32 crossing_ = 0;               // +0x2E8
@@ -112,10 +112,10 @@ protected:
     i32 linkType_ = -1;              // +0x2F0
     i32 action_ = -1;                // +0x2F4
     i32 linkStep_ = 0;               // +0x2F8: the link's step (the actor's vt+0xF8's sub)
-    std::vector<zd_OBJ*> netNodes_;  // +0x2C0: the NET crossing's node objects
+    std::vector<OBJ*> netNodes_;  // +0x2C0: the NET crossing's node objects
     core::Vec3 netDirection_;        // planar link direction before the host path advances past the link
-    zd_OBJ* netCurrent_ = nullptr;   // +0x298
-    zd_OBJ* netNext_ = nullptr;      // +0x2A0
+    OBJ* netCurrent_ = nullptr;   // +0x298
+    OBJ* netNext_ = nullptr;      // +0x2A0
 };
 
 }  // namespace rabbids

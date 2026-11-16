@@ -30,13 +30,13 @@ void post(MatAnimInstance* inst, F&& command) {
 
 }  // namespace
 
-i64 MATANIM_CreateInstanceAnim(zd_MDF* m, i64 sub) {
+i64 MATANIM_CreateInstanceAnim(MDF* m, i64 sub) {
     VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual);
     if (!v) return 0;
     return reinterpret_cast<i64>(v->matAnimCreate(u32(sub)));
 }
 
-i64 MATANIM_CreateInstanceAnimSpec(zd_MDF* m, i64 sub, const zd_MaterialRef* material) {
+i64 MATANIM_CreateInstanceAnimSpec(MDF* m, i64 sub, const MaterialRef* material) {
     VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual);
     if (!v || !material || !material->key) return 0;
     return reinterpret_cast<i64>(v->matAnimCreateSpec(u32(sub), material->key));
@@ -87,13 +87,13 @@ void MATANIM_SetInt(i64 inst, i32 level, i64 param, i32 value) {
     }
 }
 
-i64 MATANIM_CustomBitsGet(zd_MDF* m, i64 sub, i64 level) {
+i64 MATANIM_CustomBitsGet(MDF* m, i64 sub, i64 level) {
     const VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual);
     if (!v) return 0;
     return v->matAnimCustomBits(u32(sub), level);
 }
 
-i64 MATANIM_CustomBitsGetInst(zd_MDF* m, i64 inst, i64 level) {
+i64 MATANIM_CustomBitsGetInst(MDF* m, i64 inst, i64 level) {
     // (the native asks the modifier for its render instance, vt+0x58, and doesn't use it)
     if (!m || !inst) return 0;
     return instanceOf(inst)->customBitsGet(level);
@@ -112,7 +112,7 @@ i64 MATANIM_TestType(i64 inst, i64 level, const char* typeName) {
     return instanceOf(inst)->layer(u16(level)).source().isClass(name.substr(prefix.size()).data()) ? 1 : 0;
 }
 
-void MATANIM_AddProjDesc(i64 inst, i64 level, const zd_TextureProjectorDesc* desc, i64 rank, u64 attach) {
+void MATANIM_AddProjDesc(i64 inst, i64 level, const TextureProjectorDesc* desc, i64 rank, u64 attach) {
     // 0x7D4910: nothing without an instance; command 12 {instance, level, the description's copy, rank,
     // attach} (0x4EAF80)
     if (!inst || !desc) return;

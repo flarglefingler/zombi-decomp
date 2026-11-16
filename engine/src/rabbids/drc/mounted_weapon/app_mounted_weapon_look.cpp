@@ -68,7 +68,7 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
     const bool available = controller_->zd_LookStick(&stick);
     f32 tolerance = padTolerance_;
 
-    if (tolerance < 0 && g_io_Interface) tolerance = g_io_Interface->zd_PadDeadZone();
+    if (tolerance < 0 && g_io_Interface) tolerance = g_io_Interface->padDeadZone();
     const bool noStick = !available || core::dot(stick, stick) <= tolerance;
     f32 yaw = 0, pitch = 0;
     if (!noStick) {

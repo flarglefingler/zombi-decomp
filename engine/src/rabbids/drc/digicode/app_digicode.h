@@ -16,8 +16,8 @@ public:
     static constexpr const char* kClassName = "rabbids::APPDigicode";
     explicit APPDigicode(const reflx::View& values);
     ~APPDigicode() override;
-    void zd_Reset() override;             // 0x1022EF90
-    void zd_Update(f32 dt) override;      // 0x1022E2D0
+    void reset() override;             // 0x1022EF90
+    void update(f32 dt) override;      // 0x1022E2D0
     void iconsUpdate() override;          // 0x1022DFA0
     std::string name() const override { return {}; }
     void activeSet(bool on) override;    // 0x1022D860

@@ -25,12 +25,12 @@ namespace rabbids {
 
 namespace {
 // 0x100D8E20: the object's first AI instance (OBJ_MDFGet, class 0x45) of class rabbids::Ladder
-Ladder* ladderOf(zd_OBJ* o) {
+Ladder* ladderOf(OBJ* o) {
     if (!o) return nullptr;
     for (i64 i = 0;; i++) {
-        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, i);
+        MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, i);
         if (!m) return nullptr;
-        if (auto* l = dynamic_cast<Ladder*>(g_ai_EngineInterface->zd_ModelGet(m))) return l;
+        if (auto* l = dynamic_cast<Ladder*>(g_ai_EngineInterface->modelGet(m))) return l;
     }
 }
 }  // namespace

@@ -20,7 +20,7 @@ bool QueryFilters::objectPasses(const obj::GameObject& object) const {
     // 0x63CDB0, each object filter in turn (the first that fails ends it). `has(c)` is 0x633D90's
     // lookup of a modifier of class c (c & 0xFFFF) in the object. An object is a 32-bit address in
     // the exe: a filter's object values are its handle's low word here.
-    const u32 self = u32(reinterpret_cast<uintptr_t>(static_cast<const zd_OBJ*>(&object)));
+    const u32 self = u32(reinterpret_cast<uintptr_t>(static_cast<const OBJ*>(&object)));
     auto has = [&](u32 c) { return object.modifierCount(c & 0xFFFF) != 0; };
 
     for (const Filter& f : lists_[0]) {

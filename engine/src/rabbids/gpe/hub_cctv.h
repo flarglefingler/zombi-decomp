@@ -21,19 +21,19 @@ public:
     explicit HUB_CCTV(const reflx::View& values);
 
     // vt+0x10 (0x102516B0): the object's apply rank 0x11
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x10251600): scanned (+0x41) as the current world's record of the object has it
     // (0x101BE770)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x102515E0): listed with the resources manager (0x102C4B70)
-    void zd_Start() override;
+    void start() override;
 
     // vt+0x1C (0x10251620): not scanned yet, or m_alreadyScanned: its object's ScannerPickable analysed
     // (0x1001B0F0, 0x101E0570) or m_alreadyScanned makes it scanned, the manager's area scanned
     // (0x102C5DB0), the world's record written (0x101C0220), m_alreadyScanned cleared
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     i32 mapId() const { return mapId_; }  // +0x30 m_mapId (an EnumRef's m_value)
     i32 area() const { return area_; }    // +0x38 m_area

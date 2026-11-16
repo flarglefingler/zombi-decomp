@@ -25,7 +25,7 @@ void event(const char* name, std::initializer_list<std::string> args) {
     if (!fire) return;
     std::vector<const char*> argv;
     for (const std::string& a : args) argv.push_back(a.c_str());
-    fire->zd_EventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
+    fire->eventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
 }
 
 std::string number(i32 v) { return zd_FormatW(8, 7, "%d", v); }
@@ -146,7 +146,7 @@ void APPQuestItems::infoSend(i32 type) const {
            StringStruct::textOf(inv->object, 1, description, 0)});
 }
 
-void APPQuestItems::zd_Update(f32 dt) {
+void APPQuestItems::update(f32 dt) {
     // 0x10211C50
     iconsUpdate();  // vt+0x64 (the base's, 0x101CF600)
     if (!ready_) {

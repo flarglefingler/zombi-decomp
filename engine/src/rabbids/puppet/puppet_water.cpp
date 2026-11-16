@@ -45,31 +45,31 @@ void Puppet::waterRay() {
     // A 2 m ray straight down from 2 m above the puppet's object (its position, vt+0x18) for the
     // water (query mask 0x40000: only the floating zones' boxes answer it, group 15), one hit
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* params = phys.zd_QueryParamsNew();  // vt+0xF4
-    physics::zd_Ray* ray = phys.zd_RayNew();                     // vt+0xBC
+    physics::zd_QueryParams* params = phys.queryParamsNew();  // vt+0xF4
+    physics::zd_Ray* ray = phys.rayNew();                     // vt+0xBC
     const core::Vec3 delta{0.0f, 0.0f, -2.0f};
-    const core::Vec3 pos = object->zd_PosGet();
+    const core::Vec3 pos = object->posGet();
     const core::Vec3 start{pos.x - delta.x, pos.y - delta.y, pos.z - delta.z};
 
-    ray->zd_Set(&start, &delta);                // vt+8
-    params->zd_QueryMaskSet(0x40000, 0);        // +0x10 / +0x14
-    physics::zd_World* world = phys.zd_WorldGet(0);  // vt+0x1C
-    ray->zd_Commit();                           // vt+0x10
-    params->zd_Commit();                        // vt+8
-    physics::zd_Result* result = phys.zd_CastRayWorld(0, world, ray, 1, params);  // vt+0x84
-    phys.zd_QueriesRun(0);                      // vt+0xFC
-    if (result && result->zd_CountGet() != 0) {
-        const physics::zd_CastHit* hit = result->zd_HitGet(0);
+    ray->set(&start, &delta);                // vt+8
+    params->queryMaskSet(0x40000, 0);        // +0x10 / +0x14
+    physics::zd_World* world = phys.worldGet(0);  // vt+0x1C
+    ray->commit();                           // vt+0x10
+    params->commit();                        // vt+8
+    physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);  // vt+0x84
+    phys.queriesRun(0);                      // vt+0xFC
+    if (result && result->countGet() != 0) {
+        const physics::zd_CastHit* hit = result->hitGet(0);
         waterDepth_ = 2.0f - hit->distance;                    // +0x294
         waterLevel_ = (start.z - hit->distance) + 0.02f;       // +0x298: the surface, 2 cm up
-        waterMaterial_ = i32(hit->zd_MaterialGet());           // +0x29C (vt+0xC: 18 water, 20 mud)
+        waterMaterial_ = i32(hit->materialGet());           // +0x29C (vt+0xC: 18 water, 20 mud)
         inWater_ = true;
     }
 
     waterUpdate();
-    if (result) phys.zd_ResultRelease(result);  // vt+0xB8
-    phys.zd_QueryParamsRelease(params);         // vt+0xF8
-    phys.zd_RayRelease(ray);                    // vt+0xC0
+    if (result) phys.resultRelease(result);  // vt+0xB8
+    phys.queryParamsRelease(params);         // vt+0xF8
+    phys.rayRelease(ray);                    // vt+0xC0
 }
 
 void Puppet::waterUpdate() {
@@ -87,20 +87,20 @@ void Puppet::waterUpdate() {
     }
 
     // The actor (+0xBC vt+0xAC): a player (vt+0x12C), dead (its +0x1B4 not above 0)
-    Entity* actorEntity = actor_ ? actor_->zd_ActorGet() : nullptr;
-    const bool isPlayer = actorEntity && actorEntity->zd_PlayableGet();
+    Entity* actorEntity = actor_ ? actor_->actorGet() : nullptr;
+    const bool isPlayer = actorEntity && actorEntity->playableGet();
     const auto* asActor = dynamic_cast<const Actor*>(actorEntity);
     const bool dead = asActor && !(0.0f < asActor->health());
 
     // Its ripple: the living one (+0x2A0), or the dead body's (+0x2A4), the living one destroyed
     // first
-    zd_OBJRef** slot = &ripple_;
+    OBJRef** slot = &ripple_;
     if (dead) {
         if (ripple_) effectDestroy(ripple_);
         slot = &deadRipple_;
     }
 
-    const core::Vec3 pos = object->zd_PosGet();
+    const core::Vec3 pos = object->posGet();
     if (!*slot) {
         // None yet: made (0x102728D0 at the object's matrix, vt+0x3C, kept, not destroyable by
         // itself): the dead one's blood (SFX type 0x75), the living one's by the water's material:
@@ -114,7 +114,7 @@ void Puppet::waterUpdate() {
             type = 0x71;
         if (type != -1) {
             core::Mat4 m;
-            object->zd_MatrixGetM44(&m);
+            object->matrixGetM44(&m);
             *slot = effectSpawn(sfxTemplate(type), 0, &m, false);
         }
 
@@ -130,7 +130,7 @@ void Puppet::waterUpdate() {
                 splash = 0x72;
             if (splash != -1) {
                 core::Mat4 m;
-                object->zd_MatrixGetM44(&m);
+                object->matrixGetM44(&m);
                 m.m[12] = pos.x;
                 m.m[13] = pos.y;
                 m.m[14] = waterLevel_;
@@ -142,9 +142,9 @@ void Puppet::waterUpdate() {
     }
 
     // The ripple on the surface under the object, every frame (SCR_ObjRefResolve, vt+0x1C)
-    if (zd_OBJ* r = *slot ? g_AIFunctionTable->SCR_ObjRefResolve(*slot) : nullptr) {
+    if (OBJ* r = *slot ? g_AIFunctionTable->SCR_ObjRefResolve(*slot) : nullptr) {
         const core::Vec3 p{pos.x, pos.y, waterLevel_};
-        r->zd_PosSet(&p);
+        r->posSet(&p);
     }
 
     if (!dead && onGround()) {
@@ -165,7 +165,7 @@ void Puppet::waterUpdate() {
                             type = 0x74;
                         if (type != -1) {
                             core::Mat4 m;
-                            object->zd_MatrixGetM44(&m);
+                            object->matrixGetM44(&m);
                             m.m[12] = hand.x;
                             m.m[13] = hand.y;
                             m.m[14] = waterLevel_;

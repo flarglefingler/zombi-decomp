@@ -72,7 +72,7 @@ void ShapeSpriteGenModifier::init() {
     g->reset();  // the item's visual's vt+0xC (0xC152E0)
 }
 
-void ShapeSpriteGenModifier::zd_RenderUpdate(f32 dt) {
+void ShapeSpriteGenModifier::renderUpdate(f32 dt) {
     if (!registered_ || !generator_) return;
     obj::GameObject* o = owner();
     generator_->update(o->matrix, kViewportMask, zd_GeneratorViews(), dt, o->world().spritePacks());
@@ -89,12 +89,12 @@ void ShapeSpriteGenModifier::post(u32 parameter, u32 index, u32 bits) {
         parameter, index, bits);
 }
 
-void ShapeSpriteGenModifier::zd_Seti(u64 key, i64 value) {
+void ShapeSpriteGenModifier::seti(u64 key, i64 value) {
     // 0x835000
     if ((key & 0xFFFF) == 2) post(0x1A, u32(key >> 16), value != 0 ? 1u : 0u);  // 0xC16680
 }
 
-void ShapeSpriteGenModifier::zd_Setf(u64 key, f32 value) {
+void ShapeSpriteGenModifier::setf(u64 key, f32 value) {
     // 0x834F70
     const u32 param = u32(key & 0xFFFF);
     if (param == 1)
@@ -103,7 +103,7 @@ void ShapeSpriteGenModifier::zd_Setf(u64 key, f32 value) {
         post(5, u32(key >> 16), std::bit_cast<u32>(value));  // 0xC16730
 }
 
-i64 ShapeSpriteGenModifier::zd_Geti(u64 key) const {
+i64 ShapeSpriteGenModifier::geti(u64 key) const {
     // 0x834ED0 (the item made first, 0x770060)
     const ShapeSpriteGen* g = generatorMake();
     if (!g) return 0;
@@ -120,7 +120,7 @@ i64 ShapeSpriteGenModifier::zd_Geti(u64 key) const {
     }
 }
 
-f32 ShapeSpriteGenModifier::zd_Getf(u64 key) const {
+f32 ShapeSpriteGenModifier::getf(u64 key) const {
     // 0x834E60 (the item made first)
     const ShapeSpriteGen* g = generatorMake();
     if (!g) return 0.0f;

@@ -14,14 +14,14 @@ public:
 
     explicit AI_Paffable(const reflx::View& values) : AI_Paffable(values, kClassName) {}
     ~AI_Paffable() override;
-    void zd_Reset() override;
-    void zd_Init() override;
+    void reset() override;
+    void init() override;
     static void methodsRegister();
 
 protected:
     AI_Paffable(const reflx::View& values, const char* className);
     i32 rank() const override { return 30; }  // 0x100A09B0
-    void zd_Update1(f32 dt) override;
+    void update1(f32 dt) override;
     virtual void onHit(const zd_Paf&) {}  // vt+0xD8
 
 private:
@@ -30,7 +30,7 @@ private:
 
     ai::Trigger trigger_;
     std::vector<ai::Trigger> extraTriggers_;
-    zd_MDF* pafTarget_ = nullptr;
+    MDF* pafTarget_ = nullptr;
     bool playerOnly_ = false;
     bool impact_ = false;
     bool kinematic_ = false;

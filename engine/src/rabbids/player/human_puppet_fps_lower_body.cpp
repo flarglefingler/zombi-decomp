@@ -20,7 +20,7 @@ constexpr u32 kBodyPartLowerBody = 2;
 void HumanPuppetFPS::lowerBodyUpdate() {
     // 0x10074860, after FUN_10071D10
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* kit = actions_.kit();  // +0xE4
+    MDF* kit = actions_.kit();  // +0xE4
     bool show = false, hide = false;
 
     if (!kit || ai.ACT_CurNumSignalsGet(kit, kLowerBodySignals) <= 0) {

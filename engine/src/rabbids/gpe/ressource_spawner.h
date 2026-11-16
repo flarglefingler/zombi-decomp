@@ -24,11 +24,11 @@ public:
 
     // vt+0x10's part (0x10238FB0): the object's apply rank 0x10 (OBJ_ApplyRankSet), +0x54 cleared,
     // the spawned copy let go (+0x50), the count (+0x4C) 0, the types given emptied (+0x44)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x10238F10): registered with the resources manager (the AI manager's +0x9C,
     // 0x102C4C20)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x54 (0x10238CE0): `count` of `type` given: refused when full (vt+0x64); with the game
     // player's actor's inventory, the type's template pickup (0x1024A530) copied (OBJ_Duplicate,
@@ -66,7 +66,7 @@ protected:
     bool invisible_ = false;      // +0x39 m_Invisible
     std::vector<i32> types_;      // +0x3C (begin +0x40, count +0x44)
     i32 count_ = 0;               // +0x4C
-    zd_OBJ* spawned_ = nullptr;   // +0x50: the last copy
+    OBJ* spawned_ = nullptr;   // +0x50: the last copy
     i32 flag54_ = 0;              // +0x54
 };
 

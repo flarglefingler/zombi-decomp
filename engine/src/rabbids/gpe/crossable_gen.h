@@ -32,11 +32,11 @@ public:
 
     // vt+0x10 (0x1014C970): the link removed (vt+0x54), the object's run-time control bit 0x40000
     // cleared
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x18 (0x1014C8F0): the object's NET (+0x58), the apply events' callbacks, the link built
     // when it isn't yet
-    void zd_Start() override;
+    void start() override;
 
     // 0x1014BA00 / 0x1014B9F0 (ApplyOn_CB / ApplyOff_CB): the link built when its object applies
     // again and it isn't, removed when its object stops applying. A level switches links this way
@@ -72,10 +72,10 @@ public:
 
     // 0x1014C670: whether `o` is the object crossing it (+0x104; null: nobody is). The crosser is a
     // reference (a weak handle): an object destroyed while it crosses lets the link go
-    bool crosser(zd_OBJ* o) const { return crosserObject() == o; }
+    bool crosser(OBJ* o) const { return crosserObject() == o; }
 
     // 0x1014C780: the object crossing it, its flags' bit 8 with it
-    void crosserSet(zd_OBJ* o);
+    void crosserSet(OBJ* o);
 
     i32 type() const { return type_; }
     u64 clientId() const { return clientId_; }
@@ -84,7 +84,7 @@ public:
     core::Vec3 end(int i) const { return desc_.extremities[i & 1].position; }
 
     // 0x1014C3D0: the NET node objects between a start and destination on opposite ends.
-    std::vector<zd_OBJ*> nodePath(core::Vec3 start, core::Vec3 destination) const;
+    std::vector<OBJ*> nodePath(core::Vec3 start, core::Vec3 destination) const;
 
     // vt+0x60 (0x1014C6A0): the navigation's link enabled or not (Exec_NavLinkEnable); false without one
     bool linkEnableSet(bool on);
@@ -97,7 +97,7 @@ public:
     static Crossable_Gen* byClientId(u64 id);
 
 private:
-    zd_OBJ* crosserObject() const;  // the crosser's object, null once destroyed or when nobody crosses
+    OBJ* crosserObject() const;  // the crosser's object, null once destroyed or when nobody crosses
 
     // Reflected
     i32 type_ = 1;             // +0x30 m_NavLink_Type
@@ -113,13 +113,13 @@ private:
     // Run time
     bool built_ = false;       // +0x4F
     u64 clientId_ = 0;         // +0x50
-    zd_MDF* net_ = nullptr;    // +0x58: the object's NET (class 5)
+    MDF* net_ = nullptr;    // +0x58: the object's NET (class 5)
     std::vector<i32> netEndRanks_[2];  // +0xCC / +0xDC
     navigation::zd_LinkDescriptor desc_;  // +0x60
     core::Vec3 placedPosition_, placedSight_;  // +0xE8, +0xF4
     bool placed_ = false;      // +0x100
     u16 flags_ = 0;            // +0x102
-    zd_OBJRef* crosser_ = nullptr;  // +0x104: the crossing object's reference (weak handle)
+    OBJRef* crosser_ = nullptr;  // +0x104: the crossing object's reference (weak handle)
 };
 
 }  // namespace rabbids

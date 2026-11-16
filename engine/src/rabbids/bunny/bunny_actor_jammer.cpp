@@ -25,12 +25,12 @@ bool BunnyActor::jammerTeleportDue() const {
     return 0.0f < health() && jammerDamageBeforeTeleport_ <= jammerDamage_;
 }
 
-std::vector<zd_OBJ*> BunnyActor::jammerPointObjects() const {
+std::vector<OBJ*> BunnyActor::jammerPointObjects() const {
     // 0x100A5E40: a copy of the teleport points (+0xCB0). [I] Each the level's object of its key
     // (the tuning's references), left out when it doesn't resolve
-    std::vector<zd_OBJ*> out;
+    std::vector<OBJ*> out;
     for (u32 key : jammerPoints_)
-        if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(key)) out.push_back(o);
+        if (OBJ* o = g_ai_EngineInterface->levelObjectGet(key)) out.push_back(o);
 
     return out;
 }

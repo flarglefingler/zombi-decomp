@@ -20,8 +20,8 @@ public:
     static constexpr const char* kClassName = "rabbids::PlayerZombieSpawner";
     explicit PlayerZombieSpawner(const reflx::View& values);
     ~PlayerZombieSpawner() override;
-    void zd_Reset() override;
-    void zd_Update(f32 dt) override;
+    void reset() override;
+    void update(f32 dt) override;
 
     BunnyActor* zombie() const;
     static const std::vector<PlayerZombieSpawner*>& zd_All();  // tools only
@@ -33,7 +33,7 @@ private:
     std::vector<i32> familySet_;
     bool pending_ = true;
     BunnyActor* zombie_ = nullptr;
-    zd_OBJRef* zombieRef_ = nullptr;
+    OBJRef* zombieRef_ = nullptr;
 };
 
 }  // namespace rabbids

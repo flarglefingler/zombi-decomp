@@ -31,10 +31,10 @@ void Actor::groundMaterialUpdate(f32 dt) {
 
     // The ray's start is the puppet's object's position (vt+0x18), the puppet's object ignored
     // (0x10272B50); the record is the list's, else the default one (0x102A8EB0)
-    auto sample = [&](const core::Vec3& dir, zd_OBJ*& hitObject) -> const GMatManager::Damage* {
+    auto sample = [&](const core::Vec3& dir, OBJ*& hitObject) -> const GMatManager::Damage* {
         hitObject = nullptr;
         if (!gmat) return nullptr;
-        const i32 material = gmat->materialRay(puppet_->object->zd_PosGet(), dir, puppet_->object, &hitObject);
+        const i32 material = gmat->materialRay(puppet_->object->posGet(), dir, puppet_->object, &hitObject);
         return gmat->damageRecord(material);
     };
 
@@ -45,7 +45,7 @@ void Actor::groundMaterialUpdate(f32 dt) {
         gmatUpTimer_ = gmatUpTimer_ - dt;
     } else {
         // 0x10255CC0: the ray up
-        zd_OBJ* hitObject = nullptr;
+        OBJ* hitObject = nullptr;
         if (const GMatManager::Damage* d = sample(up, hitObject)) {
             gmatDamage_ = damageOf(*d);
             gmatUpTimer_ = d->timer;
@@ -60,7 +60,7 @@ void Actor::groundMaterialUpdate(f32 dt) {
         gmatDownTimer_ = gmatDownTimer_ - dt;
     } else {
         // The ray down: the surface under the actor, which the player's noise reads (+0x2B8)
-        zd_OBJ* hitObject = nullptr;
+        OBJ* hitObject = nullptr;
         if (const GMatManager::Damage* d = sample(down, hitObject)) {
             gmatDamage_ = damageOf(*d);
             gmatDownTimer_ = d->timer;
@@ -77,12 +77,12 @@ void Actor::groundMaterialUpdate(f32 dt) {
         // 0x10255D80: the material of the DYN's newest wall report (0x10272AD0: DYN_ReportGetI
         // fields 201 and 206, the object of the COB's modifier) in the list only (0x102A8F30)
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-        zd_OBJ* hitObject = nullptr;
+        OBJ* hitObject = nullptr;
         i32 material = 0;
 
         if (puppet_->dyn()) {
             material = i32(ai.DYN_ReportGetI(puppet_->dyn(), 0, kWallReports, kReportMaterial));
-            if (zd_MDF* cob = reinterpret_cast<zd_MDF*>(ai.DYN_ReportGetI(puppet_->dyn(), 0, kWallReports, kReportCob)))
+            if (MDF* cob = reinterpret_cast<MDF*>(ai.DYN_ReportGetI(puppet_->dyn(), 0, kWallReports, kReportCob)))
                 hitObject = ai.MDF_OwnerGet(cob);
         }
 
@@ -97,14 +97,14 @@ void Actor::groundMaterialUpdate(f32 dt) {
     }
 }
 
-void Actor::surfaceDamage(zd_OBJ* hitObject) {
+void Actor::surfaceDamage(OBJ* hitObject) {
     // 0x10254FF0: a paf of type 0x4000 with the sample's damage (+0x2AC), no direction or impulse,
     // from the entity of the object the sample hit (0x1001AF10, none for an object without one), at
     // the actor's position, weapon type -1 and an empty body-part record, to the rank-0 modifier of
     // the puppet's object (+0xBC): the actor's own Callback_Paf queues it (0x10254000)
     Entity* sender = hitObject ? instanceOf<Entity>(hitObject) : nullptr;
-    zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0);
-    zd_PafSend(target, kSurfaceDamageType, {0.0f, 0.0f, 0.0f}, gmatDamage_, 0.0f, sender, object->zd_PosGet(), -1, 0, 0,
+    MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0);
+    zd_PafSend(target, kSurfaceDamageType, {0.0f, 0.0f, 0.0f}, gmatDamage_, 0.0f, sender, object->posGet(), -1, 0, 0,
                zd_PafBodyPart{}, nullptr);
 }
 

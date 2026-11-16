@@ -12,10 +12,10 @@ namespace rabbids {
 
 namespace {
 // The reference's entity when it's alive (an entity with no actor counts; vt+0xAC, +0x1B4)
-Entity* living(zd_OBJRef* ref) {
+Entity* living(OBJRef* ref) {
     Entity* e = zd_EntityOfRef(ref);
     if (!e) return nullptr;
-    if (const auto* a = dynamic_cast<const Actor*>(e->zd_ActorGet()); a && a->health() <= 0.0f) return nullptr;
+    if (const auto* a = dynamic_cast<const Actor*>(e->actorGet()); a && a->health() <= 0.0f) return nullptr;
     return e;
 }
 }  // namespace

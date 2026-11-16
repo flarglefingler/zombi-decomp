@@ -29,16 +29,16 @@ public:
     ~LevelManager() override;
 
     // vt+0x0C (0x10286CA0): the AI manager's +0x3C
-    void zd_Init() override;
+    void init() override;
 
     // The AI manager's +0x3C (0x100DF660)
     static LevelManager* instance();
 
     // 0x10286AB0: a player spawn set, type 1 (the commander's, +0x9C) or else the player's (+0x94)
-    void spawnSet(i32 type, zd_OBJ* spawn);
+    void spawnSet(i32 type, OBJ* spawn);
 
     // +0x94 / +0x9C: the spawn's object, null for none
-    zd_OBJ* spawn(i32 type) const { return type == 1 ? spawnCommander_ : spawnPlayer_; }
+    OBJ* spawn(i32 type) const { return type == 1 ? spawnCommander_ : spawnPlayer_; }
 
     // 0x10286B50: the struct's lists kept (+0x34..), then each type's spawn picked from them
     // (0x102869D0, 0x102868F0: in single player one draw of the gamecode's generator for a list
@@ -47,8 +47,8 @@ public:
 
 private:
     LevelManager_Struct struct_;
-    zd_OBJ* spawnPlayer_ = nullptr;     // +0x94 (an object reference, +0x98 its id)
-    zd_OBJ* spawnCommander_ = nullptr;  // +0x9C (+0xA0)
+    OBJ* spawnPlayer_ = nullptr;     // +0x94 (an object reference, +0x98 its id)
+    OBJ* spawnCommander_ = nullptr;  // +0x9C (+0xA0)
 };
 
 }  // namespace rabbids

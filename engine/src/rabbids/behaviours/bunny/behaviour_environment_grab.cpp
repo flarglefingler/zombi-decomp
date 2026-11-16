@@ -39,7 +39,7 @@ f32 ladderFallScale(const Puppet& puppet, i32 generic, f32 baseZ) {
     const f32 distance = baseZ - puppet.position().z;
     const i32 action = puppet.genericLookup(generic);
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* kit = puppet.actions().kit();
+    MDF* kit = puppet.actions().kit();
     core::Vec3 end{};
 
     if (kit && action >= 0 && ai.ACT_ActionExists(kit, action)) ai.ACT_MBFinalPosGet(kit, action, 0, &end);
@@ -54,7 +54,7 @@ void zd_BehaviourEnvironmentGrab::targetSet(const Entity* target) {
 
 PlayableActor* zd_BehaviourEnvironmentGrab::player() const {
     Entity* entity = zd_EntityOfRef(target_);
-    return entity ? dynamic_cast<PlayableActor*>(entity->zd_PlayableGet()) : nullptr;
+    return entity ? dynamic_cast<PlayableActor*>(entity->playableGet()) : nullptr;
 }
 
 void zd_BehaviourEnvironmentGrab::pair(PlayableActor& player, i32 generic, i32 reference, i32 zombieAlign,
@@ -105,7 +105,7 @@ void zd_BehaviourCrouchGrab::enter(bool resumed) {
     if (resumed) target_ = nullptr;
     excludeGrabCollision(*owner_, true);
     Puppet* puppet = owner_->puppet();
-    zd_MDF* dyn = puppet ? puppet->dyn() : nullptr;
+    MDF* dyn = puppet ? puppet->dyn() : nullptr;
     if (!dyn) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     radius_ = ai.DYN_ZDMSizeGet(dyn, 0);
@@ -130,18 +130,18 @@ i32 zd_BehaviourCrouchGrab::update(f32, bool abort) {
             CrouchArea* area = target->crouchAreaIn();
             if (!area) return kFailed;
             i32 generic = 0x20001C;
-            opposite_ = core::dot(target->object->zd_SightGet(), owner_->object->zd_SightGet()) < 0.0f;
+            opposite_ = core::dot(target->object->sightGet(), owner_->object->sightGet()) < 0.0f;
             if (opposite_) {
                 generic = 0x20001E;
-                const core::Vec3 delta = owner_->object->zd_PosGet() - area->object->zd_PosGet();
+                const core::Vec3 delta = owner_->object->posGet() - area->object->posGet();
                 if (std::abs(delta.x) > 0.0001f || std::abs(delta.y) > 0.0001f || std::abs(delta.z) > 0.0001f) {
-                    const f32 side = core::dot(area->object->zd_XAxisGet(), core::normalize(delta));
+                    const f32 side = core::dot(area->object->xAxisGet(), core::normalize(delta));
                     if (side > 0.4f) generic = 0x20001D;
                     if (side < -0.4f) generic = 0x20001F;
                 }
             }
 
-            area->object->zd_MatrixGetM44(&frame_);
+            area->object->matrixGetM44(&frame_);
             pair(*target, generic, 0, 6, 6, false);
             target->rumbleGrabEnter();
             phase_ = 2;
@@ -184,9 +184,9 @@ i32 zd_BehaviourCrouchGrab::update(f32, bool abort) {
             return kRunning;
         case 5:
             if (zombie) {
-                zd_MDF* hit = g_AIFunctionTable->OBJ_MdfByRankGet(zombie->object, 0);
-                const core::Vec3 pos = owner_->object->zd_PosGet() + owner_->object->zd_BankingGet();
-                zd_PafSend(hit, 0x8010, owner_->object->zd_SightGet() * -1.0f, 1.0f, 0.0f, target, pos, 9, 0, 0,
+                MDF* hit = g_AIFunctionTable->OBJ_MdfByRankGet(zombie->object, 0);
+                const core::Vec3 pos = owner_->object->posGet() + owner_->object->bankingGet();
+                zd_PafSend(hit, 0x8010, owner_->object->sightGet() * -1.0f, 1.0f, 0.0f, target, pos, 9, 0, 0,
                            zd_PafBodyPart{}, nullptr);
             }
 
@@ -207,7 +207,7 @@ i32 zd_BehaviourCrouchGrab::stop(i32 reason) {
     if (target && !spared_) bite(*target);
     excludeGrabCollision(*owner_, false);
     Puppet* puppet = owner_->puppet();
-    zd_MDF* dyn = puppet ? puppet->dyn() : nullptr;
+    MDF* dyn = puppet ? puppet->dyn() : nullptr;
     if (dyn && radius_ >= 0.0f) {
         const core::Vec3 size{radius_, radius_, radius_};
         g_AIFunctionTable->DYN_ZDMSizeSet(dyn, 0, &size);
@@ -226,7 +226,7 @@ void zd_BehaviourLadderGrab::enter(bool resumed) {
     if (resumed) target_ = nullptr;
     PlayableActor* target = player();
     if (kind_ == Middle && target && target->ladder()) {
-        fallDamage_ = target->ladderGrabFallDamage(target->ladder()->object->zd_PosGet().z);
+        fallDamage_ = target->ladderGrabFallDamage(target->ladder()->object->posGet().z);
         spared_ = fallDamage_ < target->healthOf(false) || hitImmune(*target);
         if (!spared_)
             if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->deathBookkeeping(0, true);  // 0x100A4800
@@ -252,20 +252,20 @@ i32 zd_BehaviourLadderGrab::begin(PlayableActor& player) {
         const f32 ratio = puppet->actions().nodeRatio(-1);
         core::Vec3 top = ladder->up().point();
         top.z -= ladder->up().pointHeight();
-        if (ratio <= 0.7f || (ratio < 0.95f && core::length(owner_->object->zd_PosGet() - top) > 1.5f)) return kRunning;
+        if (ratio <= 0.7f || (ratio < 0.95f && core::length(owner_->object->posGet() - top) > 1.5f)) return kRunning;
     }
 
     if (kind_ == BottomRight || kind_ == BottomLeft) {
         if (action == 310 && puppet->actions().nodeRatio(-1) <= 0.9f) return kRunning;
         if (kind_ == BottomRight &&
-            core::dot(puppet->object->zd_XAxisGet(), zombie->position() - puppet->position()) < 0.0f)
+            core::dot(puppet->object->xAxisGet(), zombie->position() - puppet->position()) < 0.0f)
             generic = first[BottomLeft];
     }
 
     // 0x101750D0: the ladder's frame at its last bar.
-    ladder->object->zd_MatrixGetM44(&frame_);
+    ladder->object->matrixGetM44(&frame_);
     const core::Vec3 offset =
-        ladder->object->zd_BankingGet() * (ladder->barDistance() * f32(ladder->barCount()) + ladder->barOffset());
+        ladder->object->bankingGet() * (ladder->barDistance() * f32(ladder->barCount()) + ladder->barOffset());
     frame_.m[12] += offset.x;
     frame_.m[13] += offset.y;
     frame_.m[14] += offset.z;
@@ -282,16 +282,16 @@ i32 zd_BehaviourLadderGrab::begin(PlayableActor& player) {
 void zd_BehaviourLadderGrab::restorePlayerCollision(PlayableActor& player) {
     if (Puppet* puppet = player.puppet()) {
         puppet->zdmOn(-1);
-        if (zd_OBJ* ladder = ladder_ ? g_AIFunctionTable->SCR_ObjRefResolve(ladder_) : nullptr)
+        if (OBJ* ladder = ladder_ ? g_AIFunctionTable->SCR_ObjRefResolve(ladder_) : nullptr)
             puppet->unColRemove(ladder);
     }
 }
 
 void zd_BehaviourLadderGrab::fallHit(PlayableActor& player, f32 damage) {
     if (Puppet* puppet = player.puppet()) {
-        zd_MDF* hit = g_AIFunctionTable->OBJ_MdfByRankGet(puppet->object, 0);
-        zd_PafSend(hit, 0x400000, {0, 0, 1}, damage, 0.0f, nullptr, player.object->zd_PosGet(), -1, 0, 0,
-                   zd_PafBodyPart{}, nullptr);
+        MDF* hit = g_AIFunctionTable->OBJ_MdfByRankGet(puppet->object, 0);
+        zd_PafSend(hit, 0x400000, {0, 0, 1}, damage, 0.0f, nullptr, player.object->posGet(), -1, 0, 0, zd_PafBodyPart{},
+                   nullptr);
     }
 
     fallDamage_ = 0.0f;
@@ -332,8 +332,8 @@ i32 zd_BehaviourLadderGrab::update(f32, bool abort) {
             f32 zombieScale = 1.0f, playerScale = 1.0f;
 
             if (kind_ == Middle && ladder_) {
-                if (zd_OBJ* ladder = g_AIFunctionTable->SCR_ObjRefResolve(ladder_)) {
-                    const f32 baseZ = ladder->zd_PosGet().z;
+                if (OBJ* ladder = g_AIFunctionTable->SCR_ObjRefResolve(ladder_)) {
+                    const f32 baseZ = ladder->posGet().z;
                     if (Puppet* zombie = owner_->puppet()) zombieScale = ladderFallScale(*zombie, generic, baseZ);
                     if (Puppet* puppet = target->puppet()) playerScale = ladderFallScale(*puppet, generic, baseZ);
                 }
@@ -368,7 +368,7 @@ void zd_BehaviourLadderGrab::exit(bool aborted) {
 
     pairStop(target, aborted);
     if (Puppet* zombie = owner_->puppet())
-        if (zd_OBJ* ladder = ladder_ ? g_AIFunctionTable->SCR_ObjRefResolve(ladder_) : nullptr)
+        if (OBJ* ladder = ladder_ ? g_AIFunctionTable->SCR_ObjRefResolve(ladder_) : nullptr)
             zombie->unColRemove(ladder);
     excludeGrabCollision(*owner_, false);
 }

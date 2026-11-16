@@ -29,13 +29,13 @@ SFX_MaterialSetup::SFX_MaterialSetup(const reflx::View& values) {
     }
 }
 
-void SFX_MaterialSetup::zd_Update(f32) {
+void SFX_MaterialSetup::update(f32) {
     // 0x1011ECE0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* target = object;
+    OBJ* target = object;
     if (fromTable_) {
         // The object linked to the bone of the table
-        zd_MDF* table = ai.OBJ_MDFGet(object, kTable, 0);
+        MDF* table = ai.OBJ_MDFGet(object, kTable, 0);
         if (!table) return;
         target = ai.TBL_ObjGetById(table, bone_, boneId_);
     }
@@ -43,7 +43,7 @@ void SFX_MaterialSetup::zd_Update(f32) {
     if (!target) return;
 
     for (size_t v = 0; v < visuals_.size(); v++) {
-        zd_MDF* visual = ai.OBJ_MDFGet(target, kVisual, i64(v));
+        MDF* visual = ai.OBJ_MDFGet(target, kVisual, i64(v));
         if (!visual) return;
         for (size_t l = 0; l < visuals_[v].size(); l++) {
             // The instance of the `.mat` entry (made on the first call), its layers on or off

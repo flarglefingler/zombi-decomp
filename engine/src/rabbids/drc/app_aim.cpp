@@ -101,10 +101,10 @@ APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
 
 APPAim::~APPAim() = default;
 
-void APPAim::zd_Reset() {
+void APPAim::reset() {
     // 0x101DD3D0: base reset, the scope's state and elements reset.
     scopeEnd();
-    DRCApplication::zd_Reset();
+    DRCApplication::reset();
 
     // Its sound helper on its object (0x10039B30), the scan's list untracked (0x10039B10, +0x514)
     sounds_.init(object);
@@ -115,17 +115,17 @@ void APPAim::zd_Reset() {
         // hidden
         texts_.clear();
         for (u32 key : {kBlueFlare, kBlueFlare2})
-            if (zd_OBJ* f = blueFlare(key)) g_AIFunctionTable->OBJ_ControlRenderSet(f, 0);
+            if (OBJ* f = blueFlare(key)) g_AIFunctionTable->OBJ_ControlRenderSet(f, 0);
     }
 
     zoom_ = 1.0f;
     zoomAtMin_ = true;
 }
 
-void APPAim::zd_Update(f32 dt) {
+void APPAim::update(f32 dt) {
     // 0x101DD0F0 first runs the base phase update, then tests actions 0x104 / 0x105. The shipped
     // Mng_Player keyboard map binds those to slots 106 / 107: mouse wheel masks 8 / 16.
-    DRCApplication::zd_Update(dt);
+    DRCApplication::update(dt);
 
     // Ready (+0xD0's 2) and on: the time on (+0x3A0) counted and, the scanner's, its scan (0x101DBA40)
     if (isReady() && on_) {
@@ -198,7 +198,7 @@ bool APPAim::ready() {
     return DRCApplication::ready();
 }
 
-bool APPAim::zd_Vt84() const {
+bool APPAim::vt84() const {
     // 0x101D82D0: true only for the binocular mode.
     return currentType_ == 2;
 }
@@ -222,7 +222,7 @@ void APPAim::openingPhase(f32 dt) {
 
         // +0x124 is the reference to the kit object already in the world. 0x101D6100 toggles
         // that object directly; 0x101D74B0 hides it, without destroying a copy.
-        if (ironSightKey_ && g_ai_EngineInterface) ironSight_ = g_ai_EngineInterface->zd_KitObjectGet(ironSightKey_);
+        if (ironSightKey_ && g_ai_EngineInterface) ironSight_ = g_ai_EngineInterface->kitObjectGet(ironSightKey_);
         viewOpen();  // the common part
 
         // 0x101D6CF0: the actor's vt+0x98, voice kit 1 item 0x12 on opening.
@@ -334,7 +334,7 @@ void APPAim::closingPhase(f32 dt) {
 
     // The worlds' modifiers 0xCB..0xCD of class 0x28 off (WOR_MDFGetByID, MDF_ControlApplySet)
     for (i64 id : {0xCB, 0xCC, 0xCD})
-        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
+        if (MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
     if (currentType_ == 3) scannerClosing();
 }
 
@@ -359,7 +359,7 @@ void APPAim::scopeEvent(bool shown) {
     scopeShown_ = shown;
     if (!g_FIRe_FIRe_Interface) return;
     const char* arg = shown ? "1" : "0";
-    g_FIRe_FIRe_Interface->zd_EventCall(4, "displayScopeEvent", 1, &arg);
+    g_FIRe_FIRe_Interface->eventCall(4, "displayScopeEvent", 1, &arg);
 }
 
 void APPAim::scopeEnd() {
@@ -372,10 +372,9 @@ void APPAim::scopeEnd() {
     scopeOpened_ = false;
 }
 
-zd_OBJ* APPAim::scannerObject() const {
+OBJ* APPAim::scannerObject() const {
     // (the reference's object, 0x1001E210; the kit's object the world runs)
-    return scannerObjectKey_ && g_ai_EngineInterface ? g_ai_EngineInterface->zd_KitObjectGet(scannerObjectKey_)
-                                                     : nullptr;
+    return scannerObjectKey_ && g_ai_EngineInterface ? g_ai_EngineInterface->kitObjectGet(scannerObjectKey_) : nullptr;
 }
 
 std::string APPAim::text(i32 bank, i32 rank) {

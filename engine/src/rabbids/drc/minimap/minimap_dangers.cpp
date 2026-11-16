@@ -37,7 +37,7 @@ void MiniMap::dangersUpdate(f32 dt) {
 
     for (u32 i = 0; i < n; i++) {
         zd_HudElement* icon = dangerIcons_[i].get();
-        zd_OBJ* obj = list[i].object ? ai.SCR_ObjRefResolve(list[i].object) : nullptr;
+        OBJ* obj = list[i].object ? ai.SCR_ObjRefResolve(list[i].object) : nullptr;
         const GameManager* gm = GameManager::instance();
 
         if (!obj || !shownOnFloor(obj, 0) || !gm || !gm->zd_HudGaugesShown()) {
@@ -46,13 +46,13 @@ void MiniMap::dangersUpdate(f32 dt) {
             continue;
         }
 
-        const core::Vec3 pos = obj->zd_PosGet();
+        const core::Vec3 pos = obj->posGet();
         f32 scale = 1.0f;
 
         // Shown while its object's first AI modifier applies (OBJ_MDFGet, MDF_IsApply) and its circle's
         // edge toward the player is within the map (0.13..0.87, 0.02..0.98): its icon's state (+0x3C) as
         // the frame, at its centre, of m_UI_DangerCircleScale × its radius
-        zd_MDF* aiMdf = ai.OBJ_MDFGet(obj, 0x45, 0);
+        MDF* aiMdf = ai.OBJ_MDFGet(obj, 0x45, 0);
         bool shown = aiMdf && ai.MDF_IsApply(aiMdf) != 0;
         const MiniMap_Danger* danger = list[i].instance;
 

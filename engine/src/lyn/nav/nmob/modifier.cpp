@@ -74,7 +74,7 @@ void zd_NmobModifier::enterWorld() {
 void zd_NmobModifier::init() {
     // 0x76BFC0 -> 0x76C700 / 0x76CA70. Reinit restores the current frame too.
     if (!owner()) return;
-    active_ = registered_ && file_.affectedLayerMask && applied() && owner()->zd_ControlAppliedGet();
+    active_ = registered_ && file_.affectedLayerMask && applied() && owner()->controlAppliedGet();
     delayed_.reset(owner()->matrix);
     if (active_) {
         frame_ = owner()->matrix;
@@ -103,7 +103,7 @@ void zd_NmobModifier::stateChange(u32 flags) {
     if (flags & 2) place();  // vt+0x38, 0x76BE80
 }
 
-void zd_NmobModifier::zd_ApplyChanged(bool on, bool) {
+void zd_NmobModifier::applyChanged(bool on, bool) {
     // 0x76BEA0: deactivate delayed updates; keep the registered actor/frame.
     if (on && !active_)
         init();

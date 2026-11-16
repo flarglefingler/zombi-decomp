@@ -268,8 +268,8 @@ void MainMenu::musicSet(bool on) {
     // never here) played following that object, flags 0. Off: the instance stopped, then whatever of
     // items 0 and 1 still follows the object (SND_Stop)
     if (!g_AIFunctionTable || !g_ai_EngineInterface) return;
-    zd_OBJ* source = g_ai_EngineInterface->zd_LevelObjectGet(0x8B0108E4);
-    zd_MDF* kit = source ? g_AIFunctionTable->OBJ_MDFGet(source, 0x16, 0) : nullptr;
+    OBJ* source = g_ai_EngineInterface->levelObjectGet(0x8B0108E4);
+    MDF* kit = source ? g_AIFunctionTable->OBJ_MDFGet(source, 0x16, 0) : nullptr;
     if (!kit) return;
     if (on) {
         if (musicInstance_ != -1 && g_AIFunctionTable->SND_InstanceIsPlaying(musicInstance_)) return;
@@ -299,7 +299,7 @@ void MainMenu::startScreenEnter() {
     if (g_AIFunctionTable) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         for (i64 w = 0; w < ai.WOR_CountGet(); ++w)
-            for (i64 i = 0; zd_MDF* m = ai.WOR_MDFGetByIndex(w, 0x28, i); ++i)
+            for (i64 i = 0; MDF* m = ai.WOR_MDFGetByIndex(w, 0x28, i); ++i)
                 if (ai.MDF_IDGet(m) == 10) ai.MDF_ControlApplySet(m, 0);
     }
 
@@ -385,14 +385,14 @@ void MainMenu::startScreenUpdate() {
 
 // --- The start screen's idle movie (6) ---
 
-zd_OBJ* MainMenu::attractObject() const {
+OBJ* MainMenu::attractObject() const {
     // 0x101A7800 / 0x101A7890 / 0x101A7690 each ask ai::EngineInterface vt+0x18 for the object the
     // universe's m_LoadingCine (+0x54, which a continue's loading screen plays too) names, the one
     // the level state's loads made
     const Universe* u = Universe::instance();
     const u32 key = u ? u->loadingCine() : 0;
 
-    return key && g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr;
+    return key && g_ai_EngineInterface ? g_ai_EngineInterface->levelObjectGet(key) : nullptr;
 }
 
 void MainMenu::attractEnter() {
@@ -403,10 +403,10 @@ void MainMenu::attractEnter() {
     zd_FlowEvent note{zd_FlowEvent::kNote};  // (tools: the flow log's note)
     std::snprintf(note.text, sizeof(note.text), "menu: the start screen's idle movie begins (idle %.2f s)", idle_);
     zd_FlowLogAdd(note);
-    if (zd_OBJ* object = attractObject()) {
-        object->zd_Reinit();                 // vt+0xB0
-        object->zd_ControlApplySet(true);    // vt+0x6C
-        object->zd_ControlRenderSet(false);  // vt+0x74
+    if (OBJ* object = attractObject()) {
+        object->reinit();                 // vt+0xB0
+        object->controlApplySet(true);    // vt+0x6C
+        object->controlRenderSet(false);  // vt+0x74
     }
 }
 
@@ -418,10 +418,10 @@ void MainMenu::attractExit() {
     zd_FlowEvent note{zd_FlowEvent::kNote};
     std::snprintf(note.text, sizeof(note.text), "menu: the start screen's idle movie ends");
     zd_FlowLogAdd(note);
-    if (zd_OBJ* object = attractObject()) {
-        object->zd_Reinit();
-        object->zd_ControlApplySet(false);
-        object->zd_ControlRenderSet(false);
+    if (OBJ* object = attractObject()) {
+        object->reinit();
+        object->controlApplySet(false);
+        object->controlRenderSet(false);
     }
 }
 
@@ -432,19 +432,19 @@ void MainMenu::attractUpdate() {
     // Without input: no object is over at once; an object that isn't applied yet (its apply bit,
     // vt+0x68, comes after the call: the object pass) is applied again and the update goes no
     // further; once applied, its event over (the instance's +0xFC) posts 0x1E
-    zd_OBJ* object = attractObject();
+    OBJ* object = attractObject();
     const PlayerManager* pm = PlayerManager::instance();
     const bool input = zd_PadsJustPressed(0x200) || zd_PadsJustPressed(1) || zd_PadsJustPressed(2) ||
                        zd_PadsJustPressed(4) || zd_PadsJustPressed(8) || (pm && pm->keySlotJustPressed() != -1);
 
     if (input) {
         if (object && instanceOf<ActivatorEvent>(object))
-            if (zd_MDF* bars = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5))
+            if (MDF* bars = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5))
                 g_AIFunctionTable->MDF_ControlApplySet(bars, 0);
     } else if (object) {
-        if (!object->zd_ControlAppliedGet()) {
-            object->zd_ControlApplySet(true);
-            object->zd_ControlRenderSet(false);
+        if (!object->controlAppliedGet()) {
+            object->controlApplySet(true);
+            object->controlRenderSet(false);
             return;
         }
 
@@ -498,7 +498,7 @@ void MainMenu::profileWaitUpdate() {
         const PlayerManager* pm = PlayerManager::instance();
         const u32 bank = pm ? pm->localizationMenuBank() : 0;
         const std::string text = StringStruct::textOf(
-            bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr, 7, 0x33, 0);
+            bank && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(bank) : nullptr, 7, 0x33, 0);
 
         loadingScreenShow(false, text);  // 0x101A4420(0, text)
     }
@@ -523,7 +523,7 @@ void MainMenu::topExit() {
     zd_MenuEvent(7, "displaySoloMultiDRCEvent", {"0"});
     const PlayerManager* pm = PlayerManager::instance();
     const u32 bank = pm ? pm->localizationMenuBank() : 0;
-    zd_OBJ* owner = bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
+    OBJ* owner = bank && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(bank) : nullptr;
     std::string box;
 
     for (i32 rank : {0x44, 0x45, 0x46}) box += "\n\n" + StringStruct::textOf(owner, 8, rank, 0);
@@ -624,7 +624,7 @@ void MainMenu::topUpdate() {
         case kMenuStart:
             zd_MenuSound(2);
             if (!popupChoice_) {
-                if (g_lynutils_DisplayInterface) g_lynutils_DisplayInterface->zd_Quit();
+                if (g_lynutils_DisplayInterface) g_lynutils_DisplayInterface->quit();
                 return;
             }
 

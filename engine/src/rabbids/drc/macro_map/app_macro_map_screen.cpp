@@ -51,7 +51,7 @@ bool APPMacroMap::ready() {
     // (dps_macro_map, FIRe vt+0x94)
     controller_ = PlayerManager::instance();
     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
-        fire->zd_MovieElementSizeGet(kPlayer, drc->macroMapElement(), &contentWidth_, &contentHeight_);
+        fire->movieElementSizeGet(kPlayer, drc->macroMapElement(), &contentWidth_, &contentHeight_);
     for (i32 i = 0; i < kLevels; i++) {
         Level& l = levels_[size_t(i)];
         make(l.objective, macro_map::kObjectives[i]);

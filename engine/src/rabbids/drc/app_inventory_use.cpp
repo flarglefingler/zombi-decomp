@@ -211,7 +211,7 @@ bool AppInventory::medicineUse(i32 type) {
     // vt+0xE0 (not the head's, notified)
     bool lower = false;
     f32 ratio = 0;
-    zd_MTH_tt_Curve* proba = nullptr;
+    MathCurve* proba = nullptr;
 
     if (inventory_ && inventory_->templateHeal(type, &ratio, &proba)) {
         if (type == 0xD3 || type == 0xD4 || type == 0xD5) {

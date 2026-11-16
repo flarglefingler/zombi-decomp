@@ -18,52 +18,52 @@ class Objects;
 // its apply rank and its modifiers. Loaded from an .obj (obj/object.h) by the world
 // (wor/objects.h), either as a model, which the object pass doesn't run (a template the gamecode
 // copies: PC_Actor.obj, the survivor), or into the world. The gamecode reaches it through the
-// table's OBJ_* natives (obj/natives.h) and the methods of zd_OBJ (abi/handles.h).
+// table's OBJ_* natives (obj/natives.h) and the methods of OBJ (abi/handles.h).
 namespace obj {
 
-// What a zd_OBJRef points at: the object, null once it's destroyed. The world keeps them.
+// What a OBJRef points at: the object, null once it's destroyed. The world keeps them.
 struct ObjectRef {
     class GameObject* object = nullptr;
 };
 
-class GameObject final : public zd_OBJ {
+class GameObject final : public OBJ {
 public:
     GameObject(wor::Objects& world, u32 key, bool inWorld) : world_(world), key_(key), inWorld_(inWorld) {}
     ~GameObject();
     GameObject(const GameObject&) = delete;
     GameObject& operator=(const GameObject&) = delete;
 
-    // --- zd_OBJ ---
-    core::Vec3 zd_PosGet() const override { return {matrix.at(0, 3), matrix.at(1, 3), matrix.at(2, 3)}; }
+    // --- OBJ ---
+    core::Vec3 posGet() const override { return {matrix.at(0, 3), matrix.at(1, 3), matrix.at(2, 3)}; }
 
-    // (zd_OBJ_SetPosition's flags 1, 1: the change noted as a matrix change, as zd_MatrixSetM44)
-    void zd_PosSet(const core::Vec3* position) override;
-    void zd_XAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* banking) override;
-    void zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* banking) override;
-    void zd_BankingSightSet(const core::Vec3* banking, const core::Vec3* sight) override;
+    // (zd_OBJ_SetPosition's flags 1, 1: the change noted as a matrix change, as matrixSetM44)
+    void posSet(const core::Vec3* position) override;
+    void xAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* banking) override;
+    void sightBankingSet(const core::Vec3* sight, const core::Vec3* banking) override;
+    void bankingSightSet(const core::Vec3* banking, const core::Vec3* sight) override;
 
     // vt+0x24 (0x7107E0), vt+0x2C (0x710970), vt+0x34 (0x710780): the transform block's rotation
     // rows (+0x40, +0x50, +0x60 of +0x74), without the scale OBJ_ScaleSet gave. [I] The engine's
     // object keeps one matrix, a loaded object's scale included: its axes stand for the rotation's
     // rows (the same for an unscaled object).
-    core::Vec3 zd_XAxisGet() const override { return axis(0); }
-    core::Vec3 zd_SightGet() const override { return axis(1); }
-    core::Vec3 zd_BankingGet() const override { return axis(2); }
-    void zd_MatrixGetM44(core::Mat4* out) const override { *out = matrix; }
+    core::Vec3 xAxisGet() const override { return axis(0); }
+    core::Vec3 sightGet() const override { return axis(1); }
+    core::Vec3 bankingGet() const override { return axis(2); }
+    void matrixGetM44(core::Mat4* out) const override { *out = matrix; }
 
     // 0x710F00 -> 0x62F880: the matrix, and the change noted for the flush (0x62F3F0: pending
     // flag 2), which hands it to the modifiers before the frame renders (wor::Objects::flush).
-    void zd_MatrixSetM44(const core::Mat4* m) override;
+    void matrixSetM44(const core::Mat4* m) override;
     void zd_HierarchyMatrixSet(const core::Mat4& world);
-    bool zd_ControlRenderGet() const override { return (control & kControlRender) != 0; }  // 0x710B90
-    void zd_ControlRenderSet(bool render) override;
-    zd_OBJ* zd_Duplicate(bool flag) override;
-    void zd_MdfCopy(zd_OBJ* from, i32 type, i32 id, i32 at) override;
-    void zd_MdfCopiesRemove() override;
-    bool zd_ControlAppliedGet() const override { return (control & kControlApplied) != 0; }  // 0x710B60
-    void zd_Reinit() override;
-    u32 zd_SaveKeyGet() const override { return key_; }
-    u32 zd_DebugSerialGet() const override { return zd_serial; }
+    bool controlRenderGet() const override { return (control & kControlRender) != 0; }  // 0x710B90
+    void controlRenderSet(bool render) override;
+    OBJ* duplicate(bool flag) override;
+    void mdfCopy(OBJ* from, i32 type, i32 id, i32 at) override;
+    void mdfCopiesRemove() override;
+    bool controlAppliedGet() const override { return (control & kControlApplied) != 0; }  // 0x710B60
+    void reinit() override;
+    u32 saveKeyGet() const override { return key_; }
+    u32 debugSerialGet() const override { return zd_serial; }
 
     u32 key() const { return key_; }  // the .obj it was loaded from (its model's, for a copy)
     bool inWorld() const { return inWorld_; }
@@ -102,7 +102,7 @@ public:
 
     // The volume its modifiers give (+0x64, 0x63DB30 flag 4: volumeUpdate), which places it in the
     // sectors: a level object's, from the scene (k3d/object_volume.h); a run-time object's from its
-    // components' (vt+0x4C, obj::Modifier::zd_Volume) at each flag 4; none when they give none (or
+    // components' (vt+0x4C, obj::Modifier::volume) at each flag 4; none when they give none (or
     // [I] when one's class isn't traced), and the object is placed by its position
     std::optional<k3d::ObjectVolume> volume;
 
@@ -181,11 +181,11 @@ public:
 
     // OBJ_ControlApplySet (0x6CD450): control bit 0x8 set or cleared, then 0x632BA0 when it
     // changed. [I] 0x632BA0 isn't traced: 0x400 follows 0x8 (these objects have no fathers).
-    void zd_ControlApplySet(bool apply) override;  // vt+0x6C (0x710E20)
+    void controlApplySet(bool apply) override;  // vt+0x6C (0x710E20)
 
     // OBJ_ControlSet (0x6CD790): control |= set, &= ~clear; then the applied bit (0x632BA0: 0x400
     // follows 0x8) and the rendered bit (0x632D10: 0x40 follows 0x20), each handing the change on as
-    // zd_ControlApplySet / zd_ControlRenderSet do. (Bit 0x10000's 0x627F00 and bit 0x1000's
+    // controlApplySet / controlRenderSet do. (Bit 0x10000's 0x627F00 and bit 0x1000's
     // 0x63DB30(0x101) aren't mirrored: nothing sets them here.)
     void zd_ControlSet(u32 set, u32 clear);
     void zd_AppliedUpdate();  // 0x632BA0: requested activity filtered through containing groups
@@ -193,14 +193,14 @@ public:
     // OBJ_MdfMergeById (0x631C70): a copy of `from`'s modifier of that class and ID (0x633930) put
     // among this object's by class order (0x631E40: before the first component whose class sort
     // key, the class descriptor's +0x18, is greater). [I] The sort keys aren't traced: appended.
-    void zd_MdfMerge(zd_OBJ* from, i32 type, i32 id);
+    void zd_MdfMerge(OBJ* from, i32 type, i32 id);
 
     // OBJ_ObjRefGet (0x6541B0): the object's reference (+0x5C, made once by 0x606980), which the
     // world keeps after the object is destroyed (wor::Objects::destroy nulls it)
-    zd_OBJRef* ref();
+    OBJRef* ref();
 
     // The reference's object, null once it's destroyed (SCR_ObjRefResolve, 0x606D50)
-    static GameObject* resolve(zd_OBJRef* ref);
+    static GameObject* resolve(OBJRef* ref);
 
     // A table's shape object (tbl/modifier.h, 0x6A0760 sets +0x18 | 0x300): its table applies it
     // (0x69E710), not the object pass. [I] What 0x300 does in the exe isn't traced.
@@ -231,7 +231,7 @@ public:
     // father's space, which it follows. [I] The exe brings a child's transform block up to date
     // from its father's when it's read (flag 0x8000000, 0x62F340; 0x62EC80 when set); here the
     // world puts the child at local × father before the child applies (wor::Objects::pass), and a
-    // father's matrix set places its children at once (zd_MatrixSetM44), the local the child's
+    // father's matrix set places its children at once (matrixSetM44), the local the child's
     // matrix in the father's when it was set
     Modifier* group = nullptr;  // +0x60: containing GRP modifier (0x7E0B40), not the transform father
     GameObject* father = nullptr;
@@ -301,7 +301,7 @@ public:
     // `transform`: the copy's block instead of this one's (OBJ_DuplicatePosSet's).
     GameObject* duplicate(const core::Mat4* transform = nullptr);
 
-    static GameObject* from(zd_OBJ* o) { return static_cast<GameObject*>(o); }
+    static GameObject* from(OBJ* o) { return static_cast<GameObject*>(o); }
 
 private:
     wor::Objects& world_;

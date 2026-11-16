@@ -31,7 +31,7 @@ u32 gameFlags() {
 }
 }  // namespace
 
-void PlayableActor::FlashLightUser::zd_ObjectPassEnd() {
+void PlayableActor::FlashLightUser::objectPassEnd() {
     // 0x100E7C30 (this is the actor's +0x378): the torch with TIME's dt
     actor->flashLightUpdate(g_AIFunctionTable->TIME_GetDT());
 }
@@ -40,7 +40,7 @@ void PlayableActor::flashLightCreate() {
     // 0x100E72C0, after the base init (0x102562C0) and a few fields: the torch, once
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (flashLight_) return;
-    zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(flashLightTemplate_);
+    OBJ* model = g_ai_EngineInterface->objectGet(flashLightTemplate_);
     if (!model) {
         LOG_WARN("rabbids::PlayableActor: no m_flashLightTemplate (%08X)", flashLightTemplate_);
         return;
@@ -49,7 +49,7 @@ void PlayableActor::flashLightCreate() {
     flashLight_ = ai.OBJ_Duplicate(model);  // OBJ_Duplicate (0x1000B810 keeps it in +0xE68)
     if (!flashLight_) return;
     flashLightRef_ = ai.OBJ_ObjRefGet(flashLight_);
-    flashLight_->zd_ControlRenderSet(false);  // vt+0x74(0): not rendered until the first update
+    flashLight_->controlRenderSet(false);  // vt+0x74(0): not rendered until the first update
 
     // Its lights by index among the object's lights, each one's base intensity (its multiplier)
     for (int k = 0; k < 3; k++) {
@@ -72,7 +72,7 @@ void PlayableActor::flashLightCreate() {
 void PlayableActor::flashLightSetBeam(bool high) {
     // 0x100E2550: the flag, and the other beam's three lights to 0
     highBeam_ = high;
-    zd_MDF* const* off = high ? lowLights_ : highLights_;
+    MDF* const* off = high ? lowLights_ : highLights_;
     for (int k = 0; k < 3; k++)
         if (off[k]) g_AIFunctionTable->MDF_Setf(off[k], kMultiplier, 0, 0.0f);
 }
@@ -128,9 +128,9 @@ core::Mat4 PlayableActor::flashLightFrame() const {
     if (puppet_)
         if (const auto* p = dynamic_cast<const HumanPuppet*>(puppet()->puppetOfKind(0))) return p->headFrameCached();
     if (camera_ && camera_->object)
-        camera_->object->zd_MatrixGetM44(&m);
+        camera_->object->matrixGetM44(&m);
     else
-        object->zd_MatrixGetM44(&m);
+        object->matrixGetM44(&m);
 
     return m;
 }
@@ -141,7 +141,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
     if (gameFlags() & (0x10u | 0x100u | 0x8u)) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (flashLight_) {
-        flashLight_->zd_ControlRenderSet(true);  // vt+0x74(1), every frame
+        flashLight_->controlRenderSet(true);  // vt+0x74(1), every frame
         core::Mat4 m;                           // (0x1000C8C0: the identity)
         if (!overrideMatrix_) {
             const int view = thirdPerson() ? 1 : 0;
@@ -149,7 +149,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
             const f32 blend = blendCoef_[view];
             core::Mat4 current;
 
-            flashLight_->zd_MatrixGetM44(&current);  // vt+0x3C
+            flashLight_->matrixGetM44(&current);  // vt+0x3C
             core::Mat4 r = flashLightFrame();
 
             // The offset along the frame's axes, added to its position
@@ -178,16 +178,16 @@ void PlayableActor::flashLightUpdate(f32 dt) {
             m = savedMatrix_;  // 0x10044650
         }
 
-        flashLight_->zd_MatrixSetM44(&m);  // vt+0x40: its lights follow before the frame renders
+        flashLight_->matrixSetM44(&m);  // vt+0x40: its lights follow before the frame renders
 
         if (!highLights_[0]) {
-            flashLight_->zd_ControlRenderSet(displayFlashLight_);
+            flashLight_->controlRenderSet(displayFlashLight_);
         } else {
             // The intensity factor f of the active beam
             const f32 sinceOff = timeSinceOff_;
             f32 f = 0.0f;
             timeSinceOff_ = sinceOff + dt;
-            auto curveAt = [&](zd_MTH_tt_Curve* c, f32 x) { return ai.MTH_FloatCurve(c, x); };  // FUN_10011490
+            auto curveAt = [&](MathCurve* c, f32 x) { return ai.MTH_FloatCurve(c, x); };  // FUN_10011490
             if (!displayFlashLight_) {
                 if (fadeIn_ && fadeInCurve_) {
                     // A scripted fade-in lights it while it's "off"
@@ -221,7 +221,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                     f = 0.0f;
                 }
             } else {
-                zd_MTH_tt_Curve* curve = nullptr;  // a curve mode's curve, evaluated at curveTime_ + dt
+                MathCurve* curve = nullptr;  // a curve mode's curve, evaluated at curveTime_ + dt
                 bool ended = false;                // a jammer or fade-out curve past its end: dark
                 bool battery = false;              // the battery's own case
 

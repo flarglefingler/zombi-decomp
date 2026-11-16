@@ -16,7 +16,7 @@ void event(const char* name, std::initializer_list<std::string> values) {
     if (!g_FIRe_FIRe_Interface) return;
     std::vector<const char*> args;
     for (const std::string& v : values) args.push_back(v.c_str());
-    g_FIRe_FIRe_Interface->zd_EventCall(kPlayer, name, u16(args.size()), args.data());
+    g_FIRe_FIRe_Interface->eventCall(kPlayer, name, u16(args.size()), args.data());
 }
 
 std::string d(i32 v) { return std::to_string(v); }  // "%d" (DAT_10319260)

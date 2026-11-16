@@ -61,7 +61,7 @@ void PlayableActor::walkCommand() {
     if (isRunning(0x46)) v = v * crouchSpeedFactor_;  // Crouched: × m_Crouch_SpeedFactor (+0x8E4)
     moveCommand(c, v);
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);  // vt+0x3C
+    object->matrixGetM44(&m);  // vt+0x3C
     const core::Vec3 look = puppet_ ? puppet()->look() : core::Vec3{m.m[4], m.m[5], m.m[6]};
     turnCommand(c, m, look, yaw_, pitch_);
     c.f50 = 2;
@@ -72,7 +72,7 @@ void PlayableActor::runCommand() {
     // 0x100F6020: the walk's, without the crouch's factor (the sight before the move)
     zd_EntityCommand c;
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);
+    object->matrixGetM44(&m);
     const core::Vec3 look = puppet_ ? puppet()->look() : core::Vec3{m.m[4], m.m[5], m.m[6]};
     turnCommand(c, m, look, yaw_, pitch_);
     moveCommand(c, moveVelocity_);
@@ -84,7 +84,7 @@ void PlayableActor::runCommand() {
 core::Vec3 PlayableActor::eye() const {
     // vt+0x5C (0x100534E0): the puppet's vt+0xF0, its cached CamProp1 position (+0x708); the
     // object's position without one
-    if (!puppet_) return object->zd_PosGet();
+    if (!puppet_) return object->posGet();
     const core::Mat4& h = puppet()->headFrameCached();
 
     return {h.m[12], h.m[13], h.m[14]};
@@ -275,7 +275,7 @@ bool PlayableActor::shotReleaseLatch(bool start) {
     return false;
 }
 
-f32 PlayableActor::calibrationFactor(zd_MTH_tt_Curve* curve, const core::Vec3& stick) {
+f32 PlayableActor::calibrationFactor(MathCurve* curve, const core::Vec3& stick) {
     // 0x100E3290 (the move's) and 0x100E33B0 (the look's): 1 unless the stick isn't null (either axis above 1e-7)
     // and the tweak has a curve; then the curve at the stick's direction's angle from X (the unit 2D direction
     // through FUN_10300540 about Z), in degrees, 0 to 360

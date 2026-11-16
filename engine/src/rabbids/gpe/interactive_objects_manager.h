@@ -27,11 +27,11 @@ public:
 
     // vt+0x0C (0x102B66E0): the attach, the AIManager's +0x7C. [I] Who calls an instance's vt+0x0C
     // isn't traced: the instance's init does here.
-    void zd_Init() override;
+    void init() override;
     // vt+0x1C: nothing (the AIManager runs the update)
 
     // vt+0x4C (0x102B5630): the frame's selection (dt unused)
-    void update(f32 dt);
+    void managerUpdate(f32 dt);
 
     // 0x102B4DD0 (a plain push, no duplicate check) and 0x102B5520 (every occurrence; the
     // selections' too with `alsoSelections`, else a deselect per occurrence)
@@ -52,7 +52,7 @@ public:
         f32 angle = 0;                                // +0x14: the sight's angle to it (deg)
         f32 range = 0;                                // +0x18
         f32 allowed = 0;                              // +0x1C: the allowed angle (deg)
-        zd_OBJ* object = nullptr;                     // +0x24: the templates' object (a handle)
+        OBJ* object = nullptr;                     // +0x24: the templates' object (a handle)
     };
 
     // Player p's selection (+0x48 + p·0x28), for the tools
@@ -70,9 +70,9 @@ private:
     void noCandidate(int p);               // 0x102B5170
     InteractiveTemplate* firstBusy(int p) const;  // 0x102B5430
 
-    zd_MTH_tt_Curve* coefAngle_ = nullptr;         // +0x30 m_CurveCoef_Angle
-    zd_MTH_tt_Curve* coefDistance_ = nullptr;      // +0x38 m_CurveCoef_Distance
-    zd_MTH_tt_Curve* coefAllowedAngle_ = nullptr;  // +0x40 m_CurveCoef_AllowedAngle
+    MathCurve* coefAngle_ = nullptr;         // +0x30 m_CurveCoef_Angle
+    MathCurve* coefDistance_ = nullptr;      // +0x38 m_CurveCoef_Distance
+    MathCurve* coefAllowedAngle_ = nullptr;  // +0x40 m_CurveCoef_AllowedAngle
     std::array<Candidate, 4> selections_;          // +0x48
     std::array<zd_Player*, 4> players_{};          // +0xE8
     i32 playerCount_ = 0;                          // +0xFC

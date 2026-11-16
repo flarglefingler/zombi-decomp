@@ -37,7 +37,7 @@ void event(const char* name, const std::array<std::string, N>& args) {
     if (!fire) return;
     std::array<const char*, N> strings;
     for (size_t i = 0; i < N; ++i) strings[i] = args[i].c_str();
-    fire->zd_EventCall(kFirePlayer, name, N, strings.data());
+    fire->eventCall(kFirePlayer, name, N, strings.data());
 }
 
 i32 apply(ai::Model* instance, const reflx::zd_MethodParams* params) {
@@ -81,10 +81,10 @@ APP_CCTV::APP_CCTV(const reflx::View& values)
 
 void APP_CCTV::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
 
-void APP_CCTV::zd_Reset() {
+void APP_CCTV::reset() {
     // 0x102280B0
     zonesClear();
-    DRCApplication::zd_Reset();
+    DRCApplication::reset();
     ward_ = row_ = 0;
     rowMoveTimer_ = wardMoveTimer_ = 0;
     popup_ = category_ = -1;
@@ -424,9 +424,9 @@ void APP_CCTV::pinToggle(i32 level) {
 
 bool APP_CCTV::pressed(Clip clip) const { return zones_[clip] < kNoZone && controller_->zonePressed(zones_[clip]); }
 
-void APP_CCTV::zd_Update(f32 dt) {
+void APP_CCTV::update(f32 dt) {
     // 0x10225110, with the close request from 0x10225B80.
-    DRCApplication::zd_Update(dt);
+    DRCApplication::update(dt);
     if (!on() || !controller_ || closeAsked_) return;
     iconsUpdate();
     const bool back = controller_->menuPressed(0x119) || g_AIFunctionTable->IO_KeyboardKeyJustPressed(0x1B) != 0 ||

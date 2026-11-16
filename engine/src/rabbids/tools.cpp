@@ -97,62 +97,62 @@ zd_WaterState waterState(const Puppet& p) {
 
 class Tools final : public zd_RabbidsTools {
 public:
-    bool zd_MountedWeaponGet(zd_OBJ* object, zd_MountedWeaponState* out) override {
+    bool mountedWeaponGet(OBJ* object, zd_MountedWeaponState* out) override {
         auto* weapon = instanceOf<MountedWeapon>(object);
         if (!weapon || !out) return false;
-        weapon->zd_StateGet(out);
+        weapon->stateGet(out);
         return true;
     }
 
-    bool zd_LadderGet(zd_OBJ* object, zd_LadderState* out) override {
+    bool ladderGet(OBJ* object, zd_LadderState* out) override {
         auto* ladder = instanceOf<Ladder>(object);
         if (!ladder || !out) return false;
         *out = {ladder->type(), ladder->down().enabled(), ladder->up().reachPosition()};
         return true;
     }
 
-    bool zd_C4Get(zd_OBJ* object, zd_C4State* out) override {
+    bool c4Get(OBJ* object, zd_C4State* out) override {
         auto* wall = instanceOf<C4_Wall>(object);
         if (!wall || !out) return false;
         *out = {wall->exploded(), wall->available(), wall->promptEnabled(), wall->countdown(), wall->chargeObject()};
         return true;
     }
 
-    bool zd_MineGet(zd_OBJ* object, zd_MineState* out) override {
+    bool mineGet(OBJ* object, zd_MineState* out) override {
         auto* mine = instanceOf<AI_MineTrap>(object);
         if (!mine || !out) return false;
         *out = {mine->trapState(), mine->playerSafe(), mine->pickupEnabled(), mine->fuse(), mine->pafRecords()};
         return true;
     }
 
-    bool zd_DestructibleGet(zd_OBJ* object, zd_DestructibleState* out) override {
+    bool destructibleGet(OBJ* object, zd_DestructibleState* out) override {
         auto* d = instanceOf<GPE_Destructible_Gen>(object);
         if (!d || !out) return false;
-        d->zd_StateGet(out);
+        d->stateGet(out);
         return true;
     }
 
-    bool zd_ExplosionGet(zd_OBJ* object, zd_ExplosionState* out) override {
+    bool explosionGet(OBJ* object, zd_ExplosionState* out) override {
         auto* e = instanceOf<Effect_Explosion>(object);
         if (!e || !out) return false;
-        e->zd_StateGet(out);
+        e->stateGet(out);
         return true;
     }
 
-    void zd_PlayerStartSet(const core::Mat4* start) override {
+    void playerStartSet(const core::Mat4* start) override {
         if (PlayerManager* m = PlayerManager::instance()) m->zd_StartOverrideSet(start);
     }
 
-    void zd_PlayerTeleport(const core::Mat4* to) override {
+    void playerTeleport(const core::Mat4* to) override {
         if (PlayerManager* m = PlayerManager::instance()) m->teleport(*to);
     }
 
-    bool zd_PlayerSpawned() override {
+    bool playerSpawned() override {
         const PlayerManager* m = PlayerManager::instance();
         return m && m->spawned();
     }
 
-    void zd_AimSnapVector(const zd_AimSnapCase& c, f32 out[2]) override {
+    void aimSnapVector(const zd_AimSnapCase& c, f32 out[2]) override {
         std::array<AimingHelper::SnapBone, 4> bones;
         for (size_t k = 0; k < bones.size(); k++) {
             bones[k].id = c.boneId[k];
@@ -166,7 +166,7 @@ public:
         out[1] = yawPitch.y;
     }
 
-    zd_PlayerObjects zd_PlayerObjectsGet() override {
+    zd_PlayerObjects playerObjectsGet() override {
         zd_PlayerObjects o;
         if (const PlayerManager* m = PlayerManager::instance(); m && m->actor()) {
             o.actor = m->actor()->object;
@@ -177,7 +177,7 @@ public:
         return o;
     }
 
-    zd_SurvivorLook zd_SurvivorLookGet() override {
+    zd_SurvivorLook survivorLookGet() override {
         zd_SurvivorLook s;
         Universe* universe = Universe::instance();
         const SaveManager* saves = universe ? &universe->saves() : nullptr;
@@ -192,7 +192,7 @@ public:
             if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance()) {
                 s.voiceBank = ccm->soundBankWog(s.outfit, s.voiceIndex);
                 if (const ai::Model* bank = ccm->soundBankObject(); bank && bank->object)
-                    s.boundVoiceObject = bank->object->zd_SaveKeyGet();
+                    s.boundVoiceObject = bank->object->saveKeyGet();
             }
         }
 
@@ -236,7 +236,7 @@ public:
                 s.cineBag = shapes->partObjectGet(8);
                 s.cineUpper = shapes->partObjectGet(4);
                 s.cineLower = shapes->partObjectGet(2);
-                s.cineBagVisible = s.cineBag && s.cineBag->zd_ControlRenderGet();
+                s.cineBagVisible = s.cineBag && s.cineBag->controlRenderGet();
             }
         }
 
@@ -261,8 +261,8 @@ public:
                                                &lowColor, &hat);
                             s.corpseBag = shapes->partObjectGet(8);
                             s.corpseTorch = shapes->torchObjectGet();
-                            s.corpseBagVisible = s.corpseBag && s.corpseBag->zd_ControlRenderGet();
-                            s.corpseTorchVisible = s.corpseTorch && s.corpseTorch->zd_ControlRenderGet();
+                            s.corpseBagVisible = s.corpseBag && s.corpseBag->controlRenderGet();
+                            s.corpseTorchVisible = s.corpseTorch && s.corpseTorch->controlRenderGet();
                         }
                     }
 
@@ -273,12 +273,12 @@ public:
         return s;
     }
 
-    bool zd_ActionHeld(u32 action) override {
+    bool actionHeld(u32 action) override {
         const PlayerManager* m = PlayerManager::instance();
         return m && m->held(action);
     }
 
-    zd_PlayerState zd_PlayerStateGet() override {
+    zd_PlayerState playerStateGet() override {
         zd_PlayerState s;
         const PlayerManager* m = PlayerManager::instance();
         if (!m || !m->actor() || !m->puppet()) return s;  // (no puppet until the actor's spawn)
@@ -342,7 +342,7 @@ public:
         s.vomitTime = a.vomitTime();
         if (const CAM_PlayableActorCamera* camera = a.camera(); camera && camera->object) {
             const ai::AIFunctionTable& table = *g_AIFunctionTable;
-            if (zd_MDF* kit = table.OBJ_MDFGet(camera->object, 0xF, 0)) s.cameraKitAction = i32(table.ACT_CurGet(kit));
+            if (MDF* kit = table.OBJ_MDFGet(camera->object, 0xF, 0)) s.cameraKitAction = i32(table.ACT_CurGet(kit));
         }
 
         s.puppetKind = p.kind();
@@ -379,7 +379,7 @@ public:
         s.aiming = actor.aiming();
         s.actionSpeed = p.actions().speed();
 
-        auto weapon = [&](const Weapon_Entity* w, zd_OBJ*& o, i32& state, i32& action, u32& shots, u32& reached) {
+        auto weapon = [&](const Weapon_Entity* w, OBJ*& o, i32& state, i32& action, u32& shots, u32& reached) {
             if (!w) return;
             o = w->object;
             state = w->machine().leaf();
@@ -430,7 +430,7 @@ public:
         return s;
     }
 
-    i32 zd_BulletsGet(zd_BulletInfo* out, i32 max) override {
+    i32 bulletsGet(zd_BulletInfo* out, i32 max) override {
         i32 n = 0;
         for (const Projectile_Base::zd_Event& e : Projectile_Base::zd_EventsTake())
             if (n < max)
@@ -446,7 +446,7 @@ public:
         return n;
     }
 
-    i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) override {
+    i32 shotsGet(zd_ShotInfo* out, i32 max) override {
         i32 n = 0;
         for (const Weapon_Entity::zd_Press& p : Weapon_Entity::zd_PressesTake()) {
             if (n >= max) break;
@@ -487,23 +487,23 @@ public:
         return n;
     }
 
-    bool zd_PlayerWeaponGive(u32 entityKey, i32 clip, i32 reserve) override {
+    bool playerWeaponGive(u32 entityKey, i32 clip, i32 reserve) override {
         PlayerManager* m = PlayerManager::instance();
         return m && m->actor() && m->actor()->zd_WeaponGive(entityKey, clip, reserve);
     }
 
-    void zd_PlayerSurfaceGet(i32* material, f32* noiseRadius) override {
+    void playerSurfaceGet(i32* material, f32* noiseRadius) override {
         const PlayerManager* m = PlayerManager::instance();
         *material = m && m->actor() ? m->actor()->groundMaterial() : -1;
         *noiseRadius = -1.0f;
         if (const InterestManager* im = InterestManager::instance(); im && m && m->actor()) {
-            const zd_OBJRef* self = g_AIFunctionTable->OBJ_ObjRefGet(m->actor()->object);
+            const OBJRef* self = g_AIFunctionTable->OBJ_ObjRefGet(m->actor()->object);
             for (const auto& [priority, s] : im->stimuli())
                 if (s.type == 0x10 && s.emitter == self) *noiseRadius = s.radius;
         }
     }
 
-    i32 zd_StimuliGet(zd_StimulusInfo* out, i32 max) override {
+    i32 stimuliGet(zd_StimulusInfo* out, i32 max) override {
         i32 n = 0;
         for (const Weapon_Entity::zd_Stimulus& st : Weapon_Entity::zd_StimuliTake()) {
             if (n >= max) break;
@@ -513,11 +513,11 @@ public:
         return n;
     }
 
-    void zd_PlayerPafSend(u32 type, f32 damage, i32 f2C, f32 fromDegrees) override {
+    void playerPafSend(u32 type, f32 damage, i32 f2C, f32 fromDegrees) override {
         const PlayerManager* m = PlayerManager::instance();
         if (!m || !m->actor() || !m->puppet()) return;
         const HumanPuppet& p = *m->puppet();
-        zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
+        MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
         core::Vec3 dir = p.sight();
         core::Vec3 pos = p.position();
 
@@ -567,7 +567,7 @@ public:
         return best;
     }
 
-    bool zd_ZombieReset(char* text, i32 size) override {
+    bool zombieReset(char* text, i32 size) override {
         BunnyActor* a = const_cast<BunnyActor*>(nearestZombieActor());
         if (!a) return false;
         auto flags = [&](char* out, size_t n) {
@@ -580,14 +580,14 @@ public:
 
         char before[256], after[256];
         flags(before, sizeof(before));
-        a->zd_Reset();
+        a->reset();
         flags(after, sizeof(after));
         std::snprintf(text, size_t(size), "before: %s | after: %s", before, after);
 
         return true;
     }
 
-    i32 zd_LootCallbacksGet(zd_LootCallbackState* out, i32 max) override {
+    i32 lootCallbacksGet(zd_LootCallbackState* out, i32 max) override {
         i32 n = 0;
         for (const AI_InteractiveObjectCallback* c : AI_InteractiveObjectCallback::zd_All()) {
             if (n >= max) break;
@@ -602,7 +602,7 @@ public:
         return n;
     }
 
-    bool zd_GamerTagGet(char* text, i32 size) override {
+    bool gamerTagGet(char* text, i32 size) override {
         for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::zd_All()) {
             const BunnyActor* a = sp->zombie();
             if (!a || !a->playerZombie()) continue;
@@ -619,13 +619,13 @@ public:
         return false;
     }
 
-    bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) override {
+    bool zombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) override {
         const PlayerManager* m = PlayerManager::instance();
         if (!m || !m->actor() || !m->puppet()) return false;
         const Puppet* body = nearestZombie();
         if (!body) return false;
         const Puppet& p = *body;
-        zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
+        MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
         core::Vec3 pos = p.position();
 
         if (const auto* e = dynamic_cast<const BaseEnemy_Puppet*>(&p)) pos = e->headPosition();
@@ -641,46 +641,45 @@ public:
         return true;
     }
 
-    bool zd_ObjectPafSend(zd_OBJ* object, u32 type, f32 damage, i32 weaponType, i32 part) override {
+    bool objectPafSend(OBJ* object, u32 type, f32 damage, i32 weaponType, i32 part) override {
         const PlayerManager* m = PlayerManager::instance();
         if (!object || !m || !m->actor() || !m->puppet()) return false;
-        zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
+        MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
         if (!target) return false;
         zd_PafBodyPart record;
         if (part >= 0) {
             record.flags = zd_PafBodyPart::flagsOf(1, u8(part), true);
-            record.position = object->zd_PosGet();
+            record.position = object->posGet();
             record.count = 1;
         }
 
-        zd_PafSend(target, type, m->puppet()->sight(), damage, 0.0f, m->actor(), object->zd_PosGet(), weaponType, 0, 0,
+        zd_PafSend(target, type, m->puppet()->sight(), damage, 0.0f, m->actor(), object->posGet(), weaponType, 0, 0,
                    record, nullptr);
         return true;
     }
 
-    i32 zd_ScriptMethodCall(zd_OBJ* object, const char* className, i32 rank, const char* method, u32 argument,
-                            u32 argument1, zd_OBJ* stockObject) override {
+    i32 scriptMethodCall(OBJ* object, const char* className, i32 rank, const char* method, u32 argument, u32 argument1,
+                         OBJ* stockObject) override {
         // The binding of ai::Trigger (0x6DBA50: the object's rank-th AI modifier of the class, 0x102FE760: the
         // class registrator's method of the name), then the call with the SCR stock (0x6688B0)
         const u32 classId = reflx::hashName(className);
-        zd_MDF* modifier = nullptr;
+        MDF* modifier = nullptr;
         for (i64 i = 0, found = 0; !modifier; i++) {
-            zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, i);
+            MDF* m = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, i);
             if (!m) break;
-            const char* name = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+            const char* name = g_ai_EngineInterface->modelClassNameGet(m);
             if (name && reflx::hashName(name) == classId && found++ == rank) modifier = m;
         }
 
-        ai::Model* instance = modifier ? g_ai_EngineInterface->zd_ModelGet(modifier) : nullptr;
+        ai::Model* instance = modifier ? g_ai_EngineInterface->modelGet(modifier) : nullptr;
         if (!instance) return -2;
-        const reflx::zd_Method* record =
-            g_reflx_ClassRegistratorInterface->zd_MethodGet(classId, reflx::hashName(method));
+        const reflx::zd_Method* record = g_reflx_ClassRegistratorInterface->methodGet(classId, reflx::hashName(method));
         if (!record) return -3;
         std::array<u8, 0x8c> stock{};
         std::memcpy(stock.data(), &argument, sizeof(argument));
         std::memcpy(stock.data() + sizeof(argument), &argument1, sizeof(argument1));
         if (stockObject) {
-            const u32 word = g_ai_EngineInterface->zd_ScrObjectWordGet(stockObject);  // the SCR object word at +0x28
+            const u32 word = g_ai_EngineInterface->scrObjectWordGet(stockObject);  // the SCR object word at +0x28
             std::memcpy(stock.data() + 0x28, &word, sizeof(word));
         }
 
@@ -688,7 +687,7 @@ public:
         return record->function(instance, &params);
     }
 
-    i32 zd_SequencerTriggersRun(zd_OBJ* object, i32 index, bool execution) override {
+    i32 sequencerTriggersRun(OBJ* object, i32 index, bool execution) override {
         const Sequencer_LD* sequencer = instanceOf<Sequencer_LD>(object);
         if (!sequencer) return -1;
         i32 passed = 0;
@@ -702,7 +701,7 @@ public:
         return passed;
     }
 
-    bool zd_ZombieOmniscientSet(zd_OBJ* spawner) override {
+    bool zombieOmniscientSet(OBJ* spawner) override {
         for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
             if (sp->object != spawner) continue;
             BunnyActor* a = sp->zombieObject() ? const_cast<BunnyActor*>(sp->zombie()) : nullptr;
@@ -715,7 +714,7 @@ public:
         return false;
     }
 
-    bool zd_ZombieSpawnerEvolvedSet(zd_OBJ* spawner) override {
+    bool zombieSpawnerEvolvedSet(OBJ* spawner) override {
         for (AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
             if (sp->object != spawner) continue;
             if (sp->zombieObject()) return false;
@@ -726,7 +725,7 @@ public:
         return false;
     }
 
-    bool zd_ZombieSpawnerRoamingRadiusSet(zd_OBJ* spawner, f32 radius) override {
+    bool zombieSpawnerRoamingRadiusSet(OBJ* spawner, f32 radius) override {
         for (AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
             if (sp->object != spawner) continue;
             if (sp->zombieObject()) return false;
@@ -737,7 +736,7 @@ public:
         return false;
     }
 
-    bool zd_ZombieSpawnerItemAdd(zd_OBJ* spawner, i32 type, i32 count) override {
+    bool zombieSpawnerItemAdd(OBJ* spawner, i32 type, i32 count) override {
         for (AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
             if (sp->object != spawner) continue;
             if (sp->zombieObject()) return false;
@@ -748,7 +747,7 @@ public:
         return false;
     }
 
-    i32 zd_PafsGet(zd_PafInfo* out, i32 max) override {
+    i32 pafsGet(zd_PafInfo* out, i32 max) override {
         i32 n = 0;
         for (const zd_Paf& paf : zd_PafsTake()) {
             if (n >= max) break;
@@ -773,7 +772,7 @@ public:
         return n;
     }
 
-    i32 zd_DoorsGet(zd_DoorState* out, i32 max) override {
+    i32 doorsGet(zd_DoorState* out, i32 max) override {
         const PlayerManager* m = PlayerManager::instance();
         if (!m) return 0;
         i32 n = 0;
@@ -814,29 +813,29 @@ public:
         return n;
     }
 
-    void zd_LocalSecondSet(i32 second) override { rabbids::zd_LocalSecondSet(second); }
-    void zd_CriticalRollForce(bool on) override { Weapon_Entity::zd_criticalRollForced = on; }
+    void localSecondSet(i32 second) override { rabbids::localSecondSet(second); }
+    void criticalRollForce(bool on) override { Weapon_Entity::zd_criticalRollForced = on; }
 
-    i32 zd_FlowStateGet() override {
+    i32 flowStateGet() override {
         const zd_GameFlow* flow = zd_GameFlow::instance();
         return flow ? flow->current() : -1;
     }
 
-    bool zd_DebugMenuOpen() override {
+    bool debugMenuOpen() override {
         zd_GameFlow* flow = zd_GameFlow::instance();
         return flow && flow->debugMenuOpen();
     }
 
-    void zd_DebugMenuKey(i32 button) override {
+    void debugMenuKey(i32 button) override {
         if (button >= 0 && button < DebugInput::kCount) DebugInput::hostPress(DebugInput::Button(button));
     }
 
-    bool zd_DebugMenuActive() override {
+    bool debugMenuActive() override {
         const BasicGlobal* global = BasicGlobal::instance();
         return global && const_cast<BasicGlobal*>(global)->menus().active();
     }
 
-    i32 zd_DebugTextGet(zd_DebugTextLine* out, i32 max) override {
+    i32 debugTextGet(zd_DebugTextLine* out, i32 max) override {
         const std::vector<DebugTextLine>& lines = DebugText::lastFrame();
         i32 n = 0;
         for (const DebugTextLine& line : lines) {
@@ -851,25 +850,25 @@ public:
         return n;
     }
 
-    void zd_SaveServiceStart() override {
+    void saveServiceStart() override {
         if (Universe* u = Universe::instance()) u->saves().activate();
     }
 
-    void zd_SaveServiceStep() override {
+    void saveServiceStep() override {
         if (Universe* u = Universe::instance()) u->saves().update();
     }
 
-    bool zd_SaveServiceReady() override {
+    bool saveServiceReady() override {
         Universe* u = Universe::instance();
         return u && u->saves().listed() && !u->saves().busy();
     }
 
-    bool zd_SaveContinue(u32 slot) override {
+    bool saveContinue(u32 slot) override {
         Universe* u = Universe::instance();
         return u && u->saves().continueLoad(slot);
     }
 
-    bool zd_SaveDifficultyGet(bool* easy, bool* survivor) override {
+    bool saveDifficultyGet(bool* easy, bool* survivor) override {
         Universe* u = Universe::instance();
         if (!u) return false;
         *easy = u->saves().casual();
@@ -878,27 +877,27 @@ public:
         return true;
     }
 
-    void zd_TestChickenSet(bool on) override {
-        if (Universe* universe = Universe::instance()) universe->saves().zd_TestChickenSet(on);
+    void testChickenSet(bool on) override {
+        if (Universe* universe = Universe::instance()) universe->saves().testChickenSet(on);
     }
 
-    void zd_TestSurvivalSet(bool on) override {
-        if (Universe* universe = Universe::instance()) universe->saves().zd_TestSurvivalSet(on);
+    void testSurvivalSet(bool on) override {
+        if (Universe* universe = Universe::instance()) universe->saves().testSurvivalSet(on);
     }
 
-    void zd_TestSequenceDone(i32 map, u32 sequencerKey, u32 index) override {
-        if (Universe* universe = Universe::instance()) universe->saves().zd_TestSequenceDone(map, sequencerKey, index);
+    void testSequenceDone(i32 map, u32 sequencerKey, u32 index) override {
+        if (Universe* universe = Universe::instance()) universe->saves().testSequenceDone(map, sequencerKey, index);
     }
 
-    void zd_TestActivatorDone(i32 map, u32 eventKey) override {
-        if (Universe* universe = Universe::instance()) universe->saves().zd_TestActivatorDone(map, eventKey);
+    void testActivatorDone(i32 map, u32 eventKey) override {
+        if (Universe* universe = Universe::instance()) universe->saves().testActivatorDone(map, eventKey);
     }
 
-    void zd_TestMissionPlayerTake() override {
+    void testMissionPlayerTake() override {
         if (MissionManager* mm = MissionManager::instance()) mm->zd_TestPlayerTake();
     }
 
-    bool zd_TestAreaChange(u32 state, i32 mapId) override {
+    bool testAreaChange(u32 state, i32 mapId) override {
         Universe* universe = Universe::instance();
         if (!universe || universe->gameFlow().current() != 0x14) return false;
         if (!universe->gameFlow().lifeEnded()) universe->saves().snapshot();
@@ -907,26 +906,26 @@ public:
         return true;
     }
 
-    bool zd_BedUse(u32 objectKey) override {
-        zd_OBJ* object = g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(objectKey) : nullptr;
+    bool bedUse(u32 objectKey) override {
+        OBJ* object = g_ai_EngineInterface ? g_ai_EngineInterface->levelObjectGet(objectKey) : nullptr;
         InteractiveBed* bed = object ? instanceOf<InteractiveBed>(object) : nullptr;
         PlayerManager* pm = PlayerManager::instance();
 
         return bed && pm && bed->zd_UseForCheck(pm->slot(0));
     }
 
-    i32 zd_PlayerZombieLootTake() override {
+    i32 playerZombieLootTake() override {
         for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::zd_All())
             if (BunnyActor* body = spawner->zombie()) return body->playerZombieLootTake();
         return 0;
     }
 
-    void zd_TorchFull() override {
+    void torchFull() override {
         if (PlayerManager* pm = PlayerManager::instance())
             if (PlayableActor* actor = pm->actor()) actor->flashLightLoad(true, 99.0f);
     }
 
-    i32 zd_FlowEventsGet(zd_FlowEvent* out, i32 max) override {
+    i32 flowEventsGet(zd_FlowEvent* out, i32 max) override {
         i32 n = 0;
         for (const zd_FlowEvent& e : zd_FlowLogTake()) {
             if (n >= max) break;
@@ -936,7 +935,7 @@ public:
         return n;
     }
 
-    bool zd_MissionAct(i32 action, i32 mission, i32 objective) override {
+    bool missionAct(i32 action, i32 mission, i32 objective) override {
         // The exec bodies' checks (rabbids/scripts/trigger_exec_missions.cpp) and calls
         MissionManager* mm = MissionManager::instance();
         if (!mm) return false;
@@ -956,18 +955,18 @@ public:
         }
     }
 
-    bool zd_SubtitlesShow(bool show) override {
+    bool subtitlesShow(bool show) override {
         Universe* u = Universe::instance();
         if (!u) return false;
         u->subtitlesOffSet(!show);
         return true;
     }
 
-    void zd_InventoryStateSet(const zd_InventoryStateInfo* state) override {
+    void inventoryStateSet(const zd_InventoryStateInfo* state) override {
         PlayerManager* m = PlayerManager::instance();
         if (!m) return;
         if (!state) {
-            m->zd_InventoryStateSet(nullptr);
+            m->inventoryStateSet(nullptr);
             return;
         }
 
@@ -978,15 +977,15 @@ public:
         for (i32 i = 0; i < state->itemCount && i < 30; i++)
             l.items.push_back({state->items[i].type, state->items[i].count, state->items[i].countMax});
         l.currentItem = state->currentItem;
-        m->zd_InventoryStateSet(&l);
+        m->inventoryStateSet(&l);
     }
 
-    bool zd_ProfileSelect(bool rebirth) override {
+    bool profileSelect(bool rebirth) override {
         Universe* u = Universe::instance();
         return u && u->saves().zd_TestProfileSelect(rebirth);
     }
 
-    bool zd_InventoryItemGive(i32 type, i32 count, i32 countMax) override {
+    bool inventoryItemGive(i32 type, i32 count, i32 countMax) override {
         // Exec_InventoryAddItem's body (0x10020C60; the save's 0x101BB530 first: [I] not mirrored)
         PlayerManager* m = PlayerManager::instance();
         PlayableActor* a = m ? m->actor() : nullptr;
@@ -997,7 +996,7 @@ public:
         return true;
     }
 
-    bool zd_DrcLevelSet(i32 level) override {
+    bool drcLevelSet(i32 level) override {
         PlayerManager* m = PlayerManager::instance();
         zd_Player* gp = m ? m->slot(0) : nullptr;
         if (!gp) return false;
@@ -1006,7 +1005,7 @@ public:
         return true;
     }
 
-    zd_PlayerScore zd_PlayerScoreGet() override {
+    zd_PlayerScore playerScoreGet() override {
         zd_PlayerScore out;
         const PlayerManager* pm = PlayerManager::instance();
         const zd_Player* gp = pm ? pm->player(0) : nullptr;
@@ -1021,7 +1020,7 @@ public:
         return out;
     }
 
-    zd_DrcInfo zd_DrcGet() override {
+    zd_DrcInfo drcGet() override {
         zd_DrcInfo out;
         const DRCManager* d = DRCManager::instance();
         if (!d) return out;
@@ -1078,9 +1077,9 @@ public:
         return out;
     }
 
-    zd_WorkbenchInfo zd_WorkbenchGet(u32 benchKey) override {
+    zd_WorkbenchInfo workbenchGet(u32 benchKey) override {
         zd_WorkbenchInfo out;
-        zd_OBJ* object = benchKey && g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(benchKey) : nullptr;
+        OBJ* object = benchKey && g_ai_EngineInterface ? g_ai_EngineInterface->levelObjectGet(benchKey) : nullptr;
         if (const GPE_Workbench* bench = object ? instanceOf<GPE_Workbench>(object) : nullptr) {
             out.bench = true;
             out.benchOn = bench->on();
@@ -1129,7 +1128,7 @@ public:
         return out;
     }
 
-    zd_MacroMapInfo zd_MacroMapGet() override {
+    zd_MacroMapInfo macroMapGet() override {
         zd_MacroMapInfo out;
         DRCManager* d = DRCManager::instance();
         const APPMacroMap* m = d ? d->macroMap() : nullptr;
@@ -1156,7 +1155,7 @@ public:
         return out;
     }
 
-    zd_CctvInfo zd_CctvGet() override {
+    zd_CctvInfo cctvGet() override {
         zd_CctvInfo out;
         const DRCManager* d = DRCManager::instance();
         const auto* app = d ? dynamic_cast<const APP_CCTV*>(d->applicationAt(27)) : nullptr;
@@ -1174,14 +1173,14 @@ public:
         return out;
     }
 
-    bool zd_ShortcutDiscover(i32 shortcutId) override {
+    bool shortcutDiscover(i32 shortcutId) override {
         GameManager* gm = GameManager::instance();
         if (!gm) return false;
         gm->shortcutDiscover(shortcutId);  // 0x101B38D0
         return true;
     }
 
-    zd_WeatherInfo zd_WeatherGet() override {
+    zd_WeatherInfo weatherGet() override {
         zd_WeatherInfo out;
         if (const WeatherManager* w = WeatherManager::instance()) {
             out.present = true;
@@ -1218,14 +1217,14 @@ public:
         return out;
     }
 
-    bool zd_WeatherSet(i32 target) override {
+    bool weatherSet(i32 target) override {
         WeatherManager* w = WeatherManager::instance();
         if (!w || target < 0 || target > 2) return false;
         w->stateSet(target);
         return true;
     }
 
-    zd_InventoryInfo zd_InventoryGet() override {
+    zd_InventoryInfo inventoryGet() override {
         zd_InventoryInfo out;
         const PlayerManager* m = PlayerManager::instance();
         const PlayableActor* a = m ? m->actor() : nullptr;
@@ -1252,7 +1251,7 @@ public:
         return out;
     }
 
-    i32 zd_GoreEventsGet(zd_GoreEvent* out, i32 max) override {
+    i32 goreEventsGet(zd_GoreEvent* out, i32 max) override {
         i32 n = 0;
         for (const zd_GoreEvent& e : zd_GoreLogTake()) {
             if (n >= max) break;
@@ -1262,7 +1261,7 @@ public:
         return n;
     }
 
-    i32 zd_MatAnimChannelSet(i32 target, i32 channel, bool on) override {
+    i32 matAnimChannelSet(i32 target, i32 channel, bool on) override {
         const PlayerManager* m = PlayerManager::instance();
         if (!m || !m->actor() || !m->puppet()) return -1;
         matAnimPuppet_ = nullptr;
@@ -1291,7 +1290,7 @@ public:
         const Weapon_Entity* w = m->actor()->weaponInUse();
         const Weapon_Puppet* wp = w ? w->weaponPuppet(0) : nullptr;
         if (!wp) return -1;
-        zd_OBJ* o = wp->object;
+        OBJ* o = wp->object;
         std::vector<zd_MatAnimCall> calls{zd_MatAnimSetIntCall(0x10000001, on ? 1 : 0)};
         if (on) calls.push_back(zd_MatAnimSetFloatCall(0x1C, 0.0f));
         calls.push_back([this, o](i64 inst, i64 level) { matAnimLevels_.push_back({o, inst, level}); });
@@ -1299,7 +1298,7 @@ public:
         return zd_MatAnimGroupApply(o, 0, channel, calls, false);
     }
 
-    bool zd_MatAnimChannelGet(f32 out[3]) override {
+    bool matAnimChannelGet(f32 out[3]) override {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         if (matAnimPuppet_) {
             // 0x10274290 -> 0x1027AB70: the channel's first entry whose object renders and whose level is on
@@ -1327,19 +1326,19 @@ public:
     }
 
 private:
-    // zd_MatAnimChannelSet's target: a puppet whose Shape_Manager's channel was switched, or the weapon's
+    // matAnimChannelSet's target: a puppet whose Shape_Manager's channel was switched, or the weapon's
     // levels its helper matched (the object, the instance and the level)
     Puppet* matAnimPuppet_ = nullptr;
     i32 matAnimChannel_ = 0;
     struct MatAnimLevel {
-        zd_OBJ* object = nullptr;
+        OBJ* object = nullptr;
         i64 inst = 0, level = 0;
     };
 
     std::vector<MatAnimLevel> matAnimLevels_;
 
 public:
-    i32 zd_ZombiesGet(zd_ZombieState* out, i32 max) override {
+    i32 zombiesGet(zd_ZombieState* out, i32 max) override {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         i32 n = 0;
         for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
@@ -1358,7 +1357,7 @@ public:
         return n;
     }
 
-    bool zd_ZombieInspect(zd_OBJ* object, zd_ZombieState* out) override {
+    bool zombieInspect(OBJ* object, zd_ZombieState* out) override {
         const BunnyActor* actor = instanceOf<BunnyActor>(object);
         if (!actor || !out) return false;
         *out = zd_ZombieState{};
@@ -1374,7 +1373,7 @@ public:
         return true;
     }
 
-    i32 zd_PlayerZombiesGet(zd_ZombieState* out, i32 max) override {
+    i32 playerZombiesGet(zd_ZombieState* out, i32 max) override {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         i32 n = 0;
         for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::zd_All()) {
@@ -1446,7 +1445,7 @@ public:
             if (const BaseEnemy_Puppet* body = a->body()) {
                 s.stuckBolts = i32(body->effects().stuckProjectileCount());
                 for (size_t i = 0; i < body->effects().stuckProjectileCount(); ++i) {
-                    if (zd_OBJ* bolt = body->effects().stuckProjectileObject(i)) {
+                    if (OBJ* bolt = body->effects().stuckProjectileObject(i)) {
                         ++s.liveBolts;
                         if (ai.OBJ_IsRender(bolt)) ++s.visibleBolts;
                     }
@@ -1457,7 +1456,7 @@ public:
                 s.rainFxCount = body->effects().rainFxCount();
                 s.curtainOn = body->effects().curtainOn();
                 s.curtainFxCount = body->effects().curtainFxCount();
-                if (zd_OBJ* bolt = body->effects().stuckProjectileObject(0)) s.firstBoltPosition = bolt->zd_PosGet();
+                if (OBJ* bolt = body->effects().stuckProjectileObject(0)) s.firstBoltPosition = bolt->posGet();
             }
 
             s.lastHitBone = a->zd_lastHit().bone;
@@ -1537,7 +1536,7 @@ public:
         }
     }
 
-    i32 zd_LootsGet(zd_LootState* out, i32 max, bool* looting, i32* lootCount, i32 (*entries)[3]) override {
+    i32 lootsGet(zd_LootState* out, i32 max, bool* looting, i32* lootCount, i32 (*entries)[3]) override {
         const DRCManager* drc = DRCManager::instance();
         const AppInventory* app = drc ? drc->inventory() : nullptr;
         const AI_InteractiveObjectCallback* looted = app && app->looting() ? app->lootContainer() : nullptr;
@@ -1580,8 +1579,8 @@ public:
         return n;
     }
 
-    i32 zd_RessourcesGet(zd_RessourceState* out, i32 max, i32* areas, i32 maxAreas, i32* scanned, bool* dealt,
-                         i32* place) override {
+    i32 ressourcesGet(zd_RessourceState* out, i32 max, i32* areas, i32 maxAreas, i32* scanned, bool* dealt,
+                      i32* place) override {
         const RessourcesManager* m = RessourcesManager::instance();
         *scanned = 0;
         *dealt = false;
@@ -1601,7 +1600,7 @@ public:
         return n;
     }
 
-    i32 zd_PickupsGet(zd_PickupState* out, i32 max) override {
+    i32 pickupsGet(zd_PickupState* out, i32 max) override {
         i32 n = 0;
         for (const PickableObject* p : PickableObject::zd_All()) {
             if (n >= max) break;
@@ -1619,7 +1618,7 @@ public:
         return n;
     }
 
-    i32 zd_CommodesGet(zd_CommodeState* out, i32 max) override {
+    i32 commodesGet(zd_CommodeState* out, i32 max) override {
         const PlayerManager* m = PlayerManager::instance();
         if (!m) return 0;
         i32 n = 0;

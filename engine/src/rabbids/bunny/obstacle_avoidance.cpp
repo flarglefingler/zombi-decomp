@@ -15,9 +15,9 @@ namespace rabbids {
 ObstacleAvoidance::~ObstacleAvoidance() {
     if (!g_physics_Interface) return;
     for (Ray& r : rays_) {
-        if (r.result) g_physics_Interface->zd_ResultRelease(r.result);
-        if (r.params) g_physics_Interface->zd_QueryParamsRelease(r.params);
-        if (r.ray) g_physics_Interface->zd_RayRelease(r.ray);
+        if (r.result) g_physics_Interface->resultRelease(r.result);
+        if (r.params) g_physics_Interface->queryParamsRelease(r.params);
+        if (r.ray) g_physics_Interface->rayRelease(r.ray);
     }
 }
 
@@ -34,8 +34,8 @@ void ObstacleAvoidance::init(Puppet* puppet) {
     puppet_ = puppet;
     physics::Interface& physics = *g_physics_Interface;
     for (Ray& r : rays_) {
-        if (!r.ray) r.ray = physics.zd_RayNew();
-        if (!r.params) r.params = physics.zd_QueryParamsNew();
+        if (!r.ray) r.ray = physics.rayNew();
+        if (!r.params) r.params = physics.queryParamsNew();
     }
 
     reset();
@@ -48,7 +48,7 @@ void ObstacleAvoidance::reset() {
     weights_ = angles_ = 0.0f;
     for (Ray& r : rays_)
         if (r.result) {
-            g_physics_Interface->zd_ResultRelease(r.result);
+            g_physics_Interface->resultRelease(r.result);
             r.result = nullptr;
         }
 }
@@ -87,12 +87,12 @@ f32 ObstacleAvoidance::compute(f32 distance, f32 k) {
     // 0x1026FAE0
 #pragma clang fp contract(off)
     physics::Interface& physics = *g_physics_Interface;
-    zd_OBJ* object = puppet_->object;
+    OBJ* object = puppet_->object;
     k_ = k;
-    pos_ = object->zd_PosGet();      // vt+0x18
-    sight_ = object->zd_SightGet();  // vt+0x2C
-    right_ = object->zd_XAxisGet();  // vt+0x24
-    object->zd_MatrixGetM44(&matrix_);
+    pos_ = object->posGet();      // vt+0x18
+    sight_ = object->sightGet();  // vt+0x2C
+    right_ = object->xAxisGet();  // vt+0x24
+    object->matrixGetM44(&matrix_);
     f32 near = immediate_;
     bothRaysHit_ = actorNear_ = false;
 
@@ -108,7 +108,7 @@ f32 ObstacleAvoidance::compute(f32 distance, f32 k) {
     if (EnemyManager* em = EnemyManager::instance()) em->actorsWithin(pos_, range, actors);
     weights_ = angles_ = 0.0f;
     for (Entity* a : actors)
-        if (a != puppet_->entity()) contrib(a->object->zd_PosGet(), near, &actorNear_);
+        if (a != puppet_->entity()) contrib(a->object->posGet(), near, &actorNear_);
 
     // The two rays (left, right), from 0.5 m above the feet along the sight × the range, query mask
     // 0x1002, world 0, one hit, queued in context 1: each frame the last frame's results are read
@@ -121,19 +121,19 @@ f32 ObstacleAvoidance::compute(f32 distance, f32 k) {
     bool hit[2] = {false, false};
     for (int i = 0; i < 2; i++) {
         Ray& r = rays_[i];
-        if (r.result && r.result->zd_CountGet() != 0)
-            if (const physics::zd_CastHit* h = r.result->zd_HitGet(0)) contrib(h->position, near, &hit[i]);
+        if (r.result && r.result->countGet() != 0)
+            if (const physics::zd_CastHit* h = r.result->hitGet(0)) contrib(h->position, near, &hit[i]);
         if (r.result) {
-            physics.zd_ResultRelease(r.result);
+            physics.resultRelease(r.result);
             r.result = nullptr;
         }
 
-        r.ray->zd_Set(&origins[i], &delta);
-        r.params->zd_QueryMaskSet(0x1002, 0);
-        physics::zd_World* world = physics.zd_WorldGet(0);
-        r.ray->zd_Commit();
-        r.params->zd_Commit();
-        r.result = physics.zd_CastRayWorld(1, world, r.ray, 1, r.params);
+        r.ray->set(&origins[i], &delta);
+        r.params->queryMaskSet(0x1002, 0);
+        physics::zd_World* world = physics.worldGet(0);
+        r.ray->commit();
+        r.params->commit();
+        r.result = physics.castRayWorld(1, world, r.ray, 1, r.params);
     }
 
     bothRaysHit_ = hit[0] && hit[1];

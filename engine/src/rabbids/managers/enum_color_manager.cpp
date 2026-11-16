@@ -12,7 +12,7 @@ EnumColorManager::EnumColorManager(const reflx::View& values) {
     }
 }
 
-void EnumColorManager::zd_Init() {
+void EnumColorManager::init() {
     if (CharactersCyclingManager* c = CharactersCyclingManager::instance()) c->colorManagerSet(this);
 }
 

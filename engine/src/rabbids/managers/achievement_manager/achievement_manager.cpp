@@ -63,7 +63,7 @@ void AchievementManager::worldInit() {
     }
 }
 
-void AchievementManager::update(f32 dt) {
+void AchievementManager::managerUpdate(f32 dt) {
     // 0x102B14C0. The PC's notification endpoint 0x1012E370 is empty.
     // Its display queue has no producer in this DLL's AchievementManager.
     if (displayTimer_ >= 0) displayTimer_ -= dt;

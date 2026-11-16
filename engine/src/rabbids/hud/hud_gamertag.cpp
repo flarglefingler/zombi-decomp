@@ -24,7 +24,7 @@ constexpr i32 kLabelText = 7;       // 0x10010D10's text file (the menus' bank, 
 constexpr i32 kLabelEntry = 0x31;   // its entry: the word before the score
 }  // namespace
 
-zd_HudElement* zd_Hud::gamerTagAdd(i32 id, const std::string& name, i32 score, bool identity, zd_OBJRef* zombie) {
+zd_HudElement* zd_Hud::gamerTagAdd(i32 id, const std::string& name, i32 score, bool identity, OBJRef* zombie) {
     // 0x1012D2F0
     const std::string tag = zd_FormatW(0x40, 0x3F, "gamertag_%d", id);
     StringStruct label;
@@ -36,7 +36,7 @@ zd_HudElement* zd_Hud::gamerTagAdd(i32 id, const std::string& name, i32 score, b
     const std::string valid = zd_FormatW(0x40, 0x3F, "%d", identity ? 1 : 0);
     if (g_FIRe_FIRe_Interface) {
         const char* args[4] = {tag.c_str(), name.c_str(), line.c_str(), valid.c_str()};
-        g_FIRe_FIRe_Interface->zd_EventCall(firePlayer_, "gamerTagAdderEvent", 4, args);  // vt+0xC
+        g_FIRe_FIRe_Interface->eventCall(firePlayer_, "gamerTagAdderEvent", 4, args);  // vt+0xC
     }
 
     GamerTag entry;
@@ -54,7 +54,7 @@ void zd_Hud::gamerTagRemove(i32 id, bool partsDelete) {
     const std::string tag = zd_FormatW(0x20, 0x1F, "gamertag_%d", id);
     if (g_FIRe_FIRe_Interface) {
         const char* args[1] = {tag.c_str()};
-        g_FIRe_FIRe_Interface->zd_EventCall(firePlayer_, "gamerTagRemoverEvent", 1, args);  // vt+0xC
+        g_FIRe_FIRe_Interface->eventCall(firePlayer_, "gamerTagRemoverEvent", 1, args);  // vt+0xC
     }
 
     for (size_t i = 0; i < tags_.size(); i++) {
@@ -68,7 +68,7 @@ void zd_Hud::gamerTagRemove(i32 id, bool partsDelete) {
 
         // The zombie, if its reference still resolves, no longer holds the element (+0xEB4)
         if (entry.zombie && g_AIFunctionTable)
-            if (zd_OBJ* object = g_AIFunctionTable->SCR_ObjRefResolve(entry.zombie))
+            if (OBJ* object = g_AIFunctionTable->SCR_ObjRefResolve(entry.zombie))
                 if (BunnyActor* actor = instanceOf<BunnyActor>(object)) actor->gamerTagForget();  // 0x10049490
 
         return;

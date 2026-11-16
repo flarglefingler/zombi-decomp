@@ -20,7 +20,7 @@ void TextureProjectorManager::place(TextureProjector& p) const {
     p.sectors = sectors_->objectSectors(0xFF, {}, &box, false, box.center);
 }
 
-i32 TextureProjectorManager::zd_Create(const zd_TextureProjectorDesc* desc) {
+i32 TextureProjectorManager::create(const TextureProjectorDesc* desc) {
     // 0x5238A0 -> command 0 -> 0x523970: a new projector (0x522330), its creation time (the render's
     // +0x33C), filled (0x523F20), added to the map (0x523450) and registered in its sectors
     const i32 id = next_++;
@@ -35,19 +35,19 @@ i32 TextureProjectorManager::zd_Create(const zd_TextureProjectorDesc* desc) {
     return desc->lifetime == 0.0f ? id : -1;
 }
 
-void TextureProjectorManager::zd_Release(i32 id, i32 now) {
+void TextureProjectorManager::release(i32 id, i32 now) {
     // 0x523D60 (now) / command 1 -> 0x523E20: out of its sectors (the visibility manager's
     // vt+0x48(item, 0, 0)), erased (0x523650), deleted
     (void)now;
     projectors_.erase(id);
 }
 
-void TextureProjectorManager::zd_Update(i32 id, const zd_TextureProjectorDesc* desc) {
+void TextureProjectorManager::update(i32 id, const TextureProjectorDesc* desc) {
     // command 2: 0x523F20 on the projector when it exists; its sectors stay
     if (TextureProjector* p = find(id); p && desc) p->fill(*desc);
 }
 
-void TextureProjectorManager::zd_SizeSet(i32 id, const f32* size) {
+void TextureProjectorManager::sizeSet(i32 id, const f32* size) {
     // command 3 -> 0x523C40: the half sizes, the volume and the texture matrix ([I] the exe writes
     // through a null projector for an unknown id: nothing here)
     TextureProjector* p = find(id);
@@ -57,12 +57,12 @@ void TextureProjectorManager::zd_SizeSet(i32 id, const f32* size) {
     p->textureMatrixBuild();
 }
 
-void TextureProjectorManager::zd_MatrixSet(i32 id, const core::Mat4* matrix) {
+void TextureProjectorManager::matrixSet(i32 id, const core::Mat4* matrix) {
     // command 4 -> 0x4C2B00: the matrix only; the texture matrix isn't rebuilt
     if (TextureProjector* p = find(id); p && matrix) p->matrix = *matrix;
 }
 
-void TextureProjectorManager::zd_FarSet(i32 id, f32 farPlane) {
+void TextureProjectorManager::farSet(i32 id, f32 farPlane) {
     // command 5 -> 0x523D10: the far plane, the volume and the texture matrix
     if (TextureProjector* p = find(id)) {
         p->farPlane = farPlane;
@@ -70,7 +70,7 @@ void TextureProjectorManager::zd_FarSet(i32 id, f32 farPlane) {
     }
 }
 
-void TextureProjectorManager::zd_AlphaSet(i32 id, f32 alpha) {
+void TextureProjectorManager::alphaSet(i32 id, f32 alpha) {
     // command 6 -> 0x523AD0: +0xEC
     if (TextureProjector* p = find(id)) p->alpha = alpha;
 }

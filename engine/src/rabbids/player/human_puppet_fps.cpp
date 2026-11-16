@@ -70,7 +70,7 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     headJoint_ = i64(i32(t.u("m_HeadFrame_JointIndex")));
 
     // The crouch's curves (X, Y, Z)
-    auto curves3 = [&](const char* name, zd_MTH_tt_Curve** out) {
+    auto curves3 = [&](const char* name, MathCurve** out) {
         for (size_t i = 0; i < 3 && i < puppet.arraySize(name); i++)
             if (auto key = puppet.keyElement(name, i)) out[i] = curveGet(*key);
     };
@@ -83,27 +83,26 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
 }
 
 HumanPuppetFPS::~HumanPuppetFPS() {
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&user_);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(&user_);
 }
 
-void HumanPuppetFPS::zd_Start() {
+void HumanPuppetFPS::start() {
     // 0x1007B520: the listener (+0x300) on event 0x2000 (LyNUserManagerInterface vt+0xC)
-    if (g_LyNUserManagerInterface)
-        g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
 }
 
 void HumanPuppetFPS::objectPassEnd() {
     // 0x1007B6D0: while the object applies (vt+0x68), the other puppet's object at this object's
     // position (vt+0x1B4, 0x10072810: its vt+0x1C with this one's vt+0x18); then the water ray
-    if (object->zd_ControlAppliedGet())
+    if (object->controlAppliedGet())
         if (HumanPuppet* o = other(); o && o->object) {
-            const core::Vec3 p = object->zd_PosGet();
-            o->object->zd_PosSet(&p);
+            const core::Vec3 p = object->posGet();
+            o->object->posSet(&p);
         }
     waterRay();  // 0x102754D0
 }
 
-void HumanPuppetFPS::zd_Init() {
+void HumanPuppetFPS::init() {
     // 0x1007B560 -> 0x10072C50 -> 0x10263C20 -> the base's init (0x10275DC0): the object's action
     // kit (+0xE4), the generic-action map (vt+0x144) and the action tree; its water fields
     actions_.init(object, &genericActionsGet);
@@ -135,7 +134,7 @@ void HumanPuppetFPS::zd_Init() {
 
     // Callback_Action_AfterApply on the action kit, run right after its apply (0x1000B2E0 with
     // id 0x2FFFF)
-    g_ai_EngineInterface->zd_CallbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackActionAfterApply);
+    g_ai_EngineInterface->callbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackActionAfterApply);
 
     // The base's init (0x10275DC0): the sound helper on the object's sound kits
     sounds_.init(object);
@@ -192,10 +191,10 @@ void HumanPuppetFPS::depthRangeSet(bool on, bool shapes) {
     // table, Puppet's (0x10275430, the object's own)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 set = on ? 0x100 : 0, clear = on ? 0 : 0x100;
-    auto visuals = [&](zd_OBJ* o) {
+    auto visuals = [&](OBJ* o) {
         const i64 n = ai.OBJ_MdfCountGet(o);
         for (i64 r = 0; r < n; r++)
-            if (zd_MDF* m = ai.OBJ_MdfByRankGet(o, r); m && ai.MDF_GetType(m) == 3) ai.VIS_DrawMaskSet(m, set, clear);
+            if (MDF* m = ai.OBJ_MdfByRankGet(o, r); m && ai.MDF_GetType(m) == 3) ai.VIS_DrawMaskSet(m, set, clear);
     };
 
     if (!table_) {
@@ -205,9 +204,9 @@ void HumanPuppetFPS::depthRangeSet(bool on, bool shapes) {
 
     const i64 count = ai.TBL_NumShapeObjsGet(table_);
     if (count <= 0) return;
-    std::vector<zd_OBJ*> objs(size_t(count), nullptr);
+    std::vector<OBJ*> objs(size_t(count), nullptr);
     ai.TBL_ShapeObjsGet(table_, objs.data(), count);
-    for (zd_OBJ* o : objs)
+    for (OBJ* o : objs)
         if (o) visuals(o);
 }
 
@@ -261,7 +260,7 @@ void HumanPuppetFPS::updateLook(f32 dt) {
     // interactions at the sight's turn rates
     core::Mat4 m = matrix();  // vt+0x3C
     steering_.sight(m, target_, dt, actions_.customFlags(), actions_.kit());
-    object->zd_MatrixSetM44(&m);  // vt+0x40
+    object->matrixSetM44(&m);  // vt+0x40
     const f32 oldPitch = pitch_;
     yawSpeed_ = steering_.yawRate();  // +0x268 = the steering's +0x204
 
@@ -300,7 +299,7 @@ void HumanPuppetFPS::updateLook(f32 dt) {
     g_AIFunctionTable->SND_InstanceParamSet(-1, 0xA1, v);
 }
 
-void HumanPuppetFPS::zd_Update(f32 dt) {
+void HumanPuppetFPS::update(f32 dt) {
     // vt+0x48 (0x10071BE0 -> 0x10272E20): the delegate, when it has a function (the commode's follow)
     delegateRun();
 
@@ -336,15 +335,15 @@ void HumanPuppetFPS::kitMerge() {
     constexpr i64 kEverySlot = 0;
 
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* kit = actions_.kit();
+    MDF* kit = actions_.kit();
     kitMergeRequested_ = false;
 
-    zd_MDF* source = kit;
+    MDF* source = kit;
     if (weapon_) {
         source = ai.OBJ_MDFGetByID(weapon_->object, kActionKit, kWeaponKitId);
     } else if (PlayableActor* playable = actor()) {
-        if (zd_OBJ* fixedPart = playable->puppetFixedPart(1)) {
-            if (zd_MDF* unarmed = ai.OBJ_MDFGet(fixedPart, kActionKit, 0)) source = unarmed;
+        if (OBJ* fixedPart = playable->puppetFixedPart(1)) {
+            if (MDF* unarmed = ai.OBJ_MDFGet(fixedPart, kActionKit, 0)) source = unarmed;
         }
     }
 

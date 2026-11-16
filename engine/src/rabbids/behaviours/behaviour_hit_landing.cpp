@@ -21,7 +21,7 @@ void zd_BehaviourHitLanding::enter(bool resumed) {
     zd_BehaviourHit::enter(resumed);
     Puppet* p = puppet();
     if (!p) return;
-    sight_ = p->object->zd_SightGet();
+    sight_ = p->object->sightGet();
     const bool front = core::dot(surfaceVelocity_, sight_) >= 0;
     const f32 health = owner_->healthOf(false);
     if (!p->ragdollFull()) {

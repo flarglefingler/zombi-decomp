@@ -49,7 +49,7 @@ SaveManager* saves() {
 }
 
 // Tools only (ZOMBI --headless --ressources): a record
-void ressourceLog(i32 a, i32 b, i32 c, zd_OBJ* object = nullptr) {
+void ressourceLog(i32 a, i32 b, i32 c, OBJ* object = nullptr) {
     zd_FlowEvent e;
     e.kind = zd_FlowEvent::kRessource;
     e.a = a;
@@ -128,7 +128,7 @@ RessourcesManager* RessourcesManager::instance() {
 
 void RessourcesManager::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
 
-void RessourcesManager::zd_Reset() {
+void RessourcesManager::reset() {
     // 0x102C4CF0
     if (object) g_AIFunctionTable->OBJ_ApplyRankSet(object, 0xF);
     spawners_.clear();
@@ -139,12 +139,12 @@ void RessourcesManager::zd_Reset() {
     if (SaveManager* s = saves()) s->ressourcesRestore();  // 0x101BE570 -> 0x102C4F70
 }
 
-void RessourcesManager::zd_Init() {
+void RessourcesManager::init() {
     // 0x102C31A0
     delivered_ = false;
 }
 
-void RessourcesManager::zd_Update(f32 dt) {
+void RessourcesManager::update(f32 dt) {
     // 0x102C31B0
     Universe* u = Universe::instance();
     bool mapChanged = false;
@@ -296,7 +296,7 @@ bool RessourcesManager::lostWeaponsDeal() {
 
     // The chest's object of the world (the engine interface's vt+0x18 by its key: [I] taken as
     // OBJ_IsLoaded, the world's object of a key) and its loot container
-    zd_OBJ* chest = g_AIFunctionTable->OBJ_IsLoaded(kChest);
+    OBJ* chest = g_AIFunctionTable->OBJ_IsLoaded(kChest);
     if (!chest || !instanceOf<AI_InteractiveObjectCallback>(chest)) return false;  // 0x10093150
     zd_Player* gp = gamePlayer();
     std::vector<i32> seen;

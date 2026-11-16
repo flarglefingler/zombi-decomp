@@ -21,10 +21,10 @@ namespace rabbids {
 
 namespace {
 // OBJ_MDFGet(object, 0x45, 0) and ai::EngineInterface vt+0x2C: the object's first AI instance
-ai::Model* firstInstance(zd_OBJ* o) {
+ai::Model* firstInstance(OBJ* o) {
     if (!o) return nullptr;
-    zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0);
-    return m ? g_ai_EngineInterface->zd_ModelGet(m) : nullptr;
+    MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0);
+    return m ? g_ai_EngineInterface->modelGet(m) : nullptr;
 }
 
 // DAT_10389DA0: a command as its constructor makes it (0x1000CBA0, the DLL's static initializer
@@ -61,7 +61,7 @@ bool AI_Spawner_Template::jammerDeathFinished() const {
 
 bool AI_Spawner_Template::zombieRemove() {
     // 0x1023CCF0
-    zd_OBJ* o = zombieObject();
+    OBJ* o = zombieObject();
     if (!o) return false;
     g_AIFunctionTable->OBJ_DestroyRequest(o);
 
@@ -80,7 +80,7 @@ bool AI_Spawner_Template::zombieHasTarget() const {
     // a new reference released after the test) resolving
     if (status_ == -1 || !zombieObject() || !zombie_) return false;
     const zd_BunnyController* c = zombie_->controller();
-    zd_OBJRef* t = c ? c->targetRef() : nullptr;
+    OBJRef* t = c ? c->targetRef() : nullptr;
 
     return t && g_AIFunctionTable->SCR_ObjRefResolve(t);
 }
@@ -136,11 +136,11 @@ void AI_Spawner_Template::headShot() {
     // initialised by 0x102626A0 as the sniper's forced head hit (2000 damage, impulse 10, no kill flag,
     // animate) at the actor's eye (vt+0x5C), along the opposite of its object's sight (vt+0x2C
     // negated), started directly (0x10253F60), the handle let go (0x10024360)
-    zd_OBJ* o = zombieObject();
+    OBJ* o = zombieObject();
     if (!o) return;
     auto* a = dynamic_cast<Actor*>(firstInstance(o));
     if (!a) return;
-    const core::Vec3 sight = a->object->zd_SightGet();
+    const core::Vec3 sight = a->object->sightGet();
     const core::Vec3 direction{-sight.x, -sight.y, -sight.z};
     auto hit = a->behaviourTable().create(7);
 
@@ -223,7 +223,7 @@ i32 zombieInfoGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (stock.empty()) return 0;
     stockWordSet(stock, 0x14, 0);
     stockWordSet(stock, 0x28, 0);
-    zd_OBJ* o = s ? s->zombieObject() : nullptr;
+    OBJ* o = s ? s->zombieObject() : nullptr;
     if (!o) return 0;
     stockObjectSet(stock, 0x28, o);
     if (Actor* a = instanceOf<Actor>(o)) {

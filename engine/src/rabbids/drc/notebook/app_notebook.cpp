@@ -100,11 +100,11 @@ APPNotebook::~APPNotebook() = default;
 
 void APPNotebook::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
 
-void APPNotebook::zd_Reset() {
+void APPNotebook::reset() {
     // 0x1021CD70
     summaryZone_ = 0x80;
     for (Entry& e : entries_) e.zone = 0x80;
-    DRCApplication::zd_Reset();
+    DRCApplication::reset();
     ready_ = false;
 }
 

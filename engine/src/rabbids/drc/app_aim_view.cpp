@@ -22,14 +22,14 @@ void APPAim::viewOpen() {
     // (0x1025B880)
 #pragma clang fp contract(off)
     if (!player_ || !player_->camera() || !player_->camera()->viewObject()) return;
-    player_->camera()->viewObject()->zd_MatrixGetM44(&viewBase_);
-    if (object) object->zd_MatrixSetM44(&viewBase_);
+    player_->camera()->viewObject()->matrixGetM44(&viewBase_);
+    if (object) object->matrixSetM44(&viewBase_);
     viewYaw_ = 0.0f;
     const PlayableActor* a = player_->actor;
     const HumanPuppet* p = a ? a->puppet() : nullptr;
     viewPitch_ = p ? p->pitch() : 0.0f;
     viewTurnPitch(viewBase_, -viewPitch_);
-    const core::Vec3 pos = a && a->object ? a->object->zd_PosGet() : core::Vec3{};
+    const core::Vec3 pos = a && a->object ? a->object->posGet() : core::Vec3{};
     viewOffset_ = {viewBase_.m[12] - pos.x, viewBase_.m[13] - pos.y, viewBase_.m[14] - pos.z};
 }
 
@@ -56,7 +56,7 @@ void APPAim::viewUpdate(f32 dt) {
     const f32 dPitch = coef * look.y;
 
     // The base at the player's position with its offset
-    const core::Vec3 pos = a && a->object ? a->object->zd_PosGet() : core::Vec3{};
+    const core::Vec3 pos = a && a->object ? a->object->posGet() : core::Vec3{};
     viewBase_.m[12] = pos.x + viewOffset_.x;
     viewBase_.m[13] = pos.y + viewOffset_.y;
     viewBase_.m[14] = pos.z + viewOffset_.z;
@@ -100,13 +100,13 @@ void APPAim::viewUpdate(f32 dt) {
         s.m[12] = offset * m.m[4] + m.m[12];
         s.m[13] = m.m[13] + m.m[5] * offset;
         s.m[14] = m.m[14] + m.m[6] * offset;
-        ironSight_->zd_MatrixSetM44(&s);
+        ironSight_->matrixSetM44(&s);
         g_AIFunctionTable->OBJ_ControlRenderSet(ironSight_, 1);
         g_AIFunctionTable->OBJ_SetViewportVisibility(ironSight_, 1, 0);
     }
 
     view_ = m;                    // +0x1EC
-    object->zd_MatrixSetM44(&m);  // (the object's vt+0x40)
+    object->matrixSetM44(&m);  // (the object's vt+0x40)
 }
 
 void APPAim::recoilKick(f32 dt, core::Mat4& m) {

@@ -24,14 +24,14 @@ public:
     // (0x10039B30) and item 0 played into the blink's list; each light's multiplier (MDF_Getf 1),
     // each material layer's colour alpha (MATANIM_GetFloat 0x10006) taken as its full value, the
     // lens flares' set to 0
-    void zd_Start() override;
+    void start() override;
 
     // vt+0x1C (AIRoot's 0x10251910): vt+0x48 (0x1024B810, update()); vt+0x4C and vt+0x50 do nothing
-    void zd_Update(f32 dt) override { update(dt); }
+    void update(f32 dt) override { blinkUpdate(dt); }
 
 private:
     // 0x1024B810
-    void update(f32 dt);
+    void blinkUpdate(f32 dt);
 
     // +0x40 m_Struct_Light: {+0 m_Light_Object, +8 m_Light_InitValue} (12 bytes); the start
     // replaces the value with the light's multiplier
@@ -55,7 +55,7 @@ private:
 
     f32 timerBlink_ = 0;            // +0x30 m_Timer_Blink: the curve's length in seconds
     bool timerLoop_ = false;        // +0x34 m_Timer_Loop
-    zd_MTH_tt_Curve* curve_ = nullptr;  // +0x38 m_Curve_Blink (none: the update does nothing)
+    MathCurve* curve_ = nullptr;  // +0x38 m_Curve_Blink (none: the update does nothing)
     std::vector<Light> lights_;     // +0x40
     std::vector<Matanim> matanims_; // +0x50
     std::vector<u32> lenses_;       // +0x60 m_Lens_Object

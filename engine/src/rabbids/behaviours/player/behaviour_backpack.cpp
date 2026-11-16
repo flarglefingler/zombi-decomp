@@ -85,7 +85,7 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
             // (0x10272150), kept (+0xC, 0x1000B810); the outfit's backpack part off
             if (!bag_ && puppet && puppet->puppetOfKind(2))
                 if (auto* main = dynamic_cast<HumanPuppet*>(puppet->puppetOfKind(0)))
-                    if (zd_OBJ* b = main->backpackObject()) {
+                    if (OBJ* b = main->backpackObject()) {
                         g_AIFunctionTable->OBJ_ControlRenderSet(b, 1);
                         bagLink_ = main->boneLink(b, kBagBone, nullptr);
                         bag_ = b;
@@ -174,7 +174,7 @@ void zd_BehaviourBackpack::exit(bool aborted) {
     if (!aborted)
         if (Puppet* p = firstPuppet(a); p && p->object)
             if (auto* human = dynamic_cast<HumanPuppet*>(p))
-                human->lookSet(p->object->zd_SightGet(), p->object->zd_BankingGet(), 0.0f);
+                human->lookSet(p->object->sightGet(), p->object->bankingGet(), 0.0f);
 }
 
 }  // namespace rabbids

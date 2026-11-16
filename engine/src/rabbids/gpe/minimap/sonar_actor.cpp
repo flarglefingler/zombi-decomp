@@ -9,7 +9,7 @@ zd_SonarActor::~zd_SonarActor() {
     if (listedIn) listedIn->zd_SonarActorForget(this);
 }
 
-void zd_SonarActor::registerAs(zd_OBJ* owner) {
+void zd_SonarActor::registerAs(OBJ* owner) {
     // 0x101F10D0
     object = owner ? g_AIFunctionTable->OBJ_ObjRefGet(owner) : nullptr;
     if (PlayerManager* pm = PlayerManager::instance()) {

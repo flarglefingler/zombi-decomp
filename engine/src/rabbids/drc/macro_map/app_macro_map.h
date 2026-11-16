@@ -42,7 +42,7 @@ public:
     // the lost items' none (20); neither the travel nor the quick view; the popup closed, no destination,
     // the quick view's level none, the touch's zone none (0x80); the pending place (+0x1A4, +0x1A8 20)
     // and link (+0x1AC, +0x1B0 10) cleared; the popup's choice and timer 0. The elements stay
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (0x10217C30): the key guide (vt+0x64), the popup's close flag (+0x8AD) cleared, the
     // readiness kept once (vt+0x80, +0x754); shown (+0x784) while on or asked (0x102ABF60); outside the
@@ -53,7 +53,7 @@ public:
     // the scroll moved by the velocity, which blends to 0 at 4 a second, stopped below 9); shown, the
     // screen (0x10215B00), and in the quick view past m_QuickViewModeDuration done (+0xD0's 1) and the
     // manager's quick view closed (0x102ACCA0)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x70 (0x10215500): the base's (0x101CF350); the travel's choice (+0x8B6) and the popup cleared.
     // On: the selection the current place (+0x8BC), no move, no stick direction, the manager's elements
@@ -80,7 +80,7 @@ public:
     void iconsUpdate() override;
 
     // vt+0xA4 (0x10213AF0): travelling (+0x8B4): the manager's update leaves the touch to it
-    bool zd_Vt_A4() const override { return travel_; }
+    bool vtA4() const override { return travel_; }
 
     // --- The scripts' and the game's state (app_macro_map.cpp) ---
     // 0x102153B0: the current place: the old one's current flag off, the new one (+0x7B0) visited and
@@ -141,7 +141,7 @@ public:
     }
 
     // 0x102AC9A0's part: travelling (+0x8B4) from the manhole `object` (+0x8C4, 0x1000B810)
-    void travelOpen(zd_OBJ* object);
+    void travelOpen(OBJ* object);
 
     // 0x102ACCF0's part (and the close button's, 0x102AD010): the manhole told (0x10215A40: its
     // rabbids::ShortcutLoading's vt+0xF8(0x100002D), while travelling), not travelling, the manhole let go
@@ -322,7 +322,7 @@ private:
     f32 travelTime_ = 0;                      // +0x8B8
     i32 selection_ = 0;                       // +0x8BC: the travel's selected level
     f32 selectTimer_ = 0;                     // +0x8C0: the stick's, blended to 50
-    zd_OBJRef* manhole_ = nullptr;            // +0x8C4
+    OBJRef* manhole_ = nullptr;            // +0x8C4
 
     // +0x12C8 (30 × (x, y)), +0x13B8 (30 times), +0x1430: the drag's samples
     std::array<core::Vec3, 30> samples_{};

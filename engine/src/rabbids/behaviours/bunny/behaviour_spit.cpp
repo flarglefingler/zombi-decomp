@@ -94,7 +94,7 @@ void zd_BehaviourSpit::launch(Entity& target) {
     if (!zombie) return;
 
     // The projectile's template (0x1001E210 on +0x524: its object when its reference is loaded)
-    zd_OBJ* tpl = zombie->spitProjectile() ? g_ai_EngineInterface->zd_ObjectGet(zombie->spitProjectile()) : nullptr;
+    OBJ* tpl = zombie->spitProjectile() ? g_ai_EngineInterface->objectGet(zombie->spitProjectile()) : nullptr;
     if (!tpl) return;
     BaseEnemy_Puppet* p = zombie->body();  // vt+0xA4
     if (!p) return;
@@ -104,21 +104,21 @@ void zd_BehaviourSpit::launch(Entity& target) {
     core::Mat4 m = core::Mat4::identity();  // (0x1000C8C0 with 0x1035C090)
     ai.SKL_GlobalGet(ai.OBJ_MDFGet(p->object, 6, 0), i64(u64(p->effects().mouthBone())), &m);
     const core::Vec3 at{m.m[12], m.m[13], m.m[14]};
-    zd_OBJ* o = ai.OBJ_DuplicatePosSet(tpl, &at);
+    OBJ* o = ai.OBJ_DuplicatePosSet(tpl, &at);
     ai.OBJ_ControlRenderSet(o, 1);  // vt+0x74(1)
     ai.OBJ_ControlApplySet(o, 1);   // vt+0x6C(1)
     Projectile_Base* proj = instanceOf<Projectile_Base>(o);  // 0x1003B4F0
     if (!proj) return;
     physics::Interface& phys = *g_physics_Interface;
     core::Vec3 g;
-    phys.zd_WorldGravityGet(phys.zd_WorldGet(0), &g);  // world vt+0x2C
+    phys.worldGravityGet(phys.worldGet(0), &g);  // world vt+0x2C
     const f32 gn = -std::sqrt(g.x * g.x + g.y * g.y + g.z * g.z);
     const f32 speed = zombie->spitShootNorm();  // +0x510
 
     // (the game flags' RTS bit 6 and a turret target, aimed straight: [I] not taken, no RTS mode)
     const core::Vec3 own = zombie->eye(), eye = target.eye();  // vt+0x5C
     core::Vec3 v;
-    if (!phys.zd_BallisticVelocityGet(speed, own, eye, gn, &v)) {  // vt+0x108
+    if (!phys.ballisticVelocityGet(speed, own, eye, gn, &v)) {  // vt+0x108
         const f32 dx = eye.x - own.x, dy = eye.y - own.y, dz = eye.z - own.z;
         const f32 inv = 1.0f / std::sqrt(dx * dx + dy * dy + dz * dz);
         v = {dx * inv * speed, dy * inv * speed, dz * inv * speed};

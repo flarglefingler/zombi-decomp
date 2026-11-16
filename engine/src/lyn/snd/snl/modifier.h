@@ -39,7 +39,7 @@ public:
 
     // SNL::Reinit (vt+0x1C, 0x7629D0; the object's init 0x632250, at a world's reinit): every
     // instance destroyed or stopped, the state back to 0
-    void zd_Reinit() override;
+    void reinit() override;
 
     // SNL::i_StartRq (0x778D20; snl::Interface vt+0xC, SNL_Start): the entry of that name started
     // (from silence) or changed to (through the transition); its instance, 0 when none started

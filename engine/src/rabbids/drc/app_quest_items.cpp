@@ -45,9 +45,9 @@ APPQuestItems::APPQuestItems(const reflx::View& values) : DRCApplication(values)
 
 APPQuestItems::~APPQuestItems() = default;
 
-void APPQuestItems::zd_Reset() {
+void APPQuestItems::reset() {
     // 0x102122A0
-    DRCApplication::zd_Reset();  // 0x101CF890
+    DRCApplication::reset();  // 0x101CF890
     ready_ = false;
     closeZone_ = 0x80;
     touchedZone_ = 0x80;
@@ -230,7 +230,7 @@ void APPQuestItems::lostBagsSpawn() {
         const core::Vec3 up{0.0f, 0.0f, 1.0f};
         const core::Vec3 from{up.x + r.position.x, up.y + r.position.y, up.z + r.position.z};
         const core::Vec3 along{up.x * -0.75f, up.y * -0.75f, up.z * -0.75f};
-        zd_OBJ* bag = actor ? actor->itemThrow(from, along, 0x204, 1, i32(r.id)) : nullptr;  // 0x100DECD0
+        OBJ* bag = actor ? actor->itemThrow(from, along, 0x204, 1, i32(r.id)) : nullptr;  // 0x100DECD0
 
         if (!bag) continue;
         AI_InteractiveObjectCallback* loot = instanceOf<AI_InteractiveObjectCallback>(bag);  // 0x10093150
@@ -324,7 +324,7 @@ void APPQuestItems::remove(i32 type) {
             const std::string empty = std::to_string(zd_HudBagItem::iconRank(-1));
             const char* argv[4] = {"0", slot.c_str(), empty.c_str(), ""};
 
-            if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(2, "setQuestItemEvent", 4, argv);
+            if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->eventCall(2, "setQuestItemEvent", 4, argv);
             (*counter)--;
         } else {
             e.count--;
@@ -347,7 +347,7 @@ void APPQuestItems::entriesClear(bool all) {
             const std::string empty = std::to_string(zd_HudBagItem::iconRank(-1));
             const char* argv[4] = {"0", slot.c_str(), empty.c_str(), ""};
 
-            if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(2, "setQuestItemEvent", 4, argv);
+            if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->eventCall(2, "setQuestItemEvent", 4, argv);
         }
 
         e = Entry{};

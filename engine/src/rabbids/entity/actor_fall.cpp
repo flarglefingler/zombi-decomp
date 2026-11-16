@@ -32,7 +32,7 @@ void Actor::fallUpdate(f32 dt) {
                 auto b = table_->create(0xE);
                 auto* landing = dynamic_cast<zd_BehaviourHitLanding*>(b.get());
                 if (landing) {
-                    const f32 height = fallReference_ - object->zd_PosGet().z;
+                    const f32 height = fallReference_ - object->posGet().z;
                     landing->configure(false, 0, 0, normal, surfaceVelocity, height);
                     zd_BehaviourHandle handle;
                     startDirect(handle, std::move(b));
@@ -49,7 +49,7 @@ void Actor::fallUpdate(f32 dt) {
         }
     }
 
-    if (ground || !(speed.z < 0)) fallReference_ = object->zd_PosGet().z;
+    if (ground || !(speed.z < 0)) fallReference_ = object->posGet().z;
 }
 
 }  // namespace rabbids

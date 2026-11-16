@@ -221,7 +221,7 @@ std::unique_ptr<KitPlayer> SoundWorld::kitPlayerMake(const KitModifier& modifier
 
 void SoundWorld::kitPlayerPlace(KitPlayer& e) const {
     e.transform = e.owner->matrix;
-    e.position = e.owner->zd_PosGet();
+    e.position = e.owner->posGet();
     for (int i = 0; i < 3; i++) e.axes[i] = axisOf(e.transform, i);
 }
 
@@ -440,7 +440,7 @@ std::optional<core::Vec3> SoundWorld::activatorPosition(bool isMicro, u32 value)
     if (!value || !objects_) return std::nullopt;
     const obj::GameObject* object = objects_->loadedObject(value);
     if (!object) return std::nullopt;
-    return object->zd_PosGet();
+    return object->posGet();
 }
 
 // 0x775D90 (the kit's zone test, 0x6E1770 / 0x6E19C0 case 1): the zone applied (0x775DE0: its body in the zone world)
@@ -543,7 +543,7 @@ std::optional<core::Vec3> SoundWorld::localizerObject(u32 objectKey, bool needsA
     if (objects_) {
         if (const obj::GameObject* object = objects_->loadedObject(objectKey)) {
             if (needsApplied && !(object->control & obj::GameObject::kControlApply)) return std::nullopt;
-            return object->zd_PosGet();
+            return object->posGet();
         }
     }
 
@@ -810,7 +810,7 @@ void SoundWorld::updateFields() {
 
 // The object pass applies only the active objects (0x601010, 0x602FE0): the object's control 0x40000, or no sector
 // (or the sector 0), or one of its sectors raised by the player's landing (ViD_SectoUpdateApply). The engine's world
-// runs the objects with an AI instance (their kit modifiers hear of a change through KitModifier::zd_ApplyChanged);
+// runs the objects with an AI instance (their kit modifiers hear of a change through KitModifier::applyChanged);
 // the scene's other sound objects (a kit alone on its object) are tested here, and change as 0x630A10 changes an
 // object: SLib is told first (0x11 / 0x12: the instances that follow the object are stopped or held by their sets'
 // flags 0x800 / 0x1000), then the kit's callback (0x75EFC0 with the sector flag). An inactive object's kit is not
@@ -825,7 +825,7 @@ void SoundWorld::sectorsPass() {
         if (objects_->loadedObject(e.objectKey)) {
             // The world runs the object (a script named it and levelObject took it in, or its load had not reached
             // it yet at the first frames): its object pass tells the kit modifier from here (KitModifier::
-            // zd_ApplyChanged), starting from an active object (0x632250), so a hold made before is undone
+            // applyChanged), starting from an active object (0x632250), so a hold made before is undone
             if (e.sectorOff) {
                 e.sectorOff = false;
                 if (e.sectorHeld) {

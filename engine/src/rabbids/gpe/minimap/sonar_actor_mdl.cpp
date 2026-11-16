@@ -44,19 +44,19 @@ SonarActorMdl::~SonarActorMdl() {
 
 void SonarActorMdl::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
 
-void SonarActorMdl::zd_Reset() {
+void SonarActorMdl::reset() {
     // 0x101F1500
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
     sonar_.reset();
 }
 
-void SonarActorMdl::zd_Init() {
+void SonarActorMdl::init() {
     // 0x101F1470
     sonar_.registerAs(object);
 }
 
-void SonarActorMdl::zd_Update(f32) {
+void SonarActorMdl::update(f32) {
     // 0x101F1490
     if (!sonar_.registered) return;
     core::Vec3 p{};

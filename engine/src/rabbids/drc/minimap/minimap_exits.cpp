@@ -23,7 +23,7 @@ void MiniMap::exitsUpdate() {
     if (pm) {
         const auto list = pm->minimapAreaTexts();
         for (size_t i = 0; i < list.size() && n != 4; i++) {
-            zd_OBJ* obj = list[i].object ? ai.SCR_ObjRefResolve(list[i].object) : nullptr;
+            OBJ* obj = list[i].object ? ai.SCR_ObjRefResolve(list[i].object) : nullptr;
             const MiniMap_AreaText* text = list[i].instance;
             if (!obj || !text) continue;
 
@@ -57,13 +57,13 @@ void MiniMap::exitsUpdate() {
             std::string html = std::string("<p align=\"") + align + "\">" + name + "</p>";
             if (html.size() > 0x7F) html.resize(0x7F);
             label->textSet(html);  // 0x10125720
-            const core::Vec3 pos = obj->zd_PosGet();
+            const core::Vec3 pos = obj->posGet();
             core::Vec3 at{};
             ai.CAM_View3Dto2D(1, &pos, &at);
             sortie->positionSetRatio(at.x, at.y, 1, true);
             const core::Vec3 x{1.0f, 0.0f, 0.0f}, z{0.0f, 0.0f, 1.0f};
-            const f32 a = signedAngle(x, object->zd_BankingGet(), z);  // the camera's banking (vt+0x34)
-            const f32 b = signedAngle(obj->zd_SightGet(), x, z);       // its object's sight (vt+0x2C)
+            const f32 a = signedAngle(x, object->bankingGet(), z);  // the camera's banking (vt+0x34)
+            const f32 b = signedAngle(obj->sightGet(), x, z);       // its object's sight (vt+0x2C)
             f32 r = b + a;
 
             if (r < 0.0f) r = r + 6.2831855f;

@@ -22,7 +22,7 @@ public:
     explicit InterestPoint(const reflx::View& values);
 
     // vt+0x14 (0x102965E0)
-    void zd_Init() override;
+    void init() override;
 
     f32 attractiveRadius() const { return attractiveRadius_; }  // +0x1AC
     f32 waitingTime() const { return waitingTime_; }            // +0x1B4

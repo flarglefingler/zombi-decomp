@@ -13,7 +13,7 @@ void zd_Hud::cctvLogShow(bool shown, const std::string& text) {
     if (!g_FIRe_FIRe_Interface) return;
     const std::string flag = zd_FormatW(8, 7, "%d", i32(shown));
     const char* argv[2] = {flag.c_str(), text.c_str()};
-    g_FIRe_FIRe_Interface->zd_EventCall(firePlayer_, "displayCCTVLogEvent", 2, argv);
+    g_FIRe_FIRe_Interface->eventCall(firePlayer_, "displayCCTVLogEvent", 2, argv);
 }
 
 }  // namespace rabbids

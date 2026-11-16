@@ -18,10 +18,10 @@ public:
     explicit ActivatorEvent(const reflx::View& values);
     ~ActivatorEvent() override;
 
-    void zd_Reset() override;   // 0x1014E960
-    void zd_Init() override;    // 0x1014E500
-    void zd_Start() override;   // 0x1014E4A0
-    void zd_Update(f32 dt) override;  // 0x1014E5A0
+    void reset() override;   // 0x1014E960
+    void init() override;    // 0x1014E500
+    void start() override;   // 0x1014E4A0
+    void update(f32 dt) override;  // 0x1014E5A0
 
     bool over() const { return over_; }  // +0xFC, the flow's 0x1019D710
     bool userCanSkip() const { return userCanSkip_; }  // +0x94
@@ -37,7 +37,7 @@ public:
     bool hideNPCs() const { return hideNPCs_; }  // +0x2C
     bool running() const { return active_; }  // +0xF4
     bool playing() const { return playing_; }  // +0xF5
-    void zd_Cancel() { machine_.dispatch(6); }  // 0x10289730
+    void cancel() { machine_.dispatch(6); }  // 0x10289730
 
     // sharedLib::TriggerExec's cinematic methods write these live bytes
     // (0x1001ED60, 0x1001EE00, 0x1001EAC0, 0x1014E200).
@@ -76,7 +76,7 @@ private:
     bool zd_PlayerManagerSlot() const;
 
     zd_StateMachine machine_;
-    zd_MDF* event_ = nullptr;  // +0xEC, OBJ_MDFGet(class 13, rank 0)
+    MDF* event_ = nullptr;  // +0xEC, OBJ_MDFGet(class 13, rank 0)
     std::vector<ai::Trigger> startTests_, startExec_, stopExec_;
     Bypass skip_;
     i32 kind_ = 0, priority_ = 0, testOperator_ = 0, skipProba_ = 0;

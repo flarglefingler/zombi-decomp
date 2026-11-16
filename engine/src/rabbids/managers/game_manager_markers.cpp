@@ -10,7 +10,7 @@ namespace rabbids {
 
 namespace {
 
-zd_OBJ* resolve(zd_OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
+OBJ* resolve(OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
 
 }  // namespace
 
@@ -22,7 +22,7 @@ void GameManager::markerAdd(const zd_Marker& marker) {
     zd_MinimapLog(6, resolve(marker.object), marker.kind, 1);  // (tools)
 }
 
-void GameManager::markerRemove(zd_OBJ* object, zd_OBJ* target) {
+void GameManager::markerRemove(OBJ* object, OBJ* target) {
     // 0x102893A0
     if (!object) return;
     for (auto it = markers_.begin(); it != markers_.end(); ++it)
@@ -33,7 +33,7 @@ void GameManager::markerRemove(zd_OBJ* object, zd_OBJ* target) {
         }
 }
 
-void GameManager::markerRemoveTarget(zd_OBJ* hub) {
+void GameManager::markerRemoveTarget(OBJ* hub) {
     // 0x10289280
     if (!hub) return;
     for (auto it = markers_.begin(); it != markers_.end(); ++it)
@@ -47,7 +47,7 @@ void GameManager::markerRemoveTarget(zd_OBJ* hub) {
 void GameManager::markersClean() {
     // 0x10289120
     for (auto it = markers_.begin(); it != markers_.end();) {
-        zd_OBJ* object = resolve(it->object);
+        OBJ* object = resolve(it->object);
         if (object) {
             // A container's (its AI_InteractiveObjectCallback, 0x10093150) emptied (vt+0x58: its entries)
             const AI_InteractiveObjectCallback* loot = instanceOf<AI_InteractiveObjectCallback>(object);

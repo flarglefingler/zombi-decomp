@@ -198,7 +198,7 @@ void MissionManager::recapReset(u8 hide) {
     objectiveEntries_.clear();
 }
 
-void MissionManager::zd_Reset() {
+void MissionManager::reset() {
     // 0x102E9B00
     bannerClock_ = 0;
     recapFlags_ = 0;
@@ -224,7 +224,7 @@ void MissionManager::stateReset() {
     recapReset();
 }
 
-void MissionManager::zd_Init() {
+void MissionManager::init() {
     // 0x102E8A60
     for (size_t i = 0; i < missions_.size(); i++) {
         s_mission& m = missions_[i];
@@ -280,15 +280,15 @@ void MissionManager::markerApply(const s_objective& o, bool apply) const {
     // m_MiniMapObjective), its object's first AI modifier whose instance is a
     // rabbids::MiniMap_Objective (0x1001AFB0: OBJ_MDFGet 0x45 and the class registrator's test with
     // hash 0x299AA557), MDF_ControlApplySet on it. [I] The class test by the AI modifier's class name
-    zd_OBJ* obj = o.marker             ? g_AIFunctionTable->SCR_ObjRefResolve(o.marker)
-                  : o.miniMapObjective ? g_AIFunctionTable->OBJ_IsLoaded(o.miniMapObjective)
-                                       : nullptr;
+    OBJ* obj = o.marker             ? g_AIFunctionTable->SCR_ObjRefResolve(o.marker)
+               : o.miniMapObjective ? g_AIFunctionTable->OBJ_IsLoaded(o.miniMapObjective)
+                                    : nullptr;
 
     if (!obj) return;
     for (i64 i = 0;; i++) {
-        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(obj, 0x45, i);
+        MDF* m = g_AIFunctionTable->OBJ_MDFGet(obj, 0x45, i);
         if (!m) return;
-        const char* name = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+        const char* name = g_ai_EngineInterface->modelClassNameGet(m);
         if (name && reflx::hashName(name) == 0x299AA557u) {
             g_AIFunctionTable->MDF_ControlApplySet(m, apply ? 1 : 0);
             return;
@@ -384,7 +384,7 @@ void MissionManager::objectiveStart(s_objective& o, f32 delay) {
     if (o.oasisRankVoice >= 0) {
         const PlayerManager* players = PlayerManager::instance();
         const u32 bank = players ? players->localizationMenuBank() : 0;
-        zd_OBJ* owner = bank ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
+        OBJ* owner = bank ? g_ai_EngineInterface->objectGet(bank) : nullptr;
 
         if (DialogManager* dialogs = DialogManager::instance())
             dialogs->ownerPlay(owner, kMissionTextFile, false, o.oasisRankVoice, 0, 0);
@@ -623,7 +623,7 @@ bool MissionManager::missionStep(s_mission& m) {
     return true;
 }
 
-void MissionManager::zd_Update(f32 dt) {
+void MissionManager::update(f32 dt) {
     // 0x102E8B50
     const zd_GameFlow* flow = zd_GameFlow::instance();
     if (!flow) return;

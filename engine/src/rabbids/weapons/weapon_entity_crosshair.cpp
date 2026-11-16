@@ -28,7 +28,7 @@ constexpr bool kFlag12 = false;
 
 // The owner's game player (its +0x328: rabbids::Actor's; the player's)
 zd_Player* gamePlayer(Entity* owner) {
-    Entity* p = owner ? owner->zd_PlayableGet() : nullptr;
+    Entity* p = owner ? owner->playableGet() : nullptr;
     return p ? static_cast<PlayableActor*>(p)->player() : nullptr;
 }
 
@@ -40,7 +40,7 @@ zd_Player* gamePlayer(Entity* owner) {
 bool stickRead(Entity* owner, core::Vec3& stick) {
     const GameManager* gm = GameManager::instance();
     if (gm && !gm->zd_StickRead()) return false;
-    Entity* p = owner ? owner->zd_PlayableGet() : nullptr;
+    Entity* p = owner ? owner->playableGet() : nullptr;
     if (!p) return false;
     stick = static_cast<PlayableActor*>(p)->input().stick;
 
@@ -78,7 +78,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
     // (f − 0.4) × 1.6666666; kept to 0..1. Otherwise 1, sent while aiming a melee weapon (types 6,
     // 0x15, 0x16)
     if (hud->crosshairIndex() == 0 && !aiming_) {
-        Entity* pa = owner_->zd_PlayableGet();
+        Entity* pa = owner_->playableGet();
         if (!pa) return;  // (the DLL calls through a null playable actor)
         const f32 ratio = pa->speed() / pa->maxSpeed();
         core::Vec3 stick{};
@@ -262,7 +262,7 @@ void Weapon_Entity::crosshairArmed() {
 void Weapon_Entity::crosshairDisarmed() {
     // 0x10059120's part: when it's the weapon its owner's playable actor uses (vt+0x12C's +0xDE0),
     // the current crosshair hidden
-    Entity* p = owner_ ? owner_->zd_PlayableGet() : nullptr;
+    Entity* p = owner_ ? owner_->playableGet() : nullptr;
     if (!gamePlayer(owner_) || !p || static_cast<PlayableActor*>(p)->weaponInUse() != this) return;
     if (zd_Hud* hud = zd_GameHud())
         if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);

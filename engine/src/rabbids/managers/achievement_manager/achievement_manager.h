@@ -15,7 +15,7 @@ public:
     static AchievementManager* instance();
 
     void worldInit();                       // vt+0x48, 0x102B1260
-    void update(f32 dt);                    // vt+0x4C, 0x102B14C0
+    void managerUpdate(f32 dt);                    // vt+0x4C, 0x102B14C0
     void structSet(const reflx::View& values); // 0x102428B0 / 0x10243520
     void award(u32 index);                  // 0x102B12E0
     void killsCheck(u32 kills);             // 0x102B13D0

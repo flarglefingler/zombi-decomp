@@ -12,7 +12,7 @@ MaterialAssociationManager::MaterialAssociationManager(const reflx::View& values
     }
 }
 
-void MaterialAssociationManager::zd_Init() {
+void MaterialAssociationManager::init() {
     if (CharactersCyclingManager* c = CharactersCyclingManager::instance()) c->materialAssociationsSet(this);
 }
 

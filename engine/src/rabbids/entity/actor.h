@@ -45,7 +45,7 @@ public:
     Actor(const reflx::View& values, const char* className);
 
     // vt+0xAC (0x100DF6B0): itself
-    Entity* zd_ActorGet() override { return this; }
+    Entity* actorGet() override { return this; }
 
     // --- Health ---
     // +0x1B4 m_Health: the reflected value, then the health (vt+0xE0 writes it)
@@ -169,7 +169,7 @@ public:
 
     // --- The path finding (docs/gameplay/zombies.md 6.1, 6.3) ---
     // +0x218 m_PathFindRecomputeCoef (a curve, null without one)
-    zd_MTH_tt_Curve* pathFindRecomputeCoef() const { return pathFindRecomputeCoef_; }
+    MathCurve* pathFindRecomputeCoef() const { return pathFindRecomputeCoef_; }
 
     // +0x220 m_PathFindLayer: the navmesh layer of its path requests
     u8 pathFindLayer() const { return u8(pathFindLayer_); }
@@ -324,7 +324,7 @@ protected:
 
     // 0x10254FF0: the damage (+0x2AC) a sample found sent as a paf of type 0x4000 from the entity of
     // the object it hit, to the actor's puppet's rank-0 modifier
-    void surfaceDamage(zd_OBJ* hitObject);
+    void surfaceDamage(OBJ* hitObject);
     void fallUpdate(f32 dt);  // 0x1025395C: airborne/landing behaviours and reference height
 
     // 0x10255510: a paf by its type: 0x1000 (an explosion) behaviour 0xF, 0x80000 a kill that
@@ -357,7 +357,7 @@ protected:
 
     zd_BehaviourManager behaviours_;  // +0x320
     const zd_BehaviourTable* table_;  // +0x324
-    zd_MTH_tt_Curve* pathFindRecomputeCoef_ = nullptr;  // +0x218
+    MathCurve* pathFindRecomputeCoef_ = nullptr;  // +0x218
     i32 pathFindLayer_ = 0;                // +0x220
     bool alwaysLookingAtTarget_ = false;   // +0x224
     std::vector<u32> pathLinkTypes_;       // +0x284 (data), +0x288 (count)
@@ -404,7 +404,7 @@ private:
     // The reflected damage fields (0x10256C30)
     f32 headshotMultiplier_ = 0;                 // +0x1C0 m_Damage_HeadshotMultiplier
     f32 legFallProbability_ = 0;                 // +0x1D0 m_DamageHitLegFallProbability
-    zd_MTH_tt_Curve* damageCoefFromDotDir_ = nullptr;  // +0x1C8 m_DamageCoefFromDotDir
+    MathCurve* damageCoefFromDotDir_ = nullptr;  // +0x1C8 m_DamageCoefFromDotDir
     f32 comboThreshold_[3] = {};                 // +0x1D4 m_DamageCombo_{Light,Medium,Heavy}HitThreshold
     u32 comboNumber_[3] = {};                    // +0x1E0 m_DamageCombo_*HitNumber
     f32 comboTimer_[3] = {};                     // +0x1EC m_DamageCombo_*HitTimer

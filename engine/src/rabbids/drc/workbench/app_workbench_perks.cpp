@@ -218,7 +218,7 @@ void APPWorkbench::kitSend(const Kit& k) const {
     const std::string a[5] = {number(k.index), number(k.icon), number(state), number(k.count), kitName(k.type)};
     const char* argv[5] = {a[0].c_str(), a[1].c_str(), a[2].c_str(), a[3].c_str(), a[4].c_str()};
 
-    fire->zd_EventCall(kPlayer, "setAvailablePerkInInventoryEvent", 5, argv);  // vt+0xC
+    fire->eventCall(kPlayer, "setAvailablePerkInInventoryEvent", 5, argv);  // vt+0xC
 }
 
 void APPWorkbench::statsSend() const {
@@ -243,7 +243,7 @@ void APPWorkbench::statsSend() const {
     const char* argv[16];
 
     for (size_t i = 0; i < 16; i++) argv[i] = a[i].c_str();
-    fire->zd_EventCall(kPlayer, "setWeaponStatsEvent", 16, argv);
+    fire->eventCall(kPlayer, "setWeaponStatsEvent", 16, argv);
 }
 
 void APPWorkbench::fittingRefresh() {

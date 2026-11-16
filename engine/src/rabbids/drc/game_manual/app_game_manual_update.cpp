@@ -30,7 +30,7 @@ bool confirmPressed(const PlayerManager* c) {
 
 }  // namespace
 
-void APPGameManual::zd_Update(f32 dt) {
+void APPGameManual::update(f32 dt) {
     // 0x102351A0
     iconsUpdate();  // vt+0x64
     if (!ready_) {

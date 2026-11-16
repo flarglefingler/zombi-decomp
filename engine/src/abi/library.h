@@ -16,7 +16,7 @@ public:
     // vt+0x20: the interface registered under `name` ("ai::EngineInterface",
     // "physics::Interface", "reflx::ClassRegistratorInterface", ...), null if none. [I] The
     // original returns a registry entry the DLL takes the interface from (+0 then +0xC).
-    virtual void* zd_InterfaceGet(const char* name) = 0;
+    virtual void* interfaceGet(const char* name) = 0;
 
 protected:
     ~zd_InterfaceRegistry() = default;

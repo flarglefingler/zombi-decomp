@@ -26,7 +26,7 @@ void event(const char* name, const std::vector<std::string>& args) {
     if (!fire) return;
     std::vector<const char*> argv;
     for (const std::string& a : args) argv.push_back(a.c_str());
-    fire->zd_EventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
+    fire->eventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
 }
 
 std::string number(i32 v) { return zd_FormatW(0x20, 0x1F, "%d", v); }
@@ -52,9 +52,9 @@ APPWeaponLevel::APPWeaponLevel(const reflx::View& values) : DRCApplication(value
     stepAlmost_ = values.u32Field("step_Almost").value_or(0);
 }
 
-void APPWeaponLevel::zd_Reset() {
+void APPWeaponLevel::reset() {
     // 0x10210400
-    DRCApplication::zd_Reset();  // 0x101CF890
+    DRCApplication::reset();  // 0x101CF890
     ready_ = false;
     noticeDelay_ = 0;
 }
@@ -131,7 +131,7 @@ void APPWeaponLevel::noticeSend(i32 shown, i32 category, i32 level, i32 kind) co
     event("displayHUDWeaponLevelEvent", {number(shown), number(category), number(level), number(kind)});
 }
 
-void APPWeaponLevel::zd_Update(f32 dt) {
+void APPWeaponLevel::update(f32 dt) {
     // 0x102102F0
     if (!ready_) {
         ready_ = ready();  // vt+0x80

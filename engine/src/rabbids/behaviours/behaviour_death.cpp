@@ -139,7 +139,7 @@ void zd_BehaviourDeath::jammerStart(BunnyActor& jammer) {
         }
 
         if (Puppet* puppet = player->actor->puppet()) puppet->playAction(0x161, false, false, 0);
-        if (CAM_PlayableActorCamera* camera = player->actor->camera()) camera->object->zd_MatrixGetM44(&jammerCamera_);
+        if (CAM_PlayableActorCamera* camera = player->actor->camera()) camera->object->matrixGetM44(&jammerCamera_);
     }
 
     jammer.jammerDeathHandledSet();
@@ -167,7 +167,7 @@ bool zd_BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
         APPAim* app = scanner();
         if (app) {
             if (!app->shown()) playersVisible(false);
-            app->object->zd_MatrixSetM44(&frame);
+            app->object->matrixSetM44(&frame);
         }
 
         PlayableActor& actor = *player->actor;
@@ -176,7 +176,7 @@ bool zd_BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
                 zd_CamModeParams params;
                 params.camMode = 3;
                 params.angle = zd_MatrixAngles(frame);
-                params.offset = core::Vec3{frame.m[12], frame.m[13], frame.m[14]} - actor.puppet()->object->zd_PosGet();
+                params.offset = core::Vec3{frame.m[12], frame.m[13], frame.m[14]} - actor.puppet()->object->posGet();
                 camera->thirdPersonRequest(params);
             } else {
                 camera->zd_GlobalFrameSet(frame, true);

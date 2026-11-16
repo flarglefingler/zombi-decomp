@@ -55,7 +55,7 @@ Section_LD::Section_LD(const reflx::View& values) {
         paths_.emplace_back(values.element("m_ListOfLD_Path", i));
 }
 
-void Section_LD::zd_Init() {
+void Section_LD::init() {
     // [I] The triggers' methods are bound here, once the object has its modifiers (T70)
     for (LD_Path& path : paths_)
         for (ai::Trigger& trigger : path.trigExec) trigger.bind(modifier);
@@ -70,11 +70,11 @@ i32 Section_LD::datasetId() {
     return director ? director->datasetId() : -1;
 }
 
-void Section_LD::zd_Start() {
+void Section_LD::start() {
     // 0x10247250 -> 0x10246DE0
     if (paths_.empty()) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const u32 key = object->zd_SaveKeyGet();
+    const u32 key = object->saveKeyGet();
     const i32 dataset = datasetId();
 
     if (choice_ == 1) {
@@ -118,13 +118,13 @@ void Section_LD::zd_Start() {
     }
 }
 
-void Section_LD::zd_Update(f32) {
+void Section_LD::update(f32) {
     // 0x10247260 (not in Ghidra's function list): the path display's debug. Each object of the chosen path's
-    // m_Objects that is there gets its vt+0x18 (zd_OBJ::zd_PosGet: the position, which nothing keeps)
+    // m_Objects that is there gets its vt+0x18 (OBJ::posGet: the position, which nothing keeps)
     if (!pathDisplayDbg_ || chosen_ >= paths_.size()) return;
     for (const u32 objectKey : paths_[chosen_].objects) {
-        zd_OBJ* o = objectKey ? g_ai_EngineInterface->zd_LevelObjectGet(objectKey) : nullptr;
-        if (o) o->zd_PosGet();
+        OBJ* o = objectKey ? g_ai_EngineInterface->levelObjectGet(objectKey) : nullptr;
+        if (o) o->posGet();
     }
 }
 

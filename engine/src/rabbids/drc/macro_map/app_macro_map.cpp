@@ -91,7 +91,7 @@ void APPMacroMap::newAreaShow(i32 area, i32 subArea) {
     const std::string s = zd_FormatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(subArea), 0).c_str());
     if (g_FIRe_FIRe_Interface) {
         const char* argv[2] = {a.c_str(), s.c_str()};
-        g_FIRe_FIRe_Interface->zd_EventCall(4, "newAreaDisplayEvent", 2, argv);
+        g_FIRe_FIRe_Interface->eventCall(4, "newAreaDisplayEvent", 2, argv);
     }
 }
 
@@ -156,7 +156,7 @@ bool APPMacroMap::regionVisited(i32 region) const {
     }
 }
 
-void APPMacroMap::travelOpen(zd_OBJ* o) {
+void APPMacroMap::travelOpen(OBJ* o) {
     // 0x102AC9A0's part: travelling, the manhole kept (+0x8C4, 0x1000B810)
     travel_ = true;
     manhole_ = o ? g_AIFunctionTable->OBJ_ObjRefGet(o) : nullptr;
@@ -165,7 +165,7 @@ void APPMacroMap::travelOpen(zd_OBJ* o) {
 void APPMacroMap::travelClose() {
     // 0x10215A40: with the manhole and travelling, its rabbids::ShortcutLoading (0x10212C40) told
     // vt+0xF8(0x100002D)
-    zd_OBJ* o = manhole_ ? g_AIFunctionTable->SCR_ObjRefResolve(manhole_) : nullptr;
+    OBJ* o = manhole_ ? g_AIFunctionTable->SCR_ObjRefResolve(manhole_) : nullptr;
     if (o && travel_)
         if (ShortcutLoading* s = instanceOf<ShortcutLoading>(o)) s->animToPlaySet(0x100002D);
     travel_ = false;

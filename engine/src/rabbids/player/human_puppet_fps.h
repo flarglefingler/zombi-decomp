@@ -25,8 +25,8 @@ class PlayableActor;
 class HumanPuppetFPS final : public HumanPuppet {
 public:
     // vt+0x138 (0x10076000): the loot action supplies the approach distance.
-    void zd_InteractionFrameAdjust(core::Mat4& frame, i32 action) const override {
-        HumanPuppet::zd_InteractionFrameAdjust(frame, action, 0x151);
+    void interactionFrameAdjust(core::Mat4& frame, i32 action) const override {
+        HumanPuppet::interactionFrameAdjust(frame, action, 0x151);
     }
 
     static constexpr const char* kClassName = "rabbids::HumanPuppetFPS";
@@ -36,23 +36,23 @@ public:
 
     // vt+0x10 (0x10276570, the base Puppet's: the vtable's slot 0x10322B08 names it): the category
     // tree, the draw mask bit 0x1000000 cleared, the ground timer 0.1 s, the speeds 0
-    void zd_Reset() override { puppetReset(); }
+    void reset() override { puppetReset(); }
 
     // vt+0x14 (0x1007B560): the object's skeleton (component 6) and DYN (21), the after-apply
     // callback hooked onto its action kit, the sound helper on its object's sound kits (the base's
     // 0x10275DC0), the DYN's spheres (0x1007B780).
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x1007B520): (0x101FFEF0: nothing) BeforeDestroy_CB on its AI modifier, the
     // listener (+0x300, vtable 0x10322D00) on event 0x2000 (the object pass's end). [I] The
     // BeforeDestroy_CB's body isn't mirrored: the destructor takes the listener out
-    void zd_Start() override;
+    void start() override;
     ~HumanPuppetFPS();
 
     // vt+0x1C (0x10251910): vt+0x48 (0x10071BE0: the update's delegate), then vt+0x4C
     // (0x10271390): the ground timer, the turn and the pitch, then the animation's action and
     // weights (vt+0x78).
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // --- Footsteps (human_puppet_fps_footsteps.cpp; docs/player.md, Footsteps) ---
     // 0x10075D60 (the after-apply callback, after the steering): the speed-timed steps and their
@@ -81,7 +81,7 @@ public:
 
     // vt+0x144 (0x10074D10): the first-person puppets' generic-action map (global map 9), filled
     // once from the kit.
-    static GenericActionMap* genericActionsGet(zd_MDF* kit);
+    static GenericActionMap* genericActionsGet(MDF* kit);
 
     // vt+0x108 (0x1007A720): the look (+0x6A8) and its up (+0x6B4) set, and the pitch (+0x6A0), as
     // they are (the look isn't marked to be rebuilt)
@@ -214,7 +214,7 @@ private:
     // (vt+0x1B4, 0x10072810), then the water ray (0x102754D0; docs/gameplay/water.md 3)
     struct User final : zd_LyNUser {
         HumanPuppetFPS* puppet = nullptr;
-        void zd_ObjectPassEnd() override { puppet->objectPassEnd(); }
+        void objectPassEnd() override { puppet->objectPassEnd(); }
     };
 
     void objectPassEnd();
@@ -291,7 +291,7 @@ private:
     // Tuning
     i64 headJoint_ = 0;                        // m_HeadFrame_JointIndex (+0x56C): CamProp1's hash
     f32 lookUp_ = 0, lookDown_ = 0;           // m_View_VerticalLookAtMax_Up / _Down (rad)
-    zd_MTH_tt_Curve* runRollCurve_ = nullptr;  // m_IK_RunRollEffect_AngleFromRotationSpeed
+    MathCurve* runRollCurve_ = nullptr;  // m_IK_RunRollEffect_AngleFromRotationSpeed
     f32 runRollDelay_ = 0;                    // m_IK_RunRollEffect_DelayToReachMaxAngleFromZero
     f32 rotationMaxSpeed_ = 0;                // +0x650 m_IK_Rotation_MaxSpeed
     f32 rotationBlend_ = 0;                   // +0x654 m_IK_Rotation_Blend
@@ -300,28 +300,28 @@ private:
     f32 straffBlend_ = 0;                     // +0x660 m_IK_Straff_Blend
     f32 straffMaxAngle_ = 0;                  // +0x664 m_IK_Straff_MaxAngle
     f32 straffMaxOffset_ = 0;                 // +0x668 m_IK_Straff_MaxOffset
-    zd_MTH_tt_Curve* landingCamera_ = nullptr;  // +0x5A0 m_IK_Landing_CameraCurve
-    zd_MTH_tt_Curve* jumpingCamera_ = nullptr;  // +0x588 m_IK_Jumping_CameraCurve
+    MathCurve* landingCamera_ = nullptr;  // +0x5A0 m_IK_Landing_CameraCurve
+    MathCurve* jumpingCamera_ = nullptr;  // +0x588 m_IK_Jumping_CameraCurve
     f32 jumpT_ = -1;                          // +0x724: the jump's camera curve's time, −1 before
     f32 lagYaw_ = 0, lagPitch_ = 0;           // +0x718, +0x71C: the turns' lag
     f32 strafe_ = 0;                          // +0x720: the strafe (the velocity's X, eased)
     f32 freeLookYawIk_ = 0, freeLookPitchIk_ = 0;  // +0x73C / +0x740: the free look's yaw and pitch, blended
-    zd_MTH_tt_Curve* landingCoef_ = nullptr;   // m_IK_Landing_CoefCurve
-    zd_MTH_tt_Curve* landingHips_ = nullptr;   // m_IK_Landing_HipsCurve
-    zd_MTH_tt_Curve* deepWaterRotation_ = nullptr;  // +0x640 m_IK_DeepWater_VerticalRotationCurve
-    zd_MTH_tt_Curve* deepWaterPosition_ = nullptr;  // +0x648 m_IK_DeepWater_VerticalPositionCurve
-    zd_MTH_tt_Curve* restCurve_ = nullptr;     // m_Animation_StaminaBlendFilter_Resting (+0x688)
-    zd_MTH_tt_Curve* runCurve_ = nullptr;      // m_Animation_StaminaBlendFilter_Running (+0x680)
-    zd_MTH_tt_Curve* stepDelayCurve_ = nullptr;  // m_Footsteps_DelayToPlayFSFromSpeed (+0x570)
+    MathCurve* landingCoef_ = nullptr;   // m_IK_Landing_CoefCurve
+    MathCurve* landingHips_ = nullptr;   // m_IK_Landing_HipsCurve
+    MathCurve* deepWaterRotation_ = nullptr;  // +0x640 m_IK_DeepWater_VerticalRotationCurve
+    MathCurve* deepWaterPosition_ = nullptr;  // +0x648 m_IK_DeepWater_VerticalPositionCurve
+    MathCurve* restCurve_ = nullptr;     // m_Animation_StaminaBlendFilter_Resting (+0x688)
+    MathCurve* runCurve_ = nullptr;      // m_Animation_StaminaBlendFilter_Running (+0x680)
+    MathCurve* stepDelayCurve_ = nullptr;  // m_Footsteps_DelayToPlayFSFromSpeed (+0x570)
     f32 foleyDelay_ = 0;                       // m_Footsteps_FolleyDelay (+0x578)
     u8 scuffFrequency_ = 0;                    // m_SpinningTopFootsteps_ScuffFrequency (+0x57C)
-    zd_MTH_tt_Curve* spinDelayCurve_ = nullptr;  // m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed (+0x580)
+    MathCurve* spinDelayCurve_ = nullptr;  // m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed (+0x580)
 
     // The crouch's curves, X / Y / Z each (+0x5A8, +0x5C0, +0x5D8, +0x5F0)
-    zd_MTH_tt_Curve* upCamera_[3] = {};    // m_IK_CrouchingUp_CameraCurve
-    zd_MTH_tt_Curve* downCamera_[3] = {};  // m_IK_CrouchingDown_CameraCurve
-    zd_MTH_tt_Curve* upHips_[3] = {};      // m_IK_CrouchingUp_HipsCurve
-    zd_MTH_tt_Curve* downHips_[3] = {};    // m_IK_CrouchingDown_HipsCurve
+    MathCurve* upCamera_[3] = {};    // m_IK_CrouchingUp_CameraCurve
+    MathCurve* downCamera_[3] = {};  // m_IK_CrouchingDown_CameraCurve
+    MathCurve* upHips_[3] = {};      // m_IK_CrouchingUp_HipsCurve
+    MathCurve* downHips_[3] = {};    // m_IK_CrouchingDown_HipsCurve
 
 
     // The look (+0x6A8, dirty +0x6A4)
@@ -378,21 +378,21 @@ private:
 
     // The recoil (human_puppet_fps_recoil.cpp; the constructor 0x10073C30 zeroes them, +0x744 −1)
     // +0x608 m_IK_ShootRecoil_VerticalOffsetCurve_Default
-    zd_MTH_tt_Curve* recoilVerticalOffsetDefault_ = nullptr;
+    MathCurve* recoilVerticalOffsetDefault_ = nullptr;
 
     // +0x610 m_IK_ShootRecoil_HorizontalOffsetCurve_Default
-    zd_MTH_tt_Curve* recoilHorizontalOffset_ = nullptr;
-    zd_MTH_tt_Curve* recoilGaugeDefault_ = nullptr;                    // +0x618 m_IK_ShootRecoil_GaugeCurve_Default
-    zd_MTH_tt_Curve* recoilGaugeFactorDefault_ = nullptr;              // +0x620 m_IK_ShootRecoil_GaugeFactor_Default
+    MathCurve* recoilHorizontalOffset_ = nullptr;
+    MathCurve* recoilGaugeDefault_ = nullptr;                    // +0x618 m_IK_ShootRecoil_GaugeCurve_Default
+    MathCurve* recoilGaugeFactorDefault_ = nullptr;              // +0x620 m_IK_ShootRecoil_GaugeFactor_Default
 
     // +0x628 m_IK_ShootRecoil_VerticalAnimCurve_Default
-    zd_MTH_tt_Curve* recoilVerticalAnimDefault_ = nullptr;
+    MathCurve* recoilVerticalAnimDefault_ = nullptr;
 
     // +0x630 m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default
-    zd_MTH_tt_Curve* recoilVerticalAnimGaugeFactorDefault_ = nullptr;
+    MathCurve* recoilVerticalAnimGaugeFactorDefault_ = nullptr;
 
     // +0x638 m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default
-    zd_MTH_tt_Curve* recoilVerticalRestoreSpeedDefault_ = nullptr;
+    MathCurve* recoilVerticalRestoreSpeedDefault_ = nullptr;
     f32 recoilTime_ = -1;          // +0x744: since the last shot, −1 before any
     f32 recoilSide_ = 0;           // +0x74C
     f32 recoilOffset_ = 0;         // +0x750
@@ -404,12 +404,12 @@ private:
     f32 recoilDuration_ = 0;       // +0x76C
     f32 recoilRate_ = 0;           // +0x770
     f32 recoilAnimFactor_ = 0;     // +0x774
-    zd_MTH_tt_Curve* recoilVerticalOffset_ = nullptr;           // +0x778 (VO)
-    zd_MTH_tt_Curve* recoilGauge_ = nullptr;                    // +0x788 (GA)
-    zd_MTH_tt_Curve* recoilGaugeFactor_ = nullptr;              // +0x790 (GF, always the default)
-    zd_MTH_tt_Curve* recoilVerticalAnim_ = nullptr;             // +0x798 (VA)
-    zd_MTH_tt_Curve* recoilVerticalAnimGaugeFactor_ = nullptr;  // +0x7A0 (VAG)
-    zd_MTH_tt_Curve* recoilVerticalRestoreSpeed_ = nullptr;     // +0x7A8 (RS)
+    MathCurve* recoilVerticalOffset_ = nullptr;           // +0x778 (VO)
+    MathCurve* recoilGauge_ = nullptr;                    // +0x788 (GA)
+    MathCurve* recoilGaugeFactor_ = nullptr;              // +0x790 (GF, always the default)
+    MathCurve* recoilVerticalAnim_ = nullptr;             // +0x798 (VA)
+    MathCurve* recoilVerticalAnimGaugeFactor_ = nullptr;  // +0x7A0 (VAG)
+    MathCurve* recoilVerticalRestoreSpeed_ = nullptr;     // +0x7A8 (RS)
     f32 recoilVertical_ = 0;       // +0x7B0
     bool recoilEnded_ = false;     // +0x7B4
     f32 recoilPitch_ = 0, recoilYaw_ = 0;  // (tools: the last kick)

@@ -253,7 +253,7 @@ Spitalfields gas station outdoors, the street at night. 7516 samples of the main
 | 1.1% | `__cxxabiv1::(anonymous namespace)::dyn_cast_slow(void const*, void con` | | 5.8% | `mot::World::collide()` |
 | 1.0% | `k3d::MatAnimLayer::update(float, k3d::VisualModifier const*)` | | 5.5% | `mot::BroadPhase::update()` |
 | 1.0% | `mach_continuous_time` | | 5.5% | `__dynamic_cast` |
-| 0.9% | `???` | | 5.0% | `physics::Queries::zd_QueriesRun(int)` |
+| 0.9% | `???` | | 5.0% | `physics::Queries::queriesRun(int)` |
 | 0.9% | `__dynamic_cast` | | 5.0% | `physics::Queries::libraryCast(physics::Queries::Cast const&)` |
 | 0.9% | `__cxxabiv1::__si_class_type_info::search_above_dst(__cxxabiv1::__dynam` | | 4.5% | `mot::castRayWorld(mot::World const&, core::Vec3, core::Vec3, float, un` |
 | 0.8% | `__cxxabiv1::__si_class_type_info::search_below_dst(__cxxabiv1::__dynam` | | 4.2% | `_platform_memmove` |

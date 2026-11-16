@@ -31,11 +31,11 @@ void zd_GameFlow::startScreenEnter() {
         const PlayerManager* pm = PlayerManager::instance();
         const u32 bank = pm ? pm->localizationMenuBank() : 0;
         const std::string prompt =
-            StringStruct::textOf(bank ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr, 5, 0x9D, 0);
+            StringStruct::textOf(bank ? g_ai_EngineInterface->objectGet(bank) : nullptr, 5, 0x9D, 0);
         const char* args[3] = {"1", "0", prompt.c_str()};
 
-        g_FIRe_FIRe_Interface->zd_EventCall(8, "displayStartScreenEvent", 3, args);
-        g_FIRe_FIRe_Interface->zd_EventCall(7, "displayStartScreenEvent", 3, args);
+        g_FIRe_FIRe_Interface->eventCall(8, "displayStartScreenEvent", 3, args);
+        g_FIRe_FIRe_Interface->eventCall(7, "displayStartScreenEvent", 3, args);
     }
 }
 
@@ -43,8 +43,8 @@ void zd_GameFlow::startScreenExit() {
     // 0x1019F610 sends the hide event to both menu displays.
     if (g_FIRe_FIRe_Interface) {
         const char* args[1] = {"0"};
-        g_FIRe_FIRe_Interface->zd_EventCall(8, "displayStartScreenEvent", 1, args);
-        g_FIRe_FIRe_Interface->zd_EventCall(7, "displayStartScreenEvent", 1, args);
+        g_FIRe_FIRe_Interface->eventCall(8, "displayStartScreenEvent", 1, args);
+        g_FIRe_FIRe_Interface->eventCall(7, "displayStartScreenEvent", 1, args);
     }
 }
 
@@ -55,7 +55,7 @@ void zd_GameFlow::startScreenUpdate() {
     // (docs/known-bugs.md #130). ("Save disabled (...)" is the debug display's, DAT_10397C88: null.)
     if (g_AIFunctionTable && g_ai_EngineInterface) {
         std::u16string line = u"/S0.5//jxcyc/Ver. ";
-        for (const char* c = g_ai_EngineInterface->zd_VersionGet(); c && *c; ++c) line += char16_t(u8(*c));
+        for (const char* c = g_ai_EngineInterface->versionGet(); c && *c; ++c) line += char16_t(u8(*c));
         core::Vec3 at{0.5f, 0.9f, 0.0f};
         g_AIFunctionTable->STR_DisplayViewport_W(line.c_str(), &at, 0x3727C5AC, 0);
     }
@@ -75,7 +75,7 @@ void zd_GameFlow::mainMenuUpdate(f32 dt) {
     // the dialogues ended (0x10298CC0), +0xD8 from the menu's +0xB4 (0 here);
     // then the menu's overlays (0x101B0190)
     Universe* u = Universe::instance();
-    const bool active = !g_io_Interface || g_io_Interface->zd_WindowActive();
+    const bool active = !g_io_Interface || g_io_Interface->windowActive();
     const auto volumeRestore = [&] {
         if (menuVolume_ == -1 || !u) return;
         u->saves().optionIntSet("volume", menuVolume_);

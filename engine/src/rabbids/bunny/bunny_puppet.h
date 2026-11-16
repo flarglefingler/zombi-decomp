@@ -27,14 +27,14 @@ public:
     // vt+0x10 (0x10276570, the Puppet's): the category tree (45 entries) and the category set to 0
     // (vt+0x120: a walk style drawn), the sounds into the puppet's own list (+0x1C8), the object's
     // visuals' draw mask bit 0x1000000 cleared, the ground timer 0.1 s, the speeds and rates 0
-    void zd_EffectsReset(bool start) override; // 0x1008D920
-    void zd_Reset() override;
+    void effectsReset(bool start) override; // 0x1008D920
+    void reset() override;
 
     // vt+0x14 (0x1008E180): the BaseEnemy_Puppet's init (with the zombies' generic-action map, the
     // tree of one action node playing action 0), the skeleton (+0x1FC), the ZDE of id 4 (+0xA60),
     // vt+0x18C(1) (the effects started: their visual id, the category 0, the blood mouth), the
     // anti-penetration bones' lists (bunny_puppet_anti_penetration.cpp)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x1008DEB0): the target at its position, the callbacks (Callback_AfterAnim_Update on
     // the action kit, Callback_AfterDyna_Update on the DYN, Callback_AfterPhysics_Update on the
@@ -42,7 +42,7 @@ public:
     // object's sound kits again (0x10039B30: the voice merged after the init), the ragdoll's MTN
     // (+0xB1C) and start command (0xE), BeforeDestroy_CB (0x100866D0). [I] The Wii U aim scales
     // aren't mirrored (game flags 6 and 12, the versus modes': never set).
-    void zd_Start() override;
+    void start() override;
 
     // vt+0xB4 (0x1008D780): the rest test, the ragdoll's when fully ragdolled (docs/formats/
     // motion.md 5.3)
@@ -50,7 +50,7 @@ public:
 
     // vt+0x1C (0x10251910): vt+0x48 (0x10086160: the delegate, the sound parameter), vt+0x4C
     // (0x10086180: the ground timer, the movement step vt+0x6C, the animation step vt+0x78)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x120 (0x100865C0): 13 is 0; a category with children keeps the current one when it's one
     // of its random children, takes the forced one (+0xACC) for 0 and 27, else draws one of its
@@ -63,7 +63,7 @@ public:
     // vt+0x144 (0x10086A70 -> 0x100872F0): the zombies' generic-action map (global map 0), filled
     // once from the kit (576 adds over 42 categories). (The hit-reaction map, +0x94C, waits for the
     // melee.)
-    static GenericActionMap* genericActionsGet(zd_MDF* kit);
+    static GenericActionMap* genericActionsGet(MDF* kit);
 
     // vt+0x118 (0x10086540): the current item's custom flags (0x10271EC0), with a command the compass
     // rose's 0x16000 (the magic box's direction and speed) unless on a ladder
@@ -165,7 +165,7 @@ public:
 
     // 0x1008D940: the hung zombie's rope (its actor's m_Constraint object, +0xA68) and the rope's
     // skeleton (OBJ_MDFGet(rope, 6, 0), +0xA6C); null for none
-    void ropeSet(zd_OBJ* rope);
+    void ropeSet(OBJ* rope);
 
 private:
     zd_SoundInstanceList smellSounds_;  // +0xA84
@@ -175,7 +175,7 @@ private:
     // 0x2000 (the object pass's end), vt+0x40 = 0x101FFEF0, an empty return (a zombie's water ray
     // runs after the physics instead, 0x100867A0)
     struct User final : zd_LyNUser {
-        void zd_ObjectPassEnd() override {}
+        void objectPassEnd() override {}
     };
 
     // Callback_AfterAnim_Update (0x100859C0 -> 0x10086720): the steering's 0x1027FAF0 (the root
@@ -212,7 +212,7 @@ private:
     core::Vec3 penetrationShift_;                       // +0xAFC: the hips' shift
     physics::zd_Ray* penetrationRay_ = nullptr;           // +0xB08
     physics::zd_QueryParams* penetrationParams_ = nullptr; // +0xB0C
-    physics::zd_Result* penetrationResult_ = nullptr;     // +0xB10: the last frame's cast
+    physics::Result* penetrationResult_ = nullptr;     // +0xB10: the last frame's cast
 
     // vt+0x6C (0x1008DA80): the soft collision's push (its excluded bit 4 while the command's root
     // motion blend is positive) times the maximum speed; the obstacle avoidance's yaw (× (1 − the
@@ -230,8 +230,8 @@ private:
     // kept) and its bottom bone (0xB09596B9) put at the neck (Neck 0x8023796D) with its rotation
     void ropeFollow();
 
-    zd_OBJ* rope_ = nullptr;          // +0xA68
-    zd_MDF* ropeSkeleton_ = nullptr;  // +0xA6C
+    OBJ* rope_ = nullptr;          // +0xA68
+    MDF* ropeSkeleton_ = nullptr;  // +0xA6C
     i32 forcedCategory_ = -1;  // +0xACC
     zd_SoundInstanceList lootSounds_{{0}, 0};  // +0xA70 (one slot, 0, as the constructor's)
     zd_SoundInstanceList gasLeak_{{0}, 0};  // +0xA98 (one slot, 0, as the constructor's)
@@ -239,8 +239,8 @@ private:
     f32 hatEjectionFactor_ = 0;  // +0xA4C m_HatEjection_ImpulsionFactor
     bool needToUsePushedAnim_ = false;  // +0xA49 m_needToUsedPushedAnim
     i32 pushedId_ = -1;                 // +0xA64 (the constructor's −1)
-    zd_MDF* zde4_ = nullptr;   // +0xA60
-    zd_MDF* ragdollMotion_ = nullptr;  // +0xB1C: the ragdoll's MOTION component (rank 1)
+    MDF* zde4_ = nullptr;   // +0xA60
+    MDF* ragdollMotion_ = nullptr;  // +0xB1C: the ragdoll's MOTION component (rank 1)
     User user_;                // +0xA40
     f32 shouldCrawlFactor_ = 0;  // +0xA50 m_ShouldCrawl_Factor
 

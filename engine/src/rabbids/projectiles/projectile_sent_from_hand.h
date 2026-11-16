@@ -27,13 +27,13 @@ public:
     // vt+0x10 (0x1004AA20): the throwing's (0x1004B280), +0x320 = 0, +0x304 = its position, its
     // custom bit 4, and with m_DeadIfShooting the paf listener ProjectileIsPaffed_CB on its own
     // rank-0 modifier (0x100106E0)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x1004A7D0): the touched object forgotten (+0x344); the impact effect (+0x104) =
     // m_Effect (0x1002F9A0); its MOTION entity (+0x334, +0x340); the interest manager (+0x33C);
     // +0x2F8 = 0; a duplicate: m_IdleFx_Template copied at its position + m_IdleFx_offset (+0x2F0),
     // fathered to it (OBJ_HieSetFather), rendered and applied
-    void zd_Init() override;
+    void init() override;
 
 protected:
     // vt+0x74 (0x1004B1F0): event 6 at once (the flight); (the statistics of weapon types 0x51,
@@ -70,7 +70,7 @@ private:
     f32 soundRollMinSpeed_ = 0;       // +0x2EC m_SoundRoll_MinSpeedbyAngularVelocity
 
     // State
-    zd_OBJ* idleFx_ = nullptr;        // +0x2F0
+    OBJ* idleFx_ = nullptr;        // +0x2F0
     bool rolling_ = false;            // +0x2F4 (the roll's sound's previous frame)
     bool rollPlaying_ = false;        // +0x2F5
     f32 soundTimer_ = 0;              // +0x2F8
@@ -80,10 +80,10 @@ private:
     bool stimuli_ = false;            // +0x324
     bool touched_ = false;            // +0x325
     core::Vec3 boxCentre_;            // +0x328
-    zd_MDF* motion_ = nullptr;        // +0x334
+    MDF* motion_ = nullptr;        // +0x334
     bool damped_ = false;             // +0x338
     physics::zd_Entity* entity_ = nullptr;  // +0x340
-    zd_OBJ* touchedObject_ = nullptr; // +0x344
+    OBJ* touchedObject_ = nullptr; // +0x344
     bool listening_ = false;          // (the listener registered, for its removal)
 };
 

@@ -25,11 +25,11 @@ Ladder::Ladder(const reflx::View& values) : unfoldTrigger_(values.structField("m
     for (size_t i = 0; i < 2; i++) partKeys_[i] = values.keyElement("m_LadderParts", i).value_or(0);
 }
 
-void Ladder::zd_Reset() {
+void Ladder::reset() {
     // 0x10175410
     unfoldTrigger_.bind(modifier);
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);  // vt+0x3C
+    object->matrixGetM44(&m);  // vt+0x3C
     bottom_ = m;
     top_ = m;
 
@@ -79,7 +79,7 @@ void Ladder::zd_Reset() {
     // The top callback first: the ladder's object, its reset, its point the top frame's T, its
     // direction the top's Y, 1 m high, "unfolded" by type, its activation the unfold, enabled
     up_->objectSet(object, modifier);  // 0x1015E270
-    up_->zd_Reset();
+    up_->reset();
     up_->baseSet({top_.at(0, 3), top_.at(1, 3), top_.at(2, 3)}, {top_.at(0, 1), top_.at(1, 1), top_.at(2, 1)});
     up_->pointHeightSet(1.0f);
     up_->reachPositionSet(unfolded);
@@ -89,7 +89,7 @@ void Ladder::zd_Reset() {
     // Then the bottom's: its point the bottom frame's T, its direction the bottom's Y (the ladder's
     // −Y), enabled by type, its activation nothing (0x10254C80)
     down_->objectSet(object, modifier);
-    down_->zd_Reset();
+    down_->reset();
     down_->baseSet({bottom_.at(0, 3), bottom_.at(1, 3), bottom_.at(2, 3)},
                    {bottom_.at(0, 1), bottom_.at(1, 1), bottom_.at(2, 1)});
     down_->pointHeightSet(1.0f);
@@ -99,12 +99,12 @@ void Ladder::zd_Reset() {
     sounds_.init(object);  // 0x10175410 -> 0x10039B30
 }
 
-void Ladder::zd_Init() {
+void Ladder::init() {
     // 0x10175250 -> 0x101BE130: type 3 alone restores its `unfold` record. The top
     // interaction is already completed and the bottom becomes usable before play resumes.
     if (type_ != 3 || !object) return;
     const Universe* universe = Universe::instance();
-    const bool saved = universe && universe->saves().ladderUnfolded(object->zd_SaveKeyGet());
+    const bool saved = universe && universe->saves().ladderUnfolded(object->saveKeyGet());
     if (saved) {
         unfoldOnShoot_ = false;
         up_->reachPositionSet(true);
@@ -113,7 +113,7 @@ void Ladder::zd_Init() {
     }
 
     for (size_t i = 0; i < 2; ++i) {
-        zd_OBJ* part = partKeys_[i] ? g_ai_EngineInterface->zd_LevelObjectGet(partKeys_[i]) : nullptr;
+        OBJ* part = partKeys_[i] ? g_ai_EngineInterface->levelObjectGet(partKeys_[i]) : nullptr;
         if (!part) continue;
 
         // 0x10161350: both callbacks exclude the two sliding parts from their sight test.
@@ -127,23 +127,23 @@ void Ladder::zd_Init() {
         }
 
         if (saved) {
-            const core::Vec3 base = object->zd_PosGet();
-            part->zd_PosSet(&base);
+            const core::Vec3 base = object->posGet();
+            part->posSet(&base);
         }
     }
 }
 
-void Ladder::zd_Update(f32 dt) {
+void Ladder::update(f32 dt) {
     // AIBasic's vt+0x1C (0x10251910) -> vt+0x48 (0x10174E60).
-    up_->update(dt);
-    down_->update(dt);
+    up_->callbackUpdate(dt);
+    down_->callbackUpdate(dt);
     if (!unfolding_) return;
     i32 arrived = 0;
     for (u32 key : partKeys_) {
-        zd_OBJ* part = key ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr;
+        OBJ* part = key ? g_ai_EngineInterface->levelObjectGet(key) : nullptr;
         if (!part) continue;
-        const core::Vec3 from = part->zd_PosGet();
-        const core::Vec3 to = object->zd_PosGet();
+        const core::Vec3 from = part->posGet();
+        const core::Vec3 to = object->posGet();
         const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
 
         // 0x10174E60: a part at or below the owner has arrived; otherwise move it toward
@@ -159,7 +159,7 @@ void Ladder::zd_Update(f32 dt) {
         if (distance > 0.0f) {
             const f32 t = step / distance;
             const core::Vec3 pos{from.x + delta.x * t, from.y + delta.y * t, from.z + delta.z * t};
-            part->zd_PosSet(&pos);
+            part->posSet(&pos);
         }
     }
 
@@ -176,10 +176,10 @@ void Ladder::unfold() {
     unfolding_ = true;
     up_->reachPositionSet(true);
     zd_SoundInstanceList list;
-    zd_OBJ* owner = partKeys_[1] ? g_ai_EngineInterface->zd_LevelObjectGet(partKeys_[1]) : nullptr;
+    OBJ* owner = partKeys_[1] ? g_ai_EngineInterface->levelObjectGet(partKeys_[1]) : nullptr;
     sounds_.play(list, 0, owner, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
     if (Universe* universe = Universe::instance(); universe && object)
-        universe->saves().ladderWrite(object->zd_SaveKeyGet(), true);
+        universe->saves().ladderWrite(object->saveKeyGet(), true);
 }
 
 }  // namespace rabbids

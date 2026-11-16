@@ -19,7 +19,7 @@ i32 isLooting(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!v) return 1;
     const DRCManager* drc = DRCManager::instance();
     const AppInventory* inventory = drc ? drc->inventory() : nullptr;
-    zd_OBJ* target = paramObject(*v, "m_lootTarget");
+    OBJ* target = paramObject(*v, "m_lootTarget");
 
     if (!target || !inventory || !inventory->on()) return 0;
     const AI_InteractiveObjectCallback* container = inventory->lootContainer();

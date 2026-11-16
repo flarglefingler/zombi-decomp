@@ -30,7 +30,7 @@ i32 zd_BehaviourBurn::update(f32 dt, bool abort) {
         if (paf_.weaponType != 0x52) paf_.weaponType = -1;
         paf_.type = 0x200;
         paf_.damage = owner_->burnDamageAmount();
-        paf_.pos = owner_->object->zd_PosGet();
+        paf_.pos = owner_->object->posGet();
         paf_.dir = {0, 0, -1};
         paf_.parts.clear();
         zd_BehaviourHandle hit;

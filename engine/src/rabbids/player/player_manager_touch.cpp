@@ -232,16 +232,16 @@ bool PlayerManager::pointerInputUsed() const {
     // (the button 0x800) .. 0x106, 0x109, 0x115 .. 0x11E held. [I] The sets' enabled masks are taken
     // as on (T81)
     io::Interface* io = g_io_Interface;
-    if (!io || !io->zd_PadExists(player_.pad) || actionSet_ != 1 || !inputsRead()) return false;
+    if (!io || !io->padExists(player_.pad) || actionSet_ != 1 || !inputsRead()) return false;
     for (u32 action : {0x110u, 0x107u, 0x108u}) {
         const i32 g = padGroupOf(padXbox360_, action);
         if (g != 17 && g != 18) continue;  // (a stick's group: 0x10004EA0's value)
         core::Vec3 v{};
-        io->zd_PadStick(&v, player_.pad, g == 17 ? 0 : 1);
+        io->padStick(&v, player_.pad, g == 17 ? 0 : 1);
         if (0.45f < touchLength(v)) return true;
     }
 
-    if (io->zd_PadHeld(player_.pad, 0x800)) return true;  // 0x100
+    if (io->padHeld(player_.pad, 0x800)) return true;  // 0x100
     for (u32 action = 0x101; action <= 0x11E; action++) {
         if ((action > 0x106 && action < 0x109) || (action > 0x109 && action < 0x115)) continue;
         const i32 g = padGroupOf(padXbox360_, action);
@@ -261,14 +261,14 @@ void PlayerManager::pointerUpdate(f32 dt) {
     const f32 click = clickMaxDistance();
     io::Interface* io = g_io_Interface;
     const i32 pad = gp.pad;  // +4: on PC the Xbox pad's index, 0 without one (0x10004BE0)
-    const bool padThere = io && pad != -1 && io->zd_PadExists(pad);
+    const bool padThere = io && pad != -1 && io->padExists(pad);
 
     // The bindings' tests (vt+0x1C held, vt+0x20 changed): action 0x100's, the pad's button 0x800
     // (0x102D90A0 binds it for every type, binding 0x1034E034), action 7's the first Xbox group
     // listing it (+0x48: none when no group does)
-    const auto pointerHeld = [&] { return padThere && io->zd_PadHeld(pad, 0x800); };
+    const auto pointerHeld = [&] { return padThere && io->padHeld(pad, 0x800); };
     const auto pointerChanged = [&] {
-        return padThere && (io->zd_PadJustPressed(pad, 0x800) || io->zd_PadJustReleased(pad, 0x800));
+        return padThere && (io->padJustPressed(pad, 0x800) || io->padJustReleased(pad, 0x800));
     };
 
     const i32 aimGroup = padGroupOf(padXbox360_, 7);

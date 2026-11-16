@@ -69,7 +69,7 @@ void Sondra::aimPoseUpdate(f32 dt) {
     for (size_t i = 0; i < kBones.size(); ++i) ai.SKL_LocalGet(skeleton_, kBones[i], &animated[i]);
 
     if (solve) {
-        core::Vec3 sight = object->zd_SightGet();
+        core::Vec3 sight = object->sightGet();
         const core::Vec3 worldAim = coneClamp(aimDirection_, sight, 1.2f);
         core::Vec3 localAim;
 

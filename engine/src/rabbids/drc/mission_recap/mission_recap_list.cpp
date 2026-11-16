@@ -24,7 +24,7 @@ void event(const char* name, const std::vector<std::string>& args) {
     if (!fire) return;
     std::vector<const char*> argv;
     for (const std::string& a : args) argv.push_back(a.c_str());
-    fire->zd_EventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
+    fire->eventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
 }
 
 std::string itemName(u32 index) { return zd_FormatW(0x104, 0x103, "missionItem_%d", i32(index)); }

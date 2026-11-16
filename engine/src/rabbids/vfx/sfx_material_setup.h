@@ -22,7 +22,7 @@ public:
     explicit SFX_MaterialSetup(const reflx::View& values);
 
     // vt+0x1C (0x1011ECE0, not AIRoot's)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
 private:
     std::vector<std::vector<std::vector<u8>>> visuals_;  // +0x34: m_Visual[visual].m_Level[entry].m_Sub[layer]

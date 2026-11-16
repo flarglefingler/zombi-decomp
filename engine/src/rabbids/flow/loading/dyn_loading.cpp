@@ -28,9 +28,9 @@ void loadingLog(const DynLoading& d, i32 what, u32 state) {
 DynLoading::DynLoading(const reflx::View& values)
     : trigger_(values.structField("m_TriggerTest")), targetMap_(values.structField("m_TargetMapByMission")) {}
 
-void DynLoading::zd_Init() { trigger_.bind(modifier); }
+void DynLoading::init() { trigger_.bind(modifier); }
 
-void DynLoading::zd_Update(f32) {
+void DynLoading::update(f32) {
     // 0x101B13F0
     LoadingManager* lm = loadingManager();
     if (!lm || sessionLoadWanted(*lm)) return;

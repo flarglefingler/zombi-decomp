@@ -19,7 +19,7 @@ public:
     ~ProhibitedPlayerZombie() override;
 
     // vt+0x14 (0x1018D870): with the game manager (the AI manager's +0x44), the object added to its list
-    void zd_Init() override;
+    void init() override;
 };
 
 }  // namespace rabbids

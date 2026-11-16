@@ -1038,7 +1038,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     std::vector<PlayLoad> playLoads;
 
     // --front-end-play-area-change FRAME,STATE,MAP: the headless mode's --area-change in the window's frames: the
-    // snapshot and the game flow's level change an airlock or the macro map makes (zd_TestAreaChange), at that frame
+    // snapshot and the game flow's level change an airlock or the macro map makes (testAreaChange), at that frame
     // of the script; --front-end-play-bed FRAME,OBJECT: a bed's use (--bed-use), the save it makes included
     struct PlayAreaChange {
         u32 frame;
@@ -1511,13 +1511,13 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                             &req.dest.y, &req.dest.z) == 6) {
                 req.radius = 0.5f;
                 req.layer = u8(std::max(0, std::atoi(layerText)));
-                navigation::zd_Path* path = navigation.zd_PathNew();
-                const i32 code = path->zd_Compute(&req);
+                navigation::zd_Path* path = navigation.pathNew();
+                const i32 code = path->compute(&req);
                 navigation::zd_PathPoint pt;
 
-                for (bool ok = path->zd_PointFirst(&pt); ok; ok = path->zd_PointNext(&pt)) pathPoints.push_back(pt.pos);
-                LOG_INFO("ZD_NAV_PATH: code %d, %zu points, %.3f m", code, pathPoints.size(), path->zd_LengthGet());
-                path->zd_Release();
+                for (bool ok = path->pointFirst(&pt); ok; ok = path->pointNext(&pt)) pathPoints.push_back(pt.pos);
+                LOG_INFO("ZD_NAV_PATH: code %d, %zu points, %.3f m", code, pathPoints.size(), path->lengthGet());
+                path->release();
             } else {
                 LOG_WARN("ZD_NAV_PATH: x,y,z:x,y,z");
             }
@@ -1774,7 +1774,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 for (u32 i = 0; i < step.frames; i++) inputs.push_back(&step.input);
             size_t played = 0;
             std::vector<k3d::ObjectPlacement> placementsNow = player.placements();
-            std::set<zd_OBJ*> omniscientDone;
+            std::set<OBJ*> omniscientDone;
 
             // --play-paf: a paf every period (the first a period in), before the frame
             const size_t pafEvery = pafPeriod > 0.0f ? std::max<size_t>(1, size_t(std::lround(pafPeriod / dt))) : 0;

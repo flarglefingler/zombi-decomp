@@ -35,10 +35,10 @@ public:
     // vt+0x10 (0x102BD840): the heads' and accessories' managers (+0xD8, +0xF0) and the maps (+0xC8,
     // +0xD0) emptied, the voices' counters (+0xF8, +0xFC) 0, and the gamecode's random generator
     // (DAT_1035C010) reseeded with the local time's second (0x103019D0: _localtime64's tm_sec)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x0C (0x102BD810): the AI manager's +0x8C
-    void zd_Init() override;
+    void init() override;
 
     // [I] How the gamecode reaches the manager isn't traced for every caller: the AI manager's
     // +0x8C when there's one, else the one in the world.
@@ -56,7 +56,7 @@ public:
     // 0 and 1 at 6 and 7, the DYN 0 at 2, the action kit 0 at 9, the AI 0 at 3; with a sound bank
     // object (+0xF4), its object's sound kits 0 and 1 at 13 and 14; then vt+0xB0; null for another
     // kind or without the fixed part; between them OBJ_ControlOldPosSet(1) (the old transform kept, bit 0x100).
-    zd_OBJ* puppetMake(zd_OBJ* survivor, i32 kind) const;
+    OBJ* puppetMake(OBJ* survivor, i32 kind) const;
 
     // +0xF4: the survivor's sound bank object, whose object's sound kits the puppet gets
     // (0x102BC930); set by its init (0x102BD710). Null until one is loaded.
@@ -101,23 +101,23 @@ public:
     // linked to its rabbids::Actor (0x1025C7C0), the body's Shape_Manager's picks (0x1027B110(shape,
     // variant, head, 0, 0, 0): the spawner's -1, -1, 0, a random variant and a picked head) and
     // set-up (0x10278FD0(0, body, 0, 1)); the actor's object, null when something is missing
-    zd_OBJ* zombieMake(zd_OBJ* actorTemplate, const std::vector<i32>& familySet, i32 outfit, i32 shape, i32 variant,
-                       i32 head);
+    OBJ* zombieMake(OBJ* actorTemplate, const std::vector<i32>& familySet, i32 outfit, i32 shape, i32 variant,
+                    i32 head);
 
     // 0x10236ED0 -> 0x102DB3C0 / 0x102BD420 / 0x102BD4A0: a dead player's
     // character kit uses manager family+2 (human) or family+3 (infected).
     // The body's Shape_Manager takes the DNA's spawn data (0x1026D7E0, 0x1026E7C0, 0x1027B0D0(…, 0):
     // the survivor's shape, head, skin and outfit materials, no picks), its family (+0xB4), and its
     // set-up (0x10278FD0(0, body, 2 uninfected / 0 infected, no accessories))
-    zd_OBJ* playerZombieMake(zd_OBJ* actorTemplate, i32 family, i32 outfit, const Shape_Manager::SpawnData& look,
-                             bool infected);
+    OBJ* playerZombieMake(OBJ* actorTemplate, i32 family, i32 outfit, const Shape_Manager::SpawnData& look,
+                          bool infected);
 
     // 0x102BCAB0: a family of the set (the generator's next value modulo its size), its outfit
     // manager (+0xC8 by 0x102BCEA0's id), the outfit `outfit` of it (0x102C7850) or a weighted one
     // (0x102C78B0), copied (its vt+0x80(0)), the zombie fixed part's modifiers put in (0x102BD620),
     // the Shape_Manager's family and outfit (+0xB4, +0xB8), the voice (0x102BD720); the body, null
     // when something is missing
-    zd_OBJ* bodyMake(const std::vector<i32>& familySet, i32 outfit);
+    OBJ* bodyMake(const std::vector<i32>& familySet, i32 outfit);
 
     // 0x102BCC80: a special zombie (docs/gameplay/zombie_types.md 2): the body a copy of
     // m_SpecialsZombies' puppet for `special` (0x102BD340), the zombie fixed part's modifiers put
@@ -125,7 +125,7 @@ public:
     // Shape_Manager's family manager (+0xB4 = 0x102BCEA0(special)), picks and set-up, and its voice
     // (0x102BD720, male, the armored banks for 22) unless the body has its own voice kit (ID 0);
     // the actor's object, null when something is missing (what was made is destroyed)
-    zd_OBJ* specialMake(zd_OBJ* actorTemplate, i32 special);
+    OBJ* specialMake(OBJ* actorTemplate, i32 special);
 
     // 0x102BCEA0: a family's outfit manager id (m_MngId)
     static i32 familyManagerId(i32 family);
@@ -133,17 +133,17 @@ public:
     // 0x102BD420(key, …, &outfit): the outfit manager of `key` (+0xC8: the family plus the kind, 1
     // a survivor's first person, 2 its third person or an uninfected former survivor, 3 an infected
     // one), its outfit `outfit` (0x102C7850) or, for 0, a weighted pick (0x102C78A0); null without
-    zd_OBJ* outfitTemplate(i32 key, i32 outfit) const;
+    OBJ* outfitTemplate(i32 key, i32 outfit) const;
 
 private:
     // 0x102BD620: the fixed part's modifiers copied into the body (vt+0xA0) by class and id at their
     // places, OBJ_ControlOldPosSet(1), vt+0xB0
-    static void fixedPartInsert(zd_OBJ* fixedPart, zd_OBJ* body);
+    static void fixedPartInsert(OBJ* fixedPart, OBJ* body);
 
     // 0x102BD720: the voice's bank object (the armored ones at random, else the male or female
     // ones in turn), its sound kit 0 merged in (OBJ_MdfMergeById), then the fixed part's kit 1 at
     // 0x10 (vt+0xA0)
-    void voiceMerge(zd_OBJ* body, zd_OBJ* fixedPart, bool male, bool armored);
+    void voiceMerge(OBJ* body, OBJ* fixedPart, bool male, bool armored);
 
     u32 fixedPartThird_ = 0;               // +0x88 m_PlayerPuppetFixedPartThird
     u32 fixedPartFirst_ = 0;               // +0x90 m_PlayerPuppetFixedPartFirst

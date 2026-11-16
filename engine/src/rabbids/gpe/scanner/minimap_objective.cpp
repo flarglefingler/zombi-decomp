@@ -48,10 +48,10 @@ void MiniMap_Objective::applyOff() {
     if (PlayerManager* pm = PlayerManager::instance()) pm->minimapObjectiveRemove(object);
 }
 
-void MiniMap_Objective::zd_Start() {
+void MiniMap_Objective::start() {
     // 0x101F01E0 (the base's start, 0x101FFEF0, nothing)
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
     applyOn();  // (with the players list: 0x101E0630)
     bool apply = true;
     if (MissionManager* mm = MissionManager::instance()) {

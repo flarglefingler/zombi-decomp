@@ -69,7 +69,7 @@ bool System::keyedMakeRoom() {
 
 // The probe made at the object (the reset, 0x5E7860, then 0x5CD8E0 for its place, its perceived point the same), put on
 // the list of the probes that step (0x5CF4D0), held by `refs` sets
-System::KeyedProbe& System::keyedMake(const void* object, u32 bone, zd_OBJRef* ref, i32 refs) {
+System::KeyedProbe& System::keyedMake(const void* object, u32 bone, OBJRef* ref, i32 refs) {
     auto k = std::make_unique<KeyedProbe>();
     k->object = object;
     k->bone = bone;
@@ -85,7 +85,7 @@ System::KeyedProbe& System::keyedMake(const void* object, u32 bone, zd_OBJRef* r
 
 // 0x5CFC50: the keyed probe of (object, bone) counted one more, made when there is none. At 0x40 live ones the one on
 // the grace list with the least time left is freed (0x5CEE90), none: refused, and the set keeps its own probe.
-bool System::keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref) {
+bool System::keyedAcquire(const void* object, u32 bone, OBJRef* ref) {
     if (KeyedProbe* k = keyedFind(object, bone)) {
         if (++k->refs == 1) graceRemove(object, bone);  // taken back from the grace list (0x5CFF50)
         return true;
@@ -102,7 +102,7 @@ bool System::keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref) {
 // when the probe exists. [I] (T326) The exe does it only while SLib's environment part (+0x181C) exists and registers
 // the object for SLib's events (0x5E6700); here the part always exists and every object's death event reaches
 // keyedDestroyObject, which frees the probe.
-void System::keyedWarm(const void* object, u32 bone, zd_OBJRef* ref) {
+void System::keyedWarm(const void* object, u32 bone, OBJRef* ref) {
     if (keyedFind(object, bone)) return;  // 0x5CF5F0
     if (!keyedMakeRoom()) return;
     if (!graceAdd(object, bone)) return;  // 0x5CF550
@@ -170,7 +170,7 @@ void System::probeListRemove(Propagation::Probe* probe, std::vector<Propagation:
 // 0x5D01C0 (from 0x5C82B0 when the instance's position object or bone changes, and 0x5C8370 with none): the set's
 // probe follows the keyed probe of (object, bone), none: runs its own again. A follower leaves the list of the
 // probes that step for the followers' list and takes the keyed probe's place (plus its own offset) and cutoff.
-void System::keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* ref) {
+void System::keyedFollow(SetPlay& sp, const void* object, u32 bone, OBJRef* ref) {
     Propagation::Probe& p = sp.propagation;
     const void* oldObject = p.keyObject;
     const u32 oldBone = p.keyBone;
@@ -209,7 +209,7 @@ void System::keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* r
 // object's bone. A set that has a probe (the instance's flag 0x80000, which only a started instance has: a follow that
 // comes before the start joins none) takes the keyed probe of the object and bone when they differ from what the instance
 // followed; the position object and bone are the instance's from then on (0x5D5700).
-void System::followObject(InstanceId id, const void* object, zd_OBJRef* ref, u32 bone, bool position) {
+void System::followObject(InstanceId id, const void* object, OBJRef* ref, u32 bone, bool position) {
     Instance* inst = find(id);
     if (!inst) return;
     const void* wantedObject = position ? object : nullptr;

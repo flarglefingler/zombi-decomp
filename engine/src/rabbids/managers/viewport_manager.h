@@ -47,17 +47,17 @@ public:
     ~ViewportManager() override;
 
     // vt+0x10 (0x102E0D30): the views released (0x102DF990) and the screens' cameras cleared
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x102E09A0): its sound kit (OBJ_MDFGetByID(object, 0x16, 1), +0x60), the worlds' own
     // modifiers of class 0x28 with IDs 0x65 (+0x64), 0x66 (+0x68) and 0x67 (MDF_Seti(0x322, 0, 0)),
     // K3D_RatioSet(3), K3D_ClearUncoveredScreenSet(1, 0x121212), then the layout
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x102E0A60): each view's focal from its camera (0x102DFEE0's); with more than one
     // view with a camera, +0x68's apply on and the levels of detail's offset 1 (two) or 2 (more),
     // else (with +0x68) off and 0
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // DAT_10395FE4, null without the manager
     static ViewportManager* instance();
@@ -168,9 +168,9 @@ private:
     f32 pipOrigin_[2] = {0, 0};      // +0x4C, +0x50
     f32 secondOrigin_[2] = {0, 0};   // +0x54, +0x58
     i64 sound_ = 0;                  // +0x5C: the count's sound instance
-    zd_MDF* soundKit_ = nullptr;     // +0x60
-    zd_MDF* volume65_ = nullptr;     // +0x64
-    zd_MDF* volume66_ = nullptr;     // +0x68
+    MDF* soundKit_ = nullptr;     // +0x60
+    MDF* volume65_ = nullptr;     // +0x64
+    MDF* volume66_ = nullptr;     // +0x68
     std::array<zd_View, 4> views_;   // +0x6C..+0x78 (pointers there)
 
     // +0x7C..+0x88: each screen's own camera, ahead of the players' (0x102DFBE0).

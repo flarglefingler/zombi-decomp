@@ -34,7 +34,7 @@ public:
 
     // vt+0x14 (0x102C69C0): registered with the characters manager (the AI manager's +0x8C,
     // 0x102BC860)
-    void zd_Init() override;
+    void init() override;
 
     i32 type() const { return type_; }  // +0x30 m_MngType
 

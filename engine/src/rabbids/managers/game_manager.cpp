@@ -25,16 +25,15 @@ GameManager::~GameManager() {
     if (AIManager* m = AIManager::instance(); m && m->game() == this) m->gameSet(nullptr);
 }
 
-void GameManager::zd_Init() {
+void GameManager::init() {
     // 0x10289E20
     if (!hud_) hud_ = std::make_unique<zd_Hud>(0, 4);
     if (AIManager* m = AIManager::instance()) m->gameSet(this);
 
     // 0x1028A130: m_IngameMenuSoundBank resolves to the kit-bearing object;
     // its sound helper at +0x470 is reinitialised on every world reset.
-    zd_OBJ* bank = ingameMenuSoundBank_ && g_ai_EngineInterface
-                       ? g_ai_EngineInterface->zd_ObjectGet(ingameMenuSoundBank_)
-                       : nullptr;
+    OBJ* bank =
+        ingameMenuSoundBank_ && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(ingameMenuSoundBank_) : nullptr;
 
     ingameMenuSounds_.init(bank);
 }
@@ -95,7 +94,7 @@ void zd_PromptToHud(const InteractiveTemplate& t, bool show, const std::string& 
     if (hud) hud->activeTextSet(show, text, icon);
 }
 
-void GameManager::update(f32) {
+void GameManager::managerUpdate(f32) {
     // 0x10289910: the current cinematic's skip (PlayerManager::cinematicSkipUpdate)
     if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicSkipUpdate(skipPromptDuration_);
 }

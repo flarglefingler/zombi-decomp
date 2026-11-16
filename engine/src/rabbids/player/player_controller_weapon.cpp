@@ -304,7 +304,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
 
                 // Its aim matrix the view's (PA vt+0x200, 0x100E4EC0); its object joins the actor's
                 core::Mat4 view = core::Mat4::identity();
-                if (a.camera()) a.camera()->object->zd_MatrixGetM44(&view);
+                if (a.camera()) a.camera()->object->matrixGetM44(&view);
                 boots->aimMatrixSet(view);
                 ai.OBJ_RejoinAndOrient(boots->object, a.object);
                 ai.OBJ_HieSetFather(boots->object, a.object);

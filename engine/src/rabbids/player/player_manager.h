@@ -216,14 +216,14 @@ public:
     // vt+0x10 (0x102DDC30): resets the minimap's elapsed time and the keyboard's action
     // table filled once (0x100016A0 for each slot's actions, +0x10B0) with the keyboard's layout
     // (0x10001C90), then the keys' names sent to FIRe's movies (0x10001E90)
-    void zd_Reset() override;
-    void zd_Init() override;
+    void reset() override;
+    void init() override;
 
     // vt+0x1C (0x102DD4E0): each live slot's game player (+0x10C4, +0x10C8): its controller's
     // vt+0x9C(dt, 0) ([I] the controller is controlInput here, which the actor's explore runs), then
     // the minimap's part (0x102DBD20: minimapUpdate). [I] The online part (UbiServices' sign-in,
     // +0x1050..+0x1055) isn't mirrored
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x18 (0x102DD1E0), the first apply after each load: with the loaded state's mode 3 (the
     // universe's +0x8C, the loading manager's +0x34) and a new character in the save (0x101BD1A0,
@@ -231,7 +231,7 @@ public:
     // and the flag cleared (0x101BFCC0), so the next death's rebirth replaces the state again. [I]
     // The DNA is picked by the rebirth here (SaveManager::rebirth, T88): only the flag is cleared;
     // the network players' part (0x102DBC80, 0x102D9470) isn't mirrored
-    void zd_Start() override;
+    void start() override;
 
     // [I] How the gamecode reaches the manager isn't traced: the one in the world.
     static PlayerManager* instance();
@@ -270,7 +270,7 @@ public:
     bool forceUseNetworkPlayer() const { return forceUseNetworkPlayer_; }
     void forceUseNetworkPlayerSet(bool on) { forceUseNetworkPlayer_ = on; }
 
-    // Tools only (abi/tools.h, zd_PlayerStartSet): player 0's place at the session's first start,
+    // Tools only (abi/tools.h, playerStartSet): player 0's place at the session's first start,
     // instead of the level manager's spawn (an area change's start is the level's); null the game's
     void zd_StartOverrideSet(const core::Mat4* m) {
         startOverride_ = m ? *m : core::Mat4::identity();
@@ -297,7 +297,7 @@ public:
     // Tools only (docs/deviations.md T71): the save manager's current player state's inventory part,
     // which the actor's spawn applies (0x100E2BD0 → 0x101BE380 → Inventory 0x1024A7A0); none: the
     // inventory stays as its reset left it. [I] The save manager isn't mirrored (the game flow's)
-    void zd_InventoryStateSet(const zd_InventoryLayout* layout) {
+    void inventoryStateSet(const zd_InventoryLayout* layout) {
         hasInventoryState_ = layout != nullptr;
         if (layout) inventoryState_ = *layout;
     }
@@ -432,7 +432,7 @@ public:
 
     // 0x10004500 (the player controller's update, 0x100F4380): while held and the game's window is
     // the active one (0x10001BD0's GetActiveWindow test), the cursor put at the window's centre
-    // (GetWindowRect, SetCursorPos: io::Interface::zd_CursorCentre, docs/deviations.md T155)
+    // (GetWindowRect, SetCursorPos: io::Interface::cursorCentre, docs/deviations.md T155)
     void zd_MouseRecentre() const;
 
     // --- the controller's touch (player_manager_touch.cpp; docs/gameplay/inventory.md 9.4): the
@@ -616,24 +616,24 @@ public:
     // (the objectives' 0xC bytes have a third word, 0)
     template <class T>
     struct zd_MinimapEntry {
-        zd_OBJRef* object = nullptr;
+        OBJRef* object = nullptr;
         T* instance = nullptr;
         f32 time = 0;  // (the objectives' third word, +8: the minimap's new icon's time, 0x101E9F10)
     };
 
     // A floor of the minimap (+0x116C, 0x14 bytes): a rabbids::NavGeometryGhost's
     struct zd_MinimapFloor {
-        zd_OBJRef* ghost = nullptr;         // +0x00: the ghost's object
+        OBJRef* ghost = nullptr;         // +0x00: the ghost's object
         i32 layer = 0;                      // +0x04: its m_pathFindLayer
         i32 floor = 0;                      // +0x08: its m_FloorID
-        zd_OBJRef* hub = nullptr;           // +0x0C: its m_CCTV_Hub's object
+        OBJRef* hub = nullptr;           // +0x0C: its m_CCTV_Hub's object
         NavGeometryGhost* instance = nullptr;  // +0x10
     };
 
     // 0x101E0630 / 0x101E11E0: an objective on the minimap's list (+0x1124, data +0x1128) unless
     // its object's there, and out of it (MiniMap_Objective's start and ApplyOn_CB / ApplyOff_CB)
-    void minimapObjectiveAdd(zd_OBJ* object, MiniMap_Objective* objective);
-    void minimapObjectiveRemove(zd_OBJ* object);
+    void minimapObjectiveAdd(OBJ* object, MiniMap_Objective* objective);
+    void minimapObjectiveRemove(OBJ* object);
     const std::vector<zd_MinimapEntry<MiniMap_Objective>>& minimapObjectives() const { return objectives_; }
 
     // The minimap's new objective icon's time counted (its entry's +8, 0x101E9F10)
@@ -642,13 +642,13 @@ public:
     }
 
     // 0x101F09F0 / 0x101F0AD0: a danger (+0x1134, data +0x1138)
-    void minimapDangerAdd(zd_OBJ* object, MiniMap_Danger* danger);
-    void minimapDangerRemove(zd_OBJ* object);
+    void minimapDangerAdd(OBJ* object, MiniMap_Danger* danger);
+    void minimapDangerRemove(OBJ* object);
     const std::vector<zd_MinimapEntry<MiniMap_Danger>>& minimapDangers() const { return dangers_; }
 
     // 0x101F1BD0 / 0x101F1CD0: an area text (+0x1144, data +0x1148)
-    void minimapAreaTextAdd(zd_OBJ* object, MiniMap_AreaText* text);
-    void minimapAreaTextRemove(zd_OBJ* object);
+    void minimapAreaTextAdd(OBJ* object, MiniMap_AreaText* text);
+    void minimapAreaTextRemove(OBJ* object);
     const std::vector<zd_MinimapEntry<MiniMap_AreaText>>& minimapAreaTexts() const { return areaTexts_; }
 
     // 0x101F0F60 / 0x101F1150: a sonar entry (+0x1154, data +0x1158) unless one of the same object
@@ -663,29 +663,29 @@ public:
     // 0x102DC3B0: a ghost's floor (+0x1168, data +0x116C), unless one of its floor and hub is there
     // (0x102DACF0), before the first of a higher floor; the floors changed (+0x1194), at the AI
     // manager's frame (+0x11A0, its +0x34)
-    void minimapGhostAdd(zd_OBJ* object, NavGeometryGhost* ghost);
+    void minimapGhostAdd(OBJ* object, NavGeometryGhost* ghost);
 
     // 0x102DCAD0: the ghost's floor out, the ghost out of the shown ones (+0x117C) and the current
     // (+0x1188) when it's that one; the floors changed
-    void minimapGhostRemove(zd_OBJ* object);
+    void minimapGhostRemove(OBJ* object);
     const std::vector<zd_MinimapFloor>& minimapFloors() const { return floors_; }
 
     // 0x102DAE30: the floor of a point, its index in the floors (0 for none, false): the first
     // whose ghost's volume holds it, its zone's (ZDE_OverlapBvPos) when its object has a zone and
     // no BV modifier (0x35), else its box (OBJ_BVMinGet / Max, around its position, strictly);
     // only the floors of the hub `hub` with one
-    bool minimapFloorOf(const core::Vec3& point, u32* index, zd_OBJ* hub = nullptr) const;
+    bool minimapFloorOf(const core::Vec3& point, u32* index, OBJ* hub = nullptr) const;
 
     // 0x102DA990 / 0x102DA900: the lowest and the highest floor ID (666 / −666 without one; with a
     // hub, its floors')
-    i32 minimapFloorMin(zd_OBJ* hub = nullptr) const;
-    i32 minimapFloorMax(zd_OBJ* hub = nullptr) const;
+    i32 minimapFloorMin(OBJ* hub = nullptr) const;
+    i32 minimapFloorMax(OBJ* hub = nullptr) const;
 
     // 0x102DAA20: how many floor IDs (at least 1)
-    i32 minimapFloorCount(zd_OBJ* hub = nullptr) const;
+    i32 minimapFloorCount(OBJ* hub = nullptr) const;
 
     // 0x102DAB00: the IDs' range, |max − min| + 1 (1 without floors)
-    i32 minimapFloorRange(zd_OBJ* hub = nullptr) const;
+    i32 minimapFloorRange(OBJ* hub = nullptr) const;
 
     // 0x102D9040: a floor ID's rank among the IDs from the lowest (0 for one that isn't there)
     i32 minimapFloorRank(i32 floor) const;
@@ -741,7 +741,7 @@ public:
 
     // +0x1024: the placed cinematic survivor (m_KeyRebirthCinePlayerModel, CinePj_Survivor.obj),
     // null when the level has none
-    zd_OBJ* zd_CinePlayer() const;
+    OBJ* zd_CinePlayer() const;
 
     // 0x102DCDC0: the cinematic survivor's backpack (body part 8) shown at a size (0..2) or
     // hidden (-1); the cinematics' refresh (0x10288AD0), the backpack's change (0x10211BA0) and
@@ -773,7 +773,7 @@ public:
     HumanPuppet* puppet() const;
 
     // 0x102DB3C0's stand-in: the survivor's template of a puppet kind (1, 2), null for another
-    zd_OBJ* puppetTemplate(i32 kind, i32 family, i32 outfit) const;
+    OBJ* puppetTemplate(i32 kind, i32 family, i32 outfit) const;
 
     // The actor's spawn data (+0xFB4): the save's player state's DNA's (the players list's +0x1058,
     // 0x1026DED0); without a save, the M01a survivor's shape 18 alone (docs/deviations.md T19)
@@ -788,7 +788,7 @@ public:
 
 private:
     // 0x102D9470: the cinematic survivor made of the survivor's third-person template
-    void cinePreview(zd_OBJ* cinePlayer, SaveManager& saves);
+    void cinePreview(OBJ* cinePlayer, SaveManager& saves);
     void readActions();
     void readPadActions(f32 dt);
 
@@ -913,7 +913,7 @@ private:
     u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
     u32 rebirthCinePlayerModel_ = 0;         // m_KeyRebirthCinePlayerModel (+0x1024)
     i32 cineBackpackLevel_ = -1;              // tools: cineBackpackShow's last size
-    zd_OBJ* preparedCinePlayer_ = nullptr;    // host guard for the extra createPlayer() start call
+    OBJ* preparedCinePlayer_ = nullptr;    // host guard for the extra createPlayer() start call
     u32 scoreToBite_ = 0;                    // m_Uplay_ScoreToBite (+0x1020)
     u32 loadingSoundBank_ = 0;                // m_LoadingSoundBank (+0x1018)
     u32 localizationMenuBank_ = 0;            // m_LocalizationMenuBank (+0x1000)
@@ -935,7 +935,7 @@ private:
     bool startOverrideUsed_ = false;  // tools: one override per session, across player replacements
     u32 hudFlags_ = 2;  // +0x11E8 (0x102D75F0: 0, then | 2)
     bool spawned_ = false;
-    bool hasInventoryState_ = false;   // (tools: zd_InventoryStateSet)
+    bool hasInventoryState_ = false;   // (tools: inventoryStateSet)
     zd_InventoryLayout inventoryState_;
     std::vector<Door*> doors_;  // +0x1118
 
@@ -946,8 +946,8 @@ private:
     std::vector<zd_MinimapEntry<MiniMap_AreaText>> areaTexts_;    // +0x1144
     std::vector<zd_SonarActor*> sonarActors_;                     // +0x1154
     std::vector<zd_MinimapFloor> floors_;                         // +0x1168
-    std::vector<zd_OBJRef*> shownGhosts_;                         // +0x1178
-    zd_OBJRef* currentGhost_ = nullptr;                           // +0x1188
+    std::vector<OBJRef*> shownGhosts_;                         // +0x1178
+    OBJRef* currentGhost_ = nullptr;                           // +0x1188
     u32 minimapFloorIndex_ = 0;                                   // +0x118C
     i32 minimapFloor_ = 0;                                        // +0x1190
     bool floorsChanged_ = false;                                  // +0x1194

@@ -28,17 +28,17 @@ public:
     // the object's initial frame (+0x1DC, 0x102FF6F0 from OBJ_SightInitGet and OBJ_BankingInitGet)
     // and position (+0x20C, OBJ_PosInitGet), which a callback without m_InteractivePositionUpdate
     // takes its point through.
-    void objectSet(zd_OBJ* o, zd_MDF* m);
+    void objectSet(OBJ* o, MDF* m);
 
     // vt+0x10 (0x1015E440): the base's reset, the displays off (+0x158), the saved animation −1
     // (+0x24C, vt+0xFC), the base position the object's (+0x228), the timer −1 (+0x254) and its
     // user none (+0x250), the point's height m_PositionGlobal.z + m_Position.z (+0x1D8)
-    void zd_Reset() override;
+    void reset() override;
     void beforeDestroy() override;  // 0x1015DA80
 
     // vt+0x48 (0x1015D790): the base's update (the registration, the input), then the point (+0x234)
     // and the direction (+0x240), then a timed text's countdown (+0x254)
-    void update(f32 dt);
+    void callbackUpdate(f32 dt);
 
     // What the owner sets (the ladder's reset, 0x10175410; the door's init, 0x101574C0)
     void baseSet(core::Vec3 position, core::Vec3 direction) {
@@ -139,7 +139,7 @@ public:
     i32 secondaryAction() const override { return actionOf(additionalButton_); }  // +0x9C (0x1015E050)
     bool reachPosition() const override { return reachPosition_; }           // +0xA0 (0x100F69A0)
     bool reachOrientation() const override { return reachOrientation_; }     // +0xA4 (0x100F6990)
-    zd_OBJ* reachWaypoint() const override;                                  // +0xD8 (0x100F66B0)
+    OBJ* reachWaypoint() const override;                                  // +0xD8 (0x100F66B0)
     bool reachTeleport() const override { return reachTeleport_; }           // +0xDC (0x100F69B0)
     i32 renderParamId() const override { return renderParamId_; }            // +0xE4 (0x100F69C0)
     i32 genericAction() const override { return animToPlay_; }               // +0xB0 (0x100F6670)

@@ -29,7 +29,7 @@ bool notPlaying(PlayableActor& a, i32 action) { return !a.puppet() || a.puppet()
 bool pending(PlayableActor& a, i32 action) { return a.puppet() && a.puppet()->actions().pending(action); }
 
 // A reference that still holds its object (+8 > 0, +4)
-zd_OBJ* resolve(zd_OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
+OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
 
 }  // namespace
 
@@ -58,7 +58,7 @@ i32 zd_BehaviourDeepWater::update(f32, bool abort) {
                 state_ = 1;
                 if (!resolve(bag_))
                     if (auto* human = dynamic_cast<HumanPuppet*>(puppet_))
-                        if (zd_OBJ* b = human->backpackObject()) {
+                        if (OBJ* b = human->backpackObject()) {
                             g_AIFunctionTable->OBJ_ControlRenderSet(b, 1);
                             bagLink_ = puppet_->boneLink(b, kRightProp1, nullptr);
                             bag_ = g_AIFunctionTable->OBJ_ObjRefGet(b);
@@ -110,7 +110,7 @@ void zd_BehaviourDeepWater::exit(bool) {
     // 0x100FA660
     PlayableActor& a = *actor_;
     if (puppet_) {
-        if (zd_OBJ* b = resolve(bag_)) {
+        if (OBJ* b = resolve(bag_)) {
             g_AIFunctionTable->OBJ_ControlRenderSet(b, 0);
             if (bagLink_ != -1) puppet_->boneUnlink(bagLink_);  // 0x102722D0
             bag_ = nullptr;

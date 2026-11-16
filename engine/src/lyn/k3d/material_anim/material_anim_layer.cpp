@@ -170,7 +170,7 @@ bool MatAnimLayer::setInt(u32 param, i32 value) {
     return true;  // 0x5F7880, SplashRabbids' and Projector's (0x4FD970) too
 }
 
-i32 MatAnimLayer::addProjDesc(const zd_TextureProjectorDesc& desc, i32 rank, bool attach,
+i32 MatAnimLayer::addProjDesc(const TextureProjectorDesc& desc, i32 rank, bool attach,
                               const VisualModifier* renderInstance) {
     if (!projector_) return -1;  // 0x4ED7D0
     return projector_->addProjDesc(desc, rank, attach, renderInstance);

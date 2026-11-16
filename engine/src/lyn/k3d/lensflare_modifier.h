@@ -33,15 +33,15 @@ public:
     void stateChange(u32 flags) override;
 
     // vt+0xA0 (0x6375C0): MDF_ControlRenderSet changed the render flag: vt+0x40 with flag 1
-    void zd_RenderChanged(bool) override { stateChange(1); }
+    void renderChanged(bool) override { stateChange(1); }
 
     // MDF_Setf (vt+0x80, 0x76D390): key 1 queues render command 0x100C01 (0xC14EB0), which the
     // flare's handler (0xC14C90) makes its intensity (+0x44 and +0x4C), clamped to 0..1; the other
     // keys do nothing (rabbids::SynchronizedBlink drives its lenses with it)
-    void zd_Setf(u64 key, f32 value) override;
+    void setf(u64 key, f32 value) override;
 
     // vt+0x4C (0x76D370): the render instance's volume (k3d::lensFlareVolume)
-    std::optional<ObjectVolume> zd_Volume() const override;
+    std::optional<ObjectVolume> volume() const override;
 
     const LensFlare& flare() const { return *file_; }
     bool registered() const { return registered_; }

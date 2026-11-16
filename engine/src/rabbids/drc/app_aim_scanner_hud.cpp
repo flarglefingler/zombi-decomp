@@ -47,7 +47,7 @@ i32 entityLineIcon(i32 type) {
 }
 
 // The zombie of a scanned object: its rabbids::Puppet's actor (0x10140E70, +0xBC)
-const BunnyActor* zombieOf(zd_OBJ* object) {
+const BunnyActor* zombieOf(OBJ* object) {
     const Puppet* p = object ? instanceOf<Puppet>(object) : nullptr;
     return p ? dynamic_cast<const BunnyActor*>(p->entity()) : nullptr;
 }
@@ -319,7 +319,7 @@ void APPAim::targetInfo(const Target& t, std::string* name, std::string* details
     *count = 0;
     name->clear();
     *lineIcon = 2;
-    zd_OBJ* obj = t.object();
+    OBJ* obj = t.object();
     if (!obj || !t.pickable) return;
     details->clear();
     const AI_InteractiveObjectCallback* loot = nullptr;  // (local_c)
@@ -449,7 +449,7 @@ void APPAim::contentsShow(const Target& t, i32 count) {
         i32 n = 0, icon = 0;
         targetInfo(t, &name, &details, &n, i, &icon);
         if (icon == 2)
-            if (zd_OBJ* o = t.object())
+            if (OBJ* o = t.object())
                 if (const PickableObject* pick = instanceOf<PickableObject>(o)) icon = itemIcon(pick->inventoryType());
         if (i < 4 && part && (!linesShown_[size_t(i)] || i == 0)) {
             linesShown_[size_t(i)] = true;
@@ -498,7 +498,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
     targetInfo(*t, &name, &details, &count, 0, &lineIcon);  // 0x101DA670
     if (!t->pickable) return send();
     ScannerPickable* p = t->pickable;
-    zd_OBJ* obj = t->object();
+    OBJ* obj = t->object();
     icon = iconOf(*t, count);  // 0x101DAB00
     const i32 type = p->type();
 

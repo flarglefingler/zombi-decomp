@@ -15,7 +15,7 @@ bool Crossable_Gen::linkEnableSet(bool on) {
     constexpr u64 kNoClient = 0xFFFFFFFFull;
     if (clientId_ == kNoClient || !g_navigation_Interface) return false;
 
-    return g_navigation_Interface->zd_LinkEnable(clientId_, on);
+    return g_navigation_Interface->linkEnable(clientId_, on);
 }
 
 namespace {

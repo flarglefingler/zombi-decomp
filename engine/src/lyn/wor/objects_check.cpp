@@ -142,7 +142,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::renderUpdates(const Objects& w) 
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers()) {
-            // (the sweep called every modifier's zd_RenderUpdate: these four classes are the ones that override it)
+            // (the sweep called every modifier's renderUpdate: these four classes are the ones that override it)
             if (dynamic_cast<const k3d::TrailModifier*>(m.get()) ||
                 dynamic_cast<const k3d::ShapeSpriteGenModifier*>(m.get()) ||
                 dynamic_cast<const k3d::VisualModifier*>(m.get()) || dynamic_cast<const vfx::Modifier*>(m.get()))

@@ -53,14 +53,14 @@ public:
 
     // vt+0x14 (0x101FF8C0): everything emptied: 30 slots in use, no holsters, nothing equipped or
     // current, not naked, off, not ready
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x101FFB30), which the DRC manager's switch runs: ready once vt+0x80 says so (+0x910);
     // the inventory (+0x90C) from the actor when none; the letter's timer (+0x9FC) counted down to
     // 0; the screen's layout (0x101FCC40), drag and drop (0x101FD700), keys (0x101FA990), the loot
     // list (0x101FD4B0), the touch zones (0x101F39A0) and state (0x101F4790); first, the key guide
     // (vt+0x64). [I] Not the DRC manager's tutorials' states (+0x6C8 / +0x6D4).
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x64 (0x101FD160, app_inventory_icons.cpp), the key guide while on: looting from the
     // loot's side, slot 0 the take (3) when there's room (an empty slot, a stack of the type below
@@ -283,7 +283,7 @@ public:
     i32 emptySlots() const { return emptySlots_; }   // +0x138
 
     // 0x101F6480: confiscate into loot, discard basic weapons/torch, clear weapon instances.
-    void setNaked(bool naked, zd_OBJ* loot);
+    void setNaked(bool naked, OBJ* loot);
     bool naked() const { return naked_; }            // +0x9DC
     void inventorySet(Inventory* inventory) { inventory_ = inventory; }  // +0x90C
     Inventory* inventory() const { return inventory_; }
@@ -593,7 +593,7 @@ private:
     bool ready_ = false;  // +0x910
     bool looting_ = false;  // +0x9C4
     bool lootRight_ = false;  // +0x9C5: the loot's side (looting)
-    zd_OBJRef* lootRef_ = nullptr;  // +0x9C8: the container's object
+    OBJRef* lootRef_ = nullptr;  // +0x9C8: the container's object
     i32 lootEntries_ = 0;  // +0x134: the container's entries (vt+0x58)
 
     // +0x490's 32 loot entries {type, count, countMax} (0x1C each with their screen parts,

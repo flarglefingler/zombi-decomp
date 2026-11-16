@@ -26,7 +26,7 @@ void zd_BehaviourUTurn::enter(bool) {
     // foley
     PlayableActor& a = *actor_;
     core::Mat4 m;
-    a.object->zd_MatrixGetM44(&m);
+    a.object->matrixGetM44(&m);
     const core::Vec3 sight{m.m[4], m.m[5], m.m[6]};  // vt+0x2C
     const core::Vec3 up{m.m[8], m.m[9], m.m[10]};    // vt+0x34
     target_ = rotateCW(sight, kPi, up);              // FUN_10301500(this+8, sight, pi, up)
@@ -59,7 +59,7 @@ i32 zd_BehaviourUTurn::update(f32 dt, bool) {
     // are dropped: nothing reads them.) `abort` isn't looked at: the turn runs to its end.
     PlayableActor& a = *actor_;
     core::Mat4 m;
-    a.object->zd_MatrixGetM44(&m);  // vt+0x3C (the same matrix as vt+0x2C's row)
+    a.object->matrixGetM44(&m);  // vt+0x3C (the same matrix as vt+0x2C's row)
     const core::Vec3 sight{m.m[4], m.m[5], m.m[6]};
 
     if (angle_ == kPi) {

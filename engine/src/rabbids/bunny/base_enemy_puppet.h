@@ -105,7 +105,7 @@ public:
 
     // The effects (m_CharacterVFX, +0x5D4: rabbids/vfx/character_vfx.h): the hits' blood, the splash,
     // the head's stages, the cut limbs and their set, the blood mouth
-    void zd_EffectsReset(bool start) override; // 0x100D01A0
+    void effectsReset(bool start) override; // 0x100D01A0
     CharacterVFX& effects() { return effects_; }
     const CharacterVFX& effects() const { return effects_; }
 
@@ -172,8 +172,8 @@ protected:
     core::Mat4 spineMatrix_;    // +0x9AC
     u32 headBone_ = 0;          // +0x5FC (m_CharacterVFX's m_BoneId_Head, +0x5D4 + 0x28)
     bool lookAtEnabled_ = false;                    // +0x930 m_bLookAt_Enabled
-    zd_MTH_tt_Curve* lookAtVertical_ = nullptr;     // +0x934 m_LookAt_VerticalAngleFactor
-    zd_MTH_tt_Curve* lookAtHorizontal_ = nullptr;   // +0x93C m_LookAt_HorizontalAngleFactor
+    MathCurve* lookAtVertical_ = nullptr;     // +0x934 m_LookAt_VerticalAngleFactor
+    MathCurve* lookAtHorizontal_ = nullptr;   // +0x93C m_LookAt_HorizontalAngleFactor
     f32 lookAtWeight_ = 0;                          // +0x950
     core::Vec3 lookAtDir_;                          // +0x954: the target's look while it's on
     core::Vec3 headSight_{0, 1, 0};                 // +0x960: look()'s

@@ -7,70 +7,70 @@
 namespace dyn {
 
 namespace {
-Dyn* of(zd_MDF* m) {
+Dyn* of(MDF* m) {
     Modifier* d = obj::modifierOf<Modifier>(m, kComponent);
     return d ? &d->dyn : nullptr;
 }
 }  // namespace
 
-void DYN_CrossableSet(zd_MDF* m, i64 set, i64 clear) {
+void DYN_CrossableSet(MDF* m, i64 set, i64 clear) {
     if (Dyn* d = of(m)) d->crossableSet(u32(set), u32(clear));
 }
 
-i64 DYN_FlagsGet(zd_MDF* m) {
+i64 DYN_FlagsGet(MDF* m) {
     // 0x7B2600: +0x308 (0x10000000: the last apply ran out of iterations)
     const Dyn* d = of(m);
     return d ? i64(d->flags()) : 0;
 }
 
-void DYN_FlagsSet(zd_MDF* m, i64 set, i64 clear) {
+void DYN_FlagsSet(MDF* m, i64 set, i64 clear) {
     if (Dyn* d = of(m)) d->flagsSet(u32(set), u32(clear));
 }
 
-void DYN_FrictionGet(zd_MDF* m, core::Vec3* friction) {
+void DYN_FrictionGet(MDF* m, core::Vec3* friction) {
     if (Dyn* d = of(m)) *friction = d->friction();
 }
 
-void DYN_FrictionModel_MinSpeedSet(zd_MDF* m, f32 v) {
+void DYN_FrictionModel_MinSpeedSet(MDF* m, f32 v) {
     if (Dyn* d = of(m)) d->frictionModelMinSpeedSet(v);
 }
 
-void DYN_FrictionModel_MinTractionSet(zd_MDF* m, f32 v) {
+void DYN_FrictionModel_MinTractionSet(MDF* m, f32 v) {
     if (Dyn* d = of(m)) d->frictionModelMinTractionSet(v);
 }
 
-void DYN_FrictionModel_TimeToStopSet(zd_MDF* m, f32 v) {
+void DYN_FrictionModel_TimeToStopSet(MDF* m, f32 v) {
     if (Dyn* d = of(m)) d->frictionModelTimeToStopSet(v);
 }
 
-void DYN_FrictionSet(zd_MDF* m, const core::Vec3* friction) {
+void DYN_FrictionSet(MDF* m, const core::Vec3* friction) {
     if (Dyn* d = of(m)) d->frictionSet(*friction);
 }
 
-void DYN_GravitySet(zd_MDF* m, const core::Vec3* gravity) {
+void DYN_GravitySet(MDF* m, const core::Vec3* gravity) {
     if (Dyn* d = of(m)) d->gravitySet(*gravity);
 }
 
-i64 DYN_HasGroundReport(zd_MDF* m) {
+i64 DYN_HasGroundReport(MDF* m) {
     const Dyn* d = of(m);
     return d && d->hasGroundReport() ? 1 : 0;
 }
 
-i64 DYN_HasWallReport(zd_MDF* m) {
+i64 DYN_HasWallReport(MDF* m) {
     // 0x7B3600: the report flags (+0x40) & 1
     const Dyn* d = of(m);
     return d && d->hasWallReport() ? 1 : 0;
 }
 
-void DYN_MaxRecSet(zd_MDF* m, i64 count) {
+void DYN_MaxRecSet(MDF* m, i64 count) {
     if (Dyn* d = of(m)) d->maxRecSet(u32(count));
 }
 
-void DYN_MaxStepSet(zd_MDF* m, f32 v) {
+void DYN_MaxStepSet(MDF* m, f32 v) {
     if (Dyn* d = of(m)) d->maxStepSet(v);
 }
 
-i64 DYN_ReportGetI(zd_MDF* m, i64 n, i64 typeMask, i64 field) {
+i64 DYN_ReportGetI(MDF* m, i64 n, i64 typeMask, i64 field) {
     // 0x7BA2E0: the n-th kept report of the type, counting back from the newest; the integer fields
     // (docs/formats/physics.md, 2.7), 0 for another field or without a report
     const Dyn* d = of(m);
@@ -102,7 +102,7 @@ i64 DYN_ReportGetI(zd_MDF* m, i64 n, i64 typeMask, i64 field) {
     }
 }
 
-void DYN_ReportGetV(zd_MDF* m, i64 n, i64 typeMask, i64 field, core::Vec3* out) {
+void DYN_ReportGetV(MDF* m, i64 n, i64 typeMask, i64 field, core::Vec3* out) {
     // 0x7BA2E0: the n-th kept report of the type, counting back from the newest; the vector
     // fields (docs/formats/physics.md, 2.7)
     const Dyn* d = of(m);
@@ -126,23 +126,23 @@ void DYN_ReportGetV(zd_MDF* m, i64 n, i64 typeMask, i64 field, core::Vec3* out) 
     }
 }
 
-void DYN_SpeedGet(zd_MDF* m, core::Vec3* speed) {
+void DYN_SpeedGet(MDF* m, core::Vec3* speed) {
     if (Dyn* d = of(m)) *speed = d->speed();
 }
 
-void DYN_SpeedSet(zd_MDF* m, const core::Vec3* speed) {
+void DYN_SpeedSet(MDF* m, const core::Vec3* speed) {
     if (Dyn* d = of(m)) d->speedSet(*speed);
 }
 
-void DYN_TractionGet(zd_MDF* m, core::Vec3* traction) {
+void DYN_TractionGet(MDF* m, core::Vec3* traction) {
     if (Dyn* d = of(m)) *traction = d->traction();
 }
 
-void DYN_TractionSet(zd_MDF* m, const core::Vec3* traction) {
+void DYN_TractionSet(MDF* m, const core::Vec3* traction) {
     if (Dyn* d = of(m)) d->tractionSet(*traction);
 }
 
-void DYN_UnColAdd(zd_MDF* m, zd_OBJ* object) {
+void DYN_UnColAdd(MDF* m, OBJ* object) {
     // 0x7B50E0
     Modifier* d = obj::modifierOf<Modifier>(m, kComponent);
     if (!object || !d) return;
@@ -152,7 +152,7 @@ void DYN_UnColAdd(zd_MDF* m, zd_OBJ* object) {
         other->dyn.unColAdd(d->owner()->key());
 }
 
-void DYN_UnColRemove(zd_MDF* m, zd_OBJ* object) {
+void DYN_UnColRemove(MDF* m, OBJ* object) {
     // 0x7B5260
     Modifier* d = obj::modifierOf<Modifier>(m, kComponent);
     if (!object || !d) return;
@@ -162,30 +162,30 @@ void DYN_UnColRemove(zd_MDF* m, zd_OBJ* object) {
         other->dyn.unColRemove(d->owner()->key());
 }
 
-void DYN_WallCosAngleSet(zd_MDF* m, f32 v) {
+void DYN_WallCosAngleSet(MDF* m, f32 v) {
     if (Dyn* d = of(m)) d->wallCosAngleSet(v);
 }
 
 // (A shape index past the DYN's shapes does nothing here; the exe's handling isn't traced.)
-void DYN_ZDMFlagsSet(zd_MDF* m, i64 zdm, i64 set, i64 clear) {
+void DYN_ZDMFlagsSet(MDF* m, i64 zdm, i64 set, i64 clear) {
     Dyn* d = of(m);
     if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmFlagsSet(size_t(zdm), u8(set), u8(clear));
 }
 
-i64 DYN_ZDMTypeGet(zd_MDF* m, i64 zdm) {
+i64 DYN_ZDMTypeGet(MDF* m, i64 zdm) {
     Dyn* d = of(m);
     if (!d || zdm < 0 || size_t(zdm) >= d->zdmCount()) return -1;
     return i64(d->zdm(size_t(zdm)).type);
 }
 
-i64 DYN_ZDMFlagsGet(zd_MDF* m, i64 zdm) {
+i64 DYN_ZDMFlagsGet(MDF* m, i64 zdm) {
     // 0x7B5AE0 (the index unsigned against the count +0x2A4). [I] −1 without a DYN too.
     Dyn* d = of(m);
     if (!d || zdm < 0 || size_t(zdm) >= d->zdmCount()) return -1;
     return i64(d->zdm(size_t(zdm)).flags);
 }
 
-void DYN_ZDMGlobalPosGet(zd_MDF* m, i64 zdm, core::Vec3* position) {
+void DYN_ZDMGlobalPosGet(MDF* m, i64 zdm, core::Vec3* position) {
     // 0x7B5F10 -> 0x74E0B0: the shape's centre (0x74E240) turned by the owner's transform block's
     // rotation rows (0x479230: x·X + y·Y + z·Z, the sums in its order) and moved by its position
     // (0x498AD0); either flag-1 branch the same. Then 0x74D4E0, the DYN's box from its shapes [I: no
@@ -204,14 +204,14 @@ void DYN_ZDMGlobalPosGet(zd_MDF* m, i64 zdm, core::Vec3* position) {
     *position = {r.x + w.at(0, 3), r.y + w.at(1, 3), r.z + w.at(2, 3)};
 }
 
-void DYN_ZDMLocalPosGet(zd_MDF* m, i64 zdm, core::Vec3* center) {
+void DYN_ZDMLocalPosGet(MDF* m, i64 zdm, core::Vec3* center) {
     // 0x7B60B0 -> 0x74E240: the shape's centre (object space) for its three types; out untouched
     // past the last
     Dyn* d = of(m);
     if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) *center = d->zdm(size_t(zdm)).center;
 }
 
-f32 DYN_ZDMSizeGet(zd_MDF* m, i64 zdm) {
+f32 DYN_ZDMSizeGet(MDF* m, i64 zdm) {
     // 0x7B6430 -> 0x74F680: a sphere's radius, a box's largest extent (max − min), an ellipsoid's
     // largest radius; −1 past the last
     Dyn* d = of(m);
@@ -240,13 +240,13 @@ f32 DYN_ZDMSizeGet(zd_MDF* m, i64 zdm) {
     return -1.0f;
 }
 
-void DYN_ZDMSizeSet(zd_MDF* m, i64 zdm, const core::Vec3* size) {
+void DYN_ZDMSizeSet(MDF* m, i64 zdm, const core::Vec3* size) {
     // 0x7B6600 -> 0x74E6A0: resize the shape about its stored centre.
     Dyn* d = of(m);
     if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmSizeSet(size_t(zdm), *size);
 }
 
-void DYN_ZDMLocalPosSet(zd_MDF* m, i64 zdm, const core::Vec3* center) {
+void DYN_ZDMLocalPosSet(MDF* m, i64 zdm, const core::Vec3* center) {
     Dyn* d = of(m);
     if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmLocalPosSet(size_t(zdm), *center);
 }

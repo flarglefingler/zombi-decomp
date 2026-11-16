@@ -25,15 +25,15 @@ constexpr u32 kPlayer = 1;  // FIRe's player 1: HUD_DRC_APPLICATION
 // A weapon object's Weapon_Entity values (0x100D9140 on a model of _kit_PC_weapons: [I] the model's
 // instance isn't made, T71 (3); its values are read off the model, the perks the player's bits)
 bool weaponValues(u32 key, zd_WeaponStats* out) {
-    zd_OBJ* model = key && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
+    OBJ* model = key && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(key) : nullptr;
     if (!model) return false;
     for (i64 i = 0;; i++) {
-        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
+        MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
         if (!m) return false;
-        const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+        const char* c = g_ai_EngineInterface->modelClassNameGet(m);
         if (!c || std::string_view(c) != "rabbids::Weapon_Entity") continue;
 
-        return g_ai_EngineInterface->zd_ModelValuesRead(
+        return g_ai_EngineInterface->modelValuesRead(
             m,
             [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
                 const reflx::Reflected r(*instance, defaults);
@@ -64,9 +64,9 @@ APPWorkbench::APPWorkbench(const reflx::View& values) : DRCApplication(values) {
 
 APPWorkbench::~APPWorkbench() = default;
 
-void APPWorkbench::zd_Reset() {
+void APPWorkbench::reset() {
     // 0x10222A70
-    DRCApplication::zd_Reset();  // 0x101CF890
+    DRCApplication::reset();  // 0x101CF890
     for (Button& b : buttons_) b.zone = 0x80;
     asked_ = -1;
     carouselZone_ = ~0u;  // (−1: its own "none", which the on and the off test)
@@ -133,8 +133,8 @@ bool APPWorkbench::ready() {
 
     for (i32 i = 0; i < 13; i++) carouselIconSet(i);
     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) {
-        carouselEl_ = fire->zd_MovieElementCreate(kPlayer, "dps_carousel_weapon");  // vt+0x58
-        fadeEl_ = fire->zd_MovieElementCreate(kPlayer, "dps_fade_screen");
+        carouselEl_ = fire->movieElementCreate(kPlayer, "dps_carousel_weapon");  // vt+0x58
+        fadeEl_ = fire->movieElementCreate(kPlayer, "dps_fade_screen");
     }
 
     carousel_ = 0;
@@ -267,9 +267,9 @@ void APPWorkbench::activeSet(bool on) {
     }
 }
 
-void APPWorkbench::zd_Update(f32 dt) {
+void APPWorkbench::update(f32 dt) {
     // 0x102225A0
-    DRCApplication::zd_Update(dt);  // 0x101CF6E0
+    DRCApplication::update(dt);  // 0x101CF6E0
     iconsUpdate();                   // vt+0x64
     popupClosed_ = false;
     for (Button& b : buttons_) b.element->update(dt);

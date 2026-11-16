@@ -18,7 +18,7 @@ constexpr i64 kHips = i64(u64(0xDED10611u));
 constexpr i64 kTable = 7;
 
 // A template's object (+4 of its reference, loaded: +8 > 0): [I] its key, the kit's model
-zd_OBJ* templateObject(u32 key) { return key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr; }
+OBJ* templateObject(u32 key) { return key ? g_ai_EngineInterface->objectGet(key) : nullptr; }
 
 // 0x102FF6F0 with the sight (0, 1, 0) and the banking (1, 0, 0) (DAT_1035C0DC, DAT_1035C0D0): X
 // (0, 0, −1), Y (0, 1, 0), Z (1, 0, 0), no translation
@@ -46,8 +46,8 @@ void CharacterVFX::jammerLookSet(bool on, bool sound) {
         puppet_->channelSet(0x15, true, 0x7F);
         puppet_->channelSet(0x16, true, 0x30);
         if (magneticLink_ == -1)
-            if (zd_OBJ* model = templateObject(magnetic_))
-                if (zd_OBJ* o = ai.OBJ_Duplicate(model)) {
+            if (OBJ* model = templateObject(magnetic_))
+                if (OBJ* o = ai.OBJ_Duplicate(model)) {
                     ai.OBJ_ControlRenderSet(o, 1);
                     ai.OBJ_ControlApplySet(o, 1);
                     magneticRef_ = ai.OBJ_ObjRefGet(o);
@@ -79,36 +79,36 @@ void CharacterVFX::ghostMake(core::Vec3 dir) {
     // effects' frame, shown and applied (the first's reference +0x330). (Their MOTION bodies' vt+0x40:
     // [I] as the effects', nothing here)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* model = templateObject(ghostTpl_);
-    zd_OBJ* ghost = model ? ai.OBJ_Duplicate(model) : nullptr;
+    OBJ* model = templateObject(ghostTpl_);
+    OBJ* ghost = model ? ai.OBJ_Duplicate(model) : nullptr;
 
     if (!ghost) return;
-    core::Vec3 pos = puppet_->object->zd_PosGet();
+    core::Vec3 pos = puppet_->object->posGet();
     const core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
-    ghost->zd_SightBankingSet(&dir, &up);
+    ghost->sightBankingSet(&dir, &up);
     ai.OBJ_PosSetCut(ghost, &pos);
-    ghost->zd_ControlRenderSet(true);  // vt+0x74(1)
+    ghost->controlRenderSet(true);  // vt+0x74(1)
     ai.OBJ_ControlApplySet(ghost, 1);  // vt+0x6C(1)
     ghostRef_ = ai.OBJ_ObjRefGet(ghost);
-    zd_OBJ* trailModel = templateObject(ghostSfxTpl_);
+    OBJ* trailModel = templateObject(ghostSfxTpl_);
     if (!trailModel) return;
-    zd_OBJ* trail = ai.OBJ_Duplicate(trailModel);
-    zd_OBJ* flashModel = templateObject(teleportSfxTpl_);
-    zd_OBJ* flash = flashModel ? ai.OBJ_Duplicate(flashModel) : nullptr;
+    OBJ* trail = ai.OBJ_Duplicate(trailModel);
+    OBJ* flashModel = templateObject(teleportSfxTpl_);
+    OBJ* flash = flashModel ? ai.OBJ_Duplicate(flashModel) : nullptr;
 
     if (!trail || !flash) return;  // [I] (the DLL goes on with them)
     if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(trail)) fx->canBeDestroyedSet(false, false);
     core::Mat4 m;
-    ghost->zd_MatrixGetM44(&m);  // vt+0x3C
+    ghost->matrixGetM44(&m);  // vt+0x3C
     const core::Mat4 offset = hipsOffset();
-    trail->zd_MatrixSetM44(&m);  // vt+0x40
-    flash->zd_MatrixSetM44(&m);
-    zd_MDF* table = ai.OBJ_MDFGet(ghost, kTable, 0);
+    trail->matrixSetM44(&m);  // vt+0x40
+    flash->matrixSetM44(&m);
+    MDF* table = ai.OBJ_MDFGet(ghost, kTable, 0);
     ai.TBL_LinkOffsetSet(table, ai.TBL_LinkCreate(table, kHips, trail), &offset);
     ai.TBL_LinkOffsetSet(table, ai.TBL_LinkCreate(table, kHips, flash), &offset);
-    trail->zd_ControlRenderSet(true);
+    trail->controlRenderSet(true);
     ai.OBJ_ControlApplySet(trail, 1);
-    flash->zd_ControlRenderSet(true);
+    flash->controlRenderSet(true);
     ai.OBJ_ControlApplySet(flash, 1);
     ghostSfxRef_ = ai.OBJ_ObjRefGet(trail);
 }
@@ -117,8 +117,8 @@ void CharacterVFX::ghostDestroy() {
     // 0x10268930: the ghost hidden, stopped and destroyed; its trail let go (0x10272820)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ghostRef_) {
-        if (zd_OBJ* g = ai.SCR_ObjRefResolve(ghostRef_)) {
-            g->zd_ControlRenderSet(false);
+        if (OBJ* g = ai.SCR_ObjRefResolve(ghostRef_)) {
+            g->controlRenderSet(false);
             ai.OBJ_ControlApplySet(g, 0);
             ai.OBJ_DestroyRequest(g);
         }
@@ -136,7 +136,7 @@ void CharacterVFX::teleportFlash() {
     // 0x102685F0: m_JammerTeleport_SFXTemplate at the puppet's object (its matrix, no bone,
     // destroyable)
     core::Mat4 m;
-    puppet_->object->zd_MatrixGetM44(&m);
+    puppet_->object->matrixGetM44(&m);
     puppet_->effectSpawn(teleportSfxTpl_, 0, &m, true);
 }
 
@@ -148,8 +148,8 @@ void CharacterVFX::explodingDeath(f32 time) {
     deathShaderTime_ = time;
     deathShaderClock_ = 0.0f;
     puppet_->channelSet(0x17, true, 0x7F);
-    zd_OBJ* model = templateObject(explodingDeath_);
-    zd_OBJ* o = model ? ai.OBJ_Duplicate(model) : nullptr;
+    OBJ* model = templateObject(explodingDeath_);
+    OBJ* o = model ? ai.OBJ_Duplicate(model) : nullptr;
     if (!o) return;
     ai.OBJ_ControlRenderSet(o, 1);
     ai.OBJ_ControlApplySet(o, 1);

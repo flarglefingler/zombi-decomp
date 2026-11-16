@@ -25,7 +25,7 @@ public:
     explicit Weapon_Puppet(const reflx::View& values);
 
     // vt+0x10 (0x10276570, the Puppet's)
-    void zd_Reset() override { puppetReset(); }
+    void reset() override { puppetReset(); }
 
     // vt+0x14 (0x1005F1C0): the Puppet's init (0x10275DC0), the first visual (+0x354, class 3),
     // action 0 set on the node at once (ACT_NodeActionSet with the flags +0x104), the skeleton
@@ -36,13 +36,13 @@ public:
     // stays off, as its header (0x21, no render bit) loads it. [I] A copy's slave puppet
     // (m_SlavePuppetTemplate: none for the bat and the boots) and the AI modifier's callbacks on
     // events 1, 2, 0xE, 0xF (0x10010E20, 0x1005C470) aren't mirrored.
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x10251910): vt+0x48 (nothing), vt+0x4C (0x10271390: the kit merge when asked, the
     // ground timer vt+0x160, the movement step vt+0x6C, the animation step vt+0x78 = the request
     // vt+0x134), vt+0x50 (nothing). [I] The movement step (0x102751C0: the object moved toward the
     // target) isn't run: the table link of the puppet that holds it places the object.
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0xFC: [I] not traced; the object's sight
     core::Vec3 look() override { return sight(); }
@@ -53,7 +53,7 @@ public:
     // vt+0x94 (0x1005E880): the puppet of a kind: itself for 0 or its own kind (+0x288), else its
     // other puppet's answer, none without one
     // +0x354: the first visual (class 3), 0 without one
-    zd_MDF* visual() const { return visual_; }
+    MDF* visual() const { return visual_; }
 
     Puppet* puppetOfKind(int kind) override {
         if (kind == 0 || kind == kind_) return this;
@@ -95,7 +95,7 @@ public:
     }
 
     // 0x1005EDE0: the same following the object `at` (the weapon's 0x100531C0 in a door's bind)
-    i32 playSoundDirectAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue,
+    i32 playSoundDirectAt(i32 item, zd_SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue,
                           i32 kitRank) {
         return sounds_.playKit(list, kitRank, item, at, 0, switchVariable, switchValue, 0);
     }
@@ -140,7 +140,7 @@ public:
     void cartridgesRender(bool render);
 
     // Tools: the shells' objects (+0x36C, +0x370, +0x378, +0x37C; null none) and +0x374, +0x380
-    zd_OBJ* zd_Cartridge(int i) const;
+    OBJ* zd_Cartridge(int i) const;
     bool zd_LeftShown() const { return leftShown_; }
     bool zd_RightShown() const { return rightShown_; }
 
@@ -148,25 +148,25 @@ private:
     struct zd_IdleEffect {
         u32 objectTemplate = 0;
         core::Vec3 offset{};
-        zd_OBJRef* instance = nullptr;
+        OBJRef* instance = nullptr;
     };
 
     std::vector<zd_IdleEffect> idleEffects_;  // +0x320, Weapon_ObjectLink array (0x28 each)
-    zd_OBJ* otherObject_ = nullptr;  // +0x358
+    OBJ* otherObject_ = nullptr;  // +0x358
     Weapon_Puppet* other_ = nullptr;  // +0x35C
     i32 attachType_ = -1;          // +0x330
     bool haveLastShootAnimation_ = false;  // +0x32C
     u32 muzzleFlashTemplate_ = 0;   // +0x314 m_VFX_MuzzleFlash
     u32 cartridgeVfxTemplate_ = 0;  // +0x30C m_Cartridge_VFX_Template
     f32 cartridgeDelay_ = 0;        // +0x308 m_Cartridge_DelayBeforeEjecting
-    zd_OBJRef* ejectedCasing_ = nullptr;  // +0x368, last casing particle effect
-    zd_MDF* visual_ = nullptr;     // +0x354: the first visual (class 3)
+    OBJRef* ejectedCasing_ = nullptr;  // +0x368, last casing particle effect
+    MDF* visual_ = nullptr;     // +0x354: the first visual (class 3)
     u32 ejectRight_ = 0;           // +0x340 VFX_Ejection_Right_Shotgun (an object's key)
     u32 ejectLeft_ = 0;            // +0x348 VFX_Ejection_Left_Shotgun
 
     // The shells (references, null none): +0x36C left, +0x370 left fired, +0x378 right, +0x37C
     // right fired; their table links' serials (+0x384, +0x388, +0x38C, +0x390, −1 none)
-    zd_OBJRef* cartridge_[4] = {};
+    OBJRef* cartridge_[4] = {};
     i64 cartridgeLink_[4] = {-1, -1, -1, -1};
     bool leftShown_ = true;        // +0x374
     bool rightShown_ = true;       // +0x380

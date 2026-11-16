@@ -6,13 +6,13 @@
 
 // Tools only (docs/deviations.md #7): the game flow's states and events, the sequences' completions
 // and the missions' changes as the gamecode makes them, which ZOMBI --headless --flow, --seq and --missions
-// print (abi/tools.h, zd_RabbidsTools::zd_FlowEventsGet). The original has no such record.
+// print (abi/tools.h, zd_RabbidsTools::flowEventsGet). The original has no such record.
 namespace rabbids {
 
 void zd_FlowLogAdd(const zd_FlowEvent& event);
 
 // A minimap's event (zd_FlowEvent::kMinimap)
-inline void zd_MinimapLog(i32 a, zd_OBJ* object = nullptr, i32 b = 0, i32 c = 0) {
+inline void zd_MinimapLog(i32 a, OBJ* object = nullptr, i32 b = 0, i32 c = 0) {
     zd_FlowEvent e;
     e.kind = zd_FlowEvent::kMinimap;
     e.a = a;
@@ -23,7 +23,7 @@ inline void zd_MinimapLog(i32 a, zd_OBJ* object = nullptr, i32 b = 0, i32 c = 0)
 }
 
 // A scanner's event (zd_FlowEvent::kScanner)
-inline void zd_ScannerLog(i32 a, zd_OBJ* object = nullptr, i32 b = 0, i32 c = 0) {
+inline void zd_ScannerLog(i32 a, OBJ* object = nullptr, i32 b = 0, i32 c = 0) {
     zd_FlowEvent e;
     e.kind = zd_FlowEvent::kScanner;
     e.a = a;

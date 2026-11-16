@@ -81,7 +81,7 @@ void zd_GameFlow::playersMake() {
     // it, type 1 with the flag that becomes the game player's +0x25 (0x102DC630(0, pad, 1, 1)). (The
     // multiplayer's two players and DAT_10395FE4's +0x8C / 0x102DF440: [I] not mirrored)
     flags_ &= ~0x1000u;
-    const i32 pad = g_io_Interface ? g_io_Interface->zd_XboxPadIndex() : -1;
+    const i32 pad = g_io_Interface ? g_io_Interface->xboxPadIndex() : -1;
     if (PlayerManager* pm = PlayerManager::instance()) pm->playerAdd(0, pad, 1, true);
 }
 
@@ -90,7 +90,7 @@ void zd_GameFlow::directStartUpdate() {
     // +0xDC (the mode) 0, the map (+0xA8) the null one, event 9 dispatched (-> 0xD), the dialogues
     // ended (0x10298CC0: their subtitles, voice and cinematic line), +0xD8 put back after it
     const bool d8 = loadFlagD8_;
-    stateToLoad_ = g_loading_Interface ? g_loading_Interface->zd_StateGet(0) : 0;
+    stateToLoad_ = g_loading_Interface ? g_loading_Interface->stateGet(0) : 0;
     loadFlagD8_ = loadFlagD9_ = false;
 
     // The tools' no-menu boot enters the direct-start state even for a saved slot. A real
@@ -324,10 +324,10 @@ void zd_GameFlow::startEnter() {
     PlayerManager* pm = PlayerManager::instance();
     if (pm && pm->playersReady()) {
         const LevelManager* lm = LevelManager::instance();
-        zd_OBJ* spawn = lm ? lm->spawn(0) : nullptr;
+        OBJ* spawn = lm ? lm->spawn(0) : nullptr;
         core::Mat4 m = core::Mat4::identity();
 
-        if (spawn) spawn->zd_MatrixGetM44(&m);
+        if (spawn) spawn->matrixGetM44(&m);
 
         // (rank 0: no offset)
         pm->playerPlace(0, m);
@@ -372,10 +372,8 @@ void zd_GameFlow::playUpdate(f32 dt) {
     if (PlayerManager* pm = PlayerManager::instance(); pm && g_io_Interface)
         if (zd_Player* p = pm->player(0); p && p->controller) {
             core::Vec3 at{};
-            g_io_Interface->zd_MousePosition(&at);
-            const i32 event = g_io_Interface->zd_MouseJustPressed(1)    ? 0
-                              : g_io_Interface->zd_MouseJustReleased(1) ? 1
-                                                                        : 8;
+            g_io_Interface->mousePosition(&at);
+            const i32 event = g_io_Interface->mouseJustPressed(1) ? 0 : g_io_Interface->mouseJustReleased(1) ? 1 : 8;
 
             p->controller->zd_TouchMouse(at.x, at.y, event);
         }
@@ -388,10 +386,10 @@ void zd_GameFlow::playUpdate(f32 dt) {
 
     if (g_io_Interface)
         for (i32 i = 0; i < 7; ++i)  // io::Interface vt+0xC: 7 pads
-            pad = pad || (g_io_Interface->zd_PadExists(i) && g_io_Interface->zd_PadInUse(i) &&
-                          g_io_Interface->zd_PadJustPressed(i, 0x200));
+            pad = pad || (g_io_Interface->padExists(i) && g_io_Interface->padInUse(i) &&
+                          g_io_Interface->padJustPressed(i, 0x200));
     pad = pad && gate;
-    if (!pad && !keyboard && (!g_ai_EngineInterface || g_ai_EngineInterface->zd_ApplicationActive())) return;
+    if (!pad && !keyboard && (!g_ai_EngineInterface || g_ai_EngineInterface->applicationActive())) return;
     if (!mainMenu_.overlayShown()) post(0xD);
 }
 

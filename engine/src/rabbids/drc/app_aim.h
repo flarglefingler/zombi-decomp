@@ -32,12 +32,12 @@ public:
     // +0x68, +0x70, +0x80, +0x84, +0x8C, +0x90, +0x94 and +0x98. Other exposed slots retain
     // the base body. The mode-1 branches are 0x101DD3D0, 0x101DD0F0, 0x101D7F10, 0x101DB490,
     // 0x101D81C0, 0x101D82D0, 0x101D6CF0, 0x101D7460, 0x101D74B0 and 0x101D7F40.
-    void zd_Reset() override;
-    void zd_Update(f32 dt) override;
+    void reset() override;
+    void update(f32 dt) override;
     std::string name() const override;
     void activeSet(bool on) override;
     bool ready() override;
-    bool zd_Vt84() const override;
+    bool vt84() const override;
     void openingPhase(f32 dt) override;
     void shownPhase(f32 dt) override;
     void closingPhase(f32 dt) override;
@@ -86,7 +86,7 @@ public:
 
     // +0x140 m_scannerObject: the pad's model in the survivor's hand while scanning (GPE_DRC.obj, the
     // kit's object; behaviour 0x47 links it, 0x10102830), null without one
-    zd_OBJ* scannerObject() const;
+    OBJ* scannerObject() const;
 
     // 0x101DB2D0: the door hacking device (+0x196) on a code lock (types 0x12, 0x16) or its scan (+0x3D0)
     bool doorHackingDevice(const ScannerPickable* p) const;
@@ -115,9 +115,9 @@ public:
 private:
     // A pickable the scanner keeps (8 bytes: the object's reference, OBJ_ObjRefGet, and the instance)
     struct Target {
-        zd_OBJRef* ref = nullptr;
+        OBJRef* ref = nullptr;
         ScannerPickable* pickable = nullptr;
-        zd_OBJ* object() const;  // SCR_ObjRefResolve, null once it's gone
+        OBJ* object() const;  // SCR_ObjRefResolve, null once it's gone
         void clear() { *this = {}; }
     };
 
@@ -137,8 +137,8 @@ private:
 
     // The blue light's object (+0x168) and its flares on the pad (+0x290 VFX_BlueLight_Third.obj
     // 5800B3D0, +0x298 VFX_BlueLight_Third_Flare.obj 5800B3D6; the kit's objects), null without them
-    zd_OBJ* blueLight() const;
-    static zd_OBJ* blueFlare(u32 key);
+    OBJ* blueLight() const;
+    static OBJ* blueFlare(u32 key);
     static constexpr u32 kBlueFlare = 0x5800B3D0, kBlueFlare2 = 0x5800B3D6;
 
     // 0x101D6CF0's mode-3 part: the candidates and the focus cleared, the zoom m_ScannerFocal; the
@@ -253,7 +253,7 @@ private:
     i32 zoomMin_ = 0, zoomMax_ = 0;  // +0x114 / +0x11C: powers of two
     f32 modelOffsetMin_ = 0, modelOffsetMax_ = 0;  // +0x118 / +0x120
     u32 ironSightKey_ = 0;           // +0x124: m_Model_IronSight
-    zd_OBJ* ironSight_ = nullptr;    // the referenced kit object, 0x101D6100 / 0x101D74B0
+    OBJ* ironSight_ = nullptr;    // the referenced kit object, 0x101D6100 / 0x101D74B0
     f32 zoom_ = 1;                   // +0x27C: the zoom, the camera's +0x34 (0x101D7A80)
     f32 openingZoom_ = 1;            // +0x2B8 (1 from the constructor 0x101D4900): the camera's +0x34 at the opening
 
@@ -350,7 +350,7 @@ private:
     core::Mat4 viewBase_;             // +0x2BC: the view's base, the player camera's at the opening
     core::Vec3 viewOffset_;           // +0x2FC: the base's position from the player's at the opening
     core::Mat4 view_;                 // +0x1EC: the view's matrix (0x101D6100)
-    zd_MTH_tt_Curve* recoilCurve_ = nullptr;  // +0x12C m_AimSniper_RecoilShoot
+    MathCurve* recoilCurve_ = nullptr;  // +0x12C m_AimSniper_RecoilShoot
     bool recoilOn_ = false;           // +0x1DA: the shot's kick running
     f32 recoilTime_ = 0;              // +0x1DC: its time
     f32 viewPitch_ = 0;               // +0x2B0: the view's pitch

@@ -128,7 +128,7 @@ def check_rats(scratch):
 def check_skipped_events(scratch):
     # An event whose draw (m_SkipProba) or save says skip runs its bypass at its init (0x1014E500 -> 0x1024E330):
     # each animal of its m_ToDeactivate stops applying and rendering. Ours switched off the model of the animal's
-    # file (zd_ObjectGet) and left the placed rat seated where it was, never to move
+    # file (objectGet) and left the placed rat seated where it was, never to move
     out, err = run_traced(scratch, "--wog", SAFE_HOUSE_SAS1, "--start", "-50.6,-37.1,62.9,0", "--input", "30 .",
                           "--every", "29", "--fauna", "PFB_Cn_Rat")
     bypassed = set(re.findall(r"EVE activator ([0-9A-F]{8}) bypassed", err))

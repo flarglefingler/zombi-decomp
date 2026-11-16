@@ -24,12 +24,12 @@ void quickslotsShow(const char* show, const std::string& title, bool full) {
     if (!fire) return;
     if (!full) {
         const char* argv[1] = {show};
-        fire->zd_EventCall(2, "displayQuickslotsEvent", 1, argv);
+        fire->eventCall(2, "displayQuickslotsEvent", 1, argv);
         return;
     }
 
     const char* argv[7] = {show, title.c_str(), "24", "24", "25", "35", "36"};
-    fire->zd_EventCall(2, "displayQuickslotsEvent", 7, argv);
+    fire->eventCall(2, "displayQuickslotsEvent", 7, argv);
 }
 
 }  // namespace

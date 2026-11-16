@@ -27,7 +27,7 @@ public:
     // vt+0x14 (0x10120470): the retirement flag (+0x65) cleared and BeforeDestroy_CB hooked on its own
     // AI modifier (0x1000B280, id 0xDFFFF): the projector released at once when the object goes
     // (0x1011F6E0 -> 0x1011FDC0)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x1011FF80): its object's particle systems listed (OBJ_MdfCountGetByType 10,
     // OBJ_MDFGet), the start's sound played (m_SfxType 100: item 0x1E, 101: 0x1F, any other but -1:
@@ -35,10 +35,10 @@ public:
     // with the timer m_TimeToStart (at least 0), or 1 with neither systems nor a projector; the
     // sound helper initialised on the object's kits (0x10039B30) after the play (known-bugs.md #62:
     // the play finds no kit)
-    void zd_Start() override;
+    void start() override;
 
     // vt+0x1C (AIRoot's 0x10251910): vt+0x48 (0x1011FB40, update()); vt+0x4C and vt+0x50 do nothing
-    void zd_Update(f32 dt) override { update(dt); }
+    void update(f32 dt) override { autoDestroyUpdate(dt); }
 
     // 0x1011FDF0: m_CanBeDestroyed set; with `stop`, every listed system's sub-systems stopped
     // (MDF_Geti 0x32, MDF_Seti 0x3D)
@@ -62,7 +62,7 @@ public:
 
 private:
     // 0x1011FB40
-    void update(f32 dt);
+    void autoDestroyUpdate(f32 dt);
 
     // 0x1011FF80's projector: its description from m_ProjectedTexture and the object (two draws of
     // the generator: the size, then the roll), made through the projectors' manager (g_Interface
@@ -95,7 +95,7 @@ private:
     zd_SoundKitPlayer sounds_;      // +0x68
     zd_SoundInstanceList startSound_{{0}, 0};  // +0xC0 (one slot, 0, as the constructor's)
     core::Vec3 direction_;          // +0xD4: the projector's direction (the start's)
-    std::vector<zd_MDF*> systems_;  // +0xE0 (their count), +0xF4: the object's PAR modifiers
+    std::vector<MDF*> systems_;  // +0xE0 (their count), +0xF4: the object's PAR modifiers
     f32 timer_ = 0;                 // +0xE4
     i32 projector_ = -1;            // +0xE8: the projector's handle, -1 none
     bool subFxActive_ = true;       // +0xEC

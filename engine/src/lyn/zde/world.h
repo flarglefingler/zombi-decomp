@@ -20,15 +20,15 @@ public:
     // objects whose bodies `zone`'s body is paired with, each once, at most `max` (none when the
     // zone isn't active), of an active object (0x602FE0: [I] control flag 0x400 and not 0x20000000,
     // deviations.md #5) that passes the world's object and modifier filters (wor/query_filters.h)
-    static size_t overlapObjects(const Modifier& zone, zd_OBJ** out, size_t max);
+    static size_t overlapObjects(const Modifier& zone, OBJ** out, size_t max);
 
     // 0x7752E0 with its point test (ZDE_OverlapSnPBvPosGetAllObj's): the same objects, only those whose
     // position (the transform's translation, +0x74 +0x80) the zone's shape holds (its body vt+0x94)
-    static size_t overlapObjectsAt(const Modifier& zone, zd_OBJ** out, size_t max);
+    static size_t overlapObjectsAt(const Modifier& zone, OBJ** out, size_t max);
 
     // 0x7752E0 with its last argument set (ZDE_OverlapSnPBvBvGetAllMdf's): the same pairs, each
     // paired zone modifier once (the pair's vt+0x20) rather than its object
-    static size_t overlapModifiers(const Modifier& zone, zd_MDF** out, size_t max);
+    static size_t overlapModifiers(const Modifier& zone, MDF** out, size_t max);
 
 private:
     // 0x7752E0's walk: each of the zone body's overlap reports (+0x6C, count +0x70) but those of state 3 (the

@@ -27,13 +27,13 @@ public:
 
     // vt+0x10 (0x101F1500): ApplyOn_CB and ApplyOff_CB hooked on its AI modifier's apply events
     // (0x14FFFF, 0x15FFFF; 0x1000B280); its entry reset (0x101F12E0)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x101F1470): its entry registered as its object (0x101F10D0)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x101F1490): registered, its entry at its object's position (OBJ_PosGet), detectable
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     void applyOn();   // 0x101F1450: registered as its object
     void applyOff();  // 0x101F1440: out of the players list's (0x101F12C0)

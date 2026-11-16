@@ -41,7 +41,7 @@ void ParameterTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         v = bezier(value(now, 0), value(now, 12), value(now, 24), value(next, 0), fraction);
     else
         v = (value(next, 0) - value(now, 0)) * fraction + value(now, 0);
-    modifier->zd_Setf(ref.param1, v);  // vt+0x80(param, index 0, value)
+    modifier->setf(ref.param1, v);  // vt+0x80(param, index 0, value)
 }
 
 }  // namespace eve

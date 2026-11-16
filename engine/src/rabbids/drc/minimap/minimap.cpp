@@ -41,12 +41,12 @@ zd_HudDrc* MiniMap::hudDrc() {
 
 core::Vec3 MiniMap::playerPos() const {
     // 0x1019A150
-    return player_ && player_->actor ? player_->actor->object->zd_PosGet() : core::Vec3{};
+    return player_ && player_->actor ? player_->actor->object->posGet() : core::Vec3{};
 }
 
 core::Vec3 MiniMap::playerSight() const {
     // 0x1019A180 (vt+0x2C)
-    return player_ && player_->actor ? player_->actor->object->zd_SightGet() : core::Vec3{};
+    return player_ && player_->actor ? player_->actor->object->sightGet() : core::Vec3{};
 }
 
 MiniMap::MiniMap(const reflx::View& values) : DRCApplication(values) {
@@ -121,14 +121,14 @@ CAM_BaseCamera* MiniMap::camera() const {
     return object ? instanceOf<CAM_BaseCamera>(object) : nullptr;
 }
 
-void MiniMap::zd_Reset() {
+void MiniMap::reset() {
     // 0x101EE830
-    DRCApplication::zd_Reset();  // 0x101CF890
+    DRCApplication::reset();  // 0x101CF890
     shown_ = false;              // (the base's +0xC4)
     visibleSet(true);            // 0x101E85B0(1)
 }
 
-void MiniMap::zd_Init() {
+void MiniMap::init() {
     // 0x101EDDC0
     state_ &= ~0x20000u;
     flags_ &= ~2u;
@@ -155,7 +155,7 @@ void MiniMap::zd_Init() {
     touched_ = false;
 }
 
-void MiniMap::zd_Start() {
+void MiniMap::start() {
     // 0x101EDC20
     if (!(flags_ & 2)) flags_ = (flags_ & ~2u) | (ready() ? 2u : 0u);  // vt+0x80
 
@@ -169,9 +169,9 @@ void MiniMap::zd_Start() {
     // and its banking DAT_1035C0E8
     const core::Vec3 pos{lastPlayer_.x + 0.0f * distanceClose_, lastPlayer_.y + 0.0f * distanceClose_,
                          lastPlayer_.z + 1.0f * distanceClose_};
-    object->zd_PosSet(&pos);  // vt+0x1C
+    object->posSet(&pos);  // vt+0x1C
     const core::Vec3 sight{-0.0f, -1.0f, -0.0f}, banking{0.0f, 0.0f, 1.0f};
-    object->zd_SightBankingSet(&sight, &banking);  // vt+0x30
+    object->sightBankingSet(&sight, &banking);  // vt+0x30
     state_ &= ~4u;
     dotsInRadius_ = 0;
 }
@@ -358,7 +358,7 @@ void MiniMap::popupClose() {
     popupObject_ = nullptr;
 }
 
-void MiniMap::zd_Update(f32 dt) {
+void MiniMap::update(f32 dt) {
     // 0x101EDF30
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     DRCManager* drc = manager_;
@@ -381,7 +381,7 @@ void MiniMap::zd_Update(f32 dt) {
 
     if (player_) player_->minimapShownSet(pip);
     if (!player_ || !player_->minimapShown) return;  // 0x1019A380
-    cameraBanking_ = object->zd_BankingGet();  // (vt+0x34)
+    cameraBanking_ = object->bankingGet();  // (vt+0x34)
     levelRead();                               // 0x101EDA10
     if (blackShown_) {
         player_->minimapShownSet(false);

@@ -146,7 +146,7 @@ void APPWorkbench::carouselIconsSend(const std::array<i32, 7>& weapons, const st
 
     const char* argv[8];
     for (size_t i = 0; i < 8; i++) argv[i] = texts[i].c_str();
-    fire->zd_EventCall(kPlayer, "CarouselSetIconEvent", 8, argv);
+    fire->eventCall(kPlayer, "CarouselSetIconEvent", 8, argv);
 }
 
 void APPWorkbench::carouselStart() {

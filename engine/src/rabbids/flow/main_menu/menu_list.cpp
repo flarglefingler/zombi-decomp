@@ -32,8 +32,8 @@ constexpr bool kButtonsSwapped = false;
 std::string zd_MenuText(i32 rank) {
     const PlayerManager* pm = PlayerManager::instance();
     const u32 bank = pm ? pm->localizationMenuBank() : 0;
-    return StringStruct::textOf(bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr, 5,
-                                rank, 0);
+    return StringStruct::textOf(bank && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(bank) : nullptr, 5, rank,
+                                0);
 }
 
 const char* zd_MenuBackground() {
@@ -56,7 +56,7 @@ void zd_MenuSound(i32 item) {
 void zd_MenuEvent(u32 player, const char* name, std::initializer_list<const char*> args) {
     if (!g_FIRe_FIRe_Interface) return;
     std::vector<const char*> a(args);
-    g_FIRe_FIRe_Interface->zd_EventCall(player, name, u16(a.size()), a.data());
+    g_FIRe_FIRe_Interface->eventCall(player, name, u16(a.size()), a.data());
 }
 
 zd_MenuList::zd_MenuList() { actions_.fill(-1); }
@@ -128,7 +128,7 @@ void zd_MenuList::show(i32 selection, i32 start, bool keymapping, bool highlight
 
     std::array<const char*, 21> argv{};
     for (size_t j = 0; j < a.size(); ++j) argv[j] = a[j].c_str();
-    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->zd_EventCall(8, "displaySoloMultiEvent", 21, argv.data());
+    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->eventCall(8, "displaySoloMultiEvent", 21, argv.data());
     g_actions = actions_;
     g_count = count_;
     if (keymapping) {
@@ -142,7 +142,7 @@ void zd_MenuList::show(i32 selection, i32 start, bool keymapping, bool highlight
 
         std::array<const char*, 9> kv{};
         for (size_t j = 0; j < k.size(); ++j) kv[j] = k[j].c_str();
-        if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->zd_EventCall(8, "displayKeymappingEvent", 9, kv.data());
+        if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->eventCall(8, "displayKeymappingEvent", 9, kv.data());
     }
 
     const bool more = u32(start) < count_ - 8 && count_ > 8;
@@ -160,7 +160,7 @@ void zd_MenuTransitionShow(i32 selection) {
     std::array<const char*, 21> a{"1", row.c_str(), "1", background, "0", "",   "", "",   "", "", "",
                                   "",  "",          "",  "10",       "",  "10", "", "10", "", ""};
 
-    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->zd_EventCall(8, "displaySoloMultiEvent", 21, a.data());
+    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->eventCall(8, "displaySoloMultiEvent", 21, a.data());
     zd_MenuEvent(7, "displaySoloMultiDRCEvent", {"1", background});
     zd_MenuEvent(8, "hideMultiplayerElementsEvent", {});
     zd_MenuEvent(7, "hideMultiplayerElementsDRCEvent", {});

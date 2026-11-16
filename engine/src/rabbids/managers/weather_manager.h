@@ -17,9 +17,9 @@ public:
     static constexpr const char* kClassName = "rabbids::WeatherManager";
     explicit WeatherManager(const reflx::View& values);
     ~WeatherManager() override;
-    void zd_Reset() override;  // 0x102B85C0
-    void zd_Init() override;   // attach at 0x102BB1C0
-    void update(f32 dt);       // 0x102B9220, AIManager +0x84
+    void reset() override;  // 0x102B85C0
+    void init() override;   // attach at 0x102BB1C0
+    void managerUpdate(f32 dt);       // 0x102B9220, AIManager +0x84
     static void methodsRegister();
     static WeatherManager* instance();
 
@@ -56,9 +56,9 @@ private:
     void activate();      // 0x102B8BB0
     void deactivate();    // 0x102B8F00
     void particlesSet();  // 0x102BACF0
-    void particlesSelect(zd_MDF* par);  // 0x102B8E00
-    void visualMaterialSet(zd_MDF* visual, f32 light, f32 heavy);  // 0x102BA240 per instance
-    void materialSet(zd_OBJ* object, f32 light, f32 heavy);  // ... on each visual
+    void particlesSelect(MDF* par);  // 0x102B8E00
+    void visualMaterialSet(MDF* visual, f32 light, f32 heavy);  // 0x102BA240 per instance
+    void materialSet(OBJ* object, f32 light, f32 heavy);  // ... on each visual
     void materialsUpdate();  // 0x102BA420
     void splashesUpdate();   // 0x102BAF10
     void soundParamsUpdate();  // 0x102BB140
@@ -71,15 +71,15 @@ private:
     void playersExposure(bool exposed, i32 channel);  // 0x102B9220's per-player part
 
     f32 lightTime_ = 0, heavyTime_ = 0;  // +0x30/+0x34
-    std::array<zd_MTH_tt_Curve*, 2> objectAlpha_{};  // +0x38/+0x40
-    std::array<zd_MTH_tt_Curve*, 2> coneAlpha_{};    // +0x50/+0x58
-    std::array<zd_MTH_tt_Curve*, 2> insideAlpha_{};  // +0x94/+0x9C
-    std::array<zd_MTH_tt_Curve*, 2> splashCoeff_{}; // +0xA4/+0xAC
+    std::array<MathCurve*, 2> objectAlpha_{};  // +0x38/+0x40
+    std::array<MathCurve*, 2> coneAlpha_{};    // +0x50/+0x58
+    std::array<MathCurve*, 2> insideAlpha_{};  // +0x94/+0x9C
+    std::array<MathCurve*, 2> splashCoeff_{}; // +0xA4/+0xAC
     f32 coneBlendIn_ = 0, coneBlendOut_ = 0, insideBlendIn_ = 0, insideBlendOut_ = 0;
     u32 cameraRainKey_ = 0, cameraRainDrcKey_ = 0, onLensKey_ = 0;
-    zd_MTH_tt_Curve* cameraAngle_ = nullptr;
+    MathCurve* cameraAngle_ = nullptr;
     f32 onLensAngle_ = 0, onLensDelay_ = 0, onLensDelayCurrent_ = 0;
-    std::array<std::vector<zd_OBJRef*>, 2> lists_;  // +0xB8 / +0xC8: LST lists 5 / 6
+    std::array<std::vector<OBJRef*>, 2> lists_;  // +0xB8 / +0xC8: LST lists 5 / 6
     i32 previous_ = 0, target_ = 0;  // +0xD8/+0xDC
     f32 value_ = 0;                   // +0xD4
     bool outside_ = false;           // +0xE0: projected onto outdoor navmesh layer 5
@@ -93,9 +93,9 @@ private:
     f32 coneValue_ = 0, coneGoal_ = 0;      // +0x104, +0x108
     f32 coneLight_ = 0, coneHeavy_ = 0;     // +0xFC, +0x100: the cone curves' last alphas
     bool drcGate_ = false;                  // +0x11C
-    zd_OBJRef* cameraRain_ = nullptr;  // +0x60
-    zd_OBJRef* cameraRainDrc_ = nullptr;  // +0x68
-    zd_OBJRef* onLens_ = nullptr;  // +0x78
+    OBJRef* cameraRain_ = nullptr;  // +0x60
+    OBJRef* cameraRainDrc_ = nullptr;  // +0x68
+    OBJRef* onLens_ = nullptr;  // +0x78
     u32 onLensEmitterMask_ = 0;
     navigation::zd_Path* shelterPath_ = nullptr;  // +0x120
 };

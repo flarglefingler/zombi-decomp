@@ -33,7 +33,7 @@ i32 scanObject(ai::Model*, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     const i32 type = v->i32Field("m_ScanType").value_or(0);
-    zd_OBJ* o = paramObject(*v, "m_ObjectToScan");
+    OBJ* o = paramObject(*v, "m_ObjectToScan");
     i32 state = 0;
 
     if (const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr) state = s->state();  // 0x1001B0F0
@@ -45,7 +45,7 @@ i32 objectIsScannerAnalyzed(ai::Model*, const reflx::zd_MethodParams* p) {
     // without one
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
-    zd_OBJ* o = paramObject(*v, "m_ObjectToScan");
+    OBJ* o = paramObject(*v, "m_ObjectToScan");
     const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr;
 
     return s && s->analysed() ? 1 : 0;
@@ -56,7 +56,7 @@ i32 blueLightMsgLDIsAnalyzed(ai::Model*, const reflx::zd_MethodParams* p) {
     // as other scanner pickables, but the parameter is m_Object.
     const auto stock = methodStock(p);
     const reflx::View* v = methodParams(p);
-    zd_OBJ* o = !stock.empty() ? stockObject(stock, 0x28) : v ? paramObject(*v, "m_Object") : nullptr;
+    OBJ* o = !stock.empty() ? stockObject(stock, 0x28) : v ? paramObject(*v, "m_Object") : nullptr;
     const ScannerPickable* pickable = o ? instanceOf<ScannerPickable>(o) : nullptr;
 
     return pickable && pickable->analysed();
@@ -65,7 +65,7 @@ i32 blueLightMsgLDIsAnalyzed(ai::Model*, const reflx::zd_MethodParams* p) {
 i32 objectIsScannerFocused(ai::Model*, const reflx::zd_MethodParams* p) {
     // 0x1002E7C0 -> 0x10032B30 {m_ObjectToScan} (the SCR stock: the object at +0x28): the object's
     // ScannerPickable's focused flag (+0xC2, the scanner's current target, 0x101DB380); false without one
-    zd_OBJ* o = nullptr;
+    OBJ* o = nullptr;
     if (const auto stock = methodStock(p); !stock.empty()) {
         o = stockObject(stock, 0x28);
     } else if (const reflx::View* v = methodParams(p)) {
@@ -94,7 +94,7 @@ i32 objectIsScannerMarked(ai::Model*, const reflx::zd_MethodParams* p) {
     // (0x101E05B0: 2 or 5); false without one
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
-    zd_OBJ* o = paramObject(*v, "m_ObjectToScan");
+    OBJ* o = paramObject(*v, "m_ObjectToScan");
     const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr;
 
     return s && s->scanDone() ? 1 : 0;

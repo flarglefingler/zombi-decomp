@@ -20,14 +20,14 @@ EnumMtaManager::EnumMtaManager(const reflx::View& values) {
     }
 }
 
-zd_MaterialRef EnumMtaManager::material(i32 id) const {
+MaterialRef EnumMtaManager::material(i32 id) const {
     // 0x102C7070 copies both words of m_Mta; shipped references have a key and zero companion.
     for (const MtaId& m : mtas_)
         if (m.id == id) return m.material;
     return {};
 }
 
-void EnumMtaManager::zd_Init() {
+void EnumMtaManager::init() {
     // 0x102C70D0
     if (CharactersCyclingManager* c = CharactersCyclingManager::instance()) c->mtaManagerSet(this);
 }

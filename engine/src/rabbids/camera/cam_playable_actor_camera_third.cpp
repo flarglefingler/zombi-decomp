@@ -54,10 +54,10 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
 
             frameRows(look, up, rows);
             rotationSet(m, rows);
-            const core::Vec3 sight = vecSlerp(p.object->zd_SightGet(), look, 0.9f, true);  // 0x103006B0
-            (void)vecSlerp(p.object->zd_BankingGet(), up, 0.9f, true);  // (its result isn't read)
-            const core::Vec3 z = p.object->zd_BankingGet();  // vt+0x34
-            const core::Vec3 pos = p.object->zd_PosGet();    // vt+0x18
+            const core::Vec3 sight = vecSlerp(p.object->sightGet(), look, 0.9f, true);  // 0x103006B0
+            (void)vecSlerp(p.object->bankingGet(), up, 0.9f, true);  // (its result isn't read)
+            const core::Vec3 z = p.object->bankingGet();  // vt+0x34
+            const core::Vec3 pos = p.object->posGet();    // vt+0x18
             const core::Vec3 o = lookToAimOffset_;
             const core::Vec3 x = rows[0];
 
@@ -96,7 +96,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
         }
         case 4: {
             // Attached to an object (+0x138, while it's there: 0x100247C0): its matrix; the lag
-            if (followed_) followed_->zd_MatrixGetM44(&m);
+            if (followed_) followed_->matrixGetM44(&m);
             lastView_ = m;
             lagApply(m, p, dt);
 
@@ -107,7 +107,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             // matrix; the lag; its time
             if (customSkeleton_ && custom_) {
                 core::Mat4 c;
-                custom_->zd_MatrixGetM44(&c);
+                custom_->matrixGetM44(&c);
                 g_AIFunctionTable->SKL_OwnerGet(customSkeleton_, 0x9CC8DB4C, &m);
                 m = mulRows(m, c);
             }

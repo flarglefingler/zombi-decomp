@@ -35,7 +35,7 @@ void Door::saveRecord() {
             if (locks_[i].type() == 9) r.digicodeUnlockNumber = locks_[i].digicodeUnlockNumber();
         }
 
-        u->saves().doorWrite(object->zd_SaveKeyGet(), r);
+        u->saves().doorWrite(object->saveKeyGet(), r);
     }
 }
 
@@ -55,14 +55,14 @@ zd_Player* player0() {
 // player without a test; without one, zero (the null vector DAT_1039A3B0 it returns for an actor-less
 // player).
 core::Vec3 playerPosition(const zd_Player* p) {
-    return p && p->actor && p->actor->object ? p->actor->object->zd_PosGet() : core::Vec3{};
+    return p && p->actor && p->actor->object ? p->actor->object->posGet() : core::Vec3{};
 }
 
 // 0x10151390 / 0x101514D0 / 0x1001B0F0: the first AI instance on the object of a class (OBJ_MDFGet
 // 0x45, ai::EngineInterface vt+0x2C, the class registrator's test vt+0x2C, which dereferences every
 // instance: each AI modifier on a door has one, docs/gpe/doors.md 12)
 template <class T>
-T* aiOf(zd_OBJ* o) {
+T* aiOf(OBJ* o) {
     return instanceOf<T>(o);
 }
 
@@ -83,9 +83,8 @@ core::Vec3 projectOn(core::Vec3 v, core::Vec3 n) {
 // with the visual away from the door, the dot of the door-to-visual and door-to-viewer vectors
 // projected on the door's sight; with the visual at the door (within 1e-7), the viewer-to-visual
 // direction against the visual's own sight. Returns that value and which case it was.
-f32 sideDot(const core::Vec3& door, const core::Vec3& doorSight, zd_OBJ* blocker, const core::Vec3& viewer,
-            bool& atDoor) {
-    const core::Vec3 bp = blocker->zd_PosGet();
+f32 sideDot(const core::Vec3& door, const core::Vec3& doorSight, OBJ* blocker, const core::Vec3& viewer, bool& atDoor) {
+    const core::Vec3 bp = blocker->posGet();
     const core::Vec3 toBlocker{bp.x - door.x, bp.y - door.y, bp.z - door.z};
     atDoor = !(1e-07f < std::fabs(toBlocker.x) || 1e-07f < std::fabs(toBlocker.y) || 1e-07f < std::fabs(toBlocker.z));
     if (!atDoor) {
@@ -96,7 +95,7 @@ f32 sideDot(const core::Vec3& door, const core::Vec3& doorSight, zd_OBJ* blocker
 
     const core::Vec3 to{bp.x - viewer.x, bp.y - viewer.y, bp.z - viewer.z};
     const f32 inv = 1.0f / std::sqrt(to.y * to.y + to.x * to.x + to.z * to.z);
-    const core::Vec3 s = blocker->zd_SightGet();
+    const core::Vec3 s = blocker->sightGet();
     const f32 xy = s.y * (to.y * inv) + (to.x * inv) * s.x;
 
     return xy + s.z * (to.z * inv);
@@ -196,9 +195,9 @@ void Door::machineBuild() {
     m.stateAdd(kDestroyed, kRoot, [this](f32) { destroyedEnter(); });
 }
 
-void Door::zd_Reset() {
+void Door::reset() {
     // 0x10157F80
-    Entity::zd_Reset();  // 0x1025CE00
+    Entity::reset();  // 0x1025CE00
     machine_.reset();    // 0x100147A0
     flags_ |= kFlagIdle;
     previousState_ = state_ = kInit;
@@ -209,10 +208,10 @@ void Door::zd_Reset() {
     direction_ = 1.0f;
 
     // The initial frame (vt+0x2C the sight, vt+0x34 the rotation axis, vt+0x24 X, vt+0x18 the position)
-    initSight_ = object->zd_SightGet();
-    axis_ = object->zd_BankingGet();
-    initX_ = object->zd_XAxisGet();
-    initPosition_ = object->zd_PosGet();
+    initSight_ = object->sightGet();
+    axis_ = object->bankingGet();
+    initX_ = object->xAxisGet();
+    initPosition_ = object->posGet();
     storedOpener_ = {};
     flags_ &= ~0x800u;
     damageTimerOn_ = false;
@@ -241,8 +240,8 @@ void Door::zd_Reset() {
 
     // The sound navigation: the AI modifier of ID 6, if it's a rabbids::Crossable_Gen
     soundNav_ = nullptr;
-    if (zd_MDF* m = ai.OBJ_MDFGetByID(object, 0x45, 6)) {
-        soundNav_ = dynamic_cast<Crossable_Gen*>(g_ai_EngineInterface->zd_ModelGet(m));  // [I] C++'s class test (T11)
+    if (MDF* m = ai.OBJ_MDFGetByID(object, 0x45, 6)) {
+        soundNav_ = dynamic_cast<Crossable_Gen*>(g_ai_EngineInterface->modelGet(m));  // [I] C++'s class test (T11)
         audioCrossableType_ = 0x200;
     } else {
         audioCrossableType_ = 1;
@@ -267,9 +266,9 @@ void Door::zd_Reset() {
     // aren't implemented, not hooked
 }
 
-void Door::zd_Init() {
+void Door::init() {
     // 0x101574C0
-    Entity::zd_Init();  // 0x1025CAA0
+    Entity::init();  // 0x1025CAA0
     InteractiveCallback& cb = *callback_;
     if (forceInteractionParams_) {
         // The callback's and the locks' interaction values forced (the locks' but the commodes')
@@ -298,7 +297,7 @@ void Door::zd_Init() {
     }
 
     cb.objectSet(object, modifier);  // +0x298 = +0x20, 0x1015E270
-    cb.zd_Reset();  // vt+0x10 (0x1015E440)
+    cb.reset();  // vt+0x10 (0x1015E440)
     cb.endsAtUseSet(true);  // +0x3D8 (cb+0x160)
     cb.activationSet([this] { use(); });  // cb+0x198: 0x101569C0
     cb.beginCheckSet([this](zd_Player* p) { return beginCheck(p); });  // cb+0x188: 0x101567B0
@@ -314,7 +313,7 @@ void Door::zd_Init() {
     bool savedCode = false;
     if (object)
         if (Universe* u = Universe::instance())
-            if (auto r = u->saves().doorRead(object->zd_SaveKeyGet())) {
+            if (auto r = u->saves().doorRead(object->saveKeyGet())) {
                 savedCode = r->digicodeUnlockNumber >= 0;
                 initialState_ = r->state;
                 for (size_t i = 0; i < locks_.size() && i < 32; i++) {
@@ -370,7 +369,7 @@ void Door::zd_Init() {
     flags_ = aiOf<SynchroLoading>(object) ? (flags_ | kFlagSynchro) : (flags_ & ~kFlagSynchro);
     for (size_t i = 0; i < 2; i++) {
         // (the reference's object: +8 > 0, +4)
-        zd_OBJ* o = dynLoading_[i] ? g_ai_EngineInterface->zd_LevelObjectGet(dynLoading_[i]) : nullptr;
+        OBJ* o = dynLoading_[i] ? g_ai_EngineInterface->levelObjectGet(dynLoading_[i]) : nullptr;
         if (!o) continue;
         dynLoadingObjects_[i] = aiOf<DynLoading>(o);
         if (dynLoadingObjects_[i]) streaming_ = true;
@@ -420,14 +419,14 @@ void Door::zd_Init() {
                          : initialState_ == 2      ? -1.0f
                                                    : 1.0f;
             const core::Vec3 sight = direction_ < 0.0f ? openSightMinus_ : openSightPlus_;
-            object->zd_SightBankingSet(&sight, &axis_);  // vt+0x30
+            object->sightBankingSet(&sight, &axis_);  // vt+0x30
         } else if (openingType_ == 1) {
             const core::Vec3 d = translateDirection();
             const core::Vec3 move{d.x * translateMove_, d.y * translateMove_, d.z * translateMove_};
-            const core::Vec3 p = object->zd_PosGet();
+            const core::Vec3 p = object->posGet();
             const core::Vec3 to{move.x + p.x, p.y + move.y, p.z + move.z};
 
-            object->zd_PosSet(&to);  // vt+0x1C
+            object->posSet(&to);  // vt+0x1C
         }
 
         event = kIsOpened;
@@ -447,7 +446,7 @@ bool Door::minimapFloorShown() {
     if (!pm) return false;
     if (minimapFloorsFrame_ == -1 || minimapFloor_ == -1 || u32(minimapFloorsFrame_) != pm->minimapFloorsFrame()) {
         u32 index = 0;
-        if (!pm->minimapFloorOf(object->zd_PosGet(), &index)) {  // vt+0x18
+        if (!pm->minimapFloorOf(object->posGet(), &index)) {  // vt+0x18
             minimapFloor_ = -1;
             return false;
         }
@@ -462,19 +461,19 @@ bool Door::minimapFloorShown() {
     return ghost && ghost->visible();  // its +0x38
 }
 
-void Door::zd_Start() {
+void Door::start() {
     // 0x10157260: the Entity's (0x1025CA20), then the six dust templates (door_zombies.cpp), each
     // looked up once by its key
-    Entity::zd_Start();
+    Entity::start();
     dustTemplatesLoad();
 }
 
-void Door::zd_Update1(f32 dt) {
+void Door::update1(f32 dt) {
     // 0x10152090
     entityUpdate(dt);  // 0x1025B790
 
     // Within 10 m of player 0 (after the 6th update), or always with m_ForceFullUpdate
-    const core::Vec3 p = object->zd_PosGet();
+    const core::Vec3 p = object->posGet();
     const core::Vec3 q = playerPosition(player0());
     bool near = true;
 
@@ -493,7 +492,7 @@ void Door::zd_Update1(f32 dt) {
     // +0x680 gates open/closed state changes only (door_states.cpp).
     if (locksChanged) saveRecord();
     if (near) {
-        callback_->update(dt);  // cb vt+0x48 (0x1015D790)
+        callback_->callbackUpdate(dt);  // cb vt+0x48 (0x1015D790)
 
         // The commode's and the bar's side (0x101529D0), for the barricades' prompt
         bool commodeHere = false, barHere = false;
@@ -534,8 +533,8 @@ void Door::zd_Update1(f32 dt) {
     // Unless broken: visual 0 rendered by m_displayVisual, the COB applied unless hidden and unlocked
     if (!(flags_ & kFlagBroken)) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-        zd_MDF* cob = ai.OBJ_MDFGet(object, 0x14, 0);
-        zd_MDF* visual = ai.OBJ_MDFGet(object, 3, 0);
+        MDF* cob = ai.OBJ_MDFGet(object, 0x14, 0);
+        MDF* visual = ai.OBJ_MDFGet(object, 3, 0);
         const bool apply = displayVisual_ || locked();
 
         if (visual) ai.MDF_ControlRenderSet(visual, displayVisual_ ? 1 : 0);
@@ -564,7 +563,7 @@ void Door::zd_Update1(f32 dt) {
     }
 }
 
-void Door::zd_Update3(f32) {
+void Door::update3(f32) {
     // 0x10152040: the callback's enable, each lock's late update (0x1016E060: every type's), flag
     // 0x400
     callbackEnable();
@@ -661,9 +660,9 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
         direction_ = 1.0f;
     } else if (opener) {
         // Away from the opener: (door − opener) · the sight; ≥ 0 → −1
-        const core::Vec3 s = object->zd_SightGet();
+        const core::Vec3 s = object->sightGet();
         const core::Vec3 o = playerPosition(opener);
-        const core::Vec3 p = object->zd_PosGet();
+        const core::Vec3 p = object->posGet();
         const f32 d = (p.x - o.x) * s.x + (p.y - o.y) * s.y + (p.z - o.z) * s.z;
 
         direction_ = 0.0f > d ? 1.0f : -1.0f;
@@ -673,8 +672,8 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
         // 0x1016D010) and its use cancelled (cb+0xA3); while it's null, from player 0 (0x102DB660)
         const core::Vec3 zero{};
         if (storedOpener_.x != zero.x || storedOpener_.y != zero.y || storedOpener_.z != zero.z) {
-            const core::Vec3 s = object->zd_SightGet();
-            const core::Vec3 p = object->zd_PosGet();
+            const core::Vec3 s = object->sightGet();
+            const core::Vec3 p = object->posGet();
             const f32 d = (p.y - storedOpener_.y) * s.y + (p.x - storedOpener_.x) * s.x + (p.z - storedOpener_.z) * s.z;
 
             direction_ = 0.0f <= d ? -1.0f : 1.0f;
@@ -685,9 +684,9 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
                 l.callback().cancelledSet(true);
             }
         } else if (zd_Player* p0 = player0()) {
-            const core::Vec3 s = object->zd_SightGet();
+            const core::Vec3 s = object->sightGet();
             const core::Vec3 o = playerPosition(p0);
-            const core::Vec3 p = object->zd_PosGet();
+            const core::Vec3 p = object->posGet();
             const f32 d = (p.y - o.y) * s.y + (p.x - o.x) * s.x + (p.z - o.z) * s.z;
 
             direction_ = 0.0f <= d ? -1.0f : 1.0f;
@@ -738,8 +737,8 @@ void Door::streamingRequest(zd_Player* opener) {
     if (!opener || streamingLoading()) return;
     for (DynLoading* d : dynLoadingObjects_) {
         if (!d) continue;
-        const core::Vec3 p = object->zd_PosGet();  // vt+0x18
-        const core::Vec3 s = d->object->zd_SightGet();  // vt+0x2C
+        const core::Vec3 p = object->posGet();  // vt+0x18
+        const core::Vec3 s = d->object->sightGet();  // vt+0x2C
         const core::Vec3 o = playerPosition(opener);  // 0x1019A150
         const f32 dot = (o.y - p.y) * (s.y - p.y) + (o.x - p.x) * (s.x - p.x) + (o.z - p.z) * (s.z - p.z);
 
@@ -760,7 +759,7 @@ void Door::smash(bool stimulus, bool hit) {
     sounds_.playItem(hit ? 4 : 3, true, nullptr, 0, false, i64(0xFFFFFFFFu));
     if (stimulus)
         if (InterestManager* interests = InterestManager::instance())
-            interests->emit(object->zd_PosGet(), 5.0f, 20.0f, 20.0f, 2, false, nullptr, 0x10, nullptr);
+            interests->emit(object->posGet(), 5.0f, 20.0f, 20.0f, 2, false, nullptr, 0x10, nullptr);
 }
 
 void Door::unstick() {
@@ -772,7 +771,7 @@ void Door::unstick() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
     ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
-    zd_OBJ* found[8] = {};
+    OBJ* found[8] = {};
     const i64 n = ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, 8);
     zd_unstick_.runs++;
     zd_unstick_.found = i32(n);
@@ -782,23 +781,23 @@ void Door::unstick() {
         // survivor puppets are the gamecode's only Puppets here
         HumanPuppet* puppet = aiOf<HumanPuppet>(found[i]);
         if (!puppet) continue;
-        zd_MDF* dyn = ai.OBJ_MDFGet(puppet->object, 0x15, 0);
+        MDF* dyn = ai.OBJ_MDFGet(puppet->object, 0x15, 0);
         if (!dyn || !(ai.DYN_FlagsGet(dyn) & 0x10000000)) continue;
 
         // Beside the door: 0.6 m along its leaf (X) and 0.8 m out on the puppet's side of its sight
-        core::Vec3 s = object->zd_SightGet();  // vt+0x2C
-        const core::Vec3 pp = puppet->object->zd_PosGet(), dp = object->zd_PosGet();
+        core::Vec3 s = object->sightGet();  // vt+0x2C
+        const core::Vec3 pp = puppet->object->posGet(), dp = object->posGet();
         if ((pp.x - dp.x) * s.x + (pp.y - dp.y) * s.y + (pp.z - dp.z) * s.z < 0.0f) s = {-s.x, -s.y, -s.z};
         s = {s.x * 0.8f, s.y * 0.8f, s.z * 0.8f};  // 0x1031AFE0
-        const core::Vec3 x = object->zd_XAxisGet();  // vt+0x24
+        const core::Vec3 x = object->xAxisGet();  // vt+0x24
         const core::Vec3 a{x.x * 0.6f, x.y * 0.6f, x.z * 0.6f};  // 0x1031E214
-        const core::Vec3 p = object->zd_PosGet();
+        const core::Vec3 p = object->posGet();
         const core::Vec3 to{p.x + a.x + s.x, p.y + a.y + s.y, p.z + a.z + s.z};
 
         // The puppet's actor (+0xBC), placed facing the puppet's sight, Z up (0x1035C0E8), with
         // its puppet (0x1025C8C0(to, sight, up, 1, 0, 1, 1))
         if (PlayableActor* actor = puppet->playableActor()) {
-            const core::Vec3 sight = puppet->object->zd_SightGet();
+            const core::Vec3 sight = puppet->object->sightGet();
             actor->placeAt(to, sight, {0.0f, 0.0f, 1.0f}, true, false, true, true);
             zd_unstick_.placed++;
         }
@@ -829,10 +828,10 @@ bool Door::lockSideHere(const DoorBlocker& l) const {
     // lock has no object (+0x1C): its visual (m_Visual.m_Blocker) gives the side; none, this side.
     zd_Player* p0 = player0();
     if (!p0) return false;
-    zd_OBJ* b = l.blocker();
+    OBJ* b = l.blocker();
     if (!b) return true;
     bool atDoor = false;
-    const f32 d = sideDot(object->zd_PosGet(), object->zd_SightGet(), b, playerPosition(p0), atDoor);
+    const f32 d = sideDot(object->posGet(), object->sightGet(), b, playerPosition(p0), atDoor);
     if (!atDoor) return !(d < 0.0f || d == 0.0f);
 
     return !(-0.1f < d || d == -0.1f);
@@ -845,10 +844,10 @@ bool Door::lockedOtherSide() const {
     if (!user) return false;
     for (const DoorBlocker& l : locks_) {
         if (!(l.active() && l.on())) continue;
-        zd_OBJ* b = l.blocker();
+        OBJ* b = l.blocker();
         if (!b) return true;
         bool atDoor = false;
-        const f32 d = sideDot(object->zd_PosGet(), object->zd_SightGet(), b, playerPosition(user), atDoor);
+        const f32 d = sideDot(object->posGet(), object->sightGet(), b, playerPosition(user), atDoor);
         if (!atDoor ? d <= 0.0f : 0.1f < d) return true;
     }
 
@@ -935,7 +934,7 @@ bool Door::gateOk() {
         if (u && u->loading().committing()) return refuse();
     }
 
-    if (special_ && !g_ai_EngineInterface->zd_SpecialDoorReady(specialId_ + 1)) return refuse();
+    if (special_ && !g_ai_EngineInterface->specialDoorReady(specialId_ + 1)) return refuse();
     return true;
 }
 
@@ -947,7 +946,7 @@ bool Door::hackGateOk() const {
         if (u && u->loading().committing()) return false;
     }
 
-    if (special_ && !g_ai_EngineInterface->zd_SpecialDoorReady(specialId_ + 1)) return false;
+    if (special_ && !g_ai_EngineInterface->specialDoorReady(specialId_ + 1)) return false;
     return true;
 }
 
@@ -994,10 +993,10 @@ void Door::fieldDoorUpdate(bool open) {
         if (SoundManager* sm = m ? m->sound() : nullptr) {
             for (const SoundManager::Field& f : sm->fields()) {
                 if (!f.object || !f.field) continue;
-                core::Vec3 p = object->zd_PosGet();  // vt+0x18
+                core::Vec3 p = object->posGet();  // vt+0x18
                 p.z = p.z + 0.5f;
                 for (u32 layer = 0; layer < 2; layer++) {
-                    const i32 bind = g_snf_Interface->zd_BindFind(f.field, layer, &p, 1.0f);
+                    const i32 bind = g_snf_Interface->bindFind(f.field, layer, &p, 1.0f);
                     fieldBind_[layer] = bind;
                     if (bind == -1) continue;
                     flags_ &= ~kFlagFieldDoorUnknown;
@@ -1011,7 +1010,7 @@ void Door::fieldDoorUpdate(bool open) {
     // The open level of each layer's bind: 1 open, 0 shut (vt+0x1C), while its field's object is there
     for (u32 layer = 0; layer < 2; layer++)
         if (fieldBind_[layer] != -1 && fieldHandle_[layer])
-            g_snf_Interface->zd_BindOpenSet(field_[layer], layer, fieldBind_[layer], open ? 1.0f : 0.0f);
+            g_snf_Interface->bindOpenSet(field_[layer], layer, fieldBind_[layer], open ? 1.0f : 0.0f);
     flags_ = open ? (flags_ | kFlagFieldDoorOpen) : (flags_ & ~kFlagFieldDoorOpen);
 }
 
@@ -1044,23 +1043,23 @@ void Door::promptClosedSide() {
     if (callback_->allowedAngle() == 360.0f) callback_->allowedAngleSet(savedAllowedAngle_);
 }
 
-f32 Door::openAngle() const { return std::fabs(vecAngle(object->zd_SightGet(), initSight_, axis_)) * kRadToDeg; }
+f32 Door::openAngle() const { return std::fabs(vecAngle(object->sightGet(), initSight_, axis_)) * kRadToDeg; }
 
 core::Vec3 Door::translateDirection() const {
     // m_TranslateDirection: 0 +Z, 1 −Z, 2 +Y, 3 −Y, 4 +X, 5 −X of the object's current axes
     switch (translateDirection_) {
         case 0:
-            return object->zd_BankingGet();
+            return object->bankingGet();
         case 1:
-            return object->zd_BankingGet() * -1.0f;
+            return object->bankingGet() * -1.0f;
         case 2:
-            return object->zd_SightGet();
+            return object->sightGet();
         case 3:
-            return object->zd_SightGet() * -1.0f;
+            return object->sightGet() * -1.0f;
         case 4:
-            return object->zd_XAxisGet();
+            return object->xAxisGet();
         case 5:
-            return object->zd_XAxisGet() * -1.0f;
+            return object->xAxisGet() * -1.0f;
         default:
             return {};
     }
@@ -1069,13 +1068,13 @@ core::Vec3 Door::translateDirection() const {
 void Door::bodiesSet(bool body0, bool body1) {
     // The MOTION entity (OBJ_MDFGet 0x44, physics::Interface vt+0x2C): body 0's collision (vt+0xAC),
     // then body 1's
-    zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(object, 0x44, 0);
+    MDF* m = g_AIFunctionTable->OBJ_MDFGet(object, 0x44, 0);
     if (!m) return;
-    physics::zd_Entity* e = g_physics_Interface->zd_EntityGet(m);
+    physics::zd_Entity* e = g_physics_Interface->entityGet(m);
     if (!e) return;
-    const u32 n = e->zd_BodyCountGet();
-    if (n != 0) e->zd_BodyGet(0)->zd_CollisionSet(body0);
-    if (1 < n) e->zd_BodyGet(1)->zd_CollisionSet(body1);
+    const u32 n = e->bodyCountGet();
+    if (n != 0) e->bodyGet(0)->collisionSet(body0);
+    if (1 < n) e->bodyGet(1)->collisionSet(body1);
 }
 
 }  // namespace rabbids

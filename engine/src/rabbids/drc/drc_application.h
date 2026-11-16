@@ -32,14 +32,14 @@ public:
     explicit DRCApplication(const reflx::View& values);
 
     // vt+0x10 (0x101CF890): not ready, +0xC4 cleared, no game player or controller
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x101CF6D0): off
-    void zd_Init() override { on_ = false; }
+    void init() override { on_ = false; }
 
     // vt+0x1C (0x101CF6E0): ready once vt+0x80 says so (+0xD0's 2); while ready and on, the
     // phase's vt+0x8C, +0x90 or +0x94 (+0xD0's 8, 0x10, 0x20) and the time on (+0x8C) counted
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x64 (0x101CF600, drc_application_icons.cpp), the key guide, from the applications'
     // updates that ask for it (the inventory's, the quest items', the mashing's; the macro map's,
@@ -101,7 +101,7 @@ public:
     virtual bool ready();
 
     // vt+0x84 (0x1000B910 in the base: false). The DRC manager never calls it either
-    virtual bool zd_Vt84() const { return false; }
+    virtual bool vt84() const { return false; }
 
     // vt+0x88 (0x101CF4C0 in the base: the base's vt+0x70 body, 0x101CF350)
     virtual void activeSetBase(bool on) { DRCApplication::activeSet(on); }
@@ -138,7 +138,7 @@ public:
 
     // vt+0xA4 (0x1000B910 in the base: false): asked by the manager's update on the current
     // application before its touch's own handling (0x102AEA00, its only caller; taken as "handles the touch itself")
-    virtual bool zd_Vt_A4() const { return false; }
+    virtual bool vtA4() const { return false; }
 
     // vt+0xA8 (0x101CF500): +0xC0
     virtual void zd_FieldC0Set(i32 v) { fieldC0_ = v; }

@@ -47,7 +47,7 @@ void zd_BehaviourHit::enter(bool resumed) {
 void zd_BehaviourHit::apply() {
     // 0x1025FDE0
     Entity* attacker = paf_.sender.get();  // 0x1025C1C0
-    Actor* attackerPlayer = attacker ? dynamic_cast<Actor*>(attacker->zd_PlayableGet()) : nullptr;  // vt+0xAC
+    Actor* attackerPlayer = attacker ? dynamic_cast<Actor*>(attacker->playableGet()) : nullptr;  // vt+0xAC
     f32 damage = paf_.damage;
 
     // (the attacker's damage statistic, +0x370, and a damage power-up's ×(1 + boost) on a zombie:

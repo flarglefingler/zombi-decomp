@@ -21,8 +21,8 @@ void AppMountedWeapon::cameraUpdate(f32 dt) {
     position = position + sight * weapon_->cameraHeight_ + banking * weapon_->cameraLength_;
     if (CAM_BaseCamera* camera = player_->cameras[1]) camera->zoom = weapon_->aimZoom_;
 
-    core::Vec3 fromPosition = object->zd_PosGet();
-    core::Vec3 fromSight = object->zd_SightGet();
+    core::Vec3 fromPosition = object->posGet();
+    core::Vec3 fromSight = object->sightGet();
     reloadCamera_ = reloading_;
     if (reloading_) {
         // The DLL offsets the old position, not the target, during reload.
@@ -31,9 +31,9 @@ void AppMountedWeapon::cameraUpdate(f32 dt) {
     }
 
     position = fromPosition + (position - fromPosition) * std::clamp(shakeBlend_ * dt, 0.0f, 1.0f);
-    object->zd_PosSet(&position);
+    object->posSet(&position);
     sight = fromSight + (sight - fromSight) * std::clamp(dt * 15.0f, 0.0f, 1.0f);
-    object->zd_SightBankingSet(&sight, &banking);
+    object->sightBankingSet(&sight, &banking);
 }
 
 }  // namespace rabbids

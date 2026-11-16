@@ -127,7 +127,7 @@ private:
     f32 strafe_ = 0;                // +0x24: the strafe tracking
     bool snapOn_ = false;           // +0x28: the snap has a target
     f32 snapTimer_ = 0;             // +0x2C: how long the snap has been going (s)
-    zd_OBJRef* snapTarget_ = nullptr;  // +0x30: the snap target's object
+    OBJRef* snapTarget_ = nullptr;  // +0x30: the snap target's object
     core::Vec2 stick_;              // +0x9C / +0xA0: the look stick after the rotation tweaks' angle remap
     core::Vec2 stickPrevious_;      // +0xA4 / +0xA8: the last frame's
     f32 pitchRate_ = 0;             // +0xB4: the smoothed turn rates (rad/s)

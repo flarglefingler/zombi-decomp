@@ -27,7 +27,7 @@ void BunnyPuppet::jammerMapSet() {
     // punch 601
     if (!map.empty()) return;
     map.copyFrom(GenericActionMap::get(0));
-    zd_MDF* kit = actions_.kit();  // P+0xE4
+    MDF* kit = actions_.kit();  // P+0xE4
     struct R {
         u32 generic;
         i32 action, category;

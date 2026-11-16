@@ -48,15 +48,15 @@ public:
     // activation delay |MTH_FloatRand(min, max) + delay| (min and max swapped when reversed), +0x78 (save on
     // change) m_Save without m_Reinit or any sequence's m_Save; then all re-armed (0x10248BA0(1, 0): a
     // second draw), the cursor (+0x74) and +0x40 cleared
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x10248F40): with +0x78, the save's record restored (0x101BE640 -> 0x10248CA0: [I] no
     // saves). [I] The triggers bound here (ai::Trigger::bind: the original binds them at the load)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x10251910, rabbids::AIRoot's): vt+0x48 (0x102488C0, update) with the frame's dt; vt+0x4C
     // and vt+0x50 do nothing for the sequencer
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x10248A70: every sequence complete, +0x40 set, (with `save`, +0x78 and m_Save, the save's
     // 0x101C0190: [I] no saves), then switched off: its AI modifier (MDF_ControlApplySet) or, with

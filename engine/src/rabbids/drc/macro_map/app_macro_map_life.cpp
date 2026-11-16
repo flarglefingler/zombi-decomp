@@ -24,9 +24,9 @@ zd_HudElement* healthBar() {
 }
 }  // namespace
 
-void APPMacroMap::zd_Reset() {
+void APPMacroMap::reset() {
     // 0x10218230
-    DRCApplication::zd_Reset();  // 0x101CF890
+    DRCApplication::reset();  // 0x101CF890
     readyKept_ = false;
     scrollX_ = scrollY_ = 0;
     contentWidth_ = contentHeight_ = 0;
@@ -142,7 +142,7 @@ void APPMacroMap::activeSet(bool on) {
     }
 }
 
-void APPMacroMap::zd_Update(f32 dt) {
+void APPMacroMap::update(f32 dt) {
     // 0x10217C30
     iconsUpdate();  // (vt+0x64)
     popupClosed_ = false;

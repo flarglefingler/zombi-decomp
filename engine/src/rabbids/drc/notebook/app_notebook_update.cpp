@@ -34,7 +34,7 @@ f32 clampScroll(f32 v) { return v < 0.0f ? 0.0f : 161.0f < v ? 161.0f : v; }
 
 }  // namespace
 
-void APPNotebook::zd_Update(f32 dt) {
+void APPNotebook::update(f32 dt) {
     // 0x1021B700
     iconsUpdate();  // vt+0x64
     if (!ready_) {
@@ -330,7 +330,7 @@ void APPNotebook::zd_Update(f32 dt) {
         char text[16];
         std::snprintf(text, sizeof text, "%d", side_);
         const char* argv[1] = {text};
-        if (fire) fire->zd_EventCall(kPlayer, "selectScrapbookEvent", 1, argv);
+        if (fire) fire->eventCall(kPlayer, "selectScrapbookEvent", 1, argv);
         sideSent_ = side_;
     }
 

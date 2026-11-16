@@ -353,7 +353,7 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
     // Where each sound track's sounds play: at the track's object (0x839CD0 -> slib::ai vt+0x90),
     // the event's own for an unbound track
     if (positions) {
-        const core::Vec3 at = object->zd_PosGet();
+        const core::Vec3 at = object->posGet();
         std::cout << std::fixed << std::setprecision(2) << name << " object at " << at.x << " " << at.y << " " << at.z
                   << '\n';
         for (const eve::EventSoundTrack& track : event->component().sounds)
@@ -494,7 +494,7 @@ void eventWalkCheck(const big::Library& lib, std::string_view name, int from, in
     auto where = [&](u16 id) {
         for (const auto& binding : file.bindings)
             if (binding.id == id)
-                if (obj::GameObject* target = world.loadedObject(binding.key)) return target->zd_PosGet();
+                if (obj::GameObject* target = world.loadedObject(binding.key)) return target->posGet();
         throw std::runtime_error("walker not loaded");
     };
 

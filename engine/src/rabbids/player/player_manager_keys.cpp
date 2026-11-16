@@ -195,12 +195,12 @@ constexpr KeyEvent kKeyEvents[] = {
 void send(u32 player, const char* event, const std::string& a, const std::string& b) {
     if (!g_FIRe_FIRe_Interface) return;
     const char* args[2] = {a.c_str(), b.c_str()};
-    g_FIRe_FIRe_Interface->zd_EventCall(player, event, 2, args);
+    g_FIRe_FIRe_Interface->eventCall(player, event, 2, args);
 }
 
 }  // namespace
 
-void PlayerManager::zd_Reset() {
+void PlayerManager::reset() {
     preparedCinePlayer_ = nullptr;
 
     // 0x102DDC30 clears +0x1110 so the saved CCTV result waits for the new floors to register.
@@ -341,13 +341,13 @@ i32 PlayerManager::padGroup(i32 type, i32 action) const {
 void PlayerManager::initializeEventSend() {
     // 0x101990B0: vt+0x2C and +0x64 decide whether this player's pad is registered; its
     // platform glyph set is the Xbox option's 0 + 1. 0x10196F80 asks vt+0x20 for type 1's pad.
-    i32 pad = g_io_Interface ? g_io_Interface->zd_XboxPadIndex() : -1;
+    i32 pad = g_io_Interface ? g_io_Interface->xboxPadIndex() : -1;
     if (pad < 0) pad = 0;
 
     // [I] T356: and the pad is the device last used (retail shows the keyboard's keys once the keyboard
     // has been used, though no code of the exe or the DLL clears a pad's in-use flag)
-    const i32 platform = g_io_Interface && g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
-                                 g_io_Interface->zd_PadLastUsed(pad)
+    const i32 platform = g_io_Interface && g_io_Interface->padExists(pad) && g_io_Interface->padInUse(pad) &&
+                                 g_io_Interface->padLastUsed(pad)
                              ? options.controllerIcons + 1  // 0x101990B0, global +0x10D8
                              : 0;
 
@@ -365,8 +365,8 @@ void PlayerManager::initializeEventSend() {
 void PlayerManager::zd_MouseRecentre() const {
     // 0x10004500: with +0x428, and the display's window (lynutils::DisplayInterface vt+0x44) the
     // active one (GetActiveWindow), the cursor put at the window rectangle's centre (SetCursorPos)
-    if (!mouseHeld_ || !g_io_Interface || !g_io_Interface->zd_WindowActive()) return;
-    g_io_Interface->zd_CursorCentre();
+    if (!mouseHeld_ || !g_io_Interface || !g_io_Interface->windowActive()) return;
+    g_io_Interface->cursorCentre();
 }
 
 }  // namespace rabbids

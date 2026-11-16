@@ -36,7 +36,7 @@ struct zd_PafBodyPart {
 };
 
 struct zd_Paf {
-    zd_MDF* target = nullptr;        // +0: the modifier it was sent to
+    MDF* target = nullptr;        // +0: the modifier it was sent to
     u32 type = 0;                    // +4: the projectile type (bits: 0x100 bullets, 0x8000 push, 0x100000 melee...)
     core::Vec3 dir;                  // +8: where it comes from, as a direction
     f32 damage = 0;                  // +0x14
@@ -47,7 +47,7 @@ struct zd_Paf {
     i32 f30 = 0;                     // +0x30: (type 0x400's object)
     zd_EntityHandle sender;          // +0x34 (0x1025C820)
     std::vector<zd_PafBodyPart> parts;  // +0x38
-    zd_OBJRef* f50 = nullptr;        // +0x50: an object reference (the zombie's receiver resolves it)
+    OBJRef* f50 = nullptr;        // +0x50: an object reference (the zombie's receiver resolves it)
 };
 
 // A listener's method: its instance and the paf (the DLL's callback gets a descriptor
@@ -57,10 +57,10 @@ using zd_PafCallback = void (*)(ai::Model* instance, const zd_Paf& paf);
 // 0x100106E0: `instance` (found through its AI modifier, ai::EngineInterface vt+0x2C) listens to
 // the pafs sent to `target` with its method of that name. [I] The method is passed as a function
 // (docs/deviations.md T11).
-void zd_PafListenerAdd(zd_MDF* target, ai::Model* instance, zd_PafCallback callback);
+void zd_PafListenerAdd(MDF* target, ai::Model* instance, zd_PafCallback callback);
 
 // 0x10010840: that listener's record taken out
-void zd_PafListenerRemove(zd_MDF* target, ai::Model* instance, zd_PafCallback callback);
+void zd_PafListenerRemove(MDF* target, ai::Model* instance, zd_PafCallback callback);
 
 // The library's start (0x1000ED60's end): the list registered with the engine's users for events
 // 0x8000004 (LyNUserManagerInterface vt+0xC), so a modifier's destruction drops the records that
@@ -70,12 +70,12 @@ void zd_PafListenersRegister();
 
 // [tools] How many records name this listener (the headless mine rows; a record added twice by a
 // reset the list wasn't emptied before shows as 2)
-size_t zd_PafListenerCount(zd_MDF* target, ai::Model* instance, zd_PafCallback callback);
+size_t zd_PafListenerCount(MDF* target, ai::Model* instance, zd_PafCallback callback);
 
 // 0x10010780: a paf built (0x10010500, which appends `part` to its records) and handed to every
 // listener of `target`, in the order they registered.
-void zd_PafSend(zd_MDF* target, u32 type, core::Vec3 dir, f32 damage, f32 impulse, Entity* sender, core::Vec3 pos,
-                i32 weaponType, i32 f2C, i32 f30, const zd_PafBodyPart& part, zd_OBJRef* f50);
+void zd_PafSend(MDF* target, u32 type, core::Vec3 dir, f32 damage, f32 impulse, Entity* sender, core::Vec3 pos,
+                i32 weaponType, i32 f2C, i32 f30, const zd_PafBodyPart& part, OBJRef* f50);
 
 // Tools: every paf sent, as it was sent (the headless mode prints them), since the last take
 std::vector<zd_Paf> zd_PafsTake();

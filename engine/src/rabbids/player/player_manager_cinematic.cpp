@@ -42,7 +42,7 @@ void PlayerManager::cinematicSet(ActivatorEvent* event) {
     if (cinematicCurrent_ && cinematicCurrent_ != event) {
         ActivatorEvent* old = cinematicCurrent_;
         cinematicCurrent_ = nullptr;
-        old->zd_Cancel();
+        old->cancel();
         cinematicSkipStart_ = -1.0f;
         minimapVisibleSet(true);
     }
@@ -57,7 +57,7 @@ void PlayerManager::cinematicRemove(ActivatorEvent* event) {
     if (cinematicCurrent_ == event) {
         // 0x10289730: event 6 leaves the whole state-6 branch; the minimap shown again
         cinematicCurrent_ = nullptr;
-        event->zd_Cancel();
+        event->cancel();
 
         // The skip prompt's timer reset; an armed prompt disarmed and its button hidden (with the
         // game flow's menu, GF+0xCC)

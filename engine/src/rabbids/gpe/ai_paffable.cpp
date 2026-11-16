@@ -28,30 +28,30 @@ AI_Paffable::~AI_Paffable() {
     if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &onPaf);
 }
 
-void AI_Paffable::zd_Reset() {
+void AI_Paffable::reset() {
     // 0x10134930: register the hit on the object's rank-zero modifier.
-    Entity::zd_Reset();
+    Entity::reset();
     if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &onPaf);
     pafTarget_ = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
     if (pafTarget_) zd_PafListenerAdd(pafTarget_, this, &onPaf);  // [I, T284] typed hit callback
 
     // [I, T284] The host has no registry ancestry query here.
     kinematic_ = false;
-    for (i64 i = 0; zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, i); ++i) {
-        const char* name = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+    for (i64 i = 0; MDF* m = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, i); ++i) {
+        const char* name = g_ai_EngineInterface->modelClassNameGet(m);
         if (name && reflx::hashName(name) == 0xA5AC4071u) {  // rabbids::GPE_Kinematic
             kinematic_ = true;
             break;
         }
     }
 
-    banking_ = initialBanking_ = object->zd_BankingGet();
-    sight_ = initialSight_ = object->zd_SightGet();
-    initialPosition_ = object->zd_PosGet();
+    banking_ = initialBanking_ = object->bankingGet();
+    sight_ = initialSight_ = object->sightGet();
+    initialPosition_ = object->posGet();
 }
 
-void AI_Paffable::zd_Init() {
-    Entity::zd_Init();
+void AI_Paffable::init() {
+    Entity::init();
     trigger_.bind(modifier);
     for (auto& trigger : extraTriggers_) trigger.bind(modifier);
 }
@@ -76,7 +76,7 @@ void AI_Paffable::receive(const zd_Paf& paf) {
     constexpr f32 epsilon = 0.0001f;
     if (impact_ && (std::abs(paf.dir.x) > epsilon || std::abs(paf.dir.y) > epsilon || std::abs(paf.dir.z) > epsilon)) {
         const core::Vec3 direction = core::normalize(paf.dir);
-        const core::Vec3 x = object->zd_XAxisGet();
+        const core::Vec3 x = object->xAxisGet();
         auto perturb = [] { return g_zd_RandomTable.next() * 0.2f - 0.1f; };
 
         banking_ = banking_ + direction * 0.1f;
@@ -91,7 +91,7 @@ void AI_Paffable::receive(const zd_Paf& paf) {
     onHit(paf);
 }
 
-void AI_Paffable::zd_Update1(f32 dt) {
+void AI_Paffable::update1(f32 dt) {
     // 0x10134290
     entityUpdate(dt);
     if (paffed_) {
@@ -107,14 +107,14 @@ void AI_Paffable::zd_Update1(f32 dt) {
     sight_ = vecSlerp(sight_, initialSight_, speed, true);
     g_AIFunctionTable->OBJ_BankingSet(object, &banking_, &sight_);
     offset_ = offset_ * (1.0f - std::clamp(speed * 2.0f, 0.0f, 1.0f));
-    const core::Vec3 from = object->zd_PosGet();
+    const core::Vec3 from = object->posGet();
     const core::Vec3 to = from + (initialPosition_ + offset_ - from) * std::clamp(speed, 0.0f, 1.0f);
-    object->zd_PosSet(&to);
+    object->posSet(&to);
 
     impactTime_ -= dt;
     if (impactTime_ <= 0.0f) {
         g_AIFunctionTable->OBJ_BankingSet(object, &initialBanking_, &initialSight_);
-        object->zd_PosSet(&initialPosition_);
+        object->posSet(&initialPosition_);
     }
 }
 

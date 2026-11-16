@@ -20,16 +20,16 @@ CrouchArea::CrouchArea(const reflx::View& values) : InteractiveTemplate(values, 
     noZombieGrab_ = t.b("m_NoZombieGrab");
 }
 
-void CrouchArea::zd_Reset() {
+void CrouchArea::reset() {
     // 0x10179BB0
-    InteractiveTemplate::zd_Reset();
+    InteractiveTemplate::reset();
 
     // (Callback_ControlApplyOn / Off hooked on the object's apply events 0x14FFFF / 0x15FFFF, which
     // enable and disable the area: no such events here, the area stays enabled)
     type_ = 2;
     enabledSet(true);
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);  // rows X +0xFC, Y +0x10C, Z +0x11C, T +0x12C
+    object->matrixGetM44(&m);  // rows X +0xFC, Y +0x10C, Z +0x11C, T +0x12C
     const core::Vec3 X{m.at(0, 0), m.at(1, 0), m.at(2, 0)}, Y{m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     frameZ_ = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
     const core::Vec3 T{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
@@ -59,7 +59,7 @@ bool CrouchArea::canInteract(zd_Player* player) {
     if (!InteractiveTemplate::canInteract(player) || !player) return false;
     if (player->actor->inCrouchArea()) return false;  // vt+0x134
     if (onlyInZde_ && zoneF_) {
-        const core::Vec3 p = player->actor->object->zd_PosGet();  // FUN_1019A150
+        const core::Vec3 p = player->actor->object->posGet();  // FUN_1019A150
         if (g_AIFunctionTable->ZDE_OverlapBvPos(zoneF_, &p) == 0) return false;
     }
 

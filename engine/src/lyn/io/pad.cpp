@@ -86,23 +86,23 @@ f32 axis(i16 v) {
     // wrapper made when the device registers (0xB82590, the listener 0x552F00 calls) sets both
     // sticks' dead zone to (0, 0) through the pad's vt+0x74 (0x568330) and the saturation to
     // (1, 1) through vt+0x84 (0x568370). So an axis is sThumb / 32768, and the dead zone is the
-    // io interface's radial threshold (0xBB3830, in PadInterface::zd_PadStick). The saturation
+    // io interface's radial threshold (0xBB3830, in PadInterface::padStick). The saturation
     // is 1; sThumb / 32768 never passes it except at -32768, already exactly -1.
     return std::clamp(f32(v) / 32768.0f, -1.0f, 1.0f);
 }
 
 }  // namespace
 
-i32 PadInterface::zd_XboxPadIndex() const {
+i32 PadInterface::xboxPadIndex() const {
     // io::Interface vt+0x20 -> 0xBA09D0 checks pad 0.
-    return zd_PadExists(0) ? 0 : -1;
+    return padExists(0) ? 0 : -1;
 }
 
-void PadInterface::zd_MousePosition(core::Vec3* out) const { *out = {current().pointerX, current().pointerY, 0}; }
+void PadInterface::mousePosition(core::Vec3* out) const { *out = {current().pointerX, current().pointerY, 0}; }
 
-bool PadInterface::zd_PadExists(i32 pad) const { return state(current(), pad) != nullptr; }
+bool PadInterface::padExists(i32 pad) const { return state(current(), pad) != nullptr; }
 
-void PadInterface::zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const {
+void PadInterface::padStick(core::Vec3* out, i32 pad, i32 stick) const {
     *out = {};
     const XInputPad* p = state(current(), pad);
     if (!p) return;
@@ -137,30 +137,30 @@ void PadInterface::zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const {
     *out = {x, y, 0};
 }
 
-bool PadInterface::zd_PadLastUsed(i32 pad) const {
+bool PadInterface::padLastUsed(i32 pad) const {
     // [I] T356: a connected pad is the device in hand until the keyboard or the mouse is used
-    return zd_PadExists(pad) && zd_LastDevice() != LastDevice::Keyboard;
+    return padExists(pad) && zd_LastDevice() != LastDevice::Keyboard;
 }
 
-bool PadInterface::zd_PadInUse(i32 pad) const {
+bool PadInterface::padInUse(i32 pad) const {
     // [I] 0xBB81F0 tests Gear's device and player-slot registrations. The host assigns the first
     // connected SDL pad to XInput slot 0, the game's campaign player slot.
-    return zd_PadExists(pad);
+    return padExists(pad);
 }
 
-bool PadInterface::zd_PadHeld(i32 pad, u32 mask) const { return held(current(), pad, mask); }
-bool PadInterface::zd_PadJustPressed(i32 pad, u32 mask) const {
+bool PadInterface::padHeld(i32 pad, u32 mask) const { return held(current(), pad, mask); }
+bool PadInterface::padJustPressed(i32 pad, u32 mask) const {
     return held(current(), pad, mask) && !held(previous(), pad, mask);
 }
 
-bool PadInterface::zd_PadJustReleased(i32 pad, u32 mask) const {
+bool PadInterface::padJustReleased(i32 pad, u32 mask) const {
     return !held(current(), pad, mask) && held(previous(), pad, mask);
 }
 
-bool PadInterface::zd_WindowActive() const { return current().windowActive; }
+bool PadInterface::windowActive() const { return current().windowActive; }
 
-void PadInterface::zd_PadVibrate(i32 pad, i32 motor, f32 force, f32 duration) {
-    if (!rumble_ || !zd_PadExists(pad) || (motor != 0 && motor != 1)) return;
+void PadInterface::padVibrate(i32 pad, i32 motor, f32 force, f32 duration) {
+    if (!rumble_ || !padExists(pad) || (motor != 0 && motor != 1)) return;
 
     // io vt+0xBC -> 0xBB5150 -> 0xBC6820 -> 0xBB7CE0: the exe uses x87 fistp with the
     // truncate rounding mode for strength * 65535 and seconds * 1000. SDL owns the stop timer.

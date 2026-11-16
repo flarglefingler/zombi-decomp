@@ -13,8 +13,8 @@ namespace lyn {
 
 class UserManager final : public LyNUserManagerInterface {
 public:
-    void zd_UserAdd(zd_LyNUser* user, u32 events) override;
-    void zd_UserRemove(zd_LyNUser* user) override;
+    void userAdd(zd_LyNUser* user, u32 events) override;
+    void userRemove(zd_LyNUser* user) override;
 
     // Events 4 and 8, either side of the world's reinit (wor::Objects::worldFrameEnd; 0x463490 / 0x4639E0).
     void worldReinitBegin();
@@ -27,7 +27,7 @@ public:
     void prepareEnd();
 
     // Event 0x8000000, a modifier destroyed (wor::Objects::flush's deletions; 0x63E9F0 -> 0x463F10).
-    void modifierDestroyed(zd_MDF* modifier);
+    void modifierDestroyed(MDF* modifier);
 
 private:
     // 0x4632E0 / 0x463950: the listeners with the event, each its call (the count read again each

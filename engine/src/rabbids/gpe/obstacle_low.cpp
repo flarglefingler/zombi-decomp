@@ -28,14 +28,14 @@ ObstacleLow::ObstacleLow(const reflx::View& values)
     onlyInZde_ = t.b("m_InteractionOnlyInZDE");
 }
 
-void ObstacleLow::zd_Reset() {
+void ObstacleLow::reset() {
     // 0x1016B2C0 (the ControlApplyOn / Off callbacks: as the crouch area's)
-    InteractiveTemplate::zd_Reset();
+    InteractiveTemplate::reset();
     type_ = 4;
     player_ = nullptr;
     zoneF_ = g_AIFunctionTable->OBJ_MDFGetByID(object, 0x13, 0xF);
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);
+    object->matrixGetM44(&m);
     frameX_ = {m.at(0, 0), m.at(1, 0), m.at(2, 0)};
     frameY_ = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     frameZ_ = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
@@ -46,7 +46,7 @@ void ObstacleLow::zd_Reset() {
 
 f32 ObstacleLow::pointHeight() const {
     // 0x1016ACD0
-    return frameT_.z - object->zd_PosGet().z;
+    return frameT_.z - object->posGet().z;
 }
 
 void ObstacleLow::refresh(zd_Player* player) {
@@ -60,7 +60,7 @@ void ObstacleLow::frame() {
     // 0x1016AD60
     core::Mat4 m;
     if (!player_ || !player_->actor) {
-        object->zd_MatrixGetM44(&m);
+        object->matrixGetM44(&m);
         frameX_ = {m.at(0, 0), m.at(1, 0), m.at(2, 0)};
         frameY_ = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
         frameZ_ = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
@@ -69,8 +69,8 @@ void ObstacleLow::frame() {
         return;
     }
 
-    object->zd_MatrixGetM44(&m);
-    const core::Vec3 T = object->zd_PosGet();
+    object->matrixGetM44(&m);
+    const core::Vec3 T = object->posGet();
     core::Vec3 Y{m.at(0, 1), m.at(1, 1), 0.0f};
     const core::Vec3 Z{0, 0, 1};
     const f32 len = std::sqrt((Y.x * Y.x + Y.y * Y.y) + Y.z * Y.z);
@@ -80,7 +80,7 @@ void ObstacleLow::frame() {
     const f32 c = std::cos(angleFromSight_), s = std::sin(angleFromSight_);
     core::Vec3 Xp{X.x * c + Y.x * s, X.y * c + Y.y * s, X.z * c + Y.z * s};
     core::Vec3 Yp{Y.x * c - X.x * s, Y.y * c - X.y * s, Y.z * c - X.z * s};
-    const core::Vec3 P = player_->actor->object->zd_PosGet();
+    const core::Vec3 P = player_->actor->object->posGet();
     const core::Vec3 d{P.x - T.x, P.y - T.y, 0.0f};
 
     if (twoSides_ && (Yp.x * d.x + Yp.y * d.y) + Yp.z * d.z < 0.0f) {
@@ -96,7 +96,7 @@ void ObstacleLow::frame() {
 
     if (halfW - a < 0.0f) a = halfW;
     lat = a * sign;
-    const f32 feetZ = player_->actor->object->zd_PosGet().z;
+    const f32 feetZ = player_->actor->object->posGet().z;
 
     // The eye: the head joint's world position the puppet cached at the end of its last after-apply
     // (PA vt+0x5C -> the puppet's +0x708)
@@ -117,7 +117,7 @@ bool ObstacleLow::canInteract(zd_Player* player) {
     if (!onlyInZde_ || !zoneF_) {
         const HumanPuppet* fp = player->actor->puppet();
         if (!fp) return r;
-        const core::Vec3 Pp = fp->object->zd_PosGet(), To = object->zd_PosGet();
+        const core::Vec3 Pp = fp->object->posGet(), To = object->posGet();
         if (animation_ == kClimbOver && Pp.z - To.z > 0.5f) return false;
         const core::Vec3 d = Pp - To;
         if (width_ + 0.1f < std::fabs((frameX_.y * d.y + frameX_.x * d.x) + frameX_.z * d.z)) return false;
@@ -125,7 +125,7 @@ bool ObstacleLow::canInteract(zd_Player* player) {
         return r;
     }
 
-    const core::Vec3 Pa = player->actor->object->zd_PosGet();
+    const core::Vec3 Pa = player->actor->object->posGet();
     if (g_AIFunctionTable->ZDE_OverlapBvPos(zoneF_, &Pa) == 0) return false;
     return r;
 }

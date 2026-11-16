@@ -24,13 +24,13 @@ public:
     static void methodsRegister();
 
     // vt+0x10 (0x101F0C60): the icon's state 3 (+0x3C), not gone (+0x38)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x18 (0x101F0BA0): ApplyOn_CB and ApplyOff_CB hooked on its AI modifier's apply events
     // (0x14FFFF, 0x15FFFF; 0x1000B280); (with the players list) on its dangers (0x101F09F0); with
     // m_RadiusComputationType 0, its zone's (OBJ_MDFGet(object, 0x13)) radius when it's a sphere
     // (ZDE_TypeGet 0: ZDE_SizeGet) as m_CircleRadius
-    void zd_Start() override;
+    void start() override;
 
     // 0x101F09C0 (ApplyOn_CB): unless gone, on the players list's dangers
     void applyOn();
@@ -46,7 +46,7 @@ public:
 
     // 0x101F0ED0 (a destructible's, with its explosion's curve, +0xE8): m_RadiusComputationType 2,
     // m_CircleRadius the curve's last x (MTH_FloatCurveMaxXGet); false without the curve
-    bool radiusFromCurve(zd_MTH_tt_Curve* curve);
+    bool radiusFromCurve(MathCurve* curve);
 
     i32 radiusType() const { return radiusType_; }   // m_RadiusComputationType (+0x30)
     f32 radius() const { return radius_; }           // m_CircleRadius (+0x34)

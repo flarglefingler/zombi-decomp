@@ -48,10 +48,10 @@ public:
 
     // vt+0x10 (0x101E1880): the first update to come (+0xC0), no state, no application, the type to
     // classify (+0xCC), the save's restore to read (+0xD4), the timers and flags cleared
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (0x101E1350)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     i32 type() const { return type_; }    // m_type (+0x30)
 
@@ -112,7 +112,7 @@ public:
 
     // 0x101E0380 (a rabbids::NavGeometryGhost's start whose m_CCTV_Hub this is): the ghost's object
     // added to m_CCTVHubRelatedMiniMaps (+0x6C)
-    void relatedMiniMapAdd(zd_OBJ* ghost);
+    void relatedMiniMapAdd(OBJ* ghost);
 
     // 0x101E04B0 (the hub's analysis): each of m_CCTVHubRelatedMiniMaps' ghosts visible (0x1010BFE0(1));
     // with the players list, its current floor shown again (0x102DC030) with the reveal's blink
@@ -133,10 +133,10 @@ public:
     // zombie 6 (a previous survivor's), 7 (nothing on it: `contents` below 1) or 5, a loot 0xE, a CCTV
     // camera 8, a hub 0xA, the messages 0x12 / 0x13 / 0x18, a container 4, an item 0xC, a destructible
     // 0x19, others 0xD
-    void mark(zd_OBJ* marked, i32 contents, zd_OBJ* target, i32 floor, i32 targetFloor);
+    void mark(OBJ* marked, i32 contents, OBJ* target, i32 floor, i32 targetFloor);
 
     // 0x101DF010: with the game manager, `marked`'s marker of `target` replaced (0x102893A0, 0x102889A0)
-    void markAdd(i32 kind, zd_OBJ* marked, zd_OBJ* target, i32 floor, i32 targetFloor);
+    void markAdd(i32 kind, OBJ* marked, OBJ* target, i32 floor, i32 targetFloor);
 
     // 0x101E0720 (a container closed emptied, a destructible's end): retired (+0xC3); with the game
     // manager, its object's zombie's (0x10049490) puppet's (vt+0xA4) marker out (0x102893A0)
@@ -164,7 +164,7 @@ public:
 
     // 0x101DFB80: the analysis's result on `target` (the object the scanner analysed): false without
     // the scanner application or the game manager. docs/gameplay/scanner.md 4
-    bool result(zd_OBJ* target);
+    bool result(OBJ* target);
 
     // 0x101DF500 (a CCTV camera's result): its hub (m_CCTVCameraHub) a scanner pickable not known (0, 1
     // or 3) whose related cameras are all known (0x101E0440): the hub's MiniMap_Objective (0x1001AFB0) on

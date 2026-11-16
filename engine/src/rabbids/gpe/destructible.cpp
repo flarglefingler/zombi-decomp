@@ -35,47 +35,47 @@ void run(const std::vector<ai::Trigger>& list) {
         if (t.hasMethod()) t.run();
 }
 
-zd_OBJ* resource(u32 key) { return key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr; }
+OBJ* resource(u32 key) { return key ? g_ai_EngineInterface->objectGet(key) : nullptr; }
 
-zd_OBJ* resolve(zd_OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
+OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
 
 // The first body of the object's MOTION modifier (OBJ_MDFGet 0x44, physics::Interface vt+0x2C,
 // entity vt+0x28(0)), null without
-physics::zd_Body* firstBody(zd_OBJ* o) {
-    zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x44, 0);
-    physics::zd_Entity* e = m ? g_physics_Interface->zd_EntityGet(m) : nullptr;
-    return e ? e->zd_BodyGet(0) : nullptr;
+physics::zd_Body* firstBody(OBJ* o) {
+    MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x44, 0);
+    physics::zd_Entity* e = m ? g_physics_Interface->entityGet(m) : nullptr;
+    return e ? e->bodyGet(0) : nullptr;
 }
 
 // A ray in query context 0 of world 0, one hit, the default query parameters with the object left
 // out (0x1013FDC0 and 0x10142930's two); the hit's object, normal and position copied before the
 // result is released
 struct Hit {
-    zd_OBJ* object = nullptr;
+    OBJ* object = nullptr;
     core::Vec3 normal, position;
 };
 
-Hit castDown(zd_OBJ* ignore, core::Vec3 from, core::Vec3 delta) {
+Hit castDown(OBJ* ignore, core::Vec3 from, core::Vec3 delta) {
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* params = phys.zd_QueryParamsNew();  // vt+0xF4
-    physics::zd_Ray* ray = phys.zd_RayNew();                     // vt+0xBC
+    physics::zd_QueryParams* params = phys.queryParamsNew();  // vt+0xF4
+    physics::zd_Ray* ray = phys.rayNew();                     // vt+0xBC
 
-    ray->zd_Set(&from, &delta);
-    params->zd_IgnoreObject(ignore);
-    physics::zd_World* world = phys.zd_WorldGet(0);
-    ray->zd_Commit();
-    params->zd_Commit();
-    physics::zd_Result* result = phys.zd_CastRayWorld(0, world, ray, 1, params);
-    phys.zd_QueriesRun(0);
+    ray->set(&from, &delta);
+    params->ignoreObject(ignore);
+    physics::zd_World* world = phys.worldGet(0);
+    ray->commit();
+    params->commit();
+    physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);
+    phys.queriesRun(0);
     Hit hit;
-    if (result && result->zd_CountGet()) {
-        const physics::zd_CastHit* h = result->zd_HitGet(0);
-        hit = {h->zd_ObjectGet(), h->normal, h->position};
+    if (result && result->countGet()) {
+        const physics::zd_CastHit* h = result->hitGet(0);
+        hit = {h->objectGet(), h->normal, h->position};
     }
 
-    if (result) phys.zd_ResultRelease(result);
-    phys.zd_QueryParamsRelease(params);
-    phys.zd_RayRelease(ray);
+    if (result) phys.resultRelease(result);
+    phys.queryParamsRelease(params);
+    phys.rayRelease(ray);
     return hit;
 }
 
@@ -91,36 +91,36 @@ GPE_Destructible::GPE_Destructible(const reflx::View& v, const char* name) : Ent
     damageEffect_ = Tuning(v, kClassName).key("m_DamageEffectAtDestruction");
 }
 
-void GPE_Destructible::zd_Reset() {
+void GPE_Destructible::reset() {
     // 0x10140190: the Entity reset, followed by the owner's destruction delegate reset.
-    Entity::zd_Reset();
+    Entity::reset();
     destructionCallback_ = {};
 }
 
-void GPE_Destructible::zd_Start() {
+void GPE_Destructible::start() {
     // 0x10140140
-    Entity::zd_Start();  // 0x1025CA20
+    Entity::start();  // 0x1025CA20
     g_AIFunctionTable->OBJ_CustomBitsSet(object, 4, 0);
 }
 
 void GPE_Destructible::damageEffect(Entity* attacker) {
     // 0x1013FDC0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* model = resource(damageEffect_);
+    OBJ* model = resource(damageEffect_);
     if (!model) return;
-    const core::Vec3 pos = object->zd_PosGet();
-    zd_OBJ* copy = ai.OBJ_DuplicatePosSet(model, &pos);
+    const core::Vec3 pos = object->posGet();
+    OBJ* copy = ai.OBJ_DuplicatePosSet(model, &pos);
 
     // From the first body's box centre (its vt+0x1C: min, max), else the object's position, 2 m down
-    core::Vec3 from = object->zd_PosGet();
+    core::Vec3 from = object->posGet();
     if (ai.OBJ_MDFGet(object, 0x44, 0))
         if (physics::zd_Body* b = firstBody(object)) {
             core::Vec3 box[2];
-            b->zd_BoxGet(box);
+            b->boxGet(box);
             from = {(box[1].x + box[0].x) * 0.5f, (box[0].y + box[1].y) * 0.5f, (box[0].z + box[1].z) * 0.5f};
         }
     const Hit hit = castDown(object, from, {kUp.x * -2.0f, kUp.y * -2.0f, kUp.z * -2.0f});
-    if (hit.object && copy) copy->zd_BankingSightSet(&hit.normal, &kSight);  // vt+0x38(the normal, Y)
+    if (hit.object && copy) copy->bankingSightSet(&hit.normal, &kSight);  // vt+0x38(the normal, Y)
 
     // Its rabbids::Effect_Zone (class 0x63D28A22, 0x1013FB00): the record (0x1003B670) with the
     // attacker and its object's reference, at the destructible's position; applied (vt+0x58: offset
@@ -129,9 +129,9 @@ void GPE_Destructible::damageEffect(Entity* attacker) {
         zd_WeaponPafRecord record;
         record.entity = attacker;
         record.objectRef = attacker ? ai.OBJ_ObjRefGet(attacker->object) : nullptr;  // 0x10006150
-        record.position = object->zd_PosGet();
+        record.position = object->posGet();
         effect->apply(kUp, record, true, attacker, -1, nullptr, 0, true);
-        effect->start();
+        effect->effectStart();
     }
 }
 
@@ -170,10 +170,10 @@ GPE_Destructible_Gen::~GPE_Destructible_Gen() {
     if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &onPaf);
 }
 
-void GPE_Destructible_Gen::zd_Reset() {
+void GPE_Destructible_Gen::reset() {
     // 0x101434C0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    GPE_Destructible::zd_Reset();  // 0x10140190: the Entity's (0x1025CE00), the owner's callback cleared
+    GPE_Destructible::reset();  // 0x10140190: the Entity's (0x1025CE00), the owner's callback cleared
     hp_ = totalHP_;
     destructionFeedback_ = false;  // (+0x6B7, +0x6B8 0)
     paffed_ = depleted_ = false;
@@ -188,7 +188,7 @@ void GPE_Destructible_Gen::zd_Reset() {
     zone_ = ai.OBJ_MDFGet(object, 0x13, 0);
     action_ = ai.OBJ_MDFGet(object, 0xF, 0);
     soundKit_ = ai.OBJ_MDFGet(object, 0x16, 0);
-    if (zd_MDF* motion = ai.OBJ_MDFGet(object, 0x44, 0)) ai.MDF_ControlApplySet(motion, 1);
+    if (MDF* motion = ai.OBJ_MDFGet(object, 0x44, 0)) ai.MDF_ControlApplySet(motion, 1);
 
     // (Its GRP owner's reference, +0x690 (OBJ_GRPOwnerGet), and the material flash +0x6DC, which
     // only a material slot +0x68C at or above 0 makes: the constructor's −1 is never changed, so
@@ -199,9 +199,9 @@ void GPE_Destructible_Gen::zd_Reset() {
     destructionSounds_ = {{-1}, -1};      // 0x10039B10: untracked
 }
 
-void GPE_Destructible_Gen::zd_Init() {
+void GPE_Destructible_Gen::init() {
     // 0x10143460
-    GPE_Destructible::zd_Init();  // 0x1025CAA0
+    GPE_Destructible::init();  // 0x1025CAA0
     if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &onPaf);
     pafTarget_ = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
     if (pafTarget_) zd_PafListenerAdd(pafTarget_, this, &onPaf);  // CB_Paf (0x100106E0)
@@ -245,7 +245,7 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const zd_Paf& p) {
     // 0x101626C0) and alerted (0x101F0EA0)
     if (MiniMap_Danger* danger = instanceOf<MiniMap_Danger>(d.object)) {
         ai.MDF_ControlApplySet(danger->modifier, 1);
-        zd_OBJ* fx = resource(d.damageEffect_);
+        OBJ* fx = resource(d.damageEffect_);
         if (const Effect_Explosion* e = fx ? instanceOf<Effect_Explosion>(fx) : nullptr)
             danger->radiusFromCurve(e->playerDamageCurve());
         danger->alertSet(true);
@@ -254,13 +254,13 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const zd_Paf& p) {
     if (!d.firstHit_) {
         // The first hit: m_VFX_Idle copied at the object (+0x6D0), Z its banking, Y its own
         // sight (vt+0x38), the object its father, applied and rendered; trigger_OnFirstPaf
-        if (zd_OBJ* model = resource(d.idleEffect_)) {
-            const core::Vec3 pos = d.object->zd_PosGet();
-            zd_OBJ* copy = ai.OBJ_DuplicatePosSet(model, &pos);
+        if (OBJ* model = resource(d.idleEffect_)) {
+            const core::Vec3 pos = d.object->posGet();
+            OBJ* copy = ai.OBJ_DuplicatePosSet(model, &pos);
             d.idleFx_ = ai.OBJ_ObjRefGet(copy);
-            const core::Vec3 sight = copy->zd_SightGet();
-            const core::Vec3 banking = d.object->zd_BankingGet();
-            copy->zd_BankingSightSet(&banking, &sight);
+            const core::Vec3 sight = copy->sightGet();
+            const core::Vec3 banking = d.object->bankingGet();
+            copy->bankingSightSet(&banking, &sight);
             ai.OBJ_HieSetFather(copy, d.object);
             ai.OBJ_ControlApplySet(copy, 1);
             ai.OBJ_ControlRenderSet(copy, 1);
@@ -275,12 +275,12 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const zd_Paf& p) {
     } else {
         // m_VFX_IdleAtImpact copied at the hit, Y against the paf's direction, Z the object's
         // banking (vt+0x30), the object its father, kept (+0x670); the damage taken
-        if (zd_OBJ* model = resource(d.impactEffect_)) {
-            zd_OBJ* copy = ai.OBJ_DuplicatePosSet(model, &p.pos);
+        if (OBJ* model = resource(d.impactEffect_)) {
+            OBJ* copy = ai.OBJ_DuplicatePosSet(model, &p.pos);
             const core::Vec3 sight{-p.dir.x, -p.dir.y, -p.dir.z};
-            const core::Vec3 banking = d.object->zd_BankingGet();
+            const core::Vec3 banking = d.object->bankingGet();
 
-            copy->zd_SightBankingSet(&sight, &banking);
+            copy->sightBankingSet(&sight, &banking);
             ai.OBJ_HieSetFather(copy, d.object);
             ai.OBJ_ControlApplySet(copy, 1);
             ai.OBJ_ControlRenderSet(copy, 1);
@@ -347,7 +347,7 @@ void GPE_Destructible_Gen::hitSound() {
         play(hitSounds_, afterSound_ == -1 ? 3 : afterSound_);
 }
 
-void GPE_Destructible_Gen::zd_Update1(f32 dt) {
+void GPE_Destructible_Gen::update1(f32 dt) {
     // 0x10141B30 (the dt is TIME_GetDT's, as the update's)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (reactType_ == 0) {
@@ -453,9 +453,9 @@ void GPE_Destructible_Gen::cleanup() {
         soundListStop(idleSounds_);
     }
 
-    if (zd_OBJ* o = resolve(idleFx_); o && !ai.OBJ_IsDying(o)) ai.OBJ_DestroyRequest(o);
-    for (zd_OBJRef* ref : impactFx_)
-        if (zd_OBJ* o = resolve(ref); o && !ai.OBJ_IsDying(o)) ai.OBJ_DestroyRequest(o);
+    if (OBJ* o = resolve(idleFx_); o && !ai.OBJ_IsDying(o)) ai.OBJ_DestroyRequest(o);
+    for (OBJRef* ref : impactFx_)
+        if (OBJ* o = resolve(ref); o && !ai.OBJ_IsDying(o)) ai.OBJ_DestroyRequest(o);
     impactFx_.clear();
     if (!action_ || ai.ACT_CurFinished(action_)) ai.OBJ_DestroyRequest(object);
 }
@@ -479,7 +479,7 @@ void GPE_Destructible_Gen::transmitPaf() {
                              {d.x * k * len, d.y * k * len, d.z * k * len});
 
     if (!hit.object) return;
-    if (GPE_Destructible_Gen* next = instanceOf<GPE_Destructible_Gen>(hit.object)) next->zd_Reset();
+    if (GPE_Destructible_Gen* next = instanceOf<GPE_Destructible_Gen>(hit.object)) next->reset();
     zd_PafSend(g_AIFunctionTable->OBJ_MdfByRankGet(hit.object, 0), lastPaf_.type, d, lastPaf_.damage, 0.0f,
                attacker_.get(), p, -1, 0, 0, zd_PafBodyPart{}, nullptr);
 }
@@ -496,25 +496,25 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
         if (a != -1) ai.ACT_CurSet(action_, a, 0);
     }
 
-    zd_OBJ* dust = paramObject(v, "o_dust");
-    zd_OBJ* at = paramObject(v, "o_SfxPosition");
+    OBJ* dust = paramObject(v, "o_dust");
+    OBJ* at = paramObject(v, "o_SfxPosition");
     if (dust) {
-        const core::Vec3 pos = object->zd_PosGet();
-        const core::Vec3 sight = object->zd_SightGet();
-        const core::Vec3 banking = object->zd_BankingGet();
+        const core::Vec3 pos = object->posGet();
+        const core::Vec3 sight = object->sightGet();
+        const core::Vec3 banking = object->bankingGet();
 
         if (v.boolField("i_duplicate_obj").value_or(false)) {
             // A copy at o_SfxPosition (else the object) takes the dust's place, applied and rendered
-            const core::Vec3 p = at ? at->zd_PosGet() : pos;
+            const core::Vec3 p = at ? at->posGet() : pos;
             dust = ai.OBJ_DuplicatePosSet(dust, &p);
             ai.OBJ_ControlApplySet(dust, 1);
             ai.OBJ_ControlRenderSet(dust, 1);
         }
 
         // o_destroy_object's objects copied, applied and rendered, at the object
-        for (zd_OBJ* o : paramObjects(v, "o_destroy_object")) {
+        for (OBJ* o : paramObjects(v, "o_destroy_object")) {
             if (!o) continue;
-            zd_OBJ* copy = ai.OBJ_Duplicate(o);
+            OBJ* copy = ai.OBJ_Duplicate(o);
             ai.OBJ_ControlApplySet(copy, 1);
             ai.OBJ_ControlRenderSet(copy, 1);
             ai.OBJ_RejoinAndOrient(copy, object);
@@ -533,7 +533,7 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
                     // At the object (OBJ_Rejoin), Y against the paf, Z the object's banking (vt+0x30)
                     ai.OBJ_Rejoin(dust, object);
                     const core::Vec3 s{-d.x, -d.y, -d.z};
-                    dust->zd_SightBankingSet(&s, &banking);
+                    dust->sightBankingSet(&s, &banking);
                 } else {
                     // The object's transform, then Z to the ground 2 m under the first body's
                     // local centre of mass (vt+0x58, not transformed: the object's position when
@@ -541,10 +541,10 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
                     ai.OBJ_RejoinAndOrient(dust, object);
                     core::Vec3 from{};
                     if (ai.OBJ_MDFGet(object, 0x44, 0))
-                        if (physics::zd_Body* b = firstBody(object)) b->zd_LocalCenterOfMassGet(&from);
-                    if (from.x == 0.0f && from.y == 0.0f && from.z == 0.0f) from = object->zd_PosGet();
+                        if (physics::zd_Body* b = firstBody(object)) b->localCenterOfMassGet(&from);
+                    if (from.x == 0.0f && from.y == 0.0f && from.z == 0.0f) from = object->posGet();
                     const Hit hit = castDown(object, from, {kUp.x * -2.0f, kUp.y * -2.0f, kUp.z * -2.0f});
-                    if (hit.object) dust->zd_BankingSightSet(&hit.normal, &kSight);
+                    if (hit.object) dust->bankingSightSet(&hit.normal, &kSight);
                 }
             }
 
@@ -559,8 +559,8 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
     } else {
         // 0x101428B0: its first visual hidden, the second shown
         removeAfterAction_ = false;
-        if (zd_MDF* first = ai.OBJ_MDFGet(object, 3, 0)) {
-            zd_MDF* second = ai.OBJ_MDFGet(object, 3, 1);
+        if (MDF* first = ai.OBJ_MDFGet(object, 3, 0)) {
+            MDF* second = ai.OBJ_MDFGet(object, 3, 1);
             ai.MDF_ControlRenderSet(first, 0);
             if (second) ai.MDF_ControlRenderSet(second, 1);
         }
@@ -569,7 +569,7 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
     return 1;
 }
 
-void GPE_Destructible_Gen::zd_StateGet(zd_DestructibleState* out) const {
+void GPE_Destructible_Gen::stateGet(zd_DestructibleState* out) const {
     out->health = hp_;
     out->totalHealth = totalHP_;
     out->state = state_;
@@ -583,7 +583,7 @@ void GPE_Destructible_Gen::zd_StateGet(zd_DestructibleState* out) const {
     out->hitTimer = hitTimer_;
     out->delay = delay_;
     i32 copies = resolve(idleFx_) ? 1 : 0;
-    for (zd_OBJRef* ref : impactFx_) copies += resolve(ref) ? 1 : 0;
+    for (OBJRef* ref : impactFx_) copies += resolve(ref) ? 1 : 0;
     out->copies = copies;
     out->reactType = reactType_;
 }

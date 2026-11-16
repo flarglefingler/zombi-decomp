@@ -22,14 +22,14 @@ i32 validPlayers(zd_Player* out[4]) {
     return n;
 }
 
-Entity* modelOf(zd_OBJRef* ref) {
+Entity* modelOf(OBJRef* ref) {
     // SCR_ObjRefResolve, OBJ_MDFGet(object, 0x45, 0), ai::EngineInterface vt+0x2C
     if (!ref) return nullptr;
-    zd_OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(ref);
+    OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(ref);
     if (!o) return nullptr;
-    zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0);
+    MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0);
 
-    return m ? dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
+    return m ? dynamic_cast<Entity*>(g_ai_EngineInterface->modelGet(m)) : nullptr;
 }
 }  // namespace
 
@@ -103,7 +103,7 @@ void ActorDetector::playersDetect(bool detect) {
     // manager's 0x10295E80) and the controller's point (its vt+0xC)
     zd_Player* players[4];
     const i32 n = validPlayers(players);
-    const core::Vec3 p0 = object->zd_PosGet();
+    const core::Vec3 p0 = object->posGet();
 
     for (i32 i = 0; i < n; i++) {
         Slot& s = slots_[i];
@@ -114,7 +114,7 @@ void ActorDetector::playersDetect(bool detect) {
 
         Actor* a = players[i]->actor;
         if (!a->alive() || (s.flags & 8)) continue;
-        const core::Vec3 pp = a->object->zd_PosGet();  // 0x1019A150
+        const core::Vec3 pp = a->object->posGet();  // 0x1019A150
         const f32 dy = pp.y - p0.y, dx = pp.x - p0.x;
         s.flags = (s.flags & ~4u) | 8u;
         s.timer = 0.0f;

@@ -44,7 +44,7 @@ constexpr u32 kLight = 1u << 5;         // k3d::LightModifier
 constexpr u32 kLensFlare = 1u << 6;     // k3d::LensFlareModifier
 constexpr u32 kRenderParams = 1u << 7;  // rdp::Modifier
 constexpr u32 kSkeleton = 1u << 8;      // skl::Modifier
-constexpr u32 kRenderUpdate = 1u << 9;  // overrides obj::Modifier::zd_RenderUpdate: visual, particles, trail, sprites
+constexpr u32 kRenderUpdate = 1u << 9;  // overrides obj::Modifier::renderUpdate: visual, particles, trail, sprites
 constexpr u32 kKnown = 1u << 31;  // the other bits are worked out
 }  // namespace ModifierKind
 
@@ -66,7 +66,7 @@ public:
         T* modifier;
     };
 
-    // A modifier with a render update (zd_RenderUpdate), with its trail view when it is one
+    // A modifier with a render update (renderUpdate), with its trail view when it is one
     struct RenderUpdateEntry {
         obj::GameObject* object;
         obj::Modifier* modifier;

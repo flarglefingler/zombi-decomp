@@ -603,18 +603,18 @@ bool PhysicsBody::collides() const {
     return false;
 }
 
-void PhysicsBody::zd_BoxGet(core::Vec3 minMax[2]) const {
+void PhysicsBody::boxGet(core::Vec3 minMax[2]) const {
     // 0x725480 -> 0x8789A0: the proxy's box (+4)
     minMax[0] = library_->proxy.aabb.min;
     minMax[1] = library_->proxy.aabb.max;
 }
 
-void PhysicsBody::zd_QueryFlagsSet(u64 flags) {
+void PhysicsBody::queryFlagsSet(u64 flags) {
     // 0x728DA0 -> 0x7A0180 -> 0x87B640
     for (auto& s : shapes_) s->setQueryFlags(flags);
 }
 
-void PhysicsBody::zd_CollisionSet(bool on) {
+void PhysicsBody::collisionSet(bool on) {
     // 0x728D40
     for (auto& s : shapes_) s->setDetects(on);
 }
@@ -666,7 +666,7 @@ void PhysicsBody::setMotorsStrength(f32 s) {
     if (parentJoint) parentJoint->setStrength(s);
 }
 
-void PhysicsBody::zd_WorldCenterOfMassGet(core::Vec3* out) const {
+void PhysicsBody::worldCenterOfMassGet(core::Vec3* out) const {
     // 0x725FB0 -> 0x48D030: local centre through the body's matrix.
 #pragma clang fp contract(off)
     const core::Vec3 c = localCenterOfMass();

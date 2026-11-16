@@ -24,7 +24,7 @@ void SaveManager::globalDefaults() {
     optionIntSet("resolutionW", 1280);
     optionIntSet("resolutionH", 720);
     if (g_lynutils_DisplayInterface) {
-        const auto modes = g_lynutils_DisplayInterface->zd_DisplayModesGet();
+        const auto modes = g_lynutils_DisplayInterface->displayModesGet();
         if (!modes.empty()) {
             optionIntSet("resolutionW", i32(modes.front().first));
             optionIntSet("resolutionH", i32(modes.front().second));
@@ -35,8 +35,8 @@ void SaveManager::globalDefaults() {
     optionIntSet("volume", 100);
     optionBoolSet("fullscreen", true);
     optionBoolSet("PS4PrepperOnController", true);
-    const bool sameLanguage = !g_TeXTs_DialogSDK_Interface || g_TeXTs_DialogSDK_Interface->zd_AudioLanguageGet() ==
-                                                                  g_TeXTs_DialogSDK_Interface->zd_TextLanguageGet();
+    const bool sameLanguage = !g_TeXTs_DialogSDK_Interface || g_TeXTs_DialogSDK_Interface->audioLanguageGet() ==
+                                                                  g_TeXTs_DialogSDK_Interface->textLanguageGet();
     optionBoolSet("noSubtitles", sameLanguage);
     optionIntSet("languageAudio", -1);
     optionIntSet("languageText", -1);
@@ -80,8 +80,8 @@ void SaveManager::globalApply() {
     progressionMasks_[2] = g.u32Field("progressionMaskSurvival").value_or(0);
     optionsApply();
     if (g_lynutils_DisplayInterface)
-        g_lynutils_DisplayInterface->zd_PresentationSet(u32(running_.width), u32(running_.height), running_.fullscreen,
-                                                        running_.vsync);
+        g_lynutils_DisplayInterface->presentationSet(u32(running_.width), u32(running_.height), running_.fullscreen,
+                                                     running_.vsync);
 }
 
 std::vector<i32> SaveManager::optionsSnapshot() const {
@@ -205,16 +205,16 @@ void SaveManager::optionsApply() {
 
     if (Universe* universe = Universe::instance()) universe->subtitlesOffSet(optionBool("noSubtitles", true));
     if (g_TeXTs_DialogSDK_Interface)
-        g_TeXTs_DialogSDK_Interface->zd_LanguagesSet(optionInt("languageAudio", 0), optionInt("languageText", 0));
+        g_TeXTs_DialogSDK_Interface->languagesSet(optionInt("languageAudio", 0), optionInt("languageText", 0));
     soundOutputApply();
 
     // 0x101A0D00: game-flow update sends volume / 100 to the output voice.
-    if (g_slib_ai) g_slib_ai->zd_OutputVolumeSet(std::clamp(optionInt("volume", 100), 0, 100) * 0.01f);
+    if (g_slib_ai) g_slib_ai->outputVolumeSet(std::clamp(optionInt("volume", 100), 0, 100) * 0.01f);
     if (g_lynutils_DisplayInterface) {
-        const f32 min = g_lynutils_DisplayInterface->zd_GammaMinGet();
-        const f32 max = g_lynutils_DisplayInterface->zd_GammaMaxGet();
-        g_lynutils_DisplayInterface->zd_GammaSet(min +
-                                                 (max - min) * std::clamp(optionInt("brightness", 60), 0, 100) * 0.01f);
+        const f32 min = g_lynutils_DisplayInterface->gammaMinGet();
+        const f32 max = g_lynutils_DisplayInterface->gammaMaxGet();
+        g_lynutils_DisplayInterface->gammaSet(min +
+                                              (max - min) * std::clamp(optionInt("brightness", 60), 0, 100) * 0.01f);
     }
 }
 
@@ -225,7 +225,7 @@ void SaveManager::soundOutputApply() {
     i32 index = -1;
     if (output == 0) index = 1;
     if (output == 2) index = 0;
-    if (output >= 0 && output <= 2 && g_slib_ai) g_slib_ai->zd_OutputMuteSet(output == 2);
+    if (output >= 0 && output <= 2 && g_slib_ai) g_slib_ai->outputMuteSet(output == 2);
     if (index == soundSnapshotIndex_) return;
 
     const auto& ai = *g_AIFunctionTable;
@@ -237,9 +237,9 @@ void SaveManager::soundOutputApply() {
     soundSnapshotIndex_ = index;
     if (index == -1) return;
 
-    zd_OBJ* owner = g_ai_EngineInterface->zd_ObjectGet(0xC2D04172);
+    OBJ* owner = g_ai_EngineInterface->objectGet(0xC2D04172);
     if (owner) {
-        if (zd_MDF* kit = ai.OBJ_MDFGet(owner, 0x16, 0)) soundSnapshotInstance_ = ai.SND_InstanceRqPlay(kit, index);
+        if (MDF* kit = ai.OBJ_MDFGet(owner, 0x16, 0)) soundSnapshotInstance_ = ai.SND_InstanceRqPlay(kit, index);
     }
 }
 

@@ -30,22 +30,22 @@ public:
     // An alive enemy (+0x164's 0x18-byte entries): its object, its position, its state (1 at the
     // registration; 0 calm, 1 aware, 2 attacking, 3 dead in the update)
     struct Enemy {
-        zd_OBJ* object = nullptr;
-        zd_MDF* modifier = nullptr;  // +4: its AI modifier (OBJ_MDFGet class 0x45)
+        OBJ* object = nullptr;
+        MDF* modifier = nullptr;  // +4: its AI modifier (OBJ_MDFGet class 0x45)
         core::Vec3 position;
         i32 state = 1;
-        zd_OBJRef* ref = nullptr;    // +0: the object's handle (null once it's destroyed)
+        OBJRef* ref = nullptr;    // +0: the object's handle (null once it's destroyed)
     };
 
     explicit EnemyManager(const reflx::View& values);
     ~EnemyManager() override;
 
     // vt+0x0C (0x10293B75): the AI manager's +0x54
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x10292110), at the first apply after each reset (a world's reinit: an area's commit,
     // a rebirth): the lists, the counts, the followed zombie and the zones made again
-    void zd_Start() override;
+    void start() override;
 
     // [I] Through the AI manager's +0x54; null without one
     static EnemyManager* instance();
@@ -59,7 +59,7 @@ public:
     // its type (+0x194 + type·4) + 1 unless it's a player's zombie (BunnyActor +0xE7A), and the
     // registrations' count (+0x278) + 1. (0x10292CE0's part, the object's sorted list +0x188, isn't
     // mirrored.)
-    void registerEnemy(zd_OBJ* object, i32 type, bool playerZombie);
+    void registerEnemy(OBJ* object, i32 type, bool playerZombie);
 
     // 0x10291AB0 (Exec_RemoveAllPlayerZombies): every former survivor's zombie, alive, dead or a cadaver,
     // queued for destruction (the entity manager's destroy list, 0x102A7010)
@@ -73,7 +73,7 @@ public:
     // actor's type's count − 1 unless it's a player's zombie, BunnyActor +0xE7A), the dead and the
     // cadavers. (The original matches each entry's handle's object; the object it's handed is still
     // whole there.)
-    void unregisterEnemy(zd_OBJ* object);
+    void unregisterEnemy(OBJ* object);
 
     // 0x10291D10: the alive list's Actors (their AI modifier's model, hash 0xF3DCCF95) whose object
     // is within `radius` of `position` in 2D (dx² + dy² < radius²), in the list's order
@@ -99,7 +99,7 @@ public:
     Entity* nearest(core::Vec3 position, f32* distance, bool any) const;
 
     // vt+0x4C (0x10292D70)
-    void update(f32 dt);
+    void managerUpdate(f32 dt);
 
     // 0x10292A50 (the reset 0x10292110's end, and the loading manager's 0x10284D70 once a streamed
     // load commits): the zones list (+0x13C, count +0x140) made again from LST list 7 (its count &
@@ -158,19 +158,19 @@ private:
     // [I] The followed zombie's object still the one it was (T178)
     bool trackedLive() const;
     struct Zone {
-        zd_OBJRef* ref = nullptr;
-        zd_MDF* zde = nullptr;
+        OBJRef* ref = nullptr;
+        MDF* zde = nullptr;
     };
 
     std::vector<Zone> zones_;     // +0x13C
     u32 maxCadavers_ = 8;         // +0x30 ms_MaxCadaverCount
     u32 maxNonCheapCadavers_ = 2; // +0x34 ms_MaxNonCheapCadaverCount
     f32 stressDistance_ = 30;   // +0x38 ms_StressMusicZombieDistance
-    zd_OBJ* tracked_ = nullptr; // +0x12C: the threatening zombie followed
+    OBJ* tracked_ = nullptr; // +0x12C: the threatening zombie followed
 
     // [I] Its object's reference, which stops resolving once it's destroyed: a new zombie made at a
     // freed one's address isn't taken for it (docs/deviations.md T178)
-    zd_OBJRef* trackedRef_ = nullptr;
+    OBJRef* trackedRef_ = nullptr;
     f32 sinceThreat_ = 0;       // +0x130
     f32 eased_ = 100;           // +0x134
     i32 trackedState_ = 0;      // +0x160

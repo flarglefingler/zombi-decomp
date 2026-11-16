@@ -66,7 +66,7 @@ InteractiveTemplate::~InteractiveTemplate() {
     if (InteractiveObjectsManager* m = manager()) m->unregisterTemplate(this, true);
 }
 
-void InteractiveTemplate::zd_Reset() {
+void InteractiveTemplate::reset() {
     // 0x10161D40
     used_ = false;
     if (registered_)
@@ -82,7 +82,7 @@ void InteractiveTemplate::zd_Reset() {
     // The exclusion objects' handles: those that are there (an object reference resolved, [I]
     // through ai::EngineInterface's stand-in: docs/deviations.md T9), null for the others
     exclusions_.clear();
-    for (u32 key : exclusionKeys_) exclusions_.push_back(key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr);
+    for (u32 key : exclusionKeys_) exclusions_.push_back(key ? g_ai_EngineInterface->objectGet(key) : nullptr);
 
     // BeforeDestroy_InteractiveTemplate_CB on the AI modifier with id 0xDFFFF (0x1000B280, which finds the
     // class's callback by name: each class's calls vt+0xF4 of the templates it holds, a door's of its
@@ -91,13 +91,13 @@ void InteractiveTemplate::zd_Reset() {
     if (modifier) {
         std::vector<InteractiveTemplate*>& held = holders()[modifier];
         if (std::find(held.begin(), held.end(), this) == held.end()) held.push_back(this);
-        g_ai_EngineInterface->zd_CallbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
-        g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
+        g_ai_EngineInterface->callbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
+        g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
     }
 }
 
-std::unordered_map<zd_MDF*, std::vector<InteractiveTemplate*>>& InteractiveTemplate::holders() {
-    static std::unordered_map<zd_MDF*, std::vector<InteractiveTemplate*>> map;
+std::unordered_map<MDF*, std::vector<InteractiveTemplate*>>& InteractiveTemplate::holders() {
+    static std::unordered_map<MDF*, std::vector<InteractiveTemplate*>> map;
     return map;
 }
 
@@ -115,7 +115,7 @@ void InteractiveTemplate::beforeDestroy() {
     if (InteractiveObjectsManager* m = manager()) m->unregisterTemplate(this, true);
 }
 
-void InteractiveTemplate::zd_Update(f32 dt) {
+void InteractiveTemplate::update(f32 dt) {
     // AIBasic's vt+0x1C (0x10251910) -> vt+0x48 (0x10161300); vt+0x4C and +0x50 do nothing.
     // Registered once, on the first update ([I] the original dereferences the manager without a
     // check)
@@ -135,9 +135,7 @@ void InteractiveTemplate::select(bool sel, zd_Player* player) {
 
 i32 InteractiveTemplate::ignoredCount() const { return i32(exclusions_.size()) + (object ? 1 : 0); }
 
-zd_OBJ* InteractiveTemplate::ignored(i32 i) const {
-    return i < i32(exclusions_.size()) ? exclusions_[size_t(i)] : object;
-}
+OBJ* InteractiveTemplate::ignored(i32 i) const { return i < i32(exclusions_.size()) ? exclusions_[size_t(i)] : object; }
 
 void InteractiveTemplate::refresh(zd_Player* player) {
     // 0x10161D10

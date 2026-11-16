@@ -18,7 +18,7 @@ class Entity;
 // 0x10259AE0 / 0x10259C10: the entity an object reference names (its first AI instance, OBJ_MDFGet
 // class 0x45 index 0 through ai::EngineInterface vt+0x2C), null once the object is gone or without
 // one that is a rabbids::Entity
-Entity* zd_EntityOfRef(zd_OBJRef* ref);
+Entity* zd_EntityOfRef(OBJRef* ref);
 
 // A speed part (+0x00, and the target's at +0x24; 0x10259A60 copies one): −1 none, 0 zero, 1 a
 // value (+4), 2 a factor of the puppet's maximum speed (+8), 3 an entity's speed (+0xC).
@@ -51,9 +51,9 @@ struct zd_CommandOrientation {
     core::Vec3 point;
     core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
     bool exact = false;
-    zd_OBJRef* entityRef = nullptr;  // +0x2C
-    zd_OBJRef* objectRef = nullptr;  // +0x30
-    void object(zd_OBJ* target);     // 0x1025A530
+    OBJRef* entityRef = nullptr;  // +0x2C
+    OBJRef* objectRef = nullptr;  // +0x30
+    void object(OBJ* target);     // 0x1025A530
     void direction(core::Vec3 d) {  // 0x1025A4C0
         type = 1;
         dir = d;
@@ -81,9 +81,9 @@ struct zd_EntityCommand {
     zd_CommandSpeed targetSpeed;    // +0x24: the speed to arrive at
     core::Vec3 move;                // +0x34: the relative move (type 2)
     f32 entityRadius = 0;           // +0x40: an entity's arrival radius (type 3)
-    zd_OBJRef* entityRef = nullptr; // +0x44: the entity's object reference (type 3)
+    OBJRef* entityRef = nullptr; // +0x44: the entity's object reference (type 3)
     f32 objectRadius = 0;          // +0x48: an object's arrival radius (type 4)
-    zd_OBJRef* objectRef = nullptr; // +0x4C
+    OBJRef* objectRef = nullptr; // +0x4C
     i32 f50 = -1, f54 = -1;         // +0x50 / +0x54 (the walk and run set +0x50 = 2)
     zd_CommandOrientation sight;    // +0x58
     zd_CommandOrientation look;     // +0x8C
@@ -115,7 +115,7 @@ struct zd_EntityCommand {
 
     // 0x1025A380: go to an entity within `radius` (its object's reference; none without one)
     void goToEntity(const Entity* e, f32 radius);
-    void goToObject(zd_OBJ* object, f32 radius);  // 0x1025A3D0
+    void goToObject(OBJ* object, f32 radius);  // 0x1025A3D0
 
     // 0x10259AE0 on +0x40: the entity of a type 3 target, null when gone
     Entity* targetEntity() const { return zd_EntityOfRef(entityRef); }

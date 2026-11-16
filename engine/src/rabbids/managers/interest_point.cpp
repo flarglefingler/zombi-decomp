@@ -16,12 +16,12 @@ InterestPoint::InterestPoint(const reflx::View& values) : Entity(values.base("ra
     animation_ = t.i("Animation");
 }
 
-void InterestPoint::zd_Init() {
+void InterestPoint::init() {
     // 0x102965E0
     typeSet(0x22);
     tickets_ = nbTickets_;
     if (InterestManager* manager = InterestManager::instance())
-        manager->pointAdd(object, object->zd_PosGet(), nbTickets_, attractiveRadius_);
+        manager->pointAdd(object, object->posGet(), nbTickets_, attractiveRadius_);
 }
 
 void InterestPoint::teardown() {

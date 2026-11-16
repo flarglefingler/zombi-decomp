@@ -28,7 +28,7 @@ namespace {
 constexpr u32 kSpine1 = 0x8F39FA4E;
 
 // 0x101D5BD0: a tag's frame (`minimap` the scanner's cached application, +0x2A0)
-i32 tagFrame(const MiniMap* minimap, zd_OBJ* object, const ScannerPickable* p) {
+i32 tagFrame(const MiniMap* minimap, OBJ* object, const ScannerPickable* p) {
     if (!object) return 2;
     i32 frame = 1;
     if (!p) return frame;
@@ -92,9 +92,9 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     // The three references it resolves first, in this order: the one being scanned (+0x328), the focus
     // (+0x370) and the decreasing one (+0x330, only released). The one being scanned is the one the test
     // favours (its range and circle with their hysteresis, no sight ray, the focus kept), not the focus
-    zd_OBJ* scanningObj = scanning_.object();
-    zd_OBJ* focusObj = focus_.object();
-    zd_OBJ* obj = c.object();
+    OBJ* scanningObj = scanning_.object();
+    OBJ* focusObj = focus_.object();
+    OBJ* obj = c.object();
 
     if (!obj) return false;
 
@@ -121,12 +121,12 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     // m_minDistance with m_overrideMinDistance, and a loot callback's
     // animated parts out of the sight ray (0x10093150, 0x10177860)
     core::Vec3 pos;
-    std::vector<zd_OBJ*> lootParts;
+    std::vector<OBJ*> lootParts;
     Puppet* zombiePuppet = instanceOf<Puppet>(obj);
     const bool zombie = zombiePuppet && p && type == ScannerPickable::kZombie;  // (+0xE)
 
     if (!zombie) {
-        pos = p ? p->point(false, player) : obj->zd_PosGet();
+        pos = p ? p->point(false, player) : obj->posGet();
         if (const auto* animal = instanceOf<GPE_Raven>(obj)) pos = animal->scanPoint();
         if (p && p->overrideMinDistance()) range2 = p->minDistance() * p->minDistance();
         if (const AI_InteractiveObjectCallback* l = instanceOf<AI_InteractiveObjectCallback>(obj))
@@ -174,44 +174,44 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         // every hit's game material one to look through (the game materials' manager's m_LookThrough,
         // 0x102A9000)
         physics::Interface& phys = *g_physics_Interface;
-        physics::zd_QueryParams* q = phys.zd_QueryParamsNew();  // 0x1003C1C0
-        physics::zd_Ray* r = phys.zd_RayNew();
+        physics::zd_QueryParams* q = phys.queryParamsNew();  // 0x1003C1C0
+        physics::zd_Ray* r = phys.rayNew();
         const core::Vec3 delta{pos.x - camera.x, pos.y - camera.y, pos.z - camera.z};
 
-        r->zd_Set(&camera, &delta);
-        q->zd_IgnoreObject(obj);
+        r->set(&camera, &delta);
+        q->ignoreObject(obj);
 
         // (Its group's members, OBJ_MDFGet class 4 with GRP_ObjGetCount / GRP_ObjGetByRank (526 / 525),
         // those not dying: [I] the group natives aren't implemented, docs/deviations.md T90)
         // (the loot callback's parts, then m_excludedObjects)
-        for (zd_OBJ* e : lootParts)
-            if (e) q->zd_IgnoreObject(e);
+        for (OBJ* e : lootParts)
+            if (e) q->ignoreObject(e);
         if (p)
             for (u32 key : p->excludedObjects())
-                if (zd_OBJ* e = key ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr) q->zd_IgnoreObject(e);
+                if (OBJ* e = key ? g_ai_EngineInterface->levelObjectGet(key) : nullptr) q->ignoreObject(e);
         if (player_ && player_->actor)
             if (Puppet* pp = player_->actor->puppet())
                 for (int kind : {1, 2})
-                    if (Puppet* k = pp->puppetOfKind(kind); k && k->object) q->zd_IgnoreObject(k->object);
-        physics::zd_World* w = phys.zd_WorldGet(0);
-        r->zd_Commit();
+                    if (Puppet* k = pp->puppetOfKind(kind); k && k->object) q->ignoreObject(k->object);
+        physics::zd_World* w = phys.worldGet(0);
+        r->commit();
 
-        q->zd_Commit();
-        physics::zd_Result* res = phys.zd_CastRayWorld(0, w, r, 10, q);  // vt+0x84
-        phys.zd_QueriesRun(0);                                          // vt+0xFC(0)
+        q->commit();
+        physics::Result* res = phys.castRayWorld(0, w, r, 10, q);  // vt+0x84
+        phys.queriesRun(0);                                          // vt+0xFC(0)
         rays_++;
         bool visible = true;
         const GMatManager* gm = GMatManager::instance();
-        for (i32 i = 0; res && i < res->zd_CountGet(); i++) {
-            const physics::zd_CastHit* h = res->zd_HitGet(i);
-            if (h && gm && gm->lookThrough(h->zd_GameMaterialGet())) continue;
+        for (i32 i = 0; res && i < res->countGet(); i++) {
+            const physics::zd_CastHit* h = res->hitGet(i);
+            if (h && gm && gm->lookThrough(h->gameMaterialGet())) continue;
             visible = false;
             break;
         }
 
-        if (res) phys.zd_ResultRelease(res);
-        phys.zd_QueryParamsRelease(q);
-        phys.zd_RayRelease(r);
+        if (res) phys.resultRelease(res);
+        phys.queryParamsRelease(q);
+        phys.rayRelease(r);
         if (!visible) return false;
     }
 
@@ -229,7 +229,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         const std::string name = "scanTag_" + std::to_string(tags_.size());
         if (g_FIRe_FIRe_Interface) {
             const char* arg = name.c_str();
-            g_FIRe_FIRe_Interface->zd_EventCall(4, "AddScanTagEvent", 1, &arg);
+            g_FIRe_FIRe_Interface->eventCall(4, "AddScanTagEvent", 1, &arg);
         }
 
         auto tag = std::make_unique<zd_HudElement>(name, 4);

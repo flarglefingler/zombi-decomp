@@ -15,7 +15,7 @@ namespace rabbids {
 // draws before the DLL's (the post chain's table, 0x520DF0: 0x24C2 words at the start) count
 // (gear/crt_rand.h, abi/msvcr110.h, docs/deviations.md T335)
 struct zd_CrtRand {
-    i32 next() { return g_msvcr110_Interface->zd_Rand(); }
+    i32 next() { return g_msvcr110_Interface->rand(); }
 };
 
 extern zd_CrtRand g_zd_CrtRand;

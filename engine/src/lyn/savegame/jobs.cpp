@@ -21,7 +21,7 @@ u32 versionOf(const std::string& name) {
 bool Files::start(std::function<Result()> operation) {
     // 0xB97DD0 / 0xB98740. Windows' job scheduler is replaced by a native worker;
     // completion stays pending until 0xB97E70's per-frame poll consumes its result.
-    if (zd_Busy()) {
+    if (busy()) {
         result_ = 1;
         return false;
     }
@@ -65,7 +65,7 @@ bool Files::zd_SaveStart(const char* name, const std::vector<u8>& payload) {
     // 0xBC2EC0 copies the caller's payload before the job starts.
     return start([this, name = std::string(name), payload] {
         Result result;
-        if (!zd_Write(name.c_str(), payload.data(), u32(payload.size()), versionOf(name))) {
+        if (!write(name.c_str(), payload.data(), u32(payload.size()), versionOf(name))) {
             // 0xBC3D80: a failed write clears the work flag and returns I/O error 11.
             result.code = 11;
             result.workOpen = 0;
@@ -88,7 +88,7 @@ bool Files::zd_LoadStart(const char* name) {
             result.code = 3;
         else if (!std::ifstream(file, std::ios::binary))
             result.code = 11;
-        else if (!zd_Read(name.c_str(), result.buffer, versionOf(name)))
+        else if (!read(name.c_str(), result.buffer, versionOf(name)))
             result.code = 2;
 
         return result;
@@ -97,7 +97,7 @@ bool Files::zd_LoadStart(const char* name) {
 
 bool Files::zd_Enumerate() {
     // 0xB98550 clears the old list before starting 0xBC3650 / 0xBD3140.
-    if (zd_Busy()) {
+    if (busy()) {
         result_ = 1;
         return false;
     }
@@ -124,7 +124,7 @@ bool Files::zd_Enumerate() {
 bool Files::zd_Delete(const std::vector<std::string>& names) {
     // 0xBC3500 attempts each name and reports success even if an individual remove fails.
     if (names.empty()) {
-        if (zd_Busy()) {
+        if (busy()) {
             result_ = 1;
             return false;
         }
@@ -134,12 +134,12 @@ bool Files::zd_Delete(const std::vector<std::string>& names) {
     }
 
     return start([this, names] {
-        for (const std::string& name : names) zd_Erase(name.c_str());
+        for (const std::string& name : names) erase(name.c_str());
         return Result{};
     });
 }
 
-void Files::zd_Update() {
+void Files::update() {
     // 0xB97E70: publish a completed job and clear the busy pointer.
     if (!task_.valid() || task_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
     Result result = task_.get();

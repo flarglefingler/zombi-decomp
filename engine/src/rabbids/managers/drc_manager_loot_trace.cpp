@@ -16,14 +16,14 @@ namespace rabbids {
 namespace {
 
 // A slot holder (the player's puncher or grabber, +0xE54 / +0xE50) as "-" or "<key>/<serial> alive 0|1"
-void holderText(zd_OBJ* holder, char* out, size_t size) {
+void holderText(OBJ* holder, char* out, size_t size) {
     if (!holder) {
         std::snprintf(out, size, "-");
         return;
     }
 
     const Actor* actor = instanceOf<Actor>(holder);
-    std::snprintf(out, size, "%08X/%u alive %d", holder->zd_SaveKeyGet(), holder->zd_DebugSerialGet(),
+    std::snprintf(out, size, "%08X/%u alive %d", holder->saveKeyGet(), holder->debugSerialGet(),
                   actor && actor->alive() ? 1 : 0);
 }
 

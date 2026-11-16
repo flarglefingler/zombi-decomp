@@ -46,7 +46,7 @@ AppInventory::AppInventory(const reflx::View& values) : DRCApplication(values) {
     }
 }
 
-void AppInventory::zd_Init() {
+void AppInventory::init() {
     // 0x101FF8C0 (the screen's fields aside): +0x90C 0, +0x8EC −1, nbSlot 30, nbHolster 0, the 30
     // slots and 32 holsters emptied, the hotkeys −1, +0x8F0 / +0x8F4 −1, +0x8F8 1, +0x138 −1, not
     // naked; the touch's: the zones none without being freed (+0x82C, +0x924, +0x9D4, +0x9D8, and
@@ -96,7 +96,7 @@ void AppInventory::zd_Init() {
     scrollRatio_ = lootScrollRatio_ = 0;    // (+0x978, +0x97C)
 }
 
-void AppInventory::zd_Update(f32 dt) {
+void AppInventory::update(f32 dt) {
     // 0x101FFB30
     if (!ready_) {
         ready_ = ready();

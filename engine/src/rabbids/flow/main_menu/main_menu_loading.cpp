@@ -32,7 +32,7 @@ void MainMenu::savingScreenShow(bool paused, const std::string& text) {
     // 0x101A48B0: with the saving movie running (FIRe vt+0x34(9)) its screen and the loading screen
     // hidden; without it, the text on the loading screen
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
-    if (fire && fire->zd_MovieRunGet(9)) {
+    if (fire && fire->movieRunGet(9)) {
         zd_MenuEvent(9, "displaySavingScreenEvent", {"1", text.c_str(), paused ? "1" : "0"});
         zd_MenuEvent(8, "displayLoadingScreenEvent", {"0"});
     } else {

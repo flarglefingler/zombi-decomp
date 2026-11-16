@@ -21,8 +21,8 @@ public:
     explicit AI_Mover(const reflx::View& values);
     static void methodsRegister();
 
-    void zd_Init() override;
-    void zd_Update(f32 dt) override;
+    void init() override;
+    void update(f32 dt) override;
 
     // Exec_Move (0x101482A0): +0x247 = move; a start prepares every object again (0x10148B90)
     void moveSet(bool move);
@@ -65,15 +65,15 @@ private:
         core::Vec3 start{}, end{};
     };
 
-    zd_OBJ* resolve(const MovingObject& item) const;
+    OBJ* resolve(const MovingObject& item) const;
     void prepare();                                          // 0x10148B90
-    void prepareReach(MovingObject& item, zd_OBJ* target);   // 0x10148470
-    void prepareTranslation(MovingObject& item, zd_OBJ& target);  // 0x101487F0
+    void prepareReach(MovingObject& item, OBJ* target);   // 0x10148470
+    void prepareTranslation(MovingObject& item, OBJ& target);  // 0x101487F0
     void prepareRotation(MovingObject& item);                // 0x10148560
-    void updateTranslation(MovingObject& item, zd_OBJ& target, f32 dt);  // 0x10149370
-    void updateRotation(MovingObject& item, zd_OBJ& target, f32 dt);     // 0x101491B0
-    void updateReach(MovingObject& item, zd_OBJ& target, f32 dt);        // 0x10148FE0
-    void playPointSound(bool atPointA, zd_OBJ* target);      // 0x10148C80
+    void updateTranslation(MovingObject& item, OBJ& target, f32 dt);  // 0x10149370
+    void updateRotation(MovingObject& item, OBJ& target, f32 dt);     // 0x101491B0
+    void updateReach(MovingObject& item, OBJ& target, f32 dt);        // 0x10148FE0
+    void playPointSound(bool atPointA, OBJ* target);      // 0x10148C80
 
     // The last object's counter that Test_IsOver / Test_IsMoving read (0x10148E00, 0x10148D70)
     i32 lastLegs() const;

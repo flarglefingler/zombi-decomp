@@ -8,7 +8,7 @@
 namespace rabbids {
 namespace {
 
-zd_OBJ* resolve(zd_OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
+OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
 
 }  // namespace
 
@@ -59,7 +59,7 @@ void MountedWeapon::barrelColorSet(f32 value) {
 void MountedWeapon::burningUpdate(f32 value) {
     // 0x1015AA10: a separate visual follows the muzzle, with three material instances.
     const auto& ai = *g_AIFunctionTable;
-    zd_OBJ* burning = resolve(burning_);
+    OBJ* burning = resolve(burning_);
     if (value <= 0) {
         if (burning) {
             ai.OBJ_DestroyRequest(burning);
@@ -80,16 +80,16 @@ void MountedWeapon::burningUpdate(f32 value) {
     ai.SKL_GlobalTranslationGet(skeleton_, 0xF1F657E4, &position);
     ai.SKL_GlobalSightGet(skeleton_, 0xF1F657E4, &sight);
     ai.SKL_GlobalBankingGet(skeleton_, 0xF1F657E4, &bank);
-    zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(burningBarrelKey_);
+    OBJ* model = g_ai_EngineInterface->objectGet(burningBarrelKey_);
     if (!model) return;
     burning = ai.OBJ_DuplicatePosSet(model, &position);
     burning_ = ai.OBJ_ObjRefGet(burning);
-    burning->zd_ControlApplySet(true);
-    burning->zd_ControlRenderSet(true);
-    burning->zd_PosSet(&position);
-    burning->zd_SightBankingSet(&sight, &bank);
+    burning->controlApplySet(true);
+    burning->controlRenderSet(true);
+    burning->posSet(&position);
+    burning->sightBankingSet(&sight, &bank);
     if (animation_) ai.TBL_LinkCreate(animation_, 0xF1F657E4, burning);
-    if (zd_MDF* visual = ai.OBJ_MDFGet(burning, 3, 0))
+    if (MDF* visual = ai.OBJ_MDFGet(burning, 3, 0))
         for (i64 i = 0; i < 3; ++i) burningMaterials_[size_t(i)] = ai.MATANIM_CreateInstanceAnim(visual, i);
     // The DLL returns after creation; the first color write is on the following update.
 }
@@ -102,13 +102,13 @@ void MountedWeapon::smokeUpdate() {
     ai.SKL_GlobalSightGet(skeleton_, 0xF1F657E4, &sight);
     ai.SKL_GlobalBankingGet(skeleton_, 0xF1F657E4, &bank);
     smokeEnding_ = false;
-    zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(smokeKey_);
+    OBJ* model = g_ai_EngineInterface->objectGet(smokeKey_);
     if (!resolve(smoke_)) {
         if (!model) return;
-        zd_OBJ* smoke = ai.OBJ_DuplicatePosSet(model, &position);
+        OBJ* smoke = ai.OBJ_DuplicatePosSet(model, &position);
         smoke_ = ai.OBJ_ObjRefGet(smoke);
-        smoke->zd_ControlApplySet(true);
-        smoke->zd_ControlRenderSet(true);
+        smoke->controlApplySet(true);
+        smoke->controlRenderSet(true);
         if (animation_) ai.TBL_LinkCreate(animation_, 0xF1F657E4, smoke);
 
         return;
@@ -118,17 +118,17 @@ void MountedWeapon::smokeUpdate() {
 
     // The PC function addresses +0x72C (the template), not +0x79C (the smoke copy).
     if (model) {
-        model->zd_PosSet(&position);
-        model->zd_SightBankingSet(&sight, &bank);
+        model->posSet(&position);
+        model->sightBankingSet(&sight, &bank);
     }
 }
 
 void MountedWeapon::smokeEmissionSet(bool on) {
     // 0x1015AE40: the rank-0 PAR modifier, each of its sub-system indices.
-    zd_OBJ* smoke = resolve(smoke_);
+    OBJ* smoke = resolve(smoke_);
     if (!smoke) return;
     const auto& ai = *g_AIFunctionTable;
-    zd_MDF* par = ai.OBJ_MDFGet(smoke, 0xA, 0);
+    MDF* par = ai.OBJ_MDFGet(smoke, 0xA, 0);
     const i64 count = ai.MDF_Geti(par, 0x32, 0);
 
     for (i64 i = 0; i < count; ++i) ai.MDF_Seti(par, 0x3A, i, on);
@@ -137,7 +137,7 @@ void MountedWeapon::smokeEmissionSet(bool on) {
 
 void MountedWeapon::smokeEndUpdate() {
     // 0x1015AD90: the PC overwrites the count for each PAR and tests the last one only.
-    zd_OBJ* smoke = resolve(smoke_);
+    OBJ* smoke = resolve(smoke_);
     if (!smoke) return;
     const auto& ai = *g_AIFunctionTable;
     const i64 count = ai.OBJ_MdfCountGetByType(smoke, 0xA);

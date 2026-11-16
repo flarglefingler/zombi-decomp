@@ -77,11 +77,11 @@ APPGameManual::~APPGameManual() = default;
 
 void APPGameManual::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
 
-void APPGameManual::zd_Reset() {
+void APPGameManual::reset() {
     // 0x10235E00
     summaryZone_ = 0x80;
     for (Entry& e : entries_) e.zone = 0x80;
-    DRCApplication::zd_Reset();  // 0x101CF890
+    DRCApplication::reset();  // 0x101CF890
     ready_ = false;
 }
 

@@ -50,7 +50,7 @@ void ViewportManager::layout() {
     // The sound of the count of views with a camera: the last one stopped (slib::ai vt+0x68), the
     // kit's item count − 1 played (SND_InstanceRqPlay). Mng_Viewport.skm's ID is 0, so its kit
     // (asked for by ID 1) is none and nothing plays
-    if (sound_) g_slib_ai->zd_InstanceStop(i32(sound_));
+    if (sound_) g_slib_ai->instanceStop(i32(sound_));
     i64 n = 0;
     for (const zd_View& v : views_) n += v.camera != nullptr;
     sound_ = ai.SND_InstanceRqPlay(soundKit_, n - 1);
@@ -210,7 +210,7 @@ void ViewportManager::tvRect(zd_View* view, f32 scale) {
     // centred across at the scale, from the top
     if (!view) return;
     f32 x = 0.0f;
-    if (!g_io_Interface || 0 <= g_io_Interface->zd_DrcPadIndex())
+    if (!g_io_Interface || 0 <= g_io_Interface->drcPadIndex())
         scale = 1.0f;
     else
         x = (1.0f - scale) * 0.5f;
@@ -221,7 +221,7 @@ void ViewportManager::mainRect(zd_View* view, f32 scale) {
     // 0x102DF7A0: its origin (+0x44, +0x48) 0.5 − scale / 2; full while the GamePad's pad index is
     // set, else centred at the scale
     if (!view) return;
-    const i32 pad = g_io_Interface ? g_io_Interface->zd_DrcPadIndex() : 0;
+    const i32 pad = g_io_Interface ? g_io_Interface->drcPadIndex() : 0;
     f32 o = 0.5f - scale * 0.5f;
     mainOrigin_[0] = mainOrigin_[1] = o;
     if (-1 < pad) {

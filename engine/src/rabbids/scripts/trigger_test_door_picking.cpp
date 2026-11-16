@@ -38,7 +38,7 @@ i32 enterDoorPicking(ai::Model*, const reflx::zd_MethodParams* p) {
     const auto stock = methodStock(p);
 
     if (stock.empty()) return entered ? 1 : 0;
-    zd_OBJ* door = stockObject(stock, kStockDoor);
+    OBJ* door = stockObject(stock, kStockDoor);
     const AppDoorPicking* app = doorPicking();
     if (door && app && app->lockTarget() != door) entered = false;
 
@@ -53,7 +53,7 @@ i32 lockPickUnlockLevel(ai::Model*, const reflx::zd_MethodParams* p) {
     // level of -1 without a door, or a door the world lacks, can pass
     i32 level = 0;
     bool doorNamed = false;
-    zd_OBJ* door = nullptr;
+    OBJ* door = nullptr;
 
     if (const auto stock = methodStock(p); !stock.empty()) {
         level = i32(stockWord(stock, kStockLevel));

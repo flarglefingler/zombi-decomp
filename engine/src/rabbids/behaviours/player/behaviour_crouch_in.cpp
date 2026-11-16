@@ -71,7 +71,7 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
     core::Vec3 v{look.x - eye.x, look.y - eye.y, look.z - eye.z};
     core::Mat4 am;
 
-    a.object->zd_MatrixGetM44(&am);
+    a.object->matrixGetM44(&am);
     core::Vec3 cur = p ? p->look() : core::Vec3{am.m[4], am.m[5], am.m[6]};
     if (1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z)) {
         const f32 n = 1.0f / std::sqrt((v.y * v.y + v.x * v.x) + v.z * v.z);
@@ -112,7 +112,7 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
         if (!a.facing(f, 0.0174533f)) {
             // More than 1° off: the actor object's sight and banking set (vt+0x30); the puppet's
             // +0xD4 too ([I] its reader isn't traced)
-            a.object->zd_SightBankingSet(&f, &u);
+            a.object->sightBankingSet(&f, &u);
         }
 
         // (the command's look set to v after the submit: never used)

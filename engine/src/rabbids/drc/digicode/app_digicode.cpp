@@ -25,8 +25,8 @@ APPDigicode::APPDigicode(const reflx::View& values) : DRCApplication(values) {
 
 APPDigicode::~APPDigicode() = default;
 
-void APPDigicode::zd_Reset() {
-    DRCApplication::zd_Reset();
+void APPDigicode::reset() {
+    DRCApplication::reset();
     notice_ = false;
     valid_.zone = cancel_.zone = 0x80;
     for (Button& b : digits_) b.zone = 0x80;
@@ -120,7 +120,7 @@ void APPDigicode::iconsUpdate() {
 
     const std::string a = label(0xEA), b = label(0xE9), c = label(0xDF);
     const char* args[] = {"1", "5", a.c_str(), "1", b.c_str(), "4", c.c_str(), "30"};
-    if (auto* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(1, "displayDigicodeEvent", 8, args);
+    if (auto* fire = g_FIRe_FIRe_Interface) fire->eventCall(1, "displayDigicodeEvent", 8, args);
 }
 
 void APPDigicode::sound(i32 item) {

@@ -51,13 +51,13 @@ bool MapOverwriter::priorityTake() {
     return applies_;
 }
 
-void MapOverwriter::zd_Reset() {
+void MapOverwriter::reset() {
     // 0x10244090
     applies_ = true;
     priorityTake();
 }
 
-void MapOverwriter::zd_Init() {
+void MapOverwriter::init() {
     // 0x10243D30
     if (!applies_ || !priorityTake()) return;
     zd_GameFlow* flow = zd_GameFlow::instance();
@@ -111,7 +111,7 @@ void MapOverwriter::zd_Init() {
     zd_FlowLogAdd(e);
 }
 
-void MapOverwriter::zd_Start() {
+void MapOverwriter::start() {
     // 0x10243BC0
     if (!applies_ || !priorityTake()) return;
     zd_GameFlow* flow = zd_GameFlow::instance();
@@ -137,13 +137,13 @@ MapOverwriter_PlayerStart::MapOverwriter_PlayerStart(const reflx::View& values) 
     playerStart_ = values.keyField("m_PlayerStart").value_or(0);
 }
 
-void MapOverwriter_PlayerStart::zd_Init() {
+void MapOverwriter_PlayerStart::init() {
     // 0x10243FB0
     const zd_GameFlow* flow = zd_GameFlow::instance();
     if (!flow || !(flow->flags() & zd_GameFlow::kFlagSessionSetUp)) return;
     LevelManager* lm = LevelManager::instance();
     if (!lm) return;
-    lm->spawnSet(0, playerStart_ ? g_ai_EngineInterface->zd_LevelObjectGet(playerStart_) : nullptr);
+    lm->spawnSet(0, playerStart_ ? g_ai_EngineInterface->levelObjectGet(playerStart_) : nullptr);
     zd_FlowEvent e{zd_FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "MapOverwriter_PlayerStart: the player spawn %08X", playerStart_);
     zd_FlowLogAdd(e);

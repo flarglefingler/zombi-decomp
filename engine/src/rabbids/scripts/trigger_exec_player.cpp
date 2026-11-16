@@ -99,8 +99,8 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
     // 0x1001B700 -> 0x1001FF30, ForcePlayerMoves (0x48BA4E85).
     // Event tracks call this every frame; they merge into +0x1010 rather
     // than moving or teleporting the actor directly.
-    zd_OBJ* mover = nullptr;
-    zd_OBJ* targeter = nullptr;
+    OBJ* mover = nullptr;
+    OBJ* targeter = nullptr;
     bool onlyInFront = false;
 
     if (const auto stock = methodStock(params); !stock.empty()) {
@@ -126,8 +126,8 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
 
     if (targeter) {
         command.sight.object(targeter);
-        const core::Vec3 direction = targeter->zd_PosGet() - actor->eye();
-        const core::Vec3 sight = actor->object->zd_SightGet();
+        const core::Vec3 direction = targeter->posGet() - actor->eye();
+        const core::Vec3 sight = actor->object->sightGet();
         const bool nonzero =
             std::fabs(direction.x) > 1e-7f || std::fabs(direction.y) > 1e-7f || std::fabs(direction.z) > 1e-7f;
 
@@ -237,7 +237,7 @@ i32 teleportObjectToPlayerBone(ai::Model*, const reflx::zd_MethodParams* p) {
     // written and never read): scaled by -pi/180 it's the three angles, and the scaled values
     // are then the offset along the bone's axes (docs/known-bugs.md #217). Both vectors are
     // zero in the two shipped cues.
-    zd_OBJ* object = nullptr;
+    OBJ* object = nullptr;
     u32 bone = 0;
     core::Vec3 offset;
 
@@ -306,7 +306,7 @@ i32 teleportObjectToPlayerBone(ai::Model*, const reflx::zd_MethodParams* p) {
     for (int i = 0; i < 3; i++)
         out.m[12 + i] += boneMatrix.m[4 + i] * angle[1] + boneMatrix.m[i] * angle[0] + boneMatrix.m[8 + i] * angle[2];
 
-    object->zd_MatrixSetM44(&out);  // the object's vt+0x40
+    object->matrixSetM44(&out);  // the object's vt+0x40
     return 1;
 }
 

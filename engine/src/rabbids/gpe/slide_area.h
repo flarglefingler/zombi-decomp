@@ -21,7 +21,7 @@ public:
 
     // vt+0x10 (0x1017BF10): the base's reset, then the type (3), enabled, the frame from the object
     // (X and Y turned by π about Z, T raised by 0.6·Z), the angles kept, the zone 0xF
-    void zd_Reset() override;
+    void reset() override;
 
     void promptShow(bool show) override;                                  // +0x58 (0x1017B6E0)
     f32 pointHeight() const override { return 0.6f; }                     // +0x60 (0x1017B830)
@@ -58,7 +58,7 @@ private:
     StringStruct text_;             // +0xE8 m_Text
     zd_Player* player_ = nullptr;   // +0xFC
     core::Vec3 frameX_, frameY_, frameZ_, frameT_;  // +0x100, +0x110, +0x120, +0x130
-    zd_MDF* zoneF_ = nullptr;       // +0x140: the zone with ID 0xF
+    MDF* zoneF_ = nullptr;       // +0x140: the zone with ID 0xF
     f32 allowedAngleInit_ = 0;      // +0x144: m_AllowedAngle as the file has it
     f32 angleInit_ = 0;             // +0x148: m_Angle as the file has it
 };

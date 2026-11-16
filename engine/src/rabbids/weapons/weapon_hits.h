@@ -36,7 +36,7 @@ using zd_WeaponHits = std::vector<zd_WeaponHit>;
 
 // 0x1001AF10, else 0x10140E70's +0xBC: the entity a hit's object is, or whose puppet it is
 // (weapon_entity_press_hits.cpp)
-Entity* zd_HitEntity(zd_OBJ* object);
+Entity* zd_HitEntity(OBJ* object);
 
 // A paf record (0x50 bytes, 0x1004ED10): the entity (resolved; none for the environment), the
 // material (an environment's, its byte sign-extended: −1 for a bullet's miss; a body part's), the
@@ -52,7 +52,7 @@ struct zd_WeaponPafRecord {
     core::Vec3 normal;         // +0x3C
     u32 material = 0;          // +4
     i32 order = 0;             // +0x48
-    zd_OBJRef* objectRef = nullptr;  // +0x4C
+    OBJRef* objectRef = nullptr;  // +0x4C
 };
 
 }  // namespace rabbids

@@ -30,7 +30,7 @@ void PlayableActor::activated() {
     Actor::activated();
     InterestManager* im = InterestManager::instance();
     if (!im) return;
-    const core::Vec3 p = object->zd_PosGet();
+    const core::Vec3 p = object->posGet();
     im->emit(p, -1.0f, smellDistance_, smellDistance_, 2, true, object, 1, nullptr);
     im->emit(p, -1.0f, smellNemesisDistance_, smellNemesisDistance_, 4, true, object, 0x10000, nullptr);
     im->emit(p, -1.0f, 0.0f, 0.0f, 2, true, object, 0x10, nullptr);
@@ -53,14 +53,14 @@ void PlayableActor::noiseUpdate() {
     if (InterestManager* im = InterestManager::instance()) im->radiiDrive(object, 0x10, noise_, noise_ * 0.3f, 5.0f);
 }
 
-zd_OBJ* PlayableActor::flashLightObject() const { return flashLight_; }
+OBJ* PlayableActor::flashLightObject() const { return flashLight_; }
 
-zd_OBJ* PlayableActor::torchHalo() const {
+OBJ* PlayableActor::torchHalo() const {
     // 0x1020B900: resolve the reference held at +0xF5C.
     return torchHalo_ ? g_AIFunctionTable->SCR_ObjRefResolve(torchHalo_) : nullptr;
 }
 
-zd_OBJ* PlayableActor::torchFlare() const {
+OBJ* PlayableActor::torchFlare() const {
     // 0x1020B930: resolve the reference held at +0xF58.
     return torchFlare_ ? g_AIFunctionTable->SCR_ObjRefResolve(torchFlare_) : nullptr;
 }

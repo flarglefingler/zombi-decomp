@@ -21,16 +21,16 @@
 
 namespace obj {
 
-void OBJ_ControlApplySet(zd_OBJ* object, i64 apply) {
-    if (object) GameObject::from(object)->zd_ControlApplySet(apply != 0);
+void OBJ_ControlApplySet(OBJ* object, i64 apply) {
+    if (object) GameObject::from(object)->controlApplySet(apply != 0);
 }
 
-void OBJ_ControlRenderSet(zd_OBJ* object, i64 render) {
+void OBJ_ControlRenderSet(OBJ* object, i64 render) {
     // 0x63E620(0, 0x20) or (0x20, 0): the object's vt+0x74 does the same
-    if (object) GameObject::from(object)->zd_ControlRenderSet(render != 0);
+    if (object) GameObject::from(object)->controlRenderSet(render != 0);
 }
 
-void OBJ_HieSetFather(zd_OBJ* object, zd_OBJ* father) {
+void OBJ_HieSetFather(OBJ* object, OBJ* father) {
     // 1091, 0x6CEA60: the hierarchy made (zd_OBJ_CreateHierarchy) or the father changed (0x62F1D0:
     // the transform brought up to date, out of the old father's children, into the new one's,
     // 0x62EC80). [I] The child keeps its place: its local is its matrix in the father's space
@@ -46,35 +46,35 @@ void OBJ_HieSetFather(zd_OBJ* object, zd_OBJ* father) {
     o.hierarchyLocal = mth::mul(o.matrix, mth::invertAffine(f.matrix));
 }
 
-zd_OBJ* OBJ_HieGetFather(zd_OBJ* object) {
+OBJ* OBJ_HieGetFather(OBJ* object) {
     // 1088, 0x6CE960: the hierarchy's (+0xC) father (+8), null without one
     return object ? GameObject::from(object)->father : nullptr;
 }
 
-void OBJ_SetViewportVisibility(zd_OBJ* object, i64 value, i64 mask) {
+void OBJ_SetViewportVisibility(OBJ* object, i64 value, i64 mask) {
     // 2409, 0x6D2F10 -> 0x632B40: the bits under the mask take the value's (0x4C2C00's command 0x45)
     if (object) GameObject::from(object)->viewportVisibilitySet(u32(value), u32(mask));
 }
 
-void OBJ_HieResetFather(zd_OBJ* object) {
+void OBJ_HieResetFather(OBJ* object) {
     // 1090, 0x6CE9C0: with a hierarchy, 0x62F1D0(0): out of its father's children, where it is
     if (object) GameObject::from(object)->zd_FatherSet(nullptr);
 }
 
-void OBJ_Rejoin(zd_OBJ* object, zd_OBJ* to) {
+void OBJ_Rejoin(OBJ* object, OBJ* to) {
     // 1123, 0x6D0C70: `to`'s transform brought up to date (0x62F340 with its flag 0x8000000), its
     // translation (+0x80 of its block) given to zd_OBJ_SetPosition(.., 1, 1)
     if (!object || !to) return;
-    const core::Vec3 position = GameObject::from(to)->zd_PosGet();
-    GameObject::from(object)->zd_PosSet(&position);
+    const core::Vec3 position = GameObject::from(to)->posGet();
+    GameObject::from(object)->posSet(&position);
 }
 
-void OBJ_RejoinAndOrient(zd_OBJ* object, zd_OBJ* to) {
+void OBJ_RejoinAndOrient(OBJ* object, OBJ* to) {
     // 1124, 0x6D0C20: `to`'s transform brought up to date (0x62F340 with its flag 0x8000000) and
     // set as the object's (0x62F880(block, 1, 1): a matrix change)
     if (!object || !to) return;
     const core::Mat4 m = GameObject::from(to)->matrix;
-    GameObject::from(object)->zd_MatrixSetM44(&m);
+    GameObject::from(object)->matrixSetM44(&m);
 }
 
 namespace {
@@ -99,13 +99,13 @@ void rotationBlockSet(GameObject& o, core::Mat4 m) {
         o.hierarchyLocal = m;
         o.zd_HierarchyMatrixSet(mth::mul(m, o.father->matrix));
     } else {
-        o.zd_MatrixSetM44(&m);
+        o.matrixSetM44(&m);
     }
 }
 
 }  // namespace
 
-void OBJ_RotateLocal(zd_OBJ* object, f32 x, f32 y, f32 z) {
+void OBJ_RotateLocal(OBJ* object, f32 x, f32 y, f32 z) {
     // 1135, 0x6D1A00: about the object's own X, then Y, then Z axis (its rows, 0x6D7D30,
     // 0x6D7E60, 0x6D7F90), each only when its angle isn't 0
     if (!object) return;
@@ -130,7 +130,7 @@ void OBJ_RotateLocal(zd_OBJ* object, f32 x, f32 y, f32 z) {
     rotationBlockSet(o, m);
 }
 
-void OBJ_RotateGlobal(zd_OBJ* object, f32 x, f32 y, f32 z) {
+void OBJ_RotateGlobal(OBJ* object, f32 x, f32 y, f32 z) {
     // 1131, 0x6D1500: each axis's components about the space's X, then Y, then Z axis
     // (0x6D79A0, 0x6D7AD0, 0x6D7C00), each only when its angle isn't 0
     if (!object) return;
@@ -155,16 +155,16 @@ void OBJ_RotateGlobal(zd_OBJ* object, f32 x, f32 y, f32 z) {
     rotationBlockSet(o, m);
 }
 
-i64 OBJ_ApplyRankGet(zd_OBJ* object) { return object ? GameObject::from(object)->applyRank : 0; }
+i64 OBJ_ApplyRankGet(OBJ* object) { return object ? GameObject::from(object)->applyRank : 0; }
 
-void OBJ_ApplyRankSet(zd_OBJ* object, i64 rank) {
+void OBJ_ApplyRankSet(OBJ* object, i64 rank) {
     // (0x6CC9B0 also moves the object in the world's rank lists; the object pass sorts by rank)
     if (object) GameObject::from(object)->applyRank = u8(rank);
 }
 
-i64 OBJ_CustomBitsGet(zd_OBJ* object) { return object ? i64(GameObject::from(object)->customBits) : 0; }
+i64 OBJ_CustomBitsGet(OBJ* object) { return object ? i64(GameObject::from(object)->customBits) : 0; }
 
-void OBJ_CustomBitsSet(zd_OBJ* object, i64 set, i64 clear) {
+void OBJ_CustomBitsSet(OBJ* object, i64 set, i64 clear) {
     // 0x6CDBA0: +0x20 |= set, then &= ~clear
     if (!object) return;
     u32& bits = GameObject::from(object)->customBits;
@@ -172,41 +172,41 @@ void OBJ_CustomBitsSet(zd_OBJ* object, i64 set, i64 clear) {
     bits &= ~u32(clear);
 }
 
-i64 OBJ_IsRender(zd_OBJ* object) {
+i64 OBJ_IsRender(OBJ* object) {
     return object && (GameObject::from(object)->control & GameObject::kControlRendered) ? 1 : 0;
 }
 
-void OBJ_OldPosGet(zd_OBJ* object, core::Vec3* out) {
+void OBJ_OldPosGet(OBJ* object, core::Vec3* out) {
     // 0x6CFFB0: the old transform (0x633B20) +0x80. [I] The engine's old transform is its DYN's
     // (OBJ_PosSetCut); without one, or before the first frame's end, the position.
     if (!object) return;
     GameObject& o = *GameObject::from(object);
     if (auto* d = static_cast<dyn::Modifier*>(o.modifier(dyn::kComponent, 0)))
         if (d->dyn.oldPosition(*out)) return;
-    *out = o.zd_PosGet();
+    *out = o.posGet();
 }
 
-i64 MDF_GetType(zd_MDF* modifier) {
+i64 MDF_GetType(MDF* modifier) {
     const Modifier* m = Modifier::from(modifier);
     return m ? i64(m->type()) : 0;
 }
 
-i64 MDF_IDGet(zd_MDF* modifier) {
+i64 MDF_IDGet(MDF* modifier) {
     // 0x7534A0: movzx +0x14, cdq. [I] A file without an ID (−1 here) reads 0xFFFF as the exe's
     // u16 would; 0 for a null modifier.
     const Modifier* m = Modifier::from(modifier);
     return m ? i64(u16(m->id())) : 0;
 }
 
-i64 OBJ_MdfCountGet(zd_OBJ* object) { return object ? i64(GameObject::from(object)->modifiers().size()) : 0; }
+i64 OBJ_MdfCountGet(OBJ* object) { return object ? i64(GameObject::from(object)->modifiers().size()) : 0; }
 
-zd_MDF* OBJ_MdfByRankGet(zd_OBJ* object, i64 rank) {
+MDF* OBJ_MdfByRankGet(OBJ* object, i64 rank) {
     if (!object) return nullptr;
     const auto& list = GameObject::from(object)->modifiers();
     return rank >= 0 && size_t(rank) < list.size() ? list[size_t(rank)]->handle() : nullptr;
 }
 
-void MDF_ControlApplySet(zd_MDF* modifier, i64 apply) {
+void MDF_ControlApplySet(MDF* modifier, i64 apply) {
     // 0x752A30: the modifier's flag 2 set or cleared (a COB's is the one the DYN tests,
     // cob/modifier.h); on a change while its object applies (+0x14 & 0x400), its vt+0x9C with the
     // new state (a zone's body leaves or enters the Zde world, zde/modifier.h; nothing for the
@@ -216,10 +216,10 @@ void MDF_ControlApplySet(zd_MDF* modifier, i64 apply) {
     const bool before = m->applied();
     m->appliedSet(apply != 0);
     if (before != m->applied() && m->owner() && (m->owner()->control & GameObject::kControlApplied))
-        m->zd_ApplyChanged(m->applied(), false);
+        m->applyChanged(m->applied(), false);
 }
 
-void MDF_ControlRenderSet(zd_MDF* modifier, i64 render) {
+void MDF_ControlRenderSet(MDF* modifier, i64 render) {
     // 0x752BE0: the modifier's flag 8 set or cleared; on a change, while its object renders (+0x14 &
     // 0x40), its vt+0xA0 (a visual's item registered or taken out)
     Modifier* m = Modifier::from(modifier);
@@ -227,29 +227,29 @@ void MDF_ControlRenderSet(zd_MDF* modifier, i64 render) {
     const bool before = m->rendered();
     m->renderedSet(render != 0);
     const GameObject* o = m->owner();
-    if (before != m->rendered() && o && (o->control & GameObject::kControlRendered)) m->zd_RenderChanged(m->rendered());
+    if (before != m->rendered() && o && (o->control & GameObject::kControlRendered)) m->renderChanged(m->rendered());
 }
 
-i64 MDF_IsApply(zd_MDF* modifier) {
+i64 MDF_IsApply(MDF* modifier) {
     const Modifier* m = Modifier::from(modifier);
     return m && m->applied() ? 1 : 0;
 }
 
-i64 OBJ_IsApply(zd_OBJ* object) {
+i64 OBJ_IsApply(OBJ* object) {
     return object && (GameObject::from(object)->control & GameObject::kControlApplied) ? 1 : 0;
 }
 
-i64 OBJ_IsDuplicated(zd_OBJ* object) { return object && GameObject::from(object)->duplicated ? 1 : 0; }
+i64 OBJ_IsDuplicated(OBJ* object) { return object && GameObject::from(object)->duplicated ? 1 : 0; }
 
-i64 OBJ_IsDying(zd_OBJ* object) { return object && GameObject::from(object)->destroyed ? 1 : 0; }
+i64 OBJ_IsDying(OBJ* object) { return object && GameObject::from(object)->destroyed ? 1 : 0; }
 
-void OBJ_PosGet(zd_OBJ* object, core::Vec3* out) {
+void OBJ_PosGet(OBJ* object, core::Vec3* out) {
     // [I] The engine's matrix is always up to date (T26 (3))
     if (!object || !out) return;
-    *out = object->zd_PosGet();
+    *out = object->posGet();
 }
 
-void OBJ_ControlOldPosSet(zd_OBJ* object, i64 on) {
+void OBJ_ControlOldPosSet(OBJ* object, i64 on) {
     // 0x6CD5D0: run-time control bit 0x100 set (0x62E600(1)) or cleared (0x62E600(0)) when it
     // changes. [I] 0x62E600 (the old transform block made or freed) isn't traced: every object here
     // keeps an old transform (its DYN's, dyn/dyn.h), so only the bit follows.
@@ -258,17 +258,17 @@ void OBJ_ControlOldPosSet(zd_OBJ* object, i64 on) {
     o.control = on != 0 ? (o.control | 0x100u) : (o.control & ~0x100u);
 }
 
-void OBJ_ControlSet(zd_OBJ* object, i64 set, i64 clear) {
+void OBJ_ControlSet(OBJ* object, i64 set, i64 clear) {
     if (object) GameObject::from(object)->zd_ControlSet(u32(set), u32(clear));
 }
 
-zd_OBJRef* OBJ_ObjRefGet(zd_OBJ* object) { return object ? GameObject::from(object)->ref() : nullptr; }
+OBJRef* OBJ_ObjRefGet(OBJ* object) { return object ? GameObject::from(object)->ref() : nullptr; }
 
-void OBJ_MdfMergeById(zd_OBJ* object, zd_OBJ* from, i64 type, i64 id) {
+void OBJ_MdfMergeById(OBJ* object, OBJ* from, i64 type, i64 id) {
     if (object) GameObject::from(object)->zd_MdfMerge(from, i32(type), i32(id));
 }
 
-void OBJ_DestroyRequest(zd_OBJ* object) {
+void OBJ_DestroyRequest(OBJ* object) {
     // 0x6CDCF0(object, 1), once (not with +0x18 & 2): its apply off (control 0x8, 0x632BA0), its
     // render off (0x63E620(0, 0x20)), its modifiers' callbacks of 0xCFFFF (0x630940) and control
     // 0x1000000, so that its deletion runs those of 0xEFFFF too. Only a copy is destroyed (0x632A60
@@ -281,8 +281,8 @@ void OBJ_DestroyRequest(zd_OBJ* object) {
     GameObject* o = GameObject::from(object);
     if (o->destroyed) return;
     o->world().soundObjectEvent(0xE, *o);
-    if (o->control & GameObject::kControlApply) o->zd_ControlApplySet(false);
-    o->zd_ControlRenderSet(false);
+    if (o->control & GameObject::kControlApply) o->controlApplySet(false);
+    o->controlRenderSet(false);
     for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackDestroyRequest);
     o->control |= GameObject::kControlDestroyRequested;
     if (o->duplicated && !(o->flags & GameObject::kFlagTableShape))
@@ -291,41 +291,41 @@ void OBJ_DestroyRequest(zd_OBJ* object) {
         o->zd_destroyRequestedOff = true;
 }
 
-i64 OBJ_RenderRankGet(zd_OBJ* object) { return object ? GameObject::from(object)->renderRank : 0; }
+i64 OBJ_RenderRankGet(OBJ* object) { return object ? GameObject::from(object)->renderRank : 0; }
 
-void OBJ_RenderRankSet(zd_OBJ* object, i64 rank) {
+void OBJ_RenderRankSet(OBJ* object, i64 rank) {
     // (0x6D0DF0 also moves the object in the world's render lists, 0x610740 / 0x610930: not modelled)
     if (object) GameObject::from(object)->renderRank = u8(rank);
 }
 
-void OBJ_PosInitGet(zd_OBJ* object, core::Vec3* out) {
+void OBJ_PosInitGet(OBJ* object, core::Vec3* out) {
     if (!object || !out) return;
     const core::Mat4& m = GameObject::from(object)->initTransform();
     *out = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
 }
 
-void OBJ_SightInitGet(zd_OBJ* object, core::Vec3* out) {
-    // (+0x50: the rotation's row 1; [I] the matrix's Y axis, as zd_OBJ::zd_SightGet)
+void OBJ_SightInitGet(OBJ* object, core::Vec3* out) {
+    // (+0x50: the rotation's row 1; [I] the matrix's Y axis, as OBJ::sightGet)
     if (!object || !out) return;
     const core::Mat4& m = GameObject::from(object)->initTransform();
     *out = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
 }
 
-void OBJ_SightGet(zd_OBJ* object, core::Vec3* out) {
+void OBJ_SightGet(OBJ* object, core::Vec3* out) {
     // [I] The matrix's Y axis (T26 (3)); the engine's matrix is always up to date
     if (!object || !out) return;
-    *out = object->zd_SightGet();
+    *out = object->sightGet();
 }
 
-void OBJ_BankingInitGet(zd_OBJ* object, core::Vec3* out) {
+void OBJ_BankingInitGet(OBJ* object, core::Vec3* out) {
     if (!object || !out) return;
     const core::Mat4& m = GameObject::from(object)->initTransform();
     *out = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
 }
 
-zd_OBJ* OBJ_Duplicate(zd_OBJ* model) { return model ? GameObject::from(model)->duplicate() : nullptr; }
+OBJ* OBJ_Duplicate(OBJ* model) { return model ? GameObject::from(model)->duplicate() : nullptr; }
 
-zd_OBJ* OBJ_DuplicatePosSet(zd_OBJ* model, const core::Vec3* position) {
+OBJ* OBJ_DuplicatePosSet(OBJ* model, const core::Vec3* position) {
     // 0x6CE340: the model's transform block copied (0x48F550) with its translation set to the
     // position, the copy made with that block (0x633320(1, block, 1)) and initialised (0x632560)
     if (!model || !position) return nullptr;
@@ -337,7 +337,7 @@ zd_OBJ* OBJ_DuplicatePosSet(zd_OBJ* model, const core::Vec3* position) {
     return GameObject::from(model)->duplicate(&m);
 }
 
-void OBJ_BVCenterGet(zd_OBJ* object, core::Vec3* out) {
+void OBJ_BVCenterGet(OBJ* object, core::Vec3* out) {
     if (!out) return;
     *out = {};
     if (!object) return;
@@ -345,7 +345,7 @@ void OBJ_BVCenterGet(zd_OBJ* object, core::Vec3* out) {
     if (o->volume) *out = o->volume->center;
 }
 
-void OBJ_BVMaxGet(zd_OBJ* object, core::Vec3* out) {
+void OBJ_BVMaxGet(OBJ* object, core::Vec3* out) {
     if (!out) return;
     *out = {};
     if (!object) return;
@@ -357,7 +357,7 @@ void OBJ_BVMaxGet(zd_OBJ* object, core::Vec3* out) {
     }
 }
 
-void OBJ_BVMinGet(zd_OBJ* object, core::Vec3* out) {
+void OBJ_BVMinGet(OBJ* object, core::Vec3* out) {
     if (!out) return;
     *out = {};
     if (!object) return;
@@ -369,7 +369,7 @@ void OBJ_BVMinGet(zd_OBJ* object, core::Vec3* out) {
     }
 }
 
-i64 OBJ_BVView3Dto2DRect(zd_OBJ* object, i64 viewport, core::Vec3* min, core::Vec3* max) {
+i64 OBJ_BVView3Dto2DRect(OBJ* object, i64 viewport, core::Vec3* min, core::Vec3* max) {
     // 0x6CCF80
     if (!object || !min || !max) return 0;
     const GameObject* o = GameObject::from(object);
@@ -379,7 +379,7 @@ i64 OBJ_BVView3Dto2DRect(zd_OBJ* object, i64 viewport, core::Vec3* min, core::Ve
     return cam::View3Dto2DRect(viewport, lo, hi, o->matrix, min, max) ? 1 : 0;
 }
 
-void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3* sight) {
+void OBJ_BankingSet(OBJ* object, const core::Vec3* banking, const core::Vec3* sight) {
     // 0x6CD210: 0xB63390(block, banking, sight), then 0x62FA40(block, 1, 1): the rotation set, the
     // position kept, a matrix change (0x62F3F0)
 #pragma clang fp contract(off)
@@ -412,34 +412,34 @@ void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3*
     GameObject::from(object)->zd_RotationSet(axes);
 }
 
-void OBJ_ScaleSet(zd_OBJ* object, f32 x, f32 y, f32 z) {
+void OBJ_ScaleSet(OBJ* object, f32 x, f32 y, f32 z) {
     // 1145: the script's 0x6D2900 pops the three floats for 0x6D2AC0 (GameObject::zd_ScaleSet)
     if (object) GameObject::from(object)->zd_ScaleSet({x, y, z});
 }
 
-zd_OBJ* OBJ_OwnerGet(zd_OBJ* object) {
+OBJ* OBJ_OwnerGet(OBJ* object) {
     // 0x6D0480: a table link's owner (+0x58[0]), else none
     if (!object) return nullptr;
     const GameObject* o = GameObject::from(object);
     return o->zd_tableLink ? o->zd_tableLink->owner : nullptr;
 }
 
-zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index) {
+MDF* OBJ_MDFGet(OBJ* object, i64 type, i64 index) {
     Modifier* m = object && index >= 0 ? GameObject::from(object)->modifier(u32(u16(type)), size_t(index)) : nullptr;
     return m ? m->handle() : nullptr;
 }
 
-zd_MDF* OBJ_MDFGetByID(zd_OBJ* object, i64 type, i64 id) {
+MDF* OBJ_MDFGetByID(OBJ* object, i64 type, i64 id) {
     // 0x633930 compares the class (u16) and the header's ID (a short) of each modifier in list order
     Modifier* m = object ? GameObject::from(object)->modifierById(u32(u16(type)), i32(u16(id))) : nullptr;
     return m ? m->handle() : nullptr;
 }
 
-i64 OBJ_MdfCountGetByType(zd_OBJ* object, i64 type) {
+i64 OBJ_MdfCountGetByType(OBJ* object, i64 type) {
     return object ? i64(GameObject::from(object)->modifierCount(u32(u16(type)))) : 0;
 }
 
-void OBJ_VecLocalToGlobal(zd_OBJ* object, const core::Vec3* v, core::Vec3* out) {
+void OBJ_VecLocalToGlobal(OBJ* object, const core::Vec3* v, core::Vec3* out) {
     // 0x6D3CA0: the matrix brought up to date first when its flag 0x8000000 is set (0x62F340, [I]
     // this object's matrix is always current), then 0x479230 on it: the vector through the
     // rotation rows, scale included, without the translation
@@ -450,7 +450,7 @@ void OBJ_VecLocalToGlobal(zd_OBJ* object, const core::Vec3* v, core::Vec3* out) 
             m[2] * p.x + m[6] * p.y + m[10] * p.z};
 }
 
-void OBJ_VecGlobalToLocal(zd_OBJ* object, const core::Vec3* v, core::Vec3* out) {
+void OBJ_VecGlobalToLocal(OBJ* object, const core::Vec3* v, core::Vec3* out) {
     // 0x6D3AB0: the matrix brought up to date first (0x62F340, as above), then its inverse as a
     // rigid one (0x478360: the rotation transposed) and 0x479230 on it: the vector through the
     // rotation's columns, without the translation (scale ignored)
@@ -462,14 +462,14 @@ void OBJ_VecGlobalToLocal(zd_OBJ* object, const core::Vec3* v, core::Vec3* out) 
             m[8] * p.x + m[9] * p.y + m[10] * p.z};
 }
 
-zd_OBJ* MDF_OwnerGet(zd_MDF* modifier) {
+OBJ* MDF_OwnerGet(MDF* modifier) {
     const Modifier* m = Modifier::from(modifier);
     return m ? m->owner() : nullptr;
 }
 
-void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position) {
+void OBJ_PosSetCut(OBJ* object, const core::Vec3* position) {
     // 0x6D0730: the object's matrix with the position, set through 0x62F880(m, 1, 1) (the chain of
-    // OBJ_PosSet / zd_MatrixSetM44: a child keeps its place in its father's space, 0x62EC80, the
+    // OBJ_PosSet / matrixSetM44: a child keeps its place in its father's space, 0x62EC80, the
     // change is queued for the flush and the object's children are placed), the old transform set
     // to the new one (0x62FA10), and the object's DYN (0x633D90(0x15, -1): its first component of class
     // 0x15) given flag 8 (SkipRest: BasicApply 0x7BEC80 then skips its resting and tiny-move shortcuts;
@@ -482,7 +482,7 @@ void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position) {
     // came out of the swap in the car, wherever the player was (docs/gameplay/loot.md 9; check_lift_puppets.py).
     if (!object) return;
     GameObject& o = *GameObject::from(object);
-    o.zd_PosSet(position);
+    o.posSet(position);
     if (auto* d = static_cast<dyn::Modifier*>(o.modifier(dyn::kComponent, 0))) {
         d->dyn.cut();
 
@@ -499,26 +499,26 @@ namespace {
 u64 parameterKey(i64 param, i64 index) { return u64(param) | (u64(index) << 16); }  // __allshl(index, 16) | param
 }  // namespace
 
-f32 MDF_Getf(zd_MDF* modifier, i64 param, i64 index) {
+f32 MDF_Getf(MDF* modifier, i64 param, i64 index) {
     const Modifier* m = Modifier::from(modifier);
-    return m ? m->zd_Getf(parameterKey(param, index)) : 0.0f;
+    return m ? m->getf(parameterKey(param, index)) : 0.0f;
 }
 
-void MDF_Setf(zd_MDF* modifier, i64 param, i64 index, f32 value) {
-    if (Modifier* m = Modifier::from(modifier)) m->zd_Setf(parameterKey(param, index), value);
+void MDF_Setf(MDF* modifier, i64 param, i64 index, f32 value) {
+    if (Modifier* m = Modifier::from(modifier)) m->setf(parameterKey(param, index), value);
 }
 
-void MDF_Seti(zd_MDF* modifier, i64 param, i64 index, i64 value) {
-    if (Modifier* m = Modifier::from(modifier)) m->zd_Seti(parameterKey(param, index), value);
+void MDF_Seti(MDF* modifier, i64 param, i64 index, i64 value) {
+    if (Modifier* m = Modifier::from(modifier)) m->seti(parameterKey(param, index), value);
 }
 
-void MDF_Setv(zd_MDF* modifier, i64 param, i64 index, const core::Vec3* value) {
-    if (Modifier* m = Modifier::from(modifier); m && value) m->zd_Setv(parameterKey(param, index), *value);
+void MDF_Setv(MDF* modifier, i64 param, i64 index, const core::Vec3* value) {
+    if (Modifier* m = Modifier::from(modifier); m && value) m->setv(parameterKey(param, index), *value);
 }
 
-i64 MDF_Geti(zd_MDF* modifier, i64 param, i64 index) {
+i64 MDF_Geti(MDF* modifier, i64 param, i64 index) {
     const Modifier* m = Modifier::from(modifier);
-    return m ? m->zd_Geti(parameterKey(param, index)) : 0;
+    return m ? m->geti(parameterKey(param, index)) : 0;
 }
 
 namespace {
@@ -602,10 +602,10 @@ void zd_ScrRegister(scr::Registry& r) {
 
             if (!destination || !source) return NativeResult::stop("SCR object rejoin target is unresolved");
             if (word == 0x1BC1FFFFu)
-                destination->zd_MatrixSetM44(&source->matrix);
+                destination->matrixSetM44(&source->matrix);
             else {
-                const core::Vec3 position = source->zd_PosGet();
-                destination->zd_PosSet(&position);
+                const core::Vec3 position = source->posGet();
+                destination->posSet(&position);
             }
 
             return NativeResult{};
@@ -622,7 +622,7 @@ void zd_ScrRegister(scr::Registry& r) {
         if (!a || !b) return NativeResult::stop("SCR object distance target is unresolved");
 
         // the two translations subtracted, then 0x478EA0's squared length and its square root
-        const core::Vec3 pa = a->zd_PosGet(), pb = b->zd_PosGet();
+        const core::Vec3 pa = a->posGet(), pb = b->posGet();
         const f32 x = pa.x - pb.x, y = pa.y - pb.y, z = pa.z - pb.z;
         e.pushFloat(std::sqrt((x * x + y * y) + z * z));
 
@@ -639,7 +639,7 @@ void zd_ScrRegister(scr::Registry& r) {
             if (word == 0x1C23FFFFu) position = e.popVector();
             GameObject* source = selectedObject(e, *env);
             if (!source) return NativeResult::stop("SCR duplicate source is unresolved");
-            zd_OBJ* copy = nullptr;
+            OBJ* copy = nullptr;
             if (position) {
                 const core::Vec3 at = vec3(*position);
                 copy = OBJ_DuplicatePosSet(source, &at);
@@ -647,7 +647,7 @@ void zd_ScrRegister(scr::Registry& r) {
                 copy = OBJ_Duplicate(source);
             }
 
-            const auto word32 = copy ? env->objectRef(copy->zd_DebugSerialGet()) : std::optional<u32>(0);
+            const auto word32 = copy ? env->objectRef(copy->debugSerialGet()) : std::optional<u32>(0);
             if (!word32) return NativeResult::stop("SCR duplicate source is unresolved");
             e.pushWord(*word32);
             return NativeResult{};
@@ -678,8 +678,8 @@ void zd_ScrRegister(scr::Registry& r) {
         if (!target) return NativeResult::stop("SCR resurrect object is unresolved");
 
         // control +0x14 bits 0x8 and 0x20 set, each refresh only when its bit was off
-        if (!(target->control & GameObject::kControlApply)) target->zd_ControlApplySet(true);
-        if (!(target->control & GameObject::kControlRender)) target->zd_ControlRenderSet(true);
+        if (!(target->control & GameObject::kControlApply)) target->controlApplySet(true);
+        if (!(target->control & GameObject::kControlRender)) target->controlRenderSet(true);
         return NativeResult{};
     });
 
@@ -703,7 +703,7 @@ void zd_ScrRegister(scr::Registry& r) {
                     OBJ_SightGet(target, &value);
                     break;
                 case 0x18A4FFFFu:
-                    value = target->zd_BankingGet();
+                    value = target->bankingGet();
                     break;
                 default:
                     value = {target->matrix.at(0, 0), target->matrix.at(1, 0), target->matrix.at(2, 0)};
@@ -723,7 +723,7 @@ void zd_ScrRegister(scr::Registry& r) {
             GameObject* target = selectedObject(e, *env);
             if (!target) return NativeResult::stop("SCR positioned object is unresolved");
             if (word == 0x18A0FFFFu)
-                target->zd_PosSet(&position);
+                target->posSet(&position);
             else
                 OBJ_PosSetCut(target, &position);
 
@@ -740,7 +740,7 @@ void zd_ScrRegister(scr::Registry& r) {
             GameObject* target = selectedObject(e, *env);
             if (!target) return NativeResult::stop("SCR object axes target is unresolved");
             if (word == 0x18A8FFFFu)
-                target->zd_XAxisBankingSet(&first, &second);
+                target->xAxisBankingSet(&first, &second);
             else
                 OBJ_BankingSet(target, &first, &second);
 
@@ -756,7 +756,7 @@ void zd_ScrRegister(scr::Registry& r) {
         GameObject* target = selectedObject(e, *env);
 
         if (!target) return NativeResult::stop("SCR sight object is unresolved");
-        target->zd_SightBankingSet(&sight, &banking);
+        target->sightBankingSet(&sight, &banking);
         return NativeResult{};
     });
 
@@ -768,7 +768,7 @@ void zd_ScrRegister(scr::Registry& r) {
         GameObject* target = selectedObject(e, *env);
 
         // null when the object or the modifier is absent
-        zd_MDF* found = target ? OBJ_MDFGet(target, type, index) : nullptr;
+        MDF* found = target ? OBJ_MDFGet(target, type, index) : nullptr;
         e.pushWord(env->handle(Modifier::from(found)));
         return NativeResult{};
     });
@@ -834,7 +834,7 @@ void zd_ScrRegister(scr::Registry& r) {
             const bool on = e.popWord() != 0;
             Modifier* selected = nullptr;
             if (!selectedModifier(e, *env, selected)) return NativeResult::stop("SCR MDF control handle is unresolved");
-            zd_MDF* handle = selected ? selected->handle() : nullptr;
+            MDF* handle = selected ? selected->handle() : nullptr;
             if (word == 0x3A9AFFFFu)
                 MDF_ControlApplySet(handle, on);
             else
@@ -889,7 +889,7 @@ void zd_ScrRegister(scr::Registry& r) {
 
         // 0x7545E0 calls its selected modifier's vt+0x84 without a check
         Modifier* selected = env->modifier(e.takeModifier());
-        if (!selected || !selected->zd_Setv(u64(u32(param)) | (u64(u32(index)) << 16), value))
+        if (!selected || !selected->setv(u64(u32(param)) | (u64(u32(index)) << 16), value))
             return NativeResult::stop("SCR MDF_Setv modifier has no mirrored vector setter");
 
         return NativeResult{};

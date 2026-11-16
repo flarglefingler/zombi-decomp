@@ -104,14 +104,14 @@ const zd_Player* livePlayer() {
 core::Vec3 bodyPartPosition(const Entity& entity, const zd_PafBodyPart& part) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     Puppet* p0 = entity.puppet() ? entity.puppet()->puppetOfKind(0) : nullptr;
-    zd_OBJ* o = p0 ? p0->object : entity.object;
+    OBJ* o = p0 ? p0->object : entity.object;
     core::Vec3 p{};
-    zd_MDF* motion = o ? ai.OBJ_MDFGet(o, 0x44, part.kind()) : nullptr;
-    physics::zd_Entity* e = motion ? g_physics_Interface->zd_EntityGet(motion) : nullptr;
-    physics::zd_Body* body = e ? e->zd_BodyGet(u32(part.part())) : nullptr;
+    MDF* motion = o ? ai.OBJ_MDFGet(o, 0x44, part.kind()) : nullptr;
+    physics::zd_Entity* e = motion ? g_physics_Interface->entityGet(motion) : nullptr;
+    physics::zd_Body* body = e ? e->bodyGet(u32(part.part())) : nullptr;
 
     if (!body) return p;
-    body->zd_PositionGet(&p);
+    body->positionGet(&p);
     return {p.x + part.position.x, p.y + part.position.y, p.z + part.position.z};
 }
 
@@ -273,9 +273,9 @@ void Weapon_Entity::scopeSet(bool on) {
     }
 }
 
-void Weapon_Entity::zd_Init() {
+void Weapon_Entity::init() {
     // 0x10059B80
-    Entity::zd_Init();  // 0x1025CAA0
+    Entity::init();  // 0x1025CAA0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     aiming_ = false;          // +0x608
     crosshairAlpha_ = 0.0f;   // +0x60C
@@ -376,7 +376,7 @@ Weapon_Puppet* Weapon_Entity::weaponPuppet(int kind) const {
 bool Weapon_Entity::hasDepthRange() const {
     // 0x100541F0: the byte it returns is bit 8 of VIS_DrawMaskGet (`>> 8 & 0xFFFF01`)
     const auto* p = dynamic_cast<const Weapon_Puppet*>(puppet_);
-    zd_MDF* visual = p ? p->visual() : nullptr;
+    MDF* visual = p ? p->visual() : nullptr;
     if (!visual) return false;
 
     return (g_AIFunctionTable->VIS_DrawMaskGet(visual) >> 8 & 1) != 0;
@@ -388,7 +388,7 @@ f32 Weapon_Entity::footkickSpeed(f32 ratio, f32 strain) const {
     return (g_AIFunctionTable->MTH_FloatCurve(footkickSpeedCurve_, ratio) - 1.0f) * strain + 1.0f;
 }
 
-void Weapon_Entity::zd_Update1(f32 dt) {
+void Weapon_Entity::update1(f32 dt) {
     // 0x100502C0
     entityUpdate(dt);  // 0x1025B790
 
@@ -410,7 +410,7 @@ void Weapon_Entity::zd_Update1(f32 dt) {
     crosshairCheck(dt);
 }
 
-void Weapon_Entity::zd_Update2(f32 dt) {
+void Weapon_Entity::update2(f32 dt) {
     // 0x10050560: (0x1019F8A0: nothing) the machine's tick when started (its context's +0x24)
     machine_.tick(dt);
 }
@@ -444,7 +444,7 @@ void Weapon_Entity::armingEnter() {
     bindInstances_[0] = bindInstances_[1] = -1;  // +0x660 / +0x664: forgotten, not stopped
     continuousSoundStarted_ = false;
     heldFireArmed_ = heldFirePlaying_ = false;
-    const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
+    const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->playableGet()) : nullptr;
     {
         zd_SoundInstanceList l{{0}, 0};  // 0x1000EEA0
         soundPlayAt(4, l, playable ? playable->object : nullptr, 0);
@@ -554,7 +554,7 @@ void Weapon_Entity::shoot(i32 index, core::Vec3 pos, core::Vec3 dir) {
 void Weapon_Entity::matrixUpdate() {
     // 0x10057500: with a weapon puppet, 0x1005ED50; else the entity's object's
     if (!puppet_) {
-        object->zd_MatrixGetM44(&matrix_);
+        object->matrixGetM44(&matrix_);
         return;
     }
 
@@ -565,9 +565,9 @@ void Weapon_Entity::puppetMatrixGet(core::Mat4& m) const {
     // 0x1005ED50: without a skeleton, its object's matrix; with one and its type's bone (+0x360's),
     // that bone's world matrix (0x10273E30: SKL_GlobalGet, or the object's matrix without the bone)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* skeleton = puppet_->skeleton();
+    MDF* skeleton = puppet_->skeleton();
     if (!skeleton) {
-        puppet_->object->zd_MatrixGetM44(&m);
+        puppet_->object->matrixGetM44(&m);
         return;
     }
 
@@ -575,15 +575,15 @@ void Weapon_Entity::puppetMatrixGet(core::Mat4& m) const {
     ai.SKL_GlobalGet(skeleton, boneHash_, &m);
 }
 
-zd_OBJ* Weapon_Entity::effectTemplate() const {
+OBJ* Weapon_Entity::effectTemplate() const {
     // m_Effect_Obj's object. [I] The kit world _kit_projectiles_effects isn't loaded: its template
     // read on demand, as the weapons' (T37 (11))
-    return effectObj_ ? g_ai_EngineInterface->zd_ObjectGet(effectObj_) : nullptr;
+    return effectObj_ ? g_ai_EngineInterface->objectGet(effectObj_) : nullptr;
 }
 
 void Weapon_Entity::pafRecordsFrom(const zd_WeaponHits& hits) {
     // 0x100508F0: the records emptied (room for 12 at least), the weapon object's position
-    const core::Vec3 here = object->zd_PosGet();
+    const core::Vec3 here = object->posGet();
     pafRecords_.clear();
     auto distance = [&](core::Vec3 p) {
         const f32 dx = here.x - p.x, dy = here.y - p.y, dz = here.z - p.z;
@@ -688,7 +688,7 @@ void Weapon_Entity::shootingEnter(f32 dt) {
 
     // The shot's stimuli (+0x694: the init's copy of m_ListStimulus_AtShoot, none for a weapon that
     // can have the silencer, 0x10054F80) at the weapon's object (0x10295490 with each)
-    for (const zd_Stimulus& s : stimuliAtShootNow_) stimulusEmit(object->zd_PosGet(), s);
+    for (const zd_Stimulus& s : stimuliAtShootNow_) stimulusEmit(object->posGet(), s);
     // (0x102E1170 / 0x102E1280: the statistics' shots, [I] not mirrored)
 }
 
@@ -743,7 +743,7 @@ void Weapon_Entity::shootingUpdate(f32 dt) {
 
 void Weapon_Entity::shootingExit() {
     // 0x10055F40: the planted object's AI_Trap, vt+0x134(0), then release the reference.
-    if (zd_OBJ* placed = placedTrap_ ? g_AIFunctionTable->SCR_ObjRefResolve(placedTrap_) : nullptr)
+    if (OBJ* placed = placedTrap_ ? g_AIFunctionTable->SCR_ObjRefResolve(placedTrap_) : nullptr)
         if (auto* trap = instanceOf<AI_Trap>(placed)) trap->activate();
     placedTrap_ = nullptr;
 }
@@ -755,7 +755,7 @@ void Weapon_Entity::shotCounted() {
     successfulShots_++;
     if (!ammoCheat() && clipCapacity_ != -1) {  // (no round is taken with the unlimited ammunition)
         clip_ = clip_ - 1 < 0 ? -1 : clip_ - 1;
-        if (PlayableActor* pa = owner_ ? dynamic_cast<PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
+        if (PlayableActor* pa = owner_ ? dynamic_cast<PlayableActor*>(owner_->playableGet()) : nullptr;
             pa && pa->player() && pa->weaponInUse() == this)
             if (Inventory* inv = pa->inventory()) inv->shotTaken();
     }
@@ -790,20 +790,20 @@ bool Weapon_Entity::pafSend(const zd_WeaponPafRecord& record) {
             1.0f / std::sqrt(bulletDir_.y * bulletDir_.y + bulletDir_.x * bulletDir_.x + bulletDir_.z * bulletDir_.z);
         bulletDir_ = {bulletDir_.x * k, bulletDir_.y * k, bulletDir_.z * k};
     } else {
-        bulletDir_ = object->zd_SightGet();
+        bulletDir_ = object->sightGet();
     }
 
     // With m_Projectile_Obj ([I] its template read on demand: T37 (11)): the template moved to S
     // (its vt+0x1C), a copy there (OBJ_DuplicatePosSet) given the entity object's sight and banking
     // (vt+0x30), applied, rendered unless close, and launched (its AI's vt+0x80, 0x10045260). (Type
     // 0x52 then stops its held fire loop, +0x691.)
-    zd_OBJ* tpl = projectileObj_ ? g_ai_EngineInterface->zd_ObjectGet(projectileObj_) : nullptr;
+    OBJ* tpl = projectileObj_ ? g_ai_EngineInterface->objectGet(projectileObj_) : nullptr;
     if (tpl) {
-        tpl->zd_PosSet(&s);
-        zd_OBJ* b = ai.OBJ_DuplicatePosSet(tpl, &s);
+        tpl->posSet(&s);
+        OBJ* b = ai.OBJ_DuplicatePosSet(tpl, &s);
         if (b) {
-            const core::Vec3 sight = object->zd_SightGet(), banking = object->zd_BankingGet();
-            b->zd_SightBankingSet(&sight, &banking);
+            const core::Vec3 sight = object->sightGet(), banking = object->bankingGet();
+            b->sightBankingSet(&sight, &banking);
             Projectile_Base* bullet = instanceOf<Projectile_Base>(b);  // 0x1003B4F0
             ai.OBJ_ControlApplySet(b, 1);
             ai.OBJ_ControlRenderSet(b, close ? 0 : 1);
@@ -824,7 +824,7 @@ bool Weapon_Entity::chainReady() const {
     return false;
 }
 
-bool Weapon_Entity::bindSoundPlay(i32 item, zd_SoundInstanceList& list, zd_OBJ* at) {
+bool Weapon_Entity::bindSoundPlay(i32 item, zd_SoundInstanceList& list, OBJ* at) {
     // 0x10053020 / 0x100531C0: items 0, 1 and 3 while the continuous loop (+0x630) isn't running
     if (!(item == 0 || item == 1 || item == 3) || continuousSoundStarted_) return false;
     const AIManager* m = AIManager::instance();
@@ -862,7 +862,7 @@ void Weapon_Entity::soundPlay(i32 item, zd_SoundInstanceList& list, i32 kitRank)
     if (bindSoundPlay(item, list, nullptr)) return;
     const AIManager* m = AIManager::instance();
     const SoundManager* sounds = m ? m->sound() : nullptr;
-    const i32 value = sounds ? sounds->weaponSwitchValue(object->zd_PosGet()) : 0;
+    const i32 value = sounds ? sounds->weaponSwitchValue(object->posGet()) : 0;
 
     if (!attackPrimary_.shootIsContinue) {
         puppet_->playSound(item, list, 3, value, kitRank);
@@ -879,7 +879,7 @@ void Weapon_Entity::swapOutSound() {
     soundPlay(5, l, 0);
 }
 
-void Weapon_Entity::soundPlayAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 kitRank) {
+void Weapon_Entity::soundPlayAt(i32 item, zd_SoundInstanceList& list, OBJ* at, i32 kitRank) {
     // vt+0x94 (0x100531C0), with a weapon puppet (+0xBC): (items 0, 1 and 3 without +0x630: the
     // binds' cross-fade, 0x102A4800 → 0x1005EDE0 into +0x660 / +0x664, bindSoundPlay)
     // the switch's value at the weapon's object (0x102A46C0); a continuous primary attack (+0x1C8):
@@ -890,7 +890,7 @@ void Weapon_Entity::soundPlayAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at
     if (bindSoundPlay(item, list, at)) return;
     const AIManager* m = AIManager::instance();
     const SoundManager* sounds = m ? m->sound() : nullptr;
-    const i32 value = sounds ? sounds->weaponSwitchValue(object->zd_PosGet()) : 0;
+    const i32 value = sounds ? sounds->weaponSwitchValue(object->posGet()) : 0;
 
     if (attackPrimary_.shootIsContinue) {
         const bool automatic = weaponType_ == 0x13 || weaponType_ == 0xC || weaponType_ == 0x14 || weaponType_ == 0xB;

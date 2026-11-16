@@ -20,23 +20,23 @@ GPE_Workbench::GPE_Workbench(const reflx::View& values)
     // 0x1017EA60: the base (0x102518C0), the callback (0x1015D4B0), +0x2A0 0 and +0x2A1 1
 }
 
-void GPE_Workbench::zd_Init() {
+void GPE_Workbench::init() {
     // 0x1017E9C0
     on_ = true;
     callback_->objectSet(object, modifier);  // +0x50 = +0x20, 0x1015E270(+0x1C)
-    callback_->zd_Reset();                   // vt+0x10
+    callback_->reset();                   // vt+0x10
     callback_->beginCheckSet([this](zd_Player* player) { return beginCheck(player); });  // +0x1B8
     callback_->activationSet([this] { activate(); });                                   // +0x1C8
     callback_->endSet([this](bool aborted) { end(aborted); });                           // +0x1D8
 }
 
-void GPE_Workbench::zd_Update(f32 dt) {
+void GPE_Workbench::update(f32 dt) {
     // 0x10251910: vt+0x48, vt+0x4C, vt+0x50
     // vt+0x48 (0x1017E8A0): the callback's update (vt+0x48), its prompt shown as the bench is on
     // (vt+0x58 with +0x2A1); while a use waits (+0x2A0 0), the workbench application's close asked
     // (0x102AABF0(0x1A)'s +0x17A): the bench's exit (vt+0xF8). ([I] The DLL reads the application
     // without testing it: none here, nothing)
-    callback_->update(dt);
+    callback_->callbackUpdate(dt);
     callback_->promptShow(on_);
     if (!ended_) {
         const DRCManager* drc = DRCManager::instance();
@@ -48,7 +48,7 @@ void GPE_Workbench::zd_Update(f32 dt) {
 
     // vt+0x50 (0x101832C0): the callback's base position the object's (vt+0x18 into cb+0x228) and the
     // callback enabled (cb+0xA1)
-    if (object) callback_->basePositionSet(object->zd_PosGet());
+    if (object) callback_->basePositionSet(object->posGet());
     callback_->enable(true);
 }
 

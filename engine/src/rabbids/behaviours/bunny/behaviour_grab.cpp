@@ -82,7 +82,7 @@ void zd_BehaviourGrab::enter(bool resumed) {
     crouchArea_ = false;  // (+0x1E with it)
     prompt_ = false;
     auto* player = dynamic_cast<Actor*>(zd_EntityOfRef(target_));  // OBJ_MDFGet(0x45) -> vt+0x2C
-    PlayableActor* pa = player ? dynamic_cast<PlayableActor*>(player->zd_PlayableGet()) : nullptr;  // vt+0x12C
+    PlayableActor* pa = player ? dynamic_cast<PlayableActor*>(player->playableGet()) : nullptr;  // vt+0x12C
     if (pa) {
         if (pa->inCrouchArea()) crouchArea_ = true;  // vt+0x134
         syringeHold(*pa, true);  // 0x100A1CC7 -> 0x100724C0(1)
@@ -117,7 +117,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
     if (abort) return 3;
     auto* player = dynamic_cast<Actor*>(zd_EntityOfRef(target_));
     if (!player) return 2;
-    auto* pa = dynamic_cast<PlayableActor*>(player->zd_PlayableGet());
+    auto* pa = dynamic_cast<PlayableActor*>(player->playableGet());
     if (!pa) return 2;
     Actor& zombie = *owner_;
     auto* bunny = dynamic_cast<BunnyActor*>(owner_);
@@ -383,7 +383,7 @@ void zd_BehaviourGrab::exit(bool aborted) {
     }
 
     auto* player = dynamic_cast<Actor*>(zd_EntityOfRef(target_));
-    PlayableActor* pa = player ? dynamic_cast<PlayableActor*>(player->zd_PlayableGet()) : nullptr;
+    PlayableActor* pa = player ? dynamic_cast<PlayableActor*>(player->playableGet()) : nullptr;
     if (pa) {
         if (prompt_ && pa->player()) {  // (its game player, +0x328)
             if (zd_Hud* h = zd_GameHud()) h->activeTextSet(false, "", -1);

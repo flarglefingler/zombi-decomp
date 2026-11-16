@@ -215,7 +215,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         m = mth::mul(m, target->father->matrix);
     }
 
-    target->zd_MatrixSetM44(&m);
+    target->matrixSetM44(&m);
 }
 
 }  // namespace eve

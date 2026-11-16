@@ -111,7 +111,7 @@ bool followed(const VisualModifier& ri, i32 rank, M16 bone, M16 matrix) {
 
 }  // namespace
 
-i32 MatAnimProjector::addProjDesc(const zd_TextureProjectorDesc& d, i32 rank, bool attach, const VisualModifier* ri) {
+i32 MatAnimProjector::addProjDesc(const TextureProjectorDesc& d, i32 rank, bool attach, const VisualModifier* ri) {
     // 0x4FD980
     u32 k = count_;
     if (k < 4) {

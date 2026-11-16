@@ -137,7 +137,7 @@ void ownerMagicBoxMove(obj::GameObject& owner, const core::Mat4& box, bool trans
         }
     }
 
-    owner.zd_MatrixSetM44(&matrix);
+    owner.matrixSetM44(&matrix);
 }
 
 }  // namespace

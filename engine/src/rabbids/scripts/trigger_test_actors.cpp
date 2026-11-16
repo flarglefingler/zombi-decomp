@@ -22,8 +22,8 @@ namespace test {
 i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams* p) {
     // 0x1002E460 -> 0x10030E50: compare squared object distance. Without object 2,
     // use the active player's first puppet.
-    zd_OBJ* first = nullptr;
-    zd_OBJ* second = nullptr;
+    OBJ* first = nullptr;
+    OBJ* second = nullptr;
     f32 distance = 0.0f;
     bool invert = false;
 
@@ -49,7 +49,7 @@ i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams* p) {
 
     bool near = false;
     if (first && second) {
-        const core::Vec3 offset = first->zd_PosGet() - second->zd_PosGet();
+        const core::Vec3 offset = first->posGet() - second->posGet();
         near = core::dot(offset, offset) < distance * distance;
     }
 
@@ -196,7 +196,7 @@ i32 objIsOnScreen(ai::Model*, const reflx::zd_MethodParams* p) {
     // m_debug the box's corners drawn (STR_Display_W: [I] not mirrored). The SCR stock (0xA423B612)
     // holds the object at +0x28, m_margeUpDown at +0x14, m_margeRightLeft at +0x18 and m_debug at +0
     // (0x100324D4..0x100324F9)
-    zd_OBJ* o = nullptr;
+    OBJ* o = nullptr;
     f32 upDown = 0.0f, rightLeft = 0.0f;
     if (const auto stock = methodStock(p); !stock.empty()) {
         o = stockObject(stock, 0x28);
@@ -230,7 +230,7 @@ i32 objectInBlueLightRange(ai::Model*, const reflx::zd_MethodParams* p) {
     // whatever the stack held. The data's triggers never name this method, so it returns 0 here.
     const auto stock = methodStock(p);
     if (stock.empty()) return 0;
-    zd_OBJ* o = stockObject(stock, 0x28);
+    OBJ* o = stockObject(stock, 0x28);
     const f32 radius = stockFloat(stock, 0x14);
     const f32 distance = stockFloat(stock, 0x18);
     const DRCManager* drc = DRCManager::instance();
@@ -245,7 +245,7 @@ i32 objectInBlueLightRange(ai::Model*, const reflx::zd_MethodParams* p) {
     PlayerManager* pm = PlayerManager::instance();
     const zd_Player* first = pm ? pm->player(0) : nullptr;
     if (!first) return 0;
-    const core::Vec3 at = first->actor && first->actor->object ? first->actor->object->zd_PosGet() : core::Vec3{};
+    const core::Vec3 at = first->actor && first->actor->object ? first->actor->object->posGet() : core::Vec3{};
     const f32 ax = pos.x - at.x, ay = pos.y - at.y, az = pos.z - at.z;
 
     return std::sqrt(ay * ay + ax * ax + az * az) < distance ? 1 : 0;

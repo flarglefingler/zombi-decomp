@@ -63,7 +63,7 @@ CharactersCyclingManager::~CharactersCyclingManager() {
     if (AIManager* m = AIManager::instance(); m && m->characters() == this) m->charactersSet(nullptr);
 }
 
-void CharactersCyclingManager::zd_Reset() {
+void CharactersCyclingManager::reset() {
     // 0x102BD840
     heads_ = accessories_ = nullptr;  // +0xD8 .. +0xEC (and +0xF0)
     mta_ = nullptr;
@@ -77,7 +77,7 @@ void CharactersCyclingManager::zd_Reset() {
     g_zd_Random.state = u32(zd_LocalSecond());  // 0x103019D0: tm_sec
 }
 
-void CharactersCyclingManager::zd_Init() {
+void CharactersCyclingManager::init() {
     // vt+0x0C (0x102BD810): the AI manager's +0x8C
     g_instance = this;
     if (AIManager* m = AIManager::instance()) m->charactersSet(this);
@@ -183,13 +183,13 @@ i32 CharactersCyclingManager::familyManagerId(i32 family) {
     }
 }
 
-zd_OBJ* CharactersCyclingManager::zombieMake(zd_OBJ* actorTemplate, const std::vector<i32>& familySet, i32 outfit,
-                                             i32 shape, i32 variant, i32 head) {
+OBJ* CharactersCyclingManager::zombieMake(OBJ* actorTemplate, const std::vector<i32>& familySet, i32 outfit, i32 shape,
+                                          i32 variant, i32 head) {
     // 0x102BCBE0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* body = bodyMake(familySet, outfit);
+    OBJ* body = bodyMake(familySet, outfit);
     if (!body) return nullptr;
-    zd_OBJ* actorObject = ai.OBJ_Duplicate(actorTemplate);
+    OBJ* actorObject = ai.OBJ_Duplicate(actorTemplate);
     if (!actorObject) return nullptr;
     Actor* actor = instanceOf<Actor>(actorObject);  // 0x10090330 (hash 0xF3DCCF95)
     if (!actor) return nullptr;
@@ -202,27 +202,27 @@ zd_OBJ* CharactersCyclingManager::zombieMake(zd_OBJ* actorTemplate, const std::v
     return actorObject;
 }
 
-zd_OBJ* CharactersCyclingManager::outfitTemplate(i32 key, i32 outfit) const {
+OBJ* CharactersCyclingManager::outfitTemplate(i32 key, i32 outfit) const {
     // 0x102BD420
     auto it = outfits_.find(key);
     if (it == outfits_.end() || !it->second) return nullptr;
     return outfit ? it->second->objectById(outfit) : it->second->pick(&outfit);
 }
 
-zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 family, i32 outfit,
-                                                   const Shape_Manager::SpawnData& look, bool infected) {
+OBJ* CharactersCyclingManager::playerZombieMake(OBJ* actorTemplate, i32 family, i32 outfit,
+                                                const Shape_Manager::SpawnData& look, bool infected) {
     // 0x102DB3C0 first checks the selected name's m_ZombieKey. The shipped Mng_Player entries
     // have zero keys, so 0x102BD420 selects from the character kit's outfit manager at
     // family + mode (mode 3 for the infected former survivor, 2 for the uninfected fake).
     auto it = outfits_.find(family + (infected ? 3 : 2));
     if (it == outfits_.end()) return nullptr;
-    zd_OBJ* model = outfit ? it->second->objectById(outfit) : it->second->pick(&outfit);
+    OBJ* model = outfit ? it->second->objectById(outfit) : it->second->pick(&outfit);
     if (!model) return nullptr;
-    zd_OBJ* body = model->zd_Duplicate(false);
+    OBJ* body = model->duplicate(false);
     if (!body) return nullptr;
-    zd_OBJ* fixed = zombieFixedPart_ ? g_ai_EngineInterface->zd_ObjectGet(zombieFixedPart_) : nullptr;
+    OBJ* fixed = zombieFixedPart_ ? g_ai_EngineInterface->objectGet(zombieFixedPart_) : nullptr;
     fixedPartInsert(fixed, body);  // 0x102BD4A0 -> 0x102BD620
-    zd_OBJ* actorObject = g_AIFunctionTable->OBJ_Duplicate(actorTemplate);
+    OBJ* actorObject = g_AIFunctionTable->OBJ_Duplicate(actorTemplate);
     Actor* actor = actorObject ? instanceOf<Actor>(actorObject) : nullptr;
     if (!actor) {
         g_AIFunctionTable->OBJ_DestroyRequest(body);
@@ -247,24 +247,24 @@ zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 fa
     return actorObject;
 }
 
-zd_OBJ* CharactersCyclingManager::specialMake(zd_OBJ* actorTemplate, i32 special) {
+OBJ* CharactersCyclingManager::specialMake(OBJ* actorTemplate, i32 special) {
     // 0x102BCC80
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (special == -1) return nullptr;
 
     // 0x102BD340: the first entry of that family, its puppet's object when it's loaded
-    zd_OBJ* tmpl = nullptr;
+    OBJ* tmpl = nullptr;
     for (const auto& [family, key] : specials_)
         if (family == special) {
-            tmpl = key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
+            tmpl = key ? g_ai_EngineInterface->objectGet(key) : nullptr;
             break;
         }
     if (!tmpl) return nullptr;
-    zd_OBJ* body = tmpl->zd_Duplicate(false);  // vt+0x80(0)
+    OBJ* body = tmpl->duplicate(false);  // vt+0x80(0)
     if (!body) return nullptr;
-    zd_OBJ* fixedPart = zombieFixedPart_ ? g_ai_EngineInterface->zd_ObjectGet(zombieFixedPart_) : nullptr;
+    OBJ* fixedPart = zombieFixedPart_ ? g_ai_EngineInterface->objectGet(zombieFixedPart_) : nullptr;
     fixedPartInsert(fixedPart, body);
-    zd_OBJ* actorObject = ai.OBJ_Duplicate(actorTemplate);
+    OBJ* actorObject = ai.OBJ_Duplicate(actorTemplate);
     if (!actorObject) {
         ai.OBJ_DestroyRequest(body);
         return nullptr;
@@ -293,7 +293,7 @@ zd_OBJ* CharactersCyclingManager::specialMake(zd_OBJ* actorTemplate, i32 special
     return actorObject;
 }
 
-zd_OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i32 outfit) {
+OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i32 outfit) {
     // 0x102BCAB0
     const i32 n = i32(familySet.size());
     if (n < 1) return nullptr;
@@ -308,11 +308,11 @@ zd_OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i3
     }
 
     i32 id = outfit;
-    zd_OBJ* tmpl = outfit != 0 ? it->second->objectById(outfit) : it->second->pick(&id);
+    OBJ* tmpl = outfit != 0 ? it->second->objectById(outfit) : it->second->pick(&id);
     if (!tmpl) return nullptr;
-    zd_OBJ* body = tmpl->zd_Duplicate(false);  // vt+0x80(0)
+    OBJ* body = tmpl->duplicate(false);  // vt+0x80(0)
     if (!body) return nullptr;
-    zd_OBJ* fixedPart = zombieFixedPart_ ? g_ai_EngineInterface->zd_ObjectGet(zombieFixedPart_) : nullptr;
+    OBJ* fixedPart = zombieFixedPart_ ? g_ai_EngineInterface->objectGet(zombieFixedPart_) : nullptr;
     fixedPartInsert(fixedPart, body);
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {
         shapes->familySet(familyManagerId(family), id);  // +0xB4, +0xB8
@@ -326,24 +326,24 @@ zd_OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i3
     return body;
 }
 
-void CharactersCyclingManager::fixedPartInsert(zd_OBJ* fixedPart, zd_OBJ* body) {
+void CharactersCyclingManager::fixedPartInsert(OBJ* fixedPart, OBJ* body) {
     // 0x102BD620
-    body->zd_MdfCopy(fixedPart, kZde, 0xB, 1);
-    body->zd_MdfCopy(fixedPart, kZde, 4, 2);
-    body->zd_MdfCopy(fixedPart, kZde, 0xD, 3);
-    body->zd_MdfCopy(fixedPart, kZde, 0xE, 4);
-    body->zd_MdfCopy(fixedPart, kMtn, 0, 6);
-    body->zd_MdfCopy(fixedPart, kMtn, 1, 7);
-    body->zd_MdfCopy(fixedPart, kDyn, 0, 1);
-    body->zd_MdfCopy(fixedPart, kActionKit, 0, 1);
-    body->zd_MdfCopy(fixedPart, kAi, 1, 8);
-    body->zd_MdfCopy(fixedPart, kAi, 2, 0xB);
-    body->zd_MdfCopy(fixedPart, kAi, 0, 0);
+    body->mdfCopy(fixedPart, kZde, 0xB, 1);
+    body->mdfCopy(fixedPart, kZde, 4, 2);
+    body->mdfCopy(fixedPart, kZde, 0xD, 3);
+    body->mdfCopy(fixedPart, kZde, 0xE, 4);
+    body->mdfCopy(fixedPart, kMtn, 0, 6);
+    body->mdfCopy(fixedPart, kMtn, 1, 7);
+    body->mdfCopy(fixedPart, kDyn, 0, 1);
+    body->mdfCopy(fixedPart, kActionKit, 0, 1);
+    body->mdfCopy(fixedPart, kAi, 1, 8);
+    body->mdfCopy(fixedPart, kAi, 2, 0xB);
+    body->mdfCopy(fixedPart, kAi, 0, 0);
     g_AIFunctionTable->OBJ_ControlOldPosSet(body, 1);
-    body->zd_Reinit();  // vt+0xB0
+    body->reinit();  // vt+0xB0
 }
 
-void CharactersCyclingManager::voiceMerge(zd_OBJ* body, zd_OBJ* fixedPart, bool male, bool armored) {
+void CharactersCyclingManager::voiceMerge(OBJ* body, OBJ* fixedPart, bool male, bool armored) {
     // 0x102BD720
     u32 bank = 0;
     bool found = false;
@@ -366,38 +366,38 @@ void CharactersCyclingManager::voiceMerge(zd_OBJ* body, zd_OBJ* fixedPart, bool 
     }
 
     if (found) {
-        zd_OBJ* bankObject = bank ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
+        OBJ* bankObject = bank ? g_ai_EngineInterface->objectGet(bank) : nullptr;
         g_AIFunctionTable->OBJ_MdfMergeById(body, bankObject, kSoundKit, 0);
     }
 
-    body->zd_MdfCopy(fixedPart, kSoundKit, 1, 0x10);  // vt+0xA0
+    body->mdfCopy(fixedPart, kSoundKit, 1, 0x10);  // vt+0xA0
 }
 
-zd_OBJ* CharactersCyclingManager::puppetMake(zd_OBJ* survivor, i32 kind) const {
+OBJ* CharactersCyclingManager::puppetMake(OBJ* survivor, i32 kind) const {
     // 0x102BC930
     if (!survivor) return nullptr;
     const u32 key = kind == 1 ? fixedPartFirst_ : kind == 2 ? fixedPartThird_ : 0;  // +0x90 / +0x88
-    zd_OBJ* fixedPart = key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
+    OBJ* fixedPart = key ? g_ai_EngineInterface->objectGet(key) : nullptr;
     if (!fixedPart) return nullptr;
-    zd_OBJ* p = survivor->zd_Duplicate(false);
+    OBJ* p = survivor->duplicate(false);
     if (!p) return nullptr;
     constexpr i32 kZde = 0x13, kMtn = 0x44, kDyn = 0x15, kActionKit = 0xF, kAi = 0x45, kSoundKit = 0x16;
-    p->zd_MdfCopy(fixedPart, kZde, 0xB, 2);
-    p->zd_MdfCopy(fixedPart, kZde, 4, 3);
-    p->zd_MdfCopy(fixedPart, kZde, 0xD, 4);
-    p->zd_MdfCopy(fixedPart, kZde, 0xE, 5);
-    p->zd_MdfCopy(fixedPart, kMtn, 0, 6);
-    p->zd_MdfCopy(fixedPart, kMtn, 1, 7);
-    p->zd_MdfCopy(fixedPart, kDyn, 0, 2);
-    p->zd_MdfCopy(fixedPart, kActionKit, 0, 9);
-    p->zd_MdfCopy(fixedPart, kAi, 0, 3);
+    p->mdfCopy(fixedPart, kZde, 0xB, 2);
+    p->mdfCopy(fixedPart, kZde, 4, 3);
+    p->mdfCopy(fixedPart, kZde, 0xD, 4);
+    p->mdfCopy(fixedPart, kZde, 0xE, 5);
+    p->mdfCopy(fixedPart, kMtn, 0, 6);
+    p->mdfCopy(fixedPart, kMtn, 1, 7);
+    p->mdfCopy(fixedPart, kDyn, 0, 2);
+    p->mdfCopy(fixedPart, kActionKit, 0, 9);
+    p->mdfCopy(fixedPart, kAi, 0, 3);
     if (soundBankObject_) {
-        p->zd_MdfCopy(soundBankObject_->object, kSoundKit, 0, 0xD);
-        p->zd_MdfCopy(soundBankObject_->object, kSoundKit, 1, 0xE);
+        p->mdfCopy(soundBankObject_->object, kSoundKit, 0, 0xD);
+        p->mdfCopy(soundBankObject_->object, kSoundKit, 1, 0xE);
     }
 
     g_AIFunctionTable->OBJ_ControlOldPosSet(p, 1);  // (0x102BC930's own call: the old transform kept)
-    p->zd_Reinit();
+    p->reinit();
     return p;
 }
 

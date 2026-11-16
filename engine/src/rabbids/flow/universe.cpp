@@ -48,14 +48,14 @@ Universe::~Universe() {
 
 Universe* Universe::instance() { return g_universe; }
 
-void Universe::zd_Init() {
+void Universe::init() {
     // 0x1018F740
     saves_->init();      // 0x101BCE60
     gameFlow_->init();   // 0x101A0870
     // (DAT_1038D7B4 +0x60's +0x424 = 0, +0x41C = -1: [I] that manager isn't loaded here)
 }
 
-void Universe::zd_Update(f32 dt) {
+void Universe::update(f32 dt) {
     // (The developer menus' text of the last frame goes, their buttons of this one are read: before
     // BasicGlobal's update, which the object pass runs after the Universe's)
     DebugText::beginFrame();
@@ -73,7 +73,7 @@ void Universe::managerReset() {
     f32 zone = std::fabs(deadZonesPercentage_);
     if (zone - 1e-07f < 0.0f) zone = 1e-07f;
     deadZonesPercentage_ = zone;
-    if (g_io_Interface) g_io_Interface->zd_PadDeadZoneSet(zone);  // vt+0x28
+    if (g_io_Interface) g_io_Interface->padDeadZoneSet(zone);  // vt+0x28
 }
 
 }  // namespace rabbids

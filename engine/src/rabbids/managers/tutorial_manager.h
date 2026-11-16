@@ -29,11 +29,11 @@ public:
 
     // vt+0x14 (0x102F1770): the window's state cleared and the window hidden
     // (DisplayTutoWindowEvent("0", "")), then the save's tutorials restored (0x101BE730 -> 0x102F18E0)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x102F17E0): once restored (+0x44), a timed tutorial's time (+0x4C) counted to its
     // duration (+0x48), then the window hidden
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x102F1410: the tutorial of that id shown (`visible`, as its template allows: section 2) or its
     // window hidden; true when it was shown

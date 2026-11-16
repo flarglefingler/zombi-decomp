@@ -23,7 +23,7 @@ Trigger::Trigger(const reflx::View& v) {
     params_ = v.buffer("m_fileBuffer");
 }
 
-void Trigger::bind(zd_MDF* owner) {
+void Trigger::bind(MDF* owner) {
     using namespace rabbids;
     method_ = nullptr;
     modifier_ = nullptr;
@@ -31,15 +31,15 @@ void Trigger::bind(zd_MDF* owner) {
     // 0x6DBA50: m_obj 0 (DAT_00DAC7BC) names the AI being loaded (vt+0x34): its instance's class must
     // be m_classId; else the object's (DAT_00DB9258 vt+0x28: the world's object of that key) first AI
     // modifier of that class
-    auto classOf = [](zd_MDF* m) -> u32 {
-        const char* name = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+    auto classOf = [](MDF* m) -> u32 {
+        const char* name = g_ai_EngineInterface->modelClassNameGet(m);
         return name ? reflx::hashName(name) : 0;
     };
     if (objectKey_ == 0) {
         if (owner && classOf(owner) == classId_) modifier_ = owner;
-    } else if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(objectKey_)) {
+    } else if (OBJ* o = g_ai_EngineInterface->levelObjectGet(objectKey_)) {
         for (i64 i = 0;; i++) {
-            zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, i);
+            MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, i);
             if (!m) break;
             if (classOf(m) == classId_) {
                 modifier_ = m;
@@ -49,7 +49,7 @@ void Trigger::bind(zd_MDF* owner) {
     }
 
     // 0x102FE760: with the modifier, the class registrator's method (vt+0x48(class, m_operationId))
-    if (modifier_) method_ = g_reflx_ClassRegistratorInterface->zd_MethodGet(classId_, operation_);
+    if (modifier_) method_ = g_reflx_ClassRegistratorInterface->methodGet(classId_, operation_);
     static const bool traceUnbound = std::getenv("ZD_TRIGGER_TRACE_UNBOUND") != nullptr;
     if (traceUnbound && !method_ && operation_)
         std::fprintf(stderr, "trigger unbound at bind: operation %08X class %08X object %08X (%s)\n", operation_,
@@ -76,7 +76,7 @@ i32 Trigger::run() const {
         return -1;
     }
 
-    ai::Model* instance = rabbids::g_ai_EngineInterface->zd_ModelGet(modifier_);
+    ai::Model* instance = rabbids::g_ai_EngineInterface->modelGet(modifier_);
 
     // [I] The original calls the method with a null instance when the modifier has none; here none is
     // possible only for a class the gamecode doesn't implement, which has no methods
@@ -107,7 +107,7 @@ i32 Trigger::runCueStock(u32 lineKey, f32 cueDuration) const {
     // word is the OLI key and +0x14 is the cue's remaining duration.
     if (!method_) return -2;
     if (!modifier_) return -1;
-    ai::Model* instance = rabbids::g_ai_EngineInterface->zd_ModelGet(modifier_);
+    ai::Model* instance = rabbids::g_ai_EngineInterface->modelGet(modifier_);
     if (!instance) return -1;
     std::array<u8, 0x8c> stock{};
     std::memcpy(stock.data(), &lineKey, sizeof(lineKey));
@@ -126,16 +126,16 @@ class TriggerStock final : public reflx::zd_TriggerStock {
 public:
     explicit TriggerStock(const reflx::View& view) : trigger_(view) {}
 
-    i32 run(zd_OBJ* owner) override {
+    i32 run(OBJ* owner) override {
         // 0x700CD0: resolve the target instance and call the loaded stock.
-        zd_MDF* ai = owner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(owner, 0x45, 0) : nullptr;
+        MDF* ai = owner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(owner, 0x45, 0) : nullptr;
         trigger_.bind(ai);
         return trigger_.run();
     }
 
     void reset() override { trigger_.resetState(); }  // 0x7AC660
 
-    void zd_Describe(u32& classHash, u32& methodHash) const override {
+    void describe(u32& classHash, u32& methodHash) const override {
         classHash = trigger_.classId();
         methodHash = trigger_.operation();
     }
@@ -157,7 +157,7 @@ std::unique_ptr<reflx::zd_TriggerStock> zd_TriggerStockCreate(const reflx::zd_Re
     return nullptr;
 }
 
-i32 zd_EventTriggerRun(const u8* stock, u64 size, zd_OBJ* eventOwner) {
+i32 zd_EventTriggerRun(const u8* stock, u64 size, OBJ* eventOwner) {
     if (!stock || size < 16) return -2;
     try {
         // 0x7AC550 deserializes the EVE cue's KUHC into the registered
@@ -168,7 +168,7 @@ i32 zd_EventTriggerRun(const u8* stock, u64 size, zd_OBJ* eventOwner) {
         reflx::Reflected reflected(resource, nullptr);
         if (reflected.view().rawNode()->hash != 0x334E832Au) return -2;
         Trigger trigger(reflected.view());
-        zd_MDF* ownerAI = eventOwner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, 0x45, 0) : nullptr;
+        MDF* ownerAI = eventOwner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, 0x45, 0) : nullptr;
         trigger.bind(ownerAI);
 
         return trigger.run();
@@ -178,14 +178,14 @@ i32 zd_EventTriggerRun(const u8* stock, u64 size, zd_OBJ* eventOwner) {
     }
 }
 
-i32 zd_EventDialogueRun(const u8* stock, u64 size, zd_OBJ* eventOwner, u32 lineKey, f32 cueDuration) {
+i32 zd_EventDialogueRun(const u8* stock, u64 size, OBJ* eventOwner, u32 lineKey, f32 cueDuration) {
     if (!stock || size < 16) return -2;
     try {
         const reflx::zd_Resource resource{stock, size, nullptr, 0};
         reflx::Reflected reflected(resource, nullptr);
         if (reflected.view().rawNode()->hash != kTriggerClass) return -2;
         Trigger trigger(reflected.view());
-        zd_MDF* ownerAI = eventOwner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, 0x45, 0) : nullptr;
+        MDF* ownerAI = eventOwner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, 0x45, 0) : nullptr;
         trigger.bind(ownerAI);
 
         return trigger.runCueStock(lineKey, cueDuration);

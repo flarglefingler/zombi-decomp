@@ -166,7 +166,7 @@ public:
     // `name`, "<text 7/0x31> <score>", `identity` as "%d") to FIRe's player, then a HUD element of the
     // same _fireDPSId kept in the list with `zombie`; the element, which the zombie positions and
     // updates every frame
-    zd_HudElement* gamerTagAdd(i32 id, const std::string& name, i32 score, bool identity, zd_OBJRef* zombie);
+    zd_HudElement* gamerTagAdd(i32 id, const std::string& name, i32 score, bool identity, OBJRef* zombie);
 
     // 0x1012FBC0: gamerTagRemoverEvent("gamertag_<id>"), then the first entry of that id with an
     // element: the element deleted. With `partsDelete` (0x1012E190's) the entry stays and the zombie
@@ -255,7 +255,7 @@ private:
     struct GamerTag {
         std::unique_ptr<zd_HudElement> element;  // +0 (0x101252B0's, "gamertag_<id>")
         i32 id = 0;                              // +4
-        zd_OBJRef* zombie = nullptr;             // +8 (0x10006150 of its object)
+        OBJRef* zombie = nullptr;             // +8 (0x10006150 of its object)
     };
 
     std::vector<GamerTag> tags_;

@@ -71,7 +71,7 @@ void APPMacroMap::travelChoose() {
     // travel chosen (+0x8B6) at this time (+0x8B8), the SFX manager's fade {2, 2.0, 0, −1} (0x10024270,
     // 0x1028E960)
     if (destination_ < 0 || kLevels <= destination_) return;
-    zd_OBJ* o = manhole_ ? g_AIFunctionTable->SCR_ObjRefResolve(manhole_) : nullptr;
+    OBJ* o = manhole_ ? g_AIFunctionTable->SCR_ObjRefResolve(manhole_) : nullptr;
     if (o)
         if (ShortcutLoading* s = instanceOf<ShortcutLoading>(o)) s->animToPlaySet(0x100002E);
     travelling_ = true;

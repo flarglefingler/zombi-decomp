@@ -59,7 +59,7 @@ void MainMenu::mapLauncherShow() {
     a[20] = "0";
     std::array<const char*, 21> argv{};
     for (size_t j = 0; j < a.size(); ++j) argv[j] = a[j].c_str();
-    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->zd_EventCall(8, "displaySoloMultiEvent", 21, argv.data());
+    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->eventCall(8, "displaySoloMultiEvent", 21, argv.data());
     zd_MenuEvent(7, "displaySoloMultiDRCEvent", {"1", "0"});
     zd_MenuEvent(8, "hideMultiplayerElementsEvent", {});
     zd_MenuEvent(7, "hideMultiplayerElementsDRCEvent", {});

@@ -16,7 +16,7 @@ i32 zd_BehaviourFatalFall::update(f32, bool abort) {
     // 0x100FF280: stay, keeping both the sight and look on the actor's sight. No ground/death test.
     zd_EntityCommand command;
     command.stay();
-    const core::Vec3 sight = actor_->object->zd_SightGet();
+    const core::Vec3 sight = actor_->object->sightGet();
     command.sight.direction(sight);
     command.look.direction(sight);
     actor_->commandSubmit(command);

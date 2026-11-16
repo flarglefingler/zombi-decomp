@@ -21,7 +21,7 @@ namespace {
 PlayableActor* playableOf(Entity* owner) {
     // The owner (+0x56C), its game player's (+0x328) actor (+0x44), the playable (vt+0x12C). [I]
     // The game player's actor is the owner itself here
-    return owner ? dynamic_cast<PlayableActor*>(owner->zd_PlayableGet()) : nullptr;
+    return owner ? dynamic_cast<PlayableActor*>(owner->playableGet()) : nullptr;
 }
 }  // namespace
 

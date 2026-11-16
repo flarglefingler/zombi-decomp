@@ -43,11 +43,11 @@ public:
     // vt+0x0C (0x10289E20): the attach: the HUD made once (0x1012C9F0(0, 4): player 0's, on FIRe's
     // player 4) and the AIManager's +0x44. [I] As the other managers', the instance's init does it
     // here (docs/deviations.md T24).
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x4C (0x102898D0 -> 0x10289910), the AIManager's update: the current cinematic's skip (its
     // +0x518 is the player manager's current event here: PlayerManager::cinematicSkipUpdate)
-    void update(f32 dt);
+    void managerUpdate(f32 dt);
 
     // +0x508
     zd_Hud* hud() const { return hud_.get(); }
@@ -118,8 +118,8 @@ public:
     // --- The prohibited player-zombie zones (game_manager_prohibited_zones.cpp; docs/gameplay/flow/death.md 4) ---
     // +0x4FC (count +0x500): the objects of the rabbids::ProhibitedPlayerZombie instances, which the class's
     // init adds (0x10289200) and its destructor takes out (0x10289830)
-    void prohibitedZoneAdd(zd_OBJ* object);
-    void prohibitedZoneRemove(zd_OBJ* object);
+    void prohibitedZoneAdd(OBJ* object);
+    void prohibitedZoneRemove(OBJ* object);
 
     // 0x10288EA0: when `position` is in an applied zone of a listed object that applies, it becomes that
     // object's position and the answer is true
@@ -128,11 +128,11 @@ public:
     // --- The scanner's pickables (game_manager_scanner.cpp; docs/gameplay/scanner.md 2) ---
     // 0x10288A10: an object with a rabbids::ScannerPickable into the list (+0x4E8: data +0x4EC, count
     // +0x4F0) unless it's there already (its first update, 0x101E1350)
-    void scannableAdd(zd_OBJ* object);
+    void scannableAdd(OBJ* object);
 
     // The list (0x100446C0 copies it): the objects' references (OBJ_ObjRefGet), which resolve to
     // null once an object is gone (the DLL keeps handles on them)
-    const std::vector<zd_OBJRef*>& scannables() const { return scannables_; }
+    const std::vector<OBJRef*>& scannables() const { return scannables_; }
 
     // 0x10289BA0 (the player camera's frame end): each scannable that applies, its pickable's
     // marker in the view (ScannerPickable::worldMarker, 0x101DF630)
@@ -143,10 +143,10 @@ public:
     // with an icon, put there by the scanner (a pickable's mark, 0x101DF010) and a CCTV camera's
     // result (0x101DFB80). The list lives as long as the manager (its reset leaves it, 0x1028A130)
     struct zd_Marker {
-        zd_OBJRef* object = nullptr;  // +0x00
+        OBJRef* object = nullptr;  // +0x00
         i32 kind = 0;                 // +0x04: the icon's frame (0x101DF190's; 9 a CCTV camera pointing at its hub)
         i32 word8 = -1;               // +0x08 (−1; [I] nothing reads it)
-        zd_OBJRef* target = nullptr;  // +0x0C: a CCTV camera's hub
+        OBJRef* target = nullptr;  // +0x0C: a CCTV camera's hub
         i32 floor = 0;                // +0x10: a CCTV camera's specific floor (m_Specific_MiniMap_Floor_ID)
         i32 targetFloor = 0;          // +0x14: its hub's
         f32 time = 0;                 // +0x18: the new icon's grow (m_crvNewIconScale), 99 when restored
@@ -157,11 +157,11 @@ public:
 
     // 0x102893A0 (an object's end, a pickup's use, a zombie's death, the scanner's mark): the first marker
     // of the object with that target out, with an object
-    void markerRemove(zd_OBJ* object, zd_OBJ* target);
+    void markerRemove(OBJ* object, OBJ* target);
 
     // 0x10289280 (a CCTV hub's analysis, 0x101DFB80): with a live hub, the first CCTV camera's marker (9)
     // pointing at it out
-    void markerRemoveTarget(zd_OBJ* hub);
+    void markerRemoveTarget(OBJ* hub);
 
     // 0x10289120 (the minimap's markers, 0x101E9450, when one was gone): the markers of gone objects
     // out, and those of emptied containers (their AI_InteractiveObjectCallback's entries, vt+0x58, 0)
@@ -229,8 +229,8 @@ private:
     i32 lifePool_ = -1;  // +0x30 m_LifePool
     i32 mapType_ = 0;   // +0x34 m_MapType
     std::unique_ptr<zd_Hud> hud_;  // +0x508
-    std::vector<zd_OBJRef*> scannables_;  // +0x4E8
-    std::vector<zd_OBJRef*> prohibitedZones_;  // +0x4FC
+    std::vector<OBJRef*> scannables_;  // +0x4E8
+    std::vector<OBJRef*> prohibitedZones_;  // +0x4FC
     std::vector<zd_Marker> markers_;      // +0x4D8
     std::vector<zd_ShortcutItem> shortcuts_;  // +0x3E8 m_ShortcutMap's m_ShortcutList
     bool twoDiscovered_ = false;              // +0x3F8
@@ -245,7 +245,7 @@ private:
         std::array<zd_WeaponModifiers, 5> modifiersByLevel;  // +0x10 m_ModifiersByLevel
     };
 
-    std::array<zd_MTH_tt_Curve*, 6> xpWeaponsPerLevel_{};  // +0xFC m_XP_WeaponsPerLevel
+    std::array<MathCurve*, 6> xpWeaponsPerLevel_{};  // +0xFC m_XP_WeaponsPerLevel
     std::array<WeaponTweaks, 6> xpWeaponsModifierPerLevel_;  // +0x12C m_XP_WeaponsModifierPerLevel
     u32 xpVersusWeaponLevel_ = 0;                          // +0x3E4 m_XP_VersusWeaponLevel
 };

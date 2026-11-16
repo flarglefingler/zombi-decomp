@@ -44,7 +44,7 @@ private:
     void contrib(core::Vec3 p, f32 near, bool* flag);
 
     f32 distanceMax_ = 0;                 // +0 m_DistanceMax
-    zd_MTH_tt_Curve* curve_ = nullptr;    // +4 m_CoeffByDistanceCurve
+    MathCurve* curve_ = nullptr;    // +4 m_CoeffByDistanceCurve
     f32 immediate_ = 0;                   // +0xC m_ImmediateObstacleDistanceMax
     f32 rayOffset_ = 0;                   // +0x10 m_StaticGeometryRaycastOffset
     Puppet* puppet_ = nullptr;            // +0x18
@@ -60,7 +60,7 @@ private:
     struct Ray {
         physics::zd_Ray* ray = nullptr;
         physics::zd_QueryParams* params = nullptr;
-        physics::zd_Result* result = nullptr;
+        physics::Result* result = nullptr;
     } rays_[2];
 };
 

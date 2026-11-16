@@ -105,7 +105,7 @@ void Puppet::footstepPlay(i32 type) {
     i32 item = -1;
 
     if (actorType == 0x15) {
-        pos = object->zd_PosGet();  // vt+0x18
+        pos = object->posGet();  // vt+0x18
         switch (type) {
             case 0:
                 item = 0;
@@ -189,7 +189,7 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
         // keeps the last one
         const core::Vec3 dir{kUp.x * -1.0f, kUp.y * -1.0f, kUp.z * -1.0f};
         const core::Vec3 start{pos.x + kUp.x * 0.3f, pos.y + kUp.y * 0.3f, pos.z + kUp.z * 0.3f};
-        zd_OBJ* hitObject = nullptr;
+        OBJ* hitObject = nullptr;
         const GMatManager* gmat = GMatManager::instance();
 
         m = gmat ? i32(gmat->groundRay(start, dir, object, &hitObject, &pos)) : 0;
@@ -220,7 +220,7 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
             sounds_.play(wetSounds_, 0xE, object, kitRank, false, i64(0xFFFFFFFFu), -1, -1, 0);
             if (followMode_ != 0)
                 for (i32 instance : wetSounds_.instances)
-                    g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
+                    g_slib_ai->instanceOwnerSet(instance, object, 1, 1, followMode_);
         }
     }
 
@@ -232,10 +232,10 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
     // at most that: at `pos` (the ground ray's hit), the axes the identity's (DAT_1035C090), no
     // bone, can be destroyed
     const u32 fx = (m < 0x12 || (0x13 < m && m != 0x16)) ? footstepNormal_ : footstepWater_;
-    bool spawn = fx != 0 && g_ai_EngineInterface->zd_ObjectGet(fx) != nullptr;
+    bool spawn = fx != 0 && g_ai_EngineInterface->objectGet(fx) != nullptr;
     if (spawn && footstepCurve_) {
         f32 distance = 0.0f;
-        if (PlayerManager* players = PlayerManager::instance()) players->nearestPlayer(object->zd_PosGet(), &distance);
+        if (PlayerManager* players = PlayerManager::instance()) players->nearestPlayer(object->posGet(), &distance);
         const f32 p = g_AIFunctionTable->MTH_FloatCurve(footstepCurve_, distance);
         spawn = f32(i32(g_zd_Random.step())) * 7.629453e-06f <= p;
     }

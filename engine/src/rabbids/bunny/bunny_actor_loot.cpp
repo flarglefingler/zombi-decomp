@@ -40,8 +40,8 @@ void BunnyActor::lootAdd(i32 type, i32 count) {
 bool BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
     // 0x1009A930's loot part (the game flags' bit 6, the versus modes': T18, 0)
     if (!loot_ || !object) return false;
-    const core::Vec3 sight = object->zd_SightGet();  // vt+0x2C
-    loot_->basesSet(fakePlayerZombie_ ? finishPoint : object->zd_PosGet(), sight);  // 0x10098800
+    const core::Vec3 sight = object->sightGet();  // vt+0x2C
+    loot_->basesSet(fakePlayerZombie_ ? finishPoint : object->posGet(), sight);  // 0x10098800
     BaseEnemy_Puppet* p = body();
     const bool down = p && (p->category(2) || p->category(1));
 
@@ -57,10 +57,10 @@ bool BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
 
         if (it->second != key) {
             it->second = key;
-            const core::Vec3 at = object->zd_PosGet();
+            const core::Vec3 at = object->posGet();
             loot_trace::line("body %08X (serial %u) at %.3f,%.3f,%.3f: lootable %d (alive %d decaying %d down %d "
                              "serum-busy %d jammer-ok %d) ragdoll-full %d loot in use %d, modifier applied %d",
-                             object->zd_SaveKeyGet(), object->zd_DebugSerialGet(), f64(at.x), f64(at.y), f64(at.z),
+                             object->saveKeyGet(), object->debugSerialGet(), f64(at.x), f64(at.y), f64(at.z),
                              lootable ? 1 : 0, alive() ? 1 : 0, decaying_ ? 1 : 0, down ? 1 : 0,
                              serum_->busyValue() < 0.0f ? 0 : 1, (!jammer_ || jammerDeathHandled_) ? 1 : 0,
                              p && p->ragdollFull() ? 1 : 0, loot_->enterCallback().inUse() ? 1 : 0,
@@ -73,7 +73,7 @@ bool BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
         // The corpse's point at the bone's height over the object (its m_PositionGlobal, x and y 0)
         core::Mat4 m;
         g_AIFunctionTable->SKL_GlobalGet(p->skeleton(), i64(kLootBone), &m);  // the actor's +0xE9C
-        const f32 dz = m.at(2, 3) - object->zd_PosGet().z;
+        const f32 dz = m.at(2, 3) - object->posGet().z;
         loot_->pointOffsetSet({0.0f, 0.0f, dz});  // 0x100986E0
     }
 

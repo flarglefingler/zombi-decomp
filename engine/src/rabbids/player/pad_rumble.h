@@ -5,7 +5,7 @@
 #include "gear/math.h"
 #include "rabbids/reflx/reflection.h"
 
-struct zd_MTH_tt_Curve;
+struct MathCurve;
 
 namespace rabbids {
 
@@ -15,7 +15,7 @@ namespace rabbids {
 struct PadRumbleDescriptor {
     i32 priority = 0;
     i32 mode = 0;  // 1: a fixed force for its duration; otherwise the curve's value for 0.1 s
-    zd_MTH_tt_Curve* curve = nullptr;
+    MathCurve* curve = nullptr;
     f32 force = 0;
     f32 duration = 0;
 

@@ -36,21 +36,21 @@ void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt
         request.start = from;
         request.dest = to;
         request.layer = mesh->layer();
-        navigation::zd_Path* path = navigation.zd_PathNew();
-        const i32 result = path->zd_Compute(&request);
+        navigation::zd_Path* path = navigation.pathNew();
+        const i32 result = path->compute(&request);
         navigation::zd_PathPoint point;
         u32 count = 0;
 
-        if (path->zd_PointFirst(&point)) {
+        if (path->pointFirst(&point)) {
             do {
                 std::printf("%6u %7.3f nav actor path %d result %d point %u at %.4f,%.4f,%.4f "
                             "up %.4f,%.4f,%.4f noactor %d\n",
                             frame, frame * dt, mesh->actorId(), result, count++, point.pos.x, point.pos.y, point.pos.z,
                             point.up.x, point.up.y, point.up.z, point.noActor);
-            } while (path->zd_PointNext(&point));
+            } while (path->pointNext(&point));
         }
 
-        path->zd_Release();
+        path->release();
     }
 }
 

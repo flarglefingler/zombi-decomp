@@ -31,10 +31,10 @@ public:
     // the save's record of the finished waves (0x10171940: SM 0x101BE0D0) restored (the save
     // manager's hordeRead / hordeWrite). [I] The
     // waves' triggers bound here (ai::Trigger::bind; the original binds them at the load)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x10251910): vt+0x48 (0x101709D0) with dt; vt+0x4C and vt+0x50 nothing (0x1019F8A0)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     std::vector<Wave>& waves() { return waves_; }  // +0x48 m_Horde_ListWave (+0x4C data, +0x50 count)
 

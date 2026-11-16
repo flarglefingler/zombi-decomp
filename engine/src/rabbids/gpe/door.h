@@ -78,9 +78,9 @@ public:
     // BeforeDestroy_InteractiveTemplate_CB (0x10151570) aren't registered (docs/deviations.md T84)
     static void methodsRegister();
 
-    void zd_Reset() override;  // vt+0x10 (0x10157F80)
-    void zd_Init() override;   // vt+0x14 (0x101574C0)
-    void zd_Start() override;  // vt+0x18 (0x10157260)
+    void reset() override;  // vt+0x10 (0x10157F80)
+    void init() override;   // vt+0x14 (0x101574C0)
+    void start() override;  // vt+0x18 (0x10157260)
 
     // Tools: the door's state
     i32 state() const { return state_; }               // D+0x69C
@@ -214,8 +214,8 @@ public:
 
 private:
     i32 rank() const override { return 30; }  // vt+0xC4 (0x100A09B0)
-    void zd_Update1(f32 dt) override;  // vt+0x48 (0x10152090)
-    void zd_Update3(f32 dt) override;  // vt+0x50 (0x10152040)
+    void update1(f32 dt) override;  // vt+0x48 (0x10152090)
+    void update3(f32 dt) override;  // vt+0x50 (0x10152040)
     // (vt+0x4C: 0x1019F8A0, nothing)
 
     // The definition (0x10152FA0)
@@ -242,14 +242,14 @@ private:
     void shake(f32 dt);
 
     // 0x10155E20: a copy of the dust template at the door, along its axis, applied and rendered
-    void dustSpawn(zd_OBJ* dust);
+    void dustSpawn(OBJ* dust);
 
     // 0x10157260's part: the six dust templates (DAT_103734D0..E4: VFX_Dust_WoodDoor1_Step1..3,
     // VFX_Dust_MetalDoor1_Step1..3), shared by the doors, each looked up once by its key
     static void dustTemplatesLoad();
 
     // The template of a part (0, 1, 2) for the door's type (wood, metal)
-    zd_OBJ* dustTemplate(int part) const;
+    OBJ* dustTemplate(int part) const;
 
     // 0x10152730: the actors stuck in its zone placed out of it
     void unstick();
@@ -324,19 +324,19 @@ private:
     std::array<bool, 10> specialDoor_{};  // +0x1E9.. m_SpecialDoor1..10
     i32 rotationType_ = 1;  // +0x1F4 m_RotationType
     f32 rotationTime_ = 2;  // +0x1F8 m_RotationTime
-    zd_MTH_tt_Curve* curveSpeed_ = nullptr;  // +0x1FC m_CurveSpeed
-    zd_MTH_tt_Curve* curveClose_ = nullptr;  // +0x204 m_CurveSpeed_RotationClose
+    MathCurve* curveSpeed_ = nullptr;  // +0x1FC m_CurveSpeed
+    MathCurve* curveClose_ = nullptr;  // +0x204 m_CurveSpeed_RotationClose
     f32 rotationAngle_ = 90;  // +0x20C m_RotationAngle (deg)
-    zd_MTH_tt_Curve* translateCurve_ = nullptr;  // +0x210 m_TranslateCurveSpeed
+    MathCurve* translateCurve_ = nullptr;  // +0x210 m_TranslateCurveSpeed
     i32 translateDirection_ = 0;  // +0x218 m_TranslateDirection
     f32 translateMove_ = 1;  // +0x21C m_TranslateMove
     f32 smashDelay_ = 1;  // +0x234 m_SmashDelay
     i32 smashRotationType_ = 1;  // +0x238
     f32 smashRotationTime_ = 0.5f;  // +0x23C
-    zd_MTH_tt_Curve* smashCurve_ = nullptr;  // +0x240 m_SmashCurveSpeed
+    MathCurve* smashCurve_ = nullptr;  // +0x240 m_SmashCurveSpeed
     bool smashDestroy_ = true;  // +0x248
-    zd_MTH_tt_Curve* shakeSlight_ = nullptr;  // +0x254 m_Shake_Slight
-    zd_MTH_tt_Curve* shakeHeavy_ = nullptr;  // +0x264 m_Shake_Heavy
+    MathCurve* shakeSlight_ = nullptr;  // +0x254 m_Shake_Slight
+    MathCurve* shakeHeavy_ = nullptr;  // +0x264 m_Shake_Heavy
     f32 breaking1_ = 4, breaking2_ = 3;  // +0x26C, +0x270
     f32 damageToPlayer_ = 5;  // +0x274
     std::unique_ptr<InteractiveCallback> callback_;  // +0x278 m_OpenCloseCallback
@@ -349,9 +349,9 @@ private:
     bool forceFullUpdate_ = false;  // +0x559 m_ForceFullUpdate
 
     // Run-time (D+0x55C..)
-    zd_MDF* motion81_ = nullptr;  // +0x55C: a class-81 modifier (no door has one)
-    zd_MDF* padlock_ = nullptr;  // +0x560: visual ID 10
-    zd_MDF* zone_ = nullptr;  // +0x564: the zone (class 0x13)
+    MDF* motion81_ = nullptr;  // +0x55C: a class-81 modifier (no door has one)
+    MDF* padlock_ = nullptr;  // +0x560: visual ID 10
+    MDF* zone_ = nullptr;  // +0x564: the zone (class 0x13)
     f32 savedAllowedAngle_ = 0;  // +0x568
     zd_StateMachine machine_;  // +0x56C (definition) / +0x584 (running)
     core::Vec3 initSight_, axis_, initX_, initPosition_;  // +0x5AC, +0x5B8, +0x5C4, +0x5D0
@@ -362,17 +362,17 @@ private:
     f32 direction_ = 1;  // +0x608
     f32 shakeTimer_ = 0;  // +0x60C
     bool shaking_ = false;  // +0x610: a hit shakes it (the timer +0x60C); Moving's enter puts it back
-    zd_MTH_tt_Curve* shakeCurve_ = nullptr;  // +0x614: the shake's curve (+0x254 / +0x264)
+    MathCurve* shakeCurve_ = nullptr;  // +0x614: the shake's curve (+0x254 / +0x264)
     bool shakeSoundOnce_ = false;  // +0x61C
     i32 fieldBind_[2] = {-1, -1};  // +0x620 / +0x624: its bind's UID on each layer
-    zd_MDF* field_[2] = {};  // +0x628 / +0x630: the field it was found in, per layer
-    zd_OBJ* fieldHandle_[2] = {};  // +0x62C / +0x634: that field's object (its handle)
+    MDF* field_[2] = {};  // +0x628 / +0x630: the field it was found in, per layer
+    OBJ* fieldHandle_[2] = {};  // +0x62C / +0x634: that field's object (its handle)
     Crossable_Gen* navlink_ = nullptr;  // +0x638
     Crossable_Gen* soundNav_ = nullptr;  // +0x63C
     f32 damage_ = 0, damagePrev_ = 0, damageExtra_ = 0;  // +0x644, +0x648, +0x658
     f32 damageBlocked_ = 0;  // +0x640: the hits on a door that won't break
     bool hitLatch_ = false;  // +0x65C: a hit's sound and shake taken
-    zd_OBJ* dust_ = nullptr;  // +0x668: the dust template of the damage's part
+    OBJ* dust_ = nullptr;  // +0x668: the dust template of the damage's part
     core::Vec3 storedOpener_;  // +0x64C
     bool hitEnemies_ = false;  // +0x65D
     u32 updates_ = 0;  // +0x660

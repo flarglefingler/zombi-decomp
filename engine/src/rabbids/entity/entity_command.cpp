@@ -7,15 +7,15 @@
 
 namespace rabbids {
 
-Entity* zd_EntityOfRef(zd_OBJRef* ref) {
+Entity* zd_EntityOfRef(OBJRef* ref) {
     // 0x10259AE0: SCR_ObjRefResolve, OBJ_MDFGet(object, 0x45, 0), ai::EngineInterface vt+0x2C
     if (!ref) return nullptr;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* o = ai.SCR_ObjRefResolve(ref);
+    OBJ* o = ai.SCR_ObjRefResolve(ref);
     if (!o) return nullptr;
-    zd_MDF* m = ai.OBJ_MDFGet(o, 0x45, 0);
+    MDF* m = ai.OBJ_MDFGet(o, 0x45, 0);
 
-    return m ? dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
+    return m ? dynamic_cast<Entity*>(g_ai_EngineInterface->modelGet(m)) : nullptr;
 }
 
 namespace {
@@ -97,7 +97,7 @@ void zd_CommandOrientation::entity(const Entity* e) {
     entityRef = e ? g_AIFunctionTable->OBJ_ObjRefGet(e->object) : nullptr;
 }
 
-void zd_CommandOrientation::object(zd_OBJ* target) {
+void zd_CommandOrientation::object(OBJ* target) {
     // 0x1025A530
     type = 4;
     objectRef = target ? g_AIFunctionTable->OBJ_ObjRefGet(target) : nullptr;
@@ -130,9 +130,9 @@ void zd_CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback, bool
             // (1, 0, 0) (DAT_1035C0D0), normalised (the default when zero)
             core::Vec3 d{1, 0, 0};
             if (type == 4) {
-                if (zd_OBJ* object = g_AIFunctionTable->SCR_ObjRefResolve(objectRef)) d = object->zd_PosGet() - origin;
+                if (OBJ* object = g_AIFunctionTable->SCR_ObjRefResolve(objectRef)) d = object->posGet() - origin;
             } else if (const Entity* e = zd_EntityOfRef(entityRef)) {
-                const core::Vec3 p = look ? e->eye() : e->object->zd_PosGet();
+                const core::Vec3 p = look ? e->eye() : e->object->posGet();
                 d = {p.x - origin.x, p.y - origin.y, p.z - origin.z};
             }
 
@@ -159,7 +159,7 @@ void zd_EntityCommand::goToEntity(const Entity* e, f32 radius) {
     entityRadius = radius;
 }
 
-void zd_EntityCommand::goToObject(zd_OBJ* object, f32 radius) {
+void zd_EntityCommand::goToObject(OBJ* object, f32 radius) {
     // 0x1025A3D0
     targetType = 4;
     objectRef = object ? g_AIFunctionTable->OBJ_ObjRefGet(object) : nullptr;
@@ -170,9 +170,9 @@ core::Vec3 zd_EntityCommand::targetPosition() const {
     // 0x10259B90
     if (targetType == 1) return targetPos;
     if (targetType == 3)
-        if (const Entity* e = targetEntity()) return e->object->zd_PosGet();
+        if (const Entity* e = targetEntity()) return e->object->posGet();
     if (targetType == 4)
-        if (zd_OBJ* object = g_AIFunctionTable->SCR_ObjRefResolve(objectRef)) return object->zd_PosGet();
+        if (OBJ* object = g_AIFunctionTable->SCR_ObjRefResolve(objectRef)) return object->posGet();
 
     return {};
 }

@@ -32,9 +32,9 @@ void zd_BehaviourHitReactionRagdoll::enter(bool resumed) {
     // between −0.9 and 0 is taken as 0
     if (paf_.parts.empty()) return;
     const zd_PafBodyPart& r = paf_.parts[0];
-    zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(enemy->object, 0x44, r.kind());
+    MDF* motion = g_AIFunctionTable->OBJ_MDFGet(enemy->object, 0x44, r.kind());
     if (!motion) return;
-    physics::zd_Body* body = g_physics_Interface->zd_EntityGet(motion)->zd_BodyGet(u32(r.part()));
+    physics::zd_Body* body = g_physics_Interface->entityGet(motion)->bodyGet(u32(r.part()));
     if (!body) return;
     const f32 x = paf_.dir.x, y = paf_.dir.y;
     f32 z = paf_.dir.z;
@@ -43,7 +43,7 @@ void zd_BehaviourHitReactionRagdoll::enter(bool resumed) {
     const f32 j = paf_.impulse;
     const core::Vec3 impulse{j * (k * x), j * (k * y), j * (k * z)};
 
-    body->zd_ImpulseApply(&impulse, true, true);
+    body->impulseApply(&impulse, true, true);
 }
 
 i32 zd_BehaviourHitReactionRagdoll::update(f32 dt, bool abort) {

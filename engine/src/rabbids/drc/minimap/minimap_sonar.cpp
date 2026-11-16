@@ -21,7 +21,7 @@ namespace rabbids {
 
 namespace {
 
-zd_OBJ* resolve(zd_OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
+OBJ* resolve(OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
 
 std::u16string wide(const std::string& s) { return std::u16string(s.begin(), s.end()); }
 
@@ -63,7 +63,7 @@ void MiniMap::sonarUpdate(f32 dt) {
     f32 progress = sonarTime_ / sonarDuration_;
     if (0.0f <= progress - 1.0f) progress = 1.0f;
     const f32 radius = progress * base;
-    (void)object->zd_PosGet();  // (vt+0x18, its result unused)
+    (void)object->posGet();  // (vt+0x18, its result unused)
 
     // The players list's sonar entries (+0x1154, a copy, 0x101D1E10): each detectable one within the radius
     // (in the plane) found while a sonar runs or by its owner's flag (+0x20) and shown on the floor
@@ -72,7 +72,7 @@ void MiniMap::sonarUpdate(f32 dt) {
     dotsInRadius_ = 0;
     const std::vector<zd_SonarActor*> entries = pm ? pm->sonarActors() : std::vector<zd_SonarActor*>{};
     for (zd_SonarActor* entry : entries) {
-        zd_OBJ* obj = entry ? resolve(entry->object) : nullptr;
+        OBJ* obj = entry ? resolve(entry->object) : nullptr;
         if (!obj) continue;
 
         // Its dot, the first of the same object
@@ -120,7 +120,7 @@ void MiniMap::sonarUpdate(f32 dt) {
     const zd_GameFlow* flow = zd_GameFlow::instance();
     for (size_t i = 0; i < dots_.size();) {
         Dot& d = dots_[i];
-        zd_OBJ* obj = resolve(d.object);
+        OBJ* obj = resolve(d.object);
         if (dotLifetime() <= d.time || !obj) {
             dots_.erase(dots_.begin() + i32(i));  // 0x100D8C20
             continue;
@@ -174,7 +174,7 @@ void MiniMap::sonarUpdate(f32 dt) {
             }
         }
 
-        const core::Vec3 cam = object->zd_PosGet();  // vt+0x18
+        const core::Vec3 cam = object->posGet();  // vt+0x18
         const f32 cx = cam.x - d.position.x, cy = cam.y - d.position.y;
         const f32 dist2 = cy * cy + cx * cx;
 
@@ -308,7 +308,7 @@ void MiniMap::sonarSound(f32 dt) {
     soundTimer_ = t;
     if (sound == 0) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (zd_MDF* kit = ai.OBJ_MDFGet(object, 0x16, 0)) {
+    if (MDF* kit = ai.OBJ_MDFGet(object, 0x16, 0)) {
         ai.SND_Play(kit, sound, object, 0);
         zd_MinimapLog(9, object, sound);  // (tools)
     }

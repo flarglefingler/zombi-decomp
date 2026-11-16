@@ -29,7 +29,7 @@ public:
     // manager's list +0x58 has m_objective_enumID, 0x102E6B00); without
     // the manager applied; its floor when it has one (+0x110: 0x101E1F90); its AI modifier applied or
     // not (MDF_ControlApplySet)
-    void zd_Start() override;
+    void start() override;
 
     // ApplyOn_CB (0x101F01B0) / ApplyOff_CB (0x101F0180): with the players list, on its minimap
     // objectives (0x101E0630) / off them (0x101E11E0)

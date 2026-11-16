@@ -159,7 +159,7 @@ bool ScannerPickable::worldMarkerDraw() {
 
     // The distance from the player's position (0x1019A150: its actor's object) within the scanner's
     // range; the alpha 1 at 5 m inside it, 0 at the edge
-    const core::Vec3 p = player->actor ? player->actor->object->zd_PosGet() : core::Vec3{};
+    const core::Vec3 p = player->actor ? player->actor->object->posGet() : core::Vec3{};
     const f32 dx = (p.x - at.x) * (p.x - at.x);
     const f32 dist = std::sqrt(((p.y - at.y) * (p.y - at.y) + dx) + (p.z - at.z) * (p.z - at.z));
     const f32 range = scanner->distanceDetection();

@@ -34,7 +34,7 @@ void ViewportManager::displayModeSet(zd_View& v, u32 mode) {
                 on = f == 0;
             if (on)
                 g_AIFunctionTable->CAM_ViewFlagsSet(v.index, 0x80, 0x800);
-            else if (v.kind == 2 && g_io_Interface && -1 < g_io_Interface->zd_DrcPadIndex())
+            else if (v.kind == 2 && g_io_Interface && -1 < g_io_Interface->drcPadIndex())
                 g_AIFunctionTable->CAM_ViewFlagsSet(v.index, 0x800, 0x80);
             else
                 g_AIFunctionTable->CAM_ViewFlagsSet(v.index, 0, 0x880);
@@ -78,9 +78,9 @@ void ViewportManager::displayModeSet(zd_View& v, u32 mode) {
         if (!gm->zd_Allows2C()) displays2 |= 0x20000;
     }
 
-    g_lynutils_DisplayInterface->zd_ViewDisplaySet(u32(v.index), displays, 0xFFFFFFFFu);    // vt+0x18
-    g_lynutils_DisplayInterface->zd_ViewDisplay2Set(u32(v.index), displays2, 0xFFFFFFFFu);  // vt+0x1C
-    g_lynutils_DisplayInterface->zd_ViewDisplayOnSet(u32(v.index), true);                   // vt+0x40
+    g_lynutils_DisplayInterface->viewDisplaySet(u32(v.index), displays, 0xFFFFFFFFu);    // vt+0x18
+    g_lynutils_DisplayInterface->viewDisplay2Set(u32(v.index), displays2, 0xFFFFFFFFu);  // vt+0x1C
+    g_lynutils_DisplayInterface->viewDisplayOnSet(u32(v.index), true);                   // vt+0x40
 }
 
 }  // namespace rabbids

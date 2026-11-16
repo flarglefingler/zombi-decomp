@@ -25,7 +25,7 @@ u32 g_recoilLcg = 42;
 
 // 0x100114C0: the x in [a, b] (the curve's whole range when both are 0) where the curve reaches y,
 // by `n` refinements of a linear guess between the ends' values, each halving the interval toward it
-f32 curveInverse(zd_MTH_tt_Curve* curve, f32 y, i32 n, f32 a, f32 b) {
+f32 curveInverse(MathCurve* curve, f32 y, i32 n, f32 a, f32 b) {
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (a == 0.0f && b == 0.0f) {

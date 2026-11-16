@@ -40,7 +40,7 @@ private:
     // manager's +0x40...+0x54)
     struct Listener final : FIRe::zd_Listener {
         explicit Listener(FireManager& m) : manager(m) {}
-        void zd_FsCommand(u16 player, u16 count, const char* const* args) override;
+        void fsCommand(u16 player, u16 count, const char* const* args) override;
         FireManager& manager;
         FIRe::FIRe_Interface* iface = nullptr;  // +8
     };

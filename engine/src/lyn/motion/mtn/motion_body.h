@@ -109,7 +109,7 @@ public:
     // 0x73CEB0; the splash and the ripples), null without; its sound (+0xF8: the key and SLib type
     // at +0xF0, +0xF4, 0x742140), null without
     obj::GameObject* floatingEffect(u32 i) const { return i < 2 ? floatingEffects_[i] : nullptr; }
-    const zd_SLIB_Sound* floatingSound(u32 i) const;
+    const SLibSound* floatingSound(u32 i) const;
 
 private:
     void applyProperties();  // 0x73E0F0

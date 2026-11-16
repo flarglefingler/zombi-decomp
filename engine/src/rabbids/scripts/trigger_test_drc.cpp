@@ -61,7 +61,7 @@ i32 drcIsPressedByPlayer(ai::Model*, const reflx::zd_MethodParams* p) {
     io::Interface* io = g_io_Interface;
     if (!io) return 0;
 
-    return io->zd_PadJustReleased(io->zd_XboxPadIndex(), 1) ? 1 : 0;
+    return io->padJustReleased(io->xboxPadIndex(), 1) ? 1 : 0;
 }
 
 }  // namespace test

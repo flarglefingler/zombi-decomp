@@ -50,8 +50,8 @@ void zd_GameFlow::debugPauseUpdate() {
 
     if (!g_io_Interface) return;
     for (i32 pad = 0; pad < 7; ++pad)
-        if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
-            g_io_Interface->zd_PadJustPressed(pad, 0x200)) {
+        if (g_io_Interface->padExists(pad) && g_io_Interface->padInUse(pad) &&
+            g_io_Interface->padJustPressed(pad, 0x200)) {
             post(0x13);
             return;
         }

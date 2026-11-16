@@ -44,7 +44,7 @@ public:
     // the matrix is taken into the space it follows: the bone's (the binding's buffer +0x58 [rank]
     // times its matrix +0x00, 0x4B0EE0) or for a negative rank the render instance's matrix (+0x20), by
     // its inverse (0x4B0A90). Returns the slot.
-    i32 addProjDesc(const zd_TextureProjectorDesc& desc, i32 rank, bool attach, const VisualModifier* renderInstance);
+    i32 addProjDesc(const TextureProjectorDesc& desc, i32 rank, bool attach, const VisualModifier* renderInstance);
 
     // vt+0x1C (0x4FE8D0), once a frame: nothing without a projection (and without FORCE_PROJECTION,
     // `force`); else, with a render instance, each slot's world matrix W, the slot's matrix times the

@@ -39,7 +39,7 @@ private:
     // vt+0x3C (0x100A0500): once per window
     void hitWindow();
 
-    zd_OBJRef* target_ = nullptr;  // +0x18
+    OBJRef* target_ = nullptr;  // +0x18
     i32 generic_ = -1;             // +0x1C
     f32 damage_ = 0;               // +0x20
     bool hit_ = false;             // +0x7C

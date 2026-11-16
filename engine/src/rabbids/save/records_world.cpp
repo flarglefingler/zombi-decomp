@@ -27,7 +27,7 @@ void zd_WorldRecordsRegister() {
             {"scannerPickables", reflx::hashName("scannerPickables"), 0x00201420, 0x4F2A9ACF, 0},
             {"dialogsByMission", reflx::hashName("dialogsByMission"), 0x00201420, 0x5EE16FA9, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -40,7 +40,7 @@ void zd_WorldRecordsRegister() {
             {"aiRef", reflx::hashName("aiRef"), 0x00200420, 0x7AFB6CB5, 0},
             {"inventory", reflx::hashName("inventory"), 0x00200420, 0xFA18F00B, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -52,7 +52,7 @@ void zd_WorldRecordsRegister() {
         record.fields = {
             {"ownerKey", reflx::hashName("ownerKey"), 0x00200427, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -66,7 +66,7 @@ void zd_WorldRecordsRegister() {
             {"complete", reflx::hashName("complete"), 0x00200400, 0x00000000, 0},
             {"details", reflx::hashName("details"), 0x00201402, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -81,7 +81,7 @@ void zd_WorldRecordsRegister() {
             {"unlockedBlockers", reflx::hashName("unlockedBlockers"), 0x00200406, 0x00000000, 0},
             {"code", reflx::hashName("code"), 0x00200405, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -94,7 +94,7 @@ void zd_WorldRecordsRegister() {
             {"aiRef", reflx::hashName("aiRef"), 0x00200420, 0x7AFB6CB5, 0},
             {"dontRespawn", reflx::hashName("dontRespawn"), 0x00200400, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -107,7 +107,7 @@ void zd_WorldRecordsRegister() {
             {"aiRef", reflx::hashName("aiRef"), 0x00200420, 0x7AFB6CB5, 0},
             {"done", reflx::hashName("done"), 0x00200400, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -120,7 +120,7 @@ void zd_WorldRecordsRegister() {
             {"aiRef", reflx::hashName("aiRef"), 0x00200420, 0x7AFB6CB5, 0},
             {"taken", reflx::hashName("taken"), 0x00200400, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -133,7 +133,7 @@ void zd_WorldRecordsRegister() {
             {"aiRef", reflx::hashName("aiRef"), 0x00200420, 0x7AFB6CB5, 0},
             {"unfold", reflx::hashName("unfold"), 0x00200400, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -146,7 +146,7 @@ void zd_WorldRecordsRegister() {
             {"aiRef", reflx::hashName("aiRef"), 0x00200420, 0x7AFB6CB5, 0},
             {"scanned", reflx::hashName("scanned"), 0x00200400, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -159,7 +159,7 @@ void zd_WorldRecordsRegister() {
             {"aiRef", reflx::hashName("aiRef"), 0x00200420, 0x7AFB6CB5, 0},
             {"ammoRemaining", reflx::hashName("ammoRemaining"), 0x00200405, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -172,7 +172,7 @@ void zd_WorldRecordsRegister() {
             {"aiRef", reflx::hashName("aiRef"), 0x00200420, 0x7AFB6CB5, 0},
             {"explosed", reflx::hashName("explosed"), 0x00200400, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -185,7 +185,7 @@ void zd_WorldRecordsRegister() {
             {"aiRef", reflx::hashName("aiRef"), 0x00200420, 0x7AFB6CB5, 0},
             {"state", reflx::hashName("state"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -198,7 +198,7 @@ void zd_WorldRecordsRegister() {
             {"aiRef", reflx::hashName("aiRef"), 0x00200420, 0x7AFB6CB5, 0},
             {"state", reflx::hashName("state"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 
     {
@@ -211,7 +211,7 @@ void zd_WorldRecordsRegister() {
             {"aiRef", reflx::hashName("aiRef"), 0x00200420, 0x7AFB6CB5, 0},
             {"index", reflx::hashName("index"), 0x00200406, 0x00000000, 0},
         };
-        rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
+        rabbids::g_reflx_ClassRegistratorInterface->recordRegister(record);
     }
 }
 

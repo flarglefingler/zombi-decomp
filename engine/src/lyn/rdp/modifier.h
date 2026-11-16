@@ -34,15 +34,15 @@ public:
     // precomputed light's group factors (+0xB0..+0xBC), 0x72 the environment intensity (+0xC0).
     // The border, AO, camera, fog, bloom, DOF, vignette, noise and radial-blur floats are also live.
     // [I] The fields the engine's settings don't keep aren't written (deviations.md T165 (4)).
-    void zd_Setf(u64 key, f32 value) override;
+    void setf(u64 key, f32 value) override;
 
     // vt+0x7C (0x7AB580): the block's integer fields (colours, fog flags and colour, the border
     // and anti-aliasing switches) and its effect switches
-    void zd_Seti(u64 key, i64 value) override;
+    void seti(u64 key, i64 value) override;
 
     // vt+0x1C (0x7475B0) at the world's reinit: the copy of the settings back (flag 0x10000), then
     // the header's flags again (0x63EBC0: applied from bit 0)
-    void zd_Reinit() override;
+    void reinit() override;
 
     const k3d::RenderParamsManager::Block& block() const { return block_; }
 

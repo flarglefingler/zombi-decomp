@@ -43,7 +43,7 @@ struct zd_Player;
 // name isn't known): where to go and how fast, the stance, the wait animations to pick from, the
 // end's trigger, the cut on a hit, the ragdoll.
 struct zd_ScriptPhase {
-    zd_OBJRef* destination = nullptr;  // +0 m_Move_DestObj
+    OBJRef* destination = nullptr;  // +0 m_Move_DestObj
     i32 stance = -1;                   // +8 m_stance
     f32 speed = 0;                     // +0xC m_Move_Speed
     std::vector<i32> waitAnims;        // +0x10 m_Wait_Anim
@@ -69,14 +69,14 @@ public:
     // bytes +0xAFD / +0xAFE, 0x101BD080 / 0x101BD280), else × 1 (vt+0xE0; healthCoefficient). The
     // DLL runs it when the object is made, before the spawner's take (0x100994A0), and when a world
     // is reinitialised; `ZOMBI --headless --zreset` runs it on a live zombie (tools)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x102562C0, the Actor's): the Entity's init (0x1025CAA0), vt+0x104 (0x10097960: the
     // zombies' table, mask 0xBF), +0x2B0..+0x2B8 = −1
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x1009B4D0)
-    void zd_Start() override;
+    void start() override;
 
     // 0x100994A0: the spawner's tuning (rabbids/bunny/zombi_tunning.h)
     void tuningTake(const zd_ZombiTunning& t);
@@ -91,7 +91,7 @@ public:
     void boltLootRemove(i32 count);  // 0x100985A0
     i32 boltLootCount() const { return boltLootCount_; }
     bool zd_Hanging() const { return tuning_.constraint != 0; }
-    zd_OBJ* zd_RopeObject() const { return ropeObject_; }
+    OBJ* zd_RopeObject() const { return ropeObject_; }
 
     // 0x10095380: `count` of `type` added to its loot (+0xE5C's vt+0x54), the spawner's items
     void lootAdd(i32 type, i32 count);
@@ -195,7 +195,7 @@ public:
 
     // Exec_Screamer_ForceScream's part (0x1023CD30): his attacker (+0x410) and the scream forced
     // (+0xCED), which his scream's test takes at once (0x100B29B0)
-    void screamForcedSet(zd_OBJRef* attacker) {
+    void screamForcedSet(OBJRef* attacker) {
         attacker_ = attacker;
         screamForced_ = true;
     }
@@ -255,10 +255,10 @@ public:
     void screamRearm();
 
     // 0x100AD8C0: his listed spawners' objects (+0xCF8); false when one is gone
-    bool screamerSpawners(std::vector<zd_OBJ*>& out) const;
+    bool screamerSpawners(std::vector<OBJ*>& out) const;
 
     // 0x100AD830: a copy of a spawner kept (+0xD0C)
-    void screamerCopyAdd(zd_OBJ* copy);
+    void screamerCopyAdd(OBJ* copy);
     u32 screamerCopyCount() const { return u32(screamerCopies_.size()); }  // +0xD10
     u32 screamerMax() const { return screamerMax_; }                     // +0xD20
     u32 screamerSpawnCount() const { return screamerSpawnCount_; }       // +0x56C
@@ -370,7 +370,7 @@ public:
 
     // The punch's chance by the target's health (0x100B3160): +0xBD0 m_CurveToPunchFromPlayerHealth,
     // in Easy ..._Easy (+0xBD8), in Survivor ..._Survivor (+0xBEC)
-    zd_MTH_tt_Curve* punchCurve() const;
+    MathCurve* punchCurve() const;
 
     // 0x100B2D30: the attack must be a punch (the first one, +0xD2C, unless Survivor without
     // m_ForceFirstPunch_Survivor; a jammer's that wouldn't kill; an explosive or armored zombie
@@ -398,7 +398,7 @@ public:
     f32 biteDamage() const { return biteDamage_; }                          // +0x59C m_DamageFirstattack
 
     // +0xBA0 m_PrepareGrab_RotationSpeedCoeffCurve
-    zd_MTH_tt_Curve* prepareTurnCurve() const { return prepareTurnCurve_; }
+    MathCurve* prepareTurnCurve() const { return prepareTurnCurve_; }
     f32 jammerPunchDamage() const { return jammerPunchDamage_; }            // +0x49C m_JammerDamageFirstattack_Punch
     bool jammer() const { return jammer_; }                                  // +0x478 m_RadarJammer_Enabled
 
@@ -420,7 +420,7 @@ public:
     bool jammerTeleporting() const { return jammerTeleporting_; }  // +0xCA8, 0x1004BC40
 
     // 0x100A5E40: her teleport points' objects (+0xCB0)
-    std::vector<zd_OBJ*> jammerPointObjects() const;
+    std::vector<OBJ*> jammerPointObjects() const;
     f32 jammerPointsRadiusMin() const { return jammerPointsRadiusMin_; }  // +0x498
     f32 jammerReappearTime() const { return jammerReappear_[0]; }         // +0x488
     f32 jammerReappearIn() const { return jammerReappearIn_; }            // +0xCC8
@@ -497,23 +497,23 @@ protected:
     i32 rank() const override { return 30; }  // vt+0xC4 (0x100A09B0)
 
     // vt+0x48 (0x10094AC0)
-    void zd_Update1(f32 dt) override;
+    void update1(f32 dt) override;
 
     // vt+0x4C (0x10257C80 -> 0x10253CB0): when the AI may think (vt+0x130), the controller's tick,
     // then the behaviour manager
-    void zd_Update2(f32 dt) override;
+    void update2(f32 dt) override;
 
 public:
     // vt+0x130 (0x10095790): the Entity's game-active bit (0x10254310) and the player manager's
     // NPC test (0x10288DA0 on DAT_1038D7B4+0x44: no playing cinematic with m_LockNPCs)
-    bool zd_MayThink() const override;
+    bool mayThink() const override;
 
 protected:
     // vt+0x50 (0x10094640): (frozen: nothing) the command resolved into the puppet's target
     // (0x102531D0 -> 0x1025B300); with the first player, the explosive's gas leak and the jammer's
     // torch (every other zombie's clearing its curve), then the former survivor's name tag
     // (+0xE7A, bunny_actor_gamer_tag.cpp)
-    void zd_Update3(f32 dt) override;
+    void update3(f32 dt) override;
     void controllerForget() override;
 
     // vt+0xBC (0x10097D80, bunny_actor_decay.cpp): the Actor's (0x10255420: its paf record taken
@@ -622,11 +622,11 @@ private:
     f32 forbiddenGrabAngle_ = 0;  // +0xBA8
     f32 avoidHeightMinPunch_ = 0;  // +0xBB8
     f32 punchDamage_ = 0;  // +0xBC8 m_DamageFirstattack_Punch
-    zd_MTH_tt_Curve* punchCurve_ = nullptr;  // +0xBD0 m_CurveToPunchFromPlayerHealth
-    zd_MTH_tt_Curve* punchCurveEasy_ = nullptr;  // +0xBD8 m_CurveToPunchFromPlayerHealth_Easy
-    zd_MTH_tt_Curve* punchCurveSurvivor_ = nullptr;  // +0xBEC m_CurveToPunchFromPlayerHealth_Survivor
+    MathCurve* punchCurve_ = nullptr;  // +0xBD0 m_CurveToPunchFromPlayerHealth
+    MathCurve* punchCurveEasy_ = nullptr;  // +0xBD8 m_CurveToPunchFromPlayerHealth_Easy
+    MathCurve* punchCurveSurvivor_ = nullptr;  // +0xBEC m_CurveToPunchFromPlayerHealth_Survivor
     f32 roamingRadiusAfterAttack_ = 0;  // +0xC14
-    zd_OBJRef* interestPoint_ = nullptr;  // +0xEAC: the interest point the last roam took a ticket of
+    OBJRef* interestPoint_ = nullptr;  // +0xEAC: the interest point the last roam took a ticket of
     core::Vec3 roamingCenter_;  // +0xC1C
     f32 distanceFarSee_ = 0;  // +0xC28
     f32 habituationTime_ = 0;  // +0xC2C
@@ -645,7 +645,7 @@ private:
     f32 repelCoolDown_ = 0;  // +0xB78
     f32 biteDamage_ = 0;  // +0x59C
     f32 evolveDoorBreakCoeff_ = 1;  // +0x550 m_Evolve_DoorBreakCoeff
-    zd_MTH_tt_Curve* prepareTurnCurve_ = nullptr;  // +0xBA0
+    MathCurve* prepareTurnCurve_ = nullptr;  // +0xBA0
     f32 jammerPunchDamage_ = 0;  // +0x49C
     bool lethalPunch_ = false;  // +0xD2D
     bool grabCoolDownOver_ = false;  // +0xE58
@@ -664,8 +664,8 @@ private:
     bool sleeper_ = false;  // +0xE89
     bool deadStance_ = false;  // +0xE8A: a scripted phase's dead stance (0x100ADA60)
     physics::zd_Joint* rope_ = nullptr;  // +0xEF4: the hung zombie's rope (0x100994A0)
-    zd_OBJ* ropeObject_ = nullptr;  // +0xEF0: the rope's object (m_Constraint's)
-    zd_MDF* ropeSkeleton_ = nullptr;  // +0xEEC: its skeleton
+    OBJ* ropeObject_ = nullptr;  // +0xEF0: the rope's object (m_Constraint's)
+    MDF* ropeSkeleton_ = nullptr;  // +0xEEC: its skeleton
     bool cc1_ = false;  // +0xCC1: a jammer's death finished (the death behaviour's)
     bool jammerSearched_ = false;  // +0xCC2: her corpse searched (the loot's begin check: [I] not mirrored)
     bool jammerDeathHandled_ = false;  // +0xCC3: her death handled (the death behaviour's)
@@ -731,7 +731,7 @@ private:
     std::vector<u32> jammerPoints_;  // +0xCB0: the teleport points (the tuning's)
     bool explosive_ = false;  // +0xD26
     bool exploded_ = false;  // +0xD27
-    zd_OBJRef* explosiveZone_ = nullptr;  // +0xD28: the zone object's copy (its reference)
+    OBJRef* explosiveZone_ = nullptr;  // +0xD28: the zone object's copy (its reference)
     bool spitter_ = false;  // +0xCD8
     f32 spitClock_ = 0;  // +0xCDC: counted by vt+0x48 (every zombie)
     f32 spitIn_ = 0;  // +0xCE0: m_Spitter_TimeBetweenTwoSpits + a draw × Random…
@@ -747,7 +747,7 @@ private:
     std::vector<u32> screamerList_;
     u32 screamerMax_ = 0;  // +0xD20
     f32 screamerVfxIn_ = -1;  // +0xD1C: the aura's time left, −1 for good
-    std::vector<zd_OBJRef*> screamerCopies_;  // +0xD0C: his spawners' copies
+    std::vector<OBJRef*> screamerCopies_;  // +0xD0C: his spawners' copies
     f32 noScreamRadius_ = 0;  // +0x568 m_Screamer_NoScreamRadius
     u32 screamerSpawnCount_ = 0;  // +0x56C m_Screamer_NbZombiToSpawn
     f32 screamerAwakeRadius_ = 0;  // +0x570 m_Screamer_AwakeSleepersRadius
@@ -795,7 +795,7 @@ private:
     std::unique_ptr<InteractiveCallback> finishHim_;  // +0x660 m_finishHimCallback
 
     // +0xE64..+0xE70: the objects a push window has pushed (a tag, begin, size, capacity)
-    std::vector<zd_OBJRef*> pushed_;
+    std::vector<OBJRef*> pushed_;
 
     // The offsets of the class that ours holds no member for, each with its proof in
     // docs/gameplay/zombie_actor_fields.md (the DLL's reader or writer, and why nothing in the shipped data reaches it):

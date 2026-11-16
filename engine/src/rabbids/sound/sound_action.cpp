@@ -13,21 +13,21 @@ class SoundAction final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::SoundAction";
     explicit SoundAction(const reflx::View&) {}
-    void zd_Init() override {
+    void init() override {
         // 0x1024DCE0
         kit_ = g_AIFunctionTable->OBJ_MDFGet(object, 0xF, 0);
         sounds_.init(object);
         stop();
     }
 
-    void zd_Start() override {
+    void start() override {
         // 0x1024DD90, stop on apply-off and destruction.
         auto& engine = *g_ai_EngineInterface;
-        engine.zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, stopCallback);
-        engine.zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, stopCallback);
+        engine.callbackAdd(modifier, ai::kCallbackApplyOff, modifier, stopCallback);
+        engine.callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, stopCallback);
     }
 
-    void zd_Update(f32) override;
+    void update(f32) override;
 
 private:
     static void stopCallback(ai::Model* model) { static_cast<SoundAction*>(model)->stop(); }
@@ -36,13 +36,13 @@ private:
         active_.clear();
     }
 
-    zd_MDF* kit_ = nullptr;
+    MDF* kit_ = nullptr;
     zd_SoundKitPlayer sounds_;
     zd_SoundInstanceList oneShot_{{-1}, -1};
     std::vector<zd_SoundInstanceList> active_;
 };
 
-void SoundAction::zd_Update(f32) {
+void SoundAction::update(f32) {
     // 0x1024D780: reap completed signal sounds and consume list 2000.
     std::erase_if(active_, [](auto& list) {
         if (soundListPlaying(list)) return false;
@@ -65,7 +65,7 @@ void SoundAction::zd_Update(f32) {
             const i32 instance = sounds_.play(list, item, object, rank, false, 0xFFFFFFFFu, -1, -1, bank);
             const i32 channel = i32(ai.ACT_CurSignalSoundChannelGet(kit_, kSounds, i));
 
-            if (instance > 0 && channel != 0xFF) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, channel);
+            if (instance > 0 && channel != 0xFF) g_slib_ai->instanceOwnerSet(instance, object, 1, 1, channel);
         };
 
         if (!ai.ACT_CurSignalSoundIsStopOnOut(kit_, kSounds, i)) {

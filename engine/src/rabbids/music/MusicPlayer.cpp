@@ -24,14 +24,14 @@ MusicPlayer::MusicPlayer(const reflx::View& values)
         m_ExecutionTriggers.emplace_back(values.element("m_ExecutionTriggers", i));
 }
 
-void MusicPlayer::zd_Reset() {
+void MusicPlayer::reset() {
     // 0x10250750
     state_ = 0;
     timer_ = 0;
     pending_ = false;
 }
 
-void MusicPlayer::zd_Init() {
+void MusicPlayer::init() {
     for (ai::Trigger* t : {&m_Test1, &m_Test2, &m_TestStop1, &m_TestStop2}) t->bind(modifier);
     for (ai::Trigger& t : m_ExecutionTriggers) t.bind(modifier);
 }
@@ -51,7 +51,7 @@ bool MusicPlayer::passed(const ai::Trigger& t, bool* empty) {
     return false;
 }
 
-void MusicPlayer::zd_Update(f32 dt) {
+void MusicPlayer::update(f32 dt) {
     // 0x10250520. The start tests while it hasn't played (or always, m_Persistant): with m_Operator 0
     // both must pass (an empty trigger passing), with 1 either (an empty one not counted); any other
     // value never starts
@@ -82,7 +82,7 @@ void MusicPlayer::zd_Update(f32 dt) {
                 state_ = 1;
                 if (music_Priority_Playing == -1) music_Priority_Playing = music_Priority;
                 musicLog(music_ID, music_Priority, 5, object);
-                mm->play(music_ID, music_Priority, music_Priority_Playing, object ? object->zd_PosGet() : core::Vec3{});
+                mm->play(music_ID, music_Priority, music_Priority_Playing, object ? object->posGet() : core::Vec3{});
                 AlreadyPlayed = true;
                 for (const ai::Trigger& t : m_ExecutionTriggers)
                     if (t.hasMethod()) t.run();  // (its +0x28 tested)

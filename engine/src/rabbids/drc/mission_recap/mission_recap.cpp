@@ -26,9 +26,9 @@ MissionRecap::MissionRecap(const reflx::View& values) : DRCApplication(values) {
 
 MissionRecap::~MissionRecap() = default;
 
-void MissionRecap::zd_Reset() {
+void MissionRecap::reset() {
     // 0x1020FAD0
-    DRCApplication::zd_Reset();  // 0x101CF890
+    DRCApplication::reset();  // 0x101CF890
     flags_ &= ~2u;
     field18C_ = 0;
     field130_ = 0;
@@ -75,7 +75,7 @@ bool MissionRecap::ready() {
         // 0x1012B220(1)
         const char* argv[3] = {"1", "PRIMARY MISSIONS", ""};
         if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
-            fire->zd_EventCall(kPlayer, "switchMissionTypeEvent", 3, argv);
+            fire->eventCall(kPlayer, "switchMissionTypeEvent", 3, argv);
     }
 
     return true;

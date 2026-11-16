@@ -27,20 +27,20 @@ public:
 
     // vt+0x10 (0x1023DD80): status −1, no zombie, the timer 0, the door's position 0; a copy doesn't
     // save (m_Save 0). (BeforeDestroy_CB on its AI modifier, 0xDFFFF: hooked, ai_spawner_template.cpp.)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x1023DC60): its object's reference (+0x158); with m_Save and the save's
     // rabbids_save::SpawnerTemplate{dontRespawn} for its id, status 2 (the save manager's record).
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x1023DCB0): the delay counted, the spawn when it's reached and the frame's lock is
     // free (then the lock taken), the status kept up (0x1023DBF0)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x1023CF20: the zombie made (the characters manager's 0x102BCBE0 for a family's, 0x102BCC80
     // for a special), its items' policy, and its entity's ready callback
     // (0x1023D390) asked of the entity manager; the zombie's object, null when none
-    zd_OBJ* spawn();
+    OBJ* spawn();
 
     // State, for the tools
     i32 status() const { return status_; }        // +0x144: −1 not spawned, 0 alive, 1 dead, 2 gone
@@ -48,7 +48,7 @@ public:
 
     // 0x1023D870 (Test_JammerDeathIsFinsihed): spawned and its zombie gone or her death handled
     bool jammerDeathFinished() const;
-    zd_OBJ* zombieObject() const;                  // +0x148 resolved
+    OBJ* zombieObject() const;                  // +0x148 resolved
 
     // 0x1023CEF0: its zombie while it lives (status 0, its reference resolving), else none
     BunnyActor* liveZombie() const;
@@ -140,10 +140,10 @@ private:
     zd_ZombiTunning tuning_;   // +0x34 zombi_type
     bool save_ = true;         // +0x140 m_Save
     i32 status_ = -1;          // +0x144
-    zd_OBJRef* zombieRef_ = nullptr;  // +0x148
+    OBJRef* zombieRef_ = nullptr;  // +0x148
     BunnyActor* zombie_ = nullptr;    // +0x14C
     bool horde_ = false;       // +0x154: spawned by a horde (at the entity's own position)
-    zd_OBJRef* self_ = nullptr;       // +0x158
+    OBJRef* self_ = nullptr;       // +0x158
     f32 timer_ = 0;            // +0x15C: −1 once it tried
     bool screamer_ = false;    // +0x16C: spawned by a screamer
     i32 perceptionMode_ = 0;   // +0x170: Exec_ChangeZombiPerception's m_VisionCapacity, pending

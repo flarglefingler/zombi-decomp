@@ -15,14 +15,14 @@ FireManager::FireManager(const reflx::View&) {
     g_fireManager = this;
     if (g_FIRe_FIRe_Interface && listener_.slot == -1) {
         listener_.iface = g_FIRe_FIRe_Interface;
-        g_FIRe_FIRe_Interface->zd_ListenerAdd(&listener_);  // vt+0xA0
+        g_FIRe_FIRe_Interface->listenerAdd(&listener_);  // vt+0xA0
     }
 }
 
 FireManager::~FireManager() {
     // 0x102F3370
     if (listener_.iface && listener_.slot != -1) {
-        listener_.iface->zd_ListenerRemove(&listener_);  // vt+0xA4
+        listener_.iface->listenerRemove(&listener_);  // vt+0xA4
         listener_.iface = nullptr;
     }
 
@@ -32,7 +32,7 @@ FireManager::~FireManager() {
 FireManager* FireManager::instance() { return g_fireManager; }
 
 // 0x102F3580: by the first argument (none: ""), the second as a number (_wtoi) for the notebook's
-void FireManager::Listener::zd_FsCommand(u16, u16 count, const char* const* args) {
+void FireManager::Listener::fsCommand(u16, u16 count, const char* const* args) {
     const std::string name = count > 0 && args[0] ? args[0] : "";
     const char* value = count > 1 && args[1] ? args[1] : "";
     if (name == "NotebookPage")

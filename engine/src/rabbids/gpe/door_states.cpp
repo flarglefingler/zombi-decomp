@@ -106,7 +106,7 @@ void Door::movingEnter() {
     // zone on
     if (shaking_) {
         shaking_ = false;
-        object->zd_PosSet(&initPosition_);
+        object->posSet(&initPosition_);
     }
 
     bodiesSet(false, true);
@@ -157,19 +157,19 @@ void Door::openingEnter() {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
         ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
-        zd_OBJ* found[8] = {};
+        OBJ* found[8] = {};
         const i64 n = ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, 8);
         for (i64 i = 0; i < n && i < 8; i++) {
             const BaseEnemy_Puppet* enemy = instanceOf<BaseEnemy_Puppet>(found[i]);
             if (!enemy) continue;
-            const core::Vec3 y = object->zd_SightGet();  // vt+0x2C
+            const core::Vec3 y = object->sightGet();  // vt+0x2C
             const f32 k = -direction_;
             const core::Vec3 swing{y.x * k, y.y * k, y.z * k};
-            const core::Vec3 e = enemy->object->zd_PosGet(), d = object->zd_PosGet();
+            const core::Vec3 e = enemy->object->posGet(), d = object->posGet();
             const core::Vec3 off{e.x - d.x, e.y - d.y, e.z - d.z};
 
             if (!(0.0f < off.x * swing.x + off.y * swing.y + off.z * swing.z)) continue;
-            zd_MDF* target = ai.OBJ_MdfByRankGet(found[i], 0);
+            MDF* target = ai.OBJ_MdfByRankGet(found[i], 0);
             const core::Vec3 at{e.x, e.y, e.z + 1.2f};
             zd_PafSend(target, 0x8020, off, 0.0f, 40.0f, this, at, 6, 0, 0, zd_PafBodyPart{}, nullptr);
         }
@@ -189,7 +189,7 @@ void Door::openingUpdate(f32 dt) {
     smashDelayUpdate(dt);  // 0x10156EA0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (openingType_ == 0) {
-        core::Vec3 y = object->zd_SightGet();  // vt+0x2C
+        core::Vec3 y = object->sightGet();  // vt+0x2C
         const f32 angle = rotationAngle_;
         f32 step = 0;  // the turn this frame (rad), before the direction
 
@@ -197,7 +197,7 @@ void Door::openingUpdate(f32 dt) {
         // the smash motion's own (0x80) with its fields
         const bool smashing = (flags_ & kFlagSmash) != 0;
         const i32 type = smashing ? smashRotationType_ : rotationType_;
-        zd_MTH_tt_Curve* curve = smashing ? smashCurve_ : curveSpeed_;
+        MathCurve* curve = smashing ? smashCurve_ : curveSpeed_;
         const f32 time = smashing ? smashRotationTime_ : rotationTime_;
 
         if (type == 0) {
@@ -217,13 +217,13 @@ void Door::openingUpdate(f32 dt) {
             // door as sender, the door's position, weapon type -1, 0, 0), +0x65D cleared after each
             ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
             ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
-            zd_OBJ* found[8] = {};
+            OBJ* found[8] = {};
             const i64 n = ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, 8);
             for (i64 i = 0; i < n && i < 8; i++) {
                 const HumanPuppet* human = instanceOf<HumanPuppet>(found[i]);
                 if (!human) continue;
-                zd_MDF* target = ai.OBJ_MdfByRankGet(found[i], 0);
-                const core::Vec3 h = human->object->zd_PosGet(), d = object->zd_PosGet();
+                MDF* target = ai.OBJ_MdfByRankGet(found[i], 0);
+                const core::Vec3 h = human->object->posGet(), d = object->posGet();
                 const core::Vec3 off{h.x - d.x, h.y - d.y, h.z - d.z};
 
                 zd_PafSend(target, 0x8020, off, damageToPlayer_, 0.0f, this, d, -1, 0, 0, zd_PafBodyPart{}, nullptr);
@@ -232,12 +232,12 @@ void Door::openingUpdate(f32 dt) {
         }
 
         const core::Vec3 turnedY = rotateCW(y, direction_ * step, axis_);  // 0x103016D0
-        object->zd_SightBankingSet(&turnedY, &axis_);                        // vt+0x30
-        y = object->zd_SightGet();
+        object->sightBankingSet(&turnedY, &axis_);                        // vt+0x30
+        y = object->sightGet();
         const f32 now = vecAngle(y, initSight_, axis_);
         if (std::fabs(rotationAngle_ * kDegToRad) <= std::fabs(now)) {
             const core::Vec3& open = direction_ != -1.0f ? openSightPlus_ : openSightMinus_;
-            object->zd_SightBankingSet(&open, &axis_);
+            object->sightBankingSet(&open, &axis_);
             machine_.post(kIsOpened);  // 0x100144C0
             sounds_.trackedStop();
             sounds_.playItem(8, true, nullptr, 0, false, kNoFlags);  // Open_Stop
@@ -254,7 +254,7 @@ void Door::openingUpdate(f32 dt) {
     core::Vec3 init;
     ai.OBJ_PosInitGet(object, &init);
     if (!(0.0f < translateMove_)) return;
-    const core::Vec3 p = object->zd_PosGet();
+    const core::Vec3 p = object->posGet();
     const f32 m = translateMove_;
     const f32 dz2 = (p.z - init.z) * (p.z - init.z);
     const f32 moved = std::sqrt((p.y - init.y) * (p.y - init.y) + (p.x - init.x) * (p.x - init.x) + dz2);
@@ -263,10 +263,10 @@ void Door::openingUpdate(f32 dt) {
 
     if (r <= 1.0f) {
         const f32 speed = ai.MTH_FloatCurve(translateCurve_, r) * dt;
-        const core::Vec3 q = object->zd_PosGet();
+        const core::Vec3 q = object->posGet();
         const core::Vec3 to{d.x * speed + q.x, q.y + d.y * speed, q.z + d.z * speed};
 
-        object->zd_PosSet(&to);  // vt+0x1C
+        object->posSet(&to);  // vt+0x1C
         return;
     }
 
@@ -300,7 +300,7 @@ void Door::closingUpdate(f32 dt) {
     // 0x10154080
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (openingType_ == 0) {
-        core::Vec3 y = object->zd_SightGet();
+        core::Vec3 y = object->sightGet();
         f32 step = 0;
         if (rotationType_ == 0) {
             const f32 a = vecAngle(y, initSight_, axis_);
@@ -315,12 +315,12 @@ void Door::closingUpdate(f32 dt) {
         if (0.0f < vecAngle(initSight_, y, axis_)) sign = 1.0f;
         if (fastClose_) step = step * 4.0f;
         const core::Vec3 turnedY = rotateCW(y, sign * step, axis_);
-        object->zd_SightBankingSet(&turnedY, &axis_);
-        y = object->zd_SightGet();
+        object->sightBankingSet(&turnedY, &axis_);
+        y = object->sightGet();
         const f32 now = vecAngle(y, initSight_, axis_);
         if ((sign == -1.0f && now <= 0.0f) || (sign == 1.0f && 0.0f <= now)) {
             fastClose_ = false;
-            object->zd_SightBankingSet(&initSight_, &axis_);
+            object->sightBankingSet(&initSight_, &axis_);
             machine_.dispatch(kIsClosed);  // 0x100144F0
             sounds_.trackedStop();
             sounds_.playItem(1, true, nullptr, 0, false, kNoFlags);  // Close_Stop
@@ -339,7 +339,7 @@ void Door::closingUpdate(f32 dt) {
     const f32 m = translateMove_;
     if (!(0.0f < m)) return;
     const core::Vec3 end{init.x + d.x * m, init.y + d.y * m, init.z + d.z * m};
-    const core::Vec3 p = object->zd_PosGet();
+    const core::Vec3 p = object->posGet();
     const f32 ex = p.x - end.x;
     const f32 dz2 = (p.z - end.z) * (p.z - end.z);
     const f32 moved = std::sqrt((p.y - end.y) * (p.y - end.y) + ex * ex + dz2);
@@ -350,9 +350,9 @@ void Door::closingUpdate(f32 dt) {
     if (r <= 1.0f) {
         f32 speed = ai.MTH_FloatCurve(translateCurve_, r) * dt;
         if (fastClose_) speed = speed * 4.0f;
-        const core::Vec3 q = object->zd_PosGet();
+        const core::Vec3 q = object->posGet();
         const core::Vec3 to{d.x * speed * -1.0f + q.x, q.y + d.y * speed * -1.0f, q.z + d.z * speed * -1.0f};
-        object->zd_PosSet(&to);
+        object->posSet(&to);
 
         return;
     }
@@ -397,7 +397,7 @@ void Door::destroyedEnter() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     ai.OBJ_ControlRenderSet(object, 0);
     ai.MDF_ControlApplySet(modifier, 0);
-    if (zd_MDF* cob = ai.OBJ_MDFGet(object, 0x14, 0)) ai.MDF_ControlApplySet(cob, 0);
+    if (MDF* cob = ai.OBJ_MDFGet(object, 0x14, 0)) ai.MDF_ControlApplySet(cob, 0);
     if (PlayerManager* pm = PlayerManager::instance()) pm->doorRemove(this);
     flags_ &= ~kFlagListed;
 }

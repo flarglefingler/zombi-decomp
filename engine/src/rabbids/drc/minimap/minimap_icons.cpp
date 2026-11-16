@@ -20,7 +20,7 @@ namespace rabbids {
 
 namespace {
 
-zd_OBJ* resolve(zd_OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
+OBJ* resolve(OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
 
 constexpr f32 kPi = 3.1415927f;
 
@@ -48,11 +48,11 @@ void frameShow(zd_HudElement* e, i32 frame) {
 
 }  // namespace
 
-bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
+bool MiniMap::shownOnFloor(OBJ* obj, i32 kind) const {
     // 0x101EBAA0
     if (iconDisplayMode_ == 3) return true;
     PlayerManager* pm = PlayerManager::instance();  // (DAT_103952F4)
-    core::Vec3 pos = obj->zd_PosGet();  // vt+0x18
+    core::Vec3 pos = obj->posGet();  // vt+0x18
 
     // Its sonar entry's place with one (0x10006150, 0x101EB360)
     if (pm)
@@ -72,9 +72,9 @@ bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
     const i64 count = ai.OBJ_MdfCountGet(obj);
 
     for (i64 rank = 0; rank < count; rank++) {
-        zd_MDF* m = ai.OBJ_MdfByRankGet(obj, rank);
+        MDF* m = ai.OBJ_MdfByRankGet(obj, rank);
         if (!m || ai.MDF_GetType(m) != 0x45) continue;
-        ai::Model* model = g_ai_EngineInterface->zd_ModelGet(m);
+        ai::Model* model = g_ai_EngineInterface->modelGet(m);
         if (!objective)
             if (auto* o = dynamic_cast<MiniMap_Objective*>(model)) {
                 objective = o;
@@ -94,7 +94,7 @@ bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
             if (objective->useObjectiveFloor()) return objective->objectiveFloor() == floorId_;
             if (pm) {
                 u32 index = 0;
-                pm->minimapFloorOf(objective->object->zd_PosGet(), &index);
+                pm->minimapFloorOf(objective->object->posGet(), &index);
                 if (index < pm->minimapFloors().size()) return pm->minimapFloors()[index].floor == floorId_;
             }
         }
@@ -233,7 +233,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
     for (u32 i = 0; i < n; i++) {
         const auto& entry = list[i];
         zd_HudElement* icon = objectiveIcons_[i].get();
-        zd_OBJ* obj = resolve(entry.object);
+        OBJ* obj = resolve(entry.object);
         bool shown = obj != nullptr;
 
         // The save manager's +0xBF8 with the active mission of m_HasGenericObjective: its objectives
@@ -255,7 +255,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
             continue;
         }
 
-        const core::Vec3 pos = obj->zd_PosGet();
+        const core::Vec3 pos = obj->posGet();
         MiniMap_Objective* objective = entry.instance;
         const bool big = objective && objective->icon() == 2;  // m_icon
         const bool onFloor = shownOnFloor(obj, 0);
@@ -310,7 +310,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
         }
 
         // Shown while its object's first AI modifier applies (MDF_IsApply), opaque
-        zd_MDF* aiMdf = ai.OBJ_MDFGet(obj, 0x45, 0);
+        MDF* aiMdf = ai.OBJ_MDFGet(obj, 0x45, 0);
         shownSet(icon, aiMdf && ai.MDF_IsApply(aiMdf) != 0);
         opaque(icon);
 

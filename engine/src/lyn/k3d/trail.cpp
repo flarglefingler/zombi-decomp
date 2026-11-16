@@ -101,7 +101,7 @@ void TrailModifier::stateChange(u32 flags) {
     sectors_ = registered_ ? o->sectors : SectorList{};
 }
 
-void TrailModifier::zd_RenderUpdate(f32 dt) {
+void TrailModifier::renderUpdate(f32 dt) {
     if (!registered_ || points_.empty()) return;
     const obj::GameObject* o = owner();
     const core::Vec3 p{o->matrix.m[12], o->matrix.m[13], o->matrix.m[14]};

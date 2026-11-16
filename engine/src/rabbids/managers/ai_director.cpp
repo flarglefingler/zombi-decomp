@@ -18,13 +18,13 @@ AIDirector::~AIDirector() {
     if (AIManager* m = AIManager::instance(); m && m->director() == this) m->directorSet(nullptr);
 }
 
-void AIDirector::zd_Init() {
+void AIDirector::init() {
     // vt+0x0C (0x102A05D0): the AI manager's +0x60 (then the engine's settings block registered, the
     // 0xEB4ABFA0 type: nothing here reads it)
     if (AIManager* m = AIManager::instance()) m->directorSet(this);
 }
 
-void AIDirector::start() {
+void AIDirector::directorStart() {
     // 0x1029F3C0: first the settings' copy (+0x314 to +0x394: not mirrored) and the mission a script set (+0x41C)
     // over the dataset id unless it is -1, then MTH_RandSeedSet(MTH_IntRand(0, 100000)), the low word's sign
     // carried into the high

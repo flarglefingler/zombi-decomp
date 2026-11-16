@@ -70,7 +70,7 @@ void BunnyActor::virucideRoll() {
 void BunnyActor::virucideCallbackReset() {
     // 0x1009B940: the callback shares the zombie's object and the finishing blow's final sight test.
     serum_->objectSet(object, modifier);
-    serum_->zd_Reset();
+    serum_->reset();
     if (serum_->type() == 7) {
         serum_->textSet(serumText_);
         serum_->buttonSet(1);
@@ -89,7 +89,7 @@ void BunnyActor::virucideCallbackReset() {
         ai::Model* scanner = drc->application(0x12);
         if (!scanner || !scanner->object) return true;
         StringStruct message;
-        message.owner = scanner->object->zd_SaveKeyGet();
+        message.owner = scanner->object->saveKeyGet();
         message.txtRank = 1;
         message.txdRank = 0x1B;
         serum_->timedTextShow(message, 1.5f);
@@ -110,7 +110,7 @@ void BunnyActor::virucideDoctorSetup() {
 
 void BunnyActor::virucideCallbackRefresh(bool lootable) {
     // 0x1009ACD0–0x1009AF76: use the corpse pivot and the callback's reflected offset.
-    serum_->baseSet(object->zd_PosGet(), object->zd_SightGet());
+    serum_->baseSet(object->posGet(), object->sightGet());
     serum_->pointHeightSet(0.0f);
     const BaseEnemy_Puppet* puppet = body();
     const auto* carrier = puppet ? dynamic_cast<const BunnyActor*>(puppet->entity()) : nullptr;

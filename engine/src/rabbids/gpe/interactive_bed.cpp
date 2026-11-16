@@ -33,11 +33,11 @@ InteractiveBed::InteractiveBed(const reflx::View& values)
       triggerTest_(values.structField("m_TriggerTest")), resume_(values.structField("m_ResumeWogByMission")),
       cineToActivate_(values.keyField("m_CineToActivate").value_or(0)) {}
 
-void InteractiveBed::zd_Reset() {
+void InteractiveBed::reset() {
     // 0x1017CAF0: the callback's modifier the bed's (+0x50 = +0x20), its object (0x1015E270) and
     // its reset (vt+0x10, 0x1015E440)
     callback_->objectSet(object, modifier);
-    callback_->zd_Reset();
+    callback_->reset();
 
     // (m_TriggerTest is bound at the construction, 0x1017C750 -> 0x102FE760: here, with the
     // modifier, as the other trigger owners)
@@ -56,15 +56,15 @@ void InteractiveBed::zd_Reset() {
 
     // The base point the object's position (vt+0x18, cb+0x228) and the base direction its sight
     // (vt+0x2C, cb+0x21C), the point's height 0 (cb+0x1D8), the bed on (+0x338)
-    if (object) callback_->baseSet(object->zd_PosGet(), object->zd_SightGet());
+    if (object) callback_->baseSet(object->posGet(), object->sightGet());
     callback_->pointHeightSet(0.0f);
     on_ = true;
 }
 
-void InteractiveBed::zd_Update(f32 dt) {
+void InteractiveBed::update(f32 dt) {
     // 0x1017CAA0
     callback_->enable(on_);  // cb+0xA1 (+0xD1) = +0x338
-    callback_->update(dt);   // vt+0x48 (0x1015D790)
+    callback_->callbackUpdate(dt);   // vt+0x48 (0x1015D790)
 }
 
 bool InteractiveBed::zd_UseForCheck(zd_Player* player) {
@@ -115,16 +115,16 @@ void InteractiveBed::activate() {
 void InteractiveBed::cineApplySet(bool on) {
     // 0x1017CA40 / 0x1017CA60: with the reference's object loaded, its vt+0x6C(on)
     if (!cineToActivate_ || !g_ai_EngineInterface) return;
-    if (zd_OBJ* cine = g_ai_EngineInterface->zd_LevelObjectGet(cineToActivate_)) cine->zd_ControlApplySet(on);
+    if (OBJ* cine = g_ai_EngineInterface->levelObjectGet(cineToActivate_)) cine->controlApplySet(on);
 }
 
 bool InteractiveBed::cineReady() const {
     // 0x1017C880: the referenced object's class-0x45 rank-0 AI instance is ready once its +0xF4
     // (ActivatorEvent's active byte) is clear; an empty reference is ready
     if (!cineToActivate_ || !g_ai_EngineInterface) return true;
-    zd_OBJ* cine = g_ai_EngineInterface->zd_LevelObjectGet(cineToActivate_);
-    zd_MDF* m = cine ? g_AIFunctionTable->OBJ_MDFGet(cine, 0x45, 0) : nullptr;
-    const auto* event = m ? dynamic_cast<const ActivatorEvent*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
+    OBJ* cine = g_ai_EngineInterface->levelObjectGet(cineToActivate_);
+    MDF* m = cine ? g_AIFunctionTable->OBJ_MDFGet(cine, 0x45, 0) : nullptr;
+    const auto* event = m ? dynamic_cast<const ActivatorEvent*>(g_ai_EngineInterface->modelGet(m)) : nullptr;
 
     return !event || !event->running();
 }

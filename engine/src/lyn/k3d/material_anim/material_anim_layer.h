@@ -49,7 +49,7 @@ public:
 
     // vt+0x8C: a projection (Projector 0x4FD980, its slot; the others -1, 0x4ED7D0). `renderInstance`:
     // the instance's +0x10
-    i32 addProjDesc(const zd_TextureProjectorDesc& desc, i32 rank, bool attach, const VisualModifier* renderInstance);
+    i32 addProjDesc(const TextureProjectorDesc& desc, i32 rank, bool attach, const VisualModifier* renderInstance);
 
     // vt+0x1C, once a frame (SplashRabbids 0x503580: its +0x5C holds the frame it last ran): the
     // material clock and f4_Curves, with the frame's dt (TIME's, DAT_00D93A64); Projector's 0x4FE8D0:

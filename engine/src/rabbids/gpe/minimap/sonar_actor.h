@@ -16,7 +16,7 @@ namespace rabbids {
 class PlayerManager;
 
 struct zd_SonarActor {
-    zd_OBJRef* object = nullptr;  // +0x00: what it marks (a reference)
+    OBJRef* object = nullptr;  // +0x00: what it marks (a reference)
 
     // +0x04: detectable now (the owner's update: the zombie's while alive and its puppet not in
     // mode 6, 0x1009AFF0; a SonarActorMdl's always once registered, 0x101F1490)
@@ -40,7 +40,7 @@ struct zd_SonarActor {
 
     // 0x101F10D0: the reference to `owner` taken, then (with the players list) added to it unless
     // it's there already (0x101F0F60: an entry of the same object), registered
-    void registerAs(zd_OBJ* owner);
+    void registerAs(OBJ* owner);
 
     // 0x101F12C0: (with the players list) out of it (0x101F1150: the first entry of the same
     // object), not registered

@@ -74,7 +74,7 @@ public:
 
     // vt+0xA0: MDF_ControlRenderSet changed the render flag while the object renders (+0x14 & 0x40):
     // a visual registers its item or takes it out (k3d/visual/visual_modifier.h); the others ignore it.
-    virtual void zd_RenderChanged(bool render) { (void)render; }
+    virtual void renderChanged(bool render) { (void)render; }
 
     // vt+0x5C (from the object's 0x632B40, OBJ_SetViewportVisibility): the viewport bits under
     // `mask` replaced by `value`'s. A visual's sends them to its instance (k3d/visual/visual_modifier.h,
@@ -88,7 +88,7 @@ public:
     // modifier): a zone's body enters or leaves its world (zde/modifier.h, 0x75CA50); a COB's
     // instance follows its object's activity (cob/modifier.h, 0x6B9830). [I] The others' aren't
     // mirrored.
-    virtual void zd_ApplyChanged(bool applies, bool flag) {
+    virtual void applyChanged(bool applies, bool flag) {
         (void)applies;
         (void)flag;
     }
@@ -97,7 +97,7 @@ public:
     // an object): the AI modifier creates its gamecode instance.
     virtual void enterWorld() {}
 
-    // The object is complete (its creation, zd_OBJ::zd_Reinit): the AI modifier initialises its
+    // The object is complete (its creation, OBJ::reinit): the AI modifier initialises its
     // instance, once.
     virtual void init() {}
 
@@ -111,14 +111,14 @@ public:
     // once every world's had that, vt+0xCC (0x6A3030, with the modifier's flag 0x40: the
     // instance's vt+0x14, 0x702F30; the universe's load calls vt+0x1C then vt+0xCC, 0x61E650). The others
     // ignore them.
-    virtual void zd_Reinit() {}
-    virtual void zd_ReinitInit() {}
+    virtual void reinit() {}
+    virtual void reinitInit() {}
 
-    // One object's initialisation again (zd_OBJ::zd_Reinit, vt+0xB0 -> 0x632560: every modifier's
+    // One object's initialisation again (OBJ::reinit, vt+0xB0 -> 0x632560: every modifier's
     // vt+0x1C from 0x632250, then vt+0xCC from 0x6E9680, as the world's reinit runs them): the
     // first init by default; the AI and event modifiers, once initialised, run the pair of the
     // world's reinit (its callbacks freed first), so their instance and their cues start over
-    virtual void zd_ObjectReinit() { init(); }
+    virtual void objectReinit() { init(); }
 
     // The world's old-transform pass after the frame (0x610BE0): the DYN takes its owner's
     // current transform as the old one it sweeps from next time.
@@ -129,7 +129,7 @@ public:
     // ended (act/modifier.h); the others do nothing yet.
     virtual void prepare() {}
 
-    // A copy for another object (OBJ_Duplicate, zd_OBJ::zd_MdfCopy): the component's data, not
+    // A copy for another object (OBJ_Duplicate, OBJ::mdfCopy): the component's data, not
     // its run-time links (callbacks, an AI modifier's instance).
     virtual std::unique_ptr<Modifier> copy() const { return std::make_unique<Modifier>(*this); }
 
@@ -146,57 +146,57 @@ public:
     // own (+0x64) is built (0x63DB30 with flag 4, GameObject::stateChange). The base class has
     // none (0x567E10); the visual's (0x7DDE10: the instance's +0x60), the light's (0x7671E0: its
     // +0x90, the light's volume) and the table's (0x69EAA0: its +0x68) override it.
-    virtual std::optional<k3d::ObjectVolume> zd_Volume() const { return std::nullopt; }
+    virtual std::optional<k3d::ObjectVolume> volume() const { return std::nullopt; }
 
     // vt+0x44 (0x63DA50 calls it on each modifier of an object): a skeleton binds the object's
     // skinned visuals to its bones (0x638050: its bone count, matrix buffer, inverse bind poses
     // and bone hashes; the visual modifier's 0x7DDE40). The others ignore it.
-    virtual void zd_SkinBind(skl::Modifier& skeleton) {}
+    virtual void skinBind(skl::Modifier& skeleton) {}
 
     // vt+0x48 (0x63DAC0, from the skeleton's vt+0x40 when its object moved, 0x6382C0): the
     // skeleton's object's world matrix, its Hips' world position and the skeleton, for the skinned
     // draws (the visual modifier's 0x7DDEB0); the TBL hands them on to the objects it links
     // (0x69EBC0). The others ignore it.
-    virtual void zd_SkinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {}
+    virtual void skinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {}
 
     // A table's (tbl/modifier.h), for the volume of a skinned visual it links (0x63EDD0): the bone
     // hash of its link to `object` (0x6A0BA0: the first link whose object it is; 0xFF for none), and
     // its skeleton (+0x3C). The others: 0xFF and null.
-    virtual u32 zd_LinkChannel(const GameObject& object) const {
+    virtual u32 linkChannel(const GameObject& object) const {
         (void)object;
         return 0xFF;
     }
 
-    virtual skl::Modifier* zd_TableSkeleton() const { return nullptr; }
+    virtual skl::Modifier* tableSkeleton() const { return nullptr; }
 
     // A table's: the link to `object`, which is being deleted, undone (0x632690). The others: nothing.
-    virtual void zd_LinkForget(const GameObject& object) { (void)object; }
+    virtual void linkForget(const GameObject& object) { (void)object; }
 
     // MDF_Seti / MDF_Setf / MDF_Getf (669 / 668 / 656: 0x7542A0, 0x7540F0, 0x753020) call the
     // modifier's vt+0x7C / +0x80 / +0x8C with a key: the parameter in the low 16 bits, the index
     // above (param | index << 16). Each class answers its own parameters (the light's: 0x7E9060,
     // 0x7E8750, 0x7E7730); the others ignore sets and read 0.
-    virtual void zd_Seti(u64 key, i64 value) {}
-    virtual void zd_Setf(u64 key, f32 value) {}
+    virtual void seti(u64 key, i64 value) {}
+    virtual void setf(u64 key, f32 value) {}
 
     // MDF_Setv 671 (0x7545E0) calls vt+0x84. A class without a vector setter
     // must not silently consume a scripted vector operation.
-    virtual bool zd_Setv(u64 key, const core::Vec3& value) {
+    virtual bool setv(u64 key, const core::Vec3& value) {
         (void)key;
         (void)value;
         return false;
     }
 
-    virtual f32 zd_Getf(u64 key) const { return 0.0f; }
+    virtual f32 getf(u64 key) const { return 0.0f; }
 
     // MDF_Geti (657, 0x7531D0) calls vt+0x88 with the key: the PAR modifier's sub-systems
     // (vfx/modifier.h, 0x7ECAB0); the others read 0.
-    virtual i64 zd_Geti(u64 key) const { return 0; }
+    virtual i64 geti(u64 key) const { return 0; }
 
     // [I] The K3D render's update of the modifier's registered item, once a frame after the flush
     // of the objects' changes (wor::Objects::renderUpdate): a particle system steps (vfx/modifier.h,
     // the item's 0x538420 -> 0x538480). The others have nothing to update.
-    virtual void zd_RenderUpdate(f32 dt) { (void)dt; }
+    virtual void renderUpdate(f32 dt) { (void)dt; }
 
     // Callbacks (ai::EngineInterface vt+0x48): `callback` runs on `aiModifier`'s instance when
     // this modifier runs the callbacks of `id`.
@@ -209,8 +209,8 @@ public:
     // hook theirs again from their reset, init or start, which all follow.
     void callbacksClear() { callbacks_.clear(); }
 
-    zd_MDF* handle() { return reinterpret_cast<zd_MDF*>(this); }
-    static Modifier* from(zd_MDF* m) { return reinterpret_cast<Modifier*>(m); }
+    MDF* handle() { return reinterpret_cast<MDF*>(this); }
+    static Modifier* from(MDF* m) { return reinterpret_cast<Modifier*>(m); }
 
 private:
     friend class GameObject;
@@ -230,7 +230,7 @@ private:
 
     bool applied_ = true;
     bool rendered_ = true;
-    bool inserted_ = false;  // +0xC bit 0x10: inserted by zd_OBJ::zd_MdfCopy (0x631CF0)
+    bool inserted_ = false;  // +0xC bit 0x10: inserted by OBJ::mdfCopy (0x631CF0)
     mutable u32 kinds_ = 0;  // zd_kinds
     GameObject* owner_ = nullptr;
     std::vector<Callback> callbacks_;
@@ -239,7 +239,7 @@ private:
 // The modifier of this class behind a handle, or null (the handle is null or of another
 // class). The natives check it, where the original would read another modifier's memory.
 template <class T>
-T* modifierOf(zd_MDF* handle, u32 type) {
+T* modifierOf(MDF* handle, u32 type) {
     Modifier* m = Modifier::from(handle);
     return m && m->type() == type ? static_cast<T*>(m) : nullptr;
 }

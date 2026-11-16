@@ -171,10 +171,10 @@ public:
     void boneStick(u32 bone) { stuck_.insert(bone); }
 
     // 0x10269250: retain a crossbow projectile on the hit bone and follow its skeleton/table.
-    bool projectileStick(zd_OBJRef* projectile, u32 bone, core::Vec3 hit, bool cut);
+    bool projectileStick(OBJRef* projectile, u32 bone, core::Vec3 hit, bool cut);
     void projectileRemove();  // 0x10268A90: destroy the first retained projectile whose reference resolves
     size_t stuckProjectileCount() const { return stuckProjectiles_.size(); }
-    zd_OBJ* stuckProjectileObject(size_t i) const;
+    OBJ* stuckProjectileObject(size_t i) const;
 
     bool canDismember() const { return canDismember_; }  // +0x2D
     u32 headBone() const { return boneHead_; }           // +0x28
@@ -219,15 +219,15 @@ private:
     void superArms();
     void rainUpdate(f32 dt);
     void rainFxClear();
-    void rainFxPhase(zd_OBJRef* ref, bool light, bool heavy);
-    zd_OBJRef* rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse);
+    void rainFxPhase(OBJRef* ref, bool light, bool heavy);
+    OBJRef* rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse);
 
     // 0x1026A360: the water curtain's copies made where missing: m_ShoulderUnderWaterCurtain's on
     // the two shoulders (F60647E5 with the link offset diag(1, -1, -1), 2D4660A8), m_HeadUnderWater-
     // Curtain's on the head (07C159A2); each applied, rendered, an SFX_ParticuleAutoDestroy's not
     // to be destroyed (0x1011FDF0(0, 0)); +0x355 set
     void curtainSpawn();
-    zd_OBJRef* curtainFxSpawn(u32 key, u32 bone, i32& link, bool reverse);
+    OBJRef* curtainFxSpawn(u32 key, u32 bone, i32& link, bool reverse);
 
     // 0x1026A790: each copy's link destroyed while it exists, the copy let go (an SFX_Particule-
     // AutoDestroy's stopped and left to die, 0x1011FDF0(1, 1), else destroyed); +0x355 cleared
@@ -240,15 +240,15 @@ private:
     i32 visualNormal_ = -1;      // +0: m_VisualId_Normal
     u32 normalDecay_ = 0, ashesDecay_ = 0; // +0x10C, +0x88: decay templates
     u32 decayTemplate_ = 0; // +0x1EC: current decay descriptor's template
-    zd_OBJRef* decayFx_ = nullptr; // +0x274
+    OBJRef* decayFx_ = nullptr; // +0x274
     bool decayFirstUpdate_ = false, decayHidden_ = false; // +0x1E8, +0x353
     u32 burnBody_ = 0, burnLight_ = 0, burnArm_ = 0; // +0x70, +0x78, +0x80
     bool burning_ = false;      // +0x1B6
     bool burnFade_ = false;     // +0x356
     f32 burnFadeClock_ = 0;     // +0x34C
-    zd_OBJRef* burnBodyFx_ = nullptr; // +0x214
-    zd_OBJRef* burnLightFx_ = nullptr; // +0x218
-    zd_OBJRef* burnArmFx_[2] = {}; // +0x21C, +0x220
+    OBJRef* burnBodyFx_ = nullptr; // +0x214
+    OBJRef* burnLightFx_ = nullptr; // +0x218
+    OBJRef* burnArmFx_[2] = {}; // +0x21C, +0x220
     zd_SoundInstanceList burnSound_{{0}, 0}; // +0x238
     u32 boneDefault_ = 0;        // +0x20: m_BoneId_Default
     u32 explodingDeath_ = 0;     // +0x150: m_JammerExplodingDeath_SFXTemplate
@@ -260,24 +260,24 @@ private:
     zd_SoundInstanceList jammerHum_{{0}, 0};  // +0x224 (0x1000D3F0(0, 0))
     f32 deathShaderClock_ = -1;  // +0x31C: the Death channel's clock, −1 off
     f32 deathShaderTime_ = 0;    // +0x320
-    zd_OBJRef* magneticRef_ = nullptr;  // +0x324
+    OBJRef* magneticRef_ = nullptr;  // +0x324
     i64 magneticLink_ = -1;             // +0x328
-    zd_OBJRef* ghostRef_ = nullptr;     // +0x32C
-    zd_OBJRef* ghostSfxRef_ = nullptr;  // +0x330
+    OBJRef* ghostRef_ = nullptr;     // +0x32C
+    OBJRef* ghostSfxRef_ = nullptr;  // +0x330
     u32 screamerTpl_ = 0;        // +0x60: m_Screamer_SFXTemplate
     u32 screamTpl_ = 0;          // +0x68: m_Screamer_ScreamSFXTemplate
-    zd_OBJRef* screamBurstFx_ = nullptr;  // +0x1F4
-    zd_OBJRef* screamerAuraFx_ = nullptr; // +0x1F8
+    OBJRef* screamBurstFx_ = nullptr;  // +0x1F4
+    OBJRef* screamerAuraFx_ = nullptr; // +0x1F8
     u32 superBody_ = 0;          // +0x40: m_SuperZombie_SFXTemplate_Body
     u32 superArm_ = 0;           // +0x48: m_SuperZombie_SFXTemplate_Arm
     bool super_ = false;         // +0x1B5
-    zd_OBJRef* superBodyFx_ = nullptr;     // +0x208
-    zd_OBJRef* superArmFx_[2] = {};        // +0x20C, +0x210
+    OBJRef* superBodyFx_ = nullptr;     // +0x208
+    OBJRef* superArmFx_[2] = {};        // +0x20C, +0x210
     u32 spitterBody_ = 0;        // +0x50: m_Spitter_SFXTemplate_Body
     u32 spitterArm_ = 0;         // +0x58: m_Spitter_SFXTemplate_Arm
     bool spitter_ = false;       // +0x1B4
-    zd_OBJRef* spitterBodyFx_ = nullptr;     // +0x1FC
-    zd_OBJRef* spitterArmFx_[2] = {};        // +0x200, +0x204
+    OBJRef* spitterBodyFx_ = nullptr;     // +0x1FC
+    OBJRef* spitterArmFx_[2] = {};        // +0x200, +0x204
     u32 boneHead_ = 0;           // +0x28: m_BoneId_Head
     u32 shoulderRain_ = 0;       // +0x140: m_ShoulderRain_SFXTemplate
     u32 headRain_ = 0;           // +0x148: m_HeadRain_SFXTemplate
@@ -302,8 +302,8 @@ private:
 
     // The run-time state
     Puppet* puppet_ = nullptr;   // +0x358
-    zd_MDF* skeleton_ = nullptr;  // +0x1A8
-    zd_MDF* table_ = nullptr;     // +0x1AC
+    MDF* skeleton_ = nullptr;  // +0x1A8
+    MDF* table_ = nullptr;     // +0x1AC
     bool headOff_ = false;        // +0x1B9
     bool halfHeadShown_ = false;  // +0x1BA
     bool headSmashed_ = false;    // +0x1BB
@@ -317,37 +317,37 @@ private:
     bool enabled_ = false;        // +0x1C1
     f32 mouthTimer_ = 0;          // +0x1C4
     f32 spreadTimer_ = 0;         // +0x1C8
-    zd_OBJRef* headshotFx_ = nullptr;    // +0x254
-    zd_OBJRef* bloodspurtFx_ = nullptr;  // +0x258
-    zd_OBJRef* halfHeadFx_ = nullptr;    // +0x25C
-    zd_OBJRef* headSmashFx_ = nullptr;   // +0x260
-    zd_OBJRef* explodedFx_ = nullptr;    // +0x270
-    zd_OBJRef* mouthFx_ = nullptr;       // +0x264
-    zd_OBJRef* mouthSpreadFx_ = nullptr; // +0x268 (never made)
-    zd_OBJRef* puddleFx_ = nullptr;      // +0x26C (never made: known-bugs.md #52)
-    std::vector<zd_OBJRef*> hitFx_;      // +0x2A0
-    std::vector<zd_OBJRef*> splashFx_;   // +0x2B0
+    OBJRef* headshotFx_ = nullptr;    // +0x254
+    OBJRef* bloodspurtFx_ = nullptr;  // +0x258
+    OBJRef* halfHeadFx_ = nullptr;    // +0x25C
+    OBJRef* headSmashFx_ = nullptr;   // +0x260
+    OBJRef* explodedFx_ = nullptr;    // +0x270
+    OBJRef* mouthFx_ = nullptr;       // +0x264
+    OBJRef* mouthSpreadFx_ = nullptr; // +0x268 (never made)
+    OBJRef* puddleFx_ = nullptr;      // +0x26C (never made: known-bugs.md #52)
+    std::vector<OBJRef*> hitFx_;      // +0x2A0
+    std::vector<OBJRef*> splashFx_;   // +0x2B0
     std::set<u32> cut_;                  // +0x2CC
     std::set<u32> stuck_;                // +0x2D4
     struct StuckProjectile {
-        zd_OBJRef* object;
+        OBJRef* object;
         i64 link;
         u32 bone;
     };
 
     std::vector<StuckProjectile> stuckProjectiles_;  // +0x2C0
-    std::vector<zd_OBJRef*> cutFx_;      // +0x2E0
+    std::vector<OBJRef*> cutFx_;      // +0x2E0
     f32 specialTimer_ = 0;               // +0x33C
     i32 rainChannel_ = 0;                 // +0x338
     bool rainOn_ = false;                 // +0x351
     bool rainVisible_ = false;            // +0x352
-    zd_OBJRef* rainShoulder_[2] = {};     // +0x278, +0x280
-    zd_OBJRef* rainHead_ = nullptr;       // +0x288
+    OBJRef* rainShoulder_[2] = {};     // +0x278, +0x280
+    OBJRef* rainHead_ = nullptr;       // +0x288
     i32 rainLinks_[3] = {-1, -1, -1};     // +0x27C, +0x284, +0x28C
 
     // The water curtain's copies (+0x2F0 / +0x2F4 the shoulders', +0x2F8 the head's) and their
     // links (+0x2FC / +0x300 / +0x304), +0x355 while they're made
-    zd_OBJRef* curtainFx_[3] = {};
+    OBJRef* curtainFx_[3] = {};
     i32 curtainLinks_[3] = {-1, -1, -1};
     bool curtainOn_ = false;
 };

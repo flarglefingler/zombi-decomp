@@ -11,8 +11,8 @@ class GPE_TorchLight final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::GPE_TorchLight";
     explicit GPE_TorchLight(const reflx::View& values);
-    void zd_Init() override;
-    void zd_Update(f32 dt) override;
+    void init() override;
+    void update(f32 dt) override;
     static void methodsRegister();
 
 private:
@@ -20,8 +20,8 @@ private:
     static void beforeDestroy(ai::Model* model);
     u32 haloTemplate_ = 0, flareTemplate_ = 0;
     core::Vec3 offset_{};
-    zd_OBJRef* halo_ = nullptr;
-    zd_OBJRef* flare_ = nullptr;
+    OBJRef* halo_ = nullptr;
+    OBJRef* flare_ = nullptr;
     bool lit_ = false;
 };
 

@@ -9,10 +9,10 @@ class RadarJammer final : public AI_Paffable {
 public:
     static constexpr const char* kClassName = "rabbids::RadarJammer";
     explicit RadarJammer(const reflx::View& values);
-    void zd_Reset() override;
+    void reset() override;
 
 private:
-    void zd_Update1(f32 dt) override;
+    void update1(f32 dt) override;
     void onHit(const zd_Paf& paf) override;
 
     zd_SoundKitPlayer jammerSounds_;

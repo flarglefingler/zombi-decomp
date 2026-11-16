@@ -105,7 +105,7 @@ void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::Ga
     object.m[3] = object.m[7] = object.m[11] = 0.0f;
     object.m[15] = 1.0f;
     const core::Mat4 placed = mth::mul(move, object);
-    target.zd_MatrixSetM44(&placed);
+    target.matrixSetM44(&placed);
     magicBox_ = now;
     haveMagicBox_ = true;
 }
@@ -264,7 +264,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                         if (kit && signal.id == 0) {
                             snd::PlayParams params;
                             params.positioned = true;
-                            params.position = target->zd_PosGet();
+                            params.position = target->posGet();
                             params.owner = snd::modifierOwner(kit);
                             for (int col = 0; col < 3; ++col)
                                 params.axes[col] = {target->matrix.at(0, col), target->matrix.at(1, col),
@@ -282,11 +282,11 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                         if (signal.flags & 2) sound->stop(it->second);
                         sounds_.erase(it);
                     } else if (it->second)
-                        sound->setPosition(it->second, target->zd_PosGet());
+                        sound->setPosition(it->second, target->posGet());
                 }
             }
         for (const auto& [signal, instance] : sounds_)
-            if (instance) sound->setPosition(instance, target->zd_PosGet());
+            if (instance) sound->setPosition(instance, target->posGet());
     }
 
     time_ = time;

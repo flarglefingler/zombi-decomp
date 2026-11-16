@@ -162,7 +162,7 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
             // along its direction (not normalised); the actor's object within 0.316 m of it
             const core::Vec3 pt = callback_->point(), d = callback_->direction();
             const core::Vec3 tgt{pt.x + d.x * 0.5f, pt.y + d.y * 0.5f, (pt.z - callback_->pointHeight()) + d.z * 0.5f};
-            const core::Vec3 o = a.object->zd_PosGet();
+            const core::Vec3 o = a.object->posGet();
             const core::Vec3 e{o.x - tgt.x, o.y - tgt.y, o.z - tgt.z};
 
             if (e.x * e.x + e.y * e.y + e.z * e.z < 0.1f) {
@@ -230,7 +230,7 @@ void zd_BehaviourLadder::enterAlign(i32 act) {
     // over the first half of its action
     HumanPuppet& p = *actor_->puppet();
     core::Mat4 ml;
-    ladder_->object->zd_MatrixGetM44(&ml);
+    ladder_->object->matrixGetM44(&ml);
     const i32 k = callback_ == &ladder_->up() ? ladder_->barCount() - 7 : 1;
     const f32 h = f32(k) * ladder_->barDistance() + ladder_->barOffset();
     for (int r = 0; r < 3; r++) ml.at(r, 3) = ml.at(r, 3) + ml.at(r, 2) * h;
@@ -277,7 +277,7 @@ i32 zd_BehaviourLadder::climb() {
         // rounded half away from zero
         const core::Mat4 s = snapBox();
         core::Mat4 ml;
-        ladder_->object->zd_MatrixGetM44(&ml);
+        ladder_->object->matrixGetM44(&ml);
         const f32 dx = ml.at(0, 3) - s.at(0, 3), dy = ml.at(1, 3) - s.at(1, 3), dz = ml.at(2, 3) - s.at(2, 3);
         const f32 dist = std::sqrt((dy * dy + dx * dx) + dz * dz);
         f32 x = (dist - ladder_->barOffset()) * (1.0f / ladder_->barDistance());

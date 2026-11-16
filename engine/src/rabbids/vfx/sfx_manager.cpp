@@ -45,7 +45,7 @@ SFXManager::WeaponSFX SFXManager::tableRead(const reflx::View& table) {
     return w;
 }
 
-void SFXManager::zd_Init() {
+void SFXManager::init() {
     // 0x1028ED80 (no null check)
     if (AIManager* m = AIManager::instance()) m->sfxSet(this);
 }
@@ -55,7 +55,7 @@ SFXManager* SFXManager::instance() {
     return m ? m->sfx() : nullptr;
 }
 
-void SFXManager::reset() {
+void SFXManager::managerReset() {
     // 0x1028E7F0
     count_ = 0;
     list_.clear();
@@ -70,7 +70,7 @@ void SFXManager::reset() {
 
     // The pistol's and the shotgun's materials without a loaded template take the generic table's
     // (the reference and its +4)
-    auto loaded = [](u32 key) { return key != 0 && g_ai_EngineInterface->zd_ObjectGet(key) != nullptr; };
+    auto loaded = [](u32 key) { return key != 0 && g_ai_EngineInterface->objectGet(key) != nullptr; };
     for (size_t i = 0; i < 44; i++) {
         if (!loaded(pistol_.byMat[i])) pistol_.byMat[i] = generic_.byMat[i];
         if (!loaded(shotgun_.byMat[i])) shotgun_.byMat[i] = generic_.byMat[i];
@@ -97,7 +97,7 @@ void SFXManager::fade(const FadeParams& p) {
     else if (p.color == 1)
         id = 11;
     for (i64 w = 0; id >= 0 && w < ai.WOR_CountGet(); ++w)
-        for (i64 i = 0; zd_MDF* m = ai.WOR_MDFGetByIndex(w, 0x28, i); ++i) {
+        for (i64 i = 0; MDF* m = ai.WOR_MDFGetByIndex(w, 0x28, i); ++i) {
             if (ai.MDF_IDGet(m) != id) continue;
             if (p.way == 1) {
                 ai.MDF_Setf(m, 0x68, 0, p.duration);
@@ -116,7 +116,7 @@ void SFXManager::fade(const FadeParams& p) {
     }
 
     if (p.way == 2 && p.duration > 0.0f) {
-        if (zd_MDF* kit = ai.OBJ_MDFGet(object, 0x16, 0)) fadeOutInstance_ = ai.SND_InstanceRqPlay(kit, 0);
+        if (MDF* kit = ai.OBJ_MDFGet(object, 0x16, 0)) fadeOutInstance_ = ai.SND_InstanceRqPlay(kit, 0);
         return;
     }
 
@@ -142,14 +142,14 @@ bool SFXManager::fadeOver() const {
 u32 SFXManager::lookup(const WeaponSFX& table, i32 material) const {
     // 0x1028E610
     if (material < 0 || 44 <= material) return 0;
-    auto loaded = [](u32 key) { return key != 0 && g_ai_EngineInterface->zd_ObjectGet(key) != nullptr; };
+    auto loaded = [](u32 key) { return key != 0 && g_ai_EngineInterface->objectGet(key) != nullptr; };
     if (loaded(table.byMat[size_t(material)])) return table.byMat[size_t(material)];
     if (loaded(table.byDefault)) return table.byDefault;
 
     return loaded(generic_.byDefault) ? generic_.byDefault : 0;
 }
 
-void SFXManager::impact(zd_OBJ* object, core::Vec3 position, core::Vec3 normal, i32 material, i32 weaponType) {
+void SFXManager::impact(OBJ* object, core::Vec3 position, core::Vec3 normal, i32 material, i32 weaponType) {
     // 0x1028E1F0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (object && (ai.OBJ_CustomBitsGet(object) & 0x40000000)) return;
@@ -194,8 +194,8 @@ void SFXManager::impact(zd_OBJ* object, core::Vec3 position, core::Vec3 normal, 
     }
 
     const u32 key = lookup(*table, material);
-    zd_OBJ* t = key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
-    zd_OBJ* soundObject = nullptr;
+    OBJ* t = key ? g_ai_EngineInterface->objectGet(key) : nullptr;
+    OBJ* soundObject = nullptr;
     zd_GoreEvent e;  // (tools: the impact recorded for ZOMBI --headless --gore)
 
     e.kind = zd_GoreEvent::kImpact;
@@ -212,7 +212,7 @@ void SFXManager::impact(zd_OBJ* object, core::Vec3 position, core::Vec3 normal, 
 
         soundObject = this->object;  // +0x1C: the manager's own object
     } else if (weaponType == 4 || weaponType == 9 || (0x24 < material && material < 0x29)) {
-        t->zd_PosSet(&position);  // vt+0x1C
+        t->posSet(&position);  // vt+0x1C
         soundObject = t;
     } else {
         soundObject = spawn(t, position, normal);
@@ -228,11 +228,11 @@ void SFXManager::impact(zd_OBJ* object, core::Vec3 position, core::Vec3 normal, 
         s->impactSoundPlay(material, soundObject, weaponType);
 }
 
-zd_OBJ* SFXManager::spawn(zd_OBJ* model, core::Vec3 position, core::Vec3 normal) {
+OBJ* SFXManager::spawn(OBJ* model, core::Vec3 position, core::Vec3 normal) {
     // 0x1028E430
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* o = ai.OBJ_DuplicatePosSet(model, &position);
-    const core::Vec3 sight = model->zd_SightGet();  // the template's (vt+0x2C)
+    OBJ* o = ai.OBJ_DuplicatePosSet(model, &position);
+    const core::Vec3 sight = model->sightGet();  // the template's (vt+0x2C)
 
     ai.OBJ_BankingSet(o, &normal, &sight);
     ai.OBJ_ControlRenderSet(o, 1);
@@ -242,13 +242,13 @@ zd_OBJ* SFXManager::spawn(zd_OBJ* model, core::Vec3 position, core::Vec3 normal)
     return o;
 }
 
-void SFXManager::cap(zd_OBJRef* ref) {
+void SFXManager::cap(OBJRef* ref) {
     // 0x1028ECC0
     count_++;
     list_.push_back(ref);
     if (maximumDisplay_ <= count_) {
-        if (zd_OBJRef* first = list_.front()) {
-            if (zd_OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(first)) {
+        if (OBJRef* first = list_.front()) {
+            if (OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(first)) {
                 if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(o)) {
                     fx->retiredSet();
                     zd_GoreEvent e;  // (tools)

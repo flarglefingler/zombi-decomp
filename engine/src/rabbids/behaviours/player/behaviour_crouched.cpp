@@ -28,13 +28,13 @@ void zd_BehaviourCrouched::areaFind() {
     CrouchArea* best = nullptr;
 
     if (m) {
-        const core::Vec3 p = a.object->zd_PosGet();
+        const core::Vec3 p = a.object->posGet();
         f32 bestD = 3.402822e+38f;
         for (InteractiveTemplate* t : m->templatesOfType(2)) {
             auto* area = static_cast<CrouchArea*>(t);
             if (!area->crouchZone()) continue;
             if (g_AIFunctionTable->ZDE_OverlapBvPos(area->crouchZone(), &p) == 0) continue;
-            const core::Vec3 o = area->object->zd_PosGet();
+            const core::Vec3 o = area->object->posGet();
             const f32 d2 = (p.y - o.y) * (p.y - o.y) + (p.x - o.x) * (p.x - o.x) + (p.z - o.z) * (p.z - o.z);
             if (d2 < bestD) {
                 best = area;

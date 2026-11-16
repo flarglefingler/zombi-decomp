@@ -14,8 +14,8 @@ public:
     void setSystem(System* system) { system_ = system; }
 
     // 0x6E5C40: the kit's bank of that index (the bank the System caches, as the handle).
-    const zd_SNK_Bank* zd_KitBankGet(zd_MDF* kit, u32 bank) override;
-    void zd_KitBankSet(zd_MDF* kit, u32 bank, const zd_SNK_Bank* merged) override;
+    const SnkBank* kitBankGet(MDF* kit, u32 bank) override;
+    void kitBankSet(MDF* kit, u32 bank, const SnkBank* merged) override;
 
 private:
     System* system_ = nullptr;

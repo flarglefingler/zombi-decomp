@@ -482,7 +482,7 @@ The controls are traced and confirmed: left click alone shoves; holding right mo
 and clicking left swings the melee weapon (`0x100F1FD9`..`0x100F2083`).
 The key tests `0x10001840` / `0x10001960` take the key slot (-1 unbound) and the pad's mask and
 report "just pressed" / "just released" only while the game's window is the active one (traced;
-`PlayerManager::actionKeyChanged`, `zd_WindowActive`). The capsule setter's argument order is
+`PlayerManager::actionKeyChanged`, `windowActive`). The capsule setter's argument order is
 traced (2026-11-12): `0x645D20` keeps axis, radius, half-length, centre, direction, length;
 `0x733F00` / `0x732260` copy them into the library's descriptor, whose sweep `0x87D810` scales the
 axis by the half-length and adds the radius to each half-extent; the callers' order is the

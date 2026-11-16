@@ -30,7 +30,7 @@ public:
 
     size_t count() const { return nodes_.size(); }
     const Node* node(size_t rank) const { return rank < nodes_.size() ? &nodes_[rank] : nullptr; }
-    zd_OBJ* nodeObject(size_t rank) const;
+    OBJ* nodeObject(size_t rank) const;
     std::vector<i32> shortestPath(size_t start, size_t end) const;
 
 private:

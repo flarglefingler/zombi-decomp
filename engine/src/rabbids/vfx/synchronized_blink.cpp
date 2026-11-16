@@ -12,7 +12,7 @@ namespace {
 // An object reference of the data: the object the level placed with that key, null once it's
 // gone (the original tests the reference's object and count first; the engine resolved it when it
 // applied the values, docs/deviations.md T9)
-zd_OBJ* referenced(u32 key) { return key ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr; }
+OBJ* referenced(u32 key) { return key ? g_ai_EngineInterface->levelObjectGet(key) : nullptr; }
 }  // namespace
 
 SynchronizedBlink::SynchronizedBlink(const reflx::View& values) {
@@ -41,7 +41,7 @@ SynchronizedBlink::SynchronizedBlink(const reflx::View& values) {
         lenses_.push_back(values.keyElement("m_Lens_Object", i).value_or(0));
 }
 
-void SynchronizedBlink::zd_Start() {
+void SynchronizedBlink::start() {
     // 0x1024BC70
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     time_ = 0;
@@ -49,11 +49,11 @@ void SynchronizedBlink::zd_Start() {
     sounds_.init(object);
     sounds_.play(blink_, 0, object, 0, false, 0xFFFFFFFF, -1, -1, 0);
     for (Light& l : lights_)
-        if (zd_OBJ* o = referenced(l.object))
-            if (zd_MDF* light = ai.OBJ_MDFGet(o, 9, 0)) last_ = l.initValue = ai.MDF_Getf(light, 1, 0);
+        if (OBJ* o = referenced(l.object))
+            if (MDF* light = ai.OBJ_MDFGet(o, 9, 0)) last_ = l.initValue = ai.MDF_Getf(light, 1, 0);
     for (Matanim& m : matanims_) {
-        zd_OBJ* o = referenced(m.object);
-        zd_MDF* visual = o ? ai.OBJ_MDFGet(o, 3, 0) : nullptr;
+        OBJ* o = referenced(m.object);
+        MDF* visual = o ? ai.OBJ_MDFGet(o, 3, 0) : nullptr;
         if (!visual) continue;
         for (Layer& l : m.layers)
             if (const i64 inst = ai.MATANIM_CreateInstanceAnim(visual, l.layer))
@@ -61,11 +61,11 @@ void SynchronizedBlink::zd_Start() {
     }
 
     for (u32 key : lenses_)
-        if (zd_OBJ* o = referenced(key))
-            if (zd_MDF* lens = ai.OBJ_MDFGet(o, 0x53, 0)) ai.MDF_Setf(lens, 1, 0, 0.0f);
+        if (OBJ* o = referenced(key))
+            if (MDF* lens = ai.OBJ_MDFGet(o, 0x53, 0)) ai.MDF_Setf(lens, 1, 0, 0.0f);
 }
 
-void SynchronizedBlink::update(f32 dt) {
+void SynchronizedBlink::blinkUpdate(f32 dt) {
     // 0x1024B810: the clock is tested before it runs, so a loop's last frame past the length only
     // rewinds it (the values stay as they were for that frame)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -84,9 +84,9 @@ void SynchronizedBlink::update(f32 dt) {
     const f32 v = ai.MTH_FloatCurve(curve_, ratio);  // 0x10011490
     played_ = false;
     for (const Light& l : lights_) {
-        zd_OBJ* o = referenced(l.object);
+        OBJ* o = referenced(l.object);
         if (!o) continue;
-        if (zd_MDF* light = ai.OBJ_MDFGet(o, 9, 0)) ai.MDF_Setf(light, 1, 0, l.initValue * v);
+        if (MDF* light = ai.OBJ_MDFGet(o, 9, 0)) ai.MDF_Setf(light, 1, 0, l.initValue * v);
         if (!played_) {
             sounds_.play(blink_, 0, object, 0, false, 0xFFFFFFFF, -1, -1, 0);
             played_ = true;
@@ -108,8 +108,8 @@ void SynchronizedBlink::update(f32 dt) {
     }
 
     for (const Matanim& m : matanims_) {
-        zd_OBJ* o = referenced(m.object);
-        zd_MDF* visual = o ? ai.OBJ_MDFGet(o, 3, 0) : nullptr;
+        OBJ* o = referenced(m.object);
+        MDF* visual = o ? ai.OBJ_MDFGet(o, 3, 0) : nullptr;
         if (!visual) continue;
         for (const Layer& l : m.layers)
             if (const i64 inst = ai.MATANIM_CreateInstanceAnim(visual, l.layer))
@@ -117,8 +117,8 @@ void SynchronizedBlink::update(f32 dt) {
     }
 
     for (u32 key : lenses_)
-        if (zd_OBJ* o = referenced(key))
-            if (zd_MDF* lens = ai.OBJ_MDFGet(o, 0x53, 0)) ai.MDF_Setf(lens, 1, 0, v);
+        if (OBJ* o = referenced(key))
+            if (MDF* lens = ai.OBJ_MDFGet(o, 0x53, 0)) ai.MDF_Setf(lens, 1, 0, v);
     if (!above_) {
         if (v >= 0.85f) {
             above_ = true;

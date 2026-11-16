@@ -108,7 +108,7 @@ void cameraOrderApply(const res::Resource& file, const EventTrackRef& track, siz
         m = mth::mul(m, target.father->matrix);
     }
 
-    target.zd_MatrixSetM44(&m);
+    target.matrixSetM44(&m);
     if (auto* camera = dynamic_cast<cam::Modifier*>(target.modifier(0x34, 0))) camera->focalSet(current->focal);
 }
 

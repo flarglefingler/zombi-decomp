@@ -163,7 +163,7 @@ void SaveManager::restore() {
     // the actor. Its inventory and health are applied when that new actor is made.
     if (!hasProfile_) return;
     if (PlayerManager* pm = PlayerManager::instance()) {
-        pm->zd_InventoryStateSet(&inventory_);
+        pm->inventoryStateSet(&inventory_);
         if (zd_Player* slot = pm->player(0)) slot->dnaSet(characterDna());  // 0x101BE380 -> 0x101BE800
         if (!usedCharacters_.empty()) pm->survivorUsedSet(usedCharacters_);
     }

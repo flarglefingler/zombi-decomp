@@ -19,7 +19,7 @@ public:
 
     // vt+0x10 (0x10179BB0): the base's reset, then the type (2), enabled, the area's frame from its
     // object (X and Y turned by π about Z) and its anchor, and its zones
-    void zd_Reset() override;
+    void reset() override;
 
     void promptShow(bool show) override;                                  // +0x58 (0x101799D0)
     f32 pointHeight() const override { return 0.9f; }                     // +0x60 (0x10179B20)
@@ -45,7 +45,7 @@ public:
     bool noZombieGrab() const { return noZombieGrab_; }
 
     // +0x140: the crouch volume (the zone with ID 0), which Crouched finds the player's area by
-    zd_MDF* crouchZone() const { return zone0_; }
+    MDF* crouchZone() const { return zone0_; }
 
 private:
     f32 allowedAngle_ = 0;          // +0xD0 m_AllowedAngle (deg)
@@ -57,8 +57,8 @@ private:
     bool noZombieGrab_ = false;     // +0xF8 m_NoZombieGrab
     core::Vec3 frameX_, frameY_, frameZ_;  // +0xFC, +0x10C, +0x11C: the area's frame
     core::Vec3 anchor_;             // +0x12C
-    zd_MDF* zoneF_ = nullptr;       // +0x13C: the zone with ID 0xF
-    zd_MDF* zone0_ = nullptr;       // +0x140: the zone with ID 0
+    MDF* zoneF_ = nullptr;       // +0x13C: the zone with ID 0xF
+    MDF* zone0_ = nullptr;       // +0x140: the zone with ID 0
 };
 
 }  // namespace rabbids

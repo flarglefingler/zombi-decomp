@@ -18,12 +18,12 @@ Wave::Wave(const reflx::View& v) : test(v.structField("m_Wave_TrigTest")), exec(
         enemies.emplace_back(v.element("m_Wave_ListEnemyInWave", i));
 }
 
-void Wave::bind(zd_MDF* owner) {
+void Wave::bind(MDF* owner) {
     test.bind(owner);
     exec.bind(owner);
 }
 
-void Wave::reset(const std::vector<u32>& points, zd_OBJ* hordeObject, bool run) {
+void Wave::reset(const std::vector<u32>& points, OBJ* hordeObject, bool run) {
     // 0x10171410 (m_Name, when empty, "Wave Index %i"; the debug flag +0x138: unread)
     maxCount = 0;
     finished = false;

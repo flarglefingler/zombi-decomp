@@ -54,9 +54,9 @@ void MiniMap::cameraUpdate(f32 dt) {
         if (!hasMoved && !hasTurned) {
             // Left where it is, moved by the touch's scroll, at the distance above the last place; the
             // recal to come from there
-            const core::Vec3 at = object->zd_PosGet();  // vt+0x18
+            const core::Vec3 at = object->posGet();  // vt+0x18
             const core::Vec3 pos{cameraScroll_.x + at.x, cameraScroll_.y + at.y, distance + zoom + lastPlayer_.z};
-            object->zd_PosSet(&pos);  // vt+0x1C
+            object->posSet(&pos);  // vt+0x1C
             state_ |= 0x10000;
             recalFrom_ = pos;
             recalFromSight_ = sight;
@@ -81,8 +81,8 @@ void MiniMap::cameraUpdate(f32 dt) {
             }
         }
 
-        object->zd_PosSet(&pos);                // vt+0x1C
-        object->zd_SightBankingSet(&down, &up);  // vt+0x30
+        object->posSet(&pos);                // vt+0x1C
+        object->sightBankingSet(&down, &up);  // vt+0x30
     }
 
     lastPlayer_ = player;

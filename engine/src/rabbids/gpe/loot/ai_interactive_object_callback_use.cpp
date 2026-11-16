@@ -37,7 +37,7 @@ Puppet* playerPuppet(const zd_Player* p) {
 
 // 0x1019A150: a player's actor's position. [I] Without an actor, zero (as door.cpp's)
 core::Vec3 playerPosition(const zd_Player* p) {
-    return p && p->actor && p->actor->object ? p->actor->object->zd_PosGet() : core::Vec3{};
+    return p && p->actor && p->actor->object ? p->actor->object->posGet() : core::Vec3{};
 }
 
 // The DRC manager's 0x102AC010: its backpack (+0x6D9) or the game flags' bit 6 (T18: 0)
@@ -47,7 +47,7 @@ bool backpack() {
 }
 
 // 0x1001B0F0 then 0x101E0720: the object's scanner tag retired (+0xC3) and a zombie's marker out
-void scannerMark(zd_OBJ* object) {
+void scannerMark(OBJ* object) {
     if (ScannerPickable* s = object ? instanceOf<ScannerPickable>(object) : nullptr) s->retireUnmark();
 }
 
@@ -66,7 +66,7 @@ bool AI_InteractiveObjectCallback::enterTest(zd_Player* player) {
     if (pp->waterDepthOver(0.1f)) return true;
     const f32 z = playerPosition(player).z;
 
-    return std::fabs(bunny->object->zd_PosGet().z - z) <= 0.5f;
+    return std::fabs(bunny->object->posGet().z - z) <= 0.5f;
 }
 
 bool AI_InteractiveObjectCallback::enterLastTest(zd_Player* player) {
@@ -76,32 +76,32 @@ bool AI_InteractiveObjectCallback::enterLastTest(zd_Player* player) {
     BunnyActor* bunny = instanceOf<BunnyActor>(object);
     if (!bunny || !player) return true;
     const core::Vec3 p = playerPosition(player);
-    const core::Vec3 b = bunny->object->zd_PosGet();
+    const core::Vec3 b = bunny->object->posGet();
     const core::Vec3 origin{b.x, b.y, b.z + 0.5f};
     const core::Vec3 delta{p.x - b.x, p.y - b.y, p.z - b.z};
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* params = phys.zd_QueryParamsNew();  // vt+0xF4
-    physics::zd_Ray* ray = phys.zd_RayNew();                     // vt+0xBC
+    physics::zd_QueryParams* params = phys.queryParamsNew();  // vt+0xF4
+    physics::zd_Ray* ray = phys.rayNew();                     // vt+0xBC
 
-    ray->zd_Set(&origin, &delta);
-    params->zd_QueryMaskSet(0x800, 0);  // (+0x10 / +0x14)
-    physics::zd_World* world = phys.zd_WorldGet(0);
-    ray->zd_Commit();
-    params->zd_Commit();
-    physics::zd_Result* result = phys.zd_CastRayWorld(0, world, ray, 1, params);
-    phys.zd_QueriesRun(0);
-    const bool hit = result && result->zd_HasHit();  // vt+0x10
-    if (result) phys.zd_ResultRelease(result);  // 0x1003C1F0
-    phys.zd_QueryParamsRelease(params);
-    phys.zd_RayRelease(ray);
+    ray->set(&origin, &delta);
+    params->queryMaskSet(0x800, 0);  // (+0x10 / +0x14)
+    physics::zd_World* world = phys.worldGet(0);
+    ray->commit();
+    params->commit();
+    physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);
+    phys.queriesRun(0);
+    const bool hit = result && result->hasHit();  // vt+0x10
+    if (result) phys.resultRelease(result);  // 0x1003C1F0
+    phys.queryParamsRelease(params);
+    phys.rayRelease(ray);
 
     return !hit;
 }
 
 bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
     // 0x10177B70
-    loot_trace::line("loot begin asked: object %08X (serial %u) type %d items %d backpack %d", object->zd_SaveKeyGet(),
-                     object->zd_DebugSerialGet(), lootType_, entryCount(), backpack() ? 1 : 0);
+    loot_trace::line("loot begin asked: object %08X (serial %u) type %d items %d backpack %d", object->saveKeyGet(),
+                     object->debugSerialGet(), lootType_, entryCount(), backpack() ? 1 : 0);
     if (!body(lootType_)) return true;
     BunnyActor* bunny = instanceOf<BunnyActor>(object);
 
@@ -163,8 +163,8 @@ bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
 
 void AI_InteractiveObjectCallback::enterActivate() {
     // 0x10177D70
-    loot_trace::line("loot activation: object %08X (serial %u) parts state %d open %d -> %s", object->zd_SaveKeyGet(),
-                     object->zd_DebugSerialGet(), partsState_, open_ ? 1 : 0,
+    loot_trace::line("loot activation: object %08X (serial %u) parts state %d open %d -> %s", object->saveKeyGet(),
+                     object->debugSerialGet(), partsState_, open_ ? 1 : 0,
                      partsState_ == 0 ? "the container opens and the screen is asked"
                                       : "NO open and NO screen: the parts aren't still");
     if (partsState_ == 0) {
@@ -237,7 +237,7 @@ void AI_InteractiveObjectCallback::dialogPlay() {
         dm->ownerPlay(object, 0, false, dialogs_[size_t(dialogIndex_)].txdRank, -1, 0);  // 0x10298830
     dialogIndex_++;
     if (Universe* u = Universe::instance(); u && object)
-        u->saves().dialogWrite(object->zd_SaveKeyGet(), u32(dialogIndex_));  // 0x101BFAF0
+        u->saves().dialogWrite(object->saveKeyGet(), u32(dialogIndex_));  // 0x101BFAF0
 }
 
 void AI_InteractiveObjectCallback::enterEnd(bool aborted) {
@@ -267,7 +267,7 @@ void AI_InteractiveObjectCallback::exitActivate() {
         if (Universe* u = Universe::instance(); u && object) {
             std::vector<SaveManager::LootItem> saved;
             for (const Item& i : items_) saved.push_back({i.type, i.count});
-            u->saves().lootWrite(object->zd_SaveKeyGet(), saved);
+            u->saves().lootWrite(object->saveKeyGet(), saved);
         }
     }
 

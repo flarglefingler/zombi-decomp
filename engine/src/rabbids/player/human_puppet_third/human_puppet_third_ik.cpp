@@ -93,7 +93,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     // matrix's Y, vt+0x3C; 0x10300CD0). [I] The original also inverts the object's matrix
     // (0x1005F560) and never reads it
     core::Mat4 objectMatrix;
-    object->zd_MatrixGetM44(&objectMatrix);
+    object->matrixGetM44(&objectMatrix);
     core::Vec3 sight{objectMatrix.m[4], objectMatrix.m[5], objectMatrix.m[6]};
     const core::Vec3 aim = coneClamp(frameLook_, sight, 1.2f);
 
@@ -111,26 +111,26 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     // nearer than the room grown by dt; clear, the room grows by dt while below 2
     core::Vec3 from = pivotPos;
     ai.OBJ_VecLocalToGlobal(object, &from, &from);
-    const core::Vec3 pos = object->zd_PosGet();  // vt+0x18
+    const core::Vec3 pos = object->posGet();  // vt+0x18
     from = {pos.x + from.x, pos.y + from.y, pos.z + from.z};
     const core::Vec3 to{aim.x + from.x, aim.y + from.y, aim.z + from.z};
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.zd_QueryParamsNew();  // vt+0xF4
-    physics::zd_SphereSweep* sweep = physics.zd_SphereSweepNew();   // vt+0xC4
+    physics::zd_QueryParams* params = physics.queryParamsNew();  // vt+0xF4
+    physics::zd_SphereSweep* sweep = physics.sphereSweepNew();   // vt+0xC4
     const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
 
-    sweep->zd_Set(0.1f, &from, &delta);
-    params->zd_IgnoreObject(object);
-    params->zd_QueryMaskSet(0x1002, 0);
-    physics::zd_World* world = physics.zd_WorldGet(0);
-    sweep->zd_Commit();
-    params->zd_Commit();
-    physics::zd_Result* result = physics.zd_CastSphereSweepWorld(0, world, sweep, 1, params);
-    physics.zd_QueriesRun(0);
-    if (result == nullptr || result->zd_CountGet() == 0) {
+    sweep->set(0.1f, &from, &delta);
+    params->ignoreObject(object);
+    params->queryMaskSet(0x1002, 0);
+    physics::zd_World* world = physics.worldGet(0);
+    sweep->commit();
+    params->commit();
+    physics::Result* result = physics.castSphereSweepWorld(0, world, sweep, 1, params);
+    physics.queriesRun(0);
+    if (result == nullptr || result->countGet() == 0) {
         if (aimRoom_ < 2.0f) aimRoom_ = aimRoom_ + dt;
     } else {
-        const physics::zd_CastHit* hit = result->zd_HitGet(0);
+        const physics::zd_CastHit* hit = result->hitGet(0);
         f32 room = aimRoom_ + dt;
         if (hit->distance - room < 0.0f) room = hit->distance;
         aimRoom_ = room;
@@ -323,9 +323,9 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     }
 
     // vt+0xB8, vt+0xF8, vt+0xC8
-    if (result) physics.zd_ResultRelease(result);
-    physics.zd_QueryParamsRelease(params);
-    physics.zd_SphereSweepRelease(sweep);
+    if (result) physics.resultRelease(result);
+    physics.queryParamsRelease(params);
+    physics.sphereSweepRelease(sweep);
 }
 
 void HumanPuppetThird::aimingPoseBlend(AimingLocals& anim) {

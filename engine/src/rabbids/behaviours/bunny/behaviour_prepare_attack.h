@@ -54,7 +54,7 @@ private:
     // 0x100AAD00 (connected: 1; avoided: the result once the miss ended, and the cool-down)
     void finish(i32* ret);
 
-    zd_OBJRef* target_ = nullptr;  // +0x300
+    OBJRef* target_ = nullptr;  // +0x300
     i32 generic_ = -1;             // +0x304
     i32 variant_ = 0;              // +0x308
     i32 avoidType_ = 0;            // +0x30C

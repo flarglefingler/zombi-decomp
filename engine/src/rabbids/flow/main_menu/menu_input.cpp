@@ -77,14 +77,14 @@ bool pads(Record& r) {
     if (!g_io_Interface) return false;
     constexpr bool kSwapped = false;  // ai::EngineInterface vt+0x88 (0x6DB370: false on PC)
     for (i32 pad = 0; pad < 7; ++pad) {
-        if (!g_io_Interface->zd_PadExists(pad) || !g_io_Interface->zd_PadInUse(pad)) continue;
+        if (!g_io_Interface->padExists(pad) || !g_io_Interface->padInUse(pad)) continue;
         core::Vec3 left{}, right{};
         if (r.timer > 0.2f) {
-            g_io_Interface->zd_PadStick(&left, pad, 0);
-            g_io_Interface->zd_PadStick(&right, pad, 1);
+            g_io_Interface->padStick(&left, pad, 0);
+            g_io_Interface->padStick(&right, pad, 1);
         }
 
-        const auto pressed = [&](u32 mask) { return g_io_Interface->zd_PadJustPressed(pad, mask); };
+        const auto pressed = [&](u32 mask) { return g_io_Interface->padJustPressed(pad, mask); };
         if (pressed(0x200))
             r.code = kMenuStart;
         else if (pressed(1))
@@ -143,7 +143,7 @@ bool popupMouse(Record& r, MainMenu& menu) {
     // 0x100081F0: over the popup's buttons (dps_mainmenu_popup_left a valid element, the pointer in
     // 0.35..0.65 x 0.52..0.59) a click picks the half under the pointer (+0x226) and confirms; a move
     // across the middle gives Right or Left, as the arrows toggle it
-    const i32 element = g_FIRe_FIRe_Interface->zd_MovieElementCreate(8, "dps_mainmenu_popup_left");
+    const i32 element = g_FIRe_FIRe_Interface->movieElementCreate(8, "dps_mainmenu_popup_left");
     if (element >= 0 && g_FIRe_FIRe_Interface->isMovieElementValid(8, element) && r.mouseY > 0.52f &&
         r.mouseY < 0.59f && r.mouseX > 0.35f && r.mouseX < 0.65f) {
         const bool rightHalf = r.mouseX >= 0.5f;
@@ -167,10 +167,10 @@ bool popupMouse(Record& r, MainMenu& menu) {
 // the 1280 x 720 viewport; false when the element isn't valid
 bool rect(const char* name, f32& x, f32& y, f32& w, f32& h) {
     x = y = w = h = 0;
-    const i32 element = g_FIRe_FIRe_Interface->zd_MovieElementCreate(8, name);
+    const i32 element = g_FIRe_FIRe_Interface->movieElementCreate(8, name);
     if (element < 0 || !g_FIRe_FIRe_Interface->isMovieElementValid(8, element)) return false;
-    g_FIRe_FIRe_Interface->zd_MovieElementPosGet(8, element, &x, &y);
-    g_FIRe_FIRe_Interface->zd_MovieElementSizeGet(8, element, &w, &h);
+    g_FIRe_FIRe_Interface->movieElementPosGet(8, element, &x, &y);
+    g_FIRe_FIRe_Interface->movieElementSizeGet(8, element, &w, &h);
     x = (x + 2475.65f) * 0.00078125f;
     y = (y + 354.85f) * 0.0013888889f;
     w *= 0.00078125f;
@@ -242,7 +242,7 @@ i32 zd_MenuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask
     r.cursor = menu.zd_CursorShown();  // 0x101A6CE0
     if (g_io_Interface) {
         core::Vec3 pointer{};
-        g_io_Interface->zd_MousePosition(&pointer);  // io::Interface vt+0xB8
+        g_io_Interface->mousePosition(&pointer);  // io::Interface vt+0xB8
         r.mouseX = pointer.x;
         r.mouseY = pointer.y;
     }
@@ -253,7 +253,7 @@ i32 zd_MenuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask
     r.zones = zones;
 
     // 0x10001BB0: the game's display the active window (GetActiveWindow), and the timer past 0.05 s
-    const bool active = !g_io_Interface || g_io_Interface->zd_WindowActive();
+    const bool active = !g_io_Interface || g_io_Interface->windowActive();
     if (active && r.timer >= 0.05f) {
         if (!((mask & 4) && keyboard(r)) && !((mask & 2) && controller(r)) && !((mask & 8) && pads(r)) && (mask & 1) &&
             g_FIRe_FIRe_Interface && !popupMouse(r, menu))

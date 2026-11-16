@@ -10,7 +10,7 @@ void zd_BehaviourHitExplosion::enter(bool resumed) {
     // 0x10260470
 #pragma clang fp contract(off)
     // The direction from the explosion to the actor's object, when they're apart
-    const core::Vec3 p = owner_->object->zd_PosGet();  // vt+0x18
+    const core::Vec3 p = owner_->object->posGet();  // vt+0x18
     const f32 x = p.x - paf_.pos.x, y = p.y - paf_.pos.y, z = p.z - paf_.pos.z;
     if (0.0001f < std::fabs(x) || 0.0001f < std::fabs(y) || 0.0001f < std::fabs(z)) {
         const f32 k = 1.0f / std::sqrt(y * y + x * x + z * z);

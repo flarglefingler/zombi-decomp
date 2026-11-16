@@ -22,7 +22,7 @@ void PlayableActor::inventoryCreate() {
     // (OBJ_Duplicate), +0xDAC; its rabbids::Inventory (0x100D8D80) +0xDB0; then its game player
     // (0x1024A5F0 with +0x328). Without a template, none
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* model = inventoryTemplate_ ? g_ai_EngineInterface->zd_ObjectGet(inventoryTemplate_) : nullptr;
+    OBJ* model = inventoryTemplate_ ? g_ai_EngineInterface->objectGet(inventoryTemplate_) : nullptr;
     if (!model) {
         inventory_ = nullptr;
         return;
@@ -157,20 +157,20 @@ bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
     // `reserve` in stacks of its pickup's size after it, each loaded as a save's layout loads a slot
     // (the clamps, the type's instance, 0x101F9610), then the selection (0x100E6BE0) and its switch
     // at once
-    zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(entityKey);
+    OBJ* model = g_ai_EngineInterface->objectGet(entityKey);
     if (!model || !inventory_ || !inventory_->application()) return false;
     i32 type = -1;
 
     for (i64 i = 0; type == -1; i++) {
-        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
+        MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
         if (!m) break;
-        const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+        const char* c = g_ai_EngineInterface->modelClassNameGet(m);
         if (!c) continue;
         const std::string_view name(c);
         if (name != Weapon_Entity::kClassName && name != "rabbids::Weapon_Entity_HandToHand" &&
             name != "rabbids::Weapon_Entity_Disposable")
             continue;
-        g_ai_EngineInterface->zd_ModelValuesRead(
+        g_ai_EngineInterface->modelValuesRead(
             m,
             [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
                 const reflx::Reflected r(*instance, defaults);

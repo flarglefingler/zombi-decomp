@@ -77,7 +77,7 @@ void DialogManager::cineEnd() {
     // 0x10298CC0
     subtitles_.clear();  // 0x10299270
     if (player0()) zd_HudSubtitle(false, "", 0.0f);
-    g_slib_ai->zd_InstanceStop(voice_);
+    g_slib_ai->instanceStop(voice_);
     cineTimer_ = cineTimer2_ = -1.0f;
     cine_ = false;
 }

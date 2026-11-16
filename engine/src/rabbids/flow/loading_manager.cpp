@@ -8,7 +8,7 @@
 namespace rabbids {
 
 namespace {
-loading::zd_Status status() { return g_loading_Interface ? g_loading_Interface->zd_StatusGet() : loading::kIdle; }
+loading::zd_Status status() { return g_loading_Interface ? g_loading_Interface->statusGet() : loading::kIdle; }
 }  // namespace
 
 LoadingManager::LoadingManager(const reflx::View& values) {
@@ -20,7 +20,7 @@ LoadingManager::LoadingManager(const reflx::View& values) {
 
 void LoadingManager::loadedTake() {
     // 0x101B1E50
-    const u32 s = g_loading_Interface ? g_loading_Interface->zd_StateGet(0) : 0;
+    const u32 s = g_loading_Interface ? g_loading_Interface->stateGet(0) : 0;
     wanted_ = s;
     wantedMode_ = 3;
     loaded_ = s;
@@ -33,7 +33,7 @@ void LoadingManager::giveUp(u32 state) {
     if (handed_ != 0 && handed_ == state) {
         const loading::zd_Status s = status();
         if (s != loading::kCommitting && s != loading::kCommitted) {
-            if (g_loading_Interface) g_loading_Interface->zd_Cancel(false);  // vt+0x14(0)
+            if (g_loading_Interface) g_loading_Interface->cancel(false);  // vt+0x14(0)
             handed_ = 0;
             kitsPending_ = kitsPending_ || kitsLoading_;
             handedMode_ = 0;
@@ -124,7 +124,7 @@ bool LoadingManager::committing() const {
 
 void LoadingManager::cancel(bool force) {
     // 0x101B1F90
-    if (g_loading_Interface) g_loading_Interface->zd_Cancel(!force);
+    if (g_loading_Interface) g_loading_Interface->cancel(!force);
     handed_ = 0;
     kitsPending_ = kitsPending_ || kitsLoading_;
     handedMode_ = 0;
@@ -136,7 +136,7 @@ void LoadingManager::hand(u32 state, i32 mode) {
     std::vector<u32> keys;
     keys.push_back(state);
     keys.insert(keys.end(), kits_.begin(), kits_.end());
-    if (g_loading_Interface) g_loading_Interface->zd_Request(keys.data(), u32(keys.size()));
+    if (g_loading_Interface) g_loading_Interface->request(keys.data(), u32(keys.size()));
     handed_ = state;
     handedMode_ = mode;
     kitsLoading_ = kitsPending_;
@@ -171,7 +171,7 @@ void LoadingManager::step(bool hold) {
     const bool wasLoaded = wantedLoaded;
     const bool commit = wantedLoaded || load_;
     if (status() == loading::kLoaded && commit) {
-        if (g_loading_Interface) g_loading_Interface->zd_CommitAllow();  // vt+0xC
+        if (g_loading_Interface) g_loading_Interface->commitAllow();  // vt+0xC
         if (hold) return;
     }
 

@@ -8,7 +8,7 @@ namespace bootEnvironment {
 
 class Interface {
 public:
-    virtual bool zd_SequenceReady() const = 0;
+    virtual bool sequenceReady() const = 0;
 
 protected:
     ~Interface() = default;

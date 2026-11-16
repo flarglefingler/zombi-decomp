@@ -148,7 +148,7 @@ void Modifier::stateChange(u32 flags) {
         position = k3d::volumeCenter(*o.volume, world);
     }
 
-    for (const auto& m : o.modifiers()) m->zd_SkinPlace(world, position, *this);  // 0x63DAC0
+    for (const auto& m : o.modifiers()) m->skinPlace(world, position, *this);  // 0x63DAC0
     if (updated_) {  // 0x6382A0: the index flips, +0x64 kept
         index_ = 1 - index_;
         updated_ = false;
@@ -168,7 +168,7 @@ void Modifier::enterWorld() {
 
 void Modifier::bind(obj::GameObject& object) {
     // 0x638050 -> 0x63DA50
-    for (const auto& m : object.modifiers()) m->zd_SkinBind(*this);
+    for (const auto& m : object.modifiers()) m->skinBind(*this);
 }
 
 void Modifier::boneSet(u32 boneHash, const core::Mat4& m) {

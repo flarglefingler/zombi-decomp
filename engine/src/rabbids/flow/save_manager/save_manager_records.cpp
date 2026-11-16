@@ -524,7 +524,7 @@ void SaveManager::treeRead() {
 
 void SaveManager::profileFilesPrepare() {
     treeUpdate();
-    profileBuffer_ = g_reflx_IdentifiableServicesInterface->zd_Write(profile_, profile_.hash, 1, 0xFF);
+    profileBuffer_ = g_reflx_IdentifiableServicesInterface->write(profile_, profile_.hash, 1, 0xFF);
     Node info = makeNode("rabbids_save::ProfileInfo", 0x20, 8);
     const reflx::View p = viewOf(profile_);
     const reflx::View player = p.structField("player");
@@ -563,7 +563,7 @@ void SaveManager::profileFilesPrepare() {
     for (size_t i = 0; i < macromap_.visibleLevelParts.size(); i++)
         if (macromap_.visibleLevelParts[i] != 0) visited |= 1u << (i & 31);
     setU32(info, "visitedLevelParts", visited);
-    infoBuffer_ = g_reflx_IdentifiableServicesInterface->zd_Write(info, info.hash, 1, 0xFF);
+    infoBuffer_ = g_reflx_IdentifiableServicesInterface->write(info, info.hash, 1, 0xFF);
 }
 
 }  // namespace rabbids

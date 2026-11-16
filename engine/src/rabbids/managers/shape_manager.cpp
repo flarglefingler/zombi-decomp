@@ -102,7 +102,7 @@ Shape_Manager::Shape_Manager(const reflx::View& values) {
     spawn_.lowBodyColor = enumValue(sd, "m_LowBodyColor");
 }
 
-void Shape_Manager::zd_Reset() {
+void Shape_Manager::reset() {
     // 0x1027C7F0
     puppet_ = nullptr;
     puppetType_ = 0;
@@ -223,7 +223,7 @@ void Shape_Manager::release() {
     if (!head_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (puppet_) {
-        zd_MDF* table = ai.OBJ_MDFGet(puppet_, 7, 0);
+        MDF* table = ai.OBJ_MDFGet(puppet_, 7, 0);
         if (headLink_ != -1 && ai.TBL_LinkExists(table, headLink_) != 0) ai.TBL_LinkDestroy(table, headLink_);
         headLink_ = -1;
         if (accessoryLink_ != -1 && ai.TBL_LinkExists(table, accessoryLink_) != 0)
@@ -231,9 +231,9 @@ void Shape_Manager::release() {
         accessoryLink_ = -1;
     }
 
-    if (zd_OBJ* o = ai.SCR_ObjRefResolve(head_)) ai.OBJ_DestroyRequest(o);
+    if (OBJ* o = ai.SCR_ObjRefResolve(head_)) ai.OBJ_DestroyRequest(o);
     head_ = nullptr;
-    if (zd_OBJ* o = accessory_ ? ai.SCR_ObjRefResolve(accessory_) : nullptr) ai.OBJ_DestroyRequest(o);
+    if (OBJ* o = accessory_ ? ai.SCR_ObjRefResolve(accessory_) : nullptr) ai.OBJ_DestroyRequest(o);
 }
 
 void Shape_Manager::renderControlChanged(ai::Model* model) {
@@ -241,25 +241,25 @@ void Shape_Manager::renderControlChanged(ai::Model* model) {
     // applied bit 0x400), then 0x10278EB0(applied, render)
     auto* self = dynamic_cast<Shape_Manager*>(model);
     if (!self || !self->object) return;
-    self->zd_PartsControlSet(self->object->zd_ControlAppliedGet(), self->object->zd_ControlRenderGet());
+    self->zd_PartsControlSet(self->object->controlAppliedGet(), self->object->controlRenderGet());
 }
 
 void Shape_Manager::zd_PartsControlSet(bool apply, bool render) {
     // 0x10278EB0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    for (zd_OBJ* o : {headObject(), accessoryObject()}) {
+    for (OBJ* o : {headObject(), accessoryObject()}) {
         if (!o) continue;
         ai.OBJ_ControlApplySet(o, apply ? 1 : 0);
         ai.OBJ_ControlRenderSet(o, render ? 1 : 0);
     }
 }
 
-zd_OBJ* Shape_Manager::headObject() const { return head_ ? g_AIFunctionTable->SCR_ObjRefResolve(head_) : nullptr; }
-zd_OBJ* Shape_Manager::accessoryObject() const {
+OBJ* Shape_Manager::headObject() const { return head_ ? g_AIFunctionTable->SCR_ObjRefResolve(head_) : nullptr; }
+OBJ* Shape_Manager::accessoryObject() const {
     return accessory_ ? g_AIFunctionTable->SCR_ObjRefResolve(accessory_) : nullptr;
 }
 
-zd_OBJ* Shape_Manager::partObject(i32 bodyPart) const {
+OBJ* Shape_Manager::partObject(i32 bodyPart) const {
     // 0x1027AE30 with 0x1027A9A0 and 0x1027ADC0
     const ObjectDefinition* d = nullptr;
     for (const ObjectDefinition& o : objects_)
@@ -269,7 +269,7 @@ zd_OBJ* Shape_Manager::partObject(i32 bodyPart) const {
         }
     if (!d || d->channel == -1 || d->id == -1 || !puppet_) return nullptr;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* o = ai.TBL_ObjGetById(ai.OBJ_MDFGet(puppet_, kTable, 0), i64(i32(channelBone(d->channel))), d->id);
+    OBJ* o = ai.TBL_ObjGetById(ai.OBJ_MDFGet(puppet_, kTable, 0), i64(i32(channelBone(d->channel))), d->id);
     if (accessory_ && bodyPart == 0x40 && o && o == ai.SCR_ObjRefResolve(accessory_)) return nullptr;
 
     return o;
@@ -286,7 +286,7 @@ i32 Shape_Manager::partSub(i32 bodyPart, i32 subEnum) const {
     return -1;
 }
 
-zd_OBJ* Shape_Manager::torchObjectGet() const {
+OBJ* Shape_Manager::torchObjectGet() const {
     // Casual_Third_H_M_Reg_TEST.shp shape 18 and Casual_Third_H_F_Reg.shp shape 19
     // each link ChCom_H_M_Reg_Accs_flashlight_00.obj at Spine2, id 1. The link
     // is made by TBL_SetShape (0x69EC70); it is not a Shape_Manager body part.
@@ -294,7 +294,7 @@ zd_OBJ* Shape_Manager::torchObjectGet() const {
                    : nullptr;
 }
 
-i32 Shape_Manager::regionOf(zd_OBJ* object, zd_MDF* table) const {
+i32 Shape_Manager::regionOf(OBJ* object, MDF* table) const {
     // 0x1027A8C0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (const ObjectDefinition& d : objects_)
@@ -303,7 +303,7 @@ i32 Shape_Manager::regionOf(zd_OBJ* object, zd_MDF* table) const {
     return 0;
 }
 
-void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool accessories) {
+void Shape_Manager::zd_PuppetSetup(OBJ* other, OBJ* puppet, i32 kind, bool accessories) {
     // 0x10278FD0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     CharactersCyclingManager* ccm = CharactersCyclingManager::instance();
@@ -313,7 +313,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
     if (!puppet || spawn_.shape == -1) {
         setupState_ = 2;
     } else {
-        zd_MDF* table = ai.OBJ_MDFGet(puppet, kTable, 0);
+        MDF* table = ai.OBJ_MDFGet(puppet, kTable, 0);
         const i64 n = ai.TBL_NumShapesGet(table);
         bool linked = false;
 
@@ -321,17 +321,17 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
 
         // The rest only when m_ShapesTab has as many shapes as the table (+0x50 == n)
         if (spawn_.shape < n && i64(shapes_.size()) == n) {
-            auto materialSet = [&](zd_OBJ* part, i32 id, i32 sub) {
+            auto materialSet = [&](OBJ* part, i32 id, i32 sub) {
                 const EnumMtaManager* mta = ccm ? ccm->mtaManager() : nullptr;
-                const zd_MaterialRef ref = mta ? mta->material(id) : zd_MaterialRef{};
+                const MaterialRef ref = mta ? mta->material(id) : MaterialRef{};
                 if (!part || !ref.key) return;
-                if (zd_MDF* visual = ai.OBJ_MDFGet(part, 3, 0)) ai.MATANIM_CreateInstanceAnimSpec(visual, sub, &ref);
+                if (MDF* visual = ai.OBJ_MDFGet(part, 3, 0)) ai.MATANIM_CreateInstanceAnimSpec(visual, sub, &ref);
             };
 
-            auto colorSet = [&](zd_OBJ* part, i32 id, bool extra) {
+            auto colorSet = [&](OBJ* part, i32 id, bool extra) {
                 const EnumColorManager* colors = ccm ? ccm->colorManager() : nullptr;
                 if (!part || !id || !colors) return;
-                zd_MDF* visual = ai.OBJ_MDFGet(part, 3, 0);
+                MDF* visual = ai.OBJ_MDFGet(part, 3, 0);
                 if (!visual) return;
                 const u32 rgba = colors->color(id);
                 if (extra) {
@@ -374,7 +374,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
             if (!head_) {
                 EnumObjectManager* heads = ccm ? ccm->heads() : nullptr;
                 const i32 headId = spawn_.head;
-                zd_OBJ* headTemplate = headId != 0 && heads ? heads->objectById(headId) : nullptr;  // 0x102C7850
+                OBJ* headTemplate = headId != 0 && heads ? heads->objectById(headId) : nullptr;  // 0x102C7850
 
                 if (kind == 1) {
                     // 0x10278FD0 -> 0x1027A0C0 colours the first-person skin: the lower part with
@@ -386,18 +386,18 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                     const EnumSkinSetManager* sets = ccm ? ccm->skinSets() : nullptr;
                     const EnumSkinSetManager::SkinSet* set = sets ? sets->find(spawn_.skinSet) : nullptr;
                     colorSet(partObject(2), spawn_.skinColor, false);
-                    zd_OBJ* arms = partObject(4);
+                    OBJ* arms = partObject(4);
 
                     // COLOR_SetRGBA (ABI 254, 0x64B130) packs r | g << 8 | b << 16 | a << 24 (the
                     // table has no COLOR_ entries; colorSet unpacks its colours itself likewise)
                     constexpr u32 kPoliceArms = 0xFF757989u;
-                    if (zd_MDF* visual = arms && set && set->head == 0xB ? ai.OBJ_MDFGet(arms, 3, 0) : nullptr)
+                    if (MDF* visual = arms && set && set->head == 0xB ? ai.OBJ_MDFGet(arms, 3, 0) : nullptr)
                         ai.VIS_InstanceColorSet(visual, kPoliceArms);
                     else
                         colorSet(arms, spawn_.skinColor, false);
                 } else if (headId != 0 && headTemplate) {
                     // The shape's default head (Neck, id 1) out of sight
-                    if (zd_OBJ* def = ai.TBL_ObjGetById(table, kNeck, 1)) ai.OBJ_ControlRenderSet(def, 0);
+                    if (OBJ* def = ai.TBL_ObjGetById(table, kNeck, 1)) ai.OBJ_ControlRenderSet(def, 0);
                     head_ = ai.OBJ_ObjRefGet(ai.OBJ_Duplicate(headTemplate));
 
                     // Its skin set and the head material's colour (0x102BCE90, 0x102BD180(2, …),
@@ -446,8 +446,8 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                             if (spawn_.accessory == 0) {
                                 none = true;
                             } else if (EnumObjectManager* acc = ccm->accessories()) {
-                                if (zd_OBJ* t = acc->objectById(spawn_.accessory)) {
-                                    zd_OBJ* a = ai.OBJ_Duplicate(t);
+                                if (OBJ* t = acc->objectById(spawn_.accessory)) {
+                                    OBJ* a = ai.OBJ_Duplicate(t);
                                     accessoryLink_ = ai.TBL_LinkCreate(table, kHead, a);
                                     ai.OBJ_ControlRenderSet(a, 1);
                                     accessory_ = ai.OBJ_ObjRefGet(a);
@@ -455,7 +455,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                             }
                         }
 
-                        if (zd_OBJ* part = partObject(0x40)) {
+                        if (OBJ* part = partObject(0x40)) {
                             if (accessories) spawn_.hasHat = none ? zd_RandomRange(0, 100) < 50 : false;
                             ai.OBJ_ControlRenderSet(part, spawn_.hasHat ? 1 : 0);
                         }
@@ -471,12 +471,12 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                 // The other puppet's link to this head undone (0x10278FD0 with `other`), then the
                 // head linked to the table on Neck and rendered unless in first person
                 if (other) {
-                    zd_MDF* t = ai.OBJ_MDFGet(other, kTable, 0);
+                    MDF* t = ai.OBJ_MDFGet(other, kTable, 0);
                     if (headLink_ != -1 && ai.TBL_LinkExists(t, headLink_) != 0) ai.TBL_LinkDestroy(t, headLink_);
                     headLink_ = -1;
                 }
 
-                zd_OBJ* h = ai.SCR_ObjRefResolve(head_);
+                OBJ* h = ai.SCR_ObjRefResolve(head_);
                 headLink_ = ai.TBL_LinkCreate(table, kNeck, h);
                 ai.OBJ_ControlRenderSet(h, kind != 1 ? 1 : 0);
             }
@@ -509,8 +509,8 @@ void Shape_Manager::zd_PartsShow(u32 bodyParts, bool show) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (const ObjectDefinition& d : objects_) {
         if (!(u32(d.bodyPartType) & bodyParts) || puppetType_ != d.puppet) continue;
-        zd_MDF* table = ai.OBJ_MDFGet(puppet_, kTable, 0);
-        if (zd_OBJ* o = ai.TBL_ObjGetById(table, i64(i32(channelBone(d.channel))), d.id)) {
+        MDF* table = ai.OBJ_MDFGet(puppet_, kTable, 0);
+        if (OBJ* o = ai.TBL_ObjGetById(table, i64(i32(channelBone(d.channel))), d.id)) {
             ai.OBJ_ControlRenderSet(o, show ? 1 : 0);
             ai.OBJ_ControlApplySet(o, show ? 1 : 0);
         }
@@ -525,9 +525,9 @@ void Shape_Manager::zd_PartMaterialLevelSet(u32 bodyParts, i32 sub, i32 level) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (const ObjectDefinition& d : objects_) {
         if (!(u32(d.bodyPartType) & bodyParts) || puppetType_ != d.puppet) continue;
-        zd_MDF* table = ai.OBJ_MDFGet(puppet_, kTable, 0);
-        zd_OBJ* part = ai.TBL_ObjGetById(table, i64(i32(channelBone(d.channel))), d.id);
-        zd_MDF* visual = part ? ai.OBJ_MDFGet(part, 3, 0) : nullptr;
+        MDF* table = ai.OBJ_MDFGet(puppet_, kTable, 0);
+        OBJ* part = ai.TBL_ObjGetById(table, i64(i32(channelBone(d.channel))), d.id);
+        MDF* visual = part ? ai.OBJ_MDFGet(part, 3, 0) : nullptr;
         const i64 anim = visual ? ai.MATANIM_CreateInstanceAnim(visual, sub) : 0;
 
         if (anim) {

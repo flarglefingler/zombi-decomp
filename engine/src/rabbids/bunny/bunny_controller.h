@@ -67,7 +67,7 @@ public:
     Entity* target(bool alive) const;
 
     // +0x5C: the target's object reference (the actor's 0x10096700 hands out a new reference to it)
-    zd_OBJRef* targetRef() const { return target_; }
+    OBJRef* targetRef() const { return target_; }
     bool pointValid() const { return pointValid_; }
     core::Vec3 point() const { return point_; }
     u32 pointStimulus() const { return pointStimulus_; }
@@ -180,7 +180,7 @@ private:
     zd_StateMachine machine_;        // +8
     core::Vec3 home_;                // +0x4C
     zd_BehaviourHandle handle_;      // +0x58
-    zd_OBJRef* target_ = nullptr;    // +0x5C
+    OBJRef* target_ = nullptr;    // +0x5C
     core::Vec3 point_;               // +0x60
     bool pointValid_ = false;        // +0x6C
     u32 pointStimulus_ = 0;          // +0x70
@@ -198,7 +198,7 @@ private:
     bool roamCentreReset_ = false;   // +0x155
     bool roamVoice_ = false;         // +0x156
     f32 reappear_ = -1;              // +0x15C: the re-attack's clock, −1 off
-    zd_OBJRef* reappearTarget_ = nullptr;  // +0x160: the target she left
+    OBJRef* reappearTarget_ = nullptr;  // +0x160: the target she left
     f32 phaseTime_ = 0;              // +0x164
     u32 stuckStep_ = 0;              // +0x168: state 9's step
     f32 lookAround_ = -1;            // +0x16C

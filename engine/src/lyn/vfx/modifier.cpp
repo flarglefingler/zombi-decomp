@@ -53,7 +53,7 @@ void Modifier::stateChange(u32 changes) {
     }
 }
 
-void Modifier::zd_RenderUpdate(f32 dt) {
+void Modifier::renderUpdate(f32 dt) {
     if (!registered_ || !system_ || !applied()) return;
     const obj::GameObject* o = owner();
     if (!o || !(o->control & obj::GameObject::kControlApplied)) return;
@@ -83,7 +83,7 @@ void Modifier::prepare() {
     o->zd_ModifierVolumeChanged(*this);
 }
 
-void Modifier::zd_Seti(u64 key, i64 value) {
+void Modifier::seti(u64 key, i64 value) {
     // 0x7ECF40
     if (!system_ || def_->slotCount == 0) return;
     const u32 param = u32(key & 0xFFFF);
@@ -92,7 +92,7 @@ void Modifier::zd_Seti(u64 key, i64 value) {
     for (Emitter& e : system_->emitters) subFxSeti(e, param, index, value);
 }
 
-i64 Modifier::zd_Geti(u64 key) const {
+i64 Modifier::geti(u64 key) const {
     // 0x7ECAB0
     if (def_->slotCount == 0) return 0;
     const u32 param = u32(key & 0xFFFF);

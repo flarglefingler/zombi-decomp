@@ -19,7 +19,7 @@ public:
 
     // vt+0x1C (0x10250DC0): the distance from the first active player's actor's object (0x102DB610;
     // the origin without one) to this object, as global parameter 20 of the sound system
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x10250D40 (Exec_ComputeStartStop {m_Start}): a zero m_Start sets global parameter 20 to 0; either
     // way the object applies or not as m_Start says

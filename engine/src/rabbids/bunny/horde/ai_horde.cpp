@@ -21,7 +21,7 @@ AI_Horde::AI_Horde(const reflx::View& values) {
         waves_.emplace_back(values.element("m_Horde_ListWave", i));
 }
 
-void AI_Horde::zd_Init() {
+void AI_Horde::init() {
     // 0x101731A0
     for (Wave& w : waves_) w.bind(modifier);
     wavesReset();
@@ -30,7 +30,7 @@ void AI_Horde::zd_Init() {
     // 0x10171940: the reader 0x101BE0D0 returns a boolean, so only bit zero survives in retail.
     if (save_) {
         if (Universe* universe = Universe::instance())
-            saveMask_ = universe->saves().hordeRead(object->zd_SaveKeyGet()) ? 1 : 0;
+            saveMask_ = universe->saves().hordeRead(object->saveKeyGet()) ? 1 : 0;
         for (size_t i = 0; i < waves_.size() && i < 32; ++i) {
             if (!(saveMask_ & (u32(1) << i))) continue;
             Wave& wave = waves_[i];
@@ -48,7 +48,7 @@ void AI_Horde::wavesReset() {
         waves_[i].reset(objectSpawn_, object, i == 0 && automaticStartFirstWave_);  // 0x10171410
 }
 
-void AI_Horde::zd_Update(f32 dt) {
+void AI_Horde::update(f32 dt) {
     // 0x10251910 -> vt+0x48 (0x101709D0) ("HORDE [%s] Spawn ", the debug output's label: unread)
     if (waves_.empty()) return;
     bool next = false;          // the previous wave lets this one run
@@ -102,7 +102,7 @@ void AI_Horde::zd_Update(f32 dt) {
             if (waves_[i].finished || waves_[i].canActivateNext) mask |= u32(1) << i;
         if (mask != saveMask_) {
             saveMask_ = mask;
-            if (Universe* universe = Universe::instance()) universe->saves().hordeWrite(object->zd_SaveKeyGet(), mask);
+            if (Universe* universe = Universe::instance()) universe->saves().hordeWrite(object->saveKeyGet(), mask);
         }
     }
 }

@@ -20,9 +20,9 @@ void DebugInput::frame() {
     g_host = {};
     if (!g_io_Interface) return;
     for (i32 pad = 0, n = 7; pad < n; ++pad) {
-        if (!g_io_Interface->zd_PadExists(pad)) continue;
+        if (!g_io_Interface->padExists(pad)) continue;
         for (u8 b = 0; b < kFlyCombo; ++b)  // (the pad's own LB + RB is action 1, read by the controller)
-            if (g_io_Interface->zd_PadJustPressed(pad, kMask[b])) g_now[b] = true;
+            if (g_io_Interface->padJustPressed(pad, kMask[b])) g_now[b] = true;
     }
 }
 

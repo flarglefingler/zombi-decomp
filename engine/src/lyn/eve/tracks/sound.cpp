@@ -53,7 +53,7 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
         snd::PlayParams params;
         if (target) {
             params.positioned = true;
-            params.position = target->zd_PosGet();
+            params.position = target->posGet();
         }
 
         instance_ = sound->play(c.resourceKey, c.slibType, params);
@@ -73,7 +73,7 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
     if (instance_ && timePasses)
         if (const std::optional<f32> position = sound->playPosition(instance_))
             event.transport().stateMutable(track).cueTime = *position;
-    if (instance_ && target) sound->setPosition(instance_, target->zd_PosGet());
+    if (instance_ && target) sound->setPosition(instance_, target->posGet());
 }
 
 void SoundTrack::stop(EventModifier& event) {

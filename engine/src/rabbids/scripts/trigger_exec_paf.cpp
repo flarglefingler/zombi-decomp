@@ -43,21 +43,21 @@ struct Send {
     f32 damage = 0.0f;                           // m_damage, below 0 becomes 0
     Entity* sender = nullptr;                    // the sender object's rabbids::Entity (0x1001AF10)
     core::Vec3 position;                         // the sender object's position, else zero
-    std::vector<zd_OBJ*> excluded;               // m_AOEMotion_excludedList (modes 1 and 2)
+    std::vector<OBJ*> excluded;               // m_AOEMotion_excludedList (modes 1 and 2)
 };
 
 // 0x10010780 on the object's rank-0 modifier: the paf's type is m_damageType, its direction DAT_1035C0E8,
 // its impulse 0, no weapon (-1), a default body part (0x1001D380(0))
-void send(const Send& s, zd_OBJ* target) {
-    zd_MDF* modifier = g_AIFunctionTable->OBJ_MdfByRankGet(target, 0);
+void send(const Send& s, OBJ* target) {
+    MDF* modifier = g_AIFunctionTable->OBJ_MdfByRankGet(target, 0);
     zd_PafSend(modifier, u32(s.damageType), kUp, s.damage, 0.0f, s.sender, s.position, -1, 0, 0, zd_PafBodyPart{},
                nullptr);
 }
 
 // The excluded list (modes 1 and 2): an entry is the object itself, or an object whose rabbids::Puppet is of
 // the same class as the candidate's (the class hashes at vt+0x20; [I] the C++ types here)
-bool excluded(const Send& s, zd_OBJ* candidate) {
-    for (zd_OBJ* entry : s.excluded) {
+bool excluded(const Send& s, OBJ* candidate) {
+    for (OBJ* entry : s.excluded) {
         if (entry == candidate) return true;
         const Puppet* entryPuppet = entry ? instanceOf<Puppet>(entry) : nullptr;
         const Puppet* candidatePuppet = instanceOf<Puppet>(candidate);
@@ -67,11 +67,11 @@ bool excluded(const Send& s, zd_OBJ* candidate) {
     return false;
 }
 
-void targets(const Send& s, const std::vector<zd_OBJ*>& list) {
+void targets(const Send& s, const std::vector<OBJ*>& list) {
     // Mode 0: each named object. One without a rabbids::Puppet (0x10140E70) gets the paf; a survivor's puppet
     // (rabbids::HumanPuppet, hash 0xFF9082F9) sends it to the first two players' first-person puppets instead,
     // whichever survivor it was; any other puppet (a zombie's) gets none
-    for (zd_OBJ* object : list) {
+    for (OBJ* object : list) {
         if (!object) continue;  // [I] the original hands the null object to OBJ_MdfByRankGet
         const Puppet* puppet = instanceOf<Puppet>(object);
         if (!puppet) {
@@ -93,40 +93,40 @@ void targets(const Send& s, const std::vector<zd_OBJ*>& list) {
     }
 }
 
-void motionSphere(const Send& s, zd_OBJ* senderObject, f32 radius, i32 maxTargets) {
+void motionSphere(const Send& s, OBJ* senderObject, f32 radius, i32 maxTargets) {
     // Mode 1: the objects whose bodies a sphere of m_AOEMotion_Radius around the sender holds (the default
     // mask, the sender's own bodies ignored; 0x1001CE80 makes the query, 0x100244C0 runs it with the world 0
     // and the count), the paf sent once per returned hit
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.zd_QueryParamsNew();
-    physics::zd_Sphere* sphere = physics.zd_SphereNew();
-    const core::Vec3 centre = senderObject->zd_PosGet();
+    physics::zd_QueryParams* params = physics.queryParamsNew();
+    physics::zd_Sphere* sphere = physics.sphereNew();
+    const core::Vec3 centre = senderObject->posGet();
 
-    sphere->zd_Set(&centre, radius);
-    params->zd_IgnoreObject(senderObject);
-    sphere->zd_Commit();
-    params->zd_Commit();
-    physics::zd_Result* result = physics.zd_OverlapSphereWorld(0, physics.zd_WorldGet(0), sphere, maxTargets, params);
-    physics.zd_QueriesRun(0);
-    for (i32 i = 0; result && i < result->zd_CountGet(); ++i) {
-        zd_OBJ* object = result->zd_HitGet(i)->zd_ObjectGet();
+    sphere->set(&centre, radius);
+    params->ignoreObject(senderObject);
+    sphere->commit();
+    params->commit();
+    physics::Result* result = physics.overlapSphereWorld(0, physics.worldGet(0), sphere, maxTargets, params);
+    physics.queriesRun(0);
+    for (i32 i = 0; result && i < result->countGet(); ++i) {
+        OBJ* object = result->hitGet(i)->objectGet();
         if (excluded(s, object)) continue;
         send(s, object);
     }
 
-    if (result) physics.zd_ResultRelease(result);
-    physics.zd_QueryParamsRelease(params);
-    physics.zd_SphereRelease(sphere);
+    if (result) physics.resultRelease(result);
+    physics.queryParamsRelease(params);
+    physics.sphereRelease(sphere);
 }
 
-void zoneOverlap(const Send& s, zd_OBJ* senderObject, i32 maxTargets) {
+void zoneOverlap(const Send& s, OBJ* senderObject, i32 maxTargets) {
     // Mode 2: the objects the sender's first ZDE zone overlaps (ZDE_OverlapSnPBvBvGetAllObj, no filter set: a
     // sender without a zone sends nothing, m_AOEZDE_MaxTargets of them at most). The excluded list read is the
     // motion one (+0x2C): m_AOEZDE_excludedList (+0x40) is read by nothing
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* zone = ai.OBJ_MDFGet(senderObject, 0x13, 0);
+    MDF* zone = ai.OBJ_MDFGet(senderObject, 0x13, 0);
     if (!zone || maxTargets <= 0) return;
-    std::vector<zd_OBJ*> found(size_t(maxTargets), nullptr);
+    std::vector<OBJ*> found(size_t(maxTargets), nullptr);
     const i64 count = ai.ZDE_OverlapSnPBvBvGetAllObj(zone, found.data(), maxTargets);
     for (i64 i = 0; i < count; ++i) {
         if (excluded(s, found[size_t(i)])) continue;
@@ -157,10 +157,10 @@ i32 sendPaf(ai::Model*, const reflx::zd_MethodParams* p) {
     s.excluded = paramObjects(*v, "m_AOEMotion_excludedList");
 
     // The sender: its position and its entity, both only when its reference is valid (else zero and none)
-    zd_OBJ* senderObject = paramObject(*v, "m_SenderPaf");
+    OBJ* senderObject = paramObject(*v, "m_SenderPaf");
     if (senderObject) {
         s.sender = instanceOf<Entity>(senderObject);
-        s.position = senderObject->zd_PosGet();
+        s.position = senderObject->posGet();
     }
 
     switch (v->i32Field("m_Mode").value_or(0)) {

@@ -53,12 +53,12 @@ Projectile_Base::Projectile_Base(const reflx::View& values, const char* classNam
     machine_.transitionAdd(kRoot, kImpact, kFlight);  // event 7 → 8
 }
 
-void Projectile_Base::zd_Start() {
+void Projectile_Base::start() {
     // 0x10045BC0 -> 0x100143D0
     machine_.start();
 }
 
-void Projectile_Base::zd_Update(f32 dt) {
+void Projectile_Base::update(f32 dt) {
     // 0x10251910: vt+0x48 (0x1019F8A0: nothing), vt+0x4C (0x100447D0: the machine's tick,
     // 0x10014800), vt+0x50 (nothing)
     machine_.tick(dt);
@@ -89,11 +89,11 @@ void Projectile_Base::launch(Weapon_Entity& weapon, const zd_WeaponPafRecord& re
 
     // The impact effect: its own, else the weapon's m_Effect_Obj (+0x104)
     if (!effect_) effect_ = weapon.effectTemplate();
-    start_ = object->zd_PosGet();      // +0x12C
+    start_ = object->posGet();      // +0x12C
 
     // (the weapon's list at +0x5B0, copied with its first entry into +0x1FC: empty, only the
     // weapon's constructor and copy write it)
-    weapon.object->zd_MatrixGetM44(&weaponMatrix_);  // +0x150: the entity object's vt+0x3C
+    weapon.object->matrixGetM44(&weaponMatrix_);  // +0x150: the entity object's vt+0x3C
     life_ = 0.0f;                      // +0x110
     if (speedByLifeTime_) {
         lifeMax_ = ai.MTH_FloatCurveMaxXGet(speedByLifeTime_);    // +0x10C
@@ -108,7 +108,7 @@ void Projectile_Base::launch(Weapon_Entity& weapon, const zd_WeaponPafRecord& re
 }
 
 void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 range, const zd_ProjectileAttack& attack,
-                               zd_OBJ* effect, core::Vec3 velocity, Entity* actor) {
+                               OBJ* effect, core::Vec3 velocity, Entity* actor) {
     // 0x10045570
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -154,34 +154,34 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
     // The ray of the range along the direction from the start (ray vt+0xC: [I] set here as vt+8's
     // delta, the direction × the range), its puppet left out, world 0, one hit
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* q = phys.zd_QueryParamsNew();  // vt+0xF4
-    physics::zd_Ray* r = phys.zd_RayNew();                  // vt+0xBC
+    physics::zd_QueryParams* q = phys.queryParamsNew();  // vt+0xF4
+    physics::zd_Ray* r = phys.rayNew();                  // vt+0xBC
     const core::Vec3 delta{launchDir_.x * distanceMax_, launchDir_.y * distanceMax_, launchDir_.z * distanceMax_};
 
-    r->zd_Set(&start_, &delta);
-    if (ignored_) q->zd_IgnoreObject(ignored_);
-    r->zd_Commit();
-    q->zd_Commit();
-    physics::zd_Result* res = phys.zd_CastRayWorld(0, phys.zd_WorldGet(0), r, 1, q);  // vt+0x84
-    phys.zd_QueriesRun(0);                                                            // vt+0xFC
-    if (res && res->zd_CountGet() != 0) {
-        const physics::zd_CastHit* h = res->zd_HitGet(0);
+    r->set(&start_, &delta);
+    if (ignored_) q->ignoreObject(ignored_);
+    r->commit();
+    q->commit();
+    physics::Result* res = phys.castRayWorld(0, phys.worldGet(0), r, 1, q);  // vt+0x84
+    phys.queriesRun(0);                                                            // vt+0xFC
+    if (res && res->countGet() != 0) {
+        const physics::zd_CastHit* h = res->hitGet(0);
 
         // 0x10045570: every hit supplies the world point, normal and surface, including
         // a wall without an Entity. Entity hits also keep the body part and object reference;
         // Effect_BulletImpact::apply (0x1003C820) refuses an expired/missing reference.
         record_.position = h->position;
         record_.normal = h->normal;
-        record_.material = h->zd_MaterialGet();
-        zd_OBJ* hitObject = h->zd_ObjectGet();
+        record_.material = h->materialGet();
+        OBJ* hitObject = h->objectGet();
         if (Entity* entity = zd_HitEntity(hitObject)) {
-            const u8 kind = h->zd_BodyKindGet();
-            const u8 part = h->zd_ShapePartGet();
+            const u8 kind = h->bodyKindGet();
+            const u8 part = h->shapePartGet();
             core::Vec3 bodyPosition = h->position;
 
-            if (zd_MDF* motion = ai.OBJ_MDFGet(hitObject, 0x44, kind))
-                if (physics::zd_Entity* bodies = phys.zd_EntityGet(motion))
-                    if (physics::zd_Body* body = bodies->zd_BodyGet(part)) body->zd_PositionGet(&bodyPosition);
+            if (MDF* motion = ai.OBJ_MDFGet(hitObject, 0x44, kind))
+                if (physics::zd_Entity* bodies = phys.entityGet(motion))
+                    if (physics::zd_Body* body = bodies->bodyGet(part)) body->positionGet(&bodyPosition);
             record_.part.flags = zd_PafBodyPart::flagsOf(kind, part, true);
             record_.part.position = {};
             record_.part.normal = h->position - bodyPosition;
@@ -194,9 +194,9 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
         }
     }
 
-    if (res) phys.zd_ResultRelease(res);  // vt+0xB8
-    phys.zd_QueryParamsRelease(q);        // vt+0xF8
-    phys.zd_RayRelease(r);                // vt+0xC0
+    if (res) phys.resultRelease(res);  // vt+0xB8
+    phys.queryParamsRelease(q);        // vt+0xF8
+    phys.rayRelease(r);                // vt+0xC0
     zd_EventRecord({false, object, start_, dir_, speed_, life_, record_.order});
 }
 
@@ -213,30 +213,30 @@ bool Projectile_Base::inWater() const {
     // returns whether body 0 has a floating zone; no ray is used for those bodies.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     physics::Interface& phys = *g_physics_Interface;
-    if (zd_MDF* motion = ai.OBJ_MDFGet(object, 0x44, 0))
-        if (physics::zd_Entity* entity = phys.zd_EntityGet(motion)) {
-            if (!entity->zd_BodyCountGet()) return false;
-            physics::zd_Body* body = entity->zd_BodyGet(0);
-            return body && body->zd_FloatingZoneGet() != nullptr;
+    if (MDF* motion = ai.OBJ_MDFGet(object, 0x44, 0))
+        if (physics::zd_Entity* entity = phys.entityGet(motion)) {
+            if (!entity->bodyCountGet()) return false;
+            physics::zd_Body* body = entity->bodyGet(0);
+            return body && body->floatingZoneGet() != nullptr;
         }
-    physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
-    physics::zd_Ray* ray = phys.zd_RayNew();
-    core::Vec3 from = object->zd_PosGet();
+    physics::zd_QueryParams* q = phys.queryParamsNew();
+    physics::zd_Ray* ray = phys.rayNew();
+    core::Vec3 from = object->posGet();
 
     from.z += 2.0f;
     const core::Vec3 delta{0, 0, -4.0f};
-    ray->zd_Set(&from, &delta);
-    q->zd_IgnoreObject(object);
-    q->zd_QueryMaskSet(0x40000, 0);
-    ray->zd_Commit();
-    q->zd_Commit();
-    physics::zd_Result* result = phys.zd_CastRayWorld(0, phys.zd_WorldGet(0), ray, 1, q);
-    phys.zd_QueriesRun(0);
-    const u32 surface = result && result->zd_CountGet() ? result->zd_HitGet(0)->zd_MaterialGet() : 0;
+    ray->set(&from, &delta);
+    q->ignoreObject(object);
+    q->queryMaskSet(0x40000, 0);
+    ray->commit();
+    q->commit();
+    physics::Result* result = phys.castRayWorld(0, phys.worldGet(0), ray, 1, q);
+    phys.queriesRun(0);
+    const u32 surface = result && result->countGet() ? result->hitGet(0)->materialGet() : 0;
     const bool water = surface == 0x14 || surface == 0x12 || surface == 0x13;
-    if (result) phys.zd_ResultRelease(result);
-    phys.zd_QueryParamsRelease(q);
-    phys.zd_RayRelease(ray);
+    if (result) phys.resultRelease(result);
+    phys.queryParamsRelease(q);
+    phys.rayRelease(ray);
 
     return water;
 }
@@ -246,14 +246,14 @@ void Projectile_Base::impactEffectSpawn() {
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (!effect_) return;
-    zd_EventRecord({true, object, object->zd_PosGet(), dir_, speed_, life_, record_.order});
+    zd_EventRecord({true, object, object->posGet(), dir_, speed_, life_, record_.order});
 
     // The effect model's first AI instance that is an Effect_Base (0x10043F50), and the class test
     // on it (0xAFDED677). [I] A model has no instance here (docs/deviations.md T11): its AI
     // modifiers' classes are read instead, Effect_Base's mirrored classes
     const char* cls = nullptr;
-    for (i64 i = 0; zd_MDF* m = ai.OBJ_MDFGet(effect_, 0x45, i); i++) {
-        const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+    for (i64 i = 0; MDF* m = ai.OBJ_MDFGet(effect_, 0x45, i); i++) {
+        const char* c = g_ai_EngineInterface->modelClassNameGet(m);
         if (!c) continue;
         const std::string_view n(c);
         if (n == Effect_Base::kClassName || n == Effect_Zone::kClassName || n == Effect_Explosion::kClassName ||
@@ -267,32 +267,32 @@ void Projectile_Base::impactEffectSpawn() {
         const bool ok = (weaponType_ != 0x52 && weaponType_ != 0x55) || !inWater();  // 0x10044CC0
         const bool explosion = std::string_view(cls) == Effect_Explosion::kClassName;  // class 0xAFDED677
         if ((lifeMax_ == 0.0f || (life_ <= lifeMax_ && lifeMax_ != life_)) && explosion && ok) {
-            const core::Vec3 p = object->zd_PosGet();
-            zd_OBJ* copy = ai.OBJ_DuplicatePosSet(effect_, &p);
-            const core::Vec3 banking = object->zd_BankingGet();  // vt+0x34
-            const core::Vec3 sight = object->zd_SightGet();      // vt+0x2C
+            const core::Vec3 p = object->posGet();
+            OBJ* copy = ai.OBJ_DuplicatePosSet(effect_, &p);
+            const core::Vec3 banking = object->bankingGet();  // vt+0x34
+            const core::Vec3 sight = object->sightGet();      // vt+0x2C
 
-            copy->zd_SightBankingSet(&sight, &banking);          // vt+0x30
+            copy->sightBankingSet(&sight, &banking);          // vt+0x30
             Effect_Base* e = instanceOf<Effect_Base>(copy);      // 0x1006E130(copy, 0)
             if (!e) return;
             core::Vec3 offset = dir_;  // +0x120
             if (owner_) {
-                const core::Vec3 o = owner_->object->zd_PosGet();
+                const core::Vec3 o = owner_->object->posGet();
                 offset = {o.x - record_.position.x, o.y - record_.position.y, o.z - record_.position.z};
             }
 
             e->apply(offset, record_, autoDeleteByEffect_, owner_, weaponType_, object, 0, true);  // vt+0x58
-            e->start();  // vt+0x7C
+            e->effectStart();  // vt+0x7C
         }
 
         return;
     }
 
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);  // vt+0x3C
+    object->matrixGetM44(&m);  // vt+0x3C
     const core::Vec3 p{m.m[12], m.m[13], m.m[14]};
-    zd_OBJ* copy = ai.OBJ_DuplicatePosSet(effect_, &p);
-    copy->zd_MatrixSetM44(&m);  // vt+0x40
+    OBJ* copy = ai.OBJ_DuplicatePosSet(effect_, &p);
+    copy->matrixSetM44(&m);  // vt+0x40
     ai.OBJ_ControlApplySet(copy, 1);
     ai.OBJ_ControlRenderSet(copy, 1);
 }
@@ -309,8 +309,8 @@ void Projectile_Base::flightEnter() {
     // reference kept), applied and rendered; the sound kit (class 0x16, +0x94) and its helper's
     // play of its item 1, tracked until impact.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (zd_OBJ* tpl = visual_ ? g_ai_EngineInterface->zd_ObjectGet(visual_) : nullptr) {
-        const core::Vec3 p = object->zd_PosGet();
+    if (OBJ* tpl = visual_ ? g_ai_EngineInterface->objectGet(visual_) : nullptr) {
+        const core::Vec3 p = object->posGet();
         visualObject_ = ai.OBJ_DuplicatePosSet(tpl, &p);
         ai.OBJ_ControlApplySet(visualObject_, 1);
         ai.OBJ_ControlRenderSet(visualObject_, 1);
@@ -331,8 +331,8 @@ void Projectile_Base::flightUpdate(f32 dt) {
     speed_ = ai.MTH_FloatCurve(speedByLifeTime_, life_);
     if (0.0f < lifeMax_ && lifeMax_ < life_) machine_.post(kFlight);
     if (visualObject_) {
-        const core::Vec3 p = object->zd_PosGet();
-        visualObject_->zd_PosSet(&p);
+        const core::Vec3 p = object->posGet();
+        visualObject_->posSet(&p);
     }
 }
 

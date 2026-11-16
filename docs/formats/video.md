@@ -616,7 +616,7 @@ in-session bank (`+0x470`); otherwise it selects OutgameManager's kit (`+0xB8`).
 The PC's plus pointer is STR text, not a FIRe movie: `0x10009A60` sends
 `/FFFFFFFF/+` through AI-table entry 1585 (`0x6758F0` → `0x517C30`) at
 the IO mouse position minus `(0.01, 0.04)`, option `0x3727C5AC`, viewport
-zero. `rabbids::OutgameManager::zd_Init` (`0x102EEC20`) obtains the first
+zero. `rabbids::OutgameManager::init` (`0x102EEC20`) obtains the first
 visual of its reflected `m_Fonts` object, takes `VIS_MaterialGet` and calls
 STR_MaterialSet (AI-table entry 1599, `0x6766C0` → `0x517890`). The host
 uses that shipped material's FOD glyph pages; the main-menu capture now

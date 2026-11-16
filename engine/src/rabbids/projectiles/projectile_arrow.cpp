@@ -21,7 +21,7 @@ void Projectile_Arrow::flightUpdate(f32 dt) {
     // already travelled BEFORE moving this frame; at the hit it snaps to the paf position.
 #pragma clang fp contract(off)
     Projectile_Base::flightUpdate(dt);
-    const core::Vec3 p = object->zd_PosGet();
+    const core::Vec3 p = object->posGet();
     const f32 dx = start_.x - p.x, dy = start_.y - p.y, dz = start_.z - p.z;
     travelled2_ = dx * dx + dy * dy + dz * dz;
     if (travelled2_ > distanceMax_ * distanceMax_) {
@@ -30,14 +30,14 @@ void Projectile_Arrow::flightUpdate(f32 dt) {
     }
 
     if (travelled2_ > record_.distance * record_.distance) {
-        object->zd_PosSet(&record_.position);
+        object->posSet(&record_.position);
         machine_.dispatch(7);
         return;
     }
 
     const core::Vec3 q{p.x + dir_.x * speed_ * dt, p.y + dir_.y * speed_ * dt, p.z + dir_.z * speed_ * dt};
-    object->zd_PosSet(&q);
-    if (trail_) trail_->zd_PosSet(&q);
+    object->posSet(&q);
+    if (trail_) trail_->posSet(&q);
     zd_EventRecord({false, object, q, dir_, speed_, life_, record_.order, true});
 }
 
@@ -59,7 +59,7 @@ void Projectile_Arrow::impactEnter() {
         }
     }
 
-    zd_EventRecord({true, object, object->zd_PosGet(), dir_, speed_, life_, record_.order});
+    zd_EventRecord({true, object, object->posGet(), dir_, speed_, life_, record_.order});
     impact();  // 0x1004CFE0: damage and the projectile reference in the paf
     if (!breaks) return;
 
@@ -68,12 +68,12 @@ void Projectile_Arrow::impactEnter() {
 
     // 0x1004BD68..0x1004BF80: the break effect is VFX_Explo_Arrow.obj (0x5800BAA4)
     // for the shipped crossbow's projectile type. It is a visual object, not a pickable bolt.
-    if (zd_OBJ* tpl = g_ai_EngineInterface->zd_ObjectGet(0x5800BAA4u)) {
-        zd_OBJ* fx = g_AIFunctionTable->OBJ_DuplicatePosSet(tpl, &record_.position);
+    if (OBJ* tpl = g_ai_EngineInterface->objectGet(0x5800BAA4u)) {
+        OBJ* fx = g_AIFunctionTable->OBJ_DuplicatePosSet(tpl, &record_.position);
         if (fx) {
             if (record_.normal.x != 0 || record_.normal.y != 0 || record_.normal.z != 0) {
-                const core::Vec3 sight = fx->zd_SightGet();
-                fx->zd_BankingSightSet(&record_.normal, &sight);
+                const core::Vec3 sight = fx->sightGet();
+                fx->bankingSightSet(&record_.normal, &sight);
             }
 
             g_AIFunctionTable->OBJ_ControlApplySet(fx, 1);

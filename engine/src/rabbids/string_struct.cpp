@@ -19,16 +19,16 @@ StringStruct::StringStruct(const reflx::View& values, const char* name) {
 std::string StringStruct::text() const {
     // 0x10010D10
     if (!owner) return {};
-    return textOf(g_ai_EngineInterface->zd_ObjectGet(owner), txtRank, txdRank, subRank);
+    return textOf(g_ai_EngineInterface->objectGet(owner), txtRank, txdRank, subRank);
 }
 
-std::string StringStruct::textOf(zd_OBJ* o, i32 txtRank, i32 txdRank, i32 subRank) {
+std::string StringStruct::textOf(OBJ* o, i32 txtRank, i32 txdRank, i32 subRank) {
     // 0x10010D10
     if (!o) return {};
-    zd_MDF* txt = g_AIFunctionTable->OBJ_MDFGet(o, 8, 0);
+    MDF* txt = g_AIFunctionTable->OBJ_MDFGet(o, 8, 0);
     if (!txt || !g_TeXTs_DialogSDK_Interface) return {};
     if (txdRank == -1) return "MISSING OASIS ID";
-    const char* s = g_TeXTs_DialogSDK_Interface->zd_LineGet(txt, txtRank, txdRank, subRank);
+    const char* s = g_TeXTs_DialogSDK_Interface->lineGet(txt, txtRank, txdRank, subRank);
 
     return s ? s : "";
 }
@@ -38,13 +38,13 @@ u32 StringStruct::user0() const {
     // vt+0x3C. [I] With a rank of −1 the exe asks vt+0x3C of the file's iterator as vt+0x20 left
     // it; taken as no entry
     if (!owner) return 0;
-    zd_OBJ* o = g_ai_EngineInterface->zd_ObjectGet(owner);
+    OBJ* o = g_ai_EngineInterface->objectGet(owner);
     if (!o) return 0;
-    zd_MDF* txt = g_AIFunctionTable->OBJ_MDFGet(o, 8, 0);
+    MDF* txt = g_AIFunctionTable->OBJ_MDFGet(o, 8, 0);
     if (!txt || !g_TeXTs_DialogSDK_Interface) return 0;
     if (txdRank == -1) return 0xFFFFFFFFu;
 
-    return g_TeXTs_DialogSDK_Interface->zd_EntryUser0Get(txt, txtRank, txdRank, subRank);
+    return g_TeXTs_DialogSDK_Interface->entryUser0Get(txt, txtRank, txdRank, subRank);
 }
 
 }  // namespace rabbids

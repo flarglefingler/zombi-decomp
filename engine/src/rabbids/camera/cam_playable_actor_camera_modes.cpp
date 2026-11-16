@@ -24,7 +24,7 @@ void CAM_PlayableActorCamera::zd_GlobalFrameSet(const core::Mat4& frame, bool se
     // 0x10194570 -> 0x102FF000.
     globalAngle_ = zd_MatrixAngles(frame);
     if (setPosition && target_ && target_->puppet())
-        globalOffset_ = core::Vec3{frame.m[12], frame.m[13], frame.m[14]} - target_->puppet()->object->zd_PosGet();
+        globalOffset_ = core::Vec3{frame.m[12], frame.m[13], frame.m[14]} - target_->puppet()->object->posGet();
 }
 
 void CAM_PlayableActorCamera::firstPersonRequest(bool noBlend) {
@@ -90,7 +90,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
     // The view in the puppet's frame (0x1005F560, 0x10012790): the first person's kept in +0x164;
     // a third-person puppet's (kind 2) first moved by m_CamMode (thirdView), kept in +0x1A4
     core::Mat4 pm;
-    p->object->zd_MatrixGetM44(&pm);  // vt+0x3C
+    p->object->matrixGetM44(&pm);  // vt+0x3C
     const core::Mat4 inv = inverseRows(pm);
     if (p->kind() == 1) {
         relFirst_ = mulRows(m, inv);

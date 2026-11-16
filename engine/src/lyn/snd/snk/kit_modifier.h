@@ -32,7 +32,7 @@ public:
     // Reads the .skm. Throws core::LoadError.
     static std::unique_ptr<KitModifier> load(const big::Library& library, u32 skmKey, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<KitModifier>(*this); }
-    void zd_ApplyChanged(bool applies, bool flag) override;
+    void applyChanged(bool applies, bool flag) override;
 
     // vt+0x38 (0x6E0240): the kit player's update
     void apply(f32 dt) override;
@@ -43,10 +43,10 @@ public:
 
     const SoundKit& kit() const { return kit_; }
 
-    // [I] A bank of this kit a merge replaced (snk::Interface::zd_KitBankSet), owned by the sound system;
+    // [I] A bank of this kit a merge replaced (snk::Interface::kitBankSet), owned by the sound system;
     // null for the kit's own
-    const zd_SNK_Bank* mergedBank(u32 bank) const { return bank < merged_.size() ? merged_[bank] : nullptr; }
-    void mergedBankSet(u32 bank, const zd_SNK_Bank* merged) {
+    const SnkBank* mergedBank(u32 bank) const { return bank < merged_.size() ? merged_[bank] : nullptr; }
+    void mergedBankSet(u32 bank, const SnkBank* merged) {
         if (merged_.size() <= bank) merged_.resize(bank + 1, nullptr);
         merged_[bank] = merged;
     }
@@ -54,7 +54,7 @@ public:
 private:
     SoundKit kit_;
     std::unique_ptr<KitPlayer> player_;
-    std::vector<const zd_SNK_Bank*> merged_;
+    std::vector<const SnkBank*> merged_;
 };
 
 }  // namespace snd

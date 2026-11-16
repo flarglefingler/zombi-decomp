@@ -63,7 +63,7 @@ ScannerPickable::ScannerPickable(const reflx::View& values) {
 
 ScannerPickable::~ScannerPickable() = default;
 
-void ScannerPickable::zd_Reset() {
+void ScannerPickable::reset() {
     // 0x101E1880 (+0xC0 as a word: the first update to come, +0xC1 clear)
     firstUpdate_ = true;
     scanning_ = false;
@@ -78,14 +78,14 @@ void ScannerPickable::zd_Reset() {
     destructibleAlt_ = restored_ = flagE6_ = flagE7_ = false;  // +0xE4 as a dword
 }
 
-void ScannerPickable::zd_Update(f32 dt) {
+void ScannerPickable::update(f32 dt) {
     // 0x101E1350
     // The first update, with the AI manager's game manager (+0x44): the object into the game
     // manager's list (0x10288A10), but the Safe House's generator (the object's vt+0x60 key)
     GameManager* gm = GameManager::instance();
     if (firstUpdate_ && gm) {
         firstUpdate_ = false;
-        if (object->zd_SaveKeyGet() != kGeneratorKey) gm->scannableAdd(object);
+        if (object->saveKeyGet() != kGeneratorKey) gm->scannableAdd(object);
     }
 
     // Nothing more until the DRC manager has its application 18, the scanner's (0x102AABF0(0x12))
@@ -103,7 +103,7 @@ void ScannerPickable::zd_Update(f32 dt) {
         bool saved = false;
         if (type_ == kCctvHub || type_ == kCctvHubAnalysed || APPAim::blockerType(type_)) {
             if (Universe* universe = Universe::instance()) {
-                if (const auto record = universe->saves().scannerRead(object->zd_SaveKeyGet())) {
+                if (const auto record = universe->saves().scannerRead(object->saveKeyGet())) {
                     saved = true;
                     if (*record <= 2) {
                         const i32 previous = state_;
@@ -153,7 +153,7 @@ void ScannerPickable::stateSet(i32 state, bool record) {
 
     // 0x101E07C0: 0 none, 1 detected, 2 analysed (both transient and persistent).
     const u32 savedState = state == kDetected ? 1 : (analysed() ? 2 : 0);
-    if (Universe* universe = Universe::instance()) universe->saves().scannerWrite(object->zd_SaveKeyGet(), savedState);
+    if (Universe* universe = Universe::instance()) universe->saves().scannerWrite(object->saveKeyGet(), savedState);
 }
 
 void ScannerPickable::focusRelease() {
@@ -171,7 +171,7 @@ core::Vec3 ScannerPickable::point(bool local, const core::Vec3& from) const {
     // 0x101E0000
 #pragma clang fp contract(off)
     const core::Vec3& o = tvMarkerLocalOffset_;
-    const core::Vec3 x = object->zd_XAxisGet(), y = object->zd_SightGet(), p = object->zd_PosGet();
+    const core::Vec3 x = object->xAxisGet(), y = object->sightGet(), p = object->posGet();
     if (local && 0.01f < std::sqrt(o.x * o.x + o.y * o.y + o.z * o.z)) {
         return {p.x + x.x * o.x + y.x * o.y, p.y + x.y * o.x + y.y * o.y, p.z + o.z + x.z * o.x + y.z * o.y};
     }

@@ -29,7 +29,7 @@ void PlayableActor::weaponRenderFollow() {
     // clear; nothing is set when it already is as asked
     Weapon_Entity* weapon = weaponInUse_;
     if (!weapon || !weapon->puppet() || !weapon->owner()) return;
-    zd_OBJ* o = weapon->puppet()->object;
+    OBJ* o = weapon->puppet()->object;
     if (!o) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const bool rendered = ai.OBJ_IsRender(o) != 0;
@@ -53,7 +53,7 @@ void PlayableActor::armsDepthRangeFollow() {
     Weapon_Entity* weapon = weaponInUse_;
     if (!weapon || !weapon->puppet() || !weapon->puppet()->puppetOfKind(1)) return;  // +0xBC, vt+0x94(1)
     Puppet* weaponPuppet = weapon->puppet()->puppetOfKind(0);
-    if (!weaponPuppet->object->zd_ControlRenderGet()) return;  // object vt+0x70
+    if (!weaponPuppet->object->controlRenderGet()) return;  // object vt+0x70
     Puppet* main = puppet()->puppetOfKind(0);
     const bool wanted = weapon->hasDepthRange();
     if (main->hasDepthRange() != wanted) main->depthRangeSet(wanted, false);  // vt+0x14C
@@ -81,15 +81,15 @@ void PlayableActor::weatherWeaponApply(bool exposed) {
     }
 
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* weapon = puppet->object;
+    OBJ* weapon = puppet->object;
 
     // 0x10010E20(object, 0, 1, on) then (.., 2, on): the first visual's group 1 (light) and group 2
     // (heavy) levels, each on only while the weapon is exposed to that state. [I] One pass over the
     // entries for both groups: the DLL walks them twice, and its second MATANIM_CreateInstanceAnim
     // of a never-wetted weapon (before the first instance's registration, the render's next start)
     // makes a second instance, which the render never draws (docs/deviations.md T348)
-    if (zd_MDF* visual = ai.OBJ_MDFGet(weapon, 3, 0)) {
-        if (zd_MAT* material = ai.VIS_MaterialGet(visual)) {
+    if (MDF* visual = ai.OBJ_MDFGet(weapon, 3, 0)) {
+        if (MAT* material = ai.VIS_MaterialGet(visual)) {
             const i64 subs = ai.MAT_SubCountGet(material);
             for (i64 sub = 0; sub < subs; ++sub) {
                 const i64 inst = ai.MATANIM_CreateInstanceAnim(visual, sub);
@@ -104,7 +104,7 @@ void PlayableActor::weatherWeaponApply(bool exposed) {
         }
     }
 
-    if (zd_MDF* par = ai.OBJ_MDFGet(weapon, 10, 0)) {
+    if (MDF* par = ai.OBJ_MDFGet(weapon, 10, 0)) {
         const i64 count = ai.MDF_Geti(par, 0x32, 0);
         for (i64 i = 0; i < count; ++i) {
             const i64 sub = ai.MDF_Geti(par, 0x33, i);
@@ -157,7 +157,7 @@ void PlayableActor::frontKickCreate() {
     // 0x43C9E1AA) +0xE14 and +0xE18; +0xE1C = −1. (+0x914's backpack inventory, 0x100D8D80, and
     // 0x101BE380 aren't mirrored.)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* model = frontKickTemplate_ ? g_ai_EngineInterface->zd_ObjectGet(frontKickTemplate_) : nullptr;
+    OBJ* model = frontKickTemplate_ ? g_ai_EngineInterface->objectGet(frontKickTemplate_) : nullptr;
     if (!model) {
         frontKickObject_ = nullptr;
         frontKick_ = nullptr;
@@ -402,7 +402,7 @@ void PlayableActor::aimSet(bool on) {
     if (aiming_ == on) return;
     aiming_ = on;
     const u32 mask = behaviours_.mask();
-    zd_MTH_tt_Curve* curve = nullptr;
+    MathCurve* curve = nullptr;
     f32 frac = 0.0f;
     i32 sound = -1;
     auto melee = [](i32 type) { return type == 6 || type == 0x15 || type == 0x16; };
@@ -410,7 +410,7 @@ void PlayableActor::aimSet(bool on) {
     if (!on) {
         if (!aimingCrosshairActivate_) crosshairHide();
         behaviourMaskSet(mask & ~u32(kAimChannel));
-        g_slib_ai->zd_InstanceParamSet(0, 0xAC, 0.0f);
+        g_slib_ai->instanceParamSet(0, 0xAC, 0.0f);
         if (weaponInUse_) {
             curve = weaponInUse_->aimOutCurve();
             if (zoomCurve_ == weaponInUse_->aimInCurve()) frac = 1.0f - zoomDone();
@@ -419,7 +419,7 @@ void PlayableActor::aimSet(bool on) {
     } else {
         behaviourMaskSet(mask | kAimChannel);
         if (!aimingCrosshairActivate_) crosshairHide();
-        g_slib_ai->zd_InstanceParamSet(0, 0xAC, 1.0f);
+        g_slib_ai->instanceParamSet(0, 0xAC, 1.0f);
         if (weaponInUse_) {
             curve = weaponInUse_->aimInCurve();
             if (!melee(weaponInUse_->weaponType())) sound = 0x14;
@@ -466,7 +466,7 @@ void PlayableActor::weaponAimUpdate(f32 dt) {
     if (sniper)
         m = sniper->viewMatrix();
     else if (camera_)
-        camera_->object->zd_MatrixGetM44(&m);
+        camera_->object->matrixGetM44(&m);
     weaponInUse_->aimMatrixSet(m);
     reloadRequestUpdate(dt);
 }

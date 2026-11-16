@@ -34,11 +34,11 @@ public:
     ~PickableObject() override;
     static const std::vector<PickableObject*>& zd_All();  // tools only
 
-    void zd_Reset() override;             // vt+0x10 (0x1016A0B0)
-    void zd_Init() override;              // vt+0x14 (0x10169EA0)
-    void zd_Start() override;             // vt+0x18 (0x10169E70)
-    void zd_Update1(f32 dt) override;     // vt+0x48 (0x10169490)
-    void zd_Update3(f32 dt) override;     // vt+0x50 (0x101693B0)
+    void reset() override;             // vt+0x10 (0x1016A0B0)
+    void init() override;              // vt+0x14 (0x10169EA0)
+    void start() override;             // vt+0x18 (0x10169E70)
+    void update1(f32 dt) override;     // vt+0x48 (0x10169490)
+    void update3(f32 dt) override;     // vt+0x50 (0x101693B0)
 
     i32 inventoryType() const { return inventoryType_; }  // m_Pickable_InventoryType (+0x430)
     i32 capacityCount() const { return capacityCount_; }  // m_Pickable_CapacityCount (+0x434)
@@ -63,7 +63,7 @@ public:
 
     // 0x10169600: the item's instance (+0x4A8), m_TemplateItem_Reference (+0x450) duplicated the
     // first time (OBJ_Duplicate); null without a template
-    zd_OBJ* itemInstance();
+    OBJ* itemInstance();
 
     // Tools: the callback (its prompt and state) and whether the pickup was taken
     const InteractiveCallback& callback() const { return *callback_; }
@@ -110,7 +110,7 @@ private:
     i32 capacityCount_ = 0;    // m_Pickable_CapacityCount (+0x434)
     i32 capacityMax_ = 0;      // m_Pickable_CapacityMax (+0x438)
     u32 templateItem_ = 0;     // m_TemplateItem_Reference (+0x450)
-    zd_OBJRef* item_ = nullptr;  // +0x4A8
+    OBJRef* item_ = nullptr;  // +0x4A8
     std::vector<ai::Trigger> pickedUpExec_;  // +0x49C/0x4A0, m_PickedUpExecTriggers
 
     // The highlight's layers by .mat entry (10 at most): group 0x33's instances (+0x4B8) and levels
@@ -122,7 +122,7 @@ private:
     };
 
     Layer group33_[10], group34_[10], third_[10];
-    zd_MDF* visual_ = nullptr;  // +0x4B0
+    MDF* visual_ = nullptr;  // +0x4B0
     bool shown34_ = false;      // +0x620
     bool shown33_ = false;      // +0x621
     bool shownThird_ = false;   // +0x622

@@ -291,8 +291,8 @@ void zd_PlayerController::ladderUpdate(f32) {
             down = a == 313 || a == 314 || (317 <= a && a <= 323);
         }
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MTH_tt_Curve* hor = actor_.ladderCurve(down, false);
-    zd_MTH_tt_Curve* ver = actor_.ladderCurve(down, true);
+    MathCurve* hor = actor_.ladderCurve(down, false);
+    MathCurve* ver = actor_.ladderCurve(down, true);
     const core::Vec3 look{hor ? ai.MTH_FloatCurve(hor, lk.x) : 0.0f, ver ? ai.MTH_FloatCurve(ver, lk.y) : 0.0f, lk.z};
 
     actor_.ladderInputSet(mv, look);  // +0xC74, +0xC80
