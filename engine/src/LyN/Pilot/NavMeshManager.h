@@ -15,7 +15,7 @@ class Reader;
 // DAT_00DF8320, made by navigation::Implementation's constructor through 0x403980): the registered
 // navmeshes by id and by index, the locate of a request's endpoint on them, and the edges the
 // pathfinder's portals are.
-namespace pilot {
+namespace LyN::Pilot {
 
 class ActorManager;
 
@@ -98,4 +98,4 @@ private:
     GlobalNavLinksManager* links_ = nullptr;  // (the exe's singleton, DAT_00DF8314)
 };
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

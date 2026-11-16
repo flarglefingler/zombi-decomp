@@ -15,7 +15,7 @@
 // their parent's apex go to the head of the open list, the others by f. A triangle's navlinks are
 // edges too: a link node at the near end, then the far end's triangle. The result is the corridor
 // of triangles and links (docs/formats/nav.md 3.4, 3.7).
-namespace pilot {
+namespace LyN::Pilot {
 
 class NavMesh;
 class NavMeshManager;
@@ -72,4 +72,4 @@ private:
     AStarOpenList open_;                      // +0x40 → +4
 };
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

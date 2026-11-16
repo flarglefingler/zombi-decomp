@@ -4,7 +4,7 @@
 
 #include "Pilot/ActorManager.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 Gear::Mat4 NavMesh::frame() const {
     // 0x42ADE0: the actor's frame (+0x20, 0x42B440), followed by the stored frame
@@ -53,4 +53,4 @@ std::pair<Vec4, Vec4> NavMesh::worldBounds() const {
     return {lo, hi};
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

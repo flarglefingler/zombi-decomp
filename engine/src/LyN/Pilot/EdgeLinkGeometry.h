@@ -5,7 +5,7 @@
 
 // The geometry of Pilot's segment links (0x44CA90's callees): tests between a link's segment and a
 // triangle, each as the exe computes it. docs/formats/nav.md 3.7.
-namespace pilot {
+namespace LyN::Pilot {
 
 // 0x44D8E0: whether point c, seen from the segment (a, b), adds to the overlap the caller is
 // counting. The points the ends or c's projection make are kept in `last`, up to two (`count`);
@@ -42,4 +42,4 @@ bool boxMeetsTriangle(const BoxQuery& q, const Vec4& v0, const Vec4& v1, const V
 // least 5 cm. Only the box's fields are set.
 void segmentBox(const Vec4& start, const Vec4& dir, f32 len, f32 radius, BoxQuery* q);
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

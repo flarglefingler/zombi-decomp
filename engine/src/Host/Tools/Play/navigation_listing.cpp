@@ -7,18 +7,18 @@
 namespace tools {
 
 void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt) {
-    for (const pilot::NavMesh* mesh : navigation.meshes().meshes()) {
+    for (const LyN::Pilot::NavMesh* mesh : navigation.meshes().meshes()) {
         if (mesh->actorId() == -1 || mesh->triangleCount() == 0) continue;
         const Gear::Mat4 transform = mesh->frame();
-        const pilot::Triangle& triangle = *mesh->triangle(0);
-        const pilot::Vec4 centre =
+        const LyN::Pilot::Triangle& triangle = *mesh->triangle(0);
+        const LyN::Pilot::Vec4 centre =
             (mesh->vertex(triangle.v[0]) + mesh->vertex(triangle.v[1]) + mesh->vertex(triangle.v[2])) * (1.0f / 3.0f);
-        pilot::PathEndpoint endpoint;
+        LyN::Pilot::PathEndpoint endpoint;
 
         endpoint.pos = mesh->toWorld(centre);
         endpoint.dir = mesh->directionToWorld({0, 0, -1, 0});
         endpoint.layer = mesh->layer();
-        pilot::NavIndex projected;
+        LyN::Pilot::NavIndex projected;
         const bool hit = mesh->locate(endpoint, &projected, false);
         const Gear::Vec3 p = projected.pos.xyz();
 

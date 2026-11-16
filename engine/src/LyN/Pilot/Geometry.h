@@ -3,7 +3,7 @@
 #include "Pilot/Vec4.h"
 
 // Pilot's geometric tests, as the exe has them (single precision, the exe's operation order).
-namespace pilot {
+namespace LyN::Pilot {
 
 // 0x413610: the segments AB and CD in the XY plane. True when they cross, inclusive of their ends
 // (the determinant above 1e-6); `t` along AB, `u` along CD.
@@ -40,4 +40,4 @@ f32 segmentDistanceSq(const Vec4& p, const Vec4& a, const Vec4& b);
 // transcribed from its 583 instructions.
 f32 triangleDistanceSq(const Vec4& p, const Vec4& v0, const Vec4& v1, const Vec4& v2);
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

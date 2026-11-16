@@ -104,7 +104,7 @@ int check(const LyN::BigFile::Library& lib) {
                 files++;
                 links += f.navlinks.size();
                 master += f.master != 0;
-                for (const pilot::NavMesh* m : nav.meshes().meshes()) {
+                for (const LyN::Pilot::NavMesh* m : nav.meshes().meshes()) {
                     meshes++;
                     verts += m->vertexCount();
                     tris += m->triangleCount();
@@ -122,7 +122,7 @@ int check(const LyN::BigFile::Library& lib) {
     return failed ? 1 : 0;
 }
 
-void printPoint(const pilot::Vec4& p) { std::printf("(%.4f, %.4f, %.4f)", p.x, p.y, p.z); }
+void printPoint(const LyN::Pilot::Vec4& p) { std::printf("(%.4f, %.4f, %.4f)", p.x, p.y, p.z); }
 
 }  // namespace
 
@@ -236,7 +236,7 @@ int main(int argc, char** argv) {
     std::printf("%zu worlds, %zu .nav, %zu meshes registered, %zu navlinks\n", worlds.size(), modifiers.size(),
                 registered.size(), navigation.links().count());
     if (listMeshes) {
-        for (const pilot::NavMesh* m : registered) {
+        for (const LyN::Pilot::NavMesh* m : registered) {
             std::printf("  mesh %016llX index %u layer %u: %u vertices, %u triangles, actor %d, box ",
                         (unsigned long long)m->id(), m->index(), m->layer(), m->vertexCount(), m->triangleCount(),
                         m->actorId());
@@ -277,31 +277,31 @@ int main(int argc, char** argv) {
         req.areaMask = 0xFF;
         req.linkTypeLow = linkTypes;
         const i32 code = path->compute(&req);
-        const pilot::PathResult& r = impl->result();
+        const LyN::Pilot::PathResult& r = impl->result();
         std::printf("path (%.4f, %.4f, %.4f) -> (%.4f, %.4f, %.4f) layer %d radius %g%s: code %d, %s, length %.5f, "
                     "%u nodes\n",
                     from.x, from.y, from.z, to.x, to.y, to.z, layer, radius, partial ? " partial" : "", code,
                     path->hasPath() ? "path" : "no path", path->lengthGet(),
                     navigation.pathfinder().astar().nodes().inUse());
-        if (r.startTri != pilot::kNoTriangle) {
+        if (r.startTri != LyN::Pilot::kNoTriangle) {
             std::printf("  start %04X:%u at ", r.startTri >> 16, r.startTri & 0xFFFF);
             printPoint(r.startPos);
             std::printf("\n");
         }
 
-        if (r.endTri != pilot::kNoTriangle) {
+        if (r.endTri != LyN::Pilot::kNoTriangle) {
             std::printf("  end   %04X:%u at ", r.endTri >> 16, r.endTri & 0xFFFF);
             printPoint(r.endPos);
             std::printf("\n");
         }
 
         std::printf("  corridor %zu:", r.corridor.size());
-        for (const pilot::CorridorEntry& e : r.corridor) std::printf(" %u", e.tri & 0xFFFF);
+        for (const LyN::Pilot::CorridorEntry& e : r.corridor) std::printf(" %u", e.tri & 0xFFFF);
         std::printf("\n");
         if (tris) {
-            for (const pilot::CorridorEntry& e : r.corridor) {
-                const pilot::NavMesh* m = navigation.meshes().meshOf(e.tri);
-                const pilot::Triangle* t = m ? m->triangle(u16(e.tri)) : nullptr;
+            for (const LyN::Pilot::CorridorEntry& e : r.corridor) {
+                const LyN::Pilot::NavMesh* m = navigation.meshes().meshOf(e.tri);
+                const LyN::Pilot::Triangle* t = m ? m->triangle(u16(e.tri)) : nullptr;
                 if (!t) continue;
                 std::printf("    %u:", e.tri & 0xFFFF);
                 for (u32 v : t->v) {
@@ -315,15 +315,15 @@ int main(int argc, char** argv) {
 
         navigation::PathPoint pt;
         for (bool ok = path->pointFirst(&pt); ok; ok = path->pointNext(&pt)) {
-            const pilot::PathPoint& pp = impl->points()[pt.index];
+            const LyN::Pilot::PathPoint& pp = impl->points()[pt.index];
             std::printf("  point %u: (%.5f, %.5f, %.5f) tri %u%s\n", pt.index, pt.pos.x, pt.pos.y, pt.pos.z,
                         pp.tri & 0xFFFF, pt.isLink ? " link" : "");
         }
     }
 
     if (sweep > 0) {
-        const pilot::NavMesh* mesh = nullptr;
-        for (const pilot::NavMesh* m : registered)
+        const LyN::Pilot::NavMesh* mesh = nullptr;
+        for (const LyN::Pilot::NavMesh* m : registered)
             if (m->layer() == layer) {
                 mesh = m;
                 break;

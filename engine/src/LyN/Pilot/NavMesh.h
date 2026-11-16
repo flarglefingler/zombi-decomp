@@ -16,7 +16,7 @@ class Reader;
 // Pilot::NavMesh (Pilot 3.18.01, linked into the exe; constructor 0x426B80, vtable 0xD247D8): one
 // navmesh, the triangles of one generated layer of a .nav (docs/formats/nav.md 2.1). Loaded from the
 // .nav's Pilot blob (0x427570), registered with the NavMeshManager, which gives it its index.
-namespace pilot {
+namespace LyN::Pilot {
 
 class NavMeshManager;
 class ActorManager;
@@ -152,4 +152,4 @@ private:
     Vec4 min_, max_;
 };
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

@@ -9,7 +9,7 @@
 #include "Pilot/NavMeshManager.h"
 #include "Pilot/pathfinder.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 // A portal (0xB0 bytes, 0x4154A0 / 0x415530)
 struct Pathfinder::Portal {
@@ -352,4 +352,4 @@ bool Pathfinder::corners(const PathResult& result, f32* length, std::vector<Path
     return true;
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

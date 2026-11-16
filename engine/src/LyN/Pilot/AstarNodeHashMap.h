@@ -9,7 +9,7 @@
 // AStarNodeHashMap<AStarSearchNodeType> (0x220 bytes, constructor 0x41A460): the A*'s nodes, one
 // per triangle (or navlink) the search reached, in 128 buckets, from a pool of at most 2,000
 // (1,000 made up front, then 50 at a time: 0x41AEB0). Its nodes are AStarHashMapNode (0x60 bytes).
-namespace pilot {
+namespace LyN::Pilot {
 
 // AStarHashMapNode<AStarSearchNodeType> (0x41AF29): a triangle (or navlink) the search reached
 // and the point it reaches it at, the fanning's apex.
@@ -61,4 +61,4 @@ private:
     u32 inUse_ = 0;                 // +0x21C
 };
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

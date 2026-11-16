@@ -34,12 +34,12 @@ public:
     bool linkStateGet(u64 id, u16* state) override;
     u64 linkIdNext() override { return u64(nextLinkId_++); }
 
-    pilot::ActorManager& actors() { return actors_; }
-    const pilot::ActorManager& actors() const { return actors_; }
-    pilot::NavMeshManager& meshes() { return meshes_; }
-    const pilot::NavMeshManager& meshes() const { return meshes_; }
-    pilot::Pathfinder& pathfinder() { return pathfinder_; }
-    pilot::GlobalNavLinksManager& links() { return links_; }
+    LyN::Pilot::ActorManager& actors() { return actors_; }
+    const LyN::Pilot::ActorManager& actors() const { return actors_; }
+    LyN::Pilot::NavMeshManager& meshes() { return meshes_; }
+    const LyN::Pilot::NavMeshManager& meshes() const { return meshes_; }
+    LyN::Pilot::Pathfinder& pathfinder() { return pathfinder_; }
+    LyN::Pilot::GlobalNavLinksManager& links() { return links_; }
 
     // 0xB9A5F0: a link made from a descriptor (the gamecode's, through vt+0x10, and the .nav's LyN
     // links, through EditorInterface vt+0x60)
@@ -50,11 +50,11 @@ public:
 
 private:
     // A client's first link and its layer (the calls by client id), null without one
-    const pilot::NavLink* firstLink(u64 id, u8* layer) const;
-    pilot::ActorManager actors_;        // DAT_00DF831C
-    pilot::NavMeshManager meshes_;      // DAT_00DF8320
-    pilot::Pathfinder pathfinder_;      // DAT_00DF8318
-    pilot::GlobalNavLinksManager links_;  // DAT_00DF8314
+    const LyN::Pilot::NavLink* firstLink(u64 id, u8* layer) const;
+    LyN::Pilot::ActorManager actors_;        // DAT_00DF831C
+    LyN::Pilot::NavMeshManager meshes_;      // DAT_00DF8320
+    LyN::Pilot::Pathfinder pathfinder_;      // DAT_00DF8318
+    LyN::Pilot::GlobalNavLinksManager links_;  // DAT_00DF8314
     u32 nextLinkId_ = 1;                // +4
     std::set<u64> created_;             // +8: the links vt+0x10 made
     std::map<u64, u8> layerOf_;         // +0x30: the links' layers by client id

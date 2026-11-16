@@ -11,7 +11,7 @@
 #include "Pilot/nav_link_id.h"
 #include "Pilot/NavMeshManager.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
     // 0x40E910 → 0x433B90 (a point link: 0x44C7C0's record, then 0x433CB0)
@@ -98,4 +98,4 @@ const std::vector<NavLink*>* NavMeshManager::linksOf(u8 layer, u64 clientId) con
     return links_ ? links_->byClient(layer, clientId) : nullptr;
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

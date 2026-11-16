@@ -4,7 +4,7 @@
 
 #include "Gear/Math/Math.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 // ActorManager (0x403980, vtable 0xD23B78): navmesh frames indexed by actor id.
 class ActorManager {
@@ -25,4 +25,4 @@ private:
     u64 revision_ = 0;
 };
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

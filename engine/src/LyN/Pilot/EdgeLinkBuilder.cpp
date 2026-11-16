@@ -13,7 +13,7 @@
 #include "Pilot/nav_link_id.h"
 #include "Pilot/NavMeshManager.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 namespace {
 
@@ -313,4 +313,4 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
     return true;
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

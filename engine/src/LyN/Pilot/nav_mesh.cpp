@@ -7,7 +7,7 @@
 #include "Pilot/NavMeshManager.h"
 #include "Resource/ResourceContainer.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 namespace {
 
@@ -182,4 +182,4 @@ void NavMesh::place(const Gear::Mat4& owner) {
     }
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

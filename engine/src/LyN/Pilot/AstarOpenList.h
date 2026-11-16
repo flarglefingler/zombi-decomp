@@ -7,7 +7,7 @@
 // AStarOpenList<AStarSearchNodeType> (0x24 bytes, constructor 0x41AB50): the nodes to expand, a
 // singly linked list through an array of {node, next} slots with a free list, kept in increasing f
 // by one insertion and not by the other. The search expands its head.
-namespace pilot {
+namespace LyN::Pilot {
 
 struct AStarNode;
 
@@ -51,4 +51,4 @@ private:
     u32 count_ = 0;            // +0x20
 };
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

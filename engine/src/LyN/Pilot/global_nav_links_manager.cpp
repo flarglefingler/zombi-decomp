@@ -4,7 +4,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 bool GlobalNavLinksManager::add(std::unique_ptr<NavLink> link) {
     // 0x41C150 (both meshes present; [I] the pending map, +0x48, for a link one of whose meshes is
@@ -83,4 +83,4 @@ const std::vector<NavLink*>* GlobalNavLinksManager::departures(u16 meshIndex, u1
     return ti == mi->second.departures.end() ? nullptr : &ti->second;
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

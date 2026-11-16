@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace pilot {
+namespace LyN::Pilot {
 
 namespace {
 constexpr f32 kEps = 9.99999997e-07f;     // 0xD25058
@@ -316,4 +316,4 @@ f32 triangleDistanceSq(const Vec4& p, const Vec4& v0, const Vec4& v1, const Vec4
     return std::fabs(sq);
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

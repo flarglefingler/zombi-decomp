@@ -8,7 +8,7 @@
 // w is 0, vertices included, 0x450C5E). The helpers mirror the exe's lane arithmetic operation by
 // operation (no fused multiply-adds: this module builds with -ffp-contract=off), so distances and
 // tests round as they do there.
-namespace pilot {
+namespace LyN::Pilot {
 
 struct Vec4 {
     f32 x = 0, y = 0, z = 0, w = 0;
@@ -64,4 +64,4 @@ inline Vec4 normalizeNewton(const Vec4& v) {
     return v * s;
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace pilot {
+namespace LyN::Pilot {
 
 bool ActorManager::add(u16 id, const void* owner, const Gear::Mat4& frame) {
     // 0x413A60: an existing id is refused, not replaced.
@@ -42,4 +42,4 @@ const Gear::Mat4* ActorManager::frame(i32 id) const {
     return found == actors_.end() ? nullptr : &found->second.frame;
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

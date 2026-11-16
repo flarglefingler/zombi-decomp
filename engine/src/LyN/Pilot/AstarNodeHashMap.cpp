@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 namespace {
 constexpr u32 kGrowth = 50;    // +0x200
@@ -63,4 +63,4 @@ AStarNode* AStarNodeHashMap::find(bool isLink, u32 tri, u64 link) const {
     return nullptr;
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

@@ -31,7 +31,7 @@ class SpritePackManager;
 
 // Renderer interface. The only backend is Metal (Render/Metal/Renderer.mm and the files next to
 // it); Objective-C types cross this header as void* so engine code stays plain C++.
-namespace pilot {
+namespace LyN::Pilot {
 class NavMeshManager;
 }
 
@@ -129,7 +129,7 @@ public:
     // over every frame, tinted by their triangles' flags, and `path` (a path's points) in red
     // (debug.mm); built the first frame they're drawn, and again when the layer changes. The
     // manager must outlive the renderer's use.
-    void setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<Gear::Vec3>& path);
+    void setNavMesh(const LyN::Pilot::NavMeshManager* meshes, const std::vector<Gear::Vec3>& path);
 
     // Debugging (ZD_PICK): every draw visible at the pixel (x, y) of the last frame rendered from
     // this camera at this size, logged (debug.mm). The caller makes sure that frame's GPU work is

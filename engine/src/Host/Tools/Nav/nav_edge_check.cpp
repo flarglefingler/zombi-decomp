@@ -16,7 +16,7 @@ namespace tools {
 
 namespace {
 
-using pilot::Vec4;
+using LyN::Pilot::Vec4;
 
 f32 fromBits(u32 b) {
     f32 f;
@@ -77,16 +77,16 @@ int edgeGoldenCheck(const char* path) {
 
         std::vector<u32> got;
         if (name == "tri") {
-            got.push_back(pilot::pointInTriangle(vec(w, 0), vec(w, 4), vec(w, 8), vec(w, 12), fromBits(w[16])));
+            got.push_back(LyN::Pilot::pointInTriangle(vec(w, 0), vec(w, 4), vec(w, 8), vec(w, 12), fromBits(w[16])));
         } else if (name == "isx") {
             Vec4 p;
-            const bool r = pilot::segmentIntersectXY(vec(w, 0), vec(w, 4), vec(w, 8), vec(w, 12), &p);
+            const bool r = LyN::Pilot::segmentIntersectXY(vec(w, 0), vec(w, 4), vec(w, 8), vec(w, 12), &p);
             got.push_back(r);
             put(&got, r ? p : vec(want, 1));  // (the exe leaves the point alone when they don't cross)
         } else if (name == "cls") {
             Vec4 p;
             f32 t = 0;
-            const f32 d2 = pilot::closestOnSegment(vec(w, 0), vec(w, 4), vec(w, 8), &p, &t);
+            const f32 d2 = LyN::Pilot::closestOnSegment(vec(w, 0), vec(w, 4), vec(w, 8), &p, &t);
 
             got.push_back(toBits(d2));
             put(&got, p);
@@ -94,33 +94,33 @@ int edgeGoldenCheck(const char* path) {
         } else if (name == "cov") {
             u8 count = u8(w[12]);
             Vec4 last = vec(w, 13);
-            const bool r = pilot::segmentCovers(vec(w, 0), vec(w, 4), vec(w, 8), &count, &last, fromBits(w[17]));
+            const bool r = LyN::Pilot::segmentCovers(vec(w, 0), vec(w, 4), vec(w, 8), &count, &last, fromBits(w[17]));
 
             got.push_back(r);
             got.push_back(count);
             put(&got, last);
         } else if (name == "ovl") {
-            got.push_back(
-                pilot::segmentsOverlap(vec(w, 0), vec(w, 4), vec(w, 8), vec(w, 12), fromBits(w[16]), fromBits(w[17])));
+            got.push_back(LyN::Pilot::segmentsOverlap(vec(w, 0), vec(w, 4), vec(w, 8), vec(w, 12), fromBits(w[16]),
+                                                      fromBits(w[17])));
         } else if (name == "clip") {
             const Vec4 v[3] = {vec(w, 13), vec(w, 17), vec(w, 21)};
             u8 count = u8(w[25]);
             Vec4 pts[2] = {vec(w, 26), vec(w, 30)};
-            const bool r = pilot::clipEdges(vec(w, 0), vec(w, 4), vec(w, 8), fromBits(w[12]), v, &count, pts);
+            const bool r = LyN::Pilot::clipEdges(vec(w, 0), vec(w, 4), vec(w, 8), fromBits(w[12]), v, &count, pts);
 
             got.push_back(r);
             got.push_back(count);
             put(&got, pts[0]);
             put(&got, pts[1]);
         } else if (name == "sat") {
-            pilot::BoxQuery q;
+            LyN::Pilot::BoxQuery q;
             q.centre = vec(w, 0);
             for (int i = 0; i < 3; i++) q.axis[i] = vec(w, size_t(4 + 4 * i));
             q.half = vec(w, 16);
-            got.push_back(pilot::boxMeetsTriangle(q, vec(w, 20), vec(w, 24), vec(w, 28)));
+            got.push_back(LyN::Pilot::boxMeetsTriangle(q, vec(w, 20), vec(w, 24), vec(w, 28)));
         } else if (name == "box") {
-            pilot::BoxQuery q;
-            pilot::segmentBox(vec(w, 0), vec(w, 4), fromBits(w[8]), fromBits(w[9]), &q);
+            LyN::Pilot::BoxQuery q;
+            LyN::Pilot::segmentBox(vec(w, 0), vec(w, 4), fromBits(w[8]), fromBits(w[9]), &q);
             put(&got, q.centre);
             for (int i = 0; i < 3; i++) put(&got, q.axis[i]);
             put(&got, q.half);

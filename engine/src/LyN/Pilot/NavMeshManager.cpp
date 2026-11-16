@@ -4,7 +4,7 @@
 #include "Pilot/ActorManager.h"
 #include "Resource/ResourceContainer.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 namespace {
 constexpr f32 kFltMax = 3.40282347e+38f;
@@ -198,4 +198,4 @@ bool NavMeshManager::portal(u32 a, u32 b, Vec4* left, Vec4* right) const {
     return false;
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

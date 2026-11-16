@@ -1598,12 +1598,12 @@ struct Renderer::Impl {
     // ZD_SHOW_NAVMESH (debug.mm, debug.navMesh and navLayer): a navmesh layer's triangles and a
     // path over the finished frame, with the collision overlay's pipeline; built the first frame
     // they're drawn, and again for another layer or path
-    const pilot::NavMeshManager* navMeshes = nullptr;
+    const LyN::Pilot::NavMeshManager* navMeshes = nullptr;
     std::vector<Gear::Vec3> navPathPoints;
     u64 navActorRevision = 0;
     i64 navBuiltLayer = -1;  // the layer navMesh holds, -1 none
     CollisionMesh navMesh, navPath;
-    void setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<Gear::Vec3>& path);
+    void setNavMesh(const LyN::Pilot::NavMeshManager* meshes, const std::vector<Gear::Vec3>& path);
     bool ensureNavMesh();
     void encodeNavMesh(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h);
     bool makeCollisionPipeline();

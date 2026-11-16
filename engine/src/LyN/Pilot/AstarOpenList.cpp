@@ -2,7 +2,7 @@
 
 #include "Pilot/AstarNodeHashMap.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 namespace {
 constexpr u8 kInOpen = 4;
@@ -97,4 +97,4 @@ void AStarOpenList::pushFrontIfAbsent(AStarNode* node) {
     pushFront(node);
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

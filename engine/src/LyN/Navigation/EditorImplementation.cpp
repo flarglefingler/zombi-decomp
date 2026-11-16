@@ -20,12 +20,12 @@ bool EditorImplementation::loadBlob(res::Reader& r, std::vector<u64>* ids) {
 
 void EditorImplementation::place(const std::vector<u64>& ids, const Gear::Mat4& owner) {
     for (u64 id : ids)
-        if (pilot::NavMesh* mesh = navigation_.meshes().meshMutable(id)) mesh->place(owner);
+        if (LyN::Pilot::NavMesh* mesh = navigation_.meshes().meshMutable(id)) mesh->place(owner);
 }
 
 void EditorImplementation::destroyStatic(const std::vector<u64>& ids) {
     for (u64 id : ids) {
-        const pilot::NavMesh* m = navigation_.meshes().mesh(id);
+        const LyN::Pilot::NavMesh* m = navigation_.meshes().mesh(id);
         if (!m || m->actorId() != -1) continue;
         gone_.insert(id);
         navigation_.meshes().destroy(id);
@@ -34,7 +34,7 @@ void EditorImplementation::destroyStatic(const std::vector<u64>& ids) {
 
 bool EditorImplementation::isValid(u64 id) const {
     if (gone_.count(id)) return true;
-    const pilot::NavMesh* m = navigation_.meshes().mesh(id);
+    const LyN::Pilot::NavMesh* m = navigation_.meshes().mesh(id);
     return m && (m->actorId() == -1 || navigation_.actors().frame(m->actorId()));
 }
 
@@ -50,7 +50,7 @@ bool EditorImplementation::navLinkAdd(const LinkDescriptor& desc) { return navig
 
 bool EditorImplementation::actorHasMeshes(u16 id) const {
     // 0xB9F440 -> NavMeshManager vt+0x78: any registered mesh with this actor id.
-    for (const pilot::NavMesh* mesh : navigation_.meshes().meshes())
+    for (const LyN::Pilot::NavMesh* mesh : navigation_.meshes().meshes())
         if (mesh->actorId() == id) return true;
     return false;
 }

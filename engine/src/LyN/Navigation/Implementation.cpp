@@ -29,10 +29,10 @@ bool Implementation::linkMake(const LinkDescriptor& desc) {
     // 1 m above, the 0.5 m near search, no hint), each searched for along its normal reversed, on
     // its surface and the link's layer; a segment link's second points after each; the link
     // enabled (state 1); NavMeshManager vt+0x7C with the near search; the layer kept by client id
-    pilot::NavLinkDesc pd;
+    LyN::Pilot::NavLinkDesc pd;
     size_t k = 0;
     for (const LinkDescriptor::Extremity& x : desc.extremities) {
-        pilot::PathEndpoint& e = pd.ends[k];
+        LyN::Pilot::PathEndpoint& e = pd.ends[k];
         e.pos = {x.position.x, x.position.y, x.position.z, 0.0f};
         e.dir = {-x.normal.x, -x.normal.y, -x.normal.z, 0.0f};  // each lane's sign flipped
         e.surface = x.surfaceType;
@@ -77,11 +77,11 @@ bool Implementation::linkRemove(u64 id) {
     return true;
 }
 
-const pilot::NavLink* Implementation::firstLink(u64 id, u8* layer) const {
+const LyN::Pilot::NavLink* Implementation::firstLink(u64 id, u8* layer) const {
     // Every call by client id: its layer (+0x30), then its links on it (vt+0xA0), the first of them
     const auto it = layerOf_.find(id);
     if (it == layerOf_.end()) return nullptr;
-    const std::vector<pilot::NavLink*>* v = meshes_.linksOf(it->second, id);
+    const std::vector<LyN::Pilot::NavLink*>* v = meshes_.linksOf(it->second, id);
     if (!v || v->empty()) return nullptr;
     if (layer) *layer = it->second;
 
@@ -90,7 +90,7 @@ const pilot::NavLink* Implementation::firstLink(u64 id, u8* layer) const {
 
 bool Implementation::linkInfoGet(u64 id, LinkInfo* out) {
     // 0xB9C380
-    const pilot::NavLink* l = firstLink(id, nullptr);
+    const LyN::Pilot::NavLink* l = firstLink(id, nullptr);
     if (!l) return false;
     out->id = id;
     out->unknown8 = l->kind;   // +0x18
@@ -99,7 +99,7 @@ bool Implementation::linkInfoGet(u64 id, LinkInfo* out) {
     out->enabled = (l->state & 1) != 0;
 
     // The layer of side 0's mesh (0x4041C0: mesh vt+0xC, +0x1F8), 0xFF once it's gone
-    const pilot::NavMesh* m = meshes_.meshOf(l->side[0].tri);
+    const LyN::Pilot::NavMesh* m = meshes_.meshOf(l->side[0].tri);
     out->layer = m ? m->layer() : 0xFF;
     return true;
 }
@@ -108,7 +108,7 @@ bool Implementation::linkEnable(u64 id, bool on) {
     // 0xB9AEB0: the first link's state, bit 0 set or cleared, to every link of the client
     // (NavMeshManager vt+0x94)
     u8 layer = 0;
-    const pilot::NavLink* l = firstLink(id, &layer);
+    const LyN::Pilot::NavLink* l = firstLink(id, &layer);
     if (!l) return false;
     const u32 low = on ? ((l->state & 0xFFFF) | 1) : (l->state & 0xFFFE);
 
@@ -118,7 +118,7 @@ bool Implementation::linkEnable(u64 id, bool on) {
 bool Implementation::linkStateSet(u64 id, u16 state) {
     // 0xB9D600
     u8 layer = 0;
-    const pilot::NavLink* l = firstLink(id, &layer);
+    const LyN::Pilot::NavLink* l = firstLink(id, &layer);
     if (!l) return false;
 
     return meshes_.linkStateSet(layer, id, (l->state & 0xFFFF) | (u32(state) << 16));
@@ -126,7 +126,7 @@ bool Implementation::linkStateSet(u64 id, u16 state) {
 
 bool Implementation::linkStateGet(u64 id, u16* state) {
     // 0xB9C580
-    const pilot::NavLink* l = firstLink(id, nullptr);
+    const LyN::Pilot::NavLink* l = firstLink(id, nullptr);
     if (!l) return false;
     *state = u16(l->state >> 16);
 

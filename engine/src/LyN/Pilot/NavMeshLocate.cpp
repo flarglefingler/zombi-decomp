@@ -7,7 +7,7 @@
 #include "Pilot/Geometry.h"
 #include "Pilot/NavMesh.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 namespace {
 
@@ -292,4 +292,4 @@ bool NavMesh::locateNear(const PathEndpoint& endpoint, NavIndex* out) const {
     return true;
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

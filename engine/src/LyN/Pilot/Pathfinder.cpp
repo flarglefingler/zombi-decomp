@@ -4,7 +4,7 @@
 
 #include "Pilot/NavMeshManager.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 namespace {
 
@@ -89,4 +89,4 @@ bool Pathfinder::extract(const PathResult& result, std::vector<PathPoint>* point
     return true;
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

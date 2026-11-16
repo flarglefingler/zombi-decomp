@@ -7,7 +7,7 @@
 #include "Pilot/Geometry.h"
 #include "Pilot/NavMeshManager.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 namespace {
 
@@ -594,4 +594,4 @@ bool AStarWithFanning::buildPartial(PathResult* result) const {
     return buildPath(result, bestNode);
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

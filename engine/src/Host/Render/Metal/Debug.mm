@@ -298,7 +298,7 @@ bool Renderer::Impl::makeCollisionPipeline() {
 // ZD_NAVMESH_DEPTH=0 draws through everything; by default the scene's depth hides what's behind it
 // (debug.navMesh, navLayer, navDepthTest). Built the first frame it's drawn, and again for another
 // layer or path.
-void Renderer::Impl::setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<Gear::Vec3>& path) {
+void Renderer::Impl::setNavMesh(const LyN::Pilot::NavMeshManager* meshes, const std::vector<Gear::Vec3>& path) {
     navMeshes = meshes;
     navPathPoints = path;
     navBuiltLayer = -1;
@@ -310,7 +310,7 @@ bool Renderer::Impl::ensureNavMesh() {
     if (navBuiltLayer == i64(debug.navLayer) && navActorRevision == actorRevision) return true;
     navActorRevision = actorRevision;
     navBuiltLayer = debug.navLayer;
-    const pilot::NavMeshManager* meshes = navMeshes;
+    const LyN::Pilot::NavMeshManager* meshes = navMeshes;
     const std::vector<Gear::Vec3>& path = navPathPoints;
     const u32 layer = debug.navLayer;
 
@@ -321,11 +321,11 @@ bool Renderer::Impl::ensureNavMesh() {
 
     std::vector<Vertex> vertices;
     size_t triangles = 0, count = 0;
-    for (const pilot::NavMesh* m : meshes->meshes()) {
+    for (const LyN::Pilot::NavMesh* m : meshes->meshes()) {
         if (m->layer() != layer) continue;
         count++;
         for (u32 i = 0; i < m->triangleCount(); i++) {
-            const pilot::Triangle& t = *m->triangle(u16(i));
+            const LyN::Pilot::Triangle& t = *m->triangle(u16(i));
             const u8 shade = u8((i * 37u) % 50u);
             u8 rgb[3] = {u8(30 + shade), u8(190 + shade / 2), u8(200 + shade / 2)};
 
@@ -336,7 +336,7 @@ bool Renderer::Impl::ensureNavMesh() {
             else if (t.mask != 1)
                 rgb[0] = 255, rgb[1] = 150, rgb[2] = 40;
             for (u32 k : t.v) {
-                const pilot::Vec4 p = m->toWorld(m->vertex(k));
+                const LyN::Pilot::Vec4 p = m->toWorld(m->vertex(k));
                 vertices.push_back({{p.x, p.y, p.z}, {rgb[0], rgb[1], rgb[2], 255}});
             }
 

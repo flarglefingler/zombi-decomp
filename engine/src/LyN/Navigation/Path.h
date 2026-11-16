@@ -27,18 +27,18 @@ public:
     bool project(const ProjectionRequest* req, Gear::Vec3* out) override;
 
     // Tools: the raw result (the corridor) and Pilot's points of the last compute.
-    const pilot::PathResult& result() const { return result_; }
-    const std::vector<pilot::PathPoint>& points() const { return points_; }
+    const LyN::Pilot::PathResult& result() const { return result_; }
+    const std::vector<LyN::Pilot::PathPoint>& points() const { return points_; }
 
 private:
     void pointRead(u32 i, PathPoint* out) const;  // 0xBC40E0
 
     Implementation& owner_;            // +0x58
-    pilot::PathResult result_;         // +0x14 (0xBC52E0)
-    std::vector<pilot::PathPoint> points_;  // +0x18
+    LyN::Pilot::PathResult result_;         // +0x14 (0xBC52E0)
+    std::vector<LyN::Pilot::PathPoint> points_;  // +0x18
     u32 it_ = 0;                       // +0x28
-    u32 startHint_ = pilot::kNoTriangle;  // +0x44: the last path's first triangle
-    u32 endHint_ = pilot::kNoTriangle;    // +0x48: its last
+    u32 startHint_ = LyN::Pilot::kNoTriangle;  // +0x44: the last path's first triangle
+    u32 endHint_ = LyN::Pilot::kNoTriangle;    // +0x48: its last
     f32 length_ = 0;                   // +0x50
     bool hasPath_ = false;             // +0x54
 };

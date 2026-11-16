@@ -13,7 +13,7 @@
 // (+0x34, 1009 buckets), by layer and client id (+0..+0x1C, eight "ClientIDMap"s), and by triangle
 // (+0x20, per mesh "MeshLinks": the links leaving each triangle, the departures the A* reads, and
 // all that touch it). docs/formats/nav.md 3.7.
-namespace pilot {
+namespace LyN::Pilot {
 
 // What a navlink is made from (0x170 bytes, constructor 0x401EE0; navigation::Implementation's
 // 0xB9A5F0 fills it from the gamecode's descriptor)
@@ -87,4 +87,4 @@ private:
     std::unordered_map<u16, MeshLinks> meshes_;                           // +0x20
 };
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

@@ -11,7 +11,7 @@
 // destination one. 0x44CA90 builds them (called by 0x433B90 for NavMeshManager vt+0x7C); the
 // sections are 0x44D2F0 (the triangles along a segment), 0x44DB50 (the sub-segments), 0x44D5A0
 // (the covered ones dropped), 0x44E350 / 0x44DFD0 (the pairs). docs/formats/nav.md 3.7.
-namespace pilot {
+namespace LyN::Pilot {
 
 class NavMeshManager;
 
@@ -28,4 +28,4 @@ private:
     const NavMeshManager& meshes_;
 };
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

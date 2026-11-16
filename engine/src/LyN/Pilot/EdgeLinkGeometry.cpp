@@ -5,7 +5,7 @@
 
 #include "Pilot/Geometry.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 namespace {
 
@@ -229,4 +229,4 @@ void segmentBox(const Vec4& start, const Vec4& dir, f32 len, f32 radius, BoxQuer
     for (int i = 0; i < 3; i++) q->axis[i] = normalizeNewton(q->axis[i]);  // 0x405500
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

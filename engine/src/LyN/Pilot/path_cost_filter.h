@@ -7,7 +7,7 @@
 // filter LyN's path object can build, 0xBD3620, docs/known-bugs.md #44). It holds the goal's
 // triangle; its cost between two points and its estimate from a point to the goal are both the
 // straight distance.
-namespace pilot {
+namespace LyN::Pilot {
 
 class PathCostFilter {
 public:
@@ -22,4 +22,4 @@ private:
     u32 goal_ = 0xFFFFFFFF;  // +4
 };
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

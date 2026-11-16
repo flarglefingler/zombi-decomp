@@ -6,7 +6,7 @@
 
 #include "Pilot/NavMesh.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 namespace {
 
@@ -85,4 +85,4 @@ u32 navLinkHash(const NavLinkKey& key) {
     return crc32(bytes.data(), bytes.size());
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

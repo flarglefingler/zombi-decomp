@@ -7,7 +7,7 @@
 // What Pilot's Pathfinder is asked and what it answers: the request (0xE0 bytes, constructor
 // 0x4011D0), the raw result (0x70 bytes, 0xBC52E0: the triangle corridor the A* found) and the
 // points the corridor becomes (0x30 bytes each).
-namespace pilot {
+namespace LyN::Pilot {
 
 struct PathRequest {
     PathEndpoint start;        // +0
@@ -47,4 +47,4 @@ struct PathPoint {
     i32 kind = 1;            // +0x28: its mesh's kind
 };
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

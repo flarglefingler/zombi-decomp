@@ -7,7 +7,7 @@
 #include "Pilot/EdgeLinkGeometry.h"
 #include "Pilot/NavMesh.h"
 
-namespace pilot {
+namespace LyN::Pilot {
 
 namespace {
 
@@ -71,4 +71,4 @@ void NavMesh::queryBox(const BoxQuery& q, std::vector<u32>* hits) const {
     }
 }
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

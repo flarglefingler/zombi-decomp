@@ -11,7 +11,7 @@
 // the navmeshes and runs the A* into the raw result, the corridor; extract (vt+0x14, 0x4142C0)
 // turns the corridor into the path's points by pulling a string through its portals
 // (pathfinder_corners.cpp).
-namespace pilot {
+namespace LyN::Pilot {
 
 class NavMeshManager;
 struct Triangle;
@@ -49,4 +49,4 @@ private:
     PathCostFilter filter_;   // +8
 };
 
-}  // namespace pilot
+}  // namespace LyN::Pilot

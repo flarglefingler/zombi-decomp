@@ -1737,7 +1737,7 @@ void Renderer::setRenderParams(const LyN::K3D::RenderParamsManager::View& view) 
 
 void Renderer::setCollision(const LyN::CollisionObject::World* world) { impl_->setCollision(world); }
 void Renderer::setDynamicCollision(const LyN::MotionLibrary::World* world) { impl_->dynamicCollisionWorld = world; }
-void Renderer::setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<Gear::Vec3>& path) {
+void Renderer::setNavMesh(const LyN::Pilot::NavMeshManager* meshes, const std::vector<Gear::Vec3>& path) {
     impl_->setNavMesh(meshes, path);
 }
 

@@ -6,7 +6,7 @@
 // are the navlink side's serializer's, 0x401620: Surface, Backlength, Length, Radius, HintNavIndex,
 // Layer, NavlinkType, NavLinkState, PatchType, AreaType, MinHeight, RejectBackface) and the nav index
 // a locate fills.
-namespace pilot {
+namespace LyN::Pilot {
 
 // A triangle id: (mesh index << 16) | triangle; 0xFFFF in either half is none.
 constexpr u32 kNoTriangle = 0xFFFFFFFF;
@@ -39,4 +39,4 @@ struct NavIndex {
     bool inside = false;    // +0x34: the ray hit it (the near search's: false)
 };
 
-}  // namespace pilot
+}  // namespace LyN::Pilot
