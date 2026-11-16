@@ -13,7 +13,7 @@
 #include "Motion/MotionSetup/File.h"
 #include "Resource/ResourceContainer.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -214,4 +214,4 @@ int motionCensus(const LyN::BigFile::Library& lib) {
     return 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

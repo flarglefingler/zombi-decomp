@@ -1,6 +1,6 @@
 #pragma once
 
-namespace tools {
+namespace Host::Tools {
 
 // zd_dump --check-occluders <file>: the occluder code (K3D/Occluder/) on the input of each line of
 // tools/occluder_golden.txt (made by the exe's own routines under an emulator, tools/occluder_golden.py):
@@ -9,4 +9,4 @@ namespace tools {
 // against plane groups (0xB65A20), compared to the bit.
 int occluderCheck(const char* path);
 
-}  // namespace tools
+}  // namespace Host::Tools

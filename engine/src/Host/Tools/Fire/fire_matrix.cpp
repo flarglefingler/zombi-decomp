@@ -12,7 +12,7 @@
 #include "FIRe/Matrix.h"
 #include "FIRe/ScaleRotation.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -172,4 +172,4 @@ int fireMatrixCheck(const char* file) {
     return failures ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

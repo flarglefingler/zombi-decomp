@@ -14,7 +14,7 @@ namespace render {
 class Renderer;
 struct Camera;
 }  // namespace render
-namespace tools {
+namespace Host::Tools {
 class PlayerSession;
 }
 
@@ -31,7 +31,7 @@ namespace overlay {
 // What ZOMBI hands the overlay once the level is loaded
 struct Source {
     const LyN::BigFile::Library* library = nullptr;
-    tools::PlayerSession* player = nullptr;  // the play session; null without the gamecode library
+    Host::Tools::PlayerSession* player = nullptr;  // the play session; null without the gamecode library
 
     // The view the frame renders (the free camera, or the player's) and whether it's the player's
     std::function<render::Camera&()> camera;

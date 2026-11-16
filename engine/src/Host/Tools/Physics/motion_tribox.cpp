@@ -10,7 +10,7 @@
 
 #include "MotionLibrary/Collision/overlap_triangle_box.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -55,4 +55,4 @@ int motionTriboxCheck(const char* path) {
     return failures ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

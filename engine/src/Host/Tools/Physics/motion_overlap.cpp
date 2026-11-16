@@ -20,7 +20,7 @@
 #include "MotionLibrary/Shapes/shape_sphere.h"
 #include "MotionLibrary/world.h"
 
-namespace tools {
+namespace Host::Tools {
 
 int motionOverlapCheck() {
     LyN::MotionLibrary::World world("overlap check");
@@ -288,4 +288,4 @@ int motionMprSweep() {
     return 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

@@ -736,20 +736,20 @@ int main(int argc, char** argv) {
 
     // FIRe's tessellator against the exe's: no data needed (docs/formats/fire.md 8.7)
     for (int i = 1; i + 1 < argc && i < 3; i++)
-        if (std::string(argv[i]) == "--tess-check") return tools::fireTessCheck(argv[i + 1]);
+        if (std::string(argv[i]) == "--tess-check") return Host::Tools::fireTessCheck(argv[i + 1]);
 
     // FIRe's number arithmetic and conversions against the exe's: no data needed (docs/formats/fire.md 8.11)
     for (int i = 1; i + 1 < argc && i < 3; i++)
-        if (std::string(argv[i]) == "--number-check") return tools::fireNumberCheck(argv[i + 1]);
+        if (std::string(argv[i]) == "--number-check") return Host::Tools::fireNumberCheck(argv[i + 1]);
 
     // FIRe's 16.16 matrices against the exe's: no data needed (docs/formats/fire.md 8.13)
     for (int i = 1; i + 1 < argc && i < 3; i++)
-        if (std::string(argv[i]) == "--matrix-check") return tools::fireMatrixCheck(argv[i + 1]);
+        if (std::string(argv[i]) == "--matrix-check") return Host::Tools::fireMatrixCheck(argv[i + 1]);
 
     // FIRe's gradient ramp against the exe's, and one ramp printed (docs/formats/fire.md 8.9)
     for (int i = 1; i + 1 < argc && i < 3; i++) {
-        if (std::string(argv[i]) == "--ramp-check") return tools::fireRampCheck(argv[i + 1]);
-        if (std::string(argv[i]) == "--ramp") return tools::fireRampPrint(argc - i - 1, argv + i + 1);
+        if (std::string(argv[i]) == "--ramp-check") return Host::Tools::fireRampCheck(argv[i + 1]);
+        if (std::string(argv[i]) == "--ramp") return Host::Tools::fireRampPrint(argc - i - 1, argv + i + 1);
     }
 
     // the tessellator's branches reached, printed when the run ends

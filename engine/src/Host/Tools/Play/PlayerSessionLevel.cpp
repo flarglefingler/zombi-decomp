@@ -16,7 +16,7 @@
 #include "Tools/Play/PlayerSession.h"
 #include "World/WorldGroup.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -472,4 +472,4 @@ bool PlayerSession::levelSwapStep() {
     return false;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

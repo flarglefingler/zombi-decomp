@@ -15,7 +15,7 @@
 #include "Motion/MotionSetup/File.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -111,4 +111,4 @@ void gmatCensus(const LyN::BigFile::Library& lib, const LyN::CollisionObject::Wo
     std::printf(" in %zu of %zu MOTION components\n", mtnObjects, objects.size());
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

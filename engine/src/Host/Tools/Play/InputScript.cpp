@@ -9,7 +9,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace tools {
+namespace Host::Tools {
 
 int virtualKey(const std::string& n) {
     std::string name;
@@ -169,4 +169,4 @@ std::vector<InputStep> loadInputScript(const std::string& pathOrText) {
     return parseInputScript(pathOrText);
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

@@ -13,7 +13,7 @@
 #include "K3D/Visual/GeometricRay.h"
 #include "Math/Trmatrix.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -169,4 +169,4 @@ int geoRayCheck(const char* file) {
     return bad == 0 && cases > 0 ? 0 : 1;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

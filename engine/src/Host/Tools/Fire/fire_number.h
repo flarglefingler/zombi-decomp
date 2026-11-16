@@ -1,6 +1,6 @@
 #pragma once
 
-namespace tools {
+namespace Host::Tools {
 
 // zd_fire --number-check <file>: FIRe's number arithmetic and conversions against the exe's
 // (docs/formats/fire.md 8.11). The file (tools/fire_number_golden.txt, made by
@@ -11,4 +11,4 @@ namespace tools {
 // Returns 1 on any difference.
 int fireNumberCheck(const char* file);
 
-}  // namespace tools
+}  // namespace Host::Tools

@@ -1,6 +1,6 @@
 #pragma once
 
-namespace tools {
+namespace Host::Tools {
 
 // zd_physics <Data> --geo-ray-check <file>: K3D_geometric's ray cast against the exe's. Each case of the file
 // (tools/geo_ray_golden.py) is one cast of ZOMBI.exe's own K3D_geometric::b_RayCast (0x512940, under an x86
@@ -9,4 +9,4 @@ namespace tools {
 // normal, distance, element and triangle and the cache must match to the bit. Returns 1 on any difference.
 int geoRayCheck(const char* file);
 
-}  // namespace tools
+}  // namespace Host::Tools

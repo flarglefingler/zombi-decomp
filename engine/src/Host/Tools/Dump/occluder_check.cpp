@@ -12,7 +12,7 @@
 #include "K3D/Occluder/occlusion_view.h"
 #include "K3D/Occluder/occluder_select.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -282,4 +282,4 @@ int occluderCheck(const char* path) {
     return t.bad == 0 && t.cases > 0 ? 0 : 1;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

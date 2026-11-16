@@ -19,7 +19,7 @@ struct DebugFeatures::Impl {
     // it draws the 3D view, FIRe and every menu into and letterboxes in a window of another aspect
     // (k3d::displayViewport, 0x48D2D0), so the fractions are of that rectangle, not of the window.
     void draw(void* commandBuffer, void* texture, u32 width, u32 height) {
-        tools::PlayerSession* session = session_ ? session_() : nullptr;
+        Host::Tools::PlayerSession* session = session_ ? session_() : nullptr;
         if (!session) return;
         DebugTextLineReport lines[256];
         const i32 n = session->debugTextGet(lines, 256);
@@ -57,7 +57,7 @@ struct DebugFeatures::Impl {
         text_.draw(commandBuffer, texture);
     }
 
-    std::function<tools::PlayerSession*()> session_;
+    std::function<Host::Tools::PlayerSession*()> session_;
     overlay::TextRenderer text_;
 };
 
@@ -72,7 +72,7 @@ bool DebugFeatures::on() const {
     return Gear::debugFeature(Gear::DebugFeature::Menu) || Gear::debugFeature(Gear::DebugFeature::Displays);
 }
 
-void DebugFeatures::attach(render::Renderer* renderer, std::function<tools::PlayerSession*()> session) {
+void DebugFeatures::attach(render::Renderer* renderer, std::function<Host::Tools::PlayerSession*()> session) {
     impl_->session_ = std::move(session);
     if (!on() || !renderer) return;
     Impl* m = impl_.get();

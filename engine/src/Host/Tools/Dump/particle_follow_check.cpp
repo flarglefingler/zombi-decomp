@@ -5,7 +5,7 @@
 
 #include "Particles/ParticleSystem.h"
 
-namespace tools {
+namespace Host::Tools {
 
 int particleFollowCheck() {
     // 0x4E6FD0: the 0x1000-only branch follows translation without rotating velocity.
@@ -57,4 +57,4 @@ int particleFollowCheck() {
     return 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

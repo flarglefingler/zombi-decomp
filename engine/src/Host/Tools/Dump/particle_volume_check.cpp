@@ -10,7 +10,7 @@
 
 #include "Particles/ParticleVolume.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -100,4 +100,4 @@ int particleVolumeCheck(const char* path) {
     return bad == 0 && cases > 0 ? 0 : 1;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

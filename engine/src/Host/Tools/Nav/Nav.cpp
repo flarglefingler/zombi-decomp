@@ -137,8 +137,8 @@ int main(int argc, char** argv) {
         return 2;
     }
 
-    if (argc == 3 && std::string(argv[2]) == "--nmob-delay-check") return tools::nmobCheck();
-    if (argc == 4 && std::string(argv[2]) == "--edge-golden-check") return tools::edgeGoldenCheck(argv[3]);
+    if (argc == 3 && std::string(argv[2]) == "--nmob-delay-check") return Host::Tools::nmobCheck();
+    if (argc == 4 && std::string(argv[2]) == "--edge-golden-check") return Host::Tools::edgeGoldenCheck(argv[3]);
     const std::string dataDir = argv[1];
     std::string wog;
     std::vector<u32> worlds;

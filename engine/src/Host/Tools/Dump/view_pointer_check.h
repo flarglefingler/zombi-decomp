@@ -1,6 +1,6 @@
 #pragma once
 
-namespace tools {
+namespace Host::Tools {
 
 // zd_dump --check-view-pointer: in letterboxed and pillarboxed windows, a cursor on a row (or column) of
 // the game's viewport (k3d::displayViewport, 0x48D2D0) reads as that row's fraction through the IO's
@@ -8,4 +8,4 @@ namespace tools {
 // to within the pixel their two roundings can differ by (docs/formats/postprocess.md, The game's viewport)
 int viewPointerCheck();
 
-}  // namespace tools
+}  // namespace Host::Tools

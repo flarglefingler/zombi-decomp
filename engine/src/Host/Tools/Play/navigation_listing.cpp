@@ -4,7 +4,7 @@
 
 #include "Navigation/Implementation.h"
 
-namespace tools {
+namespace Host::Tools {
 
 void navigationListing(LyN::Navigation::Implementation& navigation, u32 frame, f32 dt) {
     for (const LyN::Pilot::NavMesh* mesh : navigation.meshes().meshes()) {
@@ -54,4 +54,4 @@ void navigationListing(LyN::Navigation::Implementation& navigation, u32 frame, f
     }
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

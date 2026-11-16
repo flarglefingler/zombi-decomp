@@ -21,9 +21,9 @@ struct SceneMotionObject;
 // frame (two library steps of dt/2) a line: the hips' height, the bodies asleep, the widest gap
 // between a joint's anchors and the worst limit overrun; every 20 frames each body's place; at the
 // end each joint's angles against its limits.
-namespace tools {
+namespace Host::Tools {
 
 void motionChain(const LyN::BigFile::Library& library, const std::vector<LyN::K3D::SceneMotionObject>& objects,
                  u32 ragdollKey, Gear::Vec3 drop, int frames, f32 dt, bool powered);
 
-}  // namespace tools
+}  // namespace Host::Tools

@@ -67,7 +67,7 @@ class Dyn;
 // runs those frames without input until play. It runs frames through the engine: TIME's dt, the IO
 // input, the object pass (the universe first), the old-transform pass, the physics, the world's
 // frame end. The view is viewport 0's, as the gamecode's camera sets it.
-namespace tools {
+namespace Host::Tools {
 
 class PlayerSession {
 public:
@@ -848,4 +848,4 @@ private:
     LyN::Objects::GameObject* scannerPad_ = nullptr;
 };
 
-}  // namespace tools
+}  // namespace Host::Tools

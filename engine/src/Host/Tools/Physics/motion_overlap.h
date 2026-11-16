@@ -1,6 +1,6 @@
 #pragma once
 
-namespace tools {
+namespace Host::Tools {
 // Synthetic query checks: discovery order, shape geometry, filters, ignore list and capacity.
 int motionOverlapCheck();
 
@@ -12,4 +12,4 @@ int motionNonFiniteCheck();
 // run with and without deviation 15's guard, which must not change one answer (ZD_MPR_STATS=1 adds the most steps its
 // loops took)
 int motionMprSweep();
-}  // namespace tools
+}  // namespace Host::Tools

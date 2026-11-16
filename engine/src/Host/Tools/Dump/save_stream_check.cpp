@@ -9,7 +9,7 @@
 #include "Reflection/IdentifiableServices.h"
 #include "Reflection/NodeStream.h"
 
-namespace tools {
+namespace Host::Tools {
 namespace {
 using reflx::Node;
 
@@ -119,4 +119,4 @@ int saveStreamCheck() {
         return 1;
     }
 }
-}  // namespace tools
+}  // namespace Host::Tools

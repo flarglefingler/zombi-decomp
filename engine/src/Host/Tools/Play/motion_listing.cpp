@@ -31,7 +31,7 @@
 #include "Skeleton/SkeletonModifier.h"
 #include "World/Objects.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -499,4 +499,4 @@ void motionSupport(const LyN::BigFile::Library& lib, const LyN::World::Objects& 
     }
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

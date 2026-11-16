@@ -19,7 +19,7 @@ class Objects;
 }
 
 // zd_physics's MOTION listings (tools only; docs/formats/motion.md 11, package 1's check).
-namespace tools {
+namespace Host::Tools {
 
 // --motion-check: every .mtn in the archives read (Motion/MotionSetup/File.h); how many read to their last
 // byte, with the counts by body, shape and constraint type. Returns the exit code.
@@ -57,4 +57,4 @@ void motionRows(const LyN::BigFile::Library& library, const LyN::World::Objects&
 void motionSupport(const LyN::BigFile::Library& library, const LyN::World::Objects& objects, u32 frame, f32 time,
                    const std::string& filter);
 
-}  // namespace tools
+}  // namespace Host::Tools

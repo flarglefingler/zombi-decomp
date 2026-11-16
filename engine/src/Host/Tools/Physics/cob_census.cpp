@@ -12,7 +12,7 @@
 #include "K3D/Visual/visual.h"
 #include "Resource/ResourceContainer.h"
 
-namespace tools {
+namespace Host::Tools {
 
 int cobCensus(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
@@ -80,4 +80,4 @@ int cobCensus(const LyN::BigFile::Library& lib) {
     return 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

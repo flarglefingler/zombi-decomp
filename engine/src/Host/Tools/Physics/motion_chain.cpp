@@ -23,7 +23,7 @@
 #include "Motion/physics_entity.h"
 #include "Motion/physics_world.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -247,4 +247,4 @@ void motionChain(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::S
     LyN::Motion::Physics::setInstance(previous);
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

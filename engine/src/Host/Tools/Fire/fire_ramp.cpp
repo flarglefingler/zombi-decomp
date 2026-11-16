@@ -9,7 +9,7 @@
 
 #include "FIRe/GradientRamp.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -119,4 +119,4 @@ int fireRampPrint(int argc, char** argv) {
     return 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

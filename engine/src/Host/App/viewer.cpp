@@ -228,7 +228,7 @@ std::unique_ptr<LyN::FIRe::Player> makeFirePlayer(const LyN::BigFile::Library& l
 // The render camera for the player's view: the viewport's, which the gamecode's camera sets from
 // the camera object's matrix (X right, Y the view, Z up) and its field of view. Yaw and pitch are
 // kept for the title and captures.
-render::Camera playerCamera(const tools::PlayerSession& player, u32 display = 0) {
+render::Camera playerCamera(const Host::Tools::PlayerSession& player, u32 display = 0) {
     render::Camera c;
     const LyN::Camera::View* v = LyN::Camera::view(display);
 
@@ -264,11 +264,11 @@ u32 pcPlayerView(u32 captureDisplay) {
     return u32(LyN::Camera::windowView());
 }
 
-render::Camera pcPlayerCamera(const tools::PlayerSession& player, u32 captureDisplay = 0) {
+render::Camera pcPlayerCamera(const Host::Tools::PlayerSession& player, u32 captureDisplay = 0) {
     return playerCamera(player, pcPlayerView(captureDisplay));
 }
 
-std::vector<LyN::FIRe::Player*> pcPlayerFire(tools::PlayerSession& player, u32 captureDisplay = 0) {
+std::vector<LyN::FIRe::Player*> pcPlayerFire(Host::Tools::PlayerSession& player, u32 captureDisplay = 0) {
     return player.fireDrawn(i16(captureDisplay));
 }
 
@@ -278,7 +278,7 @@ std::vector<LyN::FIRe::Player*> pcPlayerFire(tools::PlayerSession& player, u32 c
 // and its STR viewport. While the GamePad's screen is on (the game player's +0x26) the views manager
 // gives the minimap's camera view 2, centred at 854/1280 of the window, and view 3, the whole of it:
 // HUD_COMMANDER (FIRe player 2) shows there, and the controller's pointer (STR viewport 3)
-std::vector<render::Renderer::Display> pcPlayerDisplays(tools::PlayerSession& player, u32 captureDisplay = 0) {
+std::vector<render::Renderer::Display> pcPlayerDisplays(Host::Tools::PlayerSession& player, u32 captureDisplay = 0) {
     std::vector<render::Renderer::Display> out;
     if (captureDisplay != 0) return out;
     for (u32 v = 1; v < 4; v++) {
@@ -320,7 +320,8 @@ std::pair<u32, u32> pcPlayerViewMasks(u32 captureDisplay = 0) {
 }
 
 // The visual items the window's view takes, as the world keeps them (the items a view's masks reject aren't made)
-const std::vector<LyN::K3D::VisualItem>& pcPlayerVisuals(const tools::PlayerSession& player, u32 captureDisplay = 0) {
+const std::vector<LyN::K3D::VisualItem>& pcPlayerVisuals(const Host::Tools::PlayerSession& player,
+                                                         u32 captureDisplay = 0) {
     const auto [required, excluded] = pcPlayerViewMasks(captureDisplay);
     return player.visualItems(required, excluded);
 }
@@ -359,7 +360,7 @@ Gear::Mat4 cameraStart(const render::Camera& camera) {
 
 // The player with its eye where the free camera is, facing the camera's yaw: a player that's already
 // in the world moved there (and its fall stopped)
-void placePlayerAtCamera(tools::PlayerSession& player, const render::Camera& camera) {
+void placePlayerAtCamera(Host::Tools::PlayerSession& player, const render::Camera& camera) {
     Gear::Mat4 m = cameraStart(camera);
 
     // This is a viewer-only move. Measure the current eye offset before changing the puppet:
@@ -405,7 +406,7 @@ LyN::Input::Input rawInput(const platform::Input& in) {
 struct Play {
     const LyN::BigFile::Library* library = nullptr;
     std::vector<u32> worlds;
-    std::unique_ptr<tools::PlayerSession> player;
+    std::unique_ptr<Host::Tools::PlayerSession> player;
     bool haveStart = false;  // --play-start: the feet and the sight's yaw, instead of Player_Start_LD
     Gear::Mat4 start;
     std::string give;        // --play-give: the weapon given at the first spawn
@@ -429,20 +430,20 @@ struct Play {
 
 // --play-profile: the save's player state the first spawn loads into the inventory (the headless mode's
 // --profile; a tools stand-in for the save manager's, docs/deviations.md T71)
-void loadProfile(tools::PlayerSession& player, const LyN::BigFile::Library& library, const std::string& name) {
+void loadProfile(Host::Tools::PlayerSession& player, const LyN::BigFile::Library& library, const std::string& name) {
     if (name.empty()) return;
     if (!player.inventoryProfile(library, name)) LOG_ERROR("--play-profile: %s isn't rebirth or new", name.c_str());
 }
 
 // --play-give: the weapon given through the inventory (a tools' stand-in, docs/deviations.md 7)
-void giveWeapon(tools::PlayerSession& player, const LyN::BigFile::Library& library, const std::string& spec) {
+void giveWeapon(Host::Tools::PlayerSession& player, const LyN::BigFile::Library& library, const std::string& spec) {
     if (spec.empty()) return;
     if (!player.weaponGive(library, spec)) LOG_ERROR("--play-give: %s isn't a weapon entity", spec.c_str());
 }
 
 // --play-zplace name,x,y,z,yawDeg: spawners moved before the first frame; then --play-zapply
 // NAME: spawners started as a script would, after the moves. Scripted and live play alike.
-void applySpawners(tools::PlayerSession& player, const LyN::BigFile::Library& library,
+void applySpawners(Host::Tools::PlayerSession& player, const LyN::BigFile::Library& library,
                    const std::vector<std::string>& zplace, const std::vector<std::string>& zevolved,
                    const std::vector<std::string>& zapply) {
     for (const std::string& v : zplace) {
@@ -468,11 +469,11 @@ void applySpawners(tools::PlayerSession& player, const LyN::BigFile::Library& li
 // --play-profile (the save's player state the spawn loads), --play-zplace, --play-zevolved and
 // --play-zapply before its first frame, --play-give at play. False (logged) when it can't start.
 bool startSession(Play& play, const render::Camera& camera) {
-    tools::PlayerSession& player = *play.player;
+    Host::Tools::PlayerSession& player = *play.player;
     std::optional<Gear::Mat4> start;
     if (play.haveStart) {
         start = play.start;
-    } else if (!tools::PlayerSession::findStart(*play.library, play.worlds, "Player_Start_LD")) {
+    } else if (!Host::Tools::PlayerSession::findStart(*play.library, play.worlds, "Player_Start_LD")) {
         LOG_WARN("play: no Player_Start_LD in the loaded worlds; the player starts at the camera");
         start = cameraStart(camera);
     }
@@ -747,7 +748,7 @@ public:
 
     const char* status() override {
         if (playing_ && play_.player->puppetObject()) {
-            const tools::PlayerSession& p = *play_.player;
+            const Host::Tools::PlayerSession& p = *play_.player;
             const Gear::Vec3 v = p.puppetDyn().speed();
             const Gear::Mat4& pm = p.puppetMatrix();
             const Gear::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
@@ -1596,8 +1597,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     }
 
     try {
-        playState.player =
-            std::make_unique<tools::PlayerSession>(library, &collision, !screenshot.empty() && !frontEndPlayAsync);
+        playState.player = std::make_unique<Host::Tools::PlayerSession>(library, &collision,
+                                                                        !screenshot.empty() && !frontEndPlayAsync);
         playState.player->setLocalSecond(localSecond);
 
         // The offscreen runs (--screenshot, --front-end-play) are deterministic like the headless
@@ -1665,7 +1666,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 return 2;
             }
 
-            tools::PlayerSession& player = *playState.player;
+            Host::Tools::PlayerSession& player = *playState.player;
             player.fireUseEngineClock(true);
             player.startFrontEnd();
             const bool category = frontEndScreen != "start" && frontEndScreen != "main" && frontEndScreen != "slots" &&
@@ -1755,16 +1756,16 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             // Tools/Play/InputScript.h) at 60 frames per second with the game clocks running, and
             // the view at the end is rendered; --play-shots N writes every Nth frame instead
             // (out_000.png: the spawn). ZD_PLAY_LOG=1 logs the player every frame.
-            std::vector<tools::InputStep> steps;
+            std::vector<Host::Tools::InputStep> steps;
             try {
                 if (!playState.player) throw Gear::LoadError("the gamecode library isn't loaded");
-                if (!playInput.empty()) steps = tools::loadInputScript(playInput);
+                if (!playInput.empty()) steps = Host::Tools::loadInputScript(playInput);
             } catch (const std::exception& e) {
                 LOG_ERROR("play: %s", e.what());
                 return 1;
             }
 
-            tools::PlayerSession& player = *playState.player;
+            Host::Tools::PlayerSession& player = *playState.player;
 
             // getTimer from the engine's clock, so the HUD's tweens repeat (docs/deviations.md T33)
             player.fireUseEngineClock(true);
@@ -1776,7 +1777,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
             // The input frame by frame
             std::vector<const LyN::Input::Input*> inputs;
-            for (const tools::InputStep& step : steps)
+            for (const Host::Tools::InputStep& step : steps)
                 for (u32 i = 0; i < step.frames; i++) inputs.push_back(&step.input);
             size_t played = 0;
             std::vector<LyN::K3D::ObjectPlacement> placementsNow = player.placements();
@@ -2175,7 +2176,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         std::vector<LyN::Input::Input> inputs;
         try {
             if (!playState.player) throw Gear::LoadError("the gamecode library isn't loaded");
-            for (const tools::InputStep& step : tools::loadInputScript(frontEndPlay))
+            for (const Host::Tools::InputStep& step : Host::Tools::loadInputScript(frontEndPlay))
                 for (u32 i = 0; i < step.frames; ++i) inputs.push_back(step.input);
             if (inputs.empty()) throw Gear::LoadError("the script has no frames");
         } catch (const std::exception& e) {

@@ -8,7 +8,7 @@
 #include "Input/Input.h"
 #include "K3D/display_viewport.h"
 
-namespace tools {
+namespace Host::Tools {
 
 int viewPointerCheck() {
     struct Size {
@@ -60,4 +60,4 @@ int viewPointerCheck() {
     return bad == 0 ? 0 : 1;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

@@ -1,6 +1,6 @@
 #pragma once
 
-namespace tools {
+namespace Host::Tools {
 
 // zd_physics <Data> --motion-mesh-check <file>: the triangle-mesh routines against the exe's own
 // answers (tools/motion_mesh_golden.py). The file's meshes are invented and were built by the exe's
@@ -10,4 +10,4 @@ namespace tools {
 // plus, per mesh, the kept count.
 int motionMeshCheck(const char* path);
 
-}  // namespace tools
+}  // namespace Host::Tools

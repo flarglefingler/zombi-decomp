@@ -1,5 +1,5 @@
 #pragma once
 
-namespace tools {
+namespace Host::Tools {
 int saveStreamCheck();
 }

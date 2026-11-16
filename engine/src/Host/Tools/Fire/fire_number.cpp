@@ -10,7 +10,7 @@
 #include "FIRe/ActionScript/NumberString.h"
 #include "FIRe/ActionScript/X87.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -164,4 +164,4 @@ int fireNumberCheck(const char* file) {
     return failures ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

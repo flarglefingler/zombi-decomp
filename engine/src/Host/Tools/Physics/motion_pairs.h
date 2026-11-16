@@ -1,6 +1,6 @@
 #pragma once
 
-namespace tools {
+namespace Host::Tools {
 
 // zd_physics <Data> --motion-pairs-check <file>: the narrowphase's pair routines against the exe's.
 // Each line of the file is one case run through ZOMBI.exe's own code (under an x86 emulator, outside
@@ -15,4 +15,4 @@ int motionPairsCheck(const char* file);
 // the rest height is the two reaches added, within 3 cm. A pair without contacts falls through.
 int motionPairsSettle();
 
-}  // namespace tools
+}  // namespace Host::Tools

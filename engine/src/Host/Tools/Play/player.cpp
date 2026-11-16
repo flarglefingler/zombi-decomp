@@ -1330,10 +1330,10 @@ int headlessMain(int argc, char** argv) {
     // 0x10274490 / 0x10274FB0 while Objects::flush runs.
     std::unique_ptr<LyN::Sound::System> sound;
     std::unique_ptr<LyN::Sound::SoundWorld> soundWorld;
-    tools::PlayerSession player(lib, noCollision ? nullptr : &collision, true);
+    Host::Tools::PlayerSession player(lib, noCollision ? nullptr : &collision, true);
 
-    if (kitTriggers) return tools::kitTriggerCensus(lib, player);
-    if (!aimSnapGolden.empty()) return tools::aimSnapCheck(player, aimSnapGolden);
+    if (kitTriggers) return Host::Tools::kitTriggerCensus(lib, player);
+    if (!aimSnapGolden.empty()) return Host::Tools::aimSnapCheck(player, aimSnapGolden);
     player.setDeterministicRun(true);
     player.setSectors(&scene.sectors);
     player.setLevelRenderParams(scene.renderParams);
@@ -1407,7 +1407,7 @@ int headlessMain(int argc, char** argv) {
         std::vector<LyN::Input::Input> scripted;
         if (!frontEndInput.empty()) {
             try {
-                for (const tools::InputStep& step : tools::loadInputScript(frontEndInput))
+                for (const Host::Tools::InputStep& step : Host::Tools::loadInputScript(frontEndInput))
                     for (u32 i = 0; i < step.frames; ++i) scripted.push_back(step.input);
             } catch (const std::exception& e) {
                 std::fprintf(stderr, "--front-end-input: %s\n", e.what());
@@ -1744,7 +1744,7 @@ int headlessMain(int argc, char** argv) {
     // The logs off before their maps go: the session's teardown frees the gamecode's HUD elements,
     // whose removal hides their clips (fire::Interface::movieElementRemove) through the log
     struct FireLogsOff {
-        tools::PlayerSession& session;
+        Host::Tools::PlayerSession& session;
         ~FireLogsOff() {
             session.setFireEventLog({});
             session.setFireElementLog({});
@@ -2329,7 +2329,7 @@ int headlessMain(int argc, char** argv) {
         std::printf("%6u %7.3f inventory %s\n", frame, frame * dt, line.c_str());
     };
 
-    const std::vector<tools::InputStep> steps = tools::loadInputScript(script);
+    const std::vector<Host::Tools::InputStep> steps = Host::Tools::loadInputScript(script);
 
     // speed: the DYN's speed after the frame. The mv columns are what the view saw this frame:
     // the feet's horizontal move per second, along the camera's right (mvLat) and view (mvFwd)
@@ -4184,7 +4184,7 @@ int headlessMain(int argc, char** argv) {
                 }
             }
 
-            if (navActors) tools::navigationListing(player.navigation(), frame, dt);
+            if (navActors) Host::Tools::navigationListing(player.navigation(), frame, dt);
             if (!faunaFilter.empty()) {
                 for (const auto& object : player.objects().all()) {
                     if (object->destroyed) continue;
@@ -4412,11 +4412,12 @@ int headlessMain(int argc, char** argv) {
                 if (motionZombies)
                     for (const ZombieState& z : lastZombies)
                         if (z.puppet && zombieShown(z)) puppets.push_back(LyN::Objects::GameObject::from(z.puppet));
-                tools::motionRows(lib, player.objects(), frame, frame * dt, motionFilter,
-                                  motionZombies ? &puppets : nullptr);
+                Host::Tools::motionRows(lib, player.objects(), frame, frame * dt, motionFilter,
+                                        motionZombies ? &puppets : nullptr);
             }
 
-            if (motionSupportRows) tools::motionSupport(lib, player.objects(), frame, frame * dt, motionSupportFilter);
+            if (motionSupportRows)
+                Host::Tools::motionSupport(lib, player.objects(), frame, frame * dt, motionSupportFilter);
             if (zombies)
                 for (const ZombieState& z : lastZombies)
                     if (z.status >= 0) zombieRow(frame, z);
@@ -4473,7 +4474,7 @@ int headlessMain(int argc, char** argv) {
     survivorLookCheck(frame);
     survivorVisualsCheck(frame);
     if (zombies) zombiesCheck(frame);
-    for (const tools::InputStep& step : steps) {
+    for (const Host::Tools::InputStep& step : steps) {
         for (u32 i = 0; i < step.frames; i++) {
             hudFrame = frame + 1;
             if (pafEvery && frame > 0 && frame % pafEvery == 0 && (!pafCount || pafSent < pafCount)) {

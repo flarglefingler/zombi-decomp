@@ -1,6 +1,6 @@
 #pragma once
 
-namespace tools {
+namespace Host::Tools {
 
 // zd_fire --ramp-check <file>: FIRe's gradient ramp against the exe's (docs/formats/fire.md 8.9).
 // The file (tools/fire_ramp_golden.txt, made by tools/fire_ramp_golden.py) holds gradients on invented
@@ -12,4 +12,4 @@ int fireRampCheck(const char* file);
 // zd_fire --ramp <mode> <ratios hex> <RRGGBBAA ...>: one gradient's size and texels, printed
 int fireRampPrint(int argc, char** argv);
 
-}  // namespace tools
+}  // namespace Host::Tools

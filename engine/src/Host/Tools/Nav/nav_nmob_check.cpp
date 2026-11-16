@@ -4,7 +4,7 @@
 
 #include "NavigationModifier/Nmob/delayed_placement.h"
 
-namespace tools {
+namespace Host::Tools {
 
 int nmobCheck() {
     LyN::NavigationModifier::Nmob tuning;
@@ -46,4 +46,4 @@ int nmobCheck() {
     return 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

@@ -705,19 +705,20 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[2], "--find") == 0 && argc > 3) return findNames(lib, argv[3]);
     if (std::strcmp(argv[2], "--refs") == 0 && argc > 3)
         return findRefs(lib, u32(std::strtoul(argv[3], nullptr, 16)), std::vector<std::string>(argv + 4, argv + argc));
-    if (std::strcmp(argv[2], "--check-edge-weights") == 0) return tools::edgeWeightsCheck(lib);
-    if (std::strcmp(argv[2], "--check-world-natives") == 0) return tools::worldNativesCheck(lib);
-    if (std::strcmp(argv[2], "--check-item-spans") == 0) return tools::itemSpansCheck(lib);
-    if (std::strcmp(argv[2], "--check-save-stream") == 0) return tools::saveStreamCheck();
-    if (std::strcmp(argv[2], "--check-view-pointer") == 0) return tools::viewPointerCheck();
-    if (std::strcmp(argv[2], "--check-render-sort") == 0 && argc > 3) return tools::renderSortCheck(argv[3]);
-    if (std::strcmp(argv[2], "--check-occluders") == 0 && argc > 3) return tools::occluderCheck(argv[3]);
-    if (std::strcmp(argv[2], "--check-particle-volume") == 0 && argc > 3) return tools::particleVolumeCheck(argv[3]);
+    if (std::strcmp(argv[2], "--check-edge-weights") == 0) return Host::Tools::edgeWeightsCheck(lib);
+    if (std::strcmp(argv[2], "--check-world-natives") == 0) return Host::Tools::worldNativesCheck(lib);
+    if (std::strcmp(argv[2], "--check-item-spans") == 0) return Host::Tools::itemSpansCheck(lib);
+    if (std::strcmp(argv[2], "--check-save-stream") == 0) return Host::Tools::saveStreamCheck();
+    if (std::strcmp(argv[2], "--check-view-pointer") == 0) return Host::Tools::viewPointerCheck();
+    if (std::strcmp(argv[2], "--check-render-sort") == 0 && argc > 3) return Host::Tools::renderSortCheck(argv[3]);
+    if (std::strcmp(argv[2], "--check-occluders") == 0 && argc > 3) return Host::Tools::occluderCheck(argv[3]);
+    if (std::strcmp(argv[2], "--check-particle-volume") == 0 && argc > 3)
+        return Host::Tools::particleVolumeCheck(argv[3]);
     if (std::strcmp(argv[2], "--check-lights") == 0) return checkLights(lib);
     if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);
 
-    if (std::strcmp(argv[2], "--check-particle-follow") == 0) return tools::particleFollowCheck();
-    if (std::strcmp(argv[2], "--check-str-timed") == 0) return tools::strTimedCheck();
+    if (std::strcmp(argv[2], "--check-particle-follow") == 0) return Host::Tools::particleFollowCheck();
+    if (std::strcmp(argv[2], "--check-str-timed") == 0) return Host::Tools::strTimedCheck();
     if (std::strcmp(argv[2], "--check-vfx") == 0) return checkVfx(lib);
     if (std::strcmp(argv[2], "--check-worlds") == 0) return checkWorlds(lib);
     if (std::strcmp(argv[2], "--check-texts") == 0) return checkTexts(lib);

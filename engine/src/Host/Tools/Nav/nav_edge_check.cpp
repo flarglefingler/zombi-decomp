@@ -12,7 +12,7 @@
 #include "Pilot/EdgeLinkGeometry.h"
 #include "Pilot/Geometry.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -156,4 +156,4 @@ int edgeGoldenCheck(const char* path) {
     return bad ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

@@ -13,7 +13,7 @@
 #include "Motion/physics_world.h"
 #include "Physics/Queries.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -147,4 +147,4 @@ int motionIgnoreCheck() {
     return failures ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

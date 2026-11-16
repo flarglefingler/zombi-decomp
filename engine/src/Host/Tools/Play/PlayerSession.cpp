@@ -42,7 +42,7 @@
 #include <chrono>
 #include <thread>
 
-namespace tools {
+namespace Host::Tools {
 
 void PlayerSession::setDeterministicRun(bool on) {
     deterministicSaveJobs_ = on;
@@ -1310,4 +1310,4 @@ const LyN::Dynamics::Dyn& PlayerSession::puppetDyn() const {
     return static_cast<const LyN::Dynamics::Modifier*>(puppet->modifier(LyN::Dynamics::kComponent, 0))->dyn;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

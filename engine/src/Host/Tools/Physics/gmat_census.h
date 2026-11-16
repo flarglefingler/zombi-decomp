@@ -17,7 +17,7 @@ struct SceneMotionObject;
 // zd_physics's game-material census (tools only; docs/gameplay/zombies.md 5.10): where the loaded
 // level states have collision of the given layer-0 game materials, for the surface the player's
 // actor reads under it.
-namespace tools {
+namespace Host::Tools {
 
 // --gmat-census ids: the collision meshes' triangles (COB: what a DYN contact reports, its .gml's
 // ids only) and the MOTION shapes (what a physics ray reports: a mesh shape's triangle, another
@@ -26,4 +26,4 @@ namespace tools {
 void gmatCensus(const LyN::BigFile::Library& library, const LyN::CollisionObject::World& world,
                 const std::vector<LyN::K3D::SceneMotionObject>& objects, const std::vector<u32>& ids);
 
-}  // namespace tools
+}  // namespace Host::Tools

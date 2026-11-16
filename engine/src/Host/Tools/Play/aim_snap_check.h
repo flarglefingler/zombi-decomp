@@ -2,7 +2,7 @@
 
 #include <string>
 
-namespace tools {
+namespace Host::Tools {
 
 class PlayerSession;
 
@@ -14,4 +14,4 @@ class PlayerSession;
 // 0, or 1 when a case differs.
 int aimSnapCheck(PlayerSession& session, const std::string& goldenFile);
 
-}  // namespace tools
+}  // namespace Host::Tools

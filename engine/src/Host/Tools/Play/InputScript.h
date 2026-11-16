@@ -21,7 +21,7 @@
 // `pad:` supplies XInput slot 0: A/B/X/Y, Back/Start, LB/RB, LS/RS clicks, Up/Right/Down/Left,
 // LT/RT=0..255, LX/LY/RX/RY=-32768..32767. `pad:on` connects without an active control.
 // `unfocused`: the game's window isn't the active one for the step (io::Input::windowActive).
-namespace tools {
+namespace Host::Tools {
 
 struct InputStep {
     u32 frames = 0;
@@ -35,4 +35,4 @@ std::vector<InputStep> loadInputScript(const std::string& pathOrText);
 // The Windows virtual key for a key name, 0 if unknown ("W" 0x57, "LShift" 0xA0, ...).
 int virtualKey(const std::string& name);
 
-}  // namespace tools
+}  // namespace Host::Tools

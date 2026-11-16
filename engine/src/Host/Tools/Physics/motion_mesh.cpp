@@ -21,7 +21,7 @@
 #include "MotionLibrary/Shapes/shape_mesh.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -276,4 +276,4 @@ int motionMeshCheck(const char* path) {
     return failures ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

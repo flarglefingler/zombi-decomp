@@ -11,7 +11,7 @@
 #include "Strings/StringNatives.h"
 #include "Strings/StringSystem.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -93,4 +93,4 @@ int strTimedCheck() {
     return failures ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

@@ -29,7 +29,7 @@
 #include "MotionLibrary/Shapes/shape_sphere.h"
 #include "MotionLibrary/Solver/solver_rows.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -704,4 +704,4 @@ int motionCcdWorld() {
     return failures ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

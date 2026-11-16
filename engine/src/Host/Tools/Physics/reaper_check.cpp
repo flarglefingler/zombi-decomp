@@ -12,7 +12,7 @@
 #include "CollisionObject/Reaper.h"
 #include "Math/Wml.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -192,4 +192,4 @@ int reaperCheck(const char* file) {
     return failures || adjacencyFailures || sweepFailures ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

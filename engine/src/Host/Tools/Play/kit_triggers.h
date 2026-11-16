@@ -2,7 +2,7 @@
 
 #include "BigFile/Archive.h"
 
-namespace tools {
+namespace Host::Tools {
 
 class PlayerSession;
 
@@ -13,4 +13,4 @@ class PlayerSession;
 // method the shipped kits name isn't registered.
 int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& session);
 
-}  // namespace tools
+}  // namespace Host::Tools

@@ -9,7 +9,7 @@
 #include "EdgeAnimation/track_list.h"
 #include "Resource/ResourceContainer.h"
 
-namespace tools {
+namespace Host::Tools {
 
 int itemSpansCheck(const LyN::BigFile::Library& lib) {
     std::map<u32, std::unique_ptr<LyN::EdgeAnimation::AnimationTrackList>> trackLists;
@@ -78,4 +78,4 @@ int itemSpansCheck(const LyN::BigFile::Library& lib) {
     return (failures || sub != 1) ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

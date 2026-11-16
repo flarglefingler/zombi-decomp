@@ -8,7 +8,7 @@
 namespace render {
 class Renderer;
 }
-namespace tools {
+namespace Host::Tools {
 class PlayerSession;
 }
 
@@ -30,7 +30,7 @@ public:
     bool on() const;
 
     // Once the renderer and the play session exist (the session may be made later)
-    void attach(render::Renderer* renderer, std::function<tools::PlayerSession*()> session);
+    void attach(render::Renderer* renderer, std::function<Host::Tools::PlayerSession*()> session);
     struct Impl;
 
 private:

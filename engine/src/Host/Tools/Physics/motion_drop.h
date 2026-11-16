@@ -17,9 +17,9 @@ struct SceneMotionObject;
 // dropped side by side from 1 m above `drop` (1 m apart along x); each library step (dt/2) one
 // line: each body's height, its vertical velocity, its sleep state and its contact points, until
 // both sleep (or `frames` frames).
-namespace tools {
+namespace Host::Tools {
 
 void motionDrop(const LyN::BigFile::Library& library, const std::vector<LyN::K3D::SceneMotionObject>& objects,
                 u32 ragdollKey, Gear::Vec3 drop, int frames, f32 dt);
 
-}  // namespace tools
+}  // namespace Host::Tools

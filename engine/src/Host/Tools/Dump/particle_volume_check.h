@@ -1,6 +1,6 @@
 #pragma once
 
-namespace tools {
+namespace Host::Tools {
 
 // zd_dump --check-particle-volume <file>: the particle systems' volume code (Particles/ParticleVolume.h) on the input of each
 // line of tools/particle_volume_golden.txt (made by the exe's own routines under an emulator,
@@ -8,4 +8,4 @@ namespace tools {
 // half-size from it (0xB6FCC0 -> 0xB6FBC0), compared to the bit.
 int particleVolumeCheck(const char* path);
 
-}  // namespace tools
+}  // namespace Host::Tools

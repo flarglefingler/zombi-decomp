@@ -6,7 +6,7 @@
 #include "K3D/Visual/visual.h"
 #include "Texts/DialogSDK.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -66,4 +66,4 @@ int worldNativesCheck(const LyN::BigFile::Library& lib) {
     return failures ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

@@ -1,6 +1,6 @@
 #pragma once
 
-namespace tools {
+namespace Host::Tools {
 
 // zd_physics <Data> --motion-ccd-check <file>: the CCD's routines against the exe's. Each line of the
 // file (tools/motion_ccd_golden.txt, made by tools/motion_ccd_golden.py) is one case run through
@@ -16,4 +16,4 @@ int motionCcdCheck(const char* file);
 // it is held at the wall, not it passes through (the substep moves it 0.33 m)
 int motionCcdWorld();
 
-}  // namespace tools
+}  // namespace Host::Tools

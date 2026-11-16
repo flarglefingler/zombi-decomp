@@ -17,7 +17,7 @@
 // rules of 0xC2E3A0 (a joint weighed 0 is the skeleton's bind pose, 0xFF the pose's, any other the pose
 // towards the bind pose by weight / 255) and of 0xC35410 (the blend's alpha rescaled by the two poses'
 // weights).
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -231,4 +231,4 @@ int edgeWeightsCheck(const LyN::BigFile::Library& lib) {
     return failures ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

@@ -21,7 +21,7 @@
 #include "Motion/physics_world.h"
 #include "Math/matrix.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -113,4 +113,4 @@ void motionDrop(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::Sc
     LyN::Motion::Physics::setInstance(previous);
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

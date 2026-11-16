@@ -12,7 +12,7 @@
 #include "Camera/View.h"
 #include "Tools/Play/PlayerSession.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -172,4 +172,4 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
     return to2D.bad + to3D.bad + snap.bad == 0 ? 0 : 1;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

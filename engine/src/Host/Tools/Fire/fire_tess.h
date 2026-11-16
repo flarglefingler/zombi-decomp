@@ -1,6 +1,6 @@
 #pragma once
 
-namespace tools {
+namespace Host::Tools {
 
 // zd_fire --tess-check <file>: FIRe's tessellator against the exe's (docs/formats/fire.md 8.7). The
 // file (tools/fire_tess_golden.txt, made by tools/fire_tess_golden.py) holds cases run through
@@ -13,4 +13,4 @@ namespace tools {
 // difference.
 int fireTessCheck(const char* file);
 
-}  // namespace tools
+}  // namespace Host::Tools

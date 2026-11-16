@@ -9,7 +9,7 @@
 
 #include "K3D/render_list.h"
 
-namespace tools {
+namespace Host::Tools {
 
 int renderSortCheck(const char* path) {
     std::ifstream in(path);
@@ -48,4 +48,4 @@ int renderSortCheck(const char* path) {
     return bad == 0 && cases > 0 ? 0 : 1;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

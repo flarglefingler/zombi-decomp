@@ -160,18 +160,18 @@ int main(int argc, char** argv) {
         return 2;
     }
 
-    if (argc > 2 && std::string(argv[2]) == "--motion-overlap-check") return tools::motionOverlapCheck();
-    if (argc > 2 && std::string(argv[2]) == "--motion-non-finite-check") return tools::motionNonFiniteCheck();
-    if (argc > 2 && std::string(argv[2]) == "--motion-mpr-sweep") return tools::motionMprSweep();
-    if (argc > 3 && std::string(argv[2]) == "--motion-pairs-check") return tools::motionPairsCheck(argv[3]);
-    if (argc > 2 && std::string(argv[2]) == "--motion-ignore-check") return tools::motionIgnoreCheck();
-    if (argc > 3 && std::string(argv[2]) == "--motion-tribox-check") return tools::motionTriboxCheck(argv[3]);
-    if (argc > 3 && std::string(argv[2]) == "--motion-mesh-check") return tools::motionMeshCheck(argv[3]);
-    if (argc > 3 && std::string(argv[2]) == "--geo-ray-check") return tools::geoRayCheck(argv[3]);
-    if (argc > 3 && std::string(argv[2]) == "--motion-ccd-check") return tools::motionCcdCheck(argv[3]);
-    if (argc > 2 && std::string(argv[2]) == "--motion-ccd-world") return tools::motionCcdWorld();
-    if (argc > 2 && std::string(argv[2]) == "--motion-pairs-settle") return tools::motionPairsSettle();
-    if (argc > 3 && std::string(argv[2]) == "--reaper-check") return tools::reaperCheck(argv[3]);
+    if (argc > 2 && std::string(argv[2]) == "--motion-overlap-check") return Host::Tools::motionOverlapCheck();
+    if (argc > 2 && std::string(argv[2]) == "--motion-non-finite-check") return Host::Tools::motionNonFiniteCheck();
+    if (argc > 2 && std::string(argv[2]) == "--motion-mpr-sweep") return Host::Tools::motionMprSweep();
+    if (argc > 3 && std::string(argv[2]) == "--motion-pairs-check") return Host::Tools::motionPairsCheck(argv[3]);
+    if (argc > 2 && std::string(argv[2]) == "--motion-ignore-check") return Host::Tools::motionIgnoreCheck();
+    if (argc > 3 && std::string(argv[2]) == "--motion-tribox-check") return Host::Tools::motionTriboxCheck(argv[3]);
+    if (argc > 3 && std::string(argv[2]) == "--motion-mesh-check") return Host::Tools::motionMeshCheck(argv[3]);
+    if (argc > 3 && std::string(argv[2]) == "--geo-ray-check") return Host::Tools::geoRayCheck(argv[3]);
+    if (argc > 3 && std::string(argv[2]) == "--motion-ccd-check") return Host::Tools::motionCcdCheck(argv[3]);
+    if (argc > 2 && std::string(argv[2]) == "--motion-ccd-world") return Host::Tools::motionCcdWorld();
+    if (argc > 2 && std::string(argv[2]) == "--motion-pairs-settle") return Host::Tools::motionPairsSettle();
+    if (argc > 3 && std::string(argv[2]) == "--reaper-check") return Host::Tools::reaperCheck(argv[3]);
     const std::string dataDir = argv[1];
     std::string wog, dynArg = "Puppet_HM_First($38D)_0.dyn", dumpName, motionLevel, outOfRange;
     bool list = false, quiet = false, run = false, motionCheck = false, motionHulls = false, listMotionLevel = false,
@@ -248,11 +248,11 @@ int main(int argc, char** argv) {
     }
 
     LyN::BigFile::Library lib(dataDir);
-    if (motionCheck) return tools::motionCheck(lib);
-    if (motionCensus) return tools::motionCensus(lib);
-    if (motionIgnoreCensus) return tools::motionIgnoreCensus(lib);
-    if (cobCensus) return tools::cobCensus(lib);
-    if (motionHulls) return tools::motionHulls(lib), 0;
+    if (motionCheck) return Host::Tools::motionCheck(lib);
+    if (motionCensus) return Host::Tools::motionCensus(lib);
+    if (motionIgnoreCensus) return Host::Tools::motionIgnoreCensus(lib);
+    if (cobCensus) return Host::Tools::cobCensus(lib);
+    if (motionHulls) return Host::Tools::motionHulls(lib), 0;
     for (const std::string& name : motionFiles) {
         char* end = nullptr;
         u32 key = u32(std::strtoul(name.c_str(), &end, 16));
@@ -262,7 +262,7 @@ int main(int argc, char** argv) {
             return 1;
         }
 
-        tools::motionListFile(lib, key);
+        Host::Tools::motionListFile(lib, key);
     }
 
     if (!motionFiles.empty() && worlds.empty() && wog.empty()) return 0;
@@ -299,8 +299,8 @@ int main(int argc, char** argv) {
         }
     }
 
-    if (listMotionLevel) tools::motionListLevel(lib, scene.motionObjects, motionLevel);
-    if (!censusIds.empty()) tools::gmatCensus(lib, world, scene.motionObjects, censusIds);
+    if (listMotionLevel) Host::Tools::motionListLevel(lib, scene.motionObjects, motionLevel);
+    if (!censusIds.empty()) Host::Tools::gmatCensus(lib, world, scene.motionObjects, censusIds);
     if (motionChain) {
         const u32 ragdoll = findByName(lib, "Fixed_Part_skeleton", ".mtn");
         if (!ragdoll) {
@@ -308,7 +308,7 @@ int main(int argc, char** argv) {
             return 1;
         }
 
-        tools::motionChain(lib, scene.motionObjects, ragdoll, pos, frames, dt, motionChainPowered);
+        Host::Tools::motionChain(lib, scene.motionObjects, ragdoll, pos, frames, dt, motionChainPowered);
         return 0;
     }
 
@@ -319,7 +319,7 @@ int main(int argc, char** argv) {
             return 1;
         }
 
-        tools::motionDrop(lib, scene.motionObjects, ragdoll, pos, frames, dt);
+        Host::Tools::motionDrop(lib, scene.motionObjects, ragdoll, pos, frames, dt);
         return 0;
     }
 

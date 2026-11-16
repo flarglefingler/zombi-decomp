@@ -10,7 +10,7 @@
 #include "Sound/Snk/kit.h"
 #include "Tools/Play/PlayerSession.h"
 
-namespace tools {
+namespace Host::Tools {
 
 int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& session) {
     const LyN::AiNative::ClassRegistrator& classes = session.objects().classes();
@@ -87,4 +87,4 @@ int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& sessio
     return missing ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

@@ -63,7 +63,7 @@ std::vector<std::string> StatusOverlay::lines() {
     out.push_back(measured_ ? format("fps: %.0f  frame: %.2f ms", frameMs_ > 0 ? 1000.0f / frameMs_ : 0.0f, frameMs_)
                             : std::string("fps: --  frame: -- ms"));
     out.push_back("level: " + level_);
-    tools::PlayerSession* player = source_.player;
+    Host::Tools::PlayerSession* player = source_.player;
     const bool playing = source_.playing && source_.playing() && player && player->spawned();
 
     if (playing) {

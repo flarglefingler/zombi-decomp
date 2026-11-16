@@ -16,7 +16,7 @@
 #include "FIRe/Tessellation/Segments.h"
 #include "FIRe/Tessellation/Stroke.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -245,4 +245,4 @@ int fireTessCheck(const char* file) {
     return c.failures ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools

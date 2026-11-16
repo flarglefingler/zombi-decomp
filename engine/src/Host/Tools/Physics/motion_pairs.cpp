@@ -20,7 +20,7 @@
 #include "MotionLibrary/Shapes/shape_sphere.h"
 #include "MotionLibrary/world.h"
 
-namespace tools {
+namespace Host::Tools {
 
 namespace {
 
@@ -205,4 +205,4 @@ int motionPairsCheck(const char* file) {
     return failures ? 1 : 0;
 }
 
-}  // namespace tools
+}  // namespace Host::Tools
