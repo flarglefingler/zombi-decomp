@@ -8,7 +8,7 @@
 #include "Gear/Logging/Log.h"
 #include "Platform/FolderDialog.h"
 
-namespace app {
+namespace Host::App {
 
 namespace {
 
@@ -107,4 +107,4 @@ std::string findDataFolder(const std::string& given, DataPrompt prompt) {
     return "";
 }
 
-}  // namespace app
+}  // namespace Host::App

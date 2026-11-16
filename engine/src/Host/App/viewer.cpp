@@ -576,7 +576,7 @@ public:
             if (frontEscapeQueued_) input.vk[0x1B] = true;
             play_.player->frontEndFrame(gameDt(dt, !frontEndFrameSeen_), input);
             cursorHeld_ = play_.player->cursorCentredTake();
-            if (app::MouseLog::enabled())
+            if (Host::App::MouseLog::enabled())
                 mouseLog_.frame(++mouseLogFrame_, play_.player->drc(), (in.mouseButtons & 1) != 0);
             u32 displayW = 0, displayH = 0;
             bool fullscreen = false, vsync = true;
@@ -601,7 +601,7 @@ public:
                 frontEscapeQueued_ = false;
                 play_.player->frame(gameDt(dt, firstPlayFrame_), input);
                 cursorHeld_ = play_.player->cursorCentredTake();
-                if (app::MouseLog::enabled())
+                if (Host::App::MouseLog::enabled())
                     mouseLog_.frame(++mouseLogFrame_, play_.player->drc(), (in.mouseButtons & 1) != 0);
 
                 // The display's quit (lynutils::DisplayInterface vt+0x48, 0x6D8DD0: the menu's QUIT, also
@@ -821,7 +821,7 @@ private:
     bool syncLoading_ = false;
     bool frontEscapeQueued_ = false;
     bool cursorHeld_ = false;  // the gamecode put the cursor at the window's centre in the last frame
-    app::MouseLog mouseLog_;  // ZD_MOUSE_LOG: the touch's state, and a line when it looks stuck
+    Host::App::MouseLog mouseLog_;  // ZD_MOUSE_LOG: the touch's state, and a line when it looks stuck
     u32 mouseLogFrame_ = 0;
     bool flyKeyHeld_ = false;
     LyN::FIRe::Player* hud_ = nullptr;
@@ -965,7 +965,7 @@ private:
 
 int viewerMain(int argc, char** argv, const char* windowTitle) {
     // The benchmark runs' memory attribution (Host/App/bench_stats.h): the large blocks that stay, by call stack
-    if (std::getenv("ZD_BENCH_LARGE")) app::bench::startLargeTracking();
+    if (std::getenv("ZD_BENCH_LARGE")) Host::App::Bench::startLargeTracking();
     overlay::StatusOverlay statusOverlay;  // ZD_OVERLAY: text over the frame, off without it
     debugfeatures::DebugFeatures debugFeatures;  // ZD_DEBUG: prints which features are on
 
@@ -1364,8 +1364,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         if (startTime < 0) startTime = replay[0].clock;  // the clocks as the first frame saw them
     }
 
-    const app::DataPrompt dataPrompt = plainBoot ? app::DataPrompt::picker : app::DataPrompt::never;
-    dataDir = app::findDataFolder(dataArg, dataPrompt);
+    const Host::App::DataPrompt dataPrompt = plainBoot ? Host::App::DataPrompt::picker : Host::App::DataPrompt::never;
+    dataDir = Host::App::findDataFolder(dataArg, dataPrompt);
     if (dataDir.empty()) return 1;
 
     // --map needs the descriptors beside the selected Data tree. Worktrees pass --data from the
@@ -1420,7 +1420,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         LyN::K3D::Assets bootAssets(library);
         LyN::K3D::Scene bootScene;
         void* bootDevice = Host::Platform::createMetalDevice();
-        Host::Render::Renderer bootRenderer(bootDevice, (app::resourcesDir() / "shaders").string());
+        Host::Render::Renderer bootRenderer(bootDevice, (Host::App::resourcesDir() / "shaders").string());
 
         bootRenderer.setScene(bootScene, bootAssets);
         LyN::BootEnvironment::BootSequence startup(library);
@@ -1478,7 +1478,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
              scene.groupMembers, scene.groups, scene.hierarchyChildren, scene.helperMeshes);
 
     void* device = Host::Platform::createMetalDevice();
-    Host::Render::Renderer renderer(device, (app::resourcesDir() / "shaders").string());
+    Host::Render::Renderer renderer(device, (Host::App::resourcesDir() / "shaders").string());
     renderer.setScene(scene, assets);
     if (!strTest.empty()) {
         const auto fontBytes = library.read(0xDB0110E3u);  // shipped FONTS.mat
@@ -2215,10 +2215,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     for (const std::string& x : args) std::printf(" |%s", x.c_str());
                     std::printf("\n");
                 });
-        std::unique_ptr<app::bench::Run> bench;
+        std::unique_ptr<Host::App::Bench::Run> bench;
         if (benchWarmup >= 0) {
             if (!Gear::perf::enabled()) LOG_WARN("--bench: set ZD_CPU_PROFILE=1 for the CPU phases");
-            bench = std::make_unique<app::bench::Run>(renderer, u32(benchWarmup), benchAllocSites);
+            bench = std::make_unique<Host::App::Bench::Run>(renderer, u32(benchWarmup), benchAllocSites);
         }
 
         for (frame = 1; frame <= endFrame; ++frame) {

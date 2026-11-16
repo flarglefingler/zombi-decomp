@@ -13,7 +13,7 @@
 //   6. with DataPrompt::picker only (the plain boot), a native folder picker, whose choice is
 //      remembered for step 4.
 // A folder counts when it holds at least one .bfz archive.
-namespace app {
+namespace Host::App {
 
 enum class DataPrompt {
     never,   // headless, offscreen and direct starts: an error when nothing is found
@@ -23,4 +23,4 @@ enum class DataPrompt {
 // The Data folder, or empty when there's none (the reason logged) or the picker was cancelled.
 std::string findDataFolder(const std::string& given, DataPrompt prompt);
 
-}  // namespace app
+}  // namespace Host::App

@@ -4,7 +4,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace app {
+namespace Host::App {
 
 std::filesystem::path executableDir() {
     char buffer[4096];
@@ -25,4 +25,4 @@ std::filesystem::path bundleParentDir() {
     return bundle.parent_path();
 }
 
-}  // namespace app
+}  // namespace Host::App

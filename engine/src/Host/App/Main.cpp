@@ -41,7 +41,7 @@ int runHeadless(int argc, char** argv) {
         options.erase(options.begin(), options.begin() + 2);
     }
 
-    const std::string data = app::findDataFolder(given, app::DataPrompt::never);
+    const std::string data = Host::App::findDataFolder(given, Host::App::DataPrompt::never);
     if (data.empty()) return 2;
 
     std::vector<std::string> arguments{argv[0], data};

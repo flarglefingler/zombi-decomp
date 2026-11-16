@@ -11,7 +11,7 @@
 #include "Gear/Core/Perf.h"
 #include "Render/Renderer.h"
 
-namespace app::bench {
+namespace Host::App::Bench {
 
 namespace {
 
@@ -208,4 +208,4 @@ void Run::finish(u32 width, u32 height) {
     std::fflush(stdout);
 }
 
-}  // namespace app::bench
+}  // namespace Host::App::Bench

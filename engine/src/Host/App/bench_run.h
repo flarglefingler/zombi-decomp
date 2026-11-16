@@ -14,7 +14,7 @@ namespace Host::Render {
 class Renderer;
 }
 
-namespace app::bench {
+namespace Host::App::Bench {
 
 class Run {
 public:
@@ -51,4 +51,4 @@ private:
     f64 cpuAtFrameStart_ = 0;
 };
 
-}  // namespace app::bench
+}  // namespace Host::App::Bench

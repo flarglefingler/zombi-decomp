@@ -20,7 +20,7 @@ using MallocLogger = void(uint32_t type, uintptr_t arg1, uintptr_t arg2, uintptr
                           uint32_t skip);
 extern "C" MallocLogger* malloc_logger;
 
-namespace app::bench {
+namespace Host::App::Bench {
 
 namespace {
 
@@ -366,4 +366,4 @@ std::vector<std::string> allocSites(size_t count) {
     return lines;
 }
 
-}  // namespace app::bench
+}  // namespace Host::App::Bench

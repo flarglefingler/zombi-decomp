@@ -17,7 +17,7 @@
 
 #include "Abi/Inspection.h"
 
-namespace app {
+namespace Host::App {
 
 class MouseLog {
 public:
@@ -86,4 +86,4 @@ private:
     u32 downNoButton_ = 0, pending_ = 0, holdWrong_ = 0;
 };
 
-}  // namespace app
+}  // namespace Host::App

@@ -12,7 +12,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace app::bench {
+namespace Host::App::Bench {
 
 struct ProcessStats {
     f64 userSeconds = 0, systemSeconds = 0;   // getrusage(RUSAGE_SELF), every thread
@@ -60,4 +60,4 @@ std::vector<std::string> allocSites(size_t count);
 void startLargeTracking();
 std::vector<std::string> largeSites(size_t count);
 
-}  // namespace app::bench
+}  // namespace Host::App::Bench
