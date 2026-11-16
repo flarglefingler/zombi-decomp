@@ -53,7 +53,7 @@ f32 dampingToLibrary(f32 d) {
 // (+0x1AC) × scale, then each of its sub-systems' emission on or off (0x7E96E0)
 void particlesSet(LyN::Objects::GameObject* o, bool on, f32 scale) {
     if (!o) return;
-    auto* par = static_cast<vfx::Modifier*>(o->modifier(vfx::kComponent, 0));
+    auto* par = static_cast<LyN::Particles::Modifier*>(o->modifier(LyN::Particles::kComponent, 0));
     if (!par) return;
     par->globalSizeScale(scale);
     par->emittingSet(on);

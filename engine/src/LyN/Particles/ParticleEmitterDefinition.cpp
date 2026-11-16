@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace vfx {
+namespace LyN::Particles {
 
 f32 BakedCurve::eval(f32 t) const {
     // Inlined everywhere in the update: x = t * scale + offset, at most 1, wrapped when looping.
@@ -259,4 +259,4 @@ EmitterDef parseEmitter(const LyN::Resource::Resource& resource) {
     return e;
 }
 
-}  // namespace vfx
+}  // namespace LyN::Particles

@@ -397,9 +397,9 @@ std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
                 }
 
                 break;
-            case vfx::kComponent:
+            case LyN::Particles::kComponent:
                 try {
-                    o->modifierAdd(vfx::Modifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::Particles::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
@@ -483,8 +483,8 @@ LyN::K3D::Assets& Objects::assets() {
     return *assets_;
 }
 
-vfx::EmitterDefs& Objects::emitterDefs() {
-    if (!emitterDefs_) emitterDefs_ = std::make_unique<vfx::EmitterDefs>();
+LyN::Particles::EmitterDefs& Objects::emitterDefs() {
+    if (!emitterDefs_) emitterDefs_ = std::make_unique<LyN::Particles::EmitterDefs>();
     return *emitterDefs_;
 }
 
@@ -1761,7 +1761,7 @@ const std::vector<LyN::K3D::VisualItem>& Objects::visualItems(u32 required, u32 
     return visualItemsView_;
 }
 
-const std::vector<vfx::ParticleItem>& Objects::particleItems() const {
+const std::vector<LyN::Particles::ParticleItem>& Objects::particleItems() const {
     lists_.update(objects_, level_);
     const bool check = ObjectsCheck::enabled();
     std::vector<const LyN::Objects::Modifier*> visited;

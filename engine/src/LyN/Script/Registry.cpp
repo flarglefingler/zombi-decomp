@@ -40,7 +40,7 @@ const Registry& natives() {
         // 22 (0x80CDC0)
         LyN::K3D::visScrRegister(r);
         LyN::K3D::matAnimScrRegister(r);
-        vfx::scrRegister(r);
+        LyN::Particles::scrRegister(r);
         LyN::Sound::scrRegister(r);
 
         return r;

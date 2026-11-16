@@ -7,7 +7,7 @@
 #include "Particles/ParticleNatives.h"
 #include "World/Objects.h"
 
-namespace vfx {
+namespace LyN::Particles {
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const ParticleSystemDef> def)
     : LyN::Objects::Modifier(kComponent, fileKey, objectKey), def_(std::move(def)) {
@@ -157,4 +157,4 @@ void Modifier::resetOldMatrix() {
         for (int axis = 0; axis < 3; ++axis) e.steppedMatrix.m[12 + axis] = e.matrix.m[12 + axis];
 }
 
-}  // namespace vfx
+}  // namespace LyN::Particles

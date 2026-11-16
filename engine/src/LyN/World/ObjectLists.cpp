@@ -25,7 +25,7 @@ u32 ObjectLists::kindsOf(const LyN::Objects::Modifier& modifier) {
     // two kinds, but the sweeps' else-if chains are kept where they were, in the lists' building)
     u32 kinds = kKnown;
     if (dynamic_cast<const LyN::K3D::VisualModifier*>(&modifier)) kinds |= kVisual | kRenderUpdate;
-    if (dynamic_cast<const vfx::Modifier*>(&modifier)) kinds |= kParticles | kRenderUpdate;
+    if (dynamic_cast<const LyN::Particles::Modifier*>(&modifier)) kinds |= kParticles | kRenderUpdate;
     if (dynamic_cast<const LyN::K3D::TrailModifier*>(&modifier)) kinds |= kTrail | kRenderUpdate;
     if (dynamic_cast<const LyN::K3D::ShapeSpriteGenModifier*>(&modifier)) kinds |= kRenderUpdate;
     if (dynamic_cast<const LyN::K3D::EffectModifier*>(&modifier)) kinds |= kEffect;
@@ -64,7 +64,7 @@ void ObjectLists::update(const std::vector<std::unique_ptr<LyN::Objects::GameObj
             const u32 kinds = kindsOf(*m);
             LyN::Objects::Modifier* modifier = m.get();
             if (kinds & kVisual) visuals_.push_back({object, static_cast<LyN::K3D::VisualModifier*>(modifier)});
-            if (kinds & kParticles) particles_.push_back({object, static_cast<vfx::Modifier*>(modifier)});
+            if (kinds & kParticles) particles_.push_back({object, static_cast<LyN::Particles::Modifier*>(modifier)});
             if (kinds & kTrail) trails_.push_back({object, static_cast<LyN::K3D::TrailModifier*>(modifier)});
             if (kinds & kEffect) effects_.push_back({object, static_cast<LyN::K3D::EffectModifier*>(modifier)});
             if (kinds & kEvent) {

@@ -481,9 +481,9 @@ void Renderer::Impl::setObjectPlacements(const std::vector<LyN::K3D::ObjectPlace
         if (objectSectors.count(p.objectKey)) {
             objectSectors[p.objectKey] = p.sectors;
             if (particleWorld)
-                for (const vfx::ParticleSystem& sys : particleWorld->systems())
+                for (const LyN::Particles::ParticleSystem& sys : particleWorld->systems())
                     if (sys.objectKey == p.objectKey)
-                        for (const vfx::Emitter& e : sys.emitters)
+                        for (const LyN::Particles::Emitter& e : sys.emitters)
                             if (auto gpu = emitterGpu.find(&e); gpu != emitterGpu.end())
                                 gpu->second.sectors = p.sectors;
         }

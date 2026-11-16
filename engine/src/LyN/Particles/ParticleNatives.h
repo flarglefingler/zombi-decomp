@@ -11,7 +11,7 @@ namespace LyN::Script {
 class Registry;
 }
 
-namespace vfx {
+namespace LyN::Particles {
 
 // 0x84A950 (thiscall on the sub-system): a parameter set, `index` its index. 0x38 visible (element
 // flag 1, 0x7E9A20), 0x3A emitting (flag 4: on, with the generator's restart 0x490420 when it was
@@ -48,4 +48,4 @@ i64 PAR_SubFX_Geti(i64 subFx, i64 param, i64 index);
 // registers for the scripts (0x7EEA90: 0x0064000A, 0x0010000A); a sub-FX is MDF_Geti's token
 void scrRegister(LyN::Script::Registry& registry);
 
-}  // namespace vfx
+}  // namespace LyN::Particles

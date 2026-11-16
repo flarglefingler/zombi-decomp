@@ -694,7 +694,7 @@ struct DrawItem {
     // `emitterIndex`, `meshItem` the mesh's index + 1), a child of the particle system's item that the lists
     // add after it and key on its own (Particles/ParticleSystem.h, meshItemCentre)
     u32 item = 0;
-    const vfx::ParticleSystem* system = nullptr;
+    const LyN::Particles::ParticleSystem* system = nullptr;
     u32 emitterIndex = 0;
     u32 meshItem = 0;
 
@@ -959,7 +959,7 @@ struct Renderer::Impl {
 
     // Particles: the same SplashRabbids pipelines with FW_vs_Main_Particle and the CPU-built quads.
     id<MTLRenderPipelineState> psfxForward[5], psfxOnlyRefract, psfxCopy, psfxGBuffer;
-    const vfx::ParticleWorld* particleWorld = nullptr;
+    const LyN::Particles::ParticleWorld* particleWorld = nullptr;
     struct EmitterGpu {  // per emitter: its instance constants
         DrawUniforms uniforms{};
         f32 radius = 1;  // half the bounds' diagonal, for picking forward lights
@@ -972,11 +972,11 @@ struct Renderer::Impl {
         u8 stencil = 0x01;  // its G-buffer draws' stencil, by the .par's draw mask (DrawItem::stencil)
     };
 
-    std::unordered_map<const vfx::Emitter*, EmitterGpu> emitterGpu;
+    std::unordered_map<const LyN::Particles::Emitter*, EmitterGpu> emitterGpu;
 
     // The run-time objects' systems (setRuntimeParticles) and their emitters' constants, made again
     // with every call (an emitter's address can be a new one's)
-    std::vector<vfx::ParticleItem> runtimeParticles;
+    std::vector<LyN::Particles::ParticleItem> runtimeParticles;
     std::vector<LyN::K3D::TrailItem> runtimeTrails;
     std::vector<const LyN::K3D::EffectModifier*> runtimeEffects;
     id<MTLRenderPipelineState> trailPass;
@@ -1008,7 +1008,7 @@ struct Renderer::Impl {
         DrawUniforms uniforms{};
     };
 
-    id<MTLBuffer> buildEffects(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
+    id<MTLBuffer> buildEffects(const Camera& cam, std::vector<LyN::Particles::ParticleVertex>& vertices,
                                std::vector<EffectDraw>& draws);
 
     // The GPU sprite packs (Render/Metal/gpu_sprites.mm, shaders/material/GPUSprite.metal): the
@@ -1026,14 +1026,14 @@ struct Renderer::Impl {
 
     id<MTLBuffer> buildGpuSprites(const Camera& cam, std::vector<LyN::K3D::SpriteRecord>& sprites,
                                   std::vector<GpuSpriteDraw>& draws, bool viewFog);
-    std::unordered_map<const vfx::Emitter*, EmitterGpu> runtimeEmitterGpu;
-    EmitterGpu emitterGpuMake(const vfx::Emitter& e, const LyN::K3D::SectorList& sectors, u32 drawMask,
+    std::unordered_map<const LyN::Particles::Emitter*, EmitterGpu> runtimeEmitterGpu;
+    EmitterGpu emitterGpuMake(const LyN::Particles::Emitter& e, const LyN::K3D::SectorList& sectors, u32 drawMask,
                               LyN::K3D::Assets& assets);
-    const EmitterGpu* emitterGpuFind(const vfx::Emitter* e) const;
+    const EmitterGpu* emitterGpuFind(const LyN::Particles::Emitter* e) const;
 
     // Whether the view collects a particle system's item (0x47D820: its viewport bits, then its volume object
     // through its matrix against the volumes its sectors were reached through, 0xB70D30); its mesh items follow it
-    bool particleItemSeen(const vfx::ParticleSystem& system, const LyN::K3D::SectorList& sectors) const;
+    bool particleItemSeen(const LyN::Particles::ParticleSystem& system, const LyN::K3D::SectorList& sectors) const;
     std::vector<LyN::K3D::SceneLight> probeClouds;  // active point clouds for the scene and run-time draws
     id<MTLBuffer> quadIndices;  // 6 per quad: 0 1 2, 0 2 3
     u32 quadIndexCapacity = 0;  // quads
@@ -1041,7 +1041,7 @@ struct Renderer::Impl {
 
     // One particle draw this frame: a batch of quads with one material layer.
     struct ParticleDraw {
-        const vfx::ParticleBatch* batch;
+        const LyN::Particles::ParticleBatch* batch;
         const GpuMaterial* material;
         const EmitterGpu* gpu;
     };
@@ -1741,16 +1741,16 @@ struct Renderer::Impl {
                           id<MTLBuffer> particleVertices, FrameStats& stats);
     void drawParticles(id<MTLRenderCommandEncoder> enc, const ParticleDraw& p, id<MTLBuffer> vertices,
                        FrameStats& stats);
-    id<MTLBuffer> buildParticles(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
-                                 std::vector<vfx::ParticleBatch>& batches, std::vector<ParticleDraw>& draws,
+    id<MTLBuffer> buildParticles(const Camera& cam, std::vector<LyN::Particles::ParticleVertex>& vertices,
+                                 std::vector<LyN::Particles::ParticleBatch>& batches, std::vector<ParticleDraw>& draws,
                                  std::vector<ParticleDraw>& refractionDraws);
     const GpuMesh& uploadMesh(u32 key, const LyN::K3D::Assets::Mesh& mesh);
-    void setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, LyN::K3D::Assets& assets);
+    void setupMeshParticles(EmitterGpu& g, const LyN::Particles::Emitter& e, LyN::K3D::Assets& assets);
     void buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::vector<DrawItem>& maskOut,
                             std::vector<DrawItem>& blendOut, std::vector<DrawItem>& sfxOpaqueOut,
                             std::vector<DrawItem>* refractionOut = nullptr);
-    void setParticles(const vfx::ParticleWorld* world, LyN::K3D::Assets& assets);
-    void setRuntimeParticles(const std::vector<vfx::ParticleItem>& items);
+    void setParticles(const LyN::Particles::ParticleWorld* world, LyN::K3D::Assets& assets);
+    void setRuntimeParticles(const std::vector<LyN::Particles::ParticleItem>& items);
     void updateSpinningLights(f32 time);
     void updateShadowLevels(Gear::Vec3 camera);
     void updateShadowCasters();

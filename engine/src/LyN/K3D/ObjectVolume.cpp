@@ -185,8 +185,8 @@ ObjectVolume objectVolume(Assets& assets, const LyN::Objects::Object& o, bool pr
             // (ZD_NO_PARTICLE_VOLUMES=1: every system as made, as the engine placed them before 2026-11-13)
             static const bool asMade = std::getenv("ZD_NO_PARTICLE_VOLUMES") != nullptr;
             if (auto data = assets.particleVolume(ref.key))
-                volume.add(!asMade && prepared && (data->modifierFlags & 1) ? vfx::boxVolume(data->box)
-                                                                            : vfx::initialVolume());
+                volume.add(!asMade && prepared && (data->modifierFlags & 1) ? LyN::Particles::boxVolume(data->box)
+                                                                            : LyN::Particles::initialVolume());
         }
     }
 

@@ -18,7 +18,7 @@
 // gamecode stops and restarts its sub-systems (MDF_Seti, PAR_SubFX_Seti: Particles/ParticleNatives.h) and waits
 // for them to die (PAR_AreAllSubFXDead). The level's own particle systems are still the scene's
 // (vfx::ParticleWorld). docs/formats/vfx.md, Systems on run-time objects.
-namespace vfx {
+namespace LyN::Particles {
 
 constexpr u32 kComponent = 10;
 
@@ -110,4 +110,4 @@ private:
     bool boxed_ = false;       // the item's box handed to it (prepare)
 };
 
-}  // namespace vfx
+}  // namespace LyN::Particles

@@ -180,11 +180,11 @@ AIFunctionTable build() {
     t.OBJ_BVView3Dto2DRect = LyN::Objects::OBJ_BVView3Dto2DRect;
     t.OBJ_OwnerGet = LyN::Objects::OBJ_OwnerGet;
     t.MDF_Geti = LyN::Objects::MDF_Geti;
-    t.PAR_AreAllSubFXDead = vfx::PAR_AreAllSubFXDead;
-    t.PAR_NumActiveGet = vfx::PAR_NumActiveGet;
-    t.PAR_SubFX_Setf = vfx::PAR_SubFX_Setf;
-    t.PAR_SubFX_Seti = vfx::PAR_SubFX_Seti;
-    t.PAR_SubFX_Geti = vfx::PAR_SubFX_Geti;
+    t.PAR_AreAllSubFXDead = LyN::Particles::PAR_AreAllSubFXDead;
+    t.PAR_NumActiveGet = LyN::Particles::PAR_NumActiveGet;
+    t.PAR_SubFX_Setf = LyN::Particles::PAR_SubFX_Setf;
+    t.PAR_SubFX_Seti = LyN::Particles::PAR_SubFX_Seti;
+    t.PAR_SubFX_Geti = LyN::Particles::PAR_SubFX_Geti;
     t.OBJ_MDFGet = LyN::Objects::OBJ_MDFGet;
     t.OBJ_MDFGetByID = LyN::Objects::OBJ_MDFGetByID;
     t.OBJ_PosSetCut = LyN::Objects::OBJ_PosSetCut;

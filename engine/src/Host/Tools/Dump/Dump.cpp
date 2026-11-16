@@ -447,7 +447,8 @@ static int checkVfx(const LyN::BigFile::Library& lib) {
             try {
                 if (strcasecmp(ext, ".par") == 0) {
                     par++;
-                    vfx::ParticleSystemDef d = vfx::parseParticleSystem(LyN::Resource::Resource(archive->read(e)));
+                    LyN::Particles::ParticleSystemDef d =
+                        LyN::Particles::parseParticleSystem(LyN::Resource::Resource(archive->read(e)));
                     parExact += d.trailingBytes == 0;
                     elements += d.elements.size();
                     for (const auto& el : d.elements) flags[el.flags]++;
@@ -455,7 +456,8 @@ static int checkVfx(const LyN::BigFile::Library& lib) {
                         std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), d.trailingBytes);
                 } else if (strcasecmp(ext, ".pam") == 0) {
                     pam++;
-                    vfx::EmitterDef d = vfx::parseEmitter(LyN::Resource::Resource(archive->read(e)));
+                    LyN::Particles::EmitterDef d =
+                        LyN::Particles::parseEmitter(LyN::Resource::Resource(archive->read(e)));
                     pamExact += d.trailingBytes == 0;
                     if (d.trailingBytes)
                         std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), d.trailingBytes);

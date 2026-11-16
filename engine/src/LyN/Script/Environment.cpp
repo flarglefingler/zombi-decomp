@@ -122,7 +122,7 @@ std::shared_ptr<LyN::K3D::MatAnimInstance> Environment::anim(u32 id) const {
     return found == animHandles_.end() ? nullptr : found->second.lock();
 }
 
-u32 Environment::subFxToken(u32 modifierHandle, vfx::Emitter* emitter) {
+u32 Environment::subFxToken(u32 modifierHandle, LyN::Particles::Emitter* emitter) {
     if (!emitter) return 0;
     if (auto found = reverseSubFxTokens_.find(emitter); found != reverseSubFxTokens_.end()) return found->second;
     const u32 token = nextToken();

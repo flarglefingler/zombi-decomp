@@ -17,7 +17,7 @@ class Modifier;
 namespace wor {
 class Objects;
 }
-namespace vfx {
+namespace LyN::Particles {
 struct Emitter;
 }
 
@@ -63,10 +63,10 @@ public:
     std::shared_ptr<LyN::K3D::MatAnimInstance> anim(u32 handle) const;
 
     // MDF_Geti's PAR sub-effects (0x7ECAB0's pointers), for PAR_SubFX_Seti
-    u32 subFxToken(u32 modifierHandle, vfx::Emitter* emitter);
+    u32 subFxToken(u32 modifierHandle, LyN::Particles::Emitter* emitter);
     struct SubFx {
         u32 modifier = 0;
-        vfx::Emitter* emitter = nullptr;
+        LyN::Particles::Emitter* emitter = nullptr;
     };
 
     std::optional<SubFx> subFx(u32 token) const;
@@ -92,7 +92,7 @@ private:
     std::unordered_map<LyN::K3D::MatAnimInstance*, u32> reverseAnimHandles_;
     std::unordered_map<u32, u32> materialTokens_;
     std::unordered_map<u32, SubFx> subFxTokens_;
-    std::unordered_map<vfx::Emitter*, u32> reverseSubFxTokens_;
+    std::unordered_map<LyN::Particles::Emitter*, u32> reverseSubFxTokens_;
 };
 
 }  // namespace LyN::Script

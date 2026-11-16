@@ -4132,10 +4132,10 @@ int headlessMain(int argc, char** argv) {
                     const std::string name = lib.nameOf(object->key());
                     if (object->destroyed || name.find(particleFilter) == std::string::npos) continue;
                     for (const auto& modifier : object->modifiers()) {
-                        const auto* par = dynamic_cast<const vfx::Modifier*>(modifier.get());
+                        const auto* par = dynamic_cast<const LyN::Particles::Modifier*>(modifier.get());
                         if (!par || !par->system()) continue;
-                        const vfx::ParticleSystem& system = *par->system();
-                        for (const vfx::Emitter& emitter : system.emitters)
+                        const LyN::Particles::ParticleSystem& system = *par->system();
+                        for (const LyN::Particles::Emitter& emitter : system.emitters)
                             std::printf("%6u %7.3f particle %s parent %s apply %d render %d registered %d slot %u "
                                         "state %d live %zu spawned %u rate %.3f scale %.3f pos %.3f,%.3f,%.3f\n",
                                         frame, frame * dt, name.c_str(),

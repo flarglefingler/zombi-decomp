@@ -79,7 +79,7 @@ void Renderer::Impl::sweepRun() {
     noteAll(itemShadowSolid);
     noteAll(itemShadowMasked);
     noteAll(itemPostProcessMask);
-    auto noteEmitters = [&](const std::unordered_map<const vfx::Emitter*, EmitterGpu>& emitters) {
+    auto noteEmitters = [&](const std::unordered_map<const LyN::Particles::Emitter*, EmitterGpu>& emitters) {
         for (const auto& [emitter, gpu] : emitters) {
             for (const GpuMaterial* m : gpu.layers) usedMaterials.insert(m);
             for (const GpuMaterial* m : gpu.refractionLayers) usedMaterials.insert(m);

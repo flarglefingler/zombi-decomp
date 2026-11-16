@@ -24,7 +24,7 @@ struct ObjectPlacement;
 // The game runs one update per frame with the frame's dt (and its prewarm in 1/30 s steps);
 // the engine runs fixed 1/30 s steps so screenshots are deterministic.
 // Notes: docs/formats/vfx.md.
-namespace vfx {
+namespace LyN::Particles {
 
 // One quad corner, as shaders/rabbids/SfxMat.metal FW_vs_Main_Particle reads it (the game's
 // 0x20/0x24-byte particle vertices carry the same data: position, UV, colour bytes, the quad
@@ -256,4 +256,4 @@ private:
     f32 carry_ = 0;
 };
 
-}  // namespace vfx
+}  // namespace LyN::Particles

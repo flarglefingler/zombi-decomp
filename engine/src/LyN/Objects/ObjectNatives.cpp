@@ -867,10 +867,11 @@ void scrRegister(LyN::Script::Registry& r) {
 
         if (handle && !selected) return NativeResult::stop("SCR MDF_Geti handle is unresolved");
         const i64 value = MDF_Geti(selected ? selected->handle() : nullptr, param, index);
-        if (selected && selected->type() == vfx::kComponent && (param == 0x33 || param == 0x34 || param == 0x35)) {
+        if (selected && selected->type() == LyN::Particles::kComponent &&
+            (param == 0x33 || param == 0x34 || param == 0x35)) {
             // 0x7ECAB0 returns a 32-bit sub-FX pointer: a token here, checked against the live
             // PAR modifier when PAR_SubFX_Seti takes it (T108)
-            auto* emitter = reinterpret_cast<vfx::Emitter*>(static_cast<intptr_t>(value));
+            auto* emitter = reinterpret_cast<LyN::Particles::Emitter*>(static_cast<intptr_t>(value));
             e.pushWord(env->subFxToken(handle, emitter));
 
             return NativeResult{};

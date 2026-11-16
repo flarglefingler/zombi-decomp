@@ -16,7 +16,7 @@
 // volume object (vt+4, 0xB6FCC0 -> 0xB6FBC0). The volume object is made at the item's creation
 // (0xB6EF90) as a box of no size at the origin, so until the first preparation an object that gives
 // it is placed by its position.
-namespace vfx {
+namespace LyN::Particles {
 
 // What 0x538730 reads of one emitter: the sub-system's +0x28 (0x7598A0: its list's entry, null for an
 // empty slot or one whose .pam isn't loaded), the element's transform block at its +0x184 (0x7EA170
@@ -63,4 +63,4 @@ struct ParticleVolumeData {
 // that can't be read is a null slot, as a sub-system whose .pam didn't load is (0x7598A0).
 ParticleVolumeData particleVolumeData(const LyN::BigFile::Library& library, u32 parKey);
 
-}  // namespace vfx
+}  // namespace LyN::Particles

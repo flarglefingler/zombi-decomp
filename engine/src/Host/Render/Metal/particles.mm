@@ -22,7 +22,8 @@ void Renderer::Impl::drawParticles(id<MTLRenderCommandEncoder> enc, const Partic
     stats.drawCalls++;
 }
 
-bool Renderer::Impl::particleItemSeen(const vfx::ParticleSystem& system, const LyN::K3D::SectorList& sectors) const {
+bool Renderer::Impl::particleItemSeen(const LyN::Particles::ParticleSystem& system,
+                                      const LyN::K3D::SectorList& sectors) const {
     // The item's viewport bits are the item's default (kItemViewports: [I] no particle file sets them), against
     // the view's masks (0x47D820); its bounding volume is its volume object (+0x60: a box, as made a point at the
     // origin until the preparation hands it the item's box, Particles/ParticleVolume.h) through its matrix (+0x20, the
@@ -34,8 +35,9 @@ bool Renderer::Impl::particleItemSeen(const vfx::ParticleSystem& system, const L
 }
 
 // The particle systems' quads for this frame, and a draw per batch and material layer.
-id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
-                                             std::vector<vfx::ParticleBatch>& batches, std::vector<ParticleDraw>& draws,
+id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<LyN::Particles::ParticleVertex>& vertices,
+                                             std::vector<LyN::Particles::ParticleBatch>& batches,
+                                             std::vector<ParticleDraw>& draws,
                                              std::vector<ParticleDraw>& refractionDraws) {
     if (!particleWorld && runtimeParticles.empty()) return nil;
     const Gear::Vec3 forward = cam.forward(), right = cam.right();
@@ -43,12 +45,12 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
     if (particleWorld) particleWorld->build(cam.position, right, up, forward, vertices, batches);
 
     // The run-time objects' systems after the scene's (the effects the gamecode duplicated)
-    std::vector<const vfx::ParticleSystem*> runtime;
-    for (const vfx::ParticleItem& item : runtimeParticles) runtime.push_back(item.system);
-    vfx::quadsBuild(runtime, cam.position, right, up, forward, vertices, batches);
+    std::vector<const LyN::Particles::ParticleSystem*> runtime;
+    for (const LyN::Particles::ParticleItem& item : runtimeParticles) runtime.push_back(item.system);
+    LyN::Particles::quadsBuild(runtime, cam.position, right, up, forward, vertices, batches);
     if (vertices.empty()) return nil;
     u32 maxQuads = 0;
-    for (const vfx::ParticleBatch& b : batches) {
+    for (const LyN::Particles::ParticleBatch& b : batches) {
         maxQuads = std::max(maxQuads, b.vertexCount / 4);
         const EmitterGpu* g = emitterGpuFind(b.emitter);
         if (!g) continue;
@@ -72,12 +74,13 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
                                          options:MTLResourceStorageModeShared];
     }
 
-    return frameBuffers.take(device, shFrameStamp, vertices.data(), vertices.size() * sizeof(vfx::ParticleVertex));
+    return frameBuffers.take(device, shFrameStamp, vertices.data(),
+                             vertices.size() * sizeof(LyN::Particles::ParticleVertex));
 }
 
 // A mesh particle emitter's draws, per mesh: its parts with the materials of the mesh's own
 // .mat, at the origin (placed per particle each frame).
-void Renderer::Impl::setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, LyN::K3D::Assets& assets) {
+void Renderer::Impl::setupMeshParticles(EmitterGpu& g, const LyN::Particles::Emitter& e, LyN::K3D::Assets& assets) {
     for (u32 key : e.def->meshes) {
         std::vector<DrawItem>& items = g.meshItems.emplace_back();
         auto mesh = key ? assets.mesh(key) : nullptr;
@@ -112,14 +115,14 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
                                         std::vector<DrawItem>& blendOut, std::vector<DrawItem>& sfxOpaqueOut,
                                         std::vector<DrawItem>* refractionOut) {
     if ((!particleWorld && runtimeParticles.empty()) || debug.noParticles) return;
-    std::vector<vfx::MeshParticle> list;
+    std::vector<LyN::Particles::MeshParticle> list;
     if (particleWorld) particleWorld->buildMeshes(list);
-    std::vector<const vfx::ParticleSystem*> runtime;
-    for (const vfx::ParticleItem& item : runtimeParticles) runtime.push_back(item.system);
-    vfx::meshesBuild(runtime, list);
-    std::unordered_map<const vfx::ParticleSystem*, bool> itemSeen;
+    std::vector<const LyN::Particles::ParticleSystem*> runtime;
+    for (const LyN::Particles::ParticleItem& item : runtimeParticles) runtime.push_back(item.system);
+    LyN::Particles::meshesBuild(runtime, list);
+    std::unordered_map<const LyN::Particles::ParticleSystem*, bool> itemSeen;
 
-    for (const vfx::MeshParticle& m : list) {
+    for (const LyN::Particles::MeshParticle& m : list) {
         const EmitterGpu* gpu = emitterGpuFind(m.emitter);
         if (!gpu || m.mesh >= gpu->meshItems.size()) continue;
         f32 scale = 0;

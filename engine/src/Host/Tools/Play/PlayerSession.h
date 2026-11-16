@@ -278,7 +278,7 @@ public:
 
     // The particle systems the objects registered (the effects the gamecode duplicated), for the
     // renderer (render::Renderer::setRuntimeParticles), as they are after the last frame.
-    const std::vector<vfx::ParticleItem>& particleItems() const;
+    const std::vector<LyN::Particles::ParticleItem>& particleItems() const;
     const std::vector<LyN::K3D::TrailItem>& trailItems() const;
     const std::vector<const LyN::K3D::EffectModifier*>& effectItems() const;
 
@@ -301,7 +301,7 @@ public:
 
     // The object pass's sector gate (0x602FE0) for the preparation of the scene's particle systems, which the world
     // doesn't run as objects (vfx::ParticleWorld::prepare): the sectors the player has raised
-    vfx::ParticleWorld::SectorGate sectorGate() const {
+    LyN::Particles::ParticleWorld::SectorGate sectorGate() const {
         return [this](const LyN::K3D::SectorList& sectors, u32 control) {
             return objects_.sectorsActive(sectors, control);
         };

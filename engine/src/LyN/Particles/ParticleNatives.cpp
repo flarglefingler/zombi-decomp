@@ -6,7 +6,7 @@
 #include "Script/Evaluator.h"
 #include "Script/Registry.h"
 
-namespace vfx {
+namespace LyN::Particles {
 
 namespace {
 Emitter* emitterOf(i64 subFx) { return reinterpret_cast<Emitter*>(static_cast<intptr_t>(subFx)); }
@@ -162,4 +162,4 @@ void scrRegister(LyN::Script::Registry& r) {
     });
 }
 
-}  // namespace vfx
+}  // namespace LyN::Particles

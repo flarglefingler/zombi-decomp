@@ -11,17 +11,17 @@ int particleFollowCheck() {
     // 0x4E6FD0: the 0x1000-only branch follows translation without rotating velocity.
     // Move and turn a live emitter, comparing against an otherwise identical stationary one.
     for (u32 flags : {0u, 0x1000u}) {
-        auto def = std::make_shared<vfx::EmitterDef>();
+        auto def = std::make_shared<LyN::Particles::EmitterDef>();
         def->parFlags = flags;
         def->phases.emplace_back();
         def->phases[0].timeMin = def->phases[0].timeMax = 10;
-        vfx::ParticleSystem stationary;
-        vfx::Emitter emitter;
+        LyN::Particles::ParticleSystem stationary;
+        LyN::Particles::Emitter emitter;
         emitter.def = def;
-        emitter.element.flags = vfx::ElementFlags::kUpdated | vfx::ElementFlags::kFollowObject;
+        emitter.element.flags = LyN::Particles::ElementFlags::kUpdated | LyN::Particles::ElementFlags::kFollowObject;
         emitter.matrix = emitter.steppedMatrix = Gear::Mat4::identity();
         emitter.state = 1;
-        vfx::Particle particle;
+        LyN::Particles::Particle particle;
         particle.fresh = false;
         particle.pos = {1, 2, 3};
         particle.vel = {0.2f, 0.3f, 0.4f};
@@ -29,7 +29,7 @@ int particleFollowCheck() {
         particle.invLife = 0.1f;
         emitter.particles.push_back(particle);
         stationary.emitters.push_back(emitter);
-        vfx::ParticleSystem moved = stationary;
+        LyN::Particles::ParticleSystem moved = stationary;
         Gear::Mat4 transform = Gear::Mat4::identity();
         transform.m[0] = transform.m[5] = 0;
         transform.m[1] = 1;
@@ -37,9 +37,9 @@ int particleFollowCheck() {
         transform.m[12] = 10;
         transform.m[13] = 20;
         transform.m[14] = 30;
-        vfx::systemPlace(moved, transform);
-        vfx::systemStep(stationary, 1.0f / 60.0f);
-        vfx::systemStep(moved, 1.0f / 60.0f);
+        LyN::Particles::systemPlace(moved, transform);
+        LyN::Particles::systemStep(stationary, 1.0f / 60.0f);
+        LyN::Particles::systemStep(moved, 1.0f / 60.0f);
         const auto& a = stationary.emitters[0].particles.at(0);
         const auto& b = moved.emitters[0].particles.at(0);
         const Gear::Vec3 delta = b.pos - a.pos;

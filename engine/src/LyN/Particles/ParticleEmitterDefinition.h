@@ -7,7 +7,7 @@
 // Emitter parameters (.pam, tag PAM_, inner version 19 shipped): FUN_00545BD0, defaults
 // 0x4DE3C0. Names follow the labels of the old inline-PAM .par path (po_SS->mpo_PAM->...);
 // "+x" is the member offset. Format notes: docs/formats/vfx.md.
-namespace vfx {
+namespace LyN::Particles {
 
 // PARFlags (+0x274)
 namespace ParFlags {
@@ -191,4 +191,4 @@ struct EmitterDef {
 
 EmitterDef parseEmitter(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
-}  // namespace vfx
+}  // namespace LyN::Particles

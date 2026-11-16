@@ -27,10 +27,10 @@ class World;
 namespace LyN::UserManager {
 class UserManager;
 }
-namespace vfx {
+namespace LyN::Particles {
 class EmitterDefs;
 struct ParticleItem;
-}  // namespace vfx
+}  // namespace LyN::Particles
 namespace LyN::Sound {
 class System;
 }
@@ -377,7 +377,7 @@ public:
 
     // The particle systems registered by the objects' PAR modifiers (Particles/ParticleModifier.h), in object order:
     // the effects the gamecode duplicated.
-    const std::vector<vfx::ParticleItem>& particleItems() const;
+    const std::vector<LyN::Particles::ParticleItem>& particleItems() const;
     const std::vector<LyN::K3D::TrailItem>& trailItems() const;
     const std::vector<const LyN::K3D::EffectModifier*>& effectItems() const;
     const std::vector<LyN::Events::EventVideoFrame>& eventVideoFrames() const;
@@ -399,7 +399,7 @@ public:
     // The run-time modifiers' resources, loaded once by key (the resource manager's): the assets
     // (curves, material lists) and the particles' emitter definitions.
     LyN::K3D::Assets& assets();
-    vfx::EmitterDefs& emitterDefs();
+    LyN::Particles::EmitterDefs& emitterDefs();
 
     // The .crv curves the scripts and the gamecode name by key, each loaded once and shared: the
     // SCR's MTH_FloatCurve natives (which set a curve's marker in it, 0x64F790) and the gamecode's
@@ -507,7 +507,7 @@ private:
     mutable std::vector<LyN::K3D::ObjectPlacement> placements_;
     mutable std::vector<LyN::K3D::LightItem> lightItems_;
     mutable std::vector<LyN::K3D::VisualItem> visualItems_, visualItemsView_;
-    mutable std::vector<vfx::ParticleItem> particleItems_;
+    mutable std::vector<LyN::Particles::ParticleItem> particleItems_;
     mutable std::vector<LyN::K3D::TrailItem> trailItems_;
     mutable std::vector<const LyN::K3D::EffectModifier*> effectItems_;
     mutable std::vector<LyN::Events::EventVideoFrame> eventVideoFrames_;
@@ -578,7 +578,7 @@ private:
     std::unordered_set<u32> failedComponents_;  // logged once
     std::vector<std::unique_ptr<LyN::Objects::ObjectRef>> refs_;
     std::unique_ptr<LyN::K3D::Assets> assets_;
-    std::unique_ptr<vfx::EmitterDefs> emitterDefs_;
+    std::unique_ptr<LyN::Particles::EmitterDefs> emitterDefs_;
     u32 particleSeed_ = 0;
 };
 

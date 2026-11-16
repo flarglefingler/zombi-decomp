@@ -535,7 +535,7 @@ class Viewer : public platform::AppHandler {
 public:
     // syncLoading: the level states load in the frame that commits them (a test run's, repeatable)
     // instead of on the loader's worker as the live window's do
-    Viewer(render::Renderer& renderer, vfx::ParticleWorld& particles, render::Camera camera,
+    Viewer(render::Renderer& renderer, LyN::Particles::ParticleWorld& particles, render::Camera camera,
            const std::unique_ptr<LyN::Sound::SoundWorld>& sound, Play& play, bool startPlaying,
            bool syncLoading = false)
         : play_(play), freeFovY_(camera.fovY), renderer_(renderer), particles_(particles), camera_(camera),
@@ -946,7 +946,7 @@ private:
     bool fallWarned_ = false;
 
     render::Renderer& renderer_;
-    vfx::ParticleWorld& particles_;
+    LyN::Particles::ParticleWorld& particles_;
     render::Camera camera_;
     render::FrameStats stats_;
 
@@ -1489,7 +1489,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         LyN::Strings::system().display(wide, {0.5f, 0.5f, 0}, 0, std::bit_cast<u32>(-1.0f));  // (a negative time stays)
     }
 
-    vfx::ParticleWorld particles(scene, assets);
+    LyN::Particles::ParticleWorld particles(scene, assets);
     renderer.setParticles(&particles, assets);
 
     // The collision objects: what the player walks on (play mode), and with ZD_SHOW_COLLISION drawn
@@ -1622,7 +1622,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         // self-starting particles built again (the sound world's below)
         playState.player->setLevelChanged([&](const LyN::K3D::Scene& s, LyN::CollisionObject::World&) {
             renderer.setScene(s, assets);
-            particles = vfx::ParticleWorld(s, assets);
+            particles = LyN::Particles::ParticleWorld(s, assets);
             renderer.setParticles(&particles, assets);
         });
 
@@ -1729,13 +1729,14 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
         LOG_INFO("ran %.1f s of game time: %zu particles", runFor, particles.particleCount());
         if (std::getenv("ZD_LIST_PARTICLES")) {  // every running system and its emitters
-            for (const vfx::ParticleSystem& s : particles.systems()) {
+            for (const LyN::Particles::ParticleSystem& s : particles.systems()) {
                 LOG_INFO("%s (%s) at %.1f %.1f %.1f", library.nameOf(s.objectKey).c_str(),
                          library.nameOf(s.parKey).c_str(), s.position.x, s.position.y, s.position.z);
-                for (const vfx::Emitter& e : s.emitters) {
+                for (const LyN::Particles::Emitter& e : s.emitters) {
                     // how far the particles are from the object: median and farthest
                     std::vector<f32> dist;
-                    for (const vfx::Particle& p : e.particles) dist.push_back(Gear::length(p.pos - e.objectPos));
+                    for (const LyN::Particles::Particle& p : e.particles)
+                        dist.push_back(Gear::length(p.pos - e.objectPos));
                     std::sort(dist.begin(), dist.end());
                     LOG_INFO(
                         "  %-40s %4zu/%-4u particles, state %d, %.1f/s, life %.1f-%.1f s, shape %d.%d, speed type %u, "
@@ -2143,7 +2144,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (playState.player)
         playState.player->setLevelChanged([&](const LyN::K3D::Scene& s, LyN::CollisionObject::World& c) {
             renderer.setScene(s, assets);
-            particles = vfx::ParticleWorld(s, assets);
+            particles = LyN::Particles::ParticleWorld(s, assets);
             renderer.setParticles(&particles, assets);
             statusOverlay.setLevel(library.nameOf(playState.player->levelState()));
 

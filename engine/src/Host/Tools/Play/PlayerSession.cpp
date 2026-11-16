@@ -1261,7 +1261,9 @@ const std::vector<LyN::K3D::VisualItem>& PlayerSession::visualItems(u32 required
     return objects_.visualItems(required, excluded);
 }
 
-const std::vector<vfx::ParticleItem>& PlayerSession::particleItems() const { return objects_.particleItems(); }
+const std::vector<LyN::Particles::ParticleItem>& PlayerSession::particleItems() const {
+    return objects_.particleItems();
+}
 const std::vector<LyN::K3D::TrailItem>& PlayerSession::trailItems() const { return objects_.trailItems(); }
 const std::vector<const LyN::K3D::EffectModifier*>& PlayerSession::effectItems() const {
     return objects_.effectItems();

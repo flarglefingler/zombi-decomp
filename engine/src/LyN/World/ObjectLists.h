@@ -26,7 +26,7 @@ class Modifier;
 namespace LyN::Skeleton {
 class Modifier;
 }
-namespace vfx {
+namespace LyN::Particles {
 class Modifier;
 }
 
@@ -93,7 +93,7 @@ public:
                 const std::vector<LyN::Objects::GameObject*>& level);
 
     const std::vector<Entry<LyN::K3D::VisualModifier>>& visuals() const { return visuals_; }
-    const std::vector<Entry<vfx::Modifier>>& particles() const { return particles_; }
+    const std::vector<Entry<LyN::Particles::Modifier>>& particles() const { return particles_; }
     const std::vector<Entry<LyN::K3D::TrailModifier>>& trails() const { return trails_; }
     const std::vector<Entry<LyN::K3D::EffectModifier>>& effects() const { return effects_; }
 
@@ -117,7 +117,7 @@ public:
 private:
     bool valid_ = false;
     std::vector<Entry<LyN::K3D::VisualModifier>> visuals_;
-    std::vector<Entry<vfx::Modifier>> particles_;
+    std::vector<Entry<LyN::Particles::Modifier>> particles_;
     std::vector<Entry<LyN::K3D::TrailModifier>> trails_;
     std::vector<Entry<LyN::K3D::EffectModifier>> effects_;
     std::vector<Entry<LyN::Events::EventModifier>> videoEvents_;

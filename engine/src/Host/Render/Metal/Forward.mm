@@ -160,9 +160,10 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
 
             // a mesh particle: its emitter's mesh item (0x490470), a child of its system's item (0x4DCAA0)
             if (d.system) {
-                const vfx::Emitter& emitter = d.system->emitters[d.emitterIndex];
+                const LyN::Particles::Emitter& emitter = d.system->emitters[d.emitterIndex];
                 e.group = kMeshItem | (u64(reinterpret_cast<uintptr_t>(&emitter)) << 8) | d.meshItem;
-                e.centre = vfx::meshItemCentre(*d.system, emitter);  // its volume through its matrix (0x4D10D0)
+                e.centre =
+                    LyN::Particles::meshItemCentre(*d.system, emitter);  // its volume through its matrix (0x4D10D0)
                 e.zList = d.system->zList;                           // copied from the system's item (0x490850)
             } else if (d.item) {
                 e.group = kInstance | d.item;
@@ -175,7 +176,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
 
     for (const ParticleDraw& p : particleDraws) {
         Entry e{nullptr, &p, nullptr, nullptr, nullptr, p.batch->system->zList};
-        e.centre = vfx::itemCentre(*p.batch->system);  // its volume's centre through its matrix (0x4D10D0)
+        e.centre = LyN::Particles::itemCentre(*p.batch->system);  // its volume's centre through its matrix (0x4D10D0)
         e.group = kSystem | reinterpret_cast<uintptr_t>(p.batch->system);
         e.sub = u32(p.batch->emitter - p.batch->system->emitters.data());
         entries.push_back(e);
@@ -263,7 +264,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
                 what += m.sfx ? Gear::format("SplashRabbids blend %u", m.sfx->p.blendMode)
                               : Gear::format("BasicRabbids blend %u", m.blendMode);
             } else if (en.particles) {
-                const vfx::ParticleBatch& b = *en.particles->batch;
+                const LyN::Particles::ParticleBatch& b = *en.particles->batch;
                 what = Gear::format("particles %s %s", nameOf(b.system->objectKey).c_str(),
                                     nameOf(b.emitter->element.pamKey).c_str());
             } else if (en.trail) {

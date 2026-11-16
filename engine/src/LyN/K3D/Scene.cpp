@@ -262,12 +262,13 @@ std::shared_ptr<const OccluderFile> Assets::occluder(u32 occKey) {
     }
 }
 
-std::shared_ptr<const vfx::ParticleVolumeData> Assets::particleVolume(u32 parKey) {
+std::shared_ptr<const LyN::Particles::ParticleVolumeData> Assets::particleVolume(u32 parKey) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (const auto* hit = particleVolumes_.find(parKey, generation_)) return *hit;
     if (failedBefore(parKey)) return nullptr;
     try {
-        auto d = std::make_shared<const vfx::ParticleVolumeData>(vfx::particleVolumeData(lib_, parKey));
+        auto d = std::make_shared<const LyN::Particles::ParticleVolumeData>(
+            LyN::Particles::particleVolumeData(lib_, parKey));
         particleVolumes_.put(parKey, d, generation_);
         return d;
     } catch (const std::exception& e) {

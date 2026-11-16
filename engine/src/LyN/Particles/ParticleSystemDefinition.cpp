@@ -1,6 +1,6 @@
 #include "Particles/ParticleSystemDefinition.h"
 
-namespace vfx {
+namespace LyN::Particles {
 
 // 0x7EA4D0 for resource versions >= 51 (all 763 shipped files are 53): the modifier header
 // (0x6ECC80), the sub-systems, then the list, draw mask, colour and size.
@@ -66,4 +66,4 @@ ParticleSystemDef parseParticleSystem(const LyN::Resource::Resource& resource) {
     return def;
 }
 
-}  // namespace vfx
+}  // namespace LyN::Particles

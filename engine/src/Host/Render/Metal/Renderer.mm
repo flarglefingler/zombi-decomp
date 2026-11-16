@@ -329,8 +329,9 @@ void Renderer::Impl::advance(f32 dt) {
     }
 }
 
-Renderer::Impl::EmitterGpu Renderer::Impl::emitterGpuMake(const vfx::Emitter& e, const LyN::K3D::SectorList& sectors,
-                                                          u32 drawMask, LyN::K3D::Assets& assets) {
+Renderer::Impl::EmitterGpu Renderer::Impl::emitterGpuMake(const LyN::Particles::Emitter& e,
+                                                          const LyN::K3D::SectorList& sectors, u32 drawMask,
+                                                          LyN::K3D::Assets& assets) {
     EmitterGpu g;
     g.sectors = sectors;
     g.stencil = gbufferStencilOf(drawMask);
@@ -339,7 +340,7 @@ Renderer::Impl::EmitterGpu Renderer::Impl::emitterGpuMake(const vfx::Emitter& e,
     std::fill(du.instanceColor, du.instanceColor + 4, 1.0f);
     du.features2[0] = 1;  // vertex colours
     const Gear::Vec3 center{e.matrix.m[12], e.matrix.m[13], e.matrix.m[14]};
-    const vfx::EmitterDef& d = *e.def;
+    const LyN::Particles::EmitterDef& d = *e.def;
     const Gear::Vec3 half{0.5f * (d.boundsMax[0] - d.boundsMin[0]), 0.5f * (d.boundsMax[1] - d.boundsMin[1]),
                           0.5f * (d.boundsMax[2] - d.boundsMin[2])};
 
@@ -356,18 +357,18 @@ Renderer::Impl::EmitterGpu Renderer::Impl::emitterGpuMake(const vfx::Emitter& e,
     return g;
 }
 
-const Renderer::Impl::EmitterGpu* Renderer::Impl::emitterGpuFind(const vfx::Emitter* e) const {
+const Renderer::Impl::EmitterGpu* Renderer::Impl::emitterGpuFind(const LyN::Particles::Emitter* e) const {
     if (auto it = emitterGpu.find(e); it != emitterGpu.end()) return &it->second;
     if (auto it = runtimeEmitterGpu.find(e); it != runtimeEmitterGpu.end()) return &it->second;
     return nullptr;
 }
 
-void Renderer::Impl::setRuntimeParticles(const std::vector<vfx::ParticleItem>& items) {
+void Renderer::Impl::setRuntimeParticles(const std::vector<LyN::Particles::ParticleItem>& items) {
     runtimeParticles = items;
     runtimeEmitterGpu.clear();
     if (!assets) return;
-    for (const vfx::ParticleItem& item : runtimeParticles)
-        for (const vfx::Emitter& e : item.system->emitters)
+    for (const LyN::Particles::ParticleItem& item : runtimeParticles)
+        for (const LyN::Particles::Emitter& e : item.system->emitters)
             runtimeEmitterGpu.emplace(&e, emitterGpuMake(e, item.sectors, item.system->drawMask, *assets));
 }
 
@@ -405,13 +406,13 @@ void Renderer::setBootImage(u32 textureKey, f32 alpha) {
     impl_->bootImageAlpha = std::clamp(alpha, 0.0f, 1.0f);
 }
 
-void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, LyN::K3D::Assets& assets) {
+void Renderer::Impl::setParticles(const LyN::Particles::ParticleWorld* world, LyN::K3D::Assets& assets) {
     particleWorld = world;
     emitterGpu.clear();
     if (!world) return;
     size_t layers = 0, refractionEmitters = 0;
-    for (const vfx::ParticleSystem& sys : world->systems()) {
-        for (const vfx::Emitter& e : sys.emitters) {
+    for (const LyN::Particles::ParticleSystem& sys : world->systems()) {
+        for (const LyN::Particles::Emitter& e : sys.emitters) {
             LyN::K3D::SectorList sectors;
             if (auto it = objectSectors.find(sys.objectKey); it != objectSectors.end()) sectors = it->second;
             EmitterGpu g = emitterGpuMake(e, sectors, sys.drawMask, assets);
@@ -988,8 +989,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     }
 
     // Particles: this frame's quads (the G-buffer takes blend mode 0, the forward pass the rest)
-    std::vector<vfx::ParticleVertex> particleQuads;
-    std::vector<vfx::ParticleBatch> particleBatches;
+    std::vector<LyN::Particles::ParticleVertex> particleQuads;
+    std::vector<LyN::Particles::ParticleBatch> particleBatches;
     std::vector<ParticleDraw> particleDraws, particleOpaque, particleForward, particleRefraction;
     id<MTLBuffer> particleVertices =
         buildParticles(cam, particleQuads, particleBatches, particleDraws, particleRefraction);
@@ -999,7 +1000,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     std::vector<TrailVertex> trailVerts;
     std::vector<TrailDraw> trailDraws;
     id<MTLBuffer> trailVertices = buildTrails(cam, trailVerts, trailDraws);
-    std::vector<vfx::ParticleVertex> effectVerts;
+    std::vector<LyN::Particles::ParticleVertex> effectVerts;
     std::vector<EffectDraw> effectDraws;
     id<MTLBuffer> effectVertices = buildEffects(cam, effectVerts, effectDraws);
     std::vector<LyN::K3D::SpriteRecord> spriteRecords;
@@ -1067,10 +1068,10 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         e.zList = d.zList;
         e.centre = d.center;
         if (d.system) {  // a mesh particle: its emitter's mesh item (0x490470), a child of its system's item (0x4DCAA0)
-            const vfx::Emitter& emitter = d.system->emitters[d.emitterIndex];
+            const LyN::Particles::Emitter& emitter = d.system->emitters[d.emitterIndex];
             e.group = kMeshItem | (u64(reinterpret_cast<uintptr_t>(&emitter)) << 8) | d.meshItem;
             e.zList = d.system->zList;  // copied from the system's item (0x490850)
-            e.centre = vfx::meshItemCentre(*d.system, emitter);  // its volume through its matrix (0x4D10D0)
+            e.centre = LyN::Particles::meshItemCentre(*d.system, emitter);  // its volume through its matrix (0x4D10D0)
         } else if (d.item) {
             e.group = kInstance | d.item;
             e.sub = d.mesh && d.part ? u32(d.part - d.mesh->parts.data()) * 64 + u32(d.layer & 63) : 0;
@@ -1105,7 +1106,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             e.group = kSystem | reinterpret_cast<uintptr_t>(p.batch->system);
             e.sub = u32(p.batch->emitter - p.batch->system->emitters.data());
             e.zList = p.batch->system->zList;
-            e.centre = vfx::itemCentre(*p.batch->system);  // its volume's centre through its matrix (0x4D10D0)
+            e.centre =
+                LyN::Particles::itemCentre(*p.batch->system);  // its volume's centre through its matrix (0x4D10D0)
             gEntries.push_back(e);
         }
     }
@@ -1699,7 +1701,9 @@ bool Renderer::prepareSceneResources(const LyN::K3D::Scene& scene, LyN::K3D::Ass
 void Renderer::setLightItems(const std::vector<LyN::K3D::LightItem>& items) { impl_->lightItems = items; }
 void Renderer::setVisualItems(const std::vector<LyN::K3D::VisualItem>& items) { impl_->visualItems = items; }
 void Renderer::prepareVisualItems() { impl_->collectVisualItems(0.0f); }
-void Renderer::setRuntimeParticles(const std::vector<vfx::ParticleItem>& items) { impl_->setRuntimeParticles(items); }
+void Renderer::setRuntimeParticles(const std::vector<LyN::Particles::ParticleItem>& items) {
+    impl_->setRuntimeParticles(items);
+}
 void Renderer::setTextureProjectors(const std::vector<LyN::K3D::TextureProjector>& projectors) {
     impl_->setTextureProjectors(projectors);
 }
@@ -1770,7 +1774,7 @@ void Renderer::advance(f32 dt) { impl_->advance(dt); }
 
 const std::string& Renderer::sectorStatus() const { return impl_->sectorStatus; }
 
-void Renderer::setParticles(const vfx::ParticleWorld* world, LyN::K3D::Assets& assets) {
+void Renderer::setParticles(const LyN::Particles::ParticleWorld* world, LyN::K3D::Assets& assets) {
     impl_->setParticles(world, assets);
 }
 

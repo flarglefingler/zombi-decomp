@@ -94,7 +94,8 @@ std::vector<const LyN::Objects::Modifier*> ObjectsCheck::registeredParticles(con
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
-            if (const auto* p = dynamic_cast<const vfx::Modifier*>(m.get()); p && p->registered()) out.push_back(p);
+            if (const auto* p = dynamic_cast<const LyN::Particles::Modifier*>(m.get()); p && p->registered())
+                out.push_back(p);
     }
 
     return out;
@@ -145,7 +146,8 @@ std::vector<const LyN::Objects::Modifier*> ObjectsCheck::renderUpdates(const Obj
             // (the sweep called every modifier's renderUpdate: these four classes are the ones that override it)
             if (dynamic_cast<const LyN::K3D::TrailModifier*>(m.get()) ||
                 dynamic_cast<const LyN::K3D::ShapeSpriteGenModifier*>(m.get()) ||
-                dynamic_cast<const LyN::K3D::VisualModifier*>(m.get()) || dynamic_cast<const vfx::Modifier*>(m.get()))
+                dynamic_cast<const LyN::K3D::VisualModifier*>(m.get()) ||
+                dynamic_cast<const LyN::Particles::Modifier*>(m.get()))
                 out.push_back(m.get());
         }
     }

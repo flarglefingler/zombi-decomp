@@ -9,7 +9,7 @@
 // PAR modifier, vtable 0xCA44C0). A system is a list of emitter elements, each with a local
 // transform and a .pam holding its parameters. Load callback 0x7EA4D0, element 0x7EA170.
 // Format notes: docs/formats/vfx.md.
-namespace vfx {
+namespace LyN::Particles {
 
 // Element flags (+0x550, the generator's +0x524).
 namespace ElementFlags {
@@ -59,4 +59,4 @@ struct ParticleSystemDef {
 
 ParticleSystemDef parseParticleSystem(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
-}  // namespace vfx
+}  // namespace LyN::Particles

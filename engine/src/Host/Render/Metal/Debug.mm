@@ -99,14 +99,14 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
 
     // Particle quads covering the pixel (on the CPU, without the depth test)
     if (particleWorld) {
-        std::vector<vfx::ParticleVertex> quads;
-        std::vector<vfx::ParticleBatch> batches;
+        std::vector<LyN::Particles::ParticleVertex> quads;
+        std::vector<LyN::Particles::ParticleBatch> batches;
         const Gear::Vec3 forward = cam.forward(), right = cam.right();
 
         particleWorld->build(cam.position, right, Gear::cross(right, forward), forward, quads, batches);
         const Gear::Mat4 vp = proj * cam.view();
         const f32 px = (f32(x) + 0.5f) / f32(w) * 2 - 1, py = 1 - (f32(y) + 0.5f) / f32(h) * 2;
-        auto toScreen = [&](const vfx::ParticleVertex& v, f32& sx, f32& sy) {
+        auto toScreen = [&](const LyN::Particles::ParticleVertex& v, f32& sx, f32& sy) {
             const f32 X = v.position[0], Y = v.position[1], Z = v.position[2];
             const f32 cx = vp.at(0, 0) * X + vp.at(0, 1) * Y + vp.at(0, 2) * Z + vp.at(0, 3);
             const f32 cy = vp.at(1, 0) * X + vp.at(1, 1) * Y + vp.at(1, 2) * Z + vp.at(1, 3);
@@ -126,7 +126,7 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
             return (d0 >= 0 && d1 >= 0 && d2 >= 0) || (d0 <= 0 && d1 <= 0 && d2 <= 0);
         };
 
-        for (const vfx::ParticleBatch& b : batches) {
+        for (const LyN::Particles::ParticleBatch& b : batches) {
             u32 covering = 0;
             for (u32 q = 0; q + 3 < b.vertexCount; q += 4) {
                 f32 c[4][2];

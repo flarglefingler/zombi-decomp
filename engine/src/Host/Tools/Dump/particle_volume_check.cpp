@@ -56,7 +56,7 @@ int particleVolumeCheck(const char* path) {
         Reader r(text);
         if (r.word() != "B") continue;
         const size_t slots = size_t(std::strtoul(r.word().c_str(), nullptr, 10));
-        std::vector<vfx::VolumeEmitter> list;
+        std::vector<LyN::Particles::VolumeEmitter> list;
         for (size_t i = 0; i < slots; i++) {
             const std::string kind = r.word();
             if (kind == "-") {
@@ -64,7 +64,7 @@ int particleVolumeCheck(const char* path) {
             } else if (kind == "N") {  // an emitter without a .pam: not in the engine's list (0x538730 skips it)
                 nulls++;
             } else {
-                vfx::VolumeEmitter e;
+                LyN::Particles::VolumeEmitter e;
                 for (auto& row : e.rows)
                     for (f32& v : row) v = r.flt();
                 e.translation = {r.flt(), r.flt(), r.flt()};
@@ -80,8 +80,8 @@ int particleVolumeCheck(const char* path) {
         for (f32& v : want) v = r.flt();
         r.word();  // |
         for (f32& v : wantVolume) v = r.flt();
-        const vfx::ParticleBox box = vfx::itemBox(slots, list);
-        const LyN::K3D::ObjectVolume volume = vfx::boxVolume(box);
+        const LyN::Particles::ParticleBox box = LyN::Particles::itemBox(slots, list);
+        const LyN::K3D::ObjectVolume volume = LyN::Particles::boxVolume(box);
         const f32 got[6] = {box.lo.x, box.lo.y, box.lo.z, box.hi.x, box.hi.y, box.hi.z};
         const f32 gotVolume[6] = {volume.center.x, volume.center.y, volume.center.z,
                                   volume.half.x,   volume.half.y,   volume.half.z};

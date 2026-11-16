@@ -9,7 +9,7 @@
 #include "K3D/Scene.h"
 #include "Math/matrix.h"
 
-namespace vfx {
+namespace LyN::Particles {
 namespace {
 
 constexpr f32 kTwoPi = 6.2831855f;
@@ -1264,4 +1264,4 @@ void meshesBuild(const std::vector<const ParticleSystem*>& systems, std::vector<
     }
 }
 
-}  // namespace vfx
+}  // namespace LyN::Particles

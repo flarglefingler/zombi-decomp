@@ -390,9 +390,10 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     {
         // vfx::ParticleVertex
         MTLVertexDescriptor* pvd = [MTLVertexDescriptor vertexDescriptor];
-        const NSUInteger poff[5] = {offsetof(vfx::ParticleVertex, position), offsetof(vfx::ParticleVertex, uv),
-                                    offsetof(vfx::ParticleVertex, normal), offsetof(vfx::ParticleVertex, life),
-                                    offsetof(vfx::ParticleVertex, color)};
+        const NSUInteger poff[5] = {
+            offsetof(LyN::Particles::ParticleVertex, position), offsetof(LyN::Particles::ParticleVertex, uv),
+            offsetof(LyN::Particles::ParticleVertex, normal), offsetof(LyN::Particles::ParticleVertex, life),
+            offsetof(LyN::Particles::ParticleVertex, color)};
         const MTLVertexFormat pfmt[5] = {MTLVertexFormatFloat3, MTLVertexFormatFloat2, MTLVertexFormatFloat3,
                                          MTLVertexFormatFloat, MTLVertexFormatUChar4Normalized};
 
@@ -402,7 +403,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
             pvd.attributes[i].bufferIndex = 0;
         }
 
-        pvd.layouts[0].stride = sizeof(vfx::ParticleVertex);
+        pvd.layouts[0].stride = sizeof(LyN::Particles::ParticleVertex);
         id<MTLFunction> psfxVs = fn("rabbids/SfxMat", "FW_vs_Main_Particle");
         for (u32 b = 0; b < 5; b++) psfxForward[b] = makeSfxPipeline(psfxVs, sfxForwardPs, kHdrFormat, b, pvd);
 

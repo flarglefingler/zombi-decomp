@@ -87,7 +87,7 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
     return frameBuffers.take(device, shFrameStamp, vertices.data(), vertices.size() * sizeof(TrailVertex));
 }
 
-id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
+id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<LyN::Particles::ParticleVertex>& vertices,
                                            std::vector<EffectDraw>& draws) {
     if (!assets || debug.noSfx) return nil;
     for (const LyN::K3D::EffectModifier* modifier : runtimeEffects) {
@@ -133,7 +133,8 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::P
     }
 
     if (vertices.empty()) return nil;
-    return frameBuffers.take(device, shFrameStamp, vertices.data(), vertices.size() * sizeof(vfx::ParticleVertex));
+    return frameBuffers.take(device, shFrameStamp, vertices.data(),
+                             vertices.size() * sizeof(LyN::Particles::ParticleVertex));
 }
 
 }  // namespace render

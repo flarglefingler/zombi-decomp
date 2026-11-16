@@ -10,10 +10,10 @@
 #include "K3D/Trail.h"
 #include "Events/EventModifier.h"
 
-namespace vfx {
+namespace LyN::Particles {
 class ParticleWorld;
 struct ParticleItem;
-}  // namespace vfx
+}  // namespace LyN::Particles
 namespace LyN::CollisionObject {
 class World;
 }
@@ -110,7 +110,7 @@ public:
 
     // The particle systems to draw (after setScene; the world must outlive the renderer's use).
     // Their quads are built from the world's current state every frame.
-    void setParticles(const vfx::ParticleWorld* world, LyN::K3D::Assets& assets);
+    void setParticles(const LyN::Particles::ParticleWorld* world, LyN::K3D::Assets& assets);
 
     // Debugging: the switches read every frame (DebugSettings above)
     DebugSettings& debugSettings();
@@ -192,7 +192,7 @@ public:
     // particleItems, after the frame's render update: the effects the gamecode duplicated): from
     // the next frame on, drawn like the scene's systems, after them. The systems must outlive the
     // renderer's use (until the next call).
-    void setRuntimeParticles(const std::vector<vfx::ParticleItem>& items);
+    void setRuntimeParticles(const std::vector<LyN::Particles::ParticleItem>& items);
     void setTrailItems(const std::vector<LyN::K3D::TrailItem>& items);
     void setEffectItems(const std::vector<const LyN::K3D::EffectModifier*>& items);
 

@@ -7,7 +7,7 @@
 #include "Particles/ParticleEmitterDefinition.h"
 #include "Particles/ParticleSystemDefinition.h"
 
-namespace vfx {
+namespace LyN::Particles {
 
 namespace {
 
@@ -106,4 +106,4 @@ ParticleVolumeData particleVolumeData(const LyN::BigFile::Library& library, u32 
     return data;
 }
 
-}  // namespace vfx
+}  // namespace LyN::Particles
