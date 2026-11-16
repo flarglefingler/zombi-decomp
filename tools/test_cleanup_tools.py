@@ -12,6 +12,7 @@ import csv
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -23,6 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cleanup_common as cc  # noqa: E402
 import cleanup_names as nm  # noqa: E402
 import cleanup_move  # noqa: E402
+import cleanup_merge  # noqa: E402
 import cleanup_rename  # noqa: E402
 import cleanup_fingerprint as fp  # noqa: E402
 import cleanup_output_contract as oc  # noqa: E402
@@ -413,6 +415,149 @@ class TokenRenamer(unittest.TestCase):
             r.close()
 
 
+class MergeTool(unittest.TestCase):
+    """cleanup_merge.py: headers into one header, sources into one source, includes, CMake, docs and the CSV."""
+
+    FILES = {
+        "engine/src/Rabbids/Pets/pet_a.h": """
+            #pragma once
+            #include <vector>
+            #include "Gear/Math/Math.h"
+
+            // Pet A: the first.
+            namespace Rabbids {
+
+            class Owner;
+
+            class PetA {
+            public:
+                int feed();
+            };
+
+            }  // namespace Rabbids
+            """,
+        "engine/src/Rabbids/Pets/pet_a.cpp": """
+            #include "Rabbids/Pets/pet_a.h"
+
+            #include <cmath>
+
+            #include "Rabbids/Pets/pet_b.h"
+
+            namespace Rabbids {
+
+            // 0x1000: feed
+            int PetA::feed() { return 1; }
+
+            }  // namespace Rabbids
+            """,
+        "engine/src/Rabbids/Pets/pet_b.h": """
+            #pragma once
+            #include "Rabbids/Pets/pet_a.h"
+
+            namespace Rabbids {
+
+            class Owner;
+
+            // Pet B: the second, after A.
+            class PetB : public PetA {
+            public:
+                int walk();
+            };
+
+            }  // namespace Rabbids
+            """,
+        "engine/src/Rabbids/Pets/pet_b.cpp": """
+            #include "Rabbids/Pets/pet_b.h"
+
+            #include <cmath>
+
+            namespace Rabbids {
+
+            int PetB::walk() { return 2; }
+
+            }  // namespace Rabbids
+            """,
+        "engine/src/Rabbids/Other.cpp": """
+            #include "Rabbids/Pets/pet_a.h"
+            #include "Rabbids/Pets/pet_b.h"
+
+            namespace Rabbids { int other() { return PetB().walk(); } }
+            """,
+        "engine/CMakeLists.txt": """
+            add_library(x
+              src/Rabbids/Other.cpp
+              src/Rabbids/Pets/pet_a.cpp
+              src/Rabbids/Pets/pet_b.cpp
+            )
+            """,
+        "docs/pets.md": "See `Rabbids/Pets/pet_b.cpp` and pet_a.h, and pet_a.cpp:10 too, and Rabbids/Pets/pet_b.cpp:7.\n",
+        "docs/after-finishing/target-structure.csv": """
+            old_path,new_path,action,merge_group,new_namespace,notes
+            engine/src/Rabbids/Pets/pet_a.h,engine/src/Rabbids/Pets/PetFamily.h,merge-into,Pets/PetFamily,Rabbids,merge 1/2
+            engine/src/Rabbids/Pets/pet_a.cpp,engine/src/Rabbids/Pets/PetFamily.cpp,merge-into,Pets/PetFamily,Rabbids,merge 1/2
+            engine/src/Rabbids/Pets/pet_b.h,engine/src/Rabbids/Pets/PetFamily.h,merge-into,Pets/PetFamily,Rabbids,merge 2/2
+            engine/src/Rabbids/Pets/pet_b.cpp,engine/src/Rabbids/Pets/PetFamily.cpp,merge-into,Pets/PetFamily,Rabbids,merge 2/2
+            engine/src/Rabbids/Other.cpp,engine/src/Rabbids/Other.cpp,move,,Rabbids,
+            """,
+    }
+
+    def setUp(self):
+        self.repo = Repo(self.FILES)
+
+    def tearDown(self):
+        self.repo.close()
+
+    def run_merge(self, *args):
+        csv_path = os.path.join(self.repo.dir, "docs/after-finishing/target-structure.csv")
+        return quiet(cleanup_merge.main, list(args) + ["--csv", csv_path])
+
+    def test_dry_run_writes_nothing(self):
+        rc, out = self.run_merge("--dry-run", "Rabbids/Pets/PetFamily")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("PetFamily.cpp  <-  pet_a.cpp, pet_b.cpp", out)
+        status = subprocess.run(["git", "status", "--porcelain"], cwd=self.repo.dir, capture_output=True, text=True)
+        self.assertEqual(status.stdout, "")
+
+    def test_apply_merges_in_order_and_fixes_references(self):
+        rc, out = self.run_merge("--apply", "Rabbids/Pets/PetFamily")
+        self.assertEqual(rc, 0, out)
+        r = self.repo
+        h = r.read("engine/src/Rabbids/Pets/PetFamily.h")
+        c = r.read("engine/src/Rabbids/Pets/PetFamily.cpp")
+        self.assertTrue(h.startswith("#pragma once\n"))
+        self.assertLess(h.index("class PetA"), h.index("class PetB"))
+        self.assertEqual(h.count("class Owner;"), 1)  # a forward declaration once
+        self.assertEqual(h.count("namespace Rabbids {"), 1)
+        self.assertNotIn("pet_a.h", h)  # the includes into the group are gone
+        self.assertIn('#include "Gear/Math/Math.h"', h)
+        self.assertTrue(c.startswith('#include "Rabbids/Pets/PetFamily.h"'))
+        self.assertEqual(c.count("#include <cmath>"), 1)
+        self.assertIn("// 0x1000: feed", c)
+        self.assertLess(c.index("PetA::feed"), c.index("PetB::walk"))
+        self.assertFalse(os.path.exists(os.path.join(r.dir, "engine/src/Rabbids/Pets/pet_a.h")))
+        other = r.read("engine/src/Rabbids/Other.cpp")
+        self.assertEqual(other.count('#include "Rabbids/Pets/PetFamily.h"'), 1)  # two includes became one
+        cm = r.read("engine/CMakeLists.txt")
+        self.assertEqual(cm.count("PetFamily.cpp"), 1)
+        self.assertNotIn("pet_a.cpp", cm)
+        md = r.read("docs/pets.md")
+        self.assertIn("`Rabbids/Pets/PetFamily.cpp`", md)
+        self.assertIn("PetFamily.h", md)
+        mapped = int(re.search(r"PetFamily\.cpp:(\d+) too", md).group(1))  # pet_a.cpp:10 is `int PetA::feed()...`
+        self.assertEqual(c.split("\n")[mapped - 1], "int PetA::feed() { return 1; }")
+        mapped = int(re.search(r"Rabbids/Pets/PetFamily\.cpp:(\d+)\.", md).group(1))
+        self.assertEqual(c.split("\n")[mapped - 1], "int PetB::walk() { return 2; }")
+        self.assertNotIn("LINE CITATION", out)
+        rows = list(csv.DictReader(open(os.path.join(r.dir, "docs/after-finishing/target-structure.csv"))))
+        self.assertEqual({x["action"] for x in rows if "Pets" in x["new_path"]}, {"move"})
+
+    def test_a_missing_source_stops_the_merge(self):
+        os.remove(os.path.join(self.repo.dir, "engine/src/Rabbids/Pets/pet_b.h"))
+        rc, out = self.run_merge("--apply", "Rabbids/Pets/PetFamily")
+        self.assertEqual(rc, 1)
+        self.assertIn("MISSING", out)
+
+
 @unittest.skipUnless(shutil.which("clang++") and shutil.which("xcrun"), "needs clang++ and Xcode's llvm-objdump")
 class Fingerprint(unittest.TestCase):
     def build(self, src, name, d):
@@ -450,6 +595,49 @@ class Fingerprint(unittest.TestCase):
             lines, ok = fp.compare(A, C, {})
             self.assertFalse(ok)
             self.assertTrue(any(l.startswith("DIFFERS") for l in lines))
+        finally:
+            for d in dirs:
+                shutil.rmtree(d, ignore_errors=True)
+
+    def build_many(self, files, d):
+        """files: {object name: source}; every object is `CMakeFiles/t.dir/src/<name>.o` of the build in `d`."""
+        os.makedirs(os.path.join(d, "CMakeFiles", "t.dir", "src"), exist_ok=True)
+        for name, src in files.items():
+            p = os.path.join(d, "src_%s" % name)
+            with open(p, "w") as f:
+                f.write(textwrap.dedent(src))
+            o = os.path.join(d, "CMakeFiles", "t.dir", "src", name + ".o")
+            subprocess.run(["clang++", "-std=c++20", "-O2", "-c", p, "-o", o], check=True, capture_output=True)
+
+    def test_by_function_a_merge_is_identical_and_a_change_is_listed(self):
+        first = "int zd_one(int x) { return x * 3 + 1; }\n"
+        second = "int zd_two(int x) { return x - 9; }\nint zd_three(int x, int y) { return x * y; }\n"
+        merged = first + second
+        changed = merged.replace("x - 9", "x - 10")
+        renamed = merged.replace("zd_two", "two")
+        swapped = merged.replace("int zd_three(int x, int y) { return x * y; }", "int zd_four(int x, int y) { return x ^ y; }")
+        dirs = [tempfile.mkdtemp(prefix="w4_fp_") for _ in range(5)]
+        try:
+            self.build_many({"a.cpp": first, "b.cpp": second}, dirs[0])
+            self.build_many({"ab.cpp": merged}, dirs[1])
+            self.build_many({"ab.cpp": changed}, dirs[2])
+            self.build_many({"ab.cpp": renamed}, dirs[3])
+            self.build_many({"ab.cpp": swapped}, dirs[4])
+            a, b, c, r, w = (json.load(open(self.snap(d))) for d in dirs)
+            lines, ok = fp.compare_by_function(a, b, ("src/",), ("src/",))
+            self.assertTrue(ok, "\n".join(lines))
+            self.assertTrue(lines[-1].startswith("verdict: IDENTICAL"))
+            lines, ok = fp.compare_by_function(a, c, ("src/",), ("src/",))
+            self.assertFalse(ok)
+            self.assertTrue(any(l.startswith("CHANGED") and "zd_two" in l for l in lines), "\n".join(lines))
+            lines, ok = fp.compare_by_function(a, r, ("src/",), ("src/",))
+            self.assertTrue(ok, "a renamed function has the same hash: names are masked")
+            lines, ok = fp.compare_by_function(a, w, ("src/",), ("src/",))
+            self.assertFalse(ok)
+            self.assertTrue(any(l.startswith("DISAPPEARED") and "zd_three" in l for l in lines), "\n".join(lines))
+            self.assertTrue(any(l.startswith("APPEARED") and "zd_four" in l for l in lines), "\n".join(lines))
+            lines, ok = fp.compare_by_function(a, b, ("nothing/",), ("nothing/",))
+            self.assertTrue(ok)  # an empty scope on both sides
         finally:
             for d in dirs:
                 shutil.rmtree(d, ignore_errors=True)
