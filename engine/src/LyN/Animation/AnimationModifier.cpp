@@ -11,7 +11,7 @@
 #include "Skeleton/SkeletonModifier.h"
 #include "Time/Time.h"
 
-namespace ani {
+namespace LyN::Animation {
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, u32 flags,
                    std::array<std::shared_ptr<const anim::AnimationTrackList>, 3> anims, u32 defaultSkeleton)
@@ -160,4 +160,4 @@ void Modifier::objectMove(const Gear::Mat4& move) const {
     o->matrixSetM44(&m);  // 0x62F880(block, 1, 1)
 }
 
-}  // namespace ani
+}  // namespace LyN::Animation

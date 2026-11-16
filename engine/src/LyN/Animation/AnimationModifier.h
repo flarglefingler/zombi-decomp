@@ -17,7 +17,7 @@ class Modifier;
 // the object's skeleton, looping, with no action kit, and the magic box's move applied to the
 // object itself when its flags ask for it. The teleporting nurse's ghost runs this way (its
 // CINENurse_Z_F_Third.ani: the rush, moving the object), as do a few props and cinematic figures.
-namespace ani {
+namespace LyN::Animation {
 
 constexpr u32 kComponent = 14;
 
@@ -63,4 +63,4 @@ private:
     Gear::Mat4 lastMb_;              // +0x190: the last magic box sample
 };
 
-}  // namespace ani
+}  // namespace LyN::Animation
