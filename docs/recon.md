@@ -54,6 +54,127 @@ error::Interface   CameraTracker::Interface
 
 Output: `data/abi_map.csv`, regenerated with `python tools/abi_map.py <depot> data/abi_map.csv`.
 
+#### Natives the DLL calls that have no slot here (OT-1228)
+
+Of the 377 natives the DLL calls (the 5,015 call sites above), **270 have a member in `Abi/AiFunctionTable.h` and an assignment in `LyN/AiNative/function_table.cpp`; 107 have neither**, so their slots are the struct's null padding: 429 call sites in 161 DLL functions. 63 of the 107 are named nowhere in `engine/src`, 44 only in comments (`OBJ_PosSet`, `MTH_VecDotProduct`, `STR_Display_W`, `OBJ_ZoomSet`...). Nothing breaks, because the table is only ever called by the gamecode, and the gamecode here is not the DLL: `engine/src/Rabbids` is a reimplementation of the DLL's classes, which does the arithmetic of those natives itself (`Gear::` vector and matrix code, the object's own methods) where the DLL's function calls the engine for it, and it never reads a slot it has no member for (a call through a null slot would crash on the first use). Some of them the engine does have on its script side, as evaluators (`LyN/Math/MathNatives.cpp`, `r.add(...)`: `MTH_VecDotProduct` `0x1FD60000`, `COLOR_GetRed` / `Green` / `Blue`...: the exe's `exe_script` column); only the DLL-facing native entry has no slot.
+
+How this was checked [V, 2026-11-16]:
+- the call sites were recomputed with `tools/abi_map.py`'s scan, extended to print each site's address and its containing function (a scratch script): 5,015 sites, and every native's count equals `dll_call_sites` in `data/abi_map.csv`;
+- the 107 are exactly the natives with `dll_call_sites` above 0 whose name is not a member of `Abi/AiFunctionTable.h`; `tools/check_abi_null_slots.py` (regress `abi_null_slots`) recomputes the set, compares it with the table below, and asserts that no source line under `engine/src` outside a comment names one (so no code reads a null slot);
+- the 161 calling DLL functions were matched against the addresses cited in `engine/src`: 52 are cited by their entry address in the code that mirrors them, 109 (marked `*`) are not. That says only that the citation is missing: those 109 may be mirrored inside another function's code (a small helper inlined), be developer-only (the `STR_Display_W` call of `Test_ActorsInArea` is its `m_debug` drawing, `Rabbids/Triggers/trigger_test_actors.cpp`), or be unmirrored. **Not done**: reading each of the 109 against the gamecode. That per-function pass is what remains of OT-1228 ([open-traces/a-sound-misc.md](open-traces/a-sound-misc.md)); a caller found unmirrored becomes a row of its own.
+
+<!-- null-slot natives: the table `tools/check_abi_null_slots.py` compares -->
+| native (index) | call sites | DLL functions calling it (`*`: no address citation in `engine/src`) |
+|---|---:|---|
+| `ACT_ItemCurTimeRatioSet` (75) | 2 | `100CA5C0`* `100CAEB0`* |
+| `ACT_NodeLayerWeightSet` (122) | 4 | `102F5280`* `102F5540`* |
+| `ACT_NodeMixModeSet` (146) | 1 | `102F5540`* |
+| `ACT_NodeMixWeightSet` (148) | 4 | `102F5410`* `102F5540`* |
+| `COLOR_Blend` (249) | 2 | `100100F0` `1008FAB0`* |
+| `COLOR_GetAlpha` (250) | 3 | `1006EF80`* `1008FAB0`* `100CC8D0`* |
+| `COLOR_GetBlue` (251) | 7 | `1006EF80`* `1008FAB0`* `100CC8D0`* `102794E0` `1027A270` |
+| `COLOR_GetGreen` (252) | 7 | `1006EF80`* `1008FAB0`* `100CC8D0`* `102794E0` `1027A270` |
+| `COLOR_GetRed` (253) | 7 | `1006EF80`* `1008FAB0`* `100CC8D0`* `102794E0` `1027A270` |
+| `COLOR_SetRGBA` (254) | 1 | `1027A0C0` |
+| `DST_GetFloat1` (351) | 6 | `1013E900`* `1029C800` `102B6DF0` `102B71C0`* |
+| `DST_GetFloat2` (352) | 1 | `1029C800` |
+| `DST_GetFloat3` (353) | 1 | `1029C800` |
+| `DST_GetFloat4` (354) | 1 | `1029C800` |
+| `DST_GetInt1` (356) | 2 | `1029C800` `102B6DF0` |
+| `DST_GetInt2` (357) | 1 | `1029C800` |
+| `DST_GetInt3` (358) | 1 | `1029C800` |
+| `DST_GetInt4` (359) | 1 | `1029C800` |
+| `DST_GetInt5` (360) | 1 | `1029C800` |
+| `GRP_ApplySet` (518) | 1 | `10142930` |
+| `GRP_ObjGetByRank` (525) | 1 | `101D8B20` |
+| `GRP_ObjGetCount` (526) | 1 | `101D8B20` |
+| `GRP_OwnerPosSet` (530) | 1 | `10142930` |
+| `GRP_RenderSet` (532) | 1 | `10142930` |
+| `GRP_SightSet` (534) | 1 | `10142930` |
+| `IO_JoystickButtonJustPressed` (553) | 7 | `101CE500` `1028C220`* `1028C480`* `102D1630`* |
+| `IO_JoystickStickGet` (578) | 2 | `102D0BB0`* |
+| `K3D_HeightGet` (601) | 1 | `101333D0`* |
+| `K3D_WidthGet` (604) | 1 | `101333D0`* |
+| `LIG_ColorSet` (608) | 1 | `1013C680`* |
+| `MDF_Reinit` (666) | 1 | `100219A0`* |
+| `MTH_ColorCurve` (738) | 1 | `1013C680`* |
+| `MTH_FloatCurveMarkerSet` (747) | 12 | `100100F0` `1008F8D0`* `1008F9B0`* `100AB270` `1013F4E0`* `1027E180`* `1027E370` `1027FB50` `10280FE0` `10282610` |
+| `MTH_FloatLimit` (755) | 6 | `10113F60`* `101D0520`* |
+| `MTH_FloatSign` (768) | 8 | `100EFA70` `10131FF0`* `10136CB0`* `102AEA00` |
+| `MTH_FloatSqrt` (770) | 3 | `1013E090`* `101CE960`* `1028C830`* |
+| `MTH_M44BankingSet` (785) | 1 | `102B4280` |
+| `MTH_M44HorizonGet` (790) | 1 | `101D8B20` |
+| `MTH_M44HorizonSet` (791) | 1 | `102B4280` |
+| `MTH_M44SightGet` (799) | 1 | `102E3CC0`* |
+| `MTH_M44SightSet` (800) | 1 | `102B4280` |
+| `MTH_VecAngle` (810) | 3 | `100EE740` `1010D930`* `10131D40`* |
+| `MTH_VecCrossProduct` (813) | 1 | `1013F3B0`* |
+| `MTH_VecDotProduct` (815) | 10 | `100EFA70` `10136CB0`* `10138210`* `101E8BB0` `101E9F10` `10204EE0`* `1029B3D0`* `1029D780`* |
+| `MTH_VecNormalize` (824) | 4 | `100EFA70` `101E21C0`* `10204EE0`* |
+| `MTH_VecNullToler` (827) | 2 | `10076760` `10077E10` |
+| `MTH_VecProjSegmentOnSegment` (829) | 6 | `101123E0`* `101188D0`* `1011E1B0`* |
+| `MTH_VecRotate` (830) | 4 | `100C8350`* `100EE740` `100EEBC0` `1013F4E0`* |
+| `MTH_VecSetNormalize` (833) | 4 | `10131AD0`* `10131FF0`* `10137310`* |
+| `MTH_VecSqrDistance` (836) | 6 | `1015C840`* `1015CCD0`* `1029D640`* `1029D780`* `1029E460`* |
+| `MTH_VecSqrNorm` (837) | 3 | `101378B0`* `1013E090`* `10291620`* |
+| `NET_LinkCapaGet` (906) | 6 | `1029B7B0`* `1029C800` `1029D780`* `1029E460`* |
+| `NET_NearestNodeOfPos` (912) | 1 | `1029FF80` |
+| `NET_NextRank` (914) | 4 | `1029C800` `1029D780`* `1029E460`* |
+| `NET_NextSight` (915) | 2 | `10145450`* `10145A00`* |
+| `NET_NodeLinkGetCount` (920) | 8 | `1029C800` `1029D780`* `1029E460`* |
+| `NET_ObjGetNode` (922) | 7 | `10021350`* `10145A00`* `1029C800` |
+| `NET_ShortPath` (926) | 2 | `1029C800` `1029EDE0`* |
+| `NET_ShortSetParams` (928) | 1 | `1029EDE0`* |
+| `OBJ_BankingGet` (1060) | 10 | `10131AD0`* `10131D40`* `10131FF0`* `10135E20`* `101361E0`* `10137140`* `10137780`* `101378B0`* `10138060`* |
+| `OBJ_ControlGet` (1067) | 1 | `1029FF80` |
+| `OBJ_CustomBitsTest` (1075) | 10 | `10030670`* `10062900`* `10063250`* `10063D30`* `10064B00`* `10069040`* `10069460`* `10084C40`* `101CB810`* `1029D780`* |
+| `OBJ_Dist` (1078) | 1 | `1013E7A0`* |
+| `OBJ_GRPOwnerGet` (1085) | 1 | `101434C0` |
+| `OBJ_HorizonGet` (1093) | 6 | `10131D40`* `101361E0`* `10136CB0`* `10138060`* `10138510`* |
+| `OBJ_HorizonSet` (1095) | 6 | `100C0AF0`* |
+| `OBJ_MatrixGetM44` (1107) | 1 | `10169DB0` |
+| `OBJ_MatrixSetM44` (1108) | 4 | `100BFFF0`* `10193060` `101D8520` `1026AE00` |
+| `OBJ_OrientTo` (1117) | 1 | `1013E7A0`* |
+| `OBJ_PosSet` (1120) | 27 | `10084E20`* `100C0AF0`* `101336B0`* `10135E20`* `10137140`* `10137780`* `101378B0`* `10145A00`* `1015C840`* |
+| `OBJ_RotateGlobal` (1131) | 4 | `10240C90`* `10240E40`* |
+| `OBJ_RotateLocalZ` (1138) | 1 | `101CCD60`* |
+| `OBJ_Rotate_FromTo` (1139) | 1 | `10187F90` |
+| `OBJ_SightSet` (1155) | 3 | `10137140`* `1013F4E0`* `10145A00`* |
+| `OBJ_SqrDist` (1157) | 1 | `10030E50` |
+| `OBJ_ZoomSet` (1163) | 4 | `1007AEC0` `101333D0`* `10135D30`* `10137140`* |
+| `PAR_ResetOldMatrix` (1207) | 2 | `1005EFA0` `10060610`* |
+| `SCR_IsUnivActive` (1369) | 2 | `10123DD0` `102DDC30` |
+| `SCR_string2wstring` (1441) | 1 | `1028C220`* |
+| `SKL_LocalTranslationGet` (1490) | 1 | `1015B4C0`* |
+| `SKL_OwnerRotationGet` (1495) | 3 | `1005EE90`* `10078E90` `1008F350`* |
+| `SKL_OwnerRotationSet` (1496) | 3 | `1005EE90`* `10078E90` `1008F350`* |
+| `STR_Display_W` (1586) | 57 | `100324B0` `10033070`* `10033600` `10094AC0` `101210D0`* `10123110`* `101463B0`* `1014F950`* `10285A00`* `1028B6B0` `1028C220`* `1028C480`* `1028C660`* `1028C830`* `1028C9A0`* `10292D70` `1029FF80` |
+| `STR_InsFloat` (1589) | 21 | `100D2D90`* `101463B0`* `1014E5A0` `1014F950`* `10161B70` `101D0460`* `101D19F0`* `101D2280`* `101E2510`* `101E2AB0`* `101E2D30`* `102033F0`* `10285A00`* `1028B6B0` `1029FF80` `102A5370` |
+| `STR_InsHexa` (1592) | 10 | `100D2D90`* `1014F950`* `10161B70` `1028B6B0` `1028C480`* `1028C830`* `1028C9A0`* |
+| `STR_InsInt` (1593) | 19 | `1003A1C0` `1011D580`* `101330A0`* `1014E5A0` `1014F950`* `101E2510`* `101E2AB0`* `102A4800` `102A5370` |
+| `STR_Set3D` (1600) | 1 | `1014F950`* |
+| `VIS_BVMaxGet` (1688) | 4 | `10048CF0`* `100C1A50`* `10113F60`* |
+| `VIS_BVMinGet` (1689) | 3 | `100C1A50`* `10113F60`* |
+| `VIS_NoRenderingTimeGet` (1760) | 1 | `10032E00`* |
+| `ViD_ObjCountGet` (1780) | 2 | `102A4C00` |
+| `ViD_ObjGetAt` (1781) | 1 | `102A4C00` |
+| `WOR_MDFGet` (1811) | 4 | `10021350`* `10145A00`* `1029C800` |
+| `ZDE_FlagsSet` (1832) | 2 | `100432B0`* `100435E0`* |
+| `ZDE_LocalPosSet` (1840) | 3 | `100C1680`* `1013E7A0`* |
+| `ZDE_SetMinMax` (1841) | 1 | `1013E7A0`* |
+| `MTH_M44TranslationGet` (1952) | 3 | `101D8520` `101D8B20` `102E3CC0`* |
+| `MTH_M44TranslationSet` (1953) | 2 | `101D8520` `102B4280` |
+| `ACT_NodeSpeedMixSpeedSet` (2061) | 2 | `102F5540`* |
+| `CAM_ViewRatioGet` (2391) | 1 | `101333D0`* |
+| `SKL_ChannelByRankGet` (2459) | 3 | `1006EF80`* `1006FA80`* |
+| `OBJ_VecLocalToGlobalNoScale` (2483) | 2 | `10268100` |
+| `OBJ_VecGlobalToLocalNoScale` (2484) | 2 | `10267F70` |
+| `VIF_IsUsed` (2628) | 1 | `101EDF30` |
+| `VIF_InstanceVisibilitySet` (2648) | 1 | `101EDF30` |
+| `ACT_TreeInterfaceGet` (2710) | 5 | `102F4FA0`* `102F5540`* |
+| `MATANIM_DeclareNeededMaterial` (2723) | 3 | `10279B20`* `10279F80` `1027AA50` |
+<!-- end of the null-slot natives -->
+
 - **The types the DLL pushes** [V, call sites and natives]: the AI's integers are **64-bit** (two pushes; `DYN_FlagsSet(dyn, 0x40, 0, 0, 0)` is (dyn, i64 set, i64 clear); results come back in EDX:EAX, and the DLL tests both, e.g. after `DYN_HasGroundReport`); floats are 32-bit (a float pushed; results in ST0: `MTH_FloatCurve`, `TIME_GetDT`); vectors and matrices go by pointer. Bone ids are name hashes pushed sign-extended (`0xF60647E5` as 0xFFFFFFFF:F60647E5). Natives the scanner missed, from their registrations: `SKL_GlobalGet` 0x7158E0, `SKL_OwnerGet` 0x719480 (0x713190), `DYN_WallCosAngleSet` 0x7B5510 (0x7B7130), `IO_KeyboardKeyPressed` 0x6BDD80 (0x6C2D50).
 
 ### The start and the interfaces [V]
