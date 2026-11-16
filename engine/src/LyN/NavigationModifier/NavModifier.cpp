@@ -25,7 +25,9 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
         LyN::Resource::Reader r(resource.data());
         r.skip(m->file_.blobOffset);
         if (!editor.loadBlob(r, &m->ids_))
-            LOG_WARN(".nav %08X (%s): its Pilot blob stopped at a mesh refused", key, library.nameOf(key).c_str());
+            Gear::logCoded("Pilot", Gear::Severity::Warning, 9015,
+                           "navigation modifier $k%08X (%s): its Pilot blob stopped at a mesh refused", key,
+                           library.nameOf(key).c_str());
     }
 
     return m;
@@ -49,12 +51,14 @@ std::vector<std::unique_ptr<Modifier>> Modifier::loadWorld(const LyN::BigFile::L
                 try {
                     out.push_back(load(library, m.key, editor));
                 } catch (const std::exception& e) {
-                    LOG_WARN(".nav %08X (%s): %s", m.key, library.nameOf(m.key).c_str(), e.what());
+                    Gear::logCoded("Pilot", Gear::Severity::Warning, 9016, "navigation modifier $k%08X (%s): %s", m.key,
+                                   library.nameOf(m.key).c_str(), e.what());
                 }
             }
         }
     } catch (const std::exception& e) {
-        LOG_WARN("world %08X (%s): %s", worldKey, library.nameOf(worldKey).c_str(), e.what());
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9017, "world $k%08X (%s): %s", worldKey,
+                       library.nameOf(worldKey).c_str(), e.what());
     }
 
     for (auto& m : out) m->afterLoading();

@@ -4,6 +4,7 @@
 #include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
 #include "World/Objects.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Script {
 
@@ -26,21 +27,22 @@ void Modifier::apply(f32 dt) {
     if (!applied() || !runtime_ || stopped_) return;
     started_ = true;
     std::vector<u32> previous;
-    if (Gear::debugTraces().scr)
+    if (Gear::traceOn(Gear::Channel::Scr))
         for (const auto& state : runtime_->rules().entries()) previous.push_back(state.flags);
     lastResult_ = runtime_->tick(dt);
     if (!previous.empty()) {
         const auto& states = runtime_->rules().entries();
         for (size_t index = 0; index < states.size(); ++index)
             if ((previous[index] ^ states[index].flags) & 3u)
-                LOG_INFO("SCR %08X rule %s flags %X -> %X", fileKey(), states[index].rule->name.c_str(),
-                         previous[index], states[index].flags);
+                Gear::trace(Gear::Channel::Scr, "SCR %08X rule %s flags %X -> %X\n", fileKey(),
+                            states[index].rule->name.c_str(), previous[index], states[index].flags);
     }
 
     if (!lastResult_.ok()) {
         stopped_ = true;
-        LOG_WARN("SCR %08X (%s) stopped at word %zu, opcode %08X: %s", fileKey(), lastResult_.context.c_str(),
-                 lastResult_.evaluation.nextWord, lastResult_.evaluation.opcode, lastResult_.evaluation.reason.c_str());
+        Gear::logCoded("Script", Gear::Severity::Error, 9001, "$k%08X (%s) stopped at word %zu, opcode %08X: %s",
+                       fileKey(), lastResult_.context.c_str(), lastResult_.evaluation.nextWord,
+                       lastResult_.evaluation.opcode, lastResult_.evaluation.reason.c_str());
     }
 }
 

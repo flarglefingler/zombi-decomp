@@ -8,6 +8,8 @@
 #include <cstring>
 
 #include "Rabbids/Library/Interfaces.h"
+#include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Rabbids::loot_trace {
 
@@ -24,7 +26,7 @@ f64 wallSeconds() {
 
 bool on() {
     static const bool enabled = [] {
-        const char* v = std::getenv("ZD_LOOT_TRACE");
+        const char* v = Gear::switchGet("ZD_LOOT_TRACE");
         return v && *v && std::strcmp(v, "0") != 0;
     }();
 
@@ -43,7 +45,7 @@ void line(const char* format, ...) {
     std::vsnprintf(text, sizeof(text), format, args);
     va_end(args);
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    std::printf("loot-trace f=%u t=%.3f dt=%.1fms wall=%.3f %s\n", g_frame, f64(ai.TIME_Get()),
+    Gear::trace(Gear::Channel::Loot, "loot-trace f=%u t=%.3f dt=%.1fms wall=%.3f %s\n", g_frame, f64(ai.TIME_Get()),
                 f64(ai.TIME_GetDT()) * 1000.0, wallSeconds(), text);
     std::fflush(stdout);
 }

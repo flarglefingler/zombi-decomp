@@ -1899,12 +1899,7 @@ engine/src/rabbids/state_machine.cpp,engine/src/Rabbids/Library/StateMachine.cpp
 engine/src/rabbids/state_machine.h,engine/src/Rabbids/Library/StateMachine.h,move,,Rabbids,
 engine/src/rabbids/string_struct.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,merge-into,UserInterface/DialogManager,Rabbids,merge 6/6; file=StringStruct.cpp
 engine/src/rabbids/string_struct.h,engine/src/Rabbids/UserInterface/DialogManager.h,merge-into,UserInterface/DialogManager,Rabbids,merge 6/6; file=StringStruct.h
-engine/src/rabbids/tools.cpp,engine/src/Rabbids/Library/Tools/Tools.cpp,move,,Rabbids,"1,648 lines, one class `Tools` over the whole gamecode state (Abi/Inspection.h's RabbidsTools); parts by what the getters read: part 1/6, the class, its export and the shared helpers"
-engine/src/rabbids/tools.cpp,engine/src/Rabbids/Library/Tools/ToolsPlayer.cpp,split,,Rabbids,"part 2/6, the player: state, weapons, shots, paf, score"
-engine/src/rabbids/tools.cpp,engine/src/Rabbids/Library/Tools/ToolsZombies.cpp,split,,Rabbids,"part 3/6, zombies and spawners"
-engine/src/rabbids/tools.cpp,engine/src/Rabbids/Library/Tools/ToolsObjects.cpp,split,,Rabbids,"part 4/6, doors, loot, commodes, traps, gore, weather"
-engine/src/rabbids/tools.cpp,engine/src/Rabbids/Library/Tools/ToolsInterface.cpp,split,,Rabbids,"part 5/6, GamePad and HUD applications, inventory, debug menu"
-engine/src/rabbids/tools.cpp,engine/src/Rabbids/Library/Tools/ToolsFlow.cpp,split,,Rabbids,"part 6/6, game flow, save, missions, the test switches"
+engine/src/rabbids/tools.cpp,engine/src/Rabbids/Inspection/Tools.cpp,split,,Rabbids,wave 3b: the export in Inspection/Tools.cpp and the class in Inspection/Tools.h; the members by concern in Inspection/*Inspection.cpp and TestSupport/*TestSupport.cpp
 engine/src/rabbids/tuning.h,engine/src/Rabbids/Reflection/Reflection.h,merge-into,Reflection/Reflection,Rabbids,merge 2/2; file=Tuning.h
 engine/src/rabbids/vector.h,engine/src/Rabbids/Math/Vector.h,move,,Rabbids,
 engine/src/rabbids/vfx/character_vfx.cpp,engine/src/Rabbids/Effects/CharacterVFX.cpp,merge-into,Effects/CharacterVFX,Rabbids,merge 1/5

@@ -2,6 +2,7 @@
 #include "Render/Metal/renderer_impl.h"
 
 #include <bit>
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
@@ -733,18 +734,18 @@ ViewSettings Renderer::Impl::settingsAt(Gear::Vec3 p) {
     else
         settingsFromSources(p, s, coverage, winnerPriority);
 
-    if (const char* f = std::getenv("ZD_FOG")) {  // debug: force fog "density,max"
+    if (const char* f = Gear::switchGet("ZD_FOG")) {  // debug: force fog "density,max"
         s.fog.on = true;
         std::sscanf(f, "%f,%f", &s.fog.density, &s.fog.maxFog);
     }
 
-    if (const char* f = std::getenv("ZD_FORCE_REFRACTION")) {  // debug: refraction on, with these flags
+    if (const char* f = Gear::switchGet("ZD_FORCE_REFRACTION")) {  // debug: refraction on, with these flags
         s.effects |= 0x8;
         s.refractionFlags = u32(std::strtoul(f, nullptr, 0));
     }
 
     // debug: the fullscreen colour "r,g,b,a[,mask default]" in 0..255
-    if (const char* f = std::getenv("ZD_FORCE_FULLSCREEN_COLOR")) {
+    if (const char* f = Gear::switchGet("ZD_FORCE_FULLSCREEN_COLOR")) {
         f32 c[5] = {0, 0, 0, 174, 255};
         std::sscanf(f, "%f,%f,%f,%f,%f", &c[0], &c[1], &c[2], &c[3], &c[4]);
         s.effects |= 0x8000;
@@ -758,12 +759,12 @@ ViewSettings Renderer::Impl::settingsAt(Gear::Vec3 p) {
         s.fullscreenFlags = 1;
     }
 
-    if (const char* f = std::getenv("ZD_FORCE_AO")) {  // debug: the AO switch on, with this contrast
+    if (const char* f = Gear::switchGet("ZD_FORCE_AO")) {  // debug: the AO switch on, with this contrast
         s.ao = true;
         s.aoContrast = f32(std::atof(f));
     }
 
-    if (std::getenv("ZD_LOG_VIEW")) {
+    if (Gear::switchGet("ZD_LOG_VIEW")) {
         // The render parameters' groups still cross-fading (setRenderParams)
         for (u32 g = 0; renderParams.updated && g < LyN::K3D::RenderParamsManager::kGroups; ++g) {
             const LyN::K3D::RenderParamsManager::Fade& f = renderParams.fades[g];

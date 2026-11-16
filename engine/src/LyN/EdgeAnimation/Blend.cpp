@@ -17,27 +17,21 @@ struct Command {
     u16 index = 0;
 };
 
-void warnOnce(bool& warned, const char* what) {
-    if (!warned) LOG_WARN("edgeAnim: %s isn't implemented", what);
-    warned = true;
-}
-
 // 0xC34E40: the branch's children, then the branch (post-order); a leaf is command 2 (5 when its
 // flags have 0x6), and a leaf or branch with flag 0x1 is followed by a command 4
 void build(u16 branch, std::span<const Branch> branches, std::span<const Leaf> leaves, std::vector<Command>& out) {
-    static bool warned = false;
     const Branch& br = branches[branch];
     for (u16 child : {br.left, br.right}) {
         if (child & kBranch) {
             build(child & ~kBranch, branches, leaves, out);
         } else if (child & kLeaf) {
             const u16 leaf = child & ~kLeaf;
-            if (leaves[leaf].flags & 7) warnOnce(warned, "a leaf with flags (stored poses, command 4)");
+            // A leaf with flags (stored poses, command 4) isn't implemented (OT-0580)
             out.push_back({2, leaf});
         }
     }
 
-    if (br.flags & 1) warnOnce(warned, "a branch with flag 1 (command 4)");
+    // A branch with flag 1 (command 4) isn't implemented (OT-0580)
     out.push_back({3, branch});
 }
 
@@ -199,7 +193,6 @@ Matrix compose(const Matrix& l, const Matrix& P) {
 
 void evaluate(std::span<const Branch> branches, std::span<const Leaf> leaves, const Skeleton& skeleton,
               std::span<const i32> parents, std::vector<Matrix>& local, std::vector<Matrix>& owner) {
-    static bool warnedOp = false;
 
     // 0xC34F70: the root is branch 0, or leaf 0 when there are no branches. (The command list and the pose stack
     // are kept between calls: a pose keeps its vectors, and a pop only lowers the depth.)
@@ -231,7 +224,7 @@ void evaluate(std::span<const Branch> branches, std::span<const Leaf> leaves, co
         } else {
             const Branch& br = branches[c.index];
             if (depth < 2) return;
-            if (br.operation != 0) warnOnce(warnedOp, "a relative blend (operations 1..6)");
+            // A relative blend (operations 1..6) isn't implemented (OT-0580)
             blend(stack[depth - 2], stack[depth - 1], br.alpha);
             depth--;
         }

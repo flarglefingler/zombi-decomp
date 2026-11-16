@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Gear::perf {
 
@@ -55,7 +56,7 @@ inline constexpr std::array<const char*, kCount> names = {
     "present commit", "audio mixer",    "state to renderer", "particles"};
 
 inline bool enabled() {
-    static const bool on = std::getenv("ZD_CPU_PROFILE") != nullptr;
+    static const bool on = Gear::switchGet("ZD_CPU_PROFILE") != nullptr;
     return on;
 }
 
@@ -81,40 +82,21 @@ inline void frameBegin() {
     if (enabled()) current.fill(0);
 }
 
+// ZD_CPU_PROFILE's table of the 240 frames sampled: median, 95th, 99th and the maximum of every slot (PerfReport.cpp)
+void windowReport();
+
 inline void frameEnd(double frameMs) {
     if (!enabled()) return;
     current[kFrame] = frameMs;
     if (keepAll) all.push_back(current);
     samples[sampled++] = current;
     if (sampled != samples.size()) return;
-    std::fprintf(stderr, "ZD_CPU_PROFILE %zu frames (ms: median / p95 / p99 / max)\n", sampled);
-    for (size_t s = 0; s < kCount; ++s) {
-        std::array<double, 240> sorted{};
-        for (size_t i = 0; i < sampled; ++i) sorted[i] = samples[i][s];
-        std::sort(sorted.begin(), sorted.end());
-        std::fprintf(stderr, "  %-15s %6.2f %6.2f %6.2f %6.2f\n", names[s], sorted[119], sorted[227], sorted[237],
-                     sorted[239]);
-    }
-
+    windowReport();
     sampled = 0;
 }
 
 // The kept frames' mean, median and 95th percentile of every slot, one line each ("ZD_BENCH_CPU slot
-// mean median p95 max", milliseconds), for the benchmark harness to read
-inline void summary(std::FILE* out) {
-    for (size_t s = 0; s < kCount && !all.empty(); ++s) {
-        std::vector<double> v;
-        v.reserve(all.size());
-        double sum = 0;
-        for (const auto& f : all) {
-            v.push_back(f[s]);
-            sum += f[s];
-        }
-
-        std::sort(v.begin(), v.end());
-        std::fprintf(out, "ZD_BENCH_CPU %s | %.4f %.4f %.4f %.4f\n", names[s], sum / double(v.size()), v[v.size() / 2],
-                     v[size_t(double(v.size() - 1) * 0.95)], v.back());
-    }
-}
+// mean median p95 max", milliseconds), for the benchmark harness to read (PerfReport.cpp)
+void summary(std::FILE* out);
 
 }  // namespace Gear::perf

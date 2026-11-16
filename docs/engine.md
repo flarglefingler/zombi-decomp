@@ -149,43 +149,18 @@ Debug controls are the environment variables of the table below. Material-specif
 
 **Debug environment variables.** The renderer's and the loaders' debugging switches are environment variables, set before ZOMBI starts (`ZD_DEBUG_VIEW=3 ZOMBI --wog ... --screenshot out.png`); `tools/regress.sh` sets them the same way. The renderer reads its per-frame ones into `render::DebugSettings` (`Host/Render/Renderer.h`) when it is made. They stay read at start: there is no way to change one while the window runs. Unset, the frame is the game's.
 
-| Environment variable | What |
-|---|---|
-| `ZD_DEBUG_VIEW` | 1 precomputed lighting, 2 live lights, 3 albedo, 4 normals, 7 the flare buffer, 8 lights per tile, 9 smog, 10 refraction perturbation |
-| `ZD_SECTION_Z` | drops the geometry above this height |
-| `ZD_TONEMAP` | the old Reinhard tone map |
-| `ZD_NO_BLOOM`, `ZD_NO_SFX`, `ZD_NO_PARTICLES`, `ZD_NO_REFRACTION`, `ZD_NO_REMANENCE`, `ZD_NO_VIGNETTE_BLEND` | skip the bloom, the forward SplashRabbids draws, the particles, the refraction post effect, the remanence post effect; draw the vignette with its new texture alone (no cross-fade) |
-| `ZD_NO_LIGHT_CULL`, `ZD_NO_FRUSTUM_CULL`, `ZD_NO_SECTORS` | every light on every pixel; everything drawn; no sector visibility |
-| `ZD_NO_OCCLUDERS` | the sectors' occluder polygons hide nothing |
-| `ZD_LOG_SECTORS`, `ZD_LOG_ITEMS` | the sectors' and the run-time items' logs |
-| `ZD_SMOG_SCALE` | the smog's thickness scale |
-| `ZD_PROFILE` | the passes' GPU times, a table every 120 frames (the profiler, once made, is kept: frames in flight report to it) |
-| `ZD_SHOW_COLLISION` | COB plus live MOTION shapes: 1 depth-tested, 2 through everything (details below) |
-| `ZD_SHOW_NAVMESH=<layer>` | the navmeshes of the layer (0, the zombies'; the subway also has 6 and 7), drawn depth-tested; the viewer loads the level state's `.nav` modifiers itself |
-| `ZD_NAVMESH_DEPTH` | 0 draws the navmesh through everything |
-| `ZD_NO_SHAFTS` | skips the volumetric light shafts |
-| `ZD_FOG` | forces the fog on, "density,max" |
-| `ZD_FORCE_REFRACTION` | refraction on wherever the camera is, with these `+0x16C` flags |
-| `ZD_LOG_VIEW` | logs the combined view settings every frame |
-| `ZD_SND_LOG` | logs every sound the level's emitters start |
-| `ZD_NO_MOUSE_CAPTURE` | play mode looks by dragging |
-| `ZD_HIDE` | hides the objects whose name contains one of the texts ("a,b"), and their children |
-| `ZD_SHOW_HIDDEN` | draws the objects the level hides at load |
-| `ZD_NO_SHADOWS` | no spot shadow maps (the level's lights at the next load, the torch's at once) |
-| `ZD_FIRST_LAYER` | each material's first active layer only |
-| `ZD_SRGB_COLOR_MAPS` | also sRGB-decodes the colour maps |
-| `ZD_NO_ENV_CAPTURE` | environment lights without a cubemap draw nothing |
-| `ZD_RESTORE_LENS_DIRT`, `ZD_LENS_DIRT_STRENGTH` | the enhancement that stretches the PC's lens dirt (retired deviation #3) |
-| `ZD_RESTORE_VIGNETTE`, `ZD_PC_NORMALS` | `ZD_RESTORE_VIGNETTE=1`: the Wii U vignette (the retired deviation #1; the default is the PC build's flat vignette); `ZD_PC_NORMALS=1`: the PC build's ignored normal maps ([deviations.md](deviations.md) #2) |
-| `ZD_NO_SOUND` | no sound |
-| `ZD_DYN_BRUTE` | the DYN tests every triangle |
-| `ZD_FIRE_TRACE` | FIRe's ActionScript trace (1, 2) |
-| `ZD_SCR_TRACE`, `ZD_SCR_TRACE_RULE` | the SCR modifiers' rule flags, rule control, AI method calls and take-ins; each run of the rules whose name contains the text |
-| `ZD_EVE_TRACE` | the event modifiers' cues, snapshots, sound and script tracks, and the video frames they hand the renderer |
-| `ZD_FIRE_LOCALIZE_TRACE` | FIRe's `Localizer.getText` calls |
-| `ZD_NAV_PATH=x,y,z:x,y,z` | a path asked of `navigation::Interface` as the zombies ask it (radius 0.5, partial, layer 0), logged, and drawn in red with `ZD_SHOW_NAVMESH` |
-| `ZD_PICK=x,y` | every draw at that pixel of the last frame (pixels from the top left), logged; the render's last frame reads it |
-| `ZD_PROBE=x,y,z` | `zd_scene`: the instances whose world bounds contain the point, with mesh and lightmap |
+Every switch is declared once, with its kind and a one-line description, in `engine/src/Gear/Logging/DebugSwitchTable.cpp`
+(162 names, all `ZD_*`, frozen): `ZOMBI --list-switches` prints the table, [debug_switches.md](debug_switches.md) is generated
+from it (`tools/debug_switches.py generate`) and `tools/debug_switches.py check` compares it with the sources (every name
+the code reads has a row, every row is read, no `getenv("ZD_...")` outside `Gear::switchGet`, the doc is current). The
+code reads a switch with `Gear::switchGet("ZD_NAME")`, which is `getenv`: each place keeps its own default and parsing. The
+developer text a switch turns on (`ZD_SCR_TRACE`, `ZD_EVE_TRACE`, `ZD_DOOR_SAVE_TRACE`...) goes through one channel each
+(`Gear/Logging/Trace.h`). Frequently used ones: `ZD_DEBUG_VIEW` (1 precomputed lighting, 2 live lights, 3 albedo, 4 normals,
+7 the flare buffer, 8 lights per tile, 9 smog, 10 refraction perturbation), `ZD_SHOW_COLLISION` (details below),
+`ZD_SHOW_NAVMESH=<layer>` (the viewer loads the level state's `.nav` modifiers itself), `ZD_NAV_PATH=x,y,z:x,y,z` (a path asked of
+`navigation::Interface` as the zombies ask it: radius 0.5, partial, layer 0, logged and drawn in red with `ZD_SHOW_NAVMESH`),
+`ZD_PICK=x,y` (every draw at that pixel of the last frame, from the top left), `ZD_PROBE=x,y,z` (`zd_scene`: the instances
+whose world bounds contain the point), `ZD_PROFILE`, `ZD_CPU_PROFILE` and `ZD_LOAD_PROFILE`.
 
 Collision display (`ZD_SHOW_COLLISION`): `ZD_SHOW_COLLISION=1` depth-tests against the scene; `ZD_SHOW_COLLISION=2` draws through walls. The COB triangles keep their existing face colors (green ground/ceiling, orange walls, blue crossable, grey initially inactive), with the object's current matrix read each frame. In addition, live rigid and keyframed bodies from MOTION's main world draw in yellow and cyan; disabled bodies or non-collidable shapes are grey. This includes props, moving doors and the character/ragdoll bodies registered there. It does not invent a shape for the separate DYN movement solver.  Box extents, hull faces and mesh triangles come from the actual physics shape; spheres and local-Y capsules are tessellated for display. Shape-local and body transforms are composed each enabled frame, so movement, shape changes, rebirth and removal do not leave cached shapes behind. No physics state is changed. Geometry collection/upload runs only while `ZD_SHOW_COLLISION` is enabled.  `tools/check_collision_overlay.cpp` checks shape bounds, transforms, activation and removal. The `safehouse_collision_dynamic` render covers live shapes.
 

@@ -11,6 +11,7 @@
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Rabbids {
 
@@ -66,19 +67,19 @@ OBJ* AI_Mover::resolve(const MovingObject& item) const {
 void AI_Mover::trace(const char* event, const MovingObject* item) const {
     // Tools: ZD_MOVER_TRACE=<text> prints, to stderr, the events of the movers whose object's key (8 hex digits)
     // contains <text> ("1" or "all": every mover): "mover KEY t=<clock> event [object N: ...]"
-    static const char* filter = std::getenv("ZD_MOVER_TRACE");
+    const char* filter = Gear::traceText(Gear::Channel::Mover);
     if (!filter) return;
     char key[16];
     std::snprintf(key, sizeof(key), "%08X", object->saveKeyGet());
     if (std::strcmp(filter, "1") != 0 && std::strcmp(filter, "all") != 0 && !std::strstr(key, filter)) return;
-    std::fprintf(stderr, "mover %s t=%.4f %s", key, f64(g_AIFunctionTable->TIME_Get()), event);
+    Gear::trace(Gear::Channel::Mover, "mover %s t=%.4f %s", key, f64(g_AIFunctionTable->TIME_Get()), event);
     if (item) {
         const size_t index = size_t(item - items_.data());
-        std::fprintf(stderr, " object %zu legs %d reachLegs %d rotationLegs %d wait %.4f atA %d", index, item->legs,
-                     item->reachLegs, item->rotationLegs, item->wait, int(item->atPointA));
+        Gear::trace(Gear::Channel::Mover, " object %zu legs %d reachLegs %d rotationLegs %d wait %.4f atA %d", index,
+                    item->legs, item->reachLegs, item->rotationLegs, item->wait, int(item->atPointA));
     }
 
-    std::fprintf(stderr, "\n");
+    Gear::trace(Gear::Channel::Mover, "\n");
 }
 
 void AI_Mover::init() {

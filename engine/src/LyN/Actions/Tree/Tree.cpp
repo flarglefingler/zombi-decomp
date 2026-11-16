@@ -42,9 +42,7 @@ Node* Tree::nodeMake(u32 type) {
             n = std::make_unique<NodeBlend>(this);
             break;
         default: {
-            static bool warned = false;
-            if (!warned) LOG_WARN("ACT: node type %u (layer, speed mix...) isn't implemented", type);
-            warned = true;
+            // The node types layer, speed mix... aren't implemented (OT-0579)
             return nullptr;
         }
     }

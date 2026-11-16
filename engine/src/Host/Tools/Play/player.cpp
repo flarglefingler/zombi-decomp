@@ -1,4 +1,6 @@
 // ZOMBI --headless <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
+
+#include "Gear/Logging/DebugSwitches.h"
 //           [--start x,y,z,yawDeg] [--opening] [--generator] [--no-collision] [--torch] [--sound] [--breath] [--switches] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--zreset S] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble] [--assist]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
@@ -1548,7 +1550,7 @@ int headlessMain(int argc, char** argv) {
                 input.vk[0x0D] = frame == 30 || frame == 60 || frame == 120 || frame == 160 || frame == 300;
             } else {
                 input.vk[0x0D] =
-                    frame == 30 || frame == 60 || (!std::getenv("ZD_FRONT_HOLD") && (frame == 120 || frame == 160));
+                    frame == 30 || frame == 60 || (!Gear::switchGet("ZD_FRONT_HOLD") && (frame == 120 || frame == 160));
             }
 
             player.frontEndFrame(dt, input);

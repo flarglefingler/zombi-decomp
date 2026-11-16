@@ -17,21 +17,6 @@ constexpr u32 kSpeedU = 0x1F;          // +0x108 (+0x104)
 constexpr u32 kSpeedV = 0x20;          // +0x110 (+0x10C)
 constexpr u32 kProjectionCount = 0xB0101;  // Projector's GetInt (0x4FD740): +0x90
 
-// [I] The parameters SplashRabbids hands its UV mapper (0x4ECB50 / 0x4EC900 on +0x160: a modifier's
-// scale, translation or rotation, made when missing, 0x4ED130) aren't mirrored; nothing in the gamecode
-// that's implemented sets them. Logged once each.
-void unmirrored(const char* what, u32 param) {
-    static u32 logged[16] = {};
-    for (u32& p : logged) {
-        if (p == param + 1) return;
-        if (p == 0) {
-            p = param + 1;
-            LOG_WARN("matanim: %s 0x%X isn't mirrored (the UV mapper's parameters)", what, param);
-            return;
-        }
-    }
-}
-
 }  // namespace
 
 MatAnimLayer::MatAnimLayer(std::shared_ptr<const Material> mta, u32 mtaKey, u16 index,
@@ -120,7 +105,9 @@ f32 MatAnimLayer::getFloat(u32 param) const {
             break;
     }
 
-    unmirrored("GetFloat", param);
+    // [I] The parameters SplashRabbids hands its UV mapper (0x4ECB50 / 0x4EC900 on +0x160: a modifier's scale,
+    // translation or rotation, made when missing, 0x4ED130) aren't mirrored; nothing in the gamecode that's
+    // implemented sets them (OT-0087, T44 (3))
     return -1.0f;  // 0x4EC900 found nothing: 0x4ED740
 }
 
@@ -151,7 +138,7 @@ bool MatAnimLayer::setFloat(u32 param, f32 value) {
             break;
     }
 
-    unmirrored("SetFloat", param);
+    // [I] The UV mapper's parameters aren't mirrored (see GetFloat above; OT-0087)
     return true;  // 0x4ECB50 took nothing: 0x5F7880
 }
 

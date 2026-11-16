@@ -306,10 +306,12 @@ World parse(u32 key, const LyN::Resource::Resource& resource) {
                 readSettingsTail(r, *w.settings);
                 w.sectors = readSectors(r);
             } catch (const Gear::LoadError& e) {
-                LOG_WARN("world %08X: sectors not read: %s", key, e.what());
+                Gear::logCoded("WORld", Gear::Severity::Warning, 9005, "world $k%08X: sectors not read: %s", key,
+                               e.what());
             }
         } catch (const Gear::LoadError& e) {
-            LOG_WARN("world %08X: render settings not read: %s", key, e.what());
+            Gear::logCoded("WORld", Gear::Severity::Warning, 9006, "world $k%08X: render settings not read: %s", key,
+                           e.what());
         }
     }
 

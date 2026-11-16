@@ -6,6 +6,7 @@
 #include <thread>
 
 #include "Gear/Core/ThreadQos.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::BigFile {
 namespace {
@@ -59,7 +60,8 @@ private:
 };
 
 ChunkCache::ChunkCache() : budgetBytes_(kDefaultBudgetBytes) {
-    if (const char* mb = std::getenv("ZD_CHUNK_CACHE_MB")) budgetBytes_ = size_t(std::atoi(mb)) << 20;  // (experiments)
+    if (const char* mb = Gear::switchGet("ZD_CHUNK_CACHE_MB"))
+        budgetBytes_ = size_t(std::atoi(mb)) << 20;  // (experiments)
 }
 
 ChunkCache& ChunkCache::shared() {

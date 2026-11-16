@@ -14,6 +14,7 @@
 #include "Objects/Object.h"
 #include "World/WorldGroup.h"
 #include "World/World.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::K3D {
 
@@ -44,7 +45,8 @@ bool Assets::failedBefore(u32 key) { return failed_.count(key) != 0; }
 
 void Assets::markFailed(u32 key, const char* what, const std::exception& e) {
     if (failed_.insert(key).second) {
-        LOG_WARN("%s %08X (%s): %s", what, key, lib_.nameOf(key).c_str(), e.what());
+        Gear::logCoded("K3D", Gear::Severity::Warning, 9001, "%s $k%08X (%s): %s", what, key, lib_.nameOf(key).c_str(),
+                       e.what());
     }
 }
 
@@ -321,7 +323,8 @@ void collectWorldModifiers(const LyN::BigFile::Library& lib, const LyN::World::W
                     renderParams.push_back(std::move(sp));
                 }
             } catch (const std::exception& e) {
-                LOG_WARN("modifier %08X (%s): %s", mref.key, lib.nameOf(mref.key).c_str(), e.what());
+                Gear::logCoded("K3D", Gear::Severity::Warning, 9002, "modifier $k%08X (%s): %s", mref.key,
+                               lib.nameOf(mref.key).c_str(), e.what());
             }
         }
     }
@@ -365,7 +368,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             const std::string name = lib.nameOf(worldKey);
             if (name == "_kit_VFX_camera_rain.wor" || name == "_kit_VFX_objects.wor") worlds.push_back(kit);
         } catch (const std::exception& e) {
-            LOG_WARN("kit world %08X: %s", worldKey, e.what());
+            Gear::logCoded("K3D", Gear::Severity::Warning, 9003, "kit world $k%08X: %s", worldKey, e.what());
         }
     }
 
@@ -377,7 +380,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             if (!scene.settings && worlds.back().settings) scene.settings = worlds.back().settings;
             collectWorldModifiers(lib, worlds.back(), lightmaps, scene.lightmapLists, scene.worldModifiers);
         } catch (const std::exception& e) {
-            LOG_ERROR("world %08X: %s", worldKey, e.what());
+            Gear::logCoded("K3D", Gear::Severity::Error, 9001, "world $k%08X: %s", worldKey, e.what());
         }
     }
 
@@ -444,7 +447,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                             scene.groupMembers++;
                         }
                     } catch (const std::exception& e) {
-                        LOG_WARN("group %08X (%s): %s", grp->key, lib.nameOf(grp->key).c_str(), e.what());
+                        Gear::logCoded("K3D", Gear::Severity::Warning, 9004, "group $k%08X (%s): %s", grp->key,
+                                       lib.nameOf(grp->key).c_str(), e.what());
                     }
                 }
 
@@ -452,7 +456,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 objects.push_back({objectKey, std::move(o), {}, false, -1, walk.worldKey});
             } catch (const std::exception& e) {
                 scene.objectsFailed++;
-                LOG_WARN("object %08X (%s): %s", objectKey, lib.nameOf(objectKey).c_str(), e.what());
+                Gear::logCoded("K3D", Gear::Severity::Warning, 9005, "object $k%08X (%s): %s", objectKey,
+                               lib.nameOf(objectKey).c_str(), e.what());
             }
         }
     }
@@ -483,9 +488,9 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     // lights that scripts show. ZD_SHOW_HIDDEN=1 draws them anyway; ZD_HIDE=text[,text...] hides
     // the objects whose name contains one of the texts, and their children (a debugging aid, e.g.
     // to look through a closed door).
-    const bool showHidden = std::getenv("ZD_SHOW_HIDDEN") != nullptr;
+    const bool showHidden = Gear::switchGet("ZD_SHOW_HIDDEN") != nullptr;
     std::vector<std::string> hideNames;
-    if (const char* h = std::getenv("ZD_HIDE")) {
+    if (const char* h = Gear::switchGet("ZD_HIDE")) {
         std::string list = h;
         for (size_t pos = 0; pos <= list.size();) {
             size_t end = list.find(',', pos);
@@ -565,7 +570,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     sp.transform = world;
                     scene.renderParams.push_back(std::move(sp));
                 } catch (const std::exception& e) {
-                    LOG_WARN("render parameters %08X (%s): %s", rdp->key, lib.nameOf(rdp->key).c_str(), e.what());
+                    Gear::logCoded("K3D", Gear::Severity::Warning, 9006, "render parameters $k%08X (%s): %s", rdp->key,
+                                   lib.nameOf(rdp->key).c_str(), e.what());
                 }
             }
 
@@ -659,7 +665,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                                     [](const LyN::Events::EventTrackRef& t) { return (t.flags & 0x100) != 0; }))
                         scene.autoEventObjects.push_back(placedObject);
                 } catch (const std::exception& e) {
-                    LOG_WARN("event object %08X: %s", objectKey, e.what());
+                    Gear::logCoded("K3D", Gear::Severity::Warning, 9007, "event object $k%08X: %s", objectKey,
+                                   e.what());
                 }
             }
 
@@ -693,7 +700,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 const bool byBox = placed.hasVolume && !placed.byCenter;
                 if (placed.outside && !hiddenAtLoad)
                     scene.sectorless.push_back({objectKey, byBox ? placed.box.center : placed.point, sectors});
-                static const char* findText = std::getenv("ZD_FIND");  // how the object was placed
+                static const char* findText = Gear::switchGet("ZD_FIND");  // how the object was placed
                 if (!hiddenAtLoad && findText && lib.nameOf(objectKey).find(findText) != std::string::npos) {
                     std::string ex, list;
                     for (u16 e : o.sectoExceptions) ex += Gear::format("%s%+d", ex.empty() ? "" : ",", int(i16(e)));
@@ -799,7 +806,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                                 }
                             }
                         } catch (const std::exception& e) {
-                            LOG_WARN("event tracks %08X (%s): %s", eve->key, lib.nameOf(eve->key).c_str(), e.what());
+                            Gear::logCoded("K3D", Gear::Severity::Warning, 9008, "event tracks $k%08X (%s): %s",
+                                           eve->key, lib.nameOf(eve->key).c_str(), e.what());
                         }
                     }
 
@@ -918,7 +926,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             }
         } catch (const std::exception& e) {
             scene.objectsFailed++;
-            LOG_WARN("object %08X (%s): %s", objectKey, lib.nameOf(objectKey).c_str(), e.what());
+            Gear::logCoded("K3D", Gear::Severity::Warning, 9005, "object $k%08X (%s): %s", objectKey,
+                           lib.nameOf(objectKey).c_str(), e.what());
         }
     }
 

@@ -1,10 +1,18 @@
 #pragma once
 
+#include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
 #include "Gear/Core/Types.h"
 
+// Every ZD_* environment variable the engine reads is declared once, in DebugSwitchTable.cpp (its name, how the value
+// is read, what it does): `ZOMBI --list-switches` prints that table and docs/debug_switches.md is generated from it
+// (tools/debug_switches.py). The names are frozen: scripts, docs and the regress cases spell them. The code reads one
+// with switchGet, which is getenv under a name that says "this is a declared switch" (tools/debug_switches.py check
+// compares every name read in engine/src with the table).
+//
 // The retail game's own developer features, which ZOMBI turns on by environment variable and
 // otherwise leaves exactly as retail has them (off): docs/debug_features.md lists every feature, its
 // addresses and what could not be traced. Both binaries read it (the window and the gamecode
@@ -24,6 +32,28 @@
 //   ZD_REGION=EU|US|JP|GER           the exe's /Region: switch (JP turns the Japanese version on)
 //   ZD_EXE_FLAGS="/maxdtframes:30"   the exe's own command-line switches that reach this port
 namespace Gear {
+
+// A declared switch: `kind` says how the value is read (set: present turns it on, on: present, not empty and not "0",
+// number, text, list, path), `area` groups the table
+struct DebugSwitch {
+    const char* name;
+    const char* kind;
+    const char* area;
+    const char* description;
+};
+
+// The table, in the order of DebugSwitchTable.cpp
+const std::vector<DebugSwitch>& debugSwitches();
+
+// The row of a name, or null when no switch has it
+const DebugSwitch* debugSwitchFind(const char* name);
+
+// The value of a declared switch, null when it is not set: exactly getenv, so the default and the parsing stay each
+// call site's own
+inline const char* switchGet(const char* name) { return std::getenv(name); }
+
+// `ZOMBI --list-switches`: one line a switch, grouped by area
+void debugSwitchesPrint(std::FILE* out);
 
 enum class DebugFeature : u8 { Menu, Launcher, Cheats, Displays };
 

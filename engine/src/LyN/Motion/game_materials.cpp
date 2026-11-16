@@ -33,7 +33,8 @@ std::shared_ptr<const GameMaterials> loadGameMaterials(const LyN::BigFile::Libra
             out->physics.push_back(m);
         }
     } catch (const std::exception& e) {
-        LOG_WARN("motion: game materials %08X (%s): %s", gmlKey, library.nameOf(gmlKey).c_str(), e.what());
+        Gear::logCoded("MOTION", Gear::Severity::Warning, 9002, "game materials $k%08X (%s): %s", gmlKey,
+                       library.nameOf(gmlKey).c_str(), e.what());
         out.reset();
     }
 

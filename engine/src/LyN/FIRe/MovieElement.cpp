@@ -127,7 +127,8 @@ void applyElementSettings(MovieClip& root, const std::string& settings) {
             const size_t eq = kv.find('=');
             const std::string prop = kv.substr(0, eq), value = eq == std::string::npos ? "" : kv.substr(eq + 1);
             if (!setElementProperty(root, path, prop, value))
-                LOG_WARN("fire: can't set %s of '%s' to '%s'", prop.c_str(), path.c_str(), value.c_str());
+                Gear::logCoded("FIRe", Gear::Severity::Warning, 9004, "can't set %s of '%s' to '%s'", prop.c_str(),
+                               path.c_str(), value.c_str());
         }
     }
 }

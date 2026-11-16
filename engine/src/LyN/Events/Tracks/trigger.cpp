@@ -7,6 +7,7 @@
 #include "Events/EventModifier.h"
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Events {
 
@@ -50,14 +51,14 @@ void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fra
             const u32 flags = Gear::readU32(data.data() + ref.metadata + 4);
             const f32 duration = flags & 2 ? 10000.0f : event.transport().state(track).cueDuration;
             result = classes.eventDialogueRun(data.data() + pos, size, event.owner(), lineKey, duration);
-            if (Gear::debugTraces().eve)
-                LOG_INFO("EVE %08X dialogue track %zu line %08X duration %.3f", event.fileKey(), track, lineKey,
-                         duration);
+            if (Gear::traceOn(Gear::Channel::Eve))
+                Gear::trace(Gear::Channel::Eve, "EVE %08X dialogue track %zu line %08X duration %.3f\n",
+                            event.fileKey(), track, lineKey, duration);
         }
 
-        if (Gear::debugTraces().eve)
-            LOG_INFO("EVE %08X track %zu cue %zu: %s -> %d", event.fileKey(), track, cue,
-                     ref.type == 22 ? "trigger" : "dialogue", result);
+        if (Gear::traceOn(Gear::Channel::Eve))
+            Gear::trace(Gear::Channel::Eve, "EVE %08X track %zu cue %zu: %s -> %d\n", event.fileKey(), track, cue,
+                        ref.type == 22 ? "trigger" : "dialogue", result);
     }
 }
 

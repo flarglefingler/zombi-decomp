@@ -17,6 +17,7 @@
 #include "K3D/Scene.h"
 #include "Objects/Object.h"
 #include "World/WorldGroup.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 int main(int argc, char** argv) {
     Gear::installFatalHandler();
@@ -49,7 +50,7 @@ int main(int argc, char** argv) {
 
     // ZD_AS_LOADED=1: the worlds as a play session's asynchronous load places them (k3d::BuildActivity::AsLoaded), where an
     // object's particle system has its box at the first placement only when the object is active then
-    const bool asLoaded = std::getenv("ZD_AS_LOADED") != nullptr;
+    const bool asLoaded = Gear::switchGet("ZD_AS_LOADED") != nullptr;
     LyN::K3D::Scene scene = LyN::K3D::buildScene(
         assets, worlds, asLoaded ? LyN::K3D::BuildActivity::AsLoaded : LyN::K3D::BuildActivity::Everywhere);
 
@@ -57,7 +58,7 @@ int main(int argc, char** argv) {
     // class 10) the worlds place, with its .par's header flags, its item's box (Particles/ParticleVolume.h), how the scene placed
     // it and what each volume would place it by: its position (the volume object as made, a point), and the item's box.
     // One line per object, then the totals (tools/data_census.py particles, docs/formats/census.md 7.2)
-    if (std::getenv("ZD_PARTICLE_VOLUMES")) {
+    if (Gear::switchGet("ZD_PARTICLE_VOLUMES")) {
         std::unordered_map<u32, const LyN::K3D::SceneAiObject*> placed;
         for (const auto& po : scene.placedObjects) placed[po.objectKey] = &po;
         size_t total = 0, applied = 0, boxed = 0, differ = 0, positionDiffer = 0, outside = 0;
@@ -130,7 +131,7 @@ int main(int argc, char** argv) {
     // (basic.fx's list, bit i of the file's mask) against the ten USE_RNM variants the PC cache has for basic.fx
     // (file 45: G-buffer masks 0x20, 0x4480, 0x4080, 0, 0x44A4, 0xA0, 0x4000, 0x480, 0x4024; forward 0x4493 with
     // the RGB10A2 and box environment bits). One line per instance part, then the totals.
-    if (std::getenv("ZD_RNM_CENSUS")) {
+    if (Gear::switchGet("ZD_RNM_CENSUS")) {
         constexpr u32 kCachedG[] = {0x20, 0x4480, 0x4080, 0x0, 0x44A4, 0xA0, 0x4000, 0x480, 0x4024};
         constexpr u32 kCachedForward = 0x4493;
         size_t instances = 0, parts = 0, basicLayers = 0, otherLayers = 0, withVariant = 0, withoutVariant = 0;
@@ -225,7 +226,7 @@ int main(int argc, char** argv) {
         return 0;
     }
 
-    if (const char* name = std::getenv("ZD_FIND_DIFFUSE")) {
+    if (const char* name = Gear::switchGet("ZD_FIND_DIFFUSE")) {
         const u32 key = lib.keyByName(name);
         std::set<u32> checked;
         for (const auto& archive : lib.archives()) {
@@ -305,7 +306,7 @@ int main(int argc, char** argv) {
                 "probe cloud %s, instances with SH %zu\n",
                 scene.lights.size(), byType[0], byType[4], byType[5], byType[6] + byType[7] + byType[8], byType[14],
                 shadowed, scene.bakeOnlyLights, clouds.c_str(), withSh);
-    if (std::getenv("ZD_LIST_LIGHTS")) {
+    if (Gear::switchGet("ZD_LIST_LIGHTS")) {
         for (const auto& l : scene.lights) {
             const LyN::K3D::Light& L = *l.light;
             auto c = L.rgb();
@@ -370,7 +371,7 @@ int main(int argc, char** argv) {
     }
 
     // ZD_PROBE="x,y,z": the instances whose world bounds contain the point, with their materials.
-    if (const char* probe = std::getenv("ZD_PROBE")) {
+    if (const char* probe = Gear::switchGet("ZD_PROBE")) {
         Gear::Vec3 p{};
         std::sscanf(probe, "%f,%f,%f", &p.x, &p.y, &p.z);
         const auto& lib = assets.library();
@@ -446,7 +447,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    if (std::getenv("ZD_LIST_FLARES")) {
+    if (Gear::switchGet("ZD_LIST_FLARES")) {
         for (const auto& f : scene.lensFlares) {
             std::printf("flare %-40s at %7.1f %7.1f %6.1f, %zu elements, box %.1f %.1f %.1f .. %.1f %.1f %.1f\n",
                         assets.library().nameOf(f.objectKey).c_str(), f.position.x, f.position.y, f.position.z,
@@ -481,7 +482,7 @@ int main(int argc, char** argv) {
 
     // ZD_LIST_SFX=1 (or =text to filter by object or material name): every draw whose material
     // has a SplashRabbids or Refraction layer or more than one layer, with each layer's parameters.
-    if (const char* filter = std::getenv("ZD_LIST_SFX")) {
+    if (const char* filter = Gear::switchGet("ZD_LIST_SFX")) {
         const auto& lib = assets.library();
         const bool all = std::strcmp(filter, "1") == 0;
         for (const auto& inst : scene.instances) {
@@ -548,7 +549,7 @@ int main(int argc, char** argv) {
     }
 
     // ZD_FIND=text: instances whose object or mesh name contains the text, with their centres.
-    if (const char* find = std::getenv("ZD_FIND")) {
+    if (const char* find = Gear::switchGet("ZD_FIND")) {
         const auto& lib = assets.library();
         for (const auto& inst : scene.instances) {
             std::string obj = lib.nameOf(inst.objectKey), mesh = lib.nameOf(inst.meshKey);
@@ -573,7 +574,7 @@ int main(int argc, char** argv) {
     // ZD_SECTORS=1: the loaded sectors, their boxes, visible lists and portals, and how many
     // instances each holds. ZD_SECTOR_CAMERA=x,y,z,yawDeg,pitchDeg[,fovDeg[,aspect]]: the
     // sectors a view from there reaches (K3D/Visibility.h) and the instances it keeps.
-    if (std::getenv("ZD_SECTORS")) {
+    if (Gear::switchGet("ZD_SECTORS")) {
         scene.sectors.print();
         std::map<u16, size_t> perSector;
         for (const auto& inst : scene.instances)
@@ -597,7 +598,7 @@ int main(int argc, char** argv) {
 
     // ZD_OCCLUDERS=1: the occluders the worlds place (component class 35): polygon in the world, sectors, whether
     // registered with the visibility manager (K3D/Occluder/)
-    if (std::getenv("ZD_OCCLUDERS")) {
+    if (Gear::switchGet("ZD_OCCLUDERS")) {
         size_t registered = 0;
         for (const auto& o : scene.occluders) {
             registered += o.registered;
@@ -611,7 +612,7 @@ int main(int argc, char** argv) {
         std::printf("occluders: %zu placed, %zu registered\n", scene.occluders.size(), registered);
     }
 
-    if (const char* sc = std::getenv("ZD_SECTOR_CAMERA")) {
+    if (const char* sc = Gear::switchGet("ZD_SECTOR_CAMERA")) {
         f32 x = 0, y = 0, z = 0, yaw = 0, pitch = 0, fov = 60, aspect = 16.0f / 9.0f;
         std::sscanf(sc, "%f,%f,%f,%f,%f,%f,%f", &x, &y, &z, &yaw, &pitch, &fov, &aspect);
         const f32 k = 3.14159265f / 180.0f;
@@ -624,7 +625,7 @@ int main(int argc, char** argv) {
         LyN::K3D::SectorCamera cam = LyN::K3D::SectorCamera::fromViewProj(vp, eye, 0.05f, 3000.0f);
         LyN::K3D::OcclusionView occlusion;
 
-        if (scene.sectors.occluderCount() > 0 && !std::getenv("ZD_NO_OCCLUDERS")) {
+        if (scene.sectors.occluderCount() > 0 && !Gear::switchGet("ZD_NO_OCCLUDERS")) {
             const Gear::Vec3 rt = Gear::normalize(Gear::cross(fwd, {0, 0, 1})), up = Gear::cross(rt, fwd);
             const f32 e[3] = {eye.x, eye.y, eye.z}, r[3] = {rt.x, rt.y, rt.z}, u[3] = {up.x, up.y, up.z},
                       f[3] = {fwd.x, fwd.y, fwd.z};
@@ -695,7 +696,7 @@ int main(int argc, char** argv) {
 
     // ZD_DUMP_VERTS=text: the world-space triangles of the instances whose object name contains
     // the text, as "o <name>" then "t x y z x y z x y z" lines (for measuring decals against walls).
-    if (const char* dump = std::getenv("ZD_DUMP_VERTS")) {
+    if (const char* dump = Gear::switchGet("ZD_DUMP_VERTS")) {
         const auto& lib = assets.library();
         for (const auto& inst : scene.instances) {
             const std::string obj = lib.nameOf(inst.objectKey);
@@ -717,13 +718,13 @@ int main(int argc, char** argv) {
     }
 
     // ZD_LIST_DECALS: every CrackDirt draw, with its vertex alpha range.
-    if (std::getenv("ZD_LIST_DECALS")) {
+    if (Gear::switchGet("ZD_LIST_DECALS")) {
         const auto& lib = assets.library();
         for (const auto& inst : scene.instances) {
             auto mesh = assets.mesh(inst.meshKey);
             for (size_t p = 0; p < mesh->render.parts.size() && p < inst.partMaterials.size(); p++) {
                 auto m = inst.partMaterials[p] ? assets.material(inst.partMaterials[p]) : nullptr;
-                const char* filter = std::getenv("ZD_LIST_DECALS");
+                const char* filter = Gear::switchGet("ZD_LIST_DECALS");
                 bool byName = filter[0] != '1' && lib.nameOf(inst.partMaterials[p]).find(filter) != std::string::npos;
 
                 if (!m || (!m->crackDirt() && !byName)) continue;

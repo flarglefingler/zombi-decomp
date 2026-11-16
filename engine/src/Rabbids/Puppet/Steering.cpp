@@ -94,8 +94,7 @@ void Steering::load(const reflx::View& s) {
     climbing_ = block("STEERING_SPEED_MAX_WALL_CLIMBING", "SpeedVariation_Climbing");
     crawling_ = block("STEERING_SPEED_MAX_CRAWLING", "SpeedVariation_Crawling");
     aiming_ = block("STEERING_SPEED_MAX_AIMING", "SpeedVariation_Aiming");
-    if (s.keyField("STEERING_SPEED_MAX_RUN_CURVE").value_or(0))
-        LOG_WARN("steering: STEERING_SPEED_MAX_RUN_CURVE isn't implemented; using STEERING_SPEED_MAX_RUN");
+    // STEERING_SPEED_MAX_RUN_CURVE (+0x40) isn't implemented: STEERING_SPEED_MAX_RUN is used (OT-0355)
     accel_ = t.f("STEERING_ACCEL_MAX");
     decel_ = t.f("STEERING_DECEL_MAX");
     onZ_ = t.b("STEERING_ON_Z");

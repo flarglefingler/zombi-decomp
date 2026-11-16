@@ -54,8 +54,9 @@ AStarNode* AStarNodeHashMap::find(bool isLink, u32 tri, u64 link) const {
         if (!nodeIsLink && n->tri == tri) return n;
         if (nodeIsLink && n->link == link) return n;
         if (++walked > inUse_) {
-            LOG_WARN("Infinite loop detected in AStarNodeHashMap::FindNode, nodeType:%d BucketIndex:%u", int(isLink),
-                     key);
+            Gear::logCoded("Pilot", Gear::Severity::Warning, 9009,
+                           "Infinite loop detected in AStarNodeHashMap::FindNode, nodeType:%d BucketIndex:%u",
+                           int(isLink), key);
             return nullptr;
         }
     }

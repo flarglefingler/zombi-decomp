@@ -7,11 +7,13 @@
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "FIRe/ActionScript/StageObject.h"
+#include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::FIRe::ActionScript {
 
 bool ActionQueue::flash8Buckets() {
-    static const bool on = std::getenv("ZD_FIRE_QUEUE_BUCKETS") != nullptr;
+    static const bool on = Gear::switchGet("ZD_FIRE_QUEUE_BUCKETS") != nullptr;
     return on;
 }
 
@@ -54,7 +56,8 @@ void ActionQueue::runOne(Runtime& rt, QueuedAction& a) {
             // the class's prototype again (it may have changed since the clip was made)
             a.clip->define("__proto__", ctor->get(rt, "prototype"), kDontEnum | kDontDelete);
             if (rt.traceLevel() >= 2 && a.clip->display())
-                LOG_INFO("fire as: construct %s", displayPath(*a.clip->display()).c_str());
+                Gear::trace(Gear::Channel::FireScript, "fire as: construct %s\n",
+                            displayPath(*a.clip->display()).c_str());
             ctor->constructOn(rt, a.clip, {}, 1);
 
             break;
@@ -67,7 +70,8 @@ void ActionQueue::runOne(Runtime& rt, QueuedAction& a) {
             Function* f = fn.object() ? fn.object()->asFunction() : nullptr;
             if (!f) break;
             if (rt.traceLevel() >= 2 && a.clip->display())
-                LOG_INFO("fire as: %s on %s", a.name.c_str(), displayPath(*a.clip->display()).c_str());
+                Gear::trace(Gear::Channel::FireScript, "fire as: %s on %s\n", a.name.c_str(),
+                            displayPath(*a.clip->display()).c_str());
             f->call(rt, Value(a.clip), {}, std::max<u8>(depth, 1));
 
             break;

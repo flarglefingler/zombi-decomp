@@ -19,6 +19,8 @@
 #include "FIRe/Draw.h"
 #include "FIRe/DisplayList/TextField.h"
 #include "Resource/ResourceContainer.h"
+#include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::FIRe {
 
@@ -63,10 +65,11 @@ struct Player::Host : ActionScript::Host {
 
     const TextLayout& layout(const TextField& field) override { return player.layout(field); }
     ActionScript::Value localize(ActionScript::Runtime& rt, ActionScript::Args args) override {
-        if (Gear::debugTraces().fireLocalize) {
-            std::fprintf(stderr, "FIRe Localizer.getText");
-            for (const ActionScript::Value& a : args) std::fprintf(stderr, " |%s", rt.toString(a).c_str());
-            std::fprintf(stderr, "\n");
+        if (Gear::traceOn(Gear::Channel::FireLocalize)) {
+            Gear::trace(Gear::Channel::FireLocalize, "FIRe Localizer.getText");
+            for (const ActionScript::Value& a : args)
+                Gear::trace(Gear::Channel::FireLocalize, " |%s", rt.toString(a).c_str());
+            Gear::trace(Gear::Channel::FireLocalize, "\n");
         }
 
         if (!player.localize_) return ActionScript::Value();
@@ -235,7 +238,7 @@ bool Player::callMethod(const std::string& path, const std::vector<std::string>&
 // the display list's script objects
 void Player::collectGarbage() {
     if (!runtime_) return;
-    static const bool always = std::getenv("ZD_FIRE_GC") != nullptr;
+    static const bool always = Gear::switchGet("ZD_FIRE_GC") != nullptr;
     if (!always && runtime_->heap().size() < std::max<size_t>(heapAfterCollect_ * 2, 8192)) return;
     std::function<void(ActionScript::Tracer&, DisplayObject&)> mark = [&](ActionScript::Tracer& t, DisplayObject& d) {
         t.mark(d.scriptObject());
@@ -303,7 +306,8 @@ const Font* Player::font(const std::string& face, u16 fieldFontId) {
             if (!bytes) throw Gear::LoadError("not in the archives");
             f = Font::fromResource(LyN::Resource::Resource(std::move(*bytes)));
         } catch (const std::exception& e) {
-            LOG_WARN("fire: font %08X (%s): %s", key, def->name.c_str(), e.what());
+            Gear::logCoded("FIRe", Gear::Severity::Warning, 9003, "font $k%08X (%s): %s", key, def->name.c_str(),
+                           e.what());
         }
 
         it = fonts_.emplace(key, std::move(f)).first;

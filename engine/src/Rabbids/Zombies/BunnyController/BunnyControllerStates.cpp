@@ -310,8 +310,7 @@ void BunnyController::phaseStart() {
     phaseReact_ = !attack;
     phaseTime_ = 0.0f;
     if (anim == 0x4000008) {
-        // A punch at the best target (beh 0x4E, 0x100A11D0): [I] not mirrored (package 9)
-        LOG_WARN("zombie: a scripted phase's punch (0x4000008) isn't mirrored");
+        // A punch at the best target (beh 0x4E, 0x100A11D0): [I] not mirrored (package 9; OT-0654, OT-0661, T40)
         return;
     }
 
@@ -1193,8 +1192,9 @@ void BunnyController::grabExit() {
 
 void BunnyController::unmirroredEnter(i32 state) {
     // The states whose behaviours aren't mirrored (the finish-him freeze, the special zombie, the
-    // jammer, the screamer, the grabs, the spitter, the punch, the wolf trap): none is reached here
-    LOG_WARN("zombie: brain state 0x%X isn't mirrored", u32(state));
+    // jammer, the screamer, the grabs, the spitter, the punch, the wolf trap): none is reached here (OT-0685,
+    // OT-0686, OT-1227, T40)
+    static_cast<void>(state);
 }
 
 }  // namespace Rabbids

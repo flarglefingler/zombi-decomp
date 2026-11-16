@@ -18,6 +18,7 @@
 #include "Script/Registry.h"
 #include "Particles/ParticleModifier.h"
 #include "World/Objects.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::Objects {
 
@@ -490,7 +491,7 @@ void OBJ_PosSetCut(OBJ* object, const Gear::Vec3* position) {
         // with it the player's 3.0 m/s keyboard walk covers 3.31 m/s (about 10% faster than the
         // retail feel the user has verified in play); ZD_CUT_SKIP_REST=1 sets it as the trace says
         // (docs/engine.md, docs/open-traces/a-physics-world.md)
-        static const bool flagOn = std::getenv("ZD_CUT_SKIP_REST") != nullptr;
+        static const bool flagOn = Gear::switchGet("ZD_CUT_SKIP_REST") != nullptr;
         if (flagOn) d->dyn.flagsSet(LyN::Dynamics::flag::SkipRest, 0);
     }
 }

@@ -4,6 +4,7 @@
 #include "Actions/Tree/NodeAction.h"
 #include "Gear/Logging/Log.h"
 #include "Events/EventModifier.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Events {
 
@@ -30,9 +31,9 @@ void ActionTrack::apply(EventModifier& event, size_t track, size_t cue, f32) {
         if (duration != -1.0f) node->setRatio((f32(startFrame) / 60.0f) / duration);
     }
 
-    if (Gear::debugTraces().eve)
-        LOG_INFO("EVE %08X action track %zu cue %zu: action %u start %u", event.fileKey(), track, cue, action,
-                 startFrame);
+    if (Gear::traceOn(Gear::Channel::Eve))
+        Gear::trace(Gear::Channel::Eve, "EVE %08X action track %zu cue %zu: action %u start %u\n", event.fileKey(),
+                    track, cue, action, startFrame);
 }
 
 }  // namespace LyN::Events

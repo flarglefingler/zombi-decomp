@@ -84,6 +84,13 @@ if [[ -x tools/format.sh ]]; then
   fi
   [[ $FORMAT_RC -eq 0 ]] && echo "ok    formatting (changed files)" || echo "skip  formatting (clang-format not installed)"
 fi
+# The ZD_* switch table (engine/src/Gear/Logging/DebugSwitchTable.cpp) agrees with the sources and docs/debug_switches.md
+if ! SWITCHES=$(python3 tools/debug_switches.py check 2>&1); then
+  echo "FAIL  the switch table:"
+  echo $SWITCHES
+  exit 1
+fi
+echo "ok    switch table"
 # each case overwrites only its own files, so --update --only NAME refreshes one baseline
 
 # name | environment | ZOMBI arguments (--screenshot and --size are added)
@@ -594,6 +601,8 @@ TEXTS=(
   "world_natives|zd_dump --check-world-natives"
   "dyn_cut|check_dyn_cut.py"
   "save_stream|zd_dump --check-save-stream"
+  # the logging layer (Gear/Logging): the coded line's format, logCoded's output, the switch table's shape
+  "log_format|zd_dump --check-log-format"
   "zombie_outfit_materials|check_zombie_outfits.py"
   # the material layer classes the engine used not to decode (docs/formats/material.md): every .mta reads to its
   # last layer, the five classes' fields, and what binds them (OT-0144)

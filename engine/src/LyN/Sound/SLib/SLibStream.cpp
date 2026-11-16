@@ -124,7 +124,7 @@ public:
         try {
             bytes = archive_.read(entry_, u64(format_.dataOffset) + offset_, want);
         } catch (const std::exception& e) {
-            LOG_WARN("stream %s: %s", entry_.name.c_str(), e.what());
+            Gear::logCoded("Sound", Gear::Severity::Warning, 9004, "stream %s: %s", entry_.name.c_str(), e.what());
             eof_ = true;
             return false;
         }
@@ -249,7 +249,8 @@ bool Streamer::work() {
             std::memcpy(pcm.samples.data(), bytes->data() + f.dataOffset, pcm.samples.size() * sizeof(i16));
             pcm.loaded.store(true, std::memory_order_release);
         } catch (const std::exception& e) {
-            LOG_WARN("wave %08X (%s): %s", job.first, lib_.nameOf(job.first).c_str(), e.what());
+            Gear::logCoded("Sound", Gear::Severity::Warning, 9005, "wave $k%08X (%s): %s", job.first,
+                           lib_.nameOf(job.first).c_str(), e.what());
             pcm.failed = true;
         }
 

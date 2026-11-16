@@ -28,7 +28,8 @@ Manager::Manager(const LyN::BigFile::Library& library, const ManagerFile& file, 
             m.movie = Movie::fromResource(LyN::Resource::Resource(std::move(*bytes)));
             m.flags |= kMovieLoaded;
         } catch (const std::exception& ex) {
-            LOG_WARN("fire: movie %08X (%s): %s", e.key, library.nameOf(e.key).c_str(), ex.what());
+            Gear::logCoded("FIRe", Gear::Severity::Warning, 9006, "movie $k%08X (%s): %s", e.key,
+                           library.nameOf(e.key).c_str(), ex.what());
         }
 
         movies_.push_back(std::move(m));

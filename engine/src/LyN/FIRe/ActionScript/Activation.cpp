@@ -16,6 +16,7 @@
 #include "FIRe/ActionScript/StageObject.h"
 #include "FIRe/ActionScript/SuperObject.h"
 #include "FIRe/DisplayList/MovieClip.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::FIRe::ActionScript {
 
@@ -100,7 +101,8 @@ void Activation::runClipCode(Runtime& rt, StageObject* clip, std::span<const u8>
     if (!clip || !clip->display()) return;
     Scope* global = rt.heap().make<Scope>(nullptr, Scope::Kind::Global, rt.global());
     Scope* scope = rt.heap().make<Scope>(global, Scope::Kind::Target, clip);
-    if (rt.traceLevel() >= 2) LOG_INFO("fire as: %s on %s", what, displayPath(*clip->display()).c_str());
+    if (rt.traceLevel() >= 2)
+        Gear::trace(Gear::Channel::FireScript, "fire as: %s on %s\n", what, displayPath(*clip->display()).c_str());
     Activation a(rt, scope, Value(clip), clip, rt.swfVersion(), rt.constantPool, rt.globalRegisters, 4);
     const Value* callerThis = rt.currentThis;
     rt.currentThis = &a.this_;
@@ -188,7 +190,8 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
     }
 
     if (rt.traceLevel() >= 2)
-        LOG_INFO("fire as: call %s(%zu args)", code.name.empty() ? "<anonymous>" : code.name.c_str(), args.size());
+        Gear::trace(Gear::Channel::FireScript, "fire as: call %s(%zu args)\n",
+                    code.name.empty() ? "<anonymous>" : code.name.c_str(), args.size());
     ScriptFunction* callerCallee = rt.currentCallee;
     const Value* callerThis = rt.currentThis;
     rt.currentCallee = &fn;
@@ -416,12 +419,13 @@ Value Activation::callValue(const Value& fn, const Value& thisVal, Args args, u8
         return static_cast<SuperObject*>(fn.object())->construct(rt_, args);
     Function* f = fn.object() ? fn.object()->asFunction() : nullptr;
     if (!f) {
-        if (rt_.traceLevel() >= 2) LOG_INFO("fire as: %s is not a function", name.c_str());
+        if (rt_.traceLevel() >= 2)
+            Gear::trace(Gear::Channel::FireScript, "fire as: %s is not a function\n", name.c_str());
         return Value();
     }
 
     if (rt_.traceLevel() >= 2 && f->cls() == Object::Class::Function && !dynamic_cast<ScriptFunction*>(f))
-        LOG_INFO("fire as: native %s(%zu args)", name.c_str(), args.size());
+        Gear::trace(Gear::Channel::FireScript, "fire as: native %s(%zu args)\n", name.c_str(), args.size());
     return f->call(rt_, thisVal, args, depth);
 }
 
@@ -441,7 +445,8 @@ Value Activation::callMethodOn(const Value& objectVal, const std::string& name, 
 
     if (!object->find(rt_, name, thisVal, fn, depth, true)) {
         if (rt_.traceLevel() >= 2)
-            LOG_INFO("fire as: no method %s on %s", name.c_str(), describe(rt_, objectVal).c_str());
+            Gear::trace(Gear::Channel::FireScript, "fire as: no method %s on %s\n", name.c_str(),
+                        describe(rt_, objectVal).c_str());
         return Value();
     }
 
@@ -508,7 +513,8 @@ Value Activation::run(std::span<const u8> code) {
 
         if (rt_.traceLevel() >= 1) {
             std::string top = stack_.empty() ? "" : describe(rt_, stack_.back());
-            LOG_INFO("fire as: %05zx %s%s%s", start, actionName(op), stack_.empty() ? "" : "  top=", top.c_str());
+            Gear::trace(Gear::Channel::FireScript, "fire as: %05zx %s%s%s\n", start, actionName(op),
+                        stack_.empty() ? "" : "  top=", top.c_str());
         }
 
         switch (op) {
@@ -1109,7 +1115,7 @@ Value Activation::run(std::span<const u8> code) {
                 const Value ctor = resolve(name);
                 Function* f = ctor.object() ? ctor.object()->asFunction() : nullptr;
 
-                if (rt_.traceLevel() >= 2) LOG_INFO("fire as: new %s", name.c_str());
+                if (rt_.traceLevel() >= 2) Gear::trace(Gear::Channel::FireScript, "fire as: new %s\n", name.c_str());
                 push(f ? f->construct(rt_, args) : Value());
                 if (!f) rt_.error("new %s: not a constructor", name.c_str());
                 if (baseClipGone()) return Value();
@@ -1132,7 +1138,7 @@ Value Activation::run(std::span<const u8> code) {
                 Value ctor = name.empty() ? Value(object) : object->get(rt_, name);
                 Function* f = ctor.object() ? ctor.object()->asFunction() : nullptr;
 
-                if (rt_.traceLevel() >= 2) LOG_INFO("fire as: new .%s", name.c_str());
+                if (rt_.traceLevel() >= 2) Gear::trace(Gear::Channel::FireScript, "fire as: new .%s\n", name.c_str());
                 push(f ? f->construct(rt_, args) : Value());
                 if (baseClipGone()) return Value();
                 break;
@@ -1220,7 +1226,9 @@ Value Activation::run(std::span<const u8> code) {
                 const std::string command = rt_.toString(pop());
                 std::vector<Value> args;
                 for (i32 i = 1; i < count; i++) args.push_back(pop());
-                if (rt_.traceLevel() >= 2) LOG_INFO("fire as: fscommand2 %s (%d args)", command.c_str(), count - 1);
+                if (rt_.traceLevel() >= 2)
+                    Gear::trace(Gear::Channel::FireScript, "fire as: fscommand2 %s (%d args)\n", command.c_str(),
+                                count - 1);
                 push(rt_.host().fscommand2(rt_, command, args));
 
                 break;

@@ -18,6 +18,7 @@
 #include "Sound/SLib/system.h"
 #include "Sound/Snk/kit_modifier.h"
 #include "World/Objects.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Events {
 namespace {
@@ -273,9 +274,10 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                                 params.axes[col] = {target->matrix.at(0, col), target->matrix.at(1, col),
                                                     target->matrix.at(2, col)};
                             instance = sound->playKitItem(kit->kit(), signal.soundId, params, signal.soundBank);
-                            if (Gear::debugTraces().eve)
-                                LOG_INFO("EVE %08X animation sound track %zu item %u bank %u -> %u", event.fileKey(),
-                                         track, signal.soundId, signal.soundBank, instance);
+                            if (Gear::traceOn(Gear::Channel::Eve))
+                                Gear::trace(Gear::Channel::Eve,
+                                            "EVE %08X animation sound track %zu item %u bank %u -> %u\n",
+                                            event.fileKey(), track, signal.soundId, signal.soundBank, instance);
                         }
 
                         it = sounds_.emplace(&signal, instance).first;

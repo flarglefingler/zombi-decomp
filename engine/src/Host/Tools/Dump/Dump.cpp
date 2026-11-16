@@ -51,6 +51,7 @@
 #include "render_sort_check.h"
 #include "view_pointer_check.h"
 #include "str_timed_check.h"
+#include "log_format_check.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -78,6 +79,7 @@
 #include "Particles/ParticleEmitterDefinition.h"
 #include "Particles/ParticleSystemDefinition.h"
 #include "World/World.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 static int checkLights(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
@@ -195,7 +197,7 @@ static int checkMaterials(const LyN::BigFile::Library& lib) {
 
                         if (test) kind += " alpha test";
                         shadowKinds[kind]++;
-                        if (std::getenv("ZD_LIST_SHADOW_LAYERS") &&
+                        if (Gear::switchGet("ZD_LIST_SHADOW_LAYERS") &&
                             (kind.find("forward") != std::string::npos ||
                              kind.find("SplashRabbids") != std::string::npos) &&
                             !l.isClass("CrackDirt"))
@@ -708,6 +710,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[2], "--check-edge-weights") == 0) return Host::Tools::edgeWeightsCheck(lib);
     if (std::strcmp(argv[2], "--check-world-natives") == 0) return Host::Tools::worldNativesCheck(lib);
     if (std::strcmp(argv[2], "--check-item-spans") == 0) return Host::Tools::itemSpansCheck(lib);
+    if (std::strcmp(argv[2], "--check-log-format") == 0) return Host::Tools::logFormatCheck();
     if (std::strcmp(argv[2], "--check-save-stream") == 0) return Host::Tools::saveStreamCheck();
     if (std::strcmp(argv[2], "--check-view-pointer") == 0) return Host::Tools::viewPointerCheck();
     if (std::strcmp(argv[2], "--check-render-sort") == 0 && argc > 3) return Host::Tools::renderSortCheck(argv[3]);

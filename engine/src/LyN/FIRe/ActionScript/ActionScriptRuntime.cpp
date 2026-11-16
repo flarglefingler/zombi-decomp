@@ -16,6 +16,7 @@
 #include "FIRe/ActionScript/StageObject.h"
 #include "FIRe/Movie.h"
 #include "FIRe/DisplayList/MovieClip.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::FIRe::ActionScript {
 
@@ -23,7 +24,7 @@ Runtime::Runtime(Host& host, u8 swfVersion)
     : host_(host), swfVersion_(swfVersion), queue_(std::make_unique<ActionQueue>()),
       extendedEvents_(std::make_unique<ExtendedEvents>()), intervals_(std::make_unique<Intervals>()),
       tweens_(std::make_unique<Tweens>()) {
-    if (const char* t = std::getenv("ZD_FIRE_TRACE")) traceLevel_ = std::atoi(t);
+    if (const char* t = Gear::traceText(Gear::Channel::FireScript)) traceLevel_ = std::atoi(t);
     installBuiltins(*this);
 }
 
@@ -232,7 +233,7 @@ void Runtime::error(const char* fmt, ...) {
     errors_++;
     if (errorsSeen_.insert(buf).second) {
         errorList_.push_back(buf);
-        LOG_WARN("fire as: %s", buf);
+        Gear::logCoded("FIRe", Gear::Severity::Warning, 9007, "ActionScript: %s", buf);
     }
 }
 

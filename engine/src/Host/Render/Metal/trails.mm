@@ -1,12 +1,13 @@
 // The XMen trail's dynamic strips (ZOMBI.exe 0x543F40 / 0x53B300 / 0x543C50).
 #include "Render/Metal/renderer_impl.h"
 #include "K3D/EffectModifier.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
 id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<TrailVertex>& vertices,
                                           std::vector<TrailDraw>& draws) {
-    if (!assets || debug.noSfx || std::getenv("ZD_NO_TRAILS")) return nil;
+    if (!assets || debug.noSfx || Gear::switchGet("ZD_NO_TRAILS")) return nil;
     for (const LyN::K3D::TrailItem& item : runtimeTrails) {
         if (!item.trail) continue;
         const LyN::K3D::TrailDef& def = item.trail->def();
@@ -79,7 +80,7 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
         if (d.count) draws.push_back(d);
     }
 
-    if (std::getenv("ZD_LOG_TRAILS") && !runtimeTrails.empty())
+    if (Gear::switchGet("ZD_LOG_TRAILS") && !runtimeTrails.empty())
         LOG_INFO("trails: %zu registered, %zu draws, %zu vertices", runtimeTrails.size(), draws.size(),
                  vertices.size());
     if (vertices.empty()) return nil;

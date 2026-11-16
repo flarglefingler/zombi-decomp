@@ -69,7 +69,7 @@ bool runDebugSteps(Player& player, const std::string& steps) {
         } else if (verb == "set") {
             applyElementSettings(player.root(), rest);
         } else {
-            LOG_ERROR("fire: unknown step '%s'", step.c_str());
+            Gear::logCoded("FIRe", Gear::Severity::Error, 9001, "unknown step '%s'", step.c_str());
             return false;
         }
     }

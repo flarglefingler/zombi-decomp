@@ -17,7 +17,7 @@ PropagationWorld::PropagationWorld(const LyN::BigFile::Library& library, const L
         try {
             bodies_.push_back(LyN::Motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform));
         } catch (const Gear::LoadError& e) {
-            LOG_WARN("sound motion: %08X: %s", o.mtnKey, e.what());
+            Gear::logCoded("Sound", Gear::Severity::Warning, 9003, "motion $k%08X: %s", o.mtnKey, e.what());
         }
     }
 }

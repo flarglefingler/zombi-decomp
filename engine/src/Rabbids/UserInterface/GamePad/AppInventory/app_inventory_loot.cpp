@@ -16,6 +16,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Rabbids {
 
@@ -44,7 +45,7 @@ void AppInventory::lootStart(AI_InteractiveObjectCallback* container) {
 
 bool AppInventory::lootStallGuard() {
     static const bool on = [] {
-        const char* v = std::getenv("ZD_LOOT_STALL_GUARD");
+        const char* v = Gear::switchGet("ZD_LOOT_STALL_GUARD");
         return v && *v && std::string(v) != "0";
     }();
 

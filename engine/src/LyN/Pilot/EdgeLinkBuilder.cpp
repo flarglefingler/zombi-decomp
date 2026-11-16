@@ -267,26 +267,25 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
 
     std::vector<Segment> source, destination;
     if (!findSegments(meshes_, ctx, desc.layer, desc.ends[0], desc.ends[1], &source)) {
-        LOG_WARN("Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) source triangles not found",
-                 (unsigned long long)desc.clientId, double(desc.ends[0].pos.x), double(desc.ends[0].pos.y),
-                 double(desc.ends[0].pos.z));
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9002,
+                       "Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) source triangles not found",
+                       (unsigned long long)desc.clientId, double(desc.ends[0].pos.x), double(desc.ends[0].pos.y),
+                       double(desc.ends[0].pos.z));
         return false;
     }
 
     if (!findSegments(meshes_, ctx, desc.layer, desc.ends[2], desc.ends[3], &destination)) {
-        LOG_WARN("Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) destination triangles not found",
-                 (unsigned long long)desc.clientId, double(desc.ends[2].pos.x), double(desc.ends[2].pos.y),
-                 double(desc.ends[2].pos.z));
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9003,
+                       "Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) destination triangles not found",
+                       (unsigned long long)desc.clientId, double(desc.ends[2].pos.x), double(desc.ends[2].pos.y),
+                       double(desc.ends[2].pos.z));
         return false;
     }
 
     // 0x44CD90: by the edge mode. Mode 0 (what 0x401EE0 sets, so every link the LyN descriptors
     // make): every source sub-segment with every destination one (0x44E350)
-    if (desc.edgeMode != 0) {
-        LOG_WARN("Pilot: segment navlink [0x%016llX]: edge mode %u (ClosestFit / Projection) isn't transcribed",
-                 (unsigned long long)desc.clientId, desc.edgeMode);
-        return false;
-    }
+    if (desc.edgeMode != 0)
+        return false;  // modes 1 and 2 (ClosestFit / Projection) aren't transcribed (OT-0474, OT-0576)
 
     std::vector<Record> records;
     for (const Segment& a : source)

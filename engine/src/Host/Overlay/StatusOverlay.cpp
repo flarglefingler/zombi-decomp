@@ -11,6 +11,7 @@
 #include "Render/Renderer.h"
 #include "Time/Time.h"
 #include "Tools/Play/PlayerSession.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Overlay {
 
@@ -40,7 +41,7 @@ std::string objectName(const LyN::BigFile::Library& library, OBJ* object) {
 }  // namespace
 
 StatusOverlay::StatusOverlay() {
-    const char* value = std::getenv("ZD_OVERLAY");
+    const char* value = Gear::switchGet("ZD_OVERLAY");
     on_ = value && *value && std::string(value) != "0";
 }
 

@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::Sound {
 
@@ -20,7 +21,7 @@ double ms(i64 ns) { return double(ns) / 1e6; }
 }  // namespace
 
 MixerStats::MixerStats() {
-    const char* value = std::getenv("ZD_AUDIO_STATS");
+    const char* value = Gear::switchGet("ZD_AUDIO_STATS");
     if (!value || !*value || std::string_view(value) == "0") return;
     enabled_ = true;
     const int seconds = std::atoi(value);

@@ -16,6 +16,8 @@
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
 #include "MotionLibrary/world.h"
+#include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::MotionLibrary {
 
@@ -96,10 +98,10 @@ void CcdPass::run() {
             // 0x90E4F0: each contact with another body makes a constraint, in the entity's list
             // when both bodies are of one entity, else in the world's
             const std::vector<ContactHit> hits = runContactQuery(world_, q);
-            static const bool trace = std::getenv("ZD_CCD_TRACE") != nullptr;  // debug: each constraint made
+            const bool trace = Gear::traceOn(Gear::Channel::Ccd);  // debug: each constraint made
             if (trace && hits.size() >= q.maxHits / 2)
-                std::fprintf(stderr, "ccd %s: a query of %zu hits (the limit is %u)\n", body->entity()->name().c_str(),
-                             hits.size(), q.maxHits);
+                Gear::trace(Gear::Channel::Ccd, "ccd %s: a query of %zu hits (the limit is %u)\n",
+                            body->entity()->name().c_str(), hits.size(), q.maxHits);
             for (const ContactHit& hit : hits) {
                 if (hit.body == body) continue;
                 auto c = std::make_unique<CcdConstraint>(*body, *hit.body, hit.point, hit.normal, hit.depth);
@@ -111,11 +113,11 @@ void CcdPass::run() {
                 made_.push_back(made);
                 if (trace) {
                     const Vec3 v = rb.linearVelocity;
-                    std::fprintf(stderr, "ccd %s x %s: depth %.4f n (%.3f %.3f %.3f) v %.2f at (%.3f %.3f %.3f)\n",
-                                 body->entity()->name().c_str(), hit.body->entity()->name().c_str(), hit.depth,
-                                 hit.normal.x, hit.normal.y, hit.normal.z,
-                                 std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z), rb.transform().t.x, rb.transform().t.y,
-                                 rb.transform().t.z);
+                    Gear::trace(
+                        Gear::Channel::Ccd, "ccd %s x %s: depth %.4f n (%.3f %.3f %.3f) v %.2f at (%.3f %.3f %.3f)\n",
+                        body->entity()->name().c_str(), hit.body->entity()->name().c_str(), hit.depth, hit.normal.x,
+                        hit.normal.y, hit.normal.z, std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z), rb.transform().t.x,
+                        rb.transform().t.y, rb.transform().t.z);
                 }
             }
         }

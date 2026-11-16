@@ -7,6 +7,8 @@
 #include "Rabbids/Managers/ai_director.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Library/Tuning.h"
+#include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Rabbids {
 
@@ -14,10 +16,7 @@ namespace {
 
 // Tools: ZD_SECTION_TRACE=1 prints each section's start, its path and what the path switched, to stdout
 // (tools/check_section_ld.py, docs/engine.md)
-bool trace() {
-    static const bool on = std::getenv("ZD_SECTION_TRACE") != nullptr;
-    return on;
-}
+bool trace() { return Gear::traceOn(Gear::Channel::Section); }
 
 }  // namespace
 
@@ -90,14 +89,15 @@ void Section_LD::start() {
         }
 
         if (trace())
-            std::printf("section-ld %08X start: choice %d dataset %d paths %zu candidates %zu\n", key, choice_, dataset,
+            Gear::trace(Gear::Channel::Section,
+                        "section-ld %08X start: choice %d dataset %d paths %zu candidates %zu\n", key, choice_, dataset,
                         paths_.size(), candidates.size());
         if (candidates.empty()) return;
 
         // MTH_IntRandSeed(0, candidates): the seeded generator's draw (the AI director's reseed), a byte of it
         // indexes the list
         const u32 draw = u32(ai.MTH_IntRandSeed(0, i64(candidates.size())));
-        if (trace()) std::printf("section-ld %08X seeded draw %u\n", key, draw);
+        if (trace()) Gear::trace(Gear::Channel::Section, "section-ld %08X seeded draw %u\n", key, draw);
         const u32 pick = draw & 0xFF;
         if (pick >= candidates.size()) return;  // [I] (the original reads past its candidate list)
         chosen_ = candidates[pick];
@@ -107,14 +107,15 @@ void Section_LD::start() {
         // Path_Forced_Id, at most the last path (MTH_IntMin), a byte of it
         const u32 forced = u32(ai.MTH_IntMin(i64(pathForcedId_), i64(paths_.size()) - 1)) & 0xFF;
         if (trace())
-            std::printf("section-ld %08X start: choice %d forced %d paths %zu\n", key, choice_, pathForcedId_,
-                        paths_.size());
+            Gear::trace(Gear::Channel::Section, "section-ld %08X start: choice %d forced %d paths %zu\n", key, choice_,
+                        pathForcedId_, paths_.size());
         chosen_ = forced;
         if (chosen_ < kCounters) counters_[chosen_]++;
         if (chosen_ >= paths_.size()) return;  // [I] (a negative id: the original reads past its paths)
         paths_[chosen_].apply(false, key);
     } else if (trace()) {
-        std::printf("section-ld %08X start: choice %d paths %zu (none chosen)\n", key, choice_, paths_.size());
+        Gear::trace(Gear::Channel::Section, "section-ld %08X start: choice %d paths %zu (none chosen)\n", key, choice_,
+                    paths_.size());
     }
 }
 

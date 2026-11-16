@@ -4,6 +4,7 @@
 #include "FIRe/ActionScript/ActionQueue.h"
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::FIRe::ActionScript {
 
@@ -48,7 +49,7 @@ ExtendedEvents::Event* ExtendedEvents::resolve(Runtime& rt, const std::string& n
         },
         kDontEnum | kDontDelete | kReadOnly);
     object_->set(rt, name, Value(e->object));
-    if (rt.traceLevel() >= 2) LOG_INFO("fire as: ExtendedEvents.%s", name.c_str());
+    if (rt.traceLevel() >= 2) Gear::trace(Gear::Channel::FireScript, "fire as: ExtendedEvents.%s\n", name.c_str());
 
     return e;
 }
@@ -97,7 +98,9 @@ bool ExtendedEvents::dispatch(Runtime& rt, const std::string& name, const std::v
     for (size_t i = 0; i < count && i < listeners_.size(); i++) {
         if (listeners_[i].event != e) continue;
         Object* target = listeners_[i].target;
-        if (rt.traceLevel() >= 2) LOG_INFO("fire as: event %s -> onEvent(%zu args)", name.c_str(), args.size());
+        if (rt.traceLevel() >= 2)
+            Gear::trace(Gear::Channel::FireScript, "fire as: event %s -> onEvent(%zu args)\n", name.c_str(),
+                        args.size());
         target->callMethod(rt, "onEvent", values);
         called = true;
     }

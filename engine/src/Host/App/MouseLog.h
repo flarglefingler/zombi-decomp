@@ -16,6 +16,7 @@
 #include <cstdlib>
 
 #include "Abi/Inspection.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::App {
 
@@ -23,7 +24,7 @@ class MouseLog {
 public:
     static bool enabled() {
         static const bool on = [] {
-            const char* v = std::getenv("ZD_MOUSE_LOG");
+            const char* v = Gear::switchGet("ZD_MOUSE_LOG");
             return v && *v && *v != '0';
         }();
 

@@ -162,7 +162,7 @@ bool SaveManager::continueLoad(u32 slot) {
         if (p.hash != reflx::hashName("rabbids_save::Profile")) return false;
         profile_ = std::move(p);
     } catch (const std::exception& e) {
-        LOG_WARN("save: %s: %s", name.c_str(), e.what());
+        Gear::logCoded("Rabbids", Gear::Severity::Warning, 9003, "save: %s: %s", name.c_str(), e.what());
         return false;
     }
 

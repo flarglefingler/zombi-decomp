@@ -19,6 +19,8 @@ One master switch, `ZD_DEBUG`, a comma list; `all` is every feature, `-name` tak
 
 `ZD_DEBUG=menu` also makes the DLL's debug text appear: the pages, and the `LOADING...` / `LOADING OUTGAME MAP...` lines of the loading states. **The text is placed in the game's own screen**: the DLL passes its printer fractions of the screen, and the host takes the game's viewport (the 16:9 rectangle the game draws everything into, letterboxed in a window of another aspect) as that screen, about 47 lines of text to its height (narrow enough that the longest value ends before the marker column), kept inside it, with a one-pixel shadow and a dim over the game while a page is up (T346 (3)).
 
+`ZOMBI --list-switches` prints every `ZD_*` variable the engine reads, these seven among them ([debug_switches.md](debug_switches.md) is the same table, generated).
+
 The headless mode takes the same variables; `ZOMBI --headless ... --debug-text` prints the text lines when they change (`tools/check_debug_features.py`, regress case `debug_features`, runs the checks).
 
 ## 1. What retail leaves of them

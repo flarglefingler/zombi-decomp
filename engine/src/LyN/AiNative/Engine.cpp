@@ -74,7 +74,8 @@ bool Engine::modelValuesRead(MDF* aiModifier, ModelValuesFn read, void* context)
         const ReflectionFiles files(objects_.library(), m->component().reflxKey, m->component().className);
         read(context, &files.instance(), files.defaults());
     } catch (const std::exception& e) {
-        LOG_WARN("%s: %s", m->component().className.c_str(), e.what());
+        Gear::logCoded("AI", Gear::Severity::Warning, 9001, "class instance %s: %s", m->component().className.c_str(),
+                       e.what());
         return false;
     }
 
@@ -89,7 +90,7 @@ const char* Engine::modelClassNameGet(MDF* aiModifier) {
 OBJ* Engine::objectGetByName(const char* name) {
     const u32 key = objects_.library().keyByName(name);
     if (!key) {
-        LOG_WARN("no %s in the archives", name);
+        Gear::logCoded("AI", Gear::Severity::Warning, 9002, "no %s in the archives", name);
         return nullptr;
     }
 

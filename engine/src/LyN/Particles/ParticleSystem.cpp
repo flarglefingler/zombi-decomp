@@ -8,6 +8,7 @@
 #include "Gear/Logging/Log.h"
 #include "K3D/Scene.h"
 #include "Math/matrix.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::Particles {
 namespace {
@@ -115,7 +116,8 @@ std::shared_ptr<const EmitterDef> EmitterDefs::get(u32 pamKey, LyN::K3D::Assets&
 
         pam = d;
     } catch (const std::exception& e) {
-        LOG_WARN("emitter %08X (%s): %s", pamKey, lib.nameOf(pamKey).c_str(), e.what());
+        Gear::logCoded("PAR", Gear::Severity::Warning, 9001, "emitter $k%08X (%s): %s", pamKey,
+                       lib.nameOf(pamKey).c_str(), e.what());
     }
 
     defs_[pamKey] = pam;
@@ -216,7 +218,7 @@ void systemStep(ParticleSystem& sys, f32 dt) {
 
 namespace {
 bool oldOrder() {
-    static const bool old = std::getenv("ZD_PARTICLE_OLD_ORDER") != nullptr;
+    static const bool old = Gear::switchGet("ZD_PARTICLE_OLD_ORDER") != nullptr;
     return old;
 }
 }  // namespace
@@ -275,7 +277,7 @@ ParticleWorld::ParticleWorld(const LyN::K3D::Scene& scene, LyN::K3D::Assets& ass
             prep.applied = sp.applied;
             prep.activeAlways = sp.activeAlways;
             prep.data = assets.particleVolume(sp.parKey);
-            static const bool asMade = std::getenv("ZD_NO_PARTICLE_VOLUMES") != nullptr;  // (K3D/ObjectVolume.cpp)
+            static const bool asMade = Gear::switchGet("ZD_NO_PARTICLE_VOLUMES") != nullptr;  // (K3D/ObjectVolume.cpp)
             if (sp.boxAtLoad && prep.data && !asMade) {
                 sys.volume = boxVolume(prep.data->box);
                 prep.prepared = true;
@@ -285,7 +287,8 @@ ParticleWorld::ParticleWorld(const LyN::K3D::Scene& scene, LyN::K3D::Assets& ass
             prepared_.push_back(std::move(prep));
         } catch (const std::exception& e) {
             failed++;
-            LOG_WARN("particle system %08X (%s): %s", sp.parKey, lib.nameOf(sp.parKey).c_str(), e.what());
+            Gear::logCoded("PAR", Gear::Severity::Warning, 9002, "particle system $k%08X (%s): %s", sp.parKey,
+                           lib.nameOf(sp.parKey).c_str(), e.what());
         }
     }
 
@@ -325,7 +328,7 @@ void ParticleWorld::prepare(const SectorGate& active) {
     // 0x63B9C0: an object the gate (0x602FE0) passes has its modifiers' vt+0x3C called (0x63D8B0): the particle
     // system's hands its box on (0x7E9B60 -> 0x7596F0 -> 0x538730, 0x538C70), once (Particles/ParticleVolume.h). The
     // gate's other tests, the object's applied bit, are the scene's `applied`.
-    static const bool asMade = std::getenv("ZD_NO_PARTICLE_VOLUMES") != nullptr;
+    static const bool asMade = Gear::switchGet("ZD_NO_PARTICLE_VOLUMES") != nullptr;
     if (asMade) return;
     for (size_t i = 0; i < systems_.size(); i++) {
         Prepared& p = prepared_[i];
@@ -772,7 +775,7 @@ void send(ParticleSystem& sys, Emitter& e, int k, Particle& p, Gear::Vec3 normal
 void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, Gear::Vec3 normal, f32 dt) {
     const EmitterDef& d = *e.def;
     if (d.phases[0].flags & 0x20) p.remaining = -1.0f;  // the phase dies on contact
-    if (d.parFlags & ParFlags::kContactFriction) {       // 0x4E11B0
+    if (d.parFlags & ParFlags::kContactFriction) {  // 0x4E11B0
         p.vel.x *= std::exp(-d.contactFriction[0] * dt);
         p.vel.y *= std::exp(-d.contactFriction[1] * dt);
         p.vel.z *= std::exp(-d.contactFriction[2] * dt);
@@ -881,7 +884,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
         p.pos = p.pos + move * (scale * dt);
     } else {
         if (nonZero(p.acc)) p.vel = p.vel + p.acc * (slot(kPhaseAccel, 1) * dt);  // FUN_004E8BA0
-        if (nonZero(p.vel)) {                                                     // FUN_004E8680
+        if (nonZero(p.vel)) {  // FUN_004E8680
             const Gear::Vec3 move = p.vel * slot(kPhaseSpeed, 1);
             p.dir = normalizeOrZero(move);
             p.pos = p.pos + move * (scale * dt);
@@ -1033,9 +1036,9 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
                     const f32 speed = Gear::length(p.vel);
                     const Gear::Vec3 n = normalizeOrZero(toAxis);
 
-                    p.vel = p.vel + n * (q[7] * w);                                         // pull toward the axis
-                    p.vel = p.vel + normalizeOrZero(Gear::cross(n, axis)) * (q[8] * w);   // swirl around it
-                    p.vel = p.vel + unit * (q[9] * w);                                      // push along it
+                    p.vel = p.vel + n * (q[7] * w);  // pull toward the axis
+                    p.vel = p.vel + normalizeOrZero(Gear::cross(n, axis)) * (q[8] * w);  // swirl around it
+                    p.vel = p.vel + unit * (q[9] * w);  // push along it
                     if (keepSpeed && speed > 0.001f) p.vel = normalizeOrZero(p.vel) * speed;
 
                     break;

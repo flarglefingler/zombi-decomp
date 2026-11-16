@@ -9,6 +9,7 @@
 #include "Script/Environment.h"
 #include "Script/Evaluator.h"
 #include "World/Objects.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Events {
 
@@ -21,12 +22,13 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
                                  [track](const EventScriptTrack& t) { return t.trackIndex == track; });
     LyN::Objects::GameObject* target = event.targetObject(track);
 
-    if (Gear::debugTraces().eve && fraction < 0.02f) {  // (a cue's first frames)
+    if (Gear::traceOn(Gear::Channel::Eve) && fraction < 0.02f) {  // (a cue's first frames)
         const EventTrackRef& ref = file.timeline.tracks[track];
         const LyN::Objects::Modifier* linked = event.linkedModifier(track);
-        LOG_INFO("EVE %08X script track %zu cue %zu: object %u flags %X modifier %08X: %s %08X", event.fileKey(), track,
-                 cue, ref.objectIndex, ref.flags, ref.modifier, linked ? "linked" : "none",
-                 linked ? linked->fileKey() : 0);
+        Gear::trace(Gear::Channel::Eve,
+                    "EVE %08X script track %zu cue %zu: object %u flags %X modifier %08X: %s %08X\n", event.fileKey(),
+                    track, cue, ref.objectIndex, ref.flags, ref.modifier, linked ? "linked" : "none",
+                    linked ? linked->fileKey() : 0);
     }
 
     if (it == file.scripts.end() || cue >= it->cues.size() || !target || it->cues[cue].words.empty()) return;
@@ -61,8 +63,8 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
     // itself, 0x6CDDC0) ends the cue's script as a return does.
     const LyN::Script::EvalResult result = eval.run(body);
     if (result.status != LyN::Script::EvalResult::kReturned && result.status != LyN::Script::EvalResult::kAborted)
-        LOG_WARN("EVE %08X track %zu cue %zu: SCR %08X %s", event.fileKey(), track, cue, result.opcode,
-                 result.reason.c_str());
+        Gear::logCoded("EVE", Gear::Severity::Warning, 9002, "$k%08X track %zu cue %zu: SCR %08X %s", event.fileKey(),
+                       track, cue, result.opcode, result.reason.c_str());
 }
 
 }  // namespace LyN::Events

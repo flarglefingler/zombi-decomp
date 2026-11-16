@@ -14,6 +14,7 @@
 #include "FIRe/Draw.h"
 #include "FIRe/FIRePlayer.h"
 #include "K3D/natives.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
@@ -217,7 +218,7 @@ id<MTLRenderPipelineState> FirePass::pipeline(LyN::FIRe::VertexFormat format, co
     }
 
     id<MTLRenderPipelineState> p = [device_ newRenderPipelineStateWithDescriptor:pd error:&error];
-    if (std::getenv("ZD_CPU_PROFILE"))
+    if (Gear::switchGet("ZD_CPU_PROFILE"))
         LOG_INFO("ZD_CPU_PROFILE FIRe pipeline key %08X (%s): %.1f ms", key, preparing_ ? "prepared" : "made at a draw",
                  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - compileStart).count());
     if (!p) LOG_ERROR("fire: pipeline: %s", error.localizedDescription.UTF8String);
@@ -276,10 +277,10 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
     // The display: the render device's size for the game's ratio (0x4C1620), which the view's rectangle
     // (the whole target here, the viewport's size) is stretched over (flush)
     // (ZD_FIRE_DISPLAY_RATIO=0, diagnostic: the display at the target's size, the engine's old layout)
-    static const char* overrideRatio = std::getenv("ZD_FIRE_DISPLAY_RATIO");
+    static const char* overrideRatio = Gear::switchGet("ZD_FIRE_DISPLAY_RATIO");
     LyN::FIRe::fireDisplaySize(overrideRatio ? u32(std::atoi(overrideRatio)) : ratio, w, h, w, h, displayWidth_,
                                displayHeight_);
-    if (std::getenv("ZD_LOG_FIRE_DISPLAY"))
+    if (Gear::switchGet("ZD_LOG_FIRE_DISPLAY"))
         LOG_INFO("fire display ratio %u: %ux%u over target %ux%u", ratio, displayWidth_, displayHeight_, w, h);
 
     // The view's rectangle in pixels (0x48CDA0: each edge size x r + 0.5 rounded to the nearest, ties to

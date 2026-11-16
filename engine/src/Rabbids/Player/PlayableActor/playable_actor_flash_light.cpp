@@ -42,7 +42,8 @@ void PlayableActor::flashLightCreate() {
     if (flashLight_) return;
     OBJ* model = g_ai_EngineInterface->objectGet(m_flashLightTemplate);
     if (!model) {
-        LOG_WARN("rabbids::PlayableActor: no m_flashLightTemplate (%08X)", m_flashLightTemplate);
+        Gear::logCoded("Rabbids", Gear::Severity::Warning, 9007,
+                       "rabbids::PlayableActor: no m_flashLightTemplate ($k%08X)", m_flashLightTemplate);
         return;
     }
 

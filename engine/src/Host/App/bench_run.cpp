@@ -10,6 +10,7 @@
 
 #include "Gear/Core/Perf.h"
 #include "Render/Renderer.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::App::Bench {
 
@@ -55,7 +56,7 @@ void Run::beginFrame(u32 frame) {
 
         // The counters wrap Metal's encoder calls, which costs a little on every one: only when asked for
         // (ZD_BENCH_COUNTERS=1; tools/perf_bench.py's "counts" run), so the timing runs are without
-        if (std::getenv("ZD_BENCH_COUNTERS")) {
+        if (Gear::switchGet("ZD_BENCH_COUNTERS")) {
             renderer_.enableDrawCounters();
             renderer_.resetDrawCounters();
         }
@@ -83,7 +84,7 @@ void Run::endFrame(f64 wallMs) {
 
     // A line every ZD_BENCH_TICK frames (default 0: none): the run's trend, for soak runs (a leak shows as
     // growth, a build-up of work as the instructions per frame going up)
-    static const u32 tick = std::getenv("ZD_BENCH_TICK") ? u32(std::atoi(std::getenv("ZD_BENCH_TICK"))) : 0;
+    static const u32 tick = Gear::switchGet("ZD_BENCH_TICK") ? u32(std::atoi(Gear::switchGet("ZD_BENCH_TICK"))) : 0;
     if (tick && measured_ % tick == 0) {
         const f64 frames = f64(tick);
 
@@ -201,7 +202,7 @@ void Run::finish(u32 width, u32 height) {
     }
 
     Gear::perf::summary(stdout);
-    if (std::getenv("ZD_BENCH_LARGE"))
+    if (Gear::switchGet("ZD_BENCH_LARGE"))
         for (const std::string& site : largeSites(40)) std::printf("ZD_BENCH large %s\n", site.c_str());
     if (allocSites_)
         for (const std::string& site : allocSites(40)) std::printf("ZD_BENCH site %s\n", site.c_str());

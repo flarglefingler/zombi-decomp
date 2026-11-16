@@ -47,6 +47,7 @@
 #include "Particles/ParticleSystem.h"
 #include "Zones/ZoneModifier.h"
 #include "Tables/TableModifier.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::World {
 
@@ -196,8 +197,8 @@ std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
         auto failed = [&](const std::exception& e) {
             // (once per component file: the level's objects share theirs)
             if (failedComponents_.insert(ref.key).second)
-                LOG_WARN("%s: component %08X %s: %s", library_.nameOf(key).c_str(), ref.key,
-                         library_.nameOf(ref.key).c_str(), e.what());
+                Gear::logCoded("WORld", Gear::Severity::Warning, 9001, "object %s: component $k%08X (%s): %s",
+                               library_.nameOf(key).c_str(), ref.key, library_.nameOf(ref.key).c_str(), e.what());
         };
 
         switch (ref.role) {
@@ -449,7 +450,8 @@ LyN::Objects::GameObject* Objects::model(u32 key) {
     try {
         o = read(key, false);
     } catch (const std::exception& e) {
-        LOG_WARN("object %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
+        Gear::logCoded("WORld", Gear::Severity::Warning, 9002, "object $k%08X (%s): %s", key,
+                       library_.nameOf(key).c_str(), e.what());
     }
 
     // A model is an object of the exe's world: made while a pause is on, it is paused (0x632250, as add()
@@ -472,7 +474,8 @@ size_t Objects::loadTemplateWorld(u32 worldKey) {
         for (u32 o : world.objectKeys)
             if (model(o)) n++;
     } catch (const std::exception& e) {
-        LOG_WARN("world %08X (%s): %s", worldKey, library_.nameOf(worldKey).c_str(), e.what());
+        Gear::logCoded("WORld", Gear::Severity::Warning, 9003, "world $k%08X (%s): %s", worldKey,
+                       library_.nameOf(worldKey).c_str(), e.what());
     }
 
     return n;
@@ -493,7 +496,8 @@ LyN::Objects::GameObject* Objects::load(u32 key, const Gear::Mat4* world) {
     try {
         read = this->read(key, true);
     } catch (const std::exception& e) {
-        LOG_WARN("object %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
+        Gear::logCoded("WORld", Gear::Severity::Warning, 9002, "object $k%08X (%s): %s", key,
+                       library_.nameOf(key).c_str(), e.what());
         return nullptr;
     }
 
@@ -641,7 +645,8 @@ size_t Objects::loadLevel(const std::vector<LyN::K3D::SceneAiObject>& objects) {
             for (const LyN::Resource::Ref* ref : file.components(LyN::AiNative::kComponent))
                 if (classes_.find(LyN::AiNative::readComponent(library_, ref->key).className)) registered = true;
         } catch (const std::exception& e) {
-            LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
+            Gear::logCoded("WORld", Gear::Severity::Warning, 9002, "object $k%08X (%s): %s", so.objectKey,
+                           library_.nameOf(so.objectKey).c_str(), e.what());
             continue;
         }
 
@@ -767,7 +772,8 @@ LyN::Objects::GameObject* Objects::readAhead(const LyN::K3D::SceneAiObject& so) 
         read->matrix = so.transform;
         read->initMatrix = so.transform;
     } catch (const std::exception& e) {
-        LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
+        Gear::logCoded("WORld", Gear::Severity::Warning, 9002, "object $k%08X (%s): %s", so.objectKey,
+                       library_.nameOf(so.objectKey).c_str(), e.what());
     }
 
     return levelAhead_.emplace(so.objectKey, std::move(read)).first->second.get();
@@ -784,7 +790,8 @@ LyN::Objects::GameObject* Objects::takeIn(const LyN::K3D::SceneAiObject& so) {
         try {
             read = this->read(so.objectKey, true);
         } catch (const std::exception& e) {
-            LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
+            Gear::logCoded("WORld", Gear::Severity::Warning, 9002, "object $k%08X (%s): %s", so.objectKey,
+                           library_.nameOf(so.objectKey).c_str(), e.what());
             return nullptr;
         }
     }
@@ -851,9 +858,10 @@ bool Objects::loaderHolds(u32 key) const {
     if (loaded_.empty() || loaded_.count(key) || loadedKits_.count(key)) return true;
     for (const auto& o : objects_)
         if (o && o->key() == key && !o->duplicated && !o->destroyed) return true;
-    if (Gear::debugTraces().unloaded && unloadedLogged_.insert(key).second)
-        LOG_INFO("object %08X (%s): no world of the level state loads it, the lookup finds none", key,
-                 library_.nameOf(key).c_str());
+    if (Gear::traceOn(Gear::Channel::Unloaded) && unloadedLogged_.insert(key).second)
+        Gear::trace(Gear::Channel::Unloaded,
+                    "object %08X (%s): no world of the level state loads it, the lookup finds none\n", key,
+                    library_.nameOf(key).c_str());
 
     return false;
 }
@@ -1105,7 +1113,8 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
                         modifierTrack(rdp.get());
                         worldModifiers_.push_back(std::move(rdp));
                     } catch (const std::exception& e) {
-                        LOG_WARN("render parameters %08X (%s): %s", m.key, library_.nameOf(m.key).c_str(), e.what());
+                        Gear::logCoded("WORld", Gear::Severity::Warning, 9004, "render parameters $k%08X (%s): %s",
+                                       m.key, library_.nameOf(m.key).c_str(), e.what());
                     }
 
                     continue;
@@ -1136,7 +1145,8 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
             }
         }
     } catch (const std::exception& e) {
-        LOG_WARN("world %08X (%s): %s", worldKey, library_.nameOf(worldKey).c_str(), e.what());
+        Gear::logCoded("WORld", Gear::Severity::Warning, 9003, "world $k%08X (%s): %s", worldKey,
+                       library_.nameOf(worldKey).c_str(), e.what());
     }
 
     return n;

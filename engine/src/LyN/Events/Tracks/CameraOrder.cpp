@@ -8,6 +8,7 @@
 #include "Events/EventModifier.h"
 #include "Math/matrix.h"
 #include "Objects/GameObject.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Events {
 namespace {
@@ -116,9 +117,9 @@ void CameraOrderTrack::apply(EventModifier& event, size_t track, size_t cue, f32
     // The parent event and a nested CINA use the same camera serializer.
     const EventTrackRef& ref = event.component().timeline.tracks[track];
     LyN::Objects::GameObject* target = event.targetObject(track);
-    if (Gear::debugTraces().eve && fraction < 0.02f)
-        LOG_INFO("EVE camera %08X track %zu cue %zu target %08X", event.component().trackListKey, track, cue,
-                 target ? target->key() : 0);
+    if (Gear::traceOn(Gear::Channel::Eve) && fraction < 0.02f)
+        Gear::trace(Gear::Channel::Eve, "EVE camera %08X track %zu cue %zu target %08X\n",
+                    event.component().trackListKey, track, cue, target ? target->key() : 0);
 
     // The camera handler is selected by the track's type-one byte.
     // 0x200 is the independent looping flag: CineEVT_CAM01($9CD)

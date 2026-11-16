@@ -13,6 +13,7 @@
 #include "Tables/shape.h"
 #include "World/WorldGroup.h"
 #include "World/World.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::K3D {
 namespace {
@@ -109,7 +110,8 @@ std::vector<u32> worldVisuals(const LyN::BigFile::Library& library, const std::v
             const LyN::World::World world = LyN::World::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
             for (u32 objectKey : world.objectKeys) visit(objectKey, 0);
         } catch (const std::exception& e) {
-            LOG_WARN("world %08X (%s): %s", worldKey, library.nameOf(worldKey).c_str(), e.what());
+            Gear::logCoded("K3D", Gear::Severity::Warning, 9010, "world $k%08X (%s): %s", worldKey,
+                           library.nameOf(worldKey).c_str(), e.what());
         }
     }
 
@@ -117,7 +119,7 @@ std::vector<u32> worldVisuals(const LyN::BigFile::Library& library, const std::v
 }
 
 std::vector<u32> stateVisuals(const LyN::BigFile::Library& library, u32 state) {
-    static const bool outfits = std::getenv("ZD_PREWARM_OUTFITS") != nullptr;
+    static const bool outfits = Gear::switchGet("ZD_PREWARM_OUTFITS") != nullptr;
     return worldVisuals(library, LyN::World::zombieKitWorlds(library, state), outfits);
 }
 

@@ -1,6 +1,6 @@
 # LyN's coded log lines
 
-What LyN prints when it complains, and how the lines are built. This is a reference for a future logging layer (cleanup-plan wave 3, `Gear/` diagnostics) and for naming; it is not behaviour the game needs today. Names and structure only, from strings the original builds carry ([ps4-names.md](ps4-names.md) section 8 has the licensing note).
+What LyN prints when it complains, and how the lines are built. It is the reference of the logging layer wave 3 built (`engine/src/Gear/Logging/Log.h`, `logCoded`; section 6 is the register of every coded line the code writes) and for naming. Names and structure only, from strings the original builds carry ([ps4-names.md](ps4-names.md) section 8 has the licensing note).
 
 Evidence levels: **[V]** read in a build's string pool, **[I]** inferred from several such lines.
 
@@ -93,3 +93,148 @@ Two rules the lines follow: a loader that meets a newer data version prints the 
 - **Names for the engine's modules and their casing**: the tag list above is the module-code list as the code spells it (`ConFiG`, `WORld`, `BIGfile`, `LiveMoveBank`).
 - **A logging layer with the original lines** (facelift wave 3): `engine/src/Gear/Logging/Log.h` has `LOG_INFO/WARN/ERROR` with a free format. A `[Tag]SEV####` layer would keep the original text for the lines our code can reach. Only 3 of them are in the PS4 build and 19 in the PC build; the 117 of the JD4 sample show what the missing `final`-build lines look like, but a line is only added where our code mirrors the original condition (a `[V]` address in the PC exe), never from a text alone.
 - **Not enabled**: knowing *when* a line fires. The conditions are in the code, not the strings; the PS4 file has no function names to find them.
+
+## 6. The register: every coded line this port writes (wave 3d)
+
+The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####: text` and a newline to stderr ([../conventions.md](../conventions.md) section 8). A line the **original** has keeps its tag, code and text exactly; our own lines take the codes **9000 to 9999**, a range the original does not use in any tag. Fired where our code mirrors the original's condition, never from a text alone; the exe address is at the call. **Port logging deviation** ([../deviations.md](../deviations.md) 16 to 18): the exe's lines go to a sink that is empty in retail (`FUN_006DD740` formats into a local buffer through `FUN_006DD6F0` and returns; the spy wrappers call `FUN_00403CA0`, a bare `ret`), so none is ever visible in the original; this port writes them.
+
+### 6.1 The 19 lines of `ZOMBI.exe`
+
+| tag | sev | code | text | exe | our site | status |
+|---|---|---|---|---|---|---|
+| SNF | ERR | 1006 | `Global SNF is not enabled on WORLD !n` | 0x7383D4 (`FUN_007383B0`), 0x737E1D (`FUN_00737DB0`: per field, `flags & 0x40`) | `LyN/Sound/SoundWorld.cpp` `updateFields` (the field flag `0x40`) | **written**, once per field (the exe writes it at every update) |
+| GRP | ERR | 5029 | `GRP modifier $k%08X contains a hole.` | 0x7E0FD4 (the group loader `0x7E0D40`: a member reference equal to the null key `DAT_00D93604` = 0; the key is the group file's) | `LyN/Objects/group_modifier.cpp` (constructor) | **written** once per null member; tested by `zd_dump --check-log-format` |
+| Loading | ERR | 0006 | `SwapRef file $k%08X can't be found in project` | 0xB88368 (`FUN_00B881F0`, the loader's key swap) | none | **not mirrored**: the loader's key swap from a `SwapRef` file is not in this port and no shipped data reaches it (deviations.md T260 (5), OT-0465: the resources hold no `.swp` file) |
+| Sound | ERR | 6000 | `XAudio2 Init() has failed. Check your DirectX version !` | 0x5C195D (`FUN_005C1940`: the error code at `+0x1858`, anything but 2, 3, 4) | `Host/Platform/MacOS/Audio.cpp` (`AudioComponentInstanceNew` fails) | **written**; which CoreAudio step plays which XAudio2 step is [I] (deviations.md 18) |
+| Sound | ERR | 6001 | `XAudio2 failed to create mastering voice !` | 0x5C196B (code 3) | the same file (the render callback, `AudioUnitInitialize` or `AudioOutputUnitStart` fails) | **written** [I] |
+| Sound | ERR | 6002 | `XAudio2 failed to get device details !` | 0x5C1964 (code 4) | the same file (the stream format is refused) | **written** [I] |
+| Sound | ERR | 6017 | `XAudio2 failed to find audio device !` | 0x45BC6D, 0x5C1972 (code 2) | the same file (no default output unit) | **written** [I] |
+| Sound | MSG | 1532 | `SPY:<TAB>SCR SND_Play.` | 0xC330A7 (`FUN_00C33040`: after the instance is made) | `LyN/Sound/SLib/SlibAI.cpp` `play` | **written** under `ZD_SND_LOG` ([I]: the exe's spy has no traced switch) |
+| Sound | MSG | 1535 | `SPY:<TAB>SCR SND_InstanceStop.` | 0xC32D6E (`FUN_00C32D60`, whatever the instance) | `SlibAi::stop(i32)` | **written** under `ZD_SND_LOG` |
+| Sound | MSG | 1537 | `SPY:<TAB>SCR SND_InstanceParamSet idx=%d val=%.3f.` | 0xC32BC5 (`FUN_00C32B90`: ids `0x6E` to `0x7D`, idx = id - `0x6E`) | `SlibAi::instanceParamSet` | **written** under `ZD_SND_LOG`; the exe also tests that the instance exists (`0x5C4C70`), which the line's condition here does not |
+| Sound | MSG | 1538 | `SPY:<TAB>SCR SND_InstanceOwnerSet $k%08X.` | 0xC32B3F (`FUN_00C32AF0`: after the destroyed-object test; the exe passes a literal 0 as the key) | `SlibAi::instanceOwnerSet` | **written** under `ZD_SND_LOG` (prints `$k00000000`, as the exe's) |
+| Sound | MSG | 1539 | `SPY:<TAB>SCR SND_InstancePosSet (%.3f:%.3f:%.3f).` | 0xC32C54 (`FUN_00C32C10`) | `SlibAi::instancePosSet` | **written** under `ZD_SND_LOG` |
+| Sound | MSG | 1555 | `SPY:<TAB>SCR SND_InstancePause.` | 0xC3295E (`FUN_00C32950`, whatever the instance) | `SlibAi::instancePause` | **written** under `ZD_SND_LOG` |
+| Sound | MSG | 1556 | `SPY:<TAB>SCR SND_InstanceResume.` | 0xC32A1E (`FUN_00C32A10`) | `SlibAi::instanceResume` | **written** under `ZD_SND_LOG` |
+| Sound | MSG | 1536 | `SPY:<TAB>SCR SND_InstanceInsertActivate idx=%d on=%d.` | 0xC3269B | none | **not mirrored**: the native is not implemented in `SlibAi` (OT-1228: 64 null table slots) |
+| Sound | MSG | 1540 | `SPY:<TAB>SCR SND_InstanceSightSet.` | 0xC32CF8 | none | **not mirrored** (the same) |
+| Sound | MSG | 1541 | `SPY:<TAB>SCR SND_InstanceBankingSet.` | 0xC32A68 | none | **not mirrored** (the same) |
+| Sound | MSG | 1542 | `SPY:<TAB>SCR SND_InstanceHorizonSet.` | 0xC32AB8 | none | **not mirrored** (the same) |
+| Sound | MSG | 1554 | `SPY:<TAB>SCR set seek time (%.3f).` | 0xC32CBA | none | **not mirrored**: `SND_InstanceSeekTimeSet` is not implemented (OT-1228) |
+
+13 of the 19 are written, 6 are not mirrored (each with its reason above). The exe's own text ends with `\n`: `logCoded` writes the newline.
+
+### 6.2 Our lines (the 9xxx range)
+
+115 call sites (the 114 load and runtime warnings of section 9 of [target-structure.md](target-structure.md) and the Pilot hinge frame, which a check script counts) in 18 tags, 106 distinct codes. A key is `$k%08X` followed by its name in brackets where there is one; the exception text stays at the end. Two lines changed their severity on purpose: `[Script]ERR9001` (a script stopped at a word: was a warning) and `[WORld]ERR9003` (a world group not in any archive: was a warning). `[Pilot]WAR9018` is the one "isn't transcribed" note kept, because `tools/check_sound_navlinks.py` counts it. A line written once per call has the same code at every site that means the same thing (`[WORld]WAR9002` "object" at six sites).
+
+| tag | sev | code | text | site | source |
+|---|---|---|---|---|---|
+| `WORld` | ERR | 9001 | `level state $k%08X: another level state can't be loaded (no swap)` | `LyN/World/Loading.cpp` | ours |
+| `WORld` | WAR | 9001 | `object %s: component $k%08X (%s): %s` | `LyN/World/Objects.cpp` | ours |
+| `WORld` | ERR | 9002 | `level state $k%08X: the swap failed` | `LyN/World/Loading.cpp` | ours |
+| `WORld` | WAR | 9002 | `object $k%08X (%s): %s` | `LyN/World/Objects.cpp`, `LyN/World/WorldGroup.cpp` | ours |
+| `WORld` | WAR | 9003 | `world $k%08X (%s): %s` | `LyN/World/Objects.cpp`, `LyN/World/WorldGroup.cpp` | ours |
+| `WORld` | ERR | 9003 | `world group $k%08X (%s): not in any archive` | `LyN/World/WorldGroup.cpp` | ours |
+| `WORld` | WAR | 9004 | `render parameters $k%08X (%s): %s` | `LyN/World/Objects.cpp` | ours |
+| `WORld` | WAR | 9005 | `world $k%08X: sectors not read: %s` | `LyN/World/World.cpp` | ours |
+| `WORld` | WAR | 9006 | `world $k%08X: render settings not read: %s` | `LyN/World/World.cpp` | ours |
+| `WORld` | WAR | 9007 | `world group $k%08X (%s): %s` | `LyN/World/WorldGroup.cpp` | ours |
+| `WORld` | WAR | 9008 | `kit world $k%08X (%s): %s` | `LyN/World/WorldGroup.cpp` | ours |
+| `K3D` | WAR | 9001 | `%s $k%08X (%s): %s` | `LyN/K3D/Scene.cpp` | ours |
+| `K3D` | ERR | 9001 | `world $k%08X: %s` | `LyN/K3D/Scene.cpp` | ours |
+| `K3D` | WAR | 9002 | `modifier $k%08X (%s): %s` | `LyN/K3D/Scene.cpp` | ours |
+| `K3D` | WAR | 9003 | `kit world $k%08X: %s` | `LyN/K3D/Scene.cpp` | ours |
+| `K3D` | WAR | 9004 | `group $k%08X (%s): %s` | `LyN/K3D/Scene.cpp` | ours |
+| `K3D` | WAR | 9005 | `object $k%08X (%s): %s` | `LyN/K3D/Scene.cpp` | ours |
+| `K3D` | WAR | 9006 | `render parameters $k%08X (%s): %s` | `LyN/K3D/Scene.cpp` | ours |
+| `K3D` | WAR | 9007 | `event object $k%08X: %s` | `LyN/K3D/Scene.cpp` | ours |
+| `K3D` | WAR | 9008 | `event tracks $k%08X (%s): %s` | `LyN/K3D/Scene.cpp` | ours |
+| `K3D` | WAR | 9009 | `portal %s: fewer than 3 distinct vertices` | `LyN/K3D/Visibility.cpp` | ours |
+| `K3D` | WAR | 9010 | `world $k%08X (%s): %s` | `LyN/K3D/world_visuals.cpp` | ours |
+| `Sound` | WAR | 9001 | `zone $k%08X (%s): %s` | `LyN/Sound/SoundWorld.cpp` | ours |
+| `Sound` | WAR | 9002 | `sound component $k%08X (%s) on %s: %s` | `LyN/Sound/SoundWorld.cpp` | ours |
+| `Sound` | WAR | 9003 | `motion $k%08X: %s` | `LyN/Sound/PropagationWorld.cpp` | ours |
+| `Sound` | WAR | 9004 | `stream %s: %s` | `LyN/Sound/SLib/SLibStream.cpp` | ours |
+| `Sound` | WAR | 9005 | `wave $k%08X (%s): %s` | `LyN/Sound/SLib/SLibStream.cpp` | ours |
+| `Sound` | WAR | 9006 | `default.cfg: %s` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9007 | `propagation config: %s` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9008 | `micro config $k%08X: %s; no angle insert` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9009 | `scene mix $k%08X: %s; buses at 0 mB` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9010 | `switch variables $k%08X: %s; switches read 0` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9011 | `categories $k%08X: %s; playing limits unavailable` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9012 | `no SoundHeaders.bin in %s; wave headers are read from the archives` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9013 | `%s $k%08X (%s): %s` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
+| `Pilot` | WAR | 9001 | `Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) %s not found` | `LyN/Pilot/nav_link_builder.cpp` | ours |
+| `Pilot` | WAR | 9002 | `Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) source triangles not found` | `LyN/Pilot/EdgeLinkBuilder.cpp` | ours |
+| `Pilot` | WAR | 9003 | `Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) destination triangles not found` | `LyN/Pilot/EdgeLinkBuilder.cpp` | ours |
+| `Pilot` | WAR | 9004 | `Navlink [0x%016llX] not found` | `LyN/Pilot/PathfinderCorners.cpp` | ours |
+| `Pilot` | WAR | 9005 | `Link [0x%016llX] already registered` | `LyN/Pilot/global_nav_links_manager.cpp` | ours |
+| `Pilot` | WAR | 9006 | `Links not found` | `LyN/Pilot/global_nav_links_manager.cpp` | ours |
+| `Pilot` | WAR | 9007 | `NavLinks not found.` | `LyN/Pilot/nav_link_builder.cpp` | ours |
+| `Pilot` | WAR | 9008 | `Actor already registered : %d` | `LyN/Pilot/ActorManager.cpp` | ours |
+| `Pilot` | WAR | 9009 | `Infinite loop detected in AStarNodeHashMap::FindNode, nodeType:%d BucketIndex:%u` | `LyN/Pilot/AstarNodeHashMap.cpp` | ours |
+| `Pilot` | WAR | 9010 | `Error: Requested path with source position on non-navigable surface.` | `LyN/Pilot/AstarWithFanning.cpp` | ours |
+| `Pilot` | WAR | 9011 | `Error: Requested path with dest position on non-navigable surface.` | `LyN/Pilot/AstarWithFanning.cpp` | ours |
+| `Pilot` | WAR | 9012 | `%s` | `LyN/Pilot/NavMeshManager.cpp` | ours |
+| `Pilot` | WAR | 9013 | `Tried to destroy NavMesh with ID %lld, but no NavMesh with that ID exists in the manager.` | `LyN/Pilot/NavMeshManager.cpp` | ours |
+| `Pilot` | WAR | 9014 | `Tried to destroy NavMesh with ID %lld, but NavMesh associated with this ID is already NULL.` | `LyN/Pilot/NavMeshManager.cpp` | ours |
+| `Pilot` | WAR | 9015 | `navigation modifier $k%08X (%s): its Pilot blob stopped at a mesh refused` | `LyN/NavigationModifier/NavModifier.cpp` | ours |
+| `Pilot` | WAR | 9016 | `navigation modifier $k%08X (%s): %s` | `LyN/NavigationModifier/NavModifier.cpp` | ours |
+| `Pilot` | WAR | 9017 | `world $k%08X (%s): %s` | `LyN/NavigationModifier/NavModifier.cpp` | ours |
+| `Pilot` | WAR | 9018 | `a segment link's hinge frame (0x41B160) isn't transcribed` | `LyN/Pilot/PathfinderCorners.cpp` | ours |
+| `Script` | ERR | 9001 | `$k%08X (%s) stopped at word %zu, opcode %08X: %s` | `LyN/Script/modifier.cpp` | ours |
+| `AI` | WAR | 9001 | `class instance %s: %s` | `LyN/AiNative/AiNativeModifier.cpp`, `LyN/AiNative/Engine.cpp` | ours |
+| `AI` | WAR | 9002 | `no %s in the archives` | `LyN/AiNative/Engine.cpp` | ours |
+| `AI` | WAR | 9003 | `curve $k%08X (%s): %s` | `LyN/AiNative/curves.cpp` | ours |
+| `AI` | WAR | 9004 | `reflection: %s: %s` | `LyN/AiNative/reflection_files.cpp` | ours |
+| `AI` | WAR | 9005 | `reflection: no %s for %s` | `LyN/AiNative/reflection_files.cpp` | ours |
+| `COB` | WAR | 9001 | `game materials $k%08X (%s): %s` | `LyN/CollisionObject/COB.cpp` | ours |
+| `COB` | WAR | 9002 | `collision mesh $k%08X (%s): %s` | `LyN/CollisionObject/COB.cpp` | ours |
+| `COB` | WAR | 9003 | `collision object $k%08X (%s) of $k%08X (%s): %s` | `LyN/CollisionObject/COB.cpp` | ours |
+| `MOTION` | WAR | 9001 | `mesh $k%08X (%s): %s` | `LyN/Motion/geometry.cpp` | ours |
+| `MOTION` | WAR | 9002 | `game materials $k%08X (%s): %s` | `LyN/Motion/game_materials.cpp` | ours |
+| `MOTION` | WAR | 9003 | `hit material $k%08X (%s): %s` | `LyN/Motion/hit_surface.cpp` | ours |
+| `MOTION` | WAR | 9004 | `hit material list $k%08X (%s): %s` | `LyN/Motion/hit_surface.cpp` | ours |
+| `ACT` | WAR | 9001 | `action kit %s: %s` | `LyN/Actions/ActionKit.cpp` | ours |
+| `ACT` | WAR | 9002 | `action %s: %s` | `LyN/Actions/ActionKit.cpp` | ours |
+| `EVE` | WAR | 9001 | `$k%08X CINA track %zu cue %zu: target binding %u absent` | `LyN/Events/Tracks/CinematicTrack.cpp` | ours |
+| `EVE` | WAR | 9002 | `$k%08X track %zu cue %zu: SCR %08X %s` | `LyN/Events/Tracks/script.cpp` | ours |
+| `FIRe` | ERR | 9001 | `unknown step '%s'` | `LyN/FIRe/DebugRun.cpp` | ours |
+| `FIRe` | WAR | 9002 | `%s %#x not drawn` | `LyN/FIRe/Draw.cpp` | ours |
+| `FIRe` | WAR | 9003 | `font $k%08X (%s): %s` | `LyN/FIRe/FIRePlayer.cpp` | ours |
+| `FIRe` | WAR | 9004 | `can't set %s of '%s' to '%s'` | `LyN/FIRe/MovieElement.cpp` | ours |
+| `FIRe` | WAR | 9005 | `localizer: %s` | `LyN/FIRe/localizer.cpp` | ours |
+| `FIRe` | WAR | 9006 | `movie $k%08X (%s): %s` | `LyN/FIRe/manager.cpp` | ours |
+| `FIRe` | WAR | 9007 | `ActionScript: %s` | `LyN/FIRe/ActionScript/ActionScriptRuntime.cpp` | ours |
+| `FIRe` | WAR | 9008 | `character %u can't be placed` | `LyN/FIRe/DisplayList/MovieClip.cpp` | ours |
+| `PAR` | WAR | 9001 | `emitter $k%08X (%s): %s` | `LyN/Particles/ParticleSystem.cpp` | ours |
+| `PAR` | WAR | 9002 | `particle system $k%08X (%s): %s` | `LyN/Particles/ParticleSystem.cpp` | ours |
+| `PAR` | WAR | 9003 | `particle volume $k%08X: emitter $k%08X (%s): %s` | `LyN/Particles/ParticleVolume.cpp` | ours |
+| `TXT` | WAR | 9001 | `text file $k%08X (%s): %s` | `LyN/Texts/DialogSDK.cpp` | ours |
+| `TXT` | WAR | 9002 | `line $k%08X (%s): %s` | `LyN/Texts/DialogSDK.cpp` | ours |
+| `SKL` | WAR | 9001 | `the Edge skeleton has %u joints for %u bones; not used` | `LyN/Skeleton/Skeleton.cpp` | ours |
+| `Edge` | WAR | 9001 | `frame set %u is out of the animation` | `LyN/EdgeAnimation/EdgeAnimation.cpp` | ours |
+| `BIGfile` | WAR | 9001 | `skipping archive: %s` | `LyN/BigFile/Archive.cpp` | ours |
+| `SAV` | WAR | 9001 | `can't commit %s: %s` | `LyN/SaveGame/files.cpp` | ours |
+| `Rabbids` | ERR | 9001 | `rabbids::PlayerManager: no actor or camera model object ($k%08X, $k%08X)` | `Rabbids/Player/PlayerManager/player_manager.cpp` | ours |
+| `Rabbids` | ERR | 9002 | `%s: %s` | `Rabbids/Library/ClassRegistration.h` | ours |
+| `Rabbids` | WAR | 9002 | `reflection: a buffer: %s` | `Rabbids/Reflection/Reflection.cpp` | ours |
+| `Rabbids` | ERR | 9003 | `%s: no field %s in the reflection data` | `Rabbids/Library/Tuning.h` | ours |
+| `Rabbids` | WAR | 9003 | `save: %s: %s` | `Rabbids/Save/SaveManager/save_manager.cpp` | ours |
+| `Rabbids` | ERR | 9004 | `rabbids::PlayableActor: no m_MoveTweaks[0]` | `Rabbids/Player/PlayableActor/playable_actor.cpp` | ours |
+| `Rabbids` | WAR | 9004 | `save: %s` | `Rabbids/Save/SaveManager/save_manager_operations.cpp` | ours |
+| `Rabbids` | WAR | 9005 | `rabbids::CharactersCyclingManager: no outfit manager for family %d (id %d)` | `Rabbids/Managers/CharactersCyclingManager.cpp` | ours |
+| `Rabbids` | ERR | 9005 | `rabbids::PlayableActor: no m_RotationTweaks[0]` | `Rabbids/Player/PlayableActor/playable_actor.cpp` | ours |
+| `Rabbids` | ERR | 9006 | `rabbids::PlayableActor: no m_ViewTweaks[0]` | `Rabbids/Player/PlayableActor/playable_actor.cpp` | ours |
+| `Rabbids` | WAR | 9006 | `rabbids::PlayableActor: %s has %zu curves, expected %zu` | `Rabbids/Player/PlayableActor/playable_actor.cpp` | ours |
+| `Rabbids` | WAR | 9007 | `rabbids::PlayableActor: no m_flashLightTemplate ($k%08X)` | `Rabbids/Player/PlayableActor/playable_actor_flash_light.cpp` | ours |
+| `Rabbids` | ERR | 9007 | `rabbids::PlayerManager: the actor or the camera has no gamecode instance` | `Rabbids/Player/PlayerManager/player_manager.cpp` | ours |
+| `Rabbids` | WAR | 9008 | `rabbids::PlayerManager: %zu keyboard slots, expected 128` | `Rabbids/Player/PlayerManager/player_manager.cpp` | ours |
+| `Rabbids` | WAR | 9009 | `rabbids::PlayerManager: all %u touch zones are in use: the mouse won't answer` | `Rabbids/Player/PlayerManager/player_manager_touch.cpp` | ours |
+| `Rabbids` | WAR | 9010 | `reflection: the class defaults: %s` | `Rabbids/Reflection/Reflection.cpp` | ours |
+| `Rabbids` | WAR | 9011 | `sound trigger stock: %s` | `Rabbids/Triggers/trigger.cpp` | ours |
+| `Rabbids` | WAR | 9012 | `EVE trigger stock: %s` | `Rabbids/Triggers/trigger.cpp` | ours |
+| `Rabbids` | WAR | 9013 | `EVE dialogue stock: %s` | `Rabbids/Triggers/trigger.cpp` | ours |
+
+(The tags are the original's habit: the module's code with its capitals, `WORld`, `BIGfile`, `FIRe`; the ones the original does not have are `Edge`, `PAR`, `SAV`, `SKL`, `TXT`, `Rabbids` and `AI`.)

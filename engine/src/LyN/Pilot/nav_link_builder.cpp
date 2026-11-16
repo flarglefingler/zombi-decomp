@@ -10,6 +10,7 @@
 #include "Pilot/EdgeLinkBuilder.h"
 #include "Pilot/nav_link_id.h"
 #include "Pilot/NavMeshManager.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::Pilot {
 
@@ -23,7 +24,7 @@ bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
 
         // (ZD_NAV_NO_SEGMENT_LINKS, a diagnostic: the segment links left out, to compare a path or a
         // sound with and without them)
-        if (std::getenv("ZD_NAV_NO_SEGMENT_LINKS")) return false;
+        if (Gear::switchGet("ZD_NAV_NO_SEGMENT_LINKS")) return false;
         if (!EdgeLinkBuilder(*this).build(desc, &made)) return false;
         for (auto& link : made) links_->add(std::move(link));  // 0x41C150 (a refusal isn't reported)
 
@@ -36,8 +37,9 @@ bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
         e.layer = desc.layer;
         NavIndex idx;
         if (!locate(e, &idx, allowNear)) {  // vt+0xB8 (0x40D810)
-            LOG_WARN("Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) %s not found", (unsigned long long)desc.clientId,
-                     double(e.pos.x), double(e.pos.y), double(e.pos.z), i == 0 ? "Source" : "Destination");
+            Gear::logCoded("Pilot", Gear::Severity::Warning, 9001,
+                           "Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) %s not found", (unsigned long long)desc.clientId,
+                           double(e.pos.x), double(e.pos.y), double(e.pos.z), i == 0 ? "Source" : "Destination");
             return false;
         }
 
@@ -84,7 +86,7 @@ bool NavMeshManager::linkStateSet(u8 layer, u64 clientId, u32 state) {
     // 0x40F140
     const std::vector<NavLink*>* v = links_ ? links_->byClient(layer, clientId) : nullptr;
     if (!v) {
-        LOG_WARN("NavLinks not found.");
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9007, "NavLinks not found.");
         return false;
     }
 

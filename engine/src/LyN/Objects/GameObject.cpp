@@ -7,6 +7,7 @@
 #include "Gear/Logging/NanTrace.h"
 #include "Math/matrix.h"
 #include "World/Objects.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::Objects {
 
@@ -390,7 +391,7 @@ void GameObject::volumeUpdate() {
     // volume object as the preparation pass has left it). [I] The other volume classes'
     // (docs/formats/world.md, Placing objects; deviations.md T34): the object keeps no volume and is
     // placed by its position. A level object keeps the volume the scene placed it by.
-    static const bool asBefore = std::getenv("ZD_NO_PARTICLE_VOLUMES") != nullptr;
+    static const bool asBefore = Gear::switchGet("ZD_NO_PARTICLE_VOLUMES") != nullptr;
     LyN::K3D::ObjectVolume v;
     const Modifier* first = nullptr;
     size_t givers = 0;

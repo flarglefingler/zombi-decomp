@@ -4,6 +4,7 @@
 
 #include <bit>
 #include <cstring>
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
@@ -140,7 +141,7 @@ Renderer::Impl::LightmapSet Renderer::Impl::lightmapSet(const LightmapKeys& keys
     if (!set.lightmap) return {};
 
     // ZD_NO_RNM=1: the first map as a plain lightmap, as the engine drew RNM sets before OT-0132 (to compare)
-    static const bool noRnm = std::getenv("ZD_NO_RNM") != nullptr;
+    static const bool noRnm = Gear::switchGet("ZD_NO_RNM") != nullptr;
     const bool rnm = keys.rnm[0] != 0 && !noRnm;
     if (rnm) {
         for (int i = 0; i < 2; i++) {
@@ -641,7 +642,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<LyN::K3D::ObjectPlace
 
             // ZD_LOG_HIDDEN=<text>: the objects whose name has the text, as their hidden visuals change (a script or an
             // event shows them: tools/check_nursery_plaster.py)
-            static const char* logHidden = std::getenv("ZD_LOG_HIDDEN");
+            static const char* logHidden = Gear::switchGet("ZD_LOG_HIDDEN");
             if (logHidden && library && library->nameOf(p.objectKey).find(logHidden) != std::string::npos)
                 LOG_INFO("hidden visuals: %s shows %zu of its %zu scene draws", library->nameOf(p.objectKey).c_str(),
                          shown, po.items.size());

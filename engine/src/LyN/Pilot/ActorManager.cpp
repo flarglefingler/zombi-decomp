@@ -9,7 +9,7 @@ namespace LyN::Pilot {
 bool ActorManager::add(u16 id, const void* owner, const Gear::Mat4& frame) {
     // 0x413A60: an existing id is refused, not replaced.
     if (!actors_.emplace(id, Actor{owner, frame}).second) {
-        LOG_WARN("Actor already registered : %d", id);
+        Gear::logCoded("Pilot", Gear::Severity::Warning, 9008, "Actor already registered : %d", id);
         return false;
     }
 

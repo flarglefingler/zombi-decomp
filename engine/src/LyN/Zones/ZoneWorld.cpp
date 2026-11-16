@@ -11,6 +11,7 @@
 #include "Objects/GameObject.h"
 #include "World/QueryFilters.h"
 #include "Zones/ZoneModifier.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Zones {
 
@@ -20,23 +21,23 @@ namespace {
 // (the body is where the last pre-frame left it) and the pairs the library's step left for it, per report
 // {state, the other's object key}. For tools/check_zone_pairs.py
 void trace(const Modifier& zone, const LyN::Motion::PhysicsBody& body) {
-    static const char* filter = std::getenv("ZD_ZONE_TRACE");
+    const char* filter = Gear::traceText(Gear::Channel::Zone);
     if (!filter || !zone.owner()) return;
     char key[16];
     std::snprintf(key, sizeof key, "%08X", zone.owner()->key());
     if (std::strcmp(filter, "1") != 0 && !std::strstr(key, filter)) return;
     const Gear::Vec3 at = body.position();
     const Gear::Mat4& m = zone.owner()->matrix;
-    std::fprintf(stderr, "zone-query %s frame %u body %.4f,%.4f,%.4f object %.4f,%.4f,%.4f reports", key,
-                 LyN::Motion::Physics::instance() ? LyN::Motion::Physics::instance()->frame() : 0u, at.x, at.y, at.z,
-                 m.at(0, 3), m.at(1, 3), m.at(2, 3));
+    Gear::trace(Gear::Channel::Zone, "zone-query %s frame %u body %.4f,%.4f,%.4f object %.4f,%.4f,%.4f reports", key,
+                LyN::Motion::Physics::instance() ? LyN::Motion::Physics::instance()->frame() : 0u, at.x, at.y, at.z,
+                m.at(0, 3), m.at(1, 3), m.at(2, 3));
     for (size_t i = 0; i < body.overlapCount(); i++) {
         const LyN::Motion::OverlapReport& r = body.overlap(i);
         const LyN::Zones::Modifier* other = r.other ? r.other->entity().zone : nullptr;
-        std::fprintf(stderr, " %u:%08X", r.state, other && other->owner() ? other->owner()->key() : 0u);
+        Gear::trace(Gear::Channel::Zone, " %u:%08X", r.state, other && other->owner() ? other->owner()->key() : 0u);
     }
 
-    std::fprintf(stderr, "\n");
+    Gear::trace(Gear::Channel::Zone, "\n");
 }
 }  // namespace
 

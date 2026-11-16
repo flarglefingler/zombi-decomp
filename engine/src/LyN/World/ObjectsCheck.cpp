@@ -25,6 +25,7 @@
 #include "Particles/ParticleModifier.h"
 #include "World/Objects.h"
 #include "World/ObjectsCheck.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::World {
 
@@ -60,7 +61,7 @@ bool sameMatrix(const Gear::Mat4& a, const Gear::Mat4& b) { return std::memcmp(a
 
 bool ObjectsCheck::enabled() {
     static const bool on = [] {
-        const char* value = std::getenv("ZD_CHECK_OBJECT_LISTS");
+        const char* value = Gear::switchGet("ZD_CHECK_OBJECT_LISTS");
         return value && *value && *value != '0';
     }();
 

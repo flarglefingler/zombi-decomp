@@ -6,6 +6,7 @@
 
 #include "K3D/Material.h"
 #include "K3D/Visibility.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
@@ -165,7 +166,7 @@ void Renderer::setSpritePacks(LyN::K3D::SpritePackManager* packs) { impl_->sprit
 
 id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<LyN::K3D::SpriteRecord>& sprites,
                                               std::vector<GpuSpriteDraw>& draws, bool viewFog) {
-    if (!spritePacks || !assets || debug.noParticles || std::getenv("ZD_NO_GPU_SPRITES")) return nil;
+    if (!spritePacks || !assets || debug.noParticles || Gear::switchGet("ZD_NO_GPU_SPRITES")) return nil;
     const Gear::Vec3 forward = cam.forward(), right = cam.right();
     const Gear::Vec3 up = Gear::cross(right, forward);
     const f64 clock = spritePacks->clock();
@@ -223,7 +224,7 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<LyN
         }
     }
 
-    if (std::getenv("ZD_LOG_GPU_SPRITES"))
+    if (Gear::switchGet("ZD_LOG_GPU_SPRITES"))
         LOG_INFO("gpu sprites: %zu draws, %zu sprites, clock %.3f", draws.size(), sprites.size(), clock);
     if (sprites.empty()) return nil;
     return frameBuffers.take(device, shFrameStamp, sprites.data(), sprites.size() * sizeof(LyN::K3D::SpriteRecord));

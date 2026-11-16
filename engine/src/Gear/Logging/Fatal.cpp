@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <string>
 #include <unistd.h>
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Gear {
 
@@ -19,7 +20,7 @@ void removeOfflineFolder() {
 }  // namespace
 
 void isolateUserFolders() {
-    const bool save = std::getenv("ZD_SAVE_DIR") != nullptr, config = std::getenv("ZD_CONFIG_DIR") != nullptr;
+    const bool save = Gear::switchGet("ZD_SAVE_DIR") != nullptr, config = Gear::switchGet("ZD_CONFIG_DIR") != nullptr;
     if (save && config) return;
     std::error_code ec;
     std::string pattern = (std::filesystem::temp_directory_path(ec) / "zd-offline-XXXXXX").string();

@@ -12,6 +12,7 @@
 #include "Math/quaternion.h"
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Events {
 
@@ -90,9 +91,9 @@ void CinaTrack::applyChild(Nested& nested, LyN::Objects::GameObject& target, siz
 
     if (track.type != 12) return;
     cameraOrderApply(nested.file, track, cueIndex, fraction, target);
-    if (Gear::debugTraces().eve && cueIndex % 30 == 0)
-        LOG_INFO("EVE CINA %08X camera track %zu cue %zu pos %.3f %.3f %.3f", nested.key, trackIndex, cueIndex,
-                 target.matrix.at(0, 3), target.matrix.at(1, 3), target.matrix.at(2, 3));
+    if (Gear::traceOn(Gear::Channel::Eve) && cueIndex % 30 == 0)
+        Gear::trace(Gear::Channel::Eve, "EVE CINA %08X camera track %zu cue %zu pos %.3f %.3f %.3f\n", nested.key,
+                    trackIndex, cueIndex, target.matrix.at(0, 3), target.matrix.at(1, 3), target.matrix.at(2, 3));
 }
 
 void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
@@ -106,9 +107,10 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
     LyN::Objects::GameObject* target = event.targetObject(track);
     const EventTransport::TrackState& state = event.transport().state(track);
     if (!target) {
-        if (Gear::debugTraces().eve && !(state.flags & 4))
-            LOG_WARN("EVE %08X CINA track %zu cue %zu: target binding %u absent", event.fileKey(), track, cue,
-                     ref.objectIndex);
+        if (Gear::traceOn(Gear::Channel::Eve) && !(state.flags & 4))
+            Gear::logCoded("EVE", Gear::Severity::Warning, 9001,
+                           "$k%08X CINA track %zu cue %zu: target binding %u absent", event.fileKey(), track, cue,
+                           ref.objectIndex);
         return;
     }
 
@@ -117,9 +119,9 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
     const size_t p = ref.cues[cue].payload;
     const u32 key = file.trackList.keyAt(p, Gear::readU32(data.data() + p));
 
-    if (Gear::debugTraces().eve && !(state.flags & 4))
-        LOG_INFO("EVE %08X CINA track %zu cue %zu: %08X (%s)", event.fileKey(), track, cue, key,
-                 world.library().nameOf(key).c_str());
+    if (Gear::traceOn(Gear::Channel::Eve) && !(state.flags & 4))
+        Gear::trace(Gear::Channel::Eve, "EVE %08X CINA track %zu cue %zu: %08X (%s)\n", event.fileKey(), track, cue,
+                    key, world.library().nameOf(key).c_str());
     if (!key) {
         nested_.reset();
         return;

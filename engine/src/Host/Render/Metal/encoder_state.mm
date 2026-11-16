@@ -27,6 +27,7 @@
 #include "Render/Metal/Device.h"
 
 #include <cstdlib>
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
@@ -34,7 +35,7 @@ namespace {
 
 // ZD_NO_STATE_CACHE=1: every set goes through (to compare a frame with and without the cache)
 bool disabled() {
-    static const bool off = std::getenv("ZD_NO_STATE_CACHE") != nullptr;
+    static const bool off = Gear::switchGet("ZD_NO_STATE_CACHE") != nullptr;
     return off;
 }
 

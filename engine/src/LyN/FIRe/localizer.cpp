@@ -19,7 +19,7 @@ void Localizer::create(const LyN::AiNative::ClassRegistrator& classes, const LyN
         const LyN::AiNative::ReflectionFiles files(library, name);
         model_.reset(create(&files.instance(), files.defaults()));
     } catch (const std::exception& e) {
-        LOG_WARN("FIRe localizer: %s", e.what());
+        Gear::logCoded("FIRe", Gear::Severity::Warning, 9005, "localizer: %s", e.what());
     }
 }
 

@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include "Gear/Logging/DebugSwitches.h"
 
 // libmalloc's logging hook (the one malloc_history and the Allocations instrument hang on)
 using MallocLogger = void(uint32_t type, uintptr_t arg1, uintptr_t arg2, uintptr_t arg3, uintptr_t result,
@@ -214,7 +215,7 @@ std::string symbolName(uintptr_t address) {
 
     // ZD_BENCH_SITE_ADDRESSES=1: the frame's offset in its image after the name, for `atos` (a function without
     // an exported name shows as the exported symbol before it)
-    static const bool addresses = std::getenv("ZD_BENCH_SITE_ADDRESSES") != nullptr;
+    static const bool addresses = Gear::switchGet("ZD_BENCH_SITE_ADDRESSES") != nullptr;
     if (addresses) {
         char buffer[48];
         const uintptr_t base = reinterpret_cast<uintptr_t>(info.dli_fbase);

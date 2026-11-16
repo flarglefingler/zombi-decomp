@@ -11,6 +11,7 @@
 #include "Objects/GameObject.h"
 #include "Skeleton/SkeletonModifier.h"
 #include "World/Objects.h"
+#include "Gear/Logging/Trace.h"
 
 namespace LyN::Events {
 namespace {
@@ -276,8 +277,8 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
     const EventTrackRef& ref = file.timeline.tracks[track];
     LyN::Objects::GameObject* target = event.targetObject(track);
 
-    if (Gear::debugTraces().eve && fraction < 0.03f)
-        LOG_INFO("EVE snapshot %08X target %08X", event.fileKey(), target ? target->key() : 0);
+    if (Gear::traceOn(Gear::Channel::Eve) && fraction < 0.03f)
+        Gear::trace(Gear::Channel::Eve, "EVE snapshot %08X target %08X\n", event.fileKey(), target ? target->key() : 0);
     if (!target || cue >= ref.cues.size() || (ref.cues[cue].flags & 2)) return;
     const auto data = file.trackList.data();
     std::vector<SnapshotCue> cues(ref.cues.size());

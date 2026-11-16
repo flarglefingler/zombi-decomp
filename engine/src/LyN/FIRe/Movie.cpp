@@ -227,8 +227,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
             }
             case 69:  // FileAttributes
                 break;
-            default:
-                LOG_WARN("fire: tag %u not read (%zu bytes)", t.code, t.data.size());
+            default:  // a tag the loader doesn't read: no shipped movie has one (OT-1242)
                 break;
         }
     }

@@ -9,6 +9,7 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Triggers/methods.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Rabbids {
 
@@ -124,9 +125,9 @@ void Sequencer_LD::bypassRun(const Sequence::Bypass& b) {
     // 0x80 each: 0x102FE8D0). An element is a reference the loader's table resolved to the object
     // it made (a null one, or one that resolved to none, is skipped): the placed object, the level
     // object, not the model (objectGet: the template), as Trigger::bind's lookup.
-    if (Gear::debugTraces().eve)
-        LOG_INFO("EVE sequencer %08X bypass: %zu on, %zu off, %zu execs", object ? object->saveKeyGet() : 0,
-                 b.activate.size(), b.deactivate.size(), b.exec.size());
+    if (Gear::traceOn(Gear::Channel::Eve))
+        Gear::trace(Gear::Channel::Eve, "EVE sequencer %08X bypass: %zu on, %zu off, %zu execs\n",
+                    object ? object->saveKeyGet() : 0, b.activate.size(), b.deactivate.size(), b.exec.size());
     for (const auto& [keys, on] : {std::pair{&b.activate, true}, std::pair{&b.deactivate, false}})
         for (u32 key : *keys)
             if (OBJ* o = key ? g_ai_EngineInterface->levelObjectGet(key) : nullptr) {

@@ -9,6 +9,7 @@
 #include "K3D/light.h"
 #include "K3D/Scene.h"
 #include "Objects/Object.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::K3D {
 
@@ -183,7 +184,7 @@ ObjectVolume objectVolume(Assets& assets, const LyN::Objects::Object& o, bool pr
             // The scene's placement is made once, as that first flush leaves it (which objects the pass has
             // prepared by then is BuildActivity's, K3D/Scene.h; deviations.md T350).
             // (ZD_NO_PARTICLE_VOLUMES=1: every system as made, as the engine placed them before 2026-11-13)
-            static const bool asMade = std::getenv("ZD_NO_PARTICLE_VOLUMES") != nullptr;
+            static const bool asMade = Gear::switchGet("ZD_NO_PARTICLE_VOLUMES") != nullptr;
             if (auto data = assets.particleVolume(ref.key))
                 volume.add(!asMade && prepared && (data->modifierFlags & 1) ? LyN::Particles::boxVolume(data->box)
                                                                             : LyN::Particles::initialVolume());

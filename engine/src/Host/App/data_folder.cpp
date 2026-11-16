@@ -7,6 +7,7 @@
 #include "App/bundle.h"
 #include "Gear/Logging/Log.h"
 #include "Platform/FolderDialog.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::App {
 
@@ -21,7 +22,7 @@ constexpr const char* kRememberedFile = "data_folder.txt";
 // The user's config folder:
 // ZD_CONFIG_DIR, else ~/Library/Application Support/zdecomp. Empty when there's no HOME.
 std::filesystem::path configDir() {
-    if (const char* override = std::getenv("ZD_CONFIG_DIR")) return override;
+    if (const char* override = Gear::switchGet("ZD_CONFIG_DIR")) return override;
 
     const char* home = std::getenv("HOME");
     if (!home) return {};

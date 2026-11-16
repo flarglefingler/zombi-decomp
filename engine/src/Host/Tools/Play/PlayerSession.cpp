@@ -95,7 +95,7 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
     });
 
     // headless loader check; live viewer enables it directly
-    if (std::getenv("ZD_ASYNC_LOADING")) enableAsyncLoading();
+    if (Gear::switchGet("ZD_ASYNC_LOADING")) enableAsyncLoading();
     registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));
     registry_.add("io::Interface", static_cast<io::Interface*>(&pads_));
     registry_.add("physics::Interface", static_cast<physics::Interface*>(&physics_));
@@ -738,7 +738,7 @@ void PlayerSession::setLevelMotion(const LyN::BigFile::Library& library,
     }
 
     const std::set<u32>& run = runOverride ? *runOverride : builtRun;
-    const bool profile = std::getenv("ZD_LOAD_PROFILE") != nullptr;
+    const bool profile = Gear::switchGet("ZD_LOAD_PROFILE") != nullptr;
     for (const LyN::K3D::SceneMotionObject& o : objects) {
         if (run.count(o.objectKey)) continue;
         try {

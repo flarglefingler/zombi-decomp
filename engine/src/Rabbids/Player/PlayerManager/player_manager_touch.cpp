@@ -109,7 +109,8 @@ u32 PlayerManager::zoneAdd(f32 x0, f32 y0, f32 x1, f32 y1) {
     // can't run out; this says so if one ever does. [diagnostic, not the exe's; docs/known-bugs.md]
     static u32 reported = 0;
     if (reported++ < 3)
-        LOG_WARN("rabbids::PlayerManager: all %u touch zones are in use: the mouse won't answer", kZones);
+        Gear::logCoded("Rabbids", Gear::Severity::Warning, 9009,
+                       "rabbids::PlayerManager: all %u touch zones are in use: the mouse won't answer", kZones);
 
     return 0xFFFF;
 }

@@ -146,7 +146,9 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
             if (auto a = b.keyElement("m_BindedActions", i)) bindings_[s].push_back(*a);
     }
 
-    if (slots != 128) LOG_WARN("rabbids::PlayerManager: %zu keyboard slots, expected 128", slots);
+    if (slots != 128)
+        Gear::logCoded("Rabbids", Gear::Severity::Warning, 9008,
+                       "rabbids::PlayerManager: %zu keyboard slots, expected 128", slots);
 
     // The pads' tables: per button group, its actions (the HUD's icons, 0x1012F200)
     auto pad = [&](const char* name, std::vector<std::vector<u32>>& out) {
@@ -653,15 +655,17 @@ bool PlayerManager::createPlayer() {
     OBJ* actorModel = engine.objectGet(m_KeyPlayableModelObject);
     OBJ* cameraModel = engine.objectGet(cameraModel_);
     if (!actorModel || !cameraModel) {
-        LOG_ERROR("rabbids::PlayerManager: no actor or camera model object (%08X, %08X)", m_KeyPlayableModelObject,
-                  cameraModel_);
+        Gear::logCoded("Rabbids", Gear::Severity::Error, 9001,
+                       "rabbids::PlayerManager: no actor or camera model object ($k%08X, $k%08X)",
+                       m_KeyPlayableModelObject, cameraModel_);
         return false;
     }
 
     PlayableActor* actor = instanceOf<PlayableActor>(ai.OBJ_Duplicate(actorModel));
     CAM_PlayableActorCamera* camera = instanceOf<CAM_PlayableActorCamera>(ai.OBJ_Duplicate(cameraModel));
     if (!actor || !camera) {
-        LOG_ERROR("rabbids::PlayerManager: the actor or the camera has no gamecode instance");
+        Gear::logCoded("Rabbids", Gear::Severity::Error, 9007,
+                       "rabbids::PlayerManager: the actor or the camera has no gamecode instance");
         return false;
     }
 

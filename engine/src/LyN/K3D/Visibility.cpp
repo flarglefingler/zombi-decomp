@@ -6,6 +6,7 @@
 #include <cstdlib>
 
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::K3D {
 
@@ -289,7 +290,6 @@ void SectorSystem::build(const std::vector<LyN::World::World>& worlds) {
         t.index = u16(i);
         t.name = s.name;
         t.flags = s.flags;
-        if (s.hierarchy != 0) LOG_WARN("sector %zu (%s): hierarchy %u not supported", i, s.name.c_str(), s.hierarchy);
     }
 
     // Second loop: visible lists (0x4A3810: not itself, not missing sectors), volumes, level
@@ -306,9 +306,8 @@ void SectorSystem::build(const std::vector<LyN::World::World>& worlds) {
             t.hasBox = true;
             t.center = (s.boxMin + s.boxMax) * 0.5f;
             t.half = s.boxMax - t.center;
-        } else {
-            LOG_WARN("sector %zu (%s): volume type %u not supported", i, s.name.c_str(), s.volumeType);
         }
+        // A hierarchy other than 0 and a volume type other than the box aren't supported (OT-1235)
 
         t.levelMask = u8(1u << (s.level & 0x1F));
         t.alwaysListed = (s.flags & LyN::World::SectorFlags::kAlwaysListed) != 0;
@@ -336,7 +335,8 @@ void SectorSystem::build(const std::vector<LyN::World::World>& worlds) {
             }
 
             if (p.vertices.size() < 3) {
-                LOG_WARN("portal %s: fewer than 3 distinct vertices", src.name.c_str());
+                Gear::logCoded("K3D", Gear::Severity::Warning, 9009, "portal %s: fewer than 3 distinct vertices",
+                               src.name.c_str());
                 portals_.push_back(std::move(p));
                 continue;
             }
@@ -863,45 +863,6 @@ std::string SectorSystem::describe(const SectorView& view) const {
     }
 
     return s + Gear::format(" · sees %zu of %zu", view.visibleSectors() - (view.first[0] >= 0 ? 1 : 0), sectorCount());
-}
-
-void SectorSystem::print() const {
-    size_t leaves = 0, entries = 0;
-    for (const Node& n : tree_) {
-        leaves += n.leaf;
-        entries += n.sectors.size();
-    }
-
-    std::printf("sector tree: %zu nodes, %zu leaves holding %zu entries\n", tree_.size(), leaves, entries);
-    for (size_t i = 1; i < sectors_.size(); i++) {
-        const Sector& s = sectors_[i];
-        if (!s.used) continue;
-        std::printf("sector %3zu %-32s flags %03X level mask %02X%s%s box %8.2f %8.2f %7.2f .. %8.2f %8.2f %7.2f\n", i,
-                    s.name.c_str(), s.flags, s.levelMask, s.located ? "" : " (not located)",
-                    s.alwaysListed ? " (always listed)" : "", s.center.x - s.half.x, s.center.y - s.half.y,
-                    s.center.z - s.half.z, s.center.x + s.half.x, s.center.y + s.half.y, s.center.z + s.half.z);
-        if (!s.visible.empty()) {
-            std::printf("           visible:");
-            for (u16 v : s.visible) std::printf(" %u", v);
-            std::printf("\n");
-        }
-
-        if (!s.active.empty()) {
-            std::printf("           active:");
-            for (u16 v : s.active) std::printf(" %u", v);
-            std::printf("\n");
-        }
-
-        for (const Sector::Link& l : s.portals) {
-            const Portal& pt = portals_[l.portal];
-            std::printf("           portal %-28s -> %u", pt.name.c_str(), l.sector);
-            if (std::getenv("ZD_SECTORS_VERTICES")) {  // the portal's polygon
-                for (const Gear::Vec3& v : pt.vertices) std::printf(" (%.2f %.2f %.2f)", v.x, v.y, v.z);
-            }
-
-            std::printf("\n");
-        }
-    }
 }
 
 }  // namespace LyN::K3D

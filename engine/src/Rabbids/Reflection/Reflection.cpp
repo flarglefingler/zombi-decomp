@@ -428,7 +428,7 @@ View View::buffer(std::string_view name) const {
         const size_t end = parseNode(data, n->elements.front(), *node);
         if (end > n->elements.front() + n->elements.size()) return View();
     } catch (const Gear::LoadError& e) {
-        LOG_WARN("reflection: a buffer: %s", e.what());
+        Gear::logCoded("Rabbids", Gear::Severity::Warning, 9002, "reflection: a buffer: %s", e.what());
         return View();
     }
 
@@ -443,7 +443,7 @@ Reflected::Reflected(const Resource& instance, const Resource* defaults) {
         try {
             defaults_ = std::make_shared<const File>(*defaults);
         } catch (const Gear::LoadError& e) {
-            LOG_WARN("reflection: the class defaults: %s", e.what());
+            Gear::logCoded("Rabbids", Gear::Severity::Warning, 9010, "reflection: the class defaults: %s", e.what());
         }
     }
 
