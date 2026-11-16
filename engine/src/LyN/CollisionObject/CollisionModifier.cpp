@@ -3,7 +3,7 @@
 #include "CollisionObject/COB.h"
 #include "Objects/GameObject.h"
 
-namespace cob {
+namespace LyN::CollisionObject {
 
 std::unique_ptr<obj::Modifier> Modifier::copy() const {
     auto m = std::make_unique<Modifier>(fileKey(), objectKey());
@@ -69,4 +69,4 @@ void Modifier::stateChange(u32 flags) {
     if (i.geometry) transformBox(i.matrix, i.geometry->boundsMin, i.geometry->boundsMax, i.boxMin, i.boxMax);
 }
 
-}  // namespace cob
+}  // namespace LyN::CollisionObject

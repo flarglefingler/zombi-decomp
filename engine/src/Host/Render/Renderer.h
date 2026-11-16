@@ -14,7 +14,7 @@ namespace vfx {
 class ParticleWorld;
 struct ParticleItem;
 }  // namespace vfx
-namespace cob {
+namespace LyN::CollisionObject {
 class World;
 }
 namespace mot {
@@ -119,7 +119,7 @@ public:
     // collision objects drawn over every frame, tinted by what the DYN makes of each face
     // (debug.mm); their meshes are built the first frame they're drawn. The world must outlive the
     // renderer's use.
-    void setCollision(const cob::World* world);
+    void setCollision(const LyN::CollisionObject::World* world);
 
     // Live rigid/keyframed MOTION shapes, read each col_show frame; same lifetime contract.
     void setDynamicCollision(const mot::World* world);

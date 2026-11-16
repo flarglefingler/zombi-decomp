@@ -1577,7 +1577,7 @@ struct Renderer::Impl {
     // ZD_SHOW_COLLISION (debug.mm, debug.collision): COB and live MOTION shapes over the finished
     // frame. 0 off, 1 depth-tested, 2 through everything. COB geometry is cached; its placement
     // and the dynamic shapes are read each enabled frame.
-    const cob::World* collisionWorld = nullptr;
+    const LyN::CollisionObject::World* collisionWorld = nullptr;
     const mot::World* dynamicCollisionWorld = nullptr;
     bool collisionBuilt = false;
     bool ensureCollision();
@@ -1592,7 +1592,7 @@ struct Renderer::Impl {
     CollisionMesh dynamicCollisionMesh;  // rebuilt from live shapes only while col_show is enabled
     id<MTLRenderPipelineState> collisionPipeline;
     id<MTLDepthStencilState> collisionDepthTest, collisionDepthAlways;
-    void setCollision(const cob::World* world);
+    void setCollision(const LyN::CollisionObject::World* world);
 
     // ZD_SHOW_NAVMESH (debug.mm, debug.navMesh and navLayer): a navmesh layer's triangles and a
     // path over the finished frame, with the collision overlay's pipeline; built the first frame

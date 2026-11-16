@@ -17,7 +17,7 @@ class Library;
 namespace motion {
 
 struct GameMaterials {
-    cob::GameMaterialList list;
+    LyN::CollisionObject::GameMaterialList list;
     std::vector<mot::Material> physics;  // by the list's index
 
     // 0x737480 then the record's handle: the library material of game material `id`; null for the

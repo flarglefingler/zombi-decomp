@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace cob {
+namespace LyN::CollisionObject {
 
 using Gear::Vec3;
 
@@ -362,4 +362,4 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
     return 0;
 }
 
-}  // namespace cob
+}  // namespace LyN::CollisionObject

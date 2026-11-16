@@ -79,7 +79,8 @@ void PlayerSession::levelPrepBegin(u32 state) {
             k3d::Assets assets(*library);
             out.scene = std::make_unique<k3d::Scene>(k3d::buildScene(assets, out.worlds, k3d::BuildActivity::AsLoaded));
             out.scene->kitVisuals = k3d::stateVisuals(*library, state);
-            out.collision = std::make_unique<cob::World>(cob::buildWorld(*library, out.scene->collisionObjects));
+            out.collision = std::make_unique<LyN::CollisionObject::World>(
+                LyN::CollisionObject::buildWorld(*library, out.scene->collisionObjects));
         }
 
         out.elapsedMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
@@ -217,7 +218,8 @@ bool PlayerSession::levelSwap(u32 state) {
     if (!prebuilt) scene->kitVisuals = k3d::stateVisuals(library, state);
     const double sceneMs = mark();
     auto collision = prebuilt ? std::move(preparedLevel_->collision)
-                              : std::make_unique<cob::World>(cob::buildWorld(library, scene->collisionObjects));
+                              : std::make_unique<LyN::CollisionObject::World>(
+                                    LyN::CollisionObject::buildWorld(library, scene->collisionObjects));
 
     preparedLevel_.reset();
     const double collisionMs = mark();

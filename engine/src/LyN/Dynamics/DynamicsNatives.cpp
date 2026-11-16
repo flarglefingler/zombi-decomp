@@ -92,7 +92,7 @@ i64 DYN_ReportGetI(MDF* m, i64 n, i64 typeMask, i64 field) {
             return r->gmat0 ? i64(r->gmat0->crossable) : 0;
         case 206: {
             // [I] the report's COB is its instance here: the modifier of the run-time object it follows
-            const auto* inst = static_cast<const cob::Instance*>(r->cob);
+            const auto* inst = static_cast<const LyN::CollisionObject::Instance*>(r->cob);
             return inst ? i64(reinterpret_cast<intptr_t>(inst->modifier)) : 0;
         }
         case 207:

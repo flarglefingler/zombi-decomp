@@ -127,9 +127,9 @@ class ToolObjects final : public dyn::ObjectLayer {
 public:
     explicit ToolObjects(std::string outOfRange) : outOfRange_(std::move(outOfRange)) {}
     bool hasFather() const override { return false; }
-    bool isFather(const cob::Instance&) const override { return false; }
-    void groundOn(const cob::Instance&, bool) override {}
-    bool inRange(const cob::Instance& cob) const override {
+    bool isFather(const LyN::CollisionObject::Instance&) const override { return false; }
+    void groundOn(const LyN::CollisionObject::Instance&, bool) override {}
+    bool inRange(const LyN::CollisionObject::Instance& cob) const override {
         return outOfRange_.empty() || cob.name.find(outOfRange_) == std::string::npos;
     }
 
@@ -138,7 +138,7 @@ private:
 };
 
 std::string reportText(const dyn::Dyn::Report& r) {
-    const auto* inst = static_cast<const cob::Instance*>(r.cob);
+    const auto* inst = static_cast<const LyN::CollisionObject::Instance*>(r.cob);
     std::string contact;
     if (r.flags & dyn::contact::Embedded) contact += " embedded";
     if (r.flags & dyn::contact::Edge) contact += " edge";
@@ -281,15 +281,15 @@ int main(int argc, char** argv) {
 
     k3d::Assets assets(lib);
     const k3d::Scene scene = k3d::buildScene(assets, worlds);
-    const cob::World world = cob::buildWorld(lib, scene.collisionObjects);
+    const LyN::CollisionObject::World world = LyN::CollisionObject::buildWorld(lib, scene.collisionObjects);
     size_t nodes = 0;
 
-    for (const cob::Instance& i : world.instances) nodes += i.geometry->octree.nodes.size();
+    for (const LyN::CollisionObject::Instance& i : world.instances) nodes += i.geometry->octree.nodes.size();
     std::printf("%zu worlds, %zu objects, %zu collision objects (%zu triangles, %zu octree nodes)\n", worlds.size(),
                 scene.objectCount, world.instances.size(), world.triangleCount(), nodes);
     if (list) {
-        for (const cob::Instance& i : world.instances) {
-            const cob::Geometry& g = *i.geometry;
+        for (const LyN::CollisionObject::Instance& i : world.instances) {
+            const LyN::CollisionObject::Geometry& g = *i.geometry;
             std::printf(
                 "  %-52s %08X geo %08X %5u tris %4zu nodes%s%s%s%s cross %#x type %u flags %08X ctl %08X%s box %.2f %.2f %.2f .. %.2f %.2f %.2f\n",
                 i.name.c_str(), i.objectKey, i.cob.geoKey, g.triangleCount, g.octree.nodes.size(),
@@ -324,9 +324,9 @@ int main(int argc, char** argv) {
     }
 
     if (!dumpName.empty()) {  // --dump text: the world triangles of the COBs whose object name contains it
-        for (const cob::Instance& i : world.instances) {
+        for (const LyN::CollisionObject::Instance& i : world.instances) {
             if (i.name.find(dumpName) == std::string::npos) continue;
-            const cob::Geometry& g = *i.geometry;
+            const LyN::CollisionObject::Geometry& g = *i.geometry;
             std::printf("%s\n", i.name.c_str());
             for (u32 e = 0; e < g.elements.size(); e++) {
                 for (u32 t = 0; t < g.elements[e].triangles.size(); t++) {

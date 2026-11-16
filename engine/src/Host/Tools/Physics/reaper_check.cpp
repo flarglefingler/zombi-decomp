@@ -25,9 +25,9 @@ Gear::Vec3 readVec(const std::vector<std::string>& t, size_t at) {
 
 // One invented mesh as tools/reaper_golden.py wrote it, with the exe's adjacency for it
 struct Mesh {
-    cob::Geometry geometry;
+    LyN::CollisionObject::Geometry geometry;
     mth::TrMatrix matrix;
-    std::vector<std::vector<cob::Geometry::Adjacent>> exeAdjacency;
+    std::vector<std::vector<LyN::CollisionObject::Geometry::Adjacent>> exeAdjacency;
     bool adjacencyChecked = false;
     u32 id = 0;
 };
@@ -60,10 +60,10 @@ int reaperCheck(const char* file) {
             mesh.geometry.elements.emplace_back();
             mesh.exeAdjacency.emplace_back();
         } else if (t[0] == "t") {
-            cob::Geometry::Element& e = mesh.geometry.elements.back();
+            LyN::CollisionObject::Geometry::Element& e = mesh.geometry.elements.back();
             e.triangles.push_back({u16(std::stoul(t[1])), u16(std::stoul(t[2])), u16(std::stoul(t[3]))});
             e.normals.push_back(readVec(t, 4));
-            cob::Geometry::Adjacent a;
+            LyN::CollisionObject::Geometry::Adjacent a;
             for (int k = 0; k < 3; k++) {
                 a.tri[k] = bits(t[7 + 2 * k]);
                 a.elem[k] = u16(bits(t[8 + 2 * k]));
@@ -140,7 +140,7 @@ int reaperCheck(const char* file) {
             const u32 element = u32(std::stoul(t[1])), triangle = u32(std::stoul(t[2]));
             const Gear::Vec3 start = readVec(t, 3), dirA = readVec(t, 6), dirB = readVec(t, 9);
             size_t i = 12;
-            cob::ReaperParams p;
+            LyN::CollisionObject::ReaperParams p;
 
             p.elementValue = bits(t[i++]);
             p.elementFlag = bits(t[i++]);
@@ -162,9 +162,9 @@ int reaperCheck(const char* file) {
             const Gear::Vec3 wantPoint = readVec(t, i), wantNormal = readVec(t, i + 3), wantNext = readVec(t, i + 6);
             i += 9;
             const u32 wantElement = bits(t[i++]), wantTriangle = bits(t[i++]);
-            cob::ReaperResult r;
-            const u32 ret =
-                cob::reaperStartOnDynCol(mesh.matrix, start, dirA, dirB, mesh.geometry, element, triangle, p, r);
+            LyN::CollisionObject::ReaperResult r;
+            const u32 ret = LyN::CollisionObject::reaperStartOnDynCol(mesh.matrix, start, dirA, dirB, mesh.geometry,
+                                                                      element, triangle, p, r);
 
             const auto same = [](Gear::Vec3 a, Gear::Vec3 b) {
                 return bitsOf(a.x) == bitsOf(b.x) && bitsOf(a.y) == bitsOf(b.y) && bitsOf(a.z) == bitsOf(b.z);

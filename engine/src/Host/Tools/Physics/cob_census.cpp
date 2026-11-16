@@ -24,9 +24,9 @@ int cobCensus(const LyN::BigFile::Library& lib) {
         for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".coi") != 0) continue;
             if (!seen.insert(e.key).second) continue;
-            cob::CobFile c;
+            LyN::CollisionObject::CobFile c;
             try {
-                c = cob::parseCob(res::Resource(archive->read(e)));
+                c = LyN::CollisionObject::parseCob(res::Resource(archive->read(e)));
             } catch (const Gear::LoadError& err) {
                 counts["unreadable"]++;
                 continue;

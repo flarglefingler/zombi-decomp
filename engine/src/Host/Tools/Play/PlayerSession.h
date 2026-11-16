@@ -49,7 +49,7 @@
 #include "World/Objects.h"
 #include "World/WorldCallbacks.h"
 
-namespace cob {
+namespace LyN::CollisionObject {
 class World;
 }
 namespace dyn {
@@ -75,7 +75,8 @@ public:
     // hits (null for none). Throws core::LoadError.
     // fireEngineClock: FIRe's getTimer from the engine's clock from the movies' first frames, which
     // the manager runs as it is made (fireUseEngineClock afterwards is too late for them: T33).
-    PlayerSession(const LyN::BigFile::Library& library, cob::World* collision, bool fireEngineClock = false);
+    PlayerSession(const LyN::BigFile::Library& library, LyN::CollisionObject::World* collision,
+                  bool fireEngineClock = false);
     ~PlayerSession();
 
     // Test-only (headless and offscreen runs; docs/engine.md, Headless determinism): what a frame
@@ -105,7 +106,7 @@ public:
     // renderer, its sound world), after the swap; the previous scenes and collisions are kept for the
     // session's life (the host's views and the destroyed objects' links point into them until the
     // frame's end)
-    void setLevelChanged(std::function<void(const k3d::Scene&, cob::World&)> changed) {
+    void setLevelChanged(std::function<void(const k3d::Scene&, LyN::CollisionObject::World&)> changed) {
         levelChanged_ = std::move(changed);
     }
 
@@ -714,11 +715,11 @@ private:
     u32 state_ = 0;
     std::vector<u32> stateWorlds_;
     std::vector<u32> levelWorlds_;
-    std::function<void(const k3d::Scene&, cob::World&)> levelChanged_;
+    std::function<void(const k3d::Scene&, LyN::CollisionObject::World&)> levelChanged_;
 
     // The area changes' scenes and collisions, the last one current (levelSwap)
     std::vector<std::unique_ptr<k3d::Scene>> levelScenes_;
-    std::vector<std::unique_ptr<cob::World>> levelCollisions_;
+    std::vector<std::unique_ptr<LyN::CollisionObject::World>> levelCollisions_;
 
     // wor::Loading's swap: the area change (player_session_level.cpp); false when the state has no
     // world to load
@@ -769,7 +770,7 @@ private:
         std::vector<u32> worlds;
         std::unordered_set<u32> added;
         std::unique_ptr<k3d::Scene> scene;
-        std::unique_ptr<cob::World> collision;
+        std::unique_ptr<LyN::CollisionObject::World> collision;
         std::vector<k3d::SceneMotionObject> motion;
         std::set<u32> motionRun;
         std::vector<LevelTake> takes;  // after the MOTION (its props), levelTakes
@@ -786,7 +787,7 @@ private:
         u32 state = 0;
         std::vector<u32> worlds;
         std::unique_ptr<k3d::Scene> scene;
-        std::unique_ptr<cob::World> collision;
+        std::unique_ptr<LyN::CollisionObject::World> collision;
         double elapsedMs = 0;
     };
 

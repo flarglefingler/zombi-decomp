@@ -72,7 +72,8 @@ const obj::GameObject* gameObject(OBJ* o) { return o ? obj::GameObject::from(o) 
 
 }  // namespace
 
-PlayerSession::PlayerSession(const LyN::BigFile::Library& library, cob::World* collision, bool fireEngineClock)
+PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::CollisionObject::World* collision,
+                             bool fireEngineClock)
     : objects_(library, classes_), texts_(library), engine_(objects_, callbacks_) {
     motion::Physics::setInstance(&motion_);  // DAT_00D327E8, which the MTN modifiers make their entities in
     motion_.queries = &physics_;  // the manager is also physics::Interface in the exe

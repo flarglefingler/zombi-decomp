@@ -10,7 +10,7 @@
 #include "K3D/light.h"  // readModifierHeader
 #include "K3D/Scene.h"
 
-namespace cob {
+namespace LyN::CollisionObject {
 
 CobFile parseCob(const res::Resource& resource) {
     resource.expectTag("COB");
@@ -249,4 +249,4 @@ World buildWorld(const LyN::BigFile::Library& lib, const std::vector<k3d::SceneC
     return world;
 }
 
-}  // namespace cob
+}  // namespace LyN::CollisionObject

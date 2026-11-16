@@ -8,7 +8,7 @@
 // Game materials (GMAT): what a collision triangle is made of. A list is a .gml (or .gms, the same
 // format) that a COB names; each triangle of its mesh carries an id per layer. Format and tables:
 // docs/formats/physics.md, 1.4 and A.1.8.
-namespace cob {
+namespace LyN::CollisionObject {
 
 // One material, in memory (0x2C bytes; disk record 0x70 bytes, loader 0x736F70).
 struct GameMaterial {
@@ -38,4 +38,4 @@ GameMaterialList parseGameMaterialList(const res::Resource& resource);
 // null or empty list, id −1, or an id not found.
 const GameMaterial& findMaterial(const GameMaterialList* list, u32 id);
 
-}  // namespace cob
+}  // namespace LyN::CollisionObject

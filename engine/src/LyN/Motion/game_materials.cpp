@@ -9,7 +9,7 @@
 namespace motion {
 
 const mot::Material* GameMaterials::find(u32 id) const {
-    const cob::GameMaterial& m = cob::findMaterial(&list, id);
+    const LyN::CollisionObject::GameMaterial& m = LyN::CollisionObject::findMaterial(&list, id);
     if (list.materials.empty() || &m < list.materials.data() || &m >= list.materials.data() + list.materials.size())
         return nullptr;
     return &physics[size_t(&m - list.materials.data())];
@@ -23,8 +23,8 @@ std::shared_ptr<const GameMaterials> loadGameMaterials(const LyN::BigFile::Libra
         auto bytes = library.read(gmlKey);
         if (!bytes) throw Gear::LoadError("not in any archive");
         out = std::make_shared<GameMaterials>();
-        out->list = cob::parseGameMaterialList(res::Resource(std::move(*bytes)));
-        for (const cob::GameMaterial& g : out->list.materials) {
+        out->list = LyN::CollisionObject::parseGameMaterialList(res::Resource(std::move(*bytes)));
+        for (const LyN::CollisionObject::GameMaterial& g : out->list.materials) {
             mot::Material m;
             m.name = g.name;
             m.friction = g.friction;

@@ -19,7 +19,7 @@ public:
 
     bool hasFather() const override { return owner_.father != nullptr; }
 
-    bool inRange(const cob::Instance& cob) const override {
+    bool inRange(const LyN::CollisionObject::Instance& cob) const override {
         // A COB the world runs is its object's, with the sectors it is in now; the others' are the
         // scene's
         if (obj::GameObject* o = objectOf(cob)) return o->world().sectorsActive(o->sectors, o->control);
@@ -29,9 +29,11 @@ public:
         return owner_.world().sectorsActive(cob.sectors, (cob.controlFlags & 0x20000u) ? 0x40000u : 0u);
     }
 
-    bool isFather(const cob::Instance& cob) const override { return owner_.father && objectOf(cob) == owner_.father; }
+    bool isFather(const LyN::CollisionObject::Instance& cob) const override {
+        return owner_.father && objectOf(cob) == owner_.father;
+    }
 
-    void groundOn(const cob::Instance& cob, bool parents) override {
+    void groundOn(const LyN::CollisionObject::Instance& cob, bool parents) override {
         if (!parents) {
             // 0x62F1D0(0): out of its father's children, where it is
             if (owner_.father) owner_.fatherSet(nullptr);
@@ -50,7 +52,7 @@ public:
 private:
     // The COB modifier's object: a COB the engine's world runs (a lift, a door) has its instance
     // linked to its modifier; a level COB that no object runs has none to parent to [I]
-    static obj::GameObject* objectOf(const cob::Instance& cob) {
+    static obj::GameObject* objectOf(const LyN::CollisionObject::Instance& cob) {
         obj::Modifier* m = obj::Modifier::from(reinterpret_cast<MDF*>(cob.modifier));
         return m ? m->owner() : nullptr;
     }

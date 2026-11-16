@@ -178,7 +178,7 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
 // inactive object; a translucent fill and a wireframe. 1 tests the scene's depth, 2 draws through
 // everything (debug.collision). COB geometry is cached; its placement and the MOTION shapes
 // are read each enabled frame.
-void Renderer::Impl::setCollision(const cob::World* world) {
+void Renderer::Impl::setCollision(const LyN::CollisionObject::World* world) {
     collisionWorld = world;
     collisionMeshes.clear();
     collisionBuilt = false;
@@ -201,7 +201,7 @@ bool Renderer::Impl::ensureCollision() {
     auto ready = [&] { return (!collisionMeshes.empty() || dynamicCollisionMesh.count) && makeCollisionPipeline(); };
     if (collisionBuilt) return ready();
     collisionBuilt = true;
-    const cob::World* world = collisionWorld;
+    const LyN::CollisionObject::World* world = collisionWorld;
     if (!world) return ready();
     struct Vertex {
         f32 position[3];
@@ -211,12 +211,12 @@ bool Renderer::Impl::ensureCollision() {
     static_assert(sizeof(Vertex) == 16, "matches CollisionVertex in zd/debug/collision.metal");
     const f32 wallCos = std::cos(47.0f * 3.14159265f / 180.0f);  // the player's (Puppet_HM_First($38D)_1.reflx)
     size_t triangles = 0;
-    for (const cob::Instance& inst : world->instances) {
-        const cob::Geometry& g = *inst.geometry;
+    for (const LyN::CollisionObject::Instance& inst : world->instances) {
+        const LyN::CollisionObject::Geometry& g = *inst.geometry;
         std::vector<Vertex> vertices;
         vertices.reserve(size_t(g.triangleCount) * 3);
         for (u32 e = 0; e < g.elements.size(); e++) {
-            const cob::Geometry::Element& el = g.elements[e];
+            const LyN::CollisionObject::Geometry::Element& el = g.elements[e];
             for (u32 t = 0; t < el.triangles.size(); t++) {
                 const auto& tri = el.triangles[t];
                 const Gear::Vec3 a = g.points[tri[0]], b = g.points[tri[1]], c = g.points[tri[2]];

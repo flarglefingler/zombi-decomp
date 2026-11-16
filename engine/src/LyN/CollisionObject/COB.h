@@ -22,7 +22,7 @@ struct SceneCollisionObject;
 // COB: collision objects (Jade's COB, JD4 COB_*.cpp). A COB is a modifier (object reference role 20,
 // .coi) naming a collision mesh (.geo) and two game-material lists. The DYN character controller
 // sweeps its spheres against them. Format and behaviour: docs/formats/physics.md, sections 1-3.
-namespace cob {
+namespace LyN::CollisionObject {
 
 // The .coi (COB v27, loader 0x74CF40).
 struct CobFile {
@@ -137,4 +137,4 @@ World buildWorld(const LyN::BigFile::Library& lib, const std::vector<k3d::SceneC
 // World box of a mesh-space box through a transform.
 void transformBox(const mth::TrMatrix& m, Gear::Vec3 lo, Gear::Vec3 hi, Gear::Vec3& outLo, Gear::Vec3& outHi);
 
-}  // namespace cob
+}  // namespace LyN::CollisionObject

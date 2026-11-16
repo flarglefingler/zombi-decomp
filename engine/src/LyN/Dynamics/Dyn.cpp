@@ -229,7 +229,7 @@ void Dyn::pushReport(const Report& rep) {
 }
 
 // 0x7BEC80 DYN::BasicApply.
-void Dyn::apply(f32 dt, Gear::Mat4& ownerMatrix, const cob::World* world, ObjectLayer* objects) {
+void Dyn::apply(f32 dt, Gear::Mat4& ownerMatrix, const LyN::CollisionObject::World* world, ObjectLayer* objects) {
     Owner o;
     o.hasFather = objects && objects->hasFather();
     objects_ = objects;
@@ -475,7 +475,7 @@ const Dyn::Report* Dyn::collide(Owner& o, bool prePass, u32 iteration, bool& sto
 
         // A COB whose modifier has 0x20000 takes the character as its child (a lift, a secret
         // door); any other COB drops the father (docs/formats/physics.md, 2.4)
-        const auto* inst = static_cast<const cob::Instance*>(r.cob);
+        const auto* inst = static_cast<const LyN::CollisionObject::Instance*>(r.cob);
         if (objects_ && inst) objects_->groundOn(*inst, (inst->cob.mdfFlags & 0x20000) != 0);
     } else {
         reportFlags_ |= kWall;
@@ -513,9 +513,9 @@ void Dyn::collideCandidates(Owner& o, bool prePass, u32 iteration, u32& colFlags
         }
     }
 
-    std::vector<const cob::Instance*> candidates;
+    std::vector<const LyN::CollisionObject::Instance*> candidates;
     world_->query(lo, hi, candidates);
-    for (const cob::Instance* inst : candidates) {
+    for (const LyN::CollisionObject::Instance* inst : candidates) {
         // The pair filter: an active object, an applied modifier of type 0 whose object isn't in
         // the DYN's list (DYN_UnColAdd, 0x74F610); the father's COB only from the second pass
         if (!inst->active || !(inst->cob.mdfFlags & 2) || inst->cob.type != 0 || unCol(inst->objectKey)) continue;
@@ -551,7 +551,7 @@ bool Dyn::unCol(u32 objectKey) const {
 }
 
 // 0x7BAD20.
-void Dyn::collideCob(Owner& o, const cob::Instance& inst, bool prePass, u32& colFlags) {
+void Dyn::collideCob(Owner& o, const LyN::CollisionObject::Instance& inst, bool prePass, u32& colFlags) {
     if (!prePass) {
         // Every shape up to the first disabled one: a disabled shape ends the loop (the exe's
         // `while (i < n && !(flags & 2))`; known-bugs.md)
@@ -577,7 +577,7 @@ void Dyn::collideCob(Owner& o, const cob::Instance& inst, bool prePass, u32& col
 
 // 0x7B90F0 ComputeShapeGlobalVars: the shape's old and new centres in the COB's space, the sweep
 // and the swept cube.
-void Dyn::computeShapeGlobalVars(Owner& o, u32 j, const cob::Instance& inst) {
+void Dyn::computeShapeGlobalVars(Owner& o, u32 j, const LyN::CollisionObject::Instance& inst) {
     Sweep& s = sweep_;
     if (j == 0) {
         s.cobMatrix = inst.matrix;                                      // +0x1C8
@@ -625,21 +625,22 @@ void Dyn::computeShapeGlobalVars(Owner& o, u32 j, const cob::Instance& inst) {
 
 // 0x7BB470: one shape against one COB, by its octree or every triangle.
 void Dyn::collideShapeWithCob(u32 j, u32& colFlags) {
-    const cob::Instance& inst = *sweep_.cob;
+    const LyN::CollisionObject::Instance& inst = *sweep_.cob;
     if (inst.cob.crossable & crossable_) return;  // a crossable COB for this DYN
     const Vec3 hi = {sweep_.mid.x + sweep_.half, sweep_.mid.y + sweep_.half, sweep_.mid.z + sweep_.half};  // 0x7BA230
     const Vec3 lo = {sweep_.mid.x - sweep_.half, sweep_.mid.y - sweep_.half, sweep_.mid.z - sweep_.half};
-    const cob::Geometry& g = *inst.geometry;
+    const LyN::CollisionObject::Geometry& g = *inst.geometry;
     static const bool brute = std::getenv("ZD_DYN_BRUTE") != nullptr;  // debugging: skip the octree
 
     if (g.octree.nodes.empty() || brute) {
         for (u32 e = 0; e < g.elements.size(); e++) {
-            const cob::Geometry::Element& el = g.elements[e];
+            const LyN::CollisionObject::Geometry::Element& el = g.elements[e];
             if (el.normals.empty()) continue;
             for (u32 t = 0; t < el.triangles.size(); t++) {
                 if (crossable_ && !g.materials.empty()) {
                     // The layer-0 material's crossable mask (0x737480; the 4-entry cache doesn't change the result)
-                    const cob::GameMaterial& m = cob::findMaterial(inst.gml.get(), g.materialId(0, e, t));
+                    const LyN::CollisionObject::GameMaterial& m =
+                        LyN::CollisionObject::findMaterial(inst.gml.get(), g.materialId(0, e, t));
                     if (m.crossable & crossable_) continue;
                 }
 
@@ -674,22 +675,23 @@ void Dyn::collideOctreeNode(u32 j, u16 node, u32& colFlags) {
 
 // 0x7BB010 ZDMCollideOctreeNode: a leaf's triangles, each once per shape (the visited bitset).
 void Dyn::collideOctreeLeaf(u32 j, u16 node, u32& colFlags) {
-    const cob::Instance& inst = *sweep_.cob;
+    const LyN::CollisionObject::Instance& inst = *sweep_.cob;
     if (inst.cob.crossable & crossable_) return;
     const Vec3 hi = {sweep_.mid.x + sweep_.half, sweep_.mid.y + sweep_.half, sweep_.mid.z + sweep_.half};
     const Vec3 lo = {sweep_.mid.x - sweep_.half, sweep_.mid.y - sweep_.half, sweep_.mid.z - sweep_.half};
-    const cob::Geometry& g = *inst.geometry;
+    const LyN::CollisionObject::Geometry& g = *inst.geometry;
 
     for (const k3d::Octree::List& list : g.octree.nodes[node].lists) {
         const u32 e = list.element;
         if (e >= g.elements.size()) continue;
-        const cob::Geometry::Element& el = g.elements[e];
+        const LyN::CollisionObject::Geometry::Element& el = g.elements[e];
         if (el.triangles.empty() || el.normals.empty()) continue;
         const u32 base = g.firstTriangle[e];
         for (u16 t : list.triangles) {
             if (t >= el.triangles.size()) continue;
             if (crossable_ && !g.materials.empty()) {
-                const cob::GameMaterial& m = cob::findMaterial(inst.gml.get(), g.materialId(0, e, t));
+                const LyN::CollisionObject::GameMaterial& m =
+                    LyN::CollisionObject::findMaterial(inst.gml.get(), g.materialId(0, e, t));
                 if (m.crossable & crossable_) continue;
             }
 
@@ -704,7 +706,7 @@ void Dyn::collideOctreeLeaf(u32 j, u16 node, u32& colFlags) {
 // 0x7BA650 TestAndCollideTriangleIfNeeded: the back-face bit, the swept cube against the
 // triangle's box, then the shape's test.
 void Dyn::testAndCollideTriangle(u32 j, u32 e, u32 t, Vec3 lo, Vec3 hi, u32& colFlags) {
-    const cob::Geometry& g = *sweep_.cob->geometry;
+    const LyN::CollisionObject::Geometry& g = *sweep_.cob->geometry;
     const Vec3 n = g.normalSnapped(e, t);  // 0x7BA650 snaps the face normal in place, on its first test
     if (mth::isZero(n)) return;
     if (1e-7f < (n.x * sweep_.dir.x + n.y * sweep_.dir.y) + n.z * sweep_.dir.z) colFlags |= 4;
@@ -744,7 +746,7 @@ void Dyn::testAndCollideTriangle(u32 j, u32 e, u32 t, Vec3 lo, Vec3 hi, u32& col
 // contact: the centre stops 1 mm short, or is pushed out (666: along the face normal to r + 1 mm;
 // 667: along it until it clears the edge point).
 void Dyn::collideSphereTriangle(u32 j, u32 e, u32 t, Vec3 faceNormal, u32& colFlags) {
-    const cob::Geometry& g = *sweep_.cob->geometry;
+    const LyN::CollisionObject::Geometry& g = *sweep_.cob->geometry;
     const auto& tri = g.elements[e].triangles[t];
     const Vec3 a = g.points[tri[0]], b = g.points[tri[1]], c = g.points[tri[2]];
     const mth::wml::Triangle wt{a, sub(b, a), sub(c, a)};  // 0xBBA5B0
@@ -814,7 +816,7 @@ void Dyn::collideSphereTriangle(u32 j, u32 e, u32 t, Vec3 faceNormal, u32& colFl
 bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Vec3 faceNormal, u32 t, u32 e,
                       f32 distance, u32& local) {
     const Sweep& s = sweep_;
-    const cob::Instance& inst = *s.cob;
+    const LyN::CollisionObject::Instance& inst = *s.cob;
     rep = Report{};
     rep.cob = &inst;
     rep.triangleNormal = mth::normalized(mth::mulVector(s.cobMatrix, faceNormal));
@@ -836,7 +838,7 @@ bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Ve
         // Max step: walk the COB's surface up from the contact (RAY_ReaperParamSetI(2, 1, 1),
         // RAY_ReaperParamSetF(3, r, 1), F0 = √(1 − MaxStep²)); a wall whose top is less than
         // MaxStep above the bottom of the sphere at its old centre is no wall
-        cob::ReaperParams params;
+        LyN::CollisionObject::ReaperParams params;
         params.floorValue = 1;
         params.floorFlag = 1;
         params.maxHeight = s.worldRadius;
@@ -844,8 +846,9 @@ bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Ve
         const f32 k = 1.0f - maxStep_ * maxStep_;
         params.floorCos = std::sqrt(k);
         const Vec3 negN{-rep.triangleNormal.x, -rep.triangleNormal.y, -rep.triangleNormal.z};
-        cob::ReaperResult result;
-        cob::reaperStartOnDynCol(inst.matrix, rep.point, negN, up, *inst.geometry, e, t, params, result);
+        LyN::CollisionObject::ReaperResult result;
+        LyN::CollisionObject::reaperStartOnDynCol(inst.matrix, rep.point, negN, up, *inst.geometry, e, t, params,
+                                                  result);
         const f32 down = -s.worldRadius;
         const Vec3 lift{up.x * down, up.y * down, up.z * down};
         const Vec3 foot = add(mth::mulPoint(s.cobMatrix, s.oldCenter), lift);
@@ -859,9 +862,9 @@ bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Ve
     rep.zdm = j;
     rep.link = -1;
     rep.distance = distance;
-    const cob::Geometry& geo = *inst.geometry;
-    rep.gmat0 = &cob::findMaterial(inst.gml.get(), geo.materialId(0, e, t));
-    rep.gmat1 = &cob::findMaterial(inst.gml2.get(), geo.materialId(1, e, t));
+    const LyN::CollisionObject::Geometry& geo = *inst.geometry;
+    rep.gmat0 = &LyN::CollisionObject::findMaterial(inst.gml.get(), geo.materialId(0, e, t));
+    rep.gmat1 = &LyN::CollisionObject::findMaterial(inst.gml2.get(), geo.materialId(1, e, t));
     rep.material = i32(rep.gmat0->id);
     rep.soundMaterial = i32(rep.gmat1->soundId);
     if (local & 1) rep.flags |= contact::Embedded;

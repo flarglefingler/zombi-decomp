@@ -21,7 +21,7 @@
 namespace ai {
 class ClassRegistrator;
 }
-namespace cob {
+namespace LyN::CollisionObject {
 class World;
 }
 namespace lyn {
@@ -72,8 +72,8 @@ public:
 
     // The level's collision objects, which the DYNs collide with (null for none). The COBs of the
     // level objects the world runs follow them (CollisionObject/CollisionModifier.h).
-    void setCollision(cob::World* world) { collision_ = world; }
-    const cob::World* collision() const { return collision_; }
+    void setCollision(LyN::CollisionObject::World* world) { collision_ = world; }
+    const LyN::CollisionObject::World* collision() const { return collision_; }
 
     // The loaded sectors, which the objects are placed in (0x63E1E0; null or empty: every object
     // is in sector 0).
@@ -266,7 +266,7 @@ public:
 
     // [I] An area change's level built again (docs/deviations.md T80): its collision, sectors and placed
     // objects, the kept objects' COBs linked again and every object placed again
-    void levelSet(cob::World* collision, const k3d::SectorSystem* sectors,
+    void levelSet(LyN::CollisionObject::World* collision, const k3d::SectorSystem* sectors,
                   const std::vector<k3d::SceneAiObject>* placed);
 
     // The world modifiers loaded without their init, initialised now in the order they came in.
@@ -483,7 +483,7 @@ private:
     // (before the objects: their render instances take their messages out of it when they go)
     k3d::MatAnimCommands matAnimCommands_;
     k3d::SpritePackManager spritePacks_;
-    cob::World* collision_ = nullptr;
+    LyN::CollisionObject::World* collision_ = nullptr;
     const k3d::SectorSystem* sectors_ = nullptr;
     std::array<i32, 256> activeSectors_{};
 

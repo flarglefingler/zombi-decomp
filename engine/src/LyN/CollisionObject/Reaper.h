@@ -6,7 +6,7 @@
 // triangle to triangle across shared edges, until a stop rule fires. The DYN uses it to measure a
 // wall's height (MaxStep); scripts reach it through RAY_ReaperCast / RAY_MeshReaperCast.
 // docs/formats/physics.md, 2.4 (Max step).
-namespace cob {
+namespace LyN::CollisionObject {
 
 // The RAY reaper parameters (ViD_tt_MeshReaperParams, the globals at 0xDAC4A8, set by
 // RAY_ReaperParamSetI / F and reset by 0x63D1E0 after each use). Each stop rule has a value and
@@ -43,4 +43,4 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Gear::Vec3 start, Gear::Vec
                         const Geometry& geometry, u32 element, u32 triangle, const ReaperParams& params,
                         ReaperResult& result);
 
-}  // namespace cob
+}  // namespace LyN::CollisionObject

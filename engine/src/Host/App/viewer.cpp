@@ -1492,7 +1492,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
     // The collision objects: what the player walks on (play mode), and with ZD_SHOW_COLLISION drawn
     // over the frame (debug.mm)
-    cob::World collision = cob::buildWorld(library, scene.collisionObjects);
+    LyN::CollisionObject::World collision = LyN::CollisionObject::buildWorld(library, scene.collisionObjects);
     if (std::getenv("ZD_SHOW_COLLISION")) renderer.setCollision(&collision);
 
     // ZD_SHOW_NAVMESH=<layer>: the level state's navigation (its worlds' .nav world modifiers, as
@@ -1617,7 +1617,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
         // An area change's level (docs/gameplay/flow/streaming.md 4): the renderer's scene and the
         // self-starting particles built again (the sound world's below)
-        playState.player->setLevelChanged([&](const k3d::Scene& s, cob::World&) {
+        playState.player->setLevelChanged([&](const k3d::Scene& s, LyN::CollisionObject::World&) {
             renderer.setScene(s, assets);
             particles = vfx::ParticleWorld(s, assets);
             renderer.setParticles(&particles, assets);
@@ -2138,7 +2138,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     // A loader commit retains sound components in kept worlds and stops those
     // whose objects unload (0x610FD0 -> 0x60EC90 -> 0x6311A0).
     if (playState.player)
-        playState.player->setLevelChanged([&](const k3d::Scene& s, cob::World& c) {
+        playState.player->setLevelChanged([&](const k3d::Scene& s, LyN::CollisionObject::World& c) {
             renderer.setScene(s, assets);
             particles = vfx::ParticleWorld(s, assets);
             renderer.setParticles(&particles, assets);

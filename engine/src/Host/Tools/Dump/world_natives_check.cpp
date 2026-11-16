@@ -47,7 +47,7 @@ void normalSnapping() {
     element.triangles = {triangle, triangle};
     element.faceNormals = {{3e-6f, 0.5f, -2e-7f}, {2e-5f, 0.0f, 1.0f}};
     mesh.elements = {element};
-    const cob::Geometry g = cob::buildGeometry(mesh);
+    const LyN::CollisionObject::Geometry g = LyN::CollisionObject::buildGeometry(mesh);
     const auto& stored = g.elements[0].normals;
     expect(stored[0].x == 3e-6f && stored[0].z == -2e-7f, "face normals: the file's value until the first test");
     const Gear::Vec3 snapped = g.normalSnapped(0, 0);

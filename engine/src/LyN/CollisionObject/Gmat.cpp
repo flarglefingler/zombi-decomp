@@ -1,6 +1,6 @@
 #include "CollisionObject/Gmat.h"
 
-namespace cob {
+namespace LyN::CollisionObject {
 
 const GameMaterial& defaultMaterial() {
     static const GameMaterial m;  // DAT_00D33B78: ffffffff, then zeros, slide 1.0 at +0x24, bounce 0
@@ -81,4 +81,4 @@ const GameMaterial& findMaterial(const GameMaterialList* list, u32 id) {
     return m[size_t(lo)].id == id ? m[size_t(lo)] : defaultMaterial();
 }
 
-}  // namespace cob
+}  // namespace LyN::CollisionObject

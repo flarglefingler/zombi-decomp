@@ -6,11 +6,11 @@
 #include "Math/Trmatrix.h"
 #include "Resource/ResourceContainer.h"
 
-namespace cob {
+namespace LyN::CollisionObject {
 class World;  // the collision objects (cob/), which the DYN sweeps its shapes against
 struct Instance;
 struct GameMaterial;
-}  // namespace cob
+}  // namespace LyN::CollisionObject
 
 // DYN: the character controller (Jade's DYN, JD4 DYN_*.cpp). A few spheres, boxes or ellipsoids
 // ("ZDM") swept every frame against the COB meshes. The gamecode drives it through the DYN_*
@@ -64,16 +64,16 @@ public:
     virtual bool hasFather() const = 0;
 
     // 0x7B8F60: the COB's object is the owner's father, whose COB the first pass leaves alone
-    virtual bool isFather(const cob::Instance& cob) const = 0;
+    virtual bool isFather(const LyN::CollisionObject::Instance& cob) const = 0;
 
     // 0x7BE260, a ground report taken: a COB whose modifier has flag 0x20000 becomes the owner's
     // father (zd_OBJ_CreateHierarchy 0x62ED80 when it has no hierarchy, else 0x62F1D0 with the COB's
     // object); any other COB drops the father (0x62F1D0(0))
-    virtual void groundOn(const cob::Instance& cob, bool parents) = 0;
+    virtual void groundOn(const LyN::CollisionObject::Instance& cob, bool parents) = 0;
 
     // 0x7B8F60 -> 0x602FE0: the COB's object is in range of the sectors the world has raised (or has
     // none of its own, or ignores them: control flag 0x40000)
-    virtual bool inRange(const cob::Instance& cob) const = 0;
+    virtual bool inRange(const LyN::CollisionObject::Instance& cob) const = 0;
 };
 
 class Dyn {
@@ -156,8 +156,8 @@ public:
         f32 distance = 0;           // +0xC4: how far the centre moved to the contact (minus the 1 mm skin)
         u32 element = 0, triangle = 0;  // +0xCC, +0xC8
         mth::TrMatrix matrix;       // +0x1C: the object's transform at the contact (position +0x9C)
-        const cob::GameMaterial* gmat0 = nullptr;  // +0xD8
-        const cob::GameMaterial* gmat1 = nullptr;  // +0xDC
+        const LyN::CollisionObject::GameMaterial* gmat0 = nullptr;  // +0xD8
+        const LyN::CollisionObject::GameMaterial* gmat1 = nullptr;  // +0xDC
         bool taken = false;         // +0xE0
         i32 link = -1;              // +0xE4: the previous kept report
     };
@@ -172,7 +172,7 @@ public:
     // once per frame with the frame dt. `owner` is the object's world matrix, moved in place.
     // `world` may be null (no collision objects). The sweep starts from the old transform, which
     // apply leaves as it found it.
-    void apply(f32 dt, Gear::Mat4& owner, const cob::World* world, ObjectLayer* objects = nullptr);
+    void apply(f32 dt, Gear::Mat4& owner, const LyN::CollisionObject::World* world, ObjectLayer* objects = nullptr);
 
     // The end of the frame (the world's 0x610BE0, after every object's update): the old transform
     // becomes the owner's current one. Call it once per frame after apply and after anything else
@@ -200,8 +200,8 @@ private:
     // The pieces of BasicApply, named as in JD4.
     const Report* collide(Owner& o, bool prePass, u32 iteration, bool& stop, u32& colFlags);
     void collideCandidates(Owner& o, bool prePass, u32 iteration, u32& colFlags);
-    void collideCob(Owner& o, const cob::Instance& cob, bool prePass, u32& colFlags);
-    void computeShapeGlobalVars(Owner& o, u32 zdm, const cob::Instance& cob);
+    void collideCob(Owner& o, const LyN::CollisionObject::Instance& cob, bool prePass, u32& colFlags);
+    void computeShapeGlobalVars(Owner& o, u32 zdm, const LyN::CollisionObject::Instance& cob);
     void collideShapeWithCob(u32 zdm, u32& colFlags);
     void collideOctreeNode(u32 zdm, u16 node, u32& colFlags);
     void collideOctreeLeaf(u32 zdm, u16 node, u32& colFlags);
@@ -240,7 +240,7 @@ private:
     bool hasOld_ = false;
     f32 frameDt_ = 0;  // the frame's dt (DAT_00D93A64), which the friction model's timer adds
     u32 lastIterations_ = 0;
-    const cob::World* world_ = nullptr;
+    const LyN::CollisionObject::World* world_ = nullptr;
     ObjectLayer* objects_ = nullptr;  // during apply
     std::vector<u32> unCol_;  // +0x2AC / +0x2B0
 
@@ -255,7 +255,7 @@ private:
         f32 worldRadius = 0;    // +0x98
         f32 radius = 0;         // +0x9C: in COB space
         f32 half = 0;           // +0xA0: the swept box's half size
-        const cob::Instance* cob = nullptr;  // +0xA4
+        const LyN::CollisionObject::Instance* cob = nullptr;  // +0xA4
         mth::TrMatrix cobMatrix;   // +0x1C8
         mth::TrMatrix cobInverse;  // +0x138
         Gear::Vec3 sphereCenter;   // +0x258: the sphere tested (the old centre)

@@ -1733,7 +1733,7 @@ void Renderer::setRenderParams(const k3d::RenderParamsManager::View& view) {
     }
 }
 
-void Renderer::setCollision(const cob::World* world) { impl_->setCollision(world); }
+void Renderer::setCollision(const LyN::CollisionObject::World* world) { impl_->setCollision(world); }
 void Renderer::setDynamicCollision(const mot::World* world) { impl_->dynamicCollisionWorld = world; }
 void Renderer::setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<Gear::Vec3>& path) {
     impl_->setNavMesh(meshes, path);

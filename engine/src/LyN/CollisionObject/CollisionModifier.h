@@ -12,7 +12,7 @@
 // object keeps no old transform (no control flag 0x100: 0x633B20 returns its current one), so the
 // moving-COB carry of the DYN's pre-pass (0x7BAD20) is zero. docs/formats/physics.md, Moving COBs;
 // docs/gpe/doors.md 8.
-namespace cob {
+namespace LyN::CollisionObject {
 
 constexpr u32 kComponent = 20;
 
@@ -55,4 +55,4 @@ private:
     bool released_ = false;  // the reference (+0x2C) freed by the destructor
 };
 
-}  // namespace cob
+}  // namespace LyN::CollisionObject

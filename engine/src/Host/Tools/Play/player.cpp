@@ -1323,7 +1323,7 @@ int headlessMain(int argc, char** argv) {
     // The level's collision objects, which the player's DYN walks on (--no-collision: none)
     k3d::Assets assets(lib);
     const k3d::Scene scene = k3d::buildScene(assets, worlds);
-    cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
+    LyN::CollisionObject::World collision = LyN::CollisionObject::buildWorld(lib, scene.collisionObjects);
 
     // Keep the borrowed sound interfaces alive through the session's object
     // teardown: Entity::puppetRelease (0x1025C270) stops sounds through
@@ -1386,7 +1386,7 @@ int headlessMain(int argc, char** argv) {
 
     // The loader commit keeps sound players for retained objects and stops the
     // dropped worlds' players (0x610FD0 -> 0x60EC90 -> 0x6311A0).
-    player.setLevelChanged([&](const k3d::Scene& s, cob::World&) {
+    player.setLevelChanged([&](const k3d::Scene& s, LyN::CollisionObject::World&) {
         if (!soundWorld) return;
         auto next = std::make_unique<snd::SoundWorld>(*sound, s);
         next->takeRetainedFrom(*soundWorld);
@@ -2353,7 +2353,7 @@ int headlessMain(int argc, char** argv) {
         std::printf("%6s reports zdm [%s] passes %u%s\n", "", zdms.c_str(), d.lastIterations(),
                     (d.flags() & dyn::flag::IterationsExhausted) ? " exhausted" : "");
         for (const dyn::Dyn::Report* r : d.keptReports()) {
-            const auto* inst = static_cast<const cob::Instance*>(r->cob);
+            const auto* inst = static_cast<const LyN::CollisionObject::Instance*>(r->cob);
             std::printf("%6s report %s zdm %u %s (%08X) tri %u/%u n %.4f %.4f %.4f at %.4f %.4f %.4f%s\n", "",
                         (r->flags & dyn::kGround) ? "ground" : "wall", r->zdm, inst ? inst->name.c_str() : "?",
                         inst ? inst->objectKey : 0, r->element, r->triangle, r->triangleNormal.x, r->triangleNormal.y,

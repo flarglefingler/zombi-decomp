@@ -266,8 +266,8 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                 }
 
                 break;
-            case cob::kComponent:
-                o->modifierAdd(std::make_unique<cob::Modifier>(ref.key, key));
+            case LyN::CollisionObject::kComponent:
+                o->modifierAdd(std::make_unique<LyN::CollisionObject::Modifier>(ref.key, key));
                 break;
             case k3d::kComponentLight:
                 try {
@@ -795,8 +795,8 @@ obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
             g.level = true;
             g.worldKey = so.worldKey;
             for (const auto& m : g.modifiers()) {
-                if (auto* c = dynamic_cast<cob::Modifier*>(m.get()); c && collision_) {
-                    for (cob::Instance& i : collision_->instances)
+                if (auto* c = dynamic_cast<LyN::CollisionObject::Modifier*>(m.get()); c && collision_) {
+                    for (LyN::CollisionObject::Instance& i : collision_->instances)
                         if (i.objectKey == so.objectKey && i.coiKey == c->fileKey()) {
                             c->link(&i);
                             break;
@@ -1210,7 +1210,7 @@ size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
     return n;
 }
 
-void Objects::levelSet(cob::World* collision, const k3d::SectorSystem* sectors,
+void Objects::levelSet(LyN::CollisionObject::World* collision, const k3d::SectorSystem* sectors,
                        const std::vector<k3d::SceneAiObject>* placed) {
     // [I] The level's collision, sectors and placed objects built again for the worlds an area change
     // keeps and adds (docs/deviations.md T80): the kept level objects' COBs linked to the new
@@ -1223,12 +1223,12 @@ void Objects::levelSet(cob::World* collision, const k3d::SectorSystem* sectors,
     for (obj::GameObject* o : level_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers()) {
-            auto* c = dynamic_cast<cob::Modifier*>(m.get());
+            auto* c = dynamic_cast<LyN::CollisionObject::Modifier*>(m.get());
             if (!c) continue;
             const bool on = c->applied();
             c->link(nullptr);
             if (!collision_) continue;
-            for (cob::Instance& i : collision_->instances)
+            for (LyN::CollisionObject::Instance& i : collision_->instances)
                 if (i.objectKey == o->key() && i.coiKey == c->fileKey()) {
                     // (its apply flag and its matrix kept: the object's)
                     c->link(&i);
@@ -1637,7 +1637,7 @@ void Objects::flush() {
             // A COB modifier's destructor (0x6B9A50) frees its sweep-and-prune reference (0xBB66D0): the
             // instance leaves the DYN's pairs
             for (const auto& m : o->modifiers())
-                if (auto* c = dynamic_cast<cob::Modifier*>(m.get())) c->release();
+                if (auto* c = dynamic_cast<LyN::CollisionObject::Modifier*>(m.get())) c->release();
         }
     }
 
