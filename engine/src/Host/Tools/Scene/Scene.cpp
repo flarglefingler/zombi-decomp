@@ -40,7 +40,7 @@ int main(int argc, char** argv) {
                 return 2;
             }
 
-            const auto w = wor::worldsToLoad(lib, group);
+            const auto w = LyN::World::worldsToLoad(lib, group);
             worlds.insert(worlds.end(), w.begin(), w.end());
         } else {
             worlds.push_back(u32(std::strtoul(argv[i], nullptr, 16)));

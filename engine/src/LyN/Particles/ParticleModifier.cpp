@@ -36,7 +36,7 @@ std::unique_ptr<LyN::Objects::Modifier> Modifier::copy() const {
 void Modifier::enterWorld() {
     LyN::Objects::GameObject* o = owner();
     if (!o || system_) return;
-    wor::Objects& world = o->world();
+    LyN::World::Objects& world = o->world();
     system_ = std::make_unique<ParticleSystem>(systemMake(*def_, objectKey(), fileKey(), o->matrix, world.assets(),
                                                           world.emitterDefs(), false, world.particleSeed()));
 }

@@ -26,7 +26,7 @@
 #include "World/Objects.h"
 #include "World/ObjectsCheck.h"
 
-namespace wor {
+namespace LyN::World {
 
 namespace {
 
@@ -288,4 +288,4 @@ void ObjectsCheck::comparePlacements(const std::vector<LyN::K3D::ObjectPlacement
     }
 }
 
-}  // namespace wor
+}  // namespace LyN::World

@@ -106,7 +106,7 @@ std::vector<u32> worldVisuals(const LyN::BigFile::Library& library, const std::v
         try {
             auto bytes = library.read(worldKey);
             if (!bytes) throw Gear::LoadError("not in any archive");
-            const wor::World world = wor::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
+            const LyN::World::World world = LyN::World::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
             for (u32 objectKey : world.objectKeys) visit(objectKey, 0);
         } catch (const std::exception& e) {
             LOG_WARN("world %08X (%s): %s", worldKey, library.nameOf(worldKey).c_str(), e.what());
@@ -118,7 +118,7 @@ std::vector<u32> worldVisuals(const LyN::BigFile::Library& library, const std::v
 
 std::vector<u32> stateVisuals(const LyN::BigFile::Library& library, u32 state) {
     static const bool outfits = std::getenv("ZD_PREWARM_OUTFITS") != nullptr;
-    return worldVisuals(library, wor::zombieKitWorlds(library, state), outfits);
+    return worldVisuals(library, LyN::World::zombieKitWorlds(library, state), outfits);
 }
 
 }  // namespace LyN::K3D

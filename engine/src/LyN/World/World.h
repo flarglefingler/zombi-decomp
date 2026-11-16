@@ -9,7 +9,7 @@
 // Worlds (.wor, tag WOR_, version 3). A level is several worlds loaded together
 // (_LA level art, _LD level design, _LGT lighting, _SND sound, _VFX effects, ...).
 // Loader: zd_WOR_Load (0x6A35F0). Format notes: docs/formats/world.md.
-namespace wor {
+namespace LyN::World {
 
 // HDR block of the render settings (0x47A920). Only the labelled vectors are named; the
 // scalars are kept in file order until their consumers are found.
@@ -202,4 +202,4 @@ struct World {
 
 World parse(u32 key, const LyN::Resource::Resource& resource);  // throws core::LoadError
 
-}  // namespace wor
+}  // namespace LyN::World

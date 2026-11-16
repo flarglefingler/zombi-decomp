@@ -6,7 +6,7 @@
 #include "Script/Registry.h"
 #include "World/Objects.h"
 
-namespace wor {
+namespace LyN::World {
 
 namespace {
 Objects* g_world = nullptr;  // PTR_DAT_00D32724
@@ -126,4 +126,4 @@ void scrRegister(LyN::Script::Registry& r) {
     });
 }
 
-}  // namespace wor
+}  // namespace LyN::World

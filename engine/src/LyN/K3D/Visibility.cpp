@@ -257,18 +257,18 @@ size_t SectorView::visibleSectors() const {
     return size_t(std::count_if(first.begin(), first.end(), [](i32 p) { return p >= 0; }));
 }
 
-void SectorSystem::build(const std::vector<wor::World>& worlds) {
+void SectorSystem::build(const std::vector<LyN::World::World>& worlds) {
     sectors_ = {};
     located_.clear();
     portals_.clear();
 
     // 0x6EB110: the loaded worlds claim the indices of their sectors with flag 1, a later world
     // taking an index over; index 0 is never a world's.
-    std::array<const wor::Sector*, 256> table{};
-    for (const wor::World& w : worlds) {
+    std::array<const LyN::World::Sector*, 256> table{};
+    for (const LyN::World::World& w : worlds) {
         if (!w.sectors) continue;
-        for (const wor::Sector& s : w.sectors->sectors)
-            if (s.flags & wor::SectorFlags::kUsed) table[s.index] = &s;
+        for (const LyN::World::Sector& s : w.sectors->sectors)
+            if (s.flags & LyN::World::SectorFlags::kUsed) table[s.index] = &s;
     }
 
     table[0] = nullptr;
@@ -283,7 +283,7 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
     // 0x6028F0, first loop: the sectors (0x4A37C0; the grid and KD-tree classes aren't shipped)
     for (size_t i = 1; i < table.size(); i++) {
         if (!table[i]) continue;
-        const wor::Sector& s = *table[i];
+        const LyN::World::Sector& s = *table[i];
         Sector& t = sectors_[i];
         t.used = true;
         t.index = u16(i);
@@ -296,7 +296,7 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
     // masks (vt+0x20, a byte), flags (vt+0x24 / +0x28)
     for (size_t i = 1; i < table.size(); i++) {
         if (!table[i]) continue;
-        const wor::Sector& s = *table[i];
+        const LyN::World::Sector& s = *table[i];
         Sector& t = sectors_[i];
         for (u16 v : s.visible)
             if (v != i && v < table.size() && sectors_[v].used && v != 0) t.visible.push_back(v);
@@ -311,10 +311,10 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
         }
 
         t.levelMask = u8(1u << (s.level & 0x1F));
-        t.alwaysListed = (s.flags & wor::SectorFlags::kAlwaysListed) != 0;
+        t.alwaysListed = (s.flags & LyN::World::SectorFlags::kAlwaysListed) != 0;
 
         // 0x4A30D0: the spatial tree takes the sectors from index 1 with a volume and without 0x40
-        t.located = t.hasBox && !(s.flags & wor::SectorFlags::kNotLocated);
+        t.located = t.hasBox && !(s.flags & LyN::World::SectorFlags::kNotLocated);
         if (t.located) located_.push_back(u16(i));
     }
 
@@ -322,9 +322,9 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
     if (!located_.empty()) buildTree(located_);
 
     // Every loaded world's portals (0x601F70 -> vt+0x8C = 0x4A2E00)
-    for (const wor::World& w : worlds) {
+    for (const LyN::World::World& w : worlds) {
         if (!w.sectors) continue;
-        for (const wor::Portal& src : w.sectors->portals) {
+        for (const LyN::World::Portal& src : w.sectors->portals) {
             Portal p;
             p.name = src.name;
 
@@ -701,8 +701,9 @@ void SectorSystem::traverseSector(u16 sector, u32 volume, bool followVisible, co
         occ->stamp++;
         if (occ->stamp == 0) occ->stamp = 1;
         const VolumePlanes vp{&out.volumes[volume].planes, out.volumes[volume].skip};
-        groups = enterSector(*cam.occlusion, occ->bySector[sector],
-                             !(sectors_[sector].flags & wor::SectorFlags::kNoOccluders), vp, occ->stamp, carried);
+        groups =
+            enterSector(*cam.occlusion, occ->bySector[sector],
+                        !(sectors_[sector].flags & LyN::World::SectorFlags::kNoOccluders), vp, occ->stamp, carried);
     }
 
     if (out.pairs.size() < kMaxPairs) {

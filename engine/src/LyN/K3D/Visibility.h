@@ -132,7 +132,7 @@ class SectorSystem {
 public:
     // Registers the worlds' sectors (0x6EB110: a sector index belongs to the last loaded world
     // that has it) and hands them and every world's portals to the visibility manager (0x6028F0).
-    void build(const std::vector<wor::World>& worlds);
+    void build(const std::vector<LyN::World::World>& worlds);
     bool empty() const { return located_.empty(); }
     size_t sectorCount() const;
     size_t portalCount() const { return portals_.size(); }

@@ -15,7 +15,7 @@ bool Renderer::Impl::isBlank(const LyN::K3D::TextureData& t) {
     return true;
 }
 
-ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, LyN::K3D::Assets& assets) {
+ViewSettings Renderer::Impl::resolveSettings(const LyN::World::RenderSettings& rs, LyN::K3D::Assets& assets) {
     ViewSettings v;
     for (int i = 0; i < 3; i++) {
         v.ambient[i] = f32((rs.ambient >> (8 * i)) & 0xFF) / 255.0f;
@@ -37,7 +37,7 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, LyN:
 
     // Post effects run when their bit in the settings' effect mask is set and they pass their
     // own tests (0x51FA10, 0x5201C0, 0x521F10).
-    const wor::PostProcessSettings& pp = rs.post;
+    const LyN::World::PostProcessSettings& pp = rs.post;
     v.effects = pp.effects;
     const bool grade = (pp.effects & 0x10) != 0, noiseOn = (pp.effects & 0x20) != 0;
     v.saturation = grade && std::fabs(1.0f - pp.saturation) > 1.0f / 255.0f ? pp.saturation : 1.0f;
@@ -134,7 +134,7 @@ void Renderer::Impl::setViewSettings(const LyN::K3D::Scene& scene, LyN::K3D::Ass
     sources.clear();
     resolvedBlocks.clear();  // (setRenderParams resolves every block again)
     size_t volumes = 0, scripted = 0;
-    auto add = [&](const wor::RenderParams& rp) -> SettingsSource& {
+    auto add = [&](const LyN::World::RenderParams& rp) -> SettingsSource& {
         SettingsSource& src = sources.emplace_back();
         src.settings = resolveSettings(rp.settings, assets);
         src.priority = rp.settings.priority;

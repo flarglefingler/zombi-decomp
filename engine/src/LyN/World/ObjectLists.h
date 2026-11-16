@@ -30,7 +30,7 @@ namespace LyN::Particles {
 class Modifier;
 }
 
-namespace wor {
+namespace LyN::World {
 
 // The kinds a modifier is filed under: the classes the per-frame sweeps of the world's objects ask for (each was a
 // dynamic_cast per modifier per sweep). A modifier's kinds are its class's, so they are worked out once (kindsOf).
@@ -131,4 +131,4 @@ private:
     std::vector<std::pair<u32, const LyN::Objects::GameObject*>> levelKeys_;  // (key, object), by key, then level order
 };
 
-}  // namespace wor
+}  // namespace LyN::World

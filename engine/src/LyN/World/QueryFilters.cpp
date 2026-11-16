@@ -3,7 +3,7 @@
 #include "Objects/GameObject.h"
 #include "Objects/modifier.h"
 
-namespace wor {
+namespace LyN::World {
 
 void QueryFilters::add(u32 id, u32 a, u32 b, u32 c, u32 d) {
     // 0x63C7C0 (a list holds 16 filters, 0x140 bytes: [I] a 17th would write into the next list in the exe)
@@ -121,4 +121,4 @@ QueryFilters& queryFilters() {
     return filters;
 }
 
-}  // namespace wor
+}  // namespace LyN::World

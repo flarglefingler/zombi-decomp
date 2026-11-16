@@ -300,8 +300,8 @@ bool hasTag(const std::vector<u8>& bytes, const char* tag) {
 
 // world -> its .mdf (modifier list) -> .lml (lightmap list) and .rdp (world-wide render
 // parameters, reference role 0x10028: component class 40 with flag 0x10000)
-void collectWorldModifiers(const LyN::BigFile::Library& lib, const wor::World& world, LightmapList& out, size_t& lists,
-                           std::vector<SceneRenderParams>& renderParams) {
+void collectWorldModifiers(const LyN::BigFile::Library& lib, const LyN::World::World& world, LightmapList& out,
+                           size_t& lists, std::vector<SceneRenderParams>& renderParams) {
     for (const LyN::Resource::Ref& ref : world.refs) {
         auto mdf = lib.read(ref.key);
         if (!mdf || !hasTag(*mdf, "MDF_")) continue;
@@ -317,7 +317,7 @@ void collectWorldModifiers(const LyN::BigFile::Library& lib, const wor::World& w
                 } else if (hasTag(*bytes, "RDP")) {
                     SceneRenderParams sp;
                     sp.objectKey = mref.key;
-                    sp.params = wor::parseRenderParams(LyN::Resource::Resource(std::move(*bytes)));
+                    sp.params = LyN::World::parseRenderParams(LyN::Resource::Resource(std::move(*bytes)));
                     renderParams.push_back(std::move(sp));
                 }
             } catch (const std::exception& e) {
@@ -336,18 +336,18 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
 
     // Lightmap lists first: the lighting layer can come after the geometry layer.
     LightmapList lightmaps;
-    std::vector<wor::World> worlds;
+    std::vector<LyN::World::World> worlds;
 
     // The kit worlds (MAP_kit.wog, which the mission states pull in through their Common group):
     // most contain templates the game clones; some also contain live camera effects. Their world
     // modifiers are global render settings like any other's; _kit_RDP's Culling.rdp sets the
     // camera's clip planes. They load first, like the Common group.
-    for (u32 worldKey : wor::kitWorlds(lib)) {
+    for (u32 worldKey : LyN::World::kitWorlds(lib)) {
         if (std::find(worldKeys.begin(), worldKeys.end(), worldKey) != worldKeys.end()) continue;
         try {
             auto bytes = lib.read(worldKey);
             if (!bytes) continue;
-            const wor::World kit = wor::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
+            const LyN::World::World kit = LyN::World::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
             size_t lists = 0;
             LightmapList unused;
 
@@ -373,7 +373,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         try {
             auto bytes = lib.read(worldKey);
             if (!bytes) throw Gear::LoadError("not in any archive");
-            worlds.push_back(wor::parse(worldKey, LyN::Resource::Resource(std::move(*bytes))));
+            worlds.push_back(LyN::World::parse(worldKey, LyN::Resource::Resource(std::move(*bytes))));
             if (!scene.settings && worlds.back().settings) scene.settings = worlds.back().settings;
             collectWorldModifiers(lib, worlds.back(), lightmaps, scene.lightmapLists, scene.worldModifiers);
         } catch (const std::exception& e) {
@@ -411,10 +411,10 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     };
 
     std::vector<Walk> walks;
-    for (const wor::KitGroup& g : wor::kitGroups(lib))
+    for (const LyN::World::KitGroup& g : LyN::World::kitGroups(lib))
         if (std::find(worldKeys.begin(), worldKeys.end(), g.worldKey) == worldKeys.end())
             walks.push_back({g.worldKey, {g.objectKey}});
-    for (const wor::World& world : worlds) {
+    for (const LyN::World::World& world : worlds) {
         LOG_INFO("world %08X %s: %zu objects", world.key, lib.nameOf(world.key).c_str(), world.objectKeys.size());
         walks.push_back({world.key, world.objectKeys});
     }
@@ -561,7 +561,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     if (!rbytes) throw Gear::LoadError("not in any archive");
                     SceneRenderParams sp;
                     sp.objectKey = objectKey;
-                    sp.params = wor::parseRenderParams(LyN::Resource::Resource(std::move(*rbytes)));
+                    sp.params = LyN::World::parseRenderParams(LyN::Resource::Resource(std::move(*rbytes)));
                     sp.transform = world;
                     scene.renderParams.push_back(std::move(sp));
                 } catch (const std::exception& e) {

@@ -23,7 +23,7 @@ public:
     // The block of file `fileKey` in world `worldKey`, its header's flags (bit 0: applied at load,
     // 0x63EBC0; 0x10000: a copy of the settings kept, which the reinit restores), registering with
     // `manager`
-    Modifier(u32 fileKey, u32 worldKey, u32 headerFlags, const wor::RenderSettings& settings,
+    Modifier(u32 fileKey, u32 worldKey, u32 headerFlags, const LyN::World::RenderSettings& settings,
              LyN::K3D::RenderParamsManager* manager);
     ~Modifier() override;
 
@@ -47,13 +47,13 @@ public:
     const LyN::K3D::RenderParamsManager::Block& block() const { return block_; }
 
     // +0x2C: the settings as the parameters set them (the file's to begin with)
-    const wor::RenderSettings& settings() const { return settings_; }
+    const LyN::World::RenderSettings& settings() const { return settings_; }
 
 private:
     void effectSet(bool on, u32 effectBit);
     u32 headerFlags_ = 0;
-    wor::RenderSettings settings_;      // +0x2C
-    wor::RenderSettings fileSettings_;  // +0x30: the copy the reinit restores (header 0x10000)
+    LyN::World::RenderSettings settings_;      // +0x2C
+    LyN::World::RenderSettings fileSettings_;  // +0x30: the copy the reinit restores (header 0x10000)
     LyN::K3D::RenderParamsManager::Block block_;
     f32 fileFadeIn_ = 0, fileFadeOut_ = 0;  // +0x30's copy (flag 0x10000)
     LyN::K3D::RenderParamsManager* manager_ = nullptr;

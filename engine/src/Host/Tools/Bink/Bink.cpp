@@ -326,7 +326,7 @@ void eventPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem:
     const u32 key = lib.keyByName(std::string(name) + ".obj");
     if (!key) throw std::runtime_error("event object not found: " + std::string(name));
     ai::ClassRegistrator classes;
-    wor::Objects world(lib, classes);
+    LyN::World::Objects world(lib, classes);
     LyN::Sound::System sound(lib, dataDir, false);
 
     world.setEventSound(&sound);
@@ -388,7 +388,7 @@ void cinaPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem::
     ai::ClassRegistrator classes;
     std::unique_ptr<LyN::Sound::System> sound;
     if (sounds) sound = std::make_unique<LyN::Sound::System>(lib, dataDir, false);
-    wor::Objects world(lib, classes);
+    LyN::World::Objects world(lib, classes);
     if (sound) world.setEventSound(sound.get());
     if (!paramsWorld.empty()) world.loadWorldModifiers(lib.keyByName(std::string(paramsWorld)), true, true);
     LyN::Objects::GameObject* object = world.load(key);
@@ -469,7 +469,7 @@ void eventWalkCheck(const LyN::BigFile::Library& lib, std::string_view name, int
     const u32 key = lib.keyByName(std::string(name) + ".obj");
     if (!key) throw std::runtime_error("event object not found: " + std::string(name));
     ai::ClassRegistrator classes;
-    wor::Objects world(lib, classes);
+    LyN::World::Objects world(lib, classes);
     LyN::Objects::GameObject* object = world.load(key);
 
     if (!object) throw std::runtime_error("event object failed to load");

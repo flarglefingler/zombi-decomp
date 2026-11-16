@@ -212,7 +212,7 @@ int main(int argc, char** argv) {
             return 1;
         }
 
-        const std::vector<u32> w = wor::worldsToLoad(lib, key);
+        const std::vector<u32> w = LyN::World::worldsToLoad(lib, key);
         worlds.insert(worlds.end(), w.begin(), w.end());
     }
 

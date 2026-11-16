@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace wor {
+namespace LyN::World {
 
 void Loading::request(const u32* keys, u32 count) {
     // 0x6E42D0 -> 0x610F30(keys, count, 1, 1): keys[0] the state, the rest the session's kits
@@ -84,4 +84,4 @@ void Loading::frameEnd() {
     }
 }
 
-}  // namespace wor
+}  // namespace LyN::World

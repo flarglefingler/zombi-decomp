@@ -2,10 +2,10 @@
 
 #include "Abi/AiEngineInterface.h"
 
-namespace wor {
+namespace LyN::World {
 class Objects;
 class WorldCallbacks;
-}  // namespace wor
+}  // namespace LyN::World
 
 // The engine's ai::EngineInterface (the exe's ai::Engine, Abi/AiEngineInterface.h): the AI
 // function table (AiNative/function_table.h), the AI modifiers' instances and callbacks, and the
@@ -14,7 +14,7 @@ namespace ai {
 
 class Engine final : public EngineInterface {
 public:
-    Engine(wor::Objects& objects, wor::WorldCallbacks& callbacks);
+    Engine(LyN::World::Objects& objects, LyN::World::WorldCallbacks& callbacks);
 
     const AIFunctionTable* functionTableGet() override;
     Model* modelGet(MDF* aiModifier) override;
@@ -36,8 +36,8 @@ public:
     bool modelValuesRead(MDF* aiModifier, ModelValuesFn read, void* context) override;
 
 private:
-    wor::Objects& objects_;
-    wor::WorldCallbacks& callbacks_;
+    LyN::World::Objects& objects_;
+    LyN::World::WorldCallbacks& callbacks_;
 };
 
 }  // namespace ai

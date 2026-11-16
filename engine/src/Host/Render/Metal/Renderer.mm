@@ -1723,7 +1723,7 @@ void Renderer::setRenderParams(const LyN::K3D::RenderParamsManager::View& view) 
     // between two setViewSettings), so a block is resolved again only when its settings are not the bytes they were
     // when it was last resolved (a bytewise compare of a trivially copyable struct can only call a block changed
     // that wasn't, never the reverse)
-    static_assert(std::is_trivially_copyable_v<wor::RenderSettings>);
+    static_assert(std::is_trivially_copyable_v<LyN::World::RenderSettings>);
     std::vector<u32>& updated = impl_->resolvedThisCall;
     updated.clear();
     for (const auto* block : view.source) {
@@ -1731,8 +1731,8 @@ void Renderer::setRenderParams(const LyN::K3D::RenderParamsManager::View& view) 
         if (std::find(updated.begin(), updated.end(), block->key) != updated.end()) continue;
         updated.push_back(block->key);
         auto [kept, fresh] = impl_->resolvedBlocks.try_emplace(block->key);
-        if (!fresh && std::memcmp(&kept->second, block->settings, sizeof(wor::RenderSettings)) == 0) continue;
-        std::memcpy(&kept->second, block->settings, sizeof(wor::RenderSettings));
+        if (!fresh && std::memcmp(&kept->second, block->settings, sizeof(LyN::World::RenderSettings)) == 0) continue;
+        std::memcpy(&kept->second, block->settings, sizeof(LyN::World::RenderSettings));
         for (auto& source : impl_->sources)
             if (!source.volume && source.key == block->key)
                 source.settings = impl_->resolveSettings(*block->settings, *impl_->assets);

@@ -16,7 +16,7 @@
 // boot state commits at once; the kits are the tools' stand-ins (T10). The host's swap drops worlds
 // the new state doesn't name and adds its slot-0 worlds. A committed load is idle again at the end
 // of the world frame after the commit's (frameEnd).
-namespace wor {
+namespace LyN::World {
 
 class Loading final : public loading::Interface {
 public:
@@ -76,4 +76,4 @@ private:
     void finishCommit();
 };
 
-}  // namespace wor
+}  // namespace LyN::World

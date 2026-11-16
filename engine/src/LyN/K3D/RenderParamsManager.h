@@ -21,7 +21,7 @@
 // header from them (0x6AC490: its groups, its priority, its viewports, each group's coverage at
 // +0x24 + g * 4) and registers it in the list after the world blocks (0x6A68C0), so a volume's groups win
 // and lose against the world blocks' by priority and cross-fade like theirs.
-namespace wor {
+namespace LyN::World {
 struct RenderSettings;
 }
 
@@ -46,7 +46,7 @@ public:
         u8 viewports = 0xFF;
         u32 groups = 0;
         f32 fadeIn = 0, fadeOut = 0;
-        const wor::RenderSettings* settings = nullptr;  // live settings owned by the RDP modifier (+0x2C)
+        const LyN::World::RenderSettings* settings = nullptr;  // live settings owned by the RDP modifier (+0x2C)
     };
 
     // The composite as one group's cross-fade can name it: which volumes fed the group and their shares (0x6AC490)

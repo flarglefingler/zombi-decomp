@@ -5,7 +5,7 @@
 #include "Objects/GameObject.h"
 #include "Objects/modifier.h"
 
-namespace wor {
+namespace LyN::World {
 
 void WorldCallbacks::add(LyN::Objects::Modifier* aiModifier, u32 list, u32 event, ai::ModifierCallback callback) {
     // 0x60C860: a record pushed at the head of the list
@@ -42,4 +42,4 @@ void WorldCallbacks::run(u32 event) const {
         }
 }
 
-}  // namespace wor
+}  // namespace LyN::World

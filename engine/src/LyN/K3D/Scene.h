@@ -258,7 +258,7 @@ struct SceneOccluder {
 // A render-parameter volume placed by its object.
 struct SceneRenderParams {
     u32 objectKey = 0;
-    wor::RenderParams params;
+    LyN::World::RenderParams params;
     Gear::Mat4 transform;  // object transform; scales the boxes
 };
 
@@ -417,7 +417,7 @@ struct Scene {
     std::vector<SceneOccluder> occluders;
     std::vector<SceneRenderParams> renderParams;
     std::vector<SceneLight> probeClouds;  // active PointCloud items, in world order (0x4D0570)
-    std::optional<wor::RenderSettings> settings;  // from the first world that has them
+    std::optional<LyN::World::RenderSettings> settings;  // from the first world that has them
 
     // World modifiers: the .rdp files in the worlds' .mdf lists, global render settings that
     // compete by priority (only those applied at start count without scripts).

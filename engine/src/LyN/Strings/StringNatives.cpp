@@ -31,7 +31,7 @@ void STR_InsText_W(i64 index, i64 position, const char16_t* text) {
 }
 
 void STR_MaterialSet(MAT* material) {
-    wor::Objects* world = wor::nativesWorld();
+    LyN::World::Objects* world = LyN::World::nativesWorld();
     if (!world || !material) return;
 
     // VIS_MaterialGet returns the PC .mat's loaded submaterial list, as it

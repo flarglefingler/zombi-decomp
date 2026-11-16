@@ -5,7 +5,7 @@
 #include "AiNative/AiNativeModifier.h"
 #include "BigFile/Archive.h"
 
-namespace wor {
+namespace LyN::World {
 class Objects;
 }
 
@@ -23,7 +23,7 @@ class Universe {
 public:
     // default.cfg read by name (it isn't referenced by key: Sound/SLib/SLibSystem.cpp does the same). Throws
     // core::LoadError without default.cfg's AI keys, the .ai, or the gamecode's class.
-    Universe(const LyN::BigFile::Library& library, const wor::Objects& world);
+    Universe(const LyN::BigFile::Library& library, const LyN::World::Objects& world);
 
     Modifier& modifier() { return *modifier_; }
 

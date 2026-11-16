@@ -66,7 +66,7 @@ LyN::Objects::Modifier* EventModifier::linkedModifier(size_t track) const {
     if (!(ref.modifier & 1)) return nullptr;
     const u32 type = u16(ref.modifier >> 17);
     const i32 v = i32((ref.modifier & 0xFFFF) >> 1);
-    wor::Objects& world = owner()->world();
+    LyN::World::Objects& world = owner()->world();
 
     switch (ref.flags & 0x60) {
         case 0x00:

@@ -7,7 +7,7 @@
 #include "BigFile/Archive.h"
 #include "Objects/modifier.h"
 
-namespace wor {
+namespace LyN::World {
 class Objects;
 }
 
@@ -39,7 +39,7 @@ public:
 
     // The instance, made through the world's class registrator (a world's own AI modifier, which has
     // no object, is made this way: wor::Objects::loadWorldModifiers).
-    void instantiate(const wor::Objects& world);
+    void instantiate(const LyN::World::Objects& world);
     void init() override;
     void initReset() override;
     void initFinish() override;

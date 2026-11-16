@@ -27,7 +27,7 @@
 //    ambience bank item of the area under the listener, and blends two areas' beds by the
 //    listener's position inside a door (bind), steepened by the bind's open level, which the
 //    gamecode's doors set through snf::Interface (Sound/Snf/SnfInterface.h).
-namespace wor {
+namespace LyN::World {
 class Objects;
 }
 
@@ -44,7 +44,7 @@ class SoundWorld {
 public:
     SoundWorld(System& system, const LyN::K3D::Scene& scene);
     ~SoundWorld();
-    void setObjects(wor::Objects* objects) { objects_ = objects; }
+    void setObjects(LyN::World::Objects* objects) { objects_ = objects; }
 
     // A streaming commit keeps the same object instances for worlds still named by the
     // next state (0x610FD0 -> 0x60EC90). Keep their active kit/field players too;
@@ -155,7 +155,7 @@ private:
     bool zoneHolds(const Emitter& e, u32 index, Gear::Vec3 point) const;  // 0x775D90
     bool playCondition(Emitter& e) const;
     bool stopCondition(Emitter& e) const;
-    wor::Objects* objects_ = nullptr;
+    LyN::World::Objects* objects_ = nullptr;
     void playKit(Emitter& e);
     void stopKit(Emitter& e);
 

@@ -343,7 +343,7 @@ void motionListLevel(const LyN::BigFile::Library& lib, const std::vector<LyN::K3
     LyN::Motion::Physics::setInstance(previous);
 }
 
-void motionRows(const LyN::BigFile::Library& lib, const wor::Objects& objects, u32 frame, f32 time,
+void motionRows(const LyN::BigFile::Library& lib, const LyN::World::Objects& objects, u32 frame, f32 time,
                 const std::string& filter, const std::vector<const LyN::Objects::GameObject*>* only) {
     for (const auto& o : objects.all()) {
         const std::string name = lib.nameOf(o->key());
@@ -413,7 +413,7 @@ void motionRows(const LyN::BigFile::Library& lib, const wor::Objects& objects, u
     }
 }
 
-void motionSupport(const LyN::BigFile::Library& lib, const wor::Objects& objects, u32 frame, f32 time,
+void motionSupport(const LyN::BigFile::Library& lib, const LyN::World::Objects& objects, u32 frame, f32 time,
                    const std::string& filter) {
     LyN::Motion::Physics* physics = LyN::Motion::Physics::instance();
     if (!physics || physics->worldCount() == 0) return;

@@ -9,7 +9,7 @@ namespace LyN::Objects {
 class Modifier;
 }
 
-namespace wor {
+namespace LyN::World {
 
 class Objects;
 
@@ -40,4 +40,4 @@ public:
                                   const std::vector<LyN::K3D::ObjectPlacement>& expected);
 };
 
-}  // namespace wor
+}  // namespace LyN::World

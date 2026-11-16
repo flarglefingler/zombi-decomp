@@ -2,7 +2,7 @@
 
 namespace rdp {
 
-Modifier::Modifier(u32 fileKey, u32 worldKey, u32 headerFlags, const wor::RenderSettings& settings,
+Modifier::Modifier(u32 fileKey, u32 worldKey, u32 headerFlags, const LyN::World::RenderSettings& settings,
                    LyN::K3D::RenderParamsManager* manager)
     : LyN::Objects::Modifier(kType, fileKey, worldKey), headerFlags_(headerFlags), settings_(settings),
       fileSettings_(settings), manager_(manager) {

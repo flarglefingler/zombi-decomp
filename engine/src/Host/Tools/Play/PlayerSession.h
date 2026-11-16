@@ -308,7 +308,7 @@ public:
     }
 
     // The engine's world (tools: ZOMBI --headless --doors reads the doors' objects).
-    const wor::Objects& objects() const { return objects_; }
+    const LyN::World::Objects& objects() const { return objects_; }
 
     // The engine's physics::Interface (tools: ZOMBI --headless --ray casts its probes through it).
     physics::Interface& physics() { return physics_; }
@@ -711,8 +711,8 @@ private:
 
     // K3D's render parameters: before the objects, whose worlds' blocks register with it
     LyN::K3D::RenderParamsManager renderParams_;
-    wor::Objects objects_;
-    wor::Loading loading_;  // loading::Interface
+    LyN::World::Objects objects_;
+    LyN::World::Loading loading_;  // loading::Interface
     bool deterministicSaveJobs_ = false;
     savegame::SaveImplementation saves_;  // savegame::SaveInterface, outside the repository
     std::unique_ptr<ai::Universe> universe_;
@@ -819,7 +819,7 @@ private:
     navigation::EditorImplementation navEditor_{navigation_};
     std::vector<std::unique_ptr<LyN::NavigationModifier::Modifier>> navModifiers_;
     std::vector<u32> navWorlds_;  // each navigation modifier's world
-    wor::WorldCallbacks callbacks_;
+    LyN::World::WorldCallbacks callbacks_;
     ai::Engine engine_;
     io::PadInterface pads_;
     ai::InterfaceRegistryImplementation registry_;

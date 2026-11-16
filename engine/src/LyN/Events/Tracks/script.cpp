@@ -30,7 +30,7 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
     }
 
     if (it == file.scripts.end() || cue >= it->cues.size() || !target || it->cues[cue].words.empty()) return;
-    wor::Objects& world = event.owner()->world();
+    LyN::World::Objects& world = event.owner()->world();
     LyN::Script::Environment env(world);
     const LyN::Script::Variables empty{};
     LyN::Script::Evaluator eval(empty, nullptr, nullptr, &env, world.scrObjectWord(target));

@@ -38,7 +38,7 @@ void Modifier::enterWorld() {
     if (owner()) instantiate(owner()->world());
 }
 
-void Modifier::instantiate(const wor::Objects& world) {
+void Modifier::instantiate(const LyN::World::Objects& world) {
     if (model_ || component_.className.empty()) return;
     const reflx::CreateFn create = world.classes().find(component_.className);
     if (!create) return;

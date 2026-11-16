@@ -114,7 +114,7 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
     registry_.add("savegame::SaveInterface", static_cast<savegame::SaveInterface*>(&saves_));
     registry_.add("bootEnvironment::Interface", static_cast<bootEnvironment::Interface*>(&bootEnvironment_));
     registry_.add("msvcr110::Interface", static_cast<msvcr110::Interface*>(&msvcr110_));  // [I] T335
-    wor::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
+    LyN::World::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
     objects_.setRenderParams(&renderParams_);
     objects_.setNavigationEditor(&navEditor_);
 
@@ -163,13 +163,13 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     std::unordered_set<u32> held;
     std::set<u32> requested;
     for (u32 i = 0; i < count; i++) {
-        const auto objects = wor::loadedObjects(library, kits[i], false);
+        const auto objects = LyN::World::loadedObjects(library, kits[i], false);
         held.insert(objects.begin(), objects.end());
-        for (u32 w : wor::worldsToLoad(library, kits[i])) {
+        for (u32 w : LyN::World::worldsToLoad(library, kits[i])) {
             const auto bytes = library.read(w);
             if (!bytes) continue;
             try {
-                const wor::World world = wor::parse(w, LyN::Resource::Resource(*bytes));
+                const LyN::World::World world = LyN::World::parse(w, LyN::Resource::Resource(*bytes));
                 for (u32 o : world.objectKeys) {
                     if (!ai::findComponent(library, o, "rabbids::SoundBankObject")) continue;
                     requested.insert(o);
@@ -279,7 +279,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
     // The kit worlds' render-parameter blocks (_kit_RDP's FadeBlack, FadeWhite, the cinematics'
     // border, _kit_PC_character's, _kit_PC_weapons' scopes), worlds of MAP_kit, loaded from the boot
     // in the exe. [I] Here with the session's kit, their other own modifiers left out (T10)
-    for (u32 w : wor::kitWorlds(library))
+    for (u32 w : LyN::World::kitWorlds(library))
         if (w != interne) objects_.loadWorldModifiers(w, false, true);
     for (u32 w : stateWorlds_) objects_.loadWorldModifiers(w, false);
     const u32 cycling = requireKey(library, "MNG_CharactersCycling.obj");
@@ -529,8 +529,9 @@ void PlayerSession::kitLoad(bool defaultBank) {
     // instance for m_EllipseList, not an unloaded object model. The host
     // still loads kit classes separately [I, T10]; take every ActivatorEvent
     // from the actual kit membership, retaining its file's apply flags.
-    for (u32 worldKey : wor::kitWorlds(library)) {
-        const wor::World world = wor::parse(worldKey, LyN::Resource::Resource(readFile(library, worldKey)));
+    for (u32 worldKey : LyN::World::kitWorlds(library)) {
+        const LyN::World::World world =
+            LyN::World::parse(worldKey, LyN::Resource::Resource(readFile(library, worldKey)));
         for (u32 key : world.objectKeys)
             if (ai::findComponent(library, key, "rabbids::ActivatorEvent")) loadKitObject(key);
     }
@@ -646,7 +647,7 @@ PlayerSession::~PlayerSession() {
     objects_.setUniverse(nullptr);
     universe_.reset();
     LyN::Sound::nativesSet(nullptr, nullptr);
-    wor::nativesSet(nullptr);
+    LyN::World::nativesSet(nullptr);
 }
 
 void PlayerSession::zombieKitsLoad(u32 state) {
@@ -662,9 +663,10 @@ void PlayerSession::zombieKitsLoad(u32 state) {
         "rabbids::EnumColorManager",          "rabbids::EnumSkinSetManager",  "rabbids::EnumTextileSetManager",
         "rabbids::MaterialAssociationManager"};
     std::vector<u32> wanted;
-    for (u32 worldKey : wor::zombieKitWorlds(library, state)) {
+    for (u32 worldKey : LyN::World::zombieKitWorlds(library, state)) {
         try {
-            const wor::World world = wor::parse(worldKey, LyN::Resource::Resource(readFile(library, worldKey)));
+            const LyN::World::World world =
+                LyN::World::parse(worldKey, LyN::Resource::Resource(readFile(library, worldKey)));
             for (u32 key : world.objectKeys) {
                 std::optional<ai::Component> component;
                 try {
@@ -703,7 +705,7 @@ size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_lis
 
     size_t n = 0;
     try {
-        const wor::World world = wor::parse(key, LyN::Resource::Resource(readFile(library, key)));
+        const LyN::World::World world = LyN::World::parse(key, LyN::Resource::Resource(readFile(library, key)));
         for (u32 o : world.objectKeys) {
             std::optional<ai::Component> c;
             try {
@@ -814,7 +816,7 @@ std::optional<Gear::Mat4> PlayerSession::findStart(const LyN::BigFile::Library& 
     const std::string want = lower(std::string(name)) + ".obj";
     for (u32 w : worldKeys) {
         try {
-            const wor::World world = wor::parse(w, LyN::Resource::Resource(readFile(library, w)));
+            const LyN::World::World world = LyN::World::parse(w, LyN::Resource::Resource(readFile(library, w)));
             for (u32 key : world.objectKeys) {
                 if (lower(library.nameOf(key)) != want) continue;
                 const LyN::Objects::Object o = LyN::Objects::parse(LyN::Resource::Resource(readFile(library, key)));
@@ -950,7 +952,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
         physics_.queriesRun(1);
     }
 
-    callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
+    callbacks_.run(LyN::World::WorldCallbacks::kAfterPhysics);
     objects_.prepare();
 
     // The STR entries' times counted down by the frame's dt (0x63BC00 -> 0x4AAF70, after the objects'

@@ -99,8 +99,8 @@ AIFunctionTable build() {
     t.OBJ_MdfByRankGet = LyN::Objects::OBJ_MdfByRankGet;
     t.OBJ_MdfCountGet = LyN::Objects::OBJ_MdfCountGet;
 
-    t.LST_ObjectGet = wor::LST_ObjectGet;
-    t.LST_ObjectNbGet = wor::LST_ObjectNbGet;
+    t.LST_ObjectGet = LyN::World::LST_ObjectGet;
+    t.LST_ObjectNbGet = LyN::World::LST_ObjectNbGet;
     t.TBL_NumShapeObjsGet = LyN::Tables::TBL_NumShapeObjsGet;
     t.TBL_ShapeObjsGet = LyN::Tables::TBL_ShapeObjsGet;
     t.VIS_DrawMaskGet = LyN::K3D::VIS_DrawMaskGet;
@@ -320,15 +320,15 @@ AIFunctionTable build() {
     t.ZDE_LocalPosGet = zde::ZDE_LocalPosGet;
     t.ZDE_GetMin = zde::ZDE_GetMin;
     t.ZDE_GetMax = zde::ZDE_GetMax;
-    t.WOR_PauseApply = wor::WOR_PauseApply;
-    t.WOR_UnPauseApply = wor::WOR_UnPauseApply;
-    t.WOR_Reinit = wor::WOR_Reinit;
-    t.WOR_PauseIsActive = wor::WOR_PauseIsActive;
-    t.WOR_MDFGetByID = wor::WOR_MDFGetByID;
-    t.WOR_CountGet = wor::WOR_CountGet;
-    t.WOR_MDFGetByIndex = wor::WOR_MDFGetByIndex;
-    t.ViD_SectoUpdateApply = wor::ViD_SectoUpdateApply;
-    t.OBJ_IsLoaded = wor::OBJ_IsLoaded;
+    t.WOR_PauseApply = LyN::World::WOR_PauseApply;
+    t.WOR_UnPauseApply = LyN::World::WOR_UnPauseApply;
+    t.WOR_Reinit = LyN::World::WOR_Reinit;
+    t.WOR_PauseIsActive = LyN::World::WOR_PauseIsActive;
+    t.WOR_MDFGetByID = LyN::World::WOR_MDFGetByID;
+    t.WOR_CountGet = LyN::World::WOR_CountGet;
+    t.WOR_MDFGetByIndex = LyN::World::WOR_MDFGetByIndex;
+    t.ViD_SectoUpdateApply = LyN::World::ViD_SectoUpdateApply;
+    t.OBJ_IsLoaded = LyN::World::OBJ_IsLoaded;
 
     return t;
 }

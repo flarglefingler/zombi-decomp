@@ -14,7 +14,7 @@ class Modifier;
 // query tests the objects and modifiers it finds against, then clears. Filters are 5 dwords (an id,
 // its type in the low 16 bits, and up to four values), kept in one list per type (0 objects, 1
 // modifiers, up to 4; 16 each).
-namespace wor {
+namespace LyN::World {
 
 class QueryFilters {
 public:
@@ -47,4 +47,4 @@ private:
 // The current world's context (its +0x6958), which SCR_AddFilter fills and the zone queries read.
 QueryFilters& queryFilters();
 
-}  // namespace wor
+}  // namespace LyN::World

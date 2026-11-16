@@ -2231,7 +2231,7 @@ int main(int argc, char** argv) {
             return 2;
         }
 
-        auto found = wor::worldsToLoad(lib, key);
+        auto found = LyN::World::worldsToLoad(lib, key);
         worlds.insert(worlds.end(), found.begin(), found.end());
     }
 

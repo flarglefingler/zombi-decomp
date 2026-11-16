@@ -10,7 +10,7 @@
 namespace LyN::BigFile {
 class Library;
 }
-namespace wor {
+namespace LyN::World {
 class Objects;
 }
 
@@ -20,7 +20,7 @@ namespace LyN::Script {
 // program is shared by all of that instance's rules and five function tracks.
 class Modifier final : public LyN::Objects::Modifier {
 public:
-    Modifier(const LyN::BigFile::Library& library, wor::Objects& world, u32 instanceKey, u32 worldKey);
+    Modifier(const LyN::BigFile::Library& library, LyN::World::Objects& world, u32 instanceKey, u32 worldKey);
     void init() override;
     void apply(f32 dt) override;
     void reinit() override;

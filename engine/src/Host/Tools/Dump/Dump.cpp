@@ -273,7 +273,7 @@ static int checkWorlds(const LyN::BigFile::Library& lib) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".wor") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
-                wor::World w = wor::parse(e.key, LyN::Resource::Resource(archive->read(e)));
+                LyN::World::World w = LyN::World::parse(e.key, LyN::Resource::Resource(archive->read(e)));
                 worlds++;
                 if (!w.sectors) continue;
                 withBlock++;

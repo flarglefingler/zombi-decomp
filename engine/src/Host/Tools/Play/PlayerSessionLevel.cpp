@@ -36,7 +36,7 @@ void PlayerSession::setLevelState(u32 state, const std::vector<u32>& worlds) {
     state_ = state;
     stateWorlds_ = worlds;
     if (levelWorlds_.empty()) levelWorlds_ = worlds;
-    objects_.loadedObjectsSet(wor::loadedObjects(objects_.library(), state));
+    objects_.loadedObjectsSet(LyN::World::loadedObjects(objects_.library(), state));
 }
 
 bool PlayerSession::levelRequest(u32 state) {
@@ -65,8 +65,8 @@ void PlayerSession::levelPrepBegin(u32 state) {
         const auto start = std::chrono::steady_clock::now();
         PreparedLevel out;
         out.state = state;
-        const auto load = wor::worldsToLoad(*library, state);
-        const auto named = wor::worldsToLoad(*library, state, true);
+        const auto load = LyN::World::worldsToLoad(*library, state);
+        const auto named = LyN::World::worldsToLoad(*library, state, true);
         const std::unordered_set<u32> keep(named.begin(), named.end());
 
         for (u32 w : currentWorlds)
@@ -127,8 +127,8 @@ bool PlayerSession::levelSwap(u32 state) {
     // The new state's worlds: its slot 0, which the load creates (0x611920), and every slot's, which
     // the commit keeps (0x613670); [I] the kit groups left out as the boot's load leaves them (the
     // tools' kits, docs/deviations.md T10)
-    const std::vector<u32> load = wor::worldsToLoad(library, state);
-    const std::vector<u32> named = wor::worldsToLoad(library, state, true);
+    const std::vector<u32> load = LyN::World::worldsToLoad(library, state);
+    const std::vector<u32> named = LyN::World::worldsToLoad(library, state, true);
     if (load.empty()) {
         LOG_ERROR("loading: %08X (%s): no world to load", state, library.nameOf(state).c_str());
         return false;
@@ -141,7 +141,7 @@ bool PlayerSession::levelSwap(u32 state) {
     // must retain its already live managers when that menu world goes away.
     // 0x613670 keeps worlds from the named group, while MAP_kit is skipped
     // by this host's slot-0 expansion [I, T10].
-    for (u32 w : wor::kitWorlds(library)) keep.insert(w);
+    for (u32 w : LyN::World::kitWorlds(library)) keep.insert(w);
     std::vector<u32> worlds;  // the kept ones in their order, then the new ones
     std::unordered_set<u32> dropped;
     for (u32 w : levelWorlds_) {
@@ -163,7 +163,7 @@ bool PlayerSession::levelSwap(u32 state) {
         // (the same worlds: an area's states that share their slot 0, nothing to build again)
         state_ = state;
         stateWorlds_ = load;
-        objects_.loadedObjectsSet(wor::loadedObjects(library, state));
+        objects_.loadedObjectsSet(LyN::World::loadedObjects(library, state));
 
         return true;
     }
@@ -227,7 +227,7 @@ bool PlayerSession::levelSwap(u32 state) {
 
     // [I] The loader's table as the commit leaves it: the new state's objects (the exe's loading
     // thread made them before the commit, which drops the old worlds' then: both are found meanwhile)
-    objects_.loadedObjectsSet(wor::loadedObjects(library, state));
+    objects_.loadedObjectsSet(LyN::World::loadedObjects(library, state));
     projectors_.setSectors(&scene->sectors);
     levelObjects_ = &scene->aiObjects;
     levelZones_ = &scene->zoneObjects;
@@ -254,7 +254,7 @@ bool PlayerSession::levelSwap(u32 state) {
     // The kit's prefab groups (the Safe House chest: wor::kitGroups) come in with the kit, here when
     // it did: their objects and MOTION as a new world's (kitLoad took the gamecode ones in already)
     if (!kitGroupsBefore && kitLoaded_)
-        for (const wor::KitGroup& g : wor::kitGroups(library)) added.insert(g.worldKey);
+        for (const LyN::World::KitGroup& g : LyN::World::kitGroups(library)) added.insert(g.worldKey);
 
     // The new worlds' content: their navigation (the world's load, 0x60E2F0), their objects (the
     // commit's init of the new objects, 0x60D9F0: 5 ms/frame in the live host), MOTION's statics and props, then

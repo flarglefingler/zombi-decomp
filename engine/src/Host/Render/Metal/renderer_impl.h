@@ -346,7 +346,7 @@ struct ViewSettings {
     struct Dof {
         f32 nearRamp[2] = {0.5f, 2}, farRamp[2] = {40, 50}, blurSpread = 2, border = 4;
     } dof;
-    wor::RenderSettings::AntiAliasing aa;  // group 0x40
+    LyN::World::RenderSettings::AntiAliasing aa;  // group 0x40
     struct Fog {  // group 0x4 (0x47A650)
         bool on = false;
         f32 color[3] = {0.5f, 0.5f, 0.5f};
@@ -366,7 +366,7 @@ struct ViewSettings {
 
     // The camera block (group 0x10, copied whole from the group's winner, 0x6A6940): the clip
     // planes, the view's object distance (+0x358) and the objects' distance scale (+0x2F0).
-    wor::RenderSettings::Camera camera;
+    LyN::World::RenderSettings::Camera camera;
     u32 refractionFlags = 0;  // +0x16C (group 0x200): 2 REFRACTION_MASK, 8 half size
 
     // The border (group 0x20000000, settings +0x748..+0x750): the cinematics' bars, drawn over the
@@ -1133,7 +1133,7 @@ struct Renderer::Impl {
 
     // setRenderParams: each block's settings as they were when the block was last resolved into the sources (by the
     // block's file key; emptied with the sources), and the keys it has handled in the current call
-    std::unordered_map<u32, wor::RenderSettings> resolvedBlocks;
+    std::unordered_map<u32, LyN::World::RenderSettings> resolvedBlocks;
     std::vector<u32> resolvedThisCall;
 
     // setRenderParams' view; `updated` false: the static mix of the sources applied at load
@@ -1538,7 +1538,7 @@ struct Renderer::Impl {
     ForwardLights pickForwardLightsFor(const DrawItem& d) const;
     void setLights(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets);
     static bool isBlank(const LyN::K3D::TextureData& t);
-    ViewSettings resolveSettings(const wor::RenderSettings& rs, LyN::K3D::Assets& assets);
+    ViewSettings resolveSettings(const LyN::World::RenderSettings& rs, LyN::K3D::Assets& assets);
     void setViewSettings(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets);
     static ViewSettings neutralSettings();
     static f32 volumeWeight(const SettingsSource& v, Gear::Vec3 p);

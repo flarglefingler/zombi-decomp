@@ -14,7 +14,7 @@ namespace LyN::Objects {
 class GameObject;
 class Modifier;
 }  // namespace LyN::Objects
-namespace wor {
+namespace LyN::World {
 class Objects;
 }
 namespace LyN::Particles {
@@ -31,9 +31,9 @@ namespace LyN::Script {
 
 class Environment {
 public:
-    explicit Environment(wor::Objects& world, LyN::Objects::Modifier* script = nullptr);
+    explicit Environment(LyN::World::Objects& world, LyN::Objects::Modifier* script = nullptr);
 
-    wor::Objects& world() { return world_; }
+    LyN::World::Objects& world() { return world_; }
 
     // +0x24014's handle while that SCR modifier lives (SCR_MdfMe), none without one
     std::optional<u32> script();
@@ -83,7 +83,7 @@ private:
 
     u32 nextToken();
 
-    wor::Objects& world_;
+    LyN::World::Objects& world_;
     LyN::Objects::Modifier* script_ = nullptr;
     u32 nextHandle_ = 2;
     std::unordered_map<u32, Handle> handles_;

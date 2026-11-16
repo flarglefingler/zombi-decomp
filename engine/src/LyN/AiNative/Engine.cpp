@@ -11,7 +11,8 @@
 
 namespace ai {
 
-Engine::Engine(wor::Objects& objects, wor::WorldCallbacks& callbacks) : objects_(objects), callbacks_(callbacks) {}
+Engine::Engine(LyN::World::Objects& objects, LyN::World::WorldCallbacks& callbacks)
+    : objects_(objects), callbacks_(callbacks) {}
 
 const AIFunctionTable* Engine::functionTableGet() { return &functionTable(); }
 

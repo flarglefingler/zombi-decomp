@@ -149,7 +149,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     if (!target) return;
     auto* skeleton = dynamic_cast<LyN::Skeleton::Modifier*>(target->modifier(LyN::Skeleton::kComponent, 0));
     if (!skeleton || !skeleton->skeleton().edge()) return;
-    wor::Objects& world = event.owner()->world();
+    LyN::World::Objects& world = event.owner()->world();
     const auto data = file.trackList.data();
     const size_t p = key.payload;
     const u16 blendFrames = Gear::readU16(data.data() + p + 3);

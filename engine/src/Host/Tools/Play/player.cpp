@@ -630,7 +630,7 @@ int headlessMain(int argc, char** argv) {
                 return 2;
             }
 
-            const auto w = wor::worldsToLoad(lib, key);
+            const auto w = LyN::World::worldsToLoad(lib, key);
             worlds.insert(worlds.end(), w.begin(), w.end());
             if (!bootState) bootState = key;
         } else if (a == "--flow") {
@@ -1317,7 +1317,7 @@ int headlessMain(int argc, char** argv) {
             return 2;
         }
 
-        worlds = wor::worldsToLoad(lib, bootState);
+        worlds = LyN::World::worldsToLoad(lib, bootState);
     }
 
     // The level's collision objects, which the player's DYN walks on (--no-collision: none)
@@ -3939,7 +3939,7 @@ int headlessMain(int argc, char** argv) {
                 // (settings +0x748..+0x750, wor::RenderSettings::border)
                 const LyN::K3D::RenderParamsManager::Block* block = v.source[g];
                 if ((1u << g) == 0x20000000u && block && block->settings) {
-                    const wor::RenderSettings::Border& border = block->settings->border;
+                    const LyN::World::RenderSettings::Border& border = block->settings->border;
                     std::printf("%6u %7.3f render params border %s: switch %u size %.2f colour %08X\n", frame,
                                 frame * dt, name(block->key).c_str(), border.enabled, border.size, border.color);
                 }

@@ -42,7 +42,7 @@ u32 methodHash(std::string_view name) {
 
 void SCR_AddFilter(i64 filter, i64 a, i64 b, i64 c, i64 d) {
     // 0x667E20 -> 0x63C7C0 on the world's context (the AI's 64-bit values' low words)
-    wor::queryFilters().add(u32(filter), u32(a), u32(b), u32(c), u32(d));
+    LyN::World::queryFilters().add(u32(filter), u32(a), u32(b), u32(c), u32(d));
 }
 
 OBJ* SCR_ObjRefResolve(OBJRef* ref) { return LyN::Objects::GameObject::resolve(ref); }

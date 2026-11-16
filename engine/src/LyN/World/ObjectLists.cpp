@@ -14,7 +14,7 @@
 #include "Skeleton/SkeletonModifier.h"
 #include "Particles/ParticleModifier.h"
 
-namespace wor {
+namespace LyN::World {
 
 using namespace ModifierKind;
 
@@ -122,4 +122,4 @@ const LyN::Objects::GameObject* ObjectLists::levelObjectByKey(u32 key) const {
     return nullptr;
 }
 
-}  // namespace wor
+}  // namespace LyN::World

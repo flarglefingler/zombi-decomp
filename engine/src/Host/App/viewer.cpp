@@ -1400,7 +1400,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         std::sort(wogs.begin(), wogs.end());
         wogs.erase(std::unique(wogs.begin(), wogs.end()), wogs.end());
         for (const auto& [name, key] : wogs) {
-            const std::vector<u32> keys = wor::worldsToLoad(library, key);
+            const std::vector<u32> keys = LyN::World::worldsToLoad(library, key);
             std::printf("%-55s %3zu worlds\n", name.c_str(), keys.size());
             if (lower(name) == lower(listFilter))  // an exact name: its worlds too
                 for (u32 w : keys) std::printf("    %08X %s\n", w, library.nameOf(w).c_str());
@@ -1449,11 +1449,11 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             return 2;
         }
 
-        auto found = wor::worldsToLoad(library, key, allSlots);
+        auto found = LyN::World::worldsToLoad(library, key, allSlots);
         LOG_INFO("--wog %s: %zu worlds%s", library.nameOf(key).c_str(), found.size(), allSlots ? " (every slot)" : "");
         worlds.insert(worlds.end(), found.begin(), found.end());
         bootState = key;
-        stateWorlds = wor::worldsToLoad(library, key);  // (slot 0: the session's, whatever --all-slots shows)
+        stateWorlds = LyN::World::worldsToLoad(library, key);  // (slot 0: the session's, whatever --all-slots shows)
     }
 
     const bool retailBoot = worlds.empty() && wogArg.empty() && mapPart.empty() &&

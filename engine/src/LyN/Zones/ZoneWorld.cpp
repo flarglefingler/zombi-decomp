@@ -51,7 +51,7 @@ void World::pairs(const Modifier& zone, F f) {
     LyN::Motion::PhysicsBody& body = entity->body(0);
     if (body.shapes().empty()) return;
     trace(zone, body);
-    const wor::QueryFilters& filters = wor::queryFilters();
+    const LyN::World::QueryFilters& filters = LyN::World::queryFilters();
     for (size_t i = 0; i < body.overlapCount(); i++) {
         const LyN::Motion::OverlapReport& report = body.overlap(i);
         if (report.state == 3 || !report.other) continue;

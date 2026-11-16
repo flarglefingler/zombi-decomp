@@ -37,7 +37,7 @@ std::vector<std::unique_ptr<Modifier>> Modifier::loadWorld(const LyN::BigFile::L
     try {
         auto bytes = library.read(worldKey);
         if (!bytes) throw Gear::LoadError("not in the archives");
-        const wor::World world = wor::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
+        const LyN::World::World world = LyN::World::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
         for (const LyN::Resource::Ref& ref : world.refs) {
             auto mdf = library.read(ref.key);
             if (!mdf) continue;

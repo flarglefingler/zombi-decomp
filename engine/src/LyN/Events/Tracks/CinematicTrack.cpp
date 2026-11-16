@@ -112,7 +112,7 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
         return;
     }
 
-    wor::Objects& world = event.owner()->world();
+    LyN::World::Objects& world = event.owner()->world();
     const auto data = file.trackList.data();
     const size_t p = ref.cues[cue].payload;
     const u32 key = file.trackList.keyAt(p, Gear::readU32(data.data() + p));

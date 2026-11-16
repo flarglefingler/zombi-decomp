@@ -90,7 +90,7 @@ void Modifier::shapeSet(i32 shape) {
     shape_ = -1;
     if (shape >= 0 && size_t(shape) < shapes_->shapes.size()) {
         shape_ = shape;
-        wor::Objects& world = o->world();
+        LyN::World::Objects& world = o->world();
         for (const Shape::Entry& e : shapes_->shapes[size_t(shape)].entries) {
             // The group object by its id (0x6A1130) and the bone (0x635660)
             const int at = e.object != ~0u ? group_->find(e.object) : -1;

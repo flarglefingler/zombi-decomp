@@ -48,7 +48,7 @@
 #include "Zones/ZoneModifier.h"
 #include "Tables/TableModifier.h"
 
-namespace wor {
+namespace LyN::World {
 
 namespace {
 // The ID in a component file's modifier header; -1 when it has none that can be read.
@@ -424,7 +424,7 @@ std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
                     const LyN::Resource::Resource r(std::move(*bytes));
                     o->modifierAdd(std::make_unique<rdp::Modifier>(ref.key, key,
                                                                    LyN::Objects::readModifierHeader(r).flags,
-                                                                   wor::parseRenderParams(r).settings, nullptr));
+                                                                   LyN::World::parseRenderParams(r).settings, nullptr));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
@@ -468,7 +468,7 @@ size_t Objects::loadTemplateWorld(u32 worldKey) {
     try {
         auto bytes = library_.read(worldKey);
         if (!bytes) throw Gear::LoadError("not in the archives");
-        const wor::World world = wor::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
+        const LyN::World::World world = LyN::World::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
         for (u32 o : world.objectKeys)
             if (model(o)) n++;
     } catch (const std::exception& e) {
@@ -1082,7 +1082,7 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
     try {
         auto bytes = library_.read(worldKey);
         if (!bytes) throw Gear::LoadError("not in the archives");
-        const wor::World world = wor::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
+        const LyN::World::World world = LyN::World::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
         for (const LyN::Resource::Ref& ref : world.refs) {
             auto mdf = library_.read(ref.key);
             if (!mdf) continue;
@@ -1097,7 +1097,7 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
                     // (the header's flag 1, read by its constructor's 0x63EBC0)
                     if (renderParamsMade) continue;
                     try {
-                        const wor::RenderParams params = wor::parseRenderParams(r);
+                        const LyN::World::RenderParams params = LyN::World::parseRenderParams(r);
                         auto rdp = std::make_unique<rdp::Modifier>(
                             m.key, worldKey, LyN::Objects::readModifierHeader(r).flags, params.settings, renderParams_);
 
@@ -1903,4 +1903,4 @@ const std::vector<LyN::K3D::LightItem>& Objects::lightItems() const {
     return lightItems_;
 }
 
-}  // namespace wor
+}  // namespace LyN::World

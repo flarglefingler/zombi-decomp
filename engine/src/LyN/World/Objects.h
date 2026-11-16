@@ -47,7 +47,7 @@ class RenderParamsManager;
 // flush of the objects' changes (0x610AE0). For now it holds the player's objects (the kit's
 // managers, the player's copies, the torch); the level's objects are still the scene's
 // (K3D/Scene.h).
-namespace wor {
+namespace LyN::World {
 
 class WorldCallbacks;
 class ObjectsCheck;
@@ -582,4 +582,4 @@ private:
     u32 particleSeed_ = 0;
 };
 
-}  // namespace wor
+}  // namespace LyN::World

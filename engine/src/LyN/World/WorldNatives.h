@@ -11,7 +11,7 @@ namespace LyN::Script {
 class Registry;
 }
 
-namespace wor {
+namespace LyN::World {
 
 class Objects;
 
@@ -58,4 +58,4 @@ i64 LST_ObjectNbGet(i64 list, i64 world);  // 617, 0x6CC5F0
 // (scr::Environment), not on nativesWorld
 void scrRegister(LyN::Script::Registry& registry);
 
-}  // namespace wor
+}  // namespace LyN::World

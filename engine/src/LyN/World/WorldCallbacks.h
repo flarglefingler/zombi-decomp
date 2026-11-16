@@ -15,7 +15,7 @@ class Modifier;
 // before the object pass; 6 and 3 after the later apply pass (0x601280); 1 ("after physics")
 // after the old-transform pass (0x610BE0) and the physics step (0x647E00); then 4. The player's
 // actor hooks rabbids::Entity's AfterPhysics_CB on event 1 (0x1025CA20).
-namespace wor {
+namespace LyN::World {
 
 class WorldCallbacks {
 public:
@@ -45,4 +45,4 @@ private:
     std::vector<Callback> lists_[64];  // each newest first
 };
 
-}  // namespace wor
+}  // namespace LyN::World

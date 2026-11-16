@@ -34,7 +34,7 @@ const Registry& natives() {
 
         // 0xB7E6E0's AI native wrappers
         LyN::Objects::scrRegister(r);
-        wor::scrRegister(r);
+        LyN::World::scrRegister(r);
 
         // the components' interfaces: visual 3 (0x7D7630), particles 10 (0x7EEA90), sound kits
         // 22 (0x80CDC0)

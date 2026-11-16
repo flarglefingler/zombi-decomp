@@ -10,7 +10,7 @@
 // nests other groups. Each reference's role: & 3 is 1 for a world, 3 for a group; >> 2 is a
 // streaming slot (0 loads now, higher slots are queued). Flattening 0x613670, the "load now"
 // filter 0x611920, world loading 0x60E940. Scripts pick the group (WOR_LoadGroup).
-namespace wor {
+namespace LyN::World {
 
 struct WorldGroup {
     struct Entry {
@@ -73,4 +73,4 @@ const std::vector<KitGroup>& kitGroups(const LyN::BigFile::Library& lib);
 // includeFixedKits is false for the additional groups passed by the session loading request.
 std::unordered_set<u32> loadedObjects(const LyN::BigFile::Library& lib, u32 groupKey, bool includeFixedKits = true);
 
-}  // namespace wor
+}  // namespace LyN::World

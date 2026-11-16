@@ -10,7 +10,7 @@
 #include "K3D/Visibility.h"
 #include "Objects/modifier.h"
 
-namespace wor {
+namespace LyN::World {
 class Objects;
 }
 
@@ -28,7 +28,7 @@ struct ObjectRef {
 
 class GameObject final : public OBJ {
 public:
-    GameObject(wor::Objects& world, u32 key, bool inWorld) : world_(world), key_(key), inWorld_(inWorld) {}
+    GameObject(LyN::World::Objects& world, u32 key, bool inWorld) : world_(world), key_(key), inWorld_(inWorld) {}
     ~GameObject();
     GameObject(const GameObject&) = delete;
     GameObject& operator=(const GameObject&) = delete;
@@ -67,7 +67,7 @@ public:
 
     u32 key() const { return key_; }  // the .obj it was loaded from (its model's, for a copy)
     bool inWorld() const { return inWorld_; }
-    wor::Objects& world() const { return world_; }
+    LyN::World::Objects& world() const { return world_; }
 
     Gear::Mat4 matrix;  // the world matrix (the transform block at +0x74)
 
@@ -304,7 +304,7 @@ public:
     static GameObject* from(OBJ* o) { return static_cast<GameObject*>(o); }
 
 private:
-    wor::Objects& world_;
+    LyN::World::Objects& world_;
     ObjectRef* ref_ = nullptr;  // +0x5C
     u32 key_ = 0;
     bool inWorld_ = false;

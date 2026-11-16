@@ -13,7 +13,7 @@ class PhysicsBody;
 namespace LyN::Objects {
 class GameObject;
 }
-namespace wor {
+namespace LyN::World {
 class Objects;
 }
 
@@ -31,7 +31,7 @@ public:
 
     // The engine's world: the level objects a hit on the level's MOTION components gives (null:
     // none)
-    void setObjects(wor::Objects* objects) { objects_ = objects; }
+    void setObjects(LyN::World::Objects* objects) { objects_ = objects; }
 
     World* worldGet(i32 index) override;
 
@@ -113,7 +113,7 @@ private:
     // applies or draws (docs/deviations.md T22)
     OBJ* levelObjectOf(const LyN::Motion::Modifier& m);
     std::map<u32, std::unique_ptr<LyN::Objects::GameObject>> levelObjectsByKey_;
-    wor::Objects* objects_ = nullptr;
+    LyN::World::Objects* objects_ = nullptr;
     std::vector<Cast> queued_;
 };
 

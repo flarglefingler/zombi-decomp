@@ -7,7 +7,7 @@
 
 namespace LyN::Script {
 
-Modifier::Modifier(const LyN::BigFile::Library& library, wor::Objects& world, u32 instanceKey, u32 worldKey)
+Modifier::Modifier(const LyN::BigFile::Library& library, LyN::World::Objects& world, u32 instanceKey, u32 worldKey)
     : LyN::Objects::Modifier(0, instanceKey, worldKey), program_(Program::load(library, instanceKey)),
       env_(world, this) {}
 

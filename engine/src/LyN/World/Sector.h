@@ -11,7 +11,7 @@
 // `*_SECTO` worlds have any (11 worlds, 344 sectors, 340 portals); every other world stores an
 // empty block. What the engine does with them is K3D/Visibility.h. Format notes:
 // docs/formats/world.md (Sectors).
-namespace wor {
+namespace LyN::World {
 
 // Bits of pt_Sec->flags, as 0x6028F0 hands them to the visibility manager.
 namespace SectorFlags {
@@ -56,4 +56,4 @@ struct SectorBlock {
 // world's position offset is added to the boxes and portals, like the loader does.
 SectorBlock readSectors(LyN::Resource::Reader& r, Gear::Vec3 offset = {});  // throws core::LoadError
 
-}  // namespace wor
+}  // namespace LyN::World

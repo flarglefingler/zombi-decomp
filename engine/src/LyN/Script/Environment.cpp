@@ -10,7 +10,7 @@
 
 namespace LyN::Script {
 
-Environment::Environment(wor::Objects& world, LyN::Objects::Modifier* script) : world_(world), script_(script) {}
+Environment::Environment(LyN::World::Objects& world, LyN::Objects::Modifier* script) : world_(world), script_(script) {}
 
 std::optional<u32> Environment::script() {
     return script_ && world_.worldModifierAlive(script_) ? std::optional<u32>(handle(script_)) : std::nullopt;

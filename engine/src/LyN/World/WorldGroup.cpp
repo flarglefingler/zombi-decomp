@@ -16,7 +16,7 @@
 #include "Tables/TableModifier.h"
 #include "World/World.h"
 
-namespace wor {
+namespace LyN::World {
 
 WorldGroup parseWorldGroup(const LyN::Resource::Resource& resource) {
     resource.expectTag("WOG_");
@@ -217,4 +217,4 @@ std::vector<u32> kitWorlds(const LyN::BigFile::Library& lib) {
     return {};
 }
 
-}  // namespace wor
+}  // namespace LyN::World

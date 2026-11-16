@@ -1,6 +1,6 @@
 #include "World/Sector.h"
 
-namespace wor {
+namespace LyN::World {
 
 namespace {
 
@@ -77,4 +77,4 @@ SectorBlock readSectors(LyN::Resource::Reader& r, Gear::Vec3 offset) {
     return b;
 }
 
-}  // namespace wor
+}  // namespace LyN::World

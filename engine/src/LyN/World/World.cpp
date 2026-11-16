@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace wor {
+namespace LyN::World {
 
 namespace {
 
@@ -344,4 +344,4 @@ RenderParams parseRenderParams(const LyN::Resource::Resource& resource) {
     return p;
 }
 
-}  // namespace wor
+}  // namespace LyN::World

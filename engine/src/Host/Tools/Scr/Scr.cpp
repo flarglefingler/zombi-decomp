@@ -774,19 +774,19 @@ int main(int argc, char** argv) {
                                                                                                                : -2;
             }};
         classes.methodRegister(0x71DDC7CAu, &method);
-        wor::Objects world(library, classes);
+        LyN::World::Objects world(library, classes);
 
         // The shipped Tower sector graph exercises 0x602340's three-radius actor query and
         // 0x600E50's active links without fabricating a thunder-specific section state.
         const auto sectorBytes = library.read(0x91D00753u);  // MThaTower_SECTO.wor
         if (!sectorBytes) throw std::runtime_error("SCR sector world missing");
-        const wor::World sectorWorld = wor::parse(0x91D00753u, LyN::Resource::Resource(*sectorBytes));
+        const LyN::World::World sectorWorld = LyN::World::parse(0x91D00753u, LyN::Resource::Resource(*sectorBytes));
         LyN::K3D::SectorSystem sectors;
         sectors.build({sectorWorld});
         world.setSectors(&sectors);
         const auto* sectorBlock = sectorWorld.sectors ? &*sectorWorld.sectors : nullptr;
         if (!sectorBlock || sectorBlock->sectors.empty()) throw std::runtime_error("SCR shipped sector block missing");
-        const wor::Sector& firstSector = sectorBlock->sectors.front();
+        const LyN::World::Sector& firstSector = sectorBlock->sectors.front();
         const Gear::Vec3 centre = (firstSector.boxMin + firstSector.boxMax) * 0.5f;
         u32 previous[8]{};
         u32 previousCount = world.sectorUpdateApply(centre, 8, previous, 0);

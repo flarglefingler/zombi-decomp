@@ -14,7 +14,7 @@ struct SceneMotionObject;
 namespace LyN::Objects {
 class GameObject;
 }
-namespace wor {
+namespace LyN::World {
 class Objects;
 }
 
@@ -44,7 +44,7 @@ void motionListLevel(const LyN::BigFile::Library& library, const std::vector<LyN
 // shape's group, its position, and for a bone-linked body the largest difference between its
 // matrix and its bone's world matrix (skeleton[bone] × object, SKL_GlobalGet); its move mode (m),
 // "asleep", its contact reports this frame (c); `only`: just those objects
-void motionRows(const LyN::BigFile::Library& library, const wor::Objects& objects, u32 frame, f32 time,
+void motionRows(const LyN::BigFile::Library& library, const LyN::World::Objects& objects, u32 frame, f32 time,
                 const std::string& filter, const std::vector<const LyN::Objects::GameObject*>* only = nullptr);
 
 // ZOMBI --headless --motion-support: each dynamic MOTION body of the world's run-time objects (rigid,
@@ -54,7 +54,7 @@ void motionRows(const LyN::BigFile::Library& library, const wor::Objects& object
 // smallest gap, the object it meets), "FLOAT" when the gap passes 2 cm: what a prop resting on
 // nothing shows; with nothing below, a ray from above its box's top at its centre: a surface met
 // inside the box gives the (negative) gap to it and "SUNK", a body sunk into what should hold it
-void motionSupport(const LyN::BigFile::Library& library, const wor::Objects& objects, u32 frame, f32 time,
+void motionSupport(const LyN::BigFile::Library& library, const LyN::World::Objects& objects, u32 frame, f32 time,
                    const std::string& filter);
 
 }  // namespace tools
