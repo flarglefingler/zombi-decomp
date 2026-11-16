@@ -11,7 +11,7 @@
 #include <cmath>
 
 #include "Abi/Physics.h"
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Managers/gmat_manager.h"
 #include "Rabbids/Library/Interfaces.h"

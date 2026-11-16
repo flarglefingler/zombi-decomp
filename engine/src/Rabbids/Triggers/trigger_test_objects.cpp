@@ -8,8 +8,8 @@
 #include <cstring>
 #include <vector>
 
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"

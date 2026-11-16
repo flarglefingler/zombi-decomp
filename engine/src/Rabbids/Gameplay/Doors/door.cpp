@@ -4,7 +4,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Zombies/InterestManager.h"
+#include "Rabbids/Bunnies/InterestManager.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Gameplay/Traversal/Crossable_Gen.h"
 #include "Rabbids/Math/Curves.h"

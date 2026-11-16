@@ -11,7 +11,7 @@
 #include <cmath>
 
 #include "Rabbids/Math/Curves.h"
-#include "Rabbids/Zombies/InterestManager.h"
+#include "Rabbids/Bunnies/InterestManager.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"

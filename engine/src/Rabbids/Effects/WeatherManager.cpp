@@ -8,7 +8,7 @@
 #include "Rabbids/Camera/cam_base_camera.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Zombies/EnemyManager.h"
+#include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"

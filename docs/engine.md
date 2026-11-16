@@ -301,7 +301,7 @@ Inside a module, the files of one class split over several files, or a family of
 | `Rabbids/Entity/` | `Entity` (the base of the actors, the doors and the weapons; its move command and handle) and the actors' bases `Actor` and `ActorDetector` |
 | `Rabbids/Puppet/` | `Puppet` (its actions, effects, ragdoll and signals), `HumanPuppet`, and the puppets' `GenericActionMap`, `Steering` and `sharedLib::SoftCol` |
 | `Rabbids/Player/` | the player: `HumanPuppetFPS`, the `PlayableActor`'s controller, `PlayerManager`, `CAM_PlayableActorCamera`; `playable_actor/`: `PlayableActor` |
-| `Rabbids/Zombies/` | the zombie: `BunnyActor`, its controller `BunnyController`, `BunnyPuppet`, `BaseEnemy_Puppet` with its `CompassRose`, `ObstacleAvoidance` and hit reactions' map, `AI_Spawner_Template` and its `ZombiTunning` |
+| `Rabbids/Bunnies/` | the zombie: `BunnyActor`, its controller `BunnyController`, `BunnyPuppet`, `BaseEnemy_Puppet` with its `CompassRose`, `ObstacleAvoidance` and hit reactions' map, `AI_Spawner_Template` and its `ZombiTunning` |
 | `Rabbids/Behaviours/` | the behaviours (`Behaviour`, the manager, the table) and the bases both tables use (action, hit, paired action, death); `player/`: the player's table's; `bunny/`: the zombies' table (`DAT_10366930`) and its behaviours |
 | `Rabbids/Weapons/` | `Weapon_Entity`, `Weapon_Entity_HandToHand`, `Weapon_Puppet`, `AttackType`, `WeaponHandling_Upgrade`, the hits |
 | `Rabbids/Player/` | `Inventory`: the item types' pickups and the item instances ([gameplay/inventory.md](gameplay/inventory.md) 2.1) |

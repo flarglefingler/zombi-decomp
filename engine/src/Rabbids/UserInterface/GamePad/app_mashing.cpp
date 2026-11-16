@@ -1,5 +1,5 @@
 #include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Flow/Loading/shortcut_loading.h"
 #include "Rabbids/UserInterface/GamePad/app_mashing.h"

@@ -8,9 +8,9 @@
 #include <cmath>
 
 #include "Rabbids/Entity/Actor.h"
-#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Gameplay/Traversal/Crossable_Gen.h"
 #include "Rabbids/Gameplay/Doors/Door.h"

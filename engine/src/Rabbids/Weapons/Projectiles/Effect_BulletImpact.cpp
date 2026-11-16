@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "Abi/Physics.h"
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Library/Interfaces.h"

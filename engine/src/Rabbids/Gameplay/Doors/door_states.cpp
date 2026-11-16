@@ -3,7 +3,7 @@
 
 #include <cmath>
 
-#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Math/Curves.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"

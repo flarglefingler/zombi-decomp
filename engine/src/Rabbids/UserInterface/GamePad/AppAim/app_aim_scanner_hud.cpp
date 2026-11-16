@@ -2,7 +2,7 @@
 // 0x101DB180, 0x101DA140, 0x101DB200, 0x101DAD30; docs/gameplay/scanner.md 6).
 #include <cstdio>
 
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"

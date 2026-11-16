@@ -1,7 +1,7 @@
 #include "Rabbids/Weapons/Projectiles/projectile_arrow.h"
 
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Reflection/Tuning.h"

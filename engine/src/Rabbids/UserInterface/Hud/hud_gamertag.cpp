@@ -8,7 +8,7 @@
 // reaches no listener, the element's movie element never exists (the element's update sends nothing
 // while FIRe holds none) and nothing is drawn. The code runs as the DLL's all the same.
 
-#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
