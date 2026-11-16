@@ -1,18 +1,18 @@
-#include "Rabbids/Gameplay/Scanner/scanner_pickable.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 
 #include <cmath>
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/UserInterface/GamePad/AppAim/app_aim.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Gameplay/Doors/door.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Gameplay/Doors/Door.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

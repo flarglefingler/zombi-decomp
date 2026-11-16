@@ -3,12 +3,12 @@
 // (player 9), which the game flow's update shows (0x101A0D00, Rabbids/Flow/GameFlow/game_flow.cpp).
 // docs/gameplay/flow/streaming.md, The loading text.
 
-#include "Rabbids/UserInterface/Menus/MainMenu/main_menu.h"
+#include "Rabbids/UserInterface/Menus/MainMenu/MainMenu.h"
 
-#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/UserInterface/Menus/MainMenu/menu_list.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

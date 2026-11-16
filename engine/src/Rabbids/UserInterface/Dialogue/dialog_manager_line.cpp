@@ -4,9 +4,9 @@
 #include <cstring>
 #include <iterator>
 
-#include "Rabbids/UserInterface/Dialogue/dialog_manager.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

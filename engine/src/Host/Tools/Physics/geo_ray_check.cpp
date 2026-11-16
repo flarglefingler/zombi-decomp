@@ -10,8 +10,8 @@
 #include <string>
 #include <vector>
 
-#include "K3D/Visual/geometric_ray.h"
-#include "Math/trmatrix.h"
+#include "K3D/Visual/GeometricRay.h"
+#include "Math/Trmatrix.h"
 
 namespace tools {
 

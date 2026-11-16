@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/math.h"
+#include "Gear/Math/Math.h"
 
 // rabbids::WeaponHandling_Upgrade (0x10 bytes; a weapon's m_HandlingUpgrade, +0x35C, one per handling
 // level): the recoil's factors at that level, which the first-person puppet's IK reads for the

@@ -1,10 +1,10 @@
 #include "Rabbids/Gameplay/Props/cctv_office.h"
 
-#include "Rabbids/UserInterface/GamePad/Cctv/app_cctv.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/UserInterface/GamePad/Cctv/APP_CCTV.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace rabbids {

@@ -13,7 +13,7 @@
 // the box's frame, and 0x8CD280 (overlap_triangle_box.h) tests it. The first triangle that
 // overlaps ends the test.
 //
-// The tree's walk (MotionLibrary/Shapes/mesh_tree.h) gives the triangles in its order; the exe's 0x80-entry
+// The tree's walk (MotionLibrary/Shapes/MeshTree.h) gives the triangles in its order; the exe's 0x80-entry
 // first pass and its full second pass (when the first fills: the same list, longer) are one call here.
 // Whose triangles it tests depends on the pair's entry (overlap_mesh_filter.h): vt+8 0x91EE90, a
 // query's, by the query's material masks; vt+4 0x91E730, a zone's, by the materials' groups and

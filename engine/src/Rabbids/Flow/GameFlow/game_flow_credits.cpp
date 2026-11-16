@@ -1,13 +1,13 @@
 // Campaign credits and the ending's M17 handoff (0x1019E6B0 / 0x1019E7F0 / 0x1019E560).
-#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
 
-#include "Rabbids/UserInterface/Dialogue/dialog_manager.h"
+#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
 #include "Rabbids/UserInterface/Menus/MainMenu/menu_list.h"
 #include "Rabbids/UserInterface/Menus/MainMenu/menu_input.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/UserInterface/Hud/fire_manager.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

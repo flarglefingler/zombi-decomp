@@ -1,26 +1,26 @@
-#include "Rabbids/Gameplay/Doors/door.h"
+#include "Rabbids/Gameplay/Doors/Door.h"
 
 #include <cmath>
 
-#include "Gear/log.h"
+#include "Gear/Logging/Log.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Managers/interest_manager.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Gameplay/Traversal/crossable_gen.h"
-#include "Rabbids/Math/curves.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Gameplay/Traversal/Crossable_Gen.h"
+#include "Rabbids/Math/Curves.h"
 #include "Rabbids/Flow/Loading/dyn_loading.h"
 #include "Rabbids/Flow/Loading/synchro_loading.h"
-#include "Rabbids/Flow/Loading/loading_manager.h"
+#include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Gameplay/MiniMap/nav_geometry_ghost.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Audio/Sound/sound_manager.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Audio/Sound/SoundManager.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

@@ -2,10 +2,10 @@
 
 #include <cmath>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 // The MTH_Float* natives of the AI function table that aren't curves, MTH_IntAbs and MTH_IntRand
-// (Abi/ai_function_table.h).
+// (Abi/AiFunctionTable.h).
 namespace mth {
 
 // 743 (0xBCDAD0): |x| (the sign bit cleared)

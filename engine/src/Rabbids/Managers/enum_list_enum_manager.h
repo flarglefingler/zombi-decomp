@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::EnumListEnumManager (hash 0xCC36BD79, size 0x48, registration 0x102C6AA0, constructor
 // 0x102C6A00, vtable 0x1034C340): lists of enum ids with weights, by list id, which registers itself

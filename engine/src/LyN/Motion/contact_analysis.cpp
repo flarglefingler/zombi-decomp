@@ -2,13 +2,13 @@
 
 #include <cmath>
 
-#include "Motion/MotionSetup/modifier.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/physics.h"
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"
 #include "Motion/sound_play.h"
-#include "Objects/game_object.h"
-#include "Sound/SLib/slib_ai.h"
+#include "Objects/GameObject.h"
+#include "Sound/SLib/SlibAI.h"
 
 namespace motion {
 

@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 // The 16.16 fixed point FIRe's tessellator works in, with the routines the exe does it with. The
 // products are not (a x b) >> 16: the low halves' product is rounded and the other three terms

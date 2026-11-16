@@ -1,7 +1,7 @@
 #include "Objects/group_modifier.h"
 
-#include "Objects/game_object.h"
-#include "World/objects.h"
+#include "Objects/GameObject.h"
+#include "World/Objects.h"
 
 namespace obj {
 

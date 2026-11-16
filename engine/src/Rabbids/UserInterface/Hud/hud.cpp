@@ -1,16 +1,16 @@
-#include "Rabbids/UserInterface/Hud/hud.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
 
 #include "Rabbids/UserInterface/Hud/fire_manager.h"
-#include "Rabbids/UserInterface/Hud/hud_crosshair.h"
-#include "Rabbids/UserInterface/Hud/hud_drc.h"
+#include "Rabbids/UserInterface/Hud/HudCrosshair.h"
+#include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/UserInterface/Hud/hud_hit_screen.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Library/StringStruct.h"
 
 namespace rabbids {
 

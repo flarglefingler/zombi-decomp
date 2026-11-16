@@ -4,15 +4,15 @@
 
 #include <algorithm>
 
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
-#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Effects/gore_log.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Effects/mat_anim_group.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Effects/MatAnimGroup.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Managers/shape_manager.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

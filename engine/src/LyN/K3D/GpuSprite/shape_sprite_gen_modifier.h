@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "BigFile/archive.h"
+#include "BigFile/Archive.h"
 #include "K3D/GpuSprite/shape_sprite_gen.h"
 #include "K3D/MaterialAnimation/material_anim_commands.h"
 #include "Objects/modifier.h"

@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "Abi/library.h"
+#include "Abi/Library.h"
 
 // The gamecode library as the exe loads it (0x61F240, "Loading dynamic libraries"): a dynamic
 // library next to the executable (librabbids.dylib for Rabbids.win32.f.dll; in ZOMBI.app, the

@@ -2,9 +2,9 @@
 
 #include <string>
 
-#include "Abi/ai_model.h"
-#include "Abi/fire.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Abi/FIRe.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::FireManager (hash 0x2AD92AA1, size 0x58, registration 0x102F3760, constructor
 // 0x102F31B0, vtable 0x10350338; the AI of FireGlobalMng.obj in the kit world _kit_fixe): the

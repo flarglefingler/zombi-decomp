@@ -1,8 +1,8 @@
-#include "Rabbids/Managers/viewport_manager.h"
+#include "Rabbids/Managers/ViewportManager.h"
 
 #include "Rabbids/Camera/cam_base_camera.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

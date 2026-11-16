@@ -3,12 +3,12 @@
 #include <algorithm>
 #include <span>
 
-#include "Gear/log.h"
-#include "Events/event_modifier.h"
-#include "Objects/game_object.h"
-#include "Script/environment.h"
-#include "Script/evaluator.h"
-#include "World/objects.h"
+#include "Gear/Logging/Log.h"
+#include "Events/EventModifier.h"
+#include "Objects/GameObject.h"
+#include "Script/Environment.h"
+#include "Script/Evaluator.h"
+#include "World/Objects.h"
 
 namespace eve {
 

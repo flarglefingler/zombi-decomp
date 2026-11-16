@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Abi/handles.h"
-#include "Gear/math.h"
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Abi/Handles.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x3D, the paired action (0xB0 bytes, base constructor 0x1000C9A0, vtable 0x1031A318;
 // the zombie's class Rabbids/Behaviours/Zombies/behaviour_paired_bunny.h, the player's Rabbids/Behaviours/Player/behaviour_paired_player.h):

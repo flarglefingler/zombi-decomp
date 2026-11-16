@@ -4,13 +4,13 @@
 #include <string>
 #include <vector>
 
-#include "Rabbids/UserInterface/GamePad/MissionRecap/mission_recap.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
+#include "Rabbids/UserInterface/GamePad/MissionRecap/MissionRecap.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Flow/Missions/mission_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

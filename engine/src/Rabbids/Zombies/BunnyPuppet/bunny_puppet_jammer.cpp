@@ -1,7 +1,7 @@
 // rabbids::BunnyPuppet's radar jammer: her generic map (0x10086BF0). docs/gameplay/zombie_types.md
 // 8.1.
 
-#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
+#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Puppet/generic_action_map.h"
 
 namespace rabbids {

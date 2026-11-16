@@ -1,12 +1,12 @@
 #include "K3D/lensflare_modifier.h"
 
-#include "K3D/object_volume.h"
+#include "K3D/ObjectVolume.h"
 
 #include <algorithm>
 #include <utility>
 
-#include "Gear/log.h"
-#include "Objects/game_object.h"
+#include "Gear/Logging/Log.h"
+#include "Objects/GameObject.h"
 
 namespace k3d {
 

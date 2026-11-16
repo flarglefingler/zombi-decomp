@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::NavGeometryGhost (hash 0x9F7F4ACE, 0x48 bytes, registration 0x1010C0D0 over 0x615C5E7A,
 // factory 0x1010C090, vtable 0x1032B9B8): a floor of the minimap, the floor plan's mesh the level

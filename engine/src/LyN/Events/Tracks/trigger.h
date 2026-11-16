@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Events/Tracks/track.h"
+#include "Events/Tracks/Track.h"
 
 // Type 22, a trigger (0x83B340 -> 0x700CD0: the cue's reflected ai::Trigger stock run), and type
 // 21, a dialogue (0x841960: the metadata's optional trigger, after 0x463890 delivers the cue's OLI

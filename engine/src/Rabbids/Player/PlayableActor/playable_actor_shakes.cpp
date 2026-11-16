@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

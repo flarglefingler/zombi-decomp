@@ -1,6 +1,6 @@
 #include "MotionLibrary/Shapes/shape_sphere.h"
 
-#include "MotionLibrary/rigid_body.h"
+#include "MotionLibrary/RigidBody.h"
 
 namespace mot {
 

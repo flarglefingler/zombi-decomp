@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "Resource/resource.h"
+#include "Resource/ResourceContainer.h"
 
 // Prefab groups (.igr, tag GRP): an object carries one as component class 4. The group lists
 // member objects that no world lists; the game loads them with the object loader, in world

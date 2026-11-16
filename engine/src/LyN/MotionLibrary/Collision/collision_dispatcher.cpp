@@ -14,7 +14,7 @@
 #include "MotionLibrary/Collision/collide_sphere_capsule.h"
 #include "MotionLibrary/Collision/collide_sphere_sphere.h"
 #include "MotionLibrary/Collision/collide_sphere_hull.h"
-#include "MotionLibrary/Shapes/shape.h"
+#include "MotionLibrary/Shapes/ShapesShape.h"
 
 namespace mot {
 

@@ -5,15 +5,15 @@
 #include <map>
 #include <string>
 
-#include "BigFile/archive.h"
-#include "CollisionObject/cob.h"
-#include "CollisionObject/gmat.h"
-#include "Gear/log.h"
-#include "K3D/scene.h"
+#include "BigFile/Archive.h"
+#include "CollisionObject/COB.h"
+#include "CollisionObject/Gmat.h"
+#include "Gear/Logging/Log.h"
+#include "K3D/Scene.h"
 #include "Motion/collision_group.h"
 #include "Motion/geometry.h"
-#include "Motion/MotionSetup/file.h"
-#include "Motion/MotionSetup/modifier.h"
+#include "Motion/MotionSetup/File.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
 
 namespace tools {
 

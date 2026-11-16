@@ -2,10 +2,10 @@
 
 #include <cmath>
 
-#include "Gear/random.h"
-#include "Motion/MotionSetup/file.h"
-#include "Motion/MotionSetup/modifier.h"
-#include "Motion/MotionSetup/motion_body.h"
+#include "Gear/Math/Random.h"
+#include "Motion/MotionSetup/File.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
+#include "Motion/MotionSetup/MotionBody.h"
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"
 #include "Motion/physics_world.h"

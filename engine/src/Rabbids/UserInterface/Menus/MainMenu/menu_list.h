@@ -3,7 +3,7 @@
 #include <array>
 #include <string>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 // The PC menus' row list and the HUD_MENU events built from it (docs/gameplay/flow/front_end.md 3).
 // The pages fill a list on the stack (0x100060C0), one row at a time (0x100062E0, the remap's

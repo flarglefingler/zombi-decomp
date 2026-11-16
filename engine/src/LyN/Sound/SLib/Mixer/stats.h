@@ -3,7 +3,7 @@
 #include <atomic>
 #include <chrono>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 namespace snd {
 

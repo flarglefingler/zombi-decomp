@@ -2,12 +2,12 @@
 // screen's press (docs/gameplay/pad_upgrades.md 2.1, docs/gameplay/inventory.md 2.3). No shipped object names
 // either; they are registered as the DLL registers them (0x10036F60) and pinned by tools/check_pad_methods.py.
 
-#include "Abi/io.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Abi/Input.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Triggers/trigger_test.h"
+#include "Rabbids/Triggers/TriggerTest.h"
 
 namespace sharedLib {
 

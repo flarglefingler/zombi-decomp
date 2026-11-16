@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "Events/Tracks/track.h"
+#include "Events/Tracks/Track.h"
 
 namespace bink {
 class Player;

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x21 (vtable 0x1031A2E4, 8 bytes, made by the table's 0x1000DAA0 or the weapon
 // controller's 0x100D8570; prio 5, channel 1, blocked 0x40): a continuous attack's release. The

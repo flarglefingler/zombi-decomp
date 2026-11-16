@@ -3,12 +3,12 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Weapons/paf.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Weapons/DamageInfo.h"
+#include "Rabbids/Library/Random.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

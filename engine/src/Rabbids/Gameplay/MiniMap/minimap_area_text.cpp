@@ -1,13 +1,13 @@
 #include "Rabbids/Gameplay/MiniMap/minimap_area_text.h"
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/UserInterface/GamePad/MacroMap/app_macro_map.h"
-#include "Rabbids/Gameplay/Scanner/scanner_pickable.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

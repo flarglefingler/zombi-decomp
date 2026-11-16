@@ -5,14 +5,14 @@
 #include <typeinfo>
 #include <vector>
 
-#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/entity.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Weapons/paf.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Puppet/human_puppet.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Triggers/trigger_exec.h"
+#include "Rabbids/Triggers/TriggerExec.h"
 
 namespace sharedLib {
 

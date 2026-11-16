@@ -1,8 +1,8 @@
-#include "Pilot/nav_mesh.h"
+#include "Pilot/NavMesh.h"
 
 #include <algorithm>
 
-#include "Pilot/actor_manager.h"
+#include "Pilot/ActorManager.h"
 
 namespace pilot {
 

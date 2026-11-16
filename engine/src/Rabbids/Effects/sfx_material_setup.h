@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::SFX_MaterialSetup (hash 0xF02C30FB, size 0x50, registration 0x1011EF70, vtable 0x1032BD90;
 // the eight Shelter_tapisSol* rugs of the shelters, whose AI is not applied at load: the event lists

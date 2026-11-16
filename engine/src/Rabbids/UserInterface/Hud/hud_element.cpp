@@ -1,6 +1,6 @@
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

@@ -2,10 +2,10 @@
 // share, on PC the mouse's left button: the close button (the X at the screen's top right) that
 // the switch reads for the group-1 applications (0x102AD010's end), and the buttons an application
 // asks for (0x102ABEA0: the mashing's give-up). docs/gameplay/inventory.md 9.4, The close button.
-#include "Rabbids/UserInterface/GamePad/MacroMap/app_macro_map.h"
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

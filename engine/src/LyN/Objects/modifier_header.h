@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Resource/resource.h"
+#include "Resource/ResourceContainer.h"
 
 // The header a modifier file's data starts with (.dyn, .ai, .zde, .mtn, .aci...; read by
 // 0x6ECC80): which class it is and its ID, which an object's modifiers of one class are told

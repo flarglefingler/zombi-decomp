@@ -3,16 +3,16 @@
 // (the weapon in hand's m_IKStrafeCoef / m_IKRotationCoef, aiming or not), the crouch's and the
 // landing's camera curves; and the free look's angles. They move the arms and the gun, not the
 // view. docs/player.md, Camera; docs/gameplay/firearms.md 7.3.
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 
 #include <cmath>
 
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

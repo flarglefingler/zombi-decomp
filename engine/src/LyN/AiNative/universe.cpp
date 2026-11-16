@@ -3,8 +3,8 @@
 #include <string>
 
 #include "AiNative/config.h"
-#include "Gear/log.h"
-#include "World/objects.h"
+#include "Gear/Logging/Log.h"
+#include "World/Objects.h"
 
 namespace ai {
 

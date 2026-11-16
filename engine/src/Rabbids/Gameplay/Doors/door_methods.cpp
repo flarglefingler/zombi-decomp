@@ -2,7 +2,7 @@
 // and the area changes ask, the open, the close, the unlock and the locks the sequences run, and the
 // scripted break (docs/gpe/doors.md stage 5; docs/gameplay/flow/streaming.md 3, 4).
 
-#include "Rabbids/Gameplay/Doors/door.h"
+#include "Rabbids/Gameplay/Doors/Door.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace rabbids {

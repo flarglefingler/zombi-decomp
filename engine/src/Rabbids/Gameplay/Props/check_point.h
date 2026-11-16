@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::CheckPoint (hash 0x043F5EEF, size 0x30, registration 0x10287140, constructor 0x10287110,
 // vtable 0x10348400; the 140 LD_Checkpoint*.obj of the mission and revisit worlds, each a zone of the

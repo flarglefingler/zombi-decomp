@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x25 (vtable 0x1031A938, 0x14 bytes; prio 4, channels 0x11, blocked 0x10): a weapon
 // taken out of the inventory: a type's (mode 2: the save's current item, a weapon picked up with

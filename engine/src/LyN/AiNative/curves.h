@@ -3,13 +3,13 @@
 #include <memory>
 #include <unordered_map>
 
-#include "BigFile/archive.h"
-#include "K3D/curve.h"
+#include "BigFile/Archive.h"
+#include "K3D/Curve.h"
 
 // The .crv curves the gamecode's reflection data and the SCR scripts name, each loaded once (the
 // world's, wor::Objects::curves): for ai::EngineInterface::curveGet (a stand-in for the engine
 // resolving a .reflx's curve fields when it applies it), which the gamecode evaluates with
-// MTH_FloatCurve (Math/float_curve.h), and for the SCR's curve natives (Math/natives.h).
+// MTH_FloatCurve (Math/float_curve.h), and for the SCR's curve natives (Math/MathNatives.h).
 namespace ai {
 
 class Curves {

@@ -5,15 +5,15 @@
 #include <vector>
 
 #include "Rabbids/Behaviours/Zombies/behaviour_play_generic.h"
-#include "Rabbids/Zombies/Spawning/ai_spawner_template.h"
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Entity/entity_command.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Library/msvc_algorithm.h"
-#include "Rabbids/Managers/enemy_manager.h"
-#include "Rabbids/Weapons/paf.h"
+#include "Rabbids/Zombies/Spawning/AI_Spawner_Template.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Entity/EntityCommand.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/MsvcAlgorithm.h"
+#include "Rabbids/Managers/EnemyManager.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
@@ -114,7 +114,7 @@ void BehaviourScream::scream() {
     u32 n = zombie->screamerSpawnCount();  // +0x56C m_Screamer_NbZombiToSpawn
     if (n < list.size()) {
         // The nearest him first (0x100ACE50 over 0x100AC580: MSVC's sort, an introsort whose
-        // insertion sort takes 32 entries or fewer, Rabbids/Library/msvc_algorithm.h), by the 3D distance
+        // insertion sort takes 32 entries or fewer, Rabbids/Library/MsvcAlgorithm.h), by the 3D distance
         // to his object
         const core::Vec3 at = zombie->object->posGet();
         auto distance = [&](OBJ* o) {

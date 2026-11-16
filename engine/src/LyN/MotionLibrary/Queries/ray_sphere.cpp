@@ -4,7 +4,7 @@
 // engine's queries leave the flags 0).
 #include <cmath>
 
-#include "MotionLibrary/Queries/ray_near.h"
+#include "MotionLibrary/Queries/Rays.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
 
 namespace mot {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Events/Tracks/track.h"
+#include "Events/Tracks/Track.h"
 
 // Types 7, 8 and 9, a parameter (0x83C3F0, cues 0x83C140): a float, a colour or a vector a cue
 // gives, held (cue flag 0x10), interpolated toward the next cue's (linear, or with flag 0x20 the

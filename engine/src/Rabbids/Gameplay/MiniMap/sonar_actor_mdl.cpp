@@ -1,6 +1,6 @@
 #include "Rabbids/Gameplay/MiniMap/sonar_actor_mdl.h"
 
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace rabbids {

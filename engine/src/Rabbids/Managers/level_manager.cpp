@@ -1,9 +1,9 @@
 #include "Rabbids/Managers/level_manager.h"
 
-#include "Rabbids/Flow/GameFlow/game_flow.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

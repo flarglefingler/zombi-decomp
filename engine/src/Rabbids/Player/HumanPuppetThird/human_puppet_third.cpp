@@ -1,15 +1,15 @@
-#include "Rabbids/Player/HumanPuppetThird/human_puppet_third.h"
+#include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 
 #include <cmath>
 
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
-#include "Rabbids/Managers/shape_manager.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Math/vector.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
+#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

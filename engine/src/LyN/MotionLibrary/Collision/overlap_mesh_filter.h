@@ -1,7 +1,7 @@
 #pragma once
 
 #include "MotionLibrary/material.h"
-#include "MotionLibrary/Shapes/shape.h"
+#include "MotionLibrary/Shapes/ShapesShape.h"
 
 // What the mesh overlap routines test a triangle's material against, in a mesh with per-triangle
 // materials (a mesh without them keeps every triangle). The pair's two entries share the routine

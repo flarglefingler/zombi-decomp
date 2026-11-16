@@ -1,9 +1,9 @@
 // The campaign's last step: the two M17 ending cinematics' stop lists run Exec_SaveAndGoToMainMenu
 // (sharedLib::TriggerExec 0x1001BBB0 -> 0x10022080).
-#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
 
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Flow/Universe.h"
 
 namespace rabbids {
 

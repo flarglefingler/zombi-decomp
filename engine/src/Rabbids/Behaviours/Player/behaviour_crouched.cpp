@@ -2,11 +2,11 @@
 
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Gameplay/Traversal/crouch_area.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

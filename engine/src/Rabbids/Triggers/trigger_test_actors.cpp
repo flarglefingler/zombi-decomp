@@ -2,12 +2,12 @@
 // object on screen (docs/gameplay/flow/scripts.md 2).
 #include <cmath>
 
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/enemy_manager.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/EnemyManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Triggers/trigger_test.h"
+#include "Rabbids/Triggers/TriggerTest.h"
 
 namespace sharedLib {
 

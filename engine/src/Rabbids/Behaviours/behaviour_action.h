@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // The behaviours that play an action or a generic action on their actor's puppet (the gamecode's
 // common base of the arms' 0x12, the hit behaviours 7 / 8 and others; its methods 0x1000E600,

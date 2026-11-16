@@ -8,7 +8,7 @@
 // segments). The flags' 0x2 (the exits) isn't transcribed: the engine's queries leave them 0.
 #include <cmath>
 
-#include "MotionLibrary/Queries/ray_near.h"
+#include "MotionLibrary/Queries/Rays.h"
 #include "MotionLibrary/Shapes/shape_capsule.h"
 
 namespace mot {

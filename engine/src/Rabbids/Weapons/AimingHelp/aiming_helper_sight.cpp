@@ -1,12 +1,12 @@
 // rabbids::AimingHelper's line of sight (0x102B31D0), what the manager asks of its best target and snap target.
 #include <cfloat>
 
-#include "Abi/physics.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Weapons/AimingHelp/aiming_helper.h"
+#include "Abi/Physics.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Weapons/AimingHelp/AimingHelper.h"
 #include "Rabbids/Weapons/AimingHelp/obj_owner.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
 namespace rabbids {

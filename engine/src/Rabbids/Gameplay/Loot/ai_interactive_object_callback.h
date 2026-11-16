@@ -3,11 +3,11 @@
 #include <memory>
 #include <vector>
 
-#include "Gear/math.h"
-#include "Rabbids/Gameplay/Interactive/interactive_callback.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Gameplay/Props/ressource_spawner.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Library/StringStruct.h"
 
 // rabbids::AI_InteractiveObjectCallback (hash 0x3788BB4A, size 0x620, registration 0x10178970,
 // vtable 0x10333AF0; base rabbids::RessourceSpawner): a loot container. The lockers, cupboards,

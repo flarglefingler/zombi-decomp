@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // The aim's end, behaviour 0x33 (vtable 0x1031A9D4, made by 0x100EB660; prio 3, channels 0,
 // blocked 0x50): started by the controller when the aim is no longer asked for, it displaces the

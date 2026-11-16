@@ -2,9 +2,9 @@
 // resources were dealt again (docs/gameplay/loot.md 8), to the HUD movie (FIRe vt+0xC on the HUD's
 // FIRe player, +4).
 
-#include "Rabbids/UserInterface/Hud/hud.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

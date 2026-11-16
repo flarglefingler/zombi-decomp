@@ -3,11 +3,11 @@
 // setTimeout, clearTimeout 250, 0-3; ASSetPropFlags 1, 0), NaN and Infinity (0xAF9170).
 #include <cmath>
 
-#include "FIRe/ActionScript/Builtins/builtins.h"
-#include "FIRe/ActionScript/conversions.h"
-#include "FIRe/ActionScript/function.h"
-#include "FIRe/ActionScript/intervals.h"
-#include "FIRe/ActionScript/runtime.h"
+#include "FIRe/ActionScript/Builtins/Builtins.h"
+#include "FIRe/ActionScript/Conversions.h"
+#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/Intervals.h"
+#include "FIRe/ActionScript/ActionScriptRuntime.h"
 
 namespace fire::as {
 

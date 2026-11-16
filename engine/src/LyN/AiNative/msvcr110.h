@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Abi/msvcr110.h"
-#include "Gear/crt_rand.h"
+#include "Abi/Msvcr110.h"
+#include "Gear/Math/CrtRand.h"
 
-// The C runtime's rand() as the gamecode gets it (Abi/msvcr110.h): the engine's one game-thread
+// The C runtime's rand() as the gamecode gets it (Abi/Msvcr110.h): the engine's one game-thread
 // state, the sequence the exe's own callers draw from too.
 namespace ai {
 

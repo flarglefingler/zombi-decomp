@@ -4,12 +4,12 @@
 #include <memory>
 #include <vector>
 
-#include "Abi/texture_projector.h"
+#include "Abi/TextureProjector.h"
 #include "K3D/texture_projector.h"
-#include "K3D/visibility.h"
+#include "K3D/Visibility.h"
 
 // K3D_TextureProjectorManager (0x5233F0; instance 0xD30588), the engine's side of the interface the
-// gamecode gets as "Interface" (Abi/texture_projector.h): the projectors by id (a map, 0x523450 /
+// gamecode gets as "Interface" (Abi/TextureProjector.h): the projectors by id (a map, 0x523450 /
 // 0x523650), each registered in the sectors its box touches when it's made (0x523970); there's no
 // cap and no budget (docs/gameplay/gore.md 6.3). The renderer draws them after the CrackDirt
 // decals (Renderer::setTextureProjectors). [I] The commands go through the render queue in the exe

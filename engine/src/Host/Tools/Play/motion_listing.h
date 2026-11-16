@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 namespace big {
 class Library;
@@ -21,7 +21,7 @@ class Objects;
 // zd_physics's MOTION listings (tools only; docs/formats/motion.md 11, package 1's check).
 namespace tools {
 
-// --motion-check: every .mtn in the archives read (Motion/MotionSetup/file.h); how many read to their last
+// --motion-check: every .mtn in the archives read (Motion/MotionSetup/File.h); how many read to their last
 // byte, with the counts by body, shape and constraint type. Returns the exit code.
 int motionCheck(const big::Library& library);
 

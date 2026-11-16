@@ -2,14 +2,14 @@
 
 #include <cmath>
 
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Puppet/human_puppet.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Entity/entity_command.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Entity/EntityCommand.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 

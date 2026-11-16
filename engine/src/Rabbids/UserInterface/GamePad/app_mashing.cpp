@@ -1,20 +1,20 @@
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Flow/Loading/shortcut_loading.h"
 #include "Rabbids/UserInterface/GamePad/app_mashing.h"
 
 #include <cstdio>
 #include <string>
 
-#include "Rabbids/UserInterface/Hud/hud.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Library/StringStruct.h"
 
 namespace rabbids {
 

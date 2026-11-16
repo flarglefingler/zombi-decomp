@@ -1,8 +1,8 @@
-#include "Rabbids/Zombies/base_enemy_puppet.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

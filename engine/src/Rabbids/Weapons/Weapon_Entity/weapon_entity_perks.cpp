@@ -1,7 +1,7 @@
 // rabbids::Weapon_Entity's perks (its m_MyWeaponPerk, rabbids::WeaponPerkForUpdagrade): the bits the
 // workbench and the game player set (0x10054460, 0x100543C0) and the pass that turns them into the
 // runtime values (0x10054F80). docs/gameplay/workbench.md 2.
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

@@ -2,9 +2,9 @@
 
 #include <vector>
 
-#include "Abi/ai_model.h"
+#include "Abi/AiModel.h"
 #include "Rabbids/Triggers/trigger.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::MusicPlayer (hash 0xD437FA79, size 0x280, base rabbids::AIBasic; registration 0x10250790,
 // constructor 0x10250440, vtable 0x10345460; 153 in the data, the levels' SND_Music_* objects): a

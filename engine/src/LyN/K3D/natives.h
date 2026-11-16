@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Gear/types.h"
-#include "Abi/handles.h"
+#include "Gear/Core/Types.h"
+#include "Abi/Handles.h"
 
-// The K3D_* natives of the AI function table (Abi/ai_function_table.h) that set the renderer's
+// The K3D_* natives of the AI function table (Abi/AiFunctionTable.h) that set the renderer's
 // globals; the views manager's init and update call them (rabbids::ViewportManager, 0x102E09A0,
 // 0x102E0A60). The renderer reads them: the ratio lays the game's viewport in the window
 // (display_viewport.h), and the uncovered part of the screen is cleared to the colour every frame.

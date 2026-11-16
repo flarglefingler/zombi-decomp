@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Abi/handles.h"
-#include "Abi/physics.h"
-#include "Gear/math.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/Handles.h"
+#include "Abi/Physics.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::ObstacleAvoidance (registration 0x1026FF60; a BaseEnemy_Puppet's m_ObstacleAvoidance,
 // +0x52C): the yaw a zombie's steering adds to its wobble to go round the other actors and the walls

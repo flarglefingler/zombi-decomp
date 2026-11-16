@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Gear/math.h"
+#include "Gear/Math/Math.h"
 
 // A view's draw lists and the order the exe sorts them in (docs/formats/render_order.md, 3): the
 // G-buffer list (view +0x10, front to back), the transparency list (+0xEB0, back to front) and the

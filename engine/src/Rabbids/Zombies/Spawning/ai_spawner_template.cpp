@@ -1,17 +1,17 @@
-#include "Rabbids/Zombies/Spawning/ai_spawner_template.h"
+#include "Rabbids/Zombies/Spawning/AI_Spawner_Template.h"
 
-#include "Abi/slib_ai.h"
-#include "Abi/snk_interface.h"
+#include "Abi/SLibAi.h"
+#include "Abi/SnkInterface.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Managers/characters_cycling_manager.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Managers/entity_manager.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Managers/CharactersCyclingManager.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Managers/EntityManager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Flow/Universe.h"
 
 namespace rabbids {
 

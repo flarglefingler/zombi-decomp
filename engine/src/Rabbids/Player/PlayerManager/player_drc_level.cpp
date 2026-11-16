@@ -1,8 +1,8 @@
 // The game player's Prepper pad level (+0x45C): docs/gameplay/inventory.md 13.
-#include "Rabbids/UserInterface/GamePad/AppAim/app_aim.h"
-#include "Rabbids/UserInterface/GamePad/app_quest_items.h"
-#include "Rabbids/UserInterface/GamePad/MiniMap/minimap.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
+#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
+#include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

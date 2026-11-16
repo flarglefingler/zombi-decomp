@@ -3,13 +3,13 @@
 // the exploding death's channel. (0x10268370, the projectiles stuck in her (+0x2C4) hidden while
 // she's gone: [I] that list isn't kept, no weapon here sticks in a body.)
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
+#include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 #include "Rabbids/Effects/character_vfx.h"
-#include "Rabbids/Effects/sfx_particule_auto_destroy.h"
+#include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 
 namespace rabbids {
 

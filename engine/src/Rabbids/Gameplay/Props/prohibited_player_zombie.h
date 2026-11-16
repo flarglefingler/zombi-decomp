@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::ProhibitedPlayerZombie (hash 0xE77EFB0F, size 0x24, registration 0x1018D910, constructor
 // 0x1018D8B0, vtable 0x10335098; the 98 AI_NoRespawn objects of the revisit worlds, each a zone): a

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/handles.h"
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 namespace rabbids {
 class InteractiveBed;

@@ -23,7 +23,7 @@ add_custom_command(OUTPUT ${ZD_APP_ICON}
 set_source_files_properties(${ZD_APP_ICON} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 
 add_executable(ZOMBI MACOSX_BUNDLE
-  ${ZD_APP_SOURCES}/main.cpp
+  ${ZD_APP_SOURCES}/Main.cpp
   ${ZD_APP_SOURCES}/viewer.cpp
   ${ZD_APP_SOURCES}/bundle.cpp
   ${ZD_APP_SOURCES}/data_folder.cpp

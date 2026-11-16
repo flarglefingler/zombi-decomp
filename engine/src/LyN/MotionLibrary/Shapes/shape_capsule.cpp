@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "MotionLibrary/rigid_body.h"
+#include "MotionLibrary/RigidBody.h"
 
 namespace mot {
 

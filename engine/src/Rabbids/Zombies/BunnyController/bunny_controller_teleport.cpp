@@ -2,11 +2,11 @@
 // 0x11's update). docs/gameplay/zombie_types.md 8.2.
 
 #include "Rabbids/Behaviours/Zombies/behaviour_teleport.h"
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Zombies/BunnyController/bunny_controller.h"
-#include "Rabbids/Entity/entity_command.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Zombies/BunnyController/BunnyController.h"
+#include "Rabbids/Entity/EntityCommand.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

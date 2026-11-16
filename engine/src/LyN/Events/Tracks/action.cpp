@@ -1,9 +1,9 @@
 #include "Events/Tracks/action.h"
 
-#include "Actions/modifier.h"
-#include "Actions/Tree/node_action.h"
-#include "Gear/log.h"
-#include "Events/event_modifier.h"
+#include "Actions/ActionModifier.h"
+#include "Actions/Tree/NodeAction.h"
+#include "Gear/Logging/Log.h"
+#include "Events/EventModifier.h"
 
 namespace eve {
 

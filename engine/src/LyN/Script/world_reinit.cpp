@@ -1,7 +1,7 @@
 #include "Script/world_reinit.h"
 
-#include "Script/natives.h"
-#include "Strings/system.h"
+#include "Script/ScriptNatives.h"
+#include "Strings/StringSystem.h"
 
 namespace scr {
 

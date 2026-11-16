@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x59 of the zombies' table (vtable 0x10324200, 0x14 bytes; prio 5, channels 0x12,
 // blocked 0x12; ours: the class's name isn't known): the zombie held still while the player's

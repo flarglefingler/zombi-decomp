@@ -1,9 +1,9 @@
-#include "Rabbids/Gameplay/MountedWeapon/mounted_weapon.h"
+#include "Rabbids/Gameplay/MountedWeapon/MountedWeapon.h"
 
 #include <algorithm>
 #include <cmath>
 
-#include "Rabbids/Math/curves.h"
+#include "Rabbids/Math/Curves.h"
 
 namespace rabbids {
 namespace {

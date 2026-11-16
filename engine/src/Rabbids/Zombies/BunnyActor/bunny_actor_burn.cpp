@@ -1,8 +1,8 @@
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 
 #include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction.h"
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

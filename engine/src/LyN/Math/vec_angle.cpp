@@ -3,8 +3,8 @@
 #include <bit>
 #include <cmath>
 
-#include "CRuntime/libm.h"
-#include "Math/sse.h"
+#include "CRuntime/Libm.h"
+#include "Math/Sse.h"
 
 namespace mth {
 

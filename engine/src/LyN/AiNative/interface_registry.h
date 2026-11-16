@@ -3,9 +3,9 @@
 #include <string>
 #include <unordered_map>
 
-#include "Abi/library.h"
+#include "Abi/Library.h"
 
-// The engine's interface registry (Abi/library.h): the interfaces an AI library can ask for by
+// The engine's interface registry (Abi/Library.h): the interfaces an AI library can ask for by
 // name when it starts ("ai::EngineInterface", "physics::Interface",
 // "reflx::ClassRegistratorInterface").
 namespace ai {

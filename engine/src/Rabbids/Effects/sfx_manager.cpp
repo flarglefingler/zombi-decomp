@@ -1,13 +1,13 @@
 #include "Rabbids/Effects/sfx_manager.h"
 
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Effects/gore_log.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Effects/sfx_particule_auto_destroy.h"
-#include "Rabbids/Audio/Sound/sound_manager.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
+#include "Rabbids/Audio/Sound/SoundManager.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "Sound/SLib/smx.h"
+#include "Sound/SLib/Smx.h"
 
 // The group inserts of the scene-mix snapshots that change what a bus's sets do (SLib +0x1514, one pointer per
 // group and insert type). 0x5DBF40 writes the snapshot's weight into each of its group inserts (+8) and 0x5DFB20

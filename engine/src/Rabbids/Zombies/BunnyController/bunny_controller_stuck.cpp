@@ -3,13 +3,13 @@
 
 #include <cmath>
 
-#include "Rabbids/Behaviours/behaviour_table.h"
+#include "Rabbids/Behaviours/BehaviourTable.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_generic_action.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Zombies/BunnyController/bunny_controller.h"
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Zombies/BunnyController/BunnyController.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 
 namespace rabbids {
 

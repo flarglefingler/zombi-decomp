@@ -1,4 +1,4 @@
-#include "Rabbids/Triggers/trigger_test.h"
+#include "Rabbids/Triggers/TriggerTest.h"
 
 #include "Rabbids/Triggers/methods.h"
 

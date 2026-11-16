@@ -1,7 +1,7 @@
 // rabbids::DRCManager's script methods and its GamePad tutorials' states (docs/gameplay/flow/
 // tutorials.md 3).
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/tutorial_manager.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/TutorialManager.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace rabbids {

@@ -2,9 +2,9 @@
 
 #include <cmath>
 
-#include "Rabbids/Entity/actor_detector.h"
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Entity/ActorDetector.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

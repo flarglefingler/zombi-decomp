@@ -2,9 +2,9 @@
 
 #include <vector>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 #include "MotionLibrary/math.h"
-#include "MotionLibrary/Shapes/Convex/quickhull.h"
+#include "MotionLibrary/Shapes/Convex/Quickhull.h"
 
 // A hull's distinct face planes (0x8F9300, the hull's +0xA8 with its u16 count at +0xAC;
 // docs/formats/motion_library.md 8.1): each triangle's unit normal with its first vertex, unless

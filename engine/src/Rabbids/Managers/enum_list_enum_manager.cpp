@@ -1,7 +1,7 @@
 #include "Rabbids/Managers/enum_list_enum_manager.h"
 
-#include "Rabbids/Managers/characters_cycling_manager.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Managers/CharactersCyclingManager.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Resource/resource.h"
+#include "Resource/ResourceContainer.h"
 
 // A table's object group (.grp, tag GRP_, version 0; loader 0x7A66B0, through the .tbl's "group"
 // reference): the objects a table's shapes pick from, each with the id the shapes name it by.

@@ -8,14 +8,14 @@
 // reaches no listener, the element's movie element never exists (the element's update sends nothing
 // while FIRe holds none) and nothing is drawn. The code runs as the DLL's all the same.
 
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Library/StringStruct.h"
 
 namespace rabbids {
 

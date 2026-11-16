@@ -3,13 +3,13 @@
 #include <memory>
 #include <string_view>
 
-#include "Abi/reflx.h"
-#include "BigFile/archive.h"
+#include "Abi/Reflection.h"
+#include "BigFile/Archive.h"
 
 // The files an AI modifier's values come from: the instance's .reflx and its class's defaults,
 // the .rflxi named after the class (rabbids::PlayableActor -> rabbids_PlayableActor.rflxi; [I]:
 // how the engine finds a class's defaults isn't traced). The engine loads them and hands their
-// data sections and reference tables to the gamecode's reader (Abi/reflx.h, src/Rabbids/Reflection).
+// data sections and reference tables to the gamecode's reader (Abi/Reflection.h, src/Rabbids/Reflection).
 namespace ai {
 
 class ReflectionFiles {

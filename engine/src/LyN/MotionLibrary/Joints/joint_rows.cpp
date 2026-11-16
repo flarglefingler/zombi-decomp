@@ -3,9 +3,9 @@
 #include <cmath>
 #include <limits>
 
-#include "CRuntime/libm.h"
+#include "CRuntime/Libm.h"
 #include "MotionLibrary/body.h"
-#include "MotionLibrary/rigid_body.h"
+#include "MotionLibrary/RigidBody.h"
 
 namespace mot {
 

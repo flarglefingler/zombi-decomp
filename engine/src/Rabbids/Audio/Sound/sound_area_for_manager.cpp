@@ -1,8 +1,8 @@
 #include "Rabbids/Audio/Sound/sound_area_for_manager.h"
 
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Audio/Sound/sound_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Audio/Sound/SoundManager.h"
 
 namespace rabbids {
 

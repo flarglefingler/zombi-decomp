@@ -1,7 +1,7 @@
 // rabbids::BunnyPuppet's stuck zombie: its three generic maps (0x10086AE0, 0x10086F50, 0x10087060).
 // docs/gameplay/zombie_types.md 10.
 
-#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
+#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Puppet/generic_action_map.h"
 
 namespace rabbids {

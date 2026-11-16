@@ -1,7 +1,7 @@
 #include "Rabbids/Audio/Music/MusicManager.h"
 
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
 
 namespace rabbids {

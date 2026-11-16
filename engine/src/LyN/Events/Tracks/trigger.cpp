@@ -2,11 +2,11 @@
 
 #include <cstring>
 
-#include "AiNative/class_registrator.h"
-#include "Gear/log.h"
-#include "Events/event_modifier.h"
-#include "Objects/game_object.h"
-#include "World/objects.h"
+#include "AiNative/ClassRegistrator.h"
+#include "Gear/Logging/Log.h"
+#include "Events/EventModifier.h"
+#include "Objects/GameObject.h"
+#include "World/Objects.h"
 
 namespace eve {
 

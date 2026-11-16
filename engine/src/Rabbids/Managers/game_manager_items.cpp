@@ -1,9 +1,9 @@
 // rabbids::GameManager: the items' names the loot log shows (docs/gameplay/inventory.md 8).
 
-#include "Rabbids/UserInterface/GamePad/AppAim/app_aim.h"
-#include "Rabbids/UserInterface/GamePad/app_quest_items.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
+#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
 
 namespace rabbids {
 

@@ -1,23 +1,23 @@
 // rabbids::AppInventory's add: an item come in (0x101F31E0), the slots it fills (0x101F77A0 and its
 // stacks and new slots) and the fit (0x101F8620). docs/gameplay/inventory.md 6.2, 6.3. The game
 // flags' bit 6 (the versus modes) is taken as 0, the campaign's (docs/deviations.md T18).
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
 
 #include <cmath>
 
 #include "Rabbids/Behaviours/Player/behaviour_weapon_switch.h"
-#include "Rabbids/UserInterface/GamePad/app_quest_items.h"
-#include "Rabbids/UserInterface/GamePad/Notebook/app_notebook.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
-#include "Rabbids/UserInterface/Inventory/inventory.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
+#include "Rabbids/UserInterface/GamePad/Notebook/APPNotebook.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Managers/score_manager.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/math.h"
+#include "Gear/Math/Math.h"
 
 // MTH's interpolation between two rotation matrices, as the action tree's magic box combines its
 // children's deltas (the mix 0x77DE00, the blend 0x780570, the speed mix 0x783260): each matrix to

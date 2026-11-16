@@ -3,15 +3,15 @@
 #include <cmath>
 #include <vector>
 
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Entity/entity_command.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/shape_manager.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Entity/EntityCommand.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/Shape_Manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/soft_col.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Puppet/SoftCol.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

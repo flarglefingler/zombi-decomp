@@ -2,10 +2,10 @@
 
 #include <vector>
 
-#include "Gear/math.h"
+#include "Gear/Math/Math.h"
 #include "K3D/light.h"
-#include "K3D/object_volume.h"
-#include "Resource/resource.h"
+#include "K3D/ObjectVolume.h"
+#include "Resource/ResourceContainer.h"
 
 // The occluder modifier (.occ, tag OCC, component class 35; vtable 0xCA4DE0, loaded by the
 // serializer reflection of the class, the body read here is the one the shipped files have):

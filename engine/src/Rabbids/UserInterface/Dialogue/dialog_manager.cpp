@@ -1,16 +1,16 @@
-#include "Rabbids/UserInterface/Dialogue/dialog_manager.h"
+#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
 
 #include <cstdio>
 #include <cstdlib>
 
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Flow/Missions/mission_manager.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Flow/Missions/MissionManager.h"
+#include "Rabbids/Library/Random.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

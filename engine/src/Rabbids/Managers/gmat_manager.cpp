@@ -2,9 +2,9 @@
 
 #include <cmath>
 
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

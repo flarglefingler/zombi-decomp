@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "FIRe/Tessellation/segments.h"
+#include "FIRe/Tessellation/Segments.h"
 
 namespace fire::tess {
 

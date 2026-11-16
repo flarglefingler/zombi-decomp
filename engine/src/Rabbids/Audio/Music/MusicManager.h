@@ -1,13 +1,13 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Abi/handles.h"
-#include "Gear/math.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Abi/Handles.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::MusicManager (hash 0x84447411, size 0x40, base rabbids::AIMng; registration 0x102BBC10,
 // constructor 0x102BBBE0, vtable 0x1034B9A8): _kit_interne's Mng_Music.obj, whose SNL modifier is
-// the music (the engine's, Sound/Snl/modifier.h, through snl::Interface). It plays one music at a
+// the music (the engine's, Sound/Snl/SnlModifier.h, through snl::Interface). It plays one music at a
 // time by id (an entry's name in ZombiU_Musics.sld) and priority: a request plays when it names
 // another music with a higher priority than the one playing, which then holds the request's
 // "playing" priority. The level's rabbids::MusicPlayers ask for theirs (Rabbids/Audio/Music/MusicPlayer.h),

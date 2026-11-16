@@ -2,14 +2,14 @@
 #include <cmath>
 #include <string>
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/UserInterface/GamePad/MiniMap/minimap.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
 #include "Rabbids/Gameplay/MiniMap/sonar_actor.h"
-#include "Rabbids/UserInterface/Hud/hud_drc.h"
+#include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

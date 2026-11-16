@@ -1,8 +1,8 @@
 // rabbids::PlayableActor's spit screen: the spitter's slime on the view (docs/gameplay/
 // zombie_types.md 5.3; the blood screen's pattern, playable_actor_blood.cpp).
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

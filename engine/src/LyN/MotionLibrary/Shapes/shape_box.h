@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MotionLibrary/Shapes/shape.h"
+#include "MotionLibrary/Shapes/ShapesShape.h"
 
 // The box (type 0x8003, vtable 0xCB2370, 0x28 bytes: +0x18 the half extents; made by 0x87A690
 // from the .mtn's box shape).

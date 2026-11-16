@@ -1,14 +1,14 @@
 // rabbids::BunnyActor: its body's loot (its object's rabbids::AI_InteractiveObjectCallback, +0xE5C):
 // the items it's given and when it may be searched (docs/gameplay/loot.md 6).
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include <unordered_map>
 
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
 #include "Rabbids/Gameplay/Loot/loot_trace.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

@@ -2,10 +2,10 @@
 
 #include <vector>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 #include "MotionLibrary/Collision/polytope.h"
 #include "MotionLibrary/math.h"
-#include "MotionLibrary/Shapes/Convex/quickhull.h"
+#include "MotionLibrary/Shapes/Convex/Quickhull.h"
 
 // A convex hull's polytope (0x917500, the hull's +0xB0; docs/formats/motion_library.md 8.1): its
 // points, its faces (one per triangle, then coplanar neighbours merged into convex polygons), its

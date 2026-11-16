@@ -1,11 +1,11 @@
 // The game manager's HUD reset (Hud's 0x1012DAD0): every variable of the HUD's movie sent back to
 // its blank value, as the game flow's front-end return does (0x1019F7F0, docs/gameplay/flow/death.md).
 
-#include "Rabbids/UserInterface/Hud/hud.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/hud_subtitle.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/tutorial_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/TutorialManager.h"
 
 namespace rabbids {
 

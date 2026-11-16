@@ -3,20 +3,20 @@
 
 #include <cmath>
 
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/Gameplay/Doors/door.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Weapons/paf.h"
-#include "Rabbids/Puppet/human_puppet.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Gameplay/Doors/Door.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Weapons/DamageInfo.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Gameplay/Scanner/scanner_pickable.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

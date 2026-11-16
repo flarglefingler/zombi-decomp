@@ -1,8 +1,8 @@
 #include "Rabbids/Flow/Loading/dyn_loading.h"
 
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Flow/Loading/loading_manager.h"
-#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Flow/Loading/LoadingManager.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace rabbids {

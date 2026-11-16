@@ -1,24 +1,24 @@
 // rabbids' PC menus (GF+0xCC): the machine, the start screen, the top menu, the pause list and the
 // menu music. The options pages are main_menu_options.cpp, the save slots main_menu_slots.cpp.
 
-#include "Rabbids/UserInterface/Menus/MainMenu/main_menu.h"
+#include "Rabbids/UserInterface/Menus/MainMenu/MainMenu.h"
 
 #include <cstdio>
 
-#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/UserInterface/Menus/MainMenu/menu_input.h"
 #include "Rabbids/UserInterface/Menus/MainMenu/menu_list.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Managers/viewport_manager.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Managers/ViewportManager.h"
 #include "Rabbids/Managers/outgame_manager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Triggers/activator_event.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Triggers/ActivatorEvent.h"
+#include "Rabbids/Library/StringStruct.h"
 
 namespace rabbids {
 

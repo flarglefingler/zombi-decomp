@@ -1,5 +1,5 @@
 // The frame's recycled GPU buffers (frame_buffers.h).
-#include "Render/Metal/frame_buffers.h"
+#include "Render/Metal/FrameBuffers.h"
 
 #include <algorithm>
 #include <cstring>

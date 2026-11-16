@@ -1,7 +1,7 @@
 // rabbids::CharacterVFX's parts for the special zombies (docs/gameplay/zombie_types.md): the
 // spitter's smoke, the super zombie's look.
 
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Effects/character_vfx.h"
 
 namespace rabbids {

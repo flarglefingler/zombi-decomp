@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Rabbids/Gameplay/Interactive/interactive_callback.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
+#include "Rabbids/Library/StringStruct.h"
 
 // rabbids::ShortcutLoading (hash 0xFD587D70, 0x2B8 bytes, base rabbids::InteractiveCallback;
 // registration 0x101B3F60, constructor 0x101B2FF0, vtable 0x10336F18; the 10 sewer manholes,

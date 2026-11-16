@@ -1,10 +1,10 @@
 #include "Rabbids/Behaviours/Player/behaviour_player_action.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Managers/achievement_manager.h"
+#include "Rabbids/Managers/AchievementManager.h"
 
-#include "Rabbids/Entity/actor.h"
+#include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 

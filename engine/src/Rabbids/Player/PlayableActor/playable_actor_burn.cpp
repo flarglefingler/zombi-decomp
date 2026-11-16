@@ -2,8 +2,8 @@
 
 #include <algorithm>
 
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
-#include "Rabbids/Player/HumanPuppetThird/human_puppet_third.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 
 namespace rabbids {
 

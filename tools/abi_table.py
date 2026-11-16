@@ -1,4 +1,4 @@
-"""Generate engine/src/Abi/ai_function_table.h, the AI function table as the engine hands it to
+"""Generate engine/src/Abi/AiFunctionTable.h, the AI function table as the engine hands it to
 the gamecode library (docs/engine.md, The gamecode library).
 
 The table is a struct whose members sit at their ABI index (data/abi_map.csv, from
@@ -22,7 +22,7 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / 'engine/src/Abi/ai_function_table.h'
+OUT = ROOT / 'engine/src/Abi/AiFunctionTable.h'
 
 # (index, return type, parameters, what it does; exe native when abi_map.csv has none)
 ENTRIES = [
@@ -460,8 +460,8 @@ def main():
         '',
         '#include <cstddef>',
         '',
-        '#include "Abi/handles.h"',
-        '#include "Gear/math.h"',
+        '#include "Abi/Handles.h"',
+        '#include "Gear/Math/Math.h"',
         '',
         '// The AI function table (docs/recon.md, Engine <-> gamecode contract): the engine\'s functions the',
         '// gamecode calls, at the indices of AIFunctionsMapping.txt (data/abi_map.csv). The DLL gets it from',

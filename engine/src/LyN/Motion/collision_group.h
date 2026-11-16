@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 namespace motion {
 

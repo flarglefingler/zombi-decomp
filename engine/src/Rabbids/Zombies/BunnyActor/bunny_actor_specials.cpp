@@ -3,14 +3,14 @@
 // the doctor) and the link types its paths may take (0x100975C0). Each type's behaviours are in
 // their own files. docs/gameplay/zombie_types.md.
 
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/shape_manager.h"
-#include "Rabbids/Library/random.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

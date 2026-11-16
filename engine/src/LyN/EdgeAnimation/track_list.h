@@ -3,8 +3,8 @@
 #include <vector>
 
 #include "EdgeAnimation/signal.h"
-#include "EdgeAnimation/animation.h"
-#include "Resource/resource.h"
+#include "EdgeAnimation/EdgeAnimation.h"
+#include "Resource/ResourceContainer.h"
 
 // A track list (.trl, tag TRL_, version 34; loader 0x837100; docs/formats/animation.md 1.4): an
 // animation as the ACT plays it, the Edge animation it carries (kept 16-aligned at trl+0x14) with

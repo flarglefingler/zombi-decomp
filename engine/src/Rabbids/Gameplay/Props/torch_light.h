@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Gear/math.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace rabbids {
 

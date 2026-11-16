@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/math.h"
+#include "Gear/Math/Math.h"
 
 // MTH's 4x4 matrices as the skeleton uses them (JD4 MTH_tt_Matrix): rows X, Y, Z (the axes) and T
 // (the translation), row vectors, which is core::Mat4's storage (m[0..3] X, m[12..15] T). The
@@ -23,7 +23,7 @@ core::Mat4 mulAffine(const core::Mat4& a, const core::Mat4& b);
 void mul3x3(core::Mat4& out, const core::Mat4& a, const core::Mat4& b);
 
 // 0xB6B760: the rotation rows orthonormalised in place, lane by lane: Y' = Z × X, Z' = X × Y', each
-// row scaled by its rsqrtps with a Newton step ((0.5 − r²·(0.5·n))·r + r; Math/sse.h); the squared
+// row scaled by its rsqrtps with a Newton step ((0.5 − r²·(0.5·n))·r + r; Math/Sse.h); the squared
 // lengths summed (x + y) + z, Z's as x + (y + z). T is kept.
 void orthonormalize(core::Mat4& m);
 

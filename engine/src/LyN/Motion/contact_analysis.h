@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "Gear/math.h"
-#include "Gear/types.h"
+#include "Gear/Math/Math.h"
+#include "Gear/Core/Types.h"
 #include "Motion/contact_report.h"
 
 // An entity's contact analysis and its sounds (the entity's +0x18 .. +0x168; docs/formats/motion.md

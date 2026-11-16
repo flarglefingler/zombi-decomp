@@ -9,7 +9,7 @@
 #include "MotionLibrary/Collision/contact_record.h"
 #include "MotionLibrary/Collision/manifold.h"
 #include "MotionLibrary/material.h"
-#include "MotionLibrary/rigid_body.h"
+#include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 
 namespace mot {

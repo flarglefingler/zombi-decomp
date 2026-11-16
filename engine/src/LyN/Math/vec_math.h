@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Gear/math.h"
+#include "Gear/Math/Math.h"
 
-// MTH's vector natives of the AI function table (Abi/ai_function_table.h).
+// MTH's vector natives of the AI function table (Abi/AiFunctionTable.h).
 namespace mth {
 
 // 823 (0x653680 -> 0x478EA0): the length: (x·x + y·y) + z·z in floats, then its square root

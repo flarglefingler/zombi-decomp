@@ -1,20 +1,20 @@
 // rabbids::APPWorkbench: the GamePad's workbench application, its life (the readiness, the on and
 // off, the update) and its weapons. The kits and the upgrade: app_workbench_perks.cpp; the
 // weapons' carousel: app_workbench_carousel.cpp. docs/gameplay/workbench.md 4.
-#include "Rabbids/UserInterface/GamePad/Workbench/app_workbench.h"
+#include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
 
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
-#include "Rabbids/UserInterface/Hud/hud_drc.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/Inventory/inventory.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

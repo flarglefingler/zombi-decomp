@@ -1,6 +1,6 @@
 #include "Rabbids/Behaviours/Player/behaviour_stand_still.h"
 
-#include "Rabbids/Entity/entity_command.h"
+#include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
 namespace rabbids {

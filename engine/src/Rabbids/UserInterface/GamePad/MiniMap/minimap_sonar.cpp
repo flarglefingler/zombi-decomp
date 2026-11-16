@@ -4,17 +4,17 @@
 #include <cstdio>
 #include <string>
 
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/UserInterface/GamePad/MiniMap/minimap.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Gameplay/MiniMap/sonar_actor.h"
-#include "Rabbids/Gameplay/Scanner/scanner_pickable.h"
-#include "Rabbids/UserInterface/Hud/hud_drc.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
+#include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

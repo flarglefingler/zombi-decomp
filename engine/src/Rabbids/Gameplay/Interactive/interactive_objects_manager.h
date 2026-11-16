@@ -3,9 +3,9 @@
 #include <array>
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Gear/math.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::InteractiveObjectsManager (hash 0xAA513631, size 0x118, registration 0x102B69D0,
 // constructor 0x102B4AB0, vtable 0x1034B3F0; Mng_InteractiveObjects.obj in the kit world

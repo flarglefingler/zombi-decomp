@@ -1,7 +1,7 @@
 // rabbids::BunnyPuppet's super zombie rush: its generic map (0x10087170). docs/gameplay/zombie_types.md
 // 7.1.
 
-#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
+#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Puppet/generic_action_map.h"
 
 namespace rabbids {

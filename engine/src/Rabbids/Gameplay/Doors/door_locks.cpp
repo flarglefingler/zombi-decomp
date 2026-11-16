@@ -2,9 +2,9 @@
 // unlock, the locks a sequence switches back on, the tests of a failed unlock and of a try, and what a
 // lock's switch asks of its door's other locks.
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Gameplay/Doors/door.h"
-#include "Rabbids/Gameplay/Scanner/scanner_pickable.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Gameplay/Doors/Door.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 
 namespace rabbids {
 

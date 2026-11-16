@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/handles.h"
-#include "Rabbids/Behaviours/behaviour_manager.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Behaviours/BehaviourManager.h"
 
 namespace rabbids {
 

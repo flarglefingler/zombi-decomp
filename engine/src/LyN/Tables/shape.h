@@ -3,13 +3,13 @@
 #include <string>
 #include <vector>
 
-#include "Gear/math.h"
-#include "Resource/resource.h"
+#include "Gear/Math/Math.h"
+#include "Resource/ResourceContainer.h"
 
 // A table's shapes (.shp, tag SHP_; loader 0x73BCA0 -> 0x73BB40, through the .tbl's "shape"
 // reference): the outfits a character can wear. Each shape is a list of entries, each an object of
 // the table's group (Tables/group.h) linked to a bone of its skeleton with an offset; setting a shape
-// (TBL_SetShape) makes a copy of each entry's object, linked to its bone (Tables/modifier.h). The
+// (TBL_SetShape) makes a copy of each entry's object, linked to its bone (Tables/TableModifier.h). The
 // first-person survivor's Casual_First_H_M_Reg_Test.shp has 24 shapes of two entries each (the
 // arms on Spine2, the lower body on Hips). docs/formats/visual.md, The first-person body.
 namespace tbl {

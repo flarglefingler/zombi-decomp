@@ -4,13 +4,13 @@
 #include <string>
 #include <vector>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 #include "MotionLibrary/world.h"
 
 // A physics world (the engine's wrapper, 0x7311B0 -> 0x7302E0, 0x104 bytes, vtable 0xCA2360;
 // docs/formats/motion.md 3): the library's world, its step mode and the lists its frame walks.
 // The manager (Motion/physics.h) makes two: "Physics Main World" (the .mtn entities) and "Physics
-// Zde World" (the .zde zones: Zones/modifier.h).
+// Zde World" (the .zde zones: Zones/ZoneModifier.h).
 namespace motion {
 
 class PhysicsBody;

@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include "Gear/math.h"
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x34 (vtable 0x1031AB78, 0x60 bytes, made by 0x100D8980; prio 5, channels 0x13,
 // blocked 0x32): the interaction a template's use starts (0x100E0190, the default case: the crouch

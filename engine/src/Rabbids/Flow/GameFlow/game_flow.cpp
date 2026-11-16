@@ -1,12 +1,12 @@
-#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
 
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Flow/Loading/loading_manager.h"
+#include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Library/StringStruct.h"
 
 namespace rabbids {
 

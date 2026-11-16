@@ -1,7 +1,7 @@
 #include "Rabbids/Managers/interest_point.h"
 
 #include "Rabbids/Managers/interest_manager.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::AIManager (hash 0x07322AFE, size 0xA8, registration 0x102850A0, constructor 0x10284B80,
 // vtable 0x103480A8): the managers' block, the AI of the kit world _kit_interne itself (its .mdf's
@@ -38,7 +38,7 @@ public:
     ~AIManager() override;
 
     // vt+0x10 (0x10285070): the universe's 0x1018F7E0 (the game flow's direct start when a world
-    // loads without the flow asking: Rabbids/Flow/universe.h)
+    // loads without the flow asking: Rabbids/Flow/Universe.h)
     void reset() override;
 
     // vt+0x14 (0x10284DB0): +0x34 0, then the managers' vt+0x48 in the order +0x3C level, +0x44 game,

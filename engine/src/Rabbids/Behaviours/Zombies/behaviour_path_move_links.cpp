@@ -4,14 +4,14 @@
 // closed door, bashed until it gives way. docs/gameplay/zombies.md 6.2, 6.3.
 #include <cmath>
 
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Behaviours/Zombies/behaviour_path_move.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Gameplay/Traversal/crossable_gen.h"
-#include "Rabbids/Gameplay/Doors/door.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Gameplay/Traversal/Crossable_Gen.h"
+#include "Rabbids/Gameplay/Doors/Door.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

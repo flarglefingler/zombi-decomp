@@ -1,17 +1,17 @@
-#include "Rabbids/Audio/Sondra/sondra.h"
+#include "Rabbids/Audio/Sondra/Sondra.h"
 
-#include "Abi/physics.h"
+#include "Abi/Physics.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction.h"
-#include "Rabbids/Zombies/Spawning/ai_spawner_template.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Math/matrix.h"
-#include "Rabbids/Weapons/paf.h"
+#include "Rabbids/Zombies/Spawning/AI_Spawner_Template.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Math/Matrix.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Weapons/weapon_puppet.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Weapons/Weapon_Puppet.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

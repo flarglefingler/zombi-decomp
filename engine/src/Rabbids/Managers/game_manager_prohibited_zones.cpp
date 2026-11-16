@@ -1,8 +1,8 @@
 // rabbids::GameManager's list of the prohibited player-zombie zones (docs/gameplay/flow/death.md 4).
 #include <algorithm>
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
 
 namespace rabbids {
 

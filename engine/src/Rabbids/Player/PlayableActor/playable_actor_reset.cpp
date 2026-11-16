@@ -1,13 +1,13 @@
 // rabbids::PlayableActor's reset (vt+0x10, 0x100E7C70) and the weapon state it clears through
 // vt+0x218 (0x100E66E0): the actor's state set to what a fresh one holds. The engine calls it at
-// the modifier's init and at every WOR_Reinit (AiNative/modifier.cpp). Also the frame a corpse's loot
+// the modifier's init and at every WOR_Reinit (AiNative/AiNativeModifier.cpp). Also the frame a corpse's loot
 // action keeps (0x100F6900) and puts the actor back at (0x100DB340's end, 0x100E0770).
 // docs/player.md, Reset.
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/human_puppet.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 
 namespace rabbids {

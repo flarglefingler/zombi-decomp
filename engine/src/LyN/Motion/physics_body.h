@@ -3,8 +3,8 @@
 #include <memory>
 #include <vector>
 
-#include "Abi/physics.h"
-#include "Gear/math.h"
+#include "Abi/Physics.h"
+#include "Gear/Math/Math.h"
 #include "MotionLibrary/body_contacts.h"
 #include "MotionLibrary/body_overlaps.h"
 #include "Motion/contact_report.h"

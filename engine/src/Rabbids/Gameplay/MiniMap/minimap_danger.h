@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::MiniMap_Danger (hash 0x452DC1DA, 0x40 bytes, registration 0x101F0CA0 over 0x615C5E7A,
 // factory 0x101F0C70, vtable 0x1033C478): a danger's circle on the minimap (the gas tanks' prefabs,

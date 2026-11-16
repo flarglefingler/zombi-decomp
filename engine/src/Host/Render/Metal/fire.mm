@@ -1,6 +1,6 @@
 // FIRe's render device on Metal: the player's draws over the frame, through
 // shaders/material/G0/basic_Rendering.metal's Fire techniques (docs/formats/fire.md 2.4, 8.2).
-#include "Render/Metal/fire_pass.h"
+#include "Render/Metal/UserInterface.h"
 #include "Render/Metal/renderer_impl.h"
 
 #include <algorithm>
@@ -10,9 +10,9 @@
 #include <cstring>
 #include <utility>
 
-#include "Gear/log.h"
-#include "FIRe/draw.h"
-#include "FIRe/player.h"
+#include "Gear/Logging/Log.h"
+#include "FIRe/Draw.h"
+#include "FIRe/FIRePlayer.h"
 #include "K3D/natives.h"
 
 namespace render {

@@ -3,10 +3,10 @@
 // arguments always converted, min / max NaN if either is, round = floor(x + 0.5) with the sum in the x87's registers (0xB32D90).
 #include <cmath>
 
-#include "FIRe/ActionScript/arithmetic.h"
-#include "FIRe/ActionScript/Builtins/builtins.h"
-#include "FIRe/ActionScript/function.h"
-#include "FIRe/ActionScript/runtime.h"
+#include "FIRe/ActionScript/Arithmetic.h"
+#include "FIRe/ActionScript/Builtins/Builtins.h"
+#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/ActionScriptRuntime.h"
 
 namespace fire::as {
 

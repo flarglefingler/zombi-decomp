@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "Gear/log.h"
+#include "Gear/Logging/Log.h"
 
 namespace k3d {
 

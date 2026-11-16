@@ -1,6 +1,6 @@
 #include "Rabbids/Behaviours/Player/behaviour_player_hit.h"
 
-#include "Rabbids/Entity/actor.h"
+#include "Rabbids/Entity/Actor.h"
 
 namespace rabbids {
 

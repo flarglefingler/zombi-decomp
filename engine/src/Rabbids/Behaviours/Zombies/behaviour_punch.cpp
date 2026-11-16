@@ -2,12 +2,12 @@
 
 #include <cmath>
 
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Weapons/paf.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/soft_col.h"
+#include "Rabbids/Puppet/SoftCol.h"
 
 namespace rabbids {
 

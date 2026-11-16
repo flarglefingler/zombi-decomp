@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::AIDirector (AIDirector.obj's AI in the kit world _kit_interne; hash 0x2E48852C, size 0x430,
 // registration 0x102A0AA0, vtable 0x10349728): the horde director of the Wii U build. Its data
@@ -21,7 +21,7 @@
 // a data script puts an object in list 2 (OBJ_ListSet from an SCR stream) is not scanned for.
 //
 // The dataset id (+0x418, +0x41C, +0x420, +0x424, +0x428): the one part of its state the campaign reads, by
-// rabbids::Section_LD's start (Gameplay/Traversal/section_ld.h), which picks its paths by it. The MapOverwriter's init
+// rabbids::Section_LD's start (Gameplay/Traversal/Section_LD.h), which picks its paths by it. The MapOverwriter's init
 // sets +0x418 (its m_Mission_Forced2: -1 unless a world says otherwise) and +0x420 (its m_priority) with 0x1029F730
 // and, when its m_AIDirector_IsUsed is off, +0x428's flags with 0x1029F290; the director's own start copies +0x41C
 // (the mission a script set, Exec_AIDirector_MissionSet) over +0x418 unless it is -1. Nothing in the data calls the

@@ -6,11 +6,11 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Gear/log.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Managers/viewport_manager.h"
+#include "Gear/Logging/Log.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Managers/ViewportManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x48 (vtable 0x1031A96C, 0xC bytes; prio 3, channels 0x11, blocked 0x10): what
 // RaiseWeapon(true) starts (0x100E5870), holding the arms' channel while 30 Weapon_TakeOut plays.

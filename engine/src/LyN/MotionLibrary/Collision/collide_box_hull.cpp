@@ -4,7 +4,7 @@
 #include "MotionLibrary/Collision/polytope_contacts.h"
 #include "MotionLibrary/Collision/polytope_sat.h"
 #include "MotionLibrary/Shapes/shape_box.h"
-#include "MotionLibrary/Shapes/shape_convex.h"
+#include "MotionLibrary/Shapes/ShapeConvex.h"
 
 namespace mot {
 

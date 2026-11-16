@@ -4,13 +4,13 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "Rabbids/Entity/actor_detector.h"
-#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Entity/ActorDetector.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Managers/interest_point.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

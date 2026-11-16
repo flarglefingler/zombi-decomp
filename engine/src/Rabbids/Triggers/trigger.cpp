@@ -5,8 +5,8 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "Rabbids/Library/interfaces.h"
-#include "Gear/log.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Gear/Logging/Log.h"
 
 namespace ai {
 

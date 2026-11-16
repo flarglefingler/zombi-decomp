@@ -1,7 +1,7 @@
 #include "Rabbids/Behaviours/Zombies/behaviour_move_and_play.h"
 
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Zombies/base_enemy_puppet.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 
 namespace rabbids {
 

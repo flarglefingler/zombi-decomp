@@ -3,12 +3,12 @@
 #include <set>
 #include <vector>
 
-#include "Abi/handles.h"
+#include "Abi/Handles.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
-#include "Gear/math.h"
+#include "Gear/Math/Math.h"
 #include "Rabbids/Effects/dismemberment.h"
 #include "Rabbids/Effects/hit_entry.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::CharacterVFX (hash 0xDCF126E8, size 0x35C, registration 0x1026BB30, constructor
 // 0x10264C00): a character's effects, the zombie's m_CharacterVFX (BaseEnemy_Puppet +0x5D4): the

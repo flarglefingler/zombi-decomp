@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Weapons/Projectiles/projectile_base.h"
+#include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 
 // rabbids::Projectile_Throwing (size 0x2A0, registration 0x1004B300, no reflected fields; base

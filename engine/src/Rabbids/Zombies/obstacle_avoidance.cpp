@@ -3,12 +3,12 @@
 #include <cmath>
 #include <vector>
 
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Managers/enemy_manager.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Managers/EnemyManager.h"
 #include "Rabbids/Entity/entity.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

@@ -2,9 +2,9 @@
 
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Abi/handles.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::EnumMtaManager (MNG_Material_Definition.obj in _kit_Zombie_Player_Color_Mat_MNG;
 // registration near 0x102C71B0, constructor 0x102C7110): the outfits' materials by enum id, each with

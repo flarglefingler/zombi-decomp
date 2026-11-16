@@ -1,6 +1,6 @@
 #include "K3D/Visual/skin.h"
 
-#include "Gear/log.h"
+#include "Gear/Logging/Log.h"
 
 namespace k3d {
 
@@ -20,7 +20,7 @@ Skin Skin::read(res::Reader& r) {
 
     // 0x51A110: the bones, the file's first is the list's last (the index counts down). Each: the
     // hash (a u16 below version 9), then a u16 count of {f32, u16} pairs the PC skips (with the
-    // per-version matrices before them: the bind pose comes from the skeleton, Skeleton/skeleton.h)
+    // per-version matrices before them: the bind pose comes from the skeleton, Skeleton/Skeleton.h)
     for (size_t i = s.bones.size(); i-- > 0;) {
         s.bones[i] = s.version < 9 ? r.readU16() : r.readU32();
         const u16 n = r.readU16();

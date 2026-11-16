@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/Zombies/behaviour_path_move.h"
+#include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
 
 // Behaviours 0x4D and 0x3B of the zombies' table, the prepare punch and the prepare grab (one class,
 // constructor 0x100AA910, 0x340 bytes, on the path move 0x100A68F0: vtables 0x10324680 and

@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Abi/handles.h"
+#include "Abi/Handles.h"
 
 // The gamecode's sound helper (a member of many classes: HumanPuppet's at +0x148; init
 // 0x10039B30, plays 0x10039F00 -> 0x1003A1C0 -> 0x1003A4C0): an object's sound kits (component

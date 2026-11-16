@@ -5,8 +5,8 @@
 #include <algorithm>
 #include <string>
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

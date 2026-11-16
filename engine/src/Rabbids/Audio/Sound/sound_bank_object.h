@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::SoundBankObject (class hash 0xA4C2A841, size 0x30; vtable 0x1034BC20): the AI of a
 // survivor's sound bank object (PC_SoundBank_Male_01.obj ... in the kit worlds

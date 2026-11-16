@@ -1,12 +1,12 @@
 // CAM_PlayableActorCamera's modes: the requests, the switches the view makes from them, the view
 // relative to the puppet and the death's flag. docs/player.md, Camera, The modes.
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 
-#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Audio/Music/MusicManager.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

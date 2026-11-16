@@ -6,7 +6,7 @@
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/material.h"
 #include "MotionLibrary/Queries/query_filter.h"
-#include "MotionLibrary/Shapes/shape.h"
+#include "MotionLibrary/Shapes/ShapesShape.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 #include "MotionLibrary/world.h"
 

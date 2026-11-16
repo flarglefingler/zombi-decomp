@@ -1,22 +1,22 @@
 // rabbids::APPNotebook: its pages, their acquiring and the profile's part. docs/gameplay/notebook.md.
-#include "Rabbids/UserInterface/GamePad/Notebook/app_notebook.h"
+#include "Rabbids/UserInterface/GamePad/Notebook/APPNotebook.h"
 
 #include <cstdio>
 
-#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
-#include "Rabbids/UserInterface/Hud/hud_drc.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/Inventory/inventory.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Library/StringStruct.h"
 
 namespace rabbids {
 

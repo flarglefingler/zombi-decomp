@@ -1,6 +1,6 @@
 #include "Rabbids/Effects/sfx_material_setup.h"
 
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

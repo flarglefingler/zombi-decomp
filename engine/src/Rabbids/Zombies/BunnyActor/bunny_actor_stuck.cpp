@@ -2,9 +2,9 @@
 // Its brain is the controller's state 9 (bunny_controller_stuck.cpp), its maps the puppet's
 // (bunny_puppet_stuck.cpp).
 
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 
 namespace rabbids {
 

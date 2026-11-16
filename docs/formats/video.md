@@ -18,7 +18,7 @@ flags' bit `0x40` (`+0x2C`, given to `0x6AD7F0`/`0x6ADD70`) and `BinkDoFrame`; w
 time, and then ends at the last frame (`FrameNum == Frames`) or calls
 `BinkNextFrame` for the next pass. `0x40` only lets Bink read on past the last
 frame: the full-screen worker still ends there. `bink::Player::update` runs those
-passes for the host clock's time over the same calls (`Bink/binkw32.h`, on the host's
+passes for the host clock's time over the same calls (`Bink/Binkw32.h`, on the host's
 decoder: frames due by their stream timestamps, the last one ending at the clip's
 duration, `FrameNum == Frames` once the decoder has reached the end); `zd_bink --worker-check` (case
 `video_bink_worker`) plays the Ubisoft logo at 60 Hz with one half-second update,

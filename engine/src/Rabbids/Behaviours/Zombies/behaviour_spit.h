@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Abi/handles.h"
-#include "Rabbids/Behaviours/behaviour.h"
-#include "Rabbids/Behaviours/behaviour_manager.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Behaviours/Behaviour.h"
+#include "Rabbids/Behaviours/BehaviourManager.h"
 
 // Behaviour 0x55 of the zombies' table, the spitter's spit (constructor 0x100ADF10, 0x18 bytes,
 // vtable 0x103263E4, factory 0x100911D0; prio 4, channels 0, blocked 0xB7; the brain's state 0x1D

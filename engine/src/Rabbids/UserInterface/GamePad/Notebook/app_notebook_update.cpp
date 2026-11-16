@@ -4,11 +4,11 @@
 #include <cmath>
 #include <cstdio>
 
-#include "Rabbids/UserInterface/GamePad/Notebook/app_notebook.h"
+#include "Rabbids/UserInterface/GamePad/Notebook/APPNotebook.h"
 #include "Rabbids/UserInterface/Hud/fire_manager.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

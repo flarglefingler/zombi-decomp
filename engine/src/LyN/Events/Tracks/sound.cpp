@@ -4,12 +4,12 @@
 #include <cstdlib>
 #include <optional>
 
-#include "Gear/log.h"
+#include "Gear/Logging/Log.h"
 
-#include "Events/event_modifier.h"
-#include "Objects/game_object.h"
+#include "Events/EventModifier.h"
+#include "Objects/GameObject.h"
 #include "Sound/SLib/system.h"
-#include "World/objects.h"
+#include "World/Objects.h"
 
 namespace eve {
 
@@ -59,7 +59,7 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
         instance_ = sound->play(c.resourceKey, c.slibType, params);
         slotCue_ = mark;
 
-        // (Tools: with ZD_SND_LOG, as the level's emitters', Sound/world.cpp)
+        // (Tools: with ZD_SND_LOG, as the level's emitters', Sound/SoundWorld.cpp)
         if (instance_ && std::getenv("ZD_SND_LOG"))
             LOG_INFO("sound: event %08X track %zu plays %s", event.owner()->key(), track,
                      sound->describe(instance_).c_str());

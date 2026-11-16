@@ -1,8 +1,8 @@
 #include "Rabbids/Behaviours/Player/behaviour_deep_water.h"
 
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/human_puppet.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
 
 namespace rabbids {
 

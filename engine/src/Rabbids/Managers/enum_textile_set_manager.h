@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::EnumTextileSetManager (MNG_TextileSet_List.obj in _kit_Zombie_Player_Color_Mat_MNG; hash
 // 0x8A11E170, size 0x40, registration 0x102C85D0, vtable 0x1034C6F0): the textile sets by enum id,

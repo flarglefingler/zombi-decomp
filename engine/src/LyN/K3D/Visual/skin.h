@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "Gear/math.h"
-#include "Resource/resource.h"
+#include "Gear/Math/Math.h"
+#include "Resource/ResourceContainer.h"
 
 // The skin of a skinned mesh: the Skin mesh modifier (id 2 in a .geo's modifier list, the class
 // the exe names 'Skin': constructor 0x519720, vtable 0xC6EF48, load 0x519EF0 / 0x51A110), and the

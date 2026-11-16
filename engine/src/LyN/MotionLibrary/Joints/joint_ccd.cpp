@@ -2,7 +2,7 @@
 
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/Joints/joint_rows.h"
-#include "MotionLibrary/rigid_body.h"
+#include "MotionLibrary/RigidBody.h"
 
 namespace mot {
 

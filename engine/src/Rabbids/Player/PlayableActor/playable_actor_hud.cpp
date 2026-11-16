@@ -2,21 +2,21 @@
 // update (0x100E4220: the health bar, the torch's battery, the weapon's ammunition), the battery
 // gauge's display (0x100E2AB0, from the torch's switch and beam), the ammunition's (0x100E2860 at
 // the re-equip, 0x100E20C0 every frame) and its death's (0x100DD790). The HUD is the game
-// manager's (Rabbids/UserInterface/Hud/hud.h, FIRe's player 4). docs/formats/fire.md 7.5.
+// manager's (Rabbids/UserInterface/Hud/Hud.h, FIRe's player 4). docs/formats/fire.md 7.5.
 
 #include <bit>
 
-#include "Rabbids/UserInterface/GamePad/app_weapon_level.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
-#include "Rabbids/UserInterface/Hud/hud_crosshair.h"
+#include "Rabbids/UserInterface/GamePad/APPWeaponLevel.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/UserInterface/Hud/HudCrosshair.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

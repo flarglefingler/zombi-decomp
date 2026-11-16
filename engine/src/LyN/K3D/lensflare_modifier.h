@@ -2,13 +2,13 @@
 
 #include <memory>
 
-#include "BigFile/archive.h"
+#include "BigFile/Archive.h"
 #include "K3D/lensflare.h"
-#include "K3D/visibility.h"
+#include "K3D/Visibility.h"
 #include "Objects/modifier.h"
 
 // The lens flare modifier (component class 83, .lns; constructor 0x76D1D0, vtable 0xCA6768, made by
-// the loader 0x8342A0 -> 0x76D5F0) of a run-time object (World/objects.h). It holds a render instance
+// the loader 0x8342A0 -> 0x76D5F0) of a run-time object (World/Objects.h). It holds a render instance
 // (+0x2C, 0x4D0790: the visual kind, +0x71 = 0) whose data is the flare (0xC14600, vtable 0xD1FE90,
 // K3D_LensFlare), drawn by 0xC14A10 -> 0xC13C60 from the view's lists while the instance is
 // registered with the visibility manager. The level's flares are still the scene's

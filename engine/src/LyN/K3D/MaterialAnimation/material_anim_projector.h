@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/texture_projector.h"
-#include "Gear/math.h"
+#include "Abi/TextureProjector.h"
+#include "Gear/Math/Math.h"
 
 // K3D_material_Projector's run-time part (vtable 0xC6E250): the projections a material animation
 // instance's copy of a Projector layer is given (MATANIM_AddProjDesc, the render list's command 12;

@@ -1,15 +1,15 @@
 // rabbids::MiniMap's exits: the players list's area texts as the minimap's exits (docs/gameplay/minimap.md 4.7).
 #include <string>
 
-#include "Rabbids/UserInterface/GamePad/MiniMap/minimap.h"
+#include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Gameplay/MiniMap/minimap_area_text.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Library/StringStruct.h"
 
 namespace rabbids {
 

@@ -5,8 +5,8 @@
 // running into a wall; and the anxious voice a chasing zombie asks for. docs/player.md, Stamina and
 // breathing.
 
-#include "Rabbids/Puppet/human_puppet.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
 namespace rabbids {

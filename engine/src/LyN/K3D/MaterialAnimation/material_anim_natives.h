@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Abi/handles.h"
+#include "Abi/Handles.h"
 
-// The MATANIM_* natives of the AI function table (Abi/ai_function_table.h): material animation
+// The MATANIM_* natives of the AI function table (Abi/AiFunctionTable.h): material animation
 // instances (K3D/MaterialAnimation/material_anim.h) of a visual modifier's render instance. An instance is the i64 the
 // gamecode holds (its address; 0 none). The sets go through the render list (K3D/MaterialAnimation/material_anim_commands.h),
 // the gets read at once. Argument types are the DLL's pushes (docs/formats/material.md, Material

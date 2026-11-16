@@ -4,10 +4,10 @@
 
 #include <cmath>
 
-#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/shape_manager.h"
+#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/Shape_Manager.h"
 #include "Rabbids/Puppet/generic_action_map.h"
 
 namespace rabbids {

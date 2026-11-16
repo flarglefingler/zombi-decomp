@@ -2,18 +2,18 @@
 // (docs/gameplay/minimap.md 4.3).
 #include <cmath>
 
-#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/UserInterface/GamePad/MiniMap/minimap.h"
+#include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Gameplay/MiniMap/minimap_area_text.h"
 #include "Rabbids/Gameplay/MiniMap/sonar_actor.h"
-#include "Rabbids/Gameplay/Scanner/minimap_objective.h"
-#include "Rabbids/Gameplay/Scanner/scanner_pickable.h"
-#include "Rabbids/UserInterface/Hud/hud_drc.h"
+#include "Rabbids/Gameplay/Scanner/MiniMap_Objective.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
+#include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

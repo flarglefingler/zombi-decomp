@@ -4,9 +4,9 @@
 #include <cstdio>
 
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Triggers/trigger_exec.h"
+#include "Rabbids/Triggers/TriggerExec.h"
 
 namespace sharedLib::exec {
 

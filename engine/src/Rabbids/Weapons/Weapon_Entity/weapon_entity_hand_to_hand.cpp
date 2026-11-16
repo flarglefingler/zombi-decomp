@@ -1,16 +1,16 @@
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity_hand_to_hand.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.h"
 
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Puppet/human_puppet.h"
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Random.h"
 #include "Rabbids/Effects/sfx_manager.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Weapons/weapon_puppet.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Weapons/Weapon_Puppet.h"
 
 namespace rabbids {
 

@@ -1,10 +1,10 @@
-#include "Rabbids/Weapons/weapon_puppet.h"
+#include "Rabbids/Weapons/Weapon_Puppet.h"
 
 #include <cmath>
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

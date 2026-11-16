@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Flow/Universe.h"
 
 // The difficulty the profile holds, as the gamecode reads it. The DLL has two one-line readers on the
 // universe's save manager (U+0xA4): 0x101BD080 returns the byte at SM+0xAFD (the profile's easyMode,

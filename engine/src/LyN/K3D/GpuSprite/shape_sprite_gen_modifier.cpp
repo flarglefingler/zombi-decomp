@@ -2,10 +2,10 @@
 
 #include <bit>
 
-#include "Camera/view.h"
-#include "Objects/game_object.h"
+#include "Camera/View.h"
+#include "Objects/GameObject.h"
 #include "Objects/modifier_header.h"
-#include "World/objects.h"
+#include "World/Objects.h"
 
 namespace k3d {
 

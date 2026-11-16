@@ -1,10 +1,10 @@
-#include "Rabbids/Zombies/base_enemy_puppet.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 
 #include <cmath>
 
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
 
 // rabbids::BaseEnemy_Puppet's look-at (0x100CF1F0, 0x100CF7C0, 0x100CF3A0) and its look
 // (0x100CF040): docs/gameplay/zombies.md 7.6. The joints go through the AI function table as the

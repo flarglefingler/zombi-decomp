@@ -8,9 +8,9 @@
 #include <string>
 #include <vector>
 
-#include "CollisionObject/cob.h"
-#include "CollisionObject/reaper.h"
-#include "Math/wml.h"
+#include "CollisionObject/COB.h"
+#include "CollisionObject/Reaper.h"
+#include "Math/Wml.h"
 
 namespace tools {
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 #include "MotionLibrary/Collision/contact.h"
 #include "MotionLibrary/math.h"
 

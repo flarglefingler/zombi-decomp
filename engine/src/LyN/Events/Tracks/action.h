@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Events/Tracks/track.h"
+#include "Events/Tracks/Track.h"
 
 namespace eve {
 

@@ -1,8 +1,8 @@
 // Error and the bootstrap's AsSetupError ones (EvalError, ReferenceError, SyntaxError, TypeError,
 // URIError): a message, a name on the prototype, toString the message. No movie throws.
-#include "FIRe/ActionScript/Builtins/builtins.h"
-#include "FIRe/ActionScript/function.h"
-#include "FIRe/ActionScript/runtime.h"
+#include "FIRe/ActionScript/Builtins/Builtins.h"
+#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/ActionScriptRuntime.h"
 
 namespace fire::as {
 

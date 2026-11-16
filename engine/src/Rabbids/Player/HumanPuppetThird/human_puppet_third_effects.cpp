@@ -1,8 +1,8 @@
 // rabbids::HumanPuppetThird's effects: list 4000's spawns (vt+0x58, 0x1007DA00) and the FX items'
 // reset (vt+0x1C4, 0x1007EB30). docs/player.md, The survivor's puppets.
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
-#include "Rabbids/Player/HumanPuppetThird/human_puppet_third.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
+#include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Effects/sfx_manager.h"
 
 namespace rabbids {

@@ -3,8 +3,8 @@
 #include <array>
 #include <memory>
 
-#include "BigFile/archive.h"
-#include "Bink/player.h"
+#include "BigFile/Archive.h"
+#include "Bink/BinkPlayer.h"
 
 namespace snd {
 class Mixer;

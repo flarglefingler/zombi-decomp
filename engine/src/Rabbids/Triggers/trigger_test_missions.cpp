@@ -3,12 +3,12 @@
 // values); false without them. No inversion.
 
 #include "Rabbids/Flow/key_by_mission.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
-#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/Missions/mission_manager.h"
+#include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Triggers/trigger_test.h"
+#include "Rabbids/Triggers/TriggerTest.h"
 
 namespace sharedLib {
 

@@ -1,10 +1,10 @@
 #include "Rabbids/UserInterface/Menus/Developer/debug_input.h"
 #include "Rabbids/UserInterface/Menus/Developer/debug_text.h"
 #include "Rabbids/UserInterface/Menus/Developer/developer_menus.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/enemy_manager.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/EnemyManager.h"
 
 namespace rabbids {
 

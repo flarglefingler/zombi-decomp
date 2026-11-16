@@ -2,8 +2,8 @@
 // level scripts do to a navigation link (docs/gameplay/flow/scripts.md 2; docs/gameplay/zombies.md
 // 6.2). Each thunk (0x1014B5F0...) calls its body on the instance (+0x1C back to the class).
 
-#include "Rabbids/Gameplay/Traversal/crossable_gen.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Gameplay/Traversal/Crossable_Gen.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace rabbids {

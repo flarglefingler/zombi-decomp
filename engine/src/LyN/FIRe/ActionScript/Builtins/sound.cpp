@@ -1,8 +1,8 @@
 // Sound (the bootstrap's, ASnative 500): the movies have no sounds (fire.md 8.1); only GreenSock's
 // VolumePlugin touches a Sound, so the methods do nothing and the volume reads 100.
-#include "FIRe/ActionScript/Builtins/builtins.h"
-#include "FIRe/ActionScript/function.h"
-#include "FIRe/ActionScript/runtime.h"
+#include "FIRe/ActionScript/Builtins/Builtins.h"
+#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/ActionScriptRuntime.h"
 
 namespace fire::as {
 

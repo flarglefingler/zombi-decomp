@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "Gear/types.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Gear/Core/Types.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::KeyByMission: a table of level states by mission progression, which every object that
 // loads a state carries (docs/gameplay/flow/streaming.md 2): its m_Keys, each a

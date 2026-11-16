@@ -2,14 +2,14 @@
 
 #include <cmath>
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Math/curves.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Math/Curves.h"
 #include "Rabbids/Entity/entity.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Weapons/paf.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Weapons/DamageInfo.h"
+#include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 namespace {

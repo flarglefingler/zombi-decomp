@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Rabbids/Gameplay/Interactive/interactive_template.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
+#include "Rabbids/Library/StringStruct.h"
 
 // rabbids::CrouchArea (hash 0xC10E7A42, size 0x148, registration 0x10179DC0, constructor
 // 0x10179750, vtable 0x10333E68; PFB_GPE_CrouchArea*.obj): where the player crouches, with E. Its

@@ -1,15 +1,15 @@
-#include "Rabbids/Zombies/BunnyController/bunny_controller.h"
+#include "Rabbids/Zombies/BunnyController/BunnyController.h"
 
 #include <cmath>
 
-#include "Gear/log.h"
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Behaviours/behaviour.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Gear/Logging/Log.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Behaviours/Behaviour.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Library/Interfaces.h"
 
 // The controller's construction, its tick and its helpers; its states are
-// Rabbids/Zombies/BunnyController/bunny_controller_states.cpp.
+// Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp.
 namespace rabbids {
 
 BunnyController::BunnyController(BunnyActor& actor) : actor_(actor) {

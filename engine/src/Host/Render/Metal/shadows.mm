@@ -1,6 +1,6 @@
 // Spot shadow maps: their levels, the spinning lights' cameras, and the casters' draws.
 #include "Render/Metal/renderer_impl.h"
-#include "Render/Metal/encoder_state.h"
+#include "Render/Metal/Device.h"
 
 #include <algorithm>
 #include <cstdlib>

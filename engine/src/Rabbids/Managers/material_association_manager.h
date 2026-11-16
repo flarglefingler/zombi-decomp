@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // The shipped MNG_Material_Association.obj maps a living skin material ID to its
 // infected counterpart. 0x10279880 uses this manager for Shape_Manager kind 0.

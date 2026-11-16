@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MotionLibrary/Shapes/shape.h"
+#include "MotionLibrary/Shapes/ShapesShape.h"
 
 // The sphere (type 0x8002, vtable 0xCB2400, 0x1C bytes: +0x18 the radius; made by 0x87A970 from the
 // .mtn's sphere shape).

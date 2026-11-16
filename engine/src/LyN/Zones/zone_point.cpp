@@ -1,7 +1,7 @@
 #include <cmath>
 
-#include "Math/trmatrix.h"
-#include "Zones/zone.h"
+#include "Math/Trmatrix.h"
+#include "Zones/Zone.h"
 
 namespace zde {
 

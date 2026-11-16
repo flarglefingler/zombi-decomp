@@ -1,16 +1,16 @@
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 
 #include <cmath>
 
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

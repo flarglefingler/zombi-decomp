@@ -4,10 +4,10 @@
 
 #include <vector>
 
-#include "Rabbids/Zombies/Spawning/ai_spawner_template.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Zombies/Spawning/AI_Spawner_Template.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Triggers/trigger_test.h"
+#include "Rabbids/Triggers/TriggerTest.h"
 
 namespace sharedLib {
 

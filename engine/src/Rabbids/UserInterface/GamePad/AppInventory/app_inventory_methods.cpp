@@ -1,6 +1,6 @@
 // rabbids::AppInventory's script methods (0x101FFF00 registers them after the class): what the
 // level scripts ask of the inventory through DRC_AppInventory. docs/gameplay/inventory.md 13.
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 
 #include "Rabbids/Triggers/methods.h"
 

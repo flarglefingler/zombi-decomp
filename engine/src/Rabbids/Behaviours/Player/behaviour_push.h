@@ -1,12 +1,12 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Weapons/weapon_hits.h"
 
 // The player's push (the shove), behaviour 0x2B (vtable 0x1031A7CC, made by 0x100EB6F0; prio 4,
 // channels 0x11, blocked 0x90): 46 Weapon_Pickaxe_Push (212 in a crouch area) played; once its
 // signal list 1001 is live, the front kick's weapon (the boots, PA+0xE18) shoots its push attack
-// (attack 1: the zone's capsule, Rabbids/Weapons/Weapon_Entity/weapon_entity_hand_to_hand.h); the voice 46
+// (attack 1: the zone's capsule, Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.h); the voice 46
 // ONO_EFF_PUSHBACK when it reached an entity; done once the action has played. Every frame: the
 // action's speed by the push curve and the strain, the controller's move and turn factors
 // (hthCoefFromTime_Move / _Rotate) and the push-back stamina drain. docs/gameplay/melee.md 3.4.

@@ -2,9 +2,9 @@
 
 #include <unordered_map>
 
-#include "BigFile/archive.h"
-#include "Gear/log.h"
-#include "Resource/resource.h"
+#include "BigFile/Archive.h"
+#include "Gear/Logging/Log.h"
+#include "Resource/ResourceContainer.h"
 
 namespace motion {
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Events/Tracks/track.h"
+#include "Events/Tracks/Track.h"
 
 // Type 10, a sound (0x839CD0): each cue's resource handed to SLib with its type, at the bound
 // object when that isn't the event's own; stopped when the resource changes or the track stops

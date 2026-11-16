@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Rabbids/Gameplay/Props/pickable_object.h"
-#include "Rabbids/Library/state_machine.h"
+#include "Rabbids/Gameplay/Props/PickableObject.h"
+#include "Rabbids/Library/StateMachine.h"
 
 namespace rabbids {
 // AI_Trap, registrar 0x101642F0, hash 0x298AB3FB. Its state ids/events are 0x10163DB0's.

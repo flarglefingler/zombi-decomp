@@ -3,7 +3,7 @@
 #include "MotionLibrary/Queries/sweep_convex.h"
 #include "MotionLibrary/Shapes/shape_box.h"
 #include "MotionLibrary/Shapes/shape_capsule.h"
-#include "MotionLibrary/Shapes/shape_convex.h"
+#include "MotionLibrary/Shapes/ShapeConvex.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
 

@@ -1,10 +1,10 @@
 #include "FIRe/manager.h"
 
-#include "BigFile/archive.h"
-#include "Gear/log.h"
-#include "FIRe/movie.h"
-#include "FIRe/player.h"
-#include "Resource/resource.h"
+#include "BigFile/Archive.h"
+#include "Gear/Logging/Log.h"
+#include "FIRe/Movie.h"
+#include "FIRe/FIRePlayer.h"
+#include "Resource/ResourceContainer.h"
 
 namespace fire {
 

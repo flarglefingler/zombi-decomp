@@ -1,9 +1,9 @@
 #include "Script/modifier.h"
 
 #include <vector>
-#include "BigFile/archive.h"
-#include "Gear/log.h"
-#include "World/objects.h"
+#include "BigFile/Archive.h"
+#include "Gear/Logging/Log.h"
+#include "World/Objects.h"
 
 namespace scr {
 

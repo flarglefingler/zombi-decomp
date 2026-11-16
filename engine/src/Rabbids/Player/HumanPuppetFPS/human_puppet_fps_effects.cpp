@@ -1,9 +1,9 @@
 // rabbids::HumanPuppetFPS's list-4000 spawn (vt+0x58, 0x100746F0): the effect the first-person grab's
 // crunch animations (FPS_GRBD_STD_Crunch, FPS_GRBD_STD_FirstCrunch) signal. docs/player.md, The
 // survivor's puppets.
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Effects/sfx_manager.h"
 
 namespace rabbids {

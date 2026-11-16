@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Resource/resource.h"
+#include "Resource/ResourceContainer.h"
 
 // The navmesh mobile obstacle (.nmo, tag NMOB, resource type 148; an object modifier of class 0x51,
 // "ViD_ENGTYPE_NavmeshMOB", "Navmesh Mobile Obstacle", 0x110 bytes, constructor 0x76BC90; loader

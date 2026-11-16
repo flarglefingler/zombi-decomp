@@ -1,15 +1,15 @@
 // CAM_PlayableActorCamera's third-person views: 0x10194DE0's part for a puppet of kind 2, the view
 // m_CamMode makes from the puppet's head frame (CamBox) and object, and the lag the pad's look
 // gives it. docs/player.md, Camera, The third person's views.
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 
 #include <cmath>
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/human_puppet.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
+#include "Rabbids/Math/Vector.h"
 
 #pragma clang fp contract(off)
 

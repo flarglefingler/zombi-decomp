@@ -2,14 +2,14 @@
 // state at the spawn (0x100E2BD0), the selection (0x100E6BE0) and the wheel's (0x100E6B20,
 // 0x100E6B80), behaviour 0x26's weapon (0x100E5740), the switch's end (0x100E6AC0).
 #include "Rabbids/Behaviours/Player/behaviour_weapon_current.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/Inventory/inventory.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

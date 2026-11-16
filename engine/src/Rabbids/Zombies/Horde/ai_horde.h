@@ -2,9 +2,9 @@
 
 #include <vector>
 
-#include "Abi/ai_model.h"
+#include "Abi/AiModel.h"
 #include "Rabbids/Zombies/Horde/wave.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::AI_Horde (hash 0xE28B93D9, size 0x60, registration 0x10173320, constructor 0x101703D0,
 // vtable 0x103330B8; base rabbids::AIBasic): a level's horde of zombies, a list of waves

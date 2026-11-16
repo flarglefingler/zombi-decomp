@@ -1,13 +1,13 @@
-#include "Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon.h"
+#include "Rabbids/UserInterface/GamePad/MountedWeapon/AppMountedWeapon.h"
 
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 
-#include "Rabbids/Gameplay/MountedWeapon/mounted_weapon.h"
-#include "Rabbids/UserInterface/Inventory/inventory.h"
+#include "Rabbids/Gameplay/MountedWeapon/MountedWeapon.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
-#include "Rabbids/Puppet/human_puppet.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
 
 namespace rabbids {
 

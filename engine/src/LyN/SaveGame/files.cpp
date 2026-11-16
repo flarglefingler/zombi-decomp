@@ -1,4 +1,4 @@
-#include "SaveGame/files.h"
+#include "SaveGame/SaveImplementation.h"
 
 #include <array>
 #include <cstdlib>
@@ -6,8 +6,8 @@
 #include <iterator>
 #include <string_view>
 
-#include "Gear/bytes.h"
-#include "Gear/log.h"
+#include "Gear/Core/Bytes.h"
+#include "Gear/Logging/Log.h"
 
 namespace savegame {
 

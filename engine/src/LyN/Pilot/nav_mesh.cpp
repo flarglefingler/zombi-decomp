@@ -1,11 +1,11 @@
-#include "Pilot/nav_mesh.h"
+#include "Pilot/NavMesh.h"
 
 #include <algorithm>
 #include <cmath>
 
-#include "Gear/log.h"
-#include "Pilot/nav_mesh_manager.h"
-#include "Resource/resource.h"
+#include "Gear/Logging/Log.h"
+#include "Pilot/NavMeshManager.h"
+#include "Resource/ResourceContainer.h"
 
 namespace pilot {
 

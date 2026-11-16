@@ -2,13 +2,13 @@
 // item given to a player's inventory, the Prepper pad's level set. Each first asks the save manager
 // (0x101BB530, [I] not mirrored), whose answer none reads.
 
-#include "Rabbids/UserInterface/Inventory/inventory.h"
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Triggers/trigger_exec.h"
+#include "Rabbids/Triggers/TriggerExec.h"
 
 namespace sharedLib {
 

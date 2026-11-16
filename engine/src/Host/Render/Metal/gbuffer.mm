@@ -1,7 +1,7 @@
 // The G-buffer draws (BasicRabbids and CrackDirt decals), also used by the other passes that draw
 // scene items.
 #include "Render/Metal/renderer_impl.h"
-#include "Render/Metal/encoder_state.h"
+#include "Render/Metal/Device.h"
 
 namespace render {
 

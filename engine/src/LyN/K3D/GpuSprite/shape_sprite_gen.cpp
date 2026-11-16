@@ -3,9 +3,9 @@
 #include <algorithm>
 #include <bit>
 
-#include "Gear/random.h"
+#include "Gear/Math/Random.h"
 #include "K3D/GpuSprite/sprite_pack_manager.h"
-#include "K3D/scene.h"
+#include "K3D/Scene.h"
 
 namespace k3d {
 

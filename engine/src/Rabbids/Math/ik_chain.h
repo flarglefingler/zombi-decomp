@@ -2,8 +2,8 @@
 
 #include <cmath>
 
-#include "Gear/math.h"
-#include "Rabbids/Math/matrix.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Math/Matrix.h"
 
 // The DLL's chain solver (0x10011F70): cyclic coordinate descent on a chain of joints' matrices in
 // one space (parent first, the last one the chain's end), as the third-person aiming IK reaches

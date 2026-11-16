@@ -2,9 +2,9 @@
 
 #include <algorithm>
 
-#include "Gear/log.h"
-#include "Resource/resource.h"
-#include "World/objects.h"
+#include "Gear/Logging/Log.h"
+#include "Resource/ResourceContainer.h"
+#include "World/Objects.h"
 
 namespace net {
 

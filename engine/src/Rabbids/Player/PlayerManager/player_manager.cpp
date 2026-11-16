@@ -1,29 +1,29 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Gameplay/MiniMap/sonar_actor.h"
 
-#include "Gear/log.h"
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
-#include "Rabbids/Managers/characters_cycling_manager.h"
-#include "Rabbids/Library/class_registration.h"
+#include "Gear/Logging/Log.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
+#include "Rabbids/Managers/CharactersCyclingManager.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Flow/key_by_mission.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/score_manager.h"
 #include "Rabbids/Managers/enum_object_manager.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
-#include "Rabbids/Flow/Loading/loading_manager.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/Library/random.h"
-#include "Rabbids/UserInterface/GamePad/app_quest_items.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/shape_manager.h"
-#include "Rabbids/UserInterface/Inventory/inventory.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Library/Random.h"
+#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
+#include "Rabbids/Library/Tuning.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Library/StringStruct.h"
 
 namespace rabbids {
 
@@ -174,7 +174,7 @@ PlayerManager::~PlayerManager() {
 }
 
 void PlayerManager::init() {
-    // vt+0x14 (0x102DD2B0). Run at the modifier's init and again at every WOR_Reinit (AiNative/modifier.cpp).
+    // vt+0x14 (0x102DD2B0). Run at the modifier's init and again at every WOR_Reinit (AiNative/AiNativeModifier.cpp).
     // Of its work: the sound helper (+0x11A4) on m_LoadingSoundBank's object (+0x1018, 0x10039B30),
     // which the camera's death flag plays from (0x10191E10)
     loadingSounds_.init(g_ai_EngineInterface->objectGet(m_LoadingSoundBank));
@@ -609,7 +609,7 @@ void PlayerManager::playerSpawn(u32 index) {
     spawned_ = false;
 
     // (the tools' start override makes the player in a state without a MapOverwriter too: a test
-    // switch, Abi/tools.h)
+    // switch, Abi/Inspection.h)
     if (player_.state == 1 || forceUseNetworkPlayer_ || hasStartOverride_) createPlayer();
 }
 

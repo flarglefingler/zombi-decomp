@@ -3,7 +3,7 @@
 #include <bit>
 
 #include "MotionLibrary/math.h"
-#include "MotionLibrary/rotation.h"
+#include "MotionLibrary/Rotation.h"
 #include "MotionLibrary/v4.h"
 
 // 0x90FED0: four of `n` points kept: their centroid; the extremes along `normal`'s perpendicular

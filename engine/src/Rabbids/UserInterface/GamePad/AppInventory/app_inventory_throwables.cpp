@@ -1,6 +1,6 @@
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 
-#include "Rabbids/UserInterface/Inventory/inventory.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
 
 namespace rabbids {
 

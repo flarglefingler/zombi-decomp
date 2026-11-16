@@ -3,15 +3,15 @@
 // docs/gameplay/mission_recap.md.
 #include <cmath>
 
-#include "Rabbids/UserInterface/GamePad/MissionRecap/mission_recap.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
-#include "Rabbids/UserInterface/Hud/hud_drc.h"
+#include "Rabbids/UserInterface/GamePad/MissionRecap/MissionRecap.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Flow/Missions/mission_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

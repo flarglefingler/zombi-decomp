@@ -1,10 +1,10 @@
 #include "FIRe/localizer.h"
 
-#include "Abi/fire.h"
-#include "AiNative/class_registrator.h"
+#include "Abi/FIRe.h"
+#include "AiNative/ClassRegistrator.h"
 #include "AiNative/config.h"
 #include "AiNative/reflection_files.h"
-#include "Gear/log.h"
+#include "Gear/Logging/Log.h"
 
 namespace fire {
 

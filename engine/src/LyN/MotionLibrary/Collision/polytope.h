@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 #include "MotionLibrary/math.h"
 
 // A convex polytope as the library's convex routines take it (docs/formats/motion_library.md

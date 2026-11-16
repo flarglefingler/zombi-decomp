@@ -5,9 +5,9 @@
 #include <map>
 #include <memory>
 
-#include "Actions/action.h"
+#include "Actions/Action.h"
 #include "EdgeAnimation/track_list.h"
-#include "Resource/resource.h"
+#include "Resource/ResourceContainer.h"
 
 namespace tools {
 

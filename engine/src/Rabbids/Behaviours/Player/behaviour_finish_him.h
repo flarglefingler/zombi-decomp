@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x53 (vtable 0x1031AC84, 0x18 bytes, made by 0x100D87F0: the actor's table slot or this
 // class; prio 5, channels 0x13, blocked 0x32; ours: the class's name isn't known): the player's

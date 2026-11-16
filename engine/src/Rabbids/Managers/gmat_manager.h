@@ -3,10 +3,10 @@
 #include <array>
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Abi/handles.h"
-#include "Gear/math.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Abi/Handles.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::GMatManager (Mng_GMat.obj's AI, in the kit world _kit_interne; registration
 // 0x102A92A0): the game materials' manager. Here: its ground ray (0x102A9050), which the

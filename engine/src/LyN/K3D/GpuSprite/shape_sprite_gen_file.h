@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "Gear/math.h"
-#include "Resource/resource.h"
+#include "Gear/Math/Math.h"
+#include "Resource/ResourceContainer.h"
 
 // The .ssg file (tag SSG, resource version 1): a K3D_ShapeSpriteGen, "Shape Sprite Generator",
 // the visual engine type 0x56 (ViD_ENGTYPE_ShapeSpriteGen, registered at 0x6CC13F). A set of

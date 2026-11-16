@@ -1,8 +1,8 @@
 #include "Sound/Snk/kit_modifier.h"
 
-#include "Gear/log.h"
-#include "Objects/game_object.h"
-#include "Sound/world.h"
+#include "Gear/Logging/Log.h"
+#include "Objects/GameObject.h"
+#include "Sound/SoundWorld.h"
 
 namespace snd {
 

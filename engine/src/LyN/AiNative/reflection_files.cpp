@@ -3,8 +3,8 @@
 #include <string>
 #include <vector>
 
-#include "Gear/log.h"
-#include "Resource/resource.h"
+#include "Gear/Logging/Log.h"
+#include "Resource/ResourceContainer.h"
 
 namespace ai {
 

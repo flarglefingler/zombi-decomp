@@ -5,11 +5,11 @@
 #include <vector>
 #include <cstdio>
 
-#include "Gear/math.h"
-#include "Strings/font_data.h"
-#include "Strings/layout.h"
-#include "Strings/natives.h"
-#include "Strings/system.h"
+#include "Gear/Math/Math.h"
+#include "Strings/FontData.h"
+#include "Strings/Layout.h"
+#include "Strings/StringNatives.h"
+#include "Strings/StringSystem.h"
 
 namespace tools {
 

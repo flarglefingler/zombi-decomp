@@ -6,20 +6,20 @@
 #include <string>
 #include <vector>
 
-#include "Abi/handles.h"
-#include "Abi/lyn_user_manager.h"
-#include "Gear/math.h"
-#include "Rabbids/Player/pad_rumble.h"
-#include "Rabbids/Managers/shape_manager.h"
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
-#include "Rabbids/Player/PlayerController/player_controller.h"
+#include "Abi/Handles.h"
+#include "Abi/UserManager.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Player/PadRumble.h"
+#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Player/PlayerController/PlayerController.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 #include "Rabbids/Weapons/weapon_hits.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::PlayableActor (PC_Actor.obj's AI, size 0x1038, registration 0x100E88A0; base
-// rabbids::Actor, Rabbids/Entity/actor.h): the player.
+// rabbids::Actor, Rabbids/Entity/Actor.h): the player.
 // Each frame (0x10251910) its vt+0x48 resets its move command and starts the arms' behaviour, its
 // vt+0x4C runs its controller (the machine that picks walk, run, idle or the crouch-in from the
 // input) and then its behaviours, which command the first-person puppet, and its vt+0x50 resolves

@@ -3,8 +3,8 @@
 #include <array>
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::ScoreManager (Mng_Score.obj in _kit_interne; hash 0xDBC154B8, size 0x70, registration
 // 0x102A84C0, constructor 0x102A83A0, vtable 0x1034A578; base rabbids::AIMng; the AI manager's

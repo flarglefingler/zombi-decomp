@@ -1,5 +1,5 @@
 // rabbids::DRCManager's scanner: the open and close behaviour 0x47 asks for (docs/gameplay/scanner.md 3).
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 
 #include "Rabbids/Flow/flow_log.h"
 

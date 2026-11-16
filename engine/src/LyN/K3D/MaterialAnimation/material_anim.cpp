@@ -1,6 +1,6 @@
 #include "K3D/MaterialAnimation/material_anim.h"
 
-#include "K3D/scene.h"
+#include "K3D/Scene.h"
 
 namespace k3d {
 

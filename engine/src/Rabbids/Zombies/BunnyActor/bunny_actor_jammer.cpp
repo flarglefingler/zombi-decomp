@@ -2,11 +2,11 @@
 // away, her teleport points and draws, the torch's flicker (and every other zombie's clearing it),
 // whether the enemy manager still counts her.
 
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

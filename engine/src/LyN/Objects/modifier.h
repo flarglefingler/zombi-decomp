@@ -4,10 +4,10 @@
 #include <optional>
 #include <vector>
 
-#include "Abi/ai_engine_interface.h"
-#include "Abi/handles.h"
-#include "Gear/math.h"
-#include "K3D/object_volume.h"
+#include "Abi/AiEngineInterface.h"
+#include "Abi/Handles.h"
+#include "Gear/Math/Math.h"
+#include "K3D/ObjectVolume.h"
 
 namespace skl {
 class Modifier;
@@ -16,9 +16,9 @@ class Modifier;
 // A modifier (MDF): one of a game object's components at run time, in the order of the
 // object's list. The object pass applies them in that order (0x63D530) and runs each one's
 // after-apply callbacks right after it (0x63E7F0). The component classes are the .obj's
-// reference roles (Objects/object.h); the ones the engine implements have their own modifier (the
-// skeleton, Skeleton/modifier.h; the DYN, Dynamics/modifier.h; the AI, AiNative/modifier.h; the action kit,
-// Actions/modifier.h). The others are kept in the list with their class, so that indices and
+// reference roles (Objects/Object.h); the ones the engine implements have their own modifier (the
+// skeleton, Skeleton/SkeletonModifier.h; the DYN, Dynamics/DynamicsModifier.h; the AI, AiNative/AiNativeModifier.h; the action kit,
+// Actions/ActionModifier.h). The others are kept in the list with their class, so that indices and
 // OBJ_MDFGet's counts are the original's, but do nothing.
 namespace obj {
 
@@ -49,7 +49,7 @@ public:
     // allocator (docs/engine.md, Headless determinism; deviations.md T311).
     u64 identity() const { return identity_; }
 
-    // [I] The kinds the world's lists (World/object_lists.h) file this modifier under, worked out from its class once,
+    // [I] The kinds the world's lists (World/ObjectLists.h) file this modifier under, worked out from its class once,
     // the first time a list is built: 0 until then (a copy starts at 0 too: its class decides)
     u32 kinds() const { return kinds_; }
     void kindsSet(u32 kinds) const { kinds_ = kinds; }
@@ -62,13 +62,13 @@ public:
     // 0x63EBC0) is read by the AI, COB, ANI and PAR modifiers; the other classes' start applied.
     bool applied() const { return applied_; }
 
-    // (virtual: the COB modifier's is its instance's, which the DYN's candidates test, CollisionObject/modifier.h)
+    // (virtual: the COB modifier's is its instance's, which the DYN's candidates test, CollisionObject/CollisionModifier.h)
     virtual void appliedSet(bool on) { applied_ = on; }
 
     // The render flag (+0xC bit 8; MDF_ControlRenderSet 653, 0x752BE0; MDF_IsRender 663, 0x753970).
     // [I] It starts set: the files' own bit (the header's bit 2, 0x63EBC0) is read for the visuals,
     // the lights, the lens flares and the particle systems only, every object's
-    // (K3D/Visual/visual_modifier.h, K3D/light_modifier.h, K3D/lensflare_modifier.h, Particles/modifier.h).
+    // (K3D/Visual/visual_modifier.h, K3D/light_modifier.h, K3D/lensflare_modifier.h, Particles/ParticleModifier.h).
     bool rendered() const { return rendered_; }
     void renderedSet(bool on) { rendered_ = on; }
 
@@ -78,15 +78,15 @@ public:
 
     // vt+0x5C (from the object's 0x632B40, OBJ_SetViewportVisibility): the viewport bits under
     // `mask` replaced by `value`'s. A visual's sends them to its instance (K3D/Visual/visual_modifier.h,
-    // 0x756450), a table's to its links' objects (Tables/modifier.h, 0x69EE80); the others do nothing.
+    // 0x756450), a table's to its links' objects (Tables/TableModifier.h, 0x69EE80); the others do nothing.
     virtual void viewportVisibilitySet(u32 value, u32 mask) {
         (void)value;
         (void)mask;
     }
 
     // vt+0x9C: its object's apply (run-time control 0x400) changed (0x630A10, for an applied
-    // modifier): a zone's body enters or leaves its world (Zones/modifier.h, 0x75CA50); a COB's
-    // instance follows its object's activity (CollisionObject/modifier.h, 0x6B9830). [I] The others' aren't
+    // modifier): a zone's body enters or leaves its world (Zones/ZoneModifier.h, 0x75CA50); a COB's
+    // instance follows its object's activity (CollisionObject/CollisionModifier.h, 0x6B9830). [I] The others' aren't
     // mirrored.
     virtual void applyChanged(bool applies, bool flag) {
         (void)applies;
@@ -126,7 +126,7 @@ public:
 
     // vt+0x3C: before the frame renders, the pass over the visible objects' modifiers whose
     // flags have 0x2002 (0x63B910 -> 0x63B9C0 -> 0x63D8B0). The action kit drops the signals that
-    // ended (Actions/modifier.h); the others do nothing yet.
+    // ended (Actions/ActionModifier.h); the others do nothing yet.
     virtual void prepare() {}
 
     // A copy for another object (OBJ_Duplicate, OBJ::mdfCopy): the component's data, not
@@ -139,7 +139,7 @@ public:
     // vt+0x40: its object's state changed (0x63DB30 hands every modifier the change flags: 1 the
     // render state, 2 the matrix, 8 the dynamic state, ...). The light and visual modifiers
     // register their items here (K3D/light_modifier.h, K3D/Visual/visual_modifier.h), the skeleton hands
-    // its object's matrix on to the skinned visuals (Skeleton/modifier.h).
+    // its object's matrix on to the skinned visuals (Skeleton/SkeletonModifier.h).
     virtual void stateChange(u32 flags) {}
 
     // vt+0x4C: the component's bounding volume in its object's space, from which the object's
@@ -159,7 +159,7 @@ public:
     // (0x69EBC0). The others ignore it.
     virtual void skinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {}
 
-    // A table's (Tables/modifier.h), for the volume of a skinned visual it links (0x63EDD0): the bone
+    // A table's (Tables/TableModifier.h), for the volume of a skinned visual it links (0x63EDD0): the bone
     // hash of its link to `object` (0x6A0BA0: the first link whose object it is; 0xFF for none), and
     // its skeleton (+0x3C). The others: 0xFF and null.
     virtual u32 linkChannel(const GameObject& object) const {
@@ -190,11 +190,11 @@ public:
     virtual f32 getf(u64 key) const { return 0.0f; }
 
     // MDF_Geti (657, 0x7531D0) calls vt+0x88 with the key: the PAR modifier's sub-systems
-    // (Particles/modifier.h, 0x7ECAB0); the others read 0.
+    // (Particles/ParticleModifier.h, 0x7ECAB0); the others read 0.
     virtual i64 geti(u64 key) const { return 0; }
 
     // [I] The K3D render's update of the modifier's registered item, once a frame after the flush
-    // of the objects' changes (wor::Objects::renderUpdate): a particle system steps (Particles/modifier.h,
+    // of the objects' changes (wor::Objects::renderUpdate): a particle system steps (Particles/ParticleModifier.h,
     // the item's 0x538420 -> 0x538480). The others have nothing to update.
     virtual void renderUpdate(f32 dt) { (void)dt; }
 

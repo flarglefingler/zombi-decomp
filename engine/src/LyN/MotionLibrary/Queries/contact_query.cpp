@@ -7,7 +7,7 @@
 #include "MotionLibrary/Queries/box_descriptor.h"
 #include "MotionLibrary/Queries/contact_box.h"
 #include "MotionLibrary/Queries/contact_shapes.h"
-#include "MotionLibrary/Shapes/shape.h"
+#include "MotionLibrary/Shapes/ShapesShape.h"
 #include "MotionLibrary/world.h"
 
 namespace mot {

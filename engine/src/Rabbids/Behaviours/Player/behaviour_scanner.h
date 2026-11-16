@@ -2,9 +2,9 @@
 
 #include <memory>
 
-#include "Abi/handles.h"
-#include "Gear/math.h"
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Abi/Handles.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x47 (vtable 0x1031AA3C, 0x24 bytes, factory 0x1000E020 in 0x1000CF80's table: prio 4,
 // channels 0x31, blocked 0x32): the scanner, which the controller starts while the scanner's key

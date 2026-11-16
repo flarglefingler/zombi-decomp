@@ -2,7 +2,7 @@
 
 #include <unordered_map>
 
-#include "Sound/SLib/smx.h"
+#include "Sound/SLib/Smx.h"
 
 // The exclusive-ducking cap of a scene-mix snapshot (tag 20, m_autoExclusiveDucking). A mix with the flag
 // is registered with SLib when it loads (0x5D6750 -> 0x5E0700, unregistered by 0x5D6780 -> 0x5E0740) and

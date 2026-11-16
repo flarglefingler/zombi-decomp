@@ -1,11 +1,11 @@
-#include "Rabbids/Gameplay/Traversal/crossable_gen.h"
+#include "Rabbids/Gameplay/Traversal/Crossable_Gen.h"
 
 #include <map>
 #include <cmath>
 
-#include "Abi/physics.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Library/tuning.h"
+#include "Abi/Physics.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

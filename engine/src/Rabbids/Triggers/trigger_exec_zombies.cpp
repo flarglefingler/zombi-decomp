@@ -3,12 +3,12 @@
 // docs/gameplay/zombies.md 5.8).
 
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/interest_manager.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Triggers/trigger.h"
-#include "Rabbids/Triggers/trigger_exec.h"
+#include "Rabbids/Triggers/TriggerExec.h"
 
 namespace sharedLib {
 

@@ -3,13 +3,13 @@
 #include <cmath>
 
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
-#include "Rabbids/Gameplay/Interactive/interactive_template.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
 #pragma clang fp contract(off)

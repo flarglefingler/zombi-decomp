@@ -1,12 +1,12 @@
 // rabbids::MiniMap's dangers: the players list's MiniMap_Dangers as circles (docs/gameplay/minimap.md 4.5).
 #include <cmath>
 
-#include "Rabbids/UserInterface/GamePad/MiniMap/minimap.h"
+#include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Gameplay/MiniMap/minimap_danger.h"
-#include "Rabbids/UserInterface/Hud/hud_drc.h"
+#include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

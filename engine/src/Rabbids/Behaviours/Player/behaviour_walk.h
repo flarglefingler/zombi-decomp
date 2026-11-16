@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 
 // Behaviour 0x18 (vtable 0x1031A4C0, 0x20 bytes, constructor 0x1000CD80; prio 3, channels 3,

@@ -1,21 +1,21 @@
 #include <cmath>
 
-#include "Camera/view.h"
-#include "CRuntime/libm.h"
+#include "Camera/View.h"
+#include "CRuntime/Libm.h"
 #include "MotionLibrary/body.h"
-#include "MotionLibrary/rigid_body.h"
-#include "Motion/MotionSetup/modifier.h"
-#include "Motion/MotionSetup/motion_body.h"
+#include "MotionLibrary/RigidBody.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
+#include "Motion/MotionSetup/MotionBody.h"
 #include "Motion/physics.h"
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"
 #include "Motion/physics_shape.h"
 #include "Motion/physics_world.h"
 #include "Motion/sound_play.h"
-#include "Objects/game_object.h"
-#include "Objects/natives.h"
-#include "Sound/SLib/slib_ai.h"
-#include "Particles/modifier.h"
+#include "Objects/GameObject.h"
+#include "Objects/ObjectNatives.h"
+#include "Sound/SLib/SlibAI.h"
+#include "Particles/ParticleModifier.h"
 
 // The floating zones (water): a static phantom box whose top is the water line (docs/formats/
 // motion.md 4.8). Its bodies (props, physical ragdolls, projectiles: groups 1, 4, 12, 18) take its

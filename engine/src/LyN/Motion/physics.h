@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 // The physics manager (the exe's 0x63FB60 object, DAT_00D327E8; docs/formats/motion.md 3): the
 // two physics worlds, the collision groups' tables (Motion/collision_group.h) and the frame's step

@@ -5,16 +5,16 @@
 #include <memory>
 #include <string>
 
-#include "BigFile/archive.h"
-#include "Gear/log.h"
-#include "K3D/scene.h"
+#include "BigFile/Archive.h"
+#include "Gear/Logging/Log.h"
+#include "K3D/Scene.h"
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/Collision/contact_record.h"
 #include "MotionLibrary/Solver/island.h"
-#include "MotionLibrary/rigid_body.h"
+#include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/world.h"
-#include "Motion/MotionSetup/modifier.h"
-#include "Motion/MotionSetup/motion_body.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
+#include "Motion/MotionSetup/MotionBody.h"
 #include "Motion/physics.h"
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"

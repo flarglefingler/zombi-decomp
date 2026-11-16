@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Abi/ai_model.h"
+#include "Abi/AiModel.h"
 #include "Rabbids/Flow/key_by_mission.h"
 #include "Rabbids/Triggers/trigger.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::DynLoading (hash 0x6AA92AA4, 0xC0 bytes, base ai::Model; registration 0x101B1520, vtable
 // 0x10336D80; 93 in the data, the AI_DL_* objects): the streaming inside an area

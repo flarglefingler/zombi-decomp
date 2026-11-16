@@ -4,8 +4,8 @@
 
 #include <cmath>
 
-#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

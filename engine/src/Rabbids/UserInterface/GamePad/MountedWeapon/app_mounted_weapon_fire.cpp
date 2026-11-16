@@ -1,21 +1,21 @@
-#include "Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon.h"
+#include "Rabbids/UserInterface/GamePad/MountedWeapon/AppMountedWeapon.h"
 
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 
 #include "Rabbids/Camera/cam_base_camera.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Math/curves.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Math/Curves.h"
 #include "Rabbids/Flow/basic_global.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/Gameplay/MountedWeapon/mounted_weapon.h"
-#include "Rabbids/UserInterface/Inventory/inventory.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Gameplay/MountedWeapon/MountedWeapon.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
 #include "Rabbids/Managers/interest_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Weapons/Projectiles/projectile_base.h"
-#include "Rabbids/Puppet/human_puppet.h"
-#include "Rabbids/Library/random.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
+#include "Rabbids/Library/Random.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

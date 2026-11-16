@@ -1,22 +1,22 @@
-#include "Rabbids/Weapons/Projectiles/effect_explosion.h"
+#include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
 
 #include <algorithm>
 #include <cmath>
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/gmat_manager.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Audio/Sound/sound_manager.h"
-#include "Rabbids/Weapons/paf.h"
+#include "Rabbids/Audio/Sound/SoundManager.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Effects/sfx_particule_auto_destroy.h"
-#include "Rabbids/Effects/gfx_light_anim.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
+#include "Rabbids/Effects/GFX_LightAnim.h"
 
 namespace rabbids {
 

@@ -2,11 +2,11 @@
 
 #include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

@@ -2,12 +2,12 @@
 
 #include <cmath>
 
-#include "Rabbids/Entity/entity_command.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Entity/EntityCommand.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Gameplay/Traversal/ladder.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

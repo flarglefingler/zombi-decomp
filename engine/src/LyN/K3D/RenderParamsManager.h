@@ -1,0 +1,170 @@
+#pragma once
+
+#include <array>
+#include <memory>
+#include <vector>
+
+#include "Gear/Math/Math.h"
+#include "Gear/Core/Types.h"
+
+// K3D_RenderParamsManager (constructor 0x6A6690, the K3D context's +0x417C; docs/formats/postprocess.md,
+// Timed cross-fades): the render settings' sources and, per view, which source each parameter
+// group shows and how far its cross-fade has gone. A world's own render-parameter block
+// (rdp::Modifier) registers each frame it's applied (0x747380, in the prepare pass after the
+// globals' clear 0x6A6920); the view's update (0x6A6940) picks per group the highest priority and
+// starts a timed cross-fade when the group's source changes: over the new source's fade-in when the
+// priority rose or held, over the old one's fade-out when it fell. The resolved values and their
+// blends are the renderer's (Renderer::setRenderParams).
+//
+// The render-parameter volumes' composite (a block per view, +0x770 + view * 0x10C0) is one of those
+// sources: the view's update weights the volumes at the view's camera (0x6ACED0), builds the composite's
+// header from them (0x6AC490: its groups, its priority, its viewports, each group's coverage at
+// +0x24 + g * 4) and registers it in the list after the world blocks (0x6A68C0), so a volume's groups win
+// and lose against the world blocks' by priority and cross-fade like theirs.
+namespace wor {
+struct RenderSettings;
+}
+
+namespace k3d {
+
+struct SceneRenderParams;
+
+class RenderParamsManager {
+public:
+    static constexpr u32 kGroups = 30;  // groups bit 0..29 (0x3FFFFFFF)
+
+    // The composite's key in a Fade (no render-parameter file has it): the renderer takes the group's
+    // values from the volumes' shares (View::composite) for it
+    static constexpr u32 kCompositeKey = 0xFFFFFFFEu;
+
+    // A settings block's header as the update reads it: +1 priority, +2 viewports, +0x10 groups,
+    // +8 / +0xC the fade-in and fade-out (seconds). `key` is the render-parameter file the renderer
+    // resolves the values from; 0 is the engine's defaults.
+    struct Block {
+        u32 key = 0;
+        u8 priority = 0;
+        u8 viewports = 0xFF;
+        u32 groups = 0;
+        f32 fadeIn = 0, fadeOut = 0;
+        const wor::RenderSettings* settings = nullptr;  // live settings owned by the RDP modifier (+0x2C)
+    };
+
+    // The composite as one group's cross-fade can name it: which volumes fed the group and their shares (0x6AC490)
+    struct Share {
+        u8 group = 0;
+        u32 volume = 0;  // Volume::index
+        f32 share = 0;   // the weight after the layers (0x6ACED0), normalised over the group's volumes
+    };
+
+    // What a group's blend starts from: the copy of the view's output the exe takes at the switch (0x6A7C50),
+    // kept as how that output came about, so that it doesn't depend on anyone having rendered the frames
+    // before: a block (or the composite, with the shares it had), or the earlier blend of such a block
+    // over an origin at the factor it had reached (`from` null: the defaults). A cross-fade that had gone all the way
+    // is its block alone; one that had shown nothing of its block is its origin.
+    struct Origin {
+        // the block's render-parameter file (0: the defaults, kCompositeKey: the volumes')
+        u32 key = 0;
+        std::vector<Share> shares;           // the composite's, for this group, when it was the block
+        std::shared_ptr<const Origin> from;  // set: the block faded in over this origin to `b`
+        f32 b = 1;
+    };
+
+    // One group's cross-fade in a view (+0xED0 + group * 0xC: the block, the start, the duration).
+    // `from` is the key of the block the group showed before, for the logs; `origin` the output the blend starts from.
+    struct Fade {
+        u32 from = 0, to = 0;  // render-parameter files (0: the defaults; kCompositeKey: the volumes')
+        f32 start = 0, duration = 0;
+        std::shared_ptr<const Origin> origin;
+    };
+
+    // A render-parameter volume (an object's .rdp, component class 40) as 0x6ACED0 reads it: the header,
+    // the boxes in the object's scaled space (the object's inverse transform) and `index`, the place of its
+    // settings in the scene's list (k3d::Scene::renderParams), which the renderer finds its values by
+    struct Volume {
+        u32 index = 0;
+        u32 key = 0;  // its object
+        u8 priority = 0, layer = 0, viewports = 0xFF;
+        u32 groups = 0;
+
+        // the post-process object's effect mask (+0x518): the bloom and the grade count with theirs on
+        u32 effects = 0;
+        core::Mat4 worldToLocal;
+        f32 nearBox[3] = {}, farBox[3] = {};
+    };
+
+    // The composite of one view (0x6AC490's block): its header and, per group, the volumes that feed it
+    struct Composite {
+        u8 priority = 0;      // +1: the highest of the volumes feeding colours, fog, bloom or the grade
+        u8 viewports = 0xFF;  // +2
+        u32 groups = 0;       // +0x10: the groups a volume claims
+        std::array<f32, kGroups> strength{};  // +0x24 + g * 4: the group's coverage (the blend's strength)
+        std::vector<Share> shares;
+    };
+
+    struct View {
+        std::array<Fade, kGroups> fades{};
+        Composite composite;
+        std::array<u8, kGroups> priority{};             // +0x1038: each group's highest priority
+        std::array<const Block*, kGroups> source{};     // the block each group shows (null: none yet)
+        f32 now = 0;           // the clock at the update (DAT_00D93A58)
+        bool updated = false;  // an update ran (no session: the renderer's static mix)
+    };
+
+    // One volume's weight in a group while it's stacked by layer
+    struct Stacked {
+        u32 tag = 0;  // whatever the caller needs to find the volume again
+        u8 layer = 0;
+        f32 weight = 0;
+    };
+
+    // 0x6A6920: the frame's sources forgotten (+0x4A7C = 0), before the prepare pass registers them again
+    void globalsClear() { globals_.clear(); }
+
+    // 0x6A68C0: a block registered (+0x4A78), once a frame (one already in the list isn't added again)
+    void globalAdd(const Block* block);
+
+    // 0x6ABC10: a block that goes; a group showing it shows the defaults' block from then on
+    void blockForget(const Block* block);
+
+    // The level's volumes (the scene's, applied at load: deviations.md T165 (3)), in place of the last level's
+    void setVolumes(const std::vector<SceneRenderParams>& renderParams);
+
+    // 0x6A6940's choice for view `index` (0 the TV's) at `now`, with the view's camera at `camera`: the
+    // volumes' composite built (0x6ACED0, 0x6AC490) and registered after the world blocks; per group the
+    // highest priority of the blocks the view sees (the viewports byte, when the block's groups have
+    // bit 0); the blocks with it (the defaults first, then in registration order) take the group unless
+    // they show it already (a tie: the last one, its fade started again each update)
+    void viewUpdate(u32 index, f32 now, core::Vec3 camera);
+    const View& view(u32 index) const { return views_[index]; }
+
+    // The blocks registered this frame, in order (tools' logs)
+    const std::vector<const Block*>& globals() const { return globals_; }
+
+    // 0x6A6940's blend factor of a group's fade at `now`: t * lerp(1, to strength, t), the strengths being 1 but the
+    // composite's coverage
+    static f32 blendFactor(f32 now, const Fade& f, f32 toStrength);
+
+    // 0x747600: a volume's weight at `p`: per axis of the object's scaled space 1 inside the inner box
+    // falling to 0 at the outer box, the smallest of the three
+    static f32 boxWeight(const core::Mat4& worldToLocal, const f32 nearBox[3], const f32 farBox[3], core::Vec3 p);
+
+    // 0x6ACED0: one group's volumes stacked by layer, highest first, each layer only covering what the
+    // layers above left (the order is a stable sort); the weights become shares of their sum and the
+    // group's coverage, min(sum, 1), is returned
+    static f32 stackByLayer(std::vector<Stacked>& volumes);
+
+private:
+    void buildComposite(u32 index, core::Vec3 camera);
+
+    // +0x4A70 (0x6A8AB0 through 0x489630: fades of 2 s; 0x6A6940 sets its groups to 0x3FFFFFFF and its
+    // priority to 0)
+    Block defaults_{0, 0, 0xFF, 0x3FFFFFFF, 2.0f, 2.0f};
+    std::vector<const Block*> globals_;
+    std::vector<Volume> volumes_;
+
+    // Each view's composite block (+0x770 + view * 0x10C0), which the view's list holds by address
+    std::array<Block, 4> compositeBlocks_{};
+    std::array<View, 4> views_{};
+};
+
+}  // namespace k3d

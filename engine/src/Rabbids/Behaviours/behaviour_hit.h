@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Rabbids/Behaviours/behaviour_action.h"
-#include "Rabbids/Weapons/paf.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 
 // The hit behaviours' base (0x88 bytes, constructor 0x1025FCC0, vtable 0x103464C0; the player's 7
 // and 8, the zombies' 7, 8 and 9 build on it): the paf that hurt the actor (+0x20, a copy), the

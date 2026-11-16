@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Abi/handles.h"
+#include "Abi/Handles.h"
 
 // A handle on an entity (8 bytes: the entity's object reference, OBJ_ObjRefGet, and the entity;
 // 0x10259B20 makes it, keeping it at the entity's +0x198 / +0x19C; 0x102A6CC0 resolves it): the

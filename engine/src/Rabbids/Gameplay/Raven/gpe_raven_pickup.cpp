@@ -1,9 +1,9 @@
-#include "Rabbids/Gameplay/Raven/gpe_raven.h"
+#include "Rabbids/Gameplay/Raven/GPE_Raven.h"
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/Inventory/inventory.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

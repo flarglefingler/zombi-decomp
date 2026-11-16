@@ -2,16 +2,16 @@
 
 #include <unordered_map>
 
-#include "BigFile/archive.h"
-#include "Gear/log.h"
-#include "K3D/material.h"
+#include "BigFile/Archive.h"
+#include "Gear/Logging/Log.h"
+#include "K3D/Material.h"
 #include "Motion/geometry.h"
-#include "Motion/MotionSetup/file.h"
-#include "Motion/MotionSetup/modifier.h"
+#include "Motion/MotionSetup/File.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"
 #include "Motion/physics_shape.h"
-#include "Resource/resource.h"
+#include "Resource/ResourceContainer.h"
 
 namespace motion {
 

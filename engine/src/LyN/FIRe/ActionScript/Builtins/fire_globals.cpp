@@ -1,10 +1,10 @@
 // FIRe's own globals, made natively by the global set-up 0xAF9170 before the bootstrap:
 // Localizer.getText (0xB10030), Timer.getMicroSec (0xB105A0), ASClass.register (0xB0FF60),
 // fire.utils.Tween (0xB10610) and FireTween (0xB10A10). ExtendedEvents is extended_events.h's.
-#include "FIRe/ActionScript/Builtins/builtins.h"
-#include "FIRe/ActionScript/function.h"
-#include "FIRe/ActionScript/runtime.h"
-#include "FIRe/ActionScript/Tween/tweens.h"
+#include "FIRe/ActionScript/Builtins/Builtins.h"
+#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/ActionScriptRuntime.h"
+#include "FIRe/ActionScript/Tween/Tweens.h"
 
 namespace fire::as {
 

@@ -2,19 +2,19 @@
 
 #include <memory>
 
-#include "BigFile/archive.h"
+#include "BigFile/Archive.h"
 #include "K3D/light.h"
-#include "K3D/scene.h"
+#include "K3D/Scene.h"
 #include "Objects/modifier.h"
 
 // The light modifier (component class 9, .lig; K3D_tt_LightModifier in the JD4 ELF; constructor
-// 0x7591D0, vtable 0xCA43E0) of a run-time object (World/objects.h): its own copy of the light (at
+// 0x7591D0, vtable 0xCA43E0) of a run-time object (World/Objects.h): its own copy of the light (at
 // +0x30 in the exe, so the light's +0xA4 flags are the modifier's +0xD4 and its +0xB0 multiplier
 // +0xE0), which the gamecode drives with MDF_Getf / MDF_Setf / MDF_Seti, and the light's item.
 // When its object's state changes (vt+0x40, 0x759340) it takes the object's matrix and registers
 // the item with the visibility manager in the object's sectors while the object shows its lights
 // and the light is active (0x63F550); the renderer draws the registered items (k3d::LightItem).
-// The level's own lights are still the scene's (K3D/scene.h).
+// The level's own lights are still the scene's (K3D/Scene.h).
 namespace k3d {
 
 constexpr u32 kComponentLight = 9;

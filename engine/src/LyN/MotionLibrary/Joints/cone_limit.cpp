@@ -2,8 +2,8 @@
 
 #include <cmath>
 
-#include "CRuntime/libm.h"
-#include "MotionLibrary/rotation.h"
+#include "CRuntime/Libm.h"
+#include "MotionLibrary/Rotation.h"
 
 namespace mot {
 

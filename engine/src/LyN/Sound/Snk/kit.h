@@ -2,9 +2,9 @@
 
 #include <vector>
 
-#include "Abi/reflx.h"
-#include "Gear/math.h"
-#include "Resource/resource.h"
+#include "Abi/Reflection.h"
+#include "Gear/Math/Math.h"
+#include "Resource/ResourceContainer.h"
 
 // Sound kits (.skm, tag SNK, version 17): object component class 22, the emitter. It names a
 // sound (a set, multi-player...) or a list of banks, and carries a small player: when to play

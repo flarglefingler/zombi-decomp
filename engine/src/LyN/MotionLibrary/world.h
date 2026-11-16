@@ -5,8 +5,8 @@
 #include <string>
 #include <vector>
 
-#include "Gear/types.h"
-#include "MotionLibrary/Collision/broadphase.h"
+#include "Gear/Core/Types.h"
+#include "MotionLibrary/Collision/Broadphase.h"
 #include "MotionLibrary/Solver/island_manager.h"
 #include "MotionLibrary/Collision/narrowphase.h"
 #include "MotionLibrary/world_desc.h"
@@ -77,7 +77,7 @@ public:
     void removeConstraint(Constraint& c);
 
     // The CCD set (S+0x7C: a tree of body pointers, here ordered by the bodies' serials [I]): the
-    // enabled bodies of the world with a shape entry of the flag 0x10 (MotionLibrary/Ccd/ccd_pass.h walks it).
+    // enabled bodies of the world with a shape entry of the flag 0x10 (MotionLibrary/Ccd/CcdPass.h walks it).
     // The listeners' events 4 / 5 (0x890EB0 -> 0x892AF0, 0x8934C0) add and take out a body whose
     // flag changed; entering the world (0x892AE0) and being enabled add it, leaving and being
     // disabled (0x8934B0) take it out

@@ -1,8 +1,8 @@
 // The HUD's GamePad part's scanner: the TV HUD's scanner and its info lines (docs/gameplay/scanner.md 6).
 #include <string>
 
-#include "Rabbids/UserInterface/Hud/hud_drc.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/UserInterface/Hud/HudDrc.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

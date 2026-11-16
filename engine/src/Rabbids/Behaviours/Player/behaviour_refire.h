@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x5F (vtable 0x1031A278, 8 bytes, made by 0x100EB560; prio 4, channels 0x41, blocked
 // 0x40, as the shot's): the chambering of a manual-action gun (weapon types 2, the pump shotgun,

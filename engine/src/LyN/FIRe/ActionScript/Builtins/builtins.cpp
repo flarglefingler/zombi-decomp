@@ -1,7 +1,7 @@
-#include "FIRe/ActionScript/Builtins/builtins.h"
+#include "FIRe/ActionScript/Builtins/Builtins.h"
 
-#include "FIRe/ActionScript/extended_events.h"
-#include "FIRe/ActionScript/runtime.h"
+#include "FIRe/ActionScript/ExtendedEvents.h"
+#include "FIRe/ActionScript/ActionScriptRuntime.h"
 
 namespace fire::as {
 

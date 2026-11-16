@@ -1,6 +1,6 @@
 #include "Rabbids/Behaviours/Zombies/behaviour_finish_him_freeze.h"
-#include "Rabbids/Behaviours/behaviour_table.h"
-#include "Rabbids/Zombies/BunnyController/bunny_controller.h"
+#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Zombies/BunnyController/BunnyController.h"
 
 // The default controller's part in the player's finishing blow: the freeze (state 8) and its end.
 // docs/gameplay/melee.md 6, docs/gameplay/zombies.md 4.

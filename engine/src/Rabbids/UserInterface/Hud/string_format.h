@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 // 0x102FDC20: the gamecode's formatting of an event's argument, _vsnwprintf_s(buffer, size, count,
 // format, ...) on a copy of the wide format (0x102FDAF0): at most `count` characters are kept (the

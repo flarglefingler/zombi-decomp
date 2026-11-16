@@ -58,7 +58,7 @@ struct FrameUniforms {
 struct DrawUniforms {
     float4x4 model;
     float4x4 modelViewProj;  // VS_Object_param.m_matWorldViewProj: the model and the view's projection x view,
-                             // combined on the CPU (Render/Metal/scene.mm worldViewProj), for the position
+                             // combined on the CPU (Render/Metal/Scene.mm worldViewProj), for the position
     float4 lmScale;    // PS_LMScale; w = 1 when the draw has a lightmap
     float4 lmOffset;   // PS_LMOffset
     float4 sh[4];      // PS_SHData c0..c3 (packed units)

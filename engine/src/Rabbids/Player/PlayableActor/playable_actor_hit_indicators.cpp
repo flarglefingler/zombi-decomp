@@ -6,10 +6,10 @@
 
 #include <cmath>
 
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

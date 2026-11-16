@@ -1,22 +1,22 @@
 // rabbids::APPAim's scan (mode 3, 0x101DBA40): the candidates, the focus, the scan's progress, its
 // analysis and result, and the sounds (docs/gameplay/scanner.md 4).
-#include "Abi/io.h"
+#include "Abi/Input.h"
 #include "Rabbids/Managers/score_manager.h"
-#include "Rabbids/Managers/ressources_manager.h"
-#include "Rabbids/Managers/achievement_manager.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/UserInterface/GamePad/AppAim/app_aim.h"
-#include "Rabbids/UserInterface/GamePad/MiniMap/minimap.h"
+#include "Rabbids/Managers/RessourcesManager.h"
+#include "Rabbids/Managers/AchievementManager.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
+#include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Entity/entity.h"
-#include "Rabbids/Gameplay/Scanner/scanner_pickable.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 

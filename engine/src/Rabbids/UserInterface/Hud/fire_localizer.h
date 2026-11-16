@@ -2,9 +2,9 @@
 
 #include <string>
 
-#include "Abi/ai_model.h"
-#include "Abi/fire.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Abi/FIRe.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::FireLocalizer (hash 0xDD4F10E0, size 0x38, registration 0x1024FA40, constructor
 // 0x1024FA10, vtables 0x103452D8 / 0x10345320 / 0x1034534C; its defaults rabbids_FireLocalizer.rflxi):

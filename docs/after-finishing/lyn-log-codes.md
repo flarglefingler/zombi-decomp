@@ -31,7 +31,7 @@ So the PS4 build adds no coded line the PC build lacks: its 3 are a subset. (A f
 | tag | severity | code | text template | our module |
 |---|---|---|---|---|
 | `SNF` | ERR | 1006 | `Global SNF is not enabled on WORLD !n` | `engine/src/LyN/Sound/Snf` (the world-bound sound binds, [../formats/sound.md](../formats/sound.md)) |
-| `Loading` | ERR | 0006 | `SwapRef file $k%08X can't be found in project` | the loader that resolves swap references: `engine/src/Rabbids/Flow/Loading/loading_manager.cpp` is the gamecode side; the engine side is `LyN/World` and `LyN/Resource` |
+| `Loading` | ERR | 0006 | `SwapRef file $k%08X can't be found in project` | the loader that resolves swap references: `engine/src/Rabbids/Flow/Loading/LoadingManager.cpp` is the gamecode side; the engine side is `LyN/World` and `LyN/Resource` |
 | `GRP` | ERR | 5029 | `GRP modifier $k%08X contains a hole.` | `engine/src/LyN/Objects` (the group modifier; documented in [../formats/world.md](../formats/world.md): a null member) |
 
 ## 3. Tags seen across the three witnesses [V]
@@ -91,5 +91,5 @@ Two rules the lines follow: a loader that meets a newer data version prints the 
 ## 5. What it enables
 
 - **Names for the engine's modules and their casing**: the tag list above is the module-code list as the code spells it (`ConFiG`, `WORld`, `BIGfile`, `LiveMoveBank`).
-- **A logging layer with the original lines** (facelift wave 3): `engine/src/Gear/log.h` has `LOG_INFO/WARN/ERROR` with a free format. A `[Tag]SEV####` layer would keep the original text for the lines our code can reach. Only 3 of them are in the PS4 build and 19 in the PC build; the 117 of the JD4 sample show what the missing `final`-build lines look like, but a line is only added where our code mirrors the original condition (a `[V]` address in the PC exe), never from a text alone.
+- **A logging layer with the original lines** (facelift wave 3): `engine/src/Gear/Logging/Log.h` has `LOG_INFO/WARN/ERROR` with a free format. A `[Tag]SEV####` layer would keep the original text for the lines our code can reach. Only 3 of them are in the PS4 build and 19 in the PC build; the 117 of the JD4 sample show what the missing `final`-build lines look like, but a line is only added where our code mirrors the original condition (a `[V]` address in the PC exe), never from a text alone.
 - **Not enabled**: knowing *when* a line fires. The conditions are in the code, not the strings; the PS4 file has no function names to find them.

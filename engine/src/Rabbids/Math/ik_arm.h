@@ -2,8 +2,8 @@
 
 #include <cmath>
 
-#include "Gear/math.h"
-#include "Rabbids/Math/matrix.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Math/Matrix.h"
 
 // The DLL's three-joint arm solver (0x10011820), which the first-person hands' IK runs (0x10077BB0,
 // human_puppet_fps_hand_ik.cpp): joints B (upper arm), C (forearm) and D (hand) as global matrices in

@@ -1,8 +1,8 @@
 #include "Rabbids/Behaviours/behaviour_hit_landing.h"
 
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 

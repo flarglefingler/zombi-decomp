@@ -2,7 +2,7 @@
 
 #include <unordered_map>
 
-#include "Resource/resource.h"
+#include "Resource/ResourceContainer.h"
 
 // Lightmap lists (.lml, tag LML). A world's lighting layer references one through its
 // .mdf; it gives each visual instance (.vii) its own lightmap texture.

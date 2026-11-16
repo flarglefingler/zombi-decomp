@@ -2,13 +2,13 @@
 
 #include <cmath>
 
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
-#include "Rabbids/Entity/entity_command.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Puppet/steering.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
+#include "Rabbids/Entity/EntityCommand.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/Steering.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/soft_col.h"
+#include "Rabbids/Puppet/SoftCol.h"
 
 namespace rabbids {
 

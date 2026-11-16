@@ -1,6 +1,6 @@
 #include "Rabbids/Flow/key_by_mission.h"
 
-#include "Rabbids/Flow/Missions/mission_manager.h"
+#include "Rabbids/Flow/Missions/MissionManager.h"
 
 namespace rabbids {
 

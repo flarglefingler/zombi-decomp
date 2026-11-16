@@ -1,11 +1,11 @@
 // rabbids::GameManager's weapon handling: the categories the weapon types belong to, the handling
 // level the game player's kills give in each, and the speed ratios of each level (Mng_Game.reflx's
 // m_XP_* tables). docs/gameplay/firearms.md 7.1.
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Managers/GameManager.h"
 
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

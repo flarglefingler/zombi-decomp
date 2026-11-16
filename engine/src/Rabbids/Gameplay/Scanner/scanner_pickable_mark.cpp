@@ -1,16 +1,16 @@
 // rabbids::ScannerPickable's mark on the minimap (the game manager's markers) and its floor
 // (docs/gameplay/minimap.md 5).
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/UserInterface/GamePad/AppAim/app_aim.h"
-#include "Rabbids/Gameplay/Doors/door.h"
-#include "Rabbids/Gameplay/Hazards/c4_wall.h"
-#include "Rabbids/Gameplay/Scanner/scanner_pickable.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
+#include "Rabbids/Gameplay/Doors/Door.h"
+#include "Rabbids/Gameplay/Hazards/C4_Wall.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 

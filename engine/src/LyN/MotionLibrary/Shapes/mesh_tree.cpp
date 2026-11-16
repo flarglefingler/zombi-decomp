@@ -1,4 +1,4 @@
-#include "MotionLibrary/Shapes/mesh_tree.h"
+#include "MotionLibrary/Shapes/MeshTree.h"
 
 #include <algorithm>
 #include <bit>

@@ -1,8 +1,8 @@
 // rabbids::MiniMap's trust question: an online loot's "Trusted" / "Not trusted" on the GamePad's touch
 // (docs/gameplay/minimap.md 4.8). Nothing in the DLL asks it (+0x444's 0x200000 is never set): it stays
 // closed.
-#include "Rabbids/UserInterface/GamePad/MiniMap/minimap.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

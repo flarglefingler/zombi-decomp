@@ -2,9 +2,9 @@
 
 #include <array>
 
-#include "Gear/math.h"
-#include "K3D/curve.h"
-#include "Sound/SLib/set.h"
+#include "Gear/Math/Math.h"
+#include "K3D/Curve.h"
+#include "Sound/SLib/Set.h"
 
 // Distance attenuation of the 3D volume insert (SLib_insert_instance_3dVolume).
 namespace snd {

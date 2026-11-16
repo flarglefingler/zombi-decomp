@@ -5,7 +5,7 @@
 
 // The library's CCD constraint (library kind 6: 0x918AD0, vtable 0xCB3580, 0x80 bytes;
 // docs/formats/motion_library.md 7): a one-sided distance limit between a fast small body and a
-// shape its cast met, made for one step by the CCD pass (MotionLibrary/Ccd/ccd_pass.h) and freed after the
+// shape its cast met, made for one step by the CCD pass (MotionLibrary/Ccd/CcdPass.h) and freed after the
 // solve. It holds the two contact points in their bodies' frames (+0x50 on A, +0x60 on B) and the
 // normal from A to B (+0x70); its rows are a type 2 (B static) or type 3 normal row (0x937120)
 // whose bias lets the bodies close the gap and an allowed penetration in one step, with no

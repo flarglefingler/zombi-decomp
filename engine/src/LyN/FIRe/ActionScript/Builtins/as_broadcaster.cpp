@@ -2,11 +2,11 @@
 // function) with initialize, addListener and removeListener in script, done here natively with
 // the script's steps (members looked up and called as it does them), and broadcastMessage
 // (ASnative 101, 12).
-#include "FIRe/ActionScript/array_object.h"
-#include "FIRe/ActionScript/Builtins/builtins.h"
-#include "FIRe/ActionScript/function.h"
-#include "FIRe/ActionScript/operators.h"
-#include "FIRe/ActionScript/runtime.h"
+#include "FIRe/ActionScript/ArrayObject.h"
+#include "FIRe/ActionScript/Builtins/Builtins.h"
+#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/Operators.h"
+#include "FIRe/ActionScript/ActionScriptRuntime.h"
 
 namespace fire::as {
 

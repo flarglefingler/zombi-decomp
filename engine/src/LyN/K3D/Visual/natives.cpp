@@ -1,10 +1,10 @@
 #include "K3D/Visual/natives.h"
 
 #include "K3D/Visual/visual_modifier.h"
-#include "Objects/game_object.h"
-#include "Script/environment.h"
-#include "Script/evaluator.h"
-#include "Script/registry.h"
+#include "Objects/GameObject.h"
+#include "Script/Environment.h"
+#include "Script/Evaluator.h"
+#include "Script/Registry.h"
 
 namespace k3d {
 

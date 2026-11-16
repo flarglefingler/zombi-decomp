@@ -5,17 +5,17 @@
 
 #include <cmath>
 
-#include "Rabbids/Zombies/base_enemy_puppet.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction_ragdoll.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_play_generic.h"
-#include "Rabbids/Behaviours/behaviour_table.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Zombies/BunnyController/bunny_controller.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Gameplay/Interactive/interactive_callback.h"
+#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Zombies/BunnyController/BunnyController.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Weapons/paf.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

@@ -3,7 +3,7 @@
 #include <deque>
 #include <vector>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 #include "MotionLibrary/v4.h"
 
 // The solver's state and its rows (docs/formats/motion_library.md 4.1–4.3): per body its world

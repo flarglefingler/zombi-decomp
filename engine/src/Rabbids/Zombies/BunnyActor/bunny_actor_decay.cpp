@@ -1,10 +1,10 @@
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 
-#include "Rabbids/Zombies/base_enemy_puppet.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Managers/enemy_manager.h"
-#include "Rabbids/Managers/entity_manager.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Managers/EnemyManager.h"
+#include "Rabbids/Managers/EntityManager.h"
 
 namespace rabbids {
 

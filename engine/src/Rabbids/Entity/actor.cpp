@@ -1,14 +1,14 @@
-#include "Rabbids/Entity/actor.h"
+#include "Rabbids/Entity/Actor.h"
 
 #include <cmath>
 #include <algorithm>
 
-#include "Rabbids/Behaviours/behaviour_table.h"
-#include "Rabbids/Math/curves.h"
+#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Math/Curves.h"
 #include "Rabbids/Flow/cheat_gate.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 

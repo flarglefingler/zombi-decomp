@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Weapons/Projectiles/projectile_base.h"
+#include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
 
 // rabbids::Projectile_Ray (hash 0xC0A42534, size 0x240, registration 0x1004D190, vtable
 // 0x1031F640; base rabbids::Projectile_Base): a projectile whose impact is decided at the press, a

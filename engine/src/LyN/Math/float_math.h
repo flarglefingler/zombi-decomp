@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
-// MTH's scalar natives of the AI function table (Abi/ai_function_table.h).
+// MTH's scalar natives of the AI function table (Abi/AiFunctionTable.h).
 namespace mth {
 
 // 745, 0x64F630: cos(x) (__libm_sse2_cosf). [I] The system's cosf, which may differ from the exe's

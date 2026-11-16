@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/handles.h"
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x4E of the zombies' table, the punch (constructor 0x1009FC90, 0x80 bytes, vtable
 // 0x10326048, on the attack base 0x1009FBE0 whose lists aren't used here; prio 3, channels 0x13,

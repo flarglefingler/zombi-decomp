@@ -1,7 +1,7 @@
 #include "Rabbids/Zombies/compass_rose.h"
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 

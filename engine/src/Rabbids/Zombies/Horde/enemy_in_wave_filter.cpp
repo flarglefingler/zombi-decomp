@@ -2,10 +2,10 @@
 // spawn point indices each time it picks a point. docs/gameplay/zombies.md 3.4.
 #include <cmath>
 
-#include "Abi/physics.h"
-#include "Rabbids/Zombies/Horde/enemy_in_wave.h"
+#include "Abi/Physics.h"
+#include "Rabbids/Zombies/Horde/EnemyInWave.h"
 #include "Rabbids/Camera/cam_base_camera.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

@@ -1,8 +1,8 @@
 #include "Rabbids/Behaviours/Zombies/behaviour_paired_bunny.h"
 
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Puppet/steering.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Puppet/Steering.h"
 
 namespace rabbids {
 

@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::EnumSkinSetManager (MNG_SkinSet_List.obj in _kit_Zombie_Player_Color_Mat_MNG; registration
 // near 0x102C80E0, constructor 0x102C8080): the skin sets by enum id, each naming the materials of

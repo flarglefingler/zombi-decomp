@@ -12,15 +12,15 @@
 #include <cstdlib>
 #include <optional>
 
-#include "FIRe/ActionScript/Builtins/builtins.h"
-#include "FIRe/ActionScript/conversions.h"
-#include "FIRe/ActionScript/function.h"
-#include "FIRe/ActionScript/runtime.h"
-#include "FIRe/ActionScript/stage_object.h"
-#include "FIRe/ActionScript/timeline_scripts.h"
-#include "FIRe/movie.h"
-#include "FIRe/DisplayList/movie_clip.h"
-#include "FIRe/DisplayList/text_field.h"
+#include "FIRe/ActionScript/Builtins/Builtins.h"
+#include "FIRe/ActionScript/Conversions.h"
+#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/ActionScriptRuntime.h"
+#include "FIRe/ActionScript/StageObject.h"
+#include "FIRe/ActionScript/TimelineScripts.h"
+#include "FIRe/Movie.h"
+#include "FIRe/DisplayList/MovieClip.h"
+#include "FIRe/DisplayList/TextField.h"
 
 namespace fire::as {
 

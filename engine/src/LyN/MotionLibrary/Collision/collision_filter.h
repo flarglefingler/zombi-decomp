@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 // 0x88B750: whether two blocks of masks (a proxy's ORs or a shape entry's: group bit, rules, local
 // group bit, local rules) let their bodies collide (docs/formats/motion_library.md 8.2). Two bodies

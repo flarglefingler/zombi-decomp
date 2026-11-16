@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Resource/resource.h"
+#include "Resource/ResourceContainer.h"
 
 // Lens flares (.lns, tag LNS, version 6 everywhere). An object carries one as component
 // class 83. Loader 0x8342A0; drawn by 0xC13C60 into the post chain's lens flare buffer

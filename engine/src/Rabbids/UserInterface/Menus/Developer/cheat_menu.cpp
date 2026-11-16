@@ -4,10 +4,10 @@
 #include "Rabbids/UserInterface/Menus/Developer/debug_input.h"
 #include "Rabbids/UserInterface/Menus/Developer/debug_text.h"
 #include "Rabbids/UserInterface/Menus/Developer/developer_menus.h"
-#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/human_puppet.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
 
 namespace rabbids {
 

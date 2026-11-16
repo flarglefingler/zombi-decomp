@@ -1,15 +1,15 @@
 // rabbids::APPMacroMap's screen: its elements on FIRe's player 2 (HUD_COMMANDER's dps_macro_map_content),
 // made at its readiness and sent each update, and the scroll kept within the map (docs/gameplay/flow/
 // macro_map.md 3).
-#include "Rabbids/UserInterface/GamePad/MacroMap/app_macro_map.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 
-#include "Rabbids/UserInterface/GamePad/MacroMap/app_macro_map_tables.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/AppMacroMapTables.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Flow/Missions/mission_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

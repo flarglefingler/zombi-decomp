@@ -2,9 +2,9 @@
 
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Abi/handles.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::EnumObjectManager (hash 0x79F95F12, size 0x50, registration 0x102C7B80, constructor
 // 0x102C7AE0, vtable 0x1034C528): a list of objects by enum id with weights, which registers itself

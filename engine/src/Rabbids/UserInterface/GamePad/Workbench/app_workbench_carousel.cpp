@@ -1,14 +1,14 @@
 // rabbids::APPWorkbench's weapons' carousel: the strip at the top of the workbench's screen (FIRe's
 // player 1, dps_carousel_weapon) with the weapons around the current one, its title, its switch by C
 // and V or a tap on its sides (the mouse on PC) and its slide. As the DRC manager's carousel of the
-// backpack's applications (Rabbids/UserInterface/GamePad/DrcManager/drc_manager_carousel.cpp), for the weapons. The current
+// backpack's applications (Rabbids/UserInterface/GamePad/DrcManager/DrcManagerCarousel.cpp), for the weapons. The current
 // weapon (+0xF4) moves at the switch's start, the strip's (+0x318) at its end.
 // docs/gameplay/workbench.md 4.
-#include "Rabbids/UserInterface/GamePad/Workbench/app_workbench.h"
+#include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
 
 #include "Rabbids/UserInterface/Hud/string_format.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

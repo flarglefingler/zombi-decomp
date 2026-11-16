@@ -4,8 +4,8 @@
 
 #include "MotionLibrary/body.h"
 #include "Motion/MotionSetup/effector.h"
-#include "Motion/MotionSetup/modifier.h"
-#include "Motion/MotionSetup/motion_body.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
+#include "Motion/MotionSetup/MotionBody.h"
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"
 

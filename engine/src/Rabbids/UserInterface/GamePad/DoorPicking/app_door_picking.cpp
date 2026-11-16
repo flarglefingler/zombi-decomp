@@ -1,14 +1,14 @@
-#include "Rabbids/UserInterface/GamePad/DoorPicking/app_door_picking.h"
+#include "Rabbids/UserInterface/GamePad/DoorPicking/AppDoorPicking.h"
 
-#include "Rabbids/Flow/GameFlow/game_flow.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
-#include "Rabbids/UserInterface/Hud/hud_drc.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 namespace {

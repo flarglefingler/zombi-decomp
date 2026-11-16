@@ -1,9 +1,9 @@
 // rabbids::AppInventory's removal of an item used up (0x101F94C0): a key card's use; and the take
 // of n of a type (0x101F4450): a plank nailed on a barricade (docs/gpe/doors.md 11.1).
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 
-#include "Rabbids/UserInterface/GamePad/app_quest_items.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 
 namespace rabbids {
 

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Gear/math.h"
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x49 (vtable 0x1031A6FC, 0x1C bytes, made by 0x100D88D0; prio 5, channels 0x13,
 // blocked 0x32): the slide under (rabbids::SlideArea, the use's case 3). It lowers the weapon and

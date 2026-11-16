@@ -4,17 +4,17 @@
 #include <cmath>
 
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Puppet/human_puppet.h"
-#include "Rabbids/Gameplay/Interactive/interactive_template.h"
-#include "Rabbids/Gameplay/Scanner/scanner_pickable.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

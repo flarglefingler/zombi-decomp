@@ -1,7 +1,7 @@
 #include "Rabbids/Behaviours/Zombies/behaviour_finish_him_freeze.h"
 
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 

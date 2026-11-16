@@ -2,15 +2,15 @@
 // docs/gameplay/scanner.md 2).
 #include <bit>
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Gameplay/Doors/door.h"
-#include "Rabbids/Gameplay/Doors/door_blocker.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Gameplay/Doors/Door.h"
+#include "Rabbids/Gameplay/Doors/DoorBlocker.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
-#include "Rabbids/Gameplay/Props/pickable_object.h"
-#include "Rabbids/Gameplay/Raven/gpe_raven.h"
-#include "Rabbids/Gameplay/Scanner/minimap_objective.h"
-#include "Rabbids/Gameplay/Scanner/scanner_pickable.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Gameplay/Props/PickableObject.h"
+#include "Rabbids/Gameplay/Raven/GPE_Raven.h"
+#include "Rabbids/Gameplay/Scanner/MiniMap_Objective.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

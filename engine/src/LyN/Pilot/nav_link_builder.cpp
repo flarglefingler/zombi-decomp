@@ -6,10 +6,10 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "Gear/log.h"
-#include "Pilot/edge_link_builder.h"
+#include "Gear/Logging/Log.h"
+#include "Pilot/EdgeLinkBuilder.h"
 #include "Pilot/nav_link_id.h"
-#include "Pilot/nav_mesh_manager.h"
+#include "Pilot/NavMeshManager.h"
 
 namespace pilot {
 

@@ -2,8 +2,8 @@
 
 #include <array>
 
-#include "Gear/math.h"
-#include "Sound/SLib/set.h"
+#include "Gear/Math/Math.h"
+#include "Sound/SLib/Set.h"
 
 namespace snd {
 

@@ -2,8 +2,8 @@
 
 #include "Rabbids/UserInterface/Menus/Developer/debug_input.h"
 #include "Rabbids/UserInterface/Menus/Developer/debug_text.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

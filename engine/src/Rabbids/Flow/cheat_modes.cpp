@@ -1,6 +1,6 @@
 #include "Rabbids/Flow/cheat_modes.h"
 
-#include "Gear/debug_switches.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace rabbids {
 

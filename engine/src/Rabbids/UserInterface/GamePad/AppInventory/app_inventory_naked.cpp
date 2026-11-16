@@ -1,11 +1,11 @@
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 
 #include <algorithm>
 
 #include "Rabbids/Behaviours/Player/behaviour_weapon_clear.h"
-#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"

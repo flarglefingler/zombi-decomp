@@ -4,8 +4,8 @@
 #include <optional>
 #include <vector>
 
-#include "Gear/math.h"
-#include "Resource/resource.h"
+#include "Gear/Math/Math.h"
+#include "Resource/ResourceContainer.h"
 
 // Lights (.lig, tag LIG). Loader: the light component's load callback (0x7E7530) reads the
 // modifier header, then zd_LIG_Load (0x507600) the light itself; field names are the

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x46 Crouched (vtable 0x1031A6C8, 0x14 bytes, made by 0x100F4550; prio 3, channels 1,
 // blocked 0): crouched in a crouch area. CrouchIn's stop starts it (resumable). It keeps finding

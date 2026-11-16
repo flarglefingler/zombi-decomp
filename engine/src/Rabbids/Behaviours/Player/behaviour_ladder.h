@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Gear/math.h"
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x44 (vtable 0x1031AC1C, 0x6C bytes, made by 0x100D8610; prio 5, channels 0x13,
 // blocked 0x32): climbing a ladder (rabbids::Ladder, the use's case 1). State 0 walks the player

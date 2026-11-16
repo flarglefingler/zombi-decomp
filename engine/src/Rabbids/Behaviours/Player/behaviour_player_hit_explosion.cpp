@@ -2,8 +2,8 @@
 
 #include <cmath>
 
-#include "Rabbids/Entity/entity_command.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Entity/EntityCommand.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
 namespace rabbids {

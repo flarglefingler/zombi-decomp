@@ -1,6 +1,6 @@
 #include "Objects/modifier.h"
 
-#include "Gear/inline_vec.h"
+#include "Gear/Core/InlineVec.h"
 
 namespace obj {
 

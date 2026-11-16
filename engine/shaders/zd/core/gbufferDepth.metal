@@ -5,7 +5,7 @@
 // true depth. The engine reads the depth buffer instead (include/ReadGBuffer.h); when a frame drew
 // such a draw, this pass writes a copy of the depth with the range undone (the draw's 1 - MaxZ is
 // in the normal target's w, rabbids/basic.metal), which the readers take in its place
-// (Render/Metal/visual_items.mm). Other pixels are copied as they are.
+// (Render/Metal/VisualItems.mm). Other pixels are copied as they are.
 
 #include "system/system.h"
 

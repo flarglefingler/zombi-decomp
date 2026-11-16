@@ -10,15 +10,15 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Abi/physics.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Library/class_registration.h"
+#include "Abi/Physics.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Managers/gmat_manager.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Library/random.h"
-#include "Rabbids/Math/vector.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Library/Random.h"
+#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

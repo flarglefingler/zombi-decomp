@@ -2,14 +2,14 @@
 
 #include <string>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 // A HUD element: a clip of a FIRe movie the gamecode changes through the interface's movie
 // element (0x3C bytes, vtable 0x1032C9D0, constructor 0x101252B0 -> 0x10125900; no RTTI, so the name is ours).
 // It's made with the _fireDPSId the movie gives the clip (dps_healthBar, dps_ammo_indicator...)
 // and FIRe's player, keeps the properties it was asked for with a flag each, and its update
 // sends the changed ones while its element is valid and its player active (0x10125740). The HUD
-// (Rabbids/UserInterface/Hud/hud.h) holds ten. docs/formats/fire.md 3.
+// (Rabbids/UserInterface/Hud/Hud.h) holds ten. docs/formats/fire.md 3.
 namespace rabbids {
 
 class HudElement {

@@ -1,20 +1,20 @@
 #pragma once
 
 #include <deque>
-#include "Rabbids/Library/state_machine.h"
+#include "Rabbids/Library/StateMachine.h"
 
 #include <array>
 #include <map>
 #include <optional>
 #include <vector>
 
-#include "Gear/types.h"
-#include "Gear/math.h"
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
+#include "Gear/Core/Types.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Flow/macromap_state.h"
-#include "Rabbids/Flow/Missions/mission_manager.h"
-#include "Rabbids/Managers/shape_manager.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Flow/Missions/MissionManager.h"
+#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::SaveManager (hash 0x81459685, universe +0xA4). The shipped profile and rebirth
 // state are sparse reflected values; keep their node trees so fields not yet interpreted by a

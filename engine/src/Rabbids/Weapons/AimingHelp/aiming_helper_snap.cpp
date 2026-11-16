@@ -1,9 +1,9 @@
 #include <bit>
 #include <cmath>
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Weapons/AimingHelp/aiming_helper.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Weapons/AimingHelp/AimingHelper.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include "Abi/handles.h"
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x43 (vtable 0x1031A55C, 0x14 bytes; prio 4, channels 0x31, blocked 0x32): the
 // backpack's search, which the DRC manager's switch starts directly when it turns the inventory

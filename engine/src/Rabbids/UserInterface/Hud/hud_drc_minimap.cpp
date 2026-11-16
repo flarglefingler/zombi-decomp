@@ -2,9 +2,9 @@
 // player 7) (docs/gameplay/minimap.md 4).
 #include <string>
 
-#include "Rabbids/UserInterface/Hud/hud_drc.h"
+#include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

@@ -3,19 +3,19 @@
 // m_VirucidePolicy forces it (1, the doctor) or rules it out (2). The Prepper pad's scanner lights
 // the carriers green (their Shape_Manager's Virucide channels, Rabbids/UserInterface/GamePad/AppAim/app_aim_scanner.cpp,
 // Rabbids/Gameplay/Scanner/scanner_pickable_result.cpp). docs/gameplay/zombie_types.md 13.
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
-#include "Rabbids/Gameplay/Interactive/interactive_callback.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/app_quest_items.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/enemy_manager.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/EnemyManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

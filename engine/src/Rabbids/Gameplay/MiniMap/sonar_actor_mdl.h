@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Abi/ai_model.h"
+#include "Abi/AiModel.h"
 #include "Rabbids/Gameplay/MiniMap/sonar_actor.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::SonarActorMdl (hash 0x307F8C2F, 0x58 bytes, registration 0x101F1570 over 0x615C5E7A,
 // factory 0x101F1540, vtable 0x1033C528): an object the minimap's sonar finds, by its sonar entry

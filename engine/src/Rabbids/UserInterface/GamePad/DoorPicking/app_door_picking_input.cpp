@@ -1,14 +1,14 @@
-#include "Rabbids/UserInterface/GamePad/DoorPicking/app_door_picking.h"
+#include "Rabbids/UserInterface/GamePad/DoorPicking/AppDoorPicking.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 namespace {

@@ -3,9 +3,9 @@
 #include <memory>
 
 #include "Objects/modifier.h"
-#include "Script/environment.h"
-#include "Script/program.h"
-#include "Script/runtime.h"
+#include "Script/Environment.h"
+#include "Script/Program.h"
+#include "Script/ScriptRuntime.h"
 
 namespace big {
 class Library;

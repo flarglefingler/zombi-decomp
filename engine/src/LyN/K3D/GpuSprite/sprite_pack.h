@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "Gear/math.h"
-#include "K3D/material.h"
+#include "Gear/Math/Math.h"
+#include "K3D/Material.h"
 
 // K3D_SpritePack ("Sprite pack visual"; the item 0x4EB580, vtable 0xC6CFC0, 0x140 bytes, and its
 // visual, vtable 0xC6CF18, 0x60 bytes): a ring of up to 1,000 GPU sprites of one GPUSprite

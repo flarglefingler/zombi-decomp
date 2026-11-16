@@ -2,11 +2,11 @@
 
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Abi/handles.h"
-#include "Gear/math.h"
+#include "Abi/AiModel.h"
+#include "Abi/Handles.h"
+#include "Gear/Math/Math.h"
 #include "Rabbids/Weapons/weapon_hits.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::Effect_Base (hash 0x63850135, size 0xE0, registration 0x1003BED0; base
 // rabbids::AIBasic): what a projectile's impact makes at its paf record (Rabbids/Weapons/Projectiles/projectile_ray.h):

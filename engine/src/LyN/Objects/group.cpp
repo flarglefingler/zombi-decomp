@@ -1,6 +1,6 @@
 #include "Objects/group.h"
 
-#include "Gear/log.h"
+#include "Gear/Logging/Log.h"
 
 namespace obj {
 

@@ -5,7 +5,7 @@
 
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/Collision/contact_reduction.h"
-#include "MotionLibrary/rotation.h"
+#include "MotionLibrary/Rotation.h"
 #include "MotionLibrary/v4.h"
 
 namespace mot {

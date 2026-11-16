@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/handles.h"
-#include "Gear/types.h"
+#include "Abi/Handles.h"
+#include "Gear/Core/Types.h"
 
 // MOTION's sound play (0x72ED60; docs/formats/motion.md 4.7, 4.8): what the contact sounds
 // (0x72FCF0) and the floating zones' falls into water (0x79BB30) play through SLib's interface

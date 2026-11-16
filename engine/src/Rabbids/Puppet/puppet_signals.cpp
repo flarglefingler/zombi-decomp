@@ -3,9 +3,9 @@
 // (ACT_CurNumSignalsGet and the ACT_CurSignal* getters; docs/formats/animation.md 3.6), played as
 // sounds through the puppet's sound helper. docs/player.md, Other movement sounds.
 
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

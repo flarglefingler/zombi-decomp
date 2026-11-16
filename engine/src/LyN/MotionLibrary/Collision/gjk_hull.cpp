@@ -1,6 +1,6 @@
 #include "MotionLibrary/Collision/gjk_hull.h"
 
-#include "MotionLibrary/Shapes/shape_convex.h"
+#include "MotionLibrary/Shapes/ShapeConvex.h"
 
 namespace mot {
 

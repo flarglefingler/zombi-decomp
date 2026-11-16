@@ -2,11 +2,11 @@
 // (docs/gameplay/minimap.md 4.6).
 #include <cmath>
 
-#include "Rabbids/UserInterface/GamePad/MiniMap/minimap.h"
-#include "Rabbids/Gameplay/Doors/door.h"
+#include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
+#include "Rabbids/Gameplay/Doors/Door.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

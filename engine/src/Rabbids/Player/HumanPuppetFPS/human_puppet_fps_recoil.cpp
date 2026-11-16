@@ -3,17 +3,17 @@
 // each shot fills along the weapon's curves and its factors at the handling level. The view's look
 // (+0x6A0) and the actor's pitch aren't touched: the view comes back, but the weapon's aim matrix
 // is the camera's, so the next shot leaves along the kicked view. docs/gameplay/firearms.md 7.5.
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 
 #include <cmath>
 
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/random.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

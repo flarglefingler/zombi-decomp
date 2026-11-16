@@ -1,13 +1,13 @@
 #include "Motion/contact_report.h"
 
-#include "Abi/physics.h"
+#include "Abi/Physics.h"
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/body_contacts.h"
-#include "Motion/MotionSetup/modifier.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/physics.h"
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"
-#include "Objects/game_object.h"
+#include "Objects/GameObject.h"
 
 namespace motion {
 

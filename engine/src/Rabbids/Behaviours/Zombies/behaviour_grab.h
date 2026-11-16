@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Abi/handles.h"
-#include "Rabbids/Behaviours/behaviour.h"
-#include "Rabbids/Behaviours/behaviour_manager.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Behaviours/Behaviour.h"
+#include "Rabbids/Behaviours/BehaviourManager.h"
 
 // Behaviour 0x39 of the zombies' table, the grab-bite (constructor 0x100A19C0, 0x8C bytes, vtable
 // 0x1032611C, factory 0x10091110; prio 4, channels 0, blocked 0xB7; the brain's transition into

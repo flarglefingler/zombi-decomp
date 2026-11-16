@@ -3,14 +3,14 @@
 
 #include <cmath>
 
-#include "Rabbids/Math/curves.h"
+#include "Rabbids/Math/Curves.h"
 #include "Rabbids/Entity/entity.h"
 #include "Rabbids/Managers/gmat_manager.h"
-#include "Rabbids/Managers/weather_manager.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Managers/WeatherManager.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

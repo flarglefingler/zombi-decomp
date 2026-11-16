@@ -9,10 +9,10 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Abi/tools.h"
-#include "Rabbids/Managers/enemy_manager.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Abi/Inspection.h"
+#include "Rabbids/Managers/EnemyManager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 

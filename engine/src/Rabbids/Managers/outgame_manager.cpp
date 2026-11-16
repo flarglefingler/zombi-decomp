@@ -1,6 +1,6 @@
 #include "Rabbids/Managers/outgame_manager.h"
 
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 namespace {

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Abi/handles.h"
-#include "Rabbids/Behaviours/behaviour.h"
-#include "Rabbids/Behaviours/behaviour_manager.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Behaviours/Behaviour.h"
+#include "Rabbids/Behaviours/BehaviourManager.h"
 
 // Behaviour 0x5A of the zombies' table, the screamer's scream (constructor 0x100ACF60, 0x18 bytes,
 // vtable 0x10326360; prio 5, channels 0, blocked 2; the brain's state 0x1E starts it, 0x100B87C0):

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 #include "MotionLibrary/math.h"
-#include "MotionLibrary/Shapes/Convex/quickhull.h"
+#include "MotionLibrary/Shapes/Convex/Quickhull.h"
 
 // A hull's geometric properties from its vertices and triangles, as 0x8FA840 computes them right
 // after the shape is made (docs/formats/motion_library.md 8.1).

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Abi/handles.h"
-#include "Gear/math.h"
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Abi/Handles.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x4C (vtable 0x1031AD20, 0x60 bytes, made by 0x100D8890 -> constructor 0x1000CE00;
 // prio 5, channels 0x13, blocked 0x12): the push of a door's commode (a rabbids::DoorBlocker of

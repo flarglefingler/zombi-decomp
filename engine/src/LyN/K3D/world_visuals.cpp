@@ -5,14 +5,14 @@
 #include <optional>
 #include <unordered_set>
 
-#include "AiNative/instance.h"
-#include "Gear/log.h"
-#include "Objects/object.h"
+#include "AiNative/Instance.h"
+#include "Gear/Logging/Log.h"
+#include "Objects/Object.h"
 #include "Tables/group.h"
-#include "Tables/modifier.h"
+#include "Tables/TableModifier.h"
 #include "Tables/shape.h"
-#include "World/group.h"
-#include "World/world.h"
+#include "World/WorldGroup.h"
+#include "World/World.h"
 
 namespace k3d {
 namespace {

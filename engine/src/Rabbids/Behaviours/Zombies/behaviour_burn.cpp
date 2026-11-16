@@ -3,8 +3,8 @@
 #include <algorithm>
 
 #include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction_down.h"
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Entity/actor.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Entity/Actor.h"
 
 namespace rabbids {
 

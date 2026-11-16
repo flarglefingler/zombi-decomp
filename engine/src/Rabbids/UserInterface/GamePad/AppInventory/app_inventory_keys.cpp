@@ -14,15 +14,15 @@
 #include <cstring>
 #include <string>
 
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
-#include "Rabbids/UserInterface/Hud/hud_bag_item.h"
+#include "Rabbids/UserInterface/Hud/HudBagItem.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/Inventory/inventory.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Library/StringStruct.h"
 #include "Rabbids/Weapons/weapon_stats.h"
 
 namespace rabbids {

@@ -15,7 +15,7 @@
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
-// input script (Tools/Play/input_script.h) at a fixed frame rate and prints the state every N frames:
+// input script (Tools/Play/InputScript.h) at a fixed frame rate and prints the state every N frames:
 // the behaviour, the gait, the speed the DYN moves at, the feet, the eye, the view's yaw and pitch,
 // the stamina, the field of view, the run roll, what the view moved (mv*), and the ground state
 // (gnd: a DYN ground report this frame; gt: the ground timer +0x234; air: the air time +0x734;
@@ -128,7 +128,7 @@
 // --inventory prints the inventory at the spawn and whenever it changes (the slots in use, the equipped
 // slot, the current type and its slot, naked, the backpack, every non-empty slot as slot:type
 // count/countMax, the item instances' types). --give-item type,count[,frame[,capacityMax]] (any number) gives an item
-// before that frame (0 by default) as a script's Exec_InventoryAddItem does (Abi/tools.h).
+// before that frame (0 by default) as a script's Exec_InventoryAddItem does (Abi/Inspection.h).
 // --workbench NAME prints the workbench whenever its state changes (docs/gameplay/workbench.md): the
 // bench object NAME's rabbids::GPE_Workbench (on, its use ended, its prompt offered), the GamePad's
 // workbench application (on, the close asked, the current weapon, the selected kit, the popup and its
@@ -190,7 +190,7 @@
 // first-person depth range (draw mask 0x100, vt+0x14C).
 // --matanim target,channel,on,start (any number; docs/formats/material.md, Material animation instances): at
 // `start` seconds, before the frame, a material animation channel switched on (1) or off (0) on a
-// target's visuals through the gamecode's helper (Abi/tools.h matAnimChannelSet: target `zombie`, the
+// target's visuals through the gamecode's helper (Abi/Inspection.h matAnimChannelSet: target `zombie`, the
 // living zombie nearest the player, `weapon`, the weapon in use, or `arms`, the first-person arms; on,
 // the levels' clocks restart), a
 // line with how many levels matched; then, from the first switch on, a line every frame with the
@@ -199,7 +199,7 @@
 // (docs/deviations.md 7).
 // For checking the controller's numbers
 // (docs/player.md) without rendering. The player is the gamecode library's (librabbids.dylib,
-// in ZOMBI.app's Contents/Frameworks), run through the engine (Tools/Play/player_session.h).
+// in ZOMBI.app's Contents/Frameworks), run through the engine (Tools/Play/PlayerSession.h).
 
 #include <algorithm>
 #include <unordered_map>
@@ -217,41 +217,41 @@
 #include <tuple>
 #include <vector>
 
-#include "Actions/modifier.h"
-#include "Actions/Tree/node_action.h"
-#include "Actions/Tree/node_blend.h"
-#include "Actions/Tree/node_item.h"
-#include "CollisionObject/cob.h"
-#include "Camera/view.h"
-#include "Bink/stream.h"
+#include "Actions/ActionModifier.h"
+#include "Actions/Tree/NodeAction.h"
+#include "Actions/Tree/NodeBlend.h"
+#include "Actions/Tree/NodeItem.h"
+#include "CollisionObject/COB.h"
+#include "Camera/View.h"
+#include "Bink/BinkStream.h"
 #include "Tools/Play/aim_snap_check.h"
 #include "Tools/Play/kit_triggers.h"
 #include "Tools/Play/motion_listing.h"
-#include "Motion/MotionSetup/modifier.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/physics_entity.h"
-#include "Objects/game_object.h"
-#include "Particles/modifier.h"
-#include "Gear/crt_rand.h"
-#include "Gear/log.h"
+#include "Objects/GameObject.h"
+#include "Particles/ParticleModifier.h"
+#include "Gear/Math/CrtRand.h"
+#include "Gear/Logging/Log.h"
 #include "K3D/GpuSprite/shape_sprite_gen_modifier.h"
-#include "K3D/scene.h"
+#include "K3D/Scene.h"
 #include "K3D/Visual/visual_modifier.h"
 #include "Math/matrix.h"
-#include "Skeleton/modifier.h"
-#include "Tables/modifier.h"
-#include "Dynamics/dyn.h"
-#include "Dynamics/modifier.h"
+#include "Skeleton/SkeletonModifier.h"
+#include "Tables/TableModifier.h"
+#include "Dynamics/Dyn.h"
+#include "Dynamics/DynamicsModifier.h"
 #include "Sound/SLib/system.h"
-#include "Strings/system.h"
-#include "Sound/world.h"
-#include "SaveGame/files.h"
-#include "Rabbids/Reflection/reflection.h"
-#include "Tools/Play/input_script.h"
-#include "Tools/Play/player_session.h"
+#include "Strings/StringSystem.h"
+#include "Sound/SoundWorld.h"
+#include "SaveGame/SaveImplementation.h"
+#include "Rabbids/Reflection/Reflection.h"
+#include "Tools/Play/InputScript.h"
+#include "Tools/Play/PlayerSession.h"
 #include "Tools/Play/navigation_listing.h"
-#include "Tools/Play/player.h"
-#include "Gear/perf.h"
-#include "World/group.h"
+#include "Tools/Play/PlayerTool.h"
+#include "Gear/Core/Perf.h"
+#include "World/WorldGroup.h"
 
 int headlessMain(int argc, char** argv) {
     if (argc < 2) {
@@ -274,7 +274,7 @@ int headlessMain(int argc, char** argv) {
     u32 frontEndViewEvery = 0;  // --front-end-view N: the window's view every N frames
     bool frontEndMouseProbe = false;
     bool frontEndSkipProbe = false;
-    std::string frontEndInput;  // --front-end-input: a scripted input (Tools/Play/input_script.h) from the boot
+    std::string frontEndInput;  // --front-end-input: a scripted input (Tools/Play/InputScript.h) from the boot
     u32 frontEndFrames = 300;
     std::string script = "120 W";
     f32 fps = 60;
@@ -1216,7 +1216,7 @@ int headlessMain(int argc, char** argv) {
             aimSnapGolden = value();
         } else if (a == "--crt-rand") {
             // The first N draws of the game thread's C runtime rand() the gamecode shares with the
-            // engine (Gear/crt_rand.h; tools/check_crt_rand.py), then exit
+            // engine (Gear/Math/CrtRand.h; tools/check_crt_rand.py), then exit
             const int count = std::atoi(value().c_str());
             for (int i = 0; i < count; i++) std::printf("crt-rand %d %d\n", i, core::crtRand().next());
 
@@ -3903,7 +3903,7 @@ int headlessMain(int argc, char** argv) {
         }
 
         if (renderParamsLog) {
-            // The render parameters' view 0 (K3D/render_params_manager.h): a line for each group whose
+            // The render parameters' view 0 (K3D/RenderParamsManager.h): a line for each group whose
             // block or fade changed
             const k3d::RenderParamsManager::View& v = player.renderParams();
             for (u32 g = 0; g < k3d::RenderParamsManager::kGroups; ++g) {
@@ -4429,7 +4429,7 @@ int headlessMain(int argc, char** argv) {
         }
     };
 
-    // The session until play (Tools/Play/player_session.h): the logs of its frames at frame 0 (--flow's
+    // The session until play (Tools/Play/PlayerSession.h): the logs of its frames at frame 0 (--flow's
     // numbered from the boot, B1...), then the play from frame 0
     player.runToPlay(dt, [&](u32 f) {
         printBoot(f);

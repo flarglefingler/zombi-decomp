@@ -3,7 +3,7 @@
 // Each is one small function of the DLL that tests 0x101BD080 (Easy, SM+0xAFD) and, when it is clear,
 // 0x101BD280 (Survivor, SM+0xAFE); Rabbids/Save/SaveManager/profile_difficulty.h has both readers.
 
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Save/SaveManager/profile_difficulty.h"
 
 namespace rabbids {

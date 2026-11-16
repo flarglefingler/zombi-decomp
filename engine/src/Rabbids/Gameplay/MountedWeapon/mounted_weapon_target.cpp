@@ -1,11 +1,11 @@
-#include "Rabbids/Gameplay/MountedWeapon/mounted_weapon.h"
+#include "Rabbids/Gameplay/MountedWeapon/MountedWeapon.h"
 
-#include "Abi/physics.h"
-#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Gameplay/Raven/gpe_raven.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Abi/Physics.h"
+#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Gameplay/Raven/GPE_Raven.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

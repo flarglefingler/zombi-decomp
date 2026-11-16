@@ -1,10 +1,10 @@
 #include "MotionLibrary/Solver/island_manager.h"
 
-#include "CRuntime/qsort.h"
+#include "CRuntime/Qsort.h"
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/Joints/constraint.h"
 #include "MotionLibrary/Collision/contact_record.h"
-#include "MotionLibrary/rigid_body.h"
+#include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Solver/solver.h"
 #include "MotionLibrary/world_desc.h"
 

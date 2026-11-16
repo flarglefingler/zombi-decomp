@@ -1,6 +1,6 @@
 #include "Rabbids/Audio/Sound/sound_bank_object.h"
 
-#include "Rabbids/Managers/characters_cycling_manager.h"
+#include "Rabbids/Managers/CharactersCyclingManager.h"
 
 namespace rabbids {
 

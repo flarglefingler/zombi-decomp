@@ -3,7 +3,7 @@
 #include <cmath>
 #include <utility>
 
-#include "CRuntime/libm.h"
+#include "CRuntime/Libm.h"
 
 namespace mot {
 
@@ -38,7 +38,7 @@ std::vector<Vec3> outwardNormals(const Vec3* p, const HullTriangle* triangles, u
 // 0x8FAC00's key: the normal's angle round the fan's axis in its frame (tangent t, bitangent b),
 // (atan2(b·n, t·n) + π) × 10430.219 truncated to 16 bits. The first normal's angle comes from
 // __libm_sse2_atan2, the others' from the x87's FPATAN, each rounded to a float; the double atan2
-// stands in for both (CRuntime/libm.h)
+// stands in for both (CRuntime/Libm.h)
 u16 angleKey(Vec3 n, Vec3 t, Vec3 b) {
     const f32 y = (b.x * n.x + b.y * n.y) + b.z * n.z;
     const f32 x = (t.x * n.x + t.y * n.y) + t.z * n.z;

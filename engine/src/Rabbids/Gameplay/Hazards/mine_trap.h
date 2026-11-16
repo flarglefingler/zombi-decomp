@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Rabbids/Gameplay/Hazards/trap.h"
-#include "Rabbids/Weapons/paf.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 
 namespace rabbids {
 class ScannerPickable;

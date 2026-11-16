@@ -1,4 +1,4 @@
-// rabbids::Weapon_Entity's crosshair: the HUD's current crosshair (Rabbids/UserInterface/Hud/hud_crosshair.h) as a
+// rabbids::Weapon_Entity's crosshair: the HUD's current crosshair (Rabbids/UserInterface/Hud/HudCrosshair.h) as a
 // weapon with an owner drives it every update (0x100502C0 -> 0x10052220): shown at the weapon's
 // m_Crosshair_RatioScreenPosition, its alpha by the holder's speed (fading as the player walks
 // forward, 0 while running; 1 while aiming a melee weapon), its frame by the speed through
@@ -7,16 +7,16 @@
 
 #include <cmath>
 
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/UserInterface/GamePad/AppAim/app_aim.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
-#include "Rabbids/UserInterface/Hud/hud_crosshair.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/UserInterface/Hud/HudCrosshair.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

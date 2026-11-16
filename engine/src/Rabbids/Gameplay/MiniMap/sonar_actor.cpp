@@ -1,6 +1,6 @@
 #include "Rabbids/Gameplay/MiniMap/sonar_actor.h"
 
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

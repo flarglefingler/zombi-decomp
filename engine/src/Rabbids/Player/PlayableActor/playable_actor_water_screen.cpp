@@ -2,9 +2,9 @@
 // under a water curtain (docs/gameplay/water.md 4; the spit screen's pattern,
 // playable_actor_spit_screen.cpp), and 0x100E5300's end, the third-person puppet's water curtain.
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
-#include "Rabbids/Player/HumanPuppetThird/human_puppet_third.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
+#include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

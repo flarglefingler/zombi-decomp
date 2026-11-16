@@ -6,13 +6,13 @@
 #include <cstdio>
 
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Flow/Missions/mission_manager.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Library/StringStruct.h"
 
 namespace rabbids {
 

@@ -4,7 +4,7 @@ The tutorial window on the TV's HUD: the level scripts show and hide a tutorial 
 
 ## 1. The manager [V]
 
-`rabbids::TutorialManager` (hash `0x603312C2`, `0x58` bytes; registration `0x102F1CD0`, constructor `0x102F12A0` (a copy's `0x102F1330`), each setting the global `DAT_10396E60`, destructor `0x102F13A0` clearing it; vtable `0x1034FFB8`): `Mng_Tutorial.obj` in `_kit_fixe`, one object for the whole game; `Rabbids/Managers/tutorial_manager.h`. Its one field is `m_tutorialList` (`+0x34`; data `+0x38`, count `+0x3C`), 19 entries of `0x1C` bytes (struct registration `0x102F1A80`):
+`rabbids::TutorialManager` (hash `0x603312C2`, `0x58` bytes; registration `0x102F1CD0`, constructor `0x102F12A0` (a copy's `0x102F1330`), each setting the global `DAT_10396E60`, destructor `0x102F13A0` clearing it; vtable `0x1034FFB8`): `Mng_Tutorial.obj` in `_kit_fixe`, one object for the whole game; `Rabbids/Managers/TutorialManager.h`. Its one field is `m_tutorialList` (`+0x34`; data `+0x38`, count `+0x3C`), 19 entries of `0x1C` bytes (struct registration `0x102F1A80`):
 
 | Offset | Field | |
 |---|---|---|

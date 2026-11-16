@@ -3,9 +3,9 @@
 // one (its ragdoll limp), and the test for going cheap. docs/formats/motion.md 5.3,
 // docs/gameplay/zombies.md 5.9.
 
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 

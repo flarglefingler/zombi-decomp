@@ -4,18 +4,18 @@
 #include <memory>
 #include <vector>
 
-#include "BigFile/archive.h"
+#include "BigFile/Archive.h"
 #include "K3D/MaterialAnimation/material_anim.h"
-#include "K3D/scene.h"
+#include "K3D/Scene.h"
 #include "Objects/modifier.h"
 
 // The visual modifier (component class 3, .vii; constructor 0x756120, vtable 0xCA4150) of a
-// run-time object (World/objects.h): its visual instance (+0x2C, 0x4D0790), which it registers with
+// run-time object (World/Objects.h): its visual instance (+0x2C, 0x4D0790), which it registers with
 // the visibility manager while its object shows its visuals (0x63F550), and, for a skinned mesh, the
 // instance's skin binding (vi +0xB0, a 0x60-byte object, 0x4D3200), which a skeleton fills
-// (Skeleton/modifier.h): which of the skeleton's bones each of the skin's bones is (0x52C8A0), the
+// (Skeleton/SkeletonModifier.h): which of the skeleton's bones each of the skin's bones is (0x52C8A0), the
 // skeleton's object's matrix and Hips position, and the skeleton's matrices. The renderer draws the
-// registered items (k3d::VisualItem). The level's own visuals are still the scene's (K3D/scene.h).
+// registered items (k3d::VisualItem). The level's own visuals are still the scene's (K3D/Scene.h).
 // docs/formats/visual.md, Skinned meshes.
 namespace k3d {
 
@@ -65,7 +65,7 @@ public:
     void renderChanged(bool) override { stateChange(1); }
 
     // [I] A level object's visual (wor::Objects::loadLevel): its instance is the scene's static draw
-    // (K3D/scene.h), which follows the object (k3d::ObjectPlacement, Renderer::setObjectPlacements),
+    // (K3D/Scene.h), which follows the object (k3d::ObjectPlacement, Renderer::setObjectPlacements),
     // so its item isn't handed to the renderer; its render flag starts as its header's bit 2
     // (0x63EBC0, as every object's visual, the constructor), which the scene's draws follow
     // (scene.cpp: not rendered at start, not drawn).
@@ -111,7 +111,7 @@ public:
     VisualItem item() const;
 
     // item() into `out`, whatever it held: the same fields, its palette and material animation vectors reused
-    // instead of allocated again (the world's per-frame list keeps its items, World/objects.h)
+    // instead of allocated again (the world's per-frame list keeps its items, World/Objects.h)
     void itemInto(VisualItem& out) const;
 
     // What a Projector layer's projections follow (K3D/MaterialAnimation/material_anim_projector.h: 0x4FD980, 0x4FE8D0):

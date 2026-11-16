@@ -5,8 +5,8 @@
 
 #include <cmath>
 
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

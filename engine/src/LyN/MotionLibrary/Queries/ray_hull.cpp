@@ -2,7 +2,7 @@
 // 9.3): Cyrus–Beck against its distinct face planes (+0xA8), in fractions of the ray's length; an
 // entering hit needs a fraction above 0 (a ray starting inside doesn't hit), its sub-index the
 // face. The flags' 0x2 (the exit) isn't transcribed: the engine's queries leave them 0.
-#include "MotionLibrary/Shapes/shape_convex.h"
+#include "MotionLibrary/Shapes/ShapeConvex.h"
 
 namespace mot {
 

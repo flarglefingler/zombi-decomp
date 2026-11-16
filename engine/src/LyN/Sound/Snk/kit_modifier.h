@@ -3,16 +3,16 @@
 #include <memory>
 #include <vector>
 
-#include "BigFile/archive.h"
+#include "BigFile/Archive.h"
 #include "Objects/modifier.h"
 #include "Sound/Snk/kit.h"
 #include "Sound/Snk/kit_player.h"
 
 // The sound kit modifier (component class 22, .skm; vtable 0xCA4B50, loader 0x80B8B0) of a
-// run-time object (World/objects.h): its kit, whose banks (+0x3C, count +0x38) the gamecode plays
-// items of through snk::Interface and slib::ai (Sound/Snk/snk_interface.h, Sound/SLib/slib_ai.h). The kit's
+// run-time object (World/Objects.h): its kit, whose banks (+0x3C, count +0x38) the gamecode plays
+// items of through snk::Interface and slib::ai (Sound/Snk/SnkInterface.h, Sound/SLib/SlibAI.h). The kit's
 // own player (play and stop modes, zones) is stepped by the modifier's apply, at its object's turn in the object pass
-// (vt+0x38, 0x6E0240), through the sound world (Sound/world.h): the scene's sound objects, which the world takes in
+// (vt+0x38, 0x6E0240), through the sound world (Sound/SoundWorld.h): the scene's sound objects, which the world takes in
 // whole, are stepped by the world itself.
 namespace snd {
 

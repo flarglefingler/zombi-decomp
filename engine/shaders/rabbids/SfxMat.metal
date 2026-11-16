@@ -280,7 +280,7 @@ vertex SfxVertexOut FW_vs_Main(VertexIn in [[stage_in]],
 }
 
 // FW_vs_Main with USE_GEOM1, for the skinned meshes of run-time objects (a material animation
-// instance's layers on a zombie's outfit, Render/Metal/visual_items.mm): the position, normal and
+// instance's layers on a zombie's outfit, Render/Metal/VisualItems.mm): the position, normal and
 // tangent through the blend of the vertex's bones (include/OpGeom.h), then FW_vs_Main as it is. The PC
 // cache's skinned forward variants do the same (e.g. VS key 0x01240200014800AE, the putrefaction's
 // define set: OpGeomPos on the decompressed position, then VS_Object_param; 0x01240200020860AE, lit:
@@ -303,7 +303,7 @@ vertex SfxVertexOut FW_vs_Main_Skinning(SkinnedVertexIn in [[stage_in]],
     return sfxVertex(v, frame, u, lights);
 }
 
-// FW_vs_Main for the particles: the quads the CPU builds each frame (Particles/particles.cpp), shaded
+// FW_vs_Main for the particles: the quads the CPU builds each frame (Particles/ParticleSystem.cpp), shaded
 // like any SplashRabbids draw with the particle's normalised age in NORMAL.w for
 // USE_PARTICLE_TIME (BO_vs_Input.f4_Normal). Positions are already in the world (SfxUniforms.model
 // is the identity).

@@ -1,0 +1,31 @@
+#include "Sound/PropagationWorld.h"
+
+#include "Gear/Logging/Log.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
+#include "NavigationModifier/NavModifier.h"
+
+namespace snd {
+
+PropagationWorld::PropagationWorld(const big::Library& library, const k3d::Scene& scene,
+                                   const std::vector<u32>& worlds) {
+    previous_ = motion::Physics::instance();
+    motion::Physics::setInstance(&physics_);
+    physics_.queries = &queries_;
+    for (u32 w : worlds)
+        for (auto& m : nav::Modifier::loadWorld(library, w, editor_)) nav_.push_back(std::move(m));
+    for (const k3d::SceneMotionObject& o : scene.motionObjects) {
+        try {
+            bodies_.push_back(motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform));
+        } catch (const core::LoadError& e) {
+            LOG_WARN("sound motion: %08X: %s", o.mtnKey, e.what());
+        }
+    }
+}
+
+PropagationWorld::~PropagationWorld() {
+    bodies_.clear();
+    nav_.clear();
+    motion::Physics::setInstance(previous_);
+}
+
+}  // namespace snd

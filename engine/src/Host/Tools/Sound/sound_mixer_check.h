@@ -1,6 +1,6 @@
 #pragma once
 
-#include "BigFile/archive.h"
+#include "BigFile/Archive.h"
 #include "Sound/SLib/system.h"
 
 // zd_sound --selftest-mixer: the scene-mix snapshots' mixer pieces (docs/sound_audit/gaps.md, area A) played through

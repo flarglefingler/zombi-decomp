@@ -1,6 +1,6 @@
 #pragma once
 
-#include "BigFile/archive.h"
+#include "BigFile/Archive.h"
 
 namespace tools {
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x45 CrouchIn (vtable 0x1031A694, 0x10 bytes, made by 0x100EB6A0; prio 5, channels
 // 0x13, blocked 0x32): the crouch into a crouch area. The controller's crouch-in state starts it

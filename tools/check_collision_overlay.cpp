@@ -2,13 +2,13 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
-#include "Render/debug_collision.h"
+#include "Render/DebugCollision.h"
 #include "MotionLibrary/body.h"
-#include "MotionLibrary/entity.h"
-#include "MotionLibrary/rigid_body.h"
+#include "MotionLibrary/Entity.h"
+#include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Shapes/shape_box.h"
 #include "MotionLibrary/Shapes/shape_capsule.h"
-#include "MotionLibrary/Shapes/shape_convex.h"
+#include "MotionLibrary/Shapes/ShapeConvex.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
 #include "MotionLibrary/world.h"

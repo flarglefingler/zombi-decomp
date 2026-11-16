@@ -1,11 +1,11 @@
 #include "Camera/natives.h"
 
 #include "Camera/modifier.h"
-#include "Camera/view.h"
-#include "Objects/game_object.h"
-#include "Script/environment.h"
-#include "Script/evaluator.h"
-#include "Script/registry.h"
+#include "Camera/View.h"
+#include "Objects/GameObject.h"
+#include "Script/Environment.h"
+#include "Script/Evaluator.h"
+#include "Script/Registry.h"
 
 namespace cam {
 namespace {

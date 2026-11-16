@@ -1,11 +1,11 @@
 #include <cmath>
 
-#include "CRuntime/libm.h"
+#include "CRuntime/Libm.h"
 #include "MotionLibrary/body.h"
-#include "Motion/MotionSetup/modifier.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"
-#include "Objects/game_object.h"
+#include "Objects/GameObject.h"
 
 // A door zone's frame (0x79ECB0; docs/formats/motion.md 4.8), in the exe's scalar order.
 namespace motion {

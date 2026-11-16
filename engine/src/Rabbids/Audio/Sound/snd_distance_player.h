@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::SND_DistancePlayer (hash 0xE8648E1A, size 0x30, registration 0x10250F70, constructor
 // 0x10250EC0, vtable 0x103455A0; base rabbids::AIBasic, no fields of its own): feeds the sound

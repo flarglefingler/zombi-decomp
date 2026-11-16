@@ -1,8 +1,8 @@
 #include "Events/Tracks/parameter.h"
 
-#include "Gear/bytes.h"
-#include "Events/event_modifier.h"
-#include "Objects/game_object.h"
+#include "Gear/Core/Bytes.h"
+#include "Events/EventModifier.h"
+#include "Objects/GameObject.h"
 
 namespace eve {
 

@@ -1,12 +1,12 @@
 #include "Rabbids/Managers/score_manager.h"
-#include "Rabbids/Managers/achievement_manager.h"
+#include "Rabbids/Managers/AchievementManager.h"
 
 #include <cstdlib>
 
-#include "Rabbids/UserInterface/Dialogue/dialog_manager.h"
+#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

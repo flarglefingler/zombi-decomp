@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Strings/layout.h"
-#include "Strings/system.h"
+#include "Strings/Layout.h"
+#include "Strings/StringSystem.h"
 
 namespace render {
 namespace {

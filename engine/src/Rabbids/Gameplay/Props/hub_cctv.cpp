@@ -1,11 +1,11 @@
 #include "Rabbids/Gameplay/Props/hub_cctv.h"
 
-#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/Gameplay/Scanner/scanner_pickable.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/ressources_manager.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/RessourcesManager.h"
 
 namespace rabbids {
 

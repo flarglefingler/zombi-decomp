@@ -4,13 +4,13 @@
 
 #include <algorithm>
 
-#include "Rabbids/UserInterface/GamePad/app_quest_items.h"
-#include "Rabbids/UserInterface/GamePad/MiniMap/minimap.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/viewport_manager.h"
-#include "Rabbids/Triggers/activator_event.h"
+#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
+#include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/ViewportManager.h"
+#include "Rabbids/Triggers/ActivatorEvent.h"
 
 namespace rabbids {
 

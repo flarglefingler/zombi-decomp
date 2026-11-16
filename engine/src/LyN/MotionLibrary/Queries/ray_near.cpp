@@ -1,4 +1,4 @@
-#include "MotionLibrary/Queries/ray_near.h"
+#include "MotionLibrary/Queries/Rays.h"
 
 namespace mot {
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Abi/boot_environment.h"
+#include "Abi/BootEnvironment.h"
 
 // The exe's bootEnvironment::Implementation (vtable 0xC8F780, named by the string at
 // 0xD11028), the gamecode's bootEnvironment::Interface: it makes the BootSequence (vt+0x28,

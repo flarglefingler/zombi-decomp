@@ -1,10 +1,10 @@
 // rabbids::BunnyActor's part in crossing the navigation links: the kit actions of each link type's
 // steps, a step's early end and the door bash's rate. The path follower plays them
-// (Rabbids/Behaviours/Zombies/behaviour_path_move.h). docs/gameplay/zombies.md 6.2.
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Library/random.h"
+// (Rabbids/Behaviours/Zombies/ZombiePathMove.h). docs/gameplay/zombies.md 6.2.
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

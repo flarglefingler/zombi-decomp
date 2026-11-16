@@ -2,10 +2,10 @@
 
 #include <vector>
 
-#include "Abi/handles.h"
-#include "Rabbids/Zombies/Horde/enemy_in_wave.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Zombies/Horde/EnemyInWave.h"
 #include "Rabbids/Triggers/trigger.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::Wave (0x168 bytes, the horde's m_Horde_ListWave): a horde's wave, its enemies spawned
 // while it runs (m_Wave_CanBeRun: the horde's first with m_Horde_AutomaticStartFirstWave, its test

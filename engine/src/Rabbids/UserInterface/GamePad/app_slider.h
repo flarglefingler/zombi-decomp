@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Rabbids/UserInterface/GamePad/drc_application.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/UserInterface/GamePad/DRCApplication.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::AppSlider (hash 0xB03866A2, size 0x178, registration 0x10206200, factory 0x10206190, base
 // rabbids::DRCApplication; DRC_AppSlider.obj in _kit_interne, the DRC manager's application 16): the

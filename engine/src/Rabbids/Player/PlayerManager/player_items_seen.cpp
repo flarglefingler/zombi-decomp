@@ -1,7 +1,7 @@
 // The game player's items seen (+0x50): docs/gameplay/inventory.md 13.
-#include "Rabbids/Flow/GameFlow/game_flow.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/UserInterface/Inventory/inventory.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

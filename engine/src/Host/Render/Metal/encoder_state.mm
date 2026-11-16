@@ -24,7 +24,7 @@
 //   any set through the cache.
 // A new set of state outside the cache on one of these encoders goes through here, or forgets.
 
-#include "Render/Metal/encoder_state.h"
+#include "Render/Metal/Device.h"
 
 #include <cstdlib>
 

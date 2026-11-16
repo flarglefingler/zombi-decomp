@@ -2,15 +2,15 @@
 // 0x100DECD0, 0x100DEFC0). docs/gameplay/inventory.md 7.3.
 #include <bit>
 
-#include "Abi/physics.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Gameplay/Props/pickable_object.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/Inventory/inventory.h"
-#include "Rabbids/Math/matrix.h"
+#include "Abi/Physics.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Gameplay/Props/PickableObject.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

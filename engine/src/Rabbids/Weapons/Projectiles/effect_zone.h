@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Rabbids/Weapons/Projectiles/effect_base.h"
-#include "Rabbids/Library/state_machine.h"
+#include "Rabbids/Library/StateMachine.h"
 
 // rabbids::Effect_Zone (hash 0x63D28A22, size 0x130, registration 0x1003DAF0, constructor
 // 0x1003D460, vtable 0x1031E2F0; base rabbids::Effect_Base): an effect with a zone (its object's

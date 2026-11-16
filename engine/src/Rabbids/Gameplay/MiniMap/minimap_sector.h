@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::MiniMap_Sector (hash 0x87DCD0FD, 0x50 bytes, registration 0x101EFBB0 over 0x615C5E7A,
 // factory 0x101EFB70, vtable 0x1033C298): a zone of the minimap's (LD_ZDE_MiniMap_n_NavAreaID), its

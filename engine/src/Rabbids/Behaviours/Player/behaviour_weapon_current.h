@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x26 (vtable 0x1031A8D0, 0x14 bytes; prio 3, channels 0x11, blocked 0x10): two item
 // types (+0xC, +0x10) made the inventory's current type in turn, each with its weapon's HUD state

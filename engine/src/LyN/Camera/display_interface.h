@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Abi/display.h"
-#include "Gear/types.h"
+#include "Abi/Display.h"
+#include "Gear/Core/Types.h"
 
-// The engine's lynutils::DisplayInterface (Abi/display.h): the views' display fields (Camera/view.h).
+// The engine's lynutils::DisplayInterface (Abi/Display.h): the views' display fields (Camera/View.h).
 // [I] What the renderer then does with them (the exe's render loop over its displays, 0x480830,
 // the GamePad's buffer 0x4772B0, the PC window) is the renderer's trace; windowView() stands in for
 // it (docs/deviations.md T82).

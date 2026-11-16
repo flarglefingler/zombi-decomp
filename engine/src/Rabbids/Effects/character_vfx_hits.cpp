@@ -3,15 +3,15 @@
 
 #include <bit>
 
-#include "Abi/physics.h"
-#include "Abi/texture_projector.h"
+#include "Abi/Physics.h"
+#include "Abi/TextureProjector.h"
 #include "Rabbids/Effects/character_vfx.h"
 #include "Rabbids/Effects/gore_log.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Library/random.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Library/Random.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

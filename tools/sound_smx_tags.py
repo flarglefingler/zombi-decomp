@@ -1,5 +1,5 @@
 """Scene-mix (.smx) tag walker: the tags 3..20 of every shipped scene mix read straight from the data, with the
-exe's loader (0x5EA460) as the model, independent of the engine's parser (Sound/SLib/smx.cpp).
+exe's loader (0x5EA460) as the model, independent of the engine's parser (Sound/SLib/Smx.cpp).
 
     ZD_DATA=... python tools/sound_smx_tags.py                 # the table of every mix's tags
     ZD_DATA=... python tools/sound_smx_tags.py --json          # the same as JSON (used by the checks)

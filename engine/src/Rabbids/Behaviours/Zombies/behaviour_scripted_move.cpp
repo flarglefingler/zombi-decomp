@@ -1,8 +1,8 @@
 #include "Rabbids/Behaviours/Zombies/behaviour_scripted_move.h"
 
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

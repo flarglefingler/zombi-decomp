@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Gameplay/Interactive/interactive_callback.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 #include "Rabbids/Triggers/trigger.h"
 

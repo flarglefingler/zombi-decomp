@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Rabbids/Gameplay/Interactive/interactive_callback.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::CCTV_Office (hash 0xC2C09DCB, size 0x2A8, registration 0x10183570, constructor 0x10183530,
 // vtable 0x10334A68; base rabbids::AIBasic): the Safe House's CCTV desk (LD_IA_CCTV.obj in

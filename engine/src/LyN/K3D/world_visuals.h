@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "BigFile/archive.h"
+#include "BigFile/Archive.h"
 
 namespace k3d {
 

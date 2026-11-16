@@ -1,13 +1,13 @@
-#include "Rabbids/Weapons/Projectiles/effect_explosion.h"
+#include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
 
 #include <algorithm>
 #include <cmath>
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Effects/sfx_particule_auto_destroy.h"
+#include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 
 namespace rabbids {
 

@@ -5,10 +5,10 @@
 // the action's custom flag 0x10 shows it, and its absence hides it. docs/player.md, The
 // first-person body.
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/shape_manager.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/Shape_Manager.h"
 
 namespace rabbids {
 

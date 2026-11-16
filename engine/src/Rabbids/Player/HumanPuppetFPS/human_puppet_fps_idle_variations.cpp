@@ -4,11 +4,11 @@
 // end); the animation update's timer (0x100765B0) plays the action again when it runs out, and the
 // puppet's vt+0x148 (0x10076290) turns that into the variation (PuppetActions::pick).
 
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 
 #include <cstdlib>
 
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

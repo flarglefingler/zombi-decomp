@@ -3,15 +3,15 @@
 #include <memory>
 #include <vector>
 
-#include "CollisionObject/gmat.h"
-#include "Gear/types.h"
+#include "CollisionObject/Gmat.h"
+#include "Gear/Core/Types.h"
 #include "MotionLibrary/material.h"
 
 namespace big {
 class Library;
 }
 
-// A .gml as MOTION takes it: the game materials (CollisionObject/gmat.h, loader 0x736F70) and, for each, the
+// A .gml as MOTION takes it: the game materials (CollisionObject/Gmat.h, loader 0x736F70) and, for each, the
 // library material the loader makes through physics::Interface vt+0x78 (0x736EE0 -> 0x72BAC0 ->
 // 0x87BD10: its name, friction, restitution and query flags), the record's +0x20 handle.
 namespace motion {

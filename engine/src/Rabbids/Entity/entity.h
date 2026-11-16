@@ -1,11 +1,11 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Gear/math.h"
-#include "Rabbids/Entity/entity_command.h"
+#include "Abi/AiModel.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Entity/entity_handle.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::Entity (hash 0x4C7B0298, size 0x1A8, registration 0x1025D000, constructor 0x1025AEA0,
 // vtable 0x10346358; base rabbids::AIBasic): the base of the gamecode's entities, the doors
@@ -84,7 +84,7 @@ public:
     // it still with its DYN off (0x1027FB50)
     virtual bool mayThink() const { return true; }
 
-    // --- The move command (+0xC0; Rabbids/Entity/entity_command.h) ---
+    // --- The move command (+0xC0; Rabbids/Entity/EntityCommand.h) ---
     // 0x1025B880: a behaviour's command merged into the entity's
     void commandSubmit(const EntityCommand& c) { command_.merge(c); }
 

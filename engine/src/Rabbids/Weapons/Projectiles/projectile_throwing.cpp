@@ -1,6 +1,6 @@
 #include "Rabbids/Weapons/Projectiles/projectile_throwing.h"
 
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

@@ -2,7 +2,7 @@
 the whole of an .rdp (render-parameter volume) after its modifier header.
 
 Parsed as far as the post-process object (0x4D4180). Field names are the engine object
-offsets; the ones the renderer uses have names. Mirrors engine/src/LyN/World/world.cpp.
+offsets; the ones the renderer uses have names. Mirrors engine/src/LyN/World/World.cpp.
 """
 
 import struct

@@ -1,29 +1,29 @@
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <utility>
 
-#include "Abi/physics.h"
+#include "Abi/Physics.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Math/curves.h"
+#include "Rabbids/Math/Curves.h"
 #include "Rabbids/Gameplay/Hazards/trap.h"
-#include "Rabbids/UserInterface/GamePad/AppAim/app_aim.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/UserInterface/Inventory/inventory.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Managers/interest_manager.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Weapons/Projectiles/projectile_base.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
+#include "Rabbids/Library/Random.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
-#include "Rabbids/Audio/Sound/sound_manager.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Weapons/weapon_puppet.h"
+#include "Rabbids/Audio/Sound/SoundManager.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Weapons/Weapon_Puppet.h"
 
 namespace rabbids {
 

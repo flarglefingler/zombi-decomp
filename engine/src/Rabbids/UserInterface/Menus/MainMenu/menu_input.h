@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 // The PC menus' input (0x10009A60), the one reader every menu page and the start screen call
 // (docs/gameplay/flow/front_end.md 2). It reads, in its mask's order, the keyboard (bit 4,

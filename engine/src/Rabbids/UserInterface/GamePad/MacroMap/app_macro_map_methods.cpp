@@ -2,7 +2,7 @@
 // {level} (0x10212BC0), SetLinkParam {link} (0x10212B40), NewAreaNotificationParam {m_newArea,
 // m_newSubArea} (0x10212AF0). Each setter reads the save manager's 0x101BB530 first (its result
 // unused). docs/gameplay/flow/macro_map.md.
-#include "Rabbids/UserInterface/GamePad/MacroMap/app_macro_map.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/Flow/key_by_mission.h"
 #include "Rabbids/Triggers/methods.h"
 

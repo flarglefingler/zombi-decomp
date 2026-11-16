@@ -3,12 +3,12 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Gameplay/Hazards/destructible.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Gameplay/Hazards/Destructible.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

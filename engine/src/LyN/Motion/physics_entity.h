@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
-#include "Abi/physics.h"
-#include "MotionLibrary/entity.h"
+#include "Abi/Physics.h"
+#include "MotionLibrary/Entity.h"
 #include "Motion/contact_analysis.h"
 
 // A physics entity (0x72CE40 -> 0x72C0C0, 0x174 bytes, vtable 0xCA22A8; docs/formats/motion.md
@@ -100,7 +100,7 @@ public:
     void setContactAnalyze(bool on);
     void addAnalysedBody(u32 index);
 
-    // The extraction (Motion/extraction.cpp): vt+0x44 (0x72D030), the periodic one (0x730200, the
+    // The extraction (Motion/Extraction.cpp): vt+0x44 (0x72D030), the periodic one (0x730200, the
     // post-frame's list +0x4C, last to first)
     void extract();
     void extractPeriodically(f32 dt);

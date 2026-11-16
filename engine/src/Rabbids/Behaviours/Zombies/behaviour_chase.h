@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Rabbids/Behaviours/Zombies/behaviour_path_move.h"
+#include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
 
 // Behaviour 0x1D of the zombies' table (vtable 0x10324514, prio 3, channels and blocked 0xB; the
-// path move, Rabbids/Behaviours/Zombies/behaviour_path_move.h, with its own update 0x100A0B90): the chase of an
+// path move, Rabbids/Behaviours/Zombies/ZombiePathMove.h, with its own update 0x100A0B90): the chase of an
 // entity. Each frame after the path move's update, its detection slot's chase flag (0x10258C20)
 // and the puppet's speed category by the distance to the target: 2 within m_AggressiveRadius (6 m),
 // 1 beyond m_NormalRadius (8 m), kept between; the first switch to 2 plays its voice item 7 when

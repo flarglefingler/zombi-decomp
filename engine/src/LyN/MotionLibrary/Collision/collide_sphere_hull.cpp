@@ -3,7 +3,7 @@
 #include <bit>
 
 #include "MotionLibrary/Collision/gjk_hull.h"
-#include "MotionLibrary/Shapes/shape_convex.h"
+#include "MotionLibrary/Shapes/ShapeConvex.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
 
 namespace mot {

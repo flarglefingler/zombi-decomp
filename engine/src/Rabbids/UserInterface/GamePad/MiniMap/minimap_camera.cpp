@@ -1,8 +1,8 @@
 // rabbids::MiniMap's camera: above the player looking down, the player's sight up
 // (docs/gameplay/minimap.md 3).
-#include "Rabbids/UserInterface/GamePad/MiniMap/minimap.h"
+#include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

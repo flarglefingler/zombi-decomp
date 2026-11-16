@@ -1,11 +1,11 @@
-#include "Rabbids/Entity/actor.h"
+#include "Rabbids/Entity/Actor.h"
 
 #include <algorithm>
 
 #include "Rabbids/Behaviours/behaviour_hit_landing.h"
-#include "Rabbids/Behaviours/behaviour_table.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 

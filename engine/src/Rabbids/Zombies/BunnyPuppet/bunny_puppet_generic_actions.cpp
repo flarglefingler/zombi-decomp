@@ -1,6 +1,6 @@
 // rabbids::BunnyPuppet's generic actions: its map (vt+0x144, 0x10086A70 -> 0x100872F0), global map 0,
 // which PlayGenericAction (vt+0x140, Puppet 0x10273790) reads. docs/gameplay/zombies.md 7.4.
-#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
+#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Puppet/generic_action_map.h"
 #include "Rabbids/Puppet/hit_action_map.h"
 

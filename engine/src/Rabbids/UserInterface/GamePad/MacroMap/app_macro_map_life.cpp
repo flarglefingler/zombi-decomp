@@ -1,16 +1,16 @@
 // rabbids::APPMacroMap's life: its reset, its on and off, its update (the input, the travel's level
 // change, the inertia, the screen, the quick view) and its key guide (docs/gameplay/flow/macro_map.md 3).
-#include "Rabbids/UserInterface/GamePad/MacroMap/app_macro_map.h"
-#include "Rabbids/UserInterface/GamePad/MacroMap/app_macro_map_tables.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/AppMacroMapTables.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
-#include "Rabbids/UserInterface/Hud/hud_drc.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

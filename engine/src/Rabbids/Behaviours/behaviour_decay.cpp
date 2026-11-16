@@ -2,10 +2,10 @@
 
 #include <algorithm>
 
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Puppet/soft_col.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Puppet/SoftCol.h"
 
 namespace rabbids {
 

@@ -1,6 +1,6 @@
 #include "Rabbids/Managers/enum_mta_manager.h"
 
-#include "Rabbids/Managers/characters_cycling_manager.h"
+#include "Rabbids/Managers/CharactersCyclingManager.h"
 
 namespace rabbids {
 

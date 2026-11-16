@@ -1,6 +1,6 @@
 #include "Motion/collision_group.h"
 
-#include "Motion/MotionSetup/file.h"
+#include "Motion/MotionSetup/File.h"
 
 namespace motion {
 

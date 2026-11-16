@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/handles.h"
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x58 (vtable 0x1031A730, 0x18 bytes, factory 0x1000E1C0; prio 2, channels 0x11, blocked
 // 0x10): the arms in deep water. The actor's update starts it in place of the arms' behaviours

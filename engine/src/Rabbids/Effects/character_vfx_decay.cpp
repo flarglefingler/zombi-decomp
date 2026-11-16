@@ -2,9 +2,9 @@
 
 #include <cmath>
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 #pragma clang fp contract(off)
 

@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Resource/resource.h"
+#include "Resource/ResourceContainer.h"
 
 // Textures: .tex (tag TEX_, v19) describes a texture and names its pixel data;
 // .tdt (tag TDT_) holds the pixels. Format notes: docs/formats/material.md.

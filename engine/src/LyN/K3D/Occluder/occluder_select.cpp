@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Gear/inline_vec.h"
-#include "CRuntime/qsort.h"
+#include "Gear/Core/InlineVec.h"
+#include "CRuntime/Qsort.h"
 
 namespace k3d {
 

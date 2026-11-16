@@ -2,11 +2,11 @@
 
 #include <cmath>
 
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

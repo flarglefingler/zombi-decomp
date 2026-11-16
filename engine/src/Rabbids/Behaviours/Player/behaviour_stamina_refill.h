@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x3C (vtable 0x1031ACEC, 8 bytes; prio 0, channels 0x81, blocked 0x80): the stamina's
 // refill. The explore state starts it (resumable) every tick it may, which is whenever it isn't

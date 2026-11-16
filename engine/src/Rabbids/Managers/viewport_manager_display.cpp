@@ -1,9 +1,9 @@
 // The views manager's display modes (0x102E0040): a view's displays (lynutils::DisplayInterface)
 // and flags (CAM_ViewFlagsSet) by its kind and the mode the layout gives it. docs/player.md,
 // Camera, The views.
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Managers/viewport_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Managers/ViewportManager.h"
 
 namespace rabbids {
 

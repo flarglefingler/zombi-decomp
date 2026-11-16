@@ -2,19 +2,19 @@
 // _kit_PC_character), a skeleton whose camera bone (0x9CC8DB4C) and target bone (0x4D0FA0DC) its
 // actions (GPE_Camera.aci) move, put on an object (the backpack's: the actor's) and played the
 // action whose view the puppet sees best. docs/player.md, Camera, The third person's views.
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 
 #include <cmath>
 
-#include "Abi/ai_engine_interface.h"
-#include "Abi/physics.h"
+#include "Abi/AiEngineInterface.h"
+#include "Abi/Physics.h"
 #include "Rabbids/Entity/entity.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/human_puppet.h"
-#include "Rabbids/Library/random.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
+#include "Rabbids/Library/Random.h"
+#include "Rabbids/Math/Vector.h"
 
 #pragma clang fp contract(off)
 

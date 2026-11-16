@@ -5,7 +5,7 @@
 
 #include "MotionLibrary/Collision/collide_triangle_hull.h"
 #include "MotionLibrary/Collision/mesh_patch_filter.h"
-#include "MotionLibrary/Shapes/shape_convex.h"
+#include "MotionLibrary/Shapes/ShapeConvex.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 
 namespace mot {

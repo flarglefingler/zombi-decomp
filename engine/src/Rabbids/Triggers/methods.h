@@ -2,10 +2,10 @@
 
 #include <span>
 
-#include "Abi/reflx.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Abi/Reflection.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Triggers/trigger.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // The script methods' common parts (docs/gameplay/flow/scripts.md 2): their registration with the
 // class registrator right after their class (vt+0x28 with a static record {name, hash(name), 0,

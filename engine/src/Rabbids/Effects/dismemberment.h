@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Gear/types.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Gear/Core/Types.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::Dismemberment (hash 0xAC1FF0F9, size 0x18, registration 0x1026C810): a stump or a flesh
 // pendulum for the limbs it's flagged for (CharacterVFX's m_Dismemberment_Templates,

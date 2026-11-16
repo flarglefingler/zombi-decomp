@@ -5,15 +5,15 @@
 // ZD_CHEATS=ammo) reads the clip as the capacity less 1 (at least 1), the reserve as -1 and does not
 // write the clip.
 // docs/gameplay/firearms.md 6; what isn't mirrored: docs/deviations.md T48 (6).
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 #include "Rabbids/Flow/cheat_gate.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/Inventory/inventory.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Weapons/weapon_puppet.h"
+#include "Rabbids/Weapons/Weapon_Puppet.h"
 
 namespace rabbids {
 

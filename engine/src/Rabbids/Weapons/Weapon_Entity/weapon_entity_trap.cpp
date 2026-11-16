@@ -1,9 +1,9 @@
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 #include <cmath>
-#include "Abi/physics.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Abi/Physics.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 void Weapon_Entity::trapPlace() {

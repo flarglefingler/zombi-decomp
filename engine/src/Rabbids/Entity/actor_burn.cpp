@@ -1,4 +1,4 @@
-#include "Rabbids/Entity/actor.h"
+#include "Rabbids/Entity/Actor.h"
 
 #include "Rabbids/Behaviours/Zombies/behaviour_burn.h"
 

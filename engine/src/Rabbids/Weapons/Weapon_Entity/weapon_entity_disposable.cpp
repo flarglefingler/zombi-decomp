@@ -1,10 +1,10 @@
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity_disposable.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity_Disposable.h"
 
 #include <cmath>
 
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Weapons/weapon_puppet.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Weapons/Weapon_Puppet.h"
 
 namespace rabbids {
 

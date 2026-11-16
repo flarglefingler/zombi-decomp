@@ -2,11 +2,11 @@
 
 #include <vector>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 // A track list's signals (the .trl's signal block, 0x797730; docs/formats/animation.md 1.4 and
 // 3.6): moments of the animation, in lists by id (2000 sounds, 1002 footsteps, 6000...), that
-// the anim player gathers as it crosses them (Actions/cur_signals.h) and the gamecode reads through
+// the anim player gathers as it crosses them (Actions/CurSignals.h) and the gamecode reads through
 // the ACT_CurSignal* natives.
 namespace anim {
 

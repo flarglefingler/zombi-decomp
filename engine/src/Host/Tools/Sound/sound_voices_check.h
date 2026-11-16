@@ -1,6 +1,6 @@
 #pragma once
 
-#include "BigFile/archive.h"
+#include "BigFile/Archive.h"
 #include "Sound/SLib/system.h"
 
 // zd_sound --selftest-voices: SLib's voices (docs/sound_audit/gaps.md, area F: SA-023 the config keys, the urgent fade of a

@@ -8,9 +8,9 @@
 #include <sstream>
 #include <vector>
 
-#include "Abi/tools.h"
-#include "Camera/view.h"
-#include "Tools/Play/player_session.h"
+#include "Abi/Inspection.h"
+#include "Camera/View.h"
+#include "Tools/Play/PlayerSession.h"
 
 namespace tools {
 

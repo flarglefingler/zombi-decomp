@@ -5,18 +5,18 @@
 #include <cstdlib>
 #include <cmath>
 
-#include "FIRe/ActionScript/Builtins/builtins.h"
+#include "FIRe/ActionScript/Builtins/Builtins.h"
 #include "FIRe/ActionScript/Builtins/text_field_properties.h"
 #include "FIRe/ActionScript/Builtins/text_format.h"
-#include "FIRe/ActionScript/conversions.h"
-#include "FIRe/ActionScript/function.h"
-#include "FIRe/ActionScript/runtime.h"
-#include "FIRe/ActionScript/stage_object.h"
-#include "FIRe/Swf/edit_text.h"
-#include "FIRe/html_text.h"
-#include "FIRe/DisplayList/movie_clip.h"
-#include "FIRe/DisplayList/text_field.h"
-#include "FIRe/text_layout.h"
+#include "FIRe/ActionScript/Conversions.h"
+#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/ActionScriptRuntime.h"
+#include "FIRe/ActionScript/StageObject.h"
+#include "FIRe/Swf/EditText.h"
+#include "FIRe/HtmlText.h"
+#include "FIRe/DisplayList/MovieClip.h"
+#include "FIRe/DisplayList/TextField.h"
+#include "FIRe/TextLayout.h"
 
 namespace fire::as {
 

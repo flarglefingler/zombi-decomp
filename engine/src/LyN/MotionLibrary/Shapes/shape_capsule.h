@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MotionLibrary/Shapes/shape.h"
+#include "MotionLibrary/Shapes/ShapesShape.h"
 
 // The capsule (type 0x8004, vtable 0xCB23B8, 0x20 bytes: +0x18 the half length of its cylinder,
 // +0x1C the radius; its axis is the local Y; made by 0x87A800 from the .mtn's capsule shape).

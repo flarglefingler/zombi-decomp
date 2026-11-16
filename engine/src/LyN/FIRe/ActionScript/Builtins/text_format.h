@@ -1,6 +1,6 @@
 #pragma once
 
-#include "FIRe/DisplayList/text_field.h"
+#include "FIRe/DisplayList/TextField.h"
 
 // TextFormat objects and a text field's formats: a TextFormat of the field's format (getTextFormat,
 // getNewTextFormat) and the fields a TextFormat sets (setTextFormat, setNewTextFormat).

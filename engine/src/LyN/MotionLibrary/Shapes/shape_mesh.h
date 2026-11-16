@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "MotionLibrary/Shapes/mesh_data.h"
-#include "MotionLibrary/Shapes/shape.h"
+#include "MotionLibrary/Shapes/ShapesShape.h"
 
 // The triangle mesh (type 6, vtable 0xCB2ACC, 0x38 bytes; 0x881D10 -> 0x8F3620): the shared mesh
 // data (+0x18), a material table and per-triangle material indices (+0x1C..+0x28), the scale

@@ -1,15 +1,15 @@
 // rabbids::APPMacroMap: its tables, the scripts' and the game's state (the places, the links, the sewers,
 // the shelters, the pins), the travel's manhole and the new area's banner (docs/gameplay/flow/macro_map.md).
-#include "Rabbids/UserInterface/GamePad/MacroMap/app_macro_map.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 
-#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Flow/key_by_mission.h"
 #include "Rabbids/Flow/Loading/shortcut_loading.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Library/StringStruct.h"
 
 namespace rabbids {
 

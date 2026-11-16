@@ -2,14 +2,14 @@
 // refresh, the reload's start, end and cancel the reload behaviour (0x22) calls, the automatic
 // request after a dry shot, and the tools' stand-in for the inventory's reserve. docs/gameplay/
 // firearms.md 6, 9.2; what isn't mirrored: docs/deviations.md T48 (6).
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/string_struct.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

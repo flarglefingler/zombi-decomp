@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include "Rabbids/UserInterface/GamePad/drc_application.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/UserInterface/GamePad/DRCApplication.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::APPMashing (hash 0xE490B307, size 0x128, registration 0x102303B0, constructor 0x1022F1D0,
 // vtable 0x10342598, base rabbids::DRCApplication; DRC_AppMashing.obj, the DRC manager's application

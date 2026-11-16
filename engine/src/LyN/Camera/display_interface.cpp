@@ -1,6 +1,6 @@
 #include "Camera/display_interface.h"
 
-#include "Camera/view.h"
+#include "Camera/View.h"
 
 namespace cam {
 

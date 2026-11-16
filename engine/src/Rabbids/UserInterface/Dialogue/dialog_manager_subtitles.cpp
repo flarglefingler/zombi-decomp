@@ -4,10 +4,10 @@
 #include <algorithm>
 #include <cstdio>
 
-#include "Rabbids/UserInterface/Dialogue/dialog_manager.h"
+#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/UserInterface/Hud/hud_subtitle.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

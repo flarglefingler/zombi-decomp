@@ -4,22 +4,22 @@
 #include <bit>
 #include <cmath>
 
-#include "Gear/nan_trace.h"
-#include "CRuntime/libm.h"
-#include "MotionLibrary/entity.h"
-#include "MotionLibrary/Joints/joint_hinge.h"
-#include "MotionLibrary/rigid_body.h"
+#include "Gear/Logging/NanTrace.h"
+#include "CRuntime/Libm.h"
+#include "MotionLibrary/Entity.h"
+#include "MotionLibrary/Joints/JointHinge.h"
+#include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/world.h"
-#include "Motion/joint.h"
-#include "Motion/MotionSetup/modifier.h"
-#include "Motion/MotionSetup/motion_body.h"
+#include "Motion/Joint.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
+#include "Motion/MotionSetup/MotionBody.h"
 #include "Motion/physics.h"
 #include "Motion/physics_entity.h"
 #include "Motion/physics_world.h"
 #include "Math/matrix_interp.h"
-#include "Math/sse.h"
+#include "Math/Sse.h"
 #include "Math/vec_angle.h"
-#include "Objects/game_object.h"
+#include "Objects/GameObject.h"
 
 namespace motion {
 
@@ -216,7 +216,7 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const core::Mat4& c, const core:
     const f32 q[3] = {(a.x * bw - a.z * by) + (a.w * bx + a.y * bz), (a.y * bw - a.x * bz) + (a.w * by + a.z * bx),
                       (a.z * bw - a.y * bx) + (a.w * bz + a.x * by)};
 
-    // Each lane's asin: π/2 − √(1 − |q|)·P(|q|) (Math/sse.h), q's sign bit ORed in; ω = 2·asin·(1/dt)
+    // Each lane's asin: π/2 − √(1 − |q|)·P(|q|) (Math/Sse.h), q's sign bit ORed in; ω = 2·asin·(1/dt)
     // as asin·(1/dt) + asin·(1/dt)
     f32 w[3];
     for (int i = 0; i < 3; i++) {

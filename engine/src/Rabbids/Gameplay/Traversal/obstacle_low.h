@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Rabbids/Gameplay/Interactive/interactive_template.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
+#include "Rabbids/Library/StringStruct.h"
 
 // rabbids::ObstacleLow (hash 0x2A14A62D, size 0x160, registration 0x1016B360, constructor
 // 0x1016A7F0, vtable 0x10332C18; PFB_GPE_JumpOver*.obj): a low obstacle the player vaults (JumpOver)

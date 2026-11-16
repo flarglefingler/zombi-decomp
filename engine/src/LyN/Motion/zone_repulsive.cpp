@@ -1,15 +1,15 @@
 #include <cmath>
 
-#include "CRuntime/libm.h"
+#include "CRuntime/Libm.h"
 #include "MotionLibrary/body.h"
-#include "Motion/MotionSetup/modifier.h"
-#include "Motion/MotionSetup/motion_body.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
+#include "Motion/MotionSetup/MotionBody.h"
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"
 #include "Math/matrix.h"
 #include "Math/vec_angle.h"
-#include "Objects/game_object.h"
-#include "Skeleton/modifier.h"
+#include "Objects/GameObject.h"
+#include "Skeleton/SkeletonModifier.h"
 
 // A repulsive zone's frame (0x79D7D0; docs/formats/motion.md 4.8), in the exe's scalar order.
 namespace motion {

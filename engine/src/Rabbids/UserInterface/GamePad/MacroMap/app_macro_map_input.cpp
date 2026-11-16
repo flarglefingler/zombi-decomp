@@ -3,14 +3,14 @@
 // to, E that asks and confirms, Escape that closes the popup (docs/gameplay/flow/macro_map.md 4).
 #include <cmath>
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/UserInterface/GamePad/MacroMap/app_macro_map.h"
-#include "Rabbids/UserInterface/GamePad/MacroMap/app_macro_map_tables.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/AppMacroMapTables.h"
 #include "Rabbids/Flow/Loading/shortcut_loading.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Effects/fade_params.h"
 #include "Rabbids/Effects/sfx_manager.h"

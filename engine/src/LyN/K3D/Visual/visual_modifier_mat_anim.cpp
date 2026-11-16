@@ -4,11 +4,11 @@
 // docs/formats/material.md, Material animation instances.
 #include <algorithm>
 
-#include "Gear/inline_vec.h"
+#include "Gear/Core/InlineVec.h"
 #include "K3D/MaterialAnimation/material_anim_commands.h"
 #include "K3D/Visual/visual_modifier.h"
-#include "Objects/game_object.h"
-#include "World/objects.h"
+#include "Objects/GameObject.h"
+#include "World/Objects.h"
 
 namespace k3d {
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/math.h"
+#include "Gear/Math/Math.h"
 #include "NavigationModifier/Nmob/nmob.h"
 
 namespace nav {

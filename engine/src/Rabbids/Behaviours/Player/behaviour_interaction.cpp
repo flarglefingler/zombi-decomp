@@ -3,18 +3,18 @@
 #include <cmath>
 
 #include "Rabbids/Camera/cam_mode_params.h"
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
-#include "Rabbids/Entity/entity_command.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
+#include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
-#include "Rabbids/Gameplay/Interactive/interactive_template.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
 #include "Rabbids/Gameplay/Loot/loot_trace.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

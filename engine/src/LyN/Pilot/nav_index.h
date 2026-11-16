@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Pilot/vec4.h"
+#include "Pilot/Vec4.h"
 
 // What Pilot locates on its navmeshes and from where: a request's endpoint (0x50 bytes; the labels
 // are the navlink side's serializer's, 0x401620: Surface, Backlength, Length, Radius, HintNavIndex,

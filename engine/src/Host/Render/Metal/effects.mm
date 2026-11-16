@@ -1,7 +1,7 @@
 // Effects: the light shaft mesh, lens flares and the refraction perturbation pass.
 #include "Render/Metal/renderer_impl.h"
 
-#include "Gear/random.h"
+#include "Gear/Math/Random.h"
 
 namespace render {
 

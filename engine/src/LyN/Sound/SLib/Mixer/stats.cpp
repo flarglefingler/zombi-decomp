@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <string_view>
 
-#include "Gear/log.h"
+#include "Gear/Logging/Log.h"
 
 namespace snd {
 

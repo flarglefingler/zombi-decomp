@@ -4,7 +4,7 @@
 #include <cstring>
 #include <vector>
 
-#include "Pilot/nav_mesh.h"
+#include "Pilot/NavMesh.h"
 
 namespace pilot {
 

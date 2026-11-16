@@ -2,10 +2,10 @@
 
 #include <cmath>
 
-#include "MotionLibrary/Collision/mpr.h"
+#include "MotionLibrary/Collision/Mpr.h"
 #include "MotionLibrary/Collision/overlap_mesh_box.h"
 #include "MotionLibrary/Collision/overlap_mesh_sphere.h"
-#include "MotionLibrary/Shapes/shape.h"
+#include "MotionLibrary/Shapes/ShapesShape.h"
 #include "MotionLibrary/Shapes/shape_box.h"
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"

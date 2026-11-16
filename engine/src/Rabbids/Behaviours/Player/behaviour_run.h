@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x2D (vtable 0x1031A5F8, 8 bytes; prio 3, channels 0x13, blocked 0x92): the run. The
 // controller's run state starts it (resumable) the tick after the run event; it sets the running

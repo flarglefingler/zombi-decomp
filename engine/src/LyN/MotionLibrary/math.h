@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/math.h"
+#include "Gear/Math/Math.h"
 
 // The vectors and transforms of MOTION's library (the "Motion" module inside ZOMBI.exe,
 // 0x87xxxx-0x95xxxx; docs/formats/motion_library.md). The library works in single precision with

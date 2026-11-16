@@ -1,7 +1,7 @@
 // rabbids::HumanPuppetFPS's generic actions: its map (vt+0x144, 0x10074D10), which PlayGenericAction
-// (vt+0x140, Puppet 0x10273790, Rabbids/Puppet/puppet.h) reads. docs/player.md, Interactions.
+// (vt+0x140, Puppet 0x10273790, Rabbids/Puppet/Puppet.h) reads. docs/player.md, Interactions.
 #include "Rabbids/Puppet/generic_action_map.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 
 namespace rabbids {
 

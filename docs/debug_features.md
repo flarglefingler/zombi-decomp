@@ -166,12 +166,12 @@ So in the game as shipped, **Fly with LB + RB is a horizontal noclip at the play
 | Variable | Where |
 |---|---|
 | `core/debug_switches.{h,cpp}` | the switches (both binaries) |
-| `ZD_DEBUG`, `ZD_DEBUG_MENU` | `Rabbids/UserInterface/Menus/Developer/`, `game_flow_debug_pause.cpp`, `Host/Tools/Play/player_session.cpp` (`debugKeysFrame`), `Host/DebugFeatures/` (the text over the frame), the renderer's `setDebugOverlay` |
-| `ZD_MAP_LAUNCHER` | `UserInterface/Menus/MainMenu/main_menu_launcher.cpp`, `main_menu.cpp` (the row, the state), `Flow/universe.cpp` |
-| `ZD_CHEATS` | `Flow/cheat_modes.cpp`, `Flow/cheat_gate.cpp` (Fly: `cheatFlyHeld`, with `Player/PlayableActor/playable_actor_explore.cpp`'s move input, `Puppet/steering.h`'s `unboundSet`, `Behaviours/Player/behaviour_scanner.cpp`'s key) and the readers in `Entity/actor.cpp`, `Behaviours/Zombies/behaviour_grab.cpp`, `behaviour_environment_grab.cpp`, `Player/PlayableActor/playable_actor_health.cpp`, `playable_actor.cpp`, `Flow/GameFlow/game_flow_death.cpp`, `weapons/weapon_entity*.cpp` |
+| `ZD_DEBUG`, `ZD_DEBUG_MENU` | `Rabbids/UserInterface/Menus/Developer/`, `game_flow_debug_pause.cpp`, `Host/Tools/Play/PlayerSession.cpp` (`debugKeysFrame`), `Host/DebugFeatures/` (the text over the frame), the renderer's `setDebugOverlay` |
+| `ZD_MAP_LAUNCHER` | `UserInterface/Menus/MainMenu/main_menu_launcher.cpp`, `main_menu.cpp` (the row, the state), `Flow/Universe.cpp` |
+| `ZD_CHEATS` | `Flow/cheat_modes.cpp`, `Flow/cheat_gate.cpp` (Fly: `cheatFlyHeld`, with `Player/PlayableActor/playable_actor_explore.cpp`'s move input, `Puppet/Steering.h`'s `unboundSet`, `Behaviours/Player/behaviour_scanner.cpp`'s key) and the readers in `Entity/actor.cpp`, `Behaviours/Zombies/behaviour_grab.cpp`, `behaviour_environment_grab.cpp`, `Player/PlayableActor/playable_actor_health.cpp`, `playable_actor.cpp`, `Flow/GameFlow/game_flow_death.cpp`, `weapons/weapon_entity*.cpp` |
 | `ZD_DEBUG_DISPLAYS` | `Managers/enemy_manager.cpp` (counts), `Flow/Missions/mission_display.cpp` (the tree) |
-| `ZD_REGION` | `Flow/universe.cpp` |
-| `ZD_EXE_FLAGS` | `Host/App/viewer.cpp` (`gameDt`), `LyN/Physics/queries.cpp` |
+| `ZD_REGION` | `Flow/Universe.cpp` |
+| `ZD_EXE_FLAGS` | `Host/App/viewer.cpp` (`gameDt`), `LyN/Physics/Queries.cpp` |
 
 ## 9. Not traced, not reachable, not built
 

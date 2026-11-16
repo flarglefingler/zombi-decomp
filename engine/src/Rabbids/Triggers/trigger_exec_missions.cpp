@@ -3,9 +3,9 @@
 // asks the save manager 0x101BB530 (GF+0x84 bit 6, or GF+0x14 clear), whose answer none reads.
 
 #include "Rabbids/Flow/key_by_mission.h"
-#include "Rabbids/Flow/Missions/mission_manager.h"
+#include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Triggers/trigger_exec.h"
+#include "Rabbids/Triggers/TriggerExec.h"
 
 namespace sharedLib {
 

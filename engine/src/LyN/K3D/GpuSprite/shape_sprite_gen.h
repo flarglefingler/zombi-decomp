@@ -3,9 +3,9 @@
 #include <memory>
 #include <vector>
 
-#include "Gear/math.h"
+#include "Gear/Math/Math.h"
 #include "K3D/GpuSprite/shape_sprite_gen_file.h"
-#include "K3D/material.h"
+#include "K3D/Material.h"
 
 namespace k3d {
 

@@ -6,14 +6,14 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Abi/physics.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Gameplay/Raven/gpe_raven.h"
-#include "Rabbids/Puppet/human_puppet.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity_hand_to_hand.h"
-#include "Rabbids/Weapons/weapon_puppet.h"
+#include "Abi/Physics.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Gameplay/Raven/GPE_Raven.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.h"
+#include "Rabbids/Weapons/Weapon_Puppet.h"
 
 namespace rabbids {
 

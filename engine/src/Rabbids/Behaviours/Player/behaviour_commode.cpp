@@ -2,16 +2,16 @@
 
 #include <cmath>
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Gameplay/Doors/door.h"
-#include "Rabbids/Gameplay/Doors/door_blocker.h"
-#include "Rabbids/Entity/entity_command.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
-#include "Rabbids/Gameplay/Interactive/interactive_callback.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Gameplay/Doors/Door.h"
+#include "Rabbids/Gameplay/Doors/DoorBlocker.h"
+#include "Rabbids/Entity/EntityCommand.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

@@ -1,4 +1,4 @@
-#include "Rabbids/UserInterface/Hud/hud_drc.h"
+#include "Rabbids/UserInterface/Hud/HudDrc.h"
 
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 

@@ -2,12 +2,12 @@
 
 #include <cmath>
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/viewport_manager.h"
-#include "Rabbids/Math/matrix.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/ViewportManager.h"
+#include "Rabbids/Math/Matrix.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

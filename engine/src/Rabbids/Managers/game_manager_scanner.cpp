@@ -1,8 +1,8 @@
 // rabbids::GameManager's list of the scanner's pickables (docs/gameplay/scanner.md 2).
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Gameplay/Scanner/scanner_pickable.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
 
 namespace rabbids {
 

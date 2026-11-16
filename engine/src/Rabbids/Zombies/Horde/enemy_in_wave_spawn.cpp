@@ -1,14 +1,14 @@
 // rabbids::EnemyInWave's spawn point and spawn (0x10170E00, 0x10171C00). docs/gameplay/zombies.md 3.4.
 #include <bit>
 
-#include "Abi/physics.h"
-#include "Rabbids/Zombies/Spawning/ai_spawner_template.h"
-#include "Rabbids/Zombies/Horde/enemy_in_wave.h"
-#include "Rabbids/Library/class_registration.h"
+#include "Abi/Physics.h"
+#include "Rabbids/Zombies/Spawning/AI_Spawner_Template.h"
+#include "Rabbids/Zombies/Horde/EnemyInWave.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/entity.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

@@ -2,10 +2,10 @@
 
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Abi/handles.h"
-#include "Gear/math.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Abi/Handles.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::AimingHelpManager (Mng_AimingHelp.obj in _kit_interne; hash 0x915A2BEA, size 0x68,
 // registration 0x102B4770, constructor 0x102B4150, vtable 0x1034B2C8; the AI manager's +0x78): the

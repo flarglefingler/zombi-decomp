@@ -1,6 +1,6 @@
 // rabbids::HumanPuppetThird's generic actions: its map (vt+0x144, 0x1007DCC0), which PlayGenericAction
-// (vt+0x140, Puppet 0x10273790, Rabbids/Puppet/puppet.h) reads. docs/player.md, The survivor's puppets.
-#include "Rabbids/Player/HumanPuppetThird/human_puppet_third.h"
+// (vt+0x140, Puppet 0x10273790, Rabbids/Puppet/Puppet.h) reads. docs/player.md, The survivor's puppets.
+#include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Puppet/generic_action_map.h"
 
 namespace rabbids {

@@ -1,7 +1,7 @@
 #include "Camera/modifier.h"
 
 #include "Objects/modifier_header.h"
-#include "Resource/resource.h"
+#include "Resource/ResourceContainer.h"
 
 namespace cam {
 

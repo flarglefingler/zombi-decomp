@@ -1,13 +1,13 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Abi/handles.h"
-#include "Gear/math.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Abi/Handles.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::CAM_BaseCamera (hash 0x53CAB952, size 0x8C, registration 0x10190EF0, constructor
 // 0x101906B0, vtable 0x10335828; base ai::Model): a camera the views manager puts in its views
-// (rabbids::ViewportManager, Rabbids/Managers/viewport_manager.h) from a game player's camera slots
+// (rabbids::ViewportManager, Rabbids/Managers/ViewportManager.h) from a game player's camera slots
 // (Player::cameraSet, 0x1019A7C0). Its data: m_DisplayTarget (+0x24), the screen whose views take
 // it (0 the TV's view 0, 1 the GamePad's main views, 2 the GamePad's second); m_Focale_Current
 // (+0x28), its focal; m_cameraContext (+0x2C), the kind of camera the views manager lays the views

@@ -1,12 +1,12 @@
-#include "Rabbids/Gameplay/Traversal/section_ld.h"
+#include "Rabbids/Gameplay/Traversal/Section_LD.h"
 
 #include <cstdio>
 #include <cstdlib>
 
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_director.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

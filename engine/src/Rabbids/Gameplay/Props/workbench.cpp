@@ -1,9 +1,9 @@
 // rabbids::GPE_Workbench: the workbench's interaction. docs/gameplay/workbench.md 3.
 #include "Rabbids/Gameplay/Props/workbench.h"
 
-#include "Rabbids/UserInterface/GamePad/Workbench/app_workbench.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 
 namespace rabbids {
 

@@ -2,8 +2,8 @@
 
 #include <string>
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::HUB_CCTV (hash 0xA121FC52, size 0x48, registration 0x10251710, constructor 0x102512B0,
 // vtable 0x103456C8; base rabbids::AIBasic): a CCTV hub, the camera the scanner analyses to see an

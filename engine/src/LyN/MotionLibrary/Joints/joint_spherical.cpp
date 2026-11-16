@@ -1,10 +1,10 @@
 #include "MotionLibrary/Joints/joint_spherical.h"
 
-#include "CRuntime/libm.h"
+#include "CRuntime/Libm.h"
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/Joints/cone_limit.h"
 #include "MotionLibrary/Joints/joint_rows.h"
-#include "MotionLibrary/rotation.h"
+#include "MotionLibrary/Rotation.h"
 #include "MotionLibrary/world.h"
 
 namespace mot {

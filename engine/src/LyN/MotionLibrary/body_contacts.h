@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 #include "MotionLibrary/math.h"
 
 // A body's contact points as the library reports them (0x8789D0 -> 0x8E7160, 0x108 bytes each,

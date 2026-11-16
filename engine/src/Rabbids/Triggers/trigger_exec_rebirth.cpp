@@ -1,8 +1,8 @@
-#include "Rabbids/Triggers/trigger_exec.h"
+#include "Rabbids/Triggers/TriggerExec.h"
 
 #include <utility>
 
-#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace sharedLib::exec {

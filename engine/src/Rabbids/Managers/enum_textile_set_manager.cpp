@@ -1,6 +1,6 @@
 #include "Rabbids/Managers/enum_textile_set_manager.h"
 
-#include "Rabbids/Managers/characters_cycling_manager.h"
+#include "Rabbids/Managers/CharactersCyclingManager.h"
 
 namespace rabbids {
 

@@ -1,6 +1,6 @@
 #include "FIRe/manager_file.h"
 
-#include "Resource/resource.h"
+#include "Resource/ResourceContainer.h"
 
 namespace fire {
 

@@ -9,12 +9,12 @@
 #include <vector>
 
 #include "FIRe/Tessellation/coverage.h"
-#include "FIRe/Tessellation/edge.h"
+#include "FIRe/Tessellation/Edge.h"
 #include "FIRe/Tessellation/fix16.h"
 #include "FIRe/Tessellation/mesh.h"
 #include "FIRe/Tessellation/scale.h"
-#include "FIRe/Tessellation/segments.h"
-#include "FIRe/Tessellation/stroke.h"
+#include "FIRe/Tessellation/Segments.h"
+#include "FIRe/Tessellation/Stroke.h"
 
 namespace tools {
 

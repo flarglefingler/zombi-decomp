@@ -1,11 +1,11 @@
 #include "Rabbids/Gameplay/Props/ressource_spawner.h"
 
-#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Gameplay/Props/hub_cctv.h"
-#include "Rabbids/Gameplay/Props/pickable_object.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/Inventory/inventory.h"
-#include "Rabbids/Managers/ressources_manager.h"
+#include "Rabbids/Gameplay/Props/PickableObject.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Managers/RessourcesManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

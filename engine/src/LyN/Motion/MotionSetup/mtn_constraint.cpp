@@ -1,19 +1,19 @@
 #include "Motion/MotionSetup/mtn_constraint.h"
 
 #include "MotionLibrary/body.h"
-#include "MotionLibrary/entity.h"
-#include "MotionLibrary/Joints/joint_hinge.h"
+#include "MotionLibrary/Entity.h"
+#include "MotionLibrary/Joints/JointHinge.h"
 #include "MotionLibrary/Joints/joint_point_to_point.h"
 #include "MotionLibrary/Joints/joint_spherical.h"
 #include "MotionLibrary/world.h"
-#include "Motion/MotionSetup/file.h"
-#include "Motion/joint.h"
-#include "Motion/MotionSetup/modifier.h"
-#include "Motion/MotionSetup/motion_body.h"
+#include "Motion/MotionSetup/File.h"
+#include "Motion/Joint.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
+#include "Motion/MotionSetup/MotionBody.h"
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"
-#include "Objects/game_object.h"
-#include "World/objects.h"
+#include "Objects/GameObject.h"
+#include "World/Objects.h"
 
 namespace motion {
 

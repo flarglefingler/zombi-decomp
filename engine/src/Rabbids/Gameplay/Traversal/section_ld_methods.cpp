@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-#include "Rabbids/Gameplay/Traversal/section_ld.h"
+#include "Rabbids/Gameplay/Traversal/Section_LD.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace rabbids {

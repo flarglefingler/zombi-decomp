@@ -7,17 +7,17 @@
 #include "Rabbids/Behaviours/Player/behaviour_crouched.h"
 #include "Rabbids/Behaviours/Player/behaviour_ladder.h"
 #include "Rabbids/Behaviours/Player/behaviour_paired_player.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Entity/entity_command.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Flow/cheat_gate.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Gameplay/Traversal/crouch_area.h"
 #include "Rabbids/Gameplay/Traversal/ladder.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Weapons/paf.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/soft_col.h"
+#include "Rabbids/Puppet/SoftCol.h"
 
 namespace rabbids {
 

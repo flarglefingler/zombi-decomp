@@ -1,7 +1,7 @@
 // rabbids::DRCManager's macro map: the travel a manhole asks, the CCTV's quick view, their ends
 // (docs/gameplay/flow/macro_map.md 5).
-#include "Rabbids/UserInterface/GamePad/MacroMap/app_macro_map.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 
 namespace rabbids {
 

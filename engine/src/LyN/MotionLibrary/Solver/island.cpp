@@ -1,10 +1,10 @@
 #include "MotionLibrary/Solver/island.h"
 
-#include "CRuntime/libm.h"
+#include "CRuntime/Libm.h"
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/Joints/constraint.h"
 #include "MotionLibrary/Collision/contact_record.h"
-#include "MotionLibrary/rigid_body.h"
+#include "MotionLibrary/RigidBody.h"
 
 namespace mot {
 

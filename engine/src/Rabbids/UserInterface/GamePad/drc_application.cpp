@@ -1,11 +1,11 @@
-#include "Rabbids/UserInterface/GamePad/drc_application.h"
+#include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/viewport_manager.h"
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/ViewportManager.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Library/StringStruct.h"
 
 namespace rabbids {
 

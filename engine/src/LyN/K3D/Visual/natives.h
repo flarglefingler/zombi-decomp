@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Abi/handles.h"
+#include "Abi/Handles.h"
 
-// The VIS_* natives of the AI function table (Abi/ai_function_table.h), on a visual modifier
+// The VIS_* natives of the AI function table (Abi/AiFunctionTable.h), on a visual modifier
 // (K3D/Visual/visual_modifier.h). A handle that isn't a visual modifier does nothing.
 namespace scr {
 class Registry;

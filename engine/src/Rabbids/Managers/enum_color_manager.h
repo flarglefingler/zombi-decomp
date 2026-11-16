@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // MNG_Color_Definition.reflx: skin and garment colours. The DLL's 0x102C60A0 looks up
 // m_ColorsList by m_Id and returns m_Color, or 0x7F000000 when absent.

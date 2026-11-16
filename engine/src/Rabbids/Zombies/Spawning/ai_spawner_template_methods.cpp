@@ -6,15 +6,15 @@
 
 #include "Rabbids/Behaviours/Zombies/behaviour_generic_action.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction.h"
-#include "Rabbids/Zombies/Spawning/ai_spawner_template.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Zombies/BunnyController/bunny_controller.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Gameplay/Scanner/scanner_pickable.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Zombies/Spawning/AI_Spawner_Template.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Zombies/BunnyController/BunnyController.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace rabbids {

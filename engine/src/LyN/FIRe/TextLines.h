@@ -1,0 +1,85 @@
+#pragma once
+
+#include <vector>
+
+#include "FIRe/Font.h"
+#include "FIRe/HtmlText.h"
+
+// A text field's lines as FIRe lays them out (docs/formats/fire.md 4): the characters of a paragraph
+// split into lines at the field's width, each line's height, its runs and where they start. All of
+// it in whole twips, as the exe's integers: the character records (6 bytes: code, flags, format),
+// the line records (0xB16040 breaks them, 0xB12270 measures them), the runs of 0xB11930 and the
+// pen of 0xB13630. Left to right only (the right to left branches, +0x378, are Arabic and Hebrew
+// fields, which no shipped movie has).
+namespace fire {
+
+// One character of a line, with what the layout reads of its format
+struct TextChar {
+    char32_t code = 0;
+    const Font* font = nullptr;
+    const Glyph* glyph = nullptr;  // the .ffd's glyph for the code (also the advance's); null: not in the font
+    const TextFormat* format = nullptr;
+    i32 sizeTw = 0;     // the format's size in twips
+    i32 spacingTw = 0;  // its letter spacing in twips (the field's +0x368 is 0)
+
+    // the glyph's advance in twips without the spacing: DefineFont3's x the size >> 10, / 20 (0xB4F4A0)
+    i32 advance = 0;
+};
+
+struct TextLine {
+    std::vector<TextChar> chars;
+    const TextFormat* paragraph = nullptr;  // the paragraph's format (alignment, margins, indent, leading)
+};
+
+// The field's inner rectangle (0xB13A80: its rectangle inset 40 twips), the lines' limits
+struct TextBox {
+    i32 left = 0, right = 0, top = 0, bottom = 0;  // +0x168 .. +0x174
+    bool wordWrap = false;
+    bool password = false;
+    bool complexBreaks = false;  // the field's font has a language code (0xB17D10)
+    i32 width() const { return right - left; }    // +0x1b0
+    i32 height() const { return bottom - top; }   // +0x1b4
+};
+
+// A line's height (0xB12270)
+struct LineMetrics {
+    i32 ascent = 0, descent = 0, leading = 0;
+    i32 total() const { return ascent + descent + leading; }
+};
+
+// A format's ascent and descent in twips (0xB4F210 for a DefineFont3 font): the layout's value x the
+// size >> 10, / 20, truncated; the tab stops' interval (ascent + descent) >> 1 x 4
+i32 formatAscent(const Font* font, i32 sizeTw);
+i32 formatDescent(const Font* font, i32 sizeTw);
+i32 tabInterval(const Font* font, i32 sizeTw);
+
+// The width of a run of characters (0xB4F4A0): their advances and the letter spacing after each
+// but the last
+i32 runWidth(const TextChar* chars, size_t count);
+
+// The paragraphs as lines, broken at the box's width when it wraps (0xB19EE0, 0xB16040). `empty`
+// gives the metrics of a line with no characters (the field's default format: 0xB12270's +0xC0,
+// +0xC4, +0xB8)
+void breakLines(std::vector<TextLine>& lines, const TextBox& box);
+
+// A line's height (0xB12270); `empty` for a line without characters
+LineMetrics lineMetrics(const TextLine& line, const LineMetrics& empty);
+
+// Where a line's runs are (0xB11930, 0xB13630): `previous` is the line above (null for the first),
+// whose last character says whether this one begins a paragraph and takes its indent
+struct LineRun {
+    size_t first = 0, count = 0;
+    bool tab = false;
+    i32 width = 0;  // twips
+    i32 x = 0;      // from the box's left, with the alignment
+};
+
+struct PlacedLine {
+    std::vector<LineRun> runs;
+    i32 start = 0;  // where the text starts, from the box's left, with the alignment
+    i32 end = 0;    // where it ends
+};
+
+PlacedLine placeLine(const TextLine& line, const TextLine* previous, const TextBox& box);
+
+}  // namespace fire

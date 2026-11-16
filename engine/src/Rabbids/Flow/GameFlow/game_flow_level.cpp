@@ -3,20 +3,20 @@
 
 #include <cstdio>
 
-#include "Rabbids/UserInterface/Dialogue/dialog_manager.h"
+#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Triggers/activator_event.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Managers/viewport_manager.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Triggers/ActivatorEvent.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Managers/ViewportManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Library/random.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/StringStruct.h"
 
 namespace rabbids {
 

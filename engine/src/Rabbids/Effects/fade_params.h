@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Gear/types.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Gear/Core/Types.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::FadeParams (hash 0x64711F29, 0x10 bytes, registration 0x1028EF50, an empty constructor
 // 0x101FFEF0 over zeroed memory): a fade of the screen (and the world's sound) to or from black or

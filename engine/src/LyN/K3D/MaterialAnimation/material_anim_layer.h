@@ -3,8 +3,8 @@
 #include <memory>
 #include <optional>
 
-#include "K3D/curve.h"
-#include "K3D/material.h"
+#include "K3D/Curve.h"
+#include "K3D/Material.h"
 #include "K3D/MaterialAnimation/material_anim_projector.h"
 
 // A layer of a material animation instance (K3D/MaterialAnimation/material_anim.h): the copy its class makes of a .mta's

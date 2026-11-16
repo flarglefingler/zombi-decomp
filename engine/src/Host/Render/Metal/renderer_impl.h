@@ -3,11 +3,11 @@
 // The Metal renderer's private header: Renderer::Impl and the GPU-side structs, constants and
 // helpers its files share (Render/Metal/*.mm; docs/engine.md, Renderer, lists which file holds what).
 
-#include "Render/renderer.h"
-#include "Render/Metal/encoder_state.h"
-#include "Render/Metal/fire_pass.h"
-#include "Render/Metal/frame_buffers.h"
-#include "Render/Metal/gpu_profiler.h"
+#include "Render/Renderer.h"
+#include "Render/Metal/Device.h"
+#include "Render/Metal/UserInterface.h"
+#include "Render/Metal/FrameBuffers.h"
+#include "Render/Metal/GpuProfiler.h"
 
 #import <Metal/Metal.h>
 
@@ -22,11 +22,11 @@
 #include <unordered_set>
 #include <vector>
 
-#include "Gear/log.h"
-#include "Bink/player.h"
+#include "Gear/Logging/Log.h"
+#include "Bink/BinkPlayer.h"
 #include "K3D/texture_projector.h"
 #include "K3D/GpuSprite/sprite_pack_manager.h"
-#include "Particles/particles.h"
+#include "Particles/ParticleSystem.h"
 
 namespace render {
 
@@ -692,7 +692,7 @@ struct DrawItem {
     // together (0x480EF0) and sorts the item as one entry (0x4A9F40). The parts and layers of an
     // instance share an id; a mesh particle has none: it belongs to its emitter's mesh item (`system` and
     // `emitterIndex`, `meshItem` the mesh's index + 1), a child of the particle system's item that the lists
-    // add after it and key on its own (Particles/particles.h, meshItemCentre)
+    // add after it and key on its own (Particles/ParticleSystem.h, meshItemCentre)
     u32 item = 0;
     const vfx::ParticleSystem* system = nullptr;
     u32 emitterIndex = 0;
@@ -1112,7 +1112,7 @@ struct Renderer::Impl {
 
     std::vector<ShadowJob> shadowJobs;
 
-    // Lights an event track turns (Events/track_list.h, the Ravens Flat disco lights): their axes at load
+    // Lights an event track turns (Events/TrackList.h, the Ravens Flat disco lights): their axes at load
     // and how many loops of the track have been applied.
     struct SpinningLight {
         u32 light = 0;  // in lights
@@ -1271,7 +1271,7 @@ struct Renderer::Impl {
     bool firstLayerOnly = false;  // ZD_FIRST_LAYER=1 draws only the first active layer of each material (debug)
     u32 targetWidth = 0, targetHeight = 0;
 
-    // Sector visibility (K3D/visibility.h, the view traversal 0x47DDD0): each frame the sectors
+    // Sector visibility (K3D/Visibility.h, the view traversal 0x47DDD0): each frame the sectors
     // the camera reaches and through which volumes; an item (draw, light, particle system, lens
     // flare) shows only when one of its object's sectors is reached with it inside the volume
     // (0x47D820). ZD_NO_SECTORS=1 turns it off (debug.sectors); ZD_LOG_SECTORS=1 logs the camera's

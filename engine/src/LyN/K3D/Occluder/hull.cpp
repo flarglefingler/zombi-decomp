@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstring>
 
-#include "CRuntime/qsort.h"
+#include "CRuntime/Qsort.h"
 
 namespace k3d {
 

@@ -3,7 +3,7 @@
 #include <memory>
 #include <algorithm>
 
-#include "BigFile/archive.h"
+#include "BigFile/Archive.h"
 #include "Objects/modifier.h"
 
 namespace cam {

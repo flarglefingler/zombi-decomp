@@ -1,0 +1,43 @@
+#pragma once
+
+#include <vector>
+
+#include "Events/EventModifier.h"
+#include "K3D/Scene.h"
+
+namespace obj {
+class Modifier;
+}
+
+namespace wor {
+
+class Objects;
+
+// ZD_CHECK_OBJECT_LISTS=1 (World/ObjectsCheck.cpp): the original per-frame sweeps of the world's objects, each a
+// dynamic_cast per modifier, kept as the reference the per-kind lists (World/ObjectLists.h) are compared with, every
+// time a sweep runs. A friend of Objects, which calls it only when enabled().
+class ObjectsCheck {
+public:
+    static bool enabled();
+
+    // `got`: the modifiers a sweep visited and kept, in order; `expected`: what the original sweep visits
+    static void compare(const char* sweep, const std::vector<const obj::Modifier*>& got,
+                        const std::vector<const obj::Modifier*>& expected);
+    static std::vector<const obj::Modifier*> shownVisuals(const Objects& world);
+    static std::vector<const obj::Modifier*> registeredParticles(const Objects& world);
+    static std::vector<const obj::Modifier*> registeredTrails(const Objects& world);
+    static std::vector<const obj::Modifier*> registeredEffects(const Objects& world);
+    static std::vector<const obj::Modifier*> registeredLights(const Objects& world);
+    static std::vector<const obj::Modifier*> renderUpdates(const Objects& world);
+
+    // The level objects with a skeleton: the skeleton, then the scene-drawn visuals
+    static std::vector<const obj::Modifier*> levelSkeletons(const Objects& world);
+    static std::vector<eve::EventVideoFrame> videoFrames(const Objects& world);
+    static void compareVideoFrames(const std::vector<eve::EventVideoFrame>& got,
+                                   const std::vector<eve::EventVideoFrame>& expected);
+    static std::vector<k3d::ObjectPlacement> placements(const Objects& world);
+    static void comparePlacements(const std::vector<k3d::ObjectPlacement>& got,
+                                  const std::vector<k3d::ObjectPlacement>& expected);
+};
+
+}  // namespace wor

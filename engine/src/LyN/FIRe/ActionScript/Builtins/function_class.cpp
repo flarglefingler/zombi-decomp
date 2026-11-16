@@ -1,9 +1,9 @@
 // Function (the bootstrap's "6call,6apply", ASnative 101, 10-11). Ruffle's globals/function.rs
 // (MIT) read for `this` and the depth they call with.
-#include "FIRe/ActionScript/array_object.h"
-#include "FIRe/ActionScript/Builtins/builtins.h"
-#include "FIRe/ActionScript/function.h"
-#include "FIRe/ActionScript/runtime.h"
+#include "FIRe/ActionScript/ArrayObject.h"
+#include "FIRe/ActionScript/Builtins/Builtins.h"
+#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/ActionScriptRuntime.h"
 
 namespace fire::as {
 

@@ -179,7 +179,7 @@ Wave 2's register takes the PC build's spelling as the source whenever it is the
 
 | Our symbol | Original name | Source | Evidence |
 |---|---|---|---|
-| type `savegame::Files` (`engine/src/LyN/SaveGame/files.h`) | `savegame::SaveImplementation` | `exe-string` | the PC exe and the PS4 eboot (`eboot+0xeeb77b`, CSV row `savegame::SaveImplementation`) |
+| type `savegame::Files` (`engine/src/LyN/SaveGame/SaveImplementation.h`) | `savegame::SaveImplementation` | `exe-string` | the PC exe and the PS4 eboot (`eboot+0xeeb77b`, CSV row `savegame::SaveImplementation`) |
 | `Files::zd_SaveStart`, `zd_LoadStart`, `zd_Enumerate`, `zd_Delete`, `zd_CommitWork` | the states `SM_Saving`, `SM_Loading`, `SM_Enumerating`, `SM_Deleting`, `SM_CommittingWork` (state classes, not methods: name the methods `save`, `load`, `enumerate`, `remove`, `commit` and keep the state names in the header comment) | `exe-string` | same |
 | the 7 `big::Implementation*` / `Link` names | file-system classes of `LyN/BigFile` | `exe-string` | to be matched to `Archive` / `Library` / `ChunkCache` by a reviewer |
 | `lyn::UserManager`, `boot_environment::Implementation`, `BootSequence` | already the original names (`LyNUserManagerInterface`, `bootEnvironment::Implementation`, `BootSequence`) | keep rows (`new_name` = `old_name`) | |

@@ -1,6 +1,6 @@
 #include <algorithm>
 
-#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 
 namespace rabbids {

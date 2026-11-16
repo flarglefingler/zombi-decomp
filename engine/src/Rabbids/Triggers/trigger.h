@@ -2,10 +2,10 @@
 
 #include <memory>
 
-#include "Abi/ai_model.h"
-#include "Abi/handles.h"
-#include "Abi/reflx.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Abi/Handles.h"
+#include "Abi/Reflection.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // ai::Trigger (hash 0x334E832A, a struct of 0x80 bytes; registration 0x102FEB90): a call, by its name's
 // hash, to a script method of an object's AI instance, with its parameters (docs/gameplay/flow/

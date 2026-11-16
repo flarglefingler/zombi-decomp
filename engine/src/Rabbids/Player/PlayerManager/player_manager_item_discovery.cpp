@@ -1,5 +1,5 @@
 // The Prepper's remark when an item is seen for the first time (docs/gameplay/flow/dialogues.md 8).
-#include "Rabbids/UserInterface/Dialogue/dialog_manager.h"
+#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

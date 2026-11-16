@@ -7,7 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids::loot_trace {
 

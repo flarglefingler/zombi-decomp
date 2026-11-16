@@ -1,17 +1,17 @@
-#include "Rabbids/Triggers/trigger_exec.h"
+#include "Rabbids/Triggers/TriggerExec.h"
 
 #include <cstdio>
 
-#include "Rabbids/Triggers/activator_event.h"
+#include "Rabbids/Triggers/ActivatorEvent.h"
 #include "Rabbids/Camera/cam_base_camera.h"
-#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/viewport_manager.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/ViewportManager.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace sharedLib::exec {

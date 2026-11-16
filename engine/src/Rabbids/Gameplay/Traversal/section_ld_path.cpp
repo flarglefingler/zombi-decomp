@@ -4,10 +4,10 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "Rabbids/Gameplay/Traversal/section_ld.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Gameplay/Traversal/Section_LD.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Gear/math.h"
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // The U-turn, behaviour 0x2F (vtable 0x1031A660, made by 0x1000E160, 0x20 bytes; prio 4, channels
 // 3, blocked 2): the V key (action 32), or a run with the stick pulled back past the run-strafe

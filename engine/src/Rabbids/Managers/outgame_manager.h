@@ -2,8 +2,8 @@
 
 #include <array>
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 
 namespace rabbids {

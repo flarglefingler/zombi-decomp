@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/handles.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::AttackType (a struct field of the weapons: Weapon_Entity's m_Attack_Primary at +0x1B0,
 // Weapon_Entity_HandToHand's m_Attack_Push at +0x6F8; registration 0x1004D5C0, 0x48 bytes): what one

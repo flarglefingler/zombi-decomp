@@ -3,12 +3,12 @@
 // add (docs/gameplay/inventory.md 6.2) and slid down and faded by the HUD's update.
 // docs/gameplay/inventory.md 8.
 
-#include "Rabbids/UserInterface/Hud/hud.h"
-#include "Rabbids/Managers/achievement_manager.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/Managers/AchievementManager.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
 
 namespace rabbids {
 

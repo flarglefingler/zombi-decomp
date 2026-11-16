@@ -2,14 +2,14 @@
 
 #include <cmath>
 
-#include "Rabbids/Zombies/base_enemy_puppet.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Flow/GameFlow/game_flow.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/viewport_manager.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/ViewportManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 

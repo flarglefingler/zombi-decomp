@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 namespace fire {
 class DisplayObject;

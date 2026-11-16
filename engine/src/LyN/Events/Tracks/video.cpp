@@ -2,11 +2,11 @@
 
 #include <algorithm>
 
-#include "Bink/player.h"
-#include "Events/event_modifier.h"
-#include "Objects/game_object.h"
+#include "Bink/BinkPlayer.h"
+#include "Events/EventModifier.h"
+#include "Objects/GameObject.h"
 #include "Sound/SLib/system.h"
-#include "World/objects.h"
+#include "World/Objects.h"
 
 namespace eve {
 

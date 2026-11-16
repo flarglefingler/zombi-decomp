@@ -1,19 +1,19 @@
-#include "Rabbids/UserInterface/GamePad/AppAim/app_aim.h"
+#include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 
 #include <cmath>
 
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Math/curves.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Math/Curves.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/viewport_manager.h"
-#include "Rabbids/Managers/weather_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/ViewportManager.h"
+#include "Rabbids/Managers/WeatherManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/string_struct.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

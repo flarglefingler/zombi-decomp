@@ -118,7 +118,7 @@ campaign credits use the separate game-flow state ([campaign](campaign.md)).
 
 ## 8. In the engine
 
-`Rabbids/UserInterface/Menus/MainMenu/`: `main_menu.cpp` (the machine, the start screen, the top menu, the pause, the music), `main_menu_options.cpp`, `main_menu_slots.cpp`, `menu_input.cpp` (`0x10009A60`), `menu_list.cpp` (the list, the transition frame, the value strip, the popup). Remaining Host/Platform differences are listed in [../../deviations.md](../../deviations.md). Checks: `video_front_end_*`, `ui_cursor_*`, `ui_pause_*` and the `ui_menu_*` cases (`ZOMBI --headless --front-end-input`, [../../engine.md](../../engine.md)).
+`Rabbids/UserInterface/Menus/MainMenu/`: `main_menu.cpp` (the machine, the start screen, the top menu, the pause, the music), `MainMenuOptions.cpp`, `MainMenuSlots.cpp`, `menu_input.cpp` (`0x10009A60`), `menu_list.cpp` (the list, the transition frame, the value strip, the popup). Remaining Host/Platform differences are listed in [../../deviations.md](../../deviations.md). Checks: `video_front_end_*`, `ui_cursor_*`, `ui_pause_*` and the `ui_menu_*` cases (`ZOMBI --headless --front-end-input`, [../../engine.md](../../engine.md)).
 
 Remaining retail checks include the reported additional pre-Return music track
 (no distinct PC cue has been established), native-launch fullscreen/VSync

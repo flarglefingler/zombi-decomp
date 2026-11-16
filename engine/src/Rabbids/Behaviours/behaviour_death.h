@@ -1,10 +1,10 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // The death, behaviour 2 (0x58 bytes, vtable 0x1031A388, made by the table's 0x1000D9D0 or the
 // default of 0x1019AF50; prio 5, channels 1, blocked 1): the actor's update starts it once the actor
-// is dead (Rabbids/Entity/actor.h). Its enter (0x10262980) sets the health to 0, calls the actor's death
+// is dead (Rabbids/Entity/Actor.h). Its enter (0x10262980) sets the health to 0, calls the actor's death
 // start (vt+0x1A8: the player's 0x100DD790, its death action; the zombie's 0x10095D50) and switches
 // the puppet's soft collision off, which its update (0x10262D80) does again every frame, so a dead
 // body no longer pushes or blocks anyone; it runs until aborted by decay. The Nursery

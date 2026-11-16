@@ -8,7 +8,7 @@
 //
 // Decoded: sphere–sphere (0x925EF0), sphere–capsule (0x926B10 -> 0x926970, and capsule–sphere's
 // swap 0x907C00), capsule–capsule (0x92E470 -> 0x92E0A0), sphere–box (0x9265D0 -> 0x926450, and
-// its swap 0x907AA0), box–box (0x92A050) and MPR (0x91ACF0, MotionLibrary/Collision/mpr.h) for the
+// its swap 0x907AA0), box–box (0x92A050) and MPR (0x91ACF0, MotionLibrary/Collision/Mpr.h) for the
 // box–capsule pair and every pair with a hull (their swaps likewise), and for a mesh with a sphere
 // (0x91C940, swapped through 0x907940) or a box (0x91E730, through 0x907520) the routines of
 // overlap_mesh_sphere.h / overlap_mesh_box.h with the zones' triangle filter. [I] A mesh with a capsule

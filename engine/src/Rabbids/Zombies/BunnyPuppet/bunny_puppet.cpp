@@ -1,12 +1,12 @@
-#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
+#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 
 #include <cmath>
 
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
-#include "Rabbids/Player/pad_rumble.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Player/PadRumble.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

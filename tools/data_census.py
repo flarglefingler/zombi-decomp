@@ -41,7 +41,7 @@ from level_scripts import Data  # noqa: E402
 from zombi import action, animation, obj, skeleton  # noqa: E402
 from zombi.resource import Resource  # noqa: E402
 
-# The component classes an object's reference roles name (Objects/object.h, docs/formats/world.md)
+# The component classes an object's reference roles name (Objects/Object.h, docs/formats/world.md)
 ROLE_NAMES = {3: "VII visual", 4: "IGR prefab group", 5: "NET", 6: "SKL skeleton", 7: "TBL table", 8: "TXT/TXI text",
               9: "LIG light", 10: "PAR particles", 11: "TSR", 13: "EVE events", 14: "ANI animation", 15: "ACI action kit",
               18: "GFX", 19: "ZDE zone", 20: "COI collision", 21: "DYN", 22: "SKM sound kit", 23: "SNF sound field",

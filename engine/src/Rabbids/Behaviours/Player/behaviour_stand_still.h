@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x1B (vtable 0x1031A590, 8 bytes; prio 3, channels 1, blocked 2): stand still. The
 // controller's stopped idle state (0xE) starts it on entry (resumable, without CanDo); it commands

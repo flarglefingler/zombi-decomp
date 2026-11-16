@@ -1,7 +1,7 @@
 #include <cmath>
 #include <vector>
 
-#include "MotionLibrary/Shapes/mesh_tree.h"
+#include "MotionLibrary/Shapes/MeshTree.h"
 
 // The tree's two walks (docs/formats/motion_library.md 8.1.1): the box walk (0x886F40 -> 0x8844D0) and
 // the segment walk (0x886F60 -> 0x883BA0, or 0x8844D0 for a segment along an axis), which differ in

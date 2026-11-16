@@ -1,8 +1,8 @@
 // The game flow's FIRe players (docs/formats/fire.md 7): which of FIRe's ten movie players run and
 // draw, as the states switch them.
 
-#include "Rabbids/Flow/GameFlow/game_flow.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

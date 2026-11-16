@@ -3,23 +3,23 @@
 #include <cmath>
 #include <vector>
 
-#include "Abi/physics.h"
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/UserInterface/GamePad/AppAim/app_aim.h"
-#include "Rabbids/UserInterface/GamePad/MacroMap/app_macro_map.h"
-#include "Rabbids/UserInterface/GamePad/MiniMap/minimap.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
+#include "Abi/Physics.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
+#include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
-#include "Rabbids/Gameplay/Raven/gpe_raven.h"
-#include "Rabbids/Gameplay/Scanner/minimap_objective.h"
+#include "Rabbids/Gameplay/Raven/GPE_Raven.h"
+#include "Rabbids/Gameplay/Scanner/MiniMap_Objective.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/gmat_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 

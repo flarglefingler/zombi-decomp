@@ -548,7 +548,7 @@ Nursery's hack door answer E ("OPEN", opens) or refuse ("Locked Door") from the 
 
 The gamecode lives in `engine/src/Rabbids/Gameplay/door*.{h,cpp}`:
 `door.cpp` owns the lifecycle, locks and movement; `door_states.cpp` the state
-machine; `door_blocker.cpp` the blocker interactions and saves;
+machine; `DoorBlocker.cpp` the blocker interactions and saves;
 `door_methods.cpp` the script bindings; `door_zombies.cpp` the bash response.
 Commodes and hammer actions use the player's interaction behaviours and DRC
 applications. World placement, COB/MOTION and sound-field bindings are described

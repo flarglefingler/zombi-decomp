@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "Math/sse.h"
+#include "Math/Sse.h"
 
 namespace mth {
 

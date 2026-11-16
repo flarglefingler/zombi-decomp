@@ -1,7 +1,7 @@
 #pragma once
 
 #include "MotionLibrary/Collision/gjk.h"
-#include "MotionLibrary/Shapes/shape_convex.h"
+#include "MotionLibrary/Shapes/ShapeConvex.h"
 
 // The GJK routines' sides (gjk.h): what each instantiation inlines as its two supports. A side
 // answers its first point and its point furthest along a direction (A's along −d, B's along d),

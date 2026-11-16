@@ -1,4 +1,4 @@
-#include "Rabbids/Triggers/trigger_exec.h"
+#include "Rabbids/Triggers/TriggerExec.h"
 
 #include "Rabbids/Triggers/methods.h"
 

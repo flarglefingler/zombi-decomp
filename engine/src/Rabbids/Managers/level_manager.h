@@ -2,9 +2,9 @@
 
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Abi/handles.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::LevelManager (Mng_Level.obj in _kit_interne; hash 0xA8FB9C40, 0xA8 bytes; registration
 // 0x10286D50, constructor 0x10286660): the level's player spawns, which the rabbids::MapOverwriter of

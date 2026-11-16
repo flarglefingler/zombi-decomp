@@ -1,6 +1,6 @@
 #include "Motion/physics_shape.h"
 
-#include "Gear/nan_trace.h"
+#include "Gear/Logging/NanTrace.h"
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/Shapes/shape_box.h"
 #include "MotionLibrary/Shapes/shape_capsule.h"
@@ -125,7 +125,7 @@ void PhysicsShape::setReports(bool on) {
 
 void PhysicsShape::setFlag10(bool on) {
     // 0x7A0040 -> 0x87B330: the entry's bit 0x10 and the body's +0x6C bit 0 (the world's event 4 / 5:
-    // the CCD pass, MotionLibrary/Ccd/ccd_pass.h, casts the bodies with the bit)
+    // the CCD pass, MotionLibrary/Ccd/CcdPass.h, casts the bodies with the bit)
     mot::ShapeEntry& e = entryOf(body_, entry_);
     if (bool(e.flags & mot::ShapeEntry::Flag10) == on) return;
     e.flags = u8(on ? e.flags | mot::ShapeEntry::Flag10 : e.flags & ~mot::ShapeEntry::Flag10);

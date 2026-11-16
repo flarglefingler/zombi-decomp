@@ -2,9 +2,9 @@
 
 #include <string>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 #include "Rabbids/Weapons/weapon_perk_for_upgrade.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // A weapon's statistics as texts: rabbids::Weapon_Entity's 0x10054750 (the fire power),
 // 0x10054950 (the firing speed), 0x10054E40 (the precision) and 0x10054630 (the clip's capacity),

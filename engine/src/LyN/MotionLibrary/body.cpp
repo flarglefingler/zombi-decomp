@@ -2,8 +2,8 @@
 
 #include <cmath>
 
-#include "MotionLibrary/entity.h"
-#include "MotionLibrary/Shapes/shape.h"
+#include "MotionLibrary/Entity.h"
+#include "MotionLibrary/Shapes/ShapesShape.h"
 #include "MotionLibrary/world.h"
 
 namespace mot {

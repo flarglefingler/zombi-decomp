@@ -8,9 +8,9 @@
 #include <string>
 #include <vector>
 
-#include "FIRe/ActionScript/x87.h"
-#include "FIRe/matrix.h"
-#include "FIRe/scale_rotation.h"
+#include "FIRe/ActionScript/X87.h"
+#include "FIRe/Matrix.h"
+#include "FIRe/ScaleRotation.h"
 
 namespace tools {
 

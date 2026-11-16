@@ -7,11 +7,11 @@
 #include <unordered_set>
 #include <vector>
 
-#include "BigFile/archive.h"
-#include "Gear/log.h"
+#include "BigFile/Archive.h"
+#include "Gear/Logging/Log.h"
 #include "Motion/collision_group.h"
-#include "Motion/MotionSetup/file.h"
-#include "Resource/resource.h"
+#include "Motion/MotionSetup/File.h"
+#include "Resource/ResourceContainer.h"
 
 namespace tools {
 

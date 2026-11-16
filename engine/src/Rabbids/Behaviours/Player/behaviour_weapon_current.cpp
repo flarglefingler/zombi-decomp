@@ -1,6 +1,6 @@
 #include "Rabbids/Behaviours/Player/behaviour_weapon_current.h"
 
-#include "Rabbids/UserInterface/Inventory/inventory.h"
+#include "Rabbids/UserInterface/Inventory/Inventory.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
 namespace rabbids {

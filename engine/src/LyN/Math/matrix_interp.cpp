@@ -4,7 +4,7 @@
 #include <bit>
 #include <cmath>
 
-#include "Math/sse.h"
+#include "Math/Sse.h"
 
 namespace mth {
 
@@ -72,7 +72,7 @@ Quat4 slerp(Quat4 a, const Quat4& b, f32 t) {
         return {(b.x - a.x) * t + a.x, (b.y - a.y) * t + a.y, (b.z - a.z) * t + a.z, (b.w - a.w) * t + a.w};
     }
 
-    // θ = acos(|d|) (Math/sse.h; |d| isn't negative, so no π − θ), k = 1/√(1 − d²) refined, the two
+    // θ = acos(|d|) (Math/Sse.h; |d| isn't negative, so no π − θ), k = 1/√(1 − d²) refined, the two
     // angles (1 − t)·θ and t·θ (UNPCKLPS), each one's sine by the polynomial on min(|α|, π − |α|)
     // with α's sign (0xD0E0C0, 0xD0E0D0)
     const f32 theta = acosPoly(ad) * sqrtOneMinus(ad);

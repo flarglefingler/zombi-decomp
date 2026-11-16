@@ -1,7 +1,7 @@
 #include "Rabbids/Camera/cam_cinematic_camera.h"
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

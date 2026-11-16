@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x23 (vtable 0x1031A89C, 0xC bytes; factory 0x1000E040; prio 5, channels 0x10,
 // blocked 0x10): a scripted action on the player's puppet, which Exec_StartPlayerAction

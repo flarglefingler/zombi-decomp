@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 // A library constraint (the base 0x916B30, vtable 0xCB34A0; docs/formats/motion_library.md 5): its
 // two bodies as a pair entry orders them (0x8777A0: the moving body first, else the lower serial;

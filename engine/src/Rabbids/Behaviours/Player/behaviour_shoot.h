@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Weapons/weapon_hits.h"
 
 // A shot of the actor's weapon in hand: the player's fire-arm shot, behaviour 0x20 (vtable

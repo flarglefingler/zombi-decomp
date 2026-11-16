@@ -1,9 +1,9 @@
-#include "Zones/zone.h"
+#include "Zones/Zone.h"
 
 #include <algorithm>
 #include <cmath>
 
-#include "Math/trmatrix.h"
+#include "Math/Trmatrix.h"
 
 namespace zde {
 

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/handles.h"
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // Behaviour 0x50 of the zombies' table, the radar jammer's teleport (constructor 0x100A5DC0, 0x14
 // bytes, vtable 0x103261EC, factory 0x10091170; prio 5, channels 0, blocked 6; the brain's state

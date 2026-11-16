@@ -1,18 +1,18 @@
 #pragma once
 
-#include "Rabbids/Managers/shape_manager.h"
+#include "Rabbids/Managers/Shape_Manager.h"
 #include <array>
 #include <cmath>
 #include <string>
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Abi/handles.h"
-#include "Gear/math.h"
-#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
+#include "Abi/AiModel.h"
+#include "Abi/Handles.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::PlayerManager (Mng_Player.obj's AI, in the kit world _kit_fixe; registration
 // 0x102DE340, size 0x11F0): the key bindings and the player's model objects. It makes the player
@@ -236,7 +236,7 @@ public:
     // [I] How the gamecode reaches the manager isn't traced: the one in the world.
     static PlayerManager* instance();
 
-    // --- The players, as the game flow makes and places them (Rabbids/Flow/GameFlow/game_flow.h) ---
+    // --- The players, as the game flow makes and places them (Rabbids/Flow/GameFlow/GameFlow.h) ---
     // 0x102DC5B0 (the direct start's enter): every active slot's player deleted and the counts
     // (+0x10E4, +0x10E8) taken down, the slots inactive (+0x10C4), the requests (+0x10F4) dropped.
     // [I] Slot 0's record is kept (its actor isn't made yet in a direct start)
@@ -270,7 +270,7 @@ public:
     bool forceUseNetworkPlayer() const { return forceUseNetworkPlayer_; }
     void forceUseNetworkPlayerSet(bool on) { forceUseNetworkPlayer_ = on; }
 
-    // Tools only (Abi/tools.h, playerStartSet): player 0's place at the session's first start,
+    // Tools only (Abi/Inspection.h, playerStartSet): player 0's place at the session's first start,
     // instead of the level manager's spawn (an area change's start is the level's); null the game's
     void startOverrideSet(const core::Mat4* m) {
         startOverride_ = m ? *m : core::Mat4::identity();

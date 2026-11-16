@@ -3,7 +3,7 @@
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/material.h"
 #include "MotionLibrary/Queries/query_record.h"
-#include "MotionLibrary/Shapes/shape.h"
+#include "MotionLibrary/Shapes/ShapesShape.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 
 // A query's filter on the broadphase's proxies and on the bodies' shape entries

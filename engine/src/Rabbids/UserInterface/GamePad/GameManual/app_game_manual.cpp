@@ -1,15 +1,15 @@
 // rabbids::APPGameManual: its pages, their acquiring and the profile's part. docs/gameplay/game_manual.md.
-#include "Rabbids/UserInterface/GamePad/GameManual/app_game_manual.h"
+#include "Rabbids/UserInterface/GamePad/GameManual/APPGameManual.h"
 
 #include <cstdio>
 
-#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Triggers/methods.h"

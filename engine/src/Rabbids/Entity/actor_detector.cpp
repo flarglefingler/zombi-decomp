@@ -1,10 +1,10 @@
-#include "Rabbids/Entity/actor_detector.h"
+#include "Rabbids/Entity/ActorDetector.h"
 
 #include <cmath>
 
-#include "Rabbids/Math/curves.h"
+#include "Rabbids/Math/Curves.h"
 #include "Rabbids/Managers/interest_manager.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {

@@ -2,18 +2,18 @@
 // cast from the puppet toward the view puts the view in front of what's in between, and in mode 5
 // a view blocked close to the puppet asks the custom camera for another action. docs/player.md,
 // Camera, The third person's views.
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 
 #include <cmath>
 
-#include "Abi/physics.h"
+#include "Abi/Physics.h"
 #include "Rabbids/Entity/entity.h"
 #include "Rabbids/Gameplay/Loot/loot_trace.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/human_puppet.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
+#include "Rabbids/Math/Vector.h"
 
 #pragma clang fp contract(off)
 

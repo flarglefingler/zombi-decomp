@@ -2,10 +2,10 @@
 // lockpick application (DRC application 17, rabbids::AppDoorPicking) just opened, and the level and door it
 // holds.
 
-#include "Rabbids/UserInterface/GamePad/DoorPicking/app_door_picking.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/UserInterface/GamePad/DoorPicking/AppDoorPicking.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Triggers/trigger_test.h"
+#include "Rabbids/Triggers/TriggerTest.h"
 
 namespace sharedLib {
 

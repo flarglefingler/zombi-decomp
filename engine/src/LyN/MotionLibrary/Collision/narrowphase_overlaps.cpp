@@ -5,7 +5,7 @@
 #include "MotionLibrary/Collision/narrowphase.h"
 #include "MotionLibrary/Collision/overlap_record.h"
 #include "MotionLibrary/Collision/overlap_tests.h"
-#include "MotionLibrary/Shapes/shape.h"
+#include "MotionLibrary/Shapes/ShapesShape.h"
 
 // The narrowphase's overlap records: the pairs with a zone (docs/formats/motion_library.md 8.5).
 namespace mot {

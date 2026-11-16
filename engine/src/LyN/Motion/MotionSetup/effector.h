@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
-// A .mtn effector at run time (0x7A0D70; docs/formats/motion.md 4.5): its data (Motion/MotionSetup/file.h,
+// A .mtn effector at run time (0x7A0D70; docs/formats/motion.md 4.5): its data (Motion/MotionSetup/File.h,
 // +4 .. +0x38) and its modifier (+0), its timer (+0x18). A command (0x7A0DA0) triggers it: it
 // switches its modifier's bodies to its configurations at once, or when its timer runs out, or when
 // one of its contact bodies touches something; pending, it's in its world's list (+0xBC), which the

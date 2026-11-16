@@ -3,13 +3,13 @@
 #include <cstdlib>
 #include <chrono>
 
-#include "BigFile/archive.h"
-#include "Gear/crt_rand.h"
-#include "Navigation/editor_implementation.h"
-#include "Objects/game_object.h"
+#include "BigFile/Archive.h"
+#include "Gear/Math/CrtRand.h"
+#include "Navigation/EditorImplementation.h"
+#include "Objects/GameObject.h"
 #include "Objects/modifier_header.h"
-#include "Time/time.h"
-#include "World/objects.h"
+#include "Time/Time.h"
+#include "World/Objects.h"
 
 namespace nav {
 namespace {
@@ -47,7 +47,7 @@ std::unique_ptr<NmobModifier> NmobModifier::load(const big::Library& library, u3
 
 std::unique_ptr<obj::Modifier> NmobModifier::copy() const {
     // 0x76C630: copied components get a new actor id from CRT rand() (0x76C080), the game thread's
-    // sequence the gamecode's draws share (Gear/crt_rand.h, T335). The creation (0x76CA00, from the
+    // sequence the gamecode's draws share (Gear/Math/CrtRand.h, T335). The creation (0x76CA00, from the
     // loader) draws one too, on the loader thread's own state, and the file's id replaces it.
     Nmob file = file_;
     file.id = u16(core::crtRand().next() & 0x7FFF);

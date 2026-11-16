@@ -1,13 +1,13 @@
-#include "Rabbids/Gameplay/Raven/gpe_raven.h"
+#include "Rabbids/Gameplay/Raven/GPE_Raven.h"
 
 #include <array>
 #include <cmath>
 
-#include "Abi/physics.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Abi/Physics.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Audio/Sound/sound_manager.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Audio/Sound/SoundManager.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

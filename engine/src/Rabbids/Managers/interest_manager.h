@@ -4,10 +4,10 @@
 #include <map>
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Abi/handles.h"
-#include "Gear/math.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Abi/Handles.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::InterestManager (Mng_Interest.obj in _kit_interne; hash 0x454D80E2, size 0x60,
 // registration 0x10296F70, constructor 0x10294EA0, vtable 0x103492D0; the AI manager's +0x50): the

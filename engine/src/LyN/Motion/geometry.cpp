@@ -2,11 +2,11 @@
 
 #include <unordered_map>
 
-#include "BigFile/archive.h"
-#include "Gear/log.h"
+#include "BigFile/Archive.h"
+#include "Gear/Logging/Log.h"
 #include "K3D/Visual/visual.h"
 #include "MotionLibrary/Shapes/mesh_data.h"
-#include "Resource/resource.h"
+#include "Resource/ResourceContainer.h"
 
 namespace motion {
 

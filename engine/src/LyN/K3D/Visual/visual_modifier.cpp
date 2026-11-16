@@ -4,10 +4,10 @@
 #include <cstring>
 #include <utility>
 
-#include "Gear/log.h"
+#include "Gear/Logging/Log.h"
 #include "K3D/MaterialAnimation/material_anim_commands.h"
-#include "Objects/game_object.h"
-#include "Skeleton/modifier.h"
+#include "Objects/GameObject.h"
+#include "Skeleton/SkeletonModifier.h"
 
 namespace k3d {
 

@@ -3,9 +3,9 @@
 // give the closed door, and the dust of each part of the damage.
 #include <cmath>
 
-#include "Rabbids/Gameplay/Doors/door.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Gameplay/Doors/Door.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

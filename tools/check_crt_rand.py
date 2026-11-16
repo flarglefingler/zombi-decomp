@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The game thread's C runtime rand() (Gear/crt_rand.h, docs/deviations.md T335, open-traces OT-0387).
+"""The game thread's C runtime rand() (Gear/Math/CrtRand.h, docs/deviations.md T335, open-traces OT-0387).
 
 ZOMBI.exe and Rabbids.win32.f.dll both import rand() from MSVCR110.DLL, whose generator (_holdrand, 1 at the
 thread's start; holdrand * 214013 + 2531011, bits 16..30) is the calling thread's, so the DLL's draws (the

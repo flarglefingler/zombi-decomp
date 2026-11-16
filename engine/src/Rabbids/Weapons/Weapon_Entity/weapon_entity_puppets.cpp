@@ -1,11 +1,11 @@
 // A weapon's puppets following its holder's (0x10059200): the first-person one while the holder's
 // puppet is the first person's, the third-person one while it's the third person's, and the other
 // kind's as the other puppet. docs/player.md, The survivor's puppets, The swap.
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Puppet/human_puppet.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
-#include "Rabbids/Weapons/weapon_puppet.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
+#include "Rabbids/Weapons/Weapon_Puppet.h"
 
 namespace rabbids {
 

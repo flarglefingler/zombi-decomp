@@ -5,12 +5,12 @@
 #include <unordered_map>
 #include <vector>
 
-#include "Abi/reflx.h"
-#include "Gear/math.h"
-#include "K3D/visibility.h"
+#include "Abi/Reflection.h"
+#include "Gear/Math/Math.h"
+#include "K3D/Visibility.h"
 #include "Sound/SLib/system.h"
 #include "Sound/Snk/kit.h"
-#include "Zones/zone.h"
+#include "Zones/Zone.h"
 
 namespace obj {
 class GameObject;

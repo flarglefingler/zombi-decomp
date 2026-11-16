@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Gameplay/Interactive/interactive_callback.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 
 // rabbids::GPE_Workbench (hash 0x4FD4462F, size 0x2A8, registration 0x1017EAA0 over rabbids::AIBasic
 // 0x282D6BD5, constructor 0x1017EA60, vtable 0x10334648): the Safe House's and the shelters'

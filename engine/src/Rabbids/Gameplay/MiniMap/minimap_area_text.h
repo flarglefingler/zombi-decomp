@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::MiniMap_AreaText (hash 0x3E429644, 0x50 bytes, registration 0x101F1EA0 over 0x615C5E7A,
 // factory 0x101F1E60, vtable 0x1033C5C8): an exit's name on the minimap (LD_MiniMap_AreaText_*:

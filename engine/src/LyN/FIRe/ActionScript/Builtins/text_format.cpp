@@ -6,12 +6,12 @@
 
 #include <cmath>
 
-#include "FIRe/ActionScript/Builtins/builtins.h"
-#include "FIRe/ActionScript/conversions.h"
-#include "FIRe/ActionScript/function.h"
-#include "FIRe/ActionScript/runtime.h"
-#include "FIRe/Swf/edit_text.h"
-#include "FIRe/movie.h"
+#include "FIRe/ActionScript/Builtins/Builtins.h"
+#include "FIRe/ActionScript/Conversions.h"
+#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/ActionScriptRuntime.h"
+#include "FIRe/Swf/EditText.h"
+#include "FIRe/Movie.h"
 
 namespace fire::as {
 

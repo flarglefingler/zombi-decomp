@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Rabbids/Behaviours/Zombies/behaviour_play_action.h"
-#include "Rabbids/Entity/entity_command.h"
+#include "Rabbids/Entity/EntityCommand.h"
 
 // The zombies' generic action behaviour (constructor 0x10263580, 0xF4 bytes; base rabbids/
 // Behaviours/Zombies/behaviour_play_action.h): a generic action played with a move command submitted every frame,

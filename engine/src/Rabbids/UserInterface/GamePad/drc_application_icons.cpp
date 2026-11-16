@@ -2,12 +2,12 @@
 // GamePad's screen (HUD_COMMANDER's displayIconsEvent on FIRe's player 2): each an action whose
 // glyph code the movie draws as the device's key or button and whose label is the menu bank's
 // file 5 text. docs/gameplay/inventory.md 9.4, The key guide.
-#include "Rabbids/UserInterface/GamePad/drc_application.h"
+#include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Library/StringStruct.h"
 
 namespace rabbids {
 

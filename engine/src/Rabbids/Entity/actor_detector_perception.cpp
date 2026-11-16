@@ -1,16 +1,16 @@
 #include <cmath>
 
-#include "Rabbids/Entity/actor_detector.h"
-#include "Rabbids/Math/curves.h"
+#include "Rabbids/Entity/ActorDetector.h"
+#include "Rabbids/Math/Curves.h"
 #include "Rabbids/Managers/interest_manager.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Library/random.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Library/Random.h"
+#include "Rabbids/Math/Vector.h"
 
-// rabbids::ActorDetector's perception (Rabbids/Entity/actor_detector.h): its update (vt+0x204,
+// rabbids::ActorDetector's perception (Rabbids/Entity/ActorDetector.h): its update (vt+0x204,
 // 0x10258C60), the line of sight (0x10258600), the torch (0x10257F20) and the habituation
 // (0x10257CA0, 0x102592E0, 0x10295BF0). docs/gameplay/zombies.md 5.2 to 5.4.
 namespace rabbids {

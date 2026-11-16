@@ -1,11 +1,11 @@
-#include "Rabbids/Audio/Sondra/sondra.h"
+#include "Rabbids/Audio/Sondra/Sondra.h"
 
 #include <algorithm>
 #include <string>
 
-#include "Rabbids/Math/curves.h"
+#include "Rabbids/Math/Curves.h"
 #include "Rabbids/Math/ik_chain.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Math/Matrix.h"
 
 namespace rabbids {
 namespace {

@@ -6,8 +6,8 @@
 #include <string>
 #include <vector>
 
-#include "Gear/types.h"
-#include "FIRe/dps_registry.h"
+#include "Gear/Core/Types.h"
+#include "FIRe/DPSRegistry.h"
 #include "FIRe/manager_file.h"
 
 namespace big {
@@ -16,7 +16,7 @@ class Library;
 
 // FIRe's manager at run time (the exe's 0x628000-0x62C000; 0x62A360 returns the one, made by
 // 0x6298F0): the .fir's movies and its players, each a movie instance with its scripts that the
-// gamecode addresses by index through the interface (FIRe/interface.h), advanced and drawn over
+// gamecode addresses by index through the interface (FIRe/Interface.h), advanced and drawn over
 // the frame after the post chain (0x4C1050: 0x62A9A0 then 0x62A6D0; docs/formats/fire.md 2.4,
 // 8). One in the game, from FireGlobalMng.fir.
 namespace fire {
@@ -103,7 +103,7 @@ public:
     using FsCommandSink = std::function<void(u16 player, const std::vector<std::string>& args)>;
     void setFsCommandSink(FsCommandSink sink) { fsCommandSink_ = std::move(sink); }
 
-    // Localizer.getText's texts for every player (FIRe/player.h)
+    // Localizer.getText's texts for every player (FIRe/FIRePlayer.h)
     void setLocalizeHandler(std::function<std::optional<std::string>(const std::vector<std::string>&)> h);
 
     // getTimer from the engine's clock (a repeatable run: the tools' offline renders and

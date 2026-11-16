@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "BigFile/archive.h"
+#include "BigFile/Archive.h"
 #include "Objects/modifier.h"
 
 // NET (component class 5): the node-object graph used by Crossable_Gen. The shipped ladder

@@ -1,8 +1,8 @@
 #include "Motion/sound_play.h"
 
-#include "Motion/MotionSetup/modifier.h"
+#include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/physics.h"
-#include "Sound/SLib/slib_ai.h"
+#include "Sound/SLib/SlibAI.h"
 
 namespace motion {
 

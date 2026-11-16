@@ -1,8 +1,8 @@
 #include "FIRe/Tessellation/coverage.h"
 #include "FIRe/Tessellation/mesh.h"
 
-#include "FIRe/Tessellation/strip.h"
-#include "FIRe/Tessellation/sweep.h"
+#include "FIRe/Tessellation/Strip.h"
+#include "FIRe/Tessellation/Sweep.h"
 
 namespace fire::tess {
 

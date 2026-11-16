@@ -4,13 +4,13 @@
 // (0x10097E10) removes it. Rabbids/UserInterface/Hud/hud_gamertag.cpp is the HUD's side (and why nothing is drawn in
 // the shipped data).
 
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 
-#include "Abi/ai_function_table.h"
-#include "Rabbids/UserInterface/Hud/hud.h"
+#include "Abi/AiFunctionTable.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

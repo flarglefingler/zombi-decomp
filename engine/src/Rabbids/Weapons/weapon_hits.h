@@ -2,9 +2,9 @@
 
 #include <vector>
 
-#include "Gear/math.h"
+#include "Gear/Math/Math.h"
 #include "Rabbids/Entity/entity_handle.h"
-#include "Rabbids/Weapons/paf.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 
 // What a weapon's hit tests find (docs/gameplay/melee.md 4.4): the hits list the behaviours and
 // the weapon controller hand to a shot (the behaviours' +0xC, 0x28-byte entries), and the weapon's

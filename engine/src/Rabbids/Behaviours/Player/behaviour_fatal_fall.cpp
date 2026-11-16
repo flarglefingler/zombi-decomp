@@ -1,7 +1,7 @@
 #include "Rabbids/Behaviours/Player/behaviour_fatal_fall.h"
 
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/human_puppet.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
 
 namespace rabbids {
 

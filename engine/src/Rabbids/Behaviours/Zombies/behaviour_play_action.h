@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // The behaviours that play an action or a generic action on the actor's puppet (0x1C bytes: +8
 // the action, +0xC the kit action it played, +0x10 the generic action, +0x14 a sound item, +0x18 /

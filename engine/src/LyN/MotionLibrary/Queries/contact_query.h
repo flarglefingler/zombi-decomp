@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 #include "MotionLibrary/Collision/collision_filter.h"
 #include "MotionLibrary/Collision/contact.h"
 #include "MotionLibrary/Queries/query_record.h"

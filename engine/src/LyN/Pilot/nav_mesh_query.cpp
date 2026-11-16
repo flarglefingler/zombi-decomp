@@ -4,8 +4,8 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Pilot/edge_link_geometry.h"
-#include "Pilot/nav_mesh.h"
+#include "Pilot/EdgeLinkGeometry.h"
+#include "Pilot/NavMesh.h"
 
 namespace pilot {
 

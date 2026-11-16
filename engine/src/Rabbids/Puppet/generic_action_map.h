@@ -4,8 +4,8 @@
 #include <utility>
 #include <vector>
 
-#include "Abi/handles.h"
-#include "Gear/types.h"
+#include "Abi/Handles.h"
+#include "Gear/Core/Types.h"
 
 // A generic-action map (the puppets' "generic" actions: the gamecode names what to play by a
 // generic id, such as an obstacle's m_InteractionAnimation 0x1000004, and each kind of puppet maps

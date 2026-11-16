@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::RessourceSpawner (hash 0x6E9229B8, size 0x58, registration 0x10239030, vtable 0x10343250;
 // base rabbids::AIBasic): a point the resources manager (rabbids::RessourcesManager, docs/gameplay/

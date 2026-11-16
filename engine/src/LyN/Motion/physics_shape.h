@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Gear/math.h"
-#include "Gear/types.h"
+#include "Gear/Math/Math.h"
+#include "Gear/Core/Types.h"
 
 // A body wrapper's shape (the engine's shape wrapper, 0x18 bytes: 0x735770 for a sphere, 0x735DB0
 // a capsule, ...; its handle at +8 is the library body and the entry's index): what the .mtn

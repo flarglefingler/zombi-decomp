@@ -8,9 +8,9 @@
 #include <string>
 #include <vector>
 
-#include "Gear/types.h"
-#include "Pilot/edge_link_geometry.h"
-#include "Pilot/geometry.h"
+#include "Gear/Core/Types.h"
+#include "Pilot/EdgeLinkGeometry.h"
+#include "Pilot/Geometry.h"
 
 namespace tools {
 

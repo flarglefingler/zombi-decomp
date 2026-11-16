@@ -2,9 +2,9 @@
 
 #include "Rabbids/Flow/basic_global.h"
 #include "Rabbids/UserInterface/Menus/Developer/debug_input.h"
-#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Rabbids/Puppet/Puppet.h"
 
 namespace rabbids {
 

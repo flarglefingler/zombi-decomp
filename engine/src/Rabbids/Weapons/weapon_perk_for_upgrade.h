@@ -3,8 +3,8 @@
 #include <array>
 #include <string>
 
-#include "Gear/types.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Gear/Core/Types.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::WeaponPerkForUpdagrade (hash 0x7C578117, 0x98 bytes, registration 0x1005A850): a
 // weapon's six upgrades ("perks"), its m_MyWeaponPerk at +0x3D4. Per perk, whether the weapon can

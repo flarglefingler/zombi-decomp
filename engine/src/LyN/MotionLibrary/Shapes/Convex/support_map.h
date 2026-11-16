@@ -2,9 +2,9 @@
 
 #include <vector>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 #include "MotionLibrary/math.h"
-#include "MotionLibrary/Shapes/Convex/quickhull.h"
+#include "MotionLibrary/Shapes/Convex/Quickhull.h"
 
 // A hull's support map (the hull's +0x8C..+0xA4; docs/formats/motion_library.md 8.1): the unit
 // directions' cube cut into resolution³ cells, each holding the vertices that can be the furthest

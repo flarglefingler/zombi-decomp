@@ -1,11 +1,11 @@
-#include "Rabbids/Zombies/Horde/enemy_in_wave.h"
+#include "Rabbids/Zombies/Horde/EnemyInWave.h"
 
 #include <utility>
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/entity_manager.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/EntityManager.h"
 
 namespace rabbids {
 

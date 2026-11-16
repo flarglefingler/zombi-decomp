@@ -2,17 +2,17 @@
 
 #include <cmath>
 
-#include "Gear/log.h"
-#include "Rabbids/Camera/cam_playable_actor_camera.h"
-#include "Rabbids/Math/curves.h"
+#include "Gear/Logging/Log.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
+#include "Rabbids/Math/Curves.h"
 #include "Rabbids/Flow/cheat_gate.h"
 #include "Rabbids/Save/SaveManager/profile_difficulty.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
-#include "Rabbids/Player/HumanPuppetThird/human_puppet_third.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/tuning.h"
-#include "Rabbids/Math/vector.h"
+#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace rabbids {
 

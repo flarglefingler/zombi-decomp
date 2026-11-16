@@ -4,10 +4,10 @@
 #include <cstdio>
 #include <stdexcept>
 
-#include "AiNative/class_registrator.h"
-#include "Gear/bytes.h"
-#include "Reflection/identifiable_services.h"
-#include "Reflection/node_stream.h"
+#include "AiNative/ClassRegistrator.h"
+#include "Gear/Core/Bytes.h"
+#include "Reflection/IdentifiableServices.h"
+#include "Reflection/NodeStream.h"
 
 namespace tools {
 namespace {

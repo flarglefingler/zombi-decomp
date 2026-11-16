@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "Rabbids/Entity/actor.h"
+#include "Rabbids/Entity/Actor.h"
 
 namespace rabbids {
 

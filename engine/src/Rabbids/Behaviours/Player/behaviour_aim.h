@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 // The player's aim, behaviour 0x32 (vtable 0x1031A9A0, made by 0x100EB600; prio 3, channels 0x31,
 // blocked 0x30): with a weapon in hand and action 7 (aim) held, the weapon raised (47

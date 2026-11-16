@@ -2,14 +2,14 @@
 // behaviour it picks (vt+0x120, 0x10095BF0), the reaction a hit plays (vt+0x140, 0x10096850), the
 // melee combo's stance (0x10096E90) and a headshot's rage (0x10098340). docs/gameplay/melee.md 5.3.
 
-#include "Rabbids/Zombies/base_enemy_puppet.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction.h"
-#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
-#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Weapons/Weapon_Entity/weapon_entity.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace rabbids {
 

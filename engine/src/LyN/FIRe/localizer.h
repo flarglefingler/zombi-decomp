@@ -5,8 +5,8 @@
 #include <string>
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "BigFile/archive.h"
+#include "Abi/AiModel.h"
+#include "BigFile/Archive.h"
 
 namespace ai {
 class ClassRegistrator;
@@ -14,7 +14,7 @@ class ClassRegistrator;
 
 // The FIR modifier's text localizer (its +0x20, 0x710380 / 0x7103D0): what FIRe's Localizer.getText
 // gets (fire::Manager::setLocalizeHandler). With the gamecode's FireLocalizer made on its AI
-// modifier (+0x18), that instance's localizer answers (0x708280: its vt+0x3C, then vt+4, Abi/fire.h);
+// modifier (+0x18), that instance's localizer answers (0x708280: its vt+0x3C, then vt+4, Abi/FIRe.h);
 // else the exe looks the id's hash up in its own text lists (0x7101B0's other branch: [I] not
 // mirrored, no text) and logs "%s NOT FOUND".
 namespace fire {

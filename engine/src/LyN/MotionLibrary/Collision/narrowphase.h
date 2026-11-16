@@ -5,8 +5,8 @@
 #include <utility>
 #include <vector>
 
-#include "Gear/types.h"
-#include "MotionLibrary/Collision/broadphase.h"
+#include "Gear/Core/Types.h"
+#include "MotionLibrary/Collision/Broadphase.h"
 #include "MotionLibrary/Collision/contact.h"
 #include "MotionLibrary/Collision/contact_record.h"
 

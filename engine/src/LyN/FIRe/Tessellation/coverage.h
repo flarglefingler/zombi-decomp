@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "Gear/types.h"
+#include "Gear/Core/Types.h"
 
 // Counts of the tessellator's branches taken, to show which paths a run reaches (zd_fire
 // --tess-coverage, --tess-check: docs/formats/fire.md 8.7). They change nothing.

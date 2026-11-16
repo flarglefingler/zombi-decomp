@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Abi/handles.h"
-#include "Gear/math.h"
-#include "Gear/types.h"
+#include "Abi/Handles.h"
+#include "Gear/Math/Math.h"
+#include "Gear/Core/Types.h"
 
 // What the minimap's sonar finds (0x1C bytes, no vtable or RTTI, so the name is ours; constructor 0x101F0F30,
 // reset 0x101F12E0): a sonar-visible thing's entry, embedded in what it marks (a

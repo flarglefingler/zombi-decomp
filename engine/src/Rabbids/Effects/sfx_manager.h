@@ -3,11 +3,11 @@
 #include <array>
 #include <vector>
 
-#include "Abi/ai_model.h"
-#include "Gear/math.h"
+#include "Abi/AiModel.h"
+#include "Gear/Math/Math.h"
 #include "Rabbids/Audio/Sound/sound_kit_player.h"
 #include "Rabbids/Effects/fade_params.h"
-#include "Rabbids/Reflection/reflection.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::SFXManager (hash 0x5CDB4C07, size 0x998, registration 0x1028F060, constructor 0x1028DC20,
 // vtable 0x10348BF8; Mng_SFX.obj in the kit world _kit_interne, the AI manager's +0x4C): the

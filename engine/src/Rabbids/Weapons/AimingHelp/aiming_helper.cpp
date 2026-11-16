@@ -1,16 +1,16 @@
-#include "Rabbids/Weapons/AimingHelp/aiming_helper.h"
+#include "Rabbids/Weapons/AimingHelp/AimingHelper.h"
 
 #include <bit>
 #include <cmath>
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Weapons/AimingHelp/aiming_help_manager.h"
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Library/Tuning.h"
 
 namespace rabbids {
 

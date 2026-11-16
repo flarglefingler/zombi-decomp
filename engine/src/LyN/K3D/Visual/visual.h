@@ -4,9 +4,9 @@
 #include <string>
 #include <vector>
 
-#include "Gear/math.h"
+#include "Gear/Math/Math.h"
 #include "K3D/Visual/skin.h"
-#include "Resource/resource.h"
+#include "Resource/ResourceContainer.h"
 
 // Visuals (.geo / .lod, tag VISU). Loader zd_VISU_LoadCallback (0x54ABC0): visual type,
 // mu16_VISFlags, bounding volume, then the type's Load. Type 1 is a mesh
@@ -157,7 +157,7 @@ struct VisualInstance {
     u32 drawMask = 0;          // fileDrawMask
 
     // +0xAC: with draw mask 0x100, the render instance's viewport MaxZ is 1 - min(0.05 x this,
-    // 0.999), the camera's +0x120 when it's 0 (0x4D3E70, 0x497E30; Render/Metal/visual_items.mm)
+    // 0.999), the camera's +0x120 when it's 0 (0x4D3E70, 0x497E30; Render/Metal/VisualItems.mm)
     f32 depthFactor = 0;
 
     // +0xA8: mf32_AutoFarCullDistFactor, the render instance's own view distance factor

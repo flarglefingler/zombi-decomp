@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Abi/texture_projector.h"
-#include "Gear/math.h"
-#include "K3D/visibility.h"
+#include "Abi/TextureProjector.h"
+#include "Gear/Math/Math.h"
+#include "K3D/Visibility.h"
 
 // A texture projector (the K3D item 0x522330, 0x160 bytes, vtable 0xC6F860, type 0x8000000): a
 // texture projected along its Z axis onto whatever the G-buffer holds inside its box, painted into

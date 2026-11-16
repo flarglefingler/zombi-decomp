@@ -1,9 +1,9 @@
 // rabbids::BunnyPuppet's effect signals (list 4000, vt+0x58 0x10086280): the SFX manager's
 // templates by type at the head or the chin (docs/gameplay/zombie_types.md 5.2).
 
-#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Math/matrix.h"
+#include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Effects/sfx_manager.h"
 
 namespace rabbids {

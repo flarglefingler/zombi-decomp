@@ -1,10 +1,10 @@
 // rabbids::GameManager's shortcuts: m_ShortcutMap's items, the sewer manholes the macro map travels
 // between, which a manhole's unlock discovers and the scripts lock (docs/gameplay/flow/macro_map.md 5).
-#include "Rabbids/UserInterface/GamePad/MacroMap/app_macro_map.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/universe.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Managers/score_manager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

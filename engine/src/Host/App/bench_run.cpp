@@ -8,8 +8,8 @@
 
 #include <malloc/malloc.h>
 
-#include "Gear/perf.h"
-#include "Render/renderer.h"
+#include "Gear/Core/Perf.h"
+#include "Render/Renderer.h"
 
 namespace app::bench {
 

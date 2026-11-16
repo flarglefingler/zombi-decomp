@@ -4,8 +4,8 @@
 // docs/player.md, Behaviours.
 
 #include "Rabbids/Behaviours/Player/behaviour_arms.h"
-#include "Rabbids/Behaviours/behaviour_table.h"
-#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
 namespace rabbids {

@@ -2,7 +2,7 @@
 
 #include <cstdlib>
 
-#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Library/Interfaces.h"
 
 namespace rabbids {
 

@@ -1,8 +1,8 @@
-#include "Abi/ai_function_table.h"
-#include "Abi/physics.h"
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Puppet/puppet.h"
+#include "Abi/AiFunctionTable.h"
+#include "Abi/Physics.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Effects/sfx_manager.h"
 
 // rabbids::Puppet's water (docs/gameplay/water.md 3): the ray that finds the water under a

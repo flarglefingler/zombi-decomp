@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Pilot/astar_with_fanning.h"
+#include "Pilot/AstarWithFanning.h"
 #include "Pilot/path_cost_filter.h"
 #include "Pilot/path_request.h"
 

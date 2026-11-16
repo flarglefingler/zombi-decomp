@@ -1,7 +1,7 @@
 #pragma once
 
-#include "K3D/curve.h"
-#include "Sound/SLib/smx.h"
+#include "K3D/Curve.h"
+#include "Sound/SLib/Smx.h"
 
 // The volume a scene-mix snapshot takes from a curve of a game value (tag 19, SceneMix::ParamVolume).
 // A snapshot instance that has the object (0x5DB9C0's +0x168, made at its start by 0x5DC280 -> 0x5EF9F0)

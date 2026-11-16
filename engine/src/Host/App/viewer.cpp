@@ -1,4 +1,4 @@
-// ZOMBI's window (App/main.cpp): launched plainly, the game's boot (the logos, the start screen, the
+// ZOMBI's window (App/Main.cpp): launched plainly, the game's boot (the logos, the start screen, the
 // menu); otherwise flies around ZOMBI levels, or plays one, or renders offscreen.
 //
 //   ZOMBI [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [--wog <level state>
@@ -44,11 +44,11 @@
 // P saves the next 30 frames as displayed with their cameras (out/capture/<time>/; --replay
 // renders the same frames offline, to compare).
 // Play mode (--play, or Enter): the player (the gamecode library, librabbids.dylib, run through
-// Tools/Play/player_session.h), spawned at Player_Start_LD, with the game's keys (W/A/S/D, hold Left
+// Tools/Play/PlayerSession.h), spawned at Player_Start_LD, with the game's keys (W/A/S/D, hold Left
 // Shift to run, F the torch: on at the press, a hold switches the beam, a tap while on turns it
 // off) and mouse look; Esc leaves it. --local-second N: the local time's second the gamecode
 // reads (the zombies' looks; the clock's in play, as the game's, 0 offscreen, -1 the clock's:
-// Tools/Play/player_session.h).
+// Tools/Play/PlayerSession.h).
 //
 // Sound plays while flying (not with --screenshot); ZD_NO_SOUND=1 turns it off.
 
@@ -71,46 +71,46 @@
 #include <string>
 #include <vector>
 
-#include "CollisionObject/cob.h"
+#include "CollisionObject/COB.h"
 #include "Camera/display_interface.h"
-#include "Camera/view.h"
+#include "Camera/View.h"
 #include "Motion/physics_world.h"
-#include "NavigationModifier/modifier.h"
-#include "Navigation/editor_implementation.h"
-#include "Navigation/implementation.h"
-#include "Gear/debug_switches.h"
-#include "Gear/log.h"
-#include "Gear/perf.h"
-#include "DebugFeatures/debug_features.h"  // the retail game's own developer features (ZD_DEBUG)
-#include "Overlay/status_overlay.h"  // ZD_OVERLAY: build, frame rate, level and player text over the frame
-#include "Dynamics/dyn.h"
-#include "FIRe/movie.h"
-#include "K3D/material.h"
-#include "Strings/font_data.h"
-#include "Strings/system.h"
-#include "FIRe/DisplayList/movie_clip.h"
-#include "FIRe/debug_run.h"
-#include "FIRe/movie_element.h"
-#include "FIRe/player.h"
-#include "K3D/scene.h"
+#include "NavigationModifier/NavModifier.h"
+#include "Navigation/EditorImplementation.h"
+#include "Navigation/Implementation.h"
+#include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Log.h"
+#include "Gear/Core/Perf.h"
+#include "DebugFeatures/DebugFeatures.h"  // the retail game's own developer features (ZD_DEBUG)
+#include "Overlay/StatusOverlay.h"  // ZD_OVERLAY: build, frame rate, level and player text over the frame
+#include "Dynamics/Dyn.h"
+#include "FIRe/Movie.h"
+#include "K3D/Material.h"
+#include "Strings/FontData.h"
+#include "Strings/StringSystem.h"
+#include "FIRe/DisplayList/MovieClip.h"
+#include "FIRe/DebugRun.h"
+#include "FIRe/MovieElement.h"
+#include "FIRe/FIRePlayer.h"
+#include "K3D/Scene.h"
 #include "K3D/world_visuals.h"
-#include "Resource/resource.h"
-#include "World/group.h"
-#include "Platform/app.h"
+#include "Resource/ResourceContainer.h"
+#include "World/WorldGroup.h"
+#include "Platform/App.h"
 #include "App/bench_run.h"
 #include "App/bench_stats.h"
-#include "App/mouse_log.h"
-#include "Platform/audio.h"
-#include "Render/frame_pool.h"
-#include "Render/renderer.h"
-#include "Sound/world.h"
-#include "Sound/propagation_world.h"
+#include "App/MouseLog.h"
+#include "Platform/Audio.h"
+#include "Render/FramePool.h"
+#include "Render/Renderer.h"
+#include "Sound/SoundWorld.h"
+#include "Sound/PropagationWorld.h"
 #include "App/bundle.h"
 #include "App/data_folder.h"
-#include "App/viewer.h"
-#include "Tools/Play/input_script.h"
-#include "Tools/Play/player_session.h"
-#include "Particles/particles.h"
+#include "App/Viewer.h"
+#include "Tools/Play/InputScript.h"
+#include "Tools/Play/PlayerSession.h"
+#include "Particles/ParticleSystem.h"
 #include "BootEnvironment/boot_sequence.h"
 
 namespace {
@@ -165,10 +165,10 @@ u32 findByName(const big::Library& lib, const std::string& text, const std::stri
 
 // ZD_FIRE=<movie>[:frame] (docs/engine.md, docs/formats/fire.md): a FIRe movie by name or key, its
 // root at that frame (1-based), drawn over every frame; ZD_FIRE_SET sets movie element properties
-// ("path:prop=value,...;...", FIRe/movie_element.h), ZD_FIRE_SOLO=path hides everything beside the
+// ("path:prop=value,...;...", FIRe/MovieElement.h), ZD_FIRE_SOLO=path hides everything beside the
 // path's clips, ZD_FIRE_ADVANCE=seconds runs its clock first. Without ActionScript the movie shows
 // its timelines' own state; ZD_FIRE_SCRIPTS=1 runs it (its classes, frame scripts, tweens), and
-// ZD_FIRE_RUN="frames N;event NAME ARG,...;..." (FIRe/debug_run.h, which implies the scripts) runs
+// ZD_FIRE_RUN="frames N;event NAME ARG,...;..." (FIRe/DebugRun.h, which implies the scripts) runs
 // frames and sends it the gamecode's events first, on the engine's clock (getTimer included).
 std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const std::string& spec) {
     std::string name = spec;
@@ -460,7 +460,7 @@ void applySpawners(tools::PlayerSession& player, const big::Library& library, co
         if (player.spawnerApply(library, v) == 0) LOG_ERROR("--play-zapply %s: no such spawner", v.c_str());
 }
 
-// The game session (Tools/Play/player_session.h: the game flow's direct start, until play): the player at
+// The game session (Tools/Play/PlayerSession.h: the game flow's direct start, until play): the player at
 // --play-start's place (the test switch) or the game's spawn; with neither a --play-start nor a
 // Player_Start_LD in the loaded worlds, at the camera (the test switch: a level without a start).
 // --play-profile (the save's player state the spawn loads), --play-zplace, --play-zevolved and
@@ -974,7 +974,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     std::string frontEndScreen;  // --front-end-screen start|main|slots|options|controller with --screenshot
 
     // --front-end-play <script> with --screenshot: the live window's retail boot (the Viewer's own
-    // update) offscreen, with a scripted input (Tools/Play/input_script.h) one step a frame from the boot
+    // update) offscreen, with a scripted input (Tools/Play/InputScript.h) one step a frame from the boot
     // (past the logos), the view rendered at the end; --front-end-play-shots N every Nth frame too
     std::string frontEndPlay;
     u32 frontEndPlayShots = 0;
@@ -1494,7 +1494,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (std::getenv("ZD_SHOW_COLLISION")) renderer.setCollision(&collision);
 
     // ZD_SHOW_NAVMESH=<layer>: the level state's navigation (its worlds' .nav world modifiers, as
-    // the world load registers them: NavigationModifier/modifier.h) drawn over the frame, and with
+    // the world load registers them: NavigationModifier/NavModifier.h) drawn over the frame, and with
     // ZD_NAV_PATH=x,y,z:x,y,z a path asked of navigation::Interface as the zombies ask it (the
     // behaviour's retry: radius 0.5, partial) (debug.mm)
     navigation::Implementation navigation;
@@ -1545,7 +1545,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (fovDeg > 0) camera.fovY = fovDeg * kDegToRad;
 
     // Play mode: the gamecode library, loaded now like the exe loads the DLL at start-up, and
-    // the player, made when play starts (Tools/Play/player_session.h). Its DYN walks on the collision
+    // the player, made when play starts (Tools/Play/PlayerSession.h). Its DYN walks on the collision
     // objects.
     Play playState;
     playState.library = &library;
@@ -1746,7 +1746,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
         if (play) {
             // --play: the player spawns, plays the scripted input (--play-input or ZD_PLAY_INPUT,
-            // Tools/Play/input_script.h) at 60 frames per second with the game clocks running, and
+            // Tools/Play/InputScript.h) at 60 frames per second with the game clocks running, and
             // the view at the end is rendered; --play-shots N writes every Nth frame instead
             // (out_000.png: the spawn). ZD_PLAY_LOG=1 logs the player every frame.
             std::vector<tools::InputStep> steps;
@@ -2104,7 +2104,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         snd::System* system = soundSystem.get();
         if (frontEndPlay.empty()) {  // (--front-end-play pulls the audio itself, below)
             // The mixer's calls from the game thread queue, and its blocks on the audio thread take the queue
-            // (Sound/SLib/mixer.h); a run with no device keeps the mixer's own-thread calls
+            // (Sound/SLib/SLibMixer.h); a run with no device keeps the mixer's own-thread calls
             system->mixer().setRenderOnAudioThread(true);
             audio = platform::AudioOutput::open(system->outputRate(),
                                                 [system](f32* out, u32 n) { system->render(out, n); });
@@ -2124,7 +2124,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     }
 
     // The player's objects outlive the sound system (playState is declared first) and the music's
-    // SNL modifier destroys its instances when its object goes (Sound/Snl/modifier.h): they forget
+    // SNL modifier destroys its instances when its object goes (Sound/Snl/SnlModifier.h): they forget
     // the system before it's destroyed
     struct SoundDetach {
         Play& play;
@@ -2258,7 +2258,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                                      done ? "done" : "refused"));
                 }
 
-            // (the window's frame is an autorelease pool around its update and its render, Platform/Sdl/app.mm: what a
+            // (the window's frame is an autorelease pool around its update and its render, Platform/Sdl/App.mm: what a
             // load's uploads autorelease goes at the end of the frame, not at the end of the run)
             render::inFramePool([&] {
                 for (const PlayLoad& l : playLoads)

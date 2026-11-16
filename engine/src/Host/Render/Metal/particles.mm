@@ -25,7 +25,7 @@ void Renderer::Impl::drawParticles(id<MTLRenderCommandEncoder> enc, const Partic
 bool Renderer::Impl::particleItemSeen(const vfx::ParticleSystem& system, const k3d::SectorList& sectors) const {
     // The item's viewport bits are the item's default (kItemViewports: [I] no particle file sets them), against
     // the view's masks (0x47D820); its bounding volume is its volume object (+0x60: a box, as made a point at the
-    // origin until the preparation hands it the item's box, Particles/particle_volume.h) through its matrix (+0x20, the
+    // origin until the preparation hands it the item's box, Particles/ParticleVolume.h) through its matrix (+0x20, the
     // object's), tested as every box volume is (the sector's volume plane by plane, the oriented box's reach, the far
     // distance: 0xB70D30)
     if (!viewSees(kItemViewports)) return false;

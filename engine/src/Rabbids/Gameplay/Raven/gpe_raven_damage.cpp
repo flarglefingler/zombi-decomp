@@ -1,8 +1,8 @@
-#include "Rabbids/Gameplay/Raven/gpe_raven.h"
+#include "Rabbids/Gameplay/Raven/GPE_Raven.h"
 
-#include "Rabbids/Library/class_registration.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/GameManager.h"
 
 namespace rabbids {
 

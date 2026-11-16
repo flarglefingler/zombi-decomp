@@ -6,23 +6,23 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Rabbids/Entity/actor.h"
-#include "Rabbids/Managers/achievement_manager.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Managers/AchievementManager.h"
 #include "Rabbids/Behaviours/behaviour_death.h"
 #include "Rabbids/Behaviours/behaviour_hit_surface.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_hit_explosion.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction_down.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction_ragdoll.h"
-#include "Rabbids/Behaviours/behaviour_table.h"
-#include "Rabbids/Math/curves.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/Managers/entity_manager.h"
-#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Managers/EntityManager.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Managers/score_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Puppet/puppet.h"
-#include "Rabbids/Library/random.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Library/Random.h"
 
 namespace rabbids {
 

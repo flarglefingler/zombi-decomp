@@ -3,14 +3,14 @@
 #include <string_view>
 #include <array>
 
-#include "Abi/texture_projector.h"
+#include "Abi/TextureProjector.h"
 #include "K3D/MaterialAnimation/material_anim.h"
 #include "K3D/MaterialAnimation/material_anim_commands.h"
 #include "K3D/Visual/visual_modifier.h"
-#include "Objects/game_object.h"
-#include "Script/environment.h"
-#include "Script/evaluator.h"
-#include "Script/registry.h"
+#include "Objects/GameObject.h"
+#include "Script/Environment.h"
+#include "Script/Evaluator.h"
+#include "Script/Registry.h"
 
 namespace k3d {
 

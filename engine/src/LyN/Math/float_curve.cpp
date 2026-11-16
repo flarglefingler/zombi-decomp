@@ -1,6 +1,6 @@
 #include "Math/float_curve.h"
 
-#include "K3D/curve.h"
+#include "K3D/Curve.h"
 
 namespace mth {
 

@@ -6,8 +6,8 @@ the Safe House's chest, and the zombies' bodies. Each is a `rabbids::AI_Interact
 application (`rabbids::AppInventory`, docs/gameplay/inventory.md 9), whose screen lists its items
 for the player to take. Traced from `Rabbids.win32.f.dll`; the addresses are the DLL's. Code:
 `engine/src/Rabbids/Gameplay/Loot/`, `gpe/ressource_spawner.*`, `gpe/hub_cctv.*`, `Zombies/BunnyActor/bunny_actor_loot.cpp`,
-`UserInterface/GamePad/AppInventory/app_inventory_loot.cpp`, `UserInterface/GamePad/DrcManager/drc_manager.cpp`, `Managers/items_drop_manager.cpp`,
-`Managers/ressources_manager.cpp`.
+`UserInterface/GamePad/AppInventory/app_inventory_loot.cpp`, `UserInterface/GamePad/DrcManager/drc_manager.cpp`, `Managers/ItemsDropManager.cpp`,
+`Managers/RessourcesManager.cpp`.
 
 Status: the containers, their open and close, the bodies' loot and the handover to the inventory
 (L1); the third-person use (L4: behaviour `0x34`'s camera and the walk-in's teleport, which keep the
@@ -254,7 +254,7 @@ begin (`0x10097C80`: the bag `0x214`, then each entry given through the actor's 
 
 `rabbids::ItemsDropManager` (`MNG_ItemsDrop.obj` in `_kit_interne`; hash `0x7F91DAD7`, size `0x290`,
 registration `0x102CB8F0`, constructor `0x102C99D0`, vtable `0x1034C8C8`;
-`Rabbids/Managers/items_drop_manager.cpp`) puts random items into the zombies' bodies. Its reset
+`Rabbids/Managers/ItemsDropManager.cpp`) puts random items into the zombies' bodies. Its reset
 (`0x102CB690`) makes it the AI manager's `+0xA0` (its destructor `0x102C9CA0` clears it), empties its
 lists and asks for the seen types again. It has no save of its own: its vtable's save entries are
 empty, and what it deals is in the bodies' loot.
@@ -335,7 +335,7 @@ apply their loot at once, the roaming zombie's stays off while it lives.
 
 `rabbids::RessourcesManager` (`Mng_Ressources.obj` in `_kit_interne`; hash `0xECB09E84`, size `0x130`,
 registration `0x102C5270`, constructor `0x102C2A70`, vtable `0x1034BEA0`, base `rabbids::AIMng`;
-`Rabbids/Managers/ressources_manager.cpp`) deals the resources of the maps: the weapons the player has
+`Rabbids/Managers/RessourcesManager.cpp`) deals the resources of the maps: the weapons the player has
 lost and a share of ammunition, throwing weapons, medipacks and traps for each map; it keeps them in the
 profile and hands each map's to its resource spawners when the map is played. Its reset (`0x102C4CF0`)
 makes it the AI manager's `+0x9C` (its destructor `0x102C2E00` clears it), gives its object apply rank
@@ -585,7 +585,7 @@ screen with `0x102ACC70(0, 0)` when the container is gone **or the player's grab
 set**, and that call passes no container, so the container is not closed and the exit callback never starts (`0x102ACC70`:
 `close` asked, `0x10177710` only with a container). The slots are taken when a zombie *begins* an attack (the prepare
 states: `0x100B8350` the puncher's, `0x100B8030` the grabber's; given back at the prepare's end, a miss or the blow's
-end, `0x100B2BB0` / `0x100B2AC0`, mirrored in `bunny_controller_states.cpp`), about a second before the blow lands. The close sets `close_`, the next update's request makes the minimap current, the switch turns
+end, `0x100B2BB0` / `0x100B2AC0`, mirrored in `BunnyControllerStates.cpp`), about a second before the blow lands. The close sets `close_`, the next update's request makes the minimap current, the switch turns
 the inventory application off, and `AppInventory::activeSet(false)` (`0x101F9ED0`) clears the looting (`+0x9C4`) and
 nothing else. The player's use (behaviour `0x34`, `0x101049C0`) waits on its generic action `0x1000008`, a loop that only
 the exit callback's use ends, so the kneel's end is the attack itself: the blow's paf starts the third-person hit

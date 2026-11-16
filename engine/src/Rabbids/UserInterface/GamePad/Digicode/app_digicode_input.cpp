@@ -1,10 +1,10 @@
-#include "Rabbids/UserInterface/GamePad/Digicode/app_digicode.h"
+#include "Rabbids/UserInterface/GamePad/Digicode/APPDigicode.h"
 
 #include <cmath>
 
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/interfaces.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace rabbids {
