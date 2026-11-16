@@ -1,0 +1,1648 @@
+// Tools only, not in the original DLL: the rabbidsToolsGet export (Abi/tools.h), which
+// ZOMBI's headless mode and window use to stand in for the game flow and to show the gamecode's state.
+
+#include <algorithm>
+#include <array>
+#include "Rabbids/Gameplay/Traversal/ladder.h"
+#include "Rabbids/Gameplay/Hazards/mine_trap.h"
+#include "Rabbids/Gameplay/Hazards/c4_wall.h"
+#include "Rabbids/Gameplay/MountedWeapon/mounted_weapon.h"
+#include "Rabbids/Gameplay/Hazards/destructible.h"
+#include "Rabbids/Weapons/Projectiles/effect_explosion.h"
+#include <cstdio>
+#include <cstring>
+#include <cstdlib>
+#include <string>
+
+#include "Abi/tools.h"
+#include "Rabbids/UserInterface/GamePad/DoorPicking/app_door_picking.h"
+#include "Rabbids/UserInterface/GamePad/Digicode/app_digicode.h"
+#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Weapons/AimingHelp/aiming_help_manager.h"
+#include "Rabbids/Weapons/AimingHelp/aiming_helper.h"
+#include "Rabbids/Zombies/Spawning/ai_spawner_template.h"
+#include "Rabbids/Zombies/base_enemy_puppet.h"
+#include "Rabbids/Behaviours/Zombies/behaviour_path_move.h"
+#include "Rabbids/Zombies/BunnyActor/bunny_actor.h"
+#include "Rabbids/Zombies/BunnyController/bunny_controller.h"
+#include "Rabbids/Zombies/BunnyPuppet/bunny_puppet.h"
+#include "Rabbids/Library/class_registration.h"
+#include "Rabbids/Triggers/sequencer_ld.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/app_inventory.h"
+#include "Rabbids/UserInterface/GamePad/Cctv/app_cctv.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/app_macro_map.h"
+#include "Rabbids/UserInterface/GamePad/app_quest_items.h"
+#include "Rabbids/UserInterface/Inventory/inventory.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/drc_manager.h"
+#include "Rabbids/Managers/characters_cycling_manager.h"
+#include "Rabbids/Managers/enum_color_manager.h"
+#include "Rabbids/Managers/enum_skin_set_manager.h"
+#include "Rabbids/Managers/enemy_manager.h"
+#include "Rabbids/Managers/interest_manager.h"
+#include "Rabbids/Managers/shape_manager.h"
+#include "Rabbids/Managers/weather_manager.h"
+#include "Rabbids/Managers/ressources_manager.h"
+#include "Rabbids/Gameplay/Traversal/crouch_area.h"
+#include "Rabbids/Gameplay/Doors/door.h"
+#include "Rabbids/Flow/basic_global.h"
+#include "Rabbids/UserInterface/Menus/Developer/debug_input.h"
+#include "Rabbids/UserInterface/Menus/Developer/debug_text.h"
+#include "Rabbids/Flow/flow_log.h"
+#include "Rabbids/Flow/GameFlow/game_flow.h"
+#include "Rabbids/Flow/player_zombie_spawner.h"
+#include "Rabbids/Save/SaveManager/save_manager.h"
+#include "Rabbids/Flow/universe.h"
+#include "Rabbids/Gameplay/Interactive/interactive_bed.h"
+#include "Rabbids/Gameplay/Props/workbench.h"
+#include "Rabbids/UserInterface/GamePad/Workbench/app_workbench.h"
+#include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
+#include "Rabbids/Gameplay/Props/pickable_object.h"
+#include "Rabbids/Managers/game_manager.h"
+#include "Rabbids/Effects/gore_log.h"
+#include "Rabbids/UserInterface/Hud/hud.h"
+#include "Rabbids/UserInterface/Hud/hud_element.h"
+#include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
+#include "Rabbids/Library/local_time.h"
+#include "Rabbids/Effects/mat_anim_group.h"
+#include "Rabbids/Flow/Missions/mission_manager.h"
+#include "Rabbids/Weapons/paf.h"
+#include "Rabbids/Camera/cam_playable_actor_camera.h"
+#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Player/HumanPuppetThird/human_puppet_third.h"
+#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Library/string_struct.h"
+#include "Rabbids/Weapons/Weapon_Entity/weapon_entity_hand_to_hand.h"
+#include "Rabbids/Weapons/Projectiles/effect_bullet_impact.h"
+#include "Rabbids/Weapons/Projectiles/projectile_base.h"
+#include "Rabbids/Weapons/weapon_puppet.h"
+
+namespace rabbids {
+
+namespace {
+
+// A puppet's water fields (docs/gameplay/water.md 3)
+WaterState waterState(const Puppet& p) {
+    WaterState w;
+    w.inWater = p.inWater();
+    w.deep = p.deepWaterFlag();
+    w.depth = p.waterDepth();
+    w.level = p.waterLevel();
+    w.material = p.waterMaterial();
+    w.ripple = p.rippleHeld();
+    w.deadRipple = p.deadRippleHeld();
+
+    return w;
+}
+
+class Tools final : public RabbidsTools {
+public:
+    bool mountedWeaponGet(OBJ* object, MountedWeaponState* out) override {
+        auto* weapon = instanceOf<MountedWeapon>(object);
+        if (!weapon || !out) return false;
+        weapon->stateGet(out);
+        return true;
+    }
+
+    bool ladderGet(OBJ* object, LadderState* out) override {
+        auto* ladder = instanceOf<Ladder>(object);
+        if (!ladder || !out) return false;
+        *out = {ladder->type(), ladder->down().enabled(), ladder->up().reachPosition()};
+        return true;
+    }
+
+    bool c4Get(OBJ* object, C4State* out) override {
+        auto* wall = instanceOf<C4_Wall>(object);
+        if (!wall || !out) return false;
+        *out = {wall->exploded(), wall->available(), wall->promptEnabled(), wall->countdown(), wall->chargeObject()};
+        return true;
+    }
+
+    bool mineGet(OBJ* object, MineState* out) override {
+        auto* mine = instanceOf<AI_MineTrap>(object);
+        if (!mine || !out) return false;
+        *out = {mine->trapState(), mine->playerSafe(), mine->pickupEnabled(), mine->fuse(), mine->pafRecords()};
+        return true;
+    }
+
+    bool destructibleGet(OBJ* object, DestructibleState* out) override {
+        auto* d = instanceOf<GPE_Destructible_Gen>(object);
+        if (!d || !out) return false;
+        d->stateGet(out);
+        return true;
+    }
+
+    bool explosionGet(OBJ* object, ExplosionState* out) override {
+        auto* e = instanceOf<Effect_Explosion>(object);
+        if (!e || !out) return false;
+        e->stateGet(out);
+        return true;
+    }
+
+    void playerStartSet(const core::Mat4* start) override {
+        if (PlayerManager* m = PlayerManager::instance()) m->startOverrideSet(start);
+    }
+
+    void playerTeleport(const core::Mat4* to) override {
+        if (PlayerManager* m = PlayerManager::instance()) m->teleport(*to);
+    }
+
+    bool playerSpawned() override {
+        const PlayerManager* m = PlayerManager::instance();
+        return m && m->spawned();
+    }
+
+    void aimSnapVector(const AimSnapCase& c, f32 out[2]) override {
+        std::array<AimingHelper::SnapBone, 4> bones;
+        for (size_t k = 0; k < bones.size(); k++) {
+            bones[k].id = c.boneId[k];
+            bones[k].factor = c.boneFactor[k];
+            bones[k].position = c.bonePosition[k];
+        }
+
+        core::Vec2 yawPitch;
+        AimingHelper::snapVectorOf(&yawPitch, {c.point[0], c.point[1]}, c.view, bones, c.offsets, c.frame);
+        out[0] = yawPitch.x;
+        out[1] = yawPitch.y;
+    }
+
+    PlayerObjects playerObjectsGet() override {
+        PlayerObjects o;
+        if (const PlayerManager* m = PlayerManager::instance(); m && m->actor()) {
+            o.actor = m->actor()->object;
+            o.puppet = m->puppet() ? m->puppet()->object : nullptr;  // (none until its spawn)
+            o.camera = m->camera()->object;
+        }
+
+        return o;
+    }
+
+    SurvivorLook survivorLookGet() override {
+        SurvivorLook s;
+        Universe* universe = Universe::instance();
+        const SaveManager* saves = universe ? &universe->saves() : nullptr;
+        const PlayerManager* pm = PlayerManager::instance();
+        const PlayableActor* actor = pm ? pm->actor() : nullptr;
+
+        if (saves) {
+            s.index = saves->survivorIndex();
+            s.family = saves->family();
+            s.outfit = saves->kind();
+            s.voiceIndex = saves->voice();
+            if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance()) {
+                s.voiceBank = ccm->soundBankWog(s.outfit, s.voiceIndex);
+                if (const ai::Model* bank = ccm->soundBankObject(); bank && bank->object)
+                    s.boundVoiceObject = bank->object->saveKeyGet();
+            }
+        }
+
+        if (actor) {
+            s.first = actor->puppetContextObject(0);
+            s.third = actor->puppetContextObject(1);
+            if (const Shape_Manager* shapes = s.first ? instanceOf<Shape_Manager>(s.first) : nullptr) {
+                s.arms = shapes->partObjectGet(4);
+                i32 upMat, upColor, lowMat, lowColor;
+                bool hat;
+                shapes->lookGet(&s.firstSkinSet, &s.firstSkinColor, &upMat, &upColor, &lowMat, &lowColor, &hat);
+                if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance()) {
+                    if (const EnumSkinSetManager* sets = ccm->skinSets())
+                        if (const EnumSkinSetManager::SkinSet* set = sets->find(s.firstSkinSet))
+                            s.firstSkinHead = set->head;
+                    if (const EnumColorManager* colors = ccm->colorManager(); colors && s.firstSkinColor)
+                        s.firstSkinRgba = colors->color(s.firstSkinColor);
+                }
+            }
+
+            if (const Shape_Manager* shapes = s.third ? instanceOf<Shape_Manager>(s.third) : nullptr) {
+                s.head = shapes->headObject();
+                s.accessory = shapes->accessoryObject();
+                s.upper = shapes->partObjectGet(4);
+                s.lower = shapes->partObjectGet(2);
+                s.headId = shapes->headId();
+                s.accessoryId = shapes->accessoryId();
+                i32 upMat, upColor, lowMat, lowColor;
+                bool hat;
+                shapes->lookGet(&s.skinSet, &s.skinColor, &upMat, &upColor, &lowMat, &lowColor, &hat);
+            }
+        }
+
+        if (pm) {
+            s.cine = pm->cinePlayerObject();
+            s.cineBagLevel = pm->cineBackpackLevel();
+            if (const Shape_Manager* shapes = s.cine ? instanceOf<Shape_Manager>(s.cine) : nullptr) {
+                s.cineHead = shapes->headObject();
+                s.cineAccessory = shapes->accessoryObject();
+                s.cineHeadId = shapes->headId();
+                s.cineBag = shapes->partObjectGet(8);
+                s.cineUpper = shapes->partObjectGet(4);
+                s.cineLower = shapes->partObjectGet(2);
+                s.cineBagVisible = s.cineBag && s.cineBag->controlRenderGet();
+            }
+        }
+
+        const GameFlow* flow = GameFlow::instance();
+        const SaveManager::LastZombie* record = saves && flow ? saves->lastZombieForMap(flow->mapId()) : nullptr;
+        if (record) {
+            s.corpseInfected = record->infected;
+            s.corpseBagLevel = record->backpackLevel;
+            for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::allInstances())
+                if (const BunnyActor* corpse = sp->zombie()) {
+                    if (const Puppet* body = corpse->puppet()) {
+                        s.corpse = body->object;
+                        if (const Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) {
+                            s.corpseHead = shapes->headObject();
+                            s.corpseAccessory = shapes->accessoryObject();
+                            s.corpseUpper = shapes->partObjectGet(4);
+                            s.corpseLower = shapes->partObjectGet(2);
+                            s.corpseHeadId = shapes->headId();
+                            i32 upMat, upColor, lowMat, lowColor;
+                            bool hat;
+                            shapes->lookGet(&s.corpseSkinSet, &s.corpseSkinColor, &upMat, &upColor, &lowMat, &lowColor,
+                                            &hat);
+                            s.corpseBag = shapes->partObjectGet(8);
+                            s.corpseTorch = shapes->torchObjectGet();
+                            s.corpseBagVisible = s.corpseBag && s.corpseBag->controlRenderGet();
+                            s.corpseTorchVisible = s.corpseTorch && s.corpseTorch->controlRenderGet();
+                        }
+                    }
+
+                    break;
+                }
+        }
+
+        return s;
+    }
+
+    bool actionHeld(u32 action) override {
+        const PlayerManager* m = PlayerManager::instance();
+        return m && m->held(action);
+    }
+
+    PlayerState playerStateGet() override {
+        PlayerState s;
+        const PlayerManager* m = PlayerManager::instance();
+        if (!m || !m->actor() || !m->puppet()) return s;  // (no puppet until the actor's spawn)
+        const PlayableActor& a = *m->actor();
+        const HumanPuppet& p = *m->puppet();
+
+        // (the first-person puppet's own readings: the roll, the air and landing times)
+        const HumanPuppetFPS* f = p.puppetOfType(1);
+        s.behaviour = a.controllerState();
+        s.gait = p.gait();
+        s.pitch = p.pitch();
+        s.stamina = a.stamina();
+        s.staminaLow = a.staminaLow();
+        s.breathItem = a.breathSounds().item;
+        s.breathInstance = a.breathSounds().instances.empty() ? 0 : a.breathSounds().instances[0];
+        s.wallBumped = a.wallBumped();
+        s.anxiousItem = a.anxiousSounds().item;
+        s.anxiousInstance = a.anxiousSounds().instances.empty() ? 0 : a.anxiousSounds().instances[0];
+        s.roll = f ? f->roll() : 0.0f;
+        s.handIkRuns = f ? f->handIkRuns() : 0;
+        s.handIkGap = f ? f->handIkGap() : 0.0f;
+        s.groundTimer = p.groundTimer();
+        s.airTime = f ? f->airTime() : 0.0f;
+        s.landingTime = f ? f->landingTime() : 0.0f;
+
+        {
+            const PlayerController& c = a.controller();
+            s.lookYaw = c.look().x;
+            s.lookPitch = c.look().y;
+            s.yawRate = c.yawRate();
+            s.pitchRate = c.pitchRate();
+            s.assistStrength = c.assist();
+            s.assistBlend = c.assistBlend();
+            s.assistStrafe = c.strafe();
+            s.assistTurnFactor = c.turnFactor();
+            s.assistSnapTimer = c.snapTimer();
+            s.assistSnapOn = c.snapOn();
+            if (const AimingHelpManager* m = AimingHelpManager::instance()) {
+                s.assistHelpers = i32(m->helperCount());
+                if (const AimingHelper* t = m->best()) {
+                    s.assistTarget = true;
+                    s.assistDistance = t->distance();
+                    s.assistRatio = t->ratio();
+                }
+            }
+        }
+
+        s.torchOn = a.flashLightOn();
+        s.torchHighBeam = a.flashLightHighBeam();
+        s.torchBattery = a.flashLightBattery();
+        s.torchFactor = a.flashLightFactor();
+        s.cinematicLocksInputs = m->cinematicLocksInputs();
+        s.thirdPerson = a.flashLightThirdPerson();
+        s.actionSet = m->actionSet();
+        s.action = p.actions().action();
+        s.shakeCount = i32(a.shakeCount());
+        s.shakeAction = a.shakeFront();
+        s.hitMarks = i32(a.hitMarkCount());
+        s.hitCopies = i32(a.hitMarkCopyCount());
+        s.vomiting = a.vomiting();
+        s.vomitTime = a.vomitTime();
+        if (const CAM_PlayableActorCamera* camera = a.camera(); camera && camera->object) {
+            const ai::AIFunctionTable& table = *g_AIFunctionTable;
+            if (MDF* kit = table.OBJ_MDFGet(camera->object, 0xF, 0)) s.cameraKitAction = i32(table.ACT_CurGet(kit));
+        }
+
+        s.puppetKind = p.kind();
+        s.puppetViews = p.viewportMask() & 0xF;
+        s.animSpeed = p.animationSpeed();
+        if (const Hud* hud = gameHud()) {
+            std::string prompt;
+            for (size_t i = 0; i < 4; i++)
+                if (!hud->slot(i).empty()) prompt += (prompt.empty() ? "" : " / ") + hud->slot(i);
+            std::snprintf(s.prompt, sizeof(s.prompt), "%s", prompt.c_str());
+        }
+
+        const InteractiveObjectsManager* iom = nullptr;
+        if (const AIManager* am = AIManager::instance(); am && am->interactiveObjects()) {
+            iom = am->interactiveObjects();
+            s.selectedObject = iom->selection(0).object;
+        }
+
+        const PlayableActor& actor = *m->actor();
+
+        // (+0xE40 stays after its interaction; a pickup's template goes with its object, so it's read
+        // only while it's alive)
+        if (const InteractiveTemplate* t = actor.currentTemplate(); t && actor.currentTemplateAlive())
+            s.interactionObject = t->object;
+        if (const CrouchArea* c = actor.crouchArea()) s.crouchAreaObject = c->object;
+        std::snprintf(s.behaviours, sizeof(s.behaviours), "%s", actor.behaviours().text().c_str());
+        if (const Puppet* main = const_cast<HumanPuppet&>(p).puppetOfKind(0)) s.water = waterState(*main);
+        s.water.lens = actor.waterScreenOn();
+        s.water.lensTime = actor.waterScreenTime();
+        s.health = actor.health();
+        s.maxHealth = actor.maxHealth();
+        s.dead = actor.dead();
+        s.heartbeatItem = actor.heartbeatSounds().item;
+        s.aiming = actor.aiming();
+        s.actionSpeed = p.actions().speed();
+
+        auto weapon = [&](const Weapon_Entity* w, OBJ*& o, i32& state, i32& action, u32& shots, u32& reached) {
+            if (!w) return;
+            o = w->object;
+            state = w->machine().leaf();
+            action = w->puppet() ? w->puppet()->actions().action() : -1;
+            shots = w->successfulShots();
+            reached = w->entitiesHit();
+            if (const auto* h = dynamic_cast<const Weapon_Entity_HandToHand*>(w); h && h->lastSweep().valid) {
+                const auto& sw = h->lastSweep();
+                s.sweep = true;
+                s.sweepAxis = sw.axis;
+                s.sweepCentre = sw.centre;
+                s.sweepDirection = sw.direction;
+                s.sweepRadius = sw.radius;
+                s.sweepHalfLength = sw.halfLength;
+                s.sweepLength = sw.length;
+                s.sweepHits = sw.hits;
+            }
+        };
+
+        weapon(actor.frontKick(), s.kickObject, s.kickState, s.kickPuppetAction, s.kickShots, s.kickEntitiesHit);
+        weapon(actor.weaponInUse(), s.weaponObject, s.weaponState, s.weaponPuppetAction, s.weaponShots,
+               s.weaponEntitiesHit);
+        if (const Weapon_Entity* w = actor.weaponInUse(); w && w->puppet()) s.weaponPuppetObject = w->puppet()->object;
+        if (const Weapon_Entity* w = actor.weaponInUse())
+            if (const auto* wp = dynamic_cast<const Weapon_Puppet*>(w->puppet())) {
+                for (int i = 0; i < 4; i++) s.weaponCartridges[i] = wp->cartridge(i);
+                s.weaponCartridgeLeftShown = wp->leftShown();
+                s.weaponCartridgeRightShown = wp->rightShown();
+            }
+
+        if (const Weapon_Entity* w = actor.weaponInUse(); w && w->computePafOnShoot()) {
+            s.weaponFireArm = true;
+            s.weaponClip = w->clip();
+            s.weaponClipCapacity = w->clipCapacity();
+            s.weaponCategory = w->handlingCategory();
+            s.weaponLevel = actor.player() ? i32(actor.player()->weaponLevel(u32(w->handlingCategory()))) : 0;
+            s.weaponReserve = w->reserve();
+            s.weaponFlags = actor.weaponFlags();
+            s.reloadRequested = actor.reloadRequested();
+            if (const HumanPuppetFPS* fp = actor.puppet() ? actor.puppet()->puppetOfType(1) : nullptr) {
+                s.recoilGauge = fp->recoilGaugeNow();
+                s.recoilGaugeAtShot = fp->recoilGaugeAtShot();
+                s.recoilPitch = fp->recoilPitch();
+                s.recoilYaw = fp->recoilYaw();
+            }
+        }
+
+        return s;
+    }
+
+    i32 bulletsGet(BulletInfo* out, i32 max) override {
+        i32 n = 0;
+        for (const Projectile_Base::Event& e : Projectile_Base::eventsTake())
+            if (n < max)
+                out[n++] = {e.flight ? 2 : (e.impact ? 1 : 0),
+                            e.object,
+                            e.position,
+                            e.dir,
+                            e.speed,
+                            e.life,
+                            e.order,
+                            e.velocity};
+
+        return n;
+    }
+
+    i32 shotsGet(ShotInfo* out, i32 max) override {
+        i32 n = 0;
+        for (const Weapon_Entity::Press& p : Weapon_Entity::pressesTake()) {
+            if (n >= max) break;
+            ShotInfo& i = out[n++];
+            i = ShotInfo{};
+            i.weapon = p.weapon ? p.weapon->object : nullptr;
+            i.shot = p.shot;
+            i.origin = p.origin;
+            i.aim = p.aim;
+            i.aimPoint = p.aimPoint;
+            i.dir = p.dir;
+            i.angle = p.angle;
+            i.tilt = p.tilt;
+            i.roll = p.roll;
+            i.rayHits = p.rayHits;
+            i.criticalBonus = p.criticalBonus;
+            auto add = [&](const ShotRecordInfo& r) {
+                if (i.count < i32(std::size(i.records))) i.records[i.count++] = r;
+            };
+
+            if (!p.shot) {
+                for (const WeaponHit& h : p.hits) {
+                    const Entity* e = h.entity.get();
+                    for (const HitEnvironment& env : h.environment)
+                        add({nullptr, 0, -1, false, i32(i8(env.material)), env.position, env.normal, env.order, 0});
+                    for (const DamageInfoBodyPart& bp : h.parts)
+                        add({e ? e->object : nullptr, bp.kind(), bp.part(), (bp.flags & 1) != 0, i32(bp.material),
+                             bp.position, bp.normal, bp.count, 0});
+                }
+            } else {
+                for (const WeaponPafRecord& r : p.records)
+                    add({r.entity ? r.entity->object : nullptr, r.entity ? r.part.kind() : 0,
+                         r.entity ? r.part.part() : -1, r.entity && (r.part.flags & 1) != 0, i32(r.material),
+                         r.position, r.normal, r.order, r.distance});
+            }
+        }
+
+        return n;
+    }
+
+    bool playerWeaponGive(u32 entityKey, i32 clip, i32 reserve) override {
+        PlayerManager* m = PlayerManager::instance();
+        return m && m->actor() && m->actor()->weaponGive(entityKey, clip, reserve);
+    }
+
+    void playerSurfaceGet(i32* material, f32* noiseRadius) override {
+        const PlayerManager* m = PlayerManager::instance();
+        *material = m && m->actor() ? m->actor()->groundMaterial() : -1;
+        *noiseRadius = -1.0f;
+        if (const InterestManager* im = InterestManager::instance(); im && m && m->actor()) {
+            const OBJRef* self = g_AIFunctionTable->OBJ_ObjRefGet(m->actor()->object);
+            for (const auto& [priority, s] : im->stimuli())
+                if (s.type == 0x10 && s.emitter == self) *noiseRadius = s.radius;
+        }
+    }
+
+    i32 stimuliGet(StimulusInfo* out, i32 max) override {
+        i32 n = 0;
+        for (const Weapon_Entity::Stimulus& st : Weapon_Entity::stimuliTake()) {
+            if (n >= max) break;
+            out[n++] = {st.position, st.type, st.timer, st.radius, st.priority};
+        }
+
+        return n;
+    }
+
+    void playerPafSend(u32 type, f32 damage, i32 f2C, f32 fromDegrees) override {
+        const PlayerManager* m = PlayerManager::instance();
+        if (!m || !m->actor() || !m->puppet()) return;
+        const HumanPuppet& p = *m->puppet();
+        MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
+        core::Vec3 dir = p.sight();
+        core::Vec3 pos = p.position();
+
+        if (fromDegrees == fromDegrees) {
+            // The sight turned clockwise by the angle (the flat sight; 0x10301500's convention)
+            const core::Vec3 s = p.sight();
+            const f32 a = fromDegrees * 0.017453292f;
+            const core::Vec3 from{s.x * std::cos(a) + s.y * std::sin(a), s.y * std::cos(a) - s.x * std::sin(a), 0.0f};
+
+            pos = {pos.x + from.x * 3.0f, pos.y + from.y * 3.0f, pos.z};
+            dir = {-from.x, -from.y, 0.0f};
+        }
+
+        pafMessageSend(target, type, dir, damage, 0.0f, nullptr, pos, -1, f2C, 0, DamageInfoBodyPart{}, nullptr);
+    }
+
+    // The living zombie nearest the player (its body), for the test switches
+    const Puppet* nearestZombie() const {
+        const BunnyActor* best = nearestZombieActor();
+        return best ? best->puppet() : nullptr;
+    }
+
+    // ... and its actor
+    const BunnyActor* nearestZombieActor() const {
+        const PlayerManager* m = PlayerManager::instance();
+        if (!m || !m->puppet()) return nullptr;
+        const core::Vec3 at = m->puppet()->position();
+        const BunnyActor* best = nullptr;
+        f32 bestD = 0.0f;
+
+        auto consider = [&](const BunnyActor* a) {
+            if (!a || !a->puppet() || !a->alive()) return;
+            const core::Vec3 p = a->puppet()->position();
+            const f32 d = (p.x - at.x) * (p.x - at.x) + (p.y - at.y) * (p.y - at.y) + (p.z - at.z) * (p.z - at.z);
+            if (!best || d < bestD) best = a, bestD = d;
+        };
+
+        for (const AI_Spawner_Template* sp : AI_Spawner_Template::allInstances())
+            consider(sp->zombieObject() ? sp->zombie() : nullptr);
+
+        // The enemy manager's live zombies too: a spawner a horde uses keeps only its last
+        // (rabbids::AI_Horde)
+        if (const EnemyManager* em = EnemyManager::instance())
+            for (const EnemyManager::Enemy& e : em->alive())
+                if (e.ref && g_AIFunctionTable->SCR_ObjRefResolve(e.ref)) consider(instanceOf<BunnyActor>(e.object));
+
+        return best;
+    }
+
+    bool zombieReset(char* text, i32 size) override {
+        BunnyActor* a = const_cast<BunnyActor*>(nearestZombieActor());
+        if (!a) return false;
+        auto flags = [&](char* out, size_t n) {
+            std::snprintf(
+                out, n,
+                "explosive %d spitter %d super %d evolved %d screamer %d armour %u doctor %d rage %.2f hit %d loop %d",
+                a->explosive(), a->spitter(), a->superZombie(), a->evolved(), a->screamer(), a->armoured(), a->d2e(),
+                f64(a->rage()), a->hitReceived(), a->phasesLoop());
+        };
+
+        char before[256], after[256];
+        flags(before, sizeof(before));
+        a->reset();
+        flags(after, sizeof(after));
+        std::snprintf(text, size_t(size), "before: %s | after: %s", before, after);
+
+        return true;
+    }
+
+    i32 lootCallbacksGet(LootCallbackState* out, i32 max) override {
+        i32 n = 0;
+        for (const AI_InteractiveObjectCallback* c : AI_InteractiveObjectCallback::allInstances()) {
+            if (n >= max) break;
+            LootCallbackState& s = out[n++];
+            s.object = c->object;
+            s.enterSaved = c->enterCallback().savedAction();
+            s.exitSaved = c->exitCallback().savedAction();
+            s.enterPoint = c->enterCallback().globalPosition();
+            s.exitPoint = c->exitCallback().globalPosition();
+        }
+
+        return n;
+    }
+
+    bool gamerTagGet(char* text, i32 size) override {
+        for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::allInstances()) {
+            const BunnyActor* a = sp->zombie();
+            if (!a || !a->playerZombie()) continue;
+            const HudElement* e = a->gamerTag();
+            const Hud* hud = gameHud();
+            std::snprintf(text, size_t(size), "id %d name \"%s\" score %d made %d shown %d at %.2f,%.2f listed %zu",
+                          a->gamerTagId(), a->gamerTagName().c_str(), a->gamerTagScore(), e ? 1 : 0,
+                          e && (e->flags() & 1) ? 1 : 0, e ? double(e->x()) : -1.0, e ? double(e->y()) : -1.0,
+                          hud ? hud->gamerTagCount() : size_t(0));
+
+            return true;
+        }
+
+        return false;
+    }
+
+    bool zombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) override {
+        const PlayerManager* m = PlayerManager::instance();
+        if (!m || !m->actor() || !m->puppet()) return false;
+        const Puppet* body = nearestZombie();
+        if (!body) return false;
+        const Puppet& p = *body;
+        MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
+        core::Vec3 pos = p.position();
+
+        if (const auto* e = dynamic_cast<const BaseEnemy_Puppet*>(&p)) pos = e->headPosition();
+        DamageInfoBodyPart record;
+        if (part >= 0) {
+            record.flags = DamageInfoBodyPart::flagsOf(1, u8(part), true);
+            record.position = pos;
+            record.count = 1;
+        }
+
+        pafMessageSend(target, type, m->puppet()->sight(), damage, 20.0f, m->actor(), pos, weaponType, 0, 0, record,
+                       nullptr);
+        return true;
+    }
+
+    bool objectPafSend(OBJ* object, u32 type, f32 damage, i32 weaponType, i32 part) override {
+        const PlayerManager* m = PlayerManager::instance();
+        if (!object || !m || !m->actor() || !m->puppet()) return false;
+        MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
+        if (!target) return false;
+        DamageInfoBodyPart record;
+        if (part >= 0) {
+            record.flags = DamageInfoBodyPart::flagsOf(1, u8(part), true);
+            record.position = object->posGet();
+            record.count = 1;
+        }
+
+        pafMessageSend(target, type, m->puppet()->sight(), damage, 0.0f, m->actor(), object->posGet(), weaponType, 0, 0,
+                       record, nullptr);
+        return true;
+    }
+
+    i32 scriptMethodCall(OBJ* object, const char* className, i32 rank, const char* method, u32 argument, u32 argument1,
+                         OBJ* stockObject) override {
+        // The binding of ai::Trigger (0x6DBA50: the object's rank-th AI modifier of the class, 0x102FE760: the
+        // class registrator's method of the name), then the call with the SCR stock (0x6688B0)
+        const u32 classId = reflx::hashName(className);
+        MDF* modifier = nullptr;
+        for (i64 i = 0, found = 0; !modifier; i++) {
+            MDF* m = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, i);
+            if (!m) break;
+            const char* name = g_ai_EngineInterface->modelClassNameGet(m);
+            if (name && reflx::hashName(name) == classId && found++ == rank) modifier = m;
+        }
+
+        ai::Model* instance = modifier ? g_ai_EngineInterface->modelGet(modifier) : nullptr;
+        if (!instance) return -2;
+        const reflx::Method* record = g_reflx_ClassRegistratorInterface->methodGet(classId, reflx::hashName(method));
+        if (!record) return -3;
+        std::array<u8, 0x8c> stock{};
+        std::memcpy(stock.data(), &argument, sizeof(argument));
+        std::memcpy(stock.data() + sizeof(argument), &argument1, sizeof(argument1));
+        if (stockObject) {
+            const u32 word = g_ai_EngineInterface->scrObjectWordGet(stockObject);  // the SCR object word at +0x28
+            std::memcpy(stock.data() + 0x28, &word, sizeof(word));
+        }
+
+        const reflx::MethodParams params{stock.data(), u32(stock.size()), 0xA423B612u, false};
+        return record->function(instance, &params);
+    }
+
+    i32 sequencerTriggersRun(OBJ* object, i32 index, bool execution) override {
+        const Sequencer_LD* sequencer = instanceOf<Sequencer_LD>(object);
+        if (!sequencer) return -1;
+        i32 passed = 0;
+        for (size_t i = 0; i < sequencer->sequences().size(); i++) {
+            const Sequencer_LD::Sequence& sequence = sequencer->sequences()[i];
+            if (index < 0 ? sequence.complete : size_t(index) != i) continue;
+            for (const ai::Trigger& trigger : execution ? sequence.execution : sequence.activation)
+                if (trigger.hasMethod() && trigger.run() != 0) passed++;
+        }
+
+        return passed;
+    }
+
+    bool zombieOmniscientSet(OBJ* spawner) override {
+        for (const AI_Spawner_Template* sp : AI_Spawner_Template::allInstances()) {
+            if (sp->object != spawner) continue;
+            BunnyActor* a = sp->zombieObject() ? const_cast<BunnyActor*>(sp->zombie()) : nullptr;
+            if (!a || !a->alive()) return false;
+            a->omniscientSet(1, -1.0f);  // vt+0x150
+
+            return true;
+        }
+
+        return false;
+    }
+
+    bool zombieSpawnerEvolvedSet(OBJ* spawner) override {
+        for (AI_Spawner_Template* sp : AI_Spawner_Template::allInstances()) {
+            if (sp->object != spawner) continue;
+            if (sp->zombieObject()) return false;
+            sp->evolvedForCheckSet();
+            return true;
+        }
+
+        return false;
+    }
+
+    bool zombieSpawnerRoamingRadiusSet(OBJ* spawner, f32 radius) override {
+        for (AI_Spawner_Template* sp : AI_Spawner_Template::allInstances()) {
+            if (sp->object != spawner) continue;
+            if (sp->zombieObject()) return false;
+            sp->roamingRadiusForCheckSet(radius);
+            return true;
+        }
+
+        return false;
+    }
+
+    bool zombieSpawnerItemAdd(OBJ* spawner, i32 type, i32 count) override {
+        for (AI_Spawner_Template* sp : AI_Spawner_Template::allInstances()) {
+            if (sp->object != spawner) continue;
+            if (sp->zombieObject()) return false;
+            sp->itemForCheckAdd(type, count);
+            return true;
+        }
+
+        return false;
+    }
+
+    i32 pafsGet(PafInfo* out, i32 max) override {
+        i32 n = 0;
+        for (const DamageInfo& paf : pafsTake()) {
+            if (n >= max) break;
+            PafInfo& i = out[n++];
+            i = PafInfo{};
+            i.target = paf.target ? g_AIFunctionTable->MDF_OwnerGet(paf.target) : nullptr;
+            const Entity* sender = paf.sender.get();
+            i.sender = sender ? sender->object : nullptr;
+            i.type = paf.type;
+            i.damage = paf.damage;
+            i.impulse = paf.impulse;
+            i.pos = paf.pos;
+            i.dir = paf.dir;
+            i.weaponType = paf.weaponType;
+            if (!paf.parts.empty()) {
+                i.partFlags = paf.parts[0].flags;
+                i.partNormal = paf.parts[0].normal;
+                i.partMaterial = paf.parts[0].material;
+            }
+        }
+
+        return n;
+    }
+
+    i32 doorsGet(DoorState* out, i32 max) override {
+        const PlayerManager* m = PlayerManager::instance();
+        if (!m) return 0;
+        i32 n = 0;
+
+        for (const Door* d : m->doors()) {
+            if (n >= max) break;
+            DoorState& s = out[n++];
+            s.object = d->object;
+            s.state = d->state();
+            s.flags = d->flags();
+            s.angle = d->openAngle();
+            s.progress = d->progress();
+            s.direction = d->direction();
+            s.enabled = d->callback().enabled();
+            s.locks = i32(d->locks().size());
+            s.lockedMask = d->lockedMask();
+            for (const DoorBlocker& lock : d->locks())
+                if (lock.type() == 9) s.keypadCode = lock.digicodeUnlockNumber();
+            for (size_t i = 0; i < d->locks().size() && i < 4; i++) {
+                const DoorBlocker& lock = d->locks()[i];
+                DoorState::Lock& l = s.lockInfo[i];
+                l.type = lock.type();
+                l.active = lock.active();
+                l.on = lock.on();
+                l.offered = lock.offered();
+                l.enabled = lock.callback().enabled();
+                std::snprintf(l.text, sizeof(l.text), "%s", lock.callback().text().text().c_str());
+                std::snprintf(l.failText, sizeof(l.failText), "%s", lock.failText().text().c_str());
+            }
+
+            s.fieldBind[0] = d->fieldBind(0);
+            s.fieldBind[1] = d->fieldBind(1);
+            s.unstickRuns = d->unstickReport().runs;
+            s.unstickFound = d->unstickReport().found;
+            s.unstickPlaced = d->unstickReport().placed;
+        }
+
+        return n;
+    }
+
+    void localSecondSet(i32 second) override { rabbids::localSecondSet(second); }
+    void criticalRollForce(bool on) override { Weapon_Entity::criticalRollForced = on; }
+
+    i32 flowStateGet() override {
+        const GameFlow* flow = GameFlow::instance();
+        return flow ? flow->current() : -1;
+    }
+
+    bool debugMenuOpen() override {
+        GameFlow* flow = GameFlow::instance();
+        return flow && flow->debugMenuOpen();
+    }
+
+    void debugMenuKey(i32 button) override {
+        if (button >= 0 && button < DebugInput::kCount) DebugInput::hostPress(DebugInput::Button(button));
+    }
+
+    bool debugMenuActive() override {
+        const BasicGlobal* global = BasicGlobal::instance();
+        return global && const_cast<BasicGlobal*>(global)->menus().active();
+    }
+
+    i32 debugTextGet(DebugTextLineReport* out, i32 max) override {
+        const std::vector<DebugTextLine>& lines = DebugText::lastFrame();
+        i32 n = 0;
+        for (const DebugTextLine& line : lines) {
+            if (n >= max) break;
+            out[n].x = line.x;
+            out[n].y = line.y;
+            out[n].argb = line.argb;
+            std::snprintf(out[n].text, sizeof(out[n].text), "%s", line.text.c_str());
+            ++n;
+        }
+
+        return n;
+    }
+
+    void saveServiceStart() override {
+        if (Universe* u = Universe::instance()) u->saves().activate();
+    }
+
+    void saveServiceStep() override {
+        if (Universe* u = Universe::instance()) u->saves().update();
+    }
+
+    bool saveServiceReady() override {
+        Universe* u = Universe::instance();
+        return u && u->saves().listed() && !u->saves().busy();
+    }
+
+    bool saveContinue(u32 slot) override {
+        Universe* u = Universe::instance();
+        return u && u->saves().continueLoad(slot);
+    }
+
+    bool saveDifficultyGet(bool* easy, bool* survivor) override {
+        Universe* u = Universe::instance();
+        if (!u) return false;
+        *easy = u->saves().casual();
+        *survivor = u->saves().survivorMode();
+
+        return true;
+    }
+
+    void testChickenSet(bool on) override {
+        if (Universe* universe = Universe::instance()) universe->saves().testChickenSet(on);
+    }
+
+    void testSurvivalSet(bool on) override {
+        if (Universe* universe = Universe::instance()) universe->saves().testSurvivalSet(on);
+    }
+
+    void testSequenceDone(i32 map, u32 sequencerKey, u32 index) override {
+        if (Universe* universe = Universe::instance()) universe->saves().testSequenceDone(map, sequencerKey, index);
+    }
+
+    void testActivatorDone(i32 map, u32 eventKey) override {
+        if (Universe* universe = Universe::instance()) universe->saves().testActivatorDone(map, eventKey);
+    }
+
+    void testMissionPlayerTake() override {
+        if (MissionManager* mm = MissionManager::instance()) mm->testPlayerTake();
+    }
+
+    bool testAreaChange(u32 state, i32 mapId) override {
+        Universe* universe = Universe::instance();
+        if (!universe || universe->gameFlow().current() != 0x14) return false;
+        if (!universe->gameFlow().lifeEnded()) universe->saves().snapshot();
+        universe->gameFlow().levelChange(state, mapId, 6, true);
+
+        return true;
+    }
+
+    bool bedUse(u32 objectKey) override {
+        OBJ* object = g_ai_EngineInterface ? g_ai_EngineInterface->levelObjectGet(objectKey) : nullptr;
+        InteractiveBed* bed = object ? instanceOf<InteractiveBed>(object) : nullptr;
+        PlayerManager* pm = PlayerManager::instance();
+
+        return bed && pm && bed->useForCheck(pm->slot(0));
+    }
+
+    i32 playerZombieLootTake() override {
+        for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::allInstances())
+            if (BunnyActor* body = spawner->zombie()) return body->playerZombieLootTake();
+        return 0;
+    }
+
+    void torchFull() override {
+        if (PlayerManager* pm = PlayerManager::instance())
+            if (PlayableActor* actor = pm->actor()) actor->flashLightLoad(true, 99.0f);
+    }
+
+    i32 flowEventsGet(FlowEvent* out, i32 max) override {
+        i32 n = 0;
+        for (const FlowEvent& e : flowLogTake()) {
+            if (n >= max) break;
+            out[n++] = e;
+        }
+
+        return n;
+    }
+
+    bool missionAct(i32 action, i32 mission, i32 objective) override {
+        // The exec bodies' checks (Rabbids/Triggers/trigger_exec_missions.cpp) and calls
+        MissionManager* mm = MissionManager::instance();
+        if (!mm) return false;
+        switch (action) {
+            case 0:
+                return mm->objective(mission, objective) && mm->activate(mission, objective);
+            case 1:
+                return mm->objective(mission, objective) && mm->hasPlayer() && mm->validate(mission, objective);
+            case 2:
+                return mm->missionSilence(mission);
+            case 3:
+                return mm->objectiveSilence(mission, objective);
+            case 4:
+                return mm->reset(mission);
+            default:
+                return false;
+        }
+    }
+
+    bool subtitlesShow(bool show) override {
+        Universe* u = Universe::instance();
+        if (!u) return false;
+        u->subtitlesOffSet(!show);
+        return true;
+    }
+
+    void inventoryStateSet(const InventoryStateInfo* state) override {
+        PlayerManager* m = PlayerManager::instance();
+        if (!m) return;
+        if (!state) {
+            m->inventoryStateSet(nullptr);
+            return;
+        }
+
+        InventoryLayout l;
+        l.nbSlot = state->nbSlot;
+        l.nbHolster = state->nbHolster;
+        l.hotkeys = state->hotkeys;
+        for (i32 i = 0; i < state->itemCount && i < 30; i++)
+            l.items.push_back({state->items[i].type, state->items[i].count, state->items[i].countMax});
+        l.currentItem = state->currentItem;
+        m->inventoryStateSet(&l);
+    }
+
+    bool profileSelect(bool rebirth) override {
+        Universe* u = Universe::instance();
+        return u && u->saves().testProfileSelect(rebirth);
+    }
+
+    bool inventoryItemGive(i32 type, i32 count, i32 countMax) override {
+        // Exec_InventoryAddItem's body (0x10020C60; the save's 0x101BB530 first: [I] not mirrored)
+        PlayerManager* m = PlayerManager::instance();
+        PlayableActor* a = m ? m->actor() : nullptr;
+        Inventory* inv = a ? a->inventory() : nullptr;
+
+        if (!inv || !inv->fits(type, count)) return false;  // 0x1024A290
+        inv->add(type, count, countMax, true);                // 0x1024A1C0
+        return true;
+    }
+
+    bool drcLevelSet(i32 level) override {
+        PlayerManager* m = PlayerManager::instance();
+        Player* gp = m ? m->slot(0) : nullptr;
+        if (!gp) return false;
+        gp->drcLevelSet(level);  // 0x1019A820
+
+        return true;
+    }
+
+    PlayerScore playerScoreGet() override {
+        PlayerScore out;
+        const PlayerManager* pm = PlayerManager::instance();
+        const Player* gp = pm ? pm->player(0) : nullptr;
+
+        if (!gp) return out;
+        out.present = true;
+        out.score = gp->score;
+        out.kills = gp->kills;
+        out.deaths = gp->deaths;
+        for (size_t i = 0; i < 6; i++) out.xp[i] = gp->weaponXp[i];
+
+        return out;
+    }
+
+    DrcInfo drcGet() override {
+        DrcInfo out;
+        const DRCManager* d = DRCManager::instance();
+        if (!d) return out;
+        out.present = true;
+        out.ready = d->ready();
+        out.current = d->current();
+        out.backpack = d->hasBackpack();
+        out.prepperPad = d->hasPrepperPad();
+        out.events = d->events();
+        for (i32 i = 0; i < 5; i++) out.tutorials[i] = d->tutorialState(i);
+        if (auto* app = dynamic_cast<const AppDoorPicking*>(d->applicationAt(17)); app && app->on()) {
+            out.pickingPin = i32(app->pin());
+            out.pickingGoal = app->goal();
+            out.pickingAngle = app->angle();
+            out.pickingTolerance = app->tolerance();
+            out.pickingBlend = app->blend();
+        }
+
+        if (auto* app = dynamic_cast<const APPDigicode*>(d->applicationAt(29)); app && app->on()) {
+            out.keypadDigits = app->digits();
+            out.keypadAccepted = app->accepted();
+        }
+
+        PlayerManager* m = PlayerManager::instance();
+        if (const Player* p = m ? m->slot(0) : nullptr) {
+            out.level = p->drcLevel;
+            out.display = p->drcDisplay;
+        }
+
+        if (m) out.actionSet = m->actionSet();
+        if (m) out.mouseHeld = m->mouseHeld();
+        if (m) {
+            out.touchFlags = m->touchFlags();
+            out.touchDown = m->touching();
+            out.pointerShown = m->pointerShown();
+            out.zonesUsed = m->zonesUsed();
+            out.touchX = m->touchPosition().x;
+            out.touchY = m->touchPosition().y;
+        }
+
+        if (const AppInventory* inv = d->inventory()) {
+            out.selection = inv->selection();
+            out.dragged = inv->dragged();
+            out.draggedLoot = inv->draggedLoot();
+            out.trashShown = inv->trashShown();
+            for (i32 i = 0; i < 4; i++) out.hotkeys[i] = inv->hotkey(i);
+        }
+
+        const PlayableActor* a = m ? m->actor() : nullptr;
+        out.searching = a && a->isRunning(0x43);
+        if (const APPQuestItems* q = d->questItems())
+            for (i32 i = 0; i < APPQuestItems::kEntries; i++) out.quest[i] = {q->entry(i).type, q->entry(i).count};
+
+        return out;
+    }
+
+    WorkbenchInfo workbenchGet(u32 benchKey) override {
+        WorkbenchInfo out;
+        OBJ* object = benchKey && g_ai_EngineInterface ? g_ai_EngineInterface->levelObjectGet(benchKey) : nullptr;
+        if (const GPE_Workbench* bench = object ? instanceOf<GPE_Workbench>(object) : nullptr) {
+            out.bench = true;
+            out.benchOn = bench->on();
+            out.benchEnded = bench->ended();
+            out.prompt = bench->callback().offered();
+        }
+
+        const DRCManager* d = DRCManager::instance();
+        if (const auto* app =
+                d ? dynamic_cast<const APPWorkbench*>(d->applicationAt(DRCManager::kWorkbenchApplication)) : nullptr) {
+            out.present = true;
+            out.on = app->on();
+            out.closeAsked = app->closeAsked();
+            out.popup = app->popupShown();
+            out.current = app->current();
+            out.kitSelected = app->kitSelected();
+            out.popupChoice = app->popupChoice();
+            out.carousel = app->selectedCarouselIndex();
+            for (const APPWorkbench::WeaponLine& w : app->weapons()) {
+                if (out.weapons >= 13) break;
+                out.weapon[out.weapons].type = w.type;
+                for (int i = 0; i < 4; i++) out.weapon[out.weapons].states[i] = w.states[size_t(i)];
+                out.weapons++;
+            }
+
+            for (const APPWorkbench::KitLine& k : app->kits()) {
+                if (out.kits >= 4) break;
+                out.kit[out.kits++] = {k.index, k.icon, k.count, k.type, k.available};
+            }
+        }
+
+        const PlayerManager* pm = PlayerManager::instance();
+        const PlayableActor* actor = pm ? pm->actor() : nullptr;
+        if (const Weapon_Entity* w = actor ? actor->weaponInHand() : nullptr) {
+            out.handType = w->weaponType();
+            for (u32 i = 0; i < WeaponPerkForUpdagrade::kPerks; i++)
+                if (w->perks().perks[i].onWeapon) out.handPerks |= 1u << i;
+            out.handDamage = w->damage();
+            out.handTimer = w->shootAnimTimerBeforeSkip();
+            out.handAngleIdle = w->openingAngleIdle();
+            out.handAngleMove = w->openingAngleMove();
+            out.handCapacity = w->clipCapacityNow();
+            out.handClip = w->clip();
+        }
+
+        return out;
+    }
+
+    MacroMapInfo macroMapGet() override {
+        MacroMapInfo out;
+        DRCManager* d = DRCManager::instance();
+        const APPMacroMap* m = d ? d->macroMap() : nullptr;
+
+        if (!m) return out;
+        out.present = true;
+        out.travel = m->travel();
+        out.quickView = m->quickView();
+        out.travelling = m->travelling();
+        out.popup = m->popupShown();
+        out.popupChoice = m->popupChoice();
+        out.currentPlace = m->currentPlace();
+        out.selection = m->selection();
+        out.destination = m->destination();
+        out.scrollX = m->scroll().x;
+        out.scrollY = m->scroll().y;
+        out.shelter = m->shelter();
+        for (i32 i = 0; i < APPMacroMap::kLevels; i++) {
+            if (m->visited(i)) out.visited |= 1u << i;
+            if (m->sewer(i)) out.sewers |= 1u << i;
+            if (m->shelterFlag(i)) out.shelters |= 1u << i;
+        }
+
+        return out;
+    }
+
+    CctvInfo cctvGet() override {
+        CctvInfo out;
+        const DRCManager* d = DRCManager::instance();
+        const auto* app = d ? dynamic_cast<const APP_CCTV*>(d->applicationAt(27)) : nullptr;
+
+        if (!app) return out;
+        out.present = true;
+        out.on = app->on();
+        out.lettersUnlocked = app->lettersUnlocked();
+        out.category = app->category();
+        out.ward = app->ward();
+        out.row = app->row();
+        out.popup = app->popup();
+        app->pictoFrames(out.pictoFrames);
+
+        return out;
+    }
+
+    bool shortcutDiscover(i32 shortcutId) override {
+        GameManager* gm = GameManager::instance();
+        if (!gm) return false;
+        gm->shortcutDiscover(shortcutId);  // 0x101B38D0
+        return true;
+    }
+
+    WeatherInfo weatherGet() override {
+        WeatherInfo out;
+        if (const WeatherManager* w = WeatherManager::instance()) {
+            out.present = true;
+            out.covered = w->covered();
+            out.target = w->state();
+            out.value = w->value();
+            out.outsideObjects = w->listCount(5);
+            out.insideObjects = w->listCount(6);
+            out.cone = w->coneValue();
+            out.inside = w->insideValue();
+            out.cameraRainSerial = w->cameraRainSerial();
+            out.cameraRainRendered = w->cameraRainRendered();
+            out.cameraRainActiveLayers = w->cameraRainActiveLayers();
+            out.cameraRainGroups = w->cameraRainGroups();
+            out.onLensEmitterMask = w->onLensEmitterMask();
+            out.coneLightAlpha = w->coneLightAlpha();
+            out.coneHeavyAlpha = w->coneHeavyAlpha();
+            out.drcGate = w->drcGate();
+            out.drcRendered = w->drcRainRendered();
+            out.drcActiveLayers = w->drcRainActiveLayers();
+            out.drcScale = w->drcRainScale();
+            const PlayerManager* pm = PlayerManager::instance();
+            const Player* p0 = pm ? pm->player(0) : nullptr;
+            if (const auto* third =
+                    p0 && p0->actor ? dynamic_cast<const HumanPuppetThird*>(p0->actor->puppet()) : nullptr) {
+                out.thirdFxRunning = 0;
+                for (i32 i = 0; i < 3; i++) {
+                    if (third->fxItemRunning(i)) out.thirdFxRunning |= 1 << i;
+                    out.thirdFxKept[i] = i32(third->fxItemEffects(i));
+                }
+            }
+        }
+
+        return out;
+    }
+
+    bool weatherSet(i32 target) override {
+        WeatherManager* w = WeatherManager::instance();
+        if (!w || target < 0 || target > 2) return false;
+        w->stateSet(target);
+        return true;
+    }
+
+    InventoryInfo inventoryGet() override {
+        InventoryInfo out;
+        const PlayerManager* m = PlayerManager::instance();
+        const PlayableActor* a = m ? m->actor() : nullptr;
+        const Inventory* inv = a ? a->inventory() : nullptr;
+        const AppInventory* app = inv ? inv->application() : nullptr;
+
+        if (!app) return out;
+        out.present = true;
+        out.nbSlot = app->slotCount();
+        out.equipped = app->equipped();
+        out.currentType = app->currentType();
+        out.currentSlot = app->currentSlot();
+        out.emptySlots = app->emptySlots();
+        out.naked = app->naked();
+        const DRCManager* d = DRCManager::instance();
+        out.backpack = d && d->hasBackpack();
+        for (i32 i = 0; i < AppInventory::kSlots; i++) {
+            const AppInventory::Slot& sl = app->slot(i);
+            out.slots[i] = {sl.type, sl.count, sl.countMax};
+        }
+
+        out.itemCount = inv->itemCount() < 64 ? inv->itemCount() : 64;
+        for (i32 i = 0; i < out.itemCount; i++) out.items[i] = {inv->itemType(i), inv->itemObject(i)};
+        return out;
+    }
+
+    i32 goreEventsGet(GoreEvent* out, i32 max) override {
+        i32 n = 0;
+        for (const GoreEvent& e : goreLogTake()) {
+            if (n >= max) break;
+            out[n++] = e;
+        }
+
+        return n;
+    }
+
+    i32 matAnimChannelSet(i32 target, i32 channel, bool on) override {
+        const PlayerManager* m = PlayerManager::instance();
+        if (!m || !m->actor() || !m->puppet()) return -1;
+        matAnimPuppet_ = nullptr;
+        matAnimLevels_.clear();
+        matAnimChannel_ = channel;
+        if (target == 0 || target == 2) {
+            // Through the puppet's Shape_Manager's channel calls, as the gamecode makes them: the zombie's
+            // as its decay's start does (0x10265D90: 0x102742D0(channel, 1, 0x7F), then 0x102742F0(channel,
+            // 0x1C, 0)), the arms' as the player's close headshot does (0x100DC660: 0x1027B550(0xE, 1, 4),
+            // then 0x1027B490(0xE, 0x1C, 0))
+            Puppet* body = target == 0 ? const_cast<Puppet*>(nearestZombie()) : m->puppet();
+            const Shape_Manager* sm = body ? instanceOf<Shape_Manager>(body->object) : nullptr;
+            if (!sm) return -1;
+            const u32 regions = target == 0 ? 0x7F : 4;
+            body->channelSet(channel, on, regions);
+            if (on) body->channelFloatSet(channel, 0x1C, 0.0f);
+            matAnimPuppet_ = body;
+
+            return sm->channelEntries(channel, regions);
+        }
+
+        // The weapon in use's weapon puppet (vt+0x1D4, its +0xBC's vt+0x94(0), its object +0x1C), as
+        // 0x100DC660 reaches it: 0x1005C470 with its calls, the level on (SetInt 0x10000001) and its clock
+        // at 0 (SetFloat 0x1C); off, the switch alone (0x10010E20's). The levels matched are kept for the
+        // reads.
+        const Weapon_Entity* w = m->actor()->weaponInUse();
+        const Weapon_Puppet* wp = w ? w->weaponPuppet(0) : nullptr;
+        if (!wp) return -1;
+        OBJ* o = wp->object;
+        std::vector<MatAnimCall> calls{matAnimSetIntCall(0x10000001, on ? 1 : 0)};
+        if (on) calls.push_back(matAnimSetFloatCall(0x1C, 0.0f));
+        calls.push_back([this, o](i64 inst, i64 level) { matAnimLevels_.push_back({o, inst, level}); });
+
+        return matAnimGroupApply(o, 0, channel, calls, false);
+    }
+
+    bool matAnimChannelGet(f32 out[3]) override {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        if (matAnimPuppet_) {
+            // 0x10274290 -> 0x1027AB70: the channel's first entry whose object renders and whose level is on
+            const Shape_Manager* sm = instanceOf<Shape_Manager>(matAnimPuppet_->object);
+            if (!sm || !sm->channelOn(matAnimChannel_)) return false;
+            out[0] = matAnimPuppet_->channelFloatGet(matAnimChannel_, 0x1C);
+            out[1] = matAnimPuppet_->channelFloatGet(matAnimChannel_, 0x1D);
+            out[2] = matAnimPuppet_->channelFloatGet(matAnimChannel_, 0x1E);
+
+            return true;
+        }
+
+        // As 0x1027AB70 reads one: the first level that's on (MATANIM_GetInt 0x10000001) of an object
+        // that renders (OBJ_IsRender)
+        for (const MatAnimLevel& l : matAnimLevels_) {
+            if (!ai.OBJ_IsRender(l.object) || ai.MATANIM_GetInt(l.inst, l.level, 0x10000001) != 1) continue;
+            out[0] = ai.MATANIM_GetFloat(l.inst, l.level, 0x1C);
+            out[1] = ai.MATANIM_GetFloat(l.inst, l.level, 0x1D);
+            out[2] = ai.MATANIM_GetFloat(l.inst, l.level, 0x1E);
+
+            return true;
+        }
+
+        return false;
+    }
+
+private:
+    // matAnimChannelSet's target: a puppet whose Shape_Manager's channel was switched, or the weapon's
+    // levels its helper matched (the object, the instance and the level)
+    Puppet* matAnimPuppet_ = nullptr;
+    i32 matAnimChannel_ = 0;
+    struct MatAnimLevel {
+        OBJ* object = nullptr;
+        i64 inst = 0, level = 0;
+    };
+
+    std::vector<MatAnimLevel> matAnimLevels_;
+
+public:
+    i32 zombiesGet(ZombieState* out, i32 max) override {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        i32 n = 0;
+        for (const AI_Spawner_Template* sp : AI_Spawner_Template::allInstances()) {
+            if (n >= max) break;
+            ZombieState& s = out[n++];
+            s = ZombieState{};
+            s.spawner = sp->object;
+            s.applied = ai.OBJ_IsApply(sp->object) != 0;
+            s.status = sp->status();
+            s.timer = sp->timer();
+            s.delay = sp->delay();
+            s.zombieType = sp->tuning().zombieType;
+            if (const BunnyActor* a = sp->zombieObject() ? sp->zombie() : nullptr) zombieFill(s, a);
+        }
+
+        return n;
+    }
+
+    bool zombieInspect(OBJ* object, ZombieState* out) override {
+        const BunnyActor* actor = instanceOf<BunnyActor>(object);
+        if (!actor || !out) return false;
+        *out = ZombieState{};
+        zombieFill(*out, actor);
+        out->decaying = actor->decaying();
+        out->keepCadaver = actor->keepCadaver();
+        if (Puppet* puppet = actor->puppet()) {
+            out->decayClock = puppet->channelFloatGet(0xB, 0x1C);
+            out->decayOpacity = puppet->channelFloatGet(0xB, 0x1E);
+            out->decayThreshold = puppet->channelFloatGet(0xB, 0x1D);
+        }
+
+        return true;
+    }
+
+    i32 playerZombiesGet(ZombieState* out, i32 max) override {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        i32 n = 0;
+        for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::allInstances()) {
+            if (n >= max) break;
+            ZombieState& s = out[n++];
+            s = ZombieState{};
+            s.spawner = sp->object;
+            s.applied = ai.OBJ_IsApply(sp->object) != 0;
+            if (const BunnyActor* a = sp->zombie()) zombieFill(s, a);
+        }
+
+        return n;
+    }
+
+    static void zombieFill(ZombieState& s, const BunnyActor* a) {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        {
+            s.actor = a->object;
+            s.actorApplies = ai.OBJ_IsApply(a->object) != 0;
+            s.actorRank = i32(ai.OBJ_ApplyRankGet(a->object));
+            s.health = a->health();
+            s.maxHealth = a->maxHealth();
+            s.registered = a->registered();
+            s.speedCategory = a->speedCategory();
+            if (const BunnyController* c = a->controller()) {
+                s.brainState = c->machine().leaf();
+                if (const BehaviourRecord* r = c->handle().record()) {
+                    s.behaviour = r->behaviour ? r->behaviour->id() : -1;
+                    s.behaviourFlags = r->flags;
+                    if (auto* pm = dynamic_cast<const BehaviourPathMove*>(r->behaviour.get())) {
+                        s.pathOutcome = pm->outcome();
+                        s.pathCrossing = pm->crossingState();
+                        s.waypoint = pm->waypoint();
+                    }
+                }
+
+                if (const Entity* t = c->target(false)) s.target = t->object;
+                s.pointValid = c->pointValid();
+                s.point = c->point();
+                s.pointStimulus = c->pointStimulus();
+                s.phase = c->phase();
+            }
+
+            const std::string bt = a->behaviours().text();
+            std::snprintf(s.behaviours, sizeof s.behaviours, "%s", bt.c_str());
+            s.perceived = a->perceived();
+            s.slotFlags = a->slot(0).flags;
+            s.slotTimer = a->slot(0).timer;
+            s.detectorRun = a->detectorRun();
+            if (const Entity* b = a->bestTarget(true, true)) s.bestTarget = b->object;
+            s.rage = a->rage();
+            s.maxSpeed = a->maxSpeed();
+            if (const BaseEnemy_Puppet* bp = a->body()) {
+                s.puppetSpeedCategory = bp->speedCategory();
+                s.lookAtWeight = bp->lookAtWeight();
+                s.lookType = bp->target().i4C;
+                if (const auto* bunny = dynamic_cast<const BunnyPuppet*>(bp)) {
+                    s.penetrationReach = bunny->penetrationReach();
+                    s.penetrationShift = bunny->penetrationShift();
+                }
+            }
+
+            s.hits = a->lastHit().count;
+            s.boltLootCount = a->boltLootCount();
+            s.hanging = a->hanging();
+            s.ropeVisible = a->ropeObject() && ai.OBJ_IsRender(a->ropeObject());
+            s.underWaterCurtain = a->underWaterCurtain();
+            if (const BaseEnemy_Puppet* body = a->body()) s.water = waterState(*body);
+            if (const BaseEnemy_Puppet* body = a->body()) {
+                s.stuckBolts = i32(body->effects().stuckProjectileCount());
+                for (size_t i = 0; i < body->effects().stuckProjectileCount(); ++i) {
+                    if (OBJ* bolt = body->effects().stuckProjectileObject(i)) {
+                        ++s.liveBolts;
+                        if (ai.OBJ_IsRender(bolt)) ++s.visibleBolts;
+                    }
+                }
+
+                s.rainChannel = body->effects().rainChannel();
+                s.rainVisible = body->effects().rainVisible();
+                s.rainFxCount = body->effects().rainFxCount();
+                s.curtainOn = body->effects().curtainOn();
+                s.curtainFxCount = body->effects().curtainFxCount();
+                if (OBJ* bolt = body->effects().stuckProjectileObject(0)) s.firstBoltPosition = bolt->posGet();
+            }
+
+            s.lastHitBone = a->lastHit().bone;
+            s.lastHitDamage = a->lastHit().damage;
+            s.lastHitLevel = a->lastHit().level;
+            s.lastHitDown = a->lastHit().down;
+            s.lastHitHeadshot = a->lastHit().headshot;
+            s.lastHitBehaviour = a->lastHit().behaviour;
+            s.lastHitGeneric = a->lastHit().generic;
+            s.lastHitFall = a->lastHit().fall;
+            s.lastHitFront = a->lastHit().front;
+            s.comboLevel = a->comboLevel();
+            s.comboCount = a->comboCount();
+            s.finishHimEnabled = a->finishHimOffered();
+            s.jammer = a->jammer();
+            s.jammerDamage = a->jammerDamageTaken();
+            if (auto* body = dynamic_cast<BaseEnemy_Puppet*>(a->enemyPuppet())) {
+                std::string hooks;
+                for (const char* h : body->effectHooksTake()) hooks += (hooks.empty() ? "" : ", ") + std::string(h);
+                std::snprintf(s.effects, sizeof(s.effects), "%s", hooks.c_str());
+            }
+
+            s.timeDead = a->timeDead();
+            s.cheap = a->cheap();
+            s.released = a->released();
+            if (const EnemyManager* em = EnemyManager::instance()) {
+                s.ragdollsAwake = em->ragdolls();
+                s.ragdollMax = em->ragdollMax();
+                s.deadCount = u32(em->dead().size());
+                s.cadaverCount = u32(em->cadavers().size());
+            }
+
+            if (Puppet* rp = a->puppet()) {
+                std::string cmds;
+                for (const auto& [c, v] : rp->ragdollCommandsTake()) {
+                    char one[32];
+                    std::snprintf(one, sizeof one, "%s0x%X(%.3f)", cmds.empty() ? "" : " ", u32(c), v);
+                    cmds += one;
+                }
+
+                std::snprintf(s.ragdollCommands, sizeof(s.ragdollCommands), "%s", cmds.c_str());
+                s.ragdollFlags = rp->ragdollFlagsGet();
+                rp->ragdollBodies(s);
+            }
+
+            const Puppet* p = a->puppet();
+            if (!p) return;
+            s.puppet = p->object;
+            s.puppetApplies = ai.OBJ_IsApply(p->object) != 0;
+            s.puppetRank = i32(ai.OBJ_ApplyRankGet(p->object));
+            s.position = p->position();
+            s.sight = p->sight();
+            s.action = p->actions().action();
+            s.nodeAction =
+                p->actions().kit() ? i32(ai.ACT_NodeActionGet(p->actions().kit(), 0, p->actions().node())) : -1;
+            s.category = p->categoryCurrent();
+            s.groundTimer = p->groundTimer();
+            s.speed = p->animationSpeed();
+
+            if (const Shape_Manager* m = instanceOf<Shape_Manager>(p->object)) {
+                s.family = m->family();
+                s.outfit = m->outfit();
+                s.shape = m->shapeIndex();
+                s.variant = m->variantIndex();
+                s.head = m->headId();
+                s.accessory = m->accessoryId();
+                s.headObject = m->headObject();
+                s.upperObject = m->partObjectGet(4);
+                s.lowerObject = m->partObjectGet(2);
+                m->lookGet(&s.skinSet, &s.skinColor, &s.upBodyMat, &s.upBodyColor, &s.lowBodyMat, &s.lowBodyColor,
+                           &s.hat);
+                s.upSkinSub = m->partSubGet(4, 0);
+                s.upClothSub = m->partSubGet(4, 1);
+                s.lowSkinSub = m->partSubGet(2, 0);
+                s.lowClothSub = m->partSubGet(2, 1);
+            }
+        }
+    }
+
+    i32 lootsGet(LootState* out, i32 max, bool* looting, i32* lootCount, i32 (*entries)[3]) override {
+        const DRCManager* drc = DRCManager::instance();
+        const AppInventory* app = drc ? drc->inventory() : nullptr;
+        const AI_InteractiveObjectCallback* looted = app && app->looting() ? app->lootContainer() : nullptr;
+
+        if (looting) *looting = app && app->looting();
+        if (lootCount) *lootCount = app ? app->lootCount() : 0;
+        if (entries)
+            for (i32 i = 0; i < 8; i++) {
+                const AppInventory::Slot s = app ? app->lootEntry(i) : AppInventory::Slot{};
+                entries[i][0] = s.type;
+                entries[i][1] = s.count;
+                entries[i][2] = s.countMax;
+            }
+
+        i32 n = 0;
+        for (const AI_InteractiveObjectCallback* c : AI_InteractiveObjectCallback::allInstances()) {
+            if (n >= max) break;
+            LootState& s = out[n++];
+            s.object = c->object;
+            s.type = c->lootType();
+            s.applied =
+                c->modifier && g_AIFunctionTable->MDF_IsApply && g_AIFunctionTable->MDF_IsApply(c->modifier) != 0;
+            s.enterOn = c->enterCallback().enabled();
+            s.enterUse = c->enterCallback().inUse();
+            s.exitOn = c->exitCallback().enabled();
+            s.exitUse = c->exitCallback().inUse();
+            s.parts = c->partsState();
+            s.open = c->open();
+            s.looted = c == looted;
+            s.count = c->entryCount();
+            s.dialogs = c->dialogCount();
+            s.dialogIndex = c->dialogIndex();
+            s.noMoreDialog = c->noMoreDialog();
+            for (i32 i = 0; i < 8 && i < s.count; i++) {
+                s.items[i][0] = c->item(i).type;
+                s.items[i][1] = c->item(i).count;
+            }
+        }
+
+        return n;
+    }
+
+    i32 ressourcesGet(RessourceState* out, i32 max, i32* areas, i32 maxAreas, i32* scanned, bool* dealt,
+                      i32* place) override {
+        const RessourcesManager* m = RessourcesManager::instance();
+        *scanned = 0;
+        *dealt = false;
+        *place = -1;
+        if (!m) return -1;
+        *dealt = m->dealt();
+        if (const DRCManager* drc = DRCManager::instance())
+            if (const auto* mm = dynamic_cast<const APPMacroMap*>(drc->applicationAt(24))) *place = mm->currentPlace();
+        i32 n = 0;
+        for (const RessourcesManager::Weapon& w : m->weapons())
+            if (n < max) out[n++] = {true, 1, w.type, w.mapId, w.area};
+        for (const RessourcesManager::Item& i : m->items())
+            if (n < max) out[n++] = {false, i.qty, i.type, i.mapId, i.area};
+        for (const i32 a : m->scannedCapture())
+            if (*scanned < maxAreas) areas[(*scanned)++] = a;
+
+        return n;
+    }
+
+    i32 pickupsGet(PickupState* out, i32 max) override {
+        i32 n = 0;
+        for (const PickableObject* p : PickableObject::allInstances()) {
+            if (n >= max) break;
+            PickupState& s = out[n++];
+            s.object = p->object;
+            s.type = p->inventoryType();
+            s.count = p->capacityCount();
+            s.countMax = p->capacityMax();
+            s.picked = p->picked();
+            s.applied =
+                p->modifier && g_AIFunctionTable->MDF_IsApply && g_AIFunctionTable->MDF_IsApply(p->modifier) != 0;
+            s.copy = p->object && g_AIFunctionTable->OBJ_IsDuplicated(p->object) != 0;
+        }
+
+        return n;
+    }
+
+    i32 commodesGet(CommodeState* out, i32 max) override {
+        const PlayerManager* m = PlayerManager::instance();
+        if (!m) return 0;
+        i32 n = 0;
+        for (const Door* d : m->doors())
+            for (const DoorBlocker& l : d->locks()) {
+                if (l.type() != 5 || n >= max) continue;
+                CommodeState& s = out[n++];
+                s.door = d->object;
+                s.commode = l.blocker();
+                s.on = l.on();
+                s.active = l.active();
+                s.offered = l.offered();
+                s.enabled = l.callback().enabled();
+                s.inUse = l.callback().inUse();
+            }
+
+        return n;
+    }
+};
+
+Tools g_tools;
+
+}  // namespace
+
+}  // namespace rabbids
+
+extern "C" __attribute__((visibility("default"))) RabbidsTools* rabbidsToolsGet() { return &rabbids::g_tools; }

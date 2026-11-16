@@ -11,7 +11,7 @@
 // are the AI natives over it; the horde's spawn points (rabbids::AI_Horde,
 // docs/gameplay/zombies.md 3.4) draw from it. The AI director's start (0x1029F3C0, the AI manager's
 // init) reseeds it with MTH_IntRand(0, 100000) through MTH_RandSeedSet
-// (Rabbids/managers/ai_director.h).
+// (Rabbids/Managers/ai_director.h).
 namespace mth {
 
 class RandomSeed {

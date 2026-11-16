@@ -30,7 +30,7 @@ The player state's `xp` (`rabbids_save::PlayerXP`, registration `0x101C4900`, th
 
 ## 5. Mirrored [V, 2026-10-16]
 
-`rabbids/drc/app_weapon_level.{h,cpp}`; the HUD update's notice (`Rabbids/player/playable_actor/playable_actor_hud.cpp`); the kills to the next level (`Player::weaponProgress`) and the curve's last x (`GameManager::weaponMaxXp`); the save's `xp` (`rabbids/flow/save_manager.cpp`).
+`rabbids/drc/app_weapon_level.{h,cpp}`; the HUD update's notice (`Rabbids/Player/PlayableActor/playable_actor_hud.cpp`); the kills to the next level (`Player::weaponProgress`) and the curve's last x (`GameManager::weaponMaxXp`); the save's `xp` (`rabbids/flow/save_manager.cpp`).
 
 ## 6. Checks
 

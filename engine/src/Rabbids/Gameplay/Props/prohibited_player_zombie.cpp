@@ -1,0 +1,17 @@
+#include "Rabbids/Gameplay/Props/prohibited_player_zombie.h"
+
+#include "Rabbids/Managers/game_manager.h"
+
+namespace rabbids {
+
+ProhibitedPlayerZombie::~ProhibitedPlayerZombie() {
+    // 0x1018D810: with a game manager, the object taken out of its list
+    if (GameManager* game = GameManager::instance()) game->prohibitedZoneRemove(object);
+}
+
+void ProhibitedPlayerZombie::init() {
+    // 0x1018D870
+    if (GameManager* game = GameManager::instance()) game->prohibitedZoneAdd(object);
+}
+
+}  // namespace rabbids

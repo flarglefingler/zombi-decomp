@@ -13,7 +13,7 @@
 // global 0x1035C2F8; PlayableActor's registration is 0x100E88A0), and the engine applies an
 // object's .reflx over the class's .rflxi into the instance itself, resolving the references
 // (curves, objects) as it goes. Here the gamecode reads the values with its own reader
-// (src/Rabbids/reflx, [I]; docs/deviations.md): the engine loads the two files and hands over their
+// (src/Rabbids/Reflection, [I]; docs/deviations.md): the engine loads the two files and hands over their
 // data sections and reference tables.
 namespace reflx {
 
@@ -44,7 +44,7 @@ using CreateFn = ai::Model* (*)(const Resource* instance, const Resource* defaul
 // scripts.md 2): the trigger's reflected struct (its +8), its size (0x80), its class (ai::Trigger,
 // 0x334E832A) and 1. A method reads its parameters' struct from it (or takes `data` as the struct
 // itself when `classHash` is the struct's own, 0xA423B612). [I] Here `data` is the gamecode's trigger
-// (Rabbids/scripts/trigger.h).
+// (Rabbids/Triggers/trigger.h).
 struct MethodParams {
     const void* data = nullptr;
     u32 size = 0;

@@ -28,7 +28,7 @@ Friends play the campaign together:
 
   Each needs a "which player" answer. That, and not the network code, is most of the work.
 - **The Wii U's multiplayer leftovers are King of Zombies.** That mode was one survivor against a zombie "king" on the GamePad, with the survivor shown as an icon.
-  - Its remains: `GF+0x84` bit 6, the game flow's multiplayer flag ([../gameplay/flow/campaign.md](../gameplay/flow/campaign.md)); `rabbids_save::Versus`, its scoreboard ([../gameplay/flow/saves.md](../gameplay/flow/saves.md)); `PlayerManager`'s `m_ForceUseNetworkPlayer` model (`engine/src/Rabbids/player/player_manager.h`); and the HUD_ASYMETRIC and HUD_COMMANDER movies ([../formats/fire.md](../formats/fire.md)).
+  - Its remains: `GF+0x84` bit 6, the game flow's multiplayer flag ([../gameplay/flow/campaign.md](../gameplay/flow/campaign.md)); `rabbids_save::Versus`, its scoreboard ([../gameplay/flow/saves.md](../gameplay/flow/saves.md)); `PlayerManager`'s `m_ForceUseNetworkPlayer` model (`engine/src/Rabbids/Player/PlayerManager/player_manager.h`); and the HUD_ASYMETRIC and HUD_COMMANDER movies ([../formats/fire.md](../formats/fire.md)).
   - We don't reuse those HUD movies; they belong to a different mode.
   - The data has **no third-person animations for the player** (the user).
 - **One area is loaded at a time.** A level state is a `.wog` of many worlds: 45–52 in slot 0 in the documented examples, with the rooms behind doors streamed into slots 1–7. An area change drops every world the new state doesn't name and keeps only the session's kits ([../gameplay/flow/streaming.md](../gameplay/flow/streaming.md) 1, 4).

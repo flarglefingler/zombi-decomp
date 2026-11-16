@@ -31,7 +31,7 @@ So the PS4 build adds no coded line the PC build lacks: its 3 are a subset. (A f
 | tag | severity | code | text template | our module |
 |---|---|---|---|---|
 | `SNF` | ERR | 1006 | `Global SNF is not enabled on WORLD !n` | `engine/src/LyN/Sound/Snf` (the world-bound sound binds, [../formats/sound.md](../formats/sound.md)) |
-| `Loading` | ERR | 0006 | `SwapRef file $k%08X can't be found in project` | the loader that resolves swap references: `engine/src/Rabbids/flow/loading_manager.cpp` is the gamecode side; the engine side is `LyN/World` and `LyN/Resource` |
+| `Loading` | ERR | 0006 | `SwapRef file $k%08X can't be found in project` | the loader that resolves swap references: `engine/src/Rabbids/Flow/Loading/loading_manager.cpp` is the gamecode side; the engine side is `LyN/World` and `LyN/Resource` |
 | `GRP` | ERR | 5029 | `GRP modifier $k%08X contains a hole.` | `engine/src/LyN/Objects` (the group modifier; documented in [../formats/world.md](../formats/world.md): a null member) |
 
 ## 3. Tags seen across the three witnesses [V]

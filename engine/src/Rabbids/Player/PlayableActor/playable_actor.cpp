@@ -1,0 +1,447 @@
+#include "Rabbids/Player/PlayableActor/playable_actor.h"
+
+#include <cmath>
+
+#include "Gear/log.h"
+#include "Rabbids/Camera/cam_playable_actor_camera.h"
+#include "Rabbids/Math/curves.h"
+#include "Rabbids/Flow/cheat_gate.h"
+#include "Rabbids/Save/SaveManager/profile_difficulty.h"
+#include "Rabbids/Player/HumanPuppetFPS/human_puppet_fps.h"
+#include "Rabbids/Player/HumanPuppetThird/human_puppet_third.h"
+#include "Rabbids/Library/interfaces.h"
+#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Library/tuning.h"
+#include "Rabbids/Math/vector.h"
+
+namespace rabbids {
+
+PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbids::Actor"), kClassName) {
+    Tuning t(actor, kClassName);
+    rumbleClimbObstacle_ = PadRumbleDescriptor::read(actor, "m_Rumble_ClimbObstacle");
+    rumbleDecorpo_ = PadRumbleDescriptor::read(actor, "m_Rumble_Decorpo");
+    rumbleDefault_ = PadRumbleDescriptor::read(actor, "m_Rumble_Default");
+    rumbleStamina_ = PadRumbleDescriptor::read(actor, "m_Rumble_Stamina");
+    rumbleHit_ = PadRumbleDescriptor::read(actor, "m_Rumble_Hit");
+    rumbleGrabEnter_ = PadRumbleDescriptor::read(actor, "m_Rumble_GrabEnter");
+    rumbleGrabNearly_ = PadRumbleDescriptor::read(actor, "m_Rumble_GrabNearly");
+    stimuliLoad(actor);
+    attackedLoad(actor);
+
+    // Controller type 1 (keyboard and mouse) reads tweak index 0 (docs/player.md, Keys to stick).
+    // The gamecode falls back to index 0's curves when the type's are null; with index 0 itself
+    // there is nothing to fall back to.
+    const reflx::View mv = actor.element("m_MoveTweaks", 0);
+    if (!mv.valid()) LOG_ERROR("rabbids::PlayableActor: no m_MoveTweaks[0]");
+    Tuning m(mv, "m_MoveTweaks[0]");
+    tweak_.frictionCoefInAir = m.f("frictionCoef_InAir");
+    tweak_.frictionCoefStoppingOnGround = m.f("frictionCoef_StoppingOnGround");
+    tweak_.speedFactorInAir = m.f("speedFactor_InAir");
+    tweak_.runMinPadInputToConsiderStrafing = m.f("runMinPadInputToConsiderStrafing");
+    tweak_.blendOnJoyForMove = m.f("BlendOnJoyForMove");
+    tweak_.runYmaxValue = m.f("runYmaxValue");
+    tweak_.speedCoefFromPad = curveGet(m.key("speedCoefFromPadCurve"));
+    tweak_.speedFactorFromStrafeAngle = curveGet(m.key("speedFactorFromStrafeAngle"));
+    tweak_.speedCoefFromTimerSinceMoved = curveGet(m.key("speedCoefFromTimerSinceMoved"));
+    tweak_.strafeAngleFromPadAngle = curveGet(m.key("strafeAngleFromPadAngle"));
+    tweak_.runStrafeAngleFromPadAngle = curveGet(m.key("runStrafeAngleFromPadAngle"));
+    tweak_.calibration = curveGet(m.key("CalibrationCurve"));
+    tweak_.axeConvertionFromPadAngle = curveGet(m.key("AxeConvertionFromPadAngle"));
+    tweak_.speedFactorInWater = curveGet(m.key("speedFactor_InWater"));
+
+    // 0x100EFA70: Xbox controller type 1 uses tweak index 0, with the IS_ fields when aiming.
+    const reflx::View rv = actor.element("m_RotationTweaks", 0);
+    if (!rv.valid()) LOG_ERROR("rabbids::PlayableActor: no m_RotationTweaks[0]");
+    Tuning rot(rv, "m_RotationTweaks[0]");
+    rotationTweak_.runningCoef = rot.f("rotationRunningCoef");
+    const char* prefix[2] = {"", "IS_"};
+    for (int profile = 0; profile < 2; profile++) {
+        auto field = [&](const char* name) { return std::string(prefix[profile]) + name; };
+        rotationTweak_.speedMax[profile] = curveGet(rot.key(field("rotationSpeedMaxFromToggle_Hor").c_str()));
+        rotationTweak_.padValueFromAngle[profile] = curveGet(rot.key(field("rotationPadValueFromAngle").c_str()));
+        rotationTweak_.speedFromAngle[profile] = curveGet(rot.key(field("rotationSpeedFromAngle").c_str()));
+        rotationTweak_.blendIncrease[profile] = rot.f(field("RotBlendIncrease").c_str());
+        rotationTweak_.blendDecrease[profile] = rot.f(field("RotBlendDecrease").c_str());
+        rotationTweak_.accelerationHor[profile] =
+            curveGet(rot.key(field("rotationAccelerationFromAccelerationTime_Hor").c_str()));
+        rotationTweak_.accelerationVer[profile] =
+            curveGet(rot.key(field("rotationAccelerationFromAccelerationTime_Ver").c_str()));
+        rotationTweak_.padXRemap[profile] = curveGet(rot.key(field("rotationPadValueXRemap").c_str()));
+        rotationTweak_.padYRemap[profile] = curveGet(rot.key(field("rotationPadValueYRemap").c_str()));
+    }
+
+    rotationTweak_.changeDirection90 = rot.f("RotTweak90DegreeChangeDirection");
+    rotationTweak_.timeSameDirection = rot.f("TimeSameDirectionFor");
+    rotationTweak_.joyNullEpsilon = rot.f("JoyNullEpsilon");
+
+    // The damage (the constructor 0x100D92A0 sets +0x2F8: the Entity's update dispatches its pafs)
+    damageable_ = true;
+    m_HealthMax_Story = t.f("m_HealthMax_Story");
+    m_SleepTime = t.f("m_SleepTime");
+    m_Fall_ToDeathMinHeight = t.f("m_Fall_ToDeathMinHeight");
+    fallHeightFactorInGrab_ = t.f("m_Fall_HeightFactorInGrab");
+    m_ViewDetection_OpeningAngleDegree_Max = t.f("m_ViewDetection_OpeningAngleDegree_Max");  // +0x8F8
+    m_Fall_DamageFromHeight = curveGet(t.key("m_Fall_DamageFromHeight"));
+    m_Crouch_SpeedFactor = t.f("m_Crouch_SpeedFactor");
+    m_FoleyWalkFirstMoveTime = t.f("m_FoleyWalkFirstMoveSpeed");
+    firstMoveTime_ = t.f("m_FoleyWalkFirstMoveTime");
+    const char* suffix[2] = {"", "_Easy"};
+    for (int e = 0; e < 2; e++) {
+        auto f = [&](const char* name) { return t.f((std::string(name) + suffix[e]).c_str()); };
+        staminaLowThreshold_[e] = f("m_Stamina_LowTresholdPercentage");
+        staminaNormalThreshold_[e] = f("m_Stamina_NormalTresholdPercentage");
+        staminaDrainRunning_[e] = f("m_Stamina_DecreaseSpeedWhenRunning");
+        staminaDrainBash_[e] = f("m_Stamina_DecreaseSpeedWhenHandToHandBash");  // +0x7EC / +0x810
+        staminaDrainPush_[e] = f("m_Stamina_DecreaseSpeedWhenPushBack");        // +0x7F0 / +0x814
+        staminaRefill_[e] = f("m_Stamina_IncreaseSpeedWhenIdle");
+        staminaRefillLow_[e] = f("m_Stamina_IncreaseSpeedWhenIdleAndLow");
+        staminaDelay_[e] = f("m_Stamina_DelayBeforeRefill");
+        staminaDelayLow_[e] = f("m_Stamina_DelayBeforeRefillAndLow");
+    }
+
+    m_ViewTweaks_RunningStartZoomCurve = curveGet(t.key("m_ViewTweaks_RunningStartZoomCurve"));
+    m_ViewTweaks_RunningEndZoomCurve = curveGet(t.key("m_ViewTweaks_RunningEndZoomCurve"));
+
+    // The weapons' and the push's (docs/gameplay/melee.md 2.3, 3)
+    m_Weapon_FrontKick_Template = t.key("m_Weapon_FrontKick_Template");             // +0x91C
+    m_BackPack_Inventory_Template = t.key("m_BackPack_Inventory_Template");           // +0x914
+
+    // m_SpoolableActions (+0xB7C): each one's delay (0.3 s in PC_Actor.reflx); the timers 0
+    for (size_t i = 0; i < 3 && i < actor.arraySize("m_SpoolableActions"); i++)
+        m_SpoolableActions[i].delay = actor.element("m_SpoolableActions", i).f32Field("delay").value_or(0.0f);
+    pushInvincibility_ = t.f("m_TimePushBack_Invicibility");               // +0x948
+    meleeInvincibility_ = t.f("m_TimeMeleeAttack_Invicibility");           // +0x94C
+    m_Delay_AutoReload = t.f("m_Delay_AutoReload");                          // +0x90C
+    m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims =
+        t.i("m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims");  // +0x910
+    m_Footkick_AnimSpeedRatioCurve = curveGet(t.key("m_Footkick_AnimSpeedRatioCurve"));    // +0x83C
+    footkickMinPitch_ = t.f("m_Footkick_MinPitch");                        // +0x82C
+    footkickMaxPitch_ = t.f("m_Footkick_MaxPitch");                        // +0x830
+    footkickBlendSpeed_ = t.f("m_Footkick_BlendSpeed");                    // +0x834
+    aimingHelperBlendSpeed_ = t.f("m_AimingHelper_BlendSpeed");            // +0x8AC
+    noAimingHelperBlendSpeed_ = t.f("m_NoAimingHelper_BlendSpeed");        // +0x8B0
+    noAimRotationFactor_ = t.f("m_AimingHelper_NoAimRotationFactor");      // +0x8B4
+    noAimStrafeFactor_ = t.f("m_AimingHelper_NoAimStrafeFactor");          // +0x8B8
+    snapTime_ = t.f("m_AimingHelper_SnapTime");                            // +0x8BC
+    snapDistance_ = t.f("m_AimingHelper_SnapDistance");                    // +0x8C0
+    hthMove_ = curveGet(t.key("hthCoefFromTime_Move"));                    // +0x4B0
+    hthRotate_ = curveGet(t.key("hthCoefFromTime_Rotate"));                // +0x6AC
+    m_UturnCurveAngularSpeed = curveGet(t.key("m_UturnCurveAngularSpeed"));             // +0x4B8
+    shootMaxInputInteraction_ = t.f("m_Shoot_MaxInputTimeWhenInteraction");        // +0x828
+    footkickMaxInputInteraction_ = t.f("m_Footkick_MaxInputTimeWhenInteraction");  // +0x84C
+
+    // The HUD's (playable_actor_hud.cpp)
+    m_Aiming_CrosshairActivate = t.b("m_Aiming_CrosshairActivate");  // +0x8C4
+    m_HitScreen_Duration = t.f("m_HitScreen_Duration");              // +0x900
+    m_VomitoScreen_Duration = t.f("m_VomitoScreen_Duration");         // +0x904
+    m_HitIndicators_TemplateObject = t.key("m_HitIndicators_TemplateObject");  // +0x388
+    m_Hit_MoveAnim = curveGet(t.key("m_Hit_MoveAnim"));               // +0xB6C
+    m_ammoIndicator_lowPercentage = t.f("m_ammoIndicator_lowPercentage");     // +0xBAC
+    m_healthbar_lowPercentage = t.f("m_healthbar_lowPercentage");    // +0xBB0
+
+    // The close headshot's blood (playable_actor_blood.cpp)
+    m_Headshot_BloodScreen = t.key("m_Headshot_BloodScreen");                // +0xB60
+    m_SpitterScreen = t.key("m_SpitterScreen");                             // +0xB44
+
+    // The water on the lens (playable_actor_water_screen.cpp)
+    m_Water_OnScreen = t.key("m_Water_OnScreen");      // +0xB4C
+    m_Water_FadeInTime = t.f("m_Water_FadeInTime");        // +0xB54
+    m_Water_DurationTime = t.f("m_Water_DurationTime");    // +0xB58
+    m_Water_FadeOutTime = t.f("m_Water_FadeOutTime");      // +0xB5C
+    m_Headshot_ProjectionDistance = t.f("m_Headshot_ProjectionDistance");    // +0xB68
+
+    // The view tweaks (rabbids::ViewTweakData, 0x48 bytes, registration 0x100EB1E0): index 0's
+    // ladder curves (the other profiles fall back to it, 0x100F4220 / 0x100F42D0)
+    const reflx::View vt = actor.element("m_ViewTweaks", 0);
+    if (!vt.valid()) LOG_ERROR("rabbids::PlayableActor: no m_ViewTweaks[0]");
+    Tuning v(vt, "m_ViewTweaks[0]");
+    viewCalibration_ = curveGet(v.key("CalibrationCurve"));
+    aimingHelperSnapSpeed_ = curveGet(v.key("aimingHelperSnapSpeed"));
+    ladderCurves_[0][0] = curveGet(v.key("ladder_ClimbUp_Input_Offset_Hor"));
+    ladderCurves_[0][1] = curveGet(v.key("ladder_ClimbUp_Input_Offset_Ver"));
+    ladderCurves_[1][0] = curveGet(v.key("ladder_ClimbDown_Input_Offset_Hor"));
+    ladderCurves_[1][1] = curveGet(v.key("ladder_ClimbDown_Input_Offset_Ver"));
+
+    // The torch
+    m_displayFlashLight = t.b("m_displayFlashLight");
+    m_flashLightTemplate = t.key("m_flashLightTemplate");
+    offsetPos_[0] = t.v("m_flashLight_OffsetPos");
+    offsetRotations_[0] = t.v("m_flashLight_OffsetRotations");
+    blendCoef_[0] = t.f("m_flashLight_BlendCoef");
+    offsetPos_[1] = t.v("m_flashLight_OffsetPos_Third");
+    offsetRotations_[1] = t.v("m_flashLight_OffsetRotations_Third");
+    blendCoef_[1] = t.f("m_flashLight_BlendCoef_Third");
+    auto curves = [&](const char* name, MathCurve** out, size_t count) {
+        const size_t n = actor.arraySize(name);
+        if (n != count) LOG_WARN("rabbids::PlayableActor: %s has %zu curves, expected %zu", name, n, count);
+        for (size_t i = 0; i < count && i < n; i++)
+            if (auto key = actor.keyElement(name, i)) out[i] = curveGet(*key);
+    };
+
+    curves("m_flashLight_BlinkCurve", m_flashLight_BlinkCurve, 10);
+    curves("m_flashLight_CinematicCurve", m_flashLight_CinematicCurve, 10);
+    curves("m_flashLight_JammerCurve", m_flashLight_JammerCurve, 3);
+    fadeInCurve_ = curveGet(t.key("m_flashLight_FadeInCurve"));
+    fadeOutCurve_ = curveGet(t.key("m_flashLight_FadeOutCurve"));
+    m_flashLight_BatterieConsumeSpeed = t.f("m_flashLight_BatterieConsumeSpeed");
+    consumeSpeedLowBeam_ = t.f("m_flashLight_BatterieConsumeSpeedLowBeam");
+    highBeamToggleHoldTime_ = t.f("m_flashLight_HighBeamToggleHoldTime");
+    m_flashLight_BatterieFillinSpeed = t.f("m_flashLight_BatterieFillinSpeed");
+    m_flashLight_BatterieTimeout = t.f("m_flashLight_BatterieTimeout");
+    m_flashLight_BatterieMinToBlink = t.f("m_flashLight_BatterieMinToBlink");
+    m_flashLight_BatterieBlink = curveGet(t.key("m_flashLight_BatterieBlink"));
+    m_flashLight_BatterieMinToOrange = t.f("m_flashLight_BatterieMinToOrange");  // (the inventory screen's, 0x101FCFD0)
+    flashLightUser_.actor = this;
+}
+
+PlayableActor::~PlayableActor() {
+    // Its manager's game player forgets it (the actor's +0x328, 0x1019A8A0). [I] Its own manager: the
+    // worlds' swap to the front end makes a second players list while the first still runs, which
+    // the DLL's single DAT_103952F4 doesn't have (docs/deviations.md T220)
+    if (manager_) manager_->actorDestroyed(this);
+
+    // vt+0xB4 (0x100E11A0): the listener out of the user manager
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(&flashLightUser_);
+}
+
+void PlayableActor::teardown() {
+    // 0x100E11A0
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (flashLightRef_) {
+        // The reference holds a live object (its serial +8 positive, the object +4)
+        if (OBJ* torch = ai.SCR_ObjRefResolve(flashLightRef_)) ai.OBJ_DestroyRequest(torch);
+        flashLightRef_ = nullptr;
+        flashLight_ = nullptr;
+        for (MDF*& l : highLights_) l = nullptr;  // +0xE88..+0xE90
+        lowLights_[0] = nullptr;  // +0xE94
+    }
+
+    forcedMove_.reset();  // +0x1010
+    g_ai_EngineInterface->worldCallbacksRemove(modifier);  // vt+0x58
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(&flashLightUser_);
+}
+
+void PlayableActor::init() {
+    // 0x100E72C0 (after the base's, 0x102562C0): the health's maximum (+0x2C0) m_HealthMax_Story
+    // (m_HealthMax_RTS with the game flags' bit 6, [I] 0: no game flow), the health set to it
+    // (vt+0xE0(max, 0, 0)); +0xE48, +0xE4C, +0xE64 cleared, +0xE60 m_TimeAfterGrab_Invicibility (not
+    // mirrored: nothing reads them here); the torch. The actor's own sound helper isn't
+    // mirrored. The behaviour table and the manager's channel mask, 0xBF
+    // (vt+0x104 = 0x100E00A0 -> 0x1025DE10; [I] where vt+0x104 is called isn't traced: here,
+    // before any behaviour starts)
+    maxHealth_ = m_HealthMax_Story;
+    healthSet(maxHealth(), false, false);
+    g_AIFunctionTable->OBJ_ControlSet(object, 0x40000, 0);
+    flashLightCreate();
+    behaviours_.maskSet(0xBF);
+}
+
+void PlayableActor::start() {
+    // The base's (rabbids::Entity 0x10256290 -> 0x1025CA20): AfterPhysics_CB on the world's event 1
+    // (0x1000B220: ai::EngineInterface vt+0x4C with list 0). [I] Its placement of the puppet at the
+    // actor (vt+0xB0, 0x10255A20) is the tools' spawn's (PlayerManager::spawn; docs/deviations.md
+    // T10).
+    afterPhysicsHook();
+
+    // 0x100E7280: the +0x378 listener for the object pass's end
+    if (g_LyNUserManagerInterface)
+        g_LyNUserManagerInterface->userAdd(&flashLightUser_, LyNUserManagerInterface::kObjectPassEnd);
+}
+
+
+void PlayableActor::update(f32 dt) {
+    if (!manager_ || !puppet_ || !camera_ || !manager_->spawned()) return;
+
+    // 0x10251910: vt+0x48, vt+0x4C, vt+0x50.
+    // vt+0x48 (0x100DB340): the heartbeat, the landing (its sector update isn't mirrored) and the
+    // fall's damage, the Entity's update (0x10253210: the move command reset, 0x1025B790 ->
+    // 0x10259F00; the pafs dispatched, the death started; then the fall's reference), the breath
+    // (0x100E0D60), the running zoom (vt+0x204), then the arms' behaviour
+    heartbeat();
+    landing(dt);
+    fallDamage();
+    actorUpdate(dt);
+    breathe();
+
+    // (+0xC60 / +0xC64: [I] not mirrored.) With no network replica (+0x18): the hit indicators
+    // (0x100DF7B0: copies of m_HitIndicators_TemplateObject, HIT_DIR.obj, turned toward each hit
+    // and faded through their material animation), the hit screen (0x100DFFD0), the vomit
+    // screen's time (+0xD78, and +0x32C with the HUD), the HUD's gauges (0x100E4220)
+    hitIndicatorsUpdate(dt);
+    hitScreenUpdate(dt);
+    vomitUpdate(dt);
+    hudUpdate(dt);
+    weaponAimUpdate(dt);  // 0x100E6DF0
+
+    // Then, as 0x100DB340 orders them (the DLL's first game flag test, bit 6 with the game flow's mode
+    // 1, is the multiplayer's: clear in the campaign): the noise (0x100DC590), the anxious voice's
+    // list stopped or kept, then the running zoom (vt+0x204)
+    noiseUpdate();
+    anxiousVoice();
+    updateRunningZoom(dt);
+
+    // The time since the last grab (+0xE60) counted, the invincibility's timer (+0xE64) down
+    sinceGrab_ = sinceGrab_ + dt;
+    if (0.0f < invincibility_) invincibility_ = invincibility_ - dt;
+    grabLevelUpdate();
+
+    // m_SpoolableActions' running timers counted down to 0
+    for (SpoolableAction& s : m_SpoolableActions)
+        if (0.0f < s.timer) s.timer = s.timer - dt < 0.0f ? 0.0f : s.timer - dt;
+    weaponRenderFollow();  // +0xE58: the weapon hidden while list 1013 is live
+    armsDepthRangeFollow();  // the actor's puppet's depth range made the weapon in use's (0x100DBFC7)
+    armsStart();
+    interactionFrameUpdate();  // the vt+0x48's end: the corpse loot's frame put back (0x100DB340)
+
+    // vt+0x4C (0x10253CB0): the controller (the input read through the PlayerManager's key
+    // table), then the behaviours
+    input_ = manager_->controlInput();
+    controller_.update(dt, input_);
+    behaviours_.update(dt);
+
+    // vt+0x50 (0x100DB2E0): 0x100E34D0, the puppets (0x100E47B0), the blood (0x100DC8B0),
+    // 0x100E5300, the spit screen (0x100E2EE0), 0x100E1260, then 0x102531D0 -> 0x1025B300, the
+    // command resolved into the puppet's target.
+    shakeUpdate();
+    setupPuppets();
+    headshotBloodUpdate();
+    waterScreenUpdate(dt);  // 0x100E5300 (the water on the lens, then the water curtain)
+    spitScreenUpdate();  // 0x100E2EE0
+    burnUpdate(dt);  // 0x100E1260
+    commandResolve();
+}
+
+void PlayableActor::placed() {
+    // 0x10255A20 after the puppet's placement (0x1025C910): the puppet's position (+0x188), and
+    // the fall's reference at the actor's height (+0x304)
+    if (puppet_) lastPuppetPos_ = puppet()->position();
+    fallReference_ = object->posGet().z;
+}
+
+void PlayableActor::lookReset(bool on) {
+    // vt+0x60 (0x100E1670): the puppet's (vt+0x94(0): itself) look at the actor's sight
+    // (OBJ_SightGet), Z up, the pitch 0 (vt+0x108)
+    if (!on || !puppet_) return;
+    core::Vec3 s;
+    g_AIFunctionTable->OBJ_SightGet(object, &s);
+    puppet()->lookSet(s, {0.0f, 0.0f, 1.0f}, 0.0f);
+}
+
+
+void PlayableActor::setGait(int gait) {
+    HumanPuppet& puppet = *this->puppet();
+
+    // 0x100E0780: the running zoom's curve follows the gait
+    if (gait == 1) {
+        if (puppet.gait() != 1 && m_ViewTweaks_RunningStartZoomCurve != zoomCurve_) {
+            zoomCurve_ = m_ViewTweaks_RunningStartZoomCurve;
+            zoomT_ = 0;
+            zoomRate_ = 1;
+        }
+    } else if (puppet.gait() == 1) {
+        // The zoom out starts where the zoom in got to
+        // FUN_100DCDC0
+        const f32 done = zoomCurve_ ? zoomT_ / g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) : 1.0f;
+        if (m_ViewTweaks_RunningEndZoomCurve != zoomCurve_) {
+            zoomCurve_ = m_ViewTweaks_RunningEndZoomCurve;
+            zoomT_ = 0;
+            zoomRate_ = 1;
+        }
+
+        if (zoomCurve_)
+            zoomT_ = g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) *
+                     std::fmin(1.0f, std::fmax(0.0f, 1.0f - done));  // FUN_100DCD30
+    }
+
+    puppet.setGait(gait);
+}
+
+void PlayableActor::updateStamina(int kind, f32 dt) {
+    // 0x100E0870: 0 running, 1 push-back (the shove, behaviour 0x2B), 2 hand-to-hand bash (the
+    // swing, 0x3F), 3 refill
+    const int e = profileEasy() ? 1 : 0;  // 0x101BD080, tested by each stamina value
+    f32 delta = 0;
+    if (kind == 0) {
+        // (With bit 6 of the game flags' [DAT_10379E8C+0x10CC]+0x84 set, a drain is cancelled while
+        // 0x102DB5C0's object has +0x4CC > 0. [I] The game flags are taken as 0, as the torch's:
+        // docs/deviations.md T12.)
+        delta = -(staminaDrainRunning_[e] * dt);
+    } else if (kind == 1) {
+        delta = -(staminaDrainPush_[e] * dt);  // 0x100E0BA0
+    } else if (kind == 2) {
+        delta = -(staminaDrainBash_[e] * dt);  // 0x100E0B50
+    } else if (kind == 3) {
+        if (refillDelay_ <= 0.0f) {
+            // (vt+0x12C first: 0x100DF6B0, which returns the actor and does nothing)
+            delta = (staminaLow_ ? staminaRefillLow_[e] : staminaRefill_[e]) * dt;  // FUN_100E0CD0
+        } else {
+            // At stamina 0, once until reset (+0xC51): 0x100E22F0 queues m_Rumble_Stamina.
+            // The shipped PC descriptor is mode 0 with a null curve, so 0x102BE6B0 discards it.
+            if (stamina_ <= 0.0f && !staminaRumbleQueued_) {
+                PadRumble::queue(rumbleStamina_);
+                staminaRumbleQueued_ = true;
+            }
+
+            refillDelay_ = refillDelay_ - dt;
+        }
+    }
+
+    applyStamina(delta);
+}
+
+void PlayableActor::applyStamina(f32 delta) {
+    // 0x100E09F0
+    const int e = profileEasy() ? 1 : 0;  // 0x101BD080
+    f32 st = delta + stamina_;
+    if (st < 0.0f) st = 0.0f;
+    if (1.0f - st < 0.0f) st = 1.0f;
+    stamina_ = st;
+
+    // m_CheatMode_StaminaUnlimited ([DAT_10379E8C]+0x1074, off in retail) keeps the stamina at 1
+    if (cheatStaminaUnlimited()) stamina_ = 1.0f;
+
+    // A drain restarts the refill's delay, the low one when the stamina was already low; +0xC58
+    // keeps the stamina it left (read elsewhere, not mirrored)
+    if (delta < 0.0f) refillDelay_ = staminaLow_ ? staminaDelayLow_[e] : staminaDelay_[e];  // FUN_100E0C40
+    if (!staminaLow_) {
+        if (stamina_ <= staminaLowThreshold_[e]) staminaLow_ = true;
+    } else {
+        if (staminaNormalThreshold_[e] <= stamina_) staminaLow_ = false;
+    }
+
+    // The Stamina switch variable (10, global): 0 at >= 0.5, 1 at >= 0.2, 2 at >= 0.1, else 3
+    // (slib::ai vt+0x4C with no owner). No sound the player plays reads it.
+    constexpr i32 kStaminaSwitch = 10;
+    const i32 band = 0.5f <= stamina_ ? 0 : 0.2f <= stamina_ ? 1 : stamina_ < 0.1f ? 3 : 2;
+    g_slib_ai->switchSet(nullptr, kStaminaSwitch, band);
+}
+
+void PlayableActor::updateRunningZoom(f32 dt) {
+    CAM_PlayableActorCamera& camera = *camera_;
+
+    // 0x100DCE10: the camera's zoom (cam +0x34 = 1/z) follows the curve at most π per second
+    const f32 z = 1.0f / camera.zoom;
+    f32 target = 1.0f;
+    if (zoomCurve_) {
+        const f32 maxX = g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_);
+        f32 t = zoomRate_ * dt + zoomT_;
+        if (maxX - t < 0.0f) t = maxX;
+        zoomT_ = t;
+        target = g_AIFunctionTable->MTH_FloatCurve(zoomCurve_, t);
+        const f32 end = g_AIFunctionTable->MTH_FloatCurve(zoomCurve_, maxX);
+        bool keep;
+        if (end <= target) {
+            if (target <= z) goto use;
+            keep = z < end;
+        } else {
+            if (z <= target) goto use;
+            keep = end < z;
+        }
+
+        if (!keep && end != z) target = z;
+    }
+use:
+    camera.zoom = 1.0f / moveToward(z, target, dt * 3.1415927f);
+}
+
+}  // namespace rabbids

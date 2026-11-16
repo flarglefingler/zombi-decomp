@@ -409,7 +409,7 @@ struct ZombieState {
     i32 upSkinSub = -1, upClothSub = -1, lowSkinSub = -1, lowClothSub = -1;
     bool hat = false;
 
-    // The brain (Rabbids/bunny/bunny_controller.h): its leaf state, the behaviour its handle holds (−1
+    // The brain (Rabbids/Zombies/BunnyController/bunny_controller.h): its leaf state, the behaviour its handle holds (−1
     // none) and that one's flags, the target (its object), the point and the stimulus it came from,
     // the scripted phase
     i32 brainState = -1;
@@ -826,7 +826,7 @@ public:
     // make one); null: the game's. Set before the session's first frame.
     virtual void playerStartSet(const core::Mat4* start) = 0;
 
-    // The game flow's current (leaf) state (Rabbids/flow/game_flow.h: 0x14 in play), -1 without the
+    // The game flow's current (leaf) state (Rabbids/Flow/GameFlow/game_flow.h: 0x14 in play), -1 without the
     // universe.
     virtual i32 flowStateGet() = 0;
 
@@ -836,7 +836,7 @@ public:
     // outside play and the pause
     virtual bool debugMenuOpen() = 0;
 
-    // A key the window saw while the menus are up: a DebugInput button (Rabbids/flow/developer_menus)
+    // A key the window saw while the menus are up: a DebugInput button (Rabbids/UserInterface/Menus/Developer)
     virtual void debugMenuKey(i32 button) = 0;
 
     // Whether a developer menu holds the screen
@@ -937,7 +937,7 @@ public:
     virtual i32 pickupsGet(PickupState* out, i32 max) = 0;
 
     // The second of the local time the gamecode reads (the characters manager's reset reseeds its
-    // random generator with it, Rabbids/local_time.h): fixed so a run is reproducible, or -1 for the
+    // random generator with it, Rabbids/Library/local_time.h): fixed so a run is reproducible, or -1 for the
     // clock's. Before the kit's managers are loaded.
     virtual void localSecondSet(i32 second) = 0;
 
@@ -1006,7 +1006,7 @@ public:
     // The bullets' launches and impacts since the last call, at most `max`; how many.
     virtual i32 bulletsGet(BulletInfo* out, i32 max) = 0;
 
-    // The effects' events since the last call (Rabbids/vfx/gore_log.h), at most `max` into `out`; how
+    // The effects' events since the last call (Rabbids/Effects/gore_log.h), at most `max` into `out`; how
     // many (the rest dropped).
     virtual i32 goreEventsGet(GoreEvent* out, i32 max) = 0;
 
@@ -1032,7 +1032,7 @@ public:
     // A material animation channel (the group of a sub-material library's layers, docs/gameplay/
     // gore.md 7.1) switched on or off on a target, as the gamecode switches it: target 0 the living
     // zombie nearest the player and 2 the first-person arms through their puppet's Shape_Manager's
-    // channel calls (Rabbids/managers/shape_manager.h: all regions, 0x7F, as the decay's start; region 4, as the
+    // channel calls (Rabbids/Managers/shape_manager.h: all regions, 0x7F, as the decay's start; region 4, as the
     // player's close headshot, 0x100DC660), 1 the weapon in use through the helper 0x1005C470 (its
     // weapon puppet's first visual, as 0x100DC660 does); switched on, the clock restarts (param 0x1C =
     // 0). A test switch standing in for the gore's calls (ZOMBI --headless --matanim; docs/deviations.md 7).

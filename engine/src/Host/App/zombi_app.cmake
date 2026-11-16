@@ -34,7 +34,7 @@ add_executable(ZOMBI MACOSX_BUNDLE
 )
 target_link_libraries(ZOMBI PRIVATE zd_render zd_platform zd_play)
 # The host's modules (app/, platform/, render/, tools/). The headless mode's reading of a continue
-# slot's saved level state before the worlds load (Rabbids/reflx/) comes through src, the engine's root.
+# slot's saved level state before the worlds load (Rabbids/Reflection/) comes through src, the engine's root.
 target_include_directories(ZOMBI PRIVATE ${CMAKE_SOURCE_DIR}/src/Host)
 
 # The minimum macOS: the one the build targets (CMAKE_OSX_DEPLOYMENT_TARGET, else the compiler's

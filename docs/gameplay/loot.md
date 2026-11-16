@@ -5,9 +5,9 @@ the Safe House's chest, and the zombies' bodies. Each is a `rabbids::AI_Interact
 (an AI instance on the object); its use opens it and hands it to the GamePad's inventory
 application (`rabbids::AppInventory`, docs/gameplay/inventory.md 9), whose screen lists its items
 for the player to take. Traced from `Rabbids.win32.f.dll`; the addresses are the DLL's. Code:
-`engine/src/Rabbids/gpe/loot/`, `gpe/ressource_spawner.*`, `gpe/hub_cctv.*`, `bunny/bunny_actor_loot.cpp`,
-`drc/app_inventory_loot.cpp`, `managers/drc_manager.cpp`, `managers/items_drop_manager.cpp`,
-`managers/ressources_manager.cpp`.
+`engine/src/Rabbids/Gameplay/Loot/`, `gpe/ressource_spawner.*`, `gpe/hub_cctv.*`, `Zombies/BunnyActor/bunny_actor_loot.cpp`,
+`UserInterface/GamePad/AppInventory/app_inventory_loot.cpp`, `UserInterface/GamePad/DrcManager/drc_manager.cpp`, `Managers/items_drop_manager.cpp`,
+`Managers/ressources_manager.cpp`.
 
 Status: the containers, their open and close, the bodies' loot and the handover to the inventory
 (L1); the third-person use (L4: behaviour `0x34`'s camera and the walk-in's teleport, which keep the
@@ -254,7 +254,7 @@ begin (`0x10097C80`: the bag `0x214`, then each entry given through the actor's 
 
 `rabbids::ItemsDropManager` (`MNG_ItemsDrop.obj` in `_kit_interne`; hash `0x7F91DAD7`, size `0x290`,
 registration `0x102CB8F0`, constructor `0x102C99D0`, vtable `0x1034C8C8`;
-`Rabbids/managers/items_drop_manager.cpp`) puts random items into the zombies' bodies. Its reset
+`Rabbids/Managers/items_drop_manager.cpp`) puts random items into the zombies' bodies. Its reset
 (`0x102CB690`) makes it the AI manager's `+0xA0` (its destructor `0x102C9CA0` clears it), empties its
 lists and asks for the seen types again. It has no save of its own: its vtable's save entries are
 empty, and what it deals is in the bodies' loot.
@@ -335,7 +335,7 @@ apply their loot at once, the roaming zombie's stays off while it lives.
 
 `rabbids::RessourcesManager` (`Mng_Ressources.obj` in `_kit_interne`; hash `0xECB09E84`, size `0x130`,
 registration `0x102C5270`, constructor `0x102C2A70`, vtable `0x1034BEA0`, base `rabbids::AIMng`;
-`Rabbids/managers/ressources_manager.cpp`) deals the resources of the maps: the weapons the player has
+`Rabbids/Managers/ressources_manager.cpp`) deals the resources of the maps: the weapons the player has
 lost and a share of ammunition, throwing weapons, medipacks and traps for each map; it keeps them in the
 profile and hands each map's to its resource spawners when the map is played. Its reset (`0x102C4CF0`)
 makes it the AI manager's `+0x9C` (its destructor `0x102C2E00` clears it), gives its object apply rank
@@ -404,13 +404,13 @@ in the list's order (the first of a later map ends the area), given to the next 
 going round (vt+`0x54(type, qty)`, the type appended to the spawner's `+0x3C`); the next spawner and the
 count of full ones met carry on from item to item and area to area, and an item is skipped once every
 spawner has been found full (unless one is a container, `+0x54` 1). A resource spawner (`rabbids::
-RessourceSpawner`, registration `0x10239030`, `AI_RessourceSpawner` objects; `Rabbids/gpe/ressource_spawner.cpp`)
+RessourceSpawner`, registration `0x10239030`, `AI_RessourceSpawner` objects; `Rabbids/Gameplay/Props/ressource_spawner.cpp`)
 registers at its init (`0x10238F10` → `0x102C4C20`, with its hub's map and area when the hub is listed);
 its add (`0x10238CE0`) copies the type's template pickup (`0x1024A530`, `OBJ_Duplicate`) at its matrix,
 applies the pickup's `m_Pickable_Offset` (`0x10169DB0`: moved by its translation, its axes those of the
 offset), gives it the count and the manager's mark (`+0x640`), renders it unless `m_Invisible`, applies it,
 lifts it 5 mm, and counts it (`+0x4C`); full at one. A CCTV hub (`rabbids::HUB_CCTV`, registration
-`0x10251710`, `Rabbids/gpe/hub_cctv.cpp`: `m_mapId` `+0x30`, `m_area` `+0x38`, `m_areaTitle`,
+`0x10251710`, `Rabbids/Gameplay/Props/hub_cctv.cpp`: `m_mapId` `+0x30`, `m_area` `+0x38`, `m_areaTitle`,
 `m_alreadyScanned` `+0x40`) registers at its start (`0x102515E0` → `0x102C4B70`: the spawners that name it
 take its map and area). The loot containers derive from the spawner but have their own init
 (`0x10178540`): they never register, and a container whose hub is loaded is emptied at its reset (2) and

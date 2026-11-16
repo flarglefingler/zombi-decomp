@@ -45,7 +45,7 @@ Each add takes a reference to the object and compares the objects the references
 
 ## 4. The application [V]
 
-**`rabbids::MiniMap`** (hash `0xFC747EA2`, `0x448` bytes, registration `0x101EE9D0` over `rabbids::DRCApplication`, constructor `0x101E7130`, vtable `0x1033B920`; `Rabbids/drc/minimap/`). Its tuning (`DRC_AppMiniMap.reflx` over the class's): the camera's distances (`m_cameraDistanceClose` 15, `m_cameraDistanceFar`), the zoom's and the recal's durations and curve, the floors' height deltas by kind, the icons' scales and their display mode (`m_IconDisplayMode`: 0 by height, 1 by floor index, 3 every icon), the new icon's grow (`m_crvNewIconScale`), the dots' lifetime (`m_sonarDotDisplayDuration` 0.4 s), and the two sonars (manual: radius 23, 2 s, reloaded in 1 s; automatic: radius 23, 2 s, 0.5 s).
+**`rabbids::MiniMap`** (hash `0xFC747EA2`, `0x448` bytes, registration `0x101EE9D0` over `rabbids::DRCApplication`, constructor `0x101E7130`, vtable `0x1033B920`; `Rabbids/UserInterface/GamePad/MiniMap/`). Its tuning (`DRC_AppMiniMap.reflx` over the class's): the camera's distances (`m_cameraDistanceClose` 15, `m_cameraDistanceFar`), the zoom's and the recal's durations and curve, the floors' height deltas by kind, the icons' scales and their display mode (`m_IconDisplayMode`: 0 by height, 1 by floor index, 3 every icon), the new icon's grow (`m_crvNewIconScale`), the dots' lifetime (`m_sonarDotDisplayDuration` 0.4 s), and the two sonars (manual: radius 23, 2 s, reloaded in 1 s; automatic: radius 23, 2 s, 0.5 s).
 
 ### 4.1 Its life
 
@@ -133,7 +133,7 @@ The game manager's list (`+0x4D8`, `0x1C` bytes: the object, the kind, −1, a t
 
 **A CCTV camera's analysis** (`0x101DFB80`): with the scanner's `m_Display_CCTV_Camera_Arrow` and its hub not analysed, a marker 9 of the camera pointing at its hub (or `m_FakeCCTVCameraHub`), with their floors; then, its hub's cameras all known, the hub's objective on the minimap (`0x101DF500`). The hub's analysis takes the cameras' markers of it out (`0x10289280`).
 
-**Out of the list**: a door opening (`0x10155140`), a pickup used (`0x10169B50`), a zombie's puppet's end (`0x10085E60`), a container closed emptied (`0x101E0720`: its pickable retired, a zombie's marker out); the animals' (`rabbids::GPE_Raven`, `0x101813D0`, `0x10181440`, `0x10181620`: implemented in `Rabbids/gpe/raven/`) and a C4 wall's (`rabbids::C4_Wall`, `0x10183C90`, which retires its marker and danger on explosion; implemented in `Rabbids/gpe/c4_wall/c4_wall.cpp`).
+**Out of the list**: a door opening (`0x10155140`), a pickup used (`0x10169B50`), a zombie's puppet's end (`0x10085E60`), a container closed emptied (`0x101E0720`: its pickable retired, a zombie's marker out); the animals' (`rabbids::GPE_Raven`, `0x101813D0`, `0x10181440`, `0x10181620`: implemented in `Rabbids/Gameplay/Raven/`) and a C4 wall's (`rabbids::C4_Wall`, `0x10183C90`, which retires its marker and danger on explosion; implemented in `Rabbids/Gameplay/Hazards/c4_wall.cpp`).
 
 ## 6. The scripts [V]
 

@@ -63,7 +63,7 @@ fi
 mkdir -p $OUT
 
 # The engine / gamecode boundary (docs/conventions.md, 2): the gamecode (every file under src/Rabbids,
-# its reflection reader src/Rabbids/reflx and its folders included) includes only Abi/, Gear/ and
+# its reflection reader src/Rabbids/Reflection and its folders included) includes only Abi/, Gear/ and
 # Rabbids/ (and system headers), the ABI only Abi/ and Gear/.
 INCLUDE='^[[:space:]]*#[[:space:]]*include[[:space:]]*"'
 BAD=$(grep -HnE $INCLUDE engine/src/Rabbids/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(Abi|Gear|Rabbids)/[^".]+\.h"')

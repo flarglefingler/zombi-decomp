@@ -38,7 +38,7 @@
 #include "World/world.h"
 #include "Zones/modifier.h"
 #include "Zones/world.h"
-#include "Rabbids/reflx/reflection.h"
+#include "Rabbids/Reflection/reflection.h"
 #include <chrono>
 #include <thread>
 
@@ -485,7 +485,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
     if (!loadKitObject(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");
 
     // The AI director (AIDirector.obj, in _kit_interne, [I] by name): the AI manager's init runs its
-    // start, which reseeds the seeded generator (Rabbids/managers/ai_director.h, T87 (6))
+    // start, which reseeds the seeded generator (Rabbids/Managers/ai_director.h, T87 (6))
     if (!loadKitObject(requireKey(library, "AIDirector.obj"))) LOG_WARN("player: no AI director");
 
     // _kit_interne's first-update dead-survivor spawner (0x10237C10). The host loads

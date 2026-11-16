@@ -245,7 +245,7 @@
 #include "Strings/system.h"
 #include "Sound/world.h"
 #include "SaveGame/files.h"
-#include "Rabbids/reflx/reflection.h"
+#include "Rabbids/Reflection/reflection.h"
 #include "Tools/Play/input_script.h"
 #include "Tools/Play/player_session.h"
 #include "Tools/Play/navigation_listing.h"

@@ -238,6 +238,11 @@ def new_include(includer_new, target_new, how, roots_new, roots_old):
     return None
 
 
+# Roots that only the docs and comments spell paths from (the include roots serve the compiler): the gamecode's folder,
+# so `flow/cheat_gate.cpp` is `Rabbids/Flow/cheat_gate.cpp` after the move; its reflection reader is `reflx/reflection.h`
+MENTION_ROOTS = [("", "engine/src/Rabbids"), ("", "engine/src/Rabbids/Reflection")]
+
+
 def spellings(old, new, roots_old, roots_new):
     """(old spelling, new spelling) pairs of a path as a text may write it: repo-relative, without `engine/`, without
     `engine/src/`, and relative to each include root."""
@@ -248,6 +253,9 @@ def spellings(old, new, roots_old, roots_new):
     for (prefix, od), (nprefix, nd) in zip(roots_old, roots_new):
         if old.startswith(od + "/"):
             out.append((prefix + old[len(od) + 1:], (nprefix + new[len(nd) + 1:]) if new.startswith(nd + "/") else new))
+    for prefix, od in MENTION_ROOTS:
+        if old.startswith(od + "/") and "/" in old[len(od) + 1:]:
+            out.append((old[len(od) + 1:], new[len(od) + 1:] if new.startswith(od + "/") else new))
     return out
 
 
