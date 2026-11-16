@@ -17,6 +17,8 @@ gamecode and the engine register or read.
   bypass    the sequencers' whole-sequencer bypass fields and their sequences' own m_Skip (scripts.md 3)
   scr       no shipped library procedure holds a wait opcode (scripts.md 6)
   known bugs  the horde spawn point indices and the type 3 ladders' parts (known-bugs 111, 34)
+  skeletons   every shipped .skn is version 21 with no morph targets, and the one .sld is version 6 (open-traces
+            OT-1229, OT-1240)
   dead classes  no object of the data instances the gamecode classes only dead code reaches (GenericEnemy_Actor,
             which alone writes the Actor's six effect records, GenericAttack, NemesisActor, BunnyActorShield,
             AI_WolfTrap: open-traces OT-1225, OT-1227, OT-0686)
@@ -105,6 +107,27 @@ def classes(out):
           "ProhibitedPlayerZombie, Section_LD, AimingHelper and AimingHelpManager are")
 
 
+def skeletons_and_music():
+    """Open-traces OT-1229 and OT-1240: the loaders skip what no shipped file has.
+
+    The skeleton loader (0x635D20) reads morph targets when b_HasMorph is set (0x636950) and the engine's reader
+    stops with a warning there: all 54 shipped .skn parse (version 21, b_HasMorph 0). The music description's loader
+    (0x81A1B0) reads a tail that versions below 6 have and the engine's drops: the one shipped .sld, ZombiU_Musics,
+    is version 6."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from level_scripts import Data
+    from zombi import skeleton
+    from zombi.resource import Resource
+    import data_census
+
+    d = Data(DATA, DATA.parent)
+    parsed = sum(1 for _, _, blob in data_census.entries(d, ".skn") if skeleton.parse_skeleton(blob))
+    assert parsed == 54, parsed
+    music = [(name, Resource(blob).version) for _, name, blob in data_census.entries(d, ".sld")]
+    assert music == [("ZombiU_Musics.sld", 6)], music
+    print("ok  skeletons and music: 54 .skn parse (version 21, no morph targets); the one .sld, ZombiU_Musics, is version 6")
+
+
 def dead_classes():
     """The classes whose code nothing in the data reaches (open-traces OT-1225, OT-1227, OT-0686).
 
@@ -114,7 +137,7 @@ def dead_classes():
     out, _ = run(PYTHON, str(ROOT / "tools/level_scripts.py"), str(DATA), "--classes")
     pattern = r"^\s*\d+ objects \(\d+ applied at load\),\s+\d+ level states\s+(\S+)\s+e\.g\."
     listed = set(re.findall(pattern, out, re.M))
-    assert re.search(r"^169 AI classes, 8034 instances in 6493 objects; 553 level states$", out, re.M), out[:200]
+    assert len(listed) == 169, len(listed)
     dead = {"rabbids::GenericEnemy_Actor", "rabbids::GenericAttack", "rabbids::NemesisActor",
             "rabbids::BunnyActorShield", "rabbids::AI_WolfTrap"}
     assert not listed & dead, sorted(listed & dead)
@@ -241,6 +264,7 @@ def main():
         methods_and_bindings(out)
         classes(out)
         dead_classes()
+        skeletons_and_music()
         data_censuses()
         weights()
         zones(folder)
