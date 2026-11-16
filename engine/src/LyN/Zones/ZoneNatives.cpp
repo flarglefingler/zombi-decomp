@@ -4,7 +4,7 @@
 #include "Zones/ZoneModifier.h"
 #include "Zones/ZoneWorld.h"
 
-namespace zde {
+namespace LyN::Zones {
 
 namespace {
 Modifier* zoneOf(MDF* zde) { return LyN::Objects::modifierOf<Modifier>(zde, kComponent); }
@@ -101,4 +101,4 @@ void ZDE_LayerSet(MDF* zde, i64 layer) {
     if (Modifier* m = zoneOf(zde)) m->layerSet(u8(layer));
 }
 
-}  // namespace zde
+}  // namespace LyN::Zones

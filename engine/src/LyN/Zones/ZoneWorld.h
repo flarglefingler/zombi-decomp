@@ -10,7 +10,7 @@
 // shapes' overlap (the library's broadphase and narrow phase, [motion_library.md](../../../../docs/formats/
 // motion_library.md) 8.5), and the post-frame remakes each zone's overlap reports (0x799780). The queries
 // read them as they stand: the pairs of the last step, however the objects have moved since.
-namespace zde {
+namespace LyN::Zones {
 
 class Modifier;
 
@@ -38,4 +38,4 @@ private:
     static void pairs(const Modifier& zone, F f);
 };
 
-}  // namespace zde
+}  // namespace LyN::Zones

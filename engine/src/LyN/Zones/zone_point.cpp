@@ -3,7 +3,7 @@
 #include "Math/Trmatrix.h"
 #include "Zones/Zone.h"
 
-namespace zde {
+namespace LyN::Zones {
 
 namespace {
 
@@ -104,4 +104,4 @@ Gear::Vec3 Zone::randomPoint(const LyN::Math::TrMatrix& t, Gear::Vec3 draw) cons
     }
 }
 
-}  // namespace zde
+}  // namespace LyN::Zones

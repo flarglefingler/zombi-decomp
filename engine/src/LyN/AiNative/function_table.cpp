@@ -225,7 +225,7 @@ AIFunctionTable build() {
     t.ACT_TreeVarFloatSet = LyN::Actions::ACT_TreeVarFloatSet;
     t.ACT_NodeActionIsFinished = LyN::Actions::ACT_NodeActionIsFinished;
     t.OBJ_MdfCountGetByType = LyN::Objects::OBJ_MdfCountGetByType;
-    t.ZDE_OverlapBvPos = zde::ZDE_OverlapBvPos;
+    t.ZDE_OverlapBvPos = LyN::Zones::ZDE_OverlapBvPos;
     t.ACT_NodeActionIsTransition = LyN::Actions::ACT_NodeActionIsTransition;
     t.ACT_NodeActionNextGet = LyN::Actions::ACT_NodeActionNextGet;
     t.ACT_TreeVarExists = LyN::Actions::ACT_TreeVarExists;
@@ -278,10 +278,10 @@ AIFunctionTable build() {
     t.MTH_IntMin = LyN::Math::MTH_IntMin;
     t.OBJ_BVMaxGet = LyN::Objects::OBJ_BVMaxGet;
     t.OBJ_BVMinGet = LyN::Objects::OBJ_BVMinGet;
-    t.ZDE_TypeGet = zde::ZDE_TypeGet;
+    t.ZDE_TypeGet = LyN::Zones::ZDE_TypeGet;
     t.SCR_AddFilter = LyN::Script::SCR_AddFilter;
-    t.ZDE_OverlapSnPBvBvGetAllObj = zde::ZDE_OverlapSnPBvBvGetAllObj;
-    t.ZDE_OverlapSnPBvPosGetAllObj = zde::ZDE_OverlapSnPBvPosGetAllObj;
+    t.ZDE_OverlapSnPBvBvGetAllObj = LyN::Zones::ZDE_OverlapSnPBvBvGetAllObj;
+    t.ZDE_OverlapSnPBvPosGetAllObj = LyN::Zones::ZDE_OverlapSnPBvPosGetAllObj;
 
     // The zombies' locomotion and steering (docs/gameplay/zombies.md 6.4, 6.5, 7.4)
     t.ACT_CurIsBlending = LyN::Actions::ACT_CurIsBlending;
@@ -293,13 +293,13 @@ AIFunctionTable build() {
     t.MTH_FloatRand = LyN::Math::MTH_FloatRand;
     t.MTH_IntRandSeed = LyN::Math::MTH_IntRandSeed;  // the horde's spawn points (rabbids::AI_Horde)
     t.MTH_RandSeedSet = LyN::Math::MTH_RandSeedSet;   // the AI director's start (rabbids::AIDirector)
-    t.ZDE_CustomBitsGet = zde::ZDE_CustomBitsGet;
-    t.ZDE_CustomBitsSet = zde::ZDE_CustomBitsSet;
-    t.ZDE_GlobalPosGet = zde::ZDE_GlobalPosGet;
-    t.ZDE_LayerSet = zde::ZDE_LayerSet;
-    t.ZDE_OverlapSnPBvBvGetAllMdf = zde::ZDE_OverlapSnPBvBvGetAllMdf;
-    t.ZDE_SizeGet = zde::ZDE_SizeGet;
-    t.ZDE_SizeSet = zde::ZDE_SizeSet;
+    t.ZDE_CustomBitsGet = LyN::Zones::ZDE_CustomBitsGet;
+    t.ZDE_CustomBitsSet = LyN::Zones::ZDE_CustomBitsSet;
+    t.ZDE_GlobalPosGet = LyN::Zones::ZDE_GlobalPosGet;
+    t.ZDE_LayerSet = LyN::Zones::ZDE_LayerSet;
+    t.ZDE_OverlapSnPBvBvGetAllMdf = LyN::Zones::ZDE_OverlapSnPBvBvGetAllMdf;
+    t.ZDE_SizeGet = LyN::Zones::ZDE_SizeGet;
+    t.ZDE_SizeSet = LyN::Zones::ZDE_SizeSet;
 
     // Melee (docs/gameplay/melee.md, stage 1)
     t.ACT_KitMerge = LyN::Actions::ACT_KitMerge;
@@ -317,9 +317,9 @@ AIFunctionTable build() {
     t.TIME_Elapsed = LyN::Time::TIME_Elapsed;
 
     t.TBL_LinkOffsetSet = LyN::Tables::TBL_LinkOffsetSet;
-    t.ZDE_LocalPosGet = zde::ZDE_LocalPosGet;
-    t.ZDE_GetMin = zde::ZDE_GetMin;
-    t.ZDE_GetMax = zde::ZDE_GetMax;
+    t.ZDE_LocalPosGet = LyN::Zones::ZDE_LocalPosGet;
+    t.ZDE_GetMin = LyN::Zones::ZDE_GetMin;
+    t.ZDE_GetMax = LyN::Zones::ZDE_GetMax;
     t.WOR_PauseApply = LyN::World::WOR_PauseApply;
     t.WOR_UnPauseApply = LyN::World::WOR_UnPauseApply;
     t.WOR_Reinit = LyN::World::WOR_Reinit;

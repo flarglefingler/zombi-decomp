@@ -12,7 +12,7 @@
 #include "World/QueryFilters.h"
 #include "Zones/ZoneModifier.h"
 
-namespace zde {
+namespace LyN::Zones {
 
 namespace {
 // Tools: ZD_ZONE_TRACE=<text> prints, to stderr, each query of the zones whose object's key (8 hex digits) contains
@@ -32,7 +32,7 @@ void trace(const Modifier& zone, const LyN::Motion::PhysicsBody& body) {
                  m.at(0, 3), m.at(1, 3), m.at(2, 3));
     for (size_t i = 0; i < body.overlapCount(); i++) {
         const LyN::Motion::OverlapReport& r = body.overlap(i);
-        const zde::Modifier* other = r.other ? r.other->entity().zone : nullptr;
+        const LyN::Zones::Modifier* other = r.other ? r.other->entity().zone : nullptr;
         std::fprintf(stderr, " %u:%08X", r.state, other && other->owner() ? other->owner()->key() : 0u);
     }
 
@@ -112,4 +112,4 @@ size_t World::overlapModifiers(const Modifier& zone, MDF** out, size_t max) {
     return n;
 }
 
-}  // namespace zde
+}  // namespace LyN::Zones

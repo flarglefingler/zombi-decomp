@@ -5,7 +5,7 @@
 
 // The ZDE_* natives of the AI function table (Abi/AiFunctionTable.h), on ZDE modifiers
 // (Zones/ZoneModifier.h). A null or non-ZDE modifier reads as outside.
-namespace zde {
+namespace LyN::Zones {
 
 // 2406, 0x80A610 -> 0x775D90: the zone is active and the point is inside it (0 or 1; EDX cleared)
 i64 ZDE_OverlapBvPos(MDF* zde, const Gear::Vec3* position);
@@ -54,4 +54,4 @@ void ZDE_LocalPosGet(MDF* zde, Gear::Vec3* out);
 void ZDE_GetMin(MDF* zde, Gear::Vec3* out);
 void ZDE_GetMax(MDF* zde, Gear::Vec3* out);
 
-}  // namespace zde
+}  // namespace LyN::Zones

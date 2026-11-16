@@ -5,7 +5,7 @@
 
 #include "Math/Trmatrix.h"
 
-namespace zde {
+namespace LyN::Zones {
 
 Zone parse(const LyN::Resource::Resource& resource) {
     // 0x80B220
@@ -126,4 +126,4 @@ f32 Zone::size() const {
     return c;
 }
 
-}  // namespace zde
+}  // namespace LyN::Zones

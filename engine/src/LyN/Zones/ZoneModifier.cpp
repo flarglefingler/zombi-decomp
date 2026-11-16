@@ -9,7 +9,7 @@
 #include "Motion/physics_shape.h"
 #include "Objects/GameObject.h"
 
-namespace zde {
+namespace LyN::Zones {
 
 namespace {
 
@@ -274,4 +274,4 @@ bool Modifier::overlapPos(Gear::Vec3 point) const {
     return body.shapes().front()->containsPoint(point);
 }
 
-}  // namespace zde
+}  // namespace LyN::Zones

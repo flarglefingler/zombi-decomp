@@ -361,9 +361,9 @@ std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
                 }
 
                 break;
-            case zde::kComponent:
+            case LyN::Zones::kComponent:
                 try {
-                    o->modifierAdd(zde::Modifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::Zones::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));

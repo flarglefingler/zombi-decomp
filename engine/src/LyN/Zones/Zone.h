@@ -12,7 +12,7 @@ struct TrMatrix;
 // objects against (ZDE_OverlapBvPos, ZDE_OverlapSnPBv*), sound kits test their activator against
 // (SNK play mode 1), and scripts use as triggers. Loader 0x80B220; the runtime object is 0x1B0
 // bytes (constructor 0x75C8A0). docs/formats/physics.md 3.3, A.4.
-namespace zde {
+namespace LyN::Zones {
 
 constexpr u32 kComponent = 19;
 
@@ -58,4 +58,4 @@ struct Zone {
 // Reads a .zde (0x80B220). Throws core::LoadError.
 Zone parse(const LyN::Resource::Resource& resource);
 
-}  // namespace zde
+}  // namespace LyN::Zones

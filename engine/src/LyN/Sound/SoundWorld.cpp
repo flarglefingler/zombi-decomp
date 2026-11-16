@@ -60,13 +60,13 @@ SoundWorld::SoundWorld(System& system, const LyN::K3D::Scene& scene) : system_(s
         placements_.emplace(placement.objectKey, placement);
     for (const LyN::K3D::SceneSoundObject& so : scene.soundObjects) {
         const std::string objName = lib.nameOf(so.objectKey);
-        std::vector<zde::Zone> zones;
+        std::vector<LyN::Zones::Zone> zones;
         for (const LyN::Resource::Ref& ref : so.refs) {
-            if (ref.role != zde::kComponent || !ref.resolvedByLoader()) continue;
+            if (ref.role != LyN::Zones::kComponent || !ref.resolvedByLoader()) continue;
             try {
                 auto bytes = lib.read(ref.key);
                 if (!bytes) throw Gear::LoadError("not in any archive");
-                zones.push_back(zde::parse(LyN::Resource::Resource(std::move(*bytes))));
+                zones.push_back(LyN::Zones::parse(LyN::Resource::Resource(std::move(*bytes))));
             } catch (const std::exception& e) {
                 LOG_WARN("zone %08X (%s): %s", ref.key, lib.nameOf(ref.key).c_str(), e.what());
                 zones.push_back({});
@@ -211,7 +211,7 @@ std::unique_ptr<KitPlayer> SoundWorld::kitPlayerMake(const KitModifier& modifier
     e->owner = object;
     e->switchOwner = modifierOwner(&modifier);
     for (const auto& m : object->modifiers())
-        if (const auto* zone = dynamic_cast<const zde::Modifier*>(m.get())) {
+        if (const auto* zone = dynamic_cast<const LyN::Zones::Modifier*>(m.get())) {
             e->zones.push_back(zone->zone());
             e->zoneModifiers.push_back(zone);
         }
@@ -452,12 +452,12 @@ std::optional<Gear::Vec3> SoundWorld::activatorPosition(bool isMicro, u32 value)
 bool SoundWorld::zoneHolds(const Emitter& e, u32 index, Gear::Vec3 point) const {
     if (index >= e.zones.size()) return false;
     if (index < e.zoneModifiers.size() && e.zoneModifiers[index]) {
-        const zde::Modifier& zone = *e.zoneModifiers[index];
+        const LyN::Zones::Modifier& zone = *e.zoneModifiers[index];
         if (zone.entity()) return zone.overlapPos(point);
         return zone.active() && zone.zone().contains(e.transform, point);  // (no physics world: the tools)
     }
 
-    const zde::Zone& zone = e.zones[index];
+    const LyN::Zones::Zone& zone = e.zones[index];
     if (!e.applied || !(zone.headerFlags & 1) || (zone.flags & 2) || zone.affectsNavmesh) return false;
     return zone.contains(e.transform, point);
 }

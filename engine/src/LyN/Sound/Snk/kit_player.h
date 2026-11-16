@@ -15,7 +15,7 @@
 namespace LyN::Objects {
 class GameObject;
 }
-namespace zde {
+namespace LyN::Zones {
 class Modifier;
 }
 
@@ -35,8 +35,9 @@ struct KitPlayer {
     Gear::Vec3 position;
     Gear::Vec3 axes[3];
     bool applied = false;             // active at load: the player runs
-    std::vector<zde::Zone> zones;     // the object's event zones, in component order
-    std::vector<const zde::Modifier*> zoneModifiers;  // a run-time object's: the zones' modifiers, in the same order
+    std::vector<LyN::Zones::Zone> zones;     // the object's event zones, in component order
+    std::vector<const LyN::Zones::Modifier*>
+        zoneModifiers;  // a run-time object's: the zones' modifiers, in the same order
     int state = 0;                    // +0x64
     f32 playTimer = 0;                // +0x68
     f32 stopTimer = 0;                // +0x6C

@@ -1084,15 +1084,15 @@ std::string PlayerSession::zonePairs(const LyN::BigFile::Library& library, const
     std::string text;
 
     for (size_t rank = 0; o; rank++) {
-        auto* zone = dynamic_cast<zde::Modifier*>(o->modifier(zde::kComponent, rank));
+        auto* zone = dynamic_cast<LyN::Zones::Modifier*>(o->modifier(LyN::Zones::kComponent, rank));
         if (!zone) break;
         OBJ* found[32];
-        const size_t n = zde::World::overlapObjects(*zone, found, 32);
+        const size_t n = LyN::Zones::World::overlapObjects(*zone, found, 32);
         char line[480];
         Gear::Vec3 at{};
 
         if (zone->entity() && zone->entity()->inWorld()) at = zone->entity()->body(0).position();
-        const zde::Zone& z = zone->zone();
+        const LyN::Zones::Zone& z = zone->zone();
         const Gear::Mat4& m = o->matrix;
         std::snprintf(
             line, sizeof line,

@@ -18,7 +18,7 @@ class Body;
 namespace LyN::Objects {
 class GameObject;
 }
-namespace zde {
+namespace LyN::Zones {
 class Modifier;
 }
 
@@ -40,7 +40,7 @@ public:
 
     // The ZDE modifier of a zone's entity (vt+8, 0x72DEA0: the owner when it's a ZDE, class 0x13), whose
     // pre-frame is 0x75E4E0; null for an MTN's
-    zde::Modifier* zone = nullptr;
+    LyN::Zones::Modifier* zone = nullptr;
 
     // The object of its owner, the MTN modifier's or the zone's (+0x20); null for neither
     LyN::Objects::GameObject* ownerObject() const;

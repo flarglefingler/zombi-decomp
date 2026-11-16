@@ -729,7 +729,7 @@ int kitCheck(const std::string& path) {
             const Gear::Vec3 draw{floatOf(hex()), floatOf(hex()), floatOf(hex())};
             bar();
             const f32 expected[3] = {floatOf(hex()), floatOf(hex()), floatOf(hex())};
-            zde::Zone zone;
+            LyN::Zones::Zone zone;
             zone.shape = u8(shape);
             zone.flags = u8(flags);
             zone.center = {data[0], data[1], data[2]};

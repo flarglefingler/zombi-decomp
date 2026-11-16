@@ -18,7 +18,7 @@ namespace LyN::Motion {
 class PhysicsEntity;
 }
 
-namespace zde {
+namespace LyN::Zones {
 
 class Modifier final : public LyN::Objects::Modifier {
 public:
@@ -120,4 +120,4 @@ private:
     Gear::Mat4 followed_ = Gear::Mat4::identity();  // +0x11C: the block the body was last carried to
 };
 
-}  // namespace zde
+}  // namespace LyN::Zones
