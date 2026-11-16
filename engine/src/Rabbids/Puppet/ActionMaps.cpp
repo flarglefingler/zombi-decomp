@@ -1,10 +1,16 @@
-#include "Rabbids/Puppet/generic_action_map.h"
+#include "Rabbids/Puppet/ActionMaps.h"
 
 #include <array>
 #include <cstdlib>
 
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Random.h"
+
+// ActionMaps (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   ActionMaps.cpp             (no class of its own)
+//   ActionMaps.cpp                 (no class of its own)
 
 namespace Rabbids {
 
@@ -81,6 +87,21 @@ i32 GenericActionMap::lookup(u32 generic, i32 category, const std::vector<i32>& 
         if (parent == category) return -1;
         category = parent;
     }
+}
+
+HitActionMap& HitActionMap::get() {
+    // 0x10273EF0: made on first use
+    static HitActionMap map;
+    return map;
+}
+
+bool HitActionMap::find(const HitKey& key, i32* generic) const {
+    // 0x100D0760: the lower bound (0x1008DE40), the end when its key isn't the one asked for
+    const auto it = entries_.find(order(key));
+    if (it == entries_.end()) return false;
+    *generic = it->second;
+
+    return true;
 }
 
 }  // namespace Rabbids

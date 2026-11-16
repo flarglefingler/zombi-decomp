@@ -1313,8 +1313,8 @@ engine/src/rabbids/bunny/bunny_puppet_stuck.cpp,engine/src/Rabbids/Zombies/Bunny
 engine/src/rabbids/bunny/bunny_puppet_super.cpp,engine/src/Rabbids/Zombies/BunnyPuppet/BunnyPuppet.cpp,merge-into,Zombies/BunnyPuppet/BunnyPuppet,Rabbids,merge 3/7
 engine/src/rabbids/bunny/compass_rose.cpp,engine/src/Rabbids/Zombies/ZombieNavigation.cpp,merge-into,Zombies/ZombieNavigation,Rabbids,merge 1/2
 engine/src/rabbids/bunny/compass_rose.h,engine/src/Rabbids/Zombies/ZombieNavigation.h,merge-into,Zombies/ZombieNavigation,Rabbids,merge 1/2
-engine/src/rabbids/bunny/hit_action_map.cpp,engine/src/Rabbids/Puppet/ActionMaps.cpp,merge-into,Puppet/ActionMaps,Rabbids,merge 2/2
-engine/src/rabbids/bunny/hit_action_map.h,engine/src/Rabbids/Puppet/ActionMaps.h,merge-into,Puppet/ActionMaps,Rabbids,merge 2/2
+engine/src/rabbids/bunny/hit_action_map.cpp,engine/src/Rabbids/Puppet/ActionMaps.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/bunny/hit_action_map.h,engine/src/Rabbids/Puppet/ActionMaps.h,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/bunny/horde/ai_horde.cpp,engine/src/Rabbids/Zombies/Horde/AI_Horde.cpp,merge-into,Zombies/Horde/AI_Horde,Rabbids,merge 1/4
 engine/src/rabbids/bunny/horde/ai_horde.h,engine/src/Rabbids/Zombies/Horde/AI_Horde.h,merge-into,Zombies/Horde/AI_Horde,Rabbids,merge 1/4
 engine/src/rabbids/bunny/horde/ai_horde_methods.cpp,engine/src/Rabbids/Zombies/Horde/AI_Horde.cpp,merge-into,Zombies/Horde/AI_Horde,Rabbids,merge 2/4
@@ -1435,21 +1435,21 @@ engine/src/rabbids/drc/workbench/app_workbench.cpp,engine/src/Rabbids/UserInterf
 engine/src/rabbids/drc/workbench/app_workbench.h,engine/src/Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h,move,,Rabbids,
 engine/src/rabbids/drc/workbench/app_workbench_carousel.cpp,engine/src/Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.cpp,merge-into,UserInterface/GamePad/Workbench/APPWorkbench,Rabbids,merge 3/3
 engine/src/rabbids/drc/workbench/app_workbench_perks.cpp,engine/src/Rabbids/UserInterface/GamePad/Workbench/AppWorkbenchPerks.cpp,move,,Rabbids,
-engine/src/rabbids/entity/actor.cpp,engine/src/Rabbids/Entity/Actor.cpp,merge-into,Entity/Actor,Rabbids,merge 2/3
+engine/src/rabbids/entity/actor.cpp,engine/src/Rabbids/Entity/Actor.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/entity/actor.h,engine/src/Rabbids/Entity/Actor.h,move,,Rabbids,
-engine/src/rabbids/entity/actor_burn.cpp,engine/src/Rabbids/Entity/ActorDamage.cpp,merge-into,Entity/ActorDamage,Rabbids,merge 1/4
-engine/src/rabbids/entity/actor_corpse.cpp,engine/src/Rabbids/Entity/ActorDamage.cpp,merge-into,Entity/ActorDamage,Rabbids,merge 2/4
-engine/src/rabbids/entity/actor_damage.cpp,engine/src/Rabbids/Entity/ActorDamage.cpp,merge-into,Entity/ActorDamage,Rabbids,merge 3/4
-engine/src/rabbids/entity/actor_detector.cpp,engine/src/Rabbids/Entity/ActorDetector.cpp,merge-into,Entity/ActorDetector,Rabbids,merge 2/3
+engine/src/rabbids/entity/actor_burn.cpp,engine/src/Rabbids/Entity/ActorDamage.cpp,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/entity/actor_corpse.cpp,engine/src/Rabbids/Entity/ActorDamage.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/entity/actor_damage.cpp,engine/src/Rabbids/Entity/ActorDamage.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/entity/actor_detector.cpp,engine/src/Rabbids/Entity/ActorDetector.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/entity/actor_detector.h,engine/src/Rabbids/Entity/ActorDetector.h,move,,Rabbids,
-engine/src/rabbids/entity/actor_detector_perception.cpp,engine/src/Rabbids/Entity/ActorDetector.cpp,merge-into,Entity/ActorDetector,Rabbids,merge 3/3
-engine/src/rabbids/entity/actor_fall.cpp,engine/src/Rabbids/Entity/ActorDamage.cpp,merge-into,Entity/ActorDamage,Rabbids,merge 4/4
-engine/src/rabbids/entity/actor_ground_material.cpp,engine/src/Rabbids/Entity/Actor.cpp,merge-into,Entity/Actor,Rabbids,merge 3/3
+engine/src/rabbids/entity/actor_detector_perception.cpp,engine/src/Rabbids/Entity/ActorDetector.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/entity/actor_fall.cpp,engine/src/Rabbids/Entity/ActorDamage.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/entity/actor_ground_material.cpp,engine/src/Rabbids/Entity/Actor.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
 engine/src/rabbids/entity/entity.cpp,engine/src/Rabbids/Entity/Entity.cpp,move,,Rabbids,
-engine/src/rabbids/entity/entity.h,engine/src/Rabbids/Entity/Entity.h,merge-into,Entity/Entity,Rabbids,merge 2/3
+engine/src/rabbids/entity/entity.h,engine/src/Rabbids/Entity/Entity.h,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/entity/entity_command.cpp,engine/src/Rabbids/Entity/EntityCommand.cpp,move,,Rabbids,
 engine/src/rabbids/entity/entity_command.h,engine/src/Rabbids/Entity/EntityCommand.h,move,,Rabbids,
-engine/src/rabbids/entity/entity_handle.h,engine/src/Rabbids/Entity/Entity.h,merge-into,Entity/Entity,Rabbids,merge 3/3
+engine/src/rabbids/entity/entity_handle.h,engine/src/Rabbids/Entity/Entity.h,move,,Rabbids,merged in wave 4 (merge 3/3)
 engine/src/rabbids/flow/basic_global.cpp,engine/src/Rabbids/Flow/Universe.cpp,merge-into,Flow/Universe,Rabbids,merge 2/5
 engine/src/rabbids/flow/basic_global.h,engine/src/Rabbids/Flow/Universe.h,merge-into,Flow/Universe,Rabbids,merge 2/5
 engine/src/rabbids/flow/cheat_gate.cpp,engine/src/Rabbids/Flow/Cheats.cpp,merge-into,Flow/Cheats,Rabbids,merge 1/2
@@ -1678,18 +1678,18 @@ engine/src/rabbids/managers/enemy_manager.h,engine/src/Rabbids/Zombies/EnemyMana
 engine/src/rabbids/managers/enemy_manager_methods.cpp,engine/src/Rabbids/Zombies/EnemyManager.cpp,merge-into,Zombies/EnemyManager,Rabbids,merge 3/3
 engine/src/rabbids/managers/entity_manager.cpp,engine/src/Rabbids/Entity/EntityManager.cpp,move,,Rabbids,
 engine/src/rabbids/managers/entity_manager.h,engine/src/Rabbids/Entity/EntityManager.h,move,,Rabbids,
-engine/src/rabbids/managers/enum_color_manager.cpp,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,merge-into,Puppet/Outfits/EnumManagers,Rabbids,merge 1/6
-engine/src/rabbids/managers/enum_color_manager.h,engine/src/Rabbids/Puppet/Outfits/EnumManagers.h,merge-into,Puppet/Outfits/EnumManagers,Rabbids,merge 1/6
-engine/src/rabbids/managers/enum_list_enum_manager.cpp,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,merge-into,Puppet/Outfits/EnumManagers,Rabbids,merge 2/6
-engine/src/rabbids/managers/enum_list_enum_manager.h,engine/src/Rabbids/Puppet/Outfits/EnumManagers.h,merge-into,Puppet/Outfits/EnumManagers,Rabbids,merge 2/6
-engine/src/rabbids/managers/enum_mta_manager.cpp,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,merge-into,Puppet/Outfits/EnumManagers,Rabbids,merge 3/6
-engine/src/rabbids/managers/enum_mta_manager.h,engine/src/Rabbids/Puppet/Outfits/EnumManagers.h,merge-into,Puppet/Outfits/EnumManagers,Rabbids,merge 3/6
-engine/src/rabbids/managers/enum_object_manager.cpp,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,merge-into,Puppet/Outfits/EnumManagers,Rabbids,merge 4/6
-engine/src/rabbids/managers/enum_object_manager.h,engine/src/Rabbids/Puppet/Outfits/EnumManagers.h,merge-into,Puppet/Outfits/EnumManagers,Rabbids,merge 4/6
-engine/src/rabbids/managers/enum_skin_set_manager.cpp,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,merge-into,Puppet/Outfits/EnumManagers,Rabbids,merge 5/6
-engine/src/rabbids/managers/enum_skin_set_manager.h,engine/src/Rabbids/Puppet/Outfits/EnumManagers.h,merge-into,Puppet/Outfits/EnumManagers,Rabbids,merge 5/6
-engine/src/rabbids/managers/enum_textile_set_manager.cpp,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,merge-into,Puppet/Outfits/EnumManagers,Rabbids,merge 6/6
-engine/src/rabbids/managers/enum_textile_set_manager.h,engine/src/Rabbids/Puppet/Outfits/EnumManagers.h,merge-into,Puppet/Outfits/EnumManagers,Rabbids,merge 6/6
+engine/src/rabbids/managers/enum_color_manager.cpp,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,move,,Rabbids,merged in wave 4 (merge 1/6)
+engine/src/rabbids/managers/enum_color_manager.h,engine/src/Rabbids/Puppet/Outfits/EnumManagers.h,move,,Rabbids,merged in wave 4 (merge 1/6)
+engine/src/rabbids/managers/enum_list_enum_manager.cpp,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,move,,Rabbids,merged in wave 4 (merge 2/6)
+engine/src/rabbids/managers/enum_list_enum_manager.h,engine/src/Rabbids/Puppet/Outfits/EnumManagers.h,move,,Rabbids,merged in wave 4 (merge 2/6)
+engine/src/rabbids/managers/enum_mta_manager.cpp,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,move,,Rabbids,merged in wave 4 (merge 3/6)
+engine/src/rabbids/managers/enum_mta_manager.h,engine/src/Rabbids/Puppet/Outfits/EnumManagers.h,move,,Rabbids,merged in wave 4 (merge 3/6)
+engine/src/rabbids/managers/enum_object_manager.cpp,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,move,,Rabbids,merged in wave 4 (merge 4/6)
+engine/src/rabbids/managers/enum_object_manager.h,engine/src/Rabbids/Puppet/Outfits/EnumManagers.h,move,,Rabbids,merged in wave 4 (merge 4/6)
+engine/src/rabbids/managers/enum_skin_set_manager.cpp,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,move,,Rabbids,merged in wave 4 (merge 5/6)
+engine/src/rabbids/managers/enum_skin_set_manager.h,engine/src/Rabbids/Puppet/Outfits/EnumManagers.h,move,,Rabbids,merged in wave 4 (merge 5/6)
+engine/src/rabbids/managers/enum_textile_set_manager.cpp,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,move,,Rabbids,merged in wave 4 (merge 6/6)
+engine/src/rabbids/managers/enum_textile_set_manager.h,engine/src/Rabbids/Puppet/Outfits/EnumManagers.h,move,,Rabbids,merged in wave 4 (merge 6/6)
 engine/src/rabbids/managers/game_manager.cpp,engine/src/Rabbids/Managers/GameManager.cpp,merge-into,Managers/GameManager,Rabbids,merge 2/8
 engine/src/rabbids/managers/game_manager.h,engine/src/Rabbids/Managers/GameManager.h,move,,Rabbids,
 engine/src/rabbids/managers/game_manager_items.cpp,engine/src/Rabbids/Managers/GameManager.cpp,merge-into,Managers/GameManager,Rabbids,merge 3/8
@@ -1716,9 +1716,9 @@ engine/src/rabbids/managers/ressources_manager.cpp,engine/src/Rabbids/Gameplay/L
 engine/src/rabbids/managers/ressources_manager.h,engine/src/Rabbids/Gameplay/Loot/RessourcesManager.h,move,,Rabbids,
 engine/src/rabbids/managers/score_manager.cpp,engine/src/Rabbids/Flow/LevelManager.cpp,merge-into,Flow/LevelManager,Rabbids,merge 4/4
 engine/src/rabbids/managers/score_manager.h,engine/src/Rabbids/Flow/LevelManager.h,merge-into,Flow/LevelManager,Rabbids,merge 4/4
-engine/src/rabbids/managers/shape_manager.cpp,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,merge-into,Puppet/Outfits/Shape_Manager,Rabbids,merge 2/3
+engine/src/rabbids/managers/shape_manager.cpp,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/managers/shape_manager.h,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.h,move,,Rabbids,
-engine/src/rabbids/managers/shape_manager_channels.cpp,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,merge-into,Puppet/Outfits/Shape_Manager,Rabbids,merge 3/3
+engine/src/rabbids/managers/shape_manager_channels.cpp,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
 engine/src/rabbids/managers/tutorial_manager.cpp,engine/src/Rabbids/UserInterface/Hud/TutorialManager.cpp,move,,Rabbids,
 engine/src/rabbids/managers/tutorial_manager.h,engine/src/Rabbids/UserInterface/Hud/TutorialManager.h,move,,Rabbids,
 engine/src/rabbids/managers/viewport_manager.cpp,engine/src/Rabbids/Camera/ViewportManager.cpp,merge-into,Camera/ViewportManager,Rabbids,merge 2/4
@@ -1819,18 +1819,18 @@ engine/src/rabbids/projectiles/projectile_sent_from_hand.cpp,engine/src/Rabbids/
 engine/src/rabbids/projectiles/projectile_sent_from_hand.h,engine/src/Rabbids/Weapons/Projectiles/Projectile_SentFromHand.h,move,,Rabbids,
 engine/src/rabbids/projectiles/projectile_throwing.cpp,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.cpp,merge-into,Weapons/Projectiles/ProjectileKinds,Rabbids,merge 4/4
 engine/src/rabbids/projectiles/projectile_throwing.h,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.h,merge-into,Weapons/Projectiles/ProjectileKinds,Rabbids,merge 4/4
-engine/src/rabbids/puppet/generic_action_map.cpp,engine/src/Rabbids/Puppet/ActionMaps.cpp,merge-into,Puppet/ActionMaps,Rabbids,merge 1/2
-engine/src/rabbids/puppet/generic_action_map.h,engine/src/Rabbids/Puppet/ActionMaps.h,merge-into,Puppet/ActionMaps,Rabbids,merge 1/2
+engine/src/rabbids/puppet/generic_action_map.cpp,engine/src/Rabbids/Puppet/ActionMaps.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/puppet/generic_action_map.h,engine/src/Rabbids/Puppet/ActionMaps.h,move,,Rabbids,merged in wave 4 (merge 1/2)
 engine/src/rabbids/puppet/human_puppet.cpp,engine/src/Rabbids/Puppet/HumanPuppet.cpp,move,,Rabbids,
 engine/src/rabbids/puppet/human_puppet.h,engine/src/Rabbids/Puppet/HumanPuppet.h,move,,Rabbids,
 engine/src/rabbids/puppet/puppet.cpp,engine/src/Rabbids/Puppet/Puppet.cpp,move,,Rabbids,
 engine/src/rabbids/puppet/puppet.h,engine/src/Rabbids/Puppet/Puppet.h,move,,Rabbids,
 engine/src/rabbids/puppet/puppet_actions.cpp,engine/src/Rabbids/Puppet/PuppetActions.cpp,move,,Rabbids,
 engine/src/rabbids/puppet/puppet_actions.h,engine/src/Rabbids/Puppet/PuppetActions.h,move,,Rabbids,
-engine/src/rabbids/puppet/puppet_effects.cpp,engine/src/Rabbids/Puppet/PuppetEffects.cpp,merge-into,Puppet/PuppetEffects,Rabbids,merge 1/2
-engine/src/rabbids/puppet/puppet_ragdoll.cpp,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,merge-into,Puppet/PuppetRagdoll,Rabbids,merge 1/2
-engine/src/rabbids/puppet/puppet_signals.cpp,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,merge-into,Puppet/PuppetRagdoll,Rabbids,merge 2/2
-engine/src/rabbids/puppet/puppet_water.cpp,engine/src/Rabbids/Puppet/PuppetEffects.cpp,merge-into,Puppet/PuppetEffects,Rabbids,merge 2/2
+engine/src/rabbids/puppet/puppet_effects.cpp,engine/src/Rabbids/Puppet/PuppetEffects.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/puppet/puppet_ragdoll.cpp,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/puppet/puppet_signals.cpp,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/puppet/puppet_water.cpp,engine/src/Rabbids/Puppet/PuppetEffects.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/puppet/soft_col.cpp,engine/src/Rabbids/Puppet/SoftCol.cpp,move,,Rabbids,
 engine/src/rabbids/puppet/soft_col.h,engine/src/Rabbids/Puppet/SoftCol.h,move,,Rabbids,
 engine/src/rabbids/puppet/steering.cpp,engine/src/Rabbids/Puppet/Steering.cpp,move,,Rabbids,

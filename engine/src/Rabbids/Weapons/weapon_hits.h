@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Gear/Math/Math.h"
-#include "Rabbids/Entity/entity_handle.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 
 // What a weapon's hit tests find (docs/gameplay/melee.md 4.4): the hits list the behaviours and

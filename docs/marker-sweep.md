@@ -307,8 +307,8 @@ Found by reading every code comment and `LOG_WARN` that says not mirrored, not t
 
 | Ref | Where | Missing piece | Size, area, effect |
 |---|---|---|---|
-| N-A-01 | actor_damage.cpp:35, actor.h:338 | slib::ai vt+0x140 with the puppet's object after Callback_Paf (Actor vt+0xB8 0x102553C0 -> 0x100106E0; vt+0xBC 0x10255420) is not mirrored | S; Rabbids/Entity; possibly audible (the sound environment's emitter registration) |
-| N-A-02 | actor_damage.cpp:169, actor.h:316 | the Actor update's effects' timers (0x10255AC0) are not mirrored | S; Rabbids/Entity |
+| N-A-01 | ActorDamage.cpp:137, actor.h:338 | slib::ai vt+0x140 with the puppet's object after Callback_Paf (Actor vt+0xB8 0x102553C0 -> 0x100106E0; vt+0xBC 0x10255420) is not mirrored | S; Rabbids/Entity; possibly audible (the sound environment's emitter registration) |
+| N-A-02 | ActorDamage.cpp:271, actor.h:316 | the Actor update's effects' timers (0x10255AC0) are not mirrored | S; Rabbids/Entity |
 | N-A-03 | bunny_actor.cpp:307, BunnyActor.h:502 | the puppet's CharacterVFX at a zombie's death (0x10266250) and a screamer's aura and burst let go (0x10269D90, 0x10269D20), the hanged one's rope (0x10098600) are not mirrored | S; Rabbids/Zombies, vfx; visible if the effects are authored |
 | N-A-04 | DRCManager.h:274 | the macro map's 0x102ACCF0 is not mirrored (macro_map.md names it) | S; Rabbids/Managers, drc |
 | N-A-05 | bunny_controller.cpp:75 | the transitions' actions of the four other grab states besides the grab-bite (0x100B0510) and their behaviours are not mirrored | S; census of which grab states the data reaches first |

@@ -8,7 +8,7 @@
 
 #include "Abi/AiEngineInterface.h"
 #include "Abi/Physics.h"
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"

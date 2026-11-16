@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Triggers/trigger.h"
 
 namespace Rabbids {

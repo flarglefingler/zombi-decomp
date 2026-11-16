@@ -27,7 +27,7 @@
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
-#include "Rabbids/Puppet/Outfits/enum_skin_set_manager.h"
+#include "Rabbids/Puppet/Outfits/EnumManagers.h"
 #include "Rabbids/Zombies/EnemyManager.h"
 #include "Rabbids/Zombies/interest_manager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"

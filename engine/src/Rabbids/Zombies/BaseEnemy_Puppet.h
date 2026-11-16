@@ -6,7 +6,7 @@
 
 #include "Rabbids/Effects/character_vfx.h"
 #include "Rabbids/Zombies/compass_rose.h"
-#include "Rabbids/Puppet/hit_action_map.h"
+#include "Rabbids/Puppet/ActionMaps.h"
 #include "Rabbids/Zombies/obstacle_avoidance.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Puppet/SoftCol.h"
@@ -93,7 +93,7 @@ public:
     bool blocked(bool walls, bool actors, bool strict) const;
 
     // --- The hit reactions (docs/gameplay/melee.md 5.3) ---
-    // 0x100CEEF0: the hit map's (+0x94C, Rabbids/Puppet/hit_action_map.h) generic action for the key,
+    // 0x100CEEF0: the hit map's (+0x94C, Rabbids/Puppet/ActionMaps.h) generic action for the key,
     // 0x80000 without one
     i32 hitGeneric(const HitKey& key) const;
 

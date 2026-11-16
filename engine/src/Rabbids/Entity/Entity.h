@@ -3,9 +3,34 @@
 #include "Abi/AiModel.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/Entity/EntityCommand.h"
-#include "Rabbids/Entity/entity_handle.h"
 #include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Reflection/Reflection.h"
+#include "Abi/Handles.h"
+
+// Entity (header): Entity, EntityHandle.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   entity.h                           Entity
+//   Entity.h                    EntityHandle
+
+namespace Rabbids {
+
+class Puppet;
+class Entity;
+
+// A handle on an entity (8 bytes: the entity's object reference, OBJ_ObjRefGet, and the entity;
+// 0x10259B20 makes it, keeping it at the entity's +0x198 / +0x19C; 0x102A6CC0 resolves it): the
+// entity while its object exists, null once it's destroyed. Pafs carry their sender this way and
+// the hits lists their entities. docs/gameplay/melee.md 5.2.
+struct EntityHandle {
+    OBJRef* ref = nullptr;
+    Entity* entity = nullptr;
+
+    // 0x102A6CC0 (single player, no network replica): the entity when its object reference
+    // resolves (SCR_ObjRefResolve), else null
+    Entity* get() const;
+    bool operator==(const EntityHandle& o) const { return ref == o.ref && entity == o.entity; }
+};
 
 // rabbids::Entity (hash 0x4C7B0298, size 0x1A8, registration 0x1025D000, constructor 0x1025AEA0,
 // vtable 0x10346358; base rabbids::AIBasic): the base of the gamecode's entities, the doors
@@ -16,10 +41,6 @@
 // spawn 0x1025C850), its update (0x1025B790) and the frame's split (0x10251910: vt+0x48, +0x4C,
 // +0x50), the actor's follow of its puppet after the physics (0x1025B140) and its sound helper
 // (+0x78). docs/player.md, The actor's behaviours; docs/gameplay/zombies.md 2.
-namespace Rabbids {
-
-class Puppet;
-
 class Entity : public ai::Model {
 public:
     // The reflected fields (0x1025D000): m_aiPuppetObject (+0x4C), m_type (+0x54),

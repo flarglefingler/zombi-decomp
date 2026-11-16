@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Rabbids/Puppet/generic_action_map.h"
+#include "Rabbids/Puppet/ActionMaps.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Random.h"
 

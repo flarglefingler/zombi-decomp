@@ -273,7 +273,7 @@ private:
     bool crouchAllowed() const;
 
     // vt+0x54 (0x10074860 -> 0x10071D10 -> Puppet 0x10271420: the animation's sound signals,
-    // puppet_signals.cpp), then the lower body's
+    // PuppetRagdoll.cpp), then the lower body's
     void signals() override {
         humanSignals();
         lowerBodyUpdate();

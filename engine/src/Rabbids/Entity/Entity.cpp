@@ -1,4 +1,4 @@
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/EntityManager.h"

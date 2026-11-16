@@ -5,7 +5,7 @@
 #include "Abi/Physics.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Weapons/Projectiles/Projectile_Base.h"

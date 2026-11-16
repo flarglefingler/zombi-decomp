@@ -1,3 +1,103 @@
+#include <algorithm>
+
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
+#include "Rabbids/Behaviours/HitBehaviours.h"
+#include "Rabbids/Behaviours/Behaviour.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/Puppet.h"
+
+// ActorDamage (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   ActorDamage.cpp                     (no class of its own)
+//   ActorDamage.cpp                   (no class of its own)
+//   ActorDamage.cpp                   (no class of its own)
+//   ActorDamage.cpp                     (no class of its own)
+
+namespace Rabbids {
+
+void Actor::burnStart(const DamageInfo& paf, bool) {
+    // 0x102543F0: keep one burn handle; subsequent hits do not refresh its clocks.
+    if (!burn_.null()) return;
+    auto b = std::make_unique<BehaviourBurn>();
+    b->init(paf);
+    startDirect(burn_, std::move(b));
+}
+
+}  // namespace Rabbids
+
+// rabbids::Actor's corpse: the switch the enemy manager's cadaver list makes each frame between a
+// cheap corpse (frozen: its puppet object's modifiers off but its MOTION components) and a full
+// one (its ragdoll limp), and the test for going cheap. docs/formats/motion.md 5.3,
+// docs/gameplay/zombies.md 5.9.
+
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Puppet/Puppet.h"
+
+namespace Rabbids {
+
+namespace {
+constexpr i64 kMotion = 0x44;  // the MOTION component's class
+}  // namespace
+
+void Actor::corpseSet(bool cheap) {
+    // 0x10254CC0 (the puppet through +0xBC's vt+0x94(0))
+    Puppet* p = puppet_;
+    const bool limp = !cheap && p && !p->ragdollFull();
+    if (cheap_ == cheap && !limp) return;
+    if (p) {
+        if (cheap_ != cheap) {
+            const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+            if (!cheap) {
+                // The kept ranks applied again (MDF_ControlApplySet(1)), the list emptied
+                for (i64 rank : frozen_)
+                    if (MDF* m = ai.OBJ_MdfByRankGet(p->object, rank)) ai.MDF_ControlApplySet(m, 1);
+                frozen_.clear();
+            } else {
+                // Each applied modifier that isn't a MOTION component switched off, its rank kept
+                // (0x10107270)
+                const i64 n = ai.OBJ_MdfCountGet(p->object);
+                for (i64 i = 0; i < n; i++) {
+                    MDF* m = ai.OBJ_MdfByRankGet(p->object, i);
+                    if (!m || ai.MDF_IsApply(m) == 0 || ai.MDF_GetType(m) == kMotion) continue;
+                    frozen_.push_back(i);
+                    ai.MDF_ControlApplySet(m, 0);
+                }
+            }
+        }
+
+        if (limp) {
+            p->categorySet(2);            // vt+0x120
+            p->ragdollUsedSet(true);      // +0x284
+            p->ragdollCommand(0x35, 0.0f);  // 0x10276080
+        }
+
+        p->ragdollStateUpdate();  // 0x10275F30
+    }
+
+    cheap_ = cheap;
+}
+
+bool Actor::cheapAllowed() const {
+    // 0x10254F20
+    const Puppet* p = puppet_;
+
+    // vt+0x74 (0x10054340): the puppet's vt+0xB4(0), or without one its speed (vt+0x6C, 0) at
+    // most 1e−7
+    const bool still = cheap_ || (p ? p->atRest() : true);
+    const bool deathAlone = behaviours_.count() == 1 && isRunning(2);  // 0x1025DA00, 0x1025DA10
+    const bool noPaf = pafs_.empty();                                    // +0x350
+
+    if (p && !p->corpseQuiet()) return false;                            // vt+0x158
+    return still && noPaf && deathAlone;
+}
+
+}  // namespace Rabbids
+
+namespace Rabbids {}  // namespace Rabbids
+
 // rabbids::Actor's damage: the pafs it receives (Callback_Paf on its puppet's rank-0 modifier),
 // queued (vt+0x110, 0x10254000) and dispatched by its update (0x10253210), the dispatch by type
 // (0x10255510), the death's start, and the combo meter its hits are graded with (0x10254900).
@@ -386,6 +486,53 @@ i32 Actor::comboGrade(f32 damage, bool fatal, bool& down, bool& animate) {
     }
 
     return r;
+}
+
+}  // namespace Rabbids
+
+namespace Rabbids {
+
+void Actor::fallUpdate(f32 dt) {
+    // 0x1025395C..0x10253B40, part of Actor::update (0x10253210).
+    if (!puppet_) return;
+    Puppet* p = puppet_->puppetOfKind(0);
+    if (!p) return;
+    const Gear::Vec3 speed = velocity();
+    Gear::Vec3 normal{0, 1, 0}, surfaceVelocity{};  // DAT_1035C0DC / zero
+    const bool wall = p->wallContact(normal, surfaceVelocity);
+    const bool ground = p->groundContact(normal, surfaceVelocity);
+
+    auto enabled = [&](i32 id) {
+        // 0x102527F0 / 0x10252830: factory present and all channels in the mask.
+        const BehaviourSlot* slot = table_->slot(id);
+        return slot && slot->factory && (slot->channels & behaviours_.mask()) == slot->channels;
+    };
+
+    if (p->category(1)) {
+        ignoreImpactTimer_ = std::max(0.0f, ignoreImpactTimer_ - dt);
+        if ((wall || ground) && ignoreImpactTimer_ == 0) {
+            if (enabled(0xE)) {
+                auto b = table_->create(0xE);
+                auto* landing = dynamic_cast<BehaviourHitLanding*>(b.get());
+                if (landing) {
+                    const f32 height = fallReference_ - object->posGet().z;
+                    landing->configure(false, 0, 0, normal, surfaceVelocity, height);
+                    BehaviourHandle handle;
+                    startDirect(handle, std::move(b));
+                }
+            }
+
+            ignoreImpactTimer_ = ignoreImpactDuration_;
+        }
+    } else if ((p->category(0) || p->category(4) || p->category(2)) && !p->waterDepthOver(0.1f)) {
+        ignoreImpactTimer_ = ignoreImpactDuration_;
+        if (!ground && minFallSpeed_ <= -speed.z && p->canFall() && !isRunning(0x15) && enabled(0x15)) {
+            BehaviourHandle handle;
+            startDirect(handle, table_->create(0x15));
+        }
+    }
+
+    if (ground || !(speed.z < 0)) fallReference_ = object->posGet().z;
 }
 
 }  // namespace Rabbids

@@ -344,7 +344,7 @@ public:
     // m_Footstep_Water_SFXTemplate +0x50, m_Footstep_ProbabilityCurve +0x60; null for the player)
     void footstepEffectLoad(const reflx::View& puppet);
 
-    // 0x102728D0 (puppet_effects.cpp): an effect object, a copy of the template (OBJ_Duplicate) with
+    // 0x102728D0 (PuppetEffects.cpp): an effect object, a copy of the template (OBJ_Duplicate) with
     // its "can be destroyed" (an SFX_ParticuleAutoDestroy's), at `matrix` (else at the puppet's
     // object) or, with a bone, linked to the puppet's table on the bone with the matrix's offset from
     // it; applied and rendered, its MOTION bodies activated. Its reference (OBJ_ObjRefGet), null
@@ -409,7 +409,7 @@ public:
     bool hitSignal() const { return hitSignal_; }
     bool signal1008() const { return signal1008_; }
 
-    // --- The water (Rabbids/Puppet/puppet_water.cpp; docs/gameplay/water.md 3) ---
+    // --- The water (Rabbids/Puppet/PuppetEffects.cpp; docs/gameplay/water.md 3) ---
     // 0x102754D0: the water ray (2 m down from 2 m above the object, mask 0x40000: the floating
     // zones' boxes) sets the depth, the surface and the material, then the ripple, splash and sounds
     // (waterUpdate). The player's runs at the object pass's end (0x1007B6D0), a zombie's after the
@@ -438,7 +438,7 @@ public:
     // 0x10273F60: in deep water (+0x28D), or in water deeper than 1.2 m
     bool inDeepWater() const { return deepWater_ || (inWater_ && !(waterDepth() <= 1.2f)); }
 
-    // --- The ragdoll (Rabbids/Puppet/puppet_ragdoll.cpp; docs/gameplay/melee.md 5.3, docs/formats/
+    // --- The ragdoll (Rabbids/Puppet/PuppetRagdoll.cpp; docs/gameplay/melee.md 5.3, docs/formats/
     // motion.md 5.3) ---
     // 0x10276530: a ragdoll may run: m_bAuthorizeRagdoll (+0x44), and one runs already (+0x280,
     // +0x284) or the enemy manager's awake ragdolls (+0x298) are under its cap (+0x29C)
@@ -517,7 +517,7 @@ public:
     virtual void rumbleSignal(i32 id) { (void)id; }
 
     // vt+0x80 (0x10275160, from the actor's AfterPhysics_CB, 0x1025B140): vt+0x54 (the animation's
-    // signals: Puppet 0x10271420, puppet_signals.cpp), then 0x10275000 (the signal sounds that
+    // signals: Puppet 0x10271420, PuppetRagdoll.cpp), then 0x10275000 (the signal sounds that
     // ended forgotten), then vt+0x7C (nothing for the puppets here).
     void afterPhysics(f32 dt);
 
@@ -535,11 +535,11 @@ protected:
     // children (0x10271E30 with the random flag +4)
     std::vector<u8> categoryRandom_, categoryHasChildren_;
 
-    // vt+0x54: the animation's signals (Puppet 0x10271420, puppet_signals.cpp); the first-person
+    // vt+0x54: the animation's signals (Puppet 0x10271420, PuppetRagdoll.cpp); the first-person
     // puppet's 0x10074860 adds its lower body's
     virtual void signals() { signalsPlay(); }
 
-    // Puppet 0x10271420's sound lists (puppet_signals.cpp): 2000, the sounds, and 1002, the
+    // Puppet 0x10271420's sound lists (PuppetRagdoll.cpp): 2000, the sounds, and 1002, the
     // footsteps
     void signalsPlay();
 
@@ -627,7 +627,7 @@ protected:
     bool hitSignal_ = false;  // +0x144
     bool signal1008_ = false;  // +0x145
 
-    // The ragdoll (puppet_ragdoll.cpp)
+    // The ragdoll (PuppetRagdoll.cpp)
     void ragdollFieldRead(const reflx::View& puppetBase);
     bool m_bAuthorizeRagdoll = false;  // +0x44 m_bAuthorizeRagdoll
     bool m_bAuthorizeForcefield = false;  // +0x45 m_bAuthorizeForcefield

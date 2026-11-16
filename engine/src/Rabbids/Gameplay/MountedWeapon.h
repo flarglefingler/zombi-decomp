@@ -4,7 +4,7 @@
 
 struct MountedWeaponState;
 
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Player/PadRumble.h"
 

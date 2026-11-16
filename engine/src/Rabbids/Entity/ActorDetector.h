@@ -98,7 +98,7 @@ public:
     // +0x464: a one-shot torch detection on the next update (the jammer's reappearance)
     void forceTorchSet() { forceTorch_ = true; }
 
-    // --- The perception (Rabbids/Entity/actor_detector_perception.cpp) ---
+    // --- The perception (Rabbids/Entity/ActorDetector.cpp) ---
     // vt+0x204 (0x10258C60): the timed omniscience's end, the perceived stimulus (the interest
     // manager's selection through the inhibition zones), then each valid player: a detected one's
     // memory (lost after m_targetLifeTime without a line of sight once past the recheck delay, then

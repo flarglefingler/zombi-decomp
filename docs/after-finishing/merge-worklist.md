@@ -202,28 +202,28 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Actor` | 824 | `actor` 266; `actor_ground_material` 111; `Actor` 447 | pair split by name (`Actor.h` / `actor.cpp`); hub: header included by 41 files |
-| `ActorDamage` | 530 | `actor_burn` 15; `actor_corpse` 68; `actor_damage` 392; `actor_fall` 55 |  |
-| `ActorDetector` | 758 | `actor_detector` 217; `actor_detector_perception` 326; `ActorDetector` 215 | pair split by name (`ActorDetector.h` / `actor_detector.cpp`) |
-| `Entity` | 605 | `Entity` 338; `entity` 244; `entity_handle` 23 | pair split by name (`entity.h` / `Entity.cpp`) |
+| `Actor` | 824 | `actor` 266; `actor_ground_material` 111; `Actor` 447 | done (4.1d): the source's old name differed from the header's only by case, so the merge went through a temporary name; hub: header included by 41 files |
+| `ActorDamage` | 530 | `actor_burn` 15; `actor_corpse` 68; `actor_damage` 392; `actor_fall` 55 | done (4.1d) |
+| `ActorDetector` | 758 | `actor_detector` 217; `actor_detector_perception` 326; `ActorDetector` 215 | done (4.1d) |
+| `Entity` | 605 | `Entity` 338; `entity` 244; `entity_handle` 23 | done (4.1d): the header is `Entity` with the handle first (the entity uses it), the source stays `Entity.cpp` |
 | `EntityManager` | 298 | `EntityManager` 298 |  |
 
 `Rabbids/Puppet/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `ActionMaps` | 210 | `hit_action_map` 65; `generic_action_map` 145 |  |
+| `ActionMaps` | 210 | `hit_action_map` 65; `generic_action_map` 145 | done (4.1d) |
 | `Puppet` | 1152 | `Puppet` 1152 | hub: header included by 67 files |
-| `PuppetEffects` | 357 | `puppet_effects` 151; `puppet_water` 206 |  |
-| `PuppetRagdoll` | 382 | `puppet_ragdoll` 198; `puppet_signals` 184 |  |
+| `PuppetEffects` | 357 | `puppet_effects` 151; `puppet_water` 206 | done (4.1d) |
+| `PuppetRagdoll` | 382 | `puppet_ragdoll` 198; `puppet_signals` 184 | done (4.1d) |
 
 `Rabbids/Puppet/Outfits/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `CharactersCyclingManager` | 579 | `CharactersCyclingManager` 579 |  |
-| `EnumManagers` | 558 | `enum_color_manager` 52; `enum_list_enum_manager` 116; `enum_mta_manager` 86; `enum_object_manager` 161; `enum_skin_set_manager` 71; `enum_textile_set_manager` 72 |  |
-| `Shape_Manager` | 1051 | `shape_manager` 542; `shape_manager_channels` 193; `Shape_Manager` 316 | pair split by name (`Shape_Manager.h` / `shape_manager.cpp`) |
+| `EnumManagers` | 558 | `enum_color_manager` 52; `enum_list_enum_manager` 116; `enum_mta_manager` 86; `enum_object_manager` 161; `enum_skin_set_manager` 71; `enum_textile_set_manager` 72 | done (4.1d) |
+| `Shape_Manager` | 1051 | `shape_manager` 542; `shape_manager_channels` 193; `Shape_Manager` 316 | done (4.1d): through a temporary name too |
 
 ### 4.2 Zombies
 

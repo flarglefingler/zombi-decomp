@@ -182,7 +182,7 @@ i32 BehaviourDelayedAction::update(f32 dt, bool abort) {
 void BehaviourWaitUpright::enter(bool resumed) {
     // 0x10263520: the enemy puppet (vt+0xA4); the idle's generic (0x10000) becomes 0, then the
     // lying pose's get-up (0x100CEF30's result, 1 for a crawler; the lying category picked from the
-    // ragdoll's body 5, 0x10276320: Rabbids/Puppet/puppet_ragdoll.cpp)
+    // ragdoll's body 5, 0x10276320: Rabbids/Puppet/PuppetRagdoll.cpp)
     auto* body = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet());
     if (generic_ == kIdleGenericCategory0) {
         generic_ = 0;

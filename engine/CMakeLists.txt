@@ -596,8 +596,7 @@ add_library(rabbids SHARED
   src/Rabbids/Effects/SynchronizedBlink.cpp
   src/Rabbids/Effects/sfx_material_setup.cpp
   src/Rabbids/Effects/sfx_manager.cpp
-  src/Rabbids/Puppet/puppet_effects.cpp
-  src/Rabbids/Puppet/puppet_water.cpp
+  src/Rabbids/Puppet/PuppetEffects.cpp
   src/Rabbids/Effects/character_vfx.cpp
   src/Rabbids/Effects/character_vfx_hits.cpp
   src/Rabbids/Effects/character_vfx_cut.cpp
@@ -653,8 +652,7 @@ add_library(rabbids SHARED
   src/Rabbids/Audio/sound_action.cpp
   src/Rabbids/Managers/gmat_manager.cpp
   src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps_footsteps.cpp
-  src/Rabbids/Puppet/puppet_signals.cpp
-  src/Rabbids/Puppet/puppet_ragdoll.cpp
+  src/Rabbids/Puppet/PuppetRagdoll.cpp
   src/Rabbids/Player/PlayableActor/playable_actor_landing.cpp
   src/Rabbids/Player/PlayableActor/playable_actor_breath.cpp
   src/Rabbids/Player/PlayableActor/playable_actor_explore.cpp
@@ -673,7 +671,7 @@ add_library(rabbids SHARED
   src/Rabbids/Behaviours/Player/PlayerWeapons.cpp
   src/Rabbids/Behaviours/Player/PlayerPosture.cpp
   src/Rabbids/Entity/EntityCommand.cpp
-  src/Rabbids/Puppet/generic_action_map.cpp
+  src/Rabbids/Puppet/ActionMaps.cpp
   src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps_generic_actions.cpp
   src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps_crouch.cpp
   src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps_recoil.cpp
@@ -819,23 +817,17 @@ add_library(rabbids SHARED
   src/Rabbids/Managers/game_manager_items.cpp
   src/Rabbids/UserInterface/Hud/fire_localizer.cpp
   src/Rabbids/UserInterface/Hud/fire_manager.cpp
-  src/Rabbids/Puppet/Outfits/shape_manager.cpp
+  src/Rabbids/Puppet/Outfits/Shape_Manager.cpp
   src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps_lower_body.cpp
   src/Rabbids/Entity/Entity.cpp
-  src/Rabbids/Entity/actor.cpp
-  src/Rabbids/Entity/actor_damage.cpp
-  src/Rabbids/Entity/actor_ground_material.cpp
-  src/Rabbids/Entity/actor_fall.cpp
-  src/Rabbids/Entity/actor_burn.cpp
-  src/Rabbids/Entity/actor_corpse.cpp
+  src/Rabbids/Entity/Actor.cpp
+  src/Rabbids/Entity/ActorDamage.cpp
   src/Rabbids/Weapons/DamageInfo.cpp
   src/Rabbids/Effects/MatAnimGroup.cpp
-  src/Rabbids/Puppet/Outfits/shape_manager_channels.cpp
   src/Rabbids/Behaviours/ActionBehaviours.cpp
   src/Rabbids/Behaviours/HitBehaviours.cpp
   src/Rabbids/Behaviours/Zombies/ZombieActions.cpp
   src/Rabbids/Behaviours/Zombies/ZombieHitReactions.cpp
-  src/Rabbids/Puppet/hit_action_map.cpp
   src/Rabbids/Behaviours/Zombies/ZombieGrabs.cpp
   src/Rabbids/Behaviours/Zombies/ZombieEnvironmentGrabs.cpp
   src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp
@@ -874,16 +866,11 @@ add_library(rabbids SHARED
   src/Rabbids/Weapons/weapon_puppet_cartridges.cpp
   src/Rabbids/Behaviours/Player/PlayerShooting.cpp
   src/Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp
-  src/Rabbids/Entity/actor_detector.cpp
+  src/Rabbids/Entity/ActorDetector.cpp
   src/Rabbids/Puppet/Puppet.cpp
   src/Rabbids/Puppet/HumanPuppet.cpp
   src/Rabbids/Library/LocalTime.cpp
-  src/Rabbids/Puppet/Outfits/enum_object_manager.cpp
-  src/Rabbids/Puppet/Outfits/enum_list_enum_manager.cpp
-  src/Rabbids/Puppet/Outfits/enum_mta_manager.cpp
-  src/Rabbids/Puppet/Outfits/enum_color_manager.cpp
-  src/Rabbids/Puppet/Outfits/enum_skin_set_manager.cpp
-  src/Rabbids/Puppet/Outfits/enum_textile_set_manager.cpp
+  src/Rabbids/Puppet/Outfits/EnumManagers.cpp
   src/Rabbids/Managers/material_association_manager.cpp
   src/Rabbids/Gameplay/Doors/door.cpp
   src/Rabbids/Gameplay/Traversal/crossable_gen.cpp
@@ -957,7 +944,6 @@ add_library(rabbids SHARED
   src/Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp
   src/Rabbids/Behaviours/Zombies/ZombiePathMove.cpp
   src/Rabbids/Behaviours/Zombies/ZombiePathMoveLinks.cpp
-  src/Rabbids/Entity/actor_detector_perception.cpp
   src/Rabbids/Zombies/interest_manager.cpp
   src/Rabbids/Weapons/AimingHelpManager.cpp
   src/Rabbids/Weapons/aiming_helper.cpp
@@ -1112,14 +1098,13 @@ set_source_files_properties(src/Rabbids/Player/PlayableActor/playable_actor_flas
                             src/Rabbids/Gameplay/Doors/door.cpp src/Rabbids/Gameplay/Doors/door_states.cpp src/Rabbids/Entity/Entity.cpp src/Rabbids/Gameplay/Traversal/crossable_gen.cpp
                             src/Rabbids/Gameplay/Doors/door_zombies.cpp src/Rabbids/Behaviours/Zombies/ZombiePathMoveLinks.cpp
                             src/Rabbids/Gameplay/Doors/DoorBlocker.cpp
-                            src/Rabbids/Puppet/Outfits/enum_object_manager.cpp src/Rabbids/Puppet/Outfits/enum_list_enum_manager.cpp
-                            src/Rabbids/Puppet/Outfits/shape_manager.cpp src/Rabbids/Zombies/Spawning/ai_spawner_template.cpp src/Rabbids/Zombies/Horde/enemy_in_wave_spawn.cpp
+                            src/Rabbids/Puppet/Outfits/EnumManagers.cpp
+                            src/Rabbids/Puppet/Outfits/Shape_Manager.cpp src/Rabbids/Zombies/Spawning/ai_spawner_template.cpp src/Rabbids/Zombies/Horde/enemy_in_wave_spawn.cpp
                             src/Rabbids/Zombies/BunnyActor/bunny_actor.cpp src/Rabbids/Zombies/base_enemy_puppet.cpp src/Rabbids/Zombies/base_enemy_puppet_look_at.cpp src/Rabbids/Zombies/BunnyPuppet/bunny_puppet.cpp
                             src/Rabbids/Zombies/compass_rose.cpp src/Rabbids/Zombies/obstacle_avoidance.cpp src/Rabbids/Puppet/SoftCol.cpp
-                            src/Rabbids/Zombies/enemy_manager.cpp src/Rabbids/Entity/actor.cpp src/Rabbids/Entity/actor_detector.cpp
+                            src/Rabbids/Zombies/enemy_manager.cpp src/Rabbids/Entity/Actor.cpp src/Rabbids/Entity/ActorDetector.cpp
                             src/Rabbids/Zombies/BunnyController/bunny_controller.cpp src/Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp
                             src/Rabbids/Behaviours/Zombies/ZombiePathMove.cpp src/Rabbids/Behaviours/Zombies/ZombiePursuit.cpp
-                            src/Rabbids/Entity/actor_detector_perception.cpp
                             src/Rabbids/Zombies/interest_manager.cpp src/Rabbids/Gameplay/Loot/ItemsDropManager.cpp
                             src/Rabbids/Gameplay/Loot/RessourcesManager.cpp src/Rabbids/Gameplay/Loot/ressource_spawner.cpp
                             src/Rabbids/Player/PlayableActor/playable_actor_stimuli.cpp src/Rabbids/Behaviours/Zombies/ZombieSpecials.cpp
@@ -1129,7 +1114,7 @@ set_source_files_properties(src/Rabbids/Player/PlayableActor/playable_actor_flas
                             src/Rabbids/Camera/cam_playable_actor_camera_third.cpp src/Rabbids/Camera/cam_playable_actor_camera_collision.cpp
                             src/Rabbids/Camera/cam_playable_actor_camera_custom.cpp
                             src/Rabbids/Puppet/HumanPuppet.cpp
-                            src/Rabbids/Puppet/puppet_effects.cpp src/Rabbids/Puppet/puppet_water.cpp src/Rabbids/Effects/SFX_ParticuleAutoDestroy.cpp
+                            src/Rabbids/Puppet/PuppetEffects.cpp src/Rabbids/Effects/SFX_ParticuleAutoDestroy.cpp
                             src/Rabbids/Effects/sfx_manager.cpp src/Rabbids/Audio/SoundManager.cpp
                             src/Rabbids/Effects/character_vfx.cpp src/Rabbids/Effects/character_vfx_hits.cpp src/Rabbids/Effects/character_vfx_cut.cpp
                             src/Rabbids/Weapons/weapon_puppet_cartridges.cpp

@@ -6,7 +6,7 @@
 
 #include "Gear/Math/Math.h"
 #include "Rabbids/Gameplay/Doors/DoorBlocker.h"
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Library/StateMachine.h"
 #include "Rabbids/UserInterface/StringStruct.h"
