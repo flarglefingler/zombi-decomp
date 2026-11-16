@@ -194,7 +194,7 @@ void AI_InteractiveObjectCallback::enterActivate() {
         drc->lootOpen(this);  // 0x102AC8C0
     }
 
-    if (BunnyActor* bunny = instanceOf<BunnyActor>(object)) bunny->zd_PlayerCorpseSearched();  // 0x10177E6D
+    if (BunnyActor* bunny = instanceOf<BunnyActor>(object)) bunny->playerCorpseSearched();  // 0x10177E6D
     if (!noMoreDialog_) {
         dialogPlay();  // 0x10178420
         noMoreDialog_ = true;
@@ -271,7 +271,7 @@ void AI_InteractiveObjectCallback::exitActivate() {
         }
     }
 
-    if (bunny) bunny->zd_PlayerCorpseSearched();  // 0x101776FD, after the optional loot snapshot
+    if (bunny) bunny->playerCorpseSearched();  // 0x101776FD, after the optional loot snapshot
 }
 
 void AI_InteractiveObjectCallback::closeByApp(zd_Player* player) {

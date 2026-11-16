@@ -258,7 +258,7 @@ void Weapon_Entity::reloadUpdate(f32 dt) {
     }
 
     const AttackType& attack = *attack_;
-    auto played = [&] { return !puppet_ || puppet_->actions().zd_NotPlaying(puppetAction_); };  // 0x1025BE80
+    auto played = [&] { return !puppet_ || puppet_->actions().notPlaying(puppetAction_); };  // 0x1025BE80
     const bool transferNow = reloadTransferNow_ || played() || attack.reloadingDuration < reloadTimer_;
 
     if (transferNow && !reloadTransferred_ && reloadCount_ == 0) {
@@ -338,7 +338,7 @@ void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
     }
 
     const i32 end = reloadExpert() ? 0xD : 4;
-    auto played = [&](i32 a) { return !puppet_ || puppet_->actions().zd_NotPlaying(a); };  // 0x1025BE80
+    auto played = [&](i32 a) { return !puppet_ || puppet_->actions().notPlaying(a); };  // 0x1025BE80
     const bool hasEnd = puppet_ && puppet_->hasAction(end, false);  // 0x10272F90
 
     if (played(puppetAction_) && puppetAction_ != end && hasEnd) {
@@ -357,7 +357,7 @@ void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
         return;
     }
 
-    if (puppetAction_ == end && puppet_->actions().zd_NotPlaying(end)) machine_.post(9);  // 0x10273350
+    if (puppetAction_ == end && puppet_->actions().notPlaying(end)) machine_.post(9);  // 0x10273350
 }
 
 void Weapon_Entity::reloadExit() {

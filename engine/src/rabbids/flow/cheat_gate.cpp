@@ -19,7 +19,7 @@ bool zd_CheatProtected(const Puppet* firstPerson) {
     // 0x101242B0: the flag, else player 0's first-person puppet ignoring pafs (0x10273FC0)
     const CheatModes* c = modes();
     if (c && c->god) return true;
-    return firstPerson && firstPerson->zd_PafImmune();
+    return firstPerson && firstPerson->pafImmune();
 }
 
 bool zd_CheatBuddha() {

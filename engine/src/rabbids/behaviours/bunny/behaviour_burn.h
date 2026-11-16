@@ -5,7 +5,7 @@
 namespace rabbids {
 
 // 0x1025FC60 / 0x10346528: an independent, channel-free burn alongside the brain.
-class zd_BehaviourBurn final : public zd_Behaviour {
+class BehaviourBurn final : public Behaviour {
 public:
     i32 id() const override { return 0xA; }
     void init(const zd_Paf& paf) { paf_ = paf; } // 0x10262470
@@ -19,7 +19,7 @@ private:
 };
 
 // 0x1025FB70 / 0x10324410: lethal burn tick and the burn death generic.
-class zd_BehaviourBurnDeath final : public zd_BehaviourHit {
+class BehaviourBurnDeath final : public BehaviourHit {
 public:
     i32 id() const override { return 0xB; }
     void initBurn(const zd_Paf& paf) {

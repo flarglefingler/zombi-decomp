@@ -112,7 +112,7 @@ private:
 
     PlayableActor& actor_;          // +4
     zd_StateMachine machine_;       // +0x1B4
-    zd_BehaviourHandle handle_;     // +0x1B0: the current sub-state's behaviour
+    BehaviourHandle handle_;     // +0x1B0: the current sub-state's behaviour
 
     // +0x198 / +0x19C: the look input's (0x100EFA70, each frame it runs: the pad's turn this frame,
     // fmod 2π, with the mouse's, before the sensitivity); on a ladder the mouse's look offset,
@@ -159,9 +159,9 @@ private:
     // The weapon part's (the constructor 0x100EB9C0: 0, 0, −1, −1)
     f32 attackTime_ = 0;  // +0x58: how long the attack has been held (−1 not held)
     f32 pushTime_ = 0;  // +0x5C: the push's held time, from −1.35 after an attack (its lock-out)
-    zd_BehaviourHandle swing_;  // +0x88: the swing's behaviour (0x3F)
+    BehaviourHandle swing_;  // +0x88: the swing's behaviour (0x3F)
     f32 attackPress_ = -1.0f;  // +0x8C: TIME_Get at the attack's press, −1 none
-    zd_BehaviourHandle push_;  // +0x94: the push's behaviour (0x2B)
+    BehaviourHandle push_;  // +0x94: the push's behaviour (0x2B)
     f32 pushPress_ = -1.0f;  // +0x98: TIME_Get at the push's press, −1 none
     i32 ammunitionAtShot_ = 0;  // +0x1F4: the weapon in use's ammunition when its shot started (0x100F2757)
     const ControlInput* in_ = nullptr;  // this frame's input

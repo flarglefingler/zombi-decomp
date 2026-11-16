@@ -8,7 +8,7 @@
 
 namespace rabbids {
 
-void zd_BehaviourBurn::enter(bool) {
+void BehaviourBurn::enter(bool) {
     // 0x10260270: +0x238, +0x244, +0x23C copied, then vt+0xA4's VFX.
     duration_ = owner_->burnDuration();
     damageClock_ = owner_->burnDamageTimer();
@@ -16,7 +16,7 @@ void zd_BehaviourBurn::enter(bool) {
     if (auto* p = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet())) p->effects().burnStart();
 }
 
-i32 zd_BehaviourBurn::update(f32 dt, bool abort) {
+i32 BehaviourBurn::update(f32 dt, bool abort) {
     // 0x102619A0. No immediate damage on ignition. The after-death timer only
     // runs when already dead at the start of this update.
     if (abort) return kAborted;
@@ -33,13 +33,13 @@ i32 zd_BehaviourBurn::update(f32 dt, bool abort) {
         paf_.pos = owner_->object->posGet();
         paf_.dir = {0, 0, -1};
         paf_.parts.clear();
-        zd_BehaviourHandle hit;
+        BehaviourHandle hit;
         if (owner_->healthOf(false) <= paf_.damage) {
-            auto b = std::make_unique<zd_BehaviourBurnDeath>();
+            auto b = std::make_unique<BehaviourBurnDeath>();
             b->initBurn(paf_);
             owner_->startDirect(hit, std::move(b));
         } else {
-            auto b = std::make_unique<zd_BehaviourHitReactionDown>();
+            auto b = std::make_unique<BehaviourHitReactionDown>();
             b->initDown(paf_);
             owner_->startDirect(hit, std::move(b));
             damageClock_ = owner_->burnDamageTimer();
@@ -52,9 +52,9 @@ i32 zd_BehaviourBurn::update(f32 dt, bool abort) {
     return kDone;
 }
 
-void zd_BehaviourBurnDeath::enter(bool resumed) {
+void BehaviourBurnDeath::enter(bool resumed) {
     // 0x102602B0. The common hit enter is exactly its first three calls.
-    zd_BehaviourHit::enter(resumed);
+    BehaviourHit::enter(resumed);
     owner_->reviveSet(false);
     auto* p = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet());
     if (p) {
@@ -70,9 +70,9 @@ void zd_BehaviourBurnDeath::enter(bool resumed) {
     if (p) p->categorySet(2);
 }
 
-void zd_BehaviourBurnDeath::exit(bool aborted) {
+void BehaviourBurnDeath::exit(bool aborted) {
     // 0x102618E0: action cleanup, then the burn's material/particle transition.
-    zd_BehaviourAction::exit(aborted);
+    BehaviourAction::exit(aborted);
     if (auto* p = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet())) p->effects().burnStop();
 }
 

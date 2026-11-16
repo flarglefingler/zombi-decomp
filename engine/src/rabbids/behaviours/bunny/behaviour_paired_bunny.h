@@ -8,7 +8,7 @@
 // docs/gameplay/zombies.md 4.4.
 namespace rabbids {
 
-class zd_BehaviourPairedBunny final : public zd_BehaviourPairedAction {
+class BehaviourPairedBunny final : public BehaviourPairedAction {
 public:
     // (enter vt+0x10: 0x1019F8A0, nothing)
     // 0x10091A60
@@ -22,7 +22,7 @@ private:
     // 0x10091EB0, the puppet's update delegate: the placement's matrix (its position, sight, up and
     // look) given to the puppet as a target block (0x100909D0, vt+0xD8)
     void place();
-    static void placeThunk(void* self) { static_cast<zd_BehaviourPairedBunny*>(self)->place(); }
+    static void placeThunk(void* self) { static_cast<BehaviourPairedBunny*>(self)->place(); }
 };
 
 }  // namespace rabbids

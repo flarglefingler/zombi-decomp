@@ -5,7 +5,7 @@
 namespace rabbids {
 
 // 0x1010C290, vtable 0x1031A3BC: released corpse decay, behaviour 3.
-class zd_BehaviourDecay final : public zd_Behaviour {
+class BehaviourDecay final : public Behaviour {
 public:
     i32 id() const override { return 3; }
     void enter(bool resumed) override;

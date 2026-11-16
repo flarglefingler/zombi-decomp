@@ -2,9 +2,9 @@
 
 namespace rabbids {
 
-zd_ZombiTunning zd_ZombiTunning::read(const reflx::View& v) {
+ZombiTunning ZombiTunning::read(const reflx::View& v) {
     // registration 0x1023EBD0's fields (the class defaults' values when the instance hasn't any)
-    zd_ZombiTunning t;
+    ZombiTunning t;
     t.speedCategory = v.i32Field("m_SpeedCategory").value_or(0);
     t.radarJammer = v.i32Field("m_RadarJammer_Enabled").value_or(0) != 0;
     t.jammerType = v.i32Field("m_JammerType").value_or(3);

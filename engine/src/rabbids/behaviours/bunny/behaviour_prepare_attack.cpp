@@ -13,11 +13,11 @@ namespace rabbids {
 namespace {
 // The target's playable actor (SCR_ObjRefResolve, OBJ_MDFGet class 0x45, its vt+0x12C), null
 // when gone or not a player
-PlayableActor* playableOf(OBJRef* ref) { return dynamic_cast<PlayableActor*>(zd_EntityOfRef(ref)); }
+PlayableActor* playableOf(OBJRef* ref) { return dynamic_cast<PlayableActor*>(entityOfRef(ref)); }
 }  // namespace
 
-void zd_BehaviourPrepareAttack::configure(const Entity* target, i32 generic, i32 variant, i32 avoidType, f32 window,
-                                          f32 qteStart, f32 distance, f32 angleDeg, f32 height, bool debug) {
+void BehaviourPrepareAttack::configure(const Entity* target, i32 generic, i32 variant, i32 avoidType, f32 window,
+                                       f32 qteStart, f32 distance, f32 angleDeg, f32 height, bool debug) {
     // 0x100AB990
 #pragma clang fp contract(off)
     target_ = target ? g_AIFunctionTable->OBJ_ObjRefGet(target->object) : nullptr;
@@ -32,7 +32,7 @@ void zd_BehaviourPrepareAttack::configure(const Entity* target, i32 generic, i32
     qteStart_ = qteStart;
 }
 
-void zd_BehaviourPrepareAttack::enter(bool resumed) {
+void BehaviourPrepareAttack::enter(bool resumed) {
     // 0x100AB0B0
     BaseEnemy_Puppet* p = puppet();
 
@@ -53,7 +53,7 @@ void zd_BehaviourPrepareAttack::enter(bool resumed) {
     if (resumed) target_ = nullptr;
 }
 
-bool zd_BehaviourPrepareAttack::inAngle(core::Vec3 zombie, core::Vec3 target) const {
+bool BehaviourPrepareAttack::inAngle(core::Vec3 zombie, core::Vec3 target) const {
     // 0x100AAFA0
 #pragma clang fp contract(off)
     if (!(std::fabs(target.z - zombie.z) < height_)) return false;
@@ -69,7 +69,7 @@ bool zd_BehaviourPrepareAttack::inAngle(core::Vec3 zombie, core::Vec3 target) co
     return std::cos(angle_) <= y * s.y + x * s.x + s.z * z;
 }
 
-i32 zd_BehaviourPrepareAttack::update(f32 dt, bool) {
+i32 BehaviourPrepareAttack::update(f32 dt, bool) {
     // 0x100AB270
 #pragma clang fp contract(off)
     i32 ret = 0;
@@ -143,8 +143,8 @@ i32 zd_BehaviourPrepareAttack::update(f32 dt, bool) {
     if (decided_ && window_ <= timer_) finish(&ret);  // vt+0x3C
 
     // Facing the target: sight and look at it (0x1000CBA0, 0x1025A4E0 twice), submitted (0x1025B880)
-    if (zd_EntityOfRef(target_)) {
-        zd_EntityCommand c;
+    if (entityOfRef(target_)) {
+        EntityCommand c;
         c.sight.entity(pa);
         c.look.entity(pa);
         a.commandSubmit(c);
@@ -160,7 +160,7 @@ i32 zd_BehaviourPrepareAttack::update(f32 dt, bool) {
     return ret;
 }
 
-void zd_BehaviourPrepareAttack::decided(PlayableActor* target) {
+void BehaviourPrepareAttack::decided(PlayableActor* target) {
     if (id() != 0x3B || result_ != 2) return;  // the punch's 0x10272340 does nothing
 
     // 0x100AAC50: the miss
@@ -178,7 +178,7 @@ void zd_BehaviourPrepareAttack::decided(PlayableActor* target) {
     if (auto* bunny = dynamic_cast<BunnyActor*>(&actor())) bunny->rageMissedGrab();  // 0x10098380
 }
 
-void zd_BehaviourPrepareAttack::finish(i32* ret) {
+void BehaviourPrepareAttack::finish(i32* ret) {
     if (id() != 0x3B) {
         *ret = result_;  // 0x100AAD70
         return;
@@ -200,9 +200,9 @@ void zd_BehaviourPrepareAttack::finish(i32* ret) {
     }
 }
 
-void zd_BehaviourPrepareAttack::exit(bool aborted) {
+void BehaviourPrepareAttack::exit(bool aborted) {
     // 0x100AB170
-    zd_BehaviourPathMove::exit(aborted);  // 0x100A78A0
+    BehaviourPathMove::exit(aborted);  // 0x100A78A0
     BaseEnemy_Puppet* p = puppet();
     if (p) p->steeringMutable().sightScaleSet(1.0f);
     if (generic_ != -1 && p) p->stopGenericAction(generic_);  // 0x1025BFE0

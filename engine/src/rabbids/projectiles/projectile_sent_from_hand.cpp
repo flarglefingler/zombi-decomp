@@ -177,7 +177,7 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
         if (!stimuli_)
             if (InterestManager* interest = InterestManager::instance()) {
                 // 0x100498B0: once after first contact, following this projectile.
-                for (const zd_ImpactStimulus& s : impactStimuli_)
+                for (const ImpactStimulus& s : impactStimuli_)
                     interest->emit(object->posGet(), s.timer, s.radius, s.pathRadius, s.priority, true, object,
                                    u32(s.type), nullptr);
                 stimuli_ = true;

@@ -11,7 +11,7 @@
 // pushes it, and cuts its limbs. docs/gameplay/zombie_types.md 6.4; docs/gameplay/gore.md 5.2.
 namespace rabbids {
 
-class zd_BehaviourHitExplosion final : public zd_BehaviourHitReaction {
+class BehaviourHitExplosion final : public BehaviourHitReaction {
 public:
     i32 id() const override { return 0xF; }
 

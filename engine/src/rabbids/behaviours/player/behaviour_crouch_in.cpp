@@ -19,7 +19,7 @@ f32 moveToward0(f32 to, f32 maxStep) {
 }
 }  // namespace
 
-void zd_BehaviourCrouchIn::enter(bool) {
+void BehaviourCrouchIn::enter(bool) {
     // 0x100F70D0
     PlayableActor& a = *actor_;
     area_ = a.crouchArea();  // +0xC90
@@ -37,7 +37,7 @@ void zd_BehaviourCrouchIn::enter(bool) {
     if (p) p->softColGet()->excludedSet(6, 0);
 }
 
-i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
+i32 BehaviourCrouchIn::update(f32 dt, bool abort) {
     // 0x100FDB70
     if (!area_) return kFailed;
     PlayableActor& a = *actor_;
@@ -88,8 +88,8 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
     // at once) with the area's up; the look
     f32 ratio = area_->approachSpeedRatio();
     if (ratio < 0.0f) ratio = a.maxSpeed() <= 0.0001f ? 0.0f : a.speed() / a.maxSpeed();
-    zd_EntityCommand c;
-    zd_CommandSpeed arrive;
+    EntityCommand c;
+    CommandSpeed arrive;
     arrive.factor2(ratio);
     c.goTo(pt, 0.0001f, arrive);  // 0x1025A420
     c.speed.factor2(1.0f);
@@ -125,12 +125,12 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
     return r;
 }
 
-i32 zd_BehaviourCrouchIn::stop(i32 reason) {
+i32 BehaviourCrouchIn::stop(i32 reason) {
     // 0x100F93D0
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
     if (reason == kDone) {
-        zd_BehaviourHandle h;
+        BehaviourHandle h;
         a.startResumable(h, kCrouched);  // 0x100F4550: Crouched
     } else {
         // Gave up (2) or aborted (3): stand up, out of the area; the weapon raised only for 2

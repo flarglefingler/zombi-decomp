@@ -170,7 +170,7 @@ void C4_Wall::update(f32 dt) {
             object->matrixGetM44(&matrix);
             copy->matrixSetM44(&matrix);
             if (Effect_Zone* effect = instanceOf<Effect_Zone>(copy)) {
-                const zd_WeaponPafRecord paf;
+                const WeaponPafRecord paf;
                 effect->apply({0, 0, 1}, paf, true, nullptr, -1, nullptr, 0, true);
                 effect->effectStart();
             }

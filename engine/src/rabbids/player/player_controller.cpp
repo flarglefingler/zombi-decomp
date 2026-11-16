@@ -96,7 +96,7 @@ zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
 void zd_PlayerController::fallEnter() {
     // 0x100ED710: record the life now, without posting the normal death-screen event.
     if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->deathBookkeeping(2, false);
-    zd_BehaviourHandle handle;
+    BehaviourHandle handle;
     actor_.startResumable(handle, 0x29);
 }
 
@@ -104,7 +104,7 @@ void zd_PlayerController::forcedMoveUpdate() {
     // 0x100EE240: local handles are released after the resumable start.
     const bool pending = actor_.zd_ForcedMovePending();
     if (pending ? !actor_.canDo(0x19, false) : !actor_.isRunning(0x19)) return;
-    zd_BehaviourHandle handle;
+    BehaviourHandle handle;
     actor_.startResumable(handle, pending ? 0x19 : 0x1A);
 }
 
@@ -156,7 +156,7 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     // kept until the request is gone (0x100ED280)
     if (actor_.uturnRequested()) {
         if (!uturnLatch_ && actor_.canDo(0x2F, false)) {
-            zd_BehaviourHandle h;
+            BehaviourHandle h;
             actor_.startResumable(h, 0x2F);
             uturnLatch_ = true;
         }
@@ -181,7 +181,7 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     // taken as absent here, so a held run displaced the aim and, through its mask, a throw before
     // its release: docs/gameplay/throwables.md 8.)
     const Puppet* main = actor_.puppet() ? actor_.puppet()->puppetOfKind(0) : nullptr;
-    const bool deepWater = main && main->zd_InDeepWater();
+    const bool deepWater = main && main->inDeepWater();
     const bool aiming = actor_.aimWanted();
     i32 ev;
 
@@ -202,7 +202,7 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
 
     // The stamina's refill, whenever it may (the run blocks it)
     if (actor_.canDo(0x3C, false)) {
-        zd_BehaviourHandle h;
+        BehaviourHandle h;
         actor_.startResumable(h, 0x3C);
     }
 
@@ -217,7 +217,7 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
 void zd_PlayerController::idleStoppedEnter(f32 dt) {
     // 0x100EE540: the explore's actions (0x100F1A90) then stand-still 0x1B started, without CanDo
     weaponControl(dt);
-    zd_BehaviourHandle h;
+    BehaviourHandle h;
     actor_.startResumable(h, 0x1B);
 }
 

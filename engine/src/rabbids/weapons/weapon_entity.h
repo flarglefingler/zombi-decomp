@@ -121,16 +121,16 @@ public:
     // press (m_ComputePafOnShoot): the aim ray from the aim matrix's origin along its view, the
     // view turned at random inside the dispersion cone toward its point, then the bullet's ray
     // (several hits nearest first, penetrating by the game materials' coefficients), into `hits`
-    virtual void pressHits(i32 index, zd_WeaponHits& hits);
+    virtual void pressHits(i32 index, WeaponHits& hits);
 
     // vt+0x148 (0x10059040: none / 0x100676D0): the shot's hits this update
-    virtual bool shotHits(zd_WeaponHits& hits) { return (void)hits, false; }
+    virtual bool shotHits(WeaponHits& hits) { return (void)hits, false; }
 
     // vt+0x10C (0x10051F40 / the hand-to-hand's 0x10065AF0): a paf record's paf; true when it
     // counts. A fire-arm's: the bullet (m_Projectile_Obj) launched toward the record from the
     // muzzle, or from the aim's origin when the record is within 1 m of the shot's position; its
     // impact sends the paf (rabbids/projectiles/projectile_base.h); always true
-    virtual bool pafSend(const zd_WeaponPafRecord& record);
+    virtual bool pafSend(const WeaponPafRecord& record);
 
     // vt+0x134 (0x100510A0 / the hand-to-hand's 0x10065A80, false): a running shot may be followed
     // by the next (the controller's chain): with an owner whose puppet's signal list 6003 is live,
@@ -185,7 +185,7 @@ public:
     // 0x100508F0: the paf records (+0x580) made from a hits list: for each hit, its environment's
     // (no entity, their distance from the weapon's object) then, its entity resolved (0x1025C190),
     // its body parts' (each at its body's position, 0x1025C0A0)
-    void pafRecordsFrom(const zd_WeaponHits& hits);
+    void pafRecordsFrom(const WeaponHits& hits);
 
     // vt+0x158 (0x10051430): the shot ended, event 9 at once (the game flags' bit 6, with a reload
     // waiting in state 0xE: only for m_Reload_OneByOne; [I] the flags are 0)
@@ -199,7 +199,7 @@ public:
 
     // Tools only (docs/deviations.md 7, ZOMBI --headless --give NAME,clip): the clip set, at most its
     // capacity; nothing for an endless clip
-    void zd_ClipSet(i32 n) {
+    void clipSet(i32 n) {
         if (clipCapacity_ != -1) clip_ = n < 0 ? 0 : n < clipCapacity_ ? n : clipCapacity_;
     }
 
@@ -266,19 +266,19 @@ public:
     // point +0x61C, the cone's half-angle +0x5CC in degrees, the two draws of the random table, the
     // bullet's direction and its ray's hit count, the critical's bonus +0x1F0, the hits list), then
     // its shot's paf records as the shooting enter sends them (`shot`), since the last take
-    struct zd_Press {
+    struct Press {
         Weapon_Entity* weapon = nullptr;
         core::Vec3 origin, aim, aimPoint, dir;
         f32 angle = 0, tilt = 0, roll = 0;
         i32 rayHits = 0;
         f32 criticalBonus = 0;
-        zd_WeaponHits hits;
+        WeaponHits hits;
         bool shot = false;
-        std::vector<zd_WeaponPafRecord> records;
+        std::vector<WeaponPafRecord> records;
     };
 
-    static std::vector<zd_Press> zd_PressesTake();
-    const std::vector<zd_WeaponPafRecord>& pafRecords() const { return pafRecords_; }
+    static std::vector<Press> pressesTake();
+    const std::vector<WeaponPafRecord>& pafRecords() const { return pafRecords_; }
 
     // --- The perks (weapon_entity_perks.cpp; docs/gameplay/workbench.md 2) ---
     // 0x10054460: the perk's bit (+0x3E0, +0x3FC, +0x418, +0x434, +0x450, +0x468) when the weapon
@@ -340,7 +340,7 @@ public:
     MathCurve* aimOutCurve() const { return aimOutCurve_; }
 
     // +0x35C + level × 0x10 (the IK doesn't check the level: 0..4 from 0x1019ABE0)
-    const zd_WeaponHandlingUpgrade& handlingUpgrade(u32 level) const { return handlingUpgrade_[level < 5 ? level : 4]; }
+    const WeaponHandlingUpgrade& handlingUpgrade(u32 level) const { return handlingUpgrade_[level < 5 ? level : 4]; }
     MathCurve* recoilVerticalOffset() const { return recoilVerticalOffset_; }
     MathCurve* recoilGauge() const { return recoilGauge_; }
     MathCurve* recoilVerticalAnim() const { return recoilVerticalAnim_; }
@@ -398,7 +398,7 @@ public:
 
     // Tools: the stimuli the shots emitted (0x10295490's calls; the interest manager isn't
     // mirrored, docs/deviations.md T37), taken
-    struct zd_Stimulus {
+    struct Stimulus {
         core::Vec3 position;
         i32 type = 0;
         f32 timer = 0, radius = 0;
@@ -406,11 +406,11 @@ public:
         f32 pathfindRadius = 0;
     };
 
-    static std::vector<zd_Stimulus> zd_StimuliTake();
+    static std::vector<Stimulus> stimuliTake();
 
     // Tools (ZOMBI --headless --crit-roll): the critical's roll (0x10053AA0) taken as a success, the
     // table's draw still made
-    static inline bool zd_criticalRollForced = false;
+    static inline bool criticalRollForced = false;
 
     // --- The HUD's crosshair (weapon_entity_crosshair.cpp; docs/formats/fire.md 7.5) ---
     // 0x10052220: with an owner, the HUD's current crosshair: its alpha by the holder's speed,
@@ -493,7 +493,7 @@ protected:
     // The holder's first-person puppet's object, kept (+0x4D0) by the arming and the shot (the
     // object a fire-arm's rays ignore)
     void holderObjectKeep();
-    static void zd_PressRecord(const zd_Press& press);  // (tools)
+    static void pressRecord(const Press& press);  // (tools)
 
     // The reflected fields this code reads (0x1005AD70)
     MathCurve* headShotProba_ = nullptr;  // +0x1A8 m_HeadShot_Proba
@@ -515,7 +515,7 @@ protected:
     f32 ikStrafeCoefDefault_ = 1, ikStrafeCoefAiming_ = 1;      // +0x2D0, +0x2D4 m_IKStrafeCoef_*
     MathCurve* aimInCurve_ = nullptr;                     // +0x2D8 m_AimInCurve
     MathCurve* aimOutCurve_ = nullptr;                    // +0x2E0 m_AimOutCurve
-    std::array<zd_WeaponHandlingUpgrade, 5> handlingUpgrade_;  // +0x35C m_HandlingUpgrade
+    std::array<WeaponHandlingUpgrade, 5> handlingUpgrade_;  // +0x35C m_HandlingUpgrade
     MathCurve* recoilVerticalOffset_ = nullptr;           // +0x3AC m_Recoil_VerticalOffsetCurve
     MathCurve* recoilGauge_ = nullptr;                    // +0x3B4 m_Recoil_GaugeCurve
     MathCurve* recoilVerticalAnim_ = nullptr;             // +0x3BC m_Recoil_VerticalAnimCurve
@@ -560,7 +560,7 @@ protected:
     i32 crosshairFrameScaleMax_ = 0;            // +0x228 m_Crosshair_FrameScaleMax
     f32 crosshairBlendDown_ = 0;                // +0x238 m_Crosshair_Dispersion_SpeedBlendDown
     MathCurve* crosshairBlendUp_ = nullptr;  // +0x23C m_Crosshair_Dispersion_SpeedBlendUp
-    std::vector<zd_Stimulus> stimuliAtShoot_;   // +0x46C m_ListStimulus_AtShoot (position unused)
+    std::vector<Stimulus> stimuliAtShoot_;   // +0x46C m_ListStimulus_AtShoot (position unused)
 
     // The perks' (0x1005AD70; weapon_entity_perks.cpp)
     i32 clipCapacityData_ = 0;                  // +0x254 m_Projectile_ClipCapacity
@@ -572,7 +572,7 @@ protected:
     i32 crosshairFrameScaleMinPerk_ = 0;        // +0x22C m_Crosshair_FrameScaleMin_WithPerk
     i32 crosshairFrameScaleMaxPerk_ = 0;        // +0x230 m_Crosshair_FrameScaleMax_WithPerk
     WeaponPerkForUpdagrade perks_;              // +0x3D4 m_MyWeaponPerk
-    std::vector<zd_Stimulus> stimuliAtShootNow_;  // +0x694: the shot's stimuli (the init's copy, the silencer's none)
+    std::vector<Stimulus> stimuliAtShootNow_;  // +0x694: the shot's stimuli (the init's copy, the silencer's none)
 
     // State
     zd_StateMachine machine_;  // +0x480
@@ -592,7 +592,7 @@ protected:
     OBJ* puppetOfContext(int kind);  // 0x10053960 (with the copy, 0x10057440)
     const AttackType* attack_ = nullptr;  // +0x570
     i32 attackIndex_ = 0;  // +0x574
-    std::vector<zd_WeaponPafRecord> pafRecords_;  // +0x580 (count +0x584)
+    std::vector<WeaponPafRecord> pafRecords_;  // +0x580 (count +0x584)
     u32 successfulShots_ = 0;  // +0x58C
     std::vector<Entity*> shotEntities_;  // +0x594 (count +0x598): the entities this shot's pafs reached
     OBJRef* placedTrap_ = nullptr;  // +0x5A0, 0x10051DD0 / 0x10055F40
@@ -649,7 +649,7 @@ protected:
     bool throwableShown_ = false;  // +0x5A8, 0x100502C0 / 0x10052CC0 / 0x10059120
     core::Vec3 aimPoint_;  // +0x61C: the aim ray's point
     f32 penetratingPower_ = 0;  // +0x6B8
-    zd_Press press_;  // (tools: the last press, zd_PressesTake)
+    Press press_;  // (tools: the last press, pressesTake)
 };
 
 }  // namespace rabbids

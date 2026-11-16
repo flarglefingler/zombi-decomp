@@ -17,9 +17,9 @@ namespace rabbids {
 
 class InteractiveTemplate;
 
-class zd_BehaviourInteraction : public zd_Behaviour {
+class BehaviourInteraction : public Behaviour {
 public:
-    explicit zd_BehaviourInteraction(InteractiveTemplate* t = nullptr);
+    explicit BehaviourInteraction(InteractiveTemplate* t = nullptr);
     i32 id() const override { return 0x34; }
 
     // 0x100E27C0: the template (+0x10) and its object's reference (+0xC)
@@ -58,17 +58,17 @@ private:
 // same enter, update and exit as 0x34, for a template whose use ends the interaction (vt+0xE8: a
 // door's callback). It blocks none of the walk's channels, so the controller keeps exploring.
 // docs/gpe/doors.md 7.2.
-class zd_BehaviourInteraction35 final : public zd_BehaviourInteraction {
+class BehaviourInteraction35 final : public BehaviourInteraction {
 public:
-    explicit zd_BehaviourInteraction35(InteractiveTemplate* t = nullptr) : zd_BehaviourInteraction(t) {}
+    explicit BehaviourInteraction35(InteractiveTemplate* t = nullptr) : BehaviourInteraction(t) {}
     i32 id() const override { return 0x35; }
 };
 
 // 0x56, vtable 0x1031ACB8: the corpse extraction's walk-in and changing generic actions.
-class zd_BehaviourExtractVirucide final : public zd_BehaviourInteraction {
+class BehaviourExtractVirucide final : public BehaviourInteraction {
 public:
-    explicit zd_BehaviourExtractVirucide(InteractiveTemplate* t = nullptr, bool doctor = false)
-        : zd_BehaviourInteraction(t), doctor_(doctor) {}
+    explicit BehaviourExtractVirucide(InteractiveTemplate* t = nullptr, bool doctor = false)
+        : BehaviourInteraction(t), doctor_(doctor) {}
     i32 id() const override { return 0x56; }
     void enter(bool resumed) override;  // 0x100F7460
     void exit(bool aborted) override;   // 0x100F94D0

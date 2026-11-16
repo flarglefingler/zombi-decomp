@@ -24,14 +24,14 @@ const core::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
 core::Vec3 translation(const core::Mat4& m) { return {m.m[12], m.m[13], m.m[14]}; }
 }  // namespace
 
-void zd_BehaviourFinishHim::templateSet(InteractiveTemplate* t) {
+void BehaviourFinishHim::templateSet(InteractiveTemplate* t) {
     // 0x100E2770
     template_ = t;
     objectRef_ = t ? g_AIFunctionTable->OBJ_ObjRefGet(t->object) : nullptr;
     viewMode_ = false;
 }
 
-void zd_BehaviourFinishHim::enter(bool) {
+void BehaviourFinishHim::enter(bool) {
     // 0x100F7A40
     if (!template_ || !objectRef_ || !g_AIFunctionTable->SCR_ObjRefResolve(objectRef_)) return;
     PlayableActor& a = *actor_;
@@ -52,7 +52,7 @@ void zd_BehaviourFinishHim::enter(bool) {
     a.followModeSet(2);  // +0x1A4
 }
 
-i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
+i32 BehaviourFinishHim::update(f32 dt, bool abort) {
     // 0x100FF360
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const AIManager* am = AIManager::instance();
@@ -243,7 +243,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     return abort ? kAborted : kRunning;
 }
 
-void zd_BehaviourFinishHim::exit(bool aborted) {
+void BehaviourFinishHim::exit(bool aborted) {
     // 0x100F96D0
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();

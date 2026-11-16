@@ -48,40 +48,40 @@ f32 ladderFallScale(const Puppet& puppet, i32 generic, f32 baseZ) {
 
 }  // namespace
 
-void zd_BehaviourEnvironmentGrab::targetSet(const Entity* target) {
+void BehaviourEnvironmentGrab::targetSet(const Entity* target) {
     target_ = target ? g_AIFunctionTable->OBJ_ObjRefGet(target->object) : nullptr;
 }
 
-PlayableActor* zd_BehaviourEnvironmentGrab::player() const {
-    Entity* entity = zd_EntityOfRef(target_);
+PlayableActor* BehaviourEnvironmentGrab::player() const {
+    Entity* entity = entityOfRef(target_);
     return entity ? dynamic_cast<PlayableActor*>(entity->playableGet()) : nullptr;
 }
 
-void zd_BehaviourEnvironmentGrab::pair(PlayableActor& player, i32 generic, i32 reference, i32 zombieAlign,
-                                       i32 playerAlign, bool playerDone, f32 zombieScale, f32 playerScale) {
+void BehaviourEnvironmentGrab::pair(PlayableActor& player, i32 generic, i32 reference, i32 zombieAlign, i32 playerAlign,
+                                    bool playerDone, f32 zombieScale, f32 playerScale) {
     // 0x100A1920 / 0x100A1970 and 0x100A3360. Both records start on the next managers' update.
     const u32 start = AIManager::instance()->updates() + 1;
-    auto zombieAction = std::make_unique<zd_BehaviourPairedBunny>();
+    auto zombieAction = std::make_unique<BehaviourPairedBunny>();
     zombieAction->configure(generic, &player, start, reference, zombieAlign, true, frame_, zombieScale);
     owner_->startDirect(zombiePair_, std::move(zombieAction));
-    auto playerAction = std::make_unique<zd_BehaviourPairedPlayer>();
+    auto playerAction = std::make_unique<BehaviourPairedPlayer>();
     playerAction->configure(generic, owner_, start, reference, playerAlign, playerDone, frame_, playerScale);
     player.startDirect(playerPair_, std::move(playerAction));
 }
 
-void zd_BehaviourEnvironmentGrab::pairStop(PlayableActor* player, bool releasePlayer) {
+void BehaviourEnvironmentGrab::pairStop(PlayableActor* player, bool releasePlayer) {
     if (!zombiePair_.ended()) zombiePair_.kill(true);
     zombiePair_.release();
     playerPair_.release();
     if (releasePlayer && player && player->alive()) {
-        auto empty = std::make_unique<zd_BehaviourPairedPlayer>();
+        auto empty = std::make_unique<BehaviourPairedPlayer>();
         empty->configure(-1, nullptr, 0, 0, 5, true);
-        zd_BehaviourHandle handle;
+        BehaviourHandle handle;
         player->startDirect(handle, std::move(empty));
     }
 }
 
-void zd_BehaviourEnvironmentGrab::bite(PlayableActor& player) {
+void BehaviourEnvironmentGrab::bite(PlayableActor& player) {
     if (bitten_) return;
     auto& zombie = static_cast<BunnyActor&>(*owner_);
     player.healthSet(std::max(0.0f, player.healthOf(false) - zombie.biteDamage()), false, true);
@@ -91,13 +91,13 @@ void zd_BehaviourEnvironmentGrab::bite(PlayableActor& player) {
     bitten_ = true;
 }
 
-void zd_BehaviourEnvironmentGrab::feed() {
-    auto action = std::make_unique<zd_BehaviourPlayGeneric>();
+void BehaviourEnvironmentGrab::feed() {
+    auto action = std::make_unique<BehaviourPlayGeneric>();
     action->configure(0x20000F, false, true, -1);
     owner_->startDirect(zombiePair_, std::move(action));
 }
 
-void zd_BehaviourCrouchGrab::enter(bool resumed) {
+void BehaviourCrouchGrab::enter(bool resumed) {
     phase_ = 1;
     spared_ = true;
     bitten_ = opposite_ = struggleStarted_ = false;
@@ -120,7 +120,7 @@ void zd_BehaviourCrouchGrab::enter(bool resumed) {
     ai.DYN_ZDMLocalPosSet(dyn, 0, &origin);
 }
 
-i32 zd_BehaviourCrouchGrab::update(f32, bool abort) {
+i32 BehaviourCrouchGrab::update(f32, bool abort) {
     if (abort) return kAborted;
     PlayableActor* target = player();
     if (!target) return kFailed;
@@ -149,11 +149,11 @@ i32 zd_BehaviourCrouchGrab::update(f32, bool abort) {
             return kRunning;
         }
         case 2: {
-            const zd_BehaviourRecord* record = playerPair_.record();
-            if (!record || (record->flags & 7u) != zd_BehaviourRecord::kRunning) return kFailed;
-            const zd_BehaviourRecord* crouched = target->behaviours().first(0x46);
+            const BehaviourRecord* record = playerPair_.record();
+            if (!record || (record->flags & 7u) != BehaviourRecord::kRunning) return kFailed;
+            const BehaviourRecord* crouched = target->behaviours().first(0x46);
             if (!crouched) return kFailed;
-            static_cast<zd_BehaviourCrouched&>(*crouched->behaviour).keepWeaponLowered();
+            static_cast<BehaviourCrouched&>(*crouched->behaviour).keepWeaponLowered();
             phase_ = 3;
 
             return kRunning;
@@ -201,7 +201,7 @@ i32 zd_BehaviourCrouchGrab::update(f32, bool abort) {
     }
 }
 
-i32 zd_BehaviourCrouchGrab::stop(i32 reason) {
+i32 BehaviourCrouchGrab::stop(i32 reason) {
     PlayableActor* target = player();
     pairStop(target, reason != kDone);
     if (target && !spared_) bite(*target);
@@ -217,7 +217,7 @@ i32 zd_BehaviourCrouchGrab::stop(i32 reason) {
     return reason;
 }
 
-void zd_BehaviourLadderGrab::enter(bool resumed) {
+void BehaviourLadderGrab::enter(bool resumed) {
     phase_ = 1;
     bitten_ = false;
     spared_ = true;
@@ -235,8 +235,8 @@ void zd_BehaviourLadderGrab::enter(bool resumed) {
     excludeGrabCollision(*owner_, true);
 }
 
-i32 zd_BehaviourLadderGrab::begin(PlayableActor& player) {
-    const zd_BehaviourRecord* record = player.behaviours().first(0x44);
+i32 BehaviourLadderGrab::begin(PlayableActor& player) {
+    const BehaviourRecord* record = player.behaviours().first(0x44);
     Ladder* ladder = player.ladder();
     Puppet* puppet = player.puppet();
     Puppet* zombie = owner_->puppet();
@@ -269,7 +269,7 @@ i32 zd_BehaviourLadderGrab::begin(PlayableActor& player) {
     frame_.m[12] += offset.x;
     frame_.m[13] += offset.y;
     frame_.m[14] += offset.z;
-    static_cast<zd_BehaviourLadder&>(*record->behaviour).grabHandOff();
+    static_cast<BehaviourLadder&>(*record->behaviour).grabHandOff();
     pair(player, generic, kind_ == Top ? 1 : 0, kind_ == Top ? 6 : 1, kind_ == Top ? 6 : 2, false);
     player.rumbleGrabEnter();
     ladder_ = g_AIFunctionTable->OBJ_ObjRefGet(ladder->object);
@@ -279,7 +279,7 @@ i32 zd_BehaviourLadderGrab::begin(PlayableActor& player) {
     return kRunning;
 }
 
-void zd_BehaviourLadderGrab::restorePlayerCollision(PlayableActor& player) {
+void BehaviourLadderGrab::restorePlayerCollision(PlayableActor& player) {
     if (Puppet* puppet = player.puppet()) {
         puppet->zdmOn(-1);
         if (OBJ* ladder = ladder_ ? g_AIFunctionTable->SCR_ObjRefResolve(ladder_) : nullptr)
@@ -287,7 +287,7 @@ void zd_BehaviourLadderGrab::restorePlayerCollision(PlayableActor& player) {
     }
 }
 
-void zd_BehaviourLadderGrab::fallHit(PlayableActor& player, f32 damage) {
+void BehaviourLadderGrab::fallHit(PlayableActor& player, f32 damage) {
     if (Puppet* puppet = player.puppet()) {
         MDF* hit = g_AIFunctionTable->OBJ_MdfByRankGet(puppet->object, 0);
         zd_PafSend(hit, 0x400000, {0, 0, 1}, damage, 0.0f, nullptr, player.object->posGet(), -1, 0, 0, zd_PafBodyPart{},
@@ -297,7 +297,7 @@ void zd_BehaviourLadderGrab::fallHit(PlayableActor& player, f32 damage) {
     fallDamage_ = 0.0f;
 }
 
-i32 zd_BehaviourLadderGrab::update(f32, bool abort) {
+i32 BehaviourLadderGrab::update(f32, bool abort) {
     if (abort) return kAborted;
     PlayableActor* target = player();
     if (!target) return kFailed;
@@ -359,7 +359,7 @@ i32 zd_BehaviourLadderGrab::update(f32, bool abort) {
     }
 }
 
-void zd_BehaviourLadderGrab::exit(bool aborted) {
+void BehaviourLadderGrab::exit(bool aborted) {
     PlayableActor* target = player();
     if (target) {
         restorePlayerCollision(*target);

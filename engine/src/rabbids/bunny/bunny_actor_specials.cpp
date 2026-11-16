@@ -61,7 +61,7 @@ void BunnyActor::specialsRead(const reflx::View& values) {
     screamerAwakeRadius_ = t.f("m_Screamer_AwakeSleepersRadius");
 }
 
-void BunnyActor::armouredTake(const zd_ZombiTunning& t) {
+void BunnyActor::armouredTake(const ZombiTunning& t) {
     // 0x100994A0's tank and armored blocks (0x10099504..0x10099645), before the perception's.
     // The tank's weak point (+0xE94): m_WeakPoint for a tank, a random one (MTH_IntRand(0, 10): 0..9) for
     // 1; no spawner has m_Tank, so it's 0 ([I] the draw isn't mirrored: unreachable)
@@ -99,7 +99,7 @@ void BunnyActor::armouredTake(const zd_ZombiTunning& t) {
     g_AIFunctionTable->OBJ_CustomBitsSet(object, 0x40000000, 0);
 }
 
-void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
+void BunnyActor::specialsTake(const ZombiTunning& t) {
     // 0x100994A0, after m_KeepCadaver: the radar jammer's fields for every zombie (+0x480 the
     // tuning's m_JamRadius, +0x478 its m_RadarJammer_Enabled, +0x47C its m_JammerType)
     jammerRadius_ = t.jamRadius;

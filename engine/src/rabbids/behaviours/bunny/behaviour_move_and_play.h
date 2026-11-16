@@ -11,13 +11,13 @@
 // and the scripted phases' move is one (rabbids/behaviours/bunny/behaviour_scripted_move.h).
 namespace rabbids {
 
-class zd_BehaviourMoveAndPlay : public zd_BehaviourPathMove {
+class BehaviourMoveAndPlay : public BehaviourPathMove {
 public:
-    explicit zd_BehaviourMoveAndPlay(i32 id = 0x17) : zd_BehaviourPathMove(id) {}
+    explicit BehaviourMoveAndPlay(i32 id = 0x17) : BehaviourPathMove(id) {}
 
     // 0x100AA870(command, speed category, generic, sound item, sight): the path move's (run when
     // the category isn't 0), the generic action, the sound item, the sight
-    void configure(const zd_EntityCommand& command, i32 speedCategory, i32 generic, i32 soundItem, core::Vec3 sight);
+    void configure(const EntityCommand& command, i32 speedCategory, i32 generic, i32 soundItem, core::Vec3 sight);
 
     // 0x100AA610: the path move's enter (0x100A77E0), phase 1, the sound item (0x10274E90)
     void enter(bool resumed) override;

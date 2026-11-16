@@ -16,7 +16,7 @@ namespace rabbids {
 
 class PlayableActor;
 
-class zd_BehaviourScanner final : public zd_Behaviour {
+class BehaviourScanner final : public Behaviour {
 public:
     i32 id() const override { return 0x47; }  // vt+0x20 (0x1000E420)
 
@@ -47,6 +47,6 @@ private:
 };
 
 // 0x100EB7D0: the actor's table's 0x47 when it has a factory, else this class
-std::unique_ptr<zd_Behaviour> zd_BehaviourScannerMake();
+std::unique_ptr<Behaviour> behaviourScannerMake();
 
 }  // namespace rabbids

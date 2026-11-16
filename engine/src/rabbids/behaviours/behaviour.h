@@ -12,12 +12,12 @@ namespace rabbids {
 class Actor;
 class PlayableActor;
 
-class zd_Behaviour {
+class Behaviour {
 public:
     // What update returns: 0 running, 1 done, 2 failed, 3 aborted (returned whenever `abort`)
     enum Result : i32 { kRunning = 0, kDone = 1, kFailed = 2, kAborted = 3 };
 
-    virtual ~zd_Behaviour() = default;  // vt+0
+    virtual ~Behaviour() = default;  // vt+0
 
     // (vt+4 serialize, vt+8 scheduled, vt+0xC removed: nothing for the player's behaviours but
     // the arms', whose serialize is mirrored by its factory's defaults)

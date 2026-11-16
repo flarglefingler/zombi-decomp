@@ -105,7 +105,7 @@ public:
     // 0x10273FC0: pafs don't touch it: +0x260 set (0x102713F0 ors flags in; [I] its callers aren't
     // traced, 0 here), the game flow's sequences running (0x10288D60, [I] none), or signal list 1014
     // live now
-    bool zd_PafImmune() const { return pafFlags_ != 0 || signalNow(0x3F6); }
+    bool pafImmune() const { return pafFlags_ != 0 || signalNow(0x3F6); }
 
     // vt+0x140 (0x10273790): plays the kit action its generic-action map gives `generic` for the
     // category (+0x130, its parents +0x134), through vt+0x128 without the variation pick
@@ -429,14 +429,14 @@ public:
     bool deepWaterFlag() const { return deepWater_; }
 
     // Its ripples (tools): the living one's (+0x2A0) and the dead body's (+0x2A4) references held
-    bool zd_RippleHeld() const { return ripple_ != nullptr; }
-    bool zd_DeadRippleHeld() const { return deadRipple_ != nullptr; }
+    bool rippleHeld() const { return ripple_ != nullptr; }
+    bool deadRippleHeld() const { return deadRipple_ != nullptr; }
 
     // 0x10273F90: in water (+0x28C) deeper than `depth`
     bool waterDepthOver(f32 depth) const { return inWater_ && depth < waterDepth(); }
 
     // 0x10273F60: in deep water (+0x28D), or in water deeper than 1.2 m
-    bool zd_InDeepWater() const { return deepWater_ || (inWater_ && !(waterDepth() <= 1.2f)); }
+    bool inDeepWater() const { return deepWater_ || (inWater_ && !(waterDepth() <= 1.2f)); }
 
     // --- The ragdoll (rabbids/puppet/puppet_ragdoll.cpp; docs/gameplay/melee.md 5.3, docs/formats/
     // motion.md 5.3) ---
@@ -486,11 +486,11 @@ public:
 
     // Tools: the commands sent to the ragdoll since the last take, and the flags +0x280..+0x285 as
     // bits 1, 2, 4, 8, 0x10, 0x20
-    std::vector<std::pair<i32, f32>> zd_RagdollCommandsTake() { return std::exchange(zd_ragdollCommands_, {}); }
+    std::vector<std::pair<i32, f32>> ragdollCommandsTake() { return std::exchange(ragdollCommands_, {}); }
 
     // Tools: the ragdoll's bodies as 0x10275F30 sees them (ZombieState's ragdollBodies ...)
-    void zd_RagdollBodies(ZombieState& out) const;
-    u32 zd_RagdollFlagsGet() const {
+    void ragdollBodies(ZombieState& out) const;
+    u32 ragdollFlagsGet() const {
         return u32(ragdollSome_) | u32(ragdollIdle_) << 1 | u32(ragdollFull_) << 2 | u32(ragdoll283_) << 3 |
                u32(ragdollUsed_) << 4 | u32(ragdollLimp_) << 5;
     }
@@ -639,7 +639,7 @@ protected:
     bool ragdoll283_ = false;  // +0x283
     bool ragdollUsed_ = false;  // +0x284
     bool ragdollLimp_ = false;  // +0x285: list 1007 ignored too
-    std::vector<std::pair<i32, f32>> zd_ragdollCommands_;  // (tools)
+    std::vector<std::pair<i32, f32>> ragdollCommands_;  // (tools)
 };
 
 }  // namespace rabbids

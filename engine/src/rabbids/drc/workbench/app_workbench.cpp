@@ -24,7 +24,7 @@ constexpr u32 kPlayer = 1;  // FIRe's player 1: HUD_DRC_APPLICATION
 
 // A weapon object's Weapon_Entity values (0x100D9140 on a model of _kit_PC_weapons: [I] the model's
 // instance isn't made, T71 (3); its values are read off the model, the perks the player's bits)
-bool weaponValues(u32 key, zd_WeaponStats* out) {
+bool weaponValues(u32 key, WeaponStats* out) {
     OBJ* model = key && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(key) : nullptr;
     if (!model) return false;
     for (i64 i = 0;; i++) {
@@ -37,7 +37,7 @@ bool weaponValues(u32 key, zd_WeaponStats* out) {
             m,
             [](void* context, const reflx::Resource* instance, const reflx::Resource* defaults) {
                 const reflx::Reflected r(*instance, defaults);
-                *static_cast<zd_WeaponStats*>(context) = zd_WeaponStats::read(r.view());
+                *static_cast<WeaponStats*>(context) = WeaponStats::read(r.view());
             },
             out);
     }

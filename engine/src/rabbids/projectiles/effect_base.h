@@ -32,8 +32,8 @@ public:
     // vt+0x58 (Effect_Base's own isn't traced: [I] the classes mirrored override it): applied by a
     // projectile's impact with the offset from its start, its record, its m_AutoDeleteByEffect, the
     // owner, the weapon type, the projectile's object and two flags (0, 1)
-    virtual void apply(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner,
-                       i32 weaponType, OBJ* projectile, i32 a9, bool a10);
+    virtual void apply(core::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
+                       OBJ* projectile, i32 a9, bool a10);
 
     // vt+0x7C: started once applied (a projectile's impact, 0x10044F30; Effect_Base's own isn't
     // traced: [I] nothing, the classes mirrored override it)
@@ -50,7 +50,7 @@ protected:
     // position set again; the owner (+0x78), +0x7C = autoDelete && a10, +0x80 = a9, the weapon type
     // (+0x60), the projectile's reference (+0x6C); applied and rendered; m_ListStimulus_Effect
     // emitted at its position (not following, no emitter); the record copied (+0x84); vt+0x54
-    void applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
+    void applyBase(core::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
                    OBJ* projectile, i32 a9, bool a10);
 
     // vt+0x54 (0x1003BBE0): with m_EffectType_WithBase 0, a copy of m_EffectBase_SFX_Template
@@ -89,7 +89,7 @@ protected:
     Entity* owner_ = nullptr;           // +0x78
     bool autoDelete_ = false;           // +0x7C
     i32 a80_ = 0;                       // +0x80
-    zd_WeaponPafRecord record_;         // +0x84
+    WeaponPafRecord record_;         // +0x84
     core::Vec3 offset_;                 // +0xD4
 };
 

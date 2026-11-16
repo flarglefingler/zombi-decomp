@@ -25,7 +25,7 @@ namespace rabbids {
 // What a hit's enter hands the actor's reaction (vt+0x140) and gets back (0x10260650's locals):
 // the combo's severity, dead or knocked down, the headshot, a cut, the bone, the armour, the
 // attacker in front, the fall; the generic action to play, the sound item and its switch.
-struct zd_HitReaction {
+struct HitReaction {
     i32 level = 0;
     bool dead = false;
     bool headshot = false;
@@ -130,11 +130,11 @@ public:
     bool cheapAllowed() const;
 
     // --- The behaviours (+0x320; docs/player.md, Behaviours) ---
-    const zd_BehaviourManager& behaviours() const { return behaviours_; }
-    zd_BehaviourManager& behavioursMutable() { return behaviours_; }
+    const BehaviourManager& behaviours() const { return behaviours_; }
+    BehaviourManager& behavioursMutable() { return behaviours_; }
 
     // +0x324: the behaviour table (vt+0x104 sets it; the player's until then)
-    const zd_BehaviourTable& behaviourTable() const { return *table_; }
+    const BehaviourTable& behaviourTable() const { return *table_; }
 
     // 0x10255190: a behaviour of `id` (a slot of the table) may start (0x1025DA60); false without one
     bool canDo(i32 id, bool force) const;
@@ -142,18 +142,18 @@ public:
 
     // 0x10253F60: `b` started, not resumable (its actor set, vt+0x30); deleted, `h` null, without a
     // table slot
-    void startDirect(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b);
+    void startDirect(BehaviourHandle& h, std::unique_ptr<Behaviour> b);
 
     // 0x10253DA0: a behaviour of `id` started resumable. The caller's object goes through its
     // serialize into a fresh one from the table's factory (none of the player's carry data that
     // way), so it's made from the table here.
-    void startResumable(zd_BehaviourHandle& h, i32 id);
+    void startResumable(BehaviourHandle& h, i32 id);
 
     // 0x10253DA0 with a configured behaviour (the brain's): serialized (vt+4) into a fresh one of
     // its id from the table's factory. The classes' serializes carry what their configuration sets
     // (the action, generic, sound and flags, the duration and mode, the command, the variant), and
     // their constructors the rest, so `b` itself is scheduled here; dropped without a slot.
-    void startResumable(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b);
+    void startResumable(BehaviourHandle& h, std::unique_ptr<Behaviour> b);
 
     // --- Where it is (the path following's and the interactions' tests) ---
     // vt+0xE8 (0x10256320): the actor's and the puppet's positions within `tolerance` of `pos`,
@@ -227,7 +227,7 @@ public:
     // vt+0x120 (0x10254630): the hit behaviour for a paf of the hit types (7 standing and alive, 8
     // dead or not standing, 9 ragdolled), made from the table or the class's default; the dispatch
     // starts it directly. Null when the table has none mirrored.
-    virtual std::unique_ptr<zd_Behaviour> hitBehaviour(const zd_Paf& paf);
+    virtual std::unique_ptr<Behaviour> hitBehaviour(const zd_Paf& paf);
 
     // vt+0x15C (0x1006DC40): killed by a paf of that type (+0x358)
     virtual void killed(u32 type) { killedBy_ = type; }
@@ -238,11 +238,11 @@ public:
 
     // vt+0x168: the largest queued PAF damage, once after a nonempty dispatch batch.
     // The player's 0x1019F8A0 is empty; BunnyActor's 0x100974E0 retires a former survivor's body.
-    virtual void zd_PafBatchEnd(f32 damage) { (void)damage; }
+    virtual void pafBatchEnd(f32 damage) { (void)damage; }
 
     // vt+0x140: the reaction a hit plays (the player's 0x100DF5C0: generic 0x80000, no sound; the
     // zombie's 0x10096850)
-    virtual void hitAction(const zd_Paf& paf, zd_HitReaction& r) {
+    virtual void hitAction(const zd_Paf& paf, HitReaction& r) {
         (void)paf;
         r.generic = -1;
         r.sound = -1;
@@ -267,7 +267,7 @@ public:
 
     // 0x1019AF50: the death behaviour (2) the update starts once the actor is dead: the table's,
     // else the default (vtable 0x1031A388)
-    virtual std::unique_ptr<zd_Behaviour> deathBehaviour();
+    virtual std::unique_ptr<Behaviour> deathBehaviour();
 
     // 0x10254900: the combo meter's level for a hit of `damage` (1 light, 2 medium, 3 heavy:
     // above m_DamageCombo_MediumHitThreshold / _HeavyHitThreshold, or `fatal`); the hits counted at
@@ -346,7 +346,7 @@ protected:
 
     // vt+0x104's part (the player's 0x100E00A0, the zombie's 0x10097960): the table (+0x324) and
     // the manager's channel mask (0x1025DE10)
-    void behavioursInit(const zd_BehaviourTable& table, u32 mask);
+    void behavioursInit(const BehaviourTable& table, u32 mask);
 
     // The special zombies' tuning (BunnyActor 0x100994A0, docs/gameplay/zombie_types.md): the
     // headshot multiplier (+0x1C0) and the jammer's combo thresholds ×3 (+0x1D4..+0x1DC)
@@ -355,8 +355,8 @@ protected:
         for (f32& t : comboThreshold_) t = t * k;
     }
 
-    zd_BehaviourManager behaviours_;  // +0x320
-    const zd_BehaviourTable* table_;  // +0x324
+    BehaviourManager behaviours_;  // +0x320
+    const BehaviourTable* table_;  // +0x324
     MathCurve* pathFindRecomputeCoef_ = nullptr;  // +0x218
     i32 pathFindLayer_ = 0;                // +0x220
     bool alwaysLookingAtTarget_ = false;   // +0x224
@@ -378,7 +378,7 @@ protected:
     bool keepCadaver_ = false;        // +0x234 m_KeepCadaver (the zombies' tuning sets it too)
 
     // Behaviour 10; the armoured zombie's take overrides duration and damage.
-    zd_BehaviourHandle burn_;        // +0x314
+    BehaviourHandle burn_;        // +0x314
     struct DeathDelegate {
         ai::Model* owner;
         DeathCallback callback;

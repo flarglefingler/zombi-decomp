@@ -11,7 +11,7 @@
 // +0x27C. Negative times and focal take the camera's own. docs/player.md, Camera, The modes.
 namespace rabbids {
 
-struct zd_CamModeParams {
+struct CamModeParams {
     i32 camMode = 1;               // +0: m_CamMode's values (0 attached to the bone .. 5 custom)
     f32 firstToThirdTime = 0;      // +4
     f32 thirdToFirstTime = 0;      // +8
@@ -30,7 +30,7 @@ struct zd_CamModeParams {
 // times, focal and flags, and its actions by `actionSet`: a hundred g (0 to 10) with 0 gives the
 // four actions 20 g + 1 to 20 g + 4, with 1 to 4 that one of them (behaviour 0x43's 0: 1 to 4);
 // any other none
-zd_CamModeParams zd_CamModeParamsCustom(OBJ* object, i32 actionSet, const core::Mat4& matrix, f32 firstToThird,
-                                        f32 thirdToFirst, f32 focal, bool flag2C, bool flag2D, bool collide);
+CamModeParams camModeParamsCustom(OBJ* object, i32 actionSet, const core::Mat4& matrix, f32 firstToThird,
+                                  f32 thirdToFirst, f32 focal, bool flag2C, bool flag2D, bool collide);
 
 }  // namespace rabbids

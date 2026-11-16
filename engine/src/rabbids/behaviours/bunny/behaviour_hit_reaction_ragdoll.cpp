@@ -8,12 +8,12 @@
 
 namespace rabbids {
 
-void zd_BehaviourHitReactionRagdoll::enter(bool resumed) {
+void BehaviourHitReactionRagdoll::enter(bool resumed) {
     // 0x10261440
 #pragma clang fp contract(off)
     restTime_ = 1.0f;
     maxTime_ = 5.0f;
-    zd_BehaviourHitReaction::enter(resumed);  // 0x10260650
+    BehaviourHitReaction::enter(resumed);  // 0x10260650
     if (!comboAnimate_) return;
     Puppet* p = owner_->puppet();
     const i32 action = p ? p->actions().action() : -1;  // +0xE8
@@ -46,7 +46,7 @@ void zd_BehaviourHitReactionRagdoll::enter(bool resumed) {
     body->impulseApply(&impulse, true, true);
 }
 
-i32 zd_BehaviourHitReactionRagdoll::update(f32 dt, bool abort) {
+i32 BehaviourHitReactionRagdoll::update(f32 dt, bool abort) {
     // 0x10261ED0
     restTime_ = restTime_ - dt;
     if (0.0f <= -restTime_) restTime_ = 0.0f;

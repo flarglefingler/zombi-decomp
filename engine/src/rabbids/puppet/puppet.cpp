@@ -212,7 +212,7 @@ bool Puppet::hasCommand() {
     // (0x100DF6B0), none for the others (0x1005E910)
     if (actor_ && actor_->playableGet()) {
         if (!actions_.b1()) {
-            if (!actions_.zd_NotPlaying(actions_.action()) || actions_.b2()) {
+            if (!actions_.notPlaying(actions_.action()) || actions_.b2()) {
                 if (!signalNow(6005)) return false;
             }
         }
@@ -500,7 +500,7 @@ bool Puppet::canFall() const {
     const u32 flags = customFlags();
     if (category(3)) return false;
     if (flags & 0x8000)
-        if (!actions_.zd_NotPlaying(actions_.action()) || actions_.b2()) return false;
+        if (!actions_.notPlaying(actions_.action()) || actions_.b2()) return false;
 
     return true;
 }

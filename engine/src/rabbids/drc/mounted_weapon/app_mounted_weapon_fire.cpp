@@ -124,7 +124,7 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         if (auto* projectile = instanceOf<Projectile_Base>(projectileObject)) {
             core::Mat4 matrix;
             projectileObject->matrixGetM44(&matrix);
-            zd_ProjectileAttack attack;
+            ProjectileAttack attack;
             attack.damageCurve = weapon_->damageRangeCurve_;
             attack.damage = weapon_->damage_;
             projectile->launchBy(direction, matrix, weapon_->range(), attack,

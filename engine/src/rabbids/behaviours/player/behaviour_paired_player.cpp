@@ -56,18 +56,18 @@ bool letsGo(i32 g, bool& cameraBack) {
 
 }  // namespace
 
-void zd_BehaviourPairedPlayer::enter(bool) {
+void BehaviourPairedPlayer::enter(bool) {
     // 0x100F7E40: the puppet (+0xBC, vt+0x94(0)), its soft collision (vt+0xE0)
     Puppet* p = owner_->puppet();
     if (sharedLib::SoftCol* s = p ? p->softColGet() : nullptr) s->excludedSet(6, 0);
 }
 
-i32 zd_BehaviourPairedPlayer::update(f32, bool abort) {
+i32 BehaviourPairedPlayer::update(f32, bool abort) {
     // 0x10101880
     return pairedUpdate(abort, true, &placeThunk);
 }
 
-void zd_BehaviourPairedPlayer::place() {
+void BehaviourPairedPlayer::place() {
     // 0x101061E0
 #pragma clang fp contract(off)
     Puppet* p = owner_->puppet();
@@ -166,7 +166,7 @@ void zd_BehaviourPairedPlayer::place() {
     p->place(t);  // vt+0xD8
 }
 
-void zd_BehaviourPairedPlayer::exit(bool) {
+void BehaviourPairedPlayer::exit(bool) {
     // 0x100F9B20 (the puppet's object matrix it reads first goes unused)
     owner_->followModeSet(0);  // +0x1A4
     Puppet* pd = owner_->puppet();
@@ -175,8 +175,8 @@ void zd_BehaviourPairedPlayer::exit(bool) {
     const bool release = letsGo(generic_, cameraBack);
     auto* pa = dynamic_cast<PlayableActor*>(owner_);  // vt+0x12C
     Puppet* p = owner_->puppet();
-    const bool raise = 0.0f < owner_->health() && !(pa && pa->inCrouchArea()) && !(p && p->zd_InDeepWater());
-    auto* partner = dynamic_cast<Actor*>(zd_EntityOfRef(partner_));  // 0x10090330
+    const bool raise = 0.0f < owner_->health() && !(pa && pa->inCrouchArea()) && !(p && p->inDeepWater());
+    auto* partner = dynamic_cast<Actor*>(entityOfRef(partner_));  // 0x10090330
 
     // (the puppet's update delegates cleared above) The first set: the camera back to the first
     // person (vt+0x12C -> +0xBC4, 0x101935F0(0))

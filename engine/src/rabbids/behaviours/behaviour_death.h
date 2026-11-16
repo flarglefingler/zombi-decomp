@@ -15,7 +15,7 @@ namespace rabbids {
 class BunnyActor;
 class CAM_BaseCamera;
 
-class zd_BehaviourDeath final : public zd_Behaviour {
+class BehaviourDeath final : public Behaviour {
 public:
     i32 id() const override { return 2; }
 

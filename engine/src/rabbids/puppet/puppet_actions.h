@@ -109,8 +109,8 @@ public:
     }
 
     // 0x102734D0: `generic` isn't the generic action asked for any more (+0x21C), or the wanted
-    // action isn't playing (zd_NotPlaying).
-    bool genericDone(i32 generic) const { return generic_ != generic || zd_NotPlaying(action_); }
+    // action isn't playing (notPlaying).
+    bool genericDone(i32 generic) const { return generic_ != generic || notPlaying(action_); }
 
     // 0x10273500: a PlayAction of `action` waits for the next request (+0xF4) and resolves to the
     // kit action asked for (+0xEC; vt+0x148, which steps the gamecode's random numbers when the
@@ -160,7 +160,7 @@ public:
     // 0x10273350 (zd_: its name isn't known): false while `action` is the wanted one (+0xE8) and
     // its kit action (+0xEC) is valid, unless the node plays the kit action and finished it with no
     // new request; true otherwise (another action, none, no kit, an invalid kit action).
-    bool zd_NotPlaying(i32 action) const;
+    bool notPlaying(i32 action) const;
 
     i32 action() const { return action_; }        // +0xE8
     i32 kitAction() const { return kitAction_; }  // +0xEC

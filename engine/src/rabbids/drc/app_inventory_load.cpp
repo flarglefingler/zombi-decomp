@@ -18,8 +18,8 @@ bool weapon(i32 t) { return (-1 < t && t < 0x56) || t == 0x12E || t == 0x12F; }
 // 0x177C is live (0x100D8920 or the table's 0x1025D300, 0x10253DA0); false when not started
 bool takeOut(PlayableActor* a, i32 type) {
     if (!a || !a->puppet() || a->puppet()->signalNow(0x177C)) return false;
-    zd_BehaviourHandle h;
-    a->startResumable(h, std::make_unique<zd_BehaviourWeaponSwitch>(2, type));
+    BehaviourHandle h;
+    a->startResumable(h, std::make_unique<BehaviourWeaponSwitch>(2, type));
     return true;
 }
 }  // namespace

@@ -5,7 +5,7 @@
 
 namespace rabbids {
 
-void zd_BehaviourWeaponCurrent::enter(bool) {
+void BehaviourWeaponCurrent::enter(bool) {
     // 0x100F69E0: each type that isn't −1 made current (0x1024A800(type, 1)); with its instance's
     // weapon (0x1024A360, 0x100D9000, 0x10169600, 0x100D9140), 0x100E5740(type, 0, +8)
     PlayableActor* a = actor_;
@@ -19,7 +19,7 @@ void zd_BehaviourWeaponCurrent::enter(bool) {
     }
 }
 
-i32 zd_BehaviourWeaponCurrent::update(f32, bool abort) {
+i32 BehaviourWeaponCurrent::update(f32, bool abort) {
     // 0x100FA8B0: done once the switch is over (0x100E6AC0); else aborted on abort
     if (!actor_ || actor_->switchOver()) return kDone;
     return abort ? kAborted : kRunning;

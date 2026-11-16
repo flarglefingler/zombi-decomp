@@ -13,7 +13,7 @@
 // firearms.md 3.5.
 namespace rabbids {
 
-class zd_BehaviourRefire final : public zd_Behaviour {
+class BehaviourRefire final : public Behaviour {
 public:
     i32 id() const override { return 0x5F; }   // vt+0x20 (0x1000E220)
     void enter(bool resumed) override;         // 0x1025E4A0

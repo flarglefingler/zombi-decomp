@@ -41,17 +41,17 @@ Door* doorOf(const DoorBlocker* lock) {
 
 }  // namespace
 
-OBJ* zd_BehaviourCommode::commode() const {
+OBJ* BehaviourCommode::commode() const {
     // 0x100F6570
     return lock_ && lock_->type() == 5 ? lock_->blocker() : nullptr;
 }
 
-bool zd_BehaviourCommode::right() const {
+bool BehaviourCommode::right() const {
     // (0x10101A60's choices: in place, side 1 the left ones; aside, side 1 the right ones)
     return lock_->on() ? lock_->commodeSide() != 1 : lock_->commodeSide() == 1;
 }
 
-void zd_BehaviourCommode::enter(bool) {
+void BehaviourCommode::enter(bool) {
     // 0x100F7E80: the weapon lowered (0x100E5A40 at 1.0), the commode's sound kit (OBJ_MDFGet class
     // 0x16), the soft collision's excluded bits 6 (puppet vt+0xE0(6, 0) -> 0x100130C0)
     PlayableActor& a = *actor_;
@@ -63,7 +63,7 @@ void zd_BehaviourCommode::enter(bool) {
     if (HumanPuppet* p = a.puppet()) p->softColGet()->excludedSet(6, 0);
 }
 
-i32 zd_BehaviourCommode::update(f32 dt, bool abort) {
+i32 BehaviourCommode::update(f32 dt, bool abort) {
     // 0x10101A60: 3 whenever aborted. [I] Without its lock, callback or commode (the DLL
     // dereferences them): failed
     if (!lock_ || !callback_ || !commode() || !actor_->puppet()) return abort ? kAborted : kFailed;
@@ -79,7 +79,7 @@ i32 zd_BehaviourCommode::update(f32 dt, bool abort) {
     return r;
 }
 
-i32 zd_BehaviourCommode::approach(f32 dt) {
+i32 BehaviourCommode::approach(f32 dt) {
     // State 0 (0x10101D76)
     PlayableActor& a = *actor_;
     HumanPuppet& p = *a.puppet();
@@ -95,7 +95,7 @@ i32 zd_BehaviourCommode::approach(f32 dt) {
         // Arrived (the actor's object within 0.316 m of the stand point: the callback's point 0.4 m
         // past the synchro offset back from the commode's sight, at the door's height) with the
         // last action over (the weapon's lowering): the begin and the Move_Start sound (item 1)
-        if (p.actions().zd_NotPlaying(act)) {  // 0x1025BE80
+        if (p.actions().notPlaying(act)) {  // 0x1025BE80
             const core::Vec3 pt = callback_->point();               // vt+0x70
             const f32 z = callback_->object->posGet().z;         // the template's object: the door
             const core::Vec3 s = c->sightGet();
@@ -155,8 +155,8 @@ i32 zd_BehaviourCommode::approach(f32 dt) {
     // maximum (0 on every commode; below 0 the current speed's), cruising at the maximum
     f32 ratio = callback_->approachSpeedRatio();  // vt+0x64
     if (ratio < 0.0f) ratio = a.maxSpeed() <= 0.0001f ? 0.0f : a.speed() / a.maxSpeed();
-    zd_EntityCommand cmd;
-    zd_CommandSpeed arrive;
+    EntityCommand cmd;
+    CommandSpeed arrive;
     arrive.factor2(ratio);
     cmd.goTo(t, 0.0001f, arrive);  // 0x1025A420
     cmd.speed.factor2(1.0f);
@@ -168,7 +168,7 @@ i32 zd_BehaviourCommode::approach(f32 dt) {
     return kRunning;
 }
 
-void zd_BehaviourCommode::begin() {
+void BehaviourCommode::begin() {
     // State 0 while the begin plays (0x10102419): SnapBox1's world matrix kept the first two frames
     // (+0x14, not read again); from the third, the body placed every frame so that SnapBox1 lands
     // on the commode's matrix, less the synchro offset along its sight (a command to there and the
@@ -193,7 +193,7 @@ void zd_BehaviourCommode::begin() {
         const core::Vec3 s = c->sightGet();
         const core::Vec3 pos{mn.at(0, 3) - s.x * off, mn.at(1, 3) - s.y * off, mn.at(2, 3) - s.z * off};
         const core::Vec3 y{mn.at(0, 1), mn.at(1, 1), mn.at(2, 1)}, z{mn.at(0, 2), mn.at(1, 2), mn.at(2, 2)};
-        zd_EntityCommand cmd;
+        EntityCommand cmd;
 
         cmd.goToValue(pos, 0.0001f, 0.0f);  // 0x1025A460
         cmd.sight.direction(y);
@@ -207,7 +207,7 @@ void zd_BehaviourCommode::begin() {
         t.dir = y;
         t.up = z;
         t.look = y;
-        if (p.actions().zd_NotPlaying(p.actions().action())) {  // 0x10273350 on +0xE8
+        if (p.actions().notPlaying(p.actions().action())) {  // 0x10273350 on +0xE8
             p.playAction(right() ? kRightLoop : kLeftLoop, false, true, 0);
             if (!lock_->on()) {
                 // 0x100A7580, 0x10155FE0(the actor's +0x328, 1)
@@ -228,7 +228,7 @@ void zd_BehaviourCommode::begin() {
     beginFrames_++;
 }
 
-void zd_BehaviourCommode::follow() {
+void BehaviourCommode::follow() {
     // 0x10106CB0 (the puppet's update delegate, first in its update: after its DYN's apply, before
     // its action kit's): while the loop plays, the commode's position SnapBox1's (its owner matrix
     // through the puppet's object's) moved by the synchro offset along the puppet's Y, the
@@ -253,7 +253,7 @@ void zd_BehaviourCommode::follow() {
     c->posSet(&to);  // vt+0x1C
 }
 
-i32 zd_BehaviourCommode::pull() {
+i32 BehaviourCommode::pull() {
     // State 1 (0x10101AFC): the destination, aside (+0x424) for a commode in place, else the door's
     // interaction point (0x100F65B0), less the commode's sight (a unit vector taken from a point:
     // docs/known-bugs.md #40); done when the actor's object passed it across its own X the way the
@@ -289,22 +289,22 @@ i32 zd_BehaviourCommode::pull() {
     }
 
     // A loop that played out starts again
-    if (p.actions().zd_NotPlaying(act)) p.playAction(right() ? kRightLoop : kLeftLoop, false, true, 0);
+    if (p.actions().notPlaying(act)) p.playAction(right() ? kRightLoop : kLeftLoop, false, true, 0);
     return kRunning;
 }
 
-i32 zd_BehaviourCommode::leave() {
+i32 BehaviourCommode::leave() {
     // State 2 (0x10101A8B): done once neither end is asked for nor playing; the lock used and
     // succeeded (+0x3E1, +0x3D5), which switches it once the use is over (0x1016C0C0)
     const PuppetActions& acts = actor_->puppet()->actions();
-    if (acts.pending(kRightEnd) || !acts.zd_NotPlaying(kRightEnd)) return kRunning;  // 0x1025BEC0, 0x1025BE80
-    if (acts.pending(kLeftEnd) || !acts.zd_NotPlaying(kLeftEnd)) return kRunning;
+    if (acts.pending(kRightEnd) || !acts.notPlaying(kRightEnd)) return kRunning;  // 0x1025BEC0, 0x1025BE80
+    if (acts.pending(kLeftEnd) || !acts.notPlaying(kLeftEnd)) return kRunning;
     lock_->pushDone();
 
     return kDone;
 }
 
-void zd_BehaviourCommode::exit(bool aborted) {
+void BehaviourCommode::exit(bool aborted) {
     // 0x100F9E30: an aborted push's loop sound stopped; the follow unhooked (+0x220 = +0x228 = 0);
     // the commode in the puppet's collision again (0x102724B0); the weapon raised (0x100E5870(1));
     // the use over (vt+0xCC); the soft collision's bits back (vt+0xE0(0, 6))

@@ -9,7 +9,7 @@ class InteractiveBed;
 // Behaviour 0x4A (vtable 0x1031AAA4, 0x14 bytes; priority 3, channel 1), the sleep a bed's use
 // starts (InteractiveBed's activation, 0x1017C9A0). It holds the bed's object's reference (+0xC),
 // its time (+8) and whether the one-shot ran (+0x10). docs/gameplay/flow/saves.md 1.
-class zd_BehaviourSleep final : public zd_Behaviour {
+class BehaviourSleep final : public Behaviour {
 public:
     i32 id() const override { return 0x4A; }  // vt+0x20 (0x1000E430)
 

@@ -76,13 +76,13 @@ void BunnyActor::pafReceive(const zd_Paf& paf) {
     attackerLearn(p);
 }
 
-std::unique_ptr<zd_Behaviour> BunnyActor::hitBehaviour(const zd_Paf& paf) {
+std::unique_ptr<Behaviour> BunnyActor::hitBehaviour(const zd_Paf& paf) {
     // 0x10095BF0
     hitReceived_ = true;
     return Actor::hitBehaviour(paf);  // 0x10254630
 }
 
-void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
+void BunnyActor::hitAction(const zd_Paf& paf, HitReaction& r) {
     // 0x10096850
     r.generic = -1;
     r.sound = -1;
@@ -248,7 +248,7 @@ void BunnyActor::rageHeadshot() {
     if (0.0f < n) rage_ = 1.0f / n + rage_;  // +0xE40
 }
 
-void BunnyActor::zd_HitRecord(const zd_BehaviourHitReaction& b) {
+void BunnyActor::hitRecord(const BehaviourHitReaction& b) {
     lastHit_.count++;
     lastHit_.bone = b.bone();
     lastHit_.damage = b.damageApplied();

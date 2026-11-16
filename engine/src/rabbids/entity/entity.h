@@ -47,7 +47,7 @@ public:
 
     // 0x10259B20: the entity's handle (+0x198 / +0x19C: its object's reference and itself, made the
     // first time, 0x102A7070)
-    zd_EntityHandle handle();
+    EntityHandle handle();
 
     // +0x1A0: the object and the AI modifier apply (0x1025B980, kept by the update)
     bool active() const { return active_; }
@@ -86,7 +86,7 @@ public:
 
     // --- The move command (+0xC0; rabbids/entity/entity_command.h) ---
     // 0x1025B880: a behaviour's command merged into the entity's
-    void commandSubmit(const zd_EntityCommand& c) { command_.merge(c); }
+    void commandSubmit(const EntityCommand& c) { command_.merge(c); }
 
     // --- Placement ---
     // vt+0x54 (0x1025B820): the object's apply and render (OBJ_ControlApplySet / RenderSet), then
@@ -205,7 +205,7 @@ protected:
 
     zd_SoundKitPlayer sounds_;  // +0x78
     Puppet* puppet_ = nullptr;  // +0xBC
-    zd_EntityCommand command_;  // +0xC0
+    EntityCommand command_;  // +0xC0
     core::Vec3 lastPuppetPos_;  // +0x188: the puppet's position at the last follow
     i32 followMode_ = 0;        // +0x1A4 (the door's vt+0xD4, 0x1006D420: 0)
 
@@ -235,7 +235,7 @@ private:
     void puppetFromTemplate();
 
     u32 puppetKey_ = 0;      // +0x4C m_aiPuppetObject (an object reference)
-    zd_EntityHandle handle_; // +0x198 / +0x19C
+    EntityHandle handle_; // +0x198 / +0x19C
     i32 type_ = -1;          // +0x54 m_type
     bool active_ = false;    // +0x1A0: the object and the AI modifier apply (0x1025B980)
     core::Vec3 position_;    // +0x68: the position the after-physics keeps (for the AI's perception)

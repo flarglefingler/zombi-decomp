@@ -47,7 +47,7 @@ public:
     std::vector<EnemyInWave> enemies; // +0x128 m_Wave_ListEnemyInWave
 
     // Tools: the horde's log
-    bool zd_started = false, zd_finished = false;
+    bool startedLogged = false, finishedLogged = false;
 
 private:
     i32 filter_ = 0;                  // +0x88 m_Wave_Filter_ValueEnum

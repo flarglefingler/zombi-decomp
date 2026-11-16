@@ -21,8 +21,8 @@ namespace {
 // The machine's states and events (0x10044AD0)
 enum : i32 { kRoot = 5, kLaunch = 6, kFlight = 7, kImpact = 8 };
 
-std::vector<Projectile_Base::zd_Event>& events() {
-    static std::vector<Projectile_Base::zd_Event> e;
+std::vector<Projectile_Base::Event>& events() {
+    static std::vector<Projectile_Base::Event> e;
     return e;
 }
 
@@ -64,7 +64,7 @@ void Projectile_Base::update(f32 dt) {
     machine_.tick(dt);
 }
 
-void Projectile_Base::launch(Weapon_Entity& weapon, const zd_WeaponPafRecord& record) {
+void Projectile_Base::launch(Weapon_Entity& weapon, const WeaponPafRecord& record) {
     // 0x10045260
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -102,12 +102,12 @@ void Projectile_Base::launch(Weapon_Entity& weapon, const zd_WeaponPafRecord& re
 
     dir_ = launchDir_;
     record_ = record;                  // +0x1A4 (0x1003BDE0)
-    zd_Event e{false, object, start_, dir_, speed_, life_, record.order};
+    Event e{false, object, start_, dir_, speed_, life_, record.order};
     e.velocity = velocity_;
-    zd_EventRecord(e);
+    eventRecord(e);
 }
 
-void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 range, const zd_ProjectileAttack& attack,
+void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 range, const ProjectileAttack& attack,
                                OBJ* effect, core::Vec3 velocity, Entity* actor) {
     // 0x10045570
 #pragma clang fp contract(off)
@@ -174,7 +174,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
         record_.normal = h->normal;
         record_.material = h->materialGet();
         OBJ* hitObject = h->objectGet();
-        if (Entity* entity = zd_HitEntity(hitObject)) {
+        if (Entity* entity = hitEntity(hitObject)) {
             const u8 kind = h->bodyKindGet();
             const u8 part = h->shapePartGet();
             core::Vec3 bodyPosition = h->position;
@@ -197,7 +197,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
     if (res) phys.resultRelease(res);  // vt+0xB8
     phys.queryParamsRelease(q);        // vt+0xF8
     phys.rayRelease(r);                // vt+0xC0
-    zd_EventRecord({false, object, start_, dir_, speed_, life_, record_.order});
+    eventRecord({false, object, start_, dir_, speed_, life_, record_.order});
 }
 
 void Projectile_Base::impactEnter() {
@@ -246,7 +246,7 @@ void Projectile_Base::impactEffectSpawn() {
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (!effect_) return;
-    zd_EventRecord({true, object, object->posGet(), dir_, speed_, life_, record_.order});
+    eventRecord({true, object, object->posGet(), dir_, speed_, life_, record_.order});
 
     // The effect model's first AI instance that is an Effect_Base (0x10043F50), and the class test
     // on it (0xAFDED677). [I] A model has no instance here (docs/deviations.md T11): its AI
@@ -340,10 +340,10 @@ void Projectile_Base::end() {
     // vt+0x84 (0x10044840). [I] Not mirrored: the projectiles mirrored override it
 }
 
-void Projectile_Base::zd_EventRecord(const zd_Event& e) { events().push_back(e); }
+void Projectile_Base::eventRecord(const Event& e) { events().push_back(e); }
 
-std::vector<Projectile_Base::zd_Event> Projectile_Base::zd_EventsTake() {
-    std::vector<zd_Event> e = std::move(events());
+std::vector<Projectile_Base::Event> Projectile_Base::eventsTake() {
+    std::vector<Event> e = std::move(events());
     events().clear();
     return e;
 }

@@ -11,7 +11,7 @@ namespace rabbids {
 
 class CrouchArea;
 
-class zd_BehaviourCrouched final : public zd_Behaviour {
+class BehaviourCrouched final : public Behaviour {
 public:
     i32 id() const override { return 0x46; }
     void keepWeaponLowered() { raise_ = false; }  // 0x100F64F0

@@ -13,14 +13,14 @@
 // docs/gameplay/zombies.md 4.3.
 namespace rabbids {
 
-class zd_BehaviourGenericAction : public zd_BehaviourPlayAction {
+class BehaviourGenericAction : public BehaviourPlayAction {
 public:
-    explicit zd_BehaviourGenericAction(i32 id) : id_(id) {}
+    explicit BehaviourGenericAction(i32 id) : id_(id) {}
     i32 id() const override { return id_; }
 
     // 0x10263860(generic, sound item, command, b1, b2, duration): no action (+8 = −1); the
     // command copied (0x10259F00, 0x10259C50)
-    void configure(i32 generic, i32 soundItem, const zd_EntityCommand& command, bool b1, bool b2, f32 duration);
+    void configure(i32 generic, i32 soundItem, const EntityCommand& command, bool b1, bool b2, f32 duration);
 
     // +0x24: 4 turns the generic action 0x10000 into the puppet's speed category's (0x10263630)
     void modeSet(i32 mode) { mode_ = mode; }
@@ -40,7 +40,7 @@ protected:
     f32 timer_ = 0;         // +0x20
     i32 mode_ = 4;          // +0x24
     bool untilEnd_ = true;  // +0x28
-    zd_EntityCommand command_;  // +0x2C
+    EntityCommand command_;  // +0x2C
 };
 
 }  // namespace rabbids

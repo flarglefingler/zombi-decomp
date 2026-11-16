@@ -23,27 +23,27 @@ constexpr f32 kTurn[4] = {kHalfPi, kPi, kHalfPi, kPi};
 enum { kLeft, kLeftFired, kRight, kRightFired };
 }  // namespace
 
-OBJ* Weapon_Puppet::zd_Cartridge(int i) const {
+OBJ* Weapon_Puppet::cartridge(int i) const {
     // A reference that holds an object (its +8 > 0, its +4)
     return cartridge_[i] ? g_AIFunctionTable->SCR_ObjRefResolve(cartridge_[i]) : nullptr;
 }
 
 bool Weapon_Puppet::cartridgesMade() const {
     // 0x1005D9A0: +0x36C, +0x378, +0x370, +0x37C
-    return zd_Cartridge(kLeft) && zd_Cartridge(kRight) && zd_Cartridge(kLeftFired) && zd_Cartridge(kRightFired);
+    return cartridge(kLeft) && cartridge(kRight) && cartridge(kLeftFired) && cartridge(kRightFired);
 }
 
 void Weapon_Puppet::cartridgesShow(bool right, bool left) {
     // 0x1005D370
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (OBJ* o = zd_Cartridge(kRight); right && o) ai.OBJ_ControlRenderSet(o, 1);
-    if (OBJ* o = zd_Cartridge(kLeft); left && o) ai.OBJ_ControlRenderSet(o, 1);
+    if (OBJ* o = cartridge(kRight); right && o) ai.OBJ_ControlRenderSet(o, 1);
+    if (OBJ* o = cartridge(kLeft); left && o) ai.OBJ_ControlRenderSet(o, 1);
 }
 
 void Weapon_Puppet::cartridgesRender(bool render) {
     // 0x1005E5E0: +0x36C, +0x378, +0x370, +0x37C (vt+0x74)
     for (int i : {kLeft, kRight, kLeftFired, kRightFired})
-        if (OBJ* o = zd_Cartridge(i)) o->controlRenderSet(render);
+        if (OBJ* o = cartridge(i)) o->controlRenderSet(render);
 }
 
 void Weapon_Puppet::cartridgesEject(bool both) {
@@ -81,7 +81,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     OBJ* tpl = g_ai_EngineInterface->objectGet(kCartridge);
     auto render = [&](int i, bool on) {
-        if (OBJ* o = zd_Cartridge(i)) ai.OBJ_ControlRenderSet(o, on ? 1 : 0);
+        if (OBJ* o = cartridge(i)) ai.OBJ_ControlRenderSet(o, on ? 1 : 0);
     };
 
     switch (mode) {
@@ -117,7 +117,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
             rightShown_ = false;
             leftShown_ = true;
             for (int i : {kLeft, kLeftFired, kRight, kRightFired}) {
-                if (zd_Cartridge(i)) continue;
+                if (cartridge(i)) continue;
                 const i64 bone = i64(i32(kBone[i]));
                 core::Vec3 pos, sight;
                 ai.SKL_GlobalTranslationGet(skeleton_, bone, &pos);
@@ -154,7 +154,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
             for (int i : {kLeft, kLeftFired, kRight, kRightFired}) {
                 if (cartridgeLink_[i] != -1) ai.TBL_LinkDestroy(table_, cartridgeLink_[i]);
                 cartridgeLink_[i] = -1;
-                if (OBJ* o = zd_Cartridge(i)) ai.OBJ_DestroyRequest(o);
+                if (OBJ* o = cartridge(i)) ai.OBJ_DestroyRequest(o);
                 cartridge_[i] = nullptr;
                 if (i == kLeft) leftShown_ = false;
                 if (i == kRight) rightShown_ = false;

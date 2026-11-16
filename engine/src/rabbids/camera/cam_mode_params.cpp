@@ -2,10 +2,10 @@
 
 namespace rabbids {
 
-zd_CamModeParams zd_CamModeParamsCustom(OBJ* object, i32 actionSet, const core::Mat4& matrix, f32 firstToThird,
-                                        f32 thirdToFirst, f32 focal, bool flag2C, bool flag2D, bool collide) {
+CamModeParams camModeParamsCustom(OBJ* object, i32 actionSet, const core::Mat4& matrix, f32 firstToThird,
+                                  f32 thirdToFirst, f32 focal, bool flag2C, bool flag2D, bool collide) {
     // 0x100F5290 (on a block 0x100F46A0 made)
-    zd_CamModeParams q;
+    CamModeParams q;
     q.camMode = 5;
     q.object = object;  // 0x1000B810
     q.matrix = matrix;

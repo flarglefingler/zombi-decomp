@@ -40,12 +40,12 @@ Effect_Base::~Effect_Base() {
     if (Projectile_Ray* p = instanceOf<Projectile_Ray>(o)) p->end();  // class 0xC0A42534, vt+0x84
 }
 
-void Effect_Base::apply(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner,
+void Effect_Base::apply(core::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner,
                         i32 weaponType, OBJ* projectile, i32 a9, bool a10) {
     applyBase(offset, record, autoDelete, owner, weaponType, projectile, a9, a10);
 }
 
-void Effect_Base::applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner,
+void Effect_Base::applyBase(core::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner,
                             i32 weaponType, OBJ* projectile, i32 a9, bool a10) {
     // 0x1003BA50
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

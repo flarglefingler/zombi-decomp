@@ -28,12 +28,12 @@ namespace rabbids {
 
 class BunnyActor;
 class Entity;
-class zd_Behaviour;
+class Behaviour;
 
-class zd_BunnyController {
+class BunnyController {
 public:
-    explicit zd_BunnyController(BunnyActor& actor);  // 0x100AFAD0
-    ~zd_BunnyController();
+    explicit BunnyController(BunnyActor& actor);  // 0x100AFAD0
+    ~BunnyController();
 
     // vt+8 (0x100B0D40): the actor and its home, the handle and the target cleared, a stay command,
     // the machine built and started (on 0x12), the detector reset (0x102584A0), the actor's idle
@@ -61,7 +61,7 @@ public:
 
     // Tools
     const zd_StateMachine& machine() const { return machine_; }
-    const zd_BehaviourHandle& handle() const { return handle_; }
+    const BehaviourHandle& handle() const { return handle_; }
 
     // 0x100B0480: the target's entity (+0x5C); with `alive`, none for a dead playable one
     Entity* target(bool alive) const;
@@ -88,7 +88,7 @@ private:
     void targetTake(Entity* e, bool living);
 
     // The behaviour started resumable into the handle (0x10253DA0, 0x100942F0)
-    void start(std::unique_ptr<zd_Behaviour> b);
+    void start(std::unique_ptr<Behaviour> b);
 
     // 0x10097990 on the handle (the record kept), then the handle released (0x100942F0)
     void handleKill(bool clearResumable);
@@ -114,7 +114,7 @@ private:
     void phaseUpdate();         // 0x100B58A0
     void phaseExit();           // 0x100B6940
     void goToEnter();           // 6: 0x100B8990
-    std::unique_ptr<zd_Behaviour> goToBehaviour();  // vt+0x14 (0x100B00A0)
+    std::unique_ptr<Behaviour> goToBehaviour();  // vt+0x14 (0x100B00A0)
     void goToUpdate();          // 0x100B5C00
     void goToExit();            // 0x100B6960
     void engageEnter();         // 5: 0x100B6FF0 -> vt+0x18 (0x100AFE40)
@@ -179,7 +179,7 @@ private:
     BunnyActor& actor_;              // +4, +0x48
     zd_StateMachine machine_;        // +8
     core::Vec3 home_;                // +0x4C
-    zd_BehaviourHandle handle_;      // +0x58
+    BehaviourHandle handle_;      // +0x58
     OBJRef* target_ = nullptr;    // +0x5C
     core::Vec3 point_;               // +0x60
     bool pointValid_ = false;        // +0x6C
@@ -191,7 +191,7 @@ private:
     bool stuckEntered_ = false;      // +0x159: state 9 entered (the stuck zombie's)
     bool noReact_ = false;           // +0x79
     bool phaseReact_ = false;        // +0x7A
-    zd_EntityCommand command_;       // +0x7C
+    EntityCommand command_;       // +0x7C
     u32 phase_ = 0;                  // +0x144
     f32 idle_[3] = {0, 0, 0};        // +0x148, +0x14C, +0x150
     bool trapLatch_ = false;         // +0x154

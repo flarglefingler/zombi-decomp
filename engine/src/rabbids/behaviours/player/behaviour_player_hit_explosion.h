@@ -12,7 +12,7 @@
 // over. docs/gameplay/melee.md 7.2; docs/gameplay/zombie_types.md 6.4.
 namespace rabbids {
 
-class zd_BehaviourPlayerHitExplosion final : public zd_BehaviourPlayerHit {
+class BehaviourPlayerHitExplosion final : public BehaviourPlayerHit {
 public:
     i32 id() const override { return 0x57; }
 

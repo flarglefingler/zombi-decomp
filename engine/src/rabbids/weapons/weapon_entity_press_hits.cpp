@@ -30,8 +30,8 @@ const core::Vec3 kUp{0, 0, 1};       // DAT_1035C0E8: a miss's normal
 
 core::Vec3 row(const core::Mat4& m, int r) { return {m.m[r * 4], m.m[r * 4 + 1], m.m[r * 4 + 2]}; }
 
-std::vector<Weapon_Entity::zd_Press>& presses() {
-    static std::vector<Weapon_Entity::zd_Press> p;
+std::vector<Weapon_Entity::Press>& presses() {
+    static std::vector<Weapon_Entity::Press> p;
     return p;
 }
 
@@ -53,7 +53,7 @@ zd_PafBodyPart bodyPart(u8 kind, u8 part, u32 material, core::Vec3 normal, i32 c
 
 }  // namespace
 
-Entity* zd_HitEntity(OBJ* o) {
+Entity* hitEntity(OBJ* o) {
     // 0x1001AF10, else 0x10140E70's +0xBC
     if (!o) return nullptr;
     if (Entity* e = instanceOf<Entity>(o)) return e;
@@ -82,7 +82,7 @@ void Weapon_Entity::dispersion(core::Vec3 point, core::Vec3& dir, core::Vec3 up)
     dir = rotateCW(dir, press_.roll * 6.2831855f, first);
 }
 
-void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
+void Weapon_Entity::pressHits(i32 index, WeaponHits& hits) {
     // 0x100576E0 (the attack's index isn't read)
 #pragma clang fp contract(off)
     (void)index;
@@ -90,7 +90,7 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
     physics::Interface& phys = *g_physics_Interface;
     criticalBonus_ = 0.0f;  // +0x1F0
     hits.clear();
-    press_ = zd_Press{};
+    press_ = Press{};
     press_.weapon = this;
 
     // The aim ray: from the aim matrix's origin (+0x544) along its view (+0x524) × +0x4AC, one hit;
@@ -170,17 +170,17 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
         if (count < 1) {
             // A miss: a record {0xFF, 100 m along d, up, order 1} for the first hit entry without an
             // entity, or a new one
-            const zd_HitEnvironment miss{
+            const HitEnvironment miss{
                 0xFF, {o.x + d.x * kMissLength, o.y + d.y * kMissLength, o.z + d.z * kMissLength}, kUp, 1};
             bool done = false;
-            for (zd_WeaponHit& h : hits)
+            for (WeaponHit& h : hits)
                 if (!h.entity.get()) {  // 0x1025C190
                     h.environment.push_back(miss);
                     done = true;
                     break;
                 }
             if (!done) {
-                zd_WeaponHit h;  // 0x1004EF00
+                WeaponHit h;  // 0x1004EF00
                 h.environment.push_back(miss);
                 hits.push_back(h);
             }
@@ -208,10 +208,10 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
             count -= roundHalfAway(std::fabs(c));
             if (penetratingPower_ <= cost) count = 0;
             const core::Vec3 normal = hit->normal;
-            Entity* entity = zd_HitEntity(obj);
+            Entity* entity = hitEntity(obj);
             if (!obj || ai.OBJ_IsDying(obj) != 0) {
                 // No object, or a dying one: an environment record {0xFF, the point, the normal, nth}
-                zd_WeaponHit h;
+                WeaponHit h;
                 h.environment.push_back({0xFF, pos, normal, nth});
                 hits.push_back(h);
 
@@ -238,8 +238,8 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
                 critical(pos, &criticalBonus_);
 
             // The entity's hit entry: the one listed, or a new one (0x1025C750)
-            zd_WeaponHit* entry = nullptr;
-            for (zd_WeaponHit& h : hits)
+            WeaponHit* entry = nullptr;
+            for (WeaponHit& h : hits)
                 if (h.entity.get() == entity) {
                     entry = &h;
                     break;
@@ -273,7 +273,7 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
     (void)entityHit;
     press_.criticalBonus = criticalBonus_;
     press_.hits = hits;
-    zd_PressRecord(press_);
+    pressRecord(press_);
     if (result) phys.resultRelease(result);
     phys.queryParamsRelease(bulletParams);
     phys.rayRelease(bulletRay);
@@ -282,10 +282,10 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
     phys.rayRelease(ray);
 }
 
-void Weapon_Entity::zd_PressRecord(const zd_Press& press) { presses().push_back(press); }
+void Weapon_Entity::pressRecord(const Press& press) { presses().push_back(press); }
 
-std::vector<Weapon_Entity::zd_Press> Weapon_Entity::zd_PressesTake() {
-    std::vector<zd_Press> p = std::move(presses());
+std::vector<Weapon_Entity::Press> Weapon_Entity::pressesTake() {
+    std::vector<Press> p = std::move(presses());
     presses().clear();
     return p;
 }

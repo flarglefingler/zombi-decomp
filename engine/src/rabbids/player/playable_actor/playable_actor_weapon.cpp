@@ -323,8 +323,8 @@ void PlayableActor::raiseWeapon(bool wait) {
     if (weaponInUse_ && weaponInUse_ == frontKick_) puppet()->actions().speedSet(kTakeOut, 1.75f);
     puppet()->depthRangeSet(true, false);  // vt+0x14C(1, 0): the weapon's shapes shown, the body's depth range on
     if (wait) {
-        zd_BehaviourHandle h;
-        startDirect(h, std::make_unique<zd_BehaviourAfterRaise>());
+        BehaviourHandle h;
+        startDirect(h, std::make_unique<BehaviourAfterRaise>());
     }
 }
 
@@ -340,7 +340,7 @@ bool PlayableActor::loweredOrNone() const {
     // 0x100E6D30
     const i32 a = puppet()->actions().action();
     if (!lowerAction(a)) return true;
-    return !puppet()->actions().pending(a) && puppet()->actions().zd_NotPlaying(a);  // 0x1025BE80
+    return !puppet()->actions().pending(a) && puppet()->actions().notPlaying(a);  // 0x1025BE80
 }
 
 void PlayableActor::weaponLowered() {
@@ -358,7 +358,7 @@ void PlayableActor::weaponLowered() {
     if (puppet_) puppet()->depthRangeSet(false, false);
 }
 
-void PlayableActor::shoot(i32 attack, const zd_WeaponHits& hits) {
+void PlayableActor::shoot(i32 attack, const WeaponHits& hits) {
     // vt+0x1D8 (0x100E6760) -> the Actor's 0x10255FD0: the weapon in hand (or +0xE18's) moving or
     // not (+0x5C8, vt+0x6C > 1e-7), its matrix (0x10057500), Shoot from its translation along its Y
     // (vt+0x154), the hits into its paf records (0x100508F0)
@@ -384,7 +384,7 @@ bool PlayableActor::aimWanted() const {
     if (!manager_ || !manager_->held(action::Aim)) return false;
     if (!weaponInHand() || inCrouchArea()) return false;
 
-    return !(puppet_ && puppet()->zd_InDeepWater());
+    return !(puppet_ && puppet()->inDeepWater());
 }
 
 void PlayableActor::aimSet(bool on) {

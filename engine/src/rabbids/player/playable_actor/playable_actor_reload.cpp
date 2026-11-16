@@ -186,7 +186,7 @@ bool PlayableActor::reloadDone() const {
         case kReloadExpert:
         case kReloadFromAimExpert:
             if (w->reloadOneByOne()) return false;
-            if (p->actions().zd_NotPlaying(a)) return true;
+            if (p->actions().notPlaying(a)) return true;
             return aimWanted() && 0.9f < p->actions().nodeRatio(a);  // 0x1025BDC0
         case 0x23:
         case 0x48:
@@ -209,7 +209,7 @@ bool PlayableActor::reloadDone() const {
         case 0x54:
         case 0x58:
         case 0x5C:
-            return aimWanted() || p->actions().zd_NotPlaying(a);
+            return aimWanted() || p->actions().notPlaying(a);
         default:
             return true;
     }
@@ -234,7 +234,7 @@ bool PlayableActor::reloadAllowed() const {
     // weapon in hand, or the weapon ready (its vt+0x130: state 9)
     const HumanPuppet* p = puppet();
     const i32 a = p ? p->actions().action() : -1;
-    if ((a == kShoot || a == kShootBlank) && !p->actions().zd_NotPlaying(a)) return false;
+    if ((a == kShoot || a == kShootBlank) && !p->actions().notPlaying(a)) return false;
     const Weapon_Entity* w = weaponInHand();
 
     return !w || w->ready();

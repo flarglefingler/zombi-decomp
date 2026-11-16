@@ -23,7 +23,7 @@ constexpr i32 kPistolDiscoveryRank = 0x8F;    // PlayerItemDiscovery.txd: the pi
 constexpr i32 kCountMaxFromTemplate = -1;     // Inventory::add takes the item template's maximum
 }  // namespace
 
-void BunnyActor::zd_PlayerCorpseSearched() {
+void BunnyActor::playerCorpseSearched() {
     // 0x10099060: the ordinary death hook skips a scripted dead stance (+0xE8A).
     // Opening/closing its loot instead retires that former survivor's saved record.
     if (playerZombie_ && deadStance_) playerZombieKilled();
@@ -34,7 +34,7 @@ void BunnyActor::damageDone(Actor*, f32, bool) {
     if (playerZombie_ && deadStance_) playerZombieKilled();
 }
 
-void BunnyActor::zd_PafBatchEnd(f32) {
+void BunnyActor::pafBatchEnd(f32) {
     // 0x100974E0: retire an already-dead survivor after receiving a PAF as well as after a search.
     if (playerZombie_ && deadStance_) playerZombieKilled();
 }

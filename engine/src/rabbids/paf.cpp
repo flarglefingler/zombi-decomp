@@ -56,7 +56,7 @@ std::vector<zd_Paf>& sent() {
 
 }  // namespace
 
-Entity* zd_EntityHandle::get() const {
+Entity* EntityHandle::get() const {
     // 0x102A6CC0: the null handle (DAT_1035B3F8 / FC) gives none; else the entity while its
     // object's reference resolves. (A network game asks gamenet's interface: not single player.)
     if (!ref && !entity) return nullptr;

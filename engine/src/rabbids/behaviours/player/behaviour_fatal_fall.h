@@ -6,7 +6,7 @@
 // Player behavior 0x29, vtable 0x1031A764: the airborne fatal-fall fallback.
 namespace rabbids {
 
-class zd_BehaviourFatalFall final : public zd_Behaviour {
+class BehaviourFatalFall final : public Behaviour {
 public:
     i32 id() const override { return 0x29; }
     void enter(bool resumed) override;        // 0x100F79D0

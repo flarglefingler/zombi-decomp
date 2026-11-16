@@ -30,7 +30,7 @@ void Puppet::signalsPlay() {
         const f32 weight = ai.ACT_CurSignalWeightGet(kit, kSounds, i);
 
         // "its anim is part of the pose, and of the puppet's action (or the action isn't playing)"
-        const bool ours = 0.0f < weight && (actions_.zd_NotPlaying(kitAction) || i32(invoking) == kitAction);
+        const bool ours = 0.0f < weight && (actions_.notPlaying(kitAction) || i32(invoking) == kitAction);
         const u32 flags = u32(ai.ACT_CurSignalFlagsGet(kit, kSounds, i));
         if (ai.ACT_CurSignalSoundIsStopOnOut(kit, kSounds, i) == 0) {
             // A sound that plays to its end: on the frame the signal begins (1) or its anim let go

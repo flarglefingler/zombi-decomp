@@ -126,7 +126,7 @@ void GPE_Destructible::damageEffect(Entity* attacker) {
     // attacker and its object's reference, at the destructible's position; applied (vt+0x58: offset
     // up, auto-delete, the attacker as owner, weapon type -1, no projectile, 0, 1) and started (vt+0x7C)
     if (Effect_Zone* effect = copy ? instanceOf<Effect_Zone>(copy) : nullptr) {
-        zd_WeaponPafRecord record;
+        WeaponPafRecord record;
         record.entity = attacker;
         record.objectRef = attacker ? ai.OBJ_ObjRefGet(attacker->object) : nullptr;  // 0x10006150
         record.position = object->posGet();
@@ -294,7 +294,7 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const zd_Paf& p) {
     // The sender kept when it's a player's actor (type 0x15); the paf's type, position, direction
     // (normalised) and damage
     Entity* sender = p.sender.get();
-    d.attacker_ = sender && sender->type() == 0x15 ? sender->handle() : zd_EntityHandle{};
+    d.attacker_ = sender && sender->type() == 0x15 ? sender->handle() : EntityHandle{};
     d.lastPaf_.type = p.type;
     d.lastPaf_.pos = p.pos;
     const f32 k = 1.0f / std::sqrt(p.dir.x * p.dir.x + p.dir.y * p.dir.y + p.dir.z * p.dir.z);

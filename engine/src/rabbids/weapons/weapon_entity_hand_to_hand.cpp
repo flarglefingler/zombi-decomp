@@ -145,14 +145,14 @@ void Weapon_Entity_HandToHand::shootingEnter(f32 dt) {
     entitiesThisShot_ = 0;
 }
 
-bool Weapon_Entity_HandToHand::shotHits(zd_WeaponHits& hits) {
+bool Weapon_Entity_HandToHand::shotHits(WeaponHits& hits) {
     // 0x100676D0
     if (attackIndex_ != 1) return capsuleHits(hits);
     return pushHits(hits);
 }
 
 
-bool Weapon_Entity_HandToHand::pafSend(const zd_WeaponPafRecord& record) {
+bool Weapon_Entity_HandToHand::pafSend(const WeaponPafRecord& record) {
     // 0x10065AF0: the paf's origin (+0x554): the entity's object's position, 1.2 m along its banking
     // (vt+0x34)
     const core::Vec3 here = object->posGet(), up = object->bankingGet();

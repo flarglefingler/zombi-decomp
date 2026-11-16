@@ -12,7 +12,7 @@ namespace rabbids {
 
 class CrouchArea;
 
-class zd_BehaviourCrouchIn final : public zd_Behaviour {
+class BehaviourCrouchIn final : public Behaviour {
 public:
     i32 id() const override { return 0x45; }
     void enter(bool resumed) override;        // 0x100F70D0

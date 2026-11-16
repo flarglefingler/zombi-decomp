@@ -4,22 +4,22 @@
 
 namespace rabbids {
 
-void zd_BehaviourPlayerHit::enter(bool resumed) {
+void BehaviourPlayerHit::enter(bool resumed) {
     // 0x100F7450: first person, no reaction animation
     animate_ = false;
     hitEnter(resumed);
 }
 
-void zd_BehaviourPlayerHit::hitEnter(bool resumed) {
+void BehaviourPlayerHit::hitEnter(bool resumed) {
     // 0x100F7240
     const bool wasAlive = owner_->healthOf(false) != 0.0f;  // 0x10255200(0)
-    zd_BehaviourHit::enter(resumed);                          // 0x10260620
+    BehaviourHit::enter(resumed);                          // 0x10260620
     const bool dead = owner_->healthOf(false) == 0.0f;
     if (!wasAlive) return;
 
     // The reaction (vt+0x140 with level 2: the player's 0x100DF5C0 gives the generic 0x80000 and no
     // sound), played only with +0x7D
-    zd_HitReaction r;
+    HitReaction r;
     r.level = 2;
     r.dead = dead;
     owner_->hitAction(paf_, r);

@@ -102,7 +102,7 @@ f32 PlayableActor::hitMoveSpeed(f32 t) const {
 void PlayableActor::pafReceive(const zd_Paf& paf) {
     // 0x100E16D0. Immune (0x10273FC0): the actor's puppet's kind 0 (vt+0x94(0), either person's)
     if (paf.type == 0x101) return;
-    if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr; first && first->zd_PafImmune()) return;
+    if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr; first && first->pafImmune()) return;
     if (!(0.0f < health_)) return;
 
     // The spitter's puddle's paf (0x10002) while the spit's slime is on the view (+0xF74)
@@ -112,18 +112,18 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
         // (0x100D86A0), whose start ends a running interaction; without one, 8 (0x100D8740), or
         // 0x57 for 0x8020 / 0x1000, an explosion's knock-back (0x100D86F0; the table's factory
         // 0x1000DB40 makes the same class)
-        std::unique_ptr<zd_BehaviourHit> b;
+        std::unique_ptr<BehaviourHit> b;
         if (puppet_ && puppet()->puppetOfKind(2))
-            b = std::make_unique<zd_BehaviourPlayerHitThird>();
+            b = std::make_unique<BehaviourPlayerHitThird>();
         else if (paf.type != 0x8020 && !(paf.type & 0x1000))
-            b = std::make_unique<zd_BehaviourPlayerHit>();
+            b = std::make_unique<BehaviourPlayerHit>();
         else
-            b = std::make_unique<zd_BehaviourPlayerHitExplosion>();
+            b = std::make_unique<BehaviourPlayerHitExplosion>();
         if (b) {
             // 0x100E26C0 -> 0x10262550 (damage, impulse, type, kill 0, animate 1, pos, dir, weapon type,
             // sender), then +0x78 = 0x100000
             b->init(paf.damage, paf.impulse, paf.type, false, true, paf.pos, paf.dir, paf.weaponType, paf.sender);
-            zd_BehaviourHandle h;
+            BehaviourHandle h;
             startDirect(h, std::move(b));  // 0x10253F60
         }
 
@@ -175,9 +175,9 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
     if (paf.type & 0x200) burnTime_ = 3.0f; // 0x100E19C1
 }
 
-std::unique_ptr<zd_Behaviour> PlayableActor::deathBehaviour() {
+std::unique_ptr<Behaviour> PlayableActor::deathBehaviour() {
     // 0x1019AF50 with the player's table: its slot 2's factory (0x1000D9D0)
-    return zd_BehaviourCreate(2);
+    return behaviourCreate(2);
 }
 
 void PlayableActor::deathStart() {
@@ -203,7 +203,7 @@ void PlayableActor::deathStart() {
             death = 4;
             break;
         case 10:
-            death = p->zd_InDeepWater() ? 0xC : 8;
+            death = p->inDeepWater() ? 0xC : 8;
             break;  // (0x10273F60 != 0) * 4 + 8
         case 0xEE:
         case 0xEF:

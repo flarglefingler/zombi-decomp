@@ -43,8 +43,8 @@ void PlayableActor::inventorySpawned() {
     // in the inventory (0x1024A360): behaviour 0x26 (0x100D85B0) with (1, 0) (0x10105F60) started
     // resumably (0x10253DA0)
     if (!inventory_ || inventory_->indexOf(1) < 0) return;
-    zd_BehaviourHandle h;
-    startResumable(h, std::make_unique<zd_BehaviourWeaponCurrent>(1, 0));
+    BehaviourHandle h;
+    startResumable(h, std::make_unique<BehaviourWeaponCurrent>(1, 0));
 }
 
 void PlayableActor::selectWeapon(i32 type, bool forward) {
@@ -58,7 +58,7 @@ void PlayableActor::selectWeapon(i32 type, bool forward) {
         // The clip from the current type's slot (0x1024A570), unless the unlimited ammunition (off in
         // retail) or an endless clip
         const i32 n = inventory_->currentCount();
-        if (w->clipCapacity() != -1) w->zd_ClipSet(n);
+        if (w->clipCapacity() != -1) w->clipSet(n);
         if (u32(t - 1) < 0x16) {
             weaponPickedIndex_ = i;  // +0xDD0
             weaponPicked_ = w;       // +0xDCC
@@ -148,7 +148,7 @@ bool PlayableActor::switchOver() const {
     if (a == kTakeIn || a == kTakeInFromAim) return false;
     if (a != kTakeOut) return true;
 
-    return !p->actions().pending(kTakeOut) && p->actions().zd_NotPlaying(kTakeOut);
+    return !p->actions().pending(kTakeOut) && p->actions().notPlaying(kTakeOut);
 }
 
 bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {

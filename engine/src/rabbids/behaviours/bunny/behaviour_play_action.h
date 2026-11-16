@@ -12,7 +12,7 @@ namespace rabbids {
 
 class Puppet;
 
-class zd_BehaviourPlayAction : public zd_Behaviour {
+class BehaviourPlayAction : public Behaviour {
 public:
     // 0x1000E600: an action (+8) after a StopAction of the puppet's (0x1025BFC0, vt+0x12C) and
     // played (0x1025BF60: vt+0x128 with the flags), its kit action kept (+0xC); else a generic action

@@ -21,7 +21,7 @@ constexpr f32 kRestSteeringScale = 1.0f;     // 0x100FA450
 constexpr i32 kSoundItem = 77;               // 0x100F8410: the U-turn's foley (docs/player.md, Footsteps)
 }  // namespace
 
-void zd_BehaviourUTurn::enter(bool) {
+void BehaviourUTurn::enter(bool) {
     // 0x100F8410: the way round, the sign of the pad's last turn, the steering's scale and the
     // foley
     PlayableActor& a = *actor_;
@@ -37,7 +37,7 @@ void zd_BehaviourUTurn::enter(bool) {
     a.playSound(kSoundItem, list, -1, -1, 0);  // vt+0x98
 }
 
-zd_BehaviourUTurn::LookStick zd_BehaviourUTurn::lookStick() const {
+BehaviourUTurn::LookStick BehaviourUTurn::lookStick() const {
     // 0x10104401.. / 0x1010465C..: the game player's controller (the actor's +0x328 -> +0x34) has
     // a pad (+4 != -1), the game manager lets input through (0x10288D60), the controller's set is
     // the gameplay's with its look stick enabled (+0x250 == 0, +8 & 0x20000) and the look stick's
@@ -54,7 +54,7 @@ zd_BehaviourUTurn::LookStick zd_BehaviourUTurn::lookStick() const {
     return s;
 }
 
-i32 zd_BehaviourUTurn::update(f32 dt, bool) {
+i32 BehaviourUTurn::update(f32 dt, bool) {
     // 0x10104300. (Its first command, built and never used, and the dot product it stores at +0x14
     // are dropped: nothing reads them.) `abort` isn't looked at: the turn runs to its end.
     PlayableActor& a = *actor_;
@@ -73,7 +73,7 @@ i32 zd_BehaviourUTurn::update(f32 dt, bool) {
         return kDone;
     }
 
-    zd_EntityCommand c;
+    EntityCommand c;
     c.stay();  // 0x1025A5D0
 
     // The angular speed for the angle turned so far: Uturn.crv, or 5 rad/s without one
@@ -128,7 +128,7 @@ i32 zd_BehaviourUTurn::update(f32 dt, bool) {
     return kRunning;
 }
 
-i32 zd_BehaviourUTurn::stop(i32 reason) {
+i32 BehaviourUTurn::stop(i32 reason) {
     // 0x100FA450
     if (HumanPuppet* p = actor_->puppet()) p->steeringScaleSet(kRestSteeringScale);
     return reason;

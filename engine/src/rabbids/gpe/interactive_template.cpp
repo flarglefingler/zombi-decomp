@@ -148,7 +148,7 @@ bool InteractiveTemplate::canInteract(zd_Player* player) {
     bool deep = false;
     if (player && player->actor)
         if (Puppet* p = player->actor->puppet() ? player->actor->puppet()->puppetOfKind(0) : nullptr)
-            deep = p->zd_InDeepWater();
+            deep = p->inDeepWater();
     if (!alive(player)) return false;
     PlayableActor& actor = *player->actor;
     if (actor.currentInteraction() == this) return false;

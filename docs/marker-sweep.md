@@ -697,8 +697,8 @@ The A tables kept 52 rows whose Verification column says DONE, CLOSED or STALE (
 | OT-0318 | CLOSED | (Round 4): the players' flags word is the `.fir`'s `m_flags` (`0x70CB20` -> `0x70CDC0`, ORed into `+0x18` by `0x63E710`); bit 0 is the screen-space b |
 | OT-0320 | DONE | (Round 4): the words +0x8C8..+0x908 the medicine's slip writes (slots 13..29) are the screen's own members, now written (`AppInventory::hotkeyWordSet |
 | OT-0321 | DONE | (Round 4): the hand IK is mirrored (see OT-0312); the arm offsets of 0x10076760 were mirrored already (`armsOffset`, the row's text was stale); the f |
-| OT-0337 | DONE | done with OT-0402 (a-flow-gpe.md Round 4): `zd_BehaviourInteraction::walkIn` mirrors 0x101049C0 whole |
-| OT-0338 | DONE | done with OT-0402 (a-flow-gpe.md Round 4): `zd_BehaviourInteraction::walkIn` mirrors 0x101049C0 whole |
+| OT-0337 | DONE | done with OT-0402 (a-flow-gpe.md Round 4): `BehaviourInteraction::walkIn` mirrors 0x101049C0 whole |
+| OT-0338 | DONE | done with OT-0402 (a-flow-gpe.md Round 4): `BehaviourInteraction::walkIn` mirrors 0x101049C0 whole |
 | OT-0197 | DONE | Done 2026-11-12 (sound audit SA-029): the sound-signal end has no guard now (`act/signal_sounds.cpp`) |
 | OT-0209 | DONE | Done 2026-11-12 (sound audit SA-028) and OT-0195: the event-5 sender and GPE_Raven effect sounds are closed; the pigeon has no object (B) |
 
@@ -717,7 +717,7 @@ Rows only partly stale (keep the rest as A): OT-0164 (its 'sorts each mesh parti
 | OT-1057 | `engine/src/rabbids/bunny/bunny_actor.cpp:157-158` | 'only the tuning's armoured zombie sets them, 0x100994A0, [I] not mirrored': `armouredTake` sets them (bunny_actor_specials.cpp:71-73) | **fixed 2026-11-13 (L8)**: the comment is the reset's full list now |
 | OT-1058 | `engine/src/rabbids/bunny/bunny_actor.h:22-23, bunny_actor.cpp:272-273` | 'Its loot and serum callbacks and the auto-injector aren't mirrored' and 'the loot's callback ... isn't mirrored': mirrored (bunny_actor_loot.cpp, bunny_actor_virucide.cpp, serum_->beforeDestroy at bunny_actor.cpp:181) | **fixed 2026-11-13 (L8)**: `bunny_actor.h` and `bunny_actor.cpp` say what is mirrored |
 | new | `engine/src/lyn/wor/objects.cpp:1499` | '(the physics steps, 0xB690A0 / 0xB68FA0 / 0xB68CA0: MOTION isn't implemented)': MOTION is implemented (motion::Modifier at objects.cpp:27, :357-359; roadmap MOTION packages 1-7); the comment can say which step runs where | **fixed 2026-11-14**: it says the physics steps run once a frame in the host's frame, `Physics::update`, 0x647E00(1) |
-| new | `engine/src/rabbids/player/playable_actor/playable_actor_interaction.cpp:142` | 'behaviours 0x3D and 0x43 aren't mirrored': 0x3D is `zd_BehaviourPairedPlayer` (behaviour_table.cpp:96) and 0x43 is `zd_BehaviourBackpack` (behaviour_backpack.h:8) | **fixed 2026-11-14**: it names the two behaviours' classes |
+| new | `engine/src/rabbids/player/playable_actor/playable_actor_interaction.cpp:142` | 'behaviours 0x3D and 0x43 aren't mirrored': 0x3D is `BehaviourPairedPlayer` (behaviour_table.cpp:96) and 0x43 is `BehaviourBackpack` (behaviour_backpack.h:8) | **fixed 2026-11-14**: it names the two behaviours' classes |
 | new | `docs/deviations.md T45 (6)` | 'of the player manager's init (0x102DD2B0) only the sound helper on m_LoadingSoundBank': OT-0258 mirrored it whole in `PlayerManager::init` (2026-11-12) | **fixed 2026-11-14**: struck through, `PlayerManager::init` mirrors the init whole |
 
 ### 5.3 `d.md`: the 166 rows

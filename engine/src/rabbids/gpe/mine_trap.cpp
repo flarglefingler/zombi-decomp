@@ -313,7 +313,7 @@ void AI_MineTrap::explode() {
     if (auto* fx = instanceOf<Effect_Base>(copy)) {
         fx->effectStart();
         fx->pafFlag2C = 0;
-        zd_WeaponPafRecord record;
+        WeaponPafRecord record;
         record.position = pos;
         record.part.normal = object->bankingGet();
         fx->apply({0, 0, 1}, record, true, nullptr, 0x12F, nullptr, 0, true);

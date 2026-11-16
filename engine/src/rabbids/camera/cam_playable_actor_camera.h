@@ -64,11 +64,11 @@ public:
     void thirdPersonRequest(i32 camMode);
 
     // 0x10193610: mode 2 with these parameters.
-    void thirdPersonRequest(const zd_CamModeParams& params);
+    void thirdPersonRequest(const CamModeParams& params);
 
     // 0x10194570: a world camera frame becomes the global mode's angles and,
     // when requested, its offset from the target's puppet.
-    void zd_GlobalFrameSet(const core::Mat4& frame, bool setPosition);
+    void globalFrameSet(const core::Mat4& frame, bool setPosition);
 
     // 0x10191E10: the player's death (+0xB4): when it becomes set, the death's sound and music.
     void deadSet(bool dead);
@@ -80,11 +80,11 @@ public:
     i32 mode() const { return mode_; }
 
     // +0x1ED (the parameters' +0x2D)
-    void zd_Flag1EDSet(bool on) { flag1ED_ = on; }
+    void flag1EDSet(bool on) { flag1ED_ = on; }
 
     // +0x154..+0x160: the view's limits, the lag's input's scales (left, right, down, up: −1, 1,
     // −1, 1 from the init; behaviour 0x43 sets them again)
-    void zd_LimitsSet(f32 a, f32 b, f32 c, f32 d) {
+    void limitsSet(f32 a, f32 b, f32 c, f32 d) {
         limits_[0] = a;
         limits_[1] = b;
         limits_[2] = c;
@@ -117,7 +117,7 @@ private:
     i32 customPick();
 
     // 0x10193060's mode-5 part: the custom camera put on the block's object and its actions
-    void customSet(const zd_CamModeParams& p);
+    void customSet(const CamModeParams& p);
 
     // 0x10195860's part: the custom camera's object (m_CustomCam_Object) applied just before the
     // camera, its action kit and skeleton
@@ -126,7 +126,7 @@ private:
     // 0x10192FE0, 0x101934B0, 0x10193060: the switches the view makes from the requests.
     void firstPersonSet(bool noBlend);
     void thirdPersonSet(i32 camMode);
-    void thirdPersonSet(const zd_CamModeParams& p);
+    void thirdPersonSet(const CamModeParams& p);
 
     // The end of a switch to mode 2 (0x101934B0 / 0x10193060): the pad's rumble m_Rumble_Decorpo
     // ([I] not mirrored, 0x10194510).
@@ -175,7 +175,7 @@ private:
     i32 customAction_ = -1;          // +0x270: the one playing (an index in the actions)
     f32 customTime_ = 0;             // +0x274: the time in mode 5 since the last pick
     i32 request_ = 0;                // +0x278: 1 first person, 2 / 3 the other modes
-    zd_CamModeParams request3_;      // +0x27C (its first field also request 2's m_CamMode)
+    CamModeParams request3_;      // +0x27C (its first field also request 2's m_CamMode)
     bool requestNoBlend_ = false;    // +0x2A8
 };
 

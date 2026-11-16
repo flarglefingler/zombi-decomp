@@ -133,7 +133,7 @@ void PlayerZombieSpawner::ready(Entity* entity) {
         // 0x10236ED0 applies this stationary tuning only in mode 2 (the fake/uninfected
         // former survivor). An infected survivor takes mode 3 and keeps a walking zombie's
         // normal tuning.
-        zd_ZombiTunning tuning;
+        ZombiTunning tuning;
         tuning.stance = 0x12;  // local +0x2C
         tuning.ragdoll = true; // +0x34
         tuning.keepCadaver = true; // +0xB1

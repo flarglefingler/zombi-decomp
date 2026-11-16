@@ -233,7 +233,7 @@ u32 PuppetActions::customFlags() const {
     return u32(ai.ACT_ActionCustomBitGet(kit_, kitAction_, item));
 }
 
-bool PuppetActions::zd_NotPlaying(i32 action) const {
+bool PuppetActions::notPlaying(i32 action) const {
     // 0x10273350
     if (action_ != action || action == -1 || !kit_) return true;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

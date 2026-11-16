@@ -13,7 +13,7 @@
 
 namespace rabbids {
 
-void zd_BehaviourChase::chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnemy_Puppet& puppet) {
+void BehaviourChase::chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnemy_Puppet& puppet) {
     // 0x100A0B90, after the first switch to category 2 (0x100D01D0): voice item 7 on the puppet's
     // own list (0x10274E90) when the target's actor (vt+0xAC) has its third-person puppet in
     // (vt+0x94(2)) or is off the screen of its game player's main view (CAM_View3Dto2D at the
@@ -40,10 +40,10 @@ void zd_BehaviourChase::chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnem
     if (offScreen && !versus) puppet.playSound(7, puppet.ownSounds(), -1, -1, 0);
 }
 
-i32 zd_BehaviourChase::update(f32 dt, bool abort) {
+i32 BehaviourChase::update(f32 dt, bool abort) {
     // 0x100A0B90
 #pragma clang fp contract(off)
-    const i32 r = zd_BehaviourPathMove::update(dt, abort);
+    const i32 r = BehaviourPathMove::update(dt, abort);
     Entity* target = command_.targetEntity();
     auto* a = dynamic_cast<BunnyActor*>(owner_);
 

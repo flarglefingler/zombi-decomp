@@ -20,7 +20,7 @@ f32 moveToward0(f32 to, f32 maxStep) {
 }
 }  // namespace
 
-void zd_BehaviourSlide::enter(bool) {
+void BehaviourSlide::enter(bool) {
     // 0x100F8230: the weapon lowered (0x100E5A40 at 1.5: 49), the look kept (the puppet's vt+0xFC,
     // the object's sight without one), the soft collision's excluded bits 6 (puppet vt+0xE0(6, 0)),
     // the walk-in
@@ -38,7 +38,7 @@ void zd_BehaviourSlide::enter(bool) {
     state_ = 0;
 }
 
-i32 zd_BehaviourSlide::update(f32 dt, bool abort) {
+i32 BehaviourSlide::update(f32 dt, bool abort) {
     // 0x10103170: 2 without an area; 3 whenever aborted
     if (!area_) return kFailed;
     i32 r = kRunning;
@@ -51,7 +51,7 @@ i32 zd_BehaviourSlide::update(f32 dt, bool abort) {
     return r;
 }
 
-i32 zd_BehaviourSlide::walkIn() {
+i32 BehaviourSlide::walkIn() {
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
 
@@ -109,8 +109,8 @@ i32 zd_BehaviourSlide::walkIn() {
     // maximum (vt+0x64 is −1), cruising at the maximum; facing f with the frame's up; the look
     f32 ratio = area_->approachSpeedRatio();
     if (ratio < 0.0f) ratio = a.maxSpeed() <= 0.0001f ? 0.0f : a.speed() / a.maxSpeed();
-    zd_EntityCommand c;
-    zd_CommandSpeed arrive;
+    EntityCommand c;
+    CommandSpeed arrive;
     arrive.factor2(ratio);
     c.goTo(s, 0.0001f, arrive);  // 0x1025A420
     c.speed.factor2(1.0f);
@@ -151,7 +151,7 @@ i32 zd_BehaviourSlide::walkIn() {
     return kRunning;
 }
 
-i32 zd_BehaviourSlide::slide(f32 dt) {
+i32 BehaviourSlide::slide(f32 dt) {
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
     if (!p) return kRunning;
@@ -168,17 +168,17 @@ i32 zd_BehaviourSlide::slide(f32 dt) {
         look = rotateCW(look, moveToward0(diff, dt * 1.5707964f), X);  // FUN_103016D0
     }
 
-    zd_EntityCommand c;
+    EntityCommand c;
     c.look.direction(look);
     a.commandSubmit(c);
 
     // Done once the action the generic one maps to (0x100D14C0, −1 without a map) has played
     const i32 act = p->genericLookup(kSlideUnder);
-    if (!p->actions().pending(act) && p->actions().zd_NotPlaying(act)) return kDone;
+    if (!p->actions().pending(act) && p->actions().notPlaying(act)) return kDone;
     return kRunning;
 }
 
-void zd_BehaviourSlide::exit(bool aborted) {
+void BehaviourSlide::exit(bool aborted) {
     // 0x100FA2F0: the area's use over (vt+0xCC), the head sphere on (0x10272520(1)), the weapon
     // raised (0x100E5870(1): with 0x48), the soft collision's bits 6 back (vt+0xE0(0, 6))
     PlayableActor& a = *actor_;

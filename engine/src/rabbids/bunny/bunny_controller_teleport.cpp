@@ -1,4 +1,4 @@
-// zd_BunnyController's radar jammer states: the teleport (0x1C) and the re-attack after it (state
+// BunnyController's radar jammer states: the teleport (0x1C) and the re-attack after it (state
 // 0x11's update). docs/gameplay/zombie_types.md 8.2.
 
 #include "rabbids/behaviours/bunny/behaviour_teleport.h"
@@ -13,14 +13,14 @@ namespace rabbids {
 namespace {
 // The reference's entity when it's alive (an entity with no actor counts; vt+0xAC, +0x1B4)
 Entity* living(OBJRef* ref) {
-    Entity* e = zd_EntityOfRef(ref);
+    Entity* e = entityOfRef(ref);
     if (!e) return nullptr;
     if (const auto* a = dynamic_cast<const Actor*>(e->actorGet()); a && a->health() <= 0.0f) return nullptr;
     return e;
 }
 }  // namespace
 
-void zd_BunnyController::teleportEnter() {
+void BunnyController::teleportEnter() {
     // 0x100B7DD0: her target kept while it lives, else her best target (vt+0x28(0, 1)) when it
     // lives; kept as the one she left (+0x160); the player's grabber and puncher slots given back
     // (0x100B2AC0(0), 0x100B2BB0(0)); her target and what she perceives forgotten (+0x5C,
@@ -39,18 +39,18 @@ void zd_BunnyController::teleportEnter() {
     actor_.perceptionForget();
     reappear_ = -1.0f;
     actor_.jammerDamageReset();
-    std::unique_ptr<zd_Behaviour> made = actor_.behaviourTable().create(0x50);
-    auto* teleport = dynamic_cast<zd_BehaviourJammerTeleport*>(made.get());
+    std::unique_ptr<Behaviour> made = actor_.behaviourTable().create(0x50);
+    auto* teleport = dynamic_cast<BehaviourJammerTeleport*>(made.get());
     if (!teleport) {
-        made = std::make_unique<zd_BehaviourJammerTeleport>();
-        teleport = static_cast<zd_BehaviourJammerTeleport*>(made.get());
+        made = std::make_unique<BehaviourJammerTeleport>();
+        teleport = static_cast<BehaviourJammerTeleport*>(made.get());
     }
 
     teleport->configure(reappearTarget_);  // vt+0x34
     start(std::move(made));  // 0x10253DA0, into +0x58
 }
 
-void zd_BunnyController::teleportUpdate() {
+void BunnyController::teleportUpdate() {
     // 0x100B5430: once the teleport's over, the target and the perception forgotten again, the
     // re-attack's clock started (+0x15C = 0), the handle let go, the hub (0x19), +0xE58 cleared
     if (handle_.null() || !handle_.ended()) return;
@@ -62,7 +62,7 @@ void zd_BunnyController::teleportUpdate() {
     actor_.grabCoolDownOverSet(false);
 }
 
-void zd_BunnyController::reattackUpdate(f32 dt) {
+void BunnyController::reattackUpdate(f32 dt) {
     // 0x100B4590: with the clock on (+0x15C ≥ 0) and the target she left (+0x160): the clock runs;
     // past m_JammerTimeBeforeReAttaquing + its draw + m_JammerTimeBeforeReappearing + its draw,
     // without a target of her own (0x100B0480(1)): when the one she left lives, a one-shot torch

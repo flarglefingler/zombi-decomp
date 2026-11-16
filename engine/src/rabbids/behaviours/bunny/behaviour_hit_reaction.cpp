@@ -26,7 +26,7 @@ bool melee(i32 weaponType) { return weaponType == 6 || weaponType == 0x15 || wea
 f32 randomFloat(f32 a, f32 b) { return f32(i32(g_zd_Random.step())) * (b - a) * 7.629453e-06f + a; }
 }  // namespace
 
-u32 zd_PafBone(const std::vector<zd_PafBodyPart>& parts) {
+u32 pafBone(const std::vector<zd_PafBodyPart>& parts) {
     // 0x102668E0: the table of 11, the counts by bone (zero), the most counted of the records of
     // kind 1 (flags & 6 == 2) whose part is in the table, the first to reach a count winning
     static const u32 kBones[11] = {kSpine, kRightLeg,    kLeftLeg,     kLeftLeg,      kRightLeg,    kSpine,
@@ -48,7 +48,7 @@ u32 zd_PafBone(const std::vector<zd_PafBodyPart>& parts) {
     return bone;
 }
 
-void zd_BehaviourHitReaction::initHit(const zd_Paf& paf, bool b) {
+void BehaviourHitReaction::initHit(const zd_Paf& paf, bool b) {
     // 0x10262650
     init(paf, b);
     turnLeft_ = 0.0f;
@@ -56,7 +56,7 @@ void zd_BehaviourHitReaction::initHit(const zd_Paf& paf, bool b) {
     headForced_ = false;
 }
 
-void zd_BehaviourHitReaction::initSniperHit(core::Vec3 position, core::Vec3 direction) {
+void BehaviourHitReaction::initSniperHit(core::Vec3 position, core::Vec3 direction) {
     init(2000.0f, 10.0f, 0, false, true, position, direction, -1, {});
     headForced_ = true;
     armourHit_ = false;
@@ -64,7 +64,7 @@ void zd_BehaviourHitReaction::initSniperHit(core::Vec3 position, core::Vec3 dire
     b8B_ = false;
 }
 
-void zd_BehaviourHitReaction::enter(bool resumed) {
+void BehaviourHitReaction::enter(bool resumed) {
     // 0x10260650
 #pragma clang fp contract(off)
     Puppet* first = owner_->puppet();  // its vt+0x94(0)
@@ -81,7 +81,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     if (!headForced_) {
         bone_ = kSpine;
         if (!explosion) {
-            if (enemy && !(paf_.type & 0x8000)) bone_ = zd_PafBone(paf_.parts);
+            if (enemy && !(paf_.type & 0x8000)) bone_ = pafBone(paf_.parts);
         } else {
             // An explosion: thrown (killed, +0x7C) past a draw of the ejection threshold
             // (0x10254B90); without armour, the limbs it cuts (0x10254A90) and, with an enemy
@@ -136,7 +136,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
 
     damageApplied_ = paf_.damage;
     const bool wasDead = owner_->healthOf(head_) == 0.0f;  // local_5
-    zd_BehaviourAction::enter(resumed);  // 0x1000E600
+    BehaviourAction::enter(resumed);  // 0x1000E600
     deathGeneric_ = owner_->deathGeneric();  // vt+0x144
     apply();  // 0x1025FDE0
     const bool deadNow = owner_->healthOf(head_) == 0.0f;  // local_18
@@ -174,7 +174,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             OBJ* boltObj = g_AIFunctionTable->SCR_ObjRefResolve(paf_.f50);
             if (auto* bolt = boltObj ? instanceOf<Projectile_Arrow>(boltObj) : nullptr) {
                 if (!bolt->breakAtZombie() &&
-                    enemy->effects().projectileStick(paf_.f50, zd_PafBone(paf_.parts), paf_.pos, cut))
+                    enemy->effects().projectileStick(paf_.f50, pafBone(paf_.parts), paf_.pos, cut))
                     zombie->boltLootAdd();
             }
         }
@@ -282,7 +282,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     }
 
     // The reaction (vt+0x140)
-    zd_HitReaction r;
+    HitReaction r;
     r.level = level;
     r.dead = down;
     r.headshot = head_;
@@ -304,7 +304,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
 
                 // The third combo action (0x70) of a medium generic: sometimes the other one
                 if (first && first->actions().genericMap() && first->genericLookup(generic) == 0x70) {
-                    if (first->zd_InDeepWater() || zd_RandomRange(0, 5) == 0) generic = 0x80044;
+                    if (first->inDeepWater() || zd_RandomRange(0, 5) == 0) generic = 0x80044;
                 }
             }
 
@@ -362,12 +362,12 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     reaction_ = generic;
     fall_ = fall;
     front_ = front;
-    zombie->zd_HitRecord(*this);
+    zombie->hitRecord(*this);
 }
 
-i32 zd_BehaviourHitReaction::update(f32 dt, bool abort) {
+i32 BehaviourHitReaction::update(f32 dt, bool abort) {
     // 0x10261E20
-    const i32 r = zd_BehaviourHit::update(dt, abort);  // 0x10261D10
+    const i32 r = BehaviourHit::update(dt, abort);  // 0x10261D10
     if (r != kRunning) return r;
     auto* enemy = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet());
     if (turnLeft_ != 0.0f && enemy) {

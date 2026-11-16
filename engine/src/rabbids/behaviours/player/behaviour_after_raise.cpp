@@ -9,7 +9,7 @@ namespace {
 constexpr i32 kTakeIn = 0x31, kTakeInFromAim = 0x36, kTakeOut = 0x1E;
 }
 
-i32 zd_BehaviourAfterRaise::update(f32, bool) {
+i32 BehaviourAfterRaise::update(f32, bool) {
     // 0x100FB390 (dt and abort ignored)
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
@@ -26,7 +26,7 @@ i32 zd_BehaviourAfterRaise::update(f32, bool) {
     else if (cur != kTakeOut)
         done = true;
     else
-        done = !acts.pending(kTakeOut) && acts.zd_NotPlaying(kTakeOut);
+        done = !acts.pending(kTakeOut) && acts.notPlaying(kTakeOut);
     if (done) return kDone;
 
     // A run waiting (its record pending, 0x1025D940 / 0x1025D730): its command meanwhile
@@ -36,7 +36,7 @@ i32 zd_BehaviourAfterRaise::update(f32, bool) {
     return kRunning;
 }
 
-i32 zd_BehaviourAfterRaise::stop(i32 reason) {
+i32 BehaviourAfterRaise::stop(i32 reason) {
     // 0x100F8F40: done after the aim: 0x32 (not here, +8 stays 0); aborted: failed (no resumption)
     if (reason == kDone && aimed_) {
         // (StartDirect of 0x32, from 0x100EB600: the aim, not mirrored)

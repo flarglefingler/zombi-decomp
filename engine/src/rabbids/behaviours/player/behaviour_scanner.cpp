@@ -32,9 +32,9 @@ APPAim* scanner() {
 
 }  // namespace
 
-std::unique_ptr<zd_Behaviour> zd_BehaviourScannerMake() { return std::make_unique<zd_BehaviourScanner>(); }
+std::unique_ptr<Behaviour> behaviourScannerMake() { return std::make_unique<BehaviourScanner>(); }
 
-void zd_BehaviourScanner::modelUnlink() {
+void BehaviourScanner::modelUnlink() {
     // (+0xC, its puppet's object +0x10 resolved and that object's puppet, 0x10140E70)
     if (link_ == -1) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -50,7 +50,7 @@ void zd_BehaviourScanner::modelUnlink() {
         if (OBJ* model = s->scannerObject()) model->controlRenderSet(false);
 }
 
-bool zd_BehaviourScanner::keyHeld(const PlayableActor& a) {
+bool BehaviourScanner::keyHeld(const PlayableActor& a) {
     // 0x100E2350
     const PlayerManager* in = a.manager();
 
@@ -62,7 +62,7 @@ bool zd_BehaviourScanner::keyHeld(const PlayableActor& a) {
     return in && in->held(action::Scanner);
 }
 
-void zd_BehaviourScanner::enter(bool resumed) {
+void BehaviourScanner::enter(bool resumed) {
     // 0x100F8050
     if (resumed) {
         state_ = 3;
@@ -85,7 +85,7 @@ void zd_BehaviourScanner::enter(bool resumed) {
     timer_ = 0.0f;
 }
 
-i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
+i32 BehaviourScanner::update(f32 dt, bool abort) {
     // 0x10102830
 #pragma clang fp contract(off)
     PlayableActor& a = *actor_;
@@ -183,7 +183,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
                     case kTurnRight:
                     case kTurnLeft2:
                     case kTurnRight2:
-                        if (puppet->actions().zd_NotPlaying(cur)) {  // 0x1025BE80
+                        if (puppet->actions().notPlaying(cur)) {  // 0x1025BE80
                             puppet->playAction(kLoop, false, false, 0);
                         } else if (Puppet* f = puppet->puppetOfKind(0); f && 0.95f < f->actions().nodeRatio(cur)) {
                             const f32 again = signedAngle({sight.x, sight.y, 0.0f}, {aim_.x, aim_.y, 0.0f}, kUp);
@@ -195,7 +195,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
 
                         break;
                     default:
-                        if (puppet && !puppet->actions().pending(kTakeOut) && puppet->actions().zd_NotPlaying(kTakeOut))
+                        if (puppet && !puppet->actions().pending(kTakeOut) && puppet->actions().notPlaying(kTakeOut))
                             puppet->playAction(kLoop, false, false, 0);  // 0x1025BEC0, 0x1025BE80
                         break;
                 }
@@ -203,7 +203,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
 
             // The command: the body's sight kept, the look along the scanner's (0x1000CBA0, 0x1025A4C0
             // twice, 0x1025B880)
-            zd_EntityCommand c;
+            EntityCommand c;
             c.sight.direction(sight);
             c.look.direction(aim_);
             a.commandSubmit(c);
@@ -241,7 +241,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
                 const f32 inv = 1.0f / std::sqrt(h.x * h.x + h.y * h.y);
                 h = {h.x * inv, h.y * inv, inv * 0.0f};
                 a.placeAt(owner_->object->posGet(), h, core::Vec3{0.0f, 0.0f, 1.0f}, false, false, true, true);
-                zd_EntityCommand c;
+                EntityCommand c;
                 c.sight.direction(h);
                 c.sight.exact = true;
                 c.look.direction(aim_);
@@ -260,7 +260,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
     return result;
 }
 
-void zd_BehaviourScanner::exit(bool) {
+void BehaviourScanner::exit(bool) {
     // 0x100F9FB0
     PlayableActor& a = *actor_;
     if (DRCManager* drc = DRCManager::instance()) drc->scannerClose();  // 0x102ACDC0

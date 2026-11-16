@@ -12,7 +12,7 @@
 // docs/gameplay/zombies.md 3.1.
 namespace rabbids {
 
-struct zd_ZombiTunning {
+struct ZombiTunning {
     // 0x1023EA20: rabbids::AI_Spawner_Template::SpanwerScriptedPhases (0xA0 bytes).
     struct ScriptedPhase {
         u32 destination = 0;
@@ -83,7 +83,7 @@ struct zd_ZombiTunning {
     core::Vec3 offset;              // +0x100 m_Offset
 
     // Read from the spawner's zombi_type struct (its instance over the class defaults)
-    static zd_ZombiTunning read(const reflx::View& v);
+    static ZombiTunning read(const reflx::View& v);
 };
 
 }  // namespace rabbids

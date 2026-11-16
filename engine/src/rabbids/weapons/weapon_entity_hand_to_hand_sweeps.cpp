@@ -97,7 +97,7 @@ void Weapon_Entity_HandToHand::animalHit(OBJ* animal, const physics::CastHit& hi
                zd_PafBodyPart{}, nullptr);
 }
 
-bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
+bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
     // 0x10066970. Without a weapon puppet: the last matrix forgotten (+0x784)
     bool found = false;
     if (!puppet_) {
@@ -165,7 +165,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                 const u8 kind = h->bodyKindGet(), part = h->shapePartGet();
                 const u32 material = h->materialGet();
                 OBJ* o = h->objectGet();
-                Entity* e = zd_HitEntity(o);
+                Entity* e = hitEntity(o);
 
                 if (!e || !hittableByMelee(*e)) {
                     if (destructible(o)) {
@@ -180,7 +180,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                     // m_Effect_PafImpulse (+0x6C4) along (w.x, w.y, 0) normalised, through its
                     // centre as a shot's, waking it (vt+0x30(1, 1)); none for a w within 1e−7 of
                     // zero (0x10012A20)
-                    zd_WeaponHit hit;
+                    WeaponHit hit;
                     hit.environment.push_back({u8(material), h->position, h->normal, 1});
                     hits.push_back(hit);
                     physics::Body* body = h->bodyGet();
@@ -200,7 +200,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
 
                 if (2 <= entitiesThisShot_) continue;  // two entities a swing
                 bool seen = false;
-                for (const zd_WeaponHit& x : hits)
+                for (const WeaponHit& x : hits)
                     if (x.entity.get() == e) seen = true;  // 0x1025C190
                 if (seen) continue;
 
@@ -220,7 +220,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                 }
 
                 if (!lineOfSight(from, oeye, *e, 0x801)) continue;
-                zd_WeaponHit hit;
+                WeaponHit hit;
                 hit.entity = e->handle();  // 0x1025C750
                 zd_PafBodyPart bp;         // 0x10050600(kind, part, material, normal, 1, 1, 0)
                 bp.flags = zd_PafBodyPart::flagsOf(kind, part, true);
@@ -244,7 +244,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
     return found;
 }
 
-bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
+bool Weapon_Entity_HandToHand::pushHits(WeaponHits& hits) {
     // 0x100676F0: while the weapon puppet's signal list 1001 is live
     bool found = false;
     if (!puppet_ || !puppet_->signalNow(0x3E9) || !zone_) return false;
@@ -309,7 +309,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
         shapes.push_back(h->shapeGet());
         const u8 kind = h->bodyKindGet(), part = h->shapePartGet();
         const u32 material = h->materialGet();
-        Entity* e = zd_HitEntity(h->objectGet());
+        Entity* e = hitEntity(h->objectGet());
 
         if (!e || !e->hittableBy(9)) {
             if (!wallAllowed_) continue;
@@ -318,7 +318,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
             // (0x100681D3): the hit's body (+8) when it isn't static (its vt+0xC), the sweep's
             // direction (the pitched Y) × m_Effect_PafImpulse (+0x6C4) at the hit's point, as a
             // shot's, waking it (vt+0x34(1, 1, 1))
-            zd_WeaponHit hit;
+            WeaponHit hit;
             hit.environment.push_back({u8(material), h->position, h->normal, 1});
             hits.push_back(hit);
             physics::Body* body = h->bodyGet();
@@ -334,7 +334,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
         }
 
         bool seen = false;
-        for (const zd_WeaponHit& x : hits)
+        for (const WeaponHit& x : hits)
             if (x.entity.get() == e) seen = true;
         if (seen) continue;
         if (part == 8 || part == 10) continue;  // (those body parts don't count)
@@ -343,7 +343,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
         const core::Vec3 ep = e->object->posGet(), op = owner_->object->posGet();
         const core::Vec3 from{ep.x, ep.y, ep.z + 1.5f}, to{op.x, op.y, op.z + 1.5f};
         if (!lineOfSight(from, to, *e, 0x40801)) continue;
-        zd_WeaponHit hit;
+        WeaponHit hit;
         hit.entity = e->handle();
         zd_PafBodyPart bp;
         bp.flags = zd_PafBodyPart::flagsOf(kind, part, true);

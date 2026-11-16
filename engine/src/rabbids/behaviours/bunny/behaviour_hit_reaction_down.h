@@ -9,7 +9,7 @@
 // and sounds count and the body keeps its pose. docs/gameplay/melee.md 5.3.
 namespace rabbids {
 
-class zd_BehaviourHitReactionDown final : public zd_BehaviourHitReaction {
+class BehaviourHitReactionDown final : public BehaviourHitReaction {
 public:
     i32 id() const override { return 8; }
 

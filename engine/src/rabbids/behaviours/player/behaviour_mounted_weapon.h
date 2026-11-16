@@ -7,9 +7,9 @@ class InteractiveTemplate;
 class MountedWeapon;
 
 // 0x100D8850, vtable 0x1031AA08: the actor's mounted-gun interaction (0x5B).
-class zd_BehaviourMountedWeapon final : public zd_Behaviour {
+class BehaviourMountedWeapon final : public Behaviour {
 public:
-    zd_BehaviourMountedWeapon(InteractiveTemplate* interaction = nullptr, MountedWeapon* weapon = nullptr)
+    BehaviourMountedWeapon(InteractiveTemplate* interaction = nullptr, MountedWeapon* weapon = nullptr)
         : template_(interaction), weapon_(weapon) {}
     i32 id() const override { return 0x5B; }
     void enter(bool resumed) override;        // 0x100F7C50

@@ -6,18 +6,18 @@
 
 namespace rabbids {
 
-i32 zd_BehaviourPairedBunny::update(f32, bool abort) {
+i32 BehaviourPairedBunny::update(f32, bool abort) {
     // 0x10091A60
     return pairedUpdate(abort, false, &placeThunk);
 }
 
-void zd_BehaviourPairedBunny::exit(bool) {
+void BehaviourPairedBunny::exit(bool) {
     // 0x10091790
     owner_->followModeSet(0);
     if (Puppet* p = owner_->puppet()) p->updateDelegateSet(nullptr, nullptr);
 }
 
-void zd_BehaviourPairedBunny::place() {
+void BehaviourPairedBunny::place() {
     // 0x10091EB0
     Puppet* p = owner_->puppet();
     if (!p) return;

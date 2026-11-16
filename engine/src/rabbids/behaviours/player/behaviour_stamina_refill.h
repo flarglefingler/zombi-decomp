@@ -8,7 +8,7 @@
 // docs/player.md, Stamina and breathing.
 namespace rabbids {
 
-class zd_BehaviourStaminaRefill final : public zd_Behaviour {
+class BehaviourStaminaRefill final : public Behaviour {
 public:
     i32 id() const override { return 0x3C; }
     i32 update(f32 dt, bool abort) override;  // 0x101040D0

@@ -30,9 +30,9 @@ class Joint;
 
 namespace rabbids {
 
-class zd_BunnyController;
+class BunnyController;
 class BaseEnemy_Puppet;
-class zd_BehaviourHitReaction;
+class BehaviourHitReaction;
 class InteractiveCallback;
 class AI_InteractiveObjectCallback;
 class PlayableActor;
@@ -42,7 +42,7 @@ struct zd_Player;
 // A scripted phase (m_ScriptPhases' 0xB0-byte entries, registration 0x1009E1B0; zd_: the struct's
 // name isn't known): where to go and how fast, the stance, the wait animations to pick from, the
 // end's trigger, the cut on a hit, the ragdoll.
-struct zd_ScriptPhase {
+struct ScriptPhase {
     OBJRef* destination = nullptr;  // +0 m_Move_DestObj
     i32 stance = -1;                   // +8 m_stance
     f32 speed = 0;                     // +0xC m_Move_Speed
@@ -79,7 +79,7 @@ public:
     void start() override;
 
     // 0x100994A0: the spawner's tuning (rabbids/bunny/zombi_tunning.h)
-    void tuningTake(const zd_ZombiTunning& t);
+    void tuningTake(const ZombiTunning& t);
 
     // +0xEDC m_ItemPolicy (0x1023CF20)
     void itemPolicySet(i32 policy) { itemPolicy_ = policy; }
@@ -90,8 +90,8 @@ public:
     void boltLootAdd();
     void boltLootRemove(i32 count);  // 0x100985A0
     i32 boltLootCount() const { return boltLootCount_; }
-    bool zd_Hanging() const { return tuning_.constraint != 0; }
-    OBJ* zd_RopeObject() const { return ropeObject_; }
+    bool hanging() const { return tuning_.constraint != 0; }
+    OBJ* ropeObject() const { return ropeObject_; }
 
     // 0x10095380: `count` of `type` added to its loot (+0xE5C's vt+0x54), the spawner's items
     void lootAdd(i32 type, i32 count);
@@ -101,9 +101,9 @@ public:
     bool decayAllowed() const override; // 0x10095C40
     void decayStart() override; // 0x10095F60
     void playerZombieKilled();  // 0x10098600: once, clear the local former-survivor record
-    void zd_PlayerCorpseSearched();  // 0x10099060: retire an already-dead survivor when searched
+    void playerCorpseSearched();  // 0x10099060: retire an already-dead survivor when searched
     void damageDone(Actor* attacker, f32 damage, bool killed) override;  // vt+0x164, 0x10097F00
-    void zd_PafBatchEnd(f32 damage) override;  // vt+0x168, 0x100974E0
+    void pafBatchEnd(f32 damage) override;  // vt+0x168, 0x100974E0
     bool decaying() const { return decaying_; } // +0xE8B
     void smellSoundUpdate();  // 0x100957C0: proximity smell sound, after perception and interaction callbacks
 
@@ -111,7 +111,7 @@ public:
     void screamerSpawnedSet() { screamerSpawned_ = true; }
 
     // --- What the brain and the behaviours read (docs/gameplay/zombies.md 4) ---
-    zd_BunnyController* controller() const { return controller_.get(); }  // +0x2F0
+    BunnyController* controller() const { return controller_.get(); }  // +0x2F0
 
     // 0x10097A00: attacking, its controller holding the player's grabber slot (C+0x157), unless
     // m_WhichController (+0x658) is 3 (0 in every zombie: the default controller)
@@ -130,10 +130,10 @@ public:
 
     // vt+0x120 (0x10095BF0): +0xEA8 set, then the Actor's 0x10254630, which picks the hit behaviour
     // (7 standing and alive, 8 dead or down, 9 when a ragdoll may run)
-    std::unique_ptr<zd_Behaviour> hitBehaviour(const zd_Paf& paf) override;
+    std::unique_ptr<Behaviour> hitBehaviour(const zd_Paf& paf) override;
 
     // vt+0x140 (0x10096850): the generic action and the sound a hit plays (bunny_actor_damage.cpp)
-    void hitAction(const zd_Paf& paf, zd_HitReaction& r) override;
+    void hitAction(const zd_Paf& paf, HitReaction& r) override;
 
     // 0x10096E90: a melee hit's stance on a standing zombie: 0x23 below m_Melee_HitCombo_PercentLife
     // [0] of its health, 0x22 below [1] (unless it's in one already); −1
@@ -278,7 +278,7 @@ public:
 
     // Tools: the last hit's reaction (its bone, the damage after the headshot's multiplier, the
     // combo's grade, dead or knocked down, the generic action, the fall, the side) and how many
-    struct zd_LastHit {
+    struct LastHit {
         u32 count = 0;
         u32 bone = 0;
         f32 damage = 0;
@@ -291,8 +291,8 @@ public:
         bool front = true;
     };
 
-    const zd_LastHit& zd_lastHit() const { return lastHit_; }
-    void zd_HitRecord(const zd_BehaviourHitReaction& b);
+    const LastHit& lastHit() const { return lastHit_; }
+    void hitRecord(const BehaviourHitReaction& b);
 
     // --- The finishing blow (bunny_actor_finish_him.cpp; docs/gameplay/melee.md 6) ---
     // m_finishHimCallback (+0x660, an InteractiveCallback of template type 6) offered to the player
@@ -385,14 +385,14 @@ public:
     // debug display. The grab's m_AvoidGrabType, m_AvoidDistanceMin, m_AvoidAngleMin,
     // m_AvoidHeightMin_Grab, m_AvoidIsPossibleTime, m_StartQTETime, m_DebugPrepareGrab (+0xB54..);
     // the punch's m_AvoidPunchType, m_AvoidDistanceMin_Punch, ... (+0xBAC..)
-    struct zd_Avoid {
+    struct Avoid {
         i32 type = 0;
         f32 distance = 0, angle = 0, height = 0, window = 0, qteStart = 0;
         bool debug = false;
     };
 
-    const zd_Avoid& avoidGrab() const { return avoidGrab_; }
-    const zd_Avoid& avoidPunch() const { return avoidPunch_; }
+    const Avoid& avoidGrab() const { return avoidGrab_; }
+    const Avoid& avoidPunch() const { return avoidPunch_; }
     f32 prepareGrabCoolDown() const { return prepareGrabCoolDown_; }        // +0xB74 m_PrepareGrabCoolDownTime
     f32 repelCoolDown() const { return repelCoolDown_; }                    // +0xB78 m_PrepareGrab_RepelCooldown
     f32 biteDamage() const { return biteDamage_; }                          // +0x59C m_DamageFirstattack
@@ -457,8 +457,8 @@ public:
 
     // 0x10098380: a missed grab's rage, 1 / m_MissedGrabsToEnrage of the speed category's settings
     void rageMissedGrab();
-    const std::vector<zd_ScriptPhase>& phases() const { return phases_; }  // +0x5C4
-    std::vector<zd_ScriptPhase>& phasesMutable() { return phases_; }
+    const std::vector<ScriptPhase>& phases() const { return phases_; }  // +0x5C4
+    std::vector<ScriptPhase>& phasesMutable() { return phases_; }
     bool phasesLoop() const { return tuning_.scriptedPhaseMode != 0; }  // +0xD7C (the tuning's m_ScriptedPhaseMode)
     f32 sleeperImmediate() const { return sleeperImmediate_; }  // +0xC38
     f32 sleeperAngleMax() const { return sleeperAngleMax_; }  // +0xC3C
@@ -554,8 +554,8 @@ private:
     // jammer, the explosive, the spitter, the evolved, the super zombie, the screamer and the
     // doctor (after m_KeepCadaver), and the path's link types (0x100975C0)
     void specialsRead(const reflx::View& values);
-    void armouredTake(const zd_ZombiTunning& t);
-    void specialsTake(const zd_ZombiTunning& t);
+    void armouredTake(const ZombiTunning& t);
+    void specialsTake(const ZombiTunning& t);
     void linkTypesSet();
 
     // The explosive (bunny_actor_explosive.cpp): its zone object's copy (the take's and the
@@ -639,8 +639,8 @@ private:
     struct Rage {
         f32 radius = 0, timeToEnrage = 0, timeToCoolDown = 0, headshotsToEnrage = 0, missedGrabsToEnrage = 0;
     } rageSettings_[3];  // +0xC4C m_RageSettings (0x14 each)
-    zd_Avoid avoidGrab_;  // +0xB54..+0xB70
-    zd_Avoid avoidPunch_;  // +0xBAC..+0xBC4
+    Avoid avoidGrab_;  // +0xB54..+0xB70
+    Avoid avoidPunch_;  // +0xBAC..+0xBC4
     f32 prepareGrabCoolDown_ = 0;  // +0xB74
     f32 repelCoolDown_ = 0;  // +0xB78
     f32 biteDamage_ = 0;  // +0x59C
@@ -652,7 +652,7 @@ private:
     bool jammer_ = false;  // +0x478 m_RadarJammer_Enabled
 
     // State
-    std::unique_ptr<zd_BunnyController> controller_;  // +0x2F0
+    std::unique_ptr<BunnyController> controller_;  // +0x2F0
     i32 speedCategory_ = 0;  // +0x46C
     f32 smellDistanceOffset_ = 0;  // +0xC88 m_SmellDistanceOffset
     f32 roamingRadius_ = 0;  // +0xC10
@@ -679,21 +679,21 @@ private:
     bool registered_ = false;
 
     // +0x5C4: the data's own list (m_ScriptPhases) from the creation; the take replaces it
-    std::vector<zd_ScriptPhase> phases_;
-    zd_ZombiTunning tuning_;  // +0xD30: the spawner's, copied (0x10094350)
+    std::vector<ScriptPhase> phases_;
+    ZombiTunning tuning_;  // +0xD30: the spawner's, copied (0x10094350)
 
     // The special types' values (0x1009BF30): health, headshot multiplier, punch
-    struct zd_SpecialStats {
+    struct SpecialStats {
         f32 health = 0, headshot = 0, punch = 0;
     };
 
-    zd_SpecialStats jammerStats_;  // +0x4AC m_JammerHealth, +0x4B0 m_Jammer_HeadShot (the punch: +0x49C)
-    zd_SpecialStats explosifStats_;  // +0x4D8, +0x4DC, +0x4E0 m_Explosif_*
-    zd_SpecialStats armoredStats_;  // +0x4FC, +0x500, +0x504 m_Armored_*
-    zd_SpecialStats spitterStats_;  // +0x538, +0x53C, +0x540 m_Spitter_*
-    zd_SpecialStats evolveStats_;  // +0x544, +0x548, +0x54C m_Evolve_*
-    zd_SpecialStats superStats_;  // +0x554, +0x558, +0x55C m_SuperZombie_*
-    zd_SpecialStats screamerStats_;  // +0x574, +0x578, +0x57C m_Screamer_*
+    SpecialStats jammerStats_;  // +0x4AC m_JammerHealth, +0x4B0 m_Jammer_HeadShot (the punch: +0x49C)
+    SpecialStats explosifStats_;  // +0x4D8, +0x4DC, +0x4E0 m_Explosif_*
+    SpecialStats armoredStats_;  // +0x4FC, +0x500, +0x504 m_Armored_*
+    SpecialStats spitterStats_;  // +0x538, +0x53C, +0x540 m_Spitter_*
+    SpecialStats evolveStats_;  // +0x544, +0x548, +0x54C m_Evolve_*
+    SpecialStats superStats_;  // +0x554, +0x558, +0x55C m_SuperZombie_*
+    SpecialStats screamerStats_;  // +0x574, +0x578, +0x57C m_Screamer_*
     f32 armoredBurnDuration_ = 0;  // +0x508 m_Armored_BurnDuration
     bool armoredCanGrab_ = false;  // +0x4EC m_Armored_CanGrab
     bool explosifCanGrab_ = false;  // +0x4D6 m_Explosif_CanGrab
@@ -785,7 +785,7 @@ private:
     f32 armorFactor_ = 0;  // +0x4E8 m_Armored_ArmorFactor
     f32 helmetDamage_ = 0;  // +0x4F4 m_Armored_HeadShotDamage
     f32 helmetMax_ = 0;  // +0x4F0 m_Armored_HeadShotDamageMaxBeforeRemoveHelmet
-    zd_LastHit lastHit_;
+    LastHit lastHit_;
     void virucideCallbackReset();
     void virucideCallbackRefresh(bool lootable);
     void virucideDoctorSetup();

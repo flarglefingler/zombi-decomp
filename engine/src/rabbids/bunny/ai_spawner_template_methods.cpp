@@ -29,8 +29,8 @@ ai::Model* firstInstance(OBJ* o) {
 
 // DAT_10389DA0: a command as its constructor makes it (0x1000CBA0, the DLL's static initializer
 // 0x103066C0)
-const zd_EntityCommand& noCommand() {
-    static const zd_EntityCommand c{};
+const EntityCommand& noCommand() {
+    static const EntityCommand c{};
     return c;
 }
 }  // namespace
@@ -79,7 +79,7 @@ bool AI_Spawner_Template::zombieHasTarget() const {
     // 0x1023D960: status not −1, the reference resolving, +0x14C, then 0x10096700 (the brain's +0x5C,
     // a new reference released after the test) resolving
     if (status_ == -1 || !zombieObject() || !zombie_) return false;
-    const zd_BunnyController* c = zombie_->controller();
+    const BunnyController* c = zombie_->controller();
     OBJRef* t = c ? c->targetRef() : nullptr;
 
     return t && g_AIFunctionTable->SCR_ObjRefResolve(t);
@@ -106,17 +106,17 @@ void AI_Spawner_Template::animationPlay(i32 generic) {
     // 0, 1, 0)), started directly (0x10253F60), the handle let go (0x10024360)
     auto* a = dynamic_cast<Actor*>(firstInstance(zombieObject()));
     if (!a) return;
-    std::unique_ptr<zd_BehaviourGenericAction> b;
-    std::unique_ptr<zd_Behaviour> made = a->behaviourTable().create(0x51);
-    if (auto* g = dynamic_cast<zd_BehaviourGenericAction*>(made.get())) {
+    std::unique_ptr<BehaviourGenericAction> b;
+    std::unique_ptr<Behaviour> made = a->behaviourTable().create(0x51);
+    if (auto* g = dynamic_cast<BehaviourGenericAction*>(made.get())) {
         made.release();
         b.reset(g);
     } else {
-        b = std::make_unique<zd_BehaviourGenericAction>(0x51);
+        b = std::make_unique<BehaviourGenericAction>(0x51);
     }
 
     b->configure(generic, -1, noCommand(), false, true, 0.0f);
-    zd_BehaviourHandle h;
+    BehaviourHandle h;
     a->startDirect(h, std::move(b));
     h.release();
 }
@@ -144,9 +144,9 @@ void AI_Spawner_Template::headShot() {
     const core::Vec3 direction{-sight.x, -sight.y, -sight.z};
     auto hit = a->behaviourTable().create(7);
 
-    if (!dynamic_cast<zd_BehaviourHitReaction*>(hit.get())) hit = std::make_unique<zd_BehaviourHitReaction>();
-    static_cast<zd_BehaviourHitReaction&>(*hit).initSniperHit(a->eye(), direction);
-    zd_BehaviourHandle handle;
+    if (!dynamic_cast<BehaviourHitReaction*>(hit.get())) hit = std::make_unique<BehaviourHitReaction>();
+    static_cast<BehaviourHitReaction&>(*hit).initSniperHit(a->eye(), direction);
+    BehaviourHandle handle;
     a->startDirect(handle, std::move(hit));
     handle.release();
 }

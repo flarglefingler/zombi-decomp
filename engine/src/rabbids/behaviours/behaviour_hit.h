@@ -10,14 +10,14 @@
 // an actor standing (0x10261D10). docs/gameplay/melee.md 5.3, 7.2.
 namespace rabbids {
 
-class zd_BehaviourHit : public zd_BehaviourAction {
+class BehaviourHit : public BehaviourAction {
 public:
     // 0x10262550: the values a receiver gives (the player's 0x100E26C0, which then sets +0x78 to
     // 0x100000): +0x24 the type, +0x34 the damage, +0x38 the impulse, +0x3C the position, +0x28 the
     // direction, +0x48 the weapon type, the sender (0x1025C820), +0x50, +0x70, +0x7D `animate`,
     // +0x7C `kill`, +0x7E cleared
     void init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, core::Vec3 pos, core::Vec3 dir,
-              i32 weaponType, zd_EntityHandle sender);
+              i32 weaponType, EntityHandle sender);
 
     // 0x10262650: from a paf (copied, 0x1006D230): +0x7C its type's bit 0x800000, +0x7D set, +0x7E
     // cleared, +0x8B `b`, +0x90 and +0x89 / +0x8A cleared

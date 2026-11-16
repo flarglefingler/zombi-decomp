@@ -1,4 +1,4 @@
-// The path follower's navigation links (zd_BehaviourPathMove, 0x100A68F0's class): a point that
+// The path follower's navigation links (BehaviourPathMove, 0x100A68F0's class): a point that
 // starts a link is claimed (its rabbids::Crossable_Gen by the point's client id), then crossed by
 // the link type's steps (the zombie's vt+0xF8 actions: a climb's up, fall and landing), or, a
 // closed door, bashed until it gives way. docs/gameplay/zombies.md 6.2, 6.3.
@@ -40,7 +40,7 @@ Door* doorOf(OBJ* object) { return object ? instanceOf<Door>(object) : nullptr; 
 
 }  // namespace
 
-bool zd_BehaviourPathMove::claim() {
+bool BehaviourPathMove::claim() {
     // 0x100A8720: the link already claimed, or claimed now: its object (+0x2A8) and its door
     // (+0x2B0) kept, unless the door is out of bounds for the zombies (+0x688) or another object
     // crosses it; then it's ours (0x1014C780)
@@ -62,7 +62,7 @@ bool zd_BehaviourPathMove::claim() {
     return false;
 }
 
-void zd_BehaviourPathMove::release() {
+void BehaviourPathMove::release() {
     // 0x100A7D10: let go of the link when we cross it
     if (linkObject_ && link_ && link_->crosser(actor().object)) link_->crosserSet(nullptr);
     linkObject_ = nullptr;
@@ -70,7 +70,7 @@ void zd_BehaviourPathMove::release() {
     door_ = nullptr;
 }
 
-bool zd_BehaviourPathMove::linkPlay() {
+bool BehaviourPathMove::linkPlay() {
     // 0x100A7C70: the link type's next step that has an action, played; the actor's crossing flags
     // with it (the second unless it's a door's step 0 or 1)
     Actor& a = actor();
@@ -91,12 +91,12 @@ bool zd_BehaviourPathMove::linkPlay() {
     return played;
 }
 
-void zd_BehaviourPathMove::linkUpdate(f32) {
+void BehaviourPathMove::linkUpdate(f32) {
     // 0x100A9860 (crossing state 3): the next step once the action has ended, or ended early (the
     // actor's vt+0xFC: a fall that has landed); with none left, the path asked for again
     BaseEnemy_Puppet* p = puppet();
     auto* bunny = dynamic_cast<BunnyActor*>(&actor());
-    const bool ended = !p || p->actions().zd_NotPlaying(action_);  // 0x1025BE80
+    const bool ended = !p || p->actions().notPlaying(action_);  // 0x1025BE80
 
     if (!ended && !(bunny && bunny->linkActionDone())) return;
     if (p) p->stopAction(action_);  // 0x1025BFC0
@@ -109,7 +109,7 @@ void zd_BehaviourPathMove::linkUpdate(f32) {
     request();  // 0x100A6E50
 }
 
-void zd_BehaviourPathMove::doorBash(f32 dt) {
+void BehaviourPathMove::doorBash(f32 dt) {
     // 0x100A9900 (crossing state 5): DOOR_LOOP_1 while the door holds, DOOR_LOOP_2 past its first
     // part (m_breaking1PartTime with the locks' strength), DOOR_LOOP_END once it gave way (broken,
     // open or hidden); each frame the door takes the zombie's hits (0x101524B0, the rate × dt, with
@@ -138,7 +138,7 @@ void zd_BehaviourPathMove::doorBash(f32 dt) {
 
     if (gaveWay || (d.flags() & Door::kFlagOpen) != 0 || !d.displayVisual()) {
         if (linkStep_ != 1) {
-            if (linkStep_ == 2 && !(p && p->actions().zd_NotPlaying(action_))) return;
+            if (linkStep_ == 2 && !(p && p->actions().notPlaying(action_))) return;
             if (-1 < action_ && p) p->stopAction(action_);
             linkType_ = -1;
             action_ = -1;
@@ -174,7 +174,7 @@ void zd_BehaviourPathMove::doorBash(f32 dt) {
     request();
 }
 
-core::Vec3 zd_BehaviourPathMove::linkDir() const {
+core::Vec3 BehaviourPathMove::linkDir() const {
     // 0x100A75A0: the way from the current point to the next in the plane, (0, 1, 0) when they're
     // one above the other (DAT_1035C0DC)
 #pragma clang fp contract(off)
@@ -184,7 +184,7 @@ core::Vec3 zd_BehaviourPathMove::linkDir() const {
     return {inv * d.x, inv * d.y, inv * d.z};
 }
 
-void zd_BehaviourPathMove::linkStart() {
+void BehaviourPathMove::linkStart() {
     // 0x100A7E40, at a point that starts a link: its info; unless it's walked on, a door's bash
     // (state 5) or a climb's steps (state 3, the puppet climbing: category 3), from step 0
     navigation::LinkInfo info = freshInfo();
@@ -219,7 +219,7 @@ void zd_BehaviourPathMove::linkStart() {
     linkType_ = -1;
 }
 
-void zd_BehaviourPathMove::linkSkipOpen() {
+void BehaviourPathMove::linkSkipOpen() {
     // 0x100A7E40, the new current point starting a link: one walked on (the default type, an open
     // door) is a plain point, and skipped too when the way in runs along it (the last point within
     // 0.5 m of the line through the link); another is a link to cross when reached (+0x2BC).
@@ -262,7 +262,7 @@ void zd_BehaviourPathMove::linkSkipOpen() {
     }
 }
 
-void zd_BehaviourPathMove::netAdvance() {
+void BehaviourPathMove::netAdvance() {
     // 0x100A7E40 plays the action queued for the node it leaves (+0x2EC
     // copied into +0x2F4). It then installs the next node and chooses that
     // node's action, whose MagicBox displacement is used by 0x100A8BA0.

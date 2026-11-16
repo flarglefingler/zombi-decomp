@@ -12,7 +12,7 @@
 // callback's exit). docs/gameplay/melee.md 7.2, docs/gameplay/loot.md 4.
 namespace rabbids {
 
-class zd_BehaviourPlayerHitThird final : public zd_BehaviourPlayerHit {
+class BehaviourPlayerHitThird final : public BehaviourPlayerHit {
 public:
     i32 id() const override { return 7; }
 

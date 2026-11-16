@@ -9,9 +9,9 @@
 // (abi/tools.h, RabbidsTools::goreEventsGet). The original has no such record.
 namespace rabbids {
 
-void zd_GoreLogAdd(const GoreEvent& event);
+void goreLogAdd(const GoreEvent& event);
 
 // The events since the last call
-std::vector<GoreEvent> zd_GoreLogTake();
+std::vector<GoreEvent> goreLogTake();
 
 }  // namespace rabbids

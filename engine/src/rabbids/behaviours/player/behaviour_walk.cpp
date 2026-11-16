@@ -7,12 +7,12 @@
 
 namespace rabbids {
 
-void zd_BehaviourWalk::enter(bool) {
+void BehaviourWalk::enter(bool) {
     // 0x100F7DF0: the first-move foley armed
     firstMoveTimer_ = -1.0f;
 }
 
-i32 zd_BehaviourWalk::update(f32 dt, bool abort) {
+i32 BehaviourWalk::update(f32 dt, bool abort) {
     // 0x10100CC0: the move and the turn (0x100F5A50), then the foley
     PlayableActor& a = *actor_;
     a.walkCommand();
@@ -54,7 +54,7 @@ i32 zd_BehaviourWalk::update(f32 dt, bool abort) {
     return abort ? kAborted : kRunning;
 }
 
-void zd_BehaviourWalk::exit(bool) {
+void BehaviourWalk::exit(bool) {
     // 0x100F9930: the crouched breath's list stopped
     if (breath_.item != -1) soundListStop(breath_);
 }

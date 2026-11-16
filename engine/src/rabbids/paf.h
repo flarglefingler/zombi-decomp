@@ -45,7 +45,7 @@ struct zd_Paf {
     i32 weaponType = 0;              // +0x28: the sender's m_WeaponType (6 the bat, 9 the boots, -1 none)
     i32 f2C = 0;                     // +0x2C: (the player's receiver: the vomit screen instead of the hit screen)
     i32 f30 = 0;                     // +0x30: (type 0x400's object)
-    zd_EntityHandle sender;          // +0x34 (0x1025C820)
+    EntityHandle sender;          // +0x34 (0x1025C820)
     std::vector<zd_PafBodyPart> parts;  // +0x38
     OBJRef* f50 = nullptr;        // +0x50: an object reference (the zombie's receiver resolves it)
 };

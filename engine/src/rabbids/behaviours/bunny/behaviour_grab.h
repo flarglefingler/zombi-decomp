@@ -19,7 +19,7 @@ class Actor;
 class Entity;
 class PlayableActor;
 
-class zd_BehaviourGrab final : public zd_Behaviour {
+class BehaviourGrab final : public Behaviour {
 public:
     i32 id() const override { return 0x39; }
 
@@ -41,13 +41,13 @@ private:
     // default; 0x100A3360(generic, partner, update, 0, align, the identity, done); started at once
     // (0x10253F60), its handle kept in `keep` or dropped
     void pair(Actor& on, bool zombie, Actor& partner, i32 generic, u32 update, i32 align, bool done,
-              zd_BehaviourHandle* keep);
+              BehaviourHandle* keep);
 
     // 0x100A3440: the bite, once (+0x18)
     void bite(Actor& player);
 
     OBJRef* target_ = nullptr;  // +8
-    zd_BehaviourHandle paired_;    // +0x10: the zombie's paired action of the phase
+    BehaviourHandle paired_;    // +0x10: the zombie's paired action of the phase
     i32 phase_ = 1;                // +0x14
     bool bitten_ = false;          // +0x18
     bool thrownOff_ = false;       // +0x19: the struggle's press came in time

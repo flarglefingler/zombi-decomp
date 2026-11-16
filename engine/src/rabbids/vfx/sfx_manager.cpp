@@ -206,7 +206,7 @@ void SFXManager::impact(OBJ* object, core::Vec3 position, core::Vec3 normal, i32
     if (!t) {
         if (!melee) {
             e.count = count_;
-            zd_GoreLogAdd(e);
+            goreLogAdd(e);
             return;
         }
 
@@ -221,7 +221,7 @@ void SFXManager::impact(OBJ* object, core::Vec3 position, core::Vec3 normal, i32
     e.object = soundObject;
     e.templateKey = key;
     e.count = count_;
-    zd_GoreLogAdd(e);
+    goreLogAdd(e);
 
     // 0x102A4F10 on the AI manager's +0x40 (no null check)
     if (SoundManager* s = AIManager::instance() ? AIManager::instance()->sound() : nullptr)
@@ -255,7 +255,7 @@ void SFXManager::cap(OBJRef* ref) {
                     e.kind = GoreEvent::kRetire;
                     e.object = o;
                     e.count = count_;
-                    zd_GoreLogAdd(e);
+                    goreLogAdd(e);
                 }
             }
         }

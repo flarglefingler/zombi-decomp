@@ -150,7 +150,7 @@ private:
 
     // +0x688: the last hit's sender when it's a player (type 0x15). [I] Held through the Entity's
     // handle where the DLL keeps the pointer (T204)
-    zd_EntityHandle attacker_;
+    EntityHandle attacker_;
     zd_Paf lastPaf_;                    // +0x694..+0x6B0: its type, position, direction (normalised), damage
     MDF* pafTarget_ = nullptr;       // CB_Paf's modifier
     bool paffed_ = false;               // +0x6B4

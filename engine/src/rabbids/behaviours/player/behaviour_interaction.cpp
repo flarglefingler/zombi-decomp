@@ -43,14 +43,14 @@ bool signalCrossed(HumanPuppet& p, i64 list, i64 id) {
 }
 }  // namespace
 
-zd_BehaviourInteraction::zd_BehaviourInteraction(InteractiveTemplate* t) { templateSet(t); }
+BehaviourInteraction::BehaviourInteraction(InteractiveTemplate* t) { templateSet(t); }
 
-void zd_BehaviourInteraction::templateSet(InteractiveTemplate* t) {
+void BehaviourInteraction::templateSet(InteractiveTemplate* t) {
     template_ = t;
     templateLife_ = t ? t->zd_Life() : std::weak_ptr<const char>{};
 }
 
-void zd_BehaviourInteraction::enter(bool) {
+void BehaviourInteraction::enter(bool) {
     // 0x100F8520
     PlayableActor& a = *actor_;
     template_ = interactionTemplate();
@@ -87,7 +87,7 @@ void zd_BehaviourInteraction::enter(bool) {
     }
 }
 
-void zd_BehaviourInteraction::thirdPersonEnter() {
+void BehaviourInteraction::thirdPersonEnter() {
     // 0x100F8520's third-person part (+0x34): the weapon lowered (vt+0x12C(-1) -> 0x100E5A40(-1));
     // the camera's third person by the template's camera fields; the soft collision's excluded bits
     // 6 (vt+0x94(0) -> vt+0xE0 -> 0x100130C0); the template's render-parameter modifier on
@@ -115,14 +115,14 @@ void zd_BehaviourInteraction::thirdPersonEnter() {
             }
         }
 
-        return zd_CamModeParamsCustom(on, actionSet, m, in, out, c.focale, true, c.viewControlled, collide);
+        return camModeParamsCustom(on, actionSet, m, in, out, c.focale, true, c.viewControlled, collide);
     };
 
     if (cam) {
         OBJ* pivot = c.pivot ? g_ai_EngineInterface->levelObjectGet(c.pivot) : nullptr;  // (+0x70 loaded)
         if (c.mode == -1) {
             if (c.modeDefault == 0) {
-                zd_CamModeParams q;  // 0x100F46A0
+                CamModeParams q;  // 0x100F46A0
                 q.camMode = 0;
                 q.firstToThirdTime = c.blendInDefault;
                 q.thirdToFirstTime = c.blendOutDefault;
@@ -141,9 +141,9 @@ void zd_BehaviourInteraction::thirdPersonEnter() {
             // With m_CameraViewControlled, the camera's limits (+0x154..+0x160) are the template's
             // m_CameraViewControlledLimits (+0x90..+0x9C), for these modes only, not for mode 4 or 5
             // of m_CameraMode itself (0x100F8520; the shipped data keeps the .rflxi's -1, 1, -1, 1)
-            if (c.viewControlled) cam->zd_LimitsSet(c.viewLimits[0], c.viewLimits[1], c.viewLimits[2], c.viewLimits[3]);
+            if (c.viewControlled) cam->limitsSet(c.viewLimits[0], c.viewLimits[1], c.viewLimits[2], c.viewLimits[3]);
         } else if (c.mode == 4 && pivot) {
-            zd_CamModeParams q;  // 0x100F5240
+            CamModeParams q;  // 0x100F5240
             q.camMode = 4;
             q.object = pivot;
             q.firstToThirdTime = c.blendIn;
@@ -165,7 +165,7 @@ void zd_BehaviourInteraction::thirdPersonEnter() {
         if (MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(m, 1);
 }
 
-bool zd_BehaviourInteraction::walkIn(f32 dt) {
+bool BehaviourInteraction::walkIn(f32 dt) {
     // 0x101049C0's walk-in, run every update while the time left (+0x1C) is above 0: true once the
     // actor stands where the interaction wants it (the use begins), false while it walks (the
     // update ends running). Where the actor goes:
@@ -270,8 +270,8 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
     // after the orientation's slerp), the look
     f32 ratio = template_->approachSpeedRatio();  // vt+0x64
     if (ratio < 0.0f) ratio = a.maxSpeed() <= 0.0001f ? 0.0f : a.speed() / a.maxSpeed();
-    zd_EntityCommand cmd;
-    zd_CommandSpeed arrive;
+    EntityCommand cmd;
+    CommandSpeed arrive;
     arrive.factor2(ratio);
     cmd.goTo(pos, 0.0001f, arrive);  // 0x1025A420
     cmd.speed.factor2(1.0f);
@@ -314,7 +314,7 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
     return true;
 }
 
-void zd_BehaviourInteraction::teleport(core::Mat4& frame) {
+void BehaviourInteraction::teleport(core::Mat4& frame) {
     // 0x101049C0's teleport branch: the point's two sphere sweeps (0x10062230 / 0x10064DA0) stop the
     // actor at an obstacle on the way in, then place its feet on the ground. World/context 0, one
     // hit, query mask 0x1002; the DLL does not exclude the corpse or the player. The actor is placed
@@ -368,7 +368,7 @@ void zd_BehaviourInteraction::teleport(core::Mat4& frame) {
               template_->needToResetAimOrientation(), false);
 }
 
-i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
+i32 BehaviourInteraction::update(f32 dt, bool abort) {
     // 0x101049C0
     PlayableActor& a = *actor_;
     const AIManager* am = AIManager::instance();
@@ -434,14 +434,14 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
     return abort ? kAborted : kRunning;
 }
 
-void zd_BehaviourInteraction::viewMode(bool on) {
+void BehaviourInteraction::viewMode(bool on) {
     // 0x100F6450: the puppet's view mode 2 while on (vt+0x1C8, 0.2 s), 0 after
     if (viewMode_ == on) return;
     viewMode_ = on;
     if (HumanPuppet* p = actor_->puppet()) p->viewModeSet(on ? 2 : 0, 0.2f);
 }
 
-void zd_BehaviourInteraction::exit(bool aborted) {
+void BehaviourInteraction::exit(bool aborted) {
     // 0x100FA480: the template's use over (vt+0xCC), the collisions back, the camera back to the
     // first person (0x101935F0(0)), interactions allowed again, with the third-person view the
     // weapon raised (0x100E5870, waiting unless aborted), the render-parameter modifier off, the
@@ -474,14 +474,14 @@ void zd_BehaviourInteraction::exit(bool aborted) {
     if (viewMode_ && p) p->viewModeSet(0, 0.2f);
 }
 
-void zd_BehaviourExtractVirucide::enter(bool resumed) {
-    zd_BehaviourInteraction::enter(resumed);
+void BehaviourExtractVirucide::enter(bool resumed) {
+    BehaviourInteraction::enter(resumed);
     if (InteractiveTemplate* t = interactionTemplate())
         if (DRCManager* drc = DRCManager::instance()) drc->mashingOpen(doctor_ ? 2 : 3, t->object);
 }
 
-void zd_BehaviourExtractVirucide::exit(bool aborted) {
-    zd_BehaviourInteraction::exit(aborted);
+void BehaviourExtractVirucide::exit(bool aborted) {
+    BehaviourInteraction::exit(aborted);
     if (aborted)
         if (DRCManager* drc = DRCManager::instance()) drc->mashingClose();
 }

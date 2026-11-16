@@ -363,7 +363,7 @@ public:
     void zd_EventBitSet(u32 bit, bool on) { events_ = on ? events_ | bit : events_ & ~bit; }
 
     // +0x66C: the player's behaviour 0x43 (the switch's, 0x102AC4F0)
-    const zd_BehaviourHandle& backpackBehaviour() const { return backpack_; }
+    const BehaviourHandle& backpackBehaviour() const { return backpack_; }
 
 private:
     struct zd_Entry {
@@ -591,7 +591,7 @@ private:
     bool open_ = false;                         // +0x62B
     i32 asked_ = 12;                            // +0x650
     i32 current_ = -1;                          // +0x658
-    zd_BehaviourHandle backpack_;               // +0x66C
+    BehaviourHandle backpack_;               // +0x66C
     bool groupOneOff_ = false;                  // +0x6C0
     bool travelAsked_ = false;                  // +0x6C1: the macro map's travel (0x102AC9A0)
     bool quickViewAsked_ = false;               // +0x6C2: its quick view (0x102AC930)

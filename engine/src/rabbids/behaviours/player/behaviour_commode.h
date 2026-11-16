@@ -19,9 +19,9 @@ namespace rabbids {
 class DoorBlocker;
 class InteractiveCallback;
 
-class zd_BehaviourCommode final : public zd_Behaviour {
+class BehaviourCommode final : public Behaviour {
 public:
-    zd_BehaviourCommode(DoorBlocker* lock = nullptr, InteractiveCallback* callback = nullptr)
+    BehaviourCommode(DoorBlocker* lock = nullptr, InteractiveCallback* callback = nullptr)
         : lock_(lock), callback_(callback) {}
     i32 id() const override { return 0x4C; }
     void enter(bool resumed) override;        // 0x100F7E80
@@ -36,7 +36,7 @@ private:
 
     // 0x10106CB0, the puppet's update delegate while the loop plays: the commode at SnapBox1
     void follow();
-    static void followThunk(void* self) { static_cast<zd_BehaviourCommode*>(self)->follow(); }
+    static void followThunk(void* self) { static_cast<BehaviourCommode*>(self)->follow(); }
     OBJ* commode() const;  // 0x100F6570: the lock's m_Blocker when it's a commode
 
     // The pull's actions by the commode's side and place: the "right" ones (360..362) when it's in

@@ -736,12 +736,12 @@ void DRCManager::groupOneStart(i32 type) {
     if (entries_[size_t(type)].type == kMacroMap && travelAsked_) return;
     if (actor->isRunning(0x43) && !backpack_.null()) {
         // The running behaviour's id (vt+0x20, no effect) and its restart (0x10105E30)
-        if (zd_BehaviourRecord* record = backpack_.record())
-            if (auto* b = dynamic_cast<zd_BehaviourBackpack*>(record->behaviour.get())) b->restart();
+        if (BehaviourRecord* record = backpack_.record())
+            if (auto* b = dynamic_cast<BehaviourBackpack*>(record->behaviour.get())) b->restart();
         return;
     }
 
-    if (actor->canDo(0x43, true)) actor->startDirect(backpack_, zd_BehaviourBackpackMake());  // 0x102A9C40
+    if (actor->canDo(0x43, true)) actor->startDirect(backpack_, behaviourBackpackMake());  // 0x102A9C40
 }
 
 void DRCManager::tabInput() {

@@ -123,7 +123,7 @@ void SFX_ParticuleAutoDestroy::autoDestroyUpdate(f32 dt) {
             e.object = object;
             e.projector = projector_;
             e.alpha = alpha;
-            zd_GoreLogAdd(e);
+            goreLogAdd(e);
         }
     }
 
@@ -141,7 +141,7 @@ void SFX_ParticuleAutoDestroy::autoDestroyUpdate(f32 dt) {
             GoreEvent e;
             e.kind = GoreEvent::kDestroy;
             e.object = object;
-            zd_GoreLogAdd(e);
+            goreLogAdd(e);
         }
     }
 }
@@ -227,7 +227,7 @@ void SFX_ParticuleAutoDestroy::projectorMake() {
     e.farPlane = d.farPlane;
     e.alpha = d.alpha;
     e.templateKey = d.texture;
-    zd_GoreLogAdd(e);
+    goreLogAdd(e);
 }
 
 void SFX_ParticuleAutoDestroy::projectorLog(i32 now) const {
@@ -236,7 +236,7 @@ void SFX_ParticuleAutoDestroy::projectorLog(i32 now) const {
     e.object = object;
     e.projector = projector_;
     e.to = now;
-    zd_GoreLogAdd(e);
+    goreLogAdd(e);
 }
 
 void SFX_ParticuleAutoDestroy::stateSet(State s) {
@@ -246,7 +246,7 @@ void SFX_ParticuleAutoDestroy::stateSet(State s) {
     e.object = object;
     e.from = state_;
     e.to = s;
-    zd_GoreLogAdd(e);
+    goreLogAdd(e);
     state_ = s;
 }
 

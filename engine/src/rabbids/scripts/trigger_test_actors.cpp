@@ -64,7 +64,7 @@ i32 playerIsInDeepWater(ai::Model*, const reflx::MethodParams*) {
     const zd_Player* gp = pm ? pm->player(0) : nullptr;
     const HumanPuppet* puppet = gp && gp->actor ? gp->actor->puppet() : nullptr;
 
-    return puppet && puppet->zd_InDeepWater() ? 1 : 0;
+    return puppet && puppet->inDeepWater() ? 1 : 0;
 }
 
 i32 enemiesNumber(ai::Model*, const reflx::MethodParams* p) {

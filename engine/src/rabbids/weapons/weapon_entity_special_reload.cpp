@@ -33,7 +33,7 @@ Weapon_Puppet* Weapon_Entity::cartridgePuppet() const {
 
 bool Weapon_Entity::puppetActionPlayed(i32 action) const {
     // 0x1025BE80: true without a puppet, else 0x10273350
-    return !puppet_ || puppet_->actions().zd_NotPlaying(action);
+    return !puppet_ || puppet_->actions().notPlaying(action);
 }
 
 void Weapon_Entity::specialReloadEnter() {

@@ -60,7 +60,7 @@ void Projectile_Ray::flightUpdate(f32 dt) {
     }
 
     if (reached && (record_.order == 0 || f32(u32(record_.order)) * timerPenetrating_ <= timer_)) {
-        zd_EventRecord({true, object, q, dir_, speed_, life_, record_.order});
+        eventRecord({true, object, q, dir_, speed_, life_, record_.order});
         machine_.dispatch(kFlight);  // 0x100144F0(7)
     }
 

@@ -121,12 +121,12 @@ bool weaponCapacity(u32 weaponKey, const zd_Player* gp, i32* out) {
         if (name != "rabbids::Weapon_Entity" && name != "rabbids::Weapon_Entity_HandToHand" &&
             name != "rabbids::Weapon_Entity_Disposable")
             continue;
-        zd_WeaponStats s;
+        WeaponStats s;
         if (!g_ai_EngineInterface->modelValuesRead(
                 m,
                 [](void* context, const reflx::Resource* instance, const reflx::Resource* defaults) {
                     const reflx::Reflected r(*instance, defaults);
-                    *static_cast<zd_WeaponStats*>(context) = zd_WeaponStats::read(r.view());
+                    *static_cast<WeaponStats*>(context) = WeaponStats::read(r.view());
                 },
                 &s))
             return false;
@@ -139,8 +139,8 @@ bool weaponCapacity(u32 weaponKey, const zd_Player* gp, i32* out) {
     return false;
 }
 
-// A weapon model's statistics (zd_WeaponStats over its Weapon_Entity's values); false without one
-bool weaponStats(u32 weaponKey, zd_WeaponStats* out) {
+// A weapon model's statistics (WeaponStats over its Weapon_Entity's values); false without one
+bool weaponStats(u32 weaponKey, WeaponStats* out) {
     OBJ* model = weaponKey ? g_ai_EngineInterface->objectGet(weaponKey) : nullptr;
     if (!model) return false;
     for (i64 i = 0;; i++) {
@@ -155,7 +155,7 @@ bool weaponStats(u32 weaponKey, zd_WeaponStats* out) {
             m,
             [](void* context, const reflx::Resource* instance, const reflx::Resource* defaults) {
                 const reflx::Reflected r(*instance, defaults);
-                *static_cast<zd_WeaponStats*>(context) = zd_WeaponStats::read(r.view());
+                *static_cast<WeaponStats*>(context) = WeaponStats::read(r.view());
             },
             out);
     }
@@ -165,7 +165,7 @@ bool weaponStats(u32 weaponKey, zd_WeaponStats* out) {
 
 }  // namespace
 
-void Inventory::templatePerks(zd_WeaponStats& s, const zd_Player* gp) {
+void Inventory::templatePerks(WeaponStats& s, const zd_Player* gp) {
     // The instance's init (0x10059B80) with a game player (0x102DB660): each perk it can have
     // (0x100545C0) of a weapon type 1..0x16 on as the player's bit says (0x1019A240 → 0x100543C0);
     // the player's bit set later sets it too (0x10199E40 → 0x10054460(perk, 1))
@@ -237,7 +237,7 @@ bool Inventory::templatePickable(i32 type, i32* count, i32* countMax, bool* weap
     return true;
 }
 
-bool Inventory::templateWeaponStats(i32 type, zd_WeaponStats* out) const {
+bool Inventory::templateWeaponStats(i32 type, WeaponStats* out) const {
     const zd_PickableValues v = pickableValues(itemTemplate(type));
     if (!v.read || !v.templateItem || !weaponStats(v.templateItem, out)) return false;
     templatePerks(*out, gamePlayer());

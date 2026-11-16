@@ -120,7 +120,7 @@ void HumanPuppetFPS::idleVariationsUpdate(f32 dt) {
         playAction(actions_.action(), b1, b2, actions_.flags());  // vt+0x128
     } else if (actions_.action() == actions_.variationBase()) {
         const i32 base = actions_.variationBase();
-        if (actions_.zd_NotPlaying(base)) playAction(base, b1, b2, actions_.flags());
+        if (actions_.notPlaying(base)) playAction(base, b1, b2, actions_.flags());
     }
 }
 

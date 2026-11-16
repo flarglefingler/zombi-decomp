@@ -27,9 +27,9 @@ void bodyPart8Show(PlayableActor& a, bool show) {
 
 }  // namespace
 
-std::unique_ptr<zd_Behaviour> zd_BehaviourBackpackMake() { return std::make_unique<zd_BehaviourBackpack>(); }
+std::unique_ptr<Behaviour> behaviourBackpackMake() { return std::make_unique<BehaviourBackpack>(); }
 
-void zd_BehaviourBackpack::enter(bool) {
+void BehaviourBackpack::enter(bool) {
     // 0x100F6CC0
     actor_->lowerWeapon(1.0f);  // 0x100E5A40(1)
     bag_ = nullptr;
@@ -37,7 +37,7 @@ void zd_BehaviourBackpack::enter(bool) {
     state_ = 0;
 }
 
-i32 zd_BehaviourBackpack::update(f32, bool abort) {
+i32 BehaviourBackpack::update(f32, bool abort) {
     // 0x100FADD0
     DRCManager* drc = DRCManager::instance();
     if (!drc) return kFailed;
@@ -60,8 +60,8 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
                 // camera's m_CustomCam_Focale), the flags 1, 1, 1 (the lag follows the pad)
                 if (cam) {
                     cam->thirdPersonRequest(
-                        zd_CamModeParamsCustom(a.object, 0, core::Mat4{}, 0.0f, 0.0f, -1.0f, true, true, true));
-                    cam->zd_LimitsSet(-1.0f, 1.0f, -1.0f, 1.0f);  // +0x154..+0x160
+                        camModeParamsCustom(a.object, 0, core::Mat4{}, 0.0f, 0.0f, -1.0f, true, true, true));
+                    cam->limitsSet(-1.0f, 1.0f, -1.0f, 1.0f);  // +0x154..+0x160
                 }
 
                 if (puppet) puppet->playAction(kSearchStart, false, false, 0);  // 0x1025BF60
@@ -105,7 +105,7 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
                 return result;
             }
 
-            if (cur == kSearchStart && puppet && puppet->actions().zd_NotPlaying(kSearchStart)) {  // 0x1025BE80
+            if (cur == kSearchStart && puppet && puppet->actions().notPlaying(kSearchStart)) {  // 0x1025BE80
                 puppet->playAction(kSearch, false, false, 0);
                 state_ = 2;
                 return result;
@@ -117,7 +117,7 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
             if (!drc->inventoryShown()) {
                 if (puppet) puppet->playAction(kSearchEnd, false, false, 0);
                 state_ = 3;
-                if (cam) cam->zd_Flag1EDSet(false);  // +0x1ED
+                if (cam) cam->flag1EDSet(false);  // +0x1ED
                 return result;
             }
 
@@ -149,7 +149,7 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
     return result;
 }
 
-void zd_BehaviourBackpack::bagRelease(PlayableActor& a) {
+void BehaviourBackpack::bagRelease(PlayableActor& a) {
     // 0x100FADD0's state 3 and 0x100F8E00: the bag (+0xC, while it's there) hidden
     // (OBJ_ControlRenderSet 0), its link undone on the main puppet (0x102722D0) and let go
     if (!bag_) return;
@@ -159,7 +159,7 @@ void zd_BehaviourBackpack::bagRelease(PlayableActor& a) {
     bag_ = nullptr;
 }
 
-void zd_BehaviourBackpack::exit(bool aborted) {
+void BehaviourBackpack::exit(bool aborted) {
     // 0x100F8E00
     PlayableActor& a = *actor_;
     bagRelease(a);

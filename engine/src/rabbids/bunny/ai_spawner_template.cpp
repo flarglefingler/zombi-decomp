@@ -33,7 +33,7 @@ AI_Spawner_Template::AI_Spawner_Template(const reflx::View& values) {
     // 0x1023C600 (status −1, no zombie, not a horde's nor a screamer's) and the reflected fields
     Tuning t(values, kClassName);
     delay_ = t.f("m_DelaiBeforeActivation");
-    tuning_ = zd_ZombiTunning::read(values.structField("zombi_type"));
+    tuning_ = ZombiTunning::read(values.structField("zombi_type"));
     save_ = t.b("m_Save");
     spawners().push_back(this);
 }
@@ -115,7 +115,7 @@ OBJ* AI_Spawner_Template::spawn() {
         // (0x10095380; docs/gameplay/loot.md 6)
         bunny->itemPolicySet(tuning_.itemPolicy);
         if (tuning_.itemPolicy == 2 || tuning_.itemPolicy == 1)
-            for (const zd_ZombiTunning::Item& it : tuning_.items)
+            for (const ZombiTunning::Item& it : tuning_.items)
                 if (it.type != -1 && it.type != 0x219) bunny->lootAdd(it.type, it.quantity);
     }
 

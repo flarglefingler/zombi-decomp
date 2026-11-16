@@ -61,7 +61,7 @@ void Puppet::ragdollStateUpdate() {
     if (EnemyManager* m = EnemyManager::instance()) m->ragdollAwake(!idle);
 }
 
-void Puppet::zd_RagdollBodies(ZombieState& out) const {
+void Puppet::ragdollBodies(ZombieState& out) const {
     // (tools) the same walk as 0x10275F30, read only
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     MDF* motion = ai.OBJ_MDFGet(object, kMotion, 1);
@@ -164,7 +164,7 @@ void Puppet::ragdollCommand(i32 command, f32 value) {
     }
 
     if (e) e->command(command, value);  // vt+0x48
-    zd_ragdollCommands_.push_back({command, value});
+    ragdollCommands_.push_back({command, value});
 }
 
 i32 Puppet::stanceFromBody(u32 body, f32 up, f32 down, f32 side) const {

@@ -10,11 +10,11 @@ namespace {
 constexpr i32 kVoiceKickBat = 0x2F;  // 47 ONO_EFF_KICKBAT (the voice kit)
 }
 
-void zd_BehaviourMeleeAttack::enter(bool resumed) {
+void BehaviourMeleeAttack::enter(bool resumed) {
     // 0x100F8B60: the shot's enter (0x1025E4C0); with a weapon in use, its counted shots (+0x58C),
     // the invincibility raised to m_TimeMeleeAttack_Invicibility (+0xE64, never read), the voice
     // allowed and the strain 1 − the stamina
-    zd_BehaviourShoot::enter(resumed);
+    BehaviourShoot::enter(resumed);
     PlayableActor* pa = actor_;
     voiceAllowed_ = true;
     if (!pa || !pa->weaponInUse()) {
@@ -27,9 +27,9 @@ void zd_BehaviourMeleeAttack::enter(bool resumed) {
     strain_ = 1.0f - pa->stamina();
 }
 
-i32 zd_BehaviourMeleeAttack::update(f32 dt, bool abort) {
+i32 BehaviourMeleeAttack::update(f32 dt, bool abort) {
     // 0x10105B70
-    i32 r = zd_BehaviourShoot::update(dt, abort);  // 0x1025E900
+    i32 r = BehaviourShoot::update(dt, abort);  // 0x1025E900
     PlayableActor* pa = actor_;
     if (r == kRunning && pa) {
         HumanPuppet* p = pa->puppet();

@@ -182,7 +182,7 @@ void EnemyInWave::kill() {
     list_.clear();
 }
 
-std::vector<EnemyInWave::zd_SpawnNote> EnemyInWave::zd_TakeNotes() { return std::exchange(zd_notes_, {}); }
+std::vector<EnemyInWave::SpawnNote> EnemyInWave::takeNotes() { return std::exchange(notes_, {}); }
 
 size_t EnemyInWave::pointCount() const { return filterType_ == 2 ? scriptedPoints_.size() : points_.size(); }
 

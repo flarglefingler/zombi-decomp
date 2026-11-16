@@ -10,7 +10,7 @@
 // docs/player.md, Movement and Behaviours.
 namespace rabbids {
 
-class zd_BehaviourWalk final : public zd_Behaviour {
+class BehaviourWalk final : public Behaviour {
 public:
     i32 id() const override { return 0x18; }
     void enter(bool resumed) override;        // 0x100F7DF0

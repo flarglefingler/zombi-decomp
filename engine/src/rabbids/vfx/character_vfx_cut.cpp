@@ -51,7 +51,7 @@ void CharacterVFX::cut(u32 part) {
     e.kind = GoreEvent::kCut;
     e.owner = puppet_->object;
     e.bone = part;
-    zd_GoreLogAdd(e);
+    goreLogAdd(e);
 
     // The ragdoll's body off: the object's MOTION 1 (physics vt+0x2C -> vt+0x28(body) -> vt+0xDC(0))
     if (MDF* motion = g_AIFunctionTable->OBJ_MDFGet(puppet_->object, 0x44, 1); motion && s->body != -1)

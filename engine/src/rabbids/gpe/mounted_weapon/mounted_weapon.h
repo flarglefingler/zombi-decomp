@@ -11,7 +11,7 @@ struct MountedWeaponState;
 namespace rabbids {
 
 class AppMountedWeapon;
-class zd_BehaviourMountedWeapon;
+class BehaviourMountedWeapon;
 
 // 0x1015B8B0, class 0x6CC64EB0. The gun owns the interaction, heat, skeleton and effects;
 // AppMountedWeapon owns its user's controls, shooting and camera.
@@ -39,7 +39,7 @@ protected:
 
 private:
     friend class AppMountedWeapon;
-    friend class zd_BehaviourMountedWeapon;
+    friend class BehaviourMountedWeapon;
 
     AppMountedWeapon* application() const;
     void activate();                 // 0x1015B190

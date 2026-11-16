@@ -132,7 +132,7 @@ void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 typ
     e.region = region;
     e.rank = i32(rank);
     e.count = entries;
-    zd_GoreLogAdd(e);
+    goreLogAdd(e);
 }
 
 void CharacterVFX::splash(core::Vec3 pos, core::Vec3 dir, bool tilted) {

@@ -34,10 +34,10 @@ BaseEnemy_Puppet::BaseEnemy_Puppet(const reflx::View& values) : effects_(values.
     ragdollFieldRead(values.base("rabbids::Puppet"));
 }
 
-i32 BaseEnemy_Puppet::hitGeneric(const zd_HitKey& key) const {
+i32 BaseEnemy_Puppet::hitGeneric(const HitKey& key) const {
     // 0x100CEEF0: the map (+0x94C) found (0x100D0760), the entry's +0x24; 0x80000 at its end
     i32 generic = 0;
-    return zd_HitActionMap::get().find(key, &generic) ? generic : 0x80000;
+    return HitActionMap::get().find(key, &generic) ? generic : 0x80000;
 }
 
 bool BaseEnemy_Puppet::lyingPoseSet() {

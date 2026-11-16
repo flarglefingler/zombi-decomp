@@ -13,7 +13,7 @@
 // docs/gameplay/zombie_types.md 8.2.
 namespace rabbids {
 
-class zd_BehaviourJammerTeleport final : public zd_Behaviour {
+class BehaviourJammerTeleport final : public Behaviour {
 public:
     i32 id() const override { return 0x50; }
 

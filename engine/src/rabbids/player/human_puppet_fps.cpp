@@ -621,7 +621,7 @@ void HumanPuppetFPS::ik(f32 dt) {
     core::Mat4 shouldersNow[2];
     ai.SKL_OwnerGet(skeleton_, kLeftShoulder, &shouldersNow[0]);
     ai.SKL_OwnerGet(skeleton_, kRightShoulder, &shouldersNow[1]);
-    if (zd_InDeepWater()) {
+    if (inDeepWater()) {
         const f32 tp = ai.MTH_FloatCurve(deepWaterPosition_, pitch_);  // +0x648 (0x10011490)
         const f32 tr = ai.MTH_FloatCurve(deepWaterRotation_, pitch_);  // +0x640
         for (int i = 0; i < 2; i++) {

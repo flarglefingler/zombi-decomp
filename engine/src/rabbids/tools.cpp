@@ -89,8 +89,8 @@ WaterState waterState(const Puppet& p) {
     w.depth = p.waterDepth();
     w.level = p.waterLevel();
     w.material = p.waterMaterial();
-    w.ripple = p.zd_RippleHeld();
-    w.deadRipple = p.zd_DeadRippleHeld();
+    w.ripple = p.rippleHeld();
+    w.deadRipple = p.deadRippleHeld();
 
     return w;
 }
@@ -386,8 +386,8 @@ public:
             action = w->puppet() ? w->puppet()->actions().action() : -1;
             shots = w->successfulShots();
             reached = w->entitiesHit();
-            if (const auto* h = dynamic_cast<const Weapon_Entity_HandToHand*>(w); h && h->zd_lastSweep().valid) {
-                const auto& sw = h->zd_lastSweep();
+            if (const auto* h = dynamic_cast<const Weapon_Entity_HandToHand*>(w); h && h->lastSweep().valid) {
+                const auto& sw = h->lastSweep();
                 s.sweep = true;
                 s.sweepAxis = sw.axis;
                 s.sweepCentre = sw.centre;
@@ -405,9 +405,9 @@ public:
         if (const Weapon_Entity* w = actor.weaponInUse(); w && w->puppet()) s.weaponPuppetObject = w->puppet()->object;
         if (const Weapon_Entity* w = actor.weaponInUse())
             if (const auto* wp = dynamic_cast<const Weapon_Puppet*>(w->puppet())) {
-                for (int i = 0; i < 4; i++) s.weaponCartridges[i] = wp->zd_Cartridge(i);
-                s.weaponCartridgeLeftShown = wp->zd_LeftShown();
-                s.weaponCartridgeRightShown = wp->zd_RightShown();
+                for (int i = 0; i < 4; i++) s.weaponCartridges[i] = wp->cartridge(i);
+                s.weaponCartridgeLeftShown = wp->leftShown();
+                s.weaponCartridgeRightShown = wp->rightShown();
             }
 
         if (const Weapon_Entity* w = actor.weaponInUse(); w && w->computePafOnShoot()) {
@@ -432,7 +432,7 @@ public:
 
     i32 bulletsGet(BulletInfo* out, i32 max) override {
         i32 n = 0;
-        for (const Projectile_Base::zd_Event& e : Projectile_Base::zd_EventsTake())
+        for (const Projectile_Base::Event& e : Projectile_Base::eventsTake())
             if (n < max)
                 out[n++] = {e.flight ? 2 : (e.impact ? 1 : 0),
                             e.object,
@@ -448,7 +448,7 @@ public:
 
     i32 shotsGet(ShotInfo* out, i32 max) override {
         i32 n = 0;
-        for (const Weapon_Entity::zd_Press& p : Weapon_Entity::zd_PressesTake()) {
+        for (const Weapon_Entity::Press& p : Weapon_Entity::pressesTake()) {
             if (n >= max) break;
             ShotInfo& i = out[n++];
             i = ShotInfo{};
@@ -468,16 +468,16 @@ public:
             };
 
             if (!p.shot) {
-                for (const zd_WeaponHit& h : p.hits) {
+                for (const WeaponHit& h : p.hits) {
                     const Entity* e = h.entity.get();
-                    for (const zd_HitEnvironment& env : h.environment)
+                    for (const HitEnvironment& env : h.environment)
                         add({nullptr, 0, -1, false, i32(i8(env.material)), env.position, env.normal, env.order, 0});
                     for (const zd_PafBodyPart& bp : h.parts)
                         add({e ? e->object : nullptr, bp.kind(), bp.part(), (bp.flags & 1) != 0, i32(bp.material),
                              bp.position, bp.normal, bp.count, 0});
                 }
             } else {
-                for (const zd_WeaponPafRecord& r : p.records)
+                for (const WeaponPafRecord& r : p.records)
                     add({r.entity ? r.entity->object : nullptr, r.entity ? r.part.kind() : 0,
                          r.entity ? r.part.part() : -1, r.entity && (r.part.flags & 1) != 0, i32(r.material),
                          r.position, r.normal, r.order, r.distance});
@@ -505,7 +505,7 @@ public:
 
     i32 stimuliGet(StimulusInfo* out, i32 max) override {
         i32 n = 0;
-        for (const Weapon_Entity::zd_Stimulus& st : Weapon_Entity::zd_StimuliTake()) {
+        for (const Weapon_Entity::Stimulus& st : Weapon_Entity::stimuliTake()) {
             if (n >= max) break;
             out[n++] = {st.position, st.type, st.timer, st.radius, st.priority};
         }
@@ -718,7 +718,7 @@ public:
         for (AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
             if (sp->object != spawner) continue;
             if (sp->zombieObject()) return false;
-            sp->zd_EvolvedForCheckSet();
+            sp->evolvedForCheckSet();
             return true;
         }
 
@@ -729,7 +729,7 @@ public:
         for (AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
             if (sp->object != spawner) continue;
             if (sp->zombieObject()) return false;
-            sp->zd_RoamingRadiusForCheckSet(radius);
+            sp->roamingRadiusForCheckSet(radius);
             return true;
         }
 
@@ -740,7 +740,7 @@ public:
         for (AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
             if (sp->object != spawner) continue;
             if (sp->zombieObject()) return false;
-            sp->zd_ItemForCheckAdd(type, count);
+            sp->itemForCheckAdd(type, count);
             return true;
         }
 
@@ -814,7 +814,7 @@ public:
     }
 
     void localSecondSet(i32 second) override { rabbids::localSecondSet(second); }
-    void criticalRollForce(bool on) override { Weapon_Entity::zd_criticalRollForced = on; }
+    void criticalRollForce(bool on) override { Weapon_Entity::criticalRollForced = on; }
 
     i32 flowStateGet() override {
         const zd_GameFlow* flow = zd_GameFlow::instance();
@@ -1253,7 +1253,7 @@ public:
 
     i32 goreEventsGet(GoreEvent* out, i32 max) override {
         i32 n = 0;
-        for (const GoreEvent& e : zd_GoreLogTake()) {
+        for (const GoreEvent& e : goreLogTake()) {
             if (n >= max) break;
             out[n++] = e;
         }
@@ -1398,12 +1398,12 @@ public:
             s.maxHealth = a->maxHealth();
             s.registered = a->registered();
             s.speedCategory = a->speedCategory();
-            if (const zd_BunnyController* c = a->controller()) {
+            if (const BunnyController* c = a->controller()) {
                 s.brainState = c->machine().leaf();
-                if (const zd_BehaviourRecord* r = c->handle().record()) {
+                if (const BehaviourRecord* r = c->handle().record()) {
                     s.behaviour = r->behaviour ? r->behaviour->id() : -1;
                     s.behaviourFlags = r->flags;
-                    if (auto* pm = dynamic_cast<const zd_BehaviourPathMove*>(r->behaviour.get())) {
+                    if (auto* pm = dynamic_cast<const BehaviourPathMove*>(r->behaviour.get())) {
                         s.pathOutcome = pm->outcome();
                         s.pathCrossing = pm->crossingState();
                         s.waypoint = pm->waypoint();
@@ -1436,10 +1436,10 @@ public:
                 }
             }
 
-            s.hits = a->zd_lastHit().count;
+            s.hits = a->lastHit().count;
             s.boltLootCount = a->boltLootCount();
-            s.hanging = a->zd_Hanging();
-            s.ropeVisible = a->zd_RopeObject() && ai.OBJ_IsRender(a->zd_RopeObject());
+            s.hanging = a->hanging();
+            s.ropeVisible = a->ropeObject() && ai.OBJ_IsRender(a->ropeObject());
             s.underWaterCurtain = a->underWaterCurtain();
             if (const BaseEnemy_Puppet* body = a->body()) s.water = waterState(*body);
             if (const BaseEnemy_Puppet* body = a->body()) {
@@ -1459,15 +1459,15 @@ public:
                 if (OBJ* bolt = body->effects().stuckProjectileObject(0)) s.firstBoltPosition = bolt->posGet();
             }
 
-            s.lastHitBone = a->zd_lastHit().bone;
-            s.lastHitDamage = a->zd_lastHit().damage;
-            s.lastHitLevel = a->zd_lastHit().level;
-            s.lastHitDown = a->zd_lastHit().down;
-            s.lastHitHeadshot = a->zd_lastHit().headshot;
-            s.lastHitBehaviour = a->zd_lastHit().behaviour;
-            s.lastHitGeneric = a->zd_lastHit().generic;
-            s.lastHitFall = a->zd_lastHit().fall;
-            s.lastHitFront = a->zd_lastHit().front;
+            s.lastHitBone = a->lastHit().bone;
+            s.lastHitDamage = a->lastHit().damage;
+            s.lastHitLevel = a->lastHit().level;
+            s.lastHitDown = a->lastHit().down;
+            s.lastHitHeadshot = a->lastHit().headshot;
+            s.lastHitBehaviour = a->lastHit().behaviour;
+            s.lastHitGeneric = a->lastHit().generic;
+            s.lastHitFall = a->lastHit().fall;
+            s.lastHitFront = a->lastHit().front;
             s.comboLevel = a->comboLevel();
             s.comboCount = a->comboCount();
             s.finishHimEnabled = a->finishHimOffered();
@@ -1475,7 +1475,7 @@ public:
             s.jammerDamage = a->jammerDamageTaken();
             if (auto* body = dynamic_cast<BaseEnemy_Puppet*>(a->enemyPuppet())) {
                 std::string hooks;
-                for (const char* h : body->zd_EffectHooksTake()) hooks += (hooks.empty() ? "" : ", ") + std::string(h);
+                for (const char* h : body->effectHooksTake()) hooks += (hooks.empty() ? "" : ", ") + std::string(h);
                 std::snprintf(s.effects, sizeof(s.effects), "%s", hooks.c_str());
             }
 
@@ -1491,15 +1491,15 @@ public:
 
             if (Puppet* rp = a->puppet()) {
                 std::string cmds;
-                for (const auto& [c, v] : rp->zd_RagdollCommandsTake()) {
+                for (const auto& [c, v] : rp->ragdollCommandsTake()) {
                     char one[32];
                     std::snprintf(one, sizeof one, "%s0x%X(%.3f)", cmds.empty() ? "" : " ", u32(c), v);
                     cmds += one;
                 }
 
                 std::snprintf(s.ragdollCommands, sizeof(s.ragdollCommands), "%s", cmds.c_str());
-                s.ragdollFlags = rp->zd_RagdollFlagsGet();
-                rp->zd_RagdollBodies(s);
+                s.ragdollFlags = rp->ragdollFlagsGet();
+                rp->ragdollBodies(s);
             }
 
             const Puppet* p = a->puppet();

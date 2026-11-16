@@ -38,7 +38,7 @@ void Projectile_Arrow::flightUpdate(f32 dt) {
     const core::Vec3 q{p.x + dir_.x * speed_ * dt, p.y + dir_.y * speed_ * dt, p.z + dir_.z * speed_ * dt};
     object->posSet(&q);
     if (trail_) trail_->posSet(&q);
-    zd_EventRecord({false, object, q, dir_, speed_, life_, record_.order, true});
+    eventRecord({false, object, q, dir_, speed_, life_, record_.order, true});
 }
 
 void Projectile_Arrow::impactEnter() {
@@ -59,7 +59,7 @@ void Projectile_Arrow::impactEnter() {
         }
     }
 
-    zd_EventRecord({true, object, object->posGet(), dir_, speed_, life_, record_.order});
+    eventRecord({true, object, object->posGet(), dir_, speed_, life_, record_.order});
     impact();  // 0x1004CFE0: damage and the projectile reference in the paf
     if (!breaks) return;
 

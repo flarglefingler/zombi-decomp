@@ -9,13 +9,13 @@
 
 namespace rabbids {
 
-void zd_BehaviourReload::enter(bool resumed) {
+void BehaviourReload::enter(bool resumed) {
     // 0x1025E480: the actor's vt+0x1DC with no length and the speed 1
     (void)resumed;
     if (actor_) actor_->reloadStart(0.0f, 1.0f);
 }
 
-i32 zd_BehaviourReload::update(f32 dt, bool abort) {
+i32 BehaviourReload::update(f32 dt, bool abort) {
     // 0x1025E830: done once the actor's vt+0x1EC says so; aborted: the cancel (vt+0x1E0), failed;
     // else, with the arms' signal list 1010 live (0x1025BE40: a signal of id 0), the weapon in use's
     // +0x4BB (the rounds moved now)
@@ -33,16 +33,16 @@ i32 zd_BehaviourReload::update(f32 dt, bool abort) {
     return kRunning;
 }
 
-i32 zd_BehaviourReload::stop(i32 reason) {
+i32 BehaviourReload::stop(i32 reason) {
     // 0x1025E5F0: done (1) with the aim wanted (0x100DC4B0): the aim (0x100EB600) in mode 1 started
     // (0x10253F60); a stop to resume (3) not done: the cancel, failed (2), else done; the reason
     // otherwise. (The base's exit isn't called.)
     PlayableActor* pa = actor_;
     if (reason == kDone) {
         if (pa && pa->aimWanted()) {
-            auto aim = std::make_unique<zd_BehaviourAim>();
+            auto aim = std::make_unique<BehaviourAim>();
             aim->modeSet(1);
-            zd_BehaviourHandle h;
+            BehaviourHandle h;
             pa->startDirect(h, std::move(aim));
         }
     } else if (reason == kAborted) {

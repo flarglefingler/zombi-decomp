@@ -22,18 +22,18 @@ namespace rabbids {
 namespace {
 // 0x10092E90 then 0x10091DB0(generic, 0, 0, −1): the table's behaviour 0x3E (or the default),
 // started at once (0x10253F60) into `h`
-void playGeneric(Actor& on, zd_BehaviourHandle& h, i32 generic) {
-    std::unique_ptr<zd_Behaviour> b = on.behaviourTable().create(0x3E);
-    if (!b) b = std::make_unique<zd_BehaviourPlayGeneric>();
-    if (auto* p = dynamic_cast<zd_BehaviourPlayGeneric*>(b.get())) p->configure(generic, false, false, -1);
+void playGeneric(Actor& on, BehaviourHandle& h, i32 generic) {
+    std::unique_ptr<Behaviour> b = on.behaviourTable().create(0x3E);
+    if (!b) b = std::make_unique<BehaviourPlayGeneric>();
+    if (auto* p = dynamic_cast<BehaviourPlayGeneric*>(b.get())) p->configure(generic, false, false, -1);
     on.startDirect(h, std::move(b));
 }
 
 // 0x10090330: the reference's object's actor
-Entity* targetEntity(OBJRef* ref) { return zd_EntityOfRef(ref); }
+Entity* targetEntity(OBJRef* ref) { return entityOfRef(ref); }
 }  // namespace
 
-void zd_BehaviourScream::enter(bool resumed) {
+void BehaviourScream::enter(bool resumed) {
     // 0x100AD010
     sub_.release();
     if (resumed) {
@@ -47,7 +47,7 @@ void zd_BehaviourScream::enter(bool resumed) {
         if (BaseEnemy_Puppet* p = zombie->body()) p->effects().screamBurstStart();
 }
 
-i32 zd_BehaviourScream::update(f32, bool abort) {
+i32 BehaviourScream::update(f32, bool abort) {
     // 0x100AD230
     if (abort) return kAborted;
     if (!target_ || !g_AIFunctionTable->SCR_ObjRefResolve(target_)) return kFailed;
@@ -84,7 +84,7 @@ i32 zd_BehaviourScream::update(f32, bool abort) {
     }
 
     // Facing and looking at the target (0x10259FC0.., 0x1025A4E0 twice, 0x1025B880)
-    zd_EntityCommand c;
+    EntityCommand c;
     c.sight.entity(target);
     c.look.entity(target);
     owner_->commandSubmit(c);
@@ -92,7 +92,7 @@ i32 zd_BehaviourScream::update(f32, bool abort) {
     return result;
 }
 
-void zd_BehaviourScream::exit(bool aborted) {
+void BehaviourScream::exit(bool aborted) {
     // 0x100AD130
     if (aborted)  // 0x100987E0
         if (auto* zombie = dynamic_cast<BunnyActor*>(owner_))
@@ -101,7 +101,7 @@ void zd_BehaviourScream::exit(bool aborted) {
     sub_.release();
 }
 
-void zd_BehaviourScream::scream() {
+void BehaviourScream::scream() {
     // 0x100AD230's scream
 #pragma clang fp contract(off)
     auto* zombie = dynamic_cast<BunnyActor*>(owner_);

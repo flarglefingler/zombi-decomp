@@ -239,9 +239,9 @@ private:
     // 0x1210000), the playable actor's own (0x100ED727) (2, 0); once in a life. [I] The ordinary grab still
     // records through the death state (its 0x1008001 kill type gives the same infection)
     friend class zd_PlayerController;
-    friend class zd_BehaviourGrab;
-    friend class zd_BehaviourCrouchGrab;
-    friend class zd_BehaviourLadderGrab;
+    friend class BehaviourGrab;
+    friend class BehaviourCrouchGrab;
+    friend class BehaviourLadderGrab;
     void deathBookkeeping(i32 kind, bool infected);
 
     // 0x1019CA30 (0xC's enter): the session's death bookkeeping and rebirth state cleared, the rule

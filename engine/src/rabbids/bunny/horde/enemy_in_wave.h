@@ -72,12 +72,12 @@ public:
     void persistentSet(bool on) { persistent_ = on; }          // +0x30
 
     // Tools: the horde's log names its spawns (rabbids::AI_Horde)
-    struct zd_SpawnNote {
+    struct SpawnNote {
         bool spawned = false;
         core::Vec3 position;
     };
 
-    std::vector<zd_SpawnNote> zd_TakeNotes();
+    std::vector<SpawnNote> takeNotes();
 
 private:
     // 0x10170E00: the spawn point: by m_EnemyInWave_Spawn_TypePoint, 0 the horde's own object, 1
@@ -123,7 +123,7 @@ private:
     std::vector<u32> filter_;         // +0x80: the wave's spawn point indices (filter 1)
     f32 searchMax_ = 0, searchMin_ = 0;  // +0x90 / +0x94: filter 2's radii
     std::vector<OBJRef*> scriptedPoints_;  // +0x58 with filter 2: LST_ObjectGet(0, 0, i, 0)
-    std::vector<zd_SpawnNote> zd_notes_;  // (tools)
+    std::vector<SpawnNote> notes_;  // (tools)
 };
 
 }  // namespace rabbids

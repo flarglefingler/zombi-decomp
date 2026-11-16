@@ -11,7 +11,7 @@
 // 0x1000E720). docs/player.md, Behaviours; docs/formats/animation.md 5.4.
 namespace rabbids {
 
-class zd_BehaviourArms final : public zd_BehaviourAction {
+class BehaviourArms final : public BehaviourAction {
 public:
     i32 id() const override { return 0x12; }
     i32 update(f32 dt, bool abort) override;     // 0x1000E8A0

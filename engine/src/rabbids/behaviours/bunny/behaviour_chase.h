@@ -14,9 +14,9 @@ class BaseEnemy_Puppet;
 class BunnyActor;
 class Entity;
 
-class zd_BehaviourChase final : public zd_BehaviourPathMove {
+class BehaviourChase final : public BehaviourPathMove {
 public:
-    zd_BehaviourChase() : zd_BehaviourPathMove(0x1D) {}
+    BehaviourChase() : BehaviourPathMove(0x1D) {}
 
     // 0x100A0B90
     i32 update(f32 dt, bool abort) override;

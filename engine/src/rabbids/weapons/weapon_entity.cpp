@@ -115,16 +115,16 @@ core::Vec3 bodyPartPosition(const Entity& entity, const zd_PafBodyPart& part) {
     return {p.x + part.position.x, p.y + part.position.y, p.z + part.position.z};
 }
 
-std::vector<Weapon_Entity::zd_Stimulus>& stimuliEmitted() {
-    static std::vector<Weapon_Entity::zd_Stimulus> s;
+std::vector<Weapon_Entity::Stimulus>& stimuliEmitted() {
+    static std::vector<Weapon_Entity::Stimulus> s;
     return s;
 }
 
 // 0x10295490 (from 0x10055ED6): a stimulus posted to the interest manager at the weapon object's
 // position: its timer as the life, its radius, its pathfinding radius, its priority, following
 // (1) no emitter, its type, for everyone; also logged for the tools
-void stimulusEmit(core::Vec3 position, const Weapon_Entity::zd_Stimulus& s) {
-    Weapon_Entity::zd_Stimulus e = s;
+void stimulusEmit(core::Vec3 position, const Weapon_Entity::Stimulus& s) {
+    Weapon_Entity::Stimulus e = s;
     e.position = position;
     stimuliEmitted().push_back(e);
     if (InterestManager* im = InterestManager::instance())
@@ -174,7 +174,7 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     recoilVerticalRestoreSpeed_ = curveGet(t.key("m_Recoil_VerticalRestoreSpeedCurve"));
     for (size_t i = 0; i < handlingUpgrade_.size(); i++) {
         Tuning u(values.element("m_HandlingUpgrade", i), "rabbids::WeaponHandling_Upgrade");
-        zd_WeaponHandlingUpgrade& h = handlingUpgrade_[i];
+        WeaponHandlingUpgrade& h = handlingUpgrade_[i];
         h.recoilVerticalOffsetFactor = u.f("m_RecoilVerticalOffsetFactor");
         h.recoilHorizontalOffsetFactor = u.f("m_RecoilHorizontalOffsetFactor");
         h.recoilShootGaugeFactor = u.f("m_RecoilShootGaugeFactor");
@@ -215,7 +215,7 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     for (size_t i = 0, n = values.arraySize("m_ListStimulus_AtShoot"); i < n; i++) {
         // rabbids::InterestPoint_Stimuli (0x14 bytes)
         Tuning s(values.element("m_ListStimulus_AtShoot", i), "rabbids::InterestPoint_Stimuli");
-        zd_Stimulus st;
+        Stimulus st;
         st.type = s.i("m_Stimili_Type");
         st.timer = s.f("m_Stimuli_Timer");
         st.radius = s.f("m_Stimuli_Radius");
@@ -581,7 +581,7 @@ OBJ* Weapon_Entity::effectTemplate() const {
     return effectObj_ ? g_ai_EngineInterface->objectGet(effectObj_) : nullptr;
 }
 
-void Weapon_Entity::pafRecordsFrom(const zd_WeaponHits& hits) {
+void Weapon_Entity::pafRecordsFrom(const WeaponHits& hits) {
     // 0x100508F0: the records emptied (room for 12 at least), the weapon object's position
     const core::Vec3 here = object->posGet();
     pafRecords_.clear();
@@ -590,11 +590,11 @@ void Weapon_Entity::pafRecordsFrom(const zd_WeaponHits& hits) {
         return std::sqrt(dx * dx + dy * dy + dz * dz);
     };
 
-    for (const zd_WeaponHit& h : hits) {
+    for (const WeaponHit& h : hits) {
         // Its environment's records (0x1004ED10 with no entity: the material's byte sign-extended,
         // the order its +0x1C)
-        for (const zd_HitEnvironment& e : h.environment) {
-            zd_WeaponPafRecord r;
+        for (const HitEnvironment& e : h.environment) {
+            WeaponPafRecord r;
             r.position = e.position;
             r.normal = e.normal;
             r.material = u32(i32(i8(e.material)));
@@ -608,7 +608,7 @@ void Weapon_Entity::pafRecordsFrom(const zd_WeaponHits& hits) {
         Entity* entity = h.entity.get();  // 0x1025C190
         if (!entity) continue;
         for (const zd_PafBodyPart& part : h.parts) {
-            zd_WeaponPafRecord r;
+            WeaponPafRecord r;
             r.entity = entity;
             r.part = part;
             r.material = part.material;
@@ -674,7 +674,7 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     if (computePafOnShoot_) {
         press_.records = pafRecords_;  // (tools)
         press_.shot = true;
-        zd_PressRecord(press_);
+        pressRecord(press_);
     }
 
     if (autoRefire_) autoRefireArmed_ = true;  // +0x4B8 → +0x4B9
@@ -688,7 +688,7 @@ void Weapon_Entity::shootingEnter(f32 dt) {
 
     // The shot's stimuli (+0x694: the init's copy of m_ListStimulus_AtShoot, none for a weapon that
     // can have the silencer, 0x10054F80) at the weapon's object (0x10295490 with each)
-    for (const zd_Stimulus& s : stimuliAtShootNow_) stimulusEmit(object->posGet(), s);
+    for (const Stimulus& s : stimuliAtShootNow_) stimulusEmit(object->posGet(), s);
     // (0x102E1170 / 0x102E1280: the statistics' shots, [I] not mirrored)
 }
 
@@ -710,11 +710,11 @@ void Weapon_Entity::shootingUpdate(f32 dt) {
     // The hits this update (vt+0x148): into the paf records (0x100508F0); each record whose entity
     // this shot hasn't reached yet gets its paf (vt+0x10C); the first record's counted paf counts
     // the shot (0x10058F90) and the rumble (m_Rumble_Paf); its entity joins the shot's
-    zd_WeaponHits hits;
+    WeaponHits hits;
     if (shotHits(hits)) {
         pafRecordsFrom(hits);
         for (size_t i = 0; i < pafRecords_.size(); i++) {
-            const zd_WeaponPafRecord& r = pafRecords_[i];
+            const WeaponPafRecord& r = pafRecords_[i];
             if (std::find(shotEntities_.begin(), shotEntities_.end(), r.entity) != shotEntities_.end()) continue;
             if (pafSend(r) && i == 0) {
                 shotCounted();
@@ -733,7 +733,7 @@ void Weapon_Entity::shootingUpdate(f32 dt) {
         shotTimer_ = dt + shotTimer_;
         end = !(shotTimer_ <= attack_->shootAnimTimerBeforeSkip);
     } else {
-        end = !puppet_ || puppet_->actions().zd_NotPlaying(puppetAction_);
+        end = !puppet_ || puppet_->actions().notPlaying(puppetAction_);
     }
 
     if (!end) return;
@@ -763,7 +763,7 @@ void Weapon_Entity::shotCounted() {
     hudStateUpdate();
 }
 
-bool Weapon_Entity::pafSend(const zd_WeaponPafRecord& record) {
+bool Weapon_Entity::pafSend(const WeaponPafRecord& record) {
     // 0x10051F40 (the shot's position +0x554, the record's): the start S, the aim's origin (+0x544)
     // when the record is within 1 m of the shot's position, else the weapon puppet's bone for its
     // type (0x1005ED50: the muzzle); the direction (+0x5BC) S → the record, normalised, or the
@@ -954,11 +954,11 @@ void Weapon_Entity::critical(core::Vec3 pos, f32* bonus) const {
 
     if (!(d <= ai.MTH_FloatCurveMaxXGet(headShotProba_))) return;
     const f32 r = g_zd_RandomTable.next() * 100.0f;
-    if ((0.0f < r && r <= percent) || weaponType_ == 4 || zd_criticalRollForced) *bonus = 99999.9f;  // 0x47C34FF3
+    if ((0.0f < r && r <= percent) || weaponType_ == 4 || criticalRollForced) *bonus = 99999.9f;  // 0x47C34FF3
 }
 
-std::vector<Weapon_Entity::zd_Stimulus> Weapon_Entity::zd_StimuliTake() {
-    std::vector<zd_Stimulus> s = std::move(stimuliEmitted());
+std::vector<Weapon_Entity::Stimulus> Weapon_Entity::stimuliTake() {
+    std::vector<Stimulus> s = std::move(stimuliEmitted());
     stimuliEmitted().clear();
     return s;
 }

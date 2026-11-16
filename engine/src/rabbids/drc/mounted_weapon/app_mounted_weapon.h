@@ -9,7 +9,7 @@ namespace rabbids {
 
 class MountedWeapon;
 class CAM_BaseCamera;
-class zd_BehaviourMountedWeapon;
+class BehaviourMountedWeapon;
 
 // 0x1020D930, class 0x335F9720. Application 19 owns the mounted gun's input,
 // projectile launch, HUD and camera; the world entity owns its heat and ammunition.
@@ -32,7 +32,7 @@ public:
     void bodyBlend();  // 0x1020D1F0, called by behaviour 0x5B
 
 private:
-    friend class zd_BehaviourMountedWeapon;
+    friend class BehaviourMountedWeapon;
     void inputUpdate();
     void firingUpdate(f32 dt);
     void firingStop();

@@ -21,7 +21,7 @@ constexpr i32 kHitTeleport = 0x8002F;  // 602 HIT_TELEPORT
 // 0x1006E130(object, 0) on the reference's object: its entity, none when it's an actor with no
 // health left
 Entity* livingEntity(OBJRef* ref) {
-    Entity* e = zd_EntityOfRef(ref);
+    Entity* e = entityOfRef(ref);
     if (!e) return nullptr;
 
     // vt+0xAC
@@ -38,7 +38,7 @@ void motionApply(OBJ* object, bool on) {
 }
 }  // namespace
 
-void zd_BehaviourJammerTeleport::enter(bool) {
+void BehaviourJammerTeleport::enter(bool) {
     // 0x100A5EA0
     goneClock_ = -1.0f;
     whisperClock_ = -1.0f;
@@ -50,7 +50,7 @@ void zd_BehaviourJammerTeleport::enter(bool) {
     owner_->followModeSet(2);  // +0x1A4
 }
 
-void zd_BehaviourJammerTeleport::vanish() {
+void BehaviourJammerTeleport::vanish() {
     // 0x100A5FE0's first branch, once the reaction's over
     auto* zombie = dynamic_cast<BunnyActor*>(owner_);
     if (Puppet* p = owner_->puppet()) p->stopGenericAction(kHitTeleport);  // 0x1025BFE0
@@ -85,7 +85,7 @@ void zd_BehaviourJammerTeleport::vanish() {
     body->playSoundAt(0x39, body->wetSoundList(), body->object, -1, -1, 0);  // 0x10274E90
 }
 
-void zd_BehaviourJammerTeleport::reappear() {
+void BehaviourJammerTeleport::reappear() {
     // 0x100A5FE0's reappearance
 #pragma clang fp contract(off)
     auto* zombie = dynamic_cast<BunnyActor*>(owner_);
@@ -148,7 +148,7 @@ void zd_BehaviourJammerTeleport::reappear() {
     }
 }
 
-i32 zd_BehaviourJammerTeleport::update(f32 dt, bool abort) {
+i32 BehaviourJammerTeleport::update(f32 dt, bool abort) {
     // 0x100A5FE0
 #pragma clang fp contract(off)
     if (abort) return kAborted;
@@ -180,7 +180,7 @@ i32 zd_BehaviourJammerTeleport::update(f32 dt, bool abort) {
     return kRunning;
 }
 
-void zd_BehaviourJammerTeleport::exit(bool) {
+void BehaviourJammerTeleport::exit(bool) {
     // 0x100A5F00
     auto* zombie = dynamic_cast<BunnyActor*>(owner_);
     if (!zombie) return;

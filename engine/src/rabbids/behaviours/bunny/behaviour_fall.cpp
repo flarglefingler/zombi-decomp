@@ -5,12 +5,12 @@
 
 namespace rabbids {
 
-void zd_BehaviourFall::enter(bool) {
+void BehaviourFall::enter(bool) {
     // 0x10091670: category drives the airborne action; do not call PlayAction::enter.
     if (Puppet* p = puppet()) p->categorySet(1);
 }
 
-i32 zd_BehaviourFall::update(f32, bool abort) {
+i32 BehaviourFall::update(f32, bool abort) {
     // 0x100917D0: flatten whichever actor axis has the larger horizontal projection.
     // This rights a tumbling pose without commanding horizontal movement.
     if (Puppet* p = puppet()) p->categorySet(1);
@@ -23,7 +23,7 @@ i32 zd_BehaviourFall::update(f32, bool abort) {
         horizontal = {sign * up.x, sign * up.y, 0};
     }
 
-    zd_EntityCommand command;
+    EntityCommand command;
     command.sight.direction(core::normalize(horizontal));
     command.sight.up = {0, 0, 1};  // 0x1025A4A0
     owner_->commandSubmit(command);

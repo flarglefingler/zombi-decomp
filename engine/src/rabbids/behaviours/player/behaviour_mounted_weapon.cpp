@@ -12,7 +12,7 @@
 
 namespace rabbids {
 
-void zd_BehaviourMountedWeapon::enter(bool) {
+void BehaviourMountedWeapon::enter(bool) {
     // 0x100F7C50
     exitActionStarted_ = false;
     if (!actor_ || !template_ || !weapon_) return;
@@ -35,7 +35,7 @@ void zd_BehaviourMountedWeapon::enter(bool) {
     state_ = 0;
 }
 
-i32 zd_BehaviourMountedWeapon::update(f32, bool abort) {
+i32 BehaviourMountedWeapon::update(f32, bool abort) {
     // 0x101005B0: the app owns aiming/firing; this behaviour owns the actor's animations.
     if (!actor_ || !weapon_ || !template_) return kFailed;
     HumanPuppet* puppet = actor_->puppet();
@@ -50,7 +50,7 @@ i32 zd_BehaviourMountedWeapon::update(f32, bool abort) {
             exitActionStarted_ = false;
             if (app && (app->flags_ & 0x10)) {
                 if (actor_->loweredOrNone() && camera) {
-                    zd_CamModeParams params;
+                    CamModeParams params;
                     const auto& source = weapon_->enter_.camera();
                     if (source.mode == 4) {
                         params.camMode = 4;
@@ -96,7 +96,7 @@ i32 zd_BehaviourMountedWeapon::update(f32, bool abort) {
                 weapon_->reloadReset(true);
                 state_ = 1;
             } else if (puppet && puppet->actions().action() == 0x17A) {
-                if (puppet->actions().zd_NotPlaying(0x17A)) {
+                if (puppet->actions().notPlaying(0x17A)) {
                     if (Inventory* inventory = actor_->inventory())
                         weapon_->ammunition_ =
                             inventory->mountedWeaponReload(weapon_->ammunition_, weapon_->magazineSize_);
@@ -133,7 +133,7 @@ i32 zd_BehaviourMountedWeapon::update(f32, bool abort) {
     return abort ? kAborted : result;
 }
 
-void zd_BehaviourMountedWeapon::exit(bool) {
+void BehaviourMountedWeapon::exit(bool) {
     // 0x100F97E0: both puppet categories, then gait, weapon and camera handback.
     if (!actor_ || !weapon_) return;
     if (DRCManager* manager = DRCManager::instance()) {

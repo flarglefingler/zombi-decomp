@@ -56,18 +56,18 @@ void AI_Horde::update(f32 dt) {
     for (size_t i = 0; i < waves_.size(); i++) {
         Wave& w = waves_[i];
         if (w.canBeRun && !w.finished) {
-            if (!w.zd_started) {
-                w.zd_started = true;
-                zd_Log(i32(i), 1, 0, "");
+            if (!w.startedLogged) {
+                w.startedLogged = true;
+                log(i32(i), 1, 0, "");
             }
 
             w.spawnUpdate(dt);  // 0x10171B60
             for (size_t k = 0; k < w.enemies.size(); k++)
-                for (const EnemyInWave::zd_SpawnNote& n : w.enemies[k].zd_TakeNotes()) {
+                for (const EnemyInWave::SpawnNote& n : w.enemies[k].takeNotes()) {
                     char at[64] = {};
                     if (n.spawned)
                         std::snprintf(at, sizeof(at), "(%.3f, %.3f, %.3f)", n.position.x, n.position.y, n.position.z);
-                    zd_Log(i32(i), 2, i32(k), at);
+                    log(i32(i), 2, i32(k), at);
                 }
             w.count();  // 0x10172660
         }
@@ -75,9 +75,9 @@ void AI_Horde::update(f32 dt) {
         if (next) w.canBeRun = true;
         if (!w.canBeRun) w.canBeRun = w.test.hasMethod() && w.test.run() != 0;  // +0x30, 0x102FE8D0
         next = w.canActivateNext || w.finished;
-        if (w.finished && !w.zd_finished) {
-            w.zd_finished = true;
-            zd_Log(i32(i), 3, 0, "");
+        if (w.finished && !w.finishedLogged) {
+            w.finishedLogged = true;
+            log(i32(i), 3, 0, "");
         }
 
         if (w.finished && w.exec.hasMethod()) w.exec.run();  // +0xD0: every frame it's finished
@@ -87,11 +87,11 @@ void AI_Horde::update(f32 dt) {
     if (lastRunOver) {
         if (!loopAtEnd_) {
             g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
-            zd_Log(-1, 4, 0, "");
+            log(-1, 4, 0, "");
         } else {
             wavesReset();
             waves_[0].canBeRun = true;
-            zd_Log(-1, 5, 0, "");
+            log(-1, 5, 0, "");
         }
     }
 
@@ -107,7 +107,7 @@ void AI_Horde::update(f32 dt) {
     }
 }
 
-void AI_Horde::zd_Log(i32 wave, i32 what, i32 enemy, const char* text) const {
+void AI_Horde::log(i32 wave, i32 what, i32 enemy, const char* text) const {
     FlowEvent e{FlowEvent::kHorde, wave, enemy, what};
     e.object = object;
     std::snprintf(e.text, sizeof(e.text), "%s", text);

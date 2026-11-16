@@ -6,7 +6,7 @@
 
 namespace rabbids {
 
-void zd_BehaviourHitExplosion::enter(bool resumed) {
+void BehaviourHitExplosion::enter(bool resumed) {
     // 0x10260470
 #pragma clang fp contract(off)
     // The direction from the explosion to the actor's object, when they're apart
@@ -23,7 +23,7 @@ void zd_BehaviourHitExplosion::enter(bool resumed) {
     if (owner_->burnDraw()) owner_->burnStart(paf_, true);
 
     // (the kill statistic by the zombie's type, 0x102E1280: telemetry, not mirrored)
-    zd_BehaviourHitReaction::enter(resumed);  // 0x10260650
+    BehaviourHitReaction::enter(resumed);  // 0x10260650
 }
 
 }  // namespace rabbids

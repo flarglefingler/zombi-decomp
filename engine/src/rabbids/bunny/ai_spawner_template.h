@@ -65,18 +65,18 @@ public:
 
     f32 timer() const { return timer_; }           // +0x15C
     f32 delay() const { return delay_; }           // +0x30 m_DelaiBeforeActivation
-    const zd_ZombiTunning& tuning() const { return tuning_; }
+    const ZombiTunning& tuning() const { return tuning_; }
 
     // Tool only: make this placed spawner's next zombie evolved before its ready callback.
-    void zd_EvolvedForCheckSet() { tuning_.evolved = true; }
+    void evolvedForCheckSet() { tuning_.evolved = true; }
 
     // Tool only: the roaming radius the next zombie takes (ZOMBI --headless --zroam).
-    void zd_RoamingRadiusForCheckSet(f32 radius) { tuning_.roamingRadius = radius; }
+    void roamingRadiusForCheckSet(f32 radius) { tuning_.roamingRadius = radius; }
 
     // Tool only: an item the next zombie's loot is given (ZOMBI --headless --zitem), as m_ItemPolicy 1 with an m_Items entry.
-    void zd_ItemForCheckAdd(i32 type, i32 count) {
+    void itemForCheckAdd(i32 type, i32 count) {
         tuning_.itemPolicy = 1;
-        zd_ZombiTunning::Item item;
+        ZombiTunning::Item item;
         item.type = type;
         item.quantity = count;
         tuning_.items.push_back(item);
@@ -137,7 +137,7 @@ private:
     void post();
 
     f32 delay_ = 0;            // +0x30 m_DelaiBeforeActivation
-    zd_ZombiTunning tuning_;   // +0x34 zombi_type
+    ZombiTunning tuning_;   // +0x34 zombi_type
     bool save_ = true;         // +0x140 m_Save
     i32 status_ = -1;          // +0x144
     OBJRef* zombieRef_ = nullptr;  // +0x148

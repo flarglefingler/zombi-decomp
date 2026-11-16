@@ -102,7 +102,7 @@ OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix,
     e.axisX = {m.m[0], m.m[1], m.m[2]};
     e.axisY = {m.m[4], m.m[5], m.m[6]};
     e.axisZ = {m.m[8], m.m[9], m.m[10]};
-    zd_GoreLogAdd(e);
+    goreLogAdd(e);
 
     return ref;
 }

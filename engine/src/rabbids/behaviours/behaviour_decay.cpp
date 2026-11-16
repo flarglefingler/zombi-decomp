@@ -9,7 +9,7 @@
 
 namespace rabbids {
 
-void zd_BehaviourDecay::enter(bool) {
+void BehaviourDecay::enter(bool) {
     // 0x10262B30: the first puppet's controller and zones stop applying. The
     // other MOTION entities keep simulating, but their shapes stop answering queries.
     Puppet* p = owner_->puppet();
@@ -38,14 +38,14 @@ void zd_BehaviourDecay::enter(bool) {
     owner_->decayStart();
 }
 
-i32 zd_BehaviourDecay::update(f32 dt, bool abort) {
+i32 BehaviourDecay::update(f32 dt, bool abort) {
     // 0x10263440
     owner_->decayUpdate();
     clock_ = std::max(0.0f, clock_ - dt);
     return abort ? kAborted : (clock_ == 0 ? kDone : kRunning);
 }
 
-void zd_BehaviourDecay::exit(bool) {
+void BehaviourDecay::exit(bool) {
     // 0x10262D50
     if (Puppet* p = owner_->enemyPuppet()) p->effectsReset(false);
     owner_->decayEnd();

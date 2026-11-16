@@ -11,7 +11,7 @@
 // docs/formats/motion.md 5.3.
 namespace rabbids {
 
-class zd_BehaviourHitReactionRagdoll final : public zd_BehaviourHitReaction {
+class BehaviourHitReactionRagdoll final : public BehaviourHitReaction {
 public:
     i32 id() const override { return 9; }
 

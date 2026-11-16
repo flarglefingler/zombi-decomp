@@ -13,7 +13,7 @@
 namespace rabbids {
 
 Actor::Actor(const reflx::View& values, const char* className)
-    : Entity(values.base("rabbids::Entity"), className), table_(&zd_PlayerBehaviourTable()) {
+    : Entity(values.base("rabbids::Entity"), className), table_(&playerBehaviourTable()) {
     // 0x10256C10: the reflected fields this code reads
     health_ = values.f32Field("m_Health").value_or(0.0f);
     ignoreImpactDuration_ = values.f32Field("IGNORE_IMPACT_TIMER").value_or(0);
@@ -126,7 +126,7 @@ void Actor::healthSet(f32 value, bool head, bool notify) {
     h = value < 0.0f ? 0.0f : value;
 }
 
-void Actor::behavioursInit(const zd_BehaviourTable& table, u32 mask) {
+void Actor::behavioursInit(const BehaviourTable& table, u32 mask) {
     // 0x100E00A0 / 0x10097960: +0x324 = the table, then 0x1025DE10(mask)
     table_ = &table;
     behaviours_.maskSet(mask);
@@ -134,40 +134,40 @@ void Actor::behavioursInit(const zd_BehaviourTable& table, u32 mask) {
 
 bool Actor::canDo(i32 id, bool force) const {
     // 0x10255190
-    const zd_BehaviourSlot* s = table_->slot(id);
+    const BehaviourSlot* s = table_->slot(id);
     if (!s) return false;
     return behaviours_.canDo(s->priority, s->channels, s->blocked, force);
 }
 
 namespace {
-const zd_BehaviourSlot* slotOf(const zd_Behaviour& b) {
+const BehaviourSlot* slotOf(const Behaviour& b) {
     const Actor* a = b.owner();
-    return (a ? a->behaviourTable() : zd_PlayerBehaviourTable()).slot(b.id());
+    return (a ? a->behaviourTable() : playerBehaviourTable()).slot(b.id());
 }
 }  // namespace
 
-i32 zd_Behaviour::priority() const {
-    const zd_BehaviourSlot* s = slotOf(*this);
+i32 Behaviour::priority() const {
+    const BehaviourSlot* s = slotOf(*this);
     return s ? s->priority : 0;
 }
 
-u32 zd_Behaviour::channels() const {
-    const zd_BehaviourSlot* s = slotOf(*this);
+u32 Behaviour::channels() const {
+    const BehaviourSlot* s = slotOf(*this);
     return s ? s->channels : 0;
 }
 
-u32 zd_Behaviour::blocked() const {
-    const zd_BehaviourSlot* s = slotOf(*this);
+u32 Behaviour::blocked() const {
+    const BehaviourSlot* s = slotOf(*this);
     return s ? s->blocked : 0;
 }
 
-void zd_Behaviour::actorSet(Actor* actor) {
+void Behaviour::actorSet(Actor* actor) {
     // 0x10262460
     owner_ = actor;
     actor_ = actor ? static_cast<PlayableActor*>(actor->playableGet()) : nullptr;
 }
 
-void Actor::startDirect(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b) {
+void Actor::startDirect(BehaviourHandle& h, std::unique_ptr<Behaviour> b) {
     // 0x10253F60
     if (!b || !table_->slot(b->id())) {
         h.release();  // (the behaviour deleted)
@@ -178,10 +178,10 @@ void Actor::startDirect(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b) 
     behaviours_.schedule(h, std::move(b), false);
 }
 
-void Actor::startResumable(zd_BehaviourHandle& h, i32 id) {
+void Actor::startResumable(BehaviourHandle& h, i32 id) {
     // 0x10253DA0. (Its gate, +0x18's vt+8, and the rewrite of the request by +0x18's vt+0x48: [I]
     // +0x18 is null here.) The table's factory makes the behaviour that's scheduled.
-    std::unique_ptr<zd_Behaviour> b = table_->slot(id) ? table_->create(id) : nullptr;
+    std::unique_ptr<Behaviour> b = table_->slot(id) ? table_->create(id) : nullptr;
     if (!b) {
         h.release();
         return;
@@ -191,9 +191,9 @@ void Actor::startResumable(zd_BehaviourHandle& h, i32 id) {
     behaviours_.schedule(h, std::move(b), true);
 }
 
-void Actor::startResumable(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b) {
+void Actor::startResumable(BehaviourHandle& h, std::unique_ptr<Behaviour> b) {
     // 0x10253DA0 (the gate and rewrite through +0x18: [I] +0x18 is null here)
-    const zd_BehaviourSlot* s = b ? table_->slot(b->id()) : nullptr;
+    const BehaviourSlot* s = b ? table_->slot(b->id()) : nullptr;
     if (!s || !s->factory) {
         h.release();
         return;

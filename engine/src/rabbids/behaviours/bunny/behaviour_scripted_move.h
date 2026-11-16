@@ -9,13 +9,13 @@
 // +0x324 the stance, +0x328 the ragdoll. docs/gameplay/zombies.md 4.4.
 namespace rabbids {
 
-class zd_BehaviourScriptedMove final : public zd_BehaviourMoveAndPlay {
+class BehaviourScriptedMove final : public BehaviourMoveAndPlay {
 public:
-    zd_BehaviourScriptedMove() : zd_BehaviourMoveAndPlay(0x23) {}
+    BehaviourScriptedMove() : BehaviourMoveAndPlay(0x23) {}
 
     // 0x100ADED0(command, speed category, animation, stance, ragdoll, sight, phase): the
     // move-and-play's (no sound item), the phase, the stance, the ragdoll
-    void configure(const zd_EntityCommand& command, i32 speedCategory, i32 animation, i32 stance, bool ragdoll,
+    void configure(const EntityCommand& command, i32 speedCategory, i32 animation, i32 stance, bool ragdoll,
                    core::Vec3 sight, u32 phase);
 
     // 0x100ADA60

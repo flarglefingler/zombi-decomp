@@ -20,7 +20,7 @@ constexpr i64 kSignalThirdPerson = 9000, kSignalFirstPerson = 9001;
 
 }  // namespace
 
-void CAM_PlayableActorCamera::zd_GlobalFrameSet(const core::Mat4& frame, bool setPosition) {
+void CAM_PlayableActorCamera::globalFrameSet(const core::Mat4& frame, bool setPosition) {
     // 0x10194570 -> 0x102FF000.
     globalAngle_ = zd_MatrixAngles(frame);
     if (setPosition && target_ && target_->puppet())
@@ -40,7 +40,7 @@ void CAM_PlayableActorCamera::thirdPersonRequest(i32 camMode) {
     requestNoBlend_ = false;
 }
 
-void CAM_PlayableActorCamera::thirdPersonRequest(const zd_CamModeParams& params) {
+void CAM_PlayableActorCamera::thirdPersonRequest(const CamModeParams& params) {
     // 0x10193610 (0x10192EA0: the parameters copied)
     request_ = 3;
     request3_ = params;
@@ -56,7 +56,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
     // the times 0 and −1, no focal), else 9001 a request 1 that blends back unless
     // m_ThirdToFirstBlendTime is 0
     if (p->signalNow(kSignalThirdPerson)) {
-        zd_CamModeParams q;
+        CamModeParams q;
         q.camMode = 0;
         q.firstToThirdTime = 0.0f;
         q.thirdToFirstTime = -1.0f;
@@ -196,7 +196,7 @@ void CAM_PlayableActorCamera::thirdPersonSet(i32 camMode) {
     thirdPersonEnd();
 }
 
-void CAM_PlayableActorCamera::thirdPersonSet(const zd_CamModeParams& q) {
+void CAM_PlayableActorCamera::thirdPersonSet(const CamModeParams& q) {
     // 0x10193060: the same with the parameters' times, focal, offsets and flags
     if (mode_ == 2) return;
     savedFocal_ = focaleCurrent;

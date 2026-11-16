@@ -15,7 +15,7 @@ namespace rabbids {
 
 class Entity;
 
-class zd_BehaviourScream final : public zd_Behaviour {
+class BehaviourScream final : public Behaviour {
 public:
     i32 id() const override { return 0x5A; }  // 0x100AD000
 
@@ -42,7 +42,7 @@ private:
     void scream();
 
     OBJRef* target_ = nullptr;  // +8
-    zd_BehaviourHandle sub_;       // +0xC
+    BehaviourHandle sub_;       // +0xC
     i32 phase_ = 0;                // +0x10
     bool screamed_ = false;        // +0x14
 };

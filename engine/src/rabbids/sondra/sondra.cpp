@@ -326,10 +326,10 @@ void Sondra::shoot(const InterestPoint& point, OBJ* target) {
 
         // 0x10092E50 -> 0x102626A0: use behaviour 7 with the forced head reaction.
         auto hit = zombie->behaviourTable().create(7);
-        if (!dynamic_cast<zd_BehaviourHitReaction*>(hit.get())) hit = std::make_unique<zd_BehaviourHitReaction>();
+        if (!dynamic_cast<BehaviourHitReaction*>(hit.get())) hit = std::make_unique<BehaviourHitReaction>();
         const core::Vec3 at = zombie->eye();
-        static_cast<zd_BehaviourHitReaction&>(*hit).initSniperHit(at, at - muzzle());
-        zd_BehaviourHandle handle;
+        static_cast<BehaviourHitReaction&>(*hit).initSniperHit(at, at - muzzle());
+        BehaviourHandle handle;
         zombie->startDirect(handle, std::move(hit));
         handle.release();
 

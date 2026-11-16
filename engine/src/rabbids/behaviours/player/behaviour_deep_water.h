@@ -14,7 +14,7 @@ namespace rabbids {
 
 class Puppet;
 
-class zd_BehaviourDeepWater final : public zd_Behaviour {
+class BehaviourDeepWater final : public Behaviour {
 public:
     i32 id() const override { return 0x58; }
 

@@ -5,19 +5,19 @@
 
 namespace rabbids {
 
-Puppet* zd_BehaviourPlayAction::puppet() const { return owner_ ? owner_->puppet() : nullptr; }
+Puppet* BehaviourPlayAction::puppet() const { return owner_ ? owner_->puppet() : nullptr; }
 
-bool zd_BehaviourPlayAction::genericEnded(i32 generic) const {
+bool BehaviourPlayAction::genericEnded(i32 generic) const {
     const Puppet* p = puppet();
     return !p || p->actions().genericDone(generic);
 }
 
-bool zd_BehaviourPlayAction::actionEnded(i32 action) const {
+bool BehaviourPlayAction::actionEnded(i32 action) const {
     const Puppet* p = puppet();
-    return !p || p->actions().zd_NotPlaying(action);
+    return !p || p->actions().notPlaying(action);
 }
 
-void zd_BehaviourPlayAction::actionPlay(i32 action, bool b1, bool b2) {
+void BehaviourPlayAction::actionPlay(i32 action, bool b1, bool b2) {
     // 0x1000EBC0
     action_ = action;
     b1_ = b1;
@@ -29,7 +29,7 @@ void zd_BehaviourPlayAction::actionPlay(i32 action, bool b1, bool b2) {
     }
 }
 
-void zd_BehaviourPlayAction::enter(bool) {
+void BehaviourPlayAction::enter(bool) {
     // 0x1000E600
     Puppet* p = puppet();
     if (action_ == -1) {
@@ -49,7 +49,7 @@ void zd_BehaviourPlayAction::enter(bool) {
     if (soundItem_ != -1 && p) p->playSound(soundItem_, p->ownSounds(), -1, -1, 0);  // 0x10274E90
 }
 
-i32 zd_BehaviourPlayAction::update(f32, bool abort) {
+i32 BehaviourPlayAction::update(f32, bool abort) {
     // 0x1000E770
     if (abort) return kAborted;
     if (action_ == -1 && genericEnded(generic_)) return kDone;

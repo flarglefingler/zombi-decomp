@@ -13,7 +13,7 @@ namespace rabbids {
 
 class Entity;
 
-class zd_BehaviourPunch final : public zd_Behaviour {
+class BehaviourPunch final : public Behaviour {
 public:
     i32 id() const override { return 0x4E; }
 

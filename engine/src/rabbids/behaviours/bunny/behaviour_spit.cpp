@@ -16,21 +16,21 @@ namespace {
 
 // 0x10092E90 then 0x10091DB0(generic, 0, 0, −1): the table's behaviour 0x3E (or the default),
 // started at once (0x10253F60) into `h`
-void playGeneric(Actor& on, zd_BehaviourHandle& h, i32 generic) {
-    std::unique_ptr<zd_Behaviour> b = on.behaviourTable().create(0x3E);
-    if (!b) b = std::make_unique<zd_BehaviourPlayGeneric>();
-    if (auto* p = dynamic_cast<zd_BehaviourPlayGeneric*>(b.get())) p->configure(generic, false, false, -1);
+void playGeneric(Actor& on, BehaviourHandle& h, i32 generic) {
+    std::unique_ptr<Behaviour> b = on.behaviourTable().create(0x3E);
+    if (!b) b = std::make_unique<BehaviourPlayGeneric>();
+    if (auto* p = dynamic_cast<BehaviourPlayGeneric*>(b.get())) p->configure(generic, false, false, -1);
     on.startDirect(h, std::move(b));
 }
 
 }  // namespace
 
-void zd_BehaviourSpit::configure(const Entity* target) {
+void BehaviourSpit::configure(const Entity* target) {
     // 0x100AE6F0
     target_ = target ? g_AIFunctionTable->OBJ_ObjRefGet(target->object) : nullptr;
 }
 
-void zd_BehaviourSpit::enter(bool resumed) {
+void BehaviourSpit::enter(bool resumed) {
     // 0x100ADFF0
     sub_.release();  // the null record
     launched_ = false;
@@ -43,10 +43,10 @@ void zd_BehaviourSpit::enter(bool resumed) {
     phase_ = 1;
 }
 
-i32 zd_BehaviourSpit::update(f32, bool abort) {
+i32 BehaviourSpit::update(f32, bool abort) {
     // 0x100AE1E0
     if (abort) return kAborted;
-    Entity* target = zd_EntityOfRef(target_);  // SCR_ObjRefResolve, OBJ_MDFGet 0x45, vt+0x2C
+    Entity* target = entityOfRef(target_);  // SCR_ObjRefResolve, OBJ_MDFGet 0x45, vt+0x2C
     if (!target) return kFailed;
     i32 result = kRunning;
 
@@ -72,7 +72,7 @@ i32 zd_BehaviourSpit::update(f32, bool abort) {
     }
 
     // Facing and looking at the target (0x1000CBA0, 0x1025A4E0 twice, 0x1025B880)
-    zd_EntityCommand c;
+    EntityCommand c;
     c.sight.entity(target);
     c.look.entity(target);
     owner_->commandSubmit(c);
@@ -80,13 +80,13 @@ i32 zd_BehaviourSpit::update(f32, bool abort) {
     return result;
 }
 
-void zd_BehaviourSpit::exit(bool) {
+void BehaviourSpit::exit(bool) {
     // 0x100AE0F0
     if (!sub_.null() && !sub_.ended()) sub_.kill(false);  // 0x10097990(.., 0)
     sub_.release();
 }
 
-void zd_BehaviourSpit::launch(Entity& target) {
+void BehaviourSpit::launch(Entity& target) {
     // 0x100AE2A0..0x100AE5C7
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -124,7 +124,7 @@ void zd_BehaviourSpit::launch(Entity& target) {
         v = {dx * inv * speed, dy * inv * speed, dz * inv * speed};
     }
 
-    const zd_ProjectileAttack attack;  // 0x1004D4E0
+    const ProjectileAttack attack;  // 0x1004D4E0
     const f32 inv = 1.0f / std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
     proj->launchBy({v.x * inv, v.y * inv, v.z * inv}, m, 1.0f, attack, nullptr, v, zombie);  // vt+0x7C
     launched_ = true;

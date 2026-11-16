@@ -8,7 +8,7 @@
 // 0.1 s; it never ends by itself (the blow's end kills the zombie, docs/gameplay/melee.md 6).
 namespace rabbids {
 
-class zd_BehaviourFinishHimFreeze final : public zd_Behaviour {
+class BehaviourFinishHimFreeze final : public Behaviour {
 public:
     i32 id() const override { return 0x59; }  // 0x10091450
 

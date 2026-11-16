@@ -13,7 +13,7 @@
 // it. docs/player.md, The U-turn.
 namespace rabbids {
 
-class zd_BehaviourUTurn final : public zd_Behaviour {
+class BehaviourUTurn final : public Behaviour {
 public:
     i32 id() const override { return 0x2F; }
     void enter(bool resumed) override;        // 0x100F8410

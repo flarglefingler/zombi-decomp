@@ -34,18 +34,18 @@ bool same(core::Vec3 a, core::Vec3 b, f32 e) {
 }
 }  // namespace
 
-zd_BehaviourPathMove::~zd_BehaviourPathMove() {
+BehaviourPathMove::~BehaviourPathMove() {
     if (path_) path_->release();
 }
 
-Actor& zd_BehaviourPathMove::actor() const { return *owner_; }
+Actor& BehaviourPathMove::actor() const { return *owner_; }
 
-BaseEnemy_Puppet* zd_BehaviourPathMove::puppet() const {
+BaseEnemy_Puppet* BehaviourPathMove::puppet() const {
     // the actor's vt+0xA4
     return owner_ ? dynamic_cast<BaseEnemy_Puppet*>(owner_->puppet()) : nullptr;
 }
 
-void zd_BehaviourPathMove::configure(const zd_EntityCommand& command, i32 speedCategory, bool run) {
+void BehaviourPathMove::configure(const EntityCommand& command, i32 speedCategory, bool run) {
     // 0x100A7E00
     command_.reset();
     command_.merge(command);
@@ -53,7 +53,7 @@ void zd_BehaviourPathMove::configure(const zd_EntityCommand& command, i32 speedC
     run_ = run;
 }
 
-void zd_BehaviourPathMove::enter(bool) {
+void BehaviourPathMove::enter(bool) {
     // 0x100A77E0
     if (BaseEnemy_Puppet* p = puppet()) {
         p->speedCategorySet(speedCategory_);       // 0x100D01D0
@@ -68,7 +68,7 @@ void zd_BehaviourPathMove::enter(bool) {
     request();  // 0x100A6E50
 }
 
-void zd_BehaviourPathMove::exit(bool) {
+void BehaviourPathMove::exit(bool) {
     // 0x100A78A0
     Actor& a = actor();
     a.crossingSet(false, false);  // 0x102559D0(0, 0)
@@ -89,7 +89,7 @@ void zd_BehaviourPathMove::exit(bool) {
     if (p && p->category(3)) p->categorySet(2);  // a climbing puppet back to 2 (vt+0x120)
 }
 
-void zd_BehaviourPathMove::request() {
+void BehaviourPathMove::request() {
     // 0x100A6E50
 #pragma clang fp contract(off)
     Actor& a = actor();
@@ -159,7 +159,7 @@ void zd_BehaviourPathMove::request() {
     }
 }
 
-void zd_BehaviourPathMove::fetch() {
+void BehaviourPathMove::fetch() {
     // 0x100A76B0: the next point, skipping those within 0.3 m of the current one (no links)
 #pragma clang fp contract(off)
     if (hasPoint_) {
@@ -174,7 +174,7 @@ void zd_BehaviourPathMove::fetch() {
     more_ = hasPoint_;
 }
 
-void zd_BehaviourPathMove::advance() {
+void BehaviourPathMove::advance() {
     // 0x100A7E40: a NET's node object at +0x298 takes priority over the next path point.
     atLink_ = false;  // +0x2BC
     if (netCurrent_) {
@@ -214,7 +214,7 @@ void zd_BehaviourPathMove::advance() {
     command();  // 0x100A8BA0
 }
 
-void zd_BehaviourPathMove::turnStart() {
+void BehaviourPathMove::turnStart() {
     // 0x100A8820: from a standstill (the velocity off the way to the waypoint, dot < 0.3), a turn
     // on the spot (crossing state 2)
 #pragma clang fp contract(off)
@@ -265,13 +265,13 @@ void zd_BehaviourPathMove::turnStart() {
     p->playAction(action_, false, false, 0);  // 0x1025BF60
 }
 
-void zd_BehaviourPathMove::turnUpdate(f32 dt) {
+void BehaviourPathMove::turnUpdate(f32 dt) {
     // 0x100A8A60: over once the turn's action has ended or left its first item (0x1025BD70), and
     // the angle left is turned
 #pragma clang fp contract(off)
     BaseEnemy_Puppet* p = puppet();
     bool done = true;
-    if (p && !p->actions().zd_NotPlaying(action_)) {
+    if (p && !p->actions().notPlaying(action_)) {
         // 0x1025BD70: the current item of the puppet's kit action, −1 when it has none
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         MDF* kit = p->actions().kit();
@@ -304,7 +304,7 @@ void zd_BehaviourPathMove::turnUpdate(f32 dt) {
     }
 }
 
-void zd_BehaviourPathMove::command() {
+void BehaviourPathMove::command() {
     // 0x100A8BA0 without a link
 #pragma clang fp contract(off)
     if (command_.targetType == 3 && !command_.targetEntity()) return;
@@ -369,7 +369,7 @@ void zd_BehaviourPathMove::command() {
         f32 radius = 0.01f, arrive = 0.0f;
         if ((more_ || netCurrent_) && (cur_.isLink != 1 || crossing_ == 4)) {
             radius = netCurrent_ ? 0.05f : 0.3f;
-            zd_CommandSpeed s = command_.speed;  // 0x10259FC0, 0x10259E90
+            CommandSpeed s = command_.speed;  // 0x10259FC0, 0x10259E90
             s.resolve(a.maxSpeed());             // 0x1025AA20
             arrive = s.value;
         }
@@ -435,7 +435,7 @@ void zd_BehaviourPathMove::command() {
     work_.fC4 = x.y * d.y + d.x * x.x + x.z * d.z < 0.0f ? k * -1.0f : k * 1.0f;
 }
 
-void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
+void BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
     // 0x100A9B60 without a link
 #pragma clang fp contract(off)
     Actor& a = actor();
@@ -607,14 +607,14 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
     }
 }
 
-i32 zd_BehaviourPathMove::update(f32 dt, bool abort) {
+i32 BehaviourPathMove::update(f32 dt, bool abort) {
     // 0x100A7970
     f32 blend = 0.0f;
     if (state_ == 1 || state_ == 2) return state_;
     command();
     BaseEnemy_Puppet* p = puppet();
     if (p) p->commandedSet(false);  // +0x1F0
-    const bool ended = !p || p->actions().zd_NotPlaying(action_);  // 0x1025BE80
+    const bool ended = !p || p->actions().notPlaying(action_);  // 0x1025BE80
     const bool playing = !ended;
     const bool timed = p && 0.0f < p->actions().timer();  // 0x1025BCD0: +0xF8
 
@@ -670,7 +670,7 @@ i32 zd_BehaviourPathMove::update(f32 dt, bool abort) {
 
     work_.blend = blend;    // +0x190
     a.commandSubmit(work_);  // 0x1025B880
-    p->commandedSet(p->actions().zd_NotPlaying(action_));
+    p->commandedSet(p->actions().notPlaying(action_));
     return state_;
 }
 

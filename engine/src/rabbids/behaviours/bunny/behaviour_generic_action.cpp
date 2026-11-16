@@ -5,8 +5,8 @@
 
 namespace rabbids {
 
-void zd_BehaviourGenericAction::configure(i32 generic, i32 soundItem, const zd_EntityCommand& command, bool b1, bool b2,
-                                          f32 duration) {
+void BehaviourGenericAction::configure(i32 generic, i32 soundItem, const EntityCommand& command, bool b1, bool b2,
+                                       f32 duration) {
     // 0x10263860
     generic_ = generic;
     soundItem_ = soundItem;
@@ -18,7 +18,7 @@ void zd_BehaviourGenericAction::configure(i32 generic, i32 soundItem, const zd_E
     command_.merge(command);
 }
 
-void zd_BehaviourGenericAction::enter(bool resumed) {
+void BehaviourGenericAction::enter(bool resumed) {
     // 0x10263630 (the puppet through the actor's vt+0xA4)
     if (generic_ == 0x10000)
         if (auto* p = dynamic_cast<BaseEnemy_Puppet*>(puppet())) {
@@ -31,14 +31,14 @@ void zd_BehaviourGenericAction::enter(bool resumed) {
             else if (m == 2)
                 generic_ = 0x10002;
         }
-    zd_BehaviourPlayAction::enter(resumed);  // 0x1000E600
+    BehaviourPlayAction::enter(resumed);  // 0x1000E600
     if (resumed) return;
     timer_ = duration_;
     untilEnd_ = duration_ == 0.0f;
     if (generic_ == -1 && action_ == -1) untilEnd_ = false;
 }
 
-i32 zd_BehaviourGenericAction::update(f32 dt, bool abort) {
+i32 BehaviourGenericAction::update(f32 dt, bool abort) {
     // 0x102636F0
     f32 t = timer_ - dt;
     if (0.0f <= -t) t = 0.0f;

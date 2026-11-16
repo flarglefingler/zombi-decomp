@@ -116,8 +116,8 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
             // unless the puppet's signal list 0x177C is live (0x100D8920, 0x10253DA0)
             if (((-1 < type && type < 0x56) || type == 0x12E || type == 0x12F) && equipped_ == -1) {  // 0x100E0630
                 if (PlayableActor* a = playerActor(); a && a->puppet() && !a->puppet()->signalNow(0x177C)) {
-                    zd_BehaviourHandle h;
-                    a->startResumable(h, std::make_unique<zd_BehaviourWeaponSwitch>(2, type));
+                    BehaviourHandle h;
+                    a->startResumable(h, std::make_unique<BehaviourWeaponSwitch>(2, type));
                 }
             }
         }

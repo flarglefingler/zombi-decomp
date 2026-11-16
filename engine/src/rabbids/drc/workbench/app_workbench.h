@@ -97,7 +97,7 @@ private:
     // the precision's, +0x14 the capacity's
     struct Weapon {
         i32 type = -1;           // +0
-        zd_WeaponStats weapon;   // +4: the WE* of m_weaponObjectList's object (0x100D9140)
+        WeaponStats weapon;   // +4: the WE* of m_weaponObjectList's object (0x100D9140)
         std::array<i32, 4> states{1, 1, 1, 1};  // +8, +0xC, +0x10, +0x14 (perks 0, 1, 3, 2)
     };
 

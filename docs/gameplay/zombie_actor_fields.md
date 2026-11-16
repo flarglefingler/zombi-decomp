@@ -210,7 +210,7 @@ The 146 fields the registration lists, by offset. **mirrored**: ours reads it by
 | `0xD24..0xD27` | super zombie, evolved, explosive, exploded | the reset clears the four with one word | mirrored |
 | `0xD28` | the explosive's zone copy |  | mirrored |
 | `0xD2C..0xD2E` | first attack, lethal punch, doctor |  | mirrored |
-| `0xD30..0xE3C` | the spawner's tuning copy (`zd_ZombiTunning`, 0x10C bytes) | `0x10094350` copies, `0x100994A0` reads | mirrored (`tuning_`, offsets in `zombi_tunning.h`) |
+| `0xD30..0xE3C` | the spawner's tuning copy (`ZombiTunning`, 0x10C bytes) | `0x10094350` copies, `0x100994A0` reads | mirrored (`tuning_`, offsets in `zombi_tunning.h`) |
 | `0xE40..0xE44` | rage, in the rage radius |  | mirrored |
 | `0xE45` | the wolf trap's flag | set by `0x100A12D0`, read by the hub (`0x100B4A05`) | unreachable: no `AI_WolfTrap` object |
 | `0xE46` | a byte the start clears | written by `0x1009B4D0`, read by no code of the DLL | dead |

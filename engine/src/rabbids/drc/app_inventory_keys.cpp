@@ -438,7 +438,7 @@ void AppInventory::itemInfoSend() {
     // 0x10169600 → 0x100D9140): its description formatted with its statistics' texts (0x10054750,
     // 0x10054950, 0x10054E40, 0x10054630, each kept to 7 characters), 4 and 0x4D; another item's
     // 0xB and 0x21
-    zd_WeaponStats stats;
+    WeaponStats stats;
     if (!inventory_ || !inventory_->templateWeaponStats(type, &stats)) {
         send(icon, titleText, descriptionText, 0xB, 0x21);
         return;

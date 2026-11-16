@@ -88,8 +88,8 @@ i32 startPlayerAction(ai::Model*, const reflx::MethodParams* p) {
     }
 
     if (PlayableActor* actor = playerActor(id)) {
-        zd_BehaviourHandle h;
-        actor->startDirect(h, std::make_unique<zd_BehaviourPlayerAction>(action));
+        BehaviourHandle h;
+        actor->startDirect(h, std::make_unique<BehaviourPlayerAction>(action));
     }
 
     return 1;
@@ -118,7 +118,7 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::MethodParams* params) {
     PlayableActor* actor = playerActor(0);
     if (!actor || !actor->puppet()) return 0;
 
-    zd_EntityCommand command;
+    EntityCommand command;
     if (mover) {
         command.goToObject(mover, 0.0001f);  // 0x38D1B717
         command.speed.factor2(1.0f);

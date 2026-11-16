@@ -256,7 +256,7 @@ void CharacterVFX::rainUpdate(f32 dt) {
 }
 
 void CharacterVFX::hook(const char* what) {
-    if (auto* p = dynamic_cast<BaseEnemy_Puppet*>(puppet_)) p->zd_EffectHook(what);
+    if (auto* p = dynamic_cast<BaseEnemy_Puppet*>(puppet_)) p->effectHook(what);
 }
 
 void CharacterVFX::clear(bool start) {

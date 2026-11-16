@@ -42,7 +42,7 @@ bool BunnyActor::explosiveTrigger(zd_Paf& paf) {
     // explosion, and the paf turned into a kill (0x80000)
     if (!explosive_) return false;
     u32 bone = kSpine;
-    if (enemyPuppet() && !(paf.type & 0x8000)) bone = zd_PafBone(paf.parts);
+    if (enemyPuppet() && !(paf.type & 0x8000)) bone = pafBone(paf.parts);
     bool ok = bone != kHead && bone != kNeck;
     if (!explodeOnMembersShoot_)
         ok = ok && bone != kLeftForeArm && bone != kRightForeArm && bone != kLeftLeg && bone != kRightLeg;
@@ -75,7 +75,7 @@ void BunnyActor::explode() {
     // the offset (0, 0, 1), an empty record (0x1003B670), deleting its projectile, no owner, weapon
     // type −1, no projectile, 0, 1) and started (vt+0x7C)
     if (Effect_Base* fx = instanceOf<Effect_Base>(zone)) {
-        fx->apply({0.0f, 0.0f, 1.0f}, zd_WeaponPafRecord{}, true, nullptr, -1, nullptr, 0, true);
+        fx->apply({0.0f, 0.0f, 1.0f}, WeaponPafRecord{}, true, nullptr, -1, nullptr, 0, true);
         fx->effectStart();
     }
 

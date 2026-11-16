@@ -16,7 +16,7 @@ namespace rabbids {
 
 class InteractiveTemplate;
 
-class zd_BehaviourFinishHim final : public zd_Behaviour {
+class BehaviourFinishHim final : public Behaviour {
 public:
     i32 id() const override { return 0x53; }  // 0x1000E360
 

@@ -44,7 +44,7 @@ private:
     void wavesReset();
 
     // (tools) a line of the horde's log
-    void zd_Log(i32 wave, i32 what, i32 enemy, const char* text) const;
+    void log(i32 wave, i32 what, i32 enemy, const char* text) const;
 
     bool automaticStartFirstWave_ = false;  // +0x30 m_Horde_AutomaticStartFirstWave
     bool loopAtEnd_ = false;                // +0x31 m_Horde_LoopAtEnd

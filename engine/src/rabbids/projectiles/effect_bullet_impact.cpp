@@ -29,7 +29,7 @@ void Effect_BulletImpact::update(f32 dt) {
     life_ = dt + life_;
 }
 
-void Effect_BulletImpact::apply(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner,
+void Effect_BulletImpact::apply(core::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner,
                                 i32 weaponType, OBJ* projectile, i32 a9, bool a10) {
     // 0x1003C820
 #pragma clang fp contract(off)

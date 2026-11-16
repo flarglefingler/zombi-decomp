@@ -149,7 +149,7 @@ public:
     void pafReceive(const zd_Paf& paf) override;
 
     // vt+0x140 (0x100DF5C0): the generic 0x80000 (80 Weapon_Hit), no sound
-    void hitAction(const zd_Paf&, zd_HitReaction& r) override {
+    void hitAction(const zd_Paf&, HitReaction& r) override {
         r.generic = 0x80000;
         r.sound = -1;
     }
@@ -173,7 +173,7 @@ public:
     void deadUpdate(f32 dt) override;
 
     // 0x1019AF50: the table's death (behaviour 2)
-    std::unique_ptr<zd_Behaviour> deathBehaviour() override;
+    std::unique_ptr<Behaviour> deathBehaviour() override;
 
     // --- The HUD's gauges and hit screen (playable_actor_hud.cpp; docs/formats/fire.md 7.5) ---
     // For the tools: the hit screen's time left (+0xD74), the health the bar last showed (+0xDA0)
@@ -330,16 +330,16 @@ public:
 
     // 0x10024290 / +0x1010: event tracks merge a command for this frame;
     // behaviour 0x19 submits it, then frees it (0x10100E90).
-    void zd_ForcedMoveSet(const zd_EntityCommand& command) {
+    void zd_ForcedMoveSet(const EntityCommand& command) {
         if (!forcedMove_)
-            forcedMove_ = std::make_unique<zd_EntityCommand>(command);
+            forcedMove_ = std::make_unique<EntityCommand>(command);
         else
             forcedMove_->merge(command);
     }
 
     bool zd_ForcedMovePending() const { return bool(forcedMove_); }
     void zd_ForcedMoveApply() {
-        commandSubmit(forcedMove_ ? *forcedMove_ : zd_EntityCommand{});
+        commandSubmit(forcedMove_ ? *forcedMove_ : EntityCommand{});
         forcedMove_.reset();
     }
 
@@ -417,7 +417,7 @@ public:
 
     // vt+0x1D8 (0x100E6760 -> 0x10255FD0): a shot of the weapon in hand's attack with the hits found
     // at the press
-    void shoot(i32 attack, const zd_WeaponHits& hits);
+    void shoot(i32 attack, const WeaponHits& hits);
 
     // 0x100DC4B0: the aim asked for (action 7 held, a weapon in hand, not in a crouch area or deep
     // water)
@@ -830,7 +830,7 @@ protected:
     i32 rank() const override { return 10; }
 
 private:
-    std::unique_ptr<zd_EntityCommand> forcedMove_;  // +0x1010
+    std::unique_ptr<EntityCommand> forcedMove_;  // +0x1010
 
     // The listener the actor registers with the user manager (+0x378, vtable 0x10329508): its
     // event 0x2000 (vt+0x40, 0x100E7C30) runs the torch's update with TIME's dt.
@@ -1019,7 +1019,7 @@ private:
     // The interactions
     InteractiveTemplate* currentTemplate_ = nullptr;  // +0xE40
     std::weak_ptr<const char> zd_currentTemplateLife_;  // (tools, zd_CurrentTemplateAlive)
-    zd_BehaviourHandle interaction_;  // +0xE44: its behaviour
+    BehaviourHandle interaction_;  // +0xE44: its behaviour
 
     // The frame a corpse's loot action 0x1000008 started at (+0xBC8, the actor's object matrix,
     // 0x100F6900 from the interaction's enter 0x100F8520), and the frames left (+0xC08) before the

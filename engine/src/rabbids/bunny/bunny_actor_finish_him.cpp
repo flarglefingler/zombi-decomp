@@ -159,17 +159,17 @@ void BunnyActor::finishHimUse() {
     // b2, no sound), started directly and let go
     const Puppet* p = puppet();
     if (!p || p->genericLookup(kFinishHimGeneric) == -1) return;
-    std::unique_ptr<zd_Behaviour> made = zd_BunnyBehaviourTable().create(0x3E);
-    std::unique_ptr<zd_BehaviourPlayGeneric> b;
-    if (auto* t = dynamic_cast<zd_BehaviourPlayGeneric*>(made.get())) {
+    std::unique_ptr<Behaviour> made = bunnyBehaviourTable().create(0x3E);
+    std::unique_ptr<BehaviourPlayGeneric> b;
+    if (auto* t = dynamic_cast<BehaviourPlayGeneric*>(made.get())) {
         made.release();
         b.reset(t);
     } else {
-        b = std::make_unique<zd_BehaviourPlayGeneric>();
+        b = std::make_unique<BehaviourPlayGeneric>();
     }
 
     b->configure(kFinishHimGeneric, false, true, -1);
-    zd_BehaviourHandle h;
+    BehaviourHandle h;
     startDirect(h, std::move(b));
 }
 
@@ -200,17 +200,17 @@ void BunnyActor::finishHimEnd() {
         paf.weaponType = 9;
         paf.sender = sender->handle();
         paf.parts.push_back(zd_PafBodyPart{});
-        std::unique_ptr<zd_Behaviour> made = zd_BunnyBehaviourTable().create(9);
-        std::unique_ptr<zd_BehaviourHitReactionRagdoll> b;
-        if (auto* t = dynamic_cast<zd_BehaviourHitReactionRagdoll*>(made.get())) {
+        std::unique_ptr<Behaviour> made = bunnyBehaviourTable().create(9);
+        std::unique_ptr<BehaviourHitReactionRagdoll> b;
+        if (auto* t = dynamic_cast<BehaviourHitReactionRagdoll*>(made.get())) {
             made.release();
             b.reset(t);
         } else {
-            b = std::make_unique<zd_BehaviourHitReactionRagdoll>();
+            b = std::make_unique<BehaviourHitReactionRagdoll>();
         }
 
         b->initRagdoll(paf, false);
-        zd_BehaviourHandle h;
+        BehaviourHandle h;
         startDirect(h, std::move(b));
     }
 

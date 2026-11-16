@@ -114,7 +114,7 @@ BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("r
     // tuning keeps it: the infected former survivor's (PlayerZombieSpawner mode 3)
     for (size_t i = 0, n = values.arraySize("m_ScriptPhases"); i < n; i++) {
         const reflx::View entry = values.element("m_ScriptPhases", i);
-        zd_ScriptPhase ph;
+        ScriptPhase ph;
         if (const u32 key = entry.keyField("m_Move_DestObj").value_or(0))
             if (OBJ* dest = g_ai_EngineInterface->levelObjectGet(key))
                 ph.destination = g_AIFunctionTable->OBJ_ObjRefGet(dest);
@@ -280,7 +280,7 @@ void BunnyActor::init() {
     // 0x102562C0: the Entity's init (0x1025CAA0), vt+0x104 (0x10097960: the table DAT_10366930,
     // 0x1025DE10(0xBF)), +0x2B0..+0x2B8 = −1
     Entity::init();
-    behavioursInit(zd_BunnyBehaviourTable(), 0xBF);
+    behavioursInit(bunnyBehaviourTable(), 0xBF);
 }
 
 void BunnyActor::start() {
@@ -289,7 +289,7 @@ void BunnyActor::start() {
     // 0x100AFAD0), set by 0x10255990 (+0x2F0, its +4 the actor) and its vt+8 (0x100B0D40)
     Entity::start();
     if (!controller_) {
-        controller_ = std::make_unique<zd_BunnyController>(*this);
+        controller_ = std::make_unique<BunnyController>(*this);
         controller_->init();
     }
 
@@ -307,9 +307,9 @@ void BunnyActor::start() {
     // +0x2EC (vt+0xD8's setter 0x10255A10) stays 0, the constructor's: its only caller is the
     // RTS mode's AI_Spawner_Multiple (0x10239E30), which no campaign level copies.
     {
-        auto b = std::make_unique<zd_BehaviourDelayedAction>();
+        auto b = std::make_unique<BehaviourDelayedAction>();
         b->configure(-1, 0.0f);
-        zd_BehaviourHandle h;
+        BehaviourHandle h;
         startDirect(h, std::move(b));
     }
 
@@ -679,7 +679,7 @@ bool BunnyActor::blocked(bool walls, bool actors, bool strict) const {
     return p && p->blocked(walls, actors, strict);
 }
 
-void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
+void BunnyActor::tuningTake(const ZombiTunning& t) {
     // 0x100994A0 (0x10094350 copies the tuning to +0xD30)
     tuning_ = t;
     speedCategory_ = t.speedCategory;  // +0x46C
@@ -710,7 +710,7 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
     if (t.scriptedPhase == 0) {
         if (t.stance != -1) {
             phases_.clear();
-            zd_ScriptPhase ph;
+            ScriptPhase ph;
             ph.stance = t.stance;
             if (t.animation != -1) ph.waitAnims.push_back(t.animation);
             ph.ragdoll = t.ragdoll;
@@ -719,7 +719,7 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
     } else {
         phases_.clear();
         for (const auto& source : t.scriptedPhases) {
-            zd_ScriptPhase ph;
+            ScriptPhase ph;
             if (source.destination)
                 if (OBJ* dest = g_ai_EngineInterface->levelObjectGet(source.destination))
                     ph.destination = g_AIFunctionTable->OBJ_ObjRefGet(dest);

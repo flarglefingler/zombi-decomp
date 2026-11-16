@@ -23,9 +23,9 @@ void BunnyActor::burnStart(const zd_Paf& paf, bool quiet) {
         flinch.sender = paf.sender;
         flinch.weaponType = 1;
         flinch.parts.emplace_back(); // 0x1001D380(0), appended by 0x10010500
-        auto reaction = std::make_unique<zd_BehaviourHitReaction>();
+        auto reaction = std::make_unique<BehaviourHitReaction>();
         reaction->initHit(flinch, false);
-        zd_BehaviourHandle handle;
+        BehaviourHandle handle;
         startDirect(handle, std::move(reaction));
     }
 

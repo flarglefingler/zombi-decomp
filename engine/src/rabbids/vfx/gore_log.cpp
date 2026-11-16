@@ -9,7 +9,7 @@ std::vector<GoreEvent>& events() {
 }
 }  // namespace
 
-void zd_GoreLogAdd(const GoreEvent& event) {
+void goreLogAdd(const GoreEvent& event) {
     // (bounded: a session without ZOMBI --headless --gore never takes them)
     if (events().size() >= 4096) return;
     GoreEvent captured = event;
@@ -17,7 +17,7 @@ void zd_GoreLogAdd(const GoreEvent& event) {
     events().push_back(captured);
 }
 
-std::vector<GoreEvent> zd_GoreLogTake() {
+std::vector<GoreEvent> goreLogTake() {
     std::vector<GoreEvent> e = std::move(events());
     events().clear();
     return e;

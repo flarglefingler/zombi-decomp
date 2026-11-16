@@ -50,8 +50,8 @@ void AppInventory::setNaked(bool naked, OBJ* lootObject) {
 
     equipped_ = -1;
     if (actor) {
-        zd_BehaviourHandle handle;
-        actor->startResumable(handle, std::make_unique<zd_BehaviourWeaponClear>());
+        BehaviourHandle handle;
+        actor->startResumable(handle, std::make_unique<BehaviourWeaponClear>());
     }
 }
 

@@ -22,7 +22,7 @@ namespace rabbids {
 
 class Entity;
 
-class zd_BehaviourPairedAction : public zd_Behaviour {
+class BehaviourPairedAction : public Behaviour {
 public:
     i32 id() const override { return 0x3D; }
 

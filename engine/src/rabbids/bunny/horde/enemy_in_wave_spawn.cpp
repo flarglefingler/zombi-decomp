@@ -130,7 +130,7 @@ bool EnemyInWave::spawn(OBJ* model, OBJ* point, f32 radius, i32 count) {
                 spawned_++;
             }
 
-            zd_notes_.push_back({e != nullptr, pos});
+            notes_.push_back({e != nullptr, pos});
         } else {
             OBJ* copy = ai.OBJ_DuplicatePosSet(model, &pos);
             ai.OBJ_ControlRenderSet(copy, 1);

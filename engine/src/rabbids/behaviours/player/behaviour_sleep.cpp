@@ -29,14 +29,14 @@ PlayerManager* controllerOf(PlayableActor* actor) {
 
 }  // namespace
 
-InteractiveBed* zd_BehaviourSleep::bed() const {
+InteractiveBed* BehaviourSleep::bed() const {
     // SCR_ObjRefResolve(+0xC) -> 0x100F45A0: the object's class-0x45 instances in rank order, the
     // first that is a rabbids::InteractiveBed (0x31DDF48F)
     OBJ* o = bed_ ? g_AIFunctionTable->SCR_ObjRefResolve(bed_) : nullptr;
     return o ? instanceOf<InteractiveBed>(o) : nullptr;
 }
 
-void zd_BehaviourSleep::enter(bool) {
+void BehaviourSleep::enter(bool) {
     // 0x100F81A0 (the DLL calls the game manager's HUD without testing it; in play there's one)
     if (zd_Hud* hud = zd_GameHud()) hud->fadeDisplay(1);  // 0x1012EC70(1)
     if (PlayerManager* c = controllerOf(actor_)) c->actionSetSet(3);  // 0x10196A90(3)
@@ -48,7 +48,7 @@ void zd_BehaviourSleep::enter(bool) {
     }
 }
 
-void zd_BehaviourSleep::oneShot() {
+void BehaviourSleep::oneShot() {
     // 0x100F5150
     if (done_) return;
     done_ = true;
@@ -74,7 +74,7 @@ void zd_BehaviourSleep::oneShot() {
     zd_FlowLogAdd(e);
 }
 
-i32 zd_BehaviourSleep::update(f32 dt, bool abort) {
+i32 BehaviourSleep::update(f32 dt, bool abort) {
     // 0x101030C0
     time_ = dt + time_;
     const Universe* u = Universe::instance();
@@ -91,7 +91,7 @@ i32 zd_BehaviourSleep::update(f32 dt, bool abort) {
     return b && !b->cineReady() ? kRunning : kDone;
 }
 
-i32 zd_BehaviourSleep::stop(i32) {
+i32 BehaviourSleep::stop(i32) {
     // 0x100FA230
     if (InteractiveBed* b = bed()) {
         b->cineApplySet(false);  // 0x1017CA60

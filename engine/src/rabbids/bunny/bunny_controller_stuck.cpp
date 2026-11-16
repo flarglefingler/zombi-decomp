@@ -1,4 +1,4 @@
-// zd_BunnyController's stuck zombie state (9): it lies where it is and plays its map's generics as
+// BunnyController's stuck zombie state (9): it lies where it is and plays its map's generics as
 // a target comes and goes. docs/gameplay/zombie_types.md 10.
 
 #include <cmath>
@@ -17,14 +17,14 @@ namespace {
 // Behaviour 0 (0x100AFA10: the actor's table's (+0x324, 0x1025D300(0)), else 0x10263580) with the
 // generic `generic` and the command, until the generic action ends (0x10263860(generic, −1, the
 // command, 0, 1, 0))
-std::unique_ptr<zd_Behaviour> stuckGeneric(const BunnyActor& actor, i32 generic, const zd_EntityCommand& command) {
-    std::unique_ptr<zd_BehaviourGenericAction> b;
-    std::unique_ptr<zd_Behaviour> made = actor.behaviourTable().create(0);
-    if (auto* g = dynamic_cast<zd_BehaviourGenericAction*>(made.get())) {
+std::unique_ptr<Behaviour> stuckGeneric(const BunnyActor& actor, i32 generic, const EntityCommand& command) {
+    std::unique_ptr<BehaviourGenericAction> b;
+    std::unique_ptr<Behaviour> made = actor.behaviourTable().create(0);
+    if (auto* g = dynamic_cast<BehaviourGenericAction*>(made.get())) {
         made.release();
         b.reset(g);
     } else {
-        b = std::make_unique<zd_BehaviourGenericAction>(0);
+        b = std::make_unique<BehaviourGenericAction>(0);
     }
 
     b->configure(generic, -1, command, false, true, 0.0f);
@@ -32,7 +32,7 @@ std::unique_ptr<zd_Behaviour> stuckGeneric(const BunnyActor& actor, i32 generic,
 }
 }  // namespace
 
-void zd_BunnyController::stuckEnter() {
+void BunnyController::stuckEnter() {
     // 0x100B8D70: entered (+0x159); a stay (the target's actor, vt+0xAC, is asked for and unused);
     // lying still (generic 8), started resumable into +0x58; step 0 (+0x168)
     stuckEntered_ = true;
@@ -41,16 +41,16 @@ void zd_BunnyController::stuckEnter() {
     stuckStep_ = 0;
 }
 
-void zd_BunnyController::stuckExit() {
+void BunnyController::stuckExit() {
     // 0x100B6A50: the tick sends it back
     stuckEntered_ = false;
 }
 
-void zd_BunnyController::stuckUpdate() {
+void BunnyController::stuckUpdate() {
     // 0x100B6080. d: the distance to its target (+0x5C) while the target's actor (vt+0xAC) lives
     // (+0x1B4 > 0), −1 without one
     f32 d = -1.0f;
-    if (Entity* t = zd_EntityOfRef(target_)) {
+    if (Entity* t = entityOfRef(target_)) {
         const auto* a = dynamic_cast<const Actor*>(t->actorGet());
         if (!(a && a->health() <= 0.0f)) {
             const core::Vec3 p = actor_.object->posGet(), q = t->object->posGet();

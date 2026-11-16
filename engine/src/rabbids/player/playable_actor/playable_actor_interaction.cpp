@@ -39,13 +39,13 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
     // 0x100E0190: by the template's type (+0x30). The behaviour started directly, its handle kept
     // (+0xE44), the template the current one (+0xE40)
     if (!t) return;
-    zd_BehaviourHandle h;
+    BehaviourHandle h;
     switch (t->type()) {
         case 4: {
             // An ObstacleLow: behaviour 0x4B (0x100D8650) on the object's AI instance of that
             // class (0x100D8F60, the template itself here)
             auto* o = static_cast<ObstacleLow*>(t);
-            startDirect(h, std::make_unique<zd_BehaviourObstacle>(o));
+            startDirect(h, std::make_unique<BehaviourObstacle>(o));
 
             break;
         }
@@ -53,7 +53,7 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
             // A SlideArea: behaviour 0x49 (0x100D88D0) on the object's AI instance of that class
             // (0x100D90A0, the template itself here)
             auto* s = static_cast<SlideArea*>(t);
-            startDirect(h, std::make_unique<zd_BehaviourSlide>(s));
+            startDirect(h, std::make_unique<BehaviourSlide>(s));
 
             break;
         }
@@ -64,9 +64,9 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
             Ladder* l = ladderOf(t->object);
             if (!l) break;
             if (l->up().reachPosition())
-                startDirect(h, std::make_unique<zd_BehaviourLadder>(l, static_cast<InteractiveCallback*>(t)));
+                startDirect(h, std::make_unique<BehaviourLadder>(l, static_cast<InteractiveCallback*>(t)));
             else
-                startDirect(h, std::make_unique<zd_BehaviourInteraction>(t));
+                startDirect(h, std::make_unique<BehaviourInteraction>(t));
 
             break;
         }
@@ -77,20 +77,20 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
             Door* d = t->object ? instanceOf<Door>(t->object) : nullptr;
             DoorBlocker* l = d ? d->commode() : nullptr;
             if (!l) break;
-            startDirect(h, std::make_unique<zd_BehaviourCommode>(l, static_cast<InteractiveCallback*>(t)));
+            startDirect(h, std::make_unique<BehaviourCommode>(l, static_cast<InteractiveCallback*>(t)));
 
             break;
         }
         case 6: {
             // A zombie's finishing blow (its m_finishHimCallback): behaviour 0x53 (0x100D87F0: the
             // actor's table's, or the class 0x1031AC84) with the template (0x100E2770)
-            std::unique_ptr<zd_Behaviour> made = zd_PlayerBehaviourTable().create(0x53);
-            std::unique_ptr<zd_BehaviourFinishHim> b;
-            if (auto* f = dynamic_cast<zd_BehaviourFinishHim*>(made.get())) {
+            std::unique_ptr<Behaviour> made = playerBehaviourTable().create(0x53);
+            std::unique_ptr<BehaviourFinishHim> b;
+            if (auto* f = dynamic_cast<BehaviourFinishHim*>(made.get())) {
                 made.release();
                 b.reset(f);
             } else {
-                b = std::make_unique<zd_BehaviourFinishHim>();
+                b = std::make_unique<BehaviourFinishHim>();
             }
 
             b->templateSet(t);
@@ -101,25 +101,25 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
             // 0x100E0190: a mounted gun enters 0x5B; an occupied/unavailable one uses 0x34.
             MountedWeapon* gun = instanceOf<MountedWeapon>(t->object);
             if (gun && canDo(0x5B, true) && !isRunning(0x5B))
-                startDirect(h, std::make_unique<zd_BehaviourMountedWeapon>(t, gun));
+                startDirect(h, std::make_unique<BehaviourMountedWeapon>(t, gun));
             else
-                startDirect(h, std::make_unique<zd_BehaviourInteraction>(t));
+                startDirect(h, std::make_unique<BehaviourInteraction>(t));
 
             break;
         }
         case 7: {
             // 0x100E0190 → 0x100D8790 / 0x100E2710: extraction, with the zombie's doctor flag.
             const auto* zombie = t->object ? instanceOf<BunnyActor>(t->object) : nullptr;
-            startDirect(h, std::make_unique<zd_BehaviourExtractVirucide>(t, zombie && zombie->d2e()));
+            startDirect(h, std::make_unique<BehaviourExtractVirucide>(t, zombie && zombie->d2e()));
             break;
         }
         default:
             // A crouch area's type 2, a door's callback (0) and the others: 0x34 (0x100D8980), or
             // 0x35 (0x100D89E0) with the template's vt+0xE8, the template set on it (0x100E27C0)
             if (!t->interaction35())
-                startDirect(h, std::make_unique<zd_BehaviourInteraction>(t));
+                startDirect(h, std::make_unique<BehaviourInteraction>(t));
             else
-                startDirect(h, std::make_unique<zd_BehaviourInteraction35>(t));
+                startDirect(h, std::make_unique<BehaviourInteraction35>(t));
 
             break;
     }
@@ -139,8 +139,8 @@ InteractiveTemplate* PlayableActor::currentInteraction() {
 }
 
 bool PlayableActor::canSelectInteraction() {
-    // 0x100DD070 (no DRC app 7: no DRC); the paired action 0x3D (zd_BehaviourPairedPlayer) or the backpack's 0x43
-    // (zd_BehaviourBackpack) running holds the choice back
+    // 0x100DD070 (no DRC app 7: no DRC); the paired action 0x3D (BehaviourPairedPlayer) or the backpack's 0x43
+    // (BehaviourBackpack) running holds the choice back
     if (isRunning(0x3D) || isRunning(0x43)) return false;
     if (!interactionsAllowed_) return false;
 

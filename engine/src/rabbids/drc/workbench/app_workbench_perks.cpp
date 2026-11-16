@@ -229,7 +229,7 @@ void APPWorkbench::statsSend() const {
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire || size_t(current_) >= weapons_.size()) return;
     const Weapon& w = weapons_[size_t(current_)];
-    const zd_WeaponStats& s = w.weapon;
+    const WeaponStats& s = w.weapon;
     auto cut = [](std::string t) {
         if (t.size() > 0x3F) t.resize(0x3F);
         return t;

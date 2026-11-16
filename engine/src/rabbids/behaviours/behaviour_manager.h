@@ -14,10 +14,10 @@
 // carries it out in four passes. docs/player.md, Behaviours.
 namespace rabbids {
 
-class zd_BehaviourHandle;
+class BehaviourHandle;
 
 // A record (0x18 bytes): the behaviour, its flags, the handles that refer to it.
-struct zd_BehaviourRecord {
+struct BehaviourRecord {
     // The flags: the state (1 pending, 2 running, 4 ended), the outcome (0x10 succeeded, 0x20
     // failed, 0x40 aborted), 0x100 asked to stop (its update gets abort), 0x200 killed, 0x400
     // resumed, 0x800 resumable.
@@ -34,61 +34,61 @@ struct zd_BehaviourRecord {
         kResumable = 0x800,
     };
 
-    std::unique_ptr<zd_Behaviour> behaviour;  // +0
+    std::unique_ptr<Behaviour> behaviour;  // +0
     u32 flags = 0;                            // +4
-    std::vector<zd_BehaviourHandle*> handles;  // +0xC: the handles that hold it (its count)
+    std::vector<BehaviourHandle*> handles;  // +0xC: the handles that hold it (its count)
 };
 
 // A handle on a record (the null record's queries all say no). 0x100942F0 assigns, 0x10024360
 // releases.
-class zd_BehaviourHandle {
+class BehaviourHandle {
 public:
-    zd_BehaviourHandle() = default;
-    ~zd_BehaviourHandle() { release(); }
-    zd_BehaviourHandle(const zd_BehaviourHandle&) = delete;
-    zd_BehaviourHandle& operator=(const zd_BehaviourHandle&) = delete;
+    BehaviourHandle() = default;
+    ~BehaviourHandle() { release(); }
+    BehaviourHandle(const BehaviourHandle&) = delete;
+    BehaviourHandle& operator=(const BehaviourHandle&) = delete;
 
-    void assign(zd_BehaviourRecord* record);
+    void assign(BehaviourRecord* record);
     void release();
-    zd_BehaviourRecord* record() const { return record_; }
+    BehaviourRecord* record() const { return record_; }
     bool null() const { return record_ == nullptr; }
 
     // 0x1025D660: ended (flags & 7 == 4)
-    bool ended() const { return record_ && (record_->flags & 7u) == zd_BehaviourRecord::kEnded; }
+    bool ended() const { return record_ && (record_->flags & 7u) == BehaviourRecord::kEnded; }
 
     // 0x1025D620: its update returned 1 (flags & 0x70 == 0x10)
-    bool succeeded() const { return record_ && (record_->flags & 0x70u) == zd_BehaviourRecord::kSucceeded; }
+    bool succeeded() const { return record_ && (record_->flags & 0x70u) == BehaviourRecord::kSucceeded; }
 
     // 0x1025D5E0: it failed (flags & 0x70 == 0x20)
-    bool failed() const { return record_ && (record_->flags & 0x70u) == zd_BehaviourRecord::kFailed; }
+    bool failed() const { return record_ && (record_->flags & 0x70u) == BehaviourRecord::kFailed; }
 
     // 0x1025D5A0: it was aborted (flags & 0x70 == 0x40)
-    bool aborted() const { return record_ && (record_->flags & 0x70u) == zd_BehaviourRecord::kAborted; }
+    bool aborted() const { return record_ && (record_->flags & 0x70u) == BehaviourRecord::kAborted; }
 
     // 0x1025DC70 (through 0x10097990): the behaviour killed (0x200), with `clearResumable` not to be
     // resumed (0x800 cleared); nothing on the null record
     void kill(bool clearResumable) {
         if (!record_) return;
-        if (clearResumable) record_->flags &= ~u32(zd_BehaviourRecord::kResumable);
-        record_->flags |= zd_BehaviourRecord::kKill;
+        if (clearResumable) record_->flags &= ~u32(BehaviourRecord::kResumable);
+        record_->flags |= BehaviourRecord::kKill;
     }
 
     // 0x1025D6A0: ended, and not aborted to resume
     bool endedForGood() const {
         if (!ended()) return false;
-        return (record_->flags & 0x70u) != zd_BehaviourRecord::kAborted ||
-               (record_->flags & zd_BehaviourRecord::kResumable) == 0;
+        return (record_->flags & 0x70u) != BehaviourRecord::kAborted ||
+               (record_->flags & BehaviourRecord::kResumable) == 0;
     }
 
 private:
-    friend class zd_BehaviourManager;
-    zd_BehaviourRecord* record_ = nullptr;
+    friend class BehaviourManager;
+    BehaviourRecord* record_ = nullptr;
 };
 
-class zd_BehaviourManager {
+class BehaviourManager {
 public:
-    zd_BehaviourManager() = default;
-    ~zd_BehaviourManager();  // 0x1025DCB0: every behaviour deleted, the handles nulled
+    BehaviourManager() = default;
+    ~BehaviourManager();  // 0x1025DCB0: every behaviour deleted, the handles nulled
 
     // 0x1025DE10: the channel mask (the actor's vt+0x104 sets 0xBF); the pending and running
     // behaviours using a channel that's taken out are killed
@@ -107,14 +107,14 @@ public:
     bool isRunning(i32 id) const;
 
     // 0x1025D940: the first record of `id` (pending, running, suspended), null when none
-    zd_BehaviourRecord* first(i32 id) const;
+    BehaviourRecord* first(i32 id) const;
 
     // 0x1025D940 then 0x1025D730: the first record of `id` (pending, running, suspended) is pending
     bool pendingNow(i32 id) const;
 
     // 0x1025D770: the record scheduled (pending; resumable or not), what it conflicts with flagged
     // (0x1025D830 / 0x1025D880), `handle` on it
-    void schedule(zd_BehaviourHandle& handle, std::unique_ptr<zd_Behaviour> behaviour, bool resumable);
+    void schedule(BehaviourHandle& handle, std::unique_ptr<Behaviour> behaviour, bool resumable);
 
     // 0x1025DE30: the four passes, ended, suspended, running, pending
     void update(f32 dt);
@@ -126,18 +126,18 @@ public:
     std::string text() const;
 
 private:
-    using List = std::list<zd_BehaviourRecord*>;
-    static i32 priorityOf(const zd_BehaviourRecord& r);
-    static u32 channelsOf(const zd_BehaviourRecord& r);
-    static u32 blockedOf(const zd_BehaviourRecord& r);
-    static bool conflict(u32 ch1, u32 bl1, const zd_BehaviourRecord& r);
-    void displace(zd_BehaviourRecord& n);                      // 0x1025D830
-    void displaceOne(zd_BehaviourRecord& n, zd_BehaviourRecord& o);  // 0x1025D880
+    using List = std::list<BehaviourRecord*>;
+    static i32 priorityOf(const BehaviourRecord& r);
+    static u32 channelsOf(const BehaviourRecord& r);
+    static u32 blockedOf(const BehaviourRecord& r);
+    static bool conflict(u32 ch1, u32 bl1, const BehaviourRecord& r);
+    void displace(BehaviourRecord& n);                      // 0x1025D830
+    void displaceOne(BehaviourRecord& n, BehaviourRecord& o);  // 0x1025D880
 
     // 0x1025E000: one update of a running record; true when it left the running list
-    bool run(zd_BehaviourRecord* r, f32 dt, bool push);
-    void retire(zd_BehaviourRecord* r);  // vt+0xC, then deleted without handles or kept in ended
-    static void destroy(zd_BehaviourRecord* r);
+    bool run(BehaviourRecord* r, f32 dt, bool push);
+    void retire(BehaviourRecord* r);  // vt+0xC, then deleted without handles or kept in ended
+    static void destroy(BehaviourRecord* r);
 
     u32 mask_ = 0;      // +0
     List pending_;      // +4

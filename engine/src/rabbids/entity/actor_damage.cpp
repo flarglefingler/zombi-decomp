@@ -125,7 +125,7 @@ void Actor::pafsDispatch() {
     }
 
     // 0x10253210: +0x308 records a nonempty batch; vt+0x168 receives +0x30C's maximum.
-    if (pafFrame_) zd_PafBatchEnd(pafMax_);
+    if (pafFrame_) pafBatchEnd(pafMax_);
 }
 
 void Actor::actorUpdate(f32 dt) {
@@ -142,12 +142,12 @@ void Actor::actorUpdate(f32 dt) {
         // (0x1019AF50), then vt+0x1C4 (nothing for the player); once it runs, the time dead
         // counted while vt+0x188. ((The +0x18 gate, vt+8: none here.) The death over (vt+0x18C):
         // revival (vt+0x180, behaviour 1) remains [I]; decay follows vt+0x19C once released)
-        const zd_BehaviourSlot* s = table_->slot(2);
+        const BehaviourSlot* s = table_->slot(2);
         if (dead() && s && s->factory && (s->channels & behaviours_.mask()) == s->channels) {
             if (!isRunning(2) && behaviours_.canDo(s->priority, s->channels, s->blocked, true)) {
                 timeDead_ = 0.0f;
-                if (std::unique_ptr<zd_Behaviour> b = deathBehaviour()) {
-                    zd_BehaviourHandle h;
+                if (std::unique_ptr<Behaviour> b = deathBehaviour()) {
+                    BehaviourHandle h;
                     startDirect(h, std::move(b));
                 }
             } else {
@@ -158,7 +158,7 @@ void Actor::actorUpdate(f32 dt) {
                 // vt+0x178 is false for Actor and BunnyActor (0x1000B910).
                 const auto* decay = table_->slot(3);
                 if (deathOver() && !reviving() && decayAllowed() && decay && decay->factory && canDo(3, false)) {
-                    zd_BehaviourHandle h;
+                    BehaviourHandle h;
                     startResumable(h, 3);
                 }
             }
@@ -188,8 +188,8 @@ namespace {
 // The table's behaviour of `id` (0x1025D300, when the table has a factory for it), else the class
 // the DLL makes in its place (0x98 bytes: 0x1025FD60 under the id's vtable; 0xA0 for 9)
 template <typename T>
-std::unique_ptr<T> hitMake(const zd_BehaviourTable& table, i32 id) {
-    std::unique_ptr<zd_Behaviour> b = table.create(id);
+std::unique_ptr<T> hitMake(const BehaviourTable& table, i32 id) {
+    std::unique_ptr<Behaviour> b = table.create(id);
     if (auto* t = dynamic_cast<T*>(b.get())) {
         b.release();
         return std::unique_ptr<T>(t);
@@ -202,13 +202,13 @@ std::unique_ptr<T> hitMake(const zd_BehaviourTable& table, i32 id) {
 void Actor::pafDispatch(const zd_Paf& paf) {
     // 0x10255510
     const u32 t = paf.type;
-    std::unique_ptr<zd_Behaviour> b;
+    std::unique_ptr<Behaviour> b;
 
     if (t & 0x1000) {
         // An explosion: behaviour 0xF, the table's (when its factory is set) or the same class
         // made in its place (0x98 bytes, 0x1025FD60 under vtable 0x103244AC), with the paf
         // (0x10262500)
-        auto e = hitMake<zd_BehaviourHitExplosion>(*table_, 0xF);
+        auto e = hitMake<BehaviourHitExplosion>(*table_, 0xF);
         e->initExplosion(paf);
         b = std::move(e);
     } else if (t & 0x400) {
@@ -250,7 +250,7 @@ void Actor::pafDispatch(const zd_Paf& paf) {
     } else if (t & 0x4000) {
         // A surface's damage (Actor::surfaceDamage): vt+0x124 (0x10254890) with the damage and the
         // sender (0x1025C1C0), behaviour 0xD, the table's or the class made in its place
-        auto h = hitMake<zd_BehaviourHitSurface>(*table_, 0xD);
+        auto h = hitMake<BehaviourHitSurface>(*table_, 0xD);
         h->initSurface(paf.damage, paf.sender.get());
         b = std::move(h);
     } else if ((t & 0xA000) || (t & 0x100000) || (t & 0x20000)) {
@@ -262,14 +262,14 @@ void Actor::pafDispatch(const zd_Paf& paf) {
     }
 
     if (b) {
-        zd_BehaviourHandle h;
+        BehaviourHandle h;
         startDirect(h, std::move(b));  // 0x10253F60
     }
 
     if (t & 0x200) burnStart(paf, false); // 0x10255510, vt+0x118
 }
 
-std::unique_ptr<zd_Behaviour> Actor::hitBehaviour(const zd_Paf& paf) {
+std::unique_ptr<Behaviour> Actor::hitBehaviour(const zd_Paf& paf) {
     // 0x10254630: with the puppet (vt+0x94(0)) standing (not in categories 7, 2 or 3) and its action
     // without custom flag 8 (vt+0x118): health at most 0 → behaviour 8 (0x10252660, init
     // 0x10262780), else 7 (0x10092E50, init 0x10262650 with 1); otherwise 9 when a ragdoll may run
@@ -278,32 +278,32 @@ std::unique_ptr<zd_Behaviour> Actor::hitBehaviour(const zd_Paf& paf) {
     if (!p) return nullptr;
     if (!p->category(7) && !p->category(2) && !p->category(3) && !(p->customFlags() & 8)) {
         if (health_ <= 0.0f) {
-            auto b = hitMake<zd_BehaviourHitReactionDown>(*table_, 8);
+            auto b = hitMake<BehaviourHitReactionDown>(*table_, 8);
             b->initDown(paf);
             return b;
         }
 
-        auto b = hitMake<zd_BehaviourHitReaction>(*table_, 7);
+        auto b = hitMake<BehaviourHitReaction>(*table_, 7);
         b->initHit(paf, true);
         return b;
     }
 
     if (!p->ragdollAllowed()) {
-        auto b = hitMake<zd_BehaviourHitReactionDown>(*table_, 8);
+        auto b = hitMake<BehaviourHitReactionDown>(*table_, 8);
         b->initDown(paf);
         return b;
     }
 
-    auto b = hitMake<zd_BehaviourHitReactionRagdoll>(*table_, 9);
+    auto b = hitMake<BehaviourHitReactionRagdoll>(*table_, 9);
     b->initRagdoll(paf, true);
     return b;
 }
 
-std::unique_ptr<zd_Behaviour> Actor::deathBehaviour() {
+std::unique_ptr<Behaviour> Actor::deathBehaviour() {
     // 0x1019AF50: the table's behaviour 2 (the actor's table, +0x324: the zombies' and the
     // player's both have one, 0x1000D9D0), else the default death (0x58 bytes, vtable 0x1031A388)
-    if (const zd_BehaviourSlot* s = table_->slot(2); s && s->factory) return table_->create(2);
-    return std::make_unique<zd_BehaviourDeath>();
+    if (const BehaviourSlot* s = table_->slot(2); s && s->factory) return table_->create(2);
+    return std::make_unique<BehaviourDeath>();
 }
 
 bool Actor::explosionEjects(f32 damage) const {

@@ -96,7 +96,7 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
         const PlayableActor* pa = dynamic_cast<const PlayableActor*>(actor_);
         const zd_Player* gp = pa ? pa->player() : nullptr;
         const u32 level = gp ? gp->weaponLevel(u32(weapon_->handlingCategory())) : 0;
-        const zd_WeaponHandlingUpgrade& h = weapon_->handlingUpgrade(level);
+        const WeaponHandlingUpgrade& h = weapon_->handlingUpgrade(level);
 
         if (shotFeedback_) {
             // A shot (vt+0x184's +0x75C): the kick's length (+0x76C) action 40's (0x102731E0), or

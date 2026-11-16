@@ -140,18 +140,18 @@ public:
     void cartridgesRender(bool render);
 
     // Tools: the shells' objects (+0x36C, +0x370, +0x378, +0x37C; null none) and +0x374, +0x380
-    OBJ* zd_Cartridge(int i) const;
-    bool zd_LeftShown() const { return leftShown_; }
-    bool zd_RightShown() const { return rightShown_; }
+    OBJ* cartridge(int i) const;
+    bool leftShown() const { return leftShown_; }
+    bool rightShown() const { return rightShown_; }
 
 private:
-    struct zd_IdleEffect {
+    struct IdleEffect {
         u32 objectTemplate = 0;
         core::Vec3 offset{};
         OBJRef* instance = nullptr;
     };
 
-    std::vector<zd_IdleEffect> idleEffects_;  // +0x320, Weapon_ObjectLink array (0x28 each)
+    std::vector<IdleEffect> idleEffects_;  // +0x320, Weapon_ObjectLink array (0x28 each)
     OBJ* otherObject_ = nullptr;  // +0x358
     Weapon_Puppet* other_ = nullptr;  // +0x35C
     i32 attachType_ = -1;          // +0x330

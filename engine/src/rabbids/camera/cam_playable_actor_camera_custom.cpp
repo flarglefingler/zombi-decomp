@@ -38,7 +38,7 @@ void CAM_PlayableActorCamera::customInit() {
     customSkeleton_ = ai.OBJ_MDFGet(custom_, 6, 0);
 }
 
-void CAM_PlayableActorCamera::customSet(const zd_CamModeParams& q) {
+void CAM_PlayableActorCamera::customSet(const CamModeParams& q) {
     // 0x10193060, mode 5: the object takes the block's object's transform (OBJ_RejoinAndOrient), then
     // the block's matrix in it, and follows it (OBJ_HieSetFather); the block's actions (+0x260),
     // the first played, or with more than one the pick's (0x101936C0)

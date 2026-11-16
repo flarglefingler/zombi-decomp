@@ -58,28 +58,28 @@ public:
 
     // vt+0x144 (0x10066100): the hits at the press. [I] Not mirrored: neither the bat nor the push
     // computes its pafs at the press (m_ComputePafOnShoot 0)
-    void pressHits(i32 index, zd_WeaponHits& hits) override { (void)index, (void)hits; }
+    void pressHits(i32 index, WeaponHits& hits) override { (void)index, (void)hits; }
 
     // vt+0x134 (0x10065A80): false (a swing never chains)
     bool chainReady() const override { return false; }
 
     // vt+0x148 (0x100676D0): the primary attack's capsule along the bat (0x10066970), the push's
     // capsule from the zone (0x100676F0)
-    bool shotHits(zd_WeaponHits& hits) override;
+    bool shotHits(WeaponHits& hits) override;
 
     // vt+0x10C (0x10065AF0)
-    bool pafSend(const zd_WeaponPafRecord& record) override;
+    bool pafSend(const WeaponPafRecord& record) override;
 
     // Tools: the capsule of the last sweep (its axis, radius, half-length, centre, direction and
     // length) and the swing's counters
-    struct zd_Sweep {
+    struct Sweep {
         bool valid = false;
         core::Vec3 axis, centre, direction;
         f32 radius = 0, halfLength = 0, length = 0;
         i32 hits = 0;
     };
 
-    const zd_Sweep& zd_lastSweep() const { return lastSweep_; }
+    const Sweep& lastSweep() const { return lastSweep_; }
     u32 entitiesThisShot() const { return entitiesThisShot_; }  // +0x788
 
 protected:
@@ -96,8 +96,8 @@ protected:
 
 private:
     // 0x10066970, 0x100676F0
-    bool capsuleHits(zd_WeaponHits& hits);
-    bool pushHits(zd_WeaponHits& hits);
+    bool capsuleHits(WeaponHits& hits);
+    bool pushHits(WeaponHits& hits);
 
     // 0x100673F2..0x100674AC: the capsule's hit on a crow or rat (a GPE_Raven object, no entity): the
     // paf of type 0 and 100 damage sent to it at once
@@ -126,7 +126,7 @@ private:
     u32 entitiesThisShot_ = 0;       // +0x788 (at most 2 a swing)
     i32 variant_ = 0;                // +0x78C
     Entity* holder_ = nullptr;       // +0x790
-    zd_Sweep lastSweep_;
+    Sweep lastSweep_;
 };
 
 }  // namespace rabbids

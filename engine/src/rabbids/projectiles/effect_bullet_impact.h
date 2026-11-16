@@ -22,7 +22,7 @@ public:
     void update(f32 dt) override;
 
     // vt+0x58 (0x1003C820)
-    void apply(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
+    void apply(core::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
                OBJ* projectile, i32 a9, bool a10) override;
 
 private:

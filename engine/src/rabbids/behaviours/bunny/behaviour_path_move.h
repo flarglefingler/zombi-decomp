@@ -32,14 +32,14 @@ class BaseEnemy_Puppet;
 class Crossable_Gen;
 class Door;
 
-class zd_BehaviourPathMove : public zd_Behaviour {
+class BehaviourPathMove : public Behaviour {
 public:
-    explicit zd_BehaviourPathMove(i32 id = 0x11) : id_(id) {}
-    ~zd_BehaviourPathMove() override;
+    explicit BehaviourPathMove(i32 id = 0x11) : id_(id) {}
+    ~BehaviourPathMove() override;
     i32 id() const override { return id_; }
 
     // 0x100A7E00: the command (0x10259F00, 0x10259C50), the speed category (+0x198) and run (+0x19C)
-    void configure(const zd_EntityCommand& command, i32 speedCategory, bool run);
+    void configure(const EntityCommand& command, i32 speedCategory, bool run);
 
     // 0x100A77E0: the puppet's speed category and the steering's run (+0x20E), its action dropped
     // (vt+0x128(−1, 1)); the outcome 0; the path asked for (0x100A6E50)
@@ -81,8 +81,8 @@ protected:
     void netAdvance();               // 0x100A7E40's NET crossing state 4
 
     i32 id_;
-    zd_EntityCommand command_;  // +8
-    zd_EntityCommand work_;     // +0xD0
+    EntityCommand command_;  // +8
+    EntityCommand work_;     // +0xD0
     i32 speedCategory_ = 0;     // +0x198
     bool run_ = false;          // +0x19C
     navigation::PathRequest request_;  // +0x1A0

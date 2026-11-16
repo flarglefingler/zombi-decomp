@@ -13,8 +13,8 @@
 
 namespace rabbids {
 
-void zd_BehaviourHit::init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, core::Vec3 pos, core::Vec3 dir,
-                           i32 weaponType, zd_EntityHandle sender) {
+void BehaviourHit::init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, core::Vec3 pos, core::Vec3 dir,
+                        i32 weaponType, EntityHandle sender) {
     // 0x10262550
     paf_.type = type;
     paf_.damage = damage;
@@ -28,7 +28,7 @@ void zd_BehaviourHit::init(f32 damage, f32 impulse, u32 type, bool kill, bool an
     genericB1_ = false;
 }
 
-void zd_BehaviourHit::init(const zd_Paf& paf, bool b) {
+void BehaviourHit::init(const zd_Paf& paf, bool b) {
     // 0x10262650
     kill_ = (paf.type >> 23) & 1;
     animate_ = true;
@@ -37,14 +37,14 @@ void zd_BehaviourHit::init(const zd_Paf& paf, bool b) {
     b8B_ = b;
 }
 
-void zd_BehaviourHit::enter(bool resumed) {
+void BehaviourHit::enter(bool resumed) {
     // 0x10260620
-    zd_BehaviourAction::enter(resumed);  // 0x1000E600
+    BehaviourAction::enter(resumed);  // 0x1000E600
     deathGeneric_ = owner_->deathGeneric();  // vt+0x144
     apply();                                 // 0x1025FDE0
 }
 
-void zd_BehaviourHit::apply() {
+void BehaviourHit::apply() {
     // 0x1025FDE0
     Entity* attacker = paf_.sender.get();  // 0x1025C1C0
     Actor* attackerPlayer = attacker ? dynamic_cast<Actor*>(attacker->playableGet()) : nullptr;  // vt+0xAC
@@ -112,7 +112,7 @@ void zd_BehaviourHit::apply() {
     // tracking's, which nothing in the game reads: [I] not mirrored, docs/gameplay/score.md 5)
 }
 
-i32 zd_BehaviourHit::update(f32, bool abort) {
+i32 BehaviourHit::update(f32, bool abort) {
     // 0x10261D10
     Puppet* p = puppet();
     if (!p) return kDone;
@@ -120,7 +120,7 @@ i32 zd_BehaviourHit::update(f32, bool abort) {
     if (abort) {
         r = kAborted;
     } else if ((action_ == -1 && p->actions().genericDone(generic_)) ||        // 0x1025BEA0
-               (p->actions().zd_NotPlaying(action_) && generic_ == -1)) {      // 0x1025BE80
+               (p->actions().notPlaying(action_) && generic_ == -1)) {      // 0x1025BE80
         r = kDone;
     }
 

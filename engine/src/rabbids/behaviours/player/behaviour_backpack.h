@@ -17,7 +17,7 @@ namespace rabbids {
 
 class PlayableActor;
 
-class zd_BehaviourBackpack final : public zd_Behaviour {
+class BehaviourBackpack final : public Behaviour {
 public:
     i32 id() const override { return 0x43; }
 
@@ -50,6 +50,6 @@ private:
 };
 
 // 0x102A9C40: the actor's table's 0x43 when it has a factory (the player's hasn't), else this class
-std::unique_ptr<zd_Behaviour> zd_BehaviourBackpackMake();
+std::unique_ptr<Behaviour> behaviourBackpackMake();
 
 }  // namespace rabbids

@@ -287,7 +287,7 @@ GenericActionMap* BunnyPuppet::genericActionsGet(MDF* kit) {
                 map.add(kit, e.generic, e.action, e.category, e.reuse);
         }
 
-        zd_HitActionMap& hits = zd_HitActionMap::get();
+        HitActionMap& hits = HitActionMap::get();
         for (const auto& h : kHitActions) hits.set({h.level, h.back, h.bone, h.dead, h.fall}, h.generic);
     }
 

@@ -97,18 +97,18 @@ void InteractiveBed::activate() {
     zd_Player* player = callback_->user();
     if (!player || !player->actor) return;
     PlayableActor& actor = *player->actor;
-    std::unique_ptr<zd_Behaviour> made = actor.behaviourTable().create(0x4A);
-    std::unique_ptr<zd_BehaviourSleep> sleep;
+    std::unique_ptr<Behaviour> made = actor.behaviourTable().create(0x4A);
+    std::unique_ptr<BehaviourSleep> sleep;
 
-    if (auto* s = dynamic_cast<zd_BehaviourSleep*>(made.get())) {
+    if (auto* s = dynamic_cast<BehaviourSleep*>(made.get())) {
         made.release();
         sleep.reset(s);
     } else {
-        sleep = std::make_unique<zd_BehaviourSleep>();
+        sleep = std::make_unique<BehaviourSleep>();
     }
 
     sleep->bedSet(object ? g_AIFunctionTable->OBJ_ObjRefGet(object) : nullptr);
-    zd_BehaviourHandle handle;
+    BehaviourHandle handle;
     actor.startDirect(handle, std::move(sleep));
 }
 

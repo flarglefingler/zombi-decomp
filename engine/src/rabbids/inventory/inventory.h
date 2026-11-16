@@ -16,7 +16,7 @@
 // 2.1.
 namespace rabbids {
 
-struct zd_WeaponStats;
+struct WeaponStats;
 
 class AppInventory;
 class Weapon_Entity;
@@ -96,14 +96,14 @@ public:
     // 0x100D9140: the inventory's information reads that weapon instance's 0x10054750, 0x10054950,
     // 0x10054E40 and 0x10054630); false without a template, its pickup or a Weapon_Entity. [I] Read
     // off the weapon model's values, as above, with the perks the instance would hold (templatePerks)
-    bool templateWeaponStats(i32 type, zd_WeaponStats* out) const;
+    bool templateWeaponStats(i32 type, WeaponStats* out) const;
 
     // The perks a weapon template's instance holds (0x10169600's item instance; the kit's weapons'
     // own the workbench lists): its init (0x10059B80) with a game player sets each one it can have of
     // a weapon type 1..0x16 as the player's bit says (0x1019A240 → 0x100543C0), and the bit's set
     // (0x10199E40) and the workbench (0x1021FA00, 0x1021E310) keep it so. [I] The instances aren't
     // made here (docs/deviations.md T71 (3)): `s`, read off the model's values, takes the bits
-    static void templatePerks(zd_WeaponStats& s, const zd_Player* gp);
+    static void templatePerks(WeaponStats& s, const zd_Player* gp);
 
     // The inventory's game player (+0x58C), else player 0 (the original's instances take
     // 0x102DB660's first live player)

@@ -100,7 +100,7 @@ void Entity::puppetFromTemplate() {
     puppetChanged(old);
 }
 
-zd_EntityHandle Entity::handle() {
+EntityHandle Entity::handle() {
     // 0x10259B20: made the first time (0x102A7070: the entity manager keeps the object's
     // reference with the entity)
     if (!handle_.ref && !handle_.entity) handle_ = {g_AIFunctionTable->OBJ_ObjRefGet(object), this};
@@ -293,7 +293,7 @@ void Entity::commandResolve() {
     // 0x1025B300: with the follow mode (+0x1A4) 0; 2 (a ladder) pushes nothing, 1 places the
     // puppet at the actor (vt+0xB0(1, 0, 1): no mode-1 user here)
     if (!puppet_ || followMode_ != 0) return;
-    zd_CommandContext ctx;
+    CommandContext ctx;
     ctx.maxSpeed = maxSpeed();  // vt+0x64
     core::Mat4 m;
     object->matrixGetM44(&m);
@@ -304,7 +304,7 @@ void Entity::commandResolve() {
     ctx.up = {m.m[8], m.m[9], m.m[10]};     // vt+0x34
     ctx.puppetPos = lastPuppetPos_;         // +0x188
     ctx.i14C = command_.look.type;          // +0x14C: the command's look type, before its resolve
-    puppet_->targetSet(zd_EntityCommandResolve(command_, ctx));  // vt+0x110
+    puppet_->targetSet(entityCommandResolve(command_, ctx));  // vt+0x110
 }
 
 void Entity::callbackApplyOff(ai::Model* instance) {

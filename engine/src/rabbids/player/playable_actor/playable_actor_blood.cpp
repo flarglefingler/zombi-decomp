@@ -72,7 +72,7 @@ void PlayableActor::headshotBlood() {
     bloodOn_ = true;  // +0xF88
     bloodCount_ = 4;  // +0xF84
     e.to = bloodCount_;
-    zd_GoreLogAdd(e);  // (tools: ZOMBI --headless --gore)
+    goreLogAdd(e);  // (tools: ZOMBI --headless --gore)
 }
 
 void PlayableActor::headshotBloodUpdate() {
@@ -105,7 +105,7 @@ void PlayableActor::headshotBloodUpdate() {
             e.object = fx;
             e.owner = view;
             e.position = p;
-            zd_GoreLogAdd(e);
+            goreLogAdd(e);
         }
 
         if (ai.OBJ_IsApply(fx) == 0) {
@@ -160,7 +160,7 @@ void PlayableActor::headshotBloodUpdate() {
         bloodChannel_ = 0;
     }
 
-    if (e.from != e.to) zd_GoreLogAdd(e);
+    if (e.from != e.to) goreLogAdd(e);
 }
 
 }  // namespace rabbids

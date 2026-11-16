@@ -29,7 +29,7 @@ void Wave::reset(const std::vector<u32>& points, OBJ* hordeObject, bool run) {
     finished = false;
     canActivateNext = false;
     canBeRun = run;
-    zd_started = zd_finished = false;
+    startedLogged = finishedLogged = false;
     for (EnemyInWave& e : enemies) {
         switch (filter_) {
             case 0:

@@ -32,8 +32,8 @@ u32 truncatedU(f32 v) { return u32(i64(v)); }
 
 }  // namespace
 
-zd_WeaponStats zd_WeaponStats::read(const reflx::View& weapon) {
-    zd_WeaponStats s;
+WeaponStats WeaponStats::read(const reflx::View& weapon) {
+    WeaponStats s;
     Tuning t(weapon, "rabbids::Weapon_Entity");
     const reflx::View attack = weapon.structField("m_Attack_Primary");
     Tuning a(attack, "rabbids::AttackType");
@@ -56,7 +56,7 @@ zd_WeaponStats zd_WeaponStats::read(const reflx::View& weapon) {
     return s;
 }
 
-void zd_WeaponStats::perkSet(u32 perk, bool on) {
+void WeaponStats::perkSet(u32 perk, bool on) {
     // 0x10054460: 7 every perk the weapon can have; 0..5 that one when it can have it
     if (perk == 7) {
         for (P::Entry& e : perks.perks)
@@ -67,7 +67,7 @@ void zd_WeaponStats::perkSet(u32 perk, bool on) {
     if (perk < P::kPerks && perks.perks[perk].canHave != 0) perks.perks[perk].onWeapon = on;
 }
 
-std::string zd_WeaponStats::firePowerText() const {
+std::string WeaponStats::firePowerText() const {
     // 0x10054750: the fake name (+0x3E4: +0x3E8, the perk's +0x3EC); else the damage (the perk's
     // m_Damage_Normal_Perk), times the projectiles of a shot for the weapon types 0x10, 0xF and 2
     // (MULSS), truncated (FISTP with the control word's 0xC00) as "%u", kept in
@@ -81,7 +81,7 @@ std::string zd_WeaponStats::firePowerText() const {
     return printedU(truncatedU(v));
 }
 
-std::string zd_WeaponStats::firingSpeedText() const {
+std::string WeaponStats::firingSpeedText() const {
     // 0x10054950: the fake name (+0x400: +0x404, the perk's +0x408); else, with the perk,
     // m_ShootAnimTimer_BeforeSkip_WithPerk (below 0, m_Firing_AnimationSpeed − 0.06), without
     // it the timer (below 0, m_Firing_AnimationSpeed), as "%.2f" (+0x3F4)
@@ -100,7 +100,7 @@ std::string zd_WeaponStats::firingSpeedText() const {
     return printed("%.2f", double(v));
 }
 
-std::string zd_WeaponStats::precisionText() const {
+std::string WeaponStats::precisionText() const {
     // 0x10054E40: the fake name (+0x438: +0x43C, the perk's +0x440); else the move's and the idle's
     // opening angles summed (the perk's with it), as "%.2f" (+0x42C)
     const bool on = perks.statActive(P::kPrecision);
@@ -111,7 +111,7 @@ std::string zd_WeaponStats::precisionText() const {
     return printed("%.2f", double(v));
 }
 
-std::string zd_WeaponStats::capacityText() const {
+std::string WeaponStats::capacityText() const {
     // 0x10054630: the fake name (+0x41C: +0x420, the perk's +0x424); else the clip's capacity (the
     // perk's m_Projectile_ClipCapacity_Perk) as "%u" (+0x410)
     const bool on = perks.statActive(P::kClipCapacity);
@@ -121,7 +121,7 @@ std::string zd_WeaponStats::capacityText() const {
     return printedU(on ? clipCapacityPerk : clipCapacity);
 }
 
-std::string zd_WeaponStats::statText(u32 perk) const {
+std::string WeaponStats::statText(u32 perk) const {
     // 0x10054AC0's jump table (0x10054C98)
     switch (perk) {
         case P::kFirePower:
@@ -151,7 +151,7 @@ std::string zd_WeaponStats::statText(u32 perk) const {
     }
 }
 
-std::string zd_WeaponStats::perkText(u32 perk) const {
+std::string WeaponStats::perkText(u32 perk) const {
     // 0x10059530's jump table (0x100596F4: 0..4, any other " " (DAT_1031FA4C))
     if (perk > P::kScope) return " ";
     const P::FakeName& fake = perks.perks[perk].fake;

@@ -196,8 +196,8 @@ void AppInventory::activeSet(bool on) {
     if (!on) {
         if (equipped_ == -1 || slots_[size_t(equipped_)].type == -1) {
             if (actor->puppet() && !actor->puppet()->signalNow(0x177C)) {
-                zd_BehaviourHandle h;
-                actor->startResumable(h, std::make_unique<zd_BehaviourWeaponSwitch>());  // 0x100D8920, 0x10253DA0
+                BehaviourHandle h;
+                actor->startResumable(h, std::make_unique<BehaviourWeaponSwitch>());  // 0x100D8920, 0x10253DA0
             }
         }
 

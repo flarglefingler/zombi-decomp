@@ -63,7 +63,7 @@ bool PlayableActor::attackable(OBJ* zombie) const {
 
     if ((g || p) && zombie) ok = ok && (g == zombie || p == zombie);
     ok = ok && grabInvincibility_ <= sinceGrab_;
-    if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr) ok = ok && !first->zd_PafImmune();
+    if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr) ok = ok && !first->pafImmune();
     return ok;
 }
 
