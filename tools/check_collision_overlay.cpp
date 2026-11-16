@@ -2,7 +2,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
-#include "render/debug_collision.h"
+#include "Render/debug_collision.h"
 #include "MotionLibrary/body.h"
 #include "MotionLibrary/entity.h"
 #include "MotionLibrary/rigid_body.h"

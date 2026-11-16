@@ -157,7 +157,7 @@ struct VisualInstance {
     u32 drawMask = 0;          // fileDrawMask
 
     // +0xAC: with draw mask 0x100, the render instance's viewport MaxZ is 1 - min(0.05 x this,
-    // 0.999), the camera's +0x120 when it's 0 (0x4D3E70, 0x497E30; render/metal/visual_items.mm)
+    // 0.999), the camera's +0x120 when it's 0 (0x4D3E70, 0x497E30; Render/Metal/visual_items.mm)
     f32 depthFactor = 0;
 
     // +0xA8: mf32_AutoFarCullDistFactor, the render instance's own view distance factor

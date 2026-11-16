@@ -35,7 +35,7 @@ struct ObjectVolume {
     void add(const ObjectVolume& v);
 };
 
-// A cone's world box as the forward light pick computes it (0xB797B0; render/metal/lights.mm coneBounds):
+// A cone's world box as the forward light pick computes it (0xB797B0; Render/Metal/lights.mm coneBounds):
 // the apex and the discs at far·cos(a) and far along the axis.
 WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle);
 

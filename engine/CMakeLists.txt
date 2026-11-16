@@ -36,7 +36,7 @@ target_link_libraries(zd_reflx PUBLIC zd_core)
 # The codec behind the original Bink call layer, built from a pinned, unmodified release.
 include(src/LyN/Bink/ffmpeg.cmake)
 # The demuxer and codecs live beside the dev tools in the build directory (ZOMBI.app carries its
-# own copies, src/Host/app/zombi_app.cmake). Imported dylibs do not supply a build rpath to our
+# own copies, src/Host/App/zombi_app.cmake). Imported dylibs do not supply a build rpath to our
 # tool targets on macOS.
 if(APPLE)
   set(CMAKE_BUILD_RPATH "@executable_path/ffmpeg/lib")
@@ -583,7 +583,7 @@ set_source_files_properties(src/LyN/Pilot/nav_mesh.cpp src/LyN/Pilot/nav_mesh_lo
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib in
-# ZOMBI.app's Contents/Frameworks (src/Host/app/zombi_app.cmake), which ZOMBI loads at start-up
+# ZOMBI.app's Contents/Frameworks (src/Host/App/zombi_app.cmake), which ZOMBI loads at start-up
 # (AiNative/library.h). Its includes reach only src/Abi, src/Gear and
 # src/Rabbids (docs/conventions.md, 2); it exports
 # rabbids_Library_start and the tools' rabbidsToolsGet.
@@ -1179,91 +1179,91 @@ set_source_files_properties(src/Rabbids/player/playable_actor/playable_actor_fla
 
 # What ZOMBI's window and its headless mode share to run the player: the gamecode library loaded
 # and driven through the engine, and the scripted input.
-add_library(zd_play STATIC src/Host/tools/aim_snap_check.cpp src/Host/tools/kit_triggers.cpp src/Host/tools/player_session.cpp src/Host/tools/player_session_level.cpp src/Host/tools/input_script.cpp src/Host/tools/motion_listing.cpp src/Host/tools/navigation_listing.cpp)
+add_library(zd_play STATIC src/Host/Tools/Play/aim_snap_check.cpp src/Host/Tools/Play/kit_triggers.cpp src/Host/Tools/Play/player_session.cpp src/Host/Tools/Play/player_session_level.cpp src/Host/Tools/Play/input_script.cpp src/Host/Tools/Play/motion_listing.cpp src/Host/Tools/Play/navigation_listing.cpp)
 target_link_libraries(zd_play PUBLIC zd_engine PRIVATE zd_reflx)
 add_dependencies(zd_play rabbids)
 
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
-add_executable(zd_dump src/Host/tools/dump.cpp src/Host/tools/edge_weights_check.cpp src/Host/tools/world_natives_check.cpp src/Host/tools/item_spans_check.cpp src/Host/tools/save_stream_check.cpp src/Host/tools/particle_follow_check.cpp
-  src/Host/tools/str_timed_check.cpp src/Host/tools/render_sort_check.cpp src/Host/tools/occluder_check.cpp src/Host/tools/particle_volume_check.cpp src/Host/tools/view_pointer_check.cpp)
+add_executable(zd_dump src/Host/Tools/Dump/dump.cpp src/Host/Tools/Dump/edge_weights_check.cpp src/Host/Tools/Dump/world_natives_check.cpp src/Host/Tools/Dump/item_spans_check.cpp src/Host/Tools/Dump/save_stream_check.cpp src/Host/Tools/Dump/particle_follow_check.cpp
+  src/Host/Tools/Dump/str_timed_check.cpp src/Host/Tools/Dump/render_sort_check.cpp src/Host/Tools/Dump/occluder_check.cpp src/Host/Tools/Dump/particle_volume_check.cpp src/Host/Tools/Dump/view_pointer_check.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
-add_executable(zd_scene src/Host/tools/scene.cpp)
+add_executable(zd_scene src/Host/Tools/Scene/scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
-add_executable(zd_sound src/Host/tools/sound.cpp src/Host/tools/sound_mixer_check.cpp src/Host/tools/sound_voices_check.cpp)
+add_executable(zd_sound src/Host/Tools/Sound/sound.cpp src/Host/Tools/Sound/sound_mixer_check.cpp src/Host/Tools/Sound/sound_voices_check.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
-add_executable(zd_physics src/Host/tools/physics.cpp src/Host/tools/motion_census.cpp src/Host/tools/cob_census.cpp src/Host/tools/gmat_census.cpp src/Host/tools/motion_listing.cpp src/Host/tools/motion_drop.cpp src/Host/tools/motion_chain.cpp src/Host/tools/motion_overlap.cpp src/Host/tools/motion_pairs.cpp src/Host/tools/motion_tribox.cpp src/Host/tools/motion_mesh.cpp src/Host/tools/motion_ignore.cpp src/Host/tools/motion_ignore_census.cpp src/Host/tools/geo_ray_check.cpp src/Host/tools/motion_ccd.cpp src/Host/tools/reaper_check.cpp)
+add_executable(zd_physics src/Host/Tools/Physics/physics.cpp src/Host/Tools/Physics/motion_census.cpp src/Host/Tools/Physics/cob_census.cpp src/Host/Tools/Physics/gmat_census.cpp src/Host/Tools/Play/motion_listing.cpp src/Host/Tools/Physics/motion_drop.cpp src/Host/Tools/Physics/motion_chain.cpp src/Host/Tools/Physics/motion_overlap.cpp src/Host/Tools/Physics/motion_pairs.cpp src/Host/Tools/Physics/motion_tribox.cpp src/Host/Tools/Physics/motion_mesh.cpp src/Host/Tools/Physics/motion_ignore.cpp src/Host/Tools/Physics/motion_ignore_census.cpp src/Host/Tools/Physics/geo_ray_check.cpp src/Host/Tools/Physics/motion_ccd.cpp src/Host/Tools/Physics/reaper_check.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
-add_executable(zd_fire src/Host/tools/fire.cpp src/Host/tools/fire_tess.cpp src/Host/tools/fire_ramp.cpp src/Host/tools/fire_number.cpp src/Host/tools/fire_matrix.cpp)
+add_executable(zd_fire src/Host/Tools/Fire/fire.cpp src/Host/Tools/Fire/fire_tess.cpp src/Host/Tools/Fire/fire_ramp.cpp src/Host/Tools/Fire/fire_number.cpp src/Host/Tools/Fire/fire_matrix.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
-add_executable(zd_nav src/Host/tools/nav.cpp src/Host/tools/nav_nmob_check.cpp src/Host/tools/nav_edge_check.cpp)
+add_executable(zd_nav src/Host/Tools/Nav/nav.cpp src/Host/Tools/Nav/nav_nmob_check.cpp src/Host/Tools/Nav/nav_edge_check.cpp)
 target_link_libraries(zd_nav PRIVATE zd_engine)
-add_executable(zd_scr src/Host/tools/scr.cpp)
+add_executable(zd_scr src/Host/Tools/Scr/scr.cpp)
 target_link_libraries(zd_scr PRIVATE zd_engine)
-add_executable(zd_bink src/Host/tools/bink.cpp)
+add_executable(zd_bink src/Host/Tools/Bink/bink.cpp)
 target_link_libraries(zd_bink PRIVATE zd_engine)
 
 # Metal renderer and macOS platform layer. The renderer's files share Renderer::Impl through
-# render/metal/renderer_impl.h (docs/engine.md, Renderer).
+# Render/Metal/renderer_impl.h (docs/engine.md, Renderer).
 set(ZD_RENDER_SOURCES
-  src/Host/render/metal/renderer.mm
-  src/Host/render/metal/device.mm
-  src/Host/render/metal/resources.mm
-  src/Host/render/metal/resource_sweep.mm
-  src/Host/render/metal/video.mm
-  src/Host/render/metal/scene.mm
-  src/Host/render/metal/lights.mm
-  src/Host/render/metal/visual_items.mm
-  src/Host/render/metal/shadows.mm
-  src/Host/render/metal/sun.mm
-  src/Host/render/metal/gbuffer.mm
-  src/Host/render/metal/forward.mm
-  src/Host/render/metal/projector_material.mm
-  src/Host/render/metal/particles.mm
-  src/Host/render/metal/trails.mm
-  src/Host/render/metal/gpu_sprites.mm
-  src/Host/render/metal/texture_projection.mm
-  src/Host/render/metal/effects.mm
-  src/Host/render/metal/ldr_bloom.mm
-  src/Host/render/metal/post_process_mask.mm
-  src/Host/render/metal/ambient_occlusion.mm
-  src/Host/render/metal/postprocess.mm
-  src/Host/render/metal/view_settings.mm
-  src/Host/render/metal/debug.mm
-  src/Host/render/debug_collision.cpp
-  src/Host/render/metal/gpu_profiler.mm
-  src/Host/render/metal/bench_support.mm
-  src/Host/render/metal/frame_pool.mm
-  src/Host/render/metal/fire.mm
-  src/Host/render/metal/encoder_state.mm
-  src/Host/render/metal/frame_buffers.mm
-  src/Host/render/metal/str.mm
+  src/Host/Render/Metal/renderer.mm
+  src/Host/Render/Metal/device.mm
+  src/Host/Render/Metal/resources.mm
+  src/Host/Render/Metal/resource_sweep.mm
+  src/Host/Render/Metal/video.mm
+  src/Host/Render/Metal/scene.mm
+  src/Host/Render/Metal/lights.mm
+  src/Host/Render/Metal/visual_items.mm
+  src/Host/Render/Metal/shadows.mm
+  src/Host/Render/Metal/sun.mm
+  src/Host/Render/Metal/gbuffer.mm
+  src/Host/Render/Metal/forward.mm
+  src/Host/Render/Metal/projector_material.mm
+  src/Host/Render/Metal/particles.mm
+  src/Host/Render/Metal/trails.mm
+  src/Host/Render/Metal/gpu_sprites.mm
+  src/Host/Render/Metal/texture_projection.mm
+  src/Host/Render/Metal/effects.mm
+  src/Host/Render/Metal/ldr_bloom.mm
+  src/Host/Render/Metal/post_process_mask.mm
+  src/Host/Render/Metal/ambient_occlusion.mm
+  src/Host/Render/Metal/postprocess.mm
+  src/Host/Render/Metal/view_settings.mm
+  src/Host/Render/Metal/debug.mm
+  src/Host/Render/debug_collision.cpp
+  src/Host/Render/Metal/gpu_profiler.mm
+  src/Host/Render/Metal/bench_support.mm
+  src/Host/Render/Metal/frame_pool.mm
+  src/Host/Render/Metal/fire.mm
+  src/Host/Render/Metal/encoder_state.mm
+  src/Host/Render/Metal/frame_buffers.mm
+  src/Host/Render/Metal/str.mm
 )
 add_library(zd_render STATIC ${ZD_RENDER_SOURCES})
 target_link_libraries(zd_render PUBLIC zd_engine "-framework Metal" "-framework CoreGraphics" "-framework ImageIO"
                       "-framework Foundation")
 # The platform: SDL3's window, input, frame loop and gamepads (fetched at a pinned release,
-# src/Host/platform/sdl3.cmake), and the CoreAudio output.
-include(src/Host/platform/sdl3.cmake)
-add_library(zd_platform STATIC src/Host/platform/sdl/app.mm src/Host/platform/sdl/keyboard.cpp
-            src/Host/platform/sdl/gamepad.cpp src/Host/platform/sdl/folder_dialog.mm src/Host/platform/macos/audio.cpp)
+# src/Host/Platform/sdl3.cmake), and the CoreAudio output.
+include(src/Host/Platform/sdl3.cmake)
+add_library(zd_platform STATIC src/Host/Platform/Sdl/app.mm src/Host/Platform/Sdl/keyboard.cpp
+            src/Host/Platform/Sdl/gamepad.cpp src/Host/Platform/Sdl/folder_dialog.mm src/Host/Platform/MacOS/audio.cpp)
 target_link_libraries(zd_platform PUBLIC zd_engine PRIVATE SDL3::SDL3-static "-framework Metal" "-framework QuartzCore"
                       "-framework CoreGraphics" "-framework AudioToolbox" "-framework CoreAudio")
-set_source_files_properties(${ZD_RENDER_SOURCES} src/Host/platform/sdl/app.mm src/Host/platform/sdl/folder_dialog.mm
+set_source_files_properties(${ZD_RENDER_SOURCES} src/Host/Platform/Sdl/app.mm src/Host/Platform/Sdl/folder_dialog.mm
                             PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 
-# The game: ZOMBI.app, its window and its headless mode (src/Host/app/zombi_app.cmake). It loads
+# The game: ZOMBI.app, its window and its headless mode (src/Host/App/zombi_app.cmake). It loads
 # the shader libraries from its Contents/Resources/shaders.
-include(src/Host/app/zombi_app.cmake)
+include(src/Host/App/zombi_app.cmake)
 # The host's modules (app/, platform/, render/, tools/) are included from src/Host.
 foreach(target zd_play zd_dump zd_scene zd_sound zd_physics zd_fire zd_nav zd_scr zd_bink zd_render zd_platform)
   target_include_directories(${target} PRIVATE src/Host)
 endforeach()
 # The status overlay (ZD_OVERLAY) and the text renderer it and the developer features draw with
 # (ours, not the game's; docs/engine.md), built into ZOMBI only.
-include(src/Host/overlay/overlay.cmake)
+include(src/Host/Overlay/overlay.cmake)
 # The retail game's own developer features (ZD_DEBUG): their keys and text in the window.
-include(src/Host/debugfeatures/debugfeatures.cmake)
+include(src/Host/DebugFeatures/debugfeatures.cmake)
 # Shaders: laid out like the game's Shaders/ folders (docs/engine.md, Shaders). Like the game,
 # which compiles each .fx on its own, each .metal file becomes its own library,
 # shaders/<dir>/<name>.metallib in ZOMBI.app's Contents/Resources, so files can reuse entry-point names

@@ -6,7 +6,7 @@
 
 // A texture projector (the K3D item 0x522330, 0x160 bytes, vtable 0xC6F860, type 0x8000000): a
 // texture projected along its Z axis onto whatever the G-buffer holds inside its box, painted into
-// the albedo and the light parameters after the CrackDirt decals (render/metal's texture projection
+// the albedo and the light parameters after the CrackDirt decals (Render/Metal's texture projection
 // pass, core/textureProjection.metal). docs/gameplay/gore.md 6.3.
 namespace k3d {
 

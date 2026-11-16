@@ -1,6 +1,6 @@
 // After core/textureProjection.fx: tech_TextureProjection_Deferred, a texture projector (the K3D
 // projectors, K3D/texture_projector.h) painted into the G-buffer's albedo and light parameters
-// after the CrackDirt decals (the pass 0x4BD490, render/metal/texture_projection.mm;
+// after the CrackDirt decals (the pass 0x4BD490, Render/Metal/texture_projection.mm;
 // docs/gameplay/gore.md 6.3). PS_TextureProjection_Deferred as the PC shader cache holds it, with
 // USE_NORMAL_ATTENUATION (always) and without USE_LIGHT_ATTENUATION (no projector of the game has
 // a spot light):

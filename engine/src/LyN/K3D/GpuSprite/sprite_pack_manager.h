@@ -31,7 +31,7 @@ public:
     void advance(f32 dt) { clock_ += f64(dt); }
     f64 clock() const { return clock_; }
 
-    // The packs by material, for the draw (render/metal/gpu_sprites.mm), which drops each drawn
+    // The packs by material, for the draw (Render/Metal/gpu_sprites.mm), which drops each drawn
     // pack's expired sprites first (0x548A90 -> 0x4EBE20)
     const std::vector<std::unique_ptr<Group>>& groups() const { return groups_; }
 

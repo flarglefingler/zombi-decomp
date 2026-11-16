@@ -41,7 +41,7 @@ void BootSequence::update(double dt) {
     // 0xBC1F10, type-2 entry: the alpha changes by 15 on each draw followed by Sleep(0x21), and
     // turns to -15 once the entry is within a second of its end. Keep that cadence independent
     // of the host's display rate. [I, T114] The image's UV orientation and its fit outside 16:9
-    // are the renderer's (render/metal/video.mm).
+    // are the renderer's (Render/Metal/video.mm).
     if (entryTime_ > double(e.duration) - 1.0) alphaStep_ = -15;
     imageStepTime_ += dt;
     constexpr double kStep = 0.033;

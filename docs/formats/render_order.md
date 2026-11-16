@@ -14,7 +14,7 @@ The order the exe draws a frame in: which passes run, which lists feed them, how
 
 `0x47FD00(view)` renders one view's scene: the main view, each face of an environment light's capture (`0x4B2ED0`) and the minimap's picture in picture (`0x480830`) all go through it. After it the post chain (`0x4B8F70` → `0x4B9120`) and the HUD ([fire.md](fire.md)) run. In order [V]:
 
-| Step | Exe | What | Engine (`render/metal`) |
+| Step | Exe | What | Engine (`Render/Metal`) |
 |---|---|---|---|
 | 1 | `0x47DDD0` → `0x47D990` / `0x47D820` | The view's visibility: sectors, portals, frustum; each visible item goes through the view's add (vt+8, `0x4A93C0`) into the lists of section 2 | `scene.mm` (`updateSectors`, `visible`) |
 | 2 | view vt+`0xC` (`0x4A9C40`) | Sorts the lists (section 3) | `forward.mm` sorts the transparency entries; the other lists aren't sorted (section 7) |

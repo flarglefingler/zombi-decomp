@@ -166,12 +166,12 @@ So in the game as shipped, **Fly with LB + RB is a horizontal noclip at the play
 | Variable | Where |
 |---|---|
 | `core/debug_switches.{h,cpp}` | the switches (both binaries) |
-| `ZD_DEBUG`, `ZD_DEBUG_MENU` | `Rabbids/flow/developer_menus/`, `game_flow_debug_pause.cpp`, `Host/tools/player_session.cpp` (`debugKeysFrame`), `Host/debugfeatures/` (the text over the frame), the renderer's `setDebugOverlay` |
+| `ZD_DEBUG`, `ZD_DEBUG_MENU` | `Rabbids/flow/developer_menus/`, `game_flow_debug_pause.cpp`, `Host/Tools/Play/player_session.cpp` (`debugKeysFrame`), `Host/DebugFeatures/` (the text over the frame), the renderer's `setDebugOverlay` |
 | `ZD_MAP_LAUNCHER` | `flow/main_menu/main_menu_launcher.cpp`, `main_menu.cpp` (the row, the state), `flow/universe.cpp` |
 | `ZD_CHEATS` | `flow/cheat_modes.cpp`, `flow/cheat_gate.cpp` (Fly: `cheatFlyHeld`, with `player/playable_actor/playable_actor_explore.cpp`'s move input, `puppet/steering.h`'s `unboundSet`, `behaviours/player/behaviour_scanner.cpp`'s key) and the readers in `entity/actor.cpp`, `behaviours/bunny/behaviour_grab.cpp`, `behaviour_environment_grab.cpp`, `player/playable_actor/playable_actor_health.cpp`, `playable_actor.cpp`, `flow/game_flow_death.cpp`, `weapons/weapon_entity*.cpp` |
 | `ZD_DEBUG_DISPLAYS` | `managers/enemy_manager.cpp` (counts), `missions/mission_display.cpp` (the tree) |
 | `ZD_REGION` | `flow/universe.cpp` |
-| `ZD_EXE_FLAGS` | `Host/app/viewer.cpp` (`gameDt`), `LyN/Physics/queries.cpp` |
+| `ZD_EXE_FLAGS` | `Host/App/viewer.cpp` (`gameDt`), `LyN/Physics/queries.cpp` |
 
 ## 9. Not traced, not reachable, not built
 

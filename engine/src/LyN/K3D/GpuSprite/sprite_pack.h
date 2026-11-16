@@ -60,7 +60,7 @@ public:
     bool empty(f64 clock) { return retire(age(clock)) == 0; }
 
     // 0x548A90, the visual's draw, starts with retire(age(clock)): the renderer calls this for each
-    // pack it draws (render/metal/gpu_sprites.mm), so a pack out of view keeps its expired sprites
+    // pack it draws (Render/Metal/gpu_sprites.mm), so a pack out of view keeps its expired sprites
     // (and takes fewer new ones) until it's drawn or full() tests it
     void drawRetire(f64 clock) { retire(age(clock)); }
 

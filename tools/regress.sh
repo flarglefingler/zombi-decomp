@@ -141,7 +141,7 @@ RENDERS=(
   "weather_splash_shelter|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-weather 2 --play-input 880~.;20~.~0,4"
   # The Front Gates thunder (gameplay/weather.md 6): in its zone, SCR_thunder's Sun_Update renders
   # SUN_Thunder and drives its multiplier along Thunder.crv; the view's sun and its four shadow
-  # cascades (render/metal/sun.mm) light the courtyard at the strike's peak (frame 156, x 8.87)
+  # cascades (Render/Metal/sun.mm) light the courtyard at the strike's peak (frame 156, x 8.87)
   # and are gone once it ends (frame 188).
   "thunder_strike|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start -26.36,-10.98,2.28,30 --play-obj-apply LD_ZDE_BeginThunder_Random,1 --play-input 156~."
   # The strike with the items' own view distances off (ZD_NO_VIEW_DISTANCE=1): thunder_strike differs from it by 59

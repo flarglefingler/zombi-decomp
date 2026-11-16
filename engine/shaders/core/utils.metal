@@ -1,6 +1,6 @@
 // After core/utils.fx: the full-screen triangle every full-screen pass draws, tech_MulConst as
 // the shaft composite draws it, and the stencil techniques tech_QuadStencil and tech_GeomStencil
-// as the texture projectors' stencil volume draws them (render/metal/texture_projection.mm).
+// as the texture projectors' stencil volume draws them (Render/Metal/texture_projection.mm).
 
 #include "system/system.h"
 #include "postprocess/hdr.h"

@@ -1,7 +1,7 @@
 // After material/G0/basic_Rendering.fx's Fire shaders: what FIRe, the HUD's Flash player, draws
 // with (tech_FireBasicTex, tech_FireBasicTexUVGen; docs/formats/fire.md 2.4). The render device
 // picks the technique and the defines per draw (0x4C1780, 0x4C0800); the defines are the function
-// constants below, of the same names, which the renderer sets per pipeline (render/metal/fire.mm).
+// constants below, of the same names, which the renderer sets per pipeline (Render/Metal/fire.mm).
 // The file's other techniques (tech_BasicTex, tech_LightMap, tech_CopyLightMap) aren't FIRe's and
 // aren't here.
 

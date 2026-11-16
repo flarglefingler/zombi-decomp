@@ -5,7 +5,7 @@
 
 // What FIRe's player draws through: the render device, which K3D implements for it (the exe's
 // vtable 0xC6BC58, 0x4BF600-0x4C3300; docs/formats/fire.md 2.4, 8.2) and the engine's Metal
-// renderer implements here (render/metal/fire.mm). The player hands it triangle lists in one of
+// renderer implements here (Render/Metal/fire.mm). The player hands it triangle lists in one of
 // four vertex formats (0x4BF970) with a draw's state: its matrix to the display, the colour
 // constants of basic_Rendering.fx's Fire techniques, a texture and how to sample it, a blend mode.
 namespace fire {

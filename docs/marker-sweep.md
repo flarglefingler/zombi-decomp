@@ -44,15 +44,15 @@ Next five if the ten move: OT-0178 (global parameter 0 fade in the ID-5 sound zo
 | Lane | Area | Items | Files | Conflicts |
 |---|---|---|---|---|
 | L1 | gamecode flow | OT-1207 (and OT-1209, OT-1210 afterwards) | Rabbids/flow or gpe (a new file), library.cpp registration; LyN/Actions only for OT-1209 | disjoint from every other lane |
-| L2 | post chain | OT-0147, OT-0151, OT-0150, OT-0101 | Host/render/metal effects.mm, view_settings.mm, post shaders; rabbids/vfx/sfx_manager for OT-0101 | shares view_settings.mm with L7: run L2 before L7 or give both to one agent |
-| L3 | lighting shaders | OT-0132 (done 2026-11-14), OT-0131 (done 2026-11-14) | Host/render/metal basic.metal, SfxMat.metal, GPUSprite.metal, lightmap code, smog.h; LyN/K3D light parser | shares renderer_impl.h with L2 and L7: small header edits, merge main often |
-| L4 | materials | OT-0144 (done 2026-11-13) | LyN/K3D/material.cpp, Host/render/metal/resources.mm | disjoint from L2/L3 apart from resources.mm comments |
+| L2 | post chain | OT-0147, OT-0151, OT-0150, OT-0101 | Host/Render/Metal effects.mm, view_settings.mm, post shaders; rabbids/vfx/sfx_manager for OT-0101 | shares view_settings.mm with L7: run L2 before L7 or give both to one agent |
+| L3 | lighting shaders | OT-0132 (done 2026-11-14), OT-0131 (done 2026-11-14) | Host/Render/Metal basic.metal, SfxMat.metal, GPUSprite.metal, lightmap code, smog.h; LyN/K3D light parser | shares renderer_impl.h with L2 and L7: small header edits, merge main often |
+| L4 | materials | OT-0144 (done 2026-11-13) | LyN/K3D/material.cpp, Host/Render/Metal/resources.mm | disjoint from L2/L3 apart from resources.mm comments |
 | L5 | world volumes | OT-0010, OT-0066, OT-0073, OT-0081 (+ A-03 chain only if time) | LyN/World, lyn/vfx/modifier, K3D/object_volume.h, K3D/scene.cpp | disjoint from L4 (material.cpp) if the scene's hidden-instance code is left to this lane |
 | L6 | physics queries | OT-0047, OT-0050 | LyN/MotionLibrary/Collision/overlap_tests.cpp, MotionLibrary/Queries, physics/motion/extraction.cpp, Physics/capsule_cast.cpp | disjoint from everything above; full physics regress (--texts and `zd_physics`) |
 | L7 | render parameters | OT-0097, OT-0098, OT-0099, OT-0152 | lyn/k3d/render_params_manager, LyN/RenderParams, view_settings.mm | after L2 (view_settings.mm) |
 | L8 | zombies | OT-0325, OT-0350 | Rabbids/bunny | disjoint from every other lane; `--texts` regress. **Done 2026-11-13** |
 
-Lanes L1, L4, L5, L6 and L8 touch disjoint files and can start the same day. L2, L3 and L7 all end in `Host/render/metal` and share `renderer_impl.h` or `view_settings.mm`: start L2 and L3 together (small header edits, merge `main` often) and L7 after L2. The full-suite rounds (A-01, A-02's OT-0028, A-05) move baselines: never in parallel with another lane that is merging; do them one at a time at a quiet point. Nothing in L1 to L8 needs a retail answer first, except OT-0137 (A-16), which waits for C-07.
+Lanes L1, L4, L5, L6 and L8 touch disjoint files and can start the same day. L2, L3 and L7 all end in `Host/Render/Metal` and share `renderer_impl.h` or `view_settings.mm`: start L2 and L3 together (small header edits, merge `main` often) and L7 after L2. The full-suite rounds (A-01, A-02's OT-0028, A-05) move baselines: never in parallel with another lane that is merging; do them one at a time at a quiet point. Nothing in L1 to L8 needs a retail answer first, except OT-0137 (A-16), which waits for C-07.
 
 ### 1.4 For the user
 
@@ -79,16 +79,16 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 | A-09 | Render collection, update-list and light-pick order | 11 | 4/6/1 | engine/graphics/render |
 | A-10 | Particle and effect runtime: step timing, random generators, spawn flags, speed types, generator parameters | 19 | 11/7/1 | LyN/Particles |
 | A-11 | Render-parameter groups: cross-fade restart, volumes' composite, update sources, per-view blocks | 9 | 3/6/0 | LyN/K3D |
-| A-12 | Culling volumes and the sun's cascades: hull planes, far test, view scale, mask pass | 14 | 8/6/0 | Host/render/metal |
-| A-13 | Lighting shaders and lights: RNM lightmaps, forward smog, fog stencil, instance colour, light multiplier timing | 11 | 6/4/1 | Host/render/metal |
-| A-14 | Post-process chain: scanner mask objects, remanence, vignette blend, the SFX manager's fades | 5 | 3/2/0 | Host/render/metal |
+| A-12 | Culling volumes and the sun's cascades: hull planes, far test, view scale, mask pass | 14 | 8/6/0 | Host/Render/Metal |
+| A-13 | Lighting shaders and lights: RNM lightmaps, forward smog, fog stencil, instance colour, light multiplier timing | 11 | 6/4/1 | Host/Render/Metal |
+| A-14 | Post-process chain: scanner mask objects, remanence, vignette blend, the SFX manager's fades | 5 | 3/2/0 | Host/Render/Metal |
 | A-15 | Materials and material animation: undecoded layer classes, instance updates, hidden instances | 13 | 7/5/1 | LyN/K3D |
 | A-16 | Views and the minimap picture-in-picture | 8 | 2/2/4 | LyN/Camera |
-| A-17 | Shader audit scope and per-texture sampler states | 2 | 0/1/1 | Host/render/metal + engine/shaders |
+| A-17 | Shader audit scope and per-texture sampler states | 2 | 0/1/1 | Host/Render/Metal + engine/shaders |
 | A-18 | Sound: obstruction path timing, the zones' global fade, the interrupted-voice gate, the multi-player flattening, stop timing | 6 | 5/1/0 | LyN/Sound/SLib |
 | A-19 | Action kit and skeleton: init order, KitMerge end, blend/mix visitors, skinned hand-over, which objects compute | 12 | 9/3/0 | LyN/Actions |
 | A-20 | EVE: class-13 optional binding records, type-21/22 trigger stock, the one-cue track, the running-sound branch | 5 | 4/1/0 | LyN/Events |
-| A-21 | Host side: loader tables, manager reset order, boot quad, console cheats (removed), kit worlds | 5 | 3/1/1 | Host/tools |
+| A-21 | Host side: loader tables, manager reset order, boot quad, console cheats (removed), kit worlds | 5 | 3/1/1 | Host/Tools |
 | A-22 | FIRe: ActionScript semantics, timelines, text, gradients, natives without exe code | 12 | 7/4/1 | LyN/FIRe |
 | A-23 | Player, pad and camera: look assist, run roll, input order, outfit swap, cinematic cameras | 7 | 1/5/1 | Rabbids/player |
 | A-24 | BunnyActor's remaining branches: pushed list, special timers, damage-type lists (the 167 unnamed field offsets) | 2 | 0/2/0 | Rabbids/bunny |
@@ -159,7 +159,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-09. Render collection, update-list and light-pick order
 
 - **Rows:** OT-0110, OT-0116, OT-0117, OT-0118, OT-0119, OT-0120, OT-0129, OT-0153, OT-0154, OT-0155, OT-0164 (S 4, M 6, L 1)
-- **Where:** engine/graphics/render, LyN/K3D (visibility.cpp, gpu_sprite), Host/render/metal (lights.mm, forward.mm)
+- **Where:** engine/graphics/render, LyN/K3D (visibility.cpp, gpu_sprite), Host/Render/Metal (lights.mm, forward.mm)
 - **Visible or audible?** ties between equal sort keys only; a census of 55 regress transparency lists found ties between different items in 19 and none changed a render (OT-0116).
 - **Start from:** sector item arrays: insertion 0x4A1CC0, re-sort 0x4A25C0, search 0x4A2230 (equal distances in reverse insertion order); render update list DAT_00D940E0 (0x48D6C0 / 0x48D720, run by 0x48D630); sphere light pick 0x4CF280 / 0xB70AF0; particle sort centre (done 2026-11-13: union of sub-systems' boxes 0x538730, 0x538C70, 0xB6FCC0, item matrix 0x4C2B90). OT-0164's 'sorts each mesh particle on its own' half is stale (mesh particles are one item since 2026-11-11).
 
@@ -173,49 +173,49 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-11. Render-parameter groups: cross-fade restart, volumes' composite, update sources, per-view blocks
 
 - **Rows:** OT-0072, OT-0090, OT-0097, OT-0098, OT-0099, OT-0100, OT-0103, OT-0143, OT-0152 (S 3, M 6, L 0)
-- **Where:** LyN/K3D (render_params_manager), LyN/RenderParams, Host/render/metal (view_settings.mm, renderer_impl.h)
+- **Where:** LyN/K3D (render_params_manager), LyN/RenderParams, Host/Render/Metal (view_settings.mm, renderer_impl.h)
 - **Visible or audible?** visible: two blocks tied at the top priority restart the group's cross-fade every update so the group freezes at the view output copied at the switch (0x6A7C50; known-bugs #7 and #153); (2026-11-14: the view-output copy and the volumes' composite are mirrored, the Nursery floor fall's post-processing returns over 2 s; check_nursery_fall_post.py) the objects' class-40 blocks' switching is not an update source.
 - **Start from:** 0x6A6940 (the update), 0x6A7C50 (cross-fade copy), 0x6A94F0 (group blend), 0x6AADC0 (smog group), 0x7E7730 / 0x7E8750 (MDF_Getf/Setf offsets for keys 202-204, 302, 400-402, 500-502); only view 0 (the TV's) is updated, kit-world blocks arrive with the session kit.
 
 #### A-12. Culling volumes and the sun's cascades: hull planes, far test, view scale, mask pass
 
 - **Rows:** OT-0079, OT-0105, OT-0106, OT-0107, OT-0108, OT-0123, OT-0124, OT-0125, OT-0126, OT-0128, OT-0145, OT-0149, OT-0167, OT-0169 (S 8, M 6, L 0)
-- **Where:** Host/render/metal (sun.mm, shadowFiltering, scene.mm), LyN/K3D (visibility.cpp)
+- **Where:** Host/Render/Metal (sun.mm, shadowFiltering, scene.mm), LyN/K3D (visibility.cpp)
 - **Visible or audible?** visible at the edges: skinned draws are culled by the sphere around the .geo's stored box (the exe: the instance's volume through its item matrix 0x47D820 -> 0xB70D30), the cascades' collection volume is the ortho box instead of the hull, the sun's mask has no quarter-size pass.
 - **Start from:** cascade hull planes (+0x60 record from the tail of 0x49DA40; welded hull 0xB72F10 of 8 points, clip 0xB72650 against four planes; 0x47C670 via 0x4B4150), mask pass 0x4B4BA0 (tech_SunLR_Edge / Stencil / Copy), 0x4B4950 (first frame returns 0), view scale 0x47C7B0 (min(_11,_22) x 0.6553853), spot box 0xB79080, refraction collection 0x4A93C0; the oriented-box group tests 0xB65A20 / 0xB70D30 are golden-checked already (`tools/occluder_golden.py`) and `groupsHideOrientedBox` / `acceptsOrientedBox` are the pieces to use.
 
 #### A-13. Lighting shaders and lights: RNM lightmaps, forward smog, fog stencil, instance colour, light multiplier timing
 
 - **Rows:** OT-0077, OT-0078, OT-0089, OT-0102, OT-0104, OT-0127, OT-0130, OT-0132, OT-0133, OT-0166 (S 6, M 3, L 1; OT-0131 closed 2026-11-14)
-- **Where:** Host/render/metal (basic.metal, SfxMat.metal, GPUSprite.metal, lights.mm, lightShaft.metal, crackDirt.metal), shaders/rabbids, lyn/k3d/light*
+- **Where:** Host/Render/Metal (basic.metal, SfxMat.metal, GPUSprite.metal, lights.mm, lightShaft.metal, crackDirt.metal), shaders/rabbids, lyn/k3d/light*
 - **Visible or audible?** visible and reached by shipped data: ~~75 RNM entries (129 RNM maps, `USE_RNM`) are drawn as a plain lightmap (OT-0132)~~ **done 2026-11-14**; transparent forward draws behind a smog volume read no smog (OT-0131, closed 2026-11-14: it showed in the Brick Lane freezer, where the cold room's smoke particles are forward layers inside the volume, and by 13 pixels at the gas station; the Bucks-out volume (z -64.5, in the Front Gates cases' logs) changes none of the renders); the wound projector has no sun (OT-0089); CrackDirt write masks (OT-0133).
 - **Start from:** ~~OT-0132: lighting.md:469, `lightmap.cpp` already parses `rnmKeys[3]`, the PC cache blob of `precompLighting` `USE_RNM` (sampler +0x1438, stages 9-11)~~ done (OT-1216 retail check, OT-1217 the samplers' byte 5); OT-0131 (done): `ComputeForwardFogAndSmog` in `smog.fxh`, `0x4C96C0`; fog quad 0x4C3550 (stencil bit); light multiplier queue 0x4B1CC0.
 
 #### A-14. Post-process chain: scanner mask objects, remanence, vignette blend, the SFX manager's fades
 
 - **Rows:** OT-0147, OT-0150, OT-0151, OT-0101, OT-0148 (S 3, M 2, L 0)
-- **Where:** Host/render/metal (effects.mm, view_settings.mm), LyN/K3D, Rabbids/vfx (sfx_manager), drc/macro_map
+- **Where:** Host/Render/Metal (effects.mm, view_settings.mm), LyN/K3D, Rabbids/vfx (sfx_manager), drc/macro_map
 - **Visible or audible?** visible: PostProcessMask objects (K3D_material_PostProcessMask, 68 materials: the scanner-highlighted pickups) are not drawn into the mask texture, so the colour remap, box blur and fullscreen colour cover the whole screen (known-bugs #6); remanence (2 .rdp: Eye and _kit_PC_character_Blood) and a vignette blend between two textures (66 settings have vignette textures) are absent.
 - **Start from:** OT-0147: mask texture 0x4B8950 / 0x4B9120 (bug 0x4B9604); OT-0151: post slot 6, mask bit 6, group 0x1000, fields +0x190 / +0x194 / +0x1A0, half-size accumulation buffer; OT-0150: `ENABLE_VIGNETTING_BLEND`, old texture +0x2D0, factor +0x2D4, group blend 0x6A94F0; OT-0101: `Exec_FadeToBlack/White` 0x1028DBC0 / 0x1028DBF0 (1 s) and the GamePad map's fades 0x10216770 are not registered.
 
 #### A-15. Materials and material animation: undecoded layer classes, instance updates, hidden instances
 
 - **Rows:** OT-0080, OT-0086, OT-0087, OT-0088, OT-0092, OT-0093, OT-0096, OT-0121, OT-0122, OT-0135, OT-0136, OT-0144, OT-0168 (S 7, M 5, L 1)
-- **Where:** LyN/K3D (material.cpp, material_anim/, scene), Host/render/metal (resources.mm, visual_items.mm), Rabbids/vfx
+- **Where:** LyN/K3D (material.cpp, material_anim/, scene), Host/Render/Metal (resources.mm, visual_items.mm), Rabbids/vfx
 - **Visible or audible?** OT-0144 (closed 2026-11-13) was visible in two places only: the Front Swamp and Thames shelters' lamp (its LDRBloom base layer was a white stand-in, its BasicRabbids layer hidden) and the Safe House manhole plate's glow; the other 89 materials draw as before; OT-0093 draws level visuals with a material animation as run-time items; OT-0087 only SplashRabbids' and the Projector's layer parameters are mirrored.
 - **Start from:** material anim instance update 0x529FF0 -> 0x52A470; UV mappers 0x4ECB50 / 0x4EC900 (SplashRabbids), 0x4FF5E0 / 0x4FFA20 (BasicRabbids); SfxMat skinned tech_ZOnly (spot shadow of splash layers, 0x499AA0); 0x63DAC0 (skinned binding hand-over, OT-0122); OT-0121 `SFX_MaterialSetup` 0x1011ECE0 is mirrored but no shipped run applies it (reachability to confirm, may move to B).
 
 #### A-16. Views and the minimap picture-in-picture
 
 - **Rows:** OT-0085, OT-0091, OT-0094, OT-0095, OT-0109, OT-0114, OT-0137, OT-0141 (S 2, M 2, L 4)
-- **Where:** LyN/Camera, LyN/K3D, engine/graphics/render/metal, Host/render/metal
+- **Where:** LyN/Camera, LyN/K3D, engine/graphics/render/metal, Host/Render/Metal
 - **Visible or audible?** visible: the retail minimap plan reads about 0.45 to 0.5 of the engine's brightness (floors (8,30,48) against (7,62,109), outlines (17,55,58) against (11,109,121)), cause not found (OT-0137); coplanar draws keep the first draw's mark in the engine and the last in the exe (OT-0085, needs a depth prepass).
 - **Start from:** OT-0137 candidates named in the row: the albedo bias factor 2 dropped (x0.5) or the AO apply 0x51A570 contrast 0.55 (x0.45); the view's render parameters 0x607270 / 0x6A6940, post chain 0x4B8F70; which TV target shows where the minimap view draws nothing is untraced. OT-0085: depth prepass 0x4CA930 (stencil 0x01), then LESSEQUAL with no depth writes. OT-0091: CAM_View3Dto2D 0x649DF0 -> 0x48C7A0. A retail PC capture of the minimap would settle OT-0137 (see C-07).
 
 #### A-17. Shader audit scope and per-texture sampler states
 
 - **Rows:** OT-0115, OT-0156 (S 0, M 1, L 1)
-- **Where:** Host/render/metal + engine/shaders, device.mm
+- **Where:** Host/Render/Metal + engine/shaders, device.mm
 - **Visible or audible?** OT-0115: the diffuse's address modes are used since 2026-11-12, the filter bits and other slots are not; OT-0156: the 1,838 PC cache shader entries were not disassembled instruction by instruction (cache entries prove compilation, not use).
 - **Start from:** sampler +0x4E (U) / +0x4F (V), 0x54D430; a census of 25,324 textures found all wrap except 7; `docs/formats/shader-audit.md`.
 
@@ -243,7 +243,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-21. Host side: loader tables, manager reset order, boot quad, console cheats (removed), kit worlds
 
 - **Rows:** OT-0170, OT-0190, OT-0191, OT-0192, OT-0207 (S 3, M 1, L 1)
-- **Where:** Host/tools (player_session, player_session_level), host/devconsole (removed 2026-11-14), Rabbids/tools.cpp, boot_sequence
+- **Where:** Host/Tools (player_session, player_session_level), host/devconsole (removed 2026-11-14), Rabbids/tools.cpp, boot_sequence
 - **Visible or audible?** none in play (tools and load ordering); OT-0207 is the console's `god` / `notarget`: `god` is the DLL's m_CheatMode_God (Universe +0x106B, 0x101242B0), `notarget` has no DLL counterpart.
 - **Start from:** 0x610FD0 / 0x601880 / 0x102E0D30 (manager reset and camera unregistration at the commit); 0x480D90 / 0x48DB00 (the launch screen quad; 0x48E770 already traced for STR); the kit worlds' remaining objects (OT-0170: the jingle's sequencer `SND_Seq_ActivateUpgradeWeapon` was not seen to evaluate its tests headless).
 
@@ -492,7 +492,7 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 | `LyN/Dynamics/dyn.cpp:46, 673, 816` | DYN flag 2, box/ellipsoid shapes, off-axis contact turn aren't implemented | B: OT-0051, OT-0052, OT-0471, OT-0477, OT-0478 (11 .dyn files, all sphere) |
 | `LyN/K3D/light_modifier.cpp:19` | light modifier parameter isn't implemented | B: OT-0502 (no shipped user) |
 | `LyN/K3D/MaterialAnimation/material_anim_layer.cpp:29` | matanim: GetFloat / SetFloat of the UV mapper's parameters isn't mirrored | A: OT-0087 (A-15) |
-| `Host/render/metal/visual_items.mm:414` | a run-time item's layer isn't drawn yet | B: OT-0495 (unproven census); OT-0144 closed 2026-11-13 (its classes are decoded; the comment is about refracting SplashRabbids, smog and sky layers) |
+| `Host/Render/Metal/visual_items.mm:414` | a run-time item's layer isn't drawn yet | B: OT-0495 (unproven census); OT-0144 closed 2026-11-13 (its classes are decoded; the comment is about refracting SplashRabbids, smog and sky layers) |
 | `LyN/K3D/visibility.cpp:287, 278` | sector hierarchy / volume type not supported | B with proof, no OT row: world.md:56 (every shipped sector is a box, level 0, hierarchy 0); N-B-02 |
 | `LyN/Skeleton/skeleton.cpp:53` | .skn morph targets aren't read | no OT row and no census over all shipped .skn: N-A-18 |
 | `LyN/FIRe/draw.cpp:59, movie.cpp:231, movie_clip.cpp:43` | fire: a draw / tag / character isn't drawn, read or placed | B: OT-0602, OT-0646, OT-0647 (the nine movies' census) |

@@ -93,7 +93,7 @@ void SpritePack::add(const SpriteRecord* sprites, u32 n, f64 clock) {
 
     count_ += n;
     // [the item's volume set to the box and its sectors found again when the box grew (0x4EBE80):
-    // the renderer finds them from the box each frame, render/metal/gpu_sprites.mm]
+    // the renderer finds them from the box each frame, Render/Metal/gpu_sprites.mm]
 }
 
 }  // namespace k3d

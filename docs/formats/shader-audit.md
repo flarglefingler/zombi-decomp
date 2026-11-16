@@ -18,7 +18,7 @@ the shipped settings can actually turn on. The main translated families in the c
 ## Frame pass inventory
 
 The order of the passes, the lists that feed them and the sorting are in [render_order.md](render_order.md). The exe's render frame (`0x4AEF60`, `0x47FD00`, `0x4B9120` and their callees) and the Metal frame
-in `render/metal/renderer.mm`, `forward.mm`, `effects.mm` and `postprocess.mm` were compared as
+in `Render/Metal/renderer.mm`, `forward.mm`, `effects.mm` and `postprocess.mm` were compared as
 follows. Several original draws are combined into a Metal draw but retain the pixel equations.
 
 | Original pass or effect | PC evidence | Metal path and audit result |
