@@ -9,7 +9,7 @@
 
 // The zombies' path move (constructor 0x100A68F0, 0x300 bytes, vtable 0x10326280; ours: the class's
 // name isn't known): behaviour 0x11 of their table (the brain's go-to-point and back-off) and, with
-// its own update, the chase 0x1D (Rabbids/Behaviours/Zombies/behaviour_chase.h). It asks navigation::Interface for a
+// its own update, the chase 0x1D (Rabbids/Behaviours/Zombies/ZombiePursuit.h). It asks navigation::Interface for a
 // path to its command's target (a point, or an entity: then its position) and follows it waypoint
 // by waypoint, each frame submitting a command to the current one with the sight halfway between
 // the two segments' directions; from a standstill it first turns on the spot (the generic turn

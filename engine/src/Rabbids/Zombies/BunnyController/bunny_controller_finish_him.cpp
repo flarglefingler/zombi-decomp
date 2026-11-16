@@ -1,4 +1,4 @@
-#include "Rabbids/Behaviours/Zombies/behaviour_finish_him_freeze.h"
+#include "Rabbids/Behaviours/Zombies/ZombieEnvironmentGrabs.h"
 #include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Zombies/BunnyController/BunnyController.h"
 

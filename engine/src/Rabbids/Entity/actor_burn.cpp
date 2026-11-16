@@ -1,6 +1,6 @@
 #include "Rabbids/Entity/Actor.h"
 
-#include "Rabbids/Behaviours/Zombies/behaviour_burn.h"
+#include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
 
 namespace Rabbids {
 

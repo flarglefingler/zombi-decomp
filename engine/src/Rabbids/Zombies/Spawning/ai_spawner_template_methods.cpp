@@ -4,8 +4,8 @@
 
 #include <cstring>
 
-#include "Rabbids/Behaviours/Zombies/behaviour_generic_action.h"
-#include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction.h"
+#include "Rabbids/Behaviours/Zombies/ZombieActions.h"
+#include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
 #include "Rabbids/Zombies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Zombies/BunnyController/BunnyController.h"

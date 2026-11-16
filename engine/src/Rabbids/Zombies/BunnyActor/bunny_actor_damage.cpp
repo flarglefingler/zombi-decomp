@@ -3,7 +3,7 @@
 // melee combo's stance (0x10096E90) and a headshot's rage (0x10098340). docs/gameplay/melee.md 5.3.
 
 #include "Rabbids/Zombies/BaseEnemy_Puppet.h"
-#include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction.h"
+#include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"

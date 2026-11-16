@@ -97,7 +97,7 @@ public:
     // 0x80000 without one
     i32 hitGeneric(const HitKey& key) const;
 
-    // 0x100CEF30 (the not-upright wait's enter, Rabbids/Behaviours/Zombies/behaviour_wait_upright.h): lying (category
+    // 0x100CEF30 (the not-upright wait's enter, Rabbids/Behaviours/Zombies/ZombieActions.h): lying (category
     // 2), the lying category the body's pose gives (0x10276320 on the ragdoll's body 5, ±0.707:
     // 1 → 0x17, 3 → 0x12, 4 → 0x13, 5 → 0x15, 6 → 0x14, else 2; vt+0x120); whether it crawls
     // (vt+0x124 is 4)

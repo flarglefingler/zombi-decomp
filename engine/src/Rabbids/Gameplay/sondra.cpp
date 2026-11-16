@@ -1,7 +1,7 @@
 #include "Rabbids/Gameplay/Sondra.h"
 
 #include "Abi/Physics.h"
-#include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction.h"
+#include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
 #include "Rabbids/Zombies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"

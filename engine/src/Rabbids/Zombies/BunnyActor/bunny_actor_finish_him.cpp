@@ -6,8 +6,8 @@
 #include <cmath>
 
 #include "Rabbids/Zombies/BaseEnemy_Puppet.h"
-#include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction_ragdoll.h"
-#include "Rabbids/Behaviours/Zombies/behaviour_play_generic.h"
+#include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
+#include "Rabbids/Behaviours/Zombies/ZombieActions.h"
 #include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Zombies/BunnyController/BunnyController.h"

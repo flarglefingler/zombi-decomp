@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-#include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction.h"
+#include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Library/ClassRegistration.h"

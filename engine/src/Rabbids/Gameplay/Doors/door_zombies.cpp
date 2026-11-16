@@ -1,5 +1,5 @@
 // rabbids::Door under the zombies' hits (docs/gpe/doors.md 11.5): the hits a bashing zombie
-// lands (the path follower's door bash, Rabbids/Behaviours/Zombies/behaviour_path_move_links.cpp), the shake they
+// lands (the path follower's door bash, Rabbids/Behaviours/Zombies/ZombiePathMoveLinks.cpp), the shake they
 // give the closed door, and the dust of each part of the damage.
 #include <cmath>
 

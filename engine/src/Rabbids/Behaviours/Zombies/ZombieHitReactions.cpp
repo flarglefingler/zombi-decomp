@@ -1,7 +1,8 @@
-#include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction.h"
+#include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
 
 #include <cmath>
 #include <map>
+#include <algorithm>
 
 #include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
@@ -12,6 +13,16 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Weapons/Projectiles/projectile_arrow.h"
 #include "Rabbids/Library/Random.h"
+#include "Rabbids/Entity/ActorDetector.h"
+#include "Rabbids/Entity/Actor.h"
+
+// ZombieHitReactions (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   ZombieHitReactions.cpp         (no class of its own)
+//   ZombieHitReactions.cpp (no class of its own)
+//   ZombieHitReactions.cpp        (no class of its own)
+//   ZombieHitReactions.cpp                 (no class of its own)
 
 namespace Rabbids {
 
@@ -379,6 +390,146 @@ i32 BehaviourHitReaction::update(f32 dt, bool abort) {
     }
 
     return r;
+}
+
+void BehaviourHitReactionRagdoll::enter(bool resumed) {
+    // 0x10261440
+#pragma clang fp contract(off)
+    restTime_ = 1.0f;
+    maxTime_ = 5.0f;
+    BehaviourHitReaction::enter(resumed);  // 0x10260650
+    if (!comboAnimate_) return;
+    Puppet* p = owner_->puppet();
+    const i32 action = p ? p->actions().action() : -1;  // +0xE8
+    if (p) p->actions().speedSet(action, 0.0f);  // 0x1025BF00 -> 0x102735D0
+    if (p) p->stopAction(action);  // 0x1025BFC0
+    auto* enemy = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet());  // vt+0xA4
+    if (!enemy) return;
+    if (enemy->category(6))
+        if (auto* d = dynamic_cast<ActorDetector*>(owner_)) d->omniscientSet(1, -1.0f);  // vt+0x150
+    enemy->categorySet(2);  // vt+0x120
+    enemy->ragdollUsedSet(true);  // +0x284 = 1
+    enemy->ragdollCommand(0x35, 0.0f);  // 0x10276080
+
+    // The paf's first record's body (its kind's MOTION component, its part's body) pushed through
+    // its centre (vt+0x30, a shot's, woken) by the paf's impulse along its direction, whose z
+    // between −0.9 and 0 is taken as 0
+    if (paf_.parts.empty()) return;
+    const DamageInfoBodyPart& r = paf_.parts[0];
+    MDF* motion = g_AIFunctionTable->OBJ_MDFGet(enemy->object, 0x44, r.kind());
+    if (!motion) return;
+    physics::Body* body = g_physics_Interface->entityGet(motion)->bodyGet(u32(r.part()));
+    if (!body) return;
+    const f32 x = paf_.dir.x, y = paf_.dir.y;
+    f32 z = paf_.dir.z;
+    if (z < 0.0f && -0.9f < z) z = 0.0f;
+    const f32 k = 1.0f / std::sqrt(y * y + x * x + z * z);
+    const f32 j = paf_.impulse;
+    const Gear::Vec3 impulse{j * (k * x), j * (k * y), j * (k * z)};
+
+    body->impulseApply(&impulse, true, true);
+}
+
+i32 BehaviourHitReactionRagdoll::update(f32 dt, bool abort) {
+    // 0x10261ED0
+    restTime_ = restTime_ - dt;
+    if (0.0f <= -restTime_) restTime_ = 0.0f;
+    maxTime_ = maxTime_ - dt;
+    if (0.0f <= -maxTime_) maxTime_ = 0.0f;
+    if (abort) return kAborted;
+    const Puppet* p = owner_->enemyPuppet();
+    const bool rests = p && p->atRest();  // vt+0xB4 (0x1008D780)
+    if ((!p || !rests || restTime_ != 0.0f) && maxTime_ != 0.0f) return kRunning;
+
+    return kDone;
+}
+
+void BehaviourHitExplosion::enter(bool resumed) {
+    // 0x10260470
+#pragma clang fp contract(off)
+    // The direction from the explosion to the actor's object, when they're apart
+    const Gear::Vec3 p = owner_->object->posGet();  // vt+0x18
+    const f32 x = p.x - paf_.pos.x, y = p.y - paf_.pos.y, z = p.z - paf_.pos.z;
+    if (0.0001f < std::fabs(x) || 0.0001f < std::fabs(y) || 0.0001f < std::fabs(z)) {
+        const f32 k = 1.0f / std::sqrt(y * y + x * x + z * z);
+        paf_.dir = {k * x, k * y, k * z};
+    }
+
+    if (paf_.weaponType != 0x52) paf_.weaponType = 0x12F;
+
+    // Set on fire with m_DamageExplosion_BurningProbability (0x10254B40): vt+0x118(paf, 1).
+    if (owner_->burnDraw()) owner_->burnStart(paf_, true);
+
+    // (the kill statistic by the zombie's type, 0x102E1280: telemetry, not mirrored)
+    BehaviourHitReaction::enter(resumed);  // 0x10260650
+}
+
+void BehaviourBurn::enter(bool) {
+    // 0x10260270: +0x238, +0x244, +0x23C copied, then vt+0xA4's VFX.
+    duration_ = owner_->burnDuration();
+    damageClock_ = owner_->burnDamageTimer();
+    afterDeath_ = owner_->burnDurationAfterDeath();
+    if (auto* p = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet())) p->effects().burnStart();
+}
+
+i32 BehaviourBurn::update(f32 dt, bool abort) {
+    // 0x102619A0. No immediate damage on ignition. The after-death timer only
+    // runs when already dead at the start of this update.
+    if (abort) return kAborted;
+    duration_ = std::max(0.0f, duration_ - dt);
+    damageClock_ = std::max(0.0f, damageClock_ - dt);
+    const bool dead = owner_->healthOf(false) <= 0;
+
+    if (dead)
+        afterDeath_ = std::max(0.0f, afterDeath_ - dt);
+    else if (damageClock_ == 0) {
+        if (paf_.weaponType != 0x52) paf_.weaponType = -1;
+        paf_.type = 0x200;
+        paf_.damage = owner_->burnDamageAmount();
+        paf_.pos = owner_->object->posGet();
+        paf_.dir = {0, 0, -1};
+        paf_.parts.clear();
+        BehaviourHandle hit;
+        if (owner_->healthOf(false) <= paf_.damage) {
+            auto b = std::make_unique<BehaviourBurnDeath>();
+            b->initBurn(paf_);
+            owner_->startDirect(hit, std::move(b));
+        } else {
+            auto b = std::make_unique<BehaviourHitReactionDown>();
+            b->initDown(paf_);
+            owner_->startDirect(hit, std::move(b));
+            damageClock_ = owner_->burnDamageTimer();
+        }
+    }
+
+    if (afterDeath_ != 0 && duration_ != 0) return kRunning;
+    if (dead) owner_->reviveSet(false);
+    if (auto* p = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet())) p->effects().burnStop();
+    return kDone;
+}
+
+void BehaviourBurnDeath::enter(bool resumed) {
+    // 0x102602B0. The common hit enter is exactly its first three calls.
+    BehaviourHit::enter(resumed);
+    owner_->reviveSet(false);
+    auto* p = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet());
+    if (p) {
+        p->effects().burnStart();
+        if (p->ragdollAllowed()) {
+            p->ragdollFlagsSet(true, true);
+            p->ragdollCommand(0x32, 0);
+            p->ragdollCommand(0x33, 1);
+        }
+    }
+
+    playGeneric(0x10001B, false, true);
+    if (p) p->categorySet(2);
+}
+
+void BehaviourBurnDeath::exit(bool aborted) {
+    // 0x102618E0: action cleanup, then the burn's material/particle transition.
+    BehaviourAction::exit(aborted);
+    if (auto* p = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet())) p->effects().burnStop();
 }
 
 }  // namespace Rabbids

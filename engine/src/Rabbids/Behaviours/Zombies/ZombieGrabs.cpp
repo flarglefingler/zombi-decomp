@@ -1,12 +1,12 @@
-#include "Rabbids/Behaviours/Zombies/behaviour_grab.h"
+#include "Rabbids/Behaviours/Zombies/ZombieGrabs.h"
 
+#include <algorithm>
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Zombies/EnemyManager.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
-#include "Rabbids/Behaviours/Zombies/behaviour_paired_bunny.h"
 #include "Rabbids/Behaviours/Player/PlayerPaired.h"
-#include "Rabbids/Behaviours/Zombies/behaviour_play_generic.h"
+#include "Rabbids/Behaviours/Zombies/ZombieActions.h"
 #include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
@@ -23,6 +23,16 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/SoftCol.h"
 #include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/Behaviours/Player/PlayerPosture.h"
+#include "Rabbids/Behaviours/Player/PlayerTraversal.h"
+#include "Rabbids/Gameplay/Traversal/crouch_area.h"
+#include "Rabbids/Gameplay/Traversal/ladder.h"
+#include "Rabbids/Weapons/DamageInfo.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Puppet/Steering.h"
+
+// ZombieGrabs (source): the grab-bite and the zombies' paired action (the flagged half of the old grab files).
 
 namespace Rabbids {
 
@@ -407,6 +417,32 @@ void BehaviourGrab::exit(bool aborted) {
 
     if (Puppet* zp = owner_->puppet())
         if (sharedLib::SoftCol* s = zp->softColGet()) s->excludedSet(0, 6);
+}
+
+i32 BehaviourPairedBunny::update(f32, bool abort) {
+    // 0x10091A60
+    return pairedUpdate(abort, false, &placeThunk);
+}
+
+void BehaviourPairedBunny::exit(bool) {
+    // 0x10091790
+    owner_->followModeSet(0);
+    if (Puppet* p = owner_->puppet()) p->updateDelegateSet(nullptr, nullptr);
+}
+
+void BehaviourPairedBunny::place() {
+    // 0x10091EB0
+    Puppet* p = owner_->puppet();
+    if (!p) return;
+    Gear::Mat4 before;
+    const Gear::Mat4 m = placement(before);
+    SteeringTarget t;  // 0x100909D0
+
+    t.pos = {m.m[12], m.m[13], m.m[14]};
+    t.dir = {m.m[4], m.m[5], m.m[6]};
+    t.up = {m.m[8], m.m[9], m.m[10]};
+    t.look = t.dir;
+    p->place(t);  // vt+0xD8
 }
 
 }  // namespace Rabbids

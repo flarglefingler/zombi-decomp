@@ -1,23 +1,39 @@
-#include "Rabbids/Behaviours/Zombies/behaviour_environment_grab.h"
+#include "Rabbids/Behaviours/Zombies/ZombieEnvironmentGrabs.h"
 
+#include "Rabbids/Behaviours/Zombies/ZombieGrabs.h"
 #include <algorithm>
-
-#include "Rabbids/Behaviours/Zombies/behaviour_paired_bunny.h"
-#include "Rabbids/Behaviours/Zombies/behaviour_play_generic.h"
-#include "Rabbids/Behaviours/Player/PlayerPosture.h"
-#include "Rabbids/Behaviours/Player/PlayerTraversal.h"
+#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Zombies/EnemyManager.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Behaviours/Player/PlayerPaired.h"
+#include "Rabbids/Behaviours/Zombies/ZombieActions.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Entity/EntityCommand.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Flow/cheat_gate.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
+#include "Rabbids/Entity/EntityCommand.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Flow/score_manager.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Puppet/SoftCol.h"
+#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/Behaviours/Player/PlayerPosture.h"
+#include "Rabbids/Behaviours/Player/PlayerTraversal.h"
 #include "Rabbids/Gameplay/Traversal/crouch_area.h"
 #include "Rabbids/Gameplay/Traversal/ladder.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Weapons/DamageInfo.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Puppet/SoftCol.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Puppet/Steering.h"
+
+// ZombieEnvironmentGrabs (source): the crouch-area and ladder grabs and the finishing blow's freeze.
 
 namespace Rabbids {
 
@@ -371,6 +387,44 @@ void BehaviourLadderGrab::exit(bool aborted) {
         if (OBJ* ladder = ladder_ ? g_AIFunctionTable->SCR_ObjRefResolve(ladder_) : nullptr)
             zombie->unColRemove(ladder);
     excludeGrabCollision(*owner_, false);
+}
+
+namespace {
+// 0x1025BF00: the puppet's 0x102735D0 (the speed when `action` is the wanted one)
+void speedSet(Actor* a, i32 action, f32 speed) {
+    if (Puppet* p = a ? a->puppet() : nullptr) p->actions().speedSet(action, speed);
+}
+
+i32 currentAction(Actor* a) {
+    const Puppet* p = a ? a->puppet() : nullptr;
+    return p ? p->actions().action() : -1;  // +0xE8
+}
+}  // namespace
+
+void BehaviourFinishHimFreeze::enter(bool) {
+    // 0x100916B0
+    time_ = 0.0f;
+    duration_ = 0.1f;
+    const Puppet* p = owner_ ? owner_->puppet() : nullptr;
+    const f32 speed = p ? p->actions().speed() : 1.0f;  // 0x1025BD40
+    speed_ = 0.0f <= speed - 0.01f ? speed : 0.01f;
+}
+
+i32 BehaviourFinishHimFreeze::update(f32 dt, bool abort) {
+    // 0x100919D0
+    const i32 action = currentAction(owner_);
+    f32 r = time_ / duration_;
+    if (1.0f - r < 0.0f) r = 1.0f;
+    speedSet(owner_, action, (0.01f - speed_) * r + speed_);
+    const i32 result = abort ? kAborted : kRunning;
+    time_ = time_ + dt;
+
+    return result;
+}
+
+void BehaviourFinishHimFreeze::exit(bool) {
+    // 0x10091760
+    speedSet(owner_, currentAction(owner_), speed_);
 }
 
 }  // namespace Rabbids

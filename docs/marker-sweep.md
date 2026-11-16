@@ -307,8 +307,8 @@ Found by reading every code comment and `LOG_WARN` that says not mirrored, not t
 
 | Ref | Where | Missing piece | Size, area, effect |
 |---|---|---|---|
-| N-A-01 | actor_damage.cpp:37, actor.h:338 | slib::ai vt+0x140 with the puppet's object after Callback_Paf (Actor vt+0xB8 0x102553C0 -> 0x100106E0; vt+0xBC 0x10255420) is not mirrored | S; Rabbids/Entity; possibly audible (the sound environment's emitter registration) |
-| N-A-02 | actor_damage.cpp:171, actor.h:316 | the Actor update's effects' timers (0x10255AC0) are not mirrored | S; Rabbids/Entity |
+| N-A-01 | actor_damage.cpp:35, actor.h:338 | slib::ai vt+0x140 with the puppet's object after Callback_Paf (Actor vt+0xB8 0x102553C0 -> 0x100106E0; vt+0xBC 0x10255420) is not mirrored | S; Rabbids/Entity; possibly audible (the sound environment's emitter registration) |
+| N-A-02 | actor_damage.cpp:169, actor.h:316 | the Actor update's effects' timers (0x10255AC0) are not mirrored | S; Rabbids/Entity |
 | N-A-03 | bunny_actor.cpp:307, BunnyActor.h:502 | the puppet's CharacterVFX at a zombie's death (0x10266250) and a screamer's aura and burst let go (0x10269D90, 0x10269D20), the hanged one's rope (0x10098600) are not mirrored | S; Rabbids/Zombies, vfx; visible if the effects are authored |
 | N-A-04 | DRCManager.h:274 | the macro map's 0x102ACCF0 is not mirrored (macro_map.md names it) | S; Rabbids/Managers, drc |
 | N-A-05 | bunny_controller.cpp:75 | the transitions' actions of the four other grab states besides the grab-bite (0x100B0510) and their behaviours are not mirrored | S; census of which grab states the data reaches first |
@@ -483,8 +483,8 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 
 | Site | The warning | Bucket and rows |
 |---|---|---|
-| `Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp:314` | zombie: a scripted phase's punch (0x4000008) isn't mirrored | B: OT-0654, OT-0661 (no phase in the data waits 0x4000008) |
-| `Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp:1197` | zombie: brain state 0x%X isn't mirrored (0x16 and 0x17, the wolf trap's states) | B: OT-0686, OT-0685 (no AI_WolfTrap instance in the data; eat-the-dead is cut content) |
+| `Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp:310` | zombie: a scripted phase's punch (0x4000008) isn't mirrored | B: OT-0654, OT-0661 (no phase in the data waits 0x4000008) |
+| `Rabbids/Zombies/BunnyController/BunnyControllerStates.cpp:1193` | zombie: brain state 0x%X isn't mirrored (0x16 and 0x17, the wolf trap's states) | B: OT-0686, OT-0685 (no AI_WolfTrap instance in the data; eat-the-dead is cut content) |
 | `Rabbids/Puppet/Steering.cpp:98` | STEERING_SPEED_MAX_RUN_CURVE isn't implemented | B: OT-0355 (0 in every puppet) |
 | `Rabbids/Player/PlayableActor/playable_actor.cpp:51` | the move CalibrationCurve (FUN_100E3290) isn't implemented | B: OT-0238 (all 0); the rest of the pad look is A-23 |
 | `LyN/Pilot/EdgeLinkBuilder.cpp:286, PathfinderCorners.cpp:220` | segment navlink edge mode 1/2, hinge frame 0x41B160 isn't transcribed | B: OT-0474, OT-0576 (0x401EE0 sets mode 0) |
@@ -719,7 +719,7 @@ Rows only partly stale (keep the rest as A): OT-0164 (its 'sorts each mesh parti
 | OT-1057 | `engine/src/Rabbids/Zombies/BunnyActor/bunny_actor.cpp:157-158` | 'only the tuning's armoured zombie sets them, 0x100994A0, [I] not mirrored': `armouredTake` sets them (bunny_actor_specials.cpp:71-73) | **fixed 2026-11-13 (L8)**: the comment is the reset's full list now |
 | OT-1058 | `engine/src/Rabbids/Zombies/BunnyActor/BunnyActor.h:22-23, bunny_actor.cpp:272-273` | 'Its loot and serum callbacks and the auto-injector aren't mirrored' and 'the loot's callback ... isn't mirrored': mirrored (bunny_actor_loot.cpp, bunny_actor_virucide.cpp, serum_->beforeDestroy at bunny_actor.cpp:181) | **fixed 2026-11-13 (L8)**: `BunnyActor.h` and `bunny_actor.cpp` say what is mirrored |
 | new | `engine/src/LyN/World/Objects.cpp:1499` | '(the physics steps, 0xB690A0 / 0xB68FA0 / 0xB68CA0: MOTION isn't implemented)': MOTION is implemented (motion::Modifier at objects.cpp:27, :357-359; roadmap MOTION packages 1-7); the comment can say which step runs where | **fixed 2026-11-14**: it says the physics steps run once a frame in the host's frame, `Physics::update`, 0x647E00(1) |
-| new | `engine/src/Rabbids/Player/PlayableActor/playable_actor_interaction.cpp:140` | 'behaviours 0x3D and 0x43 aren't mirrored': 0x3D is `BehaviourPairedPlayer` (Behaviour.cpp:107) and 0x43 is `BehaviourBackpack` (PlayerInteraction.h:137) | **fixed 2026-11-14**: it names the two behaviours' classes |
+| new | `engine/src/Rabbids/Player/PlayableActor/playable_actor_interaction.cpp:140` | 'behaviours 0x3D and 0x43 aren't mirrored': 0x3D is `BehaviourPairedPlayer` (Behaviour.cpp:92) and 0x43 is `BehaviourBackpack` (PlayerInteraction.h:137) | **fixed 2026-11-14**: it names the two behaviours' classes |
 | new | `docs/deviations.md T45 (6)` | 'of the player manager's init (0x102DD2B0) only the sound helper on m_LoadingSoundBank': OT-0258 mirrored it whole in `PlayerManager::init` (2026-11-12) | **fixed 2026-11-14**: struck through, `PlayerManager::init` mirrors the init whole |
 
 ### 5.3 `d.md`: the 166 rows

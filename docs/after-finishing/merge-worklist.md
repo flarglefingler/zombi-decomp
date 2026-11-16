@@ -158,6 +158,8 @@ Batches (about 50 sources each, cut between groups): **4.1a** (45 sources: `Beha
 
 **Status (2026-11-17): 4.1a and 4.1b are done** (merge commit and rewrite commit each; [cleanup-plan.md](cleanup-plan.md) section 12, "Wave 4"): `Behaviour`, `ActionBehaviours`, `DeathBehaviours`, `HitBehaviours`, `PlayerArms`, `PlayerInteraction`, `PlayerTraversal` (4.1a) and `PlayerPosture`, `PlayerMovement`, `PlayerShooting`, `PlayerWeapons`, `PlayerHit` (4.1b) are merged and rewritten. **`PlayerPaired` is two files, not one**: `PlayerPaired` (the paired player) and `PlayerFinishHim` (the finishing blow), because the two are built with different `-ffp-contract=off` handling and the header inline functions inside `BehaviourFinishHim::update` would change in one flagged file (facelift-tools.md, "Wave 4 notes"). For 4.1c and 4.1d: `tools/cleanup_merge.py` merges a group (it reports a mixed-flag group, a clash and a missing source), `BehaviourId` in `Behaviour.h` has an enumerator for every class of the zombies' table (replace the literal in each `id()` and in the tables' `generic<>` / `prepare<>` arguments where the class is known), and [rewrite-brief.md](rewrite-brief.md) is the brief the rewrite agents worked from.
 
+**Status (4.1c merged, 2026-11-17)**: the zombies' files are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.1c"). Three differences from the table: `ZombieGrabs` is two files, `ZombieGrabs` (the grab-bite and the paired bunny: both were on CMake's `-ffp-contract=off` list) and `ZombieEnvironmentGrabs` (the crouch-area and ladder grabs and the finish-him freeze: neither was), because the header's inline functions inside the unflagged half cannot keep their contraction in a flagged unit; `ZombieActions` is off the flag list (it compiles to the same instructions without it); `ZombiePathMove` is the follower and `ZombiePathMoveLinks` its navigation links (988 lines merged, over the soft cap of 900).
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `Rabbids/Behaviours/`
@@ -189,9 +191,11 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 |---|---|---|---|
 | `ZombieHitReactions` | 753 | `behaviour_burn` 113; `behaviour_hit_explosion` 55; `behaviour_hit_reaction` 452; `behaviour_hit_reaction_ragdoll` 105; `behaviour_hit_reaction_down` 28 |  |
 | `ZombiePursuit` | 636 | `behaviour_chase` 98; `behaviour_move_and_play` 129; `behaviour_prepare_attack` 290; `behaviour_scripted_move` 119 |  |
-| `ZombieActions` | 407 | `behaviour_delayed_action` 69; `behaviour_fall` 50; `behaviour_generic_action` 106; `behaviour_play_action` 108; `behaviour_wait_upright` 47; `behaviour_play_generic` 27 |  |
-| `ZombieGrabs` | 1053 | `behaviour_environment_grab` 439; `behaviour_finish_him_freeze` 78; `behaviour_grab` 473; `behaviour_paired_bunny` 63 |  |
-| `ZombiePathMove` | 1109 | `behaviour_path_move` 677; `behaviour_path_move_links` 311; `ZombiePathMove` 121 | pair split by name (`ZombiePathMove.h` / `behaviour_path_move.cpp`); 988 lines in one file |
+| `ZombieActions` | 407 | `behaviour_delayed_action` 69; `behaviour_fall` 50; `behaviour_generic_action` 106; `behaviour_play_action` 108; `behaviour_wait_upright` 47; `behaviour_play_generic` 27 | done: off the flag list (4.1c) |
+| `ZombieGrabs` | 614 | `behaviour_grab` 473; `behaviour_paired_bunny` 63 | done: the flagged half (merged 4.1c) |
+| `ZombieEnvironmentGrabs` | 524 | `behaviour_environment_grab` 439; `behaviour_finish_him_freeze` 78 | done: the unflagged half (merged 4.1c) |
+| `ZombiePathMove` | 798 | `behaviour_path_move` 677; `ZombiePathMove` 121 | done: renamed (4.1c) |
+| `ZombiePathMoveLinks` | 311 | `behaviour_path_move_links` 311 | done: split off, its class header is `ZombiePathMove.h` (4.1c) |
 | `ZombieSpecials` | 862 | `behaviour_punch` 208; `behaviour_scream` 221; `behaviour_spit` 182; `behaviour_teleport` 251 |  |
 
 `Rabbids/Entity/`

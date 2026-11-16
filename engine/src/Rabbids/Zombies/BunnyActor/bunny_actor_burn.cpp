@@ -1,6 +1,6 @@
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 
-#include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction.h"
+#include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/Interfaces.h"
 
