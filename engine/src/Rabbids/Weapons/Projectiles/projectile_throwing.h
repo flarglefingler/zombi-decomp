@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 
 // rabbids::Projectile_Throwing (size 0x2A0, registration 0x1004B300, no reflected fields; base
 // rabbids::Projectile_Base): a thrown projectile, a MOTION body that flies by itself: its sound

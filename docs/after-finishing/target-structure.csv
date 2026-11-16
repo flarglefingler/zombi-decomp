@@ -351,7 +351,7 @@ engine/src/lyn/fire/as/action_names.cpp,engine/src/LyN/FIRe/ActionScript/ActionN
 engine/src/lyn/fire/as/action_names.h,engine/src/LyN/FIRe/ActionScript/ActionNames.h,move,,LyN::FIRe::ActionScript,
 engine/src/lyn/fire/as/action_queue.cpp,engine/src/LyN/FIRe/ActionScript/ActionQueue.cpp,move,,LyN::FIRe::ActionScript,
 engine/src/lyn/fire/as/action_queue.h,engine/src/LyN/FIRe/ActionScript/ActionQueue.h,move,,LyN::FIRe::ActionScript,
-engine/src/lyn/fire/as/activation.cpp,engine/src/LyN/FIRe/ActionScript/Activation.cpp,move,,LyN::FIRe::ActionScript,
+engine/src/lyn/fire/as/activation.cpp,engine/src/LyN/FIRe/ActionScript/Activation.cpp,move,,LyN::FIRe::ActionScript,documented giant (1,254 lines since wave 3's trace sites; one class)
 engine/src/lyn/fire/as/activation.h,engine/src/LyN/FIRe/ActionScript/Activation.h,move,,LyN::FIRe::ActionScript,
 engine/src/lyn/fire/as/arithmetic.cpp,engine/src/LyN/FIRe/ActionScript/Value.cpp,merge-into,FIRe/ActionScript/Value,LyN::FIRe::ActionScript,merge 3/4; file=Arithmetic.cpp
 engine/src/lyn/fire/as/arithmetic.h,engine/src/LyN/FIRe/ActionScript/Value.h,merge-into,FIRe/ActionScript/Value,LyN::FIRe::ActionScript,merge 3/4; file=Arithmetic.h
@@ -1126,24 +1126,24 @@ engine/src/lyn/zde/zone.cpp,engine/src/LyN/Zones/Zone.cpp,merge-into,Zones/Zone,
 engine/src/lyn/zde/zone.h,engine/src/LyN/Zones/Zone.h,move,,LyN::Zones,
 engine/src/lyn/zde/zone_point.cpp,engine/src/LyN/Zones/Zone.cpp,merge-into,Zones/Zone,LyN::Zones,merge 3/4
 engine/src/rabbids/behaviours/behaviour.h,engine/src/Rabbids/Behaviours/Behaviour.h,move,,Rabbids,
-engine/src/rabbids/behaviours/behaviour_action.cpp,engine/src/Rabbids/Behaviours/ActionBehaviours.cpp,merge-into,Behaviours/ActionBehaviours,Rabbids,merge 1/2
-engine/src/rabbids/behaviours/behaviour_action.h,engine/src/Rabbids/Behaviours/ActionBehaviours.h,merge-into,Behaviours/ActionBehaviours,Rabbids,merge 1/2
-engine/src/rabbids/behaviours/behaviour_death.cpp,engine/src/Rabbids/Behaviours/DeathBehaviours.cpp,merge-into,Behaviours/DeathBehaviours,Rabbids,merge 1/2
-engine/src/rabbids/behaviours/behaviour_death.h,engine/src/Rabbids/Behaviours/DeathBehaviours.h,merge-into,Behaviours/DeathBehaviours,Rabbids,merge 1/2
-engine/src/rabbids/behaviours/behaviour_decay.cpp,engine/src/Rabbids/Behaviours/DeathBehaviours.cpp,merge-into,Behaviours/DeathBehaviours,Rabbids,merge 2/2
-engine/src/rabbids/behaviours/behaviour_decay.h,engine/src/Rabbids/Behaviours/DeathBehaviours.h,merge-into,Behaviours/DeathBehaviours,Rabbids,merge 2/2
-engine/src/rabbids/behaviours/behaviour_hit.cpp,engine/src/Rabbids/Behaviours/HitBehaviours.cpp,merge-into,Behaviours/HitBehaviours,Rabbids,merge 1/3
-engine/src/rabbids/behaviours/behaviour_hit.h,engine/src/Rabbids/Behaviours/HitBehaviours.h,merge-into,Behaviours/HitBehaviours,Rabbids,merge 1/3
-engine/src/rabbids/behaviours/behaviour_hit_landing.cpp,engine/src/Rabbids/Behaviours/HitBehaviours.cpp,merge-into,Behaviours/HitBehaviours,Rabbids,merge 2/3
-engine/src/rabbids/behaviours/behaviour_hit_landing.h,engine/src/Rabbids/Behaviours/HitBehaviours.h,merge-into,Behaviours/HitBehaviours,Rabbids,merge 2/3
-engine/src/rabbids/behaviours/behaviour_hit_surface.cpp,engine/src/Rabbids/Behaviours/HitBehaviours.cpp,merge-into,Behaviours/HitBehaviours,Rabbids,merge 3/3
-engine/src/rabbids/behaviours/behaviour_hit_surface.h,engine/src/Rabbids/Behaviours/HitBehaviours.h,merge-into,Behaviours/HitBehaviours,Rabbids,merge 3/3
+engine/src/rabbids/behaviours/behaviour_action.cpp,engine/src/Rabbids/Behaviours/ActionBehaviours.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/behaviours/behaviour_action.h,engine/src/Rabbids/Behaviours/ActionBehaviours.h,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/behaviours/behaviour_death.cpp,engine/src/Rabbids/Behaviours/DeathBehaviours.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/behaviours/behaviour_death.h,engine/src/Rabbids/Behaviours/DeathBehaviours.h,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/behaviours/behaviour_decay.cpp,engine/src/Rabbids/Behaviours/DeathBehaviours.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/behaviours/behaviour_decay.h,engine/src/Rabbids/Behaviours/DeathBehaviours.h,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/behaviours/behaviour_hit.cpp,engine/src/Rabbids/Behaviours/HitBehaviours.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/behaviours/behaviour_hit.h,engine/src/Rabbids/Behaviours/HitBehaviours.h,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/behaviours/behaviour_hit_landing.cpp,engine/src/Rabbids/Behaviours/HitBehaviours.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/behaviours/behaviour_hit_landing.h,engine/src/Rabbids/Behaviours/HitBehaviours.h,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/behaviours/behaviour_hit_surface.cpp,engine/src/Rabbids/Behaviours/HitBehaviours.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/behaviours/behaviour_hit_surface.h,engine/src/Rabbids/Behaviours/HitBehaviours.h,move,,Rabbids,merged in wave 4 (merge 3/3)
 engine/src/rabbids/behaviours/behaviour_manager.cpp,engine/src/Rabbids/Behaviours/BehaviourManager.cpp,move,,Rabbids,
 engine/src/rabbids/behaviours/behaviour_manager.h,engine/src/Rabbids/Behaviours/BehaviourManager.h,move,,Rabbids,
-engine/src/rabbids/behaviours/behaviour_paired_action.cpp,engine/src/Rabbids/Behaviours/ActionBehaviours.cpp,merge-into,Behaviours/ActionBehaviours,Rabbids,merge 2/2
-engine/src/rabbids/behaviours/behaviour_paired_action.h,engine/src/Rabbids/Behaviours/ActionBehaviours.h,merge-into,Behaviours/ActionBehaviours,Rabbids,merge 2/2
-engine/src/rabbids/behaviours/behaviour_table.cpp,engine/src/Rabbids/Behaviours/Behaviour.cpp,merge-into,Behaviours/Behaviour,Rabbids,merge 2/3; file=BehaviourTable.cpp
-engine/src/rabbids/behaviours/behaviour_table.h,engine/src/Rabbids/Behaviours/Behaviour.h,merge-into,Behaviours/Behaviour,Rabbids,merge 2/3; file=BehaviourTable.h
+engine/src/rabbids/behaviours/behaviour_paired_action.cpp,engine/src/Rabbids/Behaviours/ActionBehaviours.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/behaviours/behaviour_paired_action.h,engine/src/Rabbids/Behaviours/ActionBehaviours.h,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/behaviours/behaviour_table.cpp,engine/src/Rabbids/Behaviours/Behaviour.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/behaviours/behaviour_table.h,engine/src/Rabbids/Behaviours/Behaviour.h,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/behaviours/bunny/behaviour_burn.cpp,engine/src/Rabbids/Behaviours/Zombies/ZombieHitReactions.cpp,merge-into,Behaviours/Zombies/ZombieHitReactions,Rabbids,merge 5/5
 engine/src/rabbids/behaviours/bunny/behaviour_burn.h,engine/src/Rabbids/Behaviours/Zombies/ZombieHitReactions.h,merge-into,Behaviours/Zombies/ZombieHitReactions,Rabbids,merge 5/5
 engine/src/rabbids/behaviours/bunny/behaviour_chase.cpp,engine/src/Rabbids/Behaviours/Zombies/ZombiePursuit.cpp,merge-into,Behaviours/Zombies/ZombiePursuit,Rabbids,merge 1/4
@@ -1191,83 +1191,83 @@ engine/src/rabbids/behaviours/bunny/behaviour_teleport.cpp,engine/src/Rabbids/Be
 engine/src/rabbids/behaviours/bunny/behaviour_teleport.h,engine/src/Rabbids/Behaviours/Zombies/ZombieSpecials.h,merge-into,Behaviours/Zombies/ZombieSpecials,Rabbids,merge 4/4
 engine/src/rabbids/behaviours/bunny/behaviour_wait_upright.cpp,engine/src/Rabbids/Behaviours/Zombies/ZombieActions.cpp,merge-into,Behaviours/Zombies/ZombieActions,Rabbids,merge 5/6
 engine/src/rabbids/behaviours/bunny/behaviour_wait_upright.h,engine/src/Rabbids/Behaviours/Zombies/ZombieActions.h,merge-into,Behaviours/Zombies/ZombieActions,Rabbids,merge 5/6
-engine/src/rabbids/behaviours/bunny/bunny_behaviour_table.cpp,engine/src/Rabbids/Behaviours/Behaviour.cpp,merge-into,Behaviours/Behaviour,Rabbids,merge 3/3; file=ZombieBehaviourTable.cpp
-engine/src/rabbids/behaviours/player/behaviour_after_raise.cpp,engine/src/Rabbids/Behaviours/Player/PlayerArms.cpp,merge-into,Behaviours/Player/PlayerArms,Rabbids,merge 5/5
-engine/src/rabbids/behaviours/player/behaviour_after_raise.h,engine/src/Rabbids/Behaviours/Player/PlayerArms.h,merge-into,Behaviours/Player/PlayerArms,Rabbids,merge 5/5
-engine/src/rabbids/behaviours/player/behaviour_aim.cpp,engine/src/Rabbids/Behaviours/Player/PlayerArms.cpp,merge-into,Behaviours/Player/PlayerArms,Rabbids,merge 1/5
-engine/src/rabbids/behaviours/player/behaviour_aim.h,engine/src/Rabbids/Behaviours/Player/PlayerArms.h,merge-into,Behaviours/Player/PlayerArms,Rabbids,merge 1/5
-engine/src/rabbids/behaviours/player/behaviour_aim_end.h,engine/src/Rabbids/Behaviours/Player/PlayerArms.h,merge-into,Behaviours/Player/PlayerArms,Rabbids,merge 2/5
-engine/src/rabbids/behaviours/player/behaviour_arms.cpp,engine/src/Rabbids/Behaviours/Player/PlayerArms.cpp,merge-into,Behaviours/Player/PlayerArms,Rabbids,merge 3/5
-engine/src/rabbids/behaviours/player/behaviour_arms.h,engine/src/Rabbids/Behaviours/Player/PlayerArms.h,merge-into,Behaviours/Player/PlayerArms,Rabbids,merge 3/5
-engine/src/rabbids/behaviours/player/behaviour_arms_aim.cpp,engine/src/Rabbids/Behaviours/Player/PlayerArms.cpp,merge-into,Behaviours/Player/PlayerArms,Rabbids,merge 4/5
-engine/src/rabbids/behaviours/player/behaviour_arms_aim.h,engine/src/Rabbids/Behaviours/Player/PlayerArms.h,merge-into,Behaviours/Player/PlayerArms,Rabbids,merge 4/5
-engine/src/rabbids/behaviours/player/behaviour_backpack.cpp,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,merge-into,Behaviours/Player/PlayerInteraction,Rabbids,merge 2/4
-engine/src/rabbids/behaviours/player/behaviour_backpack.h,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,merge-into,Behaviours/Player/PlayerInteraction,Rabbids,merge 2/4
-engine/src/rabbids/behaviours/player/behaviour_commode.cpp,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp,merge-into,Behaviours/Player/PlayerTraversal,Rabbids,merge 4/4
-engine/src/rabbids/behaviours/player/behaviour_commode.h,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.h,merge-into,Behaviours/Player/PlayerTraversal,Rabbids,merge 4/4
-engine/src/rabbids/behaviours/player/behaviour_crouch_in.cpp,engine/src/Rabbids/Behaviours/Player/PlayerPosture.cpp,merge-into,Behaviours/Player/PlayerPosture,Rabbids,merge 1/4
-engine/src/rabbids/behaviours/player/behaviour_crouch_in.h,engine/src/Rabbids/Behaviours/Player/PlayerPosture.h,merge-into,Behaviours/Player/PlayerPosture,Rabbids,merge 1/4
-engine/src/rabbids/behaviours/player/behaviour_crouched.cpp,engine/src/Rabbids/Behaviours/Player/PlayerPosture.cpp,merge-into,Behaviours/Player/PlayerPosture,Rabbids,merge 2/4
-engine/src/rabbids/behaviours/player/behaviour_crouched.h,engine/src/Rabbids/Behaviours/Player/PlayerPosture.h,merge-into,Behaviours/Player/PlayerPosture,Rabbids,merge 2/4
-engine/src/rabbids/behaviours/player/behaviour_deep_water.cpp,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp,merge-into,Behaviours/Player/PlayerTraversal,Rabbids,merge 3/4
-engine/src/rabbids/behaviours/player/behaviour_deep_water.h,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.h,merge-into,Behaviours/Player/PlayerTraversal,Rabbids,merge 3/4
-engine/src/rabbids/behaviours/player/behaviour_fatal_fall.cpp,engine/src/Rabbids/Behaviours/Player/PlayerMovement.cpp,merge-into,Behaviours/Player/PlayerMovement,Rabbids,merge 7/7
-engine/src/rabbids/behaviours/player/behaviour_fatal_fall.h,engine/src/Rabbids/Behaviours/Player/PlayerMovement.h,merge-into,Behaviours/Player/PlayerMovement,Rabbids,merge 7/7
-engine/src/rabbids/behaviours/player/behaviour_finish_him.cpp,engine/src/Rabbids/Behaviours/Player/PlayerPaired.cpp,merge-into,Behaviours/Player/PlayerPaired,Rabbids,merge 2/2
-engine/src/rabbids/behaviours/player/behaviour_finish_him.h,engine/src/Rabbids/Behaviours/Player/PlayerPaired.h,merge-into,Behaviours/Player/PlayerPaired,Rabbids,merge 2/2
-engine/src/rabbids/behaviours/player/behaviour_forced_move.cpp,engine/src/Rabbids/Behaviours/Player/PlayerMovement.cpp,merge-into,Behaviours/Player/PlayerMovement,Rabbids,merge 4/7
-engine/src/rabbids/behaviours/player/behaviour_forced_move.h,engine/src/Rabbids/Behaviours/Player/PlayerMovement.h,merge-into,Behaviours/Player/PlayerMovement,Rabbids,merge 4/7
-engine/src/rabbids/behaviours/player/behaviour_interaction.cpp,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,merge-into,Behaviours/Player/PlayerInteraction,Rabbids,merge 1/4
-engine/src/rabbids/behaviours/player/behaviour_interaction.h,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,merge-into,Behaviours/Player/PlayerInteraction,Rabbids,merge 1/4
-engine/src/rabbids/behaviours/player/behaviour_ladder.cpp,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp,merge-into,Behaviours/Player/PlayerTraversal,Rabbids,merge 1/4
-engine/src/rabbids/behaviours/player/behaviour_ladder.h,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.h,merge-into,Behaviours/Player/PlayerTraversal,Rabbids,merge 1/4
-engine/src/rabbids/behaviours/player/behaviour_melee_attack.cpp,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,merge-into,Behaviours/Player/PlayerShooting,Rabbids,merge 5/6
-engine/src/rabbids/behaviours/player/behaviour_melee_attack.h,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,merge-into,Behaviours/Player/PlayerShooting,Rabbids,merge 5/6
-engine/src/rabbids/behaviours/player/behaviour_mounted_weapon.cpp,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.cpp,merge-into,Behaviours/Player/PlayerWeapons,Rabbids,merge 1/4
-engine/src/rabbids/behaviours/player/behaviour_mounted_weapon.h,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.h,merge-into,Behaviours/Player/PlayerWeapons,Rabbids,merge 1/4
-engine/src/rabbids/behaviours/player/behaviour_obstacle.cpp,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp,merge-into,Behaviours/Player/PlayerTraversal,Rabbids,merge 2/4
-engine/src/rabbids/behaviours/player/behaviour_obstacle.h,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.h,merge-into,Behaviours/Player/PlayerTraversal,Rabbids,merge 2/4
-engine/src/rabbids/behaviours/player/behaviour_paired_player.cpp,engine/src/Rabbids/Behaviours/Player/PlayerPaired.cpp,merge-into,Behaviours/Player/PlayerPaired,Rabbids,merge 1/2
-engine/src/rabbids/behaviours/player/behaviour_paired_player.h,engine/src/Rabbids/Behaviours/Player/PlayerPaired.h,merge-into,Behaviours/Player/PlayerPaired,Rabbids,merge 1/2
-engine/src/rabbids/behaviours/player/behaviour_player_action.cpp,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,merge-into,Behaviours/Player/PlayerInteraction,Rabbids,merge 4/4
-engine/src/rabbids/behaviours/player/behaviour_player_action.h,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,merge-into,Behaviours/Player/PlayerInteraction,Rabbids,merge 4/4
-engine/src/rabbids/behaviours/player/behaviour_player_hit.cpp,engine/src/Rabbids/Behaviours/Player/PlayerHit.cpp,merge-into,Behaviours/Player/PlayerHit,Rabbids,merge 1/3
-engine/src/rabbids/behaviours/player/behaviour_player_hit.h,engine/src/Rabbids/Behaviours/Player/PlayerHit.h,merge-into,Behaviours/Player/PlayerHit,Rabbids,merge 1/3
-engine/src/rabbids/behaviours/player/behaviour_player_hit_explosion.cpp,engine/src/Rabbids/Behaviours/Player/PlayerHit.cpp,merge-into,Behaviours/Player/PlayerHit,Rabbids,merge 2/3
-engine/src/rabbids/behaviours/player/behaviour_player_hit_explosion.h,engine/src/Rabbids/Behaviours/Player/PlayerHit.h,merge-into,Behaviours/Player/PlayerHit,Rabbids,merge 2/3
-engine/src/rabbids/behaviours/player/behaviour_player_hit_third.h,engine/src/Rabbids/Behaviours/Player/PlayerHit.h,merge-into,Behaviours/Player/PlayerHit,Rabbids,merge 3/3
-engine/src/rabbids/behaviours/player/behaviour_push.cpp,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,merge-into,Behaviours/Player/PlayerShooting,Rabbids,merge 6/6
-engine/src/rabbids/behaviours/player/behaviour_push.h,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,merge-into,Behaviours/Player/PlayerShooting,Rabbids,merge 6/6
-engine/src/rabbids/behaviours/player/behaviour_refire.cpp,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,merge-into,Behaviours/Player/PlayerShooting,Rabbids,merge 3/6
-engine/src/rabbids/behaviours/player/behaviour_refire.h,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,merge-into,Behaviours/Player/PlayerShooting,Rabbids,merge 3/6
-engine/src/rabbids/behaviours/player/behaviour_reload.cpp,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,merge-into,Behaviours/Player/PlayerShooting,Rabbids,merge 4/6
-engine/src/rabbids/behaviours/player/behaviour_reload.h,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,merge-into,Behaviours/Player/PlayerShooting,Rabbids,merge 4/6
-engine/src/rabbids/behaviours/player/behaviour_run.cpp,engine/src/Rabbids/Behaviours/Player/PlayerMovement.cpp,merge-into,Behaviours/Player/PlayerMovement,Rabbids,merge 2/7
-engine/src/rabbids/behaviours/player/behaviour_run.h,engine/src/Rabbids/Behaviours/Player/PlayerMovement.h,merge-into,Behaviours/Player/PlayerMovement,Rabbids,merge 2/7
-engine/src/rabbids/behaviours/player/behaviour_scanner.cpp,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,merge-into,Behaviours/Player/PlayerInteraction,Rabbids,merge 3/4
-engine/src/rabbids/behaviours/player/behaviour_scanner.h,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,merge-into,Behaviours/Player/PlayerInteraction,Rabbids,merge 3/4
-engine/src/rabbids/behaviours/player/behaviour_shoot.cpp,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,merge-into,Behaviours/Player/PlayerShooting,Rabbids,merge 1/6
-engine/src/rabbids/behaviours/player/behaviour_shoot.h,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,merge-into,Behaviours/Player/PlayerShooting,Rabbids,merge 1/6
-engine/src/rabbids/behaviours/player/behaviour_shoot_release.cpp,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,merge-into,Behaviours/Player/PlayerShooting,Rabbids,merge 2/6
-engine/src/rabbids/behaviours/player/behaviour_shoot_release.h,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,merge-into,Behaviours/Player/PlayerShooting,Rabbids,merge 2/6
-engine/src/rabbids/behaviours/player/behaviour_sleep.cpp,engine/src/Rabbids/Behaviours/Player/PlayerPosture.cpp,merge-into,Behaviours/Player/PlayerPosture,Rabbids,merge 4/4
-engine/src/rabbids/behaviours/player/behaviour_sleep.h,engine/src/Rabbids/Behaviours/Player/PlayerPosture.h,merge-into,Behaviours/Player/PlayerPosture,Rabbids,merge 4/4
-engine/src/rabbids/behaviours/player/behaviour_slide.cpp,engine/src/Rabbids/Behaviours/Player/PlayerPosture.cpp,merge-into,Behaviours/Player/PlayerPosture,Rabbids,merge 3/4
-engine/src/rabbids/behaviours/player/behaviour_slide.h,engine/src/Rabbids/Behaviours/Player/PlayerPosture.h,merge-into,Behaviours/Player/PlayerPosture,Rabbids,merge 3/4
-engine/src/rabbids/behaviours/player/behaviour_stamina_refill.cpp,engine/src/Rabbids/Behaviours/Player/PlayerMovement.cpp,merge-into,Behaviours/Player/PlayerMovement,Rabbids,merge 6/7
-engine/src/rabbids/behaviours/player/behaviour_stamina_refill.h,engine/src/Rabbids/Behaviours/Player/PlayerMovement.h,merge-into,Behaviours/Player/PlayerMovement,Rabbids,merge 6/7
-engine/src/rabbids/behaviours/player/behaviour_stand_still.cpp,engine/src/Rabbids/Behaviours/Player/PlayerMovement.cpp,merge-into,Behaviours/Player/PlayerMovement,Rabbids,merge 3/7
-engine/src/rabbids/behaviours/player/behaviour_stand_still.h,engine/src/Rabbids/Behaviours/Player/PlayerMovement.h,merge-into,Behaviours/Player/PlayerMovement,Rabbids,merge 3/7
-engine/src/rabbids/behaviours/player/behaviour_uturn.cpp,engine/src/Rabbids/Behaviours/Player/PlayerMovement.cpp,merge-into,Behaviours/Player/PlayerMovement,Rabbids,merge 5/7
-engine/src/rabbids/behaviours/player/behaviour_uturn.h,engine/src/Rabbids/Behaviours/Player/PlayerMovement.h,merge-into,Behaviours/Player/PlayerMovement,Rabbids,merge 5/7
-engine/src/rabbids/behaviours/player/behaviour_walk.cpp,engine/src/Rabbids/Behaviours/Player/PlayerMovement.cpp,merge-into,Behaviours/Player/PlayerMovement,Rabbids,merge 1/7
-engine/src/rabbids/behaviours/player/behaviour_walk.h,engine/src/Rabbids/Behaviours/Player/PlayerMovement.h,merge-into,Behaviours/Player/PlayerMovement,Rabbids,merge 1/7
-engine/src/rabbids/behaviours/player/behaviour_weapon_clear.cpp,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.cpp,merge-into,Behaviours/Player/PlayerWeapons,Rabbids,merge 4/4
-engine/src/rabbids/behaviours/player/behaviour_weapon_clear.h,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.h,merge-into,Behaviours/Player/PlayerWeapons,Rabbids,merge 4/4
-engine/src/rabbids/behaviours/player/behaviour_weapon_current.cpp,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.cpp,merge-into,Behaviours/Player/PlayerWeapons,Rabbids,merge 3/4
-engine/src/rabbids/behaviours/player/behaviour_weapon_current.h,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.h,merge-into,Behaviours/Player/PlayerWeapons,Rabbids,merge 3/4
-engine/src/rabbids/behaviours/player/behaviour_weapon_switch.cpp,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.cpp,merge-into,Behaviours/Player/PlayerWeapons,Rabbids,merge 2/4
-engine/src/rabbids/behaviours/player/behaviour_weapon_switch.h,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.h,merge-into,Behaviours/Player/PlayerWeapons,Rabbids,merge 2/4
+engine/src/rabbids/behaviours/bunny/bunny_behaviour_table.cpp,engine/src/Rabbids/Behaviours/Behaviour.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/behaviours/player/behaviour_after_raise.cpp,engine/src/Rabbids/Behaviours/Player/PlayerArms.cpp,move,,Rabbids,merged in wave 4 (merge 5/5)
+engine/src/rabbids/behaviours/player/behaviour_after_raise.h,engine/src/Rabbids/Behaviours/Player/PlayerArms.h,move,,Rabbids,merged in wave 4 (merge 5/5)
+engine/src/rabbids/behaviours/player/behaviour_aim.cpp,engine/src/Rabbids/Behaviours/Player/PlayerArms.cpp,move,,Rabbids,merged in wave 4 (merge 1/5)
+engine/src/rabbids/behaviours/player/behaviour_aim.h,engine/src/Rabbids/Behaviours/Player/PlayerArms.h,move,,Rabbids,merged in wave 4 (merge 1/5)
+engine/src/rabbids/behaviours/player/behaviour_aim_end.h,engine/src/Rabbids/Behaviours/Player/PlayerArms.h,move,,Rabbids,merged in wave 4 (merge 2/5)
+engine/src/rabbids/behaviours/player/behaviour_arms.cpp,engine/src/Rabbids/Behaviours/Player/PlayerArms.cpp,move,,Rabbids,merged in wave 4 (merge 3/5)
+engine/src/rabbids/behaviours/player/behaviour_arms.h,engine/src/Rabbids/Behaviours/Player/PlayerArms.h,move,,Rabbids,merged in wave 4 (merge 3/5)
+engine/src/rabbids/behaviours/player/behaviour_arms_aim.cpp,engine/src/Rabbids/Behaviours/Player/PlayerArms.cpp,move,,Rabbids,merged in wave 4 (merge 4/5)
+engine/src/rabbids/behaviours/player/behaviour_arms_aim.h,engine/src/Rabbids/Behaviours/Player/PlayerArms.h,move,,Rabbids,merged in wave 4 (merge 4/5)
+engine/src/rabbids/behaviours/player/behaviour_backpack.cpp,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/behaviours/player/behaviour_backpack.h,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/behaviours/player/behaviour_commode.cpp,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/behaviours/player/behaviour_commode.h,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.h,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/behaviours/player/behaviour_crouch_in.cpp,engine/src/Rabbids/Behaviours/Player/PlayerPosture.cpp,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/behaviours/player/behaviour_crouch_in.h,engine/src/Rabbids/Behaviours/Player/PlayerPosture.h,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/behaviours/player/behaviour_crouched.cpp,engine/src/Rabbids/Behaviours/Player/PlayerPosture.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/behaviours/player/behaviour_crouched.h,engine/src/Rabbids/Behaviours/Player/PlayerPosture.h,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/behaviours/player/behaviour_deep_water.cpp,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/behaviours/player/behaviour_deep_water.h,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.h,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/behaviours/player/behaviour_fatal_fall.cpp,engine/src/Rabbids/Behaviours/Player/PlayerMovement.cpp,move,,Rabbids,merged in wave 4 (merge 7/7)
+engine/src/rabbids/behaviours/player/behaviour_fatal_fall.h,engine/src/Rabbids/Behaviours/Player/PlayerMovement.h,move,,Rabbids,merged in wave 4 (merge 7/7)
+engine/src/rabbids/behaviours/player/behaviour_finish_him.cpp,engine/src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp,move,,Rabbids,"wave 4.1b: not merged into PlayerPaired: this file is built without CMake's -ffp-contract=off (its own pragma comes after the includes) and PlayerPaired with it, and the header inline functions inside update (matrixSlerp) would change"
+engine/src/rabbids/behaviours/player/behaviour_finish_him.h,engine/src/Rabbids/Behaviours/Player/PlayerFinishHim.h,move,,Rabbids,"wave 4.1b: not merged into PlayerPaired: this file is built without CMake's -ffp-contract=off (its own pragma comes after the includes) and PlayerPaired with it, and the header inline functions inside update (matrixSlerp) would change"
+engine/src/rabbids/behaviours/player/behaviour_forced_move.cpp,engine/src/Rabbids/Behaviours/Player/PlayerMovement.cpp,move,,Rabbids,merged in wave 4 (merge 4/7)
+engine/src/rabbids/behaviours/player/behaviour_forced_move.h,engine/src/Rabbids/Behaviours/Player/PlayerMovement.h,move,,Rabbids,merged in wave 4 (merge 4/7)
+engine/src/rabbids/behaviours/player/behaviour_interaction.cpp,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/behaviours/player/behaviour_interaction.h,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/behaviours/player/behaviour_ladder.cpp,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/behaviours/player/behaviour_ladder.h,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.h,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/behaviours/player/behaviour_melee_attack.cpp,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,move,,Rabbids,merged in wave 4 (merge 5/6)
+engine/src/rabbids/behaviours/player/behaviour_melee_attack.h,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,move,,Rabbids,merged in wave 4 (merge 5/6)
+engine/src/rabbids/behaviours/player/behaviour_mounted_weapon.cpp,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.cpp,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/behaviours/player/behaviour_mounted_weapon.h,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.h,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/behaviours/player/behaviour_obstacle.cpp,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/behaviours/player/behaviour_obstacle.h,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.h,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/behaviours/player/behaviour_paired_player.cpp,engine/src/Rabbids/Behaviours/Player/PlayerPaired.cpp,move,,Rabbids,wave 4.1b: only the paired player's behaviours (the finishing blow is PlayerFinishHim)
+engine/src/rabbids/behaviours/player/behaviour_paired_player.h,engine/src/Rabbids/Behaviours/Player/PlayerPaired.h,move,,Rabbids,wave 4.1b: only the paired player's behaviours (the finishing blow is PlayerFinishHim)
+engine/src/rabbids/behaviours/player/behaviour_player_action.cpp,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/behaviours/player/behaviour_player_action.h,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/behaviours/player/behaviour_player_hit.cpp,engine/src/Rabbids/Behaviours/Player/PlayerHit.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/behaviours/player/behaviour_player_hit.h,engine/src/Rabbids/Behaviours/Player/PlayerHit.h,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/behaviours/player/behaviour_player_hit_explosion.cpp,engine/src/Rabbids/Behaviours/Player/PlayerHit.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/behaviours/player/behaviour_player_hit_explosion.h,engine/src/Rabbids/Behaviours/Player/PlayerHit.h,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/behaviours/player/behaviour_player_hit_third.h,engine/src/Rabbids/Behaviours/Player/PlayerHit.h,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/behaviours/player/behaviour_push.cpp,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,move,,Rabbids,merged in wave 4 (merge 6/6)
+engine/src/rabbids/behaviours/player/behaviour_push.h,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,move,,Rabbids,merged in wave 4 (merge 6/6)
+engine/src/rabbids/behaviours/player/behaviour_refire.cpp,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,move,,Rabbids,merged in wave 4 (merge 3/6)
+engine/src/rabbids/behaviours/player/behaviour_refire.h,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,move,,Rabbids,merged in wave 4 (merge 3/6)
+engine/src/rabbids/behaviours/player/behaviour_reload.cpp,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,move,,Rabbids,merged in wave 4 (merge 4/6)
+engine/src/rabbids/behaviours/player/behaviour_reload.h,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,move,,Rabbids,merged in wave 4 (merge 4/6)
+engine/src/rabbids/behaviours/player/behaviour_run.cpp,engine/src/Rabbids/Behaviours/Player/PlayerMovement.cpp,move,,Rabbids,merged in wave 4 (merge 2/7)
+engine/src/rabbids/behaviours/player/behaviour_run.h,engine/src/Rabbids/Behaviours/Player/PlayerMovement.h,move,,Rabbids,merged in wave 4 (merge 2/7)
+engine/src/rabbids/behaviours/player/behaviour_scanner.cpp,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/behaviours/player/behaviour_scanner.h,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/behaviours/player/behaviour_shoot.cpp,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,move,,Rabbids,merged in wave 4 (merge 1/6)
+engine/src/rabbids/behaviours/player/behaviour_shoot.h,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,move,,Rabbids,merged in wave 4 (merge 1/6)
+engine/src/rabbids/behaviours/player/behaviour_shoot_release.cpp,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,move,,Rabbids,merged in wave 4 (merge 2/6)
+engine/src/rabbids/behaviours/player/behaviour_shoot_release.h,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,move,,Rabbids,merged in wave 4 (merge 2/6)
+engine/src/rabbids/behaviours/player/behaviour_sleep.cpp,engine/src/Rabbids/Behaviours/Player/PlayerPosture.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/behaviours/player/behaviour_sleep.h,engine/src/Rabbids/Behaviours/Player/PlayerPosture.h,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/behaviours/player/behaviour_slide.cpp,engine/src/Rabbids/Behaviours/Player/PlayerPosture.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/behaviours/player/behaviour_slide.h,engine/src/Rabbids/Behaviours/Player/PlayerPosture.h,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/behaviours/player/behaviour_stamina_refill.cpp,engine/src/Rabbids/Behaviours/Player/PlayerMovement.cpp,move,,Rabbids,merged in wave 4 (merge 6/7)
+engine/src/rabbids/behaviours/player/behaviour_stamina_refill.h,engine/src/Rabbids/Behaviours/Player/PlayerMovement.h,move,,Rabbids,merged in wave 4 (merge 6/7)
+engine/src/rabbids/behaviours/player/behaviour_stand_still.cpp,engine/src/Rabbids/Behaviours/Player/PlayerMovement.cpp,move,,Rabbids,merged in wave 4 (merge 3/7)
+engine/src/rabbids/behaviours/player/behaviour_stand_still.h,engine/src/Rabbids/Behaviours/Player/PlayerMovement.h,move,,Rabbids,merged in wave 4 (merge 3/7)
+engine/src/rabbids/behaviours/player/behaviour_uturn.cpp,engine/src/Rabbids/Behaviours/Player/PlayerMovement.cpp,move,,Rabbids,merged in wave 4 (merge 5/7)
+engine/src/rabbids/behaviours/player/behaviour_uturn.h,engine/src/Rabbids/Behaviours/Player/PlayerMovement.h,move,,Rabbids,merged in wave 4 (merge 5/7)
+engine/src/rabbids/behaviours/player/behaviour_walk.cpp,engine/src/Rabbids/Behaviours/Player/PlayerMovement.cpp,move,,Rabbids,merged in wave 4 (merge 1/7)
+engine/src/rabbids/behaviours/player/behaviour_walk.h,engine/src/Rabbids/Behaviours/Player/PlayerMovement.h,move,,Rabbids,merged in wave 4 (merge 1/7)
+engine/src/rabbids/behaviours/player/behaviour_weapon_clear.cpp,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/behaviours/player/behaviour_weapon_clear.h,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.h,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/behaviours/player/behaviour_weapon_current.cpp,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/behaviours/player/behaviour_weapon_current.h,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.h,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/behaviours/player/behaviour_weapon_switch.cpp,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/behaviours/player/behaviour_weapon_switch.h,engine/src/Rabbids/Behaviours/Player/PlayerWeapons.h,move,,Rabbids,merged in wave 4 (merge 2/4)
 engine/src/rabbids/bunny/ai_spawner_template.cpp,engine/src/Rabbids/Zombies/Spawning/AI_Spawner_Template.cpp,merge-into,Zombies/Spawning/AI_Spawner_Template,Rabbids,merge 2/4
 engine/src/rabbids/bunny/ai_spawner_template.h,engine/src/Rabbids/Zombies/Spawning/AI_Spawner_Template.h,move,,Rabbids,
 engine/src/rabbids/bunny/ai_spawner_template_methods.cpp,engine/src/Rabbids/Zombies/Spawning/AI_Spawner_Template.cpp,merge-into,Zombies/Spawning/AI_Spawner_Template,Rabbids,merge 3/4
@@ -1899,7 +1899,7 @@ engine/src/rabbids/state_machine.cpp,engine/src/Rabbids/Library/StateMachine.cpp
 engine/src/rabbids/state_machine.h,engine/src/Rabbids/Library/StateMachine.h,move,,Rabbids,
 engine/src/rabbids/string_struct.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,merge-into,UserInterface/DialogManager,Rabbids,merge 6/6; file=StringStruct.cpp
 engine/src/rabbids/string_struct.h,engine/src/Rabbids/UserInterface/DialogManager.h,merge-into,UserInterface/DialogManager,Rabbids,merge 6/6; file=StringStruct.h
-engine/src/rabbids/tools.cpp,engine/src/Rabbids/Inspection/Tools.cpp,split,,Rabbids,wave 3b: the export in Inspection/Tools.cpp and the class in Inspection/Tools.h; the members by concern in Inspection/*Inspection.cpp and TestSupport/*TestSupport.cpp
+engine/src/rabbids/tools.cpp,engine/src/Rabbids/Inspection/Tools.cpp,move,,Rabbids,"wave 3b: the export; the class is Inspection/Tools.h, the members by concern are in Inspection/*Inspection.cpp and TestSupport/*TestSupport.cpp"
 engine/src/rabbids/tuning.h,engine/src/Rabbids/Reflection/Reflection.h,merge-into,Reflection/Reflection,Rabbids,merge 2/2; file=Tuning.h
 engine/src/rabbids/vector.h,engine/src/Rabbids/Math/Vector.h,move,,Rabbids,
 engine/src/rabbids/vfx/character_vfx.cpp,engine/src/Rabbids/Effects/CharacterVFX.cpp,merge-into,Effects/CharacterVFX,Rabbids,merge 1/5
@@ -1954,3 +1954,24 @@ engine/src/rabbids/weapons/weapon_stats.cpp,engine/src/Rabbids/Weapons/WeaponUpg
 engine/src/rabbids/weapons/weapon_stats.h,engine/src/Rabbids/Weapons/WeaponUpgrades.h,merge-into,Weapons/WeaponUpgrades,Rabbids,merge 2/4
 engine/src/rabbids/player/playable_actor/playable_actor.h,engine/src/Rabbids/Player/PlayableActor/PlayableActorState.h,split,,Rabbids,"1,238 lines: the class interface and the state records it owns split in two (wave 4)"
 engine/src/rabbids/player/player_manager.h,engine/src/Rabbids/Player/PlayerManager/PlayerManagerState.h,split,,Rabbids,"989 lines, 16 types: the manager and its record types split in two (wave 4)"
+engine/src/Gear/Core/PerfReport.cpp,engine/src/Gear/Core/PerfReport.cpp,move,,Gear,new in wave 3 (the diagnostics layer)
+engine/src/Gear/Logging/DebugSwitchTable.cpp,engine/src/Gear/Logging/DebugSwitchTable.cpp,move,,Gear,new in wave 3 (the diagnostics layer)
+engine/src/Gear/Logging/Trace.cpp,engine/src/Gear/Logging/Trace.cpp,move,,Gear,new in wave 3 (the diagnostics layer)
+engine/src/Gear/Logging/Trace.h,engine/src/Gear/Logging/Trace.h,move,,Gear,new in wave 3 (the diagnostics layer)
+engine/src/Host/Tools/Dump/LogFormatCheck.cpp,engine/src/Host/Tools/Dump/LogFormatCheck.cpp,move,,Host::Tools,new in wave 3 (the diagnostics layer)
+engine/src/Host/Tools/Dump/LogFormatCheck.h,engine/src/Host/Tools/Dump/LogFormatCheck.h,move,,Host::Tools,new in wave 3 (the diagnostics layer)
+engine/src/LyN/K3D/VisibilityInspect.cpp,engine/src/LyN/K3D/VisibilityInspect.cpp,move,,LyN::K3D,new in wave 3 (the diagnostics layer)
+engine/src/LyN/Sound/SoundWorldInspect.cpp,engine/src/LyN/Sound/SoundWorldInspect.cpp,move,,LyN::Sound,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/DoorInspection.cpp,engine/src/Rabbids/Inspection/DoorInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/EffectInspection.cpp,engine/src/Rabbids/Inspection/EffectInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/FlowInspection.cpp,engine/src/Rabbids/Inspection/FlowInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/InterfaceInspection.cpp,engine/src/Rabbids/Inspection/InterfaceInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/LootInspection.cpp,engine/src/Rabbids/Inspection/LootInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/ObjectInspection.cpp,engine/src/Rabbids/Inspection/ObjectInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/PlayerInspection.cpp,engine/src/Rabbids/Inspection/PlayerInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/Tools.h,engine/src/Rabbids/Inspection/Tools.h,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/ZombieInspection.cpp,engine/src/Rabbids/Inspection/ZombieInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/TestSupport/FlowTestSupport.cpp,engine/src/Rabbids/TestSupport/FlowTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/TestSupport/InterfaceTestSupport.cpp,engine/src/Rabbids/TestSupport/InterfaceTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/TestSupport/PlayerTestSupport.cpp,engine/src/Rabbids/TestSupport/PlayerTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/TestSupport/ZombieTestSupport.cpp,engine/src/Rabbids/TestSupport/ZombieTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)

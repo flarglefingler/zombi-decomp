@@ -3,7 +3,7 @@
 
 #include <cstdio>
 
-#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
@@ -12,11 +12,11 @@
 #include "Rabbids/Triggers/ActivatorEvent.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Managers/ViewportManager.h"
+#include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Library/Random.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 
 namespace Rabbids {
 

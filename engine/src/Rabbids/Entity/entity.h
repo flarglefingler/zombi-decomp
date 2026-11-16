@@ -4,7 +4,7 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Entity/entity_handle.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::Entity (hash 0x4C7B0298, size 0x1A8, registration 0x1025D000, constructor 0x1025AEA0,

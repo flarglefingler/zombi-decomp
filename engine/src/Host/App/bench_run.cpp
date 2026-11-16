@@ -8,7 +8,7 @@
 
 #include <malloc/malloc.h>
 
-#include "Gear/Core/Perf.h"
+#include "Gear/Perf.h"
 #include "Render/Renderer.h"
 #include "Gear/Logging/DebugSwitches.h"
 

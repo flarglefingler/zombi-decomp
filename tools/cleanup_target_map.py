@@ -1544,7 +1544,7 @@ def lint_cmd(csv_path, reloc_path):
             continue
         if any(r["new_path"] == new and ("part " in r["notes"] and "/" in r["notes"]) for r in rows):
             continue  # the planned parts of a split file: their sizes are the rewrite's
-        lines = [line_count(where[o]) for o in olds]
+        lines = [line_count(w) for w in sorted({where[o] for o in olds})]  # a merged file's rows all name it: count it once
         total = sum(n for n in lines if n)
         if total > LINE_CAP and not any("documented giant" in r["notes"] for r in rows if r["new_path"] == new):
             errors.append("%d lines (cap %d), not a documented giant: %s" % (total, LINE_CAP, new))
@@ -1589,7 +1589,7 @@ def report_cmd(csv_path, reloc_path):
         parts = [r for r in rows if r["new_path"] == new]
         if any("part " in r["notes"] and "/" in r["notes"] for r in parts) or not new.endswith((".cpp", ".mm", ".h")):
             continue
-        n = sum(line_count(where[o]) or 0 for o in olds)
+        n = sum(line_count(w) or 0 for w in sorted({where[o] for o in olds}))
         stem_lines[(fam, os.path.splitext(new)[0])] += n
         if new.endswith((".cpp", ".mm")) and n < 150:
             cpp_small[fam] += 1

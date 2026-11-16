@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Rabbids/Weapons/weapon_perk_for_upgrade.h"
 #include "Rabbids/Reflection/Reflection.h"
 

@@ -2,8 +2,8 @@
 
 #include <algorithm>
 
-#include "Rabbids/Behaviours/behaviour_hit_landing.h"
-#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Behaviours/HitBehaviours.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 

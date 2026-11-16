@@ -2,7 +2,7 @@
 
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The WOR_* natives of the AI function table (Abi/AiFunctionTable.h) the game flow calls: the
 // world's pause and its reinit. Like the exe's, they act on the world (PTR_DAT_00D32724): the

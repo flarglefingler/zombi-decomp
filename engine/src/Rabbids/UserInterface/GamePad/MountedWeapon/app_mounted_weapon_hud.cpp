@@ -4,14 +4,14 @@
 
 #include <algorithm>
 
-#include "Rabbids/Gameplay/MountedWeapon/MountedWeapon.h"
+#include "Rabbids/Gameplay/MountedWeapon.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudCrosshair.h"
-#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 
 namespace Rabbids {
 

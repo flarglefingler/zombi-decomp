@@ -4,9 +4,9 @@
 
 #include "Abi/Physics.h"
 #include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Gameplay/Props/PickableObject.h"
+#include "Rabbids/Gameplay/Loot/PickableObject.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Puppet/Puppet.h"

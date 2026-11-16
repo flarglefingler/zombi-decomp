@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "MotionLibrary/Solver/island.h"
 
 // The island manager ("Multi threaded island manager", 0x88E830; docs/formats/motion_library.md 3, 6):

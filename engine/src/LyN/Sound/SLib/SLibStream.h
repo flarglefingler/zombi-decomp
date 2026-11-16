@@ -10,8 +10,8 @@
 #include <vector>
 
 #include "BigFile/Archive.h"
-#include "Sound/SLib/SLibMixer.h"
-#include "Sound/SLib/Wave.h"
+#include "Sound/SLib/Mixer/SLibMixer.h"
+#include "Sound/SLib/Resources/Wave.h"
 
 // Wave data for voices, loaded on a background thread (the original's "SLib Streaming
 // Thread", 0x5D3900). Waves in the SndStream_Common archives (ambience beds, music, voice)

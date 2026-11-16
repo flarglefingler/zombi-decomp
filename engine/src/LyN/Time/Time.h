@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // TIME: the frame's dt (DAT_00D93A64), which the frame sets (0x469930 clamps it to 0.1666661 s,
 // 1/60 on the first frame: the caller's job for now), and the game clock (DAT_00D93A58), which

@@ -4,7 +4,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // A shape's fills and strokes as triangle lists, one batch per style in the order FIRe draws them
 // (by style id: each table's fills, then its lines): the exe's own tessellation (docs/formats/fire.md

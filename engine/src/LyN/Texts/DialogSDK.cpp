@@ -1,7 +1,7 @@
 #include "Texts/DialogSDK.h"
 
 #include "Gear/Logging/Log.h"
-#include "Sound/SLib/Set.h"
+#include "Sound/SLib/Resources/Set.h"
 #include "Texts/TextModifier.h"
 
 namespace LyN::Texts {

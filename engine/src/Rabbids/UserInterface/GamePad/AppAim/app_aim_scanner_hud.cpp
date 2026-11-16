@@ -8,7 +8,7 @@
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
-#include "Rabbids/Gameplay/Props/PickableObject.h"
+#include "Rabbids/Gameplay/Loot/PickableObject.h"
 #include "Rabbids/Gameplay/Scanner/MiniMap_Objective.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"

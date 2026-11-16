@@ -10,7 +10,7 @@
 #include <cmath>
 
 #include "Abi/Inspection.h"
-#include "Rabbids/Managers/EnemyManager.h"
+#include "Rabbids/Zombies/EnemyManager.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 

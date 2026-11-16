@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Abi/Physics.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The box query the engine makes of a body (0x723750, 0x1C bytes of state: the box shape, the query
 // params and the result; docs/formats/motion.md 4.2): the body's box through physics::Interface

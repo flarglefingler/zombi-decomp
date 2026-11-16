@@ -1,8 +1,8 @@
 #include "Rabbids/Flow/Universe.h"
 
 #include "Gear/Logging/DebugSwitches.h"
-#include "Rabbids/UserInterface/Menus/Developer/debug_input.h"
-#include "Rabbids/UserInterface/Menus/Developer/debug_text.h"
+#include "Rabbids/UserInterface/Menus/debug_input.h"
+#include "Rabbids/UserInterface/Menus/debug_text.h"
 #include <cmath>
 
 #include "Rabbids/Flow/GameFlow/GameFlow.h"

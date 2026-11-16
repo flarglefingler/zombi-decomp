@@ -13,7 +13,7 @@
 #import <QuartzCore/QuartzCore.h>
 
 #include "Gear/Logging/Log.h"
-#include "Gear/Core/Perf.h"
+#include "Gear/Perf.h"
 #include "Input/Input.h"
 #include "Platform/Sdl/Gamepad.h"
 #include "Platform/Sdl/Keyboard.h"

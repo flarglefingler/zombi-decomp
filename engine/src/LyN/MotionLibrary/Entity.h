@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // A library entity (0x877D10 -> 0x8E4150, vtable 0xCB2984): a group of bodies, which the pair
 // filter tells apart (two bodies of one entity also need their local groups and rules to pass,

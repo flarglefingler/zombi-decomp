@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour_hit.h"
+#include "Rabbids/Behaviours/HitBehaviours.h"
 
 // A zombie's hit reaction, behaviour 7 (0x98 bytes, constructor 0x1025FD60, vtable 0x103464F4; the
 // zombie's table's factory 0x10090CC0, initialised by 0x10262650 from the paf; enter 0x10260650,

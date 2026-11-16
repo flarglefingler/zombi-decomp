@@ -4,7 +4,7 @@
 #include <chrono>
 #include <fstream>
 
-#include "Gear/Core/ThreadQos.h"
+#include "Gear/ThreadQos.h"
 
 namespace LyN::SaveGame {
 namespace {

@@ -1409,7 +1409,7 @@ TEXTS=(
   "sound_snf_binds_gas|zd_sound --wog M11_GasStationtoGasStationSAS1 --scan-binds"
   "sound_snf_perimeter|check_snf_perimeter.py"
   "sound_echo|zd_sound --selftest-echo"
-  # SLib random draws and gain tables (Sound/SLib/RandomDraws.cpp: the weighted draw 0x5CA5E0, the random multi-player's pick 0x5EB6F0, the
+  # SLib random draws and gain tables (Sound/SLib/Resources/RandomDraws.cpp: the weighted draw 0x5CA5E0, the random multi-player's pick 0x5EB6F0, the
   # start delay 0x5C9510, the pitch insert 0x5F6C10) and the gain tables (linearToMb 0x5C2C30, log10 0x5C4BB0) against the exe's own
   # functions on the shared table, 8,259 results with the cursor at many starts, to the bit (tools/sound_rng_golden.py)
   "sound_rng|zd_sound --rng-check tools/sound_rng_golden.txt"

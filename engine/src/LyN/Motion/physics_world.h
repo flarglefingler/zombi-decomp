@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "MotionLibrary/world.h"
 
 // A physics world (the engine's wrapper, 0x7311B0 -> 0x7302E0, 0x104 bytes, vtable 0xCA2360;

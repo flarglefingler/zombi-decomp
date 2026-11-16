@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour_action.h"
+#include "Rabbids/Behaviours/ActionBehaviours.h"
 
 namespace Rabbids {
 

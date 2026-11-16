@@ -14,9 +14,9 @@
 #include "Math/quaternion.h"
 #include "Objects/GameObject.h"
 #include "Skeleton/SkeletonModifier.h"
-#include "Sound/SLib/modifier_owner.h"
-#include "Sound/SLib/system.h"
-#include "Sound/Snk/kit_modifier.h"
+#include "Sound/SLib/System/modifier_owner.h"
+#include "Sound/SLib/System/system.h"
+#include "Sound/kit_modifier.h"
 #include "World/Objects.h"
 #include "Gear/Logging/Trace.h"
 

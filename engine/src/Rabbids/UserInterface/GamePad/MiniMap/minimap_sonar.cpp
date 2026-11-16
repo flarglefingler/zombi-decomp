@@ -9,7 +9,7 @@
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Gameplay/MiniMap/sonar_actor.h"
+#include "Rabbids/Gameplay/sonar_actor.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"

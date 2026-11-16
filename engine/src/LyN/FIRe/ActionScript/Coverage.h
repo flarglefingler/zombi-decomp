@@ -3,7 +3,7 @@
 #include <map>
 #include <string>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "FIRe/ActionScript/Value.h"
 #include "FIRe/ActionScript/Function.h"
 

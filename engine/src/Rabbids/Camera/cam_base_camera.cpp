@@ -3,11 +3,11 @@
 #include <cmath>
 
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Managers/ViewportManager.h"
+#include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

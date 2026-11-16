@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "Abi/Handles.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Rabbids/Library/StateMachine.h"
 
 namespace Rabbids {

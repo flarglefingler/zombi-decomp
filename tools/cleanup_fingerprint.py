@@ -7,6 +7,8 @@ The facelift's strict check for waves 1 and 2 (docs/after-finishing/cleanup-plan
     <rename, move, rebuild: ninja -C engine/build -j2>
     tools/cleanup_fingerprint.py snapshot after.json
     tools/cleanup_fingerprint.py compare before.json after.json [--map docs/names.csv]    exit 1 on `differs`
+    tools/cleanup_fingerprint.py compare before.json after.json --by-function --scope Rabbids/Behaviours/    a merge or
+        a rewrite that changes the translation units: the multiset of function hashes of the scope, below
 
 What is fingerprinted: every `.o` of the build's own targets (`CMakeFiles/<target>.dir/...`; `--deps` adds the
 third-party ones), disassembled by Xcode's llvm-objdump (`-d -r`: instructions and relocations with their symbol
@@ -32,10 +34,25 @@ Limits, so nobody over-trusts it:
     of a polymorphic type shows `identical` code with `sections differ`, listed apart; a string whose text mentions the
     old name is the program's own and is for the reviewer;
   - merged or split translation units (waves 4 to 6) legitimately differ: the compare then says so per object, and
-    `tools/regress.sh` is the check;
+    `tools/regress.sh` is the check; `compare --by-function` is the compare for them (below);
   - the optimiser can make different inlining decisions when a function moves between translation units; renames never
     do;
   - the build must be the same configuration for both snapshots (the same compiler, flags and build type).
+
+`compare --by-function` (waves 4 and 5, the merges): the objects of a folder are re-cut by a merge, so they cannot be
+paired; the functions are. Every function of the objects whose source path contains a `--scope` text (`--before-scope`
+and `--after-scope` when the folder or the file names changed) is one hash in a multiset, and the two multisets are
+compared. A function that is in both snapshots with the same hash is fine. What is left is matched by its demangled name
+(a merge renames nothing):
+  - CHANGED: the name is on both sides with different hashes. Either a callee's hash chain reached it in another order
+    (the known artefact of this tool: most CHANGED functions are that), or the optimiser inlined differently now that
+    callees are in the same translation unit, or the code is different. Judge it by assembly
+    (`tools/cleanup_asm_compare.py --merged`), never by this list alone;
+  - DISAPPEARED / APPEARED: a name that is on one side only (a function the optimiser dropped or kept, or a name that
+    was changed on purpose).
+The verdict is IDENTICAL when both lists are empty, else LISTED (exit 1: the list is for judging, it is not a failure
+by itself). Objects outside the scope that are present in both snapshots under one key are compared the same way and
+only counted (callers whose callee hash chains moved).
 """
 import argparse
 import collections
@@ -346,6 +363,85 @@ def compare(a, b, moves, ignore=BUILD_STAMP):
     return lines, ok
 
 
+def scope_functions(tus, scopes, key_filter=None):
+    """(Counter of function hashes, {hash: [names]}, [keys]) over the objects whose source path contains one of the
+    `scopes` texts (all objects when `scopes` is empty)."""
+    total = collections.Counter()
+    names = collections.defaultdict(list)
+    keys = []
+    for k, tu in tus.items():
+        src = key_source(k)
+        if scopes and not any(s in src for s in scopes):
+            continue
+        if key_filter and not key_filter(k):
+            continue
+        keys.append(k)
+        for h, n in tu["functions"].items():
+            total[h] += n
+            nm = tu["names"].get(h, "?")
+            if nm not in names[h]:
+                names[h].append(nm)
+    return total, names, keys
+
+
+def compare_by_function(a, b, before_scopes, after_scopes, ignore=BUILD_STAMP, show=40):
+    """The function-level compare of a merge or a rewrite: returns (report lines, verdict)."""
+    ta, tb = a["tus"], b["tus"]
+    fa, na, ka = scope_functions(ta, before_scopes)
+    fb, nb, kb = scope_functions(tb, after_scopes)
+    # a hash is compared by presence: an inline or weak function (a header's, a destructor) is emitted once per
+    # translation unit that uses it, so merging units changes how many copies there are, never which functions
+    only_a = {h: n for h, n in fa.items() if h not in fb}
+    only_b = {h: n for h, n in fb.items() if h not in fa}
+    copies = sum(abs(fa[h] - fb[h]) for h in fa if h in fb)
+    # the multiset of names left on each side (a name can be there several times: overloads, template instances)
+    left_a = collections.Counter()
+    left_b = collections.Counter()
+    for h, n in only_a.items():
+        left_a[na[h][0]] += n
+    for h, n in only_b.items():
+        left_b[nb[h][0]] += n
+    changed = left_a & left_b
+    gone = left_a - left_b
+    new = left_b - left_a
+    lines = ["scope before %s: %d objects, %d functions; after %s: %d objects, %d functions"
+             % (list(before_scopes) or "all", len(ka), sum(fa.values()), list(after_scopes) or "all", len(kb),
+                sum(fb.values()))]
+    lines.append("hashes equal: %d distinct (%d fewer or more copies of an inline function, not listed); "
+                 "hashes not equal: %d before, %d after"
+                 % (len(set(fa) & set(fb)), copies, sum(only_a.values()), sum(only_b.values())))
+
+    def listing(title, counter):
+        for i, (name, n) in enumerate(sorted(counter.items())):
+            if i == show:
+                lines.append("  ... and %d more %s" % (len(counter) - show, title))
+                break
+            lines.append("%s  %s%s" % (title, name, "" if n == 1 else "  x%d" % n))
+
+    listing("CHANGED", changed)
+    listing("DISAPPEARED", gone)
+    listing("APPEARED", new)
+    # objects outside the scope, present under one key in both snapshots
+    outside = 0
+    outside_keys = []
+    for k in ta:
+        if k not in tb or any(x in k for x in ignore):
+            continue
+        src = key_source(k)
+        if (before_scopes and any(s in src for s in before_scopes)) or (after_scopes and any(s in src for s in after_scopes)):
+            continue
+        if collections.Counter(ta[k]["functions"]) != collections.Counter(tb[k]["functions"]):
+            outside += 1
+            outside_keys.append(k)
+    if outside:
+        lines.append("outside the scope: %d objects (of those in both snapshots) have another multiset, e.g. %s"
+                     % (outside, ", ".join(outside_keys[:3])))
+    ok = not changed and not gone and not new
+    lines.append("verdict: %s (%d changed, %d disappeared, %d appeared by name; judge them with tools/cleanup_asm_compare.py)"
+                 % ("IDENTICAL" if ok else "LISTED", sum(changed.values()), sum(gone.values()), sum(new.values())))
+    return lines, ok
+
+
 def moves_from_ledger(path):
     """A move ledger (tools/cleanup_move.py --ledger): `old,new` lines, one per move made; a file moved more than once
     is followed to where it is now."""
@@ -410,6 +506,13 @@ def main(argv=None):
     p.add_argument("after")
     p.add_argument("--map", default="", help="docs/names.csv: file and folder rows say where sources moved")
     p.add_argument("--ignore", action="append", default=None, help="object key substring to leave out (default: the build-stamp objects)")
+    p.add_argument("--by-function", action="store_true", help="compare the multiset of function hashes of a scope instead of pairing "
+                   "objects (merged and re-cut translation units); exit 1 when anything is listed")
+    p.add_argument("--scope", action="append", default=[], help="with --by-function: a source-path text (`Rabbids/Behaviours/`) "
+                   "that selects the objects on both sides")
+    p.add_argument("--before-scope", action="append", default=[], help="with --by-function: the scope of the before snapshot only")
+    p.add_argument("--after-scope", action="append", default=[], help="with --by-function: the scope of the after snapshot only")
+    p.add_argument("--show", type=int, default=40, help="with --by-function: names to list per kind")
     a = ap.parse_args(argv)
     if a.cmd == "snapshot":
         order = None
@@ -427,6 +530,11 @@ def main(argv=None):
         print("%d objects, %d functions -> %s" % (len(tus), sum(t["count"] for t in tus.values()), a.out))
         return 0
     A, B = json.load(open(a.before)), json.load(open(a.after))
+    if a.by_function:
+        lines, ok = compare_by_function(A, B, tuple(a.scope + a.before_scope), tuple(a.scope + a.after_scope),
+                                        tuple(a.ignore) if a.ignore is not None else BUILD_STAMP, a.show)
+        print("\n".join(lines))
+        return 0 if ok else 1
     moves = moves_from_map(a.map)
     moves = expand_moves(moves, [key_source(k) for k in A["tus"]])
     lines, ok = compare(A, B, moves, tuple(a.ignore) if a.ignore is not None else BUILD_STAMP)

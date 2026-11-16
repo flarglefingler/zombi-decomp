@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 namespace LyN::FIRe {
 class DisplayObject;

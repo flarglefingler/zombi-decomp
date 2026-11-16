@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "Rabbids/Math/Curves.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
 namespace Rabbids {

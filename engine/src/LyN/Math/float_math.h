@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // MTH's scalar natives of the AI function table (Abi/AiFunctionTable.h).
 namespace LyN::Math {

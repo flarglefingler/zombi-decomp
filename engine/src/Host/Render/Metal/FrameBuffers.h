@@ -22,7 +22,7 @@
 #include <mutex>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 namespace Host::Render {
 

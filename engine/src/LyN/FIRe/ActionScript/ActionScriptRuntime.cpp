@@ -12,7 +12,7 @@
 #include "FIRe/ActionScript/Coverage.h"
 #include "FIRe/ActionScript/ExtendedEvents.h"
 #include "FIRe/ActionScript/Intervals.h"
-#include "FIRe/ActionScript/Tween/Tweens.h"
+#include "FIRe/ActionScript/Tweens.h"
 #include "FIRe/ActionScript/StageObject.h"
 #include "FIRe/Movie.h"
 #include "FIRe/DisplayList/MovieClip.h"

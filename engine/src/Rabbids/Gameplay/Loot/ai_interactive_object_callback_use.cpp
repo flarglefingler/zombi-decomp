@@ -8,7 +8,7 @@
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Gameplay/Loot/loot_trace.h"

@@ -2,11 +2,11 @@
 
 #include "Rabbids/Library/Interfaces.h"
 
-#include "Rabbids/Gameplay/MountedWeapon/MountedWeapon.h"
-#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Gameplay/MountedWeapon.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 
 namespace Rabbids {

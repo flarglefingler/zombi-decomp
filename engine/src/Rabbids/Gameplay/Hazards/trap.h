@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Gameplay/Props/PickableObject.h"
+#include "Rabbids/Gameplay/Loot/PickableObject.h"
 #include "Rabbids/Library/StateMachine.h"
 
 namespace Rabbids {

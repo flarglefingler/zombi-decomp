@@ -15,7 +15,7 @@
 #include "AiNative/Engine.h"
 #include "AiNative/interface_registry.h"
 #include "AiNative/library.h"
-#include "AiNative/msvcr110.h"
+#include "CRuntime/msvcr110.h"
 #include "AiNative/universe.h"
 #include "BigFile/Archive.h"
 #include "Gear/Math/Math.h"
@@ -38,9 +38,9 @@
 #include "Physics/Queries.h"
 #include "Sound/SLib/SlibAI.h"
 #include "Sound/Snf/SnfInterface.h"
-#include "Sound/Snk/SnkInterface.h"
-#include "Sound/Snl/SnlModifier.h"
-#include "Sound/Snl/SnlInterface.h"
+#include "Sound/SnkInterface.h"
+#include "Sound/SnlModifier.h"
+#include "Sound/SnlInterface.h"
 #include "Texts/DialogSDK.h"
 #include "Particles/ParticleModifier.h"
 #include "World/Loading.h"
@@ -223,7 +223,7 @@ public:
         return out;
     }
 
-    // Tools: the music, _kit_interne's Mng_Music.obj's SNL modifier (Sound/Snl/SnlModifier.h); null
+    // Tools: the music, _kit_interne's Mng_Music.obj's SNL modifier (Sound/SnlModifier.h); null
     // before the kit is in
     const LyN::Sound::SnlModifier* music() const;
 

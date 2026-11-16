@@ -1,6 +1,6 @@
 #include "Rabbids/Managers/material_association_manager.h"
 
-#include "Rabbids/Managers/CharactersCyclingManager.h"
+#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 
 namespace Rabbids {
 

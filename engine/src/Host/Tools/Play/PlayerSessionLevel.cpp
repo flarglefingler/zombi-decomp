@@ -9,7 +9,7 @@
 
 #include "CollisionObject/COB.h"
 #include "Gear/Logging/Log.h"
-#include "Gear/Core/ThreadQos.h"
+#include "Gear/ThreadQos.h"
 #include "K3D/world_visuals.h"
 #include "Abi/AiModel.h"
 #include "AiNative/AiNativeModifier.h"

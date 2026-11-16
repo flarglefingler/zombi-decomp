@@ -1,16 +1,14 @@
 // rabbids::PlayableActor's interactions (docs/player.md, Interactions): the start of a template's
 // use, the current interaction, whether the manager may select for the actor.
 
-#include "Rabbids/Behaviours/Player/behaviour_commode.h"
+#include "Rabbids/Behaviours/Player/PlayerTraversal.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Behaviours/Player/behaviour_finish_him.h"
-#include "Rabbids/Behaviours/Player/behaviour_interaction.h"
-#include "Rabbids/Behaviours/Player/behaviour_ladder.h"
-#include "Rabbids/Behaviours/Player/behaviour_mounted_weapon.h"
-#include "Rabbids/Gameplay/MountedWeapon/MountedWeapon.h"
-#include "Rabbids/Behaviours/Player/behaviour_obstacle.h"
-#include "Rabbids/Behaviours/Player/behaviour_slide.h"
-#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Behaviours/Player/PlayerFinishHim.h"
+#include "Rabbids/Behaviours/Player/PlayerInteraction.h"
+#include "Rabbids/Behaviours/Player/PlayerWeapons.h"
+#include "Rabbids/Gameplay/MountedWeapon.h"
+#include "Rabbids/Behaviours/Player/PlayerPosture.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"

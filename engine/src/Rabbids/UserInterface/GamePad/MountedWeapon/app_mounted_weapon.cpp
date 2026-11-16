@@ -8,17 +8,17 @@
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Gameplay/MountedWeapon/MountedWeapon.h"
+#include "Rabbids/Gameplay/MountedWeapon.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudCrosshair.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Managers/ViewportManager.h"
-#include "Rabbids/Managers/WeatherManager.h"
+#include "Rabbids/Camera/ViewportManager.h"
+#include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/StringStruct.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

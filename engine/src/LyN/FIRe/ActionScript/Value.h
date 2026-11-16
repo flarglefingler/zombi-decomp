@@ -3,7 +3,7 @@
 #include <string>
 #include <utility>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // An ActionScript value (the SWF specification's AVM1, SWF 5-8; docs/formats/fire.md 8.5):
 // undefined, null, a boolean, a number (an IEEE double), a string or an object. Strings are kept

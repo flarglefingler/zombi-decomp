@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 namespace LyN::Objects {
 class GameObject;

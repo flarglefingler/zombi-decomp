@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 namespace LyN::BigFile {
 

@@ -5,15 +5,15 @@
 
 #include <algorithm>
 
-#include "Rabbids/Behaviours/Player/behaviour_weapon_switch.h"
+#include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
-#include "Rabbids/UserInterface/GamePad/Notebook/APPNotebook.h"
+#include "Rabbids/UserInterface/GamePad/APPNotebook.h"
 #include "Rabbids/Gameplay/Loot/loot_trace.h"
 #include "Rabbids/UserInterface/Hud/HudBagItem.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"

@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace Rabbids {

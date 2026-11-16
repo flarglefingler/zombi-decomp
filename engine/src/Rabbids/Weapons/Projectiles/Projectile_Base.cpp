@@ -11,7 +11,7 @@
 #include "Rabbids/Weapons/Projectiles/effect_base.h"
 #include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace Rabbids {

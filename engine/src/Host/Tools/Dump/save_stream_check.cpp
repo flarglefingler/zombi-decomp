@@ -5,7 +5,7 @@
 #include <stdexcept>
 
 #include "AiNative/ClassRegistrator.h"
-#include "Gear/Core/Bytes.h"
+#include "Gear/Bytes.h"
 #include "Reflection/IdentifiableServices.h"
 #include "Reflection/NodeStream.h"
 

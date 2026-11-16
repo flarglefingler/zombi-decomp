@@ -44,7 +44,7 @@
 //                               limit kinds (the censuses of the "not applied" pieces, docs/formats/sound.md)
 //   --scan-user N               list the sets whose user inserts read source N (3..18: instance
 //                               parameter N - 3; 0x13..0x32: global parameter N - 0x13)
-//   --music                     the music's description (ZombiU_Musics.sld, Sound/Snl/Link.h): each
+//   --music                     the music's description (ZombiU_Musics.sld, Sound/Link.h): each
 //                               entry's name, sound (its bus, volume, us_Flags, play mode, waves and
 //                               inserts) and mix; the transitions and which entry pairs use each
 //
@@ -79,15 +79,15 @@
 #include "Gear/Logging/Fatal.h"
 #include "Gear/Logging/Log.h"
 #include "K3D/Scene.h"
-#include "Sound/SLib/ChainSource.h"
-#include "Sound/SLib/Echo.h"
-#include "Sound/Snk/kit.h"
-#include "Sound/SLib/RandomDraws.h"
+#include "Sound/SLib/Resources/ChainSource.h"
+#include "Sound/SLib/Mixer/Echo.h"
+#include "Sound/kit.h"
+#include "Sound/SLib/Resources/RandomDraws.h"
 #include "Sound/SoundWorld.h"
-#include "Sound/PropagationWorld.h"
+#include "Sound/SLib/System/PropagationWorld.h"
 #include "Tools/Sound/sound_mixer_check.h"
 #include "Tools/Sound/sound_voices_check.h"
-#include "Sound/Snl/Link.h"
+#include "Sound/Link.h"
 #include "World/WorldGroup.h"
 #include "Math/Trmatrix.h"
 #include "Zones/Zone.h"
@@ -509,7 +509,7 @@ int listMusic(const LyN::BigFile::Library& lib, LyN::Sound::System& system) {
     return 0;
 }
 
-// --selftest-chain: the chain's queue (Sound/SLib/ChainSource.h) hands its segments over without a gap, in
+// --selftest-chain: the chain's queue (Sound/SLib/Resources/ChainSource.h) hands its segments over without a gap, in
 // one read or in many, a silence between two files included, and ends once it is sealed and drained
 class RampSource final : public LyN::Sound::Source {
 public:
@@ -531,7 +531,7 @@ private:
     u32 left_;
 };
 
-// The echo (Sound/SLib/Echo.h): an impulse comes back once per delay, each repeat the feedback times the last,
+// The echo (Sound/SLib/Mixer/Echo.h): an impulse comes back once per delay, each repeat the feedback times the last,
 // at the aux voice's wet gain, and not before the delay
 int selfTestEcho() {
     int failures = 0;
@@ -563,7 +563,7 @@ int selfTestEcho() {
     return failures;
 }
 
-// --rng-check: SLib's draws (Sound/SLib/RandomDraws.h) and gain tables (Sound/SLib/volume.h) on the inputs of
+// --rng-check: SLib's draws (Sound/SLib/Resources/RandomDraws.h) and gain tables (Sound/SLib/Mixer/volume.h) on the inputs of
 // tools/sound_rng_golden.txt, which the exe's own functions answered under an x86 emulator, with the same
 // table and the cursor at the same start: every result and the cursor after it must be the same bits
 int rngCheck(const std::string& path) {

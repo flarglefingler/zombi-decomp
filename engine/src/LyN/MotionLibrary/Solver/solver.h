@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // An island's solve (0x90D7F0 -> 0x90CF70; docs/formats/motion_library.md 4): the bodies' world
 // inverse inertia and velocities with gravity and damping (0x90D210), the contact rows from the

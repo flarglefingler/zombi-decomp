@@ -2,15 +2,14 @@
 // fall's damage of its frame (0x100DB340), its death's start (vt+0x1A8, 0x100DD790).
 // docs/gameplay/melee.md 7; docs/player.md, Heartbeat.
 
-#include "Rabbids/Behaviours/behaviour_death.h"
-#include "Rabbids/Behaviours/Player/behaviour_player_hit_explosion.h"
-#include "Rabbids/Behaviours/Player/behaviour_player_hit_third.h"
-#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Behaviours/DeathBehaviours.h"
+#include "Rabbids/Behaviours/Player/PlayerHit.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Math/Curves.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Managers/score_manager.h"
+#include "Rabbids/Flow/score_manager.h"
 #include "Rabbids/Flow/cheat_gate.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"

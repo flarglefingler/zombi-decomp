@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The dialogues' subtitle on the TV (0x1012ED30, the HUD's code without its instance): FIRe's player 9
 // (HUD_VIDEO) cleared (pushSubtitleTextEvent "0", ""), the text sent in pieces of 254 characters

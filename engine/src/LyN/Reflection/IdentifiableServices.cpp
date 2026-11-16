@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "AiNative/ClassRegistrator.h"
-#include "Gear/Core/Bytes.h"
+#include "Gear/Bytes.h"
 #include "Gear/Logging/Log.h"
 #include "Reflection/NodeStream.h"
 

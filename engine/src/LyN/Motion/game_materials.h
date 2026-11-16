@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "CollisionObject/Gmat.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "MotionLibrary/material.h"
 
 namespace LyN::BigFile {

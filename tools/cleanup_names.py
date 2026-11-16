@@ -289,8 +289,19 @@ def context(symbols, natives):
 # The map file
 
 
+def is_added(r):
+    """A row of a name the code gained (a literal's constant, a step of a split function): no old name (wave 4)."""
+    return r["status"] == "applied" and not r["old_name"] and r["new_name"] and r["reason"].startswith("added:")
+
+
+def is_removed(r):
+    """A row of a name the code lost on purpose (an identical helper that two merged files both had): no new name."""
+    return r["status"] == "applied" and r["old_name"] and not r["new_name"] and r["reason"].startswith("removed:")
+
+
 def key_of(r):
-    return (r["kind"], r["scope"], r["old_name"], r["old_file"] if r["kind"] in ("file", "folder") else "")
+    path = r["old_file"] if r["kind"] in ("file", "folder") or r["reason"].startswith(("added:", "removed:")) else ""
+    return (r["kind"], r["scope"], r["old_name"] or ("+" + r["new_name"]), path)
 
 
 def sort_key(r):
@@ -374,10 +385,12 @@ def validate(rows, symbols=None, natives=None, verbose=True):
         if k in seen:
             err(r, "duplicate row")
         seen[k] = r
-        if not r["old_name"]:
-            err(r, "empty old_name")
-        if r["status"] != "proposed" or r["new_name"]:
-            pass
+        if not r["old_name"] and not is_added(r):
+            err(r, "empty old_name (a name that is new is an `added:` row, status applied)")
+        if is_removed(r):
+            if not r["reason"][len("removed:"):].strip():
+                err(r, "a removed: row needs its reason")
+            continue
         if not r["new_name"]:
             if r["status"] != "proposed":
                 err(r, "an %s row needs a new_name" % r["status"])
@@ -552,6 +565,16 @@ def census_check(before_csv, after_csv, rows):
             if key[0] in ("file", "folder"):
                 del actual[key]
     missing, extra = expected - actual, actual - expected
+    # the rows of `added:` names excuse a new name, the rows of `removed:` names a name that is gone (wave 4: a literal
+    # gets a constant, a long function is cut into steps, two merged files had the same helper)
+    for r in rows:
+        key = (r["kind"], r["new_name"])
+        if is_added(r) and extra.get(key, 0) > 0:
+            extra[key] -= 1
+        key = (r["kind"], r["old_name"])
+        if is_removed(r) and missing.get(key, 0) > 0:
+            missing[key] -= 1
+    missing, extra = +missing, +extra
     for (k, n), c in sorted(missing.items()):
         print("EXPECTED BUT ABSENT  %s %s x%d" % (k, n, c))
     for (k, n), c in sorted(extra.items()):

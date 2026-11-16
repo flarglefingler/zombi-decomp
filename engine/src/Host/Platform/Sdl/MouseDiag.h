@@ -17,7 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Platform::Sdl {

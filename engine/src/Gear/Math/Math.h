@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // Minimal math. Matrices are column-major with column vectors (M * v), which is what
 // Metal expects. Game data stores transforms as rows = local axes (row-vector convention);

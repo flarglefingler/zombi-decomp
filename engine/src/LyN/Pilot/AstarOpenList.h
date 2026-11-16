@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // AStarOpenList<AStarSearchNodeType> (0x24 bytes, constructor 0x41AB50): the nodes to expand, a
 // singly linked list through an array of {node, next} slots with a free list, kept in increasing f

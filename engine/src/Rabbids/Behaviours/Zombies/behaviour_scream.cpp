@@ -12,7 +12,7 @@
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/MsvcAlgorithm.h"
-#include "Rabbids/Managers/EnemyManager.h"
+#include "Rabbids/Zombies/EnemyManager.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"

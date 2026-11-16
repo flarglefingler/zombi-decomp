@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour_paired_action.h"
+#include "Rabbids/Behaviours/ActionBehaviours.h"
 
 // The zombies' paired action (behaviour 0x3D of their table: vtable 0x10324268, factory
 // 0x10091270, also the default of 0x100A1920; prio 4, channels 0, blocked 0xB7): the zombie's side

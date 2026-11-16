@@ -14,9 +14,9 @@
 #include "Sound/Snf/AreaRay.h"
 #include "Sound/Snf/BindShape.h"
 #include "Sound/Snf/FieldRuntime.h"
-#include "Sound/SLib/modifier_owner.h"
-#include "Sound/Snk/kit_localizer.h"
-#include "Sound/Snk/kit_modifier.h"
+#include "Sound/SLib/System/modifier_owner.h"
+#include "Sound/kit_localizer.h"
+#include "Sound/kit_modifier.h"
 #include "Zones/ZoneModifier.h"
 #include "Gear/Logging/Trace.h"
 

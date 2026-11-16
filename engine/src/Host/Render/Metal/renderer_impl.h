@@ -811,7 +811,7 @@ struct Renderer::Impl {
     id<MTLTexture> tvViewCopy;
     id<MTLTexture> gammaTarget;
 
-    // The game's viewport in a window of another aspect (K3D/display_viewport.h): the whole frame is
+    // The game's viewport in a window of another aspect (Camera/display_viewport.h): the whole frame is
     // drawn at the viewport's size into viewportTarget, then set into the window over the uncovered
     // part's colour by viewportPass (zd/core/gamma.metal, ps_DisplayViewport)
     id<MTLRenderPipelineState> viewportPass;

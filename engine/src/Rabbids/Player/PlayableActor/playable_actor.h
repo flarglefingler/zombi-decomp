@@ -10,11 +10,11 @@
 #include "Abi/UserManager.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/Player/PadRumble.h"
-#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayerController/PlayerController.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Weapons/weapon_hits.h"
 #include "Rabbids/Reflection/Reflection.h"
 
@@ -616,7 +616,7 @@ public:
     // The load's torch (0x101F9610): on (503) or off (502) without the drain (0x100E2470) and its
     // battery (+0xEC0)
     // 0x10263490: override one torch update with this world frame (its only caller is the death
-    // behaviour's update, 0x10262D80, behaviour_death.cpp).
+    // behaviour's update, 0x10262D80, DeathBehaviours.cpp).
     void flashLightMatrixSet(const Gear::Mat4& frame) {
         savedMatrix_ = frame;
         overrideMatrix_ = true;

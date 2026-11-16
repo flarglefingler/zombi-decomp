@@ -1032,7 +1032,7 @@ public:
     // A material animation channel (the group of a sub-material library's layers, docs/gameplay/
     // gore.md 7.1) switched on or off on a target, as the gamecode switches it: target 0 the living
     // zombie nearest the player and 2 the first-person arms through their puppet's Shape_Manager's
-    // channel calls (Rabbids/Managers/Shape_Manager.h: all regions, 0x7F, as the decay's start; region 4, as the
+    // channel calls (Rabbids/Puppet/Outfits/Shape_Manager.h: all regions, 0x7F, as the decay's start; region 4, as the
     // player's close headshot, 0x100DC660), 1 the weapon in use through the helper 0x1005C470 (its
     // weapon puppet's first visual, as 0x100DC660 does); switched on, the clock restarts (param 0x1C =
     // 0). A test switch standing in for the gore's calls (ZOMBI --headless --matanim; docs/deviations.md 7).

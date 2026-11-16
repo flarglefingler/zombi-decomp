@@ -2,12 +2,12 @@
 
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Managers/EnemyManager.h"
+#include "Rabbids/Zombies/EnemyManager.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_paired_bunny.h"
-#include "Rabbids/Behaviours/Player/behaviour_paired_player.h"
+#include "Rabbids/Behaviours/Player/PlayerPaired.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_play_generic.h"
-#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Flow/cheat_gate.h"
@@ -15,14 +15,14 @@
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Managers/score_manager.h"
+#include "Rabbids/Flow/score_manager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/SoftCol.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 
 namespace Rabbids {
 

@@ -3,7 +3,7 @@
 #include <functional>
 
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 
 // rabbids::InteractiveCallback (hash 0x4E7CAE20, size 0x270, registration 0x1015E4D0,
 // constructor 0x1015D4B0, vtable 0x1032B188): a general interactive template whose point,

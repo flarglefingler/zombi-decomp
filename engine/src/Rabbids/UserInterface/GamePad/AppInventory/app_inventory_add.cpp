@@ -6,14 +6,14 @@
 
 #include <cmath>
 
-#include "Rabbids/Behaviours/Player/behaviour_weapon_switch.h"
+#include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
-#include "Rabbids/UserInterface/GamePad/Notebook/APPNotebook.h"
+#include "Rabbids/UserInterface/GamePad/APPNotebook.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Managers/score_manager.h"
+#include "Rabbids/Flow/score_manager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"

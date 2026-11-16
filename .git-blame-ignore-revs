@@ -85,3 +85,13 @@ cbf5d5a8e7ec2bee84a9e8dec223a800608eca0b
 afbf396fba91f27c7acdac78d02c725ff2cfc8ab
 bcd68bf1be98b64cd5e0b553a2b412425520087c
 c82ed2f3ae2ae9c6c3208f90851b514234ba3f5d
+# wave 4 step 0: the 260 relocations of the map review
+bc70b88769e3a329f0c9a44f31d2108ac007e35a
+# wave 4.1a: the merge of the shared behaviour files and the arms, interactions and traversal
+5e0f5e96223e1e866a612185e11a6e0c137e06bf
+# wave 4.1b: the merge of the player behaviours (posture, movement, shooting, weapons, hit)
+de23ec9198e73b24567fbb55717643b106fb56c8
+# wave 4.1a: the readability rewrite of the merged files (names, constants, layout; the same compiled code)
+23f5e5580d8ac2653a680e550b4c6cc1a6ae3c4a
+# wave 4.1b: the readability rewrite of the player behaviours
+e4bb087a40dfaf23af7107a0b4d91d488f57072c

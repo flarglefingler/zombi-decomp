@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "Gear/Core/Bytes.h"
+#include "Gear/Bytes.h"
 #include "Gear/Logging/Log.h"
 #include "EdgeAnimation/Quaternion.h"
 

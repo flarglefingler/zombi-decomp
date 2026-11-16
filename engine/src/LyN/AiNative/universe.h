@@ -21,7 +21,7 @@ namespace LyN::AiNative {
 
 class Universe {
 public:
-    // default.cfg read by name (it isn't referenced by key: Sound/SLib/SLibSystem.cpp does the same). Throws
+    // default.cfg read by name (it isn't referenced by key: Sound/SLib/System/SLibSystem.cpp does the same). Throws
     // core::LoadError without default.cfg's AI keys, the .ai, or the gamecode's class.
     Universe(const LyN::BigFile::Library& library, const LyN::World::Objects& world);
 

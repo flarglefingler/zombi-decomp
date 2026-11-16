@@ -51,7 +51,7 @@
 #include "render_sort_check.h"
 #include "view_pointer_check.h"
 #include "str_timed_check.h"
-#include "log_format_check.h"
+#include "LogFormatCheck.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>

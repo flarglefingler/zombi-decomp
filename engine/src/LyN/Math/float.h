@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The MTH_Float* natives of the AI function table that aren't curves, MTH_IntAbs and MTH_IntRand
 // (Abi/AiFunctionTable.h).

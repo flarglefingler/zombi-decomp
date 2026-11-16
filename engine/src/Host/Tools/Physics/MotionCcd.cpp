@@ -11,7 +11,7 @@
 #include <vector>
 
 #include "MotionLibrary/body.h"
-#include "MotionLibrary/Ccd/CcdPass.h"
+#include "MotionLibrary/Queries/CcdPass.h"
 #include "MotionLibrary/Entity.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 #include "MotionLibrary/world.h"

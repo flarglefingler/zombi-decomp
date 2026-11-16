@@ -11,10 +11,10 @@
 #include "K3D/Scene.h"
 #include "Zones/Zone.h"
 #include "Sound/Snf/Field.h"
-#include "Sound/Snk/kit.h"
-#include "Sound/Snk/kit_player.h"
-#include "Sound/SLib/Smp.h"
-#include "Sound/SLib/system.h"
+#include "Sound/kit.h"
+#include "Sound/kit_player.h"
+#include "Sound/SLib/Resources/Smp.h"
+#include "Sound/SLib/System/system.h"
 
 // The sound side of a loaded level: the sound kits (emitters, class 22) and sound fields
 // (room ambience, class 23) of the scene's objects, run every frame against the listener,
@@ -58,7 +58,7 @@ public:
 
     // The sound-kit modifier's vt+0x9C (0x75EFC0) changes its live player when
     // MDF_ControlApplySet or the owner's apply state changes. A scene object's kit is found by its keys; a run-time
-    // object's kit has its player in its modifier (Sound/Snk/kit_modifier.h).
+    // object's kit has its player in its modifier (Sound/kit_modifier.h).
     void kitApplyChanged(u32 objectKey, u32 componentKey, bool applies, bool flag);
     void kitApplyChanged(KitModifier& modifier, bool applies, bool flag);
 

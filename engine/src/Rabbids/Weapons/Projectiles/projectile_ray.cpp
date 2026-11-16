@@ -3,7 +3,7 @@
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Weapons/Projectiles/effect_base.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

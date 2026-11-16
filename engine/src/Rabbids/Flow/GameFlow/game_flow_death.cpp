@@ -19,11 +19,11 @@
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Managers/RessourcesManager.h"
-#include "Rabbids/Audio/Music/MusicManager.h"
+#include "Rabbids/Gameplay/Loot/RessourcesManager.h"
+#include "Rabbids/Audio/MusicManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 #include "Rabbids/Effects/sfx_manager.h"
 
 namespace Rabbids {

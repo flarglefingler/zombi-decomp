@@ -3,8 +3,8 @@
 // resolution of the move command, vt+0x50 -> 0x102531D0 -> 0x1025B300, rabbids::Entity's.)
 // docs/player.md, Behaviours.
 
-#include "Rabbids/Behaviours/Player/behaviour_arms.h"
-#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Behaviours/Player/PlayerArms.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 

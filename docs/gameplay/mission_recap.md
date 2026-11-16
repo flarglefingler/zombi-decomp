@@ -1,6 +1,6 @@
 # The mission recap
 
-The Prepper pad's mission recap ("MY MISSIONS"): the active missions, the selected one's objectives and its description. One of the backpack's applications, `rabbids::MissionRecap` (`Rabbids/UserInterface/GamePad/MissionRecap/`). The missions themselves are the mission manager's ([flow/scripts.md](flow/scripts.md) 5); conventions as [flow.md](flow.md); the GamePad's framework as [inventory.md](inventory.md) 9.
+The Prepper pad's mission recap ("MY MISSIONS"): the active missions, the selected one's objectives and its description. One of the backpack's applications, `rabbids::MissionRecap` (`Rabbids/UserInterface/GamePad/`). The missions themselves are the mission manager's ([flow/scripts.md](flow/scripts.md) 5); conventions as [flow.md](flow.md); the GamePad's framework as [inventory.md](inventory.md) 9.
 
 What isn't mirrored is in T160 of [../deviations.md](../deviations.md); the check is 5.
 

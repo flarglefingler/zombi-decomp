@@ -6,7 +6,7 @@
 #include "Abi/Inspection.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Overlay/TextRenderer.h"
-#include "K3D/display_viewport.h"
+#include "Camera/display_viewport.h"
 #include "K3D/natives.h"
 #include "Render/Renderer.h"
 #include "Tools/Play/PlayerSession.h"

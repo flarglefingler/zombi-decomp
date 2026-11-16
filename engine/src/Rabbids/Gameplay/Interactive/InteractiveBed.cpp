@@ -1,6 +1,6 @@
 #include "Rabbids/Gameplay/Interactive/InteractiveBed.h"
 
-#include "Rabbids/Behaviours/Player/behaviour_sleep.h"
+#include "Rabbids/Behaviours/Player/PlayerPosture.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"

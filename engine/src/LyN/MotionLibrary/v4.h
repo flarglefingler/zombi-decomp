@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "MotionLibrary/math.h"
 
 // The library's packed four-lane vectors (an XMM register: MULPS, ADDPS, SHUFPS...). Each operation

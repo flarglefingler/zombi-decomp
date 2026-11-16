@@ -1,6 +1,6 @@
 # The notebook
 
-The Prepper pad's notebook: the documents the survivors collect (the letters of Dee, the newspapers, the Queen's letters, the prophecy notes, the survivors' notes), kept as the pages of a book on the GamePad's screen, one of the backpack's applications. `rabbids::APPNotebook` (`Rabbids/UserInterface/GamePad/Notebook/`). Conventions as [flow.md](flow.md); the GamePad's framework (`rabbids::DRCApplication`, the DRC manager, the carousel, the touch) is [inventory.md](inventory.md) 9.
+The Prepper pad's notebook: the documents the survivors collect (the letters of Dee, the newspapers, the Queen's letters, the prophecy notes, the survivors' notes), kept as the pages of a book on the GamePad's screen, one of the backpack's applications. `rabbids::APPNotebook` (`Rabbids/UserInterface/GamePad/`). Conventions as [flow.md](flow.md); the GamePad's framework (`rabbids::DRCApplication`, the DRC manager, the carousel, the touch) is [inventory.md](inventory.md) 9.
 
 What isn't mirrored is T163 in [../deviations.md](../deviations.md); the check is 7.
 

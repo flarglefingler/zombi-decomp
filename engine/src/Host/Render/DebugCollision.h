@@ -1,7 +1,7 @@
 #pragma once
 
 #include <vector>
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 namespace LyN::MotionLibrary {
 class World;

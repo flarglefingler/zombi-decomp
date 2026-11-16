@@ -4,7 +4,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 // rabbids::PlayableActor's side of the zombies' attacks: the slots a zombie takes while it
 // prepares a grab or a punch (+0xE50, +0xE54), whether it may attack (0x100DCF70), the dodge's

@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The HUD's crosshairs (no RTTI, so the name is ours): the HUD (Rabbids/UserInterface/Hud/Hud.h) holds six, +0x30...+0x44, of
 // which +0xC is the current one (the others hidden every update). docs/formats/fire.md 7.

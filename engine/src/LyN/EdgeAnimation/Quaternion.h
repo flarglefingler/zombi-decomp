@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // Edge's quaternions (Sony's Edge Animation runtime, which the exe carries;
 // docs/formats/animation.md 1.5 and 2.1): the 48-bit "smallest three" keys, and the approximated

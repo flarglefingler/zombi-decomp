@@ -3,8 +3,8 @@
 #include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
 #include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Managers/EnemyManager.h"
-#include "Rabbids/Managers/EntityManager.h"
+#include "Rabbids/Zombies/EnemyManager.h"
+#include "Rabbids/Entity/EntityManager.h"
 
 namespace Rabbids {
 

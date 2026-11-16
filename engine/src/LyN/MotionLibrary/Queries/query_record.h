@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "MotionLibrary/math.h"
 
 // A query's record as the library's casts read it (0x80 bytes for a ray, 0x87CC00; 0x98 a sphere

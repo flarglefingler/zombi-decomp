@@ -4,7 +4,7 @@ The work list for the merge waves of the facelift. It is generated from [target-
 
 ## How a batch goes
 
-0. **Relocations first** (once per wave, one commit of renames): `python3 tools/cleanup_target_map.py moves relocate` gives the `tree_path,step0_path` pairs for `tools/cleanup_move.py --moves-file`. They are the 261 files the review moved to another folder or renamed after wave 2c (the managers and `Props` classes to their families, `Sondra`, the one-class folders folded into their parents, the CMake modules). Empty the relocations file in the same commit and check `verify files`.
+0. **Relocations first** (done once, at the start of wave 4, in one commit of renames: 260 files; the 261st row, the old `Tools` of `Library`, had already gone in wave 3b): the files the review moved to another folder or renamed after wave 2c (the managers and `Props` classes to their families, `Sondra`, the one-class folders folded into their parents, the CMake modules). The relocations file is empty and `cleanup_target_map.py verify files` is clean (1,965 files; the CSV has `move` rows for wave 3's new files). Wave 5 has no relocation step of its own.
 1. **Merge by the table.** A group is one target file: the headers of its sources go into one header, the sources into one source, in the order of the "sources" column (the CSV's `merge K/N` note says the same). Merge only: no function changes, no reordering of the statements inside a function, every `// 0x...` address and `[V]`/`[I]` mark stays with its code, the vtable and slot tables stay at the top of the file (D17). A class that the DLL registers keeps its spelling; the file's header comment names every class in it.
 2. **Check, then rewrite.** Build, `tools/cleanup_fingerprint.py compare` at function level (the multiset of function hashes is the merge's check, [facelift-tools.md](facelift-tools.md)), `tools/regress.sh`. Only then do the readability rewrite of the same files (below), and check again: a merge commit and a rewrite commit per batch, so a difference has one suspect.
 3. **Bookkeeping in the same commit as the batch**: the CMake source lists, the includes (module-relative), the README's `Holds:` line, the CSV rows of the batch (a finished `merge-into` row becomes `move` with the target as its path), `tools/format.sh`, `tools/cleanup_line_refs.py --apply` for the line citations, and `docs/` paths (`tools/check_doc_paths.py`).
@@ -16,7 +16,7 @@ The work list for the merge waves of the facelift. It is generated from [target-
 - **Shared hubs** (a header that very many files include, counted by file name, so a name that two headers share counts for both; the batch edits all of them, and a merge into a hub must not change what it declares): the largest are `Library` (379 files, 4.9), `Types` (201 files, 5.8), `Math` (163 files, 5.8), `Log` (157 files, 5.8), `Reflection` (148 files, 5.8), `Reflection` (148 files, 4.9), `DRCManager` (105 files, 4.8), `Handles` (103 files, 5.8). A hub is merged first in its batch and the build run before the rest.
 - **Header and source pairs split by name** (a class's `.h` named after the class, its `.cpp` still snake_case, or named for a different topic, as `track_list.h` and `AnimationTrackList.cpp`): 71 groups, marked "pair split by name" in the tables. Merge the pair into the target's header and source first; the rest of the group follows.
 - **Merged files over 900 lines** (marked "N lines in one file", the largest of the group's files): `Door` (1221, 4.5), `PlayerManagerInput` (1138, 4.3), `BunnyActor` (1084, 4.2), `PlayerTraversal` (1046, 4.1), `AppInventory` (1034, 4.8), `MainMenu` (1025, 4.7), `Solver` (1000, 5.1), `PlayerInteraction` (992, 4.1), `ZombiePathMove` (988, 4.1), `Weapon_Entity` (967, 4.4). All are below the cap of 1,250 (target-structure.md 16.1) and are one topic; if the rewrite takes one past 1,500 it is cut by sub-topic and the CSV gets the parts.
-- **Planned splits** (rows with `part K/N`): `Library/Tools` (4.9), `World/Objects` (5.6), `SLib/System/SLibSystem` (5.5), `ParticleSystem` (5.3), and the existing `PlayableActor` and `PlayerManager` headers (4.3). Each part's range of lines is in its row. A part is a new file in the CMake list and a new include in every user of the class; the class's header stays one file.
+- **Planned splits** (rows with `part K/N`): `World/Objects` (5.6), `SLib/System/SLibSystem` (5.5), `ParticleSystem` (5.3), and the existing `PlayableActor` and `PlayerManager` headers (4.3). Each part's range of lines is in its row. A part is a new file in the CMake list and a new include in every user of the class; the class's header stays one file.
 - **Name collisions**: `LyN/Objects/modifier.h` and `group/modifier.h` were `modifier.h` and `group_modifier.h` after wave 2c; both are inside `ObjectModifier` and `Object`. A merged target that is also the name of a class in another module (`Matrix` in `FIRe` and in `Rabbids/Math`, `Entity` in `Rabbids` and `MotionLibrary`) is fine: the folders and namespaces differ.
 - **Registered classes in a merged file** keep their `kClassName` and their registration call; the registration order is the order of the class registrator's table, which the merge does not change because it is a call in `Library.cpp`.
 - **`Weapon_Entity/`** keeps the underscore as a folder (a registered class's folder, D6).
@@ -28,7 +28,7 @@ The rewrite is [conventions.md](../conventions.md) section 4 applied to the merg
 
 - **Local names**: words, not shortenings: `pm` is `playerManager`, `cam` is `camera`, `e` in a range-for is the thing it holds. Single letters stay for loop indices, vector components and interpolation factors. A decompiler name (`fVar4`, `local_c`, `param_2`, `puVar1`) is named for what it holds from the code around it; where it cannot be told, the name says its role (`weightSum`, `inverseLength`) and the comment keeps the address of the original variable.
 - **Magic numbers**: every hex literal and every bare count in gamecode gets a name or a one-line comment: action and generic-action ids (`0x10001E`), menu button codes (`0x10B`), template hashes (`0x5800ACBA`), the icon tables, the save records' type words. A table keeps its values and gets a header row of names. The values of the DLL's own tables are `[V]` and stay as they are.
-- **Giant functions**: a function over about 120 lines is cut where the original has a seam (a phase, a switch arm, an early-out) into named steps that are called in the same order; a function that mirrors one original routine and has no seam stays whole, with the paragraphs `cleanup_paragraph.py` placed. The state machines (`BunnyControllerStates`, `MainMenuOptions`) get one function per state.
+- **Giant functions**: a function over about 120 lines is cut where the original has a seam (a phase, a switch arm, an early-out) into named steps that are called in the same order (not in a unit built with `-ffp-contract=off` when the function calls a header inline function: rewrite-brief.md, the last lessons); a function that mirrors one original routine and has no seam stays whole, with the paragraphs `cleanup_paragraph.py` placed. The state machines (`BunnyControllerStates`, `MainMenuOptions`) get one function per state.
 - **Crammed code**: one statement per line, a blank line between steps, lines of about 120 characters, no nested ternaries, no `if (a) { b; c; }` on one line. Comments that hold addresses and `[V]`/`[I]` marks are never reflowed.
 - **File and class comment**: each merged file starts with what it holds (the classes, their original names and addresses, the docs) and the order of its parts, so that a reader of one file knows what was folded in.
 - **Names not renamed here**: the game's own (registered classes, reflected `m_` fields, natives); a rename of a symbol goes through `docs/names.csv`.
@@ -118,8 +118,8 @@ Five sites per kind:
 - `Rabbids/UserInterface/GamePad/drc_application_icons.cpp:75` (Rabbids/UserInterface): `-1,    -1,    0xF0, 0xF1, 0xEB, 0xED,  0xF2,  0xF3,  0xEC,  0x112,`
 - `Rabbids/Zombies/base_enemy_puppet.cpp:42` (Rabbids/Zombies): `return HitActionMap::get().find(key, &generic) ? generic : 0x80000;`
 - `Rabbids/Save/Records/records_options.cpp:15` (Rabbids/Save): `{"", reflx::hashName(""), 0x00201002, 0x00000000, 32},`
-- `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:65` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
-- `Rabbids/Gameplay/Props/cctv_office.cpp:20` (Rabbids/Gameplay): `m_UseCCTVCallback.genericActionSet(0x1000011);`
+- `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:61` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
+- `Rabbids/Gameplay/Interactive/cctv_office.cpp:20` (Rabbids/Gameplay): `m_UseCCTVCallback.genericActionSet(0x1000011);`
 
 **decompiler names** (371); five sites, from the five families with the most:
 
@@ -148,7 +148,7 @@ Five sites per kind:
 
 ## The groups, wave 4: the gamecode (`Rabbids/`)
 
-Each table is one folder (a sub-folder is its own table); "(from `X`)" marks a source that is relocated into the folder first; a file that is alone in its group and only changes name is not listed. The lines are those of the files today, headers and sources together. Wave 4's first step is the relocations (step 0 above), so the "from" files are in place before their batch.
+Each table is one folder (a sub-folder is its own table); a file that is alone in its group and only changes name is not listed. The lines are those of the files today, headers and sources together. Wave 4's first step is the relocations (step 0 above), so the "from" files are in place before their batch.
 
 ### 4.1 Behaviours, Entity, Puppet
 
@@ -156,13 +156,15 @@ Each table is one folder (a sub-folder is its own table); "(from `X`)" marks a s
 
 Batches (about 50 sources each, cut between groups): **4.1a** (45 sources: `Behaviour`, `ActionBehaviours`, `DeathBehaviours`, `HitBehaviours`, `BehaviourManager`, `PlayerArms`, ...); **4.1b** (51 sources: `PlayerPosture`, `PlayerMovement`, `PlayerPaired`, `PlayerShooting`, `PlayerWeapons`, `PlayerHit`); **4.1c** (50 sources: `ZombieHitReactions`, `ZombiePursuit`, `ZombieActions`, `ZombieGrabs`, `ZombiePathMove`, `ZombieSpecials`, ...); **4.1d** (49 sources: `ActorDamage`, `ActorDetector`, `Entity`, `EntityCommand`, `EntityManager`, `ActionMaps`, ...).
 
+**Status (2026-11-17): 4.1a and 4.1b are done** (merge commit and rewrite commit each; [cleanup-plan.md](cleanup-plan.md) section 12, "Wave 4"): `Behaviour`, `ActionBehaviours`, `DeathBehaviours`, `HitBehaviours`, `PlayerArms`, `PlayerInteraction`, `PlayerTraversal` (4.1a) and `PlayerPosture`, `PlayerMovement`, `PlayerShooting`, `PlayerWeapons`, `PlayerHit` (4.1b) are merged and rewritten. **`PlayerPaired` is two files, not one**: `PlayerPaired` (the paired player) and `PlayerFinishHim` (the finishing blow), because the two are built with different `-ffp-contract=off` handling and the header inline functions inside `BehaviourFinishHim::update` would change in one flagged file (facelift-tools.md, "Wave 4 notes"). For 4.1c and 4.1d: `tools/cleanup_merge.py` merges a group (it reports a mixed-flag group, a clash and a missing source), `BehaviourId` in `Behaviour.h` has an enumerator for every class of the zombies' table (replace the literal in each `id()` and in the tables' `generic<>` / `prepare<>` arguments where the class is known), and [rewrite-brief.md](rewrite-brief.md) is the brief the rewrite agents worked from.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `Rabbids/Behaviours/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Behaviour` | 362 | `Behaviour` 55; `BehaviourTable` 201; `ZombieBehaviourTable` 106 (from `Rabbids/Behaviours/Zombies`) | pair split by name (`Behaviour.h` / `ZombieBehaviourTable.cpp`); hub: header included by 46 files |
+| `Behaviour` | 362 | `Behaviour` 55; `BehaviourTable` 201; `ZombieBehaviourTable` 106 | pair split by name (`Behaviour.h` / the two tables' sources); hub: header included by 46 files |
 | `ActionBehaviours` | 513 | `behaviour_action` 106; `behaviour_paired_action` 407 |  |
 | `DeathBehaviours` | 344 | `behaviour_death` 271; `behaviour_decay` 73 |  |
 | `HitBehaviours` | 325 | `behaviour_hit` 195; `behaviour_hit_landing` 61; `behaviour_hit_surface` 69 |  |
@@ -176,7 +178,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `PlayerTraversal` | 1226 | `behaviour_commode` 383; `behaviour_deep_water` 165; `behaviour_ladder` 424; `behaviour_obstacle` 254 | 1046 lines in one file |
 | `PlayerPosture` | 669 | `behaviour_crouch_in` 180; `behaviour_crouched` 113; `behaviour_sleep` 151; `behaviour_slide` 225 |  |
 | `PlayerMovement` | 516 | `behaviour_fatal_fall` 54; `behaviour_forced_move` 39; `behaviour_run` 74; `behaviour_stamina_refill` 30; `behaviour_stand_still` 48; `behaviour_uturn` 180; `behaviour_walk` 91 |  |
-| `PlayerPaired` | 545 | `behaviour_finish_him` 309; `behaviour_paired_player` 236 |  |
+| `PlayerPaired` | 236 | `behaviour_paired_player` 236 | done: `PlayerFinishHim` (309) is its own file, see the status above |
 | `PlayerShooting` | 639 | `behaviour_melee_attack` 101; `behaviour_push` 157; `behaviour_refire` 51; `behaviour_reload` 82; `behaviour_shoot` 199; `behaviour_shoot_release` 49 |  |
 | `PlayerWeapons` | 370 | `behaviour_mounted_weapon` 182; `behaviour_weapon_clear` 40; `behaviour_weapon_current` 55; `behaviour_weapon_switch` 93 |  |
 | `PlayerHit` | 209 | `behaviour_player_hit` 81; `behaviour_player_hit_explosion` 105; `behaviour_player_hit_third` 23 |  |
@@ -200,7 +202,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `ActorDamage` | 530 | `actor_burn` 15; `actor_corpse` 68; `actor_damage` 392; `actor_fall` 55 |  |
 | `ActorDetector` | 758 | `actor_detector` 217; `actor_detector_perception` 326; `ActorDetector` 215 | pair split by name (`ActorDetector.h` / `actor_detector.cpp`) |
 | `Entity` | 605 | `Entity` 338; `entity` 244; `entity_handle` 23 | pair split by name (`entity.h` / `Entity.cpp`) |
-| `EntityManager` | 298 | `EntityManager` 298 (from `Rabbids/Managers`) |  |
+| `EntityManager` | 298 | `EntityManager` 298 |  |
 
 `Rabbids/Puppet/`
 
@@ -215,9 +217,9 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `CharactersCyclingManager` | 579 | `CharactersCyclingManager` 579 (from `Rabbids/Managers`) |  |
-| `EnumManagers` | 558 | `enum_color_manager` 52 (from `Rabbids/Managers`); `enum_list_enum_manager` 116 (from `Rabbids/Managers`); `enum_mta_manager` 86 (from `Rabbids/Managers`); `enum_object_manager` 161 (from `Rabbids/Managers`); `enum_skin_set_manager` 71 (from `Rabbids/Managers`); `enum_textile_set_manager` 72 (from `Rabbids/Managers`) |  |
-| `Shape_Manager` | 1051 | `shape_manager` 542 (from `Rabbids/Managers`); `shape_manager_channels` 193 (from `Rabbids/Managers`); `Shape_Manager` 316 (from `Rabbids/Managers`) | pair split by name (`Shape_Manager.h` / `shape_manager.cpp`) |
+| `CharactersCyclingManager` | 579 | `CharactersCyclingManager` 579 |  |
+| `EnumManagers` | 558 | `enum_color_manager` 52; `enum_list_enum_manager` 116; `enum_mta_manager` 86; `enum_object_manager` 161; `enum_skin_set_manager` 71; `enum_textile_set_manager` 72 |  |
+| `Shape_Manager` | 1051 | `shape_manager` 542; `shape_manager_channels` 193; `Shape_Manager` 316 | pair split by name (`Shape_Manager.h` / `shape_manager.cpp`) |
 
 ### 4.2 Zombies
 
@@ -233,8 +235,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 |---|---|---|---|
 | `BaseEnemy_Puppet` | 584 | `base_enemy_puppet` 200; `base_enemy_puppet_look_at` 193; `BaseEnemy_Puppet` 191 | pair split by name (`BaseEnemy_Puppet.h` / `base_enemy_puppet.cpp`); hub: header included by 44 files |
 | `ZombieNavigation` | 323 | `compass_rose` 109; `obstacle_avoidance` 214 |  |
-| `EnemyManager` | 732 | `enemy_manager` 456 (from `Rabbids/Managers`); `enemy_manager_methods` 85 (from `Rabbids/Managers`); `EnemyManager` 191 (from `Rabbids/Managers`) | pair split by name (`EnemyManager.h` / `enemy_manager.cpp`) |
-| `InterestManager` | 568 | `interest_manager` 487 (from `Rabbids/Managers`); `interest_point` 81 (from `Rabbids/Managers`) |  |
+| `EnemyManager` | 732 | `enemy_manager` 456; `enemy_manager_methods` 85; `EnemyManager` 191 | pair split by name (`EnemyManager.h` / `enemy_manager.cpp`) |
+| `InterestManager` | 568 | `interest_manager` 487; `interest_point` 81 |  |
 
 `Rabbids/Zombies/BunnyActor/`
 
@@ -262,7 +264,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `AI_Horde` | 640 | `ai_horde` 176; `ai_horde_methods` 152; `wave` 135; `ai_director` 177 (from `Rabbids/Managers`) |  |
+| `AI_Horde` | 640 | `ai_horde` 176; `ai_horde_methods` 152; `wave` 135; `ai_director` 177 |  |
 | `EnemyInWave` | 606 | `enemy_in_wave` 208; `enemy_in_wave_filter` 120; `enemy_in_wave_spawn` 149; `EnemyInWave` 129 | pair split by name (`EnemyInWave.h` / `enemy_in_wave.cpp`) |
 
 `Rabbids/Zombies/Spawning/`
@@ -270,8 +272,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `AI_Spawner_Template` | 876 | `ai_spawner_template` 244; `ai_spawner_template_methods` 307; `ZombiTunning` 171; `AI_Spawner_Template` 154 | pair split by name (`AI_Spawner_Template.h` / `ai_spawner_template.cpp`) |
-| `PlayerZombieSpawner` | 262 | `PlayerZombieSpawner` 220 (from `Rabbids/Flow`); `prohibited_player_zombie` 42 (from `Rabbids/Gameplay/Props`) |  |
-| `Section_LD` | 387 | `section_ld` 131 (from `Rabbids/Gameplay/Traversal`); `section_ld_methods` 36 (from `Rabbids/Gameplay/Traversal`); `section_ld_path` 108 (from `Rabbids/Gameplay/Traversal`); `Section_LD` 112 (from `Rabbids/Gameplay/Traversal`) | pair split by name (`Section_LD.h` / `section_ld.cpp`) |
+| `PlayerZombieSpawner` | 262 | `PlayerZombieSpawner` 220; `prohibited_player_zombie` 42 |  |
+| `Section_LD` | 387 | `section_ld` 131; `section_ld_methods` 36; `section_ld_path` 108; `Section_LD` 112 | pair split by name (`Section_LD.h` / `section_ld.cpp`) |
 
 ### 4.3 Player
 
@@ -285,8 +287,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `GPE_TorchLight` | 157 | `torch_light` 157 (from `Rabbids/Gameplay/Props`) |  |
-| `Inventory` | 618 | `Inventory` 618 (from `Rabbids/UserInterface/Inventory`) |  |
+| `GPE_TorchLight` | 157 | `torch_light` 157 |  |
+| `Inventory` | 618 | `Inventory` 618 |  |
 
 `Rabbids/Player/HumanPuppetFPS/`
 
@@ -335,9 +337,9 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `AimingHelper` | 861 | `AimingHelpManager` 125 (from `Rabbids/Weapons/AimingHelp`); `aiming_helper` 193 (from `Rabbids/Weapons/AimingHelp`); `aiming_helper_sight` 114 (from `Rabbids/Weapons/AimingHelp`); `aiming_helper_snap` 198 (from `Rabbids/Weapons/AimingHelp`); `aiming_help_manager` 77 (from `Rabbids/Weapons/AimingHelp`); `AimingHelper` 127 (from `Rabbids/Weapons/AimingHelp`); `obj_owner` 27 (from `Rabbids/Weapons/AimingHelp`) | pair split by name (`aiming_help_manager.h` / `AimingHelpManager.cpp`) |
+| `AimingHelper` | 861 | `AimingHelpManager` 125; `aiming_helper` 193; `aiming_helper_sight` 114; `aiming_helper_snap` 198; `aiming_help_manager` 77; `AimingHelper` 127; `obj_owner` 27 | pair split by name (`aiming_help_manager.h` / `AimingHelpManager.cpp`) |
 | `DamageInfo` | 337 | `DamageInfo` 208; `attack_type` 71; `weapon_hits` 58 |  |
-| `WeaponUpgrades` | 457 | `weapon_entity_perks` 71 (from `Rabbids/Weapons/Weapon_Entity`); `weapon_perk_for_upgrade` 120; `weapon_stats` 249; `weapon_handling_upgrade` 17 |  |
+| `WeaponUpgrades` | 457 | `weapon_entity_perks` 71; `weapon_perk_for_upgrade` 120; `weapon_stats` 249; `weapon_handling_upgrade` 17 |  |
 | `Weapon_Puppet` | 541 | `weapon_puppet` 145; `weapon_puppet_cartridges` 169; `weapon_puppet_idle` 52; `Weapon_Puppet` 175 | pair split by name (`Weapon_Puppet.h` / `weapon_puppet.cpp`) |
 
 `Rabbids/Weapons/Projectiles/`
@@ -363,7 +365,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `WeatherManager` | 902 | `WeatherManager` 902 (from `Rabbids/Managers`) |  |
+| `WeatherManager` | 902 | `WeatherManager` 902 |  |
 | `SFXManager` | 581 | `MatAnimGroup` 96; `sfx_manager` 393; `sfx_material_setup` 92 |  |
 | `CharacterVFX` | 1009 | `character_vfx` 878; `gore_log` 43; `dismemberment` 31; `fade_params` 25; `hit_entry` 32 |  |
 | `CharacterVfxSpecials` | 503 | `character_vfx_burning` 75; `character_vfx_decay` 153; `character_vfx_jammer` 171; `character_vfx_screamer` 39; `character_vfx_specials` 65 |  |
@@ -376,7 +378,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 |---|---|---|---|
 | `BaseCameras` | 376 | `cam_base_camera` 225; `cam_cinematic_camera` 82; `cam_mode_params` 69 |  |
 | `CAM_PlayableActorCamera` | 1145 | `cam_playable_actor_camera` 149; `cam_playable_actor_camera_collision` 161; `cam_playable_actor_camera_custom` 204; `cam_playable_actor_camera_modes` 303; `cam_playable_actor_camera_third` 146; `CAM_PlayableActorCamera` 182 | pair split by name (`CAM_PlayableActorCamera.h` / `cam_playable_actor_camera.cpp`); 963 lines in one file |
-| `ViewportManager` | 727 | `viewport_manager` 226 (from `Rabbids/Managers`); `viewport_manager_display` 86 (from `Rabbids/Managers`); `viewport_manager_layout` 235 (from `Rabbids/Managers`); `ViewportManager` 180 (from `Rabbids/Managers`) | pair split by name (`ViewportManager.h` / `viewport_manager.cpp`) |
+| `ViewportManager` | 727 | `viewport_manager` 226; `viewport_manager_display` 86; `viewport_manager_layout` 235; `ViewportManager` 180 | pair split by name (`ViewportManager.h` / `viewport_manager.cpp`) |
 
 ### 4.5 Gameplay
 
@@ -390,11 +392,11 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `MiniMapElements` | 644 | `minimap_area_text` 151 (from `Rabbids/Gameplay/MiniMap`); `minimap_danger` 152 (from `Rabbids/Gameplay/MiniMap`); `minimap_sector` 46 (from `Rabbids/Gameplay/MiniMap`); `nav_geometry_ghost` 83 (from `Rabbids/Gameplay/MiniMap`); `sonar_actor` 89 (from `Rabbids/Gameplay/MiniMap`); `sonar_actor_mdl` 123 (from `Rabbids/Gameplay/MiniMap`) |  |
-| `MountedWeapon` | 533 | `mounted_weapon` 211 (from `Rabbids/Gameplay/MountedWeapon`); `mounted_weapon_heat` 154 (from `Rabbids/Gameplay/MountedWeapon`); `mounted_weapon_target` 48 (from `Rabbids/Gameplay/MountedWeapon`); `MountedWeapon` 120 (from `Rabbids/Gameplay/MountedWeapon`) | pair split by name (`MountedWeapon.h` / `mounted_weapon.cpp`) |
-| `AI_Mover` | 562 | `AI_Mover` 562 (from `Rabbids/Gameplay/Mover`) |  |
-| `GPE_Raven` | 429 | `gpe_raven` 157 (from `Rabbids/Gameplay/Raven`); `gpe_raven_damage` 67 (from `Rabbids/Gameplay/Raven`); `gpe_raven_fall` 110 (from `Rabbids/Gameplay/Raven`); `gpe_raven_pickup` 43 (from `Rabbids/Gameplay/Raven`); `GPE_Raven` 52 (from `Rabbids/Gameplay/Raven`) | pair split by name (`GPE_Raven.h` / `gpe_raven.cpp`) |
-| `Sondra` | 785 | `sondra` 507 (from `Rabbids/Audio/Sondra`); `sondra_aim` 167 (from `Rabbids/Audio/Sondra`); `Sondra` 111 (from `Rabbids/Audio/Sondra`) | pair split by name (`Sondra.h` / `sondra.cpp`) |
+| `MiniMapElements` | 644 | `minimap_area_text` 151; `minimap_danger` 152; `minimap_sector` 46; `nav_geometry_ghost` 83; `sonar_actor` 89; `sonar_actor_mdl` 123 |  |
+| `MountedWeapon` | 533 | `mounted_weapon` 211; `mounted_weapon_heat` 154; `mounted_weapon_target` 48; `MountedWeapon` 120 | pair split by name (`MountedWeapon.h` / `mounted_weapon.cpp`) |
+| `AI_Mover` | 562 | `AI_Mover` 562 |  |
+| `GPE_Raven` | 429 | `gpe_raven` 157; `gpe_raven_damage` 67; `gpe_raven_fall` 110; `gpe_raven_pickup` 43; `GPE_Raven` 52 | pair split by name (`GPE_Raven.h` / `gpe_raven.cpp`) |
+| `Sondra` | 785 | `sondra` 507; `sondra_aim` 167; `Sondra` 111 | pair split by name (`Sondra.h` / `sondra.cpp`) |
 
 `Rabbids/Gameplay/Doors/`
 
@@ -407,25 +409,25 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Paffable` | 422 | `ai_paffable` 180; `radar_jammer` 78 (from `Rabbids/Gameplay/Props`); `zone_paf` 164 |  |
+| `Paffable` | 422 | `ai_paffable` 180; `radar_jammer` 78; `zone_paf` 164 |  |
 | `Traps` | 461 | `mine_trap` 398; `trap` 63 |  |
 
 `Rabbids/Gameplay/Interactive/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `SafeHouseStations` | 431 | `cctv_office` 97 (from `Rabbids/Gameplay/Props`); `InteractiveBed` 197; `workbench` 137 (from `Rabbids/Gameplay/Props`) |  |
+| `SafeHouseStations` | 431 | `cctv_office` 97; `InteractiveBed` 197; `workbench` 137 |  |
 | `InteractiveObjects` | 777 | `interactive_objects` 303; `interactive_objects_manager` 474 |  |
 
 `Rabbids/Gameplay/Loot/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `LootSpawners` | 247 | `hub_cctv` 97 (from `Rabbids/Gameplay/Props`); `ressource_spawner` 150 (from `Rabbids/Gameplay/Props`) |  |
+| `LootSpawners` | 247 | `hub_cctv` 97; `ressource_spawner` 150 |  |
 | `AI_InteractiveObjectCallback` | 1131 | `ai_interactive_object_callback` 644; `ai_interactive_object_callback_parts` 118; `ai_interactive_object_callback_use` 297; `loot_trace` 72 |  |
-| `PickableObject` | 424 | `PickableObject` 424 (from `Rabbids/Gameplay/Props`) |  |
-| `ItemsDropManager` | 619 | `ItemsDropManager` 619 (from `Rabbids/Managers`) |  |
-| `RessourcesManager` | 758 | `RessourcesManager` 758 (from `Rabbids/Managers`) |  |
+| `PickableObject` | 424 | `PickableObject` 424 |  |
+| `ItemsDropManager` | 619 | `ItemsDropManager` 619 |  |
+| `RessourcesManager` | 758 | `RessourcesManager` 758 |  |
 
 `Rabbids/Gameplay/Scanner/`
 
@@ -484,7 +486,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 |---|---|---|---|
 | `Universe` | 433 | `basic_global` 70; `flow_log` 62; `key_by_mission` 91; `Universe` 182; `macromap_state` 28 | hub: header included by 77 files |
 | `Cheats` | 240 | `cheat_gate` 92; `cheat_modes` 148 |  |
-| `LevelManager` | 542 | `check_point` 76 (from `Rabbids/Gameplay/Props`); `level_manager` 143 (from `Rabbids/Managers`); `outgame_manager` 163 (from `Rabbids/Managers`); `score_manager` 160 (from `Rabbids/Managers`) |  |
+| `LevelManager` | 542 | `check_point` 76; `level_manager` 143; `outgame_manager` 163; `score_manager` 160 |  |
 
 `Rabbids/Flow/GameFlow/`
 
@@ -524,7 +526,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `DeveloperMenus` | 1044 | `cheat_menu` 227 (from `Rabbids/UserInterface/Menus/Developer`); `debug_input` 59 (from `Rabbids/UserInterface/Menus/Developer`); `debug_menu` 358 (from `Rabbids/UserInterface/Menus/Developer`); `debug_text` 60 (from `Rabbids/UserInterface/Menus/Developer`); `developer_menus` 340 (from `Rabbids/UserInterface/Menus/Developer`) |  |
+| `DeveloperMenus` | 1044 | `cheat_menu` 227; `debug_input` 59; `debug_menu` 358; `debug_text` 60; `developer_menus` 340 |  |
 
 `Rabbids/UserInterface/Menus/MainMenu/`
 
@@ -542,13 +544,13 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `HudElement` | 528 | `HudCrosshair` 192; `hud_element` 290; `string_format` 46 | hub: header included by 47 files |
 | `HudDrc` | 324 | `hud_drc` 33; `hud_drc_minimap` 96; `hud_drc_scanner` 58; `HudDrc` 137 | pair split by name (`HudDrc.h` / `hud_drc.cpp`) |
 | `HudLogs` | 393 | `hud_gamertag` 78; `hud_hit_screen` 72; `hud_loot_log` 159; `hud_subtitle` 84 |  |
-| `TutorialManager` | 310 | `TutorialManager` 310 (from `Rabbids/Managers`) |  |
+| `TutorialManager` | 310 | `TutorialManager` 310 |  |
 
 `Rabbids/UserInterface/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `DialogManager` | 857 | `Dialog` 158 (from `Rabbids/UserInterface/Dialogue`); `dialog_manager` 278 (from `Rabbids/UserInterface/Dialogue`); `dialog_manager_line` 91 (from `Rabbids/UserInterface/Dialogue`); `dialog_manager_subtitles` 85 (from `Rabbids/UserInterface/Dialogue`); `StringStruct` 89 (from `Rabbids/Library`); `DialogManager` 156 (from `Rabbids/UserInterface/Dialogue`) | pair split by name (`DialogManager.h` / `dialog_manager.cpp`); hub: header included by 48 files |
+| `DialogManager` | 857 | `Dialog` 158; `dialog_manager` 278; `dialog_manager_line` 91; `dialog_manager_subtitles` 85; `StringStruct` 89; `DialogManager` 156 | pair split by name (`DialogManager.h` / `dialog_manager.cpp`); hub: header included by 48 files |
 
 ### 4.8 UserInterface/GamePad
 
@@ -565,13 +567,13 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `DrcSmallApps` | 385 | `APPCharacterID` 158; `APPWeaponLevel` 227 |  |
 | `APPMashing` | 424 | `app_mashing` 379; `app_slider` 45 |  |
 | `APPQuestItems` | 793 | `app_quest_items` 397; `app_quest_items_screen` 218; `APPQuestItems` 178 | pair split by name (`APPQuestItems.h` / `app_quest_items.cpp`) |
-| `APP_CCTV` | 635 | `APP_CCTV` 635 (from `Rabbids/UserInterface/GamePad/Cctv`) |  |
-| `APPDigicode` | 360 | `app_digicode` 192 (from `Rabbids/UserInterface/GamePad/Digicode`); `app_digicode_input` 103 (from `Rabbids/UserInterface/GamePad/Digicode`); `APPDigicode` 65 (from `Rabbids/UserInterface/GamePad/Digicode`) | pair split by name (`APPDigicode.h` / `app_digicode.cpp`) |
-| `AppDoorPicking` | 368 | `app_door_picking` 167 (from `Rabbids/UserInterface/GamePad/DoorPicking`); `app_door_picking_input` 127 (from `Rabbids/UserInterface/GamePad/DoorPicking`); `AppDoorPicking` 74 (from `Rabbids/UserInterface/GamePad/DoorPicking`) | pair split by name (`AppDoorPicking.h` / `app_door_picking.cpp`) |
+| `APP_CCTV` | 635 | `APP_CCTV` 635 |  |
+| `APPDigicode` | 360 | `app_digicode` 192; `app_digicode_input` 103; `APPDigicode` 65 | pair split by name (`APPDigicode.h` / `app_digicode.cpp`) |
+| `AppDoorPicking` | 368 | `app_door_picking` 167; `app_door_picking_input` 127; `AppDoorPicking` 74 | pair split by name (`AppDoorPicking.h` / `app_door_picking.cpp`) |
 | `DRCApplication` | 468 | `drc_application` 136; `drc_application_icons` 127; `DRCApplication` 205 | pair split by name (`DRCApplication.h` / `drc_application.cpp`) |
-| `APPGameManual` | 695 | `app_game_manual` 142 (from `Rabbids/UserInterface/GamePad/GameManual`); `app_game_manual_screen` 216 (from `Rabbids/UserInterface/GamePad/GameManual`); `app_game_manual_update` 194 (from `Rabbids/UserInterface/GamePad/GameManual`); `APPGameManual` 143 (from `Rabbids/UserInterface/GamePad/GameManual`) | pair split by name (`APPGameManual.h` / `app_game_manual.cpp`) |
-| `MissionRecap` | 562 | `mission_recap` 126 (from `Rabbids/UserInterface/GamePad/MissionRecap`); `mission_recap_list` 175 (from `Rabbids/UserInterface/GamePad/MissionRecap`); `mission_recap_update` 163 (from `Rabbids/UserInterface/GamePad/MissionRecap`); `MissionRecap` 98 (from `Rabbids/UserInterface/GamePad/MissionRecap`) | pair split by name (`MissionRecap.h` / `mission_recap.cpp`) |
-| `APPNotebook` | 1066 | `app_notebook` 216 (from `Rabbids/UserInterface/GamePad/Notebook`); `app_notebook_screen` 324 (from `Rabbids/UserInterface/GamePad/Notebook`); `app_notebook_update` 349 (from `Rabbids/UserInterface/GamePad/Notebook`); `APPNotebook` 177 (from `Rabbids/UserInterface/GamePad/Notebook`) | pair split by name (`APPNotebook.h` / `app_notebook.cpp`) |
+| `APPGameManual` | 695 | `app_game_manual` 142; `app_game_manual_screen` 216; `app_game_manual_update` 194; `APPGameManual` 143 | pair split by name (`APPGameManual.h` / `app_game_manual.cpp`) |
+| `MissionRecap` | 562 | `mission_recap` 126; `mission_recap_list` 175; `mission_recap_update` 163; `MissionRecap` 98 | pair split by name (`MissionRecap.h` / `mission_recap.cpp`) |
+| `APPNotebook` | 1066 | `app_notebook` 216; `app_notebook_screen` 324; `app_notebook_update` 349; `APPNotebook` 177 | pair split by name (`APPNotebook.h` / `app_notebook.cpp`) |
 
 `Rabbids/UserInterface/GamePad/AppAim/`
 
@@ -635,9 +637,9 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Music` | 318 | `MusicManager` 141 (from `Rabbids/Audio/Music`); `MusicPlayer` 177 (from `Rabbids/Audio/Music`) |  |
-| `SoundPlayers` | 477 | `snd_distance_player` 100 (from `Rabbids/Audio/Sound`); `sound_action` 94 (from `Rabbids/Audio/Sound`); `sound_area_for_manager` 60 (from `Rabbids/Audio/Sound`); `sound_bank_object` 35 (from `Rabbids/Audio/Sound`); `sound_kit_player` 188 (from `Rabbids/Audio/Sound`) | hub: header included by 40 files |
-| `SoundManager` | 331 | `SoundManager` 331 (from `Rabbids/Audio/Sound`) |  |
+| `Music` | 318 | `MusicManager` 141; `MusicPlayer` 177 |  |
+| `SoundPlayers` | 477 | `snd_distance_player` 100; `sound_action` 94; `sound_area_for_manager` 60; `sound_bank_object` 35; `sound_kit_player` 188 | hub: header included by 40 files |
+| `SoundManager` | 331 | `SoundManager` 331 |  |
 
 `Rabbids/Library/`
 
@@ -646,16 +648,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `Library` | 499 | `ClassRegistration` 44; `Interfaces` 50; `Library` 405 | pair split by name (`ClassRegistration.h` / `Library.cpp`); hub: header included by 379 files |
 | `MsvcRuntime` | 295 | `LocalTime` 41; `MsvcAlgorithm` 212; `Random` 42 | hub: header included by 68 files |
 
-`Rabbids/Library/Tools/`
-
-| target | lines | sources (lines) | notes |
-|---|---|---|---|
-| `Tools` |  |  | split into parts |
-| `ToolsPlayer` |  |  | split into parts |
-| `ToolsZombies` |  |  | split into parts |
-| `ToolsObjects` |  |  | split into parts |
-| `ToolsInterface` |  |  | split into parts |
-| `ToolsFlow` |  |  | split into parts |
+`Library/Tools` is not here any more: wave 3b split the old `Tools.cpp` into `Rabbids/Inspection/` (the class `Tools.h`, the export and eight inspector files) and `Rabbids/TestSupport/` (four fixture files), so 4.9 has no `Tools` to cut.
 
 `Rabbids/Math/`
 
@@ -669,7 +662,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Reflection` | 652 | `Reflection` 610; `Tuning` 42 (from `Rabbids/Library`) | hub: header included by 148 files |
+| `Reflection` | 652 | `Reflection` 610; `Tuning` 42 | hub: header included by 148 files |
 
 
 ## The groups, wave 5: the engine (`LyN/`), `Gear/` and `Abi/`
@@ -720,7 +713,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Sweeps` | 839 | `CcdPass` 180 (from `LyN/MotionLibrary/Ccd`); `sweep_mesh` 168; `sweep_shapes` 91; `world_sweeps` 254; `conservative_advance` 108; `sweep_convex` 38 |  |
+| `Sweeps` | 839 | `CcdPass` 180; `sweep_mesh` 168; `sweep_shapes` 91; `world_sweeps` 254; `conservative_advance` 108; `sweep_convex` 38 |  |
 | `ContactQueries` | 721 | `box_descriptor` 79; `contact_box` 110; `contact_query` 232; `contact_round` 40; `contact_shapes` 260 |  |
 | `ContactMeshQueries` | 409 | `contact_mesh` 174; `contact_polytope` 198; `mesh_candidates` 37 |  |
 | `WorldQuery` | 532 | `query_filter` 46; `query_record` 92; `world_query` 296; `world_overlaps` 98 |  |
@@ -841,7 +834,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `View` | 444 | `display_interface` 91; `View` 275; `display_viewport` 78 (from `LyN/K3D`) |  |
+| `View` | 444 | `display_interface` 91; `View` 275; `display_viewport` 78 |  |
 | `CameraModifier` | 156 | `modifier` 60; `natives` 96 | hub: header included by 54 files |
 
 `LyN/Particles/`
@@ -885,7 +878,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `ActionScriptObject` | 829 | `ArrayObject` 96; `Function` 176; `ActionScriptObject` 342; `Scope` 115; `SuperObject` 100 |  |
 | `StageObject` | 786 | `DisplayBounds` 101; `ExtendedEvents` 180; `StageObject` 505 |  |
 | `ActionScriptRuntime` | 613 | `Gc` 123; `ActionScriptRuntime` 490 |  |
-| `Tweens` | 282 | `Ease` 93 (from `LyN/FIRe/ActionScript/Tween`); `Tweens` 189 (from `LyN/FIRe/ActionScript/Tween`) |  |
+| `Tweens` | 282 | `Ease` 93; `Tweens` 189 |  |
 
 `LyN/FIRe/ActionScript/Builtins/`
 
@@ -929,41 +922,41 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `SnkKit` | 546 | `kit` 243 (from `LyN/Sound/Snk`); `kit_localizer` 91 (from `LyN/Sound/Snk`); `kit_modifier` 95 (from `LyN/Sound/Snk`); `SnkInterface` 45 (from `LyN/Sound/Snk`); `kit_player` 72 (from `LyN/Sound/Snk`) |  |
-| `SnlModifier` | 822 | `Link` 153 (from `LyN/Sound/Snl`); `SnlModifier` 621 (from `LyN/Sound/Snl`); `SnlInterface` 48 (from `LyN/Sound/Snl`) |  |
+| `SnkKit` | 546 | `kit` 243; `kit_localizer` 91; `kit_modifier` 95; `SnkInterface` 45; `kit_player` 72 |  |
+| `SnlModifier` | 822 | `Link` 153; `SnlModifier` 621; `SnlInterface` 48 |  |
 
 `LyN/Sound/SLib/Mixer/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Volume` | 617 | `attenuation` 113 (from `LyN/Sound/SLib`); `Category` 58 (from `LyN/Sound/SLib`); `GainTables` 208 (from `LyN/Sound/SLib`); `pan` 200 (from `LyN/Sound/SLib`); `volume` 38 (from `LyN/Sound/SLib`) | pair split by name (`volume.h` / `GainTables.cpp`) |
-| `AuxBus` | 529 | `AuxBus` 335 (from `LyN/Sound/SLib`); `Echo` 77 (from `LyN/Sound/SLib`); `Reverb` 117 (from `LyN/Sound/SLib`) |  |
-| `Mix` | 371 | `mix_ducking` 34 (from `LyN/Sound/SLib`); `mix_files` 131 (from `LyN/Sound/SLib`); `mix_group_inserts` 69 (from `LyN/Sound/SLib`); `mix_param_volume` 137 (from `LyN/Sound/SLib`) |  |
-| `SLibMixer` | 544 | `SLibMixer` 544 (from `LyN/Sound/SLib`) |  |
+| `Volume` | 617 | `attenuation` 113; `Category` 58; `GainTables` 208; `pan` 200; `volume` 38 | pair split by name (`volume.h` / `GainTables.cpp`) |
+| `AuxBus` | 529 | `AuxBus` 335; `Echo` 77; `Reverb` 117 |  |
+| `Mix` | 371 | `mix_ducking` 34; `mix_files` 131; `mix_group_inserts` 69; `mix_param_volume` 137 |  |
+| `SLibMixer` | 544 | `SLibMixer` 544 |  |
 | `Mixer` | 281 | `commands` 56; `kernel` 92; `stats` 133 |  |
 
 `LyN/Sound/SLib/Resources/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `ChainSource` | 264 | `ChainSource` 178 (from `LyN/Sound/SLib`); `SignalTracks` 86 (from `LyN/Sound/SLib`) |  |
-| `PlayModes` | 602 | `PlayModes` 602 (from `LyN/Sound/SLib`) |  |
-| `Set` | 728 | `RandomDraws` 156 (from `LyN/Sound/SLib`); `Set` 572 (from `LyN/Sound/SLib`) |  |
-| `Wave` | 320 | `Smp` 173 (from `LyN/Sound/SLib`); `Wave` 147 (from `LyN/Sound/SLib`) |  |
-| `Smx` | 501 | `Smx` 501 (from `LyN/Sound/SLib`) |  |
+| `ChainSource` | 264 | `ChainSource` 178; `SignalTracks` 86 |  |
+| `PlayModes` | 602 | `PlayModes` 602 |  |
+| `Set` | 728 | `RandomDraws` 156; `Set` 572 |  |
+| `Wave` | 320 | `Smp` 173; `Wave` 147 |  |
+| `Smx` | 501 | `Smx` 501 |  |
 
 `LyN/Sound/SLib/System/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Propagation` | 878 | `PropagationWorld` 74 (from `LyN/Sound`); `Propagation` 685 (from `LyN/Sound/SLib`); `SystemPropagation` 119 (from `LyN/Sound/SLib`) |  |
-| `Micro` | 314 | `MicAngle` 160 (from `LyN/Sound/SLib`); `MicroConfig` 122 (from `LyN/Sound/SLib`); `SystemMicro` 32 (from `LyN/Sound/SLib`) |  |
-| `SLibSystem` | 678 | `modifier_owner` 17 (from `LyN/Sound/SLib`); `system` 661 (from `LyN/Sound/SLib`) | split into parts |
+| `Propagation` | 878 | `PropagationWorld` 74; `Propagation` 685; `SystemPropagation` 119 |  |
+| `Micro` | 314 | `MicAngle` 160; `MicroConfig` 122; `SystemMicro` 32 |  |
+| `SLibSystem` | 678 | `modifier_owner` 17; `system` 661 | split into parts |
 | `SLibSystemPlay` |  |  | split into parts |
 | `SLibSystemPause` |  |  | split into parts |
 | `SLibSystemUsers` |  |  | split into parts |
-| `SLibSystemProbes` | 325 | `SystemKeyedProbes` 254 (from `LyN/Sound/SLib`); `SystemObjects` 71 (from `LyN/Sound/SLib`) |  |
-| `SystemState` | 214 | `SystemState` 214 (from `LyN/Sound/SLib`) |  |
+| `SLibSystemProbes` | 325 | `SystemKeyedProbes` 254; `SystemObjects` 71 |  |
+| `SystemState` | 214 | `SystemState` 214 |  |
 
 `LyN/Sound/Snf/`
 
@@ -1078,7 +1071,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `NavModifier` | 577 | `NavModifier` 181; `NavFile` 124; `nmob` 47 (from `LyN/NavigationModifier/Nmob`); `delayed_placement` 66 (from `LyN/NavigationModifier/Nmob`); `modifier` 159 (from `LyN/NavigationModifier/Nmob`) | hub: header included by 54 files |
+| `NavModifier` | 577 | `NavModifier` 181; `NavFile` 124; `nmob` 47; `delayed_placement` 66; `modifier` 159 | hub: header included by 54 files |
 
 `LyN/NodeNetwork/`
 
@@ -1142,7 +1135,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Msvcr110` | 386 | `msvcr110` 15 (from `LyN/AiNative`); `Libm` 231; `Qsort` 140 |  |
+| `Msvcr110` | 386 | `msvcr110` 15; `Libm` 231; `Qsort` 140 |  |
 
 `LyN/BigFile/`
 
@@ -1190,8 +1183,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Types` | 150 | `Bytes` 20 (from `Gear/Core`); `InlineVec` 74 (from `Gear/Core`); `ThreadQos` 26 (from `Gear/Core`); `Types` 30 (from `Gear/Core`) | hub: header included by 201 files |
-| `Perf` | 120 | `Perf` 120 (from `Gear/Core`) |  |
+| `Types` | 150 | `Bytes` 20; `InlineVec` 74; `ThreadQos` 26; `Types` 30 | hub: header included by 201 files |
+| `Perf` | 120 | `Perf` 120 |  |
 
 `Gear/Logging/`
 
@@ -1288,10 +1281,10 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Bink` | 985 | `Bink` 985 (from `Host/Tools/Bink`) |  |
-| `Nav` | 666 | `Nav` 377 (from `Host/Tools/Nav`); `nav_edge_check` 167 (from `Host/Tools/Nav`); `nav_nmob_check` 54 (from `Host/Tools/Nav`); `navigation_listing` 68 (from `Host/Tools/Play`) |  |
-| `Scene` | 749 | `Scene` 749 (from `Host/Tools/Scene`) |  |
-| `Scr` | 1303 | `Scr` 1303 (from `Host/Tools/Scr`) | documented giant |
+| `Bink` | 985 | `Bink` 985 |  |
+| `Nav` | 666 | `Nav` 377; `nav_edge_check` 167; `nav_nmob_check` 54; `navigation_listing` 68 |  |
+| `Scene` | 749 | `Scene` 749 |  |
+| `Scr` | 1303 | `Scr` 1303 | documented giant |
 
 `Host/Tools/Dump/`
 

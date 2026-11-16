@@ -6,7 +6,7 @@
 #include "Script/Environment.h"
 #include "Script/Evaluator.h"
 #include "Script/Registry.h"
-#include "Sound/Snk/SnkInterface.h"
+#include "Sound/SnkInterface.h"
 
 namespace LyN::Sound {
 

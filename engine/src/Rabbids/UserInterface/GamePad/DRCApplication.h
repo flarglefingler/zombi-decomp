@@ -3,7 +3,7 @@
 #include <string>
 
 #include "Abi/AiModel.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::DRCApplication (hash 0xFB2A1704, size 0xD8, registration 0x101CF8C0 over 0xE244E7DD,

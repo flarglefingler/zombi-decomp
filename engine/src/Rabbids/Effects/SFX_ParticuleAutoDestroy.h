@@ -4,7 +4,7 @@
 
 #include "Abi/AiModel.h"
 #include "Gear/Math/Math.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::SFX_ParticuleAutoDestroy (hash 0x2EB5C458, size 0x108, registration 0x10120670,

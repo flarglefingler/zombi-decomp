@@ -6,7 +6,7 @@
 #include "Abi/AiModel.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/Puppet/PuppetActions.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Puppet/Steering.h"
 #include "Rabbids/Reflection/Reflection.h"
 
@@ -360,7 +360,7 @@ public:
     static void effectActiveSet(OBJRef* ref, bool on);
 
     // The material animation channels of the object's Shape_Manager (0x100717C0; rabbids/
-    // Managers/Shape_Manager.h), nothing without one: 0x102742D0 (0x1027B550: a channel on or off by region),
+    // Puppet/Outfits/Shape_Manager.h), nothing without one: 0x102742D0 (0x1027B550: a channel on or off by region),
     // 0x102742F0 (0x1027B490: a parameter set), 0x10274290 (0x1027AB70: a parameter read, 0 without)
     virtual void effectsReset(bool start); // vt+0x18C, 0x10274510
     void channelSet(i32 channel, bool on, u32 regions);

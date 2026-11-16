@@ -2,7 +2,7 @@
 
 #include <array>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // mth::RandomSeedInterface (DAT_00D91EB8, made with the engine's other interfaces by 0x607F40 and
 // handed to the gamecode under that name; vtable 0xD0FE0C, constructor 0xB928A0): a Mersenne
@@ -11,7 +11,7 @@
 // are the AI natives over it; the horde's spawn points (rabbids::AI_Horde,
 // docs/gameplay/zombies.md 3.4) draw from it. The AI director's start (0x1029F3C0, the AI manager's
 // init) reseeds it with MTH_IntRand(0, 100000) through MTH_RandSeedSet
-// (Rabbids/Managers/ai_director.h).
+// (Rabbids/Zombies/Horde/ai_director.h).
 namespace LyN::Math {
 
 class RandomSeed {

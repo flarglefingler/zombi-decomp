@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::HitEntry (hash 0xF54C690A, size 0x28, registration 0x1026C9B0): one weapon type's hit

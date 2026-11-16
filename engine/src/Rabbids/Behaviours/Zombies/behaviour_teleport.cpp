@@ -8,7 +8,7 @@
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Puppet/SoftCol.h"
 #include "Rabbids/Library/Random.h"

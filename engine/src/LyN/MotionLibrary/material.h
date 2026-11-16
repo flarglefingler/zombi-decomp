@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // A library material (0x87BB20, 0x40 bytes; docs/formats/motion_library.md 8.1): friction (+0x18),
 // the queries' flags (+0x1C), restitution (+0x20), and a group, rules and a third mask (+0x28,

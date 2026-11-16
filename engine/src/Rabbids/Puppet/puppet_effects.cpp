@@ -7,7 +7,7 @@
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
-#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 
 namespace Rabbids {
 

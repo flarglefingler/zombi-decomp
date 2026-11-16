@@ -5,7 +5,7 @@
 #include <deque>
 #include <thread>
 
-#include "Gear/Core/ThreadQos.h"
+#include "Gear/ThreadQos.h"
 #include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::BigFile {

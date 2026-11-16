@@ -1,7 +1,7 @@
 #include "Rabbids/Weapons/attack_type.h"
 
 #include "Rabbids/Math/Curves.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

@@ -112,7 +112,7 @@ void Puppet::signalsPlay() {
     }
 
     // Lists 1001 and 1008: live (flags +0x144 / +0x145): a hit's window (the push's shot,
-    // Rabbids/Behaviours/Player/behaviour_push.h) and 1008's readers: the scripted phases' cut at a landing (0x100B58A0) and the link steps' early end (0x1009AF80)
+    // Rabbids/Behaviours/Player/PlayerShooting.h) and 1008's readers: the scripted phases' cut at a landing (0x100B58A0) and the link steps' early end (0x1009AF80)
     hitSignal_ = 0 < ai.ACT_CurNumSignalsGet(kit, 0x3E9);
     signal1008_ = 0 < ai.ACT_CurNumSignalsGet(kit, 0x3F0);
 

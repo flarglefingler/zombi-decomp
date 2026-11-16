@@ -9,7 +9,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Effects/sfx_manager.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
 namespace Rabbids {

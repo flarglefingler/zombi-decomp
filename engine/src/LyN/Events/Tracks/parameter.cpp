@@ -1,6 +1,6 @@
 #include "Events/Tracks/parameter.h"
 
-#include "Gear/Core/Bytes.h"
+#include "Gear/Bytes.h"
 #include "Events/EventModifier.h"
 #include "Objects/GameObject.h"
 

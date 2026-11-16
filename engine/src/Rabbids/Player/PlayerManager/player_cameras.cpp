@@ -1,7 +1,7 @@
 // The game player's camera slots and GamePad screen flag, which the views manager lays its views
-// out from (Rabbids/Managers/ViewportManager.h; docs/player.md, Camera, The views).
+// out from (Rabbids/Camera/ViewportManager.h; docs/player.md, Camera, The views).
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
-#include "Rabbids/Managers/ViewportManager.h"
+#include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace Rabbids {

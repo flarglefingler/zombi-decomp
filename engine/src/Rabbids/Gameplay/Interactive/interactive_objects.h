@@ -4,7 +4,7 @@
 
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
 #include "Rabbids/Triggers/trigger.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 
 // rabbids::InteractiveObjects (hash 0x66EAC631, registration 0x101603A0, vtable 0x10331B60):
 // the four reflected panels on generators, switches and mission placeholders. The selected panel's

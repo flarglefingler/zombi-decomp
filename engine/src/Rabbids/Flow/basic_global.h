@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Abi/AiModel.h"
-#include "Rabbids/UserInterface/Menus/Developer/developer_menus.h"
+#include "Rabbids/UserInterface/Menus/developer_menus.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {

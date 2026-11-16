@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "Rabbids/Math/Curves.h"
-#include "Rabbids/Managers/interest_manager.h"
+#include "Rabbids/Zombies/interest_manager.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

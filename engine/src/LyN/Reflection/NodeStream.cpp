@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "Gear/Core/Bytes.h"
+#include "Gear/Bytes.h"
 #include "Gear/Logging/Log.h"
 
 namespace LyN::Reflection {

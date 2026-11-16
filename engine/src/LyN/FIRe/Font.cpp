@@ -2,7 +2,7 @@
 
 #include <cstdlib>
 
-#include "Gear/Core/Bytes.h"
+#include "Gear/Bytes.h"
 #include "FIRe/Swf/Records.h"
 #include "Resource/ResourceContainer.h"
 

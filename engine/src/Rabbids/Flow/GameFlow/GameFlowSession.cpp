@@ -5,8 +5,8 @@
 #include <cstdio>
 #include <vector>
 
-#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
-#include "Rabbids/UserInterface/Menus/Developer/debug_text.h"
+#include "Rabbids/UserInterface/DialogManager.h"
+#include "Rabbids/UserInterface/Menus/debug_text.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
@@ -14,11 +14,11 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Managers/CharactersCyclingManager.h"
+#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Managers/EntityManager.h"
+#include "Rabbids/Entity/EntityManager.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Managers/level_manager.h"
+#include "Rabbids/Flow/level_manager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Library/Random.h"

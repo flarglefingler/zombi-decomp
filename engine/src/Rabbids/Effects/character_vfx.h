@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "Abi/Handles.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/Effects/dismemberment.h"
 #include "Rabbids/Effects/hit_entry.h"

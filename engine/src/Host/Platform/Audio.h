@@ -3,7 +3,7 @@
 #include <functional>
 #include <memory>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // Audio output. The macOS implementation (platform/macos/audio.mm) is a CoreAudio output unit
 // with a render callback; everything above this layer is plain C++.

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Abi/Handles.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The EVE_* natives of the AI function table (Abi/AiFunctionTable.h), on an object's event
 // modifier (Events/EventModifier.h). A handle that isn't one does nothing.

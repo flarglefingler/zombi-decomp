@@ -3,7 +3,7 @@
 #include <memory>
 #include <unordered_map>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 namespace LyN::K3D {
 

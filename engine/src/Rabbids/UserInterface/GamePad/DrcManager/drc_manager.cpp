@@ -1,7 +1,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 
-#include "Rabbids/Behaviours/Player/behaviour_backpack.h"
+#include "Rabbids/Behaviours/Player/PlayerInteraction.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/app_mashing.h"
@@ -16,7 +16,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Managers/TutorialManager.h"
+#include "Rabbids/UserInterface/Hud/TutorialManager.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"

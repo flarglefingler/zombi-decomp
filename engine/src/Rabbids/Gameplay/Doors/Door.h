@@ -9,7 +9,7 @@
 #include "Rabbids/Entity/entity.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Library/StateMachine.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 
 // rabbids::Door (hash 0xFB973B9B, size 0x6B8, registration 0x10158460, constructor 0x10151840,
 // vtables 0x10330CC8 / +4 0x10330DA0 / +0x30 0x10330DCC; base rabbids::Entity): every door of the

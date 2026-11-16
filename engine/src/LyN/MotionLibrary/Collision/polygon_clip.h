@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "MotionLibrary/math.h"
 
 // The convex routines' face clipping (docs/formats/motion_library.md 8.4): an incident polygon

@@ -2,7 +2,7 @@
 
 #include <bit>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "MotionLibrary/v4.h"
 
 // The library's GJK distance (docs/formats/motion_library.md 8.4), one routine per pair of

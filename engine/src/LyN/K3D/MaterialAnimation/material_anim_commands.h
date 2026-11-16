@@ -4,7 +4,7 @@
 #include <memory>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The render command list (DAT_00D93CB0) as the material animations use it: the MATANIM natives post
 // their messages to [0xD304BC] (the object at 0xD945E8, vtable 0xC6CEF0) through 0x477AF0 -> 0xB60BA0,

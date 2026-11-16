@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // An overlap record (vtable 0xCB26CC, 0x48 bytes, made by 0x88B160, pooled by 0x88BE80; docs/
 // formats/motion_library.md 8.5): the narrowphase's note that a pair with a zone (a phantom body)
