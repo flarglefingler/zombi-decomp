@@ -1,6 +1,6 @@
 # The target structure: where every file, name and print goes
 
-Written 2026-11-15 as the design step between [cleanup-plan.md](cleanup-plan.md) (the audit and the first waves, 0 to 1b done) and wave 2. The user's brief: the code was lazily grouped (too many small files that could be merged, odd names, code that reads too literally), and they want an organised codebase with some familiarity, not age for the sake of matching. This document is the decision and the map; **no source file was changed** when it was written. (Status 2026-11-16: waves 2c and 2d are done, the `move` rows are applied and the tree has the folders, file names and namespaces of this document; the `merge-into` and `split` rows wait for waves 4 and 5: [cleanup-plan.md](cleanup-plan.md), section 12.) What is committed with it:
+Written 2026-11-15 as the design step between [cleanup-plan.md](cleanup-plan.md) (the audit and the first waves, 0 to 1b done) and wave 2. The user's brief: the code was lazily grouped (too many small files that could be merged, odd names, code that reads too literally), and they want an organised codebase with some familiarity, not age for the sake of matching. This document is the decision and the map; **no source file was changed** when it was written. (Status 2026-11-16: waves 2c and 2d are done, the `move` rows are applied and the tree has the folders, file names and namespaces of this document; the `merge-into` and `split` rows wait for waves 4 and 5: [cleanup-plan.md](cleanup-plan.md), section 12. The same day the map was reviewed (section 16): 908 files instead of 1,155, a granularity rule, about 45 classes moved to the family they belong to; the numbers in sections 1, 2, 5, 7 and 8 are those of the map before the review, section 16 and the CSV are current.) What is committed with it:
 
 | file | what |
 |---|---|
@@ -638,10 +638,179 @@ The coordinator asked for a careful diff of the retail Wii U gamecode (`Rabbids_
 ## 15. Reproducing
 
 ```
-python3 tools/cleanup_target_map.py check                     # coverage, collisions, sizes
-python3 tools/cleanup_target_map.py csv docs/after-finishing/target-structure.csv
-python3 tools/cleanup_target_map.py counts | areas | tree 3 | modules | behaviours | small LyN/ 100
-python3 tools/cleanup_names.py validate                       # the new names.csv rows
+python3 tools/cleanup_target_map.py lint                      # the map's rules (section 16.1), exit 1 on an error
+python3 tools/cleanup_target_map.py report                    # files in and out, median and largest stem per family
+python3 tools/cleanup_target_map.py verify files              # the tree is what the map says (pending relocations allowed)
+python3 tools/cleanup_target_map.py moves relocate            # the first move of wave 4 and 5
+python3 tools/cleanup_names.py validate                       # the names.csv rows
+# before wave 2c only: `check`, `csv OUT.csv`, `counts`, `areas`, `tree 3`, `modules`, `behaviours`, `small LyN/ 100`
 ```
 
-The generator reads the tree as it is before wave 2 (lowercase folders); after wave 2c the committed CSV is the record. The print inventory is a scan of `engine/src` for `printf`/`fprintf`/`std::cout`/`std::cerr`/`puts` and `LOG_INFO`/`LOG_WARN`/`LOG_ERROR`, split by path and by the nearby `getenv`/`TRACE` text; the exe addresses of section 10 come from GhidraMCP (`list_strings`, `get_xrefs_to` with `program=ZOMBI.exe`) and are `[V]`.
+The generator read the tree as it was before wave 2 (lowercase folders); since wave 2c, and since the review of section 16, the committed CSV is the record. The print inventory is a scan of `engine/src` for `printf`/`fprintf`/`std::cout`/`std::cerr`/`puts` and `LOG_INFO`/`LOG_WARN`/`LOG_ERROR`, split by path and by the nearby `getenv`/`TRACE` text; the exe addresses of section 10 come from GhidraMCP (`list_strings`, `get_xrefs_to` with `program=ZOMBI.exe`) and are `[V]`.
+
+## 16. Map review (2026-11-16)
+
+The user reviewed the tree after waves 2c and 2d (folders, files and namespaces at the target) and found the plan itself wanting in three places: some merge targets still looked like `some_scripts_still_being_like_this`, many small files holding one small thing were not folded into anything, and some classes sat in the wrong family (`Sondra`, the live sniper ally, was under `Audio`). This section is the review's result. The CSV ([target-structure.csv](target-structure.csv)) was edited by a script that is not committed (the spec was a list of per-group decisions, all of them visible in the CSV); no source file was touched. What changed in the tools: `tools/cleanup_target_map.py` gained `lint`, `report` and `moves relocate`, and `verify` reads [target-structure-relocations.csv](target-structure-relocations.csv).
+
+### 16.1 The granularity rule
+
+One rule, checked by `tools/cleanup_target_map.py lint` (the numbers are lines of the files as they are today; the readability rewrite adds 15 to 20 percent, which is why the cap is 1,250 and not 1,500):
+
+1. **A class of 400 lines or more is a file of its own**, whatever its neighbours are. A registered class below 150 lines may stay a file of its own only when it has no neighbour of the same job (`Weapon_Entity_Disposable`).
+2. **A family of small things becomes two to six files named by sub-topic**, each of 150 to 900 lines (up to 1,200 for one class's core and its satellites). Small means a stem (a header and its source count once) under 300 lines. "Same job" means the same base class, the same registration or data table, the same owner, or the same section of the docs, never "same folder". A merge never piles a class hierarchy into one file: the base class and its families of subclasses are separate files (`ZombieHitReactions`, `ZombiePursuit`, `ZombieGrabs` hang off `BehaviourAction`, they are not one `ZombieBehaviours`).
+3. **At most eight source stems per target** (a header and its source named differently count as two; `BunnyActor` is its header, its core and six satellites). A family of nine or more is cut by sub-topic.
+4. **No target above 1,250 lines.** A file that is above it today is either split now into named parts (a row per part, action `split`: `Tools`, `Objects`, `SLibSystem`, `ParticleSystem`) or a documented giant with its reason in the row (the three Host files whose wave decides). The four Host mains that were already planned splits (`PlayerTool`, `Viewer`, `Sound`, `RendererImpl`) are documented giants until wave 6.
+5. **No folder with one thing in it**, except a LyN module (a module is the exe's unit and has its README) and a gamecode family (`Reflection`, 2 files). One-class folders fold into their parent; a folder of 30 or more files gets sub-folders by topic.
+6. **Names**: a target is PascalCase, named after its class or its topic; an underscore stays only in a class that the DLL registers (`Weapon_Entity`, `AI_Spawner_Template`, `BaseEnemy_Puppet`), and the lint checks that against the `kClassName` of the code. A topic file of a registered class takes the plain spelling (`WeaponEntityReload`, not `Weapon_Entity_Reload`). CMake modules are PascalCase too (`AppIcon.cmake`).
+7. **A class lives in the family of what it is**, not of what it uses or of what the DLL's registry calls it: a manager lives with what it manages; a class that the DLL registers as an `AIMng` child is not a reason to keep it in `Managers`.
+
+### 16.2 Classes that were in the wrong place
+
+| class | was | now | why |
+|---|---|---|---|
+| `Sondra` | `Audio/Sondra` | `Gameplay/Sondra` | the live sniper ally of the Swamp and the Tower: an `ai::Model` with an action kit, an ordered list of interest points, an aim listener and a laser; nothing in it plays sound. A gameplay element like `GPE_Raven` and `AI_Mover`, which are also single classes in `Gameplay` |
+| `PlayerZombieSpawner`, `Section_LD`, `ProhibitedPlayerZombie` | `Flow`, `Gameplay/Traversal`, `Gameplay/Props` | `Zombies/Spawning` | the first makes the dead survivor's zombie, the second switches the level's spawners and zombie places on and off, the third is the zone where the survivor does not come back as a zombie |
+| `EnemyManager`, `InterestManager` + `InterestPoint`, `AIDirector` | `Managers` | `Zombies`, `Zombies/Horde` | the zombies alive and dead; the stimuli and places zombies are drawn to; the horde director |
+| `CharactersCyclingManager`, `Shape_Manager`, the six `Enum*Manager` | `Managers` | `Puppet/Outfits` (new) | the characters' outfits: the cycling manager builds a zombie's or the survivor's look, the others are the lists it registers with |
+| `ItemsDropManager`, `RessourcesManager`, `PickableObject`, `RessourceSpawner`, `HUB_CCTV` | `Managers`, `Gameplay/Props` | `Gameplay/Loot` | loot: what drops, what the resources manager places, what the scanner's CCTV hub lists |
+| `EntityManager` | `Managers` | `Entity` | the entities' spawns |
+| `ViewportManager` | `Managers` | `Camera` | the views manager the `CAM_*` classes are put in |
+| `WeatherManager` | `Managers` | `Effects` | rain, wind and the material animation groups it drives |
+| `TutorialManager` | `Managers` | `UserInterface/Hud` | the tutorial window on the TV's HUD |
+| `LevelManager`, `OutgameManager`, `ScoreManager`, `CheckPoint` | `Managers`, `Gameplay/Props` | `Flow` | the level's player spawn (a `CheckPoint` is the object it points at), the outgame cameras, the score and death remark |
+| `Inventory` | `UserInterface/Inventory` | `Player/Inventory` | the player's item store (`PlayerInventory.obj`'s AI), not a screen; the screen is `GamePad/AppInventory` |
+| `GPE_TorchLight` | `Gameplay/Props` | `Player` | the third-person torch's light and flare (player.md): the survivor's accessory |
+| `RadarJammer` | `Gameplay/Props/Lights` | `Gameplay/Hazards/Paffable` | a shootable thing derived from `AI_Paffable`; it is not a light |
+| `GPE_Workbench`, `CCTV_Office`, `InteractiveBed` | `Gameplay/Props`, `Gameplay/Interactive` | `Gameplay/Interactive/SafeHouseStations` | the Safe House's furniture that opens a GamePad application |
+| `Tuning` | `Library` | `Reflection` | it reads the reflected fields, which is the `Reflection` family's job |
+| `StringStruct` | `Library` | `UserInterface/DialogManager` | a localised text named by a text modifier |
+| `Tools` (1,648 lines) | `Library` | `Library/Tools/` (six files) | our inspection export (`Abi/Inspection.h`), not the DLL's: the folder says so, the README of `Library` too |
+| `Rand` (the CRT's `rand` as the gamecode gets it) | `LyN/AiNative` | `LyN/CRuntime/Msvcr110` | it is `msvcr110`'s, the folder that already holds libm and qsort |
+| the game's viewport in the window | `LyN/K3D` | `LyN/Camera/View` | the display object's rectangle, the `lynutils::DisplayInterface`'s neighbour |
+| `PropagationWorld` | `LyN/Sound` | `LyN/Sound/SLib/System/Propagation` | the world's half of SLib's propagation |
+| `Ccd/CcdPass`, `AssetCache` | `MotionLibrary/Ccd`, `K3D` | `MotionLibrary/Queries/Sweeps`, `K3D/Scene` | the conservative advance of the sweeps, the `Assets` class's cache |
+
+What stays in `Managers`: the manager of managers (`AIManager`, with `AchievementManager` whose slot it holds), `GameManager`, and the game-material managers. Six files; the README says where every other `Mng_*` class went.
+
+I checked every other LyN module against its README and the headers' class comments and found nothing else misplaced: the modules mirror the exe's own, and what looked odd (`Math/Wml`, `K3D/Curve`, `Physics/CapsuleCast`) is the exe's.
+
+### 16.3 What was folded, split and renamed
+
+**Under-consolidation (the user's clarification).** Stems under 150 lines went from 147 to 20 (the `.cpp` and `.mm` files under 150 from 168 to 32); of today's 1,091 `.cpp`/`.mm` files, 606 are under 150 lines. The folds, by the rule above, all visible in the CSV:
+
+- *Rabbids*: the behaviours' base class and its tables (`Behaviour`); the three level managers (`LevelManager`); the universe and its globals (`Universe`); the paf family (`Paffable` with the zone and the jammer); the scanner's kinds (`ScannerPickableKinds`: type, result, objective marker); `Library` (entry, interfaces, registration), `MsvcRuntime` (local time, rand, the CRT's algorithms); the damage records (`DamageInfo`: paf, attack type, hits); the aiming helper and its manager; `Effect_Base` with `Effect_Zone` and `Effect_BulletImpact`; the controller's stuck and teleport states into `BunnyController`; the horde director into `AI_Horde`; `ZombiTunning` into `AI_Spawner_Template`; the music classes (`Music`); the Dialog with its manager; the two small GamePad apps (`DrcSmallApps`); the crosshair into `HudElement`; the records' readers into `Records`; the player manager's two lists (`PlayerManagerLists`).
+- *LyN*: per module the natives merged into the modifier they serve (`DynamicsModifier`, `EventModifier`, `TableModifier`, `ZoneModifier`, `SkeletonModifier`...), the module's small value classes into one file (`Value`, `ActionScriptObject`, `Shapes`, `Float`...), the FIRe player's helpers, the SLib small files into topic files in three sub-folders, the Pilot A* parts into `AstarWithFanning`, and so on: 628 files become 416.
+- *Host and base*: the CMake modules of `Host/App` into `App.cmake`, `Main`, `Platform`, `SdlInput`, `StatusOverlay`, the three base-library groups of `Gear` (`Types`, `Log`, `Random`), the sound interfaces of `Abi` into `SoundInterfaces`.
+
+**Families that were folded into one file and are now several** (rule 3): `PlayerCombat` (13 sources) into `PlayerArms`, `PlayerShooting`, `PlayerWeapons`; `PlayerLocomotion` into `PlayerMovement` (the arms went to `PlayerArms`); `TriggerExec` (10) into `TriggerExec` and `TriggerExecDisplay`; `TriggerTest` (9) into `TriggerTest` and `TriggerTestGamePad`; `BunnyActorSpecials` (8) into itself and `BunnyActorLoot`; `AppMountedWeapon` (8) into itself and `AppMountedWeaponFire`; `CharacterVFX` (8) into `CharacterVFX`, `CharacterVfxHits`, `CharacterVfxSpecials`; `GameFlow` (7 and the death states) into `GameFlow`, `GameFlowFrontEnd` (now in `GameFlowSession`), `GameFlowDeath`; `MiniMap` (7) into `MiniMap` and `MiniMapPlaces`; `DRCManager` (7) into `DRCManager` and `DrcManagerApps`; `BuiltinClasses` (9) into `ArrayBuiltins`, `PrimitiveBuiltins`, `ObjectBuiltins`, `GlobalBuiltins`; `ContactQueries` (8) into `ContactQueries` and `ContactMeshQueries`. Merges above 1,250 lines were cut where two heavy sources each stood alone (`AppAimScanner` and `AppAimScannerHud`, `AppInventoryKeys` and `AppInventoryScreen`, the player actor's `Senses` into `Senses`, `FlashLight`, `Hud`).
+
+**Glued things cut apart** (rule 2): `Gameplay/Props/Stations` held a checkpoint, a no-respawn zone, a resource spawner and a workbench (four files, four families); `Weapon_Entity_Hits` held a crosshair, the shot's rays and a registered class (`Weapon_Entity_Disposable`, now its own file); `WeaponData` held records and the upgrade tables; `CameraModifier` held the display interface; `RenderList` held the display viewport; `PlayerManagerMiniMap` held the cinematic list (now `PlayerManagerLists`, with the items seen); `Host/Tools/Play/Listings` held the motion and the navigation listings.
+
+**Folders**: new `Puppet/Outfits`, `SLib/Resources`, `SLib/System` (the third of three sub-folders that take `SLib`'s 32 files: `Mixer/` existed); folded into their parent: `Audio/Music`, `Audio/Sound`, `Audio/Sondra`, `Gameplay/Props`, `Gameplay/MiniMap`, `MountedWeapon`, `Mover`, `Raven`, `UserInterface/Inventory`, `UserInterface/Dialogue`, `Menus/Developer`, six one-app folders of `GamePad`, `Weapons/AimingHelp`, `Gear/Core`, `Sound/Snk`, `Sound/Snl`, `MotionLibrary/Ccd`, `NavigationModifier/Nmob`, `FIRe/ActionScript/Tween`, `Host/Platform/MacOS` and the four one-tool folders of `Host/Tools`.
+
+**snake_case leftovers.** Every `new_path` was checked: the 23 names with an underscore (46 files) are all registered classes (22 by `kClassName`; `BaseEnemy_Puppet` is registered abstract). What was wrong: `Weapon_Entity_Hits` and `Weapon_Entity_Reload` (topic files, now `WeaponEntityShots`, `WeaponEntityHolder`, `WeaponEntityReload`) and eight CMake modules (`app_icon.cmake`...). The 1,023 files with an underscore in the tree today are the files that wait for their merge (and the registered classes); no target has one.
+
+**Giants.** Planned splits with named parts (`split` rows): `Library/Tools` (1,648: `Tools`, `ToolsPlayer`, `ToolsZombies`, `ToolsObjects`, `ToolsInterface`, `ToolsFlow`), `World/Objects` (1,906: five parts), `SLib/System/SLibSystem` (2,479: four parts), `ParticleSystem` (1,267: three parts), the existing `PlayableActor`, `PlayerManager`, `PlayerTool`, `Viewer`, `Sound`, `RendererImpl` splits. Documented giants that stay whole: `Renderer.mm` (one 1,100-line frame function), `PlayerSession`, `Scr`. Single classes between 1,000 and 1,250 stay whole and are named in the worklist (`Door`, `Activation`, `MainMenuOptions`, `SoundWorld`, `BunnyControllerStates`).
+
+### 16.4 The result
+
+Files before the review (the map of 2026-11-15, 1,155 files) and after (908), per family; the last column is the stems under 150 lines before and after (`tools/cleanup_target_map.py report` prints the "after" columns for the committed CSV). A family's "files in" is the number of today's files that end up in it.
+
+
+
+| top folder | files in | files out before | files out after | stems under 150 before to after | `.cpp`/`.mm` under 150 before to after |
+|---|---|---|---|---|---|
+| `Abi` | 25 | 25 | 19 | 22 to 13 | 0 to 0 |
+| `Gear` | 16 | 16 | 9 | 10 to 2 | 3 to 2 |
+| `LyN` | 909 | 628 | 416 | 88 to 3 | 127 to 16 |
+| `Rabbids` | 827 | 385 | 375 | 14 to 1 | 27 to 10 |
+| `Host` | 167 | 101 | 89 | 13 to 1 | 11 to 4 |
+| all | 1,944 | 1,155 | 908 | 147 to 20 | 168 to 32 |
+
+The gamecode loses little more than before (385 to 375) because its families were already coarse; what the review changed there is who owns what and the cut of the big merges (the rows moved, the count did not). The engine loses a further third (628 to 416). Per family or module, with the median and the largest stem (a header and its source together) after the review:
+
+| family | files in | files out before the review | files out after | stems under 150 before to after | median stem (after) | largest stem (after) |
+|---|---|---|---|---|---|---|
+| `Abi` | 25 | 25 | 19 | 22 to 13 | 81 | 1130 (`Inspection`) |
+| `Gear` | 16 | 16 | 9 | 10 to 2 | 169 | 242 (`DebugSwitches`) |
+| `Host/App` | 16 | 12 | 8 | 2 to 0 | 697 | 2449 (`Viewer`) |
+| `Host/DebugFeatures` | 3 | 3 | 3 | 1 to 1 | 122 | 122 (`DebugFeatures`) |
+| `Host/Overlay` | 9 | 9 | 7 | 1 to 0 | 358 | 358 (`TextRenderer`) |
+| `Host/Platform` | 12 | 12 | 6 | 7 to 0 | 444 | 455 (`App`) |
+| `Host/Render` | 40 | 26 | 25 | 2 to 0 | 734 | 1953 (`RendererImpl`) |
+| `Host/Tools` | 87 | 39 | 40 | 0 to 0 | 726 | 4724 (`PlayerTool`) |
+| `LyN/Actions` | 28 | 28 | 18 | 4 to 0 | 362 | 487 (`NodeBlend`) |
+| `LyN/AiNative` | 22 | 12 | 8 | 3 to 0 | 283 | 461 (`LibraryLoading`) |
+| `LyN/Animation` | 2 | 2 | 2 | 0 to 0 | 232 | 232 (`AnimationModifier`) |
+| `LyN/BigFile` | 8 | 8 | 6 | 1 to 0 | 332 | 421 (`Archive`) |
+| `LyN/Bink` | 7 | 7 | 5 | 1 to 0 | 425 | 425 (`BinkPlayer`) |
+| `LyN/BootEnvironment` | 4 | 2 | 2 | 0 to 0 | 160 | 160 (`BootEnvironment`) |
+| `LyN/CRuntime` | 5 | 4 | 2 | 1 to 0 | 386 | 386 (`Msvcr110`) |
+| `LyN/Camera` | 10 | 4 | 4 | 0 to 0 | 444 | 444 (`View`) |
+| `LyN/CollisionObject` | 8 | 8 | 6 | 2 to 0 | 392 | 413 (`Reaper`) |
+| `LyN/Dynamics` | 6 | 6 | 4 | 1 to 0 | 1215 | 1215 (`Dyn`) |
+| `LyN/EdgeAnimation` | 10 | 9 | 4 | 3 to 0 | 534 | 534 (`EdgeAnimation`) |
+| `LyN/Events` | 32 | 22 | 14 | 2 to 0 | 373 | 731 (`TrackList`) |
+| `LyN/FIRe` | 147 | 121 | 66 | 20 to 0 | 453 | 1342 (`Activation`) |
+| `LyN/Input` | 6 | 6 | 2 | 2 to 0 | 451 | 451 (`Input`) |
+| `LyN/K3D` | 81 | 48 | 41 | 1 to 0 | 631 | 1498 (`Scene`) |
+| `LyN/Math` | 25 | 15 | 10 | 3 to 0 | 469 | 528 (`Matrices`) |
+| `LyN/Motion` | 44 | 22 | 19 | 0 to 0 | 543 | 1326 (`PhysicsBody`) |
+| `LyN/MotionLibrary` | 190 | 70 | 59 | 6 to 0 | 532 | 1273 (`Solver`) |
+| `LyN/Navigation` | 6 | 6 | 4 | 1 to 0 | 323 | 323 (`Implementation`) |
+| `LyN/NavigationModifier` | 10 | 6 | 2 | 1 to 0 | 577 | 577 (`NavModifier`) |
+| `LyN/NodeNetwork` | 4 | 2 | 2 | 0 to 0 | 154 | 154 (`NodeNetwork`) |
+| `LyN/Objects` | 14 | 10 | 8 | 1 to 0 | 834 | 1031 (`ObjectNatives`) |
+| `LyN/Particles` | 12 | 12 | 8 | 1 to 0 | 587 | 664 (`ParticleModifier`) |
+| `LyN/Physics` | 4 | 4 | 2 | 1 to 0 | 913 | 913 (`Queries`) |
+| `LyN/Pilot` | 33 | 25 | 14 | 3 to 0 | 574 | 956 (`AstarWithFanning`) |
+| `LyN/Reflection` | 4 | 4 | 2 | 1 to 0 | 389 | 389 (`IdentifiableServices`) |
+| `LyN/RenderParams` | 2 | 2 | 2 | 0 to 0 | 313 | 313 (`RenderParamsModifier`) |
+| `LyN/Resource` | 2 | 2 | 2 | 1 to 1 | 138 | 138 (`ResourceContainer`) |
+| `LyN/SaveGame` | 3 | 2 | 2 | 0 to 0 | 319 | 319 (`SaveImplementation`) |
+| `LyN/Script` | 20 | 18 | 10 | 3 to 0 | 492 | 987 (`Evaluator`) |
+| `LyN/Skeleton` | 6 | 6 | 4 | 1 to 0 | 470 | 470 (`SkeletonModifier`) |
+| `LyN/Sound` | 99 | 83 | 52 | 16 to 0 | 472 | 1427 (`SoundWorld`) |
+| `LyN/Strings` | 8 | 8 | 4 | 1 to 0 | 517 | 517 (`StringSystem`) |
+| `LyN/Tables` | 8 | 6 | 2 | 2 to 0 | 757 | 757 (`TableModifier`) |
+| `LyN/Texts` | 6 | 6 | 2 | 1 to 0 | 520 | 520 (`DialogSDK`) |
+| `LyN/Time` | 2 | 2 | 2 | 1 to 1 | 71 | 71 (`Time`) |
+| `LyN/UserManager` | 2 | 2 | 2 | 1 to 1 | 111 | 111 (`UserManager`) |
+| `LyN/World` | 20 | 20 | 14 | 2 to 0 | 585 | 784 (`World`) |
+| `LyN/Zones` | 9 | 8 | 4 | 0 to 0 | 561 | 561 (`ZoneModifier`) |
+| `Rabbids/Audio` | 15 | 10 | 6 | 1 to 0 | 331 | 477 (`SoundPlayers`) |
+| `Rabbids/Behaviours` | 143 | 38 | 40 | 2 to 0 | 545 | 1226 (`PlayerTraversal`) |
+| `Rabbids/Camera` | 16 | 4 | 6 | 0 to 0 | 727 | 1145 (`CAM_PlayableActorCamera`) |
+| `Rabbids/Effects` | 28 | 13 | 12 | 1 to 0 | 512 | 1009 (`CharacterVFX`) |
+| `Rabbids/Entity` | 17 | 9 | 11 | 0 to 0 | 605 | 824 (`Actor`) |
+| `Rabbids/Flow` | 47 | 22 | 20 | 0 to 0 | 433 | 973 (`MissionManager`) |
+| `Rabbids/Gameplay` | 97 | 49 | 49 | 0 to 0 | 619 | 1619 (`Door`) |
+| `Rabbids/Library` | 10 | 13 | 12 | 6 to 0 | 295 | 499 (`Library`) |
+| `Rabbids/Managers` | 16 | 32 | 6 | 0 to 0 | 404 | 745 (`GameManager`) |
+| `Rabbids/Math` | 5 | 4 | 3 | 1 to 0 | 224 | 558 (`Matrix`) |
+| `Rabbids/Player` | 61 | 25 | 33 | 1 to 0 | 618 | 2072 (`PlayerManager`) |
+| `Rabbids/Puppet` | 35 | 14 | 20 | 0 to 0 | 558 | 1281 (`Steering`) |
+| `Rabbids/Reflection` | 3 | 2 | 2 | 0 to 0 | 652 | 652 (`Reflection`) |
+| `Rabbids/Save` | 16 | 11 | 11 | 1 to 0 | 569 | 1054 (`SaveManager`) |
+| `Rabbids/Triggers` | 37 | 13 | 15 | 0 to 0 | 425 | 712 (`TriggerTestObjects`) |
+| `Rabbids/UserInterface` | 151 | 74 | 73 | 0 to 0 | 608 | 1640 (`AppInventory`) |
+| `Rabbids/Weapons` | 55 | 29 | 27 | 1 to 1 | 519 | 1625 (`Weapon_Entity`) |
+| `Rabbids/Zombies` | 75 | 23 | 29 | 0 to 0 | 606 | 1902 (`BunnyActor`) |
+
+What is left under 150 lines is on purpose: the exe's one-class modules (`Time`, `UserManager`, `Resource`, the `Abi` interfaces that are the exe's own small headers: 13 of them), the CMake and plist files, `DebugFeatures`, `Weapon_Entity_Disposable`.
+
+**Navigation.** 134 folders (153 before), the deepest is `Rabbids/UserInterface/GamePad/AppInventory` (depth 4, files at depth 5); no folder has 30 or more files (it was four: `FIRe`, `FIRe/ActionScript`, `SLib`, `Managers`); the largest are `Host/Render/Metal` 23, `K3D` 22, `MotionLibrary/Collision` 22, `FIRe/ActionScript` 20, `GamePad` 20. Folders of one or two files: the 15 LyN modules that are one class of the exe (each has its README) and `Rabbids/Reflection`; before there were 30 such folders. The READMEs of the 62 folders whose list of files changed have their `Holds:` line rewritten from the CSV and, for the 25 that gain or lose a class, a line "Map review 2026-11-16".
+
+### 16.5 How the next waves start
+
+The files do not move in this commit (the review changed no source file): [target-structure-relocations.csv](target-structure-relocations.csv) lists the 261 files whose folder or name changed after wave 2c (`old_path,tree_path,step0_path`). Wave 4 and wave 5 begin with `python3 tools/cleanup_target_map.py moves relocate` (the pairs for `tools/cleanup_move.py --moves-file`), one commit of pure renames, then empty the relocations file. Until then `verify files` expects those files at their `tree_path` and passes (1,944 files, 0 differences, 261 pending). A merged file that was a `move` row in wave 2c (already named after its class) carries `file=NAME` in its notes, which is the name the tool expects it under. [merge-worklist.md](merge-worklist.md) has the groups, the batches and the risks per folder.
+
+### 16.6 Open judgement calls
+
+1. **Managers spread over their families** (16.2). The DLL keeps the `Mng_*` classes as `AIMng` children of one `AIManager`, so a reader of the DLL looks for "the managers" in one place. The review chose the reader of the game's behaviour (the zombies' manager is with the zombies). To undo: put those rows back into `Managers` in the CSV; the README of `Managers` lists the former members either way.
+2. **`Gameplay` has loose files** (`Sondra`, `AI_Mover`, `GPE_Raven`, `MountedWeapon`, `MiniMapElements`) next to six folders: a one-class folder is folded (rule 5). If the user prefers a folder per class, they come back as folders of two files.
+3. **The 13 small `Abi` headers stay separate**: they are the exe's own interfaces (one namespace each), and merging them hides which interface a gamecode file asks for. The sound ones are merged because they are one family.
+4. **Invented family names** (about 150; the CSV has them): `Outfits`, `LightEffects`, `SafeHouseStations`, `LootSpawners`, `DrcSmallApps`, `ScannerPickableKinds`, `MsvcRuntime`, `PlayerArms`, `CinematicTracks`, `ParticleDefinitions`, `SLibSystemProbes`, `SoundInterfaces`, `SdlInput`... Each says a topic, none a bucket; the ones the user dislikes are one line each in the CSV.
+5. **The cap is 1,250 lines before the rewrite.** `Door` (1,221), `Activation` (1,246), `MainMenuOptions` (1,233), `SoundWorld` (1,224) and `BunnyControllerStates` (1,200) stay whole; each splits cleanly (the options pages, the movie clip's stack, the kits) if the rewrite shows the file past 1,500.
+6. **`Library/Tools`** (our export) stays inside the gamecode library because the library is what the host loads; the alternative is `Host/Tools`, which would need the gamecode's classes, and so breaks the boundary.
+7. **The names register** (`docs/names.csv`) got three folder rows (`Outfits`, `SLib/Resources`, `SLib/System`) and no row per merged file: a merge is not a rename, and the new file names are in the CSV, which `lint` checks.
