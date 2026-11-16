@@ -11,7 +11,7 @@
 // An action kit (.ack, tag ACK, version 5; loader 0x806BA0; docs/formats/animation.md 1.2): the
 // actions by number, as the reference table gives them ({.act key, 0x10000001, role = the
 // action's number}), with the track lists they play.
-namespace act {
+namespace LyN::Actions {
 
 constexpr u32 kActionSlots = 1000;  // the kit's table (0x806AA0) and the component's (+0x38)
 
@@ -40,4 +40,4 @@ struct ActionTable {
     Transition defaultTransition;
 };
 
-}  // namespace act
+}  // namespace LyN::Actions

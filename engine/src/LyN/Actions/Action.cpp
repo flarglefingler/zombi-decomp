@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace act {
+namespace LyN::Actions {
 
 namespace {
 
@@ -137,4 +137,4 @@ Action Action::load(const res::Resource& resource) {
     return a;
 }
 
-}  // namespace act
+}  // namespace LyN::Actions

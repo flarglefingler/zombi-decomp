@@ -10,7 +10,7 @@
 // move from its previous sample to its new one, an item or an action its children's composed, a
 // mix and a blend theirs interpolated. The arithmetic the nodes share is here, in the exe's
 // operation order (built with -ffp-contract=off).
-namespace act {
+namespace LyN::Actions {
 
 // 0x6E3AA0 -> 0x6E2C40: the joint's matrix in the animation at `time` (the single-joint evaluate,
 // its quaternion normalised with rsqrt and a Newton step, its rows scaled; T the translation). [I]
@@ -25,4 +25,4 @@ Gear::Mat4 magicBoxDelta(const Gear::Mat4& previous, const Gear::Mat4& now);
 // translations summed, not rotated.
 void magicBoxCompose(Gear::Mat4& acc, const Gear::Mat4& child);
 
-}  // namespace act
+}  // namespace LyN::Actions

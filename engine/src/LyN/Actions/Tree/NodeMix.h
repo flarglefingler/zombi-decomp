@@ -9,7 +9,7 @@
 // by weight, the weights following tree variables. In mode 0 (every shipped mix) the children play
 // in step, at a ratio that goes round once per weight-averaged duration (docs/formats/animation.md
 // 3.2).
-namespace act {
+namespace LyN::Actions {
 
 class NodeMix final : public Node {
 public:
@@ -47,4 +47,4 @@ private:
     f32 totalWeight_ = 0, timedWeight_ = 0;  // +0xBC, +0xC0
 };
 
-}  // namespace act
+}  // namespace LyN::Actions

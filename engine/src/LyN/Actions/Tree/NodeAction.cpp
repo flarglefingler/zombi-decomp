@@ -6,7 +6,7 @@
 #include "Actions/Tree/NodeItem.h"
 #include "Actions/Tree/Tree.h"
 
-namespace act {
+namespace LyN::Actions {
 
 Node* NodeAction::currentItem() const {
     // 0x77B180
@@ -16,9 +16,10 @@ Node* NodeAction::currentItem() const {
 void NodeAction::switchTo(u32 a) {
     // 0x77BB10: the item nodes anew, one per item of the action, item 0 from the start
     while (!children.empty()) tree->nodeDelete(children.front());
-    const act::Action* act = tree->table ? tree->table->actions[a] : nullptr;
+    const LyN::Actions::Action* act = tree->table ? tree->table->actions[a] : nullptr;
     if (act)
-        for (const act::Item& it : act->items) static_cast<NodeItem*>(tree->nodeAdd(kItem, this))->itemSet(&it);
+        for (const LyN::Actions::Item& it : act->items)
+            static_cast<NodeItem*>(tree->nodeAdd(kItem, this))->itemSet(&it);
     number = u16(a);
     action = act;
     curItem = act && !act->items.empty() ? 0 : 0xFF;
@@ -42,13 +43,13 @@ const Transition* NodeAction::transitionTo(u32 a) const {
     // when it has blend frames
     if (number == 0xFFFF || !action || action->items.empty()) return nullptr;
     if (curItem < action->items.size()) {
-        const act::Item& it = action->items[curItem];
+        const LyN::Actions::Item& it = action->items[curItem];
         if (const Transition* t = it.transition(u16(a))) return t;
         if (const Transition* t = it.transition(0xFFFE)) return t;
     }
 
     const Transition* t = nullptr;
-    const act::Action* dest = tree->table->actions[a];
+    const LyN::Actions::Action* dest = tree->table->actions[a];
     if (dest && !dest->items.empty()) t = dest->items[0].transition(0xFFFF);
     if (!t && tree->table->defaultTransition.blendFrames != 0) t = &tree->table->defaultTransition;
 
@@ -160,7 +161,7 @@ void NodeAction::nextItem(Node* previous) {
     // it has blend frames (the old item frozen at its end), then the new item from the start
     while (previous && previous->type == kBlend) previous = previous->children.front();
     Node* item = currentItem();
-    const act::Item* prevItem = previous ? static_cast<NodeItem*>(previous)->item : nullptr;
+    const LyN::Actions::Item* prevItem = previous ? static_cast<NodeItem*>(previous)->item : nullptr;
     if (prevItem && prevItem->blendFrames != 0) {
         NodeBlend* b = blendInsert(prevItem->blendFrames);
         b->blendFlags = NodeBlend::kOldFrozen;
@@ -313,4 +314,4 @@ u16 NodeAction::generateEdgeTree() {
     return item ? item->generateEdgeTree() : 0;
 }
 
-}  // namespace act
+}  // namespace LyN::Actions

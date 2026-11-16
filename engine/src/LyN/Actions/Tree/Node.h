@@ -10,7 +10,7 @@
 // The virtuals are the exe's vtable slots. Nodes belong to their tree (Actions/Tree/Tree.h), which makes
 // and deletes them; a node refers to its father and children by pointer, and the natives take a
 // node's pointer as its handle, as the exe's do.
-namespace act {
+namespace LyN::Actions {
 
 class Tree;
 
@@ -80,4 +80,4 @@ public:
     Gear::Mat4 mb;
 };
 
-}  // namespace act
+}  // namespace LyN::Actions

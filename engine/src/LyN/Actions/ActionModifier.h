@@ -20,7 +20,7 @@ class Modifier;
 // frame, and its after-apply callbacks (0x2FFFF) are where the gamecode works on the fresh pose
 // (the first-person puppet's Callback_Action_AfterApply, which runs its steering and IK). The
 // gamecode drives the tree through the ACT_* natives (Actions/ActionNatives.h).
-namespace act {
+namespace LyN::Actions {
 
 constexpr u32 kComponent = 15;
 
@@ -87,4 +87,4 @@ private:
     std::vector<Gear::Mat4> poseLocals_, poseOwners_;
 };
 
-}  // namespace act
+}  // namespace LyN::Actions

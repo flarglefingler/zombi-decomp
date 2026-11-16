@@ -7,7 +7,7 @@
 // blend frames (0x77A440). Child 0 is the new side, child 1 the old; the new one's share r goes
 // from 0 to 1 over the duration in the tree's time, a linear crossfade, after which the node is
 // removed and the new side takes its place (docs/formats/animation.md 3.4).
-namespace act {
+namespace LyN::Actions {
 
 class NodeBlend final : public Node {
 public:
@@ -42,4 +42,4 @@ private:
     void magicBoxCombine();                         // 0x780570
 };
 
-}  // namespace act
+}  // namespace LyN::Actions

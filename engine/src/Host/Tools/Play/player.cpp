@@ -2429,26 +2429,27 @@ int headlessMain(int argc, char** argv) {
 
         if (anim) {
             obj::GameObject* o = player.puppetObject();
-            auto* kit = o ? static_cast<act::Modifier*>(o->modifier(act::kComponent, 0)) : nullptr;
+            auto* kit = o ? static_cast<LyN::Actions::Modifier*>(o->modifier(LyN::Actions::kComponent, 0)) : nullptr;
             auto* skeleton = o ? static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0)) : nullptr;
 
             if (kit && skeleton) {
-                std::function<std::string(const act::Node*)> describe = [&](const act::Node* n) -> std::string {
+                std::function<std::string(const LyN::Actions::Node*)> describe =
+                    [&](const LyN::Actions::Node* n) -> std::string {
                     if (!n) return "-";
-                    if (n->type == act::Node::kBlend) {
-                        const auto* b = static_cast<const act::NodeBlend*>(n);
+                    if (n->type == LyN::Actions::Node::kBlend) {
+                        const auto* b = static_cast<const LyN::Actions::NodeBlend*>(n);
                         return Gear::format("B%.7g(%s,%s)", b->r,
                                             describe(n->children.size() > 0 ? n->children[0] : nullptr).c_str(),
                                             describe(n->children.size() > 1 ? n->children[1] : nullptr).c_str());
                     }
-                    if (n->type != act::Node::kAction) return Gear::format("T%u", n->type);
-                    const auto* a = static_cast<const act::NodeAction*>(n);
+                    if (n->type != LyN::Actions::Node::kAction) return Gear::format("T%u", n->type);
+                    const auto* a = static_cast<const LyN::Actions::NodeAction*>(n);
                     std::string s = Gear::format("A%d[%.7g", a->number == 0xFFFF ? -1 : int(a->number), a->ratio);
-                    if (const auto* item = static_cast<const act::NodeItem*>(a->currentItem())) {
-                        auto& itemTree = const_cast<act::NodeItem*>(item)->itemTree;
+                    if (const auto* item = static_cast<const LyN::Actions::NodeItem*>(a->currentItem())) {
+                        auto& itemTree = const_cast<LyN::Actions::NodeItem*>(item)->itemTree;
                         s += Gear::format(",%.7g,", itemTree.root ? itemTree.root->ratio : -1.0f);
                         for (u32 k = 0; k < 4; k++)
-                            if (const act::TreeData::Variable* v = itemTree.variable(k))
+                            if (const LyN::Actions::TreeData::Variable* v = itemTree.variable(k))
                                 s += Gear::format("%s%.7g", k ? "/" : "", std::bit_cast<f32>(v->value[0]));
                     }
                     return s + "]";
@@ -2484,7 +2485,7 @@ int headlessMain(int argc, char** argv) {
             // and how many nodes the puppet's action tree holds and sound instances live (what an
             // interaction leaves behind, if anything)
             obj::GameObject* po = player.puppetObject();
-            auto* pk = po ? static_cast<act::Modifier*>(po->modifier(act::kComponent, 0)) : nullptr;
+            auto* pk = po ? static_cast<LyN::Actions::Modifier*>(po->modifier(LyN::Actions::kComponent, 0)) : nullptr;
             std::printf("%6s interact prompt \"%s\" sel %s cur %s area %s beh [%s] nodes %zu sounds %zu\n", "",
                         p.prompt, name(p.selectedObject).c_str(), name(p.interactionObject).c_str(),
                         name(p.crouchAreaObject).c_str(), p.behaviours, pk ? pk->tree().nodeCount() : 0,
@@ -2517,11 +2518,11 @@ int headlessMain(int argc, char** argv) {
             // puppets' actions, the shots counted and the entities reached; aiming; the action's
             // ratio and speed (the puppet's node)
             obj::GameObject* po = player.puppetObject();
-            auto* pk = po ? static_cast<act::Modifier*>(po->modifier(act::kComponent, 0)) : nullptr;
+            auto* pk = po ? static_cast<LyN::Actions::Modifier*>(po->modifier(LyN::Actions::kComponent, 0)) : nullptr;
             f32 ratio = -1.0f;
 
-            if (pk && pk->tree().root && pk->tree().root->type == act::Node::kAction)
-                ratio = static_cast<const act::NodeAction*>(pk->tree().root)->ratio;
+            if (pk && pk->tree().root && pk->tree().root->type == LyN::Actions::Node::kAction)
+                ratio = static_cast<const LyN::Actions::NodeAction*>(pk->tree().root)->ratio;
             auto nameOf = [&](OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
             std::printf(
                 "%6s melee hp %.3f/%.1f dead %d heart %d beh [%s] aim %d act %d ratio %.4f speed %.4f weapon %s st %d "
@@ -2535,12 +2536,12 @@ int headlessMain(int argc, char** argv) {
             // its pose moved furthest from the bind pose (its slide, magazine or bolt), in mm
             if (p.weaponPuppetObject) {
                 obj::GameObject* wo = obj::GameObject::from(p.weaponPuppetObject);
-                auto* wk = static_cast<act::Modifier*>(wo->modifier(act::kComponent, 0));
+                auto* wk = static_cast<LyN::Actions::Modifier*>(wo->modifier(LyN::Actions::kComponent, 0));
                 auto* ws = static_cast<skl::Modifier*>(wo->modifier(skl::kComponent, 0));
                 std::string tree = "-";
 
-                if (wk && wk->tree().root && wk->tree().root->type == act::Node::kAction) {
-                    const auto* a = static_cast<const act::NodeAction*>(wk->tree().root);
+                if (wk && wk->tree().root && wk->tree().root->type == LyN::Actions::Node::kAction) {
+                    const auto* a = static_cast<const LyN::Actions::NodeAction*>(wk->tree().root);
                     tree = Gear::format("A%d[%.4f]", a->number == 0xFFFF ? -1 : int(a->number), a->ratio);
                 }
 
@@ -3010,7 +3011,9 @@ int headlessMain(int argc, char** argv) {
         if (!armsLog) return;
         const PlayerState p = player.state();
         const obj::GameObject* puppet = player.puppetObject();
-        const auto* kit = puppet ? static_cast<const act::Modifier*>(puppet->modifier(act::kComponent, 0)) : nullptr;
+        const auto* kit =
+            puppet ? static_cast<const LyN::Actions::Modifier*>(puppet->modifier(LyN::Actions::kComponent, 0))
+                   : nullptr;
 
         if (!kit) return;
 
@@ -3018,12 +3021,13 @@ int headlessMain(int argc, char** argv) {
         constexpr i32 kWeaponKitId = 5;
         constexpr u32 kFirstWeaponAction = 20, kLastWeaponAction = 100;
         const obj::GameObject* weapon = p.weaponObject ? obj::GameObject::from(p.weaponObject) : nullptr;
-        const auto* weaponKit =
-            weapon ? static_cast<const act::Modifier*>(weapon->modifierById(act::kComponent, kWeaponKitId)) : nullptr;
+        const auto* weaponKit = weapon ? static_cast<const LyN::Actions::Modifier*>(
+                                             weapon->modifierById(LyN::Actions::kComponent, kWeaponKitId))
+                                       : nullptr;
         u32 own = 0, held = 0;
 
         for (u32 i = kFirstWeaponAction; i <= kLastWeaponAction; i++) {
-            const act::Action* action = kit->table().actions[i];
+            const LyN::Actions::Action* action = kit->table().actions[i];
             if (kit->kit() && action == kit->kit()->action(i)) own++;
             if (weaponKit && action == weaponKit->table().actions[i]) held++;
         }
@@ -4183,9 +4187,10 @@ int headlessMain(int argc, char** argv) {
                     }
 
                     if (!matches) continue;
-                    const auto* kit = dynamic_cast<const act::Modifier*>(object->modifier(act::kComponent, 0));
+                    const auto* kit =
+                        dynamic_cast<const LyN::Actions::Modifier*>(object->modifier(LyN::Actions::kComponent, 0));
                     if (!kit) continue;
-                    const auto* node = dynamic_cast<const act::NodeAction*>(kit->currentNode);
+                    const auto* node = dynamic_cast<const LyN::Actions::NodeAction*>(kit->currentNode);
 
                     // "copies": the animals' corpses (the death actions 0x32 to 0x35 playing on a copy)
                     if (faunaFilter == "copies" && !(node && node->number >= 0x32 && node->number <= 0x35)) continue;

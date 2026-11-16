@@ -86,7 +86,7 @@ void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::Ga
 
     if (first || !haveMagicBox_) {
         playerTime_ = baseTime;
-        held = act::magicBoxSample(list.animation(), skeleton, playerTime_);
+        held = LyN::Actions::magicBoxSample(list.animation(), skeleton, playerTime_);
     } else {
         held = magicBox_;
     }
@@ -94,7 +94,7 @@ void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::Ga
     Gear::Mat4 base = mth::rigidInverse(held);  // 0x478360
     if (poseTime - playerTime_ < 0.0f) {
         playerTime_ = 0.0f;
-        base = mth::rigidInverse(act::magicBoxSample(list.animation(), skeleton, 0.0f));
+        base = mth::rigidInverse(LyN::Actions::magicBoxSample(list.animation(), skeleton, 0.0f));
     }
 
     // the player's advance (0x6E3940): its time plus the step, kept at the list's end

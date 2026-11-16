@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace act {
+namespace LyN::Actions {
 
 u32 Kit::trackListKey(const edge::Animation* animation) const {
     for (const auto& [key, t] : trackLists_)
@@ -66,4 +66,4 @@ std::shared_ptr<const Kit> Kit::load(const big::Library& library, u32 ackKey) {
     return kit;
 }
 
-}  // namespace act
+}  // namespace LyN::Actions

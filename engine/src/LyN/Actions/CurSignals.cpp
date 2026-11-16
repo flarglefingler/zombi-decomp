@@ -1,6 +1,6 @@
 #include "Actions/CurSignals.h"
 
-namespace act {
+namespace LyN::Actions {
 
 CurSignal* CurSignals::add(u32 listId, const anim::Signal* signal) {
     // 0x786D30: the list (0x787100), made at the end when missing (0x786E40 -> 0x787820); the
@@ -62,4 +62,4 @@ void CurSignals::prepare() {
     lists_.resize(end);
 }
 
-}  // namespace act
+}  // namespace LyN::Actions

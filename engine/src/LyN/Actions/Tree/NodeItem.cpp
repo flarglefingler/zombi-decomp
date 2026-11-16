@@ -3,7 +3,7 @@
 #include "Actions/MagicBox.h"
 #include "Actions/Tree/NodeAnim.h"
 
-namespace act {
+namespace LyN::Actions {
 
 NodeItem::NodeItem(Tree* parentTree) : Node(parentTree, kItem) {
     // 0x77C590: the item's tree plays the same actions (+0x90) on the same skeleton, into the same
@@ -26,7 +26,7 @@ void NodeItem::actionVisit(u16 action) {
     if (itemTree.root) itemTree.root->actionVisit(action);
 }
 
-void NodeItem::itemSet(const act::Item* it) {
+void NodeItem::itemSet(const LyN::Actions::Item* it) {
     // 0x77D330
     item = it;
     if (!item) return;
@@ -35,7 +35,7 @@ void NodeItem::itemSet(const act::Item* it) {
             // An anim node as the item's tree's root, over the item's span (0x8368F0)
             auto* anim = static_cast<NodeAnim*>(itemTree.nodeMake(kAnim));
             itemTree.root = anim;
-            const act::Item::Range span = item->range();
+            const LyN::Actions::Item::Range span = item->range();
             anim->trackListSet(item->trl, span.start, span.end);
         }
     } else {
@@ -156,4 +156,4 @@ u16 NodeItem::generateEdgeTree() {
     return 0;
 }
 
-}  // namespace act
+}  // namespace LyN::Actions

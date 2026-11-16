@@ -7,7 +7,7 @@
 // component's actions, item after item (one item node each), looping on the action's loop item,
 // and changes action with its transitions (docs/formats/animation.md 3.3, 3.4). The gamecode
 // drives it through ACT_NodeAction* (Actions/ActionNatives.h).
-namespace act {
+namespace LyN::Actions {
 
 class NodeItem;
 class NodeBlend;
@@ -39,7 +39,7 @@ public:
     // every item visits its own
     void weightsVisit() override;
 
-    const act::Action* action = nullptr;  // +0xA0
+    const LyN::Actions::Action* action = nullptr;  // +0xA0
     u8 curItem = 0xFF;                    // +0xA4, 0xFF none
     u16 number = 0xFFFF;                  // +0xA6, 0xFFFF none
     u16 next = 0xFFFF;                    // +0xA8: the action pending after a transition action
@@ -58,4 +58,4 @@ private:
     NodeBlend* blendInsert(u8 frames);                // 0x77A440: a blend node above this one
 };
 
-}  // namespace act
+}  // namespace LyN::Actions

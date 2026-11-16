@@ -7,17 +7,17 @@
 #include "Actions/Tree/Node.h"
 #include "EdgeAnimation/track_list.h"
 
-namespace act {
+namespace LyN::Actions {
 class CurSignals;
 struct CurSignal;
-}  // namespace act
+}  // namespace LyN::Actions
 
 // The anim node (type 4, 0x130 bytes, vtable 0xCA7348, constructor 0x7815F0): one track list
 // played by an anim::Player from the start of its range to its end. It never loops by itself;
 // what's left past the end goes back to its father (docs/formats/animation.md 3.2). As it goes
 // forward the player gathers the track list's signals it crosses into its tree's signal lists
 // (Actions/CurSignals.h; 3.6).
-namespace act {
+namespace LyN::Actions {
 
 class NodeAnim final : public Node {
 public:
@@ -94,4 +94,4 @@ private:
     u32 carryHandle_ = 0;         // player +0x14
 };
 
-}  // namespace act
+}  // namespace LyN::Actions

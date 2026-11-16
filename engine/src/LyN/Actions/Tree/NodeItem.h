@@ -8,7 +8,7 @@
 // an action node's action, played through a tree of its own (+0xA8, the item's tree copied, or an
 // anim node for a plain track list), with its repeats and play-speed factor
 // (docs/formats/animation.md 3.3).
-namespace act {
+namespace LyN::Actions {
 
 class NodeItem final : public Node {
 public:
@@ -16,7 +16,7 @@ public:
 
     // 0x77D330: the item it plays; its tree made from the item's (or an anim node for its .trl),
     // from the start.
-    void itemSet(const act::Item* item);
+    void itemSet(const LyN::Actions::Item* item);
 
     void reset() override;                                // 0x77D300: repeats 0, the tree's root reset
     void preUpdate() override;                            // 0x77D2B0
@@ -33,7 +33,7 @@ public:
     // 0x77C6F0 with the action visitor: its tree's nodes
     void actionVisit(u16 action) override;
 
-    const act::Item* item = nullptr;  // +0xA0
+    const LyN::Actions::Item* item = nullptr;  // +0xA0
     u8 repeatCount = 0;          // +0xA4
     Tree itemTree;               // +0xA8 (its root at +0xB0)
     f32 treeDt = 0;              // +0x144: the tree's dt at the last goForward
@@ -43,4 +43,4 @@ private:
     f32 speedFactor() const { return (item ? item->freqMul : 1.0f) * speed; }
 };
 
-}  // namespace act
+}  // namespace LyN::Actions

@@ -12,7 +12,7 @@
 // update them as they go forward (Actions/Tree/NodeAnim.h); the render pass over the visible objects'
 // modifiers (0x63B9C0 -> the component's vt+0x3C, 0x806040) drops the ones that ended and zeroes
 // the others' weights. docs/formats/animation.md 3.6.
-namespace act {
+namespace LyN::Actions {
 
 // A crossed signal (0x2C bytes, made by 0x786D30). ours: the name isn't known.
 struct CurSignal {
@@ -67,4 +67,4 @@ private:
     std::vector<List> lists_;
 };
 
-}  // namespace act
+}  // namespace LyN::Actions

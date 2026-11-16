@@ -7,7 +7,7 @@
 #include "Gear/Logging/Log.h"
 #include "Math/matrix_interp.h"
 
-namespace act {
+namespace LyN::Actions {
 
 namespace {
 
@@ -225,4 +225,4 @@ u16 NodeMix::generate(u32 first, u32 count, const std::vector<u32>& live, f32 sh
     return u16(b | edge::kBranch);
 }
 
-}  // namespace act
+}  // namespace LyN::Actions

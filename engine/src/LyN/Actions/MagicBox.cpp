@@ -3,7 +3,7 @@
 #include "EdgeAnimation/Quaternion.h"
 #include "Math/matrix.h"
 
-namespace act {
+namespace LyN::Actions {
 
 Gear::Mat4 magicBoxSample(const edge::Animation& animation, const edge::Skeleton& skeleton, f32 time, u32 joint) {
     // 0x6E2C40 on 0xAA5040 -> 0xAA45B0
@@ -71,4 +71,4 @@ void magicBoxCompose(Gear::Mat4& acc, const Gear::Mat4& child) {
     acc = t;
 }
 
-}  // namespace act
+}  // namespace LyN::Actions

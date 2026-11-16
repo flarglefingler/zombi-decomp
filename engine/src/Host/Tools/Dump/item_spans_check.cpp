@@ -34,19 +34,19 @@ int itemSpansCheck(const big::Library& lib) {
             if (entry.name.size() < 4 || entry.name.compare(entry.name.size() - 4, 4, ".act") != 0) continue;
             auto bytes = lib.read(entry.key);
             if (!bytes) continue;
-            act::Action action;
+            LyN::Actions::Action action;
             try {
-                action = act::Action::load(res::Resource(std::move(*bytes)));
+                action = LyN::Actions::Action::load(res::Resource(std::move(*bytes)));
             } catch (const std::exception&) {
                 continue;
             }
 
             for (size_t i = 0; i < action.items.size(); i++) {
-                act::Item& item = action.items[i];
+                LyN::Actions::Item& item = action.items[i];
                 items++;
                 item.trl = trackList(item.trlKey);
                 if (item.byte10 != 0xFF) withByte++;
-                const act::Item::Range span = item.range();
+                const LyN::Actions::Item::Range span = item.range();
                 const f32 whole = item.trl ? item.trl->duration() : 0.0f;
                 if (span.start == 0.0f && span.end == whole) continue;
                 sub++;
@@ -56,7 +56,7 @@ int itemSpansCheck(const big::Library& lib) {
                 // the span is the named signal's time and length
                 bool found = false;
                 for (const anim::SignalList& list : item.trl->signalLists()) {
-                    if (list.id != act::kSpanSignalList || item.byte10 >= list.signals.size()) continue;
+                    if (list.id != LyN::Actions::kSpanSignalList || item.byte10 >= list.signals.size()) continue;
                     const anim::Signal& s = list.signals[item.byte10];
                     found = span.start == s.time && span.end == s.time + s.length;
                 }

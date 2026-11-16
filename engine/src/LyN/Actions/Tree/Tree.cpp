@@ -9,7 +9,7 @@
 #include "Actions/Tree/NodeMix.h"
 #include "Gear/Logging/Log.h"
 
-namespace act {
+namespace LyN::Actions {
 
 Tree::~Tree() = default;
 
@@ -200,4 +200,4 @@ void Tree::generate() {
     }
 }
 
-}  // namespace act
+}  // namespace LyN::Actions

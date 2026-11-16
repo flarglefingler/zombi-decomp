@@ -10,7 +10,7 @@
 #include "Skeleton/SkeletonModifier.h"
 #include "Time/Time.h"
 
-namespace act {
+namespace LyN::Actions {
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Kit> kit, u32 defaultSkeleton, u32 flags)
     : obj::Modifier(kComponent, fileKey, objectKey), kit_(std::move(kit)), defaultSkeleton_(defaultSkeleton),
@@ -198,4 +198,4 @@ void Modifier::apply(f32) {
     if (moveOwnerAfterJob) ownerMagicBoxMove(*owner(), tree_.mb(), translate, rotate);
 }
 
-}  // namespace act
+}  // namespace LyN::Actions

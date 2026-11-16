@@ -12,7 +12,7 @@
 // action kit component plays (the component's own at +0xFF0, and one inside each item node),
 // their variables, and the blend lists the job evaluates. The component runs it every frame
 // (Actions/ActionModifier.h, 0x805DE0).
-namespace act {
+namespace LyN::Actions {
 
 struct ActionTable;
 class CurSignals;
@@ -88,4 +88,4 @@ private:
     Node* adopt(std::unique_ptr<Node> n);
 };
 
-}  // namespace act
+}  // namespace LyN::Actions

@@ -10,9 +10,9 @@ namespace eve {
 void ActionTrack::apply(EventModifier& event, size_t track, size_t cue, f32) {
     // 0x83CB70: use the resolved track modifier, not another ACT on the
     // object. Repeated frames of the same cue must not restart the action.
-    auto* kit = dynamic_cast<act::Modifier*>(event.linkedModifier(track));
+    auto* kit = dynamic_cast<LyN::Actions::Modifier*>(event.linkedModifier(track));
     if (!kit || !kit->kit() || !kit->skeletonModifier()) return;
-    auto* node = dynamic_cast<act::NodeAction*>(kit->currentNode);
+    auto* node = dynamic_cast<LyN::Actions::NodeAction*>(kit->currentNode);
     if (!node) return;
     const EventComponent& file = event.component();
     const EventCueRef& key = file.timeline.tracks[track].cues[cue];

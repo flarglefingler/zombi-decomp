@@ -10,7 +10,7 @@
 #include "Objects/GameObject.h"
 #include "Skeleton/SkeletonModifier.h"
 
-namespace act {
+namespace LyN::Actions {
 
 namespace {
 
@@ -405,4 +405,4 @@ i64 ACT_CurSignalSoundBankGet(MDF* kit, i64 list, i64 index) {
     return s ? i64(s->signal->soundBank) : 0;
 }
 
-}  // namespace act
+}  // namespace LyN::Actions

@@ -8,7 +8,7 @@
 // 0x75BAB0) or an item's tree as ACT_TreeGet returns it; `node` is a node's pointer, as
 // ACT_NodeAdd returns it. The exe dereferences both as given; here a handle that isn't the
 // component's gives the default and changes nothing.
-namespace act {
+namespace LyN::Actions {
 
 void ACT_CurMBMoveGet(MDF* kit, Gear::Vec3* out);                                     // 48
 void ACT_CurMBRotGet(MDF* kit, Gear::Vec3* out);                                      // 49
@@ -69,4 +69,4 @@ i64 ACT_CurSignalSoundModifierRankGet(MDF* kit, i64 list, i64 index);           
 i64 ACT_CurSignalSoundChannelGet(MDF* kit, i64 list, i64 index);                        // 2705
 i64 ACT_CurSignalSoundBankGet(MDF* kit, i64 list, i64 index);                           // 2718
 
-}  // namespace act
+}  // namespace LyN::Actions

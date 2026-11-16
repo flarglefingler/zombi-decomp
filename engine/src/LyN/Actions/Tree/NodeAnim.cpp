@@ -4,7 +4,7 @@
 #include "Actions/MagicBox.h"
 #include "Actions/Tree/Tree.h"
 
-namespace act {
+namespace LyN::Actions {
 
 NodeAnim::~NodeAnim() {
     // 0x781740 -> 0x782640 with no track list: 0x796FC0 cuts and deletes the signal map
@@ -229,4 +229,4 @@ u16 NodeAnim::generateEdgeTree() {
     return u16((tree->leaves.size() - 1) | edge::kLeaf);
 }
 
-}  // namespace act
+}  // namespace LyN::Actions

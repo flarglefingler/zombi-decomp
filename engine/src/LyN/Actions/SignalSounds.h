@@ -14,7 +14,7 @@ class GameObject;
 // owner's class-22 kit of rank m_mdfRank, bank m_soundBank, item m_soundId, following the owner,
 // m_channel) or stops on an end (flag 2, 0x84BF30 -> 0x812880); a type-0 id (0xBC68D0) does nothing.
 // The same consumer plays the EVE animation tracks' sounds (Events/Tracks/TracksAnimation.cpp).
-namespace act {
+namespace LyN::Actions {
 
 class SignalSounds {
 public:
@@ -24,4 +24,4 @@ public:
     static void dispatch(const CurSignals& signals, obj::GameObject& owner);
 };
 
-}  // namespace act
+}  // namespace LyN::Actions

@@ -4,7 +4,7 @@
 #include "Sound/SoundNatives.h"
 #include "Sound/Snk/kit_modifier.h"
 
-namespace act {
+namespace LyN::Actions {
 
 namespace {
 constexpr u32 kStartCrossing = 1;  // CurSignal::kIn
@@ -40,4 +40,4 @@ void SignalSounds::dispatch(const CurSignals& signals, obj::GameObject& owner) {
     });
 }
 
-}  // namespace act
+}  // namespace LyN::Actions

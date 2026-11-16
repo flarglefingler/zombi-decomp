@@ -33,22 +33,22 @@ namespace {
 
 AIFunctionTable build() {
     AIFunctionTable t{};  // every slot null
-    t.ACT_CurMBMoveGet = act::ACT_CurMBMoveGet;
-    t.ACT_CurMBRotGet = act::ACT_CurMBRotGet;
-    t.ACT_CurSet = act::ACT_CurSet;
-    t.ACT_CurFinished = act::ACT_CurFinished;
-    t.ACT_CurGet = act::ACT_CurGet;
-    t.ACT_MBFinalPosGet = act::ACT_MBFinalPosGet;
-    t.ACT_ActionItemBonePosGet = act::ACT_ActionItemBonePosGet;
-    t.ACT_NodeActionGet = act::ACT_NodeActionGet;
-    t.ACT_NodeActionSet = act::ACT_NodeActionSet;
-    t.ACT_NodeActionSpeedSet = act::ACT_NodeActionSpeedSet;
-    t.ACT_NodeAdd = act::ACT_NodeAdd;
+    t.ACT_CurMBMoveGet = LyN::Actions::ACT_CurMBMoveGet;
+    t.ACT_CurMBRotGet = LyN::Actions::ACT_CurMBRotGet;
+    t.ACT_CurSet = LyN::Actions::ACT_CurSet;
+    t.ACT_CurFinished = LyN::Actions::ACT_CurFinished;
+    t.ACT_CurGet = LyN::Actions::ACT_CurGet;
+    t.ACT_MBFinalPosGet = LyN::Actions::ACT_MBFinalPosGet;
+    t.ACT_ActionItemBonePosGet = LyN::Actions::ACT_ActionItemBonePosGet;
+    t.ACT_NodeActionGet = LyN::Actions::ACT_NodeActionGet;
+    t.ACT_NodeActionSet = LyN::Actions::ACT_NodeActionSet;
+    t.ACT_NodeActionSpeedSet = LyN::Actions::ACT_NodeActionSpeedSet;
+    t.ACT_NodeAdd = LyN::Actions::ACT_NodeAdd;
 
-    t.ACT_NodeRatioGet = act::ACT_NodeRatioGet;
-    t.ACT_NodeRatioSet = act::ACT_NodeRatioSet;
-    t.ACT_TreeClear = act::ACT_TreeClear;
-    t.ACT_TreeGet = act::ACT_TreeGet;
+    t.ACT_NodeRatioGet = LyN::Actions::ACT_NodeRatioGet;
+    t.ACT_NodeRatioSet = LyN::Actions::ACT_NodeRatioSet;
+    t.ACT_TreeClear = LyN::Actions::ACT_TreeClear;
+    t.ACT_TreeGet = LyN::Actions::ACT_TreeGet;
     t.CAM_View2Dto3D = cam::CAM_View2Dto3D;
     t.CAM_View3Dto2D = cam::CAM_View3Dto2D;
     t.CAM_ViewFlagsSet = cam::CAM_ViewFlagsSet;
@@ -219,30 +219,30 @@ AIFunctionTable build() {
     t.SKL_GlobalSightGet = skl::SKL_GlobalSightGet;
     t.SKL_RankByChannelGet = skl::SKL_RankByChannelGet;
 
-    t.ACT_ActionCustomBitGet = act::ACT_ActionCustomBitGet;
-    t.ACT_ActionExists = act::ACT_ActionExists;
-    t.ACT_CurActionNodeSet = act::ACT_CurActionNodeSet;
-    t.ACT_TreeVarFloatSet = act::ACT_TreeVarFloatSet;
-    t.ACT_NodeActionIsFinished = act::ACT_NodeActionIsFinished;
+    t.ACT_ActionCustomBitGet = LyN::Actions::ACT_ActionCustomBitGet;
+    t.ACT_ActionExists = LyN::Actions::ACT_ActionExists;
+    t.ACT_CurActionNodeSet = LyN::Actions::ACT_CurActionNodeSet;
+    t.ACT_TreeVarFloatSet = LyN::Actions::ACT_TreeVarFloatSet;
+    t.ACT_NodeActionIsFinished = LyN::Actions::ACT_NodeActionIsFinished;
     t.OBJ_MdfCountGetByType = obj::OBJ_MdfCountGetByType;
     t.ZDE_OverlapBvPos = zde::ZDE_OverlapBvPos;
-    t.ACT_NodeActionIsTransition = act::ACT_NodeActionIsTransition;
-    t.ACT_NodeActionNextGet = act::ACT_NodeActionNextGet;
-    t.ACT_TreeVarExists = act::ACT_TreeVarExists;
-    t.ACT_ItemCurGet = act::ACT_ItemCurGet;
-    t.ACT_ActionItemsNbGet = act::ACT_ActionItemsNbGet;
-    t.ACT_CurNumSignalsGet = act::ACT_CurNumSignalsGet;
-    t.ACT_CurSignalIdIdGet = act::ACT_CurSignalIdIdGet;
-    t.ACT_CurSignalTypeGet = act::ACT_CurSignalTypeGet;
-    t.ACT_CurSignalWeightGet = act::ACT_CurSignalWeightGet;
-    t.ACT_CurSignalLengthGet = act::ACT_CurSignalLengthGet;
-    t.ACT_CurSignalFlagsGet = act::ACT_CurSignalFlagsGet;
-    t.ACT_CurSignalInvokingActionGet = act::ACT_CurSignalInvokingActionGet;
-    t.ACT_CurSignalSoundIdGet = act::ACT_CurSignalSoundIdGet;
-    t.ACT_CurSignalSoundIsStopOnOut = act::ACT_CurSignalSoundIsStopOnOut;
-    t.ACT_CurSignalSoundModifierRankGet = act::ACT_CurSignalSoundModifierRankGet;
-    t.ACT_CurSignalSoundChannelGet = act::ACT_CurSignalSoundChannelGet;
-    t.ACT_CurSignalSoundBankGet = act::ACT_CurSignalSoundBankGet;
+    t.ACT_NodeActionIsTransition = LyN::Actions::ACT_NodeActionIsTransition;
+    t.ACT_NodeActionNextGet = LyN::Actions::ACT_NodeActionNextGet;
+    t.ACT_TreeVarExists = LyN::Actions::ACT_TreeVarExists;
+    t.ACT_ItemCurGet = LyN::Actions::ACT_ItemCurGet;
+    t.ACT_ActionItemsNbGet = LyN::Actions::ACT_ActionItemsNbGet;
+    t.ACT_CurNumSignalsGet = LyN::Actions::ACT_CurNumSignalsGet;
+    t.ACT_CurSignalIdIdGet = LyN::Actions::ACT_CurSignalIdIdGet;
+    t.ACT_CurSignalTypeGet = LyN::Actions::ACT_CurSignalTypeGet;
+    t.ACT_CurSignalWeightGet = LyN::Actions::ACT_CurSignalWeightGet;
+    t.ACT_CurSignalLengthGet = LyN::Actions::ACT_CurSignalLengthGet;
+    t.ACT_CurSignalFlagsGet = LyN::Actions::ACT_CurSignalFlagsGet;
+    t.ACT_CurSignalInvokingActionGet = LyN::Actions::ACT_CurSignalInvokingActionGet;
+    t.ACT_CurSignalSoundIdGet = LyN::Actions::ACT_CurSignalSoundIdGet;
+    t.ACT_CurSignalSoundIsStopOnOut = LyN::Actions::ACT_CurSignalSoundIsStopOnOut;
+    t.ACT_CurSignalSoundModifierRankGet = LyN::Actions::ACT_CurSignalSoundModifierRankGet;
+    t.ACT_CurSignalSoundChannelGet = LyN::Actions::ACT_CurSignalSoundChannelGet;
+    t.ACT_CurSignalSoundBankGet = LyN::Actions::ACT_CurSignalSoundBankGet;
     t.SND_InstanceParamSet = snd::SND_InstanceParamSet;
 
     // The doors (docs/gpe/doors.md, stage 1)
@@ -284,9 +284,9 @@ AIFunctionTable build() {
     t.ZDE_OverlapSnPBvPosGetAllObj = zde::ZDE_OverlapSnPBvPosGetAllObj;
 
     // The zombies' locomotion and steering (docs/gameplay/zombies.md 6.4, 6.5, 7.4)
-    t.ACT_CurIsBlending = act::ACT_CurIsBlending;
-    t.ACT_ItemSpeedGet = act::ACT_ItemSpeedGet;
-    t.ACT_NodeMBMoveGet = act::ACT_NodeMBMoveGet;
+    t.ACT_CurIsBlending = LyN::Actions::ACT_CurIsBlending;
+    t.ACT_ItemSpeedGet = LyN::Actions::ACT_ItemSpeedGet;
+    t.ACT_NodeMBMoveGet = LyN::Actions::ACT_NodeMBMoveGet;
     t.DYN_ZDMFlagsGet = dyn::DYN_ZDMFlagsGet;
     t.MDF_IDGet = obj::MDF_IDGet;
     t.MTH_FloatCos = mth::MTH_FloatCos;
@@ -302,8 +302,8 @@ AIFunctionTable build() {
     t.ZDE_SizeSet = zde::ZDE_SizeSet;
 
     // Melee (docs/gameplay/melee.md, stage 1)
-    t.ACT_KitMerge = act::ACT_KitMerge;
-    t.ACT_ActionDurationGet = act::ACT_ActionDurationGet;
+    t.ACT_KitMerge = LyN::Actions::ACT_KitMerge;
+    t.ACT_ActionDurationGet = LyN::Actions::ACT_ActionDurationGet;
     t.IO_KeyboardKeyJustPressed = io::IO_KeyboardKeyJustPressed;
     t.IO_KeyboardKeyJustReleased = io::IO_KeyboardKeyJustReleased;
     t.IO_MouseButtonJustPressed = io::IO_MouseButtonJustPressed;

@@ -96,7 +96,7 @@ void Modifier::apply(f32) {
         Gear::Mat4 mb;
         if (trl.hasAnimation()) {
             if (0.0f < left) {
-                mb = act::magicBoxSample(trl.animation(), *skel.edge(), s.time, 0);
+                mb = LyN::Actions::magicBoxSample(trl.animation(), *skel.edge(), s.time, 0);
             } else {
                 const edge::Leaf leaf{&trl.animation(), trl.animation().headerSize(), 0, s.time};
                 std::vector<edge::Matrix> locals, owners;
@@ -119,7 +119,7 @@ void Modifier::apply(f32) {
         const Gear::Mat4 inverse = mth::invertAffine(lastMb_);
         lastMb_ = mb;
         const Gear::Mat4 delta = mth::mul(lastMb_, inverse);
-        act::magicBoxCompose(move_, delta);
+        LyN::Actions::magicBoxCompose(move_, delta);
         done = left <= 1e-7f;  // DAT_00CA4674
         if (!done) {
             // The next track list (wrapping, the empty slots skipped) from its start

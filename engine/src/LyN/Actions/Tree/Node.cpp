@@ -4,7 +4,7 @@
 
 #include "Actions/Tree/Tree.h"
 
-namespace act {
+namespace LyN::Actions {
 
 Node::Node(Tree* tree, u32 type) : tree(tree), type(type) {
     // 0x77A0D0: the handle is the tree's counter, which counts on
@@ -71,4 +71,4 @@ int Node::childIndex(const Node* child) const {
     return it == children.end() ? -1 : int(it - children.begin());
 }
 
-}  // namespace act
+}  // namespace LyN::Actions

@@ -11,7 +11,7 @@
 // 1.3): items played one after the other, each a track list or a blend tree of them, with the
 // transitions into other actions. The track lists are resolved by the kit that loads the action
 // (Actions/ActionKit.h).
-namespace act {
+namespace LyN::Actions {
 
 // A transition (6 bytes, 0x857BC0).
 struct Transition {
@@ -97,4 +97,4 @@ struct Action {
     static Action load(const res::Resource& resource);
 };
 
-}  // namespace act
+}  // namespace LyN::Actions

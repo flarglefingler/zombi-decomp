@@ -3,7 +3,7 @@
 #include "Actions/Tree/Tree.h"
 #include "Math/matrix_interp.h"
 
-namespace act {
+namespace LyN::Actions {
 
 void NodeBlend::preUpdate() {
     // 0x7813C0 (then 0x7806F0, the node's speed +0xAC for the signals: not mirrored)
@@ -161,4 +161,4 @@ void NodeBlend::remove() {
     tree->nodeDelete(this);
 }
 
-}  // namespace act
+}  // namespace LyN::Actions
