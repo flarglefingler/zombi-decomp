@@ -62,7 +62,7 @@ struct Options {
 class PlayerManager;
 
 // A player: one of the PlayerManager's four slots (+0x10C8 + 8i, "active" +0x10C4 + 8i; its class
-// isn't reflected, its methods are around 0x10199xxx–0x1019Axxx: zd_). What the interactions read
+// isn't reflected, its methods are around 0x10199xxx–0x1019Axxx: the name is ours). What the interactions read
 // of it [V]: +0x18 a state (1: the selection skips it), +0x34 its controller (the input), +0x38 its
 // camera, +0x44 its actor, whose +0x328 points back; the HUD its +0x30, its controller's device
 // type (0x101990B0 copies it from the controller's +0x2C54 with the pad's index into +0x2C); the

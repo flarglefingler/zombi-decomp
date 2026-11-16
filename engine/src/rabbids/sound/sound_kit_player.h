@@ -7,7 +7,7 @@
 // The gamecode's sound helper (a member of many classes: HumanPuppet's at +0x148; init
 // 0x10039B30, plays 0x10039F00 -> 0x1003A1C0 -> 0x1003A4C0): an object's sound kits (component
 // type 0x16) by ID, and plays of their banks' items into instance lists, through the table's
-// SND_* functions and slib::ai / snk::Interface. The names aren't known (zd_). docs/formats/
+// SND_* functions and slib::ai / snk::Interface. The names aren't known (they are ours). docs/formats/
 // sound.md, The gamecode's interface; docs/player.md, How the player plays a sound.
 namespace rabbids {
 

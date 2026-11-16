@@ -8,7 +8,7 @@
 // navigation::Implementation, constructor 0xB99A30, vtable 0xD1242C). Only what the gamecode calls
 // is here (docs/gameplay/zombies.md 6.1): path objects, which compute a path synchronously and
 // hand out its points, and the navlinks the Crossable_Gen objects add. Research:
-// docs/formats/nav.md. zd_ names: the methods' own aren't known.
+// docs/formats/nav.md. the names are ours: the methods' own aren't known.
 namespace navigation {
 
 // A cost entry of a request (16 bytes): kind 0 a link state (id, the state bits, the cost), 1 an

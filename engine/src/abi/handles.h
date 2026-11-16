@@ -3,8 +3,8 @@
 #include "gear/math.h"
 
 // The engine's things as the gamecode holds them. The original passes plain pointers to the
-// engine's structures; the type names are the JD4 ELF's (OBJ, MDF, MTH_tt_Curve), with zd_
-// because they're borrowed.
+// engine's structures; the type names are the JD4 ELF's (OBJ, MDF, OBJRef, MAT; MathCurve is its
+// MTH_tt_Curve): borrowed for structure only, as docs/names.csv records (source lyn-jd4).
 
 // A modifier: one of an object's components (the SKL, DYN, AI, action kit...). Opaque: the
 // gamecode gets one from OBJ_MDFGet and passes it back to the table's natives (DYN_* take the DYN

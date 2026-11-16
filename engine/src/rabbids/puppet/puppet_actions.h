@@ -157,7 +157,7 @@ public:
     i32 variationBase() const { return variationBase_; }    // +0x830
     i32 variationArmed() const { return variationArmed_; }  // +0x82C
 
-    // 0x10273350 (zd_: its name isn't known): false while `action` is the wanted one (+0xE8) and
+    // 0x10273350 (ours: its name isn't known): false while `action` is the wanted one (+0xE8) and
     // its kit action (+0xEC) is valid, unless the node plays the kit action and finished it with no
     // new request; true otherwise (another action, none, no kit, an invalid kit action).
     bool notPlaying(i32 action) const;

@@ -8,7 +8,7 @@
 #include "rabbids/state_machine.h"
 
 // The zombie's brain: rabbids::BunnyActor's default controller (m_WhichController 0; constructor
-// 0x100AFAD0, 0x170 bytes, vtable 0x103264C0; zd_: the class's name isn't known), the actor's
+// 0x100AFAD0, 0x170 bytes, vtable 0x103264C0; ours: the class's name isn't known), the actor's
 // +0x2F0. A hierarchical machine of 27 states (built by its init 0x100B0D40; no tick transitions):
 // its tick (0x100B2E20) and the states' updates dispatch events. A hub ("decide", 0x19) reads the
 // detector (the best target, the perceived type, the point) and branches to idle (7), roaming or

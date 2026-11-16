@@ -8,7 +8,7 @@
 #include "gear/types.h"
 
 // The HUD's GamePad part (the HUD's +0xD8: 0xEC bytes, constructor 0x10128A30, destructor
-// 0x10128F90; no vtable or RTTI, so zd_): the commander's HUD elements on the GamePad's movies
+// 0x10128F90; no vtable or RTTI, so the name is ours): the commander's HUD elements on the GamePad's movies
 // (FIRe's players 7, HUD_MENU_COMMANDER, and 2, HUD_COMMANDER) and the TV's (player 0), which the
 // HUD's init makes when its +0xDD is set (0x1012F690: the single player's too). Its existence is
 // what the DRC manager's readiness (0x102AB000) and the quest items' (0x10210C10) wait for.

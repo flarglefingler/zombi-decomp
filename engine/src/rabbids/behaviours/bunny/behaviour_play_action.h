@@ -4,7 +4,7 @@
 
 // The behaviours that play an action or a generic action on the actor's puppet (0x1C bytes: +8
 // the action, +0xC the kit action it played, +0x10 the generic action, +0x14 a sound item, +0x18 /
-// +0x19 PlayAction's two flags; zd_: the class's name isn't known): the base of the zombies'
+// +0x19 PlayAction's two flags; ours: the class's name isn't known): the base of the zombies'
 // generic action behaviours (rabbids/behaviours/bunny/behaviour_generic_action.h) and of the start's delayed action
 // (rabbids/behaviours/bunny/behaviour_delayed_action.h). Its enter plays (0x1000E600) and its update ends once
 // what it plays has ended (0x1000E770). docs/gameplay/zombies.md 4.3.

@@ -4,7 +4,7 @@
 
 // snk::Interface: the sound kits' interface (the name the DLL asks the registry for, string
 // 0x1031A138; the exe's snk::Implementation, kept in DAT_00DAC938; the DLL keeps it in
-// 0x1039A11C). Slots are the original's; zd_ names because the methods' own aren't known.
+// 0x1039A11C). Slots are the original's; the names are ours because the methods' own aren't known.
 namespace snk {
 
 class Interface {

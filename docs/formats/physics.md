@@ -5,7 +5,7 @@ How ZOMBI collides and moves things. The rigid-body engine (MOTION) has its own 
 **Conventions**
 - **[V]** means checked against code, bytes or data. **[I]** means inferred.
 - Addresses are ZOMBI.exe unless they start with `0x10…`, which is Rabbids.win32.f.dll.
-- "JD4:" marks names taken from `LynWiiRetail.elf` (names and structure only). Names we propose are prefixed `zd_` (not applied to the Ghidra database).
+- "JD4:" marks names taken from `LynWiiRetail.elf` (names and structure only). Names we propose for the exe's unnamed functions are prefixed `zd_` in these tables (not applied to the Ghidra database); the C++ symbols have no prefix ([../names.csv](../names.csv)).
 
 ## Summary
 

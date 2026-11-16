@@ -10,7 +10,7 @@
 #include "rabbids/flow/main_menu/main_menu.h"
 
 // The game flow (the universe's +0x10CC, rabbids::Universe; 0x128 bytes made by 0x1019B040, no RTTI
-// or reflection: zd_): the gamecode's hierarchical state machine of the game's states, from the
+// or reflection: the name is ours): the gamecode's hierarchical state machine of the game's states, from the
 // boot screens to the credits (docs/gameplay/flow/campaign.md 2). The universe runs its update
 // first every frame (0x1018F770 -> 0x101A0D00).
 //

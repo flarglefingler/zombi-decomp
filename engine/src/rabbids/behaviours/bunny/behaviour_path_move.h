@@ -7,7 +7,7 @@
 #include "rabbids/behaviours/behaviour.h"
 #include "rabbids/entity/entity_command.h"
 
-// The zombies' path move (constructor 0x100A68F0, 0x300 bytes, vtable 0x10326280; zd_: the class's
+// The zombies' path move (constructor 0x100A68F0, 0x300 bytes, vtable 0x10326280; ours: the class's
 // name isn't known): behaviour 0x11 of their table (the brain's go-to-point and back-off) and, with
 // its own update, the chase 0x1D (rabbids/behaviours/bunny/behaviour_chase.h). It asks navigation::Interface for a
 // path to its command's target (a point, or an entity: then its position) and follows it waypoint

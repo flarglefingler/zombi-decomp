@@ -6,7 +6,7 @@
 // the G-buffer after the CrackDirt decals. The exe's K3D_TextureProjectorManager (constructor
 // 0x5233F0, vtable 0xC6F8DC, the name string 0xC6F894), which the engine registers under the name
 // "Interface" (0x609110) and the DLL keeps in 0x1039A0B4 (its start asks for "Interface",
-// 0x1000C607). Slots are the original's; zd_ names because the methods' own aren't known.
+// 0x1000C607). Slots are the original's; the names are ours because the methods' own aren't known.
 
 // A projector's description (0x88 bytes; its constructor 0x523560, the DLL's copy 0x1011F710), with
 // the constructor's defaults.

@@ -6,7 +6,7 @@
 // 0x10319F14; the exe's slib::ai_Implementation, vtable 0xD20FB0, kept in DAT_00DF81FC; the DLL
 // keeps it in 0x1039A0DC). The DLL plays a kit's bank item through it (its sound helper,
 // 0x1003A4C0) and sets switch variables and instance parameters; the SND_* natives go through it
-// too. Slots are the original's; zd_ names because the methods' own aren't known. docs/formats/
+// too. Slots are the original's; the names are ours because the methods' own aren't known. docs/formats/
 // sound.md, The gamecode's interface.
 namespace slib {
 

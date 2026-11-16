@@ -14,7 +14,7 @@
 // the others' weights. docs/formats/animation.md 3.6.
 namespace act {
 
-// A crossed signal (0x2C bytes, made by 0x786D30). zd_: the name isn't known.
+// A crossed signal (0x2C bytes, made by 0x786D30). ours: the name isn't known.
 struct CurSignal {
     // flags (+0x18): 1 it began this step, 2 it ended (then it's dropped at the next render
     // pass), 4 its anim let go of it before it ended (0xCB0530 / 0xCB0534 / 0xCB0538)

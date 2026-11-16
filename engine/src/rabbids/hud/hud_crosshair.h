@@ -4,7 +4,7 @@
 
 #include "gear/types.h"
 
-// The HUD's crosshairs (no RTTI, so zd_): the HUD (rabbids/hud/hud.h) holds six, +0x30...+0x44, of
+// The HUD's crosshairs (no RTTI, so the name is ours): the HUD (rabbids/hud/hud.h) holds six, +0x30...+0x44, of
 // which +0xC is the current one (the others hidden every update). docs/formats/fire.md 7.
 namespace rabbids {
 

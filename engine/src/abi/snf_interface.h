@@ -6,7 +6,7 @@
 // 0x1031A148; the exe's object has the vtable 0xC90010; the DLL keeps it in 0x1039A120). A field is
 // the object's sound field modifier (component class 23, .snf: OBJ_MDFGet(object, 0x17, 0)); its
 // layers are 0 (the ambience) and 1 (the mix); a bind is a door between two of a layer's areas, by
-// its UID (0x8000xxxx). Slots are the original's; zd_ names because the methods' own aren't known.
+// its UID (0x8000xxxx). Slots are the original's; the names are ours because the methods' own aren't known.
 // docs/formats/sound.md, Sound fields; docs/gpe/doors.md 9.2.
 namespace snf {
 

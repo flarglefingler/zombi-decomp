@@ -9,7 +9,7 @@
 // a movie element an index into a player's elements (its +0x54 array), each an entry of the
 // movie's registry of display objects by _fireDPSId. Only what the gamecode calls is here, in the
 // vtable's order, with the exe's names where its strings give them (movieElementSet...: the
-// strings at 0xC9D870...), zd_ otherwise. [I] Strings cross as UTF-8 where the exe's are wchar_t
+// strings at 0xC9D870...), ours otherwise. [I] Strings cross as UTF-8 where the exe's are wchar_t
 // (docs/deviations.md T35).
 namespace FIRe {
 

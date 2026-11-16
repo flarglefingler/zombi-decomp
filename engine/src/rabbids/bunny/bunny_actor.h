@@ -39,7 +39,7 @@ class PlayableActor;
 class HudElement;
 struct Player;
 
-// A scripted phase (m_ScriptPhases' 0xB0-byte entries, registration 0x1009E1B0; zd_: the struct's
+// A scripted phase (m_ScriptPhases' 0xB0-byte entries, registration 0x1009E1B0; ours: the struct's
 // name isn't known): where to go and how fast, the stance, the wait animations to pick from, the
 // end's trigger, the cut on a hit, the ragdoll.
 struct ScriptPhase {

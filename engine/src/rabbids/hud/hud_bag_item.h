@@ -4,7 +4,7 @@
 
 #include "rabbids/hud/hud_element.h"
 
-// A bag item element (0x94 bytes, constructor 0x101259B0, vtable 0x1032C9F4; no RTTI, so zd_): a
+// A bag item element (0x94 bytes, constructor 0x101259B0, vtable 0x1032C9F4; no RTTI, so the name is ours): a
 // HUD element (the slot's clip) with four parts of its own, the content (the item's icon, a frame
 // per item), the count, the maximum and the selection, which the inventory application's screen
 // keeps for each of its 30 slots (bag_<n>), its 32 loot slots (Loot<n>) and the dragged item

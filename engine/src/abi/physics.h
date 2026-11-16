@@ -12,7 +12,7 @@
 // vt+0x10, params vt+8), the cast (vt+0x84, context 0, one hit), the context's queries run
 // (vt+0xFC), then the result read (vt+0x14 count, vt+0x18 hit: its position, normal, surface
 // and object) and everything released (vt+0xB8, +0xF8, +0xC0).
-// Research: docs/formats/physics.md. zd_ names: the methods' own aren't known.
+// Research: docs/formats/physics.md. the names are ours: the methods' own aren't known.
 namespace physics {
 
 // A physics world (vt+0x1C: 0 "Physics Main World", 1 "Physics Zde World").

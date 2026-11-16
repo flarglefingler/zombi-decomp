@@ -7,7 +7,7 @@
 // snl::Implementation, made by 0x60A2F0, vtable 0xC8FFA4, kept in DAT_00DAC930; the DLL keeps it in
 // 0x1039A124). The music is an object's SNL modifier (component class 0x29, .snl: OBJ_MDFGetByID
 // (object, 0x29, 0)), _kit_interne's Mng_Music.obj's; an entry is asked for by its name, the music
-// id. Slots are the original's; zd_ names because the methods' own aren't known (the SNL's natives'
+// id. Slots are the original's; the names are ours because the methods' own aren't known (the SNL's natives'
 // are SNL_Start, SNL_Stop, SNL_StatusGet, SNL_PosSet). docs/formats/sound.md, Music.
 namespace snl {
 

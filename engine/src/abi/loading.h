@@ -7,7 +7,7 @@
 // vtable 0xC8FF3C). The loading manager (rabbids::LoadingManager, docs/gameplay/flow/streaming.md)
 // drives it: a request names the state's key and the session's kits, the loader loads them keeping
 // the current worlds, waits for the permission to commit, commits, and its status says where it
-// is. Slots are the original's; zd_ names because the methods' own aren't known.
+// is. Slots are the original's; the names are ours because the methods' own aren't known.
 namespace loading {
 
 // The loader's status (vt+0x18, 0x60F340)

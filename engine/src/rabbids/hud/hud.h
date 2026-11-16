@@ -10,7 +10,7 @@
 
 // The HUD: what the gamecode shows on FIRe's HUD movie (HUD.feu, FIRe's player 4) for a game
 // player (the game manager's +0x508: 0xEC bytes, constructor 0x1012C9F0; no vtable or RTTI, so
-// zd_). Its parts here: the cross HUD's four active text slots, which the interactions' prompts
+// the name is ours). Its parts here: the cross HUD's four active text slots, which the interactions' prompts
 // go to (0x1012E530) and its update sends as displayActiveTextEvent (0x1012EEE0), the crosshairs,
 // the hit screen, the ten HUD elements it moves through the interface's movie elements and the loot
 // log on the left (hud_loot_log.cpp). docs/formats/fire.md 7, docs/gameplay/inventory.md 8.

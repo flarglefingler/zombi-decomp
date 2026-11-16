@@ -10,7 +10,7 @@
 // putrefaction...; docs/gameplay/gore.md 7.1, docs/formats/material.md, Material animation instances).
 // 0x1005C470 runs a list of calls on every level of that group, 0x10010E20 switches them on or off; the
 // player's close headshot blood uses both on the weapon in hand (0x100DC660), the weapons' pickup and
-// highlight their own (0x1005F1C0, 0x100E1EF0, 0x101DFB80). Unnamed in the DLL: zd_ names.
+// highlight their own (0x1005F1C0, 0x100E1EF0, 0x101DFB80). Unnamed in the DLL: the names are ours.
 namespace rabbids {
 
 // A call on a matching level (the DLL's functors, vt+0(instance, level); a list of them is its

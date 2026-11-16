@@ -6,7 +6,7 @@
 #include "abi/reflx.h"
 
 // ai::EngineInterface: the engine's AI services, the interface the DLL asks the registry for
-// under that name (kept in its global 0x1035C2E4). Slots are the original's; zd_ names because
+// under that name (kept in its global 0x1035C2E4). Slots are the original's; the names are ours because
 // the methods' own aren't known.
 namespace ai {
 

@@ -4,7 +4,7 @@
 #include "gear/math.h"
 #include "gear/types.h"
 
-// What the minimap's sonar finds (0x1C bytes, no vtable or RTTI, so zd_; constructor 0x101F0F30,
+// What the minimap's sonar finds (0x1C bytes, no vtable or RTTI, so the name is ours; constructor 0x101F0F30,
 // reset 0x101F12E0): a sonar-visible thing's entry, embedded in what it marks (a
 // rabbids::SonarActorMdl's +0x30, the zombie actor's +0xEB8), which the players list keeps by its
 // address while it's registered (the PlayerManager's +0x1154, 0x101F0F60). The sonar

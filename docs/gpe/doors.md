@@ -7,7 +7,7 @@ Door data, state machines, locks, collision, sound and streaming. The interactio
 - [V] means read in code or data; [I] means inferred.
 - `D+0x…` is a field of `rabbids::Door`; `cb+0x…` one of the door's open/close callback (`rabbids::InteractiveCallback`, at `D+0x278`); `L+0x…` one of a lock (`rabbids::DoorBlocker`, `0x448` bytes each).
 - Texts are ranks in `Interaction Prompt.txd` (`A6D027C5`, through `InteractiveText.obj`); the English strings are the `.oli` files'.
-- Names for unnamed functions and states get `zd_`.
+- Names for unnamed functions and states are ours: `zd_` in these tables, no prefix in the C++ symbols ([../names.csv](../names.csv)).
 
 ## 1. Summary
 
@@ -142,7 +142,7 @@ Doors use a small hierarchical state machine the gamecode shares (no class name 
 
 ### 5.2 The door's states and events [V: `0x10152FA0`]
 
-| Id | Parent | zd_ name | Enter / exit / update |
+| Id | Parent | our name | Enter / exit / update |
 |---|---|---|---|
 | 4 | – | Root | |
 | 5 | 4 | Init | |

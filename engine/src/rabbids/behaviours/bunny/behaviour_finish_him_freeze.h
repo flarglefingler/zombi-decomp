@@ -3,7 +3,7 @@
 #include "rabbids/behaviours/behaviour.h"
 
 // Behaviour 0x59 of the zombies' table (vtable 0x10324200, 0x14 bytes; prio 5, channels 0x12,
-// blocked 0x12; zd_: the class's name isn't known): the zombie held still while the player's
+// blocked 0x12; ours: the class's name isn't known): the zombie held still while the player's
 // finishing blow runs (its brain's state 8, 0x100B7BA0): its current action slowed to a stop over
 // 0.1 s; it never ends by itself (the blow's end kills the zombie, docs/gameplay/melee.md 6).
 namespace rabbids {
