@@ -12,7 +12,7 @@
 #include "Skeleton/SkeletonModifier.h"
 #include "World/Objects.h"
 
-namespace eve {
+namespace LyN::Events {
 namespace {
 
 // 0x842CB0 works on transform blocks (mth::TrMatrix: the axes with their scale, and without). The
@@ -316,4 +316,4 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
     }
 }
 
-}  // namespace eve
+}  // namespace LyN::Events

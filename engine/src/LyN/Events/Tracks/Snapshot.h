@@ -12,7 +12,7 @@
 // Type 20, a snapshot (0x843DF0 -> 0x842CB0): the bound object follows a source object (or one of
 // its bones) over the cue, taking its position (m_snapFlags 4), rotation (8) and scale (0x10),
 // between keys with 0x20; 0x62F880 sets the result as the bound object's transform.
-namespace eve {
+namespace LyN::Events {
 
 class SnapshotTrack final : public EventTrack {
 public:
@@ -40,4 +40,4 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
                                                bool interpolate);
 Gear::Mat4 snapshotMatrix(const mth::TrMatrix& t);
 
-}  // namespace eve
+}  // namespace LyN::Events

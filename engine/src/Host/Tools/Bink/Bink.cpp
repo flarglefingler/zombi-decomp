@@ -70,7 +70,7 @@ void tracks(const LyN::BigFile::Library& lib, std::string_view name) {
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
     const res::Resource resource(std::move(*bytes));
-    const auto scriptTracks = eve::parseEventScriptTracks(resource);
+    const auto scriptTracks = LyN::Events::parseEventScriptTracks(resource);
     for (const auto& track : scriptTracks) {
         size_t bytecode = 0;
         for (const auto& cue : track.cues) bytecode += cue.words.size();
@@ -78,7 +78,7 @@ void tracks(const LyN::BigFile::Library& lib, std::string_view name) {
                   << track.cues.size() << " words " << bytecode << "\n";
     }
 
-    const auto soundTracks = eve::parseEventSoundTracks(resource, lib);
+    const auto soundTracks = LyN::Events::parseEventSoundTracks(resource, lib);
     for (const auto& track : soundTracks) {
         std::cout << name << " track " << track.trackIndex << " sound object " << track.objectIndex << "\n";
         for (const auto& cue : track.cues)
@@ -89,15 +89,15 @@ void tracks(const LyN::BigFile::Library& lib, std::string_view name) {
 
     // The parameter tracks (types 7, 8, 9: a float, a colour, a vector set on a modifier of the
     // bound object, 0x83C3F0): their header words as serialized
-    if (const auto timeline = eve::parseEventTimeline(resource))
+    if (const auto timeline = LyN::Events::parseEventTimeline(resource))
         for (size_t i = 0; i < timeline->tracks.size(); ++i) {
-            const eve::EventTrackRef& t = timeline->tracks[i];
+            const LyN::Events::EventTrackRef& t = timeline->tracks[i];
             if (t.type < 7 || t.type > 9) continue;
             std::cout << name << " track " << i << " parameter type " << unsigned(t.type) << " object " << t.objectIndex
                       << std::hex << " flags " << t.flags << " channel " << t.channel << " modifier " << t.modifier
                       << " param1 " << t.param1 << " param2 " << t.param2 << std::dec << "\n";
         }
-    const auto videoTracks = eve::parseEventVideoTracks(resource, lib);
+    const auto videoTracks = LyN::Events::parseEventVideoTracks(resource, lib);
     for (const auto& track : videoTracks) {
         std::cout << name << " track " << track.trackIndex << " video object " << track.objectIndex << " full "
                   << track.fullScreen << " target " << lib.nameOf(track.targetKey) << " mode " << track.videoTarget
@@ -113,7 +113,7 @@ void scriptCues(const LyN::BigFile::Library& lib, std::string_view name) {
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
     const res::Resource resource(std::move(*bytes));
-    for (const auto& track : eve::parseEventScriptTracks(resource)) {
+    for (const auto& track : LyN::Events::parseEventScriptTracks(resource)) {
         for (size_t i = 0; i < track.cues.size(); ++i) {
             const auto& cue = track.cues[i];
             if (cue.words.empty()) continue;
@@ -139,7 +139,7 @@ void eventTypes(const LyN::BigFile::Library& lib, std::string_view name) {
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
-    const auto timeline = eve::parseEventTimeline(res::Resource(std::move(*bytes)));
+    const auto timeline = LyN::Events::parseEventTimeline(res::Resource(std::move(*bytes)));
     if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
     std::map<unsigned, std::pair<u32, u32>> counts;
     for (const auto& track : timeline->tracks) {
@@ -158,7 +158,7 @@ void eventAudit(const LyN::BigFile::Library& lib, std::string_view name) {
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
     const res::Resource resource(std::move(*bytes));
-    const auto timeline = eve::parseEventTimeline(resource);
+    const auto timeline = LyN::Events::parseEventTimeline(resource);
     if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
     std::map<std::pair<unsigned, unsigned>, size_t> trackFlags, cueFlags;
     std::map<std::pair<unsigned, unsigned>, size_t> channelTypes;
@@ -190,7 +190,7 @@ void eventHex(const LyN::BigFile::Library& lib, std::string_view name, int typeF
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
     const res::Resource resource(std::move(*bytes));
-    const auto timeline = eve::parseEventTimeline(resource);
+    const auto timeline = LyN::Events::parseEventTimeline(resource);
     if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
     const auto data = resource.data();
     for (size_t i = 0; i < timeline->tracks.size(); ++i) {
@@ -237,11 +237,11 @@ void snapshotCheck() {
     };
 
     const Gear::Mat4 sources[2] = {source(2, 0, {0, 0, 0}), source(4, 1, {10, 0, 0})};
-    std::vector<eve::SnapshotCue> cues(3);
+    std::vector<LyN::Events::SnapshotCue> cues(3);
     cues[0] = {true, 0, 0x4 | 0x8 | 0x10 | 0x20, std::nullopt};
     cues[1] = {true, 10, 0x4 | 0x8 | 0x10, std::nullopt};
     cues[2] = {false, 20, 0, std::nullopt};
-    const eve::SnapshotSource resolve = [&](size_t cue) -> std::optional<Gear::Mat4> {
+    const LyN::Events::SnapshotSource resolve = [&](size_t cue) -> std::optional<Gear::Mat4> {
         if (cue < 2) return sources[cue];
         return std::nullopt;
     };
@@ -251,7 +251,7 @@ void snapshotCheck() {
     target.at(2, 3) = 5;
     auto describe = [](const std::optional<mth::TrMatrix>& t, f32& scale, f32& degrees, Gear::Vec3& position) {
         if (!t) return false;
-        const Gear::Mat4 m = eve::snapshotMatrix(*t);
+        const Gear::Mat4 m = LyN::Events::snapshotMatrix(*t);
         scale = std::sqrt(m.at(0, 0) * m.at(0, 0) + m.at(1, 0) * m.at(1, 0) + m.at(2, 0) * m.at(2, 0));
         degrees = std::atan2(m.at(1, 0), m.at(0, 0)) * 57.29578f;
         position = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
@@ -261,14 +261,14 @@ void snapshotCheck() {
 
     f32 halfScale = 0, halfAngle = 0, copyScale = 0, copyAngle = 0, keptScale = 0, keptAngle = 0;
     Gear::Vec3 halfAt, copyAt, keptAt;
-    const bool half =
-        describe(eve::snapshotTransform(cues, resolve, 0, target, 0.1f, 0.5f, true), halfScale, halfAngle, halfAt);
-    const bool copy =
-        describe(eve::snapshotTransform(cues, resolve, 1, target, 0.1f, 0.0f, true), copyScale, copyAngle, copyAt);
+    const bool half = describe(LyN::Events::snapshotTransform(cues, resolve, 0, target, 0.1f, 0.5f, true), halfScale,
+                               halfAngle, halfAt);
+    const bool copy = describe(LyN::Events::snapshotTransform(cues, resolve, 1, target, 0.1f, 0.0f, true), copyScale,
+                               copyAngle, copyAt);
 
     cues[1].flags = 0x4 | 0x8;
-    const bool kept =
-        describe(eve::snapshotTransform(cues, resolve, 1, target, 0.1f, 0.0f, true), keptScale, keptAngle, keptAt);
+    const bool kept = describe(LyN::Events::snapshotTransform(cues, resolve, 1, target, 0.1f, 0.0f, true), keptScale,
+                               keptAngle, keptAt);
     std::cout << std::fixed << std::setprecision(4) << "snapshot between keys: position " << halfAt.x << ' ' << halfAt.y
               << ' ' << halfAt.z << ", angle " << halfAngle << ", scale " << halfScale << '\n'
               << "snapshot scale copied: position " << copyAt.x << ' ' << copyAt.y << ' ' << copyAt.z << ", angle "
@@ -332,7 +332,7 @@ void eventPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem:
     world.setEventSound(&sound);
     obj::GameObject* object = world.load(key);
     if (!object) throw std::runtime_error("event object failed to load");
-    auto* event = dynamic_cast<eve::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
+    auto* event = dynamic_cast<LyN::Events::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
     if (!event) throw std::runtime_error("event object has no EVE component");
     event->playAll();
     for (int frame = 0; frame < 60; ++frame) {
@@ -356,8 +356,8 @@ void eventPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem:
         const Gear::Vec3 at = object->posGet();
         std::cout << std::fixed << std::setprecision(2) << name << " object at " << at.x << " " << at.y << " " << at.z
                   << '\n';
-        for (const eve::EventSoundTrack& track : event->component().sounds)
-            for (const eve::EventSoundCue& cue : track.cues)
+        for (const LyN::Events::EventSoundTrack& track : event->component().sounds)
+            for (const LyN::Events::EventSoundCue& cue : track.cues)
                 for (snd::System::InstanceId id : sound.instances(cue.resourceKey)) {
                     std::cout << name << " track " << track.trackIndex << " sound " << lib.nameOf(cue.resourceKey);
                     if (const auto p = sound.positionOf(id))
@@ -393,7 +393,7 @@ void cinaPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem::
     if (!paramsWorld.empty()) world.loadWorldModifiers(lib.keyByName(std::string(paramsWorld)), true, true);
     obj::GameObject* object = world.load(key);
     if (!object) throw std::runtime_error("event object failed to load");
-    auto* event = dynamic_cast<eve::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
+    auto* event = dynamic_cast<LyN::Events::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
     if (!event) throw std::runtime_error("event object has no EVE component");
     for (const auto& binding : event->component().bindings)
         if (binding.type == 1 && binding.key) world.load(binding.key);
@@ -473,7 +473,7 @@ void eventWalkCheck(const LyN::BigFile::Library& lib, std::string_view name, int
     obj::GameObject* object = world.load(key);
 
     if (!object) throw std::runtime_error("event object failed to load");
-    auto* event = dynamic_cast<eve::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
+    auto* event = dynamic_cast<LyN::Events::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
     if (!event) throw std::runtime_error("event object has no EVE component");
     for (const auto& binding : event->component().bindings)
         if (binding.type == 1 && binding.key) world.load(binding.key);
@@ -529,7 +529,7 @@ void eventWalkCheck(const LyN::BigFile::Library& lib, std::string_view name, int
 void eventBindings(const LyN::BigFile::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(std::string(name) + ".eve");
     if (!key) throw std::runtime_error("event component not found: " + std::string(name));
-    const auto event = eve::EventModifier::load(lib, key, 0);
+    const auto event = LyN::Events::EventModifier::load(lib, key, 0);
     for (const auto& binding : event->component().bindings) {
         std::cout << "binding " << binding.id << " type " << binding.type << " " << lib.nameOf(binding.key);
         if (auto bytes = lib.read(binding.key)) {
@@ -621,9 +621,9 @@ void transportCheck(const LyN::BigFile::Library& lib, std::string_view name) {
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
     const res::Resource resource(std::move(*bytes));
-    const auto timeline = eve::parseEventTimeline(resource);
+    const auto timeline = LyN::Events::parseEventTimeline(resource);
     if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
-    eve::EventTransport transport(*timeline);
+    LyN::Events::EventTransport transport(*timeline);
     transport.playAll();
     struct Observation {
         int first = -1, last = -1, stop = -1;
@@ -663,9 +663,9 @@ void transportSoundCheck(const LyN::BigFile::Library& lib, std::string_view name
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
     const res::Resource resource(std::move(*bytes));
-    const auto timeline = eve::parseEventTimeline(resource);
+    const auto timeline = LyN::Events::parseEventTimeline(resource);
     if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
-    eve::EventTransport transport(*timeline);
+    LyN::Events::EventTransport transport(*timeline);
     transport.playAll();
     std::vector<u32> applications(timeline->tracks.size());
     int frame = 0;
@@ -718,12 +718,12 @@ void eventListsCheck(const LyN::BigFile::Library& lib) {
             }
 
             if (!hasVideo) continue;
-            const auto timeline = eve::parseEventTimeline(resource);
+            const auto timeline = LyN::Events::parseEventTimeline(resource);
             if (!timeline) throw std::runtime_error(entry.name + ": sequential event decoding failed");
-            const auto videos = eve::parseEventVideoTracks(resource, lib);
+            const auto videos = LyN::Events::parseEventVideoTracks(resource, lib);
             if (videos.empty()) throw std::runtime_error(entry.name + ": sequential event decoding failed");
-            const auto sounds = eve::parseEventSoundTracks(resource, lib);
-            const auto scripts = eve::parseEventScriptTracks(resource);
+            const auto sounds = LyN::Events::parseEventSoundTracks(resource, lib);
+            const auto scripts = LyN::Events::parseEventScriptTracks(resource);
             size_t cues = 0;
 
             for (const auto& track : timeline->tracks) cues += track.cues.size();
@@ -784,7 +784,7 @@ void cinaListsCheck(const LyN::BigFile::Library& lib) {
             auto bytes = lib.read(entry.key);
             if (!bytes) throw std::runtime_error(entry.name + ": sequential CINA decoding failed");
             const res::Resource resource(std::move(*bytes));
-            const auto timeline = eve::parseEventTimeline(resource);
+            const auto timeline = LyN::Events::parseEventTimeline(resource);
             if (!timeline) throw std::runtime_error(entry.name + ": sequential CINA decoding failed");
             ++listFlags[timeline->flags];
             for (const auto& track : timeline->tracks) {
@@ -805,7 +805,7 @@ void cinaListsCheck(const LyN::BigFile::Library& lib) {
                                                    : mark;
 
                         ++cameraTypes[cameraType];
-                        if (cameraType == 1 && !eve::eventCameraValue(resource, cue))
+                        if (cameraType == 1 && !LyN::Events::eventCameraValue(resource, cue))
                             throw std::runtime_error(entry.name + ": unsupported camera order");
                     }
                 }
@@ -839,7 +839,7 @@ void cinaUsers(const LyN::BigFile::Library& lib, std::string_view name) {
             auto bytes = lib.read(entry.key);
             if (!bytes) continue;
             const res::Resource resource(std::move(*bytes));
-            const auto timeline = eve::parseEventTimeline(resource);
+            const auto timeline = LyN::Events::parseEventTimeline(resource);
             if (!timeline) continue;
             const auto data = resource.data();
             for (size_t trackIndex = 0; trackIndex < timeline->tracks.size(); ++trackIndex) {
@@ -880,7 +880,7 @@ void eventComponentsCheck(const LyN::BigFile::Library& lib, bool all) {
             }
 
             if (!hasVideo && !all) continue;
-            auto modifier = eve::EventModifier::load(lib, entry.key, 0);
+            auto modifier = LyN::Events::EventModifier::load(lib, entry.key, 0);
             std::cout << entry.name << " list " << lib.nameOf(modifier->component().trackListKey) << " tracks "
                       << modifier->component().timeline.tracks.size() << '\n';
             ++checked;

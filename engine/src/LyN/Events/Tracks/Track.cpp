@@ -13,7 +13,7 @@
 #include "Events/Tracks/trigger.h"
 #include "Events/Tracks/video.h"
 
-namespace eve {
+namespace LyN::Events {
 
 std::unique_ptr<EventTrack> makeEventTrack(const EventTrackRef& ref) {
     switch (ref.type) {
@@ -49,4 +49,4 @@ std::unique_ptr<EventTrack> makeEventTrack(const EventTrackRef& ref) {
     }
 }
 
-}  // namespace eve
+}  // namespace LyN::Events

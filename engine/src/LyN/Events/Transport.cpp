@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace eve {
+namespace LyN::Events {
 
 EventCueScale& eventCueScale() {
     static EventCueScale scale;  // DAT_00DAD3B8, DAT_00DAD3BC
@@ -239,4 +239,4 @@ void EventTransport::update(f32 dt, const ApplyCue& apply, const StopTrack& stop
         clock_ += dt;
 }
 
-}  // namespace eve
+}  // namespace LyN::Events

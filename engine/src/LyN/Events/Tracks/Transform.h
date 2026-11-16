@@ -8,7 +8,7 @@
 // The tracks that key a bound object's transform: type 2 its position (0x83DD10), type 3 a
 // quaternion (0x83FBB0), type 14 Euler angles (0x83F8B0). Each sets its channel and keeps the
 // object's others.
-namespace eve {
+namespace LyN::Events {
 
 struct EventTrackRef;
 
@@ -26,4 +26,4 @@ std::optional<size_t> eventNextKey(const EventTrackRef& track, size_t cue);
 // A quaternion key's four floats
 mth::Quat quatAt(const u8* p);
 
-}  // namespace eve
+}  // namespace LyN::Events

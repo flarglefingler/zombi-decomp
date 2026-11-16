@@ -19,7 +19,7 @@
 #include "Sound/Snk/kit_modifier.h"
 #include "World/Objects.h"
 
-namespace eve {
+namespace LyN::Events {
 namespace {
 
 void animationPose(const LyN::EdgeAnimation::AnimationTrackList& list, const skl::Skeleton& skeleton, f32 time,
@@ -295,4 +295,4 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     time_ = time;
 }
 
-}  // namespace eve
+}  // namespace LyN::Events

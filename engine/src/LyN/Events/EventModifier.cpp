@@ -9,7 +9,7 @@
 #include "Objects/Object.h"
 #include "World/Objects.h"
 
-namespace eve {
+namespace LyN::Events {
 
 EventModifier::EventModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const EventComponent> file)
     : obj::Modifier(obj::kComponentEvents, fileKey, objectKey), file_(std::move(file)), transport_(file_->timeline) {
@@ -191,4 +191,4 @@ std::unique_ptr<obj::Modifier> EventModifier::copy() const {
     return result;
 }
 
-}  // namespace eve
+}  // namespace LyN::Events

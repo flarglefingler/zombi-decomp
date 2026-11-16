@@ -13,7 +13,7 @@
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
 
-namespace eve {
+namespace LyN::Events {
 
 struct CinaTrack::Nested {
     u32 key;
@@ -175,4 +175,4 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
     }
 }
 
-}  // namespace eve
+}  // namespace LyN::Events

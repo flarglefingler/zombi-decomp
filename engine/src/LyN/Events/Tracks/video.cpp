@@ -8,7 +8,7 @@
 #include "Sound/SLib/system.h"
 #include "World/Objects.h"
 
-namespace eve {
+namespace LyN::Events {
 
 VideoTrack::VideoTrack() = default;
 VideoTrack::~VideoTrack() = default;
@@ -46,4 +46,4 @@ void VideoTrack::stop(EventModifier& event) {
 
 const LyN::Bink::Frame* VideoTrack::videoFrame() const { return player_ ? player_->frame() : nullptr; }
 
-}  // namespace eve
+}  // namespace LyN::Events

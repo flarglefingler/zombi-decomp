@@ -8,7 +8,7 @@
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
 
-namespace eve {
+namespace LyN::Events {
 
 void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
     (void)fraction;
@@ -61,4 +61,4 @@ void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fra
     }
 }
 
-}  // namespace eve
+}  // namespace LyN::Events

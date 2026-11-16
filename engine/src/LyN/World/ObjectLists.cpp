@@ -29,7 +29,7 @@ u32 ObjectLists::kindsOf(const obj::Modifier& modifier) {
     if (dynamic_cast<const k3d::TrailModifier*>(&modifier)) kinds |= kTrail | kRenderUpdate;
     if (dynamic_cast<const k3d::ShapeSpriteGenModifier*>(&modifier)) kinds |= kRenderUpdate;
     if (dynamic_cast<const k3d::EffectModifier*>(&modifier)) kinds |= kEffect;
-    if (dynamic_cast<const eve::EventModifier*>(&modifier)) kinds |= kEvent;
+    if (dynamic_cast<const LyN::Events::EventModifier*>(&modifier)) kinds |= kEvent;
     if (dynamic_cast<const k3d::LightModifier*>(&modifier)) kinds |= kLight;
     if (dynamic_cast<const k3d::LensFlareModifier*>(&modifier)) kinds |= kLensFlare;
     if (dynamic_cast<const rdp::Modifier*>(&modifier)) kinds |= kRenderParams;
@@ -68,7 +68,7 @@ void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& ob
             if (kinds & kTrail) trails_.push_back({object, static_cast<k3d::TrailModifier*>(modifier)});
             if (kinds & kEffect) effects_.push_back({object, static_cast<k3d::EffectModifier*>(modifier)});
             if (kinds & kEvent) {
-                auto* event = static_cast<eve::EventModifier*>(modifier);
+                auto* event = static_cast<LyN::Events::EventModifier*>(modifier);
                 if (event->hasVideos()) videoEvents_.push_back({object, event});
             }
 

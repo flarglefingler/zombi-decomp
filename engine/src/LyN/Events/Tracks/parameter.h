@@ -11,11 +11,11 @@
 // render-parameter volume's precomputed-light groups this way. [I] Only the float (type 7) is set:
 // the colour's (vt+0x7C) and the vector's (vt+0x84) aren't mirrored, nor cue flag 0x100's
 // curve over the fraction (a fixed curve from (0, 0) to (1, 1)) (docs/deviations.md T170).
-namespace eve {
+namespace LyN::Events {
 
 class ParameterTrack final : public EventTrack {
 public:
     void apply(EventModifier& event, size_t track, size_t cue, f32 fraction) override;
 };
 
-}  // namespace eve
+}  // namespace LyN::Events

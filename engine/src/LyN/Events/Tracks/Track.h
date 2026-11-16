@@ -15,7 +15,7 @@ struct Frame;
 // 11 a comment (nothing: 0x61DAC0), 12 a camera order (camera_order.h), 17 an animation with its
 // signals (animation.h), 20 a snapshot (snapshot.h), 21 / 22 a dialogue or a trigger (trigger.h),
 // 23 a nested CINA (cina.h), 24 a Bink video (video.h). Any other type the list's parser reads does nothing here.
-namespace eve {
+namespace LyN::Events {
 
 class EventModifier;
 struct EventTrackRef;
@@ -42,4 +42,4 @@ public:
 // 0x791590: a track of the type its reference names
 std::unique_ptr<EventTrack> makeEventTrack(const EventTrackRef& ref);
 
-}  // namespace eve
+}  // namespace LyN::Events

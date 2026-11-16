@@ -4,7 +4,7 @@
 #include "Events/EventModifier.h"
 #include "Objects/GameObject.h"
 
-namespace eve {
+namespace LyN::Events {
 
 namespace {
 // 0x6FE890: the cubic Bézier from p0 to p3 through p1 and p2
@@ -44,4 +44,4 @@ void ParameterTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     modifier->setf(ref.param1, v);  // vt+0x80(param, index 0, value)
 }
 
-}  // namespace eve
+}  // namespace LyN::Events

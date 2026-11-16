@@ -9,7 +9,7 @@
 #include "Math/Trmatrix.h"
 #include "Objects/GameObject.h"
 
-namespace eve {
+namespace LyN::Events {
 namespace {
 
 // A position cue's value (0x83E3B0); with cue flag 0x20 its spline (the cue's vt+0x10 for
@@ -218,4 +218,4 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     target->matrixSetM44(&m);
 }
 
-}  // namespace eve
+}  // namespace LyN::Events

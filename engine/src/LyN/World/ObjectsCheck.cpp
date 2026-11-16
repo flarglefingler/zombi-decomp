@@ -170,12 +170,12 @@ std::vector<const obj::Modifier*> ObjectsCheck::levelSkeletons(const Objects& w)
     return out;
 }
 
-std::vector<eve::EventVideoFrame> ObjectsCheck::videoFrames(const Objects& w) {
-    std::vector<eve::EventVideoFrame> frames;
+std::vector<LyN::Events::EventVideoFrame> ObjectsCheck::videoFrames(const Objects& w) {
+    std::vector<LyN::Events::EventVideoFrame> frames;
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers()) {
-            const auto* event = dynamic_cast<const eve::EventModifier*>(m.get());
+            const auto* event = dynamic_cast<const LyN::Events::EventModifier*>(m.get());
             if (!event) continue;
             auto active = event->videoFrames();
             frames.insert(frames.end(), active.begin(), active.end());
@@ -185,8 +185,8 @@ std::vector<eve::EventVideoFrame> ObjectsCheck::videoFrames(const Objects& w) {
     return frames;
 }
 
-void ObjectsCheck::compareVideoFrames(const std::vector<eve::EventVideoFrame>& got,
-                                      const std::vector<eve::EventVideoFrame>& expected) {
+void ObjectsCheck::compareVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& got,
+                                      const std::vector<LyN::Events::EventVideoFrame>& expected) {
     tally().compared++;
     bool same = got.size() == expected.size();
     for (size_t i = 0; same && i < got.size(); i++)

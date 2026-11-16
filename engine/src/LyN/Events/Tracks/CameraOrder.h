@@ -13,7 +13,7 @@ class Resource;
 
 // Type 12, a camera order (0x8458A0 selects 0x845900 for the shipped type-1 orders): the bound
 // camera's transform and focal. A nested CINA's camera tracks use the same serializer (cina.h).
-namespace eve {
+namespace LyN::Events {
 
 struct EventTrackRef;
 
@@ -30,4 +30,4 @@ void cameraOrderApply(const res::Resource& file, const EventTrackRef& track, siz
 // none when this cue holds (0x10) or that one is off (2)
 std::optional<size_t> eventCameraNextKey(const EventTrackRef& track, size_t cue);
 
-}  // namespace eve
+}  // namespace LyN::Events

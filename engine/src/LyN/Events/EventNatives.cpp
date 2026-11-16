@@ -3,7 +3,7 @@
 #include "Events/EventModifier.h"
 #include "Objects/Object.h"
 
-namespace eve {
+namespace LyN::Events {
 
 namespace {
 EventModifier* eventOf(MDF* handle) { return obj::modifierOf<EventModifier>(handle, obj::kComponentEvents); }
@@ -37,4 +37,4 @@ i64 EVE_GetCurrentFrameNumber(MDF* event) {
 
 void EVE_Skip(MDF*) {} // 0x829D80 is empty on PC
 
-}  // namespace eve
+}  // namespace LyN::Events

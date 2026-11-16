@@ -23,7 +23,7 @@ class GameObject;
 // two bytes of its payload, the cue record's +8) have bit 4 also moves the bound object by the
 // animation's magic box: each frame's move from the last frame's pose to this one's, in the
 // object's frame, applied to its matrix (the zombies of the evacuation's film walk by it).
-namespace eve {
+namespace LyN::Events {
 
 class AnimationTrack final : public EventTrack {
 public:
@@ -51,4 +51,4 @@ private:
     std::unordered_map<const LyN::EdgeAnimation::Signal*, u32> sounds_;
 };
 
-}  // namespace eve
+}  // namespace LyN::Events

@@ -878,7 +878,7 @@ struct Renderer::Impl {
 
     std::unordered_map<u32, VideoTexture> videoTextures;
     VideoTexture fullScreenVideo;
-    std::vector<eve::EventVideoFrame> eventVideoFrames;
+    std::vector<LyN::Events::EventVideoFrame> eventVideoFrames;
     id<MTLRenderPipelineState> binkPass;
     id<MTLRenderPipelineState> binkTexturePass;
     u32 bootImageKey = 0;
@@ -1118,7 +1118,7 @@ struct Renderer::Impl {
         u32 light = 0;  // in lights
         i32 shadow = -1;  // its ShadowJob
         Gear::Vec3 axes[3];  // the object's X, Y and Z axes at load
-        eve::EventSpin spin;
+        LyN::Events::EventSpin spin;
         f32 bigAlpha = 0, farRadius = 0;
         i64 loops = -1;
     };

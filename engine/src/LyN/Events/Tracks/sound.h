@@ -13,7 +13,7 @@
 // through EventTransport::update every other track of the event, runs at the pace the audio is played.
 // A sound that has not started yet (its wave still loading, a delay) holds the event at its start; a
 // paused one holds it where it is; one that has ended lets the track carry on by dt.
-namespace eve {
+namespace LyN::Events {
 
 class SoundTrack final : public EventTrack {
 public:
@@ -25,4 +25,4 @@ private:
     size_t slotCue_ = 0;  // the slot's cue (+4): the cue index plus one, 0 for none
 };
 
-}  // namespace eve
+}  // namespace LyN::Events

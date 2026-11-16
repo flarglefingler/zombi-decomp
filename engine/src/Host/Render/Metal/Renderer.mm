@@ -373,7 +373,7 @@ void Renderer::Impl::setRuntimeParticles(const std::vector<vfx::ParticleItem>& i
 
 void Renderer::setTrailItems(const std::vector<k3d::TrailItem>& items) { impl_->runtimeTrails = items; }
 void Renderer::setEffectItems(const std::vector<const k3d::EffectModifier*>& items) { impl_->runtimeEffects = items; }
-void Renderer::setEventVideoFrames(const std::vector<eve::EventVideoFrame>& frames) {
+void Renderer::setEventVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& frames) {
     impl_->eventVideoFrames = frames;
     if (Gear::debugTraces().eve)
         LOG_INFO("EVE render: %zu video frame(s), %zu video texture(s)", frames.size(), impl_->videoTextures.size());

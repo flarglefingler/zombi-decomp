@@ -10,7 +10,7 @@
 #include "Script/Evaluator.h"
 #include "World/Objects.h"
 
-namespace eve {
+namespace LyN::Events {
 
 void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
     // 0x839450 dispatches the cue's compiled SCR words with the linked
@@ -65,4 +65,4 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
                  result.reason.c_str());
 }
 
-}  // namespace eve
+}  // namespace LyN::Events

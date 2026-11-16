@@ -649,10 +649,10 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 // reset. An EVE needs no AI component to run: the menu's
                 // CineEVT_CamsSnap is one such placed object.
                 try {
-                    auto event = eve::EventModifier::load(lib, eve->key, objectKey);
+                    auto event = LyN::Events::EventModifier::load(lib, eve->key, objectKey);
                     const auto& tracks = event->component().timeline.tracks;
                     if (std::any_of(tracks.begin(), tracks.end(),
-                                    [](const eve::EventTrackRef& t) { return (t.flags & 0x100) != 0; }))
+                                    [](const LyN::Events::EventTrackRef& t) { return (t.flags & 0x100) != 0; }))
                         scene.autoEventObjects.push_back(placedObject);
                 } catch (const std::exception& e) {
                     LOG_WARN("event object %08X: %s", objectKey, e.what());
@@ -791,7 +791,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                                     auto tbytes = lib.read(ref.key);
                                     if (!tbytes) continue;
                                     res::Resource tres(std::move(*tbytes));
-                                    if (tres.tag() == "TRE_") sl.spin = eve::parseEventSpin(tres);
+                                    if (tres.tag() == "TRE_") sl.spin = LyN::Events::parseEventSpin(tres);
                                 }
                             }
                         } catch (const std::exception& e) {

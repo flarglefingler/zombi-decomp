@@ -13,7 +13,7 @@
 // (0x791060, from the per-object update 0x770770). Type-1 scripts, type-10
 // sounds and type-24 Bink tracks have typed views of the common sequential parser below.
 // An unsupported serializer fails rather than scanning for a plausible track header.
-namespace eve {
+namespace LyN::Events {
 
 struct EventSpin {
     Gear::Vec3 step;  // radians about the local X, Y and Z axes per loop, applied in that order
@@ -144,4 +144,4 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& trackL
 // on a malformed list.
 std::optional<EventSpin> parseEventSpin(const res::Resource& trackList);
 
-}  // namespace eve
+}  // namespace LyN::Events

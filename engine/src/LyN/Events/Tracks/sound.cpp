@@ -11,7 +11,7 @@
 #include "Sound/SLib/system.h"
 #include "World/Objects.h"
 
-namespace eve {
+namespace LyN::Events {
 
 void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
     (void)fraction;
@@ -83,4 +83,4 @@ void SoundTrack::stop(EventModifier& event) {
     slotCue_ = 0;
 }
 
-}  // namespace eve
+}  // namespace LyN::Events

@@ -380,7 +380,7 @@ public:
     const std::vector<vfx::ParticleItem>& particleItems() const;
     const std::vector<k3d::TrailItem>& trailItems() const;
     const std::vector<const k3d::EffectModifier*>& effectItems() const;
-    const std::vector<eve::EventVideoFrame>& eventVideoFrames() const;
+    const std::vector<LyN::Events::EventVideoFrame>& eventVideoFrames() const;
 
     // [I] The K3D render's update of the objects' registered items (obj::Modifier::renderUpdate:
     // the particle systems' steps, 0x538420; the material animations' layers, 0x529FF0 -> 0x52A470),
@@ -509,7 +509,7 @@ private:
     mutable std::vector<vfx::ParticleItem> particleItems_;
     mutable std::vector<k3d::TrailItem> trailItems_;
     mutable std::vector<const k3d::EffectModifier*> effectItems_;
-    mutable std::vector<eve::EventVideoFrame> eventVideoFrames_;
+    mutable std::vector<LyN::Events::EventVideoFrame> eventVideoFrames_;
 
     // placements(): a placed object's hierarchy matrix is worked out once a call (its slot is the placed index of its
     // key, placedIndex_; a stamp tells this call's), and a child's sectors are kept while its matrix is the same

@@ -82,7 +82,7 @@ namespace {
 // 0x6D1500 / 0x6D1A00: the angles times DAT_00DAD3BC while DAT_00DAD3B8 is set (an event
 // modifier applying its tracks, eve::eventCueScale), else as given
 f32 rotationScale() {
-    const eve::EventCueScale& scale = eve::eventCueScale();
+    const LyN::Events::EventCueScale& scale = LyN::Events::eventCueScale();
     return scale.applying ? scale.fraction : 1.0f;
 }
 

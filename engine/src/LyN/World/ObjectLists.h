@@ -17,7 +17,7 @@ class LightModifier;
 class TrailModifier;
 class VisualModifier;
 }  // namespace k3d
-namespace eve {
+namespace LyN::Events {
 class EventModifier;
 }
 namespace rdp {
@@ -98,7 +98,7 @@ public:
     const std::vector<Entry<k3d::EffectModifier>>& effects() const { return effects_; }
 
     // The event modifiers whose list has video tracks (the others give no frames)
-    const std::vector<Entry<eve::EventModifier>>& videoEvents() const { return videoEvents_; }
+    const std::vector<Entry<LyN::Events::EventModifier>>& videoEvents() const { return videoEvents_; }
     const std::vector<Entry<k3d::LightModifier>>& lights() const { return lights_; }
     const std::vector<RenderUpdateEntry>& renderUpdates() const { return renderUpdates_; }
 
@@ -120,7 +120,7 @@ private:
     std::vector<Entry<vfx::Modifier>> particles_;
     std::vector<Entry<k3d::TrailModifier>> trails_;
     std::vector<Entry<k3d::EffectModifier>> effects_;
-    std::vector<Entry<eve::EventModifier>> videoEvents_;
+    std::vector<Entry<LyN::Events::EventModifier>> videoEvents_;
     std::vector<Entry<k3d::LightModifier>> lights_;
     std::vector<RenderUpdateEntry> renderUpdates_;
     std::vector<LevelEntry> level_;

@@ -283,7 +283,7 @@ public:
     // The world's GPU sprite packs (the shape sprite generators' splashes), for the renderer
     // (render::Renderer::setSpritePacks), which drops a drawn pack's expired sprites
     k3d::SpritePackManager* spritePacks() { return &objects_.spritePacks(); }
-    const std::vector<eve::EventVideoFrame>& eventVideoFrames() const;
+    const std::vector<LyN::Events::EventVideoFrame>& eventVideoFrames() const;
 
     // Inspection: EVE_PlayAll (0x772760) on a placed event object's class-13
     // modifier. The real campaign starts these through ActivatorEvent.

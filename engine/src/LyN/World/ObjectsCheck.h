@@ -32,9 +32,9 @@ public:
 
     // The level objects with a skeleton: the skeleton, then the scene-drawn visuals
     static std::vector<const obj::Modifier*> levelSkeletons(const Objects& world);
-    static std::vector<eve::EventVideoFrame> videoFrames(const Objects& world);
-    static void compareVideoFrames(const std::vector<eve::EventVideoFrame>& got,
-                                   const std::vector<eve::EventVideoFrame>& expected);
+    static std::vector<LyN::Events::EventVideoFrame> videoFrames(const Objects& world);
+    static void compareVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& got,
+                                   const std::vector<LyN::Events::EventVideoFrame>& expected);
     static std::vector<k3d::ObjectPlacement> placements(const Objects& world);
     static void comparePlacements(const std::vector<k3d::ObjectPlacement>& got,
                                   const std::vector<k3d::ObjectPlacement>& expected);

@@ -9,7 +9,7 @@
 #include "Math/matrix.h"
 #include "Objects/GameObject.h"
 
-namespace eve {
+namespace LyN::Events {
 namespace {
 
 // 0x845900 converts the interpolated degree channels to radians and calls
@@ -126,4 +126,4 @@ void CameraOrderTrack::apply(EventModifier& event, size_t track, size_t cue, f32
     if (target && (ref.flags & 0x100)) cameraOrderApply(event.component().trackList, ref, cue, fraction, *target);
 }
 
-}  // namespace eve
+}  // namespace LyN::Events

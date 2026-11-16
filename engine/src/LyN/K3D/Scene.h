@@ -165,7 +165,7 @@ struct SceneLight {
     Gear::Mat4 transform;   // object transform (rows = axes)
     Gear::Vec3 position;
     Gear::Vec3 direction;   // the object's Y axis: where spots and box lights point
-    std::optional<eve::EventSpin> spin;  // its event track turns it (the Ravens Flat disco lights)
+    std::optional<LyN::Events::EventSpin> spin;  // its event track turns it (the Ravens Flat disco lights)
     SectorList sectors;     // its object's sectors
 };
 

@@ -17,7 +17,7 @@ class GameObject;
 
 // The PC's class-13 Events component (0x6C9C50). Every shipped .eve has its
 // TRE_ reference at data offset 0x12; the referenced list is loaded by 0x70C570.
-namespace eve {
+namespace LyN::Events {
 
 class EventTrack;
 
@@ -115,4 +115,4 @@ private:
     void stopTrack(size_t track);
 };
 
-}  // namespace eve
+}  // namespace LyN::Events

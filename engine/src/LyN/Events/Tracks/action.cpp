@@ -5,7 +5,7 @@
 #include "Gear/Logging/Log.h"
 #include "Events/EventModifier.h"
 
-namespace eve {
+namespace LyN::Events {
 
 void ActionTrack::apply(EventModifier& event, size_t track, size_t cue, f32) {
     // 0x83CB70: use the resolved track modifier, not another ACT on the
@@ -35,4 +35,4 @@ void ActionTrack::apply(EventModifier& event, size_t track, size_t cue, f32) {
                  startFrame);
 }
 
-}  // namespace eve
+}  // namespace LyN::Events

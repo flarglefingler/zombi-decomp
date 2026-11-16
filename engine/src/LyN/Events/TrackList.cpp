@@ -7,7 +7,7 @@
 #include <cstring>
 #include <vector>
 
-namespace eve {
+namespace LyN::Events {
 
 namespace {
 
@@ -581,4 +581,4 @@ std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
     return spin;
 }
 
-}  // namespace eve
+}  // namespace LyN::Events

@@ -298,7 +298,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                 break;
             case obj::kComponentEvents:
                 try {
-                    o->modifierAdd(eve::EventModifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::Events::EventModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
@@ -1797,7 +1797,7 @@ const std::vector<const k3d::EffectModifier*>& Objects::effectItems() const {
     return effectItems_;
 }
 
-const std::vector<eve::EventVideoFrame>& Objects::eventVideoFrames() const {
+const std::vector<LyN::Events::EventVideoFrame>& Objects::eventVideoFrames() const {
     lists_.update(objects_, level_);
     eventVideoFrames_.clear();
 

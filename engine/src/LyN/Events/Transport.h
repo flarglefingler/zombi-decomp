@@ -7,7 +7,7 @@
 #include "Gear/Core/Types.h"
 #include "Events/TrackList.h"
 
-namespace eve {
+namespace LyN::Events {
 
 // DAT_00DAD3B8 and DAT_00DAD3BC: set while an event modifier applies its tracks (0x770770, and
 // 0x7706F0's), and the fraction of its current cue a track has reached (cue time / cue duration,
@@ -86,4 +86,4 @@ private:
     std::optional<size_t> advanceSoundTrack(f32 dt, const ApplyCue& apply, const StopTrack& stop);
 };
 
-}  // namespace eve
+}  // namespace LyN::Events
