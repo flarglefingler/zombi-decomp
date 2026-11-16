@@ -6,12 +6,12 @@
 
 #include "Abi/SaveGame.h"
 
-namespace savegame {
+namespace LyN::SaveGame {
 
 // ZOMBI.exe 0xBC3470 / 0xBC3420: the 16-byte STMF envelope around the reflection stream.
 // The default macOS folder is outside the repository; ZD_SAVE_DIR gives headless checks an
 // isolated folder. Payload encoding is supplied by the gamecode's reflected save classes.
-class SaveImplementation final : public SaveInterface {
+class SaveImplementation final : public ::savegame::SaveInterface {
 public:
     SaveImplementation();
     explicit SaveImplementation(std::filesystem::path directory) : directory_(std::move(directory)) {}
@@ -62,4 +62,4 @@ private:
     std::future<Result> task_;
 };
 
-}  // namespace savegame
+}  // namespace LyN::SaveGame

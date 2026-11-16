@@ -6,7 +6,7 @@
 
 #include "Gear/Core/ThreadQos.h"
 
-namespace savegame {
+namespace LyN::SaveGame {
 namespace {
 
 u32 versionOf(const std::string& name) {
@@ -149,4 +149,4 @@ void SaveImplementation::update() {
     if (result.output == Result::Output::List) fileList_ = std::move(result.files);
 }
 
-}  // namespace savegame
+}  // namespace LyN::SaveGame

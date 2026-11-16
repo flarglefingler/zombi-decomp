@@ -714,7 +714,7 @@ private:
     LyN::World::Objects objects_;
     LyN::World::Loading loading_;  // loading::Interface
     bool deterministicSaveJobs_ = false;
-    savegame::SaveImplementation saves_;  // savegame::SaveInterface, outside the repository
+    LyN::SaveGame::SaveImplementation saves_;  // savegame::SaveInterface, outside the repository
     std::unique_ptr<LyN::AiNative::Universe> universe_;
     u32 state_ = 0;
     std::vector<u32> stateWorlds_;

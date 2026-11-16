@@ -1296,7 +1296,7 @@ int headlessMain(int argc, char** argv) {
     // A continue is selected before the world load. The front end's continue path reads the
     // profile's saved WOG (0x101BE4F0, PlayerState.loadedWog) to choose that level state.
     if (continueSlot >= 0 && !bootState) {
-        savegame::SaveImplementation files;
+        LyN::SaveGame::SaveImplementation files;
         std::vector<u8> payload;
         if (!files.read(("ZombiU_data_" + std::to_string(continueSlot)).c_str(), payload, 2)) {
             std::fprintf(stderr, "--continue: slot %d is missing or invalid\n", continueSlot);

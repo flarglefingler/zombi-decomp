@@ -9,7 +9,7 @@
 #include "Gear/Core/Bytes.h"
 #include "Gear/Logging/Log.h"
 
-namespace savegame {
+namespace LyN::SaveGame {
 
 namespace {
 void put32(u8* p, u32 v) {
@@ -99,4 +99,4 @@ bool SaveImplementation::erase(const char* name) {
     return !ec && !std::filesystem::exists(file);
 }
 
-}  // namespace savegame
+}  // namespace LyN::SaveGame
