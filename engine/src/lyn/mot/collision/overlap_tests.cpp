@@ -187,7 +187,7 @@ bool overlapShapes(const CollisionPair& p) {
     // The meshes' pairs (the zones' overlaps, vt+4): a sphere or a box with a mesh, whose triangles
     // are filtered by the materials' groups and rules (0x91C940, 0x91E730; the other order's
     // wrappers 0x907940 and 0x907520 swap the pair into them)
-    constexpr u32 mesh = Shape::TriMesh, box = Shape::Box & 0x7FFF, sphere = Shape::Sphere & 0x7FFF;
+    constexpr u32 mesh = Shape::kTriMesh, box = Shape::kBox & 0x7FFF, sphere = Shape::kSphere & 0x7FFF;
     if (ta == mesh && tb == box) return overlapMeshBox(p, MeshOverlapFilter::pair());
     if (ta == box && tb == mesh) return overlapMeshBox(p.swapped(), MeshOverlapFilter::pair());
     if (ta == mesh && tb == sphere) return overlapMeshSphere(p, MeshOverlapFilter::pair());
@@ -200,7 +200,7 @@ bool overlapShapes(const CollisionPair& p) {
 bool overlapShapesQuery(const CollisionPair& p, u32 materialAny, u32 materialAll) {
     // 0x88C150's table entry, then its vt+8
     const u32 ta = p.shapeA->type() & 0x7FFF, tb = p.shapeB->type() & 0x7FFF;
-    constexpr u32 mesh = Shape::TriMesh, box = Shape::Box & 0x7FFF, sphere = Shape::Sphere & 0x7FFF;
+    constexpr u32 mesh = Shape::kTriMesh, box = Shape::kBox & 0x7FFF, sphere = Shape::kSphere & 0x7FFF;
     const MeshOverlapFilter filter = MeshOverlapFilter::query(materialAny, materialAll);
 
     if (ta == mesh && tb == box) return overlapMeshBox(p, filter);                  // 0x91EE90

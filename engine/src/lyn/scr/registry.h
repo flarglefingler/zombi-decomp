@@ -21,9 +21,9 @@ class Evaluator;
 // What a native leaves: done (the stream goes on after its word), status 3 (Aborted: the frame's
 // own object destroyed, 0x6CDDC0), or the host's explicit stop with its reason
 struct NativeResult {
-    enum Status { Done, Aborted, Unsupported } status = Done;
+    enum Status { kDone, kAborted, kUnsupported } status = kDone;
     std::string reason;
-    static NativeResult stop(std::string reason) { return {Unsupported, std::move(reason)}; }
+    static NativeResult stop(std::string reason) { return {kUnsupported, std::move(reason)}; }
 };
 
 using Native = std::function<NativeResult(Evaluator&)>;

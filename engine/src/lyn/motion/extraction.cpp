@@ -64,9 +64,9 @@ bool bodyRayHit(PhysicsBody& b, core::Vec3 origin, core::Vec3 delta, core::Vec3&
         core::Vec3 q0 = f.t, q1 = f.t;
         f32 reach = 0;
 
-        if (e.shape->type() == mot::Shape::Sphere) {
+        if (e.shape->type() == mot::Shape::kSphere) {
             reach = static_cast<const mot::ShapeSphere&>(*e.shape).radius;
-        } else if (e.shape->type() == mot::Shape::Capsule) {
+        } else if (e.shape->type() == mot::Shape::kCapsule) {
             const auto& c = static_cast<const mot::ShapeCapsule&>(*e.shape);
             reach = c.radius;
             q0 = {f.t.x - f.y.x * c.halfLength, f.t.y - f.y.y * c.halfLength, f.t.z - f.y.z * c.halfLength};

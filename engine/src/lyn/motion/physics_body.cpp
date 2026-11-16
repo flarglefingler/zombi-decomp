@@ -43,7 +43,7 @@ PhysicsBody::PhysicsBody(std::unique_ptr<mot::Body> library, PhysicsEntity& enti
 PhysicsBody::~PhysicsBody() = default;
 
 mot::RigidBody* PhysicsBody::rigid() {
-    return library_->kind() == mot::Body::Rigid ? static_cast<mot::RigidBody*>(library_.get()) : nullptr;
+    return library_->kind() == mot::Body::kRigid ? static_cast<mot::RigidBody*>(library_.get()) : nullptr;
 }
 
 u32 PhysicsBody::index() const { return library_->indexInEntity; }
@@ -274,7 +274,7 @@ void PhysicsBody::driveParentMotor(const core::Mat4& m) {
     // 0x7264D0: the parent joint's kind (vt+4)
     if (!parentJoint) return;
     const u32 kind = parentJoint->kind();
-    if (kind == mot::Constraint::Hinge) {
+    if (kind == mot::Constraint::kHinge) {
         // The library's description as given (0x87C5E0: its parts unswapped): the base's secondary
         // axis, the attached one's through m ((r1·b.y + r0·b.x) + r2·b.z), the base's axis
         const auto& h = static_cast<const mot::Hinge&>(parentJoint->library());
@@ -287,7 +287,7 @@ void PhysicsBody::driveParentMotor(const core::Mat4& m) {
             (&b.x)[i] = (m.m[4 + i] * secAttached.y + m.m[i] * secAttached.x) + m.m[8 + i] * secAttached.z;
         const f32 angle = mth::vecAngle({secBase.x, secBase.y, secBase.z}, b, {axisBase.x, axisBase.y, axisBase.z});
         parentJoint->setHingeTarget(angle);  // vt+0x24
-    } else if (kind == mot::Constraint::Spherical) {
+    } else if (kind == mot::Constraint::kSpherical) {
         parentJoint->setSphericalTarget(m);  // vt+0x18
     }
 }
@@ -453,7 +453,7 @@ void PhysicsBody::setEffectorOnContact(bool on) {
 
 bool PhysicsBody::keyframed() const {
     // 0x7261E0 -> 0x87FE10: a rigid body's flag
-    return library_->kind() == mot::Body::Rigid && library_->keyframed();
+    return library_->kind() == mot::Body::kRigid && library_->keyframed();
 }
 
 void PhysicsBody::setKeyframed(bool on) {

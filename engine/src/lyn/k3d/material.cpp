@@ -48,13 +48,13 @@ bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
     static const struct {
         const char* name;
         u8 type;
-    } kTypes[] = {{"K3D_UVModifier_Translation", UvModifier::Translation},
-                  {"K3D_UVModifier_Scale", UvModifier::Scale},
-                  {"K3D_UVModifier_Rotation", UvModifier::Rotation},
-                  {"K3D_UVModifier_TileAnimation", UvModifier::TileAnimation},
-                  {"K3D_UVModifier_Sinus", UvModifier::Sinus},
-                  {"K3D_UVModifier_SinusRotation", UvModifier::SinusRotation},
-                  {"K3D_UVModifier_SinusScale", UvModifier::SinusScale}};
+    } kTypes[] = {{"K3D_UVModifier_Translation", UvModifier::kTranslation},
+                  {"K3D_UVModifier_Scale", UvModifier::kScale},
+                  {"K3D_UVModifier_Rotation", UvModifier::kRotation},
+                  {"K3D_UVModifier_TileAnimation", UvModifier::kTileAnimation},
+                  {"K3D_UVModifier_Sinus", UvModifier::kSinus},
+                  {"K3D_UVModifier_SinusRotation", UvModifier::kSinusRotation},
+                  {"K3D_UVModifier_SinusScale", UvModifier::kSinusScale}};
     m.type = 0;
     for (const auto& t : kTypes)
         if (name == t.name) m.type = t.type;
@@ -63,12 +63,12 @@ bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
     r.skip(8);  // base class (0x549B70): u32, u32
     const u32 v = m.version = r.readU32();
     switch (m.type) {
-        case UvModifier::Translation:  // 0x54A2D0
+        case UvModifier::kTranslation:  // 0x54A2D0
             m.value[0] = r.readF32();
             m.value[1] = r.readF32();
             m.flags = r.readU32();
             break;
-        case UvModifier::Scale:  // 0x549D00
+        case UvModifier::kScale:  // 0x549D00
             m.value[0] = r.readF32();
             m.value[1] = r.readF32();
             if (v > 1) {
@@ -78,7 +78,7 @@ bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
 
             if (v > 2) m.flags = r.readU32();
             break;
-        case UvModifier::Rotation:  // 0x549BF0
+        case UvModifier::kRotation:  // 0x549BF0
             m.value[0] = r.readF32();
             if (v > 1) {
                 m.center[0] = r.readF32();
@@ -87,28 +87,28 @@ bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
 
             m.flags = r.readU32();
             break;
-        case UvModifier::TileAnimation:  // 0x54A1F0
+        case UvModifier::kTileAnimation:  // 0x54A1F0
             m.columns = r.readU16();
             m.rows = r.readU16();
             m.rate = r.readF32();
             if (v == 1) m.rate = 1.0f / m.rate;
 
             break;
-        case UvModifier::Sinus:  // 0x54A0D0: amplitude u (+0x10), frequency u, amplitude v, frequency v
+        case UvModifier::kSinus:  // 0x54A0D0: amplitude u (+0x10), frequency u, amplitude v, frequency v
             m.value[0] = r.readF32();
             m.freq[0] = r.readF32();
             m.value[1] = r.readF32();
             m.freq[1] = r.readF32();
 
             break;
-        case UvModifier::SinusRotation:  // 0x549E50: amplitude (+0x10), frequency, centre
+        case UvModifier::kSinusRotation:  // 0x549E50: amplitude (+0x10), frequency, centre
             m.value[0] = r.readF32();
             m.freq[0] = r.readF32();
             m.center[0] = r.readF32();
             m.center[1] = r.readF32();
 
             break;
-        case UvModifier::SinusScale:  // 0x549F60
+        case UvModifier::kSinusScale:  // 0x549F60
             for (f32& f : m.raw) f = r.readF32();
             break;
     }
@@ -390,7 +390,7 @@ bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
     UvMapper mapper;
     if (!readUvMapper(r, mapper)) return false;
     for (const UvModifier& m : mapper.modifiers) {  // 3 shipped decals have a Scale modifier
-        if (m.type != UvModifier::Scale) continue;
+        if (m.type != UvModifier::kScale) continue;
         cd.uvScale[0] = m.value[0];
         cd.uvScale[1] = m.value[1];
     }
@@ -714,21 +714,21 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
 
     for (const UvModifier& m : mapper.modifiers) {
         switch (m.type) {
-            case UvModifier::Translation: {  // offset = ((T - 1) * animated + 1) * speed
+            case UvModifier::kTranslation: {  // offset = ((T - 1) * animated + 1) * speed
                 const f32 au = (m.flags & 1) ? 1.0f : 0.0f, av = (m.flags & 2) ? 1.0f : 0.0f;
                 apply(1, 0, 0, 1, ((t - 1) * au + 1) * m.value[0], ((t - 1) * av + 1) * m.value[1]);
                 break;
             }
-            case UvModifier::Scale: {  // about the centre
+            case UvModifier::kScale: {  // about the centre
                 const f32 k = (t - 1) * ((m.flags & 1) ? 1.0f : 0.0f) + 1;
                 const f32 su = k * m.value[0], sv = k * m.value[1];
                 apply(su, 0, 0, sv, m.center[0] - su * m.center[0], m.center[1] - sv * m.center[1]);
                 break;
             }
-            case UvModifier::Rotation:  // radians here (the CPU Apply 0x548E00 uses degrees)
+            case UvModifier::kRotation:  // radians here (the CPU Apply 0x548E00 uses degrees)
                 rotate(((t - 1) * ((m.flags & 1) ? 1.0f : 0.0f) + 1) * m.value[0], m.center[0], m.center[1]);
                 break;
-            case UvModifier::TileAnimation: {  // 0x5A4920
+            case UvModifier::kTileAnimation: {  // 0x5A4920
                 const f32 cols = f32(m.columns), rows = f32(m.rows), n = cols * rows;
                 const f32 k = f32(int(m.rate * t)) * (1.0f / n);
                 const f32 x = (n * (k - f32(int(k))) + (m.rate < 0 ? n : 0.0f)) * (1.0f / cols);
@@ -737,10 +737,10 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
                 apply(1.0f / cols, 0, 0, 1.0f / rows, x - row, 1.0f - (1.0f / rows) * row);
                 break;
             }
-            case UvModifier::Sinus:
+            case UvModifier::kSinus:
                 apply(1, 0, 0, 1, std::sin(m.freq[0] * t) * m.value[0], std::sin(m.freq[1] * t) * m.value[1]);
                 break;
-            case UvModifier::SinusRotation:
+            case UvModifier::kSinusRotation:
                 rotate(std::sin(m.freq[0] * t) * m.value[0], m.center[0], m.center[1]);
                 break;
             default:  // SinusScale: not shipped, its draw-time copy isn't decoded

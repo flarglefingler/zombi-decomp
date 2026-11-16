@@ -22,7 +22,7 @@
 namespace eve {
 namespace {
 
-void animationPose(const anim::TrackList& list, const skl::Skeleton& skeleton, f32 time,
+void animationPose(const anim::AnimationTrackList& list, const skl::Skeleton& skeleton, f32 time,
                    std::vector<core::Mat4>& locals, std::vector<core::Mat4>& owners) {
     if (!list.hasAnimation() || !skeleton.edge()) return;
     const f32 duration = list.duration();
@@ -78,7 +78,7 @@ void animationBlend(std::vector<core::Mat4>& locals, std::vector<core::Mat4>& ow
 // the object's matrix = that move x the object's matrix (0x4B0EE0 twice, 0xB652B0 reading the object's
 // block, 0xB647E0 and 0x62F880(1, 1) setting it).
 void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::GameObject& target,
-                                     const anim::TrackList& list, const edge::Skeleton& skeleton, f32 baseTime,
+                                     const anim::AnimationTrackList& list, const edge::Skeleton& skeleton, f32 baseTime,
                                      f32 poseTime, const core::Mat4& now) {
     const bool first = !(event.transport().state(track).flags & 4);
     const f32 duration = list.duration();
@@ -159,11 +159,12 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         time_ = 0;
         auto bytes = world.library().read(resource);
         if (!bytes) throw core::LoadError(core::format("EVE animation %08X is absent", resource));
-        list_ = std::make_shared<const anim::TrackList>(anim::TrackList::load(res::Resource(std::move(*bytes))));
+        list_ = std::make_shared<const anim::AnimationTrackList>(
+            anim::AnimationTrackList::load(res::Resource(std::move(*bytes))));
         key_ = resource;
     }
 
-    const anim::TrackList& list = *list_;
+    const anim::AnimationTrackList& list = *list_;
     if (!list.hasAnimation()) return;
     const f32 frequency = core::readF32(data.data() + p + 13);
     if (!(frequency > 0)) return;
@@ -213,12 +214,12 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                 if (previousKey_ != oldKey) {
                     auto bytes = world.library().read(oldKey);
                     if (!bytes) throw core::LoadError(core::format("EVE previous animation %08X is absent", oldKey));
-                    previousList_ = std::make_shared<const anim::TrackList>(
-                        anim::TrackList::load(res::Resource(std::move(*bytes))));
+                    previousList_ = std::make_shared<const anim::AnimationTrackList>(
+                        anim::AnimationTrackList::load(res::Resource(std::move(*bytes))));
                     previousKey_ = oldKey;
                 }
 
-                const anim::TrackList& old = *previousList_;
+                const anim::AnimationTrackList& old = *previousList_;
                 const f32 oldFreq = core::readF32(data.data() + q + 13);
                 if (oldFreq > 0) {
                     const f32 oldStart = f32(core::readU16(data.data() + q + 11)) * old.frameDelay();

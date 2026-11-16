@@ -26,7 +26,7 @@ inline bool materialPasses(const QueryRecord& q, const Material* m) {
 // flags' 0x80000000 (the groups' rules, 0x8E1020) isn't transcribed: the engine leaves them 0
 inline bool entryPasses(const QueryRecord& q, const ShapeEntry& e) {
     const bool perTriangle =
-        e.shape->type() == Shape::TriMesh && !static_cast<const ShapeMesh&>(*e.shape).triangleMaterial.empty();
+        e.shape->type() == Shape::kTriMesh && !static_cast<const ShapeMesh&>(*e.shape).triangleMaterial.empty();
     if (!queryFlagsPass(q, e.queryFlags)) return false;
     return perTriangle || materialPasses(q, e.shape->material);
 }

@@ -12,15 +12,16 @@
 namespace tools {
 
 int itemSpansCheck(const big::Library& lib) {
-    std::map<u32, std::unique_ptr<anim::TrackList>> trackLists;
-    auto trackList = [&](u32 key) -> const anim::TrackList* {
+    std::map<u32, std::unique_ptr<anim::AnimationTrackList>> trackLists;
+    auto trackList = [&](u32 key) -> const anim::AnimationTrackList* {
         if (!key) return nullptr;
         auto it = trackLists.find(key);
         if (it == trackLists.end()) {
-            std::unique_ptr<anim::TrackList> list;
+            std::unique_ptr<anim::AnimationTrackList> list;
             try {
                 if (auto bytes = lib.read(key))
-                    list = std::make_unique<anim::TrackList>(anim::TrackList::load(res::Resource(std::move(*bytes))));
+                    list = std::make_unique<anim::AnimationTrackList>(
+                        anim::AnimationTrackList::load(res::Resource(std::move(*bytes))));
             } catch (const std::exception&) {}
             it = trackLists.emplace(key, std::move(list)).first;
         }

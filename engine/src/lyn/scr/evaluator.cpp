@@ -242,13 +242,13 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
     try {
         for (size_t steps = 0; ip < code.size(); ++steps) {
             // [I, T143] The host's guard against a runaway stream; 0x63A5F0 has none.
-            if (steps >= 100000) return {EvalResult::Invalid, ip, 0, code[ip], "SCR instruction limit"};
+            if (steps >= 100000) return {EvalResult::kInvalid, ip, 0, code[ip], "SCR instruction limit"};
             const u32 op = code[ip];
             switch (op) {
                 case 0:
-                    return {EvalResult::Returned, ip, 0, op, {}};
+                    return {EvalResult::kReturned, ip, 0, op, {}};
                 case 0x08160000:
-                    return {EvalResult::Returned, ip + 1, 0, op, {}}; // 0x6FB360
+                    return {EvalResult::kReturned, ip + 1, 0, op, {}}; // 0x6FB360
                 case 0x00140000:  // 0x746EA0: four-byte scalar literal
                 case 0x00150000:
                 case 0x00180000:
@@ -350,7 +350,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     else
                         pushCopy(source, size);
 
-                    return {EvalResult::Returned, ip + 3, 0, op, {}};
+                    return {EvalResult::kReturned, ip + 3, 0, op, {}};
                 }
                 case 0x08220000: {  // 0x6F4680 -> 0x6F46C0 -> 0x6F5A90: call a linked procedure
                     require(ip, 3);
@@ -408,7 +408,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     ++procedureDepth_;
                     const EvalResult nested = run(procedure->nodes, childWord);
                     --procedureDepth_;
-                    if (nested.status == EvalResult::Waiting) {
+                    if (nested.status == EvalResult::kWaiting) {
                         // [I, T108] The PC's common scratch buffer retains this
                         // frame; the host retains its separate storage and aliases.
                         suspendedProcedures_.push_back({localDefs_, std::move(localBytes_), std::move(localAliases_),
@@ -420,11 +420,11 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     localDefs_ = parentDefs;
                     frameBase_ = parentBase;
                     pendingCallBase_.reset();
-                    if (nested.status == EvalResult::Waiting)
-                        return {EvalResult::Waiting, ip, nested.waitSeconds, op, {}};
+                    if (nested.status == EvalResult::kWaiting)
+                        return {EvalResult::kWaiting, ip, nested.waitSeconds, op, {}};
 
                     // 0x6F46C0 returns statuses 3, 4 and 5 to its caller unchanged.
-                    if (nested.status != EvalResult::Returned) return nested;
+                    if (nested.status != EvalResult::kReturned) return nested;
                     ip += 3 + count;
                     break;
                 }
@@ -477,10 +477,10 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const u32 reference = load(pop());
                     if (reference & 1u) {
                         if (!environment_)
-                            return {EvalResult::Unsupported, ip, 0, op, "SCR packed modifier has no world host"};
+                            return {EvalResult::kUnsupported, ip, 0, op, "SCR packed modifier has no world host"};
                         const auto resolved = environment_->modifierRef(reference, currentObject_);
                         if (!resolved)
-                            return {EvalResult::Unsupported, ip, 0, op, "SCR packed modifier reference is unresolved"};
+                            return {EvalResult::kUnsupported, ip, 0, op, "SCR packed modifier reference is unresolved"};
                         currentModifier_ = *resolved;
                     } else {
                         currentModifier_ = reference;
@@ -707,7 +707,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         throw std::runtime_error("SCR meta resume address outside stream");
                     metaResumeWord_ = size_t(to);
 
-                    return {EvalResult::Waiting, size_t(to), 0, op, {}};
+                    return {EvalResult::kWaiting, size_t(to), 0, op, {}};
                 }
                 case 0x07D30000: {  // 0x6FB8E0: reverse-search case table; pair zero is default
                     require(ip, 2);
@@ -776,16 +776,16 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 }
                 case 0x081C0000: {  // 0x6FCE50: wait; frame scheduler resumes after it
                     const f32 seconds = std::bit_cast<f32>(load(pop()));
-                    return {EvalResult::Waiting, ip + 1, seconds, op, {}};
+                    return {EvalResult::kWaiting, ip + 1, seconds, op, {}};
                 }
                 default: {
                     // The registry's natives (scr/registry.h): every module's
                     const Native* native = natives_->find(op);
-                    if (!native) return {EvalResult::Unsupported, ip, 0, op, "SCR opcode has no traced handler"};
+                    if (!native) return {EvalResult::kUnsupported, ip, 0, op, "SCR opcode has no traced handler"};
                     const NativeResult result = (*native)(*this);
-                    if (result.status == NativeResult::Unsupported)
-                        return {EvalResult::Unsupported, ip, 0, op, result.reason};
-                    if (result.status == NativeResult::Aborted) return {EvalResult::Aborted, ip + 1, 0, op, {}};
+                    if (result.status == NativeResult::kUnsupported)
+                        return {EvalResult::kUnsupported, ip, 0, op, result.reason};
+                    if (result.status == NativeResult::kAborted) return {EvalResult::kAborted, ip + 1, 0, op, {}};
                     ++ip;
 
                     break;
@@ -793,9 +793,9 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
             }
         }
 
-        return {EvalResult::Returned, code.size(), 0, 0, {}};
+        return {EvalResult::kReturned, code.size(), 0, 0, {}};
     } catch (const std::exception& e) {
-        return {EvalResult::Invalid, ip, 0, ip < code.size() ? code[ip] : 0, e.what()};
+        return {EvalResult::kInvalid, ip, 0, ip < code.size() ? code[ip] : 0, e.what()};
     }
 }
 

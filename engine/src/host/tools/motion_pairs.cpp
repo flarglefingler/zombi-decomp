@@ -66,7 +66,7 @@ struct Settle {
 bool settles(const Settle& c) {
     mot::World world("pairs settle");
     mot::Entity lowerEntity("lower"), upperEntity("upper");
-    mot::Body lower(mot::Body::Static);
+    mot::Body lower(mot::Body::kStatic);
     mot::RigidBody upper;
 
     lower.addShape(c.lowerShape(), mot::Transform{});

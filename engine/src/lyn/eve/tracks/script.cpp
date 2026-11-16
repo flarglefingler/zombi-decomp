@@ -60,7 +60,7 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
     // 0x839450 runs the words until any status; status 3 (the bound object destroyed
     // itself, 0x6CDDC0) ends the cue's script as a return does.
     const scr::EvalResult result = eval.run(body);
-    if (result.status != scr::EvalResult::Returned && result.status != scr::EvalResult::Aborted)
+    if (result.status != scr::EvalResult::kReturned && result.status != scr::EvalResult::kAborted)
         LOG_WARN("EVE %08X track %zu cue %zu: SCR %08X %s", event.fileKey(), track, cue, result.opcode,
                  result.reason.c_str());
 }

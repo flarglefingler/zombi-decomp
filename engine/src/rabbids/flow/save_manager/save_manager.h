@@ -346,7 +346,7 @@ private:
     void profileRead(const std::vector<u8>& payload);
     void profileReadFailure();
     struct Job {
-        enum Kind { Delay, Select, Configure, Reset, Begin, Commit, Read, Write, Enumerate, Delete } kind;
+        enum Kind { kDelay, kSelect, kConfigure, kReset, kBegin, kCommit, kRead, kWrite, kEnumerate, kDelete } kind;
         i32 id = 0;
         i32 remaining = 7;
         u32 result = 0;

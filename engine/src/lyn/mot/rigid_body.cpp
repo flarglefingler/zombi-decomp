@@ -46,7 +46,7 @@ Vec3 localPoint(const ShapeEntry& e, Vec3 c) {
 
 }  // namespace
 
-RigidBody::RigidBody() : Body(Rigid) {}
+RigidBody::RigidBody() : Body(kRigid) {}
 
 u32 RigidBody::addShape(std::unique_ptr<Shape> shape, const Transform& local) {
     // 0x87ED80

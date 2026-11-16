@@ -186,7 +186,7 @@ void Sondra::idle(InterestPoint& point, OBJ* target, OBJ* laserHit, f32 dt) {
         travel_.z = 0;
         elapsed_ = 0;
         state_ = State::GotoStrafe;
-        actionSet(GotoStrafe);
+        actionSet(kGotoStrafe);
 
         return;
     }
@@ -210,7 +210,7 @@ void Sondra::idle(InterestPoint& point, OBJ* target, OBJ* laserHit, f32 dt) {
         fired_ = false;
         elapsed_ = 0;
         state_ = State::Snipe;
-        actionSet(Snipe);
+        actionSet(kSnipe);
     } else if (elapsed_ >= point.delay + timeout_) {
         pointAdvance(false);
     } else if (zombie) {
@@ -224,8 +224,8 @@ void Sondra::update(f32 dt) {
     aiming_ = false;
     if (current_ >= points_.size()) {
         // 0x10187300: the optional idle loop advances through timed look targets.
-        if (action_ != Idle) {
-            if (actionFinished() || action_ == Strafe) actionSet(Idle);
+        if (action_ != kIdle) {
+            if (actionFinished() || action_ == kStrafe) actionSet(kIdle);
         } else if (!loopPoints_.empty()) {
             const auto& point = loopPoints_[loopIndex_];
             elapsed_ += dt;
@@ -247,8 +247,8 @@ void Sondra::update(f32 dt) {
     OBJ* target = point.key ? g_ai_EngineInterface->levelObjectGet(point.key) : nullptr;
     switch (state_) {
         case State::Idle:
-            if (kit_ && action_ != Idle) {
-                if (actionFinished() || action_ == Strafe) actionSet(Idle);
+            if (kit_ && action_ != kIdle) {
+                if (actionFinished() || action_ == kStrafe) actionSet(kIdle);
                 return;
             }
 
@@ -292,7 +292,7 @@ void Sondra::move(OBJ* waypoint) {
     if (state_ == State::GotoStrafe) {
         if (actionFinished()) {
             state_ = State::Strafe;
-            actionSet(Strafe);
+            actionSet(kStrafe);
         }
 
         if (waypoint) faceStrafe(*waypoint, 1);
@@ -300,11 +300,11 @@ void Sondra::move(OBJ* waypoint) {
         // 0x101874D0: play the exit when the actor crosses the waypoint's plane.
         if (!waypoint || core::dot(travel_, waypoint->posGet() - object->posGet()) < 0) {
             state_ = State::GotoSnipe;
-            actionSet(GotoSnipe);
+            actionSet(kGotoSnipe);
         }
     } else if (actionFinished()) {
         // 0x10188490
-        actionSet(Idle);
+        actionSet(kIdle);
         state_ = State::Idle;
         pointAdvance(true);
     }

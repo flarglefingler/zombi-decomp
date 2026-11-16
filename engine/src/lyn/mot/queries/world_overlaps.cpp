@@ -38,7 +38,7 @@ QueryResult overlapShape(const std::vector<Body*>& candidates, const Shape& shap
     // proxy order, as casts do; a full overlap list can therefore select different bodies.
     for (Body* body : candidates) {
         if (!proxyAnswers(q, *body, box, {})) continue;
-        if (body->proxy.kind != Body::Static && body->proxy.kind != Body::Rigid) continue;
+        if (body->proxy.kind != Body::kStatic && body->proxy.kind != Body::kRigid) continue;
         if (std::find(filter.ignored.begin(), filter.ignored.end(), body->entity()) != filter.ignored.end()) continue;
         const auto& entries = body->entries();
         for (u32 i = 0; i < entries.size(); ++i) {

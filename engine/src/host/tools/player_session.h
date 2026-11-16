@@ -708,7 +708,7 @@ private:
     wor::Objects objects_;
     wor::Loading loading_;  // loading::Interface
     bool deterministicSaveJobs_ = false;
-    savegame::Files saves_;  // savegame::SaveInterface, outside the repository
+    savegame::SaveImplementation saves_;  // savegame::SaveInterface, outside the repository
     std::unique_ptr<ai::Universe> universe_;
     u32 state_ = 0;
     std::vector<u32> stateWorlds_;
@@ -746,9 +746,9 @@ private:
     // instance it implements, a zone, an event track that plays from the load or a MOTION body that
     // moves (docs/deviations.md T22), each once, at its turn
     struct LevelTake {
-        enum Kind : u8 { Gamecode, Zone, Components, Prop };
+        enum Kind : u8 { kGamecode, kZone, kComponents, kProp };
         k3d::SceneAiObject object;
-        Kind kind = Gamecode;
+        Kind kind = kGamecode;
     };
 
     // The level's objects to take in, in the scene's order (its worlds', each world's objects with

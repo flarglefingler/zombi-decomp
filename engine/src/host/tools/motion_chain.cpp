@@ -89,7 +89,7 @@ Diagnosis diagnose(motion::Modifier& m, bool print) {
         const mot::Body& a = *c.bodyA;
         const mot::Body& b = *c.bodyB;
 
-        if (c.type() == mot::Constraint::Hinge) {
+        if (c.type() == mot::Constraint::kHinge) {
             const auto& h = static_cast<const mot::Hinge&>(c);
             const mot::V4 g = world(a, h.desc.anchorA) - world(b, h.desc.anchorB);
             d.gap = std::max(d.gap, std::sqrt(mot::dot3(g, g)));
@@ -103,7 +103,7 @@ Diagnosis diagnose(motion::Modifier& m, bool print) {
                 std::printf("  hinge %u -> %u: gap %.5f angle %.4f in [%.3f, %.3f]\n",
                             m.file().constraints[i].baseBodyIndex, m.file().constraints[i].attachedBodyIndex,
                             std::sqrt(mot::dot3(g, g)), angle, h.desc.minLimit, h.desc.maxLimit);
-        } else if (c.type() == mot::Constraint::Spherical) {
+        } else if (c.type() == mot::Constraint::kSpherical) {
             const auto& s = static_cast<const mot::Spherical&>(c);
             const mot::V4 g = world(a, s.desc.anchorA) - world(b, s.desc.anchorB);
             d.gap = std::max(d.gap, std::sqrt(mot::dot3(g, g)));
@@ -186,13 +186,13 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
             motion::Joint* j = ragdoll->constraint(i).joint.get();
             if (!j) continue;
             const mot::Constraint& c = j->library();
-            if (c.type() == mot::Constraint::Hinge) {
+            if (c.type() == mot::Constraint::kHinge) {
                 const auto& h = static_cast<const mot::Hinge&>(c);
                 j->setHingeTarget(mot::angleAbout(direction(*c.bodyB, h.desc.axisB),
                                                   direction(*c.bodyA, h.desc.secondaryA),
                                                   direction(*c.bodyB, h.desc.secondaryB))
                                       .x);
-            } else if (c.type() == mot::Constraint::Spherical) {
+            } else if (c.type() == mot::Constraint::kSpherical) {
                 const mot::M34 ra = mot::Frame::from(c.bodyA->transform()).rotation();
                 const mot::M34 rb = mot::Frame::from(c.bodyB->transform()).rotation();
                 const mot::M34 rel = mot::mulBA(mot::inverse3(rb), ra);

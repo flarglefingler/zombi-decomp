@@ -15,7 +15,7 @@ namespace mot {
 
 class Shape {
 public:
-    enum Type : u16 { Sphere = 0x8002, Box = 0x8003, Capsule = 0x8004, Convex = 0x8005, TriMesh = 6 };
+    enum Type : u16 { kSphere = 0x8002, kBox = 0x8003, kCapsule = 0x8004, kConvex = 0x8005, kTriMesh = 6 };
 
     explicit Shape(Type type) : type_(type) {}
     virtual ~Shape() = default;

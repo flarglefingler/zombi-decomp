@@ -19,8 +19,8 @@ namespace dyn {
 
 // A ZDM shape (the .dyn's shapes; runtime copy at dyn+0x2A8, 0x28 bytes each).
 struct Zdm {
-    enum Type : u8 { Sphere = 0, Box = 1, Ellipsoid = 2 };
-    Type type = Sphere;
+    enum Type : u8 { kSphere = 0, kBox = 1, kEllipsoid = 2 };
+    Type type = kSphere;
     u8 flags = 0;             // 1 radius not scaled by the object, 2 disabled, 4 wall-only
     core::Vec3 center;        // object space, origin at the feet
     f32 radius = 0;           // sphere
@@ -117,14 +117,14 @@ public:
     void zdmSizeSet(size_t i, core::Vec3 size) {
         Zdm& z = zdms_[i];
         switch (z.type) {
-            case Zdm::Sphere:
+            case Zdm::kSphere:
                 z.radius = size.x;
                 break;
-            case Zdm::Box:
+            case Zdm::kBox:
                 z.min = z.center - size * 0.5f;
                 z.max = z.center + size * 0.5f;
                 break;
-            case Zdm::Ellipsoid:
+            case Zdm::kEllipsoid:
                 z.radii = size;
                 break;
         }

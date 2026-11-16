@@ -28,7 +28,7 @@ bool validName(std::string_view name) {
 }
 }  // namespace
 
-Files::Files() {
+SaveImplementation::SaveImplementation() {
     if (const char* override = std::getenv("ZD_SAVE_DIR")) {
         directory_ = override;
     } else if (const char* home = std::getenv("HOME")) {
@@ -38,12 +38,12 @@ Files::Files() {
     }
 }
 
-std::filesystem::path Files::path(const char* name) const {
+std::filesystem::path SaveImplementation::path(const char* name) const {
     if (!name || !validName(name)) return {};
     return directory_ / name;
 }
 
-bool Files::write(const char* name, const u8* payload, u32 size, u32 version) {
+bool SaveImplementation::write(const char* name, const u8* payload, u32 size, u32 version) {
     const auto file = path(name);
     if (file.empty() || (!payload && size)) return false;
     std::error_code ec;
@@ -70,7 +70,7 @@ bool Files::write(const char* name, const u8* payload, u32 size, u32 version) {
     return !ec;
 }
 
-bool Files::read(const char* name, std::vector<u8>& payload, u32 version) {
+bool SaveImplementation::read(const char* name, std::vector<u8>& payload, u32 version) {
     const auto file = path(name);
     if (file.empty()) return false;
     std::ifstream in(file, std::ios::binary);
@@ -85,12 +85,12 @@ bool Files::read(const char* name, std::vector<u8>& payload, u32 version) {
     return true;
 }
 
-bool Files::exists(const char* name) const {
+bool SaveImplementation::exists(const char* name) const {
     const auto file = path(name);
     return !file.empty() && std::filesystem::exists(file);
 }
 
-bool Files::erase(const char* name) {
+bool SaveImplementation::erase(const char* name) {
     const auto file = path(name);
     if (file.empty()) return false;
     std::error_code ec;

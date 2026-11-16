@@ -25,7 +25,7 @@ namespace tools {
 int motionOverlapCheck() {
     mot::World world("overlap check");
     mot::Entity entity("shapes");
-    mot::Body body(mot::Body::Static);
+    mot::Body body(mot::Body::kStatic);
     mot::Transform at;
 
     body.addShape(std::make_unique<mot::ShapeSphere>(0.5f), at);
@@ -98,7 +98,7 @@ int motionOverlapCheck() {
     // plane, the body turned a quarter (the plane at x = 20) and the mesh scaled (2, 2, 1)
     {
         mot::Entity meshEntity("mesh");
-        mot::Body meshBody(mot::Body::Static);
+        mot::Body meshBody(mot::Body::kStatic);
         std::vector<core::Vec3> points = {{-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, {-1, 1, 0}};
         auto data = std::make_shared<mot::MeshData>(points, std::vector<u16>{0, 1, 2, 0, 2, 3});
         auto mesh = std::make_unique<mot::ShapeMesh>(data);
@@ -160,7 +160,7 @@ int motionOverlapCheck() {
 int motionNonFiniteCheck() {
     mot::World world("non-finite check");
     mot::Entity entity("shapes");
-    mot::Body body(mot::Body::Static);
+    mot::Body body(mot::Body::kStatic);
     mot::Transform at;
 
     body.addShape(std::make_unique<mot::ShapeCapsule>(0.5f, 1.0f), at);

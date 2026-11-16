@@ -1415,7 +1415,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
     // whatever the pause; then (unless the engine's own pause, 0x5FE9D0) every world's own modifiers
     // (0x6A21D0: each applied one's apply, then its after-apply callbacks), then the objects
     {
-        core::perf::Scope scope(core::perf::Universe);
+        core::perf::Scope scope(core::perf::kUniverse);
         if (universe_) universe_->apply(dt);
     }
 
@@ -1472,7 +1472,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
     // its rank's list at once) is applied in this pass when its rank is the current one or a later
     // one, after the object that made it (a thrown projectile, made at rank 30, starts at its rank
     // 32 before the physics step), and in the next pass otherwise
-    core::perf::Scope objectScope(core::perf::WorldObjects);
+    core::perf::Scope objectScope(core::perf::kWorldObjects);
 
     // (the lists of the last pass, emptied, with their storage; a pass reached from inside the pass finds them
     // taken and makes its own)

@@ -70,7 +70,7 @@ void NarrowPhase::createOverlap(const PairEntry& pair) {
                 record->serialA = pair.serialA;
                 record->serialB = pair.serialB;
                 record->touched = true;
-                record->state = OverlapRecord::Entered;
+                record->state = OverlapRecord::kEntered;
             }
 
             record->pairs.push_back(u32(u16(i)) | u32(u16(j)) << 16);
@@ -90,7 +90,7 @@ void NarrowPhase::updateOverlap(const PairEntry& pair, OverlapRecord& r) {
     r.touched = true;
     if (!active(a, step) && !active(b, step)) {
         // Neither moved: an entered record stays
-        if (r.state == OverlapRecord::Entered) r.state = OverlapRecord::Staying;
+        if (r.state == OverlapRecord::kEntered) r.state = OverlapRecord::kStaying;
         return;
     }
 
@@ -120,7 +120,7 @@ void NarrowPhase::updateOverlap(const PairEntry& pair, OverlapRecord& r) {
                 const CollisionPair cp{frameA, overlapFrame(eb, bodyB), ea.shape.get(), eb.shape.get(), true, false};
                 if (overlapShapes(cp)) {
                     if (k < 0) r.pairs.push_back(u32(si) | u32(sj) << 16);  // 0x88B530
-                    r.state = OverlapRecord::Staying;
+                    r.state = OverlapRecord::kStaying;
                     continue;
                 }
             }
@@ -129,14 +129,14 @@ void NarrowPhase::updateOverlap(const PairEntry& pair, OverlapRecord& r) {
         }
     }
 
-    if (r.pairs.empty()) r.state = OverlapRecord::Left;
+    if (r.pairs.empty()) r.state = OverlapRecord::kLeft;
 }
 
 void NarrowPhase::freeParted() {
     // 0x88BFE0: in the tree's order, each parted record out of the tree and its bodies' rings
     // (0x88C700, 0x903310(0)), then back to a pool (freed here)
     for (auto it = overlaps_.begin(); it != overlaps_.end();) {
-        if (it->second->state != OverlapRecord::Left) {
+        if (it->second->state != OverlapRecord::kLeft) {
             ++it;
             continue;
         }
@@ -164,7 +164,7 @@ void NarrowPhase::fileNewOverlaps() {
 void NarrowPhase::sweepOverlaps() {
     // 0x88C4C0: in the tree's order, a record this run didn't touch has parted; touched cleared
     for (auto& [key, r] : overlaps_) {
-        if (!r->touched) r->state = OverlapRecord::Left;
+        if (!r->touched) r->state = OverlapRecord::kLeft;
         r->touched = false;
     }
 }

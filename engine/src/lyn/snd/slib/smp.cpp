@@ -13,10 +13,10 @@ MultiPlayer parseMultiPlayer(const res::Resource& resource) {
     if (m.version >= 1) m.flags = r.readU16();
     if (m.version >= 2) {
         m.mode = r.readU32();
-        if (m.mode == MultiPlayer::Random) {
+        if (m.mode == MultiPlayer::kRandom) {
             for (u32 i = 0; i < m.fileCount; i++) m.chances.push_back(r.readU16());
             if (m.version > 2) m.history = r.readU8();
-        } else if (m.mode == MultiPlayer::Switch) {
+        } else if (m.mode == MultiPlayer::kSwitch) {
             m.variable = r.readU16();
             if (m.version > 5) m.follow = r.readU32();
             for (u32 i = 0; i < m.fileCount; i++) m.switchValues.push_back(r.readU8());

@@ -8,7 +8,7 @@ namespace mot {
 
 class ShapeCapsule final : public Shape {
 public:
-    ShapeCapsule(f32 halfLength, f32 radius) : Shape(Capsule), halfLength(halfLength), radius(radius) {}
+    ShapeCapsule(f32 halfLength, f32 radius) : Shape(kCapsule), halfLength(halfLength), radius(radius) {}
     Aabb aabb(const Transform& world) const override;  // 0x8EE4A0
     f32 volume() const override;                       // 0x879F20
     Matrix3 unitInertia() const override;              // 0x879A60

@@ -218,9 +218,9 @@ f32 DYN_ZDMSizeGet(MDF* m, i64 zdm) {
     if (!d || zdm < 0 || size_t(zdm) >= d->zdmCount()) return -1.0f;
     const Zdm& z = d->zdm(size_t(zdm));
     switch (z.type) {
-        case Zdm::Sphere:
+        case Zdm::kSphere:
             return z.radius;
-        case Zdm::Box: {
+        case Zdm::kBox: {
             const f32 ex = z.max.x - z.min.x;
             f32 ey = z.max.y - z.min.y;
             f32 ez = z.max.z - z.min.z;
@@ -229,7 +229,7 @@ f32 DYN_ZDMSizeGet(MDF* m, i64 zdm) {
             if (0.0f <= ey - ez) ez = ey;
             return ez;
         }
-        case Zdm::Ellipsoid: {
+        case Zdm::kEllipsoid: {
             f32 ry = z.radii.y, rz = z.radii.z;
             if (0.0f <= z.radii.x - ry) ry = z.radii.x;
             if (0.0f <= ry - rz) rz = ry;

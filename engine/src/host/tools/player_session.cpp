@@ -545,14 +545,14 @@ void PlayerSession::kitLoad(bool defaultBank) {
                                          levelBodies_, nullptr))
         levelTake(t, counts);
     if (levelObjects_)
-        LOG_INFO("player: %zu of the level's %zu objects with a gamecode instance run", counts[LevelTake::Gamecode],
+        LOG_INFO("player: %zu of the level's %zu objects with a gamecode instance run", counts[LevelTake::kGamecode],
                  levelObjects_->size());
     if (levelZones_)
         LOG_INFO("player: %zu of the level's %zu objects with a zone and no gamecode instance taken in",
-                 counts[LevelTake::Zone], levelZones_->size());
+                 counts[LevelTake::kZone], levelZones_->size());
     if (!levelBodies_.empty())
         LOG_INFO("player: %zu of the level's %zu objects with moving MOTION bodies and no gamecode instance taken in",
-                 counts[LevelTake::Prop], levelBodies_.size());
+                 counts[LevelTake::kProp], levelBodies_.size());
     objects_.levelLoadEnd();
     kitGroupsIn_ = true;
     kitLoaded_ = true;
@@ -749,7 +749,7 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
 
             bool allStatic = !probe->file().bodies.empty();
             for (const motion::Body& b : probe->file().bodies)
-                if (b.type != motion::Body::Static) allStatic = false;
+                if (b.type != motion::Body::kStatic) allStatic = false;
             if (!allStatic) {
                 // A prop: its object taken in by startSession (as the scene placed it), once
                 if (probe->file().bodies.empty()) continue;
@@ -901,12 +901,12 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     const i32 flowState = tools_->flowStateGet();
     const bool loadingSession = (flowState >= 0xD && flowState <= 0xF) || flowState == 0x11;
     {
-        core::perf::Scope scope(core::perf::ObjectPass);
+        core::perf::Scope scope(core::perf::kObjectPass);
         objects_.pass(dt, loadingSession);
     }
 
     {
-        core::perf::Scope scope(core::perf::ObjectEnd);
+        core::perf::Scope scope(core::perf::kObjectEnd);
         objects_.endFrame();
     }
 
@@ -915,7 +915,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // context 1 (iface vt+0xFC(1): the zombies' obstacle avoidance rays, read on the next frame,
     // 0x1026FAE0). [I] What runs those in the exe (its worker, 0x87EA90) isn't traced
     {
-        core::perf::Scope scope(core::perf::Motion);
+        core::perf::Scope scope(core::perf::kMotion);
         if (!objects_.physicsPaused()) motion_.update(dt);
     }
 
@@ -942,7 +942,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     }
 
     {
-        core::perf::Scope scope(core::perf::Queries);
+        core::perf::Scope scope(core::perf::kQueries);
         physics_.queriesRun(1);
     }
 
@@ -977,19 +977,19 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // +Y axis is its look direction, so that column is the backward axis in our view.
     const core::Mat4& camera = cam::view(0)->matrix;
     {
-        core::perf::Scope scope(core::perf::RenderUpdate);
+        core::perf::Scope scope(core::perf::kRenderUpdate);
         objects_.renderUpdate(dt, {-camera.m[4], -camera.m[5], -camera.m[6]});
     }
 
     {
-        core::perf::Scope scope(core::perf::AiSound);
+        core::perf::Scope scope(core::perf::kAiSound);
         slibAi_.update();
     }
 
     // The render's HUD step (0x4C1050): FIRe's players advance by the frame's dt (0x62A9A0, the
     // dt in microseconds) before they draw (0x62A6D0, the renderer)
     {
-        core::perf::Scope scope(core::perf::Fire);
+        core::perf::Scope scope(core::perf::kFire);
         if (fire_) {
             // FIRe's own mouse feed (0x70EB90) and then the players' advance
             const io::Input& in = io::current();

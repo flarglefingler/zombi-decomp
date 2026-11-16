@@ -9,12 +9,12 @@
 namespace scr {
 namespace {
 
-TickResult success() { return {{EvalResult::Returned, 0, 0, 0, {}}, {}}; }
+TickResult success() { return {{EvalResult::kReturned, 0, 0, 0, {}}, {}}; }
 
-TickResult aborted() { return {{EvalResult::Aborted, 0, 0, 0, {}}, {}}; }
+TickResult aborted() { return {{EvalResult::kAborted, 0, 0, 0, {}}, {}}; }
 
 TickResult failure(std::string context, std::string reason) {
-    return {{EvalResult::Unsupported, 0, 0, 0, std::move(reason)}, std::move(context)};
+    return {{EvalResult::kUnsupported, 0, 0, 0, std::move(reason)}, std::move(context)};
 }
 
 void advanceWait(f32& wait, f32 dt) {
@@ -131,18 +131,18 @@ TickResult Runtime::runTrack(size_t slot, f32 dt) {
         track.evaluator->setFrameDt(dt);
         EvalResult result = track.evaluator->run(script->nodes, track.resumeWord);
         currentTrack_ = tracks_.size();
-        if (result.status == EvalResult::Unsupported || result.status == EvalResult::Invalid)
+        if (result.status == EvalResult::kUnsupported || result.status == EvalResult::kInvalid)
             return {std::move(result), "function " + script->name};
         if (track.key != key) {
             track.wait = 0;
             track.resumeWord = 0;
             track.evaluator.reset();
-            if (result.status == EvalResult::Aborted) return aborted();
+            if (result.status == EvalResult::kAborted) return aborted();
 
             continue;
         }
 
-        if (result.status == EvalResult::Waiting) {
+        if (result.status == EvalResult::kWaiting) {
             track.wait = result.waitSeconds;
             track.resumeWord = result.nextWord;
         } else {
@@ -151,7 +151,7 @@ TickResult Runtime::runTrack(size_t slot, f32 dt) {
         }
 
         // 0x638EC0 returns at status 3: the other tracks and the rules wait for the next frame.
-        if (result.status == EvalResult::Aborted) return aborted();
+        if (result.status == EvalResult::kAborted) return aborted();
         return success();
     }
 
@@ -175,12 +175,12 @@ TickResult Runtime::gate(size_t index, std::span<const u32> code, const char* ph
 
     // 0x639690 pops a gate's value whatever its status. Every shipped gate is empty, so a
     // status-3 gate stops the modifier explicitly rather than reading an unknown value.
-    if (result.status == EvalResult::Aborted) {
-        result.status = EvalResult::Unsupported;
+    if (result.status == EvalResult::kAborted) {
+        result.status = EvalResult::kUnsupported;
         result.reason = "SCR gate ended with status 3";
     }
 
-    if (result.status != EvalResult::Returned)
+    if (result.status != EvalResult::kReturned)
         return {std::move(result), std::string("rule ") + rules_.entries()[index].rule->name + " " + phase};
     const auto scalar = evaluator.stackScalar();
     if (!scalar)
@@ -259,9 +259,9 @@ TickResult Runtime::runRules(f32 dt) {
         if (traced)
             LOG_INFO("SCR result %s status %u next %zu wait %.3f opcode %08X flags %X", state.rule->name.c_str(),
                      unsigned(result.status), result.nextWord, result.waitSeconds, result.opcode, state.flags);
-        if (result.status == EvalResult::Unsupported || result.status == EvalResult::Invalid)
+        if (result.status == EvalResult::kUnsupported || result.status == EvalResult::kInvalid)
             return {std::move(result), "rule " + state.rule->name + " execution"};
-        if (result.status == EvalResult::Waiting) {
+        if (result.status == EvalResult::kWaiting) {
             state.wait = result.waitSeconds;
             state.resumeWord = result.nextWord;
         } else {
@@ -270,7 +270,7 @@ TickResult Runtime::runRules(f32 dt) {
         }
 
         // 0x638EC0 returns at status 3, before the remaining rules and 0x6784A0.
-        if (result.status == EvalResult::Aborted) return aborted();
+        if (result.status == EvalResult::kAborted) return aborted();
     }
 
     return success();

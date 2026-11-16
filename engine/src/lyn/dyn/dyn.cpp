@@ -168,19 +168,19 @@ Dyn Dyn::load(const res::Resource& resource) {
         z.type = Zdm::Type(r.readU8());
         z.flags = r.readU8();
         switch (z.type) {
-            case Zdm::Sphere:  // 0x548850
+            case Zdm::kSphere:  // 0x548850
                 z.radius = r.readF32();
                 z.center = vec3();
                 r.skip(4);
                 break;
-            case Zdm::Box:  // 0x548740
+            case Zdm::kBox:  // 0x548740
                 z.min = vec3();
                 z.max = vec3();
                 z.center = vec3();
                 r.skip(4);
 
                 break;
-            case Zdm::Ellipsoid:  // 0x7B8E60
+            case Zdm::kEllipsoid:  // 0x7B8E60
                 z.radii = vec3();
                 z.center = vec3();
                 z.ellipsoidFlags = r.readU32();
@@ -502,8 +502,8 @@ void Dyn::collideCandidates(Owner& o, bool prePass, u32 iteration, u32& colFlags
     if (!world_ || zdms_.empty()) return;
     Vec3 lo{kFar, kFar, kFar}, hi{-kFar, -kFar, -kFar};
     for (const Zdm& z : zdms_) {
-        f32 r = z.type == Zdm::Sphere ? z.radius : z.type == Zdm::Ellipsoid ? maxOf3(z.radii) : 0;
-        if (z.type == Zdm::Box) r = std::sqrt(mth::lengthSq(scale(sub(z.max, z.min), 0.5f)));
+        f32 r = z.type == Zdm::kSphere ? z.radius : z.type == Zdm::kEllipsoid ? maxOf3(z.radii) : 0;
+        if (z.type == Zdm::kBox) r = std::sqrt(mth::lengthSq(scale(sub(z.max, z.min), 0.5f)));
         if (o.cur.scaled() && !(z.flags & 1)) r *= maxOf3(mth::scaleOf(o.cur));
         r += 0.01f;
         for (const mth::TrMatrix* m : {&o.cur, &o.old}) {
@@ -590,9 +590,9 @@ void Dyn::computeShapeGlobalVars(Owner& o, u32 j, const cob::Instance& inst) {
     Vec3 c = z.center;
     f32 r = 0;
 
-    if (z.type == Zdm::Sphere) {
+    if (z.type == Zdm::kSphere) {
         r = z.radius;
-    } else if (z.type == Zdm::Ellipsoid) {
+    } else if (z.type == Zdm::kEllipsoid) {
         r = maxOf3(z.radii);
     } else {
         // Box: the centre of its box and half its diagonal (not used by any shipped .dyn)
@@ -614,7 +614,7 @@ void Dyn::computeShapeGlobalVars(Owner& o, u32 j, const cob::Instance& inst) {
     s.radius = s.worldRadius;
     if (s.cobMatrix.scaled()) s.radius = (1.0f / maxOf3(mth::scaleOf(s.cobMatrix))) * s.radius;
     s.half = s.half + s.radius;
-    if (z.type == Zdm::Ellipsoid) {
+    if (z.type == Zdm::kEllipsoid) {
         s.sphereCenter = {s.oldCenter.x / z.radii.x, s.oldCenter.y / z.radii.y, s.oldCenter.z / z.radii.z};
         s.sphereRadius = 1.0f;
     } else {
@@ -726,7 +726,7 @@ void Dyn::testAndCollideTriangle(u32 j, u32 e, u32 t, Vec3 lo, Vec3 hi, u32& col
     if (!(lo.y <= maxOf(a.y, b.y, c.y)) || !(minOf(a.y, b.y, c.y) <= hi.y)) return;
     if (!(lo.z <= maxOf(a.z, b.z, c.z)) || !(minOf(a.z, b.z, c.z) <= hi.z)) return;
     switch (zdms_[j].type) {
-        case Zdm::Sphere:
+        case Zdm::kSphere:
             collideSphereTriangle(j, e, t, n, colFlags);
             break;
         default: {
@@ -902,12 +902,12 @@ bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Ve
         rep.matrix.t = add(w, owner_->old.t);
     }
 
-    if (z.type == Zdm::Box) {
+    if (z.type == Zdm::kBox) {
         rep.responseNormal = rep.triangleNormal;
         return true;
     }
 
-    if (z.type != Zdm::Sphere && z.type != Zdm::Ellipsoid) return true;
+    if (z.type != Zdm::kSphere && z.type != Zdm::kEllipsoid) return true;
     rep.responseNormal = mth::normalized(mth::mulVector(s.cobMatrix, sub(newCenter, contactPoint)));
     return true;
 }

@@ -106,7 +106,7 @@ int vmCheck() {
     const scr::EvalResult result = evaluator.run(stream);
     u32 bits = 0;
     std::memcpy(&bits, evaluator.locals().data(), sizeof(bits));
-    if (result.status != scr::EvalResult::Waiting || result.nextWord != 11 || result.waitSeconds != 0.5f ||
+    if (result.status != scr::EvalResult::kWaiting || result.nextWord != 11 || result.waitSeconds != 0.5f ||
         std::bit_cast<f32>(bits) != 1.25f) {
         std::fprintf(stderr, "SCR VM scalar/wait check failed: status %u ip %zu wait %g value %g (%s)\n", result.status,
                      result.nextWord, result.waitSeconds, std::bit_cast<f32>(bits), result.reason.c_str());
@@ -123,7 +123,7 @@ int vmCheck() {
     scr::Evaluator branchEvaluator(variables);
     const scr::EvalResult branchResult = branchEvaluator.run(branch);
     std::memcpy(&bits, branchEvaluator.locals().data(), sizeof(bits));
-    if (branchResult.status != scr::EvalResult::Returned || bits != 2) {
+    if (branchResult.status != scr::EvalResult::kReturned || bits != 2) {
         std::fprintf(stderr, "SCR VM branch check failed: status %u value %u (%s)\n", branchResult.status, bits,
                      branchResult.reason.c_str());
         return 1;
@@ -148,7 +148,7 @@ int vmCheck() {
     const scr::EvalResult vectorResult = vectorEvaluator.run(vectorStream);
     std::array<f32, 3> transformed{};
     std::memcpy(transformed.data(), vectorEvaluator.locals().data(), 12);
-    if (vectorResult.status != scr::EvalResult::Returned || transformed != std::array<f32, 3>{3.0f, 6.0f, 9.0f}) {
+    if (vectorResult.status != scr::EvalResult::kReturned || transformed != std::array<f32, 3>{3.0f, 6.0f, 9.0f}) {
         std::fprintf(stderr, "SCR VM vector check failed: status %u components %g,%g,%g (%s)\n", vectorResult.status,
                      transformed[0], transformed[1], transformed[2], vectorResult.reason.c_str());
         return 1;
@@ -169,7 +169,7 @@ int vmCheck() {
     };
     const scr::EvalResult constructedResult = constructedVector.run(constructedStream);
     std::memcpy(transformed.data(), constructedVector.locals().data(), 12);
-    if (constructedResult.status != scr::EvalResult::Returned || transformed != std::array<f32, 3>{2.0f, 4.0f, 6.0f}) {
+    if (constructedResult.status != scr::EvalResult::kReturned || transformed != std::array<f32, 3>{2.0f, 4.0f, 6.0f}) {
         std::fprintf(stderr, "SCR VM vector construction/scale failed: status %u components %g,%g,%g (%s)\n",
                      constructedResult.status, transformed[0], transformed[1], transformed[2],
                      constructedResult.reason.c_str());
@@ -184,7 +184,7 @@ int vmCheck() {
     };
     const scr::EvalResult castResult = castEvaluator.run(castStream);
     std::memcpy(&bits, castEvaluator.locals().data(), sizeof(bits));
-    if (castResult.status != scr::EvalResult::Returned || std::bit_cast<f32>(bits) != -3.0f) {
+    if (castResult.status != scr::EvalResult::kReturned || std::bit_cast<f32>(bits) != -3.0f) {
         std::fprintf(stderr, "SCR VM signed cfloat failed: status %u value %g (%s)\n", castResult.status,
                      std::bit_cast<f32>(bits), castResult.reason.c_str());
         return 1;
@@ -194,7 +194,7 @@ int vmCheck() {
     const u32 metaStream[] = {0x00140000, 0, 0x08190000, u32(-2), 0};
     const scr::EvalResult metaResult = metaEvaluator.run(metaStream);
 
-    if (metaResult.status != scr::EvalResult::Waiting || metaResult.nextWord != 0 ||
+    if (metaResult.status != scr::EvalResult::kWaiting || metaResult.nextWord != 0 ||
         metaEvaluator.metaResumeWord() != 0)
         throw std::runtime_error("SCR meta resume PC check failed");
     scr::Variables globals;
@@ -211,7 +211,7 @@ int vmCheck() {
     };
     const scr::EvalResult globalResult = globalEvaluator.run(globalStream);
     std::memcpy(&bits, globalEvaluator.locals().data(), sizeof(bits));
-    if (globalResult.status != scr::EvalResult::Returned || bits != 7) {
+    if (globalResult.status != scr::EvalResult::kReturned || bits != 7) {
         std::fprintf(stderr, "SCR VM global array check failed: status %u value %u (%s)\n", globalResult.status, bits,
                      globalResult.reason.c_str());
         return 1;
@@ -223,7 +223,7 @@ int vmCheck() {
     const u32 dtStream[] = {0x0C1E0000, 0, 4, 0x1BEF0000, 0x09F60000, 0};
     const scr::EvalResult dtResult = sharedEvaluator.run(dtStream);
     std::memcpy(&bits, shared.data(), 4);
-    if (dtResult.status != scr::EvalResult::Returned || std::bit_cast<f32>(bits) != 0.125f)
+    if (dtResult.status != scr::EvalResult::kReturned || std::bit_cast<f32>(bits) != 0.125f)
         throw std::runtime_error("SCR shared globals/TIME_GetDT check failed");
     scr::Variables structVars;
     structVars.bufferSize = 144;
@@ -245,7 +245,7 @@ int vmCheck() {
     };
     const scr::EvalResult fieldResult = fieldEvaluator.run(fieldStream);
     std::memcpy(&bits, fieldEvaluator.locals().data(), sizeof(bits));
-    if (fieldResult.status != scr::EvalResult::Returned || bits != 7) {
+    if (fieldResult.status != scr::EvalResult::kReturned || bits != 7) {
         std::fprintf(stderr, "SCR VM field check failed: status %u value %u (%s)\n", fieldResult.status, bits,
                      fieldResult.reason.c_str());
         return 1;
@@ -255,7 +255,7 @@ int vmCheck() {
     const u32 stockStream[] = {0x0BBA0000, 1, 0x1BE80000, 0};
     const scr::EvalResult stockResult = stockEvaluator.run(stockStream);
 
-    if (stockResult.status != scr::EvalResult::Returned ||
+    if (stockResult.status != scr::EvalResult::kReturned ||
         !std::all_of(stockEvaluator.locals().begin() + 4, stockEvaluator.locals().end(),
                      [](u8 byte) { return byte == 0; })) {
         std::fprintf(stderr, "SCR VM 140-byte stock reset failed: status %u (%s)\n", stockResult.status,
@@ -294,7 +294,7 @@ int vmCheck() {
     };
     const scr::EvalResult nativeResult = nativeEvaluator.run(nativeStream);
     std::memcpy(&bits, nativeEvaluator.locals().data(), 4);
-    if (nativeResult.status != scr::EvalResult::Returned || bits != 23 || !nativeProbe.seen) {
+    if (nativeResult.status != scr::EvalResult::kReturned || bits != 23 || !nativeProbe.seen) {
         std::fprintf(stderr, "SCR VM AI native bridge check failed: status %u value %u (%s)\n", nativeResult.status,
                      bits, nativeResult.reason.c_str());
         return 1;
@@ -315,7 +315,7 @@ int vmCheck() {
         0,
     };
     const scr::EvalResult pointerResult = pointerEvaluator.run(pointerStream);
-    if (pointerResult.status != scr::EvalResult::Returned || !nativeProbe.seen ||
+    if (pointerResult.status != scr::EvalResult::kReturned || !nativeProbe.seen ||
         pointerEvaluator.stackScalar() != std::optional<u32>(23))
         throw std::runtime_error("SCR narrow string pointer copy check failed: " + pointerResult.reason);
 
@@ -328,7 +328,7 @@ int vmCheck() {
         u32 cintValue = 0;
 
         std::memcpy(&cintValue, cintEvaluator.locals().data(), 4);
-        if (cintResult.status != scr::EvalResult::Returned || cintValue != expected)
+        if (cintResult.status != scr::EvalResult::kReturned || cintValue != expected)
             throw std::runtime_error("SCR cint _ftol2 check failed: " + std::to_string(cintValue));
     }
 
@@ -363,7 +363,7 @@ int vmCheck() {
         0x3A9EFFFF, 0,
     };
     const scr::EvalResult modifierResult = modifierEvaluator.run(modifierStream);
-    if (modifierResult.status != scr::EvalResult::Returned || !modifierProbe.found || !modifierProbe.set)
+    if (modifierResult.status != scr::EvalResult::kReturned || !modifierProbe.found || !modifierProbe.set)
         throw std::runtime_error("SCR modifier native stack/selection check failed: " + modifierResult.reason);
     struct VectorSetterProbe {
         bool set = false;
@@ -391,7 +391,7 @@ int vmCheck() {
         0,
     };
     const scr::EvalResult vectorSetterResult = vectorSetterEvaluator.run(vectorSetterStream);
-    if (vectorSetterResult.status != scr::EvalResult::Returned || !vectorSetterProbe.set)
+    if (vectorSetterResult.status != scr::EvalResult::kReturned || !vectorSetterProbe.set)
         throw std::runtime_error("SCR MDF_Setv argument check failed: " + vectorSetterResult.reason);
     struct ParticleProbe {
         bool emitterSet = false, reset = false;
@@ -426,7 +426,7 @@ int vmCheck() {
         0x12345678, 0x080C0000, 0x3AADFFFF, 0x080D0000, 0x0010000A, 0,
     };
     const scr::EvalResult particleResult = particleEvaluator.run(particleStream);
-    if (particleResult.status != scr::EvalResult::Returned || !particleProbe.emitterSet || !particleProbe.reset)
+    if (particleResult.status != scr::EvalResult::kReturned || !particleProbe.emitterSet || !particleProbe.reset)
         throw std::runtime_error("SCR PAR native stack/selection check failed: " + particleResult.reason);
 
     // SCR_MainActorSet / Get on the engine's slots (DAT_00DA7338), which need no world
@@ -438,7 +438,7 @@ int vmCheck() {
     u32 actorValue = 0;
     std::memcpy(&actorValue, actorEvaluator.locals().data(), 4);
     scr::mainActorsClear();
-    if (actorResult.status != scr::EvalResult::Returned || actorValue != 0x2468)
+    if (actorResult.status != scr::EvalResult::kReturned || actorValue != 0x2468)
         throw std::runtime_error("SCR main actor native stack check failed: " + actorResult.reason);
     scr::Variables copyVars;
     copyVars.bufferSize = 280;
@@ -455,7 +455,7 @@ int vmCheck() {
     const u32 copyStream[] = {0x0BBA0000, 0, 0x0BBA0000, 1, 0x09F70000, 140, 0};
     const scr::EvalResult copyResult = copyEvaluator.run(copyStream);
 
-    if (copyResult.status != scr::EvalResult::Returned ||
+    if (copyResult.status != scr::EvalResult::kReturned ||
         !std::equal(copyEvaluator.locals().begin(), copyEvaluator.locals().begin() + 140,
                     copyEvaluator.locals().begin() + 140)) {
         std::fprintf(stderr, "SCR VM 140-byte copy check failed: status %u (%s)\n", copyResult.status,
@@ -474,7 +474,7 @@ int vmCheck() {
     };
     const scr::EvalResult switchResult = switchEvaluator.run(switchStream);
     std::memcpy(&bits, switchEvaluator.locals().data(), sizeof(bits));
-    if (switchResult.status != scr::EvalResult::Returned || bits != 9) {
+    if (switchResult.status != scr::EvalResult::kReturned || bits != 9) {
         std::fprintf(stderr, "SCR VM switch check failed: status %u value %u (%s)\n", switchResult.status, bits,
                      switchResult.reason.c_str());
         return 1;
@@ -528,7 +528,7 @@ int vmCheck() {
     };
     const scr::EvalResult callResult = callEvaluator.run(callStream);
     std::memcpy(&bits, callEvaluator.globals().data() + 20, 4);
-    if (callResult.status != scr::EvalResult::Returned || bits != 42) {
+    if (callResult.status != scr::EvalResult::kReturned || bits != 42) {
         std::fprintf(stderr, "SCR VM procedure argument/global check failed: status %u value %u (%s)\n",
                      callResult.status, bits, callResult.reason.c_str());
         return 1;
@@ -543,7 +543,7 @@ int vmCheck() {
     };
     const scr::EvalResult returnResult = returnEvaluator.run(returnStream);
     std::memcpy(&bits, returnEvaluator.locals().data(), 4);
-    if (returnResult.status != scr::EvalResult::Returned || bits != 17) {
+    if (returnResult.status != scr::EvalResult::kReturned || bits != 17) {
         std::fprintf(stderr, "SCR VM procedure return check failed: status %u value %u (%s)\n", returnResult.status,
                      bits, returnResult.reason.c_str());
         return 1;
@@ -556,7 +556,7 @@ int vmCheck() {
     };
     const scr::EvalResult byRefResult = byRefEvaluator.run(byRefStream);
     std::memcpy(&bits, byRefEvaluator.locals().data(), 4);
-    if (byRefResult.status != scr::EvalResult::Returned || bits != 31)
+    if (byRefResult.status != scr::EvalResult::kReturned || bits != 31)
         throw std::runtime_error("SCR by-reference procedure argument did not write caller");
     scr::Procedure waitEcho;
     waitEcho.name = "WaitEcho";
@@ -582,11 +582,11 @@ int vmCheck() {
     };
 
     const auto waitingCall = waitCallEvaluator.run(waitCallStream);
-    if (waitingCall.status != scr::EvalResult::Waiting || waitingCall.nextWord != 5 || waitingCall.waitSeconds != 0.5f)
+    if (waitingCall.status != scr::EvalResult::kWaiting || waitingCall.nextWord != 5 || waitingCall.waitSeconds != 0.5f)
         throw std::runtime_error("SCR procedure wait did not yield to the parent");
     const auto resumedCall = waitCallEvaluator.run(waitCallStream, waitingCall.nextWord);
     std::memcpy(&bits, waitCallEvaluator.locals().data(), 4);
-    if (resumedCall.status != scr::EvalResult::Returned || bits != 77)
+    if (resumedCall.status != scr::EvalResult::kReturned || bits != 77)
         throw std::runtime_error("SCR procedure wait did not preserve its local and caller stack");
     scr::Procedure outerWait;
     outerWait.name = "OuterWait";
@@ -607,8 +607,8 @@ int vmCheck() {
     const auto nestedWaiting = nestedWaitEvaluator.run(nestedWaitStream);
     const auto nestedResumed = nestedWaitEvaluator.run(nestedWaitStream, nestedWaiting.nextWord);
     std::memcpy(&bits, nestedWaitEvaluator.locals().data(), 4);
-    if (nestedWaiting.status != scr::EvalResult::Waiting || nestedWaiting.nextWord != 5 ||
-        nestedResumed.status != scr::EvalResult::Returned || bits != 83)
+    if (nestedWaiting.status != scr::EvalResult::kWaiting || nestedWaiting.nextWord != 5 ||
+        nestedResumed.status != scr::EvalResult::kReturned || bits != 83)
         throw std::runtime_error("SCR two-level procedure wait did not retain both frames");
 
     // 0x517C30/0x517690/0x517540: a text handle is recycled after deletion, and
@@ -663,7 +663,7 @@ int vmCheck() {
         0,
     };
     const scr::EvalResult eventResult = eventEvaluator.run(eventStream);
-    if (eventResult.status != scr::EvalResult::Returned || !eventProbe.resurrected || !eventProbe.rotated ||
+    if (eventResult.status != scr::EvalResult::kReturned || !eventProbe.resurrected || !eventProbe.rotated ||
         !eventProbe.focal)
         throw std::runtime_error("EVE script opcode bridge check failed: " + eventResult.reason);
 
@@ -678,7 +678,7 @@ int vmCheck() {
     scr::Registry destroyNatives = scr::natives();
     destroyNatives.add(0x19D2FFFF, [&](scr::Evaluator& e) {  // OBJ_DestroyRequest
         destroyProbe.destroyed = e.takeObject();
-        return destroyProbe.destroyed == e.baseObject() ? scr::NativeResult{scr::NativeResult::Aborted, {}}
+        return destroyProbe.destroyed == e.baseObject() ? scr::NativeResult{scr::NativeResult::kAborted, {}}
                                                         : scr::NativeResult{};
     });
 
@@ -838,7 +838,7 @@ int main(int argc, char** argv) {
             return runOnWorld(
                        env,
                        {modifier(*effectHandle), word(param), word(0), vectorWords(v[0], v[1], v[2]), {0x3AA0FFFF}})
-                       .result.status == scr::EvalResult::Returned;
+                       .result.status == scr::EvalResult::kReturned;
         };
 
         if (!effectHandle || !*effectHandle || !effect || !setv(101, {7, 8, 9}) || effect->effect().vectors[1].x != 7 ||
@@ -852,7 +852,7 @@ int main(int argc, char** argv) {
         auto callAI = [&](u32 target, std::string_view name) {
             const WorldRun run =
                 runOnWorld(env, {stringWords(name), {0x0BBA0000, 1}, object(target), {0x1C050000}}, 0, stock);
-            return run.result.status == scr::EvalResult::Returned && run.value ? i32(*run.value) : -3;
+            return run.result.status == scr::EvalResult::kReturned && run.value ? i32(*run.value) : -3;
         };
 
         if (callAI(0x60006592u, "Test_ActorPivotInBV") != 23 || callAI(0x60006592u, "MissingMethod") != -1 ||
@@ -864,7 +864,7 @@ int main(int argc, char** argv) {
         const auto modifierHandle =
             runOnWorld(env, {word(ai::kComponent), word(0), object(0x60006592u), {0x3AADFFFF}}).value;
         auto control = [&](std::vector<u32> selection, u32 native, bool on) {
-            return runOnWorld(env, {selection, word(on ? 1 : 0), {native}}).result.status == scr::EvalResult::Returned;
+            return runOnWorld(env, {selection, word(on ? 1 : 0), {native}}).result.status == scr::EvalResult::kReturned;
         };
 
         obj::GameObject* probeObject = world.loadedObject(0x60006592u);
@@ -893,7 +893,7 @@ int main(int argc, char** argv) {
             duplicate ? runOnWorld(env, {{0x0BBA0000, 0}, object(*duplicate), {0x189CFFFF, 0x0AF80000}}) : WorldRun{};
 
         if (!duplicate || !*duplicate || copyPosition.vector != std::array<f32, 3>{1, 2, 3} ||
-            runOnWorld(env, {object(*duplicate), {0x19D2FFFF}}, *duplicate).result.status != scr::EvalResult::Aborted)
+            runOnWorld(env, {object(*duplicate), {0x19D2FFFF}}, *duplicate).result.status != scr::EvalResult::kAborted)
             throw std::runtime_error("SCR object duplication and destruction failed");
 
         // 0x6F7630 reads the variables of the SCR modifier ultramdf selected, then the selection
@@ -926,7 +926,7 @@ int main(int argc, char** argv) {
         u32 otherValue = 0, ownValue = 0;
         std::memcpy(&otherValue, other->globals()->data() + 4, 4);
         std::memcpy(&ownValue, own->globals()->data() + 4, 4);
-        if (globalsResult.status != scr::EvalResult::Returned || otherValue != 0x31 || ownValue != 0x32)
+        if (globalsResult.status != scr::EvalResult::kReturned || otherValue != 0x31 || ownValue != 0x32)
             throw std::runtime_error("SCR selected-modifier global check failed: " + globalsResult.reason);
         world.destroy(*probeObject);
         if (control(modifier(*modifierHandle), 0x3A9AFFFF, true))
@@ -951,7 +951,7 @@ int main(int argc, char** argv) {
                              floatWords(0.4f),
                              floatWords(0.5f),
                              {0x00B00003}})
-                    .result.status != scr::EvalResult::Returned)
+                    .result.status != scr::EvalResult::kReturned)
             throw std::runtime_error("Front Gates SCR material animation handle failed");
         world.matAnimCommands().run();
         obj::GameObject* cloud = world.loadedObject(0x7DD06AA3u);
@@ -998,7 +998,7 @@ int main(int argc, char** argv) {
         textCode.insert(textCode.end(), {0x09F70000, 140, 0});
         scr::Evaluator textVm(textCaller, nullptr, &textProgram, &env);
         const scr::EvalResult textResult = textVm.run(textCode);
-        if (textResult.status != scr::EvalResult::Returned)
+        if (textResult.status != scr::EvalResult::kReturned)
             throw std::runtime_error("shipped LD_Text_Create stopped at word " + std::to_string(textResult.nextWord) +
                                      ": " + textResult.reason);
         u32 textIndex = ~0u;
@@ -1084,7 +1084,7 @@ int main(int argc, char** argv) {
                                 const scr::EvalResult result = vm.run(code);
                                 u32 actual = 0;
                                 std::memcpy(&actual, vm.globals().data() + 20, 4);
-                                if (result.status != scr::EvalResult::Returned || actual != std::bit_cast<u32>(42.0f))
+                                if (result.status != scr::EvalResult::kReturned || actual != std::bit_cast<u32>(42.0f))
                                     throw std::runtime_error("shipped SCR_Helico_SetInitSpeed call failed: " +
                                                              result.reason);
                             }
@@ -1108,10 +1108,10 @@ int main(int argc, char** argv) {
                                                          &traceRules, nullptr, &trackProbe);
                                     scr::EvalResult step = trace.run(script.nodes);
 
-                                    if (step.status != scr::EvalResult::Waiting)
+                                    if (step.status != scr::EvalResult::kWaiting)
                                         throw std::runtime_error("Front Gates SCR init did not wait");
                                     step = trace.run(script.nodes, step.nextWord);
-                                    if (step.status != scr::EvalResult::Returned || !trackProbe.stopped)
+                                    if (step.status != scr::EvalResult::kReturned || !trackProbe.stopped)
                                         throw std::runtime_error("Front Gates SCR init failed at " +
                                                                  std::to_string(step.nextWord) + ": " + step.reason);
                                     for (u32 offset : {24u, 80u, 84u, 88u, 92u}) {
@@ -1185,7 +1185,7 @@ int main(int argc, char** argv) {
                                 const scr::EvalResult result = vm.run(code);
                                 u32 actual = 0;
                                 std::memcpy(&actual, vm.locals().data(), 4);
-                                if (result.status != scr::EvalResult::Returned || actual != 1 || !probe.seen)
+                                if (result.status != scr::EvalResult::kReturned || actual != 1 || !probe.seen)
                                     throw std::runtime_error("shipped LD_Test_ActorPivotInBV call failed: " +
                                                              result.reason);
                                 scr::RuleStates rules(program);
@@ -1221,7 +1221,7 @@ int main(int argc, char** argv) {
                                                        &rules);
                                 startVm.setNatives(zone);
                                 const scr::EvalResult startResult = startVm.run(start->execution);
-                                if (startResult.status != scr::EvalResult::Returned || flagsFor(sun) != 0 ||
+                                if (startResult.status != scr::EvalResult::kReturned || flagsFor(sun) != 0 ||
                                     flagsFor(start) != 2)
                                     throw std::runtime_error("shipped Start_Thunder rule control failed: " +
                                                              startResult.reason);

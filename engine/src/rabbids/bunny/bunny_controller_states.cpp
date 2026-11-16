@@ -1141,16 +1141,16 @@ void BunnyController::environmentGrabStart(i32 event) {
 
     auto grab = std::make_unique<BehaviourLadderGrab>();
     grab->targetSet(player);
-    auto kind = BehaviourLadderGrab::Top;
+    auto kind = BehaviourLadderGrab::kTop;
     if (event == 0x22) {
         Puppet* p = player->puppet();
         Puppet* z = actor_.puppet();
         if (!p || !z) return;
         const f32 side = core::dot(p->object->xAxisGet(), z->position() - p->position());
-        kind = side < 0.0f ? BehaviourLadderGrab::BottomLeft : BehaviourLadderGrab::BottomRight;
+        kind = side < 0.0f ? BehaviourLadderGrab::kBottomLeft : BehaviourLadderGrab::kBottomRight;
     }
 
-    if (event == 0x23) kind = BehaviourLadderGrab::Middle;
+    if (event == 0x23) kind = BehaviourLadderGrab::kMiddle;
     grab->kindSet(kind);
     start(std::move(grab));
 }

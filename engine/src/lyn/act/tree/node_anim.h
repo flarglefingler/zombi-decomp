@@ -29,7 +29,7 @@ public:
     // 0x782640: the track list, and the range (a start below 0 is 0, an end below 0 the duration),
     // from its start. The player's signal map is deleted (0x796FC0); the node takes its tree's
     // signal lists (+0xB0 = tree +0x84).
-    void trackListSet(const anim::TrackList* trackList, f32 rangeStart, f32 rangeEnd);
+    void trackListSet(const anim::AnimationTrackList* trackList, f32 rangeStart, f32 rangeEnd);
 
     void reset() override;                                // 0x782500
     f32 time() const override;                            // 0x781F20: the time past the range's start
@@ -44,7 +44,7 @@ public:
     void weightsVisit() override;
     void actionVisit(u16 action) override { invokingAction = action; }  // 0x836720
 
-    const anim::TrackList* trl = nullptr;  // +0xA0
+    const anim::AnimationTrackList* trl = nullptr;  // +0xA0
     f32 playTime = 0;                      // +0xB8: the player's time (s)
     f32 start = -1, end = -1;              // +0x110, +0x114: the range
     f32 speed = 1;                         // +0x118

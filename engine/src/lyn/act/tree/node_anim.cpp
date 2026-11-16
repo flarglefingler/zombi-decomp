@@ -11,7 +11,7 @@ NodeAnim::~NodeAnim() {
     if (trl) signalMapDelete();
 }
 
-void NodeAnim::trackListSet(const anim::TrackList* trackList, f32 rangeStart, f32 rangeEnd) {
+void NodeAnim::trackListSet(const anim::AnimationTrackList* trackList, f32 rangeStart, f32 rangeEnd) {
     // 0x782640: the old track list's player let go (0x796FC0 -> 0x797040: its signal map cut and
     // deleted); the new one's player state (0x7970C0) has no map until the node's reset or setRatio
     if (trl) signalMapDelete();

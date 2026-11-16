@@ -19,7 +19,7 @@ struct CcdConstraint final : Constraint {
     // bodies are put in a pair's order (0x8777A0); when `body` comes first the normal is turned.
     CcdConstraint(Body& body, Body& hit, Vec3 point, Vec3 normal, f32 separation);
 
-    Type type() const override { return Constraint::Ccd; }
+    Type type() const override { return Constraint::kCcd; }
     void setupRows(JointRowContext& c) override;  // 0x937120
 
     V4 pointA, pointB;  // +0x50, +0x60: in the bodies' frames, w cleared

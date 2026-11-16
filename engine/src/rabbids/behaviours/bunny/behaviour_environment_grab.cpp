@@ -225,7 +225,7 @@ void BehaviourLadderGrab::enter(bool resumed) {
     ladder_ = nullptr;
     if (resumed) target_ = nullptr;
     PlayableActor* target = player();
-    if (kind_ == Middle && target && target->ladder()) {
+    if (kind_ == kMiddle && target && target->ladder()) {
         fallDamage_ = target->ladderGrabFallDamage(target->ladder()->object->posGet().z);
         spared_ = fallDamage_ < target->healthOf(false) || hitImmune(*target);
         if (!spared_)
@@ -248,18 +248,18 @@ i32 BehaviourLadderGrab::begin(PlayableActor& player) {
     i32 generic = first[kind_];
     const i32 action = puppet->actions().action();
 
-    if (kind_ == Top && action == 321) {
+    if (kind_ == kTop && action == 321) {
         const f32 ratio = puppet->actions().nodeRatio(-1);
         core::Vec3 top = ladder->up().point();
         top.z -= ladder->up().pointHeight();
         if (ratio <= 0.7f || (ratio < 0.95f && core::length(owner_->object->posGet() - top) > 1.5f)) return kRunning;
     }
 
-    if (kind_ == BottomRight || kind_ == BottomLeft) {
+    if (kind_ == kBottomRight || kind_ == kBottomLeft) {
         if (action == 310 && puppet->actions().nodeRatio(-1) <= 0.9f) return kRunning;
-        if (kind_ == BottomRight &&
+        if (kind_ == kBottomRight &&
             core::dot(puppet->object->xAxisGet(), zombie->position() - puppet->position()) < 0.0f)
-            generic = first[BottomLeft];
+            generic = first[kBottomLeft];
     }
 
     // 0x101750D0: the ladder's frame at its last bar.
@@ -270,7 +270,7 @@ i32 BehaviourLadderGrab::begin(PlayableActor& player) {
     frame_.m[13] += offset.y;
     frame_.m[14] += offset.z;
     static_cast<BehaviourLadder&>(*record->behaviour).grabHandOff();
-    pair(player, generic, kind_ == Top ? 1 : 0, kind_ == Top ? 6 : 1, kind_ == Top ? 6 : 2, false);
+    pair(player, generic, kind_ == kTop ? 1 : 0, kind_ == kTop ? 6 : 1, kind_ == kTop ? 6 : 2, false);
     player.rumbleGrabEnter();
     ladder_ = g_AIFunctionTable->OBJ_ObjRefGet(ladder->object);
     zombie->unColAdd(ladder->object);
@@ -307,8 +307,8 @@ i32 BehaviourLadderGrab::update(f32, bool abort) {
         if (phase_ == 4 || phase_ == 5) {
             if (playerPair_.ended()) restorePlayerCollision(*target);
             if (Puppet* puppet = target->puppet(); puppet && puppet->signalNow(1001)) {
-                if (kind_ == Middle && fallDamage_ > 0.0f) fallHit(*target, spared_ ? fallDamage_ : 0.0f);
-                if (kind_ != Middle && !spared_) bite(*target);
+                if (kind_ == kMiddle && fallDamage_ > 0.0f) fallHit(*target, spared_ ? fallDamage_ : 0.0f);
+                if (kind_ != kMiddle && !spared_) bite(*target);
             }
         }
 
@@ -317,7 +317,7 @@ i32 BehaviourLadderGrab::update(f32, bool abort) {
 
     if (phase_ == 5) bite(*target);
     if (!zombiePair_.succeeded()) return kFailed;
-    const bool top = kind_ == Top;
+    const bool top = kind_ == kTop;
     switch (phase_) {
         case 2: {
             constexpr i32 second[] = {0x200033, 0x200037, 0x20004B, 0x200041};
@@ -331,7 +331,7 @@ i32 BehaviourLadderGrab::update(f32, bool abort) {
             const i32 generic = spared[kind_] + (!top && !spared_ ? 1 : 0);
             f32 zombieScale = 1.0f, playerScale = 1.0f;
 
-            if (kind_ == Middle && ladder_) {
+            if (kind_ == kMiddle && ladder_) {
                 if (OBJ* ladder = g_AIFunctionTable->SCR_ObjRefResolve(ladder_)) {
                     const f32 baseZ = ladder->posGet().z;
                     if (Puppet* zombie = owner_->puppet()) zombieScale = ladderFallScale(*zombie, generic, baseZ);
@@ -347,7 +347,7 @@ i32 BehaviourLadderGrab::update(f32, bool abort) {
             return kRunning;
         }
         case 4:
-            if (kind_ == Middle && fallDamage_ > 0.0f) fallHit(*target, fallDamage_);
+            if (kind_ == kMiddle && fallDamage_ > 0.0f) fallHit(*target, fallDamage_);
             return kDone;
         case 5:
             if (target->alive()) return kDone;

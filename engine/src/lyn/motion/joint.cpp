@@ -99,14 +99,14 @@ void Joint::setStrength(f32 s) {
     // 0x7297B0: 0x72B5E0 for a hinge, 0x72B790 for a spherical joint: the gain into the
     // description (0x87C6A0 / 0x87C8A0, a wake of A), the motor applied, the strength into the
     // constraint's info (+0x68 / +0x8C: MtnConstraint::strength)
-    if (link && (kind() == mot::Constraint::Hinge || kind() == mot::Constraint::Spherical)) link->strength = s;
-    if (kind() == mot::Constraint::Hinge) {
+    if (link && (kind() == mot::Constraint::kHinge || kind() == mot::Constraint::kSpherical)) link->strength = s;
+    if (kind() == mot::Constraint::kHinge) {
         hingeStrength_ = s;
         auto& hinge = static_cast<mot::Hinge&>(*library_);
         hinge.desc.maxForce = motorGain(s);
         wakeA(hinge);
         applyHingeMotor();
-    } else if (kind() == mot::Constraint::Spherical) {
+    } else if (kind() == mot::Constraint::kSpherical) {
         sphericalStrength_ = s;
         auto& spherical = static_cast<mot::Spherical&>(*library_);
         spherical.desc.maxForce = motorGain(s);

@@ -53,7 +53,7 @@ public:
     Vec3 average;                          // +0xF0: the vertices' average (0x8F87B0)
 
 private:
-    ShapeConvex() : Shape(Convex) {}
+    ShapeConvex() : Shape(kConvex) {}
 
     f32 volume_ = 0.0f;      // +0x28
     Vec3 centre_;            // +0x2C

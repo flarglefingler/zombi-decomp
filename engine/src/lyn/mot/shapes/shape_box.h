@@ -8,7 +8,7 @@ namespace mot {
 
 class ShapeBox final : public Shape {
 public:
-    explicit ShapeBox(Vec3 halfExtents) : Shape(Box), halfExtents(halfExtents) {}
+    explicit ShapeBox(Vec3 halfExtents) : Shape(kBox), halfExtents(halfExtents) {}
     Aabb aabb(const Transform& world) const override;  // 0x8ED420
     f32 volume() const override;                       // 0x879EF0
     Matrix3 unitInertia() const override;              // 0x8799B0

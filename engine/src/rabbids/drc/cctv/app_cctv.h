@@ -34,28 +34,28 @@ public:
 
 private:
     enum Clip : size_t {
-        Popup,
-        All,
-        Ammo,
-        Letters,
-        Various,
-        Weapon,
-        Right,
-        Left,
-        Back,
-        Area1,
-        Pin1,
-        Area2,
-        Pin2,
-        Area3,
-        Pin3,
-        PopupBack,
-        PopupPin,
-        PopupGuns,
-        PopupAmmo,
-        PopupHealth,
-        PopupOther,
-        ClipCount
+        kPopup,
+        kAll,
+        kAmmo,
+        kLetters,
+        kVarious,
+        kWeapon,
+        kRight,
+        kLeft,
+        kBack,
+        kArea1,
+        kPin1,
+        kArea2,
+        kPin2,
+        kArea3,
+        kPin3,
+        kPopupBack,
+        kPopupPin,
+        kPopupGuns,
+        kPopupAmmo,
+        kPopupHealth,
+        kPopupOther,
+        kClipCount
     };
 
     struct Area {
@@ -80,8 +80,8 @@ private:
     };
 
     std::vector<Letter> letters_; // +0xDC m_deeLetters
-    std::array<HudElement, ClipCount> clips_;
-    std::array<u32, ClipCount> zones_{};
+    std::array<HudElement, kClipCount> clips_;
+    std::array<u32, kClipCount> zones_{};
     std::vector<i32> wards_;
     std::vector<Area> areas_;
     size_t ward_ = 0;  // +0x14C

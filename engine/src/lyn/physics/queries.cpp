@@ -175,7 +175,7 @@ struct Queries::Hit final : CastHit {
 // collision has nothing to switch.
 struct Queries::BodyImplementation final : Body {
     // [I] Static when the .mtn body is (nothing simulated)
-    bool staticIs() const override { return modifier->file().bodies[index].type == motion::Body::Static; }
+    bool staticIs() const override { return modifier->file().bodies[index].type == motion::Body::kStatic; }
     void collisionSet(bool) override {}
     void queryFlagsSet(u64) override {} // Query-only fallback has no library shapes.
     void positionGet(core::Vec3* out) const override {
@@ -320,7 +320,7 @@ struct Queries::ResultImplementation final : Result {
 };
 
 struct Queries::Cast {
-    enum Kind { Ray, Sphere, Capsule, OverlapSphere, OverlapBox, OverlapBoxBodies } kind = Ray;
+    enum Kind { kRay, kSphere, kCapsule, kOverlapSphere, kOverlapBox, kOverlapBoxBodies } kind = kRay;
     i32 context = 0;
     World* world = nullptr;
     i32 maxHits = 0;
@@ -424,7 +424,7 @@ Result* Queries::castRayWorld(i32 context, World* world, Ray* ray, i32 maxHits, 
     const RayImplementation& r = *static_cast<RayImplementation*>(ray);
     Cast c;
 
-    c.kind = Cast::Ray;
+    c.kind = Cast::kRay;
     c.context = context;
     c.world = world;
     c.origin = r.origin;
@@ -444,7 +444,7 @@ Result* Queries::castSphereSweepWorld(i32 context, World* world, SphereSweep* sw
     const Sweep& s = *static_cast<Sweep*>(sweep);
     Cast c;
 
-    c.kind = Cast::Sphere;
+    c.kind = Cast::kSphere;
     c.context = context;
     c.world = world;
     c.origin = s.origin;
@@ -468,7 +468,7 @@ Result* Queries::overlapSphereWorld(i32 context, World* world, Sphere* sphere, i
     const SphereImplementation& s = *static_cast<SphereImplementation*>(sphere);
     Cast c;
 
-    c.kind = Cast::OverlapSphere;
+    c.kind = Cast::kOverlapSphere;
     c.context = context;
     c.world = world;
     c.origin = s.centre;
@@ -487,7 +487,7 @@ Result* Queries::overlapBoxWorld(i32 context, World* world, Box* box, i32 maxHit
     const BoxImplementation& b = *static_cast<BoxImplementation*>(box);
     Cast c;
 
-    c.kind = Cast::OverlapBox;
+    c.kind = Cast::kOverlapBox;
     c.context = context;
     c.world = world;
     c.frame = b.frame;
@@ -507,7 +507,7 @@ Result* Queries::overlapBoxBodies(i32 context, Body* const* bodies, u32 bodyCoun
     const BoxImplementation& b = *static_cast<BoxImplementation*>(box);
     Cast c;
 
-    c.kind = Cast::OverlapBoxBodies;
+    c.kind = Cast::kOverlapBoxBodies;
     c.context = context;
     c.frame = b.frame;
     c.halfExtents = b.halfExtents;
@@ -531,7 +531,7 @@ Result* Queries::castCapsuleSweepWorld(i32 context, World* world, CapsuleSweep* 
     const Capsule& s = *static_cast<Capsule*>(sweep);
     Cast c;
 
-    c.kind = Cast::Capsule;
+    c.kind = Cast::kCapsule;
     c.context = context;
     c.world = world;
     c.origin = s.centre;
@@ -572,7 +572,7 @@ void Queries::libraryCast(const Cast& c) {
     // the engine's (0x7348A0): its entity (+4), body wrapper (+8), shape wrapper (+0xC), entry
     // (+0x10), triangle (+0x14), position, normal and distance
     motion::Physics* p = motion::Physics::instance();
-    const bool bodyList = c.kind == Cast::OverlapBoxBodies;
+    const bool bodyList = c.kind == Cast::kOverlapBoxBodies;
     if (!p || (!bodyList && (!c.world || u32(c.world->index) >= p->worldCount()))) return;
     const mot::World& world = p->world(bodyList ? 0u : u32(c.world->index)).library();
     mot::QueryFilter f;
@@ -583,15 +583,15 @@ void Queries::libraryCast(const Cast& c) {
     const u32 maxHits = u32(std::max(0, c.maxHits));
     mot::QueryResult r;
 
-    if (c.kind == Cast::Ray)
+    if (c.kind == Cast::kRay)
         r = mot::castRayWorld(world, c.origin, c.dir, c.length, maxHits, f);
-    else if (c.kind == Cast::Sphere)
+    else if (c.kind == Cast::kSphere)
         r = mot::castSphereWorld(world, mot::sphereDescriptor(c.origin, c.radius, c.dir, c.length), maxHits, f);
-    else if (c.kind == Cast::OverlapSphere)
+    else if (c.kind == Cast::kOverlapSphere)
         r = mot::overlapSphereWorld(world, c.origin, c.radius, maxHits, f);
-    else if (c.kind == Cast::OverlapBox)
+    else if (c.kind == Cast::kOverlapBox)
         r = mot::overlapBoxWorld(world, mot::Transform::fromMat4(c.frame), c.halfExtents, maxHits, f);
-    else if (c.kind == Cast::OverlapBoxBodies)
+    else if (c.kind == Cast::kOverlapBoxBodies)
         r = mot::overlapBoxBodies(c.bodies, mot::Transform::fromMat4(c.frame), c.halfExtents, maxHits, f);
     else
         r = mot::castCapsuleWorld(
@@ -634,7 +634,7 @@ void Queries::libraryHitSet(Hit& h, motion::PhysicsBody& body, u32 entry, u32 tr
 void Queries::queriesRun(i32 context) {
     // vt+0xFC (0x8D2760): the context's queued casts, in the order they were queued
     for (const Cast& c : queued_)
-        if (c.context == context && (c.world || c.kind == Cast::OverlapBoxBodies) && c.maxHits >= 0) libraryCast(c);
+        if (c.context == context && (c.world || c.kind == Cast::kOverlapBoxBodies) && c.maxHits >= 0) libraryCast(c);
     std::erase_if(queued_, [&](const Cast& c) { return c.context == context; });
 }
 

@@ -16,7 +16,7 @@ constexpr u32 kComponent = 0x44;  // role 68
 
 // A shape (0x7A7BE0; its type data, vt+0x10: 0x7A7FC0, 0x7A7E50, 0x7A7EB0, 0x7A7F20).
 struct Shape {
-    enum Type : u32 { Sphere = 0, Box = 1, Capsule = 2, Mesh = 3, Hull = 4 };
+    enum Type : u32 { kSphere = 0, kBox = 1, kCapsule = 2, kMesh = 3, kHull = 4 };
     u32 type = 0;             // u32ShapeType
     u32 gameMaterialId = 0;   // +0x10 (in the .gml; −1 none)
     u32 soundMaterialId = 0;  // +0x14
@@ -79,7 +79,7 @@ struct DoorZone {  // 0x73FDF0
 struct Body {
     // u32BodyType (0x73E250): 0 static, 1 dynamic, 2 dynamic keyframed at creation, 3 floating
     // zone, 4 repulsive zone, 5 door zone
-    enum Type : u32 { Static = 0, Dynamic = 1, Keyframed = 2, Floating = 3, Repulsive = 4, Door = 5 };
+    enum Type : u32 { kStatic = 0, kDynamic = 1, kKeyframed = 2, kFloating = 3, kRepulsive = 4, kDoor = 5 };
     u32 type = 0;
     f32 sleepingLinearVelocity = 0.5f;   // +0xB4
     f32 sleepingAngularVelocity = 0.5f;  // +0xB8
@@ -112,7 +112,7 @@ struct Body {
 
 // A constraint (0x7C3F10; factory 0x7C3170: a 0x2C base and its info).
 struct Constraint {
-    enum Type : u32 { SixDof = 0, Hinge = 1, PointToPoint = 2, Spherical = 3 };
+    enum Type : u32 { kSixDof = 0, kHinge = 1, kPointToPoint = 2, kSpherical = 3 };
     u32 type = 0;              // constraintType
     u32 ownerKey = 0;          // the .obj owning the target modifier (base +0x14)
     u32 attachedModifierRank = 0;  // which class-0x44 modifier of that object (+0x1C)

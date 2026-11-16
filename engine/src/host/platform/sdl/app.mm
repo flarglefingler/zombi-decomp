@@ -76,7 +76,7 @@ public:
             core::perf::frameBegin();
             const auto frameStart = core::perf::Clock::now();
             {
-                core::perf::Scope scope(core::perf::Events);
+                core::perf::Scope scope(core::perf::kEvents);
                 pollEvents();
             }
 
@@ -189,16 +189,16 @@ private:
             // too); the input is read after the wait, just before it's used
             id<CAMetalDrawable> drawable;
             {
-                core::perf::Scope scope(core::perf::DrawableWait);
+                core::perf::Scope scope(core::perf::kDrawableWait);
                 drawable = [layer_ nextDrawable];
             }
             {
-                core::perf::Scope scope(core::perf::Events);
+                core::perf::Scope scope(core::perf::kEvents);
                 pollEvents();
             }
             if (!gRunning) return;
             {
-                core::perf::Scope scope(core::perf::Input);
+                core::perf::Scope scope(core::perf::kInput);
                 syncCapture();
                 pads_.read(input_.pads);
                 input_.windowActive = (SDL_GetWindowFlags(window_) & SDL_WINDOW_INPUT_FOCUS) != 0;
@@ -234,7 +234,7 @@ private:
             const f32 dt = last_ ? f32(double(now - last_) * 1e-9) : 0.0f;
             last_ = now;
             {
-                core::perf::Scope scope(core::perf::Update);
+                core::perf::Scope scope(core::perf::kUpdate);
                 handler_.update(dt, input_);
             }
             deliveredButtons_ = input_.mouseButtons;
@@ -250,12 +250,12 @@ private:
             pass.colorAttachments[0].clearColor = MTLClearColorMake(0.10, 0.10, 0.10, 1);
             id<MTLCommandBuffer> cb = [queue_ commandBuffer];
             {
-                core::perf::Scope scope(core::perf::RenderEncode);
+                core::perf::Scope scope(core::perf::kRenderEncode);
                 handler_.render((__bridge void*)cb, (__bridge void*)pass, u32(drawable.texture.width),
                                 u32(drawable.texture.height));
             }
             {
-                core::perf::Scope scope(core::perf::PresentCommit);
+                core::perf::Scope scope(core::perf::kPresentCommit);
                 [cb presentDrawable:drawable];
                 [cb commit];
             }

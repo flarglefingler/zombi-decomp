@@ -29,7 +29,7 @@ struct SphericalDesc {
 struct Spherical final : Constraint {
     Spherical(Body& first, Body* second, const SphericalDesc& desc);  // 0x87C4B0 -> 0x8F0E70
 
-    Type type() const override { return Constraint::Spherical; }
+    Type type() const override { return Constraint::kSpherical; }
     void setupRows(JointRowContext& c) override;  // 0x9363C0
 
     // 0x8F11B0 (through 0x8F1680): the motor's target kept inside the cone and the twist limit

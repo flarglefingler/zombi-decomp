@@ -668,7 +668,7 @@ void scrRegister(scr::Registry& r) {
 
         // 0x6CDDC0 returns status 3 when it destroyed the frame's own object (+0x2400C): every
         // procedure returns it (0x6F46C0) and the tick ends.
-        return selected == e.baseObject() ? NativeResult{NativeResult::Aborted, {}} : NativeResult{};
+        return selected == e.baseObject() ? NativeResult{NativeResult::kAborted, {}} : NativeResult{};
     });
 
     r.add(0x1BEFFFFF, [](Evaluator& e) {  // 0x6D0EF0 -> 0x6D0F30: OBJ_Resurrect

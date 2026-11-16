@@ -655,7 +655,7 @@ public:
         // The run-time objects' lights (the player's torch) as the last frame left them; while
         // flying they stay where the player is
         if (play_.player && !logos) {
-            core::perf::Scope scope(core::perf::ViewerSets);
+            core::perf::Scope scope(core::perf::kViewerSets);
             renderer_.setLightItems(play_.player->lightItems());
             renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
             {
@@ -688,18 +688,18 @@ public:
         dt_ = dt;
         clock_ += std::min(dt, 1.0f / 6.0f);  // the renderer's clamp
         {
-            core::perf::Scope scope(core::perf::SceneUpdate);
+            core::perf::Scope scope(core::perf::kSceneUpdate);
             renderer_.advance(dt);
         }
 
         // TIME's clamp
         {
-            core::perf::Scope scope(core::perf::Particles);
+            core::perf::Scope scope(core::perf::kParticles);
             particles_.update(std::min(dt, 1.0f / 6.0f));
         }
 
         {
-            core::perf::Scope scope(core::perf::Sound);
+            core::perf::Scope scope(core::perf::kSound);
             if (snd::SoundWorld* const sound = sound_.get()) {
                 // SLib's clocks (0x5C1EC0): the frame time is the game's (0x469930's cap), the wall-clock time between its updates the
                 // real one (1/60 s on the first update): the music's fades and the start delays follow the real time of a long frame
@@ -2268,7 +2268,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                             LOG_ERROR("--play-load %s: not loaded", l.state.c_str());
                     }
                 {
-                    core::perf::Scope scope(core::perf::Update);
+                    core::perf::Scope scope(core::perf::kUpdate);
                     viewer.update(dt, in);
                 }
             });
@@ -2320,7 +2320,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - mixStart).count();
                 if (bench) {
                     bench->audioRendered(mixMs);
-                    if (core::perf::enabled()) core::perf::current[core::perf::AudioMixer] += mixMs;
+                    if (core::perf::enabled()) core::perf::current[core::perf::kAudioMixer] += mixMs;
                 }
             }
 

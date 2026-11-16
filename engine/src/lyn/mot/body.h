@@ -65,7 +65,7 @@ struct Proxy {
 
 class Body {
 public:
-    enum Kind : u16 { Static = 1, Rigid = 0x8002 };
+    enum Kind : u16 { kStatic = 1, kRigid = 0x8002 };
     explicit Body(Kind kind);
     virtual ~Body();
     Body(const Body&) = delete;

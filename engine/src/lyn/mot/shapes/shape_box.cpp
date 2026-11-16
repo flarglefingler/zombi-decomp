@@ -19,7 +19,7 @@ Aabb ShapeBox::aabb(const Transform& w) const {
 void setBoxHalfExtents(Body& body, u32 entry, Vec3 halfExtents) {
     // 0x87A510
     static_cast<ShapeBox&>(*body.entries()[entry].shape).halfExtents = halfExtents;
-    if (body.kind() == Body::Rigid) static_cast<RigidBody&>(body).keyframedMassProperties();
+    if (body.kind() == Body::kRigid) static_cast<RigidBody&>(body).keyframedMassProperties();
     body.changed();
 }
 

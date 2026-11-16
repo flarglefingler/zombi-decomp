@@ -69,7 +69,7 @@ void appendHits(Collector& out, Body& body, u32 entry, const Transform& f, std::
 
 // 0x8D4CF0 / 0x8D3DB0: one candidate body
 void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
-    if (b.proxy.kind != Body::Static && b.proxy.kind != Body::Rigid) return;
+    if (b.proxy.kind != Body::kStatic && b.proxy.kind != Body::kRigid) return;
     const std::vector<ShapeEntry>& entries = b.entries();
     std::vector<Contact> contacts;
     for (u32 i = 0; i < entries.size(); i++) {

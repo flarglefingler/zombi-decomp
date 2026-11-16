@@ -88,7 +88,7 @@ void testRayBody(QueryRecord& q, Body& b, const QueryFilter& filter, QueryHits& 
         for (const Entity* e : filter.ignored)
             if (b.entity() == e) return;
     if (beyondFarthest(q, b, hits, hit)) return;
-    if (b.proxy.kind != Body::Static && b.proxy.kind != Body::Rigid) return;  // (cloth, 0x90F2F0: none in the data)
+    if (b.proxy.kind != Body::kStatic && b.proxy.kind != Body::kRigid) return;  // (cloth, 0x90F2F0: none in the data)
     const RayDescriptor saved = q.ray;  // 0x8CF1C0
     bool any = false;
     const std::vector<ShapeEntry>& entries = b.entries();

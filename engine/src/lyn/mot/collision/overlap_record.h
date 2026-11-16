@@ -18,13 +18,13 @@ class Body;
 struct OverlapRecord {
     // +0x3C: 0 the bodies began to overlap this step, 1 they still do, 2 they've parted (the record
     // is freed at the next run's start)
-    enum State : u32 { Entered = 0, Staying = 1, Left = 2 };
+    enum State : u32 { kEntered = 0, kStaying = 1, kLeft = 2 };
 
     Body* bodyA = nullptr;  // +8
     Body* bodyB = nullptr;  // +0xC
     u32 serialA = 0, serialB = 0;  // +0x10, +0x14
     std::vector<u32> pairs;  // +0x30 / +0x34
-    u32 state = Entered;     // +0x3C (the constructor's −1, set at once by 0x88DF90)
+    u32 state = kEntered;     // +0x3C (the constructor's −1, set at once by 0x88DF90)
     bool touched = false;    // +0x40
 
     // The shape pair's index in the list, or −1

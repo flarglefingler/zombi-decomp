@@ -344,13 +344,13 @@ void System::addChild(Instance& inst, u32 key, u32 type, int depth) {
         case SlibType::MultiPlayer: {
             auto m = multiPlayer(key);
             if (!m || m->children.empty()) return;
-            if (m->mode == MultiPlayer::Random) {
+            if (m->mode == MultiPlayer::kRandom) {
                 // 0x5DAED0 -> 0x5EB790 -> 0x5EB6F0: the chances are the file's u16 totals, one draw (history
                 // depth 0 in every shipped file; the history modes of 0x5EB790 are not built, B)
                 const int i = multiPlayerPick(m->chances, core::randomTable());
                 if (i >= 0 && size_t(i) < m->children.size())
                     addChild(inst, m->children[i].key, m->children[i].type, depth + 1);
-            } else if (m->mode == MultiPlayer::Switch) {
+            } else if (m->mode == MultiPlayer::kSwitch) {
                 // 0x5DB050: the child whose value is the variable's for this instance's owner.
                 // A value no slot has plays nothing (Material 50 NONE on the walk switches).
                 const int i = m->switchChild(switchValue(inst.params.owner, m->variable));

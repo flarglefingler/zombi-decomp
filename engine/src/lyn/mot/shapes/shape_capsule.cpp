@@ -9,7 +9,7 @@ namespace mot {
 void setCapsuleHalfLength(Body& body, u32 entry, f32 halfLength) {
     // 0x87A5B0
     static_cast<ShapeCapsule&>(*body.entries()[entry].shape).halfLength = halfLength;
-    if (body.kind() == Body::Rigid) static_cast<RigidBody&>(body).keyframedMassProperties();
+    if (body.kind() == Body::kRigid) static_cast<RigidBody&>(body).keyframedMassProperties();
     body.changed();
 }
 

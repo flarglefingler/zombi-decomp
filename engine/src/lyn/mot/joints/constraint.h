@@ -16,7 +16,7 @@ struct JointRowContext;
 
 struct Constraint {
     // vt+8: the library's ids
-    enum Type : u32 { PointToPoint = 1, SixDof = 2, Hinge = 3, Callback = 4, Spherical = 5, Ccd = 6 };
+    enum Type : u32 { kPointToPoint = 1, kSixDof = 2, kHinge = 3, kCallback = 4, kSpherical = 5, kCcd = 6 };
 
     virtual ~Constraint() = default;
     Constraint(const Constraint&) = delete;

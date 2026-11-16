@@ -30,7 +30,7 @@ private:
     };
 
     enum class State { Idle = 1, Snipe, GotoStrafe, Strafe, GotoSnipe };
-    enum Action : i32 { Idle, Snipe, GotoStrafe, GotoSnipe, Strafe };
+    enum Action : i32 { kIdle, kSnipe, kGotoStrafe, kGotoSnipe, kStrafe };
 
     void actionSet(Action action);
     bool actionFinished() const;

@@ -30,7 +30,7 @@ struct KitPlayer {
     u32 componentKey = 0;
     std::string name;
     SoundKit kit;
-    std::unique_ptr<reflx::TriggerStock> triggers[SoundKit::TriggerCount];
+    std::unique_ptr<reflx::TriggerStock> triggers[SoundKit::kTriggerCount];
     core::Mat4 transform;
     core::Vec3 position;
     core::Vec3 axes[3];

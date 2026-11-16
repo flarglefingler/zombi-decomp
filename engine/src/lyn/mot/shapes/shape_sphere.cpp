@@ -7,7 +7,7 @@ namespace mot {
 void setSphereRadius(Body& body, u32 entry, f32 radius) {
     // 0x87A5B0 (as setCapsuleHalfLength)
     static_cast<ShapeSphere&>(*body.entries()[entry].shape).radius = radius;
-    if (body.kind() == Body::Rigid) static_cast<RigidBody&>(body).keyframedMassProperties();
+    if (body.kind() == Body::kRigid) static_cast<RigidBody&>(body).keyframedMassProperties();
     body.changed();
 }
 

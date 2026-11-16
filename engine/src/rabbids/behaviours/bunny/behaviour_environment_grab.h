@@ -44,7 +44,7 @@ private:
 
 class BehaviourLadderGrab final : public BehaviourEnvironmentGrab {
 public:
-    enum Kind { Top, BottomRight, BottomLeft, Middle };
+    enum Kind { kTop, kBottomRight, kBottomLeft, kMiddle };
     i32 id() const override { return 0x5C; }
     void kindSet(Kind kind) { kind_ = kind; }  // 0x100A5CC0
     void enter(bool resumed) override;        // 0x100A4800
@@ -56,7 +56,7 @@ private:
     void restorePlayerCollision(PlayableActor& player);
     void fallHit(PlayableActor& player, f32 damage);
     OBJRef* ladder_ = nullptr;
-    Kind kind_ = Top;
+    Kind kind_ = kTop;
     f32 fallDamage_ = 0.0f;
 };
 

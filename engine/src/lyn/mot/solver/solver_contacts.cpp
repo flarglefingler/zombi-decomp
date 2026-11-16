@@ -41,7 +41,7 @@ V4 worldPoint(const Frame& f, V4 p) { return f.t + mulRows(f.rotation(), p); }
 const Material& materialOf(const Body& body, u16 entry, u32 key) {
     const Shape& shape = *body.entries()[entry].shape;
     const Material* m = shape.material;
-    if ((shape.type() & 0x7FFF) == Shape::TriMesh) {
+    if ((shape.type() & 0x7FFF) == Shape::kTriMesh) {
         const auto& mesh = static_cast<const ShapeMesh&>(shape);
         if (!mesh.triangleMaterial.empty()) {
             const u32 tri = key >> 16;

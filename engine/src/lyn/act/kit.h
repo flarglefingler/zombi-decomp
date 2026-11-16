@@ -29,7 +29,7 @@ public:
 
 private:
     std::array<std::unique_ptr<Action>, kActionSlots> actions_;
-    std::unordered_map<u32, std::unique_ptr<anim::TrackList>> trackLists_;
+    std::unordered_map<u32, std::unique_ptr<anim::AnimationTrackList>> trackLists_;
 };
 
 // What an action kit component plays (component +0x38: the actions, copied from its kit at its

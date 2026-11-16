@@ -23,8 +23,8 @@ constexpr u32 kComponent = 14;
 
 class Modifier final : public obj::Modifier {
 public:
-    Modifier(u32 fileKey, u32 objectKey, u32 flags, std::array<std::shared_ptr<const anim::TrackList>, 3> anims,
-             u32 defaultSkeleton);
+    Modifier(u32 fileKey, u32 objectKey, u32 flags,
+             std::array<std::shared_ptr<const anim::AnimationTrackList>, 3> anims, u32 defaultSkeleton);
     Modifier(const Modifier& o) = default;
 
     // 0x7F5350: the 18-byte modifier header (mu32_Flags +0xC, with 2 and 8 set by 0x6ECC80), the
@@ -46,7 +46,7 @@ public:
 
 private:
     struct Slot {
-        std::shared_ptr<const anim::TrackList> trl;  // +0x2C + 0x20 i
+        std::shared_ptr<const anim::AnimationTrackList> trl;  // +0x2C + 0x20 i
         f32 time = 0;                                // the player state's +0x14
     };
 

@@ -47,13 +47,13 @@ std::vector<ContactQuery> CcdPass::casts(const RigidBody& rb, f32 h) {
         q.masks = FilterMasks{e.group, e.rules, e.localGroup, e.localRules};
         q.entity = rb.entity();
         q.material = e.shape->hitMaterial();  // the record's +0x30 / +0x38: the shape's material masks
-        if (e.shape->type() == Shape::Sphere) {
+        if (e.shape->type() == Shape::kSphere) {
             // a sphere whose radius is under the margin: its centre in the world
             const f32 radius = static_cast<const ShapeSphere&>(*e.shape).radius;
             if (!(radius <= margin && margin != radius)) continue;
             q.kind = ContactQuery::Kind::Sphere;
             q.sphere = sphereDescriptor(t.apply(local.t), radius, dir, length);
-        } else if (e.shape->type() == Shape::Capsule) {
+        } else if (e.shape->type() == Shape::kCapsule) {
             // a capsule whose reach along the motion, |axis·dir|·h + r, is under it
             const auto& cap = static_cast<const ShapeCapsule&>(*e.shape);
             const Vec3 axis = t.rotate(local.y);
@@ -62,7 +62,7 @@ std::vector<ContactQuery> CcdPass::casts(const RigidBody& rb, f32 h) {
             if (!(std::fabs(along * cap.halfLength) + cap.radius < margin)) continue;
             q.kind = ContactQuery::Kind::Capsule;
             q.capsule = capsuleDescriptor(t.apply(local.t), axis, cap.halfLength, cap.radius, dir, length);
-        } else if (e.shape->type() == Shape::Box) {
+        } else if (e.shape->type() == Shape::kBox) {
             // 0x90EB82: the entry's frame in the world (the local rotation through the body's,
             // 0x8E8540), the reach Σ|he·(axis·dir)| (each axis·dir summed (y + x) + z, the terms
             // (he.y·|a1| + he.x·|a0|) + he.z·|a2|) under the margin; then the descriptor 0x87CD10

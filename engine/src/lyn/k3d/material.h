@@ -27,13 +27,13 @@ enum class AlphaMode : u8 {
 //   SinusScale (0x549F60):  not shipped; its six floats are kept in raw
 struct UvModifier {
     enum Type : u8 {
-        Translation = 1,
-        Scale = 2,
-        Rotation = 3,
-        TileAnimation = 4,
-        Sinus = 5,
-        SinusRotation = 6,
-        SinusScale = 7
+        kTranslation = 1,
+        kScale = 2,
+        kRotation = 3,
+        kTileAnimation = 4,
+        kSinus = 5,
+        kSinusRotation = 6,
+        kSinusScale = 7
     };
 
     u8 type = 0;

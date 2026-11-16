@@ -18,7 +18,7 @@ u32 versionOf(const std::string& name) {
 
 }  // namespace
 
-bool Files::start(std::function<Result()> operation) {
+bool SaveImplementation::start(std::function<Result()> operation) {
     // 0xB97DD0 / 0xB98740. Windows' job scheduler is replaced by a native worker;
     // completion stays pending until 0xB97E70's per-frame poll consumes its result.
     if (busy()) {
@@ -43,7 +43,7 @@ bool Files::start(std::function<Result()> operation) {
     return true;
 }
 
-bool Files::beginWork() {
+bool SaveImplementation::beginWork() {
     // 0xB98360 -> 0xBC31C0 -> 0xBC32D0.
     return start([] {
         Result result;
@@ -52,7 +52,7 @@ bool Files::beginWork() {
     });
 }
 
-bool Files::commitWork() {
+bool SaveImplementation::commitWork() {
     // 0xB983F0 -> 0xBC31C0 -> 0xBC3400.
     return start([] {
         Result result;
@@ -61,7 +61,7 @@ bool Files::commitWork() {
     });
 }
 
-bool Files::saveStart(const char* name, const std::vector<u8>& payload) {
+bool SaveImplementation::saveStart(const char* name, const std::vector<u8>& payload) {
     // 0xBC2EC0 copies the caller's payload before the job starts.
     return start([this, name = std::string(name), payload] {
         Result result;
@@ -75,7 +75,7 @@ bool Files::saveStart(const char* name, const std::vector<u8>& payload) {
     });
 }
 
-bool Files::loadStart(const char* name) {
+bool SaveImplementation::loadStart(const char* name) {
     return start([this, name = std::string(name)] {
         Result result;
         result.output = Result::Output::Read;
@@ -95,7 +95,7 @@ bool Files::loadStart(const char* name) {
     });
 }
 
-bool Files::enumerate() {
+bool SaveImplementation::enumerate() {
     // 0xB98550 clears the old list before starting 0xBC3650 / 0xBD3140.
     if (busy()) {
         result_ = 1;
@@ -121,7 +121,7 @@ bool Files::enumerate() {
     });
 }
 
-bool Files::deleteFiles(const std::vector<std::string>& names) {
+bool SaveImplementation::deleteFiles(const std::vector<std::string>& names) {
     // 0xBC3500 attempts each name and reports success even if an individual remove fails.
     if (names.empty()) {
         if (busy()) {
@@ -139,7 +139,7 @@ bool Files::deleteFiles(const std::vector<std::string>& names) {
     });
 }
 
-void Files::update() {
+void SaveImplementation::update() {
     // 0xB97E70: publish a completed job and clear the busy pointer.
     if (!task_.valid() || task_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
     Result result = task_.get();

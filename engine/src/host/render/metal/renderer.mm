@@ -495,7 +495,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     FrameStats stats;
     ++shFrameStamp;
     {
-        core::perf::Scope scope(core::perf::RenderTargets);
+        core::perf::Scope scope(core::perf::kRenderTargets);
         ensureTargets(w, h);
     }
 
@@ -534,7 +534,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     // ZD_SHOW_NAVMESH (debug.mm)
     if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, frameOutput, cam, w, h);
     {
-        core::perf::Scope scope(core::perf::FireEncode);
+        core::perf::Scope scope(core::perf::kFireEncode);
         if (!firePlayers.empty()) encodeFire(cb, frameOutput, w, h, firePlayers, kFullRect);
     }  // the HUD (fire.mm)
 
@@ -632,7 +632,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         // The run-time objects' visuals (the first-person body), with the camera's +0x120 (the
         // settings' camera block +0xDC) for their depth range
         {
-            core::perf::Scope scope(core::perf::VisualCollect);
+            core::perf::Scope scope(core::perf::kVisualCollect);
             collectVisualItems(vs.camera.dc);
         }
 
@@ -652,7 +652,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         // frame in the original; here the maps they would draw something different into (updateShadowRedraws)
         updateShadowRedraws();
         {
-            core::perf::Scope scope(core::perf::Shadows);
+            core::perf::Scope scope(core::perf::kShadows);
             if (shadowsDirty) renderShadowMaps(cb, stats);
         }
 
@@ -683,7 +683,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     // The environment lights this frame, capturing the cubes they lack (0x4B13C0, at the start of
     // the scene's render 0x47FD00)
     {
-        core::perf::Scope scope(core::perf::EnvCaptures);
+        core::perf::Scope scope(core::perf::kEnvCaptures);
         prepareEnvLights(cb, cam, w, h, vs, stats);
     }
 
@@ -698,13 +698,13 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     SceneRefraction refraction;
     FrameUniforms fu;
     {
-        core::perf::Scope scope(core::perf::SceneEncode);
+        core::perf::Scope scope(core::perf::kSceneEncode);
         fu = encodeScene(cb, cam, w, h, vs, frameList, false, stats, vp, &refraction);
     }
 
     depthCull.distance = 0;
     {
-        core::perf::Scope scope(core::perf::PostEncode);
+        core::perf::Scope scope(core::perf::kPostEncode);
         encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats);
     }
 }
@@ -1049,7 +1049,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     // collects them by kind (the scene's draws, the run-time objects' visuals, SplashRabbids,
     // particles); the entries take that order as the collection order, deviations.md T312.
     struct GEntry {
-        enum Kind { Basic, Visual, VisualMask, Sfx, VisualSfx, Particles } kind;
+        enum Kind { kBasic, kVisual, kVisualMask, kSfx, kVisualSfx, kParticles } kind;
         const DrawItem* d = nullptr;
         const ParticleDraw* p = nullptr;
         u64 group = 0;
@@ -1079,27 +1079,27 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
 
     for (const std::vector<DrawItem>* list : {&opaque, &meshOpaque, &mask, &meshMask})
         for (const DrawItem& d : *list)
-            if (visible(frustum, d)) addDraw(GEntry::Basic, d);
+            if (visible(frustum, d)) addDraw(GEntry::kBasic, d);
 
     // the run-time objects' visuals (visual_items.mm): the first-person body's parts, skinned
     for (int k = 0; k < 2; k++) {
         for (const DrawItem& d : k == 0 ? itemOpaque : itemMask) {
             if (!capture) logItemDraw(d, k == 0 ? "opaque" : "alpha-tested", frustum);
-            if (visible(frustum, d)) addDraw(k == 0 ? GEntry::Visual : GEntry::VisualMask, d);
+            if (visible(frustum, d)) addDraw(k == 0 ? GEntry::kVisual : GEntry::kVisualMask, d);
         }
     }
 
     for (const std::vector<DrawItem>* list : {&sfxOpaque, &meshSfxOpaque})  // SplashRabbids blend mode 0 (tech_GBuffer)
         for (const DrawItem& d : *list)
-            if (lodShown(d) && viewShown(d) && sectorVisible(d)) addDraw(GEntry::Sfx, d);
+            if (lodShown(d) && viewShown(d) && sectorVisible(d)) addDraw(GEntry::kSfx, d);
     for (const DrawItem& d : itemSfxOpaque) {  // the run-time objects' SplashRabbids layers of blend mode 0
         if (!capture) logItemDraw(d, "G-buffer SplashRabbids", frustum);
-        if (visible(frustum, d)) addDraw(GEntry::VisualSfx, d);
+        if (visible(frustum, d)) addDraw(GEntry::kVisualSfx, d);
     }
 
     if (!debug.noParticles) {  // particles with blend mode 0 (tech_GBuffer)
         for (const ParticleDraw& p : particleOpaque) {
-            GEntry e{GEntry::Particles, nullptr, &p};
+            GEntry e{GEntry::kParticles, nullptr, &p};
             e.group = kSystem | reinterpret_cast<uintptr_t>(p.batch->system);
             e.sub = u32(p.batch->emitter - p.batch->system->emitters.data());
             e.zList = p.batch->system->zList;
@@ -1153,7 +1153,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         const bool tested = e.d ? e.d->depthTest : true;
         state.depthStencil(tested ? gbufferStencil : gbufferStencilNoDepth);
         switch (e.kind) {
-            case GEntry::Basic: {
+            case GEntry::kBasic: {
                 const DrawItem& d = *e.d;
                 state.pipeline(d.material->basicOpaque
                                    ? basicOpaquePass
@@ -1163,10 +1163,10 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
 
                 break;
             }
-            case GEntry::Visual:
-            case GEntry::VisualMask: {
+            case GEntry::kVisual:
+            case GEntry::kVisualMask: {
                 const DrawItem& d = *e.d;
-                const bool masked = e.kind == GEntry::VisualMask;
+                const bool masked = e.kind == GEntry::kVisualMask;
                 state.pipeline(!masked ? (d.palette ? gbufferOpaqueSkinned : gbufferOpaque)
                                        : (d.palette ? gbufferMaskSkinned : gbufferMask));
                 state.stencilReference(d.stencil);
@@ -1175,7 +1175,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
 
                 break;
             }
-            case GEntry::Sfx: {
+            case GEntry::kSfx: {
                 const DrawItem& d = *e.d;
                 state.pipeline(sfxGBuffer);
                 state.vertexBuffer(frameLights, 0, kLightsSlot);
@@ -1186,7 +1186,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
 
                 break;
             }
-            case GEntry::VisualSfx: {
+            case GEntry::kVisualSfx: {
                 // The run-time objects' SplashRabbids layers of blend mode 0 (visual_items.mm), culled by their
                 // instance's volume as the items' other draws, with their skinning and depth range. [I] Their
                 // draws don't keep the depth range in the normal's w as rabbids/basic.metal's do (no run-time
@@ -1214,7 +1214,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                 depthRangeDrawn |= d.maxZ < 1.0f;
                 break;
             }
-            case GEntry::Particles: {
+            case GEntry::kParticles: {
                 const ParticleDraw& p = *e.p;
                 state.pipeline(psfxGBuffer);
                 state.vertexBuffer(frameLights, 0, kLightsSlot);

@@ -75,7 +75,7 @@ void gmatCensus(const big::Library& lib, const cob::World& world, const std::vec
         for (const motion::Body& b : m->file().bodies) {
             for (const motion::Shape& s : b.shapes) {
                 const bool meets = (motion::queryFlags(s) & kGroundRayMask) != 0;
-                if (s.type == motion::Shape::Mesh) {
+                if (s.type == motion::Shape::kMesh) {
                     const std::shared_ptr<const motion::MeshGeometry> g = m->meshGeometry(s.geoKey);
                     if (!g) continue;
                     for (const auto& element : g->materialIds) {
