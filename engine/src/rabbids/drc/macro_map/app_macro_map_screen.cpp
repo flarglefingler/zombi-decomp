@@ -159,7 +159,7 @@ void APPMacroMap::screenUpdate(f32 dt) {
             const bool button = travel_ && sewer;
             show(l.button.get(), button);
             if (button) {
-                const bool open = gm && gm->shortcutDiscovered(levelToMapId_[size_t(i)]);  // 0x101B3520
+                const bool open = gm && gm->shortcutDiscovered(m_LevelToMapId[size_t(i)]);  // 0x101B3520
                 if (i == currentPlace_ || !open) {
                     if (l.button->frame() != 1 || (l.button->flags() & 4)) {
                         l.button->frameSet(1);

@@ -46,12 +46,12 @@ TutorialManager::TutorialManager(const reflx::View& values) {
         Tutorial tut;
         tut.id = enumValue(t, "m_TutorialId");
         tut.enumKey = t.structField("m_TutorialId").u32Field("m_enumKey").value_or(0);
-        tut.template_ = t.i32Field("m_template").value_or(0);
+        tut.m_template = t.i32Field("m_template").value_or(0);
         tut.canTrigger = t.u32Field("m_nbCanTrigger").value_or(0);
         tut.oasisId = t.u32Field("m_oasisId").value_or(0);
         tut.triggered = t.u32Field("m_nbTriggered").value_or(0);
         tut.canBeTriggered = t.boolField("m_canBeTriggered").value_or(true);
-        tutorials_.push_back(tut);
+        m_tutorialList.push_back(tut);
     }
 }
 
@@ -87,12 +87,12 @@ void TutorialManager::update(f32 dt) {
 void TutorialManager::restore(const std::vector<Record>& records) {
     // 0x102F18E0. ([I] A record without its tutorial: the DLL reads through a null pointer; skipped)
     for (const Record& r : records) {
-        for (Tutorial& t : tutorials_) {
+        for (Tutorial& t : m_tutorialList) {
             if (t.id != r.id) continue;
-            if (t.template_ == 1) {
+            if (t.m_template == 1) {
                 t.triggered = r.triggered;
                 t.canBeTriggered = r.triggered == 0;
-            } else if (t.template_ == 2) {
+            } else if (t.m_template == 2) {
                 t.triggered = r.triggered;
                 t.canBeTriggered = r.triggered < t.canTrigger;
             }
@@ -107,8 +107,8 @@ void TutorialManager::restore(const std::vector<Record>& records) {
 std::vector<TutorialManager::Record> TutorialManager::capture() const {
     // 0x102F1E40: capture the whole list, preserving its order; template 4 is not persisted.
     std::vector<Record> records;
-    for (const Tutorial& tutorial : tutorials_) {
-        if (tutorial.template_ == 1 || tutorial.template_ == 2)
+    for (const Tutorial& tutorial : m_tutorialList) {
+        if (tutorial.m_template == 1 || tutorial.m_template == 2)
             records.push_back({tutorial.id, u8(tutorial.triggered), tutorial.enumKey});
     }
 
@@ -117,7 +117,7 @@ std::vector<TutorialManager::Record> TutorialManager::capture() const {
 
 bool TutorialManager::canBeTriggered(i32 id) const {
     // 0x102F1890
-    for (const Tutorial& t : tutorials_)
+    for (const Tutorial& t : m_tutorialList)
         if (t.id == id) return t.canBeTriggered;
     return false;
 }
@@ -125,7 +125,7 @@ bool TutorialManager::canBeTriggered(i32 id) const {
 bool TutorialManager::display(bool visible, i32 id, f32 time) {
     // 0x102F1410
     Tutorial* t = nullptr;
-    for (Tutorial& c : tutorials_)
+    for (Tutorial& c : m_tutorialList)
         if (c.id == id) {
             t = &c;
             break;
@@ -161,7 +161,7 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
         if (Universe* universe = Universe::instance()) universe->saves().tutorialsCapture();
     };
 
-    switch (t->template_) {
+    switch (t->m_template) {
         case 1:
             if (t->oasisId != 0xFFFFFFFFu) show();
             t->triggered++;
@@ -182,7 +182,7 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
                 return true;
             }
 
-            if (t->template_ == 4) t->canBeTriggered = false;
+            if (t->m_template == 4) t->canBeTriggered = false;
             break;
         case 3:
             show();

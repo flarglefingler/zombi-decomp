@@ -45,10 +45,10 @@ public:
     static CharactersCyclingManager* instance();
 
     // m_PlayerPuppetFixedPartFirst's key (0x102BC930 reads the fixed parts at +0x88 and +0x90).
-    u32 playerPuppetFixedPartFirst() const { return fixedPartFirst_; }
+    u32 playerPuppetFixedPartFirst() const { return m_PlayerPuppetFixedPartFirst; }
 
     // m_PlayerPuppetFixedPartThird's key (+0x88): the third-person puppet's (0x102BC930(…, 2))
-    u32 playerPuppetFixedPartThird() const { return fixedPartThird_; }
+    u32 playerPuppetFixedPartThird() const { return m_PlayerPuppetFixedPartThird; }
 
     // 0x102BC930(template, kind): the survivor's puppet of the kind (1 first person, 2 third person):
     // the template copied (its vt+0x80(0)), with the fixed part of the kind's modifiers copied in by
@@ -145,14 +145,14 @@ private:
     // 0x10 (vt+0xA0)
     void voiceMerge(OBJ* body, OBJ* fixedPart, bool male, bool armored);
 
-    u32 fixedPartThird_ = 0;               // +0x88 m_PlayerPuppetFixedPartThird
-    u32 fixedPartFirst_ = 0;               // +0x90 m_PlayerPuppetFixedPartFirst
-    u32 zombieFixedPart_ = 0;              // +0x80 m_ZombiePuppetFixedPart
-    std::vector<u32> soundBanks_;          // +0x30 m_SoundBanks
-    std::vector<u32> femaleSoundBanks_;    // +0x40 m_FemaleSoundBanks
-    std::vector<u32> armoredSoundBanks_;   // +0x50 m_ArmoredSoundBanks
-    std::vector<u32> maleSoundBankWogs_;   // +0xA8 m_CharacterMaleSoundBankWogs (+0xAC data)
-    std::vector<u32> femaleSoundBankWogs_; // +0xB8 m_CharacterFemaleSoundBankWogs (+0xBC data)
+    u32 m_PlayerPuppetFixedPartThird = 0;               // +0x88 m_PlayerPuppetFixedPartThird
+    u32 m_PlayerPuppetFixedPartFirst = 0;               // +0x90 m_PlayerPuppetFixedPartFirst
+    u32 m_ZombiePuppetFixedPart = 0;              // +0x80 m_ZombiePuppetFixedPart
+    std::vector<u32> m_SoundBanks;          // +0x30 m_SoundBanks
+    std::vector<u32> m_FemaleSoundBanks;    // +0x40 m_FemaleSoundBanks
+    std::vector<u32> m_ArmoredSoundBanks;   // +0x50 m_ArmoredSoundBanks
+    std::vector<u32> m_CharacterMaleSoundBankWogs;   // +0xA8 m_CharacterMaleSoundBankWogs (+0xAC data)
+    std::vector<u32> m_CharacterFemaleSoundBankWogs; // +0xB8 m_CharacterFemaleSoundBankWogs (+0xBC data)
 
     // +0x98 m_SpecialsZombies (rabbids::CharacterInfos {m_Family, m_ZombiePuppet}), in file order
     // (0x102BD340 takes the first of a family)

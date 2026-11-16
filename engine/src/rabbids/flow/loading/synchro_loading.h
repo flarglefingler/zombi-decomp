@@ -41,10 +41,10 @@ public:
     void load();
 
 private:
-    ai::Trigger trigger_;           // +0x28 m_TriggerTest
-    i32 targetMapId_ = 0;           // +0xA8 m_TargetMapId (a data::EnumRef's value)
-    KeyByMission targetMap_;        // +0xB0 m_TargetMapByMission
-    bool noEllipseCine_ = false;    // +0xC0 m_NoEllipseCine
+    ai::Trigger m_TriggerTest;           // +0x28 m_TriggerTest
+    i32 m_TargetMapId = 0;           // +0xA8 m_TargetMapId (a data::EnumRef's value)
+    KeyByMission m_TargetMapByMission;        // +0xB0 m_TargetMapByMission
+    bool m_NoEllipseCine = false;    // +0xC0 m_NoEllipseCine
     u32 picked_ = 0;                // +0xC4: the state picked (DAT_1037B814 none)
     f32 timer_ = -1.0f;             // +0xC8
 };

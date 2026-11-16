@@ -53,7 +53,7 @@ MissionManager::MissionManager(const reflx::View& values) {
     showMissions_ = true;
     recapReset();
     for (size_t i = 0, n = values.arraySize("m_missions"); i < n; i++)
-        missions_.emplace_back(values.element("m_missions", i));
+        m_missions.emplace_back(values.element("m_missions", i));
     const reflx::View reminder = values.structField("m_ReminderDialogs");
     for (size_t i = 0, n = reminder.arraySize("m_Dialogs"); i < n; i++) {
         const reflx::View e = reminder.element("m_Dialogs", i);
@@ -65,9 +65,9 @@ MissionManager::MissionManager(const reflx::View& values) {
     }
 
     for (size_t i = 0, n = values.arraySize("m_genericObjectives"); i < n; i++)
-        genericObjectives_.emplace_back(values.element("m_genericObjectives", i));
-    displayTree_ = values.boolField("m_displayTree").value_or(false) ||
-                   core::debugWordNamed(core::debugDisplayWords(), "missiontree");  // ZD_DEBUG_DISPLAYS
+        m_genericObjectives.emplace_back(values.element("m_genericObjectives", i));
+    m_displayTree = values.boolField("m_displayTree").value_or(false) ||
+                    core::debugWordNamed(core::debugDisplayWords(), "missiontree");  // ZD_DEBUG_DISPLAYS
     missionActivationDuration_ = values.f32Field("m_missionActivationDisplayDuration").value_or(0.0f);
     missionValidationDuration_ = values.f32Field("m_missionValidationDisplayDuration").value_or(0.0f);
     missionDeactivationDuration_ = values.f32Field("m_missionDesactivationDisplayDuration").value_or(0.0f);
@@ -86,8 +86,8 @@ MissionManager* MissionManager::instance() { return g_instance; }
 std::vector<MissionManager::SaveMission> MissionManager::saveCapture() const {
     // 0x102E7850: one record per mission and its objectives, by enum id.
     std::vector<SaveMission> out;
-    out.reserve(missions_.size());
-    for (const s_mission& m : missions_) {
+    out.reserve(m_missions.size());
+    for (const s_mission& m : m_missions) {
         SaveMission r{m.enumID, m.active, m.validated, {}};
         for (const s_objective& o : m.objectives) r.objectives.push_back({o.enumID, o.active, o.validated});
         out.push_back(std::move(r));
@@ -147,9 +147,9 @@ void MissionManager::genericObjectiveAdd() {
     if (!pick) return;
 
     // 0x102E68A0: the generic objectives' index of type 1
-    const auto g = std::find_if(genericObjectives_.begin(), genericObjectives_.end(),
+    const auto g = std::find_if(m_genericObjectives.begin(), m_genericObjectives.end(),
                                 [](const s_objective& o) { return o.genericObjectiveType == 1; });
-    if (g == genericObjectives_.end()) return;
+    if (g == m_genericObjectives.end()) return;
     s_objective o = *g;  // 0x102E5C70
     o.missionIndex = pick->index;                // +0x48 (+0x44 the mission)
     o.index = i32(pick->objectives.size());      // +0x4C
@@ -211,7 +211,7 @@ void MissionManager::reset() {
 void MissionManager::stateReset() {
     // 0x102E7340
     genericObjectivesRemove();
-    for (s_mission& m : missions_) {
+    for (s_mission& m : m_missions) {
         m.active = m.validated = false;
         for (s_objective& o : m.objectives) {
             o.active = o.validated = false;
@@ -226,8 +226,8 @@ void MissionManager::stateReset() {
 
 void MissionManager::init() {
     // 0x102E8A60
-    for (size_t i = 0; i < missions_.size(); i++) {
-        s_mission& m = missions_[i];
+    for (size_t i = 0; i < m_missions.size(); i++) {
+        s_mission& m = m_missions[i];
         m.index = i32(i);
         for (size_t k = 0; k < m.objectives.size(); k++) {
             m.objectives[k].index = i32(k);
@@ -245,19 +245,19 @@ void MissionManager::init() {
 
 s_mission* MissionManager::mission(i32 enumID) {
     // 0x102E6B40
-    for (s_mission& m : missions_)
+    for (s_mission& m : m_missions)
         if (m.enumID == enumID) return &m;
     return nullptr;
 }
 
 s_mission* MissionManager::missionAt(u32 index) {
     // 0x102E6B80
-    return index < missions_.size() ? &missions_[index] : nullptr;
+    return index < m_missions.size() ? &m_missions[index] : nullptr;
 }
 
 s_objective* MissionManager::genericObjective(i32 enumID) {
     // 0x102E6B00
-    for (s_objective& o : genericObjectives_)
+    for (s_objective& o : m_genericObjectives)
         if (o.enumID == enumID) return &o;
     return nullptr;
 }
@@ -373,7 +373,7 @@ void MissionManager::objectiveStart(s_objective& o, f32 delay) {
     const bool was = o.active;
     o.active = true;
     o.validated = false;
-    if (!was) missionLog(missions_[size_t(o.missionIndex)].enumID, o.enumID, 1);
+    if (!was) missionLog(m_missions[size_t(o.missionIndex)].enumID, o.enumID, 1);
     if (Universe* universe = Universe::instance()) universe->saves().missionsCapture();
     entryAdd(1, 1, o.missionIndex, o.index, delay);
 
@@ -561,7 +561,7 @@ void MissionManager::objectiveComplete(s_objective& o) {
     if (!o.active) return;
     o.active = false;
     o.validated = true;
-    missionLog(missions_[size_t(o.missionIndex)].enumID, o.enumID, 5);
+    missionLog(m_missions[size_t(o.missionIndex)].enumID, o.enumID, 5);
 
     // 0x102E83F0 compares the list indices (+0x48/+0x4C), not the enum IDs.
     if (AchievementManager* achievements = AchievementManager::instance()) {
@@ -662,7 +662,7 @@ void MissionManager::update(f32 dt) {
             activate(m->nextMissionEnumID, m->nextMissionObjectiveEnumID);
     }
 
-    if (displayTree_) treeDisplay();  // +0x64 m_displayTree: the debug display 0x102E61F0(dt, 1)
+    if (m_displayTree) treeDisplay();  // +0x64 m_displayTree: the debug display 0x102E61F0(dt, 1)
     displayUpdate(dt);
 }
 

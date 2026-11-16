@@ -219,7 +219,7 @@ private:
     void displayUpdate(f32 dt);
 
     bool restoring_ = false;                     // +0xC9: a save restore runs (0x102E7600)
-    std::vector<s_mission> missions_;            // +0x34 m_missions
+    std::vector<s_mission> m_missions;            // +0x34 m_missions
 
     // m_ReminderDialogs (+0x44, rabbids::ReminderDialogByMission): its m_Dialogs (+0x48 data, +0x4C
     // count), rabbids::ReminderDialogByMission::Entry, 0x14 bytes
@@ -239,8 +239,8 @@ private:
     // 0x102E72C0: the picked entry's line (not −1) from file 0 of this object's text modifier,
     // sub-entry 0, priority 2 (DialogManager 0x10298830)
     void reminderPlay();
-    std::vector<s_objective> genericObjectives_; // +0x54 m_genericObjectives
-    bool displayTree_ = false;                   // +0x64 m_displayTree (0 in the data and the class defaults)
+    std::vector<s_objective> m_genericObjectives; // +0x54 m_genericObjectives
+    bool m_displayTree = false;                   // +0x64 m_displayTree (0 in the data and the class defaults)
 
     // 0x102E61F0 with everything shown: the missions and their objectives as engine text (mission_display.cpp)
     void treeDisplay();

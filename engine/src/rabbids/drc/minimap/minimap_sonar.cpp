@@ -29,7 +29,7 @@ std::u16string wide(const std::string& s) { return std::u16string(s.begin(), s.e
 
 f32 MiniMap::dotLifetime() const {
     // 0x101EB730
-    return dotMatchCycle_ ? sonarReload_ + sonarDuration_ : dotDisplayDuration_;
+    return m_sonarDotDisplayDuration_MatchCycle ? m_sonarReloadDuration + m_sonarDuration : m_sonarDotDisplayDuration;
 }
 
 void MiniMap::sonarStart() {
@@ -37,7 +37,7 @@ void MiniMap::sonarStart() {
     state_ |= 0x800;
     sonarTime_ = 0.0f;
     soundKit_.playItem(5, false, object, 0, false, i64(0xFFFFFFFFu));  // 0x10039F00 into +0x2BC
-    if (!sonarAuto_) soundKit_.playItem(0xF, false, object, 0, false, i64(0xFFFFFFFFu));
+    if (!m_sonarAutoReload) soundKit_.playItem(0xF, false, object, 0, false, i64(0xFFFFFFFFu));
     sonarCycle_++;
     state_ &= ~0x30u;
     if (100 < u32(sonarCycle_)) sonarCycle_ = 0;
@@ -59,8 +59,8 @@ void MiniMap::sonarUpdate(f32 dt) {
     PlayerManager* pm = PlayerManager::instance();
 
     // The radius now: the default's, or while running m_sonarRadius; times the sonar's progress (at most 1)
-    const f32 base = (state_ & 0x800) ? sonarRadius_ : defaultRadius_;
-    f32 progress = sonarTime_ / sonarDuration_;
+    const f32 base = (state_ & 0x800) ? m_sonarRadius : m_defaultRadius;
+    f32 progress = sonarTime_ / m_sonarDuration;
     if (0.0f <= progress - 1.0f) progress = 1.0f;
     const f32 radius = progress * base;
     (void)object->posGet();  // (vt+0x18, its result unused)
@@ -104,7 +104,7 @@ void MiniMap::sonarUpdate(f32 dt) {
             d.frame = frame;
             dots_.push_back(d);
             minimapLog(8, obj, frame);  // (tools)
-        } else if (dotMatchCycle_) {
+        } else if (m_sonarDotDisplayDuration_MatchCycle) {
             dots_[size_t(dotIndex)].time = 0.0f;
         }
     }
@@ -131,7 +131,7 @@ void MiniMap::sonarUpdate(f32 dt) {
         const f32 distance = std::sqrt(dx * dx + dy * dy);
         bool shown = false;
 
-        if (dotMatchCycle_) {
+        if (m_sonarDotDisplayDuration_MatchCycle) {
             shown = true;
         } else if (((state_ & 0x800) || entry->ownerFlag) && distance < radius) {
             shown = true;
@@ -208,12 +208,12 @@ void MiniMap::sonarUpdate(f32 dt) {
             wave->visibleSet(true);
             wave->rotationSet(0.0f);  // vt+0xC
             f32 scale = (radius + 0.5f) * 0.9f * 0.1f;
-            if (0.0f < dbgSonarForceGreenCircleScale_) scale = dbgSonarForceGreenCircleScale_;
+            if (0.0f < m_DBG_SonarForceGreenCircleScale) scale = m_DBG_SonarForceGreenCircleScale;
             wave->scaleSet(scale, scale);  // vt+8
-            const f32 fadeStart = 1.0f - greenCircleFadingRatio_;
+            const f32 fadeStart = 1.0f - m_sonarGreenCircleDurationFadingRatio;
             if (fadeStart <= progress)
-                greenAlpha_ =
-                    1.0f - (sonarTime_ - sonarDuration_ * fadeStart) / (sonarDuration_ * greenCircleFadingRatio_);
+                greenAlpha_ = 1.0f - (sonarTime_ - m_sonarDuration * fadeStart) /
+                                         (m_sonarDuration * m_sonarGreenCircleDurationFadingRatio);
             else
                 greenAlpha_ = 1.0f;
             wave->alphaSetIfChanged(greenAlpha_);
@@ -224,7 +224,7 @@ void MiniMap::sonarUpdate(f32 dt) {
     if ((gf & 0x10) || (gf & 0x100)) return;
 
     // The cycle: m_sonarDuration + m_sonarReloadDuration; just past it this frame
-    const f32 cycle = sonarReload_ + sonarDuration_;
+    const f32 cycle = m_sonarReloadDuration + m_sonarDuration;
     const f32 before = sonarTime_;
     sonarTime_ = before + dt;
     const bool justReloaded = !(cycle < before) && !(sonarTime_ <= cycle);
@@ -232,7 +232,7 @@ void MiniMap::sonarUpdate(f32 dt) {
     HudElement* gauge = hud ? hud->buttonSonarGauge() : nullptr;  // +0x24
 
     if (!controller_ || !button || !gauge) return;
-    if (!sonarAuto_) {
+    if (!m_sonarAutoReload) {
         // The manual sonar (below level 3): the button and its gauge shown; the gauge's frame the reload's
         // progress (1..100) or, just reloaded, both at frame 1 (the button's playing) and the reload's
         // sound 0x10
@@ -263,7 +263,7 @@ void MiniMap::sonarUpdate(f32 dt) {
                 sonarStart();
                 button->framePlaySet(0x1B, true);
             }
-        } else if (sonarDuration_ <= sonarTime_ && sonarTime_ != sonarDuration_) {
+        } else if (m_sonarDuration <= sonarTime_ && sonarTime_ != m_sonarDuration) {
             sonarEnd();
         }
     } else {
@@ -273,7 +273,7 @@ void MiniMap::sonarUpdate(f32 dt) {
         gauge->visibleSet(false);
         if (!(state_ & 0x800)) {
             if (cycle < sonarTime_) sonarStart();
-        } else if (sonarDuration_ <= sonarTime_ && sonarTime_ != sonarDuration_) {
+        } else if (m_sonarDuration <= sonarTime_ && sonarTime_ != m_sonarDuration) {
             sonarEnd();
         }
     }
@@ -288,7 +288,7 @@ void MiniMap::sonarSound(f32 dt) {
             const bool first = sonarSounds_ == 0;
             if (0.0f < soundTimer_ || !first) {
                 if (closest_ && resolve(closest_)) {
-                    const f32 r2 = aggressiveRadius_ * aggressiveRadius_;
+                    const f32 r2 = m_sonarSoundZombieAggressiveRadius * m_sonarSoundZombieAggressiveRadius;
                     if (r2 <= closestDist2_)
                         sound = first ? 1 : 8;  // the closest past m_sonarSoundZombieAggressiveRadius
                     else

@@ -101,7 +101,7 @@ void APPGameManual::input() {
     if (c) c->menuStick(&stick);
     i32 target = page_;
     if (gotoPage_ == -1 && c) {
-        f32 speed = flipSpeed_;
+        f32 speed = m_flipSpeed;
         const u32 touch = c->touchFlags();  // +0x33A8
         if (!(touch & 0x20)) {
             if (!(touch & 0x10)) {
@@ -129,7 +129,7 @@ void APPGameManual::input() {
                     } else {
                         // Confirmed: the selected section's first page
                         target = entries_[size_t(summarySelection_)].firstPage;
-                        speed = gotoPageSpeed_;
+                        speed = m_gotoPageSpeed;
                     }
                 }
             }
@@ -137,12 +137,12 @@ void APPGameManual::input() {
             // The touch released (on PC the mouse's button)
             const f32 d = c->touchLast().x - c->touchStart().x;  // +0x3380 − +0x3374
 
-            if (std::fabs(d) <= distanceToSlide_) {
+            if (std::fabs(d) <= m_distanceToSlide) {
                 // A tap on a summary entry: its section
                 if (page_ == 0 || page_ == 1)
                     for (Entry& e : entries_)
                         if (e.zone < 0x80 && c->zoneReleased(e.zone)) {  // 0x101D3560
-                            speed = gotoPageSpeed_;
+                            speed = m_gotoPageSpeed;
                             target = e.firstPage;
                         }
             } else if (0.0f < d && flipLeft_) {
@@ -188,7 +188,7 @@ void APPGameManual::input() {
         back = c->zonePressed(summaryZone_);
     }
 
-    if (back && page_ != 0 && page_ != 1) gotoPage(0, gotoPageSpeed_);
+    if (back && page_ != 0 && page_ != 1) gotoPage(0, m_gotoPageSpeed);
 }
 
 }  // namespace rabbids

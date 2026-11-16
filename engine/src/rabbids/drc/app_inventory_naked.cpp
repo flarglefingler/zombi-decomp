@@ -24,7 +24,7 @@ void AppInventory::setNaked(bool naked, OBJ* lootObject) {
 
     hotkeysReset();  // 0x101F3E20
     PlayableActor* actor = player_ ? player_->actor : nullptr;
-    for (i32 index = 0; index < nbSlot_ + nbHolster_; ++index) {
+    for (i32 index = 0; index < m_NbSlot + m_NbHolster; ++index) {
         Slot& slot = entry(index);
         const i32 type = slot.type;
         if (type == -1) continue;

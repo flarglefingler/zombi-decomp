@@ -75,7 +75,7 @@ APP_CCTV::APP_CCTV(const reflx::View& values)
     zones_.fill(kNoZone);
     for (size_t i = 0; i < values.arraySize("m_deeLetters"); ++i) {
         const auto row = values.element("m_deeLetters", i);
-        letters_.push_back({row.i32Field("areaID").value_or(0), row.i32Field("itemType").value_or(0)});
+        m_deeLetters.push_back({row.i32Field("areaID").value_or(0), row.i32Field("itemType").value_or(0)});
     }
 }
 
@@ -273,7 +273,7 @@ void APP_CCTV::screenRefresh() {
 
             if (lettersUnlocked_ && notebook) {
                 const auto& pages = notebook->lists()[APPNotebook::kDee];
-                for (const auto& letter : letters_) {
+                for (const auto& letter : m_deeLetters) {
                     if (letter.level != level) continue;
                     i32 pageId = 0;
                     u32 pageKey = 0;
@@ -444,7 +444,7 @@ void APP_CCTV::update(f32 dt) {
     }
 
     if (back) {
-        status_ = 2;
+        m_status = 2;
         closeAsked_ = true;
         return;
     }

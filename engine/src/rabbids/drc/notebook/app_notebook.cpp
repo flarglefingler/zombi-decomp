@@ -81,10 +81,10 @@ APPNotebook::APPNotebook(const reflx::View& values) : DRCApplication(values) {
             lists_[l].push_back({id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0),
                                  e.boolField("m_Pageacquired").value_or(false), e.i32Field("m_contentID").value_or(0)});
         }
-    distanceToSlide_ = values.f32Field("m_distanceToSlide").value_or(0);
-    popupTimeToClick_ = values.f32Field("m_popupTimeToClick").value_or(0);
-    flipSpeed_ = values.f32Field("m_flipSpeed").value_or(0);
-    gotoPageSpeed_ = values.f32Field("m_gotoPageSpeed").value_or(0);
+    m_distanceToSlide = values.f32Field("m_distanceToSlide").value_or(0);
+    m_popupTimeToClick = values.f32Field("m_popupTimeToClick").value_or(0);
+    m_flipSpeed = values.f32Field("m_flipSpeed").value_or(0);
+    m_gotoPageSpeed = values.f32Field("m_gotoPageSpeed").value_or(0);
     summary_ = std::make_unique<HudElement>("dps_notebook_summary", kPlayer);
     for (size_t i = 0; i < entries_.size(); i++) {
         char name[64];

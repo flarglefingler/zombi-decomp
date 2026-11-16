@@ -62,7 +62,7 @@ void AppInventory::lootEndAs(bool appOn) {
         // 0x101F4690: with +0x9C6, the zones of the loot entries' bag items (+0x4A4, 0x1C apart, m_NbSlot
         // of them) freed (0x10125D20) and +0x9C6 cleared
         if (lootZonesMade_) {
-            for (i32 i = 0; i < nbSlot_; i++) lootScreen_[size_t(i)].element->zoneRemove();
+            for (i32 i = 0; i < m_NbSlot; i++) lootScreen_[size_t(i)].element->zoneRemove();
             lootZonesMade_ = false;
         }
 

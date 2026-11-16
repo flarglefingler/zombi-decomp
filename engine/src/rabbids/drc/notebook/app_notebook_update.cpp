@@ -88,7 +88,7 @@ void APPNotebook::update(f32 dt) {
         i32 target = page_;
 
         if (gotoPage_ == -1) {
-            f32 speed = flipSpeed_;
+            f32 speed = m_flipSpeed;
             bool apply = true;
             if (!(touch & 0x20)) {
                 if (!(touch & 0x10)) {
@@ -134,7 +134,7 @@ void APPNotebook::update(f32 dt) {
                             // Confirmed on the summary: the selected section's first page
                             target = entries_[size_t(summarySelection_)].firstPage;
                             side_ = 0;
-                            speed = gotoPageSpeed_;
+                            speed = m_gotoPageSpeed;
                         } else if (confirmPressed(c)) {
                             // (asked again) Confirmed on a spread: the selected page's popup
                             const i32 index = page_ - 1;
@@ -163,13 +163,13 @@ void APPNotebook::update(f32 dt) {
                 if (!popup_) {
                     if (!scrollDrag_) {
                         const f32 d = c->touchLast().x - c->touchStart().x;  // +0x3380 − +0x3374
-                        if (std::fabs(d) <= distanceToSlide_) {
+                        if (std::fabs(d) <= m_distanceToSlide) {
                             // A tap: a summary entry's, or a page's popup
                             bool done = false;
                             if (page_ == 0 || page_ == 1) {
                                 for (Entry& e : entries_)
                                     if (e.zone < 0x80 && c->zoneReleased(e.zone)) {  // 0x101D3560
-                                        speed = gotoPageSpeed_;
+                                        speed = m_gotoPageSpeed;
                                         target = e.firstPage;
                                         side_ = 0;
                                     }
@@ -219,7 +219,7 @@ void APPNotebook::update(f32 dt) {
                     }
 
                     // A short touch closes the popup
-                    if (popupTime_ < popupTimeToClick_) {
+                    if (popupTime_ < m_popupTimeToClick) {
                         popupShow(false);
                         popup_ = false;
                     }
@@ -243,7 +243,7 @@ void APPNotebook::update(f32 dt) {
             if (!(touch & 8)) {
                 // Action 0x101's binding held and changed (the keyboard's R): back to the summary
                 if (c && c->bindingHeld(0x101) && c->bindingChanged(0x101) && !popup_)
-                    if (page_ != 0 && page_ != 1) gotoPage(0, gotoPageSpeed_);
+                    if (page_ != 0 && page_ != 1) gotoPage(0, m_gotoPageSpeed);
             } else if (!popup_) {
                 // A press: on the left page (past the first spread), the right one (before the last
                 // page), or the summary's tab
@@ -258,7 +258,7 @@ void APPNotebook::update(f32 dt) {
                 }
 
                 if (summaryZone_ < 0x80 && c->zonePressed(summaryZone_))
-                    if (page_ != 0 && page_ != 1) gotoPage(0, gotoPageSpeed_);
+                    if (page_ != 0 && page_ != 1) gotoPage(0, m_gotoPageSpeed);
             } else if (scrollbarZone_ < 0x80 && c->zonePressed(scrollbarZone_)) {
                 scrollDrag_ = true;
             }

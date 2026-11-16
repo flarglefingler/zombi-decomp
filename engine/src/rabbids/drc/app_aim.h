@@ -82,7 +82,7 @@ public:
     // hacking device; the range class (+0x39C: 0 up to 1, 1 at 2, 2 at 3 and 4, 3 above) and its range
     // (+0x178: none, m_ScannerRangeShort, Medium, High)
     void levelsUpdate();
-    bool scannerEnabled() const { return scannerEnabled_; }  // +0x17C m_ScannerEnabled
+    bool scannerEnabled() const { return m_ScannerEnabled; }  // +0x17C m_ScannerEnabled
 
     // +0x140 m_scannerObject: the pad's model in the survivor's hand while scanning (GPE_DRC.obj, the
     // kit's object; behaviour 0x47 links it, 0x10102830), null without one
@@ -93,10 +93,10 @@ public:
 
     // 0x101D8200: the levels asked again (0x101DCFF0), then the door hacking device (+0x196)
     // +0x1D8 m_Display_CCTV_Camera_Arrow: a CCTV camera's analysis marks it pointing at its hub (0x101DFB80)
-    bool displayCctvArrow() const { return displayCctvArrow_; }
+    bool displayCctvArrow() const { return m_Display_CCTV_Camera_Arrow; }
     bool hackingDevice() {
         levelsUpdate();
-        return doorHackingDevice_;
+        return m_DoorHackingDevice;
     }
 
     // 0x101DA430: a blocker's type (a door's lock: 0xE, 0x10, 0x12, 0x14, 0x16, 0x18, 0x1A, 0x35..0x37,
@@ -110,7 +110,7 @@ public:
     static bool itemType(i32 type);
 
     // +0x178 m_scannerDistanceDetection: how far the TV's markers of scanned things show (0x101DF630)
-    f32 distanceDetection() const { return distanceDetection_; }
+    f32 distanceDetection() const { return m_scannerDistanceDetection; }
 
 private:
     // A pickable the scanner keeps (8 bytes: the object's reference, OBJ_ObjRefGet, and the instance)
@@ -252,7 +252,7 @@ private:
 
     i32 zoomMin_ = 0, zoomMax_ = 0;  // +0x114 / +0x11C: powers of two
     f32 modelOffsetMin_ = 0, modelOffsetMax_ = 0;  // +0x118 / +0x120
-    u32 ironSightKey_ = 0;           // +0x124: m_Model_IronSight
+    u32 m_Model_IronSight = 0;           // +0x124: m_Model_IronSight
     OBJ* ironSight_ = nullptr;    // the referenced kit object, 0x101D6100 / 0x101D74B0
     f32 zoom_ = 1;                   // +0x27C: the zoom, the camera's +0x34 (0x101D7A80)
     f32 openingZoom_ = 1;            // +0x2B8 (1 from the constructor 0x101D4900): the camera's +0x34 at the opening
@@ -276,43 +276,43 @@ private:
         i32 inventoryItemType = -1;    // +4
     };
 
-    std::vector<Entry> entities_;     // +0x198 m_scannedEntities
-    std::vector<Entry> items_;        // +0x1A8 m_scannedItems
-    std::vector<Matchup> matchups_;   // +0x1C8 m_matchupScannerInventory
+    std::vector<Entry> m_scannedEntities;     // +0x198 m_scannedEntities
+    std::vector<Entry> m_scannedItems;        // +0x1A8 m_scannedItems
+    std::vector<Matchup> m_matchupScannerInventory;   // +0x1C8 m_matchupScannerInventory
     struct Blocker {
         i32 type = -1;        // m_blockerType
         i32 unblocker = -1;   // m_unblockerType
         i32 helpRank = -1;    // m_helpOasisRank
     };
 
-    std::vector<Blocker> blockers_;   // +0x1B8 m_scannedBlockers
+    std::vector<Blocker> m_scannedBlockers;   // +0x1B8 m_scannedBlockers
 
     // The scanner's reflected fields (0x101DD630)
-    f32 scannerFocal_ = 1;            // +0xEC m_ScannerFocal
-    f32 distanceHysteresis_ = 0;      // +0x148 m_scannerDistanceHysteresis
-    f32 validation2D_ = 0;            // +0x14C m_targetValidationDistanceMin2D
-    f32 validation2DHysteresis_ = 0;  // +0x150 m_targetValidationDistanceMin2DHysteresis
-    f32 scanDurationDefault_ = 0;     // +0x154 m_targetScanDurationDefault
-    f32 scanDecreaseDuration_ = 1;    // +0x158 m_targetScanDecreaseDuration
-    f32 doorHackingDuration_ = 0;     // +0x164 m_DoorHacking_Duration
-    u32 blueLightKey_ = 0;            // +0x168 m_BlueLight_Object
-    u32 scannerObjectKey_ = 0;        // +0x140 m_scannerObject
-    i32 drcLevel_ = 0;                // +0x174 m_DRCUpgradeLevel
-    f32 distanceDetection_ = 0;       // +0x178 m_scannerDistanceDetection
-    bool scannerEnabled_ = false;     // +0x17C m_ScannerEnabled
-    f32 rangeShort_ = 0, rangeMedium_ = 0, rangeHigh_ = 0;  // +0x180..+0x188 m_ScannerRange*
-    bool detectCctv_ = false;         // +0x18C m_detectCCTV
-    bool analyseCctv_ = false;        // +0x18D m_analyseCCTV
-    bool detectBlockers_ = false;     // +0x18E m_detectBlockers
-    bool analyseBlockers_ = false;    // +0x18F m_analyseBlockers
-    bool detectPickUps_ = false;      // +0x190 m_detectPickUpAndContainers
-    bool analysePickUps_ = false;     // +0x191 m_analysePickUpAndContainers
-    bool detectMessages_ = false;     // +0x192 m_detectMessages
-    bool analyseMessages_ = false;    // +0x193 m_analyseMessages
-    bool detectZombies_ = false;      // +0x194 m_detectZombies
-    bool analyseZombies_ = false;     // +0x195 m_analyseZombies
-    bool doorHackingDevice_ = false;  // +0x196 m_DoorHackingDevice
-    bool displayCctvArrow_ = false;   // +0x1D8 m_Display_CCTV_Camera_Arrow
+    f32 m_ScannerFocal = 1;            // +0xEC m_ScannerFocal
+    f32 m_scannerDistanceHysteresis = 0;      // +0x148 m_scannerDistanceHysteresis
+    f32 m_targetValidationDistanceMin2D = 0;            // +0x14C m_targetValidationDistanceMin2D
+    f32 m_targetValidationDistanceMin2DHysteresis = 0;  // +0x150 m_targetValidationDistanceMin2DHysteresis
+    f32 m_targetScanDurationDefault = 0;     // +0x154 m_targetScanDurationDefault
+    f32 m_targetScanDecreaseDuration = 1;    // +0x158 m_targetScanDecreaseDuration
+    f32 m_DoorHacking_Duration = 0;     // +0x164 m_DoorHacking_Duration
+    u32 m_BlueLight_Object = 0;            // +0x168 m_BlueLight_Object
+    u32 m_scannerObject = 0;        // +0x140 m_scannerObject
+    i32 m_DRCUpgradeLevel = 0;                // +0x174 m_DRCUpgradeLevel
+    f32 m_scannerDistanceDetection = 0;       // +0x178 m_scannerDistanceDetection
+    bool m_ScannerEnabled = false;     // +0x17C m_ScannerEnabled
+    f32 m_ScannerRange = 0, rangeMedium_ = 0, rangeHigh_ = 0;  // +0x180..+0x188 m_ScannerRange*
+    bool m_detectCCTV = false;         // +0x18C m_detectCCTV
+    bool m_analyseCCTV = false;        // +0x18D m_analyseCCTV
+    bool m_detectBlockers = false;     // +0x18E m_detectBlockers
+    bool m_analyseBlockers = false;    // +0x18F m_analyseBlockers
+    bool m_detectPickUpAndContainers = false;      // +0x190 m_detectPickUpAndContainers
+    bool m_analysePickUpAndContainers = false;     // +0x191 m_analysePickUpAndContainers
+    bool m_detectMessages = false;     // +0x192 m_detectMessages
+    bool m_analyseMessages = false;    // +0x193 m_analyseMessages
+    bool m_detectZombies = false;      // +0x194 m_detectZombies
+    bool m_analyseZombies = false;     // +0x195 m_analyseZombies
+    bool m_DoorHackingDevice = false;  // +0x196 m_DoorHackingDevice
+    bool m_Display_CCTV_Camera_Arrow = false;   // +0x1D8 m_Display_CCTV_Camera_Arrow
 
     // The scanner's run time
     std::vector<Target> candidates_;  // +0x31C (+0x320 count)
@@ -342,32 +342,32 @@ private:
     MiniMap* minimap_ = nullptr;
 
     // The view (0x101D6CF0, 0x101D6100)
-    f32 padCoefScanner_ = 0;          // +0xE0 m_Pad_CoefRotationFromAimView_Scanner
-    f32 padCoefZoom2_ = 0;            // +0xE4 m_Pad_CoefRotationFromAimView_SniperInZoom2
-    f32 padCoefZoom4_ = 0;            // +0xE8 m_Pad_CoefRotationFromAimView_SniperInZoom4
-    f32 maxVerticalAngle_ = 0;        // +0x134 m_MaxVerticalAngle (degrees)
-    f32 maxHorizontalAngle_ = 0;      // +0x138 m_MaxHorizontalAngle (degrees)
-    core::Mat4 viewBase_;             // +0x2BC: the view's base, the player camera's at the opening
-    core::Vec3 viewOffset_;           // +0x2FC: the base's position from the player's at the opening
-    core::Mat4 view_;                 // +0x1EC: the view's matrix (0x101D6100)
-    MathCurve* recoilCurve_ = nullptr;  // +0x12C m_AimSniper_RecoilShoot
-    bool recoilOn_ = false;           // +0x1DA: the shot's kick running
-    f32 recoilTime_ = 0;              // +0x1DC: its time
-    f32 viewPitch_ = 0;               // +0x2B0: the view's pitch
-    f32 viewYaw_ = 0;                 // +0x2B4: the view's yaw
-    bool torchWasOn_ = false;         // +0x3C1: the torch before the scanner (+0x950)
-    i32 lootState_ = 0;               // +0x3CC: the loot's sequence (type 0xB)
-    bool deviceScan_ = false;         // +0x3D0: the door hacking device's scan
+    f32 m_Pad_CoefRotationFromAimView_Scanner = 0;          // +0xE0 m_Pad_CoefRotationFromAimView_Scanner
+    f32 m_Pad_CoefRotationFromAimView_SniperInZoom2 = 0;  // +0xE4 m_Pad_CoefRotationFromAimView_SniperInZoom2
+    f32 m_Pad_CoefRotationFromAimView_SniperInZoom4 = 0;  // +0xE8 m_Pad_CoefRotationFromAimView_SniperInZoom4
+    f32 m_MaxVerticalAngle = 0;  // +0x134 m_MaxVerticalAngle (degrees)
+    f32 m_MaxHorizontalAngle = 0;  // +0x138 m_MaxHorizontalAngle (degrees)
+    core::Mat4 viewBase_;  // +0x2BC: the view's base, the player camera's at the opening
+    core::Vec3 viewOffset_;  // +0x2FC: the base's position from the player's at the opening
+    core::Mat4 view_;  // +0x1EC: the view's matrix (0x101D6100)
+    MathCurve* m_AimSniper_RecoilShoot = nullptr;  // +0x12C m_AimSniper_RecoilShoot
+    bool recoilOn_ = false;  // +0x1DA: the shot's kick running
+    f32 recoilTime_ = 0;  // +0x1DC: its time
+    f32 viewPitch_ = 0;  // +0x2B0: the view's pitch
+    f32 viewYaw_ = 0;  // +0x2B4: the view's yaw
+    bool torchWasOn_ = false;  // +0x3C1: the torch before the scanner (+0x950)
+    i32 lootState_ = 0;  // +0x3CC: the loot's sequence (type 0xB)
+    bool deviceScan_ = false;  // +0x3D0: the door hacking device's scan
     std::vector<std::string> texts_;  // +0x3F0: 47 texts (+0x4AC loaded)
-    i32 lightPage_ = -1;              // +0x3C4: the blue light button's page (-1 after the reset, 0x101DD3D0)
-    bool scannerInitSent_ = false;    // +0x4AC's 2
+    i32 lightPage_ = -1;  // +0x3C4: the blue light button's page (-1 after the reset, 0x101DD3D0)
+    bool scannerInitSent_ = false;  // +0x4AC's 2
     std::vector<std::unique_ptr<HudElement>> tags_;  // +0x34C: scanTag_%d on player 4
-    u32 tagsUsed_ = 0;                // +0x358
-    u32 inCircle_ = 0;                // +0x550
-    f32 stillTime_ = 0;               // +0x554
-    u32 lastUpdate_ = 0xFFFFFFFFu;    // +0x558: the AI manager's update count of the last scan
-    bool ambientPlaying_ = false;     // +0x55C bit 8
-    bool scanPlaying_ = false;        // +0x55C bit 0x10
+    u32 tagsUsed_ = 0;  // +0x358
+    u32 inCircle_ = 0;  // +0x550
+    f32 stillTime_ = 0;  // +0x554
+    u32 lastUpdate_ = 0xFFFFFFFFu;  // +0x558: the AI manager's update count of the last scan
+    bool ambientPlaying_ = false;  // +0x55C bit 8
+    bool scanPlaying_ = false;  // +0x55C bit 0x10
 
     // +0x4D0: the object's sound helper, with its lists +0x514 (the scan's sounds), +0x528 (the
     // ambient, item 1) and +0x53C (the scan's loop, item 10)

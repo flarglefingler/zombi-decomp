@@ -178,7 +178,7 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
 bool AppInventory::holsterStack(i32 type, i32* n) {
     // 0x101F4210
     i32 found = -1;
-    for (i32 i = 0; i < nbHolster_ && found == -1; i++)
+    for (i32 i = 0; i < m_NbHolster && found == -1; i++)
         if (holsters_[size_t(i)].type == type && holsters_[size_t(i)].count != holsters_[size_t(i)].countMax) found = i;
     if (found == -1) return false;
     Slot& h = holsters_[size_t(found)];
@@ -197,7 +197,7 @@ bool AppInventory::holsterStack(i32 type, i32* n) {
 bool AppInventory::slotStack(i32 type, i32* n) {
     // 0x101F42B0
     i32 found = -1;
-    for (i32 i = 0; i < nbSlot_ && found == -1; i++)
+    for (i32 i = 0; i < m_NbSlot && found == -1; i++)
         if (slots_[size_t(i)].type == type && slots_[size_t(i)].count != slots_[size_t(i)].countMax) found = i;
     if (found == -1) return false;
     Slot& s = slots_[size_t(found)];
@@ -215,7 +215,7 @@ bool AppInventory::slotStack(i32 type, i32* n) {
 
 bool AppInventory::newHolster(i32 type, i32* n, i32 countMax) {
     // 0x101F6030: without holsters, the first free slot among the first 12 (whatever nbSlot is)
-    if (nbHolster_ < 1) {
+    if (m_NbHolster < 1) {
         for (i32 i = 0; i < 12; i++) {
             if (slots_[size_t(i)].type != -1) continue;
             slots_[size_t(i)] = {type, *n, countMax};
@@ -226,7 +226,7 @@ bool AppInventory::newHolster(i32 type, i32* n, i32 countMax) {
         return false;
     }
 
-    for (i32 i = 0; i < nbHolster_; i++) {
+    for (i32 i = 0; i < m_NbHolster; i++) {
         if (holsters_[size_t(i)].type != -1) continue;
         holsters_[size_t(i)] = {type, *n, countMax};
         *n = 0;
@@ -238,7 +238,7 @@ bool AppInventory::newHolster(i32 type, i32* n, i32 countMax) {
 
 bool AppInventory::newSlot(i32 type, i32* n, i32 countMax) {
     // 0x101F6140
-    for (i32 i = 0; i < nbSlot_; i++) {
+    for (i32 i = 0; i < m_NbSlot; i++) {
         if (slots_[size_t(i)].type != -1) continue;
         slots_[size_t(i)] = {type, *n, countMax};
         *n = 0;
@@ -355,7 +355,7 @@ bool AppInventory::fits(i32 type, i32 count) const {
         };
 
         if (!naked_) {
-            for (i32 i = 0; i < nbSlot_ + nbHolster_; i++) {
+            for (i32 i = 0; i < m_NbSlot + m_NbHolster; i++) {
                 const Slot& s = entry(i);
                 if (s.type == -1) return true;
                 if (s.type == type && stackRoom(s)) return true;
@@ -364,7 +364,7 @@ bool AppInventory::fits(i32 type, i32 count) const {
             return full();
         }
 
-        if (nbHolster_ < 1) {
+        if (m_NbHolster < 1) {
             for (i32 i = 0; i < 12; i++) {
                 const Slot& s = slots_[size_t(i)];
                 if (s.type == -1) return true;
@@ -374,7 +374,7 @@ bool AppInventory::fits(i32 type, i32 count) const {
             return full();
         }
 
-        for (i32 i = 0; i < nbHolster_; i++) {
+        for (i32 i = 0; i < m_NbHolster; i++) {
             const Slot& s = holsters_[size_t(i)];
             if (s.type == -1) return true;
             if (s.type == type && stackRoom(s)) return true;
@@ -386,18 +386,18 @@ bool AppInventory::fits(i32 type, i32 count) const {
     // Anything else: a free entry (dressed: among the slots in use and the holsters; naked: the
     // first 12 slots, or the holsters)
     if (!naked_) {
-        for (i32 i = 0; i < nbSlot_ + nbHolster_; i++)
+        for (i32 i = 0; i < m_NbSlot + m_NbHolster; i++)
             if (entry(i).type == -1) return true;
         return full();
     }
 
-    if (nbHolster_ < 1) {
+    if (m_NbHolster < 1) {
         for (i32 i = 0; i < 12; i++)
             if (slots_[size_t(i)].type == -1) return true;
         return full();
     }
 
-    for (i32 i = 0; i < nbHolster_; i++)
+    for (i32 i = 0; i < m_NbHolster; i++)
         if (holsters_[size_t(i)].type == -1) return true;
     return full();
 }

@@ -92,7 +92,7 @@ private:
     std::unique_ptr<GameFlow> gameFlow_;
     u32 loadingCine_ = 0, introCine_ = 0;
     f32 minimumSavingDisplayDuration_ = 0;
-    f32 deadZonesPercentage_ = 0;  // +0x1090 m_ControlTweaks_DeadZonesPercentage
+    f32 m_ControlTweaks_DeadZonesPercentage = 0;  // +0x1090 m_ControlTweaks_DeadZonesPercentage
     CheatModes cheats_;
     bool mapLauncher_ = false;
     std::vector<MapLauncherEntry> mapLauncherList_;

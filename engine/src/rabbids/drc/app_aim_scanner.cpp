@@ -34,23 +34,23 @@ void APPAim::levelsUpdate() {
     const Player* gp = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0)
     const i32 level = gp ? gp->drcLevel : 0;               // 0x1019A070
 
-    analysePickUps_ = 2 < level;
-    analyseZombies_ = 2 < level;
-    analyseMessages_ = 3 < level;
-    drcLevel_ = level;
+    m_analysePickUpAndContainers = 2 < level;
+    m_analyseZombies = 2 < level;
+    m_analyseMessages = 3 < level;
+    m_DRCUpgradeLevel = level;
     const bool on = 1 < level;
-    scannerEnabled_ = detectCctv_ = analyseCctv_ = detectBlockers_ = on;
-    analyseBlockers_ = detectPickUps_ = detectZombies_ = detectMessages_ = on;
-    doorHackingDevice_ = 4 < level;
+    m_ScannerEnabled = m_detectCCTV = m_analyseCCTV = m_detectBlockers = on;
+    m_analyseBlockers = m_detectPickUpAndContainers = m_detectZombies = m_detectMessages = on;
+    m_DoorHackingDevice = 4 < level;
     if (4 < level) {
         levelClass_ = 3;
-        distanceDetection_ = rangeHigh_;
+        m_scannerDistanceDetection = rangeHigh_;
     } else if (level < 3) {
         levelClass_ = 1 < level ? 1 : 0;
-        distanceDetection_ = 1 < level ? rangeShort_ : 0.0f;
+        m_scannerDistanceDetection = 1 < level ? m_ScannerRange : 0.0f;
     } else {
         levelClass_ = 2;
-        distanceDetection_ = rangeMedium_;
+        m_scannerDistanceDetection = rangeMedium_;
     }
 }
 
@@ -139,43 +139,43 @@ bool APPAim::blockerType(i32 type) {
 
 bool APPAim::doorHackingDevice(const ScannerPickable* p) const {
     // 0x101DB2D0
-    if (!doorHackingDevice_) return false;
+    if (!m_DoorHackingDevice) return false;
     return (p && (p->type() == 0x12 || p->type() == 0x16)) || deviceScan_;
 }
 
 f32 APPAim::scanDuration(const ScannerPickable* p) const {
     // 0x101DAFF0: an m_ScanDuration of 0 or more gives 1 (fld1), not the duration (docs/known-bugs.md
     // #117)
-    if (doorHackingDevice_ && ((p && (p->type() == 0x12 || p->type() == 0x16)) || deviceScan_))
-        return doorHackingDuration_;
+    if (m_DoorHackingDevice && ((p && (p->type() == 0x12 || p->type() == 0x16)) || deviceScan_))
+        return m_DoorHacking_Duration;
     if (p && 0.0f <= p->scanDuration()) return 1.0f;
 
-    return scanDurationDefault_;
+    return m_targetScanDurationDefault;
 }
 
 bool APPAim::analysable(i32 type) {
     // 0x101D8A10
     levelsUpdate();
-    if (!scannerEnabled_) return false;
-    if (blockerType(type)) return analyseBlockers_;
+    if (!m_ScannerEnabled) return false;
+    if (blockerType(type)) return m_analyseBlockers;
     switch (type) {
         case ScannerPickable::kZombie:
-            return analyseZombies_;
+            return m_analyseZombies;
         case ScannerPickable::kLoot:
         case 0x4D:
         case 0x4E:
-            return detectMessages_;  // (+0x192)
+            return m_detectMessages;  // (+0x192)
         case ScannerPickable::kCctvHub:
         case ScannerPickable::kCctvHubAnalysed:
-            return analyseCctv_;
+            return m_analyseCCTV;
         case 0x4B:
-            return analyseMessages_;
+            return m_analyseMessages;
         case ScannerPickable::kMiniMapObjective:
             return true;
         case 0x57:
             return false;
         default:
-            return analysePickUps_;
+            return m_analysePickUpAndContainers;
     }
 }
 
@@ -185,7 +185,7 @@ bool APPAim::scanOver(const ScannerPickable* p) {
     if (!p->scanKnown()) return false;
     const i32 t = p->type();
     levelsUpdate();
-    if (doorHackingDevice_ && (t == 0x12 || t == 0x16)) return false;
+    if (m_DoorHackingDevice && (t == 0x12 || t == 0x16)) return false;
     if (p->analysed()) return true;
 
     return !analysable(t);
@@ -303,7 +303,8 @@ void APPAim::scannerLook(bool on) {
 
 OBJ* APPAim::blueLight() const {
     // (+0x168's object, the kit's the world runs)
-    return blueLightKey_ && g_ai_EngineInterface ? g_ai_EngineInterface->kitObjectGet(blueLightKey_) : nullptr;
+    return m_BlueLight_Object && g_ai_EngineInterface ? g_ai_EngineInterface->kitObjectGet(m_BlueLight_Object)
+                                                      : nullptr;
 }
 
 OBJ* APPAim::blueFlare(u32 key) { return g_ai_EngineInterface ? g_ai_EngineInterface->kitObjectGet(key) : nullptr; }
@@ -331,7 +332,7 @@ void APPAim::scannerOpening() {
     if (focus_.pickable) focusClear();  // 0x101DB310(0)
 
     // (The GamePad's touch zone 0x10196AF0: [I] not mirrored)
-    openingZoom_ = scannerFocal_;  // +0x2B8 = m_ScannerFocal (+0xEC)
+    openingZoom_ = m_ScannerFocal;  // +0x2B8 = m_ScannerFocal (+0xEC)
     viewOpen();  // the common part
 
     // The object's CAM_BaseCamera (0x1001AE70) in the game player's camera slot 1 with that zoom, and

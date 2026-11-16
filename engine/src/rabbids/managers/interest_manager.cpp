@@ -37,7 +37,7 @@ bool anyPlayer() {
 
 InterestManager::InterestManager(const reflx::View& values) {
     // 0x10294EA0 (0x10296F70's field)
-    displayInhibitionZones_ = values.boolField("m_DisplayInhibitionZones").value_or(false);
+    m_DisplayInhibitionZones = values.boolField("m_DisplayInhibitionZones").value_or(false);
 }
 
 InterestManager::~InterestManager() {

@@ -50,7 +50,7 @@ void APPAim::scanUpdate(f32 dt) {
     if (manager_ && g_FIRe_FIRe_Interface)
         g_FIRe_FIRe_Interface->movieElementSetVisible(4, manager_->scannerElement(), true);
     levelsUpdate();  // 0x101DCFF0
-    if (!scannerEnabled_) {
+    if (!m_ScannerEnabled) {
         closingStart(dt);  // vt+0xA0
         return;
     }
@@ -84,7 +84,7 @@ void APPAim::scanUpdate(f32 dt) {
 
         // The player's position (the game player's 0x1019A150: its actor's)
         const core::Vec3 player = player_->actor ? player_->actor->object->posGet() : core::Vec3{};
-        const f32 range2 = distanceDetection_ * distanceDetection_;
+        const f32 range2 = m_scannerDistanceDetection * m_scannerDistanceDetection;
 
         // The game manager's list (0x100446C0's copy)
         if (const GameManager* gm = GameManager::instance())
@@ -115,7 +115,7 @@ void APPAim::scanUpdate(f32 dt) {
 
             if (type == ScannerPickable::kZombie) {
                 // A zombie's: m_detectZombies; its eye (the entity's vt+0x5C) and its first puppet's object
-                if (!detectZombies_) continue;
+                if (!m_detectZombies) continue;
                 Entity* en = instanceOf<Entity>(o);  // 0x10049490
                 if (!en) continue;
                 pos = en->eye();
@@ -130,18 +130,18 @@ void APPAim::scanUpdate(f32 dt) {
                         case 0x4B:
                         case 0x4D:
                         case 0x4E:
-                            detect = detectMessages_;
+                            detect = m_detectMessages;
                             break;
                         case ScannerPickable::kCctvHub:
                         case ScannerPickable::kCctvHubAnalysed:
-                            detect = detectCctv_;
+                            detect = m_detectCCTV;
                             break;
                         default:
-                            detect = detectPickUps_;
+                            detect = m_detectPickUpAndContainers;
                             break;
                     }
                 } else {
-                    detect = detectBlockers_;
+                    detect = m_detectBlockers;
                 }
 
                 if (!detect) continue;
@@ -282,7 +282,7 @@ void APPAim::scanUpdate(f32 dt) {
                 } else {
                     // The decreasing one: its progress down by dt / m_targetScanDecreaseDuration; at 0 back
                     // to none (0x101E0800(0, 1)), no longer scanned
-                    progress_ = progress_ - dt / scanDecreaseDuration_;
+                    progress_ = progress_ - dt / m_targetScanDecreaseDuration;
                     if (0.0f < progress_) {
                         decreasingShown_ = true;
                         i32 pct = i32((progress_ / progressDuration_) * 100.0f);

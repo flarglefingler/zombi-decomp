@@ -24,7 +24,7 @@ Universe::Universe(const reflx::View& values) {
     loadingCine_ = values.keyField("m_LoadingCine").value_or(0);
     introCine_ = values.keyField("m_IntroCine").value_or(0);
     minimumSavingDisplayDuration_ = values.f32Field("m_MinimumSavingDisplayDuration").value_or(0.0f);
-    deadZonesPercentage_ = values.f32Field("m_ControlTweaks_DeadZonesPercentage").value_or(0.0f);
+    m_ControlTweaks_DeadZonesPercentage = values.f32Field("m_ControlTweaks_DeadZonesPercentage").value_or(0.0f);
     cheats_ = CheatModes::make(values);  // +0x1068..+0x108C
     mapLauncher_ = core::debugFeature(core::DebugFeature::Launcher);  // +0x113A
 
@@ -70,9 +70,9 @@ void Universe::update(f32 dt) {
 void Universe::managerReset() {
     // 0x1018F7E0
     gameFlow_->directStartCheck();  // 0x1019CAC0
-    f32 zone = std::fabs(deadZonesPercentage_);
+    f32 zone = std::fabs(m_ControlTweaks_DeadZonesPercentage);
     if (zone - 1e-07f < 0.0f) zone = 1e-07f;
-    deadZonesPercentage_ = zone;
+    m_ControlTweaks_DeadZonesPercentage = zone;
     if (g_io_Interface) g_io_Interface->padDeadZoneSet(zone);  // vt+0x28
 }
 

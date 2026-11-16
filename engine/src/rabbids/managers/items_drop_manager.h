@@ -102,15 +102,15 @@ private:
     i32 capacityMax(i32 type) const;
 
     // The reflected fields
-    f32 healthRatioMin_ = 0.3f;     // +0x30 m_DecisionSettings.m_HealthRatio_Min_Need_Health
-    f32 ammoRatioMin_ = 1.0f;       // +0x34 m_AmmonRatio_Min_Need_Ammo
-    i32 nbAmmoMin_ = 4;             // +0x38 m_NbAmmoMin
-    f32 corpseRatio_ = 0.5f;        // +0x3C m_CorpseRatio
-    i32 playerNeeds_ = 2;           // +0x40 m_PlayerNeeds: the last decision
-    std::array<NeedData, 3> needs_; // +0x44 m_Need_HP_Data, +0xDC m_Need_Ammo_Data, +0x17C m_Undefined_Data
-    MathCurve* ammoQuantityCurve_ = nullptr;  // +0x174 m_AmmoQuantity_Curve
-    u32 nbMaxItemsByZombie_ = 2;    // +0x214 m_NbMaxItemsbyZombie
-    f32 currentWeaponsFactor_ = 3;  // +0x218 m_CurrentWeaponsFactor
+    f32 m_DecisionSettings = 0.3f;     // +0x30 m_DecisionSettings.m_HealthRatio_Min_Need_Health
+    f32 m_AmmonRatio_Min_Need_Ammo = 1.0f;       // +0x34 m_AmmonRatio_Min_Need_Ammo
+    i32 m_NbAmmoMin = 4;             // +0x38 m_NbAmmoMin
+    f32 m_CorpseRatio = 0.5f;        // +0x3C m_CorpseRatio
+    i32 m_PlayerNeeds = 2;           // +0x40 m_PlayerNeeds: the last decision
+    std::array<NeedData, 3> m_Need_HP_Data; // +0x44 m_Need_HP_Data, +0xDC m_Need_Ammo_Data, +0x17C m_Undefined_Data
+    MathCurve* m_AmmoQuantity_Curve = nullptr;  // +0x174 m_AmmoQuantity_Curve
+    u32 m_NbMaxItemsbyZombie = 2;    // +0x214 m_NbMaxItemsbyZombie
+    f32 m_CurrentWeaponsFactor = 3;  // +0x218 m_CurrentWeaponsFactor
 
     // The state
     std::vector<OBJRef*> ordinary_;  // +0x21C (count +0x224)

@@ -63,13 +63,13 @@ public:
     // 0x1024A3A0: the instances whose type is within [lo, hi]
     i32 countInRange(i32 lo, i32 hi) const {
         i32 n = 0;
-        for (const auto& e : items_)
+        for (const auto& e : m_InventoryItems)
             if (lo <= e.type && e.type <= hi) n++;
         return n;
     }
 
-    i32 itemType(i32 index) const { return items_[size_t(index)].type; }
-    i32 itemCount() const { return i32(items_.size()); }
+    i32 itemType(i32 index) const { return m_InventoryItems[size_t(index)].type; }
+    i32 itemCount() const { return i32(m_InventoryItems.size()); }
     OBJ* itemObject(i32 index) const;
 
     // The weapon of an instance: its pickup's (0x100D9000) item instance (0x10169600)'s
@@ -170,8 +170,8 @@ private:
         OBJRef* item = nullptr;  // m_Item (+4): the pickup's copy
     };
 
-    std::array<Template, 112> templates_{};  // m_InventoryItemsTemplate (+0x30)
-    std::vector<Item> items_;                // m_InventoryItems (+0x570)
+    std::array<Template, 112> m_InventoryItemsTemplate{};  // m_InventoryItemsTemplate (+0x30)
+    std::vector<Item> m_InventoryItems;                // m_InventoryItems (+0x570)
     AppInventory* app_ = nullptr;            // +0x580
     bool reloadPick_ = false;                // +0x584
     Player* player_ = nullptr;            // +0x58C

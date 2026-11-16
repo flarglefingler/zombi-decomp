@@ -269,10 +269,10 @@ private:
         i32 level = 0;  // m_MacroMapLevel
     };
 
-    i32 quickViewModeDuration_ = 0;           // +0xD8 m_QuickViewModeDuration
-    std::vector<MapLevel> mapIdToLevel_;      // +0xDC m_MapIdToLevel
-    std::array<i32, kLevels> levelToMapId_{}; // +0xEC m_LevelToMapId (EnumRefs' values)
-    std::vector<NewArea> areas_;              // +0x18C m_areaList (+0x190, count +0x194)
+    i32 m_QuickViewModeDuration = 0;           // +0xD8 m_QuickViewModeDuration
+    std::vector<MapLevel> m_MapIdToLevel;      // +0xDC m_MapIdToLevel
+    std::array<i32, kLevels> m_LevelToMapId{}; // +0xEC m_LevelToMapId (EnumRefs' values)
+    std::vector<NewArea> m_areaList;              // +0x18C m_areaList (+0x190, count +0x194)
     i32 popupChoice_ = 0;                     // +0x19C: 0 yes, 1 no
     f32 popupTimer_ = 0;                      // +0x1A0: the popup's stick, blended to 50
     bool placePending_ = false;               // +0x1A4

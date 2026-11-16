@@ -65,7 +65,7 @@ bool MiniMap::markerIconPlace(HudElement* icon, i32 frame, OBJ* obj, const core:
     icon->positionSetRatio(at.x, at.y, 1, true);
 
     // Scaled by the zoom: close (1) the far / close ratio, zooming (2) blended over its time
-    const f32 ratio = distanceFar_ / distanceClose_;
+    const f32 ratio = m_cameraDistanceFar / m_cameraDistanceClose;
     f32 s = (state_ & 1) ? ratio : scale;
     if (state_ & 2) {
         const f32 t = zoomTime_;
@@ -142,11 +142,11 @@ void MiniMap::markersUpdate(f32 dt) {
 
                     // A new marker's grow (m_crvNewIconScale over its time, +0x18: the manager's own counted)
                     f32 scale = 1.0f;
-                    if (newIconScaleCurve_) {
-                        const f32 last = ai.MTH_FloatCurveMaxXGet(newIconScaleCurve_);
+                    if (m_crvNewIconScale) {
+                        const f32 last = ai.MTH_FloatCurveMaxXGet(m_crvNewIconScale);
                         if (m.time < last) {
                             gm->markers()[i].time += dt;
-                            scale = ai.MTH_FloatCurve(newIconScaleCurve_, m.time);
+                            scale = ai.MTH_FloatCurve(m_crvNewIconScale, m.time);
                         }
                     }
 

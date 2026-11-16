@@ -26,7 +26,7 @@ public:
     bool paused() const { return paused_; }
 
 private:
-    u32 fonts_ = 0;  // m_Fonts, +0x28
+    u32 m_Fonts = 0;  // m_Fonts, +0x28
     DeveloperMenus menus_;  // +0x38, +0x3C, +0x40
     bool paused_ = false;   // +0x4C
 };

@@ -117,9 +117,9 @@ private:
     void input();
 
     std::array<std::vector<Page>, kLists> lists_;  // +0xD8, +0xE8, +0xF8, +0x108, +0x118
-    f32 distanceToSlide_ = 0;   // +0x128 m_distanceToSlide
-    f32 flipSpeed_ = 0;         // +0x12C m_flipSpeed
-    f32 gotoPageSpeed_ = 0;     // +0x130 m_gotoPageSpeed
+    f32 m_distanceToSlide = 0;   // +0x128 m_distanceToSlide
+    f32 m_flipSpeed = 0;         // +0x12C m_flipSpeed
+    f32 m_gotoPageSpeed = 0;     // +0x130 m_gotoPageSpeed
     bool ready_ = false;        // +0x134
     HudDrc* hudDrc_ = nullptr;  // +0x138
     u32 summaryZone_ = 0x80;    // +0x13C

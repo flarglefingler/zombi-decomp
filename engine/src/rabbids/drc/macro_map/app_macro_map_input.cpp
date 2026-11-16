@@ -106,7 +106,7 @@ void APPMacroMap::input(f32 dt) {
             const GameManager* gm = GameManager::instance();
             for (i32 i = 0; i < kLevels; i++) {
                 if (!levels_[size_t(i)].sewer) continue;
-                if (!gm || !gm->shortcutDiscovered(levelToMapId_[size_t(i)]) || i == currentPlace_) continue;
+                if (!gm || !gm->shortcutDiscovered(m_LevelToMapId[size_t(i)]) || i == currentPlace_) continue;
                 const f32 t = ai.TIME_Get();
                 if (!(0.1f < t - lastTap_)) continue;
                 const f32 bx = (buttonAt_[size_t(i)].x * 0.8f + scrollX_) / 684.0f;
@@ -302,7 +302,7 @@ void APPMacroMap::input(f32 dt) {
 
         // E (0x103) on a discovered shortcut but the current place's: the popup for it
         const GameManager* gm = GameManager::instance();
-        if (!gm || !gm->shortcutDiscovered(levelToMapId_[size_t(selection_)])) return;
+        if (!gm || !gm->shortcutDiscovered(m_LevelToMapId[size_t(selection_)])) return;
         if (!inputsAllowed() || !in->menuPressed(0x103)) return;
         if (currentPlace_ == selection_) return;
         popupOpen(selection_, now);

@@ -56,7 +56,7 @@ void MissionManager::entryAdd(i32 kind, i32 phase, i32 missionIndex, i32 objecti
     e.objectiveIndex = objectiveIndex;
     e.delay = delay;
     if (kind == 1) {
-        const s_mission& m = missions_[size_t(missionIndex)];
+        const s_mission& m = m_missions[size_t(missionIndex)];
         if (m.hasGenericObjective && m.objectives[size_t(objectiveIndex)].genericObjectiveType != 1) return;
         if (phase == 0)
             for (DisplayEntry& k : objectiveEntries_)
@@ -197,8 +197,8 @@ void MissionManager::treeDisplay() {
     }
 
     y += 0.06f;
-    for (size_t i = 0; i < missions_.size(); ++i) {
-        const s_mission& m = missions_[i];
+    for (size_t i = 0; i < m_missions.size(); ++i) {
+        const s_mission& m = m_missions[i];
         y += 0.06f;
         const std::string text = missionText(m.oasisRankName);
         if (m.validated) {

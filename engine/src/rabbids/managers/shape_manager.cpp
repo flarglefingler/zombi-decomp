@@ -51,7 +51,7 @@ bool has(const std::vector<i32>& v, i32 x) {
 }  // namespace
 
 Shape_Manager::Shape_Manager(const reflx::View& values) {
-    headsList_ = enumValue(values, "m_HeadsListId");
+    m_HeadsListId = enumValue(values, "m_HeadsListId");
 
     // m_Objects (0x10277B20: rabbids::ObjectDefinition, 0x24 bytes each)
     for (size_t i = 0, n = values.arraySize("m_Objects"); i < n; i++) {
@@ -144,9 +144,9 @@ Shape_Manager::SpawnData Shape_Manager::spawnDataOf(const reflx::View& spawn) {
 void Shape_Manager::picksMake(i32, i32 variant, i32 head, i32 skinSet, i32 skinColor, i32) {
     // 0x1027B110 (the shape argument, [ebp+8], isn't read)
     const CharactersCyclingManager* ccm = CharactersCyclingManager::instance();
-    if (spawn_.head == 0 && headsList_ != 0) {
+    if (spawn_.head == 0 && m_HeadsListId != 0) {
         // (with `head` nonzero, 0x102BD040's list entry of that index: [I] not mirrored, never here)
-        spawn_.head = head == 0 && ccm ? ccm->listPick(1, headsList_) : 0;
+        spawn_.head = head == 0 && ccm ? ccm->listPick(1, m_HeadsListId) : 0;
     }
 
     spawn_.skinSet = skinSet;      // +0x64

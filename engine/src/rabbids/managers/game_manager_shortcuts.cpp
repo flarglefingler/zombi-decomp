@@ -37,7 +37,7 @@ void GameManager::shortcutsRead(const reflx::View& values) {
         item.targetMapId = enumValue(e, "m_TargetMapId");
         item.discovered = e.boolField("m_Discovered").value_or(false);
         item.targetMap = KeyByMission(e.structField("m_TargetMapByMission"));
-        shortcuts_.push_back(std::move(item));
+        m_ShortcutMap.push_back(std::move(item));
     }
 }
 
@@ -51,7 +51,7 @@ bool GameManager::shortcutDiscovered(i32 mapId) const {
 const GameManager::ShortcutItem* GameManager::shortcutOfMap(i32 mapId) const {
     // 0x101B32E0
     if (mapId == 0) return nullptr;
-    for (const ShortcutItem& item : shortcuts_)
+    for (const ShortcutItem& item : m_ShortcutMap)
         if (item.targetMapId == mapId) return &item;
 
     return nullptr;
@@ -61,7 +61,7 @@ void GameManager::shortcutDiscover(i32 shortcutId) {
     // 0x101B38D0
     if (shortcutId == 0) return;
     ShortcutItem* item = nullptr;
-    for (ShortcutItem& i : shortcuts_)
+    for (ShortcutItem& i : m_ShortcutMap)
         if (i.shortcutId == shortcutId) {
             item = &i;
             break;
@@ -84,7 +84,7 @@ void GameManager::shortcutLock(i32 shortcutId) {
     // 0x101B3370
     if (shortcutId == 0) return;
     ShortcutItem* item = nullptr;
-    for (ShortcutItem& i : shortcuts_)
+    for (ShortcutItem& i : m_ShortcutMap)
         if (i.shortcutId == shortcutId) {
             item = &i;
             break;
@@ -102,7 +102,7 @@ void GameManager::shortcutLock(i32 shortcutId) {
 void GameManager::shortcutsRestore(const std::vector<i32>& ids) {
     // 0x101B3430
     if (ids.empty()) return;
-    for (ShortcutItem& item : shortcuts_) {
+    for (ShortcutItem& item : m_ShortcutMap) {
         bool in = false;
         for (i32 id : ids) in = in || id == item.shortcutId;
         item.discovered = in;
@@ -112,7 +112,7 @@ void GameManager::shortcutsRestore(const std::vector<i32>& ids) {
 std::vector<i32> GameManager::shortcutsRecord() const {
     // 0x101B34A0
     std::vector<i32> ids;
-    for (const ShortcutItem& item : shortcuts_)
+    for (const ShortcutItem& item : m_ShortcutMap)
         if (item.discovered) ids.push_back(item.shortcutId);
 
     return ids;
@@ -121,7 +121,7 @@ std::vector<i32> GameManager::shortcutsRecord() const {
 void GameManager::shortcutsCount() {
     // The items counted until two discovered (+0x3F8; 0x101B3320 after its restore)
     i32 n = 0;
-    for (const ShortcutItem& item : shortcuts_) {
+    for (const ShortcutItem& item : m_ShortcutMap) {
         if (2 <= n) break;
         n += item.discovered ? 1 : 0;
     }

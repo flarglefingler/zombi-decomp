@@ -100,8 +100,8 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
 
     // Rendered, or its custom bit 2
     if (ai.OBJ_IsRender(obj) == 0 && (ai.OBJ_CustomBitsGet(obj) & 2) == 0) return false;
-    f32 range = distanceDetection_;
-    if (scanningObj && scanningObj == obj) range = distanceHysteresis_ + range;
+    f32 range = m_scannerDistanceDetection;
+    if (scanningObj && scanningObj == obj) range = m_scannerDistanceHysteresis + range;
     f32 range2 = range * range;
     ScannerPickable* p = c.pickable;
     const i32 type = p ? p->type() : 0;
@@ -147,9 +147,9 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     const f32 sy = s.y - 0.5f, sx = s.x - 0.5f;
     const bool behind = s.z < 0.0f;
     const f32 screen = std::sqrt(sy * sy + sx * sx);
-    f32 radius = validation2D_;
+    f32 radius = m_targetValidationDistanceMin2D;
 
-    if (scanningObj && scanningObj == obj) radius = validation2DHysteresis_ + radius;
+    if (scanningObj && scanningObj == obj) radius = m_targetValidationDistanceMin2DHysteresis + radius;
     bool circle = false;
     if (screen < radius) circle = !scanningObj || scanningObj == obj;
 

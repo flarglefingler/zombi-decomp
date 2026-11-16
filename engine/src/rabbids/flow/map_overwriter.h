@@ -43,29 +43,29 @@ public:
     // those only the flow's two are mirrored
     void start() override;
 
-    i32 mapId() const { return mapId_; }
+    i32 mapId() const { return m_MapId; }
 
 private:
     // 0x10244090's and 0x10243D30's priority test (+0x4F0): the set-up on, m_priority >= GF+0xD4
     // (then raised to it)
     bool priorityTake();
 
-    i32 priority_ = 0;          // +0x30 m_priority
-    i32 mapId_ = 0;             // +0x34 m_MapId
-    i32 rebirthRule_ = 0;       // +0x3C m_RebirthRule
-    i32 rebirthMapId_ = 0;      // +0x40 m_RebirthMapId
+    i32 m_priority = 0;          // +0x30 m_priority
+    i32 m_MapId = 0;             // +0x34 m_MapId
+    i32 m_RebirthRule = 0;       // +0x3C m_RebirthRule
+    i32 m_RebirthMapId = 0;      // +0x40 m_RebirthMapId
     KeyByMission rebirthWogByMission_;  // +0x48
-    i32 mapType_ = 0;           // +0x58 m_MapType
-    i32 weatherState_ = 0;      // m_WeatherManager_State
-    reflx::View achievements_;             // +0x144 m_AchievementManager_Struct
+    i32 m_MapType = 0;           // +0x58 m_MapType
+    i32 m_WeatherManager_State = 0;      // m_WeatherManager_State
+    reflx::View m_AchievementManager_Struct;             // +0x144 m_AchievementManager_Struct
     LevelManager_Struct levelManager_;  // +0x94
-    bool aiDirectorIsUsed_ = true;  // +0x140 m_AIDirector_IsUsed
+    bool m_AIDirector_IsUsed = true;  // +0x140 m_AIDirector_IsUsed
     bool activateRTS_ = false;  // +0x154
     i32 gameModeType_ = 0;      // +0x158
-    i32 lifePool_ = -2;         // +0x15C m_LifePool (-2: unchanged)
+    i32 m_LifePool = -2;         // +0x15C m_LifePool (-2: unchanged)
     bool displayDPadInterface_ = false;  // +0x160
-    bool cheatBuddha_ = false;           // +0x161 m_Cheat_Buddha
-    i32 missionForced2_ = -1;  // +0x164 m_Mission_Forced2 (an int, -1 by default: the AI director's dataset id)
+    bool m_Cheat_Buddha = false;           // +0x161 m_Cheat_Buddha
+    i32 m_Mission_Forced2 = -1;  // +0x164 m_Mission_Forced2 (an int, -1 by default: the AI director's dataset id)
     bool applies_ = false;      // +0x4F0
 };
 

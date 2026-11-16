@@ -30,7 +30,7 @@ void MiniMap::exitsUpdate() {
             // Its text: m_AreaTextNameToOasis's first entry of its m_AreaText, the menu bank's (the players
             // list's +0x1000) file 9 entry; "??? oasis(-1)" without one or with −1
             std::string name = "??? oasis(-1)";
-            for (const AreaTextOasis& e : areaTextNameToOasis_)
+            for (const AreaTextOasis& e : m_AreaTextNameToOasis)
                 if (e.name == text->areaText()) {
                     if (e.oasis != -1) {
                         StringStruct s;  // (0x1004EF70 with DAT_103817C4, 0x10010D10)

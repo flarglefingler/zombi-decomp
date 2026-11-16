@@ -25,7 +25,7 @@ public:
     void openingPhase(f32 dt) override { shownStart(dt); } // 0x101E3410
     void shownPhase(f32 dt) override {
         (void)dt;
-        status_ = 1;
+        m_status = 1;
     } // 0x1022D370
 
     void closingPhase(f32 dt) override { (void)dt; }          // 0x1022D390

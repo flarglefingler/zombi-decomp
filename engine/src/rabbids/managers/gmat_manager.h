@@ -73,17 +73,17 @@ public:
     f32 audioStimulus(i32 gameMaterial, f32 speed, f32 maxSpeed) const;
 
 private:
-    f32 directionCoefAdd_ = 0;  // m_Direction_CoefAdd (+0x100)
+    f32 m_Direction_CoefAdd = 0;  // m_Direction_CoefAdd (+0x100)
     std::array<f32, 0x18> penetratingCoef_{};  // +0x30
     std::array<bool, 0x18> lookThrough_{};      // +0x34
-    std::vector<Damage> damages_;               // +0xF4: m_Materials
+    std::vector<Damage> m_Materials;               // +0xF4: m_Materials
     Damage defaultDamage_;                      // +0x114
     struct AudioStimulus {
         i32 materialType = 0;                   // m_MatType
         MathCurve* distanceBySpeed = nullptr;  // m_DistanceBySpeed
     };
 
-    std::vector<AudioStimulus> audioStimuli_;   // +0x108: m_AudioStimulusData
+    std::vector<AudioStimulus> m_AudioStimulusData;   // +0x108: m_AudioStimulusData
 };
 
 }  // namespace rabbids

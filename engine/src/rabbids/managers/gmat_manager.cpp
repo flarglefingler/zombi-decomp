@@ -13,7 +13,7 @@ GMatManager* g_instance = nullptr;
 }
 
 GMatManager::GMatManager(const reflx::View& manager) {
-    directionCoefAdd_ = Tuning(manager, kClassName).f("m_Direction_CoefAdd");
+    m_Direction_CoefAdd = Tuning(manager, kClassName).f("m_Direction_CoefAdd");
 
     // m_ListPenetratingCoefByGMat (+0x30: a fixed array of 24 rabbids::GMat_Paramaters, 8 bytes
     // each: m_PenetratingCoef, m_LookThrough)
@@ -32,7 +32,7 @@ GMatManager::GMatManager(const reflx::View& manager) {
         d.humans = record.f("m_Damages_Humans");
         d.freaks = record.f("m_Damages_Freaks");
         d.timer = record.f("m_Timer_Damages");
-        damages_.push_back(d);
+        m_Materials.push_back(d);
     }
 
     // m_AudioStimulusData (+0x104: 12-byte records, the main character's noise by game material)
@@ -43,7 +43,7 @@ GMatManager::GMatManager(const reflx::View& manager) {
 
         a.materialType = record.i("m_MatType");
         a.distanceBySpeed = curveGet(record.key("m_DistanceBySpeed"));
-        audioStimuli_.push_back(a);
+        m_AudioStimulusData.push_back(a);
     }
 }
 
@@ -66,7 +66,7 @@ u32 GMatManager::groundRay(const core::Vec3& start, const core::Vec3& dir, OBJ* 
     physics::Interface& physics = *g_physics_Interface;
     physics::QueryParams* params = physics.queryParamsNew();  // vt+0xF4
     physics::Ray* ray = physics.rayNew();                     // vt+0xBC
-    const f32 k = directionCoefAdd_;
+    const f32 k = m_Direction_CoefAdd;
     const core::Vec3 delta{dir.x * k, dir.y * k, dir.z * k};
     const core::Vec3 origin{start.x - dir.x * 0.5f, start.y - dir.y * 0.5f, start.z - dir.z * 0.5f};
 
@@ -98,7 +98,7 @@ i32 GMatManager::materialRay(const core::Vec3& start, const core::Vec3& dir, OBJ
     physics::Interface& physics = *g_physics_Interface;
     physics::QueryParams* params = physics.queryParamsNew();  // vt+0xF4
     physics::Ray* ray = physics.rayNew();                     // vt+0xBC
-    const f32 k = directionCoefAdd_;
+    const f32 k = m_Direction_CoefAdd;
     const core::Vec3 delta{dir.x * k, dir.y * k, dir.z * k};
     const core::Vec3 origin{start.x - dir.x * 0.5f, start.y - dir.y * 0.5f, start.z - dir.z * 0.5f};
 
@@ -126,7 +126,7 @@ i32 GMatManager::materialRay(const core::Vec3& start, const core::Vec3& dir, OBJ
 
 const GMatManager::Damage* GMatManager::damageRecordListed(i32 gameMaterial) const {
     // 0x102A8F30: a linear search by id
-    for (const Damage& d : damages_)
+    for (const Damage& d : m_Materials)
         if (d.id == gameMaterial) return &d;
     return nullptr;
 }
@@ -148,7 +148,7 @@ const GMatManager::Damage* GMatManager::damageRecord(i32 gameMaterial) {
 f32 GMatManager::audioStimulus(i32 gameMaterial, f32 speed, f32 maxSpeed) const {
     // 0x102A8F70: the first record of that material type; its curve, when it has one, at
     // |speed| / maxSpeed, which stays 1 past it (the test is 1 - t < 0)
-    for (const AudioStimulus& a : audioStimuli_) {
+    for (const AudioStimulus& a : m_AudioStimulusData) {
         if (a.materialType != gameMaterial) continue;
         if (!a.distanceBySpeed) return 0.0f;
         f32 t = std::fabs(speed) / maxSpeed;

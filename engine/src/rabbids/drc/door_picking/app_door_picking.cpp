@@ -64,7 +64,7 @@ bool AppDoorPicking::ready() {
     if (sequences.empty() || sequences.size() > 3) return false;
     success_ = false;
     flags_ &= ~1u;
-    status_ = 3;
+    m_status = 3;
     moving_ = false;
     goals_.clear();
     for (const Sequence& s : sequences) {
@@ -138,7 +138,7 @@ void AppDoorPicking::activeSet(bool on) {
 void AppDoorPicking::sound(i32 item) { sounds_.playItem(item, false, object, 0, false, i64(0xFFFFFFFFu)); }
 
 void AppDoorPicking::closingPhase(f32) {
-    status_ = 2;
+    m_status = 2;
     if (resultPointer_) *resultPointer_ = success_;
     flags_ |= 1;
     display(false);
@@ -150,7 +150,7 @@ void AppDoorPicking::closingPhase(f32) {
 
 void AppDoorPicking::update(f32 dt) {
     if (!on_) {
-        status_ = 0;
+        m_status = 0;
         return;
     }
 

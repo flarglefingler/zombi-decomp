@@ -75,7 +75,7 @@ bool AimingHelper::lineOfSight(i32 viewIndex, const PlayableActor& actor) const 
     core::Vec3 sum{};
     bool any = false;
 
-    for (const SnapBone& bone : bones_) {
+    for (const SnapBone& bone : m_ShapeSnapBones) {
         if (bone.id == 0) continue;
         if (bone.position.z < lowZ) lowZ = bone.position.z;
         if (highZ < bone.position.z) {
@@ -96,7 +96,7 @@ bool AimingHelper::lineOfSight(i32 viewIndex, const PlayableActor& actor) const 
 
     // The bones' rays: the weighted centre, then the highest bone raised by m_ShapeSnapBoneOffSet's second number
     // (the lowest bone's point, lowered by its first, is computed too but the loop of 2 never reaches it)
-    const core::Vec3 points[2] = {sum, {high.x, high.y, boneOffset_[1] + highZ}};
+    const core::Vec3 points[2] = {sum, {high.x, high.y, m_ShapeSnapBoneOffSet[1] + highZ}};
     int blockedCount = 0;
     for (const core::Vec3& local : points) {
         const f32 x = local.x, y = local.y, z = local.z;

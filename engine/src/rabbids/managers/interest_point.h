@@ -37,7 +37,7 @@ protected:
     void teardown() override;
 
 private:
-    [[maybe_unused]] i32 mType_ = 0;  // +0x1A8 m_Type
+    [[maybe_unused]] i32 m_Type = 0;  // +0x1A8 m_Type
     f32 attractiveRadius_ = 0;      // +0x1AC
     i32 nbTickets_ = 1;             // +0x1B0
     f32 waitingTime_ = -1;          // +0x1B4

@@ -183,7 +183,7 @@ void AppInventory::screenLayout(f32 dt) {
         }
     };
 
-    place(slotScreen_.data(), nbSlot_);
+    place(slotScreen_.data(), m_NbSlot);
     place(lootScreen_.data(), lootCount_);
 
     // Dragging: the dragged item's scale toward 1.2 (blended by 8 dt) and its place (+0x81C,
@@ -269,7 +269,7 @@ void AppInventory::screenUpdate(f32 dt) {
 
         if (count && free != -1) {
             char text[0x80];
-            std::snprintf(text, sizeof text, "%s %i", StringStruct::textOf(object, 0, oasisEmptySlot_, 0).c_str(),
+            std::snprintf(text, sizeof text, "%s %i", StringStruct::textOf(object, 0, m_OasisEmptySlot, 0).c_str(),
                           free);
             if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
                 fire->movieElementSetText(kPlayer, emptySlotsText_, text);  // vt+0x80
@@ -292,7 +292,7 @@ void AppInventory::screenUpdate(f32 dt) {
     const bool showSlots = (on_ || asked) && !(looting_ && lootRight_);
     const f32 size = slotSize_ * 684.0f;
 
-    for (i32 i = 0; i < nbSlot_; i++) {
+    for (i32 i = 0; i < m_NbSlot; i++) {
         Slot& s = slots_[size_t(i)];
         SlotScreen& ss = slotScreen_[size_t(i)];
         HudBagItem* e = ss.element.get();
@@ -363,7 +363,7 @@ void AppInventory::screenUpdate(f32 dt) {
         e->update(dt);
     }
 
-    for (i32 i = nbSlot_; i < kSlots; i++) {
+    for (i32 i = m_NbSlot; i < kSlots; i++) {
         HudBagItem* e = slotScreen_[size_t(i)].element.get();
         if (!e) continue;
         hide(*e);

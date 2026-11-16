@@ -185,10 +185,10 @@ Inventory::Inventory(const reflx::View& values) {
     // 0x1024A8A0: m_InventoryItemsTemplate (+0x30, 112 × {m_ItemType, m_ItemTemplate}); the
     // constructor 0x10249D80 empties m_InventoryItems, +0x580..+0x58C
     const size_t n = values.arraySize("m_InventoryItemsTemplate");
-    for (size_t i = 0; i < n && i < templates_.size(); i++) {
+    for (size_t i = 0; i < n && i < m_InventoryItemsTemplate.size(); i++) {
         const reflx::View e = values.element("m_InventoryItemsTemplate", i);
-        templates_[i].type = e.i32Field("m_ItemType").value_or(-1);
-        templates_[i].prefab = e.keyField("m_ItemTemplate").value_or(0);
+        m_InventoryItemsTemplate[i].type = e.i32Field("m_ItemType").value_or(-1);
+        m_InventoryItemsTemplate[i].prefab = e.keyField("m_ItemTemplate").value_or(0);
     }
 }
 
@@ -204,14 +204,14 @@ void Inventory::playerSet(Player* player) {
 
 OBJ* Inventory::itemTemplate(i32 type) const {
     // 0x1024A530: the first template of the type, its prefab (null without)
-    for (const Template& t : templates_)
+    for (const Template& t : m_InventoryItemsTemplate)
         if (t.type == type) return t.prefab ? g_ai_EngineInterface->objectGet(t.prefab) : nullptr;
     return nullptr;
 }
 
 void Inventory::pickableCapacity(i32 type, i32* count, i32* countMax) const {
     // 0x1024A450: the first template of the type; its pickup's m_Pickable_CapacityCount / _Max
-    for (const Template& t : templates_) {
+    for (const Template& t : m_InventoryItemsTemplate) {
         if (t.type != type) continue;
         const PickableValues v = pickableValues(t.prefab ? g_ai_EngineInterface->objectGet(t.prefab) : nullptr);
         if (v.read) {
@@ -295,9 +295,9 @@ i32 Inventory::itemInstance(i32 type, bool flag) {
                 player->drcLevelSet(type == 0x209 ? 2 : std::clamp(player->drcLevel + 1, 0, 5));
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     i32 free = -1;
-    for (size_t i = 0; i < items_.size(); i++) {
-        if (items_[i].type == type) return i32(i);
-        if (free == -1 && items_[i].type == -1) free = i32(i);
+    for (size_t i = 0; i < m_InventoryItems.size(); i++) {
+        if (m_InventoryItems[i].type == type) return i32(i);
+        if (free == -1 && m_InventoryItems[i].type == -1) free = i32(i);
     }
 
     OBJ* prefab = itemTemplate(type);
@@ -305,35 +305,35 @@ i32 Inventory::itemInstance(i32 type, bool flag) {
     OBJ* copy = ai.OBJ_Duplicate(prefab);
     OBJRef* ref = copy ? ai.OBJ_ObjRefGet(copy) : nullptr;
     if (free != -1) {
-        items_[size_t(free)] = {type, ref};
+        m_InventoryItems[size_t(free)] = {type, ref};
         return free;
     }
 
-    items_.push_back({type, ref});
+    m_InventoryItems.push_back({type, ref});
 
     // (the DLL returns the old count, as it was before the new entry: the index it took)
-    return i32(items_.size()) - 1;
+    return i32(m_InventoryItems.size()) - 1;
 }
 
 i32 Inventory::indexOf(i32 type) const {
     // 0x1024A360
     if (type == -1) return -1;
-    for (size_t i = 0; i < items_.size(); i++)
-        if (items_[i].type == type) return i32(i);
+    for (size_t i = 0; i < m_InventoryItems.size(); i++)
+        if (m_InventoryItems[i].type == type) return i32(i);
 
     return -1;
 }
 
 i32 Inventory::firstWeapon() const {
     // 0x1024A320
-    for (size_t i = 0; i < items_.size(); i++)
-        if (-1 < items_[i].type && items_[i].type < 0x57) return i32(i);
+    for (size_t i = 0; i < m_InventoryItems.size(); i++)
+        if (-1 < m_InventoryItems[i].type && m_InventoryItems[i].type < 0x57) return i32(i);
     return -1;
 }
 
 OBJ* Inventory::itemObject(i32 index) const {
-    if (index < 0 || size_t(index) >= items_.size() || !items_[size_t(index)].item) return nullptr;
-    return g_AIFunctionTable->SCR_ObjRefResolve(items_[size_t(index)].item);
+    if (index < 0 || size_t(index) >= m_InventoryItems.size() || !m_InventoryItems[size_t(index)].item) return nullptr;
+    return g_AIFunctionTable->SCR_ObjRefResolve(m_InventoryItems[size_t(index)].item);
 }
 
 Weapon_Entity* Inventory::weaponOf(i32 index) const {
@@ -406,7 +406,7 @@ bool Inventory::transfer(i32 n) {
 void Inventory::forget(i32 type) {
     // 0x1024A6C0
     if (type == -1) return;
-    for (Item& i : items_)
+    for (Item& i : m_InventoryItems)
         if (i.type == type) {
             i.type = -1;
             return;
@@ -416,7 +416,7 @@ void Inventory::forget(i32 type) {
 void Inventory::remove(i32 type, i32 index) {
     // 0x1024A710. indexOf is 0x1024A360; a quest item usually has no
     // inventory instance, but its application removal still runs.
-    if (index >= 0 && size_t(index) < items_.size()) items_[size_t(index)].type = -1;
+    if (index >= 0 && size_t(index) < m_InventoryItems.size()) m_InventoryItems[size_t(index)].type = -1;
     if (app_) app_->itemRemove(type);
 }
 

@@ -12,13 +12,13 @@ namespace rabbids {
 
 GameManager::GameManager(const reflx::View& values) {
     weaponsRead(values);
-    ingameMenuSoundBank_ = values.keyField("m_IngameMenuSoundBank").value_or(0);
+    m_IngameMenuSoundBank = values.keyField("m_IngameMenuSoundBank").value_or(0);
     for (size_t i = 0, n = values.arraySize("m_EllipseList"); i < n; i++)
-        ellipseList_.push_back(values.keyElement("m_EllipseList", i).value_or(0));
+        m_EllipseList.push_back(values.keyElement("m_EllipseList", i).value_or(0));
     shortcutsRead(values);
-    skipPromptDuration_ = values.f32Field("m_SkipRTCPromptDuration").value_or(0.0f);  // +0xDC
-    lifePool_ = values.i32Field("m_LifePool").value_or(-1);  // +0x30
-    mapType_ = values.i32Field("m_MapType").value_or(0);     // +0x34
+    m_SkipRTCPromptDuration = values.f32Field("m_SkipRTCPromptDuration").value_or(0.0f);  // +0xDC
+    m_LifePool = values.i32Field("m_LifePool").value_or(-1);  // +0x30
+    m_MapType = values.i32Field("m_MapType").value_or(0);     // +0x34
 }
 
 GameManager::~GameManager() {
@@ -32,8 +32,8 @@ void GameManager::init() {
 
     // 0x1028A130: m_IngameMenuSoundBank resolves to the kit-bearing object;
     // its sound helper at +0x470 is reinitialised on every world reset.
-    OBJ* bank =
-        ingameMenuSoundBank_ && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(ingameMenuSoundBank_) : nullptr;
+    OBJ* bank = m_IngameMenuSoundBank && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(m_IngameMenuSoundBank)
+                                                              : nullptr;
 
     ingameMenuSounds_.init(bank);
 }
@@ -96,7 +96,7 @@ void promptToHud(const InteractiveTemplate& t, bool show, const std::string& tex
 
 void GameManager::managerUpdate(f32) {
     // 0x10289910: the current cinematic's skip (PlayerManager::cinematicSkipUpdate)
-    if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicSkipUpdate(skipPromptDuration_);
+    if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicSkipUpdate(m_SkipRTCPromptDuration);
 }
 
 }  // namespace rabbids

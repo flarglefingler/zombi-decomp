@@ -62,14 +62,14 @@ private:
     struct Tutorial {
         i32 id = 0;               // +0x00 m_TutorialId (data::EnumRef's m_value)
         u32 enumKey = 0;
-        i32 template_ = 0;        // +0x08 m_template: 1 once, 2 m_nbCanTrigger times, 3 always, 4 as 2
+        i32 m_template = 0;        // +0x08 m_template: 1 once, 2 m_nbCanTrigger times, 3 always, 4 as 2
         u32 canTrigger = 0;       // +0x0C m_nbCanTrigger
         u32 oasisId = 0;          // +0x10 m_oasisId: the text's entry
         u32 triggered = 0;        // +0x14 m_nbTriggered
         bool canBeTriggered = true;  // +0x18 m_canBeTriggered
     };
 
-    std::vector<Tutorial> tutorials_;  // +0x34 m_tutorialList (+0x38 data, +0x3C count)
+    std::vector<Tutorial> m_tutorialList;  // +0x34 m_tutorialList (+0x38 data, +0x3C count)
     bool restored_ = false;            // +0x44
     f32 duration_ = -1.0f;             // +0x48
     f32 time_ = 0;                     // +0x4C

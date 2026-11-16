@@ -52,7 +52,7 @@ void AimingHelper::snapVector(core::Vec2* out, core::Vec2 point, i32 viewIndex) 
     // object's matrix (vt+0x3C: rows X, Y, Z and the translation) first, 0x102B27BF..0x102B27CE
     core::Mat4 frame;
     object->matrixGetM44(&frame);
-    snapVectorOf(out, point, viewIndex, bones_, boneOffset_, frame);
+    snapVectorOf(out, point, viewIndex, m_ShapeSnapBones, m_ShapeSnapBoneOffSet, frame);
 }
 
 void AimingHelper::snapVectorOf(core::Vec2* out, core::Vec2 point, i32 viewIndex, const std::array<SnapBone, 4>& bones,

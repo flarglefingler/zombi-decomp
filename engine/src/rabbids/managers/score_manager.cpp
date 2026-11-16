@@ -12,11 +12,11 @@ namespace rabbids {
 
 ScoreManager::ScoreManager(const reflx::View& values) {
     // 0x102A83A0: the AI manager's +0x64 (the table at +0x64..+0x6C emptied)
-    deathDialogProba_ = values.f32Field("m_DeathDialogProba").value_or(0.0f);
+    m_DeathDialogProba = values.f32Field("m_DeathDialogProba").value_or(0.0f);
     minScoreEvolved_ = values.u32Field("m_MinScoreToSpawnEvolvedZombi").value_or(0);
     minScoreSuper_ = values.u32Field("m_MinScoreToSpawnSuperZombi").value_or(0);
-    for (size_t i = 0; i < scoreIncrease_.size(); i++)
-        scoreIncrease_[i] = values.keyElement("m_ScoreIncreasePerEvents", i).value_or(0);  // (packed u32s)
+    for (size_t i = 0; i < m_ScoreIncreasePerEvents.size(); i++)
+        m_ScoreIncreasePerEvents[i] = values.keyElement("m_ScoreIncreasePerEvents", i).value_or(0);  // (packed u32s)
     for (size_t i = 0, n = values.arraySize("m_DeathDialogs"); i < n; i++) {
         const reflx::View e = values.element("m_DeathDialogs", i);
         DeathDialog d;
@@ -41,8 +41,8 @@ ScoreManager* ScoreManager::instance() {
 
 void ScoreManager::award(i32 player, i32 event) {
     // 0x102A80E0
-    if (event < 0 || i32(scoreIncrease_.size()) <= event) return;
-    awardPoints(player, scoreIncrease_[size_t(event)]);
+    if (event < 0 || i32(m_ScoreIncreasePerEvents.size()) <= event) return;
+    awardPoints(player, m_ScoreIncreasePerEvents[size_t(event)]);
 }
 
 void ScoreManager::awardPoints(i32 player, u32 points) {
@@ -61,7 +61,7 @@ void ScoreManager::deathDialog() {
     // 0x102A8290: the random table's next value (DAT_10397CA0[DAT_10399CA0++ & 0x7FF]) below the
     // probability
     const f32 draw = g_zd_RandomTable.next();
-    if (!(draw < deathDialogProba_)) return;
+    if (!(draw < m_DeathDialogProba)) return;
 
     // The players list's slot 0 (0x102DBCF0(0)) and its game player's score (0x1019A170: +0x458).
     // [I] Without a player the DLL reads +0x458 of null; 0 here

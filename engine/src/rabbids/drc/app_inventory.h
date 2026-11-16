@@ -261,7 +261,7 @@ public:
     i32 firstWeaponSlot() const;
 
     const Slot& slot(i32 i) const { return slots_[size_t(i)]; }
-    i32 slotCount() const { return nbSlot_; }        // m_NbSlot (+0xD8)
+    i32 slotCount() const { return m_NbSlot; }        // m_NbSlot (+0xD8)
 
     // 0x101F6FC0: the type's first m_OasisItemInfos entry's title and description ranks (the
     // application object's text file 1), -1 / -1 without one
@@ -287,7 +287,7 @@ public:
     bool naked() const { return naked_; }            // +0x9DC
     void inventorySet(Inventory* inventory) { inventory_ = inventory; }  // +0x90C
     Inventory* inventory() const { return inventory_; }
-    i32 holsterCount() const { return nbHolster_; }  // m_NbHolster (+0xDC)
+    i32 holsterCount() const { return m_NbHolster; }  // m_NbHolster (+0xDC)
     const Slot& holster(i32 i) const { return holsters_[size_t(i)]; }  // +0x48C's
 
     // +0x9FC: a letter of Dee just picked (the add of 0x218 sets 1; the update counts it down)
@@ -447,7 +447,7 @@ private:
     // values; nothing reads them but this), and the notice's latches (+0xA00, +0xA04)
     f32 bagPulse_ = 1.0f, bagPulseTarget_ = 1.2f, chestPulse_ = 1.0f, chestPulseTarget_ = 1.2f;
     bool bagDropNoticed_ = false, chestDropNoticed_ = false;
-    i32 oasisEmptySlot_ = 0;  // m_OasisEmptySlot (+0x128): the empty slots' text, the object's file 0
+    i32 m_OasisEmptySlot = 0;  // m_OasisEmptySlot (+0x128): the empty slots' text, the object's file 0
     f32 trashX_ = 0, trashY_ = 0, trashW_ = 0, trashH_ = 0;  // +0x990..+0x99C
     i32 lootCount_ = 0;  // +0x130: the loot entries
     f32 slotSize_ = 0;  // +0x13C (the update's 0.0995)
@@ -568,17 +568,17 @@ private:
     bool newSlot(i32 type, i32* n, i32 countMax);
 
     // A holster or a slot by the searches' index (0..nbSlot−1 the slots, then the holsters)
-    Slot& entry(i32 i) { return i < nbSlot_ ? slots_[size_t(i)] : holsters_[size_t(i - nbSlot_)]; }
-    const Slot& entry(i32 i) const { return i < nbSlot_ ? slots_[size_t(i)] : holsters_[size_t(i - nbSlot_)]; }
+    Slot& entry(i32 i) { return i < m_NbSlot ? slots_[size_t(i)] : holsters_[size_t(i - m_NbSlot)]; }
+    const Slot& entry(i32 i) const { return i < m_NbSlot ? slots_[size_t(i)] : holsters_[size_t(i - m_NbSlot)]; }
 
     // 0x102AC010: a backpack (the DRC manager's +0x6D9)
     static bool backpack();
 
     std::array<Slot, kSlots> slots_{};  // +0x144
     std::array<Slot, 32> holsters_{};  // +0x48C's (+0x490)
-    i32 nbSlot_ = kSlots;  // m_NbSlot (+0xD8)
-    i32 nbHolster_ = 0;  // m_NbHolster (+0xDC)
-    i32 nbSlotBackpack_[3] = {};  // m_NbSlotLittleBackpack / Medium / Big (+0xE0..+0xE8)
+    i32 m_NbSlot = kSlots;  // m_NbSlot (+0xD8)
+    i32 m_NbHolster = 0;  // m_NbHolster (+0xDC)
+    i32 m_NbSlotLittleBackpack[3] = {};  // m_NbSlotLittleBackpack / Medium / Big (+0xE0..+0xE8)
     i32 emptySlots_ = 0;  // +0x138
     i32 hotkeys_[4] = {-1, -1, -1, -1};  // +0x894
     i32 hotkeyTypes_[4] = {-1, -1, -1, -1};  // +0x8A4

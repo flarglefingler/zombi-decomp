@@ -261,7 +261,7 @@ private:
     // with that m_SubEnum, -1 without one (or without the definition)
     i32 partSub(i32 bodyPart, i32 subEnum) const;
 
-    i32 headsList_ = 0;  // +0x30 m_HeadsListId
+    i32 m_HeadsListId = 0;  // +0x30 m_HeadsListId
     std::vector<ObjectDefinition> objects_;
     std::vector<ShapeData> shapes_;
     SpawnData spawn_;

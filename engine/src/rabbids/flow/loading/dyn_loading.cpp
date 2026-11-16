@@ -26,16 +26,17 @@ void loadingLog(const DynLoading& d, i32 what, u32 state) {
 }  // namespace
 
 DynLoading::DynLoading(const reflx::View& values)
-    : trigger_(values.structField("m_TriggerTest")), targetMap_(values.structField("m_TargetMapByMission")) {}
+    : m_TriggerTest(values.structField("m_TriggerTest")),
+      m_TargetMapByMission(values.structField("m_TargetMapByMission")) {}
 
-void DynLoading::init() { trigger_.bind(modifier); }
+void DynLoading::init() { m_TriggerTest.bind(modifier); }
 
 void DynLoading::update(f32) {
     // 0x101B13F0
     LoadingManager* lm = loadingManager();
     if (!lm || sessionLoadWanted(*lm)) return;
     if (picked_ == 0) {
-        if (trigger_.hasMethod() && trigger_.run() != 0) load();
+        if (m_TriggerTest.hasMethod() && m_TriggerTest.run() != 0) load();
         return;
     }
 
@@ -45,14 +46,14 @@ void DynLoading::update(f32) {
         return;
     }
 
-    if (trigger_.hasMethod()) trigger_.run();
+    if (m_TriggerTest.hasMethod()) m_TriggerTest.run();
     loadingLog(*this, 0, picked_);
     picked_ = 0;
 }
 
 void DynLoading::load() {
     // 0x101B12B0
-    picked_ = targetMap_.key();
+    picked_ = m_TargetMapByMission.key();
     LoadingManager* lm = loadingManager();
     if (picked_ != 0) {
         loadingLog(*this, 1, picked_);

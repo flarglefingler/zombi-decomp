@@ -53,7 +53,7 @@ APPWorkbench::APPWorkbench(const reflx::View& values) : DRCApplication(values) {
     // +0x2D0.. the carousel's, the table's 13 entries cleared, the frame's and the four remove
     // buttons' elements on FIRe's player 1 (0x101252B0), +0x19C 0x80
     for (size_t i = 0, n = values.arraySize("m_weaponObjectList"); i < n; i++)  // (+0xD8, 0x10222B70)
-        weaponObjects_.push_back(values.keyElement("m_weaponObjectList", i).value_or(0));
+        m_weaponObjectList.push_back(values.keyElement("m_weaponObjectList", i).value_or(0));
     static const char* const kButtons[5] = {"dps_workbench_frame", "dps_workbench_remove_button_1",
                                             "dps_workbench_remove_button_2", "dps_workbench_remove_button_3",
                                             "dps_workbench_remove_button_4"};
@@ -123,7 +123,7 @@ bool APPWorkbench::ready() {
     // Each listed weapon (m_weaponObjectList's object's Weapon_Entity, 0x100D9140): seen by the game
     // player (0x1019A210) or held (0x101F7B80), made anew (0x10053FF0) and listed (+0x118); every
     // one listed in +0x128 too. ([I] The DLL reads a missing Weapon_Entity's fields: none here, skipped)
-    for (u32 key : weaponObjects_) {
+    for (u32 key : m_weaponObjectList) {
         Weapon w;
         if (!weaponValues(key, &w.weapon)) continue;
         w.type = w.weapon.weaponType;
@@ -221,7 +221,7 @@ void APPWorkbench::activeSet(bool on) {
     // Each listed weapon seen or held: made anew (0x10053FF0) and listed with its perks' states: 3
     // the game player's bit (and the weapon's on, 0x10054460(perk, 1)), else 1 it can have it
     // (0x100545C0; the weapon's off) or 2; perks 0, 1, 3, 2 in that order
-    for (u32 key : weaponObjects_) {
+    for (u32 key : m_weaponObjectList) {
         Weapon w;
         if (!weaponValues(key, &w.weapon)) continue;
         w.type = w.weapon.weaponType;

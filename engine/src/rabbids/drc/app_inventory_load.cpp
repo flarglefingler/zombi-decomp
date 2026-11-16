@@ -57,7 +57,7 @@ void AppInventory::slotsLoad(const InventoryLayout& layout) {
         // 0x101F7BF0: the Inventory's instances' counts back into the slots. [I] Not mirrored: a
         // level's start has none (the Inventory is new)
     } else {
-        nbSlot_ = layout.nbSlot < kSlots ? layout.nbSlot : kSlots;  // MTH_IntMin(nb_slot, 30)
+        m_NbSlot = layout.nbSlot < kSlots ? layout.nbSlot : kSlots;  // MTH_IntMin(nb_slot, 30)
         for (i32 k = 0; k < 4; k++) {
             const i32 h = i32(layout.hotkeys >> (5 * k)) & 0x1F;
             hotkeys_[k] = h == 0x1F ? -1 : h;
@@ -107,7 +107,7 @@ bool AppInventory::slotPut(i32 type, i32 count) {
     // load loads a slot
     PlayerManager* manager = PlayerManager::instance();
     PlayableActor* actor = manager ? manager->actor() : nullptr;
-    for (i32 i = 0; i < nbSlot_; i++) {
+    for (i32 i = 0; i < m_NbSlot; i++) {
         if (slots_[size_t(i)].type != -1) continue;
         slotLoad(i, {type, count, 0}, actor);
         emptyCount();

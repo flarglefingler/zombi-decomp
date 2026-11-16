@@ -62,9 +62,9 @@ APPGameManual::APPGameManual(const reflx::View& values) : DRCApplication(values)
             page.acquired = e.boolField("m_Pageacquired").value_or(false);
             lists_[l].push_back(std::move(page));
         }
-    distanceToSlide_ = values.f32Field("m_distanceToSlide").value_or(0);
-    flipSpeed_ = values.f32Field("m_flipSpeed").value_or(0);
-    gotoPageSpeed_ = values.f32Field("m_gotoPageSpeed").value_or(0);
+    m_distanceToSlide = values.f32Field("m_distanceToSlide").value_or(0);
+    m_flipSpeed = values.f32Field("m_flipSpeed").value_or(0);
+    m_gotoPageSpeed = values.f32Field("m_gotoPageSpeed").value_or(0);
     summary_ = std::make_unique<HudElement>("dps_notebook_summary", kPlayer);
     for (size_t i = 0; i < entries_.size(); i++) {
         char name[64];

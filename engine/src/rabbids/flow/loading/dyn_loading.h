@@ -45,8 +45,8 @@ public:
     void execLoad();
 
 private:
-    ai::Trigger trigger_;     // +0x28 m_TriggerTest
-    KeyByMission targetMap_;  // +0xA8 m_TargetMapByMission
+    ai::Trigger m_TriggerTest;     // +0x28 m_TriggerTest
+    KeyByMission m_TargetMapByMission;  // +0xA8 m_TargetMapByMission
     u32 picked_ = 0;          // +0xB8 (DAT_1037B2FC none)
 };
 

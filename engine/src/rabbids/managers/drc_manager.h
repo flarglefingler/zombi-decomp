@@ -75,7 +75,7 @@ public:
 
     // DAT_1038D7B4 +0x5C, null without either
     // m_DRCTouch_ClickMaxDistance (+0x50, 0x1019A060): how far a press may move and still be a tap
-    f32 clickMaxDistance() const { return clickMaxDistance_; }
+    f32 clickMaxDistance() const { return m_DRCTouch_ClickMaxDistance; }
 
     // 0x102ABE70: the current application (+0x658) is the sniper's (7) or 0x13 (the table entry's
     // type): the controller's pointer isn't drawn
@@ -580,7 +580,7 @@ private:
         i32 group = 0;   // m_Group (+0xC)
     };
 
-    std::vector<AvailableApplication> applications_;  // m_AvailableApplications (+0x40: +0x44 / +0x48)
+    std::vector<AvailableApplication> m_AvailableApplications;  // m_AvailableApplications (+0x40: +0x44 / +0x48)
     std::array<Entry, kTypes> entries_{};    // +0x54: the table by type, 0x1C each
     SoundKitPlayer sounds_;                  // +0x410: its object's sound kits
     bool ready_ = false;                        // +0x5B8
@@ -595,7 +595,7 @@ private:
     bool groupOneOff_ = false;                  // +0x6C0
     bool travelAsked_ = false;                  // +0x6C1: the macro map's travel (0x102AC9A0)
     bool quickViewAsked_ = false;               // +0x6C2: its quick view (0x102AC930)
-    f32 clickMaxDistance_ = 0;                  // m_DRCTouch_ClickMaxDistance (+0x50)
+    f32 m_DRCTouch_ClickMaxDistance = 0;                  // m_DRCTouch_ClickMaxDistance (+0x50)
     bool hasBackpack_ = false;                  // +0x6D9
     bool hasPrepperPad_ = false;                // +0x6DA
     HudDrc* hudDrc_ = nullptr;               // +0x6DC: the HUD's GamePad part (the HUD's +0xD8)

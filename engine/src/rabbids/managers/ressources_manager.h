@@ -139,13 +139,13 @@ public:
     };
 
     // 0x10225E70: the CCTV uses the area's undiscovered placed weapons if there are no rerolled guns.
-    const std::vector<WeaponMap>& placedWeapons() const { return weaponByMap_; }
+    const std::vector<WeaponMap>& placedWeapons() const { return m_weapon_by_map; }
 
     // Tools: the lists
     bool dealt() const { return dealt_; }
     const std::vector<Weapon>& weapons() const { return weapons_; }
     const std::vector<Item>& items() const { return items_; }
-    const std::vector<Binding>& bindings() const { return bindings_; }
+    const std::vector<Binding>& bindings() const { return m_HUB_Maps_Binding; }
 
 private:
     // 0x102C3F60: the lost weapons, false without the Safe House chest (0x51113D51) or the macro map
@@ -178,19 +178,19 @@ private:
     static bool chestHolds(i32 type);
 
     // The reflected fields
-    std::array<u32, 4> categories_{};                   // +0x30 m_global_cat_distribution
-    std::array<std::vector<GlobalEntry>, 4> global_;    // +0x40 m_global_distribution
-    std::vector<WeaponMap> weaponByMap_;                // +0x80 m_weapon_by_map
-    std::vector<Binding> bindings_;                     // +0x90 m_HUB_Maps_Binding
-    MathCurve* ammoQuantityCurve_ = nullptr;      // +0xA0 m_AmmoQuantity_Curve
-    f32 timeToDisplayCctvLog_ = 0;                      // +0xA8 m_timeToDisplayCCTV_Log
+    std::array<u32, 4> m_global_cat_distribution{};                   // +0x30 m_global_cat_distribution
+    std::array<std::vector<GlobalEntry>, 4> m_global_distribution;    // +0x40 m_global_distribution
+    std::vector<WeaponMap> m_weapon_by_map;                // +0x80 m_weapon_by_map
+    std::vector<Binding> m_HUB_Maps_Binding;                     // +0x90 m_HUB_Maps_Binding
+    MathCurve* m_AmmoQuantity_Curve = nullptr;      // +0xA0 m_AmmoQuantity_Curve
+    f32 m_timeToDisplayCCTV_Log = 0;                      // +0xA8 m_timeToDisplayCCTV_Log
     struct LocalSetup {
         i32 mapId = 0, qtyMin = 0, qtyMax = 0;
     };
 
-    std::vector<LocalSetup> localQtyRange_;             // +0xAC m_local_qty_range
-    bool debugMode_ = false;                            // +0xBC m_debug_mode
-    i32 debugLocalMap_ = 0;                             // +0xC0 m_debug_localMap
+    std::vector<LocalSetup> m_local_qty_range;             // +0xAC m_local_qty_range
+    bool m_debug_mode = false;                            // +0xBC m_debug_mode
+    i32 m_debug_localMap = 0;                             // +0xC0 m_debug_localMap
 
     // The state
     bool dealt_ = false;          // +0xC8

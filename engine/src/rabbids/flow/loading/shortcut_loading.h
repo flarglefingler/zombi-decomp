@@ -56,18 +56,18 @@ public:
     // mashing's 0x100002A / 0x100002B)
     void animToPlaySet(i32 action) { genericActionSet(action); }
     bool unlocked() const { return unlocked_; }  // +0x2B0
-    i32 shortcutId() const { return shortcutId_; }  // +0x270
+    i32 shortcutId() const { return m_ShortcutId; }  // +0x270
 
 private:
     // 0x101B39E0: m_ActivatedVisual's render on while unlocked, m_ClosedVisual's while locked (their
     // MDF 3, MDF_ControlRenderSet)
     void visualsUpdate();
 
-    i32 shortcutId_ = 0;           // +0x270 m_ShortcutId (a data::EnumRef's value)
-    StringStruct unlockText_;      // +0x278 m_UnlockParams (rabbids::ShortcutLoading::StateSpecific {m_Text})
-    StringStruct navigateText_;    // +0x28C m_NavigateParams
-    u32 closedVisual_ = 0;         // +0x2A0 m_ClosedVisual
-    u32 activatedVisual_ = 0;      // +0x2A8 m_ActivatedVisual
+    i32 m_ShortcutId = 0;           // +0x270 m_ShortcutId (a data::EnumRef's value)
+    StringStruct m_UnlockParams;      // +0x278 m_UnlockParams (rabbids::ShortcutLoading::StateSpecific {m_Text})
+    StringStruct m_NavigateParams;    // +0x28C m_NavigateParams
+    u32 m_ClosedVisual = 0;         // +0x2A0 m_ClosedVisual
+    u32 m_ActivatedVisual = 0;      // +0x2A8 m_ActivatedVisual
     bool unlocked_ = false;        // +0x2B0
 };
 

@@ -52,52 +52,52 @@ core::Vec3 MiniMap::playerSight() const {
 MiniMap::MiniMap(const reflx::View& values) : DRCApplication(values) {
     // 0x101E7130 with the reflected fields (0x101EE9D0)
     Tuning t(values, kClassName);
-    cameraKey_ = t.key("m_camera");
-    distanceClose_ = t.f("m_cameraDistanceClose");
-    distanceFar_ = t.f("m_cameraDistanceFar");
-    moveSpeedX_ = t.f("m_cameraMoveSpeedX");
-    moveSpeedY_ = t.f("m_cameraMoveSpeedY");
-    closeSpeedFactor_ = t.f("m_cameraCloseSpeedFactor");
-    zoomDuration_ = t.f("m_cameraZoomDuration");
-    autoRecalCurve_ = curveGet(t.key("m_cameraAutoRecalCurve"));
-    autoRecalDuration_ = t.f("m_cameraAutoRecalDuration");
-    zombiesZMax_ = t.f("m_Floor_Delta_Z_max_Zombies");
+    m_camera = t.key("m_camera");
+    m_cameraDistanceClose = t.f("m_cameraDistanceClose");
+    m_cameraDistanceFar = t.f("m_cameraDistanceFar");
+    m_cameraMoveSpeedX = t.f("m_cameraMoveSpeedX");
+    m_cameraMoveSpeedY = t.f("m_cameraMoveSpeedY");
+    m_cameraCloseSpeedFactor = t.f("m_cameraCloseSpeedFactor");
+    m_cameraZoomDuration = t.f("m_cameraZoomDuration");
+    m_cameraAutoRecalCurve = curveGet(t.key("m_cameraAutoRecalCurve"));
+    m_cameraAutoRecalDuration = t.f("m_cameraAutoRecalDuration");
+    m_Floor_Delta_Z_max = t.f("m_Floor_Delta_Z_max_Zombies");
     zombiesZMin_ = t.f("m_Floor_Delta_Z_min_Zombies");
     fakeZMax_ = t.f("m_Floor_Delta_Z_max_Fake_Zombies");
     fakeZMin_ = t.f("m_Floor_Delta_Z_min_Fake_Zombies");
     objectiveZMax_ = t.f("m_Floor_Delta_Z_max_Objective");
     objectiveZMin_ = t.f("m_Floor_Delta_Z_min_Objective");
-    objectiveTvArrowOn_ = t.b("m_Objective_TV_Arrow_Display_ON");
-    objectiveTvArrowDist_ = t.f("m_Objective_TV_Arrow_Display_Dist");
-    objectiveTvArrowZOffset_ = t.f("m_Objective_TV_Arrow_Display_Z_offset");
+    m_Objective_TV_Arrow_Display_ON = t.b("m_Objective_TV_Arrow_Display_ON");
+    m_Objective_TV_Arrow_Display_Dist = t.f("m_Objective_TV_Arrow_Display_Dist");
+    m_Objective_TV_Arrow_Display_Z_offset = t.f("m_Objective_TV_Arrow_Display_Z_offset");
     otherZMax_ = t.f("m_Floor_Delta_Z_max_Other");
     otherZMin_ = t.f("m_Floor_Delta_Z_min_Other");
-    objectiveCircleScale_ = t.f("m_UI_ObjectiveCircleScale");
-    objectiveOtherFloorAlpha_ = t.f("m_UI_ObjectiveOtherFloorAlpha");
+    m_UI_ObjectiveCircleScale = t.f("m_UI_ObjectiveCircleScale");
+    m_UI_ObjectiveOtherFloorAlpha = t.f("m_UI_ObjectiveOtherFloorAlpha");
 
-    dangerCircleScale_ = t.f("m_UI_DangerCircleScale");
-    iconDisplayMode_ = t.i("m_IconDisplayMode");
-    newIconScaleCurve_ = curveGet(t.key("m_crvNewIconScale"));
-    dotDisplayDuration_ = t.f("m_sonarDotDisplayDuration");
-    dotMatchCycle_ = t.b("m_sonarDotDisplayDuration_MatchCycle");
-    defaultRadius_ = t.f("m_defaultRadius");
-    greenCircleFadingRatio_ = t.f("m_sonarGreenCircleDurationFadingRatio");
-    aggressiveRadius_ = t.f("m_sonarSoundZombieAggressiveRadius");
-    sonarAuto_ = t.b("m_sonarAutoReload");
-    sonarRadius_ = t.f("m_sonarRadius");
-    sonarDuration_ = t.f("m_sonarDuration");
-    sonarReload_ = t.f("m_sonarReloadDuration");
-    level_ = t.i("m_DRCUpgradeLevel");
-    manualRadius_ = t.f("m_ManualSonarRadius");
+    m_UI_DangerCircleScale = t.f("m_UI_DangerCircleScale");
+    m_IconDisplayMode = t.i("m_IconDisplayMode");
+    m_crvNewIconScale = curveGet(t.key("m_crvNewIconScale"));
+    m_sonarDotDisplayDuration = t.f("m_sonarDotDisplayDuration");
+    m_sonarDotDisplayDuration_MatchCycle = t.b("m_sonarDotDisplayDuration_MatchCycle");
+    m_defaultRadius = t.f("m_defaultRadius");
+    m_sonarGreenCircleDurationFadingRatio = t.f("m_sonarGreenCircleDurationFadingRatio");
+    m_sonarSoundZombieAggressiveRadius = t.f("m_sonarSoundZombieAggressiveRadius");
+    m_sonarAutoReload = t.b("m_sonarAutoReload");
+    m_sonarRadius = t.f("m_sonarRadius");
+    m_sonarDuration = t.f("m_sonarDuration");
+    m_sonarReloadDuration = t.f("m_sonarReloadDuration");
+    m_DRCUpgradeLevel = t.i("m_DRCUpgradeLevel");
+    m_ManualSonar = t.f("m_ManualSonarRadius");
     manualDuration_ = t.f("m_ManualSonarDuration");
     manualReload_ = t.f("m_ManualSonarReloadDuration");
-    autoRadius_ = t.f("m_AutomaticSonarRadius");
+    m_AutomaticSonar = t.f("m_AutomaticSonarRadius");
     autoDuration_ = t.f("m_AutomaticSonarDuration");
     autoReload_ = t.f("m_AutomaticSonarReloadDuration");
-    dbgSonarForceGreenCircleScale_ = t.f("m_DBG_SonarForceGreenCircleScale");
+    m_DBG_SonarForceGreenCircleScale = t.f("m_DBG_SonarForceGreenCircleScale");
     for (size_t i = 0, n = values.arraySize("m_AreaTextNameToOasis"); i < n; i++) {
         const reflx::View e = values.element("m_AreaTextNameToOasis", i);
-        areaTextNameToOasis_.push_back(
+        m_AreaTextNameToOasis.push_back(
             {e.i32Field("m_nameEnumValue").value_or(0), e.i32Field("m_OasisId").value_or(0)});
     }
 
@@ -167,8 +167,8 @@ void MiniMap::start() {
 
     // Above it by m_cameraDistanceClose (DAT_1035C0E8: (0, 0, 1)), its sight −DAT_1035C0DC (0, −1, 0)
     // and its banking DAT_1035C0E8
-    const core::Vec3 pos{lastPlayer_.x + 0.0f * distanceClose_, lastPlayer_.y + 0.0f * distanceClose_,
-                         lastPlayer_.z + 1.0f * distanceClose_};
+    const core::Vec3 pos{lastPlayer_.x + 0.0f * m_cameraDistanceClose, lastPlayer_.y + 0.0f * m_cameraDistanceClose,
+                         lastPlayer_.z + 1.0f * m_cameraDistanceClose};
     object->posSet(&pos);  // vt+0x1C
     const core::Vec3 sight{-0.0f, -1.0f, -0.0f}, banking{0.0f, 0.0f, 1.0f};
     object->sightBankingSet(&sight, &banking);  // vt+0x30
@@ -274,7 +274,7 @@ void MiniMap::visibleSet(bool visible) {
 
     minimapLog(13, object, visible ? 1 : 0);  // (tools)
     const AppInventory* inv = manager_ ? manager_->inventory() : nullptr;
-    if (0 < level_ && !(inv && inv->naked())) {  // 0x102ABDB0
+    if (0 < m_DRCUpgradeLevel && !(inv && inv->naked())) {  // 0x102ABDB0
         blackShown_ = !visible;
         return;
     }
@@ -289,21 +289,21 @@ void MiniMap::levelRead() {
     PlayerManager* pm = PlayerManager::instance();
     Player* p = pm && pm->slotActive(0) ? pm->player(0) : nullptr;
     if (!p || !manager_) return;
-    level_ = p->drcLevel;  // 0x1019A070
-    if (level_ < 3) {
-        sonarRadius_ = manualRadius_;
-        sonarDuration_ = manualDuration_;
-        sonarReload_ = manualReload_;
-        sonarAuto_ = false;
+    m_DRCUpgradeLevel = p->drcLevel;  // 0x1019A070
+    if (m_DRCUpgradeLevel < 3) {
+        m_sonarRadius = m_ManualSonar;
+        m_sonarDuration = manualDuration_;
+        m_sonarReloadDuration = manualReload_;
+        m_sonarAutoReload = false;
     } else {
-        sonarRadius_ = autoRadius_;
-        sonarDuration_ = autoDuration_;
-        sonarReload_ = autoReload_;
-        sonarAuto_ = true;
+        m_sonarRadius = m_AutomaticSonar;
+        m_sonarDuration = autoDuration_;
+        m_sonarReloadDuration = autoReload_;
+        m_sonarAutoReload = true;
     }
 
     const AppInventory* inv = manager_->inventory();
-    blackShown_ = !(level_ != 0 && !(inv && inv->naked()));
+    blackShown_ = !(m_DRCUpgradeLevel != 0 && !(inv && inv->naked()));
 }
 
 void MiniMap::iconsForget() {

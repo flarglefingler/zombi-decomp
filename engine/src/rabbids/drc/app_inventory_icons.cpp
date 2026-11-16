@@ -47,7 +47,7 @@ void AppInventory::iconsUpdate() {
         const i32 type = loot_[size_t(lootSelection_)].type;  // +0x490 + 0x1C × +0x868
         if (type != -1) {
             if (emptySlots_ < 1) {  // +0x138
-                for (i32 i = 0; i < nbSlot_; i++)
+                for (i32 i = 0; i < m_NbSlot; i++)
                     if (slots_[size_t(i)].count < slots_[size_t(i)].countMax && slots_[size_t(i)].type == type) {
                         take = 3;
                         break;

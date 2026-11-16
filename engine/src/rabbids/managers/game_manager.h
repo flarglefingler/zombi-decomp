@@ -54,7 +54,7 @@ public:
 
     // +0xE0 m_EllipseList (+0xE4 data, +0xE8 count): the loading cinematics of an area change
     // (CineEVT_ELLIPSE.obj), which the game flow's loading screen plays (0x1019D0D0, 0x1019D830)
-    const std::vector<u32>& ellipseList() const { return ellipseList_; }
+    const std::vector<u32>& ellipseList() const { return m_EllipseList; }
 
     // +0x3FC m_IngameMenuSoundBank, whose class-22 kit feeds the pause
     // transition at 0x101A0290 / 0x101A0370.
@@ -84,10 +84,10 @@ public:
     // (0x10243F2B: the life pool unless -2, the map type always). The map type is read by
     // rabbids::Section_LD's random lists (0x10246F10: the pair of m_MinMax it picks); the life pool's reader, the
     // revival test (0x100DD740, vt+0x180), isn't reached in the campaign (open-traces OT-0411)
-    i32 lifePool() const { return lifePool_; }
-    void lifePoolSet(i32 lifePool) { lifePool_ = lifePool; }
-    i32 mapType() const { return mapType_; }
-    void mapTypeSet(i32 mapType) { mapType_ = mapType; }
+    i32 lifePool() const { return m_LifePool; }
+    void lifePoolSet(i32 lifePool) { m_LifePool = lifePool; }
+    i32 mapType() const { return m_MapType; }
+    void mapTypeSet(i32 mapType) { m_MapType = mapType; }
 
     // --- The weapons' handling (game_manager_weapons.cpp; docs/gameplay/firearms.md 7.1) ---
     // 0x10059710: the handling category whose m_ProficiencyItems lists the weapon type (each list
@@ -208,7 +208,7 @@ public:
     // +0x3F8 (ShortcutMap +0x10): at least two items discovered, set at each change (0x101B3320 at the
     // world's init, 0x101B38D0, 0x101B3370); the unlock's scanner mark asks it (0x101B3AB0)
     bool shortcutsTwoDiscovered() const { return twoDiscovered_; }
-    const std::vector<ShortcutItem>& shortcuts() const { return shortcuts_; }
+    const std::vector<ShortcutItem>& shortcuts() const { return m_ShortcutMap; }
 
     // vt+0x48 (0x10289080), from the AI manager's init at every world's reinit (0x10284DB0): the
     // scannables' list (+0x4E8) and the markers (+0x4D8) emptied, the shortcuts restored from the save
@@ -226,17 +226,17 @@ private:
     // The fields 0x1028A1F0 registers for the weapons' handling
     void weaponsRead(const reflx::View& values);
 
-    i32 lifePool_ = -1;  // +0x30 m_LifePool
-    i32 mapType_ = 0;   // +0x34 m_MapType
+    i32 m_LifePool = -1;  // +0x30 m_LifePool
+    i32 m_MapType = 0;   // +0x34 m_MapType
     std::unique_ptr<Hud> hud_;  // +0x508
     std::vector<OBJRef*> scannables_;  // +0x4E8
     std::vector<OBJRef*> prohibitedZones_;  // +0x4FC
     std::vector<Marker> markers_;      // +0x4D8
-    std::vector<ShortcutItem> shortcuts_;  // +0x3E8 m_ShortcutMap's m_ShortcutList
+    std::vector<ShortcutItem> m_ShortcutMap;  // +0x3E8 m_ShortcutMap's m_ShortcutList
     bool twoDiscovered_ = false;              // +0x3F8
-    std::vector<u32> ellipseList_;  // +0xE0 m_EllipseList
-    f32 skipPromptDuration_ = 0;    // +0xDC m_SkipRTCPromptDuration: how long the skip button waits for its key
-    u32 ingameMenuSoundBank_ = 0;    // +0x3FC m_IngameMenuSoundBank
+    std::vector<u32> m_EllipseList;  // +0xE0 m_EllipseList
+    f32 m_SkipRTCPromptDuration = 0;    // +0xDC m_SkipRTCPromptDuration: how long the skip button waits for its key
+    u32 m_IngameMenuSoundBank = 0;    // +0x3FC m_IngameMenuSoundBank
     SoundKitPlayer ingameMenuSounds_; // +0x470 (host representation)
 
     // rabbids::s_XP_WeaponProficiencyTweaksByLevel (0x74 bytes)
@@ -245,9 +245,9 @@ private:
         std::array<WeaponModifiers, 5> modifiersByLevel;  // +0x10 m_ModifiersByLevel
     };
 
-    std::array<MathCurve*, 6> xpWeaponsPerLevel_{};  // +0xFC m_XP_WeaponsPerLevel
-    std::array<WeaponTweaks, 6> xpWeaponsModifierPerLevel_;  // +0x12C m_XP_WeaponsModifierPerLevel
-    u32 xpVersusWeaponLevel_ = 0;                          // +0x3E4 m_XP_VersusWeaponLevel
+    std::array<MathCurve*, 6> m_XP_WeaponsPerLevel{};  // +0xFC m_XP_WeaponsPerLevel
+    std::array<WeaponTweaks, 6> m_XP_WeaponsModifierPerLevel;  // +0x12C m_XP_WeaponsModifierPerLevel
+    u32 m_XP_VersusWeaponLevel = 0;                          // +0x3E4 m_XP_VersusWeaponLevel
 };
 
 // 0x100241F0: the game manager's HUD (DAT_1038D7B4 +0x44 -> +0x508), null without the managers

@@ -38,7 +38,7 @@ DRCManager::DRCManager(const reflx::View& values) {
     // m_Object +0, m_Type +8, m_Group +0xC). (m_useDRC +0x30 and m_fullDRC +0x34, 0 in the PC data,
     // and m_DefaultCamera +0x38 aren't read: nothing here uses them.) m_DRCTouch_ClickMaxDistance
     // (+0x50): the touch's tap (0x1019A060)
-    clickMaxDistance_ = values.f32Field("m_DRCTouch_ClickMaxDistance").value_or(0.0f);
+    m_DRCTouch_ClickMaxDistance = values.f32Field("m_DRCTouch_ClickMaxDistance").value_or(0.0f);
     const size_t n = values.arraySize("m_AvailableApplications");
     for (size_t i = 0; i < n; i++) {
         const reflx::View e = values.element("m_AvailableApplications", i);
@@ -46,7 +46,7 @@ DRCManager::DRCManager(const reflx::View& values) {
         a.object = e.keyField("m_Object").value_or(0);
         a.type = e.i32Field("m_Type").value_or(-1);
         a.group = e.i32Field("m_Group").value_or(0);
-        applications_.push_back(a);
+        m_AvailableApplications.push_back(a);
     }
 }
 
@@ -98,7 +98,7 @@ DRCManager* DRCManager::instance() {
 ai::Model* DRCManager::application(i32 type) const {
     // 0x102AAB80: the first entry of the type, its object's first AI instance (OBJ_MDFGet(object,
     // 0x45, 0), ai::EngineInterface vt+0x2C)
-    for (const AvailableApplication& a : applications_) {
+    for (const AvailableApplication& a : m_AvailableApplications) {
         if (a.type != type) continue;
         OBJ* o = a.object ? g_ai_EngineInterface->kitObjectGet(a.object) : nullptr;
         if (!o) return nullptr;
@@ -125,7 +125,7 @@ AppInventory* DRCManager::inventory() const { return dynamic_cast<AppInventory*>
 void DRCManager::appsInit() {
     // 0x102AB360: the listed applications' manager (+0x94: the object's first AI instance that is a
     // DRC application, 0x102A9DB0)
-    for (const AvailableApplication& a : applications_) {
+    for (const AvailableApplication& a : m_AvailableApplications) {
         OBJ* o = a.object ? g_ai_EngineInterface->kitObjectGet(a.object) : nullptr;
         if (!o) continue;
         if (DRCApplication* app = instanceOf<DRCApplication>(o)) app->managerSet(this, app->type());
@@ -268,7 +268,7 @@ void DRCManager::elementsShow(const DRCApplication* app) {
 void DRCManager::entryFill(i32 type) {
     // 0x102AA660
     const AvailableApplication* listed = nullptr;
-    for (const AvailableApplication& a : applications_)
+    for (const AvailableApplication& a : m_AvailableApplications)
         if (a.type == type) {
             listed = &a;
             break;

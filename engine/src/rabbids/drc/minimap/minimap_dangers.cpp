@@ -84,7 +84,7 @@ void MiniMap::dangersUpdate(f32 dt) {
                     icon->flagsSet((icon->flags() & ~4u) | 8u);
                 }
 
-                scale = dangerCircleScale_ * radius;
+                scale = m_UI_DangerCircleScale * radius;
                 ai.CAM_View3Dto2D(1, &pos, &at);
                 icon->positionSetRatio(at.x, at.y, 1, true);
             } else {

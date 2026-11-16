@@ -8,7 +8,7 @@ namespace rabbids {
 InterestPoint::InterestPoint(const reflx::View& values) : Entity(values.base("rabbids::Entity"), kClassName) {
     // 0x10297050's fields
     const Tuning t(values, kClassName);
-    mType_ = t.i("m_Type");
+    m_Type = t.i("m_Type");
     attractiveRadius_ = t.f("m_AttractiveRadius");
     nbTickets_ = t.i("m_NbTickets");
     waitingTime_ = t.f("m_WaitingTime");

@@ -123,7 +123,7 @@ void AppInventory::screenKeys() {
                     to = selection_ + 1;
                 }
 
-                if (nbSlot_ <= to) to -= 2;
+                if (m_NbSlot <= to) to -= 2;
                 if (to < 0) to += 2;
                 if (to != selection_) {
                     selectTimer_ = 0;
@@ -242,9 +242,9 @@ void AppInventory::screenKeys() {
                 *ratio = f32((f64(lootColumnLast_) - 6.0) / (f64(lootCount_ / 2 - 1 + lootCount_ % 2) - 6.0));
             }
 
-            if ((!looting_ || !lootRight_) && 14 < nbSlot_) {
+            if ((!looting_ || !lootRight_) && 14 < m_NbSlot) {
                 ratio = &scrollRatio_;
-                *ratio = f32((f64(columnLast_) - 6.0) / (f64(nbSlot_ / 2 - 1 + nbSlot_ % 2) - 6.0));
+                *ratio = f32((f64(columnLast_) - 6.0) / (f64(m_NbSlot / 2 - 1 + m_NbSlot % 2) - 6.0));
             } else if (!lootBar) {
                 ratio = nullptr;
             }

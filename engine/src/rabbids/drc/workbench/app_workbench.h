@@ -166,7 +166,7 @@ private:
     void carouselSwitch();               // 0x10220D50
     void carouselInput(f32 dt);          // 0x102212B0
 
-    std::vector<u32> weaponObjects_;      // +0xD8 m_weaponObjectList (+0xDC data, +0xE0 count)
+    std::vector<u32> m_weaponObjectList;      // +0xD8 m_weaponObjectList (+0xDC data, +0xE0 count)
     APPQuestItems* questItems_ = nullptr; // +0xE8
     AppInventory* inventory_ = nullptr;   // +0xEC (0x102AABF0(0xC))
     HudDrc* hudDrc_ = nullptr;         // +0xF0: the HUD's GamePad part (the HUD's +0xD8)

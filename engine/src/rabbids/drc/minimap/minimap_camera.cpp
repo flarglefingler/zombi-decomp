@@ -30,14 +30,14 @@ void MiniMap::cameraUpdate(f32 dt) {
     // (1 toggled, 2 cleared), else the distance's difference so far
     f32 zoom = 0.0f;
     if (state_ & 2) {
-        zoomTime_ = dt / zoomDuration_ + zoomTime_;
+        zoomTime_ = dt / m_cameraZoomDuration + zoomTime_;
         if (1.0f <= zoomTime_) {
             state_ = (~state_ & 1u) | (state_ & ~3u);
             zoomTime_ = 0.0f;
         } else if (!(state_ & 1)) {
-            zoom = (distanceClose_ - distanceFar_) * zoomTime_;
+            zoom = (m_cameraDistanceClose - m_cameraDistanceFar) * zoomTime_;
         } else {
-            zoom = (distanceFar_ - distanceClose_) * zoomTime_;
+            zoom = (m_cameraDistanceFar - m_cameraDistanceClose) * zoomTime_;
         }
     }
 
@@ -49,7 +49,7 @@ void MiniMap::cameraUpdate(f32 dt) {
     const bool hasTurned = ai.MTH_VecNullEpsilon(&turned) == 0;
 
     if (hasMoved) popupClose();  // 0x101EB770
-    const f32 distance = (state_ & 1) ? distanceClose_ : distanceFar_;
+    const f32 distance = (state_ & 1) ? m_cameraDistanceClose : m_cameraDistanceFar;
     if (!(state_ & 8)) {
         if (!hasMoved && !hasTurned) {
             // Left where it is, moved by the touch's scroll, at the distance above the last place; the
@@ -70,11 +70,12 @@ void MiniMap::cameraUpdate(f32 dt) {
         const core::Vec3 down{-0.0f, -0.0f, -1.0f};  // −DAT_1035C0E8
 
         if (state_ & 0x10000) {
-            recalTime_ = dt / autoRecalDuration_ + recalTime_;
+            recalTime_ = dt / m_cameraAutoRecalDuration + recalTime_;
             if (1.0f <= recalTime_) {
                 state_ &= ~0x10000u;
             } else {
-                const f32 t = autoRecalCurve_ ? ai.MTH_FloatCurve(autoRecalCurve_, recalTime_) : recalTime_;
+                const f32 t =
+                    m_cameraAutoRecalCurve ? ai.MTH_FloatCurve(m_cameraAutoRecalCurve, recalTime_) : recalTime_;
                 const f32 w = kept(t);
                 pos = lerp(recalFrom_, pos, w);
                 up = lerp(recalFromSight_, up, w);

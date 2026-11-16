@@ -8,7 +8,7 @@ BasicGlobal* g_basicGlobal = nullptr; // 0x1018DB00 / 0x1018DCF0
 }
 
 
-BasicGlobal::BasicGlobal(const reflx::View& values) : fonts_(values.keyField("m_Fonts").value_or(0)) {
+BasicGlobal::BasicGlobal(const reflx::View& values) : m_Fonts(values.keyField("m_Fonts").value_or(0)) {
     g_basicGlobal = this;
 }
 
@@ -26,8 +26,8 @@ void BasicGlobal::update(f32 dt) {
 void BasicGlobal::reset() {
     // 0x1018DF00 (also 0x1018DE10's attach): the referenced font object's
     // first visual supplies STR's material in a played session.
-    if (!fonts_ || !g_ai_EngineInterface || !g_AIFunctionTable) return;
-    OBJ* fonts = g_ai_EngineInterface->levelObjectGet(fonts_);
+    if (!m_Fonts || !g_ai_EngineInterface || !g_AIFunctionTable) return;
+    OBJ* fonts = g_ai_EngineInterface->levelObjectGet(m_Fonts);
     MDF* visual = fonts ? g_AIFunctionTable->OBJ_MDFGet(fonts, 3, 0) : nullptr;
     if (MAT* material = visual ? g_AIFunctionTable->VIS_MaterialGet(visual) : nullptr)
         g_AIFunctionTable->STR_MaterialSet(material);

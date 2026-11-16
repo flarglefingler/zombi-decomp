@@ -50,7 +50,7 @@ void frameShow(HudElement* e, i32 frame) {
 
 bool MiniMap::shownOnFloor(OBJ* obj, i32 kind) const {
     // 0x101EBAA0
-    if (iconDisplayMode_ == 3) return true;
+    if (m_IconDisplayMode == 3) return true;
     PlayerManager* pm = PlayerManager::instance();  // (DAT_103952F4)
     core::Vec3 pos = obj->posGet();  // vt+0x18
 
@@ -112,13 +112,13 @@ bool MiniMap::shownOnFloor(OBJ* obj, i32 kind) const {
         if (text && text->useSpecificFloor()) return text->specificFloor() == floorId_;
     }
 
-    if (iconDisplayMode_ != 0) {
+    if (m_IconDisplayMode != 0) {
         // 1: its floor's index against the player's (666 none)
         if (!pm) return false;
         u32 index = 0;
         pm->minimapFloorOf(pos, &index);
 
-        return iconDisplayMode_ == 1 && floorIndex_ != 0x29A && index == floorIndex_;
+        return m_IconDisplayMode == 1 && floorIndex_ != 0x29A && index == floorIndex_;
     }
 
     // 0: its height against the player's within its kind's deltas (5..7 the zombies', 0x19 the fake
@@ -126,7 +126,7 @@ bool MiniMap::shownOnFloor(OBJ* obj, i32 kind) const {
     if (!player_) return false;
     const f32 dz = pos.z - playerPos().z;
     if (objective) return objectiveZMin_ <= dz && dz <= objectiveZMax_;
-    if (4 < kind && kind < 8) return zombiesZMin_ <= dz && dz <= zombiesZMax_;
+    if (4 < kind && kind < 8) return zombiesZMin_ <= dz && dz <= m_Floor_Delta_Z_max;
     if (kind == 0x19) return fakeZMin_ <= dz && dz <= fakeZMax_;
 
     return otherZMin_ <= dz && dz <= otherZMax_;
@@ -302,7 +302,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
                 // (0x101EB450's inline copy: the angle only when outside the ellipse)
             } else {
                 icon->framePlaySet(2, false);
-                scale = objectiveCircleScale_ * scale;
+                scale = m_UI_ObjectiveCircleScale * scale;
                 ai.CAM_View3Dto2D(1, &pos, &at);
             }
 
@@ -315,11 +315,11 @@ void MiniMap::objectivesUpdate(f32 dt) {
         opaque(icon);
 
         // A new icon's grow (m_crvNewIconScale over the entry's time, +8: the players list's own counted)
-        if (!circle && newIconScaleCurve_) {
-            const f32 last = ai.MTH_FloatCurveMaxXGet(newIconScaleCurve_);
+        if (!circle && m_crvNewIconScale) {
+            const f32 last = ai.MTH_FloatCurveMaxXGet(m_crvNewIconScale);
             if (entry.time < last) {
                 pm->minimapObjectiveTimeAdd(i, dt);
-                scale = ai.MTH_FloatCurve(newIconScaleCurve_, entry.time) * scale;
+                scale = ai.MTH_FloatCurve(m_crvNewIconScale, entry.time) * scale;
             }
         }
 

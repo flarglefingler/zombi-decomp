@@ -15,12 +15,12 @@
 namespace rabbids {
 
 ShortcutLoading::ShortcutLoading(const reflx::View& values)
-    : InteractiveCallback(values, kClassName), unlockText_(values.structField("m_UnlockParams"), "m_Text"),
-      navigateText_(values.structField("m_NavigateParams"), "m_Text") {
+    : InteractiveCallback(values, kClassName), m_UnlockParams(values.structField("m_UnlockParams"), "m_Text"),
+      m_NavigateParams(values.structField("m_NavigateParams"), "m_Text") {
     // 0x101B2FF0 and the fields 0x101B3F60 registers
-    shortcutId_ = enumValue(values, "m_ShortcutId");
-    closedVisual_ = values.keyField("m_ClosedVisual").value_or(0);
-    activatedVisual_ = values.keyField("m_ActivatedVisual").value_or(0);
+    m_ShortcutId = enumValue(values, "m_ShortcutId");
+    m_ClosedVisual = values.keyField("m_ClosedVisual").value_or(0);
+    m_ActivatedVisual = values.keyField("m_ActivatedVisual").value_or(0);
 }
 
 void ShortcutLoading::reset() {
@@ -29,15 +29,15 @@ void ShortcutLoading::reset() {
     enabledSet(true);                 // +0xA1
     if (object) baseSet(object->posGet(), object->sightGet());  // +0x228, +0x21C (vt+0x18, vt+0x2C)
     unlocked_ = false;
-    textSet(unlockText_);  // 0x10098A10(+0x278)
+    textSet(m_UnlockParams);  // 0x10098A10(+0x278)
 }
 
 void ShortcutLoading::init() {
     // 0x101B3BB0: with the game manager, its item of m_ShortcutId (by +4) discovered and it locked:
     // unlocked; its visuals
-    if (const GameManager* gm = GameManager::instance(); gm && shortcutId_ != 0)
+    if (const GameManager* gm = GameManager::instance(); gm && m_ShortcutId != 0)
         for (const GameManager::ShortcutItem& item : gm->shortcuts())
-            if (item.shortcutId == shortcutId_) {
+            if (item.shortcutId == m_ShortcutId) {
                 if (item.discovered && !unlocked_) unlock();  // 0x101B3AB0 (its visuals at its end)
                 break;
             }
@@ -115,10 +115,10 @@ void ShortcutLoading::endUse(bool aborted) {
 void ShortcutLoading::unlock() {
     // 0x101B3AB0
     unlocked_ = true;
-    textSet(navigateText_);  // 0x10098A10(+0x28C)
+    textSet(m_NavigateParams);  // 0x10098A10(+0x28C)
     promptRefresh();         // 0x1015E020
     GameManager* gm = GameManager::instance();
-    if (gm) gm->shortcutDiscover(shortcutId_);  // 0x101B38D0 on its +0x3E8
+    if (gm) gm->shortcutDiscover(m_ShortcutId);  // 0x101B38D0 on its +0x3E8
     if (ScannerPickable* p = object ? instanceOf<ScannerPickable>(object) : nullptr)  // 0x1001B0F0
         if (!gm || gm->shortcutsTwoDiscovered()) {
             p->markAdd(0x13, nullptr, nullptr, 0, 0);  // 0x101DF010
@@ -135,8 +135,8 @@ void ShortcutLoading::visualsUpdate() {
         if (MDF* m = o ? ai.OBJ_MDFGet(o, 3, 0) : nullptr) ai.MDF_ControlRenderSet(m, on ? 1 : 0);
     };
 
-    render(activatedVisual_, unlocked_);
-    render(closedVisual_, !unlocked_);
+    render(m_ActivatedVisual, unlocked_);
+    render(m_ClosedVisual, !unlocked_);
 }
 
 }  // namespace rabbids

@@ -10,8 +10,8 @@
 namespace rabbids {
 
 DRCApplication::DRCApplication(const reflx::View& values) {
-    status_ = values.i32Field("m_status").value_or(0);
-    nameId_ = values.i32Field("m_nameID").value_or(-1);
+    m_status = values.i32Field("m_status").value_or(0);
+    m_nameID = values.i32Field("m_nameID").value_or(-1);
 }
 
 void DRCApplication::reset() {
@@ -36,12 +36,12 @@ void DRCApplication::update(f32 dt) {
 
 std::string DRCApplication::name() const {
     // 0x101CED20: m_nameID's entry in the players list's menu bank (+0x1000), file 7
-    if (nameId_ == -1) return "Unamed Application";
+    if (m_nameID == -1) return "Unamed Application";
     const PlayerManager* pm = PlayerManager::instance();
     StringStruct s;
     s.owner = pm ? pm->localizationMenuBank() : 0;
     s.txtRank = 7;
-    s.txdRank = nameId_;
+    s.txdRank = m_nameID;
     s.subRank = 0;
 
     return s.text();
@@ -59,11 +59,11 @@ void DRCApplication::activeSet(bool on) {
 
         on_ = on;
         if (!on) {
-            status_ = 0;
+            m_status = 0;
             onTime_ = -1;
         } else {
             flags_ = (flags_ & ~0x31u) | 8;
-            status_ = 1;
+            m_status = 1;
             time_ = 0;  // (+0xB4 0 too)
             openingStart(0);
         }
@@ -111,7 +111,7 @@ void DRCApplication::closingStart(f32 dt) {
     // 0x101CF070
     if (flags_ & 0x20) return;
     flags_ = (flags_ & ~0x18u) | 0x20;
-    status_ = 2;
+    m_status = 2;
     closingPhase(dt);
 }
 

@@ -191,7 +191,7 @@ i32 APPAim::itemIcon(i32 item) {
 bool APPAim::matchupItem(i32 type, i32* item) const {
     // 0x101D5E80: the inventory item the first matchup of a scanner type names
     *item = -1;
-    for (const Matchup& m : matchups_)
+    for (const Matchup& m : m_matchupScannerInventory)
         if (m.scannerPickableType == type) {
             *item = m.inventoryItemType;
             return true;
@@ -204,7 +204,7 @@ bool APPAim::blockerHelp(i32 type, i32* unblocker, i32* helpRank) const {
     // 0x101DA610: a blocker's m_scannedBlockers entry, its unblocker's type and its help text's rank
     *unblocker = 0;
     *helpRank = -1;
-    for (const Blocker& b : blockers_)
+    for (const Blocker& b : m_scannedBlockers)
         if (b.type == type) {
             *unblocker = b.unblocker;
             *helpRank = b.helpRank;
@@ -562,7 +562,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
             }
         } else {
             flag = true;
-            if (doorHackingDevice_ && (type == 0x16 || type == 0x12)) {
+            if (m_DoorHackingDevice && (type == 0x16 || type == 0x12)) {
                 text = texts_[44];
                 lineIcon = 0x16;
             } else if (type == ScannerPickable::kDoorHack) {

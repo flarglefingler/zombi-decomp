@@ -164,7 +164,7 @@ void APPMacroMap::update(f32 dt) {
             input(dt);  // 0x10216770
         } else if (1.0f < ai.TIME_Get() - travelTime_) {
             // The destination's map's shortcut item (0x101B32E0 on the game manager's list)
-            const i32 map = 0 <= destination_ && destination_ < kLevels ? levelToMapId_[size_t(destination_)] : 0;
+            const i32 map = 0 <= destination_ && destination_ < kLevels ? m_LevelToMapId[size_t(destination_)] : 0;
             const GameManager* gm = GameManager::instance();
             const GameManager::ShortcutItem* item = gm ? gm->shortcutOfMap(map) : nullptr;
 
@@ -195,7 +195,7 @@ void APPMacroMap::update(f32 dt) {
 
     if (shown_) {
         screenUpdate(dt);  // 0x10215B00
-        if (quickView_ && quickViewModeDuration_ < ai.TIME_Get() - quickViewTime_) {
+        if (quickView_ && m_QuickViewModeDuration < ai.TIME_Get() - quickViewTime_) {
             flags_ |= 1;
             quickView_ = false;
             if (drc) drc->macroMapQuickViewClose();  // 0x102ACCA0
@@ -213,7 +213,7 @@ void APPMacroMap::iconsUpdate() {
 
     const GameManager* gm = GameManager::instance();
     const bool other = gm && 0 <= selection_ && selection_ < kLevels &&
-                       gm->shortcutDiscovered(levelToMapId_[size_t(selection_)]) && currentPlace_ != selection_;
+                       gm->shortcutDiscovered(m_LevelToMapId[size_t(selection_)]) && currentPlace_ != selection_;
 
     iconSet(0, travel_ && other ? 2 : 0);  // 0x101CF4D0
     iconSet(3, 1);

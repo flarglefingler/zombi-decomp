@@ -96,31 +96,31 @@ private:
 
     // The shape's size, scaled by the distance curves, and the snap bones
     // The curves read from the reflection; the helper's own reflected fields
-    i32 shape_ = 0;                       // +0x34 m_HelperShape: 0 an ellipse, 1 a box
-    core::Vec3 shapeSize_;                // +0x38 m_HelperShapeSize (x, y read)
-    core::Vec3 shapePosition_;            // +0x44 m_HelperShapePosition (the bones' weighted position replaces it)
-    MathCurve* distanceFactor_ = nullptr;      // +0x50 m_DistanceFactorCurve
-    MathCurve* distanceScaleX_ = nullptr;      // +0x58 m_DistanceScaleCurve_X
-    MathCurve* distanceScaleY_ = nullptr;      // +0x60 m_DistanceScaleCurve_Y
-    MathCurve* shapeFactor_ = nullptr;         // +0x68 m_ShapeFactorCurve
-    core::Vec3 shapeAimingScale_;                    // +0x70 m_ShapeAimingScale (x, y read)
-    std::array<SnapBone, 4> bones_;                  // +0x7C m_ShapeSnapBones
-    f32 boneOffset_[2] = {0, 0};                     // +0xCC m_ShapeSnapBoneOffSet
-    MathCurve* snapShapeFactor_ = nullptr;     // +0xD4 m_SnapShapeFactorCurve
-    MathCurve* snapDistanceFactor_ = nullptr;  // +0xDC m_SnapDistanceFactorCurve
-    MathCurve* snapDistanceScaleX_ = nullptr;  // +0xE4 m_SnapDistanceScaleCurve_X
-    MathCurve* snapDistanceScaleY_ = nullptr;  // +0xEC m_SnapDistanceScaleCurve_Y
+    i32 m_HelperShape = 0;                       // +0x34 m_HelperShape: 0 an ellipse, 1 a box
+    core::Vec3 m_HelperShapeSize;                // +0x38 m_HelperShapeSize (x, y read)
+    core::Vec3 m_HelperShapePosition;  // +0x44 m_HelperShapePosition (the bones' weighted position replaces it)
+    MathCurve* m_DistanceFactorCurve = nullptr;  // +0x50 m_DistanceFactorCurve
+    MathCurve* m_DistanceScaleCurve_X = nullptr;  // +0x58 m_DistanceScaleCurve_X
+    MathCurve* m_DistanceScaleCurve_Y = nullptr;  // +0x60 m_DistanceScaleCurve_Y
+    MathCurve* m_ShapeFactorCurve = nullptr;  // +0x68 m_ShapeFactorCurve
+    core::Vec3 m_ShapeAimingScale;  // +0x70 m_ShapeAimingScale (x, y read)
+    std::array<SnapBone, 4> m_ShapeSnapBones;  // +0x7C m_ShapeSnapBones
+    f32 m_ShapeSnapBoneOffSet[2] = {0, 0};  // +0xCC m_ShapeSnapBoneOffSet
+    MathCurve* m_SnapShapeFactorCurve = nullptr;  // +0xD4 m_SnapShapeFactorCurve
+    MathCurve* m_SnapDistanceFactorCurve = nullptr;  // +0xDC m_SnapDistanceFactorCurve
+    MathCurve* m_SnapDistanceScaleCurve_X = nullptr;  // +0xE4 m_SnapDistanceScaleCurve_X
+    MathCurve* m_SnapDistanceScaleCurve_Y = nullptr;  // +0xEC m_SnapDistanceScaleCurve_Y
 
     // The record
-    core::Vec3 aimPoint_;     // +0xF4
-    core::Vec2 screen_;       // +0x100: the aim point on the screen
-    f32 score_ = 0;           // +0x108
-    f32 distance_ = 0;        // +0x10C
-    f32 ratio_ = 0;           // +0x110
-    f32 snapScore_ = 0;       // +0x114
-    f32 snapRatio_ = 0;       // +0x118
-    Puppet* puppet_ = nullptr;      // +0x11C: the object's rabbids::Puppet
-    MDF* skeleton_ = nullptr;    // +0x120: the object's skeleton component
+    core::Vec3 aimPoint_;  // +0xF4
+    core::Vec2 screen_;  // +0x100: the aim point on the screen
+    f32 score_ = 0;  // +0x108
+    f32 distance_ = 0;  // +0x10C
+    f32 ratio_ = 0;  // +0x110
+    f32 snapScore_ = 0;  // +0x114
+    f32 snapRatio_ = 0;  // +0x118
+    Puppet* puppet_ = nullptr;  // +0x11C: the object's rabbids::Puppet
+    MDF* skeleton_ = nullptr;  // +0x120: the object's skeleton component
     bool listed_ = false;
 };
 

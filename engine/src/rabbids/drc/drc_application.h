@@ -129,7 +129,7 @@ public:
     virtual void openingStart(f32 dt) {
         (void)dt;
         flags_ = (flags_ & ~0x30u) | 8;
-        status_ = 3;
+        m_status = 3;
     }
 
     // vt+0xA0 (0x101CF070): once, the closing phase (+0xD0: 0x20, 8 and 0x10 cleared), m_status 2,
@@ -175,13 +175,13 @@ public:
     bool shown() const { return (flags_ & 0x10) != 0; }  // +0xD0's shown phase
     bool isReady() const { return (flags_ & 2) != 0; }
     bool done() const { return (flags_ & 1) != 0; }   // +0xD0's 1
-    i32 status() const { return status_; }            // m_status (+0x60)
+    i32 status() const { return m_status; }            // m_status (+0x60)
     Player* player() const { return player_; }     // +0x98
     f32 onTime() const { return onTime_; }            // +0xA8
 
 protected:
-    i32 status_ = 0;                 // m_status (+0x60)
-    i32 nameId_ = -1;                // m_nameID (+0x64)
+    i32 m_status = 0;                 // m_status (+0x60)
+    i32 m_nameID = -1;                // m_nameID (+0x64)
     f32 time_ = 0;                   // +0x8C: the time on (the phases')
     f32 duration_ = 10;              // +0x90 (the constructor's 10)
     DRCManager* manager_ = nullptr;  // +0x94

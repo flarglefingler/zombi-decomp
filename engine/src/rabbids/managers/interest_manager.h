@@ -112,7 +112,7 @@ public:
     const Tree& stimuli() const { return stimuli_; }
 
 private:
-    bool displayInhibitionZones_ = false;  // +0x30 m_DisplayInhibitionZones
+    bool m_DisplayInhibitionZones = false;  // +0x30 m_DisplayInhibitionZones
     Tree stimuli_;                          // +0x34 / +0x38
 
     // +0x40 / +0x44: the inhibition zones (0x20 bytes: position, life, radius, follow, the

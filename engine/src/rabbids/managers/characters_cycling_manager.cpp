@@ -34,14 +34,14 @@ std::vector<u32> keys(const reflx::View& v, const char* name) {
 
 CharactersCyclingManager::CharactersCyclingManager(const reflx::View& manager) {
     Tuning t(manager, kClassName);
-    fixedPartThird_ = t.key("m_PlayerPuppetFixedPartThird");
-    fixedPartFirst_ = t.key("m_PlayerPuppetFixedPartFirst");
-    zombieFixedPart_ = t.key("m_ZombiePuppetFixedPart");
-    soundBanks_ = keys(manager, "m_SoundBanks");
-    femaleSoundBanks_ = keys(manager, "m_FemaleSoundBanks");
-    armoredSoundBanks_ = keys(manager, "m_ArmoredSoundBanks");
-    maleSoundBankWogs_ = keys(manager, "m_CharacterMaleSoundBankWogs");
-    femaleSoundBankWogs_ = keys(manager, "m_CharacterFemaleSoundBankWogs");
+    m_PlayerPuppetFixedPartThird = t.key("m_PlayerPuppetFixedPartThird");
+    m_PlayerPuppetFixedPartFirst = t.key("m_PlayerPuppetFixedPartFirst");
+    m_ZombiePuppetFixedPart = t.key("m_ZombiePuppetFixedPart");
+    m_SoundBanks = keys(manager, "m_SoundBanks");
+    m_FemaleSoundBanks = keys(manager, "m_FemaleSoundBanks");
+    m_ArmoredSoundBanks = keys(manager, "m_ArmoredSoundBanks");
+    m_CharacterMaleSoundBankWogs = keys(manager, "m_CharacterMaleSoundBankWogs");
+    m_CharacterFemaleSoundBankWogs = keys(manager, "m_CharacterFemaleSoundBankWogs");
     for (size_t i = 0, n = manager.arraySize("m_SpecialsZombies"); i < n; i++) {
         const reflx::View e = manager.element("m_SpecialsZombies", i);  // rabbids::CharacterInfos
         specials_.emplace_back(e.i32Field("m_Family").value_or(0), e.keyField("m_ZombiePuppet").value_or(0));
@@ -50,8 +50,8 @@ CharactersCyclingManager::CharactersCyclingManager(const reflx::View& manager) {
 
 u32 CharactersCyclingManager::soundBankWog(i32 kind, i32 voice) const {
     // 0x102BD260
-    const std::vector<u32>* list = (kind == 3 || kind == 1)   ? &maleSoundBankWogs_
-                                   : (kind == 4 || kind == 2) ? &femaleSoundBankWogs_
+    const std::vector<u32>* list = (kind == 3 || kind == 1)   ? &m_CharacterMaleSoundBankWogs
+                                   : (kind == 4 || kind == 2) ? &m_CharacterFemaleSoundBankWogs
                                                               : nullptr;
 
     if (!list || voice < 0 || size_t(voice) >= list->size()) return 0;  // DAT_10397C98
@@ -220,7 +220,7 @@ OBJ* CharactersCyclingManager::playerZombieMake(OBJ* actorTemplate, i32 family, 
     if (!model) return nullptr;
     OBJ* body = model->duplicate(false);
     if (!body) return nullptr;
-    OBJ* fixed = zombieFixedPart_ ? g_ai_EngineInterface->objectGet(zombieFixedPart_) : nullptr;
+    OBJ* fixed = m_ZombiePuppetFixedPart ? g_ai_EngineInterface->objectGet(m_ZombiePuppetFixedPart) : nullptr;
     fixedPartInsert(fixed, body);  // 0x102BD4A0 -> 0x102BD620
     OBJ* actorObject = g_AIFunctionTable->OBJ_Duplicate(actorTemplate);
     Actor* actor = actorObject ? instanceOf<Actor>(actorObject) : nullptr;
@@ -262,7 +262,7 @@ OBJ* CharactersCyclingManager::specialMake(OBJ* actorTemplate, i32 special) {
     if (!tmpl) return nullptr;
     OBJ* body = tmpl->duplicate(false);  // vt+0x80(0)
     if (!body) return nullptr;
-    OBJ* fixedPart = zombieFixedPart_ ? g_ai_EngineInterface->objectGet(zombieFixedPart_) : nullptr;
+    OBJ* fixedPart = m_ZombiePuppetFixedPart ? g_ai_EngineInterface->objectGet(m_ZombiePuppetFixedPart) : nullptr;
     fixedPartInsert(fixedPart, body);
     OBJ* actorObject = ai.OBJ_Duplicate(actorTemplate);
     if (!actorObject) {
@@ -312,7 +312,7 @@ OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i32 o
     if (!tmpl) return nullptr;
     OBJ* body = tmpl->duplicate(false);  // vt+0x80(0)
     if (!body) return nullptr;
-    OBJ* fixedPart = zombieFixedPart_ ? g_ai_EngineInterface->objectGet(zombieFixedPart_) : nullptr;
+    OBJ* fixedPart = m_ZombiePuppetFixedPart ? g_ai_EngineInterface->objectGet(m_ZombiePuppetFixedPart) : nullptr;
     fixedPartInsert(fixedPart, body);
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {
         shapes->familySet(familyManagerId(family), id);  // +0xB4, +0xB8
@@ -348,20 +348,20 @@ void CharactersCyclingManager::voiceMerge(OBJ* body, OBJ* fixedPart, bool male, 
     u32 bank = 0;
     bool found = false;
     if (armored) {
-        if (!armoredSoundBanks_.empty()) {
-            const i32 n = i32(armoredSoundBanks_.size());
-            bank = armoredSoundBanks_[size_t(i32(g_zd_Random.step()) % n)];
+        if (!m_ArmoredSoundBanks.empty()) {
+            const i32 n = i32(m_ArmoredSoundBanks.size());
+            bank = m_ArmoredSoundBanks[size_t(i32(g_zd_Random.step()) % n)];
             found = true;
         }
     } else if (male) {
-        if (!soundBanks_.empty()) {
-            bank = soundBanks_[size_t(maleVoice_)];
-            maleVoice_ = (maleVoice_ + 1) % i32(soundBanks_.size());
+        if (!m_SoundBanks.empty()) {
+            bank = m_SoundBanks[size_t(maleVoice_)];
+            maleVoice_ = (maleVoice_ + 1) % i32(m_SoundBanks.size());
             found = true;
         }
-    } else if (!femaleSoundBanks_.empty()) {
-        bank = femaleSoundBanks_[size_t(femaleVoice_)];
-        femaleVoice_ = (femaleVoice_ + 1) % i32(femaleSoundBanks_.size());
+    } else if (!m_FemaleSoundBanks.empty()) {
+        bank = m_FemaleSoundBanks[size_t(femaleVoice_)];
+        femaleVoice_ = (femaleVoice_ + 1) % i32(m_FemaleSoundBanks.size());
         found = true;
     }
 
@@ -376,7 +376,9 @@ void CharactersCyclingManager::voiceMerge(OBJ* body, OBJ* fixedPart, bool male, 
 OBJ* CharactersCyclingManager::puppetMake(OBJ* survivor, i32 kind) const {
     // 0x102BC930
     if (!survivor) return nullptr;
-    const u32 key = kind == 1 ? fixedPartFirst_ : kind == 2 ? fixedPartThird_ : 0;  // +0x90 / +0x88
+    const u32 key = kind == 1   ? m_PlayerPuppetFixedPartFirst
+                    : kind == 2 ? m_PlayerPuppetFixedPartThird
+                                : 0;  // +0x90 / +0x88
     OBJ* fixedPart = key ? g_ai_EngineInterface->objectGet(key) : nullptr;
     if (!fixedPart) return nullptr;
     OBJ* p = survivor->duplicate(false);

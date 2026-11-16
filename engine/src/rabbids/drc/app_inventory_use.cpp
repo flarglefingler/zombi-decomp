@@ -177,7 +177,7 @@ bool AppInventory::use(i32 slot, bool forced) {
             const i32 held = hotkeyHolding(slot);
             if (held == -1) return true;
             hotkeyClear(slot);
-            for (i32 i = 0; i < nbSlot_; i++) {
+            for (i32 i = 0; i < m_NbSlot; i++) {
                 if (hotkeyHolding(i) != -1 || !medicine(slots_[size_t(i)].type)) continue;
                 hotkeyWordSet(held, i);
                 break;

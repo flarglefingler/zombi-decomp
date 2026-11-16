@@ -49,9 +49,9 @@ void APPAim::viewUpdate(f32 dt) {
     f32 coef = 1.0f;  // (the binoculars', mode 2: the look unscaled)
 
     if (currentType_ == 1)
-        coef = zoomAtMin_ ? padCoefZoom2_ : padCoefZoom4_;
+        coef = zoomAtMin_ ? m_Pad_CoefRotationFromAimView_SniperInZoom2 : m_Pad_CoefRotationFromAimView_SniperInZoom4;
     else if (currentType_ == 3)
-        coef = padCoefScanner_;
+        coef = m_Pad_CoefRotationFromAimView_Scanner;
     const f32 dYaw = coef * (look.x * -1.0f);
     const f32 dPitch = coef * look.y;
 
@@ -66,14 +66,14 @@ void APPAim::viewUpdate(f32 dt) {
     // m_MaxVerticalAngle (+0x134). The base turns by this frame's angles before their limits; the
     // limited ones are kept
     const f32 yaw = viewYaw_ - 1.0f * dYaw;
-    const f32 yawLimit = maxHorizontalAngle_ * 0.017453292f;
+    const f32 yawLimit = m_MaxHorizontalAngle * 0.017453292f;
     if (currentType_ == 3 || std::fabs(yaw) < yawLimit)
         viewYaw_ = yaw;
     else
         viewYaw_ = (yaw < 0.0f ? -1.0f : 1.0f) * yawLimit;
     viewTurnYaw(m, yaw);
     const f32 pitch = 1.0f * dPitch + viewPitch_;
-    const f32 pitchLimit = maxVerticalAngle_ * 0.017453292f;
+    const f32 pitchLimit = m_MaxVerticalAngle * 0.017453292f;
     if (std::fabs(pitch) < pitchLimit)
         viewPitch_ = pitch;
     else
@@ -112,10 +112,10 @@ void APPAim::viewUpdate(f32 dt) {
 void APPAim::recoilKick(f32 dt, core::Mat4& m) {
     // 0x101DCDE0
 #pragma clang fp contract(off)
-    if (!recoilOn_ || !recoilCurve_) return;
+    if (!recoilOn_ || !m_AimSniper_RecoilShoot) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 t = recoilTime_;
-    if (ai.MTH_FloatCurveMaxXGet(recoilCurve_) < t) {
+    if (ai.MTH_FloatCurveMaxXGet(m_AimSniper_RecoilShoot) < t) {
         recoilTime_ = 0.0f;
         recoilOn_ = false;
         return;
@@ -123,7 +123,7 @@ void APPAim::recoilKick(f32 dt, core::Mat4& m) {
 
     const core::Vec3 y{m.m[4], m.m[5], m.m[6]};
     const core::Vec3 x{m.m[0], m.m[1], m.m[2]};
-    f32 v = ai.MTH_FloatCurve(recoilCurve_, t);  // 0x10011490
+    f32 v = ai.MTH_FloatCurve(m_AimSniper_RecoilShoot, t);  // 0x10011490
 
     if (!zoomAtMin_) v = v * 0.5f;               // (+0x55C bit 0 clear: the second zoom)
     const core::Vec3 lifted{0.0f * v + y.x, 0.0f * v + y.y, 1.0f * v + y.z};

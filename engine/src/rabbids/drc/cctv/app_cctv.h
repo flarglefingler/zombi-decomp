@@ -79,7 +79,7 @@ private:
         i32 item;
     };
 
-    std::vector<Letter> letters_; // +0xDC m_deeLetters
+    std::vector<Letter> m_deeLetters; // +0xDC m_deeLetters
     std::array<HudElement, kClipCount> clips_;
     std::array<u32, kClipCount> zones_{};
     std::vector<i32> wards_;

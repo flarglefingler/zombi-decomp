@@ -21,9 +21,9 @@ public:
     explicit AppSlider(const reflx::View& values);
 
 private:
-    bool zombieMode_ = false;          // +0xE8 m_ZombieMode
-    f32 timeToDisplayZombie_ = 0;      // +0xEC m_TimeToDisplayZombie
-    f32 timeToWaitDisplaying_ = 0;     // +0xF0 m_TimeToWaitDisplayingZombie
+    bool m_ZombieMode = false;          // +0xE8 m_ZombieMode
+    f32 m_TimeToDisplayZombie = 0;      // +0xEC m_TimeToDisplayZombie
+    f32 m_TimeToWaitDisplayingZombie = 0;     // +0xF0 m_TimeToWaitDisplayingZombie
 };
 
 }  // namespace rabbids
