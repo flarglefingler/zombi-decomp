@@ -332,6 +332,62 @@ def line_map(old_lines, new_lines):
     return out
 
 
+def property_statements(cmake_text):
+    """[(start, end, files text, properties text)] of every `set_source_files_properties(... PROPERTIES ...)`."""
+    out = []
+    for m in re.finditer(r"set_source_files_properties\((.*?)\)", cmake_text, re.S):
+        body = m.group(1)
+        if "PROPERTIES" in body:
+            files, props = body.split("PROPERTIES", 1)
+            out.append((m.start(1), m.start(1) + len(files), files, props.strip()))
+    return out
+
+
+def flagged_sources(cmake_text):
+    """{src path: the properties text it gets} (`COMPILE_OPTIONS "-ffp-contract=off"` for the arithmetic files)."""
+    out = {}
+    for _, _, files, props in property_statements(cmake_text):
+        for f in files.split():
+            out[f] = props
+    return out
+
+
+def rewrite_properties(cmake_text, olds):
+    """The CMake text with the old sources of `olds` ({module-relative old path: target}) replaced by the target in every
+    `set_source_files_properties` list (once per list). Returns (text, [group reports])."""
+    old_src = {"src/" + o: "src/" + module_relative(t) for o, t in olds.items()}
+    flagged = flagged_sources(cmake_text)
+    reports = collections.defaultdict(lambda: {"flagged": [], "plain": []})
+    for o, t in old_src.items():
+        reports[t]["flagged" if o in flagged else "plain"].append(o)
+    out = cmake_text
+    for start, end, files, props in reversed(property_statements(cmake_text)):
+        seen = set()
+        pieces = re.split(r"(\s+)", files)
+        new = []
+        for piece in pieces:
+            tgt = old_src.get(piece, piece)
+            if tgt != piece or piece in old_src.values():
+                if tgt in seen:
+                    if new and new[-1].isspace():
+                        new.pop()  # the white space before the dropped path
+                    continue
+                seen.add(tgt)
+            new.append(tgt)
+        out = out[:start] + "".join(new) + out[end:]
+    return out, reports
+
+
+def report_flags(reports):
+    for target, r in sorted(reports.items()):
+        if r["flagged"] and r["plain"]:
+            print("    MIXED -ffp-contract=off: %s is flagged for %s, not for %s: the merged file takes the flag; judge the "
+                  "unflagged parts by assembly (cleanup_asm_compare.py)" % (target, ", ".join(sorted(os.path.basename(x) for x in r["flagged"])),
+                                                                            ", ".join(sorted(os.path.basename(x) for x in r["plain"]))))
+        elif r["flagged"]:
+            print("    flag kept: %s (-ffp-contract=off)" % target)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("stems", nargs="*", help="targets without extension, module-relative (Rabbids/Behaviours/PlayerArms)")
@@ -420,6 +476,7 @@ def main(argv=None):
     lines = cc.read("engine/CMakeLists.txt").split("\n")
     out, placed = [], set()
     olds = {module_relative(o): n for o, n in old_to_target.items() if o.endswith((".cpp", ".mm"))}
+    olds_all = olds
     for line in lines:
         s = line.strip()
         if s.startswith("src/") and s[4:] in olds:
@@ -429,7 +486,9 @@ def main(argv=None):
                 out.append(line.replace(s, "src/" + target))
             continue
         out.append(line)
-    cc.write("engine/CMakeLists.txt", "\n".join(out))
+    text, reports = rewrite_properties("\n".join(out), {o: n for o, n in olds_all.items()})
+    cc.write("engine/CMakeLists.txt", text)
+    report_flags(reports)
     # the line of every old line in the formatted target (for the `name.cpp:LINE` citations)
     if os.path.exists(os.path.join(cc.ROOT, "tools/format.sh")) and not a.no_format:
         subprocess.run([os.path.join(cc.ROOT, "tools/format.sh")] + list(composed), cwd=cc.ROOT, check=True,
@@ -496,20 +555,20 @@ def main(argv=None):
     print("paths in docs, tools and comments rewritten in %d files, %d line citations mapped" % (changed_files, cited))
     for c in cites:
         print("LINE CITATION to fix by hand:  " + c)
-    # the CSV
+    # the CSV (rows are handled as lists: a note may have an unquoted comma, which makes a row longer)
     with open(a.csv, newline="") as fh:
-        reader = csv.DictReader(fh)
-        fields = reader.fieldnames
-        allrows = list(reader)
-    for r in allrows:
-        if r["new_path"] in composed and r["action"] == "merge-into":
-            r["action"] = "move"
-            r["merge_group"] = ""
-            r["notes"] = "merged in wave 4 (%s)" % re.sub(r"; ?file=[^;]+", "", r["notes"]).strip()
+        table = list(csv.reader(fh))
+    head = table[0]
+    col = {name: i for i, name in enumerate(head)}
+    for row in table[1:]:
+        if len(row) > col["new_path"] and row[col["new_path"]] in composed and row[col["action"]] == "merge-into":
+            row[col["action"]] = "move"
+            row[col["merge_group"]] = ""
+            note = ",".join(row[col["notes"]:])
+            del row[col["notes"]:]
+            row.append("merged in wave 4 (%s)" % re.sub(r"; ?file=[^;]+", "", note).strip())
     with open(a.csv, "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=fields, lineterminator="\n")
-        w.writeheader()
-        w.writerows(allrows)
+        csv.writer(fh, lineterminator="\n").writerows(table)
     print("%d targets written, %d old files removed" % (len(composed), len([o for o, n in old_to_target.items() if o != n])))
     return 0
 

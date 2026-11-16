@@ -323,6 +323,9 @@ type,sharedLib,SoftCol,SoftCol,,,sharedLib::SoftCol,dll-string,registered class 
 type,snd::SceneMix,zd_ParamVolume,ParamVolume,engine/src/lyn/snd/slib/smx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,snd::SlibAi,zd_Listener,Listener,engine/src/lyn/snd/slib/slib_ai.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,,zd_rabbids_ToolsGet,rabbidsToolsGet,engine/src/rabbids/tools.cpp,,,invented,"the gamecode library's tools-only export (extern ""C""): its name string in abi/tools.h changes with it","D1: the zd_ prefix goes; the name is ours, not the game's",applied
+function,Rabbids,make,,engine/src/Rabbids/Behaviours/ZombieBehaviourTable.cpp,,,invented,"the table template, now only in Behaviour.cpp",removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1a),applied
+function,Rabbids,nonNull,,engine/src/Rabbids/Behaviours/Player/behaviour_commode.cpp,,,invented,the ladder's copy in PlayerTraversal.cpp stays,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1a),applied
+function,Rabbids,nonNull,,engine/src/Rabbids/Behaviours/Player/behaviour_obstacle.cpp,,,invented,the ladder's copy in PlayerTraversal.cpp stays,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1a),applied
 function,bink,zd_BinkAdvance,binkAdvance,engine/src/lyn/bink/binkw32.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,cam,zd_ScrRegister,scrRegister,engine/src/lyn/cam/natives.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,eve,zd_eventCueScale,eventCueScale,engine/src/lyn/eve/transport.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
@@ -2305,6 +2308,7 @@ member,rabbids::Weapon_Entity_HandToHand,strainStamina_,m_Strain_AnimStaminaFact
 member,rabbids::Weapon_Puppet,cartridgeDelay_,m_Cartridge_DelayBeforeEjecting,engine/src/rabbids/weapons/weapon_puppet.h,,m_Cartridge_DelayBeforeEjecting,reflx-field,,D2: a member that mirrors a reflected game field takes its exact name,applied
 member,rabbids::Weapon_Puppet,cartridgeVfxTemplate_,m_Cartridge_VFX_Template,engine/src/rabbids/weapons/weapon_puppet.h,,m_Cartridge_VFX_Template,reflx-field,,D2: a member that mirrors a reflected game field takes its exact name,applied
 member,rabbids::Weapon_Puppet,muzzleFlashTemplate_,m_VFX_MuzzleFlash,engine/src/rabbids/weapons/weapon_puppet.h,,m_VFX_MuzzleFlash,reflx-field,,D2: a member that mirrors a reflected game field takes its exact name,applied
+constant,Rabbids,kSnapBox1,,engine/src/Rabbids/Behaviours/Player/behaviour_commode.cpp,,,invented,0x9BD6CFAB; the ladder's copy in PlayerTraversal.cpp stays,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1a),applied
 enumerator,core::perf::Slot,AiSound,kAiSound,engine/src/gear/perf.h,,,invented,enum Slot,D5: the enumerators of an unscoped enum are kName,applied
 enumerator,core::perf::Slot,AudioMixer,kAudioMixer,engine/src/gear/perf.h,,,invented,enum Slot,D5: the enumerators of an unscoped enum are kName,applied
 enumerator,core::perf::Slot,Count,kCount,engine/src/gear/perf.h,,,invented,enum Slot,D5: the enumerators of an unscoped enum are kName,applied
@@ -2483,6 +2487,9 @@ enumerator,tools::PlayerSession::LevelTake::Kind,Zone,kZone,engine/src/host/tool
 enumerator,tools::Shot::Kind,Box,kBox,engine/src/host/tools/motion_ccd.cpp,,,invented,enum Kind,D5: the enumerators of an unscoped enum are kName,applied
 enumerator,tools::Shot::Kind,Capsule,kCapsule,engine/src/host/tools/motion_ccd.cpp,,,invented,enum Kind,D5: the enumerators of an unscoped enum are kName,applied
 enumerator,tools::Shot::Kind,Sphere,kSphere,engine/src/host/tools/motion_ccd.cpp,,,invented,enum Kind,D5: the enumerators of an unscoped enum are kName,applied
+folder,engine/src/Rabbids/Puppet,outfits,Outfits,,engine/src/Rabbids/Puppet/Outfits,,invented,"the characters' looks: the outfit managers and the enum lists they register with (CharactersCyclingManager, Shape_Manager, Enum*Manager)",map review 2026-11-16: the managers belong with the puppets they dress,applied
+folder,engine/src/LyN/Sound/SLib,resources,Resources,,engine/src/LyN/Sound/SLib/Resources,,invented,"SLib's resource files: sets, multi-players, scene mixes, waves, chains",map review 2026-11-16: 32 files in one folder get three sub-folders,applied
+folder,engine/src/LyN/Sound/SLib,system,System,,engine/src/LyN/Sound/SLib/System,,invented,"SLib's System class and the parts that carry its state (probes, microphones, propagation)",map review 2026-11-16: 32 files in one folder get three sub-folders,applied
 folder,engine/src,abi,Abi,engine/src/abi,engine/src/Abi,,invented,the boundary between the exe's engine and the gamecode (the exe's own folder is AInative),target-structure.md 2: PascalCase top folders,applied
 folder,engine/src,gear,Gear,engine/src/gear,engine/src/Gear,,lyn-jd4,LyN's base library: Extern/Gear in the exe's source paths,target-structure.md 2: PascalCase top folders,applied
 folder,engine/src,host,Host,engine/src/host,engine/src/Host,,invented,"what stands in for the exe's Windows and Direct3D layer, and our programs",target-structure.md 2: PascalCase top folders,applied
@@ -2567,6 +2574,3 @@ file,engine/src/lyn/vfx,par.cpp,ParticleSystemDefinition.cpp,engine/src/lyn/vfx/
 file,engine/src/lyn/vfx,par.h,ParticleSystemDefinition.h,engine/src/lyn/vfx/par.h,engine/src/LyN/Particles/ParticleSystemDefinition.h,,invented,,target-structure.md 6: .par is a particle system definition,applied
 file,engine/src/rabbids,paf.cpp,DamageInfo.cpp,engine/src/rabbids/paf.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
 file,engine/src/rabbids,paf.h,DamageInfo.h,engine/src/rabbids/paf.h,engine/src/Rabbids/Weapons/DamageInfo.h,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
-folder,engine/src/Rabbids/Puppet,outfits,Outfits,,engine/src/Rabbids/Puppet/Outfits,,invented,"the characters' looks: the outfit managers and the enum lists they register with (CharactersCyclingManager, Shape_Manager, Enum*Manager)",map review 2026-11-16: the managers belong with the puppets they dress,applied
-folder,engine/src/LyN/Sound/SLib,resources,Resources,,engine/src/LyN/Sound/SLib/Resources,,invented,"SLib's resource files: sets, multi-players, scene mixes, waves, chains",map review 2026-11-16: 32 files in one folder get three sub-folders,applied
-folder,engine/src/LyN/Sound/SLib,system,System,,engine/src/LyN/Sound/SLib/System,,invented,"SLib's System class and the parts that carry its state (probes, microphones, propagation)",map review 2026-11-16: 32 files in one folder get three sub-folders,applied

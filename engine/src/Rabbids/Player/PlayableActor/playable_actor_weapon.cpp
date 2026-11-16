@@ -4,7 +4,7 @@
 // (0x100E5E00), the lowering and raising the interactions use (0x100E5A40, 0x100E5870), the shot
 // (vt+0x1D8), the aim's state (0x100DC1F0) and the aim matrix's update (0x100E6DF0).
 
-#include "Rabbids/Behaviours/Player/behaviour_after_raise.h"
+#include "Rabbids/Behaviours/Player/PlayerArms.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"

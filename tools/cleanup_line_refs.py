@@ -31,7 +31,8 @@ TEXT_EXTS = (".md", ".csv", ".txt", ".py", ".sh", ".cpp", ".h", ".mm", ".hpp", "
 
 
 def git(*args):
-    return subprocess.run(["git", *args], cwd=cc.ROOT, capture_output=True, text=True, check=True).stdout
+    # a file that is new in the working tree (a merge's target) has no old version: `show` fails and gives ""
+    return subprocess.run(["git", *args], cwd=cc.ROOT, capture_output=True, text=True, check=args[0] != "show").stdout
 
 
 def hunks_of(base, path):

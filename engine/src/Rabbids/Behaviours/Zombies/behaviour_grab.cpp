@@ -7,7 +7,7 @@
 #include "Rabbids/Behaviours/Zombies/behaviour_paired_bunny.h"
 #include "Rabbids/Behaviours/Player/behaviour_paired_player.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_play_generic.h"
-#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Flow/cheat_gate.h"

@@ -1,7 +1,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 
-#include "Rabbids/Behaviours/Player/behaviour_backpack.h"
+#include "Rabbids/Behaviours/Player/PlayerInteraction.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/app_mashing.h"

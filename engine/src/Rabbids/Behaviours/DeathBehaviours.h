@@ -2,6 +2,16 @@
 
 #include "Rabbids/Behaviours/Behaviour.h"
 
+// DeathBehaviours (header): BehaviourDeath, BehaviourDecay.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   DeathBehaviours.h                  BehaviourDeath
+//   DeathBehaviours.h                  BehaviourDecay
+namespace Rabbids {
+
+class BunnyActor;
+class CAM_BaseCamera;
+
 // The death, behaviour 2 (0x58 bytes, vtable 0x1031A388, made by the table's 0x1000D9D0 or the
 // default of 0x1019AF50; prio 5, channels 1, blocked 1): the actor's update starts it once the actor
 // is dead (Rabbids/Entity/Actor.h). Its enter (0x10262980) sets the health to 0, calls the actor's death
@@ -10,11 +20,6 @@
 // body no longer pushes or blocks anyone; it runs until aborted by decay. The Nursery
 // jammer's second death phase follows her CamProp1 before releasing the player view.
 // docs/gameplay/zombies.md 4.4 and gameplay/zombie_types.md 8.4.
-namespace Rabbids {
-
-class BunnyActor;
-class CAM_BaseCamera;
-
 class BehaviourDeath final : public Behaviour {
 public:
     i32 id() const override { return 2; }
@@ -42,6 +47,18 @@ private:
     i32 state_ = 0;         // +8: the jammer's death phase (0 none, 1 BoohDeath, 2 BOUH)
     i32 f0C_ = -1;          // +0xC
     bool started_ = false;  // +0x54: vt+0x184's latch
+};
+
+// 0x1010C290, vtable 0x1031A3BC: released corpse decay, behaviour 3.
+class BehaviourDecay final : public Behaviour {
+public:
+    i32 id() const override { return 3; }
+    void enter(bool resumed) override;
+    i32 update(f32 dt, bool abort) override;
+    void exit(bool aborted) override;
+
+private:
+    f32 clock_ = 0; // +8
 };
 
 }  // namespace Rabbids

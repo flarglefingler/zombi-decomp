@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour_hit.h"
+#include "Rabbids/Behaviours/HitBehaviours.h"
 
 // The player's hit in first person, behaviour 8 (vtable 0x1031A834, made by the table's 0x1000DB70
 // or 0x100D8740; prio 5, channels 4, blocked 4): a paf of the hit types the player's receiver

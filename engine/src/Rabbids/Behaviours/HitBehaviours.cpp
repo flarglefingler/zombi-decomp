@@ -1,6 +1,6 @@
-#include "Rabbids/Behaviours/behaviour_hit.h"
-#include "Rabbids/Managers/AchievementManager.h"
+#include "Rabbids/Behaviours/HitBehaviours.h"
 
+#include "Rabbids/Managers/AchievementManager.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/Actor.h"
@@ -10,7 +10,14 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 
+// HitBehaviours (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   HitBehaviours.cpp                  (no class of its own)
+//   HitBehaviours.cpp          (no class of its own)
+//   HitBehaviours.cpp          (no class of its own)
 namespace Rabbids {
 
 void BehaviourHit::init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, Gear::Vec3 pos, Gear::Vec3 dir,
@@ -133,6 +140,66 @@ i32 BehaviourHit::update(f32, bool abort) {
     }
 
     return r;
+}
+
+void BehaviourHitLanding::configure(bool quiet, f32 damage, f32 impulse, Gear::Vec3 normal, Gear::Vec3 surfaceVelocity,
+                                    f32 height) {
+    // 0x102627C0: a landing supplies no attacker, weapon or contact position.
+    init(damage, impulse, 0, false, true, {}, {0, 1, 0}, -1, {});
+    normal_ = normal;
+    surfaceVelocity_ = surfaceVelocity;
+    height_ = height;
+    quiet_ = quiet;
+}
+
+void BehaviourHitLanding::enter(bool resumed) {
+    // 0x10261630: common hit bookkeeping, then the front/back landing generic.
+    BehaviourHit::enter(resumed);
+    Puppet* p = puppet();
+    if (!p) return;
+    sight_ = p->object->sightGet();
+    const bool front = Gear::dot(surfaceVelocity_, sight_) >= 0;
+    const f32 health = owner_->healthOf(false);
+    if (!p->ragdollFull()) {
+        generic_ = quiet_ ? -1 : 0x8002C + i32(front);
+        b1_ = false;
+        b2_ = false;
+        if (generic_ != -1) playGeneric(generic_, false, false);
+    } else {
+        p->categorySet(2);
+    }
+
+    if (health == 0)
+        if (auto* enemy = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet()))
+            enemy->effects().splash(enemy->position(), normal_ * -1.0f, false);
+}
+
+namespace {
+constexpr u32 kSpine = 0x530EC1CB;       // the hit effect's bone
+constexpr i32 kEnemyHitGeneric = 0x80019;  // BunnyPuppet's vt+0x1BC (0x1008D700) answers it
+}  // namespace
+
+void BehaviourHitSurface::initSurface(f32 damage, Entity* sender) {
+    // 0x10262900 (the base's constructor, 0x1025FCC0, made the paf: type 0, direction (0, 1, 0))
+    init(damage, 0.0f, 0, false, true, {0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, -1,
+         sender ? sender->handle() : EntityHandle{});
+}
+
+void BehaviourHitSurface::enter(bool resumed) {
+    // 0x10261830
+    BehaviourAction::enter(resumed);      // 0x1000E600
+    deathGeneric_ = owner_->deathGeneric();  // vt+0x144
+    apply();                                 // 0x1025FDE0
+    auto* enemy = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet());  // vt+0xA4
+    Puppet* p = puppet();                    // vt+0x94(0)
+    if (!p || !p->category(0)) return;
+    if (animate_) {
+        if (!enemy) return;
+        playGeneric(kEnemyHitGeneric, false, false);  // 0x1000EC20
+    }
+
+    if (enemy)
+        enemy->effects().hitEffect(paf_.pos, paf_.dir, paf_.damage, paf_.type, paf_.weaponType, 1, kSpine, false);
 }
 
 }  // namespace Rabbids

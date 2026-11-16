@@ -13,8 +13,7 @@
 // docs/deviations.md T37, T48.
 
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Behaviours/Player/behaviour_aim.h"
-#include "Rabbids/Behaviours/Player/behaviour_aim_end.h"
+#include "Rabbids/Behaviours/Player/PlayerArms.h"
 #include "Rabbids/Behaviours/Player/behaviour_melee_attack.h"
 #include "Rabbids/Behaviours/Player/behaviour_push.h"
 #include "Rabbids/Behaviours/Player/behaviour_shoot.h"
@@ -26,7 +25,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Behaviours/Player/behaviour_refire.h"
-#include "Rabbids/Behaviours/Player/behaviour_scanner.h"
+#include "Rabbids/Behaviours/Player/PlayerInteraction.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"

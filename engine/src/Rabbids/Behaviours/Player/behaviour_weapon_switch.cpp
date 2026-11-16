@@ -1,6 +1,6 @@
 #include "Rabbids/Behaviours/Player/behaviour_weapon_switch.h"
 
-#include "Rabbids/Behaviours/Player/behaviour_aim.h"
+#include "Rabbids/Behaviours/Player/PlayerArms.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"

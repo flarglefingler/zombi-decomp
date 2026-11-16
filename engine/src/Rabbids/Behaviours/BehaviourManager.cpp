@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 
-#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 
 namespace Rabbids {
 

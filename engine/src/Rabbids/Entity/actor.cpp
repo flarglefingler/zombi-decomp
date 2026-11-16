@@ -3,7 +3,7 @@
 #include <cmath>
 #include <algorithm>
 
-#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Math/Curves.h"
 #include "Rabbids/Flow/cheat_gate.h"
 #include "Rabbids/Library/Interfaces.h"

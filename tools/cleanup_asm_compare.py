@@ -39,11 +39,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cleanup_common as cc  # noqa: E402
 
 
+LOCAL_LABEL = re.compile(r"\b(?:[lL]tmp\d+|[lL]CPI\d+_\d+|[lL]BB\d+_\d+|[lL]JTI\d+_\d+|l_\.str\.?\d*|l_constinit(?:\.\d+)?|l_\.(?:ref|memset_pattern)\.?\d*|Lfunc_(?:end|begin)\d+|Lloh\d+|Lexception\d+|GCC_except_table\d+)")
+
+
 def normalise(text):
     out = []
     for line in text.split("\n"):
         line = re.sub(r"\b_?_Z[A-Za-z0-9_]+", "SYM", line)
-        line = re.sub(r"\bltmp\d+|\bLCPI\d+_\d+|\bLBB\d+_\d+|\bl_\.str\.?\d*|\bLJTI\d+_\d+", "L", line)
+        line = LOCAL_LABEL.sub("L", line)
         out.append(re.sub(r"\s+", " ", line).strip())
     return out
 
@@ -89,8 +92,7 @@ def split_functions(text):
             norm = []
             for b in body:
                 b = re.sub(r"\b_?_Z[A-Za-z0-9_]+", "SYM", b)
-                b = re.sub(r"\bltmp\d+|\bLCPI\d+_\d+|\bLBB\d+_\d+|\bl_\.str\.?\d*|\bLJTI\d+_\d+|\bLtmp\d+|\bLfunc_end\d+|\bLfunc_begin\d+",
-                           local, b)
+                b = LOCAL_LABEL.sub(local, b)
                 b = re.sub(r"\s+", " ", b).strip()
                 if b and not b.startswith((".loh", ".file", ".loc")):
                     norm.append(b)
@@ -117,9 +119,15 @@ def merged(a, cmds):
         gcinc = os.path.join(bdir, "gamecode_include")
         new_asm = split_functions(compile_to_asm(c["command"], c["directory"], os.path.join(tmp, "new.s")))
         old_asm = {}
+        import cleanup_merge as cmerge
+        flagged = cmerge.flagged_sources(cc.run(["git", "show", "%s:engine/CMakeLists.txt" % a.base]))
         for k, old in enumerate(a.merged_from):
             cmd = c["command"].replace(gcinc, inc).replace(cc.ROOT + "/engine/src", os.path.join(tmp, "engine", "src"))
             cmd = cmd.replace(os.path.join(tmp, "engine", "src", f[len("engine/src/"):]), os.path.join(tmp, old))
+            # each old file is compiled with the options it had then (`-ffp-contract=off` for the arithmetic files)
+            cmd = cmd.replace(" -ffp-contract=off", "")
+            if "-ffp-contract=off" in flagged.get(old[len("engine/"):], ""):
+                cmd = cmd.replace(" -c ", " -ffp-contract=off -c ", 1)
             if os.path.join(tmp, old) not in cmd:
                 print("%s: the old file's path is not in the command" % old)
                 return 1

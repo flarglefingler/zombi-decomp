@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "Rabbids/Behaviours/BehaviourManager.h"
-#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Entity/entity.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 

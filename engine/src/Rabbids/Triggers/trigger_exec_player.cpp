@@ -5,7 +5,7 @@
 #include <memory>
 
 #include "Rabbids/Behaviours/BehaviourManager.h"
-#include "Rabbids/Behaviours/Player/behaviour_player_action.h"
+#include "Rabbids/Behaviours/Player/PlayerInteraction.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"

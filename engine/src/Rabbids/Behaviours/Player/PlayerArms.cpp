@@ -1,4 +1,4 @@
-#include "Rabbids/Behaviours/Player/behaviour_aim.h"
+#include "Rabbids/Behaviours/Player/PlayerArms.h"
 
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
@@ -8,6 +8,13 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
+// PlayerArms (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   PlayerArms.cpp                  (no class of its own)
+//   PlayerArms.cpp                 (no class of its own)
+//   PlayerArms.cpp             (no class of its own)
+//   PlayerArms.cpp          (no class of its own)
 namespace Rabbids {
 
 namespace {
@@ -148,6 +155,111 @@ i32 BehaviourAim::stop(i32 reason) {
     }
 
     return reason == kAborted ? kFailed : reason;
+}
+
+namespace {
+constexpr i32 kMove = 38, kWait = 39, kCrouchWait = 210, kCrouchMove = 211, kAction48 = 48;
+}
+
+i32 BehaviourArms::update(f32, bool abort) {
+    // 0x1000E8A0
+    if (abort) return kDone;
+    HumanPuppet* p = actor_->puppet();
+    i32 a = kWait;
+    if (0.05f < actor_->speed() && p && p->onGround()) a = kMove;  // vt+0x6C, vt+0xCC
+    if (actor_->inCrouchArea() && actor_->isRunning(0x46)) a = a == kMove ? kCrouchMove : kCrouchWait;
+    if (!p) return kRunning;
+    const PuppetActions& acts = p->actions();
+    const i32 cur = acts.action();
+
+    // (48, AimToNeutre, isn't interrupted while it plays or is pending)
+    if (cur == kAction48) {
+        if (!acts.notPlaying(kAction48)) return kRunning;
+        if (acts.pending(kAction48)) return kRunning;
+    }
+
+    if (cur == a && !acts.notPlaying(a)) return kRunning;
+    play(a, true, false);  // 0x1000EBC0
+    return kRunning;
+}
+
+namespace {
+constexpr i32 kIronSightWait = 42, kIronSightMove = 43;
+
+// The actions it doesn't cut while they play or are pending: 47 NeutreToAim, 62 RushToAim, 93
+// ReloadToAim, 94, 51 TakeOutToAim, 40 IronSight_Shoot (not 41, IronSight_ShootBlank:
+// docs/known-bugs.md #70)
+bool kept(i32 a) { return a == 0x2F || a == 0x3E || a == 0x5D || a == 0x5E || a == 0x33 || a == 0x28; }
+}  // namespace
+
+i32 BehaviourArmsAim::update(f32, bool abort) {
+    // 0x1000E7D0
+    if (abort) return kAborted;
+    HumanPuppet* p = actor_->puppet();
+    const i32 a = 0.05f < actor_->speed() && p && p->onGround() ? kIronSightMove : kIronSightWait;  // vt+0x6C, vt+0xCC
+    if (!p) return kRunning;
+    const PuppetActions& acts = p->actions();
+    const i32 cur = acts.action();  // +0xE8
+
+    // 0x1025BE80 (it has played) / 0x1025BEC0 (pending)
+    if ((!acts.notPlaying(cur) || acts.pending(cur)) && kept(cur)) return kRunning;
+    if (cur == a && !acts.notPlaying(a)) return kRunning;
+    play(a, true, false);  // 0x1000EBC0
+
+    return kRunning;
+}
+
+namespace {
+constexpr i32 kTakeIn = 0x31, kTakeInFromAim = 0x36;  // (kTakeOut = 0x1E: the aim's, above)
+}
+
+i32 BehaviourAfterRaise::update(f32, bool) {
+    // 0x100FB390 (dt and abort ignored)
+    PlayableActor& a = *actor_;
+    HumanPuppet* p = a.puppet();
+    if (!p) return kDone;
+
+    // 0x100E6AC0: done unless the action is a lowering (49, 54) or the TakeOut still asked or
+    // playing
+    const PuppetActions& acts = p->actions();
+    const i32 cur = acts.action();
+    bool done;
+
+    if (cur == kTakeIn || cur == kTakeInFromAim)
+        done = false;
+    else if (cur != kTakeOut)
+        done = true;
+    else
+        done = !acts.pending(kTakeOut) && acts.notPlaying(kTakeOut);
+    if (done) return kDone;
+
+    // A run waiting (its record pending, 0x1025D940 / 0x1025D730): its command meanwhile
+    if (a.behaviours().pendingNow(0x2D)) a.runCommand();
+
+    // The aim held (0x100DC4B0) with 30 Weapon_TakeOut the puppet's action: +8 set and done, and the
+    // stop starts the aim (the same test as the weapon switch's, behaviour_weapon_switch.cpp); else
+    // running, whatever the abort (the original ignores it)
+    if (!a.aimWanted() || acts.action() != kTakeOut) return kRunning;
+    aimed_ = true;
+
+    return kDone;
+}
+
+i32 BehaviourAfterRaise::stop(i32 reason) {
+    // 0x100F8F40 (shared with the weapon switch, 0x10104290): done with +8: the aim (0x100EB600, its +8 =
+    // 0: the take-out's) started directly (0x10253F60); aborted: failed (no resumption)
+    if (reason == kDone) {
+        if (aimed_ && actor_) {
+            auto aim = std::make_unique<BehaviourAim>();
+            aim->modeSet(0);
+            BehaviourHandle h;
+            actor_->startDirect(h, std::move(aim));
+        }
+    } else if (reason == kAborted) {
+        return kFailed;
+    }
+
+    return reason;
 }
 
 }  // namespace Rabbids

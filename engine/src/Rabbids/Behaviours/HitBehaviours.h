@@ -1,15 +1,23 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour_action.h"
+#include "Rabbids/Behaviours/ActionBehaviours.h"
 #include "Rabbids/Weapons/DamageInfo.h"
+
+// HitBehaviours (header): BehaviourHit, BehaviourHitLanding, BehaviourHitSurface.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   HitBehaviours.h                    BehaviourHit
+//   HitBehaviours.h            BehaviourHitLanding
+//   HitBehaviours.h            BehaviourHitSurface
+namespace Rabbids {
+
+class Entity;
 
 // The hit behaviours' base (0x88 bytes, constructor 0x1025FCC0, vtable 0x103464C0; the player's 7
 // and 8, the zombies' 7, 8 and 9 build on it): the paf that hurt the actor (+0x20, a copy), the
 // damage applied when it's entered (0x10260620 -> 0x1025FDE0), and an update that ends once the
 // reaction it played is over, or turns into the death's generic action (+0x78) when the hit killed
 // an actor standing (0x10261D10). docs/gameplay/melee.md 5.3, 7.2.
-namespace Rabbids {
-
 class BehaviourHit : public BehaviourAction {
 public:
     // 0x10262550: the values a receiver gives (the player's 0x100E26C0, which then sets +0x78 to
@@ -52,6 +60,42 @@ protected:
     bool leg_ = false;         // +0x80
     bool killed_ = false;      // +0x81
     bool b8B_ = false;         // +0x8B
+};
+
+// Vtable 0x10324478; factory 0x10090CE0 (zombie behaviour 0xE).
+class BehaviourHitLanding : public BehaviourHit {
+public:
+    i32 id() const override { return 0xE; }
+    void configure(bool quiet, f32 damage, f32 impulse, Gear::Vec3 normal, Gear::Vec3 surfaceVelocity, f32 height);
+    void enter(bool resumed) override;
+
+private:
+    Gear::Vec3 normal_, surfaceVelocity_, sight_;  // +0x88, +0x94, +0xA0
+    f32 height_ = 0;                              // +0xAC
+    bool quiet_ = false;                          // +0xB0
+};
+
+// The hit a surface does to an actor standing on it, behaviour 0xD (0x88 bytes, the hit base's size
+// under vtable 0x10324374; the zombie's table's factory, or the same class the actor's vt+0x124
+// (0x10254890) makes without one): the damage of a paf of type 0x4000, the one an actor with
+// m_GMat_Check sends itself from the game material's record (Actor::surfaceDamage, 0x10254FF0).
+// Initialised by 0x10262900 with the damage and the sender (no direction, impulse, position or
+// weapon), enter 0x10261830, the hit base's update (0x10261D10); priority 5, channels 2 and 4, blocked
+// the same (0x100914B0, 0x10091480). The player doesn't use it: its own paf receiver (0x100E16D0)
+// starts its hit behaviour for every type. docs/gameplay/zombies.md 5.10.
+class BehaviourHitSurface final : public BehaviourHit {
+public:
+    i32 id() const override { return 0xD; }
+
+    // 0x10262900: +0x34 the damage, +0x38 the impulse and +0x3C the position cleared, +0x28 the
+    // direction (0, 1, 0), +0x48 the weapon type -1, the sender (0x1025C820: its handle, none for
+    // none), +0x50 and +0x70 cleared, +0x7D set (the reaction is played), +0x7C and +0x7E cleared
+    void initSurface(f32 damage, Entity* sender);
+
+    // 0x10261830: the hit base's enter (the action's, the death's generic, the damage), then for a
+    // standing actor with an enemy puppet the generic 0x80019 (the puppet's vt+0x1BC) and the hit
+    // effect of m_CharacterVFX at level 1 on the Spine (0x10267A00)
+    void enter(bool resumed) override;
 };
 
 }  // namespace Rabbids

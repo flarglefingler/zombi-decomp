@@ -472,7 +472,7 @@ Open:
 1. ~~The projector pass's stencil (state 5, read mask `0x82`): whether characters and the first-person body keep bit `0x80` and so take the decals (a splash projected through a zombie standing at the wall).~~ Traced (6.3): only draws with draw mask bit `0x1000000` mark bit `0x80`; characters, the arms and the weapons don't take the decals.
 2. ~~What sets `SFX_ParticuleAutoDestroy+0xD4` (the second branch of 6.1).~~ A zone effect, on its persistent effects before their start (`rabbids::Effect_Explosion`, `0x1003F3A0`; `directionSet` in `Effects/SFX_ParticuleAutoDestroy.h`). (~~The projector's `f4_ProjDirection` axis~~: −the world Z axis, `0x4FE8D0`.)
 3. Who reads `CharacterVFX`'s `m_MatAnimId_*` (all 0 for zombies) and `m_Damage_HeadshotRemoveHeadProba`; channels `0xD` and `0x3D`, which the zombie library doesn't have.
-4. ~~Which behaviours enter at `0x10261630` and `0x10261830`~~ The hit-landing behaviour (`0x10261630`, `Behaviours/behaviour_hit_landing.cpp`) and the hit-surface behaviour (`0x10261830`, `Behaviours/behaviour_hit_surface.cpp`), both mirrored.
+4. ~~Which behaviours enter at `0x10261630` and `0x10261830`~~ The hit-landing behaviour (`0x10261630`, `Behaviours/HitBehaviours.cpp`) and the hit-surface behaviour (`0x10261830`, `Behaviours/HitBehaviours.cpp`), both mirrored.
 5. The construction order of a zombie's `CharacterVFX` (its table draw) against the spawn's other draws (zombies.md 3.1): at the fixed part's insert into the body [I].
 6. The zombie's voice kit for the reactions' items 20, 24, 25, 26, 40 and 44, absent from `Zmb_Basic_Male_01.snk`.
 7. The region names of the `Shape_Manager`'s entries (1, 2, 4).

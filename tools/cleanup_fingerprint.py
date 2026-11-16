@@ -389,7 +389,11 @@ def compare_by_function(a, b, before_scopes, after_scopes, ignore=BUILD_STAMP, s
     ta, tb = a["tus"], b["tus"]
     fa, na, ka = scope_functions(ta, before_scopes)
     fb, nb, kb = scope_functions(tb, after_scopes)
-    only_a, only_b = fa - fb, fb - fa
+    # a hash is compared by presence: an inline or weak function (a header's, a destructor) is emitted once per
+    # translation unit that uses it, so merging units changes how many copies there are, never which functions
+    only_a = {h: n for h, n in fa.items() if h not in fb}
+    only_b = {h: n for h, n in fb.items() if h not in fa}
+    copies = sum(abs(fa[h] - fb[h]) for h in fa if h in fb)
     # the multiset of names left on each side (a name can be there several times: overloads, template instances)
     left_a = collections.Counter()
     left_b = collections.Counter()
@@ -403,8 +407,9 @@ def compare_by_function(a, b, before_scopes, after_scopes, ignore=BUILD_STAMP, s
     lines = ["scope before %s: %d objects, %d functions; after %s: %d objects, %d functions"
              % (list(before_scopes) or "all", len(ka), sum(fa.values()), list(after_scopes) or "all", len(kb),
                 sum(fb.values()))]
-    lines.append("hashes equal: %d functions; hashes not equal: %d before, %d after"
-                 % (sum((fa & fb).values()), sum(only_a.values()), sum(only_b.values())))
+    lines.append("hashes equal: %d distinct (%d fewer or more copies of an inline function, not listed); "
+                 "hashes not equal: %d before, %d after"
+                 % (len(set(fa) & set(fb)), copies, sum(only_a.values()), sum(only_b.values())))
 
     def listing(title, counter):
         for i, (name, n) in enumerate(sorted(counter.items())):

@@ -118,7 +118,7 @@ Five sites per kind:
 - `Rabbids/UserInterface/GamePad/drc_application_icons.cpp:75` (Rabbids/UserInterface): `-1,    -1,    0xF0, 0xF1, 0xEB, 0xED,  0xF2,  0xF3,  0xEC,  0x112,`
 - `Rabbids/Zombies/base_enemy_puppet.cpp:42` (Rabbids/Zombies): `return HitActionMap::get().find(key, &generic) ? generic : 0x80000;`
 - `Rabbids/Save/Records/records_options.cpp:15` (Rabbids/Save): `{"", reflx::hashName(""), 0x00201002, 0x00000000, 32},`
-- `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:65` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
+- `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:64` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
 - `Rabbids/Gameplay/Interactive/cctv_office.cpp:20` (Rabbids/Gameplay): `m_UseCCTVCallback.genericActionSet(0x1000011);`
 
 **decompiler names** (371); five sites, from the five families with the most:
@@ -162,7 +162,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Behaviour` | 362 | `Behaviour` 55; `BehaviourTable` 201; `ZombieBehaviourTable` 106 | pair split by name (`Behaviour.h` / `ZombieBehaviourTable.cpp`); hub: header included by 46 files |
+| `Behaviour` | 362 | `Behaviour` 55; `BehaviourTable` 201; `ZombieBehaviourTable` 106 | pair split by name (`Behaviour.h` / the two tables' sources); hub: header included by 46 files |
 | `ActionBehaviours` | 513 | `behaviour_action` 106; `behaviour_paired_action` 407 |  |
 | `DeathBehaviours` | 344 | `behaviour_death` 271; `behaviour_decay` 73 |  |
 | `HitBehaviours` | 325 | `behaviour_hit` 195; `behaviour_hit_landing` 61; `behaviour_hit_surface` 69 |  |

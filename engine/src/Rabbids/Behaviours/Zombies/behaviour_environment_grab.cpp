@@ -5,7 +5,7 @@
 #include "Rabbids/Behaviours/Zombies/behaviour_paired_bunny.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_play_generic.h"
 #include "Rabbids/Behaviours/Player/behaviour_crouched.h"
-#include "Rabbids/Behaviours/Player/behaviour_ladder.h"
+#include "Rabbids/Behaviours/Player/PlayerTraversal.h"
 #include "Rabbids/Behaviours/Player/behaviour_paired_player.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Entity/EntityCommand.h"

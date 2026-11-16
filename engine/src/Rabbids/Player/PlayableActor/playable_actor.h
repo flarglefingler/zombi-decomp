@@ -616,7 +616,7 @@ public:
     // The load's torch (0x101F9610): on (503) or off (502) without the drain (0x100E2470) and its
     // battery (+0xEC0)
     // 0x10263490: override one torch update with this world frame (its only caller is the death
-    // behaviour's update, 0x10262D80, behaviour_death.cpp).
+    // behaviour's update, 0x10262D80, DeathBehaviours.cpp).
     void flashLightMatrixSet(const Gear::Mat4& frame) {
         savedMatrix_ = frame;
         overrideMatrix_ = true;

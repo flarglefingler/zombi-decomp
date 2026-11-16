@@ -7,7 +7,7 @@
 #include "Gear/Logging/Log.h"
 #include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_delayed_action.h"
-#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Zombies/BunnyController/BunnyController.h"
 #include "Rabbids/Library/ClassRegistration.h"

@@ -1,0 +1,7 @@
+# Accepted losses of tools/check_comment_preservation.py (--allow), one `KIND TOKEN COUNT  # reason` per line.
+# A token only goes here when the code that carried it still exists: the count is how many fewer occurrences there
+# may be than in the snapshot taken before the batch, and the reason says where the rest is.
+
+# wave 4.1a, the merge into Player/PlayerTraversal: the ladder, obstacle and commode files each had the same constant
+# `kSnapBox1 = 0x9BD6CFAB`; the merged file has one
+address 0x9BD6CFAB 1

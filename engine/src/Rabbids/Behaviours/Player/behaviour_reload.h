@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour_action.h"
+#include "Rabbids/Behaviours/ActionBehaviours.h"
 
 // Behaviour 0x22 (vtable 0x1031A354, 0x1C bytes, made by 0x100EB500; prio 3, channels 0x11,
 // blocked 0x10): the reload. Its enter asks the actor for the reload (vt+0x1DC: the arms' 34 / 64 /

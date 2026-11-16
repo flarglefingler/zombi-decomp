@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Behaviours/behaviour_paired_action.h"
+#include "Rabbids/Behaviours/ActionBehaviours.h"
 
 // The player's paired action (behaviour 0x3D of the player's table: vtable 0x1031ABE0, factory
 // 0x1000DAC0, also the default of 0x100A1970; prio 5, channels 0x12, blocked 0x12, so it displaces
