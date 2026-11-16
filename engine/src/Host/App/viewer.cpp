@@ -385,7 +385,7 @@ void placePlayerAtCamera(Host::Tools::PlayerSession& player, const Host::Render:
     player.teleport(m);
 }
 
-LyN::Input::Input rawInput(const platform::Input& in) {
+LyN::Input::Input rawInput(const Host::Platform::Input& in) {
     LyN::Input::Input r;
     for (size_t i = 0; i < r.vk.size(); i++) r.vk[i] = in.vk[i];
     r.mouseButtons = in.mouseButtons;
@@ -533,7 +533,7 @@ bool startSession(Play& play, const Host::Render::Camera& camera) {
     return true;
 }
 
-class Viewer : public platform::AppHandler {
+class Viewer : public Host::Platform::AppHandler {
 public:
     // syncLoading: the level states load in the frame that commits them (a test run's, repeatable)
     // instead of on the loader's worker as the live window's do
@@ -545,7 +545,7 @@ public:
         if (startPlaying) startPlay();
     }
 
-    void update(f32 dt, const platform::Input& in) override {
+    void update(f32 dt, const Host::Platform::Input& in) override {
         if (statusOverlay_) statusOverlay_->frame(dt);  // the real frame time, for its frame rate
 
         // The inspector's fly toggle is separate from the PC game's
@@ -565,7 +565,7 @@ public:
             renderer_.setBootImage(startup_->imageKey(), startup_->imageAlpha());
         } else if (retailBoot_) {
             if (!frontEndStarted_) {
-                play_.player->displayModesSet(platform::displayModes());
+                play_.player->displayModesSet(Host::Platform::displayModes());
                 renderer_.setEventVideoFrames({});
                 renderer_.setBootImage(0, 0);
                 play_.player->startFrontEnd();
@@ -581,9 +581,9 @@ public:
             u32 displayW = 0, displayH = 0;
             bool fullscreen = false, vsync = true;
             if (play_.player->displayPresentationTake(displayW, displayH, fullscreen, vsync))
-                platform::displayPresentationSet(displayW, displayH, fullscreen, vsync);
+                Host::Platform::displayPresentationSet(displayW, displayH, fullscreen, vsync);
             frontEscapeQueued_ = false;
-            if (play_.player->quitRequested()) platform::quit();
+            if (play_.player->quitRequested()) Host::Platform::quit();
             frontEndFrameSeen_ = true;
             playing_ = play_.player->spawned();
             camera_ = pcPlayerCamera(*play_.player);
@@ -606,7 +606,7 @@ public:
 
                 // The display's quit (lynutils::DisplayInterface vt+0x48, 0x6D8DD0: the menu's QUIT, also
                 // after a session returned to the front end) ends the window, as in the retail boot
-                if (play_.player->quitRequested()) platform::quit();
+                if (play_.player->quitRequested()) Host::Platform::quit();
 
                 // The spawn's height, again for a new actor (a rebirth's new actor waits at its template's
                 // place, 55 m under the Safe House, until the start places it: not a fall)
@@ -834,7 +834,7 @@ private:
         camera_.fovY = freeFovY_;
     }
 
-    void updateFreeFly(f32 dt, const platform::Input& in) {
+    void updateFreeFly(f32 dt, const Host::Platform::Input& in) {
         if (in.mouseDown) {
             camera_.yaw -= in.mouseDX * 0.004f;
             camera_.pitch -= in.mouseDY * 0.004f;
@@ -859,7 +859,7 @@ private:
             return;
         }
 
-        play_.player->setPadRumbleOutput(platform::rumble);
+        play_.player->setPadRumbleOutput(Host::Platform::rumble);
         if (!syncLoading_) play_.player->enableAsyncLoading();
 
         // The first time: the session (the level's start, or the camera); after that, Enter drops the
@@ -1419,7 +1419,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
         LyN::K3D::Assets bootAssets(library);
         LyN::K3D::Scene bootScene;
-        void* bootDevice = platform::createMetalDevice();
+        void* bootDevice = Host::Platform::createMetalDevice();
         Host::Render::Renderer bootRenderer(bootDevice, (app::resourcesDir() / "shaders").string());
 
         bootRenderer.setScene(bootScene, bootAssets);
@@ -1477,7 +1477,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
              scene.objectCount, scene.instances.size(), scene.objectsWithoutMesh, scene.objectsFailed,
              scene.groupMembers, scene.groups, scene.hierarchyChildren, scene.helperMeshes);
 
-    void* device = platform::createMetalDevice();
+    void* device = Host::Platform::createMetalDevice();
     Host::Render::Renderer renderer(device, (app::resourcesDir() / "shaders").string());
     renderer.setScene(scene, assets);
     if (!strTest.empty()) {
@@ -2092,7 +2092,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     std::unique_ptr<LyN::Sound::PropagationWorld> soundGeometry;
     std::unique_ptr<LyN::Sound::System> soundSystem;
     std::unique_ptr<LyN::Sound::SoundWorld> soundWorld;
-    std::unique_ptr<platform::AudioOutput> audio;
+    std::unique_ptr<Host::Platform::AudioOutput> audio;
 
     if (!std::getenv("ZD_NO_SOUND")) {
         // --front-end-play pulls the audio itself (below): its waves load on the frame's own thread
@@ -2114,8 +2114,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             // The mixer's calls from the game thread queue, and its blocks on the audio thread take the queue
             // (Sound/SLib/SLibMixer.h); a run with no device keeps the mixer's own-thread calls
             system->mixer().setRenderOnAudioThread(true);
-            audio = platform::AudioOutput::open(system->outputRate(),
-                                                [system](f32* out, u32 n) { system->render(out, n); });
+            audio = Host::Platform::AudioOutput::open(system->outputRate(),
+                                                      [system](f32* out, u32 n) { system->render(out, n); });
             if (!audio) {
                 LOG_WARN("no audio output: sound is off");
                 system->mixer().setRenderOnAudioThread(false);
@@ -2227,7 +2227,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             const auto benchFrameStart = std::chrono::steady_clock::now();
             if (bench) bench->beginFrame(frame);
             const LyN::Input::Input& s = inputs[std::min<size_t>(frame, inputs.size()) - 1];
-            platform::Input in;
+            Host::Platform::Input in;
             for (size_t k = 0; k < 256; ++k) in.vk[k] = s.vk[k];
             in.mouseButtons = s.mouseButtons;
             in.rawMouseX = s.mouseX;
@@ -2439,5 +2439,5 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     viewer.setHud(hud.get(), std::getenv("ZD_FIRE_PLAY") != nullptr);
     viewer.setStatusOverlay(&statusOverlay);
     statusOverlay.setStatus([&viewer] { return viewer.status(); });
-    return platform::run(windowTitle, width, height, device, viewer);
+    return Host::Platform::run(windowTitle, width, height, device, viewer);
 }

@@ -67,7 +67,7 @@ void rememberFolder(const std::filesystem::path& folder) {
 std::filesystem::path pickFolder() {
     const char* message = "Choose the game's Data folder (the one with the .bfz archives).";
     while (true) {
-        const std::string chosen = platform::chooseFolder(message);
+        const std::string chosen = Host::Platform::chooseFolder(message);
         if (chosen.empty()) return {};
 
         if (holdsArchives(chosen)) return chosen;

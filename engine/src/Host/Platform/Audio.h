@@ -7,7 +7,7 @@
 
 // Audio output. The macOS implementation (platform/macos/audio.mm) is a CoreAudio output unit
 // with a render callback; everything above this layer is plain C++.
-namespace platform {
+namespace Host::Platform {
 
 class AudioOutput {
 public:
@@ -20,4 +20,4 @@ public:
     virtual ~AudioOutput() = default;
 };
 
-}  // namespace platform
+}  // namespace Host::Platform

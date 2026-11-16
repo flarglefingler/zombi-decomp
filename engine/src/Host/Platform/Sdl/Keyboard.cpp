@@ -2,7 +2,7 @@
 
 #include <SDL3/SDL_keyboard.h>
 
-namespace platform::sdl {
+namespace Host::Platform::Sdl {
 
 namespace {
 
@@ -127,4 +127,4 @@ void setKey(Input& input, const SDL_KeyboardEvent& key, bool down) {
     if (c > 0 && c < 128) input.keys[c] = down;  // (letters are lowercase)
 }
 
-}  // namespace platform::sdl
+}  // namespace Host::Platform::Sdl

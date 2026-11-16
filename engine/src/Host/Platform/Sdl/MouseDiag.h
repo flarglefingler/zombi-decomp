@@ -19,7 +19,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace platform::sdl {
+namespace Host::Platform::Sdl {
 
 struct MouseSample {
     bool focus = false;       // the window has the keyboard focus
@@ -110,4 +110,4 @@ private:
     f64 lastButtonEvent_ = 0;
 };
 
-}  // namespace platform::sdl
+}  // namespace Host::Platform::Sdl

@@ -4,7 +4,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace platform::sdl {
+namespace Host::Platform::Sdl {
 
 namespace {
 
@@ -145,4 +145,4 @@ void Gamepads::rumble(i32 pad, u16 low, u16 high, u32 durationMs) {
         LOG_WARN("pad %d: rumble failed: %s", pad, SDL_GetError());
 }
 
-}  // namespace platform::sdl
+}  // namespace Host::Platform::Sdl

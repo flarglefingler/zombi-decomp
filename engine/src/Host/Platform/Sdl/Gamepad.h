@@ -7,7 +7,7 @@
 // The pads (docs/player.md, The pad): SDL's gamepads as XInput's four user indices, each read
 // every frame into the XINPUT_GAMEPAD that ZOMBI.exe's pad device polls (XInputGetState, 0x5677A0).
 // What the exe does with it (its buttons, dead zones and trigger threshold) is the engine's.
-namespace platform::sdl {
+namespace Host::Platform::Sdl {
 
 class Gamepads {
 public:
@@ -32,4 +32,4 @@ private:
     bool log_ = false;   // ZD_PAD_LOG: each change of a pad's state
 };
 
-}  // namespace platform::sdl
+}  // namespace Host::Platform::Sdl

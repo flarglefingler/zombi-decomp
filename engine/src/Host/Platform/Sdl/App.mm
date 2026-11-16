@@ -65,7 +65,7 @@ CAMetalLayer* setUpLayer(SDL_MetalView view, id<MTLDevice> device) {
 // The window's frame loop: the events into Input and the handler, then a frame per display refresh
 class Loop {
 public:
-    Loop(SDL_Window* window, CAMetalLayer* layer, id<MTLCommandQueue> queue, platform::AppHandler& handler)
+    Loop(SDL_Window* window, CAMetalLayer* layer, id<MTLCommandQueue> queue, Host::Platform::AppHandler& handler)
         : window_(window), layer_(layer), queue_(queue), handler_(handler) {}
 
     void rumble(i32 pad, u16 low, u16 high, u32 durationMs) { pads_.rumble(pad, low, high, durationMs); }
@@ -107,7 +107,7 @@ public:
 
 private:
     void event(const SDL_Event& e) {
-        platform::Input& in = input_;
+        Host::Platform::Input& in = input_;
         switch (e.type) {
             case SDL_EVENT_QUIT:
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
@@ -132,11 +132,11 @@ private:
                     break;
                 }
 
-                platform::sdl::setKey(in, e.key, true);
+                Host::Platform::Sdl::setKey(in, e.key, true);
                 break;
             }
             case SDL_EVENT_KEY_UP:
-                platform::sdl::setKey(in, e.key, false);
+                Host::Platform::Sdl::setKey(in, e.key, false);
                 break;
             case SDL_EVENT_MOUSE_MOTION:
                 // 0x10009A60 uses IO_MouseMove even while the PC menu owns the
@@ -213,8 +213,8 @@ private:
                 // one frame, as DirectInput's "pressed since the last poll" (0x45EF90, 0x45F040) reports it
                 // to the exe; the frame-to-frame edges the game's IO takes would otherwise never see it
                 input_.mouseButtons = realButtons_ | (pressedSinceFrame_ & ~realButtons_ & ~deliveredButtons_);
-                if (platform::sdl::MouseDiag::enabled()) {  // ZD_MOUSE_LOG
-                    platform::sdl::MouseSample s;
+                if (Host::Platform::Sdl::MouseDiag::enabled()) {  // ZD_MOUSE_LOG
+                    Host::Platform::Sdl::MouseSample s;
                     s.focus = input_.windowActive;
                     s.captured = captured_;
                     s.sdlRelative = SDL_GetWindowRelativeMouseMode(window_);
@@ -300,14 +300,14 @@ private:
     SDL_Window* window_;
     CAMetalLayer* layer_;
     id<MTLCommandQueue> queue_;
-    platform::AppHandler& handler_;
-    platform::Input input_;
-    platform::sdl::Gamepads pads_;
+    Host::Platform::AppHandler& handler_;
+    Host::Platform::Input input_;
+    Host::Platform::Sdl::Gamepads pads_;
     id<MTLCommandBuffer> lastFrame_;
     bool captured_ = false;
     u32 realButtons_ = 0, pressedSinceFrame_ = 0, deliveredButtons_ = 0;  // see the button events and frame()
     bool buttonEvent_ = false;  // a button press or release came since the last frame (ZD_MOUSE_LOG)
-    platform::sdl::MouseDiag diag_;
+    Host::Platform::Sdl::MouseDiag diag_;
     Uint64 last_ = 0;
 };
 
@@ -315,7 +315,7 @@ Loop* gLiveLoop = nullptr;
 
 }  // namespace
 
-namespace platform {
+namespace Host::Platform {
 
 std::vector<std::pair<u32, u32>> displayModes() {
     std::vector<std::pair<u32, u32>> out;
@@ -416,4 +416,4 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
     return 0;
 }
 
-}  // namespace platform
+}  // namespace Host::Platform

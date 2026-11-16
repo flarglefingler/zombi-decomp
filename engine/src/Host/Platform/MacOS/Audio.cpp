@@ -8,7 +8,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace platform {
+namespace Host::Platform {
 
 namespace {
 
@@ -85,4 +85,4 @@ std::unique_ptr<AudioOutput> AudioOutput::open(u32 sampleRate, Render render) {
     return out;
 }
 
-}  // namespace platform
+}  // namespace Host::Platform

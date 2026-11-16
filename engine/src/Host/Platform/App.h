@@ -6,7 +6,7 @@
 
 // Window + main loop. The implementation (Platform/Sdl/) is SDL3's window, events and gamepads
 // with a Metal layer from SDL's Metal view; everything above this layer is plain C++.
-namespace platform {
+namespace Host::Platform {
 
 // A pad as XInput reports it: XInputGetState's XINPUT_GAMEPAD, which ZOMBI.exe's pad device reads
 // (0x5677A0) and turns into LyN's pad state (0x567340; docs/player.md, The pad). The platform
@@ -75,4 +75,4 @@ void rumble(i32 pad, u16 low, u16 high, u32 durationMs);
 std::vector<std::pair<u32, u32>> displayModes();
 void displayPresentationSet(u32 width, u32 height, bool fullscreen, bool vsync);
 
-}  // namespace platform
+}  // namespace Host::Platform

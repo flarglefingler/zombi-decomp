@@ -5,7 +5,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace platform {
+namespace Host::Platform {
 
 std::string chooseFolder(const char* message) {
     // SDL's NSApplication, as run()'s SDL_Init makes it (its menus and event handling): a plain
@@ -33,4 +33,4 @@ std::string chooseFolder(const char* message) {
     }
 }
 
-}  // namespace platform
+}  // namespace Host::Platform
