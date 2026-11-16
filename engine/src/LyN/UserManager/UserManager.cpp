@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace lyn {
+namespace LyN::UserManager {
 
 void UserManager::userAdd(LyNUser* user, u32 events) {
     // 0x464180: a listener already in gets the new events; otherwise it goes at the end
@@ -65,4 +65,4 @@ void UserManager::modifierDestroyed(MDF* modifier) {
     dispatch(kModifierDestroyed, [&](LyNUser* u) { u->modifierDestroyed(modifier); });
 }
 
-}  // namespace lyn
+}  // namespace LyN::UserManager

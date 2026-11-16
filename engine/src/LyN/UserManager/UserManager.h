@@ -9,7 +9,7 @@
 // LyNUserManagerImplementation, 0x463110): the frame's listeners, {listener, events} in the order
 // they came in (+8 the list, +0xC its count), and the calls of an event's listeners at its point
 // in the frame.
-namespace lyn {
+namespace LyN::UserManager {
 
 class UserManager final : public LyNUserManagerInterface {
 public:
@@ -40,4 +40,4 @@ private:
     std::vector<LyNUser*> removed_;  // +0x18: taken out after the calls (0x463260)
 };
 
-}  // namespace lyn
+}  // namespace LyN::UserManager

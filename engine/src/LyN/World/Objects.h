@@ -24,7 +24,7 @@ class ClassRegistrator;
 namespace LyN::CollisionObject {
 class World;
 }
-namespace lyn {
+namespace LyN::UserManager {
 class UserManager;
 }
 namespace vfx {
@@ -109,7 +109,7 @@ public:
     bool objectActive(const obj::GameObject& o) const;
 
     // The listeners the object pass calls at its end (0x4632E0), null for none.
-    void setUserManager(lyn::UserManager* users) { users_ = users; }
+    void setUserManager(LyN::UserManager::UserManager* users) { users_ = users; }
 
     // The world's callbacks by event (world_callbacks.h), which a destroyed object's AI modifiers
     // leave (null for none).
@@ -545,7 +545,7 @@ private:
     std::unordered_map<u32, std::unique_ptr<obj::GameObject>> levelAhead_;
     std::vector<u32> levelInits_;  // the walk: the added objects' serials, in their order
     size_t levelInitAt_ = 0;
-    lyn::UserManager* users_ = nullptr;
+    LyN::UserManager::UserManager* users_ = nullptr;
     WorldCallbacks* worldCallbacks_ = nullptr;
     std::unordered_map<u32, std::unique_ptr<obj::GameObject>> models_;  // null: failed
     std::unordered_set<const obj::Modifier*> modifierHandles_;
