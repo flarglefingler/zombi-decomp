@@ -169,7 +169,7 @@ struct SoundSet {
     bool loops() const;  // any file loops
 };
 
-SoundSet parseSet(const res::Resource& resource);  // throws core::LoadError
+SoundSet parseSet(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 // Fills the fields `child` doesn't override from its (already resolved) parent (0x5E9040).
 // Inserts: the parent's inserts of types the child doesn't have are added. Aux sends: a slot the

@@ -65,12 +65,12 @@ int main(int argc, char** argv) {
             if (!po.sectoMask) continue;
             auto bytes = lib.read(po.objectKey);
             if (!bytes) continue;
-            const LyN::Objects::Object o = LyN::Objects::parse(res::Resource(std::move(*bytes)));
+            const LyN::Objects::Object o = LyN::Objects::parse(LyN::Resource::Resource(std::move(*bytes)));
             const auto parts = o.components(LyN::Objects::kComponentParticles);
             if (parts.empty()) continue;
             total++;
             const bool isApplied = po.controlFlags & LyN::Objects::kControlApplyInit;
-            for (const res::Ref* par : parts) {
+            for (const LyN::Resource::Ref* par : parts) {
                 auto data = assets.particleVolume(par->key);
                 if (!data) continue;
                 const bool prepared = isApplied && (data->modifierFlags & 1);

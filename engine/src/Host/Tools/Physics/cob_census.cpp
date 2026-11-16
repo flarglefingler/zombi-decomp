@@ -26,7 +26,7 @@ int cobCensus(const LyN::BigFile::Library& lib) {
             if (!seen.insert(e.key).second) continue;
             LyN::CollisionObject::CobFile c;
             try {
-                c = LyN::CollisionObject::parseCob(res::Resource(archive->read(e)));
+                c = LyN::CollisionObject::parseCob(LyN::Resource::Resource(archive->read(e)));
             } catch (const Gear::LoadError& err) {
                 counts["unreadable"]++;
                 continue;
@@ -54,7 +54,7 @@ int cobCensus(const LyN::BigFile::Library& lib) {
                 try {
                     auto geo = lib.read(c.geoKey);
                     if (!geo) continue;
-                    const LyN::K3D::Visual visual = LyN::K3D::parseVisual(res::Resource(std::move(*geo)));
+                    const LyN::K3D::Visual visual = LyN::K3D::parseVisual(LyN::Resource::Resource(std::move(*geo)));
                     if (visual.type != LyN::K3D::VisualType::Mesh) continue;
                     counts["collision meshes"]++;
                     bool tiny = false;

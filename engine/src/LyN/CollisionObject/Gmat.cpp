@@ -7,13 +7,13 @@ const GameMaterial& defaultMaterial() {
     return m;
 }
 
-GameMaterialList parseGameMaterialList(const res::Resource& resource) {
+GameMaterialList parseGameMaterialList(const LyN::Resource::Resource& resource) {
     if (resource.tag() != "GML_" && resource.tag() != "GMS_") {
         throw Gear::LoadError(Gear::format("expected a game material list, got %s", resource.tag().c_str()));
     }
 
     const u32 v = resource.version();
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     GameMaterialList list;
 
     list.materials.resize(r.readU32());  // m_gameMaterialsCount

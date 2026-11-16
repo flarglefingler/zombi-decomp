@@ -2,30 +2,30 @@
 
 namespace LyN::Objects {
 
-const res::Ref* Object::component(u32 role) const {
-    for (const res::Ref& r : refs) {
+const LyN::Resource::Ref* Object::component(u32 role) const {
+    for (const LyN::Resource::Ref& r : refs) {
         if (r.role == role && r.resolvedByLoader()) return &r;
     }
 
     return nullptr;
 }
 
-std::vector<const res::Ref*> Object::components(u32 role) const {
-    std::vector<const res::Ref*> out;
-    for (const res::Ref& r : refs) {
+std::vector<const LyN::Resource::Ref*> Object::components(u32 role) const {
+    std::vector<const LyN::Resource::Ref*> out;
+    for (const LyN::Resource::Ref& r : refs) {
         if (r.role == role && r.resolvedByLoader()) out.push_back(&r);
     }
 
     return out;
 }
 
-Object parse(const res::Resource& resource) {
+Object parse(const LyN::Resource::Resource& resource) {
     resource.expectTag("OBJ_");
     if (resource.version() != 12) {
         throw Gear::LoadError(Gear::format("object version %u not supported (only 12)", resource.version()));
     }
 
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     Object o;
     o.controlFlags = r.readU32();
     o.customBitsInit = r.readU32();

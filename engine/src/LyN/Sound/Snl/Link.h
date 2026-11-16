@@ -50,7 +50,7 @@ public:
     };
 
     // 0x81A1B0, then AfterLoading's BuildEntriesLookup (0x819E00). Throws core::LoadError.
-    static SnlLink parse(const res::Resource& resource);
+    static SnlLink parse(const LyN::Resource::Resource& resource);
 
     // SNL_Link::pu_GetEntryIdx (0x81AE90): the entry of that name (the lookup at +0xC, 0xB7E870), -1
     // for none

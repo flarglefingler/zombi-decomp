@@ -15,7 +15,7 @@ NavMeshManager::~NavMeshManager() = default;
 
 u64 NavMeshManager::actorRevision() const { return actors_ ? actors_->revision() : 0; }
 
-u64 NavMeshManager::load(res::Reader& r) {
+u64 NavMeshManager::load(LyN::Resource::Reader& r) {
     // 0x40B8D0: the mesh made and loaded (0x427570), then registered in its slot (0x40C6D0; [I] the
     // post-load building, 0x42B590 / 0x42C5F0 / 0x40BBD0, and the partitioners' insertion aren't
     // reproduced: docs/formats/nav.md 6)

@@ -26,17 +26,17 @@ bool isObject(const std::vector<u8>& bytes) {
 
 // The objects a table's shapes pick from its group: the parts of the outfits it makes (.tbl, component class 7),
 // each once, in the order the shapes name them
-std::vector<u32> tableParts(const LyN::BigFile::Library& library, const res::Resource& table) {
+std::vector<u32> tableParts(const LyN::BigFile::Library& library, const LyN::Resource::Resource& table) {
     std::optional<tbl::Group> group;
     std::optional<tbl::ShapeTable> shapes;
-    for (const res::Ref& ref : table.refs()) {
+    for (const LyN::Resource::Ref& ref : table.refs()) {
         auto bytes = library.read(ref.key);
         if (!bytes || bytes->size() < 0x18) continue;
         const std::string tag(reinterpret_cast<const char*>(bytes->data() + 0x14), 4);
         if (tag == "GRP_")
-            group = tbl::parseGroup(res::Resource(std::move(*bytes)));
+            group = tbl::parseGroup(LyN::Resource::Resource(std::move(*bytes)));
         else if (tag == "SHP_")
-            shapes = tbl::parseShapeTable(res::Resource(std::move(*bytes)));
+            shapes = tbl::parseShapeTable(LyN::Resource::Resource(std::move(*bytes)));
     }
 
     std::vector<u32> parts;
@@ -72,20 +72,20 @@ std::vector<u32> worldVisuals(const LyN::BigFile::Library& library, const std::v
         try {
             auto bytes = library.read(key);
             if (!bytes || !isObject(*bytes)) return;
-            const LyN::Objects::Object object = LyN::Objects::parse(res::Resource(*bytes));
-            for (const res::Ref* visual : object.components(LyN::Objects::kComponentVisual))
+            const LyN::Objects::Object object = LyN::Objects::parse(LyN::Resource::Resource(*bytes));
+            for (const LyN::Resource::Ref* visual : object.components(LyN::Objects::kComponentVisual))
                 if (seen.insert(visual->key).second) visuals.push_back(visual->key);
 
             // An outfit's parts: the visuals of the objects its table's shapes name
             if (withOutfits) {
-                for (const res::Ref* table : object.components(tbl::kComponent)) {
+                for (const LyN::Resource::Ref* table : object.components(tbl::kComponent)) {
                     auto tableBytes = library.read(table->key);
                     if (!tableBytes) continue;
-                    for (u32 partKey : tableParts(library, res::Resource(std::move(*tableBytes)))) {
+                    for (u32 partKey : tableParts(library, LyN::Resource::Resource(std::move(*tableBytes)))) {
                         auto partBytes = library.read(partKey);
                         if (!partBytes || !isObject(*partBytes)) continue;
-                        const LyN::Objects::Object part = LyN::Objects::parse(res::Resource(*partBytes));
-                        for (const res::Ref* visual : part.components(LyN::Objects::kComponentVisual))
+                        const LyN::Objects::Object part = LyN::Objects::parse(LyN::Resource::Resource(*partBytes));
+                        for (const LyN::Resource::Ref* visual : part.components(LyN::Objects::kComponentVisual))
                             if (seen.insert(visual->key).second) visuals.push_back(visual->key);
                     }
                 }
@@ -95,8 +95,8 @@ std::vector<u32> worldVisuals(const LyN::BigFile::Library& library, const std::v
             const auto component = ai::findComponent(library, key);
             auto reflx = component && component->reflxKey ? library.read(component->reflxKey) : std::nullopt;
             if (!reflx) return;
-            const res::Resource values(std::move(*reflx));
-            for (const res::Ref& ref : values.refs()) visit(ref.key, depth + 1);
+            const LyN::Resource::Resource values(std::move(*reflx));
+            for (const LyN::Resource::Ref& ref : values.refs()) visit(ref.key, depth + 1);
         } catch (const std::exception&) {
             // (a file that doesn't parse is reported when something loads it)
         }
@@ -106,7 +106,7 @@ std::vector<u32> worldVisuals(const LyN::BigFile::Library& library, const std::v
         try {
             auto bytes = library.read(worldKey);
             if (!bytes) throw Gear::LoadError("not in any archive");
-            const wor::World world = wor::parse(worldKey, res::Resource(std::move(*bytes)));
+            const wor::World world = wor::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
             for (u32 objectKey : world.objectKeys) visit(objectKey, 0);
         } catch (const std::exception& e) {
             LOG_WARN("world %08X (%s): %s", worldKey, library.nameOf(worldKey).c_str(), e.what());

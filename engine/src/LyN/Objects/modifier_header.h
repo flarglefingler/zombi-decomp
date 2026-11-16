@@ -16,6 +16,6 @@ struct ModifierHeader {
 
 // Reads it from the start of a modifier file's data (the prefab reference after it isn't read).
 // Throws core::LoadError.
-ModifierHeader readModifierHeader(const res::Resource& resource);
+ModifierHeader readModifierHeader(const LyN::Resource::Resource& resource);
 
 }  // namespace LyN::Objects

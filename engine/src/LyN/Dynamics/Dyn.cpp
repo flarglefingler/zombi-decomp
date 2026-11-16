@@ -137,8 +137,8 @@ struct Dyn::Owner {
 
 Dyn::Dyn() = default;
 
-Dyn Dyn::load(const res::Resource& resource) {
-    res::Reader r(resource.data());
+Dyn Dyn::load(const LyN::Resource::Resource& resource) {
+    LyN::Resource::Reader r(resource.data());
 
     // The modifier header (0x6ECC80): magic, version (3: two more bytes), flags, type, id, prefab key
     if (r.readU32() != 0xC0DEC0DEu) throw Gear::LoadError(".dyn: no modifier header");

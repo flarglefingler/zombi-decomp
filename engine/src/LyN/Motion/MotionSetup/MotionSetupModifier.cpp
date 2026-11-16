@@ -60,7 +60,8 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     if (it == files.end()) {
         auto bytes = library.read(mtnKey);
         if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", mtnKey));
-        it = files.emplace(mtnKey, std::make_shared<const File>(parseFile(res::Resource(std::move(*bytes))))).first;
+        it = files.emplace(mtnKey, std::make_shared<const File>(parseFile(LyN::Resource::Resource(std::move(*bytes)))))
+                 .first;
     }
 
     return std::make_unique<Modifier>(mtnKey, objectKey, it->second, &library);

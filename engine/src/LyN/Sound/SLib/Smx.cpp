@@ -11,7 +11,7 @@ namespace {
 
 // Aux preset factory 0x5EBE20, type 1 loader 0x5F9490 and type 0 loader 0x5F8500.
 // Both use an inner u32-tag stream ending at -1. The shipped room presets use these versions.
-bool readAuxPreset(res::Reader& r, u32 type, SceneMix::ReverbPreset* reverb) {
+bool readAuxPreset(LyN::Resource::Reader& r, u32 type, SceneMix::ReverbPreset* reverb) {
     while (r.remaining() >= 4) {
         const u32 tag = r.readU32();
         if (tag == 0xFFFFFFFF) return true;
@@ -108,7 +108,7 @@ void readNames(std::span<const u8> data, size_t from, SceneMix& mix) {
 
 // An aux send (0x5F6EA0): u32 version, u32 flags, i32 level, [version < 2] u32, curve key,
 // [version < 2] u32.
-SceneMix::Group::AuxSend readAuxSend(res::Reader& r, const res::Resource& resource) {
+SceneMix::Group::AuxSend readAuxSend(LyN::Resource::Reader& r, const LyN::Resource::Resource& resource) {
     SceneMix::Group::AuxSend send;
     send.present = true;
     const u32 version = r.readU32();
@@ -124,7 +124,7 @@ SceneMix::Group::AuxSend readAuxSend(res::Reader& r, const res::Resource& resour
 }
 
 // A group definition (0x5F7000). False when an insert's payload can't be sized.
-bool readGroup(res::Reader& r, const res::Resource& resource, SceneMix::Group& g) {
+bool readGroup(LyN::Resource::Reader& r, const LyN::Resource::Resource& resource, SceneMix::Group& g) {
     const u32 version = r.readU32();
     g.defined = true;
     g.id = r.readU32();
@@ -173,9 +173,9 @@ bool readGroup(res::Reader& r, const res::Resource& resource, SceneMix::Group& g
 
 }  // namespace
 
-SceneMix parseSceneMix(const res::Resource& resource) {
+SceneMix parseSceneMix(const LyN::Resource::Resource& resource) {
     resource.expectTag("SMX_");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     SceneMix mix;
     const u16 count = r.readU16();
 

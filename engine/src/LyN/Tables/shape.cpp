@@ -4,7 +4,7 @@
 
 namespace tbl {
 
-ShapeTable parseShapeTable(const res::Resource& resource) {
+ShapeTable parseShapeTable(const LyN::Resource::Resource& resource) {
     resource.expectTag("SHP_");
     ShapeTable t;
     t.version = resource.version();
@@ -14,7 +14,7 @@ ShapeTable parseShapeTable(const res::Resource& resource) {
     // shipped (all 126 files); the older entry forms (a u32 type, a u16 id, a rotation and
     // translation instead of the matrix) aren't read.
     if (t.version < 9) throw Gear::LoadError(Gear::format(".shp version %u isn't read", t.version));
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     t.shapes.resize(r.readU16());
     t.flags = r.readU16() & 0xFFFE;
     for (Shape& s : t.shapes) {

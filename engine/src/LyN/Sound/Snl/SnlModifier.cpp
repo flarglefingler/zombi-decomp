@@ -24,9 +24,9 @@ std::unique_ptr<SnlModifier> SnlModifier::load(const LyN::BigFile::Library& libr
     // loads with 0x81A1B0 into +0x30
     auto bytes = library.read(snlKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", snlKey));
-    const res::Resource snl(std::move(*bytes));
+    const LyN::Resource::Resource snl(std::move(*bytes));
     snl.expectTag("SNL");
-    res::Reader r(snl.data());
+    LyN::Resource::Reader r(snl.data());
     const LyN::K3D::ModifierHeader header = LyN::K3D::readModifierHeader(r);
     if (header.mdfVersion == 0) r.readU32();  // u_Version
     const size_t at = r.pos();
@@ -36,7 +36,7 @@ std::unique_ptr<SnlModifier> SnlModifier::load(const LyN::BigFile::Library& libr
     if (linkKey) {
         auto sld = library.read(linkKey);
         if (!sld) throw Gear::LoadError(Gear::format("%08X: its .sld %08X isn't in the archives", snlKey, linkKey));
-        link = std::make_shared<const SnlLink>(SnlLink::parse(res::Resource(std::move(*sld))));
+        link = std::make_shared<const SnlLink>(SnlLink::parse(LyN::Resource::Resource(std::move(*sld))));
     }
 
     return std::make_unique<SnlModifier>(snlKey, objectKey, linkKey, std::move(link));

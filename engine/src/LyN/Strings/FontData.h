@@ -20,7 +20,7 @@ struct GlyphSource {
     f32 colorMul[4] = {1, 1, 1, 1};  // SimpleSprite VS_Element.f4_DiffuseColorMul
 };
 
-GlyphSource parseFontData(const res::Resource& resource);
+GlyphSource parseFontData(const LyN::Resource::Resource& resource);
 
 // 0x517890 -> 0x518C40: one font source or null per .mat submaterial.
 std::vector<std::optional<GlyphSource>> materialSources(const LyN::BigFile::Library& library,

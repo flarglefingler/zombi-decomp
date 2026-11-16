@@ -119,7 +119,7 @@ u32 keyOf(const LyN::BigFile::Library& lib, const std::string& text, const std::
 std::unique_ptr<LyN::FIRe::Movie> loadMovie(const LyN::BigFile::Library& lib, u32 key) {
     auto bytes = lib.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
-    return LyN::FIRe::Movie::fromResource(res::Resource(std::move(*bytes)));
+    return LyN::FIRe::Movie::fromResource(LyN::Resource::Resource(std::move(*bytes)));
 }
 
 void printMovie(const LyN::BigFile::Library& lib, u32 key) {
@@ -383,7 +383,7 @@ void meshAll(const LyN::BigFile::Library& lib, u32 key) {
 void printFont(const LyN::BigFile::Library& lib, u32 key) {
     auto bytes = lib.read(key);
     if (!bytes) throw Gear::LoadError("not in the archives");
-    auto f = LyN::FIRe::Font::fromResource(res::Resource(std::move(*bytes)));
+    auto f = LyN::FIRe::Font::fromResource(LyN::Resource::Resource(std::move(*bytes)));
     size_t rotated = 0;
     for (u32 c = 0; c < 0x10000; c++)
         if (const LyN::FIRe::Glyph* g = f->glyph(c)) rotated += g->rotated();
@@ -397,7 +397,7 @@ void printFont(const LyN::BigFile::Library& lib, u32 key) {
 void printManager(const LyN::BigFile::Library& lib, u32 key) {
     auto bytes = lib.read(key);
     if (!bytes) throw Gear::LoadError("not in the archives");
-    const LyN::FIRe::ManagerFile m = LyN::FIRe::parseManager(res::Resource(std::move(*bytes)));
+    const LyN::FIRe::ManagerFile m = LyN::FIRe::parseManager(LyN::Resource::Resource(std::move(*bytes)));
     std::printf("%08X %s: %zu movies, %zu players\n", key, lib.nameOf(key).c_str(), m.movies.size(), m.players.size());
     for (size_t i = 0; i < m.movies.size(); i++)
         std::printf("  movie %zu: %08X %s flags %#x value %u\n", i, m.movies[i].key,

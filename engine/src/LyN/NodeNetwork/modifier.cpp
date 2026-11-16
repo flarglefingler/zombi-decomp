@@ -11,9 +11,9 @@ namespace LyN::NodeNetwork {
 std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 fileKey, u32 objectKey) {
     auto bytes = library.read(fileKey);
     if (!bytes) throw Gear::LoadError("NET: missing file");
-    const res::Resource resource(std::move(*bytes));
+    const LyN::Resource::Resource resource(std::move(*bytes));
     resource.expectTag("NET");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     if (r.readU32() != 0xC0DEC0DEu) throw Gear::LoadError("NET: no modifier header");
     const u16 modifierVersion = r.readU16();
     if (modifierVersion == 3) r.skip(2);

@@ -301,7 +301,7 @@ const Font* Player::font(const std::string& face, u16 fieldFontId) {
         try {
             auto bytes = library_.read(key);
             if (!bytes) throw Gear::LoadError("not in the archives");
-            f = Font::fromResource(res::Resource(std::move(*bytes)));
+            f = Font::fromResource(LyN::Resource::Resource(std::move(*bytes)));
         } catch (const std::exception& e) {
             LOG_WARN("fire: font %08X (%s): %s", key, def->name.c_str(), e.what());
         }

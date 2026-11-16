@@ -133,7 +133,7 @@ struct Visual {
     LodSet lod;                 // type Lod
 };
 
-Visual parseVisual(const res::Resource& resource);  // throws core::LoadError
+Visual parseVisual(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 // 0x4D1B70 -> 0x4D11E0: on each new object matrix, the visual's
 // instanceFlags bits 1, 2 and 4 negate its local X, Y and Z axes.
@@ -174,7 +174,7 @@ struct VisualInstance {
     void instanceColorRgba(f32 out[4]) const;
 };
 
-VisualInstance parseVisualInstance(const res::Resource& resource);  // throws core::LoadError
+VisualInstance parseVisualInstance(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 // GPU-ready mesh: one vertex per unique (point, uv, normal) corner.
 struct Vertex {

@@ -32,6 +32,6 @@ struct ShapeTable {
     std::vector<Shape> shapes;
 };
 
-ShapeTable parseShapeTable(const res::Resource& resource);  // throws core::LoadError
+ShapeTable parseShapeTable(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 }  // namespace tbl

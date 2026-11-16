@@ -6,10 +6,10 @@
 
 namespace LyN::K3D {
 
-LineEffect parseLineEffect(const res::Resource& resource) {
+LineEffect parseLineEffect(const LyN::Resource::Resource& resource) {
     resource.expectTag("EFF");
     if (resource.version() != 1) throw Gear::LoadError("EFF: unsupported version");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     r.skip(0x12);               // MDF header (0x6ECBB0)
     const size_t materialOffset = r.pos();
     const u32 storedMaterial = r.readU32();
@@ -59,7 +59,8 @@ std::unique_ptr<EffectModifier> EffectModifier::load(const LyN::BigFile::Library
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
     return std::make_unique<EffectModifier>(
-        key, objectKey, std::make_shared<const LineEffect>(parseLineEffect(res::Resource(std::move(*bytes)))));
+        key, objectKey,
+        std::make_shared<const LineEffect>(parseLineEffect(LyN::Resource::Resource(std::move(*bytes)))));
 }
 
 std::unique_ptr<LyN::Objects::Modifier> EffectModifier::copy() const {

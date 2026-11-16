@@ -12,12 +12,12 @@ Gear::Mat4 Shape::transform() const {
 namespace {
 
 // A key in section 1 (a zd_Stream key with its reference: the table's key at that offset)
-u32 readKey(const res::Resource& resource, res::Reader& r) {
+u32 readKey(const LyN::Resource::Resource& resource, LyN::Resource::Reader& r) {
     const size_t at = r.pos();
     return resource.keyAt(at, r.readU32());
 }
 
-Gear::Vec3 readVec3(res::Reader& r) {
+Gear::Vec3 readVec3(LyN::Resource::Reader& r) {
     Gear::Vec3 v;
     v.x = r.readF32();
     v.y = r.readF32();
@@ -26,7 +26,7 @@ Gear::Vec3 readVec3(res::Reader& r) {
     return v;
 }
 
-Shape readShape(const res::Resource& resource, res::Reader& r) {
+Shape readShape(const LyN::Resource::Resource& resource, LyN::Resource::Reader& r) {
     // 0x7A7090 (the factory by type) -> 0x7A7BE0
     Shape s;
     s.type = r.readU32();
@@ -65,7 +65,7 @@ Shape readShape(const res::Resource& resource, res::Reader& r) {
     return s;
 }
 
-Body readBody(const res::Resource& resource, res::Reader& r) {
+Body readBody(const LyN::Resource::Resource& resource, LyN::Resource::Reader& r) {
     // 0x73E250 (the factory by type) -> 0x73F990, then the type's tail (vt+0x14)
     Body b;
     b.type = r.readU32();
@@ -146,7 +146,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
     return b;
 }
 
-Constraint readConstraint(const res::Resource& resource, res::Reader& r) {
+Constraint readConstraint(const LyN::Resource::Resource& resource, LyN::Resource::Reader& r) {
     // 0x7C3170 (the factory by type) -> 0x7C3F10
     Constraint c;
     c.type = r.readU32();
@@ -210,7 +210,7 @@ Constraint readConstraint(const res::Resource& resource, res::Reader& r) {
     return c;
 }
 
-Configuration readConfiguration(res::Reader& r) {
+Configuration readConfiguration(LyN::Resource::Reader& r) {
     // 0x7A1D10, after the reset 0x7A2320
     Configuration c;
     const u32 bodies = r.readU32();
@@ -229,7 +229,7 @@ Configuration readConfiguration(res::Reader& r) {
     return c;
 }
 
-Effector readEffector(res::Reader& r) {
+Effector readEffector(LyN::Resource::Reader& r) {
     // 0x7A0D70 -> 0x7A1BA0, after the reset 0x7A22A0
     Effector e;
     e.id = r.readU32();
@@ -248,12 +248,12 @@ Effector readEffector(res::Reader& r) {
 
 }  // namespace
 
-File parseFile(const res::Resource& resource) {
+File parseFile(const LyN::Resource::Resource& resource) {
     // 0x7C8320 (only version 56 ships)
     resource.expectTag("MOTI");
     if (resource.version() != 56) throw Gear::LoadError(Gear::format("MOTI version %u", resource.version()));
     const LyN::Objects::ModifierHeader header = LyN::Objects::readModifierHeader(resource);
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     r.skip(18);  // the modifier header (0x6ECC80) with its prefab reference
     File f;
     f.headerFlags = header.flags;

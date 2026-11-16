@@ -23,6 +23,6 @@ struct Group {
     u32 prefabRevision = 0;      // po_New->mu32_Prefab_Revision (version 2)
 };
 
-Group parseGroup(const res::Resource& resource);  // throws core::LoadError
+Group parseGroup(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 }  // namespace LyN::Objects

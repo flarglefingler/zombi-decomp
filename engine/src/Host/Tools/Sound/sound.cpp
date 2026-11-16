@@ -235,7 +235,7 @@ int playItem(const LyN::BigFile::Library& lib, snd::System& system, const ItemOp
     } else {
         auto bytes = lib.read(key);
         if (!bytes) return 1;
-        kit = snd::parseSoundKit(res::Resource(std::move(*bytes)));
+        kit = snd::parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
     }
 
     if (!playsSet && (!kit.useBank || kit.banks.empty())) {
@@ -449,7 +449,7 @@ int listMusic(const LyN::BigFile::Library& lib, snd::System& system) {
         return 2;
     }
 
-    const snd::SnlLink link = snd::SnlLink::parse(res::Resource(*bytes));
+    const snd::SnlLink link = snd::SnlLink::parse(LyN::Resource::Resource(*bytes));
     std::printf("music %08X %s: version %u, %zu entries, %zu transitions\n", key, lib.nameOf(key).c_str(), link.version,
                 link.entries.size(), link.transitions.size());
     auto name = [&](u32 k) { return k ? lib.nameOf(k) : std::string("-"); };
@@ -1393,7 +1393,7 @@ int scanCensus(const LyN::BigFile::Library& lib, snd::System& system) {
             } else if (ext(entry.name, ".skm")) {
                 try {
                     if (auto bytes = lib.read(entry.key)) {
-                        const snd::SoundKit kit = snd::parseSoundKit(res::Resource(std::move(*bytes)));
+                        const snd::SoundKit kit = snd::parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
                         kits++;
                         playModes[kit.mode()]++;
                         stopModes[kit.stopModeByte()]++;
@@ -1539,7 +1539,7 @@ int scanPlayModes(const LyN::BigFile::Library& lib, snd::System& system) {
             } else if (ext(entry.name, ".skm")) {
                 try {
                     if (auto bytes = lib.read(entry.key)) {
-                        const snd::SoundKit kit = snd::parseSoundKit(res::Resource(std::move(*bytes)));
+                        const snd::SoundKit kit = snd::parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
                         if (!kit.useBank && kit.soundKey) users[kit.soundKey].insert("kit " + entry.name);
                     }
                 } catch (const std::exception&) {}
@@ -2143,7 +2143,7 @@ int main(int argc, char** argv) {
                 if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".skm") continue;
                 if (auto bytes = lib.read(e.key)) {
                     try {
-                        const snd::SoundKit k = snd::parseSoundKit(res::Resource(std::move(*bytes)));
+                        const snd::SoundKit k = snd::parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
                         if (k.mode() == snd::SoundKit::kNone && !k.complete) continue;
                         kitsByMode[k.localizerMode].insert(e.key);
                         if (k.localizerMode == 1 && k.localizerZone != 0xFFFFFFFFu)
@@ -2175,7 +2175,7 @@ int main(int argc, char** argv) {
                 if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".snf") continue;
                 if (auto bytes = lib.read(e.key)) {
                     try {
-                        const snd::SoundField field = snd::parseSoundField(res::Resource(std::move(*bytes)));
+                        const snd::SoundField field = snd::parseSoundField(LyN::Resource::Resource(std::move(*bytes)));
                         std::printf("field %08X %s: flags %u, layer areas %zu/%zu\n", e.key, e.name.c_str(),
                                     field.flags, field.layers[0].areas.size(), field.layers[1].areas.size());
 

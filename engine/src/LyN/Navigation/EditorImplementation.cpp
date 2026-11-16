@@ -5,7 +5,7 @@
 
 namespace navigation {
 
-bool EditorImplementation::loadBlob(res::Reader& r, std::vector<u64>* ids) {
+bool EditorImplementation::loadBlob(LyN::Resource::Reader& r, std::vector<u64>* ids) {
     const u16 count = r.readU16();
     const u16 version = r.readU16();
     if (version < 3) return false;

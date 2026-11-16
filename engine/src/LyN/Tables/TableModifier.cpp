@@ -22,14 +22,14 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     auto read = [&](u32 key) {
         auto bytes = library.read(key);
         if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
-        return res::Resource(std::move(*bytes));
+        return LyN::Resource::Resource(std::move(*bytes));
     };
 
     // 0x73B780: the modifier header (0x6ECBB0), the group (big::RefSerializer, loaded with
     // 0x7A66B0) and shape (0x73BCA0) references, u32 po_New->mu32_Default, u32
     // po_New->mu32_DefaultSkl, the modifier's tail (0x6ECC40)
-    const res::Resource tbl = read(tblKey);
-    res::Reader r(tbl.data());
+    const LyN::Resource::Resource tbl = read(tblKey);
+    LyN::Resource::Reader r(tbl.data());
     LyN::Objects::readModifierHeader(tbl);
     r.skip(18);
     const u32 groupKey = tbl.keyAt(r.pos(), r.readU32());
@@ -43,9 +43,9 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
                                       defaultSkeleton);
 }
 
-u32 Modifier::groupKey(const res::Resource& tbl) {
+u32 Modifier::groupKey(const LyN::Resource::Resource& tbl) {
     // (0x73B780's first reference, as load reads it)
-    res::Reader r(tbl.data());
+    LyN::Resource::Reader r(tbl.data());
     LyN::Objects::readModifierHeader(tbl);
     r.skip(18);
 

@@ -108,13 +108,13 @@ VertexLayout layoutFor(u32 fmt) {
 
 // The rest of the data after the GPU buffers: the vertex declaration, the bounding volume, the
 // octree and the depth batch bytes (0x528190).
-void readTail(res::Reader& r, GeometricMesh& m, GpuMesh& g);
+void readTail(LyN::Resource::Reader& r, GeometricMesh& m, GpuMesh& g);
 
 // The data after the CPU mesh (zd_K3D_geometric_Load, 0x528190). Returns false when the
 // mesh uses something not handled yet, or has no GPU buffers (collision meshes); the caller then
 // renders the CPU mesh instead. The per-triangle game materials and the octree are read either way
 // when the layout allows (tailRead).
-bool readGpu(res::Reader& r, GeometricMesh& m) {
+bool readGpu(LyN::Resource::Reader& r, GeometricMesh& m) {
     // The mesh modifiers (0x54ABA0: the registry's id, then its own load), until 0xFFFFFFFF. Only
     // the skin (K3D/Visual/skin.h) is read; a mesh with another (Sinus, Gpu Morph, Morphing, Recompute
     // Normals...) isn't drawn from its GPU data yet.
@@ -213,7 +213,7 @@ bool readGpu(res::Reader& r, GeometricMesh& m) {
     return true;
 }
 
-void readTail(res::Reader& r, GeometricMesh& m, GpuMesh& g) {
+void readTail(LyN::Resource::Reader& r, GeometricMesh& m, GpuMesh& g) {
     g.vertexFormat = r.readU32();
     r.skip(size_t(r.readU32()) * 2);              // u16 per vertex (+0xD0), meaning unknown
     r.readU32();                                  // +0xC
@@ -270,20 +270,20 @@ void readTail(res::Reader& r, GeometricMesh& m, GpuMesh& g) {
     }
 }
 
-std::vector<Gear::Vec3> readVec3s(res::Reader& r, u32 n) {
+std::vector<Gear::Vec3> readVec3s(LyN::Resource::Reader& r, u32 n) {
     std::vector<Gear::Vec3> v(n);
     for (auto& p : v) p = {r.readF32(), r.readF32(), r.readF32()};
     return v;
 }
 
-std::vector<Gear::Vec2> readVec2s(res::Reader& r, u32 n) {
+std::vector<Gear::Vec2> readVec2s(LyN::Resource::Reader& r, u32 n) {
     std::vector<Gear::Vec2> v(n);
     for (auto& p : v) p = {r.readF32(), r.readF32()};
     return v;
 }
 
 // zd_K3D_geometric_Load (0x528190), versions >= 45 (shipped data is 47).
-void readGeometric(res::Reader& r, GeometricMesh& m) {
+void readGeometric(LyN::Resource::Reader& r, GeometricMesh& m) {
     if (r.readU32() != kMeshMagic) throw Gear::LoadError("mesh without 0xC0DEC0DE marker (old format)");
     m.version = r.readU32();
     if (m.version < kMinMeshVersion) throw Gear::LoadError(Gear::format("mesh version %u not supported", m.version));
@@ -461,9 +461,9 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out, bool skinned = false)
 
 }  // namespace
 
-Visual parseVisual(const res::Resource& resource) {
+Visual parseVisual(const LyN::Resource::Resource& resource) {
     resource.expectTag("VISU");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     Visual v;
     u32 type = r.readU32();
 
@@ -633,14 +633,14 @@ RenderMesh buildSkinnedRenderMesh(const GeometricMesh& m) {
 }
 
 // zd_VIS_LoadCallback (0x7DCEB0). Every .vii in the game is version 40 and reads to its end.
-VisualInstance parseVisualInstance(const res::Resource& resource) {
+VisualInstance parseVisualInstance(const LyN::Resource::Resource& resource) {
     resource.expectTag("VIS");
     const u32 version = resource.version();
     if (version < 0x1B || version > 40) {
         throw Gear::LoadError(Gear::format("visual instance version %u not supported", version));
     }
 
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     VisualInstance vi;
     vi.modifierFlags = readModifierHeader(r).flags;  // zd_FileHeader
     vi.drawMask = r.readU32();

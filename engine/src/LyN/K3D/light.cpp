@@ -7,7 +7,7 @@ namespace LyN::K3D {
 
 namespace {
 
-Gear::Vec3 readVec3(res::Reader& r) {
+Gear::Vec3 readVec3(LyN::Resource::Reader& r) {
     Gear::Vec3 v;
     v.x = r.readF32();
     v.y = r.readF32();
@@ -17,13 +17,13 @@ Gear::Vec3 readVec3(res::Reader& r) {
 }
 
 // pt_Direct / pt_Omni: t_Near.f32_Radius, t_Far.f32_Radius
-void readRadii(res::Reader& r, Light& l) {
+void readRadii(LyN::Resource::Reader& r, Light& l) {
     l.nearRadius = r.readF32();
     l.farRadius = r.readF32();
 }
 
 // Environment light data shared by types 6-8 (0x507160), in file order.
-void readEnv(res::Reader& r, Light& l) {
+void readEnv(LyN::Resource::Reader& r, Light& l) {
     EnvData& e = l.env;
     if (l.version > 0x19) e.cubemap = r.readU32();  // +0x28
     e.twist = r.readF32();                          // +0x00
@@ -40,7 +40,7 @@ void readEnv(res::Reader& r, Light& l) {
 
 // SH probes (the point cloud branch of 0x514C20). Only the tetrahedral format
 // (influence version >= 9) is implemented; it's the only one shipped.
-ProbeCloud readProbeCloud(res::Reader& r, u32 version) {
+ProbeCloud readProbeCloud(LyN::Resource::Reader& r, u32 version) {
     if (version < 9) throw Gear::LoadError(Gear::format("probe cloud version %u not supported", version));
     ProbeCloud c;
     u32 count = r.readU32();
@@ -82,7 +82,7 @@ ProbeCloud readProbeCloud(res::Reader& r, u32 version) {
 }
 
 // Influence volume and probes (0x514C20).
-void readInfluence(res::Reader& r, Light& l) {
+void readInfluence(LyN::Resource::Reader& r, Light& l) {
     u32 v = l.influenceVersion;
     if (v > 2) r.readU32();                 // flags (bit 0 cleared on load)
     for (int i = 0; i < 5; i++) r.readU32();
@@ -104,7 +104,7 @@ void readInfluence(res::Reader& r, Light& l) {
 
 }  // namespace
 
-ModifierHeader readModifierHeader(res::Reader& r) {
+ModifierHeader readModifierHeader(LyN::Resource::Reader& r) {
     if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError("modifier without 0xC0DEC0DE header");
     ModifierHeader h;
     h.mdfVersion = r.readU16();
@@ -117,9 +117,9 @@ ModifierHeader readModifierHeader(res::Reader& r) {
     return h;
 }
 
-Light parseLight(const res::Resource& resource) {
+Light parseLight(const LyN::Resource::Resource& resource) {
     resource.expectTag("LIG");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     Light l;
     l.header = readModifierHeader(r);
 

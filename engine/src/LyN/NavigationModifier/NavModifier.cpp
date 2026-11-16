@@ -12,17 +12,17 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
                                          navigation::EditorImplementation& editor) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
-    const res::Resource resource(std::move(*bytes));
+    const LyN::Resource::Resource resource(std::move(*bytes));
     std::unique_ptr<Modifier> m(new Modifier(key, parse(resource), editor));
     if (m->file_.owner) {
         auto ownerBytes = library.read(m->file_.owner);
         if (!ownerBytes) throw Gear::LoadError(Gear::format(".nav owner %08X is absent", m->file_.owner));
-        m->ownerTransform_ = LyN::Objects::parse(res::Resource(std::move(*ownerBytes))).transform.matrix();
+        m->ownerTransform_ = LyN::Objects::parse(LyN::Resource::Resource(std::move(*ownerBytes))).transform.matrix();
     }
 
     if (m->file_.available) {
         // the Pilot blob through EditorInterface vt+0xC (after 0xBAC6F0)
-        res::Reader r(resource.data());
+        LyN::Resource::Reader r(resource.data());
         r.skip(m->file_.blobOffset);
         if (!editor.loadBlob(r, &m->ids_))
             LOG_WARN(".nav %08X (%s): its Pilot blob stopped at a mesh refused", key, library.nameOf(key).c_str());
@@ -37,13 +37,13 @@ std::vector<std::unique_ptr<Modifier>> Modifier::loadWorld(const LyN::BigFile::L
     try {
         auto bytes = library.read(worldKey);
         if (!bytes) throw Gear::LoadError("not in the archives");
-        const wor::World world = wor::parse(worldKey, res::Resource(std::move(*bytes)));
-        for (const res::Ref& ref : world.refs) {
+        const wor::World world = wor::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
+        for (const LyN::Resource::Ref& ref : world.refs) {
             auto mdf = library.read(ref.key);
             if (!mdf) continue;
-            const res::Resource list(std::move(*mdf));
+            const LyN::Resource::Resource list(std::move(*mdf));
             if (list.tag() != "MDF_") continue;
-            for (const res::Ref& m : list.refs()) {
+            for (const LyN::Resource::Ref& m : list.refs()) {
                 if ((m.role & 0xFFFF) != kClass) continue;
                 try {
                     out.push_back(load(library, m.key, editor));

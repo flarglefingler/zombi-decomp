@@ -10,7 +10,7 @@ namespace {
 // parent handle, [a byte for versions 0x3A..0x3B, 0x77A5B0], the node's data (vt+0x44), u32
 // numChilds; u32 numIds + (u32 id, u32 handle) each (version > 0x38); u32 num_vars + per variable
 // u32 key, u32 type (0 i32, 1 f32, 2 vec3), the value (0x77A010).
-TreeData readTree(res::Reader& r, u32 version) {
+TreeData readTree(LyN::Resource::Reader& r, u32 version) {
     TreeData t;
 
     u32 toGo = r.readU32();
@@ -99,11 +99,11 @@ const Transition* Item::transition(u16 dest) const {
     return nullptr;
 }
 
-Action Action::load(const res::Resource& resource) {
+Action Action::load(const LyN::Resource::Resource& resource) {
     resource.expectTag("ACT");
     const u32 version = resource.version();
     if (version < 0x3A) throw Gear::LoadError(Gear::format("ACT version %u isn't read", version));
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     Action a;
     a.loopItem = r.readU8();
     const u32 count = r.readU8();

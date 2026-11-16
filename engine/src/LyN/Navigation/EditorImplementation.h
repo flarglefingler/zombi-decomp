@@ -5,7 +5,7 @@
 
 #include "Abi/Navigation.h"
 
-namespace res {
+namespace LyN::Resource {
 class Reader;
 }
 
@@ -30,7 +30,7 @@ public:
     // vt+0xC (0xBC6340): u16 nbNavmeshes, u16 version (below 3 nothing more is read), then each
     // mesh (NavMeshManager vt+8); its id into `ids`. False at the first mesh refused, the rest
     // unread.
-    bool loadBlob(res::Reader& r, std::vector<u64>* ids);
+    bool loadBlob(LyN::Resource::Reader& r, std::vector<u64>* ids);
     void place(const std::vector<u64>& ids, const Gear::Mat4& owner);
 
     // vt+0x20 (0xB9EEF0): the meshes of `ids` that ride no actor destroyed

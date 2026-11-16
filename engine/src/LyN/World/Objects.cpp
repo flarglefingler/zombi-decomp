@@ -55,7 +55,7 @@ namespace {
 i32 modifierId(const LyN::BigFile::Library& library, u32 key) {
     try {
         auto bytes = library.read(key);
-        return bytes ? LyN::Objects::readModifierHeader(res::Resource(std::move(*bytes))).id : -1;
+        return bytes ? LyN::Objects::readModifierHeader(LyN::Resource::Resource(std::move(*bytes))).id : -1;
     } catch (const std::exception&) {
         return -1;
     }
@@ -144,7 +144,7 @@ void Objects::setUniverse(LyN::Objects::Modifier* universe) {
 std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
     auto bytes = library_.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
-    const LyN::Objects::Object file = LyN::Objects::parse(res::Resource(std::move(*bytes)));
+    const LyN::Objects::Object file = LyN::Objects::parse(LyN::Resource::Resource(std::move(*bytes)));
     auto o = std::make_unique<LyN::Objects::GameObject>(*this, key, inWorld);
 
     // (a child's transform is relative to its father's; the objects loaded here have none [I])
@@ -191,7 +191,7 @@ std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
     // loader), but the references the file marks unresolved (flag 0x10000000, which 0x6E9850
     // skips: a prefab's editor leftovers, e.g. the commodes' first sound kit). A component that
     // can't be read is logged and kept empty, so the list stays whole.
-    for (const res::Ref& ref : file.refs) {
+    for (const LyN::Resource::Ref& ref : file.refs) {
         if (!ref.resolvedByLoader()) continue;
         auto failed = [&](const std::exception& e) {
             // (once per component file: the level's objects share theirs)
@@ -206,7 +206,7 @@ std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
                     auto bytes = library_.read(ref.key);
                     if (!bytes) throw Gear::LoadError("group not in the archives");
                     o->modifierAdd(std::make_unique<LyN::Objects::GroupModifier>(
-                        ref.key, key, LyN::Objects::parseGroup(res::Resource(std::move(*bytes)))));
+                        ref.key, key, LyN::Objects::parseGroup(LyN::Resource::Resource(std::move(*bytes)))));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
@@ -420,7 +420,7 @@ std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
                 try {
                     auto bytes = library_.read(ref.key);
                     if (!bytes) throw Gear::LoadError("not in the archives");
-                    const res::Resource r(std::move(*bytes));
+                    const LyN::Resource::Resource r(std::move(*bytes));
                     o->modifierAdd(std::make_unique<rdp::Modifier>(ref.key, key,
                                                                    LyN::Objects::readModifierHeader(r).flags,
                                                                    wor::parseRenderParams(r).settings, nullptr));
@@ -467,7 +467,7 @@ size_t Objects::loadTemplateWorld(u32 worldKey) {
     try {
         auto bytes = library_.read(worldKey);
         if (!bytes) throw Gear::LoadError("not in the archives");
-        const wor::World world = wor::parse(worldKey, res::Resource(std::move(*bytes)));
+        const wor::World world = wor::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
         for (u32 o : world.objectKeys)
             if (model(o)) n++;
     } catch (const std::exception& e) {
@@ -636,8 +636,8 @@ size_t Objects::loadLevel(const std::vector<LyN::K3D::SceneAiObject>& objects) {
         try {
             auto bytes = library_.read(so.objectKey);
             if (!bytes) continue;
-            const LyN::Objects::Object file = LyN::Objects::parse(res::Resource(std::move(*bytes)));
-            for (const res::Ref* ref : file.components(ai::kComponent))
+            const LyN::Objects::Object file = LyN::Objects::parse(LyN::Resource::Resource(std::move(*bytes)));
+            for (const LyN::Resource::Ref* ref : file.components(ai::kComponent))
                 if (classes_.find(ai::readComponent(library_, ref->key).className)) registered = true;
         } catch (const std::exception& e) {
             LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
@@ -1081,16 +1081,16 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
     try {
         auto bytes = library_.read(worldKey);
         if (!bytes) throw Gear::LoadError("not in the archives");
-        const wor::World world = wor::parse(worldKey, res::Resource(std::move(*bytes)));
-        for (const res::Ref& ref : world.refs) {
+        const wor::World world = wor::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
+        for (const LyN::Resource::Ref& ref : world.refs) {
             auto mdf = library_.read(ref.key);
             if (!mdf) continue;
-            const res::Resource list(std::move(*mdf));
+            const LyN::Resource::Resource list(std::move(*mdf));
             if (list.tag() != "MDF_") continue;
-            for (const res::Ref& m : list.refs()) {
+            for (const LyN::Resource::Ref& m : list.refs()) {
                 auto file = library_.read(m.key);
                 if (!file) continue;
-                const res::Resource r(std::move(*file));
+                const LyN::Resource::Resource r(std::move(*file));
                 if (r.tag() == "RDP") {
                     // A render-parameter block (0x7ABCA0): every one, applied or waiting for a script
                     // (the header's flag 1, read by its constructor's 0x63EBC0)

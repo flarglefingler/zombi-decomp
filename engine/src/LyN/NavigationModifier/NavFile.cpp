@@ -6,7 +6,7 @@ namespace LyN::NavigationModifier {
 
 namespace {
 
-Gear::Vec3 readVec3(res::Reader& r) {
+Gear::Vec3 readVec3(LyN::Resource::Reader& r) {
     Gear::Vec3 v;
     v.x = r.readF32();
     v.y = r.readF32();
@@ -17,13 +17,13 @@ Gear::Vec3 readVec3(res::Reader& r) {
 
 }  // namespace
 
-NavFile parse(const res::Resource& resource) {
+NavFile parse(const LyN::Resource::Resource& resource) {
     resource.expectTag("NAV_");
     NavFile f;
     f.version = u16(resource.version());
     const u16 v = f.version;
     if (v < 6) throw Gear::LoadError(Gear::format(".nav version %u isn't read (none shipped)", v));
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
 
     // the modifier header (0x6ECBB0): 0xC0DEC0DE, u16 4, u32 flags, u16 type 0x50, u16 id, u32 prefab
     if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError(".nav: no modifier header");

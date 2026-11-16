@@ -190,16 +190,16 @@ struct RenderParams {
     bool applied = true;
 };
 
-RenderParams parseRenderParams(const res::Resource& resource);  // throws core::LoadError
+RenderParams parseRenderParams(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 struct World {
     u32 key = 0;
     std::vector<u32> objectKeys;  // references the generic loader resolves (the object list)
-    std::vector<res::Ref> refs;   // everything the world references, including its .mdf
+    std::vector<LyN::Resource::Ref> refs;   // everything the world references, including its .mdf
     std::optional<RenderSettings> settings;  // missing when the section uses an unsupported layout
     std::optional<SectorBlock> sectors;      // after the settings (0x6EA230); empty but for the *_SECTO worlds
 };
 
-World parse(u32 key, const res::Resource& resource);  // throws core::LoadError
+World parse(u32 key, const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 }  // namespace wor

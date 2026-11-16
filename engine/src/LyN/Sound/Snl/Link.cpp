@@ -4,10 +4,10 @@
 
 namespace snd {
 
-SnlLink SnlLink::parse(const res::Resource& resource) {
+SnlLink SnlLink::parse(const LyN::Resource::Resource& resource) {
     // 0x81A1B0 (the serializer's labels are the fields' names)
     resource.expectTag(".sld");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     SnlLink l;
     l.version = r.readU32();  // u_Version
     if (l.version >= 7) throw Gear::LoadError(Gear::format(".sld version %u not supported", l.version));

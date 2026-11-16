@@ -35,8 +35,8 @@ LightModifier::LightModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const L
 std::unique_ptr<LightModifier> LightModifier::load(const LyN::BigFile::Library& library, u32 ligKey, u32 objectKey) {
     auto bytes = library.read(ligKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", ligKey));
-    return std::make_unique<LightModifier>(ligKey, objectKey,
-                                           std::make_shared<const Light>(parseLight(res::Resource(std::move(*bytes)))));
+    return std::make_unique<LightModifier>(
+        ligKey, objectKey, std::make_shared<const Light>(parseLight(LyN::Resource::Resource(std::move(*bytes)))));
 }
 
 std::unique_ptr<LyN::Objects::Modifier> LightModifier::copy() const {

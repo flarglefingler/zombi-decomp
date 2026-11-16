@@ -26,6 +26,6 @@ struct LightmapEntry {
 // .vii key -> lightmap
 using LightmapList = std::unordered_map<u32, LightmapEntry>;
 
-LightmapList parseLightmapList(const res::Resource& resource);  // throws core::LoadError
+LightmapList parseLightmapList(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 }  // namespace LyN::K3D

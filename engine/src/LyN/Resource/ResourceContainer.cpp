@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-namespace res {
+namespace LyN::Resource {
 
 namespace {
 constexpr size_t kHeaderSize = 0x20;
@@ -62,4 +62,4 @@ std::string Reader::readFixedString(size_t size) {
     return std::string(p, strnlen(p, size));
 }
 
-}  // namespace res
+}  // namespace LyN::Resource

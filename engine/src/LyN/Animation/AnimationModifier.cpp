@@ -23,12 +23,12 @@ Modifier::Modifier(u32 fileKey, u32 objectKey, u32 flags,
 std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 aniKey, u32 objectKey) {
     auto bytes = library.read(aniKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", aniKey));
-    const res::Resource ani(std::move(*bytes));
+    const LyN::Resource::Resource ani(std::move(*bytes));
     ani.expectTag("ANI");
 
     // 0x7F5350
     const LyN::Objects::ModifierHeader header = LyN::Objects::readModifierHeader(ani);
-    res::Reader r(ani.data());
+    LyN::Resource::Reader r(ani.data());
     r.skip(18);
     std::array<std::shared_ptr<const LyN::EdgeAnimation::AnimationTrackList>, 3> anims;
     for (auto& a : anims) {
@@ -37,7 +37,7 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
         auto trl = library.read(key);
         if (!trl) throw Gear::LoadError(Gear::format("%08X: its track list %08X isn't in the archives", aniKey, key));
         a = std::make_shared<const LyN::EdgeAnimation::AnimationTrackList>(
-            LyN::EdgeAnimation::AnimationTrackList::load(res::Resource(std::move(*trl))));
+            LyN::EdgeAnimation::AnimationTrackList::load(LyN::Resource::Resource(std::move(*trl))));
     }
 
     // The event track lists (0x75ADE0's players, 0x7706F0): [I] none in the data, not read

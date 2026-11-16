@@ -54,6 +54,6 @@ struct SectorBlock {
 
 // Reads the block at the reader (0x6EA230, versions 12 and later; older blocks throw). The
 // world's position offset is added to the boxes and portals, like the loader does.
-SectorBlock readSectors(res::Reader& r, Gear::Vec3 offset = {});  // throws core::LoadError
+SectorBlock readSectors(LyN::Resource::Reader& r, Gear::Vec3 offset = {});  // throws core::LoadError
 
 }  // namespace wor

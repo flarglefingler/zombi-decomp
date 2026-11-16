@@ -122,6 +122,6 @@ struct SceneMix {
     const Group* find(u32 id) const;
 };
 
-SceneMix parseSceneMix(const res::Resource& resource);  // throws core::LoadError
+SceneMix parseSceneMix(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 }  // namespace snd

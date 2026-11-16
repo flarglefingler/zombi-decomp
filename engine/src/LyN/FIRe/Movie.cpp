@@ -82,7 +82,7 @@ Movie::Movie(std::vector<u8> swf) : swf_(std::move(swf)) {
     readTimeline(d.subspan(r.pos()), root_);
 }
 
-std::unique_ptr<Movie> Movie::fromResource(const res::Resource& resource) {
+std::unique_ptr<Movie> Movie::fromResource(const LyN::Resource::Resource& resource) {
     resource.expectTag("FEU_");
     const auto data = resource.data();
     return std::make_unique<Movie>(std::vector<u8>(data.begin(), data.end()));

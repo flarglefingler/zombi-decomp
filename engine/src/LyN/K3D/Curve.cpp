@@ -6,9 +6,9 @@
 
 namespace LyN::K3D {
 
-Curve parseCurve(const res::Resource& resource) {
+Curve parseCurve(const LyN::Resource::Resource& resource) {
     resource.expectTag("CRV_");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     Curve c;
     u32 version = r.readU32();
 

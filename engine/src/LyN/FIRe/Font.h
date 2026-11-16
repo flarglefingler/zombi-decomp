@@ -8,7 +8,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace res {
+namespace LyN::Resource {
 class Resource;
 }
 
@@ -40,7 +40,7 @@ class Font {
 public:
     // Throws core::LoadError.
     explicit Font(std::span<const u8> data);
-    static std::unique_ptr<Font> fromResource(const res::Resource& resource);
+    static std::unique_ptr<Font> fromResource(const LyN::Resource::Resource& resource);
 
     const std::string& name() const { return name_; }
 

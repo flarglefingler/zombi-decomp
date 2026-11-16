@@ -83,7 +83,7 @@ public:
     Dyn();
 
     // A .dyn (DYN v4, loader 0x7B8770) over those defaults. Throws core::LoadError.
-    static Dyn load(const res::Resource& resource);
+    static Dyn load(const LyN::Resource::Resource& resource);
 
     // --- The natives (docs/formats/physics.md, 2.1) ---
     void frictionSet(Gear::Vec3 k) { friction_ = k; }

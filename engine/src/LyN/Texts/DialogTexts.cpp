@@ -21,14 +21,14 @@ const TextFile::Entry* TextFile::byId(u32 id) const {
     return nullptr;
 }
 
-TextFile parseTextFile(const res::Resource& resource) {
+TextFile parseTextFile(const LyN::Resource::Resource& resource) {
     resource.expectTag("TXD_");
     const auto data = resource.data();
     TextFile f;
     if (data.empty()) return f;  // 0x709F50: no data, no entries
     const u32 version = resource.version();
     if (version < 10) throw Gear::LoadError(Gear::format(".txd: version %u", version));
-    res::Reader r(data);  // (a short file: core::LoadError)
+    LyN::Resource::Reader r(data);  // (a short file: core::LoadError)
     const u32 count = r.readU32();  // itemCount
 
     for (u32 i = 0; i < count; i++) {
@@ -98,7 +98,7 @@ std::string utf8(const u8* p, size_t bytes) {
 
 }  // namespace
 
-Line parseLine(const res::Resource& resource) {
+Line parseLine(const LyN::Resource::Resource& resource) {
     resource.expectTag("OLI_");
     const auto data = resource.data();
     const u8* d = data.data();

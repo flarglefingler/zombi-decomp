@@ -18,10 +18,10 @@
 
 namespace wor {
 
-WorldGroup parseWorldGroup(const res::Resource& resource) {
+WorldGroup parseWorldGroup(const LyN::Resource::Resource& resource) {
     resource.expectTag("WOG_");
     WorldGroup g;
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     const u32 count = r.readU32();
 
     g.placements.resize(count);
@@ -30,7 +30,7 @@ WorldGroup parseWorldGroup(const res::Resource& resource) {
         for (f32& v : p.offset) v = r.readF32();
     }
 
-    for (const res::Ref& ref : resource.refs()) {
+    for (const LyN::Resource::Ref& ref : resource.refs()) {
         const u32 kind = ref.role & 3;
         if (kind != 1 && kind != 3) continue;
         g.entries.push_back({ref.key, kind == 3, ref.role >> 2});
@@ -56,7 +56,7 @@ std::vector<u32> flatten(const LyN::BigFile::Library& lib, u32 groupKey, bool sk
             return;
         }
 
-        WorldGroup g = parseWorldGroup(res::Resource(std::move(*bytes)));
+        WorldGroup g = parseWorldGroup(LyN::Resource::Resource(std::move(*bytes)));
         for (const WorldGroup::Entry& e : g.entries) {
             if (e.slot != 0 && !allSlots) continue;  // queued for later streaming
             if (e.group) {
@@ -85,7 +85,7 @@ std::vector<u32> zombieKitWorlds(const LyN::BigFile::Library& lib, u32 groupKey)
         auto bytes = lib.read(key);
         if (!bytes) return;
         try {
-            const WorldGroup g = parseWorldGroup(res::Resource(std::move(*bytes)));
+            const WorldGroup g = parseWorldGroup(LyN::Resource::Resource(std::move(*bytes)));
             for (const WorldGroup::Entry& e : g.entries) {
                 if (!e.group) continue;
                 if (lib.nameOf(e.key).find("_kit_ZombiePuppet") != std::string::npos) {
@@ -116,11 +116,11 @@ const std::vector<KitGroup>& kitGroups(const LyN::BigFile::Library& lib) {
         try {
             auto bytes = lib.read(worldKey);
             if (!bytes) continue;
-            const World world = parse(worldKey, res::Resource(std::move(*bytes)));
+            const World world = parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
             for (u32 key : world.objectKeys) {
                 auto obytes = lib.read(key);
                 if (!obytes) continue;
-                const LyN::Objects::Object o = LyN::Objects::parse(res::Resource(std::move(*obytes)));
+                const LyN::Objects::Object o = LyN::Objects::parse(LyN::Resource::Resource(std::move(*obytes)));
                 if (o.component(LyN::Objects::kComponentGroup)) out.push_back({worldKey, key});
             }
         } catch (const std::exception& e) {
@@ -143,10 +143,10 @@ const std::vector<u32>& worldObjects(const LyN::BigFile::Library& lib, u32 world
 
     if (auto it = worlds.find(worldKey); it != worlds.end()) return it->second;
     std::vector<u32>& out = worlds[worldKey];
-    auto read = [&](u32 key) -> std::optional<res::Resource> {
+    auto read = [&](u32 key) -> std::optional<LyN::Resource::Resource> {
         auto bytes = lib.read(key);
         if (!bytes) return std::nullopt;
-        return res::Resource(std::move(*bytes));
+        return LyN::Resource::Resource(std::move(*bytes));
     };
 
     try {
@@ -164,11 +164,11 @@ const std::vector<u32>& worldObjects(const LyN::BigFile::Library& lib, u32 world
                 auto r = read(key);
                 if (!r) continue;
                 const LyN::Objects::Object o = LyN::Objects::parse(*r);
-                if (const res::Ref* g = o.component(LyN::Objects::kComponentGroup))
+                if (const LyN::Resource::Ref* g = o.component(LyN::Objects::kComponentGroup))
                     if (auto gr = read(g->key))
                         for (const LyN::Objects::Group::Member& m : LyN::Objects::parseGroup(*gr).members)
                             queue.push_back(m.key);
-                for (const res::Ref* t : o.components(tbl::kComponent))
+                for (const LyN::Resource::Ref* t : o.components(tbl::kComponent))
                     if (auto tr = read(t->key))
                         if (const u32 groupKey = tbl::Modifier::groupKey(*tr))
                             if (auto gr = read(groupKey))
@@ -191,7 +191,7 @@ std::unordered_set<u32> loadedObjects(const LyN::BigFile::Library& lib, u32 grou
     auto bytes = lib.read(groupKey);
     if (!bytes) return out;
     try {
-        if (res::Resource(std::move(*bytes)).tag() != "WOG_") return out;
+        if (LyN::Resource::Resource(std::move(*bytes)).tag() != "WOG_") return out;
     } catch (const std::exception&) {
         return out;
     }

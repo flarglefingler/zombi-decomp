@@ -24,7 +24,7 @@ class EventTrack;
 struct EventComponent {
     u32 trackListKey = 0;
     EventTimeline timeline;
-    res::Resource trackList;
+    LyN::Resource::Resource trackList;
     std::vector<EventSoundTrack> sounds;
     std::vector<EventVideoTrack> videos;
     std::vector<EventScriptTrack> scripts;

@@ -23,6 +23,6 @@ struct NavFile {
 };
 
 // Throws core::LoadError (a version below 6: older layouts, none shipped).
-NavFile parse(const res::Resource& resource);
+NavFile parse(const LyN::Resource::Resource& resource);
 
 }  // namespace LyN::NavigationModifier

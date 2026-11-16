@@ -2,9 +2,9 @@
 
 namespace LyN::Objects {
 
-ModifierHeader readModifierHeader(const res::Resource& resource) {
+ModifierHeader readModifierHeader(const LyN::Resource::Resource& resource) {
     // 0x6ECC80
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     ModifierHeader h;
     const u32 first = r.readU32();
 

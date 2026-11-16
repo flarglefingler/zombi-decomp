@@ -7,7 +7,7 @@
 #include "Pilot/global_nav_links_manager.h"
 #include "Pilot/NavMesh.h"
 
-namespace res {
+namespace LyN::Resource {
 class Reader;
 }
 
@@ -29,7 +29,7 @@ public:
     // vt+8 (0x40B8D0): a navmesh read from a .nav's Pilot blob and registered. Its id, or ~0 when
     // it's refused (an id already registered: "Try to load a NavMesh with an already registered
     // MeshID…", 0x427605) or can't be read, the rest of the blob then unread (0xBC6340).
-    u64 load(res::Reader& r);
+    u64 load(LyN::Resource::Reader& r);
 
     // vt+0x10 (0x40B2F0 → 0x40B3E0): the mesh of that id destroyed; false when there's none
     bool destroy(u64 id);

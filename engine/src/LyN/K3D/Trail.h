@@ -28,7 +28,7 @@ struct TrailDef {
     f32 uvScale = 1;
 };
 
-TrailDef parseTrail(const res::Resource& resource);
+TrailDef parseTrail(const LyN::Resource::Resource& resource);
 
 struct TrailEdge {
     Gear::Vec3 first, second;

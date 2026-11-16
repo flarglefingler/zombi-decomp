@@ -138,7 +138,7 @@ u32 EventModifier::currentFrameNumber() const {
 std::unique_ptr<EventModifier> EventModifier::load(const LyN::BigFile::Library& library, u32 key, u32 objectKey) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: event component not in archives", key));
-    const res::Resource event(std::move(*bytes));
+    const LyN::Resource::Resource event(std::move(*bytes));
     event.expectTag("EVE");
     if (event.version() != 4 || event.data().size() < 0x16)
         throw Gear::LoadError("EVE: unsupported version or short component");
@@ -150,7 +150,7 @@ std::unique_ptr<EventModifier> EventModifier::load(const LyN::BigFile::Library& 
     auto trackBytes = library.read(trackListKey);
 
     if (!trackBytes) throw Gear::LoadError(Gear::format("EVE: TRE_ %08X is absent", trackListKey));
-    res::Resource trackList(std::move(*trackBytes));
+    LyN::Resource::Resource trackList(std::move(*trackBytes));
     trackList.expectTag("TRE_");
     auto timeline = parseEventTimeline(trackList);
     if (!timeline) throw Gear::LoadError(Gear::format("EVE: TRE_ %08X has an unsupported serializer", trackListKey));

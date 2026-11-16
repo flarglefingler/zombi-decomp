@@ -41,7 +41,7 @@ Modifier::Modifier(const Modifier& o)
 std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 zdeKey, u32 objectKey) {
     auto bytes = library.read(zdeKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", zdeKey));
-    return std::make_unique<Modifier>(parse(res::Resource(std::move(*bytes))), zdeKey, objectKey);
+    return std::make_unique<Modifier>(parse(LyN::Resource::Resource(std::move(*bytes))), zdeKey, objectKey);
 }
 
 Modifier::~Modifier() = default;  // the entity (0x75CD90 -> 0x72CEA0) with its body, out of the world first

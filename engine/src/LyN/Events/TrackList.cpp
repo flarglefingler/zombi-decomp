@@ -33,7 +33,7 @@ struct TrackHeader {
     EventTrackRef track;
 };
 
-std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
+std::vector<TrackHeader> trackHeaders(const LyN::Resource::Resource& resource) {
     if (resource.tag() != "TRE_" && resource.tag() != "CINA") return {};
     if (resource.version() != 0x24) return {};  // the shipped Bink event lists; 0x70C200
     const auto data = resource.data();
@@ -256,7 +256,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
 
 }  // namespace
 
-std::optional<EventTimeline> parseEventTimeline(const res::Resource& resource) {
+std::optional<EventTimeline> parseEventTimeline(const LyN::Resource::Resource& resource) {
     const auto headers = trackHeaders(resource);
     if (headers.empty()) return std::nullopt;
     EventTimeline result;
@@ -268,7 +268,7 @@ std::optional<EventTimeline> parseEventTimeline(const res::Resource& resource) {
     return result;
 }
 
-std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, const EventCueRef& cue) {
+std::optional<EventCameraValue> eventCameraValue(const LyN::Resource::Resource& list, const EventCueRef& cue) {
     const auto data = list.data();
     const size_t p = cue.payload;
     if (p > data.size() || cue.payloadSize > data.size() - p || cue.payloadSize < 9 ||
@@ -324,7 +324,7 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
     return value;
 }
 
-std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource,
+std::vector<EventVideoTrack> parseEventVideoTracks(const LyN::Resource::Resource& resource,
                                                    const LyN::BigFile::Library& library) {
     std::vector<EventVideoTrack> found;
     const auto data = resource.data();
@@ -384,7 +384,7 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
     return found;
 }
 
-std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& resource,
+std::vector<EventSoundTrack> parseEventSoundTracks(const LyN::Resource::Resource& resource,
                                                    const LyN::BigFile::Library& library) {
     std::vector<EventSoundTrack> found;
     const auto data = resource.data();
@@ -431,7 +431,7 @@ std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& resource
     return found;
 }
 
-std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resource) {
+std::vector<EventScriptTrack> parseEventScriptTracks(const LyN::Resource::Resource& resource) {
     std::vector<EventScriptTrack> found;
     const auto data = resource.data();
     const auto headers = trackHeaders(resource);
@@ -494,11 +494,11 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
     return found;
 }
 
-std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
+std::optional<EventSpin> parseEventSpin(const LyN::Resource::Resource& resource) {
     resource.expectTag("TRE_");
     const u32 version = resource.version();
     if (version >= 0x25) return std::nullopt;  // a later layout; 0x70C200 marks the list invalid
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     const u32 trackCount = r.readU32();  // u32_NumTracks
     const u32 listFlags = r.readU32();   // m_Flags
     const f32 frameDelay = r.readF32();  // m_FrameDelay: seconds per event frame

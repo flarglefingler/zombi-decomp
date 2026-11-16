@@ -190,7 +190,7 @@ std::unique_ptr<LyN::FIRe::Player> makeFirePlayer(const LyN::BigFile::Library& l
         auto bytes = library.read(key);
         if (!bytes) throw Gear::LoadError("not in the archives");
         std::shared_ptr<const LyN::FIRe::Movie> movie =
-            LyN::FIRe::Movie::fromResource(res::Resource(std::move(*bytes)));
+            LyN::FIRe::Movie::fromResource(LyN::Resource::Resource(std::move(*bytes)));
         const char* run = std::getenv("ZD_FIRE_RUN");
         const bool scripts = run || std::getenv("ZD_FIRE_SCRIPTS");
         auto player = std::make_unique<LyN::FIRe::Player>(movie, library, "English", scripts);
@@ -1480,7 +1480,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (!strTest.empty()) {
         const auto fontBytes = library.read(0xDB0110E3u);  // shipped FONTS.mat
         if (!fontBytes) throw Gear::LoadError("STR test: FONTS.mat missing");
-        const std::vector<u32> submaterials = LyN::K3D::parseMaterialList(res::Resource(*fontBytes));
+        const std::vector<u32> submaterials = LyN::K3D::parseMaterialList(LyN::Resource::Resource(*fontBytes));
         static const int fontIdentity = 0;
         str::system().selectMaterial(&fontIdentity, str::materialSources(library, submaterials));
         std::u16string wide;

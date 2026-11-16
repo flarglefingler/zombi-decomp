@@ -13,7 +13,7 @@ const LyN::K3D::Curve* Curves::get(u32 key) {
     try {
         auto bytes = library_.read(key);
         if (!bytes) throw Gear::LoadError("not in the archives");
-        curve = std::make_unique<LyN::K3D::Curve>(LyN::K3D::parseCurve(res::Resource(std::move(*bytes))));
+        curve = std::make_unique<LyN::K3D::Curve>(LyN::K3D::parseCurve(LyN::Resource::Resource(std::move(*bytes))));
     } catch (const std::exception& e) {
         LOG_WARN("curve %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
     }

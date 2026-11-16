@@ -8,17 +8,17 @@ namespace {
 
 // One of the four editor views (0x6151B0). Only version 6 and later are supported:
 // version, camMatrix, isoZoom, a float, _pt_View->u32_Flags, _pt_View->u32_DrawGlobalMask.
-void skipView(res::Reader& r) {
+void skipView(LyN::Resource::Reader& r) {
     u32 version = r.readU32();
     if (version < 6) throw Gear::LoadError(Gear::format("view version %u not supported", version));
     r.skip(16 * 4 + 4 + 4 + 4 + 4);
 }
 
-void readVec4(res::Reader& r, f32 out[4]) {
+void readVec4(LyN::Resource::Reader& r, f32 out[4]) {
     for (int i = 0; i < 4; i++) out[i] = r.readF32();
 }
 
-HdrSettings readHdr(res::Reader& r) {
+HdrSettings readHdr(LyN::Resource::Reader& r) {
     HdrSettings h;
     h.version = r.readU32();
     int n = 0;
@@ -39,7 +39,7 @@ HdrSettings readHdr(res::Reader& r) {
 
 // The post-process object (0x4D4180). Version-gated in the same order as the engine; every
 // world and .rdp in the game checks out against its reference table.
-PostProcessSettings readPost(res::Reader& r) {
+PostProcessSettings readPost(LyN::Resource::Reader& r) {
     PostProcessSettings p;
     u32 v = p.version = r.readU32();
     r.readU32();
@@ -157,7 +157,7 @@ PostProcessSettings readPost(res::Reader& r) {
     return p;
 }
 
-RenderSettings readSettings(res::Reader& r) {
+RenderSettings readSettings(LyN::Resource::Reader& r) {
     RenderSettings s;
     s.version = r.readU32();
     if (s.version < 0x13) throw Gear::LoadError(Gear::format("render settings version %u not supported", s.version));
@@ -265,7 +265,7 @@ RenderSettings readSettings(res::Reader& r) {
 // set, then 0x4D6EB0's block; settings +0x624) and 0x48A720 (two words; +0x1FC), not used yet,
 // then, from version 0x16, 0x489B10 again at settings +0x748: the border (group 0x20000000).
 // A world's sectors follow it.
-void readSettingsTail(res::Reader& r, RenderSettings& s) {
+void readSettingsTail(LyN::Resource::Reader& r, RenderSettings& s) {
     if (s.version > 0xD) {
         if (r.readU32() != 0) r.skip(4);  // 0x48A170
         const u32 v = r.readU32();        // 0x4D6EB0 (called with version -1: its own version is read)
@@ -286,18 +286,18 @@ void readSettingsTail(res::Reader& r, RenderSettings& s) {
 
 }  // namespace
 
-World parse(u32 key, const res::Resource& resource) {
+World parse(u32 key, const LyN::Resource::Resource& resource) {
     resource.expectTag("WOR_");
     World w;
     w.key = key;
     w.refs = resource.refs();
-    for (const res::Ref& ref : resource.refs()) {
+    for (const LyN::Resource::Ref& ref : resource.refs()) {
         if (ref.resolvedByLoader()) w.objectKeys.push_back(ref.key);
     }
 
     if (resource.version() >= 2) {
         try {
-            res::Reader r(resource.data());
+            LyN::Resource::Reader r(resource.data());
             for (int i = 0; i < 4; i++) skipView(r);
             w.settings = readSettings(r);
 
@@ -316,10 +316,10 @@ World parse(u32 key, const res::Resource& resource) {
     return w;
 }
 
-RenderParams parseRenderParams(const res::Resource& resource) {
+RenderParams parseRenderParams(const LyN::Resource::Resource& resource) {
     resource.expectTag("RDP");
     auto data = resource.data();
-    res::Reader r(data);
+    LyN::Resource::Reader r(data);
     if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError("render parameters without 0xC0DEC0DE header");
     u16 mdfVersion = r.readU16();
     if (mdfVersion == 3) r.skip(2);

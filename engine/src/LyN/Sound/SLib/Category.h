@@ -16,6 +16,6 @@ struct Category {
     bool stealEqual = false; // category +0x14 at 0x5C90D0
 };
 
-std::vector<Category> parseCategories(const res::Resource& resource);
+std::vector<Category> parseCategories(const LyN::Resource::Resource& resource);
 
 }  // namespace snd

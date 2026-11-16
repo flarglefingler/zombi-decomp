@@ -37,6 +37,6 @@ struct OccluderFile {
 };
 
 // Throws core::LoadError.
-OccluderFile parseOccluder(const res::Resource& resource);
+OccluderFile parseOccluder(const LyN::Resource::Resource& resource);
 
 }  // namespace LyN::K3D

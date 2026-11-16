@@ -127,21 +127,21 @@ struct EventCameraValue {
     std::vector<Gear::Vec3> translationControls;
 };
 
-std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, const EventCueRef& cue);
+std::optional<EventCameraValue> eventCameraValue(const LyN::Resource::Resource& list, const EventCueRef& cue);
 
-std::optional<EventTimeline> parseEventTimeline(const res::Resource& trackList);
+std::optional<EventTimeline> parseEventTimeline(const LyN::Resource::Resource& trackList);
 
 // Decodes the ordered tracks sequentially through their v0x24 serializers,
 // including variable CHUK stocks and camera events. An unsupported variant
 // yields no tracks; no marker scan can conceal a bad boundary.
-std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& trackList,
+std::vector<EventVideoTrack> parseEventVideoTracks(const LyN::Resource::Resource& trackList,
                                                    const LyN::BigFile::Library& library);
-std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& trackList,
+std::vector<EventSoundTrack> parseEventSoundTracks(const LyN::Resource::Resource& trackList,
                                                    const LyN::BigFile::Library& library);
-std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& trackList);
+std::vector<EventScriptTrack> parseEventScriptTracks(const LyN::Resource::Resource& trackList);
 
 // The spin a track list describes, or nothing when it does anything else. Throws core::LoadError
 // on a malformed list.
-std::optional<EventSpin> parseEventSpin(const res::Resource& trackList);
+std::optional<EventSpin> parseEventSpin(const LyN::Resource::Resource& trackList);
 
 }  // namespace LyN::Events

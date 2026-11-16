@@ -4,11 +4,11 @@
 
 namespace LyN::EdgeAnimation {
 
-AnimationTrackList AnimationTrackList::load(const res::Resource& resource) {
+AnimationTrackList AnimationTrackList::load(const LyN::Resource::Resource& resource) {
     resource.expectTag("TRL_");
     const u32 version = resource.version();
     if (version < 0x21) throw Gear::LoadError(Gear::format("track list version %u (event tracks) isn't read", version));
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     AnimationTrackList t;
     t.flags_ = r.readU32();
     t.frameDelay_ = r.readF32();

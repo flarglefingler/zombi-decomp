@@ -9,14 +9,15 @@ namespace txt {
 std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 txtKey, u32 objectKey) {
     auto bytes = library.read(txtKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", txtKey));
-    const res::Resource r(std::move(*bytes));
+    const LyN::Resource::Resource r(std::move(*bytes));
     r.expectTag("TXT");
-    std::vector<res::Ref> refs;
-    for (const res::Ref& ref : r.refs())
+    std::vector<LyN::Resource::Ref> refs;
+    for (const LyN::Resource::Ref& ref : r.refs())
         if (ref.flags == 0x10000001u) refs.push_back(ref);
-    std::stable_sort(refs.begin(), refs.end(), [](const res::Ref& a, const res::Ref& b) { return a.role < b.role; });
+    std::stable_sort(refs.begin(), refs.end(),
+                     [](const LyN::Resource::Ref& a, const LyN::Resource::Ref& b) { return a.role < b.role; });
     std::vector<u32> files;
-    for (const res::Ref& ref : refs) files.push_back(ref.key);
+    for (const LyN::Resource::Ref& ref : refs) files.push_back(ref.key);
 
     return std::make_unique<Modifier>(std::move(files), txtKey, objectKey);
 }

@@ -12,13 +12,13 @@ namespace LyN::Pilot {
 namespace {
 
 // The Pilot stream adapter's reads (vtable 0xD1C758): little-endian, bools as u32 (0xBC62F0).
-u64 readU64(res::Reader& r) {
+u64 readU64(LyN::Resource::Reader& r) {
     const u64 lo = r.readU32();
     return lo | (u64(r.readU32()) << 32);
 }
 
-bool readBool(res::Reader& r) { return r.readU32() != 0; }
-Vec4 readVec3(res::Reader& r) {
+bool readBool(LyN::Resource::Reader& r) { return r.readU32() != 0; }
+Vec4 readVec3(LyN::Resource::Reader& r) {
     Vec4 v;
     v.x = r.readF32();
     v.y = r.readF32();
@@ -28,7 +28,7 @@ Vec4 readVec3(res::Reader& r) {
 }
 
 // 0x4066A0: u16 triangle, u64 mesh id; kept as (mesh index << 16) | triangle
-u32 readTriRef(res::Reader& r, u64 ownId, u16 ownIndex, NavMeshManager& manager) {
+u32 readTriRef(LyN::Resource::Reader& r, u64 ownId, u16 ownIndex, NavMeshManager& manager) {
     const u16 tri = r.readU16();
     const u64 mesh = readU64(r);
     if (tri == 0xFFFF || mesh == ~u64(0)) return kNoTriangle;
@@ -40,7 +40,7 @@ u32 readTriRef(res::Reader& r, u64 ownId, u16 ownIndex, NavMeshManager& manager)
 }
 
 // 0x401620: one side of a Pilot navlink extremity (none in the shipped data)
-void skipSide(res::Reader& r) {
+void skipSide(LyN::Resource::Reader& r) {
     r.skip(24);           // two vec3
     r.skip(4 * 4 + 4);    // Surface, Backlength, Length, Radius, InactiveMesh
     r.skip(2 + 8);        // HintNavIndex
@@ -48,7 +48,7 @@ void skipSide(res::Reader& r) {
 }
 
 // 0x437710: a Pilot navlink (none in the shipped data)
-void skipPilotNavLink(res::Reader& r) {
+void skipPilotNavLink(LyN::Resource::Reader& r) {
     r.skip(8 + 8 + 4 + 8 + 4 + 1 + 1);
     for (int i = 0; i < 2; i++) {
         r.skip(2 + 8);  // ref
@@ -62,7 +62,7 @@ void skipPilotNavLink(res::Reader& r) {
 
 }  // namespace
 
-std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) {
+std::unique_ptr<NavMesh> NavMesh::load(LyN::Resource::Reader& r, NavMeshManager& manager) {
     auto mesh = std::make_unique<NavMesh>();
     NavMesh& m = *mesh;
     m.version_ = r.readU32();  // +0x20C

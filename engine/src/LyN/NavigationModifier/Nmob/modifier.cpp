@@ -39,7 +39,7 @@ NmobModifier::~NmobModifier() {
 std::unique_ptr<NmobModifier> NmobModifier::load(const LyN::BigFile::Library& library, u32 key, u32 object) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(".nmo not in the archives");
-    const res::Resource resource(std::move(*bytes));
+    const LyN::Resource::Resource resource(std::move(*bytes));
     auto result = std::make_unique<NmobModifier>(key, object, parseNmob(resource));
     result->appliedSet((LyN::Objects::readModifierHeader(resource).flags & 1) != 0);
 

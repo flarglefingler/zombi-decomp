@@ -21,7 +21,7 @@ int itemSpansCheck(const LyN::BigFile::Library& lib) {
             try {
                 if (auto bytes = lib.read(key))
                     list = std::make_unique<LyN::EdgeAnimation::AnimationTrackList>(
-                        LyN::EdgeAnimation::AnimationTrackList::load(res::Resource(std::move(*bytes))));
+                        LyN::EdgeAnimation::AnimationTrackList::load(LyN::Resource::Resource(std::move(*bytes))));
             } catch (const std::exception&) {}
             it = trackLists.emplace(key, std::move(list)).first;
         }
@@ -36,7 +36,7 @@ int itemSpansCheck(const LyN::BigFile::Library& lib) {
             if (!bytes) continue;
             LyN::Actions::Action action;
             try {
-                action = LyN::Actions::Action::load(res::Resource(std::move(*bytes)));
+                action = LyN::Actions::Action::load(LyN::Resource::Resource(std::move(*bytes)));
             } catch (const std::exception&) {
                 continue;
             }

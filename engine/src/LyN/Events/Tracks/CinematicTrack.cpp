@@ -17,7 +17,7 @@ namespace LyN::Events {
 
 struct CinaTrack::Nested {
     u32 key;
-    res::Resource file;
+    LyN::Resource::Resource file;
     EventTimeline timeline;
     EventTransport transport;
     Gear::Vec3 position;
@@ -27,7 +27,7 @@ struct CinaTrack::Nested {
     bool hasRotation = false;
     bool hasScale = false;
 
-    Nested(u32 k, res::Resource source, EventTimeline parsed)
+    Nested(u32 k, LyN::Resource::Resource source, EventTimeline parsed)
         : key(k), file(std::move(source)), timeline(std::move(parsed)), transport(timeline) {}
 };
 
@@ -128,7 +128,7 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
     if (!nested_ || nested_->key != key) {
         auto bytes = world.library().read(key);
         if (!bytes) throw Gear::LoadError(Gear::format("EVE: CINA %08X is absent", key));
-        res::Resource resource(std::move(*bytes));
+        LyN::Resource::Resource resource(std::move(*bytes));
         resource.expectTag("CINA");
         auto timeline = parseEventTimeline(resource);
         if (!timeline) throw Gear::LoadError(Gear::format("EVE: CINA %08X serializer failed", key));

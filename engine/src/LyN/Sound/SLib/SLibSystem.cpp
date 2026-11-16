@@ -113,7 +113,7 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
             if (e.name != "default.cfg") continue;
             if (auto bytes = lib_.read(e.key)) {
                 try {
-                    res::Resource r(std::move(*bytes));
+                    LyN::Resource::Resource r(std::move(*bytes));
                     auto d = r.data();
                     config_ = parseConfig(std::string(reinterpret_cast<const char*>(d.data()), d.size()));
                 } catch (const std::exception& ex) {
@@ -134,7 +134,7 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
     if (!config_.propagationConfig) config_.propagationConfig = kDefaultPropagationConfig;
     if (auto bytes = lib_.read(config_.propagationConfig)) {
         try {
-            res::Resource resource(std::move(*bytes));
+            LyN::Resource::Resource resource(std::move(*bytes));
             resource.expectTag("SPO_");
             propagation_ = Propagation(Propagation::parse(resource.data()));
         } catch (const std::exception& ex) {
@@ -158,7 +158,7 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
     try {
         // The micros' definitions and the curves of the first one's angle insert (the sets' insert type 27)
         if (auto bytes = lib_.read(config_.microConfig)) {
-            microConfig_ = parseMicroConfig(res::Resource(std::move(*bytes)));
+            microConfig_ = parseMicroConfig(LyN::Resource::Resource(std::move(*bytes)));
             if (!microConfig_.micros.empty() && microConfig_.micros[0].hasAngleInsert) {
                 const MicroDef::AngleInsert& insert = microConfig_.micros[0].angleInsert;
                 const u32 keys[4] = {insert.volumeAngle, insert.filterAngle, insert.volumeDistance,
@@ -174,7 +174,7 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
     try {
         auto bytes = lib_.read(config_.sceneMix);
         if (!bytes) throw Gear::LoadError("not in any archive");
-        sceneMix_ = parseSceneMix(res::Resource(std::move(*bytes)));
+        sceneMix_ = parseSceneMix(LyN::Resource::Resource(std::move(*bytes)));
     } catch (const std::exception& e) {
         LOG_WARN("scene mix %08X: %s; buses at 0 mB", config_.sceneMix, e.what());
     }
@@ -182,7 +182,7 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
     try {
         auto bytes = lib_.read(config_.variables);
         if (!bytes) throw Gear::LoadError("not in any archive");
-        variables_ = parseSwitchVariables(res::Resource(std::move(*bytes)));
+        variables_ = parseSwitchVariables(LyN::Resource::Resource(std::move(*bytes)));
     } catch (const std::exception& e) {
         LOG_WARN("switch variables %08X: %s; switches read 0", config_.variables, e.what());
     }
@@ -190,7 +190,7 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
     try {
         auto bytes = lib_.read(config_.categories);
         if (!bytes) throw Gear::LoadError("not in any archive");
-        categories_ = parseCategories(res::Resource(std::move(*bytes)));
+        categories_ = parseCategories(LyN::Resource::Resource(std::move(*bytes)));
     } catch (const std::exception& e) {
         LOG_WARN("categories %08X: %s; playing limits unavailable", config_.categories, e.what());
     }
@@ -210,7 +210,7 @@ std::shared_ptr<const T> System::cached(std::unordered_map<u32, std::shared_ptr<
     try {
         auto bytes = lib_.read(key);
         if (!bytes) throw Gear::LoadError("not in any archive");
-        auto value = std::make_shared<const T>(parse(res::Resource(std::move(*bytes))));
+        auto value = std::make_shared<const T>(parse(LyN::Resource::Resource(std::move(*bytes))));
         cache.emplace(key, value);
 
         return value;

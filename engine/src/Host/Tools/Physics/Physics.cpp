@@ -359,7 +359,7 @@ int main(int argc, char** argv) {
             return 1;
         }
 
-        d = LyN::Dynamics::Dyn::load(res::Resource(std::move(*bytes)));
+        d = LyN::Dynamics::Dyn::load(LyN::Resource::Resource(std::move(*bytes)));
         std::printf("DYN %s: %zu shapes, RecCount %u, WallCos %.4f, MaxStep %.2f\n", lib.nameOf(key).c_str(),
                     d.zdmCount(), d.maxRec(), d.wallCosAngle(), d.maxStep());
     }

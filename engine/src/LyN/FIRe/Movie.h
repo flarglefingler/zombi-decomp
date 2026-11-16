@@ -14,7 +14,7 @@
 #include "FIRe/Swf/Records.h"
 #include "FIRe/Swf/SwfShape.h"
 
-namespace res {
+namespace LyN::Resource {
 class Resource;
 }
 
@@ -88,7 +88,7 @@ public:
     // Throws core::LoadError. An uncompressed SWF ("FWS") is read as a FIRe movie too (zd_fire's
     // tests of the ActionScript runtime)
     explicit Movie(std::vector<u8> swf);
-    static std::unique_ptr<Movie> fromResource(const res::Resource& resource);
+    static std::unique_ptr<Movie> fromResource(const LyN::Resource::Resource& resource);
 
     u8 version() const { return version_; }
     size_t byteSize() const { return swf_.size(); }

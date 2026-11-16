@@ -99,6 +99,6 @@ struct SoundField {
     const Bind* shapeOf(u32 layer, const Bind& b) const;  // the bind's own shape or the shared one
 };
 
-SoundField parseSoundField(const res::Resource& resource);  // throws core::LoadError
+SoundField parseSoundField(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 }  // namespace snd

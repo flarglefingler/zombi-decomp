@@ -94,7 +94,7 @@ static int checkLights(const LyN::BigFile::Library& lib) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".lig") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
-                LyN::K3D::Light l = LyN::K3D::parseLight(res::Resource(archive->read(e)));
+                LyN::K3D::Light l = LyN::K3D::parseLight(LyN::Resource::Resource(archive->read(e)));
                 ok++;
                 live += l.live();
                 types[unsigned(l.type)]++;
@@ -150,7 +150,7 @@ static int checkMaterials(const LyN::BigFile::Library& lib) {
             if (!seen.insert(e.key).second) continue;
             files++;
             try {
-                LyN::K3D::Material m = LyN::K3D::parseMaterial(res::Resource(archive->read(e)));
+                LyN::K3D::Material m = LyN::K3D::parseMaterial(LyN::Resource::Resource(archive->read(e)));
                 {
                     std::set<std::string> here;
                     for (size_t i = 0; i < m.layers.size(); i++) {
@@ -273,7 +273,7 @@ static int checkWorlds(const LyN::BigFile::Library& lib) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".wor") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
-                wor::World w = wor::parse(e.key, res::Resource(archive->read(e)));
+                wor::World w = wor::parse(e.key, LyN::Resource::Resource(archive->read(e)));
                 worlds++;
                 if (!w.sectors) continue;
                 withBlock++;
@@ -306,7 +306,7 @@ static int checkTexts(const LyN::BigFile::Library& lib) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".txd") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
-                const txt::TextFile f = txt::parseTextFile(res::Resource(archive->read(e)));
+                const txt::TextFile f = txt::parseTextFile(LyN::Resource::Resource(archive->read(e)));
                 files++;
                 exact += f.trailingBytes == 0;
                 if (f.trailingBytes) std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), f.trailingBytes);
@@ -318,7 +318,7 @@ static int checkTexts(const LyN::BigFile::Library& lib) {
                     std::string line = "?";
                     if (auto bytes = lib.read(t.lineKey)) {
                         try {
-                            line = txt::parseLine(res::Resource(std::move(*bytes))).languages.front().text;
+                            line = txt::parseLine(LyN::Resource::Resource(std::move(*bytes))).languages.front().text;
                         } catch (const Gear::LoadError&) {}
                     }
 
@@ -354,13 +354,13 @@ static int checkTextMarkup(const LyN::BigFile::Library& lib) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".txd") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
-                const txt::TextFile f = txt::parseTextFile(res::Resource(archive->read(e)));
+                const txt::TextFile f = txt::parseTextFile(LyN::Resource::Resource(archive->read(e)));
                 files++;
                 for (const txt::TextFile::Entry& t : f.entries) {
                     if (!lines.insert(t.lineKey).second) continue;
                     auto bytes = lib.read(t.lineKey);
                     if (!bytes) continue;
-                    const txt::Line line = txt::parseLine(res::Resource(std::move(*bytes)));
+                    const txt::Line line = txt::parseLine(LyN::Resource::Resource(std::move(*bytes)));
                     for (const auto& language : line.languages) {
                         texts++;
                         const std::string& text = language.text;
@@ -445,7 +445,7 @@ static int checkVfx(const LyN::BigFile::Library& lib) {
             try {
                 if (strcasecmp(ext, ".par") == 0) {
                     par++;
-                    vfx::ParticleSystemDef d = vfx::parseParticleSystem(res::Resource(archive->read(e)));
+                    vfx::ParticleSystemDef d = vfx::parseParticleSystem(LyN::Resource::Resource(archive->read(e)));
                     parExact += d.trailingBytes == 0;
                     elements += d.elements.size();
                     for (const auto& el : d.elements) flags[el.flags]++;
@@ -453,7 +453,7 @@ static int checkVfx(const LyN::BigFile::Library& lib) {
                         std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), d.trailingBytes);
                 } else if (strcasecmp(ext, ".pam") == 0) {
                     pam++;
-                    vfx::EmitterDef d = vfx::parseEmitter(res::Resource(archive->read(e)));
+                    vfx::EmitterDef d = vfx::parseEmitter(LyN::Resource::Resource(archive->read(e)));
                     pamExact += d.trailingBytes == 0;
                     if (d.trailingBytes)
                         std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), d.trailingBytes);
@@ -539,7 +539,7 @@ int checkSkin(const LyN::BigFile::Library& lib, const char* meshName, const char
     auto read = [&](u32 key) {
         auto bytes = key ? lib.read(key) : std::nullopt;
         if (!bytes) throw Gear::LoadError(Gear::format("%08X: not found", key));
-        return res::Resource(std::move(*bytes));
+        return LyN::Resource::Resource(std::move(*bytes));
     };
 
     u32 key = keyOf(meshName);
@@ -739,7 +739,7 @@ int main(int argc, char** argv) {
                 continue;
             }
 
-            const LyN::Dynamics::Dyn d = LyN::Dynamics::Dyn::load(res::Resource(std::move(*bytes)));
+            const LyN::Dynamics::Dyn d = LyN::Dynamics::Dyn::load(LyN::Resource::Resource(std::move(*bytes)));
             std::printf("%08X %s: rec %u, wall cos %.4f, max step %.2f, control z %d\n", key, lib.nameOf(key).c_str(),
                         d.maxRec(), d.wallCosAngle(), d.maxStep(), int(d.controlZSpeedAfterWallCollision()));
             for (size_t z = 0; z < d.zdmCount(); z++) {
@@ -769,7 +769,7 @@ int main(int argc, char** argv) {
                         (unsigned long long)h);
             const std::string name = lib.nameOf(key);
             if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".mta") == 0) {
-                LyN::K3D::Material m = LyN::K3D::parseMaterial(res::Resource(std::move(*data)));
+                LyN::K3D::Material m = LyN::K3D::parseMaterial(LyN::Resource::Resource(std::move(*data)));
                 for (const LyN::K3D::MaterialLayer& l : m.layers) {
                     std::printf("  layer %-14s v%-2u %s%s, group %u, header flags %08X, class flags %08X",
                                 l.className.c_str(), l.classVersion, l.classDecoded ? "decoded" : "not decoded",
@@ -826,13 +826,13 @@ int main(int argc, char** argv) {
             }
 
             if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".mat") == 0) {
-                for (u32 entry : LyN::K3D::parseMaterialList(res::Resource(std::move(*data))))
+                for (u32 entry : LyN::K3D::parseMaterialList(LyN::Resource::Resource(std::move(*data))))
                     std::printf("  entry %08X  %s\n", entry, entry ? lib.nameOf(entry).c_str() : "(empty)");
                 continue;
             }
 
             if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".lig") == 0) {
-                LyN::K3D::Light l = LyN::K3D::parseLight(res::Resource(std::move(*data)));
+                LyN::K3D::Light l = LyN::K3D::parseLight(LyN::Resource::Resource(std::move(*data)));
                 auto c = l.rgb();
                 std::printf("  light type %u flags %08X rgb %.2f %.2f %.2f x%.2f near %.2f far %.2f cone %.3f-%.3f rad "
                             "nAtt %.2f shadow %.2f %.2f textures %08X %08X\n",

@@ -25,7 +25,7 @@ Manager::Manager(const LyN::BigFile::Library& library, const ManagerFile& file, 
         try {
             auto bytes = library.read(e.key);
             if (!bytes) throw Gear::LoadError("not in the archives");
-            m.movie = Movie::fromResource(res::Resource(std::move(*bytes)));
+            m.movie = Movie::fromResource(LyN::Resource::Resource(std::move(*bytes)));
             m.flags |= kMovieLoaded;
         } catch (const std::exception& ex) {
             LOG_WARN("fire: movie %08X (%s): %s", e.key, library.nameOf(e.key).c_str(), ex.what());

@@ -69,7 +69,7 @@ void tracks(const LyN::BigFile::Library& lib, std::string_view name) {
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
-    const res::Resource resource(std::move(*bytes));
+    const LyN::Resource::Resource resource(std::move(*bytes));
     const auto scriptTracks = LyN::Events::parseEventScriptTracks(resource);
     for (const auto& track : scriptTracks) {
         size_t bytecode = 0;
@@ -112,7 +112,7 @@ void scriptCues(const LyN::BigFile::Library& lib, std::string_view name) {
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
-    const res::Resource resource(std::move(*bytes));
+    const LyN::Resource::Resource resource(std::move(*bytes));
     for (const auto& track : LyN::Events::parseEventScriptTracks(resource)) {
         for (size_t i = 0; i < track.cues.size(); ++i) {
             const auto& cue = track.cues[i];
@@ -139,7 +139,7 @@ void eventTypes(const LyN::BigFile::Library& lib, std::string_view name) {
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
-    const auto timeline = LyN::Events::parseEventTimeline(res::Resource(std::move(*bytes)));
+    const auto timeline = LyN::Events::parseEventTimeline(LyN::Resource::Resource(std::move(*bytes)));
     if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
     std::map<unsigned, std::pair<u32, u32>> counts;
     for (const auto& track : timeline->tracks) {
@@ -157,7 +157,7 @@ void eventAudit(const LyN::BigFile::Library& lib, std::string_view name) {
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
-    const res::Resource resource(std::move(*bytes));
+    const LyN::Resource::Resource resource(std::move(*bytes));
     const auto timeline = LyN::Events::parseEventTimeline(resource);
     if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
     std::map<std::pair<unsigned, unsigned>, size_t> trackFlags, cueFlags;
@@ -189,7 +189,7 @@ void eventHex(const LyN::BigFile::Library& lib, std::string_view name, int typeF
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
-    const res::Resource resource(std::move(*bytes));
+    const LyN::Resource::Resource resource(std::move(*bytes));
     const auto timeline = LyN::Events::parseEventTimeline(resource);
     if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
     const auto data = resource.data();
@@ -533,7 +533,7 @@ void eventBindings(const LyN::BigFile::Library& lib, std::string_view name) {
     for (const auto& binding : event->component().bindings) {
         std::cout << "binding " << binding.id << " type " << binding.type << " " << lib.nameOf(binding.key);
         if (auto bytes = lib.read(binding.key)) {
-            const res::Resource resource(std::move(*bytes));
+            const LyN::Resource::Resource resource(std::move(*bytes));
             if (resource.tag() == "OBJ_") {
                 const auto object = LyN::Objects::parse(resource);
                 std::cout << " transformFlags " << std::hex << object.transform.flags << std::dec;
@@ -554,7 +554,7 @@ void eventBindings(const LyN::BigFile::Library& lib, std::string_view name) {
                       << " flags " << std::hex << track.flags << " modifier " << track.modifier << " param "
                       << track.param1 << std::dec << " cues " << track.cues.size() << '\n';
         if (track.type == 17) {
-            const res::Resource& list = event->component().trackList;
+            const LyN::Resource::Resource& list = event->component().trackList;
             const auto data = list.data();
             for (size_t j = 0; j < track.cues.size(); ++j) {
                 const auto& cue = track.cues[j];
@@ -571,7 +571,8 @@ void eventBindings(const LyN::BigFile::Library& lib, std::string_view name) {
                 if (animation) {
                     auto bytes = lib.read(animation);
                     if (!bytes) throw std::runtime_error("type-17 animation resource absent");
-                    const auto list = LyN::EdgeAnimation::AnimationTrackList::load(res::Resource(std::move(*bytes)));
+                    const auto list =
+                        LyN::EdgeAnimation::AnimationTrackList::load(LyN::Resource::Resource(std::move(*bytes)));
                     std::cout << " trlFlags " << std::hex << list.flags() << std::dec << " trlFrameDelay "
                               << list.frameDelay() << " trlDuration " << list.duration();
                     size_t signals = 0;
@@ -590,7 +591,7 @@ void animationSignals(const LyN::BigFile::Library& lib, std::string_view name) {
     if (!key) throw std::runtime_error("track list not found: " + std::string(name));
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("track list unreadable: " + std::string(name));
-    const auto list = LyN::EdgeAnimation::AnimationTrackList::load(res::Resource(std::move(*bytes)));
+    const auto list = LyN::EdgeAnimation::AnimationTrackList::load(LyN::Resource::Resource(std::move(*bytes)));
     for (const auto& group : list.signalLists())
         for (const auto& signal : group.signals)
             std::cout << name << " list " << group.id << " time " << signal.time << " length " << signal.length
@@ -620,7 +621,7 @@ void transportCheck(const LyN::BigFile::Library& lib, std::string_view name) {
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
-    const res::Resource resource(std::move(*bytes));
+    const LyN::Resource::Resource resource(std::move(*bytes));
     const auto timeline = LyN::Events::parseEventTimeline(resource);
     if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
     LyN::Events::EventTransport transport(*timeline);
@@ -662,7 +663,7 @@ void transportSoundCheck(const LyN::BigFile::Library& lib, std::string_view name
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
-    const res::Resource resource(std::move(*bytes));
+    const LyN::Resource::Resource resource(std::move(*bytes));
     const auto timeline = LyN::Events::parseEventTimeline(resource);
     if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
     LyN::Events::EventTransport transport(*timeline);
@@ -706,7 +707,7 @@ void eventListsCheck(const LyN::BigFile::Library& lib) {
                 continue;
             auto bytes = lib.read(entry.key);
             if (!bytes) continue;
-            const res::Resource resource(std::move(*bytes));
+            const LyN::Resource::Resource resource(std::move(*bytes));
             if (resource.tag() != "TRE_") continue;
             bool hasVideo = false;
             for (const auto& ref : resource.refs()) {
@@ -749,7 +750,7 @@ void eventPlayAllCheck(const LyN::BigFile::Library& lib, const std::filesystem::
                 continue;
             auto bytes = lib.read(entry.key);
             if (!bytes) continue;
-            const res::Resource resource(std::move(*bytes));
+            const LyN::Resource::Resource resource(std::move(*bytes));
             if (resource.tag() != "TRE_") continue;
             bool hasVideo = false;
             for (const auto& ref : resource.refs()) {
@@ -783,7 +784,7 @@ void cinaListsCheck(const LyN::BigFile::Library& lib) {
                 continue;
             auto bytes = lib.read(entry.key);
             if (!bytes) throw std::runtime_error(entry.name + ": sequential CINA decoding failed");
-            const res::Resource resource(std::move(*bytes));
+            const LyN::Resource::Resource resource(std::move(*bytes));
             const auto timeline = LyN::Events::parseEventTimeline(resource);
             if (!timeline) throw std::runtime_error(entry.name + ": sequential CINA decoding failed");
             ++listFlags[timeline->flags];
@@ -838,7 +839,7 @@ void cinaUsers(const LyN::BigFile::Library& lib, std::string_view name) {
                 continue;
             auto bytes = lib.read(entry.key);
             if (!bytes) continue;
-            const res::Resource resource(std::move(*bytes));
+            const LyN::Resource::Resource resource(std::move(*bytes));
             const auto timeline = LyN::Events::parseEventTimeline(resource);
             if (!timeline) continue;
             const auto data = resource.data();
@@ -866,13 +867,13 @@ void eventComponentsCheck(const LyN::BigFile::Library& lib, bool all) {
                 continue;
             auto bytes = lib.read(entry.key);
             if (!bytes) throw std::runtime_error(entry.name + ": unreadable component");
-            const res::Resource event(std::move(*bytes));
+            const LyN::Resource::Resource event(std::move(*bytes));
             const auto at = event.data();
             if (event.tag() != "EVE" || at.size() < 0x16) throw std::runtime_error(entry.name + ": invalid component");
             const u32 key = event.keyAt(0x12, Gear::readU32(at.data() + 0x12));
             auto trackBytes = lib.read(key);
             if (!trackBytes) throw std::runtime_error(entry.name + ": absent TRE_ reference");
-            const res::Resource list(std::move(*trackBytes));
+            const LyN::Resource::Resource list(std::move(*trackBytes));
             bool hasVideo = false;
             for (const auto& ref : list.refs()) {
                 const std::string name = lib.nameOf(ref.key);

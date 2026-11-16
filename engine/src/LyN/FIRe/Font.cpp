@@ -93,7 +93,7 @@ Font::Font(std::span<const u8> d) {
     if (r.u16_() != 0 || !r.atEnd()) throw Gear::LoadError("fire: .ffd doesn't end where expected");
 }
 
-std::unique_ptr<Font> Font::fromResource(const res::Resource& resource) {
+std::unique_ptr<Font> Font::fromResource(const LyN::Resource::Resource& resource) {
     resource.expectTag("FFD_");
     return std::make_unique<Font>(resource.data());
 }

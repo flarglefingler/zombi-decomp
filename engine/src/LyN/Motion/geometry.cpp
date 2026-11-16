@@ -17,7 +17,7 @@ std::shared_ptr<const MeshGeometry> loadMeshGeometry(const LyN::BigFile::Library
     try {
         auto bytes = library.read(geoKey);
         if (!bytes) throw Gear::LoadError("not in any archive");
-        const LyN::K3D::Visual visual = LyN::K3D::parseVisual(res::Resource(std::move(*bytes)));
+        const LyN::K3D::Visual visual = LyN::K3D::parseVisual(LyN::Resource::Resource(std::move(*bytes)));
         if (visual.type != LyN::K3D::VisualType::Mesh) throw Gear::LoadError("not a mesh");
         out = std::make_shared<MeshGeometry>();
         std::vector<u16> indices;

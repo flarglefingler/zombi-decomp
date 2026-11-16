@@ -70,11 +70,11 @@ struct ScriptFunction {
     std::vector<u32> nodes;
 };
 
-Variables readVariables(res::Reader& reader, u32 forcedCount = 0xFFFFFFFFu);
-RuleList readRuleList(const res::Resource& resource);
-Model readModel(const res::Resource& resource);
-Instance readInstance(const res::Resource& resource);
-ProcedureList readProcedureList(const res::Resource& resource);
-ScriptFunction readScriptFunction(const res::Resource& resource);
+Variables readVariables(LyN::Resource::Reader& reader, u32 forcedCount = 0xFFFFFFFFu);
+RuleList readRuleList(const LyN::Resource::Resource& resource);
+Model readModel(const LyN::Resource::Resource& resource);
+Instance readInstance(const LyN::Resource::Resource& resource);
+ProcedureList readProcedureList(const LyN::Resource::Resource& resource);
+ScriptFunction readScriptFunction(const LyN::Resource::Resource& resource);
 
 }  // namespace scr

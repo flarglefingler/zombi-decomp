@@ -28,12 +28,12 @@ Modifier::Modifier(const Modifier& o)
 std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 aciKey, u32 objectKey) {
     auto bytes = library.read(aciKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", aciKey));
-    const res::Resource aci(std::move(*bytes));
+    const LyN::Resource::Resource aci(std::move(*bytes));
     aci.expectTag("ACI");
 
     // 0x806590: the 18-byte modifier header, u32 the kit (.ack, loaded by 0x806BA0 into +0x2C), u32
     // a second key (version >= 1, +0x30, 0x8080F0: not read), u32 mu32_DefaultSkl (+0x34)
-    res::Reader r(aci.data());
+    LyN::Resource::Reader r(aci.data());
     r.skip(18);
     const u32 kitKey = r.readU32();
     if (aci.version() >= 1) r.skip(4);

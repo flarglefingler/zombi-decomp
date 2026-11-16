@@ -5,9 +5,9 @@
 
 namespace skl {
 
-Skeleton Skeleton::load(const res::Resource& resource) {
+Skeleton Skeleton::load(const LyN::Resource::Resource& resource) {
     resource.expectTag("SKN_");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     Skeleton s;
     const u32 count = r.readU32();
 

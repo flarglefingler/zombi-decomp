@@ -4,7 +4,7 @@
 
 namespace LyN::K3D {
 
-Skin Skin::read(res::Reader& r) {
+Skin Skin::read(LyN::Resource::Reader& r) {
     // 0x519EF0 (the PC data is little-endian here: the swaps are for the Wii U's)
     Skin s;
     s.version = r.readU32();

@@ -5,7 +5,7 @@
 namespace scr {
 namespace {
 
-std::vector<u32> words(res::Reader& reader, u32 count) {
+std::vector<u32> words(LyN::Resource::Reader& reader, u32 count) {
     if (count > reader.remaining() / 4) throw Gear::LoadError("SCR node stream exceeds the resource");
     std::vector<u32> out;
     out.reserve(count);
@@ -14,14 +14,14 @@ std::vector<u32> words(res::Reader& reader, u32 count) {
     return out;
 }
 
-void debugWords(res::Reader& reader, u32 count) {
+void debugWords(LyN::Resource::Reader& reader, u32 count) {
     if (count > reader.remaining() / 4) throw Gear::LoadError("SCR debug stream exceeds the resource");
     reader.skip(size_t(count) * 4);
 }
 
 }  // namespace
 
-Variables readVariables(res::Reader& reader, u32 forcedCount) {
+Variables readVariables(LyN::Resource::Reader& reader, u32 forcedCount) {
     // 0x6F1AE0: the same form occurs on models, instances, rules and procedures.
     u32 count = forcedCount == 0xFFFFFFFFu ? reader.readU32() : forcedCount;
     Variables result;
@@ -69,9 +69,9 @@ Variables readVariables(res::Reader& reader, u32 forcedCount) {
     return result;
 }
 
-RuleList readRuleList(const res::Resource& resource) {
+RuleList readRuleList(const LyN::Resource::Resource& resource) {
     resource.expectTag("ERU_");
-    res::Reader reader(resource.data());
+    LyN::Resource::Reader reader(resource.data());
     RuleList out;
     u16 count = reader.readU16();
 
@@ -126,9 +126,9 @@ RuleList readRuleList(const res::Resource& resource) {
     return out;
 }
 
-Model readModel(const res::Resource& resource) {
+Model readModel(const LyN::Resource::Resource& resource) {
     resource.expectTag("MDL_");
-    res::Reader reader(resource.data());
+    LyN::Resource::Reader reader(resource.data());
     reader.readU32();  // parent model (zero in the shipped models)
     Model out;
     out.variables = readVariables(reader);
@@ -143,7 +143,7 @@ Model readModel(const res::Resource& resource) {
     if (reader.remaining() != 0 && reader.remaining() != 0x200)
         throw Gear::LoadError("SCR model has an unexpected mask block");
     reader.skip(reader.remaining());  // four 0x80-byte masks, 0x6F0210
-    for (const res::Ref& ref : resource.refs()) {
+    for (const LyN::Resource::Ref& ref : resource.refs()) {
         if (ref.role == 0xFFFFFFFDu)
             out.ruleLists.push_back(ref.key);
         else if (ref.role == 0xFFFFFFFEu)
@@ -155,9 +155,9 @@ Model readModel(const res::Resource& resource) {
     return out;
 }
 
-Instance readInstance(const res::Resource& resource) {
+Instance readInstance(const LyN::Resource::Resource& resource) {
     resource.expectTag("SCR");
-    res::Reader reader(resource.data());
+    LyN::Resource::Reader reader(resource.data());
     if (reader.readU32() != 0xC0DEC0DEu || reader.readU16() != 4)
         throw Gear::LoadError("unsupported SCR instance version");
     Instance out;
@@ -172,9 +172,9 @@ Instance readInstance(const res::Resource& resource) {
     return out;
 }
 
-ProcedureList readProcedureList(const res::Resource& resource) {
+ProcedureList readProcedureList(const LyN::Resource::Resource& resource) {
     if (resource.tag() != "EFG_" && resource.tag() != "EFL_") throw Gear::LoadError("expected SCR procedure list");
-    res::Reader reader(resource.data());
+    LyN::Resource::Reader reader(resource.data());
     ProcedureList out;
     out.variables = readVariables(reader);
     const u16 count = reader.readU16();
@@ -196,9 +196,9 @@ ProcedureList readProcedureList(const res::Resource& resource) {
     return out;
 }
 
-ScriptFunction readScriptFunction(const res::Resource& resource) {
+ScriptFunction readScriptFunction(const LyN::Resource::Resource& resource) {
     resource.expectTag("EFC_");
-    res::Reader reader(resource.data());
+    LyN::Resource::Reader reader(resource.data());
     if (reader.readU32() != 0xC0DEC0DEu || reader.readU32() != 1)
         throw Gear::LoadError("unsupported SCR function version");
     ScriptFunction out;

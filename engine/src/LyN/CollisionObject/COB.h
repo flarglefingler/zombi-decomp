@@ -35,7 +35,7 @@ struct CobFile {
     u32 crossable = 0;  // cob+0x40 mu32_Crossable: a DYN whose mask shares a bit goes through
 };
 
-CobFile parseCob(const res::Resource& resource);  // throws core::LoadError
+CobFile parseCob(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 // A collision mesh: the parts of the .geo (K3D_geometric) that collision reads.
 struct Geometry {

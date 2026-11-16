@@ -4,9 +4,9 @@
 
 namespace snd {
 
-std::vector<Category> parseCategories(const res::Resource& resource) {
+std::vector<Category> parseCategories(const LyN::Resource::Resource& resource) {
     resource.expectTag("SCA_");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     if (r.readU32() != 5) throw Gear::LoadError("category file version is not 5");
     const u32 roots = r.readU32();
     std::vector<Category> categories;

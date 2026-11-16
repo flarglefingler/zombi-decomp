@@ -63,12 +63,12 @@ struct Object {
     u32 fatherKey = 0;  // m_ref.m_key, when the object has a parent
     u32 hierarchyFlags = 0;  // mpt_Hierarchy->u32_Flags
     u32 componentCount = 0;  // u32_Nb
-    std::vector<res::Ref> refs;  // components: role = component class ID
+    std::vector<LyN::Resource::Ref> refs;  // components: role = component class ID
 
-    const res::Ref* component(u32 role) const;  // the first component of a class
-    std::vector<const res::Ref*> components(u32 role) const;  // all of them (e.g. several visuals)
+    const LyN::Resource::Ref* component(u32 role) const;  // the first component of a class
+    std::vector<const LyN::Resource::Ref*> components(u32 role) const;  // all of them (e.g. several visuals)
 };
 
-Object parse(const res::Resource& resource);  // throws core::LoadError
+Object parse(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 }  // namespace LyN::Objects

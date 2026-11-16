@@ -10,7 +10,7 @@ namespace {
 // The localizer tables after mu_MaxInstance (0x80B8B0): mu_LocalizerCount, then by the mode: 3, 4 and 5 a pair
 // (an object's reference, a weight in mB) per localizer (+0x48 / +0x4C of the player data), 6 per entry a channel
 // (+0x4C) and its own list of such pairs (+0x50, three words each). Other modes read nothing.
-void parseLocalizers(SoundKit& k, res::Reader& r, const res::Resource& resource) {
+void parseLocalizers(SoundKit& k, LyN::Resource::Reader& r, const LyN::Resource::Resource& resource) {
     k.localizerCount = r.readU32();  // mu_LocalizerCount (+0x44)
     if (k.localizerCount == 0) return;
     auto pair = [&]() {
@@ -45,12 +45,12 @@ void parseLocalizers(SoundKit& k, res::Reader& r, const res::Resource& resource)
 
 }  // namespace
 
-SoundKit parseSoundKit(const res::Resource& resource) {
+SoundKit parseSoundKit(const LyN::Resource::Resource& resource) {
     resource.expectTag("SNK");
     SoundKit k;
     k.version = resource.version();
     if (k.version < 0x11) throw Gear::LoadError(Gear::format("sound kit version %u not supported", k.version));
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     k.modifierFlags = LyN::K3D::readModifierHeader(r).flags;
     k.useBank = r.readU32() != 0;  // newSnk->m_useBank
     if (!k.useBank) {
@@ -88,7 +88,7 @@ SoundKit parseSoundKit(const res::Resource& resource) {
         r.skip(size);
         auto& stock = k.triggers[slot];
         stock.bytes.assign(header, header + 16 + size);
-        for (const res::Ref& ref : resource.refs()) {
+        for (const LyN::Resource::Ref& ref : resource.refs()) {
             if (!ref.resolvedByLoader() && start <= ref.role && ref.role < r.pos())
                 stock.refs.push_back({ref.key, ref.flags, u32(ref.role - start)});
         }

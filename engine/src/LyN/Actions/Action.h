@@ -94,7 +94,7 @@ struct Action {
     std::vector<Item> items;  // +0x04 count, +0x08
 
     // Throws core::LoadError.
-    static Action load(const res::Resource& resource);
+    static Action load(const LyN::Resource::Resource& resource);
 };
 
 }  // namespace LyN::Actions

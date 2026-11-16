@@ -57,6 +57,6 @@ struct ParticleSystemDef {
     size_t trailingBytes = 0;   // left after the last field (0 in every shipped file)
 };
 
-ParticleSystemDef parseParticleSystem(const res::Resource& resource);  // throws core::LoadError
+ParticleSystemDef parseParticleSystem(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 }  // namespace vfx

@@ -39,6 +39,6 @@ struct MicroConfig {
 };
 
 // Reads a .mic of version 0x1008 (the shipped one); throws core::LoadError for another.
-MicroConfig parseMicroConfig(const res::Resource& resource);
+MicroConfig parseMicroConfig(const LyN::Resource::Resource& resource);
 
 }  // namespace snd

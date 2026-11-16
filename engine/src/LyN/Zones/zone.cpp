@@ -7,11 +7,11 @@
 
 namespace zde {
 
-Zone parse(const res::Resource& resource) {
+Zone parse(const LyN::Resource::Resource& resource) {
     // 0x80B220
     resource.expectTag("ZDE");
     const u32 v = resource.version();
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
 
     // The modifier header (0x6ECBB0): magic, version (3: two more bytes), flags, type, ID, the
     // prefab reference

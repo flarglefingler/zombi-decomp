@@ -12,10 +12,10 @@
 
 namespace LyN::CollisionObject {
 
-CobFile parseCob(const res::Resource& resource) {
+CobFile parseCob(const LyN::Resource::Resource& resource) {
     resource.expectTag("COB");
     const u32 v = resource.version();
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     const LyN::K3D::ModifierHeader header = LyN::K3D::readModifierHeader(r);  // 0x6ECC80
     CobFile c;
 
@@ -187,7 +187,7 @@ World buildWorld(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::S
         try {
             auto bytes = lib.read(key);
             if (!bytes) throw Gear::LoadError("not in any archive");
-            l = std::make_shared<GameMaterialList>(parseGameMaterialList(res::Resource(std::move(*bytes))));
+            l = std::make_shared<GameMaterialList>(parseGameMaterialList(LyN::Resource::Resource(std::move(*bytes))));
         } catch (const std::exception& e) {
             LOG_WARN("game materials %08X (%s): %s", key, lib.nameOf(key).c_str(), e.what());
         }
@@ -202,7 +202,7 @@ World buildWorld(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::S
             inst.objectKey = o.objectKey;
             inst.coiKey = o.coiKey;
             inst.name = lib.nameOf(o.objectKey);
-            inst.cob = parseCob(res::Resource(std::move(*bytes)));
+            inst.cob = parseCob(LyN::Resource::Resource(std::move(*bytes)));
 
             // 0x6B9D60 -> 0x63EBC0: the loader sets runtime bits 2/8,
             // then initialization derives them from the authored bits 1/4.
@@ -223,7 +223,7 @@ World buildWorld(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::S
                 try {
                     auto geo = lib.read(inst.cob.geoKey);
                     if (!geo) throw Gear::LoadError("not in any archive");
-                    const LyN::K3D::Visual visual = LyN::K3D::parseVisual(res::Resource(std::move(*geo)));
+                    const LyN::K3D::Visual visual = LyN::K3D::parseVisual(LyN::Resource::Resource(std::move(*geo)));
                     if (visual.type != LyN::K3D::VisualType::Mesh) throw Gear::LoadError("not a mesh");
                     g = std::make_shared<Geometry>(buildGeometry(visual.mesh));
                 } catch (const std::exception& e) {

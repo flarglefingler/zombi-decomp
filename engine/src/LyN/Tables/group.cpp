@@ -11,11 +11,11 @@ int Group::find(u32 id) const {
     return -1;
 }
 
-Group parseGroup(const res::Resource& resource) {
+Group parseGroup(const LyN::Resource::Resource& resource) {
     // 0x7A66B0: per reference (the header's count), the object and the reference's u16 at +8
     resource.expectTag("GRP_");
     Group g;
-    for (const res::Ref& ref : resource.refs()) g.objects.push_back({ref.key, u16(ref.role)});
+    for (const LyN::Resource::Ref& ref : resource.refs()) g.objects.push_back({ref.key, u16(ref.role)});
 
     return g;
 }

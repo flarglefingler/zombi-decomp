@@ -32,7 +32,7 @@ public:
 
     // The .tbl's "group" reference (0x73B780, after the modifier header), 0 for none. Throws
     // core::LoadError.
-    static u32 groupKey(const res::Resource& tbl);
+    static u32 groupKey(const LyN::Resource::Resource& tbl);
 
     // vt+0x68 (0x6A0F60): the group, the shapes and the defaults; not the links.
     std::unique_ptr<LyN::Objects::Modifier> copy() const override;

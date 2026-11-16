@@ -23,7 +23,7 @@ std::shared_ptr<const GameMaterials> loadGameMaterials(const LyN::BigFile::Libra
         auto bytes = library.read(gmlKey);
         if (!bytes) throw Gear::LoadError("not in any archive");
         out = std::make_shared<GameMaterials>();
-        out->list = LyN::CollisionObject::parseGameMaterialList(res::Resource(std::move(*bytes)));
+        out->list = LyN::CollisionObject::parseGameMaterialList(LyN::Resource::Resource(std::move(*bytes)));
         for (const LyN::CollisionObject::GameMaterial& g : out->list.materials) {
             LyN::MotionLibrary::Material m;
             m.name = g.name;

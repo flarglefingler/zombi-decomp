@@ -33,7 +33,7 @@ int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& sessio
             kitCount++;
             snd::SoundKit kit;
             try {
-                kit = snd::parseSoundKit(res::Resource(*bytes));
+                kit = snd::parseSoundKit(LyN::Resource::Resource(*bytes));
             } catch (const std::exception&) {
                 unreadable++;
                 continue;

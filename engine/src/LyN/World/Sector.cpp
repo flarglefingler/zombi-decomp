@@ -4,7 +4,7 @@ namespace wor {
 
 namespace {
 
-Gear::Vec3 readVec3(res::Reader& r) {
+Gear::Vec3 readVec3(LyN::Resource::Reader& r) {
     const f32 x = r.readF32(), y = r.readF32(), z = r.readF32();
     return {x, y, z};
 }
@@ -14,7 +14,7 @@ Gear::Vec3 readVec3(res::Reader& r) {
 // 0x6EA230, the "u_NbrUsedSector" branch (versions 12 and later): per sector its index and the
 // pt_Sec fields, then the portals. The older branch (a fixed table of tmpMaxSecto sectors) isn't
 // in the shipped data.
-SectorBlock readSectors(res::Reader& r, Gear::Vec3 offset) {
+SectorBlock readSectors(LyN::Resource::Reader& r, Gear::Vec3 offset) {
     SectorBlock b;
     b.version = r.readU32();
     if (b.version < 0xC) throw Gear::LoadError(Gear::format("sector block version %u not supported", b.version));

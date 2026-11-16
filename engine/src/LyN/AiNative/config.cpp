@@ -14,7 +14,7 @@ Config configRead(const LyN::BigFile::Library& library) {
             if (e.name != "default.cfg") continue;
             auto bytes = library.read(e.key);
             if (!bytes) break;
-            const res::Resource r(std::move(*bytes));
+            const LyN::Resource::Resource r(std::move(*bytes));
             const auto d = r.data();
             std::istringstream in(std::string(reinterpret_cast<const char*>(d.data()), d.size()));
             Config c;

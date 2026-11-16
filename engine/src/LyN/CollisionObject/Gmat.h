@@ -32,7 +32,7 @@ struct GameMaterialList {
 };
 
 // GML_ / GMS_ (0x736F70). Throws core::LoadError.
-GameMaterialList parseGameMaterialList(const res::Resource& resource);
+GameMaterialList parseGameMaterialList(const LyN::Resource::Resource& resource);
 
 // 0x737480: the exe's binary search by id (the list is expected sorted); the default record for a
 // null or empty list, id −1, or an id not found.

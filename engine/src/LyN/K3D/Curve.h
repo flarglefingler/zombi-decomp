@@ -28,6 +28,6 @@ private:
     f32 sampleNormalized(f32 x) const;
 };
 
-Curve parseCurve(const res::Resource& resource);  // throws core::LoadError
+Curve parseCurve(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 }  // namespace LyN::K3D

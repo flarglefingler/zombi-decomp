@@ -49,7 +49,7 @@ std::optional<size_t> eventCameraNextKey(const EventTrackRef& track, size_t cue)
     return next;
 }
 
-void cameraOrderApply(const res::Resource& file, const EventTrackRef& track, size_t cueIndex, f32 fraction,
+void cameraOrderApply(const LyN::Resource::Resource& file, const EventTrackRef& track, size_t cueIndex, f32 fraction,
                       LyN::Objects::GameObject& target) {
     // 0x845900: neither an off cue (2) nor the terminal one
     if (cueIndex + 1 >= track.cues.size() || track.cues[cueIndex].flags & 2) return;

@@ -56,11 +56,11 @@ static bool knownFormat(u8 code) {
 // zd_TEX_Load (0x54E8E0) + zd_TEX_LoadImageDesc (0x54E730), the paths of versions 16 to 19 (16: without
 // the fifth skipped u32; the shipped version-16 textures: FONTS.mat's RGH page, HUD_Scan_DA.tex, whose
 // glyphs the minimap's sonar dots draw)
-TextureDesc parseTex(const res::Resource& resource) {
+TextureDesc parseTex(const LyN::Resource::Resource& resource) {
     resource.expectTag("TEX_");
     u32 version = resource.version();
     if (version < 16) throw Gear::LoadError(Gear::format("texture version %u not supported", version));
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     TextureDesc d;
     d.flags = r.readU32();
     r.skip(2);  // two u8 sampler settings (version >= 16)
@@ -94,9 +94,9 @@ TextureDesc parseTex(const res::Resource& resource) {
 }
 
 // Layout worked out from all 25,306 .tdt files (see tools/zombi/texture.py).
-TextureData parseTdt(const res::Resource& resource) {
+TextureData parseTdt(const LyN::Resource::Resource& resource) {
     resource.expectTag("TDT_");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     r.skip(4);  // always 2
     u8 format = r.readU8();
     u8 mips = r.readU8();

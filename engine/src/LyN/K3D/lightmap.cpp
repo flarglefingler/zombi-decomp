@@ -5,9 +5,9 @@ namespace LyN::K3D {
 // Header: the 18-byte modifier header, u32 entry count. Entries are variable-length:
 // {u32 .vii key, u16 texture count (1 lightmap, 3 RNM), u16 width, u16 height,
 //  count x {u16 slot, u32 .tex key}}. Every .vii and .tex key is also in the reference table.
-LightmapList parseLightmapList(const res::Resource& resource) {
+LightmapList parseLightmapList(const LyN::Resource::Resource& resource) {
     resource.expectTag("LML");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError("lightmap list without 0xC0DEC0DE header");
     r.skip(14);
     u32 count = r.readU32();

@@ -17,7 +17,7 @@ f32 BakedCurve::eval(f32 t) const {
 
 namespace {
 
-void readVec3(res::Reader& r, f32 out[3]) {
+void readVec3(LyN::Resource::Reader& r, f32 out[3]) {
     for (int i = 0; i < 3; i++) out[i] = r.readF32();
 }
 
@@ -32,9 +32,9 @@ void shapeOf(u8 old, int& shape, int& mode) {
 }  // namespace
 
 // FUN_00545BD0, inner versions up to 19 (every shipped file is 19).
-EmitterDef parseEmitter(const res::Resource& resource) {
+EmitterDef parseEmitter(const LyN::Resource::Resource& resource) {
     resource.expectTag("PAM_");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     EmitterDef e;
     const u32 v = e.version = r.readU32();
 

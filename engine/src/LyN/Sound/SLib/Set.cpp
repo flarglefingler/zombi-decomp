@@ -8,7 +8,7 @@ namespace {
 
 // One insert's data (each class's Load is at its vtable + 8). Unknown types throw: their size
 // can't be skipped.
-Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 version) {
+Insert readInsert(LyN::Resource::Reader& r, const LyN::Resource::Resource& resource, u16 type, u16 version) {
     auto key = [&] {
         const size_t at = r.pos();
         return resource.keyAt(at, r.readU32());
@@ -201,9 +201,9 @@ bool SoundSet::loops() const {
     return std::any_of(fileDescs.begin(), fileDescs.end(), [](const FileDesc& f) { return f.loop(); });
 }
 
-SoundSet parseSet(const res::Resource& resource) {
+SoundSet parseSet(const LyN::Resource::Resource& resource) {
     resource.expectTag("SET_");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     SoundSet s;
     s.version = r.readU32();
     if (s.version < 8 || s.version > 0x16)
@@ -346,7 +346,7 @@ SoundSet parseSet(const res::Resource& resource) {
 
     // Files come from the reference table, not the tag stream (0x5E9560): every reference
     // the loader resolves whose role (its SLib type) isn't 3 is the next file slot.
-    for (const res::Ref& ref : resource.refs()) {
+    for (const LyN::Resource::Ref& ref : resource.refs()) {
         if (!ref.resolvedByLoader() || ref.role == 3) continue;
         s.files.push_back(ref.key);
         s.fileTypes.push_back(ref.role);

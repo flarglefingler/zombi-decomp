@@ -7,9 +7,9 @@
 
 namespace LyN::K3D {
 
-TrailDef parseTrail(const res::Resource& resource) {
+TrailDef parseTrail(const LyN::Resource::Resource& resource) {
     resource.expectTag("TRG");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
 
     // MDF header (0x6ECBB0): the magic, the version (3: two more bytes), the flags, the class, the ID, the
     // prefab reference
@@ -73,7 +73,7 @@ std::unique_ptr<TrailModifier> TrailModifier::load(const LyN::BigFile::Library& 
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in archives", key));
     return std::make_unique<TrailModifier>(
-        key, objectKey, std::make_shared<const TrailDef>(parseTrail(res::Resource(std::move(*bytes)))));
+        key, objectKey, std::make_shared<const TrailDef>(parseTrail(LyN::Resource::Resource(std::move(*bytes)))));
 }
 
 std::unique_ptr<LyN::Objects::Modifier> TrailModifier::copy() const {

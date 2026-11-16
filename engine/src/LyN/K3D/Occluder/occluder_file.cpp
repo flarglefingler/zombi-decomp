@@ -6,9 +6,9 @@
 
 namespace LyN::K3D {
 
-OccluderFile parseOccluder(const res::Resource& resource) {
+OccluderFile parseOccluder(const LyN::Resource::Resource& resource) {
     resource.expectTag("OCC");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     OccluderFile f;
     f.header = readModifierHeader(r);
 

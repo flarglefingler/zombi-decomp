@@ -7,9 +7,9 @@ namespace LyN::Objects {
 // 0x7E0D40: the modifier header, the group's own reference (0 in the files), the member
 // count, then per member a reference and a flag, a 0x40-byte name and, from version 2, the
 // prefab revision.
-Group parseGroup(const res::Resource& resource) {
+Group parseGroup(const LyN::Resource::Resource& resource) {
     resource.expectTag("GRP");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError("group without 0xC0DEC0DE header");
     const u16 mdfVersion = r.readU16();
     if (mdfVersion == 3) r.skip(2);

@@ -2,9 +2,9 @@
 
 namespace LyN::NavigationModifier {
 
-Nmob parseNmob(const res::Resource& resource) {
+Nmob parseNmob(const LyN::Resource::Resource& resource) {
     resource.expectTag("NMOB");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError(".nmo: no modifier header");
     r.skip(2 + 4 + 2 + 2 + 4);
     Nmob n;

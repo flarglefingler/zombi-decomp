@@ -56,6 +56,6 @@ struct Zone {
 };
 
 // Reads a .zde (0x80B220). Throws core::LoadError.
-Zone parse(const res::Resource& resource);
+Zone parse(const LyN::Resource::Resource& resource);
 
 }  // namespace zde

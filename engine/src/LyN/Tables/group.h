@@ -25,6 +25,6 @@ struct Group {
     int find(u32 id) const;
 };
 
-Group parseGroup(const res::Resource& resource);  // throws core::LoadError
+Group parseGroup(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 }  // namespace tbl

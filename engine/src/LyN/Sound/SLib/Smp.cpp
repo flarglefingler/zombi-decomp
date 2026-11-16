@@ -4,9 +4,9 @@
 
 namespace snd {
 
-MultiPlayer parseMultiPlayer(const res::Resource& resource) {
+MultiPlayer parseMultiPlayer(const LyN::Resource::Resource& resource) {
     resource.expectTag("SMP_");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     MultiPlayer m;
     m.version = r.readU32();
     m.fileCount = r.readU32();
@@ -23,7 +23,7 @@ MultiPlayer parseMultiPlayer(const res::Resource& resource) {
         }
     }
 
-    for (const res::Ref& ref : resource.refs()) {
+    for (const LyN::Resource::Ref& ref : resource.refs()) {
         if (ref.flags == 1) m.children.push_back({ref.key, ref.role});
     }
 
@@ -38,19 +38,19 @@ int MultiPlayer::switchChild(u8 value) const {
     return -1;
 }
 
-Bank parseBank(const res::Resource& resource) {
+Bank parseBank(const LyN::Resource::Resource& resource) {
     resource.expectTag("SNK_");
     Bank b;
-    for (const res::Ref& ref : resource.refs()) {
+    for (const LyN::Resource::Ref& ref : resource.refs()) {
         if (ref.resolvedByLoader()) b.items.push_back({ref.key, ref.role});
     }
 
     return b;
 }
 
-SwitchVariables parseSwitchVariables(const res::Resource& resource) {
+SwitchVariables parseSwitchVariables(const LyN::Resource::Resource& resource) {
     resource.expectTag("SVA_");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     const u32 version = r.readU32();
     if (version > 1) throw Gear::LoadError(Gear::format("switch variables version %u not supported", version));
     auto name = [&] {

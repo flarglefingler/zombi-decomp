@@ -4,9 +4,9 @@
 
 namespace str {
 
-GlyphSource parseFontData(const res::Resource& resource) {
+GlyphSource parseFontData(const LyN::Resource::Resource& resource) {
     resource.expectTag("FOD_");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     if (r.readU16() != 0xC0DE || r.readU16() != 1) throw Gear::LoadError("FOD: unsupported marker or version");
     GlyphSource result;
     result.scaleX = r.readF32();
@@ -27,7 +27,7 @@ std::vector<std::optional<GlyphSource>> materialSources(const LyN::BigFile::Libr
     for (size_t i = 0; i < submaterials.size(); ++i) {
         auto mtaBytes = library.read(submaterials[i]);
         if (!mtaBytes) continue;
-        const res::Resource mta(std::move(*mtaBytes));
+        const LyN::Resource::Resource mta(std::move(*mtaBytes));
         const LyN::K3D::Material layerList = LyN::K3D::parseMaterial(mta);
         if (layerList.layers.empty() || !layerList.layers[0].isClass("SimpleSprite")) continue;
 
@@ -37,19 +37,19 @@ std::vector<std::optional<GlyphSource>> materialSources(const LyN::BigFile::Libr
         if (!textureKey) continue;
         auto texBytes = library.read(textureKey);
         if (!texBytes) continue;
-        const res::Resource tex(std::move(*texBytes));
+        const LyN::Resource::Resource tex(std::move(*texBytes));
 
         // 0x54E730 reads these u16 image dimensions from the TEX header for
         // both versions 16 and 19 shipped by FONTS.mat's four source pages.
-        res::Reader textureReader(tex.data());
+        LyN::Resource::Reader textureReader(tex.data());
         textureReader.skip(6);
         const u16 width = textureReader.readU16();
         const u16 height = textureReader.readU16();
-        for (const res::Ref& ref : tex.refs()) {
+        for (const LyN::Resource::Ref& ref : tex.refs()) {
             if (ref.role != 16) continue;  // TEX's FOD callback (0x54E8E0 -> 0x54EFF0)
             auto fodBytes = library.read(ref.key);
             if (!fodBytes) break;
-            GlyphSource source = parseFontData(res::Resource(std::move(*fodBytes)));
+            GlyphSource source = parseFontData(LyN::Resource::Resource(std::move(*fodBytes)));
             source.width = width;
             source.height = height;
             source.textureKey = textureKey;

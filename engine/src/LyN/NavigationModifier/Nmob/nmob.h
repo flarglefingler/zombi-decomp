@@ -21,6 +21,6 @@ struct Nmob {
 };
 
 // Throws core::LoadError.
-Nmob parseNmob(const res::Resource& resource);
+Nmob parseNmob(const LyN::Resource::Resource& resource);
 
 }  // namespace LyN::NavigationModifier

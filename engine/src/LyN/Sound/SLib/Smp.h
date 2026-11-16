@@ -41,7 +41,7 @@ struct MultiPlayer {
     int switchChild(u8 value) const;
 };
 
-MultiPlayer parseMultiPlayer(const res::Resource& resource);  // throws core::LoadError
+MultiPlayer parseMultiPlayer(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 // Sound switch variables (Variables_SWITCH.sva, tag SVA_; SLib type 8, loader 0x5EBBF0;
 // default.cfg SND_SoundVariablesFile): u32 version (<= 1), u16 count, then per variable
@@ -61,7 +61,7 @@ struct SwitchVariables {
     const Variable* find(u32 id) const;  // 0x5D70C0
 };
 
-SwitchVariables parseSwitchVariables(const res::Resource& resource);  // throws core::LoadError
+SwitchVariables parseSwitchVariables(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 // Sound banks (.snk, tag SNK_, version 0; loader 0xC31DE0): an indexed list of sounds. The
 // data holds 0x80-byte name slots (stripped in the shipped build); the items are the
@@ -76,6 +76,6 @@ struct Bank {
     std::vector<Item> items;
 };
 
-Bank parseBank(const res::Resource& resource);  // throws core::LoadError
+Bank parseBank(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 }  // namespace snd

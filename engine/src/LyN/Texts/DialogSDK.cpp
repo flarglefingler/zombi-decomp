@@ -12,7 +12,7 @@ const TextFile* DialogSdk::file(u32 key) {
     try {
         auto bytes = library_.read(key);
         if (!bytes) throw Gear::LoadError("not in the archives");
-        f = std::make_unique<TextFile>(parseTextFile(res::Resource(std::move(*bytes))));
+        f = std::make_unique<TextFile>(parseTextFile(LyN::Resource::Resource(std::move(*bytes))));
     } catch (const std::exception& e) {
         LOG_WARN("text file %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
     }
@@ -26,7 +26,7 @@ const Line* DialogSdk::line(u32 key) {
     try {
         auto bytes = library_.read(key);
         if (!bytes) throw Gear::LoadError("not in the archives");
-        l = std::make_unique<Line>(parseLine(res::Resource(std::move(*bytes))));
+        l = std::make_unique<Line>(parseLine(LyN::Resource::Resource(std::move(*bytes))));
     } catch (const std::exception& e) {
         LOG_WARN("line %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
     }

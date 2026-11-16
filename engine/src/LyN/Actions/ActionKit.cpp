@@ -14,17 +14,17 @@ std::shared_ptr<const Kit> Kit::load(const LyN::BigFile::Library& library, u32 a
     auto read = [&](u32 key) {
         auto bytes = library.read(key);
         if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
-        return res::Resource(std::move(*bytes));
+        return LyN::Resource::Resource(std::move(*bytes));
     };
 
-    const res::Resource ack = read(ackKey);
+    const LyN::Resource::Resource ack = read(ackKey);
     ack.expectTag("ACK");
 
     // version >= 4: u32 numActions; the actions are the first numActions entries of the reference
     // table, each loaded (0x807460) into the slot its role names. (Version 0 kits, a table of 0x200
     // entries in the data, don't occur.)
     if (ack.version() < 4) throw Gear::LoadError(Gear::format("ACK version %u isn't read", ack.version()));
-    res::Reader r(ack.data());
+    LyN::Resource::Reader r(ack.data());
     const u32 numActions = r.readU32();
     auto kit = std::make_shared<Kit>();
 
@@ -44,7 +44,7 @@ std::shared_ptr<const Kit> Kit::load(const LyN::BigFile::Library& library, u32 a
         return it->second.get();
     };
     for (u32 i = 0; i < numActions && i < ack.refs().size(); i++) {
-        const res::Ref& ref = ack.refs()[i];
+        const LyN::Resource::Ref& ref = ack.refs()[i];
         if (ref.role >= kActionSlots) continue;
         std::unique_ptr<Action> a;
         try {

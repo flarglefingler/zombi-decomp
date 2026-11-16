@@ -147,7 +147,7 @@ ObjectVolume lensFlareVolume(const LensFlare& flare) {
 
 ObjectVolume objectVolume(Assets& assets, const LyN::Objects::Object& o, bool prepared) {
     ObjectVolume volume;
-    for (const res::Ref& ref : o.refs) {
+    for (const LyN::Resource::Ref& ref : o.refs) {
         if (!ref.resolvedByLoader()) continue;
         if (ref.role == LyN::Objects::kComponentVisual) {
             auto vi = assets.visualInstance(ref.key);

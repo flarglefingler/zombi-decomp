@@ -10,7 +10,7 @@ namespace {
 // K3D_material_BasicRabbids::Load (0x500400), versions 17-19 shipped (older layouts
 // throw). Alpha rules from its shader-key builder (0x4FFDC0). Every shipped material
 // ends exactly where this reader stops.
-void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
+void readBasicRabbids(LyN::Resource::Reader& r, MaterialLayer& l) {
     l.classVersion = r.readU32();
     l.classFlags = r.readU32();
     if (l.classVersion < 0xF) l.classFlags &= ~0x2u;  // the loader's fix-ups
@@ -44,7 +44,7 @@ void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
 
 // One UV modifier's data (its Load, vtable +0x1C). Returns false for a class whose data isn't
 // known, since the list has no lengths.
-bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
+bool readUvModifier(LyN::Resource::Reader& r, const std::string& name, UvModifier& m) {
     static const struct {
         const char* name;
         u8 type;
@@ -117,7 +117,7 @@ bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
 }
 
 // A UV mapper (0x4ED1E0). Returns false when a modifier's data can't be read.
-bool readUvMapper(res::Reader& r, UvMapper& mapper) {
+bool readUvMapper(LyN::Resource::Reader& r, UvMapper& mapper) {
     mapper.version = r.readU32();
     if (mapper.version <= 5) return true;
     mapper.type = r.readU8();
@@ -142,7 +142,7 @@ bool readUvMapper(res::Reader& r, UvMapper& mapper) {
 // K3D_material_SplashRabbids::Load (0x5028F0), version 18 shipped (the version gates follow the
 // loader). Every shipped layer reads exactly to its end. Returns false when a UV modifier can't
 // be read.
-bool readSplashRabbids(res::Reader& r, MaterialLayer& l) {
+bool readSplashRabbids(LyN::Resource::Reader& r, MaterialLayer& l) {
     SplashParams& s = l.splash;
     const u32 v = l.classVersion = r.readU32();
     s.flags = r.readU32();
@@ -225,7 +225,7 @@ bool readSplashRabbids(res::Reader& r, MaterialLayer& l) {
 
 // K3D_material_Refraction::Load (0x4F4BC0), version 4 shipped; every layer the parser reaches
 // (33 of the 34) ends exactly. Returns false when a UV modifier can't be read.
-bool readRefraction(res::Reader& r, MaterialLayer& l) {
+bool readRefraction(LyN::Resource::Reader& r, MaterialLayer& l) {
     MaterialLayer::Refraction& f = l.refraction;
     const u32 v = l.classVersion = r.readU32();
     l.textureSlots.assign(2, 0);
@@ -258,7 +258,7 @@ bool readRefraction(res::Reader& r, MaterialLayer& l) {
 // colour, enable}: the diffuse +0x54, the normal map +0x70), the threshold, the blend state, the
 // specular intensity and power, the self-illumination, the cube map's blur and intensity and the UV
 // mapper (0x4ED1E0). Returns false when a UV modifier can't be read.
-bool readProjector(res::Reader& r, MaterialLayer& l) {
+bool readProjector(LyN::Resource::Reader& r, MaterialLayer& l) {
     MaterialLayer::Projector& p = l.projector;
     const u32 v = l.classVersion = r.readU32();
     p.flags = r.readU32() & ~ProjectorFlags::kForce;  // +0x50
@@ -288,7 +288,7 @@ bool readProjector(res::Reader& r, MaterialLayer& l) {
 
 // K3D_material_SkyMat::Load (0x4D7A00), class version 9 shipped; the params block is
 // 0x4D6EB0. Top-level colours are stored reversed (w, z, y, x); layer colours in order.
-void readSkyMat(res::Reader& r, MaterialLayer& l) {
+void readSkyMat(LyN::Resource::Reader& r, MaterialLayer& l) {
     MaterialLayer::Sky& s = l.sky;
     const u32 v = l.classVersion = r.readU32();
     auto colour = [&](f32 c[4]) {
@@ -341,7 +341,7 @@ void readSkyMat(res::Reader& r, MaterialLayer& l) {
 // blended into the G-buffer. Returns false when the data couldn't be read to its end.
 // K3D_material_SmogRabbids::Load (0x4FD000): a closed volume drawn into the smog buffer
 // (rabbids/smog.fx tech_3D). Defaults from 0x4FCCC0.
-void readSmogRabbids(res::Reader& r, MaterialLayer& l) {
+void readSmogRabbids(LyN::Resource::Reader& r, MaterialLayer& l) {
     l.classVersion = r.readU32();
     l.classFlags = r.readU32();                            // +0x50
     MaterialLayer::Smog& s = l.smog;
@@ -359,7 +359,7 @@ void readSmogRabbids(res::Reader& r, MaterialLayer& l) {
     l.alpha = AlphaMode::Blend;
 }
 
-bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
+bool readCrackDirt(LyN::Resource::Reader& r, MaterialLayer& l) {
     l.classVersion = r.readU32();
     l.alpha = AlphaMode::Blend;
     if (l.classVersion < 7) return false;
@@ -410,7 +410,7 @@ bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
 
 // K3D_material_VertexLitTransparency::Load 0x4F6E00. Version 8 is shipped in
 // VFX_Trail.mat; the fixed fields below follow that loader up to both UV mappers.
-bool readVertexTransparency(res::Reader& r, MaterialLayer& l) {
+bool readVertexTransparency(LyN::Resource::Reader& r, MaterialLayer& l) {
     l.classVersion = r.readU32();
     if (l.classVersion != 8) return false;
     l.textureSlots.assign(3, 0);
@@ -448,7 +448,7 @@ bool readVertexTransparency(res::Reader& r, MaterialLayer& l) {
 // branch delegates to seven component readers (0x4EEC20, 0x4EEB90, 0x4EF3A0,
 // 0x4EE970, 0x4EF2D0, 0x4EF1C0, 0x4EE880); each read is kept in its serialized
 // order so the next layer starts at its actual header.
-bool readBasicOpaque(res::Reader& r, MaterialLayer& l) {
+bool readBasicOpaque(LyN::Resource::Reader& r, MaterialLayer& l) {
     l.classVersion = r.readU32();
     if (l.classVersion != 20) return false;
     auto& p = l.basicOpaque;
@@ -483,7 +483,7 @@ bool readBasicOpaque(res::Reader& r, MaterialLayer& l) {
 // K3D_material_SelfIllum::Load 0x4F5980, shipped version 3. The 0x4F5570
 // constructor supplies defaults; the second layer of Cinescreen_RoomGuard follows
 // immediately after this UV mapper.
-bool readSelfIllum(res::Reader& r, MaterialLayer& l) {
+bool readSelfIllum(LyN::Resource::Reader& r, MaterialLayer& l) {
     l.classVersion = r.readU32();
     if (l.classVersion != 3) return false;
     auto& p = l.selfIllum;
@@ -508,7 +508,7 @@ bool readSelfIllum(res::Reader& r, MaterialLayer& l) {
 
 // K3D_material_GPUSprite::Load 0x4FC000 (vt+0x64), over the defaults of 0x4FB760. Every field
 // whatever the version (the shipped four are version 0); its sampler is the diffuse's.
-bool readGpuSprite(res::Reader& r, MaterialLayer& l) {
+bool readGpuSprite(LyN::Resource::Reader& r, MaterialLayer& l) {
     l.classVersion = r.readU32();
     auto& g = l.gpuSprite;
     g.flags = r.readU32();                      // +0x54
@@ -546,7 +546,7 @@ bool readGpuSprite(res::Reader& r, MaterialLayer& l) {
 // K3D_material_LDRBloom::Load 0x4F15C0 (vt+0x64), version 2 shipped (4 layers): the colour in memory
 // order (+0x174..+0x180), the intensity (+0x184) from version 1, the UV mapper (+0xDC) and, from
 // version 2, the texture's use flag (+0x188). The texture (+0xD8) is read before them, as its key.
-bool readLdrBloom(res::Reader& r, MaterialLayer& l) {
+bool readLdrBloom(LyN::Resource::Reader& r, MaterialLayer& l) {
     const u32 v = l.classVersion = r.readU32();
     auto& b = l.ldrBloom;
     l.textureSlots.assign(1, r.readU32());  // +0xD8 (samp_Bloom)
@@ -568,7 +568,7 @@ bool readLdrBloom(res::Reader& r, MaterialLayer& l) {
 // K3D_material_PostProcessMask::Load 0x4F3F70, version 4 shipped (68 layers): the mask texture (+0xD8),
 // the two channel modes (+0x178, +0x174; version 2 reads four words and derives them), from version 4
 // the third (+0x17C), and the UV mapper (+0xDC).
-bool readPostProcessMask(res::Reader& r, MaterialLayer& l) {
+bool readPostProcessMask(LyN::Resource::Reader& r, MaterialLayer& l) {
     const u32 v = l.classVersion = r.readU32();
     auto& p = l.postProcessMask;
     l.textureSlots.assign(1, r.readU32());  // +0xD8
@@ -591,7 +591,7 @@ bool readPostProcessMask(res::Reader& r, MaterialLayer& l) {
 // version 6. Texture 0 (+0x1C0, enabled by +0x1C8), the colour (+0x1DC first: the file stores the
 // memory order reversed) and intensity (+0x1E0), the UV mapper (+0x168), the blend state (+0x1E4)
 // and, from version 7, texture 1 (+0x1C4, enabled by +0x1CC).
-bool readSimpleSprite(res::Reader& r, MaterialLayer& l) {
+bool readSimpleSprite(LyN::Resource::Reader& r, MaterialLayer& l) {
     const u32 v = l.classVersion = r.readU32();
     auto& s = l.simpleSprite;
     l.textureSlots.assign(2, 0);
@@ -615,7 +615,7 @@ bool readSimpleSprite(res::Reader& r, MaterialLayer& l) {
 
 // K3D_material_CastShadowOnly::Load 0x4FB050 (whatever the version, shipped 0: one layer): the
 // texture (+0x54), its enable (+0x58), five floats (+0x5C..+0x6C) and the flags (+0x50).
-bool readCastShadowOnly(res::Reader& r, MaterialLayer& l) {
+bool readCastShadowOnly(LyN::Resource::Reader& r, MaterialLayer& l) {
     l.classVersion = r.readU32();
     auto& c = l.castShadowOnly;
     l.textureSlots.assign(1, r.readU32());      // +0x54
@@ -631,7 +631,7 @@ bool readCastShadowOnly(res::Reader& r, MaterialLayer& l) {
 // K3D_material_PixelLitTransparency::Load 0x4F2D30, version 9 shipped (2 layers). Below version 7 the
 // loader reads nothing after the version. Every field is kept as read (raw bits), in the loader's
 // order; the six texture groups are {key, words}: see MaterialLayer::PixelLit.
-bool readPixelLit(res::Reader& r, MaterialLayer& l) {
+bool readPixelLit(LyN::Resource::Reader& r, MaterialLayer& l) {
     const u32 v = l.classVersion = r.readU32();
     auto& p = l.pixelLit;
     l.textureSlots.assign(6, 0);
@@ -815,9 +815,9 @@ const MaterialLayer* Material::crackDirt() const {
 }
 
 // zd_MAT_Load (0x54B2B0).
-std::vector<u32> parseMaterialList(const res::Resource& resource) {
+std::vector<u32> parseMaterialList(const LyN::Resource::Resource& resource) {
     resource.expectTag("MAT_");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     r.readU16();  // flags
     u16 marker = r.readU16();
     u16 version = r.readU16();
@@ -833,9 +833,9 @@ std::vector<u32> parseMaterialList(const res::Resource& resource) {
 }
 
 // zd_MTA_Load (0x54CAF0), inner version 6.
-Material parseMaterial(const res::Resource& resource) {
+Material parseMaterial(const LyN::Resource::Resource& resource) {
     resource.expectTag("MTA");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     u32 version = r.readU32();
     if (version != 6) throw Gear::LoadError(Gear::format("material version %u not supported", version));
     const u16 flags = r.readU16();  // zd_MTA_Load (0x54CAF0)

@@ -109,7 +109,7 @@ int edgeWeightsCheck(const LyN::BigFile::Library& lib) {
             return LyN::EdgeAnimation::AnimationTrackList();
         }
 
-        return LyN::EdgeAnimation::AnimationTrackList::load(res::Resource(std::move(*bytes)));
+        return LyN::EdgeAnimation::AnimationTrackList::load(LyN::Resource::Resource(std::move(*bytes)));
     };
 
     auto bytes = lib.read(0x05D190B2);  // H_M_reg_Skelet.skn
@@ -118,7 +118,7 @@ int edgeWeightsCheck(const LyN::BigFile::Library& lib) {
         return 1;
     }
 
-    const skl::Skeleton skeleton = skl::Skeleton::load(res::Resource(std::move(*bytes)));
+    const skl::Skeleton skeleton = skl::Skeleton::load(LyN::Resource::Resource(std::move(*bytes)));
     const LyN::EdgeAnimation::Skeleton& edgeSkeleton = *skeleton.edge();
     const LyN::EdgeAnimation::AnimationTrackList weighted =
         load(0xAF000D40);   // MC1_FGH_W01_STD_Select_In: weights 0, 51, 153, 204, 255

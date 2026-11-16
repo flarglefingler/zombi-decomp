@@ -34,10 +34,10 @@ bool sampleProbeClouds(const std::vector<SceneLight>& clouds, Gear::Vec3 p, f32 
     return false;
 }
 
-std::optional<res::Resource> Assets::load(u32 key) {
+std::optional<LyN::Resource::Resource> Assets::load(u32 key) {
     auto bytes = lib_.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("key %08X not in any archive", key));
-    return res::Resource(std::move(*bytes));
+    return LyN::Resource::Resource(std::move(*bytes));
 }
 
 bool Assets::failedBefore(u32 key) { return failed_.count(key) != 0; }
@@ -88,7 +88,7 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
             m->skinned = buildSkinnedRenderMesh(visual.mesh);
         }
 
-        for (const res::Ref& ref : resource->refs()) {
+        for (const LyN::Resource::Ref& ref : resource->refs()) {
             auto bytes = lib_.read(ref.key);
             if (bytes && bytes->size() >= 0x18 && std::memcmp(bytes->data() + 0x14, "MAT_", 4) == 0) {
                 m->materialListKey = ref.key;
@@ -301,22 +301,22 @@ bool hasTag(const std::vector<u8>& bytes, const char* tag) {
 // parameters, reference role 0x10028: component class 40 with flag 0x10000)
 void collectWorldModifiers(const LyN::BigFile::Library& lib, const wor::World& world, LightmapList& out, size_t& lists,
                            std::vector<SceneRenderParams>& renderParams) {
-    for (const res::Ref& ref : world.refs) {
+    for (const LyN::Resource::Ref& ref : world.refs) {
         auto mdf = lib.read(ref.key);
         if (!mdf || !hasTag(*mdf, "MDF_")) continue;
-        const res::Resource mdfResource(std::move(*mdf));  // keep alive: the loop borrows its refs
-        for (const res::Ref& mref : mdfResource.refs()) {
+        const LyN::Resource::Resource mdfResource(std::move(*mdf));  // keep alive: the loop borrows its refs
+        for (const LyN::Resource::Ref& mref : mdfResource.refs()) {
             auto bytes = lib.read(mref.key);
             if (!bytes) continue;
             try {
                 if (hasTag(*bytes, "LML")) {
-                    LightmapList list = parseLightmapList(res::Resource(std::move(*bytes)));
+                    LightmapList list = parseLightmapList(LyN::Resource::Resource(std::move(*bytes)));
                     out.insert(list.begin(), list.end());
                     lists++;
                 } else if (hasTag(*bytes, "RDP")) {
                     SceneRenderParams sp;
                     sp.objectKey = mref.key;
-                    sp.params = wor::parseRenderParams(res::Resource(std::move(*bytes)));
+                    sp.params = wor::parseRenderParams(LyN::Resource::Resource(std::move(*bytes)));
                     renderParams.push_back(std::move(sp));
                 }
             } catch (const std::exception& e) {
@@ -346,7 +346,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         try {
             auto bytes = lib.read(worldKey);
             if (!bytes) continue;
-            const wor::World kit = wor::parse(worldKey, res::Resource(std::move(*bytes)));
+            const wor::World kit = wor::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
             size_t lists = 0;
             LightmapList unused;
 
@@ -372,7 +372,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         try {
             auto bytes = lib.read(worldKey);
             if (!bytes) throw Gear::LoadError("not in any archive");
-            worlds.push_back(wor::parse(worldKey, res::Resource(std::move(*bytes))));
+            worlds.push_back(wor::parse(worldKey, LyN::Resource::Resource(std::move(*bytes))));
             if (!scene.settings && worlds.back().settings) scene.settings = worlds.back().settings;
             collectWorldModifiers(lib, worlds.back(), lightmaps, scene.lightmapLists, scene.worldModifiers);
         } catch (const std::exception& e) {
@@ -428,12 +428,13 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             try {
                 auto bytes = lib.read(objectKey);
                 if (!bytes) throw Gear::LoadError("not in any archive");
-                LyN::Objects::Object o = LyN::Objects::parse(res::Resource(std::move(*bytes)));
-                if (const res::Ref* grp = o.component(LyN::Objects::kComponentGroup)) {
+                LyN::Objects::Object o = LyN::Objects::parse(LyN::Resource::Resource(std::move(*bytes)));
+                if (const LyN::Resource::Ref* grp = o.component(LyN::Objects::kComponentGroup)) {
                     try {
                         auto gbytes = lib.read(grp->key);
                         if (!gbytes) throw Gear::LoadError("not in any archive");
-                        LyN::Objects::Group group = LyN::Objects::parseGroup(res::Resource(std::move(*gbytes)));
+                        LyN::Objects::Group group =
+                            LyN::Objects::parseGroup(LyN::Resource::Resource(std::move(*gbytes)));
                         scene.groups++;
                         for (auto it = group.members.rbegin(); it != group.members.rend(); ++it) {
                             if (!it->key) continue;
@@ -553,13 +554,13 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         positions.push_back(position);
         scene.placements.push_back({objectKey, position, (o.controlFlags & LyN::Objects::kControlApplyInit) != 0});
         try {
-            if (const res::Ref* rdp = o.component(LyN::Objects::kComponentRenderParams)) {
+            if (const LyN::Resource::Ref* rdp = o.component(LyN::Objects::kComponentRenderParams)) {
                 try {
                     auto rbytes = lib.read(rdp->key);
                     if (!rbytes) throw Gear::LoadError("not in any archive");
                     SceneRenderParams sp;
                     sp.objectKey = objectKey;
-                    sp.params = wor::parseRenderParams(res::Resource(std::move(*rbytes)));
+                    sp.params = wor::parseRenderParams(LyN::Resource::Resource(std::move(*rbytes)));
                     sp.transform = world;
                     scene.renderParams.push_back(std::move(sp));
                 } catch (const std::exception& e) {
@@ -577,7 +578,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // Collision objects (role 20) likewise, for cob::World: before the render filter, since
             // collision-only objects don't render
             const size_t firstCollision = scene.collisionObjects.size();
-            for (const res::Ref* coi : o.components(LyN::Objects::kComponentCollision)) {
+            for (const LyN::Resource::Ref* coi : o.components(LyN::Objects::kComponentCollision)) {
                 SceneCollisionObject sc;
                 sc.objectKey = objectKey;
                 sc.coiKey = coi->key;
@@ -598,7 +599,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             }
 
             // MOTION components (role 68) likewise, for the rays' surface stand-in (motion/world.h)
-            for (const res::Ref* mtn : o.components(LyN::Objects::kComponentMotion))
+            for (const LyN::Resource::Ref* mtn : o.components(LyN::Objects::kComponentMotion))
                 scene.motionObjects.push_back({objectKey, mtn->key, world, l.worldKey, applied(li)});
 
             // AI components (role 69) likewise, for the objects the engine's world runs
@@ -646,7 +647,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 scene.aiObjects.push_back(placedObject);
             else if (o.component(LyN::Objects::kComponentZone))
                 scene.zoneObjects.push_back(placedObject);
-            else if (const res::Ref* eve = o.component(LyN::Objects::kComponentEvents)) {
+            else if (const LyN::Resource::Ref* eve = o.component(LyN::Objects::kComponentEvents)) {
                 // 0x6FF6B0 copies track bit 0x100 into its running state at
                 // reset. An EVE needs no AI component to run: the menu's
                 // CineEVT_CamsSnap is one such placed object.
@@ -711,7 +712,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 }
             }
 
-            for (const res::Ref* par : o.components(LyN::Objects::kComponentParticles)) {
+            for (const LyN::Resource::Ref* par : o.components(LyN::Objects::kComponentParticles)) {
                 if (hiddenAtLoad) break;
                 SceneParticles sp;
                 sp.objectKey = objectKey;
@@ -729,7 +730,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // A flare is kept unregistered when its object isn't rendered from load or its file's
             // header lacks bit 2: a level object the engine's world runs registers it later
             // (OBJ_ControlRenderSet / MDF_ControlRenderSet, k3d::LensFlareModifier)
-            if (const res::Ref* lns = o.component(LyN::Objects::kComponentLensFlare)) {
+            if (const LyN::Resource::Ref* lns = o.component(LyN::Objects::kComponentLensFlare)) {
                 if (auto flare = assets.lensFlare(lns->key)) {
                     SceneLensFlare sf;
                     sf.objectKey = objectKey;
@@ -745,7 +746,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
 
             // Its occluders (0x7606C0): a quad or more of a rendered object is entered in the sectors
             // of the object (SectorSystem::addOccluder)
-            for (const res::Ref* occRef : o.components(kComponentOccluder)) {
+            for (const LyN::Resource::Ref* occRef : o.components(kComponentOccluder)) {
                 auto file = assets.occluder(occRef->key);
                 if (!file) continue;
                 SceneOccluder so;
@@ -765,7 +766,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // placeholders (a green and a red spot each) don't, nor 10 more live lights; the
             // engine's world registers them when MDF_ControlRenderSet renders them
             // (K3D/light_modifier.h)
-            for (const res::Ref* lig : o.components(LyN::Objects::kComponentLight)) {
+            for (const LyN::Resource::Ref* lig : o.components(LyN::Objects::kComponentLight)) {
                 if (hiddenAtLoad) break;
                 auto light = assets.light(lig->key);
                 if (light && !(light->header.flags & 4)) {
@@ -785,14 +786,14 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     sl.sectors = sectors;
 
                     // The object's event tracks (.eve -> .tre): only a spin is understood
-                    if (const res::Ref* eve = o.component(LyN::Objects::kComponentEvents)) {
+                    if (const LyN::Resource::Ref* eve = o.component(LyN::Objects::kComponentEvents)) {
                         try {
                             if (auto ebytes = lib.read(eve->key)) {
-                                res::Resource eres(std::move(*ebytes));
-                                for (const res::Ref& ref : eres.refs()) {
+                                LyN::Resource::Resource eres(std::move(*ebytes));
+                                for (const LyN::Resource::Ref& ref : eres.refs()) {
                                     auto tbytes = lib.read(ref.key);
                                     if (!tbytes) continue;
-                                    res::Resource tres(std::move(*tbytes));
+                                    LyN::Resource::Resource tres(std::move(*tbytes));
                                     if (tres.tag() == "TRE_") sl.spin = LyN::Events::parseEventSpin(tres);
                                 }
                             }
@@ -813,7 +814,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // depth layers, for one); each is drawn.
             const auto visuals = o.components(LyN::Objects::kComponentVisual);
             if (visuals.empty() && !hiddenAtLoad) scene.objectsWithoutMesh++;
-            for (const res::Ref* visual : visuals) {
+            for (const LyN::Resource::Ref* visual : visuals) {
                 auto vi = assets.visualInstance(visual->key);
                 u32 visualKey = vi ? vi->visualKey : 0;
                 auto mesh = visualKey ? assets.mesh(visualKey) : nullptr;

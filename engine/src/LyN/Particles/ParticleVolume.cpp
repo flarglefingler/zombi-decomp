@@ -76,7 +76,7 @@ LyN::K3D::ObjectVolume initialVolume() { return LyN::K3D::volumeObjectAsMade(); 
 ParticleVolumeData particleVolumeData(const LyN::BigFile::Library& library, u32 parKey) {
     auto bytes = library.read(parKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", parKey));
-    const ParticleSystemDef def = parseParticleSystem(res::Resource(std::move(*bytes)));
+    const ParticleSystemDef def = parseParticleSystem(LyN::Resource::Resource(std::move(*bytes)));
     ParticleVolumeData data;
     data.modifierFlags = def.modifierFlags;
     data.slots = def.slotCount;
@@ -87,7 +87,7 @@ ParticleVolumeData particleVolumeData(const LyN::BigFile::Library& library, u32 
         auto pamBytes = library.read(el.pamKey);
         if (!pamBytes) continue;
         try {
-            const EmitterDef pam = parseEmitter(res::Resource(std::move(*pamBytes)));
+            const EmitterDef pam = parseEmitter(LyN::Resource::Resource(std::move(*pamBytes)));
             VolumeEmitter e;
             for (int a = 0; a < 3; a++)
                 for (int c = 0; c < 3; c++) e.rows[a][c] = el.local.m[a * 4 + c];

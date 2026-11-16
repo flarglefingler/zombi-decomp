@@ -36,7 +36,7 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const LyN::BigFile::Library
     auto read = [&](u32 key) {
         auto bytes = library.read(key);
         if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
-        return res::Resource(std::move(*bytes));
+        return LyN::Resource::Resource(std::move(*bytes));
     };
 
     auto vi = std::make_shared<const VisualInstance>(parseVisualInstance(read(viiKey)));
@@ -50,7 +50,7 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const LyN::BigFile::Library
     u32 materialKey = 0;
 
     if (vi->visualKey) {
-        res::Resource resource = read(vi->visualKey);
+        LyN::Resource::Resource resource = read(vi->visualKey);
         Visual v = parseVisual(resource);
         if (v.type == VisualType::Lod) {
             resource = read(v.lod.levels[0]);
@@ -65,7 +65,7 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const LyN::BigFile::Library
             // (0x4D0B30: the geometry's +0x68 / +0x6C), and the mesh's .mat (the visual's +0x14: the
             // reference that is a MAT_, as k3d::Assets::mesh finds it). [I] A .lod's: its first level's
             for (const Element& e : v.mesh.elements) elementMaterials.push_back(e.materialId);
-            for (const res::Ref& ref : resource.refs()) {
+            for (const LyN::Resource::Ref& ref : resource.refs()) {
                 auto bytes = library.read(ref.key);
                 if (bytes && bytes->size() >= 0x18 && std::memcmp(bytes->data() + 0x14, "MAT_", 4) == 0) {
                     materialKey = ref.key;

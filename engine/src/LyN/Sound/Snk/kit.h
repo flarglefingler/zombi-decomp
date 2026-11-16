@@ -92,6 +92,6 @@ struct SoundKit {
     bool retrigger() const { return (playMode >> 24) == 1; }
 };
 
-SoundKit parseSoundKit(const res::Resource& resource);  // throws core::LoadError
+SoundKit parseSoundKit(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 }  // namespace snd

@@ -9,7 +9,7 @@
 #include "Pilot/nav_index.h"
 #include "Pilot/Vec4.h"
 
-namespace res {
+namespace LyN::Resource {
 class Reader;
 }
 
@@ -52,7 +52,7 @@ public:
     // The manager gives the mesh's id its index (vt+0x30, +0xB0). Throws core::LoadError where the
     // exe refuses the mesh: a version below 0x82, an id the manager holds, an area type size other
     // than 1.
-    static std::unique_ptr<NavMesh> load(res::Reader& r, NavMeshManager& manager);
+    static std::unique_ptr<NavMesh> load(LyN::Resource::Reader& r, NavMeshManager& manager);
 
     u64 id() const { return id_; }                // +0xB8 (vt+4)
     u16 index() const { return index_; }          // +0xB0 (vt+8, 0x426750)

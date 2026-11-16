@@ -162,7 +162,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         auto bytes = world.library().read(resource);
         if (!bytes) throw Gear::LoadError(Gear::format("EVE animation %08X is absent", resource));
         list_ = std::make_shared<const LyN::EdgeAnimation::AnimationTrackList>(
-            LyN::EdgeAnimation::AnimationTrackList::load(res::Resource(std::move(*bytes))));
+            LyN::EdgeAnimation::AnimationTrackList::load(LyN::Resource::Resource(std::move(*bytes))));
         key_ = resource;
     }
 
@@ -217,7 +217,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                     auto bytes = world.library().read(oldKey);
                     if (!bytes) throw Gear::LoadError(Gear::format("EVE previous animation %08X is absent", oldKey));
                     previousList_ = std::make_shared<const LyN::EdgeAnimation::AnimationTrackList>(
-                        LyN::EdgeAnimation::AnimationTrackList::load(res::Resource(std::move(*bytes))));
+                        LyN::EdgeAnimation::AnimationTrackList::load(LyN::Resource::Resource(std::move(*bytes))));
                     previousKey_ = oldKey;
                 }
 

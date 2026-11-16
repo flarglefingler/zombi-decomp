@@ -210,6 +210,6 @@ struct File {
 };
 
 // Reads the whole file. Throws core::LoadError.
-File parseFile(const res::Resource& resource);
+File parseFile(const LyN::Resource::Resource& resource);
 
 }  // namespace LyN::Motion

@@ -9,7 +9,7 @@
 
 // The container every resource file uses: 0x20-byte header, section 1 (data),
 // section 2 (reference table). Format notes: tools/zombi/resource.py.
-namespace res {
+namespace LyN::Resource {
 
 constexpr u32 kRefUnresolved = 0x10000000;
 
@@ -70,4 +70,4 @@ private:
     size_t pos_ = 0;
 };
 
-}  // namespace res
+}  // namespace LyN::Resource

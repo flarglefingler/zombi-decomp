@@ -28,7 +28,7 @@ struct WorldGroup {
     std::vector<Placement> placements;
 };
 
-WorldGroup parseWorldGroup(const res::Resource& resource);  // throws core::LoadError
+WorldGroup parseWorldGroup(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 // The worlds a group loads now: slot-0 entries, nested groups flattened, in order, without
 // the kit groups (MAP_kit, _kit_ZombiePuppet_*: templates the game clones, placed near the

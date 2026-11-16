@@ -105,7 +105,7 @@ std::shared_ptr<const EmitterDef> EmitterDefs::get(u32 pamKey, LyN::K3D::Assets&
     try {
         auto pbytes = lib.read(pamKey);
         if (!pbytes) throw Gear::LoadError("not in any archive");
-        auto d = std::make_shared<EmitterDef>(parseEmitter(res::Resource(std::move(*pbytes))));
+        auto d = std::make_shared<EmitterDef>(parseEmitter(LyN::Resource::Resource(std::move(*pbytes))));
         for (PhaseDef& ph : d->phases) {
             for (int s = 0; s < kPhaseCurveCount; s++) {
                 if (!ph.curveKeys[s]) continue;
@@ -246,7 +246,7 @@ ParticleWorld::ParticleWorld(const LyN::K3D::Scene& scene, LyN::K3D::Assets& ass
         try {
             auto bytes = lib.read(sp.parKey);
             if (!bytes) throw Gear::LoadError("not in any archive");
-            const ParticleSystemDef def = parseParticleSystem(res::Resource(std::move(*bytes)));
+            const ParticleSystemDef def = parseParticleSystem(LyN::Resource::Resource(std::move(*bytes)));
 
             // 0x759960: a PAR without its apply flag is not self-starting.
             // A script that later applies it resolves the level object and runs

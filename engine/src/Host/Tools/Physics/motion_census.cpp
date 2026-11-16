@@ -72,7 +72,7 @@ int motionCensus(const LyN::BigFile::Library& lib) {
             if (!seen.insert(e.key).second) continue;
             LyN::Motion::File f;
             try {
-                f = LyN::Motion::parseFile(res::Resource(archive->read(e)));
+                f = LyN::Motion::parseFile(LyN::Resource::Resource(archive->read(e)));
             } catch (const Gear::LoadError&) {
                 continue;
             }

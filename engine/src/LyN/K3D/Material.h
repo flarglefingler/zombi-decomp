@@ -487,7 +487,7 @@ struct Material {
     AlphaMode alpha() const { return layers.empty() ? AlphaMode::Opaque : layers[0].alpha; }
 };
 
-std::vector<u32> parseMaterialList(const res::Resource& resource);  // .mat: .mta keys
-Material parseMaterial(const res::Resource& resource);  // .mta
+std::vector<u32> parseMaterialList(const LyN::Resource::Resource& resource);  // .mat: .mta keys
+Material parseMaterial(const LyN::Resource::Resource& resource);  // .mta
 
 }  // namespace LyN::K3D

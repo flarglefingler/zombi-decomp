@@ -61,19 +61,19 @@ SoundWorld::SoundWorld(System& system, const LyN::K3D::Scene& scene) : system_(s
     for (const LyN::K3D::SceneSoundObject& so : scene.soundObjects) {
         const std::string objName = lib.nameOf(so.objectKey);
         std::vector<zde::Zone> zones;
-        for (const res::Ref& ref : so.refs) {
+        for (const LyN::Resource::Ref& ref : so.refs) {
             if (ref.role != zde::kComponent || !ref.resolvedByLoader()) continue;
             try {
                 auto bytes = lib.read(ref.key);
                 if (!bytes) throw Gear::LoadError("not in any archive");
-                zones.push_back(zde::parse(res::Resource(std::move(*bytes))));
+                zones.push_back(zde::parse(LyN::Resource::Resource(std::move(*bytes))));
             } catch (const std::exception& e) {
                 LOG_WARN("zone %08X (%s): %s", ref.key, lib.nameOf(ref.key).c_str(), e.what());
                 zones.push_back({});
             }
         }
 
-        for (const res::Ref& ref : so.refs) {
+        for (const LyN::Resource::Ref& ref : so.refs) {
             if (!ref.resolvedByLoader()) continue;
             try {
                 if (ref.role == kComponentSoundKit) {
@@ -83,7 +83,7 @@ SoundWorld::SoundWorld(System& system, const LyN::K3D::Scene& scene) : system_(s
                     e->objectKey = so.objectKey;
                     e->componentKey = ref.key;
                     e->name = objName;
-                    e->kit = parseSoundKit(res::Resource(std::move(*bytes)));
+                    e->kit = parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
                     e->transform = so.transform;
                     e->position = {so.transform.m[12], so.transform.m[13], so.transform.m[14]};
                     for (int i = 0; i < 3; i++) e->axes[i] = axisOf(so.transform, i);
@@ -105,7 +105,7 @@ SoundWorld::SoundWorld(System& system, const LyN::K3D::Scene& scene) : system_(s
                     f->objectKey = so.objectKey;
                     f->componentKey = ref.key;
                     f->name = objName;
-                    f->field = parseSoundField(res::Resource(std::move(*bytes)));
+                    f->field = parseSoundField(LyN::Resource::Resource(std::move(*bytes)));
 
                     // The field's frame is the file's own (0x835360: the matrix and the offset after the mesh key), not
                     // its object's transform (0x6DF590, 0x6DF500)
@@ -113,7 +113,7 @@ SoundWorld::SoundWorld(System& system, const LyN::K3D::Scene& scene) : system_(s
                     f->inverse = LyN::Math::invert(f->matrix);
                     auto geo = lib.read(f->field.meshKey);
                     if (!geo) throw Gear::LoadError(Gear::format("area mesh %08X missing", f->field.meshKey));
-                    LyN::K3D::Visual visual = LyN::K3D::parseVisual(res::Resource(std::move(*geo)));
+                    LyN::K3D::Visual visual = LyN::K3D::parseVisual(LyN::Resource::Resource(std::move(*geo)));
                     f->mesh = std::make_unique<LyN::K3D::GeometricRay>(visual.mesh);
                     for (int l = 0; l < 2; l++) {
                         if (f->field.banks[l]) f->banks[l] = system_.bank(f->field.banks[l]);

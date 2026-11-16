@@ -189,6 +189,6 @@ struct EmitterDef {
     size_t trailingBytes = 0;         // left after the last field (0 in every shipped file)
 };
 
-EmitterDef parseEmitter(const res::Resource& resource);  // throws core::LoadError
+EmitterDef parseEmitter(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 }  // namespace vfx

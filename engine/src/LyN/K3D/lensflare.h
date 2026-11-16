@@ -40,6 +40,6 @@ struct LensFlare {
     std::vector<Element> elements;
 };
 
-LensFlare parseLensFlare(const res::Resource& resource);  // throws core::LoadError
+LensFlare parseLensFlare(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 }  // namespace LyN::K3D

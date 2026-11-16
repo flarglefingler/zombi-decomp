@@ -89,7 +89,7 @@ public:
     std::shared_ptr<const VisualInstance> visualInstance(u32 viiKey);
 
 private:
-    std::optional<res::Resource> load(u32 key);
+    std::optional<LyN::Resource::Resource> load(u32 key);
     bool failedBefore(u32 key);
     void markFailed(u32 key, const char* what, const std::exception& e);
 
@@ -267,7 +267,7 @@ struct SceneSoundObject {
     u32 objectKey = 0;
     u32 controlFlags = 0;  // mu32_ControlFlags: bit 0x4 = applied (active) at load
     Gear::Mat4 transform;  // world transform (rows = axes)
-    std::vector<res::Ref> refs;  // the object's references; component class in the role
+    std::vector<LyN::Resource::Ref> refs;  // the object's references; component class in the role
 
     // its object's sectors (0x63E1E0): the object pass applies it only while one is active (0x602FE0)
     SectorList sectors;

@@ -26,13 +26,13 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     auto read = [&](u32 key) {
         auto bytes = library.read(key);
         if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
-        return res::Resource(std::move(*bytes));
+        return LyN::Resource::Resource(std::move(*bytes));
     };
 
     // The .skl names the .skn among its references
     u32 sknKey = 0;
-    const res::Resource skl = read(sklKey);
-    for (const res::Ref& r : skl.refs())
+    const LyN::Resource::Resource skl = read(sklKey);
+    for (const LyN::Resource::Ref& r : skl.refs())
         if (library.nameOf(r.key).ends_with(".skn")) sknKey = r.key;
     if (!sknKey) throw Gear::LoadError(Gear::format("%s: no .skn", library.nameOf(sklKey).c_str()));
 

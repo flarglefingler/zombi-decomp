@@ -235,7 +235,7 @@ int motionCheck(const LyN::BigFile::Library& lib) {
             entries++;
             if (!seen.insert(e.key).second) continue;
             try {
-                const LyN::Motion::File f = LyN::Motion::parseFile(res::Resource(archive->read(e)));
+                const LyN::Motion::File f = LyN::Motion::parseFile(LyN::Resource::Resource(archive->read(e)));
                 files++;
                 exact += f.trailingBytes == 0;
                 if (f.trailingBytes) std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), f.trailingBytes);
@@ -272,7 +272,7 @@ void motionHulls(const LyN::BigFile::Library& lib) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".mtn") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
-                const LyN::Motion::File f = LyN::Motion::parseFile(res::Resource(archive->read(e)));
+                const LyN::Motion::File f = LyN::Motion::parseFile(LyN::Resource::Resource(archive->read(e)));
                 for (size_t bi = 0; bi < f.bodies.size(); bi++) {
                     for (size_t si = 0; si < f.bodies[bi].shapes.size(); si++) {
                         const LyN::Motion::Shape& s = f.bodies[bi].shapes[si];

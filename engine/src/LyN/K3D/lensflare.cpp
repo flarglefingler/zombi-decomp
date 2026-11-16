@@ -7,10 +7,10 @@
 namespace LyN::K3D {
 
 // 0x8342A0. Every .lns in the game is version 6 and reads to its end.
-LensFlare parseLensFlare(const res::Resource& resource) {
+LensFlare parseLensFlare(const LyN::Resource::Resource& resource) {
     resource.expectTag("LNS");
     const u32 version = resource.version();
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     LensFlare f;
 
     // zd_FileHeader: its mu32_Flags bit 2 is the modifier's render flag at the object's init

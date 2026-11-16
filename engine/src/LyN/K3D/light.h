@@ -150,7 +150,7 @@ struct Light {
     }
 };
 
-ModifierHeader readModifierHeader(res::Reader& r);  // throws core::LoadError
-Light parseLight(const res::Resource& resource);    // throws core::LoadError
+ModifierHeader readModifierHeader(LyN::Resource::Reader& r);  // throws core::LoadError
+Light parseLight(const LyN::Resource::Resource& resource);    // throws core::LoadError
 
 }  // namespace LyN::K3D

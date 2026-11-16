@@ -4,13 +4,13 @@
 
 namespace snd {
 
-MicroConfig parseMicroConfig(const res::Resource& resource) {
+MicroConfig parseMicroConfig(const LyN::Resource::Resource& resource) {
     // 0x5EAC20: the version and the micro count (u32: the version in the high half), then tagged blocks until the tag
     // 0x10005. Only the micro definitions (0x10000) are kept; 0x10002 / 0x10003 (lists of objects the PC file does not
     // have), 0x10004, 0x10006 / 0x10007 (the names and the 16 slots' words, skipped) and 0x10008 (the mic's flags) are
     // read to stay in step.
     resource.expectTag("MIC_");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     const u32 head = r.readU32();
     const u32 version = head & 0xFFFF0000u;
 

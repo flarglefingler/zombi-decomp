@@ -23,7 +23,7 @@ struct Bone {
 class Skeleton {
 public:
     // Throws core::LoadError.
-    static Skeleton load(const res::Resource& resource);
+    static Skeleton load(const LyN::Resource::Resource& resource);
 
     const std::vector<Bone>& bones() const { return bones_; }
 

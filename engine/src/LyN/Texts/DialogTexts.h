@@ -49,7 +49,7 @@ struct TextFile {
 // reflection chunk the TXDLine's +0x38 holds: u64 id, u32 size (bit 31: a u32 child count
 // follows), its bytes). An empty data section has no entries. Throws core::LoadError for a
 // version below 10 (none ships) or a short file.
-TextFile parseTextFile(const res::Resource& resource);
+TextFile parseTextFile(const LyN::Resource::Resource& resource);
 
 // A line (.oli): its attributes and, per language, its string and its voice. [I] The layout is read
 // off the data (the loader isn't traced): 13 bytes, the label (u32 byte length + UTF-16), a byte (0
@@ -72,6 +72,6 @@ struct Line {
 };
 
 // Throws core::LoadError.
-Line parseLine(const res::Resource& resource);
+Line parseLine(const LyN::Resource::Resource& resource);
 
 }  // namespace txt

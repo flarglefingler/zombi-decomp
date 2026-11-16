@@ -128,7 +128,8 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
         const u32 fir = library.keyByName("FireGlobalMng.fir");
         if (!fir) throw Gear::LoadError("no FireGlobalMng.fir in the archives");
         fire_ = std::make_unique<LyN::FIRe::Manager>(
-            library, LyN::FIRe::parseManager(res::Resource(readFile(library, fir))), "English", fireEngineClock);
+            library, LyN::FIRe::parseManager(LyN::Resource::Resource(readFile(library, fir))), "English",
+            fireEngineClock);
         fireInterface_ = std::make_unique<LyN::FIRe::Interface>(*fire_);
         registry_.add("FIRe::FIRe_Interface", static_cast<FIRe::FIRe_Interface*>(fireInterface_.get()));
     } catch (const std::exception& e) {
@@ -168,7 +169,7 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
             const auto bytes = library.read(w);
             if (!bytes) continue;
             try {
-                const wor::World world = wor::parse(w, res::Resource(*bytes));
+                const wor::World world = wor::parse(w, LyN::Resource::Resource(*bytes));
                 for (u32 o : world.objectKeys) {
                     if (!ai::findComponent(library, o, "rabbids::SoundBankObject")) continue;
                     requested.insert(o);
@@ -529,7 +530,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
     // still loads kit classes separately [I, T10]; take every ActivatorEvent
     // from the actual kit membership, retaining its file's apply flags.
     for (u32 worldKey : wor::kitWorlds(library)) {
-        const wor::World world = wor::parse(worldKey, res::Resource(readFile(library, worldKey)));
+        const wor::World world = wor::parse(worldKey, LyN::Resource::Resource(readFile(library, worldKey)));
         for (u32 key : world.objectKeys)
             if (ai::findComponent(library, key, "rabbids::ActivatorEvent")) loadKitObject(key);
     }
@@ -663,7 +664,7 @@ void PlayerSession::zombieKitsLoad(u32 state) {
     std::vector<u32> wanted;
     for (u32 worldKey : wor::zombieKitWorlds(library, state)) {
         try {
-            const wor::World world = wor::parse(worldKey, res::Resource(readFile(library, worldKey)));
+            const wor::World world = wor::parse(worldKey, LyN::Resource::Resource(readFile(library, worldKey)));
             for (u32 key : world.objectKeys) {
                 std::optional<ai::Component> component;
                 try {
@@ -702,7 +703,7 @@ size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_lis
 
     size_t n = 0;
     try {
-        const wor::World world = wor::parse(key, res::Resource(readFile(library, key)));
+        const wor::World world = wor::parse(key, LyN::Resource::Resource(readFile(library, key)));
         for (u32 o : world.objectKeys) {
             std::optional<ai::Component> c;
             try {
@@ -813,14 +814,15 @@ std::optional<Gear::Mat4> PlayerSession::findStart(const LyN::BigFile::Library& 
     const std::string want = lower(std::string(name)) + ".obj";
     for (u32 w : worldKeys) {
         try {
-            const wor::World world = wor::parse(w, res::Resource(readFile(library, w)));
+            const wor::World world = wor::parse(w, LyN::Resource::Resource(readFile(library, w)));
             for (u32 key : world.objectKeys) {
                 if (lower(library.nameOf(key)) != want) continue;
-                const LyN::Objects::Object o = LyN::Objects::parse(res::Resource(readFile(library, key)));
+                const LyN::Objects::Object o = LyN::Objects::parse(LyN::Resource::Resource(readFile(library, key)));
                 Gear::Mat4 m = o.transform.matrix();
                 if (o.fatherKey) {
                     // (a child's transform is relative to its father's: the scene's rule)
-                    const LyN::Objects::Object f = LyN::Objects::parse(res::Resource(readFile(library, o.fatherKey)));
+                    const LyN::Objects::Object f =
+                        LyN::Objects::parse(LyN::Resource::Resource(readFile(library, o.fatherKey)));
                     m = f.transform.matrix() * m;
                 }
 

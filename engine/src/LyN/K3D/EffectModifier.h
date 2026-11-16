@@ -27,7 +27,7 @@ struct LineEffect {
     Gear::Vec3 boundMin{}, boundMax{};
 };
 
-LineEffect parseLineEffect(const res::Resource& resource);
+LineEffect parseLineEffect(const LyN::Resource::Resource& resource);
 
 // 0x52ECF0: the four corners of a type-2 effect for one camera position.
 std::array<Gear::Vec3, 4> lineEffectCorners(const LineEffect& line, Gear::Vec3 camera);

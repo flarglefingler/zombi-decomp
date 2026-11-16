@@ -4,11 +4,11 @@ namespace vfx {
 
 // 0x7EA4D0 for resource versions >= 51 (all 763 shipped files are 53): the modifier header
 // (0x6ECC80), the sub-systems, then the list, draw mask, colour and size.
-ParticleSystemDef parseParticleSystem(const res::Resource& resource) {
+ParticleSystemDef parseParticleSystem(const LyN::Resource::Resource& resource) {
     resource.expectTag("PAR");
     const u32 resVersion = resource.version();
     if (resVersion < 51) throw Gear::LoadError(Gear::format("particle system version %u not supported", resVersion));
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
     if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError("particle system without 0xC0DEC0DE header");
     r.readU16();  // mu16_MDF_Version
     const u32 modifierFlags = r.readU32();  // mu32_Flags

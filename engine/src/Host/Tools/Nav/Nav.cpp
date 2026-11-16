@@ -78,7 +78,7 @@ int check(const LyN::BigFile::Library& lib) {
             if (lib.find(e.key)->entry != &e) continue;  // each key once
             try {
                 auto bytes = lib.read(e.key);
-                const res::Resource r(std::move(*bytes));
+                const LyN::Resource::Resource r(std::move(*bytes));
                 if (isNmo) {
                     const LyN::NavigationModifier::Nmob n = LyN::NavigationModifier::parseNmob(r);
                     std::printf("nmo %08X %s: actor %u, delays %g %g %g, layers %#x\n", e.key, e.name.c_str(), n.id,
@@ -95,7 +95,7 @@ int check(const LyN::BigFile::Library& lib) {
                 std::vector<u64> ids;
 
                 if (f.available) {
-                    res::Reader rd(r.data());
+                    LyN::Resource::Reader rd(r.data());
                     rd.skip(f.blobOffset);
                     editor.loadBlob(rd, &ids);
                     if (rd.remaining() != 0) throw Gear::LoadError(Gear::format("%zu bytes left", rd.remaining()));

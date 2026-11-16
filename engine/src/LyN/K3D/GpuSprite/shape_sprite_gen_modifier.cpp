@@ -42,7 +42,7 @@ std::unique_ptr<ShapeSpriteGenModifier> ShapeSpriteGenModifier::load(const LyN::
                                                                      u32 objectKey) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
-    const res::Resource r(std::move(*bytes));
+    const LyN::Resource::Resource r(std::move(*bytes));
     const LyN::Objects::ModifierHeader header = LyN::Objects::readModifierHeader(r);
 
     return std::make_unique<ShapeSpriteGenModifier>(key, objectKey, header.flags,

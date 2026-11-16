@@ -21,10 +21,10 @@ bool sameRuleName(std::string_view a, std::string_view b) {
     return true;
 }
 
-res::Resource resource(const LyN::BigFile::Library& library, u32 key) {
+LyN::Resource::Resource resource(const LyN::BigFile::Library& library, u32 key) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError("SCR resource is absent from the archives");
-    return res::Resource(std::move(*bytes));
+    return LyN::Resource::Resource(std::move(*bytes));
 }
 
 }  // namespace

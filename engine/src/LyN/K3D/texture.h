@@ -54,7 +54,7 @@ struct TextureDesc {
     u32 videoKey = 0;  // type-1 animated texture: Bink key (0x54E8E0 -> 0x4DA240)
 };
 
-TextureDesc parseTex(const res::Resource& resource);   // throws core::LoadError
-TextureData parseTdt(const res::Resource& resource);   // throws core::LoadError
+TextureDesc parseTex(const LyN::Resource::Resource& resource);   // throws core::LoadError
+TextureData parseTdt(const LyN::Resource::Resource& resource);   // throws core::LoadError
 
 }  // namespace LyN::K3D

@@ -4,7 +4,7 @@ namespace LyN::K3D {
 
 namespace {
 
-Gear::Vec3 readVec3(res::Reader& r) {
+Gear::Vec3 readVec3(LyN::Resource::Reader& r) {
     Gear::Vec3 v;
     v.x = r.readF32();
     v.y = r.readF32();
@@ -14,7 +14,7 @@ Gear::Vec3 readVec3(res::Reader& r) {
 }
 
 // 0xC15F50: one subsystem, over the defaults of 0xC150B0
-ShapeSpriteGenFile::Subsystem readSubsystem(res::Reader& r, u32 version) {
+ShapeSpriteGenFile::Subsystem readSubsystem(LyN::Resource::Reader& r, u32 version) {
     ShapeSpriteGenFile::Subsystem s;
     s.materialIndex = r.readU8();  // +4
     if (version != 0) {
@@ -49,7 +49,7 @@ ShapeSpriteGenFile::Subsystem readSubsystem(res::Reader& r, u32 version) {
 }
 
 // 0xC15A50: a part's triangles, its area and its box
-ShapeSpriteGenFile::Part readPart(res::Reader& r) {
+ShapeSpriteGenFile::Part readPart(LyN::Resource::Reader& r) {
     ShapeSpriteGenFile::Part p;
     p.triangles.resize(r.readU32());
     for (ShapeSpriteGenFile::Triangle& t : p.triangles) {
@@ -68,9 +68,9 @@ ShapeSpriteGenFile::Part readPart(res::Reader& r) {
 
 }  // namespace
 
-ShapeSpriteGenFile parseShapeSpriteGen(const res::Resource& resource) {
+ShapeSpriteGenFile parseShapeSpriteGen(const LyN::Resource::Resource& resource) {
     resource.expectTag("SSG");
-    res::Reader r(resource.data());
+    LyN::Resource::Reader r(resource.data());
 
     // The modifier header (0x6ECC80): magic 0xC0DEC0DE, mu16_MDF_Version 4, mu32_Flags,
     // u16Type 0x56, mu16_ID and the prefab reference

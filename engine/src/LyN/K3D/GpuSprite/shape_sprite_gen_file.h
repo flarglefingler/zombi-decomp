@@ -60,6 +60,6 @@ struct ShapeSpriteGenFile {
 
 // 0xC15DF0 after the modifier header (0x6ECC80) and the visual item's 14-byte block. Throws
 // core::LoadError.
-ShapeSpriteGenFile parseShapeSpriteGen(const res::Resource& resource);
+ShapeSpriteGenFile parseShapeSpriteGen(const LyN::Resource::Resource& resource);
 
 }  // namespace LyN::K3D

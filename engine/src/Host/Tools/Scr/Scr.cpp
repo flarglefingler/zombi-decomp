@@ -775,7 +775,7 @@ int main(int argc, char** argv) {
         // 0x600E50's active links without fabricating a thunder-specific section state.
         const auto sectorBytes = library.read(0x91D00753u);  // MThaTower_SECTO.wor
         if (!sectorBytes) throw std::runtime_error("SCR sector world missing");
-        const wor::World sectorWorld = wor::parse(0x91D00753u, res::Resource(*sectorBytes));
+        const wor::World sectorWorld = wor::parse(0x91D00753u, LyN::Resource::Resource(*sectorBytes));
         LyN::K3D::SectorSystem sectors;
         sectors.build({sectorWorld});
         world.setSectors(&sectors);
@@ -972,7 +972,7 @@ int main(int argc, char** argv) {
         const auto textBytes = library.read(textLibraryKey);
         if (!textBytes) throw std::runtime_error("SCR text library resource missing");
         scr::Program textProgram;
-        textProgram.libraries.emplace_back(textLibraryKey, scr::readProcedureList(res::Resource(*textBytes)));
+        textProgram.libraries.emplace_back(textLibraryKey, scr::readProcedureList(LyN::Resource::Resource(*textBytes)));
         scr::Variables textCaller;
         textCaller.bufferSize = 140;
         scr::Variable textStock;
@@ -1051,7 +1051,7 @@ int main(int argc, char** argv) {
                 if (kind < 0) continue;
                 const auto bytes = library.read(entry.key);
                 if (!bytes) throw std::runtime_error("SCR resource not in an archive");
-                const res::Resource resource(*bytes);
+                const LyN::Resource::Resource resource(*bytes);
                 try {
                     switch (kind) {
                         case 0:

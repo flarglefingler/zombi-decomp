@@ -4,10 +4,10 @@
 
 namespace LyN::FIRe {
 
-ManagerFile parseManager(const res::Resource& resource) {
+ManagerFile parseManager(const LyN::Resource::Resource& resource) {
     resource.expectTag("FIR");
     const auto data = resource.data();
-    res::Reader r(data);
+    LyN::Resource::Reader r(data);
     if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError(".fir: no modifier header");
     r.skip(14);
     r.readU8();  // 1

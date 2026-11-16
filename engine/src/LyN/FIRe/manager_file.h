@@ -5,7 +5,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace res {
+namespace LyN::Resource {
 class Resource;
 }
 
@@ -40,6 +40,6 @@ struct ManagerFile {
 // [I] The layout is read off the data (the loader isn't traced): the modifier header (18 bytes),
 // u8 1, u32 movie count, u32 0, u32 player count, the movies, the players, u32 0. Throws
 // core::LoadError.
-ManagerFile parseManager(const res::Resource& resource);
+ManagerFile parseManager(const LyN::Resource::Resource& resource);
 
 }  // namespace LyN::FIRe
