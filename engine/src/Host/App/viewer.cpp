@@ -967,7 +967,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     // The benchmark runs' memory attribution (Host/App/bench_stats.h): the large blocks that stay, by call stack
     if (std::getenv("ZD_BENCH_LARGE")) Host::App::Bench::startLargeTracking();
     Host::Overlay::StatusOverlay statusOverlay;  // ZD_OVERLAY: text over the frame, off without it
-    debugfeatures::DebugFeatures debugFeatures;  // ZD_DEBUG: prints which features are on
+    Host::DebugFeatures::DebugFeatures debugFeatures;  // ZD_DEBUG: prints which features are on
 
     // The plain boot (no options, as the Finder launches the app): the only run that may ask for
     // the Data folder with a picker (App/data_folder.h)

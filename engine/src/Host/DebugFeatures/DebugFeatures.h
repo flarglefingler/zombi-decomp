@@ -18,7 +18,7 @@ class PlayerSession;
 // a pad, are read from the game's input in tools::PlayerSession, so the headless mode has them too.)
 // With every ZD_DEBUG feature off it prints and draws nothing. Not the status overlay
 // (Host/Overlay, ours): this is the game's.
-namespace debugfeatures {
+namespace Host::DebugFeatures {
 
 class DebugFeatures {
 public:
@@ -37,4 +37,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace debugfeatures
+}  // namespace Host::DebugFeatures

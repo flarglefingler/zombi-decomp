@@ -11,7 +11,7 @@
 #include "Render/Renderer.h"
 #include "Tools/Play/PlayerSession.h"
 
-namespace debugfeatures {
+namespace Host::DebugFeatures {
 
 struct DebugFeatures::Impl {
     // The renderer's second overlay: the lines of the last frame. The DLL hands its printer (DAT_10397C88 vt+0x18)
@@ -79,4 +79,4 @@ void DebugFeatures::attach(Host::Render::Renderer* renderer, std::function<Host:
     renderer->setDebugOverlay([m](void* cb, void* texture, u32 w, u32 h) { m->draw(cb, texture, w, h); });
 }
 
-}  // namespace debugfeatures
+}  // namespace Host::DebugFeatures
