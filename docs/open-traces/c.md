@@ -1,6 +1,6 @@
 # Open traces C: the retail-check checklist
 
-Category C of [open-traces](../open-traces.md). 208 checks to run in the real PC game, grouped by level or area so one session can walk through them. The walk-through itself (in the order of the game, with the steps, the outcomes and how to report) is [../retail-checklist.md](../retail-checklist.md); this file is the row list it was built from. Each line is `OT id`, where it comes from, what to do and what to look for. Tick a line when done and write the result next to the spec row it came from (fidelity: if retail differs from ours, file it as an A item; if it matches, close the doc text). Where the steps say "from the row" the full wording is at the source.
+Category C of [open-traces](../open-traces.md). 209 checks to run in the real PC game, grouped by level or area so one session can walk through them. The walk-through itself (in the order of the game, with the steps, the outcomes and how to report) is [../retail-checklist.md](../retail-checklist.md); this file is the row list it was built from. Each line is `OT id`, where it comes from, what to do and what to look for. Tick a line when done and write the result next to the spec row it came from (fidelity: if retail differs from ours, file it as an A item; if it matches, close the doc text). Where the steps say "from the row" the full wording is at the source.
 
 ## Ending, credits and campaign route (12)
 
@@ -176,10 +176,11 @@ Category C of [open-traces](../open-traces.md). 208 checks to run in the real PC
 - [ ] **OT-0894** (T122 (2), size S) Retail check of the menu controller's keyboard: in the menus do W/S/A/D, Space, Q or E act (the controller's set-2 keyboard bindings)? Steps and what to look for: Retail steps: at the start screen, the main menu and the options pages press W, S, A, D, Space, Q, E; look for whether any moves the selection or confirms (currently only Return, VK 0x0E, Esc, arrows, Delete act via 0x10007D40)
 - [ ] **OT-0915** (docs/gameplay/flow/plan.md:63-68, size S) Retail: pause and menus. Esc with the backpack open (code: closes the backpack, does not pause, the next press pauses, T117); in menus whether keys other than Return, Esc, arrows and Delete (W/S/A/D, Space, Q, E) move or confirm (T122: controller's keyboard bindings untraced); saving screen's look at a bed save (1.5 s, 'Saving...', T168) \|\| Main menu and pause menu; sleep in bed
 
-## Audio (any level) (2)
+## Audio (any level) (3)
 
 - [ ] **OT-0861** (sound.md:641, size S) RETAIL CHECK: an interrupted sound's fade length (a category/limit steal) and aimed-walk double footsteps need a listening check; the DLL has both speed-timed footsteps (0x10075D60) and animation signals (0x10271420) Steps and what to look for: In retail: walk while aiming (iron sights / aimed walk) in any room and listen for doubled footsteps; spam footsteps and many zombie voices to hear a steal fade length
 - [ ] **OT-0897** (T301 (3), size S) Whether the continue-from-save mission banners match retail (voice is silent in the PC data) Steps and what to look for: Retail: continue a save with an active mission and objective (e.g. after M01) and watch for the mission banner/objective banner at load; compare timing/queue with ours.
+- [ ] **OT-1241** (docs/sound_audit/gaps.md SA-024, deviations.md #11, size M, added 2026-11-16 by the untraced-items audit) Retail capture of the reverb at a known room. The exe's reverb is XAudio2's own (a 0x34-byte FX parameter block, `0x5D7AE0`, echo `0x5D73B0`); the engine's mixer stands in with a native stereo delay and comb model. Steps and what to look for: in a room whose `.smx` aux preset is known, record one cue in the retail game (a loopback capture) and the same cue in the port, and compare the tail's length and level; a difference becomes a tuning row of the reverb model (SA-024).
 
 ## Rendering look (any level) (16)
 
