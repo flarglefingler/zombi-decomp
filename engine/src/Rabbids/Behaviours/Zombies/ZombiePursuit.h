@@ -2,13 +2,15 @@
 
 #include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
 
-// ZombiePursuit (header): BehaviourChase, BehaviourMoveAndPlay, BehaviourScriptedMove, BehaviourPrepareAttack.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ZombiePursuit.h                  BehaviourChase
-//   ZombiePursuit.h          BehaviourMoveAndPlay
-//   ZombiePursuit.h          BehaviourScriptedMove
-//   ZombiePursuit.h         BehaviourPrepareAttack
+// The zombies' pursuit behaviours: the ones that take the zombie toward something and what it does when it gets there.
+//   BehaviourChase          slot 0x1D: the chase of an entity, the speed category set by the distance to it
+//   BehaviourMoveAndPlay    slot 0x17: a path move to a target, then a generic action played there
+//   BehaviourScriptedMove   slot 0x23: a scripted phase's move (the stance, the path move, the wait animation)
+//   BehaviourPrepareAttack  slots 0x3B and 0x4D: the prepare grab and the prepare punch (one class: the slot id is
+//                           the constructor's argument); the lunge played over the dodge's window, then the decision
+// Was: behaviour_chase.h / behaviour_chase.cpp, behaviour_move_and_play.h / behaviour_move_and_play.cpp,
+// behaviour_scripted_move.h / behaviour_scripted_move.cpp, behaviour_prepare_attack.h / behaviour_prepare_attack.cpp.
+// Docs: docs/gameplay/zombies.md 4.4, 6.3.
 
 namespace Rabbids {
 
@@ -25,7 +27,7 @@ class PlayableActor;
 // it's off the target's screen (chaseVoiceAt). Failed without a target entity. docs/gameplay/zombies.md 4.4, 6.3.
 class BehaviourChase final : public BehaviourPathMove {
 public:
-    BehaviourChase() : BehaviourPathMove(0x1D) {}
+    BehaviourChase() : BehaviourPathMove(kBehaviourChase) {}
 
     // 0x100A0B90
     i32 update(f32 dt, bool abort) override;
@@ -43,7 +45,7 @@ private:
 // and the scripted phases' move is one (Rabbids/Behaviours/Zombies/ZombiePursuit.h).
 class BehaviourMoveAndPlay : public BehaviourPathMove {
 public:
-    explicit BehaviourMoveAndPlay(i32 id = 0x17) : BehaviourPathMove(id) {}
+    explicit BehaviourMoveAndPlay(i32 id = kBehaviourMoveAndPlay) : BehaviourPathMove(id) {}
 
     // 0x100AA870(command, speed category, generic, sound item, sight): the path move's (run when
     // the category isn't 0), the generic action, the sound item, the sight
@@ -81,7 +83,7 @@ protected:
 // +0x324 the stance, +0x328 the ragdoll. docs/gameplay/zombies.md 4.4.
 class BehaviourScriptedMove final : public BehaviourMoveAndPlay {
 public:
-    BehaviourScriptedMove() : BehaviourMoveAndPlay(0x23) {}
+    BehaviourScriptedMove() : BehaviourMoveAndPlay(kBehaviourScriptedMove) {}
 
     // 0x100ADED0(command, speed category, animation, stance, ragdoll, sight, phase): the
     // move-and-play's (no sound item), the phase, the stance, the ragdoll
@@ -149,7 +151,7 @@ private:
 
     // vt+0x3C once decided and the window over: the punch's 0x100AAD70 (the result); the grab's
     // 0x100AAD00 (connected: 1; avoided: the result once the miss ended, and the cool-down)
-    void finish(i32* ret);
+    void finish(i32* updateResult);
 
     OBJRef* target_ = nullptr;  // +0x300
     i32 generic_ = -1;             // +0x304

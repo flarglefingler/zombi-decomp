@@ -4,13 +4,14 @@
 #include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Behaviours/BehaviourManager.h"
 
-// ZombieSpecials (header): BehaviourPunch, BehaviourSpit, BehaviourScream, BehaviourJammerTeleport.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ZombieSpecials.h                  BehaviourPunch
-//   ZombieSpecials.h                   BehaviourSpit
-//   ZombieSpecials.h                 BehaviourScream
-//   ZombieSpecials.h               BehaviourJammerTeleport
+// ZombieSpecials: the special zombies' behaviours of the zombies' behaviour table.
+//   BehaviourPunch           0x4E  the armoured zombie's punch: a generic action, damage sent in its hit window
+//   BehaviourSpit            0x55  the spitter's menace, vomit and slime ball launched on a ballistic arc
+//   BehaviourScream          0x5A  the screamer's menace and cry, which copies spawners and wakes the sleepers
+//   BehaviourJammerTeleport  0x50  the radar jammer's vanishing and reappearing at one of her teleport points
+// Was: behaviour_punch.h / behaviour_punch.cpp, behaviour_spit.h / behaviour_spit.cpp,
+// behaviour_scream.h / behaviour_scream.cpp, behaviour_teleport.h / behaviour_teleport.cpp.
+// Specified in docs/gameplay/zombies.md 4.4 and docs/gameplay/zombie_types.md 5.2, 8.2, 9.2, 9.3.
 
 namespace Rabbids {
 
@@ -24,7 +25,7 @@ class Entity;
 // the damage, the zombie's position); it ends with the generic action. docs/gameplay/zombies.md 4.4.
 class BehaviourPunch final : public Behaviour {
 public:
-    i32 id() const override { return 0x4E; }
+    i32 id() const override { return kBehaviourPunch; }
 
     // vt+0x40 (0x100A11D0): the target (its object's reference), the generic action, the damage and
     // whether the prepare connected (+0x7D); the hit and the contact cleared
@@ -65,7 +66,7 @@ private:
 // arc. docs/gameplay/zombie_types.md 5.2.
 class BehaviourSpit final : public Behaviour {
 public:
-    i32 id() const override { return 0x55; }  // 0x100ADFE0
+    i32 id() const override { return kBehaviourSpit; }  // 0x100ADFE0
 
     // 0x100AE6F0 (shared with the grab): the target (its object's reference; none for a dead one)
     void configure(const Entity* target);
@@ -103,7 +104,7 @@ private:
 // first player sent a paf 0x200000. docs/gameplay/zombie_types.md 9.2, 9.3.
 class BehaviourScream final : public Behaviour {
 public:
-    i32 id() const override { return 0x5A; }  // 0x100AD000
+    i32 id() const override { return kBehaviourScream; }  // 0x100AD000
 
     // vt+0x34 (0x100AD970): the target (its object's reference, +8)
     void configure(OBJRef* target) { target_ = target; }
@@ -143,7 +144,7 @@ private:
 // docs/gameplay/zombie_types.md 8.2.
 class BehaviourJammerTeleport final : public Behaviour {
 public:
-    i32 id() const override { return 0x50; }
+    i32 id() const override { return kBehaviourJammerTeleport; }
 
     // vt+0x34 (0x100A6780): the target (its object's reference, +0x10)
     void configure(OBJRef* target) { target_ = target; }

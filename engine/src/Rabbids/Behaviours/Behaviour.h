@@ -26,8 +26,13 @@ class PlayableActor;
 // mirrored (0x01, 0x10, 0x11 ...) have no class: the tables list them with a null factory. [V] the numbers are the
 // DLL's; the names are the classes'.
 enum BehaviourId : i32 {
+    kBehaviourIdle = 0x00,  // the zombies' generic action: the idle, the waits (0x10090ED0)
+    kBehaviourRevive = 0x01,  // not mirrored (the zombies' table lists it with no factory)
     kBehaviourDeath = 0x02,
     kBehaviourDecay = 0x03,
+    kBehaviourSlot04 = 0x04,  // [I] not mirrored, purpose not traced: the zombies' table lists it with no factory
+    kBehaviourSlot05 = 0x05,  // [I] the same
+    kBehaviourGeneric06 = 0x06,  // [I] a zombies' generic action (0x10090620's slot 6), purpose not traced
     kBehaviourHitReaction = 0x07,
     kBehaviourPlayerHitThird = 0x07,
     kBehaviourHitReactionDown = 0x08,
@@ -35,9 +40,11 @@ enum BehaviourId : i32 {
     kBehaviourHitReactionRagdoll = 0x09,
     kBehaviourBurn = 0x0A,
     kBehaviourBurnDeath = 0x0B,
+    kBehaviourSlot0C = 0x0C,  // [I] not mirrored, purpose not traced
     kBehaviourHitSurface = 0x0D,
     kBehaviourHitLanding = 0x0E,
     kBehaviourHitExplosion = 0x0F,
+    kBehaviourWolfTrap = 0x10,  // not mirrored: the wolf trap
     kBehaviourPathMove = 0x11,
     kBehaviourArms = 0x12,
     kBehaviourArmsAim = 0x13,
@@ -47,7 +54,9 @@ enum BehaviourId : i32 {
     kBehaviourForcedMove = 0x19,
     kBehaviourForcedMoveEnd = 0x1A,
     kBehaviourStandStill = 0x1B,
+    kBehaviourReaction = 0x14,  // the zombies' detection reactions: a generic action for a duration (0x10090F90)
     kBehaviourChase = 0x1D,
+    kBehaviourSlot1F = 0x1F,  // [I] not mirrored, purpose not traced (the zombies' table lists it with no factory)
     kBehaviourShoot = 0x20,
     kBehaviourShootRelease = 0x21,
     kBehaviourReload = 0x22,
@@ -66,6 +75,7 @@ enum BehaviourId : i32 {
     kBehaviourAimEnd = 0x33,
     kBehaviourInteraction = 0x34,
     kBehaviourInteraction35 = 0x35,
+    kBehaviourPrepareGrab = 0x3B,  // the zombies' prepare-grab (0x10091330)
     kBehaviourGrab = 0x39,
     kBehaviourStaminaRefill = 0x3C,
     kBehaviourPairedAction = 0x3D,
@@ -73,6 +83,9 @@ enum BehaviourId : i32 {
     kBehaviourPairedPlayer = 0x3D,
     kBehaviourPlayGeneric = 0x3E,
     kBehaviourMeleeAttack = 0x3F,
+    kBehaviourWolfTrap40 =
+        0x40,  // [I] the zombies' generic action beside the wolf trap's slots (docs/gameplay/zombies.md 4.3)
+    kBehaviourWolfTrap41 = 0x41,  // [I] the same
     kBehaviourBackpack = 0x43,
     kBehaviourLadder = 0x44,
     kBehaviourCrouchIn = 0x45,
@@ -83,10 +96,12 @@ enum BehaviourId : i32 {
     kBehaviourSleep = 0x4A,
     kBehaviourObstacle = 0x4B,
     kBehaviourCommode = 0x4C,
+    kBehaviourPreparePunch = 0x4D,  // the zombies' prepare-punch (0x100913A0)
     kBehaviourPunch = 0x4E,
     kBehaviourJammerTeleport = 0x50,
     kBehaviourCrouchGrab = 0x52,
     kBehaviourFinishHim = 0x53,
+    kBehaviourGeneric51 = 0x51,  // [I] a zombies' generic action (0x10090620's slot 0x51), purpose not traced
     kBehaviourSpit = 0x55,
     kBehaviourExtractVirucide = 0x56,
     kBehaviourPlayerHitExplosion = 0x57,
@@ -95,6 +110,7 @@ enum BehaviourId : i32 {
     kBehaviourScream = 0x5A,
     kBehaviourMountedWeapon = 0x5B,
     kBehaviourLadderGrab = 0x5C,
+    kBehaviourEat = 0x5D,  // not mirrored: the cut eating of a dead target (class 0x100A1350)
     kBehaviourRefire = 0x5F,
 };
 

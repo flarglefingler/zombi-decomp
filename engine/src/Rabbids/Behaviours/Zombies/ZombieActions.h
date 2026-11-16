@@ -4,15 +4,18 @@
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Behaviours/ActionBehaviours.h"
 
-// ZombieActions (header): BehaviourPlayAction, BehaviourGenericAction, BehaviourPlayGeneric, BehaviourDelayedAction, BehaviourWaitUpright, BehaviourFall.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ZombieActions.h            BehaviourPlayAction
-//   ZombieActions.h         BehaviourGenericAction
-//   ZombieActions.h           BehaviourPlayGeneric
-//   ZombieActions.h         BehaviourDelayedAction
-//   ZombieActions.h           BehaviourWaitUpright
-//   ZombieActions.h                   BehaviourFall
+// The zombies' behaviours that play an action or a generic action on the puppet.
+//   BehaviourPlayAction     no slot: the base that plays an action or a generic action and ends when it has ended
+//   BehaviourGenericAction  slots 0, 6, 0x14, 0x40, 0x41, 0x51 (the id is the constructor's argument): a generic action
+//                           with a move command submitted every frame, for a duration or until it ends
+//   BehaviourPlayGeneric    slot 0x3E: a generic action played once (the grab-bite's, the finishing blow's reaction)
+//   BehaviourDelayedAction  slot 0x24: an action played after a delay (the zombie's start)
+//   BehaviourWaitUpright    slot 0x31: the generic action that waits for the body to stand up
+//   BehaviourFall           slot 0x15: the airborne category, the actor's sight flattened while it falls
+// Was: behaviour_play_action.h / behaviour_play_action.cpp, behaviour_generic_action.h / behaviour_generic_action.cpp,
+// behaviour_play_generic.h, behaviour_delayed_action.h / behaviour_delayed_action.cpp,
+// behaviour_wait_upright.h / behaviour_wait_upright.cpp, behaviour_fall.h / behaviour_fall.cpp.
+// Docs: docs/gameplay/zombies.md 4.3, 4.4; docs/gameplay/melee.md 5.3, 6.
 
 namespace Rabbids {
 
@@ -85,13 +88,16 @@ public:
     // ended; else the command submitted (0x1025B880) and 1 once the time is out (unless +0x28)
     i32 update(f32 dt, bool abort) override;
 
+    // The mode (+0x24) that picks the idle's generic action by the puppet's speed category (0x10263630)
+    static constexpr i32 kModeBySpeedCategory = 4;
+
 protected:
     i32 id_;
-    f32 duration_ = 0;      // +0x1C
-    f32 timer_ = 0;         // +0x20
-    i32 mode_ = 4;          // +0x24
-    bool untilEnd_ = true;  // +0x28
-    EntityCommand command_;  // +0x2C
+    f32 duration_ = 0;                    // +0x1C
+    f32 timer_ = 0;                       // +0x20
+    i32 mode_ = kModeBySpeedCategory;     // +0x24
+    bool untilEnd_ = true;                // +0x28
+    EntityCommand command_;               // +0x2C
 };
 
 // Behaviour 0x3E of the zombies' table (vtable 0x103241CC, 0x1C bytes, factory 0x10090EF0, also
@@ -101,7 +107,7 @@ protected:
 // the finishing blow's use for the zombie's own reaction (0x10099080, docs/gameplay/melee.md 6).
 class BehaviourPlayGeneric final : public BehaviourPlayAction {
 public:
-    i32 id() const override { return 0x3E; }  // 0x10091420
+    i32 id() const override { return kBehaviourPlayGeneric; }  // 0x10091420
 
     // 0x10091DB0(generic, b1, b2, sound item)
     void configure(i32 generic, bool b1, bool b2, i32 soundItem) {
@@ -121,7 +127,7 @@ public:
 // behaviour's channels until it ends. docs/gameplay/zombies.md 4.3.
 class BehaviourDelayedAction final : public BehaviourPlayAction {
 public:
-    i32 id() const override { return 0x24; }
+    i32 id() const override { return kBehaviourDelayedAction; }
 
     // 0x10091DE0: the action and the delay; started at once without one
     void configure(i32 action, f32 delay);
@@ -147,18 +153,27 @@ private:
 // it ends with the action. docs/gameplay/zombies.md 4.4; docs/gameplay/melee.md 5.3.
 class BehaviourWaitUpright final : public BehaviourGenericAction {
 public:
-    BehaviourWaitUpright() : BehaviourGenericAction(0x31) {}
+    BehaviourWaitUpright() : BehaviourGenericAction(kBehaviourWaitUpright) {}
 
     // 0x10263520
     void enter(bool resumed) override;
 };
 
-// Vtable 0x103244E0; factory 0x10090E80 (zombie behaviour 0x15).
+// Behaviour 0x15 of the zombies' table, the fall (vtable 0x103244E0; factory 0x10090E80): the puppet's airborne
+// category while the actor falls, and the actor's sight flattened onto the horizontal plane every frame (it rights a
+// tumbling pose). Its action (+8) is set to kFallAction, but enter does not play it (0x10091670).
 class BehaviourFall : public BehaviourAction {
 public:
-    BehaviourFall() { action_ = 0x3A; }
-    i32 id() const override { return 0x15; }
+    // The action the fall carries (+8, set by the constructor)
+    static constexpr i32 kFallAction = 0x3A;
+
+    BehaviourFall() { action_ = kFallAction; }
+    i32 id() const override { return kBehaviourFall; }
+
+    // 0x10091670
     void enter(bool resumed) override;
+
+    // 0x100917D0
     i32 update(f32 dt, bool abort) override;
 };
 

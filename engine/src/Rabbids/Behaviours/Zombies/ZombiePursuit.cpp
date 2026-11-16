@@ -14,15 +14,81 @@
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Math/Curves.h"
 
-// ZombiePursuit (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ZombiePursuit.cpp                (no class of its own)
-//   ZombiePursuit.cpp        (no class of its own)
-//   ZombiePursuit.cpp        (no class of its own)
-//   ZombiePursuit.cpp       (no class of its own)
+// The zombies' pursuit behaviours (the header, ZombiePursuit.h, says what each class does):
+//   BehaviourChase          slot 0x1D, update 0x100A0B90: the speed category by the distance to the target
+//   BehaviourMoveAndPlay    slot 0x17, 0x100AA4D0..0x100AA870: the path move, then the generic action at the target
+//   BehaviourScriptedMove   slot 0x23, 0x100ADA60..0x100ADED0: the scripted phase's stance, move and wait animation
+//   BehaviourPrepareAttack  slots 0x3B / 0x4D, 0x100AAFA0..0x100AB990: the lunge, the dodge's decision, the turn
+// Was: behaviour_chase.cpp, behaviour_move_and_play.cpp, behaviour_scripted_move.cpp, behaviour_prepare_attack.cpp.
+// Docs: docs/gameplay/zombies.md 4.4, 6.3.
 
 namespace Rabbids {
+
+namespace {
+// The puppet's speed category (+0x944): 2 runs (the chase inside m_AggressiveRadius, the lunge), 1 is the normal pace
+// (the chase beyond m_NormalRadius); [I] the names, from docs/gameplay/zombies.md 4.5 (rage = category 2, runs)
+constexpr i32 kSpeedCategoryRun = 2;
+constexpr i32 kSpeedCategoryNormal = 1;
+
+// The chase's voice (0x100A0B90): the puppet's own sound list's item 7, played at the first switch to the run
+constexpr i32 kChaseVoiceItem = 7;
+
+// vt+0x94(2): the puppet of kind 2, the target actor's third-person puppet (0x100A0B90)
+constexpr i32 kThirdPersonPuppetKind = 2;
+
+// The owner's entity type (+0x54 m_type) the versus-play test of the chase's voice asks for (0x100A0B90); [I] what
+// the type is isn't traced
+constexpr i32 kVersusOwnerType = 0x23;
+
+// The move-and-play's phase (+0x300)
+constexpr i32 kPhaseMoving = 1;
+constexpr i32 kPhaseArrived = 2;
+constexpr i32 kPhasePlaying = 3;
+
+// The puppet's categories the scripted move and the prepare attack ask for (Puppet::category / categorySet)
+constexpr i32 kCategoryLyingBody = 2;  // a dead body's stance (0x100ADA60), the ragdoll's category
+constexpr i32 kCategoryCrawling = 4;   // crawling (0x10266E60, 0x102720B0(4))
+
+// The scripted move's leg cut (0x102663C0) drawn with the generator: the right leg's when the value is even, else the
+// left's (0x100ADA60); [I] what the two values hash isn't traced
+constexpr u32 kRightLegCut = 0x863D09FCu;
+constexpr u32 kLeftLegCut = 0x060DF401u;
+
+// The scripted move's channel 4 (0x100ADA60 clears it from the actor's behaviours' mask, 0x100ADC50 sets it back),
+// unless the phase cuts its animation on a hit
+constexpr u32 kScriptedMoveChannel = 4u;
+
+// The scripted move's ragdoll start, 0x10276080(0x35, 0.1): [I] named by use, the command's meaning isn't traced
+constexpr i32 kRagdollCommandScripted = 0x35;
+constexpr f32 kRagdollCommandValue = 0.1f;
+
+// The prepare attack's dodge types (+0x30C): 1 the distance, 2 the angle, 3 both; 4..7 add the push (the player's
+// dodge prompt, 0x100E3130): 4 the push, 5 with the angle, 6 with the distance, 7 with both (0x100AB270)
+constexpr i32 kAvoidDistance = 1;
+constexpr i32 kAvoidAngle = 2;
+constexpr i32 kAvoidDistanceAndAngle = 3;
+constexpr i32 kAvoidPush = 4;
+constexpr i32 kAvoidPushAndAngle = 5;
+constexpr i32 kAvoidPushAndDistance = 6;
+constexpr i32 kAvoidPushAngleAndDistance = 7;
+
+// The prepare attack's result (+0x334): 1 connected, 2 avoided
+constexpr i32 kResultConnected = 1;
+constexpr i32 kResultAvoided = 2;
+
+// The grab's miss, a generic action (0x100AAC50): for the variant 1, else the other
+constexpr i32 kGrabMissGenericVariant1 = 0x2000007;
+constexpr i32 kGrabMissGeneric = 0x2000002;
+
+// Degrees to radians (the dodge's cone angle, 0x100AB990) and the half circle of the line-of-sight test (0x10097AB0)
+constexpr f32 kDegreesToRadians = 0.017453292f;
+constexpr f32 kPi = 3.1415927f;
+
+// The smallest component a direction needs to be normalised: the chase's distance (0x100A0B90) and the cone's
+// direction (0x100AAFA0)
+constexpr f32 kChaseDistanceEpsilon = 0.001f;
+constexpr f32 kConeDirectionEpsilon = 0.0001f;
+}  // namespace
 
 void BehaviourChase::chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnemy_Puppet& puppet) {
     // 0x100A0B90, after the first switch to category 2 (0x100D01D0): voice item 7 on the puppet's
@@ -32,14 +98,16 @@ void BehaviourChase::chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnemy_P
     // isn't tested), and not in versus play (game flag bit 6) with an owner of type 0x23
     Entity* actor = target.actorGet();
     if (!actor) return;
+
     bool offScreen = false;
     Puppet* targetPuppet = actor->puppet();
-    if (targetPuppet && targetPuppet->puppetOfKind(2)) {
+    if (targetPuppet && targetPuppet->puppetOfKind(kThirdPersonPuppetKind)) {
         offScreen = true;
     } else {
         const auto* playable = dynamic_cast<PlayableActor*>(actor);
         const Player* gamePlayer = playable ? playable->player() : nullptr;
         if (!gamePlayer || !gamePlayer->view) return;
+
         const Gear::Vec3 zombiePosition = owner.object->posGet();
         Gear::Vec3 screen{};
         g_AIFunctionTable->CAM_View3Dto2D(gamePlayer->view->index, &zombiePosition, &screen);
@@ -47,35 +115,44 @@ void BehaviourChase::chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnemy_P
     }
 
     const GameFlow* flow = GameFlow::instance();
-    const bool versus = flow && (flow->flags() & GameFlow::kFlagMultiplayer) && owner.type() == 0x23;
-    if (offScreen && !versus) puppet.playSound(7, puppet.ownSounds(), -1, -1, 0);
+    const bool versus = flow && (flow->flags() & GameFlow::kFlagMultiplayer) && owner.type() == kVersusOwnerType;
+    if (offScreen && !versus) puppet.playSound(kChaseVoiceItem, puppet.ownSounds(), -1, -1, 0);
 }
 
 i32 BehaviourChase::update(f32 dt, bool abort) {
     // 0x100A0B90
 #pragma clang fp contract(off)
-    const i32 r = BehaviourPathMove::update(dt, abort);
+    const i32 pathResult = BehaviourPathMove::update(dt, abort);
     Entity* target = command_.targetEntity();
-    auto* a = dynamic_cast<BunnyActor*>(owner_);
+    auto* bunny = dynamic_cast<BunnyActor*>(owner_);
 
-    if (a && target) a->chaseFlagSet(target, complete_);  // 0x10258C20
-    BaseEnemy_Puppet* p = puppet();
-    if (!p || command_.targetType != 3 || !target || !a) return kFailed;
-    const Gear::Vec3 ap = a->object->posGet();
-    const Gear::Vec3 tp = target->object->posGet();
-    const f32 x = tp.x - ap.x, y = tp.y - ap.y, z = tp.z - ap.z;
-    f32 d = 0.0f;
+    if (bunny && target) bunny->chaseFlagSet(target, complete_);  // 0x10258C20
+    BaseEnemy_Puppet* enemyPuppet = puppet();
+    if (!enemyPuppet || command_.targetType != 3 || !target || !bunny) return kFailed;
 
-    if (0.001f < std::fabs(x) || 0.001f < std::fabs(y) || 0.001f < std::fabs(z)) d = std::sqrt(y * y + x * x + z * z);
-    const i32 cat = p->speedCategory();  // +0x944
-    speedCategory_ = cat;
-    if (d < a->aggressiveRadius())
-        speedCategory_ = 2;
-    else if (a->normalRadius() < d)
-        speedCategory_ = 1;
-    if (speedCategory_ != cat && p->speedCategorySet(speedCategory_)) chaseVoiceAt(*a, *target, *p);
+    const Gear::Vec3 zombiePosition = bunny->object->posGet();
+    const Gear::Vec3 targetPosition = target->object->posGet();
+    const f32 x = targetPosition.x - zombiePosition.x;
+    const f32 y = targetPosition.y - zombiePosition.y;
+    const f32 z = targetPosition.z - zombiePosition.z;
+    f32 distance = 0.0f;
 
-    return r;
+    if (kChaseDistanceEpsilon < std::fabs(x) || kChaseDistanceEpsilon < std::fabs(y) ||
+        kChaseDistanceEpsilon < std::fabs(z)) {
+        distance = std::sqrt(y * y + x * x + z * z);
+    }
+
+    const i32 previousCategory = enemyPuppet->speedCategory();  // +0x944
+    speedCategory_ = previousCategory;
+    if (distance < bunny->aggressiveRadius())
+        speedCategory_ = kSpeedCategoryRun;
+    else if (bunny->normalRadius() < distance)
+        speedCategory_ = kSpeedCategoryNormal;
+
+    if (speedCategory_ != previousCategory && enemyPuppet->speedCategorySet(speedCategory_))
+        chaseVoiceAt(*bunny, *target, *enemyPuppet);
+
+    return pathResult;
 }
 
 void BehaviourMoveAndPlay::configure(const EntityCommand& command, i32 speedCategory, i32 generic, i32 soundItem,
@@ -90,72 +167,82 @@ void BehaviourMoveAndPlay::configure(const EntityCommand& command, i32 speedCate
 void BehaviourMoveAndPlay::enter(bool resumed) {
     // 0x100AA610
     BehaviourPathMove::enter(resumed);
-    phase_ = 1;
-    if (soundItem_ != -1)
-        if (Puppet* p = owner_ ? owner_->puppet() : nullptr) p->playSound(soundItem_, p->ownSounds(), -1, -1, 0);
+    phase_ = kPhaseMoving;
+
+    if (soundItem_ != -1) {
+        Puppet* ownerPuppet = owner_ ? owner_->puppet() : nullptr;
+        if (ownerPuppet) ownerPuppet->playSound(soundItem_, ownerPuppet->ownSounds(), -1, -1, 0);
+    }
 }
 
 void BehaviourMoveAndPlay::face() {
     // 0x100AA4D0
     if (sight_.x == 0.0f && sight_.y == 0.0f && sight_.z == 0.0f) {
         // A fresh command with the sight and the look of the one it was given (0x10259CA0 twice)
-        EntityCommand o;
-        o.sight = command_.sight;
-        o.look = command_.look;
-        EntityCommand c;
-        c.merge(o);
-        owner_->commandSubmit(c);  // 0x1025B880
+        EntityCommand sightAndLook;
+        sightAndLook.sight = command_.sight;
+        sightAndLook.look = command_.look;
+
+        EntityCommand command;
+        command.merge(sightAndLook);
+        owner_->commandSubmit(command);  // 0x1025B880
 
         return;
     }
 
-    if (BaseEnemy_Puppet* p = puppet()) p->pendingSightSet(sight_);  // +0xD4
+    if (BaseEnemy_Puppet* enemyPuppet = puppet()) enemyPuppet->pendingSightSet(sight_);  // +0xD4
 }
 
 i32 BehaviourMoveAndPlay::update(f32 dt, bool abort) {
     // 0x100AA6B0
     if (abort) return kAborted;
-    i32 r = kRunning;
-    if (phase_ == 1) {
-        r = BehaviourPathMove::update(dt, false);
-        if (r == kDone) {
-            phase_ = 2;
-            r = kRunning;
+
+    i32 result = kRunning;
+    if (phase_ == kPhaseMoving) {
+        result = BehaviourPathMove::update(dt, false);
+        if (result == kDone) {
+            phase_ = kPhaseArrived;
+            result = kRunning;
         }
     }
 
-    if (phase_ != 2) {
-        if (phase_ == 3) {
-            BaseEnemy_Puppet* p = puppet();
-            if (!p || p->actions().genericDone(generic_)) return kDone;  // 0x1025BEA0
+    if (phase_ != kPhaseArrived) {
+        if (phase_ == kPhasePlaying) {
+            BaseEnemy_Puppet* enemyPuppet = puppet();
+            if (!enemyPuppet || enemyPuppet->actions().genericDone(generic_)) return kDone;  // 0x1025BEA0
+
             face();
         }
 
-        return r;
+        return result;
     }
 
     if (generic_ == -1) return kDone;
+
     face();
-    if (BaseEnemy_Puppet* p = puppet()) {
-        p->playGenericAction(generic_, false, false, 0);  // 0x1025BF90
-        kitAction_ = p->actions().kitAction();
+    if (BaseEnemy_Puppet* enemyPuppet = puppet()) {
+        enemyPuppet->playGenericAction(generic_, false, false, 0);  // 0x1025BF90
+        kitAction_ = enemyPuppet->actions().kitAction();
     }
 
-    phase_ = 3;
-    return r;
+    phase_ = kPhasePlaying;
+    return result;
 }
 
 void BehaviourMoveAndPlay::exit(bool aborted) {
     // 0x100AA670
     BehaviourPathMove::exit(aborted);
-    if (!keepGeneric_ && generic_ != -1 && phase_ == 3)
-        if (BaseEnemy_Puppet* p = puppet()) p->stopGenericAction(generic_);  // 0x1025BFE0
+
+    if (!keepGeneric_ && generic_ != -1 && phase_ == kPhasePlaying) {
+        if (BaseEnemy_Puppet* enemyPuppet = puppet()) enemyPuppet->stopGenericAction(generic_);  // 0x1025BFE0
+    }
 }
 
 namespace {
-const ScriptPhase* phaseOf(const Actor* a, u32 i) {
-    auto* b = dynamic_cast<const BunnyActor*>(a);
-    return b && i < b->phases().size() ? &b->phases()[i] : nullptr;
+// The scripted phase of the actor's table at the index (null when the actor isn't a zombie or the index is past it)
+const ScriptPhase* phaseOf(const Actor* actor, u32 index) {
+    auto* bunny = dynamic_cast<const BunnyActor*>(actor);
+    return bunny && index < bunny->phases().size() ? &bunny->phases()[index] : nullptr;
 }
 }  // namespace
 
@@ -170,35 +257,38 @@ void BehaviourScriptedMove::configure(const EntityCommand& command, i32 speedCat
 
 void BehaviourScriptedMove::enter(bool resumed) {
     // 0x100ADA60
-    BaseEnemy_Puppet* p = puppet();
-    if (p) {
-        p->categorySet(stance_);  // vt+0x120
+    BaseEnemy_Puppet* enemyPuppet = puppet();
+    if (enemyPuppet) {
+        enemyPuppet->categorySet(stance_);  // vt+0x120
 
         // Crawling with no leg missing (0x10266E60): a leg cut off (0x102663C0), drawn with the
         // generator: the right one when its value is even, else the left
-        if (p->category(4) && !p->effects().legCut()) {
-            const u32 v = g_zd_Random.step();
-            p->effects().cut(v % 2 != 1 ? 0x863D09FCu : 0x060DF401u);
+        if (enemyPuppet->category(kCategoryCrawling) && !enemyPuppet->effects().legCut()) {
+            const u32 randomValue = g_zd_Random.step();
+            enemyPuppet->effects().cut(randomValue % 2 != 1 ? kRightLegCut : kLeftLegCut);
         }
     }
 
     BehaviourMoveAndPlay::enter(resumed);  // 0x100AA610
-    const ScriptPhase* ph = phaseOf(owner_, phaseIndex_);  // (0x10093B80: a copy)
-    if (owner_ && ph && !ph->cutAnimOnHit) owner_->behavioursMutable().maskSet(owner_->behaviours().mask() & ~4u);
-    if (p && p->category(2)) {
+
+    const ScriptPhase* scriptPhase = phaseOf(owner_, phaseIndex_);  // (0x10093B80: a copy)
+    if (owner_ && scriptPhase && !scriptPhase->cutAnimOnHit)
+        owner_->behavioursMutable().maskSet(owner_->behaviours().mask() & ~kScriptedMoveChannel);
+
+    if (enemyPuppet && enemyPuppet->category(kCategoryLyingBody)) {
         // A dead body's stance: the actor's health to 0 (vt+0xE0(0, 0, 1)), its +0x2C4 cleared
         // (0x10254E80), the generic action kept at the exit (+0x31C), the actor's +0xE8A (its time
         // dead waits for the ragdoll, BunnyActor vt+0x184)
         owner_->healthSet(0.0f, false, true);
         keepGeneric_ = true;
-        if (auto* b = dynamic_cast<BunnyActor*>(owner_)) b->deadStanceSet();
+        if (auto* bunny = dynamic_cast<BunnyActor*>(owner_)) bunny->deadStanceSet();
     }
 
-    if (ragdoll_ && p) {
+    if (ragdoll_ && enemyPuppet) {
         // The puppet in category 2, its +0x284, its ragdoll started (0x10276080(0x35, 0.1))
-        p->categorySet(2);
-        p->ragdollUsedSet(true);
-        p->ragdollCommand(0x35, 0.1f);
+        enemyPuppet->categorySet(kCategoryLyingBody);
+        enemyPuppet->ragdollUsedSet(true);
+        enemyPuppet->ragdollCommand(kRagdollCommandScripted, kRagdollCommandValue);
     }
 }
 
@@ -206,23 +296,33 @@ i32 BehaviourScriptedMove::update(f32 dt, bool abort) {
     // 0x100ADD30: cut on a dispatched hit; a trigger either throughout the move or
     // after reaching the destination and beginning its wait animation.
     if (abort) return kAborted;
-    const ScriptPhase* ph = phaseOf(owner_, phaseIndex_);
-    if (!ph) return BehaviourMoveAndPlay::update(dt, false);
-    const bool hit = ph->cutAnimOnHit && owner_->pafThisFrame();
-    if (!ph->checkAtDestination && ph->trigger.hasMethod() && ph->trigger.run() != 0) return kDone;
+
+    const ScriptPhase* scriptPhase = phaseOf(owner_, phaseIndex_);
+    if (!scriptPhase) return BehaviourMoveAndPlay::update(dt, false);
+
+    const bool hit = scriptPhase->cutAnimOnHit && owner_->pafThisFrame();
+    if (!scriptPhase->checkAtDestination && scriptPhase->trigger.hasMethod() && scriptPhase->trigger.run() != 0)
+        return kDone;
     if (hit) return kDone;
 
     const i32 result = BehaviourMoveAndPlay::update(dt, false);  // 0x100AA6B0
-    if (result == kRunning && phase_ == 3 && ph->trigger.hasMethod() && ph->trigger.run() != 0) return kDone;
+    if (result == kRunning && phase_ == kPhasePlaying && scriptPhase->trigger.hasMethod() &&
+        scriptPhase->trigger.run() != 0)
+        return kDone;
+
     return result;
 }
 
 void BehaviourScriptedMove::exit(bool aborted) {
     // 0x100ADC50
     BehaviourMoveAndPlay::exit(aborted);  // 0x100AA670
-    const ScriptPhase* ph = phaseOf(owner_, phaseIndex_);
-    if (owner_ && ph && !ph->cutAnimOnHit) owner_->behavioursMutable().maskSet(owner_->behaviours().mask() | 4u);
-    if (BaseEnemy_Puppet* p = puppet()) p->steeringMutable().noGravityHoldSet(false);  // vt+0xD4 +0x1B4
+
+    const ScriptPhase* scriptPhase = phaseOf(owner_, phaseIndex_);
+    if (owner_ && scriptPhase && !scriptPhase->cutAnimOnHit)
+        owner_->behavioursMutable().maskSet(owner_->behaviours().mask() | kScriptedMoveChannel);
+
+    // vt+0xD4 +0x1B4
+    if (BaseEnemy_Puppet* enemyPuppet = puppet()) enemyPuppet->steeringMutable().noGravityHoldSet(false);
 }
 
 namespace {
@@ -238,7 +338,7 @@ void BehaviourPrepareAttack::configure(const Entity* target, i32 generic, i32 va
     target_ = target ? g_AIFunctionTable->OBJ_ObjRefGet(target->object) : nullptr;
     distance_ = distance;
     generic_ = generic;
-    angle_ = angleDeg * 0.017453292f;
+    angle_ = angleDeg * kDegreesToRadians;
     variant_ = variant;
     height_ = height;
     avoidType_ = avoidType;
@@ -249,16 +349,17 @@ void BehaviourPrepareAttack::configure(const Entity* target, i32 generic, i32 va
 
 void BehaviourPrepareAttack::enter(bool resumed) {
     // 0x100AB0B0
-    BaseEnemy_Puppet* p = puppet();
+    BaseEnemy_Puppet* enemyPuppet = puppet();
 
     // 0x1025BDF0 -> 0x10273300: the length of the kit action the generic action gives (0 without a
     // puppet or its map)
-    duration_ = p ? p->actionDuration(p->genericLookup(generic_)) : 0.0f;
+    duration_ = enemyPuppet ? enemyPuppet->actionDuration(enemyPuppet->genericLookup(generic_)) : 0.0f;
     rate_ = duration_ / window_;
-    if (p) p->speedCategorySet(2);  // 0x100D01D0
-    if (generic_ != -1 && p) {
-        p->playGenericAction(generic_, false, false, 0);  // 0x1025BF90
-        p->actions().genericSpeedSet(generic_, rate_);  // 0x1025BF30 -> 0x102735F0
+    if (enemyPuppet) enemyPuppet->speedCategorySet(kSpeedCategoryRun);  // 0x100D01D0
+
+    if (generic_ != -1 && enemyPuppet) {
+        enemyPuppet->playGenericAction(generic_, false, false, 0);  // 0x1025BF90
+        enemyPuppet->actions().genericSpeedSet(generic_, rate_);    // 0x1025BF30 -> 0x102735F0
     }
 
     timer_ = 0.0f;
@@ -272,114 +373,130 @@ bool BehaviourPrepareAttack::inAngle(Gear::Vec3 zombie, Gear::Vec3 target) const
     // 0x100AAFA0
 #pragma clang fp contract(off)
     if (!(std::fabs(target.z - zombie.z) < height_)) return false;
-    const Gear::Vec3 s = actor().object->sightGet();  // vt+0x2C
-    f32 x = target.x - zombie.x, y = target.y - zombie.y, z = 0.0f;
-    if (0.0001f < std::fabs(x) || 0.0001f < std::fabs(y)) {
-        const f32 k = 1.0f / std::sqrt(y * y + x * x);
-        x = k * x;
-        y = k * y;
-        z = k * 0.0f;
+
+    const Gear::Vec3 sight = actor().object->sightGet();  // vt+0x2C
+    f32 x = target.x - zombie.x;
+    f32 y = target.y - zombie.y;
+    f32 z = 0.0f;
+
+    if (kConeDirectionEpsilon < std::fabs(x) || kConeDirectionEpsilon < std::fabs(y)) {
+        const f32 scale = 1.0f / std::sqrt(y * y + x * x);
+        x = scale * x;
+        y = scale * y;
+        z = scale * 0.0f;
     }
 
-    return std::cos(angle_) <= y * s.y + x * s.x + s.z * z;
+    return std::cos(angle_) <= y * sight.y + x * sight.x + sight.z * z;
 }
 
 i32 BehaviourPrepareAttack::update(f32 dt, bool) {
     // 0x100AB270
 #pragma clang fp contract(off)
-    i32 ret = 0;
+    i32 updateResult = 0;
     timer_ = dt + timer_;
     if (!target_) return kFailed;
-    Actor& a = actor();
-    PlayableActor* pa = playableOf(target_);
-    if (!pa) return kFailed;
-    const bool alive = 0.0f < pa->health();  // +0x1B4
-    BaseEnemy_Puppet* p = puppet();
-    const bool crawling = p && p->category(4);  // (vt+0x94(0): its own puppet) 0x102720B0(4)
+
+    Actor& zombieActor = actor();
+    PlayableActor* targetPlayer = playableOf(target_);
+    if (!targetPlayer) return kFailed;
+
+    const bool alive = 0.0f < targetPlayer->health();  // +0x1B4
+    BaseEnemy_Puppet* enemyPuppet = puppet();
+
+    // (vt+0x94(0): its own puppet) 0x102720B0(4)
+    const bool crawling = enemyPuppet && enemyPuppet->category(kCategoryCrawling);
 
     // The dodge's prompt for the types with the push, once its start is reached
-    if (!prompted_ && !crawling && (avoidType_ == 4 || avoidType_ == 5 || avoidType_ == 6 || avoidType_ == 7) &&
+    if (!prompted_ && !crawling &&
+        (avoidType_ == kAvoidPush || avoidType_ == kAvoidPushAndAngle || avoidType_ == kAvoidPushAndDistance ||
+         avoidType_ == kAvoidPushAngleAndDistance) &&
         qteStart_ <= timer_) {
-        pa->avoidWindowOpen();  // 0x100E3130
+        targetPlayer->avoidWindowOpen();  // 0x100E3130
         prompted_ = true;
     }
 
     if (!((timer_ < window_ && alive) || decided_)) {
-        const Gear::Vec3 zp = a.object->posGet();
-        const Gear::Vec3 tp = pa->object->posGet();
-        const f32 dx = zp.x - tp.x, dy = zp.y - tp.y, dz = zp.z - tp.z;
+        const Gear::Vec3 zombiePosition = zombieActor.object->posGet();
+        const Gear::Vec3 targetPosition = targetPlayer->object->posGet();
+        const f32 dx = zombiePosition.x - targetPosition.x;
+        const f32 dy = zombiePosition.y - targetPosition.y;
+        const f32 dz = zombiePosition.z - targetPosition.z;
         const bool beyond = distance_ * distance_ <= dy * dy + dx * dx + dz * dz;
         bool avoided = false;
         bool close = false;  // the dodge's window closed (0x100DF170) unless crawling
 
         switch (avoidType_) {
-            case 1:
+            case kAvoidDistance:
                 avoided = beyond;
                 break;
-            case 2:
-                avoided = !inAngle(zp, tp);
+            case kAvoidAngle:
+                avoided = !inAngle(zombiePosition, targetPosition);
                 break;
-            case 3:
-                avoided = beyond || !inAngle(zp, tp);
+            case kAvoidDistanceAndAngle:
+                avoided = beyond || !inAngle(zombiePosition, targetPosition);
                 break;
-            case 4:
-                avoided = pa->avoidTake();
+            case kAvoidPush:
+                avoided = targetPlayer->avoidTake();
                 close = true;
                 break;  // 0x100AAF50
-            case 5:
-                avoided = pa->avoidTake() || !inAngle(zp, tp);
+            case kAvoidPushAndAngle:
+                avoided = targetPlayer->avoidTake() || !inAngle(zombiePosition, targetPosition);
                 close = true;
                 break;
-            case 6:
-                avoided = pa->avoidTake() || beyond;
+            case kAvoidPushAndDistance:
+                avoided = targetPlayer->avoidTake() || beyond;
                 close = true;
                 break;
-            case 7:
-                avoided = pa->avoidTake() || !inAngle(zp, tp) || beyond;
+            case kAvoidPushAngleAndDistance:
+                avoided = targetPlayer->avoidTake() || !inAngle(zombiePosition, targetPosition) || beyond;
                 close = true;
                 break;
             default:
                 break;
         }
 
-        if (close && !crawling) pa->avoidWindowClose();  // 0x100DF170
+        if (close && !crawling) targetPlayer->avoidWindowClose();  // 0x100DF170
 
         // (0x1006E130: the actor's AI model fetched, nothing done)
-        auto* det = dynamic_cast<ActorDetector*>(&a);
-        const bool sight = det && det->lineOfSight(*pa, 3.1415927f);  // 0x10097AB0(π)
-        if (!avoided && pa->attackable(a.object) && alive && sight)  // 0x100DCF70
-            result_ = 1;
+        auto* detector = dynamic_cast<ActorDetector*>(&zombieActor);
+        const bool seesTarget = detector && detector->lineOfSight(*targetPlayer, kPi);  // 0x10097AB0(π)
+        if (!avoided && targetPlayer->attackable(zombieActor.object) && alive && seesTarget)  // 0x100DCF70
+            result_ = kResultConnected;
         else
-            result_ = 2;
-        decided(pa);  // vt+0x38
+            result_ = kResultAvoided;
+
+        decided(targetPlayer);  // vt+0x38
         decided_ = true;
     }
 
-    if (decided_ && window_ <= timer_) finish(&ret);  // vt+0x3C
+    if (decided_ && window_ <= timer_) finish(&updateResult);  // vt+0x3C
 
     // Facing the target: sight and look at it (0x1000CBA0, 0x1025A4E0 twice), submitted (0x1025B880)
     if (entityOfRef(target_)) {
-        EntityCommand c;
-        c.sight.entity(pa);
-        c.look.entity(pa);
-        a.commandSubmit(c);
+        EntityCommand command;
+        command.sight.entity(targetPlayer);
+        command.look.entity(targetPlayer);
+        zombieActor.commandSubmit(command);
     }
 
     // The turn's rate: m_PrepareGrab_RotationSpeedCoeffCurve at the timer into the steering's sight
     // scale (+0x218). (MTH_FloatCurveMarkerSet first: the curve editor's marker, not mirrored)
-    auto* bunny = dynamic_cast<BunnyActor*>(&a);
-    if (p && bunny && bunny->prepareTurnCurve())
-        p->steeringMutable().sightScaleSet(g_AIFunctionTable->MTH_FloatCurve(bunny->prepareTurnCurve(), timer_));
+    auto* bunny = dynamic_cast<BunnyActor*>(&zombieActor);
+    if (enemyPuppet && bunny && bunny->prepareTurnCurve()) {
+        enemyPuppet->steeringMutable().sightScaleSet(
+            g_AIFunctionTable->MTH_FloatCurve(bunny->prepareTurnCurve(), timer_));
+    }
 
     // (+0x31C: the debug display of the dodge's cone, 0x100AA9F0: not mirrored)
-    return ret;
+    return updateResult;
 }
 
 void BehaviourPrepareAttack::decided(PlayableActor* target) {
-    if (id() != 0x3B || result_ != 2) return;  // the punch's 0x10272340 does nothing
+    // the punch's 0x10272340 does nothing
+    if (id() != kBehaviourPrepareGrab || result_ != kResultAvoided) return;
 
     // 0x100AAC50: the miss
-    generic_ = variant_ == 1 ? 0x2000007 : 0x2000002;
+    generic_ = variant_ == 1 ? kGrabMissGenericVariant1 : kGrabMissGeneric;
 
     // 0x100AAD90: the player's camera shakes by the side the zombie is on (0x100E31B0). Then the
     // target's playable actor (vt+0x12C) queues m_Rumble_GrabNearly (+0xB0C..+0xB24 to
@@ -389,27 +506,28 @@ void BehaviourPrepareAttack::decided(PlayableActor* target) {
         target->rumbleGrabNearly();
     }
 
-    if (BaseEnemy_Puppet* p = puppet()) p->playGenericAction(generic_, false, false, 0);  // 0x1025BF90
+    // 0x1025BF90
+    if (BaseEnemy_Puppet* enemyPuppet = puppet()) enemyPuppet->playGenericAction(generic_, false, false, 0);
     if (auto* bunny = dynamic_cast<BunnyActor*>(&actor())) bunny->rageMissedGrab();  // 0x10098380
 }
 
-void BehaviourPrepareAttack::finish(i32* ret) {
-    if (id() != 0x3B) {
-        *ret = result_;  // 0x100AAD70
+void BehaviourPrepareAttack::finish(i32* updateResult) {
+    if (id() != kBehaviourPrepareGrab) {
+        *updateResult = result_;  // 0x100AAD70
         return;
     }
 
     // 0x100AAD00
-    if (result_ == 1) {
-        *ret = 1;
+    if (result_ == kResultConnected) {
+        *updateResult = kResultConnected;
         return;
     }
 
-    BaseEnemy_Puppet* p = puppet();
-    if (!p || p->actions().genericDone(generic_)) {  // 0x1025BEA0
-        *ret = result_;
+    BaseEnemy_Puppet* enemyPuppet = puppet();
+    if (!enemyPuppet || enemyPuppet->actions().genericDone(generic_)) {  // 0x1025BEA0
+        *updateResult = result_;
         if (auto* bunny = dynamic_cast<BunnyActor*>(&actor())) {
-            bunny->idleExtraSet(bunny->prepareGrabCoolDown());  // +0xE54
+            bunny->idleExtraSet(bunny->prepareGrabCoolDown());                 // +0xE54
             bunny->grabCoolDownOverSet(bunny->prepareGrabCoolDown() <= 0.0f);  // +0xE58
         }
     }
@@ -418,12 +536,16 @@ void BehaviourPrepareAttack::finish(i32* ret) {
 void BehaviourPrepareAttack::exit(bool aborted) {
     // 0x100AB170
     BehaviourPathMove::exit(aborted);  // 0x100A78A0
-    BaseEnemy_Puppet* p = puppet();
-    if (p) p->steeringMutable().sightScaleSet(1.0f);
-    if (generic_ != -1 && p) p->stopGenericAction(generic_);  // 0x1025BFE0
-    if (PlayableActor* pa = playableOf(target_)) {
-        if (p && p->category(4)) return;  // (the target's puppet and its own: a crawler leaves it)
-        pa->avoidWindowClose();           // 0x100DF170
+
+    BaseEnemy_Puppet* enemyPuppet = puppet();
+    if (enemyPuppet) enemyPuppet->steeringMutable().sightScaleSet(1.0f);
+    if (generic_ != -1 && enemyPuppet) enemyPuppet->stopGenericAction(generic_);  // 0x1025BFE0
+
+    if (PlayableActor* targetPlayer = playableOf(target_)) {
+        // (the target's puppet and its own: a crawler leaves it)
+        if (enemyPuppet && enemyPuppet->category(kCategoryCrawling)) return;
+
+        targetPlayer->avoidWindowClose();  // 0x100DF170
     }
 }
 

@@ -32,15 +32,90 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Puppet/Steering.h"
 
-// ZombieGrabs (source): the grab-bite and the zombies' paired action (the flagged half of the old grab files).
+// ZombieGrabs (source): the zombie's grab-bite (slot 0x39) and its paired action (slot 0x3D).
+//
+// BehaviourGrab runs a grab as phases (grab, struggle, bite, feeding): each phase starts a paired action on the zombie
+// (BehaviourPairedBunny here) and one on the player (PlayerPaired.h), both on the same update of the managers, and
+// waits for the zombie's to end.// This unit is built with -ffp-contract=off (CMake's list); the crouch-area and ladder grabs that share the pair are in
+// ZombieEnvironmentGrabs.cpp, which is not (the old grab file was split in two for that).
+//
+// Was: behaviour_grab.cpp, behaviour_paired_bunny.cpp (the flagged half of the old grab files).
+// Specified by docs/gameplay/zombies.md 4.4 and docs/player.md, Behaviours.
 
 namespace Rabbids {
 
 namespace {
 
+// The auto-injector's item (the struggle's counter spends one) and the actions the player presses to counter
 constexpr i32 kAutoInjector = 0x1FB;
 constexpr u32 kCounterWithInjector = 4;
 constexpr u32 kCounterCrawler = 0x16;
+
+// The struggle's prompt (0x100A20A0): menu file 5, the rank of the line for the injector and for a crawler
+constexpr i32 kStruggleTextFile = 5;
+constexpr i32 kStruggleTextInjector = 0x9B;
+constexpr i32 kStruggleTextCrawler = 0x9C;
+
+// The puppet category of a crawler (0x102720B0(4)) and the soft collision's excluded bits while the zombie grabs (vt+0xE0,
+// 0x100130C0: set with 6, cleared at the end)
+constexpr i32 kCrawlerCategory = 4;
+constexpr u32 kGrabSoftColExcluded = 6;
+
+// The paf type of a zombie's grab kill (the same as its punch's, 0x1008001: the infection, docs/gameplay/flow/death.md)
+constexpr u32 kGrabKillType = 0x1008001;
+
+// The zombie puppet's signal list that puts the player's weapon away at once (list 1012, 0x100A20A0)
+constexpr i64 kSignalListWeaponAway = 0x3F4;
+
+// The alignment modes of a paired action's two sides (BehaviourPairedAction::AlignMode, +0x5C): the zombie's onto the
+// partner's reference bone, the player's its own turned to face the partner
+constexpr i32 kAlignPartnerFaced = 4;
+constexpr i32 kAlignOwnFacing = 5;
+
+// The generic actions of the grab's phases (docs/gameplay/zombies.md 4.4): both sides play the same one unless the
+// comment says otherwise. A crawler is a zombie whose puppet is in category 4; "deep water" is the zombie in deep water.
+//
+// Phase 1, the grab (aiming: the player aims its weapon; crouch area: the player is in a crouch area)
+constexpr i32 kGrabAction = 0x200001;
+constexpr i32 kGrabAimingAction = 0x200009;
+constexpr i32 kGrabCrawlerAction = 0x200005;
+constexpr i32 kGrabCrawlerAimingAction = 0x20000A;
+constexpr i32 kGrabCrouchAreaAction = 0x200022;
+
+// Phase 2, the struggle (the zombie's side is always the first of its pair; the player's side takes the counter's
+// action when the player has a way to counter: an injector, or a crawler's grab)
+constexpr i32 kStruggleAction = 0x200018;
+constexpr i32 kStrugglePlayerCounterAction = 0x200044;
+constexpr i32 kStruggleCrawlerAction = 0x200019;
+constexpr i32 kStruggleCrawlerDeepWaterAction = 0x200046;
+constexpr i32 kStruggleCrouchAreaAction = 0x200023;
+constexpr i32 kStruggleCrouchAreaPlayerCounterAction = 0x200045;
+
+// Phase 3, no press in time: the grab holds on and the bite follows ([I] named by use)
+constexpr i32 kStruggleLostAction = 0x200016;
+constexpr i32 kStruggleLostCrawlerAction = 0x200017;
+constexpr i32 kStruggleLostCrawlerDeepWaterAction = 0x200048;
+constexpr i32 kStruggleLostCrouchAreaAction = 0x200025;
+
+// Phase 3, the press came in time: the zombie is thrown off and killed (docs/gameplay/zombies.md 4.4)
+constexpr i32 kThrowOffAction = 0x200014;
+constexpr i32 kThrowOffCrawlerAction = 0x200015;
+constexpr i32 kThrowOffCrawlerDeepWaterAction = 0x200047;
+constexpr i32 kThrowOffCrouchAreaAction = 0x200024;
+
+// Phase 4, the bite (spared: the bite that doesn't kill, with the cheats on; lethal: the one that kills)
+constexpr i32 kBiteSparedAction = 0x20000B;
+constexpr i32 kBiteLethalAction = 0x20000C;
+constexpr i32 kBiteJammerLethalAction = 0x20001B;
+constexpr i32 kBiteCrawlerSparedAction = 0x20000D;
+constexpr i32 kBiteCrawlerLethalAction = 0x20000E;
+constexpr i32 kBiteCrawlerDeepWaterLethalAction = 0x200049;
+constexpr i32 kBiteCrouchAreaLethalAction = 0x200026;
+constexpr i32 kBiteCrouchAreaSparedAction = 0x200024;
+
+// Phase 6, the zombie feeds on the dead player (the generic action of behaviour 0x3E)
+constexpr i32 kFeedAction = 0x20000F;
+constexpr i32 kFeedCrouchAreaAction = 0x200027;
 
 void syringeHold(PlayableActor& actor, bool hold) {
     if (auto* puppet = instanceOf<HumanPuppetFPS>(actor.puppetContextObject(0))) puppet->syringeHoldSet(hold);
@@ -53,13 +128,13 @@ AppInventory* grabInventory() {
 
 // The managers' update count + 1 (DAT_1038D7B4 +0x34): both sides of a phase start on the next one
 u32 nextUpdate() {
-    const AIManager* m = AIManager::instance();
-    return (m ? m->updates() : 0) + 1u;
+    const AIManager* manager = AIManager::instance();
+    return (manager ? manager->updates() : 0) + 1u;
 }
 
 // 0x101242B0 (m_CheatMode_God, or player 0's first-person puppet ignoring pafs, 0x10273FC0) or
 // m_CheatMode_Buddha (+0x106C): the bite isn't lethal then
-bool spared(const PlayableActor& pa) { return cheatSpared(pa.puppet()); }
+bool spared(const PlayableActor& playable) { return cheatSpared(playable.puppet()); }
 
 }  // namespace
 
@@ -68,46 +143,49 @@ void BehaviourGrab::configure(const Entity* target) {
     target_ = target ? g_AIFunctionTable->OBJ_ObjRefGet(target->object) : nullptr;
 }
 
-void BehaviourGrab::pair(Actor& on, bool zombie, Actor& partner, i32 generic, u32 update, i32 align, bool done,
-                         BehaviourHandle* keep) {
-    std::unique_ptr<Behaviour> b = on.behaviourTable().create(0x3D);  // 0x1025D300
-    if (!b) {
-        if (zombie)
-            b = std::make_unique<BehaviourPairedBunny>();
+void BehaviourGrab::pair(Actor& on, bool zombieSide, Actor& partner, i32 generic, u32 startUpdate, i32 alignMode,
+                         bool done, BehaviourHandle* handleToKeep) {
+    std::unique_ptr<Behaviour> behaviour = on.behaviourTable().create(kBehaviourPairedAction);  // 0x1025D300
+    if (!behaviour) {
+        if (zombieSide)
+            behaviour = std::make_unique<BehaviourPairedBunny>();
         else
-            b = std::make_unique<BehaviourPairedPlayer>();
+            behaviour = std::make_unique<BehaviourPairedPlayer>();
     }
 
-    if (auto* p = dynamic_cast<BehaviourPairedAction*>(b.get()))
-        p->configure(generic, &partner, update, 0, align, done);
-    BehaviourHandle h;
-    on.startDirect(keep ? *keep : h, std::move(b));  // 0x10253F60 (0x100942F0 into +0x10)
+    if (auto* pairedAction = dynamic_cast<BehaviourPairedAction*>(behaviour.get()))
+        pairedAction->configure(generic, &partner, startUpdate, 0, alignMode, done);
+
+    BehaviourHandle droppedHandle;
+    on.startDirect(handleToKeep ? *handleToKeep : droppedHandle,
+                   std::move(behaviour));  // 0x10253F60 (0x100942F0 into +0x10)
 }
 
 void BehaviourGrab::enter(bool resumed) {
     // 0x100A1BD0
     paired_.release();
-    phase_ = 1;
+    phase_ = kPhaseStart;
     bitten_ = thrownOff_ = false;
     crouchArea_ = false;  // (+0x1E with it)
     prompt_ = false;
+
     auto* player = dynamic_cast<Actor*>(entityOfRef(target_));  // OBJ_MDFGet(0x45) -> vt+0x2C
-    PlayableActor* pa = player ? dynamic_cast<PlayableActor*>(player->playableGet()) : nullptr;  // vt+0x12C
-    if (pa) {
-        if (pa->inCrouchArea()) crouchArea_ = true;  // vt+0x134
-        syringeHold(*pa, true);  // 0x100A1CC7 -> 0x100724C0(1)
+    PlayableActor* playable = player ? dynamic_cast<PlayableActor*>(player->playableGet()) : nullptr;  // vt+0x12C
+    if (playable) {
+        if (playable->inCrouchArea()) crouchArea_ = true;  // vt+0x134
+        syringeHold(*playable, true);                      // 0x100A1CC7 -> 0x100724C0(1)
     }
 
     auto* bunny = dynamic_cast<BunnyActor*>(owner_);
-    Puppet* zp = owner_->puppet();  // (+0xBC, vt+0x94(0))
-    const bool crawling = zp && zp->category(4);  // 0x102720B0(4)
+    Puppet* zombiePuppet = owner_->puppet();                           // (+0xBC, vt+0x94(0))
+    const bool crawling = zombiePuppet && zombiePuppet->category(kCrawlerCategory);  // 0x102720B0(4)
 
     // 0x100A1BD0: the crawler has a counter without the injector outside a crouch area.
     // Other non-jammer grabs allow a counter when the inventory has a dose.
     const AppInventory* inventory = grabInventory();
     const bool hasDose = inventory && inventory->countOf(kAutoInjector) > 0;
     struggle_ = !(bunny && bunny->jammer()) && ((!crouchArea_ && crawling) || hasDose);
-    lethal_ = !(pa && spared(*pa));
+    lethal_ = !(playable && spared(*playable));
     bites_ = false;
     if (!struggle_) {
         bites_ = true;
@@ -115,82 +193,99 @@ void BehaviourGrab::enter(bool resumed) {
             flow->deathBookkeeping(0, true);  // 0x100A1BD0 -> 0x101A03E0(0, 1)
     }
 
-    if (zp)
-        if (sharedLib::SoftCol* s = zp->softColGet()) s->excludedSet(6, 0);  // vt+0xE0, 0x100130C0(6, 0)
+    if (zombiePuppet)
+        if (sharedLib::SoftCol* softCol = zombiePuppet->softColGet())
+            softCol->excludedSet(kGrabSoftColExcluded, 0);  // vt+0xE0, 0x100130C0(6, 0)
+
     if (resumed) target_ = nullptr;  // (a resumed grab has no target: it fails)
+
     // (+0xC98..+0xCA4, an online content id of the zombie: the rendezvous user content store's
     // vt+0x10 (0x102CD020); not mirrored, there's no online play)
 }
 
 i32 BehaviourGrab::update(f32, bool abort) {
-    // 0x100A20A0
-    if (abort) return 3;
+    // 0x100A20A0. Left whole, a switch over the phases: cut into one step per phase, the compiler inlines the player
+    // manager's held() / changed() and grabInventory() into the steps and the unit no longer holds their out-of-line
+    // copies (cleanup_tucheck.py reports them DISAPPEARED), so the cut was undone.
+    if (abort) return kAborted;
+
     auto* player = dynamic_cast<Actor*>(entityOfRef(target_));
-    if (!player) return 2;
-    auto* pa = dynamic_cast<PlayableActor*>(player->playableGet());
-    if (!pa) return 2;
+    if (!player) return kFailed;
+
+    auto* playable = dynamic_cast<PlayableActor*>(player->playableGet());
+    if (!playable) return kFailed;
+
     Actor& zombie = *owner_;
     auto* bunny = dynamic_cast<BunnyActor*>(owner_);
-    Puppet* zp = owner_->puppet();
-    const bool crawling = zp && zp->category(4);
-    const bool zombieDeep = zp && zp->inDeepWater();  // 0x10273F60
+    Puppet* zombiePuppet = owner_->puppet();
+    const bool crawling = zombiePuppet && zombiePuppet->category(kCrawlerCategory);
+    const bool zombieDeep = zombiePuppet && zombiePuppet->inDeepWater();  // 0x10273F60
 
     switch (phase_) {
-        case 1: {
-            if (!pa->loweredOrNone()) return 0;  // 0x100E6D30
-            const u32 f = nextUpdate();
+        case kPhaseStart: {
+            // Once the player's weapon is down, the grab pair starts on both sides
+            if (!playable->loweredOrNone()) return kRunning;  // 0x100E6D30
+
+            const u32 startUpdate = nextUpdate();
             if (!crouchArea_) {
-                pair(zombie, true, *player, 0x200001, f, 4, true, &paired_);
+                pair(zombie, true, *player, kGrabAction, startUpdate, kAlignPartnerFaced, true, &paired_);
 
                 // (the game flags' bit 12, the multiplayer's keyboard: PA +0x101C / +0x1020 = 0.5;
                 // [I] clear)
-                bool more;
-                if (!pa->aiming()) {  // vt+0x1CC
-                    pair(*player, false, zombie, crawling ? 0x200005 : 0x200001, f, 5, false, nullptr);
-                    more = crawling;
+                if (!playable->aiming()) {  // vt+0x1CC
+                    pair(*player, false, zombie, crawling ? kGrabCrawlerAction : kGrabAction, startUpdate,
+                         kAlignOwnFacing, false, nullptr);
                 } else {
-                    pair(*player, false, zombie, crawling ? 0x20000A : 0x200009, f, 5, false, nullptr);
-                    more = crawling;
+                    pair(*player, false, zombie, crawling ? kGrabCrawlerAimingAction : kGrabAimingAction, startUpdate,
+                         kAlignOwnFacing, false, nullptr);
                 }
 
-                phase_ = (more || (struggle_ && !(bunny && bunny->jammer()))) ? 2 : 4;
+                // a crawler always struggles, the others when they can be countered (never a jammer)
+                phase_ = (crawling || (struggle_ && !(bunny && bunny->jammer()))) ? kPhaseGrab : kPhaseBiteLeadIn;
             } else {
-                pair(zombie, true, *player, 0x200022, f, 4, true, &paired_);
-                pair(*player, false, zombie, 0x200022, f, 5, false, nullptr);
-                phase_ = 2;
+                pair(zombie, true, *player, kGrabCrouchAreaAction, startUpdate, kAlignPartnerFaced, true, &paired_);
+                pair(*player, false, zombie, kGrabCrouchAreaAction, startUpdate, kAlignOwnFacing, false, nullptr);
+                phase_ = kPhaseGrab;
             }
 
             // The target's playable actor (vt+0x12C) queues m_Rumble_GrabEnter (0x100A23E5 ->
             // 0x100A3300: +0xAF0..+0xB08 to 0x102BE6B0), after the phase
-            pa->rumbleGrabEnter();
-            return 0;
+            playable->rumbleGrabEnter();
+            return kRunning;
         }
-        case 2: {
-            if (!paired_.ended()) return 0;  // 0x100A14D0
-            if (!paired_.succeeded()) return 2;  // 0x100A1460
-            const u32 f = nextUpdate();
+        case kPhaseGrab: {
+            // When the grab pair has ended well, the struggle pair starts (and the counter's prompt)
+            if (!paired_.ended()) return kRunning;     // 0x100A14D0
+            if (!paired_.succeeded()) return kFailed;  // 0x100A1460
+
+            const u32 startUpdate = nextUpdate();
             if (!crouchArea_) {
-                pair(zombie, true, *player, 0x200018, f, 4, true, &paired_);
-                i32 g;
+                pair(zombie, true, *player, kStruggleAction, startUpdate, kAlignPartnerFaced, true, &paired_);
+
+                i32 playerAction;
                 if (!crawling)
-                    g = struggle_ ? 0x200044 : 0x200018;
+                    playerAction = struggle_ ? kStrugglePlayerCounterAction : kStruggleAction;
                 else
-                    g = zombieDeep ? 0x200046 : 0x200019;
-                pair(*player, false, zombie, g, f, 5, false, nullptr);
+                    playerAction = zombieDeep ? kStruggleCrawlerDeepWaterAction : kStruggleCrawlerAction;
+
+                pair(*player, false, zombie, playerAction, startUpdate, kAlignOwnFacing, false, nullptr);
             } else {
-                pair(zombie, true, *player, 0x200023, f, 4, true, &paired_);
-                pair(*player, false, zombie, struggle_ ? 0x200045 : 0x200023, f, 5, false, nullptr);
+                pair(zombie, true, *player, kStruggleCrouchAreaAction, startUpdate, kAlignPartnerFaced, true, &paired_);
+                pair(*player, false, zombie,
+                     struggle_ ? kStruggleCrouchAreaPlayerCounterAction : kStruggleCrouchAreaAction, startUpdate,
+                     kAlignOwnFacing, false, nullptr);
             }
 
             if (struggle_) {
                 // 0x100A20A0: menu file 5, ranks 0x9B (injector) and 0x9C (crawler).
-                const PlayerManager* controller = pa->player() ? pa->player()->controller : nullptr;
+                const PlayerManager* controller = playable->player() ? playable->player()->controller : nullptr;
                 if (Hud* hud = gameHud()) {
                     StringStruct message;
                     const PlayerManager* players = PlayerManager::instance();
                     message.owner = players ? players->localizationMenuBank() : 0;
-                    message.txtRank = 5;
-                    message.txdRank = crawling ? 0x9C : 0x9B;
+                    message.txtRank = kStruggleTextFile;
+                    message.txdRank = crawling ? kStruggleTextCrawler : kStruggleTextInjector;
+
                     const u32 action = !crouchArea_ && crawling ? kCounterCrawler : kCounterWithInjector;
                     const i32 icon = controller ? Hud::icon(controller->inputType(), action, 0) : 1;
                     hud->activeTextSet(true, message.text(), icon);
@@ -198,15 +293,17 @@ i32 BehaviourGrab::update(f32, bool abort) {
                 }
             }
 
-            phase_ = 3;
+            phase_ = kPhaseStruggle;
             thrownOff_ = false;
-            return 0;
+            return kRunning;
         }
-        case 3: {
+        case kPhaseStruggle: {
+            // The counter's press is read while the struggle pair runs; when it has ended well, the bite's lead-in
+            // starts, or, when the press came in time, the zombie is thrown off
             if (struggle_ && !thrownOff_) {
                 // 0x100A2600–0x100A2842: the action in gameplay set 0, down and changed.
                 // [I] The separate +0x2D20 GamePad input is still being traced.
-                const PlayerManager* controller = pa->player() ? pa->player()->controller : nullptr;
+                const PlayerManager* controller = playable->player() ? playable->player()->controller : nullptr;
                 const u32 action = !crouchArea_ && crawling ? kCounterCrawler : kCounterWithInjector;
                 thrownOff_ = controller && controller->held(action) && controller->changed(action);
                 if (thrownOff_ && prompt_) {
@@ -215,31 +312,37 @@ i32 BehaviourGrab::update(f32, bool abort) {
                 }
             }
 
-            if (!paired_.ended()) return 0;
-            if (Hud* h = gameHud()) h->activeTextSet(false, "", -1);  // 0x1012E530(0, "", −1)
+            if (!paired_.ended()) return kRunning;
+
+            if (Hud* hud = gameHud()) hud->activeTextSet(false, "", -1);  // 0x1012E530(0, "", −1)
             prompt_ = false;
-            if (!paired_.succeeded()) return 2;
-            const u32 f = nextUpdate();
+            if (!paired_.succeeded()) return kFailed;
+
+            const u32 startUpdate = nextUpdate();
             if (!(struggle_ && thrownOff_)) {
                 if (!crouchArea_) {
-                    pair(zombie, true, *player, 0x200016, f, 4, true, &paired_);
-                    i32 g = 0x200016;
-                    if (crawling) g = zombieDeep ? 0x200048 : 0x200017;
-                    pair(*player, false, zombie, g, f, 4, false, nullptr);
+                    pair(zombie, true, *player, kStruggleLostAction, startUpdate, kAlignPartnerFaced, true, &paired_);
+
+                    i32 playerAction = kStruggleLostAction;
+                    if (crawling)
+                        playerAction = zombieDeep ? kStruggleLostCrawlerDeepWaterAction : kStruggleLostCrawlerAction;
+                    pair(*player, false, zombie, playerAction, startUpdate, kAlignPartnerFaced, false, nullptr);
                 } else {
-                    pair(zombie, true, *player, 0x200025, f, 4, true, &paired_);
-                    pair(*player, false, zombie, 0x200025, f, 4, false, nullptr);
+                    pair(zombie, true, *player, kStruggleLostCrouchAreaAction, startUpdate, kAlignPartnerFaced, true,
+                         &paired_);
+                    pair(*player, false, zombie, kStruggleLostCrouchAreaAction, startUpdate, kAlignPartnerFaced, false,
+                         nullptr);
                 }
 
                 bites_ = true;
                 if (GameFlow* flow = GameFlow::instance(); lethal_ && flow)
                     flow->deathBookkeeping(0, true);  // 0x100A20A0 -> 0x101A03E0(0, 1)
-                phase_ = 4;
+                phase_ = kPhaseBiteLeadIn;
 
-                return 0;
+                return kRunning;
             }
 
-            syringeHold(*pa, false);  // 0x100A29A3
+            syringeHold(*playable, false);  // 0x100A29A3
             if (crouchArea_ || !crawling) {
                 // 0x100A20A0: the successful stab uses a dose and restarts carrier counting.
                 if (AppInventory* inventory = grabInventory()) {
@@ -249,110 +352,125 @@ i32 BehaviourGrab::update(f32, bool abort) {
             }
 
             if (!crouchArea_) {
-                pair(zombie, true, *player, 0x200014, f, 4, true, &paired_);
-                i32 g = 0x200014;
-                if (crawling) g = zombieDeep ? 0x200047 : 0x200015;
-                pair(*player, false, zombie, g, f, 5, true, nullptr);
+                pair(zombie, true, *player, kThrowOffAction, startUpdate, kAlignPartnerFaced, true, &paired_);
+
+                i32 playerAction = kThrowOffAction;
+                if (crawling) playerAction = zombieDeep ? kThrowOffCrawlerDeepWaterAction : kThrowOffCrawlerAction;
+                pair(*player, false, zombie, playerAction, startUpdate, kAlignOwnFacing, true, nullptr);
             } else {
-                pair(zombie, true, *player, 0x200024, f, 4, true, &paired_);
-                pair(*player, false, zombie, 0x200024, f, 5, true, nullptr);
+                pair(zombie, true, *player, kThrowOffCrouchAreaAction, startUpdate, kAlignPartnerFaced, true, &paired_);
+                pair(*player, false, zombie, kThrowOffCrouchAreaAction, startUpdate, kAlignOwnFacing, true, nullptr);
             }
 
-            phase_ = 5;
-            return 0;
+            phase_ = kPhaseBite;
+            return kRunning;
         }
-        case 4: {
-            i32 r = 0;
+        case kPhaseBiteLeadIn: {
+            // When the lead-in pair has ended well, the bite pair starts (the kill or not)
+            i32 result = kRunning;
             if (paired_.ended()) {
                 if (!paired_.succeeded()) {
-                    r = 2;
+                    result = kFailed;
                 } else {
                     paired_.release();  // 0x100942F0(the null record)
-                    const u32 f = nextUpdate();
-                    const bool kills = !spared(*pa);
-                    i32 g;
-                    bool done;
+                    const u32 startUpdate = nextUpdate();
+                    const bool kills = !spared(*playable);
+                    i32 playerAction;
+                    bool playerDone;
 
                     // The kills and a crawler's (out of a crouch area, killing or not): the
                     // player's camera (vt+0x12C -> +0xBC4) to its mode 2, attached to the bone
                     // (0x10193630(0))
-                    CAM_PlayableActorCamera* cam = pa->camera();
+                    CAM_PlayableActorCamera* camera = playable->camera();
                     if (!crouchArea_) {
-                        pair(zombie, true, *player, kills ? 0x20000C : 0x20000B, f, 4, true, &paired_);
+                        pair(zombie, true, *player, kills ? kBiteLethalAction : kBiteSparedAction, startUpdate,
+                             kAlignPartnerFaced, true, &paired_);
                         if (!crawling) {
-                            g = !kills ? 0x20000B : (bunny && bunny->jammer()) ? 0x20001B : 0x20000C;
-                            done = !kills;
-                            if (kills && cam) cam->thirdPersonRequest(0);
+                            // (a nested ternary on purpose: an if chain compiles to other instructions)
+                            playerAction = !kills                       ? kBiteSparedAction
+                                           : (bunny && bunny->jammer()) ? kBiteJammerLethalAction
+                                                                        : kBiteLethalAction;
+
+                            playerDone = !kills;
+                            if (kills && camera) camera->thirdPersonRequest(0);
                         } else {
-                            g = kills ? (zombieDeep ? 0x200049 : 0x20000E) : 0x20000D;
-                            done = !kills;
-                            if (cam) cam->thirdPersonRequest(0);
+                            if (!kills)
+                                playerAction = kBiteCrawlerSparedAction;
+                            else
+                                playerAction =
+                                    zombieDeep ? kBiteCrawlerDeepWaterLethalAction : kBiteCrawlerLethalAction;
+
+                            playerDone = !kills;
+                            if (camera) camera->thirdPersonRequest(0);
                         }
                     } else {
-                        g = kills ? 0x200026 : 0x200024;
-                        done = !kills;
-                        if (kills && cam) cam->thirdPersonRequest(0);
-                        pair(zombie, true, *player, g, f, 4, true, &paired_);
+                        playerAction = kills ? kBiteCrouchAreaLethalAction : kBiteCrouchAreaSparedAction;
+                        playerDone = !kills;
+                        if (kills && camera) camera->thirdPersonRequest(0);
+                        pair(zombie, true, *player, playerAction, startUpdate, kAlignPartnerFaced, true, &paired_);
                     }
 
-                    pair(*player, false, zombie, g, f, 5, done, nullptr);
-                    phase_ = 5;
+                    pair(*player, false, zombie, playerAction, startUpdate, kAlignOwnFacing, playerDone, nullptr);
+                    phase_ = kPhaseBite;
                 }
             }
 
             // The zombie's puppet in signal list 1012: the player's weapon put away at once
             // (0x100E5A40(−1))
-            if (zp && zp->signalNow(0x3F4)) pa->lowerWeapon(-1.0f);
-            return r;
+            if (zombiePuppet && zombiePuppet->signalNow(kSignalListWeaponAway)) playable->lowerWeapon(-1.0f);
+            return result;
         }
-        case 5: {
+        case kPhaseBite: {
+            // The bite pair runs; the bite lands on its hit signal or at its end, then the zombie feeds on a dead
+            // player or the grab is done
             if (paired_.ended()) {
                 bite(*player);
-                if (!paired_.succeeded()) return 2;
+                if (!paired_.succeeded()) return kFailed;
 
                 // A dead player (and the game flags' bit 6 clear): the zombie feeds, behaviour 0x3E
                 // (0x10092E90: the table's, else the default) with 0x20000F (0x200027 in a crouch
                 // area), b2 set (0x10091DB0)
                 if (player->health() <= 0.0f) {
-                    std::unique_ptr<Behaviour> b = zombie.behaviourTable().create(0x3E);
-                    if (!b) b = std::make_unique<BehaviourPlayGeneric>();
-                    if (auto* p = dynamic_cast<BehaviourPlayGeneric*>(b.get()))
-                        p->configure(crouchArea_ ? 0x200027 : 0x20000F, false, true, -1);
-                    zombie.startDirect(paired_, std::move(b));
-                    phase_ = 6;
+                    std::unique_ptr<Behaviour> behaviour = zombie.behaviourTable().create(kBehaviourPlayGeneric);
+                    if (!behaviour) behaviour = std::make_unique<BehaviourPlayGeneric>();
+                    if (auto* playGeneric = dynamic_cast<BehaviourPlayGeneric*>(behaviour.get()))
+                        playGeneric->configure(crouchArea_ ? kFeedCrouchAreaAction : kFeedAction, false, true, -1);
+                    zombie.startDirect(paired_, std::move(behaviour));
+                    phase_ = kPhaseFeed;
 
-                    return 0;
+                    return kRunning;
                 }
 
-                return 1;
+                return kDone;
             }
 
             // The bite's hit: the zombie's puppet's signal list 1001 (+0x144)
-            if (zp && zp->hitSignal()) bite(*player);
-            return 0;
+            if (zombiePuppet && zombiePuppet->hitSignal()) bite(*player);
+            return kRunning;
         }
-        case 6:
-            if (!paired_.ended()) return 0;
-            return paired_.succeeded() ? 1 : 2;
+        case kPhaseFeed:
+            if (!paired_.ended()) return kRunning;
+            return paired_.succeeded() ? kDone : kFailed;
         default:
-            return 0;
+            return kRunning;
     }
 }
 
 void BehaviourGrab::bite(Actor& player) {
     // 0x100A3440
     if (bitten_) return;
+
     auto* bunny = dynamic_cast<BunnyActor*>(owner_);
     if (bites_) {
         // The player's health less m_DamageFirstattack (+0x59C), at least 0; all of it when lethal
-        f32 v = 0.0f;
+        f32 newHealth = 0.0f;
         if (!lethal_) {
-            v = player.healthOf(false) - (bunny ? bunny->biteDamage() : 0.0f);  // 0x10255200(0)
-            if (v < 0.0f) v = 0.0f;
+            newHealth = player.healthOf(false) - (bunny ? bunny->biteDamage() : 0.0f);  // 0x10255200(0)
+            if (newHealth < 0.0f) newHealth = 0.0f;
         }
 
-        player.healthSet(v, false, true);                  // vt+0xE0(v, 0, 1)
-        if (player.health() <= 0.0f) player.killed(0x1008001);  // vt+0x15C
+        player.healthSet(newHealth, false, true);                    // vt+0xE0(newHealth, 0, 1)
+        if (player.health() <= 0.0f) player.killed(kGrabKillType);  // vt+0x15C
     }
 
     if (bunny) {
@@ -369,15 +487,18 @@ void BehaviourGrab::bite(Actor& player) {
         // counters 0x13 and the zombie's kind, 0x102E1280: the rendezvous tracking's, [I] not
         // mirrored; docs/gameplay/score.md)
         owner_->healthSet(0.0f, false, true);
-        auto* playable = dynamic_cast<PlayableActor*>(&player);
-        Player* gp = playable ? playable->player() : nullptr;
-        if (0.0f < player.health() && gp) {
-            const i32 event = bunny && bunny->playerZombie() ? ScoreManager::kFormerSurvivor
-                              : bunny && bunny->special()    ? ScoreManager::kSpecial
-                                                             : ScoreManager::kInfected;
 
-            if (ScoreManager* s = ScoreManager::instance()) s->award(gp->index, event);
-            gp->kills++;
+        auto* playable = dynamic_cast<PlayableActor*>(&player);
+        Player* gamePlayer = playable ? playable->player() : nullptr;
+        if (0.0f < player.health() && gamePlayer) {
+            i32 event = ScoreManager::kInfected;
+            if (bunny && bunny->playerZombie())
+                event = ScoreManager::kFormerSurvivor;
+            else if (bunny && bunny->special())
+                event = ScoreManager::kSpecial;
+
+            if (ScoreManager* score = ScoreManager::instance()) score->award(gamePlayer->index, event);
+            gamePlayer->kills++;
         }
     }
 
@@ -393,30 +514,32 @@ void BehaviourGrab::exit(bool aborted) {
     }
 
     auto* player = dynamic_cast<Actor*>(entityOfRef(target_));
-    PlayableActor* pa = player ? dynamic_cast<PlayableActor*>(player->playableGet()) : nullptr;
-    if (pa) {
-        if (prompt_ && pa->player()) {  // (its game player, +0x328)
-            if (Hud* h = gameHud()) h->activeTextSet(false, "", -1);
+    PlayableActor* playable = player ? dynamic_cast<PlayableActor*>(player->playableGet()) : nullptr;
+    if (playable) {
+        if (prompt_ && playable->player()) {  // (its game player, +0x328)
+            if (Hud* hud = gameHud()) hud->activeTextSet(false, "", -1);
         }
 
         prompt_ = false;
         if (bites_ && !bitten_) bite(*player);
-        syringeHold(*pa, false);  // 0x100A2012
+        syringeHold(*playable, false);  // 0x100A2012
 
         // Aborted with the player alive: a paired action with no partner started on the player
         // (0x100A1970(−1, none, 0, 0, 5, the identity, 1)), which displaces its own and fails at
         // once, so its exit lets the grab go
         if (aborted && 0.0f < player->health()) {
-            std::unique_ptr<Behaviour> b = player->behaviourTable().create(0x3D);
-            if (!b) b = std::make_unique<BehaviourPairedPlayer>();
-            if (auto* p = dynamic_cast<BehaviourPairedAction*>(b.get())) p->configure(-1, nullptr, 0, 0, 5, true);
-            BehaviourHandle h;
-            player->startDirect(h, std::move(b));
+            std::unique_ptr<Behaviour> behaviour = player->behaviourTable().create(kBehaviourPairedAction);
+            if (!behaviour) behaviour = std::make_unique<BehaviourPairedPlayer>();
+            if (auto* pairedAction = dynamic_cast<BehaviourPairedAction*>(behaviour.get()))
+                pairedAction->configure(-1, nullptr, 0, 0, kAlignOwnFacing, true);
+
+            BehaviourHandle droppedHandle;
+            player->startDirect(droppedHandle, std::move(behaviour));
         }
     }
 
-    if (Puppet* zp = owner_->puppet())
-        if (sharedLib::SoftCol* s = zp->softColGet()) s->excludedSet(0, 6);
+    if (Puppet* zombiePuppet = owner_->puppet())
+        if (sharedLib::SoftCol* softCol = zombiePuppet->softColGet()) softCol->excludedSet(0, kGrabSoftColExcluded);
 }
 
 i32 BehaviourPairedBunny::update(f32, bool abort) {
@@ -427,22 +550,23 @@ i32 BehaviourPairedBunny::update(f32, bool abort) {
 void BehaviourPairedBunny::exit(bool) {
     // 0x10091790
     owner_->followModeSet(0);
-    if (Puppet* p = owner_->puppet()) p->updateDelegateSet(nullptr, nullptr);
+    if (Puppet* puppet = owner_->puppet()) puppet->updateDelegateSet(nullptr, nullptr);
 }
 
 void BehaviourPairedBunny::place() {
     // 0x10091EB0
-    Puppet* p = owner_->puppet();
-    if (!p) return;
-    Gear::Mat4 before;
-    const Gear::Mat4 m = placement(before);
-    SteeringTarget t;  // 0x100909D0
+    Puppet* puppet = owner_->puppet();
+    if (!puppet) return;
 
-    t.pos = {m.m[12], m.m[13], m.m[14]};
-    t.dir = {m.m[4], m.m[5], m.m[6]};
-    t.up = {m.m[8], m.m[9], m.m[10]};
-    t.look = t.dir;
-    p->place(t);  // vt+0xD8
+    Gear::Mat4 before;
+    const Gear::Mat4 placementMatrix = placement(before);
+    SteeringTarget target;  // 0x100909D0
+
+    target.pos = {placementMatrix.m[12], placementMatrix.m[13], placementMatrix.m[14]};
+    target.dir = {placementMatrix.m[4], placementMatrix.m[5], placementMatrix.m[6]};
+    target.up = {placementMatrix.m[8], placementMatrix.m[9], placementMatrix.m[10]};
+    target.look = target.dir;
+    puppet->place(target);  // vt+0xD8
 }
 
 }  // namespace Rabbids

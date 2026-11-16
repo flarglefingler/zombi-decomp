@@ -168,12 +168,13 @@ const BehaviourTable& bunnyBehaviourTable() {
         BehaviourTable table(kSlotCount);
 
         // 0x1025D380(id, factory, prio, channels, blocked), in 0x10090620's order
-        table.add(0x00, &generic<0x00>, 2, 0xB7, 0xB7);  // the idle, the waits (0x10090ED0)
-        table.add(0x14, &generic<0x14>, 2, 0x15, 0x10);  // the detection reactions (0x10090F90)
+        table.add(kBehaviourIdle, &generic<kBehaviourIdle>, 2, 0xB7, 0xB7);  // the idle, the waits (0x10090ED0)
+        table.add(kBehaviourReaction, &generic<kBehaviourReaction>, 2, 0x15,
+                  0x10);  // the detection reactions (0x10090F90)
         table.add(kBehaviourWaitUpright, &make<BehaviourWaitUpright>, 2, 0x15,
                   0x10);  // the not-upright wait (0x10090FC0)
-        table.add(0x06, &generic<0x06>, 1, 0x15, 0x10);
-        table.add(0x01, nullptr, 5, 0x01, 0xB7);  // not mirrored here
+        table.add(kBehaviourGeneric06, &generic<kBehaviourGeneric06>, 1, 0x15, 0x10);
+        table.add(kBehaviourRevive, nullptr, 5, 0x01, 0xB7);  // not mirrored here
         table.add(kBehaviourDeath, &make<BehaviourDeath>, 5, 0x01, 0x01);  // the death (0x1000D9D0)
         table.add(kBehaviourDecay, &make<BehaviourDecay>, 6, 0xBF, 0xBF);  // the decay
         table.add(kBehaviourHitReaction, &make<BehaviourHitReaction>, 5, 0x06, 0x06);  // the hit reaction (0x10090CC0)
@@ -183,33 +184,35 @@ const BehaviourTable& bunnyBehaviourTable() {
                   0x06);  // into the ragdoll (0x10090DA0)
         table.add(kBehaviourBurn, &make<BehaviourBurn>, 5, 0x00, 0x00);
         table.add(kBehaviourBurnDeath, &make<BehaviourBurnDeath>, 5, 0x06, 0x06);
-        table.add(0x0C, nullptr, 5, 0x02, 0x02);  // not mirrored here
+        table.add(kBehaviourSlot0C, nullptr, 5, 0x02, 0x02);  // not mirrored here
         table.add(kBehaviourHitSurface, &make<BehaviourHitSurface>, 5, 0x06, 0x06);  // a surface's damage
         table.add(kBehaviourHitLanding, &make<BehaviourHitLanding>, 5, 0x06, 0x06);
         table.add(kBehaviourHitExplosion, &make<BehaviourHitExplosion>, 5, 0x06,
                   0x06);  // an explosion's hit (0x10090D70)
         table.add(kBehaviourFall, &make<BehaviourFall>, 4, 0x12, 0x12);
-        table.add(0x51, &generic<0x51>, 6, 0x16, 0x10);
-        table.add(0x04, nullptr, 2, 0x03, 0x03);  // not mirrored here
-        table.add(0x05, nullptr, 3, 0x08, 0x08);  // not mirrored here
+        table.add(kBehaviourGeneric51, &generic<kBehaviourGeneric51>, 6, 0x16, 0x10);
+        table.add(kBehaviourSlot04, nullptr, 2, 0x03, 0x03);  // not mirrored here
+        table.add(kBehaviourSlot05, nullptr, 3, 0x08, 0x08);  // not mirrored here
         table.add(kBehaviourScriptedMove, &make<BehaviourScriptedMove>, 3, 0x03, 0x02);  // a scripted phase's move
 
         table.add(kBehaviourPathMove, &make<BehaviourPathMove>, 2, 0x03, 0x02);  // the path move
         table.add(kBehaviourMoveAndPlay, &make<BehaviourMoveAndPlay>, 2, 0x13, 0x12);  // a move, then a generic action
         table.add(kBehaviourChase, &make<BehaviourChase>, 3, 0x0B, 0x0B);  // the chase
-        table.add(0x1F, nullptr, 3, 0x13, 0x13);  // not mirrored here
+        table.add(kBehaviourSlot1F, nullptr, 3, 0x13, 0x13);  // not mirrored here
         table.add(kBehaviourDelayedAction, &make<BehaviourDelayedAction>, 2, 0x00, 0xB7);  // the start's
         table.add(kBehaviourGrab, &make<BehaviourGrab>, 4, 0x00, 0xB7);  // the grab-bite (0x10091110)
         table.add(kBehaviourCrouchGrab, &make<BehaviourCrouchGrab>, 4, 0x00, 0xB7);
         table.add(kBehaviourLadderGrab, &make<BehaviourLadderGrab>, 4, 0x00, 0xB4);
-        table.add(0x3B, &prepare<0x3B>, 3, 0x13, 0x12);  // the prepare grab (0x10091330)
+        table.add(kBehaviourPrepareGrab, &prepare<kBehaviourPrepareGrab>, 3, 0x13,
+                  0x12);  // the prepare grab (0x10091330)
         table.add(kBehaviourPairedBunny, &make<BehaviourPairedBunny>, 4, 0x00, 0xB7);  // the paired action (0x10091270)
         table.add(kBehaviourPlayGeneric, &make<BehaviourPlayGeneric>, 5, 0x00,
                   0x02);  // a generic action once (0x10090EF0)
-        table.add(0x10, nullptr, 5, 0x06, 0x06);  // the wolf trap
-        table.add(0x41, &generic<0x41>, 5, 0xB7, 0xB7);
-        table.add(0x40, &generic<0x40>, 5, 0xB7, 0xB7);
-        table.add(0x4D, &prepare<0x4D>, 3, 0x13, 0x12);  // the prepare punch (0x100913A0)
+        table.add(kBehaviourWolfTrap, nullptr, 5, 0x06, 0x06);  // the wolf trap
+        table.add(kBehaviourWolfTrap41, &generic<kBehaviourWolfTrap41>, 5, 0xB7, 0xB7);
+        table.add(kBehaviourWolfTrap40, &generic<kBehaviourWolfTrap40>, 5, 0xB7, 0xB7);
+        table.add(kBehaviourPreparePunch, &prepare<kBehaviourPreparePunch>, 3, 0x13,
+                  0x12);  // the prepare punch (0x100913A0)
         table.add(kBehaviourPunch, &make<BehaviourPunch>, 3, 0x13, 0x13);  // the punch (0x100912A0)
         table.add(kBehaviourJammerTeleport, &make<BehaviourJammerTeleport>, 5, 0x00,
                   0x06);  // the jammer's teleport (0x10091170)
@@ -217,7 +220,7 @@ const BehaviourTable& bunnyBehaviourTable() {
         table.add(kBehaviourSpit, &make<BehaviourSpit>, 4, 0x00, 0xB7);  // the spitter's spit (0x100911D0)
         table.add(kBehaviourFinishHimFreeze, &make<BehaviourFinishHimFreeze>, 5, 0x12,
                   0x12);  // the finishing blow's freeze (0x100910F0)
-        table.add(0x5D, nullptr, 4, 0x00, 0xB7);  // not mirrored here
+        table.add(kBehaviourEat, nullptr, 4, 0x00, 0xB7);  // not mirrored here
 
         return table;
     }();

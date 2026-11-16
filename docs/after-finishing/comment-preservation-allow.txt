@@ -11,3 +11,17 @@ address 0x9BD6CFAB 1
 address 0x0010001E 1
 address 0x0010001F 1
 address 0x01000008 1
+
+# wave 4.1c, the readability rewrite of the zombies behaviours: a literal written at several places is now one named constant (the grab generic-action ids, the idle 0x10000 / 0x10001 / 0x10002, 0x100000 as a paf type); the value stays in the constant definition
+address 0x00010000 1
+address 0x00100000 1
+address 0x00200001 1
+address 0x0020000B 1
+address 0x0020000C 1
+address 0x00200014 1
+address 0x00200016 1
+address 0x00200018 1
+address 0x00200022 1
+address 0x00200023 1
+address 0x00200024 1
+address 0x00200025 1
