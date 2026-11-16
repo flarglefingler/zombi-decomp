@@ -7,6 +7,10 @@
 
 #include "Rabbids/Behaviours/Behaviour.h"
 
+// BehaviourManager (header): BehaviourRecord, BehaviourHandle, BehaviourManager. Was behaviour_manager.h and .cpp
+// (only renamed by the map: this file was not merged with another). The scheduler that runs an actor's behaviours
+// (Behaviour.h: the base class and the two slot tables), docs/player.md, Behaviours.
+//
 // The behaviour manager of a rabbids::Entity (the actor's +0x320, 0x24 bytes, constructor
 // 0x1025D480): a channel mask and four lists of records, pending (+4), running (+0xC), suspended
 // (+0x14) and ended (+0x1C). A start schedules a record and decides at once what it displaces
@@ -25,9 +29,11 @@ struct BehaviourRecord {
         kPending = 1,
         kRunning = 2,
         kEnded = 4,
+        kStateMask = 7,  // the three state bits above
         kSucceeded = 0x10,
         kFailed = 0x20,
         kAborted = 0x40,
+        kOutcomeMask = 0x70,  // the three outcome bits above
         kStopRequested = 0x100,
         kKill = 0x200,
         kResumed = 0x400,
@@ -54,21 +60,28 @@ public:
     bool null() const { return record_ == nullptr; }
 
     // 0x1025D660: ended (flags & 7 == 4)
-    bool ended() const { return record_ && (record_->flags & 7u) == BehaviourRecord::kEnded; }
+    bool ended() const { return record_ && (record_->flags & BehaviourRecord::kStateMask) == BehaviourRecord::kEnded; }
 
     // 0x1025D620: its update returned 1 (flags & 0x70 == 0x10)
-    bool succeeded() const { return record_ && (record_->flags & 0x70u) == BehaviourRecord::kSucceeded; }
+    bool succeeded() const {
+        return record_ && (record_->flags & BehaviourRecord::kOutcomeMask) == BehaviourRecord::kSucceeded;
+    }
 
     // 0x1025D5E0: it failed (flags & 0x70 == 0x20)
-    bool failed() const { return record_ && (record_->flags & 0x70u) == BehaviourRecord::kFailed; }
+    bool failed() const {
+        return record_ && (record_->flags & BehaviourRecord::kOutcomeMask) == BehaviourRecord::kFailed;
+    }
 
     // 0x1025D5A0: it was aborted (flags & 0x70 == 0x40)
-    bool aborted() const { return record_ && (record_->flags & 0x70u) == BehaviourRecord::kAborted; }
+    bool aborted() const {
+        return record_ && (record_->flags & BehaviourRecord::kOutcomeMask) == BehaviourRecord::kAborted;
+    }
 
     // 0x1025DC70 (through 0x10097990): the behaviour killed (0x200), with `clearResumable` not to be
     // resumed (0x800 cleared); nothing on the null record
     void kill(bool clearResumable) {
         if (!record_) return;
+
         if (clearResumable) record_->flags &= ~u32(BehaviourRecord::kResumable);
         record_->flags |= BehaviourRecord::kKill;
     }
@@ -76,7 +89,7 @@ public:
     // 0x1025D6A0: ended, and not aborted to resume
     bool endedForGood() const {
         if (!ended()) return false;
-        return (record_->flags & 0x70u) != BehaviourRecord::kAborted ||
+        return (record_->flags & BehaviourRecord::kOutcomeMask) != BehaviourRecord::kAborted ||
                (record_->flags & BehaviourRecord::kResumable) == 0;
     }
 
@@ -127,17 +140,17 @@ public:
 
 private:
     using List = std::list<BehaviourRecord*>;
-    static i32 priorityOf(const BehaviourRecord& r);
-    static u32 channelsOf(const BehaviourRecord& r);
-    static u32 blockedOf(const BehaviourRecord& r);
-    static bool conflict(u32 ch1, u32 bl1, const BehaviourRecord& r);
-    void displace(BehaviourRecord& n);                      // 0x1025D830
-    void displaceOne(BehaviourRecord& n, BehaviourRecord& o);  // 0x1025D880
+    static i32 priorityOf(const BehaviourRecord& record);
+    static u32 channelsOf(const BehaviourRecord& record);
+    static u32 blockedOf(const BehaviourRecord& record);
+    static bool conflict(u32 channels, u32 blocked, const BehaviourRecord& record);
+    void displace(BehaviourRecord& newcomer);                                    // 0x1025D830
+    void displaceOne(BehaviourRecord& newcomer, BehaviourRecord& other);          // 0x1025D880
 
     // 0x1025E000: one update of a running record; true when it left the running list
-    bool run(BehaviourRecord* r, f32 dt, bool push);
-    void retire(BehaviourRecord* r);  // vt+0xC, then deleted without handles or kept in ended
-    static void destroy(BehaviourRecord* r);
+    bool run(BehaviourRecord* record, f32 dt, bool push);
+    void retire(BehaviourRecord* record);  // vt+0xC, then deleted without handles or kept in ended
+    static void destroy(BehaviourRecord* record);
 
     u32 mask_ = 0;      // +0
     List pending_;      // +4

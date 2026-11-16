@@ -4,13 +4,14 @@
 #include "Rabbids/Behaviours/Behaviour.h"
 #include "Abi/Handles.h"
 
-// PlayerTraversal (header): BehaviourLadder, BehaviourObstacle, BehaviourDeepWater, BehaviourCommode.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PlayerTraversal.h                 BehaviourLadder
-//   PlayerTraversal.h               BehaviourObstacle
-//   PlayerTraversal.h             BehaviourDeepWater
-//   PlayerTraversal.h                BehaviourCommode
+// PlayerTraversal: the four behaviours with which the player gets over or through something: BehaviourLadder (slot 0x44,
+// climbing a ladder), BehaviourObstacle (0x4B, the vault over a low obstacle), BehaviourDeepWater (0x58, the arms in
+// deep water: the bag held over the head) and BehaviourCommode (0x4C, pushing a door's commode out of the way).
+// Was: behaviour_ladder.h / behaviour_ladder.cpp, behaviour_obstacle.h / behaviour_obstacle.cpp,
+// behaviour_deep_water.h / behaviour_deep_water.cpp, behaviour_commode.h / behaviour_commode.cpp.
+// Specified by docs/player.md (Behaviours: the ladder 0x44, the obstacle 0x4B, the commode 0x4C),
+// docs/gpe/commodes.md and docs/gameplay/water.md 4 (deep water). Each class keeps its own comment below, with
+// the addresses.
 namespace Rabbids {
 
 class Ladder;
@@ -32,7 +33,7 @@ class BehaviourLadder final : public Behaviour {
 public:
     BehaviourLadder(Ladder* ladder = nullptr, InteractiveCallback* callback = nullptr)
         : ladder_(ladder), callback_(callback) {}
-    i32 id() const override { return 0x44; }
+    i32 id() const override { return kBehaviourLadder; }
     void grabHandOff() { raiseAtStop_ = restoreAtStop_ = false; }  // 0x100F6500
     void enter(bool resumed) override;        // 0x100F6D30
     i32 update(f32 dt, bool abort) override;  // 0x100FB490
@@ -43,7 +44,7 @@ private:
     i32 climb();           // state 1
     i32 leave();           // state 2
     void enterAlign(i32 action);
-    void place(const Gear::Mat4& m);  // the puppet placed by a frame (0x100909D0, puppet vt+0xD8)
+    void place(const Gear::Mat4& frame);  // the puppet placed by a frame (0x100909D0, puppet vt+0xD8)
     Gear::Mat4 snapBox() const;       // SnapBox1's world matrix (0x10273E90 · the object's)
 
     i32 state_ = 0;                       // +8: 0 the approach and enter, 1 climbing, 2 the exit
@@ -67,7 +68,7 @@ private:
 class BehaviourObstacle final : public Behaviour {
 public:
     explicit BehaviourObstacle(ObstacleLow* obstacle = nullptr) : obstacle_(obstacle) {}
-    i32 id() const override { return 0x4B; }
+    i32 id() const override { return kBehaviourObstacle; }
     void enter(bool resumed) override;        // 0x100F6EF0
     i32 update(f32 dt, bool abort) override;  // 0x100FC960
     void exit(bool aborted) override;         // 0x100F9100
@@ -92,7 +93,7 @@ private:
 // interactions' and the applications' tests read. docs/gameplay/water.md 4.
 class BehaviourDeepWater final : public Behaviour {
 public:
-    i32 id() const override { return 0x58; }
+    i32 id() const override { return kBehaviourDeepWater; }
 
     // 0x100F8AF0: the actor's puppet of kind 0 (vt+0xA8(0)) kept (+0x14) and in deep water
     // (0x102722B0); the weapon lowered at 1.5 times (0x100E5A40(1.5)); the bag's reference (+0xC)
@@ -127,7 +128,7 @@ class BehaviourCommode final : public Behaviour {
 public:
     BehaviourCommode(DoorBlocker* lock = nullptr, InteractiveCallback* callback = nullptr)
         : lock_(lock), callback_(callback) {}
-    i32 id() const override { return 0x4C; }
+    i32 id() const override { return kBehaviourCommode; }
     void enter(bool resumed) override;        // 0x100F7E80
     i32 update(f32 dt, bool abort) override;  // 0x10101A60
     void exit(bool aborted) override;         // 0x100F9E30

@@ -3,12 +3,15 @@
 #include "Rabbids/Behaviours/ActionBehaviours.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 
-// HitBehaviours (header): BehaviourHit, BehaviourHitLanding, BehaviourHitSurface.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   HitBehaviours.h                    BehaviourHit
-//   HitBehaviours.h            BehaviourHitLanding
-//   HitBehaviours.h            BehaviourHitSurface
+// The behaviours of an actor that has been hit.
+//   BehaviourHit         the common base (no slot of its own; the player's 7 and 8 and the zombies' 7, 8 and 9 build
+//                        on it): copies the paf that hurt the actor, takes the damage when entered and plays the
+//                        reaction until it is over, or the death's generic action when the hit killed
+//   BehaviourHitLanding  slot 0xE: the hit of a fall (the landing's front or back generic, the splash of a kill)
+//   BehaviourHitSurface  slot 0xD: the hit a surface does to an actor standing on it (a paf of type 0x4000)
+// Was: behaviour_hit.h (BehaviourHit), behaviour_hit_landing.h (BehaviourHitLanding), behaviour_hit_surface.h
+// (BehaviourHitSurface), each with its .cpp.
+// Docs: docs/gameplay/melee.md 5.3 and 7.2; docs/gameplay/zombies.md 5.10; docs/gameplay/score.md 2.
 namespace Rabbids {
 
 class Entity;
@@ -29,7 +32,7 @@ public:
 
     // 0x10262650: from a paf (copied, 0x1006D230): +0x7C its type's bit 0x800000, +0x7D set, +0x7E
     // cleared, +0x8B `b`, +0x90 and +0x89 / +0x8A cleared
-    void init(const DamageInfo& paf, bool b);
+    void init(const DamageInfo& paf, bool flag8B);
 
     // 0x10260620: the action behaviour's enter (0x1000E600), the death's generic action (+0x78, the
     // actor's vt+0x144), then the damage (0x1025FDE0)
@@ -51,12 +54,12 @@ protected:
     // and a damage power-up's boost (the game manager's +0x4C8 / +0x400) aren't mirrored
     void apply();
 
-    DamageInfo paf_;               // +0x20
+    DamageInfo paf_;           // +0x20
     i32 deathGeneric_ = -1;    // +0x78
     bool kill_ = false;        // +0x7C: the paf takes all the health
     bool animate_ = false;     // +0x7D: the reaction's generic action is played
     bool genericB1_ = false;   // +0x7E: its b1
-    bool m_UseHeadHealth = false;        // +0x7F: a headshot (the head's health with m_UseHeadHealth)
+    bool m_UseHeadHealth = false;    // +0x7F: a headshot (the head's health with m_UseHeadHealth)
     bool leg_ = false;         // +0x80
     bool killed_ = false;      // +0x81
     bool b8B_ = false;         // +0x8B
@@ -65,7 +68,7 @@ protected:
 // Vtable 0x10324478; factory 0x10090CE0 (zombie behaviour 0xE).
 class BehaviourHitLanding : public BehaviourHit {
 public:
-    i32 id() const override { return 0xE; }
+    i32 id() const override { return kBehaviourHitLanding; }
     void configure(bool quiet, f32 damage, f32 impulse, Gear::Vec3 normal, Gear::Vec3 surfaceVelocity, f32 height);
     void enter(bool resumed) override;
 
@@ -85,7 +88,7 @@ private:
 // starts its hit behaviour for every type. docs/gameplay/zombies.md 5.10.
 class BehaviourHitSurface final : public BehaviourHit {
 public:
-    i32 id() const override { return 0xD; }
+    i32 id() const override { return kBehaviourHitSurface; }
 
     // 0x10262900: +0x34 the damage, +0x38 the impulse and +0x3C the position cleared, +0x28 the
     // direction (0, 1, 0), +0x48 the weapon type -1, the sender (0x1025C820: its handle, none for

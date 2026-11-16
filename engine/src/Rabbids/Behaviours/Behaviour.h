@@ -5,15 +5,98 @@
 
 #include "Gear/Math/Math.h"
 
-// Behaviour (header): Behaviour, BehaviourSlot, BehaviourTable.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Behaviour.h                        Behaviour
-//   BehaviourTable.h                   BehaviourSlot, BehaviourTable
+// The base class of the behaviours (what an actor's `BehaviourManager` runs each frame), the ids of their slots, and the
+// slot tables that say which behaviours an actor kind may start. The tables are filled in Behaviour.cpp.
+//
+//   Behaviour       the base: enter, update (running, done, failed, aborted), stop, exit; its priority and channels
+//                   are its table slot's
+//   BehaviourId     the numbers of the slots (`id()`), named after the classes
+//   BehaviourSlot / BehaviourTable    one slot (factory, priority, channels, blocked channels) and the table of them
+//                   (the actor's +0x324; the player's, 0x1000CF80, and the zombies', 0x10090620)
+//
+// Was: behaviour.h (the base class) and behaviour_table.h (the slots and the table).
 namespace Rabbids {
 
 class Actor;
 class PlayableActor;
+
+// The slot ids of the behaviour tables: what `Behaviour::id()` returns, what the actor's CanDo, IsRunning and the starts
+// ask for (docs/player.md, Behaviours; docs/gameplay/zombies.md 4.3). The same number is a different behaviour in the
+// player's table and the zombies' (7 and 8 are the hit reactions of both). The ids of the behaviours that are not
+// mirrored (0x01, 0x10, 0x11 ...) have no class: the tables list them with a null factory. [V] the numbers are the
+// DLL's; the names are the classes'.
+enum BehaviourId : i32 {
+    kBehaviourDeath = 0x02,
+    kBehaviourDecay = 0x03,
+    kBehaviourHitReaction = 0x07,
+    kBehaviourPlayerHitThird = 0x07,
+    kBehaviourHitReactionDown = 0x08,
+    kBehaviourPlayerHit = 0x08,
+    kBehaviourHitReactionRagdoll = 0x09,
+    kBehaviourBurn = 0x0A,
+    kBehaviourBurnDeath = 0x0B,
+    kBehaviourHitSurface = 0x0D,
+    kBehaviourHitLanding = 0x0E,
+    kBehaviourHitExplosion = 0x0F,
+    kBehaviourPathMove = 0x11,
+    kBehaviourArms = 0x12,
+    kBehaviourArmsAim = 0x13,
+    kBehaviourFall = 0x15,
+    kBehaviourMoveAndPlay = 0x17,
+    kBehaviourWalk = 0x18,
+    kBehaviourForcedMove = 0x19,
+    kBehaviourForcedMoveEnd = 0x1A,
+    kBehaviourStandStill = 0x1B,
+    kBehaviourChase = 0x1D,
+    kBehaviourShoot = 0x20,
+    kBehaviourShootRelease = 0x21,
+    kBehaviourReload = 0x22,
+    kBehaviourPlayerAction = 0x23,
+    kBehaviourScriptedMove = 0x23,
+    kBehaviourDelayedAction = 0x24,
+    kBehaviourWeaponSwitch = 0x25,
+    kBehaviourWeaponCurrent = 0x26,
+    kBehaviourWeaponClear = 0x27,
+    kBehaviourFatalFall = 0x29,
+    kBehaviourPush = 0x2B,
+    kBehaviourRun = 0x2D,
+    kBehaviourUTurn = 0x2F,
+    kBehaviourWaitUpright = 0x31,
+    kBehaviourAim = 0x32,
+    kBehaviourAimEnd = 0x33,
+    kBehaviourInteraction = 0x34,
+    kBehaviourInteraction35 = 0x35,
+    kBehaviourGrab = 0x39,
+    kBehaviourStaminaRefill = 0x3C,
+    kBehaviourPairedAction = 0x3D,
+    kBehaviourPairedBunny = 0x3D,
+    kBehaviourPairedPlayer = 0x3D,
+    kBehaviourPlayGeneric = 0x3E,
+    kBehaviourMeleeAttack = 0x3F,
+    kBehaviourBackpack = 0x43,
+    kBehaviourLadder = 0x44,
+    kBehaviourCrouchIn = 0x45,
+    kBehaviourCrouched = 0x46,
+    kBehaviourScanner = 0x47,
+    kBehaviourAfterRaise = 0x48,
+    kBehaviourSlide = 0x49,
+    kBehaviourSleep = 0x4A,
+    kBehaviourObstacle = 0x4B,
+    kBehaviourCommode = 0x4C,
+    kBehaviourPunch = 0x4E,
+    kBehaviourJammerTeleport = 0x50,
+    kBehaviourCrouchGrab = 0x52,
+    kBehaviourFinishHim = 0x53,
+    kBehaviourSpit = 0x55,
+    kBehaviourExtractVirucide = 0x56,
+    kBehaviourPlayerHitExplosion = 0x57,
+    kBehaviourDeepWater = 0x58,
+    kBehaviourFinishHimFreeze = 0x59,
+    kBehaviourScream = 0x5A,
+    kBehaviourMountedWeapon = 0x5B,
+    kBehaviourLadderGrab = 0x5C,
+    kBehaviourRefire = 0x5F,
+};
 
 // A behaviour of a rabbids::Entity (the player's: walk, run, the arms' action, the interactions;
 // vtables 0x1031A3xx..0x1031ACxx): what the behaviour manager (Rabbids/Behaviours/BehaviourManager.h)

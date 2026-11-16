@@ -3,14 +3,17 @@
 #include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Behaviours/ActionBehaviours.h"
 
-// PlayerArms (header): BehaviourAim, BehaviourAimEnd, BehaviourArms, BehaviourArmsAim, BehaviourAfterRaise.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PlayerArms.h                    BehaviourAim
-//   PlayerArms.h                BehaviourAimEnd
-//   PlayerArms.h                   BehaviourArms
-//   PlayerArms.h               BehaviourArmsAim
-//   PlayerArms.h            BehaviourAfterRaise
+// PlayerArms: the player's behaviours that hold the weapon up and move the arms' actions.
+//   BehaviourAim         (0x32)  the aim: raises the weapon and holds it up while the aim key is held
+//   BehaviourAimEnd      (0x33)  the end of the aim: done at once, it displaces the aim (whose stop lowers the weapon)
+//   BehaviourArms        (0x12)  the arms' locomotion action (weapon move / wait, crouch move / wait)
+//   BehaviourArmsAim     (0x13)  the arms while aiming (iron-sight move / wait)
+//   BehaviourAfterRaise  (0x48)  holds the arms' channel while the take-out plays after a raise
+// Was: behaviour_aim.h / behaviour_aim.cpp, behaviour_aim_end.h, behaviour_arms.h / behaviour_arms.cpp,
+//      behaviour_arms_aim.h / behaviour_arms_aim.cpp, behaviour_after_raise.h / behaviour_after_raise.cpp.
+// Specified in docs/player.md (Behaviours, Interactions), docs/gameplay/melee.md 3.2 and
+// docs/gameplay/firearms.md 3.4. The source file has the actions' names; each class comment below keeps its
+// addresses.
 namespace Rabbids {
 
 // The player's aim, behaviour 0x32 (vtable 0x1031A9A0, made by 0x100EB600; prio 3, channels 0x31,
@@ -21,10 +24,10 @@ namespace Rabbids {
 // (behaviour 0x33) ends it. docs/gameplay/melee.md 3.2.
 class BehaviourAim final : public Behaviour {
 public:
-    i32 id() const override { return 0x32; }
+    i32 id() const override { return kBehaviourAim; }
 
     // +8: the way it starts (the controller's: 1 from a fire-arm's reload, else 2; 0 the take-out's)
-    void modeSet(i32 m) { mode_ = m; }
+    void modeSet(i32 startMode) { mode_ = startMode; }
 
     // 0x100F6AD0
     void enter(bool resumed) override;
@@ -47,7 +50,7 @@ private:
 // docs/gameplay/melee.md 3.2.
 class BehaviourAimEnd final : public Behaviour {
 public:
-    i32 id() const override { return 0x33; }
+    i32 id() const override { return kBehaviourAimEnd; }
 
     // 0x1000E9D0
     i32 update(f32, bool) override { return kDone; }
@@ -62,7 +65,7 @@ public:
 // 0x1000E720). docs/player.md, Behaviours; docs/formats/animation.md 5.4.
 class BehaviourArms final : public BehaviourAction {
 public:
-    i32 id() const override { return 0x12; }
+    i32 id() const override { return kBehaviourArms; }
     i32 update(f32 dt, bool abort) override;     // 0x1000E8A0
 };
 
@@ -77,7 +80,7 @@ public:
 // (0x1000E720). docs/gameplay/firearms.md 3.4.
 class BehaviourArmsAim final : public BehaviourAction {
 public:
-    i32 id() const override { return 0x13; }
+    i32 id() const override { return kBehaviourArmsAim; }
     void enter(bool resumed) override { (void)resumed; }  // 0x1019F8A0
     i32 update(f32 dt, bool abort) override;              // 0x1000E7D0
 };
@@ -89,7 +92,7 @@ public:
 // switch's does: OT-1224). docs/player.md, Interactions.
 class BehaviourAfterRaise final : public Behaviour {
 public:
-    i32 id() const override { return 0x48; }
+    i32 id() const override { return kBehaviourAfterRaise; }
     void enter(bool resumed) override { aimed_ = false; }  // 0x100F6D20
     i32 update(f32 dt, bool abort) override;               // 0x100FB390
     i32 stop(i32 reason) override;                         // 0x100F8F40 (no exit)

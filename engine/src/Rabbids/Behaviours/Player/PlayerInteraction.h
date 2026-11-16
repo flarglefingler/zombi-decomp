@@ -6,17 +6,27 @@
 #include "Rabbids/Behaviours/Behaviour.h"
 #include "Abi/Handles.h"
 
-// PlayerInteraction (header): BehaviourInteraction, BehaviourInteraction35, BehaviourExtractVirucide, BehaviourBackpack, BehaviourScanner, BehaviourPlayerAction.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PlayerInteraction.h            BehaviourInteraction, BehaviourInteraction35, BehaviourExtractVirucide
-//   PlayerInteraction.h               BehaviourBackpack
-//   PlayerInteraction.h                BehaviourScanner
-//   PlayerInteraction.h          BehaviourPlayerAction
+// PlayerInteraction: the player's behaviours that use things: interactive templates (doors, loot containers, crouch
+// areas, the corpse extraction), the backpack's search, the scanner and a scripted action.
+//   BehaviourInteraction       (0x34)  the use of an interactive template: walk in, the template's generic action
+//   BehaviourInteraction35     (0x35)  the same for a template whose use ends the interaction (a door's callback)
+//   BehaviourExtractVirucide   (0x56)  the corpse extraction (the eye or the serum): the interaction plus the
+//                                      mashing application
+//   BehaviourBackpack          (0x43)  the backpack's search while the inventory application is shown
+//   BehaviourScanner           (0x47)  the scanner's pad raised while its key is held
+//   BehaviourPlayerAction      (0x23)  a scripted action on the player's puppet (Exec_StartPlayerAction)
+// Was: behaviour_interaction.h / behaviour_interaction.cpp (the first three classes), behaviour_backpack.h /
+//      behaviour_backpack.cpp, behaviour_scanner.h / behaviour_scanner.cpp, behaviour_player_action.h /
+//      behaviour_player_action.cpp.
+// Specified in docs/player.md (Behaviours, Interactions), docs/gameplay/loot.md 4, docs/gpe/doors.md 7.2,
+// docs/gameplay/inventory.md 9.3, docs/gameplay/scanner.md 3 and docs/gameplay/flow/death.md 3.
 namespace Rabbids {
 
+class DRCManager;
+class HumanPuppet;
 class InteractiveTemplate;
 class PlayableActor;
+class Puppet;
 
 // Behaviour 0x34 (vtable 0x1031AB78, 0x60 bytes, made by 0x100D8980; prio 5, channels 0x13,
 // blocked 0x32): the interaction a template's use starts (0x100E0190, the default case: the crouch
@@ -28,11 +38,11 @@ class PlayableActor;
 // docs/player.md, Interactions; docs/gameplay/loot.md 4.
 class BehaviourInteraction : public Behaviour {
 public:
-    explicit BehaviourInteraction(InteractiveTemplate* t = nullptr);
-    i32 id() const override { return 0x34; }
+    explicit BehaviourInteraction(InteractiveTemplate* interactiveTemplate = nullptr);
+    i32 id() const override { return kBehaviourInteraction; }
 
     // 0x100E27C0: the template (+0x10) and its object's reference (+0xC)
-    void templateSet(InteractiveTemplate* t);
+    void templateSet(InteractiveTemplate* interactiveTemplate);
     void enter(bool resumed) override;        // 0x100F8520
     i32 update(f32 dt, bool abort) override;  // 0x101049C0
     void exit(bool aborted) override;         // 0x100FA480
@@ -41,14 +51,49 @@ protected:
     InteractiveTemplate* interactionTemplate() const { return templateLife_.expired() ? nullptr : template_; }
 
 private:
+    // The values of state_
+    static constexpr i32 kStateWalkIn = 0;  // walking (or placed) to the interaction's point
+    static constexpr i32 kStateAction = 1;  // the template's use began, its generic action plays
+    static constexpr i32 kStateDone = 2;    // the action has played
+
+    // Where the walk-in takes the actor (0x101049C0's local_7c..local_4c, local_8c and local_5)
+    struct WalkInTarget {
+        Gear::Mat4 frame;    // the side, the sight, the up and the position
+        bool cut = true;     // the final placement is a cut unless the teleport placed the actor
+        bool exact = false;  // the sight is to be faced exactly (the orientation was slerped)
+    };
+
     void viewMode(bool on);  // 0x100F6450
 
     // 0x100F8520's part for a template with the third-person view (+0x34): the camera's request
     void thirdPersonEnter();
 
     // 0x101049C0's walk-in (state 0 while the time left is above 0): walks to the interaction's
-    // point or waypoint, or is placed there at once with m_Reach_Teleport; true once it stands there
+    // point or waypoint, or is placed there at once with m_Reach_Teleport; true once it stands there.
+    // It is made of the steps below, run in this order
     bool walkIn(f32 dt);
+
+    // Step 1 of the walk-in, no waypoint or a template that doesn't ask for the position: the
+    // template's point less its height, facing against its direction; the teleport places the actor
+    void walkInTargetAtPoint(WalkInTarget& target, HumanPuppet* puppet);
+
+    // Step 1 of the walk-in, a waypoint with the position: the waypoint's frame, the actor placed
+    // on it with the teleport, else with m_Reach_Orientation its rotation slerped
+    void walkInTargetAtWaypoint(WalkInTarget& target, OBJ* waypoint, HumanPuppet* puppet);
+
+    // Step 2: the look, toward the template's point from the eye, at most pi rad/s about the object's X
+    Gear::Vec3 walkInLook(f32 dt, HumanPuppet* puppet);
+
+    // Step 3: the actor's command (to the point, the sight, the look); returns the share of the
+    // maximum speed it arrives at
+    f32 walkInCommand(const Gear::Vec3& pos, const Gear::Vec3& sight, const Gear::Vec3& up, bool exact,
+                      const Gear::Vec3& look);
+
+    // Step 4: the actor stands at the point (or past it along the way in)
+    bool walkInArrived(const Gear::Vec3& pos, const Gear::Vec3& sight, const Gear::Vec3& up, f32 arrivalRatio);
+
+    // Step 5: the puppet placed at the actor and the sight set when it is more than a degree off
+    void walkInPlace(HumanPuppet* puppet, const Gear::Vec3& sight, const Gear::Vec3& up, bool cut);
 
     // The walk-in's teleport branch: the sweeps and the placement at the frame's point
     void teleport(Gear::Mat4& frame);
@@ -69,16 +114,19 @@ private:
 // docs/gpe/doors.md 7.2.
 class BehaviourInteraction35 final : public BehaviourInteraction {
 public:
-    explicit BehaviourInteraction35(InteractiveTemplate* t = nullptr) : BehaviourInteraction(t) {}
-    i32 id() const override { return 0x35; }
+    explicit BehaviourInteraction35(InteractiveTemplate* interactiveTemplate = nullptr)
+        : BehaviourInteraction(interactiveTemplate) {}
+    i32 id() const override { return kBehaviourInteraction35; }
 };
 
-// 0x56, vtable 0x1031ACB8: the corpse extraction's walk-in and changing generic actions.
+// 0x56, vtable 0x1031ACB8: the corpse extraction's walk-in and changing generic actions: the
+// interaction of 0x34, whose enter also opens the DRC manager's mashing application (mode 2 for
+// the eye, 3 for the serum; docs/gameplay/zombie_types.md) and whose exit closes it when aborted.
 class BehaviourExtractVirucide final : public BehaviourInteraction {
 public:
-    explicit BehaviourExtractVirucide(InteractiveTemplate* t = nullptr, bool doctor = false)
-        : BehaviourInteraction(t), doctor_(doctor) {}
-    i32 id() const override { return 0x56; }
+    explicit BehaviourExtractVirucide(InteractiveTemplate* interactiveTemplate = nullptr, bool doctor = false)
+        : BehaviourInteraction(interactiveTemplate), doctor_(doctor) {}
+    i32 id() const override { return kBehaviourExtractVirucide; }
     void enter(bool resumed) override;  // 0x100F7460
     void exit(bool aborted) override;   // 0x100F94D0
 
@@ -96,7 +144,7 @@ private:
 // person's (docs/player.md, The swap). docs/gameplay/inventory.md 9.3.
 class BehaviourBackpack final : public Behaviour {
 public:
-    i32 id() const override { return 0x43; }
+    i32 id() const override { return kBehaviourBackpack; }
 
     // 0x100F6CC0: the weapon lowered (0x100E5A40(1)); the bag's reference (+0xC) let go, its link
     // (+0x10) none, the state (+8) 0
@@ -114,14 +162,21 @@ public:
     // 0x10105E30: the DRC manager's start (0x102AC4F0) while it runs: in its closing states (3 and 4)
     // the search begins again (state 0)
     void restart() {
-        if (state_ == 3 || state_ == 4) state_ = 0;
+        if (state_ == kStateSearchEnd || state_ == kStateClosing) state_ = kStateWaitLowered;
     }
 
 private:
+    // The values of state_
+    static constexpr i32 kStateWaitLowered = 0;  // waiting for the weapon down, then the camera and 330 start
+    static constexpr i32 kStateSearchStart = 1;  // 330 plays, the bag shown; 331 once it has played
+    static constexpr i32 kStateSearch = 2;       // 331 plays while the inventory is shown
+    static constexpr i32 kStateSearchEnd = 3;    // 332 plays; the bag let go past 0.7 of it
+    static constexpr i32 kStateClosing = 4;      // waiting for the camera's blend, then done
+
     i32 state_ = 0;            // +8
 
     // The bag hidden, unlinked and let go (0x100FADD0's state 3, 0x100F8E00)
-    void bagRelease(PlayableActor& a);
+    void bagRelease(PlayableActor& actor);
     OBJ* bag_ = nullptr;    // +0xC: the bag's reference
     i32 bagLink_ = -1;         // +0x10: its link to the third-person puppet's bone
 };
@@ -137,7 +192,7 @@ std::unique_ptr<Behaviour> behaviourBackpackMake();
 // closes the scanner (0x102ACDC0). docs/gameplay/scanner.md 3.
 class BehaviourScanner final : public Behaviour {
 public:
-    i32 id() const override { return 0x47; }  // vt+0x20 (0x1000E420)
+    i32 id() const override { return kBehaviourScanner; }  // vt+0x20 (0x1000E420)
 
     // vt+0x10 (0x100F8050)
     void enter(bool resumed) override;
@@ -151,12 +206,41 @@ public:
     // 0x100E2350: the scanner's key held: (action 1 held with the players list's +0x106F: [I] the flag
     // clear, no exit) the puppet on the ground (the actor's vt+0xCC), the game manager's stick
     // (0x10288D60: [I] true), and action 24 held in the controller's set 0 (its mask's 0x1000000)
-    static bool keyHeld(const PlayableActor& a);
+    static bool keyHeld(const PlayableActor& actor);
 
 private:
+    // The values of state_
+    static constexpr i32 kStateWaitingForWeapon = 0;  // waiting for the weapon down
+    static constexpr i32 kStateRaised = 1;            // the pad is raised (350, 351, the turns)
+    static constexpr i32 kStateReleased = 2;          // the key let go, the 0.3 s window to hold it again
+    static constexpr i32 kStateLowered = 3;           // the pad is down
+
     // The scanner's model taken off the third-person puppet's bone (0x102722D0 on the puppet of +0x10,
     // when it's still there) and hidden (vt+0x74(0))
     void modelUnlink();
+
+    // The steps of 0x10102830's update, one per state (the arms of its switch), run by update():
+    // state 0: the scanner opened and 350 played, or done when released with the camera settled
+    i32 updateWaitingForWeapon(PlayableActor& actor, HumanPuppet* puppet, DRCManager* drc, bool cameraSettled);
+
+    // state 1: the model linked, the turns and the loop, the command; released: state 2
+    void updateRaised(PlayableActor& actor, HumanPuppet* puppet, bool cameraSettled);
+
+    // state 2: the key again within 0.3 s goes back to 350 (state 1), else the camera's first person (state 3)
+    void updateReleased(PlayableActor& actor, HumanPuppet* puppet, f32 dt);
+
+    // state 3: the model unlinked, the body turned to the scanner's horizontal sight; done
+    i32 updateLowered(PlayableActor& actor);
+
+    // State 1's first step: once, with the third-person puppet, the scanner's model linked to its bone
+    void modelLink(HumanPuppet* puppet);
+
+    // State 1's turns toward the scanner's sight, while the key stays held: the loop's blend or the
+    // turns 354..357
+    void raisedTurns(HumanPuppet* puppet, const Gear::Vec3& sight);
+
+    // The loop's tree variables of the first-person puppet leaning to the side the sight is on
+    void loopLean(Puppet& firstPerson, f32 angle);
 
     i32 state_ = 0;               // +8: 0 waiting for the weapon down, 1 raised, 2 released, 3 lowered
     i32 link_ = -1;               // +0xC: the scanner model's link to the third-person puppet's bone
@@ -176,7 +260,7 @@ std::unique_ptr<Behaviour> behaviourScannerMake();
 class BehaviourPlayerAction final : public Behaviour {
 public:
     explicit BehaviourPlayerAction(i32 action = 0) : action_(action) {}
-    i32 id() const override { return 0x23; }      // 0x100ADA50
+    i32 id() const override { return kBehaviourPlayerAction; }      // 0x100ADA50
     void enter(bool resumed) override;            // 0x100F8170
     i32 update(f32 dt, bool abort) override;      // 0x10103090
     void exit(bool aborted) override;             // 0x100FA1C0 (stop: the base 0x1000E700)

@@ -4,11 +4,13 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 
-// ActionBehaviours (header): BehaviourAction, BehaviourPairedAction.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ActionBehaviours.h                 BehaviourAction
-//   ActionBehaviours.h          BehaviourPairedAction
+// The behaviours that play an action on their actor's puppet.
+//   BehaviourAction        the common base of the behaviours that play an action or a generic action on the
+//                          actor's puppet, ask for it again when entered and stop it when exited (no slot of its own)
+//   BehaviourPairedAction  slot 0x3D: a generic action that two actors start together, each placed against the
+//                          other's reference bone (the grabs, the finishing moves)
+// Was: behaviour_action.h (BehaviourAction), behaviour_paired_action.h (BehaviourPairedAction).
+// Docs: docs/player.md, Behaviours; docs/gameplay/zombies.md 4.4 (the grab-bite's paired actions).
 namespace Rabbids {
 
 class Puppet;
@@ -63,16 +65,33 @@ protected:
 // identity by default), +0xA0 done once played, +0xA4 the root motion's scale (1, 1, 1).
 class BehaviourPairedAction : public Behaviour {
 public:
-    i32 id() const override { return 0x3D; }
+    // The behaviour's slot in the actors' tables (the argument of 0x1025D940)
+    static constexpr i32 kBehaviourId = kBehaviourPairedAction;
+
+    i32 id() const override { return kBehaviourId; }
 
     // 0x100A3360(generic, partner, update, reference, align, frame, done)
     void configure(i32 generic, const Entity* partner, u32 update, i32 reference, i32 align, bool done,
                    const Gear::Mat4& fixedFrame = {}, f32 verticalScale = 1.0f);
 
-    i32 generic() const { return generic_; }       // +0x50
-    u32 startUpdate() const { return update_; }    // +0x54
+    i32 generic() const { return generic_; }     // +0x50
+    u32 startUpdate() const { return update_; }  // +0x54
 
 protected:
+    // +8: where the paired action is
+    enum State : i32 { kWaiting = 0, kPlaying = 1, kPlayed = 2 };
+
+    // +0x5C: what the alignment aims this side's reference at (the list in align's comment below)
+    enum AlignMode : i32 {
+        kAlignOff = 0,
+        kAlignPartnerReference = 1,  // the partner's reference
+        kAlignOwnReference = 2,      // its own reference
+        kAlignHalfway = 3,           // halfway between the two
+        kAlignPartnerFaced = 4,      // the partner's, turned to face from the partner when the actors face away
+        kAlignOwnFacing = 5,         // its own, with the object turned to face the partner
+        kAlignFixedFrame = 6         // the fixed frame (+0x60)
+    };
+
     // The update of both sides (the zombie's 0x10091A60; the player's 0x10101880, which also waits
     // while +0x54 is −1): 2 without a partner (0x10090330); waiting, on the update +0x54 with the
     // partner's paired action (0x1025D940(0x3D): pending, running or suspended) of the same update,
@@ -106,16 +125,16 @@ protected:
     // toward it by 8·dt kept to 0..1. `before` is the matrix as it was.
     Gear::Mat4 placement(Gear::Mat4& before);
 
-    i32 state_ = 0;                  // +8
-    OBJRef* partner_ = nullptr;   // +0xC
-    Gear::Mat4 frame_;               // +0x10
-    i32 generic_ = -1;               // +0x50
-    u32 update_ = 0;                 // +0x54
-    i32 reference_ = 0;              // +0x58
-    i32 align_ = 3;                  // +0x5C
-    Gear::Mat4 fixedFrame_;        // +0x60
-    f32 verticalScale_ = 1.0f;     // +0xAC
-    bool done_ = true;               // +0xA0
+    i32 state_ = kWaiting;       // +8
+    OBJRef* partner_ = nullptr;  // +0xC
+    Gear::Mat4 frame_;           // +0x10
+    i32 generic_ = -1;           // +0x50
+    u32 update_ = 0;             // +0x54
+    i32 reference_ = 0;          // +0x58
+    i32 align_ = kAlignHalfway;  // +0x5C
+    Gear::Mat4 fixedFrame_;      // +0x60
+    f32 verticalScale_ = 1.0f;   // +0xAC
+    bool done_ = true;           // +0xA0
 };
 
 }  // namespace Rabbids
