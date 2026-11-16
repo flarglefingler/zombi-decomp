@@ -4,7 +4,7 @@
 
 #include "NodeNetwork/modifier.h"
 
-namespace net {
+namespace LyN::NodeNetwork {
 namespace {
 Modifier* of(MDF* m) { return obj::modifierOf<Modifier>(m, kComponent); }
 }  // namespace
@@ -36,4 +36,4 @@ i64 NET_ShortPathDijkstra(MDF* m, i32* out, i64 capacity, i64, i64 start, i64 en
     for (size_t i = 0; i < count; i++) out[i] = path[path.size() - 1 - i];
     return i64(count);
 }
-}  // namespace net
+}  // namespace LyN::NodeNetwork

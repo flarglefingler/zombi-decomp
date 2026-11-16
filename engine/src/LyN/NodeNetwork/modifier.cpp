@@ -6,7 +6,7 @@
 #include "Resource/ResourceContainer.h"
 #include "World/Objects.h"
 
-namespace net {
+namespace LyN::NodeNetwork {
 
 std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 fileKey, u32 objectKey) {
     auto bytes = library.read(fileKey);
@@ -62,4 +62,4 @@ std::vector<i32> Modifier::shortestPath(size_t start, size_t end) const {
     return {};
 }
 
-}  // namespace net
+}  // namespace LyN::NodeNetwork

@@ -7,7 +7,7 @@
 
 // NET (component class 5): the node-object graph used by Crossable_Gen. The shipped ladder
 // networks have two nodes and one directed edge from the lower object to the upper one.
-namespace net {
+namespace LyN::NodeNetwork {
 
 constexpr u32 kComponent = 5;
 
@@ -37,4 +37,4 @@ private:
     std::vector<Node> nodes_;
 };
 
-}  // namespace net
+}  // namespace LyN::NodeNetwork

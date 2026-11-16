@@ -91,10 +91,10 @@ AIFunctionTable build() {
     t.DYN_CrossableSet = LyN::Dynamics::DYN_CrossableSet;
     t.DYN_UnColAdd = LyN::Dynamics::DYN_UnColAdd;
     t.DYN_ZDMTypeGet = LyN::Dynamics::DYN_ZDMTypeGet;
-    t.NET_GetNodeCount = net::NET_GetNodeCount;
-    t.NET_NodeGetObj = net::NET_NodeGetObj;
-    t.NET_NodeGetPos = net::NET_NodeGetPos;
-    t.NET_ShortPathDijkstra = net::NET_ShortPathDijkstra;
+    t.NET_GetNodeCount = LyN::NodeNetwork::NET_GetNodeCount;
+    t.NET_NodeGetObj = LyN::NodeNetwork::NET_NodeGetObj;
+    t.NET_NodeGetPos = LyN::NodeNetwork::NET_NodeGetPos;
+    t.NET_ShortPathDijkstra = LyN::NodeNetwork::NET_ShortPathDijkstra;
     t.MDF_GetType = obj::MDF_GetType;
     t.OBJ_MdfByRankGet = obj::OBJ_MdfByRankGet;
     t.OBJ_MdfCountGet = obj::OBJ_MdfCountGet;
