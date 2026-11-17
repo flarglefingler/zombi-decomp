@@ -6,11 +6,12 @@
 #include "FIRe/ActionScript/ActionQueue.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-// GlobalBuiltins (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   global_functions.cpp              (no class of its own)
-//   math.cpp                          (no class of its own)
+// The functions and the Math class that live directly on _global (docs/formats/fire.md 8.5):
+//   global functions  parseInt, parseFloat, isNaN, isFinite, escape, unescape, trace, ASSetPropFlags, the timers
+//                     (setInterval, setTimeout and their clear functions), and NaN and Infinity
+//   Math              the Flash 8 functions and constants (ASnative 200)
+// Was: global_functions.cpp / math.cpp
+// Each part keeps its own comments, addresses and markers.
 
 namespace LyN::FIRe::ActionScript {
 
@@ -19,18 +20,35 @@ namespace LyN::FIRe::ActionScript {
 // setTimeout, clearTimeout 250, 0-3; ASSetPropFlags 1, 0), NaN and Infinity (0xAF9170).
 namespace {
 
+// escape: the two hex digits of a byte are its high and its low nibble
+constexpr u32 kNibbleBits = 4;
+constexpr u32 kLowNibbleMask = 0xF;  // 15
+
+// unescape: "%XX" has two hex digits, which are read in base 16 into a value that must stay below 0x100
+constexpr int kEscapeHexDigitCount = 2;
+constexpr u32 kHexBase = 16;
+constexpr u32 kByteLimit = 0x100;
+constexpr int kLetterDigitValueStart = 10;  // 'a' is the digit value 10
+constexpr int kAsciiLowerCaseBit = 0x20;    // ORed in to read 'A'-'F' as 'a'-'f'
+
+// ASSetPropFlags: only the three attribute bits (DontEnum 1, DontDelete 2, ReadOnly 4) are kept
+constexpr u32 kPropertyFlagsMask = 7;
+constexpr char kPropertyNameSeparator = ',';
+
 // escape (ASnative 100, 0): every byte of the UTF-8 but [0-9A-Za-z] as %XX (Ruffle's escape_internal)
-std::string escape(const std::string& s) {
-    static const char* hex = "0123456789ABCDEF";
+std::string escape(const std::string& text) {
+    static const char* hexDigits = "0123456789ABCDEF";
     std::string out;
-    for (char ch : s) {
-        const u8 c = u8(ch);
-        if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) {
-            out.push_back(char(c));
+
+    for (char character : text) {
+        const u8 byte = u8(character);
+
+        if ((byte >= '0' && byte <= '9') || (byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z')) {
+            out.push_back(char(byte));
         } else {
             out.push_back('%');
-            out.push_back(hex[c >> 4]);
-            out.push_back(hex[c & 15]);
+            out.push_back(hexDigits[byte >> kNibbleBits]);
+            out.push_back(hexDigits[byte & kLowNibbleMask]);
         }
     }
 
@@ -40,114 +58,142 @@ std::string escape(const std::string& s) {
 // unescape (ASnative 100, 1), Flash's as Ruffle has it (MIT): %XX a byte; a '%' drops what
 // follows it up to two hex digits, and the first other character after it; '+' a space; the
 // bytes then read as UTF-8
-std::string unescape(const std::string& s) {
+std::string unescape(const std::string& text) {
     std::string out;
     int remain = 0;
-    std::string hex;
+    std::string hexDigits;
 
-    for (char c : s) {
-        if (c == '%') {
-            remain = 2;  // (the digits so far kept: "%4%41" makes 0x441, not a byte, dropped)
-        } else if (remain > 0 && std::isxdigit(u8(c))) {
-            hex.push_back(c);
+    for (char character : text) {
+        if (character == '%') {
+            remain = kEscapeHexDigitCount;  // (the digits so far kept: "%4%41" makes 0x441, not a byte, dropped)
+        } else if (remain > 0 && std::isxdigit(u8(character))) {
+            hexDigits.push_back(character);
+
             if (--remain == 0) {
-                u32 v = 0;
-                for (char h : hex)
-                    v = std::min<u32>(v * 16 + u32(std::isdigit(u8(h)) ? h - '0' : (h | 0x20) - 'a' + 10), 0x100);
-                if (v < 0x100) out.push_back(char(v));
-                hex.clear();
+                u32 byteValue = 0;
+
+                for (char hexDigit : hexDigits) {
+                    const u32 digitValue = u32(std::isdigit(u8(hexDigit))
+                                                   ? hexDigit - '0'
+                                                   : (hexDigit | kAsciiLowerCaseBit) - 'a' + kLetterDigitValueStart);
+
+                    byteValue = std::min<u32>(byteValue * kHexBase + digitValue, kByteLimit);
+                }
+
+                if (byteValue < kByteLimit) out.push_back(char(byteValue));
+                hexDigits.clear();
             }
         } else if (remain > 0) {
             remain = 0;
-            hex.clear();
+            hexDigits.clear();
         } else {
-            out.push_back(c == '+' ? ' ' : c);
+            out.push_back(character == '+' ? ' ' : character);
         }
     }
 
     return toUtf8(toUtf16(out));
 }
 
-void setFlags(Property& p, u32 set, u32 clear) { p.attributes = u8(((p.attributes & ~clear) | set) & 7); }
+void setFlags(Property& property, u32 setBits, u32 clearBits) {
+    property.attributes = u8(((property.attributes & ~clearBits) | setBits) & kPropertyFlagsMask);
+}
 
-Value addTimer(Runtime& rt, Args args, bool once) {
+Value addTimer(Runtime& runtime, Args args, bool once) {
     // setInterval(function, ms, args...) or setInterval(object, "method", ms, args...)
     if (!arg(args, 0).isObject()) return Value();
-    Object* o = args[0].object();
-    Value fn, target;
+
+    Object* firstArgument = args[0].object();
+    Value callback;
+    Value target;
     std::string method;
     size_t at;
 
-    if (o->isFunction()) {
-        fn = args[0];
+    if (firstArgument->isFunction()) {
+        callback = args[0];
         at = 1;
     } else {
         target = args[0];
-        method = rt.toString(arg(args, 1));
+        method = runtime.toString(arg(args, 1));
         at = 2;
     }
 
     if (arg(args, at).isUndefined()) return Value();
-    const i32 ms = rt.toInt32(args[at]);
+
+    const i32 ms = runtime.toInt32(args[at]);
     std::vector<Value> extra(args.begin() + std::min(args.size(), at + 1), args.end());
 
     // [I] setTimeout's single shot isn't separate: no movie uses it
     (void)once;
-    return Value(rt.intervals().add(fn, target, method, u32(std::max(ms, 1)), std::move(extra), rt.host().timer()));
+
+    return Value(runtime.intervals().add(callback, target, method, u32(std::max(ms, 1)), std::move(extra),
+                                         runtime.host().timer()));
 }
 
 }  // namespace
 
-void installGlobalFunctions(Runtime& rt, Object* global) {
+void installGlobalFunctions(Runtime& runtime, Object* global) {
     global->define("NaN", Value(f64(NAN)), kDontEnum);
     global->define("Infinity", Value(f64(INFINITY)), kDontEnum);
-    rt.defineMethod(global, "parseInt", [](Runtime& rt, const Value&, Args args) -> Value {
+
+    runtime.defineMethod(global, "parseInt", [](Runtime& runtime, const Value&, Args args) -> Value {
         if (args.empty()) return Value();
+
         const bool radixGiven = args.size() > 1;
-        return Value(parseIntString(rt.toString(args[0]), radixGiven ? rt.toInt32(args[1]) : 0, radixGiven));
+
+        return Value(parseIntString(runtime.toString(args[0]), radixGiven ? runtime.toInt32(args[1]) : 0, radixGiven));
     });
 
-    rt.defineMethod(global, "parseFloat", [](Runtime& rt, const Value&, Args args) -> Value {
+    runtime.defineMethod(global, "parseFloat", [](Runtime& runtime, const Value&, Args args) -> Value {
         if (args.empty()) return Value();
-        return Value(parseFloatPrefix(rt.toString(args[0])));
+
+        return Value(parseFloatPrefix(runtime.toString(args[0])));
     });
 
-    rt.defineMethod(global, "isNaN", [](Runtime& rt, const Value&, Args args) -> Value {
-        return Value(args.empty() || std::isnan(rt.toNumber(args[0])));
+    runtime.defineMethod(global, "isNaN", [](Runtime& runtime, const Value&, Args args) -> Value {
+        return Value(args.empty() || std::isnan(runtime.toNumber(args[0])));
     });
 
-    rt.defineMethod(global, "isFinite", [](Runtime& rt, const Value&, Args args) -> Value {
-        return Value(!args.empty() && std::isfinite(rt.toNumber(args[0])));
+    runtime.defineMethod(global, "isFinite", [](Runtime& runtime, const Value&, Args args) -> Value {
+        return Value(!args.empty() && std::isfinite(runtime.toNumber(args[0])));
     });
 
-    rt.defineMethod(global, "escape", [](Runtime& rt, const Value&, Args args) -> Value {
-        return args.empty() ? Value() : Value(escape(rt.toString(args[0])));
+    runtime.defineMethod(global, "escape", [](Runtime& runtime, const Value&, Args args) -> Value {
+        return args.empty() ? Value() : Value(escape(runtime.toString(args[0])));
     });
 
-    rt.defineMethod(global, "unescape", [](Runtime& rt, const Value&, Args args) -> Value {
-        return args.empty() ? Value() : Value(unescape(rt.toString(args[0])));
+    runtime.defineMethod(global, "unescape", [](Runtime& runtime, const Value&, Args args) -> Value {
+        return args.empty() ? Value() : Value(unescape(runtime.toString(args[0])));
     });
 
     // trace() called as a function (ASnative 100, 4) [I: like the Trace action, nothing printed]
-    rt.defineMethod(global, "trace", [](Runtime& rt, const Value&, Args args) -> Value {
-        if (rt.traceLevel() >= 1 && !args.empty()) rt.traceOutput(args[0].isString() ? args[0].string() : "(trace)");
+    runtime.defineMethod(global, "trace", [](Runtime& runtime, const Value&, Args args) -> Value {
+        if (runtime.traceLevel() >= 1 && !args.empty())
+            runtime.traceOutput(args[0].isString() ? args[0].string() : "(trace)");
+
         return Value();
     });
 
     // ASSetPropFlags(object, names (comma-separated) or null for all, set, clear)
-    rt.defineMethod(global, "ASSetPropFlags", [](Runtime& rt, const Value&, Args args) -> Value {
-        Object* o = arg(args, 0).object();
-        if (!o || args.size() < 2) return Value();
-        const u32 set = u32(rt.toInt32(arg(args, 2))), clear = u32(rt.toInt32(arg(args, 3)));
+    runtime.defineMethod(global, "ASSetPropFlags", [](Runtime& runtime, const Value&, Args args) -> Value {
+        Object* object = arg(args, 0).object();
+        if (!object || args.size() < 2) return Value();
+
+        const u32 setBits = u32(runtime.toInt32(arg(args, 2)));
+        const u32 clearBits = u32(runtime.toInt32(arg(args, 3)));
+
         if (args[1].isNull()) {
-            for (auto& [name, p] : o->properties().entries()) setFlags(p, set, clear);
+            for (auto& [name, property] : object->properties().entries()) setFlags(property, setBits, clearBits);
         } else {
-            const std::string names = rt.toString(args[1]);
+            const std::string names = runtime.toString(args[1]);
             size_t start = 0;
+
             while (start <= names.size()) {
-                size_t end = names.find(',', start);
+                size_t end = names.find(kPropertyNameSeparator, start);
                 if (end == std::string::npos) end = names.size();
-                if (Property* p = o->properties().find(names.substr(start, end - start))) setFlags(*p, set, clear);
+
+                if (Property* property = object->properties().find(names.substr(start, end - start)))
+                    setFlags(*property, setBits, clearBits);
+
                 start = end + 1;
             }
         }
@@ -155,35 +201,58 @@ void installGlobalFunctions(Runtime& rt, Object* global) {
         return Value();
     });
 
-    rt.defineMethod(global, "setInterval",
-                    [](Runtime& rt, const Value&, Args args) -> Value { return addTimer(rt, args, false); });
-    rt.defineMethod(global, "setTimeout",
-                    [](Runtime& rt, const Value&, Args args) -> Value { return addTimer(rt, args, true); });
-    auto clear = [](Runtime& rt, const Value&, Args args) -> Value {
+    runtime.defineMethod(global, "setInterval", [](Runtime& runtime, const Value&, Args args) -> Value {
+        return addTimer(runtime, args, false);
+    });
+
+    runtime.defineMethod(global, "setTimeout", [](Runtime& runtime, const Value&, Args args) -> Value {
+        return addTimer(runtime, args, true);
+    });
+
+    auto clearTimer = [](Runtime& runtime, const Value&, Args args) -> Value {
         if (args.empty()) return Value();
-        return Value(rt.intervals().remove(u32(rt.toInt32(args[0]))));
+
+        return Value(runtime.intervals().remove(u32(runtime.toInt32(args[0]))));
     };
-    rt.defineMethod(global, "clearInterval", clear);
-    rt.defineMethod(global, "clearTimeout", clear);
+    runtime.defineMethod(global, "clearInterval", clearTimer);
+    runtime.defineMethod(global, "clearTimeout", clearTimer);
 }
 
 // Math (ASnative 200; "abs,min,max,sin,cos,atan2,tan,exp,log,sqrt,round,random,floor,ceil,atan,
 // asin,acos,pow" and the constants the bootstrap sets). After Ruffle's math.rs (MIT): the first two
 // arguments always converted, min / max NaN if either is, round = floor(x + 0.5) with the sum in the x87's registers (0xB32D90).
-void installMath(Runtime& rt, Object* global) {
-    Object* math = rt.makeObject();
-    global->define("Math", Value(math), kDontEnum);
-    const u8 attrs = kDontEnum | kDontDelete | kReadOnly;
-    math->define("E", Value(2.718281828459045), attrs);
-    math->define("LN10", Value(2.302585092994046), attrs);
-    math->define("LN2", Value(0.6931471805599453), attrs);
-    math->define("LOG10E", Value(0.4342944819032518), attrs);
-    math->define("LOG2E", Value(1.4426950408889634), attrs);
-    math->define("PI", Value(3.141592653589793), attrs);
-    math->define("SQRT1_2", Value(0.7071067811865476), attrs);
-    math->define("SQRT2", Value(1.4142135623730951), attrs);
+namespace {
 
-    enum Op {
+// The constants the bootstrap sets on Math
+constexpr f64 kMathE = 2.718281828459045;
+constexpr f64 kMathLn10 = 2.302585092994046;
+constexpr f64 kMathLn2 = 0.6931471805599453;
+constexpr f64 kMathLog10E = 0.4342944819032518;
+constexpr f64 kMathLog2E = 1.4426950408889634;
+constexpr f64 kMathPi = 3.141592653589793;
+constexpr f64 kMathSqrt1Over2 = 0.7071067811865476;
+constexpr f64 kMathSqrt2 = 1.4142135623730951;
+
+constexpr f64 kRandomRange = 2147483648.0;  // 2^31: Runtime::random() makes 31 bits, Math.random() is below 1
+
+}  // namespace
+
+void installMath(Runtime& runtime, Object* global) {
+    Object* math = runtime.makeObject();
+    global->define("Math", Value(math), kDontEnum);
+
+    const u8 attributes = kDontEnum | kDontDelete | kReadOnly;
+    math->define("E", Value(kMathE), attributes);
+    math->define("LN10", Value(kMathLn10), attributes);
+    math->define("LN2", Value(kMathLn2), attributes);
+    math->define("LOG10E", Value(kMathLog10E), attributes);
+    math->define("LOG2E", Value(kMathLog2E), attributes);
+    math->define("PI", Value(kMathPi), attributes);
+    math->define("SQRT1_2", Value(kMathSqrt1Over2), attributes);
+    math->define("SQRT2", Value(kMathSqrt2), attributes);
+
+    // The functions in the order of the bootstrap's list (the names just below)
+    enum MathFunction {
         kAbs,
         kMin,
         kMax,
@@ -203,63 +272,70 @@ void installMath(Runtime& rt, Object* global) {
         kAcos,
         kPow
     };
-    static constexpr const char* kNames[] = {"abs",   "min",  "max",  "sin",  "cos",   "atan2",
-                                             "tan",   "exp",  "log",  "sqrt", "round", "random",
-                                             "floor", "ceil", "atan", "asin", "acos",  "pow"};
 
-    for (int op = kAbs; op <= kPow; op++) {
-        rt.defineMethod(
-            math, kNames[op],
-            [op](Runtime& rt, const Value&, Args args) -> Value {
-                const f64 x = rt.toNumber(arg(args, 0)), y = rt.toNumber(arg(args, 1));
-                switch (op) {
+    static constexpr const char* kFunctionNames[] = {"abs",   "min",  "max",  "sin",  "cos",   "atan2",
+                                                     "tan",   "exp",  "log",  "sqrt", "round", "random",
+                                                     "floor", "ceil", "atan", "asin", "acos",  "pow"};
+
+    for (int function = kAbs; function <= kPow; function++) {
+        runtime.defineMethod(
+            math, kFunctionNames[function],
+            [function](Runtime& runtime, const Value&, Args args) -> Value {
+                const f64 first = runtime.toNumber(arg(args, 0));
+                const f64 second = runtime.toNumber(arg(args, 1));
+
+                switch (function) {
                     case kAbs:
-                        return Value(std::fabs(x));
+                        return Value(std::fabs(first));
                     case kMin:
                         if (args.empty()) return Value(f64(INFINITY));
-                        if (std::isnan(x) || std::isnan(y)) return Value(f64(NAN));
-                        return Value(x < y ? x : y);  // 0xB2DE10 case 1: the first when it is less, else the second
+                        if (std::isnan(first) || std::isnan(second)) return Value(f64(NAN));
+
+                        // 0xB2DE10 case 1: the first when it is less, else the second
+                        return Value(first < second ? first : second);
                     case kMax:
                         if (args.empty()) return Value(f64(-INFINITY));
-                        if (std::isnan(x) || std::isnan(y)) return Value(f64(NAN));
-                        return Value(y < x ? x : y);  // case 2: the first when the second is less, else the second
+                        if (std::isnan(first) || std::isnan(second)) return Value(f64(NAN));
+
+                        // case 2: the first when the second is less, else the second
+                        return Value(second < first ? first : second);
                     case kSin:
-                        return Value(std::sin(x));
+                        return Value(std::sin(first));
                     case kCos:
-                        return Value(std::cos(x));
+                        return Value(std::cos(first));
                     case kAtan2:
-                        return Value(std::atan2(x, y));
+                        return Value(std::atan2(first, second));
                     case kTan:
-                        return Value(std::tan(x));
+                        return Value(std::tan(first));
                     case kExp:
-                        return Value(std::exp(x));
+                        return Value(std::exp(first));
                     case kLog:
-                        return Value(std::log(x));
+                        return Value(std::log(first));
                     case kSqrt:
-                        return Value(std::sqrt(x));
+                        return Value(std::sqrt(first));
 
                     // 0xB32D90: x + 0.5 in the registers
                     case kRound:
-                        return Value(arith::made(std::floor(arith::add(x, 0.5))));
+                        return Value(arith::made(std::floor(arith::add(first, 0.5))));
                     case kRandom:
-                        return Value(f64(rt.random()) / 2147483648.0);
+                        return Value(f64(runtime.random()) / kRandomRange);
                     case kFloor:
-                        return Value(std::floor(x));
+                        return Value(std::floor(first));
                     case kCeil:
-                        return Value(std::ceil(x));
+                        return Value(std::ceil(first));
                     case kAtan:
-                        return Value(std::atan(x));
+                        return Value(std::atan(first));
                     case kAsin:
-                        return Value(std::asin(x));
+                        return Value(std::asin(first));
                     case kAcos:
-                        return Value(std::acos(x));
+                        return Value(std::acos(first));
                     case kPow:
-                        return Value(std::pow(x, y));
+                        return Value(std::pow(first, second));
                 }
 
                 return Value(f64(NAN));
             },
-            attrs);
+            attributes);
     }
 }
 

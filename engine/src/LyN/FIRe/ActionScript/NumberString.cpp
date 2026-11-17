@@ -2,6 +2,10 @@
 // instruction with the registers' arithmetic done by fire::as::x87 at the precision of the call
 // (docs/formats/fire.md 8.11). Checked digit for digit against the exe's own code under an
 // emulator, at all three precisions: tools/fire_number_golden.py, `zd_fire --number-check`.
+// Holds: scale10 (v x 10^n), parseDecimal (the decimal number at the start of a text, 0xAF3340),
+// numberToString (ToString of a number, 0xAF2E10), stringToNumber (ToNumber of a string, 0xAFF110)
+// and the two natives parseFloatPrefix and parseIntString (ASnative 100, 3 and 2: 0xB2D300), with
+// the small helpers they share (digits, white space, the radix guess of 0xB2DA90 / 0xB2DB10).
 #include <cmath>
 #include <cstring>
 
@@ -17,147 +21,193 @@ namespace {
 using x87::Extended;
 using x87::Precision;
 
+// The radixes the conversions know (0xAF3270, 0xAF3480, 0xB2DA90, 0xB2DB10, 0xB2FE20).
+constexpr int kDecimalRadix = 10;
+constexpr int kHexRadix = 16;
+constexpr int kOctalRadix = 8;
+// parseInt: a radix outside 2-36 is NaN
+constexpr int kMinRadix = 2;
+constexpr int kMaxRadix = 36;
+
+constexpr int kHexPrefixLength = 2;         // the "0x" in front of a hexadecimal text
+constexpr int kFirstLetterDigitValue = 10;  // the letters a-z / A-Z are the digits 10 to 35
+
+// numberToString (0xAF2E10): the layout of the text.
+constexpr int kSignificantDigits = 15;         // the digits printed (the 16th only rounds)
+constexpr int kFormatBufferSize = 300;         // the text's buffer
+constexpr int kLowestPlainExponent = 5;        // 1e-5 <= n < 1 prints plainly, as "0." and zeros
+constexpr int kFirstExponentialExponent = 15;  // 1e15 and up prints in exponential notation
+constexpr int kHighestTruncatedDigit = 4;      // a 16th digit above this (5 and more) rounds the 15th up
+
 // 10.0, [0xD250E8]
 Extended ten() { return Extended::fromDouble(10.0); }
 
 // 0xAFBE50: v x 10^n by repeated squaring of 10, every step rounded to the precision (the base
 // squared up to 1e256 and beyond is rounded too: exact only to 1e27 in 64 bits); a negative
 // exponent divides. Returns the register, not a double.
-Extended scale10At(i32 n, f64 v, Precision p) {
-    Extended value = Extended::fromDouble(v);
-    if (n == 0) return value;
+Extended scale10At(i32 exponent, f64 value, Precision roundTo) {
+    Extended scaled = Extended::fromDouble(value);
+    if (exponent == 0) return scaled;
+
     Extended base = ten();
-    const bool divide = n < 0;
-    u32 k = divide ? 0u - u32(n) : u32(n);
+    const bool divide = exponent < 0;
+    u32 remainingBits = divide ? 0u - u32(exponent) : u32(exponent);
+
     while (true) {
-        if (k & 1) value = divide ? Extended::div(value, base, p) : Extended::mul(value, base, p);
-        k >>= 1;
-        base = Extended::mul(base, base, p);
-        if (k == 0) break;
+        if (remainingBits & 1)
+            scaled = divide ? Extended::div(scaled, base, roundTo) : Extended::mul(scaled, base, roundTo);
+
+        remainingBits >>= 1;
+        base = Extended::mul(base, base, roundTo);
+        if (remainingBits == 0) break;
     }
 
-    return value;
+    return scaled;
 }
 
 // 0xAF3270 with base 10: a signed int as digits
-std::string intToString(i32 v) {
-    if (v == 0) return "0";
-    const bool neg = v < 0;
-    u32 m = neg ? 0u - u32(v) : u32(v);
-    std::string s;
-    while (m) {
-        s.insert(s.begin(), char('0' + m % 10));
-        m /= 10;
+std::string intToString(i32 value) {
+    if (value == 0) return "0";
+
+    const bool negative = value < 0;
+    u32 magnitude = negative ? 0u - u32(value) : u32(value);
+    std::string digits;
+
+    while (magnitude) {
+        digits.insert(digits.begin(), char('0' + magnitude % kDecimalRadix));
+        magnitude /= kDecimalRadix;
     }
 
-    return neg ? "-" + s : s;
+    return negative ? "-" + digits : digits;
 }
 
-bool isDigit(char c) { return c >= '0' && c <= '9'; }
+bool isDigit(char character) { return character >= '0' && character <= '9'; }
 
-int digitValue(char c, u32 radix) {
-    int d = -1;
-    if (c >= '0' && c <= '9')
-        d = c - '0';
-    else if (c >= 'a' && c <= 'z')
-        d = c - 'a' + 10;
-    else if (c >= 'A' && c <= 'Z')
-        d = c - 'A' + 10;
+// The value of a digit character in a radix (0-9, a-z, A-Z), or -1 when it isn't one below the radix.
+int digitValue(char character, u32 radix) {
+    int value = -1;
 
-    return d >= 0 && u32(d) < radix ? d : -1;
+    if (character >= '0' && character <= '9')
+        value = character - '0';
+    else if (character >= 'a' && character <= 'z')
+        value = character - 'a' + kFirstLetterDigitValue;
+    else if (character >= 'A' && character <= 'Z')
+        value = character - 'A' + kFirstLetterDigitValue;
+
+    return value >= 0 && u32(value) < radix ? value : -1;
 }
 
 // FIRe's white space: space, tab, CR, LF (0xAF3340, 0xAF3480, 0xB2D300)
-bool isSpace(char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; }
+bool isSpace(char character) { return character == ' ' || character == '\t' || character == '\r' || character == '\n'; }
 
 // 0xAF3480: a whole string as an int32 in a radix (white space, one sign, digits; a character that
 // isn't a digit fails; none at all fails); the digits wrap
-bool parseIntRadix(const char* p, u32 radix, i32& out) {
-    while (isSpace(*p)) p++;
-    bool neg = false;
-    if (*p == '+' || *p == '-') neg = *p++ == '-';
-    if (*p == '\0') return false;
-    u32 v = 0;
-    for (; *p; p++) {
-        const int d = digitValue(*p, radix);
-        if (d < 0) return false;
-        v = v * radix + u32(d);
+bool parseIntRadix(const char* cursor, u32 radix, i32& out) {
+    while (isSpace(*cursor)) cursor++;
+
+    bool negative = false;
+    if (*cursor == '+' || *cursor == '-') negative = *cursor++ == '-';
+    if (*cursor == '\0') return false;
+
+    u32 value = 0;
+    for (; *cursor; cursor++) {
+        const int digit = digitValue(*cursor, radix);
+        if (digit < 0) return false;
+
+        value = value * radix + u32(digit);
     }
 
-    out = i32(neg ? 0u - v : v);
+    out = i32(negative ? 0u - value : value);
     return true;
 }
 
 // 0xB2DA90 / 0xB2DB10: "0x" 16, "0" followed only by octal digits 8, else 10, judged on the first
 // characters as they stand (a sign or a space before them makes it decimal)
-u32 guessRadix(const std::string& s) {
-    if (!s.empty() && s[0] == '0') {
-        if (s.size() > 1 && (s[1] == 'x' || s[1] == 'X')) return 16;
-        for (size_t j = 1; j < s.size(); j++)
-            if (s[j] < '0' || s[j] > '7') return 10;
-        return 8;
+u32 guessRadix(const std::string& text) {
+    if (!text.empty() && text[0] == '0') {
+        if (text.size() > 1 && (text[1] == 'x' || text[1] == 'X')) return kHexRadix;
+
+        for (size_t j = 1; j < text.size(); j++)
+            if (text[j] < '0' || text[j] > '7') return kDecimalRadix;
+
+        return kOctalRadix;
     }
 
-    return 10;
+    return kDecimalRadix;
+}
+
+// The census column of the precision in force: 0 for 24 bits, 1 for 53, 2 for 64.
+int censusColumn() {
+    if (x87::precision() == Precision::Single) return 0;
+    if (x87::precision() == Precision::Double) return 1;
+    return 2;
 }
 
 }  // namespace
 
-x87::Extended scale10(i32 n, f64 v) { return scale10At(n, v, x87::precision()); }
+x87::Extended scale10(i32 exponent, f64 value) { return scale10At(exponent, value, x87::precision()); }
 
 // 0xAF3340: the decimal number at the start of a string. The digits are summed one at a time,
 // each as digit x 10^k (scale10) added to the running sum, which is kept as a double between
 // digits; strict: false unless the number is all of the string (the exponent's digits are
 // accumulated in an int).
-static bool parseDecimalNow(const char* p, bool strict, f64& out) {
+static bool parseDecimalNow(const char* text, bool strict, f64& out) {
     const Precision prec = x87::precision();
     bool anyDigit = false;
     i32 exponent = -1;  // the first digit's power of ten, once the integer digits are counted
-    while (isSpace(*p)) p++;
+
+    while (isSpace(*text)) text++;
+
     bool negative = false;
-    if (*p == '+' || *p == '-') negative = *p++ == '-';
-    const char* digits = p;
-    const char* q = p;
-    while (isDigit(*q)) {
-        q++;
+    if (*text == '+' || *text == '-') negative = *text++ == '-';
+
+    const char* digits = text;
+    const char* cursor = text;
+
+    while (isDigit(*cursor)) {
+        cursor++;
         exponent++;
         anyDigit = true;
     }
 
-    if (*q == '.') {
-        q++;
-        while (isDigit(*q)) {
-            q++;
+    if (*cursor == '.') {
+        cursor++;
+
+        while (isDigit(*cursor)) {
+            cursor++;
             anyDigit = true;
         }
     }
 
-    if (*q == 'e' || *q == 'E') {
-        q++;
-        bool expNegative = false;
-        if (*q == '+')
-            q++;
-        else if (*q == '-') {
-            expNegative = true;
-            q++;
+    if (*cursor == 'e' || *cursor == 'E') {
+        cursor++;
+
+        bool exponentNegative = false;
+        if (*cursor == '+') {
+            cursor++;
+        } else if (*cursor == '-') {
+            exponentNegative = true;
+            cursor++;
         }
 
-        u32 e = 0;
-        while (isDigit(*q)) e = e * 10 + u32(*q++ - '0');
-        exponent += expNegative ? i32(0u - e) : i32(e);
+        u32 exponentValue = 0;
+        while (isDigit(*cursor)) exponentValue = exponentValue * kDecimalRadix + u32(*cursor++ - '0');
+
+        exponent += exponentNegative ? i32(0u - exponentValue) : i32(exponentValue);
     }
 
-    if ((*q != '\0' && strict) || !anyDigit) return false;
+    if ((*cursor != '\0' && strict) || !anyDigit) return false;
 
     f64 sum = 0.0;
-    for (p = digits;; p++) {
-        if (!isDigit(*p)) {
-            if (*p == '.') continue;
+    for (text = digits;; text++) {
+        if (!isDigit(*text)) {
+            if (*text == '.') continue;
             break;
         }
 
-        const int d = *p - '0';
-        if (d != 0) sum = Extended::add(scale10(exponent, f64(d)), Extended::fromDouble(sum), prec).toDouble();
+        const int digit = *text - '0';
+        if (digit != 0) sum = Extended::add(scale10(exponent, f64(digit)), Extended::fromDouble(sum), prec).toDouble();
+
         exponent--;
     }
 
@@ -167,21 +217,23 @@ static bool parseDecimalNow(const char* p, bool strict, f64& out) {
 
 bool parseDecimal(const char* text, bool strict, f64& out) {
     if (!parseDecimalNow(text, strict, out)) return false;
+
     if (coverage().enabled) {
-        NumberCensus& c = coverage().parses;
-        const int i = x87::precision() == Precision::Single ? 0 : x87::precision() == Precision::Double ? 1 : 2;
-        c.total[i]++;
+        NumberCensus& census = coverage().parses;
+        const int column = censusColumn();
+        census.total[column]++;
+
         f64 other = 0;
         {
             const x87::PrecisionScope scope(Precision::Double);
             parseDecimalNow(text, strict, other);
-            if (std::memcmp(&other, &out, 8) != 0) c.differFromDouble[i]++;
+            if (std::memcmp(&other, &out, sizeof(out)) != 0) census.differFromDouble[column]++;
         }
 
         {
             const x87::PrecisionScope scope(Precision::Extended);
             parseDecimalNow(text, strict, other);
-            if (std::memcmp(&other, &out, 8) != 0) c.differFromExtended[i]++;
+            if (std::memcmp(&other, &out, sizeof(out)) != 0) census.differFromExtended[column]++;
         }
     }
 
@@ -193,206 +245,227 @@ bool parseDecimal(const char* text, bool strict, f64& out) {
 // 16th digit rounding the 15th up from 5, trailing zeros dropped, exponential notation outside
 // 1e-5 <= n < 1e15. The mantissa, the digits' remainder and the decimal exponent (the binary
 // exponent x log10(2) rounded) are x87 registers.
+// The function stays whole although it has seams (the three layouts, the rounding, the exponent
+// form): cut into steps the compiler outlines two of them and lays the registers out differently.
 namespace {
-std::string formatNumber(f64 n) {
+std::string formatNumber(f64 number) {
     const Precision prec = x87::precision();
-    if (std::isinf(n)) return n < 0 ? "-Infinity" : "Infinity";  // 0xB32C00
-    if (n == 0) return "0";
-    if (std::isnan(n)) return "NaN";  // 0xB32C30
+    if (std::isinf(number)) return number < 0 ? "-Infinity" : "Infinity";  // 0xB32C00
+    if (number == 0) return "0";
+    if (std::isnan(number)) return "NaN";  // 0xB32C30
 
-    const i32 asInt = x87::ftol(Extended::fromDouble(n));  // 0xAA23A0
-    if (f64(asInt) == n && asInt != INT32_MIN) return intToString(asInt);
+    const i32 asInt = x87::ftol(Extended::fromDouble(number));  // 0xAA23A0
+    if (f64(asInt) == number && asInt != INT32_MIN) return intToString(asInt);
 
-    char buf[300] = {};
-    int ebx = 0;  // the write position
-    f64 magnitude = n;
+    char text[kFormatBufferSize] = {};
+    int writeAt = 0;  // the write position
+    f64 magnitude = number;
 
-    if (n < 0) {
-        buf[ebx++] = '-';
-        magnitude = -n;
+    if (number < 0) {
+        text[writeAt++] = '-';
+        magnitude = -number;
     }
 
-    const int numberStart = ebx;
+    const int numberStart = writeAt;
 
     // the decimal exponent: floor(log2) x log10(2), rounded half away from zero
     int binaryExponent = 0;
     std::frexp(magnitude, &binaryExponent);  // [0xC5E5A4]
     binaryExponent--;
+
     const Extended log10of2 = Extended::fromDouble(0.30102999566398120);  // [0xD046B8]
     const Extended half = Extended::fromDouble(0.5);                      // [0xC75A98]
     const Extended product = Extended::mul(Extended::fromInt(binaryExponent), log10of2, prec);
     const bool nonNegative = x87::Extended::compare(Extended::zero(), product) <= 0;
-    i32 edi = x87::ftol(nonNegative ? Extended::add(product, half, prec) : Extended::sub(product, half, prec));
+    i32 decimalExponent =
+        x87::ftol(nonNegative ? Extended::add(product, half, prec) : Extended::sub(product, half, prec));
 
-    // the mantissa: magnitude / 10^edi, kept in [1, 10)
-    Extended r = scale10(-edi, magnitude);
-    if (x87::ftol(r) == 0) {
-        edi--;
-        r = scale10(-edi, magnitude);
+    // the mantissa: magnitude / 10^decimalExponent, kept in [1, 10)
+    Extended mantissa = scale10(-decimalExponent, magnitude);
+    if (x87::ftol(mantissa) == 0) {
+        decimalExponent--;
+        mantissa = scale10(-decimalExponent, magnitude);
     }
 
-    if (x87::ftol(r) >= 10) {
-        edi++;
-        r = scale10(-edi, magnitude);
+    if (x87::ftol(mantissa) >= kDecimalRadix) {
+        decimalExponent++;
+        mantissa = scale10(-decimalExponent, magnitude);
     }
 
     // one digit: truncate, subtract, times ten
-    auto digit = [&]() {
-        const i32 d = x87::ftol(r);
-        r = Extended::mul(Extended::sub(r, Extended::fromInt(d), prec), ten(), prec);
-        return char(d + '0');
+    auto takeDigit = [&]() {
+        const i32 truncated = x87::ftol(mantissa);
+        mantissa = Extended::mul(Extended::sub(mantissa, Extended::fromInt(truncated), prec), ten(), prec);
+        return char(truncated + '0');
     };
 
-    int esi = 0;     // where the number starts, for the leading zero
-    int dotAt = 0;   // [EBP-0x10]: the second character
-    if (u32(edi + 5) <= 4) {
+    int leadingZeroAt = 0;  // where the number starts, for the leading zero
+    int dotAt = 0;          // [EBP-0x10]: the second character
+
+    if (u32(decimalExponent + kLowestPlainExponent) <= kLowestPlainExponent - 1) {
         // 1e-5 <= n < 1: "00." and the zeros, then 15 digits
-        esi = ebx;
-        buf[ebx] = '0';
-        dotAt = ebx + 1;
-        buf[ebx + 1] = '0';
-        buf[ebx + 2] = '.';
-        ebx += 3;
-        for (int zeros = -1 - edi; zeros > 0; zeros--) buf[ebx++] = '0';
-        for (int i = 0; i < 15; i++) buf[ebx++] = digit();
-        edi = 0;
-    } else if (edi >= 15) {
+        leadingZeroAt = writeAt;
+        text[writeAt] = '0';
+        dotAt = writeAt + 1;
+        text[writeAt + 1] = '0';
+        text[writeAt + 2] = '.';
+        writeAt += 3;
+
+        for (int zeros = -1 - decimalExponent; zeros > 0; zeros--) text[writeAt++] = '0';
+        for (int i = 0; i < kSignificantDigits; i++) text[writeAt++] = takeDigit();
+
+        decimalExponent = 0;
+    } else if (decimalExponent >= kFirstExponentialExponent) {
         // 1e15 and up: "d." and 14 digits, the exponent follows
-        esi = numberStart;
-        buf[ebx++] = char(x87::ftol(r) + '0');
+        leadingZeroAt = numberStart;
+        text[writeAt++] = char(x87::ftol(mantissa) + '0');
         {
-            const i32 d = x87::ftol(r);
-            r = Extended::mul(Extended::sub(r, Extended::fromInt(d), prec), ten(), prec);
+            const i32 truncated = x87::ftol(mantissa);
+            mantissa = Extended::mul(Extended::sub(mantissa, Extended::fromInt(truncated), prec), ten(), prec);
         }
 
-        dotAt = ebx;
-        buf[ebx++] = '.';
-        for (int i = 0; i < 14; i++) buf[ebx++] = digit();
+        dotAt = writeAt;
+        text[writeAt++] = '.';
+
+        for (int i = 0; i < kSignificantDigits - 1; i++) text[writeAt++] = takeDigit();
     } else {
         // 1 <= n < 1e15 (and the tiny ones, below 1e-5, which print as exponents): the leading
-        // digit (nothing for a zero one), edi more digits, the point, the rest up to 15
-        esi = ebx;
-        buf[ebx] = '0';
-        dotAt = ebx + 1;
-        ebx++;
+        // digit (nothing for a zero one), decimalExponent more digits, the point, the rest up to 15
+        leadingZeroAt = writeAt;
+        text[writeAt] = '0';
+        dotAt = writeAt + 1;
+        writeAt++;
         {
-            const i32 d = x87::ftol(r);
-            r = Extended::mul(Extended::sub(r, Extended::fromInt(d), prec), ten(), prec);
-            if (d != 0) buf[ebx++] = char(d + '0');
+            const i32 truncated = x87::ftol(mantissa);
+            mantissa = Extended::mul(Extended::sub(mantissa, Extended::fromInt(truncated), prec), ten(), prec);
+            if (truncated != 0) text[writeAt++] = char(truncated + '0');
         }
 
         i32 integerDigits = 0;
-        if (edi > 0) {
-            integerDigits = edi;
+        if (decimalExponent > 0) {
+            integerDigits = decimalExponent;
             do {
-                buf[ebx++] = digit();
-                edi--;
-            } while (edi > 0);
+                text[writeAt++] = takeDigit();
+                decimalExponent--;
+            } while (decimalExponent > 0);
         }
 
-        buf[ebx++] = '.';
-        if (integerDigits < 14) {
-            for (int i = 14 - integerDigits; i > 0; i--) {
-                if (r.isZero())
-                    buf[ebx++] = '0';
+        text[writeAt++] = '.';
+        if (integerDigits < kSignificantDigits - 1) {
+            for (int i = kSignificantDigits - 1 - integerDigits; i > 0; i--) {
+                if (mantissa.isZero())
+                    text[writeAt++] = '0';
                 else
-                    buf[ebx++] = digit();
+                    text[writeAt++] = takeDigit();
             }
         }
     }
 
     // the 16th digit rounds the rest up
-    if (x87::ftol(r) > 4) {
-        for (int at = ebx - 1; at >= 0; at--) {
-            char c = buf[at];
-            if (c < '0') continue;  // the point, the sign
-            buf[at] = ++c;
-            if (c != ':') break;
-            buf[at] = '0';
+    if (x87::ftol(mantissa) > kHighestTruncatedDigit) {
+        for (int at = writeAt - 1; at >= 0; at--) {
+            char character = text[at];
+            if (character < '0') continue;  // the point, the sign
+
+            text[at] = ++character;
+            if (character != ':') break;  // ':' is '9' + 1: the carry goes on to the digit before
+
+            text[at] = '0';
         }
     }
 
     // trailing zeros and a bare point go
-    if (buf[ebx - 1] == '0') {
-        ebx--;
-        while (buf[ebx - 1] == '0') ebx--;
+    if (text[writeAt - 1] == '0') {
+        writeAt--;
+        while (text[writeAt - 1] == '0') writeAt--;
     }
 
-    if (buf[ebx - 1] == '.') ebx--;
+    if (text[writeAt - 1] == '.') writeAt--;
 
-    if (edi != 0) {
+    if (decimalExponent != 0) {
         // the exponent form: the mantissa is shifted so its first digit is the units' digit
         int first = 0;
-        while (first < ebx && buf[first] == '0') first++;
-        if (ebx == first) {
-            buf[ebx++] = '1';
-            edi++;
+        while (first < writeAt && text[first] == '0') first++;
+
+        if (writeAt == first) {
+            text[writeAt++] = '1';
+            decimalExponent++;
         } else {
-            int last = ebx;
-            if (ebx > first) {
-                do last--;
-                while (buf[last] == '0' && last > first);
+            int last = writeAt;
+            if (writeAt > first) {
+                do {
+                    last--;
+                } while (text[last] == '0' && last > first);
             }
 
             if (first == last) {
-                edi += ebx - first - 1;
-                ebx = last + 1;
+                decimalExponent += writeAt - first - 1;
+                writeAt = last + 1;
             }
         }
 
-        buf[ebx++] = 'e';
-        if (edi > 0) buf[ebx++] = '+';
-        for (char c : intToString(edi)) buf[ebx++] = c;
+        text[writeAt++] = 'e';
+        if (decimalExponent > 0) text[writeAt++] = '+';
+
+        for (char character : intToString(decimalExponent)) text[writeAt++] = character;
     }
 
-    buf[ebx] = '\0';
+    text[writeAt] = '\0';
 
     // a leading "0" not followed by the point goes
-    if (buf[esi] == '0' && buf[dotAt] != '.') {
-        for (int i = esi; buf[i]; i++) buf[i] = buf[i + 1];
-    }
-
-    return buf;
-}
-}  // namespace
-
-std::string numberToString(f64 n) {
-    const std::string text = formatNumber(n);
-    if (coverage().enabled && std::isfinite(n) && n != 0 && !(f64(x87::ftol(Extended::fromDouble(n))) == n)) {
-        NumberCensus& c = coverage().formats;
-        const int i = x87::precision() == Precision::Single ? 0 : x87::precision() == Precision::Double ? 1 : 2;
-        c.total[i]++;
-        {
-            const x87::PrecisionScope scope(Precision::Double);
-            if (formatNumber(n) != text) c.differFromDouble[i]++;
-        }
-
-        {
-            const x87::PrecisionScope scope(Precision::Extended);
-            if (formatNumber(n) != text) c.differFromExtended[i]++;
-        }
+    if (text[leadingZeroAt] == '0' && text[dotAt] != '.') {
+        for (int i = leadingZeroAt; text[i]; i++) text[i] = text[i + 1];
     }
 
     return text;
 }
+}  // namespace
+
+std::string numberToString(f64 number) {
+    const std::string result = formatNumber(number);
+
+    if (coverage().enabled && std::isfinite(number) && number != 0 &&
+        !(f64(x87::ftol(Extended::fromDouble(number))) == number)) {
+        NumberCensus& census = coverage().formats;
+
+        // (the nested ternary stays here: censusColumn() in its place compiles to other registers)
+        const int column = x87::precision() == Precision::Single ? 0 : x87::precision() == Precision::Double ? 1 : 2;
+        census.total[column]++;
+
+        {
+            const x87::PrecisionScope scope(Precision::Double);
+            if (formatNumber(number) != result) census.differFromDouble[column]++;
+        }
+
+        {
+            const x87::PrecisionScope scope(Precision::Extended);
+            if (formatNumber(number) != result) census.differFromExtended[column]++;
+        }
+    }
+
+    return result;
+}
 
 // ToNumber of a string (0xAFF110, type 4) [V]: "0x.." 16, "0" followed only by octal digits 8,
 // else a decimal (0xAF3340); the radix ones through 0xAF3480 as an int32, NaN if it isn't one
-f64 stringToNumber(const std::string& s) {
-    const u32 radix = guessRadix(s);
-    if (radix != 10) {
-        i32 v = 0;
-        return parseIntRadix(radix == 16 ? s.c_str() + 2 : s.c_str(), radix, v) ? f64(v) : NAN;
+f64 stringToNumber(const std::string& text) {
+    const u32 radix = guessRadix(text);
+
+    if (radix != kDecimalRadix) {
+        i32 value = 0;
+        return parseIntRadix(radix == kHexRadix ? text.c_str() + kHexPrefixLength : text.c_str(), radix, value)
+                   ? f64(value)
+                   : NAN;
     }
 
     f64 out = 0;
-    return parseDecimal(s.c_str(), true, out) ? out : NAN;
+    return parseDecimal(text.c_str(), true, out) ? out : NAN;
 }
 
 // parseFloat (ASnative 100, 3: 0xB2D300 case 3): 0xAF3340 without the "all of it" rule
-f64 parseFloatPrefix(const std::string& s) {
+f64 parseFloatPrefix(const std::string& text) {
     f64 out = 0;
-    return parseDecimal(s.c_str(), false, out) ? out : NAN;
+    return parseDecimal(text.c_str(), false, out) ? out : NAN;
 }
 
 // parseInt (ASnative 100, 2: 0xB2D300 case 2) [V]: without a radix, a string that starts "0x" or
@@ -403,38 +476,43 @@ f64 parseFloatPrefix(const std::string& s) {
 // digits 0-9 a-z A-Z below the radix up to the first other character, the value built as
 // radix x value + digit in registers and kept as a double between digits, none at all NaN; the
 // sign applies at the end.
-f64 parseIntString(const std::string& str, i32 radixArg, bool radixGiven) {
-    const char* p = str.c_str();
-    const bool hex = p[0] == '0' && (p[1] == 'x' || p[1] == 'X');
+f64 parseIntString(const std::string& text, i32 radixArg, bool radixGiven) {
+    const char* cursor = text.c_str();
+    const bool hex = cursor[0] == '0' && (cursor[1] == 'x' || cursor[1] == 'X');
     i32 radix;
 
     if (radixGiven) {
         radix = radixArg;
-        if (hex) p += 2;
+        if (hex) cursor += kHexPrefixLength;
     } else if (hex) {
-        radix = 16;
-        p += 2;
+        radix = kHexRadix;
+        cursor += kHexPrefixLength;
     } else {
-        radix = guessRadix(str) == 8 ? 8 : 10;
+        radix = guessRadix(text) == kOctalRadix ? kOctalRadix : kDecimalRadix;
     }
 
-    if (radix < 2 || radix > 36) return NAN;
-    while (isSpace(*p)) p++;
+    if (radix < kMinRadix || radix > kMaxRadix) return NAN;
+
+    while (isSpace(*cursor)) cursor++;
+
     bool negative = false;
-    if (*p == '+' || *p == '-') negative = *p++ == '-';
+    if (*cursor == '+' || *cursor == '-') negative = *cursor++ == '-';
+
     const Precision prec = x87::precision();
     bool any = false;
     f64 result = 0;
 
-    for (; *p; p++) {
-        const int d = digitValue(*p, u32(radix));
-        if (d < 0) break;
+    for (; *cursor; cursor++) {
+        const int digit = digitValue(*cursor, u32(radix));
+        if (digit < 0) break;
+
         const Extended scaled = Extended::mul(Extended::fromInt(radix), Extended::fromDouble(result), prec);
-        result = Extended::add(scaled, Extended::fromInt(d), prec).toDouble();
+        result = Extended::add(scaled, Extended::fromInt(digit), prec).toDouble();
         any = true;
     }
 
     if (!any) return NAN;
+
     return negative ? -result : result;
 }
 

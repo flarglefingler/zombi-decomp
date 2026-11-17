@@ -2,84 +2,99 @@
 #include "FIRe/ActionScript/ActionScriptObject.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-// ObjectBuiltins (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   error.cpp                         (no class of its own)
-//   function_class.cpp                (no class of its own)
-//   object_class.cpp                  (no class of its own)
+// The root classes of the ActionScript object model (docs/formats/fire.md 8.5):
+//   Error     Error and the bootstrap's EvalError, ReferenceError, SyntaxError, TypeError and URIError
+//   Function  call and apply (the bootstrap's ASnative 101, 10-11)
+//   Object    the base methods every object has, and Object.registerClass (ASnative 101)
+// Was: error.cpp / function_class.cpp / object_class.cpp
+// Each part keeps its own comments, addresses and markers.
 
 namespace LyN::FIRe::ActionScript {
 
 // Error and the bootstrap's AsSetupError ones (EvalError, ReferenceError, SyntaxError, TypeError,
 // URIError): a message, a name on the prototype, toString the message. No movie throws.
-void installErrorClasses(Runtime& rt, Object* global) {
+void installErrorClasses(Runtime& runtime, Object* global) {
     auto make = [&](const std::string& name, Object* parentProto) {
-        Object* proto = rt.heap().make<Object>(Value(parentProto));
-        NativeFunction* ctor = rt.makeNative(
+        Object* proto = runtime.heap().make<Object>(Value(parentProto));
+        NativeFunction* constructor = runtime.makeNative(
             nullptr,
-            [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-                if (Object* o = thisVal.object(); o && !args.empty() && !args[0].isUndefined())
-                    o->set(rt, "message", args[0]);
+            [](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+                if (Object* error = thisVal.object(); error && !args.empty() && !args[0].isUndefined())
+                    error->set(runtime, "message", args[0]);
+
                 return thisVal;
             },
             proto);
         proto->define("name", Value(name));
         proto->define("message", Value(name));
-        global->define(name, Value(static_cast<Object*>(ctor)), kDontEnum);
+        global->define(name, Value(static_cast<Object*>(constructor)), kDontEnum);
 
         return proto;
     };
 
-    Object* errorProto = make("Error", rt.classes().objectProto);
-    rt.defineMethod(errorProto, "toString", [](Runtime& rt, const Value& thisVal, Args) -> Value {
-        Object* o = thisVal.object();
-        return o ? Value(rt.toString(o->get(rt, "message"))) : Value();
+    Object* errorProto = make("Error", runtime.classes().objectProto);
+    runtime.defineMethod(errorProto, "toString", [](Runtime& runtime, const Value& thisVal, Args) -> Value {
+        Object* error = thisVal.object();
+
+        return error ? Value(runtime.toString(error->get(runtime, "message"))) : Value();
     });
 
-    for (const char* n : {"EvalError", "ReferenceError", "SyntaxError", "TypeError", "URIError"}) make(n, errorProto);
+    for (const char* className : {"EvalError", "ReferenceError", "SyntaxError", "TypeError", "URIError"})
+        make(className, errorProto);
 }
 
 // Function (the bootstrap's "6call,6apply", ASnative 101, 10-11). Ruffle's globals/function.rs
 // (MIT) read for `this` and the depth they call with.
 namespace {
+
+// The depth call and apply run the function at (Ruffle's globals/function.rs)
+constexpr u8 kCallApplyDepth = 1;
+
 // call / apply's `this`: an object as it is, a primitive boxed, else _global
-Value callThis(Runtime& rt, const Value& v) {
-    if (v.isNullish()) return Value(rt.global());
-    return Value(rt.toObject(v));
+Value callThis(Runtime& runtime, const Value& thisValue) {
+    if (thisValue.isNullish()) return Value(runtime.global());
+
+    return Value(runtime.toObject(thisValue));
 }
+
 }  // namespace
 
-void installFunctionClass(Runtime& rt, Object* global) {
-    Runtime::Classes& c = rt.classes();
-    Object* proto = c.functionProto;
-    NativeFunction* ctor = rt.makeNative(
-        [](Runtime& rt, const Value&, Args args) -> Value {
-            return args.empty() ? Value(rt.heap().make<Object>()) : args[0];
-        },
-        [](Runtime& rt, const Value& thisVal, Args args) -> Value { return args.empty() ? thisVal : args[0]; }, proto);
-    global->define("Function", Value(static_cast<Object*>(ctor)), kDontEnum);
+void installFunctionClass(Runtime& runtime, Object* global) {
+    Runtime::Classes& classes = runtime.classes();
+    Object* proto = classes.functionProto;
 
-    rt.defineMethod(
+    NativeFunction* constructor = runtime.makeNative(
+        [](Runtime& runtime, const Value&, Args args) -> Value {
+            return args.empty() ? Value(runtime.heap().make<Object>()) : args[0];
+        },
+        [](Runtime& runtime, const Value& thisVal, Args args) -> Value { return args.empty() ? thisVal : args[0]; },
+        proto);
+    global->define("Function", Value(static_cast<Object*>(constructor)), kDontEnum);
+
+    runtime.defineMethod(
         proto, "call",
-        [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-            Function* f = thisVal.object() ? thisVal.object()->asFunction() : nullptr;
-            if (!f) return Value();
-            return f->call(rt, callThis(rt, arg(args, 0)), args.size() > 1 ? args.subspan(1) : Args(), 1);
+        [](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+            Function* function = thisVal.object() ? thisVal.object()->asFunction() : nullptr;
+            if (!function) return Value();
+
+            return function->call(runtime, callThis(runtime, arg(args, 0)), args.size() > 1 ? args.subspan(1) : Args(),
+                                  kCallApplyDepth);
         },
         kDontEnum | kDontDelete);
-    rt.defineMethod(
+
+    runtime.defineMethod(
         proto, "apply",
-        [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-            Function* f = thisVal.object() ? thisVal.object()->asFunction() : nullptr;
-            if (!f) return Value();
+        [](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+            Function* function = thisVal.object() ? thisVal.object()->asFunction() : nullptr;
+            if (!function) return Value();
+
             std::vector<Value> list;
-            if (Object* a = arg(args, 1).object()) {
-                const i32 n = arrayLength(rt, a);
-                for (i32 i = 0; i < n; i++) list.push_back(arrayElement(rt, a, i));
+            if (Object* array = arg(args, 1).object()) {
+                const i32 count = arrayLength(runtime, array);
+                for (i32 i = 0; i < count; i++) list.push_back(arrayElement(runtime, array, i));
             }
 
-            return f->call(rt, callThis(rt, arg(args, 0)), list, 1);
+            return function->call(runtime, callThis(runtime, arg(args, 0)), list, kCallApplyDepth);
         },
         kDontEnum | kDontDelete);
 }
@@ -88,72 +103,81 @@ void installFunctionClass(Runtime& rt, Object* global) {
 // "6watch,6unwatch,6addProperty,valueOf,toString,hasOwnProperty,6isPrototypeOf,6isPropertyEnumerable",
 // toLocaleString in script, Object.registerClass = ASnative(101, 8)). Ruffle's object.rs (MIT)
 // read for the edge cases.
-void installObjectClass(Runtime& rt, Object* global) {
-    Runtime::Classes& c = rt.classes();
-    Object* proto = c.objectProto;
+void installObjectClass(Runtime& runtime, Object* global) {
+    Runtime::Classes& classes = runtime.classes();
+    Object* proto = classes.objectProto;
 
     // Object(v): v as an object, for undefined / null a new one without a prototype (it traces
     // "[type Object]"); new Object(v): v as an object, else the new object (Ruffle's, MIT)
-    NativeFunction* ctor = rt.makeNative(
-        [](Runtime& rt, const Value&, Args args) -> Value {
-            return Value(arg(args, 0).isNullish() ? rt.heap().make<Object>() : rt.toObject(arg(args, 0)));
+    NativeFunction* constructor = runtime.makeNative(
+        [](Runtime& runtime, const Value&, Args args) -> Value {
+            return Value(arg(args, 0).isNullish() ? runtime.heap().make<Object>() : runtime.toObject(arg(args, 0)));
         },
-        [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-            return arg(args, 0).isNullish() ? thisVal : Value(rt.toObject(arg(args, 0)));
+        [](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+            return arg(args, 0).isNullish() ? thisVal : Value(runtime.toObject(arg(args, 0)));
         },
         proto);
-    c.object = ctor;
-    global->define("Object", Value(static_cast<Object*>(ctor)), kDontEnum);
+    classes.object = constructor;
+    global->define("Object", Value(static_cast<Object*>(constructor)), kDontEnum);
 
-    rt.defineMethod(proto, "valueOf", [](Runtime& rt, const Value& thisVal, Args) -> Value {
-        return thisVal.isObject() ? thisVal : Value(rt.toObject(thisVal));
+    runtime.defineMethod(proto, "valueOf", [](Runtime& runtime, const Value& thisVal, Args) -> Value {
+        return thisVal.isObject() ? thisVal : Value(runtime.toObject(thisVal));
     });
 
-    rt.defineMethod(proto, "toString", [](Runtime& rt, const Value& thisVal, Args) -> Value {
-        Object* o = thisVal.object();
-        return Value(o && o->isFunction() ? "[type Function]" : "[object Object]");
+    runtime.defineMethod(proto, "toString", [](Runtime& runtime, const Value& thisVal, Args) -> Value {
+        Object* object = thisVal.object();
+
+        return Value(object && object->isFunction() ? "[type Function]" : "[object Object]");
     });
 
-    rt.defineMethod(proto, "toLocaleString", [](Runtime& rt, const Value& thisVal, Args) -> Value {
-        Object* o = rt.toObject(thisVal);
-        return o ? o->callMethod(rt, "toString", {}) : Value();
+    runtime.defineMethod(proto, "toLocaleString", [](Runtime& runtime, const Value& thisVal, Args) -> Value {
+        Object* object = runtime.toObject(thisVal);
+
+        return object ? object->callMethod(runtime, "toString", {}) : Value();
     });
 
-    rt.defineMethod(proto, "hasOwnProperty", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-        Object* o = rt.toObject(thisVal);
-        if (!o || args.empty()) return Value(false);
-        return Value(o->hasOwn(rt.toString(args[0])));
+    runtime.defineMethod(proto, "hasOwnProperty", [](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+        Object* object = runtime.toObject(thisVal);
+        if (!object || args.empty()) return Value(false);
+
+        return Value(object->hasOwn(runtime.toString(args[0])));
     });
 
-    rt.defineMethod(proto, "isPropertyEnumerable", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-        Object* o = rt.toObject(thisVal);
-        if (!o || args.empty()) return Value(false);
-        const Property* p = o->properties().find(rt.toString(args[0]));
-        return Value(p && p->enumerable());
+    runtime.defineMethod(proto, "isPropertyEnumerable", [](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+        Object* object = runtime.toObject(thisVal);
+        if (!object || args.empty()) return Value(false);
+
+        const Property* property = object->properties().find(runtime.toString(args[0]));
+
+        return Value(property && property->enumerable());
     });
 
-    rt.defineMethod(proto, "isPrototypeOf", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-        Object* o = thisVal.object();
+    runtime.defineMethod(proto, "isPrototypeOf", [](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+        Object* object = thisVal.object();
         Object* other = arg(args, 0).object();
-        if (!o || !other) return Value(false);
-        for (Object* p = other->proto().object(); p; p = p->proto().object())
-            if (p == o) return Value(true);
+        if (!object || !other) return Value(false);
+
+        for (Object* ancestor = other->proto().object(); ancestor; ancestor = ancestor->proto().object()) {
+            if (ancestor == object) return Value(true);
+        }
 
         return Value(false);
     });
 
     // addProperty(name, getter, setter): a virtual property; a null setter makes it read-only
-    rt.defineMethod(proto, "addProperty", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-        Object* o = thisVal.object();
-        if (!o || args.empty()) return Value(false);
-        const std::string name = rt.toString(args[0]);
+    runtime.defineMethod(proto, "addProperty", [](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+        Object* object = thisVal.object();
+        if (!object || args.empty()) return Value(false);
+
+        const std::string name = runtime.toString(args[0]);
         Function* getter = arg(args, 1).object() ? arg(args, 1).object()->asFunction() : nullptr;
         if (name.empty() || !arg(args, 1).isObject()) return Value(false);
-        const Value& setterVal = arg(args, 2);
-        if (setterVal.isObject()) {
-            o->defineVirtual(name, getter, setterVal.object()->asFunction(), 0);
-        } else if (setterVal.isNull()) {
-            o->defineVirtual(name, getter, nullptr, kReadOnly);
+
+        const Value& setterValue = arg(args, 2);
+        if (setterValue.isObject()) {
+            object->defineVirtual(name, getter, setterValue.object()->asFunction(), 0);
+        } else if (setterValue.isNull()) {
+            object->defineVirtual(name, getter, nullptr, kReadOnly);
         } else {
             return Value(false);
         }
@@ -162,16 +186,19 @@ void installObjectClass(Runtime& rt, Object* global) {
     });
 
     // [I] watch / unwatch: no movie watches a property
-    rt.defineMethod(proto, "watch", [](Runtime& rt, const Value&, Args) -> Value { return Value(false); });
-    rt.defineMethod(proto, "unwatch", [](Runtime& rt, const Value&, Args) -> Value { return Value(false); });
+    runtime.defineMethod(proto, "watch", [](Runtime& runtime, const Value&, Args) -> Value { return Value(false); });
+    runtime.defineMethod(proto, "unwatch", [](Runtime& runtime, const Value&, Args) -> Value { return Value(false); });
 
     // Object.registerClass(symbol, constructor): the clips of that symbol made from now on get
     // the class's prototype and run its constructor
-    rt.defineMethod(ctor, "registerClass", [](Runtime& rt, const Value&, Args args) -> Value {
+    runtime.defineMethod(constructor, "registerClass", [](Runtime& runtime, const Value&, Args args) -> Value {
         if (args.size() < 2) return Value(false);
-        const Value& ctorVal = args[1];
-        if (!ctorVal.isNullish() && !(ctorVal.object() && ctorVal.object()->isFunction())) return Value(false);
-        rt.registerClass(rt.toString(args[0]), ctorVal);
+
+        const Value& classConstructor = args[1];
+        if (!classConstructor.isNullish() && !(classConstructor.object() && classConstructor.object()->isFunction()))
+            return Value(false);
+
+        runtime.registerClass(runtime.toString(args[0]), classConstructor);
 
         return Value(true);
     });

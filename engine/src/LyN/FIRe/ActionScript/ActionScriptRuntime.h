@@ -24,6 +24,9 @@ struct TextLayout;
 // built-in classes, the conversions and calls that run script code, the action queue, the
 // classes registered for symbols, and the link to the player it runs in. One per player, as
 // FIRe gives each player its own (the global set-up 0xAF9170 runs per player root).
+//
+// Host: what the runtime asks of the player it runs in. Runtime: the runtime itself (the call
+// stack depth, the errors it logs, the random generator, the garbage collection between frames).
 namespace LyN::FIRe::ActionScript {
 
 class ActionQueue;
@@ -44,26 +47,26 @@ public:
     virtual const Movie& movie() = 0;
 
     // fscommand2 (0x2D, 0xB1EC10): the command and its arguments to the host; the result pushed
-    virtual Value fscommand2(Runtime& rt, const std::string& command, Args args) = 0;
+    virtual Value fscommand2(Runtime& runtime, const std::string& command, Args args) = 0;
 
     // A text field's layout (textWidth, textHeight, its bounds)
     virtual const TextLayout& layout(const TextField& field) = 0;
 
     // Localizer.getText(id, args...): the host's text (0xB10030), undefined for none
-    virtual Value localize(Runtime& rt, Args args) { return Value(); }
+    virtual Value localize(Runtime& runtime, Args args) { return Value(); }
 
     // _fireDPSId set to a string (0xAFDFB0 case 0x18 -> 0xC3A150): the object registered under it
     // with the player (FIRe/Manager.h)
-    virtual void dpsRegister(const std::string& name, DisplayObject& d) {}
+    virtual void dpsRegister(const std::string& name, DisplayObject& display) {}
 
     // 0xAFDFB0 case 0x18 -> 0xC3A440: clear the old registration before any assignment.
-    virtual void dpsUnregister(DisplayObject& d) {}
+    virtual void dpsUnregister(DisplayObject& display) {}
 
     // The movie's pointer (the position of the last mouse event, display pixels) taken into an
     // object's own space in twips (0xAF90B0: the matrices from the object up to the root, then the
     // stage's in pixels, inverted; docs/formats/fire.md 8.12): false before the first mouse event,
     // when _xmouse and _ymouse read 0 (0xAF79F0 case 0x14 / 0x15)
-    virtual bool pointerInto(const DisplayObject& d, i32& xTwips, i32& yTwips) { return false; }
+    virtual bool pointerInto(const DisplayObject& display, i32& xTwips, i32& yTwips) { return false; }
 };
 
 class Runtime {
@@ -78,7 +81,7 @@ public:
     u8 swfVersion() const { return swfVersion_; }
 
     Object* global() const { return global_; }
-    void setGlobal(Object* g) { global_ = g; }
+    void setGlobal(Object* globalObject) { global_ = globalObject; }
 
     // The built-in classes' prototypes and the constructors the natives need
     struct Classes {
@@ -107,32 +110,32 @@ public:
 
     // A native function (__proto__ Function.prototype); with a prototype object, the class's
     // `prototype` (DontEnum | DontDelete) and its `constructor`
-    NativeFunction* makeNative(NativeFn fn, NativeFn ctor = nullptr, Object* prototype = nullptr);
+    NativeFunction* makeNative(NativeFn function, NativeFn constructor = nullptr, Object* prototype = nullptr);
 
     // A native method set on an object (DontEnum, as ASSetNative leaves them after the
     // bootstrap's ASSetPropFlags)
-    void defineMethod(Object* object, const std::string& name, NativeFn fn, u8 attributes = kDontEnum);
+    void defineMethod(Object* object, const std::string& name, NativeFn function, u8 attributes = kDontEnum);
 
     // A native getter / setter pair (ASSetNativeAccessor's)
     void defineAccessor(Object* object, const std::string& name, NativeFn getter, NativeFn setter,
                         u8 attributes = kDontEnum);
 
     // Conversions (ECMA-262 with Flash 8's differences, SWF 7+)
-    f64 toNumber(const Value& v);
-    std::string toString(const Value& v);
-    bool toBoolean(const Value& v) const;
-    i32 toInt32(const Value& v);
+    f64 toNumber(const Value& value);
+    std::string toString(const Value& value);
+    bool toBoolean(const Value& value) const;
+    i32 toInt32(const Value& value);
 
     // ToPrimitive (number hint): valueOf for objects other than clips
-    Value toPrimitive(const Value& v);
+    Value toPrimitive(const Value& value);
 
     // Primitives boxed (String, Number, Boolean); null for undefined / null
-    Object* toObject(const Value& v);
-    std::string typeOf(const Value& v);
+    Object* toObject(const Value& value);
+    std::string typeOf(const Value& value);
 
     // Calls: any value (a non-function gives undefined)
-    Value call(const Value& fn, const Value& thisVal, Args args);
-    Value construct(const Value& fn, Args args);
+    Value call(const Value& function, const Value& thisVal, Args args);
+    Value construct(const Value& function, Args args);
 
     // The action queue (DoAction, constructors, event methods)
     ActionQueue& queue() { return *queue_; }
@@ -180,6 +183,8 @@ public:
     // other SWF files' tests (zd_fire --run-swf)
     bool flashTrace = false;
     void traceOutput(const std::string& text);
+
+    // How many script calls are running (Activation.cpp counts them and stops at its kMaxCallDepth)
     u32 callDepth = 0;
 
     // Frees what isn't reachable from the globals, the queue and `roots` (the display list's

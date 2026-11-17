@@ -1,3 +1,9 @@
+// The ActionScript runtime (ActionScriptRuntime.h; docs/formats/fire.md 8.5): builds the heap, the action
+// queue and the built-in classes for one movie, makes objects, arrays and native functions, converts values
+// (ToNumber, ToString, ToBoolean, ToInt32, ToPrimitive, ToObject, typeof), calls and constructs functions,
+// keeps the classes registered for symbols (Object.registerClass), logs the errors a movie's code hits,
+// runs FIRe's random generator (0xB32DF0) and marks the roots for the collector between frames.
+
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
 #include <cmath>
@@ -18,11 +24,35 @@
 
 namespace LyN::FIRe::ActionScript {
 
+namespace {
+
+// ToString of undefined: "undefined" from this SWF version on, the empty string before it (Flash 7)
+constexpr u8 kSwfVersionUndefinedIsText = 7;
+
+// The longest error message kept (vsnprintf cuts the rest)
+constexpr size_t kErrorMessageSize = 512;
+
+// The coded log line of a script error (Gear::logCoded, channel "FIRe")
+constexpr int kScriptErrorLogCode = 9007;
+
+// FIRe's random generator (0xB32DF0), see Runtime::random
+constexpr u32 kRandomStateMask = 0x7FFFFFFFu;           // the register and the result are 31 bits
+constexpr u32 kRandomFeedbackTaps = 0x48000000u;        // xored in when the bit shifted out was 1
+constexpr u32 kRandomScrambleMultiplier = 0x8e000u;     // first multiplier of the register's scramble
+constexpr u32 kRandomScrambleSmallMultiplier = 0x47u;   // second multiplier of the register's scramble
+constexpr int kRandomScrambleShift = 0x15;              // the arithmetic shift in the scramble and in the output
+constexpr u32 kRandomPolynomialSquare = 0x3d73u;        // scrambled * scrambled * this ...
+constexpr u32 kRandomPolynomialLinear = 0xc0ae5u;       // ... + this, times scrambled ...
+constexpr u32 kRandomPolynomialConstant = 0xd208dd0du;  // ... + this
+constexpr u32 kRandomOutputMultiplier = 0x2000u;        // the output mix's multiplier (a shift by 13)
+
+}  // namespace
+
 Runtime::Runtime(Host& host, u8 swfVersion)
     : host_(host), swfVersion_(swfVersion), queue_(std::make_unique<ActionQueue>()),
       extendedEvents_(std::make_unique<ExtendedEvents>()), intervals_(std::make_unique<Intervals>()),
       tweens_(std::make_unique<Tweens>()) {
-    if (const char* t = Gear::traceText(Gear::Channel::FireScript)) traceLevel_ = std::atoi(t);
+    if (const char* levelText = Gear::traceText(Gear::Channel::FireScript)) traceLevel_ = std::atoi(levelText);
     installBuiltins(*this);
 }
 
@@ -33,24 +63,26 @@ Runtime::~Runtime() {
 Object* Runtime::makeObject() { return heap_.make<Object>(Value(classes_.objectProto)); }
 
 ArrayObject* Runtime::makeArray(Args elements) {
-    ArrayObject* a = heap_.make<ArrayObject>(Value(classes_.arrayProto));
-    for (size_t i = 0; i < elements.size(); i++) a->define(std::to_string(i), elements[i]);
-    a->define("length", Value(f64(elements.size())), kDontEnum | kDontDelete);
-    return a;
+    ArrayObject* array = heap_.make<ArrayObject>(Value(classes_.arrayProto));
+    for (size_t i = 0; i < elements.size(); i++) array->define(std::to_string(i), elements[i]);
+
+    array->define("length", Value(f64(elements.size())), kDontEnum | kDontDelete);
+    return array;
 }
 
-NativeFunction* Runtime::makeNative(NativeFn fn, NativeFn ctor, Object* prototype) {
-    NativeFunction* f = heap_.make<NativeFunction>(Value(classes_.functionProto), std::move(fn), std::move(ctor));
+NativeFunction* Runtime::makeNative(NativeFn function, NativeFn constructor, Object* prototype) {
+    NativeFunction* native =
+        heap_.make<NativeFunction>(Value(classes_.functionProto), std::move(function), std::move(constructor));
     if (prototype) {
-        prototype->define("constructor", Value(static_cast<Object*>(f)), kDontEnum);
-        f->define("prototype", Value(prototype), kDontEnum | kDontDelete);
+        prototype->define("constructor", Value(static_cast<Object*>(native)), kDontEnum);
+        native->define("prototype", Value(prototype), kDontEnum | kDontDelete);
     }
 
-    return f;
+    return native;
 }
 
-void Runtime::defineMethod(Object* object, const std::string& name, NativeFn fn, u8 attributes) {
-    object->define(name, Value(static_cast<Object*>(makeNative(std::move(fn)))), attributes);
+void Runtime::defineMethod(Object* object, const std::string& name, NativeFn function, u8 attributes) {
+    object->define(name, Value(static_cast<Object*>(makeNative(std::move(function)))), attributes);
 }
 
 void Runtime::defineAccessor(Object* object, const std::string& name, NativeFn getter, NativeFn setter, u8 attributes) {
@@ -59,20 +91,20 @@ void Runtime::defineAccessor(Object* object, const std::string& name, NativeFn g
 }
 
 // ToNumber, SWF 7+: undefined and null NaN; an object by its valueOf (a clip NaN)
-f64 Runtime::toNumber(const Value& v) {
-    switch (v.type()) {
+f64 Runtime::toNumber(const Value& value) {
+    switch (value.type()) {
         case Value::Type::Undefined:
         case Value::Type::Null:
             return NAN;
         case Value::Type::Boolean:
-            return v.boolean() ? 1.0 : 0.0;
+            return value.boolean() ? 1.0 : 0.0;
         case Value::Type::Number:
-            return v.number();
+            return value.number();
         case Value::Type::String:
-            return stringToNumber(v.string());
+            return stringToNumber(value.string());
         case Value::Type::Object: {
-            const Value p = toPrimitive(v);
-            return p.isObject() ? NAN : toNumber(p);
+            const Value primitive = toPrimitive(value);
+            return primitive.isObject() ? NAN : toNumber(primitive);
         }
     }
 
@@ -82,42 +114,48 @@ f64 Runtime::toNumber(const Value& v) {
 // ToString: undefined "undefined" (SWF 7+; "" before), a boxed string its string, a clip its
 // path, another object its toString ("[type Object]" or "[type Function]" when that gives no
 // string)
-std::string Runtime::toString(const Value& v) {
-    switch (v.type()) {
+std::string Runtime::toString(const Value& value) {
+    switch (value.type()) {
         case Value::Type::Undefined:
-            return swfVersion_ >= 7 ? "undefined" : "";
+            return swfVersion_ >= kSwfVersionUndefinedIsText ? "undefined" : "";
         case Value::Type::Null:
             return "null";
         case Value::Type::Boolean:
-            return v.boolean() ? "true" : "false";
+            return value.boolean() ? "true" : "false";
         case Value::Type::Number:
-            return numberToString(v.number());
+            return numberToString(value.number());
         case Value::Type::String:
-            return v.string();
+            return value.string();
         case Value::Type::Object: {
-            Object* o = v.object();
-            if (o->cls() == Object::Class::String) return static_cast<PrimitiveObject*>(o)->value().string();
-            if (o->cls() == Object::Class::Stage) {
-                if (DisplayObject* d = static_cast<StageObject*>(o)->display()) return displayPath(*d);
+            Object* object = value.object();
+            if (object->cls() == Object::Class::String) {
+                return static_cast<PrimitiveObject*>(object)->value().string();
             }
 
-            const Value s = o->callMethod(*this, "toString", {});
-            if (s.isString()) return s.string();
-            return o->isFunction() ? "[type Function]" : "[type Object]";
+            if (object->cls() == Object::Class::Stage) {
+                if (DisplayObject* display = static_cast<StageObject*>(object)->display()) {
+                    return displayPath(*display);
+                }
+            }
+
+            const Value text = object->callMethod(*this, "toString", {});
+            if (text.isString()) return text.string();
+
+            return object->isFunction() ? "[type Function]" : "[type Object]";
         }
     }
 
     return "";
 }
 
-bool Runtime::toBoolean(const Value& v) const {
-    switch (v.type()) {
+bool Runtime::toBoolean(const Value& value) const {
+    switch (value.type()) {
         case Value::Type::Boolean:
-            return v.boolean();
+            return value.boolean();
         case Value::Type::Number:
-            return !std::isnan(v.number()) && v.number() != 0;
+            return !std::isnan(value.number()) && value.number() != 0;
         case Value::Type::String:
-            return !v.string().empty();
+            return !value.string().empty();
         case Value::Type::Object:
             return true;
         default:
@@ -125,38 +163,42 @@ bool Runtime::toBoolean(const Value& v) const {
     }
 }
 
-i32 Runtime::toInt32(const Value& v) { return ActionScript::toInt32(toNumber(v)); }
+i32 Runtime::toInt32(const Value& value) { return ActionScript::toInt32(toNumber(value)); }
 
-Value Runtime::toPrimitive(const Value& v) {
-    Object* o = v.object();
-    if (!o || o->cls() == Object::Class::Stage) return v;
-    const Value p = o->callMethod(*this, "valueOf", {});
-    return p.isPrimitive() ? p : v;
+Value Runtime::toPrimitive(const Value& value) {
+    Object* object = value.object();
+    if (!object || object->cls() == Object::Class::Stage) return value;
+
+    const Value primitive = object->callMethod(*this, "valueOf", {});
+    return primitive.isPrimitive() ? primitive : value;
 }
 
-Object* Runtime::toObject(const Value& v) {
-    switch (v.type()) {
+Object* Runtime::toObject(const Value& value) {
+    switch (value.type()) {
         case Value::Type::Object:
-            return v.object();
+            return value.object();
         case Value::Type::String: {
             // a String's `length` (UTF-16 units) is its own property (the constructor's)
-            PrimitiveObject* s = heap_.make<PrimitiveObject>(Object::Class::String, v, Value(classes_.stringProto));
-            const f64 len = isAscii(v.string()) ? f64(v.string().size()) : f64(toUtf16(v.string()).size());
-            s->define("length", Value(len), kDontEnum | kDontDelete);
+            PrimitiveObject* boxed =
+                heap_.make<PrimitiveObject>(Object::Class::String, value, Value(classes_.stringProto));
+            const f64 length =
+                isAscii(value.string()) ? f64(value.string().size()) : f64(toUtf16(value.string()).size());
 
-            return s;
+            boxed->define("length", Value(length), kDontEnum | kDontDelete);
+
+            return boxed;
         }
         case Value::Type::Number:
-            return heap_.make<PrimitiveObject>(Object::Class::Number, v, Value(classes_.numberProto));
+            return heap_.make<PrimitiveObject>(Object::Class::Number, value, Value(classes_.numberProto));
         case Value::Type::Boolean:
-            return heap_.make<PrimitiveObject>(Object::Class::Boolean, v, Value(classes_.booleanProto));
+            return heap_.make<PrimitiveObject>(Object::Class::Boolean, value, Value(classes_.booleanProto));
         default:
             return nullptr;
     }
 }
 
-std::string Runtime::typeOf(const Value& v) {
-    switch (v.type()) {
+std::string Runtime::typeOf(const Value& value) {
+    switch (value.type()) {
         case Value::Type::Undefined:
             return "undefined";
         case Value::Type::Null:
@@ -168,9 +210,10 @@ std::string Runtime::typeOf(const Value& v) {
         case Value::Type::String:
             return "string";
         case Value::Type::Object: {
-            Object* o = v.object();
-            if (o->isFunction()) return "function";
-            if (o->cls() == Object::Class::Stage && static_cast<StageObject*>(o)->clip()) return "movieclip";
+            Object* object = value.object();
+            if (object->isFunction()) return "function";
+            if (object->cls() == Object::Class::Stage && static_cast<StageObject*>(object)->clip()) return "movieclip";
+
             return "object";
         }
     }
@@ -178,14 +221,14 @@ std::string Runtime::typeOf(const Value& v) {
     return "undefined";
 }
 
-Value Runtime::call(const Value& fn, const Value& thisVal, Args args) {
-    Function* f = fn.object() ? fn.object()->asFunction() : nullptr;
-    return f ? f->call(*this, thisVal, args, 0) : Value();
+Value Runtime::call(const Value& function, const Value& thisVal, Args args) {
+    Function* callee = function.object() ? function.object()->asFunction() : nullptr;
+    return callee ? callee->call(*this, thisVal, args, 0) : Value();
 }
 
-Value Runtime::construct(const Value& fn, Args args) {
-    Function* f = fn.object() ? fn.object()->asFunction() : nullptr;
-    return f ? f->construct(*this, args) : Value();
+Value Runtime::construct(const Value& function, Args args) {
+    Function* callee = function.object() ? function.object()->asFunction() : nullptr;
+    return callee ? callee->construct(*this, args) : Value();
 }
 
 // Object.registerClass (ASnative 101, 8): a function for the symbol, anything else removes it
@@ -197,41 +240,43 @@ void Runtime::registerClass(const std::string& symbol, Value constructor) {
 }
 
 Function* Runtime::registeredClass(const std::string& symbol) {
-    auto it = registered_.find(symbol);
-    return it == registered_.end() ? nullptr : it->second.object()->asFunction();
+    auto entry = registered_.find(symbol);
+    return entry == registered_.end() ? nullptr : entry->second.object()->asFunction();
 }
 
 // A clip's object takes its symbol's registered class's prototype, else MovieClip's (Ruffle's
 // construct_as_avm1_object, MIT); a text field's is TextField's
 StageObject* Runtime::objectFor(DisplayObject& display) {
-    if (StageObject* o = display.scriptObject()) return o;
+    if (StageObject* existing = display.scriptObject()) return existing;
+
     Value proto;
     if (display.kind() == DisplayObject::Kind::TextField) {
         proto = Value(classes_.textFieldProto);
     } else {
         proto = Value(classes_.movieClipProto);
         const std::string symbol = display.movie().exportName(display.characterId());
-        if (Function* ctor = symbol.empty() ? nullptr : registeredClass(symbol)) {
-            const Value p = ctor->get(*this, "prototype");
-            if (p.isObject()) proto = p;
+        if (Function* constructor = symbol.empty() ? nullptr : registeredClass(symbol)) {
+            const Value registeredProto = constructor->get(*this, "prototype");
+            if (registeredProto.isObject()) proto = registeredProto;
         }
     }
 
-    StageObject* o = heap_.make<StageObject>(proto, &display);
-    display.setScriptObject(o);
-    return o;
+    StageObject* object = heap_.make<StageObject>(proto, &display);
+    display.setScriptObject(object);
+    return object;
 }
 
 void Runtime::error(const char* fmt, ...) {
-    char buf[512];
-    va_list ap;
-    va_start(ap, fmt);
-    std::vsnprintf(buf, sizeof buf, fmt, ap);
-    va_end(ap);
+    char message[kErrorMessageSize];
+    va_list arguments;
+    va_start(arguments, fmt);
+    std::vsnprintf(message, sizeof message, fmt, arguments);
+    va_end(arguments);
+
     errors_++;
-    if (errorsSeen_.insert(buf).second) {
-        errorList_.push_back(buf);
-        Gear::logCoded("FIRe", Gear::Severity::Warning, 9007, "ActionScript: %s", buf);
+    if (errorsSeen_.insert(message).second) {
+        errorList_.push_back(message);
+        Gear::logCoded("FIRe", Gear::Severity::Warning, kScriptErrorLogCode, "ActionScript: %s", message);
     }
 }
 
@@ -247,33 +292,44 @@ void Runtime::traceOutput(const std::string& text) {
 // comes to 0) from the clock's milliseconds, 31 bits (0xC3A5C0; here the movie's getTimer, which
 // the offline runs take from the engine's clock so they repeat), then hashed
 u32 Runtime::random() {
-    if (randomState_ == 0) randomState_ = host_.timer() & 0x7FFFFFFFu;
-    u32 s = randomState_;
-    s = (s & 1) == 0 ? s >> 1 : (s >> 1) ^ 0x48000000u;
-    randomState_ = s;
-    const i32 a = i32((s * 0x8e000u) ^ (s * 0x47u)) - (i32(s * 0x47u) >> 0x15);
-    u32 u = ((u32(a) * u32(a) * 0x3d73u + 0xc0ae5u) * u32(a) + 0xd208dd0du & 0x7FFFFFFFu) + u32(a);
+    if (randomState_ == 0) randomState_ = host_.timer() & kRandomStateMask;
 
-    return ((u * 0x2000u ^ u) - u32(i32(u) >> 0x15)) & 0x7FFFFFFFu;
+    u32 state = randomState_;
+    state = (state & 1) == 0 ? state >> 1 : (state >> 1) ^ kRandomFeedbackTaps;
+    randomState_ = state;
+
+    const i32 scrambled = i32((state * kRandomScrambleMultiplier) ^ (state * kRandomScrambleSmallMultiplier)) -
+                          (i32(state * kRandomScrambleSmallMultiplier) >> kRandomScrambleShift);
+    const u32 polynomial =
+        ((u32(scrambled) * u32(scrambled) * kRandomPolynomialSquare + kRandomPolynomialLinear) * u32(scrambled) +
+         kRandomPolynomialConstant) &
+        kRandomStateMask;
+    const u32 mixed = polynomial + u32(scrambled);
+
+    return (((mixed * kRandomOutputMultiplier) ^ mixed) - u32(i32(mixed) >> kRandomScrambleShift)) & kRandomStateMask;
 }
 
 size_t Runtime::collect(const std::function<void(Tracer&)>& roots) {
-    return heap_.collect([&](Tracer& t) {
-        t.mark(global_);
-        for (Object* o : {classes_.objectProto, classes_.functionProto, classes_.arrayProto, classes_.stringProto,
-                          classes_.numberProto, classes_.booleanProto, classes_.movieClipProto, classes_.textFieldProto,
-                          classes_.textFormatProto})
-            t.mark(o);
-        for (Function* f :
+    return heap_.collect([&](Tracer& tracer) {
+        tracer.mark(global_);
+
+        for (Object* prototype : {classes_.objectProto, classes_.functionProto, classes_.arrayProto,
+                                  classes_.stringProto, classes_.numberProto, classes_.booleanProto,
+                                  classes_.movieClipProto, classes_.textFieldProto, classes_.textFormatProto})
+            tracer.mark(prototype);
+
+        for (Function* constructor :
              {classes_.object, classes_.array, classes_.string, classes_.number, classes_.boolean, classes_.textFormat})
-            t.mark(f);
-        for (const Value& r : globalRegisters) t.mark(r);
-        for (const auto& [name, v] : registered_) t.mark(v);
-        queue_->trace(t);
-        extendedEvents_->trace(t);
-        intervals_->trace(t);
-        tweens_->trace(t);
-        roots(t);
+            tracer.mark(constructor);
+
+        for (const Value& globalRegister : globalRegisters) tracer.mark(globalRegister);
+        for (const auto& [symbol, registeredConstructor] : registered_) tracer.mark(registeredConstructor);
+
+        queue_->trace(tracer);
+        extendedEvents_->trace(tracer);
+        intervals_->trace(tracer);
+        tweens_->trace(tracer);
+        roots(tracer);
     });
 }
 

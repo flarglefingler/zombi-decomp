@@ -12,14 +12,18 @@
 #include "FIRe/ActionScript/Gc.h"
 #include "FIRe/ActionScript/Value.h"
 
-// ActionScriptObject (header): Property, PropertyMap, Object, PrimitiveObject, ArrayObject, SuperObject, Function, NativeFunction, FunctionCode, ScriptFunction, Scope.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ActionScriptObject.h              Property, PropertyMap, Object, PrimitiveObject
-//   ArrayObject.h                     ArrayObject
-//   SuperObject.h                     SuperObject
-//   Function.h                        Function, NativeFunction, FunctionCode, ScriptFunction
-//   Scope.h                           Scope
+// The ActionScript object model (AVM1), in the order each type needs the one before it:
+//   Property, PropertyMap   an object's properties in creation order, found by name,
+//   Object                  the base of everything: properties, the `__proto__` chain, get / set / delete / for-in,
+//   PrimitiveObject         a string, number or boolean boxed as an object,
+//   ArrayObject             an Array (its `length` and indexed elements),
+//   SuperObject             `super` inside a method (one prototype level up),
+//   Function, NativeFunction, FunctionCode, ScriptFunction
+//                           the functions: the engine's own natives and the movies' DefineFunction / DefineFunction2,
+//   Scope                   the scope chain that variables resolve through.
+// Was: ActionScriptObject.h (Property, PropertyMap, Object, PrimitiveObject), ArrayObject.h, SuperObject.h,
+// Function.h (Function, NativeFunction, FunctionCode, ScriptFunction), Scope.h.
+// Specified by docs/formats/fire.md 8.5 to 8.10 (objects, arrays, functions, scopes) as the comments below cite.
 
 namespace LyN::FIRe::ActionScript {
 
@@ -110,7 +114,7 @@ public:
     // follows
     std::vector<Object*>& interfaces() { return interfaces_; }
 
-    void trace(Tracer& t) override;
+    void trace(Tracer& tracer) override;
 
 protected:
     // A subclass's own members beyond its properties (a clip's children and _x...): after the own
@@ -133,7 +137,7 @@ public:
         : Object(std::move(proto)), cls_(cls), value_(std::move(value)) {}
     Class cls() const override { return cls_; }
     const Value& value() const { return value_; }
-    void setValue(Value v) { value_ = std::move(v); }
+    void setValue(Value newValue) { value_ = std::move(newValue); }
 
 private:
     Class cls_;
@@ -154,20 +158,20 @@ protected:
 };
 
 // An array-like object's `length` (ToInt32), elements and their names
-i32 arrayLength(Runtime& rt, Object* o);
-void setArrayLength(Runtime& rt, Object* o, i32 length);
-Value arrayElement(Runtime& rt, Object* o, i32 index);
-void setArrayElement(Runtime& rt, Object* o, i32 index, const Value& value);
-void deleteArrayElement(Runtime& rt, Object* o, i32 index);
+i32 arrayLength(Runtime& rt, Object* object);
+void setArrayLength(Runtime& rt, Object* object, i32 length);
+Value arrayElement(Runtime& rt, Object* object, i32 index);
+void setArrayElement(Runtime& rt, Object* object, i32 index, const Value& value);
+void deleteArrayElement(Runtime& rt, Object* object, i32 index);
 
 // "0", "1", ... as an index (no sign, no leading zeros), -1 if not one
 i32 arrayIndex(const std::string& name);
 
 // A call's arguments, and one of them (undefined past the end)
 using Args = std::span<const Value>;
-inline const Value& arg(Args args, size_t i) {
+inline const Value& arg(Args args, size_t index) {
     static const Value kUndefined;
-    return i < args.size() ? args[i] : kUndefined;
+    return index < args.size() ? args[index] : kUndefined;
 }
 
 // `super` in a method (AS2's, compiled to a register or a local named "super"): `this` seen one
@@ -188,7 +192,7 @@ public:
     // super.name(args)
     Value callMethod(Runtime& rt, const std::string& name, Args args);
 
-    void trace(Tracer& t) override;
+    void trace(Tracer& tracer) override;
 
 protected:
     bool getLocal(Runtime& rt, const std::string& name, Value& out) override;
@@ -233,9 +237,10 @@ using NativeFn = std::function<Value(Runtime& rt, const Value& thisVal, Args arg
 
 class NativeFunction : public Function {
 public:
-    // ctor: what `new` runs (its result is the result); without one, `fn`
-    NativeFunction(Value proto, NativeFn fn, NativeFn ctor = nullptr)
-        : Function(std::move(proto)), fn_(std::move(fn)), ctor_(std::move(ctor)) {}
+    // constructorCallback: what `new` runs (its result is the result); without one, `callback`
+    NativeFunction(Value proto, NativeFn callback, NativeFn constructorCallback = nullptr)
+        : Function(std::move(proto)), callback_(std::move(callback)),
+          constructorCallback_(std::move(constructorCallback)) {}
     Value call(Runtime& rt, const Value& thisVal, Args args, u8 depth = 0) override;
     Value callConstructor(Runtime& rt, const Value& thisVal, Args args, u8 depth) override;
     u64 calls() const { return calls_; }  // how often it ran (as/coverage.h)
@@ -244,10 +249,11 @@ public:
     const std::map<std::string, u64>& signatures() const { return signatures_; }
 
 protected:
-    bool nativeConstructor() const override { return ctor_ != nullptr; }
+    bool nativeConstructor() const override { return constructorCallback_ != nullptr; }
 
 private:
-    NativeFn fn_, ctor_;
+    NativeFn callback_;
+    NativeFn constructorCallback_;
     u64 calls_ = 0;
     std::map<std::string, u64> signatures_;
 };
@@ -289,7 +295,7 @@ public:
           baseClip_(baseClip), swfVersion_(swfVersion) {}
 
     Value call(Runtime& rt, const Value& thisVal, Args args, u8 depth = 0) override;
-    void trace(Tracer& t) override;
+    void trace(Tracer& tracer) override;
 
     const FunctionCode& code() const { return *code_; }
     Scope* scope() const { return scope_; }
@@ -334,7 +340,7 @@ public:
     // Delete2's: from the first scope that has it
     bool remove(Runtime& rt, const std::string& name);
 
-    void trace(Tracer& t) override;
+    void trace(Tracer& tracer) override;
 
 private:
     Scope* parent_;

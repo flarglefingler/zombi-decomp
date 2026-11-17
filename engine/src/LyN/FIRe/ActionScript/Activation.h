@@ -29,26 +29,27 @@ class Activation {
 public:
     // Code on a clip's timeline (DoAction, DoInitAction, a clip event): the clip as `this`, base
     // and target, scoped over _global
-    static void runClipCode(Runtime& rt, StageObject* clip, std::span<const u8> code, const char* what);
+    static void runClipCode(Runtime& runtime, StageObject* clip, std::span<const u8> code, const char* what);
 
     // A script function called with `this`, its arguments and the prototype depth for `super`
-    static Value runFunction(Runtime& rt, ScriptFunction& fn, const Value& thisVal, Args args, u8 depth);
+    static Value runFunction(Runtime& runtime, ScriptFunction& scriptFunction, const Value& thisVal, Args args,
+                             u8 depth);
 
 private:
-    Activation(Runtime& rt, Scope* scope, Value thisVal, StageObject* baseClip, u8 swfVersion,
+    Activation(Runtime& runtime, Scope* scope, Value thisVal, StageObject* baseClip, u8 swfVersion,
                std::shared_ptr<const ConstantPool> pool, Value* registers, u32 registerCount);
 
     // Runs the code to its end, an End or a Return: the returned value
     Value run(std::span<const u8> code);
 
     // The stack (popping an empty one gives undefined)
-    void push(Value v) { stack_.push_back(std::move(v)); }
+    void push(Value value) { stack_.push_back(std::move(value)); }
     Value pop();
     std::vector<Value> popArgs(u32 count);
 
     // Registers: a DefineFunction2's own, else the four global ones
     Value reg(u8 index) const;
-    void setReg(u8 index, Value v);
+    void setReg(u8 index, Value value);
 
     // Variables by name or path ("a.b.c", "/a/b:c", "_root", "_parent", "this")
     // `holder`: the object the variable was found on (CallFunction's `this`), null for `this`, a
@@ -76,12 +77,12 @@ private:
     bool baseClipGone() const;
 
     // Calls through the runtime, with a trace when ZD_FIRE_TRACE is 2
-    Value callValue(const Value& fn, const Value& thisVal, Args args, u8 depth, const std::string& name);
+    Value callValue(const Value& callee, const Value& thisVal, Args args, u8 depth, const std::string& name);
     Value callMethodOn(const Value& objectVal, const std::string& name, Args args);
 
     Value defineFunction(std::span<const u8> payload, std::span<const u8> body, bool v2);
 
-    Runtime& rt_;
+    Runtime& runtime_;
     Scope* scope_;
     Value this_;
     StageObject* baseClip_;

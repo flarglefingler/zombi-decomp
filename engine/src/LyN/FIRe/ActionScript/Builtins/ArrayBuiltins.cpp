@@ -1,14 +1,14 @@
+// The Array class's built-ins (docs/formats/fire.md 8.5): the constructor, the sort option constants on it and
+// the prototype's methods push, pop, shift, unshift, reverse, join, toString, slice, splice, concat, sort and
+// sortOn. They are generic over `length` and the index properties, as Flash's are.
+// Was: array.cpp
+
 #include <algorithm>
 
 #include "FIRe/ActionScript/ActionScriptObject.h"
 #include "FIRe/ActionScript/Builtins/Builtins.h"
 #include "FIRe/ActionScript/Value.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
-
-// ArrayBuiltins (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   array.cpp                         (no class of its own)
 
 namespace LyN::FIRe::ActionScript {
 
@@ -17,235 +17,287 @@ namespace LyN::FIRe::ActionScript {
 // properties, after Ruffle's array.rs (MIT).
 namespace {
 
-Object* self(Runtime& rt, const Value& thisVal) {
-    Object* o = rt.toObject(thisVal);
-    return o ? o : rt.makeObject();
+// Array.sort's and Array.sortOn's option bits (the class's CASEINSENSITIVE, DESCENDING, UNIQUESORT,
+// RETURNINDEXEDARRAY and NUMERIC constants)
+constexpr i32 kCaseInsensitive = 1;
+constexpr i32 kDescending = 2;
+constexpr i32 kUniqueSort = 4;
+constexpr i32 kReturnIndexedArray = 8;
+constexpr i32 kNumeric = 16;
+
+// The separator join and toString use when none is given
+constexpr const char* kDefaultJoinSeparator = ",";
+
+Object* self(Runtime& runtime, const Value& thisVal) {
+    Object* object = runtime.toObject(thisVal);
+    return object ? object : runtime.makeObject();
 }
 
 i32 absoluteIndex(i32 index, i32 length) { return index < 0 ? std::max(index + length, 0) : std::min(index, length); }
 
-bool isArray(Object* o) { return o->cls() == Object::Class::Array; }
+bool isArray(Object* object) { return object->cls() == Object::Class::Array; }
 
-Value join(Runtime& rt, Object* o, const std::string& sep) {
-    const i32 n = arrayLength(rt, o);
-    std::string out;
-    for (i32 i = 0; i < n; i++) {
-        if (i) out += sep;
-        out += rt.toString(arrayElement(rt, o, i));
+Value join(Runtime& runtime, Object* object, const std::string& separator) {
+    const i32 length = arrayLength(runtime, object);
+    std::string joined;
+    for (i32 i = 0; i < length; i++) {
+        if (i) joined += separator;
+        joined += runtime.toString(arrayElement(runtime, object, i));
     }
 
-    return Value(out);
+    return Value(joined);
 }
-
-constexpr i32 kCaseInsensitive = 1, kDescending = 2, kUniqueSort = 4, kReturnIndexedArray = 8, kNumeric = 16;
 
 }  // namespace
 
-void installArrayClass(Runtime& rt, Object* global) {
-    Runtime::Classes& c = rt.classes();
-    Object* proto = rt.heap().make<ArrayObject>(Value(c.objectProto));
-    c.arrayProto = proto;
-    auto construct = [](Runtime& rt, const Value&, Args args) -> Value {
-        ArrayObject* a = rt.makeArray(args.size() == 1 && args[0].isNumber() ? Args() : args);
-        if (args.size() == 1 && args[0].isNumber()) setArrayLength(rt, a, toInt32(args[0].number()));
-        return Value(static_cast<Object*>(a));
+// One function of about 200 lines on purpose: cutting it into one function per method group (moves, reads,
+// splice, concat, sorts) makes the compiler outline the groups and name their lambdas by the new functions, so
+// the object code is no longer the original's (cleanup_asm_compare: installArrayClass differs); the groups
+// stay in the order the methods are defined (the properties of the prototype and the heap's cells keep it).
+void installArrayClass(Runtime& runtime, Object* global) {
+    Runtime::Classes& classes = runtime.classes();
+    Object* proto = runtime.heap().make<ArrayObject>(Value(classes.objectProto));
+    classes.arrayProto = proto;
+
+    auto construct = [](Runtime& runtime, const Value&, Args args) -> Value {
+        ArrayObject* array = runtime.makeArray(args.size() == 1 && args[0].isNumber() ? Args() : args);
+        if (args.size() == 1 && args[0].isNumber()) setArrayLength(runtime, array, toInt32(args[0].number()));
+
+        return Value(static_cast<Object*>(array));
     };
-    NativeFunction* ctor = rt.makeNative(construct, construct, proto);
-    c.array = ctor;
-    global->define("Array", Value(static_cast<Object*>(ctor)), kDontEnum);
-    ctor->define("CASEINSENSITIVE", Value(kCaseInsensitive));
-    ctor->define("DESCENDING", Value(kDescending));
-    ctor->define("UNIQUESORT", Value(kUniqueSort));
-    ctor->define("RETURNINDEXEDARRAY", Value(kReturnIndexedArray));
-    ctor->define("NUMERIC", Value(kNumeric));
+    NativeFunction* constructor = runtime.makeNative(construct, construct, proto);
+    classes.array = constructor;
+    global->define("Array", Value(static_cast<Object*>(constructor)), kDontEnum);
 
-    rt.defineMethod(proto, "push", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-        Object* o = self(rt, thisVal);
-        const i32 n = arrayLength(rt, o);
-        for (size_t i = 0; i < args.size(); i++) setArrayElement(rt, o, n + i32(i), args[i]);
-        setArrayLength(rt, o, n + i32(args.size()));
+    constructor->define("CASEINSENSITIVE", Value(kCaseInsensitive));
+    constructor->define("DESCENDING", Value(kDescending));
+    constructor->define("UNIQUESORT", Value(kUniqueSort));
+    constructor->define("RETURNINDEXEDARRAY", Value(kReturnIndexedArray));
+    constructor->define("NUMERIC", Value(kNumeric));
 
-        return Value(n + i32(args.size()));
+    // push, pop, shift, unshift and reverse: the methods that move elements in place
+    runtime.defineMethod(proto, "push", [](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+        Object* object = self(runtime, thisVal);
+        const i32 length = arrayLength(runtime, object);
+        for (size_t i = 0; i < args.size(); i++) setArrayElement(runtime, object, length + i32(i), args[i]);
+
+        setArrayLength(runtime, object, length + i32(args.size()));
+        return Value(length + i32(args.size()));
     });
 
-    rt.defineMethod(proto, "pop", [](Runtime& rt, const Value& thisVal, Args) -> Value {
-        Object* o = self(rt, thisVal);
-        const i32 n = arrayLength(rt, o);
-        if (n <= 0) return Value();
-        const Value last = arrayElement(rt, o, n - 1);
-        deleteArrayElement(rt, o, n - 1);
-        if (isArray(o)) setArrayLength(rt, o, n - 1);
+    runtime.defineMethod(proto, "pop", [](Runtime& runtime, const Value& thisVal, Args) -> Value {
+        Object* object = self(runtime, thisVal);
+        const i32 length = arrayLength(runtime, object);
+        if (length <= 0) return Value();
+
+        const Value last = arrayElement(runtime, object, length - 1);
+        deleteArrayElement(runtime, object, length - 1);
+        if (isArray(object)) setArrayLength(runtime, object, length - 1);
 
         return last;
     });
 
-    rt.defineMethod(proto, "shift", [](Runtime& rt, const Value& thisVal, Args) -> Value {
-        Object* o = self(rt, thisVal);
-        const i32 n = arrayLength(rt, o);
-        if (n <= 0) return Value();
-        const Value first = arrayElement(rt, o, 0);
-        for (i32 i = 1; i < n; i++) {
-            const Value e = arrayElement(rt, o, i);
-            deleteArrayElement(rt, o, i - 1);
-            setArrayElement(rt, o, i - 1, e);
+    runtime.defineMethod(proto, "shift", [](Runtime& runtime, const Value& thisVal, Args) -> Value {
+        Object* object = self(runtime, thisVal);
+        const i32 length = arrayLength(runtime, object);
+        if (length <= 0) return Value();
+
+        const Value first = arrayElement(runtime, object, 0);
+        for (i32 i = 1; i < length; i++) {
+            const Value element = arrayElement(runtime, object, i);
+            deleteArrayElement(runtime, object, i - 1);
+            setArrayElement(runtime, object, i - 1, element);
         }
 
-        if (isArray(o)) setArrayLength(rt, o, n - 1);
+        if (isArray(object)) setArrayLength(runtime, object, length - 1);
         return first;
     });
 
-    rt.defineMethod(proto, "unshift", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-        Object* o = self(rt, thisVal);
-        const i32 n = arrayLength(rt, o);
-        const i32 m = n + i32(args.size());
+    runtime.defineMethod(proto, "unshift", [](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+        Object* object = self(runtime, thisVal);
+        const i32 length = arrayLength(runtime, object);
+        const i32 newLength = length + i32(args.size());
 
-        for (i32 i = 0; i < n; i++) {
-            const i32 from = n - i - 1, to = m - i - 1;
-            const Value e = arrayElement(rt, o, from);
-            deleteArrayElement(rt, o, to);
-            setArrayElement(rt, o, to, e);
+        for (i32 i = 0; i < length; i++) {
+            const i32 from = length - i - 1;
+            const i32 to = newLength - i - 1;
+            const Value element = arrayElement(runtime, object, from);
+
+            deleteArrayElement(runtime, object, to);
+            setArrayElement(runtime, object, to, element);
         }
 
         for (size_t i = 0; i < args.size(); i++) {
-            deleteArrayElement(rt, o, i32(i));
-            setArrayElement(rt, o, i32(i), args[i]);
+            deleteArrayElement(runtime, object, i32(i));
+            setArrayElement(runtime, object, i32(i), args[i]);
         }
 
-        if (isArray(o)) setArrayLength(rt, o, m);
-        return Value(m);
+        if (isArray(object)) setArrayLength(runtime, object, newLength);
+        return Value(newLength);
     });
 
-    rt.defineMethod(proto, "reverse", [](Runtime& rt, const Value& thisVal, Args) -> Value {
-        Object* o = self(rt, thisVal);
-        const i32 n = arrayLength(rt, o);
-        for (i32 lo = 0; lo < n / 2; lo++) {
-            const i32 hi = n - lo - 1;
-            const Value a = arrayElement(rt, o, lo), b = arrayElement(rt, o, hi);
-            deleteArrayElement(rt, o, lo);
-            deleteArrayElement(rt, o, hi);
-            setArrayElement(rt, o, lo, b);
-            setArrayElement(rt, o, hi, a);
+    runtime.defineMethod(proto, "reverse", [](Runtime& runtime, const Value& thisVal, Args) -> Value {
+        Object* object = self(runtime, thisVal);
+        const i32 length = arrayLength(runtime, object);
+        for (i32 low = 0; low < length / 2; low++) {
+            const i32 high = length - low - 1;
+            const Value lowElement = arrayElement(runtime, object, low);
+            const Value highElement = arrayElement(runtime, object, high);
+
+            deleteArrayElement(runtime, object, low);
+            deleteArrayElement(runtime, object, high);
+            setArrayElement(runtime, object, low, highElement);
+            setArrayElement(runtime, object, high, lowElement);
         }
 
-        return Value(o);
+        return Value(object);
     });
 
-    rt.defineMethod(proto, "join", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-        Object* o = self(rt, thisVal);
-        const std::string sep = args.empty() || args[0].isUndefined() ? "," : rt.toString(args[0]);
-        return join(rt, o, sep);
+    // join, toString and slice: the methods that read elements out
+    runtime.defineMethod(proto, "join", [](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+        Object* object = self(runtime, thisVal);
+        const std::string separator =
+            args.empty() || args[0].isUndefined() ? kDefaultJoinSeparator : runtime.toString(args[0]);
+
+        return join(runtime, object, separator);
     });
 
-    rt.defineMethod(proto, "toString",
-                    [](Runtime& rt, const Value& thisVal, Args) -> Value { return join(rt, self(rt, thisVal), ","); });
-    rt.defineMethod(proto, "slice", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-        Object* o = self(rt, thisVal);
-        const i32 n = arrayLength(rt, o);
-        const i32 start = absoluteIndex(rt.toInt32(arg(args, 0)), n);
-        const i32 end = args.size() > 1 && !args[1].isUndefined() ? absoluteIndex(rt.toInt32(args[1]), n) : n;
-        std::vector<Value> out;
-
-        for (i32 i = start; i < end; i++) out.push_back(arrayElement(rt, o, i));
-        return Value(static_cast<Object*>(rt.makeArray(out)));
+    runtime.defineMethod(proto, "toString", [](Runtime& runtime, const Value& thisVal, Args) -> Value {
+        return join(runtime, self(runtime, thisVal), kDefaultJoinSeparator);
     });
 
-    rt.defineMethod(proto, "splice", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
+    runtime.defineMethod(proto, "slice", [](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+        Object* object = self(runtime, thisVal);
+        const i32 length = arrayLength(runtime, object);
+        const i32 start = absoluteIndex(runtime.toInt32(arg(args, 0)), length);
+        const i32 end =
+            args.size() > 1 && !args[1].isUndefined() ? absoluteIndex(runtime.toInt32(args[1]), length) : length;
+        std::vector<Value> slice;
+
+        for (i32 i = start; i < end; i++) slice.push_back(arrayElement(runtime, object, i));
+        return Value(static_cast<Object*>(runtime.makeArray(slice)));
+    });
+
+    // splice: removes a run of elements, puts the new ones in its place and returns the removed ones
+    runtime.defineMethod(proto, "splice", [](Runtime& runtime, const Value& thisVal, Args args) -> Value {
         if (args.empty() || args[0].isUndefined()) return Value();
-        Object* o = self(rt, thisVal);
-        const i32 n = arrayLength(rt, o);
-        const i32 start = absoluteIndex(rt.toInt32(args[0]), n);
-        i32 del = n - start;
+
+        Object* object = self(runtime, thisVal);
+        const i32 length = arrayLength(runtime, object);
+        const i32 start = absoluteIndex(runtime.toInt32(args[0]), length);
+        i32 deleteCount = length - start;
 
         if (args.size() > 1) {
             if (args[1].isUndefined()) return Value();
-            del = std::min(rt.toInt32(args[1]), n - start);
+            deleteCount = std::min(runtime.toInt32(args[1]), length - start);
         }
 
-        if (del < 0) return Value();
+        if (deleteCount < 0) return Value();
+
         std::vector<Value> removed;
-        for (i32 i = 0; i < del; i++) removed.push_back(arrayElement(rt, o, start + i));
+        for (i32 i = 0; i < deleteCount; i++) removed.push_back(arrayElement(runtime, object, start + i));
+
         const Args items = args.size() > 2 ? args.subspan(2) : Args();
-        const i32 k = i32(items.size());
-        auto moveOne = [&](i32 i) {
-            const std::string name = std::to_string(i);
-            if (o->has(rt, name))
-                setArrayElement(rt, o, i - del + k, o->get(rt, name));
+        const i32 itemCount = i32(items.size());
+
+        // moves the element at `index` to where it lands once the removed run is gone and the items are in
+        auto moveOne = [&](i32 index) {
+            const std::string name = std::to_string(index);
+            if (object->has(runtime, name))
+                setArrayElement(runtime, object, index - deleteCount + itemCount, object->get(runtime, name));
             else
-                deleteArrayElement(rt, o, i - del + k);
+                deleteArrayElement(runtime, object, index - deleteCount + itemCount);
         };
 
-        if (k > del) {
-            for (i32 i = n - 1; i >= start + del; i--) moveOne(i);
+        if (itemCount > deleteCount) {
+            for (i32 i = length - 1; i >= start + deleteCount; i--) moveOne(i);
         } else {
-            for (i32 i = start + del; i < n; i++) moveOne(i);
+            for (i32 i = start + deleteCount; i < length; i++) moveOne(i);
         }
 
-        for (i32 i = 0; i < k; i++) setArrayElement(rt, o, start + i, items[i]);
-        setArrayLength(rt, o, n - del + k);
-        return Value(static_cast<Object*>(rt.makeArray(removed)));
+        for (i32 i = 0; i < itemCount; i++) setArrayElement(runtime, object, start + i, items[i]);
+
+        setArrayLength(runtime, object, length - deleteCount + itemCount);
+        return Value(static_cast<Object*>(runtime.makeArray(removed)));
     });
 
-    rt.defineMethod(proto, "concat", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-        Object* o = self(rt, thisVal);
-        std::vector<Value> out;
-        const i32 n = arrayLength(rt, o);
+    // concat: the elements, then each argument's elements (an Array's) or the argument itself
+    runtime.defineMethod(proto, "concat", [](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+        Object* object = self(runtime, thisVal);
+        std::vector<Value> joined;
+        const i32 length = arrayLength(runtime, object);
 
-        for (i32 i = 0; i < n; i++) out.push_back(arrayElement(rt, o, i));
-        for (const Value& a : args) {
-            if (Object* ao = a.object(); ao && isArray(ao)) {
-                const i32 m = arrayLength(rt, ao);
-                for (i32 i = 0; i < m; i++) out.push_back(arrayElement(rt, ao, i));
+        for (i32 i = 0; i < length; i++) joined.push_back(arrayElement(runtime, object, i));
+
+        for (const Value& argument : args) {
+            if (Object* argumentObject = argument.object(); argumentObject && isArray(argumentObject)) {
+                const i32 argumentLength = arrayLength(runtime, argumentObject);
+                for (i32 i = 0; i < argumentLength; i++) joined.push_back(arrayElement(runtime, argumentObject, i));
             } else {
-                out.push_back(a);
+                joined.push_back(argument);
             }
         }
 
-        return Value(static_cast<Object*>(rt.makeArray(out)));
+        return Value(static_cast<Object*>(runtime.makeArray(joined)));
     });
 
+    // sort and sortOn
     // [I] sort and sortOn: no movie sorts; a stable sort by the options and compare function
-    auto sortImpl = [](Runtime& rt, Object* o, Value compare, i32 options, const std::string& field) -> Value {
-        const i32 n = arrayLength(rt, o);
+    auto sortImpl = [](Runtime& runtime, Object* object, Value compare, i32 options,
+                       const std::string& field) -> Value {
+        const i32 length = arrayLength(runtime, object);
         std::vector<Value> items;
-        for (i32 i = 0; i < n; i++) items.push_back(arrayElement(rt, o, i));
-        auto key = [&](const Value& v) {
-            return field.empty() ? v : (v.object() ? v.object()->get(rt, field) : Value());
+        for (i32 i = 0; i < length; i++) items.push_back(arrayElement(runtime, object, i));
+
+        // the value an item sorts by: the item, or its `field` (sortOn)
+        auto key = [&](const Value& item) {
+            return field.empty() ? item : (item.object() ? item.object()->get(runtime, field) : Value());
         };
-        auto less = [&](const Value& a0, const Value& b0) {
-            const Value a = key(a0), b = key(b0);
-            bool r;
+
+        auto less = [&](const Value& leftItem, const Value& rightItem) {
+            const Value left = key(leftItem);
+            const Value right = key(rightItem);
+            bool isLess;
             if (compare.object()) {
-                const Value pair[2] = {a, b};
-                r = rt.toNumber(rt.call(compare, Value(), pair)) < 0;
+                const Value pair[2] = {left, right};
+                isLess = runtime.toNumber(runtime.call(compare, Value(), pair)) < 0;
             } else if (options & kNumeric) {
-                r = rt.toNumber(a) < rt.toNumber(b);
+                isLess = runtime.toNumber(left) < runtime.toNumber(right);
             } else {
-                std::string x = rt.toString(a), y = rt.toString(b);
+                std::string leftText = runtime.toString(left);
+                std::string rightText = runtime.toString(right);
                 if (options & kCaseInsensitive) {
-                    for (char& ch : x) ch = char(std::tolower(u8(ch)));
-                    for (char& ch : y) ch = char(std::tolower(u8(ch)));
+                    for (char& character : leftText) character = char(std::tolower(u8(character)));
+                    for (char& character : rightText) character = char(std::tolower(u8(character)));
                 }
-                r = toUtf16(x) < toUtf16(y);
+
+                isLess = toUtf16(leftText) < toUtf16(rightText);
             }
-            return r;
+
+            return isLess;
         };
-        std::stable_sort(items.begin(), items.end(), [&](const Value& a, const Value& b) {
-            return (options & kDescending) ? less(b, a) : less(a, b);
+
+        std::stable_sort(items.begin(), items.end(), [&](const Value& left, const Value& right) {
+            return (options & kDescending) ? less(right, left) : less(left, right);
         });
-        for (i32 i = 0; i < n; i++) setArrayElement(rt, o, i, items[i]);
-        return Value(o);
+
+        for (i32 i = 0; i < length; i++) setArrayElement(runtime, object, i, items[i]);
+
+        return Value(object);
     };
 
-    rt.defineMethod(proto, "sort", [sortImpl](Runtime& rt, const Value& thisVal, Args args) -> Value {
-        Object* o = self(rt, thisVal);
-        if (arg(args, 0).isObject()) return sortImpl(rt, o, args[0], rt.toInt32(arg(args, 1)), "");
-        return sortImpl(rt, o, Value(), args.empty() ? 0 : rt.toInt32(args[0]), "");
+    runtime.defineMethod(proto, "sort", [sortImpl](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+        Object* object = self(runtime, thisVal);
+        if (arg(args, 0).isObject()) return sortImpl(runtime, object, args[0], runtime.toInt32(arg(args, 1)), "");
+
+        return sortImpl(runtime, object, Value(), args.empty() ? 0 : runtime.toInt32(args[0]), "");
     });
 
-    rt.defineMethod(proto, "sortOn", [sortImpl](Runtime& rt, const Value& thisVal, Args args) -> Value {
-        Object* o = self(rt, thisVal);
+    runtime.defineMethod(proto, "sortOn", [sortImpl](Runtime& runtime, const Value& thisVal, Args args) -> Value {
+        Object* object = self(runtime, thisVal);
         if (args.empty()) return Value();
-        return sortImpl(rt, o, Value(), rt.toInt32(arg(args, 1)), rt.toString(args[0]));
+
+        return sortImpl(runtime, object, Value(), runtime.toInt32(arg(args, 1)), runtime.toString(args[0]));
     });
 }
 
