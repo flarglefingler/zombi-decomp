@@ -90,32 +90,32 @@ std::vector<u32> keys(const reflx::View& values, const char* name) {
 ScannerPickable::ScannerPickable(const reflx::View& values) {
     // 0x101DED40 (the lists empty) with the reflected fields (0x101E1900)
     Tuning tuning(values, kClassName);
-    m_type = tuning.i("m_type");
-    m_messageLdType = tuning.i("m_messageLdType");
-    m_Text_Oasis_ID = tuning.i("m_Text_Oasis_ID");
-    m_Code = tuning.i("m_Code");
-    m_CodeDoor = tuning.key("m_CodeDoor");
-    m_Mask_1000[0] = tuning.b("m_Mask_1000");
-    m_Mask_1000[1] = tuning.b("m_Mask_0100");
-    m_Mask_1000[2] = tuning.b("m_Mask_0010");
-    m_Mask_1000[3] = tuning.b("m_Mask_0001");
-    m_CCTVCameraHub = tuning.key("m_CCTVCameraHub");
-    m_FakeCCTVCameraHub = tuning.key("m_FakeCCTVCameraHub");
+    m_type = tuning.readInt("m_type");
+    m_messageLdType = tuning.readInt("m_messageLdType");
+    m_Text_Oasis_ID = tuning.readInt("m_Text_Oasis_ID");
+    m_Code = tuning.readInt("m_Code");
+    m_CodeDoor = tuning.readKey("m_CodeDoor");
+    m_Mask_1000[0] = tuning.readBool("m_Mask_1000");
+    m_Mask_1000[1] = tuning.readBool("m_Mask_0100");
+    m_Mask_1000[2] = tuning.readBool("m_Mask_0010");
+    m_Mask_1000[3] = tuning.readBool("m_Mask_0001");
+    m_CCTVCameraHub = tuning.readKey("m_CCTVCameraHub");
+    m_FakeCCTVCameraHub = tuning.readKey("m_FakeCCTVCameraHub");
     m_CCTVHubRelatedCameras = keys(values, "m_CCTVHubRelatedCameras");
 
     m_CCTVHubRelatedMiniMaps = keys(values, "m_CCTVHubRelatedMiniMaps");
-    m_Use_Specific_MiniMap_Floor = tuning.b("m_Use_Specific_MiniMap_Floor");
-    m_Specific_MiniMap_Floor_ID = tuning.i("m_Specific_MiniMap_Floor_ID");
-    m_verticalOffset = tuning.f("m_verticalOffset");
-    m_horizontalOffset = tuning.f("m_horizontalOffset");
-    m_YOffset = tuning.f("m_YOffset");
-    m_TvMarkerLocalOffset = tuning.v("m_TvMarkerLocalOffset");
-    m_overrideMinDistance = tuning.b("m_overrideMinDistance");
-    m_minDistance = tuning.f("m_minDistance");
+    m_Use_Specific_MiniMap_Floor = tuning.readBool("m_Use_Specific_MiniMap_Floor");
+    m_Specific_MiniMap_Floor_ID = tuning.readInt("m_Specific_MiniMap_Floor_ID");
+    m_verticalOffset = tuning.readFloat("m_verticalOffset");
+    m_horizontalOffset = tuning.readFloat("m_horizontalOffset");
+    m_YOffset = tuning.readFloat("m_YOffset");
+    m_TvMarkerLocalOffset = tuning.readVec3("m_TvMarkerLocalOffset");
+    m_overrideMinDistance = tuning.readBool("m_overrideMinDistance");
+    m_minDistance = tuning.readFloat("m_minDistance");
     m_excludedObjects = keys(values, "m_excludedObjects");
-    m_ScanDuration = tuning.f("m_ScanDuration");
-    m_persistant = tuning.b("m_persistant");
-    m_LD_Marked_And_Analyzed = tuning.b("m_LD_Marked_And_Analyzed");
+    m_ScanDuration = tuning.readFloat("m_ScanDuration");
+    m_persistant = tuning.readBool("m_persistant");
+    m_LD_Marked_And_Analyzed = tuning.readBool("m_LD_Marked_And_Analyzed");
 }
 
 ScannerPickable::~ScannerPickable() = default;

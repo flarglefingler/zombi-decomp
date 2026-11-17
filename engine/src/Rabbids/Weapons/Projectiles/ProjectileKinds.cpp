@@ -40,8 +40,8 @@ Projectile_Ray::Projectile_Ray(const reflx::View& values, const char* className)
     : Projectile_Base(values.base("rabbids::Projectile_Base"), className) {
     // The fields 0x1004D190 registers
     Tuning tuning(values, kClassName);
-    m_Trail_Sfx_Template = tuning.key("m_Trail_Sfx_Template");
-    m_TimerPenetratingNextImpactBeforeDead = tuning.f("m_TimerPenetratingNextImpactBeforeDead");
+    m_Trail_Sfx_Template = tuning.readKey("m_Trail_Sfx_Template");
+    m_TimerPenetratingNextImpactBeforeDead = tuning.readFloat("m_TimerPenetratingNextImpactBeforeDead");
 }
 
 void Projectile_Ray::launchEnter() {
@@ -148,8 +148,8 @@ Projectile_Arrow::Projectile_Arrow(const reflx::View& values)
     : Projectile_Ray(values.base("rabbids::Projectile_Ray"), kClassName) {
     // 0x1004C020 registers the fields; Projectile_Arrow.obj overrides the 15 s default to 120 s.
     Tuning tuning(values, kClassName);
-    m_Timer_BeforeDestroyAfterImpact = tuning.f("m_Timer_BeforeDestroyAfterImpact");
-    m_Break_AtZombiImpact = tuning.b("m_Break_AtZombiImpact");
+    m_Timer_BeforeDestroyAfterImpact = tuning.readFloat("m_Timer_BeforeDestroyAfterImpact");
+    m_Break_AtZombiImpact = tuning.readBool("m_Break_AtZombiImpact");
 }
 
 void Projectile_Arrow::flightUpdate(f32 dt) {

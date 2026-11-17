@@ -52,26 +52,26 @@ f32 rotationDegrees(const Gear::Vec3& rotation) {
 
 AI_Mover::AI_Mover(const reflx::View& values) {
     const Tuning tuning(values, kClassName);
-    localDirection_ = tuning.v("m_Translation_Direction");
-    distance_ = tuning.f("m_Translation_Distance");
-    speed_ = tuning.f("m_Translation_Speed");
-    returnSpeed_ = tuning.f("m_Translation_SpeedBack");
-    waitA_ = tuning.f("m_Timer_WaitingAtPointA");
-    waitB_ = tuning.f("m_Timer_WaitingAtPointB");
-    cycleType_ = tuning.i("m_TranslationRotationObjToReach_Cycle");
-    cycleCount_ = tuning.i("m_CountCycle");
-    automatic_ = tuning.b("m_IsAutomaticStart");
-    reach_ = tuning.i("m_ReachType") < 1;  // 0x10148E80: +0x1A8 < 1 runs the reach
+    localDirection_ = tuning.readVec3("m_Translation_Direction");
+    distance_ = tuning.readFloat("m_Translation_Distance");
+    speed_ = tuning.readFloat("m_Translation_Speed");
+    returnSpeed_ = tuning.readFloat("m_Translation_SpeedBack");
+    waitA_ = tuning.readFloat("m_Timer_WaitingAtPointA");
+    waitB_ = tuning.readFloat("m_Timer_WaitingAtPointB");
+    cycleType_ = tuning.readInt("m_TranslationRotationObjToReach_Cycle");
+    cycleCount_ = tuning.readInt("m_CountCycle");
+    automatic_ = tuning.readBool("m_IsAutomaticStart");
+    reach_ = tuning.readInt("m_ReachType") < 1;  // 0x10148E80: +0x1A8 < 1 runs the reach
     m_ObjectToReach_Obj = values.keyField("m_ObjectToReach_Obj").value_or(0);
-    reachTime_ = tuning.f("m_ObjectToReach_Time");
+    reachTime_ = tuning.readFloat("m_ObjectToReach_Time");
     for (int point = 0; point < 2; ++point) {
         const auto sound = values.structField(point == 0 ? "m_PointA" : "m_PointB").base("rabbids::SoundAtPoint");
         m_SoundIDPlay[point] = sound.i32Field("m_SoundIDPlay").value_or(-1);
     }
 
-    rotation_ = tuning.v("m_Rotation_AxeAndDegre");
-    rotationSpeed_ = tuning.f("m_Rotation_Speed");
-    continuousRotation_ = tuning.b("m_Rotation_IsContinue");
+    rotation_ = tuning.readVec3("m_Rotation_AxeAndDegre");
+    rotationSpeed_ = tuning.readFloat("m_Rotation_Speed");
+    continuousRotation_ = tuning.readBool("m_Rotation_IsContinue");
     for (size_t i = 0; i < values.arraySize("m_ObjectsMover"); ++i) {
         MovingObject item;
         const auto entry = values.element("m_ObjectsMover", i);

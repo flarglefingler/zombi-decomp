@@ -25,9 +25,9 @@ Weapon_Entity_Disposable::Weapon_Entity_Disposable(const reflx::View& values)
     : Weapon_Entity(values.base("rabbids::Weapon_Entity"), kClassName) {
     // 0x1006B6E0: three reflected fields, instance over class defaults.
     Tuning tuning(values, kClassName);
-    directionOffset_ = tuning.v("m_Throwing_Direction_OffsetForAiming");
-    linearSpeed_ = tuning.f("m_Throwing_LinearSpeedForVelocity");
-    speedByAngle_ = curveGet(tuning.key("m_Throwing_SpeedCoefMul_FromOpeningAngle"));
+    directionOffset_ = tuning.readVec3("m_Throwing_Direction_OffsetForAiming");
+    linearSpeed_ = tuning.readFloat("m_Throwing_LinearSpeedForVelocity");
+    speedByAngle_ = curveGet(tuning.readKey("m_Throwing_SpeedCoefMul_FromOpeningAngle"));
 }
 
 void Weapon_Entity_Disposable::init() {

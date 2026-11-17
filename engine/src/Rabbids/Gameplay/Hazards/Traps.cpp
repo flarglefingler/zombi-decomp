@@ -115,15 +115,15 @@ OBJ* playerObject() {
 
 AI_MineTrap::AI_MineTrap(const reflx::View& values) : AI_Trap(values.base(AI_Trap::kClassName), kClassName) {
     Tuning tuning(values, kClassName); // 0x10164B20 / 0x10167CE0
-    explosion_ = tuning.key("m_EffectExplosion");
-    leaveZone_ = tuning.b("m_ActParam_ActifWhenPlayerLeaveZone");
-    safeRadius_ = tuning.f("m_Radius_SafeDetectionPlayerAfterPosing");
-    haloDuration_ = tuning.f("m_Halo_TimerDisplay");
-    haloPeriod_ = tuning.f("m_Halo_FrequenceNotInZone");
-    curve_ = tuning.key("m_Curve_Zone");
-    beepNear_ = tuning.f("m_BipFrequenceBySeconde_ZoneNearActivationMine");
-    beepMedium_ = tuning.f("m_BipFrequenceBySeconde_ZoneMedium");
-    beepFar_ = tuning.f("m_BipFrequenceBySeconde_ZoneLight");
+    explosion_ = tuning.readKey("m_EffectExplosion");
+    leaveZone_ = tuning.readBool("m_ActParam_ActifWhenPlayerLeaveZone");
+    safeRadius_ = tuning.readFloat("m_Radius_SafeDetectionPlayerAfterPosing");
+    haloDuration_ = tuning.readFloat("m_Halo_TimerDisplay");
+    haloPeriod_ = tuning.readFloat("m_Halo_FrequenceNotInZone");
+    curve_ = tuning.readKey("m_Curve_Zone");
+    beepNear_ = tuning.readFloat("m_BipFrequenceBySeconde_ZoneNearActivationMine");
+    beepMedium_ = tuning.readFloat("m_BipFrequenceBySeconde_ZoneMedium");
+    beepFar_ = tuning.readFloat("m_BipFrequenceBySeconde_ZoneLight");
 }
 
 u32 AI_MineTrap::pafRecords() const {
@@ -460,7 +460,7 @@ void AI_MineTrap::methodsRegister() { Rabbids::methodsRegister(kClassName, metho
 
 AI_Trap::AI_Trap(const reflx::View& values, const char* name)
     : PickableObject(values.base(PickableObject::kClassName), name) {
-    activeAtInit_ = Tuning(values, kClassName).b("m_Trap_IsActifAtInit"); // 0x101642F0
+    activeAtInit_ = Tuning(values, kClassName).readBool("m_Trap_IsActifAtInit"); // 0x101642F0
 }
 
 void AI_Trap::init() {

@@ -139,19 +139,19 @@ WeaponStats WeaponStats::read(const reflx::View& weapon) {
     const reflx::View attack = weapon.structField("m_Attack_Primary");
     Tuning attackTuning(attack, "rabbids::AttackType");
 
-    stats.shootAnimTimerBeforeSkip = attackTuning.f("m_ShootAnimTimer_BeforeSkip");
-    stats.shootAnimTimerBeforeSkipWithPerk = attackTuning.f("m_ShootAnimTimer_BeforeSkip_WithPerk");
-    stats.firingAnimationSpeed = attackTuning.f("m_Firing_AnimationSpeed");
-    stats.damageNormal = attackTuning.f("m_Damage_Normal");
-    stats.damageNormalPerk = attackTuning.f("m_Damage_Normal_Perk");
-    stats.weaponType = weaponTuning.i("m_WeaponType");
-    stats.projectileCountByShot = u8(weaponTuning.u("m_ProjectileCount_ByShot"));
-    stats.clipCapacity = weaponTuning.u("m_Projectile_ClipCapacity");
-    stats.clipCapacityPerk = weaponTuning.u("m_Projectile_ClipCapacity_Perk");
-    stats.openingAngleIdle = weaponTuning.f("m_Prescision_OpeningAngle_Idle");
-    stats.openingAngleIdlePerk = weaponTuning.f("m_Prescision_OpeningAngle_Idle_Perk");
-    stats.openingAngleMove = weaponTuning.f("m_Prescision_OpeningAngle_Move");
-    stats.openingAngleMovePerk = weaponTuning.f("m_Prescision_OpeningAngle_Move_Perk");
+    stats.shootAnimTimerBeforeSkip = attackTuning.readFloat("m_ShootAnimTimer_BeforeSkip");
+    stats.shootAnimTimerBeforeSkipWithPerk = attackTuning.readFloat("m_ShootAnimTimer_BeforeSkip_WithPerk");
+    stats.firingAnimationSpeed = attackTuning.readFloat("m_Firing_AnimationSpeed");
+    stats.damageNormal = attackTuning.readFloat("m_Damage_Normal");
+    stats.damageNormalPerk = attackTuning.readFloat("m_Damage_Normal_Perk");
+    stats.weaponType = weaponTuning.readInt("m_WeaponType");
+    stats.projectileCountByShot = u8(weaponTuning.readUint("m_ProjectileCount_ByShot"));
+    stats.clipCapacity = weaponTuning.readUint("m_Projectile_ClipCapacity");
+    stats.clipCapacityPerk = weaponTuning.readUint("m_Projectile_ClipCapacity_Perk");
+    stats.openingAngleIdle = weaponTuning.readFloat("m_Prescision_OpeningAngle_Idle");
+    stats.openingAngleIdlePerk = weaponTuning.readFloat("m_Prescision_OpeningAngle_Idle_Perk");
+    stats.openingAngleMove = weaponTuning.readFloat("m_Prescision_OpeningAngle_Move");
+    stats.openingAngleMovePerk = weaponTuning.readFloat("m_Prescision_OpeningAngle_Move_Perk");
     stats.perks = WeaponPerkForUpdagrade::read(weapon.structField("m_MyWeaponPerk"));
 
     return stats;
@@ -300,17 +300,17 @@ constexpr const char* kPerkNames[WeaponPerkForUpdagrade::kPerks] = {"FirePower",
 WeaponPerkForUpdagrade WeaponPerkForUpdagrade::read(const reflx::View& values) {
     WeaponPerkForUpdagrade result;
     Tuning tuning(values, "rabbids::WeaponPerkForUpdagrade");
-    result.forceUpgrade = tuning.b("m_DEBUG_ForceUpgrade");
+    result.forceUpgrade = tuning.readBool("m_DEBUG_ForceUpgrade");
     for (u32 i = 0; i < kPerks; i++) {
         const std::string perkName(kPerkNames[i]);
         Entry& entry = result.perks[i];
-        entry.canHave = tuning.u(("m_" + perkName + "_CanHave").c_str());
-        entry.onWeapon = tuning.b(("m_PerkUpgrade_" + perkName + "_IsOnWeapon").c_str());
+        entry.canHave = tuning.readUint(("m_" + perkName + "_CanHave").c_str());
+        entry.onWeapon = tuning.readBool(("m_PerkUpgrade_" + perkName + "_IsOnWeapon").c_str());
         if (i == kSilencer) continue;  // (no m_Silencer_NameFake)
 
         // rabbids::FakeName (0x1005A630)
         const reflx::View fake = values.structField("m_" + perkName + "_NameFake");
-        entry.fake.isActivate = Tuning(fake, "rabbids::FakeName").b("m_IsActivate");
+        entry.fake.isActivate = Tuning(fake, "rabbids::FakeName").readBool("m_IsActivate");
         entry.fake.originalName = fake.stringField("m_Original_Name").value_or("");
         entry.fake.withPerkName = fake.stringField("m_WithPerk_Name").value_or("");
         entry.fake.bonusPerkName = fake.stringField("m_BonusPerk_Name").value_or("");

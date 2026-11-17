@@ -84,9 +84,9 @@ std::vector<u32> keys(const reflx::View& view, const char* name) {
 
 CharactersCyclingManager::CharactersCyclingManager(const reflx::View& manager) {
     Tuning tuning(manager, kClassName);
-    m_PlayerPuppetFixedPartThird = tuning.key("m_PlayerPuppetFixedPartThird");
-    m_PlayerPuppetFixedPartFirst = tuning.key("m_PlayerPuppetFixedPartFirst");
-    m_ZombiePuppetFixedPart = tuning.key("m_ZombiePuppetFixedPart");
+    m_PlayerPuppetFixedPartThird = tuning.readKey("m_PlayerPuppetFixedPartThird");
+    m_PlayerPuppetFixedPartFirst = tuning.readKey("m_PlayerPuppetFixedPartFirst");
+    m_ZombiePuppetFixedPart = tuning.readKey("m_ZombiePuppetFixedPart");
     m_SoundBanks = keys(manager, "m_SoundBanks");
     m_FemaleSoundBanks = keys(manager, "m_FemaleSoundBanks");
     m_ArmoredSoundBanks = keys(manager, "m_ArmoredSoundBanks");

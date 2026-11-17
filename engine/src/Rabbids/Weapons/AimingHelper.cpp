@@ -66,19 +66,19 @@ constexpr f32 kDistanceNone = 3.4028235e+38f;
 AimingHelper::AimingHelper(const reflx::View& values) {
     // 0x102B3B80's fields (the constructor 0x102B1E10 zeroes the record and the curves)
     const Tuning tuning(values, kClassName);
-    m_HelperShape = tuning.i("m_HelperShape");
-    m_HelperShapeSize = tuning.v("m_HelperShapeSize");
-    m_HelperShapePosition = tuning.v("m_HelperShapePosition");
-    m_DistanceFactorCurve = curveGet(tuning.key("m_DistanceFactorCurve"));
-    m_DistanceScaleCurve_X = curveGet(tuning.key("m_DistanceScaleCurve_X"));
-    m_DistanceScaleCurve_Y = curveGet(tuning.key("m_DistanceScaleCurve_Y"));
-    m_ShapeFactorCurve = curveGet(tuning.key("m_ShapeFactorCurve"));
-    m_ShapeAimingScale = tuning.v("m_ShapeAimingScale");
+    m_HelperShape = tuning.readInt("m_HelperShape");
+    m_HelperShapeSize = tuning.readVec3("m_HelperShapeSize");
+    m_HelperShapePosition = tuning.readVec3("m_HelperShapePosition");
+    m_DistanceFactorCurve = curveGet(tuning.readKey("m_DistanceFactorCurve"));
+    m_DistanceScaleCurve_X = curveGet(tuning.readKey("m_DistanceScaleCurve_X"));
+    m_DistanceScaleCurve_Y = curveGet(tuning.readKey("m_DistanceScaleCurve_Y"));
+    m_ShapeFactorCurve = curveGet(tuning.readKey("m_ShapeFactorCurve"));
+    m_ShapeAimingScale = tuning.readVec3("m_ShapeAimingScale");
     for (size_t i = 0; i < m_ShapeSnapBones.size() && i < values.arraySize("m_ShapeSnapBones"); i++) {
         const Tuning bone(values.element("m_ShapeSnapBones", i), "rabbids::AimingHelper::ShapeSnapBonesParams");
-        m_ShapeSnapBones[i].id = bone.u("m_ShapeSnapBoneId");
-        m_ShapeSnapBones[i].factor = bone.f("m_ShapeSnapBoneFactor");
-        m_ShapeSnapBones[i].position = bone.v("m_ShapeSnapBonePosition");
+        m_ShapeSnapBones[i].id = bone.readUint("m_ShapeSnapBoneId");
+        m_ShapeSnapBones[i].factor = bone.readFloat("m_ShapeSnapBoneFactor");
+        m_ShapeSnapBones[i].position = bone.readVec3("m_ShapeSnapBonePosition");
     }
 
     for (size_t i = 0; i < kBoneOffsetCount; i++) {
@@ -87,10 +87,10 @@ AimingHelper::AimingHelper(const reflx::View& values) {
         }
     }
 
-    m_SnapShapeFactorCurve = curveGet(tuning.key("m_SnapShapeFactorCurve"));
-    m_SnapDistanceFactorCurve = curveGet(tuning.key("m_SnapDistanceFactorCurve"));
-    m_SnapDistanceScaleCurve_X = curveGet(tuning.key("m_SnapDistanceScaleCurve_X"));
-    m_SnapDistanceScaleCurve_Y = curveGet(tuning.key("m_SnapDistanceScaleCurve_Y"));
+    m_SnapShapeFactorCurve = curveGet(tuning.readKey("m_SnapShapeFactorCurve"));
+    m_SnapDistanceFactorCurve = curveGet(tuning.readKey("m_SnapDistanceFactorCurve"));
+    m_SnapDistanceScaleCurve_X = curveGet(tuning.readKey("m_SnapDistanceScaleCurve_X"));
+    m_SnapDistanceScaleCurve_Y = curveGet(tuning.readKey("m_SnapDistanceScaleCurve_Y"));
 }
 
 AimingHelper::~AimingHelper() {
@@ -535,10 +535,10 @@ void AimingHelper::snapVectorOf(Gear::Vec2* out, Gear::Vec2 point, i32 viewIndex
 AimingHelpManager::AimingHelpManager(const reflx::View& values) {
     // 0x102B4770's fields (the constructor 0x102B4150 makes the list empty)
     const Tuning tuning(values, kClassName);
-    rotationStickFactor_ = curveGet(tuning.key("m_RotationStickFactorCurve"));
-    strafeShapeFactor_ = curveGet(tuning.key("m_StrafeShapeFactorCurve"));
-    strafeSpeedFactor_ = curveGet(tuning.key("m_StrafeSpeedFactorCurve"));
-    strafeDistanceFactor_ = curveGet(tuning.key("m_StrafeDistanceFactorCurve"));
+    rotationStickFactor_ = curveGet(tuning.readKey("m_RotationStickFactorCurve"));
+    strafeShapeFactor_ = curveGet(tuning.readKey("m_StrafeShapeFactorCurve"));
+    strafeSpeedFactor_ = curveGet(tuning.readKey("m_StrafeSpeedFactorCurve"));
+    strafeDistanceFactor_ = curveGet(tuning.readKey("m_StrafeDistanceFactorCurve"));
 }
 
 AimingHelpManager::~AimingHelpManager() {

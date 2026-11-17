@@ -30,15 +30,16 @@ std::vector<Projectile_Base::Event>& events() {
 Projectile_Base::Projectile_Base(const reflx::View& values, const char* className) {
     // The fields 0x10045C80 registers; only the hand-thrown class consumes the impact list.
     (void)className;
-    Tuning t(values, kClassName);
-    m_ProjectileSpeed_ByLifeTime = curveGet(t.key("m_ProjectileSpeed_ByLifeTime"));
-    m_ProjectileVisual = t.key("m_ProjectileVisual");
-    m_AutomaticDesactivateAtSpawnEffect = t.b("m_AutomaticDesactivateAtSpawnEffect");
-    m_AutoDeleteByEffect = t.b("m_AutoDeleteByEffect");
+    Tuning tuning(values, kClassName);
+    m_ProjectileSpeed_ByLifeTime = curveGet(tuning.readKey("m_ProjectileSpeed_ByLifeTime"));
+    m_ProjectileVisual = tuning.readKey("m_ProjectileVisual");
+    m_AutomaticDesactivateAtSpawnEffect = tuning.readBool("m_AutomaticDesactivateAtSpawnEffect");
+    m_AutoDeleteByEffect = tuning.readBool("m_AutoDeleteByEffect");
     for (size_t i = 0; i < values.arraySize("m_ListStimulus_Impact"); i++) {
         Tuning s(values.element("m_ListStimulus_Impact", i), "rabbids::InterestPoint_Stimuli");
-        impactStimuli_.push_back({s.i("m_Stimili_Type"), s.f("m_Stimuli_Timer"), s.f("m_Stimuli_Radius"),
-                                  s.i("m_Stimuli_Prio"), s.f("m_Stimuli_PathfindRadius")});
+        impactStimuli_.push_back({s.readInt("m_Stimili_Type"), s.readFloat("m_Stimuli_Timer"),
+                                  s.readFloat("m_Stimuli_Radius"), s.readInt("m_Stimuli_Prio"),
+                                  s.readFloat("m_Stimuli_PathfindRadius")});
     }
 
     // vt+0x54 (0x10044AD0): the machine. [I] Where the engine builds it isn't traced: here, at the

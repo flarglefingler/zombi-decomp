@@ -99,10 +99,10 @@ DialogManager::DialogManager(const reflx::View& values) {
     // 0x10297EC0 and the reflected fields (0x10299A40)
     g_instance = this;
     Tuning tuning(values, kClassName);
-    m_Subtitles_Display = tuning.b("m_Subtitles_Display");
-    m_Subtitles_Overtime = tuning.f("m_Subtitles_Overtime");
-    m_Subtitles_Max_Duration = tuning.f("m_Subtitles_Max_Duration");
-    m_Long_Subtitles_Overtime = tuning.f("m_Long_Subtitles_Overtime");
+    m_Subtitles_Display = tuning.readBool("m_Subtitles_Display");
+    m_Subtitles_Overtime = tuning.readFloat("m_Subtitles_Overtime");
+    m_Subtitles_Max_Duration = tuning.readFloat("m_Subtitles_Max_Duration");
+    m_Long_Subtitles_Overtime = tuning.readFloat("m_Long_Subtitles_Overtime");
     for (size_t i = 0, n = values.arraySize("m_dialogSpecificBank"); i < n; i++) {
         const reflx::View bank = values.element("m_dialogSpecificBank", i);
         m_dialogSpecificBank.push_back({bank.i32Field("m_type").value_or(0), bank.i32Field("m_ID").value_or(0)});
@@ -512,10 +512,10 @@ void DialogManager::cineEnd() {
 Dialog::Dialog(const reflx::View& values) {
     // 0x1017AE70 and the reflected fields (0x1017AF00)
     Tuning tuning(values, kClassName);
-    m_RandomSpeech = tuning.b("m_RandomSpeech");
-    m_RandomSpeech_Delay = tuning.f("m_RandomSpeech_Delay");
-    m_RandomSpeech_TxtRank = tuning.i("m_RandomSpeech_TxtRank");
-    m_RandomSpeech_TxdRank = tuning.i("m_RandomSpeech_TxdRank");
+    m_RandomSpeech = tuning.readBool("m_RandomSpeech");
+    m_RandomSpeech_Delay = tuning.readFloat("m_RandomSpeech_Delay");
+    m_RandomSpeech_TxtRank = tuning.readInt("m_RandomSpeech_TxtRank");
+    m_RandomSpeech_TxdRank = tuning.readInt("m_RandomSpeech_TxdRank");
 }
 
 void Dialog::reset() {
@@ -604,10 +604,10 @@ StringStruct::StringStruct(const reflx::View& values, const char* name) {
     reflx::View structValues = values.structField(name);
     if (!structValues.valid() && values.arraySize(name) > 0) structValues = values.element(name, 0);
     Tuning tuning(structValues, name);
-    owner = tuning.key("m_String_TxtOwner");
-    txtRank = tuning.i("m_String_TxtRank");
-    txdRank = tuning.i("m_String_TxdRank");
-    subRank = tuning.i("m_String_TxdSubRank");
+    owner = tuning.readKey("m_String_TxtOwner");
+    txtRank = tuning.readInt("m_String_TxtRank");
+    txdRank = tuning.readInt("m_String_TxdRank");
+    subRank = tuning.readInt("m_String_TxdSubRank");
 }
 
 std::string StringStruct::text() const {

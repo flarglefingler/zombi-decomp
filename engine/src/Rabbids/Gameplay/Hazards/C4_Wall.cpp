@@ -36,9 +36,9 @@ void visualSet(OBJ* object, i32 rank, bool on) {
 C4_Wall::C4_Wall(const reflx::View& values) : m_interactiveCallback(values.structField("m_interactiveCallback")) {
     // 0x10183AC0 / 0x10184830
     const Tuning tuning(values, kClassName);
-    timeBeforeExplosion_ = tuning.f("m_TimeBeforeExplosion");
-    explosionTemplate_ = tuning.key("m_ZoneEffectExplosionObj");
-    chargeTemplate_ = tuning.key("m_C4Obj_Template");
+    timeBeforeExplosion_ = tuning.readFloat("m_TimeBeforeExplosion");
+    explosionTemplate_ = tuning.readKey("m_ZoneEffectExplosionObj");
+    chargeTemplate_ = tuning.readKey("m_C4Obj_Template");
 }
 
 OBJ* C4_Wall::charge() const { return charge_ ? g_AIFunctionTable->SCR_ObjRefResolve(charge_) : nullptr; }

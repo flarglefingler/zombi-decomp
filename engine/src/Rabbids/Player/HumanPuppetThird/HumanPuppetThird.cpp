@@ -99,16 +99,16 @@ HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
                                               "m_Aiming_BlendSpeed_Spine2"};
 
     for (int i = 0; i < 3; i++) {
-        m_VerticalAiming_Spine0[i] = curveGet(tuning.key(kVertical[i]));
-        m_HorizontalAiming_Spine0[i] = curveGet(tuning.key(kHorizontal[i]));
-        m_Aiming_BlendSpeed_Spine0[i] = tuning.f(kSpeed[i]);
+        m_VerticalAiming_Spine0[i] = curveGet(tuning.readKey(kVertical[i]));
+        m_HorizontalAiming_Spine0[i] = curveGet(tuning.readKey(kHorizontal[i]));
+        m_Aiming_BlendSpeed_Spine0[i] = tuning.readFloat(kSpeed[i]);
     }
 
-    m_VerticalAiming_Shoulder = curveGet(tuning.key("m_VerticalAiming_Shoulder"));
-    m_HorizontalAiming_Shoulder = curveGet(tuning.key("m_HorizontalAiming_Shoulder"));
-    m_Aiming_BlendSpeed_Shoulder = tuning.f("m_Aiming_BlendSpeed_Shoulder");
-    m_Aiming_Head = curveGet(tuning.key("m_Aiming_Head"));
-    m_Aiming_BlendSpeed_Head = tuning.f("m_Aiming_BlendSpeed_Head");
+    m_VerticalAiming_Shoulder = curveGet(tuning.readKey("m_VerticalAiming_Shoulder"));
+    m_HorizontalAiming_Shoulder = curveGet(tuning.readKey("m_HorizontalAiming_Shoulder"));
+    m_Aiming_BlendSpeed_Shoulder = tuning.readFloat("m_Aiming_BlendSpeed_Shoulder");
+    m_Aiming_Head = curveGet(tuning.readKey("m_Aiming_Head"));
+    m_Aiming_BlendSpeed_Head = tuning.readFloat("m_Aiming_BlendSpeed_Head");
     m_Steering.load(puppet.structField("m_Steering"));
     m_SoftCol.load(puppet.structField("m_SoftCol"));
 

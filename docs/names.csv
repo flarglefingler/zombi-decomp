@@ -725,6 +725,12 @@ method,Rabbids::Shape_Manager,,headLinkMake,engine/src/Rabbids/Puppet/Outfits/Sh
 method,Rabbids::Shape_Manager,,headObjectMake,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::Shape_Manager,,headSkinApply,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::Shape_Manager,,thirdPersonHeadMake,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::Tuning,b,readBool,engine/src/Rabbids/Reflection/Reflection.h,,,invented,,2026-11-17: the reflected-field readers say what they read,applied
+method,Rabbids::Tuning,f,readFloat,engine/src/Rabbids/Reflection/Reflection.h,,,invented,,2026-11-17: the reflected-field readers say what they read,applied
+method,Rabbids::Tuning,i,readInt,engine/src/Rabbids/Reflection/Reflection.h,,,invented,,2026-11-17: the reflected-field readers say what they read,applied
+method,Rabbids::Tuning,key,readKey,engine/src/Rabbids/Reflection/Reflection.h,,,invented,,2026-11-17: the reflected-field readers say what they read,applied
+method,Rabbids::Tuning,u,readUint,engine/src/Rabbids/Reflection/Reflection.h,,,invented,,2026-11-17: the reflected-field readers say what they read,applied
+method,Rabbids::Tuning,v,readVec3,engine/src/Rabbids/Reflection/Reflection.h,,,invented,,2026-11-17: the reflected-field readers say what they read,applied
 method,Rabbids::Weapon_Entity,,crosshairAlphaUpdate,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 method,Rabbids::Weapon_Entity,,crosshairFrameUpdate,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 method,Rabbids::Weapon_Entity_HandToHand,,sweepSwing,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
@@ -6629,7 +6635,6 @@ constant,Rabbids,kVisual,,engine/src/Rabbids/Effects/SFXManager.cpp,,,invented,r
 constant,Rabbids,kWhite,,engine/src/Rabbids/UserInterface/Menus/cheat_menu.cpp,,,invented,,removed: wave 4 merge (4.7c): the identical helper of two parts of DeveloperMenus is kept once,applied
 constant,Rabbids,kWhite,,engine/src/Rabbids/UserInterface/Menus/debug_menu.cpp,,,invented,,removed: wave 4 merge (4.7c): the identical helper of two parts of DeveloperMenus is kept once,applied
 constant,Rabbids,kX,,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,removed: wave 4 readability rewrite (4.7d): a name the rewrite renamed or dropped,applied
-constant,Rabbids::second,kX,,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,removed: wave 4 readability rewrite (4.7d): a name the rewrite renamed or dropped,applied
 constant,Rabbids,kZde,kZdeClass,engine/src/Rabbids/Bunnies/BunnyActor/BunnyActor.cpp,,,invented,,wave 4 readability rewrite (4.2a): the name says what it is,applied
 constant,Rabbids,kZde,,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,removed: wave 4 readability rewrite (4.1d): folded into its caller or replaced by another name,applied
 constant,Rabbids::AI_InteractiveObjectCallback,,kDetachedBodyEnterAction,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
@@ -6937,6 +6942,7 @@ constant,Rabbids::save_detail::SaveClass,,kPlayerState,engine/src/Rabbids/Save/S
 constant,Rabbids::save_detail::SaveClass,,kPlayerZombie,engine/src/Rabbids/Save/SaveManager/SaveRecordNodes.h,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
 constant,Rabbids::save_detail::SaveClass,,kQuestItem,engine/src/Rabbids/Save/SaveManager/SaveRecordNodes.h,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
 constant,Rabbids::save_detail::SaveClass,,kSpawnData,engine/src/Rabbids/Save/SaveManager/SaveRecordNodes.h,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
+constant,Rabbids::second,kX,,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,removed: wave 4 readability rewrite (4.7d): a name the rewrite renamed or dropped,applied
 constant,Rabbids::sightAngles,,kHalfPi,engine/src/Rabbids/Math/Matrix.h,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids::treeRead,,kGameManualListNames,engine/src/Rabbids/Save/SaveManager/SaveManagerRecords.cpp,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
 constant,Rabbids::treeRead,,kNotebookListNames,engine/src/Rabbids/Save/SaveManager/SaveManagerRecords.cpp,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied

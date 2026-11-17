@@ -53,11 +53,11 @@ void HumanPuppet::interactionFrameAdjust(Gear::Mat4& frame, i32 action, i32 loot
 }
 
 void HumanPuppet::humanFieldsRead(const reflx::View& humanBase) {
-    Tuning t(humanBase, "rabbids::HumanPuppet");
-    m_SlavePuppetTemplate = t.key("m_SlavePuppetTemplate");
-    m_BackpackTemplate = t.key("m_BackpackTemplate");
-    m_SyringeTemplate = t.key("m_SyringeTemplate");
-    m_HammerTemplate = t.key("m_HammerTemplate");
+    Tuning tuning(humanBase, "rabbids::HumanPuppet");
+    m_SlavePuppetTemplate = tuning.readKey("m_SlavePuppetTemplate");
+    m_BackpackTemplate = tuning.readKey("m_BackpackTemplate");
+    m_SyringeTemplate = tuning.readKey("m_SyringeTemplate");
+    m_HammerTemplate = tuning.readKey("m_HammerTemplate");
 }
 
 void HumanPuppet::humanInit() {

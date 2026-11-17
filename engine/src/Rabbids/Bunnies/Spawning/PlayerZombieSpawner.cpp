@@ -55,8 +55,8 @@ PlayerZombieSpawner::PlayerZombieSpawner(const reflx::View& values) {
     // PlayerZombieSpawner.obj's m_ZombiActor and m_Model are both Zombie_Actor; the former is
     // passed to 0x102BD4A0. Its m_FamilySet [2] is a fallback when no DNA family resolves.
     Tuning tuning(values, kClassName);
-    actorModel_ = tuning.key("m_ZombiActor");
-    bodyModel_ = tuning.key("m_Model");
+    actorModel_ = tuning.readKey("m_ZombiActor");
+    bodyModel_ = tuning.readKey("m_Model");
 
     for (size_t i = 0, count = values.arraySize("m_FamilySet"); i < count; i++) {
         familySet_.push_back(values.element("m_FamilySet", i).i32Field("m_value").value_or(0));

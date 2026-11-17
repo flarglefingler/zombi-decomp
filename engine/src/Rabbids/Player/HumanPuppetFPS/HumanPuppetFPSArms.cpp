@@ -48,14 +48,14 @@ f32 clampUnit(f32 value) {
 void HumanPuppetFPS::armsFieldsRead(const reflx::View& values) {
     Tuning tuning(values, kClassName);
 
-    m_IK_Rotation_MaxSpeed = tuning.f("m_IK_Rotation_MaxSpeed");
-    m_IK_Rotation_MaxOffset = tuning.f("m_IK_Rotation_MaxOffset");
-    m_IK_Straff_MaxSpeed = tuning.f("m_IK_Straff_MaxSpeed");
-    m_IK_Straff_Blend = tuning.f("m_IK_Straff_Blend");
-    m_IK_Straff_MaxAngle = tuning.f("m_IK_Straff_MaxAngle");
-    m_IK_Straff_MaxOffset = tuning.f("m_IK_Straff_MaxOffset");
-    m_IK_Landing_CameraCurve = curveGet(tuning.key("m_IK_Landing_CameraCurve"));
-    m_IK_Jumping_CameraCurve = curveGet(tuning.key("m_IK_Jumping_CameraCurve"));
+    m_IK_Rotation_MaxSpeed = tuning.readFloat("m_IK_Rotation_MaxSpeed");
+    m_IK_Rotation_MaxOffset = tuning.readFloat("m_IK_Rotation_MaxOffset");
+    m_IK_Straff_MaxSpeed = tuning.readFloat("m_IK_Straff_MaxSpeed");
+    m_IK_Straff_Blend = tuning.readFloat("m_IK_Straff_Blend");
+    m_IK_Straff_MaxAngle = tuning.readFloat("m_IK_Straff_MaxAngle");
+    m_IK_Straff_MaxOffset = tuning.readFloat("m_IK_Straff_MaxOffset");
+    m_IK_Landing_CameraCurve = curveGet(tuning.readKey("m_IK_Landing_CameraCurve"));
+    m_IK_Jumping_CameraCurve = curveGet(tuning.readKey("m_IK_Jumping_CameraCurve"));
 }
 
 f32 HumanPuppetFPS::weaponIkCoef(bool strafe, f32 value) const {

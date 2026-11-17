@@ -154,15 +154,15 @@ Shape_Manager::Shape_Manager(const reflx::View& values) {
         const reflx::View objectIdValues = definitionValues.structField("m_ObjectId");
         const Tuning objectIdTuning(objectIdValues, "rabbids::ObjectId");
 
-        objects_.push_back({definitionTuning.i("m_BodyPartType"),
-                            objectIdTuning.i("m_Puppet"),
-                            objectIdTuning.i("m_Id"),
-                            objectIdTuning.i("m_Channel"),
-                            objectIdTuning.b("m_DisplayObject"),
+        objects_.push_back({definitionTuning.readInt("m_BodyPartType"),
+                            objectIdTuning.readInt("m_Puppet"),
+                            objectIdTuning.readInt("m_Id"),
+                            objectIdTuning.readInt("m_Channel"),
+                            objectIdTuning.readBool("m_DisplayObject"),
                             {}});
         for (size_t k = 0, m = definitionValues.arraySize("m_SubTab"); k < m; k++) {
             const Tuning subTuning(definitionValues.element("m_SubTab", k), "rabbids::ObjectSubId");
-            objects_.back().subs.emplace_back(subTuning.i("m_SubEnum"), subTuning.i("m_SubIndex"));
+            objects_.back().subs.emplace_back(subTuning.readInt("m_SubEnum"), subTuning.readInt("m_SubIndex"));
         }
     }
 

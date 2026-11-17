@@ -207,7 +207,7 @@ class ObjOwner final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::ObjOwner";
 
-    explicit ObjOwner(const reflx::View& values) : owner_(Tuning(values, kClassName).key("m_Owner")) {}
+    explicit ObjOwner(const reflx::View& values) : owner_(Tuning(values, kClassName).readKey("m_Owner")) {}
 
     // m_Owner's object (the reference's first resolved one), null for none
     OBJ* owner() const { return owner_ ? g_ai_EngineInterface->objectGet(owner_) : nullptr; }

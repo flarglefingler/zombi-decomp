@@ -67,22 +67,22 @@ void rowsFromSightUp(Gear::Vec3 sight, Gear::Vec3 up, Gear::Vec3 rows[3]) {
 }  // namespace
 
 void Steering::load(const reflx::View& s) {
-    Tuning t(s, "m_Steering");
+    Tuning tuning(s, "m_Steering");
     auto block = [&](const char* max, const char* variation) {
         SpeedBlock b;
-        b.max = t.f(max);
+        b.max = tuning.readFloat(max);
 
         // CruisingSpeedVariation (0x34 bytes, registration near 0x10282D02): the coefficient is
         // re-rolled between CoeffMin and CoeffMax every TimerMin..TimerMax s (FUN_102824B0), 1 from
         // the constructor (0x10282C30). Every player block has 1 and 1. RotationAngleMaxCurve (+0x10)
         // drives the target's wobble with a command (0x10282610, the zombies' blocks only)
         Tuning v(s.structField(variation), variation);
-        b.timerMin = v.f("TimerMin");
-        b.timerMax = v.f("TimerMax");
-        b.coeffMin = v.f("CoeffMin");
-        b.coeffMax = v.f("CoeffMax");
-        b.periodMin = v.f("RotationPeriodMin");
-        b.periodMax = v.f("RotationPeriodMax");
+        b.timerMin = v.readFloat("TimerMin");
+        b.timerMax = v.readFloat("TimerMax");
+        b.coeffMin = v.readFloat("CoeffMin");
+        b.coeffMax = v.readFloat("CoeffMax");
+        b.periodMin = v.readFloat("RotationPeriodMin");
+        b.periodMax = v.readFloat("RotationPeriodMax");
         b.angleCurve = curveGet(s.structField(variation).keyField("RotationAngleMaxCurve").value_or(0));
 
         return b;
@@ -94,32 +94,32 @@ void Steering::load(const reflx::View& s) {
     crawling_ = block("STEERING_SPEED_MAX_CRAWLING", "SpeedVariation_Crawling");
     aiming_ = block("STEERING_SPEED_MAX_AIMING", "SpeedVariation_Aiming");
     // STEERING_SPEED_MAX_RUN_CURVE (+0x40) isn't implemented: STEERING_SPEED_MAX_RUN is used (OT-0355)
-    accel_ = t.f("STEERING_ACCEL_MAX");
-    decel_ = t.f("STEERING_DECEL_MAX");
-    onZ_ = t.b("STEERING_ON_Z");
-    speedZero_ = t.f("STEERING_SPEED_ZERO");
+    accel_ = tuning.readFloat("STEERING_ACCEL_MAX");
+    decel_ = tuning.readFloat("STEERING_DECEL_MAX");
+    onZ_ = tuning.readBool("STEERING_ON_Z");
+    speedZero_ = tuning.readFloat("STEERING_SPEED_ZERO");
     sightSpeedCurve_ = curveGet(s.keyField("SightSpeedMaxCurve").value_or(0));
-    sightAccel_ = t.f("SIGHT_ACCEL_MAX");
-    sightDecel_ = t.f("SIGHT_DECEL_MAX");
-    sightSpeedMax_ = t.f("SIGHT_SPEED_MAX");
-    m_bSight_ForceImmediate = t.b("m_bSight_ForceImmediate");
-    frictionGround_ = t.v("Cv_DYNAMIC_FrictionGround");
+    sightAccel_ = tuning.readFloat("SIGHT_ACCEL_MAX");
+    sightDecel_ = tuning.readFloat("SIGHT_DECEL_MAX");
+    sightSpeedMax_ = tuning.readFloat("SIGHT_SPEED_MAX");
+    m_bSight_ForceImmediate = tuning.readBool("m_bSight_ForceImmediate");
+    frictionGround_ = tuning.readVec3("Cv_DYNAMIC_FrictionGround");
 
-    minSpeed_ = t.f("Cf_DYNAMIC_MinSpeed");
-    minTraction_ = t.f("Cf_DYNAMIC_MinTraction");
-    maxStep_ = t.f("Cf_DYNAMIC_MaxStep");
-    maxFloorAngleDeg_ = t.f("Cf_DYNAMIC_MaxFloorAngleDegree");
+    minSpeed_ = tuning.readFloat("Cf_DYNAMIC_MinSpeed");
+    minTraction_ = tuning.readFloat("Cf_DYNAMIC_MinTraction");
+    maxStep_ = tuning.readFloat("Cf_DYNAMIC_MaxStep");
+    maxFloorAngleDeg_ = tuning.readFloat("Cf_DYNAMIC_MaxFloorAngleDegree");
     slopeGravity_ = curveGet(s.keyField("SlopeGravityCurve").value_or(0));
-    gravity_ = t.v("DYN_GRAVITY");
-    m_bSteering_ForceNoDYN = t.b("m_bSteering_ForceNoDYN");
-    m_bSteering_UseBezier = t.b("m_bSteering_UseBezier");
+    gravity_ = tuning.readVec3("DYN_GRAVITY");
+    m_bSteering_ForceNoDYN = tuning.readBool("m_bSteering_ForceNoDYN");
+    m_bSteering_UseBezier = tuning.readBool("m_bSteering_UseBezier");
     m_BezierTangentCurrentPointCurve = curveGet(s.keyField("m_BezierTangentCurrentPointCurve").value_or(0));
     m_BezierTangentDestinationPointCurve = curveGet(s.keyField("m_BezierTangentDestinationPointCurve").value_or(0));
     m_ForwardSpeedCurve = curveGet(s.keyField("m_ForwardSpeedCurve").value_or(0));
     m_StrafeSpeedCurve = curveGet(s.keyField("m_StrafeSpeedCurve").value_or(0));
-    successDistance_ = t.f("STEERING_SUCCESS_DISTANCE");
-    correctionCoeff_ = t.f("ERROR_CORRECTION_COEFF");
-    correctionSpeedMin_ = t.f("ERROR_CORRECTION_SPEED_MIN");
+    successDistance_ = tuning.readFloat("STEERING_SUCCESS_DISTANCE");
+    correctionCoeff_ = tuning.readFloat("ERROR_CORRECTION_COEFF");
+    correctionSpeedMin_ = tuning.readFloat("ERROR_CORRECTION_SPEED_MIN");
 }
 
 const Steering::SpeedBlock& Steering::block() const {

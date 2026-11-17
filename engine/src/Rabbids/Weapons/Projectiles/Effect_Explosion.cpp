@@ -169,31 +169,31 @@ Effect_Explosion::Effect_Explosion(const reflx::View& values)
     // 0x1003E600 (the paf's type +0x68 = 0x1000), the fields 0x10042610 registers.
     pafType_ = kPafTypeExplosionZone;
     Tuning field(values, kClassName);
-    m_VFX_Falling = field.key("m_VFX_Falling");
-    m_VFX_ExploGlasse = field.key("m_VFX_ExploGlasse");
-    m_Explosion_WaitBeforeExplode = field.f("m_Explosion_WaitBeforeExplode");
-    m_Explosion_FromGPE = field.b("m_Explosion_FromGPE");
-    m_Explosion_FromSpitter = field.b("m_Explosion_FromSpitter");
-    m_Explosion_FromExposiveZombie = field.b("m_Explosion_FromExposiveZombie");
-    m_GenerateAoEPhysic = field.i("m_GenerateAoEPhysic");
-    m_ForceImpulsionMaximum = field.f("m_ForceImpulsionMaximum");
-    m_RadiusImpulsionMax = field.f("m_RadiusImpulsionMax");
-    m_Explosion_Detection = field.i("m_Explosion_Detection");
-    m_Explosion_ZoneEffect_Type = field.i("m_Explosion_ZoneEffect_Type");
-    m_Explosion_SpeedDeployement = field.f("m_Explosion_SpeedDeployement");
+    m_VFX_Falling = field.readKey("m_VFX_Falling");
+    m_VFX_ExploGlasse = field.readKey("m_VFX_ExploGlasse");
+    m_Explosion_WaitBeforeExplode = field.readFloat("m_Explosion_WaitBeforeExplode");
+    m_Explosion_FromGPE = field.readBool("m_Explosion_FromGPE");
+    m_Explosion_FromSpitter = field.readBool("m_Explosion_FromSpitter");
+    m_Explosion_FromExposiveZombie = field.readBool("m_Explosion_FromExposiveZombie");
+    m_GenerateAoEPhysic = field.readInt("m_GenerateAoEPhysic");
+    m_ForceImpulsionMaximum = field.readFloat("m_ForceImpulsionMaximum");
+    m_RadiusImpulsionMax = field.readFloat("m_RadiusImpulsionMax");
+    m_Explosion_Detection = field.readInt("m_Explosion_Detection");
+    m_Explosion_ZoneEffect_Type = field.readInt("m_Explosion_ZoneEffect_Type");
+    m_Explosion_SpeedDeployement = field.readFloat("m_Explosion_SpeedDeployement");
     auto timer = [&](const char* name) {
         Timer result;
         Tuning timerFields(values.structField(name), "rabbids::EffectZone_Timer");
-        result.duration = timerFields.f("m_EffectZone_Duration");
-        result.start = timerFields.b("m_EffectZone_Start");
-        result.current = timerFields.f("m_EffectZone_CurrentTimer");
+        result.duration = timerFields.readFloat("m_EffectZone_Duration");
+        result.start = timerFields.readBool("m_EffectZone_Start");
+        result.current = timerFields.readFloat("m_EffectZone_CurrentTimer");
 
         return result;
     };
 
     for (size_t i = 0, n = values.arraySize("m_ShakeCams"); i < n; ++i) {
         Tuning entry(values.element("m_ShakeCams", i), "Effect_Explosion.m_ShakeCams");
-        m_ShakeCams.push_back({entry.f("m_radius"), entry.i("m_shake")});
+        m_ShakeCams.push_back({entry.readFloat("m_radius"), entry.readInt("m_shake")});
     }
 
     m_ExploDuration_PersistantDuration = timer("m_ExploDuration_PersistantDuration");
@@ -201,7 +201,7 @@ Effect_Explosion::Effect_Explosion(const reflx::View& values)
     for (size_t i = 0, n = values.arraySize("m_ListSfxZonePersistante"); i < n; i++) {
         Tuning persistent(values.element("m_ListSfxZonePersistante", i), "rabbids::SfxZonePersistante");
         m_ListSfxZonePersistante.push_back(
-            {persistent.v("m_Offset"), persistent.b("m_OrientionZObject"), persistent.key("m_Sfx")});
+            {persistent.readVec3("m_Offset"), persistent.readBool("m_OrientionZObject"), persistent.readKey("m_Sfx")});
     }
 }
 

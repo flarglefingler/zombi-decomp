@@ -90,58 +90,58 @@ constexpr i32 kWeaponTypeMelee16 = 0x16;  // [I] the same
 // their own files. docs/gameplay/zombie_types.md.
 void BunnyActor::specialsRead(const reflx::View& values) {
     // The fields of the registration 0x1009BF30 the take reads
-    Tuning reader(values, kClassName);
-    m_JammerFlashLight_OffsetPos = reader.v("m_JammerFlashLight_OffsetPos");
-    m_JammerFlashLight_OffsetRotations = reader.v("m_JammerFlashLight_OffsetRotations");
-    m_JammerHealth = {reader.f("m_JammerHealth"), reader.f("m_Jammer_HeadShot"),
-                      reader.f("m_JammerDamageFirstattack_Punch")};
-    m_Explosif_ = {reader.f("m_Explosif_Health"), reader.f("m_Explosif_HeadShot"),
-                   reader.f("m_Explosif_DamageFirstattack_Punch")};
-    m_Armored_ = {reader.f("m_Armored_Health"), reader.f("m_Armored_HeadShot"),
-                  reader.f("m_Armored_DamageFirstattack_Punch")};
+    Tuning tuning(values, kClassName);
+    m_JammerFlashLight_OffsetPos = tuning.readVec3("m_JammerFlashLight_OffsetPos");
+    m_JammerFlashLight_OffsetRotations = tuning.readVec3("m_JammerFlashLight_OffsetRotations");
+    m_JammerHealth = {tuning.readFloat("m_JammerHealth"), tuning.readFloat("m_Jammer_HeadShot"),
+                      tuning.readFloat("m_JammerDamageFirstattack_Punch")};
+    m_Explosif_ = {tuning.readFloat("m_Explosif_Health"), tuning.readFloat("m_Explosif_HeadShot"),
+                   tuning.readFloat("m_Explosif_DamageFirstattack_Punch")};
+    m_Armored_ = {tuning.readFloat("m_Armored_Health"), tuning.readFloat("m_Armored_HeadShot"),
+                  tuning.readFloat("m_Armored_DamageFirstattack_Punch")};
 
-    m_Spitter_ = {reader.f("m_Spitter_Health"), reader.f("m_Spitter_HeadShot"),
-                  reader.f("m_Spitter_DamageFirstattack_Punch")};
-    m_Evolve_ = {reader.f("m_Evolve_Health"), reader.f("m_Evolve_HeadShot"),
-                 reader.f("m_Evolve_DamageFirstattack_Punch")};
-    m_SuperZombie_ = {reader.f("m_SuperZombie_Health"), reader.f("m_SuperZombie_HeadShot"),
-                      reader.f("m_SuperZombie_DamageFirstattack_Punch")};
-    m_Screamer_ = {reader.f("m_Screamer_Health"), reader.f("m_Screamer_HeadShot"),
-                   reader.f("m_Screamer_DamageFirstattack_Punch")};
-    m_Armored_BurnDuration = reader.f("m_Armored_BurnDuration");
-    m_Armored_CanGrab = reader.b("m_Armored_CanGrab");    // +0x4EC
-    m_Explosif_CanGrab = reader.b("m_Explosif_CanGrab");  // +0x4D6
-    m_Explosif_EffectZoneObj = reader.key("m_Explosif_EffectZoneObj");                // +0x4CC
-    m_Explosif_ExplodeOnMembersShoot = reader.b("m_Explosif_ExplodeOnMembersShoot");  // +0x4D4
-    m_Explosif_ExplodeOnPush = reader.b("m_Explosif_ExplodeOnPush");                  // +0x4D5
-    m_Explosif_DistanceToStopSound = reader.f("m_Explosif_DistanceToStopSound");      // +0x4E4
+    m_Spitter_ = {tuning.readFloat("m_Spitter_Health"), tuning.readFloat("m_Spitter_HeadShot"),
+                  tuning.readFloat("m_Spitter_DamageFirstattack_Punch")};
+    m_Evolve_ = {tuning.readFloat("m_Evolve_Health"), tuning.readFloat("m_Evolve_HeadShot"),
+                 tuning.readFloat("m_Evolve_DamageFirstattack_Punch")};
+    m_SuperZombie_ = {tuning.readFloat("m_SuperZombie_Health"), tuning.readFloat("m_SuperZombie_HeadShot"),
+                      tuning.readFloat("m_SuperZombie_DamageFirstattack_Punch")};
+    m_Screamer_ = {tuning.readFloat("m_Screamer_Health"), tuning.readFloat("m_Screamer_HeadShot"),
+                   tuning.readFloat("m_Screamer_DamageFirstattack_Punch")};
+    m_Armored_BurnDuration = tuning.readFloat("m_Armored_BurnDuration");
+    m_Armored_CanGrab = tuning.readBool("m_Armored_CanGrab");    // +0x4EC
+    m_Explosif_CanGrab = tuning.readBool("m_Explosif_CanGrab");  // +0x4D6
+    m_Explosif_EffectZoneObj = tuning.readKey("m_Explosif_EffectZoneObj");                // +0x4CC
+    m_Explosif_ExplodeOnMembersShoot = tuning.readBool("m_Explosif_ExplodeOnMembersShoot");  // +0x4D4
+    m_Explosif_ExplodeOnPush = tuning.readBool("m_Explosif_ExplodeOnPush");                  // +0x4D5
+    m_Explosif_DistanceToStopSound = tuning.readFloat("m_Explosif_DistanceToStopSound");      // +0x4E4
 
-    m_JammerTimeBeforeReappearing[0] = reader.f("m_JammerTimeBeforeReappearing");
-    m_JammerTimeBeforeReappearing[1] = reader.f("m_JammerTimeBeforeReappearingMaxRand");
-    m_JammerTimeBeforeReAttaquing[0] = reader.f("m_JammerTimeBeforeReAttaquing");
-    m_JammerTimeBeforeReAttaquing[1] = reader.f("m_JammerTimeBeforeReAttaquingMaxRand");
-    m_JammerTimeBetween2Flick[0] = reader.f("m_JammerTimeBetween2Flick");
-    m_JammerTimeBetween2Flick[1] = reader.f("m_JammerTimeBetween2FlickMaxRand");
-    m_JammerDamageBeforeTeleport = reader.f("m_JammerDamageBeforeTeleport");
-    m_JammerTeleportPointsRadiusMin = reader.f("m_JammerTeleportPointsRadiusMin");
-    m_JammerRadiusNotToFlick = reader.f("m_JammerRadiusNotToFlick");
+    m_JammerTimeBeforeReappearing[0] = tuning.readFloat("m_JammerTimeBeforeReappearing");
+    m_JammerTimeBeforeReappearing[1] = tuning.readFloat("m_JammerTimeBeforeReappearingMaxRand");
+    m_JammerTimeBeforeReAttaquing[0] = tuning.readFloat("m_JammerTimeBeforeReAttaquing");
+    m_JammerTimeBeforeReAttaquing[1] = tuning.readFloat("m_JammerTimeBeforeReAttaquingMaxRand");
+    m_JammerTimeBetween2Flick[0] = tuning.readFloat("m_JammerTimeBetween2Flick");
+    m_JammerTimeBetween2Flick[1] = tuning.readFloat("m_JammerTimeBetween2FlickMaxRand");
+    m_JammerDamageBeforeTeleport = tuning.readFloat("m_JammerDamageBeforeTeleport");
+    m_JammerTeleportPointsRadiusMin = tuning.readFloat("m_JammerTeleportPointsRadiusMin");
+    m_JammerRadiusNotToFlick = tuning.readFloat("m_JammerRadiusNotToFlick");
 
-    spitterSpitTime_[0] = reader.f("m_Spitter_TimeBetweenTwoSpits");
-    spitterSpitTime_[1] = reader.f("m_Spitter_RandomTimeBetweenTwoSpits");
-    m_Spitter_TooFarToSpitRadius = reader.f("m_Spitter_TooFarToSpitRadius");
-    m_Spitter_ShootNorm = reader.f("m_Spitter_ShootNorm");
-    m_Spitter_LongRangeSpitRadius = reader.f("m_Spitter_LongRangeSpitRadius");
-    m_Spitter_CloseRangeAttackRadius = reader.f("m_Spitter_CloseRangeAttackRadius");
-    m_Spitter_Projectile = reader.key("m_Spitter_Projectile");
-    m_Spitter_DamageInYourFace = reader.f("m_Spitter_DamageInYourFace");
+    spitterSpitTime_[0] = tuning.readFloat("m_Spitter_TimeBetweenTwoSpits");
+    spitterSpitTime_[1] = tuning.readFloat("m_Spitter_RandomTimeBetweenTwoSpits");
+    m_Spitter_TooFarToSpitRadius = tuning.readFloat("m_Spitter_TooFarToSpitRadius");
+    m_Spitter_ShootNorm = tuning.readFloat("m_Spitter_ShootNorm");
+    m_Spitter_LongRangeSpitRadius = tuning.readFloat("m_Spitter_LongRangeSpitRadius");
+    m_Spitter_CloseRangeAttackRadius = tuning.readFloat("m_Spitter_CloseRangeAttackRadius");
+    m_Spitter_Projectile = tuning.readKey("m_Spitter_Projectile");
+    m_Spitter_DamageInYourFace = tuning.readFloat("m_Spitter_DamageInYourFace");
 
-    screamerTimer_[0] = reader.f("m_Screamer_TimerToScream");
-    screamerTimer_[1] = reader.f("m_Screamer_TimerToScreamRandMax");
-    m_Screamer_TimeWithVFX = reader.f("m_Screamer_TimeWithVFX");
-    m_SpawnedFromScreamer_TimeWithVFX = reader.f("m_SpawnedFromScreamer_TimeWithVFX");
-    m_Screamer_NoScreamRadius = reader.f("m_Screamer_NoScreamRadius");
-    m_Screamer_NbZombiToSpawn = u32(reader.i("m_Screamer_NbZombiToSpawn"));
-    m_Screamer_AwakeSleepersRadius = reader.f("m_Screamer_AwakeSleepersRadius");
+    screamerTimer_[0] = tuning.readFloat("m_Screamer_TimerToScream");
+    screamerTimer_[1] = tuning.readFloat("m_Screamer_TimerToScreamRandMax");
+    m_Screamer_TimeWithVFX = tuning.readFloat("m_Screamer_TimeWithVFX");
+    m_SpawnedFromScreamer_TimeWithVFX = tuning.readFloat("m_SpawnedFromScreamer_TimeWithVFX");
+    m_Screamer_NoScreamRadius = tuning.readFloat("m_Screamer_NoScreamRadius");
+    m_Screamer_NbZombiToSpawn = u32(tuning.readInt("m_Screamer_NbZombiToSpawn"));
+    m_Screamer_AwakeSleepersRadius = tuning.readFloat("m_Screamer_AwakeSleepersRadius");
 }
 
 void BunnyActor::armouredTake(const ZombiTunning& tuning) {

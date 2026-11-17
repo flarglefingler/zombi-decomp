@@ -16,10 +16,10 @@ constexpr i64 kZde = 0x13, kSoftColZone = 0xB;
 }  // namespace
 
 void SoftCol::load(const reflx::View& view) {
-    Tuning t(view, "sharedLib::SoftCol");
-    bits_ = t.u("i_CBits");
-    excluded_ = t.u("i_ExcludedCBits");
-    curve_ = curveGet(t.key("c_SpeedByPenetration"));
+    Tuning tuning(view, "sharedLib::SoftCol");
+    bits_ = tuning.readUint("i_CBits");
+    excluded_ = tuning.readUint("i_ExcludedCBits");
+    curve_ = curveGet(tuning.readKey("c_SpeedByPenetration"));
 }
 
 void SoftCol::init(OBJ* object) {

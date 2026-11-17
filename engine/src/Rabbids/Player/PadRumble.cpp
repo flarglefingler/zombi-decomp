@@ -35,11 +35,11 @@ PadRumbleDescriptor PadRumbleDescriptor::read(const reflx::View& owner, const ch
     Tuning tuning(fieldView, field);
     PadRumbleDescriptor descriptor;
 
-    descriptor.priority = tuning.i("m_Priority");
-    descriptor.mode = tuning.i("m_Mode");
-    descriptor.curve = curveGet(tuning.key("m_Curve"));
-    descriptor.force = tuning.f("m_Force");
-    descriptor.duration = tuning.f("m_Duration");
+    descriptor.priority = tuning.readInt("m_Priority");
+    descriptor.mode = tuning.readInt("m_Mode");
+    descriptor.curve = curveGet(tuning.readKey("m_Curve"));
+    descriptor.force = tuning.readFloat("m_Force");
+    descriptor.duration = tuning.readFloat("m_Duration");
 
     return descriptor;
 }

@@ -137,55 +137,56 @@ constexpr i32 kPushWeaponType = 9;  // the boots
 }  // namespace
 
 BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("rabbids::ActorDetector"), kClassName) {
-    Tuning fields(values, kClassName);
-    m_SpeedCategory = fields.i("m_SpeedCategory");
-    m_StartProbaIfAutoInjectorFull = fields.f("m_StartProbaIfAutoInjectorFull");
-    m_StartProbaIfAutoInjectorEmpty = fields.f("m_StartProbaIfAutoInjectorEmpty");
-    m_StartProbaByZombie = fields.f("m_StartProbaByZombie");
-    m_Health_EasyCoef = fields.f("m_Health_EasyCoef");
-    m_Health_SurvivorCoef = fields.f("m_Health_SurvivorCoef");
-    m_DamageFirstAttack_Punch_EasyCoef = fields.f("m_DamageFirstAttack_Punch_EasyCoef");
-    m_DamageFirstAttack_Punch_SurvivorCoef = fields.f("m_DamageFirstAttack_Punch_SurvivorCoef");
-    m_ForceFirstPunch_Survivor = fields.b("m_ForceFirstPunch_Survivor");
-    m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Easy = fields.f("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Easy");
+    Tuning tuning(values, kClassName);
+    m_SpeedCategory = tuning.readInt("m_SpeedCategory");
+    m_StartProbaIfAutoInjectorFull = tuning.readFloat("m_StartProbaIfAutoInjectorFull");
+    m_StartProbaIfAutoInjectorEmpty = tuning.readFloat("m_StartProbaIfAutoInjectorEmpty");
+    m_StartProbaByZombie = tuning.readFloat("m_StartProbaByZombie");
+    m_Health_EasyCoef = tuning.readFloat("m_Health_EasyCoef");
+    m_Health_SurvivorCoef = tuning.readFloat("m_Health_SurvivorCoef");
+    m_DamageFirstAttack_Punch_EasyCoef = tuning.readFloat("m_DamageFirstAttack_Punch_EasyCoef");
+    m_DamageFirstAttack_Punch_SurvivorCoef = tuning.readFloat("m_DamageFirstAttack_Punch_SurvivorCoef");
+    m_ForceFirstPunch_Survivor = tuning.readBool("m_ForceFirstPunch_Survivor");
+    m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Easy =
+        tuning.readFloat("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Easy");
     m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Survivor =
-        fields.f("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Survivor");
-    m_SmellDistanceOffset = fields.f("m_SmellDistanceOffset");
-    roamingRadius_ = fields.f("m_RoamingRadius");
-    roamingRadiusAfterAttack_ = fields.f("m_RoamingRadiusAfterAttack");
-    roamingCenter_ = fields.v("m_RoamingCenter");
-    aggressiveRadius_ = fields.f("m_AggressiveRadius");
-    normalRadius_ = fields.f("m_NormalRadius");
-    distanceToLaunch_ = fields.f("m_DistanceToLaunchFirstattack");
-    margeToLaunch_ = fields.f("m_MargeToLaunchFirstattack");
-    avoidHeightMinGrab_ = fields.f("m_AvoidHeightMin_Grab");
+        tuning.readFloat("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Survivor");
+    m_SmellDistanceOffset = tuning.readFloat("m_SmellDistanceOffset");
+    roamingRadius_ = tuning.readFloat("m_RoamingRadius");
+    roamingRadiusAfterAttack_ = tuning.readFloat("m_RoamingRadiusAfterAttack");
+    roamingCenter_ = tuning.readVec3("m_RoamingCenter");
+    aggressiveRadius_ = tuning.readFloat("m_AggressiveRadius");
+    normalRadius_ = tuning.readFloat("m_NormalRadius");
+    distanceToLaunch_ = tuning.readFloat("m_DistanceToLaunchFirstattack");
+    margeToLaunch_ = tuning.readFloat("m_MargeToLaunchFirstattack");
+    avoidHeightMinGrab_ = tuning.readFloat("m_AvoidHeightMin_Grab");
 
     // 0x1009BF30: crouch-area and ladder attack thresholds.
-    environmentGrabDistances_ = {fields.f("m_DistanceThresholdForCrouchGrab"),
-                                 fields.f("m_DistanceThresholdForLadderUpGrab"),
-                                 fields.f("m_DistanceThresholdForPlayerToLadderUpGrab"),
-                                 fields.f("m_DistanceThresholdForLadderDownGrab"),
-                                 fields.f("m_DistanceThresholdForPlayerToLadderDownGrab"),
-                                 fields.f("m_DistanceThresholdForLadderGrab"),
-                                 fields.f("m_DistanceThresholdForPlayerToLadderDownForMidGrab"),
-                                 fields.f("m_DistanceThresholdForPlayerToLadderUpForMidGrab")};
-    prepareGrabDistance_ = fields.f("m_DistanceThresholdForPrepareGrab");
-    forbiddenGrabAngle_ = fields.f("m_ForbiddenGrabAngle");
-    avoidHeightMinPunch_ = fields.f("m_AvoidHeightMin_Punch");
-    m_DamageFirstattack_Punch = fields.f("m_DamageFirstattack_Punch");
-    m_CurveToPunchFromPlayerHealth = curveGet(fields.key("m_CurveToPunchFromPlayerHealth"));
-    m_CurveToPunchFromPlayerHealth_Easy = curveGet(fields.key("m_CurveToPunchFromPlayerHealth_Easy"));
-    m_CurveToPunchFromPlayerHealth_Survivor = curveGet(fields.key("m_CurveToPunchFromPlayerHealth_Survivor"));
+    environmentGrabDistances_ = {tuning.readFloat("m_DistanceThresholdForCrouchGrab"),
+                                 tuning.readFloat("m_DistanceThresholdForLadderUpGrab"),
+                                 tuning.readFloat("m_DistanceThresholdForPlayerToLadderUpGrab"),
+                                 tuning.readFloat("m_DistanceThresholdForLadderDownGrab"),
+                                 tuning.readFloat("m_DistanceThresholdForPlayerToLadderDownGrab"),
+                                 tuning.readFloat("m_DistanceThresholdForLadderGrab"),
+                                 tuning.readFloat("m_DistanceThresholdForPlayerToLadderDownForMidGrab"),
+                                 tuning.readFloat("m_DistanceThresholdForPlayerToLadderUpForMidGrab")};
+    prepareGrabDistance_ = tuning.readFloat("m_DistanceThresholdForPrepareGrab");
+    forbiddenGrabAngle_ = tuning.readFloat("m_ForbiddenGrabAngle");
+    avoidHeightMinPunch_ = tuning.readFloat("m_AvoidHeightMin_Punch");
+    m_DamageFirstattack_Punch = tuning.readFloat("m_DamageFirstattack_Punch");
+    m_CurveToPunchFromPlayerHealth = curveGet(tuning.readKey("m_CurveToPunchFromPlayerHealth"));
+    m_CurveToPunchFromPlayerHealth_Easy = curveGet(tuning.readKey("m_CurveToPunchFromPlayerHealth_Easy"));
+    m_CurveToPunchFromPlayerHealth_Survivor = curveGet(tuning.readKey("m_CurveToPunchFromPlayerHealth_Survivor"));
 
-    distanceFarSee_ = fields.f("m_DistanceFarSee");
-    habituationTime_ = fields.f("m_TimeBeforeDecrementProba");
-    habituationRate_ = fields.f("m_ProbaDecrementation");
-    m_sleeperDetectionDistance = fields.f("m_sleeperDetectionDistance");
-    m_sleeperImmediateDetectionDistance = fields.f("m_sleeperImmediateDetectionDistance");
-    m_sleeperPlayerAngleMax = fields.f("m_sleeperPlayerAngleMax");
-    m_SleeeperDetection_TargetLifeTime = fields.f("m_SleeeperDetection_TargetLifeTime");
-    sleeperDuration_[0] = fields.f("m_SleeperDetection_MinDuration");
-    sleeperDuration_[1] = fields.f("m_SleeeperDetection_MaxDuration");
+    distanceFarSee_ = tuning.readFloat("m_DistanceFarSee");
+    habituationTime_ = tuning.readFloat("m_TimeBeforeDecrementProba");
+    habituationRate_ = tuning.readFloat("m_ProbaDecrementation");
+    m_sleeperDetectionDistance = tuning.readFloat("m_sleeperDetectionDistance");
+    m_sleeperImmediateDetectionDistance = tuning.readFloat("m_sleeperImmediateDetectionDistance");
+    m_sleeperPlayerAngleMax = tuning.readFloat("m_sleeperPlayerAngleMax");
+    m_SleeeperDetection_TargetLifeTime = tuning.readFloat("m_SleeeperDetection_TargetLifeTime");
+    sleeperDuration_[0] = tuning.readFloat("m_SleeperDetection_MinDuration");
+    sleeperDuration_[1] = tuning.readFloat("m_SleeeperDetection_MaxDuration");
     for (size_t i = 0; i < kSpeedCategoryCount; i++) {
         const reflx::View rageEntry = values.element("m_RageSettings", i);
         rageSettings_[i] = {rageEntry.f32Field("m_Radius").value_or(0.0f),
@@ -195,19 +196,23 @@ BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("r
                             rageEntry.f32Field("m_MissedGrabsToEnrage").value_or(0.0f)};
     }
 
-    avoidGrab_ = {fields.i("m_AvoidGrabType"),       fields.f("m_AvoidDistanceMin"),    fields.f("m_AvoidAngleMin"),
-                  fields.f("m_AvoidHeightMin_Grab"), fields.f("m_AvoidIsPossibleTime"), fields.f("m_StartQTETime"),
-                  fields.b("m_DebugPrepareGrab")};
-    avoidPunch_ = {
-        fields.i("m_AvoidPunchType"),       fields.f("m_AvoidDistanceMin_Punch"),    fields.f("m_AvoidAngleMin_Punch"),
-        fields.f("m_AvoidHeightMin_Punch"), fields.f("m_AvoidIsPossibleTime_Punch"), fields.f("m_StartQTETime_Punch"),
-        fields.b("m_DebugPreparePunch")};
-    prepareGrabCoolDown_ = fields.f("m_PrepareGrabCoolDownTime");
-    repelCoolDown_ = fields.f("m_PrepareGrab_RepelCooldown");
-    biteDamage_ = fields.f("m_DamageFirstattack");
-    m_Evolve_DoorBreakCoeff = fields.f("m_Evolve_DoorBreakCoeff");  // +0x550
-    prepareTurnCurve_ = curveGet(fields.key("m_PrepareGrab_RotationSpeedCoeffCurve"));
-    jammerPunchDamage_ = fields.f("m_JammerDamageFirstattack_Punch");
+    avoidGrab_ = {tuning.readInt("m_AvoidGrabType"),         tuning.readFloat("m_AvoidDistanceMin"),
+                  tuning.readFloat("m_AvoidAngleMin"),       tuning.readFloat("m_AvoidHeightMin_Grab"),
+                  tuning.readFloat("m_AvoidIsPossibleTime"), tuning.readFloat("m_StartQTETime"),
+                  tuning.readBool("m_DebugPrepareGrab")};
+    avoidPunch_ = {tuning.readInt("m_AvoidPunchType"),
+                   tuning.readFloat("m_AvoidDistanceMin_Punch"),
+                   tuning.readFloat("m_AvoidAngleMin_Punch"),
+                   tuning.readFloat("m_AvoidHeightMin_Punch"),
+                   tuning.readFloat("m_AvoidIsPossibleTime_Punch"),
+                   tuning.readFloat("m_StartQTETime_Punch"),
+                   tuning.readBool("m_DebugPreparePunch")};
+    prepareGrabCoolDown_ = tuning.readFloat("m_PrepareGrabCoolDownTime");
+    repelCoolDown_ = tuning.readFloat("m_PrepareGrab_RepelCooldown");
+    biteDamage_ = tuning.readFloat("m_DamageFirstattack");
+    m_Evolve_DoorBreakCoeff = tuning.readFloat("m_Evolve_DoorBreakCoeff");  // +0x550
+    prepareTurnCurve_ = curveGet(tuning.readKey("m_PrepareGrab_RotationSpeedCoeffCurve"));
+    jammerPunchDamage_ = tuning.readFloat("m_JammerDamageFirstattack_Punch");
     for (size_t i = 0; i < kMeleeHitComboCount; i++)
         m_Melee_HitCombo_PercentLife[i] =
             std::bit_cast<f32>(values.keyElement("m_Melee_HitCombo_PercentLife", i).value_or(0));
@@ -216,7 +221,7 @@ BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("r
     m_Armored_HeadShotDamage = values.f32Field("m_Armored_HeadShotDamage").value_or(0.0f);
     m_Armored_HeadShotDamageMaxBeforeRemoveHelmet =
         values.f32Field("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet").value_or(0.0f);
-    m_RadarJammer_Enabled = fields.b("m_RadarJammer_Enabled");
+    m_RadarJammer_Enabled = tuning.readBool("m_RadarJammer_Enabled");
     specialsRead(values);  // the special types' fields (BunnyActorSpecials.cpp)
 
     // m_ScriptPhases (+0x5C4, 0xB0-byte entries, registration 0x1009E1B0): the data's own list, which

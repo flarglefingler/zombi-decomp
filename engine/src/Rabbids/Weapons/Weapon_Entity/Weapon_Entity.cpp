@@ -219,91 +219,91 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     // 0x1004F100 (the fields 0x1005AD70 registers; the projectiles', the recoil's, the reload's and
     // the upgrades' visuals aren't read)
     Tuning tuning(values, className);
-    m_HeadShot_Proba = curveGet(tuning.key("m_HeadShot_Proba"));
+    m_HeadShot_Proba = curveGet(tuning.readKey("m_HeadShot_Proba"));
     attackPrimary_ = AttackType(values.structField("m_Attack_Primary"));
     rumbleShoot_ = PadRumbleDescriptor::read(values, "m_Rumble_Shoot");
     rumbleReload_ = PadRumbleDescriptor::read(values, "m_Rumble_Reload");
     rumblePaf_ = PadRumbleDescriptor::read(values, "m_Rumble_Paf");
-    m_Projectile_ClipCapacity = tuning.i("m_Projectile_ClipCapacity");
-    m_Projectile_ClipCapacity_Perk = tuning.i("m_Projectile_ClipCapacity_Perk");
+    m_Projectile_ClipCapacity = tuning.readInt("m_Projectile_ClipCapacity");
+    m_Projectile_ClipCapacity_Perk = tuning.readInt("m_Projectile_ClipCapacity_Perk");
     clipCapacity_ = m_Projectile_ClipCapacity;  // (+0x4B0: the init's)
 
-    m_Projectile_Type = tuning.u("m_Projectile_Type");
-    m_WeaponType = tuning.i("m_WeaponType");
+    m_Projectile_Type = tuning.readUint("m_Projectile_Type");
+    m_WeaponType = tuning.readInt("m_WeaponType");
     if (const reflx::View context = values.structField("m_PuppetsContext"); context.valid())
         for (size_t i = 0; i < kPuppetContextKinds; i++)
             puppetsContextKeys_[i] = context.keyElement("puppets", i).value_or(0);
-    m_Weapon_AttachType = tuning.i("m_Weapon_AttachType");
-    m_ComputePafOnShoot = tuning.b("m_ComputePafOnShoot");
-    m_HaveReload_AfterShoot = tuning.b("m_HaveReload_AfterShoot");
-    m_SignalAnimation_HaveShootSignal = tuning.b("m_SignalAnimation_HaveShootSignal");
-    m_DRC_HaveAimApplication = tuning.b("m_DRC_HaveAimApplication");  // +0x286, 0x1005AD70
-    aimRotationCoef_ = tuning.f("m_AimRotationCoef");
-    aimMoveCoef_ = tuning.f("m_AimMoveCoef");
-    m_Footkick_AnimSpeedRatioCurve = curveGet(tuning.key("m_Footkick_AnimSpeedRatioCurve"));
+    m_Weapon_AttachType = tuning.readInt("m_Weapon_AttachType");
+    m_ComputePafOnShoot = tuning.readBool("m_ComputePafOnShoot");
+    m_HaveReload_AfterShoot = tuning.readBool("m_HaveReload_AfterShoot");
+    m_SignalAnimation_HaveShootSignal = tuning.readBool("m_SignalAnimation_HaveShootSignal");
+    m_DRC_HaveAimApplication = tuning.readBool("m_DRC_HaveAimApplication");  // +0x286, 0x1005AD70
+    aimRotationCoef_ = tuning.readFloat("m_AimRotationCoef");
+    aimMoveCoef_ = tuning.readFloat("m_AimMoveCoef");
+    m_Footkick_AnimSpeedRatioCurve = curveGet(tuning.readKey("m_Footkick_AnimSpeedRatioCurve"));
 
     // The handling's: the arms' IK coefficients, the aim's zoom curves, the recoil's curves and its
     // factors by handling level (rabbids::WeaponHandling_Upgrade)
-    m_IKRotationCoef_ = tuning.f("m_IKRotationCoef_Default");
-    ikRotationCoefAiming_ = tuning.f("m_IKRotationCoef_Aiming");
-    m_IKStrafeCoef_ = tuning.f("m_IKStrafeCoef_Default");
-    ikStrafeCoefAiming_ = tuning.f("m_IKStrafeCoef_Aiming");
-    m_AimInCurve = curveGet(tuning.key("m_AimInCurve"));
-    m_AimOutCurve = curveGet(tuning.key("m_AimOutCurve"));
-    m_Recoil_VerticalOffsetCurve = curveGet(tuning.key("m_Recoil_VerticalOffsetCurve"));
-    m_Recoil_GaugeCurve = curveGet(tuning.key("m_Recoil_GaugeCurve"));
-    m_Recoil_VerticalAnimCurve = curveGet(tuning.key("m_Recoil_VerticalAnimCurve"));
-    m_Recoil_VerticalAnimGaugeFactor = curveGet(tuning.key("m_Recoil_VerticalAnimGaugeFactor"));
-    m_Recoil_VerticalRestoreSpeedCurve = curveGet(tuning.key("m_Recoil_VerticalRestoreSpeedCurve"));
+    m_IKRotationCoef_ = tuning.readFloat("m_IKRotationCoef_Default");
+    ikRotationCoefAiming_ = tuning.readFloat("m_IKRotationCoef_Aiming");
+    m_IKStrafeCoef_ = tuning.readFloat("m_IKStrafeCoef_Default");
+    ikStrafeCoefAiming_ = tuning.readFloat("m_IKStrafeCoef_Aiming");
+    m_AimInCurve = curveGet(tuning.readKey("m_AimInCurve"));
+    m_AimOutCurve = curveGet(tuning.readKey("m_AimOutCurve"));
+    m_Recoil_VerticalOffsetCurve = curveGet(tuning.readKey("m_Recoil_VerticalOffsetCurve"));
+    m_Recoil_GaugeCurve = curveGet(tuning.readKey("m_Recoil_GaugeCurve"));
+    m_Recoil_VerticalAnimCurve = curveGet(tuning.readKey("m_Recoil_VerticalAnimCurve"));
+    m_Recoil_VerticalAnimGaugeFactor = curveGet(tuning.readKey("m_Recoil_VerticalAnimGaugeFactor"));
+    m_Recoil_VerticalRestoreSpeedCurve = curveGet(tuning.readKey("m_Recoil_VerticalRestoreSpeedCurve"));
     for (size_t i = 0; i < m_HandlingUpgrade.size(); i++) {
         Tuning upgradeTuning(values.element("m_HandlingUpgrade", i), "rabbids::WeaponHandling_Upgrade");
         WeaponHandlingUpgrade& upgrade = m_HandlingUpgrade[i];
-        upgrade.recoilVerticalOffsetFactor = upgradeTuning.f("m_RecoilVerticalOffsetFactor");
-        upgrade.recoilHorizontalOffsetFactor = upgradeTuning.f("m_RecoilHorizontalOffsetFactor");
-        upgrade.recoilShootGaugeFactor = upgradeTuning.f("m_RecoilShootGaugeFactor");
-        upgrade.recoilShootVerticalAnimFactor = upgradeTuning.f("m_RecoilShootVerticalAnimFactor");
+        upgrade.recoilVerticalOffsetFactor = upgradeTuning.readFloat("m_RecoilVerticalOffsetFactor");
+        upgrade.recoilHorizontalOffsetFactor = upgradeTuning.readFloat("m_RecoilHorizontalOffsetFactor");
+        upgrade.recoilShootGaugeFactor = upgradeTuning.readFloat("m_RecoilShootGaugeFactor");
+        upgrade.recoilShootVerticalAnimFactor = upgradeTuning.readFloat("m_RecoilShootVerticalAnimFactor");
     }
 
-    m_Projectile_Obj = tuning.key("m_Projectile_Obj");
-    m_Effect_Obj = tuning.key("m_Effect_Obj");
-    m_ProjectileCount_ByShot = u8(tuning.u("m_ProjectileCount_ByShot"));
-    m_Projectile_PenetratingPower = tuning.f("m_Projectile_PenetratingPower");
-    m_Projectile_PenetratingPowerPerk = tuning.f("m_Projectile_PenetratingPowerPerk");
-    m_HaveAutoReload_Allowed = tuning.b("m_HaveAutoReload_Allowed");
-    m_Projectile_ReserveCapacity = tuning.i("m_Projectile_ReserveCapacity");
-    m_Reload_PercentRemainingForWarning = tuning.f("m_Reload_PercentRemainingForWarning");
-    m_Reload_OneByOne = tuning.b("m_Reload_OneByOne");
-    m_Reload_BlankShotBeforeForced = tuning.b("m_Reload_BlankShotBeforeForced");
-    m_Prescision_OpeningAngle_Idle = tuning.f("m_Prescision_OpeningAngle_Idle");
-    m_Prescision_OpeningAngle_Idle_Perk = tuning.f("m_Prescision_OpeningAngle_Idle_Perk");
-    m_Prescision_OpeningAngle_Move = tuning.f("m_Prescision_OpeningAngle_Move");
-    m_Prescision_OpeningAngle_Move_Perk = tuning.f("m_Prescision_OpeningAngle_Move_Perk");
-    m_Precision_Automatic_ShootContinue = curveGet(tuning.key("m_Precision_Automatic_ShootContinue"));
-    m_Dispersion_HitPoint_Offset = tuning.f("m_Dispersion_HitPoint_Offset");
-    m_Dispersion_Factor = tuning.f("m_Dispersion_Factor");
-    m_Dispersion_Factor_WithPerk = tuning.f("m_Dispersion_Factor_WithPerk");
+    m_Projectile_Obj = tuning.readKey("m_Projectile_Obj");
+    m_Effect_Obj = tuning.readKey("m_Effect_Obj");
+    m_ProjectileCount_ByShot = u8(tuning.readUint("m_ProjectileCount_ByShot"));
+    m_Projectile_PenetratingPower = tuning.readFloat("m_Projectile_PenetratingPower");
+    m_Projectile_PenetratingPowerPerk = tuning.readFloat("m_Projectile_PenetratingPowerPerk");
+    m_HaveAutoReload_Allowed = tuning.readBool("m_HaveAutoReload_Allowed");
+    m_Projectile_ReserveCapacity = tuning.readInt("m_Projectile_ReserveCapacity");
+    m_Reload_PercentRemainingForWarning = tuning.readFloat("m_Reload_PercentRemainingForWarning");
+    m_Reload_OneByOne = tuning.readBool("m_Reload_OneByOne");
+    m_Reload_BlankShotBeforeForced = tuning.readBool("m_Reload_BlankShotBeforeForced");
+    m_Prescision_OpeningAngle_Idle = tuning.readFloat("m_Prescision_OpeningAngle_Idle");
+    m_Prescision_OpeningAngle_Idle_Perk = tuning.readFloat("m_Prescision_OpeningAngle_Idle_Perk");
+    m_Prescision_OpeningAngle_Move = tuning.readFloat("m_Prescision_OpeningAngle_Move");
+    m_Prescision_OpeningAngle_Move_Perk = tuning.readFloat("m_Prescision_OpeningAngle_Move_Perk");
+    m_Precision_Automatic_ShootContinue = curveGet(tuning.readKey("m_Precision_Automatic_ShootContinue"));
+    m_Dispersion_HitPoint_Offset = tuning.readFloat("m_Dispersion_HitPoint_Offset");
+    m_Dispersion_Factor = tuning.readFloat("m_Dispersion_Factor");
+    m_Dispersion_Factor_WithPerk = tuning.readFloat("m_Dispersion_Factor_WithPerk");
     for (size_t i = 0, n = values.arraySize("m_Dispersion_Offset"); i < n; i++)
         m_Dispersion_Offset.push_back(values.vec3Element("m_Dispersion_Offset", i).value_or(Gear::Vec3{}));
-    m_Crosshair_RatioScreenPosition_X = tuning.f("m_Crosshair_RatioScreenPosition_X");
+    m_Crosshair_RatioScreenPosition_X = tuning.readFloat("m_Crosshair_RatioScreenPosition_X");
 
-    crosshairY_ = tuning.f("m_Crosshair_RatioScreenPosition_Y");
-    m_Crosshair_Id = tuning.i("m_Crosshair_Id");
-    crosshairFrameScaleMin_ = tuning.i("m_Crosshair_FrameScaleMin");
-    crosshairFrameScaleMax_ = tuning.i("m_Crosshair_FrameScaleMax");
-    m_Crosshair_FrameScaleMin_WithPerk = tuning.i("m_Crosshair_FrameScaleMin_WithPerk");
-    m_Crosshair_FrameScaleMax_WithPerk = tuning.i("m_Crosshair_FrameScaleMax_WithPerk");
+    crosshairY_ = tuning.readFloat("m_Crosshair_RatioScreenPosition_Y");
+    m_Crosshair_Id = tuning.readInt("m_Crosshair_Id");
+    crosshairFrameScaleMin_ = tuning.readInt("m_Crosshair_FrameScaleMin");
+    crosshairFrameScaleMax_ = tuning.readInt("m_Crosshair_FrameScaleMax");
+    m_Crosshair_FrameScaleMin_WithPerk = tuning.readInt("m_Crosshair_FrameScaleMin_WithPerk");
+    m_Crosshair_FrameScaleMax_WithPerk = tuning.readInt("m_Crosshair_FrameScaleMax_WithPerk");
     m_MyWeaponPerk = WeaponPerkForUpdagrade::read(values.structField("m_MyWeaponPerk"));  // +0x3D4
-    m_Crosshair_Dispersion_SpeedBlendDown = tuning.f("m_Crosshair_Dispersion_SpeedBlendDown");
-    m_Crosshair_Dispersion_SpeedBlendUp = curveGet(tuning.key("m_Crosshair_Dispersion_SpeedBlendUp"));
+    m_Crosshair_Dispersion_SpeedBlendDown = tuning.readFloat("m_Crosshair_Dispersion_SpeedBlendDown");
+    m_Crosshair_Dispersion_SpeedBlendUp = curveGet(tuning.readKey("m_Crosshair_Dispersion_SpeedBlendUp"));
     for (size_t i = 0, n = values.arraySize("m_ListStimulus_AtShoot"); i < n; i++) {
         // rabbids::InterestPoint_Stimuli (0x14 bytes)
         Tuning stimulusTuning(values.element("m_ListStimulus_AtShoot", i), "rabbids::InterestPoint_Stimuli");
         Stimulus stimulus;
-        stimulus.type = stimulusTuning.i("m_Stimili_Type");
-        stimulus.timer = stimulusTuning.f("m_Stimuli_Timer");
-        stimulus.radius = stimulusTuning.f("m_Stimuli_Radius");
-        stimulus.priority = stimulusTuning.i("m_Stimuli_Prio");
-        stimulus.pathfindRadius = stimulusTuning.f("m_Stimuli_PathfindRadius");
+        stimulus.type = stimulusTuning.readInt("m_Stimili_Type");
+        stimulus.timer = stimulusTuning.readFloat("m_Stimuli_Timer");
+        stimulus.radius = stimulusTuning.readFloat("m_Stimuli_Radius");
+        stimulus.priority = stimulusTuning.readInt("m_Stimuli_Prio");
+        stimulus.pathfindRadius = stimulusTuning.readFloat("m_Stimuli_PathfindRadius");
         m_ListStimulus_AtShoot.push_back(stimulus);
     }
 

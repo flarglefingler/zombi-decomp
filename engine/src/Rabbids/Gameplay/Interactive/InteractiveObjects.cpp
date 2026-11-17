@@ -86,25 +86,25 @@ InteractiveObjects::InteractiveObjects(const reflx::View& values)
       off_(values.structField("m_Off_Panel")) {
     // 0x101603A0's reflected fields; absent instance values come from the shipped .rflxi.
     Tuning tuning(values, kClassName);
-    range_ = tuning.f("m_Range");
-    angle_ = tuning.f("m_Angle");
-    directionAngle_ = tuning.f("m_Direction");
-    position_ = tuning.v("m_Position");
-    allowedAngle_ = tuning.f("m_AllowedAngle");
-    mode_ = tuning.i("m_Mode");
-    button_ = tuning.i("m_Button");
-    animation_ = tuning.i("m_PlayerInteractionAnimation");
+    range_ = tuning.readFloat("m_Range");
+    angle_ = tuning.readFloat("m_Angle");
+    directionAngle_ = tuning.readFloat("m_Direction");
+    position_ = tuning.readVec3("m_Position");
+    allowedAngle_ = tuning.readFloat("m_AllowedAngle");
+    mode_ = tuning.readInt("m_Mode");
+    button_ = tuning.readInt("m_Button");
+    animation_ = tuning.readInt("m_PlayerInteractionAnimation");
 
-    reachPosition_ = tuning.b("m_Reach_Position");
-    reachOrientation_ = tuning.b("m_Reach_Orientation");
-    waypoint_ = tuning.key("m_Reach_Waypoint");
-    reachTeleport_ = tuning.b("m_Reach_Teleport");
-    speed_ = tuning.f("m_SpeedAtInteractionPosition");
-    press_ = tuning.i("m_Press");
-    duration_ = tuning.f("m_InteractionDuration");
-    delay_ = tuning.f("m_Timer_Delay");
-    initialMode_ = tuning.i("m_InitialMode");
-    noAction_ = tuning.b("m_DoesntRequireAnAction");
+    reachPosition_ = tuning.readBool("m_Reach_Position");
+    reachOrientation_ = tuning.readBool("m_Reach_Orientation");
+    waypoint_ = tuning.readKey("m_Reach_Waypoint");
+    reachTeleport_ = tuning.readBool("m_Reach_Teleport");
+    speed_ = tuning.readFloat("m_SpeedAtInteractionPosition");
+    press_ = tuning.readInt("m_Press");
+    duration_ = tuning.readFloat("m_InteractionDuration");
+    delay_ = tuning.readFloat("m_Timer_Delay");
+    initialMode_ = tuning.readInt("m_InitialMode");
+    noAction_ = tuning.readBool("m_DoesntRequireAnAction");
     for (size_t i = 0, count = values.arraySize("m_Timer_DeactivationTriggers"); i < count; ++i)
         timerDeactivate_.emplace_back(values.element("m_Timer_DeactivationTriggers", i));
 

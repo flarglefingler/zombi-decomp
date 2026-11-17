@@ -142,18 +142,18 @@ std::vector<DamageInfo> pafsTake() {
 AttackType::AttackType(const reflx::View& values) {
     // 0x1004D5C0's fields
     Tuning tuning(values, "rabbids::AttackType");
-    shootAnimTimerBeforeSkip = tuning.f("m_ShootAnimTimer_BeforeSkip");
-    shootAnimTimerBeforeSkipWithPerk = tuning.f("m_ShootAnimTimer_BeforeSkip_WithPerk");
-    firingAnimationSpeed = tuning.f("m_Firing_AnimationSpeed");
-    reloadingDuration = tuning.f("m_Reloading_Duration");
-    reloadingAnimationSpeed = tuning.f("m_Reloading_AnimationSpeed");
-    chargingDuration = tuning.f("m_Charging_Duration");
-    shootIsContinue = tuning.b("m_ShootIsContinue");
-    damageCoefByDistance = curveGet(tuning.key("m_Damage_CoefByDistance"));
-    damageNormal = tuning.f("m_Damage_Normal");
-    damageNormalPerk = tuning.f("m_Damage_Normal_Perk");
-    penetrationReduction = tuning.f("m_Damage_PenetrationPercentReductionAfterFirst");
-    physicsImpulse = tuning.f("m_PhysicsImpulse");
+    shootAnimTimerBeforeSkip = tuning.readFloat("m_ShootAnimTimer_BeforeSkip");
+    shootAnimTimerBeforeSkipWithPerk = tuning.readFloat("m_ShootAnimTimer_BeforeSkip_WithPerk");
+    firingAnimationSpeed = tuning.readFloat("m_Firing_AnimationSpeed");
+    reloadingDuration = tuning.readFloat("m_Reloading_Duration");
+    reloadingAnimationSpeed = tuning.readFloat("m_Reloading_AnimationSpeed");
+    chargingDuration = tuning.readFloat("m_Charging_Duration");
+    shootIsContinue = tuning.readBool("m_ShootIsContinue");
+    damageCoefByDistance = curveGet(tuning.readKey("m_Damage_CoefByDistance"));
+    damageNormal = tuning.readFloat("m_Damage_Normal");
+    damageNormalPerk = tuning.readFloat("m_Damage_Normal_Perk");
+    penetrationReduction = tuning.readFloat("m_Damage_PenetrationPercentReductionAfterFirst");
+    physicsImpulse = tuning.readFloat("m_PhysicsImpulse");
 }
 
 }  // namespace Rabbids

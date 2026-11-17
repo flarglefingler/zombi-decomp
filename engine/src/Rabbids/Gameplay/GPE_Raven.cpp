@@ -90,9 +90,9 @@ GPE_Raven::GPE_Raven(const reflx::View& values)
     : ScannerPickable(values), pickup_(values.structField("m_PickableCallback")) {
     // 0x10180ED0 / 0x10182C70.
     const Tuning tuning(values, kClassName);
-    animalType_ = tuning.i("m_AnimalType");
-    ravenImpact_ = tuning.key("m_VFX_Impact_Raven");
-    ratImpact_ = tuning.key("m_VFX_Impact_Rat");
+    animalType_ = tuning.readInt("m_AnimalType");
+    ravenImpact_ = tuning.readKey("m_VFX_Impact_Raven");
+    ratImpact_ = tuning.readKey("m_VFX_Impact_Rat");
 }
 
 GPE_Raven::~GPE_Raven() {

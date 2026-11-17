@@ -432,12 +432,12 @@ void InterestManager::radiiDrive(OBJ* emitter, u32 type, f32 radius, f32 pathRad
 InterestPoint::InterestPoint(const reflx::View& values) : Entity(values.base("rabbids::Entity"), kClassName) {
     // 0x10297050's fields
     const Tuning tuning(values, kClassName);
-    m_Type = tuning.i("m_Type");
-    attractiveRadius_ = tuning.f("m_AttractiveRadius");
-    nbTickets_ = tuning.i("m_NbTickets");
-    waitingTime_ = tuning.f("m_WaitingTime");
-    stance_ = tuning.i("Stance");
-    animation_ = tuning.i("Animation");
+    m_Type = tuning.readInt("m_Type");
+    attractiveRadius_ = tuning.readFloat("m_AttractiveRadius");
+    nbTickets_ = tuning.readInt("m_NbTickets");
+    waitingTime_ = tuning.readFloat("m_WaitingTime");
+    stance_ = tuning.readInt("Stance");
+    animation_ = tuning.readInt("Animation");
 }
 
 void InterestPoint::init() {

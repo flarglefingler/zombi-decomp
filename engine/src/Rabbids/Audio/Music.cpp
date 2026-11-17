@@ -126,15 +126,15 @@ MusicPlayer::MusicPlayer(const reflx::View& values)
     // 0x10250790's fields (the constructor 0x10250440 sets none of them: the class's .rflxi gives
     // music_ID -1, music_Priority_Playing -1, the others 0)
     const Tuning tuning(values, kClassName);
-    m_Operator = tuning.i("m_Operator");
-    m_TestStop = tuning.i("m_TestStop");
-    m_OperatorStop = tuning.i("m_OperatorStop");
-    m_Persistant = tuning.i("m_Persistant");
-    music_ID = tuning.i("music_ID");
-    music_Priority = tuning.i("music_Priority");
-    music_Priority_Playing = tuning.i("music_Priority_Playing");
-    music_Delai = tuning.f("music_Delai");
-    AlreadyPlayed = tuning.b("AlreadyPlayed");
+    m_Operator = tuning.readInt("m_Operator");
+    m_TestStop = tuning.readInt("m_TestStop");
+    m_OperatorStop = tuning.readInt("m_OperatorStop");
+    m_Persistant = tuning.readInt("m_Persistant");
+    music_ID = tuning.readInt("music_ID");
+    music_Priority = tuning.readInt("music_Priority");
+    music_Priority_Playing = tuning.readInt("music_Priority_Playing");
+    music_Delai = tuning.readFloat("music_Delai");
+    AlreadyPlayed = tuning.readBool("AlreadyPlayed");
 
     for (size_t i = 0, count = values.arraySize("m_ExecutionTriggers"); i < count; i++)
         m_ExecutionTriggers.emplace_back(values.element("m_ExecutionTriggers", i));

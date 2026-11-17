@@ -83,34 +83,34 @@ MountedWeapon::MountedWeapon(const reflx::View& values)
       exit_(values.structField("m_Exit_Callback")), rumble_(PadRumbleDescriptor::read(values, "m_RumbleStruct")) {
     // 0x10159CE0 / 0x1015B8B0: instance values over the class defaults.
     const Tuning tuning(values, kClassName);
-    maxVerticalAngle_ = tuning.f("m_MaxVerticalAngle");
-    maxHorizontalAngle_ = tuning.f("m_MaxHorizontalAngle");
-    cameraFocal_ = tuning.f("m_CameraFocal");
-    zoomFocal_ = tuning.f("m_ZoomFocal");
-    zoomCurve_ = curveGet(tuning.key("m_FocalCurve_Zoom"));
-    dezoomCurve_ = curveGet(tuning.key("m_FocalCurve_Dezoom"));
-    projectileKey_ = tuning.key("m_Projectile");
-    projectileEffectKey_ = tuning.key("m_Projectile_Effect");
-    shotDelay_ = tuning.f("m_ProjectileDelay");
-    magazineSize_ = tuning.i("m_ProjectileInMagazine");
-    ammunitionAtStart_ = tuning.i("m_ProjectileInMagazineAtStart");
-    damage_ = tuning.f("m_DamageNormal");
+    maxVerticalAngle_ = tuning.readFloat("m_MaxVerticalAngle");
+    maxHorizontalAngle_ = tuning.readFloat("m_MaxHorizontalAngle");
+    cameraFocal_ = tuning.readFloat("m_CameraFocal");
+    zoomFocal_ = tuning.readFloat("m_ZoomFocal");
+    zoomCurve_ = curveGet(tuning.readKey("m_FocalCurve_Zoom"));
+    dezoomCurve_ = curveGet(tuning.readKey("m_FocalCurve_Dezoom"));
+    projectileKey_ = tuning.readKey("m_Projectile");
+    projectileEffectKey_ = tuning.readKey("m_Projectile_Effect");
+    shotDelay_ = tuning.readFloat("m_ProjectileDelay");
+    magazineSize_ = tuning.readInt("m_ProjectileInMagazine");
+    ammunitionAtStart_ = tuning.readInt("m_ProjectileInMagazineAtStart");
+    damage_ = tuning.readFloat("m_DamageNormal");
 
-    dispersionCurve_ = curveGet(tuning.key("m_Curve_Dispersion"));
-    damageRangeCurve_ = curveGet(tuning.key("m_Curve_DamageCoefByRange"));
-    overheatingCurve_ = curveGet(tuning.key("m_Curve_Overheating"));
-    coolingThreshold_ = tuning.f("m_Cooling_Threshold");
-    hotColorCurve_ = curveGet(tuning.key("m_Curve_HotBarrelColor"));
-    coldColorCurve_ = curveGet(tuning.key("m_Curve_ColdBarrelColor"));
-    cameraLength_ = tuning.f("m_Camera_Length");
-    cameraHeight_ = tuning.f("m_Camera_Height");
-    aimLength_ = tuning.f("m_Camera_Length_Aim");
-    aimHeight_ = tuning.f("m_Camera_Height_Aim");
-    aimZoom_ = tuning.f("m_Camera_ZoomInAim");
-    muzzleFlashKey_ = tuning.key("m_SFX_MuzzleFlash");
-    smokeKey_ = tuning.key("m_SFX_Smoke");
-    burningBarrelKey_ = tuning.key("m_SFX_BurningBarrel");
-    cartridgeKey_ = tuning.key("m_SFX_Cartridge");
+    dispersionCurve_ = curveGet(tuning.readKey("m_Curve_Dispersion"));
+    damageRangeCurve_ = curveGet(tuning.readKey("m_Curve_DamageCoefByRange"));
+    overheatingCurve_ = curveGet(tuning.readKey("m_Curve_Overheating"));
+    coolingThreshold_ = tuning.readFloat("m_Cooling_Threshold");
+    hotColorCurve_ = curveGet(tuning.readKey("m_Curve_HotBarrelColor"));
+    coldColorCurve_ = curveGet(tuning.readKey("m_Curve_ColdBarrelColor"));
+    cameraLength_ = tuning.readFloat("m_Camera_Length");
+    cameraHeight_ = tuning.readFloat("m_Camera_Height");
+    aimLength_ = tuning.readFloat("m_Camera_Length_Aim");
+    aimHeight_ = tuning.readFloat("m_Camera_Height_Aim");
+    aimZoom_ = tuning.readFloat("m_Camera_ZoomInAim");
+    muzzleFlashKey_ = tuning.readKey("m_SFX_MuzzleFlash");
+    smokeKey_ = tuning.readKey("m_SFX_Smoke");
+    burningBarrelKey_ = tuning.readKey("m_SFX_BurningBarrel");
+    cartridgeKey_ = tuning.readKey("m_SFX_Cartridge");
 }
 
 void MountedWeapon::stateGet(MountedWeaponState* out) const {
@@ -274,8 +274,8 @@ void MountedWeapon::methodsRegister() {
 MountedWeapon_Gun::MountedWeapon_Gun(const reflx::View& values) : Entity(values, kClassName) {
     // 0x1015C5B0 / 0x1015C5E0
     const Tuning tuning(values, kClassName);
-    cameraLength_ = tuning.f("m_Camera_Length");
-    cameraHeight_ = tuning.f("m_Camera_Height");
+    cameraLength_ = tuning.readFloat("m_Camera_Length");
+    cameraHeight_ = tuning.readFloat("m_Camera_Height");
 }
 
 void MountedWeapon_Gun::reset() {

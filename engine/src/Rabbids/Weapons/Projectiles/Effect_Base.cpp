@@ -61,23 +61,24 @@ Effect_Base::Effect_Base(const reflx::View& values, const char* className) {
     // The fields 0x1003BED0 registers.
     (void)className;
     Tuning tuning(values, kClassName);
-    m_EffectBase_SFX_Template = tuning.key("m_EffectBase_SFX_Template");
-    m_Effect_OrientationPositionFromProjectile = tuning.b("m_Effect_OrientationPositionFromProjectile");
-    m_EffectType_WithBase = tuning.i("m_EffectType_WithBase");
+    m_EffectBase_SFX_Template = tuning.readKey("m_EffectBase_SFX_Template");
+    m_Effect_OrientationPositionFromProjectile = tuning.readBool("m_Effect_OrientationPositionFromProjectile");
+    m_EffectType_WithBase = tuning.readInt("m_EffectType_WithBase");
     for (size_t i = 0; i < values.arraySize("m_EffectsType"); ++i) {
         Tuning effectTuning(values.element("m_EffectsType", i), "rabbids::Effect_Type");
-        m_EffectsType.push_back({u32(effectTuning.i("m_EffectType_Type")), effectTuning.key("m_EffectType_SFX"),
-                                 effectTuning.f("m_EffectType_Damage")});
+        m_EffectsType.push_back({u32(effectTuning.readInt("m_EffectType_Type")),
+                                 effectTuning.readKey("m_EffectType_SFX"),
+                                 effectTuning.readFloat("m_EffectType_Damage")});
     }
 
     for (size_t i = 0, stimulusCount = values.arraySize("m_ListStimulus_Effect"); i < stimulusCount; i++) {
         Tuning stimulusTuning(values.element("m_ListStimulus_Effect", i), "rabbids::InterestPoint_Stimuli");
         Stimulus stimulus;
-        stimulus.type = stimulusTuning.i("m_Stimili_Type");
-        stimulus.timer = stimulusTuning.f("m_Stimuli_Timer");
-        stimulus.radius = stimulusTuning.f("m_Stimuli_Radius");
-        stimulus.priority = stimulusTuning.i("m_Stimuli_Prio");
-        stimulus.pathfindRadius = stimulusTuning.f("m_Stimuli_PathfindRadius");
+        stimulus.type = stimulusTuning.readInt("m_Stimili_Type");
+        stimulus.timer = stimulusTuning.readFloat("m_Stimuli_Timer");
+        stimulus.radius = stimulusTuning.readFloat("m_Stimuli_Radius");
+        stimulus.priority = stimulusTuning.readInt("m_Stimuli_Prio");
+        stimulus.pathfindRadius = stimulusTuning.readFloat("m_Stimuli_PathfindRadius");
         m_ListStimulus_Effect.push_back(stimulus);
     }
 }
@@ -175,9 +176,9 @@ Effect_Zone::Effect_Zone(const reflx::View& values, const char* className)
     : Effect_Base(values.base("rabbids::Effect_Base"), className) {
     // The fields 0x1003DAF0 registers
     Tuning tuning(values, kClassName);
-    m_Zone_DamageByDistance = curveGet(tuning.key("m_Zone_DamageByDistance"));
-    m_Zone_DamageByDistancePC = curveGet(tuning.key("m_Zone_DamageByDistancePC"));
-    m_Zone_DamageByDistanceTurret = curveGet(tuning.key("m_Zone_DamageByDistanceTurret"));
+    m_Zone_DamageByDistance = curveGet(tuning.readKey("m_Zone_DamageByDistance"));
+    m_Zone_DamageByDistancePC = curveGet(tuning.readKey("m_Zone_DamageByDistancePC"));
+    m_Zone_DamageByDistanceTurret = curveGet(tuning.readKey("m_Zone_DamageByDistanceTurret"));
 
     // vt+0xC (0x1003D6E0 -> 0x1003D6F0): the machine. [I] Where the engine calls vt+0xC isn't
     // traced: here, at the instance's creation (as Projectile_Base's). The thunks reach the
@@ -221,8 +222,8 @@ void Effect_Zone::destroy() {
 Effect_BulletImpact::Effect_BulletImpact(const reflx::View& values)
     : Effect_Base(values.base("rabbids::Effect_Base"), kClassName) {
     Tuning tuning(values, kClassName);
-    m_BulletImpact_LifeTimeMax = tuning.f("m_BulletImpact_LifeTimeMax");
-    m_Effect_ShootImpulse = tuning.f("m_Effect_ShootImpulse");
+    m_BulletImpact_LifeTimeMax = tuning.readFloat("m_BulletImpact_LifeTimeMax");
+    m_Effect_ShootImpulse = tuning.readFloat("m_Effect_ShootImpulse");
 }
 
 void Effect_BulletImpact::update(f32 dt) {

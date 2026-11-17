@@ -126,10 +126,10 @@ ObstacleAvoidance::~ObstacleAvoidance() {
 
 void ObstacleAvoidance::load(const reflx::View& view) {
     Tuning tuning(view, "rabbids::ObstacleAvoidance");
-    m_DistanceMax = tuning.f("m_DistanceMax");
-    m_CoeffByDistanceCurve = curveGet(tuning.key("m_CoeffByDistanceCurve"));
-    m_ImmediateObstacleDistanceMax = tuning.f("m_ImmediateObstacleDistanceMax");
-    m_StaticGeometryRaycastOffset = tuning.f("m_StaticGeometryRaycastOffset");
+    m_DistanceMax = tuning.readFloat("m_DistanceMax");
+    m_CoeffByDistanceCurve = curveGet(tuning.readKey("m_CoeffByDistanceCurve"));
+    m_ImmediateObstacleDistanceMax = tuning.readFloat("m_ImmediateObstacleDistanceMax");
+    m_StaticGeometryRaycastOffset = tuning.readFloat("m_StaticGeometryRaycastOffset");
 }
 
 void ObstacleAvoidance::init(Puppet* puppet) {

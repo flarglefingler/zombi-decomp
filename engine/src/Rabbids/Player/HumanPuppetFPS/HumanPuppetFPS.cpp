@@ -92,32 +92,33 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     steering_.load(puppet.structField("m_Steering"));
     steering_.snapToGround = true;  // the puppet's init (vt+0x14, 0x1007B560) sets the steering's +0x23C
     m_SoftCol.load(puppet.structField("m_SoftCol"));
-    m_View_VerticalLookAtMax_Up = tuning.f("m_View_VerticalLookAtMax_Up");
-    lookDown_ = tuning.f("m_View_VerticalLookAtMax_Down");
-    m_IK_RunRollEffect_AngleFromRotationSpeed = curveGet(tuning.key("m_IK_RunRollEffect_AngleFromRotationSpeed"));
-    m_IK_RunRollEffect_DelayToReachMaxAngleFromZero = tuning.f("m_IK_RunRollEffect_DelayToReachMaxAngleFromZero");
-    m_IK_Rotation_Blend = tuning.f("m_IK_Rotation_Blend");
-    m_IK_Landing_CoefCurve = curveGet(tuning.key("m_IK_Landing_CoefCurve"));
-    m_IK_Landing_HipsCurve = curveGet(tuning.key("m_IK_Landing_HipsCurve"));
-    m_IK_DeepWater_VerticalRotationCurve = curveGet(tuning.key("m_IK_DeepWater_VerticalRotationCurve"));
-    m_IK_DeepWater_VerticalPositionCurve = curveGet(tuning.key("m_IK_DeepWater_VerticalPositionCurve"));
+    m_View_VerticalLookAtMax_Up = tuning.readFloat("m_View_VerticalLookAtMax_Up");
+    lookDown_ = tuning.readFloat("m_View_VerticalLookAtMax_Down");
+    m_IK_RunRollEffect_AngleFromRotationSpeed = curveGet(tuning.readKey("m_IK_RunRollEffect_AngleFromRotationSpeed"));
+    m_IK_RunRollEffect_DelayToReachMaxAngleFromZero =
+        tuning.readFloat("m_IK_RunRollEffect_DelayToReachMaxAngleFromZero");
+    m_IK_Rotation_Blend = tuning.readFloat("m_IK_Rotation_Blend");
+    m_IK_Landing_CoefCurve = curveGet(tuning.readKey("m_IK_Landing_CoefCurve"));
+    m_IK_Landing_HipsCurve = curveGet(tuning.readKey("m_IK_Landing_HipsCurve"));
+    m_IK_DeepWater_VerticalRotationCurve = curveGet(tuning.readKey("m_IK_DeepWater_VerticalRotationCurve"));
+    m_IK_DeepWater_VerticalPositionCurve = curveGet(tuning.readKey("m_IK_DeepWater_VerticalPositionCurve"));
     recoilDefaultsRead(puppet);
     armsFieldsRead(puppet);
 
     // The animation's stamina weights (0x1007A8A0)
-    m_Animation_StaminaBlendFilter_Resting = curveGet(tuning.key("m_Animation_StaminaBlendFilter_Resting"));
-    m_Animation_StaminaBlendFilter_Running = curveGet(tuning.key("m_Animation_StaminaBlendFilter_Running"));
+    m_Animation_StaminaBlendFilter_Resting = curveGet(tuning.readKey("m_Animation_StaminaBlendFilter_Resting"));
+    m_Animation_StaminaBlendFilter_Running = curveGet(tuning.readKey("m_Animation_StaminaBlendFilter_Running"));
 
     // The footsteps (0x10075D60)
-    m_Footsteps_DelayToPlayFSFromSpeed = curveGet(tuning.key("m_Footsteps_DelayToPlayFSFromSpeed"));
-    m_Footsteps_FolleyDelay = tuning.f("m_Footsteps_FolleyDelay");
-    m_SpinningTopFootsteps_ScuffFrequency = u8(tuning.u("m_SpinningTopFootsteps_ScuffFrequency"));
+    m_Footsteps_DelayToPlayFSFromSpeed = curveGet(tuning.readKey("m_Footsteps_DelayToPlayFSFromSpeed"));
+    m_Footsteps_FolleyDelay = tuning.readFloat("m_Footsteps_FolleyDelay");
+    m_SpinningTopFootsteps_ScuffFrequency = u8(tuning.readUint("m_SpinningTopFootsteps_ScuffFrequency"));
     m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed =
-        curveGet(tuning.key("m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed"));
+        curveGet(tuning.readKey("m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed"));
 
     // The camera bone: m_HeadFrame_JointIndex, a bone name hash (CamProp1), which the DLL pushes
     // sign-extended
-    m_HeadFrame_JointIndex = i64(i32(tuning.u("m_HeadFrame_JointIndex")));
+    m_HeadFrame_JointIndex = i64(i32(tuning.readUint("m_HeadFrame_JointIndex")));
 
     // The crouch's curves (X, Y, Z)
     auto curves3 = [&](const char* fieldName, MathCurve** curves) {

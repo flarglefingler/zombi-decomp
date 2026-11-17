@@ -85,8 +85,8 @@ constexpr i64 kLayerCount = 0x10000002;   // MATANIM_GetInt's parameter that giv
 
 SFXManager::SFXManager(const reflx::View& values) {
     const Tuning tuning(values, kClassName);
-    destroyAfterMaxDisplay_ = tuning.b("m_DecalImpact_DestroyAfterMaxDisplay");
-    maximumDisplay_ = tuning.i("m_DecalImpact_MaximumDisplay");
+    destroyAfterMaxDisplay_ = tuning.readBool("m_DecalImpact_DestroyAfterMaxDisplay");
+    maximumDisplay_ = tuning.readInt("m_DecalImpact_MaximumDisplay");
     m_GenericSFX = tableRead(values.structField("m_GenericSFX"));
     m_PistolSFX = tableRead(values.structField("m_PistolSFX"));
     m_ShotgunSFX = tableRead(values.structField("m_ShotgunSFX"));
@@ -96,7 +96,7 @@ SFXManager::SFXManager(const reflx::View& values) {
 
     for (size_t i = 0, n = values.arraySize("m_SFXTemplates"); i < n; i++) {
         const Tuning entry(values.element("m_SFXTemplates", i), "rabbids::SFXManager::SFXTemplate");
-        m_SFXTemplates.push_back({entry.i("m_SFXType"), entry.key("m_SFXObject")});
+        m_SFXTemplates.push_back({entry.readInt("m_SFXType"), entry.readKey("m_SFXObject")});
     }
 }
 

@@ -221,42 +221,42 @@ void Door::saveRecord() {
 Door::Door(const reflx::View& values) : Entity(values, kClassName) {
     // 0x10151840, the fields as 0x10158460 registers them over rabbids_Door.rflxi's defaults
     Tuning tuning(values, kClassName);
-    m_DoorType = tuning.i("m_DoorType");
-    m_displayVisual = tuning.b("m_displayVisual");
-    m_OpeningType = tuning.i("m_OpeningType");
-    m_RotationDirection = tuning.i("m_RotationDirection");
-    m_InitialState = tuning.i("m_InitialState");
-    m_AutoOpening = tuning.b("m_AutoOpening");
+    m_DoorType = tuning.readInt("m_DoorType");
+    m_displayVisual = tuning.readBool("m_displayVisual");
+    m_OpeningType = tuning.readInt("m_OpeningType");
+    m_RotationDirection = tuning.readInt("m_RotationDirection");
+    m_InitialState = tuning.readInt("m_InitialState");
+    m_AutoOpening = tuning.readBool("m_AutoOpening");
     m_NeededTriggers = values.arraySize("m_NeededTriggers");
-    m_LogicalConnector = tuning.i("m_LogicalConnector");
+    m_LogicalConnector = tuning.readInt("m_LogicalConnector");
     for (size_t i = 0; i < kDynLoadingObjectCount; i++) {
         m_DynLoadingObject[i] = values.keyElement("m_DynLoadingObject", i).value_or(0);
     }
 
-    forceInteractionParams_ = tuning.b("m_ForceInteractionParams");
+    forceInteractionParams_ = tuning.readBool("m_ForceInteractionParams");
     for (int i = 0; i < kSpecialDoorFieldCount; i++) {
-        m_SpecialDoor1[size_t(i)] = tuning.b(("m_SpecialDoor" + std::to_string(i + 1)).c_str());
+        m_SpecialDoor1[size_t(i)] = tuning.readBool(("m_SpecialDoor" + std::to_string(i + 1)).c_str());
     }
 
-    m_RotationType = tuning.i("m_RotationType");
-    m_RotationTime = tuning.f("m_RotationTime");
-    m_CurveSpeed = curveGet(tuning.key("m_CurveSpeed"));
-    m_CurveSpeed_RotationClose = curveGet(tuning.key("m_CurveSpeed_RotationClose"));
-    m_RotationAngle = tuning.f("m_RotationAngle");
-    m_TranslateCurveSpeed = curveGet(tuning.key("m_TranslateCurveSpeed"));
-    m_TranslateDirection = tuning.i("m_TranslateDirection");
+    m_RotationType = tuning.readInt("m_RotationType");
+    m_RotationTime = tuning.readFloat("m_RotationTime");
+    m_CurveSpeed = curveGet(tuning.readKey("m_CurveSpeed"));
+    m_CurveSpeed_RotationClose = curveGet(tuning.readKey("m_CurveSpeed_RotationClose"));
+    m_RotationAngle = tuning.readFloat("m_RotationAngle");
+    m_TranslateCurveSpeed = curveGet(tuning.readKey("m_TranslateCurveSpeed"));
+    m_TranslateDirection = tuning.readInt("m_TranslateDirection");
 
-    m_TranslateMove = tuning.f("m_TranslateMove");
-    m_SmashDelay = tuning.f("m_SmashDelay");
-    smashRotationType_ = tuning.i("m_SmashRotationType");
-    smashRotationTime_ = tuning.f("m_SmashRotationTime");
-    m_SmashCurveSpeed = curveGet(tuning.key("m_SmashCurveSpeed"));
-    smashDestroy_ = tuning.b("m_SmashDestroy");
-    m_Shake_Slight = curveGet(tuning.key("m_Shake_Slight"));
-    m_Shake_Heavy = curveGet(tuning.key("m_Shake_Heavy"));
-    breaking1_ = tuning.f("m_breaking1PartTime");
-    breaking2_ = tuning.f("m_breaking2PartTime");
-    damageToPlayer_ = tuning.f("m_damageToPlayerOnZombiSmashing");
+    m_TranslateMove = tuning.readFloat("m_TranslateMove");
+    m_SmashDelay = tuning.readFloat("m_SmashDelay");
+    smashRotationType_ = tuning.readInt("m_SmashRotationType");
+    smashRotationTime_ = tuning.readFloat("m_SmashRotationTime");
+    m_SmashCurveSpeed = curveGet(tuning.readKey("m_SmashCurveSpeed"));
+    smashDestroy_ = tuning.readBool("m_SmashDestroy");
+    m_Shake_Slight = curveGet(tuning.readKey("m_Shake_Slight"));
+    m_Shake_Heavy = curveGet(tuning.readKey("m_Shake_Heavy"));
+    breaking1_ = tuning.readFloat("m_breaking1PartTime");
+    breaking2_ = tuning.readFloat("m_breaking2PartTime");
+    damageToPlayer_ = tuning.readFloat("m_damageToPlayerOnZombiSmashing");
     m_OpenCloseCallback = std::make_unique<InteractiveCallback>(values.structField("m_OpenCloseCallback"));
     textOpen_ = StringStruct(values, "m_Text_Open");
     textClose_ = StringStruct(values, "m_Text_Close");
@@ -265,11 +265,11 @@ Door::Door(const reflx::View& values) : Entity(values, kClassName) {
         m_Locks.emplace_back(values.element("m_Locks", i));
     }
 
-    m_NavlinkOffset = tuning.v("m_NavlinkOffset");
-    navlinkHeavyDoorDelay_ = tuning.f("m_NavlinkHeavyDoorDelay");
-    m_Audio_CrossableType = tuning.i("m_Audio_CrossableType");
-    m_IsDoorImpactSoundBind = tuning.b("m_IsDoorImpactSoundBind");
-    m_ForceFullUpdate = tuning.b("m_ForceFullUpdate");
+    m_NavlinkOffset = tuning.readVec3("m_NavlinkOffset");
+    navlinkHeavyDoorDelay_ = tuning.readFloat("m_NavlinkHeavyDoorDelay");
+    m_Audio_CrossableType = tuning.readInt("m_Audio_CrossableType");
+    m_IsDoorImpactSoundBind = tuning.readBool("m_IsDoorImpactSoundBind");
+    m_ForceFullUpdate = tuning.readBool("m_ForceFullUpdate");
 
     // The constructor's run-time state
     flags_ = kFlagFieldDoorUnknown;  // +0x690 = 0x8000

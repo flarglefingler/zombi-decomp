@@ -110,18 +110,18 @@ void callbackApplyOff(ai::Model* model) {
 
 Crossable_Gen::Crossable_Gen(const reflx::View& values) {
     Tuning tuning(values, kClassName);
-    m_NavLink_Type = tuning.i("m_NavLink_Type");
-    m_NavLink_IsUniDirectional = tuning.b("m_NavLink_IsUniDirectional");
-    m_NavLink_LayerVal = u8(tuning.u("m_NavLink_LayerVal"));
+    m_NavLink_Type = tuning.readInt("m_NavLink_Type");
+    m_NavLink_IsUniDirectional = tuning.readBool("m_NavLink_IsUniDirectional");
+    m_NavLink_LayerVal = u8(tuning.readUint("m_NavLink_LayerVal"));
     for (size_t i = 0; i < 2; i++) {
         if (const auto surface = values.keyElement("m_NavLink_Surface", i)) m_NavLink_Surface[i] = *surface;
     }
 
-    m_NavLink_CanEditDistance = tuning.b("m_NavLink_CanEditDistance");
-    m_NavLink_Distance = tuning.f("m_NavLink_Distance");
-    m_NavLink_CrossOverHorizon = tuning.b("m_NavLink_CrossOverHorizon");
-    m_NavLink_InvertDirection = tuning.b("m_NavLink_InvertDirection");
-    m_NavLink_Enable = tuning.b("m_NavLink_Enable");
+    m_NavLink_CanEditDistance = tuning.readBool("m_NavLink_CanEditDistance");
+    m_NavLink_Distance = tuning.readFloat("m_NavLink_Distance");
+    m_NavLink_CrossOverHorizon = tuning.readBool("m_NavLink_CrossOverHorizon");
+    m_NavLink_InvertDirection = tuning.readBool("m_NavLink_InvertDirection");
+    m_NavLink_Enable = tuning.readBool("m_NavLink_Enable");
 
     // 0x1014B6E0: the descriptor's type 1, nothing built; the client id from the navigation
     desc_.type = 1;

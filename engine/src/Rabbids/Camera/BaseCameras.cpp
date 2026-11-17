@@ -46,9 +46,9 @@ CAM_BaseCamera::CAM_BaseCamera(const reflx::View& camera) {
     // The registration 0x10190EF0's fields; the constructor 0x101906B0: no target, zoom 1, no
     // blend, +0x40 the identity, +0x84 −1
     Tuning tuning(camera, kClassName);
-    displayTarget = tuning.i("m_DisplayTarget");
-    focaleCurrent = tuning.f("m_Focale_Current");
-    m_cameraContext = tuning.i("m_cameraContext");
+    displayTarget = tuning.readInt("m_DisplayTarget");
+    focaleCurrent = tuning.readFloat("m_Focale_Current");
+    m_cameraContext = tuning.readInt("m_cameraContext");
 }
 
 void CAM_BaseCamera::reset() {
@@ -166,8 +166,8 @@ CAM_CinematicCamera::CAM_CinematicCamera(const reflx::View& camera) : CAM_BaseCa
     // The registration 0x10192210's fields. The constructor 0x10191C00 clears the object
     // references and +0xAC..+0xB8.
     Tuning tuning(camera, kClassName);
-    m_TargetBone = tuning.i("m_TargetBone");
-    emptyObjectKey_ = tuning.key("m_EmptyObject");
+    m_TargetBone = tuning.readInt("m_TargetBone");
+    emptyObjectKey_ = tuning.readKey("m_EmptyObject");
 }
 
 void CAM_CinematicCamera::reset() {

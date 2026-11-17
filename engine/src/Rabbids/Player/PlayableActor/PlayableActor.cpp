@@ -127,20 +127,20 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
         Gear::logCoded("Rabbids", Gear::Severity::Error, kLogNoMoveTweaks,
                        "rabbids::PlayableActor: no m_MoveTweaks[0]");
     Tuning moveTuning(moveTweaks, "m_MoveTweaks[0]");
-    tweak_.frictionCoefInAir = moveTuning.f("frictionCoef_InAir");
-    tweak_.frictionCoefStoppingOnGround = moveTuning.f("frictionCoef_StoppingOnGround");
-    tweak_.speedFactorInAir = moveTuning.f("speedFactor_InAir");
-    tweak_.runMinPadInputToConsiderStrafing = moveTuning.f("runMinPadInputToConsiderStrafing");
-    tweak_.blendOnJoyForMove = moveTuning.f("BlendOnJoyForMove");
-    tweak_.runYmaxValue = moveTuning.f("runYmaxValue");
-    tweak_.speedCoefFromPad = curveGet(moveTuning.key("speedCoefFromPadCurve"));
-    tweak_.speedFactorFromStrafeAngle = curveGet(moveTuning.key("speedFactorFromStrafeAngle"));
-    tweak_.speedCoefFromTimerSinceMoved = curveGet(moveTuning.key("speedCoefFromTimerSinceMoved"));
-    tweak_.strafeAngleFromPadAngle = curveGet(moveTuning.key("strafeAngleFromPadAngle"));
-    tweak_.runStrafeAngleFromPadAngle = curveGet(moveTuning.key("runStrafeAngleFromPadAngle"));
-    tweak_.calibration = curveGet(moveTuning.key("CalibrationCurve"));
-    tweak_.axeConvertionFromPadAngle = curveGet(moveTuning.key("AxeConvertionFromPadAngle"));
-    tweak_.speedFactorInWater = curveGet(moveTuning.key("speedFactor_InWater"));
+    tweak_.frictionCoefInAir = moveTuning.readFloat("frictionCoef_InAir");
+    tweak_.frictionCoefStoppingOnGround = moveTuning.readFloat("frictionCoef_StoppingOnGround");
+    tweak_.speedFactorInAir = moveTuning.readFloat("speedFactor_InAir");
+    tweak_.runMinPadInputToConsiderStrafing = moveTuning.readFloat("runMinPadInputToConsiderStrafing");
+    tweak_.blendOnJoyForMove = moveTuning.readFloat("BlendOnJoyForMove");
+    tweak_.runYmaxValue = moveTuning.readFloat("runYmaxValue");
+    tweak_.speedCoefFromPad = curveGet(moveTuning.readKey("speedCoefFromPadCurve"));
+    tweak_.speedFactorFromStrafeAngle = curveGet(moveTuning.readKey("speedFactorFromStrafeAngle"));
+    tweak_.speedCoefFromTimerSinceMoved = curveGet(moveTuning.readKey("speedCoefFromTimerSinceMoved"));
+    tweak_.strafeAngleFromPadAngle = curveGet(moveTuning.readKey("strafeAngleFromPadAngle"));
+    tweak_.runStrafeAngleFromPadAngle = curveGet(moveTuning.readKey("runStrafeAngleFromPadAngle"));
+    tweak_.calibration = curveGet(moveTuning.readKey("CalibrationCurve"));
+    tweak_.axeConvertionFromPadAngle = curveGet(moveTuning.readKey("AxeConvertionFromPadAngle"));
+    tweak_.speedFactorInWater = curveGet(moveTuning.readKey("speedFactor_InWater"));
 
     // 0x100EFA70: Xbox controller type 1 uses tweak index 0, with the IS_ fields when aiming.
     const reflx::View rotationTweaks = actor.element("m_RotationTweaks", 0);
@@ -148,48 +148,49 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
         Gear::logCoded("Rabbids", Gear::Severity::Error, kLogNoRotationTweaks,
                        "rabbids::PlayableActor: no m_RotationTweaks[0]");
     Tuning rotationTuning(rotationTweaks, "m_RotationTweaks[0]");
-    rotationTweak_.runningCoef = rotationTuning.f("rotationRunningCoef");
+    rotationTweak_.runningCoef = rotationTuning.readFloat("rotationRunningCoef");
 
     // Profile 0 reads the plain field names, profile 1 the same names with the IS_ prefix
     const char* profilePrefix[kRotationProfileCount] = {"", "IS_"};
     for (int profile = 0; profile < kRotationProfileCount; profile++) {
         auto field = [&](const char* name) { return std::string(profilePrefix[profile]) + name; };
         rotationTweak_.speedMax[profile] =
-            curveGet(rotationTuning.key(field("rotationSpeedMaxFromToggle_Hor").c_str()));
+            curveGet(rotationTuning.readKey(field("rotationSpeedMaxFromToggle_Hor").c_str()));
         rotationTweak_.padValueFromAngle[profile] =
-            curveGet(rotationTuning.key(field("rotationPadValueFromAngle").c_str()));
-        rotationTweak_.speedFromAngle[profile] = curveGet(rotationTuning.key(field("rotationSpeedFromAngle").c_str()));
-        rotationTweak_.blendIncrease[profile] = rotationTuning.f(field("RotBlendIncrease").c_str());
-        rotationTweak_.blendDecrease[profile] = rotationTuning.f(field("RotBlendDecrease").c_str());
+            curveGet(rotationTuning.readKey(field("rotationPadValueFromAngle").c_str()));
+        rotationTweak_.speedFromAngle[profile] =
+            curveGet(rotationTuning.readKey(field("rotationSpeedFromAngle").c_str()));
+        rotationTweak_.blendIncrease[profile] = rotationTuning.readFloat(field("RotBlendIncrease").c_str());
+        rotationTweak_.blendDecrease[profile] = rotationTuning.readFloat(field("RotBlendDecrease").c_str());
         rotationTweak_.accelerationHor[profile] =
-            curveGet(rotationTuning.key(field("rotationAccelerationFromAccelerationTime_Hor").c_str()));
+            curveGet(rotationTuning.readKey(field("rotationAccelerationFromAccelerationTime_Hor").c_str()));
         rotationTweak_.accelerationVer[profile] =
-            curveGet(rotationTuning.key(field("rotationAccelerationFromAccelerationTime_Ver").c_str()));
-        rotationTweak_.padXRemap[profile] = curveGet(rotationTuning.key(field("rotationPadValueXRemap").c_str()));
-        rotationTweak_.padYRemap[profile] = curveGet(rotationTuning.key(field("rotationPadValueYRemap").c_str()));
+            curveGet(rotationTuning.readKey(field("rotationAccelerationFromAccelerationTime_Ver").c_str()));
+        rotationTweak_.padXRemap[profile] = curveGet(rotationTuning.readKey(field("rotationPadValueXRemap").c_str()));
+        rotationTweak_.padYRemap[profile] = curveGet(rotationTuning.readKey(field("rotationPadValueYRemap").c_str()));
     }
 
-    rotationTweak_.changeDirection90 = rotationTuning.f("RotTweak90DegreeChangeDirection");
-    rotationTweak_.timeSameDirection = rotationTuning.f("TimeSameDirectionFor");
-    rotationTweak_.joyNullEpsilon = rotationTuning.f("JoyNullEpsilon");
+    rotationTweak_.changeDirection90 = rotationTuning.readFloat("RotTweak90DegreeChangeDirection");
+    rotationTweak_.timeSameDirection = rotationTuning.readFloat("TimeSameDirectionFor");
+    rotationTweak_.joyNullEpsilon = rotationTuning.readFloat("JoyNullEpsilon");
 
     // The damage (the constructor 0x100D92A0 sets +0x2F8: the Entity's update dispatches its pafs)
     damageable_ = true;
-    m_HealthMax_Story = tuning.f("m_HealthMax_Story");
-    m_SleepTime = tuning.f("m_SleepTime");
-    m_Fall_ToDeathMinHeight = tuning.f("m_Fall_ToDeathMinHeight");
-    fallHeightFactorInGrab_ = tuning.f("m_Fall_HeightFactorInGrab");
-    m_ViewDetection_OpeningAngleDegree_Max = tuning.f("m_ViewDetection_OpeningAngleDegree_Max");  // +0x8F8
-    m_Fall_DamageFromHeight = curveGet(tuning.key("m_Fall_DamageFromHeight"));
-    m_Crouch_SpeedFactor = tuning.f("m_Crouch_SpeedFactor");
-    m_FoleyWalkFirstMoveTime = tuning.f("m_FoleyWalkFirstMoveSpeed");
-    firstMoveTime_ = tuning.f("m_FoleyWalkFirstMoveTime");
+    m_HealthMax_Story = tuning.readFloat("m_HealthMax_Story");
+    m_SleepTime = tuning.readFloat("m_SleepTime");
+    m_Fall_ToDeathMinHeight = tuning.readFloat("m_Fall_ToDeathMinHeight");
+    fallHeightFactorInGrab_ = tuning.readFloat("m_Fall_HeightFactorInGrab");
+    m_ViewDetection_OpeningAngleDegree_Max = tuning.readFloat("m_ViewDetection_OpeningAngleDegree_Max");  // +0x8F8
+    m_Fall_DamageFromHeight = curveGet(tuning.readKey("m_Fall_DamageFromHeight"));
+    m_Crouch_SpeedFactor = tuning.readFloat("m_Crouch_SpeedFactor");
+    m_FoleyWalkFirstMoveTime = tuning.readFloat("m_FoleyWalkFirstMoveSpeed");
+    firstMoveTime_ = tuning.readFloat("m_FoleyWalkFirstMoveTime");
 
     // The stamina values: each one has its plain field and its "_Easy" one, [0] and [1]
     const char* difficultySuffix[kDifficultyCount] = {"", "_Easy"};
     for (int difficulty = 0; difficulty < kDifficultyCount; difficulty++) {
         auto field = [&](const char* name) {
-            return tuning.f((std::string(name) + difficultySuffix[difficulty]).c_str());
+            return tuning.readFloat((std::string(name) + difficultySuffix[difficulty]).c_str());
         };
 
         staminaLowThreshold_[difficulty] = field("m_Stamina_LowTresholdPercentage");
@@ -203,59 +204,59 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
         staminaDelayLow_[difficulty] = field("m_Stamina_DelayBeforeRefillAndLow");
     }
 
-    m_ViewTweaks_RunningStartZoomCurve = curveGet(tuning.key("m_ViewTweaks_RunningStartZoomCurve"));
-    m_ViewTweaks_RunningEndZoomCurve = curveGet(tuning.key("m_ViewTweaks_RunningEndZoomCurve"));
+    m_ViewTweaks_RunningStartZoomCurve = curveGet(tuning.readKey("m_ViewTweaks_RunningStartZoomCurve"));
+    m_ViewTweaks_RunningEndZoomCurve = curveGet(tuning.readKey("m_ViewTweaks_RunningEndZoomCurve"));
 
     // The weapons' and the push's (docs/gameplay/melee.md 2.3, 3)
-    m_Weapon_FrontKick_Template = tuning.key("m_Weapon_FrontKick_Template");      // +0x91C
-    m_BackPack_Inventory_Template = tuning.key("m_BackPack_Inventory_Template");  // +0x914
+    m_Weapon_FrontKick_Template = tuning.readKey("m_Weapon_FrontKick_Template");      // +0x91C
+    m_BackPack_Inventory_Template = tuning.readKey("m_BackPack_Inventory_Template");  // +0x914
 
     // m_SpoolableActions (+0xB7C): each one's delay (0.3 s in PC_Actor.reflx); the timers 0
     for (size_t i = 0; i < kSpoolableActionCount && i < actor.arraySize("m_SpoolableActions"); i++)
         m_SpoolableActions[i].delay = actor.element("m_SpoolableActions", i).f32Field("delay").value_or(0.0f);
 
-    pushInvincibility_ = tuning.f("m_TimePushBack_Invicibility");      // +0x948
-    meleeInvincibility_ = tuning.f("m_TimeMeleeAttack_Invicibility");  // +0x94C
-    m_Delay_AutoReload = tuning.f("m_Delay_AutoReload");               // +0x90C
+    pushInvincibility_ = tuning.readFloat("m_TimePushBack_Invicibility");      // +0x948
+    meleeInvincibility_ = tuning.readFloat("m_TimeMeleeAttack_Invicibility");  // +0x94C
+    m_Delay_AutoReload = tuning.readFloat("m_Delay_AutoReload");               // +0x90C
     m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims =
-        tuning.i("m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims");  // +0x910
+        tuning.readInt("m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims");  // +0x910
 
     // The foot kick, the aiming helper, the hand-to-hand curves, the U-turn and the input windows of the actions
-    m_Footkick_AnimSpeedRatioCurve = curveGet(tuning.key("m_Footkick_AnimSpeedRatioCurve"));  // +0x83C
-    footkickMinPitch_ = tuning.f("m_Footkick_MinPitch");                                      // +0x82C
-    footkickMaxPitch_ = tuning.f("m_Footkick_MaxPitch");                                      // +0x830
-    footkickBlendSpeed_ = tuning.f("m_Footkick_BlendSpeed");                                  // +0x834
-    aimingHelperBlendSpeed_ = tuning.f("m_AimingHelper_BlendSpeed");                          // +0x8AC
-    noAimingHelperBlendSpeed_ = tuning.f("m_NoAimingHelper_BlendSpeed");                      // +0x8B0
-    noAimRotationFactor_ = tuning.f("m_AimingHelper_NoAimRotationFactor");                    // +0x8B4
-    noAimStrafeFactor_ = tuning.f("m_AimingHelper_NoAimStrafeFactor");                        // +0x8B8
-    snapTime_ = tuning.f("m_AimingHelper_SnapTime");                                          // +0x8BC
-    snapDistance_ = tuning.f("m_AimingHelper_SnapDistance");                                  // +0x8C0
-    hthMove_ = curveGet(tuning.key("hthCoefFromTime_Move"));                                  // +0x4B0
-    hthRotate_ = curveGet(tuning.key("hthCoefFromTime_Rotate"));                              // +0x6AC
-    m_UturnCurveAngularSpeed = curveGet(tuning.key("m_UturnCurveAngularSpeed"));              // +0x4B8
-    shootMaxInputInteraction_ = tuning.f("m_Shoot_MaxInputTimeWhenInteraction");              // +0x828
-    footkickMaxInputInteraction_ = tuning.f("m_Footkick_MaxInputTimeWhenInteraction");        // +0x84C
+    m_Footkick_AnimSpeedRatioCurve = curveGet(tuning.readKey("m_Footkick_AnimSpeedRatioCurve"));  // +0x83C
+    footkickMinPitch_ = tuning.readFloat("m_Footkick_MinPitch");                                      // +0x82C
+    footkickMaxPitch_ = tuning.readFloat("m_Footkick_MaxPitch");                                      // +0x830
+    footkickBlendSpeed_ = tuning.readFloat("m_Footkick_BlendSpeed");                                  // +0x834
+    aimingHelperBlendSpeed_ = tuning.readFloat("m_AimingHelper_BlendSpeed");                          // +0x8AC
+    noAimingHelperBlendSpeed_ = tuning.readFloat("m_NoAimingHelper_BlendSpeed");                      // +0x8B0
+    noAimRotationFactor_ = tuning.readFloat("m_AimingHelper_NoAimRotationFactor");                    // +0x8B4
+    noAimStrafeFactor_ = tuning.readFloat("m_AimingHelper_NoAimStrafeFactor");                        // +0x8B8
+    snapTime_ = tuning.readFloat("m_AimingHelper_SnapTime");                                          // +0x8BC
+    snapDistance_ = tuning.readFloat("m_AimingHelper_SnapDistance");                                  // +0x8C0
+    hthMove_ = curveGet(tuning.readKey("hthCoefFromTime_Move"));                                  // +0x4B0
+    hthRotate_ = curveGet(tuning.readKey("hthCoefFromTime_Rotate"));                              // +0x6AC
+    m_UturnCurveAngularSpeed = curveGet(tuning.readKey("m_UturnCurveAngularSpeed"));              // +0x4B8
+    shootMaxInputInteraction_ = tuning.readFloat("m_Shoot_MaxInputTimeWhenInteraction");              // +0x828
+    footkickMaxInputInteraction_ = tuning.readFloat("m_Footkick_MaxInputTimeWhenInteraction");        // +0x84C
 
     // The HUD's (PlayableActorHud.cpp)
-    m_Aiming_CrosshairActivate = tuning.b("m_Aiming_CrosshairActivate");            // +0x8C4
-    m_HitScreen_Duration = tuning.f("m_HitScreen_Duration");                        // +0x900
-    m_VomitoScreen_Duration = tuning.f("m_VomitoScreen_Duration");                  // +0x904
-    m_HitIndicators_TemplateObject = tuning.key("m_HitIndicators_TemplateObject");  // +0x388
-    m_Hit_MoveAnim = curveGet(tuning.key("m_Hit_MoveAnim"));                        // +0xB6C
-    m_ammoIndicator_lowPercentage = tuning.f("m_ammoIndicator_lowPercentage");      // +0xBAC
-    m_healthbar_lowPercentage = tuning.f("m_healthbar_lowPercentage");              // +0xBB0
+    m_Aiming_CrosshairActivate = tuning.readBool("m_Aiming_CrosshairActivate");            // +0x8C4
+    m_HitScreen_Duration = tuning.readFloat("m_HitScreen_Duration");                        // +0x900
+    m_VomitoScreen_Duration = tuning.readFloat("m_VomitoScreen_Duration");                  // +0x904
+    m_HitIndicators_TemplateObject = tuning.readKey("m_HitIndicators_TemplateObject");  // +0x388
+    m_Hit_MoveAnim = curveGet(tuning.readKey("m_Hit_MoveAnim"));                        // +0xB6C
+    m_ammoIndicator_lowPercentage = tuning.readFloat("m_ammoIndicator_lowPercentage");      // +0xBAC
+    m_healthbar_lowPercentage = tuning.readFloat("m_healthbar_lowPercentage");              // +0xBB0
 
     // The close headshot's blood (PlayableActorHealth.cpp)
-    m_Headshot_BloodScreen = tuning.key("m_Headshot_BloodScreen");  // +0xB60
-    m_SpitterScreen = tuning.key("m_SpitterScreen");                // +0xB44
+    m_Headshot_BloodScreen = tuning.readKey("m_Headshot_BloodScreen");  // +0xB60
+    m_SpitterScreen = tuning.readKey("m_SpitterScreen");                // +0xB44
 
     // The water on the lens (PlayableActorHealth.cpp)
-    m_Water_OnScreen = tuning.key("m_Water_OnScreen");                          // +0xB4C
-    m_Water_FadeInTime = tuning.f("m_Water_FadeInTime");                        // +0xB54
-    m_Water_DurationTime = tuning.f("m_Water_DurationTime");                    // +0xB58
-    m_Water_FadeOutTime = tuning.f("m_Water_FadeOutTime");                      // +0xB5C
-    m_Headshot_ProjectionDistance = tuning.f("m_Headshot_ProjectionDistance");  // +0xB68
+    m_Water_OnScreen = tuning.readKey("m_Water_OnScreen");                          // +0xB4C
+    m_Water_FadeInTime = tuning.readFloat("m_Water_FadeInTime");                        // +0xB54
+    m_Water_DurationTime = tuning.readFloat("m_Water_DurationTime");                    // +0xB58
+    m_Water_FadeOutTime = tuning.readFloat("m_Water_FadeOutTime");                      // +0xB5C
+    m_Headshot_ProjectionDistance = tuning.readFloat("m_Headshot_ProjectionDistance");  // +0xB68
 
     // The view tweaks (rabbids::ViewTweakData, 0x48 bytes, registration 0x100EB1E0): index 0's
     // ladder curves (the other profiles fall back to it, 0x100F4220 / 0x100F42D0)
@@ -264,22 +265,22 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
         Gear::logCoded("Rabbids", Gear::Severity::Error, kLogNoViewTweaks,
                        "rabbids::PlayableActor: no m_ViewTweaks[0]");
     Tuning viewTuning(viewTweaks, "m_ViewTweaks[0]");
-    viewCalibration_ = curveGet(viewTuning.key("CalibrationCurve"));
-    aimingHelperSnapSpeed_ = curveGet(viewTuning.key("aimingHelperSnapSpeed"));
-    ladderCurves_[0][0] = curveGet(viewTuning.key("ladder_ClimbUp_Input_Offset_Hor"));
-    ladderCurves_[0][1] = curveGet(viewTuning.key("ladder_ClimbUp_Input_Offset_Ver"));
-    ladderCurves_[1][0] = curveGet(viewTuning.key("ladder_ClimbDown_Input_Offset_Hor"));
-    ladderCurves_[1][1] = curveGet(viewTuning.key("ladder_ClimbDown_Input_Offset_Ver"));
+    viewCalibration_ = curveGet(viewTuning.readKey("CalibrationCurve"));
+    aimingHelperSnapSpeed_ = curveGet(viewTuning.readKey("aimingHelperSnapSpeed"));
+    ladderCurves_[0][0] = curveGet(viewTuning.readKey("ladder_ClimbUp_Input_Offset_Hor"));
+    ladderCurves_[0][1] = curveGet(viewTuning.readKey("ladder_ClimbUp_Input_Offset_Ver"));
+    ladderCurves_[1][0] = curveGet(viewTuning.readKey("ladder_ClimbDown_Input_Offset_Hor"));
+    ladderCurves_[1][1] = curveGet(viewTuning.readKey("ladder_ClimbDown_Input_Offset_Ver"));
 
     // The torch: [0] the first person's offset and blend, [1] the third person's
-    m_displayFlashLight = tuning.b("m_displayFlashLight");
-    m_flashLightTemplate = tuning.key("m_flashLightTemplate");
-    offsetPos_[0] = tuning.v("m_flashLight_OffsetPos");
-    offsetRotations_[0] = tuning.v("m_flashLight_OffsetRotations");
-    blendCoef_[0] = tuning.f("m_flashLight_BlendCoef");
-    offsetPos_[1] = tuning.v("m_flashLight_OffsetPos_Third");
-    offsetRotations_[1] = tuning.v("m_flashLight_OffsetRotations_Third");
-    blendCoef_[1] = tuning.f("m_flashLight_BlendCoef_Third");
+    m_displayFlashLight = tuning.readBool("m_displayFlashLight");
+    m_flashLightTemplate = tuning.readKey("m_flashLightTemplate");
+    offsetPos_[0] = tuning.readVec3("m_flashLight_OffsetPos");
+    offsetRotations_[0] = tuning.readVec3("m_flashLight_OffsetRotations");
+    blendCoef_[0] = tuning.readFloat("m_flashLight_BlendCoef");
+    offsetPos_[1] = tuning.readVec3("m_flashLight_OffsetPos_Third");
+    offsetRotations_[1] = tuning.readVec3("m_flashLight_OffsetRotations_Third");
+    blendCoef_[1] = tuning.readFloat("m_flashLight_BlendCoef_Third");
 
     // A curve array of the actor's: the first `count` curves, with a warning when the data holds another number
     auto readCurves = [&](const char* name, MathCurve** out, size_t count) {
@@ -294,17 +295,17 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     readCurves("m_flashLight_BlinkCurve", m_flashLight_BlinkCurve, kBlinkCurveCount);
     readCurves("m_flashLight_CinematicCurve", m_flashLight_CinematicCurve, kCinematicCurveCount);
     readCurves("m_flashLight_JammerCurve", m_flashLight_JammerCurve, kJammerCurveCount);
-    fadeInCurve_ = curveGet(tuning.key("m_flashLight_FadeInCurve"));
-    fadeOutCurve_ = curveGet(tuning.key("m_flashLight_FadeOutCurve"));
-    m_flashLight_BatterieConsumeSpeed = tuning.f("m_flashLight_BatterieConsumeSpeed");
-    consumeSpeedLowBeam_ = tuning.f("m_flashLight_BatterieConsumeSpeedLowBeam");
-    highBeamToggleHoldTime_ = tuning.f("m_flashLight_HighBeamToggleHoldTime");
-    m_flashLight_BatterieFillinSpeed = tuning.f("m_flashLight_BatterieFillinSpeed");
-    m_flashLight_BatterieTimeout = tuning.f("m_flashLight_BatterieTimeout");
-    m_flashLight_BatterieMinToBlink = tuning.f("m_flashLight_BatterieMinToBlink");
-    m_flashLight_BatterieBlink = curveGet(tuning.key("m_flashLight_BatterieBlink"));
+    fadeInCurve_ = curveGet(tuning.readKey("m_flashLight_FadeInCurve"));
+    fadeOutCurve_ = curveGet(tuning.readKey("m_flashLight_FadeOutCurve"));
+    m_flashLight_BatterieConsumeSpeed = tuning.readFloat("m_flashLight_BatterieConsumeSpeed");
+    consumeSpeedLowBeam_ = tuning.readFloat("m_flashLight_BatterieConsumeSpeedLowBeam");
+    highBeamToggleHoldTime_ = tuning.readFloat("m_flashLight_HighBeamToggleHoldTime");
+    m_flashLight_BatterieFillinSpeed = tuning.readFloat("m_flashLight_BatterieFillinSpeed");
+    m_flashLight_BatterieTimeout = tuning.readFloat("m_flashLight_BatterieTimeout");
+    m_flashLight_BatterieMinToBlink = tuning.readFloat("m_flashLight_BatterieMinToBlink");
+    m_flashLight_BatterieBlink = curveGet(tuning.readKey("m_flashLight_BatterieBlink"));
     m_flashLight_BatterieMinToOrange =
-        tuning.f("m_flashLight_BatterieMinToOrange");  // (the inventory screen's, 0x101FCFD0)
+        tuning.readFloat("m_flashLight_BatterieMinToOrange");  // (the inventory screen's, 0x101FCFD0)
     flashLightUser_.actor = this;
 }
 
@@ -748,14 +749,15 @@ void PlayableActor::attackedLoad(const reflx::View& actor) {
     // +0x944 m_TimeAfterGrab_Invicibility (0x100E88A0); the init (0x100E7351) starts the time since
     // the last grab (+0xE60) at it, so the player may be attacked at once
     Tuning tuning(actor, kClassName);
-    m_TimeAfterGrab_Invicibility = tuning.f("m_TimeAfterGrab_Invicibility");
+    m_TimeAfterGrab_Invicibility = tuning.readFloat("m_TimeAfterGrab_Invicibility");
     sinceGrab_ = m_TimeAfterGrab_Invicibility;
 
     // m_grabBiteParams (+0x934)
     const size_t count = actor.arraySize("m_grabBiteParams");
     for (size_t i = 0; i < count; ++i) {
         Tuning params(actor.element("m_grabBiteParams", i), "rabbids::PlayableActor::GrabBiteParams");
-        grabBiteParams_.push_back({params.f("m_timeToReturnToPreviousLevel"), params.b("m_displayBloodScreen")});
+        grabBiteParams_.push_back(
+            {params.readFloat("m_timeToReturnToPreviousLevel"), params.readBool("m_displayBloodScreen")});
     }
 }
 

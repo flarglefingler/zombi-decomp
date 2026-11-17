@@ -36,27 +36,27 @@ constexpr u32 kMaterialRayQueryMask = 0x801;
 }  // namespace
 
 GMatManager::GMatManager(const reflx::View& manager) {
-    m_Direction_CoefAdd = Tuning(manager, kClassName).f("m_Direction_CoefAdd");
+    m_Direction_CoefAdd = Tuning(manager, kClassName).readFloat("m_Direction_CoefAdd");
 
     // m_ListPenetratingCoefByGMat (+0x30: a fixed array of 24 rabbids::GMat_Paramaters, 8 bytes
     // each: m_PenetratingCoef, m_LookThrough)
     for (size_t i = 0, n = manager.arraySize("m_ListPenetratingCoefByGMat"); i < n && i < penetratingCoef_.size(); i++)
         penetratingCoef_[i] = Tuning(manager.element("m_ListPenetratingCoefByGMat", i), "rabbids::GMat_Paramaters")
-                                  .f("m_PenetratingCoef");
+                                  .readFloat("m_PenetratingCoef");
 
     for (size_t i = 0, n = manager.arraySize("m_ListPenetratingCoefByGMat"); i < n && i < lookThrough_.size(); i++)
-        lookThrough_[i] =
-            Tuning(manager.element("m_ListPenetratingCoefByGMat", i), "rabbids::GMat_Paramaters").b("m_LookThrough");
+        lookThrough_[i] = Tuning(manager.element("m_ListPenetratingCoefByGMat", i), "rabbids::GMat_Paramaters")
+                              .readBool("m_LookThrough");
 
     // m_Materials (+0xF0: a list of 16-byte records, the damage by game material)
     for (size_t i = 0, n = manager.arraySize("m_Materials"); i < n; i++) {
         const Tuning record(manager.element("m_Materials", i), "rabbids::GMatManager::m_Materials");
         Damage damage;
 
-        damage.id = record.i("m_Gmat_Id");
-        damage.humans = record.f("m_Damages_Humans");
-        damage.freaks = record.f("m_Damages_Freaks");
-        damage.timer = record.f("m_Timer_Damages");
+        damage.id = record.readInt("m_Gmat_Id");
+        damage.humans = record.readFloat("m_Damages_Humans");
+        damage.freaks = record.readFloat("m_Damages_Freaks");
+        damage.timer = record.readFloat("m_Timer_Damages");
         m_Materials.push_back(damage);
     }
 
@@ -66,8 +66,8 @@ GMatManager::GMatManager(const reflx::View& manager) {
                             "rabbids::GMatManager::MainCharacterAudioStimulusData");
         AudioStimulus stimulus;
 
-        stimulus.materialType = record.i("m_MatType");
-        stimulus.distanceBySpeed = curveGet(record.key("m_DistanceBySpeed"));
+        stimulus.materialType = record.readInt("m_MatType");
+        stimulus.distanceBySpeed = curveGet(record.readKey("m_DistanceBySpeed"));
         m_AudioStimulusData.push_back(stimulus);
     }
 }

@@ -173,14 +173,14 @@ class Tuning {
 public:
     Tuning(const reflx::View& view, std::string_view what) : view_(view), what_(what) {}
 
-    f32 f(const char* name) const { return get(view_.f32Field(name), name, 0.0f); }
-    i32 i(const char* name) const { return get(view_.i32Field(name), name, 0); }
-    u32 u(const char* name) const { return get(view_.u32Field(name), name, 0u); }
-    bool b(const char* name) const { return get(view_.boolField(name), name, false); }
-    Gear::Vec3 v(const char* name) const { return get(view_.vec3Field(name), name, Gear::Vec3{}); }
+    f32 readFloat(const char* name) const { return get(view_.f32Field(name), name, 0.0f); }
+    i32 readInt(const char* name) const { return get(view_.i32Field(name), name, 0); }
+    u32 readUint(const char* name) const { return get(view_.u32Field(name), name, 0u); }
+    bool readBool(const char* name) const { return get(view_.boolField(name), name, false); }
+    Gear::Vec3 readVec3(const char* name) const { return get(view_.vec3Field(name), name, Gear::Vec3{}); }
 
     // A curve or object key; 0 when the data says null.
-    u32 key(const char* name) const { return get(view_.keyField(name), name, 0u); }
+    u32 readKey(const char* name) const { return get(view_.keyField(name), name, 0u); }
 
     const reflx::View& view() const { return view_; }
 

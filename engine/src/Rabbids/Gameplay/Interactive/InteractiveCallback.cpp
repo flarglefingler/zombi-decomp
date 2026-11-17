@@ -43,29 +43,29 @@ InteractiveCallback::InteractiveCallback(const reflx::View& values) : Interactiv
 InteractiveCallback::InteractiveCallback(const reflx::View& values, const char* className)
     : InteractiveTemplate(values, className), m_Text(values, "m_Text") {
     Tuning tuning(values, className);
-    m_Button = tuning.i("m_Button");
-    m_AdditionalButton = tuning.i("m_AdditionalButton");
-    m_Press = tuning.i("m_Press");
-    m_InteractionDuration = tuning.f("m_InteractionDuration");
-    m_Reach_Position = tuning.b("m_Reach_Position");
+    m_Button = tuning.readInt("m_Button");
+    m_AdditionalButton = tuning.readInt("m_AdditionalButton");
+    m_Press = tuning.readInt("m_Press");
+    m_InteractionDuration = tuning.readFloat("m_InteractionDuration");
+    m_Reach_Position = tuning.readBool("m_Reach_Position");
     m_Reach_Orientation = values.boolField("m_Reach_Orientation").value_or(false);
     m_Reach_Waypoint = values.keyField("m_Reach_Waypoint").value_or(0);
     m_Reach_Teleport = values.boolField("m_Reach_Teleport").value_or(false);
     m_RenderParamId = values.i32Field("m_RenderParamId").value_or(-1);
-    m_SpeedAtInteractionPosition = tuning.f("m_SpeedAtInteractionPosition");
+    m_SpeedAtInteractionPosition = tuning.readFloat("m_SpeedAtInteractionPosition");
 
-    m_AllowedAngle = tuning.f("m_AllowedAngle");
-    m_Range = tuning.f("m_Range");
-    m_Angle = tuning.f("m_Angle");
-    m_Direction = tuning.f("m_Direction");
-    m_Position = tuning.v("m_Position");
-    m_PositionGlobal = tuning.v("m_PositionGlobal");
+    m_AllowedAngle = tuning.readFloat("m_AllowedAngle");
+    m_Range = tuning.readFloat("m_Range");
+    m_Angle = tuning.readFloat("m_Angle");
+    m_Direction = tuning.readFloat("m_Direction");
+    m_Position = tuning.readVec3("m_Position");
+    m_PositionGlobal = tuning.readVec3("m_PositionGlobal");
     for (size_t i = 0; i < 2; i++)
         m_ZoneInteraction[i] = values.vec3Element("m_ZoneInteraction", i).value_or(Gear::Vec3{});
-    m_CheckCollisionToInteract = tuning.b("m_CheckCollisionToInteract");
-    m_InteractivePositionUpdate = tuning.b("m_InteractivePositionUpdate");
-    m_ForceInteraction = tuning.b("m_ForceInteraction");
-    m_AnimToPlay = tuning.i("m_AnimToPlay");
+    m_CheckCollisionToInteract = tuning.readBool("m_CheckCollisionToInteract");
+    m_InteractivePositionUpdate = tuning.readBool("m_InteractivePositionUpdate");
+    m_ForceInteraction = tuning.readBool("m_ForceInteraction");
+    m_AnimToPlay = tuning.readInt("m_AnimToPlay");
 }
 
 void InteractiveCallback::objectSet(OBJ* ownerObject, MDF* ownerModifier) {

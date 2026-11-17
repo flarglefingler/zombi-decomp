@@ -58,17 +58,17 @@ Weapon_Puppet::Weapon_Puppet(const reflx::View& values) {
     // 0x1005C650 (the other effects' and the parts' fields aren't read); the shells' flags +0x374
     // and +0x380 set, their links −1
     Tuning tuning(values, kClassName);
-    attachType_ = tuning.i("m_Weapon_AttachType");
-    haveLastShootAnimation_ = tuning.b("m_HaveLastShootAnimation");
-    m_VFX_MuzzleFlash = tuning.key("m_VFX_MuzzleFlash");
-    m_Cartridge_VFX_Template = tuning.key("m_Cartridge_VFX_Template");
-    m_Cartridge_DelayBeforeEjecting = tuning.f("m_Cartridge_DelayBeforeEjecting");
-    ejectRight_ = tuning.key("VFX_Ejection_Right_Shotgun");
-    ejectLeft_ = tuning.key("VFX_Ejection_Left_Shotgun");
+    attachType_ = tuning.readInt("m_Weapon_AttachType");
+    haveLastShootAnimation_ = tuning.readBool("m_HaveLastShootAnimation");
+    m_VFX_MuzzleFlash = tuning.readKey("m_VFX_MuzzleFlash");
+    m_Cartridge_VFX_Template = tuning.readKey("m_Cartridge_VFX_Template");
+    m_Cartridge_DelayBeforeEjecting = tuning.readFloat("m_Cartridge_DelayBeforeEjecting");
+    ejectRight_ = tuning.readKey("VFX_Ejection_Right_Shotgun");
+    ejectLeft_ = tuning.readKey("VFX_Ejection_Left_Shotgun");
 
     for (size_t i = 0; i < values.arraySize("m_VFX_Idle"); i++) {
         Tuning link(values.element("m_VFX_Idle", i), "rabbids::Weapon_ObjectLink");
-        idleEffects_.push_back({link.key("m_Object_Template"), link.v("m_offset_fromPivot"), nullptr});
+        idleEffects_.push_back({link.readKey("m_Object_Template"), link.readVec3("m_offset_fromPivot"), nullptr});
     }
 }
 

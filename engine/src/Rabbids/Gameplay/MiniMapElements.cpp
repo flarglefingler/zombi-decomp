@@ -37,9 +37,9 @@ constexpr u32 kGhostViewportMask = 0x300070;
 MiniMap_Sector::MiniMap_Sector(const reflx::View& values) {
     // 0x101EFB70 with the reflected fields (0x101EFBB0)
     Tuning tuning(values, kClassName);
-    defaultVisible_ = tuning.b("m_defaultVisible");
-    graphVisual_ = tuning.key("m_graphVisual");
-    heightOffset_ = tuning.f("m_heightOffset");
+    defaultVisible_ = tuning.readBool("m_defaultVisible");
+    graphVisual_ = tuning.readKey("m_graphVisual");
+    heightOffset_ = tuning.readFloat("m_heightOffset");
 }
 
 namespace {
@@ -77,13 +77,13 @@ reflx::Method areaTextMethods[] = {
 MiniMap_AreaText::MiniMap_AreaText(const reflx::View& values) {
     // 0x101F1E60 with the reflected fields (0x101F1EA0)
     Tuning tuning(values, kClassName);
-    m_MacroMapLink = tuning.i("m_MacroMapLink");
-    m_AreaText = tuning.i("m_AreaText");
-    m_TextAlign = tuning.i("m_TextAlign");
-    m_CCTV_Hub = tuning.key("m_CCTV_Hub");
-    m_Use_Specific_MiniMap_Floor = tuning.b("m_Use_Specific_MiniMap_Floor");
-    m_Specific_MiniMap_Floor_ID = tuning.i("m_Specific_MiniMap_Floor_ID");
-    visible_ = tuning.b("mb_Visible");
+    m_MacroMapLink = tuning.readInt("m_MacroMapLink");
+    m_AreaText = tuning.readInt("m_AreaText");
+    m_TextAlign = tuning.readInt("m_TextAlign");
+    m_CCTV_Hub = tuning.readKey("m_CCTV_Hub");
+    m_Use_Specific_MiniMap_Floor = tuning.readBool("m_Use_Specific_MiniMap_Floor");
+    m_Specific_MiniMap_Floor_ID = tuning.readInt("m_Specific_MiniMap_Floor_ID");
+    visible_ = tuning.readBool("mb_Visible");
 }
 
 MiniMap_AreaText::~MiniMap_AreaText() {
@@ -177,8 +177,8 @@ reflx::Method dangerMethods[] = {
 MiniMap_Danger::MiniMap_Danger(const reflx::View& values) {
     // 0x101F0C70 with the reflected fields (0x101F0CA0)
     Tuning tuning(values, kClassName);
-    m_RadiusComputationType = tuning.i("m_RadiusComputationType");
-    m_CircleRadius = tuning.f("m_CircleRadius");
+    m_RadiusComputationType = tuning.readInt("m_RadiusComputationType");
+    m_CircleRadius = tuning.readFloat("m_CircleRadius");
 }
 
 MiniMap_Danger::~MiniMap_Danger() {
@@ -242,10 +242,10 @@ bool MiniMap_Danger::radiusFromCurve(MathCurve* curve) {
 NavGeometryGhost::NavGeometryGhost(const reflx::View& values) {
     // 0x1010C090 with the reflected fields (0x1010C0D0)
     Tuning tuning(values, kClassName);
-    m_pathFindLayer = tuning.i("m_pathFindLayer");
-    m_FloorID = tuning.i("m_FloorID");
-    visible_ = tuning.b("mb_Visible");
-    m_CCTV_Hub = tuning.key("m_CCTV_Hub");
+    m_pathFindLayer = tuning.readInt("m_pathFindLayer");
+    m_FloorID = tuning.readInt("m_FloorID");
+    visible_ = tuning.readBool("mb_Visible");
+    m_CCTV_Hub = tuning.readKey("m_CCTV_Hub");
 }
 
 NavGeometryGhost::~NavGeometryGhost() {

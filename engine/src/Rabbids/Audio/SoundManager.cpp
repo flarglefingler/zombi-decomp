@@ -76,14 +76,14 @@ constexpr u32 kBindProgressionParameter = 0xA6;
 
 SoundManager::SoundManager(const reflx::View& values) {
     const Tuning tuning(values, kClassName);
-    m_Sound_WeaponSwitch_VarId = i32(tuning.u("m_Sound_WeaponSwitch_VarId"));
+    m_Sound_WeaponSwitch_VarId = i32(tuning.readUint("m_Sound_WeaponSwitch_VarId"));
 
     const char* objects[kImpactCount] = {"m_Sound_ImpactBullet", "m_Sound_ImpactMelee", "m_Sound_ImpactTurret",
                                          "m_Sound_ImpactBoot", "m_Sound_ImpactArrow"};
-    for (int i = 0; i < kImpactCount; i++) impactObjects_[i] = tuning.key(objects[i]);
+    for (int i = 0; i < kImpactCount; i++) impactObjects_[i] = tuning.readKey(objects[i]);
 
-    countTrameLimitation_ = tuning.i("m_Sound_CountTrameLimitation");
-    limitationPlayInCountTrame_ = tuning.i("m_Sound_LimitationPlayInCountTrameLimitation");
+    countTrameLimitation_ = tuning.readInt("m_Sound_CountTrameLimitation");
+    limitationPlayInCountTrame_ = tuning.readInt("m_Sound_LimitationPlayInCountTrameLimitation");
 }
 
 i32 SoundManager::weaponSwitchValue(Gear::Vec3 point) const {

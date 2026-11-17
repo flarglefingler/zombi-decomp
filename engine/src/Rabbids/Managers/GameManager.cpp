@@ -479,15 +479,15 @@ void GameManager::weaponsRead(const reflx::View& values) {
         for (size_t level = 0; level < tweaks.modifiersByLevel.size(); level++) {
             Tuning tuning(tweaksView.element("m_ModifiersByLevel", level), "rabbids::s_XP_WeaponModifiers");
             WeaponModifiers& modifiers = tweaks.modifiersByLevel[level];
-            modifiers.reload = tuning.f("m_speedRatio_Reload");
-            modifiers.switchIn = tuning.f("m_speedRatio_Switch_In");
-            modifiers.switchOut = tuning.f("m_speedRatio_Switch_Out");
-            modifiers.aimIn = tuning.f("m_speedRatio_Aim_In");
-            modifiers.aimOut = tuning.f("m_speedRatio_Aim_Out");
+            modifiers.reload = tuning.readFloat("m_speedRatio_Reload");
+            modifiers.switchIn = tuning.readFloat("m_speedRatio_Switch_In");
+            modifiers.switchOut = tuning.readFloat("m_speedRatio_Switch_Out");
+            modifiers.aimIn = tuning.readFloat("m_speedRatio_Aim_In");
+            modifiers.aimOut = tuning.readFloat("m_speedRatio_Aim_Out");
         }
     }
 
-    m_XP_VersusWeaponLevel = Tuning(values, kClassName).u("m_XP_VersusWeaponLevel");
+    m_XP_VersusWeaponLevel = Tuning(values, kClassName).readUint("m_XP_VersusWeaponLevel");
 }
 
 i32 GameManager::weaponCategory(i32 weaponType) const {

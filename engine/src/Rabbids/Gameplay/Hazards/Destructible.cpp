@@ -87,7 +87,7 @@ constexpr Gear::Vec3 kSight{0.0f, 1.0f, 0.0f};  // DAT_1035C0DC
 
 GPE_Destructible::GPE_Destructible(const reflx::View& v, const char* name) : Entity(v.base("rabbids::Entity"), name) {
     // 0x1013FC40 / 0x101401D0
-    m_DamageEffectAtDestruction = Tuning(v, kClassName).key("m_DamageEffectAtDestruction");
+    m_DamageEffectAtDestruction = Tuning(v, kClassName).readKey("m_DamageEffectAtDestruction");
 }
 
 void GPE_Destructible::reset() {
@@ -140,29 +140,29 @@ GPE_Destructible_Gen::GPE_Destructible_Gen(const reflx::View& v)
     : GPE_Destructible(v.base(GPE_Destructible::kClassName), kClassName),
       force1_(v.structField("trig_forceDestruction1")), force2_(v.structField("trig_forceDestruction2")) {
     // 0x101411A0, the fields 0x10143740 registers
-    Tuning t(v, kClassName);
-    m_TotalHitPoints = t.f("m_TotalHitPoints");
-    m_CurrentHitPoints = t.f("m_CurrentHitPoints");
-    m_DelayBeforeDestruction = t.f("m_DelayBeforeDestruction");
-    m_DamageThreshold = t.f("m_DamageThreshold");
-    m_LooseHealthAutomatically = t.b("m_LooseHealthAutomatically");
-    m_DamagePerSecond = t.f("m_DamagePerSecond");
+    Tuning tuning(v, kClassName);
+    m_TotalHitPoints = tuning.readFloat("m_TotalHitPoints");
+    m_CurrentHitPoints = tuning.readFloat("m_CurrentHitPoints");
+    m_DelayBeforeDestruction = tuning.readFloat("m_DelayBeforeDestruction");
+    m_DamageThreshold = tuning.readFloat("m_DamageThreshold");
+    m_LooseHealthAutomatically = tuning.readBool("m_LooseHealthAutomatically");
+    m_DamagePerSecond = tuning.readFloat("m_DamagePerSecond");
     firstTriggers_ = triggers(v, "trigger_OnFirstPaf");
-    m_ReactPafType = t.i("m_ReactPafType");
+    m_ReactPafType = tuning.readInt("m_ReactPafType");
     m_ExcludedReactPafType = ints(v, "m_ExcludedReactPafType");
 
-    idleSound_ = t.i("Sound_Idle");
-    idleEffect_ = t.key("m_VFX_Idle");
-    impactEffect_ = t.key("m_VFX_IdleAtImpact");
-    logicalTest_ = t.i("i_logicalTest");
+    idleSound_ = tuning.readInt("Sound_Idle");
+    idleEffect_ = tuning.readKey("m_VFX_Idle");
+    impactEffect_ = tuning.readKey("m_VFX_IdleAtImpact");
+    logicalTest_ = tuning.readInt("i_logicalTest");
     destructionTriggers_ = triggers(v, "trig_onDestruction");
     onPafAnimations_ = ints(v, "animation_OnPaf");
     pafTriggers_ = triggers(v, "trigger_OnPaf");
-    pafSound_ = t.i("Sound_OnPaf");
+    pafSound_ = tuning.readInt("Sound_OnPaf");
     destructionAnimations_ = ints(v, "animation_OnDestruction");
-    destructionSound_ = t.i("Sound_OnDestruction");
+    destructionSound_ = tuning.readInt("Sound_OnDestruction");
     afterAnimations_ = ints(v, "animation_OnPafAfterDestruction");
-    afterSound_ = t.i("Sound_OnPafAfterDestruction");
+    afterSound_ = tuning.readInt("Sound_OnPafAfterDestruction");
 }
 
 GPE_Destructible_Gen::~GPE_Destructible_Gen() {

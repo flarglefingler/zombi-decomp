@@ -43,9 +43,9 @@ bool alive(const Player* player) { return player && player->actor; }
 
 InteractiveTemplate::InteractiveTemplate(const reflx::View& values, const char* className) {
     Tuning tuning(values, className);
-    type_ = tuning.u("m_InteractiveTemplateType");
-    m_needToUseThirdPersonView = tuning.b("m_needToUseThirdPersonView");
-    m_CanUseInteractiveTemp = tuning.b("m_CanUseInteractiveTemp");
+    type_ = tuning.readUint("m_InteractiveTemplateType");
+    m_needToUseThirdPersonView = tuning.readBool("m_needToUseThirdPersonView");
+    m_CanUseInteractiveTemp = tuning.readBool("m_CanUseInteractiveTemp");
     m_needToResetAimOrientation = values.boolField("m_needToResetAimOrientation").value_or(false);
 
     Camera& cameraSettings = camera_;

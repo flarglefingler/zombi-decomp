@@ -29,9 +29,9 @@ OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(re
 GPE_TorchLight::GPE_TorchLight(const reflx::View& values) {
     // 0x10180960: the reflected fields; 0x1017FF00 clears the copies and lit flag.
     const Tuning tuning(values, kClassName);
-    haloTemplate_ = tuning.key("m_VFXThird_Halo");
-    flareTemplate_ = tuning.key("m_VFXThird_LensFlare");
-    offset_ = tuning.v("m_Fx_offset");
+    haloTemplate_ = tuning.readKey("m_VFXThird_Halo");
+    flareTemplate_ = tuning.readKey("m_VFXThird_LensFlare");
+    offset_ = tuning.readVec3("m_Fx_offset");
 }
 
 void GPE_TorchLight::init() {

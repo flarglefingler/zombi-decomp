@@ -71,8 +71,8 @@ PickableObject::PickableObject(const reflx::View& values, const char* className)
     Tuning tuning(values, kClassName);
     m_PickUpCallback = std::make_unique<InteractiveCallback>(values.structField("m_PickUpCallback"));
     m_TextFull = StringStruct(values, "m_TextFull");
-    m_Save = tuning.b("m_Save");
-    m_MustBeScannedToBePickable = tuning.b("m_MustBeScannedToBePickable");
+    m_Save = tuning.readBool("m_Save");
+    m_MustBeScannedToBePickable = tuning.readBool("m_MustBeScannedToBePickable");
     m_Pickable_InventoryType = values.i32Field("m_Pickable_InventoryType").value_or(-1);
     m_Pickable_CapacityCount = values.i32Field("m_Pickable_CapacityCount").value_or(0);
     m_Pickable_CapacityMax = values.i32Field("m_Pickable_CapacityMax").value_or(0);

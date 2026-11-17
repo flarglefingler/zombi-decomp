@@ -24,21 +24,21 @@ void beforeDestroy(ai::Model* model) {
 }  // namespace
 
 SFX_ParticuleAutoDestroy::SFX_ParticuleAutoDestroy(const reflx::View& values) {
-    const Tuning t(values, kClassName);
-    m_TimeToStart = t.f("m_TimeToStart");
-    m_LifeTime = t.f("m_LifeTime");
-    m_DecayTime = t.f("m_DecayTime");
-    m_SfxType = t.i("m_SfxType");
+    const Tuning tuning(values, kClassName);
+    m_TimeToStart = tuning.readFloat("m_TimeToStart");
+    m_LifeTime = tuning.readFloat("m_LifeTime");
+    m_DecayTime = tuning.readFloat("m_DecayTime");
+    m_SfxType = tuning.readInt("m_SfxType");
     const reflx::View projected = values.structField("m_ProjectedTexture");
     const Tuning p(projected, "rabbids::ProjectedTexture");
-    projected_.debug = p.b("m_Debug");
+    projected_.debug = p.readBool("m_Debug");
     projected_.texture = projected.structField("m_texture").keyField("m_key").value_or(0);
-    projected_.scaleMin = p.f("m_scaleMin");
-    projected_.scaleMax = p.f("m_scaleMax");
-    projected_.zDepth = p.f("m_zDepth");
-    projected_.offsetLocal = p.v("m_offsetLocal");
-    m_CanBeDestroyed = t.i("m_CanBeDestroyed") != 0;
-    m_DestroyAfterLife = t.b("m_DestroyAfterLife");
+    projected_.scaleMin = p.readFloat("m_scaleMin");
+    projected_.scaleMax = p.readFloat("m_scaleMax");
+    projected_.zDepth = p.readFloat("m_zDepth");
+    projected_.offsetLocal = p.readVec3("m_offsetLocal");
+    m_CanBeDestroyed = tuning.readInt("m_CanBeDestroyed") != 0;
+    m_DestroyAfterLife = tuning.readBool("m_DestroyAfterLife");
 }
 
 void SFX_ParticuleAutoDestroy::init() {

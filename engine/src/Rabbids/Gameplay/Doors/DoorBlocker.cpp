@@ -19,19 +19,19 @@ namespace Rabbids {
 
 DoorBlocker::DoorBlocker(const reflx::View& values) {
     // 0x1016BDC0 with the reflected fields (0x1016E730)
-    Tuning t(values, "rabbids::DoorBlocker");
-    m_IsEnable = t.i("m_IsEnable");
-    on_ = t.b("m_IsOn");
-    m_LockType = t.i("m_LockType");
-    m_InventoryItem = t.i("m_InventoryItem");
-    m_UseOneTime = t.b("m_UseOneTime");
-    m_Overtime = t.f("m_Overtime");
-    m_OvertimeApplicationDRC = t.f("m_OvertimeApplicationDRC");
-    m_CommodeSide = t.i("m_CommodeSide");
-    m_CommodeDistance = t.f("m_CommodeDistance");
-    m_CommodeSynchroOffset = t.f("m_CommodeSynchroOffset");
-    m_templateID = t.i("m_templateID");
-    digicodeUnlockNumber_ = t.i("m_Digicode_UnlockNumber");
+    Tuning tuning(values, "rabbids::DoorBlocker");
+    m_IsEnable = tuning.readInt("m_IsEnable");
+    on_ = tuning.readBool("m_IsOn");
+    m_LockType = tuning.readInt("m_LockType");
+    m_InventoryItem = tuning.readInt("m_InventoryItem");
+    m_UseOneTime = tuning.readBool("m_UseOneTime");
+    m_Overtime = tuning.readFloat("m_Overtime");
+    m_OvertimeApplicationDRC = tuning.readFloat("m_OvertimeApplicationDRC");
+    m_CommodeSide = tuning.readInt("m_CommodeSide");
+    m_CommodeDistance = tuning.readFloat("m_CommodeDistance");
+    m_CommodeSynchroOffset = tuning.readFloat("m_CommodeSynchroOffset");
+    m_templateID = tuning.readInt("m_templateID");
+    digicodeUnlockNumber_ = tuning.readInt("m_Digicode_UnlockNumber");
 
     // m_Visual (rabbids::DoorBlocker::BlockerStruct), stored as a one-element array
     reflx::View visual = values.structField("m_Visual");
@@ -48,8 +48,8 @@ DoorBlocker::DoorBlocker(const reflx::View& values) {
     for (size_t i = 0, n = values.arraySize("trig_exec_unlock"); i < n; ++i)
         unlockExec_.emplace_back(values.element("trig_exec_unlock", i));
     m_PrepperHack_trigTest = ai::Trigger(values.structField("m_PrepperHack_trigTest"));
-    m_PrepperHack_dialogInit = t.i("m_PrepperHack_dialogInit");
-    m_PrepperHack_dialogEnd = t.i("m_PrepperHack_dialogEnd");
+    m_PrepperHack_dialogInit = tuning.readInt("m_PrepperHack_dialogInit");
+    m_PrepperHack_dialogEnd = tuning.readInt("m_PrepperHack_dialogEnd");
 }
 
 void DoorBlocker::init(MDF* owner) {

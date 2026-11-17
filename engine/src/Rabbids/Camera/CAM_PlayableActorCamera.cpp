@@ -138,25 +138,25 @@ void CAM_PlayableActorCamera::frameEnd() {
 CAM_PlayableActorCamera::CAM_PlayableActorCamera(const reflx::View& camera) : CAM_BaseCamera(camera) {
     // The registration 0x10195CD0's fields (the base's, m_DisplayTarget, m_Focale_Current and
     // m_cameraContext, read by CAM_BaseCamera)
-    Tuning t(camera, kClassName);
-    m_FirstToThirdBlendTime = t.f("m_FirstToThirdBlendTime");
-    m_FirstToThirdBlendFactor = curveGet(t.key("m_FirstToThirdBlendFactor"));
-    m_ThirdToFirstBlendTime = t.f("m_ThirdToFirstBlendTime");
-    m_ThirdToFirstBlendFactor = curveGet(t.key("m_ThirdToFirstBlendFactor"));
-    camMode_ = t.i("m_CamMode");
-    m_Attached_To_Bone_Offset = t.v("m_Attached_To_Bone_Offset");
-    m_Attached_To_Bone_Focale = t.f("m_Attached_To_Bone_Focale");
-    m_Look_To_Aim_Offset = t.v("m_Look_To_Aim_Offset");
-    m_Look_To_Aim_Focale = t.f("m_Look_To_Aim_Focale");
-    m_Local_Offset = t.v("m_Local_Offset");
-    localAngle_ = t.v("m_Local_Angle");
-    m_Local_Offset_Focale = t.f("m_Local_Offset_Focale");
-    m_Global_Offset = t.v("m_Global_Offset");
-    globalAngle_ = t.v("m_Global_Angle");
-    m_Global_Offset_Focale = t.f("m_Global_Offset_Focale");
-    m_Attached_To_Object_Focale = t.f("m_Attached_To_Object_Focale");
-    m_CustomCam_Focale = t.f("m_CustomCam_Focale");
-    customObjectKey_ = t.key("m_CustomCam_Object");
+    Tuning tuning(camera, kClassName);
+    m_FirstToThirdBlendTime = tuning.readFloat("m_FirstToThirdBlendTime");
+    m_FirstToThirdBlendFactor = curveGet(tuning.readKey("m_FirstToThirdBlendFactor"));
+    m_ThirdToFirstBlendTime = tuning.readFloat("m_ThirdToFirstBlendTime");
+    m_ThirdToFirstBlendFactor = curveGet(tuning.readKey("m_ThirdToFirstBlendFactor"));
+    camMode_ = tuning.readInt("m_CamMode");
+    m_Attached_To_Bone_Offset = tuning.readVec3("m_Attached_To_Bone_Offset");
+    m_Attached_To_Bone_Focale = tuning.readFloat("m_Attached_To_Bone_Focale");
+    m_Look_To_Aim_Offset = tuning.readVec3("m_Look_To_Aim_Offset");
+    m_Look_To_Aim_Focale = tuning.readFloat("m_Look_To_Aim_Focale");
+    m_Local_Offset = tuning.readVec3("m_Local_Offset");
+    localAngle_ = tuning.readVec3("m_Local_Angle");
+    m_Local_Offset_Focale = tuning.readFloat("m_Local_Offset_Focale");
+    m_Global_Offset = tuning.readVec3("m_Global_Offset");
+    globalAngle_ = tuning.readVec3("m_Global_Angle");
+    m_Global_Offset_Focale = tuning.readFloat("m_Global_Offset_Focale");
+    m_Attached_To_Object_Focale = tuning.readFloat("m_Attached_To_Object_Focale");
+    m_CustomCam_Focale = tuning.readFloat("m_CustomCam_Focale");
+    customObjectKey_ = tuning.readKey("m_CustomCam_Object");
     // (The constructor 0x10192890: +0x164 and +0x1A4 the identity, +0x1F8 too, +0x238 set.)
     // m_EmptyObject is null in the instance, so the view object is the camera itself (0x10195860)
 }

@@ -63,41 +63,41 @@ APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
     }
 
     // The scanner's fields (mode 3; docs/gameplay/scanner.md 3)
-    Tuning tu(values, kClassName);
-    m_ScannerFocal = tu.f("m_ScannerFocal");
-    m_scannerDistanceHysteresis = tu.f("m_scannerDistanceHysteresis");
-    m_targetValidationDistanceMin2D = tu.f("m_targetValidationDistanceMin2D");
-    m_targetValidationDistanceMin2DHysteresis = tu.f("m_targetValidationDistanceMin2DHysteresis");
-    m_targetScanDurationDefault = tu.f("m_targetScanDurationDefault");
-    m_targetScanDecreaseDuration = tu.f("m_targetScanDecreaseDuration");
-    m_DoorHacking_Duration = tu.f("m_DoorHacking_Duration");
-    m_BlueLight_Object = tu.key("m_BlueLight_Object");
-    m_scannerObject = tu.key("m_scannerObject");
-    m_DRCUpgradeLevel = tu.i("m_DRCUpgradeLevel");
-    m_MaxVerticalAngle = tu.f("m_MaxVerticalAngle");
-    m_MaxHorizontalAngle = tu.f("m_MaxHorizontalAngle");
-    m_AimSniper_RecoilShoot = curveGet(tu.key("m_AimSniper_RecoilShoot"));
-    m_Pad_CoefRotationFromAimView_Scanner = tu.f("m_Pad_CoefRotationFromAimView_Scanner");
-    m_Pad_CoefRotationFromAimView_SniperInZoom2 = tu.f("m_Pad_CoefRotationFromAimView_SniperInZoom2");
-    m_Pad_CoefRotationFromAimView_SniperInZoom4 = tu.f("m_Pad_CoefRotationFromAimView_SniperInZoom4");
+    Tuning tuning(values, kClassName);
+    m_ScannerFocal = tuning.readFloat("m_ScannerFocal");
+    m_scannerDistanceHysteresis = tuning.readFloat("m_scannerDistanceHysteresis");
+    m_targetValidationDistanceMin2D = tuning.readFloat("m_targetValidationDistanceMin2D");
+    m_targetValidationDistanceMin2DHysteresis = tuning.readFloat("m_targetValidationDistanceMin2DHysteresis");
+    m_targetScanDurationDefault = tuning.readFloat("m_targetScanDurationDefault");
+    m_targetScanDecreaseDuration = tuning.readFloat("m_targetScanDecreaseDuration");
+    m_DoorHacking_Duration = tuning.readFloat("m_DoorHacking_Duration");
+    m_BlueLight_Object = tuning.readKey("m_BlueLight_Object");
+    m_scannerObject = tuning.readKey("m_scannerObject");
+    m_DRCUpgradeLevel = tuning.readInt("m_DRCUpgradeLevel");
+    m_MaxVerticalAngle = tuning.readFloat("m_MaxVerticalAngle");
+    m_MaxHorizontalAngle = tuning.readFloat("m_MaxHorizontalAngle");
+    m_AimSniper_RecoilShoot = curveGet(tuning.readKey("m_AimSniper_RecoilShoot"));
+    m_Pad_CoefRotationFromAimView_Scanner = tuning.readFloat("m_Pad_CoefRotationFromAimView_Scanner");
+    m_Pad_CoefRotationFromAimView_SniperInZoom2 = tuning.readFloat("m_Pad_CoefRotationFromAimView_SniperInZoom2");
+    m_Pad_CoefRotationFromAimView_SniperInZoom4 = tuning.readFloat("m_Pad_CoefRotationFromAimView_SniperInZoom4");
 
-    m_scannerDistanceDetection = tu.f("m_scannerDistanceDetection");
-    m_ScannerEnabled = tu.b("m_ScannerEnabled");
-    m_ScannerRange = tu.f("m_ScannerRangeShort");
-    rangeMedium_ = tu.f("m_ScannerRangeMedium");
-    rangeHigh_ = tu.f("m_ScannerRangeHigh");
-    m_detectCCTV = tu.b("m_detectCCTV");
-    m_analyseCCTV = tu.b("m_analyseCCTV");
-    m_detectBlockers = tu.b("m_detectBlockers");
-    m_analyseBlockers = tu.b("m_analyseBlockers");
-    m_detectPickUpAndContainers = tu.b("m_detectPickUpAndContainers");
-    m_analysePickUpAndContainers = tu.b("m_analysePickUpAndContainers");
-    m_detectMessages = tu.b("m_detectMessages");
-    m_analyseMessages = tu.b("m_analyseMessages");
-    m_detectZombies = tu.b("m_detectZombies");
-    m_analyseZombies = tu.b("m_analyseZombies");
-    m_DoorHackingDevice = tu.b("m_DoorHackingDevice");
-    m_Display_CCTV_Camera_Arrow = tu.b("m_Display_CCTV_Camera_Arrow");
+    m_scannerDistanceDetection = tuning.readFloat("m_scannerDistanceDetection");
+    m_ScannerEnabled = tuning.readBool("m_ScannerEnabled");
+    m_ScannerRange = tuning.readFloat("m_ScannerRangeShort");
+    rangeMedium_ = tuning.readFloat("m_ScannerRangeMedium");
+    rangeHigh_ = tuning.readFloat("m_ScannerRangeHigh");
+    m_detectCCTV = tuning.readBool("m_detectCCTV");
+    m_analyseCCTV = tuning.readBool("m_analyseCCTV");
+    m_detectBlockers = tuning.readBool("m_detectBlockers");
+    m_analyseBlockers = tuning.readBool("m_analyseBlockers");
+    m_detectPickUpAndContainers = tuning.readBool("m_detectPickUpAndContainers");
+    m_analysePickUpAndContainers = tuning.readBool("m_analysePickUpAndContainers");
+    m_detectMessages = tuning.readBool("m_detectMessages");
+    m_analyseMessages = tuning.readBool("m_analyseMessages");
+    m_detectZombies = tuning.readBool("m_detectZombies");
+    m_analyseZombies = tuning.readBool("m_analyseZombies");
+    m_DoorHackingDevice = tuning.readBool("m_DoorHackingDevice");
+    m_Display_CCTV_Camera_Arrow = tuning.readBool("m_Display_CCTV_Camera_Arrow");
 }
 
 APPAim::~APPAim() = default;

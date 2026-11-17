@@ -77,9 +77,9 @@ AI_Spawner_Template::~AI_Spawner_Template() {
 AI_Spawner_Template::AI_Spawner_Template(const reflx::View& values) {
     // 0x1023C600 (status −1, no zombie, not a horde's nor a screamer's) and the reflected fields
     Tuning tuningFields(values, kClassName);
-    m_DelaiBeforeActivation = tuningFields.f("m_DelaiBeforeActivation");
+    m_DelaiBeforeActivation = tuningFields.readFloat("m_DelaiBeforeActivation");
     tuning_ = ZombiTunning::read(values.structField("zombi_type"));
-    m_Save = tuningFields.b("m_Save");
+    m_Save = tuningFields.readBool("m_Save");
     spawners().push_back(this);
 }
 

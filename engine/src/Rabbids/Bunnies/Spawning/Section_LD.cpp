@@ -81,9 +81,9 @@ Section_LD::LD_Path::LD_Path(const reflx::View& values) {
 Section_LD::Section_LD(const reflx::View& values) {
     // 0x10247300; the values (registration 0x10247710)
     const Tuning tuning(values, kClassName);
-    choice_ = tuning.i("Choice");
-    pathForcedId_ = tuning.i("Path_Forced_Id");
-    pathDisplayDbg_ = tuning.b("m_Path_Display_DBG");
+    choice_ = tuning.readInt("Choice");
+    pathForcedId_ = tuning.readInt("Path_Forced_Id");
+    pathDisplayDbg_ = tuning.readBool("m_Path_Display_DBG");
 
     for (size_t i = 0, count = values.arraySize("m_ListOfLD_Path"); i < count; i++) {
         paths_.emplace_back(values.element("m_ListOfLD_Path", i));

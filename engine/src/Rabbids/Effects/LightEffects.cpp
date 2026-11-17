@@ -80,13 +80,13 @@ OBJ* referenced(u32 key) { return key ? g_ai_EngineInterface->levelObjectGet(key
 GFX_LightAnim::GFX_LightAnim(const reflx::View& values) {
     // 0x1013D520: reflected fields at +0x30, +0x38, +0x44, +0xD0..+0xF0.
     const Tuning tuning(values, kClassName);
-    lightIsOnObject_ = tuning.b("m_LightIsOnObject");
-    lightOffset_ = tuning.v("m_Light_Offset");
-    loop_ = tuning.b("m_Activate_Loop");
-    curves_[kMultiplierCurve] = curveGet(tuning.key("m_Activate_MulFactor"));
-    curves_[kColorCurve] = curveGet(tuning.key("m_Activate_LightColor"));
-    curves_[kNearCurve] = curveGet(tuning.key("m_Activate_NearLight"));
-    curves_[kFarCurve] = curveGet(tuning.key("m_Activate_FarLight"));
+    lightIsOnObject_ = tuning.readBool("m_LightIsOnObject");
+    lightOffset_ = tuning.readVec3("m_Light_Offset");
+    loop_ = tuning.readBool("m_Activate_Loop");
+    curves_[kMultiplierCurve] = curveGet(tuning.readKey("m_Activate_MulFactor"));
+    curves_[kColorCurve] = curveGet(tuning.readKey("m_Activate_LightColor"));
+    curves_[kNearCurve] = curveGet(tuning.readKey("m_Activate_NearLight"));
+    curves_[kFarCurve] = curveGet(tuning.readKey("m_Activate_FarLight"));
 
     // [I] The colour curve's MTH_ColorCurve / LIG_ColorSet remain T67.
     for (size_t i = 0, n = values.arraySize("m_FXs"); i < n; ++i) {
@@ -321,9 +321,9 @@ void GFX_LightAnim::decayUpdate(f32 dt) {
 SynchronizedBlink::SynchronizedBlink(const reflx::View& values) {
     // 0x1024C1B0: the reflected fields +0x30..+0x60
     const Tuning tuning(values, kClassName);
-    m_Timer_Blink = tuning.f("m_Timer_Blink");
-    m_Timer_Loop = tuning.b("m_Timer_Loop");
-    m_Curve_Blink = curveGet(tuning.key("m_Curve_Blink"));
+    m_Timer_Blink = tuning.readFloat("m_Timer_Blink");
+    m_Timer_Loop = tuning.readBool("m_Timer_Loop");
+    m_Curve_Blink = curveGet(tuning.readKey("m_Curve_Blink"));
 
     for (size_t i = 0, n = values.arraySize("m_Struct_Light"); i < n; i++) {
         const reflx::View entry = values.element("m_Struct_Light", i);

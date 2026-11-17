@@ -284,9 +284,9 @@ void candidatesGather(const std::vector<InteractiveTemplate*>& templates, Player
 
 InteractiveObjectsManager::InteractiveObjectsManager(const reflx::View& values) {
     Tuning tuning(values, kClassName);
-    m_CurveCoef_Angle = curveGet(tuning.key("m_CurveCoef_Angle"));
-    m_CurveCoef_Distance = curveGet(tuning.key("m_CurveCoef_Distance"));
-    m_CurveCoef_AllowedAngle = curveGet(tuning.key("m_CurveCoef_AllowedAngle"));
+    m_CurveCoef_Angle = curveGet(tuning.readKey("m_CurveCoef_Angle"));
+    m_CurveCoef_Distance = curveGet(tuning.readKey("m_CurveCoef_Distance"));
+    m_CurveCoef_AllowedAngle = curveGet(tuning.readKey("m_CurveCoef_AllowedAngle"));
 }
 
 InteractiveObjectsManager::~InteractiveObjectsManager() {

@@ -675,10 +675,11 @@ constexpr f32 kNoiseRadiusDivisor = 5.0f;    // 0x10296360: the radii ease a fif
 void PlayableActor::stimuliLoad(const reflx::View& actor) {
     // The reflected fields (0x100E88A0's +0x8C8 .. +0x8D4)
     Tuning tuning(actor, kClassName);
-    m_Stimuli_SmellDistance = tuning.f("m_Stimuli_SmellDistance");
-    m_Stimuli_SmellNemesisDistance = tuning.f("m_Stimuli_SmellNemesisDistance");
-    m_Stimuli_AudioDistanceOnRun = tuning.f("m_Stimuli_AudioDistanceOnRun");
-    m_Stimuli_EnemyAttackFeedbackDistance = tuning.f("m_Stimuli_EnemyAttackFeedbackDistance");  // the anxious voice's
+    m_Stimuli_SmellDistance = tuning.readFloat("m_Stimuli_SmellDistance");
+    m_Stimuli_SmellNemesisDistance = tuning.readFloat("m_Stimuli_SmellNemesisDistance");
+    m_Stimuli_AudioDistanceOnRun = tuning.readFloat("m_Stimuli_AudioDistanceOnRun");
+    m_Stimuli_EnemyAttackFeedbackDistance =
+        tuning.readFloat("m_Stimuli_EnemyAttackFeedbackDistance");  // the anxious voice's
 }
 
 void PlayableActor::activated() {

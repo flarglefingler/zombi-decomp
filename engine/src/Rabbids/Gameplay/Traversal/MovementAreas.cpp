@@ -67,11 +67,11 @@ Ladder::Ladder(const reflx::View& values) : m_TrigLadderUnfold(values.structFiel
     Tuning tuning(values, kClassName);
     down_ = std::make_unique<InteractiveCallback>(values.structField("m_LadderDownCallback"));
     up_ = std::make_unique<InteractiveCallback>(values.structField("m_LadderUpCallback"));
-    m_UnfoldLadderOnShoot = tuning.b("m_UnfoldLadderOnShoot");
-    m_LadderBarDistance = tuning.f("m_LadderBarDistance");
-    m_LadderBarOffset = tuning.f("m_LadderBarOffset");
-    m_LadderBarCount = tuning.i("m_LadderBarCount");
-    m_LadderType = tuning.i("m_LadderType");
+    m_UnfoldLadderOnShoot = tuning.readBool("m_UnfoldLadderOnShoot");
+    m_LadderBarDistance = tuning.readFloat("m_LadderBarDistance");
+    m_LadderBarOffset = tuning.readFloat("m_LadderBarOffset");
+    m_LadderBarCount = tuning.readInt("m_LadderBarCount");
+    m_LadderType = tuning.readInt("m_LadderType");
     for (size_t i = 0; i < 2; i++) m_LadderParts[i] = values.keyElement("m_LadderParts", i).value_or(0);
 }
 
@@ -244,12 +244,12 @@ void Ladder::unfold() {
 
 CrouchArea::CrouchArea(const reflx::View& values) : InteractiveTemplate(values, kClassName), m_Text(values, "m_Text") {
     Tuning tuning(values, kClassName);
-    m_AllowedAngle = tuning.f("m_AllowedAngle");
-    m_AllowedVerticalAngle = tuning.f("m_AllowedVerticalAngle");
-    m_Range = tuning.f("m_Range");
-    m_Angle = tuning.f("m_Angle");
-    m_InteractionOnlyInZDE = tuning.b("m_InteractionOnlyInZDE");
-    m_NoZombieGrab = tuning.b("m_NoZombieGrab");
+    m_AllowedAngle = tuning.readFloat("m_AllowedAngle");
+    m_AllowedVerticalAngle = tuning.readFloat("m_AllowedVerticalAngle");
+    m_Range = tuning.readFloat("m_Range");
+    m_Angle = tuning.readFloat("m_Angle");
+    m_InteractionOnlyInZDE = tuning.readBool("m_InteractionOnlyInZDE");
+    m_NoZombieGrab = tuning.readBool("m_NoZombieGrab");
 }
 
 void CrouchArea::reset() {
@@ -325,12 +325,12 @@ void turnHalf(Gear::Vec3& axisX, Gear::Vec3& axisY) {
 
 SlideArea::SlideArea(const reflx::View& values) : InteractiveTemplate(values, kClassName), m_Text(values, "m_Text") {
     Tuning tuning(values, kClassName);
-    allowedAngle_ = tuning.f("m_AllowedAngle");
-    m_AllowedVerticalAngle = tuning.f("m_AllowedVerticalAngle");
-    m_Range = tuning.f("m_Range");
-    angle_ = tuning.f("m_Angle");
-    m_InteractionWidth = tuning.f("m_InteractionWidth");
-    m_InteractionOnlyInZDE = tuning.b("m_InteractionOnlyInZDE");
+    allowedAngle_ = tuning.readFloat("m_AllowedAngle");
+    m_AllowedVerticalAngle = tuning.readFloat("m_AllowedVerticalAngle");
+    m_Range = tuning.readFloat("m_Range");
+    angle_ = tuning.readFloat("m_Angle");
+    m_InteractionWidth = tuning.readFloat("m_InteractionWidth");
+    m_InteractionOnlyInZDE = tuning.readBool("m_InteractionOnlyInZDE");
 }
 
 void SlideArea::reset() {
@@ -485,13 +485,13 @@ ObstacleLow::ObstacleLow(const reflx::View& values)
     : InteractiveTemplate(values, kClassName), m_JumpOverText(values, "m_JumpOverText"),
       m_ClimbOverText(values, "m_ClimbOverText") {
     Tuning tuning(values, kClassName);
-    m_InteractionAngleFromSight = tuning.f("m_InteractionAngleFromSight");
-    m_InteractionLength = tuning.f("m_InteractionLength");
-    m_InteractionWidth = tuning.f("m_InteractionWidth");
-    m_Range = tuning.f("m_Range");
-    m_InteractionAnimation = tuning.u("m_InteractionAnimation");
-    m_Interaction2Sides = tuning.b("m_Interaction2Sides");
-    m_InteractionOnlyInZDE = tuning.b("m_InteractionOnlyInZDE");
+    m_InteractionAngleFromSight = tuning.readFloat("m_InteractionAngleFromSight");
+    m_InteractionLength = tuning.readFloat("m_InteractionLength");
+    m_InteractionWidth = tuning.readFloat("m_InteractionWidth");
+    m_Range = tuning.readFloat("m_Range");
+    m_InteractionAnimation = tuning.readUint("m_InteractionAnimation");
+    m_Interaction2Sides = tuning.readBool("m_Interaction2Sides");
+    m_InteractionOnlyInZDE = tuning.readBool("m_InteractionOnlyInZDE");
 }
 
 void ObstacleLow::reset() {

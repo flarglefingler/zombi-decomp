@@ -70,10 +70,10 @@ constexpr size_t kStockLifetime = 20;
 AI_Paffable::AI_Paffable(const reflx::View& values, const char* className) : Entity(values, className) {
     const reflx::View base = values.base(kClassName);
     const Tuning tuning(base, className);
-    playerOnly_ = tuning.b("m_paffableOnlyByPJ");
-    impact_ = tuning.b("m_Impact");
-    execFrequency_ = tuning.f("f_exec_frequency");
-    mass_ = tuning.f("m_Mass");
+    playerOnly_ = tuning.readBool("m_paffableOnlyByPJ");
+    impact_ = tuning.readBool("m_Impact");
+    execFrequency_ = tuning.readFloat("f_exec_frequency");
+    mass_ = tuning.readFloat("m_Mass");
     trigger_ = ai::Trigger(base.structField("trig_exec"));
 
     for (size_t i = 0; i < base.arraySize("trig_exec_add"); ++i) {
@@ -195,8 +195,8 @@ void AI_Paffable::methodsRegister() {
 
 RadarJammer::RadarJammer(const reflx::View& values) : AI_Paffable(values, kClassName) {
     const Tuning tuning(values, kClassName);
-    health_ = tuning.f("m_JammerHealth");
-    radius_ = tuning.f("m_JamRadius");  // [I, T284] the m_DebugRadius field is omitted
+    health_ = tuning.readFloat("m_JammerHealth");
+    radius_ = tuning.readFloat("m_JamRadius");  // [I, T284] the m_DebugRadius field is omitted
 }
 
 void RadarJammer::reset() {
@@ -267,13 +267,13 @@ reflx::Method methods[] = {{"Exec_ActivateZonePaf", 0, 0, activateZone}, {"Test_
 GPE_ZonePaf::GPE_ZonePaf(const reflx::View& values) {
     // 0x10184F10 / 0x101857A0: reflected defaults supply the damage and active lifetime.
     Tuning tuning(values, kClassName);
-    active_ = tuning.b("m_IsActifAtStart");
-    lifetime_ = tuning.f("m_ZonePaf_LifeTime");
-    damageRadius_ = curveGet(tuning.key("m_Damage_Radius"));
-    playerDamageRadius_ = curveGet(tuning.key("m_Damage_Radius_PCOnly"));
-    damage_ = tuning.f("m_Constant_Damage");
-    playerDamage_ = tuning.f("m_Constant_Damage_ifpc");
-    frequency_ = tuning.f("m_CountPafBySeconde");
+    active_ = tuning.readBool("m_IsActifAtStart");
+    lifetime_ = tuning.readFloat("m_ZonePaf_LifeTime");
+    damageRadius_ = curveGet(tuning.readKey("m_Damage_Radius"));
+    playerDamageRadius_ = curveGet(tuning.readKey("m_Damage_Radius_PCOnly"));
+    damage_ = tuning.readFloat("m_Constant_Damage");
+    playerDamage_ = tuning.readFloat("m_Constant_Damage_ifpc");
+    frequency_ = tuning.readFloat("m_CountPafBySeconde");
 }
 
 void GPE_ZonePaf::methodsRegister() { Rabbids::methodsRegister(kClassName, methods); }

@@ -23,27 +23,27 @@ namespace Rabbids {
 
 AppMountedWeapon::AppMountedWeapon(const reflx::View& values) : DRCApplication(values) {
     // 0x10209930 / 0x1020D930: the reflection fields, including the four C_Player constants.
-    const Tuning t(values, kClassName);
-    stopDelay_ = t.f("C_Player_Displacements_PadStopDelay");
-    horizontalThreshold_ = t.f("C_Player_Displacements_PadRotHorAccelThreshold");
-    horizontalSpeed_ = t.f("C_Player_Displacements_RotSpeedFromPad_Hor");
-    verticalSpeed_ = t.f("C_Player_Displacements_RotSpeedFromPad_Ver");
-    acceleration_ = curveGet(t.key("m_Move_Rotation_Accel"));
-    horizontalAcceleration_ = curveGet(t.key("m_Move_Rotation_HorAccel"));
-    horizontalCurve_ = curveGet(t.key("m_Move_Rotation_Horizontal"));
-    verticalCurve_ = curveGet(t.key("m_Move_Rotation_Vertical"));
-    diagonalCurve_ = curveGet(t.key("m_PadControl_DiagonalAccel"));
-    rotationAngleCoef_ = t.f("m_Coef_RotationAngleCamera");
-    gyroSamples_ = t.i("m_Gyro_ValueMaxStore_ForSmooth");
-    padCoefficient_ = t.f("m_Pad_CoefRotationFromAimView");
-    padTolerance_ = t.f("m_Pad_ToleranceNoPush");
-    gyroPitch_ = t.f("m_Gyro_CoefMulPitch");
-    gyroRoll_ = t.f("m_Gyro_CoefMulRoll");
-    shakeAmplitude_ = t.f("m_CameraSecondary_ShakeEmplitude");
-    shakeBlend_ = t.f("m_CameraSecondary_BlendShake");
-    crosshairMin_ = t.i("m_Crosshair_Hud_Frame_Min");
-    crosshairMax_ = t.i("m_Crosshair_Hud_Frame_Max");
-    anglePillow_ = t.f("m_PercentAngleMax_ForAirPillowReachMax");
+    const Tuning tuning(values, kClassName);
+    stopDelay_ = tuning.readFloat("C_Player_Displacements_PadStopDelay");
+    horizontalThreshold_ = tuning.readFloat("C_Player_Displacements_PadRotHorAccelThreshold");
+    horizontalSpeed_ = tuning.readFloat("C_Player_Displacements_RotSpeedFromPad_Hor");
+    verticalSpeed_ = tuning.readFloat("C_Player_Displacements_RotSpeedFromPad_Ver");
+    acceleration_ = curveGet(tuning.readKey("m_Move_Rotation_Accel"));
+    horizontalAcceleration_ = curveGet(tuning.readKey("m_Move_Rotation_HorAccel"));
+    horizontalCurve_ = curveGet(tuning.readKey("m_Move_Rotation_Horizontal"));
+    verticalCurve_ = curveGet(tuning.readKey("m_Move_Rotation_Vertical"));
+    diagonalCurve_ = curveGet(tuning.readKey("m_PadControl_DiagonalAccel"));
+    rotationAngleCoef_ = tuning.readFloat("m_Coef_RotationAngleCamera");
+    gyroSamples_ = tuning.readInt("m_Gyro_ValueMaxStore_ForSmooth");
+    padCoefficient_ = tuning.readFloat("m_Pad_CoefRotationFromAimView");
+    padTolerance_ = tuning.readFloat("m_Pad_ToleranceNoPush");
+    gyroPitch_ = tuning.readFloat("m_Gyro_CoefMulPitch");
+    gyroRoll_ = tuning.readFloat("m_Gyro_CoefMulRoll");
+    shakeAmplitude_ = tuning.readFloat("m_CameraSecondary_ShakeEmplitude");
+    shakeBlend_ = tuning.readFloat("m_CameraSecondary_BlendShake");
+    crosshairMin_ = tuning.readInt("m_Crosshair_Hud_Frame_Min");
+    crosshairMax_ = tuning.readInt("m_Crosshair_Hud_Frame_Max");
+    anglePillow_ = tuning.readFloat("m_PercentAngleMax_ForAirPillowReachMax");
 }
 
 std::string AppMountedWeapon::name() const {

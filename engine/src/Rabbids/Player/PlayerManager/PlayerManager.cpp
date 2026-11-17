@@ -190,16 +190,16 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
 
     Tuning tuning(mng, kClassName);
     forceUseNetworkPlayer_ = mng.boolField("m_ForceUseNetworkPlayer").value_or(false);  // +0x44
-    m_KeyPlayableModelObject = tuning.u("m_KeyPlayableModelObject");                     // PC_Actor.obj
-    cameraModel_ = tuning.u("m_KeyCameraModelObject");                                   // CineCAM_mesh.obj
-    m_KeyRebirthCinePlayerModel = tuning.key("m_KeyRebirthCinePlayerModel");
-    m_YoungAgeMin = tuning.i("m_YoungAgeMin");
-    youngAgeMax_ = tuning.i("m_YoungAgeMax");
-    oldAgeMin_ = tuning.i("m_OldAgeMin");
-    oldAgeMax_ = tuning.i("m_OldAgeMax");
-    m_Uplay_ScoreToBite = tuning.u("m_Uplay_ScoreToBite");          // registration 0x102DEA2C
-    m_LoadingSoundBank = tuning.key("m_LoadingSoundBank");          // +0x1018: SND_Menu_Music_Loading.obj
-    m_LocalizationMenuBank = tuning.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
+    m_KeyPlayableModelObject = tuning.readUint("m_KeyPlayableModelObject");                     // PC_Actor.obj
+    cameraModel_ = tuning.readUint("m_KeyCameraModelObject");                                   // CineCAM_mesh.obj
+    m_KeyRebirthCinePlayerModel = tuning.readKey("m_KeyRebirthCinePlayerModel");
+    m_YoungAgeMin = tuning.readInt("m_YoungAgeMin");
+    youngAgeMax_ = tuning.readInt("m_YoungAgeMax");
+    oldAgeMin_ = tuning.readInt("m_OldAgeMin");
+    oldAgeMax_ = tuning.readInt("m_OldAgeMax");
+    m_Uplay_ScoreToBite = tuning.readUint("m_Uplay_ScoreToBite");          // registration 0x102DEA2C
+    m_LoadingSoundBank = tuning.readKey("m_LoadingSoundBank");          // +0x1018: SND_Menu_Music_Loading.obj
+    m_LocalizationMenuBank = tuning.readKey("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
 
     for (size_t i = 0, n = mng.arraySize("m_ItemDiscoveryDialogs"); i < n; i++) {
         const reflx::View row = mng.element("m_ItemDiscoveryDialogs", i);  // +0x1008, 8 bytes a row
@@ -209,7 +209,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
         m_ItemDiscoveryDialogs.push_back(dialog);
     }
 
-    m_crvMiniMapRevealBlink = tuning.key("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
+    m_crvMiniMapRevealBlink = tuning.readKey("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
 
     for (size_t i = 0, n = mng.arraySize("m_WogList"); i < n; i++) {
         const reflx::View wog = mng.element("m_WogList", i);

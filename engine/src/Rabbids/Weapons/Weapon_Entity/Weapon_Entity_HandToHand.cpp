@@ -100,13 +100,13 @@ Weapon_Entity_HandToHand::Weapon_Entity_HandToHand(const reflx::View& values)
     : Weapon_Entity(values.base("rabbids::Weapon_Entity"), kClassName) {
     // 0x10065740 (the sphere cast's and the debug fields aren't read: the sphere sweep isn't mirrored)
     Tuning tuning(values, kClassName);
-    m_Paf_MaxTargets = tuning.i("m_Paf_MaxTargets");
-    m_Effect_PafImpulse = tuning.f("m_Effect_PafImpulse");
-    m_CapsuleCast_Radius = tuning.f("m_CapsuleCast_Radius");
-    m_CapsuleCast_Length = tuning.f("m_CapsuleCast_Length");
+    m_Paf_MaxTargets = tuning.readInt("m_Paf_MaxTargets");
+    m_Effect_PafImpulse = tuning.readFloat("m_Effect_PafImpulse");
+    m_CapsuleCast_Radius = tuning.readFloat("m_CapsuleCast_Radius");
+    m_CapsuleCast_Length = tuning.readFloat("m_CapsuleCast_Length");
     for (size_t i = 0; i < 2 && i < values.arraySize("m_Strain_AnimSpeedRatioCurve"); i++)
         m_Strain_AnimSpeedRatioCurve[i] = curveGet(values.keyElement("m_Strain_AnimSpeedRatioCurve", i).value_or(0));
-    m_Strain_AnimStaminaFactorCurve = curveGet(tuning.key("m_Strain_AnimStaminaFactorCurve"));
+    m_Strain_AnimStaminaFactorCurve = curveGet(tuning.readKey("m_Strain_AnimStaminaFactorCurve"));
     m_Attack_Push = AttackType(values.structField("m_Attack_Push"));
 }
 

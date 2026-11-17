@@ -781,16 +781,17 @@ f32 curveInverse(MathCurve* curve, f32 y, i32 n, f32 a, f32 b) {
 void HumanPuppetFPS::recoilDefaultsRead(const reflx::View& values) {
     // The puppet's own recoil curves, which a weapon without one falls back to (+0x608 .. +0x63C)
     Tuning tuning(values, kClassName);
-    m_IK_ShootRecoil_VerticalOffsetCurve_Default = curveGet(tuning.key("m_IK_ShootRecoil_VerticalOffsetCurve_Default"));
+    m_IK_ShootRecoil_VerticalOffsetCurve_Default =
+        curveGet(tuning.readKey("m_IK_ShootRecoil_VerticalOffsetCurve_Default"));
     m_IK_ShootRecoil_HorizontalOffsetCurve_Default =
-        curveGet(tuning.key("m_IK_ShootRecoil_HorizontalOffsetCurve_Default"));
-    m_IK_ShootRecoil_GaugeCurve_Default = curveGet(tuning.key("m_IK_ShootRecoil_GaugeCurve_Default"));
-    m_IK_ShootRecoil_GaugeFactor_Default = curveGet(tuning.key("m_IK_ShootRecoil_GaugeFactor_Default"));
-    m_IK_ShootRecoil_VerticalAnimCurve_Default = curveGet(tuning.key("m_IK_ShootRecoil_VerticalAnimCurve_Default"));
+        curveGet(tuning.readKey("m_IK_ShootRecoil_HorizontalOffsetCurve_Default"));
+    m_IK_ShootRecoil_GaugeCurve_Default = curveGet(tuning.readKey("m_IK_ShootRecoil_GaugeCurve_Default"));
+    m_IK_ShootRecoil_GaugeFactor_Default = curveGet(tuning.readKey("m_IK_ShootRecoil_GaugeFactor_Default"));
+    m_IK_ShootRecoil_VerticalAnimCurve_Default = curveGet(tuning.readKey("m_IK_ShootRecoil_VerticalAnimCurve_Default"));
     m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default =
-        curveGet(tuning.key("m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default"));
+        curveGet(tuning.readKey("m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default"));
     m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default =
-        curveGet(tuning.key("m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default"));
+        curveGet(tuning.readKey("m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default"));
 }
 
 void HumanPuppetFPS::weaponSet(Weapon_Entity* weapon) {

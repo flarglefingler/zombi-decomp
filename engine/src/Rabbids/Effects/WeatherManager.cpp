@@ -152,26 +152,27 @@ reflx::Method g_methods[] = {
 
 WeatherManager::WeatherManager(const reflx::View& values) {
     const Tuning tuning(values, kClassName);  // 0x102B80E0; instance over class defaults
-    lightTime_ = tuning.f("m_Weather_Time_LightWeather");
-    heavyTime_ = tuning.f("m_Weather_Time_HeavyWeather");
-    objectAlpha_ = {curveGet(tuning.key("m_Weather_Objects_LightAlphaCoeff")),
-                    curveGet(tuning.key("m_Weather_Objects_HeavyAlphaCoeff"))};
-    coneAlpha_ = {curveGet(tuning.key("m_Weather_Cone_LightAlphaCoeff")),
-                  curveGet(tuning.key("m_Weather_Cone_HeavyAlphaCoeff"))};
-    insideAlpha_ = {curveGet(tuning.key("m_Weather_Inside_LightAlphaCoeff")),
-                    curveGet(tuning.key("m_Weather_Inside_HeavyAlphaCoeff"))};
-    splashCoeff_ = {curveGet(tuning.key("m_Weather_SSG_LightCoeff")), curveGet(tuning.key("m_Weather_SSG_HeavyCoeff"))};
-    coneBlendIn_ = tuning.f("m_Weather_Cone_BlendIn");
-    coneBlendOut_ = tuning.f("m_Weather_Cone_BlendOut");
-    insideBlendIn_ = tuning.f("m_Weather_Inside_BlendIn");
-    insideBlendOut_ = tuning.f("m_Weather_Inside_BlendOut");
-    cameraRainKey_ = tuning.key("m_VFX_Camera_Rain");
-    cameraRainDrcKey_ = tuning.key("m_VFX_Camera_Rain_DRC");
-    onLensKey_ = tuning.key("m_VFX_Camera_Rain_OnLens");
-    cameraAngle_ = curveGet(tuning.key("m_VFX_Camera_Angle"));
-    onLensAngle_ = tuning.f("m_OnLens_Angle");
-    onLensDelay_ = tuning.f("m_OnLens_Delay");
-    onLensDelayCurrent_ = tuning.f("m_OnLens_DelayCurrent");
+    lightTime_ = tuning.readFloat("m_Weather_Time_LightWeather");
+    heavyTime_ = tuning.readFloat("m_Weather_Time_HeavyWeather");
+    objectAlpha_ = {curveGet(tuning.readKey("m_Weather_Objects_LightAlphaCoeff")),
+                    curveGet(tuning.readKey("m_Weather_Objects_HeavyAlphaCoeff"))};
+    coneAlpha_ = {curveGet(tuning.readKey("m_Weather_Cone_LightAlphaCoeff")),
+                  curveGet(tuning.readKey("m_Weather_Cone_HeavyAlphaCoeff"))};
+    insideAlpha_ = {curveGet(tuning.readKey("m_Weather_Inside_LightAlphaCoeff")),
+                    curveGet(tuning.readKey("m_Weather_Inside_HeavyAlphaCoeff"))};
+    splashCoeff_ = {curveGet(tuning.readKey("m_Weather_SSG_LightCoeff")),
+                    curveGet(tuning.readKey("m_Weather_SSG_HeavyCoeff"))};
+    coneBlendIn_ = tuning.readFloat("m_Weather_Cone_BlendIn");
+    coneBlendOut_ = tuning.readFloat("m_Weather_Cone_BlendOut");
+    insideBlendIn_ = tuning.readFloat("m_Weather_Inside_BlendIn");
+    insideBlendOut_ = tuning.readFloat("m_Weather_Inside_BlendOut");
+    cameraRainKey_ = tuning.readKey("m_VFX_Camera_Rain");
+    cameraRainDrcKey_ = tuning.readKey("m_VFX_Camera_Rain_DRC");
+    onLensKey_ = tuning.readKey("m_VFX_Camera_Rain_OnLens");
+    cameraAngle_ = curveGet(tuning.readKey("m_VFX_Camera_Angle"));
+    onLensAngle_ = tuning.readFloat("m_OnLens_Angle");
+    onLensDelay_ = tuning.readFloat("m_OnLens_Delay");
+    onLensDelayCurrent_ = tuning.readFloat("m_OnLens_DelayCurrent");
 }
 
 WeatherManager::~WeatherManager() {

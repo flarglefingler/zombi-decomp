@@ -685,12 +685,12 @@ MiniMap_Objective::MiniMap_Objective(const reflx::View& values) : ScannerPickabl
     Tuning tuning(values, kClassName);
     m_mission_enumID = enumValue(values, "m_mission_enumID");
     m_objective_enumID = enumValue(values, "m_objective_enumID");
-    m_icon = tuning.i("m_icon");
-    m_CircleRadius = tuning.f("m_CircleRadius");
-    tvDisplayOn_ = tuning.b("mb_TV_Display_ON");
-    m_TV_Display_Z_Offset = tuning.f("m_TV_Display_Z_Offset");
-    m_Use_Specific_MiniMap_Floor = tuning.b("m_Use_Specific_MiniMap_Floor");
-    m_Specific_MiniMap_Floor_ID = tuning.i("m_Specific_MiniMap_Floor_ID");
+    m_icon = tuning.readInt("m_icon");
+    m_CircleRadius = tuning.readFloat("m_CircleRadius");
+    tvDisplayOn_ = tuning.readBool("mb_TV_Display_ON");
+    m_TV_Display_Z_Offset = tuning.readFloat("m_TV_Display_Z_Offset");
+    m_Use_Specific_MiniMap_Floor = tuning.readBool("m_Use_Specific_MiniMap_Floor");
+    m_Specific_MiniMap_Floor_ID = tuning.readInt("m_Specific_MiniMap_Floor_ID");
 }
 
 namespace {

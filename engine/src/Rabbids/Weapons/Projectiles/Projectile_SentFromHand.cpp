@@ -19,21 +19,21 @@ constexpr Gear::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
 Projectile_SentFromHand::Projectile_SentFromHand(const reflx::View& values)
     : Projectile_Throwing(values.base("rabbids::Projectile_Throwing"), kClassName) {
     // 0x10049600, the fields 0x1004AAC0 registers
-    Tuning t(values, kClassName);
-    m_IdleFx_Template = t.key("m_IdleFx_Template");
-    m_IdleFx_offset = t.v("m_IdleFx_offset");
-    m_Trajectory_Curve = t.key("m_Trajectory_Curve");
-    m_AngularVelocity_AxePercentBanking = t.f("m_AngularVelocity_AxePercentBanking");
-    m_AngularVelocity_Speed = t.f("m_AngularVelocity_Speed");
-    m_CollReaction = t.i("m_CollReaction");
-    m_CollReact_TimerBeforeEffect = t.f("m_CollReact_TimerBeforeEffect");
-    m_LinearDamping = t.f("m_LinearDamping");
-    m_AngularDamping = t.f("m_AngularDamping");
-    m_DeadIfShooting = t.b("m_DeadIfShooting");
-    m_Effect = t.key("m_Effect");
-    m_SoundImpact_DelayBetweenTwoPlay = t.f("m_SoundImpact_DelayBetweenTwoPlay");
-    m_SoundImpact_MinSpeedbyLinearVelocity = t.f("m_SoundImpact_MinSpeedbyLinearVelocity");
-    m_SoundRoll_MinSpeedbyAngularVelocity = t.f("m_SoundRoll_MinSpeedbyAngularVelocity");
+    Tuning tuning(values, kClassName);
+    m_IdleFx_Template = tuning.readKey("m_IdleFx_Template");
+    m_IdleFx_offset = tuning.readVec3("m_IdleFx_offset");
+    m_Trajectory_Curve = tuning.readKey("m_Trajectory_Curve");
+    m_AngularVelocity_AxePercentBanking = tuning.readFloat("m_AngularVelocity_AxePercentBanking");
+    m_AngularVelocity_Speed = tuning.readFloat("m_AngularVelocity_Speed");
+    m_CollReaction = tuning.readInt("m_CollReaction");
+    m_CollReact_TimerBeforeEffect = tuning.readFloat("m_CollReact_TimerBeforeEffect");
+    m_LinearDamping = tuning.readFloat("m_LinearDamping");
+    m_AngularDamping = tuning.readFloat("m_AngularDamping");
+    m_DeadIfShooting = tuning.readBool("m_DeadIfShooting");
+    m_Effect = tuning.readKey("m_Effect");
+    m_SoundImpact_DelayBetweenTwoPlay = tuning.readFloat("m_SoundImpact_DelayBetweenTwoPlay");
+    m_SoundImpact_MinSpeedbyLinearVelocity = tuning.readFloat("m_SoundImpact_MinSpeedbyLinearVelocity");
+    m_SoundRoll_MinSpeedbyAngularVelocity = tuning.readFloat("m_SoundRoll_MinSpeedbyAngularVelocity");
 }
 
 Projectile_SentFromHand::~Projectile_SentFromHand() {
