@@ -2,7 +2,18 @@
 
 #include <string>
 
-#include "Rabbids/UserInterface/Hud/hud_element.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
+
+// HudBagItem (header): the one class of this file, HudBagItem, a slot of the GamePad's inventory screen (the bag's
+// slots, the loot slots and the dragged item). It is a HudElement (the slot's clip) that also drives four movie
+// elements of its own, the item's icon, its count, its maximum and the selection frame, and owns the touch zone
+// that the mouse presses on PC. It has no table slot id (it is not a behaviour); its vtable is 0x1032C9F4.
+// Was: HudBagItem.h / HudBagItem.cpp (never folded together with another file).
+// Specified in docs/gameplay/inventory.md 9.4 (the screen's model) and docs/gameplay/quest_items.md (the icons).
+
+namespace Rabbids {
+
+class PlayerManager;
 
 // A bag item element (0x94 bytes, constructor 0x101259B0, vtable 0x1032C9F4; no RTTI, so the name is ours): a
 // HUD element (the slot's clip) with four parts of its own, the content (the item's icon, a frame
@@ -10,12 +21,18 @@
 // keeps for each of its 30 slots (bag_<n>), its 32 loot slots (Loot<n>) and the dragged item
 // (dps_dragNdrop) on HUD_COMMANDER (FIRe's player 2), with its touch zone in the controller (+0x3C,
 // +0x40), which the PC's mouse reaches (docs/gameplay/inventory.md 9.4)
-namespace Rabbids {
-
-class PlayerManager;
 
 class HudBagItem final : public HudElement {
 public:
+    // The colour modes of the count and the maximum (+0x68, +0x64): the colour their text takes, or none.
+    static constexpr i32 kCountModeGreen = 1;
+    static constexpr i32 kCountModeRed = 2;
+    static constexpr i32 kCountModeNone = 3;  // no text (an empty slot)
+    static constexpr i32 kCountModeOrange = 4;
+
+    // The zone id that means "no zone" (+0x3C).
+    static constexpr u32 kNoZone = 0x80;
+
     // 0x101259B0: the main element's dps id and the parts' (content, count, max, selection); the
     // flags 0xAF to send (visibility, frame, scale, size, position, alpha), nothing shown yet, the
     // counts 0 with the colour modes 3 (empty), the content's frame 1
@@ -48,7 +65,7 @@ public:
     void countShownSet(bool shown);
 
     // 0x10126450: the count (+0x5C) and the maximum (+0x60) with their colour modes (+0x68, +0x64:
-    // 1 green, 2 red, 3 none, 4 orange, else white / black)
+    // 1 green, 2 red, 3 none, 4 orange, else white / black; the kCountMode... constants)
     void countsSet(i32 count, i32 max, i32 countMode, i32 maxMode);
 
     // 0x101262E0: the content's frame sent at once (its element's frame through 0x10096440, then
@@ -76,7 +93,7 @@ public:
     bool zonePressed() const;
     bool zoneReleased() const;
 
-    // +0x3C: its zone in the controller, 0x80 none
+    // +0x3C: its zone in the controller, 0x80 none (kNoZone)
     u32 zone() const { return zone_; }
 
     // 0x101262A0 (the inventory application's reset, 0x101FF8C0): the flags 0xAF to send, no zone
@@ -85,20 +102,27 @@ public:
     void reset();
 
 private:
+    // The parts' flags (+0x90): what the next update has still to send to the parts' movie elements.
+    static constexpr u32 kPartCountText = 0x02;      // the count's and the maximum's texts
+    static constexpr u32 kPartContentFrame = 0x20;   // the content's frame
+    static constexpr u32 kPartCountShown = 0x40;     // the count and the maximum shown or hidden
+    static constexpr u32 kPartSelection = 0x80;      // the selection shown or hidden
+    static constexpr u32 kPartFlagsAll = 0xAF;       // what the constructor and the reset set: all of them to send
+
     std::string contentId_, countId_, maxId_, selectionId_;  // +0x58, +0x6C, +0x7C, +0x74
     i32 content_ = -1, count_ = -1, max_ = -1, selection_ = -1;  // +0x44, +0x48, +0x4C, +0x50
     i32 countValue_ = 0;    // +0x5C
     i32 maxValue_ = 0;      // +0x60
-    i32 maxMode_ = 3;       // +0x64
-    i32 countMode_ = 3;     // +0x68
+    i32 maxMode_ = kCountModeNone;    // +0x64
+    i32 countMode_ = kCountModeNone;  // +0x68
     i32 countShown_ = -1;   // +0x70
     i32 selected_ = 0;      // +0x78
     bool partsShown_ = false;  // +0x80
     i32 contentFrame_ = 1;  // +0x84
     i32 frameSent_ = -1;    // +0x88
     i32 type_ = -1;         // +0x8C
-    u32 partFlags_ = 0xAF;  // +0x90 (the constructor's |= 0xAF on the base's 0)
-    u32 zone_ = 0x80;                         // +0x3C: the controller's zone, 0x80 none
+    u32 partFlags_ = kPartFlagsAll;  // +0x90 (the constructor's |= 0xAF on the base's 0)
+    u32 zone_ = kNoZone;                      // +0x3C: the controller's zone, 0x80 none
     PlayerManager* zoneController_ = nullptr; // +0x40
 };
 

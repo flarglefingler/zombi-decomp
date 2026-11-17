@@ -13,7 +13,7 @@
 // the name is ours). Its parts here: the cross HUD's four active text slots, which the interactions' prompts
 // go to (0x1012E530) and its update sends as displayActiveTextEvent (0x1012EEE0), the crosshairs,
 // the hit screen, the ten HUD elements it moves through the interface's movie elements and the loot
-// log on the left (hud_loot_log.cpp). docs/formats/fire.md 7, docs/gameplay/inventory.md 8.
+// log on the left (HudLogs.cpp). docs/formats/fire.md 7, docs/gameplay/inventory.md 8.
 namespace Rabbids {
 
 class Crosshair;
@@ -74,8 +74,26 @@ public:
     // The HUD elements (+0x4C...+0x70) in init's order, which the gamecode reaches by their
     // offsets: the health bar (+0x4C), the rebirth message (+0x50), the torch's battery gauge
     // (+0x6C) and the ammunition's (+0x70); null before init
-    enum : size_t { kHealthBar = 0, kRebirthMessage = 1, kBatteryIndicator = 8, kAmmoIndicator = 9 };
-    HudElement* element(size_t i) const { return elements_[i].get(); }
+    // (All ten, by their init position: dps_healthBar, dps_rebirth_message, dps_logloot_container,
+    // dps_logInfoMessage_container, dps_gamertag_message, dps_XP_Bar, dps_levelNr_player,
+    // dps_speedUpIcon, dps_battery_power_indicator, dps_ammo_indicator)
+    enum : size_t {
+        kHealthBar = 0,
+        kRebirthMessage = 1,
+        kLootLogContainer = 2,
+        kInfoLogContainer = 3,
+        kGamerTagMessage = 4,
+        kXpBar = 5,
+        kLevelNumber = 6,
+        kSpeedUpIcon = 7,
+        kBatteryIndicator = 8,
+        kAmmoIndicator = 9
+    };
+
+    static constexpr size_t kCrosshairCount = 6;  // +0x30...+0x44
+    static constexpr size_t kElementCount = 10;   // +0x4C...+0x70
+
+    HudElement* element(size_t index) const { return elements_[index].get(); }
 
     // The current crosshair (+0x30 + +0xC × 4), which the weapons and the player's aim drive, and
     // the index the weapons write (+0xC: m_Crosshair_Id when aiming, 0 otherwise); null before init
@@ -86,18 +104,18 @@ public:
 
     // 0x1012FCB0 / 0x1012FCD0: the hit screen's alpha and visibility, with one (0x1012C690,
     // 0x1012C6B0), which its update sends (0x1012C6D0)
-    void hitScreenAlphaSet(f32 a);
-    void hitScreenVisibleSet(bool v);
+    void hitScreenAlphaSet(f32 alpha);
+    void hitScreenVisibleSet(bool visible);
 
-    // 0x1012DAD0 (hud_reset.cpp), from the game flow's front-end return (0x1019F7F0): the movie's variables
+    // 0x1012DAD0 (Hud.cpp), from the game flow's front-end return (0x1019F7F0): the movie's variables
     // sent back to their blank values, the logs emptied and the parts deleted
     void reset();
 
-    // 0x1012E070 (hud_loot_log.cpp): the loot log emptied (DisplayLogLootEvent "0", every line's
+    // 0x1012E070 (HudLogs.cpp): the loot log emptied (DisplayLogLootEvent "0", every line's
     // RemoveLogLootEvent and its element deleted); the player's death does it too
     void lootLogClear();
 
-    // 0x1012D4C0 (hud_loot_log.cpp): a line on the loot log: `text`, or with a `type` the item's name
+    // 0x1012D4C0 (HudLogs.cpp): a line on the loot log: `text`, or with a `type` the item's name
     // (GameManager::itemName); `kind` 8 a level up, 10 replacing the line of kind 10; the older lines
     // one row down, the log shown and its fade restarted. (Nothing with the game flow's +0xF4: [I]
     // clear here)
@@ -125,13 +143,18 @@ public:
 
     // 0x1012EB30: displayDpadInventoryEvent with nine arguments: a, f, g, h, i as "%d", then b, c,
     // d, e as "%.2d"
-    void dpadInventoryDisplay(i32 a, i32 b, i32 c, i32 d, i32 e, i32 f, i32 g, i32 h, i32 i);
+    //
+    // The names are ours ([I]; the callers send 0 and four 5s to blank it): `shown` is the first
+    // argument, `count1`...`count4` the four "%.2d" ones (b, c, d, e) and `icon1`...`icon4` the four
+    // "%d" ones after the first (f, g, h, i); blank icon 5
+    void dpadInventoryDisplay(i32 shown, i32 count1, i32 count2, i32 count3, i32 count4, i32 icon1, i32 icon2,
+                              i32 icon3, i32 icon4);
 
     // The survivor's introduction (docs/gameplay/flow/death.md 6). Exec_DisplayRebirthMessage
     // (0x1001B5E0 -> 0x1001F7A0) writes its duration (+0x28) and state (+0x1C: 1 shown, 0 to hide)
     void rebirthMessageSet(bool display, f32 time) {
         rebirthDuration_ = time;
-        rebirthState_ = display ? 1 : 0;
+        rebirthState_ = display ? kRebirthShow : kRebirthHide;
     }
 
     i32 rebirthState() const { return rebirthState_; }  // tools
@@ -142,14 +165,17 @@ public:
     // +0xD8: the GamePad's part (hud_drc.h), which the init makes with +0xDD; null without
     HudDrc* drcPart() const { return drcPart_.get(); }
 
-    // The missions' recap (Rabbids/UserInterface/Hud/hud_recap.cpp; the mission manager's banners)
+    // The missions' recap (Rabbids/UserInterface/Hud/Hud.cpp; the mission manager's banners)
     // 0x1012ECC0: displayRecapEvent(a, "1", "MAIN MISSION", b), a and b as "%d"
-    void recapDisplay(i32 a, i32 b);
+    //
+    // `shown` is the first "%d" (1 opens, 0 closes the recap); `resetFlag` the last (1 only in the HUD's
+    // reset, 0 in the missions' recap)
+    void recapDisplay(i32 shown, i32 resetFlag);
 
     // 0x1012F530: hideAllRecapEvent(the byte as "%d")
-    void recapHideAll(u8 v);
+    void recapHideAll(u8 hide);
 
-    // The CCTV log (Rabbids/UserInterface/Hud/hud_cctv_log.cpp; the resources manager's, docs/gameplay/loot.md 8)
+    // The CCTV log (Rabbids/UserInterface/Hud/Hud.cpp; the resources manager's, docs/gameplay/loot.md 8)
     // 0x1012E9A0: displayCCTVLogEvent(shown as "%d", the text)
     void cctvLogShow(bool shown, const std::string& text);
 
@@ -158,7 +184,7 @@ public:
     void recapSubDisplay(const std::string& text, i32 state);
     void recapObjectiveDisplay(const std::string& text, i32 state);
 
-    // The survivors' name tags (hud_gamertag.cpp; the HUD's tag list, +0x90, 0xC bytes each: the tag's
+    // The survivors' name tags (HudLogs.cpp; the HUD's tag list, +0x90, 0xC bytes each: the tag's
     // element, its id, a reference to the zombie it belongs to)
     // 0x1012D2F0 (called by the former survivor's zombie, once): gamerTagAdderEvent("gamertag_<id>",
     // `name`, "<text 7/0x31> <score>", `identity` as "%d") to FIRe's player, then a HUD element of the
@@ -178,16 +204,25 @@ public:
 
     // Tools: the tag list's size and the id and element of each
     size_t gamerTagCount() const { return tags_.size(); }
-    i32 gamerTagId(size_t i) const { return tags_[i].id; }
-    const HudElement* gamerTagElement(size_t i) const { return tags_[i].element.get(); }
+    i32 gamerTagId(size_t index) const { return tags_[index].id; }
+    const HudElement* gamerTagElement(size_t index) const { return tags_[index].element.get(); }
 
     // Tools: the slots' texts (5, 4, 1, 2: +0x74, +0x78, +0x7C, +0x80)
-    const std::string& slot(size_t i) const { return slots_[i]; }
+    const std::string& slot(size_t index) const { return slots_[index]; }
     u32 player() const { return player_; }  // +0x00: the game player
     u32 firePlayer() const { return firePlayer_; }
 
 private:
-    // 0x1012CC90 / 0x1012CE00 (hud_reset.cpp): displayHumanPointEvent / displayZombiePointEvent
+    // FIRe's player 4: the TV HUD (HUD.feu), the game manager's HUD's player (0x10289E20)
+    static constexpr u32 kFirePlayerTv = 4;
+
+    // The rebirth message's state (+0x1C): what Exec_DisplayRebirthMessage writes (1 shown, 0 to hide)
+    // and what the update leaves it at once the message is over (-1)
+    static constexpr i32 kRebirthIdle = -1;
+    static constexpr i32 kRebirthHide = 0;
+    static constexpr i32 kRebirthShow = 1;
+
+    // 0x1012CC90 / 0x1012CE00 (Hud.cpp): displayHumanPointEvent / displayZombiePointEvent
     void pointEvent(const char* name, i32 points, i32 level);
 
     // 0x1012E190: the parts deleted
@@ -196,7 +231,7 @@ private:
     // 0x1012DF50: the info log emptied
     void infoLogClear();
 
-    // 0x10130020's loot part (hud_loot_log.cpp): while the timer runs (+0xC4 >= 0), each line below
+    // 0x10130020's loot part (HudLogs.cpp): while the timer runs (+0xC4 >= 0), each line below
     // row 4 slides 0.1 of a row a frame toward its row (y (row + ratio) × 50, its frame round((row +
     // ratio) × 0.25 × 45)), a line at row 4 removed; after 8 s the container fades 0.02 a frame, then
     // the log is emptied
@@ -207,7 +242,7 @@ private:
     bool isDrc() const;
 
     u32 player_ = 0;          // +0x00
-    u32 firePlayer_ = 4;      // +0x04
+    u32 firePlayer_ = kFirePlayerTv;  // +0x04
     bool reset_ = false;      // +0x08
     u32 crosshair_ = 0;       // +0x0C: the current crosshair
     bool initDone_ = false;   // +0x10
@@ -219,17 +254,17 @@ private:
     // L"%02d:%02d:%02d"); the first time (+0x20), dps_rebirth_message shown (0x10098A80(1)) and
     // sent to its frame 2 (flags | 0xC)
     void rebirthLogSend();
-    i32 rebirthState_ = -1;   // +0x1C
+    i32 rebirthState_ = kRebirthIdle;  // +0x1C
     bool rebirthShown_ = false;   // +0x20
     f32 rebirthTime_ = -1;    // +0x24: the time shown, -1 before the first frame
     f32 rebirthDuration_ = 3.0f;  // +0x28 (the constructor's 3.0)
-    std::array<std::unique_ptr<Crosshair>, 6> crosshairs_;  // +0x30...+0x44
+    std::array<std::unique_ptr<Crosshair>, kCrosshairCount> crosshairs_;  // +0x30...+0x44
     std::unique_ptr<HudHitScreen> hitScreen_;              // +0x48
 
     // +0x4C...+0x70: dps_healthBar, dps_rebirth_message, dps_logloot_container,
     // dps_logInfoMessage_container, dps_gamertag_message, dps_XP_Bar, dps_levelNr_player,
     // dps_speedUpIcon, dps_battery_power_indicator, dps_ammo_indicator
-    std::array<std::unique_ptr<HudElement>, 10> elements_;
+    std::array<std::unique_ptr<HudElement>, kElementCount> elements_;
 
     // +0x74, +0x78, +0x7C, +0x80: the slots of icons 5, 4, 1, 2. The DLL keeps the texts'
     // pointers (the templates' strings) and compares them as strings; here, copies

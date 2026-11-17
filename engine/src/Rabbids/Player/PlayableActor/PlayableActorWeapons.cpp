@@ -8,7 +8,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/UserInterface/Hud/HudCrosshair.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"

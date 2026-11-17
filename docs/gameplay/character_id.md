@@ -29,7 +29,7 @@ The identity is the game player's copy of the save's `PlayerDna` (`+0x3D0`, `0x1
 
 ## 3. Mirrored [V, 2026-10-16]
 
-`rabbids/drc/app_character_id.{h,cpp}`; the game player's `+0x454` (`Player::deaths`, restored with the kills and the play time, `rabbids/flow/save_manager.cpp`), the profile's high score (`SaveManager::profileHighScore`) and the sex's text (`PlayerManager::survivorSex`).
+`rabbids/drc/app_character_id.{h,cpp}`; the game player's `+0x454` (`Player::deaths`, restored with the kills and the play time, `rabbids/flow/SaveManager.cpp`), the profile's high score (`SaveManager::profileHighScore`) and the sex's text (`PlayerManager::survivorSex`).
 
 ## 4. Checks
 

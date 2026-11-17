@@ -1,5 +1,5 @@
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
-#include "Rabbids/Flow/cheat_gate.h"
+#include "Rabbids/Flow/Cheats.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/Inventory.h"

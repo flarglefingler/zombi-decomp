@@ -22,18 +22,17 @@
 #include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
-#include "Rabbids/Flow/basic_global.h"
-#include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Gameplay/Interactive/SafeHouseStations.h"
 #include "Rabbids/Gameplay/Loot/PickableObject.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/UserInterface/Hud/hud_element.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 
 namespace Rabbids::Inspection {
 

@@ -4,12 +4,10 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/UserInterface/Hud/HudCrosshair.h"
-#include "Rabbids/UserInterface/Hud/hud_element.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/Hud/string_format.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 // PlayableActorHud.cpp: rabbids::PlayableActor's part of the HUD (it has no class of its own).
@@ -47,7 +45,7 @@ constexpr i32 kLevelNoticeAlmost = 1;
 constexpr i32 kLevelNoticeGained = 2;
 constexpr f32 kLevelNoticeGainedDelay = 1.0f;  // the gained level's notice waits a second
 
-// A HUD element's flags (+0x38, hud_element.h): the frame plays, the frame to send, the alpha to send
+// A HUD element's flags (+0x38, HudElement.h): the frame plays, the frame to send, the alpha to send
 constexpr u32 kElementFramePlays = 4;
 constexpr u32 kElementFrameToSend = 8;
 constexpr u32 kElementAlphaToSend = 0x80;

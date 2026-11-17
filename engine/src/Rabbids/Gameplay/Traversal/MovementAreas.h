@@ -7,7 +7,7 @@
 #include "Rabbids/Audio/SoundPlayers.h"
 #include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 
 // The four places the player moves through with E, in the order of this file:
 //   rabbids::Ladder (registration 0x101757B0, constructor 0x10174AB0): a ladder with a callback at each end.

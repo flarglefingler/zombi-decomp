@@ -651,17 +651,12 @@ add_library(rabbids SHARED
   src/Rabbids/Bunnies/Horde/AI_Horde.cpp
   src/Rabbids/Managers/AIManager.cpp
   src/Rabbids/Effects/WeatherManager.cpp
-  src/Rabbids/Flow/outgame_manager.cpp
-  src/Rabbids/Flow/basic_global.cpp
-  src/Rabbids/UserInterface/Menus/MainMenu/main_menu_launcher.cpp
-  src/Rabbids/Flow/cheat_modes.cpp
-  src/Rabbids/Flow/cheat_gate.cpp
-  src/Rabbids/Flow/GameFlow/game_flow_debug_pause.cpp
-  src/Rabbids/UserInterface/Menus/debug_text.cpp
-  src/Rabbids/UserInterface/Menus/debug_input.cpp
-  src/Rabbids/UserInterface/Menus/developer_menus.cpp
-  src/Rabbids/UserInterface/Menus/debug_menu.cpp
-  src/Rabbids/UserInterface/Menus/cheat_menu.cpp
+  src/Rabbids/Flow/LevelManager.cpp
+  src/Rabbids/Flow/Universe.cpp
+  src/Rabbids/UserInterface/Menus/MainMenu/MainMenu.cpp
+  src/Rabbids/Flow/Cheats.cpp
+  src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp
+  src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp
   src/Rabbids/Gameplay/Interactive/InteractiveObjects.cpp
   src/Rabbids/Gameplay/Interactive/InteractiveObjectsManager.cpp
   src/Rabbids/Gameplay/AI_Mover.cpp
@@ -669,23 +664,13 @@ add_library(rabbids SHARED
   src/Rabbids/Gameplay/SondraAim.cpp
   src/Rabbids/Gameplay/Interactive/InteractiveTemplate.cpp
   src/Rabbids/Gameplay/Traversal/MovementAreas.cpp
-  src/Rabbids/Flow/check_point.cpp
   src/Rabbids/Gameplay/Interactive/InteractiveCallback.cpp
-  src/Rabbids/UserInterface/StringStruct.cpp
-  src/Rabbids/UserInterface/Hud/hud.cpp
-  src/Rabbids/UserInterface/Hud/hud_recap.cpp
-  src/Rabbids/UserInterface/Hud/hud_reset.cpp
-  src/Rabbids/UserInterface/Hud/hud_cctv_log.cpp
-  src/Rabbids/UserInterface/Hud/hud_gamertag.cpp
-  src/Rabbids/UserInterface/Hud/hud_loot_log.cpp
+  src/Rabbids/UserInterface/DialogManager.cpp
+  src/Rabbids/UserInterface/Hud/Hud.cpp
+  src/Rabbids/UserInterface/Hud/HudLogs.cpp
   src/Rabbids/UserInterface/Hud/HudBagItem.cpp
-  src/Rabbids/UserInterface/Hud/hud_drc.cpp
-  src/Rabbids/UserInterface/Hud/hud_drc_scanner.cpp
-  src/Rabbids/UserInterface/Hud/hud_drc_minimap.cpp
-  src/Rabbids/UserInterface/Hud/hud_element.cpp
-  src/Rabbids/UserInterface/Hud/HudCrosshair.cpp
-  src/Rabbids/UserInterface/Hud/hud_hit_screen.cpp
-  src/Rabbids/UserInterface/Hud/string_format.cpp
+  src/Rabbids/UserInterface/Hud/HudDrc.cpp
+  src/Rabbids/UserInterface/Hud/HudElement.cpp
   src/Rabbids/Player/PlayableActor/PlayableActorHud.cpp
   src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp
   src/Rabbids/Weapons/WeaponUpgrades.cpp
@@ -693,42 +678,22 @@ add_library(rabbids SHARED
   src/Rabbids/Bunnies/Spawning/PlayerZombieSpawner.cpp
   src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_jamming.cpp
   src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_macro_map.cpp
-  src/Rabbids/Flow/Universe.cpp
-  src/Rabbids/Flow/GameFlow/game_flow.cpp
-  src/Rabbids/Flow/GameFlow/game_flow_front.cpp
-  src/Rabbids/UserInterface/Menus/MainMenu/main_menu.cpp
-  src/Rabbids/UserInterface/Menus/MainMenu/main_menu_loading.cpp
+  src/Rabbids/Flow/GameFlow/GameFlow.cpp
+  src/Rabbids/Flow/GameFlow/GameFlowSession.cpp
   src/Rabbids/UserInterface/Menus/MainMenu/MainMenuOptions.cpp
   src/Rabbids/UserInterface/Menus/MainMenu/MainMenuSlots.cpp
-  src/Rabbids/UserInterface/Menus/MainMenu/menu_input.cpp
-  src/Rabbids/UserInterface/Menus/MainMenu/menu_list.cpp
-  src/Rabbids/Flow/GameFlow/game_flow_players.cpp
-  src/Rabbids/Flow/GameFlow/GameFlowSession.cpp
-  src/Rabbids/Flow/GameFlow/game_flow_death.cpp
-    src/Rabbids/Flow/GameFlow/game_flow_credits.cpp
-    src/Rabbids/Flow/GameFlow/game_flow_ending.cpp
-  src/Rabbids/Flow/GameFlow/game_flow_rebirth_rules.cpp
-  src/Rabbids/Flow/GameFlow/game_flow_level.cpp
-  src/Rabbids/Flow/flow_log.cpp
+  src/Rabbids/UserInterface/Menus/MainMenu/MenuControls.cpp
   src/Rabbids/Flow/Loading/LoadingManager.cpp
-  src/Rabbids/Save/SaveManager/save_manager.cpp
-  src/Rabbids/Save/SaveManager/save_manager_options.cpp
+  src/Rabbids/Save/SaveManager/SaveManager.cpp
+  src/Rabbids/Save/SaveManager/SaveManagerOptions.cpp
   src/Rabbids/Save/SaveManager/SaveManagerPlayer.cpp
-  src/Rabbids/Save/SaveManager/save_manager_world.cpp
   src/Rabbids/Save/SaveManager/SaveManagerRecords.cpp
   src/Rabbids/Save/SaveManager/SaveRecordNodes.cpp
-  src/Rabbids/Save/SaveManager/save_manager_operations.cpp
-  src/Rabbids/Save/Records/record_constructors.cpp
-  src/Rabbids/Save/Records/record_read.cpp
-  src/Rabbids/Save/Records/records_options.cpp
+  src/Rabbids/Save/Records/Records.cpp
+  src/Rabbids/Save/Records/RecordsWorld.cpp
   src/Rabbids/Save/Records/RecordsProfile.cpp
-  src/Rabbids/Save/Records/records_world.cpp
-  src/Rabbids/Flow/key_by_mission.cpp
   src/Rabbids/Flow/MapOverwriter.cpp
-  src/Rabbids/Flow/Loading/synchro_loading.cpp
-  src/Rabbids/Flow/Loading/shortcut_loading.cpp
-  src/Rabbids/Flow/Loading/dyn_loading.cpp
-  src/Rabbids/Flow/level_manager.cpp
+  src/Rabbids/Flow/Loading/LoadingKinds.cpp
   src/Rabbids/Triggers/Trigger.cpp
   src/Rabbids/Triggers/TriggerExec.cpp
   src/Rabbids/Triggers/TriggerExecObjects.cpp
@@ -737,20 +702,13 @@ add_library(rabbids SHARED
   src/Rabbids/Triggers/TriggerTest.cpp
   src/Rabbids/Triggers/TriggerTestGamePad.cpp
   src/Rabbids/Triggers/TriggerTestObjects.cpp
-  src/Rabbids/UserInterface/Dialog.cpp
   src/Rabbids/UserInterface/Hud/TutorialManager.cpp
-  src/Rabbids/UserInterface/dialog_manager.cpp
-  src/Rabbids/UserInterface/dialog_manager_line.cpp
-  src/Rabbids/UserInterface/dialog_manager_subtitles.cpp
-  src/Rabbids/UserInterface/Hud/hud_subtitle.cpp
   src/Rabbids/Triggers/Sequencer_LD.cpp
   src/Rabbids/Bunnies/Spawning/Section_LD.cpp
   src/Rabbids/Triggers/ActivatorEvent.cpp
-  src/Rabbids/Flow/Missions/mission.cpp
+  src/Rabbids/Flow/Missions/Mission.cpp
   src/Rabbids/Flow/Missions/MissionManager.cpp
-  src/Rabbids/Flow/Missions/mission_display.cpp
-  src/Rabbids/UserInterface/Hud/fire_localizer.cpp
-  src/Rabbids/UserInterface/Hud/fire_manager.cpp
+  src/Rabbids/UserInterface/Hud/FireManager.cpp
   src/Rabbids/Puppet/Outfits/Shape_Manager.cpp
   src/Rabbids/Entity/Entity.cpp
   src/Rabbids/Entity/Actor.cpp
@@ -816,7 +774,6 @@ add_library(rabbids SHARED
   src/Rabbids/Weapons/AimingHelper.cpp
   src/Rabbids/Gameplay/Loot/ItemsDropManager.cpp
   src/Rabbids/Gameplay/Loot/RessourcesManager.cpp
-  src/Rabbids/Flow/score_manager.cpp
   src/Rabbids/Player/Inventory.cpp
   src/Rabbids/UserInterface/GamePad/drc_application.cpp
   src/Rabbids/UserInterface/GamePad/drc_application_icons.cpp

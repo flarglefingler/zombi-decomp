@@ -39,7 +39,7 @@ address 0x00080025 2
 address 0x00080028 1
 address 0x0008002A 1
 address 0x01000032 1
-address 0xFFFFFFFF 1
+address 0xFFFFFFFF 6
 
 # wave 4.2b, the merge of the horde's files: the spawn point's busy bit was a constant in two parts; one copy stays (the same value, the same comment)
 address 0x20000000 1
@@ -79,7 +79,7 @@ address 0x10000002 2
 address 0x4D0FA0DC 1
 address 0x863D09FC 2
 address 0x9CC8DB4C 1
-address 0xFFFFFFFF 3
+address 0xFFFFFFFF 6
 
 # wave 4.5a, the merge into Gameplay/Doors/DoorStates: the two door parts each had the same constant
 # `kNoFlags` with this comment; the merged file has one
@@ -102,3 +102,33 @@ address 0x3F19999A 1
 address 0x3F933333 1
 address 0x3F99999A 1
 address 0x3FA66666 1
+# wave 4.7b, the readability rewrite of the save records: the reflection registrations' type words, class hashes and
+# the zero class column are named constants (Records.h kField*, kClassHash*); the value stays in the definition
+address 0x00000000 177
+address 0x00200400 43
+address 0x00200402 1
+address 0x00200405 17
+address 0x00200406 64
+address 0x00200410 3
+address 0x00200420 61
+address 0x00200427 3
+address 0x00200430 1
+address 0x00200434 1
+address 0x00201000 1
+address 0x00201002 1
+address 0x00201006 22
+address 0x00201405 1
+address 0x00201406 6
+address 0x00201420 38
+address 0x1416FF10 1
+address 0x38D019BB 2
+address 0x38D019BC 1
+address 0x3CF9DB31 3
+address 0x45C0219B 5
+address 0x6E64E0F4 18
+address 0x7AFB6CB5 12
+address 0xDB771297 4
+address 0xFA18F00B 1
+address 0xFFFFFFFF 6
+# wave 4.7c, the merge of DeveloperMenus: the identical colour constants of two parts are kept once
+address 0xFF00FFFF 2

@@ -117,7 +117,7 @@ Five sites per kind:
 
 - `Rabbids/UserInterface/GamePad/drc_application_icons.cpp:75` (Rabbids/UserInterface): `-1,    -1,    0xF0, 0xF1, 0xEB, 0xED,  0xF2,  0xF3,  0xEC,  0x112,`
 - `Rabbids/Bunnies/BaseEnemy_Puppet.cpp:126` (Rabbids/Bunnies): `return HitActionMap::get().find(key, &generic) ? generic : 0x80000;`
-- `Rabbids/Save/Records/records_options.cpp:15` (Rabbids/Save): `{"", reflx::hashName(""), 0x00201002, 0x00000000, 32},`
+- `Rabbids/Save/Records/RecordsWorld.cpp:240` (Rabbids/Save): `{"", reflx::hashName(""), 0x00201002, 0x00000000, 32},`
 - `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:61` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
 - `Rabbids/Gameplay/Interactive/SafeHouseStations.cpp:63` (Rabbids/Gameplay): `m_UseCCTVCallback.genericActionSet(0x1000011);`
 
@@ -502,6 +502,14 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 110 source files become 53 files (10 are one-class files that only move or rename).
 
+**Status (4.7a merged and rewritten, 2026-11-17)**: `Universe`, `Cheats`, `LevelManager`, `GameFlow`, `GameFlowSession` and `GameFlowDeath` are merged and, with `MapOverwriter` and `GameFlow.h`, rewritten ([cleanup-plan.md](cleanup-plan.md) section 12, "4.7a"); none of the files is built with `-ffp-contract=off`, so no group is mixed; the merged and the rewritten files are equal to the old ones by assembly and by the fingerprint apart from inlining inside the unit.
+
+**Status (4.7b merged and rewritten, 2026-11-17)**: `LoadingKinds`, `Mission`, `Records`, `RecordsWorld`, `SaveManager` and `SaveManagerOptions` are merged and, with `LoadingManager`, `MissionManager`, `RecordsProfile`, `SaveManagerPlayer`, `SaveManagerRecords` and `SaveRecordNodes`, rewritten (cleanup-plan.md section 12, "4.7b"). The batch is cut differently from the list below: it holds the loading, missions and save groups only (`DeveloperMenus` and `MainMenu` go to 4.7c with the menus, the hud and `DialogManager` to 4.7d). `Mission` is a case-only target (merged under a temporary name); two helper clashes were resolved by renaming (`fieldOrThrow` / `fieldOrNull`, `dynLoadingMethods` / `synchroLoadingMethods`); no file is built with `-ffp-contract=off`. The save records' registration functions stay whole and keep their rows (a per-record cut changed the code); their type words and class hashes have names. `SaveManager::treeUpdate` and `treeRead` stay whole too.
+
+**Status (4.7c merged and rewritten, 2026-11-17)**: `DeveloperMenus`, `MainMenu` and `MenuControls` are merged and, with `MainMenuOptions` and `MainMenuSlots`, rewritten (cleanup-plan.md section 12, "4.7c"); the identical colour constants and the `modes` / `onOff` helpers of the cheat and debug menus are kept once; none of the files is built with `-ffp-contract=off`. `MainMenu::displayUpdate` is the one cut function (the adjustment switch, inlined by the compiler).
+
+**Status (4.7d merged and rewritten, 2026-11-17)**: `Hud`, `HudElement`, `HudDrc`, `HudLogs`, `FireManager` and `DialogManager` are merged and, with `HudBagItem` and `TutorialManager`, rewritten (cleanup-plan.md section 12, "4.7d"); `Hud` is a case-only target (merged under a temporary name); the `event` helper is kept once, the two `number` are `number` and `numberWide`, the two method lists are `dialogMethods` and `dialogManagerMethods`; none of the files is built with `-ffp-contract=off`. **4.7 as a whole** (the worklist's 4.7a to 4.7c, cut into four batches by size: 4.7a Flow top level and GameFlow, 4.7b Loading, Missions and Save, 4.7c Menus, 4.7d Hud and DialogManager): 110 sources became 53 targets plus the files that only keep their names.
+
 Batches (about 50 sources each, cut between groups): **4.7a** (40 sources: `Universe`, `Cheats`, `MapOverwriter`, `LevelManager`, `GameFlow`, `GameFlowSession`, ...); **4.7b** (37 sources: `LoadingManager`, `Mission`, `MissionManager`, `Records`, `RecordsWorld`, `RecordsProfile`, ...); **4.7c** (33 sources: `MenuControls`, `FireManager`, `Hud`, `HudBagItem`, `HudElement`, `HudDrc`, ...).
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
@@ -518,7 +526,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `GameFlow` | 882 | `game_flow` 307; `game_flow_level` 190; `game_flow_players` 66; `GameFlow` 319 | pair split by name (`GameFlow.h` / `game_flow.cpp`); hub: header included by 61 files |
+| `GameFlow` | 882 | `game_flow` 307; `game_flow_level` 190; `game_flow_players` 66; `GameFlow` 319 | pair split by name (`GameFlow.h` / `GameFlow.cpp`); hub: header included by 61 files |
 | `GameFlowSession` | 706 | `game_flow_credits` 76; `game_flow_ending` 28; `game_flow_front` 119; `GameFlowSession` 483 |  |
 | `GameFlowDeath` | 381 | `game_flow_death` 258; `game_flow_debug_pause` 67; `game_flow_rebirth_rules` 56 |  |
 
@@ -532,13 +540,13 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Mission` | 390 | `mission` 44; `mission_display` 285; `Mission` 61 | pair split by name (`Mission.h` / `mission.cpp`) |
+| `Mission` | 390 | `mission` 44; `mission_display` 285; `Mission` 61 | pair split by name (`Mission.h` / the old `mission` source) |
 
 `Rabbids/Save/Records/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Records` | 165 | `record_constructors` 59; `record_read` 93; `Records` 13 | pair split by name (`Records.h` / `record_constructors.cpp`) |
+| `Records` | 165 | `record_constructors` 59; `record_read` 93; `Records` 13 | pair split by name (`Records.h` / `Records.cpp`) |
 | `RecordsWorld` | 326 | `records_options` 108; `records_world` 218 |  |
 
 `Rabbids/Save/SaveManager/`
@@ -558,7 +566,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `MainMenu` | 1298 | `main_menu` 859; `main_menu_launcher` 117; `main_menu_loading` 49; `MainMenu` 273 | pair split by name (`MainMenu.h` / `main_menu.cpp`); 1025 lines in one file |
+| `MainMenu` | 1298 | `main_menu` 859; `main_menu_launcher` 117; `main_menu_loading` 49; `MainMenu` 273 | pair split by name (`MainMenu.h` / `MainMenu.cpp`); 1025 lines in one file |
 | `MenuControls` | 655 | `menu_input` 328; `menu_list` 327 |  |
 
 `Rabbids/UserInterface/Hud/`
@@ -566,9 +574,9 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `FireManager` | 192 | `fire_localizer` 65; `fire_manager` 127 |  |
-| `Hud` | 853 | `hud` 413; `hud_cctv_log` 19; `hud_recap` 56; `hud_reset` 88; `Hud` 277 | pair split by name (`Hud.h` / `hud.cpp`); hub: header included by 50 files |
+| `Hud` | 853 | `hud` 413; `hud_cctv_log` 19; `hud_recap` 56; `hud_reset` 88; `Hud` 277 | pair split by name (`Hud.h` / the old `hud` source); hub: header included by 50 files |
 | `HudElement` | 528 | `HudCrosshair` 192; `hud_element` 290; `string_format` 46 | hub: header included by 47 files |
-| `HudDrc` | 324 | `hud_drc` 33; `hud_drc_minimap` 96; `hud_drc_scanner` 58; `HudDrc` 137 | pair split by name (`HudDrc.h` / `hud_drc.cpp`) |
+| `HudDrc` | 324 | `hud_drc` 33; `hud_drc_minimap` 96; `hud_drc_scanner` 58; `HudDrc` 137 | pair split by name (`HudDrc.h` / `HudDrc.cpp`) |
 | `HudLogs` | 393 | `hud_gamertag` 78; `hud_hit_screen` 72; `hud_loot_log` 159; `hud_subtitle` 84 |  |
 | `TutorialManager` | 310 | `TutorialManager` 310 |  |
 
@@ -576,7 +584,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `DialogManager` | 857 | `Dialog` 158; `dialog_manager` 278; `dialog_manager_line` 91; `dialog_manager_subtitles` 85; `StringStruct` 89; `DialogManager` 156 | pair split by name (`DialogManager.h` / `dialog_manager.cpp`); hub: header included by 48 files |
+| `DialogManager` | 857 | `Dialog` 158; `dialog_manager` 278; `dialog_manager_line` 91; `dialog_manager_subtitles` 85; `StringStruct` 89; `DialogManager` 156 | pair split by name (`DialogManager.h` / `DialogManager.cpp`); hub: header included by 48 files |
 
 ### 4.8 UserInterface/GamePad
 

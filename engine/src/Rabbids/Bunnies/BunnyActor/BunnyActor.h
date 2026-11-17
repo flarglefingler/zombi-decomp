@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include <memory>
 #include <vector>
 

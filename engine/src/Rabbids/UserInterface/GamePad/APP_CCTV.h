@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
-#include "Rabbids/UserInterface/Hud/hud_element.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Audio/SoundPlayers.h"
 
 namespace Rabbids {

@@ -123,3 +123,11 @@ a83ebe292faf54f50b76936ae78efe4ddca8d954
 c834476916b3774b4a9c421ba2eebc7d880ba584
 # wave 4.6b: the readability rewrite of the trigger-test, AI manager, game manager and game-material manager files
 1a1b01ce1e3b9a46727ba3628ef2a15383bff1b2
+# wave 4.7a: the readability rewrite of the flow files (Universe, Cheats, LevelManager, MapOverwriter, GameFlow)
+a0878e9f9354e2f64bc41d9a716dc2879f447e8e
+# wave 4.7b: the readability rewrite of the loading, mission and save files
+f1bc4748887f0a9295582bf11f6796d2d9ac7a25
+# wave 4.7c: the readability rewrite of the menus (DeveloperMenus, MainMenu, MenuControls)
+e382de0e591ddbcb7c5f6a952e9191eee0133476
+# wave 4.7d: the readability rewrite of the HUD and the dialogue manager
+b154534c4c309834c6e8c129523659aec58bdb08

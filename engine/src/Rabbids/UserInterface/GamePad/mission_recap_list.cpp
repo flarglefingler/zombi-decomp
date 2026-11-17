@@ -6,8 +6,7 @@
 
 #include "Rabbids/UserInterface/GamePad/MissionRecap.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/UserInterface/Hud/string_format.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"

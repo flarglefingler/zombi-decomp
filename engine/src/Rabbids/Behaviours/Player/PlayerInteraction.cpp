@@ -17,7 +17,7 @@
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
-#include "Rabbids/Flow/cheat_gate.h"
+#include "Rabbids/Flow/Cheats.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Entity/Actor.h"

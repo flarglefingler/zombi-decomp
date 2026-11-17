@@ -12,7 +12,7 @@
 #include <cmath>
 
 #include "Rabbids/Behaviours/Behaviour.h"
-#include "Rabbids/Flow/cheat_gate.h"
+#include "Rabbids/Flow/Cheats.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/GameMaterialManagers.h"
 #include "Rabbids/Math/Vector.h"

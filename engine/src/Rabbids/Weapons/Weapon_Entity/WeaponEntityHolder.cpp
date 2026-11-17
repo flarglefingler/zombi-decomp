@@ -5,7 +5,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/UserInterface/Hud/HudCrosshair.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
@@ -22,7 +22,7 @@
 
 namespace Rabbids {
 
-// rabbids::Weapon_Entity's crosshair: the HUD's current crosshair (Rabbids/UserInterface/Hud/HudCrosshair.h) as a
+// rabbids::Weapon_Entity's crosshair: the HUD's current crosshair (Rabbids/UserInterface/Hud/HudElement.h) as a
 // weapon with an owner drives it every update (0x100502C0 -> 0x10052220): shown at the weapon's
 // m_Crosshair_RatioScreenPosition, its alpha by the holder's speed (fading as the player walks
 // forward, 0 while running; 1 while aiming a melee weapon), its frame by the speed through

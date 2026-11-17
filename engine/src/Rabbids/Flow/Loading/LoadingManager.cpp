@@ -1,6 +1,6 @@
 #include "Rabbids/Flow/Loading/LoadingManager.h"
 
-#include "Rabbids/Flow/flow_log.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Effects/WeatherManager.h"
@@ -8,7 +8,18 @@
 namespace Rabbids {
 
 namespace {
-loading::Status status() { return g_loading_Interface ? g_loading_Interface->statusGet() : loading::kIdle; }
+// The mode the loader's own state is taken with (0x101B1E50): the same one a streaming request carries
+constexpr i32 kLoadModeLoaderState = 3;
+
+// The loader's slot whose state is the one in the world (loading::Interface vt+0x20(0), 0x101B1E50)
+constexpr i32 kLoaderCurrentSlot = 0;
+
+// The tools' log (--flow) entry of this file: the loading manager took a state as loaded (FlowEvent::kLoading
+// with a 2, no object; the DynLoading entries are 1 asked and 0 dropped, LoadingKinds.cpp)
+constexpr i32 kLogStateLoaded = 2;
+
+// The loader's status, idle when there is no loader
+loading::Status loaderStatus() { return g_loading_Interface ? g_loading_Interface->statusGet() : loading::kIdle; }
 }  // namespace
 
 LoadingManager::LoadingManager(const reflx::View& values) {
@@ -20,10 +31,10 @@ LoadingManager::LoadingManager(const reflx::View& values) {
 
 void LoadingManager::loadedTake() {
     // 0x101B1E50
-    const u32 s = g_loading_Interface ? g_loading_Interface->stateGet(0) : 0;
-    wanted_ = s;
-    wantedMode_ = 3;
-    loaded_ = s;
+    const u32 loaderState = g_loading_Interface ? g_loading_Interface->stateGet(kLoaderCurrentSlot) : 0;
+    wanted_ = loaderState;
+    wantedMode_ = kLoadModeLoaderState;
+    loaded_ = loaderState;
     handedMode_ = wantedMode_;
 }
 
@@ -31,8 +42,8 @@ void LoadingManager::giveUp(u32 state) {
     // 0x101B1E90
     if (wanted_ == 0 || wanted_ != state || (loaded_ != 0 && loaded_ == wanted_)) return;
     if (handed_ != 0 && handed_ == state) {
-        const loading::Status s = status();
-        if (s != loading::kCommitting && s != loading::kCommitted) {
+        const loading::Status currentStatus = loaderStatus();
+        if (currentStatus != loading::kCommitting && currentStatus != loading::kCommitted) {
             if (g_loading_Interface) g_loading_Interface->cancel(false);  // vt+0x14(0)
             handed_ = 0;
             kitsPending_ = kitsPending_ || kitsLoading_;
@@ -53,10 +64,12 @@ void LoadingManager::preload(u32 state, i32 mode) {
     }
 
     const bool loadedIsWanted = loaded_ != 0 && loaded_ == wanted_;
-    const bool a = wanted_ != state || !load_ || loadedIsWanted;
-    const bool b = wanted_ == 0 || wanted_ != state || load_ || loadedIsWanted;
 
-    if (wanted_ == 0 || (a && b)) {
+    // `state` is not the wanted one with its load asked / with only its preload asked
+    const bool notWantedToLoad = wanted_ != state || !load_ || loadedIsWanted;
+    const bool notWantedToPreload = wanted_ == 0 || wanted_ != state || load_ || loadedIsWanted;
+
+    if (wanted_ == 0 || (notWantedToLoad && notWantedToPreload)) {
         giveUp(wanted_);
         wanted_ = state;
         wantedMode_ = mode;
@@ -70,10 +83,12 @@ void LoadingManager::request(u32 state, i32 mode, bool keep) {
     // 0x101B2310
     if (loaded_ == 0 || loaded_ != state) {
         const bool loadedIsWanted = loaded_ != 0 && loaded_ == wanted_;
-        const bool a = wanted_ != state || !load_ || loadedIsWanted;
-        const bool b = wanted_ == 0 || wanted_ != state || load_ || loadedIsWanted;
 
-        if (wanted_ == 0 || (a && b)) giveUp(wanted_);
+        // `state` is not the wanted one with its load asked / with only its preload asked
+        const bool notWantedToLoad = wanted_ != state || !load_ || loadedIsWanted;
+        const bool notWantedToPreload = wanted_ == 0 || wanted_ != state || load_ || loadedIsWanted;
+
+        if (wanted_ == 0 || (notWantedToLoad && notWantedToPreload)) giveUp(wanted_);
         wanted_ = state;
         wantedMode_ = mode;
         load_ = true;
@@ -93,9 +108,9 @@ bool LoadingManager::isPreloaded(u32 state) const {
     // 0x101B2540
     if (wanted_ == 0 || load_ || (loaded_ != 0 && loaded_ == wanted_)) return false;
     if (handed_ == 0 || handed_ != state) return false;
-    const loading::Status s = status();
+    const loading::Status currentStatus = loaderStatus();
 
-    return s == loading::kLoaded || s == loading::kCommitted;
+    return currentStatus == loading::kLoaded || currentStatus == loading::kCommitted;
 }
 
 bool LoadingManager::isWantedPreload(u32 state) const {
@@ -117,9 +132,9 @@ void LoadingManager::kitsSet(const std::vector<u32>& kits) {
 
 bool LoadingManager::committing() const {
     // 0x101B1FD0
-    const loading::Status s = status();
-    if (handed_ == 0 && s == loading::kIdle) return false;
-    return s == loading::kCommitting || s == loading::kCommitted;
+    const loading::Status currentStatus = loaderStatus();
+    if (handed_ == 0 && currentStatus == loading::kIdle) return false;
+    return currentStatus == loading::kCommitting || currentStatus == loading::kCommitted;
 }
 
 void LoadingManager::cancel(bool force) {
@@ -150,17 +165,17 @@ void LoadingManager::step(bool hold) {
     const bool kitsIdle = !kitsPending_ && !kitsLoading_;
     const bool toLoad = !wantedLoaded || !kitsIdle;
 
-    if (handed_ == 0 && status() == loading::kIdle && !toLoad) return;
+    if (handed_ == 0 && loaderStatus() == loading::kIdle && !toLoad) return;
 
     // Another state handed and not committing yet: cancelled
-    if ((handed_ != 0 || status() != loading::kIdle) && !committing() && (handed_ == 0 || handed_ != wanted_) &&
+    if ((handed_ != 0 || loaderStatus() != loading::kIdle) && !committing() && (handed_ == 0 || handed_ != wanted_) &&
         handed_ != 0) {
         cancel(hold);
         if (hold) return;
     }
 
     if (handed_ == 0) {
-        if (status() == loading::kIdle && toLoad) {
+        if (loaderStatus() == loading::kIdle && toLoad) {
             hand(wanted_, wantedMode_);
             if (hold) return;
         }
@@ -169,14 +184,15 @@ void LoadingManager::step(bool hold) {
     }
 
     const bool wasLoaded = wantedLoaded;
-    const bool commit = wantedLoaded || load_;
-    if (status() == loading::kLoaded && commit) {
+    const bool commitAllowed = wantedLoaded || load_;
+    if (loaderStatus() == loading::kLoaded && commitAllowed) {
         if (g_loading_Interface) g_loading_Interface->commitAllow();  // vt+0xC
         if (hold) return;
     }
 
-    if (handed_ != 0 && status() == loading::kCommitted) {
-        if (loaded_ != handed_) flowLogAdd({FlowEvent::kLoading, 2, 0, i32(handed_)});  // (the tools' log)
+    if (handed_ != 0 && loaderStatus() == loading::kCommitted) {
+        if (loaded_ != handed_)
+            flowLogAdd({FlowEvent::kLoading, kLogStateLoaded, 0, i32(handed_)});  // (the tools' log)
         loaded_ = handed_;
         loadedMode_ = handedMode_;
         handed_ = 0;

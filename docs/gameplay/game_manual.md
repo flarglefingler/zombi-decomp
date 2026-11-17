@@ -38,7 +38,7 @@ Then the entries' elements updated while on the summary, a new `NotebookPage` en
 
 ## 5. Mirrored [V, 2026-10-16]
 
-`rabbids/drc/game_manual/app_game_manual.{h,cpp}` (the class, the method, the save's part), `app_game_manual_screen.cpp` (on and off, the pages, the summary, the page asked, the pointer, the key guide), `app_game_manual_update.cpp` (the update and the input); the save manager's `gamemanual` (`rabbids/flow/save_manager.cpp`).
+`rabbids/drc/game_manual/app_game_manual.{h,cpp}` (the class, the method, the save's part), `app_game_manual_screen.cpp` (on and off, the pages, the summary, the page asked, the pointer, the key guide), `app_game_manual_update.cpp` (the update and the input); the save manager's `gamemanual` (`rabbids/flow/SaveManager.cpp`).
 
 ## 6. Checks
 

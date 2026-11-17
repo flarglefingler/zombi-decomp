@@ -16,11 +16,11 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Abi/AiFunctionTable.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/UserInterface/Hud/hud_element.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Save/SaveManager/save_manager.h"
+#include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
@@ -608,7 +608,7 @@ void BunnyActor::finishHimEnd() {
 // The former survivor's name tag: rabbids::BunnyActor +0xE7C..+0xE88 and +0xEB4 (docs/gameplay/zombie_actor_fields.md 7).
 // The spawner (0x102373B0) stores the survivor's index, score and name; the actor's vt+0x50 tail
 // (0x10094640) makes the HUD's tag once and positions it at the zombie's head every frame; the teardown
-// (0x10097E10) removes it. Rabbids/UserInterface/Hud/hud_gamertag.cpp is the HUD's side (and why nothing is drawn in
+// (0x10097E10) removes it. Rabbids/UserInterface/Hud/HudLogs.cpp is the HUD's side (and why nothing is drawn in
 // the shipped data).
 namespace {
 constexpr f32 kAboveEye = 0.2f;  // 0x10094640: the tag's point above the zombie's eye

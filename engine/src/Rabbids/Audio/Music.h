@@ -67,7 +67,7 @@ private:
     i32 priority_ = -1;   // +0x3C
 };
 
-// Tools only (Rabbids/Flow/flow_log.h, docs/deviations.md #7): a music request or its answer for
+// Tools only (Rabbids/Flow/Universe.h, docs/deviations.md #7): a music request or its answer for
 // ZOMBI --headless --music (FlowEvent::kMusic)
 void musicLog(i32 music, i32 priority, i32 what, OBJ* object = nullptr);
 

@@ -3,7 +3,7 @@
 #include <typeinfo>
 #include <vector>
 
-#include "Rabbids/Flow/flow_log.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Triggers/TriggerExec.h"
@@ -14,8 +14,7 @@
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
-#include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Bunnies/InterestManager.h"
 
 // TriggerExecObjects (source): the Exec_* methods of sharedLib::TriggerExec that act on the level's objects, in four

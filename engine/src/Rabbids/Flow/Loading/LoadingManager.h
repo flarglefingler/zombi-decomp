@@ -3,9 +3,15 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "Rabbids/Flow/key_by_mission.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Reflection/Reflection.h"
 
+// LoadingManager (header): the gamecode's side of the streaming. It keeps which level state (.wog) the game
+// wants loaded, which one the exe's loader holds and which one is in the world, and walks the loader through
+// them (request, hand over, allow the commit, take the result); the kits of the session ride along with every
+// request. DynLoading and SynchroLoading (LoadingKinds.h) and the game flow ask it; the universe updates it.
+// Not folded from other files: the class has always been one file. Spec: docs/gameplay/flow/streaming.md.
+//
 // rabbids::LoadingManager (the universe's +0x58, `LM`; its reflection the universe's
 // m_LoadingManager: m_RebirthWogByMission, m_RebirthMapId, m_OutgameWog; constructor 0x101B1C70):
 // what the gamecode asks the exe's loader (loading::Interface, Abi/Loading.h) for, one state at a
@@ -74,7 +80,8 @@ public:
 
 private:
     // 0x101B2100: the wanted state handed to the loader when it's free, the commit allowed, the
-    // loaded state taken at the loader's commit
+    // loaded state taken at the loader's commit. `hold`: stop after the first thing done (the original's
+    // flag: request() passes its `keep`, the update passes true); also the cancel's `force` (cancel(hold))
     void step(bool hold);
 
     // 0x101B1E90: the wanted state given up when it's `state` and not the loaded one (the loader's
@@ -89,14 +96,14 @@ private:
     // the mode, the kits loading (+0x49 = +0x48, +0x48 = 0)
     void hand(u32 state, i32 mode);
 
-    u32 wanted_ = 0;      // +0x1C
-    u32 handed_ = 0;      // +0x20
-    u32 loaded_ = 0;      // +0x24
-    bool load_ = false;   // +0x28: the wanted state's load asked for (else its preload)
-    bool reinit_ = false; // +0x29: WOR_Reinit after the commit
-    i32 wantedMode_ = 0;  // +0x2C
-    i32 handedMode_ = 0;  // +0x30
-    i32 loadedMode_ = 0;  // +0x34
+    u32 wanted_ = 0;       // +0x1C
+    u32 handed_ = 0;       // +0x20
+    u32 loaded_ = 0;       // +0x24
+    bool load_ = false;    // +0x28: the wanted state's load asked for (else its preload)
+    bool reinit_ = false;  // +0x29: WOR_Reinit after the commit
+    i32 wantedMode_ = 0;   // +0x2C
+    i32 handedMode_ = 0;   // +0x30
+    i32 loadedMode_ = 0;   // +0x34
     std::vector<u32> kits_;     // +0x38
     bool kitsPending_ = false;  // +0x48
     bool kitsLoading_ = false;  // +0x49

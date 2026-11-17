@@ -10,7 +10,7 @@
 #include "Rabbids/UserInterface/GamePad/APPNotebook.h"
 #include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/UserInterface/Hud/HudBagItem.h"
-#include "Rabbids/UserInterface/Hud/hud_element.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/Player/Inventory.h"

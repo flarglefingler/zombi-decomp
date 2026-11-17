@@ -9,7 +9,7 @@
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Library/StateMachine.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 
 // Door.h (was door.h): the class of every door of the game; its code is Door.cpp, the states' delegates are in
 // DoorStates.cpp and its locks are rabbids::DoorBlocker (DoorBlocker.h). Spec: docs/gpe/doors.md,

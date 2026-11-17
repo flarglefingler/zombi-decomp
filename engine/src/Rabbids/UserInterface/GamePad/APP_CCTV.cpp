@@ -8,7 +8,7 @@
 #include "Rabbids/Flow/Missions/MissionManager.h"
 
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
-#include "Rabbids/Save/SaveManager/save_manager.h"
+#include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/Library/Library.h"
@@ -17,7 +17,7 @@
 #include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/Trigger.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 
 namespace Rabbids {
 

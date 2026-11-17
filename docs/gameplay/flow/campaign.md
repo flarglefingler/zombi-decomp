@@ -93,7 +93,7 @@ Between missions the areas load their **`REVISIT_…` states** (169: `REVISIT_` 
 - **M16** (Load out): leaving the Safe House by one of the subway's airlock exits with objective 1 done validates objective 2 and applies `CineEVT_BK_PrepperEnd` (`SEQ_LD_Mission16_SAS1..3`, `MSafeHouseSu_TopoSAS1..3_LD`). That `rabbids::ActivatorEvent` (in `CineBK_PrepperEnd.wor`, nested in every Safe House state through `SafeHouse_Common.wog`) plays the Prepper's ending and, when it stops, runs `Exec_LaunchCredits`: `GF+0x84` |= `0x8000`, event `0x1B` → state `0x1C`, **the credits**.
 - **The credits** (`0x1019E6B0`): `displayCreditsEvent` to FIRe's players 7 and 8, the world paused. Their update (`0x1019E560`) ends on a confirm, or by itself once the movie has sent its `CreditsFinished` fscommand and a countdown has run out (500 minus `GF+0x94`, which is the flow's clock since the session began, not since the credits: the port preserves that clock subtraction); then, with `0x8000`: the save's snapshot (`0x101C0020`), `GF+0xDC` = 7, and **`M17_TowerSAS1.wog`** (`ADD19E04`, map 10) loaded through event 9. Without it (credits from elsewhere) back to the front end (`0x101A0760`).
 
-Credits are implemented in `game_flow_credits.cpp`: `0x1019E6B0` shows players 7/8, switches
+Credits are implemented in `GameFlowSession.cpp`: `0x1019E6B0` shows players 7/8, switches
 music (`0x101AB600`) and pauses world level 0; `0x1019E7F0` hides both, restores music and
 unpauses. `Exec_LaunchCredits` (`0x1001B8E0` → `0x10020F00`) is registered and sets the ending
 flag before posting 0x1B. `credits_campaign` runs both shipped language branches to their own
@@ -110,7 +110,7 @@ trigger and confirms credits into `ADD19E04`, map 10, mode 7. Visual retail comp
 2. the statistics for the local players that have an actor (`0x102DB660`): `0x1019A960(1)` unless Easy (the Rendezvous leaderboard and notification, only while the UbiServices session is connected, `DAT_10396E44 +0x34 == 1`) and `0x1019A780(1)`, whose body (`0x1000FC80`) is a bare return, so the "Uplay end-game state" is a no-op on PC. Not delivered here (T128);
 3. `0x101A0760`: event `0x14` → state `0x1E` (the front end's load; [front_end.md](front_end.md)) → state `0xB`, the main menu, whose reset opens the top list.
 
-The menu then reads the slot's `ProfileInfo` (`0x101BF100`): `gameover` is set and `dead` is whether the saved health is 0 (`MainMenuSlots.cpp`), so choosing the slot asks "This game has been completed" (`0x103`) after a success or fail ending reached with health, and "This game is over" (`0x106`) after the death ending; either asks whether to erase it for a new game. There is no continue. The engine mirrors this in `game_flow_ending.cpp` (`GameFlow::saveAndGoToMainMenu`) and `TriggerExecPlayer.cpp`; `credits_campaign` and `ending_campaign` check it ([ending checks](#the-ending-checks)). Retail check: plan.md 3, item 1.
+The menu then reads the slot's `ProfileInfo` (`0x101BF100`): `gameover` is set and `dead` is whether the saved health is 0 (`MainMenuSlots.cpp`), so choosing the slot asks "This game has been completed" (`0x103`) after a success or fail ending reached with health, and "This game is over" (`0x106`) after the death ending; either asks whether to erase it for a new game. There is no continue. The engine mirrors this in `GameFlowSession.cpp` (`GameFlow::saveAndGoToMainMenu`) and `TriggerExecPlayer.cpp`; `credits_campaign` and `ending_campaign` check it ([ending checks](#the-ending-checks)). Retail check: plan.md 3, item 1.
 
 ### The ending checks
 

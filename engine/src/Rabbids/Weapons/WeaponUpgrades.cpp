@@ -4,7 +4,7 @@
 
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // A weapon's six upgrades ("perks") and what they change, in three parts:

@@ -12,7 +12,7 @@
 #include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Gameplay/GPE_Raven.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickableKinds.h"
-#include "Rabbids/UserInterface/Hud/hud_element.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameMaterialManagers.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"

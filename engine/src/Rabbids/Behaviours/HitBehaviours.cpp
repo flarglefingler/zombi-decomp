@@ -6,7 +6,7 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Flow/score_manager.h"
+#include "Rabbids/Flow/LevelManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Puppet.h"
