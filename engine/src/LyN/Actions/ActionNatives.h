@@ -54,7 +54,7 @@ i64 ACT_ActionItemsNbGet(MDF* kit, i64 action);                                 
 void ACT_KitMerge(MDF* kit, MDF* source, i64 flags, i64 from, i64 to);              // 95
 f32 ACT_ActionDurationGet(MDF* kit, i64 action, i64 item);                              // 1956
 
-// The signals the anims crossed this frame (Actions/CurSignals.h): `list` a list id (2000 sounds,
+// The signals the anims crossed this frame (Actions/ActionSignals.h): `list` a list id (2000 sounds,
 // 1002 footsteps...), `index` one of its ACT_CurNumSignalsGet signals.
 i64 ACT_CurNumSignalsGet(MDF* kit, i64 list);                                           // 2328
 i64 ACT_CurSignalIdIdGet(MDF* kit, i64 list, i64 index);                                // 2329

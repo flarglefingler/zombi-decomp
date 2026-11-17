@@ -2,10 +2,10 @@
 
 #include <bit>
 
-#include "Actions/MagicBox.h"
+#include "Actions/Action.h"
 #include "Actions/ActionModifier.h"
 #include "Actions/Tree/NodeAction.h"
-#include "Actions/Tree/NodeItem.h"
+#include "Actions/Tree/Tree.h"
 #include "Gear/Logging/Log.h"
 #include "Objects/GameObject.h"
 #include "Skeleton/SkeletonModifier.h"
@@ -320,7 +320,7 @@ f32 ACT_ActionDurationGet(MDF* kit, i64 action, i64 item) {
     return u64(item) < a->items.size() ? length(a->items[size_t(item)]) : 0.0f;
 }
 
-// --- The signals the anims crossed (Actions/CurSignals.h). The exe finds the list (0x787100) and
+// --- The signals the anims crossed (Actions/ActionSignals.h). The exe finds the list (0x787100) and
 // reads the index-th signal without a check; here a list or index that isn't there gives 0. ---
 
 namespace {

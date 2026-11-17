@@ -1,7 +1,7 @@
 #include "Actions/Tree/NodeAnim.h"
 
-#include "Actions/CurSignals.h"
-#include "Actions/MagicBox.h"
+#include "Actions/ActionSignals.h"
+#include "Actions/Action.h"
 #include "Actions/Tree/Tree.h"
 
 namespace LyN::Actions {

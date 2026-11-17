@@ -5,7 +5,7 @@
 #include <span>
 #include <vector>
 
-#include "Actions/MagicBox.h"
+#include "Actions/Action.h"
 #include "EdgeAnimation/track_list.h"
 #include "Gear/Logging/Log.h"
 #include "EdgeAnimation/Blend.h"

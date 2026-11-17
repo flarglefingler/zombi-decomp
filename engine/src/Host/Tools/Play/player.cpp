@@ -222,7 +222,7 @@
 #include "Actions/ActionModifier.h"
 #include "Actions/Tree/NodeAction.h"
 #include "Actions/Tree/NodeBlend.h"
-#include "Actions/Tree/NodeItem.h"
+#include "Actions/Tree/Tree.h"
 #include "CollisionObject/COB.h"
 #include "Camera/View.h"
 #include "Bink/BinkStream.h"

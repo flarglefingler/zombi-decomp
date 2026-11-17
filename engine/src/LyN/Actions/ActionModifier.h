@@ -3,9 +3,8 @@
 #include <array>
 #include <memory>
 
-#include "Actions/CurSignals.h"
-#include "Actions/SignalSounds.h"
-#include "Actions/ActionKit.h"
+#include "Actions/ActionSignals.h"
+#include "Actions/Action.h"
 #include "Actions/Tree/Tree.h"
 #include "BigFile/Archive.h"
 #include "Objects/modifier.h"

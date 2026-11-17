@@ -1117,6 +1117,8 @@ Batches (about 50 sources each, cut between groups): **5.7a** (39 sources: `NavM
 
 **Status (5.7b merged, 2026-11-17)**: `NavModifier` (five sources: `nmob_modifier` is the fifth; the hub header), `NodeNetwork` (the other hub header), `EventModifier` and `Track` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.7b"); no map change was needed, all four groups are unflagged and acyclic.
 
+**Status (5.7c merged, 2026-11-17)**: `CinematicTracks`, `Action`, `ActionSignals`, `NodeBlend` and `Tree` (with `NodeItem`, instead of `Node`) are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.7c"); `Action` and `ActionSignals` are mixed by flag and equal by assembly.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/Pilot/`
@@ -1174,7 +1176,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Tree` | 360 | `Tree` 201; `NodeItem` 159 | (5.7c: the item node holds a `Tree`, so `NodeItem.h` includes `Tree.h`, which includes `Node.h`: one header with `Node` would be a cycle; `Node` stays alone) |
+| `Tree` | 360 | `Tree` 201; `NodeItem` 159 | (5.7c: the item node holds a `Tree`, so the old `NodeItem` header includes `Tree.h`, which includes `Node.h`: one header with `Node` would be a cycle; `Node` stays alone) |
 | `NodeBlend` | 487 | `NodeBlend` 209; `NodeMix` 278 |  |
 
 ### 5.8 Math, AiNative, CRuntime, BigFile, Bink, Input, Reflection, Resource, SaveGame, Time, UserManager, BootEnvironment, Gear, Abi

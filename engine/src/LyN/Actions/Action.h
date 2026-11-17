@@ -3,16 +3,30 @@
 #include <optional>
 #include <utility>
 #include <vector>
+#include <array>
+#include <memory>
+#include <unordered_map>
 
 #include "EdgeAnimation/track_list.h"
 #include "Resource/ResourceContainer.h"
+#include "BigFile/Archive.h"
+#include "Gear/Math/Math.h"
+#include "EdgeAnimation/EdgeAnimation.h"
+#include "EdgeAnimation/EdgeSkeleton.h"
+
+// Action (header): Transition, TreeData, Item, Action, Kit, ActionTable.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Action.h                           Transition, TreeData, Item, Action
+//   ActionKit.h                        Kit, ActionTable
+//   MagicBox.h                         (no class of its own)
+
+namespace LyN::Actions {
 
 // An action (.act, tag ACT, version 60; loader 0x807260, ACT_tt_Action; docs/formats/animation.md
 // 1.3): items played one after the other, each a track list or a blend tree of them, with the
 // transitions into other actions. The track lists are resolved by the kit that loads the action
-// (Actions/ActionKit.h).
-namespace LyN::Actions {
-
+// (Actions/Action.h).
 // A transition (6 bytes, 0x857BC0).
 struct Transition {
     u16 destAction = 0xFFFF;   // u16_DestAction: 0xFFFF any, 0xFFFE the fallback
@@ -96,5 +110,55 @@ struct Action {
     // Throws core::LoadError.
     static Action load(const LyN::Resource::Resource& resource);
 };
+
+// An action kit (.ack, tag ACK, version 5; loader 0x806BA0; docs/formats/animation.md 1.2): the
+// actions by number, as the reference table gives them ({.act key, 0x10000001, role = the
+// action's number}), with the track lists they play.
+constexpr u32 kActionSlots = 1000;  // the kit's table (0x806AA0) and the component's (+0x38)
+
+class Kit {
+public:
+    // Loads the kit, its actions and their track lists. An action or track list that can't be read
+    // is logged and left out. Throws core::LoadError when the kit itself can't be read.
+    static std::shared_ptr<const Kit> load(const LyN::BigFile::Library& library, u32 ackKey);
+
+    // The action of that number, null when the slot is empty.
+    const Action* action(u32 number) const { return number < kActionSlots ? actions_[number].get() : nullptr; }
+
+    // The key of the track list whose animation this is, 0 if none (for the tools).
+    u32 trackListKey(const LyN::EdgeAnimation::Animation* animation) const;
+
+private:
+    std::array<std::unique_ptr<Action>, kActionSlots> actions_;
+    std::unordered_map<u32, std::unique_ptr<LyN::EdgeAnimation::AnimationTrackList>> trackLists_;
+};
+
+// What an action kit component plays (component +0x38: the actions, copied from its kit at its
+// init, 0x75B9C0) and its default transition (+0xFE0, which ACT_DefaultTransitionSet changes;
+// none, 0 blend frames, by default, 0x75B270).
+struct ActionTable {
+    std::array<const Action*, kActionSlots> actions{};
+    Transition defaultTransition;
+};
+
+// The magic box (root motion; docs/formats/animation.md 3.7): the skeleton's joint 0, MagicBox,
+// sampled alone from an anim's Edge animation. Every node keeps the magic box's move of its last
+// goForward at +0x50, a row-vector matrix (rows X, Y, Z, T: core::Mat4's storage): an anim the
+// move from its previous sample to its new one, an item or an action its children's composed, a
+// mix and a blend theirs interpolated. The arithmetic the nodes share is here, in the exe's
+// operation order (built with -ffp-contract=off).
+// 0x6E3AA0 -> 0x6E2C40: the joint's matrix in the animation at `time` (the single-joint evaluate,
+// its quaternion normalised with rsqrt and a Newton step, its rows scaled; T the translation). [I]
+// The sample's copy into the skeleton's local 0 is left out: the job's locals overwrite it.
+Gear::Mat4 magicBoxSample(const LyN::EdgeAnimation::Animation& animation, const LyN::EdgeAnimation::Skeleton& skeleton,
+                          f32 time, u32 joint = 0);
+
+// 0x7818B0's arithmetic: the new sample times the previous one's rigid inverse (its 3x3 transposed,
+// T' = −T through it), the product 0xB6AD40: the move expressed in the previous sample's frame.
+Gear::Mat4 magicBoxDelta(const Gear::Mat4& previous, const Gear::Mat4& now);
+
+// The item's and action's compose (0x77CE10, 0x77B310): acc's 3x3 times the child's (0x4B0D20), the
+// translations summed, not rotated.
+void magicBoxCompose(Gear::Mat4& acc, const Gear::Mat4& child);
 
 }  // namespace LyN::Actions

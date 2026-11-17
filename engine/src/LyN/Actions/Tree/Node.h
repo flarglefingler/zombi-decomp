@@ -74,7 +74,7 @@ public:
     f32 weight = 1;                // +0x90: the share of the whole pose (the weight visitor; signals)
     f32 cachedTotal = -1;          // +0x98: the total play time while kTotalDirty is clear
 
-    // +0x50: the magic box's move over the node's last goForward (Actions/MagicBox.h), a row-vector
+    // +0x50: the magic box's move over the node's last goForward (Actions/Action.h), a row-vector
     // matrix; identity from the constructor, and again at the start of every goForward and
     // goForwardRatio, before the frozen test
     Gear::Mat4 mb;

@@ -8,10 +8,8 @@
 
 #include "Events/TrackList.h"
 #include "Events/Tracks/TracksAnimation.h"
-#include "Events/Tracks/CameraOrder.h"
-#include "Events/Tracks/CinematicTrack.h"
+#include "Events/Tracks/CinematicTracks.h"
 #include "Events/Tracks/Snapshot.h"
-#include "Events/Tracks/Transform.h"
 #include "Actions/ActionModifier.h"
 #include "Actions/Tree/NodeAction.h"
 #include "Gear/Logging/Log.h"

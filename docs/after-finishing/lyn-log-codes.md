@@ -196,9 +196,9 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `MOTION` | WAR | 9002 | `game materials $k%08X (%s): %s` | `LyN/Motion/HitSurface.cpp` | ours |
 | `MOTION` | WAR | 9003 | `hit material $k%08X (%s): %s` | `LyN/Motion/HitSurface.cpp` | ours |
 | `MOTION` | WAR | 9004 | `hit material list $k%08X (%s): %s` | `LyN/Motion/HitSurface.cpp` | ours |
-| `ACT` | WAR | 9001 | `action kit %s: %s` | `LyN/Actions/ActionKit.cpp` | ours |
-| `ACT` | WAR | 9002 | `action %s: %s` | `LyN/Actions/ActionKit.cpp` | ours |
-| `EVE` | WAR | 9001 | `$k%08X CINA track %zu cue %zu: target binding %u absent` | `LyN/Events/Tracks/CinematicTrack.cpp` | ours |
+| `ACT` | WAR | 9001 | `action kit %s: %s` | `LyN/Actions/Action.cpp` | ours |
+| `ACT` | WAR | 9002 | `action %s: %s` | `LyN/Actions/Action.cpp` | ours |
+| `EVE` | WAR | 9001 | `$k%08X CINA track %zu cue %zu: target binding %u absent` | `LyN/Events/Tracks/CinematicTracks.cpp` | ours |
 | `EVE` | WAR | 9002 | `$k%08X track %zu cue %zu: SCR %08X %s` | `LyN/Events/Tracks/Track.cpp` | ours |
 | `FIRe` | ERR | 9001 | `unknown step '%s'` | `LyN/FIRe/DebugRun.cpp` | ours |
 | `FIRe` | WAR | 9002 | `%s %#x not drawn` | `LyN/FIRe/Draw.cpp` | ours |

@@ -74,29 +74,22 @@ add_library(zd_engine STATIC
   src/LyN/EdgeAnimation/EdgeAnimation.cpp
   src/LyN/EdgeAnimation/Blend.cpp
   src/LyN/Actions/Action.cpp
-  src/LyN/Actions/ActionKit.cpp
   src/LyN/Actions/Tree/Node.cpp
   src/LyN/Actions/Tree/NodeAction.cpp
-  src/LyN/Actions/Tree/NodeItem.cpp
-  src/LyN/Actions/Tree/NodeAnim.cpp
-  src/LyN/Actions/Tree/NodeMix.cpp
-  src/LyN/Actions/Tree/NodeBlend.cpp
   src/LyN/Actions/Tree/Tree.cpp
+  src/LyN/Actions/Tree/NodeAnim.cpp
+  src/LyN/Actions/Tree/NodeBlend.cpp
   src/LyN/Actions/ActionModifier.cpp
-  src/LyN/Actions/SignalSounds.cpp
+  src/LyN/Actions/ActionSignals.cpp
   src/LyN/Actions/ActionNatives.cpp
-  src/LyN/Actions/CurSignals.cpp
-  src/LyN/Actions/MagicBox.cpp
   src/LyN/Animation/AnimationModifier.cpp
   src/LyN/Events/TrackList.cpp
   src/LyN/Events/Transport.cpp
   src/LyN/Events/EventModifier.cpp
   src/LyN/Events/Tracks/Track.cpp
   src/LyN/Events/Tracks/TracksAnimation.cpp
-  src/LyN/Events/Tracks/CameraOrder.cpp
-  src/LyN/Events/Tracks/CinematicTrack.cpp
+  src/LyN/Events/Tracks/CinematicTracks.cpp
   src/LyN/Events/Tracks/Snapshot.cpp
-  src/LyN/Events/Tracks/Transform.cpp
   src/LyN/Camera/View.cpp
   src/LyN/Camera/CameraModifier.cpp
   src/LyN/Input/Input.cpp
@@ -383,9 +376,8 @@ set_source_files_properties(src/LyN/Math/Trmatrix.cpp src/LyN/Math/Wml.cpp src/L
                             src/LyN/Dynamics/Dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # So do the animation job (Edge's SSE code), the action tree's timing and the skeleton's matrices
 # (docs/formats/animation.md).
-set_source_files_properties(src/LyN/EdgeAnimation/EdgeAnimation.cpp src/LyN/EdgeAnimation/Blend.cpp src/LyN/Actions/Tree/NodeAction.cpp src/LyN/Actions/Tree/NodeItem.cpp
-                            src/LyN/Actions/Tree/NodeAnim.cpp src/LyN/Actions/Tree/NodeMix.cpp src/LyN/Actions/Tree/NodeBlend.cpp src/LyN/Actions/Tree/Node.cpp
-                            src/LyN/Actions/Tree/Tree.cpp src/LyN/Actions/ActionModifier.cpp src/LyN/Actions/CurSignals.cpp src/LyN/Actions/MagicBox.cpp src/LyN/Animation/AnimationModifier.cpp src/LyN/Math/matrix.cpp
+set_source_files_properties(src/LyN/EdgeAnimation/EdgeAnimation.cpp src/LyN/EdgeAnimation/Blend.cpp src/LyN/Actions/Tree/NodeAction.cpp src/LyN/Actions/Tree/Tree.cpp
+                            src/LyN/Actions/Tree/NodeAnim.cpp src/LyN/Actions/Tree/NodeBlend.cpp src/LyN/Actions/Tree/Node.cpp src/LyN/Actions/ActionModifier.cpp src/LyN/Actions/ActionSignals.cpp src/LyN/Actions/Action.cpp src/LyN/Animation/AnimationModifier.cpp src/LyN/Math/matrix.cpp
                             src/LyN/Math/matrix_interp.cpp src/LyN/Math/vec_angle.cpp src/LyN/Skeleton/SkeletonModifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).

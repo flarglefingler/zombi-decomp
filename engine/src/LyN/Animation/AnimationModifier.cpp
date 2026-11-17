@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Actions/MagicBox.h"
+#include "Actions/Action.h"
 #include "Gear/Logging/Log.h"
 #include "EdgeAnimation/Blend.h"
 #include "Math/matrix.h"

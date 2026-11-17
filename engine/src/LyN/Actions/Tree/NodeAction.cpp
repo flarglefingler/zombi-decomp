@@ -1,9 +1,7 @@
 #include "Actions/Tree/NodeAction.h"
 
-#include "Actions/ActionKit.h"
-#include "Actions/MagicBox.h"
+#include "Actions/Action.h"
 #include "Actions/Tree/NodeBlend.h"
-#include "Actions/Tree/NodeItem.h"
 #include "Actions/Tree/Tree.h"
 
 namespace LyN::Actions {

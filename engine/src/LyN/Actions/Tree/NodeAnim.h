@@ -16,7 +16,7 @@ struct CurSignal;
 // played by an anim::Player from the start of its range to its end. It never loops by itself;
 // what's left past the end goes back to its father (docs/formats/animation.md 3.2). As it goes
 // forward the player gathers the track list's signals it crosses into its tree's signal lists
-// (Actions/CurSignals.h; 3.6).
+// (Actions/ActionSignals.h; 3.6).
 namespace LyN::Actions {
 
 class NodeAnim final : public Node {
@@ -51,7 +51,7 @@ public:
     f32 averageSpeed = 0;                  // +0x11C: the track list's m_speed
     u16 invokingAction = 0xFFFF;           // +0x120: the action it plays for (0x77BB10's visitor)
 
-    // The magic box (Actions/MagicBox.h): +0xC4 the previous sample is to be taken again at the
+    // The magic box (Actions/Action.h): +0xC4 the previous sample is to be taken again at the
     // current time before the next advance (set by a reset, a setRatio, a new track list); +0xC5
     // visited once; +0xD0 the previous sample (identity from the constructor)
     bool resync = false;
