@@ -1,13 +1,12 @@
 #pragma once
 
 #include <deque>
-#include "Rabbids/Library/StateMachine.h"
-
 #include <array>
 #include <map>
 #include <optional>
 #include <vector>
 
+#include "Rabbids/Library/StateMachine.h"
 #include "Gear/Types.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
@@ -16,11 +15,17 @@
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Reflection/Reflection.h"
 
+// SaveManager (header): SaveManager.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   save_manager.h                 SaveManager
+//   profile_difficulty.h           (no class of its own)
+
+namespace Rabbids {
+
 // rabbids::SaveManager (hash 0x81459685, universe +0xA4). The shipped profile and rebirth
 // state are sparse reflected values; keep their node trees so fields not yet interpreted by a
 // mirrored class survive a save and load. The operations are served in the exe's counter order.
-namespace Rabbids {
-
 class SaveManager {
 public:
     struct QuestItem {
@@ -410,5 +415,24 @@ private:
     bool hasHealth_ = false;
     bool casual_ = false, survivorMode_ = false;
 };
+
+// The difficulty the profile holds, as the gamecode reads it. The DLL has two one-line readers on the
+// universe's save manager (U+0xA4): 0x101BD080 returns the byte at SM+0xAFD (the profile's easyMode,
+// "Chicken", written by 0x101BE870) and 0x101BD280 the byte at SM+0xAFE (survivorMode, the Survival
+// slot). They are the only code that touches those bytes (the DLL has no other access to the two
+// offsets); the zombies' health, punch and helmet values (rabbids::BunnyActor 0x100967E0, 0x10096730,
+// 0x10260200...) and the player's stamina (rabbids::PlayableActor 0x100E09F0...) choose their numbers
+// by them: Easy first, then Survivor, else Normal.
+//
+// Without a universe (a tool that runs no session) neither is set: Normal.
+inline bool profileEasy() {
+    const Universe* universe = Universe::instance();
+    return universe && universe->saves().casual();  // 0x101BD080
+}
+
+inline bool profileSurvivor() {
+    const Universe* universe = Universe::instance();
+    return universe && universe->saves().survivorMode();  // 0x101BD280
+}
 
 }  // namespace Rabbids

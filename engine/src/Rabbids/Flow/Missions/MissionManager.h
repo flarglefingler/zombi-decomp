@@ -12,7 +12,7 @@
 // 5), one object, Mng_Mission.obj in _kit_interne. The level scripts give, validate and test them
 // (sharedLib::TriggerExec's and TriggerTest's mission methods); its update chains an objective
 // done to the next, a mission done to the next, and shows the changes on the HUD (the recap
-// banners, Rabbids/Flow/Missions/mission_display.cpp).
+// banners, Rabbids/Flow/Missions/Mission.cpp).
 namespace Rabbids {
 
 class Hud;
@@ -51,7 +51,7 @@ public:
     // vt+0x1C (0x102E8B50): nothing unless the game flow is in play (GF+0x84: 0x20 set, 0x40 and
     // 0x18 clear); the Prepper's reminder after 15 frames of a continued game (+0xCA); the active
     // missions' objectives (0x102E80D0), a mission done out of the list (0x102E82C0) with its next
-    // mission activated; then the banners (mission_display.cpp)
+    // mission activated; then the banners (Mission.cpp)
     void update(f32 dt) override;
 
     // 0x102E6A50: the active missions' count (+0xC0); 0x102E6A20: the place in m_missions (+0x38) of
@@ -201,7 +201,7 @@ private:
     // and neither the multiplayer bit nor its backpack, 0x102AC010)
     static bool bannerHeld();
 
-    // --- the banners (Rabbids/Flow/Missions/mission_display.cpp) ---
+    // --- the banners (Rabbids/Flow/Missions/Mission.cpp) ---
     // 0x102E7A60: a banner queued: an objective's (kind 1) on the objectives' queue unless its mission
     // has the generic objective and it isn't the generic one, a validation superseding the same
     // objective's activations; a mission's (kind 0) on the missions' queue, a validation superseding
@@ -242,7 +242,7 @@ private:
     std::vector<s_objective> m_genericObjectives; // +0x54 m_genericObjectives
     bool m_displayTree = false;                   // +0x64 m_displayTree (0 in the data and the class defaults)
 
-    // 0x102E61F0 with everything shown: the missions and their objectives as engine text (mission_display.cpp)
+    // 0x102E61F0 with everything shown: the missions and their objectives as engine text (Mission.cpp)
     void treeDisplay();
     f32 missionActivationDuration_ = 0;          // +0x68
     f32 missionValidationDuration_ = 0;          // +0x6C

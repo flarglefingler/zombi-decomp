@@ -700,22 +700,16 @@ add_library(rabbids SHARED
   src/Rabbids/UserInterface/Menus/MainMenu/menu_input.cpp
   src/Rabbids/UserInterface/Menus/MainMenu/menu_list.cpp
   src/Rabbids/Flow/Loading/LoadingManager.cpp
-  src/Rabbids/Save/SaveManager/save_manager.cpp
-  src/Rabbids/Save/SaveManager/save_manager_options.cpp
+  src/Rabbids/Save/SaveManager/SaveManager.cpp
+  src/Rabbids/Save/SaveManager/SaveManagerOptions.cpp
   src/Rabbids/Save/SaveManager/SaveManagerPlayer.cpp
-  src/Rabbids/Save/SaveManager/save_manager_world.cpp
   src/Rabbids/Save/SaveManager/SaveManagerRecords.cpp
   src/Rabbids/Save/SaveManager/SaveRecordNodes.cpp
-  src/Rabbids/Save/SaveManager/save_manager_operations.cpp
-  src/Rabbids/Save/Records/record_constructors.cpp
-  src/Rabbids/Save/Records/record_read.cpp
-  src/Rabbids/Save/Records/records_options.cpp
+  src/Rabbids/Save/Records/Records.cpp
+  src/Rabbids/Save/Records/RecordsWorld.cpp
   src/Rabbids/Save/Records/RecordsProfile.cpp
-  src/Rabbids/Save/Records/records_world.cpp
   src/Rabbids/Flow/MapOverwriter.cpp
-  src/Rabbids/Flow/Loading/synchro_loading.cpp
-  src/Rabbids/Flow/Loading/shortcut_loading.cpp
-  src/Rabbids/Flow/Loading/dyn_loading.cpp
+  src/Rabbids/Flow/Loading/LoadingKinds.cpp
   src/Rabbids/Triggers/Trigger.cpp
   src/Rabbids/Triggers/TriggerExec.cpp
   src/Rabbids/Triggers/TriggerExecObjects.cpp
@@ -733,9 +727,8 @@ add_library(rabbids SHARED
   src/Rabbids/Triggers/Sequencer_LD.cpp
   src/Rabbids/Bunnies/Spawning/Section_LD.cpp
   src/Rabbids/Triggers/ActivatorEvent.cpp
-  src/Rabbids/Flow/Missions/mission.cpp
+  src/Rabbids/Flow/Missions/Mission.cpp
   src/Rabbids/Flow/Missions/MissionManager.cpp
-  src/Rabbids/Flow/Missions/mission_display.cpp
   src/Rabbids/UserInterface/Hud/fire_localizer.cpp
   src/Rabbids/UserInterface/Hud/fire_manager.cpp
   src/Rabbids/Puppet/Outfits/Shape_Manager.cpp

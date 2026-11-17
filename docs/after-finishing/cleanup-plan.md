@@ -96,7 +96,7 @@ Reading it: the gamecode is better commented than the engine, but its folders di
 
 - 12,959 functions found. Median 5 lines, 90th percentile 31. 165 are over 100 lines and 18 over 300.
 - Longest 20 overall: `headlessMain` 3,772 (`host/tools/player.cpp:255`), `viewerMain` 1,221, `Activation::run` 680 (`lyn/fire/as/activation.cpp:488`, an ActionScript interpreter switch: 113 cases), `Renderer::Impl::encodeScene` 634, `scene.cpp main` 624, `vmCheck` 619, `zd_ProfileRecordsRegister` 603 (a field table written as code), `buildScene` 568, `zd_PlayerController::lookInput` 448, `Evaluator::run` 441, `APPAim::scanUpdate` 322, `zd_PlayerController::weaponControl` 308. In gamecode the next ones are `APPNotebook::zd_Update` 282, `AppInventory::screenUpdate` 276, `zd_BehaviourHitReaction::enter` 264, `APPMacroMap::input` 232, `SaveManager::treeUpdate` 228 and `treeRead` 225, `HumanPuppetThird::aimingIk` 226. The full top-20 per area is `tools/cleanup_measure.py`'s output.
-- 112 files define four or more types; the extremes are `host/render/metal/renderer_impl.h` (71 types, 1,740 lines), `abi/tools.h` (44), `lyn/k3d/material.h` (25). In gamecode only `PlayerManager.h` (16) and `save_manager.h` (15) pass 10.
+- 112 files define four or more types; the extremes are `host/render/metal/renderer_impl.h` (71 types, 1,740 lines), `abi/tools.h` (44), `lyn/k3d/material.h` (25). In gamecode only `PlayerManager.h` (16) and `SaveManager.h` (15) pass 10.
 - Headers: 844, median 46 lines, 14 over 500. The widest in gamecode: `PlayableActor.h` 1,051, `PlayerManager.h` 845, `bunny_actor.h` 706, `weapon_entity.h` 566, `puppet.h` 547, `drc_manager.h` 521, `app_inventory.h` 521.
 - Class splits: 28 gamecode classes live in four or more `.cpp` files (236 files). The biggest: `PlayableActor` 23 files / 4,117 lines, `BunnyActor` 19 / 2,472, `TriggerExec` 16, `AppInventory` 13, `TriggerTest` 11, `MiniMap` 10, `HumanPuppetFPS` 10, `GameFlow` 10. 56 files under 60 lines sit inside such splits: those are the merge candidates. Of 533 gamecode `.cpp` files only 67 are under 40 lines; of 294 gamecode headers, 94 are (forward-declaration-sized headers, fine).
 - Includes: no file-level include cycles (a good sign). `rabbids/interfaces.h` (the global engine interface pointers) is included by 379 files, `PlayerManager.h` by 201, `PlayableActor.h` by 176, `gear/types.h` 201, `gear/math.h` 163: hubs. At folder level the gamecode folders form one 53-folder cycle (every family includes the player and the managers). The engine/gamecode/abi/core/host include rule has no breaks.
@@ -1065,7 +1065,7 @@ The ZD set: 163 names before, **162 after** (`ZD_DBGMB` removed on purpose, the 
 6. `tools/check_sound_navlinks.py` line 75 (the one re-pointed script).
 7. `docs/deviations.md` rows 16 to 18, and `docs/after-finishing/lyn-log-codes.md` section 6.
 8. `docs/after-finishing/wave3-notes-ledger.md` (every deleted note with its row) and `docs/open-traces/b.md` OT-1242.
-9. `engine/src/LyN/Script/ScriptRuntime.cpp` around `traceText(Channel::ScrRule)`, or `LyN/Zones/ZoneWorld.cpp`, `Rabbids/Save/SaveManager/save_manager_world.cpp`: a trace site after.
+9. `engine/src/LyN/Script/ScriptRuntime.cpp` around `traceText(Channel::ScrRule)`, or `LyN/Zones/ZoneWorld.cpp`, `Rabbids/Save/SaveManager/SaveManagerOptions.cpp`: a trace site after.
 10. `docs/debug_switches.md` (generated) and `docs/conventions.md` section 8.
 
 #### What waves 4 and 5 need to know

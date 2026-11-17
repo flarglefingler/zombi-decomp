@@ -1,7 +1,4 @@
-// rabbids::MissionManager's recap banners (docs/gameplay/flow/scripts.md 5.2): the missions' and the
-// objectives' changes queued (+0x8C missions, +0x9C objectives) and shown on the HUD's recap one at a
-// time, a queue at a time (displayRecapSubEvent for a mission's line, displayRecapObjectiveEvent for
-// an objective's, each "on", "validate", then "off" / "offToutNu" when its time is over).
+#include "Rabbids/Flow/Missions/Mission.h"
 
 #include <cstdio>
 
@@ -14,8 +11,55 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 
+// Mission (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   mission.cpp                    (no class of its own)
+//   mission_display.cpp            (no class of its own)
+
 namespace Rabbids {
 
+s_objective::s_objective(const reflx::View& v) {
+    // (the values, read by their names)
+    enumID = enumValue(v, "m_enumID");
+    nextObjectiveEnumID = enumValue(v, "m_nextObjectiveEnumID");
+    nextActivationDelay = v.f32Field("m_nextObjectiveActivation_Delay").value_or(-1.0f);
+    oasisRankText = v.i32Field("m_OasisRank_Text").value_or(-1);
+    oasisRankVoice = v.i32Field("m_OasisRank_Voice").value_or(-1);
+    oasisRankVoiceRebirth = v.i32Field("m_OasisRank_VoiceRebirth").value_or(-1);
+    macroMapSector = v.i32Field("m_MacroMapSector").value_or(20);
+    type = v.i32Field("m_type").value_or(0);
+    itemType = v.i32Field("m_itemType").value_or(0);
+    genericObjectiveType = v.i32Field("m_genericObjectiveType").value_or(0);
+    scoreReward = i32(v.u32Field("m_ScoreReward").value_or(0));
+    active = v.boolField("m_active").value_or(false);
+    validated = v.boolField("m_validated").value_or(false);
+    miniMapObjective = v.keyField("m_MiniMapObjective").value_or(0);
+}
+
+s_mission::s_mission(const reflx::View& v) {
+    enumID = enumValue(v, "m_enumID");
+    nextMissionEnumID = enumValue(v, "m_nextMissionEnumID");
+    nextMissionObjectiveEnumID = enumValue(v, "m_nextMissionObjectiveEnumID");
+    oasisRankName = v.i32Field("m_OasisRank_Name").value_or(-1);
+    oasisRankDescription = v.i32Field("m_OasisRank_Description").value_or(-1);
+    active = v.boolField("m_active").value_or(false);
+    validated = v.boolField("m_validated").value_or(false);
+    hasGenericObjective = v.boolField("m_HasGenericObjective_GetBackLostMissionItems").value_or(false);
+    for (size_t i = 0, n = v.arraySize("m_objectives"); i < n; i++)
+        objectives.emplace_back(v.element("m_objectives", i));
+}
+
+s_objective* s_mission::objective(i32 id) {
+    for (s_objective& o : objectives)
+        if (o.enumID == id) return &o;
+    return nullptr;
+}
+
+// rabbids::MissionManager's recap banners (docs/gameplay/flow/scripts.md 5.2): the missions' and the
+// objectives' changes queued (+0x8C missions, +0x9C objectives) and shown on the HUD's recap one at a
+// time, a queue at a time (displayRecapSubEvent for a mission's line, displayRecapObjectiveEvent for
+// an objective's, each "on", "validate", then "off" / "offToutNu" when its time is over).
 namespace {
 // The HUD's states (0x1012D9B0 / 0x1012DA40): 1 "on", 2 "off", 3 "validate", 4 "offToutNu"
 constexpr i32 kOn = 1, kOff = 2, kValidate = 3, kOffAll = 4;

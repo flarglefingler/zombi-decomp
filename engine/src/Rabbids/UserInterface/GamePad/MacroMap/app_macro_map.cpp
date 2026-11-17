@@ -4,7 +4,7 @@
 
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Flow/Loading/shortcut_loading.h"
+#include "Rabbids/Flow/Loading/LoadingKinds.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
 #include "Rabbids/Managers/GameManager.h"

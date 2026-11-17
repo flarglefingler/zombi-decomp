@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/AppMacroMapTables.h"
-#include "Rabbids/Flow/Loading/shortcut_loading.h"
+#include "Rabbids/Flow/Loading/LoadingKinds.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"

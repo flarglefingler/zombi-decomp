@@ -569,6 +569,10 @@ function,rabbids,zd_ScannerLog,scannerLog,engine/src/rabbids/flow/flow_log.h,,,i
 function,rabbids,zd_SkipButtonShow,skipButtonShow,engine/src/rabbids/flow/game_flow_level.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,rabbids,zd_SoundActionRegister,soundActionRegister,engine/src/rabbids/sound/sound_action.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,rabbids::save_detail,zd_RebirthTorchesFill,rebirthTorchesFill,engine/src/rabbids/flow/save_manager/save_record_nodes.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+function,rabbids_save,,fieldOrNull,engine/src/Rabbids/Save/Records/Records.cpp,,,invented,,added: wave 4 merge (4.7b): the two parts each had a different helper `field`; each is named for what it does,applied
+function,rabbids_save,,fieldOrThrow,engine/src/Rabbids/Save/Records/Records.cpp,,,invented,,added: wave 4 merge (4.7b): the two parts each had a different helper `field`; each is named for what it does,applied
+function,rabbids_save,field,,engine/src/Rabbids/Save/Records/record_constructors.cpp,,,invented,,removed: wave 4 merge (4.7b): the two helpers `field` of the two parts are renamed to fieldOrThrow and fieldOrNull,applied
+function,rabbids_save,field,,engine/src/Rabbids/Save/Records/record_read.cpp,,,invented,,removed: wave 4 merge (4.7b): the two helpers `field` of the two parts are renamed to fieldOrThrow and fieldOrNull,applied
 function,rabbids_save,zd_OptionsRecordsRegister,optionsRecordsRegister,engine/src/rabbids/save/records_options.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,rabbids_save,zd_ProfileRecordsRegister,profileRecordsRegister,engine/src/rabbids/save/records_profile.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,rabbids_save,zd_RecordConstruct,recordConstruct,engine/src/rabbids/save/record_constructors.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied

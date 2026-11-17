@@ -221,9 +221,9 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `Rabbids` | ERR | 9002 | `%s: %s` | `Rabbids/Library/Library.h` | ours |
 | `Rabbids` | WAR | 9002 | `reflection: a buffer: %s` | `Rabbids/Reflection/Reflection.cpp` | ours |
 | `Rabbids` | ERR | 9003 | `%s: no field %s in the reflection data` | `Rabbids/Reflection/Reflection.h` | ours |
-| `Rabbids` | WAR | 9003 | `save: %s: %s` | `Rabbids/Save/SaveManager/save_manager.cpp` | ours |
+| `Rabbids` | WAR | 9003 | `save: %s: %s` | `Rabbids/Save/SaveManager/SaveManager.cpp` | ours |
 | `Rabbids` | ERR | 9004 | `rabbids::PlayableActor: no m_MoveTweaks[0]` | `Rabbids/Player/PlayableActor/PlayableActor.cpp` | ours |
-| `Rabbids` | WAR | 9004 | `save: %s` | `Rabbids/Save/SaveManager/save_manager_operations.cpp` | ours |
+| `Rabbids` | WAR | 9004 | `save: %s` | `Rabbids/Save/SaveManager/SaveManager.cpp` | ours |
 | `Rabbids` | WAR | 9005 | `rabbids::CharactersCyclingManager: no outfit manager for family %d (id %d)` | `Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp` | ours |
 | `Rabbids` | ERR | 9005 | `rabbids::PlayableActor: no m_RotationTweaks[0]` | `Rabbids/Player/PlayableActor/PlayableActor.cpp` | ours |
 | `Rabbids` | ERR | 9006 | `rabbids::PlayableActor: no m_ViewTweaks[0]` | `Rabbids/Player/PlayableActor/PlayableActor.cpp` | ours |

@@ -7,7 +7,7 @@
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Flow/Cheats.h"
-#include "Rabbids/Save/SaveManager/profile_difficulty.h"
+#include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Library/Library.h"

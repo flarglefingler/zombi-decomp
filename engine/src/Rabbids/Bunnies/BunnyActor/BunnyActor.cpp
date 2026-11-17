@@ -12,7 +12,7 @@
 #include "Rabbids/Bunnies/BunnyController/BunnyController.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Vector.h"
-#include "Rabbids/Save/SaveManager/profile_difficulty.h"
+#include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Gameplay/Loot/ItemsDropManager.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
@@ -1058,7 +1058,7 @@ void BunnyActor::decayStart() {
 // rabbids::BunnyActor's difficulty values: the numbers a zombie takes from the profile's Easy
 // ("Chicken") or Survivor byte, or Normal when neither is set (docs/gameplay/zombies.md 2.4, 4.4).
 // Each is one small function of the DLL that tests 0x101BD080 (Easy, SM+0xAFD) and, when it is clear,
-// 0x101BD280 (Survivor, SM+0xAFE); Rabbids/Save/SaveManager/profile_difficulty.h has both readers.
+// 0x101BD280 (Survivor, SM+0xAFE); Rabbids/Save/SaveManager/SaveManager.h has both readers.
 f32 BunnyActor::healthCoefficient() const {
     // 0x100967E0
     if (profileEasy()) return m_Health_EasyCoef;  // +0xBE0

@@ -5,9 +5,7 @@
 
 #include "Abi/Library.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Flow/Loading/dyn_loading.h"
-#include "Rabbids/Flow/Loading/synchro_loading.h"
-#include "Rabbids/Flow/Loading/shortcut_loading.h"
+#include "Rabbids/Flow/Loading/LoadingKinds.h"
 #include "Rabbids/Flow/MapOverwriter.h"
 #include "Rabbids/Bunnies/Spawning/PlayerZombieSpawner.h"
 #include "Rabbids/Bunnies/Horde/AI_Horde.h"

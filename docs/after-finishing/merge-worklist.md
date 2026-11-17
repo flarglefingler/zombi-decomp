@@ -117,7 +117,7 @@ Five sites per kind:
 
 - `Rabbids/UserInterface/GamePad/drc_application_icons.cpp:75` (Rabbids/UserInterface): `-1,    -1,    0xF0, 0xF1, 0xEB, 0xED,  0xF2,  0xF3,  0xEC,  0x112,`
 - `Rabbids/Bunnies/BaseEnemy_Puppet.cpp:126` (Rabbids/Bunnies): `return HitActionMap::get().find(key, &generic) ? generic : 0x80000;`
-- `Rabbids/Save/Records/records_options.cpp:15` (Rabbids/Save): `{"", reflx::hashName(""), 0x00201002, 0x00000000, 32},`
+- `Rabbids/Save/Records/RecordsWorld.cpp:240` (Rabbids/Save): `{"", reflx::hashName(""), 0x00201002, 0x00000000, 32},`
 - `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:61` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
 - `Rabbids/Gameplay/Interactive/SafeHouseStations.cpp:63` (Rabbids/Gameplay): `m_UseCCTVCallback.genericActionSet(0x1000011);`
 
@@ -534,13 +534,13 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Mission` | 390 | `mission` 44; `mission_display` 285; `Mission` 61 | pair split by name (`Mission.h` / `mission.cpp`) |
+| `Mission` | 390 | `mission` 44; `mission_display` 285; `Mission` 61 | pair split by name (`Mission.h` / the old `mission` source) |
 
 `Rabbids/Save/Records/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Records` | 165 | `record_constructors` 59; `record_read` 93; `Records` 13 | pair split by name (`Records.h` / `record_constructors.cpp`) |
+| `Records` | 165 | `record_constructors` 59; `record_read` 93; `Records` 13 | pair split by name (`Records.h` / `Records.cpp`) |
 | `RecordsWorld` | 326 | `records_options` 108; `records_world` 218 |  |
 
 `Rabbids/Save/SaveManager/`
