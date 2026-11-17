@@ -13,11 +13,11 @@
 #include <optional>
 
 #include "FIRe/ActionScript/Builtins/Builtins.h"
-#include "FIRe/ActionScript/Conversions.h"
-#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/Value.h"
+#include "FIRe/ActionScript/ActionScriptObject.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "FIRe/ActionScript/StageObject.h"
-#include "FIRe/ActionScript/TimelineScripts.h"
+#include "FIRe/ActionScript/ActionQueue.h"
 #include "FIRe/Movie.h"
 #include "FIRe/DisplayList/MovieClip.h"
 #include "FIRe/DisplayList/TextField.h"

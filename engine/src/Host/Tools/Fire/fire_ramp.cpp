@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "FIRe/GradientRamp.h"
+#include "FIRe/Draw.h"
 
 namespace Host::Tools {
 

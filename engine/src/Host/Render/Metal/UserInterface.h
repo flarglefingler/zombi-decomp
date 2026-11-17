@@ -10,7 +10,7 @@
 #include <map>
 #include <vector>
 
-#include "FIRe/RenderDevice.h"
+#include "FIRe/Interface.h"
 #include "Render/Metal/FrameBuffers.h"
 
 namespace LyN::FIRe {
@@ -83,7 +83,7 @@ private:
     id<MTLDepthStencilState> stencilStates_[4] = {};
     id<MTLTexture> stencil_;
     id<MTLTexture> rampTexture(const LyN::FIRe::GradientRamp& ramp);
-    std::map<u64, id<MTLTexture>> ramps_;  // the gradient ramps, by the key's hash (FIRe/GradientRamp.h)
+    std::map<u64, id<MTLTexture>> ramps_;  // the gradient ramps, by the key's hash (FIRe/Draw.h)
     id<MTLTexture> white_;  // the default texture (solid fills)
 
     // the frame's pass and the display being recorded, encoded at EndDisplay

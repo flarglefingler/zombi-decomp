@@ -4,7 +4,7 @@
 //                           holds (the counts tools/zombi/feu.py, ffd.py and fir.py print)
 //   --movie <name or key>   one movie, a static view (no scripts): its header and counts, then with
 //     --frame N             the root at frame N (1-based) instead of the first
-//     --set "path:prop=value,...;..."   movie element properties (FIRe/MovieElement.h), as ZD_FIRE_SET
+//     --set "path:prop=value,...;..."   movie element properties (FIRe/Movie.h), as ZD_FIRE_SET
 //     --advance seconds     the player's clock run that long first, at 60 engine frames a second
 //                           (the timelines play; no scripts)
 //     --tree                the display list: every instance with its depth, name, character,
@@ -58,24 +58,20 @@
 #include "Gear/Logging/Fatal.h"
 #include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
-#include "FIRe/ActionScript/Conversions.h"
-#include "FIRe/ActionScript/Coverage.h"
-#include "FIRe/ActionScript/ExtendedEvents.h"
-#include "FIRe/ActionScript/ActionScriptRuntime.h"
+#include "FIRe/ActionScript/Value.h"
+#include "FIRe/ActionScript/ActionNames.h"
 #include "FIRe/ActionScript/StageObject.h"
-#include "FIRe/Font.h"
-#include "FIRe/GradientRamp.h"
+#include "FIRe/ActionScript/ActionScriptRuntime.h"
+#include "FIRe/TextLayout.h"
 #include "FIRe/Draw.h"
-#include "FIRe/manager_file.h"
+#include "FIRe/Manager.h"
 #include "FIRe/Movie.h"
 #include "FIRe/DisplayList/MovieClip.h"
-#include "FIRe/MovieElement.h"
 #include "FIRe/FIRePlayer.h"
-#include "FIRe/RenderDevice.h"
+#include "FIRe/Interface.h"
 #include "FIRe/Tessellation/coverage.h"
 #include "FIRe/Tessellation/mesh.h"
 #include "FIRe/Tessellation/ShapePaths.h"
-#include "FIRe/Tessellator.h"
 #include "FIRe/DisplayList/TextField.h"
 #include "Resource/ResourceContainer.h"
 #include "Tools/Fire/fire_matrix.h"
@@ -247,7 +243,7 @@ void printMasks(const LyN::BigFile::Library& lib, u32 key) {
 }
 
 // The gradient fills of a movie's shapes: the stops, the kind, the spread and interpolation bits the
-// SWF carries (FIRe reads neither), the texture made of them (FIRe/GradientRamp.h); FIRe's own
+// SWF carries (FIRe reads neither), the texture made of them (FIRe/Draw.h); FIRe's own
 // gradient characters (tag 250) beside them (docs/formats/fire.md 8.9)
 void printGradients(const LyN::BigFile::Library& lib, u32 key) {
     auto m = loadMovie(lib, key);

@@ -6,7 +6,7 @@
 #include <sstream>
 #include <string>
 
-#include "FIRe/ActionScript/Conversions.h"
+#include "FIRe/ActionScript/Value.h"
 #include "FIRe/ActionScript/NumberString.h"
 #include "FIRe/ActionScript/X87.h"
 

@@ -313,25 +313,19 @@ add_library(zd_engine STATIC
   src/LyN/K3D/RenderParamsManager.cpp
   src/LyN/RenderParams/RenderParamsModifier.cpp
   src/LyN/FIRe/Matrix.cpp
-  src/LyN/FIRe/ScaleRotation.cpp
   src/LyN/FIRe/Swf/Records.cpp
   src/LyN/FIRe/Swf/Shape.cpp
   src/LyN/FIRe/Swf/MorphShape.cpp
   src/LyN/FIRe/Swf/EditText.cpp
   src/LyN/FIRe/Swf/PlaceObject.cpp
   src/LyN/FIRe/Movie.cpp
-  src/LyN/FIRe/Font.cpp
-  src/LyN/FIRe/manager_file.cpp
-  src/LyN/FIRe/manager.cpp
-  src/LyN/FIRe/localizer.cpp
-  src/LyN/FIRe/DPSRegistry.cpp
+  src/LyN/FIRe/TextLayout.cpp
+  src/LyN/FIRe/Manager.cpp
   src/LyN/FIRe/Interface.cpp
   src/LyN/FIRe/DisplayList/DisplayObject.cpp
   src/LyN/FIRe/DisplayList/MovieClip.cpp
   src/LyN/FIRe/DisplayList/TextField.cpp
-  src/LyN/FIRe/Tessellator.cpp
-  src/LyN/FIRe/GradientRamp.cpp
-  src/LyN/FIRe/Fscommand2.cpp
+  src/LyN/FIRe/Draw.cpp
   src/LyN/FIRe/Tessellation/fix16.cpp
   src/LyN/FIRe/Tessellation/scale.cpp
   src/LyN/FIRe/Tessellation/Edge.cpp
@@ -343,54 +337,27 @@ add_library(zd_engine STATIC
   src/LyN/FIRe/Tessellation/Stroke.cpp
   src/LyN/FIRe/Tessellation/coverage.cpp
   src/LyN/FIRe/Tessellation/ShapePaths.cpp
-  src/LyN/FIRe/HtmlText.cpp
-  src/LyN/FIRe/TextBreak.cpp
   src/LyN/FIRe/TextLines.cpp
-  src/LyN/FIRe/TextLayout.cpp
-  src/LyN/FIRe/Draw.cpp
   src/LyN/FIRe/FIRePlayer.cpp
-  src/LyN/FIRe/MovieElement.cpp
-  src/LyN/FIRe/DebugRun.cpp
-  src/LyN/FIRe/ActionScript/Arithmetic.cpp
-  src/LyN/FIRe/ActionScript/Conversions.cpp
+  src/LyN/FIRe/ActionScript/Value.cpp
   src/LyN/FIRe/ActionScript/NumberString.cpp
   src/LyN/FIRe/ActionScript/X87.cpp
-  src/LyN/FIRe/ActionScript/Coverage.cpp
+  src/LyN/FIRe/ActionScript/ActionNames.cpp
   src/LyN/FIRe/ActionScript/Gc.cpp
   src/LyN/FIRe/ActionScript/ActionScriptObject.cpp
-  src/LyN/FIRe/ActionScript/ArrayObject.cpp
-  src/LyN/FIRe/ActionScript/Function.cpp
-  src/LyN/FIRe/ActionScript/Scope.cpp
-  src/LyN/FIRe/ActionScript/SuperObject.cpp
-  src/LyN/FIRe/ActionScript/Operators.cpp
-  src/LyN/FIRe/ActionScript/ActionNames.cpp
   src/LyN/FIRe/ActionScript/Activation.cpp
   src/LyN/FIRe/ActionScript/ActionQueue.cpp
   src/LyN/FIRe/ActionScript/ActionScriptRuntime.cpp
   src/LyN/FIRe/ActionScript/StageObject.cpp
-  src/LyN/FIRe/ActionScript/DisplayBounds.cpp
-  src/LyN/FIRe/ActionScript/ExtendedEvents.cpp
-  src/LyN/FIRe/ActionScript/Intervals.cpp
   src/LyN/FIRe/ActionScript/Tweens.cpp
-  src/LyN/FIRe/ActionScript/Ease.cpp
-  src/LyN/FIRe/ActionScript/TimelineScripts.cpp
-  src/LyN/FIRe/ActionScript/Builtins/builtins.cpp
-  src/LyN/FIRe/ActionScript/Builtins/object_class.cpp
-  src/LyN/FIRe/ActionScript/Builtins/function_class.cpp
-  src/LyN/FIRe/ActionScript/Builtins/array.cpp
-  src/LyN/FIRe/ActionScript/Builtins/string_class.cpp
-  src/LyN/FIRe/ActionScript/Builtins/number_class.cpp
-  src/LyN/FIRe/ActionScript/Builtins/boolean_class.cpp
-  src/LyN/FIRe/ActionScript/Builtins/math.cpp
-  src/LyN/FIRe/ActionScript/Builtins/global_functions.cpp
-  src/LyN/FIRe/ActionScript/Builtins/as_broadcaster.cpp
+  src/LyN/FIRe/ActionScript/Builtins/Builtins.cpp
+  src/LyN/FIRe/ActionScript/Builtins/ObjectBuiltins.cpp
+  src/LyN/FIRe/ActionScript/Builtins/ArrayBuiltins.cpp
+  src/LyN/FIRe/ActionScript/Builtins/PrimitiveBuiltins.cpp
+  src/LyN/FIRe/ActionScript/Builtins/GlobalBuiltins.cpp
   src/LyN/FIRe/ActionScript/Builtins/movie_clip.cpp
   src/LyN/FIRe/ActionScript/Builtins/text_field.cpp
   src/LyN/FIRe/ActionScript/Builtins/text_format.cpp
-  src/LyN/FIRe/ActionScript/Builtins/error.cpp
-  src/LyN/FIRe/ActionScript/Builtins/color.cpp
-  src/LyN/FIRe/ActionScript/Builtins/sound.cpp
-  src/LyN/FIRe/ActionScript/Builtins/fire_globals.cpp
 )
 # Includes are module-relative ("MotionLibrary/body.h"): src for abi/ and gear/, and src/LyN for LyN's modules
 # (docs/engine.md, Layout). The host's root (src/Host) isn't among them.

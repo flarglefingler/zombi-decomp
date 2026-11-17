@@ -157,3 +157,7 @@ dba71d16f5d549ac481786a0bb26614968512388
 35d9240cb9d6be0355419275ece2df40f3f4f0e9
 # wave 5.5b: the readability rewrite of Sound (ChainSource, PlayModes, Set, Smx, Wave, Micro, Propagation, SLibSystem and its five sources, SLibSystemProbes, SystemState, the Snf bind files, Field, LayerUpdate)
 9a4a4ae15cbdd577752c4d2fb0ffa8a389de1658
+# wave 5.4a: the readability rewrite of FIRe (FIRePlayer, Manager, Draw, TextLayout, Interface, TextLines, Matrix, Movie, ActionNames, ActionQueue)
+19d1a8a5025a070f1a19a26b64141abfe2f5d853
+# wave 5.4b: the readability rewrite of FIRe ActionScript (Value, ActionScriptObject, StageObject, Tweens, Activation, NumberString, X87, ActionScriptRuntime, Gc, Builtins files)
+5026060178439f7206f7406edf9b24f0e26bbced

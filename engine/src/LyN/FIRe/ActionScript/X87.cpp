@@ -1,3 +1,11 @@
+// The software x87 (X87.h): the FPU's 80-bit register value `Extended` (sign, 64-bit mantissa with
+// its integer bit set, binary exponent; or zero, infinity, NaN) and its arithmetic, rounded to
+// the mantissa width of the precision in force (24, 53 or 64 bits). Everything is integer code
+// (a 128-bit intermediate for the exact sum, product and quotient, then one rounding to nearest
+// even), so the results are bit for bit the FPU's on any host. Two-way conversions with a double
+// (FLD / FSTP m64fp) and the ten bytes of the m80fp format, and `ftol` (__ftol2_sse, 0xAA23A0).
+// Specified in docs/formats/fire.md 8.11; NumberString.cpp and Value.cpp are the callers, checked
+// against the exe by `zd_fire --number-check`.
 #include "FIRe/ActionScript/X87.h"
 
 #include <cmath>
@@ -11,135 +19,208 @@ using u128 = unsigned __int128;
 
 thread_local Precision gPrecision = kAmbientPrecision;
 
-int mantissaBits(Precision p) {
-    switch (p) {
+// The mantissa widths of the three precisions (the PC field, see Precision in X87.h).
+constexpr int kSingleMantissaBits = 24;
+constexpr int kDoubleMantissaBits = 53;
+constexpr int kExtendedMantissaBits = 64;
+
+// The 80-bit extended format (IEEE-754 x87 double extended): bit 63 of the mantissa is the explicit
+// integer bit, value = mantissa x 2^(exponent - 63).
+constexpr int kExtendedTopBit = 63;
+constexpr int kExtendedExponentBias = 0x3FFF;  // 16383: the biased exponent field minus this is the exponent
+constexpr int kExtendedMaxExponent = 0x3FFF;   // above this the result overflows to infinity (field 0x7FFE)
+constexpr int kExtendedSignShift = 15;         // the sign is bit 15 of the 16-bit sign-and-exponent word
+constexpr u16 kExtendedSignBit = 0x8000;       // the sign bit of that word
+constexpr int kExtendedExponentMask = 0x7FFF;  // the 15 exponent bits; all set is infinity or NaN
+
+// The mantissa of an infinity (the integer bit only) and of a quiet NaN (the integer bit and the quiet bit).
+constexpr u64 kExtendedInfinityMantissa = 0x8000000000000000ull;
+constexpr u64 kExtendedNaNMantissa = 0xC000000000000000ull;
+
+// The 64-bit double (IEEE-754 binary64): 1 sign bit, 11 exponent bits, 52 fraction bits.
+constexpr int kDoubleFractionBits = 52;  // also the position of the exponent field
+constexpr int kDoubleSignShift = 63;
+constexpr int kDoubleExponentMask = 0x7FF;  // the 11 exponent bits; all set is infinity or NaN
+constexpr int kDoubleExponentBias = 1023;
+constexpr int kDoubleMaxExponent = 1023;        // above this a double overflows to infinity
+constexpr int kDoubleDenormalExponent = -1074;  // the unit of the last place of a denormal: 2^-1074
+
+constexpr u64 kDoubleSignBit = 1ull << kDoubleSignShift;
+constexpr u64 kDoubleFractionMask = 0xFFFFFFFFFFFFFull;  // the 52 fraction bits
+// The integer bit a normal double leaves out.
+constexpr u64 kDoubleImplicitBit = 1ull << kDoubleFractionBits;
+// 2^53: a 53-bit significand that rounded up past its width.
+constexpr u64 kDoubleSignificandOverflow = 1ull << kDoubleMantissaBits;
+// The exponent field all set with a zero fraction: infinity.
+constexpr u64 kDoubleInfinityBits = 0x7FF0000000000000ull;
+// The "real indefinite": the negative quiet NaN.
+constexpr u64 kDoubleNaNBits = 0xFFF8000000000000ull;
+
+// A double's 53-bit significand placed under the extended mantissa's top bit (a shift of 11).
+constexpr int kDoubleToExtendedShift = kExtendedTopBit - kDoubleFractionBits;
+
+// The range of an int32 (the integer indefinite, 0x80000000, is the answer outside it).
+constexpr f64 kBelowInt32Min = -2147483649.0;  // -2^31 - 1
+constexpr f64 kAboveInt32Max = 2147483648.0;   // 2^31
+
+// The 128-bit working registers of the arithmetic.
+constexpr int kHighHalfShift = 64;  // the high 64 bits of a 128-bit value
+constexpr int kLeadingBitOfHighHalf = 127;
+constexpr int kLeadingBitOfLowHalf = 63;
+
+// FADD: the smaller operand is shifted right to line up, kept in a 128-bit value with the larger
+// one's mantissa put 63 bits up (room for the carry and for guard bits).
+constexpr int kAddAlignShift = kExtendedTopBit;
+constexpr int kAddExponentOffset = 2 * kExtendedTopBit;  // 126: both mantissas' binary points (63 + 63)
+constexpr i32 kAddSticksAtGap = 127;                     // a gap this big leaves only the sticky bit
+
+// FMUL: the product of two mantissas has its binary point 2 x 63 bits down.
+constexpr int kMultiplyExponentOffset = 2 * kExtendedTopBit;
+
+// FDIV: 96 quotient bits by two steps of long division (a 64-bit and a 32-bit one).
+constexpr int kDivideFirstShift = 64;
+constexpr int kDivideSecondShift = 32;
+constexpr int kDivideQuotientBits = kDivideFirstShift + kDivideSecondShift;
+
+int mantissaBits(Precision roundTo) {
+    switch (roundTo) {
         case Precision::Single:
-            return 24;
+            return kSingleMantissaBits;
         case Precision::Double:
-            return 53;
+            return kDoubleMantissaBits;
         case Precision::Extended:
-            return 64;
+            return kExtendedMantissaBits;
     }
 
-    return 64;
+    return kExtendedMantissaBits;
 }
 
-int leadingBit(u128 v) {
-    const u64 hi = u64(v >> 64);
-    if (hi) return 127 - __builtin_clzll(hi);
-    return 63 - __builtin_clzll(u64(v));
+// The index of the highest set bit of a non-zero 128-bit value.
+int leadingBit(u128 value) {
+    const u64 high = u64(value >> kHighHalfShift);
+    if (high) return kLeadingBitOfHighHalf - __builtin_clzll(high);
+    return kLeadingBitOfLowHalf - __builtin_clzll(u64(value));
 }
 
 }  // namespace
 
 Precision precision() { return gPrecision; }
 
-void setPrecision(Precision p) { gPrecision = p; }
+void setPrecision(Precision newPrecision) { gPrecision = newPrecision; }
 
 Extended Extended::zero(bool negative) {
-    Extended r;
-    r.kind_ = Kind::Zero;
-    r.neg_ = negative;
-    return r;
+    Extended result;
+    result.kind_ = Kind::Zero;
+    result.neg_ = negative;
+    return result;
 }
 
 Extended Extended::infinity(bool negative) {
-    Extended r;
-    r.kind_ = Kind::Infinity;
-    r.neg_ = negative;
-    return r;
+    Extended result;
+    result.kind_ = Kind::Infinity;
+    result.neg_ = negative;
+    return result;
 }
 
 // The "real indefinite" the FPU makes of an invalid operation: a quiet NaN with the sign set
 Extended Extended::nan() {
-    Extended r;
-    r.kind_ = Kind::NaN;
-    r.neg_ = true;
-    return r;
+    Extended result;
+    result.kind_ = Kind::NaN;
+    result.neg_ = true;
+    return result;
 }
 
-Extended Extended::fromDouble(f64 d) {
+Extended Extended::fromDouble(f64 value) {
     u64 bits;
-    std::memcpy(&bits, &d, 8);
-    const bool neg = bits >> 63;
-    const i32 e = i32((bits >> 52) & 0x7FF);
-    u64 frac = bits & 0xFFFFFFFFFFFFFull;
+    std::memcpy(&bits, &value, sizeof(bits));
+    const bool negative = bits >> kDoubleSignShift;
+    const i32 biasedExponent = i32((bits >> kDoubleFractionBits) & kDoubleExponentMask);
+    const u64 fraction = bits & kDoubleFractionMask;
 
-    if (e == 0x7FF) return frac ? nan() : infinity(neg);
-    if (e == 0 && frac == 0) return zero(neg);
-    Extended r;
-    r.kind_ = Kind::Finite;
-    r.neg_ = neg;
-    if (e == 0) {  // denormal
-        const int lead = 63 - __builtin_clzll(frac);
-        r.mant_ = frac << (63 - lead);
-        r.exp_ = lead - 1074;
+    if (biasedExponent == kDoubleExponentMask) return fraction ? nan() : infinity(negative);
+    if (biasedExponent == 0 && fraction == 0) return zero(negative);
+
+    Extended result;
+    result.kind_ = Kind::Finite;
+    result.neg_ = negative;
+
+    if (biasedExponent == 0) {  // denormal
+        const int leadingBitIndex = kLeadingBitOfLowHalf - __builtin_clzll(fraction);
+        result.mant_ = fraction << (kExtendedTopBit - leadingBitIndex);
+        result.exp_ = leadingBitIndex + kDoubleDenormalExponent;
     } else {
-        r.mant_ = (frac | (1ull << 52)) << 11;
-        r.exp_ = e - 1023;
+        result.mant_ = (fraction | kDoubleImplicitBit) << kDoubleToExtendedShift;
+        result.exp_ = biasedExponent - kDoubleExponentBias;
     }
 
-    return r;
+    return result;
 }
 
-Extended Extended::fromInt(i64 v) {
-    if (v == 0) return zero(false);
-    const bool neg = v < 0;
-    const u64 mag = neg ? 0 - u64(v) : u64(v);
-    const int lead = 63 - __builtin_clzll(mag);
-    Extended r;
+Extended Extended::fromInt(i64 value) {
+    if (value == 0) return zero(false);
 
-    r.kind_ = Kind::Finite;
-    r.neg_ = neg;
-    r.mant_ = mag << (63 - lead);
-    r.exp_ = lead;
+    const bool negative = value < 0;
+    const u64 magnitude = negative ? 0 - u64(value) : u64(value);
+    const int leadingBitIndex = kLeadingBitOfLowHalf - __builtin_clzll(magnitude);
+    Extended result;
 
-    return r;
+    result.kind_ = Kind::Finite;
+    result.neg_ = negative;
+    result.mant_ = magnitude << (kExtendedTopBit - leadingBitIndex);
+    result.exp_ = leadingBitIndex;
+
+    return result;
 }
 
 f64 Extended::toDouble() const {
     u64 bits = 0;
-    const u64 sign = neg_ ? 1ull << 63 : 0;
+    const u64 sign = neg_ ? kDoubleSignBit : 0;
+
     switch (kind_) {
         case Kind::Zero:
             bits = sign;
             break;
         case Kind::Infinity:
-            bits = sign | 0x7FF0000000000000ull;
+            bits = sign | kDoubleInfinityBits;
             break;
         case Kind::NaN:
-            bits = 0xFFF8000000000000ull;
+            bits = kDoubleNaNBits;
             break;
         case Kind::Finite: {
-            if (exp_ > 1023) {
-                bits = sign | 0x7FF0000000000000ull;
+            if (exp_ > kDoubleMaxExponent) {
+                bits = sign | kDoubleInfinityBits;
                 break;
             }
 
             // the unit of the last place: 2^(exp - 52), or the denormals' 2^-1074
-            i32 lsbExp = exp_ - 52 < -1074 ? -1074 : exp_ - 52;
-            const int drop = lsbExp - exp_ + 63;
+            // (the expression stays whole: a named intermediate for exp - 52 compiles to other instructions)
+            i32 lastPlaceExponent = exp_ - kDoubleFractionBits < kDoubleDenormalExponent ? kDoubleDenormalExponent
+                                                                                         : exp_ - kDoubleFractionBits;
+            const int dropBits = lastPlaceExponent - exp_ + kExtendedTopBit;
             u64 kept = 0;
 
-            if (drop <= 64) {
-                const u128 m = mant_;
-                kept = u64(m >> drop);
-                const u128 rem = m & ((u128(1) << drop) - 1);
-                const u128 half = u128(1) << (drop - 1);
-                if (rem > half || (rem == half && (kept & 1))) kept++;
+            if (dropBits <= kExtendedMantissaBits) {
+                const u128 mantissa128 = mant_;
+                kept = u64(mantissa128 >> dropBits);
+
+                const u128 remainder = mantissa128 & ((u128(1) << dropBits) - 1);
+                const u128 half = u128(1) << (dropBits - 1);
+                if (remainder > half || (remainder == half && (kept & 1))) kept++;
             }
 
-            if (kept == (1ull << 53)) {  // rounded up into the next binade
+            if (kept == kDoubleSignificandOverflow) {  // rounded up into the next binade
                 kept >>= 1;
-                lsbExp++;
+                lastPlaceExponent++;
             }
 
             if (kept == 0) {
                 bits = sign;
-            } else if (lsbExp + 52 > 1023) {
-                bits = sign | 0x7FF0000000000000ull;
-            } else if (kept >= (1ull << 52)) {
-                bits = sign | (u64(lsbExp + 52 + 1023) << 52) | (kept - (1ull << 52));
+            } else if (lastPlaceExponent + kDoubleFractionBits > kDoubleMaxExponent) {
+                bits = sign | kDoubleInfinityBits;
+            } else if (kept >= kDoubleImplicitBit) {
+                bits = sign |
+                       (u64(lastPlaceExponent + kDoubleFractionBits + kDoubleExponentBias) << kDoubleFractionBits) |
+                       (kept - kDoubleImplicitBit);
             } else {
                 bits = sign | kept;  // denormal
             }
@@ -148,186 +229,211 @@ f64 Extended::toDouble() const {
         }
     }
 
-    f64 d;
-    std::memcpy(&d, &bits, 8);
-    return d;
+    f64 value;
+    std::memcpy(&value, &bits, sizeof(value));
+    return value;
 }
 
-void Extended::toBytes(u8 out[10]) const {
-    u64 mant = 0;
-    u16 se = neg_ ? 0x8000 : 0;
+// FSTP m80fp: the mantissa's 8 bytes, then the 16-bit word of the sign and the biased exponent
+void Extended::toBytes(u8 out[kExtendedByteCount]) const {
+    u64 mantissa = 0;
+    u16 signAndExponent = neg_ ? kExtendedSignBit : 0;
+
     switch (kind_) {
         case Kind::Zero:
             break;
         case Kind::Infinity:
-            mant = 0x8000000000000000ull;
-            se |= 0x7FFF;
+            mantissa = kExtendedInfinityMantissa;
+            signAndExponent |= kExtendedExponentMask;
             break;
         case Kind::NaN:
-            mant = 0xC000000000000000ull;
-            se |= 0x7FFF;
+            mantissa = kExtendedNaNMantissa;
+            signAndExponent |= kExtendedExponentMask;
             break;
         case Kind::Finite:
-            mant = mant_;
-            se |= u16(exp_ + 16383);
+            mantissa = mant_;
+            signAndExponent |= u16(exp_ + kExtendedExponentBias);
             break;
     }
 
-    std::memcpy(out, &mant, 8);
-    std::memcpy(out + 8, &se, 2);
+    std::memcpy(out, &mantissa, sizeof(mantissa));
+    std::memcpy(out + sizeof(mantissa), &signAndExponent, sizeof(signAndExponent));
 }
 
-Extended Extended::fromBytes(const u8 in[10]) {
-    u64 mant;
-    u16 se;
-    std::memcpy(&mant, in, 8);
-    std::memcpy(&se, in + 8, 2);
-    const bool neg = se >> 15;
-    const int e = se & 0x7FFF;
-    if (e == 0x7FFF) return (mant << 1) ? nan() : infinity(neg);
-    if (mant == 0) return zero(neg);
-    Extended r;
-    r.kind_ = Kind::Finite;
-    r.neg_ = neg;
-    const int lead = __builtin_clzll(mant);  // a denormal or unnormal is normalised
-    r.mant_ = mant << lead;
-    r.exp_ = (e == 0 ? 1 : e) - 16383 - lead;
+Extended Extended::fromBytes(const u8 in[kExtendedByteCount]) {
+    u64 mantissa;
+    u16 signAndExponent;
+    std::memcpy(&mantissa, in, sizeof(mantissa));
+    std::memcpy(&signAndExponent, in + sizeof(mantissa), sizeof(signAndExponent));
 
-    return r;
+    const bool negative = signAndExponent >> kExtendedSignShift;
+    const int biasedExponent = signAndExponent & kExtendedExponentMask;
+
+    if (biasedExponent == kExtendedExponentMask) return (mantissa << 1) ? nan() : infinity(negative);
+    if (mantissa == 0) return zero(negative);
+
+    Extended result;
+    result.kind_ = Kind::Finite;
+    result.neg_ = negative;
+
+    const int leadingZeros = __builtin_clzll(mantissa);  // a denormal or unnormal is normalised
+    result.mant_ = mantissa << leadingZeros;
+    result.exp_ = (biasedExponent == 0 ? 1 : biasedExponent) - kExtendedExponentBias - leadingZeros;
+
+    return result;
 }
 
 Extended Extended::negated() const {
-    Extended r = *this;
-    r.neg_ = !neg_;
-    return r;
+    Extended result = *this;
+    result.neg_ = !neg_;
+    return result;
 }
 
-// value = mant128 x 2^exp (a little more when sticky), rounded to the precision's width
-Extended Extended::finite(bool neg, i32 e, u128 m, bool sticky, Precision p) {
-    if (m == 0) return zero(neg);
-    const int bits = mantissaBits(p);
-    int top = leadingBit(m);
-    const int drop = top + 1 - bits;
+// value = mantissa128 x 2^exponent (a little more when sticky), rounded to the precision's width
+Extended Extended::finite(bool neg, i32 exponent, u128 mantissa128, bool sticky, Precision roundTo) {
+    if (mantissa128 == 0) return zero(neg);
+
+    const int bits = mantissaBits(roundTo);
+    int top = leadingBit(mantissa128);
+    const int dropBits = top + 1 - bits;
     u64 kept;
 
-    if (drop <= 0) {
-        kept = u64(m << -drop);
+    if (dropBits <= 0) {
+        kept = u64(mantissa128 << -dropBits);
     } else {
-        u128 k = m >> drop;
-        const u128 rem = m & ((u128(1) << drop) - 1);
-        const u128 half = u128(1) << (drop - 1);
+        u128 shifted = mantissa128 >> dropBits;
+        const u128 remainder = mantissa128 & ((u128(1) << dropBits) - 1);
+        const u128 half = u128(1) << (dropBits - 1);
 
-        if (rem > half || (rem == half && (sticky || (k & 1)))) k++;
-        if (k >> bits) {  // carried into a new top bit
-            k >>= 1;
+        if (remainder > half || (remainder == half && (sticky || (shifted & 1)))) shifted++;
+
+        if (shifted >> bits) {  // carried into a new top bit
+            shifted >>= 1;
             top++;
         }
 
-        kept = u64(k);
+        kept = u64(shifted);
     }
 
-    Extended r;
-    r.kind_ = Kind::Finite;
-    r.neg_ = neg;
-    r.mant_ = kept << (64 - bits);
-    r.exp_ = e + top;
-    if (r.exp_ > 16383) return infinity(neg);
+    Extended result;
+    result.kind_ = Kind::Finite;
+    result.neg_ = neg;
+    result.mant_ = kept << (kExtendedMantissaBits - bits);
+    result.exp_ = exponent + top;
+    if (result.exp_ > kExtendedMaxExponent) return infinity(neg);
 
-    return r;
+    return result;
 }
 
-Extended Extended::add(const Extended& a, const Extended& b, Precision p) {
-    if (a.kind_ == Kind::NaN || b.kind_ == Kind::NaN) return nan();
-    if (a.kind_ == Kind::Infinity || b.kind_ == Kind::Infinity) {
-        if (a.kind_ == Kind::Infinity && b.kind_ == Kind::Infinity && a.neg_ != b.neg_) return nan();
-        return a.kind_ == Kind::Infinity ? a : b;
+Extended Extended::add(const Extended& left, const Extended& right, Precision roundTo) {
+    if (left.kind_ == Kind::NaN || right.kind_ == Kind::NaN) return nan();
+
+    if (left.kind_ == Kind::Infinity || right.kind_ == Kind::Infinity) {
+        if (left.kind_ == Kind::Infinity && right.kind_ == Kind::Infinity && left.neg_ != right.neg_) return nan();
+        return left.kind_ == Kind::Infinity ? left : right;
     }
 
-    if (a.kind_ == Kind::Zero && b.kind_ == Kind::Zero) return zero(a.neg_ && b.neg_);
-    if (a.kind_ == Kind::Zero) return finite(b.neg_, b.exp_ - 63, b.mant_, false, p);
-    if (b.kind_ == Kind::Zero) return finite(a.neg_, a.exp_ - 63, a.mant_, false, p);
+    if (left.kind_ == Kind::Zero && right.kind_ == Kind::Zero) return zero(left.neg_ && right.neg_);
+    if (left.kind_ == Kind::Zero) return finite(right.neg_, right.exp_ - kExtendedTopBit, right.mant_, false, roundTo);
+    if (right.kind_ == Kind::Zero) return finite(left.neg_, left.exp_ - kExtendedTopBit, left.mant_, false, roundTo);
 
     // the larger magnitude first
-    const Extended* big = &a;
-    const Extended* small = &b;
-    if (b.exp_ > a.exp_ || (b.exp_ == a.exp_ && b.mant_ > a.mant_)) std::swap(big, small);
-    const i32 diff = big->exp_ - small->exp_;
-    const u128 bigM = u128(big->mant_) << 63;
-    u128 smallM = u128(small->mant_) << 63;
+    const Extended* larger = &left;
+    const Extended* smaller = &right;
+    if (right.exp_ > left.exp_ || (right.exp_ == left.exp_ && right.mant_ > left.mant_)) std::swap(larger, smaller);
+
+    const i32 exponentGap = larger->exp_ - smaller->exp_;
+    const u128 largerMantissa = u128(larger->mant_) << kAddAlignShift;
+    u128 smallerMantissa = u128(smaller->mant_) << kAddAlignShift;
     bool sticky = false;
 
-    if (diff >= 127) {
-        smallM = 0;
+    if (exponentGap >= kAddSticksAtGap) {
+        smallerMantissa = 0;
         sticky = true;
-    } else if (diff > 0) {
-        sticky = (smallM & ((u128(1) << diff) - 1)) != 0;
-        smallM >>= diff;
+    } else if (exponentGap > 0) {
+        sticky = (smallerMantissa & ((u128(1) << exponentGap) - 1)) != 0;
+        smallerMantissa >>= exponentGap;
     }
 
-    const i32 e = big->exp_ - 126;
-    if (big->neg_ == small->neg_) return finite(big->neg_, e, bigM + smallM, sticky, p);
-    u128 r = bigM - smallM;
-    if (sticky) r -= 1;
-    if (r == 0 && !sticky) return zero(false);
+    const i32 exponent = larger->exp_ - kAddExponentOffset;
+    if (larger->neg_ == smaller->neg_)
+        return finite(larger->neg_, exponent, largerMantissa + smallerMantissa, sticky, roundTo);
 
-    return finite(big->neg_, e, r, sticky, p);
+    u128 difference = largerMantissa - smallerMantissa;
+    if (sticky) difference -= 1;
+    if (difference == 0 && !sticky) return zero(false);
+
+    return finite(larger->neg_, exponent, difference, sticky, roundTo);
 }
 
-Extended Extended::sub(const Extended& a, const Extended& b, Precision p) { return add(a, b.negated(), p); }
+Extended Extended::sub(const Extended& left, const Extended& right, Precision roundTo) {
+    return add(left, right.negated(), roundTo);
+}
 
-Extended Extended::mul(const Extended& a, const Extended& b, Precision p) {
-    if (a.kind_ == Kind::NaN || b.kind_ == Kind::NaN) return nan();
-    const bool neg = a.neg_ != b.neg_;
-    if (a.kind_ == Kind::Infinity || b.kind_ == Kind::Infinity) {
-        if (a.kind_ == Kind::Zero || b.kind_ == Kind::Zero) return nan();
-        return infinity(neg);
+Extended Extended::mul(const Extended& left, const Extended& right, Precision roundTo) {
+    if (left.kind_ == Kind::NaN || right.kind_ == Kind::NaN) return nan();
+
+    const bool negative = left.neg_ != right.neg_;
+    if (left.kind_ == Kind::Infinity || right.kind_ == Kind::Infinity) {
+        if (left.kind_ == Kind::Zero || right.kind_ == Kind::Zero) return nan();
+        return infinity(negative);
     }
 
-    if (a.kind_ == Kind::Zero || b.kind_ == Kind::Zero) return zero(neg);
-    return finite(neg, a.exp_ + b.exp_ - 126, u128(a.mant_) * b.mant_, false, p);
+    if (left.kind_ == Kind::Zero || right.kind_ == Kind::Zero) return zero(negative);
+
+    return finite(negative, left.exp_ + right.exp_ - kMultiplyExponentOffset, u128(left.mant_) * right.mant_, false,
+                  roundTo);
 }
 
-Extended Extended::div(const Extended& a, const Extended& b, Precision p) {
-    if (a.kind_ == Kind::NaN || b.kind_ == Kind::NaN) return nan();
-    const bool neg = a.neg_ != b.neg_;
-    if (a.kind_ == Kind::Infinity) return b.kind_ == Kind::Infinity ? nan() : infinity(neg);
-    if (b.kind_ == Kind::Infinity) return zero(neg);
-    if (b.kind_ == Kind::Zero) return a.kind_ == Kind::Zero ? nan() : infinity(neg);
-    if (a.kind_ == Kind::Zero) return zero(neg);
+Extended Extended::div(const Extended& left, const Extended& right, Precision roundTo) {
+    if (left.kind_ == Kind::NaN || right.kind_ == Kind::NaN) return nan();
+
+    const bool negative = left.neg_ != right.neg_;
+    if (left.kind_ == Kind::Infinity) return right.kind_ == Kind::Infinity ? nan() : infinity(negative);
+    if (right.kind_ == Kind::Infinity) return zero(negative);
+    if (right.kind_ == Kind::Zero) return left.kind_ == Kind::Zero ? nan() : infinity(negative);
+    if (left.kind_ == Kind::Zero) return zero(negative);
 
     // 96 quotient bits by two steps of long division, the rest of the division the sticky bit
-    const u128 num = u128(a.mant_) << 64;
-    u128 q = num / b.mant_;
-    const u128 r1 = num % b.mant_;
-    const u128 next = r1 << 32;
+    const u128 numerator = u128(left.mant_) << kDivideFirstShift;
+    u128 quotient = numerator / right.mant_;
+    const u128 firstRemainder = numerator % right.mant_;
+    const u128 nextNumerator = firstRemainder << kDivideSecondShift;
 
-    q = (q << 32) + next / b.mant_;
-    const bool sticky = next % b.mant_ != 0;
-    return finite(neg, a.exp_ - b.exp_ - 96, q, sticky, p);
+    quotient = (quotient << kDivideSecondShift) + nextNumerator / right.mant_;
+
+    const bool sticky = nextNumerator % right.mant_ != 0;
+    return finite(negative, left.exp_ - right.exp_ - kDivideQuotientBits, quotient, sticky, roundTo);
 }
 
-int Extended::compare(const Extended& a, const Extended& b) {
-    if (a.kind_ == Kind::NaN || b.kind_ == Kind::NaN) return 2;
-    if (a.kind_ == Kind::Zero && b.kind_ == Kind::Zero) return 0;
-    const int sa = a.kind_ == Kind::Zero ? 0 : (a.neg_ ? -1 : 1);
-    const int sb = b.kind_ == Kind::Zero ? 0 : (b.neg_ ? -1 : 1);
-    if (sa != sb) return sa < sb ? -1 : 1;
-    int mag = 0;  // |a| against |b|
-    if (a.kind_ == Kind::Infinity || b.kind_ == Kind::Infinity) {
-        mag = (a.kind_ == Kind::Infinity ? 1 : 0) - (b.kind_ == Kind::Infinity ? 1 : 0);
-    } else if (a.exp_ != b.exp_) {
-        mag = a.exp_ < b.exp_ ? -1 : 1;
-    } else if (a.mant_ != b.mant_) {
-        mag = a.mant_ < b.mant_ ? -1 : 1;
+int Extended::compare(const Extended& left, const Extended& right) {
+    if (left.kind_ == Kind::NaN || right.kind_ == Kind::NaN) return kUnordered;
+    if (left.kind_ == Kind::Zero && right.kind_ == Kind::Zero) return 0;
+
+    int leftSign = left.neg_ ? -1 : 1;
+    if (left.kind_ == Kind::Zero) leftSign = 0;
+
+    int rightSign = right.neg_ ? -1 : 1;
+    if (right.kind_ == Kind::Zero) rightSign = 0;
+
+    if (leftSign != rightSign) return leftSign < rightSign ? -1 : 1;
+
+    int magnitudeOrder = 0;  // |left| against |right|
+    if (left.kind_ == Kind::Infinity || right.kind_ == Kind::Infinity) {
+        magnitudeOrder = (left.kind_ == Kind::Infinity ? 1 : 0) - (right.kind_ == Kind::Infinity ? 1 : 0);
+    } else if (left.exp_ != right.exp_) {
+        magnitudeOrder = left.exp_ < right.exp_ ? -1 : 1;
+    } else if (left.mant_ != right.mant_) {
+        magnitudeOrder = left.mant_ < right.mant_ ? -1 : 1;
     }
 
-    return sa < 0 ? -mag : mag;
+    return leftSign < 0 ? -magnitudeOrder : magnitudeOrder;
 }
 
-i32 ftol(const Extended& v) {
-    const f64 d = v.toDouble();
-    if (!(d > -2147483649.0 && d < 2147483648.0)) return INT32_MIN;
-    return i32(d);
+i32 ftol(const Extended& value) {
+    const f64 asDouble = value.toDouble();
+    if (!(asDouble > kBelowInt32Min && asDouble < kAboveInt32Max)) return INT32_MIN;
+    return i32(asDouble);
 }
 
 }  // namespace LyN::FIRe::ActionScript::x87

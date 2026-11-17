@@ -5,9 +5,9 @@
 #include <vector>
 
 #include "Gear/Logging/Log.h"
-#include "FIRe/ActionScript/Coverage.h"
+#include "FIRe/ActionScript/ActionNames.h"
 #include "FIRe/Movie.h"
-#include "FIRe/ScriptHost.h"
+#include "FIRe/FIRePlayer.h"
 #include "FIRe/DisplayList/TextField.h"
 
 namespace LyN::FIRe {

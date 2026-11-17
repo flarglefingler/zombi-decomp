@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "FIRe/ScaleRotation.h"
+#include "FIRe/Matrix.h"
 #include "FIRe/Swf/Records.h"
 
 namespace LyN::FIRe::ActionScript {
@@ -110,7 +110,7 @@ public:
     void setScriptObject(ActionScript::StageObject* o) { scriptObject_ = o; }
 
     // FIRe's _fireDPSId (property 0x18, 0xAFDFB0): the name the player registers the object under
-    // (0xC3A150, FIRe/DPSRegistry.h), whose entry the interface's movie elements reach it through
+    // (0xC3A150, FIRe/Manager.h), whose entry the interface's movie elements reach it through
     const std::string& fireDPSId() const { return fireDPSId_; }
     void setFireDPSId(const std::string& id) { fireDPSId_ = id; }
 

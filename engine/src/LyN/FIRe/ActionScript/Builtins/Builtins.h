@@ -12,24 +12,24 @@ namespace LyN::FIRe::ActionScript {
 class Runtime;
 class Object;
 
-void installBuiltins(Runtime& rt);
+void installBuiltins(Runtime& runtime);
 
 // Each class on _global (the prototypes the runtime keeps are set in its Classes)
-void installObjectClass(Runtime& rt, Object* global);
-void installFunctionClass(Runtime& rt, Object* global);
-void installArrayClass(Runtime& rt, Object* global);
-void installStringClass(Runtime& rt, Object* global);
-void installNumberClass(Runtime& rt, Object* global);
-void installBooleanClass(Runtime& rt, Object* global);
-void installMath(Runtime& rt, Object* global);
-void installGlobalFunctions(Runtime& rt, Object* global);
-void installAsBroadcaster(Runtime& rt, Object* global);
-void installMovieClipClass(Runtime& rt, Object* global);
-void installTextFieldClass(Runtime& rt, Object* global);
-void installTextFormatClass(Runtime& rt, Object* global);
-void installErrorClasses(Runtime& rt, Object* global);
-void installColorClass(Runtime& rt, Object* global);
-void installSoundClass(Runtime& rt, Object* global);
-void installFireGlobals(Runtime& rt, Object* global);
+void installObjectClass(Runtime& runtime, Object* global);
+void installFunctionClass(Runtime& runtime, Object* global);
+void installArrayClass(Runtime& runtime, Object* global);
+void installStringClass(Runtime& runtime, Object* global);
+void installNumberClass(Runtime& runtime, Object* global);
+void installBooleanClass(Runtime& runtime, Object* global);
+void installMath(Runtime& runtime, Object* global);
+void installGlobalFunctions(Runtime& runtime, Object* global);
+void installAsBroadcaster(Runtime& runtime, Object* global);
+void installMovieClipClass(Runtime& runtime, Object* global);
+void installTextFieldClass(Runtime& runtime, Object* global);
+void installTextFormatClass(Runtime& runtime, Object* global);
+void installErrorClasses(Runtime& runtime, Object* global);
+void installColorClass(Runtime& runtime, Object* global);
+void installSoundClass(Runtime& runtime, Object* global);
+void installFireGlobals(Runtime& runtime, Object* global);
 
 }  // namespace LyN::FIRe::ActionScript

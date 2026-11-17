@@ -16,6 +16,9 @@
 // without D3DCREATE_FPU_PRESERVE [I] (0x59FDF0 passes 0x54).
 namespace LyN::FIRe::ActionScript::x87 {
 
+// The size of the x87's 80-bit memory format (FSTP m80fp): 64-bit mantissa, then the sign and exponent word.
+constexpr int kExtendedByteCount = 10;
+
 // The PC field of the x87 control word: the mantissa width every operation rounds to.
 enum class Precision : u8 {
     Single,    // 24 bits (control word 0x7F)
@@ -25,7 +28,7 @@ enum class Precision : u8 {
 
 // The width FIRe's operations run in now (per thread). Starts as the thread's ambient one.
 Precision precision();
-void setPrecision(Precision p);
+void setPrecision(Precision newPrecision);
 
 // The thread's precision outside FIRe's own calls (see the top). [I]
 constexpr Precision kAmbientPrecision = Precision::Single;
@@ -33,7 +36,7 @@ constexpr Precision kAmbientPrecision = Precision::Single;
 // Sets the precision for a scope and puts the old one back, as 0xABFC30 does around an advance.
 class PrecisionScope {
 public:
-    explicit PrecisionScope(Precision p) : old_(precision()) { setPrecision(p); }
+    explicit PrecisionScope(Precision scopePrecision) : old_(precision()) { setPrecision(scopePrecision); }
     ~PrecisionScope() { setPrecision(old_); }
     PrecisionScope(const PrecisionScope&) = delete;
     PrecisionScope& operator=(const PrecisionScope&) = delete;
@@ -53,15 +56,15 @@ public:
     static Extended nan();
 
     // FLD m64fp / FILD: exact
-    static Extended fromDouble(f64 d);
-    static Extended fromInt(i64 v);
+    static Extended fromDouble(f64 value);
+    static Extended fromInt(i64 value);
 
     // FSTP m64fp: rounded to a double (nearest even), with overflow and denormals
     f64 toDouble() const;
 
     // FSTP m80fp: the ten bytes
-    void toBytes(u8 out[10]) const;
-    static Extended fromBytes(const u8 in[10]);
+    void toBytes(u8 out[kExtendedByteCount]) const;
+    static Extended fromBytes(const u8 in[kExtendedByteCount]);
 
     bool isZero() const { return kind_ == Kind::Zero; }
     bool isInfinity() const { return kind_ == Kind::Infinity; }
@@ -71,13 +74,14 @@ public:
     Extended negated() const;
 
     // FADD, FSUB, FMUL, FDIV: the exact result rounded to the precision
-    static Extended add(const Extended& a, const Extended& b, Precision p);
-    static Extended sub(const Extended& a, const Extended& b, Precision p);
-    static Extended mul(const Extended& a, const Extended& b, Precision p);
-    static Extended div(const Extended& a, const Extended& b, Precision p);
+    static Extended add(const Extended& left, const Extended& right, Precision roundTo);
+    static Extended sub(const Extended& left, const Extended& right, Precision roundTo);
+    static Extended mul(const Extended& left, const Extended& right, Precision roundTo);
+    static Extended div(const Extended& left, const Extended& right, Precision roundTo);
 
-    // FUCOM: -1, 0, 1, or 2 when unordered
-    static int compare(const Extended& a, const Extended& b);
+    // FUCOM: -1, 0, 1, or 2 when unordered (kUnordered: either is a NaN)
+    static int compare(const Extended& left, const Extended& right);
+    static constexpr int kUnordered = 2;
 
 private:
     enum class Kind : u8 { Zero, Finite, Infinity, NaN };
@@ -88,11 +92,11 @@ private:
     i32 exp_ = 0;
     u64 mant_ = 0;
 
-    static Extended finite(bool neg, i32 exp, unsigned __int128 mant128, bool sticky, Precision p);
+    static Extended finite(bool neg, i32 exponent, unsigned __int128 mantissa128, bool sticky, Precision roundTo);
 };
 
 // __ftol2_sse (0xAA23A0): the register stored as a double, then truncated to an int (CVTTSD2SI:
 // 0x80000000 when it doesn't fit or is NaN).
-i32 ftol(const Extended& v);
+i32 ftol(const Extended& value);
 
 }  // namespace LyN::FIRe::ActionScript::x87
