@@ -26,10 +26,10 @@
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Joints/Constraint.h"
 #include "MotionLibrary/Joints/JointSpherical.h"
-#include "Motion/MotionSetup/mtn_constraint.h"
+#include "Motion/MotionSetup/MtnEffector.h"
 #include "Abi/Physics.h"
 #include "Motion/MotionSetup/File.h"
-#include "Physics/CapsuleCast.h"
+#include "Physics/Queries.h"
 
 namespace LyN::Motion {
 
@@ -497,7 +497,7 @@ bool worldRayHits(physics::Interface& queries, Gear::Vec3 origin, Gear::Vec3 del
 // The ray against the child body itself (0x72E2F0 -> physics::Interface vt+0x80 on the entity,
 // mask 0x20000): its last hit on the body. [I] The library's ray against an entity isn't
 // reimplemented: the body's spheres and capsules whose query flags have the mask's bit, at its
-// physics pose (Physics/CapsuleCast.h: no hit from inside, so none from the body's own centre)
+// physics pose (Physics/Queries.h: no hit from inside, so none from the body's own centre)
 bool bodyRayHit(PhysicsBody& body, Gear::Vec3 origin, Gear::Vec3 delta, Gear::Vec3& hit) {
     bool any = false;
     const LyN::MotionLibrary::Transform bodyFrame = body.library().transform();

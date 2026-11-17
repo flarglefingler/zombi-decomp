@@ -15,7 +15,7 @@
 #include "Motion/MotionSetup/File.h"
 #include "Motion/PhysicsEntity.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
-#include "Motion/MotionSetup/mtn_constraint.h"
+#include "Motion/MotionSetup/MtnEffector.h"
 #include "Motion/PhysicsWorld.h"
 #include "Motion/PhysicsBody.h"
 

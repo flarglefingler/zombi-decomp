@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-#include "CollisionObject/Gmat.h"
+#include "CollisionObject/CollisionModifier.h"
 #include "K3D/Visibility.h"
 #include "K3D/Visual/visual.h"
 #include "Math/Trmatrix.h"

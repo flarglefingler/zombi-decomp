@@ -9,7 +9,7 @@
 #include "Motion/HitSurface.h"
 #include "Motion/PhysicsEntity.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
-#include "Motion/MotionSetup/mtn_constraint.h"
+#include "Motion/MotionSetup/MtnEffector.h"
 #include "Motion/PhysicsBody.h"
 #include "Motion/PhysicsWorld.h"
 #include "Math/matrix.h"

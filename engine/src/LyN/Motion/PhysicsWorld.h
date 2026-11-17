@@ -94,7 +94,7 @@ public:
     std::vector<PhysicsBody*> floating;  // +0x9C
     std::vector<PhysicsBody*> buoyancy;  // +0xAC
 
-    // The pending effectors (+0xBC, Motion/MotionSetup/effector.h) and the evolving bodies (+0xCC), each updated
+    // The pending effectors (+0xBC, Motion/MotionSetup/MtnEffector.h) and the evolving bodies (+0xCC), each updated
     // last to first by the post-frame
     std::vector<MtnEffector*> effectors;
     std::vector<MotionBody*> evolutions;

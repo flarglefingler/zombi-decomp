@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "MotionLibrary/Body.h"
-#include "Motion/MotionSetup/effector.h"
+#include "Motion/MotionSetup/MtnEffector.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/MotionSetup/MotionBody.h"
 #include "Motion/PhysicsBody.h"

@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "CollisionObject/Gmat.h"
+#include "CollisionObject/CollisionModifier.h"
 #include "MotionLibrary/Body.h"
 
 // HitSurface (header): what a query hit reads from the body and shape it hit, and the files and tables behind it.
@@ -55,7 +55,7 @@ u32 hitGameMaterial(PhysicsBody& body, u32 entry, u32 triangle);
 // slot or a material not read), loaded once per key; null when the .mat can't be read
 std::shared_ptr<const std::vector<u32>> loadSurfaceSounds(const LyN::BigFile::Library& library, u32 matKey);
 
-// A .gml as MOTION takes it: the game materials (CollisionObject/Gmat.h, loader 0x736F70) and, for each, the
+// A .gml as MOTION takes it: the game materials (CollisionObject/CollisionModifier.h, loader 0x736F70) and, for each, the
 // library material the loader makes through physics::Interface vt+0x78 (0x736EE0 -> 0x72BAC0 ->
 // 0x87BD10: its name, friction, restitution and query flags), the record's +0x20 handle.
 struct GameMaterials {

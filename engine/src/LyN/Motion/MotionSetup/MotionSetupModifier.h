@@ -72,7 +72,7 @@ public:
     void resetBodiesToTargets();
     LyN::Skeleton::Modifier* skeleton() const { return skeleton_; }  // +0x2C
 
-    // Its constraints (Motion/MotionSetup/mtn_constraint.h), in the file's order
+    // Its constraints (Motion/MotionSetup/MtnEffector.h), in the file's order
     size_t constraintCount() const { return constraints_.size(); }
     MtnConstraint& constraint(size_t i) { return *constraints_[i]; }
 
@@ -91,7 +91,7 @@ public:
     void writeBack();
 
     // 0x7A0DA0 (entity vt+0x48): an effector command: the effector of that id triggered with the
-    // value (Motion/MotionSetup/effector.h)
+    // value (Motion/MotionSetup/MtnEffector.h)
     void command(i32 id, f32 value);
 
     // Its effectors (+0x90 / +0x94 / +0x98), in the file's order

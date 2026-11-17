@@ -7,7 +7,7 @@
 
 #include "BigFile/Archive.h"
 #include "CollisionObject/COB.h"
-#include "CollisionObject/Gmat.h"
+#include "CollisionObject/CollisionModifier.h"
 #include "Gear/Logging/Log.h"
 #include "K3D/Scene.h"
 #include "Motion/HitSurface.h"
