@@ -16,7 +16,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Gameplay/Traversal/ladder.h"
 #include "Rabbids/Gameplay/Traversal/obstacle_low.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Gameplay/Traversal/slide_area.h"
 
 namespace Rabbids {

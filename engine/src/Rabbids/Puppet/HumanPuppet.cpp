@@ -8,7 +8,7 @@
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 

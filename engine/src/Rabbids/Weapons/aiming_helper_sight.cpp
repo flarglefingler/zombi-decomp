@@ -7,7 +7,7 @@
 #include "Rabbids/Weapons/AimingHelper.h"
 #include "Rabbids/Weapons/obj_owner.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 
 namespace Rabbids {
 

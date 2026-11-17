@@ -33,7 +33,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 

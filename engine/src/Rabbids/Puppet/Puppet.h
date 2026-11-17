@@ -95,7 +95,7 @@ public:
 
     // --- The weapon it holds (+0x27C; docs/gameplay/melee.md 2.3) ---
     // vt+0x188 (Puppet::SetWeapon 0x10275AF0; the first-person puppet's 0x1007B350 -> 0x10072C20
-    // adds its other puppet's, none, and the weapon's recoil curves, human_puppet_fps_recoil.cpp): without a
+    // adds its other puppet's, none, and the weapon's recoil curves, HumanPuppetFPSMotion.cpp): without a
     // table or a skeleton only kept; else the old link undone (TBL_LinkDestroy) and the old weapon
     // let go (vt+0x12C(0)); the weapon's puppet of this one's kind (vt+0x94(+0x288)) linked to the
     // bone of its attach (m_Weapon_AttachmentBoneIndexes[0x10053460]: 0 LeftProp1, 1 RightProp1, 2

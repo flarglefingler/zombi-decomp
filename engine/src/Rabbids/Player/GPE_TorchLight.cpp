@@ -1,12 +1,18 @@
-#include "Rabbids/Player/torch_light.h"
+#include "Rabbids/Player/GPE_TorchLight.h"
 
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Reflection/Tuning.h"
 
+// GPE_TorchLight (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   GPE_TorchLight.cpp                    (no class of its own)
+
 namespace Rabbids {
+
 namespace {
 
 OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }

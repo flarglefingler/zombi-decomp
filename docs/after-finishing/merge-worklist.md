@@ -291,40 +291,42 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **4.3a** (33 sources: `GPE_TorchLight`, `Inventory`, `PadRumble`, `HumanPuppetFPS`, `HumanPuppetFPSArms`, `HumanPuppetFPSMotion`, ...); **4.3b** (26 sources: `PlayableActorWeapons`, `PlayableActorSenses`, `PlayableActorFlashLight`, `PlayableActorHud`, `PlayableActorInventory`, `PlayableActorPuppets`, ...).
 
+**Status (4.3a merged, 2026-11-17)**: `GPE_TorchLight`, `HumanPuppetFPS`, `HumanPuppetFPSArms`, `HumanPuppetFPSMotion`, `HumanPuppetThird`, `PlayableActor` and `PlayableActorHealth` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.3a"); the old `playable_actor` header is `PlayableActor.h` and its records are `PlayableActorState.h`. **`human_puppet_fps_hand_ik` is in `HumanPuppetFPS`, not `HumanPuppetFPSArms`** (the arms are built with `-ffp-contract=off`, the hand IK inlines header functions that must stay fused).
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `Rabbids/Player/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `GPE_TorchLight` | 157 | `torch_light` 157 |  |
+| `GPE_TorchLight` | 157 | `torch_light` 157 | done (4.3a) |
 | `Inventory` | 618 | `Inventory` 618 |  |
 
 `Rabbids/Player/HumanPuppetFPS/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `HumanPuppetFPS` | 1219 | `human_puppet_fps` 648; `human_puppet_fps_effects` 32; `human_puppet_fps_generic_actions` 56; `human_puppet_fps_lower_body` 51; `HumanPuppetFPS` 432 | pair split by name (`HumanPuppetFPS.h` / `human_puppet_fps.cpp`); hub: header included by 69 files |
-| `HumanPuppetFPSArms` | 248 | `human_puppet_fps_arms` 166; `human_puppet_fps_hand_ik` 82 |  |
-| `HumanPuppetFPSMotion` | 784 | `human_puppet_fps_crouch` 207; `human_puppet_fps_footsteps` 259; `human_puppet_fps_idle_variations` 127; `human_puppet_fps_recoil` 191 |  |
+| `HumanPuppetFPS` | 1301 | `human_puppet_fps` 648; `human_puppet_fps_effects` 32; `human_puppet_fps_generic_actions` 56; `human_puppet_fps_lower_body` 51; `human_puppet_fps_hand_ik` 82; `HumanPuppetFPS` 432 | done (4.3a, merge); pair split by name (`HumanPuppetFPS.h` / `HumanPuppetFPS.cpp`); hub: header included by 69 files |
+| `HumanPuppetFPSArms` | 166 | `human_puppet_fps_arms` 166 | done (4.3a); `human_puppet_fps_hand_ik` went into `HumanPuppetFPS` (flag) |
+| `HumanPuppetFPSMotion` | 784 | `human_puppet_fps_crouch` 207; `human_puppet_fps_footsteps` 259; `human_puppet_fps_idle_variations` 127; `human_puppet_fps_recoil` 191 | done (4.3a) |
 
 `Rabbids/Player/HumanPuppetThird/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `HumanPuppetThird` | 768 | `human_puppet_third` 326; `human_puppet_third_effects` 84; `human_puppet_third_generic_actions` 63; `HumanPuppetThird` 295 | pair split by name (`HumanPuppetThird.h` / `human_puppet_third.cpp`) |
+| `HumanPuppetThird` | 768 | `human_puppet_third` 326; `human_puppet_third_effects` 84; `human_puppet_third_generic_actions` 63; `HumanPuppetThird` 295 | done (4.3a, merge); pair split by name (`HumanPuppetThird.h` / `human_puppet_third`) |
 
 `Rabbids/Player/PlayableActor/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `PlayableActor` | 730 | `playable_actor` 447; `playable_actor_attacked` 107; `playable_actor_behaviours` 34; `playable_actor_breath` 119; `playable_actor_burn` 23 | split into parts |
-| `PlayableActorHealth` | 790 | `playable_actor_blood` 166; `playable_actor_health` 260; `playable_actor_hit_indicators` 119; `playable_actor_shakes` 59; `playable_actor_spit_screen` 49; `playable_actor_water_screen` 137 |  |
+| `PlayableActor` | 730 | `playable_actor` 447; `playable_actor_attacked` 107; `playable_actor_behaviours` 34; `playable_actor_breath` 119; `playable_actor_burn` 23 | done (4.3a, merge); the header is `PlayableActor.h` + `PlayableActorState.h` (the three plain records) |
+| `PlayableActorHealth` | 790 | `playable_actor_blood` 166; `playable_actor_health` 260; `playable_actor_hit_indicators` 119; `playable_actor_shakes` 59; `playable_actor_spit_screen` 49; `playable_actor_water_screen` 137 | done (4.3a, merge) |
 | `PlayableActorWeapons` | 674 | `playable_actor_drop` 145; `playable_actor_weapon` 529 |  |
 | `PlayableActorSenses` | 448 | `playable_actor_explore` 298; `playable_actor_interaction` 150 |  |
 | `PlayableActorInventory` | 468 | `playable_actor_inventory` 199; `playable_actor_reload` 269 |  |
 | `PlayableActorPuppets` | 653 | `playable_actor_landing` 78; `playable_actor_puppets` 298; `playable_actor_reset` 201; `playable_actor_stimuli` 76 |  |
-| `PlayableActorState` |  |  | split into parts |
+| `PlayableActorState` | 46 | (the records `MoveTweakData`, `RotationTweakData`, `ControlInput` of the old `playable_actor` header) | done (4.3a): the nested records stay in the class |
 
 `Rabbids/Player/PlayerManager/`
 

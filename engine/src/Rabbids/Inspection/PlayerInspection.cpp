@@ -55,7 +55,7 @@
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.h"

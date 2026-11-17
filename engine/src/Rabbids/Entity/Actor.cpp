@@ -17,7 +17,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/gmat_manager.h"
 #include "Rabbids/Math/Curves.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 

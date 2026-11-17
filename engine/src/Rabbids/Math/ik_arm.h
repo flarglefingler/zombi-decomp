@@ -6,7 +6,7 @@
 #include "Rabbids/Math/Matrix.h"
 
 // The DLL's three-joint arm solver (0x10011820), which the first-person hands' IK runs (0x10077BB0,
-// human_puppet_fps_hand_ik.cpp): joints B (upper arm), C (forearm) and D (hand) as global matrices in
+// HumanPuppetFPSArms.cpp): joints B (upper arm), C (forearm) and D (hand) as global matrices in
 // the DLL's rows (the position in the fourth row), reaching E, a target frame; only its position
 // is read. The DLL's single-precision operation order (built with -ffp-contract=off).
 namespace Rabbids {

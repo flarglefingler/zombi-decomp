@@ -9,7 +9,7 @@
 #include "Rabbids/Flow/cheat_gate.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 

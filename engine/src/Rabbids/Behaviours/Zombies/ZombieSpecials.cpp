@@ -8,7 +8,7 @@
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Weapons/DamageInfo.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Puppet/SoftCol.h"
 #include "Rabbids/Behaviours/Zombies/ZombieActions.h"
 #include "Rabbids/Library/ClassRegistration.h"

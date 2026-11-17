@@ -6,7 +6,7 @@
 // (Rabbids/Weapons/weapon_puppet_cartridges.cpp). docs/gameplay/firearms.md 6.7.
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Player/Inventory.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"

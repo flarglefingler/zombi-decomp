@@ -97,9 +97,9 @@ Reading it: the gamecode is better commented than the engine, but its folders di
 - 12,959 functions found. Median 5 lines, 90th percentile 31. 165 are over 100 lines and 18 over 300.
 - Longest 20 overall: `headlessMain` 3,772 (`host/tools/player.cpp:255`), `viewerMain` 1,221, `Activation::run` 680 (`lyn/fire/as/activation.cpp:488`, an ActionScript interpreter switch: 113 cases), `Renderer::Impl::encodeScene` 634, `scene.cpp main` 624, `vmCheck` 619, `zd_ProfileRecordsRegister` 603 (a field table written as code), `buildScene` 568, `zd_PlayerController::lookInput` 448, `Evaluator::run` 441, `APPAim::scanUpdate` 322, `zd_PlayerController::weaponControl` 308. In gamecode the next ones are `APPNotebook::zd_Update` 282, `AppInventory::screenUpdate` 276, `zd_BehaviourHitReaction::enter` 264, `APPMacroMap::input` 232, `SaveManager::treeUpdate` 228 and `treeRead` 225, `HumanPuppetThird::aimingIk` 226. The full top-20 per area is `tools/cleanup_measure.py`'s output.
 - 112 files define four or more types; the extremes are `host/render/metal/renderer_impl.h` (71 types, 1,740 lines), `abi/tools.h` (44), `lyn/k3d/material.h` (25). In gamecode only `player_manager.h` (16) and `save_manager.h` (15) pass 10.
-- Headers: 844, median 46 lines, 14 over 500. The widest in gamecode: `playable_actor.h` 1,051, `player_manager.h` 845, `bunny_actor.h` 706, `weapon_entity.h` 566, `puppet.h` 547, `drc_manager.h` 521, `app_inventory.h` 521.
+- Headers: 844, median 46 lines, 14 over 500. The widest in gamecode: `PlayableActor.h` 1,051, `player_manager.h` 845, `bunny_actor.h` 706, `weapon_entity.h` 566, `puppet.h` 547, `drc_manager.h` 521, `app_inventory.h` 521.
 - Class splits: 28 gamecode classes live in four or more `.cpp` files (236 files). The biggest: `PlayableActor` 23 files / 4,117 lines, `BunnyActor` 19 / 2,472, `TriggerExec` 16, `AppInventory` 13, `TriggerTest` 11, `MiniMap` 10, `HumanPuppetFPS` 10, `GameFlow` 10. 56 files under 60 lines sit inside such splits: those are the merge candidates. Of 533 gamecode `.cpp` files only 67 are under 40 lines; of 294 gamecode headers, 94 are (forward-declaration-sized headers, fine).
-- Includes: no file-level include cycles (a good sign). `rabbids/interfaces.h` (the global engine interface pointers) is included by 379 files, `player_manager.h` by 201, `playable_actor.h` by 176, `gear/types.h` 201, `gear/math.h` 163: hubs. At folder level the gamecode folders form one 53-folder cycle (every family includes the player and the managers). The engine/gamecode/abi/core/host include rule has no breaks.
+- Includes: no file-level include cycles (a good sign). `rabbids/interfaces.h` (the global engine interface pointers) is included by 379 files, `player_manager.h` by 201, `PlayableActor.h` by 176, `gear/types.h` 201, `gear/math.h` 163: hubs. At folder level the gamecode folders form one 53-folder cycle (every family includes the player and the managers). The engine/gamecode/abi/core/host include rule has no breaks.
 
 ### 1.4 Names
 
@@ -183,7 +183,7 @@ Ranked by how much they cost a reader who has to understand the code, with the e
 35% of identifier uses are 1 to 3 characters. In a function the reader meets `a`, `b`, `c`, `p`, `m` and has to track them. Examples:
 
 ```cpp
-// engine/src/rabbids/player/human_puppet_fps_crouch.cpp:28-46 (a 40-line function, 7 locals named a, b, c, p, cc ...)
+// engine/src/rabbids/player/HumanPuppetFPSMotion.cpp:28-46 (a 40-line function, 7 locals named a, b, c, p, cc ...)
 bool HumanPuppetFPS::headroomBlocked() {
     // 0x10077E10: from 0.4 m (the head sphere's radius + 0.05) over the feet to the head sphere's
     ...
@@ -240,7 +240,7 @@ void zd_BehaviourWaitUpright::enter(bool resumed) {
 
 The 12 smallest behaviour `.cpp` files (24 to 76 lines) are the same shape: a family (`behaviours/bunny/`: wait, fall, hit, burn, chase...) that reads best as a handful of files by family (action, hit reactions, movement, special). Class splits like `BunnyActor` in 19 files (`bunny_actor_burn`, `_decay`, `_difficulty`, `_explosive`, `_gamer_tag`, `_jammer`, `_links`, `_loot`...) follow the game's own responsibilities, but 19 is more than a reader can hold: group into 5 to 6 files by topic (state, damage, specials, loot and links, sound).
 
-Also the opposite: 14 headers over 500 lines (`playable_actor.h` 1,051, `player_manager.h` 845) that declare everything the class owns.
+Also the opposite: 14 headers over 500 lines (`PlayableActor.h` 1,051, `player_manager.h` 845) that declare everything the class owns.
 
 ### P4. The decompile is still visible
 
@@ -258,7 +258,7 @@ Also the opposite: 14 headers over 500 lines (`playable_actor.h` 1,051, `player_
                 if (fVar13 == 0.0f) goto right_half;
 ```
 
-- Magic hex with no name (9,268 of them): `(actions_.customFlags() & 0x40u) == 0 && actions_.action() != kGrabCrouchEscape` (`human_puppet_fps_crouch.cpp:23`: what is custom flag `0x40`?), `generic_ == 0x10000`, `interactive template state == 1`, `0x1779` named only because someone did it. The game's flag names exist in reflection and docs for many of these.
+- Magic hex with no name (9,268 of them): `(actions_.customFlags() & 0x40u) == 0 && actions_.action() != kGrabCrouchEscape` (`HumanPuppetFPSMotion.cpp:41`: what is custom flag `0x40`?), `generic_ == 0x10000`, `interactive template state == 1`, `0x1779` named only because someone did it. The game's flag names exist in reflection and docs for many of these.
 - Registration written as code, 603 lines of `{"type", reflx::hashName("type"), 0x00200405, 0x00000000, 0}` (`rabbids/save/records_profile.cpp:6-21`): a table that should be data (a `constexpr` array of descriptors with named flag bits).
 - Offsets, vtable slots and addresses as the only explanation: `vt+0xA4`, `+0x283 = +0x284 = 0`. Correct and necessary, but a reader needs the word next to it (`ragdollFlagsSet(false, false)` does carry one; many others do not).
 - No explanation of intent: 22% of functions uncommented and 445 files with no header comment.
@@ -846,7 +846,7 @@ The user's complaint after wave 1: the code is crammed, with barely any new line
 
 1. `.clang-format` and `tools/format.sh` (the style and how to run it); `docs/conventions.md` section 7.
 2. `engine/src/lyn/mot/solver/island_manager.cpp` lines 73 to 130: the paragraphing at its most typical (declarations, blocks, a return).
-3. `engine/src/rabbids/player/playable_actor/playable_actor.cpp` lines 1 to 120: a long constructor, cut by the passes.
+3. `engine/src/rabbids/player/playable_actor/PlayableActor.cpp` lines 1 to 120: a long constructor, cut by the passes.
 4. `engine/src/lyn/fire/as/builtins/math.cpp` lines 20 to 80 and `engine/src/rabbids/inventory/inventory.cpp` lines 15 to 60: the case-label decision (2) at its most visible.
 5. `engine/src/rabbids/player/player_manager_keys.cpp` lines 15 to 60 and `engine/src/rabbids/flow/main_menu/main_menu_options.cpp` lines 35 to 80: tables written one entry a line (7).
 6. `engine/src/host/render/metal/lights.mm` lines 15 to 60: Objective-C++ after clang-format (wrapped calls, a nested conditional).
@@ -1206,3 +1206,12 @@ Checks: every function of the ten sources has the same instructions as before (`
 #### 4.2, the folder is `Rabbids/Bunnies` (a decision of the user, 2026-11-17)
 
 The gamecode folder `Zombies` became `Rabbids/Bunnies/` in one commit after 4.2b ("bunny" is the game's own word for the enemy classes: `BunnyActor`, `BunnyController`, `BunnyPuppet`; the DLL's folder was `bunny`). 31 files moved (`cleanup_move.py --moves-file ... --folders --docs rewrite --comments rewrite`: 475 edits in 124 files, 204 `#include` lines, the CMake lists, the READMEs, the docs, `docs/names.csv` and the map); the move also rewrote the 4.2 entries above, which therefore say `Rabbids/Bunnies` for the folder that was called `Zombies` when they were made. **Not renamed**: `Rabbids/Behaviours/Zombies/` and every `Zombie*` file or class (the game says "zombie" there: `ZombieBehaviourTable`, `ZombiePathMove`, `ZombiTunning`). The namespace stays `Rabbids`.
+
+#### 4.3a, the merge commit: `GPE_TorchLight`, `HumanPuppetFPS`, `HumanPuppetFPSArms`, `HumanPuppetFPSMotion`, `HumanPuppetThird`, `PlayableActor`, `PlayableActorHealth` (and `PlayableActorState`)
+
+27 files of `Rabbids/Player/` (5,211 lines; `Inventory` and `PadRumble` only keep their names) became 10 (5,131 lines; the lines that went are repeated includes): the torch's header and source got their final names, the five first-person sources and the three third-person sources became their cores and satellites, and the actor's five core and six health sources became two sources. The class header (`playable_actor`) is `PlayableActor.h` now (a rename by `cleanup_move.py --move`; the 153 files that include it were rewritten), and its three plain records (`MoveTweakData`, `RotationTweakData`, `ControlInput`) are `PlayableActorState.h` (the table's "split into parts"). The nested records of the class (`SpoolableAction`, `GrabBiteParams`, `Shake`, `HitIndicator`, `FlashLightUser`) stay in the class: they are private and a hoisted copy would rename them for every user; the class header is 1,190 lines after the split (documented giant, one class). What the merge showed:
+
+- **`-ffp-contract=off`** (CMake's list names `human_puppet_fps_footsteps`, `idle_variations`, `crouch`, `recoil`, `arms`, `playable_actor_breath`, `blood`, `hit_indicators`, `shakes`; the tool's mixed-flag report was wrong for two groups, so the compile database and the assembly compare decided): `HumanPuppetFPSMotion` (all four flagged) and the torch, the third-person and the first-person core compile to the same assembly as their old files. **`human_puppet_fps_hand_ik` went into `HumanPuppetFPS` and not into `HumanPuppetFPSArms`** (the map had it with the arms): it was unflagged, `Arms` is flagged, and its `armSolve` and `mulRows` (a header inline function) lost their fused instructions in the flagged unit (1,955 differing lines in `armSolve`); in the unflagged core it is equal again. In `PlayableActor` (only the breath flagged) `updateRunningZoom`'s fused sum is wrapped in `#pragma clang fp contract(on)` ... `contract(off)`, in `PlayableActorHealth` (blood, hit indicators and shakes flagged, health, spit and water not) the same for `ladderGrabFallDamage`; the `PlayableActor::update` and `pafReceive` differences that remain are inlinings of unit-local callees (the float mnemonics of the differing lines: one `fcmp` each way in `handIk`; `+fsub`, `+fmaxnm`, `+fcmp` in `update`; `-fmov` in `pafReceive`; no fused instruction).
+- **The register**: the census check is clean without a `removed:` row (no helper was duplicated).
+
+Gates: full build in `engine/build-w4d` (the first one was the full 1,325-object build): 0 errors, no new warning; `cleanup_fingerprint.py compare --by-function --scope Rabbids/Player/` against the snapshot before the merge (53 objects, 1,073 functions before; 35, 1,054 after): 83 CHANGED, 3 DISAPPEARED, 17 APPEARED by name (callee-order artefacts of the merged callers and the `std::vector` length-error helpers), judged with `cleanup_asm_compare.py --merged-from` on the seven merged sources: every function equal except `HumanPuppetFPS::init` and `HumanPuppetThird::init` (a global addressed `PAGE` instead of `GOTPAGE`, now in the same unit), `Puppet::footstepPlay` (the label number of a switch table), `HumanPuppetFPS::handIk` (the unit's `armSolve` inlined: one `fcmp`), `PlayableActor::update` and `pafReceive` (above); the 20 objects outside the scope with another multiset (the users of `PlayableActor.h`, the 6 generated or unrelated ones among them) compile to the same assembly. Comment preservation `--docs`: nothing lost; names `validate` 0 errors, census check 23,082 names, 0 absent, 0 unexpected; `check_doc_paths.py` 11 (none new); format, the 42 tool tests, `debug_switches.py check`; text regress: `player_` (the whole family), `backpack`, `inventory`, `rumble`, `torch`, `hud`, `blood`, `hand_ik`, `fall`, `spit`, `breath`, `landing`, `footsteps`, `idle_variation`, `crouch`, `recoil`, `heartbeat`, `water_player`, `stamina`: identical.

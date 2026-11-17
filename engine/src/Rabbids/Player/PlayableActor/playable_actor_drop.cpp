@@ -8,7 +8,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Math/Matrix.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/Random.h"
 

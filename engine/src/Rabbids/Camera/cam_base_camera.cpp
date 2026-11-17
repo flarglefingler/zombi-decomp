@@ -6,7 +6,7 @@
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {

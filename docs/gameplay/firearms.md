@@ -207,7 +207,7 @@ The player's shot (`0x100E6760`) after `0x10255FD0` (`WE+0x5C8` = moving; the we
 
 ### 3.4 The arms while aiming, behaviour `0x13` (`0x1000E7D0`) [V]
 
-The actor starts `0x13` every frame it may, before `0x12` ([../player.md](../player.md), The actor's behaviours; `playable_actor_behaviours.cpp`). It needs channel `0x40`, which only the aim sets (`0x100DC1F0`), so it runs **while aiming**, beside the aim behaviour:
+The actor starts `0x13` every frame it may, before `0x12` ([../player.md](../player.md), The actor's behaviours; `PlayableActor.cpp`). It needs channel `0x40`, which only the aim sets (`0x100DC1F0`), so it runs **while aiming**, beside the aim behaviour:
 
 ```
 update: aborted → 3
@@ -608,7 +608,7 @@ The running zoom's update (`0x100DCE10`, PA vt+`0x204`, every frame in vt+`0x48`
 - **The run and the aim** [I, from the CanDo rules]: the aim starts only with a non-forced `CanDo(0x32)`, so not while running; the explore state starts the run with a forced `CanDo(0x2D, 1)`, which should end the aim.
 - **The arms' lag** (the IK, [../player.md](../player.md) Camera; only with a weapon at `FP+0x27C`, chosen by `PA+0xCAD`): `m_IK_Rotation_MaxOffset` × `m_IKRotationCoef` (0.03 m × 1 / × 1.5 aiming: 0.045 m), the strafe tilt `m_IK_Straff_MaxAngle` × `m_IKStrafeCoef` (0.02 × 1.5 = 0.03 rad / × 2.5 = 0.05 rad aiming), the strafe offset × the same (0). They move Spine2 (the arms and the gun), not the view.
 
-**In the engine** (`Rabbids/Behaviours/Player/PlayerArms.cpp`, `Rabbids/Player/HumanPuppetFPS/human_puppet_fps_arms.cpp`): the enter's action at the handling level's `Aim_Out`, 48 at `Aim_In`; the update skips the gait 2 and category 5 while the zoom curve's time is short of its last x; the take-out (30) at `Switch_Out` and the lowering (49 / 54) at `Switch_In`. The arms' IK: the strafe tilt (`0x10078E90`), the turns' lag and the strafe's, crouch's, landing's and jump's offsets (`0x10076760`) with the weapon in hand's `m_IKRotationCoef` / `m_IKStrafeCoef` (aiming or not), Spine2 moved and `CamProp1` set back ([../player.md](../player.md), Camera; deviations.md T20).
+**In the engine** (`Rabbids/Behaviours/Player/PlayerArms.cpp`, `Rabbids/Player/HumanPuppetFPS/HumanPuppetFPSArms.cpp`): the enter's action at the handling level's `Aim_Out`, 48 at `Aim_In`; the update skips the gait 2 and category 5 while the zoom curve's time is short of its last x; the take-out (30) at `Switch_Out` and the lowering (49 / 54) at `Switch_In`. The arms' IK: the strafe tilt (`0x10078E90`), the turns' lag and the strafe's, crouch's, landing's and jump's offsets (`0x10076760`) with the weapon in hand's `m_IKRotationCoef` / `m_IKStrafeCoef` (aiming or not), Spine2 moved and `CamProp1` set back ([../player.md](../player.md), Camera; deviations.md T20).
 
 ### 7.4 Aim assist [V paths; I noted]
 
@@ -680,7 +680,7 @@ The dispersion's `WE+0x5E0` (3.1) is this gauge at the last shot (`+0x768`, deca
 
 **Every shot of a weapon whose clip isn't empty kicks** (`0x100E6760` calls the first-person puppet's vt+`0x184` after any shot, `0x100542C0`): the bat's swing too (its clip is endless), with the puppet's default curves and the bat's `m_HandlingUpgrade` at level 0: up to 0.85° over 9 frames. Each kick's length also reads action 40's (`0x102731E0`), whose variation pick steps the gamecode's generator.
 
-**In the engine** (`Rabbids/Player/HumanPuppetFPS/human_puppet_fps_recoil.cpp`; `MTH_FloatCurveMinXGet` added to the AI function table): as above; the headless mode's `gun` line shows the gauge, the gauge at the shot and the kick. `pistol_recoil` (shots 20 frames, 0.333 s, apart): the first kicks 2.62° on its frame, 4.89° at 10 frames (0.167 s), 3.96° at 0.3 s, 0 at 29 frames (0.483 s); the gauges 0.383, 0.619, 0.765, 0.855, 0.911; the peaks 4.89, 8.23, 10.15, 11.09, 11.55°; each next press leaves along the kicked view (the second 3.5° higher). Render: `pistol_kick` (the first shot's peak).
+**In the engine** (`Rabbids/Player/HumanPuppetFPS/HumanPuppetFPSMotion.cpp`; `MTH_FloatCurveMinXGet` added to the AI function table): as above; the headless mode's `gun` line shows the gauge, the gauge at the shot and the kick. `pistol_recoil` (shots 20 frames, 0.333 s, apart): the first kicks 2.62° on its frame, 4.89° at 10 frames (0.167 s), 3.96° at 0.3 s, 0 at 29 frames (0.483 s); the gauges 0.383, 0.619, 0.765, 0.855, 0.911; the peaks 4.89, 8.23, 10.15, 11.09, 11.55°; each next press leaves along the kicked view (the second 3.5° higher). Render: `pistol_kick` (the first shot's peak).
 
 ## 8. Feedback: flash, casing, sounds, impacts, noise
 

@@ -6,7 +6,7 @@
 #include "Rabbids/Gameplay/Traversal/crouch_area.h"
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"

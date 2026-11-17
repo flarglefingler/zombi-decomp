@@ -12,7 +12,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Weapons/Projectiles/effect_base.h"
 #include "Rabbids/Weapons/Projectiles/effect_zone.h"
 #include "Rabbids/Puppet/HumanPuppet.h"

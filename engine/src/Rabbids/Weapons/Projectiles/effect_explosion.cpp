@@ -11,7 +11,7 @@
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Audio/SoundManager.h"
 #include "Rabbids/Weapons/DamageInfo.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Reflection/Tuning.h"

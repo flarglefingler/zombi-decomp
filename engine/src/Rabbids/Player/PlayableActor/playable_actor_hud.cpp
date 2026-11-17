@@ -13,7 +13,7 @@
 #include "Rabbids/UserInterface/Hud/HudCrosshair.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"

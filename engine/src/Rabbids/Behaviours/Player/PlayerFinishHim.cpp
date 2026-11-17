@@ -10,7 +10,7 @@
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Matrix.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 
 #pragma clang fp contract(off)
 

@@ -6,11 +6,24 @@
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Math/Curves.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Math/Vector.h"
+#include "Rabbids/Math/ik_arm.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
+#include "Rabbids/Puppet/ActionMaps.h"
+#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
+
+// HumanPuppetFPS (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   HumanPuppetFPS.cpp               (no class of its own)
+//   HumanPuppetFPS.cpp (no class of its own)
+//   HumanPuppetFPS.cpp       (no class of its own)
+//   HumanPuppetFPS.cpp    (no class of its own)
 
 namespace Rabbids {
 
@@ -505,11 +518,11 @@ void HumanPuppetFPS::ik(f32 dt) {
         spine = rolled;
     }
 
-    // 0x10078E90's strafe: Spine2 tilts into the strafe (human_puppet_fps_arms.cpp)
+    // 0x10078E90's strafe: Spine2 tilts into the strafe (HumanPuppetFPSArms.cpp)
     strafeTilt(dt, spine);
 
     // 0x10076760: the arms' offsets (the strafe's and the turns' lag, the crouch's and the landing's
-    // camera curves; human_puppet_fps_arms.cpp, human_puppet_fps_crouch.cpp) and the free look's
+    // camera curves; HumanPuppetFPSArms.cpp, HumanPuppetFPSMotion.cpp) and the free look's
     // angles × the view mode's blend (1 − it in the modes other than 1). When the strafe is on, the
     // offset isn't null within 0.001 or an angle passes 1e-7: the offset into the object's axes
     // (OBJ_VecGlobalToLocal) added to CamProp1's translation; in the view mode 1 (a ladder's)
@@ -589,7 +602,7 @@ void HumanPuppetFPS::ik(f32 dt) {
     f32 p = (viewMode_ == 0 ? viewBlend_ : 1.0f - viewBlend_) * pitch_;
     pitch_ = p;
 
-    // The recoil's kick (human_puppet_fps_recoil.cpp) on top of the view's pitch, which keeps none
+    // The recoil's kick (HumanPuppetFPSMotion.cpp) on top of the view's pitch, which keeps none
     // of it; then CamProp1 turned about owner X by the pitch (0x103000A0 with DAT_1035C0D0) and
     // about owner Z by the kick's yaw (DAT_1035C0E8: [I] the yaw is 0 for every weapon mirrored,
     // docs/known-bugs.md #57, so its sense isn't checked)
@@ -643,6 +656,192 @@ void HumanPuppetFPS::ik(f32 dt) {
             ai.SKL_OwnerSet(skeleton_, i == 0 ? kLeftShoulder : kRightShoulder, &m);
         }
     }
+}
+
+// rabbids::HumanPuppetFPS's generic actions: its map (vt+0x144, 0x10074D10), which PlayGenericAction
+// (vt+0x140, Puppet 0x10273790, Rabbids/Puppet/Puppet.h) reads. docs/player.md, Interactions.
+namespace {
+
+// 0x10074D10's list: (generic id, kit action), each added for category 0 without reuse, in this
+// order
+constexpr struct {
+    u32 generic;
+    i32 action;
+} kGenericActions[] = {
+    {0x20001, 0x26},    {0x20002, 0x26},    {0x20003, 0x26},    {0x2002D, 0x2C},    {0x2002E, 0x2C},
+    {0x2002F, 0x35},    {0x20031, 0x26},    {0x80000, 0x50},    {0x100000, 0x2},    {0x10001C, 0x3},
+    {0x10001D, 0x4},    {0x1000000, 0xE6},  {0x1000001, 0xE6},  {0x1000002, 0x150}, {0x100001E, 0xEA},
+    {0x1000003, 0x20},  {0x1000004, 0xE8},  {0x1000005, 0xE9},  {0x100001D, 0xE9},  {0x1000006, 0x14F},
+    {0x1000007, 0x150}, {0x1000008, 0x151}, {0x1000009, 0x152}, {0x100000A, 0x15D}, {0x1000011, 0x14D},
+    {0x1000012, 0x14E}, {0x100000B, 0x168}, {0x100000C, 0x169}, {0x100000D, 0x16A}, {0x100000E, 0x16B},
+    {0x100000F, 0x16C}, {0x1000010, 0x16D}, {0x1000013, 0x172}, {0x1000014, 0x173}, {0x1000015, 0x153},
+    {0x1000016, 0x154}, {0x1000017, 0x155}, {0x1000018, 0x156}, {0x1000019, 0x157}, {0x100001A, 0x158},
+    {0x100001B, 0x159}, {0x100001C, 0x15A}, {0x100001F, 0x174}, {0x1000020, 0x175}, {0x1000021, 0x176},
+    {0x1000022, 0x177}, {0x1000023, 0x178}, {0x1000024, 0x179}, {0x1000025, 0x17A}, {0x1000026, 0x17B},
+    {0x1000027, 0x17A}, {0x1000028, 0x17B}, {0x1000029, 0x120}, {0x100002A, 0x121}, {0x100002B, 0x122},
+    {0x100002C, 0x11D}, {0x100002D, 0x11E}, {0x100002E, 0x11F}, {0x100002F, 0x123}, {0x1000030, 0x124},
+    {0x1000031, 0x125}, {0x1000032, 0x126}, {0x1000033, 0x127}, {0x1000034, 0x128}, {0x1000038, 0x12D},
+    {0x1000039, 0x12E}, {0x100003A, 0x12F}, {0x1000035, 0x129}, {0x1000036, 0x12A}, {0x1000037, 0x12B},
+    {0x100003D, 0x14F}, {0x100003E, 0x150}, {0x100003F, 0x17C}, {0x1000041, 0x17D}, {0x200001, 0x21},
+    {0x200009, 0x25},   {0x200018, 0xF9},   {0x200044, 0xFA},   {0x200014, 0xFC},   {0x20000B, 0xED},
+    {0x200016, 0xFE},   {0x20000C, 0xEE},   {0x20001B, 0xEF},   {0x200005, 0x1F},   {0x20000A, 0x32},
+    {0x200019, 0xFB},   {0x200015, 0xFD},   {0x20000D, 0xF1},   {0x200017, 0xFF},   {0x20000E, 0xF2},
+    {0x200046, 0x10E},  {0x200047, 0x10F},  {0x200048, 0x110},  {0x200049, 0x111},  {0x20001C, 0x190},
+    {0x200028, 0x191},  {0x200029, 0x192},  {0x20002A, 0x193},  {0x20001D, 0x195},  {0x20001E, 0x195},
+    {0x20001F, 0x195},  {0x20002B, 0x196},  {0x20002C, 0x197},  {0x20002D, 0x198},  {0x200022, 0x106},
+    {0x200023, 0x107},  {0x200045, 0x108},  {0x200024, 0x10B},  {0x200025, 0x109},  {0x200026, 0x10A},
+    {0x20002E, 0x19A},  {0x20002F, 0x19B},  {0x200030, 0x19C},  {0x200031, 0x19D},  {0x200032, 0x19F},
+    {0x200033, 0x1A0},  {0x200034, 0x1A1},  {0x200035, 0x1A2},  {0x200036, 0x1A4},  {0x200037, 0x1A5},
+    {0x200038, 0x1A6},  {0x200039, 0x1A7},  {0x20004A, 0x1AE},  {0x20004B, 0x1AF},  {0x20004C, 0x1B0},
+    {0x20004D, 0x1B1},  {0x200040, 0x1A9},  {0x200041, 0x1AA},  {0x200042, 0x1AB},  {0x200043, 0x1AC},
+};
+
+}  // namespace
+
+GenericActionMap* HumanPuppetFPS::genericActionsGet(MDF* kit) {
+    // 0x10074D10: the global map 9 (0x10273CF0), filled once (0x100D1490: while it's empty) from
+    // the kit (the variations of each action, 0x100D12F0)
+    GenericActionMap& map = GenericActionMap::get(9);
+    if (map.empty())
+        for (const auto& e : kGenericActions) map.add(kit, e.generic, e.action, 0, false);
+
+    return &map;
+}
+
+// rabbids::HumanPuppetFPS's list-4000 spawn (vt+0x58, 0x100746F0): the effect the first-person grab's
+// crunch animations (FPS_GRBD_STD_Crunch, FPS_GRBD_STD_FirstCrunch) signal. docs/player.md, The
+// survivor's puppets.
+void HumanPuppetFPS::effectSpawnSignal(i32 id) {
+    // 0x100746F0: nothing without the SFX manager (the AI manager's +0x4C), nor for another id than
+    // 0x69. The manager's template of that type (0x1028E7A0) at Neck (0x8023796D): the bone's world
+    // matrix (SKL_GlobalGet), a frame whose Z is its Y axis (0x102FFCF0) at its position, linked to
+    // the bone (0x102728D0, can be destroyed) -- the third person's 0x1007DA00 for its type 100
+    constexpr i32 kCrunchEffect = 0x69;
+    constexpr u32 kNeck = 0x8023796D;
+    if (id != kCrunchEffect) return;
+    const SFXManager* sfx = SFXManager::instance();
+    if (!sfx) return;
+    const u32 tpl = sfx->templateGet(id);
+    if (!tpl) return;
+    Gear::Mat4 b;
+    g_AIFunctionTable->SKL_GlobalGet(skeleton_, i64(i32(kNeck)), &b);  // (the key's high dword is −1 here)
+    Gear::Mat4 m = frameFromZ({b.m[4], b.m[5], b.m[6]});
+    m.m[12] = b.m[12];
+    m.m[13] = b.m[13];
+    m.m[14] = b.m[14];
+    effectSpawn(tpl, kNeck, &m, true);
+}
+
+// The first-person puppet's lower body (HumanPuppetFPS vt+0x54, 0x10074860, after the base's
+// signals): the survivor's outfit has a lower body (the legs), which the first-person set-up
+// hides (Shape_Manager 0x1027B7F0(2, 0)); an animation shows it while it crosses a signal of list
+// 6000 that begins (flag 1), and hides it again at one that ends (flag 2); without such a signal,
+// the action's custom flag 0x10 shows it, and its absence hides it. docs/player.md, The
+// first-person body.
+namespace {
+constexpr i64 kLowerBodySignals = 6000;
+constexpr u32 kBodyPartLowerBody = 2;
+}  // namespace
+
+void HumanPuppetFPS::lowerBodyUpdate() {
+    // 0x10074860, after FUN_10071D10
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    MDF* kit = actions_.kit();  // +0xE4
+    bool show = false, hide = false;
+
+    if (!kit || ai.ACT_CurNumSignalsGet(kit, kLowerBodySignals) <= 0) {
+        if (actions_.customFlags() & 0x10) {  // vt+0x118
+            if (lowerBodyShown_) return;
+            show = true;
+        } else {
+            hide = lowerBodyShown_;
+        }
+    } else {
+        const u32 flags = u32(ai.ACT_CurSignalFlagsGet(kit, kLowerBodySignals, 0));
+        if (flags & 1) {
+            show = true;
+        } else {
+            hide = (flags & 2) != 0;
+        }
+    }
+
+    if (!show && !hide) return;
+
+    // vt+0x94(0) is this puppet; its object's Shape_Manager (0x100717C0)
+    Shape_Manager* shapes = instanceOf<Shape_Manager>(object);
+    if (!shapes) return;
+    shapes->partsShow(kBodyPartLowerBody, show);  // 0x1027B7F0(2, 1 / 0)
+    lowerBodyShown_ = show;  // +0x824
+}
+
+// The first-person puppet's hand IK (0x10077BB0, the first step of the IK 0x10079530 runs each
+// frame): the arm that holds the weapon reaches the weapon's attachment bone.
+namespace {
+
+// The chain by the weapon's attach index (0x10053460: 0 the right arm's, 1 the left's): the bone
+// above the arm (the shoulder, whose owner matrix the arm's locals are taken against), the upper
+// arm, the forearm, the hand and the target, the attachment bone the weapon sits on
+// (SKL_OwnerGet keys, sign-extended as SKL_LocalSet's)
+struct ArmBones {
+    u32 shoulder, arm, foreArm, hand, target;
+};
+
+constexpr ArmBones kRightArm{0xF60647E5u, 0x6BB3F727u, 0x7257A1AAu, 0x75F94D30u, 0x63377FDDu};
+constexpr ArmBones kLeftArm{0x2D4660A8u, 0xEB830ADAu, 0x89B93A80u, 0xB675F36Cu, 0x0129EEBCu};
+
+i64 key(u32 hash) { return i64(i32(hash)); }
+
+}  // namespace
+
+void HumanPuppetFPS::handIk() {
+    // 0x10077BB0. The actor alive (its vt+0xAC's +0x1B4 above 0) and a weapon in hand
+    // (+0x27C) whose type (+0x278) is none of the throwables', the unarmed or the tools' (0x12E,
+    // 0x12F, 0x53, 0x52, 0x55, 0x51, 6, 0x15, 0x16)
+    PlayableActor* owner = actor();
+    if (!owner || !(0.0f < owner->healthOf(false)) || !weapon()) return;
+    switch (weapon()->weaponType()) {
+        case 0x12E:
+        case 0x12F:
+        case 0x53:
+        case 0x52:
+        case 0x55:
+        case 0x51:
+        case 6:
+        case 0x15:
+        case 0x16:
+            return;
+        default:
+            break;
+    }
+
+    const i32 attach = weapon()->attachIndex();  // 0x10053460
+    const ArmBones* bones = attach == 0 ? &kRightArm : attach == 1 ? &kLeftArm : nullptr;
+    if (!bones) return;
+
+    // The five owner matrices (0x10273E90), the arm solved toward the target (0x10011820), then
+    // the three joints' locals against the one before them (the inverse 0x1005F560, the product
+    // 0x10012790); the hand takes the target's own frame
+    const Gear::Mat4 shoulder = boneOrIdentity(bones->shoulder);
+    Gear::Mat4 arm = boneOrIdentity(bones->arm);
+    Gear::Mat4 foreArm = boneOrIdentity(bones->foreArm);
+    Gear::Mat4 hand = boneOrIdentity(bones->hand);
+    const Gear::Mat4 target = boneOrIdentity(bones->target);
+
+    armSolve(arm, foreArm, hand, target);
+    const Gear::Mat4 armLocal = mulRows(arm, inverseRows(shoulder));
+    const Gear::Mat4 foreArmLocal = mulRows(foreArm, inverseRows(arm));
+    const Gear::Mat4 handLocal = mulRows(target, inverseRows(foreArm));
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
+    ai.SKL_LocalSet(skeleton_, key(bones->arm), &armLocal);
+    ai.SKL_LocalSet(skeleton_, key(bones->foreArm), &foreArmLocal);
+    ai.SKL_LocalSet(skeleton_, key(bones->hand), &handLocal);
+
+    // (the tools' check: the hand now sits on the target's frame)
+    const Gear::Mat4 now = boneOrIdentity(bones->hand);
+    const f32 dx = now.m[12] - target.m[12], dy = now.m[13] - target.m[13], dz = now.m[14] - target.m[14];
+    handIkGap_ = std::sqrt((dx * dx + dy * dy) + dz * dz);
+    handIkRuns_++;
 }
 
 }  // namespace Rabbids

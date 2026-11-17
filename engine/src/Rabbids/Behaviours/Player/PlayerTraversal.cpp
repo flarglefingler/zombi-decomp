@@ -6,7 +6,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Gameplay/Traversal/ladder.h"
 #include "Rabbids/Math/Matrix.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Gameplay/Traversal/obstacle_low.h"
 #include "Rabbids/Library/Interfaces.h"

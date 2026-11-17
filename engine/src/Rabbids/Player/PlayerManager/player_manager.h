@@ -10,7 +10,7 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Reflection/Reflection.h"
 

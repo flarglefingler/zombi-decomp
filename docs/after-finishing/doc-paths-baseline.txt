@@ -116,8 +116,8 @@ path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/flow/main_menu/main
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/inventory/inventory.cpp
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/managers/weather_manager.h
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/player
-path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/player/human_puppet_fps_crouch.cpp
-path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/player/playable_actor/playable_actor.cpp
+path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/player/HumanPuppetFPSMotion.cpp
+path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/player/playable_actor/PlayableActor.cpp
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/player/playable_actor/playable_actor.h
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/player/player_manager_keys.cpp
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/reflx

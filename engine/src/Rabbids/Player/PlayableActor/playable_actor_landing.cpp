@@ -5,7 +5,7 @@
 #include "Rabbids/Managers/gmat_manager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 
 namespace Rabbids {
 

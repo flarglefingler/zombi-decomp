@@ -1,21 +1,26 @@
+#include <cmath>
+
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Matrix.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
+
+// HumanPuppetFPSArms (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   HumanPuppetFPSArms.cpp          (no class of its own)
+//   HumanPuppetFPSArms.cpp       (no class of its own)
+
+namespace Rabbids {
+
 // rabbids::HumanPuppetFPS's arms in the IK (0x10079530): the strafe's tilt of Spine2 (0x10078E90)
 // and the offsets 0x10076760 moves Spine2 by while CamProp1 stays: the strafe's and the turns' lag
 // (the weapon in hand's m_IKStrafeCoef / m_IKRotationCoef, aiming or not), the crouch's and the
 // landing's camera curves; and the free look's angles. They move the arms and the gun, not the
 // view. docs/player.md, Camera; docs/gameplay/firearms.md 7.3.
-#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-
-#include <cmath>
-
-#include "Rabbids/Math/Curves.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Math/Matrix.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Reflection/Tuning.h"
-#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
-
-namespace Rabbids {
-
 namespace {
 f32 clampUnit(f32 v) {
     if (v - -1.0f < 0.0f) v = -1.0f;
@@ -90,7 +95,7 @@ bool HumanPuppetFPS::armsOffset(f32 dt, Gear::Vec3& arms) {
         force = true;
     }
 
-    // The crouch's camera curves, and its clock (human_puppet_fps_crouch.cpp)
+    // The crouch's camera curves, and its clock (HumanPuppetFPSMotion.cpp)
     crouchClock(dt, arms);
 
     // The landing's camera curve × the landing's coefficient along world Z (DAT_1035C0E8), and the

@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Math/Curves.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"

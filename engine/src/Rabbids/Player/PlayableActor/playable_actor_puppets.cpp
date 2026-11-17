@@ -15,7 +15,7 @@
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Puppet/SoftCol.h"

@@ -9,7 +9,7 @@
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Weapons/Projectiles/effect_base.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"

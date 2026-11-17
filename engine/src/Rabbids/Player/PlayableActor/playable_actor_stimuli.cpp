@@ -2,7 +2,7 @@
 #include "Rabbids/Bunnies/InterestManager.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/gmat_manager.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Reflection/Tuning.h"
 
 // rabbids::PlayableActor's stimuli for the zombies (docs/gameplay/zombies.md 5.8): its smell, its

@@ -10,6 +10,7 @@
 #include "Abi/UserManager.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/Player/PadRumble.h"
+#include "Rabbids/Player/PlayableActor/PlayableActorState.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
@@ -38,54 +39,6 @@ class Weapon_Entity;
 struct InventoryLayout;
 struct Player;
 struct WeaponModifiers;
-
-// rabbids::MoveTweakData, one per controller type (m_MoveTweaks; PC keyboard and mouse: 0).
-struct MoveTweakData {
-    f32 frictionCoefInAir = 0, frictionCoefStoppingOnGround = 0, speedFactorInAir = 0;
-    f32 runMinPadInputToConsiderStrafing = 0, blendOnJoyForMove = 0, runYmaxValue = 0;
-    MathCurve* speedCoefFromPad = nullptr;
-    MathCurve* speedFactorFromStrafeAngle = nullptr;
-    MathCurve* speedCoefFromTimerSinceMoved = nullptr;
-    MathCurve* strafeAngleFromPadAngle = nullptr;
-    MathCurve* runStrafeAngleFromPadAngle = nullptr;
-    MathCurve* calibration = nullptr;
-    MathCurve* axeConvertionFromPadAngle = nullptr;
-    MathCurve* speedFactorInWater = nullptr;
-};
-
-// m_RotationTweaks[0], 0x4C0 in PlayableActor (0x100EFA70 and its 0x100F3xxx curve accessors).
-// Profile 0 is free look; 1 is the IS_ aiming fields of the same struct.
-struct RotationTweakData {
-    MathCurve* speedMax[2]{};
-    MathCurve* padValueFromAngle[2]{};
-    MathCurve* speedFromAngle[2]{};
-    f32 blendIncrease[2]{};
-    f32 blendDecrease[2]{};
-    f32 runningCoef = 1;
-
-    // The rest 0x100EFA70 reads (the profile's, else element 0's: only element 0 is read here, [I] T24 (2))
-    MathCurve* accelerationHor[2]{};  // rotationAccelerationFromAccelerationTime_Hor (+0x44), IS_ (+0x90)
-    MathCurve* accelerationVer[2]{};  // ..._Ver (+0x4C), IS_ (+0x98)
-    MathCurve* padXRemap[2]{};        // rotationPadValueXRemap (+0x2C), IS_ (+0x78)
-    MathCurve* padYRemap[2]{};        // rotationPadValueYRemap (+0x34), IS_ (+0x80)
-    f32 changeDirection90 = 0;              // RotTweak90DegreeChangeDirection (+0x14)
-    f32 timeSameDirection = 0;              // TimeSameDirectionFor (+0x18)
-    f32 joyNullEpsilon = 0;                 // JoyNullEpsilon (+0x58)
-};
-
-// What the controller reads each frame.
-struct ControlInput {
-    Gear::Vec3 stick;           // the move stick; keys to stick (0x10004860): x right, y forward
-    bool run = false;           // Run (action 2) held
-    bool uturn = false;         // U-turn (action 32) pressed
-    Gear::Vec2 mouse;           // IO_MouseMove after the invert and mouseMul (FUN_10196E70)
-    f32 padSensitivity = 1;     // (pad sensitivity - 50) · 0.012 + 1
-    Gear::Vec2 padLook;         // the right stick, after Gear's dead zone and unit-length clamp
-
-    // The pad's aim button (action 7's binding, +0x48, vt+4: the pad's mask 0x40 held, not the key) while the game's
-    // window is active, whatever the controller's set: the aim assist's snap asks for it (0x100EFA70)
-    bool aimPadHeld = false;
-};
 
 class PlayableActor final : public Actor {
 public:
@@ -140,7 +93,7 @@ public:
     // vt+0x12C (0x100DF6B0): itself
     Entity* playableGet() override { return this; }
 
-    // --- Health (playable_actor_health.cpp; docs/gameplay/melee.md 7, docs/player.md, Heartbeat) ---
+    // --- Health (PlayableActorHealth.cpp; docs/gameplay/melee.md 7, docs/player.md, Heartbeat) ---
     // vt+0x160 (0x100E16D0): a paf on the player: unless its type is 0x101, or the first-person
     // puppet ignores pafs (0x10273FC0); alive: the hit behaviour (8 in first person, 0x57 for types
     // 0x8020 / 0x1000) made (0x100D8740 / 0x100D86F0) and started directly with the paf's values
@@ -222,7 +175,7 @@ public:
     void setManager(PlayerManager* manager) { manager_ = manager; }
     PlayerManager* manager() const { return manager_; }
 
-    // The water on the lens (playable_actor_water_screen.cpp; docs/gameplay/water.md 4), which the
+    // The water on the lens (PlayableActorHealth.cpp; docs/gameplay/water.md 4), which the
     // camera asks for while its view is under the puppet's water or the actor is under a water
     // curtain (0x10195AC0). 0x100E5130: m_Water_OnScreen's copy made (+0xF78) or its clock brought
     // back into its full part, `immediate` at the fade in's end; 0x100E5270: destroyed `now`, else
@@ -246,7 +199,7 @@ public:
         survivorLook_ = look;
     }
 
-    // --- The controller (playable_actor_behaviours.cpp; docs/player.md, Behaviours) ---
+    // --- The controller (PlayableActor.cpp; docs/player.md, Behaviours) ---
     // The controller's leaf state (tools)
     i32 controllerState() const { return controller_.machine().leaf(); }
     const PlayerController& controller() const { return controller_; }
@@ -445,7 +398,7 @@ public:
     f32 pushInvincibility() const { return pushInvincibility_; }  // +0x948
     f32 meleeInvincibility() const { return meleeInvincibility_; }  // +0x94C
 
-    // --- What the zombies' attacks use (playable_actor_attacked.cpp; docs/gameplay/zombies.md 4.4) ---
+    // --- What the zombies' attacks use (PlayableActor.cpp; docs/gameplay/zombies.md 4.4) ---
     // 0x100DCF70: `zombie` may grab or punch it: not held already (+0xE4F), its grabber (+0xE50)
     // and puncher (+0xE54), when it has one, `zombie` itself, the time since the last grab (+0xE60)
     // at least m_TimeAfterGrab_Invicibility (+0x944), and its first-person puppet open to pafs
@@ -774,7 +727,7 @@ public:
     f32 landingAirTime() const { return airTime_; }  // +0xC6C
     f32 timerSinceMoved() const { return timerSinceMoved_; }  // controller +0x44
 
-    // --- The close headshot's blood (playable_actor_blood.cpp; docs/gameplay/gore.md 8.1) ---
+    // --- The close headshot's blood (PlayableActorHealth.cpp; docs/gameplay/gore.md 8.1) ---
     // 0x100DC660, from a zombie's hit (0x10260650) by a headshot kill or a bat, within
     // m_Headshot_ProjectionDistance: m_Headshot_BloodScreen copied onto the camera's list, the
     // arms' blood channel 0xE restarted (the first-person puppet's Shape_Manager, region 4) and the
@@ -849,7 +802,7 @@ private:
     f32 m_Stimuli_EnemyAttackFeedbackDistance = 0;  // +0x8D4 m_Stimuli_EnemyAttackFeedbackDistance
     f32 noise_ = 0;  // +0xE48: the noise's radius
 
-    // --- The zombies' attacks (playable_actor_attacked.cpp) ---
+    // --- The zombies' attacks (PlayableActor.cpp) ---
     void attackedLoad(const reflx::View& actor);
     f32 m_TimeAfterGrab_Invicibility = 0;  // +0x944 m_TimeAfterGrab_Invicibility
     bool avoided_ = false;  // +0xE4C: the dodge succeeded (the push in the window, [I] its writer isn't traced)
@@ -890,7 +843,7 @@ private:
 
     void applyStamina(f32 delta);  // 0x100E09F0
 
-    // playable_actor_breath.cpp: 0x100E0D60, from vt+0x48 after the Entity's update: the run and
+    // PlayableActor.cpp: 0x100E0D60, from vt+0x48 after the Entity's update: the run and
     // recovery breaths with the stamina as their instance parameter 5, and the voice of running
     // into a wall
     void breathe();
@@ -900,14 +853,14 @@ private:
     void anxiousVoice();
     void updateRunningZoom(f32 dt);  // vt+0x204 (0x100DCE10)
 
-    // playable_actor_behaviours.cpp: vt+0x48's end, the arms' behaviour (0x12) started when it may
+    // PlayableActor.cpp: vt+0x48's end, the arms' behaviour (0x12) started when it may
     void armsStart();
 
     // playable_actor_landing.cpp: 0x100DB340's landing (the air time, the ground ray, the fall's
     // height as sound global 10, the Land_SWITCH item) and 0x10253210's fall reference
     void landing(f32 dt);
 
-    // playable_actor_health.cpp: 0x100DB340's heartbeat (the start of every frame) and its fall's
+    // PlayableActorHealth.cpp: 0x100DB340's heartbeat (the start of every frame) and its fall's
     // damage (after the landing)
     void heartbeat();
     void fallDamage();
@@ -920,7 +873,7 @@ private:
     // +0x18): the hit screen (0x100DFFD0), then the gauges (0x100E4220)
     void hitScreenUpdate(f32 dt);  // 0x100DFFD0
 
-    // playable_actor_hit_indicators.cpp (0x100DB340's hit part, before the hit screen): the
+    // PlayableActorHealth.cpp (0x100DB340's hit part, before the hit screen): the
     // directional marks of the last hits, copies of m_HitIndicators_TemplateObject (HIT_DIR.obj)
     // on the view, and the vomit screen's time (+0xD78) with its flag (+0x32C)
     void hitIndicatorAdd(Gear::Vec3 where, f32 time);  // 0x100DF6C0
@@ -972,7 +925,7 @@ private:
     OBJRef* waterScreenFx_ = nullptr;  // +0xF78
     f32 waterScreenTime_ = 0;  // +0xF7C
 
-    // The spitter's slime on the view (playable_actor_spit_screen.cpp; docs/gameplay/
+    // The spitter's slime on the view (PlayableActorHealth.cpp; docs/gameplay/
     // zombie_types.md 5.3). 0x100E2DF0 (a paf 0x10001): with m_SpitterScreen loaded, the previous
     // copy destroyed and a new one kept (+0xF74), in the viewports 0x200020 / 0x300070; 0x100E2EE0
     // (vt+0x50's): the copy fathered to the camera's object 0.15 m along its sight, turned as it,

@@ -10,7 +10,7 @@
 #include <limits>
 
 #include "Gear/Logging/Log.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Behaviours/Zombies/ZombieEnvironmentGrabs.h"
 #include "Rabbids/Behaviours/Zombies/ZombieGrabs.h"
 #include "Rabbids/Behaviours/Zombies/ZombieSpecials.h"

@@ -1,6 +1,7 @@
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 
 #include <cmath>
+#include <algorithm>
 
 #include "Gear/Logging/Log.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
@@ -13,6 +14,20 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Math/Vector.h"
+#include "Rabbids/Behaviours/Player/PlayerArms.h"
+#include "Rabbids/Behaviours/Behaviour.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/UserInterface/Hud/Hud.h"
+
+// PlayableActor (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   PlayableActor.cpp                 (no class of its own)
+//   PlayableActor.cpp      (no class of its own)
+//   PlayableActor.cpp            (no class of its own)
+//   PlayableActor.cpp          (no class of its own)
+//   PlayableActor.cpp        (no class of its own)
 
 namespace Rabbids {
 
@@ -141,11 +156,11 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     m_ammoIndicator_lowPercentage = t.f("m_ammoIndicator_lowPercentage");     // +0xBAC
     m_healthbar_lowPercentage = t.f("m_healthbar_lowPercentage");    // +0xBB0
 
-    // The close headshot's blood (playable_actor_blood.cpp)
+    // The close headshot's blood (PlayableActorHealth.cpp)
     m_Headshot_BloodScreen = t.key("m_Headshot_BloodScreen");                // +0xB60
     m_SpitterScreen = t.key("m_SpitterScreen");                             // +0xB44
 
-    // The water on the lens (playable_actor_water_screen.cpp)
+    // The water on the lens (PlayableActorHealth.cpp)
     m_Water_OnScreen = t.key("m_Water_OnScreen");      // +0xB4C
     m_Water_FadeInTime = t.f("m_Water_FadeInTime");        // +0xB54
     m_Water_DurationTime = t.f("m_Water_DurationTime");    // +0xB58
@@ -253,7 +268,6 @@ void PlayableActor::start() {
         g_LyNUserManagerInterface->userAdd(&flashLightUser_, LyNUserManagerInterface::kObjectPassEnd);
 }
 
-
 void PlayableActor::update(f32 dt) {
     if (!manager_ || !puppet_ || !camera_ || !manager_->spawned()) return;
 
@@ -331,7 +345,6 @@ void PlayableActor::lookReset(bool on) {
     g_AIFunctionTable->OBJ_SightGet(object, &s);
     puppet()->lookSet(s, {0.0f, 0.0f, 1.0f}, 0.0f);
 }
-
 
 void PlayableActor::setGait(int gait) {
     HumanPuppet& puppet = *this->puppet();
@@ -421,6 +434,9 @@ void PlayableActor::applyStamina(f32 delta) {
     g_slib_ai->switchSet(nullptr, kStaminaSwitch, band);
 }
 
+// This part was an unflagged file (the unit is built with -ffp-contract=off now that the breath is folded in): its sum
+// stays fused
+#pragma clang fp contract(on)
 void PlayableActor::updateRunningZoom(f32 dt) {
     CAM_PlayableActorCamera& camera = *camera_;
 
@@ -447,6 +463,252 @@ void PlayableActor::updateRunningZoom(f32 dt) {
     }
 use:
     camera.zoom = 1.0f / moveToward(z, target, dt * 3.1415927f);
+}
+#pragma clang fp contract(off)
+
+// rabbids::PlayableActor's behaviours: the arms' behaviour started each frame (vt+0x48's end,
+// 0x100DBC9A). (Their starts, 0x10253F60 direct and 0x10253DA0 resumable, are rabbids::Actor's; the
+// resolution of the move command, vt+0x50 -> 0x102531D0 -> 0x1025B300, rabbids::Entity's.)
+// docs/player.md, Behaviours.
+void PlayableActor::armsStart() {
+    // 0x100DB340's 0x100DBC90..0x100DBD7A: the actor's puppet of kind 0 (+0xBC vt+0x94(0)) deeper
+    // than 1.2 m (0x10273F90): the arms in deep water, 0x58, when it may start (CanDo(0x58, 0);
+    // the table's factory, 0x1025D300, else the class made in place, vtable 0x1031A730;
+    // docs/gameplay/water.md 4); else, unless 0x58 runs, 0x13 (the arms' with channel 0x40, which
+    // the mask leaves out) or else 0x12 when it may start; the handle released at once
+    BehaviourHandle h;
+    const Puppet* main = puppet() ? puppet()->puppetOfKind(0) : nullptr;
+    if (main && main->waterDepthOver(1.2f)) {
+        if (canDo(0x58, false)) startDirect(h, behaviourCreate(0x58));
+        return;
+    }
+
+    if (isRunning(0x58)) return;
+    if (canDo(0x13, false)) {
+        startDirect(h, behaviourCreate(0x13));
+    } else if (canDo(0x12, false)) {
+        startDirect(h, std::make_unique<BehaviourArms>());  // 0x100D8510
+    }
+}
+
+void PlayableActor::burnUpdate(f32 dt) {
+    // 0x100E1260, after spit/water effects in 0x100DB2E0. This is the
+    // third-person puppet's FX item 0, not an invented screen-space overlay.
+    // The timer stops counting once dead; incoming 0x200 pafs rearm it to 3 s.
+    if (healthOf(false) > 0) burnTime_ = std::max(0.0f, burnTime_ - dt);
+    auto* third = puppet_ ? dynamic_cast<HumanPuppetThird*>(puppet_->puppetOfKind(2)) : nullptr;
+    if (!third || third->fxItemRunning(0) == (burnTime_ > 0)) return;
+    if (burnTime_ > 0)
+        third->fxItemStart(0);  // 0x1007E9E0
+    else
+        third->fxItemStop(0);  // 0x1007EAB0
+}
+
+// rabbids::PlayableActor's breath (0x100E0D60, every frame from vt+0x48 0x100DB340, right after
+// the Entity's update 0x10253210 and so before this frame's controller): the recovery breath while
+// the stamina is low, the run breath while the puppet runs, either one left to finish while the
+// stamina refills, with the stamina as their instance parameter 5; and, while running, the voice of
+// running into a wall; and the anxious voice a chasing zombie asks for. docs/player.md, Stamina and
+// breathing.
+namespace {
+// The voice kit (rank 1: the survivor's PC_Male_Gen_*.snk) and its items. Each is a switch
+// multi-player on MC_State (variable 7: 0 Normal, 1 Stress), a global variable only the enemy
+// manager sets (0x10292D70)
+constexpr i32 kVoiceKit = 1;
+constexpr i32 kRunBreath = 0;  // ONO_RUN_BREATH_M*.smp
+constexpr i32 kRunCollision = 1;  // ONO_RUN_COLLISION_SRVM*.smp
+constexpr i32 kRecoveryBreath = 2;  // ONO_RUN_BREATREC_SRVM*.smp
+constexpr i32 kAnxious = 4;  // ONO_ISANXIOUS
+constexpr u32 kStaminaParam = 0x73;  // instance parameter 5 (0x6E + 5): the run breath's Vol_Stamina.crv
+constexpr i64 kWallReport = 1;  // DYN report type mask: wall
+constexpr i64 kReportNormal = 0, kReportPoint = 3;  // DYN_ReportGetV's fields
+}  // namespace
+
+void PlayableActor::breathe() {
+    // 0x100E0D60
+    i32 item = -1;
+    if (staminaLow_) {
+        item = kRecoveryBreath;
+    } else if (puppet_ && puppet()->gait() == 1) {
+        // Running: the puppet's vt+0x90 (0x100DF6B0, the puppet itself) and its gait (vt+0x1A4,
+        // +0x2B0), which the run behaviour set on entry, last frame
+        item = kRunBreath;
+        runCollision();
+    } else if (stamina_ < 1.0f) {
+        // Refilling: the breath the list holds plays to its end, if it still plays (0x10039C30)
+        if (breath_.item == kRecoveryBreath) {
+            if (soundListPlaying(breath_)) item = kRecoveryBreath;
+        } else if (breath_.item == kRunBreath) {
+            if (soundListPlaying(breath_)) item = kRunBreath;
+        }
+
+        wallBumped_ = false;
+    }
+
+    if (item == -1) {
+        // Full stamina and not running, or the breath ended: the list stopped (0x1025C080 -> the
+        // puppet's 0x10274FF0 -> 0x1003A440: what plays stopped when it holds an item, the item
+        // forgotten)
+        if (puppet_) soundListStop(breath_);
+
+        return;
+    }
+
+    // vt+0x98 (0x1025C000 -> the puppet's 0x10274DE0): not restarted while the list holds that item
+    // and it plays, so a breath starts again when the last one ended; a change of item stops the
+    // other. Then instance parameter 5 is the stamina on the list's instances (0x10039E00).
+    playSound(item, breath_, -1, -1, kVoiceKit);
+    soundListParamSet(breath_, kStaminaParam, stamina_);
+}
+
+void PlayableActor::runCollision() {
+    // 0x100E0D60's running branch: once per contact (+0xC50, cleared on a frame without a wall
+    // report), when the actor's puppet's DYN (vt+0x94(0), +0x1F8: either person's) reported a wall
+    // in its last apply that it runs into head-on (the newest wall report's normal · its object's sight,
+    // vt+0x2C, below −0.95) at more than 0.3 m above its feet (the report's point, less its
+    // object's position, vt+0x18), voice item 1 into a local tracked list (0x1000D3F0(0, 0))
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const Puppet* first = puppet()->puppetOfKind(0);
+    MDF* dyn = first ? first->dyn() : nullptr;
+
+    if (ai.DYN_HasWallReport(dyn) == 0) {
+        wallBumped_ = false;
+        return;
+    }
+
+    if (wallBumped_) return;
+    Gear::Vec3 normal, point;
+    ai.DYN_ReportGetV(dyn, 0, kWallReport, kReportNormal, &normal);
+    ai.DYN_ReportGetV(dyn, 0, kWallReport, kReportPoint, &point);
+    const Gear::Vec3 s = first->sight();
+    const f32 facing = (normal.x * s.x + normal.y * s.y) + normal.z * s.z;
+    if (!(facing < -0.95f)) return;
+    if (!(0.3f < point.z - first->position().z)) return;
+    SoundInstanceList list{{0}, 0};
+    playSound(kRunCollision, list, -1, -1, kVoiceKit);
+    wallBumped_ = true;
+}
+
+void PlayableActor::enemyAttackFeedback(const Entity& enemy) {
+    // 0x100B2DA0 (this: the target's actor's vt+0x12C, the playable actor), on every frame of a
+    // zombie's engage decision (0x100B3160) with the player as its target: once asked for this
+    // frame, nothing more; else asked for when the enemy's object is closer than
+    // m_Stimuli_EnemyAttackFeedbackDistance (+0x8D4) to the actor's (3D, squared)
+#pragma clang fp contract(off)
+    if (anxious_) return;
+    const Gear::Vec3 e = enemy.object->posGet();  // its object's vt+0x18
+    const Gear::Vec3 a = object->posGet();
+    const f32 dx = a.x - e.x, dy = a.y - e.y, dz = a.z - e.z;
+
+    if (dy * dy + dx * dx + dz * dz < m_Stimuli_EnemyAttackFeedbackDistance * m_Stimuli_EnemyAttackFeedbackDistance)
+        anxious_ = true;
+}
+
+void PlayableActor::anxiousVoice() {
+    // 0x100DB340, after the noise (0x100DC590) and before the running zoom (vt+0x204): while asked
+    // for (+0xCC4), vt+0x98(4, +0xCB0, no switch, kit 1): voice item 4, not restarted while it
+    // plays; else the list stopped (0x1025C080). The request cleared for the next frame
+    if (anxious_)
+        playSound(kAnxious, anxiousSounds_, -1, -1, kVoiceKit);
+    else if (puppet_)
+        soundListStop(anxiousSounds_);
+    anxious_ = false;
+}
+
+// rabbids::PlayableActor's side of the zombies' attacks: the slots a zombie takes while it
+// prepares a grab or a punch (+0xE50, +0xE54), whether it may attack (0x100DCF70), the dodge's
+// window with its HUD text, and the grab's level (m_grabBiteParams). docs/gameplay/zombies.md 4.4.
+namespace {
+OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
+}  // namespace
+
+void PlayableActor::attackedLoad(const reflx::View& actor) {
+    // +0x944 m_TimeAfterGrab_Invicibility (0x100E88A0); the init (0x100E7351) starts the time since
+    // the last grab (+0xE60) at it, so the player may be attacked at once
+    Tuning t(actor, kClassName);
+    m_TimeAfterGrab_Invicibility = t.f("m_TimeAfterGrab_Invicibility");
+    sinceGrab_ = m_TimeAfterGrab_Invicibility;
+
+    // m_grabBiteParams (+0x934)
+    const size_t n = actor.arraySize("m_grabBiteParams");
+    for (size_t i = 0; i < n; ++i) {
+        Tuning e(actor.element("m_grabBiteParams", i), "rabbids::PlayableActor::GrabBiteParams");
+        grabBiteParams_.push_back({e.f("m_timeToReturnToPreviousLevel"), e.b("m_displayBloodScreen")});
+    }
+}
+
+void PlayableActor::grabLetGo() {
+    // 0x100F9B20's part: +0xE4E = 1; the grabber's reference released (+0xE50); +0xE5C = min(+0xE5C
+    // + 1, the count − 1) (unsigned: with no params, + 1); +0xE60 = 0
+    grabber_ = nullptr;
+    const u32 last = u32(grabBiteParams_.size()) - 1u;
+    const u32 up = grabLevel_ + 1u;
+    grabLevel_ = up < last ? up : last;
+    sinceGrab_ = 0.0f;
+}
+
+void PlayableActor::grabLevelUpdate() {
+    // 0x100DB340 (0x100DBDC4..0x100DBE81)
+    const u32 count = u32(grabBiteParams_.size());
+    if (grabLevel_ != 0 && attackable(nullptr)) {  // 0x100DCF70(0)
+        const f32 t = grabLevel_ < count ? grabBiteParams_[grabLevel_].returnTime : 0.0f;
+        if (t < sinceGrab_) {
+            grabLevel_ = grabLevel_ - 1u;
+            if (grabLevel_ >= count || !grabBiteParams_[grabLevel_].bloodScreen) hitScreenTimer_ = 0.0f;  // +0xD74
+        }
+    }
+
+    if (grabLevel_ < count && grabBiteParams_[grabLevel_].bloodScreen && hitScreenTimer_ < 10.0f)
+        hitScreenTimer_ = 10.0f;
+}
+
+bool PlayableActor::attackable(OBJ* zombie) const {
+    // 0x100DCF70 (the immunity, 0x10273FC0, the actor's puppet's kind 0: vt+0x94(0), either person's)
+    bool ok = !held_;
+    OBJ* g = grabber();
+    OBJ* p = puncher();
+
+    if ((g || p) && zombie) ok = ok && (g == zombie || p == zombie);
+    ok = ok && m_TimeAfterGrab_Invicibility <= sinceGrab_;
+    if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr) ok = ok && !first->pafImmune();
+    return ok;
+}
+
+OBJ* PlayableActor::grabber() const { return resolve(grabber_); }
+OBJ* PlayableActor::puncher() const { return resolve(puncher_); }
+
+void PlayableActor::grabberSet(OBJ* zombie) {
+    // (0x1000B810 on +0xE50)
+    grabber_ = zombie ? g_AIFunctionTable->OBJ_ObjRefGet(zombie) : nullptr;
+}
+
+void PlayableActor::puncherSet(OBJ* zombie) {
+    // (0x1000B810 on +0xE54)
+    puncher_ = zombie ? g_AIFunctionTable->OBJ_ObjRefGet(zombie) : nullptr;
+}
+
+void PlayableActor::avoidWindowOpen() {
+    // 0x100E3130: +0xE4C = 0x100 (as a word); the HUD's "Avoid" with icon 4 for the device type 1, else
+    // 5 (the controller's +0x2C54)
+    avoided_ = false;
+    avoidWindow_ = true;
+    const i32 icon = (player_ && player_->controller && player_->controller->inputType() == 1) ? 4 : 5;
+    if (Hud* hud = gameHud()) hud->activeTextSet(true, "Avoid", icon);
+}
+
+void PlayableActor::avoidWindowClose() {
+    // 0x100DF170
+    avoided_ = false;
+    avoidWindow_ = false;
+    const i32 icon = (player_ && player_->controller && player_->controller->inputType() == 1) ? 4 : 5;
+    if (Hud* hud = gameHud()) hud->activeTextSet(false, "Avoid", icon);
+}
+
+bool PlayableActor::avoidTake() {
+    // 0x100DF320, 0x100E2460(0)
+    const bool r = avoided_;
+    avoided_ = false;
+    return r;
 }
 
 }  // namespace Rabbids

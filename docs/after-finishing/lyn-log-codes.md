@@ -222,12 +222,12 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `Rabbids` | WAR | 9002 | `reflection: a buffer: %s` | `Rabbids/Reflection/Reflection.cpp` | ours |
 | `Rabbids` | ERR | 9003 | `%s: no field %s in the reflection data` | `Rabbids/Reflection/Tuning.h` | ours |
 | `Rabbids` | WAR | 9003 | `save: %s: %s` | `Rabbids/Save/SaveManager/save_manager.cpp` | ours |
-| `Rabbids` | ERR | 9004 | `rabbids::PlayableActor: no m_MoveTweaks[0]` | `Rabbids/Player/PlayableActor/playable_actor.cpp` | ours |
+| `Rabbids` | ERR | 9004 | `rabbids::PlayableActor: no m_MoveTweaks[0]` | `Rabbids/Player/PlayableActor/PlayableActor.cpp` | ours |
 | `Rabbids` | WAR | 9004 | `save: %s` | `Rabbids/Save/SaveManager/save_manager_operations.cpp` | ours |
 | `Rabbids` | WAR | 9005 | `rabbids::CharactersCyclingManager: no outfit manager for family %d (id %d)` | `Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp` | ours |
-| `Rabbids` | ERR | 9005 | `rabbids::PlayableActor: no m_RotationTweaks[0]` | `Rabbids/Player/PlayableActor/playable_actor.cpp` | ours |
-| `Rabbids` | ERR | 9006 | `rabbids::PlayableActor: no m_ViewTweaks[0]` | `Rabbids/Player/PlayableActor/playable_actor.cpp` | ours |
-| `Rabbids` | WAR | 9006 | `rabbids::PlayableActor: %s has %zu curves, expected %zu` | `Rabbids/Player/PlayableActor/playable_actor.cpp` | ours |
+| `Rabbids` | ERR | 9005 | `rabbids::PlayableActor: no m_RotationTweaks[0]` | `Rabbids/Player/PlayableActor/PlayableActor.cpp` | ours |
+| `Rabbids` | ERR | 9006 | `rabbids::PlayableActor: no m_ViewTweaks[0]` | `Rabbids/Player/PlayableActor/PlayableActor.cpp` | ours |
+| `Rabbids` | WAR | 9006 | `rabbids::PlayableActor: %s has %zu curves, expected %zu` | `Rabbids/Player/PlayableActor/PlayableActor.cpp` | ours |
 | `Rabbids` | WAR | 9007 | `rabbids::PlayableActor: no m_flashLightTemplate ($k%08X)` | `Rabbids/Player/PlayableActor/playable_actor_flash_light.cpp` | ours |
 | `Rabbids` | ERR | 9007 | `rabbids::PlayerManager: the actor or the camera has no gamecode instance` | `Rabbids/Player/PlayerManager/player_manager.cpp` | ours |
 | `Rabbids` | WAR | 9008 | `rabbids::PlayerManager: %zu keyboard slots, expected 128` | `Rabbids/Player/PlayerManager/player_manager.cpp` | ours |

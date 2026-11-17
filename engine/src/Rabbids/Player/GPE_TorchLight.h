@@ -4,6 +4,11 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/Reflection/Reflection.h"
 
+// GPE_TorchLight (header): GPE_TorchLight.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   GPE_TorchLight.h                      GPE_TorchLight
+
 namespace Rabbids {
 
 // 0x10180960: the third-person torch's two attached visual effects.

@@ -5,7 +5,7 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 
 // PlayerHit (source): the player's hit behaviours (see PlayerHit.h for what each one does).
 //   BehaviourPlayerHit           (8)     the first-person hit: the damage, the voice and the effects sound

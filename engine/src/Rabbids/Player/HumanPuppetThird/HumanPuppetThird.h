@@ -63,7 +63,7 @@ public:
     // the kit (98 adds)
     static GenericActionMap* genericActionsGet(MDF* kit);
 
-    // vt+0x58 (0x1007DA00, human_puppet_third_effects.cpp): list 4000's ids, with the SFX manager
+    // vt+0x58 (0x1007DA00, HumanPuppetThird.cpp): list 4000's ids, with the SFX manager
     // (the AI manager's +0x4C): 100 its template at the Neck's (0x8023796D) matrix, 0x6D at
     // 0x8F39FA4E's, each linked to that bone (0x102728D0, can be destroyed)
     void effectSpawnSignal(i32 id) override;
