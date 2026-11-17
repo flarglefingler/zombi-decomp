@@ -1,0 +1,206 @@
+#include "Sound/SLib/Mixer/Mix.h"
+
+#include <functional>
+
+// Mix (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Mix.cpp                      (no class of its own)
+//   Mix.cpp               (no class of its own)
+//   Category.cpp                       (no class of its own)
+
+namespace LyN::Sound {
+
+void MixFiles::begin() {
+    registered_ = nullptr;
+    excluded_.clear();
+    records_.clear();
+}
+
+bool MixFiles::registerExcluded(const SceneMix& mix) {
+    if (!registered_) {
+        registered_ = &mix;
+        excluded_.insert(mix.excludedKeys.begin(), mix.excludedKeys.end());  // zd_AIRegistry_Register
+        return true;
+    }
+
+    return registered_ == &mix;
+}
+
+bool MixFiles::excludes(u32 setKey) const { return registered_ && excluded_.count(setKey) != 0; }
+
+void MixFiles::add(const SceneMix& mix, f32 weight) {
+    for (const SceneMix::MixFile& file : mix.mixFileLevels) {
+        if (records_.size() >= kRecords) return;  // the table is full: the rest of the list is not looked at
+        Record& record = records_[file.key];      // a new record starts at zero
+        if (!mix.overriding) {
+            record.sum += roundAway(f32(file.level) * weight);
+            continue;
+        }
+
+        // The two highest priorities keep their level and weight; an equal priority does not replace
+        if (record.priority[0] < mix.priority) {
+            record.priority[1] = record.priority[0];
+            record.level[1] = record.level[0];
+            record.weight[1] = record.weight[0];
+            record.priority[0] = mix.priority;
+            record.level[0] = file.level;
+            record.weight[0] = weight;
+        } else if (record.priority[1] < mix.priority) {
+            record.priority[1] = mix.priority;
+            record.level[1] = file.level;
+            record.weight[1] = weight;
+        }
+    }
+}
+
+Millibel MixFiles::level(u32 setKey, Millibel base) const {
+    const auto it = records_.find(setKey);
+    if (it == records_.end()) return base;
+    const Record& record = it->second;
+    if (record.priority[0] == 0) return base + record.sum;
+
+    // Overriding: the lower priority first, then the higher one on that result, each moving the level
+    // toward its own by its weight, rounded away from zero
+    f32 value = f32(base);
+    if (record.priority[1] == 0) {
+        value = f32(record.level[0]) - value;
+        value = value * record.weight[0] + f32(base);
+    } else {
+        value = (f32(record.level[1]) - value) * record.weight[1] + value;
+        value = f32(roundAway(value));
+        value = (f32(record.level[0]) - value) * record.weight[0] + value;
+    }
+
+    return clampMb(roundAway(value));
+}
+
+namespace {
+
+// 0x5EF840: the source's value into +4, then +8 moves toward it by the smoothing factor.
+void follow(ParamVolumeState& state, const SceneMix::ParamVolume& config, const ParamVolumeSources& sources, f32 dt) {
+    const u32 source = config.source;
+    if (source == 0) {
+        state.source += dt;
+    } else if (source <= 0x10) {
+        state.source = sources.instance ? sources.instance[source - 1] : 0.0f;  // instance +0xD8 + source x 4
+    } else if (source <= 0x30) {
+        state.source = sources.global ? sources.global[source - 0x11] : 0.0f;   // 0xD9C79C + source x 4
+    }
+
+    state.smoothed = (state.source - state.smoothed) * config.smooth + state.smoothed;
+}
+
+// 0x5EF8B0: the curve at the smoothed x. Beyond the curve's range the object's mode decides.
+void evaluate(ParamVolumeState& state, const SceneMix::ParamVolume& config, const LyN::K3D::Curve& curve) {
+    f32 x = state.smoothed;
+    const f32 lo = curve.minX, hi = curve.maxX;
+    if (lo <= x && x <= hi) {
+        state.y = curve.evaluate(x);
+        return;
+    }
+
+    const f32 bound = x < lo ? lo : hi;
+    switch (config.mode) {
+        case 0:  // wraps around
+            if (x < lo) {
+                do x += hi - lo;
+                while (x < lo);
+            } else {
+                do x -= hi - lo;
+                while (hi < x);
+            }
+
+            state.smoothed = x;
+            state.y = curve.evaluate(x);
+            return;
+        case 1:  // holds the end and stops following
+            state.smoothed = bound;
+            state.y = curve.evaluate(bound);
+            state.state = 1;
+            return;
+        case 3:  // moves from the value it has to the object's target at a rate of target - y over `rate` s
+            state.state = 2;
+            state.smoothed = (config.target - state.y) / config.rate;
+            return;
+        default:  // clamps
+            state.smoothed = bound;
+            state.y = curve.evaluate(bound);
+            return;
+    }
+}
+
+// 0x5EF7F0: unless the object is muted, round(y x 100) mB
+Millibel apply(const ParamVolumeState& state, const SceneMix::ParamVolume& config) {
+    if (config.mute != 0) return 0;
+    return roundAway(state.y * 100.0f);
+}
+
+}  // namespace
+
+ParamVolumeState startParamVolume(const LyN::K3D::Curve* curve) {
+    ParamVolumeState state;
+    const f32 start = curve ? curve->minX : 0.0f;
+    state.source = start;
+    state.smoothed = start;
+    state.y = curve ? curve->evaluate(start) : 0.0f;
+
+    return state;
+}
+
+Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::ParamVolume& config, const LyN::K3D::Curve* curve,
+                         const ParamVolumeSources& sources, f32 dt) {
+    switch (state.state) {
+        case 0:
+            if (!curve) return 0;  // the object's curve (+0x18) is 0: nothing happens
+            follow(state, config, sources, dt);
+            evaluate(state, config, *curve);
+            return apply(state, config);
+        case 1:
+            return apply(state, config);
+        case 2: {
+            const f32 speed = state.smoothed;
+            state.y = dt * speed + state.y;
+            if ((0.0f < speed && config.target <= state.y) || (speed < 0.0f && state.y <= config.target)) {
+                state.state = 1;
+                state.y = config.target;
+            }
+
+            return apply(state, config);
+        }
+        default:
+            return 0;
+    }
+}
+
+std::vector<Category> parseCategories(const LyN::Resource::Resource& resource) {
+    resource.expectTag("SCA_");
+    LyN::Resource::Reader r(resource.data());
+    if (r.readU32() != 5) throw Gear::LoadError("category file version is not 5");
+    const u32 roots = r.readU32();
+    std::vector<Category> categories;
+    std::function<void(u32, u32)> readNode = [&](u32 parent, u32 depth) {
+        if (depth > 16 || categories.size() >= 256) throw Gear::LoadError("category tree exceeds limits");
+        if (r.readU16() != 1) throw Gear::LoadError("category node version is not 1");
+        r.readFixedString(64); // editor name, the key below is the run-time identity
+        r.readU32();           // colour
+        Category c;
+        c.id = r.readU32();
+        c.parent = parent;
+        c.maximum = r.readU32();
+        r.readU32();           // unused field
+        c.perOwner = (r.readU32() & 1) != 0;
+        r.readU32();           // unused field
+        r.readU32();           // enabled in all shipped nodes
+        c.stealEqual = r.readU32() != 0;
+        const u32 children = r.readU32();
+        categories.push_back(c);
+        for (u32 i = 0; i < children; i++) readNode(c.id, depth + 1);
+    };
+
+    for (u32 i = 0; i < roots; i++) readNode(0, 0);
+    if (r.remaining()) throw Gear::LoadError("category file has trailing data");
+    return categories;
+}
+
+}  // namespace LyN::Sound

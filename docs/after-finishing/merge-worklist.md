@@ -971,22 +971,26 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **5.5a** (52 sources: `SoundNatives`, `SnkKit`, `SnlModifier`, `SoundWorld`, `SlibAI`, `SLibStream`, ...); **5.5b** (46 sources: `ChainSource`, `PlayModes`, `Set`, `Wave`, `Smx`, `Propagation`, ...).
 
+**Status (5.5a merged, 2026-11-17)**: `SnkKit`, `SnkKitModifier`, `SnlModifier`, `Positioning`, `Mix`, `AuxBus` and `Mixer` are merged and `Volume` renamed ([cleanup-plan.md](cleanup-plan.md) section 12, "5.5a"); the map changed in four places because of include cycles (the kit player and the sound system; `volume` and `Set`) and one rename (`Positioning`). The tables below are the groups as merged.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/Sound/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `SnkKit` | 546 | `kit` 243; `kit_localizer` 91; `kit_modifier` 95; `SnkInterface` 45; `kit_player` 72 |  |
+| `SnkKit` | 389 | `kit` 243; `kit_localizer` 91 | flagged by `kit_localizer`; the asm compare of the merge is equal (the localizer's float sum only) |
+| `SnkKitModifier` | 253 | `kit_player` 72; `kit_modifier` 95; `SnkInterface` 45 | the kit player needs the sound system, which needs `SnkKit` (a cycle if all five were one header) |
 | `SnlModifier` | 822 | `Link` 153; `SnlModifier` 621; `SnlInterface` 48 |  |
 
 `LyN/Sound/SLib/Mixer/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Volume` | 617 | `attenuation` 113; `Category` 58; `GainTables` 208; `pan` 200; `volume` 38 | pair split by name (`volume.h` / `GainTables.cpp`) |
+| `Volume` | 246 | `volume` 38; `GainTables` 208 | a rename of two files (the leaf the sets and the other mixer files include; not merged with `attenuation` and `pan`, which include `Set`: a cycle) |
+| `Positioning` | 313 | `attenuation` 113; `pan` 200 | where a source is heard: the 3D insert's distance gain and the pan |
 | `AuxBus` | 529 | `AuxBus` 335; `Echo` 77; `Reverb` 117 |  |
-| `Mix` | 371 | `mix_ducking` 34; `mix_files` 131; `mix_group_inserts` 69; `mix_param_volume` 137 |  |
+| `Mix` | 429 | `mix_files` 131; `mix_ducking` 34; `mix_group_inserts` 69; `mix_param_volume` 137; `Category` 58 | the scene-mix tables and the category tree |
 | `SLibMixer` | 544 | `SLibMixer` 544 |  |
 | `Mixer` | 281 | `commands` 56; `kernel` 92; `stats` 133 |  |
 

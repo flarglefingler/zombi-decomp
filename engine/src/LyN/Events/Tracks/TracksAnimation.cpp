@@ -16,7 +16,7 @@
 #include "Skeleton/SkeletonModifier.h"
 #include "Sound/SLib/System/modifier_owner.h"
 #include "Sound/SLib/System/system.h"
-#include "Sound/kit_modifier.h"
+#include "Sound/SnkKitModifier.h"
 #include "World/Objects.h"
 #include "Gear/Logging/Trace.h"
 

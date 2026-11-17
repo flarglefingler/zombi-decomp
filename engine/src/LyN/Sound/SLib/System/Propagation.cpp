@@ -8,7 +8,7 @@
 #include "Abi/Navigation.h"
 #include "Abi/Physics.h"
 #include "Gear/Logging/Log.h"
-#include "Sound/SLib/Mixer/volume.h"
+#include "Sound/SLib/Mixer/Volume.h"
 #include "Gear/Logging/Trace.h"
 
 namespace LyN::Sound {

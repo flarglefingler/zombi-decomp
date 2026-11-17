@@ -10,7 +10,7 @@
 #include <sstream>
 
 #include "Gear/Logging/Log.h"
-#include "Sound/SLib/Mixer/attenuation.h"
+#include "Sound/SLib/Mixer/Positioning.h"
 #include "Sound/SLib/Resources/RandomDraws.h"
 #include "Sound/SLib/System/SystemState.h"
 
@@ -1788,7 +1788,7 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
     // the fade is added to the register first
     i64 volume = i64(inst.params.volume) + inst.frameVolume + s.fade;
     if (mix.paramVolume.present) {
-        // 0x5DBF40 -> 0x5EF6D0, before the weight is taken: tag 19's curve of a game value (mix_param_volume.h)
+        // 0x5DBF40 -> 0x5EF6D0, before the weight is taken: tag 19's curve of a game value (Mix.h)
         const auto paramCurve = curve(mix.paramVolume.curveKey);
         volume +=
             stepParamVolume(s.paramVolume, mix.paramVolume, paramCurve.get(), {inst.instanceParams, gameParams_}, dt);

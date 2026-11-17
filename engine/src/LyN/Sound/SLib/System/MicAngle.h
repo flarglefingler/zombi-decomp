@@ -6,7 +6,7 @@
 #include "Gear/Math/Math.h"
 #include "Gear/Types.h"
 #include "K3D/Curve.h"
-#include "Sound/SLib/Mixer/volume.h"
+#include "Sound/SLib/Mixer/Volume.h"
 
 // The sets' insert type 27 (resource class 0xC8D990, instance class 0xC8D9A0, update 0x5F6450): the micros' angle
 // insert. Every update of a set instance that has it, for each micro in the set's micro mask that has an angle insert

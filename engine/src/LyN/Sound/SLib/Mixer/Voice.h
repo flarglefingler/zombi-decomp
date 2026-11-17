@@ -6,7 +6,7 @@
 
 #include "Gear/Types.h"
 #include "Sound/SLib/Mixer/SLibMixer.h"
-#include "Sound/SLib/Mixer/kernel.h"
+#include "Sound/SLib/Mixer/Mixer.h"
 
 namespace LyN::Sound {
 

@@ -10,7 +10,7 @@
 #include "Math/Trmatrix.h"
 #include "Sound/Snf/Field.h"
 #include "Sound/SLib/System/system.h"
-#include "Sound/kit.h"
+#include "Sound/SnkKit.h"
 #include "Sound/SoundWorld.h"
 
 // A sound field's run-time state: the SNF modifier (class 23) as the exe keeps it, and what it does each

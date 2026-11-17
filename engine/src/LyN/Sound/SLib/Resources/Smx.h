@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "Resource/ResourceContainer.h"
-#include "Sound/SLib/Mixer/volume.h"
+#include "Sound/SLib/Mixer/Volume.h"
 
 // Scene mixes (.smx, tag SMX_, version 0x100B; SLib type 5). Loader 0x5EA460: u16 group
 // count, u16 version, then u32 tags until -1. The project's default mix, _Smx_Config.smx
@@ -114,7 +114,7 @@ struct SceneMix {
     };
 
     ParamVolume paramVolume;
-    u32 autoDucking = 0;  // tag 20 m_autoExclusiveDucking.on (+0x6C): 0x5D68F0 caps the weights (mix_ducking.h)
+    u32 autoDucking = 0;  // tag 20 m_autoExclusiveDucking.on (+0x6C): 0x5D68F0 caps the weights (Mix.h)
     bool complete = false;  // the walk reached the end tag (else a class-sized payload stopped it)
 
     // The sum of the levels from `group` up to the master (a bus's effective level).

@@ -4,13 +4,87 @@
 #include <memory>
 #include <optional>
 #include <unordered_map>
+#include <vector>
+#include <array>
 
 #include "K3D/Curve.h"
-#include "Sound/SLib/Mixer/Echo.h"
-#include "Sound/SLib/Mixer/Reverb.h"
 #include "Sound/SLib/Resources/Smx.h"
+#include "Gear/Types.h"
+
+// AuxBus (header): AuxBus, EchoSettings, Echo, ReverbSettings, Reverb.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   AuxBus.h                           AuxBus
+//   Echo.h                             EchoSettings, Echo
+//   Reverb.h                           ReverbSettings, Reverb
 
 namespace LyN::Sound {
+
+// The echo effect of an aux slot (SLib's effect type 0, class 0x5EC5B0; XAPOFX's FXEcho in the original).
+// Its parameters are the preset's: the aux voice's level (mB), the delay in seconds (×1000, clamped to
+// 1..2000 ms by 0x5D73B0) and the feedback (clamped to 0..1), with the wet/dry mix fixed at 1 (0x5D73B0
+// writes 1.0), since the sound itself reaches the output on its own. The delay line is a functional model
+// of FXEcho: each repeat is the last one times the feedback, delayed; XAPOFX's own arithmetic is not
+// public (docs/deviations.md 11).
+struct EchoSettings {
+    bool enabled = false;
+    f32 wetGain = 0;   // the aux voice's volume (linear)
+    f32 delayMs = 100;
+    f32 feedback = 0.5f;
+};
+
+class Echo {
+public:
+    explicit Echo(u32 sampleRate);
+    void set(const EchoSettings& settings) { settings_ = settings; }
+
+    // Adds the echo of the interleaved stereo `sends` to `output`
+    void process(f32* output, const f32* sends, u32 frames);
+
+private:
+    u32 sampleRate_;
+    EchoSettings settings_;
+    std::vector<f32> line_[2];  // per channel: what has been output (the repeats), a ring
+    size_t cursor_ = 0;
+};
+
+// The room preset comes from an .smx aux effect (0x5EA460 -> 0x5EBE20 -> 0x5F9490).
+// The original processes it with XAPOFX. This stereo delay network consumes its actual
+// timing, gain, decay, filter, density and room-size parameters, but is not XAPOFX bit-exact.
+struct ReverbSettings {
+    bool enabled = false;
+    f32 wetGain = 0;
+    u32 reflectionsDelayMs = 0;
+    u8 reverbDelayMs = 0;
+    f32 roomFilterHz = 5000;
+    f32 roomMainDb = 0;
+    f32 roomHFDb = 0;
+    f32 reflectionsDb = 0;
+    f32 reverbDb = 0;
+    f32 decaySec = 1;
+    f32 density = 100;
+    f32 roomSize = 70;
+};
+
+class Reverb {
+public:
+    explicit Reverb(u32 sampleRate);
+    void set(const ReverbSettings& settings) { settings_ = settings; }
+    void process(f32* output, const f32* sends, u32 frames);
+
+private:
+    struct Comb {
+        std::vector<f32> delay;
+        size_t cursor = 0;
+        f32 damped = 0;
+    };
+
+    u32 sampleRate_;
+    ReverbSettings settings_;
+    std::vector<f32> predelay_;
+    size_t preCursor_ = 0;
+    std::array<Comb, 4> combs_;
+};
 
 // SLib's auxiliary bus (0x5DDF90): snapshot selection and the effect's own transition. One bus per aux
 // slot: the native mixer processes the type-1 reverb on slot 0 and the type-0 echo on slot 1 (DSP

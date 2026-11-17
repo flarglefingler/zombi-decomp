@@ -2,7 +2,7 @@
 #include <bit>
 #include <cmath>
 
-#include "Sound/SLib/Mixer/volume.h"
+#include "Sound/SLib/Mixer/Volume.h"
 
 namespace LyN::Sound {
 

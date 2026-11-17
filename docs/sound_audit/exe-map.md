@@ -116,7 +116,7 @@ What each piece of the exe does, where we mirror it, and what checks it. "Check"
 |---|---|---|---|---|
 | Engine object, create / destroy / stop an instance, factory by SLib type (3 set, 4 hole, 5 mix, 6 micro, 7 multi-player, 8 variables, 10 wave) | `0x5C0700`, `0x5C1150`, `0x5C1C20`..`0x5C1CD0`, `0x5C2E10` | MIRRORED | `snd/slib/system.*` | all sound cases |
 | Per-frame update and its order (probes, user inserts, commit) | `0x5C1EC0`, `0x5C24E0`, `0x5D5390` | MIRRORED (order as the exe since 2026-11-11) | `System::update` | `sound_propagation_*`, `sound_pitch_steps`, `sound_steps` |
-| Volumes in millibels, the bus chain, `linearToMb`, the 512-entry log table, clamp −10000..+600 | `0x5C2C30`, `0x5C4BB0`, `0x5C2B20`, `0x5C6EB0` | MIRRORED+golden | `Sound/SLib/Mixer/volume.h`, `GainTables.cpp` | `sound_rng` |
+| Volumes in millibels, the bus chain, `linearToMb`, the 512-entry log table, clamp −10000..+600 | `0x5C2C30`, `0x5C4BB0`, `0x5C2B20`, `0x5C6EB0` | MIRRORED+golden | `Sound/SLib/Mixer/Volume.h`, `Volume.cpp` | `sound_rng` |
 | Random draws from the shared table (volume, slot, delay, pitch, pan spread, multi-player child) | `0x5C7980`, `0x5CA5E0`, `0x5C9510`, `0x5F6C10`, `0x5F2980`, `0x5EB6F0` | MIRRORED+golden | `random_draws.*` | `sound_rng` (8,259 results) |
 | Set instance: modes 0, 1, 4 (files at once), 2 / 3 chains, 5 / 6 sequences, 7 voice by language | `0x5C7980`..`0x5E4B50` | MIRRORED | `PlayModes.cpp`, `chain_source.*` | `sound_play_modes`, `sound_chain_source`, `sound_sequence_stop` |
 | Play mode 9, chain stop `0x100` | `0x5E47B0`..`0x5E4B50`, `0x5E2530`, `0x5E3120` | UNREACHABLE | not mirrored | `sound_census` |

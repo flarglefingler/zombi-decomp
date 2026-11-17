@@ -35,7 +35,7 @@
 #include "RenderParams/RenderParamsModifier.h"
 #include "Skeleton/SkeletonModifier.h"
 #include "Sound/SLib/System/system.h"
-#include "Sound/kit_modifier.h"
+#include "Sound/SnkKitModifier.h"
 #include "Sound/SnlModifier.h"
 #include "Script/modifier.h"
 #include "Script/world_reinit.h"

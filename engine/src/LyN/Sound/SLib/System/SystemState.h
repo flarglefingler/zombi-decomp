@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "Sound/SLib/Resources/ChainSource.h"
-#include "Sound/SLib/Mixer/mix_param_volume.h"
+#include "Sound/SLib/Mixer/Mix.h"
 #include "Sound/SLib/System/system.h"
 
 // The instances snd::System keeps (private to the module: system.cpp and play_modes.cpp include it).
