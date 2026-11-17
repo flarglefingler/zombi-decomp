@@ -400,7 +400,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 ### 4.5 Gameplay
 
-97 source files become 49 files (5 are one-class files that only move or rename).
+97 source files become 49 files (5 are one-class files that only move or rename). **Done (4.5a and 4.5b): 97 files became 51**: the two flag splits (`SondraAim`, `InteractiveObjectsManager`) are the two files more.
 
 Batches (about 50 sources each, cut between groups): **4.5a** (48 sources: `MiniMapElements`, `MountedWeapon`, `AI_Mover`, `GPE_Raven`, `Sondra`, `Door`, ...); **4.5b** (49 sources: `SafeHouseStations`, `InteractiveCallback`, `InteractiveObjects`, `InteractiveTemplate`, `LootSpawners`, `AI_InteractiveObjectCallback`, ...).
 
