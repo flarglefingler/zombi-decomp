@@ -310,7 +310,7 @@ Found by reading every code comment and `LOG_WARN` that says not mirrored, not t
 | N-A-01 | ActorDamage.cpp:179, actor.h:338 | slib::ai vt+0x140 with the puppet's object after Callback_Paf (Actor vt+0xB8 0x102553C0 -> 0x100106E0; vt+0xBC 0x10255420) is not mirrored | S; Rabbids/Entity; possibly audible (the sound environment's emitter registration) |
 | N-A-02 | ActorDamage.cpp:333, actor.h:316 | the Actor update's effects' timers (0x10255AC0) are not mirrored | S; Rabbids/Entity |
 | N-A-03 | BunnyActor.cpp:424, BunnyActor.h:507 | the puppet's CharacterVFX at a zombie's death (0x10266250) and a screamer's aura and burst let go (0x10269D90, 0x10269D20), the hanged one's rope (0x10098600) are not mirrored | S; Rabbids/Bunnies, vfx; visible if the effects are authored |
-| N-A-04 | DRCManager.h:274 | the macro map's 0x102ACCF0 is not mirrored (macro_map.md names it) | S; Rabbids/Managers, drc |
+| N-A-04 | DRCManager.h:295 | the macro map's 0x102ACCF0 is not mirrored (macro_map.md names it) | S; Rabbids/Managers, drc |
 | N-A-05 | BunnyController.cpp:224 | the transitions' actions of the four other grab states besides the grab-bite (0x100B0510) and their behaviours are not mirrored | S; census of which grab states the data reaches first |
 | N-A-06 | PlayerArms.cpp:294 | StartDirect of 0x32 (the aim) from 0x100EB600 after a raise is not mirrored | S; Rabbids/Behaviours/Player; visible if a weapon raise ends in the aim |
 | N-A-07 | Weapon_Entity.h:430, :373 | the weapon puppet's water test (0x10273F90 into +0x6A8), the upgrades' visuals, the game flow's sequence and the holster state's exit (0x10053D30) are not mirrored | S to M; Rabbids/Weapons |

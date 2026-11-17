@@ -1,6 +1,6 @@
 #include <bit>
 
-#include "Rabbids/UserInterface/GamePad/APPWeaponLevel.h"
+#include "Rabbids/UserInterface/GamePad/DrcSmallApps.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"

@@ -58,6 +58,7 @@ private:
         kClipCount
     };
 
+    // One area of the current ward: its level and whether its CCTV hub has been analysed
     struct Area {
         i32 level;
         bool scanned;
@@ -79,14 +80,15 @@ private:
         i32 item;
     };
 
-    std::vector<Letter> m_deeLetters; // +0xDC m_deeLetters
+    std::vector<Letter> m_deeLetters;  // +0xDC m_deeLetters
     std::array<HudElement, kClipCount> clips_;
-    std::array<u32, kClipCount> zones_{};
-    std::vector<i32> wards_;
-    std::vector<Area> areas_;
-    size_t ward_ = 0;  // +0x14C
-    size_t row_ = 0; // +0x160
-    f32 rowMoveTimer_ = 0, wardMoveTimer_ = 0; // +0x164, +0x168
+    std::array<u32, kClipCount> zones_{};  // each clip's touch zone (0x80: none)
+    std::vector<i32> wards_;               // the visited wards' ids
+    std::vector<Area> areas_;              // the current ward's areas
+    size_t ward_ = 0;                      // +0x14C
+    size_t row_ = 0;                       // +0x160
+    f32 rowMoveTimer_ = 0;                 // +0x164
+    f32 wardMoveTimer_ = 0;                // +0x168
     i32 popup_ = -1;   // +0x15C
     i32 category_ = -1; // +0x158: all (the summary), or 0 guns, 1 ammunition, 2 supplies, 4 the Letters of Dee
     bool closeAsked_ = false; // +0x155

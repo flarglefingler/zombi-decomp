@@ -34,12 +34,17 @@ public:
     f32 blend() const { return pointerBlend_; }
 
 private:
+    // One pin of a template (the reflected m_sequences)
     struct Sequence {
-        f32 amplitude = 0, maximumSpeed = 0, strength = 0, fixedGoal = 0;
-        i32 feedback = 0;
-        bool fixed = false;
+        f32 amplitude = 0;  // m_resultAmplitude: half the width of the pin's arc
+        f32 maximumSpeed = 0;  // m_resultMaximumSpeed
+        f32 strength = 0;  // m_feedbackStrength
+        f32 fixedGoal = 0;  // m_fixedGoalValue
+        i32 feedback = 0;  // m_feedbackType
+        bool fixed = false;  // m_isFixedGoal
     };
 
+    // The arc of a pin in the lock's current game: its centre and its two ends
     struct Goal {
         f32 centre, low, high;
     };
@@ -56,7 +61,10 @@ private:
     u32 backgroundKey_ = 0;  // +0x130
     bool displayReticule_ = false;  // +0xEB
     std::vector<Goal> goals_;  // +0x1D0
-    f32 pointerBlend_ = 0, pointerAngle_ = 0, stickAngle_ = 0, angle_ = 0;
+    f32 pointerBlend_ = 0;  // 0 the stick's angle, 1 the pointer's
+    f32 pointerAngle_ = 0;
+    f32 stickAngle_ = 0;
+    f32 angle_ = 0;  // the pick's angle, -pi/2 .. pi/2
     bool moving_ = false;  // +0x1F8
     size_t pin_ = 0;  // +0x200
     i32 unlockLevel_ = 0;  // +0x234: zero from the allocator, -1 from the first reset
@@ -64,11 +72,14 @@ private:
 
     // 0x704520 zeroes the entire AI instance before 0x10206F70 constructs it.
     // The PC update reads +0x224 without changing that initial zero.
-    f32 speed_ = 0, holdTime_ = 0, shake_ = 0;  // +0x224, +0x22C, +0x230
+    f32 speed_ = 0;  // +0x224
+    f32 holdTime_ = 0;  // +0x22C: the seconds the pick has been held inside the pin's arc
+    f32 shake_ = 0;  // +0x230: the picture's shake, 1 while held inside the arc
     SoundKitPlayer sounds_;
     SoundInstanceList feedbackSound_;
     u32 savedPlayers_ = 0;  // +0x308
-    bool success_ = false, feedbackPlaying_ = false;
+    bool success_ = false;
+    bool feedbackPlaying_ = false;
 };
 
 }  // namespace Rabbids

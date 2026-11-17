@@ -53,13 +53,13 @@ public:
     // not ready (+0x148)
     void reset() override;
 
-    // vt+0x1C (0x1021B700, app_notebook_update.cpp)
+    // vt+0x1C (0x1021B700, APPNotebook.cpp)
     void update(f32 dt) override;
 
     // vt+0x64 (0x1021B3D0): the key guide
     void iconsUpdate() override;
 
-    // vt+0x70 (0x1021A5C0, app_notebook_screen.cpp): on, the book made; off, put away
+    // vt+0x70 (0x1021A5C0, APPNotebook.cpp): on, the book made; off, put away
     void activeSet(bool on) override;
 
     // vt+0x80 (0x1021A2D0): the base's (0x101CF0B0), the game player's actor with an inventory, the
@@ -95,7 +95,7 @@ public:
     bool popupShown() const { return popup_; }                                      // tools
 
 private:
-    // app_notebook_screen.cpp
+    // APPNotebook.cpp
     // 0x10219B50(name, page): a page of the book (addNotebookPagesEvent(name)); unless "start" or
     // "end" also the pages' list (+0x1A4); the page count (+0x1B0) + 1
     void pageAdd(const std::string& name, const Page* page);
@@ -137,41 +137,47 @@ private:
     // A page of the pages' list (+0x1A4), null past its end
     const Page* pageAt(i32 index) const;
 
+    // The touch's "no zone" index (the touch holds 0x80 zones; a made one is below: 0x1021CD70, 0x1021A5C0)
+    static constexpr u32 kNoZone = 0x80;
+
     std::array<std::vector<Page>, kLists> lists_;  // +0xD8, +0xE8, +0xF8, +0x108, +0x118, +0x128
-    f32 m_distanceToSlide = 0;   // +0x138 m_distanceToSlide
-    f32 m_popupTimeToClick = 0;  // +0x13C m_popupTimeToClick
-    f32 m_flipSpeed = 0;         // +0x140 m_flipSpeed
-    f32 m_gotoPageSpeed = 0;     // +0x144 m_gotoPageSpeed
-    bool ready_ = false;        // +0x148
-    HudDrc* hudDrc_ = nullptr;  // +0x14C
-    u32 summaryZone_ = 0x80;    // +0x150
-    std::unique_ptr<HudElement> summary_;  // +0x154 dps_notebook_summary
+    f32 m_distanceToSlide = 0;                     // +0x138 m_distanceToSlide
+    f32 m_popupTimeToClick = 0;                    // +0x13C m_popupTimeToClick
+    f32 m_flipSpeed = 0;                           // +0x140 m_flipSpeed
+    f32 m_gotoPageSpeed = 0;                       // +0x144 m_gotoPageSpeed
+    bool ready_ = false;                           // +0x148
+    HudDrc* hudDrc_ = nullptr;                     // +0x14C
+    u32 summaryZone_ = kNoZone;                    // +0x150
+    std::unique_ptr<HudElement> summary_;          // +0x154 dps_notebook_summary
+
     struct Entry {
-        i32 firstPage = -1;  // +0: its section's first page of the book, −1 none
-        u32 zone = 0x80;     // +4
+        i32 firstPage = -1;                   // +0: its section's first page of the book, -1 none
+        u32 zone = kNoZone;                   // +4
         std::unique_ptr<HudElement> element;  // +8 dps_notebook_entry_<n>
     };
 
-    std::array<Entry, 6> entries_;            // +0x158
-    std::vector<const Page*> pages_;          // +0x1A4: the book's pages (null for the blank ones)
-    i32 pageCount_ = 0;                       // +0x1B0
-    i32 page_ = 0;                            // +0x1B4: FIRe's NotebookPage
-    bool flipLeft_ = false, flipRight_ = false;  // +0x1B8, +0x1B9
-    bool popup_ = false;                      // +0x1BA
-    i32 gotoPage_ = -1;                       // +0x1BC
-    Gear::Vec3 lastStick_{};                  // +0x1C0
-    i32 summarySelection_ = 0;                // +0x1CC
-    u32 leftZone_ = 0x80, rightZone_ = 0x80;  // +0x1D0, +0x1D4
-    std::unique_ptr<HudElement> scrollbar_;    // +0x1D8 dps_notebook_popup_scrollbar
-    std::unique_ptr<HudElement> popupContent_; // +0x1DC dps_notebook_popup_content
-    u32 scrollbarZone_ = 0x80;                // +0x1E0
-    bool scrollDrag_ = false;                 // +0x1E4
-    f32 contentHeight_ = 0;                   // +0x1E8
-    i32 scrollFrame_ = 1;                     // +0x1EC
-    f32 popupTime_ = 0;                       // +0x1F0
-    f32 scroll_ = 0;                          // +0x1F4: 0..161
-    i32 side_ = 0;                            // +0x1F8: the selected page, 0 left, 1 right
-    i32 sideSent_ = 0;                        // +0x1FC
+    std::array<Entry, kLists> entries_;         // +0x158: one for each list
+    std::vector<const Page*> pages_;            // +0x1A4: the book's pages (null for the blank ones)
+    i32 pageCount_ = 0;                         // +0x1B0
+    i32 page_ = 0;                              // +0x1B4: FIRe's NotebookPage
+    bool flipLeft_ = false;                     // +0x1B8
+    bool flipRight_ = false;                    // +0x1B9
+    bool popup_ = false;                        // +0x1BA
+    i32 gotoPage_ = -1;                         // +0x1BC
+    Gear::Vec3 lastStick_{};                    // +0x1C0
+    i32 summarySelection_ = 0;                  // +0x1CC
+    u32 leftZone_ = kNoZone;                    // +0x1D0
+    u32 rightZone_ = kNoZone;                   // +0x1D4
+    std::unique_ptr<HudElement> scrollbar_;     // +0x1D8 dps_notebook_popup_scrollbar
+    std::unique_ptr<HudElement> popupContent_;  // +0x1DC dps_notebook_popup_content
+    u32 scrollbarZone_ = kNoZone;               // +0x1E0
+    bool scrollDrag_ = false;                   // +0x1E4
+    f32 contentHeight_ = 0;                     // +0x1E8
+    i32 scrollFrame_ = 1;                       // +0x1EC
+    f32 popupTime_ = 0;                         // +0x1F0
+    f32 scroll_ = 0;                            // +0x1F4: 0..161
+    i32 side_ = 0;                              // +0x1F8: the selected page, 0 left, 1 right
+    i32 sideSent_ = 0;                          // +0x1FC
 };
 
 }  // namespace Rabbids

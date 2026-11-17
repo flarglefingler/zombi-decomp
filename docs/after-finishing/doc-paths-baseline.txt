@@ -91,7 +91,7 @@ path	docs/after-finishing/cleanup-plan.md	core/debug_switches
 path	docs/after-finishing/cleanup-plan.md	docs/architecture.md
 path	docs/after-finishing/cleanup-plan.md	docs/glossary.md
 path	docs/after-finishing/cleanup-plan.md	docs/tool-outputs.md
-path	docs/after-finishing/cleanup-plan.md	drc/app_aim_scanner.cpp
+path	docs/after-finishing/cleanup-plan.md	drc/AppAimScanner.cpp
 path	docs/after-finishing/cleanup-plan.md	engine/shaders/port
 path	docs/after-finishing/cleanup-plan.md	engine/src/Rabbids/Player/PlayableActor/PlayableActor.h
 path	docs/after-finishing/cleanup-plan.md	engine/src/abi/ai_function_table.h

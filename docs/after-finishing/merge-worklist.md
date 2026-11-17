@@ -109,13 +109,13 @@ Five sites per kind:
 
 - `LyN/MotionLibrary/Entity.cpp:62` (LyN/MotionLibrary): `const u32 at = body.indexInEntity;`
 - `Host/Tools/Dump/particle_volume_check.cpp:67` (Host/Tools): `LyN::Particles::VolumeEmitter e;`
-- `Rabbids/UserInterface/GamePad/drc_application.cpp:40` (Rabbids/UserInterface): `const PlayerManager* pm = PlayerManager::instance();`
+- `Rabbids/UserInterface/GamePad/DRCApplication.cpp:97` (Rabbids/UserInterface): `const PlayerManager* pm = PlayerManager::instance();`
 - `Host/Render/Renderer.h:43` (Host/Render): `f32 yaw = 0;`
 - `LyN/FIRe/TextLines.cpp:57` (LyN/FIRe): `i64 pen = start;`
 
 **unnamed hex literals (gamecode)** (1828); five sites, from the five families with the most:
 
-- `Rabbids/UserInterface/GamePad/drc_application_icons.cpp:75` (Rabbids/UserInterface): `-1,    -1,    0xF0, 0xF1, 0xEB, 0xED,  0xF2,  0xF3,  0xEC,  0x112,`
+- `Rabbids/UserInterface/GamePad/DRCApplication.cpp:263` (Rabbids/UserInterface): `-1,    -1,    0xF0, 0xF1, 0xEB, 0xED,  0xF2,  0xF3,  0xEC,  0x112,`
 - `Rabbids/Bunnies/BaseEnemy_Puppet.cpp:126` (Rabbids/Bunnies): `return HitActionMap::get().find(key, &generic) ? generic : 0x80000;`
 - `Rabbids/Save/Records/RecordsWorld.cpp:240` (Rabbids/Save): `{"", reflx::hashName(""), 0x00201002, 0x00000000, 32},`
 - `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:61` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
@@ -590,6 +590,10 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 96 source files become 49 files (7 are one-class files that only move or rename).
 
+**Status (4.8a merged, 2026-11-17)**: the 51 sources of the top level of `GamePad/`, `AppAim/` and `AppInventory/` (up to `AppInventoryItems`) are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.8a"); the identical `kPlayer` and `ranges` are kept once; no group is mixed by flag. The 28 files of the batch are rewritten (cleanup-plan.md section 12, "4.8a", 11,037 to 13,217 lines); no function was cut (every cut tried changed a compare or a call order).
+
+**Status (4.8b merged, 2026-11-17)**: the 45 sources of `AppInventory/` (the drag, keys and screen parts), `DrcManager/`, `MacroMap/`, `MiniMap/`, `MountedWeapon/` and `Workbench/` are merged (cleanup-plan.md section 12, "4.8b"); `MiniMap` is a case-only target (merged under a temporary name); `DRCManager.h` only moves, so its 105 includers are unchanged by the merge; the identical `isWeapon`, `resolve` and `kPlayer` are kept once, the door part's `signedAngle` is `signedAngleOfSight`. The 21 files of the batch are rewritten (cleanup-plan.md section 12, "4.8b", 10,753 to 13,154 lines); no function was cut.
+
 Batches (about 50 sources each, cut between groups): **4.8a** (51 sources: `DrcSmallApps`, `APPMashing`, `APPQuestItems`, `APP_CCTV`, `APPDigicode`, `AppDoorPicking`, ...); **4.8b** (45 sources: `AppInventoryDrag`, `AppInventoryKeys`, `AppInventoryScreen`, `DRCManager`, `DrcManagerCarousel`, `DrcManagerApps`, ...).
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
@@ -600,27 +604,27 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 |---|---|---|---|
 | `DrcSmallApps` | 385 | `APPCharacterID` 158; `APPWeaponLevel` 227 |  |
 | `APPMashing` | 424 | `app_mashing` 379; `app_slider` 45 |  |
-| `APPQuestItems` | 793 | `app_quest_items` 397; `app_quest_items_screen` 218; `APPQuestItems` 178 | pair split by name (`APPQuestItems.h` / `app_quest_items.cpp`) |
+| `APPQuestItems` | 793 | `app_quest_items` 397; `app_quest_items_screen` 218; `APPQuestItems` 178 | pair split by name (`APPQuestItems.h` / `APPQuestItems.cpp`) |
 | `APP_CCTV` | 635 | `APP_CCTV` 635 |  |
-| `APPDigicode` | 360 | `app_digicode` 192; `app_digicode_input` 103; `APPDigicode` 65 | pair split by name (`APPDigicode.h` / `app_digicode.cpp`) |
-| `AppDoorPicking` | 368 | `app_door_picking` 167; `app_door_picking_input` 127; `AppDoorPicking` 74 | pair split by name (`AppDoorPicking.h` / `app_door_picking.cpp`) |
-| `DRCApplication` | 468 | `drc_application` 136; `drc_application_icons` 127; `DRCApplication` 205 | pair split by name (`DRCApplication.h` / `drc_application.cpp`) |
-| `APPGameManual` | 695 | `app_game_manual` 142; `app_game_manual_screen` 216; `app_game_manual_update` 194; `APPGameManual` 143 | pair split by name (`APPGameManual.h` / `app_game_manual.cpp`) |
-| `MissionRecap` | 562 | `mission_recap` 126; `mission_recap_list` 175; `mission_recap_update` 163; `MissionRecap` 98 | pair split by name (`MissionRecap.h` / `mission_recap.cpp`) |
-| `APPNotebook` | 1066 | `app_notebook` 216; `app_notebook_screen` 324; `app_notebook_update` 349; `APPNotebook` 177 | pair split by name (`APPNotebook.h` / `app_notebook.cpp`) |
+| `APPDigicode` | 360 | `app_digicode` 192; `app_digicode_input` 103; `APPDigicode` 65 | pair split by name (`APPDigicode.h` / `APPDigicode.cpp`) |
+| `AppDoorPicking` | 368 | `app_door_picking` 167; `app_door_picking_input` 127; `AppDoorPicking` 74 | pair split by name (`AppDoorPicking.h` / `AppDoorPicking.cpp`) |
+| `DRCApplication` | 468 | `drc_application` 136; `drc_application_icons` 127; `DRCApplication` 205 | pair split by name (`DRCApplication.h` / `DRCApplication.cpp`) |
+| `APPGameManual` | 695 | `app_game_manual` 142; `app_game_manual_screen` 216; `app_game_manual_update` 194; `APPGameManual` 143 | pair split by name (`APPGameManual.h` / `APPGameManual.cpp`) |
+| `MissionRecap` | 562 | `mission_recap` 126; `mission_recap_list` 175; `mission_recap_update` 163; `MissionRecap` 98 | pair split by name (`MissionRecap.h` / `MissionRecap.cpp`) |
+| `APPNotebook` | 1066 | `app_notebook` 216; `app_notebook_screen` 324; `app_notebook_update` 349; `APPNotebook` 177 | pair split by name (`APPNotebook.h` / `APPNotebook.cpp`) |
 
 `Rabbids/UserInterface/GamePad/AppAim/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `APPAim` | 959 | `app_aim` 424; `app_aim_view` 157; `APPAim` 378 | pair split by name (`APPAim.h` / `app_aim.cpp`) |
+| `APPAim` | 959 | `app_aim` 424; `app_aim_view` 157; `APPAim` 378 | pair split by name (`APPAim.h` / `APPAim.cpp`) |
 | `AppAimScan` | 700 | `app_aim_scan` 417; `app_aim_scan_target` 283 |  |
 
 `Rabbids/UserInterface/GamePad/AppInventory/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `AppInventory` | 1640 | `app_inventory` 661; `app_inventory_load` 120; `app_inventory_methods` 90; `app_inventory_naked` 58; `app_inventory_remove` 62; `app_inventory_throwables` 43; `AppInventory` 606 | pair split by name (`AppInventory.h` / `app_inventory.cpp`); hub: header included by 45 files; 1034 lines in one file |
+| `AppInventory` | 1640 | `app_inventory` 661; `app_inventory_load` 120; `app_inventory_methods` 90; `app_inventory_naked` 58; `app_inventory_remove` 62; `app_inventory_throwables` 43; `AppInventory` 606 | pair split by name (`AppInventory.h` / `AppInventory.cpp`); hub: header included by 45 files; 1034 lines in one file |
 | `AppInventoryItems` | 920 | `app_inventory_add` 405; `app_inventory_loot` 141; `app_inventory_use` 374 | 920 lines in one file |
 | `AppInventoryDrag` | 924 | `app_inventory_drag` 795; `app_inventory_icons` 129 | 924 lines in one file |
 
@@ -628,21 +632,21 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `DRCManager` | 1493 | `drc_manager` 758; `drc_manager_methods` 72; `drc_manager_touch` 53; `DRCManager` 610 | pair split by name (`DRCManager.h` / `drc_manager.cpp`); hub: header included by 105 files |
+| `DRCManager` | 1493 | `drc_manager` 758; `drc_manager_methods` 72; `drc_manager_touch` 53; `DRCManager` 610 | pair split by name (`DRCManager.h` / `DRCManager.cpp`); hub: header included by 105 files |
 | `DrcManagerApps` | 202 | `drc_manager_jamming` 71; `drc_manager_loot_trace` 53; `drc_manager_macro_map` 52; `drc_manager_scanner` 26 |  |
 
 `Rabbids/UserInterface/GamePad/MacroMap/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `APPMacroMap` | 907 | `app_macro_map` 175; `app_macro_map_life` 225; `app_macro_map_methods` 88; `app_macro_map_save` 79; `APPMacroMap` 340 | pair split by name (`APPMacroMap.h` / `app_macro_map.cpp`) |
+| `APPMacroMap` | 907 | `app_macro_map` 175; `app_macro_map_life` 225; `app_macro_map_methods` 88; `app_macro_map_save` 79; `APPMacroMap` 340 | pair split by name (`APPMacroMap.h` / `APPMacroMap.cpp`) |
 | `AppMacroMapScreen` | 608 | `app_macro_map_input` 350; `app_macro_map_screen` 258 |  |
 
 `Rabbids/UserInterface/GamePad/MiniMap/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `MiniMap` | 979 | `minimap` 449; `minimap_camera` 93; `minimap_floors` 100; `MiniMap` 337 | pair split by name (`MiniMap.h` / `minimap.cpp`) |
+| `MiniMap` | 979 | `minimap` 449; `minimap_camera` 93; `minimap_floors` 100; `MiniMap` 337 | pair split by name (`MiniMap.h` / the old `minimap` source) |
 | `MiniMapPlaces` | 314 | `minimap_dangers` 102; `minimap_doors` 78; `minimap_exits` 85; `minimap_trust` 49 |  |
 | `MiniMapIcons` | 861 | `minimap_icons` 376; `minimap_markers` 168; `minimap_sonar` 317 |  |
 
@@ -650,14 +654,14 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `AppMountedWeapon` | 602 | `app_mounted_weapon` 189; `app_mounted_weapon_camera` 39; `app_mounted_weapon_control` 78; `app_mounted_weapon_hud` 59; `app_mounted_weapon_look` 149; `AppMountedWeapon` 88 | pair split by name (`AppMountedWeapon.h` / `app_mounted_weapon.cpp`) |
+| `AppMountedWeapon` | 602 | `app_mounted_weapon` 189; `app_mounted_weapon_camera` 39; `app_mounted_weapon_control` 78; `app_mounted_weapon_hud` 59; `app_mounted_weapon_look` 149; `AppMountedWeapon` 88 | pair split by name (`AppMountedWeapon.h` / `AppMountedWeapon.cpp`) |
 | `AppMountedWeaponFire` | 386 | `app_mounted_weapon_animation` 100; `app_mounted_weapon_effects` 123; `app_mounted_weapon_fire` 163 |  |
 
 `Rabbids/UserInterface/GamePad/Workbench/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `APPWorkbench` | 1019 | `app_workbench` 387; `app_workbench_carousel` 418; `APPWorkbench` 214 | pair split by name (`APPWorkbench.h` / `app_workbench.cpp`) |
+| `APPWorkbench` | 1019 | `app_workbench` 387; `app_workbench_carousel` 418; `APPWorkbench` 214 | pair split by name (`APPWorkbench.h` / `APPWorkbench.cpp`) |
 
 ### 4.9 Audio, Library, Math, Reflection
 

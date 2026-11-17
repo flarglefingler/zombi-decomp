@@ -32,6 +32,12 @@ public:
     static constexpr const char* kClassName = "rabbids::MiniMap";
     static constexpr u32 kHash = 0xFC747EA2;
 
+    // The floors' index when the player (or its hub) has none: 666 (the floors' list's end, +0x3DC, +0x3E0)
+    static constexpr u32 kFloorIndexNone = 0x29A;
+
+    // The floors the HUD's indicator shows at most (the objectives' counts, +0x3E8..+0x3FC)
+    static constexpr i32 kFloorSlots = 6;
+
     // 0x101E7130 with the reflected fields (0x101EE9D0): the exits' elements (dps_minimap_sortie1..4
     // and their texts, player 7), the touch rectangles (0x101EB830), the run-time state
     explicit MiniMap(const reflx::View& values);
@@ -57,16 +63,16 @@ public:
     // vt+0x30); not on (+0x444's 4), no dot in the radius (+0x1F0)
     void start() override;
 
-    // vt+0x1C (0x101EDF30, minimap.cpp)
+    // vt+0x1C (0x101EDF30, MiniMap.cpp)
     void update(f32 dt) override;
 
     // vt+0x68 (0x101EB720): "MINIMAP"
     std::string name() const override { return "MINIMAP"; }
 
-    // vt+0x70 (0x101EBEF0, minimap.cpp)
+    // vt+0x70 (0x101EBEF0, MiniMap.cpp)
     void activeSet(bool on) override;
 
-    // vt+0x80 (0x101EB950, minimap.cpp)
+    // vt+0x80 (0x101EB950, MiniMap.cpp)
     bool ready() override;
 
     // Test_HasUsedSonarSinceLessThanOneSecond (0x101EC230): the sonar used within the last second
@@ -97,7 +103,7 @@ public:
     bool black() const { return blackShown_; }
     u32 dotCount() const { return u32(dots_.size()); }
 
-    // 0x101EBAA0: an object shown on the minimap's floor (minimap_icons.cpp); the scanner's tags and
+    // 0x101EBAA0: an object shown on the minimap's floor (MiniMapIcons.cpp); the scanner's tags and
     // icons ask it too (0x101D5BD0, 0x101D5F30)
     bool shownOnFloor(OBJ* object, i32 kind) const;
 
@@ -122,7 +128,7 @@ private:
         f32 x = 0, y = 0, z = 0;
     };
 
-    // --- minimap.cpp ---
+    // --- MiniMap.cpp ---
     // 0x101E8260: the dots forgotten; with a game player and the HUD's GamePad part, its icons removed
     // (the markers' miniMap_%d, the objectives' miniMapObj_%d and the arrows' miniMapObjArrow_%d, last
     // first), the sonar's button and gauge hidden at frame 1, dps_minimap_popup hidden, the floors'
@@ -144,7 +150,7 @@ private:
     Gear::Vec3 playerPos() const;
     Gear::Vec3 playerSight() const;
 
-    // --- minimap_camera.cpp ---
+    // --- MiniMap.cpp ---
     // 0x101EC570: the zoom (+0x444's 2, +0x1F8 over m_cameraZoomDuration) between the far (+0x444's 1
     // clear) and the close distance; the player's place and sight against the last (+0x1FC, +0x208): moved,
     // the popup closed; unplaced (+0x444's 8 clear) the camera stays where it is, moved by the touch's
@@ -153,8 +159,8 @@ private:
     // m_cameraAutoRecalDuration (+0x3C0, m_cameraAutoRecalCurve) after it was left (+0x444's 0x10000)
     void cameraUpdate(f32 dt);
 
-    // --- minimap_sonar.cpp ---
-    // 0x101ECBE0: the sonar (minimap_sonar.cpp)
+    // --- MiniMapIcons.cpp ---
+    // 0x101ECBE0: the sonar (MiniMapIcons.cpp)
     void sonarUpdate(f32 dt);
 
     // 0x101EC160: a sonar starts (+0x444's 0x800, +0x2E4 0): its sounds 5 (and 0xF for the manual), the
@@ -172,7 +178,7 @@ private:
     // m_sonarDotDisplayDuration_MatchCycle, else m_sonarDotDisplayDuration
     f32 dotLifetime() const;
 
-    // --- minimap_icons.cpp ---
+    // --- MiniMapIcons.cpp ---
     // 0x101E9F10: the objectives' icons (miniMapObj_%d and, off the map, miniMapObjArrow_%d)
     void objectivesUpdate(f32 dt);
 
@@ -185,7 +191,7 @@ private:
     bool ellipseClamp(const Gear::Vec3& point, Gear::Vec3* out, f32* angle, bool inner, const Gear::Vec3& centre,
                       bool arrow) const;
 
-    // --- minimap_markers.cpp ---
+    // --- MiniMapIcons.cpp ---
     // 0x101E9450: the game manager's markers (+0x4D8) as icons
     void markersUpdate(f32 dt);
 
@@ -196,28 +202,28 @@ private:
     // scaled by the zoom
     bool markerIconPlace(HudElement* icon, i32 frame, OBJ* object, const Gear::Vec3& offset, f32 scale);
 
-    // --- minimap_doors.cpp ---
+    // --- MiniMapPlaces.cpp ---
     // 0x101E91D0: the players list's doors (+0x1114) as marker icons (MINI_MAP_ITEM's door frames), at
     // their middle, turned with them, on their floor
     void doorsUpdate(f32 dt);
 
-    // --- minimap_dangers.cpp ---
+    // --- MiniMapPlaces.cpp ---
     // 0x101E8BB0: the dangers' circles (miniMapDanger_%d)
     void dangersUpdate(f32 dt);
 
-    // --- minimap_floors.cpp ---
+    // --- MiniMap.cpp ---
     // 0x101E9990: the player's floor (+0x3DC, +0x3E4, its hub's +0x3E0); the objectives on each floor
     // (+0x3E8..+0x3FC); when they or the floors changed (the players list's +0x1194, +0x400), the HUD's
     // floors' indicator (setZMinimapEvent, setZMinimapObjectiveEvent)
     void floorsUpdate();
 
-    // --- minimap_exits.cpp ---
+    // --- MiniMapPlaces.cpp ---
     // 0x101E86E0: the first four area texts shown (0x101F1B50) on the floor (0x101EBAA0 kind 0xD) as the
     // exits (dps_minimap_sortieN at its place, its text in its alignment turned to its object's sight
     // against the camera's), the others hidden
     void exitsUpdate();
 
-    // --- minimap_trust.cpp ---
+    // --- MiniMapPlaces.cpp ---
     // 0x101ECB50: the online loot's trust question on the GamePad's touch, while asked (+0x444's
     // 0x100000 and 0x200000, +0x350) and its time (+0x34C) lasts, else closed (0x101EBE60). Nothing in
     // the DLL sets 0x200000: it's always closed
@@ -312,10 +318,10 @@ private:
     u32 zone2_ = 0x80;  // +0x3BC: a touch zone (0x80 none)
     f32 recalTime_ = 0;  // +0x3C0
     Gear::Vec3 recalFrom_{}, recalFromSight_{};  // +0x3C4, +0x3D0
-    u32 floorIndex_ = 0x29A;  // +0x3DC
-    u32 hubFloorIndex_ = 0x29A;  // +0x3E0
+    u32 floorIndex_ = kFloorIndexNone;  // +0x3DC
+    u32 hubFloorIndex_ = kFloorIndexNone;  // +0x3E0
     i32 floorId_ = -1;  // +0x3E4
-    std::array<i32, 6> floorObjectives_{};  // +0x3E8..+0x3FC
+    std::array<i32, kFloorSlots> floorObjectives_{};  // +0x3E8..+0x3FC
     bool floorsDirty_ = false;  // +0x400
     Gear::Vec3 touchPos_{};  // +0x404
     bool touched_ = false;  // +0x410

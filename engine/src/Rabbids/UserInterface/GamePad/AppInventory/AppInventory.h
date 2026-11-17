@@ -62,7 +62,7 @@ public:
     // (vt+0x64). [I] Not the DRC manager's tutorials' states (+0x6C8 / +0x6D4).
     void update(f32 dt) override;
 
-    // vt+0x64 (0x101FD160, app_inventory_icons.cpp), the key guide while on: looting from the
+    // vt+0x64 (0x101FD160, AppInventoryDrag.cpp), the key guide while on: looting from the
     // loot's side, slot 0 the take (3) when there's room (an empty slot, a stack of the type below
     // its maximum, a quest item, a letter or map piece), the quick slots' helper hidden
     // (displayQuickslotsEvent "0") and slot 1 the side's switch (9); else by the selected slot's
@@ -105,7 +105,7 @@ public:
     bool draggedLoot() const { return draggedLoot_; }
     bool trashShown() const { return trashShown_; }
 
-    // --- The looting (app_inventory_loot.cpp; docs/gameplay/loot.md 4) ---
+    // --- The looting (AppInventoryItems.cpp; docs/gameplay/loot.md 4) ---
     // 0x101FA320 with a container (the DRC manager's 0x102AC8C0): the loot's side (+0x9C5), its
     // selection 0 and columns 0 to 6 (+0x868, +0x864, +0x860), the container's reference (+0x9C8,
     // OBJ_ObjRefGet), looting (+0x9C4); the 32 loot entries emptied (−1, 0, 0)
@@ -140,7 +140,7 @@ public:
     i32 lootCount() const { return lootCount_; }
     const Slot& lootEntry(i32 i) const { return loot_[size_t(i)]; }
 
-    // --- The load (app_inventory_load.cpp; inventory.md 3.2) ---
+    // --- The load (AppInventory.cpp; inventory.md 3.2) ---
     // 0x101F9610: the save's layout into the slots (slotsLoad), the current item taken out
     // (behaviour 0x25), the empty slots counted
     void load(const InventoryLayout& layout);
@@ -154,7 +154,7 @@ public:
     // load loads a slot (PlayableActor::weaponGive); false when none is free
     bool slotPut(i32 type, i32 count);
 
-    // --- Adding (app_inventory_add.cpp; inventory.md 6.2, 6.3) ---
+    // --- Adding (AppInventoryItems.cpp; inventory.md 6.2, 6.3) ---
     // 0x101F31E0: an item come in (`matrix` where the rest is dropped); what was placed
     i32 add(i32 type, const Gear::Mat4& matrix, i32 count, i32 countMax);
 
@@ -164,7 +164,7 @@ public:
     // 0x101F8620: whether `count` of `type` fits
     bool fits(i32 type, i32 count) const;
 
-    // --- What the inventory reads (app_inventory.cpp) ---
+    // --- What the inventory reads (AppInventory.cpp) ---
     // 0x101F6CD0: the count of an ammunition type (101–110) (−1 for others): over the slots in use and
     // the holsters with a backpack and not naked, else over the first 12 slots and the holsters
     i32 ammunition(i32 type) const;
@@ -201,16 +201,16 @@ public:
             if (s.type == type) s.count = count;
     }
 
-    // 0x101F94C0 (app_inventory_remove.cpp): an item used up taken off: a quest item off the quest
+    // 0x101F94C0 (AppInventory.cpp): an item used up taken off: a quest item off the quest
     // items' application, another's slot (from the equipped one forward) emptied
     void itemRemove(i32 type);
 
-    // 0x101F4450 (app_inventory_remove.cpp): n of a type taken: a quest item from the quest items'
+    // 0x101F4450 (AppInventory.cpp): n of a type taken: a quest item from the quest items'
     // application (0x1FB n of its count, 0x10210A60; another one off its list, 0x10210F00); else from
     // the slots in use in order, then the holsters (a stack with fewer emptied and the rest taken
     // from the next; one with enough lessened, emptied at 0); whether all n were taken (a quest item
     // always says so). (The versus modes' 0x1FB, bit 6: [I] the campaign's)
-    bool take(i32 type, i32 n);
+    bool take(i32 type, i32 count);
 
     // 0x101F9E80: the slots in use for a backpack (0x214, 0x215, 0x216: m_NbSlotLittleBackpack,
     // _Medium, _Big), unchanged for another type
@@ -241,7 +241,7 @@ public:
 
     // 0x101F9240: n rounds of `ammo` moved stack by stack (the first first, 0x101F6710) into the
     // equipped slot, emptied stacks cleared
-    void transfer(i32 ammo, i32 n);
+    void transfer(i32 ammo, i32 rounds);
 
     // 0x101F4350: mounted-gun rounds from type 110 stacks, starting at the equipped slot.
     i32 mountedWeaponReload(i32 current, i32 capacity);
@@ -293,12 +293,12 @@ public:
     // +0x9FC: a letter of Dee just picked (the add of 0x218 sets 1; the update counts it down)
     f32 letterTimer() const { return letterTimer_; }
 
-    // --- The script methods (app_inventory_methods.cpp; docs/gameplay/inventory.md 13) ---
+    // --- The script methods (AppInventory.cpp; docs/gameplay/inventory.md 13) ---
     // 0x101FFF00's: registered with the class registrator after the class
     static void methodsRegister();
 
 private:
-    // --- The screen (app_inventory_screen.cpp; docs/gameplay/inventory.md 9.4): HUD_COMMANDER on
+    // --- The screen (AppInventoryScreen.cpp; docs/gameplay/inventory.md 9.4): HUD_COMMANDER on
     // FIRe's player 2 ---
     // A slot's or a loot entry's screen part (the DLL's entries are 0x1C: {type, count, countMax,
     // x +0xC, y +0x10, its bag item +0x14, its sound played +0x18})
@@ -329,7 +329,7 @@ private:
     // 0x101FA190: a slot's frame (1 the equipped, 2 another, 3 not a target of the dragged item)
     void slotFrameSet(i32 slot);
 
-    // --- The keys (app_inventory_keys.cpp; docs/gameplay/inventory.md 9.4) ---
+    // --- The keys (AppInventoryKeys.cpp; docs/gameplay/inventory.md 9.4) ---
     // 0x101FA990, each update with a controller: while on (the menus' set), the selection by the
     // stick (0x110), the quick slots' keys (0x115..0x118) and their old icon's blink, R's drop
     // (0x101), E's use (0x103), the item's information and the slots' scrolling; on or off, the
@@ -346,13 +346,13 @@ private:
     // m_OasisItemInfos texts (0x101F6FC0, 0x10010D10)
     void itemInfoSend();
 
-    // 0x101FA990's loot side (app_inventory_keys.cpp): the loot list's selection and E's take
+    // 0x101FA990's loot side (AppInventoryKeys.cpp): the loot list's selection and E's take
     void lootKeys(Gear::Vec3& stick);
 
     // 0x101FA990's E while looting a chest from the slots' side: the put-in (0x10177100)
     void chestPut();
 
-    // --- The use (app_inventory_use.cpp; docs/gameplay/inventory.md 9.4) ---
+    // --- The use (AppInventoryItems.cpp; docs/gameplay/inventory.md 9.4) ---
     // 0x101F8B30: the slot's item used: a weapon or a throwable taken out (behaviour 0x25, mode 2;
     // `forced` skips CanDo), the torch switched, a medicine taken (0x101F61B0), an ammunition
     // stack picked for the reload (off only), 0x130's application 10; true when handled
@@ -385,7 +385,7 @@ private:
     // the times (+0x9AC, +0x83C), +0x838 cleared
     void dragCancel();
 
-    // --- The drag and drop (app_inventory_drag.cpp; docs/gameplay/inventory.md 9.4): the
+    // --- The drag and drop (AppInventoryDrag.cpp; docs/gameplay/inventory.md 9.4): the
     // controller's touch, the PC's mouse ---
     // 0x101FD700, each update with a controller: the press on a slot or a loot entry, the drag's
     // start once held, the drop (onto a slot: moved, swapped or stacked; the trash; elsewhere: its
@@ -461,7 +461,7 @@ private:
     f32 dragX_ = 0, dragY_ = 0;  // +0x81C, +0x820
     f32 dragScale_ = 1;  // +0x8DC
 
-    // The drag and drop's (app_inventory_drag.cpp)
+    // The drag and drop's (AppInventoryDrag.cpp)
     u32 screenZone_ = 0x80;  // +0x82C: the whole window's zone
     u32 trashZone_ = 0x80;  // +0x924
     u32 bagZoneTop_ = 0x80;  // +0x9D4: the backpack's upper zone

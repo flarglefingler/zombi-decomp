@@ -15,7 +15,7 @@
 // the quest items in order (+0x1A8 counted), 15..17 for the documents (+0x1AC counted), 18 the
 // backpack (+0x178 points to it). docs/gameplay/inventory.md 9.1. Its screen ("MY GEAR", on FIRe's
 // player 2: dps_quest_slot_0..18, the backpack's line, the 15 quest items' grid with the stick's or
-// the touch's selection and the selected item's information) is app_quest_items_screen.cpp
+// the touch's selection and the selected item's information) is APPQuestItems.cpp
 // (docs/gameplay/quest_items.md).
 namespace Rabbids {
 
@@ -26,6 +26,17 @@ public:
     static constexpr const char* kClassName = "rabbids::APPQuestItems";
     static constexpr i32 kEntries = 0x13;
     static constexpr i32 kBackpack = 18;  // +0x178 → +0x16C
+
+    // The entries' layout: the first 18 hold the quest items then the documents (the add's search
+    // and the fit's bound, 0x102109A0, 0x10210D10), the 15 first the quest items, 15..17 the three
+    // documents (0x10210F00)
+    static constexpr i32 kListEntries = 0x12;
+    static constexpr i32 kQuestItemEntries = 15;
+    static constexpr i32 kDocumentEntries = 3;
+    static constexpr i32 kFirstDocumentEntry = 15;
+
+    // A touch zone that isn't made: the controller's zone count, PlayerManager::kZones (0x80)
+    static constexpr u32 kNoZone = 0x80;
 
     struct Entry {
         i32 type = -1;  // +0
@@ -42,13 +53,13 @@ public:
     // each slot's: not freed)
     void reset() override;
 
-    // vt+0x1C (0x10211C50, app_quest_items_screen.cpp): vt+0x64 (the base's key guide, 0x101CF600),
+    // vt+0x1C (0x10211C50, APPQuestItems.cpp): vt+0x64 (the base's key guide, 0x101CF600),
     // ready once vt+0x80 says so (+0x1A4); then, on or asked for by the carousel, the screen: the
     // grid at the carousel's slide, the selection by the stick (its repeat's clock) or a slot's
     // touch, the slots' frames and displayQuestItemInfoEvent
     void update(f32 dt) override;
 
-    // vt+0x70 (0x10211520, app_quest_items_screen.cpp): the base's, the selection 0, +0x188 none; on,
+    // vt+0x70 (0x10211520, APPQuestItems.cpp): the base's, the selection 0, +0x188 none; on,
     // the DRC manager's elements shown, the 18 slots shown and the 15 quest items' with their touch
     // zones; off, the zones freed
     void activeSet(bool on) override;
@@ -108,7 +119,7 @@ public:
     i32 count(i32 type) const;
 
     // 0x10210D10: fewer than 18 entries taken (+0x1A8)
-    bool fits() const { return u32(taken_) < 0x12; }
+    bool fits() const { return u32(taken_) < u32(kListEntries); }
 
     // 0x10210AD0: the backpack held, 0 little, 1 medium, 2 big; −1 none
     i32 backpack() const;
@@ -134,7 +145,7 @@ private:
     // "0" and the empty icon; +0x1A8 and +0x1AC 0
     void entriesClear(bool all);
 
-    // app_quest_items_screen.cpp
+    // APPQuestItems.cpp
     // 0x10211450: initQuestItemEvent("<the inventory application's file 0 entry 0x16> <its
     // m_NbSlot>", "", the backpack's picture: 1 none or little, 2 medium, 3 big, + 3 for a woman's
     // survivor, the game player's +0x3E8)
@@ -160,16 +171,16 @@ private:
     bool flag17C_ = false;                   // +0x17C (the readiness's 0; [I] nothing reads it here)
     f32 repeat_ = 0;                         // +0x180: the stick's repeat clock, blended toward 50
     i32 selection_ = 0;                      // +0x184: the slot selected (0..14)
-    u32 touchedZone_ = 0x80;                 // +0x188: the zone of the slot the touch pressed
+    u32 touchedZone_ = kNoZone;              // +0x188: the zone of the slot the touch pressed
     i32 selectedType_ = -1;                  // +0x18C
     struct Slot {
-        i32 index = 0;   // +0
-        u32 zone = 0x80; // +4
+        i32 index = 0;                        // +0
+        u32 zone = kNoZone;                   // +4
         std::unique_ptr<HudElement> element;  // +8 dps_quest_slot_<index>
     };
 
     std::vector<Slot> slots_;                // +0x194 (19)
-    u32 closeZone_ = 0x80;                   // +0x1A0
+    u32 closeZone_ = kNoZone;                // +0x1A0
     bool ready_ = false;                     // +0x1A4
     i32 taken_ = 0;                          // +0x1A8
     i32 documents_ = 0;                      // +0x1AC

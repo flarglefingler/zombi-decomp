@@ -23,10 +23,10 @@ public:
     void activeSet(bool on) override;    // 0x1022D860
     bool ready() override;               // 0x1022D480
     void openingPhase(f32 dt) override { shownStart(dt); } // 0x101E3410
-    void shownPhase(f32 dt) override {
+    void shownPhase(f32 dt) override {  // 0x1022D370: stays on (m_status 1)
         (void)dt;
-        m_status = 1;
-    } // 0x1022D370
+        m_status = kStatusOn;
+    }
 
     void closingPhase(f32 dt) override { (void)dt; }          // 0x1022D390
     void codeSet(i32 code) { code_ = code; }                 // 0x1022F190
@@ -55,9 +55,11 @@ private:
     std::array<std::unique_ptr<HudElement>, 4> numbers_;
     std::array<i32, 4> values_{};
     std::unique_ptr<HudElement> green_, red_;
-    i32 entered_ = 0, code_ = 1234;
-    bool accepted_ = false, notice_ = false;
-    f32 acceptedTime_ = 0;
+    i32 entered_ = 0;  // the digits typed so far (up to 4)
+    i32 code_ = 1234;  // the lock's code (codeSet)
+    bool accepted_ = false;
+    bool notice_ = false;
+    f32 acceptedTime_ = 0;  // the seconds since the right code
     i32 selection_ = 0;                  // +0x190, 3 columns (1..9, erase/0/OK)
     f32 repeat_ = 0;                     // +0x194
     SoundKitPlayer sounds_;

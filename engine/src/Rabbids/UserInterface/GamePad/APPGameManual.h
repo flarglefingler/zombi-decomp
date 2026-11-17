@@ -53,13 +53,13 @@ public:
     // not ready (+0x134)
     void reset() override;
 
-    // vt+0x1C (0x102351A0, app_game_manual_update.cpp)
+    // vt+0x1C (0x102351A0, APPGameManual.cpp)
     void update(f32 dt) override;
 
     // vt+0x64 (0x10235030): the key guide
     void iconsUpdate() override;
 
-    // vt+0x70 (0x102346D0, app_game_manual_screen.cpp): on, the book made; off, put away
+    // vt+0x70 (0x102346D0, APPGameManual.cpp): on, the book made; off, put away
     void activeSet(bool on) override;
 
     // vt+0x80 (0x102343F0): the base's (0x101CF0B0), the game player's actor with an inventory, the
@@ -86,7 +86,7 @@ public:
     i32 page() const { return page_; }                                              // tools
 
 private:
-    // app_game_manual_screen.cpp
+    // APPGameManual.cpp
     // 0x10234100(name): a page of the book without content (addGuidebookPagesEvent(name, "" × 11)),
     // the page count (+0x180) + 1
     void pageAdd(const std::string& name);
@@ -111,33 +111,39 @@ private:
     // position +0x2C68) on 854 × 480 from the centre, "%.2f"
     void pointerSend() const;
 
-    // app_game_manual_update.cpp
+    // APPGameManual.cpp
     // 0x10235940: the stick, the keys and the touch: the selection, a section opened, the pages
     // turned, back to the summary
     void input();
 
+    // The touch's "no zone" index (the touch holds 0x80 zones; a made one is below: 0x10235E00, 0x102346D0)
+    static constexpr u32 kNoZone = 0x80;
+
     std::array<std::vector<Page>, kLists> lists_;  // +0xD8, +0xE8, +0xF8, +0x108, +0x118
-    f32 m_distanceToSlide = 0;   // +0x128 m_distanceToSlide
-    f32 m_flipSpeed = 0;         // +0x12C m_flipSpeed
-    f32 m_gotoPageSpeed = 0;     // +0x130 m_gotoPageSpeed
-    bool ready_ = false;        // +0x134
-    HudDrc* hudDrc_ = nullptr;  // +0x138
-    u32 summaryZone_ = 0x80;    // +0x13C
-    std::unique_ptr<HudElement> summary_;  // +0x140 dps_notebook_summary
+    f32 m_distanceToSlide = 0;                     // +0x128 m_distanceToSlide
+    f32 m_flipSpeed = 0;                           // +0x12C m_flipSpeed
+    f32 m_gotoPageSpeed = 0;                       // +0x130 m_gotoPageSpeed
+    bool ready_ = false;                           // +0x134
+    HudDrc* hudDrc_ = nullptr;                     // +0x138
+    u32 summaryZone_ = kNoZone;                    // +0x13C
+    std::unique_ptr<HudElement> summary_;          // +0x140 dps_notebook_summary
+
     struct Entry {
-        i32 firstPage = -1;  // +0: its section's first page of the book, −1 none
-        u32 zone = 0x80;     // +4
+        i32 firstPage = -1;                   // +0: its section's first page of the book, -1 none
+        u32 zone = kNoZone;                   // +4
         std::unique_ptr<HudElement> element;  // +8 dps_notebook_entry_<n>
     };
 
-    std::array<Entry, 5> entries_;            // +0x144
-    i32 pageCount_ = 0;                       // +0x180
-    i32 page_ = 0;                            // +0x184: FIRe's NotebookPage
-    bool flipLeft_ = false, flipRight_ = false;  // +0x188, +0x189
-    i32 gotoPage_ = -1;                       // +0x18C
-    Gear::Vec3 lastStick_{};                  // +0x190
-    i32 summarySelection_ = 0;                // +0x19C
-    u32 leftZone_ = 0x80, rightZone_ = 0x80;  // +0x1A0, +0x1A4
+    std::array<Entry, kLists> entries_;  // +0x144: one for each list
+    i32 pageCount_ = 0;                  // +0x180
+    i32 page_ = 0;                       // +0x184: FIRe's NotebookPage
+    bool flipLeft_ = false;              // +0x188
+    bool flipRight_ = false;             // +0x189
+    i32 gotoPage_ = -1;                  // +0x18C
+    Gear::Vec3 lastStick_{};             // +0x190
+    i32 summarySelection_ = 0;           // +0x19C
+    u32 leftZone_ = kNoZone;             // +0x1A0
+    u32 rightZone_ = kNoZone;            // +0x1A4
 };
 
 }  // namespace Rabbids
