@@ -10,11 +10,26 @@
 #include "Particles/ParticleSystem.h"
 #include "Abi/Handles.h"
 
-// ParticleModifier (header): Modifier.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ParticleModifier.h                 Modifier
-//   ParticleNatives.h                  (no class of its own)
+// The PAR modifier of a run-time object and the PAR_* script natives that drive its sub-systems.
+//   Modifier        the PAR modifier (component class 10, .par): the sub-systems of an effect object the gamecode
+//                   duplicated, registered while its object renders and stepped by the render's update
+//   PAR_* natives   the AI registry's PAR functions (PAR_SubFX_Seti / Geti, PAR_AreAllSubFXDead...), with the
+//                   sub-systems' setter and getter (subFxSeti, subFxGeti) they and the modifier reach
+// Was: ParticleModifier.h / ParticleModifier.cpp (the modifier), ParticleNatives.h / ParticleNatives.cpp (the PAR_*
+// natives).
+// Specified in docs/formats/vfx.md, Systems on run-time objects.
+// (The modifier is not merged with ParticleVolume: ParticleSystem.h includes ParticleVolume.h, and this header
+// includes ParticleSystem.h.)
+
+namespace LyN::Particles {
+
+class Modifier;
+
+}  // namespace LyN::Particles
+
+namespace LyN::Script {
+class Registry;
+}
 
 namespace LyN::Particles {
 
@@ -91,7 +106,7 @@ public:
     // +0x1AC, the system's global size (the .par's; its particle item's +0x16C, the item being the
     // modifier's +0x40, which each step hands the generators, 0x538480 -> 0x4E6D60), multiplied:
     // MOTION's floating zones size their splash and ripples by the body (0x79C5A0)
-    void globalSizeScale(f32 k);
+    void globalSizeScale(f32 factor);
 
     // Each sub-system's emission on or off (0x7E96E0 on each of the +0x198 slots' +0x2C entries:
     // 0x79C5A0)
@@ -111,23 +126,16 @@ private:
     std::shared_ptr<const ParticleSystemDef> def_;
     std::unique_ptr<ParticleSystem> system_;
     bool registered_ = false;
-    bool started_ = false;     // stepped once (after its prewarm)
-    LyN::K3D::SectorList sectors_;  // the sectors its item is registered in
+    bool started_ = false;                             // stepped once (after its prewarm)
+    LyN::K3D::SectorList sectors_;                     // the sectors its item is registered in
     LyN::K3D::ObjectVolume volume_ = initialVolume();  // +0xD0's content
-    bool boxed_ = false;       // the item's box handed to it (prepare)
+    bool boxed_ = false;                               // the item's box handed to it (prepare)
 };
-
-}  // namespace LyN::Particles
 
 // The PAR_* natives (the AI registry's, registered per PAR modifier class by 0x7EEA90) and the
 // sub-systems' setter and getter they and the PAR modifier reach. A sub-FX handle is a
 // sub-system, as MDF_Geti(0x33) gives it (Particles/ParticleModifier.h): here its emitter. docs/formats/vfx.md,
 // Systems on run-time objects.
-namespace LyN::Script {
-class Registry;
-}
-
-namespace LyN::Particles {
 
 // 0x84A950 (thiscall on the sub-system): a parameter set, `index` its index. 0x38 visible (element
 // flag 1, 0x7E9A20), 0x3A emitting (flag 4: on, with the generator's restart 0x490420 when it was
@@ -138,7 +146,7 @@ namespace LyN::Particles {
 // (0x4D36F0), 0x3C (command 0x100C01 type 6) and the generator's own parameters (0x48FB50, every
 // other) aren't traced; the restart (command 0x100C01 type 0) is taken as the emission's state
 // back to its start.
-void subFxSeti(Emitter& e, u32 param, i64 index, i64 value);
+void subFxSeti(Emitter& emitter, u32 param, i64 index, i64 value);
 
 // 0x84A030: a parameter read. 1 the speed type (+0x58), 3 and 4 the PARFlags (+0x274), 6 the phase
 // count (+0x278), 7 the orientation (+0x60), 8 the burst count (+0x1D2), 9 the render type (+0x5C),
@@ -146,7 +154,7 @@ void subFxSeti(Emitter& e, u32 param, i64 index, i64 value);
 // element flag 0x400, 0x3F its ID (+8; jump table 0x84A498 slot 16 -> 0x84A422).
 // [I] 0 (the shape byte +0x45), 2, 5, 10, 0x11..0x16 aren't
 // mirrored: 0.
-i64 subFxGeti(const Emitter& e, u32 param, i64 index);
+i64 subFxGeti(const Emitter& emitter, u32 param, i64 index);
 
 // 2645, 0x7ED360: every sub-system of the PAR modifier is dead (state 5); true without any
 i64 PAR_AreAllSubFXDead(MDF* par);
@@ -165,5 +173,3 @@ i64 PAR_SubFX_Geti(i64 subFx, i64 param, i64 index);
 void scrRegister(LyN::Script::Registry& registry);
 
 }  // namespace LyN::Particles
-
-namespace LyN::Particles {}  // namespace LyN::Particles

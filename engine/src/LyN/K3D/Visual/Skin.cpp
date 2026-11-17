@@ -1,48 +1,90 @@
+// The Skin mesh modifier's loader, the skin-to-skeleton bone map and the matrix palette of a skinned draw
+// (the exe's 'Skin' class: load 0x519EF0 / 0x51A110, bind 0x52C8A0, palette 0x5199A0).
+// Built with -ffp-contract=off: paletteBuild's multiply-adds stay separate multiplies and adds.
+// Was: skin.h / skin.cpp (only renamed; not merged with Visual.cpp, whose float flags differ).
+// Specified in docs/formats/visual.md (Skinned meshes) and docs/formats/lighting.md.
 #include "K3D/Visual/Skin.h"
 
 #include "Gear/Logging/Log.h"
 
 namespace LyN::K3D {
+namespace {
 
-Skin Skin::read(LyN::Resource::Reader& r) {
+// Skin flags (+4)
+constexpr u32 kSkinFlagLoaded = 2;                  // | 2 at load
+constexpr u32 kSkinFlagOldVersion = 0x10000000;    // below version 9: a skeleton doesn't bind it (0x7DDE40)
+
+// Skin file versions (the loader's gates, 0x519EF0 / 0x51A110)
+constexpr u32 kSkinHashU32Version = 9;  // from here the bone hash is a u32 (a u16 below), the current version
+constexpr u32 kSkinBoneMatrixBeforeVersion = 8;  // below it each bone carries a 0x40-byte matrix
+constexpr u32 kSkinFlashedMatricesFirstVersion = 3;  // versions 3 to 6 end with nbFlashedMatrices matrices
+constexpr u32 kSkinFlashedMatricesLastVersion = 6;
+constexpr u32 kSkinFlashedMatricesImplicitVersion = 3;  // version 3 has no count, 0x100 matrices
+constexpr u32 kSkinExtraWordVersion = 5;  // version 5 has one more u32 before the flashed matrices
+constexpr u32 kSkinNoPairWeightVersion = 1;  // version 1: the {f32, u16} pairs have no u16
+
+constexpr u8 kMaxBoneInfluences = 4;  // a vertex blends up to four bones (0 or more than 4 read as 4)
+
+// Sizes of what the PC skips in a skin
+constexpr size_t kMatrixBytes = 0x40;  // a 4x4 float matrix
+constexpr size_t kVersion0BoneExtraBytes = 12 + 4;  // version 0, after its two matrices (meaning unknown)
+constexpr size_t kPairFloatBytes = 4;  // the f32 of a bone's {f32, u16} pair
+constexpr size_t kPairIndexBytes = 2;  // the u16 of a bone's {f32, u16} pair
+constexpr size_t kWordBytes = 4;  // the extra word of version 5
+constexpr u32 kImplicitFlashedMatrixCount = 0x100;  // nbFlashedMatrices of version 3
+
+// The palette (0x5199A0): per skin bone three float4, the transposed rows of (inverse bind x owner)
+constexpr int kPaletteFloatsPerBone = 12;  // three float4
+constexpr int kMatrixRows = 4;  // X, Y, Z, T
+constexpr int kMatrixColumns = 3;  // only the first three columns are kept
+constexpr int kRowStride = 4;  // floats per row of a Gear::Mat4
+constexpr int kTranslationRow = 3;  // the T row also adds the owner's translation
+constexpr int kIdentityY = 5;  // the identity's diagonal in the three float4: 0, 5, 10
+constexpr int kIdentityZ = 10;
+
+}  // namespace
+
+Skin Skin::read(LyN::Resource::Reader& reader) {
     // 0x519EF0 (the PC data is little-endian here: the swaps are for the Wii U's)
-    Skin s;
-    s.version = r.readU32();
-    s.flags = r.readU32() | 2;
-    if (s.version < 9) {
-        r.skip(1);
-        s.flags |= 0x10000000;
+    Skin skin;
+    skin.version = reader.readU32();
+    skin.flags = reader.readU32() | kSkinFlagLoaded;
+    if (skin.version < kSkinHashU32Version) {
+        reader.skip(1);
+        skin.flags |= kSkinFlagOldVersion;
     }
 
-    s.maxInfluences = r.readU8();
-    if (s.maxInfluences == 0 || s.maxInfluences > 4) s.maxInfluences = 4;
-    s.bones.resize(r.readU16());  // the list (+0x30): count, then the hashes (16-byte aligned)
+    skin.maxInfluences = reader.readU8();
+    if (skin.maxInfluences == 0 || skin.maxInfluences > kMaxBoneInfluences) skin.maxInfluences = kMaxBoneInfluences;
+    skin.bones.resize(reader.readU16());  // the list (+0x30): count, then the hashes (16-byte aligned)
 
     // 0x51A110: the bones, the file's first is the list's last (the index counts down). Each: the
     // hash (a u16 below version 9), then a u16 count of {f32, u16} pairs the PC skips (with the
     // per-version matrices before them: the bind pose comes from the skeleton, Skeleton/Skeleton.h)
-    for (size_t i = s.bones.size(); i-- > 0;) {
-        s.bones[i] = s.version < 9 ? r.readU16() : r.readU32();
-        const u16 n = r.readU16();
-        if (s.version == 0) {
-            r.skip(0x40 + 0x40 + 12 + 4);
-        } else if (s.version < 8) {
-            r.skip(0x40);
+    for (size_t i = skin.bones.size(); i-- > 0;) {
+        skin.bones[i] = skin.version < kSkinHashU32Version ? reader.readU16() : reader.readU32();
+        const u16 pairCount = reader.readU16();
+        if (skin.version == 0) {
+            reader.skip(kMatrixBytes + kMatrixBytes + kVersion0BoneExtraBytes);
+        } else if (skin.version < kSkinBoneMatrixBeforeVersion) {
+            reader.skip(kMatrixBytes);
         }
 
-        if (n) {
-            r.skip(size_t(n) * 4);
-            if (s.version != 1) r.skip(size_t(n) * 2);
+        if (pairCount) {
+            reader.skip(size_t(pairCount) * kPairFloatBytes);
+            if (skin.version != kSkinNoPairWeightVersion) reader.skip(size_t(pairCount) * kPairIndexBytes);
         }
     }
 
-    if (s.version == 5) r.skip(4);
-    if (s.version >= 3 && s.version <= 6) {  // nbFlashedMatrices (0x100 for version 3), 64 bytes each
-        const u32 n = s.version == 3 ? 0x100 : r.readU32();
-        r.skip(size_t(n) * 0x40);
+    if (skin.version == kSkinExtraWordVersion) reader.skip(kWordBytes);
+    if (skin.version >= kSkinFlashedMatricesFirstVersion && skin.version <= kSkinFlashedMatricesLastVersion) {
+        // nbFlashedMatrices (0x100 for version 3), 64 bytes each
+        const u32 flashedMatrixCount =
+            skin.version == kSkinFlashedMatricesImplicitVersion ? kImplicitFlashedMatrixCount : reader.readU32();
+        reader.skip(size_t(flashedMatrixCount) * kMatrixBytes);
     }
 
-    return s;
+    return skin;
 }
 
 std::vector<u8> boneMap(const Skin& skin, const std::vector<u32>& skeletonHashes) {
@@ -67,27 +109,35 @@ void paletteBuild(const std::vector<u8>& map, const std::vector<Gear::Mat4>& inv
                   const std::vector<Gear::Mat4>& owners, std::vector<f32>& out) {
     // 0x5199A0 (two bones per loop in the exe, the same arithmetic): the matrices from the
     // buffers' second entry on (+0x40), at the map's byte. Built with -ffp-contract=off.
-    out.assign(map.size() * 12, 0.0f);
+    out.assign(map.size() * kPaletteFloatsPerBone, 0.0f);
     for (size_t i = 0; i < map.size(); i++) {
-        const size_t k = size_t(map[i]) + 1;
-        f32* o = out.data() + 12 * i;
-        if (k >= invBind.size() || k >= owners.size()) {
-            o[0] = o[5] = o[10] = 1.0f;
+        const size_t boneIndex = size_t(map[i]) + 1;
+        f32* palette = out.data() + kPaletteFloatsPerBone * i;
+        if (boneIndex >= invBind.size() || boneIndex >= owners.size()) {
+            palette[0] = palette[kIdentityY] = palette[kIdentityZ] = 1.0f;
             continue;
         }
 
-        const f32* a = invBind[k].m;  // rows X, Y, Z, T
-        const f32* b = owners[k].m;
-        f32 m[4][3];
+        const f32* invBindRows = invBind[boneIndex].m;  // rows X, Y, Z, T
+        const f32* ownerRows = owners[boneIndex].m;
+        f32 product[kMatrixRows][kMatrixColumns];
 
-        for (int r = 0; r < 4; r++)
-            for (int c = 0; c < 3; c++) {
-                f32 v = (a[4 * r + 1] * b[4 + c] + a[4 * r] * b[c]) + a[4 * r + 2] * b[8 + c];
-                if (r == 3) v = v + b[12 + c];
-                m[r][c] = v;
+        for (int row = 0; row < kMatrixRows; row++) {
+            for (int column = 0; column < kMatrixColumns; column++) {
+                f32 value = (invBindRows[kRowStride * row + 1] * ownerRows[kRowStride + column] +
+                             invBindRows[kRowStride * row] * ownerRows[column]) +
+                            invBindRows[kRowStride * row + 2] * ownerRows[2 * kRowStride + column];
+
+                if (row == kTranslationRow) value = value + ownerRows[3 * kRowStride + column];
+
+                product[row][column] = value;
             }
-        for (int c = 0; c < 3; c++)  // the transpose (unpcklps / unpckhps)
-            for (int r = 0; r < 4; r++) o[4 * c + r] = m[r][c];
+        }
+
+        // the transpose (unpcklps / unpckhps)
+        for (int column = 0; column < kMatrixColumns; column++) {
+            for (int row = 0; row < kMatrixRows; row++) palette[kRowStride * column + row] = product[row][column];
+        }
     }
 }
 

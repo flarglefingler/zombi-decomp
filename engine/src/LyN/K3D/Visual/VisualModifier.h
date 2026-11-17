@@ -10,11 +10,25 @@
 #include "Objects/modifier.h"
 #include "Abi/Handles.h"
 
-// VisualModifier (header): VisualModifier.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   visual_modifier.h                  VisualModifier
-//   natives.h                          (no class of its own)
+// The visual modifier of a run-time object, and the VIS_* natives of the AI function table that act on it:
+//   VisualModifier   component class 3 (.vii): the object's visual instance, its registration with the visibility
+//                    manager, its skin binding to a skeleton, its draw mask, instance colour and extra parameters,
+//                    and the material animation instances of its render instance (vi +0xD4)
+//   VIS_*, MAT_SubCountGet, visScrRegister   the natives that read and set those (1692, 1693, 1758, 649, ...)
+// Was: visual_modifier.h / visual_modifier.cpp, visual_modifier_mat_anim.cpp (no header), natives.h / natives.cpp
+// (the VIS_* natives). Specified in docs/formats/visual.md (Skinned meshes), docs/formats/material.md (Material
+// animation instances) and docs/gameplay/gore.md 7.
+
+namespace LyN::K3D {
+
+class VisualModifier;
+
+}  // namespace LyN::K3D
+
+// The registry the visual component's stack wrappers are added to (Script/Registry.h)
+namespace LyN::Script {
+class Registry;
+}  // namespace LyN::Script
 
 namespace LyN::K3D {
 
@@ -30,6 +44,12 @@ constexpr u32 kComponentVisual = 3;
 
 class VisualModifier final : public LyN::Objects::Modifier {
 public:
+    // The bits of the changes stateChange (vt+0x40) is called with
+    static constexpr u32 kChangeRegistration = 1;  // registered in the object's sectors, or taken out
+    static constexpr u32 kChangeMatrix = 2;        // the object's matrix (0x4C2B90)
+    static constexpr u32 kChangeVolume = 4;        // the instance's volume (+0x60)
+    static constexpr u32 kChangeDynamicState = 8;  // the object's dynamic state (+0x4D)
+
     // skin: the skin of its visual's mesh (the first level of a .lod), null when it isn't skinned;
     // volume: its visual's bounding volume (+0x10; a .lod's is its first level's, 0x4DBA70).
     VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi,
@@ -50,7 +70,7 @@ public:
     // registered in the object's sectors while the object shows its visuals (+0x18 & 0x800) and
     // the modifier is active ((+0xC & 0x1008) == 8: 0x7DDEE0 sets 0x1000 when the instance has no
     // visual or no bounding volume), or taken out.
-    void stateChange(u32 flags) override;
+    void stateChange(u32 changes) override;
 
     // vt+0x4C (0x7DDE10): the instance's volume (+0x60), as its last flag 4 left it; none without
     // a visual or a stored volume (0x7DDEE0's flag 0x1000)
@@ -69,7 +89,7 @@ public:
 
     // vt+0xA0 (0x6375C0, MDF_ControlRenderSet's change while the object renders): vt+0x40(1), the
     // item registered again or taken out by the render flag.
-    void renderChanged(bool) override { stateChange(1); }
+    void renderChanged(bool) override { stateChange(kChangeRegistration); }
 
     // [I] A level object's visual (wor::Objects::loadLevel): its instance is the scene's static draw
     // (K3D/Scene.h), which follows the object (k3d::ObjectPlacement, Renderer::setObjectPlacements),
@@ -167,6 +187,11 @@ private:
     // bind pose, following the bone.
     void boneVolume();
 
+    // The instance's defaults before a file or a script sets them
+    static constexpr u32 kAllViewports = 0xFFFF;          // vi +0x1C: every viewport draws it
+    static constexpr u32 kWhiteInstanceColor = 0xFFFFFFFF;  // the instance colour (RGBA bytes): white, opaque
+    static constexpr size_t kExtraCount = 3;              // the instance's extra parameters (vi +0xD8: x, y, z)
+
     std::shared_ptr<const VisualInstance> vi_;
     std::shared_ptr<const Skin> skin_;
     RenderMesh::Volume storedVolume_;  // the visual's +0x10
@@ -176,7 +201,7 @@ private:
     u8 dynamicState_ = 0;              // vi +0x70 (flag 8)
     std::shared_ptr<VisualShData> shData_ = std::make_shared<VisualShData>();  // 0x5ADC90 -> 0x5AE200
     u32 drawMask_ = 0;                 // vi +0x18
-    u32 viewportVisibility_ = 0xFFFF; // vi +0x1C (the file's +0x88)
+    u32 viewportVisibility_ = kAllViewports;  // vi +0x1C (the file's +0x88)
     bool registered_ = false;          // registered with the visibility manager
     bool sceneDrawn_ = false;          // a level object's: the scene draws it (sceneDrawnSet)
     bool skinPosed_ = false;           // a level visual drawn as an item with its skeleton's pose
@@ -193,8 +218,8 @@ private:
     // The visual's elements' .mat entries (element +4) and its .mat (the first level of a .lod)
     std::vector<u16> elementMaterials_;
     u32 visualMaterialKey_ = 0;
-    u32 instanceColor_ = 0xFFFFFFFF;
-    std::array<f32, 3> extra_{};
+    u32 instanceColor_ = kWhiteInstanceColor;
+    std::array<f32, kExtraCount> extra_{};
 
     // vi +0xD4
     std::vector<std::pair<std::shared_ptr<MatAnimInstance>, u32>> matAnims_;
@@ -207,15 +232,8 @@ private:
     MatAnimInstance* matAnimFind(u32 sub) const;  // 0x4EB170: the first registered for the entry
 };
 
-}  // namespace LyN::K3D
-
 // The VIS_* natives of the AI function table (Abi/AiFunctionTable.h), on a visual modifier
 // (K3D/Visual/VisualModifier.h). A handle that isn't a visual modifier does nothing.
-namespace LyN::Script {
-class Registry;
-}
-
-namespace LyN::K3D {
 
 // 1692 (0x7DA590): the instance's draw mask (vi +0x18); 0 for a handle that isn't a visual modifier
 u32 VIS_DrawMaskGet(MDF* visual);
@@ -237,5 +255,3 @@ i64 MAT_SubCountGet(MAT* mat);
 void visScrRegister(LyN::Script::Registry& registry);
 
 }  // namespace LyN::K3D
-
-namespace LyN::K3D {}  // namespace LyN::K3D

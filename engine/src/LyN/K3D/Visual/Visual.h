@@ -12,7 +12,17 @@
 // mu16_VISFlags, bounding volume, then the type's Load. Type 1 is a mesh
 // (K3D_geometric, zd_K3D_geometric_Load 0x528190); type 2 is a LOD set.
 // Format notes: docs/formats/visual.md, tools/zombi/geo.py.
+//
+// What is here: the loaded visual (Visual: a GeometricMesh with its elements, triangles, octree and GPU
+// part, or a LodSet), the visual instance (VisualInstance, .vii: one placement's draw settings), and
+// the render-side mesh built from them (RenderMesh with Vertex, BlendVertex, MeshPart, Volume) with
+// cullDistance, meshVolume, buildRenderMesh and buildSkinnedRenderMesh.
+// Was: visual.h / visual.cpp (only renamed; the skin lives in Skin.h, built with other float flags).
+// Specified in docs/formats/visual.md (Skinned meshes) and docs/formats/lighting.md (the GPU part).
 namespace LyN::K3D {
+
+constexpr u32 kGpuMeshBoundsNone = ~0u;  // GpuMesh::boundsType before a bounding volume is read
+constexpr u32 kVisualInstanceDefaultColor = 0xFFFFFFFF;  // +0xE4 before the file's: opaque white RGBA
 
 // Each attribute has its own index per corner (like Wavefront OBJ).
 struct Triangle {
@@ -77,7 +87,8 @@ struct GpuMesh {
 
     std::vector<Group> groups;
     std::vector<u32> indices;    // buffer 0: GPU vertex indices
-    u32 boundsType = ~0u;        // the stored bounding volume: 1 box, 0 sphere, else none (fitted to the points)
+    u32 boundsType =
+        kGpuMeshBoundsNone;  // the stored bounding volume: 1 box, 0 sphere, else none (fitted to the points)
     bool hasBounds = false;
     Gear::Vec3 boundsCenter;     // type-1 bounding volume (positions decode against the points' box instead)
     Gear::Vec3 boundsHalf;
@@ -115,6 +126,8 @@ struct GeometricMesh {
 
 enum class VisualType : u32 { Mesh = 1, Lod = 2 };
 
+constexpr int kLodSetLevelCount = 6;  // the levels of a LOD set (0x5379E0)
+
 // A LOD set (VISU type 2, .lod; 0x4DB920, load 0x5379E0): up to six levels, each a mesh, most
 // detailed first. Every frame the set picks one (0x537810): level i is drawn while the camera's
 // measure of the set's box is at most distances[i + 1] or there's no level i + 1, the measure
@@ -122,9 +135,9 @@ enum class VisualType : u32 { Mesh = 1, Lod = 2 };
 // 0) x the camera's vertical field of view in radians (0x4A0980, camera +0x84). The box is the
 // first level's (0x4DBA70); the VISU header's is zero in every file.
 struct LodSet {
-    bool hasLevels = false;     // the u8 before the levels
-    f32 distances[6] = {};      // distances[0] is never read
-    u32 levels[6] = {};         // visual keys, 0: none
+    bool hasLevels = false;  // the u8 before the levels
+    f32 distances[kLodSetLevelCount] = {};  // distances[0] is never read
+    u32 levels[kLodSetLevelCount] = {};     // visual keys, 0: none
 };
 
 struct Visual {
@@ -168,7 +181,7 @@ struct VisualInstance {
     u32 viewportVisibility = 0;  // +0x88: viewportVisibilityFlags (which viewports draw it)
     u32 instanceFlags = 0;
     f32 extra[3] = {};         // +0xD8: f3_ExtraParam (USE_INSTANCECOLOR2 multiplies the vertex colour by it)
-    u32 instanceColor = 0xFFFFFFFF;  // +0xE4, RGBA bytes: f4_ExtraColor (USE_INSTANCECOLOR)
+    u32 instanceColor = kVisualInstanceDefaultColor;  // +0xE4, RGBA bytes: f4_ExtraColor (USE_INSTANCECOLOR)
     u32 colors[2] = {};        // +0xE8, +0xEC
 
     void instanceColorRgba(f32 out[4]) const;

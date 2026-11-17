@@ -11,6 +11,11 @@
 // skin's bone list with their weights (the vertex format's bit 0x40, K3D/Visual/Visual.cpp); a skeleton
 // binds the skin by matching the list's hashes with its bones (0x52C8A0, K3D/Visual/VisualModifier.h).
 // Format notes: docs/formats/visual.md, Skinned meshes.
+//
+// What is here: Skin (the loaded modifier: version, flags, influence count, the bone hashes), boneMap
+// (skin bone -> skeleton bone) and paletteBuild (the matrices a skinned draw hands the vertex shader).
+// Was: skin.h / skin.cpp (only renamed). Not merged with Visual.h / Visual.cpp: this unit is built
+// with -ffp-contract=off (the palette's arithmetic must not fuse) and Visual.cpp's is not.
 namespace LyN::K3D {
 
 constexpr u32 kMeshModifierSkin = 2;  // the mesh modifier registry's 'Skin' (0x54A8E0, DAT_00D9720C)
@@ -22,7 +27,7 @@ struct Skin {
     std::vector<u32> bones;  // +0x30: the bones' name hashes (bone.m_channel), as the blend indices count them
 
     // Reads it at the reader's position (the u32 after its id). Throws core::LoadError.
-    static Skin read(LyN::Resource::Reader& r);
+    static Skin read(LyN::Resource::Reader& reader);
 };
 
 // 0x52C8A0: for each of the skin's bones, its index among a skeleton's bones (by name hash), as

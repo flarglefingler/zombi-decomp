@@ -141,3 +141,6 @@ address 0xFFFFFFFF 17
 address 0x02000000 1
 # wave 5.3b, the rewrite of MaterialAnimation: the SkyMat layer-colour parameter 0x80015 is one named constant (kSkyLayerColorFirst); the comments that cite it keep the rest
 address 0x00080015 1
+# wave 5.3c, the rewrite of Visual and ParticleSimulation: the colour mask 0xFFFFFF (kRgbMask) and the GPU buffer marker 0xC0DE0000 (kBufferMarkerBase) are named constants; the comments that cite them keep the rest
+address 0x00FFFFFF 2
+address 0xC0DE0000 1
