@@ -2,7 +2,7 @@
 // level scripts ask of the inventory through DRC_AppInventory. docs/gameplay/inventory.md 13.
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 namespace Rabbids {
 
@@ -10,7 +10,7 @@ namespace {
 
 // Each one is `function(instance, params)` (0x101F2B70...: the instance's body whatever the instance;
 // [I] none: 0, the DLL's body would read through a null instance). Its parameters are the trigger's
-// struct, decoded once (+0x78); the view stands in (Rabbids/Triggers/methods.h)
+// struct, decoded once (+0x78); the view stands in (Rabbids/Triggers/Trigger.h)
 
 i32 isItemInInventory(ai::Model* instance, const reflx::MethodParams* p) {
     // 0x101F2B70 → 0x101FA800 {ItemToCheck +0, QuantityAbove +4, inverse +8}

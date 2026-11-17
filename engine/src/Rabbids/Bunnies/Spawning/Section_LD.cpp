@@ -11,7 +11,7 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Trace.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 

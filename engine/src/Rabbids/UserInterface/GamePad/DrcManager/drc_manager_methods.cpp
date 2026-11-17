@@ -2,7 +2,7 @@
 // tutorials.md 3).
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/UserInterface/Hud/TutorialManager.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 namespace Rabbids {
 

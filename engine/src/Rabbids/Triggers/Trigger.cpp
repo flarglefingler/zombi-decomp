@@ -1,4 +1,4 @@
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 #include <array>
 #include <cstdio>
@@ -8,6 +8,12 @@
 #include "Rabbids/Library/Library.h"
 #include "Gear/Logging/Log.h"
 #include "Gear/Logging/Trace.h"
+
+// Trigger (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   trigger.cpp                        (no class of its own)
+//   methods.cpp                        (no class of its own)
 
 namespace ai {
 
@@ -198,3 +204,76 @@ i32 eventDialogueRun(const u8* stock, u64 size, OBJ* eventOwner, u32 lineKey, f3
 }
 
 }  // namespace ai
+
+namespace Rabbids {
+
+void methodsRegister(const char* className, std::span<reflx::Method> methods) {
+    const u32 cls = reflx::hashName(className);
+    for (reflx::Method& m : methods) {
+        m.hash = reflx::hashName(m.name);  // (0x1000B040 with 0x20)
+        g_reflx_ClassRegistratorInterface->methodRegister(cls, &m);
+    }
+}
+
+const reflx::View* methodParams(const reflx::MethodParams* p) {
+    const ai::Trigger* t = ai::Trigger::from(p);
+    return t && t->params().valid() ? &t->params() : nullptr;
+}
+
+std::span<const u8> methodStock(const reflx::MethodParams* p) {
+    return p && p->data && p->size == 0x8c && p->classHash == 0xA423B612u
+               ? std::span<const u8>(static_cast<const u8*>(p->data), p->size)
+               : std::span<const u8>{};
+}
+
+std::span<u8> methodStockOut(const reflx::MethodParams* p) {
+    // [I] MethodParams keeps the PC's const view of a trigger's struct; 0x6688B0's stock is
+    // the caller's writable SCR storage (the engine's SCR_CallAINativeOperation passes it from a mutable span).
+    const auto stock = methodStock(p);
+    return {const_cast<u8*>(stock.data()), stock.size()};
+}
+
+u32 stockWord(std::span<const u8> stock, size_t offset) {
+    if (offset > stock.size() || stock.size() - offset < 4) return 0;
+    u32 word = 0;
+    std::memcpy(&word, stock.data() + offset, 4);
+    return word;
+}
+
+f32 stockFloat(std::span<const u8> stock, size_t offset) {
+    const u32 word = stockWord(stock, offset);
+    f32 value = 0;
+    std::memcpy(&value, &word, 4);
+    return value;
+}
+
+void stockWordSet(std::span<u8> stock, size_t offset, u32 value) {
+    if (offset > stock.size() || stock.size() - offset < 4) return;
+    std::memcpy(stock.data() + offset, &value, 4);
+}
+
+OBJ* stockObject(std::span<const u8> stock, size_t offset) {
+    const u32 word = stockWord(stock, offset);
+    return word && g_ai_EngineInterface ? g_ai_EngineInterface->scrObjectGet(word) : nullptr;
+}
+
+void stockObjectSet(std::span<u8> stock, size_t offset, OBJ* object) {
+    stockWordSet(stock, offset, object && g_ai_EngineInterface ? g_ai_EngineInterface->scrObjectWordGet(object) : 0);
+}
+
+OBJ* paramObject(const reflx::View& v, const char* name) {
+    const u32 key = v.keyField(name).value_or(0);
+    return key ? g_AIFunctionTable->OBJ_IsLoaded(key) : nullptr;
+}
+
+std::vector<OBJ*> paramObjects(const reflx::View& v, const char* name) {
+    std::vector<OBJ*> out;
+    for (size_t i = 0, n = v.arraySize(name); i < n; i++) {
+        const u32 key = v.keyElement(name, i).value_or(0);
+        out.push_back(key ? g_AIFunctionTable->OBJ_IsLoaded(key) : nullptr);
+    }
+
+    return out;
+}
+
+}  // namespace Rabbids

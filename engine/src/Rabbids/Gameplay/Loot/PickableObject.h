@@ -7,7 +7,7 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 #include "Rabbids/Reflection/Reflection.h"
 

@@ -9,7 +9,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Library/MsvcRuntime.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {

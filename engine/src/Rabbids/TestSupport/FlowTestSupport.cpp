@@ -175,7 +175,7 @@ bool Tools::bedUse(u32 objectKey) {
 }
 
 bool Tools::missionAct(i32 action, i32 mission, i32 objective) {
-    // The exec bodies' checks (Rabbids/Triggers/trigger_exec_missions.cpp) and calls
+    // The exec bodies' checks (Rabbids/Triggers/TriggerExec.cpp) and calls
     MissionManager* mm = MissionManager::instance();
     if (!mm) return false;
     switch (action) {

@@ -21,7 +21,7 @@
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {

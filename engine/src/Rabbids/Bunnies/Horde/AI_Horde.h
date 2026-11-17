@@ -6,7 +6,7 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Abi/Handles.h"
 #include "Rabbids/Bunnies/Horde/EnemyInWave.h"
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 // AI_Horde (header): a level's horde of zombies, its waves and the AI director.
 //   Wave      one wave of a horde (0x168 bytes, the horde's m_Horde_ListWave): not registered, a struct of the horde

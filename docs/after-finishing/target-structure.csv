@@ -1846,29 +1846,29 @@ engine/src/rabbids/save/records_profile.cpp,engine/src/Rabbids/Save/Records/Reco
 engine/src/rabbids/save/records_world.cpp,engine/src/Rabbids/Save/Records/RecordsWorld.cpp,merge-into,Save/Records/RecordsWorld,Rabbids,merge 1/2
 engine/src/rabbids/scripts/activator_event.cpp,engine/src/Rabbids/Triggers/ActivatorEvent.cpp,move,,Rabbids,
 engine/src/rabbids/scripts/activator_event.h,engine/src/Rabbids/Triggers/ActivatorEvent.h,move,,Rabbids,
-engine/src/rabbids/scripts/methods.cpp,engine/src/Rabbids/Triggers/Trigger.cpp,merge-into,Triggers/Trigger,Rabbids,merge 2/2
-engine/src/rabbids/scripts/methods.h,engine/src/Rabbids/Triggers/Trigger.h,merge-into,Triggers/Trigger,Rabbids,merge 2/2
+engine/src/rabbids/scripts/methods.cpp,engine/src/Rabbids/Triggers/Trigger.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/scripts/methods.h,engine/src/Rabbids/Triggers/Trigger.h,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/scripts/sequencer_ld.cpp,engine/src/Rabbids/Triggers/Sequencer_LD.cpp,move,,Rabbids,
 engine/src/rabbids/scripts/sequencer_ld.h,engine/src/Rabbids/Triggers/Sequencer_LD.h,move,,Rabbids,
-engine/src/rabbids/scripts/trigger.cpp,engine/src/Rabbids/Triggers/Trigger.cpp,merge-into,Triggers/Trigger,Rabbids,merge 1/2
-engine/src/rabbids/scripts/trigger.h,engine/src/Rabbids/Triggers/Trigger.h,merge-into,Triggers/Trigger,Rabbids,merge 1/2
-engine/src/rabbids/scripts/trigger_exec.cpp,engine/src/Rabbids/Triggers/TriggerExec.cpp,merge-into,Triggers/TriggerExec,Rabbids,merge 2/6
+engine/src/rabbids/scripts/trigger.cpp,engine/src/Rabbids/Triggers/Trigger.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/scripts/trigger.h,engine/src/Rabbids/Triggers/Trigger.h,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/scripts/trigger_exec.cpp,engine/src/Rabbids/Triggers/TriggerExec.cpp,move,,Rabbids,merged in wave 4 (merge 2/6)
 engine/src/rabbids/scripts/trigger_exec.h,engine/src/Rabbids/Triggers/TriggerExec.h,move,,Rabbids,
-engine/src/rabbids/scripts/trigger_exec_dialog.cpp,engine/src/Rabbids/Triggers/TriggerExecDisplay.cpp,merge-into,Triggers/TriggerExecDisplay,Rabbids,merge 1/5
-engine/src/rabbids/scripts/trigger_exec_display_text.cpp,engine/src/Rabbids/Triggers/TriggerExecDisplay.cpp,merge-into,Triggers/TriggerExecDisplay,Rabbids,merge 2/5
-engine/src/rabbids/scripts/trigger_exec_events.cpp,engine/src/Rabbids/Triggers/TriggerExecPlayer.cpp,merge-into,Triggers/TriggerExecPlayer,Rabbids,merge 2/2
-engine/src/rabbids/scripts/trigger_exec_inventory.cpp,engine/src/Rabbids/Triggers/TriggerExec.cpp,merge-into,Triggers/TriggerExec,Rabbids,merge 3/6
-engine/src/rabbids/scripts/trigger_exec_minimap.cpp,engine/src/Rabbids/Triggers/TriggerExecDisplay.cpp,merge-into,Triggers/TriggerExecDisplay,Rabbids,merge 3/5
-engine/src/rabbids/scripts/trigger_exec_missions.cpp,engine/src/Rabbids/Triggers/TriggerExec.cpp,merge-into,Triggers/TriggerExec,Rabbids,merge 4/6
-engine/src/rabbids/scripts/trigger_exec_objects.cpp,engine/src/Rabbids/Triggers/TriggerExecObjects.cpp,merge-into,Triggers/TriggerExecObjects,Rabbids,merge 1/4
-engine/src/rabbids/scripts/trigger_exec_paf.cpp,engine/src/Rabbids/Triggers/TriggerExecObjects.cpp,merge-into,Triggers/TriggerExecObjects,Rabbids,merge 3/4
-engine/src/rabbids/scripts/trigger_exec_physics.cpp,engine/src/Rabbids/Triggers/TriggerExecObjects.cpp,merge-into,Triggers/TriggerExecObjects,Rabbids,merge 2/4
-engine/src/rabbids/scripts/trigger_exec_player.cpp,engine/src/Rabbids/Triggers/TriggerExecPlayer.cpp,merge-into,Triggers/TriggerExecPlayer,Rabbids,merge 1/2
-engine/src/rabbids/scripts/trigger_exec_rebirth.cpp,engine/src/Rabbids/Triggers/TriggerExec.cpp,merge-into,Triggers/TriggerExec,Rabbids,merge 5/6
-engine/src/rabbids/scripts/trigger_exec_scanner.cpp,engine/src/Rabbids/Triggers/TriggerExecDisplay.cpp,merge-into,Triggers/TriggerExecDisplay,Rabbids,merge 4/5
-engine/src/rabbids/scripts/trigger_exec_score.cpp,engine/src/Rabbids/Triggers/TriggerExec.cpp,merge-into,Triggers/TriggerExec,Rabbids,merge 6/6
-engine/src/rabbids/scripts/trigger_exec_shortcuts.cpp,engine/src/Rabbids/Triggers/TriggerExecDisplay.cpp,merge-into,Triggers/TriggerExecDisplay,Rabbids,merge 5/5
-engine/src/rabbids/scripts/trigger_exec_zombies.cpp,engine/src/Rabbids/Triggers/TriggerExecObjects.cpp,merge-into,Triggers/TriggerExecObjects,Rabbids,merge 4/4
+engine/src/rabbids/scripts/trigger_exec_dialog.cpp,engine/src/Rabbids/Triggers/TriggerExecDisplay.cpp,move,,Rabbids,merged in wave 4 (merge 1/5)
+engine/src/rabbids/scripts/trigger_exec_display_text.cpp,engine/src/Rabbids/Triggers/TriggerExecDisplay.cpp,move,,Rabbids,merged in wave 4 (merge 2/5)
+engine/src/rabbids/scripts/trigger_exec_events.cpp,engine/src/Rabbids/Triggers/TriggerExecPlayer.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/scripts/trigger_exec_inventory.cpp,engine/src/Rabbids/Triggers/TriggerExec.cpp,move,,Rabbids,merged in wave 4 (merge 3/6)
+engine/src/rabbids/scripts/trigger_exec_minimap.cpp,engine/src/Rabbids/Triggers/TriggerExecDisplay.cpp,move,,Rabbids,merged in wave 4 (merge 3/5)
+engine/src/rabbids/scripts/trigger_exec_missions.cpp,engine/src/Rabbids/Triggers/TriggerExec.cpp,move,,Rabbids,merged in wave 4 (merge 4/6)
+engine/src/rabbids/scripts/trigger_exec_objects.cpp,engine/src/Rabbids/Triggers/TriggerExecObjects.cpp,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/scripts/trigger_exec_paf.cpp,engine/src/Rabbids/Triggers/TriggerExecObjects.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/scripts/trigger_exec_physics.cpp,engine/src/Rabbids/Triggers/TriggerExecObjects.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/scripts/trigger_exec_player.cpp,engine/src/Rabbids/Triggers/TriggerExecPlayer.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/scripts/trigger_exec_rebirth.cpp,engine/src/Rabbids/Triggers/TriggerExec.cpp,move,,Rabbids,merged in wave 4 (merge 5/6)
+engine/src/rabbids/scripts/trigger_exec_scanner.cpp,engine/src/Rabbids/Triggers/TriggerExecDisplay.cpp,move,,Rabbids,merged in wave 4 (merge 4/5)
+engine/src/rabbids/scripts/trigger_exec_score.cpp,engine/src/Rabbids/Triggers/TriggerExec.cpp,move,,Rabbids,merged in wave 4 (merge 6/6)
+engine/src/rabbids/scripts/trigger_exec_shortcuts.cpp,engine/src/Rabbids/Triggers/TriggerExecDisplay.cpp,move,,Rabbids,merged in wave 4 (merge 5/5)
+engine/src/rabbids/scripts/trigger_exec_zombies.cpp,engine/src/Rabbids/Triggers/TriggerExecObjects.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
 engine/src/rabbids/scripts/trigger_test.cpp,engine/src/Rabbids/Triggers/TriggerTest.cpp,merge-into,Triggers/TriggerTest,Rabbids,merge 2/6
 engine/src/rabbids/scripts/trigger_test.h,engine/src/Rabbids/Triggers/TriggerTest.h,move,,Rabbids,
 engine/src/rabbids/scripts/trigger_test_actors.cpp,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,merge-into,Triggers/TriggerTestObjects,Rabbids,merge 1/2

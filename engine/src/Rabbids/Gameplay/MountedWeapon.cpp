@@ -8,7 +8,7 @@
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/UserInterface/GamePad/MountedWeapon/AppMountedWeapon.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Abi/Physics.h"
 #include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"

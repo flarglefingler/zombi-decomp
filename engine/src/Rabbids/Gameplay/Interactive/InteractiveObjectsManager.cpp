@@ -6,7 +6,7 @@
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/Library.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"

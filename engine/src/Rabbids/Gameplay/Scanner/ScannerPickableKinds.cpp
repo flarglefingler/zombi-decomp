@@ -24,7 +24,7 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/Missions/Mission.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // ScannerPickableKinds (source): the rest of rabbids::ScannerPickable (hash 0x6BCC1851) that depends on what the

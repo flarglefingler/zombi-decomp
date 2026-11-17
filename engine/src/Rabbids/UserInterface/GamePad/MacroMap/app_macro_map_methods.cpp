@@ -4,7 +4,7 @@
 // unused). docs/gameplay/flow/macro_map.md.
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/Flow/key_by_mission.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 namespace Rabbids {
 

@@ -1,6 +1,6 @@
 #include "Rabbids/Triggers/TriggerTest.h"
 
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 namespace sharedLib {
 

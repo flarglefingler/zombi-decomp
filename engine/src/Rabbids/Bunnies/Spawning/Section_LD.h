@@ -6,7 +6,7 @@
 
 #include "Abi/AiModel.h"
 #include "Rabbids/Reflection/Reflection.h"
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 // rabbids::Section_LD (hash 0xC363BD6E, size 0x150, registration 0x10247710, constructor 0x10247300, vtable
 // 0x10344618; the LD_Section_* objects of the Revisit worlds and of M08, M10 and M13's): a level-design section

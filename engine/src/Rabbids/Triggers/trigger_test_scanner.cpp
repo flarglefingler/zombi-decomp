@@ -5,7 +5,7 @@
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Triggers/TriggerTest.h"
 
 namespace sharedLib {

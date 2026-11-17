@@ -6,7 +6,7 @@
 
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Library/Library.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Triggers/TriggerTest.h"
 
 namespace sharedLib {

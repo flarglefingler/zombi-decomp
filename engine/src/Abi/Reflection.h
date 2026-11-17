@@ -44,7 +44,7 @@ using CreateFn = ai::Model* (*)(const Resource* instance, const Resource* defaul
 // scripts.md 2): the trigger's reflected struct (its +8), its size (0x80), its class (ai::Trigger,
 // 0x334E832A) and 1. A method reads its parameters' struct from it (or takes `data` as the struct
 // itself when `classHash` is the struct's own, 0xA423B612). [I] Here `data` is the gamecode's trigger
-// (Rabbids/Triggers/trigger.h).
+// (Rabbids/Triggers/Trigger.h).
 struct MethodParams {
     const void* data = nullptr;
     u32 size = 0;

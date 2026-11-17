@@ -734,14 +734,11 @@ add_library(rabbids SHARED
   src/Rabbids/Flow/Loading/shortcut_loading.cpp
   src/Rabbids/Flow/Loading/dyn_loading.cpp
   src/Rabbids/Flow/level_manager.cpp
-  src/Rabbids/Triggers/trigger.cpp
-  src/Rabbids/Triggers/methods.cpp
-  src/Rabbids/Triggers/trigger_exec.cpp
-  src/Rabbids/Triggers/trigger_exec_objects.cpp
-  src/Rabbids/Triggers/trigger_exec_dialog.cpp
-  src/Rabbids/Triggers/trigger_exec_events.cpp
-  src/Rabbids/Triggers/trigger_exec_display_text.cpp
-  src/Rabbids/Triggers/trigger_exec_rebirth.cpp
+  src/Rabbids/Triggers/Trigger.cpp
+  src/Rabbids/Triggers/TriggerExec.cpp
+  src/Rabbids/Triggers/TriggerExecObjects.cpp
+  src/Rabbids/Triggers/TriggerExecDisplay.cpp
+  src/Rabbids/Triggers/TriggerExecPlayer.cpp
   src/Rabbids/Triggers/trigger_test.cpp
   src/Rabbids/Triggers/trigger_test_dialog.cpp
   src/Rabbids/Triggers/trigger_test_sound.cpp
@@ -759,19 +756,9 @@ add_library(rabbids SHARED
   src/Rabbids/Triggers/Sequencer_LD.cpp
   src/Rabbids/Bunnies/Spawning/Section_LD.cpp
   src/Rabbids/Triggers/ActivatorEvent.cpp
-  src/Rabbids/Triggers/trigger_exec_missions.cpp
-  src/Rabbids/Triggers/trigger_exec_inventory.cpp
-  src/Rabbids/Triggers/trigger_exec_player.cpp
-  src/Rabbids/Triggers/trigger_exec_zombies.cpp
-  src/Rabbids/Triggers/trigger_exec_physics.cpp
-  src/Rabbids/Triggers/trigger_exec_scanner.cpp
-  src/Rabbids/Triggers/trigger_exec_minimap.cpp
-  src/Rabbids/Triggers/trigger_exec_shortcuts.cpp
-  src/Rabbids/Triggers/trigger_exec_score.cpp
   src/Rabbids/Triggers/trigger_test_missions.cpp
   src/Rabbids/Triggers/trigger_test_inventory.cpp
   src/Rabbids/Triggers/trigger_test_door_picking.cpp
-  src/Rabbids/Triggers/trigger_exec_paf.cpp
   src/Rabbids/Flow/Missions/mission.cpp
   src/Rabbids/Flow/Missions/MissionManager.cpp
   src/Rabbids/Flow/Missions/mission_display.cpp

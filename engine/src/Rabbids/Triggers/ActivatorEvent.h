@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Abi/AiModel.h"
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Library/StateMachine.h"
 #include "Rabbids/Effects/CharacterVFX.h"
 #include "Rabbids/Reflection/Reflection.h"

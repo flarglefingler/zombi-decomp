@@ -6,7 +6,7 @@
 #include "Abi/Physics.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Reflection/Reflection.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 // rabbids::Crossable_Gen (hash 0x6C64BE19, registration 0x1014CA40, constructor 0x1014B6E0): the navigation link
 // the NPCs cross an obstacle, a door or a drop by. This file holds the link's build and removal (its two ends

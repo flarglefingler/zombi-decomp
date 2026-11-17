@@ -2,7 +2,7 @@
 
 #include "Abi/AiModel.h"
 #include "Rabbids/Flow/key_by_mission.h"
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::SynchroLoading (hash 0x252D3313, 0xD0 bytes, base ai::Model; registration 0x101B4910,

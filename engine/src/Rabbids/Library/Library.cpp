@@ -92,7 +92,7 @@
 #include "Rabbids/Triggers/ActivatorEvent.h"
 #include "Rabbids/Triggers/TriggerExec.h"
 #include "Rabbids/Triggers/TriggerTest.h"
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 #include "Rabbids/Effects/LightEffects.h"

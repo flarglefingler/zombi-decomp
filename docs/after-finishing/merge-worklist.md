@@ -478,7 +478,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `Trigger` | 413 | `methods` 124; `trigger` 289 | hub: header included by 67 files |
-| `TriggerExec` | 425 | `trigger_exec` 77; `trigger_exec_inventory` 84; `trigger_exec_missions` 71; `trigger_exec_rebirth` 38; `trigger_exec_score` 33; `TriggerExec` 122 | pair split by name (`TriggerExec.h` / `trigger_exec.cpp`) |
+| `TriggerExec` | 425 | `trigger_exec` 77; `trigger_exec_inventory` 84; `trigger_exec_missions` 71; `trigger_exec_rebirth` 38; `trigger_exec_score` 33; `TriggerExec` 122 | pair split by name (`TriggerExec.h` / `TriggerExec.cpp`) |
 | `TriggerExecDisplay` | 273 | `trigger_exec_dialog` 56; `trigger_exec_display_text` 87; `trigger_exec_minimap` 51; `trigger_exec_scanner` 45; `trigger_exec_shortcuts` 34 |  |
 | `TriggerExecPlayer` | 543 | `trigger_exec_events` 228; `trigger_exec_player` 315 |  |
 | `TriggerExecObjects` | 645 | `trigger_exec_objects` 284; `trigger_exec_paf` 185; `trigger_exec_physics` 89; `trigger_exec_zombies` 87 |  |

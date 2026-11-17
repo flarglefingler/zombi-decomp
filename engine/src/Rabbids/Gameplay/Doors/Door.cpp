@@ -19,7 +19,7 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Audio/SoundManager.h"
 #include "Rabbids/Reflection/Reflection.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 // Door.cpp: the code of rabbids::Door (registered class "rabbids::Door", registration 0x10158460, constructor
 // 0x10151840, hash 0xFB973B9B), the door of every room of the game: its reflected fields, the reset / init / start

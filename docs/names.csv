@@ -459,14 +459,25 @@ function,Rabbids,methodApplyOff,,engine/src/Rabbids/Gameplay/sonar_actor_mdl.cpp
 function,Rabbids,methodApplyOn,,engine/src/Rabbids/Gameplay/minimap_area_text.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5a merge: a file-local name that two merged files had, renamed per class or kept once",applied
 function,Rabbids,methodApplyOn,,engine/src/Rabbids/Gameplay/minimap_danger.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5a merge: a file-local name that two merged files had, renamed per class or kept once",applied
 function,Rabbids,methodApplyOn,,engine/src/Rabbids/Gameplay/sonar_actor_mdl.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5a merge: a file-local name that two merged files had, renamed per class or kept once",applied
+function,Rabbids,methodParams,,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,removed: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+function,Rabbids,methodStock,,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,removed: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+function,Rabbids,methodStockOut,,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,removed: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+function,Rabbids,methodsRegister,,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,removed: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
 function,Rabbids,moveToward0,,engine/src/Rabbids/Behaviours/Player/behaviour_slide.cpp,,,invented,FUN_100113D0; the crouch-in's copy in PlayerPosture.cpp stays,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1b),applied
 function,Rabbids,mul,,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4a),applied
 function,Rabbids,nonNull,,engine/src/Rabbids/Behaviours/Player/behaviour_commode.cpp,,,invented,the ladder's copy in PlayerTraversal.cpp stays,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1a),applied
 function,Rabbids,nonNull,,engine/src/Rabbids/Behaviours/Player/behaviour_obstacle.cpp,,,invented,the ladder's copy in PlayerTraversal.cpp stays,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1a),applied
+function,Rabbids,paramObject,,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,removed: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+function,Rabbids,paramObjects,,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,removed: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
 function,Rabbids,playGeneric,,engine/src/Rabbids/Behaviours/Zombies/behaviour_scream.cpp,,,invented,the spit's copy in ZombieSpecials.cpp stays,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1c),applied
 function,Rabbids,playerPuppet,,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 function,Rabbids,row,,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityShots.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4a),applied
 function,Rabbids,row,,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4a),applied
+function,Rabbids,stockFloat,,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,removed: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+function,Rabbids,stockObject,,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,removed: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+function,Rabbids,stockObjectSet,,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,removed: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+function,Rabbids,stockWord,,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,removed: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+function,Rabbids,stockWordSet,,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,removed: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
 function,Rabbids,sub,,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4a),applied
 function,Rabbids,targetEntity,,engine/src/Rabbids/Behaviours/Zombies/ZombieSpecials.cpp,,,invented,,removed: wave 4 readability rewrite (4.1c): the helper was folded into its caller,applied
 function,Rabbids,trace,,engine/src/Rabbids/Bunnies/Spawning/section_ld_path.cpp,,,invented,the first copy stays in the merged file,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.2b),applied
@@ -658,6 +669,17 @@ method,Rabbids::Weapon_Entity_HandToHand,,sweepSwing,engine/src/Rabbids/Weapons/
 method,Rabbids::Weapon_Entity_HandToHand,,swingCapsule,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 method,Rabbids::Weapon_Entity_HandToHand,,swingEntityHit,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 method,Rabbids::Weapon_Entity_HandToHand,,wallImpulse,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
+method,ai,,methodParams,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,added: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+method,ai,,methodStock,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,added: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+method,ai,,methodStockOut,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,added: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+method,ai,,methodsRegister,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,added: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+method,ai,,paramObject,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,added: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+method,ai,,paramObjects,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,added: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+method,ai,,stockFloat,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,added: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+method,ai,,stockObject,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,added: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+method,ai,,stockObjectSet,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,added: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+method,ai,,stockWord,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,added: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
+method,ai,,stockWordSet,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,added: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
 method,ai,zd_EventDialogueRun,eventDialogueRun,engine/src/rabbids/scripts/trigger.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,ai,zd_EventTriggerRun,eventTriggerRun,engine/src/rabbids/scripts/trigger.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,ai,zd_TriggerStockCreate,triggerStockCreate,engine/src/rabbids/scripts/trigger.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied

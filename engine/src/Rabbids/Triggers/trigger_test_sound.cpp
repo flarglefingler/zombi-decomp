@@ -2,7 +2,7 @@
 // "Stop Animals" sequences ask whether SLib raises a sound signal.
 
 #include "Rabbids/Library/Library.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Triggers/TriggerTest.h"
 
 namespace sharedLib {

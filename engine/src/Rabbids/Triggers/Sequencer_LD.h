@@ -4,7 +4,7 @@
 
 #include "Abi/AiModel.h"
 #include "Abi/Reflection.h"
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::Sequencer_LD (hash 0x805CBE1E, 0x80 bytes; registration 0x10249500, constructor 0x10248740,

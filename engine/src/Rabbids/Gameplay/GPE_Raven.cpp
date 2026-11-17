@@ -5,7 +5,7 @@
 
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Abi/Physics.h"
 #include "Rabbids/Managers/ai_manager.h"

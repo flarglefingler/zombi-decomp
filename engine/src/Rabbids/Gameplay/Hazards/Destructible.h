@@ -5,7 +5,7 @@
 #include "Abi/Inspection.h"
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Weapons/DamageInfo.h"
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Audio/SoundPlayers.h"
 
 // The Entity-based destructibles (docs/gameplay/throwables.md 10). The class 0xE6D23CD1 the
