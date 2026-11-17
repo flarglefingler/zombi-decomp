@@ -2,52 +2,63 @@
 
 #include "Navigation/Implementation.h"
 
+// Path (source): PathImplementation, the path object of navigation::Interface: compute a path with Pilot's
+// Pathfinder, walk its points (first / next / by index), and project a position onto the navmesh.
+// Was: Path.cpp (the name is kept).
+
 namespace LyN::Navigation {
 
 namespace {
 
-LyN::Pilot::Vec4 point(Gear::Vec3 v) { return {v.x, v.y, v.z, 0}; }
+LyN::Pilot::Vec4 point(Gear::Vec3 position) { return {position.x, position.y, position.z, 0}; }
 
 // −up, the sign of each lane flipped (XOR 0x80000000), w 0
 LyN::Pilot::Vec4 down(Gear::Vec3 up) { return {-up.x, -up.y, -up.z, 0}; }
+
+constexpr int kLinkTypeHighShift = 32;        // the request's link types: the high word over the low one
+constexpr int kLinkStateShift = 16;           // a link's state the gamecode sets: the high 16 bits
+constexpr u32 kLinkEnabled = 1;               // the state's bit 0: the link is enabled
+constexpr f32 kEndpointSearchLength = 2.0f;   // how far the ray from each end searches along −up (2 m, 0xBC4D90)
+constexpr u32 kNoLinkWord = 0xFFFFFFFF;  // a link id's word with no link (both words); a lost link's type high half
+constexpr u32 kActorIdHighHalf = 0xFFFF0000;  // an actor id with a bit here is no actor of the actor manager
 
 }  // namespace
 
 void PathImplementation::release() { owner_.release(this); }  // 0xBC5380
 
-i32 PathImplementation::compute(const ::navigation::PathRequest* req) {
+i32 PathImplementation::compute(const ::navigation::PathRequest* request) {
     // 0xBC4820. The request in Pilot's terms (0xBC4D90): both ends searched for along −up over 2 m
     // and within `radius`, the link types and the state they need, the area mask, the surface, the
     // layer; the last path's first and last triangles as hints
-    LyN::Pilot::PathRequest pr;
-    const u64 types = (u64(i64(req->linkTypeHigh)) << 32) | req->linkTypeLow;
-    const u32 state = (u32(req->linkState) << 16) | 1;
+    LyN::Pilot::PathRequest pilotRequest;
+    const u64 types = (u64(i64(request->linkTypeHigh)) << kLinkTypeHighShift) | request->linkTypeLow;
+    const u32 state = (u32(request->linkState) << kLinkStateShift) | kLinkEnabled;
 
-    for (LyN::Pilot::PathEndpoint* e : {&pr.start, &pr.dest}) {
-        e->navlinkType = types;
-        e->navLinkState = state;
-        e->areaType = req->areaMask;
-        e->surface = req->surface;
-        e->layer = req->layer;
-        e->patchType = 0;
-        e->length = 2.0f;
-        e->radius = req->radius;
+    for (LyN::Pilot::PathEndpoint* endpoint : {&pilotRequest.start, &pilotRequest.dest}) {
+        endpoint->navlinkType = types;
+        endpoint->navLinkState = state;
+        endpoint->areaType = request->areaMask;
+        endpoint->surface = request->surface;
+        endpoint->layer = request->layer;
+        endpoint->patchType = 0;
+        endpoint->length = kEndpointSearchLength;
+        endpoint->radius = request->radius;
     }
 
-    pr.partial = req->partial != 0;
-    pr.start.pos = point(req->start);
-    pr.start.dir = down(req->startUp);
-    pr.start.hint = startHint_;
-    pr.dest.pos = point(req->dest);
-    pr.dest.dir = down(req->destUp);
-    pr.dest.hint = endHint_;
+    pilotRequest.partial = request->partial != 0;
+    pilotRequest.start.pos = point(request->start);
+    pilotRequest.start.dir = down(request->startUp);
+    pilotRequest.start.hint = startHint_;
+    pilotRequest.dest.pos = point(request->dest);
+    pilotRequest.dest.dir = down(request->destUp);
+    pilotRequest.dest.hint = endHint_;
 
     // 0xBC4060: a cost filter (0xBD3620) from the entries, when the request wants one. The DLL's
     // never does (0x1000B910), so the Pathfinder's own filter is used. [I] The entries' filter
     // isn't implemented
-    (void)req->costFilterWanted();
+    (void)request->costFilterWanted();
     result_ = LyN::Pilot::PathResult{};  // 0xBC52E0
-    const i32 code = owner_.pathfinder().compute(pr, &result_);
+    const i32 code = owner_.pathfinder().compute(pilotRequest, &result_);
 
     // 0xBC5170: the points (Pathfinder vt+0x14), and the hints for the next request
     points_.clear();
@@ -60,49 +71,53 @@ i32 PathImplementation::compute(const ::navigation::PathRequest* req) {
             points_.clear();
         } else {
             startHint_ = points_[0].tri;
-            if (points_.size() > 1) endHint_ = points_.back().tri;
+            if (points_.size() > 1) {
+                endHint_ = points_.back().tri;
+            }
         }
     }
 
-    it_ = 0;
+    pointIndex_ = 0;
     return code;
 }
 
-void PathImplementation::pointRead(u32 i, ::navigation::PathPoint* out) const {
+void PathImplementation::pointRead(u32 index, ::navigation::PathPoint* out) const {
     // 0xBC40E0: a link's near end gives its link's type's high half and, when that's 0, its client
     // id (NavMeshManager vt+0x98; the gamecode's descriptor id). Moving points and up use
     // their mesh frame (0x405460 and 0xBC40E0).
-    const LyN::Pilot::PathPoint& p = points_[i];
-    out->pos = p.pos.xyz();
+    const LyN::Pilot::PathPoint& pathPoint = points_[index];
+    out->pos = pathPoint.pos.xyz();
     out->up = {0, 0, 1};
-    if (const auto* mesh = owner_.meshes().meshOf(p.tri); mesh && mesh->isMoving()) {
-        out->pos = mesh->toWorld(p.pos).xyz();
+    if (const auto* mesh = owner_.meshes().meshOf(pathPoint.tri); mesh && mesh->isMoving()) {
+        out->pos = mesh->toWorld(pathPoint.pos).xyz();
         out->up = mesh->directionToWorld({0, 0, 1, 0}).xyz();
     }
 
-    out->kind = u32(p.kind);
-    out->isLink = (u32(p.link) & u32(p.link >> 32)) != 0xFFFFFFFF;
+    out->kind = u32(pathPoint.kind);
+    out->isLink = (u32(pathPoint.link) & u32(pathPoint.link >> 32)) != kNoLinkWord;
     if (out->isLink) {
-        const LyN::Pilot::NavLink* l = owner_.meshes().linkFind(p.link);
-        if (!l) {
-            out->linkTypeHigh = 0xFFFFFFFF;
+        const LyN::Pilot::NavLink* link = owner_.meshes().linkFind(pathPoint.link);
+        if (!link) {
+            out->linkTypeHigh = kNoLinkWord;
             out->linkClientId = ~u64(0);
         } else {
-            out->linkTypeHigh = l->typeHi;
-            if (out->linkTypeHigh == 0) out->linkClientId = l->clientId;
+            out->linkTypeHigh = link->typeHi;
+            if (out->linkTypeHigh == 0) {
+                out->linkClientId = link->clientId;
+            }
         }
     }
 
-    out->noActor = p.actorId == -1 || (u32(p.actorId) & 0xFFFF0000) != 0;
+    out->noActor = pathPoint.actorId == -1 || (u32(pathPoint.actorId) & kActorIdHighHalf) != 0;
 }
 
 bool PathImplementation::pointFirst(::navigation::PathPoint* out) {
     // 0xBC4980
     if (!hasPath_) return false;
-    it_ = 0;
-    if (it_ >= points_.size()) return false;
-    pointRead(it_, out);
-    out->index = it_;
+    pointIndex_ = 0;
+    if (pointIndex_ >= points_.size()) return false;
+    pointRead(pointIndex_, out);
+    out->index = pointIndex_;
 
     return true;
 }
@@ -110,35 +125,36 @@ bool PathImplementation::pointFirst(::navigation::PathPoint* out) {
 bool PathImplementation::pointNext(::navigation::PathPoint* out) {
     // 0xBC49F0
     if (!hasPath_) return false;
-    it_++;
-    if (it_ >= points_.size()) return false;
-    pointRead(it_, out);
-    out->index = it_;
+    pointIndex_++;
+    if (pointIndex_ >= points_.size()) return false;
+    pointRead(pointIndex_, out);
+    out->index = pointIndex_;
 
     return true;
 }
 
-bool PathImplementation::pointGet(u32 i, ::navigation::PathPoint* out) const {
+bool PathImplementation::pointGet(u32 index, ::navigation::PathPoint* out) const {
     // 0xBC4AA0
-    if (i >= points_.size()) return false;
-    pointRead(i, out);
-    out->index = i;
+    if (index >= points_.size()) return false;
+    pointRead(index, out);
+    out->index = index;
 
     return true;
 }
 
-bool PathImplementation::project(const ::navigation::ProjectionRequest* req, Gear::Vec3* out) {
+bool PathImplementation::project(const ::navigation::ProjectionRequest* request, Gear::Vec3* out) {
     // 0xBC45B0: NavMeshManager vt+0xB4 (0x40DCE0), the locate with the near search
-    LyN::Pilot::PathEndpoint e;
-    e.pos = point(req->pos);
-    e.dir = down(req->up);
-    e.surface = u32(req->surface);
-    e.areaType = req->areaMask;
-    e.layer = req->layer;
-    e.radius = req->radius;
-    LyN::Pilot::NavIndex idx;
-    if (!owner_.meshes().locate(e, &idx, true)) return false;
-    *out = idx.pos.xyz();
+    LyN::Pilot::PathEndpoint endpoint;
+    endpoint.pos = point(request->pos);
+    endpoint.dir = down(request->up);
+    endpoint.surface = u32(request->surface);
+    endpoint.areaType = request->areaMask;
+    endpoint.layer = request->layer;
+    endpoint.radius = request->radius;
+
+    LyN::Pilot::NavIndex located;
+    if (!owner_.meshes().locate(endpoint, &located, true)) return false;
+    *out = located.pos.xyz();
 
     return true;
 }

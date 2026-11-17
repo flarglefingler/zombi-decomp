@@ -6,42 +6,109 @@
 #include "Pilot/NavMeshManager.h"
 #include "Gear/Logging/Log.h"
 
-// Pathfinder (source): Pathfinder.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Pathfinder.cpp                     (no class of its own)
-//   PathfinderCorners.cpp              Pathfinder
+// Pilot::Pathfinder: the synchronous path from a request. compute locates both ends on the navmeshes, runs the
+// A* and maps its answer to the result code the gamecode sees (docs/formats/nav.md 3.2 to 3.4). extract turns the
+// result's corridor of triangles into the path's points (3.5, 3.7): the corridor is cut at its point links, each
+// run of triangles is funnelled (the simple stupid funnel through the portals between the triangles) from the last
+// point to the next link's near end or the path's end, and the length is the sum of the segments.
+// Was: Pathfinder.cpp (compute and extract: locating the ends, the A* answer mapped, a moving mesh's points),
+// PathfinderCorners.cpp (the second part: corners, funnel, portals, linkFrames, linkPoints and linkExit, the
+// string pull).
 
 namespace LyN::Pilot {
 
 namespace {
 
-bool avoided(const PathRequest& req, u32 tri) {
-    return std::find(req.avoid.begin(), req.avoid.end(), tri) != req.avoid.end();
+// What locateEnds answers (0x416900) and what compute returns (vt+0, 0x4166F0; the codes in Pathfinder.h).
+constexpr int kEndsLocated = 2;              // both ends located (locateEnds only)
+constexpr int kStartNotLocated = 3;          // the start isn't on a navmesh (also compute's 3)
+constexpr int kDestinationNotLocated = 4;    // the destination isn't (also compute's 4)
+constexpr int kComputeComplete = 0;          // a complete path
+constexpr int kComputeNoPath = 1;            // none (a partial path in the result when the request allows one)
+constexpr int kComputeSearchedOut = 2;       // the A* searched out (not reached)
+constexpr int kComputeOutOfNodes = 7;        // out of nodes
+constexpr int kComputeBuildFailed = 8;       // a path that couldn't be built
+
+// What the A* returns (AStarWithFanning::run, 0x418FB0), the index of the table at 0x4168AC.
+constexpr int kAstarSearchedOut = 0;
+constexpr int kAstarReached = 1;
+constexpr int kAstarNoPath = 2;
+constexpr int kAstarOutOfNodes = 3;
+constexpr int kAstarBuildFailed = 4;
+
+// A triangle id is the mesh index (high 16 bits) over the triangle's index (low 16 bits); a half that is all ones
+// is unset (a point of no mesh).
+constexpr u32 kUnsetIndex = 0xFFFF;
+constexpr int kMeshIndexShift = 16;
+
+// A corridor entry's navlink whose kind is 1 is a segment link (0 is point to point): it stays inside its run.
+constexpr u32 kLinkKindSegment = 1;
+
+// The side tests of the funnel (0x418540): where a point is against the funnel's two sides.
+constexpr int kFunnelInside = 0;  // strictly between the sides: the funnel tightens
+constexpr int kFunnelOverA = 1;   // it isn't strictly on a's inner side (it crosses over a)
+constexpr int kFunnelOverB = 2;   // it isn't strictly on b's (it crosses over b, or widens)
+
+constexpr f32 kSame = 1.00000011e-06f;  // 0xD2505C
+constexpr f32 kEps = 9.99999997e-07f;   // 0xD251B0
+
+// 0x4077A0: the plane test's epsilon, and how close to an end of the portal's segment the crossing snaps to it.
+constexpr f32 kLinkPlaneEps = 9.99999997e-07f;
+constexpr f32 kSnapTolerance = 0.0001f;
+
+// 5° in radians (0xD2508C): the angle between two up axes from which a segment link needs its hinge frame.
+constexpr f32 kHingeAngleLimit = 0.08726646f;
+
+// The ids Gear::logCoded takes for the Pilot messages.
+constexpr int kLogNavlinkNotFound = 9004;
+constexpr int kLogHingeFrameNotTranscribed = 9018;
+
+// No navlink (a portal's, a point's): all ones.
+constexpr u64 kPathNoLink = ~u64(0);
+
+bool avoided(const PathRequest& request, u32 triangle) {
+    return std::find(request.avoid.begin(), request.avoid.end(), triangle) != request.avoid.end();
 }
 
 // 0x416900: both ends located (2), else 3 (the start) or 4 (the destination)
-int locateEnds(const NavMeshManager& meshes, const PathRequest& req, PathResult* result, NavIndex* start,
+int locateEnds(const NavMeshManager& meshes, const PathRequest& request, PathResult* result, NavIndex* start,
                NavIndex* end) {
     result->corridor.clear();
-    start->posLocal = req.start.pos;
-    start->tri = req.start.hint;
+    start->posLocal = request.start.pos;
+    start->tri = request.start.hint;
 
     // the start whatever its triangle's area type and mask (+0xA1, set by the constructor)
-    PathEndpoint from = req.start;
-    if (req.startAnyArea) from.patchType = from.areaType = 0xFF;
-    if (!meshes.locate(from, start, true) || avoided(req, start->tri)) return 3;
+    PathEndpoint startEndpoint = request.start;
+    if (request.startAnyArea) startEndpoint.patchType = startEndpoint.areaType = kEndpointAnyArea;
+    if (!meshes.locate(startEndpoint, start, true) || avoided(request, start->tri)) return kStartNotLocated;
+
     result->startTri = start->tri;
-    end->posLocal = req.dest.pos;
-    end->tri = req.dest.hint;
-    if (!meshes.locate(req.dest, end, true) || avoided(req, end->tri)) return 4;  // 0x414260
+    end->posLocal = request.dest.pos;
+    end->tri = request.dest.hint;
+    if (!meshes.locate(request.dest, end, true) || avoided(request, end->tri))
+        return kDestinationNotLocated;  // 0x414260
+
     result->endTri = end->tri;
     result->startPos = start->posLocal;
     result->endPos = end->posLocal;
     result->startWorld = start->pos;
     result->endWorld = end->pos;
 
-    return 2;
+    return kEndsLocated;
+}
+
+// 0x418540: where point is against the funnel apex → (sideA, sideB) about the normal: 1 when it isn't
+// strictly on a's inner side (it crosses over a), else 2 when it isn't strictly on b's (it crosses
+// over b, or widens), else 0 (inside: the funnel tightens)
+int funnelSide(const Vec4& normal, const Vec4& apex, const Vec4& sideA, const Vec4& sideB, const Vec4& point) {
+    const Vec4 apexToPoint = point - apex;
+    const f32 turnA = dot(cross(sideA - apex, apexToPoint), normal);
+    if (std::fmax(turnA, 0.0f - turnA) <= kEps || turnA < 0.0f) return kFunnelOverA;
+
+    const f32 turnB = dot(cross(sideB - apex, apexToPoint), normal);
+    if (std::fmax(turnB, 0.0f - turnB) <= kEps || 0.0f < turnB) return kFunnelOverB;
+
+    return kFunnelInside;
 }
 
 }  // namespace
@@ -51,22 +118,23 @@ int Pathfinder::compute(const PathRequest& req, PathResult* result) {
     NavIndex start, end;
     start.t = end.t = 0;
     const int located = locateEnds(meshes_, req, result, &start, &end);
-    if (located != 2) return located;
+    if (located != kEndsLocated) return located;
+
     filter_.setGoal(end.tri);
-    const int r = astar_.run(filter_, req, start, end, result);  // 0x418FB0
-    switch (r) {  // the table at 0x4168AC
-        case 0:
-            return 2;
-        case 1:
-            return 0;
-        case 2:
-            return 1;
-        case 3:
-            return 7;
-        case 4:
-            return 8;
+    const int astarResult = astar_.run(filter_, req, start, end, result);  // 0x418FB0
+    switch (astarResult) {                                                 // the table at 0x4168AC
+        case kAstarSearchedOut:
+            return kComputeSearchedOut;
+        case kAstarReached:
+            return kComputeComplete;
+        case kAstarNoPath:
+            return kComputeNoPath;
+        case kAstarOutOfNodes:
+            return kComputeOutOfNodes;
+        case kAstarBuildFailed:
+            return kComputeBuildFailed;
         default:
-            return 1;
+            return kComputeNoPath;
     }
 }
 
@@ -75,6 +143,7 @@ bool Pathfinder::extract(const PathResult& result, std::vector<PathPoint>* point
     points->clear();
     *length = 0;
     if (result.corridor.empty()) return true;
+
     PathPoint first;
     first.pos = result.startPos;
     first.tri = result.corridor[0].tri;
@@ -85,12 +154,13 @@ bool Pathfinder::extract(const PathResult& result, std::vector<PathPoint>* point
     }
 
     // a moving mesh's points carry its actor and kind
-    for (PathPoint& p : *points) {
-        if (u16(p.tri) == 0xFFFF || (p.tri >> 16) == 0xFFFF) continue;
-        const NavMesh* m = meshes_.meshOf(p.tri);
-        if (m && m->isMoving()) {
-            p.actorId = m->actorId();
-            p.kind = m->kind();
+    for (PathPoint& point : *points) {
+        if (u16(point.tri) == kUnsetIndex || (point.tri >> kMeshIndexShift) == kUnsetIndex) continue;
+
+        const NavMesh* mesh = meshes_.meshOf(point.tri);
+        if (mesh && mesh->isMoving()) {
+            point.actorId = mesh->actorId();
+            point.kind = mesh->kind();
         }
     }
 
@@ -110,30 +180,10 @@ struct Pathfinder::Portal {
     Vec4 normal;                  // +0x20: the triangle before's normal (mesh vt+0x74)
     Vec4 aLocal, bLocal;          // +0x30, +0x40: in the mesh's frame
     u32 tri = kNoTriangle;        // +0x90: the triangle beyond it
-    u64 link = ~u64(0);           // +0x98
+    u64 link = kPathNoLink;       // +0x98
     bool linkFar = false;         // +0xA0: the far end of a segment link (a link entry's portal)
     i32 pointIndex = -1;          // +0xA4: the point made at it
 };
-
-namespace {
-
-constexpr f32 kSame = 1.00000011e-06f;  // 0xD2505C
-constexpr f32 kEps = 9.99999997e-07f;   // 0xD251B0
-
-// 0x418540: where c is against the funnel apex → (a, b) about the normal n: 1 when it isn't
-// strictly on a's inner side (it crosses over a), else 2 when it isn't strictly on b's (it crosses
-// over b, or widens), else 0 (inside: the funnel tightens)
-int side(const Vec4& n, const Vec4& apex, const Vec4& a, const Vec4& b, const Vec4& c) {
-    const Vec4 ac = c - apex;
-    const f32 d1 = dot(cross(a - apex, ac), n);
-    if (std::fmax(d1, 0.0f - d1) <= kEps || d1 < 0.0f) return 1;
-    const f32 d2 = dot(cross(b - apex, ac), n);
-    if (std::fmax(d2, 0.0f - d2) <= kEps || 0.0f < d2) return 2;
-
-    return 0;
-}
-
-}  // namespace
 
 void Pathfinder::portals(const PathResult& result, u32 first, u32 last, const Vec4& start, const Vec4& end,
                          const std::vector<PathPoint>& points, std::vector<Portal>* out) const {
@@ -143,148 +193,172 @@ void Pathfinder::portals(const PathResult& result, u32 first, u32 last, const Ve
     // (the link carried on it) and the far segment at the link entry (flagged), each as the
     // link's side runs, the far one's triangle beyond; then the end
     out->clear();
-    auto make = [&](u32 tri, u32 beyond, const Vec4& a, const Vec4& b) {
-        Portal p;
-        p.aLocal = a;
-        p.bLocal = b;
-        const NavMesh* m = meshes_.meshOf(tri);
-        p.a = m ? m->toWorld(a) : a;
-        p.b = m ? m->toWorld(b) : b;
-        p.normal = m ? m->directionToWorld(m->normal(u16(tri))) : Vec4{0, 0, 1, 0};
-        p.tri = beyond;
+    auto makePortal = [&](u32 triangle, u32 beyond, const Vec4& vertexA, const Vec4& vertexB) {
+        Portal portal;
+        portal.aLocal = vertexA;
+        portal.bLocal = vertexB;
+        const NavMesh* mesh = meshes_.meshOf(triangle);
+        portal.a = mesh ? mesh->toWorld(vertexA) : vertexA;
+        portal.b = mesh ? mesh->toWorld(vertexB) : vertexB;
+        portal.normal = mesh ? mesh->directionToWorld(mesh->normal(u16(triangle))) : Vec4{0, 0, 1, 0};
+        portal.tri = beyond;
 
-        return p;
+        return portal;
     };
 
-    const std::vector<CorridorEntry>& c = result.corridor;
-    out->push_back(make(c[first].tri, c[first].tri, start, start));
+    const std::vector<CorridorEntry>& corridor = result.corridor;
+    out->push_back(makePortal(corridor[first].tri, corridor[first].tri, start, start));
     out->back().pointIndex = i32(points.size()) - 1;
 
     // which side of a link a triangle is (0x418640: 0 side 0, 1 side 1, −1 neither)
-    auto sideOf = [](const NavLink& l, u32 tri) { return l.side[0].tri == tri ? 0 : (l.side[1].tri == tri ? 1 : -1); };
+    auto sideOf = [](const NavLink& navLink, u32 triangle) {
+        if (navLink.side[0].tri == triangle) return 0;
+        if (navLink.side[1].tri == triangle) return 1;
+
+        return -1;
+    };
+
     for (u32 i = first; i < last; i++) {
-        if (c[i].isLink == 1) {
+        if (corridor[i].isLink == 1) {
             // the far end of the link entered from c[i − 1]'s triangle, c[i].tri: its far side's
-            // segment as the portal, the triangle beyond it c[i + 1]
-            const NavLink* l = meshes_.linkFind(c[i].link);  // vt+0x98
-            if (!l) continue;
-            const bool nearIs1 = sideOf(*l, c[i].tri) == 1;
-            Portal p = nearIs1 ? make(c[i + 1].tri, c[i + 1].tri, l->side[0].p1, l->side[0].p0)
-                               : make(c[i + 1].tri, c[i + 1].tri, l->side[1].p0, l->side[1].p1);
+            // segment as the portal, the triangle beyond it c[i + 1] (c is the corridor)
+            const NavLink* navLink = meshes_.linkFind(corridor[i].link);  // vt+0x98
+            if (!navLink) continue;
 
-            p.linkFar = true;
-            out->push_back(p);
-        } else if (c[i + 1].isLink == 1) {
+            const bool nearIsSide1 = sideOf(*navLink, corridor[i].tri) == 1;
+            Portal portal =
+                nearIsSide1
+                    ? makePortal(corridor[i + 1].tri, corridor[i + 1].tri, navLink->side[0].p1, navLink->side[0].p0)
+                    : makePortal(corridor[i + 1].tri, corridor[i + 1].tri, navLink->side[1].p0, navLink->side[1].p1);
+
+            portal.linkFar = true;
+            out->push_back(portal);
+        } else if (corridor[i + 1].isLink == 1) {
             // the near end: the segment the link leaves from, carrying the link
-            const NavLink* l = meshes_.linkFind(c[i + 1].link);
-            if (!l) continue;
-            const bool nearIs1 = sideOf(*l, c[i].tri) == 1;
-            Portal p = nearIs1 ? make(c[i].tri, c[i].tri, l->side[1].p1, l->side[1].p0)
-                               : make(c[i].tri, c[i].tri, l->side[0].p0, l->side[0].p1);
+            const NavLink* navLink = meshes_.linkFind(corridor[i + 1].link);
+            if (!navLink) continue;
 
-            p.link = c[i + 1].link;
-            out->push_back(p);
+            const bool nearIsSide1 = sideOf(*navLink, corridor[i].tri) == 1;
+            Portal portal =
+                nearIsSide1 ? makePortal(corridor[i].tri, corridor[i].tri, navLink->side[1].p1, navLink->side[1].p0)
+                            : makePortal(corridor[i].tri, corridor[i].tri, navLink->side[0].p0, navLink->side[0].p1);
+
+            portal.link = corridor[i + 1].link;
+            out->push_back(portal);
         } else {
-            Vec4 a, b;
-            meshes_.portal(c[i].tri, c[i + 1].tri, &a, &b);
-            out->push_back(make(c[i].tri, c[i + 1].tri, a, b));
+            Vec4 vertexA, vertexB;
+            meshes_.portal(corridor[i].tri, corridor[i + 1].tri, &vertexA, &vertexB);
+            out->push_back(makePortal(corridor[i].tri, corridor[i + 1].tri, vertexA, vertexB));
         }
     }
 
-    out->push_back(make(c[last].tri, c[last].tri, end, end));
+    out->push_back(makePortal(corridor[last].tri, corridor[last].tri, end, end));
 }
 
 void Pathfinder::funnel(const Vec4& startWorld, const Vec4& startLocal, const Vec4& end, const PathResult& result,
                         u32 first, u32 last, u64 link, std::vector<PathPoint>* points) const {
     // 0x415750
-    std::vector<Portal> p;
-    portals(result, first, last, startLocal, end, *points, &p);
-    linkFrames(p);  // 0x418BB0
-    Vec4 apex = p[0].a, apexL = p[0].aLocal;
-    Vec4 A = p[0].a, AL = p[0].aLocal, B = p[0].b, BL = p[0].bLocal;
-    Vec4 lastOut = startWorld;
-    size_t apexIdx = 0, aIdx = 0, bIdx = 0;
+    std::vector<Portal> portalList;
+    portals(result, first, last, startLocal, end, *points, &portalList);
+    linkFrames(portalList);  // 0x418BB0
 
-    auto emit = [&](const Vec4& pos, Portal& at) {
-        PathPoint pt;
-        pt.pos = pos;
-        pt.tri = at.tri;
-        pt.link = at.link;
-        points->push_back(pt);
+    // the funnel: the apex, and the two sides a and b (each a world point with its local twin and the portal it
+    // came from)
+    Vec4 apex = portalList[0].a;
+    Vec4 apexLocal = portalList[0].aLocal;
+    Vec4 sideA = portalList[0].a;
+    Vec4 sideALocal = portalList[0].aLocal;
+    Vec4 sideB = portalList[0].b;
+    Vec4 sideBLocal = portalList[0].bLocal;
+    Vec4 lastEmitted = startWorld;
+    size_t apexIndex = 0, sideAIndex = 0, sideBIndex = 0;
+
+    auto emit = [&](const Vec4& position, Portal& at) {
+        PathPoint point;
+        point.pos = position;
+        point.tri = at.tri;
+        point.link = at.link;
+        points->push_back(point);
         at.pointIndex = i32(points->size()) - 1;
     };
 
-    for (size_t i = 1; i < p.size(); i++) {
+    for (size_t i = 1; i < portalList.size(); i++) {
         // the b side, with this portal's b
-        const Vec4 db = B - apex;
-        const int rb = dot(db, db) <= kSame ? 0 : side(p[apexIdx].normal, apex, A, B, p[i].b);
-        if (rb == 0) {
-            B = p[i].b;
-            BL = p[i].bLocal;
-            bIdx = i;
-        } else if (rb == 1) {
+        const Vec4 apexToB = sideB - apex;
+        const int bSide = dot(apexToB, apexToB) <= kSame
+                              ? kFunnelInside
+                              : funnelSide(portalList[apexIndex].normal, apex, sideA, sideB, portalList[i].b);
+
+        if (bSide == kFunnelInside) {
+            sideB = portalList[i].b;
+            sideBLocal = portalList[i].bLocal;
+            sideBIndex = i;
+        } else if (bSide == kFunnelOverA) {
             // over the a side: a's point is a corner, the new apex
-            if (!(A == lastOut)) {
-                emit(AL, p[aIdx]);
-                lastOut = A;
+            if (!(sideA == lastEmitted)) {
+                emit(sideALocal, portalList[sideAIndex]);
+                lastEmitted = sideA;
             }
 
-            apex = A;
-            apexL = AL;
-            apexIdx = aIdx;
-            B = A = apex;
-            BL = AL = apexL;
-            bIdx = aIdx;
-            i = aIdx;
+            apex = sideA;
+            apexLocal = sideALocal;
+            apexIndex = sideAIndex;
+            sideB = sideA = apex;
+            sideBLocal = sideALocal = apexLocal;
+            sideBIndex = sideAIndex;
+            i = sideAIndex;
 
             continue;
         }
 
         // the a side, with this portal's a
-        const Vec4 da = A - apex;
-        const int ra = dot(da, da) <= kSame ? 0 : side(p[apexIdx].normal, apex, A, B, p[i].a);
-        if (ra == 0) {
-            A = p[i].a;
-            AL = p[i].aLocal;
-            aIdx = i;
-        } else if (ra == 2) {
-            if (!(lastOut == B)) {
-                emit(BL, p[bIdx]);
-                lastOut = B;
+        const Vec4 apexToA = sideA - apex;
+        const int aSide = dot(apexToA, apexToA) <= kSame
+                              ? kFunnelInside
+                              : funnelSide(portalList[apexIndex].normal, apex, sideA, sideB, portalList[i].a);
+
+        if (aSide == kFunnelInside) {
+            sideA = portalList[i].a;
+            sideALocal = portalList[i].aLocal;
+            sideAIndex = i;
+        } else if (aSide == kFunnelOverB) {
+            if (!(lastEmitted == sideB)) {
+                emit(sideBLocal, portalList[sideBIndex]);
+                lastEmitted = sideB;
             }
 
-            apex = B;
-            apexL = BL;
-            apexIdx = bIdx;
-            A = B = apex;
-            AL = BL = apexL;
-            aIdx = bIdx;
-            i = bIdx;
+            apex = sideB;
+            apexLocal = sideBLocal;
+            apexIndex = sideBIndex;
+            sideA = sideB = apex;
+            sideALocal = sideBLocal = apexLocal;
+            sideAIndex = sideBIndex;
+            i = sideBIndex;
 
             continue;
         }
     }
 
     // the end, unless the last point is it (within 1e-6, in the same triangle)
-    const u32 tri = result.corridor[last].tri;
-    PathPoint& lp = points->back();
-    if (nearlyEqual(end, lp.pos, kEps) && lp.tri == tri) {
-        if (lp.link != link) {
-            lp = PathPoint{};
-            lp.pos = end;
-            lp.tri = tri;
-            lp.link = link;
+    const u32 endTriangle = result.corridor[last].tri;
+    PathPoint& lastPoint = points->back();
+    if (nearlyEqual(end, lastPoint.pos, kEps) && lastPoint.tri == endTriangle) {
+        if (lastPoint.link != link) {
+            lastPoint = PathPoint{};
+            lastPoint.pos = end;
+            lastPoint.tri = endTriangle;
+            lastPoint.link = link;
         }
     } else {
-        PathPoint pt;
-        pt.pos = end;
-        pt.tri = tri;
-        pt.link = link;
-        points->push_back(pt);
-        p.back().pointIndex = i32(points->size()) - 1;
+        PathPoint endPoint;
+        endPoint.pos = end;
+        endPoint.tri = endTriangle;
+        endPoint.link = link;
+        points->push_back(endPoint);
+        portalList.back().pointIndex = i32(points->size()) - 1;
     }
 
-    linkPoints(&p, points);  // 0x416040
+    linkPoints(&portalList, points);  // 0x416040
 }
 
 void Pathfinder::linkFrames(const std::vector<Portal>& portals) const {
@@ -295,22 +369,26 @@ void Pathfinder::linkFrames(const std::vector<Portal>& portals) const {
     // frame isn't transcribed: no shipped segment link has its two sides on meshes with different
     // up axes at such an angle (zd_nav --links, tools/check_sound_navlinks.py check it); a
     // portal that needs it is logged.
-    for (const Portal& p : portals) {
-        if (p.link == ~u64(0)) continue;
-        const NavLink* l = meshes_.linkFind(p.link);  // the mesh's vt+0x94
-        if (!l) continue;
-        const NavMesh* a = meshes_.meshOf(p.tri);
-        const NavMesh* b = meshes_.meshOf(l->side[1].tri);
-        if (!a || !b || a == b) continue;
-        const Vec4 n = normalizeNewton(p.b - p.a);
-        const Vec4 upA = a->isMoving() ? a->directionToWorld({0, 0, 1, 0}) : Vec4{0, 0, 1, 0};
-        const Vec4 upB = b->isMoving() ? b->directionToWorld({0, 0, 1, 0}) : Vec4{0, 0, 1, 0};
-        const Vec4 proj = upB - n * dot(upB, n);
-        const f32 angle = f32(std::acos(double(dot(upA, proj))));
+    for (const Portal& portal : portals) {
+        if (portal.link == kPathNoLink) continue;
 
-        if (!(0.08726646f > angle))
-            Gear::logCoded("Pilot", Gear::Severity::Warning, 9018,
+        const NavLink* navLink = meshes_.linkFind(portal.link);  // the mesh's vt+0x94
+        if (!navLink) continue;
+
+        const NavMesh* nearMesh = meshes_.meshOf(portal.tri);
+        const NavMesh* farMesh = meshes_.meshOf(navLink->side[1].tri);
+        if (!nearMesh || !farMesh || nearMesh == farMesh) continue;
+
+        const Vec4 hingeAxis = normalizeNewton(portal.b - portal.a);
+        const Vec4 nearUp = nearMesh->isMoving() ? nearMesh->directionToWorld({0, 0, 1, 0}) : Vec4{0, 0, 1, 0};
+        const Vec4 farUp = farMesh->isMoving() ? farMesh->directionToWorld({0, 0, 1, 0}) : Vec4{0, 0, 1, 0};
+        const Vec4 projectedUp = farUp - hingeAxis * dot(farUp, hingeAxis);
+        const f32 angle = f32(std::acos(double(dot(nearUp, projectedUp))));
+
+        if (!(kHingeAngleLimit > angle)) {
+            Gear::logCoded("Pilot", Gear::Severity::Warning, kLogHingeFrameNotTranscribed,
                            "a segment link's hinge frame (0x41B160) isn't transcribed");
+        }
     }
 }
 
@@ -320,72 +398,82 @@ void Pathfinder::linkPoints(std::vector<Portal>* portals, std::vector<PathPoint>
     // after (the plane through the first with the triangle's normal and the way to the second),
     // placed in the triangle of the portal, a near portal's carrying the link. Each point goes
     // after the last one before the portal (the frames' accumulated turns are the identity here).
-    const f32 kEpsLink = 9.99999997e-07f;
     i32 previous = -1;
     i32 inserted = 0;
 
     for (size_t k = 0; k < portals->size(); k++) {
-        Portal& p = (*portals)[k];
-        if (p.pointIndex != -1) previous = p.pointIndex + inserted;
-        const bool linkPortal = p.link != ~u64(0) || p.linkFar;
-        if (!linkPortal || p.pointIndex != -1) continue;
+        Portal& portal = (*portals)[k];
+        if (portal.pointIndex != -1) previous = portal.pointIndex + inserted;
+
+        const bool linkPortal = portal.link != kPathNoLink || portal.linkFar;
+        if (!linkPortal || portal.pointIndex != -1) continue;
         if (previous < 0 || size_t(previous) + 1 >= points->size()) continue;  // (the exe reads past the points)
-        auto worldOf = [&](const PathPoint& pt) {
-            const NavMesh* m = pt.tri == kNoTriangle ? nullptr : meshes_.meshOf(pt.tri);
-            return m && m->isMoving() ? m->toWorld(pt.pos) : pt.pos;
+
+        auto worldOf = [&](const PathPoint& point) {
+            const NavMesh* mesh = point.tri == kNoTriangle ? nullptr : meshes_.meshOf(point.tri);
+            return mesh && mesh->isMoving() ? mesh->toWorld(point.pos) : point.pos;
         };
 
         const Vec4 from = worldOf((*points)[size_t(previous)]);
         const Vec4 to = worldOf((*points)[size_t(previous) + 1]);
 
         // the normal of the portal's triangle (the identity frame leaves it)
-        const NavMesh* tm = meshes_.meshOf(p.tri);
-        const Vec4 n = tm ? (tm->isMoving() ? tm->directionToWorld(tm->normal(u16(p.tri))) : tm->normal(u16(p.tri)))
-                          : Vec4{0, 0, 1, 0};
-        const Vec4 d = to - from;
-        const Vec4 side = normalizeNewton(cross(n, d));
+        const NavMesh* triangleMesh = meshes_.meshOf(portal.tri);
+        Vec4 triangleNormal{0, 0, 1, 0};
+        if (triangleMesh) {
+            triangleNormal = triangleMesh->isMoving()
+                                 ? triangleMesh->directionToWorld(triangleMesh->normal(u16(portal.tri)))
+                                 : triangleMesh->normal(u16(portal.tri));
+        }
+
+        const Vec4 direction = to - from;
+        const Vec4 planeNormal = normalizeNewton(cross(triangleNormal, direction));
 
         // 0x4077A0: where the portal's segment meets that plane
         f32 t = 0.0f;
-        const f32 num = dot(from - p.a, side), den = dot(p.b - p.a, side);
-        if (!nearlyEqual(Vec4{den, den, den, den}, Vec4{}, kEpsLink)) {
-            t = num / den;
-            if (std::fabs(t) <= 0.0001f)
+        const f32 numerator = dot(from - portal.a, planeNormal);
+        const f32 denominator = dot(portal.b - portal.a, planeNormal);
+
+        if (!nearlyEqual(Vec4{denominator, denominator, denominator, denominator}, Vec4{}, kLinkPlaneEps)) {
+            t = numerator / denominator;
+            if (std::fabs(t) <= kSnapTolerance)
                 t = 0.0f;
-            else if (std::fabs(t - 1.0f) <= 0.0001f)
+            else if (std::fabs(t - 1.0f) <= kSnapTolerance)
                 t = 1.0f;
         }
 
         if (t > 1.0f) t = 1.0f;
         if (t < 0.0f) t = 0.0f;
-        PathPoint pt;
-        pt.pos = (p.bLocal - p.aLocal) * t + p.aLocal;
-        pt.tri = p.tri;
-        pt.link = p.linkFar ? ~u64(0) : p.link;
-        points->insert(points->begin() + previous + 1, pt);
+
+        PathPoint crossing;
+        crossing.pos = (portal.bLocal - portal.aLocal) * t + portal.aLocal;
+        crossing.tri = portal.tri;
+        crossing.link = portal.linkFar ? kPathNoLink : portal.link;
+        points->insert(points->begin() + previous + 1, crossing);
         previous++;
         inserted++;
-        p.pointIndex = previous;
+        portal.pointIndex = previous;
     }
 }
 
 void Pathfinder::linkExit(const PathResult& result, u32 i, std::vector<PathPoint>* points) const {
     // 0x4165D0: a link's far end as a plain point (the triangle beyond it)
     const u32 from = result.corridor[i - 1].tri;
-    const NavLink* l = meshes_.linkFind(result.corridor[i].link);  // vt+0x98
-    if (!l) {
-        Gear::logCoded("Pilot", Gear::Severity::Warning, 9004, "Navlink [0x%016llX] not found",
+    const NavLink* navLink = meshes_.linkFind(result.corridor[i].link);  // vt+0x98
+    if (!navLink) {
+        Gear::logCoded("Pilot", Gear::Severity::Warning, kLogNavlinkNotFound, "Navlink [0x%016llX] not found",
                        (unsigned long long)result.corridor[i].link);
         return;
     }
 
-    const int s = l->side[0].tri == from ? 0 : (l->side[1].tri == from ? 1 : -1);
-    const NavLink::Side& far = l->side[1 - (s < 0 ? 0 : s)];  // ([V] s is never −1 here)
-    PathPoint p;
+    // (a nested ternary: the if chain compiles to other instructions here)
+    const int fromSide = navLink->side[0].tri == from ? 0 : (navLink->side[1].tri == from ? 1 : -1);
+    const NavLink::Side& far = navLink->side[1 - (fromSide < 0 ? 0 : fromSide)];  // ([V] fromSide is never −1 here)
+    PathPoint exitPoint;
 
-    p.pos = far.p0;
-    p.tri = far.tri;
-    points->push_back(p);
+    exitPoint.pos = far.p0;
+    exitPoint.tri = far.tri;
+    points->push_back(exitPoint);
 }
 
 bool Pathfinder::corners(const PathResult& result, f32* length, std::vector<PathPoint>* points) const {
@@ -394,22 +482,27 @@ bool Pathfinder::corners(const PathResult& result, f32* length, std::vector<Path
     // then gives its far end (0x4165D0), the next run's start. (A segment link stays inside its run:
     // [I] its portals, 0x418640's link entries, and 0x416040 aren't reproduced, none is on layer 0)
     Vec4 startWorld = result.startWorld, startLocal = result.startPos;
-    const u32 n = u32(result.corridor.size());
+    const u32 corridorSize = u32(result.corridor.size());
     u32 i = 0;
-    while (i < n) {
+    while (i < corridorSize) {
         if (result.corridor[i].isLink == 0) {
-            u32 last = n - 1;
+            u32 last = corridorSize - 1;
             Vec4 end = result.endPos;
-            u64 linkId = ~u64(0);
+            u64 linkId = kPathNoLink;
 
-            for (u32 j = i + 1; j < n; j++) {
+            for (u32 j = i + 1; j < corridorSize; j++) {
                 if (result.corridor[j].isLink != 1) continue;
-                const NavLink* l = meshes_.linkFind(result.corridor[j].link);  // vt+0x98
-                if (!l) return false;
-                if (l->kind == 1) continue;
-                const u32 t = result.corridor[j - 1].tri;
-                const int s = l->side[0].tri == t ? 0 : (l->side[1].tri == t ? 1 : -1);
-                end = l->side[s < 0 ? 0 : s].p0;  // ([V] s is never −1 here)
+
+                const NavLink* navLink = meshes_.linkFind(result.corridor[j].link);  // vt+0x98
+                if (!navLink) return false;
+                if (navLink->kind == kLinkKindSegment) continue;
+
+                const u32 nearTriangle = result.corridor[j - 1].tri;
+
+                // (a nested ternary: the if chain compiles to other instructions here)
+                const int nearSide =
+                    navLink->side[0].tri == nearTriangle ? 0 : (navLink->side[1].tri == nearTriangle ? 1 : -1);
+                end = navLink->side[nearSide < 0 ? 0 : nearSide].p0;  // ([V] nearSide is never −1 here)
                 linkId = result.corridor[j].link;
                 last = j - 1;
 
@@ -433,16 +526,17 @@ bool Pathfinder::corners(const PathResult& result, f32* length, std::vector<Path
     // 0x4181D0: the length, segment by segment
     f32 sum = 0;
     for (size_t k = 0; k + 1 < points->size(); k++) {
-        const auto worldPoint = [&](const PathPoint& p) {
-            const NavMesh* mesh = meshes_.meshOf(p.tri);
-            return mesh ? mesh->toWorld(p.pos) : p.pos;
+        const auto worldPoint = [&](const PathPoint& point) {
+            const NavMesh* mesh = meshes_.meshOf(point.tri);
+            return mesh ? mesh->toWorld(point.pos) : point.pos;
         };
 
-        const Vec4 d = worldPoint((*points)[k + 1]) - worldPoint((*points)[k]);
-        sum = std::sqrt(dot(d, d)) + sum;
+        const Vec4 segment = worldPoint((*points)[k + 1]) - worldPoint((*points)[k]);
+        sum = std::sqrt(dot(segment, segment)) + sum;
     }
 
     *length = sum;
+
     return true;
 }
 

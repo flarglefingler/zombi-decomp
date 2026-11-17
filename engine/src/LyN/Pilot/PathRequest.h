@@ -5,13 +5,17 @@
 #include "Pilot/Geometry.h"
 #include "Pilot/NavLinks.h"
 
-// PathRequest (header): PathCostFilter, PathRequest, CorridorEntry, PathResult, PathPoint.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PathRequest.h                 PathCostFilter
-//   PathRequest.h                     PathRequest, CorridorEntry, PathResult, PathPoint
+// PathRequest (header): the plain types of one path search, shared by the Pathfinder and its A*.
+//   PathCostFilter  the A*'s cost and estimate (the straight distance) and its goal test.
+//   PathRequest     what is asked: the two endpoints, whether a partial path will do, the triangles to avoid.
+//   CorridorEntry   one step of the raw answer: a triangle, or a navlink crossed; PathResult holds the corridor.
+//   PathResult      the raw answer of the A*: the corridor, the located ends and the cost.
+//   PathPoint       one point of the path the corridor is turned into.
+// Was: path_cost_filter.h (PathCostFilter), path_request.h (PathRequest, CorridorEntry, PathResult, PathPoint).
 
 namespace LyN::Pilot {
+
+constexpr u64 kNoPathLink = ~u64(0);  // a corridor step or a path point that crosses no navlink (-1)
 
 // The A*'s cost filter: the Pathfinder's own (+8, vtable 0xD23E1C; constructed in 0x413F30), which
 // every path the gamecode asks for uses (Navigation/Path.h: the requests never ask for the cost
@@ -28,7 +32,7 @@ public:
     f32 estimate(const Vec4& from, const Vec4& goal) const { return length(goal - from); }
 
 private:
-    u32 goal_ = 0xFFFFFFFF;  // +4
+    u32 goal_ = kNoTriangle;  // +4: no goal yet (-1)
 };
 
 // What Pilot's Pathfinder is asked and what it answers: the request (0xE0 bytes, constructor
@@ -46,10 +50,11 @@ struct PathRequest {
 // One step of the corridor (0x18 bytes): a triangle, or a navlink crossed from the triangle before.
 struct CorridorEntry {
     u32 tri = kNoTriangle;  // +0
-    u64 link = ~u64(0);     // +8
+    u64 link = kNoPathLink;  // +8
     u32 isLink = 0;         // +0x10
 };
 
+// The raw result of the A*: the corridor and the located ends (0x70 bytes, 0xBC52E0).
 struct PathResult {
     std::vector<CorridorEntry> corridor;  // +0 capacity, +4 count, +8 data
     Vec4 startPos;                        // +0x10: the located start (the mesh's frame)
@@ -66,7 +71,7 @@ struct PathResult {
 struct PathPoint {
     Vec4 pos;                // +0
     u32 tri = kNoTriangle;   // +0x10: the triangle it's in (a corner: the corridor's beyond it)
-    u64 link = ~u64(0);      // +0x18: the navlink it starts, −1 none
+    u64 link = kNoPathLink;  // +0x18: the navlink it starts, −1 none
     u32 unknown20 = 0;       // +0x20
     i32 actorId = -1;        // +0x24: a moving mesh's actor
     i32 kind = 1;            // +0x28: its mesh's kind

@@ -11,11 +11,11 @@
 #include "Pilot/NavMeshManager.h"
 #include "Pilot/Pathfinder.h"
 
-// Implementation (header): Implementation.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Implementation.h                   Implementation
-//   EditorImplementation.h             (no class of its own)
+// Implementation (header): the exe's `navigation::` interface over Pilot (docs/formats/nav.md, Abi/Navigation.h).
+//   Implementation          the gamecode's navigation: path objects, the links by client id and their state
+//   EditorImplementation    what the engine's .nav and .nmo modifiers do with Pilot: load, place and destroy a .nav's
+//                           meshes, add its navlinks, and the actors' lifecycle
+// Was: Implementation.h (Implementation) and EditorImplementation.h (the editor interface, the second part).
 
 namespace LyN::Navigation {
 
@@ -94,7 +94,7 @@ public:
     // vt+0xC (0xBC6340): u16 nbNavmeshes, u16 version (below 3 nothing more is read), then each
     // mesh (NavMeshManager vt+8); its id into `ids`. False at the first mesh refused, the rest
     // unread.
-    bool loadBlob(LyN::Resource::Reader& r, std::vector<u64>* ids);
+    bool loadBlob(LyN::Resource::Reader& reader, std::vector<u64>* ids);
     void place(const std::vector<u64>& ids, const Gear::Mat4& owner);
 
     // vt+0x20 (0xB9EEF0): the meshes of `ids` that ride no actor destroyed
@@ -117,5 +117,3 @@ private:
 };
 
 }  // namespace LyN::Navigation
-
-namespace LyN::Navigation {}  // namespace LyN::Navigation

@@ -8,26 +8,39 @@
 #include "Pilot/NavMesh.h"
 #include "Gear/Math/Math.h"
 
-// NavMeshManager (header): ActorManager.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   NavMeshManager.h                   (no class of its own)
-//   ActorManager.h                     ActorManager
+// NavMeshManager (header): the two registries of Pilot's navmeshes. ActorManager holds the frames of the actors that
+// carry a moving navmesh, by actor id, with a revision that counts every change. NavMeshManager holds the registered
+// navmeshes by id and by index, puts a request's endpoint on them, answers the box query and keeps the navlinks.
+// Was: ActorManager.h (ActorManager, now the first block) and NavMeshManager.h (NavMeshManager).
 
-namespace LyN::Pilot {}  // namespace LyN::Pilot
+// (`LyN::Resource::Reader` is declared by NavMesh.h above; the file opens with its own namespace, which the symbol
+// census scopes it by.)
 
-namespace LyN::Resource {
-class Reader;
-}
+namespace LyN::Pilot {
+
+// ActorManager (0x403980, vtable 0xD23B78): navmesh frames indexed by actor id.
+class ActorManager {
+public:
+    bool add(u16 id, const void* owner, const Gear::Mat4& frame);
+    void remove(u16 id, const void* owner);
+    void place(u16 id, const void* owner, const Gear::Mat4& frame);
+    const Gear::Mat4* frame(i32 id) const;
+    u64 revision() const { return revision_; }
+
+private:
+    struct Actor {
+        const void* owner;
+        Gear::Mat4 frame;
+    };
+
+    std::unordered_map<u16, Actor> actors_;
+    u64 revision_ = 0;
+};
 
 // Pilot::NavMeshManager (0x9C bytes, constructor 0x40A8C0, vtable 0xD238F8; the exe's singleton
 // DAT_00DF8320, made by navigation::Implementation's constructor through 0x403980): the registered
 // navmeshes by id and by index, the locate of a request's endpoint on them, and the edges the
 // pathfinder's portals are.
-namespace LyN::Pilot {
-
-class ActorManager;
-
 class NavMeshManager {
 public:
     NavMeshManager();
@@ -38,7 +51,7 @@ public:
     // vt+8 (0x40B8D0): a navmesh read from a .nav's Pilot blob and registered. Its id, or ~0 when
     // it's refused (an id already registered: "Try to load a NavMesh with an already registered
     // MeshID…", 0x427605) or can't be read, the rest of the blob then unread (0xBC6340).
-    u64 load(LyN::Resource::Reader& r);
+    u64 load(LyN::Resource::Reader& reader);
 
     // vt+0x10 (0x40B2F0 → 0x40B3E0): the mesh of that id destroyed; false when there's none
     bool destroy(u64 id);
@@ -54,8 +67,8 @@ public:
     const NavMesh* meshByIndex(u16 index) const;
 
     // 0x40FDD0: the mesh of a triangle id; 0x40DFF0 / vt+0xC0 (0x40DF40): the triangle
-    const NavMesh* meshOf(u32 tri) const { return meshByIndex(u16(tri >> 16)); }
-    const Triangle* triangle(u32 tri) const;
+    const NavMesh* meshOf(u32 triangleId) const { return meshByIndex(u16(triangleId >> NavMesh::kMeshIndexShift)); }
+    const Triangle* triangle(u32 triangleId) const;
 
     // Every registered mesh, by index.
     std::vector<const NavMesh*> meshes() const;
@@ -69,11 +82,11 @@ public:
 
     // vt+0xC4 (0x4112D0): the triangles that meet a box, from the meshes of the layer that do
     // (NavMesh.cpp)
-    void queryBox(const BoxQuery& q, std::vector<u32>* hits) const;
+    void queryBox(const BoxQuery& boxQuery, std::vector<u32>* hits) const;
 
-    // vt+0xCC (0x40E620): the edge triangle `a` shares with `b`, its two vertices in a's winding;
+    // vt+0xCC (0x40E620): the edge triangle `triangleA` shares with `triangleB`, its two vertices in A's winding;
     // false when they aren't neighbours.
-    bool portal(u32 a, u32 b, Vec4* left, Vec4* right) const;
+    bool portal(u32 triangleA, u32 triangleB, Vec4* left, Vec4* right) const;
 
     // --- The navlinks (NavLinks.cpp), held by the GlobalNavLinksManager ---
     void linksSet(GlobalNavLinksManager* links) { links_ = links; }
@@ -105,29 +118,6 @@ private:
     std::unordered_map<u64, u16> indices_;
     const ActorManager* actors_ = nullptr;
     GlobalNavLinksManager* links_ = nullptr;  // (the exe's singleton, DAT_00DF8314)
-};
-
-}  // namespace LyN::Pilot
-
-namespace LyN::Pilot {
-
-// ActorManager (0x403980, vtable 0xD23B78): navmesh frames indexed by actor id.
-class ActorManager {
-public:
-    bool add(u16 id, const void* owner, const Gear::Mat4& frame);
-    void remove(u16 id, const void* owner);
-    void place(u16 id, const void* owner, const Gear::Mat4& frame);
-    const Gear::Mat4* frame(i32 id) const;
-    u64 revision() const { return revision_; }
-
-private:
-    struct Actor {
-        const void* owner;
-        Gear::Mat4 frame;
-    };
-
-    std::unordered_map<u16, Actor> actors_;
-    u64 revision_ = 0;
 };
 
 }  // namespace LyN::Pilot

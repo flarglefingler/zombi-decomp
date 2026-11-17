@@ -9,12 +9,13 @@
 #include "Pilot/Geometry.h"
 #include "Gear/Types.h"
 
-// AstarWithFanning (header): AStarWithFanning, AStarNode, AStarNodeHashMap, AStarOpenList.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   AstarWithFanning.h                 AStarWithFanning
-//   AstarNodeHashMap.h                 AStarNode, AStarNodeHashMap
-//   AstarOpenList.h                    AStarOpenList
+// AstarWithFanning (header): Pilot's A* over the navmesh triangles. Below, in this order: the node the search
+// makes (AStarNode: a triangle or a navlink with the point it is reached at), the node map that owns the nodes
+// (AStarNodeHashMap: 128 buckets over a pool of at most 2,000), the open list (AStarOpenList: the nodes still to
+// expand, in increasing f) and the search itself (AStarWithFanning, the Pathfinder's +4).
+// Specified in docs/formats/nav.md 3.4 and 3.7.
+// Was: AstarWithFanning.h (AStarWithFanning), AstarNodeHashMap.h (AStarNode, AStarNodeHashMap),
+//      AstarOpenList.h (AStarOpenList).
 
 namespace LyN::Pilot {
 
@@ -29,14 +30,16 @@ struct AStarNode;
 // AStarHashMapNode<AStarSearchNodeType> (0x41AF29): a triangle (or navlink) the search reached
 // and the point it reaches it at, the fanning's apex.
 struct AStarNode {
+    static constexpr u32 kNone = 0xFFFFFFFF;  // "no vertex / triangle / link side" in the id fields below (-1)
+
     Vec4 pos;                  // +0: the point (in the mesh's frame)
     Vec4 posWorld;             // +0x10
-    u32 vertex = 0xFFFFFFFF;   // +0x20: (mesh index << 16) | the vertex the point is, 0xFFFF in the low half when
+    u32 vertex = kNone;        // +0x20: (mesh index << 16) | the vertex the point is, 0xFFFF in the low half when
                                // it isn't one
-    u32 pointTri = 0xFFFFFFFF; // +0x24: the triangle the point was placed for
-    u32 tri = 0xFFFFFFFF;      // +0x28: this node's triangle (the key)
+    u32 pointTri = kNone;      // +0x24: the triangle the point was placed for
+    u32 tri = kNone;           // +0x28: this node's triangle (the key)
     u64 link = ~u64(0);        // +0x30: a link node's link
-    u32 extra[2] = {0xFFFFFFFF, 0xFFFFFFFF};  // +0x38, +0x3C [I: a link's side; −1 for triangles]
+    u32 extra[2] = {kNone, kNone};  // +0x38, +0x3C [I: a link's side; −1 for triangles]
     AStarNode* parent = nullptr;  // +0x40
     f32 f = 0;                 // +0x44: the cost so far plus the estimate to the goal
     f32 g = 0;                 // +0x48: the cost so far (the path through the apexes)
@@ -47,6 +50,9 @@ struct AStarNode {
 
 class AStarNodeHashMap {
 public:
+    static constexpr u32 kBucketCount = 128;              // +0..0x1FF: the buckets, a power of two
+    static constexpr u32 kBucketMask = kBucketCount - 1;  // 0x7F: a key's bucket is key & 0x7F (0x434D41)
+
     AStarNodeHashMap();
     ~AStarNodeHashMap();
 
@@ -57,7 +63,7 @@ public:
     // bucket of `key` (a triangle's low half, 0x434D41: key & 0x7F) by the callers
     AStarNode* alloc();
     void insert(AStarNode* node, u32 key) {
-        AStarNode*& head = buckets_[key & 0x7F];
+        AStarNode*& head = buckets_[key & kBucketMask];
         if (head) node->next = head;
         head = node;
     }
@@ -67,10 +73,10 @@ public:
     u32 inUse() const { return inUse_; }  // +0x21C
 
     // the buckets in order, each chain from its head (0x4198F0, 0x419390 walk them so)
-    const std::array<AStarNode*, 128>& buckets() const { return buckets_; }
+    const std::array<AStarNode*, kBucketCount>& buckets() const { return buckets_; }
 
 private:
-    std::array<AStarNode*, 128> buckets_{};  // +0
+    std::array<AStarNode*, kBucketCount> buckets_{};  // +0
     std::vector<std::unique_ptr<AStarNode>> pool_;  // +0x200: grows by 50 (+0x200) up to 2,000 (+0x204)
     std::vector<AStarNode*> free_;  // +0x218, the most recently freed first
     u32 inUse_ = 0;                 // +0x21C
@@ -135,43 +141,46 @@ public:
     // 0x418FB0 with the cost filter (this[0]). 0: searched out, 1: the goal reached and its
     // corridor in `result`, 2: no path (a partial one built when the request allows it), 3: out
     // of nodes or no manager, 4: a path that couldn't be built.
-    int run(const PathCostFilter& filter, const PathRequest& req, const NavIndex& start, const NavIndex& end,
+    int run(const PathCostFilter& filter, const PathRequest& request, const NavIndex& start, const NavIndex& end,
             PathResult* result);
 
     // The nodes of the last search (tools: zd_nav prints how many it made).
     const AStarNodeHashMap& nodes() const { return nodes_; }
 
 private:
-    int init(const PathRequest& req, const NavIndex& start, const NavIndex& end, PathResult* result);
-    int pushStart(const PathRequest& req, const NavIndex& start, PathResult* result);
-    int step(const PathRequest& req, PathResult* result);
-    int expandStart(AStarNode* node, const NavMesh& mesh, const Vec4& startPos, const PathRequest& req,
+    int init(const PathRequest& request, const NavIndex& start, const NavIndex& end, PathResult* result);
+    int pushStart(const PathRequest& request, const NavIndex& start, PathResult* result);
+    int step(const PathRequest& request, PathResult* result);
+    int expandStart(AStarNode* node, const NavMesh& mesh, const Vec4& startPos, const PathRequest& request,
                     PathResult* result);
-    int expandTriangle(AStarNode* node, const NavMesh& mesh, const PathRequest& req, PathResult* result);
-    int expandEdge(AStarNode* node, const NavMesh& mesh, const Triangle& tri, u32 edge, const PathRequest& req);
-    int expandLinks(AStarNode* node, const NavMesh& mesh, const PathRequest& req);
-    int expandLinkNode(AStarNode* node, const NavMesh& mesh);
+    int expandTriangle(AStarNode* node, const NavMesh& mesh, const PathRequest& request, PathResult* result);
+    int expandEdge(AStarNode* node, const NavMesh& mesh, const Triangle& triangle, u32 edge,
+                   const PathRequest& request);
+    int expandLinks(AStarNode* node, const NavMesh& mesh, const PathRequest& request);
+    int expandLinkNode(AStarNode* linkNode, const NavMesh& mesh);
 
     // 0x404120: one of a link side's points in the world (through its mesh's frame when it moves)
     Vec4 sidePoint(const NavLink::Side& side, int index) const;
-    static void setApex(AStarNode* n, const Vec4& pos, const Vec4& posWorld, bool apexFlag, u32 vertex, u32 pointTri,
+    static void setApex(AStarNode* node, const Vec4& pos, const Vec4& posWorld, bool apexFlag, u32 vertex, u32 pointTri,
                         u64 link);
-    bool canEnter(const AStarNode* node, const NavMesh& mesh, const Triangle& tri, u32 next,
-                  const PathRequest& req) const;
-    bool areaAllows(const Triangle& from, const Triangle& to, const PathRequest& req) const;
+    bool canEnter(const AStarNode* node, const NavMesh& mesh, const Triangle& triangle, u32 next,
+                  const PathRequest& request) const;
+    bool areaAllows(const Triangle& from, const Triangle& to, const PathRequest& request) const;
     bool pointIsEdgeVertex(const AStarNode* node, const NavMesh& mesh, const u32 edge[2]) const;
-    AStarNode* nodeFor(AStarNode* existing, u32 tri);
+    AStarNode* nodeFor(AStarNode* existing, u32 triangle);
     int keepApex(AStarNode* existing, AStarNode* parent, u32 next, bool apexIsVertex);
     int turnAt(AStarNode* existing, AStarNode* parent, const NavMesh& mesh, u32 next, const Vec4& point);
     int turnAtVertex(AStarNode* existing, AStarNode* parent, const NavMesh& mesh, u32 next, const u32 edge[2],
-                     const Vec4& p0, const Vec4& p1);
+                     const Vec4& point0, const Vec4& point1);
     static void copyApex(AStarNode* to, const AStarNode* from);
     bool buildPath(PathResult* result, const AStarNode* node) const;
     bool buildPartial(PathResult* result) const;
 
+    static constexpr u16 kNoMeshFrame = 0xFFFF;  // frameMesh_ when the goal is in the world's frame (no moving mesh)
+
     const NavMeshManager& meshes_;
     const PathCostFilter* filter_ = nullptr;  // +0
-    u16 frameMesh_ = 0xFFFF;                  // +4: the moving mesh whose frame the goal is in
+    u16 frameMesh_ = kNoMeshFrame;            // +4: the moving mesh whose frame the goal is in
     u32 goalTri_ = kNoTriangle;               // +0x1C
     Vec4 goalLocal_;                          // +0x20
     Vec4 goalWorld_;                          // +0x30

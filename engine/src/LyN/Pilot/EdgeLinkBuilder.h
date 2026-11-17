@@ -3,15 +3,15 @@
 #include <memory>
 #include <vector>
 
+#include "Pilot/Geometry.h"
 #include "Pilot/NavLinks.h"
 #include "Pilot/NavMesh.h"
-#include "Pilot/Geometry.h"
 
-// EdgeLinkBuilder (header): EdgeLinkBuilder.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   EdgeLinkBuilder.h                  EdgeLinkBuilder
-//   EdgeLinkGeometry.h                 (no class of its own)
+// EdgeLinkBuilder (header): the builder of Pilot's segment links, and the geometry tests it is made of.
+//   EdgeLinkBuilder  one navlink descriptor of kind 1 (two segments) into its navlinks (0x44CA90).
+//   (free functions) the tests between a link's segment and a triangle, each as the exe computes it; NavMesh's box
+//                    query uses boxMeetsTriangle, and the exe-comparison tool (Host/Tools/nav_edge_check) all of them.
+// Was: EdgeLinkBuilder.h (the builder), EdgeLinkGeometry.h (the geometry tests: the second block below).
 
 namespace LyN::Pilot {
 
@@ -42,35 +42,44 @@ private:
 // counting. The points the ends or c's projection make are kept in `last`, up to two (`count`);
 // `l` weighs the projection's distance from the nearer end. True for a projection well (over 2 cm)
 // inside the segment, else the count being two.
-bool segmentCovers(const Vec4& a, const Vec4& b, const Vec4& c, u8* count, Vec4* last, f32 l);
+// (The exe's a, b, c, l are segmentStart, segmentEnd, point, length.)
+bool segmentCovers(const Vec4& segmentStart, const Vec4& segmentEnd, const Vec4& point, u8* count, Vec4* last,
+                   f32 length);
 
 // 0x44DA90: the segment (a, b) of length len and the edge (v0, v1) of length elen overlap along
 // their length: each one's ends against the other
-bool segmentsOverlap(const Vec4& a, const Vec4& b, const Vec4& v0, const Vec4& v1, f32 len, f32 elen);
+// (a, b, v0, v1, len, elen are segmentStart, segmentEnd, edgeStart, edgeEnd, length, edgeLength.)
+bool segmentsOverlap(const Vec4& segmentStart, const Vec4& segmentEnd, const Vec4& edgeStart, const Vec4& edgeEnd,
+                     f32 length, f32 edgeLength);
 
 // 0x44ECE0: where the segment (a, b), of unit direction dir and length len, leaves the triangle v:
 // its crossings with the edges, or the edge it runs along, into pts[*count..1]. True once two points
 // are held.
-bool clipEdges(const Vec4& a, const Vec4& b, const Vec4& dir, f32 len, const Vec4 v[3], u8* count, Vec4 pts[2]);
+// (a, b, dir, len, v, pts are segmentStart, segmentEnd, direction, length, vertices, points.)
+bool clipEdges(const Vec4& segmentStart, const Vec4& segmentEnd, const Vec4& direction, f32 length,
+               const Vec4 vertices[3], u8* count, Vec4 points[2]);
 
 // 0x44F100: failing that, a border edge (no neighbour across it) within 30 degrees of the segment that
 // it overlaps is the sub-segment: p0 and p1 its ends
-bool borderEdge(const NavMesh& mesh, u16 tri, const Vec4 v[3], const Vec4& a, const Vec4& b, const Vec4& dir, f32 len,
-                Vec4* p0, Vec4* p1);
+// (a, b, dir, len, p0, p1 are segmentStart, segmentEnd, direction, length, start, end.)
+bool borderEdge(const NavMesh& mesh, u16 triangle, const Vec4 vertices[3], const Vec4& segmentStart,
+                const Vec4& segmentEnd, const Vec4& direction, f32 length, Vec4* start, Vec4* end);
 
 // 0x402ED0 + 0x402CC0: the axes of the box about a segment of direction dir, the rows of the matrix
 // whose second row is dir and whose third starts as the up axis (a diagonal along it), made orthonormal
-void boxAxes(const Vec4& dir, Vec4 axis[3]);
+void boxAxes(const Vec4& direction, Vec4 axis[3]);
 
 // The triangle (v0, v1, v2) against the box (0x409690, as the box shape of 0x42DB60 asks it): the
 // separating axis test, touching counts as meeting. [I] 0x409690 clips the triangle against the box slab
 // by slab; the result is the same overlap test (tools/pilot_edge_golden.py checks it against the exe),
 // not its operation order.
-bool boxMeetsTriangle(const BoxQuery& q, const Vec4& v0, const Vec4& v1, const Vec4& v2);
+// (q, v0, v1, v2 are box, corner0, corner1, corner2.)
+bool boxMeetsTriangle(const BoxQuery& box, const Vec4& corner0, const Vec4& corner1, const Vec4& corner2);
 
 // 0x401B30 (the box 0x403040 makes, its axes normalised again by 0x405500): the box about the
 // segment from `start`, of direction dir and length len, as wide as the radius; length and radius at
 // least 5 cm. Only the box's fields are set.
-void segmentBox(const Vec4& start, const Vec4& dir, f32 len, f32 radius, BoxQuery* q);
+// (dir, len, q are direction, length, box.)
+void segmentBox(const Vec4& start, const Vec4& direction, f32 length, f32 radius, BoxQuery* box);
 
 }  // namespace LyN::Pilot
