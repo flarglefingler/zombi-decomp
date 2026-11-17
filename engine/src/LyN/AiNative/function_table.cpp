@@ -2,7 +2,7 @@
 
 #include "Actions/ActionNatives.h"
 #include "Camera/View.h"
-#include "Dynamics/DynamicsNatives.h"
+#include "Dynamics/DynamicsModifier.h"
 #include "Input/Input.h"
 #include "K3D/MaterialAnimation/material_anim_natives.h"
 #include "Events/EventNatives.h"

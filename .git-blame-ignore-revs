@@ -143,3 +143,7 @@ cd1ee4ddedc6a929a7be38d9ea2998b8f3e03983
 33172d819c62ac01d6b70af4a230696b7c698cfd
 # wave 5.1d: the readability rewrite of MotionLibrary (QueryRecord, WorldQuery, Rays, ShapeMesh, MeshTree, Shapes, ConvexPolytope, Islands, Solver)
 8dc41da5a471058713c659362dbbe1eab69907e3
+# wave 5.2a: the readability rewrite of Motion (PhysicsBody, HitSurface, ContactReports, PhysicsEntity, PhysicsWorld, PhysicsZones)
+dcb814ab2378570b44acc32e3e67c6db1bf057ea
+# wave 5.2b: the readability rewrite of MotionSetup, Physics, Dynamics, CollisionObject (MtnEffector, File, MotionSetupModifier, MotionBody, Queries, Dyn, DynamicsModifier, COB, Reaper, CollisionModifier)
+f04df1b00fce234d157c7a5428dffa510edb145f

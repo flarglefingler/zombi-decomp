@@ -230,7 +230,7 @@
 #include "Tools/Play/kit_triggers.h"
 #include "Tools/Play/motion_listing.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
-#include "Motion/physics_entity.h"
+#include "Motion/PhysicsEntity.h"
 #include "Objects/GameObject.h"
 #include "Particles/ParticleModifier.h"
 #include "Gear/Math/CrtRand.h"

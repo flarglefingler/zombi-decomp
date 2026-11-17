@@ -9,34 +9,43 @@
 #include "Objects/modifier.h"
 #include "Sound/SLib/Resources/Smp.h"
 
+// The MOTION modifier, class Modifier of LyN::Motion (component class 0x44, the .mtn file): an object's rigid
+// bodies, zones and ragdoll. It holds the shared file (File.h) and the physics side made from it for each object:
+// the entity, the bodies, the constraints and the effectors (MtnEffector.h), and the two contact sounds.
+// This file was already one class: no old files are folded in. Specified in docs/formats/motion.md 3.
+
 namespace LyN::MotionLibrary {
 class MeshData;
-}
+}  // namespace LyN::MotionLibrary
+
 namespace LyN::Skeleton {
 class Modifier;
-}
+}  // namespace LyN::Skeleton
+
+namespace LyN::Motion {
+
+class MotionBody;
+class MtnEffector;
+class PhysicsEntity;
+struct GameMaterials;
+struct MeshGeometry;
+struct MtnConstraint;
 
 // The MOTION modifier (component class 0x44, .mtn; vtable 0xCA3CD8, loader 0x7C8320 through
 // 0x7C8270; docs/formats/motion.md 3): an object's rigid bodies, zones and ragdoll in "Physics
 // Main World". Its file is shared between the objects that have it; each modifier in the world has
 // its own physics side: its entity (+0x40), its bodies (+0x34, Motion/MotionSetup/MotionBody.h), made when it
 // enters the world (AfterLoading 0x7C8150) and put in the world at its object's init (0x7506C0),
-// when the physics manager exists (Motion/physics.h).
-namespace LyN::Motion {
-
-class MotionBody;
-struct MtnConstraint;
-class MtnEffector;
-class PhysicsEntity;
-struct GameMaterials;
-struct MeshGeometry;
-
+// when the physics manager exists (Motion/PhysicsWorld.h).
 class Modifier final : public LyN::Objects::Modifier {
 public:
+    // The impact's and the slide's sounds (+0x64 / +0x68)
+    static constexpr int kContactSoundCount = 2;
+
     Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const File> file, const LyN::BigFile::Library* library);
 
     // A copy has the file, not the physics side, which it makes when it enters the world
-    Modifier(const Modifier& o);
+    Modifier(const Modifier& other);
     ~Modifier() override;
 
     // Reads the .mtn (Motion/MotionSetup/File.h). Throws core::LoadError.
@@ -66,23 +75,23 @@ public:
 
     PhysicsEntity* entity() const { return entity_.get(); }  // +0x40
     size_t bodyCount() const { return bodies_.size(); }
-    MotionBody& body(size_t i) { return *bodies_[i]; }
+    MotionBody& body(size_t index) { return *bodies_[index]; }
 
     // 0x7508E0 (the entity's vt+0x40): each body on its target (0x740350), its velocities zeroed
     void resetBodiesToTargets();
     LyN::Skeleton::Modifier* skeleton() const { return skeleton_; }  // +0x2C
 
-    // Its constraints (Motion/MotionSetup/mtn_constraint.h), in the file's order
+    // Its constraints (Motion/MotionSetup/MtnEffector.h), in the file's order
     size_t constraintCount() const { return constraints_.size(); }
-    MtnConstraint& constraint(size_t i) { return *constraints_[i]; }
+    MtnConstraint& constraint(size_t index) { return *constraints_[index]; }
 
     // 0x7A8990: the first of its constraints whose attached body (0x7C3AF0) is `body`
     MtnConstraint* constraintOfAttached(const MotionBody& body) const;
 
     // +0x70: the constraints (its own or another modifier's) whose attached body is one of its
     // (0x7C48C0 adds and takes out), whose joints its entry into the world tries again (0x750780)
-    void attachedAdd(MtnConstraint* c) { attached_.push_back(c); }
-    void attachedRemove(MtnConstraint* c);
+    void attachedAdd(MtnConstraint* constraint) { attached_.push_back(constraint); }
+    void attachedRemove(MtnConstraint* constraint);
 
     // 0x7521D0: each body's drive (0x741220) with the frame dt
     void prePhysics(f32 dt);
@@ -91,12 +100,12 @@ public:
     void writeBack();
 
     // 0x7A0DA0 (entity vt+0x48): an effector command: the effector of that id triggered with the
-    // value (Motion/MotionSetup/effector.h)
+    // value (Motion/MotionSetup/MtnEffector.h)
     void command(i32 id, f32 value);
 
     // Its effectors (+0x90 / +0x94 / +0x98), in the file's order
     size_t effectorCount() const { return effectors_.size(); }
-    MtnEffector& effector(size_t i) { return *effectors_[i]; }
+    MtnEffector& effector(size_t index) { return *effectors_[index]; }
 
     // +0x64 / +0x68: the contact sounds (the impact's, the slide's: the file's keys and types as
     // SLib's sounds), null without one
@@ -110,20 +119,20 @@ public:
     Gear::Mat4 objectRotationMatrix() const;
     Gear::Vec3 objectScale() const;
 
-    // A .geo's mesh data for its shapes, with its triangles' game materials (Motion/geometry.h)
+    // A .geo's mesh data for its shapes, with its triangles' game materials (Motion/HitSurface.h)
     std::shared_ptr<const LyN::MotionLibrary::MeshData> meshData(u32 geoKey) const;
     std::shared_ptr<const MeshGeometry> meshGeometry(u32 geoKey) const;
 
-    // Its .gml's materials (the header's key, +0x44; Motion/game_materials.h), null without one
+    // Its .gml's materials (the header's key, +0x44; Motion/HitSurface.h), null without one
     std::shared_ptr<const GameMaterials> gameMaterials() const;
 
-    // Its .mat's materials' sound ids by slot (+0x48, the .mta's +0x20; Motion/hit_surface.h), null
+    // Its .mat's materials' sound ids by slot (+0x48, the .mta's +0x20; Motion/HitSurface.h), null
     // without a .mat
     std::shared_ptr<const std::vector<u32>> surfaceSounds() const;
 
 private:
-    void createPhysics();  // 0x750C90 with the lists frozen
-    void addToWorld();     // 0x750780
+    void createPhysics();    // 0x750C90 with the lists frozen
+    void addToWorld();       // 0x750780
     void removeFromWorld();  // 0x751E80
 
     std::shared_ptr<const File> file_;
@@ -134,7 +143,7 @@ private:
     std::vector<std::unique_ptr<MtnConstraint>> constraints_;
     std::vector<MtnConstraint*> attached_;  // +0x70
     std::vector<std::unique_ptr<MtnEffector>> effectors_;
-    LyN::Sound::Bank::Item contactSounds_[2];
+    LyN::Sound::Bank::Item contactSounds_[kContactSoundCount];
     LyN::Skeleton::Modifier* skeleton_ = nullptr;
 };
 

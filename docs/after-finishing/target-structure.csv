@@ -289,8 +289,8 @@ engine/src/lyn/cam/view.cpp,engine/src/LyN/Camera/View.cpp,move,,LyN::Camera,
 engine/src/lyn/cam/view.h,engine/src/LyN/Camera/View.h,move,,LyN::Camera,
 engine/src/lyn/cob/cob.cpp,engine/src/LyN/CollisionObject/COB.cpp,move,,LyN::CollisionObject,
 engine/src/lyn/cob/cob.h,engine/src/LyN/CollisionObject/COB.h,move,,LyN::CollisionObject,
-engine/src/lyn/cob/gmat.cpp,engine/src/LyN/CollisionObject/CollisionModifier.cpp,merge-into,CollisionObject/CollisionModifier,LyN::CollisionObject,merge 2/2; file=Gmat.cpp
-engine/src/lyn/cob/gmat.h,engine/src/LyN/CollisionObject/CollisionModifier.h,merge-into,CollisionObject/CollisionModifier,LyN::CollisionObject,merge 2/2; file=Gmat.h
+engine/src/lyn/cob/gmat.cpp,engine/src/LyN/CollisionObject/CollisionModifier.cpp,move,,LyN::CollisionObject,merged in wave 5 (merge 2/2)
+engine/src/lyn/cob/gmat.h,engine/src/LyN/CollisionObject/CollisionModifier.h,move,,LyN::CollisionObject,merged in wave 5 (merge 2/2)
 engine/src/lyn/cob/modifier.cpp,engine/src/LyN/CollisionObject/CollisionModifier.cpp,move,,LyN::CollisionObject,
 engine/src/lyn/cob/modifier.h,engine/src/LyN/CollisionObject/CollisionModifier.h,move,,LyN::CollisionObject,
 engine/src/lyn/cob/reaper.cpp,engine/src/LyN/CollisionObject/Reaper.cpp,move,,LyN::CollisionObject,
@@ -303,8 +303,8 @@ engine/src/lyn/dyn/dyn.cpp,engine/src/LyN/Dynamics/Dyn.cpp,move,,LyN::Dynamics,
 engine/src/lyn/dyn/dyn.h,engine/src/LyN/Dynamics/Dyn.h,move,,LyN::Dynamics,
 engine/src/lyn/dyn/modifier.cpp,engine/src/LyN/Dynamics/DynamicsModifier.cpp,move,,LyN::Dynamics,
 engine/src/lyn/dyn/modifier.h,engine/src/LyN/Dynamics/DynamicsModifier.h,move,,LyN::Dynamics,
-engine/src/lyn/dyn/natives.cpp,engine/src/LyN/Dynamics/DynamicsModifier.cpp,merge-into,Dynamics/DynamicsModifier,LyN::Dynamics,merge 2/2; file=DynamicsNatives.cpp
-engine/src/lyn/dyn/natives.h,engine/src/LyN/Dynamics/DynamicsModifier.h,merge-into,Dynamics/DynamicsModifier,LyN::Dynamics,merge 2/2; file=DynamicsNatives.h
+engine/src/lyn/dyn/natives.cpp,engine/src/LyN/Dynamics/DynamicsModifier.cpp,move,,LyN::Dynamics,merged in wave 5 (merge 2/2)
+engine/src/lyn/dyn/natives.h,engine/src/LyN/Dynamics/DynamicsModifier.h,move,,LyN::Dynamics,merged in wave 5 (merge 2/2)
 engine/src/lyn/edgeanim/animation.cpp,engine/src/LyN/EdgeAnimation/EdgeAnimation.cpp,move,,LyN::EdgeAnimation,
 engine/src/lyn/edgeanim/animation.h,engine/src/LyN/EdgeAnimation/EdgeAnimation.h,move,,LyN::EdgeAnimation,
 engine/src/lyn/edgeanim/blend.cpp,engine/src/LyN/EdgeAnimation/AnimationTrackList.cpp,merge-into,EdgeAnimation/AnimationTrackList,LyN::EdgeAnimation,merge 4/4; file=Blend.cpp
@@ -775,50 +775,50 @@ engine/src/lyn/mot/v4.h,engine/src/LyN/MotionLibrary/Math.h,move,,LyN::MotionLib
 engine/src/lyn/mot/world.cpp,engine/src/LyN/MotionLibrary/MotWorld.cpp,move,,LyN::MotionLibrary,
 engine/src/lyn/mot/world.h,engine/src/LyN/MotionLibrary/MotWorld.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/3)
 engine/src/lyn/mot/world_desc.h,engine/src/LyN/MotionLibrary/MotWorld.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/3)
-engine/src/lyn/motion/body_box_query.cpp,engine/src/LyN/Motion/PhysicsBody.cpp,merge-into,Motion/PhysicsBody,LyN::Motion,merge 3/3
-engine/src/lyn/motion/body_box_query.h,engine/src/LyN/Motion/PhysicsBody.h,merge-into,Motion/PhysicsBody,LyN::Motion,merge 3/3
-engine/src/lyn/motion/collision_group.cpp,engine/src/LyN/Motion/HitSurface.cpp,merge-into,Motion/HitSurface,LyN::Motion,merge 4/4
-engine/src/lyn/motion/collision_group.h,engine/src/LyN/Motion/HitSurface.h,merge-into,Motion/HitSurface,LyN::Motion,merge 4/4
-engine/src/lyn/motion/contact_analysis.cpp,engine/src/LyN/Motion/ContactReports.cpp,merge-into,Motion/ContactReports,LyN::Motion,merge 3/4
-engine/src/lyn/motion/contact_analysis.h,engine/src/LyN/Motion/ContactReports.h,merge-into,Motion/ContactReports,LyN::Motion,merge 3/4
-engine/src/lyn/motion/contact_report.cpp,engine/src/LyN/Motion/ContactReports.cpp,merge-into,Motion/ContactReports,LyN::Motion,merge 1/4
-engine/src/lyn/motion/contact_report.h,engine/src/LyN/Motion/ContactReports.h,merge-into,Motion/ContactReports,LyN::Motion,merge 1/4
-engine/src/lyn/motion/extraction.cpp,engine/src/LyN/Motion/PhysicsEntity.cpp,merge-into,Motion/PhysicsEntity,LyN::Motion,merge 4/4; file=Extraction.cpp
-engine/src/lyn/motion/game_materials.cpp,engine/src/LyN/Motion/HitSurface.cpp,merge-into,Motion/HitSurface,LyN::Motion,merge 2/4
-engine/src/lyn/motion/game_materials.h,engine/src/LyN/Motion/HitSurface.h,merge-into,Motion/HitSurface,LyN::Motion,merge 2/4
-engine/src/lyn/motion/geometry.cpp,engine/src/LyN/Motion/HitSurface.cpp,merge-into,Motion/HitSurface,LyN::Motion,merge 3/4
-engine/src/lyn/motion/geometry.h,engine/src/LyN/Motion/HitSurface.h,merge-into,Motion/HitSurface,LyN::Motion,merge 3/4
-engine/src/lyn/motion/hit_surface.cpp,engine/src/LyN/Motion/HitSurface.cpp,merge-into,Motion/HitSurface,LyN::Motion,merge 1/4
-engine/src/lyn/motion/hit_surface.h,engine/src/LyN/Motion/HitSurface.h,merge-into,Motion/HitSurface,LyN::Motion,merge 1/4
-engine/src/lyn/motion/joint.cpp,engine/src/LyN/Motion/PhysicsEntity.cpp,merge-into,Motion/PhysicsEntity,LyN::Motion,merge 3/4; file=Joint.cpp
-engine/src/lyn/motion/joint.h,engine/src/LyN/Motion/PhysicsEntity.h,merge-into,Motion/PhysicsEntity,LyN::Motion,merge 3/4; file=Joint.h
-engine/src/lyn/motion/mtn/effector.cpp,engine/src/LyN/Motion/MotionSetup/MtnEffector.cpp,merge-into,Motion/MotionSetup/MtnEffector,LyN::Motion,merge 1/2
-engine/src/lyn/motion/mtn/effector.h,engine/src/LyN/Motion/MotionSetup/MtnEffector.h,merge-into,Motion/MotionSetup/MtnEffector,LyN::Motion,merge 1/2
+engine/src/lyn/motion/body_box_query.cpp,engine/src/LyN/Motion/PhysicsBody.cpp,move,,LyN::Motion,merged in wave 5 (merge 3/3)
+engine/src/lyn/motion/body_box_query.h,engine/src/LyN/Motion/PhysicsBody.h,move,,LyN::Motion,merged in wave 5 (merge 3/3)
+engine/src/lyn/motion/collision_group.cpp,engine/src/LyN/Motion/HitSurface.cpp,move,,LyN::Motion,merged in wave 5 (merge 4/4)
+engine/src/lyn/motion/collision_group.h,engine/src/LyN/Motion/HitSurface.h,move,,LyN::Motion,merged in wave 5 (merge 4/4)
+engine/src/lyn/motion/contact_analysis.cpp,engine/src/LyN/Motion/ContactReports.cpp,move,,LyN::Motion,merged in wave 5 (merge 3/4)
+engine/src/lyn/motion/contact_analysis.h,engine/src/LyN/Motion/ContactReports.h,move,,LyN::Motion,merged in wave 5 (merge 3/4)
+engine/src/lyn/motion/contact_report.cpp,engine/src/LyN/Motion/ContactReports.cpp,move,,LyN::Motion,merged in wave 5 (merge 1/4)
+engine/src/lyn/motion/contact_report.h,engine/src/LyN/Motion/ContactReports.h,move,,LyN::Motion,merged in wave 5 (merge 1/4)
+engine/src/lyn/motion/extraction.cpp,engine/src/LyN/Motion/PhysicsEntity.cpp,move,,LyN::Motion,merged in wave 5 (merge 4/4)
+engine/src/lyn/motion/game_materials.cpp,engine/src/LyN/Motion/HitSurface.cpp,move,,LyN::Motion,merged in wave 5 (merge 2/4)
+engine/src/lyn/motion/game_materials.h,engine/src/LyN/Motion/HitSurface.h,move,,LyN::Motion,merged in wave 5 (merge 2/4)
+engine/src/lyn/motion/geometry.cpp,engine/src/LyN/Motion/HitSurface.cpp,move,,LyN::Motion,merged in wave 5 (merge 3/4)
+engine/src/lyn/motion/geometry.h,engine/src/LyN/Motion/HitSurface.h,move,,LyN::Motion,merged in wave 5 (merge 3/4)
+engine/src/lyn/motion/hit_surface.cpp,engine/src/LyN/Motion/HitSurface.cpp,move,,LyN::Motion,merged in wave 5 (merge 1/4)
+engine/src/lyn/motion/hit_surface.h,engine/src/LyN/Motion/HitSurface.h,move,,LyN::Motion,merged in wave 5 (merge 1/4)
+engine/src/lyn/motion/joint.cpp,engine/src/LyN/Motion/PhysicsEntity.cpp,move,,LyN::Motion,merged in wave 5 (merge 3/4)
+engine/src/lyn/motion/joint.h,engine/src/LyN/Motion/PhysicsEntity.h,move,,LyN::Motion,merged in wave 5 (merge 3/4)
+engine/src/lyn/motion/mtn/effector.cpp,engine/src/LyN/Motion/MotionSetup/MtnEffector.cpp,move,,LyN::Motion,merged in wave 5 (merge 1/2)
+engine/src/lyn/motion/mtn/effector.h,engine/src/LyN/Motion/MotionSetup/MtnEffector.h,move,,LyN::Motion,merged in wave 5 (merge 1/2)
 engine/src/lyn/motion/mtn/file.cpp,engine/src/LyN/Motion/MotionSetup/File.cpp,move,,LyN::Motion,
 engine/src/lyn/motion/mtn/file.h,engine/src/LyN/Motion/MotionSetup/File.h,move,,LyN::Motion,
 engine/src/lyn/motion/mtn/modifier.cpp,engine/src/LyN/Motion/MotionSetup/MotionSetupModifier.cpp,move,,LyN::Motion,
 engine/src/lyn/motion/mtn/modifier.h,engine/src/LyN/Motion/MotionSetup/MotionSetupModifier.h,move,,LyN::Motion,
 engine/src/lyn/motion/mtn/motion_body.cpp,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,move,,LyN::Motion,
 engine/src/lyn/motion/mtn/motion_body.h,engine/src/LyN/Motion/MotionSetup/MotionBody.h,move,,LyN::Motion,
-engine/src/lyn/motion/mtn/mtn_constraint.cpp,engine/src/LyN/Motion/MotionSetup/MtnEffector.cpp,merge-into,Motion/MotionSetup/MtnEffector,LyN::Motion,merge 2/2
-engine/src/lyn/motion/mtn/mtn_constraint.h,engine/src/LyN/Motion/MotionSetup/MtnEffector.h,merge-into,Motion/MotionSetup/MtnEffector,LyN::Motion,merge 2/2
-engine/src/lyn/motion/overlap_report.h,engine/src/LyN/Motion/ContactReports.h,merge-into,Motion/ContactReports,LyN::Motion,merge 2/4
-engine/src/lyn/motion/physics.cpp,engine/src/LyN/Motion/PhysicsWorld.cpp,merge-into,Motion/PhysicsWorld,LyN::Motion,merge 2/2
-engine/src/lyn/motion/physics.h,engine/src/LyN/Motion/PhysicsWorld.h,merge-into,Motion/PhysicsWorld,LyN::Motion,merge 2/2
-engine/src/lyn/motion/physics_body.cpp,engine/src/LyN/Motion/PhysicsBody.cpp,merge-into,Motion/PhysicsBody,LyN::Motion,merge 1/3
-engine/src/lyn/motion/physics_body.h,engine/src/LyN/Motion/PhysicsBody.h,merge-into,Motion/PhysicsBody,LyN::Motion,merge 1/3
-engine/src/lyn/motion/physics_body_ignore.cpp,engine/src/LyN/Motion/PhysicsBody.cpp,merge-into,Motion/PhysicsBody,LyN::Motion,merge 2/3
-engine/src/lyn/motion/physics_entity.cpp,engine/src/LyN/Motion/PhysicsEntity.cpp,merge-into,Motion/PhysicsEntity,LyN::Motion,merge 1/4
-engine/src/lyn/motion/physics_entity.h,engine/src/LyN/Motion/PhysicsEntity.h,merge-into,Motion/PhysicsEntity,LyN::Motion,merge 1/4
-engine/src/lyn/motion/physics_shape.cpp,engine/src/LyN/Motion/PhysicsEntity.cpp,merge-into,Motion/PhysicsEntity,LyN::Motion,merge 2/4
-engine/src/lyn/motion/physics_shape.h,engine/src/LyN/Motion/PhysicsEntity.h,merge-into,Motion/PhysicsEntity,LyN::Motion,merge 2/4
-engine/src/lyn/motion/physics_world.cpp,engine/src/LyN/Motion/PhysicsWorld.cpp,merge-into,Motion/PhysicsWorld,LyN::Motion,merge 1/2
-engine/src/lyn/motion/physics_world.h,engine/src/LyN/Motion/PhysicsWorld.h,merge-into,Motion/PhysicsWorld,LyN::Motion,merge 1/2
-engine/src/lyn/motion/sound_play.cpp,engine/src/LyN/Motion/ContactReports.cpp,merge-into,Motion/ContactReports,LyN::Motion,merge 4/4
-engine/src/lyn/motion/sound_play.h,engine/src/LyN/Motion/ContactReports.h,merge-into,Motion/ContactReports,LyN::Motion,merge 4/4
-engine/src/lyn/motion/zone_door.cpp,engine/src/LyN/Motion/PhysicsZones.cpp,merge-into,Motion/PhysicsZones,LyN::Motion,merge 1/3
-engine/src/lyn/motion/zone_floating.cpp,engine/src/LyN/Motion/PhysicsZones.cpp,merge-into,Motion/PhysicsZones,LyN::Motion,merge 2/3
-engine/src/lyn/motion/zone_repulsive.cpp,engine/src/LyN/Motion/PhysicsZones.cpp,merge-into,Motion/PhysicsZones,LyN::Motion,merge 3/3
+engine/src/lyn/motion/mtn/mtn_constraint.cpp,engine/src/LyN/Motion/MotionSetup/MtnEffector.cpp,move,,LyN::Motion,merged in wave 5 (merge 2/2)
+engine/src/lyn/motion/mtn/mtn_constraint.h,engine/src/LyN/Motion/MotionSetup/MtnEffector.h,move,,LyN::Motion,merged in wave 5 (merge 2/2)
+engine/src/lyn/motion/overlap_report.h,engine/src/LyN/Motion/ContactReports.h,move,,LyN::Motion,merged in wave 5 (merge 2/4)
+engine/src/lyn/motion/physics.cpp,engine/src/LyN/Motion/PhysicsWorld.cpp,move,,LyN::Motion,merged in wave 5 (merge 2/2)
+engine/src/lyn/motion/physics.h,engine/src/LyN/Motion/PhysicsWorld.h,move,,LyN::Motion,merged in wave 5 (merge 2/2)
+engine/src/lyn/motion/physics_body.cpp,engine/src/LyN/Motion/PhysicsBody.cpp,move,,LyN::Motion,merged in wave 5 (merge 1/3)
+engine/src/lyn/motion/physics_body.h,engine/src/LyN/Motion/PhysicsBody.h,move,,LyN::Motion,merged in wave 5 (merge 1/3)
+engine/src/lyn/motion/physics_body_ignore.cpp,engine/src/LyN/Motion/PhysicsBody.cpp,move,,LyN::Motion,merged in wave 5 (merge 2/3)
+engine/src/lyn/motion/physics_entity.cpp,engine/src/LyN/Motion/PhysicsEntity.cpp,move,,LyN::Motion,merged in wave 5 (merge 1/4)
+engine/src/lyn/motion/physics_entity.h,engine/src/LyN/Motion/PhysicsEntity.h,move,,LyN::Motion,merged in wave 5 (merge 1/4)
+engine/src/lyn/motion/physics_shape.cpp,engine/src/LyN/Motion/PhysicsEntity.cpp,move,,LyN::Motion,merged in wave 5 (merge 2/4)
+engine/src/lyn/motion/physics_shape.h,engine/src/LyN/Motion/PhysicsEntity.h,move,,LyN::Motion,merged in wave 5 (merge 2/4)
+engine/src/lyn/motion/physics_world.cpp,engine/src/LyN/Motion/PhysicsWorld.cpp,move,,LyN::Motion,merged in wave 5 (merge 1/2)
+engine/src/lyn/motion/physics_world.h,engine/src/LyN/Motion/PhysicsWorld.h,move,,LyN::Motion,merged in wave 5 (merge 1/2)
+engine/src/lyn/motion/sound_play.cpp,engine/src/LyN/Motion/ContactReports.cpp,move,,LyN::Motion,merged in wave 5 (merge 4/4)
+engine/src/lyn/motion/sound_play.h,engine/src/LyN/Motion/ContactReports.h,move,,LyN::Motion,merged in wave 5 (merge 4/4)
+engine/src/lyn/motion/zone_door.cpp,engine/src/LyN/Motion/PhysicsZones.cpp,move,,LyN::Motion,merged in wave 5 (merge 1/3)
+engine/src/lyn/motion/zone_floating.cpp,engine/src/LyN/Motion/PhysicsZones.cpp,move,,LyN::Motion,merged in wave 5 (merge 2/3)
+engine/src/lyn/motion/zone_repulsive.cpp,engine/src/LyN/Motion/PhysicsZones.cpp,move,,LyN::Motion,merged in wave 5 (merge 3/3)
 engine/src/lyn/mth/float.cpp,engine/src/LyN/Math/Float.cpp,merge-into,Math/Float,LyN::Math,merge 1/5
 engine/src/lyn/mth/float.h,engine/src/LyN/Math/Float.h,merge-into,Math/Float,LyN::Math,merge 1/5
 engine/src/lyn/mth/float_curve.cpp,engine/src/LyN/Math/Float.cpp,merge-into,Math/Float,LyN::Math,merge 2/5
@@ -878,8 +878,8 @@ engine/src/lyn/obj/natives.cpp,engine/src/LyN/Objects/ObjectNatives.cpp,move,,Ly
 engine/src/lyn/obj/natives.h,engine/src/LyN/Objects/ObjectNatives.h,move,,LyN::Objects,
 engine/src/lyn/obj/object.cpp,engine/src/LyN/Objects/Object.cpp,move,,LyN::Objects,
 engine/src/lyn/obj/object.h,engine/src/LyN/Objects/Object.h,move,,LyN::Objects,
-engine/src/lyn/physics/capsule_cast.cpp,engine/src/LyN/Physics/Queries.cpp,merge-into,Physics/Queries,LyN::Physics,merge 2/2; file=CapsuleCast.cpp
-engine/src/lyn/physics/capsule_cast.h,engine/src/LyN/Physics/Queries.h,merge-into,Physics/Queries,LyN::Physics,merge 2/2; file=CapsuleCast.h
+engine/src/lyn/physics/capsule_cast.cpp,engine/src/LyN/Physics/Queries.cpp,move,,LyN::Physics,merged in wave 5 (merge 2/2)
+engine/src/lyn/physics/capsule_cast.h,engine/src/LyN/Physics/Queries.h,move,,LyN::Physics,merged in wave 5 (merge 2/2)
 engine/src/lyn/physics/queries.cpp,engine/src/LyN/Physics/Queries.cpp,move,,LyN::Physics,
 engine/src/lyn/physics/queries.h,engine/src/LyN/Physics/Queries.h,move,,LyN::Physics,
 engine/src/lyn/pilot/actor_manager.cpp,engine/src/LyN/Pilot/NavMeshManager.cpp,merge-into,Pilot/NavMeshManager,LyN::Pilot,merge 2/2; file=ActorManager.cpp

@@ -14,9 +14,9 @@
 #include "Gear/Logging/Log.h"
 #include "Gear/Perf.h"
 #include "MotionLibrary/RigidBody.h"
-#include "Motion/physics_body.h"
-#include "Motion/physics_entity.h"
-#include "Motion/physics_world.h"
+#include "Motion/PhysicsBody.h"
+#include "Motion/PhysicsEntity.h"
+#include "Motion/PhysicsWorld.h"
 #include "AiNative/Instance.h"
 #include "Dynamics/DynamicsModifier.h"
 #include "FIRe/manager.h"
@@ -916,7 +916,7 @@ void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
         objects_.endFrame();
     }
 
-    // The physics (0x647E00(1)): MOTION's worlds step (Motion/physics.h) unless the world's pause
+    // The physics (0x647E00(1)): MOTION's worlds step (Motion/PhysicsWorld.h) unless the world's pause
     // stopped them (+0x20 / +0x21), then the queries the gamecode queued in the asynchronous
     // context 1 (iface vt+0xFC(1): the zombies' obstacle avoidance rays, read on the next frame,
     // 0x1026FAE0). [I] What runs those in the exe (its worker, 0x87EA90) isn't traced

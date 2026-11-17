@@ -796,6 +796,11 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **5.2a** (34 sources: `PhysicsBody`, `HitSurface`, `ContactReports`, `PhysicsEntity`, `PhysicsWorld`, `PhysicsZones`); **5.2b** (28 sources: `MtnEffector`, `File`, `MotionSetupModifier`, `MotionBody`, `Queries`, `Dyn`, ...).
 
+**Status (5.2a merged, 2026-11-17)**: `PhysicsBody`, `HitSurface`, `ContactReports`, `PhysicsEntity`, `PhysicsWorld` and `PhysicsZones` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.2a"); `HitSurface` is built unflagged, the other five flagged (`ContactReports` mixed: the unflagged `sound_play` has no float operation, the asm compare is equal); the zone parts shared `objectOf` and `len2` (kept once). The rewrite (11 files, 4,001 to 4,450 lines) cut no function: every long routine mirrors one exe routine in a flagged file. 5.2b is next.
+
+**Status (5.2b merged, 2026-11-17)**: `MtnEffector`, `Queries`, `DynamicsModifier` and `CollisionModifier` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.2b"); `MtnEffector` is flagged, `Queries` and `DynamicsModifier` unflagged, `CollisionModifier` mixed (the flagged `Gmat` has no float operation) and equal by assembly. `File`, `MotionSetupModifier`, `MotionBody`, `Dyn`, `COB` and `Reaper` only keep their names.
+ The rewrite (20 files, 5,601 to 6,534 lines) cut no function either. 5.2 is done; 5.3 is next.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/Motion/`

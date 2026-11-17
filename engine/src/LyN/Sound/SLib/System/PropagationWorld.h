@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "K3D/Scene.h"
-#include "Motion/physics.h"
+#include "Motion/PhysicsWorld.h"
 #include "Physics/Queries.h"
 #include "Navigation/Implementation.h"
 #include "Navigation/EditorImplementation.h"

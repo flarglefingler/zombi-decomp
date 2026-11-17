@@ -125,17 +125,14 @@ add_library(zd_engine STATIC
   src/LyN/Math/vec_math.cpp
   src/LyN/Math/MathNatives.cpp
   src/LyN/Math/quaternion.cpp
-  src/LyN/CollisionObject/Gmat.cpp
+  src/LyN/CollisionObject/CollisionModifier.cpp
   src/LyN/CollisionObject/COB.cpp
   src/LyN/CollisionObject/Reaper.cpp
-  src/LyN/CollisionObject/CollisionModifier.cpp
   src/LyN/Dynamics/Dyn.cpp
   src/LyN/Dynamics/DynamicsModifier.cpp
-  src/LyN/Dynamics/DynamicsNatives.cpp
   src/LyN/NodeNetwork/modifier.cpp
   src/LyN/NodeNetwork/natives.cpp
   src/LyN/Physics/Queries.cpp
-  src/LyN/Physics/CapsuleCast.cpp
   src/LyN/Pilot/nav_mesh.cpp
   src/LyN/Pilot/NavMeshLocate.cpp
   src/LyN/Pilot/Geometry.cpp
@@ -162,29 +159,15 @@ add_library(zd_engine STATIC
   src/LyN/Pilot/ActorManager.cpp
   src/LyN/Pilot/nav_mesh_frame.cpp
   src/LyN/Motion/MotionSetup/File.cpp
-  src/LyN/Motion/collision_group.cpp
+  src/LyN/Motion/HitSurface.cpp
   src/LyN/Motion/MotionSetup/MotionSetupModifier.cpp
-  src/LyN/Motion/geometry.cpp
-  src/LyN/Motion/hit_surface.cpp
-  src/LyN/Motion/game_materials.cpp
   src/LyN/Motion/MotionSetup/MotionBody.cpp
-  src/LyN/Motion/Joint.cpp
-  src/LyN/Motion/MotionSetup/mtn_constraint.cpp
-  src/LyN/Motion/physics.cpp
-  src/LyN/Motion/physics_world.cpp
-  src/LyN/Motion/physics_entity.cpp
-  src/LyN/Motion/physics_body.cpp
-  src/LyN/Motion/physics_body_ignore.cpp
-  src/LyN/Motion/body_box_query.cpp
-  src/LyN/Motion/zone_repulsive.cpp
-  src/LyN/Motion/zone_door.cpp
-  src/LyN/Motion/zone_floating.cpp
-  src/LyN/Motion/sound_play.cpp
-  src/LyN/Motion/physics_shape.cpp
-  src/LyN/Motion/MotionSetup/effector.cpp
-  src/LyN/Motion/contact_report.cpp
-  src/LyN/Motion/contact_analysis.cpp
-  src/LyN/Motion/Extraction.cpp
+  src/LyN/Motion/PhysicsEntity.cpp
+  src/LyN/Motion/MotionSetup/MtnEffector.cpp
+  src/LyN/Motion/PhysicsWorld.cpp
+  src/LyN/Motion/PhysicsBody.cpp
+  src/LyN/Motion/PhysicsZones.cpp
+  src/LyN/Motion/ContactReports.cpp
   src/LyN/MotionLibrary/MotWorld.cpp
   src/LyN/MotionLibrary/RigidBody.cpp
   src/LyN/MotionLibrary/Body.cpp
@@ -455,7 +438,7 @@ target_link_libraries(zd_engine PUBLIC zd_core)
 target_link_libraries(zd_engine PUBLIC zd_ffmpeg_avformat zd_ffmpeg_avcodec zd_ffmpeg_avutil)
 # Physics (docs/formats/physics.md) mirrors the exe's SSE single-precision arithmetic operation by
 # operation: no fused multiply-adds, so every product and sum rounds on its own as it does there.
-set_source_files_properties(src/LyN/Math/Trmatrix.cpp src/LyN/Math/Wml.cpp src/LyN/CollisionObject/Gmat.cpp src/LyN/CollisionObject/COB.cpp src/LyN/CollisionObject/Reaper.cpp
+set_source_files_properties(src/LyN/Math/Trmatrix.cpp src/LyN/Math/Wml.cpp src/LyN/CollisionObject/CollisionModifier.cpp src/LyN/CollisionObject/COB.cpp src/LyN/CollisionObject/Reaper.cpp
                             src/LyN/Dynamics/Dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # So do the animation job (Edge's SSE code), the action tree's timing and the skeleton's matrices
 # (docs/formats/animation.md).
@@ -465,11 +448,7 @@ set_source_files_properties(src/LyN/EdgeAnimation/EdgeAnimation.cpp src/LyN/Edge
                             src/LyN/Math/matrix_interp.cpp src/LyN/Math/vec_angle.cpp src/LyN/Skeleton/SkeletonModifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).
-set_source_files_properties(src/LyN/Motion/MotionSetup/MotionBody.cpp src/LyN/Motion/Joint.cpp src/LyN/Motion/MotionSetup/mtn_constraint.cpp src/LyN/Motion/physics.cpp src/LyN/Motion/physics_world.cpp
-                            src/LyN/Motion/physics_entity.cpp src/LyN/Motion/physics_body.cpp src/LyN/Motion/zone_repulsive.cpp src/LyN/Motion/zone_door.cpp src/LyN/Motion/zone_floating.cpp src/LyN/Motion/physics_shape.cpp
-                            src/LyN/Motion/MotionSetup/effector.cpp src/LyN/Motion/contact_report.cpp src/LyN/Motion/contact_analysis.cpp
-                            src/LyN/Motion/Extraction.cpp src/LyN/MotionLibrary/Body.cpp
-                            src/LyN/Motion/body_box_query.cpp src/LyN/Motion/physics_body_ignore.cpp
+set_source_files_properties(src/LyN/Motion/MotionSetup/MotionBody.cpp src/LyN/Motion/PhysicsEntity.cpp src/LyN/Motion/MotionSetup/MtnEffector.cpp src/LyN/Motion/PhysicsWorld.cpp src/LyN/Motion/PhysicsBody.cpp src/LyN/Motion/PhysicsZones.cpp src/LyN/Motion/ContactReports.cpp src/LyN/MotionLibrary/Body.cpp
                             src/LyN/MotionLibrary/MotWorld.cpp src/LyN/MotionLibrary/RigidBody.cpp
                             src/LyN/MotionLibrary/Shapes/Shapes.cpp src/LyN/MotionLibrary/Shapes/Convex/Quickhull.cpp src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.cpp
                             src/LyN/MotionLibrary/Shapes/ShapeMesh.cpp src/LyN/MotionLibrary/Shapes/MeshTree.cpp src/LyN/CRuntime/Libm.cpp
