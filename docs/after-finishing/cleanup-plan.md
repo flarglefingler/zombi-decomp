@@ -1563,7 +1563,7 @@ Checks: every function of the 15 sources has the same instructions as in the mer
 
 The full text set (648 cases, `ZD_BIN=engine/build-w4i tools/regress.sh --texts -j 2`, isolated save and config folders) on the tree of the rewrite commit `806699a8` (4.8b; the commits after it hold only docs and the blame-ignore list): all identical (`door_async_load` and `player_ui_census` included). The full render set (256 cases): all pass, with the same few differing pixels below the threshold of 300 as the 4.7 run (`inventory_pickup_gone` 286, `ravens_flat_outer_wall` 270, `zombie_stuck_reach` 269, `minimap_pip_arrow` 260, `safehouse_navmesh` 227, `scanner_mask` 220, `zombie_hair_band` 137, `bunker_doctor_streamed` 131, `ravens_arms_cloud_miss_mask` 96 and the smaller ones): the baselines' age, not 4.8. `cleanup_output_contract.py check --logs out/regress/new --against out/regress/base` over the full log set: 309 regexes matched, 0 drifted, 0 new static anchors; `check_doc_paths.py` 13 (the same as the parent); format, the 42 tool tests, `debug_switches.py check`.
 
-### Wave 5 (2026-11-17): the engine's merges: in progress (`LyN/MotionLibrary`: 5.1a to 5.1d)
+### Wave 5 (2026-11-17): the engine's merges: in progress (`LyN/MotionLibrary`: 5.1a to 5.1d, done)
 
 The brief: [merge-worklist.md](merge-worklist.md) section 5.1, a merge commit and a readability-rewrite commit per batch, each with the function-level fingerprint and the regress. Tooling: `tools/cleanup_merge.py` reads any `namespace X {` block now (`LyN::MotionLibrary`), spells includes of `LyN/` modules without the `LyN/` (the include root `src/LyN`) and writes "wave 5" in the file comment and the CSV note.
 
@@ -1661,6 +1661,14 @@ Checks: every function of the eight sources has the same instructions as in the 
 #### 5.1 (first half), totals
 
 5.1a and 5.1b took 93 sources of `LyN/MotionLibrary` (47 + 46; 7,170 lines) to 29 files (6,846 lines after the merges, 8,056 after the rewrites; `Broadphase` only kept its name): the merges changed no function (the assembly compare says equal except inlined callees: `RigidBody` 3, `CollideMesh` 4, `Narrowphase` 2, `Gjk` 2) and the rewrites changed none (the fingerprint says IDENTICAL for the 783 and 768 objects). The register gained 122 `added:` rows and 23 `removed:` rows with the rewrites, and 3 `removed:` rows with the merges. The four rewrite and merge commits of this half are in `.git-blame-ignore-revs`.
+
+#### 5.1 (second half), totals
+
+5.1c and 5.1d took 93 sources of `LyN/MotionLibrary` (48 + 45; 9,171 lines) to 29 files (8,841 lines after the merges, 10,305 after the rewrites; `Rays.h`, `MeshTree.h` and `Quickhull` only kept their names): the merges changed no function (the assembly compare says equal except inlined callees: `overlapMeshBox`, the two joint constructors, `CcdPass::casts`, four contact-query routines, the rays' sphere and capsule casts, 12 island-manager functions and `solveIsland`; no fused instruction either side, no function disappeared) and the rewrites changed none (the fingerprint says IDENTICAL for the 752 and 735 objects). The register gained 134 `added:` rows and 4 `removed:` rows with the rewrites. The module is merged completely now: 62 files (the worklist counted 59; the splits by sub-theme `PolytopeContacts` (5.1a) and `QueryRecord` (5.1d) are two of the three extra files). The merge map changed once: `WorldQuery` is two headers (`QueryRecord` and `WorldQuery`; 5.1d). The two rewrite commits of this half are in `.git-blame-ignore-revs`.
+
+#### 5.1 (second half), the full regress at the end of the two batches
+
+The full text set (651 checks, `ZD_BIN=engine/build-w5b tools/regress.sh --texts -j 2`, isolated save and config folders) on the tree of the rewrite commit `8dc41da5a` (5.1d; the commits after it hold only docs and the blame-ignore list): `PASS`, all identical (`door_async_load`, `player_ui_census` and the physics, motion, collision and ragdoll cases included). The full render set (256 cases, `--renders -j 2`): all pass, with the same few differing pixels below the threshold of 300 as the first half (`inventory_pickup_gone` 286, `ravens_flat_outer_wall` 270, `zombie_stuck_reach` 269, `minimap_pip_arrow` 260, `safehouse_navmesh` 227, `scanner_mask` 220, `zombie_hair_band` 137, `bunker_doctor_streamed` 131 and the smaller ones): the baselines' age, not 5.1. `cleanup_output_contract.py check --logs out/regress/new --against out/regress/base` over the full log set: 309 regexes matched, 0 drifted, 0 new static anchors; `check_doc_paths.py` 13 (the same as the parent); format, the 42 tool tests, `debug_switches.py check`.
 
 #### 5.1 (first half), the full regress at the end of the two batches
 
