@@ -10,12 +10,14 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Library/Library.h"
 
-// AimingHelper (header): AimingHelper, AimingHelpManager, ObjOwner.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   AimingHelper.h                                AimingHelper
-//   aiming_help_manager.h                         AimingHelpManager
-//   obj_owner.h                                   ObjOwner
+// AimingHelper.h: the player's aim assist (docs/gameplay/firearms.md 7.4), three gamecode classes:
+//   AimingHelper      (rabbids::AimingHelper) one per target body: its screen shape and snap bones, tested against
+//                     the crosshair, the line of sight to it and the snap that carries the crosshair onto it
+//   AimingHelpManager (rabbids::AimingHelpManager, the AI manager's +0x78) lists the helpers and picks the best
+//                     target and the best snap target each frame; holds the look stick's and the strafe's curves
+//   ObjOwner          (rabbids::ObjOwner) names the object that owns the object carrying it, which the line of
+//                     sight follows
+// Was: AimingHelper.h, aiming_help_manager.h, obj_owner.h.
 
 namespace Rabbids {
 
@@ -85,7 +87,7 @@ public:
     // (vt+0x3C's matrix). snapVector gives it the helper's own; the check against the DLL's code under an emulator
     // (tools/aim_snap_golden.py) gives it invented ones
     static void snapVectorOf(Gear::Vec2* out, Gear::Vec2 point, i32 viewIndex, const std::array<SnapBone, 4>& bones,
-                             const f32 (&offsets)[2], const Gear::Mat4& frame);
+                             const f32 (&boneOffsets)[2], const Gear::Mat4& frame);
 
     // The record (this+0xF4 in the original, the manager reads it through them)
     f32 score() const { return score_; }                // +0x108

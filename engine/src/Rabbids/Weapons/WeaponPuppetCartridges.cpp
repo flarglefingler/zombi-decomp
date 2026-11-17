@@ -2,6 +2,7 @@
 // W02_Cartridge_DBS.obj, each on a bone of its skeleton by a table link, which its special reload
 // shows and hides (Rabbids/Weapons/Weapon_Entity/weapon_entity_special_reload.cpp), and the empty shells it
 // throws out. docs/gameplay/firearms.md 6.7.
+// Was: weapon_puppet_cartridges.cpp (split off from Weapon_Puppet.cpp: this file is built with -ffp-contract=off).
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
@@ -18,14 +19,23 @@ constexpr u32 kCartridge = 0x5AD069FC;  // W02_Cartridge_DBS.obj
 // +0x36C B_W02_DBS_CartridgeLeft, +0x370 _CartridgeLeFfx, +0x378 _CartridgeRight, +0x37C
 // _CartridgeRightfx
 constexpr u32 kBone[4] = {0x78A9653F, 0x7A7BA4E8, 0x41C77FC1, 0x3EFBECB5};
-constexpr f32 kHalfPi = 1.57079637f, kPi = 3.14159274f;  // 0x3FC90FDB, 0x40490FDB
+constexpr f32 kHalfPi = 1.57079637f;  // 0x3FC90FDB
+constexpr f32 kPi = 3.14159274f;      // 0x40490FDB
 constexpr f32 kTurn[4] = {kHalfPi, kPi, kHalfPi, kPi};
+
+// The four shells, the indexes of cartridge_ and of the tables above
 enum { kLeft, kLeftFired, kRight, kRightFired };
+
+// The modes of Weapon_Puppet::cartridges (0x1005DA00)
+constexpr i32 kModeOneBarrelReload = 0;    // one barrel's reload begins
+constexpr i32 kModeBothBarrelsReload = 1;  // both barrels' reload begins
+constexpr i32 kModeMake = 2;               // the shells made where they're missing
+constexpr i32 kModeDestroy = 3;            // the shells destroyed
 }  // namespace
 
-OBJ* Weapon_Puppet::cartridge(int i) const {
+OBJ* Weapon_Puppet::cartridge(int index) const {
     // A reference that holds an object (its +8 > 0, its +4)
-    return cartridge_[i] ? g_AIFunctionTable->SCR_ObjRefResolve(cartridge_[i]) : nullptr;
+    return cartridge_[index] ? g_AIFunctionTable->SCR_ObjRefResolve(cartridge_[index]) : nullptr;
 }
 
 bool Weapon_Puppet::cartridgesMade() const {
@@ -36,14 +46,15 @@ bool Weapon_Puppet::cartridgesMade() const {
 void Weapon_Puppet::cartridgesShow(bool right, bool left) {
     // 0x1005D370
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (OBJ* o = cartridge(kRight); right && o) ai.OBJ_ControlRenderSet(o, 1);
-    if (OBJ* o = cartridge(kLeft); left && o) ai.OBJ_ControlRenderSet(o, 1);
+    if (OBJ* shell = cartridge(kRight); right && shell) ai.OBJ_ControlRenderSet(shell, 1);
+    if (OBJ* shell = cartridge(kLeft); left && shell) ai.OBJ_ControlRenderSet(shell, 1);
 }
 
 void Weapon_Puppet::cartridgesRender(bool render) {
     // 0x1005E5E0: +0x36C, +0x378, +0x370, +0x37C (vt+0x74)
-    for (int i : {kLeft, kRight, kLeftFired, kRightFired})
-        if (OBJ* o = cartridge(i)) o->controlRenderSet(render);
+    for (int shellIndex : {kLeft, kRight, kLeftFired, kRightFired}) {
+        if (OBJ* shell = cartridge(shellIndex)) shell->controlRenderSet(render);
+    }
 }
 
 void Weapon_Puppet::cartridgesEject(bool both) {
@@ -53,17 +64,18 @@ void Weapon_Puppet::cartridgesEject(bool both) {
     // reference to it then dropped (the copy left to its own end)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     auto eject = [&](u32 key, u32 bone) {
-        OBJ* tpl = key ? g_ai_EngineInterface->objectGet(key) : nullptr;
-        if (!tpl) return false;
+        OBJ* ejectTemplate = key ? g_ai_EngineInterface->objectGet(key) : nullptr;
+        if (!ejectTemplate) return false;
+
         Gear::Vec3 pos, sight;
         ai.SKL_GlobalTranslationGet(skeleton_, i64(i32(bone)), &pos);
         ai.SKL_GlobalSightGet(skeleton_, i64(i32(bone)), &sight);
-        if (OBJ* o = ai.OBJ_DuplicatePosSet(tpl, &pos)) {
-            const Gear::Vec3 banking = o->bankingGet();
-            o->sightBankingSet(&sight, &banking);
-            ai.OBJ_HieSetFather(o, object);
-            ai.OBJ_ControlRenderSet(o, 1);
-            ai.OBJ_ControlApplySet(o, 1);
+        if (OBJ* shell = ai.OBJ_DuplicatePosSet(ejectTemplate, &pos)) {
+            const Gear::Vec3 banking = shell->bankingGet();
+            shell->sightBankingSet(&sight, &banking);
+            ai.OBJ_HieSetFather(shell, object);
+            ai.OBJ_ControlRenderSet(shell, 1);
+            ai.OBJ_ControlApplySet(shell, 1);
         }
 
         return true;
@@ -79,13 +91,13 @@ void Weapon_Puppet::cartridgesEject(bool both) {
 void Weapon_Puppet::cartridges(i32 mode) {
     // 0x1005DA00
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    OBJ* tpl = g_ai_EngineInterface->objectGet(kCartridge);
-    auto render = [&](int i, bool on) {
-        if (OBJ* o = cartridge(i)) ai.OBJ_ControlRenderSet(o, on ? 1 : 0);
+    OBJ* cartridgeTemplate = g_ai_EngineInterface->objectGet(kCartridge);
+    auto render = [&](int shellIndex, bool on) {
+        if (OBJ* shell = cartridge(shellIndex)) ai.OBJ_ControlRenderSet(shell, on ? 1 : 0);
     };
 
     switch (mode) {
-        case 0:
+        case kModeOneBarrelReload:
             // One barrel's reload begins: the left shell hidden, the right one as +0x380, the left
             // fired one shown, the right fired one hidden
             render(kLeft, false);
@@ -96,7 +108,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
             rightShown_ = false;
 
             return;
-        case 1:
+        case kModeBothBarrelsReload:
             // Both barrels': the left and the right shells as +0x374 / +0x380, the fired ones hidden
             render(kLeft, leftShown_);
             render(kRight, rightShown_);
@@ -106,7 +118,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
             rightShown_ = false;
 
             return;
-        case 2: {
+        case kModeMake: {
             // Each shell missing: a copy of the template at its bone's world translation, its sight
             // the bone's (SKL_GlobalSightGet) with its own banking (vt+0x30 with vt+0x34), rendered
             // for the fired ones only (with +0x374 / +0x380 set), and, the first time, linked to its
@@ -116,48 +128,51 @@ void Weapon_Puppet::cartridges(i32 mode) {
             // before their render, the right ones after
             rightShown_ = false;
             leftShown_ = true;
-            for (int i : {kLeft, kLeftFired, kRight, kRightFired}) {
-                if (cartridge(i)) continue;
-                const i64 bone = i64(i32(kBone[i]));
+            for (int shellIndex : {kLeft, kLeftFired, kRight, kRightFired}) {
+                if (cartridge(shellIndex)) continue;
+
+                const i64 bone = i64(i32(kBone[shellIndex]));
                 Gear::Vec3 pos, sight;
                 ai.SKL_GlobalTranslationGet(skeleton_, bone, &pos);
                 ai.SKL_GlobalSightGet(skeleton_, bone, &sight);
-                OBJ* o = ai.OBJ_DuplicatePosSet(tpl, &pos);  // (0x1000B810: the reference)
-                cartridge_[i] = o ? ai.OBJ_ObjRefGet(o) : nullptr;
-                const bool fired = i == kLeftFired || i == kRightFired;
+                OBJ* shell = ai.OBJ_DuplicatePosSet(cartridgeTemplate, &pos);  // (0x1000B810: the reference)
+                cartridge_[shellIndex] = shell ? ai.OBJ_ObjRefGet(shell) : nullptr;
+                const bool fired = shellIndex == kLeftFired || shellIndex == kRightFired;
                 auto turn = [&] {
-                    if (!o) return;
-                    const Gear::Vec3 banking = o->bankingGet();
-                    o->sightBankingSet(&sight, &banking);
+                    if (!shell) return;
+
+                    const Gear::Vec3 banking = shell->bankingGet();
+                    shell->sightBankingSet(&sight, &banking);
                 };
 
-                if (i == kLeft || i == kLeftFired) turn();
-                if (o) ai.OBJ_ControlRenderSet(o, fired ? 1 : 0);
-                if (i == kRight || i == kRightFired) turn();
-                if (i == kLeftFired) leftShown_ = true;
-                if (i == kRightFired) rightShown_ = true;
-                if (cartridgeLink_[i] != -1 || !o) continue;
-                cartridgeLink_[i] = ai.TBL_LinkCreate(table_, bone, o);  // (0x1001E210: the object)
-                Gear::Mat4 m, b;
-                o->matrixGetM44(&m);
-                ai.SKL_GlobalGet(skeleton_, bone, &b);
-                rotateLocalZ(b, kTurn[i]);
-                const Gear::Mat4 offset = mulRows(m, inverseRows(b));
-                ai.TBL_LinkOffsetSet(table_, cartridgeLink_[i], &offset);
+                if (shellIndex == kLeft || shellIndex == kLeftFired) turn();
+                if (shell) ai.OBJ_ControlRenderSet(shell, fired ? 1 : 0);
+                if (shellIndex == kRight || shellIndex == kRightFired) turn();
+                if (shellIndex == kLeftFired) leftShown_ = true;
+                if (shellIndex == kRightFired) rightShown_ = true;
+                if (cartridgeLink_[shellIndex] != -1 || !shell) continue;
+
+                cartridgeLink_[shellIndex] = ai.TBL_LinkCreate(table_, bone, shell);  // (0x1001E210: the object)
+                Gear::Mat4 shellMatrix, boneMatrix;
+                shell->matrixGetM44(&shellMatrix);
+                ai.SKL_GlobalGet(skeleton_, bone, &boneMatrix);
+                rotateLocalZ(boneMatrix, kTurn[shellIndex]);
+                const Gear::Mat4 offset = mulRows(shellMatrix, inverseRows(boneMatrix));
+                ai.TBL_LinkOffsetSet(table_, cartridgeLink_[shellIndex], &offset);
             }
 
             return;
         }
-        case 3:
+        case kModeDestroy:
             // Each link undone (TBL_LinkDestroy), its shell destroyed (OBJ_DestroyRequest) and its
             // reference dropped; +0x374 cleared after the left one, +0x380 after the right one
-            for (int i : {kLeft, kLeftFired, kRight, kRightFired}) {
-                if (cartridgeLink_[i] != -1) ai.TBL_LinkDestroy(table_, cartridgeLink_[i]);
-                cartridgeLink_[i] = -1;
-                if (OBJ* o = cartridge(i)) ai.OBJ_DestroyRequest(o);
-                cartridge_[i] = nullptr;
-                if (i == kLeft) leftShown_ = false;
-                if (i == kRight) rightShown_ = false;
+            for (int shellIndex : {kLeft, kLeftFired, kRight, kRightFired}) {
+                if (cartridgeLink_[shellIndex] != -1) ai.TBL_LinkDestroy(table_, cartridgeLink_[shellIndex]);
+                cartridgeLink_[shellIndex] = -1;
+                if (OBJ* shell = cartridge(shellIndex)) ai.OBJ_DestroyRequest(shell);
+                cartridge_[shellIndex] = nullptr;
+                if (shellIndex == kLeft) leftShown_ = false;
+                if (shellIndex == kRight) rightShown_ = false;
             }
 
             return;

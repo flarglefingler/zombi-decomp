@@ -7,12 +7,13 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Gear/Math/Math.h"
 
-// WeaponUpgrades (header): WeaponPerkForUpdagrade, WeaponStats, WeaponHandlingUpgrade.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   weapon_perk_for_upgrade.h                     WeaponPerkForUpdagrade
-//   weapon_stats.h                                WeaponStats
-//   weapon_handling_upgrade.h                     WeaponHandlingUpgrade
+// A weapon's upgrades, three small types:
+//   WeaponPerkForUpdagrade  the weapon's six upgrades ("perks": fire power, firing speed, clip capacity, precision,
+//                           scope, silencer): which it can have, which it has, their fake names;
+//   WeaponStats             a weapon's statistics as the texts the inventory and the workbench show;
+//   WeaponHandlingUpgrade   the recoil's factors of one handling level.
+// Was: weapon_perk_for_upgrade.h, weapon_stats.h, weapon_handling_upgrade.h.
+// Specified by docs/gameplay/workbench.md 2 and 4, docs/gameplay/inventory.md 9.4, docs/gameplay/firearms.md 7.5.
 
 namespace Rabbids {
 
@@ -31,7 +32,9 @@ struct WeaponPerkForUpdagrade {
     // +0xC m_BonusPerk_Name
     struct FakeName {
         bool isActivate = false;
-        std::string originalName, withPerkName, bonusPerkName;
+        std::string originalName;
+        std::string withPerkName;
+        std::string bonusPerkName;
     };
 
     struct Entry {
@@ -90,8 +93,10 @@ struct WeaponStats {
     u8 projectileCountByShot = 0;              // +0x268 m_ProjectileCount_ByShot
     u32 clipCapacity = 0;                      // +0x254 m_Projectile_ClipCapacity
     u32 clipCapacityPerk = 0;                  // +0x258 m_Projectile_ClipCapacity_Perk
-    f32 openingAngleIdle = 0, openingAngleIdlePerk = 0;  // +0x290, +0x294
-    f32 openingAngleMove = 0, openingAngleMovePerk = 0;  // +0x298, +0x29C
+    f32 openingAngleIdle = 0;                  // +0x290 m_Prescision_OpeningAngle_Idle
+    f32 openingAngleIdlePerk = 0;              // +0x294 m_Prescision_OpeningAngle_Idle_Perk
+    f32 openingAngleMove = 0;                  // +0x298 m_Prescision_OpeningAngle_Move
+    f32 openingAngleMovePerk = 0;              // +0x29C m_Prescision_OpeningAngle_Move_Perk
     WeaponPerkForUpdagrade perks;              // +0x3D4 m_MyWeaponPerk
 
     // A Weapon_Entity's values (the registration 0x1005AD70's fields)

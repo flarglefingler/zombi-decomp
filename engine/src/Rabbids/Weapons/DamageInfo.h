@@ -8,12 +8,15 @@
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// DamageInfo (header): DamageInfoBodyPart, DamageInfo, AttackType, HitEnvironment, WeaponHit, WeaponPafRecord.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   DamageInfo.h                                  DamageInfoBodyPart, DamageInfo
-//   attack_type.h                                 AttackType
-//   weapon_hits.h                                 HitEnvironment, WeaponHit, WeaponPafRecord
+// DamageInfo.h: what a weapon's hit and attack are, in four groups:
+//   DamageInfoBodyPart, DamageInfo   the paf (the gamecode's damage message, 0x58 bytes) and a hit's body-part
+//                                    record, with the listener functions that deliver a paf
+//                                    (docs/gameplay/melee.md 5.2)
+//   AttackType                       (rabbids::AttackType) what one attack of a weapon does
+//                                    (docs/gameplay/melee.md 2.2)
+//   HitEnvironment, WeaponHit        what a weapon's hit tests find: the hits list handed to a shot
+//   WeaponPafRecord                  the paf record a weapon makes from a hit (docs/gameplay/melee.md 4.4)
+// Was: DamageInfo.h, attack_type.h, weapon_hits.h.
 
 namespace Rabbids {
 
@@ -85,7 +88,7 @@ size_t pafListenerCount(MDF* target, ai::Model* instance, PafCallback callback);
 // 0x10010780: a paf built (0x10010500, which appends `part` to its records) and handed to every
 // listener of `target`, in the order they registered.
 void pafMessageSend(MDF* target, u32 type, Gear::Vec3 dir, f32 damage, f32 impulse, Entity* sender, Gear::Vec3 pos,
-                    i32 weaponType, i32 f2C, i32 f30, const DamageInfoBodyPart& part, OBJRef* f50);
+                    i32 weaponType, i32 field2C, i32 field30, const DamageInfoBodyPart& part, OBJRef* objectRef);
 
 // Tools: every paf sent, as it was sent (the headless mode prints them), since the last take
 std::vector<DamageInfo> pafsTake();

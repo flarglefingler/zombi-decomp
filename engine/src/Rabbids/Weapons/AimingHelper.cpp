@@ -15,27 +15,65 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 
-// AimingHelper (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   aiming_helper.cpp                             (no class of its own)
-//   aiming_helper_sight.cpp                       (no class of its own)
-//   aiming_helper_snap.cpp                        (no class of its own)
-//   AimingHelpManager.cpp                         (no class of its own)
+// AimingHelper.cpp: the player's aim assist (docs/gameplay/firearms.md 7.4). Two classes:
+//   AimingHelper      (rabbids::AimingHelper) one per target body: tests its screen shape against the crosshair
+//                     (record), checks the clear line of sight to it (lineOfSight) and works out the snap that
+//                     carries the crosshair onto its bones' span (snapVector)
+//   AimingHelpManager (rabbids::AimingHelpManager) lists the helpers, picks the best target and the best snap
+//                     target each frame (aimingUpdate) and holds the look stick's and the strafe's curves
+// ObjOwner (rabbids::ObjOwner, header only) names the owner of an object, which the line of sight follows.
+// Was: aiming_helper.cpp, aiming_helper_sight.cpp, aiming_helper_snap.cpp, AimingHelpManager.cpp.
+// The unit is built with -ffp-contract=off (engine/CMakeLists.txt): its expressions keep their shape.
 
 namespace Rabbids {
 
+namespace {
+
+// How many snap bones a helper has (m_ShapeSnapBones: four, the last handled like the first three)
+constexpr size_t kBoneCount = 4;
+
+// How many numbers m_ShapeSnapBoneOffSet holds: the lowest bone's drop, then the highest bone's rise
+constexpr size_t kBoneOffsetCount = 2;
+
+// The ellipse's test (0x102B2050): the size is taken to 0.7071 of itself (1 / sqrt 2) to reach the corner along the
+// view's right plus up, and a radius under 0.0001 on the screen is no hit
+constexpr f32 kEllipseCornerScale = 0.70710677f;
+constexpr f32 kEllipseRadiusMin = 0.0001f;
+
+// The ray's query mask for the bones' points (0x102B3678: +0x10 = 0x801, +0x14 = 0)
+constexpr u32 kBoneRayMask = 0x801;
+
+// How many of the two rays may be blocked for the helper to be kept (0x102B3772: below 2)
+constexpr int kBlockedMax = 1;
+
+// The initial bounds of the lowest and highest bone: 0x10320964 (3.402822e+38) and 0x1032ECF0 (its negative)
+constexpr f32 kBoundsMax = std::bit_cast<f32>(0x7F7FFFF8u);
+
+// How far past the bones' screen points the span's sides go (0x103212C8)
+constexpr f32 kSpanExtension = 1.2f;
+
+// The horizontal line through the crosshair runs from 1 left of the span's centre to 1 right of it (0x103193E0)
+constexpr f32 kLineHalfLength = 1.0f;
+
+// The bone every side of the span starts from, on the screen
+constexpr size_t kPivotBone = 1;
+
+// The manager's best distance before any helper is tested (the largest float, FLT_MAX)
+constexpr f32 kDistanceNone = 3.4028235e+38f;
+
+}  // namespace
+
 AimingHelper::AimingHelper(const reflx::View& values) {
     // 0x102B3B80's fields (the constructor 0x102B1E10 zeroes the record and the curves)
-    const Tuning t(values, kClassName);
-    m_HelperShape = t.i("m_HelperShape");
-    m_HelperShapeSize = t.v("m_HelperShapeSize");
-    m_HelperShapePosition = t.v("m_HelperShapePosition");
-    m_DistanceFactorCurve = curveGet(t.key("m_DistanceFactorCurve"));
-    m_DistanceScaleCurve_X = curveGet(t.key("m_DistanceScaleCurve_X"));
-    m_DistanceScaleCurve_Y = curveGet(t.key("m_DistanceScaleCurve_Y"));
-    m_ShapeFactorCurve = curveGet(t.key("m_ShapeFactorCurve"));
-    m_ShapeAimingScale = t.v("m_ShapeAimingScale");
+    const Tuning tuning(values, kClassName);
+    m_HelperShape = tuning.i("m_HelperShape");
+    m_HelperShapeSize = tuning.v("m_HelperShapeSize");
+    m_HelperShapePosition = tuning.v("m_HelperShapePosition");
+    m_DistanceFactorCurve = curveGet(tuning.key("m_DistanceFactorCurve"));
+    m_DistanceScaleCurve_X = curveGet(tuning.key("m_DistanceScaleCurve_X"));
+    m_DistanceScaleCurve_Y = curveGet(tuning.key("m_DistanceScaleCurve_Y"));
+    m_ShapeFactorCurve = curveGet(tuning.key("m_ShapeFactorCurve"));
+    m_ShapeAimingScale = tuning.v("m_ShapeAimingScale");
     for (size_t i = 0; i < m_ShapeSnapBones.size() && i < values.arraySize("m_ShapeSnapBones"); i++) {
         const Tuning bone(values.element("m_ShapeSnapBones", i), "rabbids::AimingHelper::ShapeSnapBonesParams");
         m_ShapeSnapBones[i].id = bone.u("m_ShapeSnapBoneId");
@@ -43,24 +81,27 @@ AimingHelper::AimingHelper(const reflx::View& values) {
         m_ShapeSnapBones[i].position = bone.v("m_ShapeSnapBonePosition");
     }
 
-    for (size_t i = 0; i < 2; i++)
-        if (const auto v = values.keyElement("m_ShapeSnapBoneOffSet", i))
-            m_ShapeSnapBoneOffSet[i] = std::bit_cast<f32>(*v);
-    m_SnapShapeFactorCurve = curveGet(t.key("m_SnapShapeFactorCurve"));
-    m_SnapDistanceFactorCurve = curveGet(t.key("m_SnapDistanceFactorCurve"));
-    m_SnapDistanceScaleCurve_X = curveGet(t.key("m_SnapDistanceScaleCurve_X"));
-    m_SnapDistanceScaleCurve_Y = curveGet(t.key("m_SnapDistanceScaleCurve_Y"));
+    for (size_t i = 0; i < kBoneOffsetCount; i++) {
+        if (const auto bits = values.keyElement("m_ShapeSnapBoneOffSet", i)) {
+            m_ShapeSnapBoneOffSet[i] = std::bit_cast<f32>(*bits);
+        }
+    }
+
+    m_SnapShapeFactorCurve = curveGet(tuning.key("m_SnapShapeFactorCurve"));
+    m_SnapDistanceFactorCurve = curveGet(tuning.key("m_SnapDistanceFactorCurve"));
+    m_SnapDistanceScaleCurve_X = curveGet(tuning.key("m_SnapDistanceScaleCurve_X"));
+    m_SnapDistanceScaleCurve_Y = curveGet(tuning.key("m_SnapDistanceScaleCurve_Y"));
 }
 
 AimingHelper::~AimingHelper() {
     // 0x102B1F60: the manager's list (when there is one), the user manager's listener
-    if (AimingHelpManager* m = AimingHelpManager::instance()) m->remove(this);
+    if (AimingHelpManager* manager = AimingHelpManager::instance()) manager->remove(this);
     if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(this);
 }
 
 void AimingHelper::init() {
     // 0x102B39C0
-    if (AimingHelpManager* m = AimingHelpManager::instance()) m->add(this);
+    if (AimingHelpManager* manager = AimingHelpManager::instance()) manager->add(this);
     skeleton_ = g_AIFunctionTable->OBJ_MDFGet(object, 6, 0);
 }
 
@@ -71,11 +112,11 @@ void AimingHelper::start() {
     if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userAdd(this, LyNUserManagerInterface::kObjectPassEnd);
 }
 
-void AimingHelper::callbackBeforeDestroy(ai::Model* helper) {
+void AimingHelper::callbackBeforeDestroy(ai::Model* model) {
     // 0x102B1DE0 -> 0x102B2000
-    AimingHelper* h = static_cast<AimingHelper*>(helper);
-    if (AimingHelpManager* m = AimingHelpManager::instance()) m->remove(h);
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(h);
+    AimingHelper* helper = static_cast<AimingHelper*>(model);
+    if (AimingHelpManager* manager = AimingHelpManager::instance()) manager->remove(helper);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(helper);
 }
 
 void AimingHelper::objectPassEnd() {
@@ -87,9 +128,10 @@ void AimingHelper::objectPassEnd() {
     Gear::Vec3 sum{};
     for (SnapBone& bone : m_ShapeSnapBones) {
         if (bone.id == 0) continue;
-        Gear::Mat4 m;
-        g_AIFunctionTable->SKL_OwnerGet(skeleton_, bone.id, &m);
-        bone.position = {m.m[12], m.m[13], m.m[14]};
+
+        Gear::Mat4 boneFrame;
+        g_AIFunctionTable->SKL_OwnerGet(skeleton_, bone.id, &boneFrame);
+        bone.position = {boneFrame.m[12], boneFrame.m[13], boneFrame.m[14]};
         const f32 factor = bone.factor;
         sum.y = bone.position.y * factor + sum.y;
         sum.x = bone.position.x * factor + sum.x;
@@ -103,31 +145,40 @@ bool AimingHelper::record(Gear::Vec2 point, const Gear::Mat4& view, i32 viewInde
     // 0x102B2050
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     bool takesPart = puppet_ == nullptr;
+
+    // [I] the puppet's categories 0 and 4 (what they stand for is not traced here: Puppet::category)
     if (!takesPart && (puppet_->category(0) || puppet_->category(4))) {
         // its actor (the puppet's +0xBC), none or alive (vt+0xAC, then the health +0x1B4 above 0)
-        Entity* owner = puppet_->entity();
-        const Actor* actor = owner ? static_cast<const Actor*>(owner->actorGet()) : nullptr;
-        takesPart = owner == nullptr || (actor != nullptr && 0.0f < actor->health());
+        Entity* entity = puppet_->entity();
+        const Actor* actor = entity ? static_cast<const Actor*>(entity->actorGet()) : nullptr;
+        takesPart = entity == nullptr || (actor != nullptr && 0.0f < actor->health());
     }
 
     if (!takesPart || !object->controlAppliedGet() || !object->controlRenderGet()) return false;
+
     const Gear::Vec3 position = object->posGet();
-    const f32* m = view.m;
-    const Gear::Vec3 eye{m[12], m[13], m[14]};
+    const f32* viewMatrix = view.m;
+    const Gear::Vec3 eye{viewMatrix[12], viewMatrix[13], viewMatrix[14]};
 
     // In front of the view's sight
-    if (!(0.0f < (position.y - eye.y) * m[5] + (position.x - eye.x) * m[4] + (position.z - eye.z) * m[6])) return false;
-    Gear::Vec3 local;
-    ai.OBJ_VecLocalToGlobal(object, &m_HelperShapePosition, &local);
-    Gear::Vec3 p{local.x + position.x, local.y + position.y, local.z + position.z};
-    aimPoint_ = p;
+    if (!(0.0f < (position.y - eye.y) * viewMatrix[5] + (position.x - eye.x) * viewMatrix[4] +
+                     (position.z - eye.z) * viewMatrix[6])) {
+        return false;
+    }
+
+    Gear::Vec3 shapeOffset;
+    ai.OBJ_VecLocalToGlobal(object, &m_HelperShapePosition, &shapeOffset);
+    Gear::Vec3 aim{shapeOffset.x + position.x, shapeOffset.y + position.y, shapeOffset.z + position.z};
+    aimPoint_ = aim;
+
     Gear::Vec3 centre;
-    ai.CAM_View3Dto2D(viewIndex, &p, &centre);
-    const Gear::Vec3 right{m[0], m[1], m[2]};
-    const Gear::Vec3 up{m[8], m[9], m[10]};
+    ai.CAM_View3Dto2D(viewIndex, &aim, &centre);
+    const Gear::Vec3 right{viewMatrix[0], viewMatrix[1], viewMatrix[2]};
+    const Gear::Vec3 up{viewMatrix[8], viewMatrix[9], viewMatrix[10]};
     screen_ = {centre.x, centre.y};
-    const f32 dx = (p.x - eye.x) * (p.x - eye.x);
-    const f32 distance = std::sqrt(((p.y - eye.y) * (p.y - eye.y) + dx) + (p.z - eye.z) * (p.z - eye.z));
+
+    const f32 squaredX = (aim.x - eye.x) * (aim.x - eye.x);
+    const f32 distance = std::sqrt(((aim.y - eye.y) * (aim.y - eye.y) + squaredX) + (aim.z - eye.z) * (aim.z - eye.z));
     distance_ = distance;
 
     // The shape's size by the distance curves (the snap box's by its own), the aiming scale on the first only
@@ -143,16 +194,17 @@ bool AimingHelper::record(Gear::Vec2 point, const Gear::Mat4& view, i32 viewInde
 
     if (m_HelperShape == 0) {
         // The ellipse: a point 0.7071 of the size along the view's right plus up, projected, gives the radius
-        sizeX = sizeX * 0.70710677f;
-        Gear::Vec3 corner{sizeX * (up.x + right.x) + p.x, sizeX * (up.y + right.y) + p.y,
-                          sizeX * (up.z + right.z) + p.z};
+        sizeX = sizeX * kEllipseCornerScale;
+        Gear::Vec3 corner{sizeX * (up.x + right.x) + aim.x, sizeX * (up.y + right.y) + aim.y,
+                          sizeX * (up.z + right.z) + aim.z};
         ai.CAM_View3Dto2D(viewIndex, &corner, &corner);
-        const f32 cx = (corner.x - centre.x) * (corner.x - centre.x);
-        const f32 radius = std::sqrt((corner.y - centre.y) * (corner.y - centre.y) + cx);
+
+        const f32 cornerSquaredX = (corner.x - centre.x) * (corner.x - centre.x);
+        const f32 radius = std::sqrt((corner.y - centre.y) * (corner.y - centre.y) + cornerSquaredX);
         const f32 offset =
             std::sqrt((point.y - centre.y) * (point.y - centre.y) + (point.x - centre.x) * (point.x - centre.x));
 
-        if (offset < radius && 0.0001f < radius) {
+        if (offset < radius && kEllipseRadiusMin < radius) {
             ratio_ = offset / radius;
             score_ = ai.MTH_FloatCurve(m_ShapeFactorCurve, ratio_);
             score_ = ai.MTH_FloatCurve(m_DistanceFactorCurve, distance_) * score_;
@@ -160,9 +212,10 @@ bool AimingHelper::record(Gear::Vec2 point, const Gear::Mat4& view, i32 viewInde
         }
     } else if (m_HelperShape == 1) {
         // The box: a corner (right × x + up × y from the aim point), its distance to the centre on each axis
-        Gear::Vec3 corner{right.x * sizeX + p.x + up.x * sizeY, right.y * sizeX + p.y + up.y * sizeY,
-                          right.z * sizeX + p.z + up.z * sizeY};
+        Gear::Vec3 corner{right.x * sizeX + aim.x + up.x * sizeY, right.y * sizeX + aim.y + up.y * sizeY,
+                          right.z * sizeX + aim.z + up.z * sizeY};
         ai.CAM_View3Dto2D(viewIndex, &corner, &corner);
+
         const f32 halfX = std::fabs(corner.x - centre.x);
         const f32 halfY = std::fabs(corner.y - centre.y);
         f32 snapHalfX = halfX;
@@ -180,6 +233,7 @@ bool AimingHelper::record(Gear::Vec2 point, const Gear::Mat4& view, i32 viewInde
         ratio_ = 0.0f;
         snapScore_ = 0.0f;
         snapRatio_ = 0.0f;
+
         bool inBox = false;
         if (offsetX < halfX && std::fabs(point.y - centre.y) < halfY) {
             ratio_ = offsetX / halfX;
@@ -203,12 +257,6 @@ bool AimingHelper::record(Gear::Vec2 point, const Gear::Mat4& view, i32 viewInde
 
 // rabbids::AimingHelper's line of sight (0x102B31D0), what the manager asks of its best target and snap target.
 namespace {
-
-// The ray's query mask for the bones' points (0x102B3678: +0x10 = 0x801, +0x14 = 0)
-constexpr u32 kBoneRayMask = 0x801;
-
-// How many of the two rays may be blocked for the helper to be kept (0x102B3772: below 2)
-constexpr int kBlockedMax = 1;
 
 // One ray from `from` along `delta`, the player's puppet's bodies ignored; whether what it meets first is not the
 // helper's object (nor an object whose rabbids::ObjOwner names it): 0x102B3500..0x102B372A, and the aim point's
@@ -256,19 +304,21 @@ bool AimingHelper::lineOfSight(i32 viewIndex, const PlayableActor& actor) const 
     object->matrixGetM44(&frame);  // vt+0x3C
 
     // The player's puppet (vt+0x94(0)): its object is the one the rays ignore
-    HumanPuppet* body = actor.puppet();
-    Puppet* kind0 = body ? body->puppetOfKind(0) : nullptr;
-    OBJ* ignored = kind0 ? kind0->object : nullptr;
+    HumanPuppet* humanPuppet = actor.puppet();
+    Puppet* puppetOfKind0 = humanPuppet ? humanPuppet->puppetOfKind(0) : nullptr;
+    OBJ* ignored = puppetOfKind0 ? puppetOfKind0->object : nullptr;
 
     // The bones' lowest and highest points (by z) and their weighted sum, in the object's frame
-    f32 lowZ = FLT_MAX, highZ = -FLT_MAX;
+    f32 lowZ = FLT_MAX;
+    f32 highZ = -FLT_MAX;
     Gear::Vec3 high{};
     Gear::Vec3 sum{};
-    bool any = false;
+    bool anyBone = false;
 
     for (const SnapBone& bone : m_ShapeSnapBones) {
         if (bone.id == 0) continue;
         if (bone.position.z < lowZ) lowZ = bone.position.z;
+
         if (highZ < bone.position.z) {
             highZ = bone.position.z;
             high = bone.position;
@@ -276,10 +326,10 @@ bool AimingHelper::lineOfSight(i32 viewIndex, const PlayableActor& actor) const 
 
         sum = {bone.position.x * bone.factor + sum.x, bone.position.y * bone.factor + sum.y,
                bone.position.z * bone.factor + sum.z};
-        any = true;
+        anyBone = true;
     }
 
-    if (!any) {
+    if (!anyBone) {
         // No bone: the one ray to the aim point (the record's +0xF4) with the default query mask
         const Gear::Vec3 delta{aimPoint_.x - eye.x, aimPoint_.y - eye.y, aimPoint_.z - eye.z};
         return !blocked(this, object, ignored, eye, delta, false);
@@ -289,8 +339,10 @@ bool AimingHelper::lineOfSight(i32 viewIndex, const PlayableActor& actor) const 
     // (the lowest bone's point, lowered by its first, is computed too but the loop of 2 never reaches it)
     const Gear::Vec3 points[2] = {sum, {high.x, high.y, m_ShapeSnapBoneOffSet[1] + highZ}};
     int blockedCount = 0;
-    for (const Gear::Vec3& local : points) {
-        const f32 x = local.x, y = local.y, z = local.z;
+    for (const Gear::Vec3& bonePoint : points) {
+        const f32 x = bonePoint.x;
+        const f32 y = bonePoint.y;
+        const f32 z = bonePoint.z;
         const Gear::Vec3 world{(x * frame.m[0] + y * frame.m[4] + z * frame.m[8]) + frame.m[12],
                                (x * frame.m[1] + y * frame.m[5] + z * frame.m[9]) + frame.m[13],
                                (x * frame.m[2] + y * frame.m[6] + z * frame.m[10]) + frame.m[14]};
@@ -303,21 +355,6 @@ bool AimingHelper::lineOfSight(i32 viewIndex, const PlayableActor& actor) const 
 }
 
 namespace {
-
-// The initial bounds of the lowest and highest bone: 0x10320964 (3.402822e+38) and 0x1032ECF0 (its negative)
-constexpr f32 kBoundsMax = std::bit_cast<f32>(0x7F7FFFF8u);
-
-// How far past the bones' screen points the span's sides go (0x103212C8)
-constexpr f32 kSpanExtension = 1.2f;
-
-// The horizontal line through the crosshair runs from 1 left of the span's centre to 1 right of it (0x103193E0)
-constexpr f32 kLineHalfLength = 1.0f;
-
-// The bone every side of the span starts from, on the screen
-constexpr size_t kPivotBone = 1;
-
-// The helper's snap bones (m_ShapeSnapBones: four, the last handled like the first three)
-constexpr size_t kBoneCount = 4;
 
 // A vector turned by the 3 × 3 of the object's matrix (its rows the axes, a vector times it as a row), each
 // component the x term plus the y term, plus the z term
@@ -351,11 +388,15 @@ void AimingHelper::snapVector(Gear::Vec2* out, Gear::Vec2 point, i32 viewIndex) 
 }
 
 void AimingHelper::snapVectorOf(Gear::Vec2* out, Gear::Vec2 point, i32 viewIndex, const std::array<SnapBone, 4>& bones,
-                                const f32 (&boneOffset)[2], const Gear::Mat4& frame) {
+                                const f32 (&boneOffsets)[2], const Gear::Mat4& frame) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
 
     // 0x102B2765..0x102B27BD: the view's position, horizon, sight and banking
-    Gear::Vec3 viewPosition, horizon, sight, banking;
+    Gear::Vec3 viewPosition;
+    Gear::Vec3 horizon;
+    Gear::Vec3 sight;
+    Gear::Vec3 banking;
+
     ai.CAM_ViewPosGet(viewIndex, &viewPosition);
     ai.CAM_ViewHorizonGet(viewIndex, &horizon);
 
@@ -391,8 +432,8 @@ void AimingHelper::snapVectorOf(Gear::Vec2* out, Gear::Vec2 point, i32 viewIndex
     // 0x102B29DF..0x102B2C58: the lowest bone lowered by m_ShapeSnapBoneOffSet's first number and the highest
     // raised by its second (z only), the three points (those two and the weighted one) through the matrix into
     // the world
-    lowBone.z = lowBone.z - boneOffset[0];
-    highBone.z = boneOffset[1] + highBone.z;
+    lowBone.z = lowBone.z - boneOffsets[0];
+    highBone.z = boneOffsets[1] + highBone.z;
     const Gear::Vec3 lowWorld = toWorld(frame, lowBone);
     const Gear::Vec3 highWorld = toWorld(frame, highBone);
     const Gear::Vec3 centre = toWorld(frame, weighted);
@@ -410,7 +451,8 @@ void AimingHelper::snapVectorOf(Gear::Vec2* out, Gear::Vec2 point, i32 viewIndex
 
     // 0x102B2D2D..0x102B2DB1: the ends on the screen (and out and in of the screen's space again: the results
     // of the CAM_View2Dto3D calls land in the ends and are never read again, original dead calls)
-    Gear::Vec3 low2D, high2D;
+    Gear::Vec3 low2D;
+    Gear::Vec3 high2D;
     ai.CAM_View3Dto2D(viewIndex, &lowOnAxis, &low2D);
     Gear::Vec3 lowBack;
     ai.CAM_View2Dto3D(viewIndex, &low2D, &lowBack);
@@ -492,26 +534,28 @@ void AimingHelper::snapVectorOf(Gear::Vec2* out, Gear::Vec2 point, i32 viewIndex
 
 AimingHelpManager::AimingHelpManager(const reflx::View& values) {
     // 0x102B4770's fields (the constructor 0x102B4150 makes the list empty)
-    const Tuning t(values, kClassName);
-    rotationStickFactor_ = curveGet(t.key("m_RotationStickFactorCurve"));
-    strafeShapeFactor_ = curveGet(t.key("m_StrafeShapeFactorCurve"));
-    strafeSpeedFactor_ = curveGet(t.key("m_StrafeSpeedFactorCurve"));
-    strafeDistanceFactor_ = curveGet(t.key("m_StrafeDistanceFactorCurve"));
+    const Tuning tuning(values, kClassName);
+    rotationStickFactor_ = curveGet(tuning.key("m_RotationStickFactorCurve"));
+    strafeShapeFactor_ = curveGet(tuning.key("m_StrafeShapeFactorCurve"));
+    strafeSpeedFactor_ = curveGet(tuning.key("m_StrafeSpeedFactorCurve"));
+    strafeDistanceFactor_ = curveGet(tuning.key("m_StrafeDistanceFactorCurve"));
 }
 
 AimingHelpManager::~AimingHelpManager() {
     // 0x102B41D0
-    if (AIManager* m = AIManager::instance(); m && m->aimingHelp() == this) m->aimingHelpSet(nullptr);
+    if (AIManager* aiManager = AIManager::instance(); aiManager && aiManager->aimingHelp() == this) {
+        aiManager->aimingHelpSet(nullptr);
+    }
 }
 
 void AimingHelpManager::init() {
     // vt+0x0C (0x102B4720)
-    if (AIManager* m = AIManager::instance()) m->aimingHelpSet(this);
+    if (AIManager* aiManager = AIManager::instance()) aiManager->aimingHelpSet(this);
 }
 
 AimingHelpManager* AimingHelpManager::instance() {
-    const AIManager* m = AIManager::instance();
-    return m ? m->aimingHelp() : nullptr;
+    const AIManager* aiManager = AIManager::instance();
+    return aiManager ? aiManager->aimingHelp() : nullptr;
 }
 
 void AimingHelpManager::managerReset() {
@@ -532,7 +576,11 @@ f32 AimingHelpManager::aimingUpdate(Gear::Vec2 point, i32 view, const PlayableAc
 
     // The view's world matrix from its horizon, sight, banking and position (MTH_M44HorizonSet,
     // SightSet, BankingSet, TranslationSet on the identity at 0x1035C090): its rows X, Y, Z and T
-    Gear::Vec3 horizon, sight, banking, position;
+    Gear::Vec3 horizon;
+    Gear::Vec3 sight;
+    Gear::Vec3 banking;
+    Gear::Vec3 position;
+
     ai.CAM_ViewHorizonGet(view, &horizon);
     ai.CAM_ViewSightGet(view, &sight);
     ai.CAM_ViewBankingGet(view, &banking);
@@ -548,7 +596,7 @@ f32 AimingHelpManager::aimingUpdate(Gear::Vec2 point, i32 view, const PlayableAc
     const bool aiming = actor.aiming();  // vt+0x1CC
     best_ = nullptr;
     snap_ = nullptr;
-    f32 bestDistance = 3.4028235e+38f;
+    f32 bestDistance = kDistanceNone;
     f32 snapScore = 0.0f;
 
     // The list can't change while it's walked (a helper registers at its init, leaves at its destruction)
@@ -594,11 +642,11 @@ f32 AimingHelpManager::rotationStickFactor(f32 lengthSquared) const {
 f32 AimingHelpManager::strafeFactor(f32 shape, f32 speed, f32 distance) const {
     // 0x102B45C0: the shape's curve, the speed's and the distance's, multiplied the last first
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const f32 a = ai.MTH_FloatCurve(strafeShapeFactor_, shape);
-    const f32 b = ai.MTH_FloatCurve(strafeSpeedFactor_, speed);
-    const f32 c = ai.MTH_FloatCurve(strafeDistanceFactor_, distance);
+    const f32 shapeFactor = ai.MTH_FloatCurve(strafeShapeFactor_, shape);
+    const f32 speedFactor = ai.MTH_FloatCurve(strafeSpeedFactor_, speed);
+    const f32 distanceFactor = ai.MTH_FloatCurve(strafeDistanceFactor_, distance);
 
-    return c * b * a;
+    return distanceFactor * speedFactor * shapeFactor;
 }
 
 }  // namespace Rabbids

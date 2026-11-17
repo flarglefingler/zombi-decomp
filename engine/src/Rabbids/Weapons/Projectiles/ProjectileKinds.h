@@ -3,13 +3,13 @@
 #include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
 #include "Rabbids/Audio/SoundPlayers.h"
 
-// ProjectileKinds (header): Projectile_Ray, Projectile_Bullet, Projectile_Arrow, Projectile_Throwing.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   projectile_ray.h                              Projectile_Ray
-//   projectile_bullet.h                           Projectile_Bullet
-//   projectile_arrow.h                            Projectile_Arrow
-//   projectile_throwing.h                         Projectile_Throwing
+// The projectile classes of the weapons, below rabbids::Projectile_Base (Projectile_Base.h):
+//   Projectile_Ray        the shot whose impact is decided at the press (the fire-arms' bullet and the arrow's base)
+//   Projectile_Bullet     a fire-arm's bullet (a Projectile_Ray with its own registration)
+//   Projectile_Arrow      the crossbow's bolt (a Projectile_Ray that flies to its paf record)
+//   Projectile_Throwing   a thrown projectile, a MOTION body that flies by itself (the base of Projectile_SentFromHand)
+// Was: projectile_ray.h, projectile_bullet.h, projectile_arrow.h, projectile_throwing.h.
+// Specified by docs/gameplay/firearms.md 4.3 and docs/gameplay/zombie_types.md 5.3; the .cpp has the code.
 
 namespace Rabbids {
 
@@ -54,13 +54,13 @@ protected:
     void impact();
 
     // The reflected fields (0x1004D190)
-    u32 m_Trail_Sfx_Template = 0;          // +0x228 m_Trail_Sfx_Template (an object's key)
-    f32 m_TimerPenetratingNextImpactBeforeDead = 0;       // +0x230 m_TimerPenetratingNextImpactBeforeDead
+    u32 m_Trail_Sfx_Template = 0;                    // +0x228 m_Trail_Sfx_Template (an object's key)
+    f32 m_TimerPenetratingNextImpactBeforeDead = 0;  // +0x230 m_TimerPenetratingNextImpactBeforeDead
 
     // State
-    f32 timer234_ = 0;               // +0x234
+    f32 unreadTimer_ = 0;         // +0x234: set to 0 at the launch, nothing reads it
     OBJ* trail_ = nullptr;        // +0x238
-    f32 timer_ = 0;                  // +0x23C
+    f32 penetrationTimer_ = 0;  // +0x23C: the flight's time, against order x m_TimerPenetratingNextImpactBeforeDead
 };
 
 // rabbids::Projectile_Bullet (hash 0xC93950D9, size 0x240, registration 0x1004C250, vtable
@@ -91,11 +91,11 @@ public:
 
 protected:
     void flightUpdate(f32 dt) override;  // 0x1004BA90
-    void impactEnter() override;         // 0x1004BC40
+    void impactEnter() override;  // 0x1004BC40
 
 private:
     f32 m_Timer_BeforeDestroyAfterImpact = 15.0f;  // +0x4B0 m_Timer_BeforeDestroyAfterImpact
-    bool m_Break_AtZombiImpact = false;      // +0x4B4 m_Break_AtZombiImpact
+    bool m_Break_AtZombiImpact = false;  // +0x4B4 m_Break_AtZombiImpact
 };
 
 // rabbids::Projectile_Throwing (size 0x2A0, registration 0x1004B300, no reflected fields; base
@@ -115,10 +115,10 @@ protected:
     // 0x16), its helper on the object's kits (0x10039B30) and the list +0x284 untracked (0x10039B10)
     void throwingReset();
 
-    SoundInstanceList roll_;      // +0x270
-    SoundInstanceList impacts_;   // +0x284
+    SoundInstanceList roll_;  // +0x270
+    SoundInstanceList impacts_;  // +0x284
     SoundKitPlayer sounds_;
-    MDF* kit_ = nullptr;          // +0x298
+    MDF* kit_ = nullptr;  // +0x298
 };
 
 }  // namespace Rabbids

@@ -1,3 +1,12 @@
+// Weapon_Entity (source): the core of rabbids::Weapon_Entity, a weapon in its holder's hand. It reads the weapon's data
+// (the constructor, 0x1004F100), builds its state machine (0x100514A0: holstered, arming, ready, disarming, a shot with
+// its charging and shooting children) and runs it: the draw and the holstering, the dry click and the shot (the weapon
+// puppet's action, the hits' pafs, the rumble, the muzzle flash, the ejected cartridge, the stimuli), the critical hit,
+// the weapon's sounds (the kit's items, the sound fields' binds, the continuous loop of the automatic guns) and the
+// tables of the weapon types' bones. The reload is in weapon_entity_reload.cpp; the rest of the class lives in its
+// sibling files.
+// Was: weapon_entity.cpp
+// docs/gameplay/inventory.md 4.1, 5.
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 #include <algorithm>
@@ -28,7 +37,7 @@ namespace Rabbids {
 
 namespace {
 
-// The machine's states and events (0x100514A0)
+// The machine's states (0x100514A0)
 enum : i32 {
     kRoot = 4,
     kHolstered = 6,
@@ -42,56 +51,128 @@ enum : i32 {
     kReloadWait = 0xE,
 };
 
-enum : i32 { kEventArm = 7, kEventDisarm = 8, kEventReady = 9, kEventShot = 10 };
+// The machine's events (the transitions 0x100514A0 adds): all but the last are the id of the state they lead to
+enum : i32 {
+    kEventHolster = 6,
+    kEventArm = 7,
+    kEventDisarm = 8,
+    kEventReady = 9,
+    kEventShot = 10,
+    kEventCharge = 0xB,
+    kEventShoot = 0xC,
+    kEventReload = 0xD,
+    kEventReloadWait = 0xE,
+    kEventForceReady = 0xF,  // [I] named by use: only the root's transition to ready (0x100514A0) has it
+};
+
 using P = WeaponPerkForUpdagrade;
+
+// The weapon types (m_WeaponType: the inventory's item types, docs/gameplay/inventory.md 4.1; 0x10053670, 0x10053510)
+constexpr i32 kWeaponTypeShotgun = 2;
+constexpr i32 kWeaponTypeCrossbow = 4;
+constexpr i32 kWeaponTypeUmp45 = 0xB;
+constexpr i32 kWeaponTypeMp5 = 0xC;
+constexpr i32 kWeaponTypeDoubleBarrelShotgun = 0xF;
+constexpr i32 kWeaponTypeLeeEnfield = 0x11;
+constexpr i32 kWeaponTypeRemington = 0x12;  // the sniper the DRC's application mirrors
+constexpr i32 kWeaponTypeAk47 = 0x13;
+constexpr i32 kWeaponTypeSa80 = 0x14;
+constexpr i32 kWeaponTypeEndOfPerkRange = 0x17;  // the perks' weapon types are 1..0x16 (init's loop)
+constexpr i32 kWeaponTypeGrenade = 0x51;
+constexpr i32 kWeaponTypeMolotov = 0x52;
+constexpr i32 kWeaponTypeFlare = 0x55;
+constexpr i32 kWeaponTypeTrapA = 0x12E;  // [I] 302 in the inventory (no pickup prefab); planted like the mine
+constexpr i32 kWeaponTypeMineTrap = 0x12F;  // 303 in the inventory (docs/gameplay/inventory.md 4.1)
+
+// The bone tables' size: one eight-byte entry per weapon type up to 0x55, the last (0x56) the fallback of any other
+// type (0x1005ED50, 0x10059B80)
+constexpr size_t kBoneTableEntries = 0x57;
+constexpr u32 kFallbackBoneEntry = 0x56;
+
+// The weapon puppet's actions the machine plays (0x10053F50, 0x10055620)
+constexpr i32 kActionIdle = 0;
+constexpr i32 kActionShoot = 1;
+constexpr i32 kActionIdleEmpty = 5;  // the idle with an empty clip
+constexpr i32 kActionLastShoot = 6;  // m_HaveLastShootAnimation: the clip's last round
+
+// The sound kit's items a weapon plays (vt+0x94 / vt+0x98: the weapon puppet's kit), and what binds them
+constexpr i32 kSoundItemShot = 0;
+constexpr i32 kSoundItemShotFiringSpeed = 1;  // the shot's loop with the firing speed perk (0x100550F0)
+constexpr i32 kSoundItemBindOther = 3;  // [I] the third item the binds take (0, 1, 3; 0x10053020): unnamed use
+constexpr i32 kSoundItemSwapIn = 4;  // Wea_HandGun_Swap_In_Gen, Wea_Mel_Bat_SwapIn (0x10052CC0)
+constexpr i32 kSoundItemSwapOut = 5;  // (0x100DD480)
+constexpr i32 kSoundItemDryClick = 6;  // an empty clip's click (0x10059050)
+constexpr i32 kSoundItemHeldFireLoop = 10;  // the held Molotov's flame loop (0x100502C0)
+constexpr i32 kSoundItemHeldFireIgnition = 11;  // its ignition, and its end (0x10052CC0, 0x10051F40)
+constexpr i32 kSoundItemBindBase = 11;  // + the sound field's area class: a bind's items (0x10053020)
+constexpr i32 kSwitchVariableWeapon = 3;  // the switch variable the shot's item is played with (0x10274DE0)
+
+// Smaller numbers of the code below
+constexpr i64 kComponentMotion = 0x44;  // OBJ_MDFGet's component class of a MOTION modifier (0x1025C0A0)
+constexpr int kPlayerSlots = 4;  // the players list's slots (0x102DB660)
+constexpr size_t kPuppetContextKinds = 2;  // m_PuppetsContext's puppets, one per puppet kind (0x1004F100)
+constexpr i64 kSignalListShotChain = 0x1773;  // the puppet's signal list 6003 (0x100510A0)
+constexpr i64 kBindProgressionParameter = 0x73;  // instance parameter 5 (0x6E + 5): a bind's cross-fade (0x10053020)
+constexpr u32 kDrawMaskDepthRangeBit = 8;  // VIS_DrawMaskGet's bit 8 (0x100541F0)
+constexpr f32 kPafAimOriginRangeSquared = 1.0f;  // a record within 1 m of the shot's position starts at the aim
+constexpr f32 kBulletDirectionEpsilon = 1e-3f;  // 0.001f: a direction whose components are all under it is "none"
+constexpr f32 kCasingStopDelayFactor = 2.0f;  // the cartridge effect stops after twice its eject delay (0x1005D8F0)
+constexpr f32 kCriticalBonus = 99999.9f;  // 0x47C34FF3: a critical hit's damage bonus (0x10053AA0)
 
 // 0x1004D870's table (DAT_103627A8, made by rabbids_Library_start's 0x1000ED60: 0x57 entries of
 // 8 bytes, by weapon type), their second words: the weapon puppet's bone a weapon's matrix is
 // taken at (0x1005ED50), −1 none. A type past 0x55 takes entry 0x56 (0x10059B80).
 u32 boneOfType(i32 type) {
-    static const std::array<u32, 0x57> table = [] {
-        std::array<u32, 0x57> t;
-        t.fill(u32(-1));
-        const std::pair<i32, u32> set[] = {
+    static const std::array<u32, kBoneTableEntries> table = [] {
+        std::array<u32, kBoneTableEntries> bones;
+        bones.fill(u32(-1));
+
+        // The DLL's values: {weapon type, bone hash}
+        const std::pair<i32, u32> entries[] = {
             {0x56, 0x862F0AC5}, {1, 0x862F0AC5},    {2, 0xABC31584},    {3, 0x3E00A515},    {0x54, 0x3E00A515},
             {4, 0x4A1DD3B3},    {0xB, 0xBFD00B75},  {9, 0x9B14362C},    {8, 0x3460392A},    {6, 0x9DD6FA31},
             {0x15, 0x9DD6FA31}, {0x16, 0x9DD6FA31}, {0x51, 0xA25ADB16}, {0x52, 0xDF294A6D}, {0x55, 0xDF294A6D},
             {0x13, 0xCC46D039}, {0x14, 0xC1B150C8}, {0xC, 0x7191803D},  {0x11, 0xE02ACC39}, {0x12, 0xCFA6C4BC},
             {0x10, 0xD89AE81B}, {0xF, 0x0282CC61},  {0xD, 0x31DBC234},  {0xE, 0xC33F20F9},
         };
-        for (const auto& [i, bone] : set) t[size_t(i)] = bone;
+        for (const auto& [weaponType, bone] : entries) bones[size_t(weaponType)] = bone;
 
-        return t;
+        return bones;
     }();
 
-    return u32(type) < 0x56 ? table[size_t(type)] : table[0x56];
+    return u32(type) < kFallbackBoneEntry ? table[size_t(type)] : table[kFallbackBoneEntry];
 }
 
 u32 ejectBoneOfType(i32 type) {
     // 0x1004D870: first word of DAT_103627A8's 0x57 eight-byte entries.
-    static const std::array<u32, 0x57> table = [] {
-        std::array<u32, 0x57> t;
-        t.fill(u32(-1));
-        const std::pair<i32, u32> set[] = {
+    static const std::array<u32, kBoneTableEntries> table = [] {
+        std::array<u32, kBoneTableEntries> bones;
+        bones.fill(u32(-1));
+
+        // The DLL's values: {weapon type, eject bone hash}
+        const std::pair<i32, u32> entries[] = {
             {0x56, 0x70D628CC}, {1, 0x70D628CC},    {2, 0xAE003EB2},    {0xB, 0xBA132043},  {0xC, 0x7452AB0B},
             {0xD, 0xE8CE0546},  {0xE, 0xD89EDDF5},  {0xF, 0x47D98325},  {0x10, 0xDD59C32D}, {0x11, 0xE5E9E70F},
             {0x12, 0xCA65EF8A}, {0x13, 0xC985FB0F}, {0x14, 0xC4727BFE},
         };
-        for (const auto& [i, bone] : set) t[size_t(i)] = bone;
+        for (const auto& [weaponType, bone] : entries) bones[size_t(weaponType)] = bone;
 
-        return t;
+        return bones;
     }();
 
-    return u32(type) < 0x56 ? table[size_t(type)] : table[0x56];
+    return u32(type) < kFallbackBoneEntry ? table[size_t(type)] : table[kFallbackBoneEntry];
 }
 
 // 0x102DB660(&player, 1) (the players list, PlayerManager): the first of its four slots with a
 // player whose state (+0x18) is 0 and whose actor has its object (0x1019A080); null without
 const Player* livePlayer() {
-    PlayerManager* pm = PlayerManager::instance();
-    if (!pm) return nullptr;
-    for (int i = 0; i < 4; i++)
-        if (const Player* p = pm->slot(i); p && p->state == 0 && p->actor && p->actor->object) return p;
+    PlayerManager* playerManager = PlayerManager::instance();
+    if (!playerManager) return nullptr;
+
+    for (int slot = 0; slot < kPlayerSlots; slot++) {
+        const Player* player = playerManager->slot(slot);
+        if (player && player->state == 0 && player->actor && player->actor->object) return player;
+    }
 
     return nullptr;
 }
@@ -102,32 +183,33 @@ const Player* livePlayer() {
 // position (vt+0x84), plus the record's position; the record's position alone without one
 Gear::Vec3 bodyPartPosition(const Entity& entity, const DamageInfoBodyPart& part) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    Puppet* p0 = entity.puppet() ? entity.puppet()->puppetOfKind(0) : nullptr;
-    OBJ* o = p0 ? p0->object : entity.object;
-    Gear::Vec3 p{};
-    MDF* motion = o ? ai.OBJ_MDFGet(o, 0x44, part.kind()) : nullptr;
-    physics::Entity* e = motion ? g_physics_Interface->entityGet(motion) : nullptr;
-    physics::Body* body = e ? e->bodyGet(u32(part.part())) : nullptr;
+    Puppet* mainPuppet = entity.puppet() ? entity.puppet()->puppetOfKind(0) : nullptr;
+    OBJ* sourceObject = mainPuppet ? mainPuppet->object : entity.object;
+    Gear::Vec3 position{};
+    MDF* motion = sourceObject ? ai.OBJ_MDFGet(sourceObject, kComponentMotion, part.kind()) : nullptr;
+    physics::Entity* physicsEntity = motion ? g_physics_Interface->entityGet(motion) : nullptr;
+    physics::Body* body = physicsEntity ? physicsEntity->bodyGet(u32(part.part())) : nullptr;
 
-    if (!body) return p;
-    body->positionGet(&p);
-    return {p.x + part.position.x, p.y + part.position.y, p.z + part.position.z};
+    if (!body) return position;
+    body->positionGet(&position);
+    return {position.x + part.position.x, position.y + part.position.y, position.z + part.position.z};
 }
 
 std::vector<Weapon_Entity::Stimulus>& stimuliEmitted() {
-    static std::vector<Weapon_Entity::Stimulus> s;
-    return s;
+    static std::vector<Weapon_Entity::Stimulus> emitted;
+    return emitted;
 }
 
 // 0x10295490 (from 0x10055ED6): a stimulus posted to the interest manager at the weapon object's
 // position: its timer as the life, its radius, its pathfinding radius, its priority, following
 // (1) no emitter, its type, for everyone; also logged for the tools
-void stimulusEmit(Gear::Vec3 position, const Weapon_Entity::Stimulus& s) {
-    Weapon_Entity::Stimulus e = s;
-    e.position = position;
-    stimuliEmitted().push_back(e);
-    if (InterestManager* im = InterestManager::instance())
-        im->emit(position, s.timer, s.radius, s.pathfindRadius, s.priority, true, nullptr, u32(s.type), nullptr);
+void stimulusEmit(Gear::Vec3 position, const Weapon_Entity::Stimulus& stimulus) {
+    Weapon_Entity::Stimulus logged = stimulus;
+    logged.position = position;
+    stimuliEmitted().push_back(logged);
+    if (InterestManager* interestManager = InterestManager::instance())
+        interestManager->emit(position, stimulus.timer, stimulus.radius, stimulus.pathfindRadius, stimulus.priority,
+                              true, nullptr, u32(stimulus.type), nullptr);
 }
 
 }  // namespace
@@ -136,91 +218,93 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     : Entity(values.base("rabbids::Entity"), className) {
     // 0x1004F100 (the fields 0x1005AD70 registers; the projectiles', the recoil's, the reload's and
     // the upgrades' visuals aren't read)
-    Tuning t(values, className);
-    m_HeadShot_Proba = curveGet(t.key("m_HeadShot_Proba"));
+    Tuning tuning(values, className);
+    m_HeadShot_Proba = curveGet(tuning.key("m_HeadShot_Proba"));
     attackPrimary_ = AttackType(values.structField("m_Attack_Primary"));
     rumbleShoot_ = PadRumbleDescriptor::read(values, "m_Rumble_Shoot");
     rumbleReload_ = PadRumbleDescriptor::read(values, "m_Rumble_Reload");
     rumblePaf_ = PadRumbleDescriptor::read(values, "m_Rumble_Paf");
-    m_Projectile_ClipCapacity = t.i("m_Projectile_ClipCapacity");
-    m_Projectile_ClipCapacity_Perk = t.i("m_Projectile_ClipCapacity_Perk");
+    m_Projectile_ClipCapacity = tuning.i("m_Projectile_ClipCapacity");
+    m_Projectile_ClipCapacity_Perk = tuning.i("m_Projectile_ClipCapacity_Perk");
     clipCapacity_ = m_Projectile_ClipCapacity;  // (+0x4B0: the init's)
-    m_Projectile_Type = t.u("m_Projectile_Type");
-    m_WeaponType = t.i("m_WeaponType");
-    if (const reflx::View ctx = values.structField("m_PuppetsContext"); ctx.valid())
-        for (size_t i = 0; i < 2; i++) puppetsContextKeys_[i] = ctx.keyElement("puppets", i).value_or(0);
-    m_Weapon_AttachType = t.i("m_Weapon_AttachType");
-    m_ComputePafOnShoot = t.b("m_ComputePafOnShoot");
-    m_HaveReload_AfterShoot = t.b("m_HaveReload_AfterShoot");
-    m_SignalAnimation_HaveShootSignal = t.b("m_SignalAnimation_HaveShootSignal");
-    m_DRC_HaveAimApplication = t.b("m_DRC_HaveAimApplication");  // +0x286, 0x1005AD70
-    aimRotationCoef_ = t.f("m_AimRotationCoef");
-    aimMoveCoef_ = t.f("m_AimMoveCoef");
-    m_Footkick_AnimSpeedRatioCurve = curveGet(t.key("m_Footkick_AnimSpeedRatioCurve"));
+
+    m_Projectile_Type = tuning.u("m_Projectile_Type");
+    m_WeaponType = tuning.i("m_WeaponType");
+    if (const reflx::View context = values.structField("m_PuppetsContext"); context.valid())
+        for (size_t i = 0; i < kPuppetContextKinds; i++)
+            puppetsContextKeys_[i] = context.keyElement("puppets", i).value_or(0);
+    m_Weapon_AttachType = tuning.i("m_Weapon_AttachType");
+    m_ComputePafOnShoot = tuning.b("m_ComputePafOnShoot");
+    m_HaveReload_AfterShoot = tuning.b("m_HaveReload_AfterShoot");
+    m_SignalAnimation_HaveShootSignal = tuning.b("m_SignalAnimation_HaveShootSignal");
+    m_DRC_HaveAimApplication = tuning.b("m_DRC_HaveAimApplication");  // +0x286, 0x1005AD70
+    aimRotationCoef_ = tuning.f("m_AimRotationCoef");
+    aimMoveCoef_ = tuning.f("m_AimMoveCoef");
+    m_Footkick_AnimSpeedRatioCurve = curveGet(tuning.key("m_Footkick_AnimSpeedRatioCurve"));
 
     // The handling's: the arms' IK coefficients, the aim's zoom curves, the recoil's curves and its
     // factors by handling level (rabbids::WeaponHandling_Upgrade)
-    m_IKRotationCoef_ = t.f("m_IKRotationCoef_Default");
-    ikRotationCoefAiming_ = t.f("m_IKRotationCoef_Aiming");
-    m_IKStrafeCoef_ = t.f("m_IKStrafeCoef_Default");
-    ikStrafeCoefAiming_ = t.f("m_IKStrafeCoef_Aiming");
-    m_AimInCurve = curveGet(t.key("m_AimInCurve"));
-    m_AimOutCurve = curveGet(t.key("m_AimOutCurve"));
-    m_Recoil_VerticalOffsetCurve = curveGet(t.key("m_Recoil_VerticalOffsetCurve"));
-    m_Recoil_GaugeCurve = curveGet(t.key("m_Recoil_GaugeCurve"));
-    m_Recoil_VerticalAnimCurve = curveGet(t.key("m_Recoil_VerticalAnimCurve"));
-    m_Recoil_VerticalAnimGaugeFactor = curveGet(t.key("m_Recoil_VerticalAnimGaugeFactor"));
-    m_Recoil_VerticalRestoreSpeedCurve = curveGet(t.key("m_Recoil_VerticalRestoreSpeedCurve"));
+    m_IKRotationCoef_ = tuning.f("m_IKRotationCoef_Default");
+    ikRotationCoefAiming_ = tuning.f("m_IKRotationCoef_Aiming");
+    m_IKStrafeCoef_ = tuning.f("m_IKStrafeCoef_Default");
+    ikStrafeCoefAiming_ = tuning.f("m_IKStrafeCoef_Aiming");
+    m_AimInCurve = curveGet(tuning.key("m_AimInCurve"));
+    m_AimOutCurve = curveGet(tuning.key("m_AimOutCurve"));
+    m_Recoil_VerticalOffsetCurve = curveGet(tuning.key("m_Recoil_VerticalOffsetCurve"));
+    m_Recoil_GaugeCurve = curveGet(tuning.key("m_Recoil_GaugeCurve"));
+    m_Recoil_VerticalAnimCurve = curveGet(tuning.key("m_Recoil_VerticalAnimCurve"));
+    m_Recoil_VerticalAnimGaugeFactor = curveGet(tuning.key("m_Recoil_VerticalAnimGaugeFactor"));
+    m_Recoil_VerticalRestoreSpeedCurve = curveGet(tuning.key("m_Recoil_VerticalRestoreSpeedCurve"));
     for (size_t i = 0; i < m_HandlingUpgrade.size(); i++) {
-        Tuning u(values.element("m_HandlingUpgrade", i), "rabbids::WeaponHandling_Upgrade");
-        WeaponHandlingUpgrade& h = m_HandlingUpgrade[i];
-        h.recoilVerticalOffsetFactor = u.f("m_RecoilVerticalOffsetFactor");
-        h.recoilHorizontalOffsetFactor = u.f("m_RecoilHorizontalOffsetFactor");
-        h.recoilShootGaugeFactor = u.f("m_RecoilShootGaugeFactor");
-        h.recoilShootVerticalAnimFactor = u.f("m_RecoilShootVerticalAnimFactor");
+        Tuning upgradeTuning(values.element("m_HandlingUpgrade", i), "rabbids::WeaponHandling_Upgrade");
+        WeaponHandlingUpgrade& upgrade = m_HandlingUpgrade[i];
+        upgrade.recoilVerticalOffsetFactor = upgradeTuning.f("m_RecoilVerticalOffsetFactor");
+        upgrade.recoilHorizontalOffsetFactor = upgradeTuning.f("m_RecoilHorizontalOffsetFactor");
+        upgrade.recoilShootGaugeFactor = upgradeTuning.f("m_RecoilShootGaugeFactor");
+        upgrade.recoilShootVerticalAnimFactor = upgradeTuning.f("m_RecoilShootVerticalAnimFactor");
     }
 
-    m_Projectile_Obj = t.key("m_Projectile_Obj");
-    m_Effect_Obj = t.key("m_Effect_Obj");
-    m_ProjectileCount_ByShot = u8(t.u("m_ProjectileCount_ByShot"));
-    m_Projectile_PenetratingPower = t.f("m_Projectile_PenetratingPower");
-    m_Projectile_PenetratingPowerPerk = t.f("m_Projectile_PenetratingPowerPerk");
-    m_HaveAutoReload_Allowed = t.b("m_HaveAutoReload_Allowed");
-    m_Projectile_ReserveCapacity = t.i("m_Projectile_ReserveCapacity");
-    m_Reload_PercentRemainingForWarning = t.f("m_Reload_PercentRemainingForWarning");
-    m_Reload_OneByOne = t.b("m_Reload_OneByOne");
-    m_Reload_BlankShotBeforeForced = t.b("m_Reload_BlankShotBeforeForced");
-    m_Prescision_OpeningAngle_Idle = t.f("m_Prescision_OpeningAngle_Idle");
-    m_Prescision_OpeningAngle_Idle_Perk = t.f("m_Prescision_OpeningAngle_Idle_Perk");
-    m_Prescision_OpeningAngle_Move = t.f("m_Prescision_OpeningAngle_Move");
-    m_Prescision_OpeningAngle_Move_Perk = t.f("m_Prescision_OpeningAngle_Move_Perk");
-    m_Precision_Automatic_ShootContinue = curveGet(t.key("m_Precision_Automatic_ShootContinue"));
-    m_Dispersion_HitPoint_Offset = t.f("m_Dispersion_HitPoint_Offset");
-    m_Dispersion_Factor = t.f("m_Dispersion_Factor");
-    m_Dispersion_Factor_WithPerk = t.f("m_Dispersion_Factor_WithPerk");
+    m_Projectile_Obj = tuning.key("m_Projectile_Obj");
+    m_Effect_Obj = tuning.key("m_Effect_Obj");
+    m_ProjectileCount_ByShot = u8(tuning.u("m_ProjectileCount_ByShot"));
+    m_Projectile_PenetratingPower = tuning.f("m_Projectile_PenetratingPower");
+    m_Projectile_PenetratingPowerPerk = tuning.f("m_Projectile_PenetratingPowerPerk");
+    m_HaveAutoReload_Allowed = tuning.b("m_HaveAutoReload_Allowed");
+    m_Projectile_ReserveCapacity = tuning.i("m_Projectile_ReserveCapacity");
+    m_Reload_PercentRemainingForWarning = tuning.f("m_Reload_PercentRemainingForWarning");
+    m_Reload_OneByOne = tuning.b("m_Reload_OneByOne");
+    m_Reload_BlankShotBeforeForced = tuning.b("m_Reload_BlankShotBeforeForced");
+    m_Prescision_OpeningAngle_Idle = tuning.f("m_Prescision_OpeningAngle_Idle");
+    m_Prescision_OpeningAngle_Idle_Perk = tuning.f("m_Prescision_OpeningAngle_Idle_Perk");
+    m_Prescision_OpeningAngle_Move = tuning.f("m_Prescision_OpeningAngle_Move");
+    m_Prescision_OpeningAngle_Move_Perk = tuning.f("m_Prescision_OpeningAngle_Move_Perk");
+    m_Precision_Automatic_ShootContinue = curveGet(tuning.key("m_Precision_Automatic_ShootContinue"));
+    m_Dispersion_HitPoint_Offset = tuning.f("m_Dispersion_HitPoint_Offset");
+    m_Dispersion_Factor = tuning.f("m_Dispersion_Factor");
+    m_Dispersion_Factor_WithPerk = tuning.f("m_Dispersion_Factor_WithPerk");
     for (size_t i = 0, n = values.arraySize("m_Dispersion_Offset"); i < n; i++)
         m_Dispersion_Offset.push_back(values.vec3Element("m_Dispersion_Offset", i).value_or(Gear::Vec3{}));
-    m_Crosshair_RatioScreenPosition_X = t.f("m_Crosshair_RatioScreenPosition_X");
+    m_Crosshair_RatioScreenPosition_X = tuning.f("m_Crosshair_RatioScreenPosition_X");
 
-    crosshairY_ = t.f("m_Crosshair_RatioScreenPosition_Y");
-    m_Crosshair_Id = t.i("m_Crosshair_Id");
-    crosshairFrameScaleMin_ = t.i("m_Crosshair_FrameScaleMin");
-    crosshairFrameScaleMax_ = t.i("m_Crosshair_FrameScaleMax");
-    m_Crosshair_FrameScaleMin_WithPerk = t.i("m_Crosshair_FrameScaleMin_WithPerk");
-    m_Crosshair_FrameScaleMax_WithPerk = t.i("m_Crosshair_FrameScaleMax_WithPerk");
+    crosshairY_ = tuning.f("m_Crosshair_RatioScreenPosition_Y");
+    m_Crosshair_Id = tuning.i("m_Crosshair_Id");
+    crosshairFrameScaleMin_ = tuning.i("m_Crosshair_FrameScaleMin");
+    crosshairFrameScaleMax_ = tuning.i("m_Crosshair_FrameScaleMax");
+    m_Crosshair_FrameScaleMin_WithPerk = tuning.i("m_Crosshair_FrameScaleMin_WithPerk");
+    m_Crosshair_FrameScaleMax_WithPerk = tuning.i("m_Crosshair_FrameScaleMax_WithPerk");
     m_MyWeaponPerk = WeaponPerkForUpdagrade::read(values.structField("m_MyWeaponPerk"));  // +0x3D4
-    m_Crosshair_Dispersion_SpeedBlendDown = t.f("m_Crosshair_Dispersion_SpeedBlendDown");
-    m_Crosshair_Dispersion_SpeedBlendUp = curveGet(t.key("m_Crosshair_Dispersion_SpeedBlendUp"));
+    m_Crosshair_Dispersion_SpeedBlendDown = tuning.f("m_Crosshair_Dispersion_SpeedBlendDown");
+    m_Crosshair_Dispersion_SpeedBlendUp = curveGet(tuning.key("m_Crosshair_Dispersion_SpeedBlendUp"));
     for (size_t i = 0, n = values.arraySize("m_ListStimulus_AtShoot"); i < n; i++) {
         // rabbids::InterestPoint_Stimuli (0x14 bytes)
-        Tuning s(values.element("m_ListStimulus_AtShoot", i), "rabbids::InterestPoint_Stimuli");
-        Stimulus st;
-        st.type = s.i("m_Stimili_Type");
-        st.timer = s.f("m_Stimuli_Timer");
-        st.radius = s.f("m_Stimuli_Radius");
-        st.priority = s.i("m_Stimuli_Prio");
-        st.pathfindRadius = s.f("m_Stimuli_PathfindRadius");
-        m_ListStimulus_AtShoot.push_back(st);
+        Tuning stimulusTuning(values.element("m_ListStimulus_AtShoot", i), "rabbids::InterestPoint_Stimuli");
+        Stimulus stimulus;
+        stimulus.type = stimulusTuning.i("m_Stimili_Type");
+        stimulus.timer = stimulusTuning.f("m_Stimuli_Timer");
+        stimulus.radius = stimulusTuning.f("m_Stimuli_Radius");
+        stimulus.priority = stimulusTuning.i("m_Stimuli_Prio");
+        stimulus.pathfindRadius = stimulusTuning.f("m_Stimuli_PathfindRadius");
+        m_ListStimulus_AtShoot.push_back(stimulus);
     }
 
     // vt+0xC (0x10059B70 -> 0x100514A0): the machine. [I] Where the engine calls vt+0xC isn't
@@ -247,16 +331,30 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
 
     // The transitions (from, to, event), no guards
     const i32 transitions[][3] = {
-        {kShot, kDisarming, 8},      {kShot, kCharging, 0xB},     {kShot, kShooting, 0xC},
-        {kShot, kCharging, 10},      {kCharging, kShooting, 0xC}, {kShooting, kReloading, 0xD},
-        {kShooting, kReady, 9},      {kReloading, kReady, 9},     {kRoot, kHolstered, 6},
-        {kRoot, kReady, 0xF},        {kHolstered, kArming, 7},    {kHolstered, kReloadWait, 0xE},
-        {kArming, kReady, 9},        {kArming, kDisarming, 8},    {kReady, kShot, 10},
-        {kReady, kReloadWait, 0xE},  {kReady, kDisarming, 8},     {kShot, kReady, 9},
-        {kShot, kReloadWait, 0xE},   {kReloadWait, kReady, 9},    {kReloadWait, kDisarming, 8},
-        {kDisarming, kHolstered, 6},
+        {kShot, kDisarming, kEventDisarm},
+        {kShot, kCharging, kEventCharge},
+        {kShot, kShooting, kEventShoot},
+        {kShot, kCharging, kEventShot},
+        {kCharging, kShooting, kEventShoot},
+        {kShooting, kReloading, kEventReload},
+        {kShooting, kReady, kEventReady},
+        {kReloading, kReady, kEventReady},
+        {kRoot, kHolstered, kEventHolster},
+        {kRoot, kReady, kEventForceReady},
+        {kHolstered, kArming, kEventArm},
+        {kHolstered, kReloadWait, kEventReloadWait},
+        {kArming, kReady, kEventReady},
+        {kArming, kDisarming, kEventDisarm},
+        {kReady, kShot, kEventShot},
+        {kReady, kReloadWait, kEventReloadWait},
+        {kReady, kDisarming, kEventDisarm},
+        {kShot, kReady, kEventReady},
+        {kShot, kReloadWait, kEventReloadWait},
+        {kReloadWait, kReady, kEventReady},
+        {kReloadWait, kDisarming, kEventDisarm},
+        {kDisarming, kHolstered, kEventHolster},
     };
-    for (const auto& tr : transitions) machine_.transitionAdd(tr[0], tr[1], tr[2]);
+    for (const auto& transition : transitions) machine_.transitionAdd(transition[0], transition[1], transition[2]);
 }
 
 void Weapon_Entity::scopeSet(bool on) {
@@ -276,16 +374,16 @@ void Weapon_Entity::init() {
     // 0x10059B80
     Entity::init();  // 0x1025CAA0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    aiming_ = false;          // +0x608
-    crosshairAlpha_ = 0.0f;   // +0x60C
+    aiming_ = false;  // +0x608
+    crosshairAlpha_ = 0.0f;  // +0x60C
     shotDone_ = false;  // (+0x660 / +0x664, +0x690: the upgrades')
     clip_ = clipCapacity_;  // +0x4B4 = +0x4B0 = m_Projectile_ClipCapacity
     if (ai.OBJ_IsDuplicated(object) != 0) machine_.start();  // 0x100143D0
 
     // The handling category of its type: the game manager's (the AI manager's +0x44) 0x10059710
-    const GameManager* gm = GameManager::instance();
-    handlingCategory_ = gm ? gm->weaponCategory(m_WeaponType) : -1;
-    attack_ = &attack(0);    // vt+0x110(0)
+    const GameManager* gameManager = GameManager::instance();
+    handlingCategory_ = gameManager ? gameManager->weaponCategory(m_WeaponType) : -1;
+    attack_ = &attack(0);  // vt+0x110(0)
     attackIndex_ = 0;
     distanceMax_ = attack_->damageCoefByDistance ? ai.MTH_FloatCurveMaxXGet(attack_->damageCoefByDistance) : 1.0f;
     successfulShots_ = 0;
@@ -297,7 +395,7 @@ void Weapon_Entity::init() {
             // 0x10059D28..0x10059D42: retain the initial copy in context +0x2F0
             // before setting its kind. SetupPuppets must return to this same puppet.
             puppetsContext_[0] = puppet_->object;
-            if (Weapon_Puppet* p = dynamic_cast<Weapon_Puppet*>(puppet_)) p->kindSet(1);  // +0x288
+            if (Weapon_Puppet* heldPuppet = dynamic_cast<Weapon_Puppet*>(puppet_)) heldPuppet->kindSet(1);  // +0x288
         }
     }
 
@@ -321,21 +419,22 @@ void Weapon_Entity::init() {
     // (Then the workbench's listed instance of its type (0x102AAB80(0x1A), 0x1021E680), its attack's
     // copies and the same bit: [I] the workbench's instances are the models' values with the player's
     // bits, Inventory::templatePerks: nothing to set here)
-    if (const Player* gp = livePlayer())
+    if (const Player* gamePlayer = livePlayer())
         for (u32 perk = 0; perk < WeaponPerkForUpdagrade::kPerks; perk++)
-            if (perkCanHave(perk) && m_WeaponType != 0 && u32(m_WeaponType) < 0x17)
-                perkBitSet(perk, gp->perkIs(m_WeaponType, perk));
+            if (perkCanHave(perk) && m_WeaponType != 0 && u32(m_WeaponType) < u32(kWeaponTypeEndOfPerkRange))
+                perkBitSet(perk, gamePlayer->perkIs(m_WeaponType, perk));
 
     // The automatic re-fire (+0x4B8, +0x4B9 = 0) of weapon types 2, 0x11, 0x12
-    autoRefire_ = m_WeaponType == 2 || m_WeaponType == 0x11 || m_WeaponType == 0x12;
+    autoRefire_ = m_WeaponType == kWeaponTypeShotgun || m_WeaponType == kWeaponTypeLeeEnfield ||
+                  m_WeaponType == kWeaponTypeRemington;
     autoRefireArmed_ = false;
 }
 
 void Weapon_Entity::holderObjectKeep() {
     // FUN_1000B810's reference into +0x4D0: the holder's puppet's kind-0 puppet's object (the
     // first-person one's for the player)
-    Puppet* p = owner_ && owner_->puppet() ? owner_->puppet()->puppetOfKind(0) : nullptr;
-    holderObject_ = p ? p->object : nullptr;
+    Puppet* mainPuppet = owner_ && owner_->puppet() ? owner_->puppet()->puppetOfKind(0) : nullptr;
+    holderObject_ = mainPuppet ? mainPuppet->object : nullptr;
 }
 
 const AttackType& Weapon_Entity::attack(i32 index) const {
@@ -363,22 +462,24 @@ void Weapon_Entity::attachTo(Puppet* holder) {
 
 i32 Weapon_Entity::attachIndex() const {
     // 0x10053460
-    if (const auto* p = dynamic_cast<const Weapon_Puppet*>(puppet_); p && p->attachType() != -1) return p->attachType();
+    const auto* heldPuppet = dynamic_cast<const Weapon_Puppet*>(puppet_);
+    if (heldPuppet && heldPuppet->attachType() != -1) return heldPuppet->attachType();
+
     return m_Weapon_AttachType;
 }
 
 Weapon_Puppet* Weapon_Entity::weaponPuppet(int kind) const {
-    auto* p = dynamic_cast<Weapon_Puppet*>(puppet_);
-    return p ? dynamic_cast<Weapon_Puppet*>(p->puppetOfKind(kind)) : nullptr;
+    auto* heldPuppet = dynamic_cast<Weapon_Puppet*>(puppet_);
+    return heldPuppet ? dynamic_cast<Weapon_Puppet*>(heldPuppet->puppetOfKind(kind)) : nullptr;
 }
 
 bool Weapon_Entity::hasDepthRange() const {
     // 0x100541F0: the byte it returns is bit 8 of VIS_DrawMaskGet (`>> 8 & 0xFFFF01`)
-    const auto* p = dynamic_cast<const Weapon_Puppet*>(puppet_);
-    MDF* visual = p ? p->visual() : nullptr;
+    const auto* heldPuppet = dynamic_cast<const Weapon_Puppet*>(puppet_);
+    MDF* visual = heldPuppet ? heldPuppet->visual() : nullptr;
     if (!visual) return false;
 
-    return (g_AIFunctionTable->VIS_DrawMaskGet(visual) >> 8 & 1) != 0;
+    return (g_AIFunctionTable->VIS_DrawMaskGet(visual) >> kDrawMaskDepthRangeBit & 1) != 0;
 }
 
 f32 Weapon_Entity::footkickSpeed(f32 ratio, f32 strain) const {
@@ -392,12 +493,13 @@ void Weapon_Entity::update1(f32 dt) {
     entityUpdate(dt);  // 0x1025B790
 
     // 0x100502C0: begin the held Molotov loop after its ignition item finishes.
-    if (m_WeaponType == 0x52 && heldFireArmed_ && !heldFirePlaying_ && !soundListPlaying(heldFireTail_)) {
-        Entity::playSound(10, heldFireSound_, -1, -1, 0);
+    if (m_WeaponType == kWeaponTypeMolotov && heldFireArmed_ && !heldFirePlaying_ && !soundListPlaying(heldFireTail_)) {
+        Entity::playSound(kSoundItemHeldFireLoop, heldFireSound_, -1, -1, 0);
         heldFirePlaying_ = true;
     }
 
-    if (m_WeaponType == 0x51 || m_WeaponType == 0x52 || m_WeaponType == 0x55 || m_WeaponType == 0x12F) {
+    if (m_WeaponType == kWeaponTypeGrenade || m_WeaponType == kWeaponTypeMolotov || m_WeaponType == kWeaponTypeFlare ||
+        m_WeaponType == kWeaponTypeMineTrap) {
         // 0x100502C0: an interrupted, spent throwable's puppet is disabled.
         if (!throwableShown_ && puppet_ && clipEmpty())
             puppet_->controlSet(false, false);
@@ -418,7 +520,7 @@ void Weapon_Entity::holsteredEnter() {
     // 0x10053C70: the crosshair's part (a later local player's), then
     crosshairHolstered();
     shotStarted_ = false;  // +0x4CD
-    puppetAction_ = -1;    // +0x47C
+    puppetAction_ = -1;  // +0x47C
 }
 
 void Weapon_Entity::armingEnter() {
@@ -445,8 +547,8 @@ void Weapon_Entity::armingEnter() {
     heldFireArmed_ = heldFirePlaying_ = false;
     const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->playableGet()) : nullptr;
     {
-        SoundInstanceList l{{0}, 0};  // 0x1000EEA0
-        soundPlayAt(4, l, playable ? playable->object : nullptr, 0);
+        SoundInstanceList list{{0}, 0};  // 0x1000EEA0
+        soundPlayAt(kSoundItemSwapIn, list, playable ? playable->object : nullptr, 0);
     }
 
     if (playable && playable->manager())
@@ -456,18 +558,18 @@ void Weapon_Entity::armingEnter() {
     crosshairArmed();
     hudStateUpdate();  // 0x10053DB0
     if (playable && playable->player())
-        if (Inventory* inv = playable->inventory()) inv->equip(m_WeaponType);  // 0x1024A7E0
+        if (Inventory* inventory = playable->inventory()) inventory->equip(m_WeaponType);  // 0x1024A7E0
     controlSet(true, !owner_ || (playable && playable->weaponInUse() == this));
-    if (m_WeaponType == 0x52) {
-        Entity::playSound(11, heldFireTail_, -1, -1, 0);  // 0x10052CC0, before the loop
+    if (m_WeaponType == kWeaponTypeMolotov) {
+        Entity::playSound(kSoundItemHeldFireIgnition, heldFireTail_, -1, -1, 0);  // 0x10052CC0, before the loop
         heldFireArmed_ = true;
     }
 
-    if (m_WeaponType == 0xF)
-        if (Weapon_Puppet* p = cartridgePuppet()) {
-            p->cartridges(2);
-            p->cartridgesShownSet(clip_ == clipCapacity_);
-            p->cartridgesRender(false);
+    if (m_WeaponType == kWeaponTypeDoubleBarrelShotgun)
+        if (Weapon_Puppet* cartridgeHolder = cartridgePuppet()) {
+            cartridgeHolder->cartridges(2);
+            cartridgeHolder->cartridgesShownSet(clip_ == clipCapacity_);
+            cartridgeHolder->cartridgesRender(false);
         }
 }
 
@@ -475,14 +577,15 @@ void Weapon_Entity::readyEnter() {
     // vt+0xF4 = 0x10053F50: the shot done (+0x610); the weapon puppet's action: 5 with an empty clip
     // when it has it, else 0, played when it has it (vt+0x128 with 0, 0, 0)
     shotDone_ = true;
-    puppetAction_ = 0;
-    Puppet* p = puppet_;
+    puppetAction_ = kActionIdle;
+    Puppet* heldPuppet = puppet_;
     if (clipEmpty()) {
-        puppetAction_ = 5;
-        if (!(p && p->hasAction(5, false))) puppetAction_ = 0;
+        puppetAction_ = kActionIdleEmpty;
+        if (!(heldPuppet && heldPuppet->hasAction(kActionIdleEmpty, false))) puppetAction_ = kActionIdle;
     }
 
-    if (p && p->hasAction(puppetAction_, false)) p->playAction(puppetAction_, false, false, 0);
+    if (heldPuppet && heldPuppet->hasAction(puppetAction_, false))
+        heldPuppet->playAction(puppetAction_, false, false, 0);
 }
 
 void Weapon_Entity::readyUpdate() {
@@ -498,16 +601,16 @@ void Weapon_Entity::disarmingEnter() {
     crosshairDisarmed();
     controlSet(false, false);
     heldFireStop();
-    if (m_WeaponType == 0xF)
-        if (Weapon_Puppet* p = cartridgePuppet()) p->cartridges(3);
-    machine_.post(kHolstered);
+    if (m_WeaponType == kWeaponTypeDoubleBarrelShotgun)
+        if (Weapon_Puppet* cartridgeHolder = cartridgePuppet()) cartridgeHolder->cartridges(3);
+    machine_.post(kEventHolster);
 }
 
 void Weapon_Entity::heldFireStop() {
     // 0x10059120 / 0x10051F40: only a loop that was started takes this path.
-    if (m_WeaponType != 0x52 || !heldFirePlaying_) return;
+    if (m_WeaponType != kWeaponTypeMolotov || !heldFirePlaying_) return;
     if (puppet_) soundListStop(heldFireSound_);  // 0x1025C080 -> 0x10274FF0
-    Entity::playSound(11, heldFireTail_, -1, -1, 0);
+    Entity::playSound(kSoundItemHeldFireIgnition, heldFireTail_, -1, -1, 0);
     heldFireArmed_ = heldFirePlaying_ = false;
 }
 
@@ -519,20 +622,20 @@ void Weapon_Entity::shotUpdate() {
     if (!shotStarted_) return;
     shotStarted_ = false;
     if (clipEmpty()) {
-        SoundInstanceList l{{0}, 0};  // 0x1000D3F0(0, 0)
-        soundPlay(6, l, 0);
-        machine_.dispatch(m_HaveAutoReload_Allowed ? kReloadWait : kEventReady);
+        SoundInstanceList list{{0}, 0};  // 0x1000D3F0(0, 0)
+        soundPlay(kSoundItemDryClick, list, 0);
+        machine_.dispatch(m_HaveAutoReload_Allowed ? kEventReloadWait : kEventReady);
         return;
     }
 
-    machine_.dispatch(0.0f < attack_->chargingDuration ? kCharging : kShooting);
+    machine_.dispatch(0.0f < attack_->chargingDuration ? kEventCharge : kEventShoot);
 }
 
 void Weapon_Entity::chargingUpdate(f32 dt) {
     // 0x10051100: the charge's time (+0x614); past m_Charging_Duration, event 0xC queued
     chargingTime_ = chargingTime_ + dt;
     if (attack_->chargingDuration <= chargingTime_ && chargingTime_ != attack_->chargingDuration)
-        machine_.post(kShooting);
+        machine_.post(kEventShoot);
 }
 
 void Weapon_Entity::shoot(i32 index, Gear::Vec3 pos, Gear::Vec3 dir) {
@@ -560,18 +663,18 @@ void Weapon_Entity::matrixUpdate() {
     puppetMatrixGet(matrix_);
 }
 
-void Weapon_Entity::puppetMatrixGet(Gear::Mat4& m) const {
+void Weapon_Entity::puppetMatrixGet(Gear::Mat4& matrix) const {
     // 0x1005ED50: without a skeleton, its object's matrix; with one and its type's bone (+0x360's),
     // that bone's world matrix (0x10273E30: SKL_GlobalGet, or the object's matrix without the bone)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     MDF* skeleton = puppet_->skeleton();
     if (!skeleton) {
-        puppet_->object->matrixGetM44(&m);
+        puppet_->object->matrixGetM44(&matrix);
         return;
     }
 
     if (boneHash_ == u32(-1) || ai.SKL_BoneExists(skeleton, boneHash_) == 0) return;
-    ai.SKL_GlobalGet(skeleton, boneHash_, &m);
+    ai.SKL_GlobalGet(skeleton, boneHash_, &matrix);
 }
 
 OBJ* Weapon_Entity::effectTemplate() const {
@@ -584,41 +687,44 @@ void Weapon_Entity::pafRecordsFrom(const WeaponHits& hits) {
     // 0x100508F0: the records emptied (room for 12 at least), the weapon object's position
     const Gear::Vec3 here = object->posGet();
     pafRecords_.clear();
-    auto distance = [&](Gear::Vec3 p) {
-        const f32 dx = here.x - p.x, dy = here.y - p.y, dz = here.z - p.z;
+    auto distance = [&](Gear::Vec3 point) {
+        const f32 dx = here.x - point.x;
+        const f32 dy = here.y - point.y;
+        const f32 dz = here.z - point.z;
+
         return std::sqrt(dx * dx + dy * dy + dz * dz);
     };
 
-    for (const WeaponHit& h : hits) {
+    for (const WeaponHit& hit : hits) {
         // Its environment's records (0x1004ED10 with no entity: the material's byte sign-extended,
         // the order its +0x1C)
-        for (const HitEnvironment& e : h.environment) {
-            WeaponPafRecord r;
-            r.position = e.position;
-            r.normal = e.normal;
-            r.material = u32(i32(i8(e.material)));
-            r.distance = distance(e.position);
-            r.order = e.order;
-            pafRecords_.push_back(r);
+        for (const HitEnvironment& environment : hit.environment) {
+            WeaponPafRecord record;
+            record.position = environment.position;
+            record.normal = environment.normal;
+            record.material = u32(i32(i8(environment.material)));
+            record.distance = distance(environment.position);
+            record.order = environment.order;
+            pafRecords_.push_back(record);
         }
 
         // Its entity's body parts, each at its body's position plus its offset (0x1025C0A0), with
         // its material, normal and order (+0x20)
-        Entity* entity = h.entity.get();  // 0x1025C190
+        Entity* entity = hit.entity.get();  // 0x1025C190
         if (!entity) continue;
-        for (const DamageInfoBodyPart& part : h.parts) {
-            WeaponPafRecord r;
-            r.entity = entity;
-            r.part = part;
-            r.material = part.material;
-            r.normal = part.normal;
-            r.position = bodyPartPosition(*entity, part);
-            r.distance = distance(r.position);
-            r.order = part.count;
+        for (const DamageInfoBodyPart& part : hit.parts) {
+            WeaponPafRecord record;
+            record.entity = entity;
+            record.part = part;
+            record.material = part.material;
+            record.normal = part.normal;
+            record.position = bodyPartPosition(*entity, part);
+            record.distance = distance(record.position);
+            record.order = part.count;
 
             // +0x4C: its entity's object's reference (the object's vt+0x14)
-            r.objectRef = entity->object ? g_AIFunctionTable->OBJ_ObjRefGet(entity->object) : nullptr;
-            pafRecords_.push_back(r);
+            record.objectRef = entity->object ? g_AIFunctionTable->OBJ_ObjRefGet(entity->object) : nullptr;
+            pafRecords_.push_back(record);
         }
     }
 }
@@ -636,27 +742,28 @@ void Weapon_Entity::shootingEnter(f32 dt) {
 
     // The DRC's part: a gun with the sniper's application of type 0x12 (the Remington) starts the
     // view's kick when the sniper is shown (application 7, 0x102AABF0; its +0xD0 bit 4, mode 1)
-    if (m_DRC_HaveAimApplication && m_WeaponType == 0x12)
+    if (m_DRC_HaveAimApplication && m_WeaponType == kWeaponTypeRemington)
         if (const DRCManager* drc = DRCManager::instance())
             if (APPAim* sniper = dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kSniper))) sniper->recoilStart();
 
     // ([I] _CIfmod's operands: the timer left, by the skip timer)
     shotTimer_ = std::fmod(shotTimer_, attack_->shootAnimTimerBeforeSkip) + dt;
     if (!attackPrimary_.shootIsContinue) {
-        SoundInstanceList l{{0}, 0};
-        soundPlay(0, l, 0);
+        SoundInstanceList list{{0}, 0};
+        soundPlay(kSoundItemShot, list, 0);
     }
 
     PadRumble::queue(rumbleShoot_);  // 0x10055620 -> 0x102BE6B0 (0x100557AF), outside the test above
-    const auto* wp = dynamic_cast<const Weapon_Puppet*>(puppet_);
-    puppetAction_ = ammunition() == 1 && wp && wp->haveLastShootAnimation() ? 6 : 1;
+    const auto* heldPuppet = dynamic_cast<const Weapon_Puppet*>(puppet_);
+    puppetAction_ =
+        ammunition() == 1 && heldPuppet && heldPuppet->haveLastShootAnimation() ? kActionLastShoot : kActionShoot;
     if (puppet_ && puppet_->hasAction(puppetAction_, false)) {
         puppet_->playAction(puppetAction_, false, false, 0);
 
         // The firing speed perk (+0x3F8 can be had, and +0x3FC on or +0x3D4 forced): the action's
         // speed m_Firing_AnimationSpeed (+0x1B8, 0x102735D0 on the puppet with +0x47C)
-        const P::Entry& fs = m_MyWeaponPerk.perks[P::kFiringSpeed];
-        if (fs.canHave != 0 && (fs.onWeapon || m_MyWeaponPerk.forceUpgrade))
+        const P::Entry& firingSpeed = m_MyWeaponPerk.perks[P::kFiringSpeed];
+        if (firingSpeed.canHave != 0 && (firingSpeed.onWeapon || m_MyWeaponPerk.forceUpgrade))
             puppet_->actions().speedSet(puppetAction_, attackPrimary_.firingAnimationSpeed);
         cartridgeTimer_ = 0.0f;
     }
@@ -665,11 +772,13 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     cartridgeStopped_ = false;
 
     // 0x10055620: planted traps use the ground ray, other weapons dispatch the press's pafs.
-    if (m_WeaponType == 0x12E || m_WeaponType == 0x12F)
+    if (m_WeaponType == kWeaponTypeTrapA || m_WeaponType == kWeaponTypeMineTrap) {
         trapPlace();
-    else
+    } else {
         for (size_t i = 0; i < pafRecords_.size(); i++)
             if (pafSend(pafRecords_[i]) && i == 0) shotCounted();
+    }
+
     if (m_ComputePafOnShoot) {
         press_.records = pafRecords_;  // (tools)
         press_.shot = true;
@@ -683,27 +792,31 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     // vt+0x1A0(0): the muzzle flash below)
     crosshairKickStarted_ = false;
     crosshairKick_ = true;
-    if (Weapon_Puppet* wp = dynamic_cast<Weapon_Puppet*>(puppet_)) wp->muzzleFlash(boneHash_, m_WeaponType);
+    if (Weapon_Puppet* flashPuppet = dynamic_cast<Weapon_Puppet*>(puppet_))
+        flashPuppet->muzzleFlash(boneHash_, m_WeaponType);
 
     // The shot's stimuli (+0x694: the init's copy of m_ListStimulus_AtShoot, none for a weapon that
     // can have the silencer, 0x10054F80) at the weapon's object (0x10295490 with each)
-    for (const Stimulus& s : stimuliAtShootNow_) stimulusEmit(object->posGet(), s);
+    for (const Stimulus& stimulus : stimuliAtShootNow_) stimulusEmit(object->posGet(), stimulus);
     // (0x102E1170 / 0x102E1280: the statistics' shots, [I] not mirrored)
 }
 
 void Weapon_Entity::shootingUpdate(f32 dt) {
     // 0x10055320. vt+0x164 does nothing; the cartridge effect ejects at its puppet bone after
     // m_Cartridge_DelayBeforeEjecting (0x1005D7C0 / 0x1005D8F0).
-    if (m_WeaponType != 0xF)
-        if (Weapon_Puppet* wp = dynamic_cast<Weapon_Puppet*>(puppet_)) {
-            if (!cartridgeEjected_ && wp->casingDelay() <= cartridgeTimer_) {
-                wp->casingEject(ejectBoneHash_, m_WeaponType);  // 0x1005D7C0
+    if (m_WeaponType != kWeaponTypeDoubleBarrelShotgun) {
+        if (Weapon_Puppet* heldPuppet = dynamic_cast<Weapon_Puppet*>(puppet_)) {
+            if (!cartridgeEjected_ && heldPuppet->casingDelay() <= cartridgeTimer_) {
+                heldPuppet->casingEject(ejectBoneHash_, m_WeaponType);  // 0x1005D7C0
                 cartridgeEjected_ = true;
-            } else if (cartridgeEjected_ && !cartridgeStopped_ && wp->casingDelay() * 2.0f <= cartridgeTimer_) {
-                wp->casingStop();  // 0x1005D8F0
+            } else if (cartridgeEjected_ && !cartridgeStopped_ &&
+                       heldPuppet->casingDelay() * kCasingStopDelayFactor <= cartridgeTimer_) {
+                heldPuppet->casingStop();  // 0x1005D8F0
                 cartridgeStopped_ = true;
             }
         }
+    }
+
     cartridgeTimer_ = cartridgeTimer_ + dt;
 
     // The hits this update (vt+0x148): into the paf records (0x100508F0); each record whose entity
@@ -713,14 +826,14 @@ void Weapon_Entity::shootingUpdate(f32 dt) {
     if (shotHits(hits)) {
         pafRecordsFrom(hits);
         for (size_t i = 0; i < pafRecords_.size(); i++) {
-            const WeaponPafRecord& r = pafRecords_[i];
-            if (std::find(shotEntities_.begin(), shotEntities_.end(), r.entity) != shotEntities_.end()) continue;
-            if (pafSend(r) && i == 0) {
+            const WeaponPafRecord& record = pafRecords_[i];
+            if (std::find(shotEntities_.begin(), shotEntities_.end(), record.entity) != shotEntities_.end()) continue;
+            if (pafSend(record) && i == 0) {
                 shotCounted();
                 PadRumble::queue(rumblePaf_);  // 0x10055320 -> 0x102BE6B0
             }
 
-            if (r.entity) shotEntities_.push_back(r.entity);
+            if (record.entity) shotEntities_.push_back(record.entity);
         }
     }
 
@@ -737,7 +850,7 @@ void Weapon_Entity::shootingUpdate(f32 dt) {
 
     if (!end) return;
     shotDone_ = true;
-    machine_.dispatch(m_HaveReload_AfterShoot ? kReloading : kEventReady);
+    machine_.dispatch(m_HaveReload_AfterShoot ? kEventReload : kEventReady);
 }
 
 void Weapon_Entity::shootingExit() {
@@ -754,9 +867,9 @@ void Weapon_Entity::shotCounted() {
     successfulShots_++;
     if (!ammoCheat() && clipCapacity_ != -1) {  // (no round is taken with the unlimited ammunition)
         clip_ = clip_ - 1 < 0 ? -1 : clip_ - 1;
-        if (PlayableActor* pa = owner_ ? dynamic_cast<PlayableActor*>(owner_->playableGet()) : nullptr;
-            pa && pa->player() && pa->weaponInUse() == this)
-            if (Inventory* inv = pa->inventory()) inv->shotTaken();
+        if (PlayableActor* playable = owner_ ? dynamic_cast<PlayableActor*>(owner_->playableGet()) : nullptr;
+            playable && playable->player() && playable->weaponInUse() == this)
+            if (Inventory* inventory = playable->inventory()) inventory->shotTaken();
     }
 
     hudStateUpdate();
@@ -769,25 +882,27 @@ bool Weapon_Entity::pafSend(const WeaponPafRecord& record) {
     // entity object's sight when every component is within 1e-3
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const Gear::Vec3 from = shotPos_, to = record.position;
+    const Gear::Vec3 from = shotPos_;
+    const Gear::Vec3 to = record.position;
     const bool close =
         (to.y - from.y) * (to.y - from.y) + (to.x - from.x) * (to.x - from.x) + (to.z - from.z) * (to.z - from.z) <=
-        1.0f;
-    Gear::Vec3 s;
+        kPafAimOriginRangeSquared;
+    Gear::Vec3 start;
 
     if (close) {
-        s = {aim_.m[12], aim_.m[13], aim_.m[14]};
+        start = {aim_.m[12], aim_.m[13], aim_.m[14]};
     } else {
-        Gear::Mat4 m = Gear::Mat4::identity();  // ([I] the DLL's local is left unset without the bone)
-        if (puppet_) puppetMatrixGet(m);
-        s = {m.m[12], m.m[13], m.m[14]};
+        Gear::Mat4 muzzleMatrix = Gear::Mat4::identity();  // ([I] the DLL's local is left unset without the bone)
+        if (puppet_) puppetMatrixGet(muzzleMatrix);
+        start = {muzzleMatrix.m[12], muzzleMatrix.m[13], muzzleMatrix.m[14]};
     }
 
-    bulletDir_ = {to.x - s.x, to.y - s.y, to.z - s.z};
-    if (0.001f < std::fabs(bulletDir_.x) || 0.001f < std::fabs(bulletDir_.y) || 0.001f < std::fabs(bulletDir_.z)) {
-        const f32 k =
+    bulletDir_ = {to.x - start.x, to.y - start.y, to.z - start.z};
+    if (kBulletDirectionEpsilon < std::fabs(bulletDir_.x) || kBulletDirectionEpsilon < std::fabs(bulletDir_.y) ||
+        kBulletDirectionEpsilon < std::fabs(bulletDir_.z)) {
+        const f32 inverseLength =
             1.0f / std::sqrt(bulletDir_.y * bulletDir_.y + bulletDir_.x * bulletDir_.x + bulletDir_.z * bulletDir_.z);
-        bulletDir_ = {bulletDir_.x * k, bulletDir_.y * k, bulletDir_.z * k};
+        bulletDir_ = {bulletDir_.x * inverseLength, bulletDir_.y * inverseLength, bulletDir_.z * inverseLength};
     } else {
         bulletDir_ = object->sightGet();
     }
@@ -796,17 +911,18 @@ bool Weapon_Entity::pafSend(const WeaponPafRecord& record) {
     // (its vt+0x1C), a copy there (OBJ_DuplicatePosSet) given the entity object's sight and banking
     // (vt+0x30), applied, rendered unless close, and launched (its AI's vt+0x80, 0x10045260). (Type
     // 0x52 then stops its held fire loop, +0x691.)
-    OBJ* tpl = m_Projectile_Obj ? g_ai_EngineInterface->objectGet(m_Projectile_Obj) : nullptr;
-    if (tpl) {
-        tpl->posSet(&s);
-        OBJ* b = ai.OBJ_DuplicatePosSet(tpl, &s);
-        if (b) {
-            const Gear::Vec3 sight = object->sightGet(), banking = object->bankingGet();
-            b->sightBankingSet(&sight, &banking);
-            Projectile_Base* bullet = instanceOf<Projectile_Base>(b);  // 0x1003B4F0
-            ai.OBJ_ControlApplySet(b, 1);
-            ai.OBJ_ControlRenderSet(b, close ? 0 : 1);
-            if (bullet) bullet->launch(*this, record);
+    OBJ* projectileTemplate = m_Projectile_Obj ? g_ai_EngineInterface->objectGet(m_Projectile_Obj) : nullptr;
+    if (projectileTemplate) {
+        projectileTemplate->posSet(&start);
+        OBJ* projectileObject = ai.OBJ_DuplicatePosSet(projectileTemplate, &start);
+        if (projectileObject) {
+            const Gear::Vec3 sight = object->sightGet();
+            const Gear::Vec3 banking = object->bankingGet();
+            projectileObject->sightBankingSet(&sight, &banking);
+            Projectile_Base* projectile = instanceOf<Projectile_Base>(projectileObject);  // 0x1003B4F0
+            ai.OBJ_ControlApplySet(projectileObject, 1);
+            ai.OBJ_ControlRenderSet(projectileObject, close ? 0 : 1);
+            if (projectile) projectile->launch(*this, record);
             heldFireStop();  // 0x10051F40: the flame belongs to the projectile now
         }
     }
@@ -817,7 +933,7 @@ bool Weapon_Entity::pafSend(const WeaponPafRecord& record) {
 bool Weapon_Entity::chainReady() const {
     // 0x100510A0: an owner whose puppet's signal list 6003 is live (0x1025BE20: +0xBC vt+0x64), or
     // the primary attack's m_ShootAnimTimer_BeforeSkip (+0x1B0) ≥ 0 and the shot's timer past it
-    if (owner_ && owner_->puppet() && owner_->puppet()->signalNow(0x1773)) return true;
+    if (owner_ && owner_->puppet() && owner_->puppet()->signalNow(kSignalListShotChain)) return true;
     if (0.0f <= attackPrimary_.shootAnimTimerBeforeSkip) return attackPrimary_.shootAnimTimerBeforeSkip <= shotTimer_;
 
     return false;
@@ -825,27 +941,30 @@ bool Weapon_Entity::chainReady() const {
 
 bool Weapon_Entity::bindSoundPlay(i32 item, SoundInstanceList& list, OBJ* at) {
     // 0x10053020 / 0x100531C0: items 0, 1 and 3 while the continuous loop (+0x630) isn't running
-    if (!(item == 0 || item == 1 || item == 3) || continuousSoundStarted_) return false;
-    const AIManager* m = AIManager::instance();
-    const SoundManager* sounds = m ? m->sound() : nullptr;
-    auto* wp = dynamic_cast<Weapon_Puppet*>(puppet_);
-    i32 first = 0, second = 0;  // (the DLL's locals start 0)
+    if (!(item == kSoundItemShot || item == kSoundItemShotFiringSpeed || item == kSoundItemBindOther) ||
+        continuousSoundStarted_)
+        return false;
+    const AIManager* aiManager = AIManager::instance();
+    const SoundManager* sounds = aiManager ? aiManager->sound() : nullptr;
+    auto* heldPuppet = dynamic_cast<Weapon_Puppet*>(puppet_);
+    i32 first = 0;
+    i32 second = 0;  // (the DLL's locals start 0)
 
-    if (!sounds || !wp || sounds->weaponBindAreas(first, second) == -1) return false;
+    if (!sounds || !heldPuppet || sounds->weaponBindAreas(first, second) == -1) return false;
     const f32 progression = sounds->progression();  // the manager's +0x84
-    const i32 secondItem = SoundManager::areaClass(second) + 11;
-    const i32 firstItem = SoundManager::areaClass(first) + 11;
+    const i32 secondItem = SoundManager::areaClass(second) + kSoundItemBindBase;
+    const i32 firstItem = SoundManager::areaClass(first) + kSoundItemBindBase;
 
     auto play = [&](i32 bindItem) {
         // 0x1005EDB0 / 0x1005EDE0: the kit's play straight into the list, no switch value
-        return at ? wp->playSoundDirectAt(bindItem, list, at, -1, -1, 0)
-                  : wp->playSoundDirect(bindItem, list, -1, -1, 0);
+        return at ? heldPuppet->playSoundDirectAt(bindItem, list, at, -1, -1, 0)
+                  : heldPuppet->playSoundDirect(bindItem, list, -1, -1, 0);
     };
 
     bindInstances_[0] = play(secondItem);
-    g_AIFunctionTable->SND_InstanceParamSet(bindInstances_[0], 0x73, progression);
+    g_AIFunctionTable->SND_InstanceParamSet(bindInstances_[0], kBindProgressionParameter, progression);
     bindInstances_[1] = play(firstItem);
-    g_AIFunctionTable->SND_InstanceParamSet(bindInstances_[1], 0x73, 1.0f - progression);
+    g_AIFunctionTable->SND_InstanceParamSet(bindInstances_[1], kBindProgressionParameter, 1.0f - progression);
 
     return true;
 }
@@ -859,23 +978,23 @@ void Weapon_Entity::soundPlay(i32 item, SoundInstanceList& list, i32 kitRank) {
     // instance kept (+0x65C): a continuous gun's dry click (item 6, 0x10059050) plays here
     if (!puppet_) return;
     if (bindSoundPlay(item, list, nullptr)) return;
-    const AIManager* m = AIManager::instance();
-    const SoundManager* sounds = m ? m->sound() : nullptr;
-    const i32 value = sounds ? sounds->weaponSwitchValue(object->posGet()) : 0;
+    const AIManager* aiManager = AIManager::instance();
+    const SoundManager* sounds = aiManager ? aiManager->sound() : nullptr;
+    const i32 switchValue = sounds ? sounds->weaponSwitchValue(object->posGet()) : 0;
 
     if (!attackPrimary_.shootIsContinue) {
-        puppet_->playSound(item, list, 3, value, kitRank);
+        puppet_->playSound(item, list, kSwitchVariableWeapon, switchValue, kitRank);
         return;
     }
 
-    if (auto* wp = dynamic_cast<Weapon_Puppet*>(puppet_))
-        continuousInstance_ = wp->playSoundDirect(item, list, 3, value, kitRank);
+    if (auto* heldPuppet = dynamic_cast<Weapon_Puppet*>(puppet_))
+        continuousInstance_ = heldPuppet->playSoundDirect(item, list, kSwitchVariableWeapon, switchValue, kitRank);
 }
 
 void Weapon_Entity::swapOutSound() {
     // 0x100DD480: vt+0x98(5, a list of its own (0x1000EEA0), −1, −1, 0)
-    SoundInstanceList l{{0}, 0};
-    soundPlay(5, l, 0);
+    SoundInstanceList list{{0}, 0};
+    soundPlay(kSoundItemSwapOut, list, 0);
 }
 
 void Weapon_Entity::soundPlayAt(i32 item, SoundInstanceList& list, OBJ* at, i32 kitRank) {
@@ -887,23 +1006,26 @@ void Weapon_Entity::soundPlayAt(i32 item, SoundInstanceList& list, OBJ* at, i32 
     // +0x65C; not continuous: the puppet's play at `at` (0x10274E90)
     if (!puppet_) return;
     if (bindSoundPlay(item, list, at)) return;
-    const AIManager* m = AIManager::instance();
-    const SoundManager* sounds = m ? m->sound() : nullptr;
-    const i32 value = sounds ? sounds->weaponSwitchValue(object->posGet()) : 0;
+    const AIManager* aiManager = AIManager::instance();
+    const SoundManager* sounds = aiManager ? aiManager->sound() : nullptr;
+    const i32 switchValue = sounds ? sounds->weaponSwitchValue(object->posGet()) : 0;
 
     if (attackPrimary_.shootIsContinue) {
-        const bool automatic =
-            m_WeaponType == 0x13 || m_WeaponType == 0xC || m_WeaponType == 0x14 || m_WeaponType == 0xB;
+        // Weapon types 0x13, 0xC, 0x14, 0xB: the guns whose fire is a loop that needs more than one round (0x100533B0).
+        // (Written out in both places: a shared helper compiles to other instructions.)
+        const bool automatic = m_WeaponType == kWeaponTypeAk47 || m_WeaponType == kWeaponTypeMp5 ||
+                               m_WeaponType == kWeaponTypeSa80 || m_WeaponType == kWeaponTypeUmp45;
         if (!automatic || 1 < ammunition()) {
-            if (auto* wp = dynamic_cast<Weapon_Puppet*>(puppet_))
-                continuousInstance_ = wp->playSoundDirect(item, list, 3, value, kitRank);
+            if (auto* heldPuppet = dynamic_cast<Weapon_Puppet*>(puppet_))
+                continuousInstance_ =
+                    heldPuppet->playSoundDirect(item, list, kSwitchVariableWeapon, switchValue, kitRank);
             return;
         }
 
         continuousInstance_ = -1;
     }
 
-    puppet_->playSoundAt(item, list, at, 3, value, kitRank);
+    puppet_->playSoundAt(item, list, at, kSwitchVariableWeapon, switchValue, kitRank);
 }
 
 void Weapon_Entity::continuousSound(bool start) {
@@ -916,7 +1038,8 @@ void Weapon_Entity::continuousSound(bool start) {
     // loop's list stopped (0x1025C080 → the puppet's 0x10274FF0 → 0x1003A440), the binds' +0x660 /
     // +0x664 stopped ([I] never played here)
     bool loop = true;
-    if (m_WeaponType == 0x13 || m_WeaponType == 0xC || m_WeaponType == 0x14 || m_WeaponType == 0xB) {
+    if (m_WeaponType == kWeaponTypeAk47 || m_WeaponType == kWeaponTypeMp5 || m_WeaponType == kWeaponTypeSa80 ||
+        m_WeaponType == kWeaponTypeUmp45) {
         loop = 1 < ammunition();
         if (ammunition() == 1) continuousSoundStarted_ = true;
     }
@@ -924,7 +1047,9 @@ void Weapon_Entity::continuousSound(bool start) {
     if (start && !clipEmpty() && !continuousSoundStarted_) {
         if (!loop) return;
         continuousSoundStarted_ = true;
-        soundPlayAt(m_MyWeaponPerk.statActive(P::kFiringSpeed) ? 1 : 0, continuousSound_, object, 0);
+        soundPlayAt(m_MyWeaponPerk.statActive(P::kFiringSpeed) ? kSoundItemShotFiringSpeed : kSoundItemShot,
+                    continuousSound_, object, 0);
+
         return;
     }
 
@@ -947,20 +1072,23 @@ void Weapon_Entity::critical(Gear::Vec3 pos, f32* bonus) const {
     // 0x10053AA0
     if (!m_HeadShot_Proba) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const Gear::Vec3 o{aim_.m[12], aim_.m[13], aim_.m[14]};
-    const f32 dx = pos.x - o.x, dy = pos.y - o.y, dz = pos.z - o.z;
-    const f32 d = std::sqrt(dx * dx + dy * dy + dz * dz);
-    const f32 percent = ai.MTH_FloatCurve(m_HeadShot_Proba, d);
+    const Gear::Vec3 origin{aim_.m[12], aim_.m[13], aim_.m[14]};
+    const f32 dx = pos.x - origin.x;
+    const f32 dy = pos.y - origin.y;
+    const f32 dz = pos.z - origin.z;
+    const f32 distance = std::sqrt(dx * dx + dy * dy + dz * dz);
+    const f32 percent = ai.MTH_FloatCurve(m_HeadShot_Proba, distance);
 
-    if (!(d <= ai.MTH_FloatCurveMaxXGet(m_HeadShot_Proba))) return;
-    const f32 r = g_zd_RandomTable.next() * 100.0f;
-    if ((0.0f < r && r <= percent) || m_WeaponType == 4 || criticalRollForced) *bonus = 99999.9f;  // 0x47C34FF3
+    if (!(distance <= ai.MTH_FloatCurveMaxXGet(m_HeadShot_Proba))) return;
+    const f32 roll = g_zd_RandomTable.next() * 100.0f;
+    if ((0.0f < roll && roll <= percent) || m_WeaponType == kWeaponTypeCrossbow || criticalRollForced)
+        *bonus = kCriticalBonus;  // 0x47C34FF3
 }
 
 std::vector<Weapon_Entity::Stimulus> Weapon_Entity::stimuliTake() {
-    std::vector<Stimulus> s = std::move(stimuliEmitted());
+    std::vector<Stimulus> taken = std::move(stimuliEmitted());
     stimuliEmitted().clear();
-    return s;
+    return taken;
 }
 
 }  // namespace Rabbids

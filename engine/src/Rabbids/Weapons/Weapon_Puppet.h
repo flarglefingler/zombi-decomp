@@ -8,12 +8,12 @@
 // 0x1005C650, vtable 0x103205D8; base rabbids::Puppet): a weapon's body, the object a weapon
 // entity's m_aiPuppetObject names (the cricket bat's WPN_BaseballBat_Puppet_First.obj, the boots'
 // WPN_BootsHM_Puppet.obj). It plays its own kit's actions (the bat's WEAPON_MELEE_01_BaseBallBat.ack:
-// 0 Wait, 1 Shoot; the boots': 0 Wait, 1 Attack), which time a shot (Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h), and
-// the player's puppet hangs it on a bone with a table link (Puppet::SetWeapon). The weapon's states
-// play its actions (0 Wait, 1 Shoot, 3 Reload...), which pose its own skeleton, and its skinned
-// visual draws with that skeleton (the fire-arms' slide, magazine, bolt). Mirrored: its init,
+// 0 Wait, 1 Shoot; the boots': 0 Wait, 1 Attack), which time a shot
+// (Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h), and the player's puppet hangs it on a bone with a table link
+// (Puppet::SetWeapon). The weapon's states play its actions (0 Wait, 1 Shoot, 3 Reload...), which pose its own
+// skeleton, and its skinned visual draws with that skeleton (the fire-arms' slide, magazine, bolt). Mirrored: its init,
 // its kind, its update's action request, and the double-barrelled shotgun's four shells for its
-// special reload (Weapon_PuppetMerged.cpp); not its component parts (charger, cosmetic), the
+// special reload (WeaponPuppetCartridges.cpp); not its component parts (charger, cosmetic), the
 // slave puppet or the alternate visual. Muzzle flashes, cartridge effects and idle effects
 // are mirrored too. docs/gameplay/melee.md 2.3, firearms.md 6.7, 10.4, throwables.md.
 namespace Rabbids {
@@ -50,11 +50,11 @@ public:
     // vt+0x84 (0x1005CDA0): the weapon, its other puppet, idle effects and cartridges.
     void controlSet(bool apply, bool render) override;
 
-    // vt+0x94 (0x1005E880): the puppet of a kind: itself for 0 or its own kind (+0x288), else its
-    // other puppet's answer, none without one
     // +0x354: the first visual (class 3), 0 without one
     MDF* visual() const { return visual_; }
 
+    // vt+0x94 (0x1005E880): the puppet of a kind: itself for 0 or its own kind (+0x288), else its
+    // other puppet's answer, none without one
     Puppet* puppetOfKind(int kind) override {
         if (kind == 0 || kind == kind_) return this;
         return other_ ? other_->puppetOfKind(kind) : nullptr;
@@ -106,7 +106,7 @@ public:
     void casingStop();
     f32 casingDelay() const { return m_Cartridge_DelayBeforeEjecting; }  // +0x308
 
-    // --- The double-barrelled shotgun's shells (Weapon_PuppetMerged.cpp; firearms.md 6.7) ---
+    // --- The double-barrelled shotgun's shells (WeaponPuppetCartridges.cpp; firearms.md 6.7) ---
     // Four copies of W02_Cartridge_DBS.obj (5AD069FC), each on a bone of its skeleton (W02_DBS.skn)
     // by a table link: the shells the special reload puts in, B_W02_DBS_CartridgeLeft (+0x36C) and
     // _CartridgeRight (+0x378), and the fired ones it takes out, _CartridgeLeFfx (+0x370) and
@@ -140,7 +140,7 @@ public:
     void cartridgesRender(bool render);
 
     // Tools: the shells' objects (+0x36C, +0x370, +0x378, +0x37C; null none) and +0x374, +0x380
-    OBJ* cartridge(int i) const;
+    OBJ* cartridge(int index) const;
     bool leftShown() const { return leftShown_; }
     bool rightShown() const { return rightShown_; }
 

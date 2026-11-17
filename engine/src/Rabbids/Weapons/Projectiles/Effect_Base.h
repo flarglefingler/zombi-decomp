@@ -9,12 +9,13 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Library/StateMachine.h"
 
-// Effect_Base (header): Effect_Base, Effect_Zone, Effect_BulletImpact.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   effect_base.h                                 Effect_Base
-//   effect_zone.h                                 Effect_Zone
-//   Effect_BulletImpact.h                         Effect_BulletImpact
+// The effects a projectile's impact makes, below rabbids::AIBasic (ai::Model):
+//   Effect_Base           what an impact makes at its paf record: the stimuli and the effect objects; deletes the
+//                         projectile with m_AutoDeleteByEffect
+//   Effect_Zone           an effect with a zone and the damage curves by distance (the base of Effect_Explosion)
+//   Effect_BulletImpact   a bullet's impact: the damage, the impulse, the paf, the impact's visual and sound
+// Was: effect_base.h, effect_zone.h, Effect_BulletImpact.h.
+// Specified by docs/gameplay/firearms.md 4.4, 5 and docs/gameplay/zombie_types.md 5.3, 6.3; the .cpp has the code.
 
 namespace Rabbids {
 
@@ -40,8 +41,9 @@ public:
     // vt+0x58 (Effect_Base's own isn't traced: [I] the classes mirrored override it): applied by a
     // projectile's impact with the offset from its start, its record, its m_AutoDeleteByEffect, the
     // owner, the weapon type, the projectile's object and two flags (0, 1)
+    // (value80 is stored at +0x80, autoDeleteAllowed is ANDed with autoDelete into +0x7C)
     virtual void apply(Gear::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
-                       OBJ* projectile, i32 a9, bool a10);
+                       OBJ* projectile, i32 value80, bool autoDeleteAllowed);
 
     // vt+0x7C: started once applied (a projectile's impact, 0x10044F30; Effect_Base's own isn't
     // traced: [I] nothing, the classes mirrored override it)
@@ -58,8 +60,9 @@ protected:
     // position set again; the owner (+0x78), +0x7C = autoDelete && a10, +0x80 = a9, the weapon type
     // (+0x60), the projectile's reference (+0x6C); applied and rendered; m_ListStimulus_Effect
     // emitted at its position (not following, no emitter); the record copied (+0x84); vt+0x54
+    // (the decompiler's a9 is value80, its a10 is autoDeleteAllowed)
     void applyBase(Gear::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
-                   OBJ* projectile, i32 a9, bool a10);
+                   OBJ* projectile, i32 value80, bool autoDeleteAllowed);
 
     // vt+0x54 (0x1003BBE0): with m_EffectType_WithBase 0, a copy of m_EffectBase_SFX_Template
     // (+0x64) at the effect's matrix, applied and rendered; with 2, a copy of each m_EffectsType
@@ -70,35 +73,37 @@ protected:
     void effectsApply(u32* type, f32* damage) const;
 
     // The reflected fields (0x1003BED0)
-    u32 m_EffectBase_SFX_Template = 0;               // +0x30 m_EffectBase_SFX_Template
+    u32 m_EffectBase_SFX_Template = 0;                        // +0x30 m_EffectBase_SFX_Template
     bool m_Effect_OrientationPositionFromProjectile = false;  // +0x4C m_Effect_OrientationPositionFromProjectile
-    struct Stimulus {                   // rabbids::InterestPoint_Stimuli (0x14 bytes)
+
+    struct Stimulus {  // rabbids::InterestPoint_Stimuli (0x14 bytes)
         i32 type = 0;
         f32 timer = 0, radius = 0;
         i32 priority = 0;
         f32 pathfindRadius = 0;
     };
 
-    std::vector<Stimulus> m_ListStimulus_Effect;     // +0x50 m_ListStimulus_Effect
-    i32 m_EffectType_WithBase = 0;        // +0x38 m_EffectType_WithBase
-    struct EffectType {
+    std::vector<Stimulus> m_ListStimulus_Effect;  // +0x50 m_ListStimulus_Effect
+    i32 m_EffectType_WithBase = 0;                // +0x38 m_EffectType_WithBase
+
+    struct EffectType {  // rabbids::Effect_Type, 0x10 bytes
         u32 type;
         u32 sfx;
         f32 damage;
-    }; // rabbids::Effect_Type, 0x10 bytes
+    };
 
-    std::vector<EffectType> m_EffectsType; // +0x3C m_EffectsType
+    std::vector<EffectType> m_EffectsType;  // +0x3C m_EffectsType
 
     // State
-    i32 weaponType_ = 0;                // +0x60
-    u32 pafType_ = 0;                   // +0x68
-    OBJRef* projectile_ = nullptr;   // +0x6C
-    OBJ* sfxCopy_ = nullptr;         // +0x64: the template's copy (effectsMake)
-    Entity* owner_ = nullptr;           // +0x78
-    bool autoDelete_ = false;           // +0x7C
-    i32 a80_ = 0;                       // +0x80
-    WeaponPafRecord record_;         // +0x84
-    Gear::Vec3 offset_;                 // +0xD4
+    i32 weaponType_ = 0;            // +0x60
+    u32 pafType_ = 0;               // +0x68
+    OBJRef* projectile_ = nullptr;  // +0x6C
+    OBJ* sfxCopy_ = nullptr;        // +0x64: the template's copy (effectsMake)
+    Entity* owner_ = nullptr;       // +0x78
+    bool autoDelete_ = false;       // +0x7C
+    i32 value80_ = 0;               // +0x80: the apply's value80 ([I] its meaning isn't traced)
+    WeaponPafRecord record_;        // +0x84
+    Gear::Vec3 offset_;             // +0xD4
 };
 
 // rabbids::Effect_Zone (hash 0x63D28A22, size 0x130, registration 0x1003DAF0, constructor
@@ -151,7 +156,7 @@ protected:
     // State
     MDF* zone_ = nullptr;   // +0xF8
     StateMachine machine_;  // +0xFC / +0x100
-    f32 zoneSize_ = 0;         // +0x128
+    f32 zoneSize_ = 0;      // +0x128
 };
 
 // rabbids::Effect_BulletImpact (hash 0x7FD9CC58, size 0x130, registration 0x1003CBA0, vtable
@@ -172,7 +177,7 @@ public:
 
     // vt+0x58 (0x1003C820)
     void apply(Gear::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
-               OBJ* projectile, i32 a9, bool a10) override;
+               OBJ* projectile, i32 value80, bool autoDeleteAllowed) override;
 
 private:
     // 0x1003C2E0: the target (the record's entity's object, its puppet's, or what a ray from the
@@ -181,14 +186,14 @@ private:
 
     // The reflected fields (0x1003CBA0)
     f32 m_BulletImpact_LifeTimeMax = 0;  // +0xE0 m_BulletImpact_LifeTimeMax
-    f32 m_Effect_ShootImpulse = 0; // +0xE4 m_Effect_ShootImpulse (overwritten by the impulse applied)
+    f32 m_Effect_ShootImpulse = 0;       // +0xE4 m_Effect_ShootImpulse (overwritten by the impulse applied)
 
     // State
-    f32 life_ = 0;         // +0xE8
-    f32 damage_ = 0;       // +0x11C
-    f32 damage2_ = 0;      // +0x120
-    f32 factor_ = 1;       // +0x124: the damage curve at the record's distance
-    i32 weaponType2_ = 0;  // +0x12C
+    f32 life_ = 0;                // +0xE8
+    f32 damage_ = 0;              // +0x11C
+    f32 damage2_ = 0;             // +0x120
+    f32 distanceFactor_ = 1;      // +0x124: the damage curve at the record's distance
+    i32 impactWeaponType_ = 0;    // +0x12C: the projectile's weapon type (its +0x1F4)
 };
 
 }  // namespace Rabbids
