@@ -9,15 +9,20 @@
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 
-// MovementAreas (header): Ladder, CrouchArea, SlideArea, ObstacleLow.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ladder.h                           Ladder
-//   crouch_area.h                        CrouchArea
-//   slide_area.h                          SlideArea
-//   obstacle_low.h                      ObstacleLow
+// The four places the player moves through with E, in the order of this file:
+//   rabbids::Ladder (registration 0x101757B0, constructor 0x10174AB0): a ladder with a callback at each end.
+//   rabbids::CrouchArea (registration 0x10179DC0, constructor 0x10179750): where the player crouches.
+//   rabbids::SlideArea (registration 0x1017C0F0, constructor 0x1017B4A0): where the player slides under.
+//   rabbids::ObstacleLow (registration 0x1016B360, constructor 0x1016A7F0): a low obstacle, vaulted or climbed.
+// The three areas are InteractiveTemplate classes (their types 2, 3 and 4); the ladder is an AIBasic with two
+// InteractiveCallback members.
+// Was: ladder.h (Ladder), crouch_area.h (CrouchArea), slide_area.h (SlideArea), obstacle_low.h (ObstacleLow).
+// Docs: docs/player.md (Vault and ladders, Crouch, Slide under).
 
 namespace Rabbids {
+
+// The interact key every area here answers to: INTERACTPRIMARY, E (0x1017B820; the same in all four classes)
+constexpr i32 kMovementAreaPrimaryAction = 10;
 
 // rabbids::Ladder (hash 0x56D75758, size 0x688, registration 0x101757B0, constructor 0x10174AB0,
 // vtable 0x10333940; base rabbids::AIBasic; GPE_Ladder_*.obj, 37 in the game): a ladder with two
@@ -83,7 +88,7 @@ public:
     void reset() override;
 
     void promptShow(bool show) override;                                  // +0x58 (0x101799D0)
-    f32 pointHeight() const override { return 0.9f; }                     // +0x60 (0x10179B20)
+    f32 pointHeight() const override { return kPointHeight; }              // +0x60 (0x10179B20)
     f32 approachSpeedRatio() const override { return -1.0f; }             // +0x64 (0x100F6530)
     const Gear::Vec3& direction() const override { return frameY_; }      // +0x6C (0x10179B40): Y'
     const Gear::Vec3& point() const override { return anchor_; }          // +0x70 (0x10179B30)
@@ -93,8 +98,8 @@ public:
     f32 allowedVerticalAngle() const override { return m_AllowedVerticalAngle; }  // +0x88 (0x10179B00)
     bool useAtOnce() const override { return false; }                     // +0x8C
     i32 pressMode() const override { return 0; }                          // +0x94
-    i32 primaryAction() const override { return 10; }                     // +0x98 (0x1017B820): INTERACTPRIMARY, E
-    i32 secondaryAction() const override { return -1; }                   // +0x9C
+    i32 primaryAction() const override { return kMovementAreaPrimaryAction; }  // +0x98 (0x1017B820): INTERACTPRIMARY, E
+    i32 secondaryAction() const override { return -1; }  // +0x9C
 
     // +0xC0 (0x10179910): the base's, and not in a crouch area already, and (m_InteractionOnlyInZDE)
     // the actor's position in the zone 0xF
@@ -109,17 +114,21 @@ public:
     MDF* crouchZone() const { return zone0_; }
 
 private:
-    f32 m_AllowedAngle = 0;          // +0xD0 m_AllowedAngle (deg)
+    // The type the base is given (0x10179BB0), and the anchor's height above the object: its point
+    static constexpr u32 kType = 2;
+    static constexpr f32 kPointHeight = 0.9f;
+
+    f32 m_AllowedAngle = 0;  // +0xD0 m_AllowedAngle (deg)
     f32 m_AllowedVerticalAngle = 0;  // +0xD4 m_AllowedVerticalAngle (deg)
-    f32 m_Range = 0;                 // +0xD8 m_Range
-    f32 m_Angle = 0;                 // +0xDC m_Angle (deg, the full cone)
-    bool m_InteractionOnlyInZDE = false;        // +0xE0 m_InteractionOnlyInZDE
-    StringStruct m_Text;             // +0xE4 m_Text
-    bool m_NoZombieGrab = false;     // +0xF8 m_NoZombieGrab
+    f32 m_Range = 0;  // +0xD8 m_Range
+    f32 m_Angle = 0;  // +0xDC m_Angle (deg, the full cone)
+    bool m_InteractionOnlyInZDE = false;  // +0xE0 m_InteractionOnlyInZDE
+    StringStruct m_Text;  // +0xE4 m_Text
+    bool m_NoZombieGrab = false;  // +0xF8 m_NoZombieGrab
     Gear::Vec3 frameX_, frameY_, frameZ_;  // +0xFC, +0x10C, +0x11C: the area's frame
-    Gear::Vec3 anchor_;             // +0x12C
-    MDF* zoneF_ = nullptr;       // +0x13C: the zone with ID 0xF
-    MDF* zone0_ = nullptr;       // +0x140: the zone with ID 0
+    Gear::Vec3 anchor_;  // +0x12C
+    MDF* zoneF_ = nullptr;  // +0x13C: the zone with ID 0xF
+    MDF* zone0_ = nullptr;  // +0x140: the zone with ID 0
 };
 
 // rabbids::SlideArea (hash 0xAE0C2B0A, size 0x150, registration 0x1017C0F0, constructor
@@ -140,20 +149,20 @@ public:
     // (X and Y turned by π about Z, T raised by 0.6·Z), the angles kept, the zone 0xF
     void reset() override;
 
-    void promptShow(bool show) override;                                  // +0x58 (0x1017B6E0)
-    f32 pointHeight() const override { return 0.6f; }                     // +0x60 (0x1017B830)
-    f32 approachSpeedRatio() const override { return -1.0f; }             // +0x64 (0x100F6530)
-    const Gear::Vec3& direction() const override { return frameY_; }      // +0x6C (0x1017B850): +0x110
-    const Gear::Vec3& point() const override { return frameT_; }          // +0x70 (0x1017B840): +0x130
-    f32 range() const override { return m_Range; }                         // +0x7C (0x1017B870)
-    f32 angle() const override { return angle_; }                         // +0x80 (0x10179B10)
-    f32 allowedAngle() const override { return allowedAngle_; }           // +0x84 (0x1017B810)
+    void promptShow(bool show) override;  // +0x58 (0x1017B6E0)
+    f32 pointHeight() const override { return kPointHeight; }  // +0x60 (0x1017B830)
+    f32 approachSpeedRatio() const override { return -1.0f; }  // +0x64 (0x100F6530)
+    const Gear::Vec3& direction() const override { return frameY_; }  // +0x6C (0x1017B850): +0x110
+    const Gear::Vec3& point() const override { return frameT_; }  // +0x70 (0x1017B840): +0x130
+    f32 range() const override { return m_Range; }  // +0x7C (0x1017B870)
+    f32 angle() const override { return angle_; }  // +0x80 (0x10179B10)
+    f32 allowedAngle() const override { return allowedAngle_; }  // +0x84 (0x1017B810)
     f32 allowedVerticalAngle() const override { return m_AllowedVerticalAngle; }  // +0x88 (0x10179B00)
-    bool useAtOnce() const override { return false; }                     // +0x8C
-    i32 pressMode() const override { return 0; }                          // +0x94
-    i32 primaryAction() const override { return 10; }                     // +0x98 (0x1017B820): E
-    i32 secondaryAction() const override { return -1; }                   // +0x9C
-    i32 genericAction() const override { return 0x100000A; }              // +0xB0 (0x1017B860)
+    bool useAtOnce() const override { return false; }  // +0x8C
+    i32 pressMode() const override { return 0; }  // +0x94
+    i32 primaryAction() const override { return kMovementAreaPrimaryAction; }  // +0x98 (0x1017B820): E
+    i32 secondaryAction() const override { return -1; }  // +0x9C
+    i32 genericAction() const override { return kGenericActionSlideUnder; }  // +0xB0 (0x1017B860)
 
     // +0xBC (0x1017B880): the player kept (+0xFC), the base's refresh, the frame for that player
     void refresh(Player* player) override;
@@ -166,18 +175,24 @@ public:
 private:
     void frame();  // 0x1017B8B0
 
-    f32 allowedAngle_ = 0;          // +0xD0 m_AllowedAngle (deg; widened near, 0x1017B8B0)
+    // The type the base is given (0x1017BF10); the generic action 0x100000A (349 Interaction_SlideUnder); the
+    // frame's T raised by 0.6 m of the object's Z, which is the point's height (0x1017B830)
+    static constexpr u32 kType = 3;
+    static constexpr i32 kGenericActionSlideUnder = 0x100000A;
+    static constexpr f32 kPointHeight = 0.6f;
+
+    f32 allowedAngle_ = 0;  // +0xD0 m_AllowedAngle (deg; widened near, 0x1017B8B0)
     f32 m_AllowedVerticalAngle = 0;  // +0xD4 m_AllowedVerticalAngle
-    f32 m_Range = 0;                 // +0xD8 m_Range
-    f32 angle_ = 0;                 // +0xDC m_Angle (deg; widened near)
-    f32 m_InteractionWidth = 0;                 // +0xE0 m_InteractionWidth
-    bool m_InteractionOnlyInZDE = false;        // +0xE4 m_InteractionOnlyInZDE
-    StringStruct m_Text;             // +0xE8 m_Text
-    Player* player_ = nullptr;   // +0xFC
+    f32 m_Range = 0;  // +0xD8 m_Range
+    f32 angle_ = 0;  // +0xDC m_Angle (deg; widened near)
+    f32 m_InteractionWidth = 0;  // +0xE0 m_InteractionWidth
+    bool m_InteractionOnlyInZDE = false;  // +0xE4 m_InteractionOnlyInZDE
+    StringStruct m_Text;  // +0xE8 m_Text
+    Player* player_ = nullptr;  // +0xFC
     Gear::Vec3 frameX_, frameY_, frameZ_, frameT_;  // +0x100, +0x110, +0x120, +0x130
-    MDF* zoneF_ = nullptr;       // +0x140: the zone with ID 0xF
-    f32 allowedAngleInit_ = 0;      // +0x144: m_AllowedAngle as the file has it
-    f32 angleInit_ = 0;             // +0x148: m_Angle as the file has it
+    MDF* zoneF_ = nullptr;  // +0x140: the zone with ID 0xF
+    f32 allowedAngleInit_ = 0;  // +0x144: m_AllowedAngle as the file has it
+    f32 angleInit_ = 0;  // +0x148: m_Angle as the file has it
 };
 
 // rabbids::ObstacleLow (hash 0x2A14A62D, size 0x160, registration 0x1016B360, constructor
@@ -197,18 +212,18 @@ public:
     // object, the cone 60°, enabled
     void reset() override;
 
-    void promptShow(bool show) override;                         // +0x58 (0x1016AB40)
-    f32 pointHeight() const override;                            // +0x60 (0x1016ACD0): T.z − the object's z
-    f32 approachSpeedRatio() const override { return 1.0f; }    // +0x64
+    void promptShow(bool show) override;  // +0x58 (0x1016AB40)
+    f32 pointHeight() const override;  // +0x60 (0x1016ACD0): T.z − the object's z
+    f32 approachSpeedRatio() const override { return 1.0f; }  // +0x64
     const Gear::Vec3& direction() const override { return frameY_; }  // +0x6C (0x1016AD10)
-    const Gear::Vec3& point() const override { return frameT_; }      // +0x70 (0x1016AD00)
-    f32 range() const override { return m_Range; }               // +0x7C (0x10179B10)
-    f32 angle() const override { return cone_; }                 // +0x80 (0x1016ACC0): 60 or 160
-    f32 allowedAngle() const override { return 60.0f; }          // +0x84 (0x1016ACA0)
-    f32 allowedVerticalAngle() const override { return 80.0f; }  // +0x88 (0x1016ACB0)
+    const Gear::Vec3& point() const override { return frameT_; }  // +0x70 (0x1016AD00)
+    f32 range() const override { return m_Range; }  // +0x7C (0x10179B10)
+    f32 angle() const override { return cone_; }  // +0x80 (0x1016ACC0): 60 or 160
+    f32 allowedAngle() const override { return kAllowedAngle; }  // +0x84 (0x1016ACA0)
+    f32 allowedVerticalAngle() const override { return kAllowedVerticalAngle; }  // +0x88 (0x1016ACB0)
     bool useAtOnce() const override { return false; }
     i32 pressMode() const override { return 0; }
-    i32 primaryAction() const override { return 10; }            // +0x98 (0x1017B820): E
+    i32 primaryAction() const override { return kMovementAreaPrimaryAction; }  // +0x98 (0x1017B820): E
     i32 secondaryAction() const override { return -1; }
     i32 genericAction() const override { return i32(m_InteractionAnimation); }  // +0xB0 (0x1016AD20)
 
@@ -223,20 +238,29 @@ public:
 private:
     void frame();  // 0x1016AD60
 
-    f32 m_InteractionAngleFromSight = 0;   // +0xD0 m_InteractionAngleFromSight (rad)
-    f32 m_InteractionLength = 0;           // +0xD4 m_InteractionLength
-    f32 m_InteractionWidth = 0;            // +0xD8 m_InteractionWidth
-    f32 m_Range = 0;            // +0xDC m_Range
-    u32 m_InteractionAnimation =
-        0;        // +0xE0 m_InteractionAnimation: 0x1000004 JumpOver, 0x1000005 / 0x100001D ClimbOver
-    bool m_Interaction2Sides = false;    // +0xE4 m_Interaction2Sides
-    bool m_InteractionOnlyInZDE = false;   // +0xE5 m_InteractionOnlyInZDE
-    StringStruct m_JumpOverText;   // +0xE8 m_JumpOverText
+    // The type the base is given (0x1016B2C0); the cone (60°, or 160° when the width leaves no room to stand
+    // aside, 0x1016AD60) and the allowed angles the overrides return (0x1016ACA0, 0x1016ACB0)
+    static constexpr u32 kType = 4;
+    static constexpr f32 kNarrowCone = 60.0f;
+    static constexpr f32 kWideCone = 160.0f;
+    static constexpr f32 kAllowedAngle = 60.0f;
+    static constexpr f32 kAllowedVerticalAngle = 80.0f;
+
+    f32 m_InteractionAngleFromSight = 0;  // +0xD0 m_InteractionAngleFromSight (rad)
+    f32 m_InteractionLength = 0;  // +0xD4 m_InteractionLength
+    f32 m_InteractionWidth = 0;  // +0xD8 m_InteractionWidth
+    f32 m_Range = 0;  // +0xDC m_Range
+
+    // +0xE0 m_InteractionAnimation: 0x1000004 JumpOver, 0x1000005 / 0x100001D ClimbOver
+    u32 m_InteractionAnimation = 0;
+    bool m_Interaction2Sides = false;  // +0xE4 m_Interaction2Sides
+    bool m_InteractionOnlyInZDE = false;  // +0xE5 m_InteractionOnlyInZDE
+    StringStruct m_JumpOverText;  // +0xE8 m_JumpOverText
     StringStruct m_ClimbOverText;  // +0xFC m_ClimbOverText
-    Player* player_ = nullptr; // +0x110
+    Player* player_ = nullptr;  // +0x110
     Gear::Vec3 frameX_, frameY_, frameZ_, frameT_;  // +0x114 .. +0x144
     MDF* zoneF_ = nullptr;  // +0x154
-    f32 cone_ = 60.0f;         // +0x158
+    f32 cone_ = kNarrowCone;  // +0x158
 };
 
 }  // namespace Rabbids

@@ -2,10 +2,12 @@
 
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 
-// ScannerPickableKinds (header): MiniMap_Objective.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   MiniMap_Objective.h                   MiniMap_Objective
+// ScannerPickableKinds (header): the one class of the scanner's pickable kinds that has a header of its own,
+// rabbids::MiniMap_Objective (registered at 0x101F03C0, a ScannerPickable of type 0x56): a mission objective's marker
+// on the minimap and on the TV. The file next to it, ScannerPickableKinds.cpp, also holds the parts of
+// ScannerPickable that decide a pickable's type (0x101E08D0) and run its scan's result (0x101DFB80).
+// Was: MiniMap_Objective.h.
+// Docs: docs/gameplay/scanner.md 2 and 4, docs/gameplay/minimap.md.
 
 namespace Rabbids {
 
@@ -18,6 +20,10 @@ class MiniMap_Objective final : public ScannerPickable {
 public:
     static constexpr const char* kClassName = "rabbids::MiniMap_Objective";
     static constexpr u32 kHash = 0x299AA557;
+
+    // The objective number of the generic "get back the lost items" objective (m_objective_enumID, +0xF8): the
+    // one the scanner marks on the TV (0x101DF630) and the lost-items test hides (hiddenByLostItems)
+    static constexpr i32 kGetBackLostItemsObjective = 0xB;
 
     // 0x101F0380 with the reflected fields (0x101F03C0)
     explicit MiniMap_Objective(const reflx::View& values);

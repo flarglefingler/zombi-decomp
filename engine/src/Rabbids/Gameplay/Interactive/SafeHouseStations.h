@@ -8,12 +8,16 @@
 #include "Rabbids/Flow/key_by_mission.h"
 #include "Rabbids/Triggers/trigger.h"
 
-// SafeHouseStations (header): CCTV_Office, GPE_Workbench, InteractiveBed.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   cctv_office.h                            CCTV_Office
-//   workbench.h                        GPE_Workbench
-//   InteractiveBed.h                   InteractiveBed
+// The Safe House's three interactive stations, each an ai::Model that owns an InteractiveCallback:
+//   - rabbids::CCTV_Office (registration 0x10183570, constructor 0x10183530): the CCTV desk that opens the
+//     GamePad's CCTV application (27);
+//   - rabbids::GPE_Workbench (registration 0x1017EAA0, constructor 0x1017EA60): the workbench that opens
+//     the GamePad's workbench application (26);
+//   - rabbids::InteractiveBed (registration 0x1017CCB0, constructors 0x1017C6E0 / 0x1017C750): the beds
+//     whose use starts the player's sleep (behaviour 0x4A).
+// Was: cctv_office.h (CCTV_Office), workbench.h (GPE_Workbench), InteractiveBed.h (InteractiveBed), in
+// that order. Docs: docs/gameplay/flow/macro_map.md (the desk), docs/gameplay/workbench.md 3,
+// docs/gameplay/flow/saves.md 1 (the beds).
 
 namespace Rabbids {
 
@@ -85,7 +89,7 @@ private:
     // +0x2A0: 0 while a use waits for the application's close, and from the constructor (its
     // 0x100 over +0x2A0 / +0x2A1); 1 after a use's end
     bool ended_ = false;
-    bool on_ = true;    // +0x2A1
+    bool on_ = true;  // +0x2A1
 };
 
 // rabbids::InteractiveBed (0x31DDF48F, 0x340 bytes, registration 0x1017CCB0, constructors
@@ -127,17 +131,17 @@ public:
     // without one
     bool cineReady() const;
     const InteractiveCallback& callback() const { return *m_interactiveCallback; }
-    bool useForCheck(Player* player); // tools: run the real callback's eligibility and use
+    bool useForCheck(Player* player);  // tools: run the real callback's eligibility and use
 
 private:
-    bool beginCheck(Player* player);      // 0x1017C8D0
-    void activate();                         // 0x1017C9A0
+    bool beginCheck(Player* player);  // 0x1017C8D0
+    void activate();                  // 0x1017C9A0
 
     std::unique_ptr<InteractiveCallback> m_interactiveCallback;  // +0x30 m_interactiveCallback
-    ai::Trigger m_TriggerTest;                         // +0x2A0 m_TriggerTest
-    KeyByMission m_ResumeWogByMission;                             // +0x320 m_ResumeWogByMission
-    u32 m_CineToActivate = 0;                          // +0x330 m_CineToActivate
-    bool on_ = true;                                  // +0x338 (the constructors' and the reset's 1)
+    ai::Trigger m_TriggerTest;                                   // +0x2A0 m_TriggerTest
+    KeyByMission m_ResumeWogByMission;                           // +0x320 m_ResumeWogByMission
+    u32 m_CineToActivate = 0;                                    // +0x330 m_CineToActivate
+    bool on_ = true;                                             // +0x338 (the constructors' and the reset's 1)
 };
 
 }  // namespace Rabbids

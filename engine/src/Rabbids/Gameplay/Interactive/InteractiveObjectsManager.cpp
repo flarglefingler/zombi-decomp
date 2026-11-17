@@ -16,12 +16,13 @@
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
-// InteractiveObjectsManager (source): see the parts below.
-// The manager of the interactive objects and its template list. Built with -ffp-contract=off, which
-// InteractiveObjects.cpp is not.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   interactive_objects_manager.cpp  (no class of its own)
+// InteractiveObjectsManager (source): rabbids::InteractiveObjectsManager (hash 0xAA513631, size 0x118, registration
+// 0x102B69D0, constructor 0x102B4AB0, vtable 0x1034B3F0): the AIManager's selector of the interactive templates. Its
+// frame update (0x102B5630) tests every registered template against each player, scores the candidates with its
+// three curves and picks the best one (pick 0x102B4E10, noCandidate 0x102B5170).
+// Built with -ffp-contract=off, which InteractiveObjects.cpp is not (the two files stay apart for that).
+// Was: interactive_objects_manager.cpp (the manager's source; the object's half is InteractiveObjects.cpp).
+// Specified in docs/player.md (Interactions).
 
 namespace Rabbids {
 
@@ -30,15 +31,29 @@ namespace {
 constexpr f32 kRadToDeg = 57.295776f;  // 0x10321958
 constexpr Gear::Vec3 kZ{0, 0, 1};      // DAT_1035C0E8
 
-Gear::Vec3 column(const Gear::Mat4& m, int c) { return {m.at(0, c), m.at(1, c), m.at(2, c)}; }
+constexpr int kPlayerSlots = 4;  // the PlayerManager's slots (0x102DB580), and the manager's selections
 
-// FUN_10006C80 / FUN_100110E0: a if b − a >= 0 else b; a if a − b >= 0 else b
-f32 minOf(f32 a, f32 b) { return 0.0f <= b - a ? a : b; }
-f32 maxOf(f32 a, f32 b) { return 0.0f <= a - b ? a : b; }
+// The object's custom bits the selection reads
+// A template whose object has the first is skipped (docs/player.md, Interactions); the second skips it too, with a
+// ScannerPickable that is not analysed (0x1001B0F0, 0x101E0570)
+constexpr i64 kCustomBitNotInteractive = 0x10;
+constexpr i64 kCustomBitScannerPickable = 2;
 
-Gear::Vec3 normalized(Gear::Vec3 v) {
-    const f32 len = std::sqrt(Gear::dot(v, v));
-    return len == 0.0f ? v : v * (1.0f / len);
+// The templates of one object at one point (each coordinate within it) are one candidate (docs/player.md)
+constexpr f32 kSamePointTolerance = 0.01f;
+
+Gear::Vec3 column(const Gear::Mat4& matrix, int columnIndex) {
+    return {matrix.at(0, columnIndex), matrix.at(1, columnIndex), matrix.at(2, columnIndex)};
+}
+
+// FUN_10006C80 / FUN_100110E0: first if second − first >= 0 else second; first if first − second >= 0 else second
+f32 minOf(f32 first, f32 second) { return 0.0f <= second - first ? first : second; }
+f32 maxOf(f32 first, f32 second) { return 0.0f <= first - second ? first : second; }
+
+Gear::Vec3 normalized(Gear::Vec3 vector) {
+    const f32 length = std::sqrt(Gear::dot(vector, vector));
+
+    return length == 0.0f ? vector : vector * (1.0f / length);
 }
 
 f32 curveAt(MathCurve* curve, f32 x) {
@@ -46,300 +61,380 @@ f32 curveAt(MathCurve* curve, f32 x) {
     return curve ? g_AIFunctionTable->MTH_FloatCurve(curve, x) : 0.0f;
 }
 
+using Candidate = InteractiveObjectsManager::Candidate;
+
+// The player's point: the eye (the camera's view object) projected onto the actor's
+// vertical axis through its position (0x10300F50)
+Gear::Vec3 playerPointOf(Player* player, PlayableActor* actor) {
+    Gear::Vec3 playerPoint{};
+    Gear::Mat4 actorMatrix;
+    actor->object->matrixGetM44(&actorMatrix);
+    if (!player->camera()) {
+        playerPoint = actor->object->posGet();  // FUN_1019A150
+    } else {
+        const Gear::Vec3 eye = player->camera()->object->posGet();
+        const Gear::Vec3 actorPosition = actor->object->posGet();
+        const Gear::Vec3 actorUp = column(actorMatrix, 2);
+
+        playerPoint = projectOnLine(eye, actorPosition, actorPosition + actorUp);
+    }
+
+    return playerPoint;
+}
+
+// The aim box (vt+0x74): the target moves to the box's point nearest half a metre along the sight
+void aimBoxTarget(const InteractiveTemplate* interactiveTemplate, const Gear::Vec3& playerPoint,
+                  const Gear::Vec3& templatePoint, const Gear::Vec3& flatDirection, const Gear::Vec3& viewSight,
+                  f32 distanceSquared, f32 rangeSquared, Gear::Vec3& toTarget) {
+    Gear::Vec3 boxLow, boxHigh;
+    if (!(interactiveTemplate->aimBox(&boxLow, &boxHigh) && std::fabs(flatDirection.z) <= 1e-7f)) return;
+
+    // 0x102FF6F0: Y the direction, Z up, X = Y × Z
+    const Gear::Vec3 boxForward = normalized(flatDirection);
+    Gear::Vec3 boxUp = normalized(kZ);
+    Gear::Vec3 boxRight = Gear::cross(boxForward, boxUp);
+
+    if (std::fabs(boxRight.x) <= 1e-7f && std::fabs(boxRight.y) <= 1e-7f && std::fabs(boxRight.z) <= 1e-7f) {
+        boxUp.y += 1.0f;
+        boxRight = Gear::cross(boxForward, boxUp);
+    }
+
+    boxRight = normalized(boxRight);
+    boxUp = Gear::cross(boxRight, boxForward);
+    Gear::Vec3 inBox = (playerPoint + viewSight * 0.5f) - templatePoint;
+    inBox = {Gear::dot(inBox, boxRight), Gear::dot(inBox, boxForward), Gear::dot(inBox, boxUp)};
+    if (interactiveTemplate->aimBoxShrinks()) {
+        f32 shrinkRatio = distanceSquared / rangeSquared;
+        if (1.0f - shrinkRatio < 0.0f) shrinkRatio = 1.0f;
+
+        const f32 shrink = 1.0f - shrinkRatio;
+        boxLow = boxLow * shrink;
+        boxHigh = boxHigh * shrink;
+    }
+
+    const Gear::Vec3 boxMin{minOf(boxLow.x, boxHigh.x), minOf(boxLow.y, boxHigh.y), minOf(boxLow.z, boxHigh.z)};
+    const Gear::Vec3 boxMax{maxOf(boxLow.x, boxHigh.x), maxOf(boxLow.y, boxHigh.y), maxOf(boxLow.z, boxHigh.z)};
+    inBox = {maxOf(inBox.x, boxMin.x), maxOf(inBox.y, boxMin.y), maxOf(inBox.z, boxMin.z)};
+    inBox = {minOf(inBox.x, boxMax.x), minOf(inBox.y, boxMax.y), minOf(inBox.z, boxMax.z)};
+    const Gear::Vec3 boxOffset{(boxForward.x * inBox.y + boxRight.x * inBox.x) + boxUp.x * inBox.z,
+                               (boxForward.y * inBox.y + boxRight.y * inBox.x) + boxUp.y * inBox.z,
+                               (boxForward.z * inBox.y + boxRight.z * inBox.x) + boxUp.z * inBox.z};
+
+    toTarget = (boxOffset + templatePoint) - playerPoint;
+}
+
+// The sight: the allowed yaw, then the pitch once turned onto D's heading; or one angle
+// (P is playerPoint, T templatePoint, D toTarget, S viewSight). False: the template is out of the sight.
+bool sightAccepted(const InteractiveTemplate* interactiveTemplate, const Gear::Vec3& viewSight,
+                   const Gear::Vec3& toTarget, bool force, f32 allowedYaw, f32& sightAngle) {
+    const f32 allowedPitch = interactiveTemplate->allowedVerticalAngle();
+    if (0.0f < allowedPitch) {
+        const f32 yaw = vecAngle({viewSight.x, viewSight.y, 0}, {toTarget.x, toTarget.y, 0}, kZ);
+        bool inSight = false;
+        if (!(allowedYaw < std::fabs(yaw) * kRadToDeg)) {
+            const Gear::Vec3 turned = rotateCW(viewSight, -yaw, kZ);  // 0x103016D0
+            const f32 pitch = vecAngleUnsigned(turned, toTarget) * kRadToDeg;
+            if (!(allowedPitch < pitch)) {
+                sightAngle = vecAngleUnsigned(viewSight, toTarget) * kRadToDeg;
+                inSight = true;
+            }
+        }
+
+        if (!inSight && !force) return false;
+    } else {
+        sightAngle = vecAngleUnsigned(viewSight, toTarget) * kRadToDeg;
+        if (!(allowedYaw >= sightAngle) && !force) return false;
+    }
+
+    return true;
+}
+
+// The line of sight (0x1003C1C0 .. 0x1003C1F0): a ray from P along D in world 0, one
+// hit, query mask 1, the player's body (its actor's puppet's kind 0, vt+0x94(0): either
+// person's), the template's exclusions and its own object ignored; a hit hides it
+bool lineOfSightClear(const InteractiveTemplate* interactiveTemplate, PlayableActor* actor, Gear::Vec3& playerPoint,
+                      Gear::Vec3& toTarget) {
+    physics::Interface& physicsInterface = *g_physics_Interface;
+    physics::Ray* ray = physicsInterface.rayNew();
+    physics::QueryParams* params = physicsInterface.queryParamsNew();
+
+    ray->set(&playerPoint, &toTarget);
+    if (HumanPuppet* puppet = actor->puppet())
+        if (const Puppet* first = puppet->puppetOfKind(0)) params->ignoreObject(first->object);
+    for (i32 i = 0, count = interactiveTemplate->ignoredCount(); i < count; i++)
+        params->ignoreObject(interactiveTemplate->ignored(i));
+    params->queryMaskSet(1, 0);
+    physics::World* world = physicsInterface.worldGet(0);  // 0x1003CAA0
+    ray->commit();
+    params->commit();
+    physics::Result* result = physicsInterface.castRayWorld(0, world, ray, 1, params);
+    physicsInterface.queriesRun(0);
+    const bool visible = !result || result->countGet() == 0;
+    if (result) physicsInterface.resultRelease(result);
+    physicsInterface.queryParamsRelease(params);
+    physicsInterface.rayRelease(ray);
+
+    return visible;
+}
+
+// Into the candidates: the templates of one object at one point (0.01) are one
+void candidateAdd(std::vector<Candidate>& candidates, InteractiveTemplate* interactiveTemplate, f32 distanceSquared,
+                  f32 sightAngle, f32 range, f32 allowedYaw) {
+    bool isNew = true;
+    for (Candidate& existing : candidates) {
+        if (existing.object != interactiveTemplate->object) continue;
+
+        bool samePoint = true;
+        for (InteractiveTemplate* member : existing.templates) {
+            const Gear::Vec3 newPoint = interactiveTemplate->point();
+            const Gear::Vec3 memberPoint = member->point();
+            if (std::fabs(memberPoint.x - newPoint.x) > kSamePointTolerance ||
+                std::fabs(memberPoint.y - newPoint.y) > kSamePointTolerance ||
+                std::fabs(memberPoint.z - newPoint.z) > kSamePointTolerance)
+                samePoint = false;
+        }
+
+        if (samePoint) {
+            existing.templates.push_back(interactiveTemplate);
+            isNew = false;
+        }
+    }
+
+    if (candidates.empty() || isNew) {
+        Candidate candidate;  // 0x102B4C30
+        candidate.distance = std::sqrt(distanceSquared);
+        candidate.angle = sightAngle;
+        candidate.range = range;
+        candidate.allowed = allowedYaw;
+        candidate.templates.push_back(interactiveTemplate);
+        candidate.object = interactiveTemplate->object;
+        candidates.push_back(candidate);
+    }
+}
+
+// The per-player half of 0x102B5630: every enabled template of the list tested against the player's point, the
+// ones that pass appended to `candidates`
+void candidatesGather(const std::vector<InteractiveTemplate*>& templates, Player* player, PlayableActor* actor,
+                      std::vector<Candidate>& candidates) {
+    Gear::Vec3 playerPoint = playerPointOf(player, actor);
+
+    for (size_t templateIndex = 0; templateIndex < templates.size(); templateIndex++) {
+        InteractiveTemplate* interactiveTemplate = templates[templateIndex];
+        if (!interactiveTemplate || !interactiveTemplate->enabled()) continue;
+        if (interactiveTemplate->object &&
+            (g_AIFunctionTable->OBJ_CustomBitsGet(interactiveTemplate->object) & kCustomBitNotInteractive))
+            continue;
+
+        interactiveTemplate->refresh(player);
+        if (!interactiveTemplate->canInteract(player)) continue;
+
+        // Custom bit 2 with a rabbids::ScannerPickable not analysed (0x1001B0F0, 0x101E0570):
+        // skipped (one without stays a candidate)
+        if (interactiveTemplate->object &&
+            (g_AIFunctionTable->OBJ_CustomBitsGet(interactiveTemplate->object) & kCustomBitScannerPickable))
+            if (const ScannerPickable* pickable = instanceOf<ScannerPickable>(interactiveTemplate->object);
+                pickable && !pickable->analysed())
+                continue;
+
+        const f32 range = interactiveTemplate->range();
+        const Gear::Vec3 templatePoint = interactiveTemplate->point();
+        const bool force = interactiveTemplate->forced();
+        const f32 distanceSquared = ((templatePoint.y - playerPoint.y) * (templatePoint.y - playerPoint.y) +
+                                     (templatePoint.x - playerPoint.x) * (templatePoint.x - playerPoint.x)) +
+                                    (templatePoint.z - playerPoint.z) * (templatePoint.z - playerPoint.z);
+        const f32 rangeSquared = range * range;
+
+        if (!(rangeSquared >= distanceSquared) && !force) continue;
+
+        const Gear::Vec3 templateDirection = interactiveTemplate->direction();
+        const Gear::Vec3 flatDirection{templateDirection.x, templateDirection.y, 0};
+        const Gear::Vec3 flatToPlayer{playerPoint.x - templatePoint.x, playerPoint.y - templatePoint.y, 0};
+        const f32 coneAngle = vecAngleUnsigned(flatDirection, flatToPlayer) * kRadToDeg;
+
+        if (!(interactiveTemplate->angle() * 0.5f >= coneAngle) && !force) continue;
+
+        Gear::Vec3 toTarget{templatePoint.x - playerPoint.x, templatePoint.y - playerPoint.y,
+                            templatePoint.z - playerPoint.z};
+        if (!player->camera()) continue;
+
+        Gear::Mat4 viewMatrix;
+        player->camera()->object->matrixGetM44(&viewMatrix);
+        const Gear::Vec3 viewSight = column(viewMatrix, 1);  // the view object's sight
+
+        aimBoxTarget(interactiveTemplate, playerPoint, templatePoint, flatDirection, viewSight, distanceSquared,
+                     rangeSquared, toTarget);
+
+        f32 sightAngle = 0;
+        const f32 allowedYaw = interactiveTemplate->allowedAngle();
+        if (!sightAccepted(interactiveTemplate, viewSight, toTarget, force, allowedYaw, sightAngle)) continue;
+
+        bool visible = true;
+        if (interactiveTemplate->lineOfSight())
+            visible = lineOfSightClear(interactiveTemplate, actor, playerPoint, toTarget);
+
+        if (!interactiveTemplate->object) continue;
+        if (!(visible || force)) continue;
+        if (!interactiveTemplate->acceptFinal(player)) continue;
+
+        candidateAdd(candidates, interactiveTemplate, distanceSquared, sightAngle, range, allowedYaw);
+    }
+}
+
 }  // namespace
 
 InteractiveObjectsManager::InteractiveObjectsManager(const reflx::View& values) {
-    Tuning t(values, kClassName);
-    m_CurveCoef_Angle = curveGet(t.key("m_CurveCoef_Angle"));
-    m_CurveCoef_Distance = curveGet(t.key("m_CurveCoef_Distance"));
-    m_CurveCoef_AllowedAngle = curveGet(t.key("m_CurveCoef_AllowedAngle"));
+    Tuning tuning(values, kClassName);
+    m_CurveCoef_Angle = curveGet(tuning.key("m_CurveCoef_Angle"));
+    m_CurveCoef_Distance = curveGet(tuning.key("m_CurveCoef_Distance"));
+    m_CurveCoef_AllowedAngle = curveGet(tuning.key("m_CurveCoef_AllowedAngle"));
 }
 
 InteractiveObjectsManager::~InteractiveObjectsManager() {
     // 0x102B4DA0 -> 0x102B4C80: out of the AIManager
-    if (AIManager* m = AIManager::instance(); m && m->interactiveObjects() == this) m->interactiveObjectsSet(nullptr);
+    if (AIManager* aiManager = AIManager::instance(); aiManager && aiManager->interactiveObjects() == this)
+        aiManager->interactiveObjectsSet(nullptr);
 }
 
 void InteractiveObjectsManager::init() {
     // vt+0x0C (0x102B66E0): the AIManager's +0x7C; the selections and the template list emptied
-    if (AIManager* m = AIManager::instance()) m->interactiveObjectsSet(this);
-    for (Candidate& c : selections_) c = Candidate{};
+    if (AIManager* aiManager = AIManager::instance()) aiManager->interactiveObjectsSet(this);
+    for (Candidate& selection : selections_) selection = Candidate{};
     templates_.clear();
 }
 
-void InteractiveObjectsManager::registerTemplate(InteractiveTemplate* t) { templates_.push_back(t); }
+void InteractiveObjectsManager::registerTemplate(InteractiveTemplate* interactiveTemplate) {
+    templates_.push_back(interactiveTemplate);
+}
 
-void InteractiveObjectsManager::unregisterTemplate(InteractiveTemplate* t, bool alsoSelections) {
+void InteractiveObjectsManager::unregisterTemplate(InteractiveTemplate* interactiveTemplate, bool alsoSelections) {
     // 0x102B5520
     for (size_t i = 0; i < templates_.size();) {
-        if (templates_[i] != t) {
+        if (templates_[i] != interactiveTemplate) {
             i++;
             continue;
         }
 
-        if (!alsoSelections && t) t->select(false, nullptr);  // vt+0x54(0, 0)
+        if (!alsoSelections && interactiveTemplate) interactiveTemplate->select(false, nullptr);  // vt+0x54(0, 0)
         templates_.erase(templates_.begin() + i);
     }
 
     if (alsoSelections)
-        for (Candidate& c : selections_) std::erase(c.templates, t);
+        for (Candidate& selection : selections_) std::erase(selection.templates, interactiveTemplate);
 }
 
-bool InteractiveObjectsManager::registered(const InteractiveTemplate* t) const {
-    return std::find(templates_.begin(), templates_.end(), t) != templates_.end();
+bool InteractiveObjectsManager::registered(const InteractiveTemplate* interactiveTemplate) const {
+    return std::find(templates_.begin(), templates_.end(), interactiveTemplate) != templates_.end();
 }
 
 std::vector<InteractiveTemplate*> InteractiveObjectsManager::templatesOfType(u32 type) const {
-    std::vector<InteractiveTemplate*> out;
-    for (InteractiveTemplate* t : templates_)
-        if (t && t->type() == type) out.push_back(t);
-    return out;
+    std::vector<InteractiveTemplate*> matching;
+    for (InteractiveTemplate* interactiveTemplate : templates_)
+        if (interactiveTemplate && interactiveTemplate->type() == type) matching.push_back(interactiveTemplate);
+
+    return matching;
 }
 
-InteractiveTemplate* InteractiveObjectsManager::firstBusy(int p) const {
+InteractiveTemplate* InteractiveObjectsManager::firstBusy(int playerIndex) const {
     // 0x102B5430: the first template of the selection whose vt+0xE0 is above −1
-    for (InteractiveTemplate* u : selections_[size_t(p)].templates)
-        if (u && -1.0f < u->busyValue()) return u;
+    for (InteractiveTemplate* interactiveTemplate : selections_[size_t(playerIndex)].templates)
+        if (interactiveTemplate && -1.0f < interactiveTemplate->busyValue()) return interactiveTemplate;
+
     return nullptr;
+}
+
+void InteractiveObjectsManager::playersCollect() {
+    // 0x102DB580: the PlayerManager's slots with a player, in order
+    playerCount_ = 0;
+    if (PlayerManager* playerManager = PlayerManager::instance())
+        for (int i = 0; i < kPlayerSlots && playerCount_ < kPlayerSlots; i++)
+            if (Player* slotPlayer = playerManager->slot(i)) players_[size_t(playerCount_++)] = slotPlayer;
+}
+
+int InteractiveObjectsManager::bestCandidate(const std::vector<Candidate>& candidates) const {
+    // 0x102B5630's scoring: Distance(distance / range) + AllowedAngle(allowed) × Angle(angle / allowed),
+    // the best above 0
+    int best = -1;
+    f32 bestScore = 0.0f;
+    for (size_t i = 0; i < candidates.size(); i++) {
+        const Candidate& candidate = candidates[i];
+        const f32 angleRatio = 0.0f < candidate.allowed ? candidate.angle / candidate.allowed : 1.0f;
+        const f32 distanceRatio = 0.0f < candidate.range ? candidate.distance / candidate.range : 1.0f;
+        const f32 angleCurve = curveAt(m_CurveCoef_Angle, angleRatio);
+        const f32 allowedAngleCurve = curveAt(m_CurveCoef_AllowedAngle, candidate.allowed);
+        const f32 angleScore = allowedAngleCurve * angleCurve;
+        const f32 distanceCurve = curveAt(m_CurveCoef_Distance, distanceRatio);
+        const f32 score = distanceCurve + angleScore;
+
+        if (score > bestScore) {
+            bestScore = score;
+            best = int(i);
+        }
+    }
+
+    return best;
 }
 
 void InteractiveObjectsManager::managerUpdate(f32) {
     // 0x102B5630
     if (templates_.empty()) return;
 
-    // 0x102DB580: the PlayerManager's slots with a player, in order
-    playerCount_ = 0;
-    if (PlayerManager* pm = PlayerManager::instance())
-        for (int i = 0; i < 4 && playerCount_ < 4; i++)
-            if (Player* pl = pm->slot(i)) players_[size_t(playerCount_++)] = pl;
-    for (int p = 0; p < playerCount_; p++) {
-        Player* player = players_[size_t(p)];
+    playersCollect();
+
+    for (int playerIndex = 0; playerIndex < playerCount_; playerIndex++) {
+        Player* player = players_[size_t(playerIndex)];
         if (!player || player->state == 1) continue;  // the selection left as it is
-        std::vector<Candidate> cands;
+
+        std::vector<Candidate> candidates;
         PlayableActor* actor = player->actor;  // (+0x44 -> vt+0x12C returns the actor itself)
-        if (actor && actor->canSelectInteraction()) {  // 0x100DD070
-            // The player's point: the eye (the camera's view object) projected onto the actor's
-            // vertical axis through its position (0x10300F50)
-            Gear::Vec3 P{};
-            Gear::Mat4 am;
-            actor->object->matrixGetM44(&am);
-            if (!player->camera()) {
-                P = actor->object->posGet();  // FUN_1019A150
-            } else {
-                const Gear::Vec3 E = player->camera()->object->posGet();
-                const Gear::Vec3 A = actor->object->posGet();
-                const Gear::Vec3 Z = column(am, 2);
+        if (actor && actor->canSelectInteraction())  // 0x100DD070
+            candidatesGather(templates_, player, actor, candidates);
 
-                P = projectOnLine(E, A, A + Z);
-            }
-
-            for (size_t ti = 0; ti < templates_.size(); ti++) {
-                InteractiveTemplate* t = templates_[ti];
-                if (!t || !t->enabled()) continue;
-                if (t->object && (g_AIFunctionTable->OBJ_CustomBitsGet(t->object) & 0x10)) continue;
-                t->refresh(player);
-                if (!t->canInteract(player)) continue;
-
-                // Custom bit 2 with a rabbids::ScannerPickable not analysed (0x1001B0F0, 0x101E0570):
-                // skipped (one without stays a candidate)
-                if (t->object && (g_AIFunctionTable->OBJ_CustomBitsGet(t->object) & 2))
-                    if (const ScannerPickable* s = instanceOf<ScannerPickable>(t->object); s && !s->analysed())
-                        continue;
-                const f32 r = t->range();
-                const Gear::Vec3 T = t->point();
-                const bool force = t->forced();
-                const f32 d2 = ((T.y - P.y) * (T.y - P.y) + (T.x - P.x) * (T.x - P.x)) + (T.z - P.z) * (T.z - P.z);
-                const f32 r2 = r * r;
-
-                if (!(r2 >= d2) && !force) continue;
-                const Gear::Vec3 dir = t->direction();
-                const Gear::Vec3 a{dir.x, dir.y, 0}, b{P.x - T.x, P.y - T.y, 0};
-                const f32 ang = vecAngleUnsigned(a, b) * kRadToDeg;
-
-                if (!(t->angle() * 0.5f >= ang) && !force) continue;
-                Gear::Vec3 D{T.x - P.x, T.y - P.y, T.z - P.z};
-                if (!player->camera()) continue;
-                Gear::Mat4 vm;
-                player->camera()->object->matrixGetM44(&vm);
-                const Gear::Vec3 S = column(vm, 1);  // the view object's sight
-
-                // The aim box (vt+0x74): the target moves to the box's point nearest half a metre
-                // along the sight
-                Gear::Vec3 lo, hi;
-                if (t->aimBox(&lo, &hi) && std::fabs(a.z) <= 1e-7f) {
-                    // 0x102FF6F0: Y the direction, Z up, X = Y × Z
-                    const Gear::Vec3 Y = normalized(a);
-                    Gear::Vec3 Zf = normalized(kZ);
-                    Gear::Vec3 X = Gear::cross(Y, Zf);
-
-                    if (std::fabs(X.x) <= 1e-7f && std::fabs(X.y) <= 1e-7f && std::fabs(X.z) <= 1e-7f) {
-                        Zf.y += 1.0f;
-                        X = Gear::cross(Y, Zf);
-                    }
-
-                    X = normalized(X);
-                    Zf = Gear::cross(X, Y);
-                    Gear::Vec3 L = (P + S * 0.5f) - T;
-                    L = {Gear::dot(L, X), Gear::dot(L, Y), Gear::dot(L, Zf)};
-                    if (t->aimBoxShrinks()) {
-                        f32 k = d2 / r2;
-                        if (1.0f - k < 0.0f) k = 1.0f;
-                        const f32 s = 1.0f - k;
-                        lo = lo * s;
-                        hi = hi * s;
-                    }
-
-                    const Gear::Vec3 mn{minOf(lo.x, hi.x), minOf(lo.y, hi.y), minOf(lo.z, hi.z)};
-                    const Gear::Vec3 mx{maxOf(lo.x, hi.x), maxOf(lo.y, hi.y), maxOf(lo.z, hi.z)};
-                    L = {maxOf(L.x, mn.x), maxOf(L.y, mn.y), maxOf(L.z, mn.z)};
-                    L = {minOf(L.x, mx.x), minOf(L.y, mx.y), minOf(L.z, mx.z)};
-                    const Gear::Vec3 W{(Y.x * L.y + X.x * L.x) + Zf.x * L.z, (Y.y * L.y + X.y * L.x) + Zf.y * L.z,
-                                       (Y.z * L.y + X.z * L.x) + Zf.z * L.z};
-                    D = (W + T) - P;
-                }
-
-                // The sight: the allowed yaw, then the pitch once turned onto D's heading; or one angle
-                f32 sAng = 0;
-                const f32 hA = t->allowedAngle(), vA = t->allowedVerticalAngle();
-                if (0.0f < vA) {
-                    const f32 yaw = vecAngle({S.x, S.y, 0}, {D.x, D.y, 0}, kZ);
-                    bool ok = false;
-                    if (!(hA < std::fabs(yaw) * kRadToDeg)) {
-                        const Gear::Vec3 R = rotateCW(S, -yaw, kZ);  // 0x103016D0
-                        const f32 pitch = vecAngleUnsigned(R, D) * kRadToDeg;
-                        if (!(vA < pitch)) {
-                            sAng = vecAngleUnsigned(S, D) * kRadToDeg;
-                            ok = true;
-                        }
-                    }
-
-                    if (!ok && !force) continue;
-                } else {
-                    sAng = vecAngleUnsigned(S, D) * kRadToDeg;
-                    if (!(hA >= sAng) && !force) continue;
-                }
-
-                // The line of sight (0x1003C1C0 .. 0x1003C1F0): a ray from P along D in world 0, one
-                // hit, query mask 1, the player's body (its actor's puppet's kind 0, vt+0x94(0): either
-                // person's), the template's exclusions and its own object ignored; a hit hides it
-                bool visible = true;
-                if (t->lineOfSight()) {
-                    physics::Interface& phys = *g_physics_Interface;
-                    physics::Ray* ray = phys.rayNew();
-                    physics::QueryParams* params = phys.queryParamsNew();
-
-                    ray->set(&P, &D);
-                    if (HumanPuppet* puppet = actor->puppet())
-                        if (const Puppet* first = puppet->puppetOfKind(0)) params->ignoreObject(first->object);
-                    for (i32 i = 0, n = t->ignoredCount(); i < n; i++) params->ignoreObject(t->ignored(i));
-                    params->queryMaskSet(1, 0);
-                    physics::World* world = phys.worldGet(0);  // 0x1003CAA0
-                    ray->commit();
-                    params->commit();
-                    physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);
-                    phys.queriesRun(0);
-                    visible = !result || result->countGet() == 0;
-                    if (result) phys.resultRelease(result);
-                    phys.queryParamsRelease(params);
-                    phys.rayRelease(ray);
-                }
-
-                if (!t->object) continue;
-                if (!(visible || force)) continue;
-                if (!t->acceptFinal(player)) continue;
-
-                // Into the candidates: the templates of one object at one point (0.01) are one
-                bool isNew = true;
-                for (Candidate& e : cands) {
-                    if (e.object != t->object) continue;
-                    bool same = true;
-                    for (InteractiveTemplate* u : e.templates) {
-                        const Gear::Vec3 Tt = t->point(), Tu = u->point();
-                        if (std::fabs(Tu.x - Tt.x) > 0.01f || std::fabs(Tu.y - Tt.y) > 0.01f ||
-                            std::fabs(Tu.z - Tt.z) > 0.01f)
-                            same = false;
-                    }
-
-                    if (same) {
-                        e.templates.push_back(t);
-                        isNew = false;
-                    }
-                }
-
-                if (cands.empty() || isNew) {
-                    Candidate e;  // 0x102B4C30
-                    e.distance = std::sqrt(d2);
-                    e.angle = sAng;
-                    e.range = r;
-                    e.allowed = hA;
-                    e.templates.push_back(t);
-                    e.object = t->object;
-                    cands.push_back(e);
-                }
-            }
-        }
-
-        if (cands.empty()) {
-            noCandidate(p);
+        if (candidates.empty()) {
+            noCandidate(playerIndex);
         } else {
-            int best = -1;
-            f32 bestScore = 0.0f;
-            for (size_t i = 0; i < cands.size(); i++) {
-                const Candidate& e = cands[i];
-                const f32 angR = 0.0f < e.allowed ? e.angle / e.allowed : 1.0f;
-                const f32 distR = 0.0f < e.range ? e.distance / e.range : 1.0f;
-                const f32 cA = curveAt(m_CurveCoef_Angle, angR);
-                const f32 cAA = curveAt(m_CurveCoef_AllowedAngle, e.allowed);
-                const f32 c1 = cAA * cA;
-                const f32 cD = curveAt(m_CurveCoef_Distance, distR);
-                const f32 score = cD + c1;
+            const int best = bestCandidate(candidates);
 
-                if (score > bestScore) {
-                    bestScore = score;
-                    best = int(i);
-                }
-            }
-
-            if (best != -1) pick(cands[size_t(best)], p);
-            for (InteractiveTemplate* u : selections_[size_t(p)].templates)
-                if (u) u->select(true, player);  // every frame
+            if (best != -1) pick(candidates[size_t(best)], playerIndex);
+            for (InteractiveTemplate* selectedTemplate : selections_[size_t(playerIndex)].templates)
+                if (selectedTemplate) selectedTemplate->select(true, player);  // every frame
         }
     }
 }
 
-void InteractiveObjectsManager::pick(const Candidate& e, int p) {
+void InteractiveObjectsManager::pick(const Candidate& candidate, int playerIndex) {
     // 0x102B4E10 (the player looked up by the PlayerManager's slot p: the compacted index of the
     // update stands for it, the same in single player)
-    PlayerManager* pm = PlayerManager::instance();
-    Player* pl = pm ? pm->slot(p) : nullptr;
-    if (!pl || !pl->actor) return;  // FUN_1019A350
-    Candidate& cur = selections_[size_t(p)];
+    PlayerManager* playerManager = PlayerManager::instance();
+    Player* player = playerManager ? playerManager->slot(playerIndex) : nullptr;
+    if (!player || !player->actor) return;  // FUN_1019A350
 
-    if (cur.templates == e.templates) {
-        cur.angle = e.angle;
-        cur.distance = e.distance;
-        cur.allowed = e.allowed;
-        cur.range = e.range;
+    Candidate& current = selections_[size_t(playerIndex)];
+
+    if (current.templates == candidate.templates) {
+        current.angle = candidate.angle;
+        current.distance = candidate.distance;
+        current.allowed = candidate.allowed;
+        current.range = candidate.range;
         if (promptShown_) {
-            InteractiveTemplate* busy = firstBusy(p);
+            InteractiveTemplate* busy = firstBusy(playerIndex);
             if (!busy_) {
                 if (busy) {
                     busy_ = true;
-                    for (InteractiveTemplate* u : cur.templates)
-                        if (u != busy) {
-                            u->promptShow(false);
-                            u->promptSecondary(false);
+                    for (InteractiveTemplate* interactiveTemplate : current.templates)
+                        if (interactiveTemplate != busy) {
+                            interactiveTemplate->promptShow(false);
+                            interactiveTemplate->promptSecondary(false);
                         }
                 }
             } else if (!busy) {
                 promptShown_ = busy_ = false;
-                for (InteractiveTemplate* u : cur.templates) {
+                for (InteractiveTemplate* interactiveTemplate : current.templates) {
                     if (!promptShown_) {
-                        u->promptShow(true);
-                        u->promptSecondary(false);
+                        interactiveTemplate->promptShow(true);
+                        interactiveTemplate->promptSecondary(false);
                         promptShown_ = true;
                     } else {
-                        u->promptSecondary(true);
+                        interactiveTemplate->promptSecondary(true);
                     }
                 }
             }
@@ -349,48 +444,50 @@ void InteractiveObjectsManager::pick(const Candidate& e, int p) {
     }
 
     // A new selection
-    if (cur.object)
-        for (InteractiveTemplate* u : cur.templates) {
-            u->promptShow(false);
-            u->promptSecondary(false);
-            u->select(false, nullptr);
+    if (current.object)
+        for (InteractiveTemplate* interactiveTemplate : current.templates) {
+            interactiveTemplate->promptShow(false);
+            interactiveTemplate->promptSecondary(false);
+            interactiveTemplate->select(false, nullptr);
         }
-    cur = e;  // 0x102B50C0
+
+    current = candidate;  // 0x102B50C0
     promptShown_ = false;
-    busy_ = firstBusy(p) != nullptr;
-    for (InteractiveTemplate* u : cur.templates) {
+    busy_ = firstBusy(playerIndex) != nullptr;
+    for (InteractiveTemplate* interactiveTemplate : current.templates) {
         if (!promptShown_) {
-            u->select(true, players_[size_t(p)]);
+            interactiveTemplate->select(true, players_[size_t(playerIndex)]);
             if (!busy_) {
-                u->promptShow(true);
-                u->promptSecondary(false);
+                interactiveTemplate->promptShow(true);
+                interactiveTemplate->promptSecondary(false);
             }
 
             promptShown_ = true;
         } else if (!busy_) {
-            u->select(true, players_[size_t(p)]);
-            u->promptSecondary(true);
+            interactiveTemplate->select(true, players_[size_t(playerIndex)]);
+            interactiveTemplate->promptSecondary(true);
         }
     }
 }
 
-void InteractiveObjectsManager::noCandidate(int p) {
+void InteractiveObjectsManager::noCandidate(int playerIndex) {
     // 0x102B5170
-    Candidate& cur = selections_[size_t(p)];
-    if (cur.object) {
-        busy_ = firstBusy(p) != nullptr;
-        for (InteractiveTemplate* u : cur.templates) {
-            if (!u) continue;
+    Candidate& current = selections_[size_t(playerIndex)];
+    if (current.object) {
+        busy_ = firstBusy(playerIndex) != nullptr;
+        for (InteractiveTemplate* interactiveTemplate : current.templates) {
+            if (!interactiveTemplate) continue;
+
             if (!busy_) {
-                u->promptShow(false);
-                u->promptSecondary(false);
+                interactiveTemplate->promptShow(false);
+                interactiveTemplate->promptSecondary(false);
             }
 
-            u->select(false, nullptr);
+            interactiveTemplate->select(false, nullptr);
         }
     }
 
-    cur = Candidate{};
+    current = Candidate{};
     promptShown_ = busy_ = false;  // (u16 +0x110)
 }
 

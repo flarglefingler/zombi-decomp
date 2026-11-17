@@ -6,11 +6,13 @@
 #include "Abi/AiModel.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// LootSpawners (header): HUB_CCTV, RessourceSpawner.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   hub_cctv.h                             HUB_CCTV
-//   ressource_spawner.h           RessourceSpawner
+// Loot spawners (header): the two AI classes that tie the resources manager to the world's points.
+//   rabbids::HUB_CCTV (hash 0xA121FC52, registration 0x10251710): a CCTV hub, the camera the scanner analyses to see
+//     an area's resources.
+//   rabbids::RessourceSpawner (hash 0x6E9229B8, registration 0x10239030): a point the manager puts one item at; the
+//     loot containers derive from it.
+// Was: hub_cctv.h (HUB_CCTV) and ressource_spawner.h (RessourceSpawner), in that order. Specified in
+// docs/gameplay/loot.md (8, the resources manager).
 
 namespace Rabbids {
 
@@ -49,11 +51,13 @@ public:
     bool scanned() const { return scanned_; }
 
 private:
-    i32 m_mapId = 0;               // +0x30 m_mapId
-    i32 m_area = 6;                // +0x38 m_area
-    std::string m_areaTitle;       // +0x3C m_areaTitle
-    bool m_alreadyScanned = false; // +0x40 m_alreadyScanned
-    bool scanned_ = false;        // +0x41
+    static constexpr i32 kDefaultArea = 6;  // the constructor's m_area (0x102512B0)
+
+    i32 m_mapId = 0;                // +0x30 m_mapId
+    i32 m_area = kDefaultArea;      // +0x38 m_area
+    std::string m_areaTitle;        // +0x3C m_areaTitle
+    bool m_alreadyScanned = false;  // +0x40 m_alreadyScanned
+    bool scanned_ = false;          // +0x41
 };
 
 // rabbids::RessourceSpawner (hash 0x6E9229B8, size 0x58, registration 0x10239030, vtable 0x10343250;
@@ -108,13 +112,13 @@ public:
     void typeGiven(i32 type) { types_.push_back(type); }
 
 protected:
-    u32 m_HUB = 0;            // +0x30 m_HUB (an object reference)
+    u32 m_HUB = 0;                 // +0x30 m_HUB (an object reference)
     bool m_WeaponAllowed = false;  // +0x38 m_WeaponAllowed
     bool m_Invisible = false;      // +0x39 m_Invisible
-    std::vector<i32> types_;      // +0x3C (begin +0x40, count +0x44)
-    i32 count_ = 0;               // +0x4C
-    OBJ* spawned_ = nullptr;   // +0x50: the last copy
-    i32 flag54_ = 0;              // +0x54
+    std::vector<i32> types_;       // +0x3C (begin +0x40, count +0x44)
+    i32 count_ = 0;                // +0x4C
+    OBJ* spawned_ = nullptr;       // +0x50: the last copy
+    i32 flag54_ = 0;               // +0x54
 };
 
 }  // namespace Rabbids

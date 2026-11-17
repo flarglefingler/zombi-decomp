@@ -308,6 +308,10 @@ timer restarts. Then (or without a player) the lists empty and the kept bodies' 
   holds `m_NbMaxItemsbyZombie` items or more (vt+`0x5C`); an entry whose object or loot is gone leaves it
   as a miss. More than 20 misses, no zombie left or no item left ends it. The cap is tested after the
   add: known-bugs.md #150.
+- In the code `0x102CA290` is `ItemsDropManager::deal`, cut at these seams into `itemCountDraw` (the
+  count), `categoriesDraw` (the categories), `dropsDraw` (the types and quantities), `dropsToSpecial`
+  and `dropsToRandom` (the giving), called in that order (the cut makes the compiler repeat one
+  comparison of the categories' sum, `0.0 < sum`; no arithmetic changes).
 
 **The simulation** (`0x102CB020`, each update): a need with `m_SimulateProba`, its curve and
 `m_NbZombies` fills `m_Probas` with that count's probabilities, then clears both (an editor's aid: the

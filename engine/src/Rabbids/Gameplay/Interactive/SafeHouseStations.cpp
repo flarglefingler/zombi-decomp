@@ -1,3 +1,10 @@
+// The Safe House's three interactive stations (header: SafeHouseStations.h), in this order:
+//   - rabbids::CCTV_Office (registration 0x10183570, constructor 0x10183530): the CCTV desk, its
+//     callback opens the GamePad's CCTV application; Exec_CCTV_Apply (0x10183250 -> 0x10183370);
+//   - rabbids::GPE_Workbench (registration 0x1017EAA0, constructor 0x1017EA60): the workbench;
+//   - rabbids::InteractiveBed (registration 0x1017CCB0, constructors 0x1017C6E0 / 0x1017C750): the beds.
+// Was: cctv_office.cpp, workbench.cpp, InteractiveBed.cpp, in that order (the classes have no other file).
+// Docs: docs/gameplay/flow/macro_map.md (the desk), docs/gameplay/workbench.md 3, docs/gameplay/flow/saves.md 1.
 #include "Rabbids/Gameplay/Interactive/SafeHouseStations.h"
 
 #include "Rabbids/UserInterface/GamePad/APP_CCTV.h"
@@ -14,14 +21,36 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/ActivatorEvent.h"
 
-// SafeHouseStations (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   cctv_office.cpp                          (no class of its own)
-//   workbench.cpp                      (no class of its own)
-//   InteractiveBed.cpp                 (no class of its own)
-
 namespace Rabbids {
+
+namespace {
+
+// The CCTV desk's generic actions (InteractiveCallback::genericActionSet).
+// [I] untraced: the begin check's 0x1000011 (the delegate at 0x10183410); the use's 0x100003B and the
+// exit 0x100003C are the docs' (docs/gameplay/flow/macro_map.md: the use sets 0x100003B, once the
+// app asks to close 0x10183320 selects 0x100003C).
+constexpr i32 kCctvBeginAction = 0x1000011;  // set by the begin check (0x10183410)
+constexpr i32 kCctvUseAction = 0x100003B;    // set by the activation (0x10183430)
+constexpr i32 kCctvExitAction = 0x100003C;   // set once the app asks to close (0x10183320)
+
+// The generic actions of the bench (the third-person puppet's 0x17B and 0x17D, the first-person's
+// 0x17C and 0x17D: HumanThirdActionKit's Workbench_Enter / Workbench_Exit)
+constexpr i32 kWorkbenchEnter = 0x100003F;
+constexpr i32 kWorkbenchExit = 0x1000041;
+
+// The bed's texts in the players list's menu bank (DAT_103952F4 +0x1000), file 5, entry `id`,
+// sub-entry 0 (0x1017CAF0, 0x1017C8D0).
+constexpr i32 kMenuBankFile = 5;
+constexpr i32 kBedTextSave = 0x99;          // "SAVE" (0x1017CAF0)
+constexpr i32 kBedTextSleepNoSave = 0xA0;   // "SLEEP (can't save)", while the save manager's machine is in state 5
+constexpr i32 kBedTextNotSafe = 0x89;       // "It's not safe to sleep!" (0x1017C8D0)
+constexpr f32 kBedNotSafeSeconds = 1.5f;    // how long that text is shown (0x1015DF70)
+
+// The class id of the AI modifier the bed's cinematic object holds (ActivatorEvent, rank 0:
+// OBJ_MDFGet's component class 0x45, 0x1017C880).
+constexpr i64 kActivatorEventClass = 0x45;
+
+}  // namespace
 
 CCTV_Office::CCTV_Office(const reflx::View& values)
     : m_UseCCTVCallback(values.structField("m_UseCCTVCallback")) {}  // 0x10183530
@@ -31,12 +60,12 @@ void CCTV_Office::init() {
     m_UseCCTVCallback.objectSet(object, modifier);
     m_UseCCTVCallback.reset();
     m_UseCCTVCallback.beginCheckSet([this](Player*) {
-        m_UseCCTVCallback.genericActionSet(0x1000011);
+        m_UseCCTVCallback.genericActionSet(kCctvBeginAction);
         return true;
     });
 
     m_UseCCTVCallback.activationSet([this] {
-        m_UseCCTVCallback.genericActionSet(0x100003B);
+        m_UseCCTVCallback.genericActionSet(kCctvUseAction);
         if (DRCManager* drc = DRCManager::instance()) drc->cctvOpen();
     });
 
@@ -50,7 +79,7 @@ void CCTV_Office::update(f32 dt) {
     m_UseCCTVCallback.callbackUpdate(dt);
     const DRCManager* drc = DRCManager::instance();
     const auto* app = drc ? dynamic_cast<const APP_CCTV*>(drc->applicationAt(DRCManager::kCctvApplication)) : nullptr;
-    if (app && app->closeAsked()) m_UseCCTVCallback.genericActionSet(0x100003C);
+    if (app && app->closeAsked()) m_UseCCTVCallback.genericActionSet(kCctvExitAction);
 
     // vt+0x50 (0x101832C0): keep the desk position and enable the embedded template.
     if (object) m_UseCCTVCallback.basePositionSet(object->posGet());
@@ -58,14 +87,16 @@ void CCTV_Office::update(f32 dt) {
 }
 
 namespace {
-i32 cctvApply(ai::Model* instance, const reflx::MethodParams* p) {
+
+i32 cctvApply(ai::Model* instance, const reflx::MethodParams* methodArgs) {
     // Exec_CCTV_Apply (0x10183250 -> 0x10183370) {apply} (rabbids::CCTV_Office::TrueFalse,
     // 0x12734B21): with parameters, its object applied or not (OBJ_ControlApplySet); then, whatever,
     // the HUD's active text emptied (0x1012E530(0, "", −1): the four slots emptied and the prompt
     // hidden); 0
     if (!instance) return 0;
-    if (const reflx::View* v = methodParams(p))
-        g_AIFunctionTable->OBJ_ControlApplySet(instance->object, v->boolField("apply").value_or(false) ? 1 : 0);
+
+    if (const reflx::View* params = methodParams(methodArgs))
+        g_AIFunctionTable->OBJ_ControlApplySet(instance->object, params->boolField("apply").value_or(false) ? 1 : 0);
     if (Hud* hud = gameHud()) hud->activeTextSet(false, "", -1);
 
     return 0;
@@ -74,19 +105,12 @@ i32 cctvApply(ai::Model* instance, const reflx::MethodParams* p) {
 reflx::Method g_methods[] = {
     {"Exec_CCTV_Apply", 0, 0, &cctvApply},
 };
+
 }  // namespace
 
 void CCTV_Office::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
 
 // rabbids::GPE_Workbench: the workbench's interaction. docs/gameplay/workbench.md 3.
-namespace {
-
-// The generic actions of the bench (the third-person puppet's 0x17B and 0x17D, the first-person's
-// 0x17C and 0x17D: HumanThirdActionKit's Workbench_Enter / Workbench_Exit)
-constexpr i32 kEnter = 0x100003F, kExit = 0x1000041;
-
-}  // namespace
-
 GPE_Workbench::GPE_Workbench(const reflx::View& values)
     : m_UseWorkbenchCallback(std::make_unique<InteractiveCallback>(values.structField("m_UseWorkbenchCallback"))) {
     // 0x1017EA60: the base (0x102518C0), the callback (0x1015D4B0), +0x2A0 0 and +0x2A1 1
@@ -96,10 +120,10 @@ void GPE_Workbench::init() {
     // 0x1017E9C0
     on_ = true;
     m_UseWorkbenchCallback->objectSet(object, modifier);  // +0x50 = +0x20, 0x1015E270(+0x1C)
-    m_UseWorkbenchCallback->reset();                   // vt+0x10
+    m_UseWorkbenchCallback->reset();                      // vt+0x10
     m_UseWorkbenchCallback->beginCheckSet([this](Player* player) { return beginCheck(player); });  // +0x1B8
-    m_UseWorkbenchCallback->activationSet([this] { activate(); });                                   // +0x1C8
-    m_UseWorkbenchCallback->endSet([this](bool aborted) { end(aborted); });                           // +0x1D8
+    m_UseWorkbenchCallback->activationSet([this] { activate(); });                                  // +0x1C8
+    m_UseWorkbenchCallback->endSet([this](bool aborted) { end(aborted); });                         // +0x1D8
 }
 
 void GPE_Workbench::update(f32 dt) {
@@ -115,7 +139,7 @@ void GPE_Workbench::update(f32 dt) {
         const auto* app =
             drc ? dynamic_cast<const APPWorkbench*>(drc->applicationAt(DRCManager::kWorkbenchApplication)) : nullptr;
 
-        if (app && app->closeAsked()) m_UseWorkbenchCallback->genericActionSet(kExit);
+        if (app && app->closeAsked()) m_UseWorkbenchCallback->genericActionSet(kWorkbenchExit);
     }
 
     // vt+0x50 (0x101832C0): the callback's base position the object's (vt+0x18 into cb+0x228) and the
@@ -126,7 +150,7 @@ void GPE_Workbench::update(f32 dt) {
 
 bool GPE_Workbench::beginCheck(Player*) {
     // 0x1017E910
-    m_UseWorkbenchCallback->genericActionSet(kEnter);  // vt+0xF8
+    m_UseWorkbenchCallback->genericActionSet(kWorkbenchEnter);  // vt+0xF8
     return true;
 }
 
@@ -135,7 +159,8 @@ void GPE_Workbench::activate() {
     ended_ = false;
     DRCManager* drc = DRCManager::instance();
     if (!drc || !drc->applicationAt(DRCManager::kInventory)) return;  // 0x102AABF0(0xC)
-    m_UseWorkbenchCallback->genericActionSet(kEnter);
+
+    m_UseWorkbenchCallback->genericActionSet(kWorkbenchEnter);
     on_ = false;
     drc->workbenchOpen();  // 0x102ACB50 (then 0x101FFEF0: nothing)
 }
@@ -152,14 +177,14 @@ namespace {
 // The players list's menu bank (DAT_103952F4 +0x1000), file 5, entry `id`, sub-entry 0: the bed's
 // texts (0x1017CAF0, 0x1017C8D0)
 StringStruct menuText(i32 id) {
-    const PlayerManager* pm = PlayerManager::instance();
-    StringStruct s;
-    s.owner = pm ? pm->localizationMenuBank() : 0;
-    s.txtRank = 5;
-    s.txdRank = id;
-    s.subRank = 0;
+    const PlayerManager* playerManager = PlayerManager::instance();
+    StringStruct text;
+    text.owner = playerManager ? playerManager->localizationMenuBank() : 0;
+    text.txtRank = kMenuBankFile;
+    text.txdRank = id;
+    text.subRank = 0;
 
-    return s;
+    return text;
 }
 
 }  // namespace
@@ -184,8 +209,9 @@ void InteractiveBed::reset() {
     // manager's machine is in its state 5 (0x10013AC0(5) on SM+0xE70), else 0x99 ("SAVE"). [I] That
     // state isn't mirrored (docs/deviations.md T123): the machine is in state 6's subtree from its
     // init, so 0x99
-    const Universe* u = Universe::instance();
-    m_interactiveCallback->textSet(menuText(u && u->saves().starting() ? 0xA0 : 0x99));
+    const Universe* universe = Universe::instance();
+    m_interactiveCallback->textSet(
+        menuText(universe && universe->saves().starting() ? kBedTextSleepNoSave : kBedTextSave));
 
     // The delegates: the activation (+0x198, at +0x1C8) and the begin check (+0x188, at +0x1B8)
     m_interactiveCallback->activationSet([this] { activate(); });
@@ -200,8 +226,8 @@ void InteractiveBed::reset() {
 
 void InteractiveBed::update(f32 dt) {
     // 0x1017CAA0
-    m_interactiveCallback->enable(on_);  // cb+0xA1 (+0xD1) = +0x338
-    m_interactiveCallback->callbackUpdate(dt);   // vt+0x48 (0x1015D790)
+    m_interactiveCallback->enable(on_);         // cb+0xA1 (+0xD1) = +0x338
+    m_interactiveCallback->callbackUpdate(dt);  // vt+0x48 (0x1015D790)
 }
 
 bool InteractiveBed::useForCheck(Player* player) {
@@ -219,8 +245,9 @@ bool InteractiveBed::beginCheck(Player* player) {
     // the menu bank's file 5 entry 0x89 ("It's not safe to sleep!") shown 1.5 s (0x1015DF70), then
     // none again
     if (!m_TriggerTest.hasMethod() || m_TriggerTest.run() != 0) return true;
+
     m_interactiveCallback->userSet(player);
-    m_interactiveCallback->timedTextShow(menuText(0x89), 1.5f);
+    m_interactiveCallback->timedTextShow(menuText(kBedTextNotSafe), kBedNotSafeSeconds);
     m_interactiveCallback->userSet(nullptr);
 
     return false;
@@ -233,13 +260,14 @@ void InteractiveBed::activate() {
     // (0x10253F60) and its handle let go (0x10024360)
     Player* player = m_interactiveCallback->user();
     if (!player || !player->actor) return;
+
     PlayableActor& actor = *player->actor;
-    std::unique_ptr<Behaviour> made = actor.behaviourTable().create(0x4A);
+    std::unique_ptr<Behaviour> made = actor.behaviourTable().create(BehaviourSleep::kSlotId);  // 0x4A
     std::unique_ptr<BehaviourSleep> sleep;
 
-    if (auto* s = dynamic_cast<BehaviourSleep*>(made.get())) {
+    if (auto* madeSleep = dynamic_cast<BehaviourSleep*>(made.get())) {
         made.release();
-        sleep.reset(s);
+        sleep.reset(madeSleep);
     } else {
         sleep = std::make_unique<BehaviourSleep>();
     }
@@ -259,9 +287,11 @@ bool InteractiveBed::cineReady() const {
     // 0x1017C880: the referenced object's class-0x45 rank-0 AI instance is ready once its +0xF4
     // (ActivatorEvent's active byte) is clear; an empty reference is ready
     if (!m_CineToActivate || !g_ai_EngineInterface) return true;
+
     OBJ* cine = g_ai_EngineInterface->levelObjectGet(m_CineToActivate);
-    MDF* m = cine ? g_AIFunctionTable->OBJ_MDFGet(cine, 0x45, 0) : nullptr;
-    const auto* event = m ? dynamic_cast<const ActivatorEvent*>(g_ai_EngineInterface->modelGet(m)) : nullptr;
+    MDF* modifierOfCine = cine ? g_AIFunctionTable->OBJ_MDFGet(cine, kActivatorEventClass, 0) : nullptr;
+    const auto* event =
+        modifierOfCine ? dynamic_cast<const ActivatorEvent*>(g_ai_EngineInterface->modelGet(modifierOfCine)) : nullptr;
 
     return !event || !event->running();
 }

@@ -10,11 +10,14 @@
 #include "Rabbids/UserInterface/StringStruct.h"
 #include "Gear/Types.h"
 
-// AI_InteractiveObjectCallback (header): AI_InteractiveObjectCallback.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ai_interactive_object_callback.h  AI_InteractiveObjectCallback
-//   loot_trace.h                                         (no class of its own)
+// The loot container, and the diagnostic that follows its use. rabbids::AI_InteractiveObjectCallback
+// (registered name `rabbids::AI_InteractiveObjectCallback`, hash 0x3788BB4A, registration 0x10178970) is the
+// object the player searches: the lockers, boxes, cupboards, suitcases, the Safe House's chest and the zombies'
+// bodies. It holds the items, the animated parts of its doors and drawers, the enter and exit callbacks and the
+// dialogues. The namespace `Rabbids::loot_trace` at the end is ours, not the game's: the ZD_LOOT_TRACE diagnostic.
+// Was: ai_interactive_object_callback.h (the class), loot_trace.h (the diagnostic's three functions).
+// Specified by docs/gameplay/loot.md (the class: sections 1 to 5; the trace: section 9) and docs/engine.md
+// (the debug variables).
 
 namespace Rabbids {
 
@@ -74,7 +77,7 @@ public:
     // sight ray leaves them out, 0x101D8B20)
     void partObjectsGet(std::vector<OBJ*>& out) const;
     i32 lootPicto() const { return m_lootPicto; } // +0x5C m_lootPicto
-    void lootTypeSet(i32 t) { m_lootType = t; }   // (the previous survivor's spawner: 9, 0x102373B0)
+    void lootTypeSet(i32 type) { m_lootType = type; }   // (the previous survivor's spawner: 9, 0x102373B0)
 
     // vt+0x58 (0x10177910): the entries
     i32 entryCount() const { return i32(m_itemsToLoot.size()); }
@@ -89,7 +92,7 @@ public:
 
     // vt+0x6C (0x10177960): the entries whose type isn't −1
     i32 typedCount() const;
-    const Item& item(i32 i) const { return m_itemsToLoot[size_t(i)]; }
+    const Item& item(i32 index) const { return m_itemsToLoot[size_t(index)]; }
 
     // vt+0x54 (0x10177000): `count` of `type` in: added to its entry (removed when it reaches 0; above
     // the type's m_Pickable_CapacityCount from the inventory, 0x1024A450, the rest a new entry), or a
@@ -104,11 +107,11 @@ public:
 
     // 0x10178060: entry i out (a body's bolt (0x68) out of its body too, 0x100985A0); false past the
     // entries; with a hub's container (0x10169670) the resources manager told (0x102C4D80)
-    bool remove(i32 i);
+    bool remove(i32 index);
 
     // 0x101F9550 (the inventory application's stack onto a slot from the loot, 0x101F3EA0, on the
     // container): entry i's count less n, at least 0 (no bound test, as the DLL)
-    void countTake(i32 i, i32 n);
+    void countTake(i32 index, i32 amount);
 
     // 0x10177100: the chest's (type 6) put-in from the inventory's slot: ammunition (100..110) tops
     // up the chest's stacks of it below `countMax` first (with a game player's actor that has
@@ -124,7 +127,8 @@ public:
     // (0x1019A210: [I] every type); with `weaponsCounted`, a weapon only with an ammunition type
     // (0x10053670) and a count
     struct Saved {
-        i32 type = -1, count = 0;
+        i32 type = -1;
+        i32 count = 0;
     };
 
     void load(const std::vector<Saved>& items, i32 player, bool noPlayer, bool weaponsCounted);
@@ -142,8 +146,8 @@ public:
     // 0x100994A0 (a zombie hung by a rope): both callbacks' saved action (vt+0xFC) the water search's
     // pair, 0x1000027 (the enter's, +0x68) and 0x1000028 (the exit's, +0x2D8)
     void hangedBodySet() {
-        m_enterCallback->savedActionSet(0x1000027);
-        m_exitCallback->savedActionSet(0x1000028);
+        m_enterCallback->savedActionSet(kWaterSearchEnterAction);
+        m_exitCallback->savedActionSet(kWaterSearchExitAction);
     }
 
     // 0x10098800 (a body's, every update): both callbacks' bases (+0x228, +0x21C) set, no longer
@@ -179,6 +183,13 @@ public:
     void execNoDialogByMission() { m_NoMoreDialogByMission = true; }
 
 private:
+    // The generic actions the callbacks' saved action (vt+0xFC) is set to: the water search's pair
+    // (0x100994A0, and 0x10177B70 in deep water) and the pair of a body whose head is cut off (0x10096850)
+    static constexpr i32 kWaterSearchEnterAction = 0x1000027;   // the enter callback's (+0x68)
+    static constexpr i32 kWaterSearchExitAction = 0x1000028;    // the exit callback's (+0x2D8)
+    static constexpr i32 kDetachedBodyEnterAction = 0x1000008;  // 0x10096850: the enter callback's
+    static constexpr i32 kDetachedBodyExitAction = 0x1000009;   // 0x10096850: the exit callback's
+
     // rabbids::AI_InteractiveObjectCallback::s_animatedPart (0x3C): a door or a drawer the
     // container's open and close move
     struct Part {
@@ -237,10 +248,10 @@ private:
     void partsUpdate(f32 dt);
 
     // 0x10177250: part i at `ratio` of its motion from its kept frame
-    void partSet(i32 i, f32 ratio);
+    void partSet(i32 index, f32 ratio);
 
     // 0x10177F70: part i back to its kept frame
-    void partReset(i32 i);
+    void partReset(i32 index);
 
     // 0x10177710 / 0x10177610's close: the closing sound (item 1 on +0x5F8), the motion closing,
     // each part's progress 0
