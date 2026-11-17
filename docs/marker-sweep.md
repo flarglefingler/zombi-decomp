@@ -487,8 +487,8 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 | `Rabbids/Bunnies/BunnyController/BunnyControllerStates.cpp:1387` | zombie: brain state 0x%X isn't mirrored (0x16 and 0x17, the wolf trap's states) | B: OT-0686, OT-0685 (no AI_WolfTrap instance in the data; eat-the-dead is cut content) |
 | `Rabbids/Puppet/Steering.cpp:98` | STEERING_SPEED_MAX_RUN_CURVE isn't implemented | B: OT-0355 (0 in every puppet) |
 | `Rabbids/Player/PlayableActor/PlayableActor.cpp:66` | the move CalibrationCurve (FUN_100E3290) isn't implemented | B: OT-0238 (all 0); the rest of the pad look is A-23 |
-| `LyN/Pilot/EdgeLinkBuilder.cpp:286, PathfinderCorners.cpp:220` | segment navlink edge mode 1/2, hinge frame 0x41B160 isn't transcribed | B: OT-0474, OT-0576 (0x401EE0 sets mode 0) |
-| `LyN/Actions/Tree/NodeMix.cpp:23, Tree.cpp:46` | ACT mix mode by the lead 0x77F600 / node types layer, speed mix aren't implemented | B: OT-0579, OT-0581 (0 nodes of those types in 1,695 .act) |
+| `LyN/Pilot/EdgeLinkBuilder.cpp:291, Pathfinder.cpp:311` | segment navlink edge mode 1/2, hinge frame 0x41B160 isn't transcribed | B: OT-0474, OT-0576 (0x401EE0 sets mode 0) |
+| `LyN/Actions/Tree/NodeBlend.cpp:185, Tree.cpp:51` | ACT mix mode by the lead 0x77F600 / node types layer, speed mix aren't implemented | B: OT-0579, OT-0581 (0 nodes of those types in 1,695 .act) |
 | `LyN/EdgeAnimation/Blend.cpp:21, EdgeAnimation.cpp:34` | edgeAnim: a path isn't implemented / bit-packed channels throw | B: OT-0580 (census: 0) |
 | `LyN/Sound/SnlModifier.cpp:182` | music: transition mode stop %u isn't mirrored: changed at once | B: OT-0565, OT-0567, OT-0587, OT-0591 (none of 42 transitions) |
 | `LyN/Dynamics/Dyn.cpp:117, 673, 816` | DYN flag 2, box/ellipsoid shapes, off-axis contact turn aren't implemented | B: OT-0051, OT-0052, OT-0471, OT-0477, OT-0478 (11 .dyn files, all sphere) |
@@ -701,7 +701,7 @@ The A tables kept 52 rows whose Verification column says DONE, CLOSED or STALE (
 | OT-0321 | DONE | (Round 4): the hand IK is mirrored (see OT-0312); the arm offsets of 0x10076760 were mirrored already (`armsOffset`, the row's text was stale); the f |
 | OT-0337 | DONE | done with OT-0402 (a-flow-gpe.md Round 4): `BehaviourInteraction::walkIn` mirrors 0x101049C0 whole |
 | OT-0338 | DONE | done with OT-0402 (a-flow-gpe.md Round 4): `BehaviourInteraction::walkIn` mirrors 0x101049C0 whole |
-| OT-0197 | DONE | Done 2026-11-12 (sound audit SA-029): the sound-signal end has no guard now (`Actions/SignalSounds.cpp`) |
+| OT-0197 | DONE | Done 2026-11-12 (sound audit SA-029): the sound-signal end has no guard now (`Actions/ActionSignals.cpp`) |
 | OT-0209 | DONE | Done 2026-11-12 (sound audit SA-028) and OT-0195: the event-5 sender and GPE_Raven effect sounds are closed; the pigeon has no object (B) |
 
 Rows moved to B by their own status: OT-0238, OT-0269, OT-0270, OT-0311, OT-0313, OT-0217, OT-0227.

@@ -3,9 +3,13 @@
 #include <vector>
 
 #include "Pilot/AstarWithFanning.h"
-#include "Pilot/path_cost_filter.h"
-#include "Pilot/path_request.h"
+#include "Pilot/PathRequest.h"
 
+// Pathfinder (header): Pilot's path service, one class.
+//   Pathfinder  a synchronous path from a request: the A* over the navmeshes, then the corridor turned into points.
+// Was: pathfinder.h (only renamed). The members are defined in Pathfinder.cpp and the corner-pulling in
+// pathfinder_corners.cpp.
+//
 // Pilot::Pathfinder (0x80 bytes, constructor 0x413F30, vtable 0xD23DF0; the exe's singleton
 // DAT_00DF8318): a synchronous path from a request. compute (vt+0, 0x4166F0) locates both ends on
 // the navmeshes and runs the A* into the raw result, the corridor; extract (vt+0x14, 0x4142C0)
@@ -24,7 +28,7 @@ public:
     // partial path in `result` when the request allows one), 2 [the A* ran out of its open list
     // before it started: not reached], 3 the start isn't on a navmesh, 4 the destination isn't,
     // 7 out of nodes, 8 a path that couldn't be built. `result` holds the corridor.
-    int compute(const PathRequest& req, PathResult* result);
+    int compute(const PathRequest& request, PathResult* result);
 
     // vt+0x14 (0x4142C0): the points of the result's corridor and their length; false when a link
     // on it is unknown.

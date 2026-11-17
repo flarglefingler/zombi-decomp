@@ -7,6 +7,12 @@
 #include "Gear/Types.h"
 #include "Events/TrackList.h"
 
+// Transport (header): the clock of an event's tracks.
+//   EventCueScale     the two globals the exe sets while a track applies a cue (eventCueScale())
+//   EventTransport    the per-track run state of an event modifier: play, stop, seek, position and the advance
+//                     through the cues, slaved to the first sound track
+// Was: Transport.h (the name is kept).
+
 namespace LyN::Events {
 
 // DAT_00DAD3B8 and DAT_00DAD3BC: set while an event modifier applies its tracks (0x770770, and
@@ -30,7 +36,7 @@ EventCueScale& eventCueScale();
 //
 // The sound clock (0x770B90, 0x770770, 0x6FF170): while the event has a running sound track (type 10) the first
 // of them is advanced first, and every other track is advanced by the distance from its own position to that
-// track's, not by dt. The sound track's own cue time is the sound's playback position (its apply, Events/Tracks/sound.h),
+// track's, not by dt. The sound track's own cue time is the sound's playback position (its apply, Events/Tracks/Track.h),
 // so the picture, the cameras and the scripts keep step with the audio the player hears whatever the frame time.
 // (The exe skips this only when a fixed frame time was given on its command line, DAT_00D93A68 != 0; the retail game
 // never sets it and the host has no such option, so the slaving is always on.)
@@ -52,17 +58,17 @@ public:
     void playTrack(size_t track);
     void stopAll(const StopTrack& stop);
     void stopTrack(size_t track, const StopTrack& stop);
-    void seekTrack(size_t track, f32 seconds);
+    void seekTrack(size_t trackIndex, f32 seconds);
 
     // 0x770770: every running track advanced by dt, or slaved to the first running sound track (above)
     void update(f32 dt, const ApplyCue& apply, const StopTrack& stop);
 
     // 0x791060 (the track's vt+0x34): the track advanced by dt seconds, backwards when dt is negative (the cues passed
     // are applied on the way, each once per visit); returns the time left over when it stopped
-    f32 advanceTrack(size_t track, f32 dt, const ApplyCue& apply, const StopTrack& stop);
+    f32 advanceTrack(size_t trackIndex, f32 dt, const ApplyCue& apply, const StopTrack& stop);
 
     // 0x6FF170: where the track is, in seconds (its current cue's start plus the time into it); 0 for an empty one
-    f32 position(size_t track) const;
+    f32 position(size_t trackIndex) const;
 
     // The event's clock (+0x2C): dt added each update, or the sound track's position while there is one
     f32 clock() const { return clock_; }

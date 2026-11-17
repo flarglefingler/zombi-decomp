@@ -161,3 +161,9 @@ dba71d16f5d549ac481786a0bb26614968512388
 19d1a8a5025a070f1a19a26b64141abfe2f5d853
 # wave 5.4b: the readability rewrite of FIRe ActionScript (Value, ActionScriptObject, StageObject, Tweens, Activation, NumberString, X87, ActionScriptRuntime, Gc, Builtins files)
 5026060178439f7206f7406edf9b24f0e26bbced
+# wave 5.7a: the readability rewrite of Pilot and Navigation (AstarWithFanning, EdgeLinkBuilder, Geometry, NavLinks, NavMesh, NavMeshFrame, NavMeshManager, PathRequest, Pathfinder, Implementation, Path)
+775dfe21cda59929c7a80c165bb0e99bbe1e5945
+# wave 5.7b: the readability rewrite of NavModifier, NodeNetwork, EventModifier, Transport, TrackList, Track, TracksAnimation
+ce384979e28b495748f3790f09b03a0598559b75
+# wave 5.7c: the readability rewrite of CinematicTracks, Snapshot, Action, ActionSignals, ActionModifier, ActionNatives, Node, NodeAction, NodeAnim, NodeBlend, Tree
+2659b6b6bf3b335a2af3b7914aa2996de2d5c5ae

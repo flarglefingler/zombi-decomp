@@ -74,36 +74,22 @@ add_library(zd_engine STATIC
   src/LyN/EdgeAnimation/EdgeAnimation.cpp
   src/LyN/EdgeAnimation/Blend.cpp
   src/LyN/Actions/Action.cpp
-  src/LyN/Actions/ActionKit.cpp
   src/LyN/Actions/Tree/Node.cpp
   src/LyN/Actions/Tree/NodeAction.cpp
-  src/LyN/Actions/Tree/NodeItem.cpp
-  src/LyN/Actions/Tree/NodeAnim.cpp
-  src/LyN/Actions/Tree/NodeMix.cpp
-  src/LyN/Actions/Tree/NodeBlend.cpp
   src/LyN/Actions/Tree/Tree.cpp
+  src/LyN/Actions/Tree/NodeAnim.cpp
+  src/LyN/Actions/Tree/NodeBlend.cpp
   src/LyN/Actions/ActionModifier.cpp
-  src/LyN/Actions/SignalSounds.cpp
+  src/LyN/Actions/ActionSignals.cpp
   src/LyN/Actions/ActionNatives.cpp
-  src/LyN/Actions/CurSignals.cpp
-  src/LyN/Actions/MagicBox.cpp
   src/LyN/Animation/AnimationModifier.cpp
   src/LyN/Events/TrackList.cpp
   src/LyN/Events/Transport.cpp
   src/LyN/Events/EventModifier.cpp
-  src/LyN/Events/EventNatives.cpp
   src/LyN/Events/Tracks/Track.cpp
   src/LyN/Events/Tracks/TracksAnimation.cpp
-  src/LyN/Events/Tracks/action.cpp
-  src/LyN/Events/Tracks/CameraOrder.cpp
-  src/LyN/Events/Tracks/CinematicTrack.cpp
-  src/LyN/Events/Tracks/script.cpp
+  src/LyN/Events/Tracks/CinematicTracks.cpp
   src/LyN/Events/Tracks/Snapshot.cpp
-  src/LyN/Events/Tracks/sound.cpp
-  src/LyN/Events/Tracks/parameter.cpp
-  src/LyN/Events/Tracks/Transform.cpp
-  src/LyN/Events/Tracks/trigger.cpp
-  src/LyN/Events/Tracks/video.cpp
   src/LyN/Camera/View.cpp
   src/LyN/Camera/CameraModifier.cpp
   src/LyN/Input/Input.cpp
@@ -128,34 +114,19 @@ add_library(zd_engine STATIC
   src/LyN/CollisionObject/Reaper.cpp
   src/LyN/Dynamics/Dyn.cpp
   src/LyN/Dynamics/DynamicsModifier.cpp
-  src/LyN/NodeNetwork/modifier.cpp
-  src/LyN/NodeNetwork/natives.cpp
+  src/LyN/NodeNetwork/NodeNetwork.cpp
   src/LyN/Physics/Queries.cpp
-  src/LyN/Pilot/nav_mesh.cpp
-  src/LyN/Pilot/NavMeshLocate.cpp
+  src/LyN/Pilot/NavMesh.cpp
+  src/LyN/Pilot/NavMeshFrame.cpp
   src/LyN/Pilot/Geometry.cpp
   src/LyN/Pilot/NavMeshManager.cpp
-  src/LyN/Pilot/AstarNodeHashMap.cpp
-  src/LyN/Pilot/AstarOpenList.cpp
   src/LyN/Pilot/AstarWithFanning.cpp
   src/LyN/Pilot/Pathfinder.cpp
-  src/LyN/Pilot/PathfinderCorners.cpp
-  src/LyN/Pilot/global_nav_links_manager.cpp
-  src/LyN/Pilot/nav_link_builder.cpp
-  src/LyN/Pilot/nav_link_id.cpp
+  src/LyN/Pilot/NavLinks.cpp
   src/LyN/Pilot/EdgeLinkBuilder.cpp
-  src/LyN/Pilot/EdgeLinkGeometry.cpp
-  src/LyN/Pilot/nav_mesh_query.cpp
   src/LyN/Navigation/Implementation.cpp
   src/LyN/Navigation/Path.cpp
-  src/LyN/Navigation/EditorImplementation.cpp
-  src/LyN/NavigationModifier/NavFile.cpp
   src/LyN/NavigationModifier/NavModifier.cpp
-  src/LyN/NavigationModifier/nmob.cpp
-  src/LyN/NavigationModifier/nmob_modifier.cpp
-  src/LyN/NavigationModifier/delayed_placement.cpp
-  src/LyN/Pilot/ActorManager.cpp
-  src/LyN/Pilot/nav_mesh_frame.cpp
   src/LyN/Motion/MotionSetup/File.cpp
   src/LyN/Motion/HitSurface.cpp
   src/LyN/Motion/MotionSetup/MotionSetupModifier.cpp
@@ -372,9 +343,8 @@ set_source_files_properties(src/LyN/Math/Trmatrix.cpp src/LyN/Math/Wml.cpp src/L
                             src/LyN/Dynamics/Dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # So do the animation job (Edge's SSE code), the action tree's timing and the skeleton's matrices
 # (docs/formats/animation.md).
-set_source_files_properties(src/LyN/EdgeAnimation/EdgeAnimation.cpp src/LyN/EdgeAnimation/Blend.cpp src/LyN/Actions/Tree/NodeAction.cpp src/LyN/Actions/Tree/NodeItem.cpp
-                            src/LyN/Actions/Tree/NodeAnim.cpp src/LyN/Actions/Tree/NodeMix.cpp src/LyN/Actions/Tree/NodeBlend.cpp src/LyN/Actions/Tree/Node.cpp
-                            src/LyN/Actions/Tree/Tree.cpp src/LyN/Actions/ActionModifier.cpp src/LyN/Actions/CurSignals.cpp src/LyN/Actions/MagicBox.cpp src/LyN/Animation/AnimationModifier.cpp src/LyN/Math/matrix.cpp
+set_source_files_properties(src/LyN/EdgeAnimation/EdgeAnimation.cpp src/LyN/EdgeAnimation/Blend.cpp src/LyN/Actions/Tree/NodeAction.cpp src/LyN/Actions/Tree/Tree.cpp
+                            src/LyN/Actions/Tree/NodeAnim.cpp src/LyN/Actions/Tree/NodeBlend.cpp src/LyN/Actions/Tree/Node.cpp src/LyN/Actions/ActionModifier.cpp src/LyN/Actions/ActionSignals.cpp src/LyN/Actions/Action.cpp src/LyN/Animation/AnimationModifier.cpp src/LyN/Math/matrix.cpp
                             src/LyN/Math/matrix_interp.cpp src/LyN/Math/vec_angle.cpp src/LyN/Skeleton/SkeletonModifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).
@@ -409,10 +379,8 @@ set_source_files_properties(src/LyN/Camera/View.cpp src/Rabbids/Weapons/AimingHe
 set_source_files_properties(src/LyN/K3D/GpuSprite/ShapeSpriteGen.cpp src/LyN/K3D/GpuSprite/SpritePack.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And Pilot's navmesh locate, A* and string pull (Pilot/Vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
-set_source_files_properties(src/LyN/Pilot/nav_mesh.cpp src/LyN/Pilot/NavMeshLocate.cpp src/LyN/Pilot/Geometry.cpp
-                            src/LyN/Pilot/NavMeshManager.cpp src/LyN/Pilot/AstarWithFanning.cpp src/LyN/Pilot/Pathfinder.cpp src/LyN/Pilot/nav_link_builder.cpp
-                            src/LyN/Pilot/nav_link_id.cpp src/LyN/Pilot/EdgeLinkBuilder.cpp src/LyN/Pilot/EdgeLinkGeometry.cpp src/LyN/Pilot/nav_mesh_query.cpp
-                            src/LyN/Pilot/PathfinderCorners.cpp src/LyN/Navigation/Path.cpp
+set_source_files_properties(src/LyN/Pilot/NavMesh.cpp src/LyN/Pilot/Geometry.cpp
+                            src/LyN/Pilot/NavMeshManager.cpp src/LyN/Pilot/AstarWithFanning.cpp src/LyN/Pilot/Pathfinder.cpp src/LyN/Pilot/NavLinks.cpp src/LyN/Pilot/EdgeLinkBuilder.cpp src/LyN/Navigation/Path.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib in

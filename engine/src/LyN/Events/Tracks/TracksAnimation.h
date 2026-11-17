@@ -6,13 +6,17 @@
 #include "Gear/Math/Math.h"
 #include "Events/Tracks/Track.h"
 
+// AnimationTrack, the type-17 track: plays an animation (a track list) on the bound object's skeleton, with the
+// blend from the previous cue's animation, the sounds of its signals and the magic box's root motion.
+// Was: TracksAnimation.h / TracksAnimation.cpp (this file only keeps its name; nothing was folded into it).
+// Specs: docs/formats/animation.md, docs/formats/video.md.
+
 namespace LyN::EdgeAnimation {
 class AnimationTrackList;
+class Skeleton;
 struct Signal;
 }  // namespace LyN::EdgeAnimation
-namespace LyN::EdgeAnimation {
-class Skeleton;
-}
+
 namespace LyN::Objects {
 class GameObject;
 }
@@ -35,7 +39,7 @@ private:
     void rootMotionApply(EventModifier& event, size_t track, LyN::Objects::GameObject& target,
                          const LyN::EdgeAnimation::AnimationTrackList& list,
                          const LyN::EdgeAnimation::Skeleton& skeleton, f32 baseTime, f32 poseTime,
-                         const Gear::Mat4& now);
+                         const Gear::Mat4& poseMagicBox);
 
     u32 key_ = 0;
     std::shared_ptr<const LyN::EdgeAnimation::AnimationTrackList> list_;

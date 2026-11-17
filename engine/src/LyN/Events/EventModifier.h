@@ -7,13 +7,16 @@
 #include "Events/TrackList.h"
 #include "Events/Transport.h"
 #include "Objects/modifier.h"
+#include "Abi/Handles.h"
+#include "Gear/Types.h"
 
-namespace LyN::Bink {
-struct Frame;
-}
-namespace LyN::Objects {
-class GameObject;
-}
+// EventModifier (header): the class-13 event modifier of an object and the EVE_* natives that script it.
+//   EventComponent    what a loaded .eve file holds: its TRE_ track list, the sound, video and script tracks, the
+//                     bindings of its tracks to objects and the modifier's apply / render flags
+//   EventVideoFrame   a decoded video cue handed to the render pass
+//   EventModifier     the modifier: the list's transport (Events/Transport.h) and one track object per track
+//   EVE_*             the natives of the AI function table that start, stop and ask the modifier (last block)
+// Was: EventModifier.h (EventComponent, EventVideoFrame, EventModifier) and EventNatives.h (the EVE_* natives).
 
 // The PC's class-13 Events component (0x6C9C50). Every shipped .eve has its
 // TRE_ reference at data offset 0x12; the referenced list is loaded by 0x70C570.
@@ -22,19 +25,38 @@ namespace LyN::Events {
 class EventTrack;
 
 struct EventComponent {
+    // The bits of the modifier header's flags (0x6ECC80) that the event modifier reads at construction and reinit
+    static constexpr u32 kFlagApplied = 1;   // the modifier starts applied (appliedSet)
+    static constexpr u32 kFlagRendered = 4;  // the modifier starts rendered (renderedSet)
+
     u32 trackListKey = 0;
     EventTimeline timeline;
     LyN::Resource::Resource trackList;
     std::vector<EventSoundTrack> sounds;
     std::vector<EventVideoTrack> videos;
     std::vector<EventScriptTrack> scripts;
+
     struct Binding {
-        u32 id = 0, type = 0, key = 0;
+        u32 id = 0;
+        u32 type = 0;
+        u32 key = 0;
     };
 
     std::vector<Binding> bindings;
-    u32 modifierFlags = 5;
+    u32 modifierFlags = kFlagApplied | kFlagRendered;
 };
+
+}  // namespace LyN::Events
+
+// Foreign types the declarations below only point to.
+namespace LyN::Bink {
+struct Frame;
+}
+namespace LyN::Objects {
+class GameObject;
+}
+
+namespace LyN::Events {
 
 // A decoded EVE video cue handed to the render pass in the same frame. The
 // frame belongs to the modifier's Bink player and remains valid until its next
@@ -68,6 +90,7 @@ public:
     void playAll() { transport_.playAll(); }
     void playTrack(size_t track) { transport_.playTrack(track); }
     void stopAll() { transport_.stopAll(stopTrack_); }
+
     void reinitAll() {
         stopAll();
         transport_.reset();
@@ -77,6 +100,7 @@ public:
     u32 currentFrameNumber() const;
     EventTransport& transport() { return transport_; }
     const EventTransport& transport() const { return transport_; }
+
     void callbacksSet(EventTransport::ApplyCue apply, EventTransport::StopTrack stop) {
         applyCue_ = std::move(apply);
         stopTrack_ = std::move(stop);
@@ -85,7 +109,7 @@ public:
     // 0x770770's walk of the tracks, with DAT_00DAD3B8 set while it runs (eventCueScale)
     void advance(f32 dt);
 
-    // The frame time of the advance in progress (DAT_00D93A64, which the sound track's apply tests: Events/Tracks/sound.h)
+    // The frame time of the advance in progress (DAT_00D93A64, which the sound track's apply tests: Events/Tracks/Track.h)
     f32 frameDt() const { return frameDt_; }
     std::vector<EventVideoFrame> videoFrames() const;
 
@@ -111,8 +135,19 @@ private:
     EventTransport::StopTrack stopTrack_;
     std::vector<std::unique_ptr<EventTrack>> tracks_;
     f32 frameDt_ = 0;
+
     void applyCue(size_t track, size_t cue, f32 fraction);
     void stopTrack(size_t track);
 };
+
+// The EVE_* natives of the AI function table (Abi/AiFunctionTable.h), on an object's event
+// modifier (Events/EventModifier.h). A handle that isn't one does nothing.
+i64 EVE_IsTrackRunning(MDF* event, i64 track);   // 451, 0x7725C0
+void EVE_PlayAll(MDF* event);                    // 452, 0x772760
+void EVE_PlayTrack(MDF* event, i64 track);       // 453, 0x772920
+void EVE_StopAll(MDF* event);                    // 463, 0x773DA0
+void EVE_ReinitAll(MDF* event);                  // 454, 0x772A80
+i64 EVE_GetCurrentFrameNumber(MDF* event);       // 2196, 0x772320
+void EVE_Skip(MDF* event);                       // 2719, 0x829D80: empty on PC
 
 }  // namespace LyN::Events

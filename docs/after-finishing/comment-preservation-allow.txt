@@ -149,3 +149,7 @@ address 0x00FF0000 1
 # wave 5.4a, the rewrite of Matrix and FIRePlayer: the 16.16 stage scale 0xB40000 and the int32 maximum 0x7FFFFFFF (kInt32Max, kTimerMask) are named constants; the comments that cite them keep the rest
 address 0x00B40000 1
 address 0x7FFFFFFF 4
+# wave 5.7b, the rewrite of TrackList: the script words 0x00150000, 0x00190000 and 0x080C0000 of the spin pattern are named constants (kRotateLocalPattern table, one definition each); the comments that cite them keep the rest
+address 0x00150000 3
+address 0x00190000 1
+address 0x080C0000 1

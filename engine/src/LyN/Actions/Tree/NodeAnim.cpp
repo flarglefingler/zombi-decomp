@@ -1,10 +1,29 @@
+// NodeAnim (source): the anim node, type 4 (docs/formats/animation.md 3.2). It plays one track list with a player,
+// from the start of its range to its end, and never loops by itself. Its signal handling (3.6) keeps the player's map
+// of the signals it is inside of, and writes what the signals it crosses carry into its tree's signal lists. The magic
+// box's move (the root motion, Actions/Action.h) is the difference between two samples of the animation.
+
 #include "Actions/Tree/NodeAnim.h"
 
-#include "Actions/CurSignals.h"
-#include "Actions/MagicBox.h"
+#include "Actions/ActionSignals.h"
+#include "Actions/Action.h"
 #include "Actions/Tree/Tree.h"
 
 namespace LyN::Actions {
+
+namespace {
+
+// A crossed signal's animation handle once its anim let go of it or it ended (−1: CurSignal::animHandle)
+constexpr u32 kNoAnimHandle = 0xFFFFFFFF;
+
+// The track list's flag bit (m_Flags 0x2: signals follow): its lists of signals are crossed as it plays (0x6E3940)
+constexpr u32 kTrackListSignalsFlag = 0x2;
+
+// The signal list ids that are not crossed, 60000 to 0xFFFF (0x6E3940)
+constexpr u32 kFirstSkippedSignalListId = 60000;
+constexpr u32 kLastSkippedSignalListId = 0xFFFF;
+
+}  // namespace
 
 NodeAnim::~NodeAnim() {
     // 0x781740 -> 0x782640 with no track list: 0x796FC0 cuts and deletes the signal map
@@ -17,10 +36,13 @@ void NodeAnim::trackListSet(const LyN::EdgeAnimation::AnimationTrackList* trackL
     if (trl) signalMapDelete();
     trl = trackList;
     if (!trl) return;
+
     signalOwner_ = tree ? tree->signals : nullptr;  // +0xB0 = the tree's +0x84
+
     start = rangeStart < 0.0f ? 0.0f : rangeStart;
     end = 0.0f <= rangeEnd ? rangeEnd : trl->duration();
     averageSpeed = trl->speed();
+
     playTime = start;
     ratio = 0;
     resync = true;
@@ -28,9 +50,9 @@ void NodeAnim::trackListSet(const LyN::EdgeAnimation::AnimationTrackList* trackL
 
 void NodeAnim::signalsCut() {
     // 0x776D00
-    for (auto& [key, s] : *signalMap_) {
-        s->flags = CurSignal::kOut | CurSignal::kCut;  // 6
-        s->animHandle = 0xFFFFFFFF;
+    for (auto& [key, crossed] : *signalMap_) {
+        crossed->flags = CurSignal::kOut | CurSignal::kCut;  // 6
+        crossed->animHandle = kNoAnimHandle;
     }
 
     signalMap_->clear();
@@ -39,6 +61,7 @@ void NodeAnim::signalsCut() {
 void NodeAnim::signalMapDelete() {
     // 0x797040
     if (!signalMap_) return;
+
     signalsCut();
     signalMap_.reset();
 }
@@ -47,6 +70,7 @@ void NodeAnim::reset() {
     // 0x782500: the player restarts (0x797160: with the tree's signal lists, the map cut and made
     // anew)
     if (!trl) return;
+
     if (signalOwner_) {
         signalMapDelete();
         signalMap_ = std::make_unique<std::map<std::pair<u32, u32>, CurSignal*>>();  // 0x796F90
@@ -67,15 +91,18 @@ f32 NodeAnim::totalPlayTime() {
     return trl ? (end - start) / speed : -1.0f;
 }
 
-void NodeAnim::setRatio(f32 r) {
+void NodeAnim::setRatio(f32 newRatio) {
     // 0x7828D0: the player's signals are cut (0x7971F0; the map made when there's none yet)
-    ratio = r - 0.0f < 0.0f ? 0.0f : (1.0f - r < 0.0f ? 1.0f : r);
+    // (the clamp stays a nested ternary: it is the exe's pair of compares and selects)
+    ratio = newRatio - 0.0f < 0.0f ? 0.0f : (1.0f - newRatio < 0.0f ? 1.0f : newRatio);
     resync = true;
     if (!trl) return;
+
     if (signalMap_)
         signalsCut();
     else
         signalMap_ = std::make_unique<std::map<std::pair<u32, u32>, CurSignal*>>();  // 0x796F90
+
     playTime = (end - start) * ratio + start;
 }
 
@@ -87,28 +114,30 @@ void NodeAnim::signalsCarry() {
     carryHandle_ = handle;
 }
 
-void NodeAnim::signalsCross(const LyN::EdgeAnimation::SignalList& list, f32 from, f32 to) {
+void NodeAnim::signalsCross(const LyN::EdgeAnimation::SignalList& list, f32 fromTime, f32 toTime) {
     // 0x776E50: a signal is crossed when it starts at or before the new time and ends after the
     // old one. One the map holds is updated (0x776F90), another made (0x776B00).
     if (!signalMap_) return;  // (the exe would read a null map: every anim with signals has one)
+
     for (u32 i = 0; i < list.signals.size(); i++) {
-        const LyN::EdgeAnimation::Signal& s = list.signals[i];
-        const f32 sEnd = s.time + s.length;
-        if (!(s.time <= to) || !(from < sEnd)) continue;
+        const LyN::EdgeAnimation::Signal& signal = list.signals[i];
+        const f32 signalEnd = signal.time + signal.length;
+        if (!(signal.time <= toTime) || !(fromTime < signalEnd)) continue;
+
         const std::pair<u32, u32> key{list.id, i};
-        auto it = signalMap_->find(key);  // 0x776DC0
-        if (it != signalMap_->end()) {
+        auto found = signalMap_->find(key);  // 0x776DC0
+        if (found != signalMap_->end()) {
             // 0x776F90: still inside (flags 0), or it ends now (2: no anim, out of the map, 0x776C20)
-            CurSignal* c = it->second;
-            c->curTime = to;
-            c->weight = carryWeight_;
-            c->invokingAction = carryAction_;
-            c->animHandle = carryHandle_;
-            c->flags = 0;
-            if (c->signal->time + c->signal->length <= to + 1e-07f) {
-                c->flags = CurSignal::kOut;
-                c->animHandle = 0xFFFFFFFF;
-                signalMap_->erase(it);
+            CurSignal* crossed = found->second;
+            crossed->curTime = toTime;
+            crossed->weight = carryWeight_;
+            crossed->invokingAction = carryAction_;
+            crossed->animHandle = carryHandle_;
+            crossed->flags = 0;
+            if (crossed->signal->time + crossed->signal->length <= toTime + 1e-07f) {
+                crossed->flags = CurSignal::kOut;
+                crossed->animHandle = kNoAnimHandle;
+                signalMap_->erase(found);
             }
 
             continue;
@@ -117,28 +146,32 @@ void NodeAnim::signalsCross(const LyN::EdgeAnimation::SignalList& list, f32 from
         // 0x776B00: it begins (1), and ends in the same step (| 2); one that goes on is kept in the
         // map, one that ended has no anim
         if (!signalOwner_) continue;  // (the exe would write through a null list: never happens)
-        u32 f = CurSignal::kIn;
-        if (sEnd <= to) f |= CurSignal::kOut;
-        CurSignal* c = signalOwner_->add(list.id, &s);  // 0x786D30
-        c->flags = f;
-        c->weight = carryWeight_;
-        c->invokingAction = carryAction_;
-        c->animHandle = carryHandle_;
-        c->curTime = to;
-        if (!(f & CurSignal::kOut))
-            (*signalMap_)[key] = c;  // 0x7767A0
+
+        u32 crossedFlags = CurSignal::kIn;
+        if (signalEnd <= toTime) crossedFlags |= CurSignal::kOut;
+
+        CurSignal* crossed = signalOwner_->add(list.id, &signal);  // 0x786D30
+        crossed->flags = crossedFlags;
+        crossed->weight = carryWeight_;
+        crossed->invokingAction = carryAction_;
+        crossed->animHandle = carryHandle_;
+        crossed->curTime = toTime;
+        if (!(crossedFlags & CurSignal::kOut))
+            (*signalMap_)[key] = crossed;  // 0x7767A0
         else
-            c->animHandle = 0xFFFFFFFF;
+            crossed->animHandle = kNoAnimHandle;
     }
 }
 
-f32 NodeAnim::advance(f32 d) {
+f32 NodeAnim::advance(f32 delta) {
     // 0x6E3940: then the signals crossed (0x6E3840, the anim node always asks for them): with the
     // track list's signal flag (m_Flags 0x2), every list but the ids 60000..0xFFFF
     if (!trl) return -1.0f;
-    if (d == 0.0f) return 0.0f;
+    if (delta == 0.0f) return 0.0f;
+
     const f32 from = playTime;
-    playTime = playTime + d;
+    playTime = playTime + delta;
+
     f32 left = 0.0f;
     const f32 duration = trl->duration();
     if (duration < playTime) {
@@ -146,13 +179,16 @@ f32 NodeAnim::advance(f32 d) {
         playTime = duration;
     }
 
-    if (trl->flags() & 2)
+    if (trl->flags() & kTrackListSignalsFlag)
         for (const LyN::EdgeAnimation::SignalList& list : trl->signalLists())
-            if (list.id < 60000 || 0xFFFF < list.id) signalsCross(list, from, playTime);
+            if (list.id < kFirstSkippedSignalListId || kLastSkippedSignalListId < list.id)
+                signalsCross(list, from, playTime);
+
     return left;
 }
 
 Gear::Mat4 NodeAnim::magicBoxSampleNow() const {
+    // 0x6E3AA0 (see the header): the identity without an animation or a skeleton
     if (!trl || !trl->hasAnimation() || !tree || !tree->skeleton) return Gear::Mat4{};
     return magicBoxSample(trl->animation(), *tree->skeleton, playTime);
 }
@@ -178,22 +214,27 @@ f32 NodeAnim::goForward(f32 dt, u32 goFlags) {
     // at the current time (then the wait for the skeleton's job)
     mb = Gear::Mat4{};
     if (frozenFor(goFlags) || !trl) return 0.0f;
+
     signalsCarry();
     if (resync) {
         prevMb = magicBoxSampleNow();
         resync = false;
     }
 
-    f32 d = dt, left = 0.0f;
-    const f32 t = time(), total = totalPlayTime();
-    if (total < t + d) {
-        d = total - t;
-        left = dt - d;
+    f32 step = dt;
+    f32 left = 0.0f;
+    const f32 timePlayed = time();
+    const f32 totalTime = totalPlayTime();
+
+    if (totalTime < timePlayed + step) {
+        step = totalTime - timePlayed;
+        left = dt - step;
     }
 
-    advance(d);
+    advance(step);
     magicBoxMove();
     ratio = time() / length();
+
     return left;
 }
 
@@ -201,30 +242,35 @@ f32 NodeAnim::goForwardRatio(f32 dRatio, u32 goFlags) {
     // 0x7821E0: the same by ratio, the time advancing by the total play time × dRatio × speed
     mb = Gear::Mat4{};
     if (frozenFor(goFlags) || !trl) return 0.0f;
+
     signalsCarry();
     if (resync) {
         prevMb = magicBoxSampleNow();
         resync = false;
     }
 
-    f32 d = dRatio, left = 0.0f;
-    const f32 r = ratio;
-    if (1.0f < r + dRatio) {
-        d = 1.0f - r;
-        left = dRatio - d;
+    f32 step = dRatio;
+    f32 left = 0.0f;
+    const f32 ratioBefore = ratio;
+
+    if (1.0f < ratioBefore + dRatio) {
+        step = 1.0f - ratioBefore;
+        left = dRatio - step;
     }
 
-    advance(totalPlayTime() * d * speed);
+    advance(totalPlayTime() * step * speed);
     magicBoxMove();
     ratio = time() / length();
+
     return left;
 }
 
 u16 NodeAnim::generateEdgeTree() {
     // 0x781D20: a leaf {the animation, its header size, flags 0, the player's time}
     if (!trl || !trl->hasAnimation()) return 0;
-    const LyN::EdgeAnimation::Animation& a = trl->animation();
-    tree->leaves.push_back({&a, a.headerSize(), 0, playTime});
+
+    const LyN::EdgeAnimation::Animation& animation = trl->animation();
+    tree->leaves.push_back({&animation, animation.headerSize(), 0, playTime});
 
     return u16((tree->leaves.size() - 1) | LyN::EdgeAnimation::kLeaf);
 }

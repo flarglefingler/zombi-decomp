@@ -9,6 +9,10 @@
 #include "Events/Tracks/Track.h"
 #include "Math/Trmatrix.h"
 
+// The snapshot track (type 20) and the transform it computes for a cue (snapshotTransform), which the Bink tool also
+// calls with its own source.
+// Was: Snapshot.h / Snapshot.cpp (this file only keeps its name; nothing was folded into it).
+//
 // Type 20, a snapshot (0x843DF0 -> 0x842CB0): the bound object follows a source object (or one of
 // its bones) over the cue, taking its position (m_snapFlags 4), rotation (8) and scale (0x10),
 // between keys with 0x20; 0x62F880 sets the result as the bound object's transform.
@@ -38,6 +42,8 @@ using SnapshotSource = std::function<std::optional<Gear::Mat4>(size_t cue)>;
 std::optional<LyN::Math::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues, const SnapshotSource& source,
                                                      size_t cue, const Gear::Mat4& target, f32 frameDelay, f32 cueTime,
                                                      bool interpolate);
-Gear::Mat4 snapshotMatrix(const LyN::Math::TrMatrix& t);
+
+// The matrix of a transform block (mth::TrMatrix::toMat4), the form the bound object's transform takes
+Gear::Mat4 snapshotMatrix(const LyN::Math::TrMatrix& block);
 
 }  // namespace LyN::Events

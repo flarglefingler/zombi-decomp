@@ -75,7 +75,6 @@
 #include "Camera/View.h"
 #include "Motion/PhysicsWorld.h"
 #include "NavigationModifier/NavModifier.h"
-#include "Navigation/EditorImplementation.h"
 #include "Navigation/Implementation.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"

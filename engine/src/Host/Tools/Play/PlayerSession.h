@@ -32,7 +32,6 @@
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/PhysicsWorld.h"
 #include "NavigationModifier/NavModifier.h"
-#include "Navigation/EditorImplementation.h"
 #include "Navigation/Implementation.h"
 #include "Physics/Queries.h"
 #include "Sound/SLib/SlibAI.h"

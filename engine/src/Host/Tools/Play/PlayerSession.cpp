@@ -23,7 +23,7 @@
 #include "Input/Input.h"
 #include "FIRe/FIRePlayer.h"
 #include "Math/matrix.h"
-#include "NavigationModifier/nmob_modifier.h"
+#include "NavigationModifier/NavModifier.h"
 #include "Objects/GameObject.h"
 #include "Objects/ObjectNatives.h"
 #include "Objects/Object.h"

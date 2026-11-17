@@ -354,7 +354,7 @@ teleported out of the bed, and comes back on the first-person get-up. The host
 ran the header's words until 2026-10-16 (its `0` word ended the script), so the
 sleeps had no fade (the user's report), nor any other cue that works on its
 track's linked modifier (`eve::EventModifier::linkedModifier`,
-`Events/Tracks/script.cpp`; [I, T108] the main world's rank is the host's combined
+`Events/Tracks/Track.cpp`; [I, T108] the main world's rank is the host's combined
 list of the worlds' modifiers, as for SCR's packed references).
 The EVE owner supplies the track's binding ID, type and key (`0x6FE970`),
 resolving type 1 as an OBJ and type 2 through OBJRef (`0x6FFBF0`). The parser's

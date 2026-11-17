@@ -2,7 +2,7 @@
 
 #include <cstdio>
 
-#include "NavigationModifier/delayed_placement.h"
+#include "NavigationModifier/NavModifier.h"
 
 namespace Host::Tools {
 

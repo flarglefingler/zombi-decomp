@@ -165,15 +165,15 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `Sound` | WAR | 9011 | `categories $k%08X: %s; playing limits unavailable` | `LyN/Sound/SLib/System/SLibSystem.cpp` | ours |
 | `Sound` | WAR | 9012 | `no SoundHeaders.bin in %s; wave headers are read from the archives` | `LyN/Sound/SLib/System/SLibSystem.cpp` | ours |
 | `Sound` | WAR | 9013 | `%s $k%08X (%s): %s` | `LyN/Sound/SLib/System/SLibSystem.cpp` | ours |
-| `Pilot` | WAR | 9001 | `Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) %s not found` | `LyN/Pilot/nav_link_builder.cpp` | ours |
+| `Pilot` | WAR | 9001 | `Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) %s not found` | `LyN/Pilot/NavLinks.cpp` | ours |
 | `Pilot` | WAR | 9002 | `Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) source triangles not found` | `LyN/Pilot/EdgeLinkBuilder.cpp` | ours |
 | `Pilot` | WAR | 9003 | `Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) destination triangles not found` | `LyN/Pilot/EdgeLinkBuilder.cpp` | ours |
-| `Pilot` | WAR | 9004 | `Navlink [0x%016llX] not found` | `LyN/Pilot/PathfinderCorners.cpp` | ours |
-| `Pilot` | WAR | 9005 | `Link [0x%016llX] already registered` | `LyN/Pilot/global_nav_links_manager.cpp` | ours |
-| `Pilot` | WAR | 9006 | `Links not found` | `LyN/Pilot/global_nav_links_manager.cpp` | ours |
-| `Pilot` | WAR | 9007 | `NavLinks not found.` | `LyN/Pilot/nav_link_builder.cpp` | ours |
-| `Pilot` | WAR | 9008 | `Actor already registered : %d` | `LyN/Pilot/ActorManager.cpp` | ours |
-| `Pilot` | WAR | 9009 | `Infinite loop detected in AStarNodeHashMap::FindNode, nodeType:%d BucketIndex:%u` | `LyN/Pilot/AstarNodeHashMap.cpp` | ours |
+| `Pilot` | WAR | 9004 | `Navlink [0x%016llX] not found` | `LyN/Pilot/Pathfinder.cpp` | ours |
+| `Pilot` | WAR | 9005 | `Link [0x%016llX] already registered` | `LyN/Pilot/NavLinks.cpp` | ours |
+| `Pilot` | WAR | 9006 | `Links not found` | `LyN/Pilot/NavLinks.cpp` | ours |
+| `Pilot` | WAR | 9007 | `NavLinks not found.` | `LyN/Pilot/NavLinks.cpp` | ours |
+| `Pilot` | WAR | 9008 | `Actor already registered : %d` | `LyN/Pilot/NavMeshManager.cpp` | ours |
+| `Pilot` | WAR | 9009 | `Infinite loop detected in AStarNodeHashMap::FindNode, nodeType:%d BucketIndex:%u` | `LyN/Pilot/AstarWithFanning.cpp` | ours |
 | `Pilot` | WAR | 9010 | `Error: Requested path with source position on non-navigable surface.` | `LyN/Pilot/AstarWithFanning.cpp` | ours |
 | `Pilot` | WAR | 9011 | `Error: Requested path with dest position on non-navigable surface.` | `LyN/Pilot/AstarWithFanning.cpp` | ours |
 | `Pilot` | WAR | 9012 | `%s` | `LyN/Pilot/NavMeshManager.cpp` | ours |
@@ -182,7 +182,7 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `Pilot` | WAR | 9015 | `navigation modifier $k%08X (%s): its Pilot blob stopped at a mesh refused` | `LyN/NavigationModifier/NavModifier.cpp` | ours |
 | `Pilot` | WAR | 9016 | `navigation modifier $k%08X (%s): %s` | `LyN/NavigationModifier/NavModifier.cpp` | ours |
 | `Pilot` | WAR | 9017 | `world $k%08X (%s): %s` | `LyN/NavigationModifier/NavModifier.cpp` | ours |
-| `Pilot` | WAR | 9018 | `a segment link's hinge frame (0x41B160) isn't transcribed` | `LyN/Pilot/PathfinderCorners.cpp` | ours |
+| `Pilot` | WAR | 9018 | `a segment link's hinge frame (0x41B160) isn't transcribed` | `LyN/Pilot/Pathfinder.cpp` | ours |
 | `Script` | ERR | 9001 | `$k%08X (%s) stopped at word %zu, opcode %08X: %s` | `LyN/Script/modifier.cpp` | ours |
 | `AI` | WAR | 9001 | `class instance %s: %s` | `LyN/AiNative/AiNativeModifier.cpp`, `LyN/AiNative/Engine.cpp` | ours |
 | `AI` | WAR | 9002 | `no %s in the archives` | `LyN/AiNative/Engine.cpp` | ours |
@@ -196,10 +196,10 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `MOTION` | WAR | 9002 | `game materials $k%08X (%s): %s` | `LyN/Motion/HitSurface.cpp` | ours |
 | `MOTION` | WAR | 9003 | `hit material $k%08X (%s): %s` | `LyN/Motion/HitSurface.cpp` | ours |
 | `MOTION` | WAR | 9004 | `hit material list $k%08X (%s): %s` | `LyN/Motion/HitSurface.cpp` | ours |
-| `ACT` | WAR | 9001 | `action kit %s: %s` | `LyN/Actions/ActionKit.cpp` | ours |
-| `ACT` | WAR | 9002 | `action %s: %s` | `LyN/Actions/ActionKit.cpp` | ours |
-| `EVE` | WAR | 9001 | `$k%08X CINA track %zu cue %zu: target binding %u absent` | `LyN/Events/Tracks/CinematicTrack.cpp` | ours |
-| `EVE` | WAR | 9002 | `$k%08X track %zu cue %zu: SCR %08X %s` | `LyN/Events/Tracks/script.cpp` | ours |
+| `ACT` | WAR | 9001 | `action kit %s: %s` | `LyN/Actions/Action.cpp` | ours |
+| `ACT` | WAR | 9002 | `action %s: %s` | `LyN/Actions/Action.cpp` | ours |
+| `EVE` | WAR | 9001 | `$k%08X CINA track %zu cue %zu: target binding %u absent` | `LyN/Events/Tracks/CinematicTracks.cpp` | ours |
+| `EVE` | WAR | 9002 | `$k%08X track %zu cue %zu: SCR %08X %s` | `LyN/Events/Tracks/Track.cpp` | ours |
 | `FIRe` | ERR | 9001 | `unknown step '%s'` | `LyN/FIRe/FIRePlayer.cpp` | ours |
 | `FIRe` | WAR | 9002 | `%s %#x not drawn` | `LyN/FIRe/Draw.cpp` | ours |
 | `FIRe` | WAR | 9003 | `font $k%08X (%s): %s` | `LyN/FIRe/FIRePlayer.cpp` | ours |

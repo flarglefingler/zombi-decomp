@@ -37,8 +37,6 @@
 #include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
 #include "NavigationModifier/NavModifier.h"
-#include "NavigationModifier/nmob.h"
-#include "Navigation/EditorImplementation.h"
 #include "Navigation/Implementation.h"
 #include "Navigation/Path.h"
 #include "Pilot/NavMeshManager.h"
