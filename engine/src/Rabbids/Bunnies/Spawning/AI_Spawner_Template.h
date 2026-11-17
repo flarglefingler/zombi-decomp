@@ -6,7 +6,7 @@
 #include "Abi/Handles.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Gear/Math/Math.h"
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 // A zombie spawner and the tuning of the zombie it makes.
 // ZombiTunning is the spawner's zombi_type struct (registration 0x1023EBD0, 0x10C bytes): the zombie's speed, jammer,

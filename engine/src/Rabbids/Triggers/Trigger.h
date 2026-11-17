@@ -1,11 +1,18 @@
 #pragma once
 
 #include <memory>
+#include <span>
 
 #include "Abi/AiModel.h"
 #include "Abi/Handles.h"
 #include "Abi/Reflection.h"
 #include "Rabbids/Reflection/Reflection.h"
+#include "Rabbids/Library/Library.h"
+
+// ai::Trigger, a call by method-name hash to a script method of an object's AI instance, and below it the
+// helpers every script method's body shares (the methods' registration, the parameters' view, the SCR stock's
+// words and objects, the objects a parameter names). Implemented in Trigger.cpp.
+// Was: trigger.h (ai::Trigger and the EVE stock path), methods.h (the Rabbids helpers).
 
 // ai::Trigger (hash 0x334E832A, a struct of 0x80 bytes; registration 0x102FEB90): a call, by its name's
 // hash, to a script method of an object's AI instance, with its parameters (docs/gameplay/flow/
@@ -20,7 +27,7 @@ public:
     // A reflected trigger (a list's element): m_operationId (+8, the method's name hash), m_obj (+0xC,
     // the object), m_classId (+0x10, the instance's class), m_paramId (+0x14, the parameters' class),
     // m_fileBuffer (+0x18, the parameters: one reflection node tree)
-    explicit Trigger(const reflx::View& v);
+    explicit Trigger(const reflx::View& values);
 
     // The binding: the engine's resolution of m_obj when it's read (ai::EngineInterface vt+0x24,
     // 0x6DBA50: the object's AI modifier, OBJ_MDFGet 0x45, whose instance's class, vt+0x20, is
@@ -55,7 +62,7 @@ public:
     const reflx::View& params() const { return params_; }
 
     // A method's trigger from its view (0x102FE670's: the trigger's struct); null for another view
-    static const Trigger* from(const reflx::MethodParams* p);
+    static const Trigger* from(const reflx::MethodParams* params);
 
     // The parameters' struct a method decodes once and keeps in the trigger (its +0x78: the methods'
     // decode allocates it on the first call, 0x100201C0), with what the method writes back into it
@@ -70,6 +77,7 @@ private:
     mutable std::shared_ptr<void> state_;  // +0x78
 
     // Tools (ZD_TRIGGER_TRACE): the result the trace last printed for this trigger
+    // (0x7FFFFFFF, the largest i32: nothing printed yet, so no real result equals it)
     mutable i32 traceLast_ = 0x7FFFFFFF;
     u32 operation_ = 0;  // +8
     u32 objectKey_ = 0;  // +0xC
@@ -89,3 +97,43 @@ i32 eventTriggerRun(const u8* stock, u64 size, OBJ* eventOwner);
 i32 eventDialogueRun(const u8* stock, u64 size, OBJ* eventOwner, u32 lineKey, f32 cueDuration);
 
 }  // namespace ai
+
+namespace Rabbids {
+
+// The script methods' common parts (docs/gameplay/flow/scripts.md 2): their registration with the
+// class registrator right after their class (vt+0x28 with a static record {name, hash(name), 0,
+// function}: sharedLib::TriggerExec's 0x10027890), and what their bodies share: the parameters' view
+// and the object references they name.
+// The records registered for the class (their hashes filled in first): the registrator keeps
+// pointers to them, so they're static. [I] Only the methods the gamecode mirrors are registered: a
+// trigger naming another stays unbound (its run -2: a test never true, an exec never run;
+// docs/deviations.md)
+void methodsRegister(const char* className, std::span<reflx::Method> methods);
+
+// The trigger's parameters (m_fileBuffer's tree) for a method's view; an invalid view without one
+// (a method's "no parameters" path: it returns 0)
+const reflx::View* methodParams(const reflx::MethodParams* params);
+
+// 0x6688B0 passes SCR calls as a 140-byte struct of class 0xA423B612, instead of a Trigger.
+std::span<const u8> methodStock(const reflx::MethodParams* params);
+
+// The same stock for a method that writes its results into it (Exec_ZombieInfoGet, 0x1023CE50):
+// the SCR caller reads them back from its own stock after the call.
+std::span<u8> methodStockOut(const reflx::MethodParams* params);
+u32 stockWord(std::span<const u8> stock, size_t offset);
+f32 stockFloat(std::span<const u8> stock, size_t offset);
+void stockWordSet(std::span<u8> stock, size_t offset, u32 value);
+
+// An object field of the stock (an OBJ* on PC, 0x1000B810's handle on it): null without one
+// (ai::EngineInterface's scrObjectGet, docs/deviations.md T108)
+OBJ* stockObject(std::span<const u8> stock, size_t offset);
+void stockObjectSet(std::span<u8> stock, size_t offset, OBJ* object);
+
+// An object a parameter names (a key: the world's object of it, ai::EngineInterface's
+// levelObjectGet), null when it names none or the world has none (the handle's test: +8 > 0, +4)
+OBJ* paramObject(const reflx::View& values, const char* name);
+
+// An array of object keys' objects (m_objects): every element, null for one the world doesn't have
+std::vector<OBJ*> paramObjects(const reflx::View& values, const char* name);
+
+}  // namespace Rabbids

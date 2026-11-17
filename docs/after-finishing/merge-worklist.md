@@ -469,6 +469,10 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 53 source files become 21 files (2 are one-class files that only move or rename).
 
+**Status (4.6a merged and rewritten, 2026-11-17)**: `Trigger`, `TriggerExec`, `TriggerExecDisplay`, `TriggerExecPlayer` and `TriggerExecObjects` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.6a"), and with `ActivatorEvent` and `Sequencer_LD` rewritten; nothing in the group was built with `-ffp-contract=off`, so every merged file is equal to its old files by assembly. `Trigger` went through a temporary name (case-only target); the merge tool's empty `namespace Rabbids {}` placeholders (for parts in `ai` and `sharedLib`) are removed; no function was over 120 lines.
+
+**Status (4.6b merged and rewritten, 2026-11-17)**: `TriggerTest`, `TriggerTestObjects`, `TriggerTestGamePad`, `AIManager`, `GameManager` and `GameMaterialManagers` are merged and rewritten ([cleanup-plan.md](cleanup-plan.md) section 12, "4.6b"); `Rabbids/Triggers` went from 37 files to 15 and `Rabbids/Managers` from 16 to 6 (headers and sources; no flag split). `GameMaterialManagers` is the one mixed-flag group (the game-material manager flagged, the association manager not) and compiles equal merged flagged. `AIManager` differs from its old files only by inlined callees (the achievements' methods and `AIManager::instance`). The 4.6 merges needed no case-only target after `Trigger`.
+
 Batches (about 50 sources each, cut between groups): **4.6a** (25 sources: `ActivatorEvent`, `Trigger`, `Sequencer_LD`, `TriggerExec`, `TriggerExecDisplay`, `TriggerExecPlayer`, ...); **4.6b** (28 sources: `TriggerTest`, `TriggerTestObjects`, `TriggerTestGamePad`, `AIManager`, `GameManager`, `GameMaterialManagers`).
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
@@ -478,11 +482,11 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `Trigger` | 413 | `methods` 124; `trigger` 289 | hub: header included by 67 files |
-| `TriggerExec` | 425 | `trigger_exec` 77; `trigger_exec_inventory` 84; `trigger_exec_missions` 71; `trigger_exec_rebirth` 38; `trigger_exec_score` 33; `TriggerExec` 122 | pair split by name (`TriggerExec.h` / `trigger_exec.cpp`) |
+| `TriggerExec` | 425 | `trigger_exec` 77; `trigger_exec_inventory` 84; `trigger_exec_missions` 71; `trigger_exec_rebirth` 38; `trigger_exec_score` 33; `TriggerExec` 122 | pair split by name (`TriggerExec.h` / `TriggerExec.cpp`) |
 | `TriggerExecDisplay` | 273 | `trigger_exec_dialog` 56; `trigger_exec_display_text` 87; `trigger_exec_minimap` 51; `trigger_exec_scanner` 45; `trigger_exec_shortcuts` 34 |  |
 | `TriggerExecPlayer` | 543 | `trigger_exec_events` 228; `trigger_exec_player` 315 |  |
 | `TriggerExecObjects` | 645 | `trigger_exec_objects` 284; `trigger_exec_paf` 185; `trigger_exec_physics` 89; `trigger_exec_zombies` 87 |  |
-| `TriggerTest` | 445 | `trigger_test` 70; `trigger_test_inventory` 57; `trigger_test_missions` 120; `trigger_test_sound` 30; `trigger_test_spawners` 71; `TriggerTest` 97 | pair split by name (`TriggerTest.h` / `trigger_test.cpp`) |
+| `TriggerTest` | 445 | `trigger_test` 70; `trigger_test_inventory` 57; `trigger_test_missions` 120; `trigger_test_sound` 30; `trigger_test_spawners` 71; `TriggerTest` 97 | pair split by name (`TriggerTest.h` / `TriggerTest.cpp`) |
 | `TriggerTestObjects` | 712 | `trigger_test_actors` 256; `trigger_test_objects` 456 |  |
 | `TriggerTestGamePad` | 284 | `trigger_test_dialog` 19; `trigger_test_door_picking` 80; `trigger_test_drc` 69; `trigger_test_scanner` 116 |  |
 
@@ -491,7 +495,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `AIManager` | 404 | `AchievementManager` 162; `ai_manager` 242 | hub: header included by 47 files |
-| `GameManager` | 745 | `game_manager` 102; `game_manager_items` 24; `game_manager_markers` 74; `game_manager_prohibited_zones` 42; `game_manager_scanner` 31; `game_manager_shortcuts` 132; `game_manager_weapons` 77; `GameManager` 263 | pair split by name (`GameManager.h` / `game_manager.cpp`); hub: header included by 97 files |
+| `GameManager` | 745 | `game_manager` 102; `game_manager_items` 24; `game_manager_markers` 74; `game_manager_prohibited_zones` 42; `game_manager_scanner` 31; `game_manager_shortcuts` 132; `game_manager_weapons` 77; `GameManager` 263 | pair split by name (`GameManager.h` / `GameManager.cpp`); hub: header included by 97 files |
 | `GameMaterialManagers` | 306 | `gmat_manager` 252; `material_association_manager` 54 |  |
 
 ### 4.7 Flow, Save, UserInterface (Menus, DialogManager, Hud)

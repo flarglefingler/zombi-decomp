@@ -11,7 +11,7 @@
 
 #include <cmath>
 
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/Library/Library.h"

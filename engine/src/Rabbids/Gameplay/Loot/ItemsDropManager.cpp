@@ -17,7 +17,7 @@
 #include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Gameplay/Loot/PickableObject.h"
 #include "Rabbids/Player/Inventory.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"

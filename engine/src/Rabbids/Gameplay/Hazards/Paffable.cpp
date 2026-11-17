@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Library/MsvcRuntime.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"

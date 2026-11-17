@@ -3,7 +3,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 

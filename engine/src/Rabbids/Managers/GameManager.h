@@ -89,7 +89,7 @@ public:
     i32 mapType() const { return m_MapType; }
     void mapTypeSet(i32 mapType) { m_MapType = mapType; }
 
-    // --- The weapons' handling (game_manager_weapons.cpp; docs/gameplay/firearms.md 7.1) ---
+    // --- The weapons' handling (GameManager.cpp; docs/gameplay/firearms.md 7.1) ---
     // 0x10059710: the handling category whose m_ProficiencyItems lists the weapon type (each list
     // from its end, the categories in order), −1 for none (the melee weapons)
     i32 weaponCategory(i32 weaponType) const;
@@ -108,14 +108,14 @@ public:
     // .m_ModifiersByLevel[level]), null past the categories
     const WeaponModifiers* weaponModifiers(u32 category, i32 level) const;
 
-    // --- The items' names (game_manager_items.cpp; docs/gameplay/inventory.md 8) ---
+    // --- The items' names (GameManager.cpp; docs/gameplay/inventory.md 8) ---
     // 0x10289010: an item type's name, as the loot log shows it: the scanner application's (the DRC
     // manager's 18, APPAim 0x101DACA0 with its matchups), but 0x1FB while the quest items'
     // application holds it, the menus' text bank's file 1 entry 0x1A. [I] Empty without the scanner
     // application (the DLL dereferences it)
     static std::string itemName(i32 type);
 
-    // --- The prohibited player-zombie zones (game_manager_prohibited_zones.cpp; docs/gameplay/flow/death.md 4) ---
+    // --- The prohibited player-zombie zones (GameManager.cpp; docs/gameplay/flow/death.md 4) ---
     // +0x4FC (count +0x500): the objects of the rabbids::ProhibitedPlayerZombie instances, which the class's
     // init adds (0x10289200) and its destructor takes out (0x10289830)
     void prohibitedZoneAdd(OBJ* object);
@@ -125,7 +125,7 @@ public:
     // object's position and the answer is true
     bool prohibitedZoneMove(Gear::Vec3& position) const;
 
-    // --- The scanner's pickables (game_manager_scanner.cpp; docs/gameplay/scanner.md 2) ---
+    // --- The scanner's pickables (GameManager.cpp; docs/gameplay/scanner.md 2) ---
     // 0x10288A10: an object with a rabbids::ScannerPickable into the list (+0x4E8: data +0x4EC, count
     // +0x4F0) unless it's there already (its first update, 0x101E1350)
     void scannableAdd(OBJ* object);
@@ -138,18 +138,18 @@ public:
     // marker in the view (ScannerPickable::worldMarker, 0x101DF630)
     void scannableMarkers();
 
-    // --- The markers (game_manager_markers.cpp; docs/gameplay/minimap.md 5) ---
+    // --- The markers (GameManager.cpp; docs/gameplay/minimap.md 5) ---
     // A marker (+0x4D8: data +0x4DC, count +0x4E0; 0x1C bytes, 0x101DEE20): an object the minimap shows
     // with an icon, put there by the scanner (a pickable's mark, 0x101DF010) and a CCTV camera's
     // result (0x101DFB80). The list lives as long as the manager (its reset leaves it, 0x1028A130)
     struct Marker {
         OBJRef* object = nullptr;  // +0x00
-        i32 kind = 0;                 // +0x04: the icon's frame (0x101DF190's; 9 a CCTV camera pointing at its hub)
-        i32 word8 = -1;               // +0x08 (−1; [I] nothing reads it)
+        i32 kind = 0;              // +0x04: the icon's frame (0x101DF190's; 9 a CCTV camera pointing at its hub)
+        i32 word8 = -1;            // +0x08 (−1; [I] nothing reads it)
         OBJRef* target = nullptr;  // +0x0C: a CCTV camera's hub
-        i32 floor = 0;                // +0x10: a CCTV camera's specific floor (m_Specific_MiniMap_Floor_ID)
-        i32 targetFloor = 0;          // +0x14: its hub's
-        f32 time = 0;                 // +0x18: the new icon's grow (m_crvNewIconScale), 99 when restored
+        i32 floor = 0;             // +0x10: a CCTV camera's specific floor (m_Specific_MiniMap_Floor_ID)
+        i32 targetFloor = 0;       // +0x14: its hub's
+        f32 time = 0;              // +0x18: the new icon's grow (m_crvNewIconScale), 99 when restored
     };
 
     // 0x102889A0: the marker in (0x1028A0C0) unless one has its object's and its target's references
@@ -169,7 +169,7 @@ public:
     void markersClean();
     std::vector<Marker>& markers() { return markers_; }
 
-    // --- The shortcuts (game_manager_shortcuts.cpp; docs/gameplay/flow/macro_map.md 5) ---
+    // --- The shortcuts (GameManager.cpp; docs/gameplay/flow/macro_map.md 5) ---
     // A rabbids::ShortcutItem (0x28 bytes, registration 0x101B3E20) of m_ShortcutMap's m_ShortcutList
     // (+0x3E8, rabbids::ShortcutMap 0x101B4120: data +0x3EC, count +0x3F0): a sewer manhole the macro map
     // travels between
@@ -226,28 +226,28 @@ private:
     // The fields 0x1028A1F0 registers for the weapons' handling
     void weaponsRead(const reflx::View& values);
 
-    i32 m_LifePool = -1;  // +0x30 m_LifePool
-    i32 m_MapType = 0;   // +0x34 m_MapType
-    std::unique_ptr<Hud> hud_;  // +0x508
-    std::vector<OBJRef*> scannables_;  // +0x4E8
-    std::vector<OBJRef*> prohibitedZones_;  // +0x4FC
-    std::vector<Marker> markers_;      // +0x4D8
+    i32 m_LifePool = -1;                      // +0x30 m_LifePool
+    i32 m_MapType = 0;                        // +0x34 m_MapType
+    std::unique_ptr<Hud> hud_;                // +0x508
+    std::vector<OBJRef*> scannables_;         // +0x4E8
+    std::vector<OBJRef*> prohibitedZones_;    // +0x4FC
+    std::vector<Marker> markers_;             // +0x4D8
     std::vector<ShortcutItem> m_ShortcutMap;  // +0x3E8 m_ShortcutMap's m_ShortcutList
     bool twoDiscovered_ = false;              // +0x3F8
-    std::vector<u32> m_EllipseList;  // +0xE0 m_EllipseList
-    f32 m_SkipRTCPromptDuration = 0;    // +0xDC m_SkipRTCPromptDuration: how long the skip button waits for its key
-    u32 m_IngameMenuSoundBank = 0;    // +0x3FC m_IngameMenuSoundBank
-    SoundKitPlayer ingameMenuSounds_; // +0x470 (host representation)
+    std::vector<u32> m_EllipseList;           // +0xE0 m_EllipseList
+    f32 m_SkipRTCPromptDuration = 0;  // +0xDC m_SkipRTCPromptDuration: how long the skip button waits for its key
+    u32 m_IngameMenuSoundBank = 0;  // +0x3FC m_IngameMenuSoundBank
+    SoundKitPlayer ingameMenuSounds_;  // +0x470 (host representation)
 
     // rabbids::s_XP_WeaponProficiencyTweaksByLevel (0x74 bytes)
     struct WeaponTweaks {
-        std::vector<i32> proficiencyItems;                // +0x00 m_ProficiencyItems: the weapon types
+        std::vector<i32> proficiencyItems;  // +0x00 m_ProficiencyItems: the weapon types
         std::array<WeaponModifiers, 5> modifiersByLevel;  // +0x10 m_ModifiersByLevel
     };
 
     std::array<MathCurve*, 6> m_XP_WeaponsPerLevel{};  // +0xFC m_XP_WeaponsPerLevel
     std::array<WeaponTweaks, 6> m_XP_WeaponsModifierPerLevel;  // +0x12C m_XP_WeaponsModifierPerLevel
-    u32 m_XP_VersusWeaponLevel = 0;                          // +0x3E4 m_XP_VersusWeaponLevel
+    u32 m_XP_VersusWeaponLevel = 0;  // +0x3E4 m_XP_VersusWeaponLevel
 };
 
 // 0x100241F0: the game manager's HUD (DAT_1038D7B4 +0x44 -> +0x508), null without the managers
@@ -258,6 +258,6 @@ Hud* gameHud();
 // controller's +0x2C54) with press mode 0, −1 without a HUD (0x1012F200), then the text into the
 // HUD's active text (0x1012E530) [I: the DLL's call has a null HUD then, here nothing]
 class InteractiveTemplate;
-void promptToHud(const InteractiveTemplate& t, bool show, const std::string& text);
+void promptToHud(const InteractiveTemplate& interactiveTemplate, bool show, const std::string& text);
 
 }  // namespace Rabbids

@@ -6,7 +6,7 @@
 #include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Math/Vector.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Flow/score_manager.h"
 #include "Rabbids/Flow/cheat_gate.h"

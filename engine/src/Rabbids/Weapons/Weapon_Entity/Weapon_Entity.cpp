@@ -15,7 +15,7 @@
 #include <utility>
 
 #include "Abi/Physics.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Gameplay/Hazards/Traps.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"

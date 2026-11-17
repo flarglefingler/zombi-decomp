@@ -14,7 +14,7 @@
 #include <string>
 #include "Abi/Inspection.h"
 #include "Rabbids/UserInterface/GamePad/AppDoorPicking.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Weapons/AimingHelper.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"

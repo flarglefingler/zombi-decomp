@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Gear/Logging/DebugSwitches.h"

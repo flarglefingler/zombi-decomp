@@ -1,5 +1,5 @@
 #include "Rabbids/Flow/MapOverwriter.h"
-#include "Rabbids/Managers/AchievementManager.h"
+#include "Rabbids/Managers/AIManager.h"
 
 #include <cstdio>
 
@@ -8,7 +8,6 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Bunnies/Horde/AI_Horde.h"
-#include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Flow/level_manager.h"
 #include "Rabbids/Effects/WeatherManager.h"

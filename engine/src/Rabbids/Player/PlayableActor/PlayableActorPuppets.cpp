@@ -14,7 +14,7 @@
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Puppet/SoftCol.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
-#include "Rabbids/Managers/gmat_manager.h"
+#include "Rabbids/Managers/GameMaterialManagers.h"
 #include "Rabbids/Audio/SoundPlayers.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Bunnies/InterestManager.h"

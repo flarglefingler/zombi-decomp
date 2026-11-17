@@ -21,7 +21,7 @@
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Reflection/Reflection.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"

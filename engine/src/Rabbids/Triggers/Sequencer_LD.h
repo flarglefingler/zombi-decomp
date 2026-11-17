@@ -4,9 +4,14 @@
 
 #include "Abi/AiModel.h"
 #include "Abi/Reflection.h"
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
 
+// Sequencer_LD (header): the level designer's script that most objects of the levels carry as an AI modifier. It holds
+// a list of sequences; each waits for the sequences it follows, then for its activation tests, then runs its
+// execution triggers once. Sequencer_LD.cpp has the behaviour (reset, init, update and the three trigger methods
+// Test_SeqOver, Exec_SeqStart and Test_SubSeqOver); this header has the class and its sequence record.
+//
 // rabbids::Sequencer_LD (hash 0x805CBE1E, 0x80 bytes; registration 0x10249500, constructor 0x10248740,
 // vtable 0x103448B0): a level designer's script, a list of sequences: when all of a sequence's
 // activation tests pass (AND, or OR), after its delays, it runs its execution list once
@@ -73,20 +78,20 @@ public:
 private:
     // 0x10248A00: how many activation triggers with a method return non-zero; AND (0): every one (an
     // empty or unbound trigger in the list: never, known-bugs #101), OR (1): one at least, else never
-    static bool activationTest(const Sequence& s);
+    static bool activationTest(const Sequence& sequence);
 
     // 0x10248B10: with `run` every execution trigger with a method run in order; the sequence complete;
     // (with `run`, +0x78 and its m_Save: the save, [I] no saves)
-    void execute(Sequence& s, bool run);
-    void saveRecord();                      // 0x101C0190 -> 0x10248D30
-    void bypassRun(const Sequence::Bypass& b);  // 0x1024E330
+    void execute(Sequence& sequence, bool run);
+    void saveRecord();                               // 0x101C0190 -> 0x10248D30
+    void bypassRun(const Sequence::Bypass& bypass);  // 0x1024E330
 
-    std::vector<Sequence> m_Sequences;     // +0x30 m_Sequences
-    bool allComplete_ = false;            // +0x40
-    bool m_Reinit = false;                 // +0x41 m_Reinit
-    bool m_DeactivateObjectWhenComplete = false;       // +0x42 m_DeactivateObjectWhenComplete
-    bool m_Save = false;                   // +0x43 m_Save
-    bool saveOnChange_ = false;           // +0x78
+    std::vector<Sequence> m_Sequences;           // +0x30 m_Sequences
+    bool allComplete_ = false;                   // +0x40
+    bool m_Reinit = false;                       // +0x41 m_Reinit
+    bool m_DeactivateObjectWhenComplete = false;  // +0x42 m_DeactivateObjectWhenComplete
+    bool m_Save = false;                         // +0x43 m_Save
+    bool saveOnChange_ = false;                  // +0x78
     Sequence::Bypass m_SkipActivate;  // +0x44 m_SkipActivate / +0x54 m_SkipDeactivate / +0x64 m_SkipTriggers
 };
 

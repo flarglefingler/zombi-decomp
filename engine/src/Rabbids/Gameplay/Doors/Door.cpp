@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "Gear/Logging/Log.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Bunnies/InterestManager.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Gameplay/Traversal/Crossable_Gen.h"
@@ -19,7 +19,7 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Audio/SoundManager.h"
 #include "Rabbids/Reflection/Reflection.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 // Door.cpp: the code of rabbids::Door (registered class "rabbids::Door", registration 0x10158460, constructor
 // 0x10151840, hash 0xFB973B9B), the door of every room of the game: its reflected fields, the reset / init / start

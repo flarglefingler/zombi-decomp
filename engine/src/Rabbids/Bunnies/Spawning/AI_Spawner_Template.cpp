@@ -4,7 +4,7 @@
 
 #include "Abi/SLibAi.h"
 #include "Abi/SnkInterface.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/Library/Library.h"
@@ -19,7 +19,7 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 // The spawner placed in the levels: a zombie's spawn, its script methods and the tuning it hands the zombie.
 // rabbids::AI_Spawner_Template (registration 0x1023DEF0, constructor 0x1023C600): counts its delay, makes the zombie

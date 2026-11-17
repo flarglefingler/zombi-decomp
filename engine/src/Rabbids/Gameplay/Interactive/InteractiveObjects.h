@@ -4,7 +4,7 @@
 #include <array>
 
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 #include "Abi/AiModel.h"
 #include "Gear/Math/Math.h"

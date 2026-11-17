@@ -3,7 +3,7 @@
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 namespace Rabbids {
 

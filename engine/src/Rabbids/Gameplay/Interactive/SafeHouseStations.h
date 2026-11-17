@@ -6,7 +6,7 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Abi/AiModel.h"
 #include "Rabbids/Flow/key_by_mission.h"
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 // The Safe House's three interactive stations, each an ai::Model that owns an InteractiveCallback:
 //   - rabbids::CCTV_Office (registration 0x10183570, constructor 0x10183530): the CCTV desk that opens the

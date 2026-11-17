@@ -10,7 +10,7 @@
 #include "Rabbids/Flow/key_by_mission.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
 #include "Rabbids/Library/Library.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 #include "Rabbids/Reflection/Reflection.h"
 

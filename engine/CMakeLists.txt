@@ -629,7 +629,7 @@ add_library(rabbids SHARED
   src/Rabbids/Player/PlayerManager/PlayerManagerMiniMap.cpp
   src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp
   src/Rabbids/Audio/SoundPlayers.cpp
-  src/Rabbids/Managers/gmat_manager.cpp
+  src/Rabbids/Managers/GameMaterialManagers.cpp
   src/Rabbids/Puppet/PuppetRagdoll.cpp
   src/Rabbids/Player/PlayableActor/PlayableActorPuppets.cpp
   src/Rabbids/Player/PlayableActor/PlayableActorSenses.cpp
@@ -649,7 +649,7 @@ add_library(rabbids SHARED
   src/Rabbids/Entity/EntityCommand.cpp
   src/Rabbids/Puppet/ActionMaps.cpp
   src/Rabbids/Bunnies/Horde/AI_Horde.cpp
-  src/Rabbids/Managers/ai_manager.cpp
+  src/Rabbids/Managers/AIManager.cpp
   src/Rabbids/Effects/WeatherManager.cpp
   src/Rabbids/Flow/outgame_manager.cpp
   src/Rabbids/Flow/basic_global.cpp
@@ -689,15 +689,10 @@ add_library(rabbids SHARED
   src/Rabbids/Player/PlayableActor/PlayableActorHud.cpp
   src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp
   src/Rabbids/Weapons/WeaponUpgrades.cpp
-  src/Rabbids/Managers/game_manager.cpp
-  src/Rabbids/Managers/game_manager_scanner.cpp
-  src/Rabbids/Managers/game_manager_prohibited_zones.cpp
+  src/Rabbids/Managers/GameManager.cpp
   src/Rabbids/Bunnies/Spawning/PlayerZombieSpawner.cpp
-  src/Rabbids/Managers/game_manager_markers.cpp
   src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_jamming.cpp
   src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_macro_map.cpp
-  src/Rabbids/Managers/game_manager_shortcuts.cpp
-  src/Rabbids/Managers/game_manager_weapons.cpp
   src/Rabbids/Flow/Universe.cpp
   src/Rabbids/Flow/GameFlow/game_flow.cpp
   src/Rabbids/Flow/GameFlow/game_flow_front.cpp
@@ -734,48 +729,26 @@ add_library(rabbids SHARED
   src/Rabbids/Flow/Loading/shortcut_loading.cpp
   src/Rabbids/Flow/Loading/dyn_loading.cpp
   src/Rabbids/Flow/level_manager.cpp
-  src/Rabbids/Triggers/trigger.cpp
-  src/Rabbids/Triggers/methods.cpp
-  src/Rabbids/Triggers/trigger_exec.cpp
-  src/Rabbids/Triggers/trigger_exec_objects.cpp
-  src/Rabbids/Triggers/trigger_exec_dialog.cpp
-  src/Rabbids/Triggers/trigger_exec_events.cpp
-  src/Rabbids/Triggers/trigger_exec_display_text.cpp
-  src/Rabbids/Triggers/trigger_exec_rebirth.cpp
-  src/Rabbids/Triggers/trigger_test.cpp
-  src/Rabbids/Triggers/trigger_test_dialog.cpp
-  src/Rabbids/Triggers/trigger_test_sound.cpp
-  src/Rabbids/Triggers/trigger_test_actors.cpp
-  src/Rabbids/Triggers/trigger_test_spawners.cpp
-  src/Rabbids/Triggers/trigger_test_scanner.cpp
-  src/Rabbids/Triggers/trigger_test_drc.cpp
+  src/Rabbids/Triggers/Trigger.cpp
+  src/Rabbids/Triggers/TriggerExec.cpp
+  src/Rabbids/Triggers/TriggerExecObjects.cpp
+  src/Rabbids/Triggers/TriggerExecDisplay.cpp
+  src/Rabbids/Triggers/TriggerExecPlayer.cpp
+  src/Rabbids/Triggers/TriggerTest.cpp
+  src/Rabbids/Triggers/TriggerTestGamePad.cpp
+  src/Rabbids/Triggers/TriggerTestObjects.cpp
   src/Rabbids/UserInterface/Dialog.cpp
   src/Rabbids/UserInterface/Hud/TutorialManager.cpp
   src/Rabbids/UserInterface/dialog_manager.cpp
   src/Rabbids/UserInterface/dialog_manager_line.cpp
   src/Rabbids/UserInterface/dialog_manager_subtitles.cpp
   src/Rabbids/UserInterface/Hud/hud_subtitle.cpp
-  src/Rabbids/Triggers/trigger_test_objects.cpp
   src/Rabbids/Triggers/Sequencer_LD.cpp
   src/Rabbids/Bunnies/Spawning/Section_LD.cpp
   src/Rabbids/Triggers/ActivatorEvent.cpp
-  src/Rabbids/Triggers/trigger_exec_missions.cpp
-  src/Rabbids/Triggers/trigger_exec_inventory.cpp
-  src/Rabbids/Triggers/trigger_exec_player.cpp
-  src/Rabbids/Triggers/trigger_exec_zombies.cpp
-  src/Rabbids/Triggers/trigger_exec_physics.cpp
-  src/Rabbids/Triggers/trigger_exec_scanner.cpp
-  src/Rabbids/Triggers/trigger_exec_minimap.cpp
-  src/Rabbids/Triggers/trigger_exec_shortcuts.cpp
-  src/Rabbids/Triggers/trigger_exec_score.cpp
-  src/Rabbids/Triggers/trigger_test_missions.cpp
-  src/Rabbids/Triggers/trigger_test_inventory.cpp
-  src/Rabbids/Triggers/trigger_test_door_picking.cpp
-  src/Rabbids/Triggers/trigger_exec_paf.cpp
   src/Rabbids/Flow/Missions/mission.cpp
   src/Rabbids/Flow/Missions/MissionManager.cpp
   src/Rabbids/Flow/Missions/mission_display.cpp
-  src/Rabbids/Managers/game_manager_items.cpp
   src/Rabbids/UserInterface/Hud/fire_localizer.cpp
   src/Rabbids/UserInterface/Hud/fire_manager.cpp
   src/Rabbids/Puppet/Outfits/Shape_Manager.cpp
@@ -817,7 +790,6 @@ add_library(rabbids SHARED
   src/Rabbids/Puppet/HumanPuppet.cpp
   src/Rabbids/Library/MsvcRuntime.cpp
   src/Rabbids/Puppet/Outfits/EnumManagers.cpp
-  src/Rabbids/Managers/material_association_manager.cpp
   src/Rabbids/Gameplay/Doors/Door.cpp
   src/Rabbids/Gameplay/Traversal/Crossable_Gen.cpp
   src/Rabbids/Gameplay/Doors/DoorStates.cpp
@@ -844,7 +816,6 @@ add_library(rabbids SHARED
   src/Rabbids/Weapons/AimingHelper.cpp
   src/Rabbids/Gameplay/Loot/ItemsDropManager.cpp
   src/Rabbids/Gameplay/Loot/RessourcesManager.cpp
-  src/Rabbids/Managers/AchievementManager.cpp
   src/Rabbids/Flow/score_manager.cpp
   src/Rabbids/Player/Inventory.cpp
   src/Rabbids/UserInterface/GamePad/drc_application.cpp
@@ -945,7 +916,7 @@ set_target_properties(rabbids zd_reflx zd_core PROPERTIES CXX_VISIBILITY_PRESET 
 # The torch's placement, the ground ray and the footsteps, landing, first move and breath follow the DLL's SSE
 # arithmetic (Rabbids/Math/Matrix.h): no fused multiply-adds
 set_source_files_properties(src/Rabbids/Player/PlayableActor/PlayableActorFlashLight.cpp src/Rabbids/Puppet/PuppetActions.cpp
-                            src/Rabbids/Managers/gmat_manager.cpp src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPSMotion.cpp
+                            src/Rabbids/Managers/GameMaterialManagers.cpp src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPSMotion.cpp
                             src/Rabbids/Player/PlayableActor/PlayableActorPuppets.cpp src/Rabbids/Behaviours/Player/PlayerMovement.cpp
                             src/Rabbids/Player/PlayableActor/PlayableActorHealth.cpp
                             src/Rabbids/Player/PlayableActor/PlayableActor.cpp src/Rabbids/Player/PlayableActor/PlayableActorSenses.cpp src/Rabbids/Entity/EntityCommand.cpp

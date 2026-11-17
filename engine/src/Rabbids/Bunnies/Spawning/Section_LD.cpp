@@ -7,11 +7,11 @@
 
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Bunnies/Horde/AI_Horde.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Trace.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 

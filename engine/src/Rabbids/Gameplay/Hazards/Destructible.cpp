@@ -7,7 +7,7 @@
 #include "Rabbids/Gameplay/MiniMapElements.h"
 #include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
 #include "Rabbids/Library/MsvcRuntime.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 #pragma clang fp contract(off)

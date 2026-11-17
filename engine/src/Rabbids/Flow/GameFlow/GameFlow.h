@@ -6,7 +6,7 @@
 #include "Gear/Types.h"
 #include "Rabbids/Library/StateMachine.h"
 #include "Rabbids/Flow/key_by_mission.h"
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/UserInterface/Menus/MainMenu/MainMenu.h"
 
 // The game flow (the universe's +0x10CC, rabbids::Universe; 0x128 bytes made by 0x1019B040, no RTTI

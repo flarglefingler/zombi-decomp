@@ -4,7 +4,7 @@
 // docs/gameplay/inventory.md 8.
 
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/Managers/AchievementManager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
 #include "Rabbids/Library/Library.h"

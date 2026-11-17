@@ -18,7 +18,7 @@
 #include "Abi/Inspection.h"
 #include "Rabbids/UserInterface/GamePad/AppDoorPicking.h"
 #include "Rabbids/UserInterface/GamePad/APPDigicode.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Weapons/AimingHelper.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
@@ -175,7 +175,7 @@ bool Tools::bedUse(u32 objectKey) {
 }
 
 bool Tools::missionAct(i32 action, i32 mission, i32 objective) {
-    // The exec bodies' checks (Rabbids/Triggers/trigger_exec_missions.cpp) and calls
+    // The exec bodies' checks (Rabbids/Triggers/TriggerExec.cpp) and calls
     MissionManager* mm = MissionManager::instance();
     if (!mm) return false;
     switch (action) {

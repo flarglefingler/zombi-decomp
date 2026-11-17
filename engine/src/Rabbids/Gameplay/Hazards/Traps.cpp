@@ -14,7 +14,7 @@
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Weapons/Projectiles/Effect_Base.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // Traps (source): the placed-trap family of the gamecode. AI_MineTrap (rabbids::AI_MineTrap, registrar 0x10167CE0)

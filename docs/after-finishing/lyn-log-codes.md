@@ -233,8 +233,8 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `Rabbids` | WAR | 9008 | `rabbids::PlayerManager: %zu keyboard slots, expected 128` | `Rabbids/Player/PlayerManager/PlayerManager.cpp` | ours |
 | `Rabbids` | WAR | 9009 | `rabbids::PlayerManager: all %u touch zones are in use: the mouse won't answer` | `Rabbids/Player/PlayerManager/PlayerManagerInput.cpp` | ours |
 | `Rabbids` | WAR | 9010 | `reflection: the class defaults: %s` | `Rabbids/Reflection/Reflection.cpp` | ours |
-| `Rabbids` | WAR | 9011 | `sound trigger stock: %s` | `Rabbids/Triggers/trigger.cpp` | ours |
-| `Rabbids` | WAR | 9012 | `EVE trigger stock: %s` | `Rabbids/Triggers/trigger.cpp` | ours |
-| `Rabbids` | WAR | 9013 | `EVE dialogue stock: %s` | `Rabbids/Triggers/trigger.cpp` | ours |
+| `Rabbids` | WAR | 9011 | `sound trigger stock: %s` | `Rabbids/Triggers/Trigger.cpp` | ours |
+| `Rabbids` | WAR | 9012 | `EVE trigger stock: %s` | `Rabbids/Triggers/Trigger.cpp` | ours |
+| `Rabbids` | WAR | 9013 | `EVE dialogue stock: %s` | `Rabbids/Triggers/Trigger.cpp` | ours |
 
 (The tags are the original's habit: the module's code with its capitals, `WORld`, `BIGfile`, `FIRe`; the ones the original does not have are `Edge`, `PAR`, `SAV`, `SKL`, `TXT`, `Rabbids` and `AI`.)

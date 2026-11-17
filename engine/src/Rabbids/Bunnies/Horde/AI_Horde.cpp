@@ -7,9 +7,9 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Library/Library.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Flow/key_by_mission.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Gear/Logging/Trace.h"
 
 // AI_Horde (source): the horde of zombies, its waves and the AI director, in this order:

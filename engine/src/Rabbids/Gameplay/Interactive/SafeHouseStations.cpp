@@ -12,7 +12,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
 #include "Rabbids/Behaviours/Player/PlayerPosture.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"

@@ -6,7 +6,7 @@
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 // The minimap's level objects (the classes are in the header): the registered classes' constructors from their
 // reflected fields, the apply hooks of the three that follow their AI modifier's apply events (MiniMap_AreaText,

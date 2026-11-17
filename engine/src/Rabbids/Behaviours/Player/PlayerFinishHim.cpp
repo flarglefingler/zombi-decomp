@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"

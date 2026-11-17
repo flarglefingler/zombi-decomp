@@ -1,3 +1,10 @@
+// ActivatorEvent (source): rabbids::ActivatorEvent (hash BE0C20C6), the gamecode owner of an engine class-13 EVE
+// modifier (docs/gameplay/flow/scripts.md; the bypass: docs/gameplay/ambient_animals.md 3). Here: the constructor
+// that reads the reflected fields (registered at 0x1014EA50), the state machine of one cinematic (built by
+// 0x1014DCE0: idle, a session, the start fade, the event playing, the stop fade), the start test (0x1014DBF0), the
+// session's and the event's enter and exit (0x1014DA20, 0x1014DAD0, 0x1014E230, 0x1014E330), the fades (0x1014E120
+// and following) and the bypass that skips or replays a cinematic (0x1024E330). This file and ActivatorEvent.h were
+// not folded together with anything else in wave 4: they only kept their names.
 #include "Rabbids/Triggers/ActivatorEvent.h"
 
 #include "Gear/Logging/Log.h"
@@ -14,9 +21,34 @@
 namespace Rabbids {
 
 namespace {
+
+// The component class of an EVE (event) modifier, for OBJ_MDFGet (0x1014E960: class 13, rank 0)
+constexpr i64 kEveModifierClass = 0xD;
+
+// The state machine's states (0x1014DCE0). [I] The names are ours. State 4 is the root, 5 waits for the start test,
+// 6 is the running session (its children: 7 the start's fade, 8 the event playing, 9 the stop's fade)
+constexpr i32 kStateRoot = 4;
+constexpr i32 kStateIdle = 5;
+constexpr i32 kStateSession = 6;
+constexpr i32 kStateStartFade = 7;
+constexpr i32 kStatePlaying = 8;
+constexpr i32 kStateStopFade = 9;
+
+// The cinematic interface, a world modifier switched on while an event with m_DisplayCinematicInterface runs
+// (0x1014DA20, 0x1014DAD0): WOR_MDFGetByID(class 0x28, ID 0x1A5). [I] The class and ID are as the DLL reads them; their
+// meaning (the cinematic UI) is from the code's use
+constexpr i64 kCinematicInterfaceClass = 0x28;
+constexpr i64 kCinematicInterfaceId = 0x1A5;
+
+// m_SkipProba is a percentage: the init's draw is (random % 99) + 1, a number from 1 to 99 (0x1014E529)
+constexpr u32 kSkipDrawRange = 99;
+
 std::vector<ai::Trigger> triggersRead(const reflx::View& values, const char* field) {
     std::vector<ai::Trigger> result;
-    for (size_t i = 0, n = values.arraySize(field); i < n; i++) result.emplace_back(values.element(field, i));
+    for (size_t i = 0, count = values.arraySize(field); i < count; i++) {
+        result.emplace_back(values.element(field, i));
+    }
+
     return result;
 }
 }  // namespace
@@ -25,7 +57,7 @@ ActivatorEvent::ActivatorEvent(const reflx::View& values)
     : startTests_(triggersRead(values, "m_Start_TriggerTest")), startExec_(triggersRead(values, "m_Start_TriggerExec")),
       stopExec_(triggersRead(values, "m_Stop_TriggerExec")) {
     startFade_ = FadeParams::read(values.structField("m_Start_Fade"));
-    m_Start_Fade = FadeParams::read(values.structField("m_Stop_Fade"));
+    stopFade_ = FadeParams::read(values.structField("m_Stop_Fade"));
 
     // 0x1014EA50 registers the fields at their original offsets.
     kind_ = values.i32Field("m_Kind").value_or(0);
@@ -44,11 +76,16 @@ ActivatorEvent::ActivatorEvent(const reflx::View& values)
     reinitAtEnd_ = values.boolField("m_ReinitAtEnd").value_or(false);
     save_ = values.boolField("m_Save").value_or(false);
     userCanSkip_ = values.boolField("m_UserCanSkip").value_or(false);
+
     const reflx::View bypass = values.structField("m_Skip");
-    for (size_t i = 0, n = bypass.arraySize("m_ToActivate"); i < n; i++)
+    for (size_t i = 0, count = bypass.arraySize("m_ToActivate"); i < count; i++) {
         if (auto key = bypass.keyElement("m_ToActivate", i)) skip_.activate.push_back(*key);
-    for (size_t i = 0, n = bypass.arraySize("m_ToDeactivate"); i < n; i++)
+    }
+
+    for (size_t i = 0, count = bypass.arraySize("m_ToDeactivate"); i < count; i++) {
         if (auto key = bypass.keyElement("m_ToDeactivate", i)) skip_.deactivate.push_back(*key);
+    }
+
     skip_.exec = triggersRead(bypass, "m_ExecTriggers");
 }
 
@@ -59,7 +96,7 @@ ActivatorEvent::~ActivatorEvent() {
     // [I] The player manager also forgets the event as its current one: the DLL keeps a dangling
     // +0x518 until the game manager's next world reset (0x10289080, PlayerManager::cinematicReset);
     // the host's objects are freed, so it can't.
-    if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicForget(this);
+    if (PlayerManager* playerManager = PlayerManager::instance()) playerManager->cinematicForget(this);
 }
 
 bool ActivatorEvent::playerManagerSlot() const {
@@ -68,6 +105,7 @@ bool ActivatorEvent::playerManagerSlot() const {
     // an event of a nonzero kind that isn't the flow's loading cinematic (GF+0xC) while the
     // flow's outgame bit 2 is clear (GF+0x84 >> 1 & 1, e.g. 0x1014DC18).
     if (kind_ == 0) return false;
+
     const GameFlow* flow = GameFlow::instance();
 
     return !flow || (!flow->loadingCineIs(this) && !(flow->flags() & GameFlow::kFlagOutgame));
@@ -77,22 +115,25 @@ void ActivatorEvent::hideHUDSet(bool value) {
     // 0x1014E200 writes +0x2D, then 0x10288AD0 refreshes FIRe's
     // players when a current cinematic exists.
     hideHUD_ = value;
-    if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicRefresh(this);
+    if (PlayerManager* playerManager = PlayerManager::instance()) playerManager->cinematicRefresh(this);
 }
 
 void ActivatorEvent::machineBuild() {
     // 0x1014DCE0: the states and transitions are the DLL's exact hierarchy.
-    machine_.stateAdd(4, -1);
-    machine_.stateAdd(5, 4);
-    machine_.stateAdd(6, 4, [this](f32) { sessionEnter(); }, [this](f32) { sessionExit(); });
-    machine_.stateAdd(7, 6, [this](f32) { fadeEnter(startFade_); }, [this](f32) { fadeExit(); });
-    machine_.stateAdd(8, 6, [this](f32) { eventEnter(); }, [this](f32) { eventExit(); });
-    machine_.stateAdd(9, 6, [this](f32) { fadeEnter(m_Start_Fade); }, [this](f32) { fadeExit(); });
-    machine_.transitionAdd(5, 6, StateMachine::kTick, [this] { return startTest(); });
-    machine_.transitionAdd(6, 5, 6);
-    machine_.transitionAdd(7, 8, StateMachine::kTick, [this] { return fadeGuard(); });
-    machine_.transitionAdd(8, 9, StateMachine::kTick, [this] { return trackFinished(); });
-    machine_.transitionAdd(9, 5, StateMachine::kTick, [this] { return fadeGuard(); });
+    machine_.stateAdd(kStateRoot, -1);
+    machine_.stateAdd(kStateIdle, kStateRoot);
+    machine_.stateAdd(kStateSession, kStateRoot, [this](f32) { sessionEnter(); }, [this](f32) { sessionExit(); });
+    machine_.stateAdd(
+        kStateStartFade, kStateSession, [this](f32) { fadeEnter(startFade_); }, [this](f32) { fadeExit(); });
+    machine_.stateAdd(kStatePlaying, kStateSession, [this](f32) { eventEnter(); }, [this](f32) { eventExit(); });
+    machine_.stateAdd(
+        kStateStopFade, kStateSession, [this](f32) { fadeEnter(stopFade_); }, [this](f32) { fadeExit(); });
+
+    machine_.transitionAdd(kStateIdle, kStateSession, StateMachine::kTick, [this] { return startTest(); });
+    machine_.transitionAdd(kStateSession, kStateIdle, kEventCancel);
+    machine_.transitionAdd(kStateStartFade, kStatePlaying, StateMachine::kTick, [this] { return fadeGuard(); });
+    machine_.transitionAdd(kStatePlaying, kStateStopFade, StateMachine::kTick, [this] { return trackFinished(); });
+    machine_.transitionAdd(kStateStopFade, kStateIdle, StateMachine::kTick, [this] { return fadeGuard(); });
 }
 
 void ActivatorEvent::reset() {
@@ -100,9 +141,10 @@ void ActivatorEvent::reset() {
     machine_.reset();
     machine_ = StateMachine{};
     machineBuild();
-    event_ = object ? g_AIFunctionTable->OBJ_MDFGet(object, 0xD, 0) : nullptr;
+    event_ = object ? g_AIFunctionTable->OBJ_MDFGet(object, kEveModifierClass, 0) : nullptr;
     active_ = playing_ = over_ = false;
     if (reinitAtEnd_) save_ = false;
+
     if (kind_ == 0) {
         priority_ = 0;
 
@@ -119,19 +161,22 @@ void ActivatorEvent::init() {
     // 0x1014E500 first stops the old tracks, then can bypass a percentage of
     // cinematics. The bypass is also the manual-skip path at 0x1014E330.
     if (event_) g_AIFunctionTable->EVE_StopAll(event_);
-    for (ai::Trigger& t : startTests_) t.bind(modifier);
-    for (ai::Trigger& t : startExec_) t.bind(modifier);
-    for (ai::Trigger& t : stopExec_) t.bind(modifier);
-    for (ai::Trigger& t : skip_.exec) t.bind(modifier);
+
+    for (ai::Trigger& trigger : startTests_) trigger.bind(modifier);
+    for (ai::Trigger& trigger : startExec_) trigger.bind(modifier);
+    for (ai::Trigger& trigger : stopExec_) trigger.bind(modifier);
+    for (ai::Trigger& trigger : skip_.exec) trigger.bind(modifier);
+
     bool skip = false;
     if (skipProba_ > 0) {
         const u32 draw = g_zd_Random.step();  // 0x1014E529's DAT_1035C010 step
-        skip = i32((draw % 99) + 1) <= skipProba_;
+        skip = i32((draw % kSkipDrawRange) + 1) <= skipProba_;
     }
 
     if (!skip && save_ && object) {
-        if (Universe* universe = Universe::instance())
+        if (Universe* universe = Universe::instance()) {
             skip = universe->saves().activatorDone(object->saveKeyGet());  // 0x101BDEC0
+        }
     }
 
     if (skip) {
@@ -157,6 +202,7 @@ void ActivatorEvent::update(f32 dt) {
     // event's machine is reset here once, and the object applied off once, so an object something
     // applies again (the start screen's idle movie, 0x101A7690) stays applied and shows it's over
     if (!event_ || !machine_.started()) return;
+
     machine_.tick(dt);
     if (over_) {
         machine_.reset();
@@ -167,31 +213,40 @@ void ActivatorEvent::update(f32 dt) {
 bool ActivatorEvent::startTest() const {
     // 0x1014DBF0: an empty list never fires. Connector 0 is OR, 1 AND.
     if (over_ || startTests_.empty()) return false;
-    if (playerManagerSlot())
-        if (const PlayerManager* pm = PlayerManager::instance(); pm && !pm->cinematicCanStart(this))
+
+    if (playerManagerSlot()) {
+        if (const PlayerManager* playerManager = PlayerManager::instance();
+            playerManager && !playerManager->cinematicCanStart(this)) {
             return false;  // 0x10288E40
+        }
+    }
+
     const bool andMode = testOperator_ != 0;
     bool result = false;
-    for (const ai::Trigger& t : startTests_) {
-        if (!t.hasMethod()) continue;
-        const bool passed = t.run() != 0;
+    for (const ai::Trigger& trigger : startTests_) {
+        if (!trigger.hasMethod()) continue;
+
+        const bool passed = trigger.run() != 0;
         if (passed != andMode) return passed;
+
         result = andMode;
     }
 
     return result;
 }
 
-void ActivatorEvent::fadeEnter(const FadeParams& f) {
+void ActivatorEvent::fadeEnter(const FadeParams& fade) {
     // 0x1014E120 / 0x1014E1C0: (an SFX manager is taken whatever the AI manager)
-    if (f.way == 0) return;
-    if (SFXManager* sfx = SFXManager::instance()) sfx->fade(f);
-    fadeRunning_ = &f;
+    if (fade.way == 0) return;
+
+    if (SFXManager* sfx = SFXManager::instance()) sfx->fade(fade);
+    fadeRunning_ = &fade;
 }
 
 void ActivatorEvent::fadeExit() {
     // 0x1014E0E0
     if (!fadeRunning_) return;
+
     if (SFXManager* sfx = SFXManager::instance()) sfx->fadeCheck();
     fadeRunning_ = nullptr;
 }
@@ -199,6 +254,7 @@ void ActivatorEvent::fadeExit() {
 bool ActivatorEvent::fadeGuard() const {
     // 0x1014E160 (its body isn't a function Ghidra made: decoded from its bytes)
     if (!fadeRunning_) return true;
+
     const SFXManager* sfx = SFXManager::instance();
     return !sfx || sfx->fadeOver();
 }
@@ -213,45 +269,61 @@ void ActivatorEvent::sessionEnter() {
     // separately from the EVE transport. The world MDF is the cinematic UI.
     active_ = true;
     const GameFlow* flow = GameFlow::instance();
-    if (PlayerManager* pm = PlayerManager::instance()) {
+    if (PlayerManager* playerManager = PlayerManager::instance()) {
         if (kind_ == 0) {
-            if (!flow || !flow->loadingCineIs(this)) pm->cinematicAdd(this);  // 0x102896C0
+            if (!flow || !flow->loadingCineIs(this)) playerManager->cinematicAdd(this);  // 0x102896C0
         } else if (playerManagerSlot()) {
-            pm->cinematicSet(this);  // 0x10289660
+            playerManager->cinematicSet(this);  // 0x10289660
         }
     }
 
-    if (displayCinematicInterface_)
-        if (MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 1);
+    if (displayCinematicInterface_) {
+        if (MDF* cinematicInterface =
+                g_AIFunctionTable->WOR_MDFGetByID(kCinematicInterfaceClass, kCinematicInterfaceId)) {
+            g_AIFunctionTable->MDF_ControlApplySet(cinematicInterface, 1);
+        }
+    }
 }
 
 void ActivatorEvent::sessionExit() {
     // 0x1014DAD0
-    if (displayCinematicInterface_)
-        if (MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
+    if (displayCinematicInterface_) {
+        if (MDF* cinematicInterface =
+                g_AIFunctionTable->WOR_MDFGetByID(kCinematicInterfaceClass, kCinematicInterfaceId)) {
+            g_AIFunctionTable->MDF_ControlApplySet(cinematicInterface, 0);
+        }
+    }
+
     const GameFlow* flow = GameFlow::instance();
-    if (PlayerManager* pm = PlayerManager::instance()) {
+    if (PlayerManager* playerManager = PlayerManager::instance()) {
         if (kind_ == 0) {
-            if (!flow || !flow->loadingCineIs(this)) pm->cinematicRemove(this);  // 0x102897D0
+            if (!flow || !flow->loadingCineIs(this)) playerManager->cinematicRemove(this);  // 0x102897D0
         } else if (playerManagerSlot()) {
-            pm->cinematicRemove(this);  // 0x10289730
+            playerManager->cinematicRemove(this);  // 0x10289730
         }
     }
 
     if (!reinitAtEnd_) over_ = true;
-    if (!reinitAtEnd_ && save_ && object)
-        if (Universe* universe = Universe::instance())
+    if (!reinitAtEnd_ && save_ && object) {
+        if (Universe* universe = Universe::instance()) {
             universe->saves().activatorWrite(object->saveKeyGet(), true);  // 0x101BFA80
+        }
+    }
+
     active_ = false;
 }
 
 void ActivatorEvent::eventEnter() {
     // 0x1014E230
     playing_ = true;
-    if (playerManagerSlot())
-        if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicRefresh(this);
-    for (const ai::Trigger& t : startExec_)
-        if (t.hasMethod()) t.run();
+    if (playerManagerSlot()) {
+        if (PlayerManager* playerManager = PlayerManager::instance()) playerManager->cinematicRefresh(this);
+    }
+
+    for (const ai::Trigger& trigger : startExec_) {
+        if (trigger.hasMethod()) trigger.run();
+    }
+
     if (event_) g_AIFunctionTable->EVE_PlayAll(event_);
 }
 
@@ -267,11 +339,14 @@ void ActivatorEvent::eventExit() {
         g_AIFunctionTable->EVE_StopAll(event_);
     }
 
-    for (const ai::Trigger& t : stopExec_)
-        if (t.hasMethod()) t.run();
+    for (const ai::Trigger& trigger : stopExec_) {
+        if (trigger.hasMethod()) trigger.run();
+    }
+
     playing_ = false;
-    if (playerManagerSlot())
-        if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicRefresh(this);
+    if (playerManagerSlot()) {
+        if (PlayerManager* playerManager = PlayerManager::instance()) playerManager->cinematicRefresh(this);
+    }
 }
 
 void ActivatorEvent::bypassRun() {
@@ -280,14 +355,18 @@ void ActivatorEvent::bypassRun() {
     // object itself. objectGet is the template's lookup here (the model), so the animals of a
     // skipped event stayed applied and rendered; the level object is the one the reference names
     // (as Trigger::bind's, 0x6DBA50).
-    for (const auto& [keys, on] : {std::pair{&skip_.activate, true}, std::pair{&skip_.deactivate, false}})
-        for (u32 key : *keys)
+    for (const auto& [keys, enable] : {std::pair{&skip_.activate, true}, std::pair{&skip_.deactivate, false}}) {
+        for (u32 key : *keys) {
             if (OBJ* target = g_ai_EngineInterface->levelObjectGet(key)) {
-                g_AIFunctionTable->OBJ_ControlApplySet(target, on);
-                g_AIFunctionTable->OBJ_ControlRenderSet(target, on);
+                g_AIFunctionTable->OBJ_ControlApplySet(target, enable);
+                g_AIFunctionTable->OBJ_ControlRenderSet(target, enable);
             }
-    for (const ai::Trigger& t : skip_.exec)
-        if (t.hasMethod()) t.run();
+        }
+    }
+
+    for (const ai::Trigger& trigger : skip_.exec) {
+        if (trigger.hasMethod()) trigger.run();
+    }
 }
 
 }  // namespace Rabbids

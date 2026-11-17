@@ -6,7 +6,7 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/Reflection/Reflection.h"
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 // Music (header): the game's background music.
 // MusicManager is the one object that plays a music at a time, by id and priority (ZombiU_Musics.sld);

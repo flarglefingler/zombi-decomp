@@ -5,7 +5,7 @@
 
 #include "Abi/UserManager.h"
 
-#include "Rabbids/Triggers/trigger.h"
+#include "Rabbids/Triggers/Trigger.h"
 
 namespace Rabbids {
 
