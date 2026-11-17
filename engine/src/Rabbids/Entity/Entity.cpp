@@ -1,9 +1,8 @@
 #include "Rabbids/Entity/Entity.h"
 
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Entity/EntityManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 
 // rabbids::Entity, the base of the gamecode's entities (the doors and the actors): its construction from the reflected

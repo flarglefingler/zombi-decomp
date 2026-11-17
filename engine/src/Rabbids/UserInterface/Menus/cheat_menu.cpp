@@ -5,8 +5,8 @@
 #include "Rabbids/UserInterface/Menus/debug_text.h"
 #include "Rabbids/UserInterface/Menus/developer_menus.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 
 namespace Rabbids {

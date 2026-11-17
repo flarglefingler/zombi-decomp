@@ -31,7 +31,7 @@
     human_puppet_third/    (as now)
     playable_actor/        (as now)
     player_controller/     player_controller.h/.cpp, _weapon
-    player_manager/        player_manager.h/.cpp, _cinematic, _keys, _minimap, _pad, _touch,
+    player_manager/        PlayerManager.h/.cpp, _cinematic, _keys, _minimap, _pad, _touch,
                            and zd_Player's methods: player_cameras, player_drc_level, player_items_seen
     pad_rumble.h/.cpp
   ```

@@ -309,8 +309,8 @@ How the number reaches 1,155 (generated: `tools/cleanup_target_map.py areas`):
 | `rabbids/flow` | 64 | 33 | 11,471 |
 | `rabbids/gpe` | 100 | 49 | 14,833 |
 | `rabbids/hud` | 27 | 14 | 2,785 |
-| `rabbids/ik_arm.h` | 1 | 1 | 100 |
-| `rabbids/ik_chain.h` | 1 | 1 | 101 |
+| `rabbids/InverseKinematics.h` | 1 | 1 | 100 |
+| `rabbids/InverseKinematics.h` | 1 | 1 | 101 |
 | `rabbids/interfaces.h` | 1 | 1 | 50 |
 | `rabbids/inventory` | 2 | 2 | 618 |
 | `rabbids/library.cpp` | 1 | 1 | 407 |

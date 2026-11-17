@@ -2,12 +2,12 @@
 
 #include <algorithm>
 
-#include "Rabbids/Math/Curves.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Weapons/AimingHelper.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 

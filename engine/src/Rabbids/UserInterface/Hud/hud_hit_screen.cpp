@@ -1,6 +1,6 @@
 #include "Rabbids/UserInterface/Hud/hud_hit_screen.h"
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 
 namespace Rabbids {
 

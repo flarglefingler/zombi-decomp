@@ -6,7 +6,7 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Gameplay/Loot/ressource_spawner.h"
-#include "Rabbids/Audio/sound_kit_player.h"
+#include "Rabbids/Audio/SoundPlayers.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 
 // rabbids::AI_InteractiveObjectCallback (hash 0x3788BB4A, size 0x620, registration 0x10178970,

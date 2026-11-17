@@ -16,9 +16,9 @@
 #include <cstdlib>
 #include <string>
 #include "Abi/Inspection.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/Menus/debug_text.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 
 namespace Rabbids::Inspection {
 

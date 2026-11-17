@@ -4,7 +4,7 @@
 
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/UserInterface/Menus/MainMenu/MainMenu.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 
 namespace Rabbids {
 

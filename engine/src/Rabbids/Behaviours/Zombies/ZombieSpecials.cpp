@@ -6,20 +6,18 @@
 
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Weapons/DamageInfo.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Puppet/SoftCol.h"
 #include "Rabbids/Behaviours/Zombies/ZombieActions.h"
-#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
-#include "Rabbids/Library/MsvcAlgorithm.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
-#include "Rabbids/Library/Random.h"
 
 // ZombieSpecials (source): the special zombies' behaviours of the zombies' table.
 //   BehaviourPunch (0x4E)          the punch: its generic action and, in the hit window, the damage sent to the target
@@ -475,7 +473,7 @@ void BehaviourScream::scream() {
     u32 spawnCount = zombie->screamerSpawnCount();  // +0x56C m_Screamer_NbZombiToSpawn
     if (spawnCount < spawners.size()) {
         // The nearest him first (0x100ACE50 over 0x100AC580: MSVC's sort, an introsort whose
-        // insertion sort takes 32 entries or fewer, Rabbids/Library/MsvcAlgorithm.h), by the 3D distance
+        // insertion sort takes 32 entries or fewer, Rabbids/Library/MsvcRuntime.h), by the 3D distance
         // to his object
         const Gear::Vec3 screamerPos = zombie->object->posGet();
         auto distance = [&](OBJ* spawner) {

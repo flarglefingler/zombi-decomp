@@ -1,6 +1,6 @@
 // sharedLib::TriggerExec's execs on the minimap: a floor plan's visibility and the minimap's
 // (docs/gameplay/flow/scripts.md 2; docs/gameplay/minimap.md 6).
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Gameplay/nav_geometry_ghost.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"

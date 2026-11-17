@@ -2,8 +2,8 @@
 
 #include <cmath>
 
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace Rabbids {

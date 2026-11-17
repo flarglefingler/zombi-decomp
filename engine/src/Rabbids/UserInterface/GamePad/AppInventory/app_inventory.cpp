@@ -11,14 +11,14 @@
 #include "Rabbids/Gameplay/Loot/loot_trace.h"
 #include "Rabbids/UserInterface/Hud/HudBagItem.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
 namespace Rabbids {
 

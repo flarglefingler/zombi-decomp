@@ -2,8 +2,8 @@
 
 #include <cmath>
 
-#include "Rabbids/Math/Curves.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
 namespace Rabbids {

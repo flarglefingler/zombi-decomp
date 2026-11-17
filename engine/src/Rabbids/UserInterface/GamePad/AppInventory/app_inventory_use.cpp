@@ -6,13 +6,13 @@
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 
 #include "Rabbids/Behaviours/Player/PlayerWeapons.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace Rabbids {

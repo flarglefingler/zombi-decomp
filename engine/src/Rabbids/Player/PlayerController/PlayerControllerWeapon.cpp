@@ -20,15 +20,15 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Behaviours/Player/PlayerInteraction.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerController/PlayerController.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace Rabbids {

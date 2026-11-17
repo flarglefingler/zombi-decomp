@@ -4,7 +4,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 
 namespace Rabbids {

@@ -7,10 +7,9 @@
 #include <cmath>
 
 #include "Abi/Physics.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Gameplay/GPE_Raven.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"

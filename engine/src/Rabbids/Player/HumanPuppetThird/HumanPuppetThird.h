@@ -28,10 +28,16 @@ class HumanPuppetThird final : public HumanPuppet {
 public:
     // vt+0x138 (0x1007EBA0): the loot action supplies the approach distance.
     void interactionFrameAdjust(Gear::Mat4& frame, i32 action) const override {
-        HumanPuppet::interactionFrameAdjust(frame, action, 0x102);
+        HumanPuppet::interactionFrameAdjust(frame, action, kLootAction);
     }
 
     static constexpr const char* kClassName = "rabbids::HumanPuppetThird";
+
+    // The loot action of HumanThirdActionKit (0x1007EBA0), passed as HumanPuppet's lootAction
+    static constexpr i32 kLootAction = 0x102;
+
+    // The FX items the puppet keeps (m_FXItemsList's three)
+    static constexpr size_t kFxItemCount = 3;
 
     // The live puppet's values (0x10084230's fields over the class's defaults)
     explicit HumanPuppetThird(const reflx::View& puppet);
@@ -63,7 +69,7 @@ public:
     // the kit (98 adds)
     static GenericActionMap* genericActionsGet(MDF* kit);
 
-    // vt+0x58 (0x1007DA00, human_puppet_third_effects.cpp): list 4000's ids, with the SFX manager
+    // vt+0x58 (0x1007DA00, HumanPuppetThird.cpp): list 4000's ids, with the SFX manager
     // (the AI manager's +0x4C): 100 its template at the Neck's (0x8023796D) matrix, 0x6D at
     // 0x8F39FA4E's, each linked to that bone (0x102728D0, can be destroyed)
     void effectSpawnSignal(i32 id) override;
@@ -79,17 +85,19 @@ public:
     // 0x1007E9E0: every running item stopped first (vt+0x1C4), then the item's channel on (when
     // not 0, 0x102742D0(channel, 1, 0x7F)), each spawner's effect made on its bone (0x102728D0, no
     // matrix, destroyable with autokill) and those without autokill kept; running (+0x614)
-    void fxItemStart(i32 item);
+    void fxItemStart(i32 itemIndex);
 
     // 0x1007EAB0: a running item's channel off, its kept effects let go (0x10272820), stopped
-    void fxItemStop(i32 item);
-    bool fxItemRunning(i32 item) const { return item >= 0 && item < 3 && fxItems_[size_t(item)].running; }
+    void fxItemStop(i32 itemIndex);
+    bool fxItemRunning(i32 itemIndex) const {
+        return itemIndex >= 0 && itemIndex < i32(kFxItemCount) && fxItems_[size_t(itemIndex)].running;
+    }
 
     // 0x1007E8C0: item 1's kept effects' particle emitters: ID 1 on with `light`, the others with
     // `heavy` (PAR_SubFX_Seti 0x3A)
     void fxRainPhase(bool light, bool heavy);
-    size_t fxItemEffects(i32 item) const {  // (tools) the kept effects
-        return item >= 0 && item < 3 ? fxItems_[size_t(item)].spawned.size() : 0;
+    size_t fxItemEffects(i32 itemIndex) const {  // (tools) the kept effects
+        return itemIndex >= 0 && itemIndex < i32(kFxItemCount) ? fxItems_[size_t(itemIndex)].spawned.size() : 0;
     }
 
     // vt+0xA0 (0x1007F260): HumanPuppet's (0x10072850), then the aiming blend (+0x5DC) 0
@@ -133,7 +141,7 @@ public:
     Gear::Vec3 steeringVelocity() const override { return m_Steering.measuredVelocity(); }
 
     // vt+0xBC / +0xC0 (0x1007F220, 0x1007EE60): the steering's acceleration scale (+0x514)
-    void accelScaleSet(f32 s) override { m_Steering.accelScale = s; }
+    void accelScaleSet(f32 scale) override { m_Steering.accelScale = scale; }
     f32 accelScale() const override { return m_Steering.accelScale; }
 
     // vt+0xD4 (0x1007EF50): the steering (+0x304)
@@ -145,7 +153,7 @@ public:
 
     // vt+0xD8 (0x1007F280): HumanPuppet's placement (0x10072BF0), the steering's reset (0x10282410)
     // and the object's matrix read (vt+0x3C)
-    void place(const SteeringTarget& cmd) override;
+    void place(const SteeringTarget& target) override;
 
     // vt+0x188 (0x1007F830 -> 0x10072C20)
     void weaponSet(Weapon_Entity* weapon) override { HumanPuppet::weaponSet(weapon); }
@@ -241,7 +249,7 @@ private:
         bool running = false;
     };
 
-    std::array<FXItem, 3> fxItems_;
+    std::array<FXItem, kFxItemCount> fxItems_;
     User user_;                          // +0x300
     Steering m_Steering;                  // +0x304 m_Steering
     sharedLib::SoftCol m_SoftCol;         // +0x55C m_SoftCol
@@ -285,7 +293,7 @@ private:
 
     // +0xAE0: the room ahead along the aim, the IK's sphere sweep's hit distance (FLT_MAX while the
     // IK is off; growing back by dt, up to 2, while the sweep is clear)
-    f32 aimRoom_ = 3.402822e+38f;
+    f32 aimRoom_ = 3.402822e+38f;  // FLT_MAX (0x7F7FFFF8)
     Gear::Mat4 frame_;                   // +0xAE4: the body frame (rows X, sight, up, position)
     f32 frameRates_[2] = {0, 0};         // +0xB24: its sight steering's yaw and pitch rates
     Gear::Vec3 frameLook_;               // +0xB2C

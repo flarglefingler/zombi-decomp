@@ -4,8 +4,8 @@
 #include <cmath>
 
 #include "Abi/Physics.h"
-#include "Rabbids/Math/ik_chain.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/InverseKinematics.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 

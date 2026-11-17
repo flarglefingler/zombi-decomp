@@ -53,3 +53,17 @@ address 0x75F94D30 1
 address 0x863D09FC 1
 address 0x89B93A80 2
 address 0xB675F36C 1
+
+# wave 4.3a, the readability rewrite of the player's first-person, third-person, actor and inventory files: a literal written at several places is now one named constant (the hit screen's and the ammunition's viewport words, the torch's effect templates, the paf and material-animation words); the value stays in the constant definition
+address 0x00010006 1
+address 0x00200000 1
+address 0x00200020 2
+address 0x00300070 2
+address 0x00400000 2
+address 0x10000001 1
+address 0x5800ACBA 1
+address 0x5800ACC5 1
+
+# wave 4.3b, the readability rewrite of the player manager's input: the touch flags are one named constant each (`kRawMoveWhilePressed`, `kDoubleTapOpen`, ...), composed from named bits and checked against the original literals by static_asserts
+address 0x00021400 1
+address 0x00080000 2

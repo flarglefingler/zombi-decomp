@@ -3,8 +3,8 @@
 #include <vector>
 
 #include "Rabbids/Puppet/ActionMaps.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 
 namespace Rabbids {
 

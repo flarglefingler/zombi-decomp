@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Abi/AiModel.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::ObjOwner (hash 0xFB21BA5A, registration 0x102479C0..0x10247B00; one reflected field, m_Owner at +0x30):
 // names the object that owns the object carrying it. The aim assist's line of sight (0x102B31D0, through

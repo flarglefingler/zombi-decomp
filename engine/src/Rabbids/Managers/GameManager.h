@@ -8,7 +8,7 @@
 #include "Abi/AiModel.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Flow/key_by_mission.h"
-#include "Rabbids/Audio/sound_kit_player.h"
+#include "Rabbids/Audio/SoundPlayers.h"
 
 // rabbids::GameManager (hash 0xE7087972, size 0x550, registration 0x1028A1F0, vtable 0x103484A0;
 // Mng_Game.obj in the kit world _kit_interne): the game's manager, the AIManager's +0x44. Here

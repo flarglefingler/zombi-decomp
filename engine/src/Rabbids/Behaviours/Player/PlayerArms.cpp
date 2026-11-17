@@ -4,8 +4,8 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Behaviours/Player/PlayerShooting.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 // PlayerArms (source): the five behaviours of PlayerArms.h, in the order of the header (aim, arms, arms while

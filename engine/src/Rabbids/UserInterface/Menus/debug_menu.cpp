@@ -3,7 +3,7 @@
 #include "Rabbids/UserInterface/Menus/developer_menus.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 
 namespace Rabbids {

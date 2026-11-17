@@ -6,19 +6,18 @@
 #include <cstdlib>
 
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
 #include "Rabbids/Gameplay/Loot/PickableObject.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 
 namespace Rabbids {
 

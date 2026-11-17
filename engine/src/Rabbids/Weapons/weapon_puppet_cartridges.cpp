@@ -2,7 +2,7 @@
 // W02_Cartridge_DBS.obj, each on a bone of its skeleton by a table link, which its special reload
 // shows and hides (Rabbids/Weapons/Weapon_Entity/weapon_entity_special_reload.cpp), and the empty shells it
 // throws out. docs/gameplay/firearms.md 6.7.
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 

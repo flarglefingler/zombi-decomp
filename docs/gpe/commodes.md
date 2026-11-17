@@ -115,7 +115,7 @@ Covered above for the doors (3.3, 5). For zombies [V calls; I purpose; [doors.md
 `engine/src/Rabbids/Gameplay/Doors/DoorBlocker.cpp` mirrors the commode's
 placement, callback, switch and saved state.
 `Rabbids/Behaviours/Player/PlayerTraversal.cpp` implements behaviour `0x4C`;
-`playable_actor_interaction.cpp` selects it for type 5. The puppet update delegate
+`PlayableActorSenses.cpp` selects it for type 5. The puppet update delegate
 moves the shelf with `SnapBox1`. Scene placement and collision follow the shelf's
 object; see T22 and T26 for the host representations, and T29 for the remaining
 matrix/callback-state differences.

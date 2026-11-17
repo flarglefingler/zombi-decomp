@@ -6,7 +6,7 @@
 
 #include "Abi/AiModel.h"
 #include "Rabbids/Behaviours/BehaviourManager.h"
-#include "Rabbids/Audio/sound_kit_player.h"
+#include "Rabbids/Audio/SoundPlayers.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::DRCManager (hash 0x0931241A, size 0x6E8, registration 0x102AFF70, vtable 0x1034A858;

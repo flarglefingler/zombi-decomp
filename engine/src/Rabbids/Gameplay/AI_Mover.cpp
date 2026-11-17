@@ -6,11 +6,11 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Gear/Logging/Trace.h"
 
 namespace Rabbids {

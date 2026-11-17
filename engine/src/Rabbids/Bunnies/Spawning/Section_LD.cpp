@@ -5,15 +5,15 @@
 #include <cstring>
 #include <array>
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Bunnies/Horde/AI_Horde.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Trace.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 
 // The code of rabbids::Section_LD (Section_LD.h): the level-design section that switches objects on or off at the
 // world's start by a chosen path. Three parts, in this order:

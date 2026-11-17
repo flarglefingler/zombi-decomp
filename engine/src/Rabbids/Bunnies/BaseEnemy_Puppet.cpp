@@ -2,9 +2,8 @@
 
 #include <cmath>
 
-#include "Rabbids/Math/Curves.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Vector.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 
 // rabbids::BaseEnemy_Puppet (abstract; hash 0xCC47DB34, registration 0x100D07F0): an enemy's body, the one the

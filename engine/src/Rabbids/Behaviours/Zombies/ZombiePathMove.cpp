@@ -13,10 +13,9 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Math/Curves.h"
-#include "Rabbids/Bunnies/EnemyManager.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Vector.h"
+#include "Rabbids/Bunnies/EnemyManager.h"
+#include "Rabbids/Library/Library.h"
 
 namespace Rabbids {
 

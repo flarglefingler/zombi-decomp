@@ -8,10 +8,10 @@
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 
 namespace Rabbids {

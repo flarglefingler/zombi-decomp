@@ -7,15 +7,15 @@
 
 #include <cmath>
 
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudCrosshair.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace Rabbids {

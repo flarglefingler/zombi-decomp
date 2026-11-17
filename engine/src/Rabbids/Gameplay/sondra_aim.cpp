@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <string>
 
-#include "Rabbids/Math/Curves.h"
-#include "Rabbids/Math/ik_chain.h"
+#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Math/InverseKinematics.h"
 #include "Rabbids/Math/Matrix.h"
 
 namespace Rabbids {

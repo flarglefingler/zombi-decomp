@@ -3,9 +3,9 @@
 #include <cmath>
 #include <utility>
 
-#include "Rabbids/Math/Curves.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 

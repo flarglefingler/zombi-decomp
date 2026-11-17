@@ -1,6 +1,6 @@
 // sharedLib::TriggerTest's tests on the scanner: its enter and exit, an object's scan state and its
 // analysis (docs/gameplay/flow/scripts.md 2; docs/gameplay/scanner.md 7).
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"

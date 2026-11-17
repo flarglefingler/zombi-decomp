@@ -4,19 +4,17 @@
 // docs/player.md, The pad.
 #include <cmath>
 
-#include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Weapons/aiming_help_manager.h"
 #include "Rabbids/Weapons/AimingHelper.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayerController/PlayerController.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
 namespace Rabbids {
 

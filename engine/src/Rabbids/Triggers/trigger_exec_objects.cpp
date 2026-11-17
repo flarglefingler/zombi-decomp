@@ -7,7 +7,7 @@
 #include <cstdio>
 
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Triggers/TriggerExec.h"
 #include "Rabbids/Effects/fade_params.h"

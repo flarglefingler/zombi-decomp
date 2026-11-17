@@ -7,11 +7,10 @@
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Entity/EntityManager.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Behaviours/Zombies/ZombieActions.h"
@@ -19,7 +18,7 @@
 #include "Rabbids/Bunnies/BunnyController/BunnyController.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/methods.h"
 
 // The spawner placed in the levels: a zombie's spawn, its script methods and the tuning it hands the zombie.

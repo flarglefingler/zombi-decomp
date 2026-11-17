@@ -2,7 +2,7 @@
 #include "Rabbids/Gameplay/Interactive/workbench.h"
 
 #include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 
 namespace Rabbids {

@@ -3,11 +3,10 @@
 #include <cmath>
 
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Entity/EntityCommand.h"
-#include "Rabbids/Math/Curves.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Math/Vector.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 
 // The player's ground movement behaviours (their classes and what each one does: PlayerMovement.h):

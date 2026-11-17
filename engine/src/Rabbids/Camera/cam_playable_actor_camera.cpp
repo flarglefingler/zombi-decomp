@@ -2,15 +2,15 @@
 
 #include <cmath>
 
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 

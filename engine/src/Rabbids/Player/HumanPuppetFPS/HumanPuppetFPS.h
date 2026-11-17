@@ -26,8 +26,11 @@ class HumanPuppetFPS final : public HumanPuppet {
 public:
     // vt+0x138 (0x10076000): the loot action supplies the approach distance.
     void interactionFrameAdjust(Gear::Mat4& frame, i32 action) const override {
-        HumanPuppet::interactionFrameAdjust(frame, action, 0x151);
+        HumanPuppet::interactionFrameAdjust(frame, action, kLootAction);
     }
+
+    // The kit action (0x151) whose approach distance the interaction frame takes (vt+0x138, 0x10076000)
+    static constexpr i32 kLootAction = 0x151;
 
     static constexpr const char* kClassName = "rabbids::HumanPuppetFPS";
 
@@ -54,7 +57,7 @@ public:
     // weights (vt+0x78).
     void update(f32 dt) override;
 
-    // --- Footsteps (human_puppet_fps_footsteps.cpp; docs/player.md, Footsteps) ---
+    // --- Footsteps (HumanPuppetFPSMotion.cpp; docs/player.md, Footsteps) ---
     // 0x10075D60 (the after-apply callback, after the steering): the speed-timed steps and their
     // foley, the scuffs of turning in place.
     void footsteps(f32 dt);
@@ -91,7 +94,7 @@ public:
     // banking, object vt+0x30; the position as a move from the old one, OBJ_OldPosGet,
     // OBJ_PosSetCut and vt+0x1C, or placed with its +0x51; the object's MOTION bodies each put on
     // their targets; the target the block), the steering's reset (0x10282410), the head frame cached
-    void place(const SteeringTarget& cmd) override;
+    void place(const SteeringTarget& command) override;
 
     // vt+0x14C (0x1007B210): the first-person depth range (draw mask 0x100) set or cleared on the
     // visuals of the table's shape objects (VIS_DrawMaskSet), or on the object's own without a
@@ -100,7 +103,7 @@ public:
     void depthRangeSet(bool on, bool shapes) override;
 
     // HumanPuppet::setMatrix's, then the look rebuilt from the pitch
-    void setMatrix(const Gear::Mat4& m) override;
+    void setMatrix(const Gear::Mat4& newMatrix) override;
 
     // vt+0xFC (0x10076670): the look direction (+0x6A8), rebuilt from the pitch when it changed
     // (0x1007A630: up pitched about the body's X, crossed with X).
@@ -118,9 +121,9 @@ public:
 
     // vt+0xC0 / +0xBC: the steering's acceleration scale.
     f32 accelScale() const override { return steering_.accelScale; }
-    void accelScaleSet(f32 s) override { steering_.accelScale = s; }
+    void accelScaleSet(f32 scale) override { steering_.accelScale = scale; }
 
-    // --- The crouch (human_puppet_fps_crouch.cpp; docs/player.md, Crouch) ---
+    // --- The crouch (HumanPuppetFPSMotion.cpp; docs/player.md, Crouch) ---
     // vt+0x168 (0x10075CD0): crouch (+0x6D0), the headroom flags cleared (+0x6D2, +0x6D3).
     void requestCrouch() override {
         crouchRequested_ = true;
@@ -156,7 +159,7 @@ public:
     // vt+0x184 (0x1007A840): a shot was fired (+0x75C), which the IK's recoil reads
     void shotFeedbackSet() override { shotFeedback_ = true; }
 
-    // vt+0x188 (0x1007B350): SetWeapon, then the weapon's recoil curves (human_puppet_fps_recoil.cpp)
+    // vt+0x188 (0x1007B350): SetWeapon, then the weapon's recoil curves (HumanPuppetFPSMotion.cpp)
     void weaponSet(Weapon_Entity* weapon) override;
 
     // The recoil's gauge at the last shot (+0x768, decaying) and now (+0x764), which the weapon
@@ -170,7 +173,7 @@ public:
     f32 recoilPitch() const { return recoilPitch_; }
     f32 recoilYaw() const { return recoilYaw_; }
 
-    // vt+0x190 (0x10074960): the kit merge (Rabbids/Player/HumanPuppetFPS/human_puppet_fps.cpp)
+    // vt+0x190 (0x10074960): the kit merge (Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.cpp)
     void kitMerge() override;
 
     f32 airTime() const { return airTime_; }  // +0x734
@@ -228,7 +231,7 @@ private:
     void updateLook(f32 dt);   // the AI update's turn and pitch (vt+0x6C, 0x1007AEC0)
     void animationUpdate(f32 dt);  // vt+0x78 (0x1007A8A0)
 
-    // The idle variations (human_puppet_fps_idle_variations.cpp, docs/formats/animation.md 5.2):
+    // The idle variations (HumanPuppetFPSMotion.cpp, docs/formats/animation.md 5.2):
     // m_GenericActionVariations (+0x694): per action, the variations that may replace it after a
     // delay. 0x100762D0's end arms one (the timer +0x828, the variation +0x82C in the actions);
     // 0x100765B0 counts it down and plays the action again, which the vt+0x148 turns into it
@@ -237,18 +240,27 @@ private:
     void idleVariationsUpdate(f32 dt);                       // 0x100765B0
     void ik(f32 dt);
 
-    // 0x10077BB0 (human_puppet_fps_hand_ik.cpp): the holding arm onto the weapon's attachment bone,
+    // The steps of ik() (0x10079530, HumanPuppetFPS.cpp), run in this order. `spine` is Spine2's owner matrix, `cam`
+    // CamProp1's; the steps hand them on, and write them into the skeleton where the DLL does.
+    void ikViewBlend(f32 dt);                                          // the view mode's blend (+0x6CC)
+    void ikHips(f32 dt);  // 0x10077E10: crouch and landing move the hips
+    void ikRunRoll(f32 dt, Gear::Mat4& spine, Gear::Mat4& cam);  // 0x10078E90: the roll into turns
+    void ikArmsOffsets(f32 dt, Gear::Mat4& spine, Gear::Mat4& cam);  // 0x10076760: the arms' offsets, the free look
+    void ikViewPitch(f32 dt, Gear::Mat4& spine, Gear::Mat4& cam);  // the view's pitch and the recoil's kick
+    void ikDeepWaterShoulders(const Gear::Mat4 (&shouldersBefore)[2]);  // 0x1007A222..0x1007A4A9
+
+    // 0x10077BB0 (HumanPuppetFPSArms.cpp): the holding arm onto the weapon's attachment bone,
     // the IK's first step
     void handIk();
     u32 handIkRuns_ = 0;  // (tools) the frames the hand IK ran
-    f32 handIkGap_ = 0;   // (tools) the hand's distance from the target bone after the last run
+    f32 handIkGap_ = 0;  // (tools) the hand's distance from the target bone after the last run
 
-    // human_puppet_fps_recoil.cpp: the puppet's default recoil curves (the constructor), and the
+    // HumanPuppetFPSMotion.cpp: the puppet's default recoil curves (the constructor), and the
     // IK's recoil (0x10079530's part): the kick's pitch added to `pitch`, its yaw into `yaw`
     void recoilDefaultsRead(const reflx::View& values);
     void recoil(f32 dt, f32& pitch, f32& yaw);
 
-    // human_puppet_fps_arms.cpp: the arms' fields (the constructor); the strafe's tilt of Spine2
+    // HumanPuppetFPSArms.cpp: the arms' fields (the constructor); the strafe's tilt of Spine2
     // (0x10078E90's part); 0x10076760's offsets into `arms` (world; true when the strafe applies
     // them whatever their size); the weapon in hand's IK coefficient on a value
     void armsFieldsRead(const reflx::View& values);
@@ -256,7 +268,7 @@ private:
     bool armsOffset(f32 dt, Gear::Vec3& arms);
     f32 weaponIkCoef(bool strafe, f32 value) const;
 
-    // human_puppet_fps_crouch.cpp: 0x10077E10's crouch part (the switch and the headroom test,
+    // HumanPuppetFPSMotion.cpp: 0x10077E10's crouch part (the switch and the headroom test,
     // the ZDMs, the hips curves), added to `hips`
     void crouchUpdate(Gear::Vec3& hips);
 
@@ -279,18 +291,18 @@ private:
         lowerBodyUpdate();
     }
 
-    // vt+0x54's own part (0x10074860, after the base's signals; human_puppet_fps_lower_body.cpp):
+    // vt+0x54's own part (0x10074860, after the base's signals; HumanPuppetFPS.cpp):
     // the outfit's lower body shown or hidden by the animation (signal list 6000) or the action's
     // custom flag 0x10
     void lowerBodyUpdate();
     bool lowerBodyShown_ = false;  // +0x824
 
-    Steering steering_;            // +0x304
-    sharedLib::SoftCol m_SoftCol;   // +0x548 m_SoftCol (vt+0xE0 hands it to the behaviours)
+    Steering steering_;  // +0x304
+    sharedLib::SoftCol m_SoftCol;  // +0x548 m_SoftCol (vt+0xE0 hands it to the behaviours)
 
     // Tuning
-    i64 m_HeadFrame_JointIndex = 0;                        // m_HeadFrame_JointIndex (+0x56C): CamProp1's hash
-    f32 m_View_VerticalLookAtMax_Up = 0, lookDown_ = 0;           // m_View_VerticalLookAtMax_Up / _Down (rad)
+    i64 m_HeadFrame_JointIndex = 0;  // m_HeadFrame_JointIndex (+0x56C): CamProp1's hash
+    f32 m_View_VerticalLookAtMax_Up = 0, lookDown_ = 0;  // m_View_VerticalLookAtMax_Up / _Down (rad)
     MathCurve* m_IK_RunRollEffect_AngleFromRotationSpeed = nullptr;  // m_IK_RunRollEffect_AngleFromRotationSpeed
     f32 m_IK_RunRollEffect_DelayToReachMaxAngleFromZero = 0;  // m_IK_RunRollEffect_DelayToReachMaxAngleFromZero
     f32 m_IK_Rotation_MaxSpeed = 0;  // +0x650 m_IK_Rotation_MaxSpeed
@@ -377,7 +389,7 @@ private:
 
     bool shotFeedback_ = false;  // +0x75C
 
-    // The recoil (human_puppet_fps_recoil.cpp; the constructor 0x10073C30 zeroes them, +0x744 −1)
+    // The recoil (HumanPuppetFPSMotion.cpp; the constructor 0x10073C30 zeroes them, +0x744 −1)
     // +0x608 m_IK_ShootRecoil_VerticalOffsetCurve_Default
     MathCurve* m_IK_ShootRecoil_VerticalOffsetCurve_Default = nullptr;
 

@@ -2,7 +2,7 @@
 // unlock, the locks a sequence switches back on, the tests of a failed unlock and of a try, and what a
 // lock's switch asks of its door's other locks.
 
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 

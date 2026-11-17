@@ -2,7 +2,7 @@
 
 #include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Puppet/ActionMaps.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 
 // BunnyPuppetActions (source): two parts of rabbids::BunnyPuppet (the class is in BunnyPuppet.h), in this order:
 //   the generic actions   the puppet's map of generic actions (vt+0x144, 0x10086A70 -> 0x100872F0): the kit's actions

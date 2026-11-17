@@ -3,8 +3,8 @@
 
 #include <cmath>
 
-#include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
@@ -15,15 +15,13 @@
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
 #include "Rabbids/Gameplay/Loot/ressource_spawner.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Library/MsvcAlgorithm.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/MsvcRuntime.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace Rabbids {

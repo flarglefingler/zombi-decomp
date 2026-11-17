@@ -4,11 +4,11 @@
 #include <cmath>
 #include <cstdio>
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 
 namespace Rabbids {
 namespace {

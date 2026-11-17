@@ -2,14 +2,13 @@
 
 #include <cmath>
 #include "Rabbids/Entity/Actor.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PadRumble.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Puppet/ActionMaps.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Effects/sfx_manager.h"
-#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 
 // BunnyPuppetSpecials.cpp: what makes a BunnyPuppet a special kind of zombie (rabbids::BunnyPuppet, see

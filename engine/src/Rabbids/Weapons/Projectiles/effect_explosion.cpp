@@ -3,18 +3,17 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/Entity/Actor.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/gmat_manager.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Audio/SoundManager.h"
 #include "Rabbids/Weapons/DamageInfo.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 #include "Rabbids/Effects/GFX_LightAnim.h"
 

@@ -1,7 +1,7 @@
 // rabbids::WeaponPerkForUpdagrade, a weapon's m_MyWeaponPerk (0x1005A850). docs/gameplay/workbench.md 2.
 #include "Rabbids/Weapons/weapon_perk_for_upgrade.h"
 
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 

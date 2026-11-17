@@ -259,7 +259,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 - **Status (2026-11-14):** OT-0274 closed (the third-person puppet is made by `SetupPuppets` when a view wants it; T100 retired) and the pad look's leftovers done (serializer masks, the snap vector and view projections checked under Unicorn, `aim_snap`): [open-traces/a-player-ui.md](open-traces/a-player-ui.md), Round 7. OT-0261, OT-0309, OT-0237, OT-0254, OT-0290 and OT-0304 are as before.
 
 - **Rows:** OT-0261, OT-0309, OT-0237, OT-0254, OT-0274, OT-0290, OT-0304 (S 1, M 5, L 1)
-- **Where:** Rabbids/Player (playable_actor_explore.cpp, human_puppet_fps_arms.cpp, player_manager*), Rabbids/Camera
+- **Where:** Rabbids/Player (PlayableActorSenses.cpp, HumanPuppetFPSArms.cpp, player_manager*), Rabbids/Camera
 - **Visible or audible?** OT-0261 / OT-0309 is the pad's look: `lookInput` is a different (blend-rate) model from 0x100EFA70 (springs, ramp timers, 90-degree timers, aim assist via the aiming-help manager 0x102B4280 and `rabbids::AimingHelper` 0x102B2050 on the zombie bodies, and the keyboard's strafe tracking); the PC options page has a `noAimingAssist` switch (+0x10D3), so the retail PC game has an assist. Visible on a gamepad. About 900 decompiled lines; the calibration-curve half is B (all 0).
 - **Start from:** 0x100EFA70 as a whole, with the offsets and data in firearms.md 7.4; OT-0237: the run roll sets Spine2 through SKL_OwnerRotationSet 0x10078E90 and reads CamProp1 after it; OT-0254: outfit by the save's shape 0x1026D7E0 / 0x1026E7C0 / 0x1027B0D0, rain channels; OT-0274: tried and reverted (the survivor third-person puppet's creation order and its generator draws 0x102BD180); OT-0290: one-frame input order (a full-suite round); OT-0304: the four cinematic-camera callers besides the two mirrored setters (0x102E07D0 / 0x102E0890).
 
@@ -315,9 +315,9 @@ Found by reading every code comment and `LOG_WARN` that says not mirrored, not t
 | N-A-06 | PlayerArms.cpp:294 | StartDirect of 0x32 (the aim) from 0x100EB600 after a raise is not mirrored | S; Rabbids/Behaviours/Player; visible if a weapon raise ends in the aim |
 | N-A-07 | Weapon_Entity.h:430, :373 | the weapon puppet's water test (0x10273F90 into +0x6A8), the upgrades' visuals, the game flow's sequence and the holster state's exit (0x10053D30) are not mirrored | S to M; Rabbids/Weapons |
 | N-A-08 | projectile_ray.cpp:35 | an SFX_ParticuleAutoDestroy trail (0x1011FDF0) class is not mirrored | S; Rabbids/Weapons/Projectiles, vfx; trail visible if a projectile uses it |
-| N-A-09 | puppet.h:603, Projectile_SentFromHand.cpp:41, playable_actor.h:102, :138 | the writer of Puppet +0x1F0 (0x10272BF0), the thrown projectile's destructor 0x10049880, the rest of PlayableActor's init after 0x100E00A0 and the writer of +0xCDC (0x100E2810) are untraced | S each; gamecode |
+| N-A-09 | puppet.h:603, Projectile_SentFromHand.cpp:41, PlayableActor.h:102, :138 | the writer of Puppet +0x1F0 (0x10272BF0), the thrown projectile's destructor 0x10049880, the rest of PlayableActor's init after 0x100E00A0 and the writer of +0xCDC (0x100E2810) are untraced | S each; gamecode |
 | N-A-10 | steering.h:57, :86 | the speed variations' re-rolls (0x102824B0) drive nothing here (only the table cursor moves) and climbing's GoTo (0x10281FF0) is not mirrored | S to M; Rabbids/Puppet; zombie climbing and speed variation |
-| N-A-11 | human_puppet_fps.cpp:258 | OBJ_ZoomSet(object, +0x3C) before the sight steering (0x1007AEC0) is not mirrored | S; Rabbids/Player |
+| N-A-11 | HumanPuppetFPS.cpp:270 | OBJ_ZoomSet(object, +0x3C) before the sight steering (0x1007AEC0) is not mirrored | S; Rabbids/Player |
 | N-A-12 | GameObject.cpp:253, objects.cpp:1353, GameObject.h:187 | a hierarchy child's kept local position (+0xC, 0x62F7F0 / 0x62F540) and what flag 0x300 does in the exe are untraced | S; LyN/Objects |
 | N-A-13 | NodeAction.h:49 | the action number that follows a tree variable (+0xB0, 0x77BD30) is not mirrored (nothing the engine runs sets it) | S, probably B after a data check; LyN/Actions |
 | N-A-14 | slib/play_modes.cpp:510, snl/link.cpp:65 | a stop that lets the queued files play out (mode flag 0x100, no shipped chain has it) and the registry's insert 0xB7E6E0 are untraced | S; mostly B (no shipped chain) |
@@ -486,7 +486,7 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 | `Rabbids/Bunnies/BunnyController/BunnyControllerStates.cpp:566` | zombie: a scripted phase's punch (0x4000008) isn't mirrored | B: OT-0654, OT-0661 (no phase in the data waits 0x4000008) |
 | `Rabbids/Bunnies/BunnyController/BunnyControllerStates.cpp:1388` | zombie: brain state 0x%X isn't mirrored (0x16 and 0x17, the wolf trap's states) | B: OT-0686, OT-0685 (no AI_WolfTrap instance in the data; eat-the-dead is cut content) |
 | `Rabbids/Puppet/Steering.cpp:98` | STEERING_SPEED_MAX_RUN_CURVE isn't implemented | B: OT-0355 (0 in every puppet) |
-| `Rabbids/Player/PlayableActor/playable_actor.cpp:51` | the move CalibrationCurve (FUN_100E3290) isn't implemented | B: OT-0238 (all 0); the rest of the pad look is A-23 |
+| `Rabbids/Player/PlayableActor/PlayableActor.cpp:66` | the move CalibrationCurve (FUN_100E3290) isn't implemented | B: OT-0238 (all 0); the rest of the pad look is A-23 |
 | `LyN/Pilot/EdgeLinkBuilder.cpp:286, PathfinderCorners.cpp:220` | segment navlink edge mode 1/2, hinge frame 0x41B160 isn't transcribed | B: OT-0474, OT-0576 (0x401EE0 sets mode 0) |
 | `LyN/Actions/Tree/NodeMix.cpp:23, Tree.cpp:46` | ACT mix mode by the lead 0x77F600 / node types layer, speed mix aren't implemented | B: OT-0579, OT-0581 (0 nodes of those types in 1,695 .act) |
 | `LyN/EdgeAnimation/Blend.cpp:21, EdgeAnimation.cpp:34` | edgeAnim: a path isn't implemented / bit-packed channels throw | B: OT-0580 (census: 0) |
@@ -654,7 +654,7 @@ The A tables kept 52 rows whose Verification column says DONE, CLOSED or STALE (
 | OT-0233 | CLOSED | (Round 4): the caller is the player manager's 0x102DC6D0(slot, matrix) (the game flow's start 0x1019D320 through it): with the slot's actor and no ne |
 | OT-0234 | DONE | the Torch edge is held and changed: 0x100E36F0's end tests the action's vt+0x1C (held), its set's bit 31 (+0x8 + set*8, the controller's set +0x250 |
 | OT-0235 | DONE | (Round 4, 2026-11-12): vt+0xB4 (0x100E11A0) is the Entity's BeforeDestroy_CB's teardown (0x1025B930, hooked by the Entity's reset 0x1025CE00, which t |
-| OT-0236 | DONE | (Round 4): `PlayableActor::reset` (`playable_actor_reset.cpp`) mirrors 0x100E7C70 in the DLL's order (every field mapped on the members; vt+0x218 |
+| OT-0236 | DONE | (Round 4): `PlayableActor::reset` (`PlayableActorPuppets.cpp`) mirrors 0x100E7C70 in the DLL's order (every field mapped on the members; vt+0x218 |
 | OT-0241 | DONE | (Round 4): traced `0xAEABB0` -> `0xADE670` (a placement on an occupied depth is dropped; the check is that the node's definition has its owning movie |
 | OT-0243 | DONE | the first-person puppet's vt+0x10 IS the base Puppet reset: the FPS vtable (0x10322B00..) names 0x10276570 in slot +0x10 (data xref 0x10322B08), as |
 | OT-0246 | CLOSED | (Round 4): census over 39 game runs and the nine movies idle: the scripts enumerate objects 201 times, all plain objects (never `_global`, a class, a |
@@ -695,7 +695,7 @@ The A tables kept 52 rows whose Verification column says DONE, CLOSED or STALE (
 | OT-0305 | STALE | the only caller of 0x10263490 is the death behaviour's update (0x10262D80, vtable 0x1031A388 + 0x14), mirrored in `DeathBehaviours.cpp:259` (`zd_Fla |
 | OT-0308 | CLOSED | see OT-0257 |
 | OT-0310 | CLOSED | (Round 4): the object maker `0xAE0A10` gives every object its `+4` from the context's `+0x508`, a record `0xAD7040` allocates at the context's start, |
-| OT-0312 | DONE | (Round 4): `HumanPuppetFPS::handIk` (`human_puppet_fps_hand_ik.cpp`, solver 0x10011820 in `Rabbids/Math/ik_arm.h`): for a weapon in hand that isn't type 6 |
+| OT-0312 | DONE | (Round 4): `HumanPuppetFPS::handIk` (`HumanPuppetFPSArms.cpp`, solver 0x10011820 in `Rabbids/Math/InverseKinematics.h`): for a weapon in hand that isn't type 6 |
 | OT-0318 | CLOSED | (Round 4): the players' flags word is the `.fir`'s `m_flags` (`0x70CB20` -> `0x70CDC0`, ORed into `+0x18` by `0x63E710`); bit 0 is the screen-space b |
 | OT-0320 | DONE | (Round 4): the words +0x8C8..+0x908 the medicine's slip writes (slots 13..29) are the screen's own members, now written (`AppInventory::hotkeyWordSet |
 | OT-0321 | DONE | (Round 4): the hand IK is mirrored (see OT-0312); the arm offsets of 0x10076760 were mirrored already (`armsOffset`, the row's text was stale); the f |
@@ -719,7 +719,7 @@ Rows only partly stale (keep the rest as A): OT-0164 (its 'sorts each mesh parti
 | OT-1057 | `engine/src/Rabbids/Bunnies/BunnyActor/BunnyActor.cpp:272-273` | 'only the tuning's armoured zombie sets them, 0x100994A0, [I] not mirrored': `armouredTake` sets them (BunnyActorSpecials.cpp:155-157) | **fixed 2026-11-13 (L8)**: the comment is the reset's full list now |
 | OT-1058 | `engine/src/Rabbids/Bunnies/BunnyActor/BunnyActor.h:22-23, BunnyActor.cpp:387-388` | 'Its loot and serum callbacks and the auto-injector aren't mirrored' and 'the loot's callback ... isn't mirrored': mirrored (BunnyActorLoot.cpp, BunnyActorLoot.cpp, serum_->beforeDestroy at BunnyActor.cpp:296) | **fixed 2026-11-13 (L8)**: `BunnyActor.h` and `BunnyActor.cpp` say what is mirrored |
 | new | `engine/src/LyN/World/Objects.cpp:1499` | '(the physics steps, 0xB690A0 / 0xB68FA0 / 0xB68CA0: MOTION isn't implemented)': MOTION is implemented (motion::Modifier at objects.cpp:27, :357-359; roadmap MOTION packages 1-7); the comment can say which step runs where | **fixed 2026-11-14**: it says the physics steps run once a frame in the host's frame, `Physics::update`, 0x647E00(1) |
-| new | `engine/src/Rabbids/Player/PlayableActor/playable_actor_interaction.cpp:140` | 'behaviours 0x3D and 0x43 aren't mirrored': 0x3D is `BehaviourPairedPlayer` (Behaviour.cpp:92) and 0x43 is `BehaviourBackpack` (PlayerInteraction.h:137) | **fixed 2026-11-14**: it names the two behaviours' classes |
+| new | `engine/src/Rabbids/Player/PlayableActor/PlayableActorSenses.cpp:153` | 'behaviours 0x3D and 0x43 aren't mirrored': 0x3D is `BehaviourPairedPlayer` (Behaviour.cpp:92) and 0x43 is `BehaviourBackpack` (PlayerInteraction.h:137) | **fixed 2026-11-14**: it names the two behaviours' classes |
 | new | `docs/deviations.md T45 (6)` | 'of the player manager's init (0x102DD2B0) only the sound helper on m_LoadingSoundBank': OT-0258 mirrored it whole in `PlayerManager::init` (2026-11-12) | **fixed 2026-11-14**: struck through, `PlayerManager::init` mirrors the init whole |
 
 ### 5.3 `d.md`: the 166 rows

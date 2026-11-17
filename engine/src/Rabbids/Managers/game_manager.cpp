@@ -5,8 +5,8 @@
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
 namespace Rabbids {
 

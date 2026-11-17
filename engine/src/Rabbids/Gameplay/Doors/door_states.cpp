@@ -4,19 +4,17 @@
 #include <cmath>
 
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
-#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Math/Vector.h"
 
 namespace Rabbids {
 

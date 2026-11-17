@@ -10,7 +10,7 @@ The minimap is the DRC manager's application 11 (`rabbids::MiniMap`, `DRC_AppMin
 
 ## 2. The level's objects and the players list's lists [V]
 
-The minimap draws from the players list's lists (`rabbids::PlayerManager`, `DAT_103952F4`, the minimap's part of it `player_manager_minimap.cpp`), which the level's objects fill:
+The minimap draws from the players list's lists (`rabbids::PlayerManager`, `DAT_103952F4`, the minimap's part of it `PlayerManagerMiniMap.cpp`), which the level's objects fill:
 
 | List | Entries | Filled by |
 |---|---|---|

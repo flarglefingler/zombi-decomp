@@ -1,12 +1,12 @@
 #include "Rabbids/UserInterface/GamePad/MountedWeapon/AppMountedWeapon.h"
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 
 #include "Rabbids/Camera/cam_base_camera.h"
 #include "Rabbids/Gameplay/MountedWeapon.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 
 namespace Rabbids {
 namespace {

@@ -2,7 +2,7 @@
 #include <string>
 
 #include "Rabbids/UserInterface/Hud/HudDrc.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 
 namespace Rabbids {
 

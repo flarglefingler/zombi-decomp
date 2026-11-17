@@ -10,6 +10,14 @@
 #include "Abi/Reflection.h"
 #include "Abi/ReflectionValue.h"
 #include "Gear/Math/Math.h"
+#include "Gear/Logging/Log.h"
+
+// Reflection (header): the gamecode's reader of the reflected tuning data (docs/formats/reflection.md).
+// Holds the reflx:: reader (File: a parsed .reflx / .rflxi; View: one struct's fields, the instance over the class
+// defaults; Reflected: the pair of files) and Tuning, the class every gamecode class reads its reflected fields
+// through (f / i / u / b / v / key by field name; a missing field is logged and read as 0). The reflx:: reader's
+// code is Reflection.cpp, the separate zd_reflx library (it includes only what the gamecode may).
+// Was: Reflection.h (the reflx:: reader), Tuning.h (Tuning)
 
 // Reflection data: the gamecode's tuning values, as fields of reflected classes. A `.reflx`
 // holds an instance's values, a `.rflxi` its class's defaults; the instance lists only what it
@@ -121,9 +129,9 @@ private:
     Found find(std::string_view name) const;
 
     // A view made from this one's nodes, holding its buffer's tree too
-    View keep(View v) const {
-        v.owned_ = owned_;
-        return v;
+    View keep(View view) const {
+        view.owned_ = owned_;
+        return view;
     }
 
     std::shared_ptr<const File> instance_, defaults_;
@@ -155,3 +163,40 @@ std::vector<u8> encodeNode(const Node& node);
 Node decodeNode(const std::vector<u8>& bytes);
 
 }  // namespace reflx
+
+namespace Rabbids {
+
+// Reads the gamecode's reflected fields for the rabbids:: classes. Every tuning value comes from
+// the data (the instance over its class defaults); a field that is missing from both is an error
+// in our reading, logged, and read as 0.
+class Tuning {
+public:
+    Tuning(const reflx::View& view, std::string_view what) : view_(view), what_(what) {}
+
+    f32 f(const char* name) const { return get(view_.f32Field(name), name, 0.0f); }
+    i32 i(const char* name) const { return get(view_.i32Field(name), name, 0); }
+    u32 u(const char* name) const { return get(view_.u32Field(name), name, 0u); }
+    bool b(const char* name) const { return get(view_.boolField(name), name, false); }
+    Gear::Vec3 v(const char* name) const { return get(view_.vec3Field(name), name, Gear::Vec3{}); }
+
+    // A curve or object key; 0 when the data says null.
+    u32 key(const char* name) const { return get(view_.keyField(name), name, 0u); }
+
+    const reflx::View& view() const { return view_; }
+
+private:
+    template <class T>
+    T get(const std::optional<T>& value, const char* name, T fallback) const {
+        if (value) return *value;
+
+        // 9003: the log code of a field that is missing from the instance and from the defaults
+        Gear::logCoded("Rabbids", Gear::Severity::Error, 9003, "%s: no field %s in the reflection data", what_.c_str(),
+                       name);
+        return fallback;
+    }
+
+    reflx::View view_;
+    std::string what_;
+};
+
+}  // namespace Rabbids

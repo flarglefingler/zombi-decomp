@@ -8,6 +8,10 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/Reflection/Reflection.h"
 
+// Inventory: rabbids::Inventory, the player's inventory AI (PlayerInventory.obj). It maps each item type to its
+// pickup prefab, keeps one live copy of the pickup of each type the player has held, and forwards the counts and
+// the slots to the GamePad inventory application (AppInventory). docs/gameplay/inventory.md 2.1.
+//
 // rabbids::Inventory (hash 0xC8BAFFAE, size 0x590, registration 0x1024A8A0, constructor 0x10249D80,
 // vtable 0x10344B78): the player's inventory, PlayerInventory.obj's AI, copied by the actor's spawn
 // (PA+0xDB0). It knows each item type's pickup prefab and keeps one live copy of the pickup of each
@@ -41,17 +45,17 @@ public:
     // 0x1024A110 / 0x1024A1C0: an item added (the template's stack size or clip for countMax −1 or
     // a weapon or ammunition type; the application's add, then the type's instance). The DLL returns
     // nothing; the count the application placed (0 without it) is returned for the tools
-    i32 add(i32 type, const Gear::Mat4& matrix, i32 count, i32 countMax, bool flag);
-    i32 add(i32 type, i32 count, i32 countMax, bool flag);
+    i32 add(i32 type, const Gear::Mat4& matrix, i32 count, i32 countMax, bool notice);
+    i32 add(i32 type, i32 count, i32 countMax, bool notice);
 
     // 0x1024A290: `count` of `type` fits
     bool fits(i32 type, i32 count) const;
 
     // 0x10249EC0: the instance of `type` (its index in m_InventoryItems): the existing one, else the
     // type's pickup prefab duplicated into the first free entry or a new one; −1 without a prefab.
-    // (Its save's part, 0x101BB530 with `flag`, and the game player's 0x10199D90: [I] not mirrored;
+    // (Its save's part, 0x101BB530 with `flag` (`notice`), and the game player's 0x10199D90: [I] not mirrored;
     // the game player's 0x1019A820 / 0x1019A280 for 0x208 / 0x209 neither)
-    i32 itemInstance(i32 type, bool flag);
+    i32 itemInstance(i32 type, bool notice);
 
     // 0x1024A360: the index of `type`'s instance, −1 none
     i32 indexOf(i32 type) const;
@@ -60,12 +64,14 @@ public:
     i32 firstWeapon() const;
 
     // m_InventoryItems' entry: its type and its pickup's object (SCR_ObjRefResolve), null when gone
-    // 0x1024A3A0: the instances whose type is within [lo, hi]
-    i32 countInRange(i32 lo, i32 hi) const {
-        i32 n = 0;
-        for (const auto& e : m_InventoryItems)
-            if (lo <= e.type && e.type <= hi) n++;
-        return n;
+    // 0x1024A3A0: the instances whose type is within [firstType, lastType]
+    i32 countInRange(i32 firstType, i32 lastType) const {
+        i32 count = 0;
+
+        for (const auto& item : m_InventoryItems)
+            if (firstType <= item.type && item.type <= lastType) count++;
+
+        return count;
     }
 
     i32 itemType(i32 index) const { return m_InventoryItems[size_t(index)].type; }
@@ -102,8 +108,8 @@ public:
     // own the workbench lists): its init (0x10059B80) with a game player sets each one it can have of
     // a weapon type 1..0x16 as the player's bit says (0x1019A240 → 0x100543C0), and the bit's set
     // (0x10199E40) and the workbench (0x1021FA00, 0x1021E310) keep it so. [I] The instances aren't
-    // made here (docs/deviations.md T71 (3)): `s`, read off the model's values, takes the bits
-    static void templatePerks(WeaponStats& s, const Player* gp);
+    // made here (docs/deviations.md T71 (3)): `stats`, read off the model's values, takes the bits
+    static void templatePerks(WeaponStats& stats, const Player* player);
 
     // The inventory's game player (+0x58C), else player 0 (the original's instances take
     // 0x102DB660's first live player)
@@ -133,9 +139,9 @@ public:
     // 0x1024A2E0: a shot: the equipped slot's count − 1
     bool shotTaken();
 
-    // 0x1024A630: n rounds of the equipped weapon's ammunition moved into its slot (0x101F9240), the
+    // 0x1024A630: `rounds` rounds of the equipped weapon's ammunition moved into its slot (0x101F9240), the
     // ammunition's instance forgotten once none is left (0x1024A6C0); false without
-    bool transfer(i32 n);
+    bool transfer(i32 rounds);
     i32 mountedWeaponReload(i32 current, i32 capacity);  // 0x1024A2C0
 
     // 0x1024A6C0: the instance of `type` forgotten (its entry's type −1)
@@ -161,20 +167,23 @@ public:
 
 private:
     struct Template {
-        i32 type = -1;     // m_ItemType (+0)
-        u32 prefab = 0;    // m_ItemTemplate (+4)
+        i32 type = -1;   // m_ItemType (+0)
+        u32 prefab = 0;  // m_ItemTemplate (+4)
     };
 
     struct Item {
-        i32 type = -1;              // m_ItemType (+0)
+        i32 type = -1;           // m_ItemType (+0)
         OBJRef* item = nullptr;  // m_Item (+4): the pickup's copy
     };
 
-    std::array<Template, 112> m_InventoryItemsTemplate{};  // m_InventoryItemsTemplate (+0x30)
-    std::vector<Item> m_InventoryItems;                // m_InventoryItems (+0x570)
-    AppInventory* app_ = nullptr;            // +0x580
-    bool reloadPick_ = false;                // +0x584
-    Player* player_ = nullptr;            // +0x58C
+    // The reflected template array's size (0x1024A8A0: 112 entries of {m_ItemType, m_ItemTemplate})
+    static constexpr size_t kItemTemplateCount = 112;
+
+    std::array<Template, kItemTemplateCount> m_InventoryItemsTemplate{};  // m_InventoryItemsTemplate (+0x30)
+    std::vector<Item> m_InventoryItems;                                   // m_InventoryItems (+0x570)
+    AppInventory* app_ = nullptr;                                         // +0x580
+    bool reloadPick_ = false;                                             // +0x584
+    Player* player_ = nullptr;                                            // +0x58C
 };
 
 }  // namespace Rabbids

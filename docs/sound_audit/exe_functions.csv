@@ -1927,7 +1927,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0xb61080,0x320,curve,k3d curve load / evaluate (shared with sound),MIRRORED,engine/src/LyN/Events/TrackList.cpp:116,,
 0xb613a0,0x70,curve,k3d curve load / evaluate (shared with sound),HELPER,,,
 0xb61410,0x40,curve,k3d curve load / evaluate (shared with sound),TRIVIAL,,,
-0xb61450,0x70,curve,k3d curve load / evaluate (shared with sound),MIRRORED,engine/src/Rabbids/Math/Curves.h:10,,
+0xb61450,0x70,curve,k3d curve load / evaluate (shared with sound),MIRRORED,engine/src/Rabbids/Math/Vector.h:205,,
 0xb614c0,0x3c0,curve,k3d curve load / evaluate (shared with sound),MIRRORED,engine/src/LyN/K3D/Curve.cpp:47,,
 0xb61880,0x70,curve,k3d curve load / evaluate (shared with sound),MIRRORED,engine/src/LyN/K3D/Curve.cpp:43,,
 0xb618f0,0x100,curve,k3d curve load / evaluate (shared with sound),MIRRORED,engine/src/LyN/K3D/Curve.cpp:74,,

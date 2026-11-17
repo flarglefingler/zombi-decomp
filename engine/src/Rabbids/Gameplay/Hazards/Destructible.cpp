@@ -3,13 +3,12 @@
 #include <cmath>
 
 #include "Abi/Physics.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Gameplay/minimap_danger.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 #pragma clang fp contract(off)
 

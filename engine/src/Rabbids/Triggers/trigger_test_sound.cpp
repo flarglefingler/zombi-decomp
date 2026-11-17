@@ -1,7 +1,7 @@
 // sharedLib::TriggerTest's sound test (docs/gameplay/ambient_animals.md 6): the animals managers'
 // "Stop Animals" sequences ask whether SLib raises a sound signal.
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Triggers/TriggerTest.h"
 

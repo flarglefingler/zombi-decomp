@@ -67,7 +67,7 @@ public:
     static SpawnData spawnDataOf(const reflx::View& spawn);
 
     // 0x1027B110(shape, variant, head, skinSet, skinColor, colours): the picks, with the gamecode's
-    // random numbers (Rabbids/Library/Random.h): with no head (+0x5C) and a heads' list (m_HeadsListId,
+    // random numbers (Rabbids/Library/MsvcRuntime.h): with no head (+0x5C) and a heads' list (m_HeadsListId,
     // +0x30), a head from it when `head` is 0 (0x102BD180(1, list); nonzero, the list's entry of
     // that index instead: 0x102BD040, not mirrored); the skin set (+0x64) and skin colour (+0x6C)
     // as given (the arguments at [ebp+0x10], +0x14, +0x18: the zombies' spawn gives -1, -1, 0, 0,

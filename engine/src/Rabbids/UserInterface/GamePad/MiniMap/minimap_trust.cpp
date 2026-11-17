@@ -2,8 +2,8 @@
 // (docs/gameplay/minimap.md 4.8). Nothing in the DLL asks it (+0x444's 0x200000 is never set): it stays
 // closed.
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
 namespace Rabbids {
 

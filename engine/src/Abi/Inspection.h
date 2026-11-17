@@ -937,7 +937,7 @@ public:
     virtual i32 pickupsGet(PickupState* out, i32 max) = 0;
 
     // The second of the local time the gamecode reads (the characters manager's reset reseeds its
-    // random generator with it, Rabbids/Library/LocalTime.h): fixed so a run is reproducible, or -1 for the
+    // random generator with it, Rabbids/Library/MsvcRuntime.h): fixed so a run is reproducible, or -1 for the
     // clock's. Before the kit's managers are loaded.
     virtual void localSecondSet(i32 second) = 0;
 

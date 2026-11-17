@@ -4,7 +4,7 @@
 
 #include "Abi/AiModel.h"
 #include "Gear/Math/Math.h"
-#include "Rabbids/Audio/sound_kit_player.h"
+#include "Rabbids/Audio/SoundPlayers.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::SoundManager (hash 0xC0C58179, size 0x260, registration 0x102A5BC0, constructor
@@ -46,6 +46,7 @@ public:
     // +0x84: the progression through the bind that 0x102A5370 read last: instance parameter 5 of the
     // first side's cross-faded sound (the second side's gets 1 − it)
     f32 progression() const { return progression_; }
+
     ~SoundManager() override;
 
     // vt+0x0C (0x102A5770): the attach, the AIManager's +0x40, the field list emptied. [I] As for

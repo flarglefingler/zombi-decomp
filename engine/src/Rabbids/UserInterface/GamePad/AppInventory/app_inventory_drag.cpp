@@ -1,5 +1,5 @@
 // rabbids::AppInventory's drag and drop (0x101FD700) and its touch zones (0x101F39A0): the GamePad's
-// touch, on PC the mouse's left button (the controller's touch, player_manager_touch.cpp). An item
+// touch, on PC the mouse's left button (the controller's touch, PlayerManagerInput.cpp). An item
 // pressed and held is dragged; dropped on a slot it moves there, swaps or stacks (ammunition onto
 // its weapon); on the trash it's dropped at the feet; elsewhere its quick slot is cleared; a press
 // and a release on the same slot within 0.2 s select it; the scroll bar drags the slots.
@@ -12,11 +12,11 @@
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
 #include "Rabbids/UserInterface/Hud/HudBagItem.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace Rabbids {

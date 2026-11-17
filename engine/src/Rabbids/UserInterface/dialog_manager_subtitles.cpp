@@ -7,8 +7,8 @@
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/UserInterface/Hud/hud_subtitle.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
 namespace Rabbids {
 

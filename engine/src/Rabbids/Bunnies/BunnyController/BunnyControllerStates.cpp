@@ -10,7 +10,7 @@
 #include <limits>
 
 #include "Gear/Logging/Log.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Behaviours/Zombies/ZombieEnvironmentGrabs.h"
 #include "Rabbids/Behaviours/Zombies/ZombieGrabs.h"
 #include "Rabbids/Behaviours/Zombies/ZombieSpecials.h"
@@ -21,13 +21,12 @@
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Bunnies/BunnyController/BunnyController.h"
-#include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Gameplay/Traversal/crouch_area.h"
 #include "Rabbids/Gameplay/Traversal/ladder.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 
 // The zombie's brain's states (Rabbids/Bunnies/BunnyController/BunnyController.h; docs/gameplay/zombies.md 4.4).
 namespace Rabbids {

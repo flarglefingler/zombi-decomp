@@ -3,10 +3,10 @@
 #include <memory>
 
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Behaviours/Player/PlayerArms.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 
 // The behaviours of PlayerShooting.h, in the order of the header: the shot (0x20), its release (0x21), the refire
 // (0x5F), the reload (0x22), the melee swing (0x3F) and the push (0x2B). Each part keeps the addresses of the

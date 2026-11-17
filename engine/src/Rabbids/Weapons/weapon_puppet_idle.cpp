@@ -1,6 +1,6 @@
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 
 namespace Rabbids {
 

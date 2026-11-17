@@ -1,9 +1,8 @@
 // rabbids::GameManager's markers: the objects the minimap shows with an icon (docs/gameplay/minimap.md 5).
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/GameManager.h"
 
 namespace Rabbids {

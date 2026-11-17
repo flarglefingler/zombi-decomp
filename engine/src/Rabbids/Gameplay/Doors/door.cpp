@@ -5,9 +5,9 @@
 #include "Gear/Logging/Log.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Bunnies/InterestManager.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Gameplay/Traversal/Crossable_Gen.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/Flow/Loading/dyn_loading.h"
 #include "Rabbids/Flow/Loading/synchro_loading.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
@@ -15,12 +15,10 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Gameplay/nav_geometry_ghost.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Audio/SoundManager.h"
-#include "Rabbids/Reflection/Tuning.h"
-#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 
