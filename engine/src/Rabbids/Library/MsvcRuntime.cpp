@@ -2,15 +2,14 @@
 
 #include <ctime>
 
-// MsvcRuntime (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   LocalTime.cpp                      (no class of its own)
+// The local clock's second the gamecode reads from the C runtime (the other half of MsvcRuntime.h; the
+// header says what the rest of the file's family holds).
+// Was: LocalTime.cpp
 
 namespace Rabbids {
 
 namespace {
-i32 g_second = -1;
+i32 g_second = -1;  // the tools' fixed second (-1: the clock's)
 }  // namespace
 
 i32 localSecond() {
@@ -18,10 +17,10 @@ i32 localSecond() {
 
     // 0x103019D0: _time64, _localtime64, tm_sec
     const std::time_t now = std::time(nullptr);
-    std::tm t{};
-    localtime_r(&now, &t);
+    std::tm localTime{};
+    localtime_r(&now, &localTime);
 
-    return t.tm_sec;
+    return localTime.tm_sec;
 }
 
 void localSecondSet(i32 second) { g_second = second; }

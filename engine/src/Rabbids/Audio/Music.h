@@ -8,11 +8,15 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Triggers/trigger.h"
 
-// Music (header): MusicManager, MusicPlayer.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   MusicManager.h                     MusicManager
-//   MusicPlayer.h                      MusicPlayer
+// Music (header): the game's background music.
+// MusicManager is the one object that plays a music at a time, by id and priority (ZombiU_Musics.sld);
+// MusicPlayer is the level object (SND_Music_*) that asks the manager for a music when its tests pass.
+// Both are AI models of the gamecode (rabbids::MusicManager, rabbids::MusicPlayer); the manager is
+// found through the AI manager's +0x88 (the instance() accessor).
+// docs/formats/sound.md, Music.
+//
+// Was: MusicManager.h, MusicPlayer.h. The classes keep the comments of their old files below, with the
+// addresses and markers.
 
 namespace Rabbids {
 
@@ -59,8 +63,8 @@ public:
 
 private:
     MDF* snl_ = nullptr;  // +0x34: the object's SNL modifier (OBJ_MDFGetByID 0x29, ID 0)
-    i32 current_ = -1;       // +0x38
-    i32 priority_ = -1;      // +0x3C
+    i32 current_ = -1;    // +0x38
+    i32 priority_ = -1;   // +0x3C
 };
 
 // Tools only (Rabbids/Flow/flow_log.h, docs/deviations.md #7): a music request or its answer for
@@ -94,7 +98,7 @@ public:
 private:
     // A test of the pair: true when the trigger's method returns non-zero (0x102FE8D0); a trigger
     // without a method is `empty`
-    static bool passed(const ai::Trigger& t, bool* empty);
+    static bool passed(const ai::Trigger& trigger, bool* empty);
 
     ai::Trigger m_Test1;               // +0x30 m_Test1
     i32 m_Operator = 0;                // +0xB0 m_Operator

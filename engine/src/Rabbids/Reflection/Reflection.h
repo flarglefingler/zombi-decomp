@@ -12,13 +12,12 @@
 #include "Gear/Math/Math.h"
 #include "Gear/Logging/Log.h"
 
-// Reflection (header): Tuning.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Reflection.h                       (no class of its own)
-//   Tuning.h                           Tuning
-
-namespace Rabbids {}  // namespace Rabbids
+// Reflection (header): the gamecode's reader of the reflected tuning data (docs/formats/reflection.md).
+// Holds the reflx:: reader (File: a parsed .reflx / .rflxi; View: one struct's fields, the instance over the class
+// defaults; Reflected: the pair of files) and Tuning, the class every gamecode class reads its reflected fields
+// through (f / i / u / b / v / key by field name; a missing field is logged and read as 0). The reflx:: reader's
+// code is Reflection.cpp, the separate zd_reflx library (it includes only what the gamecode may).
+// Was: Reflection.h (the reflx:: reader), Tuning.h (Tuning)
 
 // Reflection data: the gamecode's tuning values, as fields of reflected classes. A `.reflx`
 // holds an instance's values, a `.rflxi` its class's defaults; the instance lists only what it
@@ -130,9 +129,9 @@ private:
     Found find(std::string_view name) const;
 
     // A view made from this one's nodes, holding its buffer's tree too
-    View keep(View v) const {
-        v.owned_ = owned_;
-        return v;
+    View keep(View view) const {
+        view.owned_ = owned_;
+        return view;
     }
 
     std::shared_ptr<const File> instance_, defaults_;
@@ -189,6 +188,8 @@ private:
     template <class T>
     T get(const std::optional<T>& value, const char* name, T fallback) const {
         if (value) return *value;
+
+        // 9003: the log code of a field that is missing from the instance and from the defaults
         Gear::logCoded("Rabbids", Gear::Severity::Error, 9003, "%s: no field %s in the reflection data", what_.c_str(),
                        name);
         return fallback;

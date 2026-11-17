@@ -7,12 +7,13 @@
 #include "Gear/Math/Random.h"
 #include "Rabbids/Library/Library.h"
 
-// MsvcRuntime (header): RandomTable, CrtRand.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   LocalTime.h                        (no class of its own)
-//   Random.h                           RandomTable
-//   MsvcAlgorithm.h                    CrtRand
+// What the gamecode takes from the C and C++ runtimes of its compiler (Visual C++ 2010), so that the
+// numbers and the orders it produces come out the same: the local clock's second (localSecond), the
+// DLL's own random generator with its table of floats (g_zd_Random, RandomTable, randomRange), the C
+// runtime's rand() and the algorithms built on it (CrtRand, randBelow, randomShuffle) and MSVC's std::sort
+// (msvcSort). The resources manager's lists use the last two (docs/gameplay/loot.md 8); the clock
+// reseeds the generator (the characters manager's reset). docs/deviations.md T335 for the CRT's rand.
+// Was: LocalTime.h, Random.h, MsvcAlgorithm.h
 
 namespace Rabbids {
 
@@ -36,27 +37,33 @@ extern Gear::Rand17 g_zd_Random;  // DAT_1035C010
 
 // DAT_10397CA0 and its cursor DAT_10399CA0 (in .bss: 0 at start)
 struct RandomTable {
-    f32 values[2048] = {};
+    static constexpr u32 kEntryCount = 2048;        // the table's floats (2,048 steps of the generator)
+    static constexpr u32 kIndexMask = 0x7FF;        // the cursor wraps at the entry count (DAT_10399CA0++ & 0x7FF)
+    static constexpr u32 kScaleBits = 0x37000040u;  // 1 / 131071 as float bits (the fill's mulss constant)
+
+    f32 values[kEntryCount] = {};
     u32 cursor = 0;
 
     // 0x102FDE30: 2,048 steps of the generator, each (s >> 8 ^ s) as a float times 1 / 131071
     // (the constant 0x37000040, mulss). rabbids_Library_start calls it, then 0x102FDE80, which
     // calls it again at its end: the table holds the second fill, the generator 4,096 steps on.
-    void fill(Gear::Rand17& r) {
-        const f32 k = std::bit_cast<f32>(0x37000040u);
-        for (f32& v : values) v = f32(i32(r.step())) * k;
+    void fill(Gear::Rand17& generator) {
+        const f32 scale = std::bit_cast<f32>(kScaleBits);
+
+        for (f32& value : values) value = f32(i32(generator.step())) * scale;
     }
 
     // An entry, the cursor moved on (DAT_10397CA0[DAT_10399CA0++ & 0x7FF])
-    f32 next() { return values[cursor++ & 0x7FF]; }
+    f32 next() { return values[cursor++ & kIndexMask]; }
 };
 
 extern RandomTable g_zd_RandomTable;
 
 // 0x10046D90(a, b): a + the generator's next value modulo |b − a|
 inline i32 randomRange(i32 a, i32 b) {
-    const i32 n = b - a;
-    return i32(g_zd_Random.step()) % (n < 0 ? -n : n) + a;
+    const i32 span = b - a;
+
+    return i32(g_zd_Random.step()) % (span < 0 ? -span : span) + a;
 }
 
 // The C runtime's rand() and the two standard algorithms the DLL's resources manager runs on its
@@ -76,20 +83,26 @@ extern CrtRand g_zd_CrtRand;
 // draw, RAND_MAX 0x7FFF; chunks gathered while their span is below n − 1, the draw done again
 // while it falls in the span's last incomplete bucket)
 inline u32 randBelow(u32 n) {
+    constexpr u32 kRandBits = 15;       // the bits one rand() draw gives
+    constexpr u32 kRandMax = 0x7FFFu;   // RAND_MAX of the C runtime (the draws above it are not taken)
+
     for (;;) {
-        u32 r = 0, m = 0;
+        u32 value = 0;
+        u32 span = 0;
+
         if (n != 1) {
             do {
-                u32 x;
+                u32 chunk;
                 do {
-                    x = u32(g_zd_CrtRand.next());
-                } while (0x7FFFu < x);
-                r = (r << 15) | x;
-                m = (m << 15) | 0x7FFFu;
-            } while (m < n - 1);
+                    chunk = u32(g_zd_CrtRand.next());
+                } while (kRandMax < chunk);
+
+                value = (value << kRandBits) | chunk;
+                span = (span << kRandBits) | kRandMax;
+            } while (span < n - 1);
         }
 
-        if (!(m / n <= r / n && m % n != n - 1)) return r % n;
+        if (!(span / n <= value / n && span % n != n - 1)) return value % n;
     }
 }
 
@@ -98,27 +111,32 @@ inline u32 randBelow(u32 n) {
 template <class It>
 void randomShuffle(It first, It last) {
     if (first == last) return;
-    u32 i = 2;
-    for (It it = first + 1; it != last; ++it, ++i) {
-        const u32 j = randBelow(i);
-        std::swap(*it, *(first + j));
+
+    u32 count = 2;  // the index of the element being placed, plus one
+    for (It it = first + 1; it != last; ++it, ++count) {
+        const u32 partner = randBelow(count);
+        std::swap(*it, *(first + partner));
     }
 }
 
 namespace msvc_sort {
 
+constexpr std::ptrdiff_t kInsertionSortMax = 32;  // a range this long or shorter is sorted by insertion
+constexpr std::ptrdiff_t kMedianOfNineMin = 40;   // a range longer than this takes the median of nine as pivot
+
 template <class It, class Less>
-void med3(It a, It b, It c, Less less) {
-    if (less(*b, *a)) std::swap(*b, *a);
-    if (less(*c, *b)) {
-        std::swap(*c, *b);
-        if (less(*b, *a)) std::swap(*b, *a);
+void med3(It low, It middle, It high, Less less) {
+    if (less(*middle, *low)) std::swap(*middle, *low);
+
+    if (less(*high, *middle)) {
+        std::swap(*high, *middle);
+        if (less(*middle, *low)) std::swap(*middle, *low);
     }
 }
 
 template <class It, class Less>
 void median(It first, It mid, It last, Less less) {
-    if (40 < last - first) {
+    if (kMedianOfNineMin < last - first) {
         const auto step = (last - first + 1) / 8;
         med3(first, first + step, first + 2 * step, less);
         med3(mid - step, mid, mid + step, less);
@@ -133,10 +151,14 @@ template <class It, class Less>
 std::pair<It, It> unguardedPartition(It first, It last, Less less) {
     It mid = first + (last - first) / 2;
     median(first, mid, last - 1, less);
-    It pfirst = mid, plast = pfirst + 1;
+
+    It pfirst = mid;
+    It plast = pfirst + 1;
     while (first < pfirst && !less(*(pfirst - 1), *pfirst) && !less(*pfirst, *(pfirst - 1))) --pfirst;
     while (plast < last && !less(*plast, *pfirst) && !less(*pfirst, *plast)) ++plast;
-    It gfirst = plast, glast = pfirst;
+
+    It gfirst = plast;
+    It glast = pfirst;
     for (;;) {
         for (; gfirst < last; ++gfirst) {
             if (less(*pfirst, *gfirst)) continue;
@@ -151,6 +173,7 @@ std::pair<It, It> unguardedPartition(It first, It last, Less less) {
         }
 
         if (glast == first && gfirst == last) return {pfirst, plast};
+
         if (glast == first) {
             if (plast != gfirst) std::swap(*pfirst, *plast);
             ++plast;
@@ -167,19 +190,21 @@ std::pair<It, It> unguardedPartition(It first, It last, Less less) {
 template <class It, class Less>
 void insertion(It first, It last, Less less) {
     if (first == last) return;
+
     for (It next = first + 1; next != last; ++next) {
         auto val = *next;
+
         if (less(val, *first)) {
-            for (It p = next; p != first; --p) *p = *(p - 1);
+            for (It hole = next; hole != first; --hole) *hole = *(hole - 1);
             *first = val;
         } else {
-            It p = next;
-            for (It q = p - 1; less(val, *q); --q) {
-                *p = *q;
-                p = q;
+            It hole = next;
+            for (It before = hole - 1; less(val, *before); --before) {
+                *hole = *before;
+                hole = before;
             }
 
-            *p = val;
+            *hole = val;
         }
     }
 }
@@ -216,12 +241,15 @@ void adjustHeap(It first, std::ptrdiff_t hole, std::ptrdiff_t bottom, typename s
 
 template <class It, class Less>
 void heapSort(It first, It last, Less less) {
-    const std::ptrdiff_t n = last - first;
-    if (1 < n)
-        for (std::ptrdiff_t hole = n / 2; 0 < hole;) {
+    const std::ptrdiff_t count = last - first;
+
+    if (1 < count) {
+        for (std::ptrdiff_t hole = count / 2; 0 < hole;) {
             --hole;
-            adjustHeap(first, hole, n, *(first + hole), less);
+            adjustHeap(first, hole, count, *(first + hole), less);
         }
+    }
+
     for (; 1 < last - first; --last) {
         auto val = *(last - 1);
         *(last - 1) = *first;
@@ -232,10 +260,11 @@ void heapSort(It first, It last, Less less) {
 template <class It, class Less>
 void sort(It first, It last, std::ptrdiff_t ideal, Less less) {
     std::ptrdiff_t count;
-    for (; 32 < (count = last - first) && 0 < ideal;) {
+    for (; kInsertionSortMax < (count = last - first) && 0 < ideal;) {
         const std::pair<It, It> mid = unguardedPartition(first, last, less);
         ideal /= 2;
         ideal += ideal / 2;
+
         if (mid.first - first < last - mid.second) {
             sort(first, mid.first, ideal, less);
             first = mid.second;
@@ -245,7 +274,7 @@ void sort(It first, It last, std::ptrdiff_t ideal, Less less) {
         }
     }
 
-    if (32 < count)
+    if (kInsertionSortMax < count)
         heapSort(first, last, less);
     else if (1 < count)
         insertion(first, last, less);

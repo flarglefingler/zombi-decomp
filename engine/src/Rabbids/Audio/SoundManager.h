@@ -46,6 +46,7 @@ public:
     // +0x84: the progression through the bind that 0x102A5370 read last: instance parameter 5 of the
     // first side's cross-faded sound (the second side's gets 1 − it)
     f32 progression() const { return progression_; }
+
     ~SoundManager() override;
 
     // vt+0x0C (0x102A5770): the attach, the AIManager's +0x40, the field list emptied. [I] As for

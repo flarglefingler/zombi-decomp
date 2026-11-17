@@ -6,13 +6,15 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Abi/Handles.h"
 
-// SoundPlayers (header): SND_DistancePlayer, SoundInstanceList, SoundKitPlayer, SoundAreaForManager, SoundBankObject.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   SoundPlayers.h              SND_DistancePlayer
-//   SoundPlayers.h                 SoundInstanceList, SoundKitPlayer
-//   SoundPlayers.h           SoundAreaForManager
-//   SoundPlayers.h                SoundBankObject
+// SoundPlayers (header): the gamecode's sound helpers and the small sound objects.
+// SND_DistancePlayer feeds the sound system's global parameter 20 with the player's distance; SoundInstanceList and
+// SoundKitPlayer are the helper (a member of many classes: puppets, doors, impacts) that plays the items of an
+// object's sound kits; SoundAreaForManager gives its object's sound field to the SoundManager; SoundBankObject tells
+// the characters manager which object holds the survivors' sound banks. This header is a hub (included by about
+// forty files). docs/formats/sound.md, The gamecode's interface; docs/player.md, How the player plays a sound.
+//
+// Was: snd_distance_player.h, sound_kit_player.h, sound_area_for_manager.h, sound_bank_object.h. Each class keeps
+// the comments of its old file below, with the addresses and markers.
 
 namespace Rabbids {
 
@@ -43,11 +45,6 @@ public:
     static constexpr u32 kGlobalParameterId = 0xAA;
 };
 
-// The gamecode's sound helper (a member of many classes: HumanPuppet's at +0x148; init
-// 0x10039B30, plays 0x10039F00 -> 0x1003A1C0 -> 0x1003A4C0): an object's sound kits (component
-// type 0x16) by ID, and plays of their banks' items into instance lists, through the table's
-// SND_* functions and slib::ai / snk::Interface. The names aren't known (they are ours). docs/formats/
-// sound.md, The gamecode's interface; docs/player.md, How the player plays a sound.
 // An instance list ({+4 data, +8 count, +0xC capacity, +0x10 item}): the instances a caller keeps
 // for one sound, and the bank item they play (-1 none).
 struct SoundInstanceList {
@@ -74,6 +71,11 @@ void soundListParamSet(const SoundInstanceList& list, u32 id, f32 value);
 // and 1 (known-bugs.md #29: slib::ai reads neither)
 i32 soundKitItemPlay(MDF* kit, u32 bank, i32 item, OBJ* follow, bool flag1);
 
+// The gamecode's sound helper (a member of many classes: HumanPuppet's at +0x148; init
+// 0x10039B30, plays 0x10039F00 -> 0x1003A1C0 -> 0x1003A4C0): an object's sound kits (component
+// type 0x16) by ID, and plays of their banks' items into instance lists, through the table's
+// SND_* functions and slib::ai / snk::Interface. The names aren't known (they are ours). docs/formats/
+// sound.md, The gamecode's interface; docs/player.md, How the player plays a sound.
 class SoundKitPlayer {
 public:
     // 0x10039B30: the object, the reset flag, its own list untracked, and the object's sound kits

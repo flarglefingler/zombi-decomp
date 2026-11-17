@@ -645,7 +645,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **4.9a** (32 sources: `Music`, `SoundPlayers`, `SoundManager`, `Library`, `MsvcRuntime`, `StateMachine`, ...).
 
-**Status (4.9a merged, 2026-11-17)**: `Music`, `SoundPlayers`, `Library` (header), `MsvcRuntime`, `Vector`, `InverseKinematics` and `Reflection` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.9a"); no group needed a pragma or a split.
+**Status (4.9a merged and rewritten, 2026-11-17)**: `Music`, `SoundPlayers`, `Library` (header), `MsvcRuntime`, `Vector`, `InverseKinematics` and `Reflection` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.9a"); no group needed a pragma or a split.
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
 

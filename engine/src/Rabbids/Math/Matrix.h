@@ -8,14 +8,23 @@
 // precision operation order (the files that use them are built with -ffp-contract=off). A matrix
 // is the engine's transform block as core::Mat4 holds it: m[0..2] the X axis, m[4..6] Y, m[8..10] Z,
 // m[12..14] the translation.
+//
+// Free inline functions: the local rotations of a matrix (X, Y, Z), the frames built from directions, the quaternion
+// of a matrix and back with its slerp, the products and inverses of the DLL's rows, a rotation about an axis or a
+// point, and the angles of a direction or of a matrix. Each unit that includes them is built with its own copy and
+// the linker keeps one, so every expression keeps the DLL's operation order: nothing here is regrouped or fused.
 namespace Rabbids {
 
 // Turns the matrix's axes about its own axis by `angle` (thiscall on the matrix; cosf, sinf).
 // 0x10024BE0, about Z: X' = Y s + X c, Y' = Y c - X s.
 inline void rotateLocalZ(Gear::Mat4& m, f32 angle) {
-    const f32 c = std::cos(angle), s = std::sin(angle);
+    const f32 c = std::cos(angle);
+    const f32 s = std::sin(angle);
+
     for (int k = 0; k < 3; k++) {
-        const f32 x = m.m[k], y = m.m[4 + k];
+        const f32 x = m.m[k];
+        const f32 y = m.m[4 + k];
+
         m.m[k] = y * s + x * c;
         m.m[4 + k] = y * c - x * s;
     }
@@ -23,9 +32,13 @@ inline void rotateLocalZ(Gear::Mat4& m, f32 angle) {
 
 // 0x10024A40, about X: Y' = Z s + Y c, Z' = Z c - Y s.
 inline void rotateLocalX(Gear::Mat4& m, f32 angle) {
-    const f32 c = std::cos(angle), s = std::sin(angle);
+    const f32 c = std::cos(angle);
+    const f32 s = std::sin(angle);
+
     for (int k = 0; k < 3; k++) {
-        const f32 y = m.m[4 + k], z = m.m[8 + k];
+        const f32 y = m.m[4 + k];
+        const f32 z = m.m[8 + k];
+
         m.m[4 + k] = z * s + y * c;
         m.m[8 + k] = z * c - y * s;
     }
@@ -34,9 +47,13 @@ inline void rotateLocalX(Gear::Mat4& m, f32 angle) {
 // 0x10195BE0, about the world's Z (each axis's x and y turned; the translation kept): x' = x c - y s,
 // y' = y c + x s.
 inline void rotateWorldZ(Gear::Mat4& m, f32 angle) {
-    const f32 c = std::cos(angle), s = std::sin(angle);
+    const f32 c = std::cos(angle);
+    const f32 s = std::sin(angle);
+
     for (int k = 0; k < 3; k++) {
-        const f32 x = m.m[4 * k], y = m.m[4 * k + 1];
+        const f32 x = m.m[4 * k];
+        const f32 y = m.m[4 * k + 1];
+
         m.m[4 * k] = x * c - y * s;
         m.m[4 * k + 1] = y * c + x * s;
     }
@@ -44,9 +61,13 @@ inline void rotateWorldZ(Gear::Mat4& m, f32 angle) {
 
 // 0x10024B10, about Y: X' = X c - Z s, Z' = Z c + X s.
 inline void rotateLocalY(Gear::Mat4& m, f32 angle) {
-    const f32 c = std::cos(angle), s = std::sin(angle);
+    const f32 c = std::cos(angle);
+    const f32 s = std::sin(angle);
+
     for (int k = 0; k < 3; k++) {
-        const f32 x = m.m[k], z = m.m[8 + k];
+        const f32 x = m.m[k];
+        const f32 z = m.m[8 + k];
+
         m.m[k] = x * c - z * s;
         m.m[8 + k] = z * c + x * s;
     }
@@ -56,26 +77,29 @@ inline void rotateLocalY(Gear::Mat4& m, f32 angle) {
 // null), X = Y × Z (Z.y + 1 first when that's within 1e-7 of zero) normalised, then Z = X × Y
 // (the interactive callbacks' initial frame, a commode's door frame)
 inline void frameRows(Gear::Vec3 sight, Gear::Vec3 banking, Gear::Vec3 rows[3]) {
-    auto unit = [](Gear::Vec3 v) {
-        const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-        if (l == 0.0f) return Gear::Vec3{};
-        const f32 inv = 1.0f / l;
-        return Gear::Vec3{v.x * inv, v.y * inv, v.z * inv};
+    auto unit = [](Gear::Vec3 vector) {
+        const f32 length = std::sqrt(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z);
+        if (length == 0.0f) return Gear::Vec3{};
+
+        const f32 inverseLength = 1.0f / length;
+        return Gear::Vec3{vector.x * inverseLength, vector.y * inverseLength, vector.z * inverseLength};
     };
 
-    Gear::Vec3 y = unit(sight), z = unit(banking);
+    Gear::Vec3 y = unit(sight);
+    Gear::Vec3 z = unit(banking);
     Gear::Vec3 x{y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
+
     if (std::fabs(x.x) <= 1e-07f && std::fabs(x.y) <= 1e-07f && std::fabs(x.z) <= 1e-07f) {
         z.y = z.y + 1.0f;
         x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
     }
 
-    const f32 l = std::sqrt(x.x * x.x + x.y * x.y + x.z * x.z);
-    if (l == 0.0f) {
+    const f32 xLength = std::sqrt(x.x * x.x + x.y * x.y + x.z * x.z);
+    if (xLength == 0.0f) {
         x = {};
     } else {
-        const f32 inv = 1.0f / l;
-        x = {inv * x.x, inv * x.y, inv * x.z};
+        const f32 inverseLength = 1.0f / xLength;
+        x = {inverseLength * x.x, inverseLength * x.y, inverseLength * x.z};
     }
 
     z = {y.z * x.y - y.y * x.z, y.x * x.z - y.z * x.x, y.y * x.x - y.x * x.y};
@@ -88,26 +112,29 @@ inline void frameRows(Gear::Vec3 sight, Gear::Vec3 banking, Gear::Vec3 rows[3]) 
 // orthogonal): Y the second normalised, Z the first normalised (each zero when null), X = Y × Z
 // (Y.x + 1 first when that's within 1e-7 of zero) normalised, then Y = Z × X
 inline void frameZY(Gear::Vec3 z0, Gear::Vec3 y0, Gear::Vec3 rows[3]) {
-    auto unit = [](Gear::Vec3 v) {
-        const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-        if (l == 0.0f) return Gear::Vec3{};
-        const f32 inv = 1.0f / l;
-        return Gear::Vec3{v.x * inv, v.y * inv, v.z * inv};
+    auto unit = [](Gear::Vec3 vector) {
+        const f32 length = std::sqrt(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z);
+        if (length == 0.0f) return Gear::Vec3{};
+
+        const f32 inverseLength = 1.0f / length;
+        return Gear::Vec3{vector.x * inverseLength, vector.y * inverseLength, vector.z * inverseLength};
     };
 
-    Gear::Vec3 y = unit(y0), z = unit(z0);
+    Gear::Vec3 y = unit(y0);
+    Gear::Vec3 z = unit(z0);
     Gear::Vec3 x{y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
+
     if (std::fabs(x.x) <= 1e-07f && std::fabs(x.y) <= 1e-07f && std::fabs(x.z) <= 1e-07f) {
         y.x = y.x + 1.0f;
         x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
     }
 
-    const f32 l = std::sqrt(x.x * x.x + x.y * x.y + x.z * x.z);
-    if (l == 0.0f) {
+    const f32 xLength = std::sqrt(x.x * x.x + x.y * x.y + x.z * x.z);
+    if (xLength == 0.0f) {
         x = {};
     } else {
-        const f32 inv = 1.0f / l;
-        x = {inv * x.x, inv * x.y, inv * x.z};
+        const f32 inverseLength = 1.0f / xLength;
+        x = {inverseLength * x.x, inverseLength * x.y, inverseLength * x.z};
     }
 
     y = {z.y * x.z - z.z * x.y, z.z * x.x - z.x * x.z, z.x * x.y - z.y * x.x};
@@ -126,44 +153,52 @@ struct Quat {
 inline Gear::Mat4 frameFromZ(Gear::Vec3 z0) {
     Gear::Mat4 m;
     f32* p = m.m;
-    const f32 zl = std::sqrt(z0.x * z0.x + z0.y * z0.y + z0.z * z0.z);
+    const f32 zLength = std::sqrt(z0.x * z0.x + z0.y * z0.y + z0.z * z0.z);
 
-    if (zl == 0.0f) {
+    if (zLength == 0.0f) {
         p[10] = p[9] = p[8] = 0.0f;
     } else {
-        const f32 k = 1.0f / zl;
-        p[8] = z0.x * k;
-        p[9] = z0.y * k;
-        p[10] = z0.z * k;
+        const f32 inverseLength = 1.0f / zLength;
+        p[8] = z0.x * inverseLength;
+        p[9] = z0.y * inverseLength;
+        p[10] = z0.z * inverseLength;
     }
 
-    const f32 zz = p[10], zy = p[9], zx = p[8];
-    f32 mn = zz;
-    if (0.0f <= zz - zy) mn = zy;
-    if (0.0f <= mn - zx) mn = zx;
-    f32 a, b, c;  // the perpendicular (b, a, c) as the decompile names it: (f8, f4, f9)
-    if (mn == zx) {
-        a = -zz;
-        b = 0.0f;
-        c = zy;
-    } else if (mn == zy) {
-        a = 0.0f;
-        b = -zz;
-        c = zx;
+    const f32 zz = p[10];
+    const f32 zy = p[9];
+    const f32 zx = p[8];
+    f32 smallest = zz;
+
+    if (0.0f <= zz - zy) smallest = zy;
+    if (0.0f <= smallest - zx) smallest = zx;
+
+    // The perpendicular (b, a, c) as the decompile names it: (f8, f4, f9); perpX = b, perpY = a, perpZ = c
+    f32 perpY;
+    f32 perpX;
+    f32 perpZ;
+
+    if (smallest == zx) {
+        perpY = -zz;
+        perpX = 0.0f;
+        perpZ = zy;
+    } else if (smallest == zy) {
+        perpY = 0.0f;
+        perpX = -zz;
+        perpZ = zx;
     } else {
-        a = zx;
-        b = -zy;
-        c = 0.0f;
+        perpY = zx;
+        perpX = -zy;
+        perpZ = 0.0f;
     }
 
-    const f32 l = std::sqrt(a * a + b * b + c * c);
-    if (l == 0.0f) {
+    const f32 perpLength = std::sqrt(perpY * perpY + perpX * perpX + perpZ * perpZ);
+    if (perpLength == 0.0f) {
         p[2] = p[1] = p[0] = 0.0f;
     } else {
-        const f32 k = 1.0f / l;
-        p[0] = b * k;
-        p[1] = a * k;
-        p[2] = c * k;
+        const f32 inverseLength = 1.0f / perpLength;
+        p[0] = perpX * inverseLength;
+        p[1] = perpY * inverseLength;
+        p[2] = perpZ * inverseLength;
     }
 
     p[5] = p[0] * p[10] - zx * p[2];
@@ -178,92 +213,126 @@ inline Gear::Mat4 frameFromZ(Gear::Vec3 z0) {
 
 // 0x10301A50: the rotation of a matrix as a unit quaternion.
 inline Quat quatFromMatrix(const Gear::Mat4& matrix) {
+    // Which diagonal element is the largest, when the trace is not positive (x = 1, y = 2, z = 3)
+    constexpr int kLargestX = 1;
+    constexpr int kLargestY = 2;
+    constexpr int kLargestZ = 3;
+
     const f32* m = matrix.m;
-    const f32 m00 = m[0], m11 = m[5], m22 = m[10];
+    const f32 m00 = m[0];
+    const f32 m11 = m[5];
+    const f32 m22 = m[10];
     const f32 trace = m00 + m11 + m22;
     Quat q;
 
     if (trace > 0.0f) {
-        const f32 s = std::sqrt(trace + 1.0f), f = 0.5f / s;
-        q.w = s * 0.5f;
-        q.x = (m[6] - m[9]) * f;
-        q.y = (m[8] - m[2]) * f;
-        q.z = (m[1] - m[4]) * f;
+        const f32 root = std::sqrt(trace + 1.0f);
+        const f32 factor = 0.5f / root;
+
+        q.w = root * 0.5f;
+        q.x = (m[6] - m[9]) * factor;
+        q.y = (m[8] - m[2]) * factor;
+        q.z = (m[1] - m[4]) * factor;
     } else {
-        const int largest = m00 < m11 ? (m11 < m22 ? 3 : 2) : (m00 < m22 ? 3 : 1);
-        if (largest == 1) {
-            const f32 s = std::sqrt(m00 + 1.0f - m11 - m22), f = 0.5f / s;
-            q.x = s * 0.5f;
-            q.y = (m[4] + m[1]) * f;
-            q.z = (m[8] + m[2]) * f;
-            q.w = (m[6] - m[9]) * f;
-        } else if (largest == 2) {
-            const f32 s = std::sqrt(1.0f - m00 + m11 - m22), f = 0.5f / s;
-            q.y = s * 0.5f;
-            q.z = (m[9] + m[6]) * f;
-            q.x = (m[4] + m[1]) * f;
-            q.w = (m[8] - m[2]) * f;
+        int largest;
+        if (m00 < m11) {
+            largest = m11 < m22 ? kLargestZ : kLargestY;
         } else {
-            const f32 s = std::sqrt(1.0f - m00 - m11 + m22), f = 0.5f / s;
-            q.z = s * 0.5f;
-            q.x = (m[8] + m[2]) * f;
-            q.y = (m[9] + m[6]) * f;
-            q.w = (m[1] - m[4]) * f;
+            largest = m00 < m22 ? kLargestZ : kLargestX;
+        }
+
+        if (largest == kLargestX) {
+            const f32 root = std::sqrt(m00 + 1.0f - m11 - m22);
+            const f32 factor = 0.5f / root;
+
+            q.x = root * 0.5f;
+            q.y = (m[4] + m[1]) * factor;
+            q.z = (m[8] + m[2]) * factor;
+            q.w = (m[6] - m[9]) * factor;
+        } else if (largest == kLargestY) {
+            const f32 root = std::sqrt(1.0f - m00 + m11 - m22);
+            const f32 factor = 0.5f / root;
+
+            q.y = root * 0.5f;
+            q.z = (m[9] + m[6]) * factor;
+            q.x = (m[4] + m[1]) * factor;
+            q.w = (m[8] - m[2]) * factor;
+        } else {
+            const f32 root = std::sqrt(1.0f - m00 - m11 + m22);
+            const f32 factor = 0.5f / root;
+
+            q.z = root * 0.5f;
+            q.x = (m[8] + m[2]) * factor;
+            q.y = (m[9] + m[6]) * factor;
+            q.w = (m[1] - m[4]) * factor;
         }
     }
 
-    const f32 inv = 1.0f / std::sqrt(q.y * q.y + q.x * q.x + q.z * q.z + q.w * q.w);
-    return {q.x * inv, q.y * inv, q.z * inv, q.w * inv};
+    const f32 inverseNorm = 1.0f / std::sqrt(q.y * q.y + q.x * q.x + q.z * q.z + q.w * q.w);
+    return {q.x * inverseNorm, q.y * inverseNorm, q.z * inverseNorm, q.w * inverseNorm};
 }
 
 // 0x10301CE0: from `a` toward `b` by t, the shortest way (b negated when the dot product is
 // negative). Within 1e-7 of the same rotation, or at an angle of exactly 0, it's `a` unchanged.
 inline Quat quatSlerp(const Quat& a, const Quat& b, f32 t) {
     f32 dot = b.x * a.x + b.y * a.y + b.z * a.z + b.w * a.w;
-    Quat to = b;
+    Quat shortest = b;
     if (dot > 1.0f) {
         dot = 1.0f;
     } else if (dot < -1.0f || dot < 0.0f) {
         dot = dot < -1.0f ? 1.0f : -dot;
-        to = {b.x * -1.0f, b.y * -1.0f, b.z * -1.0f, b.w * -1.0f};
+        shortest = {b.x * -1.0f, b.y * -1.0f, b.z * -1.0f, b.w * -1.0f};
     }
 
     if (!(std::fabs(dot - 1.0f) > 1e-7f)) return a;
+
     const f32 theta = std::acos(dot);
     const f32 invSin = 1.0f / std::sqrt(1.0f - dot * dot);
     if (theta == 0.0f) return a;
-    const f32 s0 = std::sin((1.0f - t) * theta) * invSin;
-    const f32 s1 = std::sin(theta * t) * invSin;
-    const Quat r{s1 * to.x + a.x * s0, s1 * to.y + a.y * s0, s1 * to.z + a.z * s0, s1 * to.w + a.w * s0};
-    const f32 inv = 1.0f / std::sqrt(r.y * r.y + r.x * r.x + r.z * r.z + r.w * r.w);
 
-    return {r.x * inv, r.y * inv, r.z * inv, r.w * inv};
+    const f32 weightA = std::sin((1.0f - t) * theta) * invSin;
+    const f32 weightB = std::sin(theta * t) * invSin;
+    const Quat blended{
+        weightB * shortest.x + a.x * weightA,
+        weightB * shortest.y + a.y * weightA,
+        weightB * shortest.z + a.z * weightA,
+        weightB * shortest.w + a.w * weightA,
+    };
+    const f32 inverseNorm =
+        1.0f / std::sqrt(blended.y * blended.y + blended.x * blended.x + blended.z * blended.z + blended.w * blended.w);
+
+    return {blended.x * inverseNorm, blended.y * inverseNorm, blended.z * inverseNorm, blended.w * inverseNorm};
 }
 
 // 0x10301F40: the rotation matrix of a unit quaternion, with no translation.
 inline Gear::Mat4 matrixFromQuat(const Quat& q) {
     const f32 x2 = q.x * 2.0f;
-    const f32 a = 0.5f - x2 * q.x;
-    const f32 xy2 = q.y * x2, xz2 = q.z * x2, xw2 = q.w * x2;
+    const f32 halfMinusXX = 0.5f - x2 * q.x;
+    const f32 xy2 = q.y * x2;
+    const f32 xz2 = q.z * x2;
+    const f32 xw2 = q.w * x2;
     const f32 y2 = q.y * 2.0f;
-    const f32 yz2 = y2 * q.z, yy2 = y2 * q.y, yw2 = y2 * q.w;
+    const f32 yz2 = y2 * q.z;
+    const f32 yy2 = y2 * q.y;
+    const f32 yw2 = y2 * q.w;
     const f32 z2 = q.z * 2.0f;
-    const f32 b = 0.5f - yy2;
-    const f32 zz2 = z2 * q.z, zw2 = z2 * q.w;
-    const f32 c = 0.5f - zz2;
+    const f32 halfMinusYY = 0.5f - yy2;
+    const f32 zz2 = z2 * q.z;
+    const f32 zw2 = z2 * q.w;
+    const f32 halfMinusZZ = 0.5f - zz2;
     Gear::Mat4 m;
 
-    m.m[0] = c + b;
+    m.m[0] = halfMinusZZ + halfMinusYY;
     m.m[1] = zw2 + xy2;
     m.m[2] = xz2 - yw2;
     m.m[3] = 0;
     m.m[4] = xy2 - zw2;
-    m.m[5] = c + a;
+    m.m[5] = halfMinusZZ + halfMinusXX;
     m.m[6] = yz2 + xw2;
     m.m[7] = 0;
     m.m[8] = yw2 + xz2;
     m.m[9] = yz2 - xw2;
-    m.m[10] = b + a;
+    m.m[10] = halfMinusYY + halfMinusXX;
     m.m[11] = 0;
     m.m[12] = m.m[13] = m.m[14] = 0;
     m.m[15] = 1;
@@ -279,11 +348,12 @@ inline Gear::Mat4 matrixSlerp(const Gear::Mat4& from, const Gear::Mat4& to, f32 
 
 // 0x10012790 (thiscall on the result): a then b in the DLL's rows: a's axes through b's 3x3, a's
 // translation through it plus b's; the bottom row (0, 0, 0, 1). Safe when the result is a or b.
+// (a and b are the element arrays of A and B, o the result's.)
 inline Gear::Mat4 mulRows(const Gear::Mat4& A, const Gear::Mat4& B) {
     const f32* a = A.m;
     const f32* b = B.m;
-    Gear::Mat4 r;
-    f32* o = r.m;
+    Gear::Mat4 result;
+    f32* o = result.m;
 
     o[13] = ((a[12] * b[1] + a[13] * b[5]) + b[9] * a[14]) + b[13];
     o[14] = ((b[2] * a[12] + b[6] * a[13]) + a[14] * b[10]) + b[14];
@@ -300,15 +370,15 @@ inline Gear::Mat4 mulRows(const Gear::Mat4& A, const Gear::Mat4& B) {
     o[3] = o[7] = o[11] = 0.0f;
     o[15] = 1.0f;
 
-    return r;
+    return result;
 }
 
 // 0x100246B0 (thiscall: into `this`): the inverse of a rigid frame, its 3x3 transposed and the
 // translation −T taken back through it
-inline Gear::Mat4 rigidInverseRows(const Gear::Mat4& M) {
-    const f32* m = M.m;
-    Gear::Mat4 r;
-    f32* o = r.m;
+inline Gear::Mat4 rigidInverseRows(const Gear::Mat4& frame) {
+    const f32* m = frame.m;
+    Gear::Mat4 result;
+    f32* o = result.m;
 
     o[0] = m[0];
     o[5] = m[5];
@@ -319,65 +389,101 @@ inline Gear::Mat4 rigidInverseRows(const Gear::Mat4& M) {
     o[6] = m[9];
     o[8] = m[2];
     o[9] = m[6];
-    const f32 tx = -m[12], ty = -m[13], tz = -m[14];
+
+    const f32 negX = -m[12];
+    const f32 negY = -m[13];
+    const f32 negZ = -m[14];
+
     o[11] = o[7] = o[3] = 0.0f;
     o[15] = 1.0f;
-    o[12] = (o[0] * tx + ty * m[1]) + m[2] * tz;
-    o[13] = (o[1] * tx + ty * o[5]) + m[6] * tz;
-    o[14] = (o[6] * ty + tx * o[2]) + o[10] * tz;
+    o[12] = (o[0] * negX + negY * m[1]) + m[2] * negZ;
+    o[13] = (o[1] * negX + negY * o[5]) + m[6] * negZ;
+    o[14] = (o[6] * negY + negX * o[2]) + o[10] * negZ;
 
-    return r;
+    return result;
 }
 
 // 0x1005F560: the inverse of an affine matrix: its 3x3 by cofactors over the determinant (the
 // identity when it's 0), the translation −T through it
-inline Gear::Mat4 inverseRows(const Gear::Mat4& M) {
-    const f32* m = M.m;
+inline Gear::Mat4 inverseRows(const Gear::Mat4& matrix) {
+    const f32* m = matrix.m;
     const f32 c01 = m[6] * m[8] - m[4] * m[10];
     const f32 c00 = m[5] * m[10] - m[9] * m[6];
     const f32 c02 = m[9] * m[4] - m[5] * m[8];
-    const f32 det = (m[0] * c00 + m[1] * c01) + m[2] * c02;
-    f32 r00 = 1, r01 = 0, r02 = 0, r10 = 0, r11 = 1, r12 = 0, r20 = 0, r21 = 0, r22 = 1;
+    const f32 determinant = (m[0] * c00 + m[1] * c01) + m[2] * c02;
 
-    if (det != 0.0f) {
-        const f32 inv = 1.0f / det;
-        r01 = (m[2] * m[9] - m[1] * m[10]) * inv;
-        r00 = c00 * inv;
-        r20 = c02 * inv;
-        r10 = c01 * inv;
-        r02 = (m[1] * m[6] - m[2] * m[5]) * inv;
-        r11 = (m[0] * m[10] - m[2] * m[8]) * inv;
-        r12 = (m[2] * m[4] - m[0] * m[6]) * inv;
-        r21 = (m[1] * m[8] - m[0] * m[9]) * inv;
-        r22 = (m[0] * m[5] - m[1] * m[4]) * inv;
+    // The inverse's 3x3 (rRC: row R, column C): the identity until the determinant is known to be non-zero
+    f32 r00 = 1;
+    f32 r01 = 0;
+    f32 r02 = 0;
+    f32 r10 = 0;
+    f32 r11 = 1;
+    f32 r12 = 0;
+    f32 r20 = 0;
+    f32 r21 = 0;
+    f32 r22 = 1;
+
+    if (determinant != 0.0f) {
+        const f32 inverseDeterminant = 1.0f / determinant;
+        r01 = (m[2] * m[9] - m[1] * m[10]) * inverseDeterminant;
+        r00 = c00 * inverseDeterminant;
+        r20 = c02 * inverseDeterminant;
+        r10 = c01 * inverseDeterminant;
+        r02 = (m[1] * m[6] - m[2] * m[5]) * inverseDeterminant;
+        r11 = (m[0] * m[10] - m[2] * m[8]) * inverseDeterminant;
+        r12 = (m[2] * m[4] - m[0] * m[6]) * inverseDeterminant;
+        r21 = (m[1] * m[8] - m[0] * m[9]) * inverseDeterminant;
+        r22 = (m[0] * m[5] - m[1] * m[4]) * inverseDeterminant;
     }
 
-    const f32 ny = -m[13], nx = -m[12], nz = -m[14];
-    Gear::Mat4 r;
-    f32* o = r.m;
+    const f32 negY = -m[13];
+    const f32 negX = -m[12];
+    const f32 negZ = -m[14];
+    Gear::Mat4 result;
+    f32* o = result.m;
 
-    o[0] = r00, o[1] = r01, o[2] = r02, o[3] = 0.0f;
-    o[4] = r10, o[5] = r11, o[6] = r12, o[7] = 0.0f;
-    o[8] = r20, o[9] = r21, o[10] = r22, o[11] = 0.0f;
-    o[12] = (ny * r10 + nx * r00) + r20 * nz;
-    o[13] = (ny * r11 + nx * r01) + r21 * nz;
-    o[14] = (ny * r12 + nx * r02) + r22 * nz;
+    o[0] = r00;
+    o[1] = r01;
+    o[2] = r02;
+    o[3] = 0.0f;
+    o[4] = r10;
+    o[5] = r11;
+    o[6] = r12;
+    o[7] = 0.0f;
+    o[8] = r20;
+    o[9] = r21;
+    o[10] = r22;
+    o[11] = 0.0f;
+    o[12] = (negY * r10 + negX * r00) + r20 * negZ;
+    o[13] = (negY * r11 + negX * r01) + r21 * negZ;
+    o[14] = (negY * r12 + negX * r02) + r22 * negZ;
     o[15] = 1.0f;
 
-    return r;
+    return result;
 }
 
 // 0x102FF480: the rotation of `angle` about the unit `axis`, through its half-angle quaternion
 inline Gear::Mat4 axisRotation(Gear::Vec3 axis, f32 angle) {
-    const f32 h = angle * 0.5f;
-    const f32 s = std::sin(h);
-    const f32 qx = axis.x * s, qy = axis.y * s, qz = axis.z * s;
-    const f32 w = std::cos(h);
-    const f32 z2 = qz * 2.0f, x2 = qx * 2.0f, y2 = qy * 2.0f;
-    const f32 xw2 = x2 * w, xx2 = x2 * qx, yw2 = y2 * w, zw2 = z2 * w, yy2 = y2 * qy;
-    const f32 yz2 = z2 * qy, zz2 = z2 * qz, xy2 = y2 * qx, xz2 = z2 * qx;
-    Gear::Mat4 r;
-    f32* o = r.m;
+    const f32 halfAngle = angle * 0.5f;
+    const f32 sine = std::sin(halfAngle);
+    const f32 qx = axis.x * sine;
+    const f32 qy = axis.y * sine;
+    const f32 qz = axis.z * sine;
+    const f32 w = std::cos(halfAngle);
+    const f32 z2 = qz * 2.0f;
+    const f32 x2 = qx * 2.0f;
+    const f32 y2 = qy * 2.0f;
+    const f32 xw2 = x2 * w;
+    const f32 xx2 = x2 * qx;
+    const f32 yw2 = y2 * w;
+    const f32 zw2 = z2 * w;
+    const f32 yy2 = y2 * qy;
+    const f32 yz2 = z2 * qy;
+    const f32 zz2 = z2 * qz;
+    const f32 xy2 = y2 * qx;
+    const f32 xz2 = z2 * qx;
+    Gear::Mat4 result;
+    f32* o = result.m;
 
     o[0] = 1.0f - (zz2 + yy2);
     o[1] = xy2 + zw2;
@@ -394,18 +500,19 @@ inline Gear::Mat4 axisRotation(Gear::Vec3 axis, f32 angle) {
     o[12] = o[13] = o[14] = 0.0f;
     o[15] = 1.0f;
 
-    return r;
+    return result;
 }
 
 // 0x102FF610: the same rotation about the line through `p`
 inline Gear::Mat4 rotationAbout(Gear::Vec3 p, Gear::Vec3 axis, f32 angle) {
-    Gear::Mat4 r = axisRotation(axis, angle);
-    f32* o = r.m;
+    Gear::Mat4 result = axisRotation(axis, angle);
+    f32* o = result.m;
+
     o[12] = ((p.x - o[0] * p.x) - o[4] * p.y) - o[8] * p.z;
     o[13] = ((p.y - o[1] * p.x) - o[5] * p.y) - o[9] * p.z;
     o[14] = ((p.z - o[2] * p.x) - o[6] * p.y) - o[10] * p.z;
 
-    return r;
+    return result;
 }
 
 // 0x10301500: `v` turned by `angle` about `axis` (any length): its part along the axis (a, the dot
@@ -413,46 +520,62 @@ inline Gear::Mat4 rotationAbout(Gear::Vec3 p, Gear::Vec3 axis, f32 angle) {
 // unit axis (zero for a null one) and (n × p)' = (n.z p.y − n.y p.z, n.x p.z − n.z p.x,
 // n.y p.x − n.x p.y), i.e. p × n: the turn is clockwise about the axis
 inline Gear::Vec3 turnAbout(Gear::Vec3 v, f32 angle, Gear::Vec3 axis) {
-    const f32 a2 = (axis.x * axis.x + axis.y * axis.y) + axis.z * axis.z;
-    const f32 d = ((axis.x * v.x + axis.y * v.y) + axis.z * v.z) / a2;
-    const f32 ax = axis.x * d, ay = axis.y * d, az = axis.z * d;
-    const f32 px = v.x - ax, py = v.y - ay, pz = v.z - az;
-    const f32 c = std::cos(angle);
-    const f32 cx = c * px, cy = c * py, cz = c * pz;
-    const f32 len = std::sqrt(a2);
-    f32 nx = 0.0f, ny = 0.0f, nz = 0.0f;
+    const f32 axisLength2 = (axis.x * axis.x + axis.y * axis.y) + axis.z * axis.z;
+    const f32 alongFactor = ((axis.x * v.x + axis.y * v.y) + axis.z * v.z) / axisLength2;
+    const f32 ax = axis.x * alongFactor;
+    const f32 ay = axis.y * alongFactor;
+    const f32 az = axis.z * alongFactor;
+    const f32 px = v.x - ax;
+    const f32 py = v.y - ay;
+    const f32 pz = v.z - az;
+    const f32 cosine = std::cos(angle);
+    const f32 cx = cosine * px;
+    const f32 cy = cosine * py;
+    const f32 cz = cosine * pz;
+    const f32 axisLength = std::sqrt(axisLength2);
+    f32 nx = 0.0f;
+    f32 ny = 0.0f;
+    f32 nz = 0.0f;
 
-    if (len != 0.0f) {
-        const f32 k = 1.0f / len;
-        nx = axis.x * k;
-        ny = axis.y * k;
-        nz = axis.z * k;
+    if (axisLength != 0.0f) {
+        const f32 inverseLength = 1.0f / axisLength;
+        nx = axis.x * inverseLength;
+        ny = axis.y * inverseLength;
+        nz = axis.z * inverseLength;
     }
 
-    const f32 qx = nz * py - ny * pz, qy = nx * pz - nz * px, qz = ny * px - nx * py;
-    const f32 s = std::sin(angle);
-    return {(s * qx + cx) + ax, (s * qy + cy) + ay, (s * qz + cz) + az};
+    const f32 qx = nz * py - ny * pz;
+    const f32 qy = nx * pz - nz * px;
+    const f32 qz = ny * px - nx * py;
+    const f32 sine = std::sin(angle);
+
+    return {(sine * qx + cx) + ax, (sine * qy + cy) + ay, (sine * qz + cz) + az};
 }
 
 // 0x10300540: the angle from a to b (acos of their cosine, 0 for a null one, kept to −1..1),
 // negative when a × b points against `axis`
 inline f32 signedAngle(Gear::Vec3 a, Gear::Vec3 b, Gear::Vec3 axis) {
-    const f32 lb = (b.x * b.x + b.y * b.y) + b.z * b.z;
-    const f32 la = (a.x * a.x + a.y * a.y) + a.z * a.z;
-    const f32 d = lb * la;
-    f32 c = (a.x * b.x + a.y * b.y) + a.z * b.z;
+    const f32 lengthSquaredB = (b.x * b.x + b.y * b.y) + b.z * b.z;
+    const f32 lengthSquaredA = (a.x * a.x + a.y * a.y) + a.z * a.z;
+    const f32 lengthProduct = lengthSquaredB * lengthSquaredA;
+    f32 cosine = (a.x * b.x + a.y * b.y) + a.z * b.z;
 
-    if (!(-d < 0.0f))
-        c = 0.0f;
-    else
-        c = c / std::sqrt(d);
-    f32 k = -1.0f;
-    if (0.0f <= c - -1.0f) k = c;
-    if (1.0f - c < 0.0f) k = 1.0f;
-    const f32 cx = a.y * b.z - a.z * b.y, cy = a.z * b.x - a.x * b.z, cz = a.x * b.y - a.y * b.x;
-    const f32 angle = std::acos(k);
+    if (!(-lengthProduct < 0.0f)) {
+        cosine = 0.0f;
+    } else {
+        cosine = cosine / std::sqrt(lengthProduct);
+    }
 
-    return (axis.y * cy + axis.x * cx) + axis.z * cz < 0.0f ? -angle : angle;
+    f32 clampedCosine = -1.0f;
+    if (0.0f <= cosine - -1.0f) clampedCosine = cosine;
+    if (1.0f - cosine < 0.0f) clampedCosine = 1.0f;
+
+    const f32 crossX = a.y * b.z - a.z * b.y;
+    const f32 crossY = a.z * b.x - a.x * b.z;
+    const f32 crossZ = a.x * b.y - a.y * b.x;
+    const f32 angle = std::acos(clampedCosine);
+
+    return (axis.y * crossY + axis.x * crossX) + axis.z * crossZ < 0.0f ? -angle : angle;
 }
 
 // 0x10049040: every component of a − b within eps
@@ -466,17 +589,19 @@ inline bool near3(Gear::Vec3 a, Gear::Vec3 b, f32 eps) {
 // direction made horizontal ((x, y, 0) over √(y² + x²), zero for a zero length), the pitch is the
 // angle from s to n about X and the yaw from n to Y about Z (0x10300540)
 inline void sightAngles(Gear::Vec3 s, f32* yaw, f32* pitch) {
+    constexpr f32 kHalfPi = 1.5707964f;
+
     if (std::fabs(s.x) < 1e-07f && std::fabs(s.y) < 1e-07f) {
-        *pitch = 0.0f < s.z ? -1.5707964f : 1.5707964f;
+        *pitch = 0.0f < s.z ? -kHalfPi : kHalfPi;
         *yaw = 0.0f;
         return;
     }
 
-    const f32 l = std::sqrt(s.y * s.y + s.x * s.x);
+    const f32 horizontalLength = std::sqrt(s.y * s.y + s.x * s.x);
     Gear::Vec3 n{};
-    if (l != 0.0f) {
-        const f32 k = 1.0f / l;
-        n = {k * s.x, k * s.y, k * 0.0f};
+    if (horizontalLength != 0.0f) {
+        const f32 inverseLength = 1.0f / horizontalLength;
+        n = {inverseLength * s.x, inverseLength * s.y, inverseLength * 0.0f};
     }
 
     *pitch = signedAngle(s, n, {1.0f, 0.0f, 0.0f});  // DAT_1035C0D0
@@ -486,7 +611,13 @@ inline void sightAngles(Gear::Vec3 s, f32* yaw, f32* pitch) {
 // 0x102FF000: Euler angles of the three rotation rows. The SSE atan2 wrapper
 // takes its numerator in xmm0 and denominator in xmm1 (0x102FF01C..0x102FF0AF).
 inline Gear::Vec3 matrixAngles(const Gear::Mat4& m) {
-    if (std::fabs(m.m[2]) > 0.999f) return {f32(std::atan2(-double(m.m[9]), double(m.m[5]))), m.m[2] * 1.5707964f, 0};
+    constexpr f32 kHalfPi = 1.5707964f;
+    constexpr f32 kGimbalLock = 0.999f;  // |m[2]| above this: the pitch is ±π/2 and the yaw is lost
+
+    if (std::fabs(m.m[2]) > kGimbalLock) {
+        return {f32(std::atan2(-double(m.m[9]), double(m.m[5]))), m.m[2] * kHalfPi, 0};
+    }
+
     return {f32(std::atan2(double(m.m[6]), double(m.m[10]))), -std::asin(m.m[2]),
             f32(std::atan2(double(m.m[1]), double(m.m[0])))};
 }
@@ -494,13 +625,33 @@ inline Gear::Vec3 matrixAngles(const Gear::Mat4& m) {
 // 0x102FF2B0: the rotation of the Euler angles e (an angle within 1e−7 of zero, or a NaN, taken
 // as cos 1 and sin 0; else cosf, sinf): X = (c2 c1, s2 c1, −s1), Y = ((s1 s0) c2 − s2 c0,
 // (s1 s0) s2 + c2 c0, c1 s0), Z = ((s1 c0) c2 + s2 s0, (s1 c0) s2 − c2 s0, c1 c0); no translation
+// (ci, si: the cosine and sine of e's component i)
 inline Gear::Mat4 eulerRotation(Gear::Vec3 e) {
-    f32 c0 = 1.0f, s0 = 0.0f, c1 = 1.0f, s1 = 0.0f, c2 = 1.0f, s2 = 0.0f;
-    if (std::fabs(e.x) > 1e-07f) c0 = std::cos(e.x), s0 = std::sin(e.x);
-    if (std::fabs(e.y) > 1e-07f) c1 = std::cos(e.y), s1 = std::sin(e.y);
-    if (std::fabs(e.z) > 1e-07f) c2 = std::cos(e.z), s2 = std::sin(e.z);
-    Gear::Mat4 r;
-    f32* o = r.m;
+    f32 c0 = 1.0f;
+    f32 s0 = 0.0f;
+    f32 c1 = 1.0f;
+    f32 s1 = 0.0f;
+    f32 c2 = 1.0f;
+    f32 s2 = 0.0f;
+
+    if (std::fabs(e.x) > 1e-07f) {
+        c0 = std::cos(e.x);
+        s0 = std::sin(e.x);
+    }
+
+    if (std::fabs(e.y) > 1e-07f) {
+        c1 = std::cos(e.y);
+        s1 = std::sin(e.y);
+    }
+
+    if (std::fabs(e.z) > 1e-07f) {
+        c2 = std::cos(e.z);
+        s2 = std::sin(e.z);
+    }
+
+    Gear::Mat4 result;
+    f32* o = result.m;
+
     o[0] = c2 * c1;
     o[1] = s2 * c1;
     o[2] = -s1;
@@ -513,7 +664,7 @@ inline Gear::Mat4 eulerRotation(Gear::Vec3 e) {
     o[3] = o[7] = o[11] = o[12] = o[13] = o[14] = 0.0f;
     o[15] = 1.0f;
 
-    return r;
+    return result;
 }
 
 // 0x100247F0: a vector in a frame's axes, through its rigid inverse (0x100246B0): (v·X, v·Y, v·Z)
@@ -528,31 +679,35 @@ inline Gear::Vec3 vecInFrame(const Gear::Mat4& f, Gear::Vec3 v) {
 // toward v by `angle`, at v's length: (axis cos + n sin) |v|, n the unit (axis × v) × axis (zero
 // for a zero length). A zero v gives zero.
 inline Gear::Vec3 coneClamp(Gear::Vec3 v, Gear::Vec3& axis, f32 angle) {
-    const f32 la = std::sqrt((axis.x * axis.x + axis.y * axis.y) + axis.z * axis.z);
-    if (la != 0.0f) {
-        const f32 k = 1.0f / la;
-        axis = {k * axis.x, k * axis.y, k * axis.z};
+    const f32 axisLength = std::sqrt((axis.x * axis.x + axis.y * axis.y) + axis.z * axis.z);
+    if (axisLength != 0.0f) {
+        const f32 inverseLength = 1.0f / axisLength;
+        axis = {inverseLength * axis.x, inverseLength * axis.y, inverseLength * axis.z};
     } else {
         axis = {};
     }
 
     const Gear::Vec3 a = axis;
-    const f32 lv = std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z);
-    const f32 c = std::cos(angle);
+    const f32 vLength = std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z);
+    const f32 cosine = std::cos(angle);
 
-    if (((v.x * a.x + v.y * a.y) + v.z * a.z) / lv > c) return v;
-    const Gear::Vec3 c1{v.z * a.y - v.y * a.z, v.x * a.z - v.z * a.x, v.y * a.x - v.x * a.y};
-    const Gear::Vec3 c2{a.z * c1.y - a.y * c1.z, a.x * c1.z - a.z * c1.x, a.y * c1.x - a.x * c1.y};
-    const f32 l2 = std::sqrt((c2.y * c2.y + c2.x * c2.x) + c2.z * c2.z);
+    if (((v.x * a.x + v.y * a.y) + v.z * a.z) / vLength > cosine) return v;
+
+    const Gear::Vec3 vCrossAxis{v.z * a.y - v.y * a.z, v.x * a.z - v.z * a.x, v.y * a.x - v.x * a.y};
+    const Gear::Vec3 perpendicular{a.z * vCrossAxis.y - a.y * vCrossAxis.z, a.x * vCrossAxis.z - a.z * vCrossAxis.x,
+                                   a.y * vCrossAxis.x - a.x * vCrossAxis.y};
+    const f32 perpendicularLength = std::sqrt((perpendicular.y * perpendicular.y + perpendicular.x * perpendicular.x) +
+                                              perpendicular.z * perpendicular.z);
     Gear::Vec3 n{};
 
-    if (l2 != 0.0f) {
-        const f32 k = 1.0f / l2;
-        n = {k * c2.x, k * c2.y, k * c2.z};
+    if (perpendicularLength != 0.0f) {
+        const f32 inverseLength = 1.0f / perpendicularLength;
+        n = {inverseLength * perpendicular.x, inverseLength * perpendicular.y, inverseLength * perpendicular.z};
     }
 
-    const f32 s = std::sin(angle);
-    return {(a.x * c + s * n.x) * lv, (a.y * c + s * n.y) * lv, (a.z * c + s * n.z) * lv};
+    const f32 sine = std::sin(angle);
+    return {(a.x * cosine + sine * n.x) * vLength, (a.y * cosine + sine * n.y) * vLength,
+            (a.z * cosine + sine * n.z) * vLength};
 }
 
 }  // namespace Rabbids

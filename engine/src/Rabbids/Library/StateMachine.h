@@ -66,11 +66,16 @@ public:
 
 private:
     struct State {
-        i32 id = -1, parent = -1;
+        i32 id = -1;
+        i32 parent = -1;
         std::vector<i32> children;
-        Delegate enter, exit, update;
+        Delegate enter;
+        Delegate exit;
+        Delegate update;
+
         struct Transition {
-            i32 event = 0, to = -1;
+            i32 event = 0;
+            i32 to = -1;
             Guard guard;
             Delegate action;
         };

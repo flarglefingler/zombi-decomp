@@ -5,32 +5,63 @@
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// Music (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   MusicManager.cpp                   (no class of its own)
-//   MusicPlayer.cpp                    (no class of its own)
+// Music (source): the background music of the game.
+// MusicManager plays one music at a time through the SNL modifier of its object (the sound system's music
+// player) and keeps the id and priority of what plays; MusicPlayer is the level object that, once its start
+// tests pass and its delay has run, asks the manager for its music, and stops it when its stop tests pass.
+// musicLog() feeds the tools' event log (ZOMBI --headless --music). No table slot of its own: both classes
+// are AI models found through the AI manager. docs/formats/sound.md, Music.
+//
+// Was: MusicManager.cpp, MusicPlayer.cpp. The classes keep their comments below, with the addresses
+// and markers.
 
 namespace Rabbids {
 
 namespace {
 constexpr i64 kMusicComponent = 0x29;  // SNL
-}
+
+// The music 0 of ZombiU_Musics.sld, Mus_Silence.set (0x102BBAD0)
+constexpr i32 kSilenceMusic = 0;
+
+// What musicLog's `what` says (FlowEvent::kMusic, Abi/Inspection.h)
+constexpr i32 kLogRequestRefused = 0;     // the manager refused a music request
+constexpr i32 kLogRequestStarted = 1;     // the manager started the music asked for
+constexpr i32 kLogSilenceStarted = 2;     // the manager's stop started the silence
+constexpr i32 kLogStopRefused = 3;        // the manager's stop did nothing
+constexpr i32 kLogStartTestsPassed = 4;   // a MusicPlayer's start tests passed (the delay starts)
+constexpr i32 kLogPlayerAsks = 5;         // a MusicPlayer asked the manager for its music
+constexpr i32 kLogStopTestsPassed = 6;    // a MusicPlayer's stop tests passed (it asks the manager to stop)
+
+// MusicPlayer::state(): where the player is (+0x270)
+constexpr i32 kStateWaiting = 0;
+constexpr i32 kStatePlayed = 1;
+constexpr i32 kStateStopped = 2;
+
+// m_Operator / m_OperatorStop: how the two tests of a pair combine
+constexpr i32 kOperatorBoth = 0;    // both tests must pass (an empty trigger passing)
+constexpr i32 kOperatorEither = 1;  // either test passing is enough (an empty one not counted)
+
+// The number of tests in a pair (m_Test1 + m_Test2, m_TestStop1 + m_TestStop2)
+constexpr i32 kTestsInPair = 2;
+
+constexpr f32 kMillisecondsPerSecond = 1000.0f;  // music_Delai's seconds, logged in milliseconds
+}  // namespace
 
 MusicManager::MusicManager(const reflx::View&) {}
 
 MusicManager::~MusicManager() {
-    if (AIManager* m = AIManager::instance(); m && m->music() == this) m->musicSet(nullptr);
+    if (AIManager* aiManager = AIManager::instance(); aiManager && aiManager->music() == this)
+        aiManager->musicSet(nullptr);
 }
 
 MusicManager* MusicManager::instance() {
-    AIManager* m = AIManager::instance();
-    return m ? m->music() : nullptr;
+    AIManager* aiManager = AIManager::instance();
+    return aiManager ? aiManager->music() : nullptr;
 }
 
 void MusicManager::init() {
     // 0x102BBBB0 (the managers' block has no null check)
-    if (AIManager* m = AIManager::instance()) m->musicSet(this);
+    if (AIManager* aiManager = AIManager::instance()) aiManager->musicSet(this);
 
     // 0x102BBA40: the object's SNL modifier of ID 0, no music, no priority
     snl_ = g_AIFunctionTable->OBJ_MDFGetByID(object, kMusicComponent, 0);
@@ -41,6 +72,7 @@ void MusicManager::init() {
 void MusicManager::managerUpdate(f32) {
     // 0x102BBB50
     if (!snl_) snl_ = g_AIFunctionTable->OBJ_MDFGetByID(object, kMusicComponent, 0);
+
     if (snl_ && g_snl_Interface && g_snl_Interface->statusGet(snl_) == 0) {
         current_ = -1;
         priority_ = -1;
@@ -50,11 +82,13 @@ void MusicManager::managerUpdate(f32) {
 void MusicManager::play(i32 id, i32 priority, i32 priorityPlaying, Gear::Vec3 position) {
     // 0x102BBA80 (signed compares)
     const bool plays = id != current_ && priority > priority_;
-    musicLog(id, priority, plays ? 1 : 0);
+    musicLog(id, priority, plays ? kLogRequestStarted : kLogRequestRefused);
     if (!plays) return;
+
     priority_ = priorityPlaying;
     current_ = id;
     if (!snl_ || !g_snl_Interface) return;
+
     g_snl_Interface->start(snl_, u32(id));     // vt+0xC
     g_snl_Interface->posSet(snl_, &position);  // vt+0x18
 }
@@ -63,25 +97,27 @@ void MusicManager::stop(i32) {
     // 0x102BBAD0: the test reads the current music's id where a priority would be expected
     // (known-bugs #159): (id + 1) > its priority. The music 0, ZombiU_Musics.sld's Mus_Silence.set,
     // is changed to through its transition, at the zero vector (DAT_1039A3B0)
-    const bool stops = current_ != 0 && current_ + 1 > priority_;
-    musicLog(current_, priority_, stops ? 2 : 3);
+    const bool stops = current_ != kSilenceMusic && current_ + 1 > priority_;
+    musicLog(current_, priority_, stops ? kLogSilenceStarted : kLogStopRefused);
     if (!stops) return;
+
     priority_ = 0;
-    current_ = 0;
+    current_ = kSilenceMusic;
     if (!snl_ || !g_snl_Interface) return;
+
     const Gear::Vec3 zero{};
     g_snl_Interface->start(snl_, 0);
     g_snl_Interface->posSet(snl_, &zero);
 }
 
 void musicLog(i32 music, i32 priority, i32 what, OBJ* object) {
-    FlowEvent e;
-    e.kind = FlowEvent::kMusic;
-    e.a = music;
-    e.b = priority;
-    e.c = what;
-    e.object = object;
-    flowLogAdd(e);
+    FlowEvent event;
+    event.kind = FlowEvent::kMusic;
+    event.a = music;
+    event.b = priority;
+    event.c = what;
+    event.object = object;
+    flowLogAdd(event);
 }
 
 MusicPlayer::MusicPlayer(const reflx::View& values)
@@ -89,44 +125,45 @@ MusicPlayer::MusicPlayer(const reflx::View& values)
       m_TestStop1(values.structField("m_TestStop1")), m_TestStop2(values.structField("m_TestStop2")) {
     // 0x10250790's fields (the constructor 0x10250440 sets none of them: the class's .rflxi gives
     // music_ID -1, music_Priority_Playing -1, the others 0)
-    const Tuning t(values, kClassName);
-    m_Operator = t.i("m_Operator");
-    m_TestStop = t.i("m_TestStop");
-    m_OperatorStop = t.i("m_OperatorStop");
-    m_Persistant = t.i("m_Persistant");
-    music_ID = t.i("music_ID");
-    music_Priority = t.i("music_Priority");
-    music_Priority_Playing = t.i("music_Priority_Playing");
-    music_Delai = t.f("music_Delai");
-    AlreadyPlayed = t.b("AlreadyPlayed");
-    for (size_t i = 0, n = values.arraySize("m_ExecutionTriggers"); i < n; i++)
+    const Tuning tuning(values, kClassName);
+    m_Operator = tuning.i("m_Operator");
+    m_TestStop = tuning.i("m_TestStop");
+    m_OperatorStop = tuning.i("m_OperatorStop");
+    m_Persistant = tuning.i("m_Persistant");
+    music_ID = tuning.i("music_ID");
+    music_Priority = tuning.i("music_Priority");
+    music_Priority_Playing = tuning.i("music_Priority_Playing");
+    music_Delai = tuning.f("music_Delai");
+    AlreadyPlayed = tuning.b("AlreadyPlayed");
+
+    for (size_t i = 0, count = values.arraySize("m_ExecutionTriggers"); i < count; i++)
         m_ExecutionTriggers.emplace_back(values.element("m_ExecutionTriggers", i));
 }
 
 void MusicPlayer::reset() {
     // 0x10250750
-    state_ = 0;
+    state_ = kStateWaiting;
     timer_ = 0;
     pending_ = false;
 }
 
 void MusicPlayer::init() {
-    for (ai::Trigger* t : {&m_Test1, &m_Test2, &m_TestStop1, &m_TestStop2}) t->bind(modifier);
-    for (ai::Trigger& t : m_ExecutionTriggers) t.bind(modifier);
+    for (ai::Trigger* trigger : {&m_Test1, &m_Test2, &m_TestStop1, &m_TestStop2}) trigger->bind(modifier);
+    for (ai::Trigger& trigger : m_ExecutionTriggers) trigger.bind(modifier);
 }
 
-bool MusicPlayer::passed(const ai::Trigger& t, bool* empty) {
+bool MusicPlayer::passed(const ai::Trigger& trigger, bool* empty) {
     // The trigger's method (+0x28): without one the trigger is empty; else its run (0x102FE8D0), any
     // non-zero result passing (-1 too: a method whose instance is missing). [I] A trigger whose
     // object and class were found but whose method the gamecode doesn't mirror has no method here,
     // where the original has one: it's taken as a test that doesn't pass rather than as an empty
     // one, which an AND would let through (docs/deviations.md T175)
-    if (t.hasMethod()) {
+    if (trigger.hasMethod()) {
         *empty = false;
-        return t.run() != 0;
+        return trigger.run() != 0;
     }
 
-    *empty = !(t.modifier() && t.operation());
+    *empty = !(trigger.modifier() && trigger.operation());
     return false;
 }
 
@@ -134,16 +171,18 @@ void MusicPlayer::update(f32 dt) {
     // 0x10250520. The start tests while it hasn't played (or always, m_Persistant): with m_Operator 0
     // both must pass (an empty trigger passing), with 1 either (an empty one not counted); any other
     // value never starts
-    if (m_Persistant != 0 || state_ == 0) {
+    if (m_Persistant != 0 || state_ == kStateWaiting) {
         i32 count = 0;
-        for (const ai::Trigger* t : {&m_Test1, &m_Test2}) {
+
+        for (const ai::Trigger* trigger : {&m_Test1, &m_Test2}) {
             bool empty = false;
-            const bool ok = passed(*t, &empty);
-            if (empty ? m_Operator == 0 : ok) count++;
+            const bool testPassed = passed(*trigger, &empty);
+
+            if (empty ? m_Operator == kOperatorBoth : testPassed) count++;
         }
 
-        if ((m_Operator == 0 && count == 2) || (m_Operator == 1 && count != 0)) {
-            if (!pending_) musicLog(music_ID, i32(music_Delai * 1000.0f), 4, object);
+        if ((m_Operator == kOperatorBoth && count == kTestsInPair) || (m_Operator == kOperatorEither && count != 0)) {
+            if (!pending_) musicLog(music_ID, i32(music_Delai * kMillisecondsPerSecond), kLogStartTestsPassed, object);
             pending_ = true;
         }
     }
@@ -157,14 +196,18 @@ void MusicPlayer::update(f32 dt) {
         } else {
             pending_ = false;
             timer_ = 0;
-            if (MusicManager* mm = MusicManager::instance()) {
-                state_ = 1;
+
+            if (MusicManager* musicManager = MusicManager::instance()) {
+                state_ = kStatePlayed;
                 if (music_Priority_Playing == -1) music_Priority_Playing = music_Priority;
-                musicLog(music_ID, music_Priority, 5, object);
-                mm->play(music_ID, music_Priority, music_Priority_Playing, object ? object->posGet() : Gear::Vec3{});
+
+                musicLog(music_ID, music_Priority, kLogPlayerAsks, object);
+                musicManager->play(music_ID, music_Priority, music_Priority_Playing,
+                                   object ? object->posGet() : Gear::Vec3{});
                 AlreadyPlayed = true;
-                for (const ai::Trigger& t : m_ExecutionTriggers)
-                    if (t.hasMethod()) t.run();  // (its +0x28 tested)
+
+                for (const ai::Trigger& trigger : m_ExecutionTriggers)
+                    if (trigger.hasMethod()) trigger.run();  // (its +0x28 tested)
             }
         }
     }
@@ -172,25 +215,27 @@ void MusicPlayer::update(f32 dt) {
     // The stop, once played, with m_TestStop: both tests passing (an empty one passing) with
     // m_OperatorStop 0. With 1 the stop is never asked for (an empty second trigger returns at once,
     // and only the operator 0 stops: docs/known-bugs.md #158)
-    if (m_TestStop == 0 || state_ != 1) return;
+    if (m_TestStop == 0 || state_ != kStatePlayed) return;
+
     i32 count = 0;
     bool empty = false;
-    bool ok = passed(m_TestStop1, &empty);
+    bool testPassed = passed(m_TestStop1, &empty);
 
-    if (empty ? m_OperatorStop == 0 : ok) count = 1;
-    ok = passed(m_TestStop2, &empty);
+    if (empty ? m_OperatorStop == kOperatorBoth : testPassed) count = 1;
+
+    testPassed = passed(m_TestStop2, &empty);
     if (empty) {
-        if (m_OperatorStop != 0) return;
+        if (m_OperatorStop != kOperatorBoth) return;
         count++;
-    } else if (ok) {
+    } else if (testPassed) {
         count++;
     }
 
-    MusicManager* mm = MusicManager::instance();
-    if (m_OperatorStop == 0 && count == 2 && mm) {
-        musicLog(music_ID, music_Priority, 6, object);
-        mm->stop(music_ID);
-        state_ = 2;
+    MusicManager* musicManager = MusicManager::instance();
+    if (m_OperatorStop == kOperatorBoth && count == kTestsInPair && musicManager) {
+        musicLog(music_ID, music_Priority, kLogStopTestsPassed, object);
+        musicManager->stop(music_ID);
+        state_ = kStateStopped;
     }
 }
 
