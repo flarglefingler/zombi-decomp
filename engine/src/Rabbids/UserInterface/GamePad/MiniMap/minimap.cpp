@@ -2,21 +2,20 @@
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 
 #include "Rabbids/Camera/cam_base_camera.h"
-#include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 

@@ -19,13 +19,21 @@
 #include "Abi/Texts.h"
 #include "Abi/TextureProjector.h"
 #include "Abi/BootEnvironment.h"
+#include "Gear/Logging/Log.h"
+#include "Rabbids/Reflection/Reflection.h"
+
+// Library (header): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Interfaces.h                       (no class of its own)
+//   ClassRegistration.h                (no class of its own)
+
+namespace Rabbids {
 
 // The engine's interfaces as the gamecode keeps them: rabbids_Library_start (Rabbids/Library/Library.cpp)
 // asks the registry for each by name and fills these, the DLL's globals (named as
 // tools/ghidra/ZombiApplyNames.java names them). The gamecode reaches the engine only through
 // them.
-namespace Rabbids {
-
 extern const ai::AIFunctionTable* g_AIFunctionTable;                         // 0x1035C308
 extern io::Interface* g_io_Interface;                                       // the pad tests' LyN IO interface
 extern ai::EngineInterface* g_ai_EngineInterface;                            // 0x1035C2E4
@@ -46,5 +54,40 @@ extern lynutils::DisplayInterface* g_lynutils_DisplayInterface;              // 
 extern savegame::SaveInterface* g_savegame_SaveInterface;                   // 0x1039A114
 extern bootEnvironment::Interface* g_bootEnvironment_Interface;              // 0x1035C2E0
 extern msvcr110::Interface* g_msvcr110_Interface;                            // [I] the CRT's rand() (T335)
+
+// A gamecode class's registration with the engine's class registrator (0x100E88A0 is
+// PlayableActor's): unless its name hash is registered already, the class and how to create an
+// instance from an object's values (Abi/Reflection.h). T names itself with `kClassName` and is built
+// from a reflx::View (the instance's .reflx over the class's .rflxi).
+template <class T>
+ai::Model* createInstance(const reflx::Resource* instance, const reflx::Resource* defaults) {
+    try {
+        const reflx::Reflected values(*instance, defaults);
+        return new T(values.view());
+    } catch (const std::exception& e) {
+        Gear::logCoded("Rabbids", Gear::Severity::Error, 9002, "%s: %s", T::kClassName, e.what());
+        return nullptr;
+    }
+}
+
+template <class T>
+void registerClass() {
+    const u32 hash = reflx::hashName(T::kClassName);
+    if (!g_reflx_ClassRegistratorInterface->classIsRegistered(hash))
+        g_reflx_ClassRegistratorInterface->classRegister(hash, T::kClassName, &createInstance<T>);
+}
+
+// The first of an object's AI instances that is a T (0x1001AE70 for the actor, 0x102D7300 for
+// the camera: OBJ_MDFGet(object, 0x45, i) and ai::EngineInterface vt+0x2C for each, until the
+// class registrator says the instance's class is the one asked for). [I] The class test is C++'s
+// here, not the registrator's.
+template <class T>
+T* instanceOf(OBJ* object) {
+    for (i64 i = 0;; i++) {
+        MDF* m = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, i);
+        if (!m) return nullptr;
+        if (T* t = dynamic_cast<T*>(g_ai_EngineInterface->modelGet(m))) return t;
+    }
+}
 
 }  // namespace Rabbids

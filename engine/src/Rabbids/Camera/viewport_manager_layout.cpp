@@ -2,7 +2,7 @@
 // views, the views left given their default, the rectangles and the count's sound. docs/player.md,
 // Camera, The views.
 #include "Rabbids/Camera/cam_base_camera.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"

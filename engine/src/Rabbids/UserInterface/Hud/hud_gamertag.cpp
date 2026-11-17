@@ -9,11 +9,10 @@
 // while FIRe holds none) and nothing is drawn. The code runs as the DLL's all the same.
 
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 

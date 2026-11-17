@@ -2,7 +2,7 @@
 
 #include "Rabbids/Behaviours/Player/PlayerArms.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
@@ -10,7 +10,6 @@
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudCrosshair.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
@@ -20,7 +19,7 @@
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 // PlayableActorWeapons.cpp: rabbids::PlayableActor's weapons and the items it drops (it has no class of its
 // own). The "front kick" weapon the push uses, the weapon in hand and in use, the switch, the take-out and the
 // re-equip, the lowering and raising the interactions use, the shot (vt+0x1D8), the aim's state and the aim

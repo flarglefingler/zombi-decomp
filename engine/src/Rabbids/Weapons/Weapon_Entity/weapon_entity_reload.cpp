@@ -9,7 +9,7 @@
 
 #include "Rabbids/Flow/cheat_gate.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"

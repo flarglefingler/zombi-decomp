@@ -1340,8 +1340,8 @@ engine/src/rabbids/camera/cam_playable_actor_camera_collision.cpp,engine/src/Rab
 engine/src/rabbids/camera/cam_playable_actor_camera_custom.cpp,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,merge-into,Camera/CAM_PlayableActorCamera,Rabbids,merge 4/6
 engine/src/rabbids/camera/cam_playable_actor_camera_modes.cpp,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,merge-into,Camera/CAM_PlayableActorCamera,Rabbids,merge 5/6
 engine/src/rabbids/camera/cam_playable_actor_camera_third.cpp,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,merge-into,Camera/CAM_PlayableActorCamera,Rabbids,merge 6/6
-engine/src/rabbids/class_registration.h,engine/src/Rabbids/Library/Library.h,merge-into,Library/Library,Rabbids,merge 3/3; file=ClassRegistration.h
-engine/src/rabbids/curves.h,engine/src/Rabbids/Math/Vector.h,merge-into,Math/Vector,Rabbids,merge 2/2; file=Curves.h
+engine/src/rabbids/class_registration.h,engine/src/Rabbids/Library/Library.h,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/curves.h,engine/src/Rabbids/Math/Vector.h,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/dialog/dialog.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,merge-into,UserInterface/DialogManager,Rabbids,merge 5/6; file=Dialog.cpp
 engine/src/rabbids/dialog/dialog.h,engine/src/Rabbids/UserInterface/DialogManager.h,merge-into,UserInterface/DialogManager,Rabbids,merge 5/6; file=Dialog.h
 engine/src/rabbids/dialog/dialog_manager.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,merge-into,UserInterface/DialogManager,Rabbids,merge 2/6
@@ -1641,14 +1641,14 @@ engine/src/rabbids/hud/hud_subtitle.cpp,engine/src/Rabbids/UserInterface/Hud/Hud
 engine/src/rabbids/hud/hud_subtitle.h,engine/src/Rabbids/UserInterface/Hud/HudLogs.h,merge-into,UserInterface/Hud/HudLogs,Rabbids,merge 3/4
 engine/src/rabbids/hud/string_format.cpp,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,merge-into,UserInterface/Hud/HudElement,Rabbids,merge 2/3
 engine/src/rabbids/hud/string_format.h,engine/src/Rabbids/UserInterface/Hud/HudElement.h,merge-into,UserInterface/Hud/HudElement,Rabbids,merge 2/3
-engine/src/rabbids/ik_arm.h,engine/src/Rabbids/Math/InverseKinematics.h,merge-into,Math/InverseKinematics,Rabbids,merge 2/2
-engine/src/rabbids/ik_chain.h,engine/src/Rabbids/Math/InverseKinematics.h,merge-into,Math/InverseKinematics,Rabbids,merge 1/2
-engine/src/rabbids/interfaces.h,engine/src/Rabbids/Library/Library.h,merge-into,Library/Library,Rabbids,merge 2/3; file=Interfaces.h
+engine/src/rabbids/ik_arm.h,engine/src/Rabbids/Math/InverseKinematics.h,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/ik_chain.h,engine/src/Rabbids/Math/InverseKinematics.h,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/interfaces.h,engine/src/Rabbids/Library/Library.h,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/inventory/inventory.cpp,engine/src/Rabbids/Player/Inventory.cpp,move,,Rabbids,
 engine/src/rabbids/inventory/inventory.h,engine/src/Rabbids/Player/Inventory.h,move,,Rabbids,
 engine/src/rabbids/library.cpp,engine/src/Rabbids/Library/Library.cpp,move,,Rabbids,
-engine/src/rabbids/local_time.cpp,engine/src/Rabbids/Library/MsvcRuntime.cpp,merge-into,Library/MsvcRuntime,Rabbids,merge 1/3; file=LocalTime.cpp
-engine/src/rabbids/local_time.h,engine/src/Rabbids/Library/MsvcRuntime.h,merge-into,Library/MsvcRuntime,Rabbids,merge 1/3; file=LocalTime.h
+engine/src/rabbids/local_time.cpp,engine/src/Rabbids/Library/MsvcRuntime.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/local_time.h,engine/src/Rabbids/Library/MsvcRuntime.h,move,,Rabbids,merged in wave 4 (merge 1/3)
 engine/src/rabbids/managers/achievement_manager/achievement_manager.cpp,engine/src/Rabbids/Managers/AIManager.cpp,merge-into,Managers/AIManager,Rabbids,merge 2/2; file=AchievementManager.cpp
 engine/src/rabbids/managers/achievement_manager/achievement_manager.h,engine/src/Rabbids/Managers/AIManager.h,merge-into,Managers/AIManager,Rabbids,merge 2/2; file=AchievementManager.h
 engine/src/rabbids/managers/ai_director.cpp,engine/src/Rabbids/Bunnies/Horde/AI_Horde.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
@@ -1735,11 +1735,11 @@ engine/src/rabbids/missions/mission.h,engine/src/Rabbids/Flow/Missions/Mission.h
 engine/src/rabbids/missions/mission_display.cpp,engine/src/Rabbids/Flow/Missions/Mission.cpp,merge-into,Flow/Missions/Mission,Rabbids,merge 3/3
 engine/src/rabbids/missions/mission_manager.cpp,engine/src/Rabbids/Flow/Missions/MissionManager.cpp,move,,Rabbids,
 engine/src/rabbids/missions/mission_manager.h,engine/src/Rabbids/Flow/Missions/MissionManager.h,move,,Rabbids,
-engine/src/rabbids/msvc_algorithm.h,engine/src/Rabbids/Library/MsvcRuntime.h,merge-into,Library/MsvcRuntime,Rabbids,merge 3/3; file=MsvcAlgorithm.h
-engine/src/rabbids/music/MusicManager.cpp,engine/src/Rabbids/Audio/Music.cpp,merge-into,Audio/Music,Rabbids,merge 1/2; file=MusicManager.cpp
-engine/src/rabbids/music/MusicManager.h,engine/src/Rabbids/Audio/Music.h,merge-into,Audio/Music,Rabbids,merge 1/2; file=MusicManager.h
-engine/src/rabbids/music/MusicPlayer.cpp,engine/src/Rabbids/Audio/Music.cpp,merge-into,Audio/Music,Rabbids,merge 2/2; file=MusicPlayer.cpp
-engine/src/rabbids/music/MusicPlayer.h,engine/src/Rabbids/Audio/Music.h,merge-into,Audio/Music,Rabbids,merge 2/2; file=MusicPlayer.h
+engine/src/rabbids/msvc_algorithm.h,engine/src/Rabbids/Library/MsvcRuntime.h,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/music/MusicManager.cpp,engine/src/Rabbids/Audio/Music.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/music/MusicManager.h,engine/src/Rabbids/Audio/Music.h,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/music/MusicPlayer.cpp,engine/src/Rabbids/Audio/Music.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/music/MusicPlayer.h,engine/src/Rabbids/Audio/Music.h,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/paf.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,move,,Rabbids,
 engine/src/rabbids/paf.h,engine/src/Rabbids/Weapons/DamageInfo.h,move,,Rabbids,
 engine/src/rabbids/player/human_puppet_fps.cpp,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.cpp,move,,Rabbids,merged in wave 4 (merge 2/5)
@@ -1835,7 +1835,7 @@ engine/src/rabbids/puppet/soft_col.cpp,engine/src/Rabbids/Puppet/SoftCol.cpp,mov
 engine/src/rabbids/puppet/soft_col.h,engine/src/Rabbids/Puppet/SoftCol.h,move,,Rabbids,
 engine/src/rabbids/puppet/steering.cpp,engine/src/Rabbids/Puppet/Steering.cpp,move,,Rabbids,
 engine/src/rabbids/puppet/steering.h,engine/src/Rabbids/Puppet/Steering.h,move,,Rabbids,
-engine/src/rabbids/random.h,engine/src/Rabbids/Library/MsvcRuntime.h,merge-into,Library/MsvcRuntime,Rabbids,merge 2/3; file=Random.h
+engine/src/rabbids/random.h,engine/src/Rabbids/Library/MsvcRuntime.h,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/reflx/reflection.cpp,engine/src/Rabbids/Reflection/Reflection.cpp,move,,Rabbids,
 engine/src/rabbids/reflx/reflection.h,engine/src/Rabbids/Reflection/Reflection.h,move,,Rabbids,
 engine/src/rabbids/save/record_constructors.cpp,engine/src/Rabbids/Save/Records/Records.cpp,merge-into,Save/Records/Records,Rabbids,merge 2/3
@@ -1884,15 +1884,15 @@ engine/src/rabbids/scripts/trigger_test_spawners.cpp,engine/src/Rabbids/Triggers
 engine/src/rabbids/sondra/sondra.cpp,engine/src/Rabbids/Gameplay/Sondra.cpp,merge-into,Gameplay/Sondra,Rabbids,merge 2/3
 engine/src/rabbids/sondra/sondra.h,engine/src/Rabbids/Gameplay/Sondra.h,move,,Rabbids,
 engine/src/rabbids/sondra/sondra_aim.cpp,engine/src/Rabbids/Gameplay/Sondra.cpp,merge-into,Gameplay/Sondra,Rabbids,merge 3/3
-engine/src/rabbids/sound/snd_distance_player.cpp,engine/src/Rabbids/Audio/SoundPlayers.cpp,merge-into,Audio/SoundPlayers,Rabbids,merge 1/5
-engine/src/rabbids/sound/snd_distance_player.h,engine/src/Rabbids/Audio/SoundPlayers.h,merge-into,Audio/SoundPlayers,Rabbids,merge 1/5
-engine/src/rabbids/sound/sound_action.cpp,engine/src/Rabbids/Audio/SoundPlayers.cpp,merge-into,Audio/SoundPlayers,Rabbids,merge 3/5
-engine/src/rabbids/sound/sound_area_for_manager.cpp,engine/src/Rabbids/Audio/SoundPlayers.cpp,merge-into,Audio/SoundPlayers,Rabbids,merge 4/5
-engine/src/rabbids/sound/sound_area_for_manager.h,engine/src/Rabbids/Audio/SoundPlayers.h,merge-into,Audio/SoundPlayers,Rabbids,merge 4/5
-engine/src/rabbids/sound/sound_bank_object.cpp,engine/src/Rabbids/Audio/SoundPlayers.cpp,merge-into,Audio/SoundPlayers,Rabbids,merge 5/5
-engine/src/rabbids/sound/sound_bank_object.h,engine/src/Rabbids/Audio/SoundPlayers.h,merge-into,Audio/SoundPlayers,Rabbids,merge 5/5
-engine/src/rabbids/sound/sound_kit_player.cpp,engine/src/Rabbids/Audio/SoundPlayers.cpp,merge-into,Audio/SoundPlayers,Rabbids,merge 2/5
-engine/src/rabbids/sound/sound_kit_player.h,engine/src/Rabbids/Audio/SoundPlayers.h,merge-into,Audio/SoundPlayers,Rabbids,merge 2/5
+engine/src/rabbids/sound/snd_distance_player.cpp,engine/src/Rabbids/Audio/SoundPlayers.cpp,move,,Rabbids,merged in wave 4 (merge 1/5)
+engine/src/rabbids/sound/snd_distance_player.h,engine/src/Rabbids/Audio/SoundPlayers.h,move,,Rabbids,merged in wave 4 (merge 1/5)
+engine/src/rabbids/sound/sound_action.cpp,engine/src/Rabbids/Audio/SoundPlayers.cpp,move,,Rabbids,merged in wave 4 (merge 3/5)
+engine/src/rabbids/sound/sound_area_for_manager.cpp,engine/src/Rabbids/Audio/SoundPlayers.cpp,move,,Rabbids,merged in wave 4 (merge 4/5)
+engine/src/rabbids/sound/sound_area_for_manager.h,engine/src/Rabbids/Audio/SoundPlayers.h,move,,Rabbids,merged in wave 4 (merge 4/5)
+engine/src/rabbids/sound/sound_bank_object.cpp,engine/src/Rabbids/Audio/SoundPlayers.cpp,move,,Rabbids,merged in wave 4 (merge 5/5)
+engine/src/rabbids/sound/sound_bank_object.h,engine/src/Rabbids/Audio/SoundPlayers.h,move,,Rabbids,merged in wave 4 (merge 5/5)
+engine/src/rabbids/sound/sound_kit_player.cpp,engine/src/Rabbids/Audio/SoundPlayers.cpp,move,,Rabbids,merged in wave 4 (merge 2/5)
+engine/src/rabbids/sound/sound_kit_player.h,engine/src/Rabbids/Audio/SoundPlayers.h,move,,Rabbids,merged in wave 4 (merge 2/5)
 engine/src/rabbids/sound/sound_manager.cpp,engine/src/Rabbids/Audio/SoundManager.cpp,move,,Rabbids,
 engine/src/rabbids/sound/sound_manager.h,engine/src/Rabbids/Audio/SoundManager.h,move,,Rabbids,
 engine/src/rabbids/state_machine.cpp,engine/src/Rabbids/Library/StateMachine.cpp,move,,Rabbids,
@@ -1900,7 +1900,7 @@ engine/src/rabbids/state_machine.h,engine/src/Rabbids/Library/StateMachine.h,mov
 engine/src/rabbids/string_struct.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,merge-into,UserInterface/DialogManager,Rabbids,merge 6/6; file=StringStruct.cpp
 engine/src/rabbids/string_struct.h,engine/src/Rabbids/UserInterface/DialogManager.h,merge-into,UserInterface/DialogManager,Rabbids,merge 6/6; file=StringStruct.h
 engine/src/rabbids/tools.cpp,engine/src/Rabbids/Inspection/Tools.cpp,move,,Rabbids,"wave 3b: the export; the class is Inspection/Tools.h, the members by concern are in Inspection/*Inspection.cpp and TestSupport/*TestSupport.cpp"
-engine/src/rabbids/tuning.h,engine/src/Rabbids/Reflection/Reflection.h,merge-into,Reflection/Reflection,Rabbids,merge 2/2; file=Tuning.h
+engine/src/rabbids/tuning.h,engine/src/Rabbids/Reflection/Reflection.h,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/vector.h,engine/src/Rabbids/Math/Vector.h,move,,Rabbids,
 engine/src/rabbids/vfx/character_vfx.cpp,engine/src/Rabbids/Effects/CharacterVFX.cpp,merge-into,Effects/CharacterVFX,Rabbids,merge 1/5
 engine/src/rabbids/vfx/character_vfx.h,engine/src/Rabbids/Effects/CharacterVFX.h,merge-into,Effects/CharacterVFX,Rabbids,merge 1/5

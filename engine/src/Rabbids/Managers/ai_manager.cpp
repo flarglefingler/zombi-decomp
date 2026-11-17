@@ -11,7 +11,7 @@
 #include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
 #include "Rabbids/Bunnies/InterestManager.h"
 #include "Rabbids/Effects/WeatherManager.h"
-#include "Rabbids/Audio/MusicManager.h"
+#include "Rabbids/Audio/Music.h"
 #include "Rabbids/Player/PadRumble.h"
 #include "Rabbids/Audio/SoundManager.h"
 #include "Rabbids/Effects/sfx_manager.h"

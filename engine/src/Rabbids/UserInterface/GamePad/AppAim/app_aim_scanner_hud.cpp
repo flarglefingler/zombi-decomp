@@ -3,7 +3,7 @@
 #include <cstdio>
 
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
@@ -14,7 +14,6 @@
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Flow/Missions/Mission.h"

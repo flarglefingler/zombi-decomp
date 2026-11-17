@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "Abi/Physics.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
@@ -13,7 +13,6 @@
 #include "Rabbids/Gameplay/GPE_Raven.h"
 #include "Rabbids/Gameplay/Scanner/MiniMap_Objective.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/gmat_manager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"

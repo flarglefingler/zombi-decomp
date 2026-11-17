@@ -4,7 +4,7 @@
 
 #include "Rabbids/Camera/cam_base_camera.h"
 #include "Rabbids/Gameplay/MountedWeapon.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
 namespace Rabbids {

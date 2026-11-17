@@ -2,7 +2,7 @@
 
 #include <cstdio>
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
 namespace Rabbids {

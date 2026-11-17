@@ -21,7 +21,7 @@
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/APP_CCTV.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"

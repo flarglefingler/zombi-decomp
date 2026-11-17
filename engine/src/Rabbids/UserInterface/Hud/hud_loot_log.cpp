@@ -7,7 +7,7 @@
 #include "Rabbids/Managers/AchievementManager.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/GameManager.h"
 
 namespace Rabbids {

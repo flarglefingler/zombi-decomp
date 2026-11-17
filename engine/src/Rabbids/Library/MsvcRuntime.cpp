@@ -1,6 +1,11 @@
-#include "Rabbids/Library/LocalTime.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 
 #include <ctime>
+
+// MsvcRuntime (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   LocalTime.cpp                      (no class of its own)
 
 namespace Rabbids {
 

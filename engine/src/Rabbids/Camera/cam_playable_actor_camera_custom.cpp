@@ -9,11 +9,11 @@
 #include "Abi/AiEngineInterface.h"
 #include "Abi/Physics.h"
 #include "Rabbids/Entity/Entity.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Math/Vector.h"
 
 #pragma clang fp contract(off)

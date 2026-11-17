@@ -5,7 +5,7 @@
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Gameplay/minimap_area_text.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"

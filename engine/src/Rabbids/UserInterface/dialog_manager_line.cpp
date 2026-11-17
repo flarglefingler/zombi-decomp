@@ -6,7 +6,7 @@
 
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 
 namespace Rabbids {
 

@@ -4,7 +4,7 @@
 // file 5 text. docs/gameplay/inventory.md 9.4, The key guide.
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/StringStruct.h"

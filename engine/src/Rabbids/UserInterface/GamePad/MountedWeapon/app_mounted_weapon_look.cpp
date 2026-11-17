@@ -1,14 +1,13 @@
 #include "Rabbids/UserInterface/GamePad/MountedWeapon/AppMountedWeapon.h"
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 
 #include <cmath>
 #include <numeric>
 
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/Gameplay/MountedWeapon.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Math/Vector.h"
 
 namespace Rabbids {
 namespace {

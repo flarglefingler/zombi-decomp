@@ -4,7 +4,7 @@
 
 #include "Abi/AiModel.h"
 #include "Rabbids/Flow/Missions/Mission.h"
-#include "Rabbids/Audio/sound_kit_player.h"
+#include "Rabbids/Audio/SoundPlayers.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::MissionManager (hash 0x2E5D4D94, 0x130 bytes; registration 0x102E9D50, constructor

@@ -1,12 +1,12 @@
 #include "Rabbids/Gameplay/MountedWeapon.h"
 
 #include "Abi/Inspection.h"
-#include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/UserInterface/GamePad/MountedWeapon/AppMountedWeapon.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 

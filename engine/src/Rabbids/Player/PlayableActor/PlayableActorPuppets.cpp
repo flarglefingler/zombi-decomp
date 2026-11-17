@@ -1,6 +1,5 @@
 #include "Rabbids/Camera/cam_base_camera.h"
-#include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudCrosshair.h"
@@ -16,10 +15,10 @@
 #include "Rabbids/Puppet/SoftCol.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Managers/gmat_manager.h"
-#include "Rabbids/Audio/sound_kit_player.h"
+#include "Rabbids/Audio/SoundPlayers.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Bunnies/InterestManager.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // PlayableActorPuppets (source): the survivor's puppets and the rest of what a PlayableActor does each frame about
 // itself, as members of rabbids::PlayableActor. The file has no class of its own, so no slot id. It holds:

@@ -638,9 +638,7 @@ add_library(rabbids SHARED
   src/Rabbids/Player/PadRumble.cpp
   src/Rabbids/Player/PlayerManager/PlayerManagerMiniMap.cpp
   src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp
-  src/Rabbids/Audio/sound_bank_object.cpp
-  src/Rabbids/Audio/sound_kit_player.cpp
-  src/Rabbids/Audio/sound_action.cpp
+  src/Rabbids/Audio/SoundPlayers.cpp
   src/Rabbids/Managers/gmat_manager.cpp
   src/Rabbids/Puppet/PuppetRagdoll.cpp
   src/Rabbids/Player/PlayableActor/PlayableActorPuppets.cpp
@@ -841,7 +839,7 @@ add_library(rabbids SHARED
   src/Rabbids/Entity/ActorDetector.cpp
   src/Rabbids/Puppet/Puppet.cpp
   src/Rabbids/Puppet/HumanPuppet.cpp
-  src/Rabbids/Library/LocalTime.cpp
+  src/Rabbids/Library/MsvcRuntime.cpp
   src/Rabbids/Puppet/Outfits/EnumManagers.cpp
   src/Rabbids/Managers/material_association_manager.cpp
   src/Rabbids/Gameplay/Doors/door.cpp
@@ -853,10 +851,7 @@ add_library(rabbids SHARED
   src/Rabbids/Gameplay/Doors/door_zombies.cpp
   src/Rabbids/Gameplay/Doors/DoorBlocker.cpp
   src/Rabbids/Audio/SoundManager.cpp
-  src/Rabbids/Audio/snd_distance_player.cpp
-  src/Rabbids/Audio/sound_area_for_manager.cpp
-  src/Rabbids/Audio/MusicManager.cpp
-  src/Rabbids/Audio/MusicPlayer.cpp
+  src/Rabbids/Audio/Music.cpp
   src/Rabbids/Entity/EntityManager.cpp
   src/Rabbids/Bunnies/EnemyManager.cpp
   src/Rabbids/Bunnies/Spawning/AI_Spawner_Template.cpp

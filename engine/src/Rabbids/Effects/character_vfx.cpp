@@ -3,12 +3,11 @@
 #include <cmath>
 
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Entity/Actor.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 
 namespace Rabbids {

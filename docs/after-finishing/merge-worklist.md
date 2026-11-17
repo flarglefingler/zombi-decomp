@@ -645,22 +645,24 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **4.9a** (32 sources: `Music`, `SoundPlayers`, `SoundManager`, `Library`, `MsvcRuntime`, `StateMachine`, ...).
 
+**Status (4.9a merged, 2026-11-17)**: `Music`, `SoundPlayers`, `Library` (header), `MsvcRuntime`, `Vector`, `InverseKinematics` and `Reflection` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.9a"); no group needed a pragma or a split.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `Rabbids/Audio/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Music` | 318 | `MusicManager` 141; `MusicPlayer` 177 |  |
-| `SoundPlayers` | 477 | `snd_distance_player` 100; `sound_action` 94; `sound_area_for_manager` 60; `sound_bank_object` 35; `sound_kit_player` 188 | hub: header included by 40 files |
+| `Music` | 318 | `MusicManager` 141; `MusicPlayer` 177 | done (4.9a, merge) |
+| `SoundPlayers` | 477 | `snd_distance_player` 100; `sound_action` 94; `sound_area_for_manager` 60; `sound_bank_object` 35; `sound_kit_player` 188 | done (4.9a, merge); hub: header included by 40 files |
 | `SoundManager` | 331 | `SoundManager` 331 |  |
 
 `Rabbids/Library/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Library` | 499 | `ClassRegistration` 44; `Interfaces` 50; `Library` 405 | pair split by name (`ClassRegistration.h` / `Library.cpp`); hub: header included by 379 files |
-| `MsvcRuntime` | 295 | `LocalTime` 41; `MsvcAlgorithm` 212; `Random` 42 | hub: header included by 68 files |
+| `Library` | 499 | `ClassRegistration` 44; `Interfaces` 50; `Library` 405 | done (4.9a, merge); pair split by name (`ClassRegistration` / `Library.cpp`); hub: header included by 379 files |
+| `MsvcRuntime` | 295 | `LocalTime` 41; `MsvcAlgorithm` 212; `Random` 42 | done (4.9a, merge); hub: header included by 68 files |
 
 `Library/Tools` is not here any more: wave 3b split the old `Tools.cpp` into `Rabbids/Inspection/` (the class `Tools.h`, the export and eight inspector files) and `Rabbids/TestSupport/` (four fixture files), so 4.9 has no `Tools` to cut.
 
@@ -668,15 +670,15 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Vector` | 224 | `Curves` 29; `Vector` 195 | hub: header included by 58 files |
-| `InverseKinematics` | 201 | `ik_arm` 100; `ik_chain` 101 |  |
+| `Vector` | 224 | `Curves` 29; `Vector` 195 | done (4.9a, merge); hub: header included by 58 files |
+| `InverseKinematics` | 201 | `ik_arm` 100; `ik_chain` 101 | done (4.9a, merge) |
 | `Matrix` | 558 | `Matrix` 558 | hub: header included by 49 files |
 
 `Rabbids/Reflection/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Reflection` | 652 | `Reflection` 610; `Tuning` 42 | hub: header included by 148 files |
+| `Reflection` | 652 | `Reflection` 610; `Tuning` 42 | done (4.9a, merge); hub: header included by 148 files |
 
 
 ## The groups, wave 5: the engine (`LyN/`), `Gear/` and `Abi/`

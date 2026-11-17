@@ -4,7 +4,7 @@
 // asks for (0x102ABEA0: the mashing's give-up). docs/gameplay/inventory.md 9.4, The close button.
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 

@@ -4,8 +4,8 @@
 #include <cstdlib>
 
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Trace.h"
 

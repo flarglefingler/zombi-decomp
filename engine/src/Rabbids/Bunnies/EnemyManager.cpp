@@ -18,7 +18,7 @@
 #include "Rabbids/Entity/EntityManager.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"

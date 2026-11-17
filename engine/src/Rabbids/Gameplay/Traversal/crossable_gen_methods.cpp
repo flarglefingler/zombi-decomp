@@ -3,7 +3,7 @@
 // 6.2). Each thunk (0x1014B5F0...) calls its body on the instance (+0x1C back to the class).
 
 #include "Rabbids/Gameplay/Traversal/Crossable_Gen.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace Rabbids {

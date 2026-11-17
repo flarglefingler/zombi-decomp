@@ -8,7 +8,7 @@
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Entity/EntityCommand.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 
 // The behaviours that play an action on their actor's puppet.

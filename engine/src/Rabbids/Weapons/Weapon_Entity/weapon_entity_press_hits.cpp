@@ -12,11 +12,10 @@
 
 #include "Abi/Physics.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/gmat_manager.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 

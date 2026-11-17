@@ -1,9 +1,8 @@
 #include "Rabbids/Weapons/Projectiles/projectile_ray.h"
 
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Weapons/Projectiles/effect_base.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 

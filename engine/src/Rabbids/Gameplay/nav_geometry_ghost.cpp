@@ -1,10 +1,9 @@
 #include "Rabbids/Gameplay/nav_geometry_ghost.h"
 
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 

@@ -5,7 +5,7 @@
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"

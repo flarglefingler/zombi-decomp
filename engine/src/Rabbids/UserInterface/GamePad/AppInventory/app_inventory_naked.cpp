@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "Rabbids/Behaviours/Player/PlayerWeapons.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"

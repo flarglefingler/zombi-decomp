@@ -5,7 +5,7 @@
 
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"

@@ -5,14 +5,13 @@
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
 #include "Rabbids/Gameplay/Loot/loot_trace.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Math/Vector.h"
 
 namespace Rabbids {

@@ -20,7 +20,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Behaviours/Player/PlayerInteraction.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"

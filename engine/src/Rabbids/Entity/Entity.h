@@ -3,7 +3,7 @@
 #include "Abi/AiModel.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/Entity/EntityCommand.h"
-#include "Rabbids/Audio/sound_kit_player.h"
+#include "Rabbids/Audio/SoundPlayers.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Abi/Handles.h"
 

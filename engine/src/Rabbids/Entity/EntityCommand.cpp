@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "Rabbids/Entity/Entity.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 
 // The move command of a rabbids::Entity (EntityCommand.h says what it holds): the entity an object reference names
 // (0x10259AE0), the parts' setters, the merge of a later submit into the command (0x10259C50) and the resolve into the

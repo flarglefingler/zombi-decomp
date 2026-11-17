@@ -1,10 +1,10 @@
 #include "Rabbids/Player/PadRumble.h"
 
-#include "Rabbids/Math/Curves.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // PadRumble: the campaign's rumble manager (class comment in PadRumble.h) and the reflected descriptor it
 // queues. Gameplay queues a descriptor (queue), every update picks one by its place in the queue and its priority

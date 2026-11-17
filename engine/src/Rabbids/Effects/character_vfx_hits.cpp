@@ -7,10 +7,10 @@
 #include "Abi/TextureProjector.h"
 #include "Rabbids/Effects/character_vfx.h"
 #include "Rabbids/Effects/gore_log.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Math/Vector.h"
 
 namespace Rabbids {

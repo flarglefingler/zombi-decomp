@@ -14,7 +14,7 @@
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Puppet/ActionMaps.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace Rabbids {

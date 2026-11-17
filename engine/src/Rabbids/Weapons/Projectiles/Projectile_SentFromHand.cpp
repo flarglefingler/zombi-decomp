@@ -3,12 +3,11 @@
 #include <cmath>
 
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Bunnies/InterestManager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 
 namespace Rabbids {

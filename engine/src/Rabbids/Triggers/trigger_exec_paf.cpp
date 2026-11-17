@@ -5,9 +5,8 @@
 #include <typeinfo>
 #include <vector>
 
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Entity/Entity.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"

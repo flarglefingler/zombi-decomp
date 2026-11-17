@@ -2,7 +2,7 @@
 // close move (docs/gameplay/loot.md 5).
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Vector.h"
 
 namespace Rabbids {

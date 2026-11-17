@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
-#include "Rabbids/Audio/sound_kit_player.h"
+#include "Rabbids/Audio/SoundPlayers.h"
 
 namespace Rabbids {
 

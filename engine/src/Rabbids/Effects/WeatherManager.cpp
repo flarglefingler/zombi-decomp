@@ -3,10 +3,9 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Rabbids/Math/Curves.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Camera/cam_base_camera.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
@@ -15,7 +14,7 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 namespace {

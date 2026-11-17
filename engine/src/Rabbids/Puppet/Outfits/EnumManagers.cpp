@@ -1,8 +1,8 @@
 #include "Rabbids/Puppet/Outfits/EnumManagers.h"
 
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
-#include "Rabbids/Library/Random.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/MsvcRuntime.h"
+#include "Rabbids/Library/Library.h"
 
 // EnumManagers (source): the six outfit lists that the characters cycling manager registers with: colours
 // (EnumColorManager), weighted enum-id lists (EnumListEnumManager), materials (EnumMtaManager), weighted

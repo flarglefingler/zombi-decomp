@@ -280,8 +280,8 @@ path	docs/after-finishing/target-structure.md	rabbids/flow
 path	docs/after-finishing/target-structure.md	rabbids/flow/loading_manager.cpp
 path	docs/after-finishing/target-structure.md	rabbids/gpe
 path	docs/after-finishing/target-structure.md	rabbids/hud
-path	docs/after-finishing/target-structure.md	rabbids/ik_arm.h
-path	docs/after-finishing/target-structure.md	rabbids/ik_chain.h
+path	docs/after-finishing/target-structure.md	rabbids/InverseKinematics.h
+path	docs/after-finishing/target-structure.md	rabbids/InverseKinematics.h
 path	docs/after-finishing/target-structure.md	rabbids/interfaces.h
 path	docs/after-finishing/target-structure.md	rabbids/inventory
 path	docs/after-finishing/target-structure.md	rabbids/library.cpp

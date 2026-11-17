@@ -9,12 +9,12 @@
 #include <cmath>
 #include <vector>
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Entity/Entity.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 

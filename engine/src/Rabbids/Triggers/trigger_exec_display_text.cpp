@@ -4,7 +4,7 @@
 #include <bit>
 #include <string>
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Triggers/TriggerExec.h"
 

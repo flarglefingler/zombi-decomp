@@ -4,7 +4,7 @@
 
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Entity/EntityCommand.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Puppet/Steering.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"

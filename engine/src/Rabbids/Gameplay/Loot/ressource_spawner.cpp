@@ -1,9 +1,8 @@
 #include "Rabbids/Gameplay/Loot/ressource_spawner.h"
 
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Gameplay/Loot/hub_cctv.h"
 #include "Rabbids/Gameplay/Loot/PickableObject.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"

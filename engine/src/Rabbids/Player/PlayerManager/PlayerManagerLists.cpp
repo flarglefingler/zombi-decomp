@@ -7,7 +7,7 @@
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Triggers/ActivatorEvent.h"

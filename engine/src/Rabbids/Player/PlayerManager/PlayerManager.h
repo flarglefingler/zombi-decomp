@@ -21,7 +21,7 @@
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManagerState.h"
-#include "Rabbids/Audio/sound_kit_player.h"
+#include "Rabbids/Audio/SoundPlayers.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::PlayerManager (Mng_Player.obj's AI, in the kit world _kit_fixe; registration

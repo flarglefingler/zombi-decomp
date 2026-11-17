@@ -11,10 +11,9 @@
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Gameplay/Traversal/Crossable_Gen.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
-#include "Rabbids/Library/Interfaces.h"
 
 namespace Rabbids {
 

@@ -2,16 +2,16 @@
 #include <cstdlib>
 
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Managers/gmat_manager.h"
 #include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 // HumanPuppetFPSMotion.cpp: the first-person puppet's body motion (rabbids::HumanPuppetFPS), four parts in file order:

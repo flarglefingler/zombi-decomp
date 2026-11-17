@@ -2,7 +2,7 @@
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 
 #include "Rabbids/Behaviours/Player/PlayerInteraction.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/app_mashing.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
@@ -13,7 +13,6 @@
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/TutorialManager.h"

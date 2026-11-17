@@ -3,7 +3,7 @@
 // either; they are registered as the DLL registers them (0x10036F60) and pinned by tools/check_pad_methods.py.
 
 #include "Abi/Input.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/methods.h"

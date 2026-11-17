@@ -3,9 +3,9 @@
 // m_XP_* tables). docs/gameplay/firearms.md 7.1.
 #include "Rabbids/Managers/GameManager.h"
 
-#include "Rabbids/Math/Curves.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 

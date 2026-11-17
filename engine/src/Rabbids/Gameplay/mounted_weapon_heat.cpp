@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Math/Vector.h"
 
 namespace Rabbids {
 namespace {

@@ -2,7 +2,7 @@
 // (docs/gameplay/minimap.md 3).
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 
 namespace Rabbids {
 

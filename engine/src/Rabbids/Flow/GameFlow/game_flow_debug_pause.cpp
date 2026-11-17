@@ -6,7 +6,7 @@
 #include "Rabbids/Flow/basic_global.h"
 #include "Rabbids/UserInterface/Menus/debug_input.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 
 namespace Rabbids {
 

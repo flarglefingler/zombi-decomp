@@ -93,12 +93,12 @@ public:
     // (CruisingSpeedVariation) gets its sine's phase (+0x30, the random table's next x 2 pi) and its
     // current timer (+0x20, the next x its period, +0x2C: 10 from the constructor 0x10282C30), in
     // the blocks' order (normal, run, climbing, crawling, aiming): ten of the gamecode's table
-    // (Rabbids/Library/Random.h). [I] What they drive (0x102824B0's re-rolls) isn't mirrored yet: only the
+    // (Rabbids/Library/MsvcRuntime.h). [I] What they drive (0x102824B0's re-rolls) isn't mirrored yet: only the
     // table's cursor moves.
     void initVariations();
 
     // 0x1027F580's first part: the five variations' ticks (0x102824B0), with the generator's three
-    // steps each time one's timer runs out (Rabbids/Library/Random.h)
+    // steps each time one's timer runs out (Rabbids/Library/MsvcRuntime.h)
     void tickVariations(f32 dt);
 
     // --- The update's parts (FUN_1027F580, update() above) ---

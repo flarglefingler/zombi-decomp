@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Gear/Logging/Log.h"
 #include "Gear/Logging/Trace.h"
 

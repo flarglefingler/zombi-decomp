@@ -7,7 +7,7 @@
 #include "Abi/Handles.h"
 #include "Abi/Texts.h"
 #include "Rabbids/Reflection/Reflection.h"
-#include "Rabbids/Audio/sound_kit_player.h"
+#include "Rabbids/Audio/SoundPlayers.h"
 
 // rabbids::DialogManager (Mng_Dialog.obj in _kit_fixe; hash 0x5D2EB805, size 0x110, registration
 // 0x10299A40, constructor 0x10297EC0 setting DAT_1038EAFC, vtable 0x10349440: reset vt+0x10

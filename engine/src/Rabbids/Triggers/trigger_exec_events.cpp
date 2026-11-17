@@ -4,13 +4,12 @@
 
 #include "Rabbids/Triggers/ActivatorEvent.h"
 #include "Rabbids/Camera/cam_base_camera.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Triggers/methods.h"
 

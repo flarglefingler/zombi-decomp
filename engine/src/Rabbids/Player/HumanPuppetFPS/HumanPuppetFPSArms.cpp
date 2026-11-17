@@ -1,11 +1,11 @@
 #include <cmath>
 
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Math/Curves.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 // HumanPuppetFPSArms: the first-person puppet's arm IK offsets (class comment below). It reads the nine reflected

@@ -218,9 +218,9 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `BIGfile` | WAR | 9001 | `skipping archive: %s` | `LyN/BigFile/Archive.cpp` | ours |
 | `SAV` | WAR | 9001 | `can't commit %s: %s` | `LyN/SaveGame/files.cpp` | ours |
 | `Rabbids` | ERR | 9001 | `rabbids::PlayerManager: no actor or camera model object ($k%08X, $k%08X)` | `Rabbids/Player/PlayerManager/PlayerManager.cpp` | ours |
-| `Rabbids` | ERR | 9002 | `%s: %s` | `Rabbids/Library/ClassRegistration.h` | ours |
+| `Rabbids` | ERR | 9002 | `%s: %s` | `Rabbids/Library/Library.h` | ours |
 | `Rabbids` | WAR | 9002 | `reflection: a buffer: %s` | `Rabbids/Reflection/Reflection.cpp` | ours |
-| `Rabbids` | ERR | 9003 | `%s: no field %s in the reflection data` | `Rabbids/Reflection/Tuning.h` | ours |
+| `Rabbids` | ERR | 9003 | `%s: no field %s in the reflection data` | `Rabbids/Reflection/Reflection.h` | ours |
 | `Rabbids` | WAR | 9003 | `save: %s: %s` | `Rabbids/Save/SaveManager/save_manager.cpp` | ours |
 | `Rabbids` | ERR | 9004 | `rabbids::PlayableActor: no m_MoveTweaks[0]` | `Rabbids/Player/PlayableActor/PlayableActor.cpp` | ours |
 | `Rabbids` | WAR | 9004 | `save: %s` | `Rabbids/Save/SaveManager/save_manager_operations.cpp` | ours |

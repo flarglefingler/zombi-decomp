@@ -6,7 +6,7 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/Library/StateMachine.h"
-#include "Rabbids/Audio/sound_kit_player.h"
+#include "Rabbids/Audio/SoundPlayers.h"
 #include "Rabbids/Weapons/weapon_hits.h"
 #include "Rabbids/Reflection/Reflection.h"
 

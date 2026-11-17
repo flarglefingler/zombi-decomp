@@ -1,6 +1,6 @@
 #include "Rabbids/Effects/character_vfx.h"
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Puppet/Puppet.h"
 
 namespace Rabbids {

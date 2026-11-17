@@ -2,15 +2,52 @@
 
 #include <vector>
 
+#include "Abi/AiModel.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Abi/Handles.h"
+
+// SoundPlayers (header): SND_DistancePlayer, SoundInstanceList, SoundKitPlayer, SoundAreaForManager, SoundBankObject.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   SoundPlayers.h              SND_DistancePlayer
+//   SoundPlayers.h                 SoundInstanceList, SoundKitPlayer
+//   SoundPlayers.h           SoundAreaForManager
+//   SoundPlayers.h                SoundBankObject
+
+namespace Rabbids {
+
+// rabbids::SND_DistancePlayer (hash 0xE8648E1A, size 0x30, registration 0x10250F70, constructor
+// 0x10250EC0, vtable 0x103455A0; base rabbids::AIBasic, no fields of its own): feeds the sound
+// system's global parameter 20 (slib::ai vt+0x88 id 0xAA) with the distance between its object and
+// the first active player's actor while its object applies. Mission 10's labyrinth chill
+// (SND_Global20_Chill_Labyrinth) is the only one in the data; its script method switches it off.
+// docs/formats/sound.md.
+class SND_DistancePlayer final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::SND_DistancePlayer";
+
+    explicit SND_DistancePlayer(const reflx::View& values);
+
+    // vt+0x1C (0x10250DC0): the distance from the first active player's actor's object (0x102DB610;
+    // the origin without one) to this object, as global parameter 20 of the sound system
+    void update(f32 dt) override;
+
+    // 0x10250D40 (Exec_ComputeStartStop {m_Start}): a zero m_Start sets global parameter 20 to 0; either
+    // way the object applies or not as m_Start says
+    void startStop(i32 start);
+
+    // 0x10250F70's method (vt+0x28)
+    static void methodsRegister();
+
+    // Global parameter 20: slib::ai vt+0x88 id 0xAA (0x96 + 20)
+    static constexpr u32 kGlobalParameterId = 0xAA;
+};
 
 // The gamecode's sound helper (a member of many classes: HumanPuppet's at +0x148; init
 // 0x10039B30, plays 0x10039F00 -> 0x1003A1C0 -> 0x1003A4C0): an object's sound kits (component
 // type 0x16) by ID, and plays of their banks' items into instance lists, through the table's
 // SND_* functions and slib::ai / snk::Interface. The names aren't known (they are ours). docs/formats/
 // sound.md, The gamecode's interface; docs/player.md, How the player plays a sound.
-namespace Rabbids {
-
 // An instance list ({+4 data, +8 count, +0xC capacity, +0x10 item}): the instances a caller keeps
 // for one sound, and the bank item they play (-1 none).
 struct SoundInstanceList {
@@ -81,6 +118,43 @@ private:
     SoundInstanceList own_;       // +0xC
     SoundInstanceList tracked_;   // +0x20
     std::vector<MDF*> kits_;      // +0x38
+};
+
+// rabbids::SoundAreaForManager (hash 0xEC5EABBC, size 0x30, registration 0x102A6020, constructor
+// 0x102A5FF0, vtable 0x1034A3D8; the AI of each of the game's 53 sound field objects, SND_SNF_*.obj):
+// gives its object's sound field to the rabbids::SoundManager. It has no fields and its update
+// does nothing (vt+0x48, +0x4C, +0x50: 0x1019F8A0).
+class SoundAreaForManager final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::SoundAreaForManager";
+
+    explicit SoundAreaForManager(const reflx::View&) {}
+
+    // vt+0x14 (0x102A5F50): the object's sound field (OBJ_MDFGet class 0x17) and its handle (the
+    // object's vt+0x14, 0x10006150) added to the manager's fields (0x102A45B0; the manager must
+    // exist, the DLL doesn't check), then BeforeDestroy_CB hooked on its AI modifier (0x1000B280,
+    // mask 0xDFFFF)
+    void init() override;
+
+private:
+    // BeforeDestroy_CB (0x102A5F00): the object's sound field taken out of the manager's list (0x102A50B0) and the
+    // modifier's world callbacks (engine vt+0x58). The engine runs it when the object is deleted, a dropped world's
+    // included: without it the manager keeps the fields of worlds that are gone (SA-019, OT-0362)
+    static void beforeDestroy(ai::Model* model);
+};
+
+// rabbids::SoundBankObject (class hash 0xA4C2A841, size 0x30; vtable 0x1034BC20): the AI of a
+// survivor's sound bank object (PC_SoundBank_Male_01.obj ... in the kit worlds
+// _kit_PC_SoundBank_*), whose sound kits (Pc_SoundBank_Commun.skm, ID 0: PC_Gen_Sfx.snk and
+// PC_Weapon.snk; PC_SoundBank_<voice>.skm, ID 1) become the first-person puppet's (0x102BC930).
+class SoundBankObject final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::SoundBankObject";
+
+    explicit SoundBankObject(const reflx::View&) {}
+
+    // vt+0x14 (0x102BDD50): the characters manager's sound bank object (+0xF4) is this one.
+    void init() override;
 };
 
 }  // namespace Rabbids

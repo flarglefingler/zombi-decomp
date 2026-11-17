@@ -1,10 +1,9 @@
 #include "Rabbids/UserInterface/GamePad/MountedWeapon/AppMountedWeapon.h"
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 
 #include "Rabbids/Camera/cam_base_camera.h"
-#include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/Flow/basic_global.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Gameplay/MountedWeapon.h"
@@ -14,8 +13,7 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
-#include "Rabbids/Library/Random.h"
-#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 
 namespace Rabbids {
 

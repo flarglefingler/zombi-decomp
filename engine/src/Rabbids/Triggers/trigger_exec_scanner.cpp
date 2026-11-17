@@ -1,6 +1,6 @@
 // sharedLib::TriggerExec's execs on the scanner's pickables: a minimap objective's floor and a scan
 // state's reset (docs/gameplay/flow/scripts.md 2; docs/gameplay/scanner.md 7).
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Gameplay/Scanner/MiniMap_Objective.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Triggers/TriggerExec.h"

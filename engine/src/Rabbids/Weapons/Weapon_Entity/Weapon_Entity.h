@@ -11,7 +11,7 @@
 #include "Rabbids/Weapons/weapon_hits.h"
 #include "Rabbids/Weapons/weapon_perk_for_upgrade.h"
 #include "Rabbids/Player/PadRumble.h"
-#include "Rabbids/Audio/sound_kit_player.h"
+#include "Rabbids/Audio/SoundPlayers.h"
 
 // rabbids::Weapon_Entity (hash 0x43C9E1AA, size 0x6C0, registration 0x1005AD70, constructor
 // 0x1004F100, vtable 0x1031F898; base rabbids::Entity): a weapon, an entity whose

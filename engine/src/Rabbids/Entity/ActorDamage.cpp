@@ -7,15 +7,15 @@
 #include "Rabbids/Behaviours/HitBehaviours.h"
 #include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
 #include "Rabbids/Behaviours/Behaviour.h"
-#include "Rabbids/Math/Curves.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Entity/EntityManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Flow/score_manager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 
 // What happens to a rabbids::Actor when it is harmed: member functions of Actor (declared in Actor.h), in four parts:
 //   burn     the burn handle a paf with the burn bit starts (burnStart, 0x102543F0)

@@ -2,7 +2,7 @@
 
 #include "Rabbids/Managers/AchievementManager.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Managers/GameManager.h"

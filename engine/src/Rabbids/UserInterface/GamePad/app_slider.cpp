@@ -1,6 +1,6 @@
 #include "Rabbids/UserInterface/GamePad/app_slider.h"
 
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 

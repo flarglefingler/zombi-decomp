@@ -57,7 +57,7 @@
 #include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 
 namespace Rabbids::Inspection {
 

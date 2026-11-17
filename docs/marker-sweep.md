@@ -695,7 +695,7 @@ The A tables kept 52 rows whose Verification column says DONE, CLOSED or STALE (
 | OT-0305 | STALE | the only caller of 0x10263490 is the death behaviour's update (0x10262D80, vtable 0x1031A388 + 0x14), mirrored in `DeathBehaviours.cpp:259` (`zd_Fla |
 | OT-0308 | CLOSED | see OT-0257 |
 | OT-0310 | CLOSED | (Round 4): the object maker `0xAE0A10` gives every object its `+4` from the context's `+0x508`, a record `0xAD7040` allocates at the context's start, |
-| OT-0312 | DONE | (Round 4): `HumanPuppetFPS::handIk` (`HumanPuppetFPSArms.cpp`, solver 0x10011820 in `Rabbids/Math/ik_arm.h`): for a weapon in hand that isn't type 6 |
+| OT-0312 | DONE | (Round 4): `HumanPuppetFPS::handIk` (`HumanPuppetFPSArms.cpp`, solver 0x10011820 in `Rabbids/Math/InverseKinematics.h`): for a weapon in hand that isn't type 6 |
 | OT-0318 | CLOSED | (Round 4): the players' flags word is the `.fir`'s `m_flags` (`0x70CB20` -> `0x70CDC0`, ORed into `+0x18` by `0x63E710`); bit 0 is the screen-space b |
 | OT-0320 | DONE | (Round 4): the words +0x8C8..+0x908 the medicine's slip writes (slots 13..29) are the screen's own members, now written (`AppInventory::hotkeyWordSet |
 | OT-0321 | DONE | (Round 4): the hand IK is mirrored (see OT-0312); the arm offsets of 0x10076760 were mirrored already (`armsOffset`, the row's text was stale); the f |

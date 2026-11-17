@@ -1,7 +1,7 @@
 // sharedLib::TriggerExec's execs on the physics bodies of the level's objects: a linear impulse (the
 // Circus crowd's throws, docs/gameplay/flow/scripts.md 2).
 
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Triggers/TriggerExec.h"

@@ -5,13 +5,12 @@
 #include <cstdlib>
 
 #include "Rabbids/Entity/ActorDetector.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 #include "Gear/Logging/Trace.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 // The interest manager (what the zombies perceive besides seeing a player) and the interest point entity.
 // The classes are described in InterestManager.h; the addresses below are the DLL's (Rabbids.win32.f.dll).

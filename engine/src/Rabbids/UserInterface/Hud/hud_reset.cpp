@@ -4,7 +4,7 @@
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/hud_subtitle.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/Hud/TutorialManager.h"
 
 namespace Rabbids {

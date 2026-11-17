@@ -4,9 +4,8 @@
 #include <cmath>
 #include <bit>
 
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Entity/Actor.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Entity/EntityManager.h"
 #include "Abi/Physics.h"
 #include "Rabbids/Camera/cam_base_camera.h"
@@ -15,7 +14,7 @@
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Math/Matrix.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 
 // EnemyInWave (source): the code of one kind of zombie in a horde's wave (rabbids::EnemyInWave and its
 // rabbids::MicroWave). Three parts, in this order:

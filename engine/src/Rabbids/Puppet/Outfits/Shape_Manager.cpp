@@ -11,12 +11,12 @@
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 
 #include "Rabbids/Effects/WeatherManager.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Managers/material_association_manager.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/Puppet/Outfits/EnumManagers.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 

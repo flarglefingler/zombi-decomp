@@ -3,8 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"

@@ -1,5 +1,5 @@
 #include "Rabbids/Gameplay/Hazards/trap.h"
-#include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 AI_Trap::AI_Trap(const reflx::View& v, const char* name) : PickableObject(v.base(PickableObject::kClassName), name) {

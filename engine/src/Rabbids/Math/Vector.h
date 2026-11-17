@@ -3,10 +3,18 @@
 #include <cmath>
 
 #include "Gear/Math/Math.h"
+#include "Abi/Handles.h"
+#include "Rabbids/Library/Library.h"
 
-// The vector helpers the gamecode's controller uses, with their exact conventions.
+// Vector (header): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Vector.h                           (no class of its own)
+//   Curves.h                           (no class of its own)
+
 namespace Rabbids {
 
+// The vector helpers the gamecode's controller uses, with their exact conventions.
 // The signed angle from a to b (rad): acos of the normalised dot, negative when axis·(a×b) < 0,
 // so counter-clockwise about the axis is positive. A zero vector gives π/2. MTH_VecAngle (ABI
 // 810, exe 0xB6BCD0) and the DLL's FUN_10300540 compute the same.
@@ -190,6 +198,25 @@ inline bool segmentCross2D(Gear::Vec2* out, Gear::Vec2 p1, Gear::Vec2 p2, Gear::
     *out = {ex * t + p3.x, ey * t + p3.y};
 
     return true;
+}
+
+// The gamecode's curves: a curve field's curve (ai::EngineInterface::curveGet, a stand-in for
+// the engine resolving it when it applies the .reflx), evaluated with MTH_FloatCurve (ABI 746,
+// exe 0xB61450: k3d::Curve::evaluate) and measured with MTH_FloatCurveMaxXGet / MaxYGet (748 /
+// 749).
+// Null for key 0 or a curve that can't be read.
+inline MathCurve* curveGet(u32 key) { return g_ai_EngineInterface->curveGet(key); }
+
+// MTH_FloatCurve on a curve the data may leave null: the gamecode tests the handle first and
+// uses a fixed value instead (`ifNull`).
+inline f32 evalCurve(MathCurve* curve, f32 x, f32 ifNull) {
+    return curve ? g_AIFunctionTable->MTH_FloatCurve(curve, x) : ifNull;
+}
+
+// FUN_100113d0: `from` moved toward `to` by at most `step`.
+inline f32 moveToward(f32 from, f32 to, f32 step) {
+    if (step < std::fabs(to - from)) return to - from >= 0 ? step * 1.0f + from : step * -1.0f + from;
+    return to;
 }
 
 }  // namespace Rabbids

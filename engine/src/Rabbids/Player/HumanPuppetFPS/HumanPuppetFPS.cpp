@@ -4,17 +4,15 @@
 
 #include "Gear/Logging/Log.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
-#include "Rabbids/Math/Curves.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Reflection/Tuning.h"
-#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Math/Vector.h"
-#include "Rabbids/Math/ik_arm.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Reflection/Reflection.h"
+#include "Rabbids/Math/Matrix.h"
+#include "Rabbids/Math/InverseKinematics.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Puppet/ActionMaps.h"
 #include "Rabbids/Effects/sfx_manager.h"
-#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 
 // rabbids::HumanPuppetFPS (the first-person body the player's actor drives; header: HumanPuppetFPS.h).

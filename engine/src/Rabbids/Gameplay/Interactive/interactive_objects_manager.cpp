@@ -5,16 +5,14 @@
 
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
-#include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Math/Vector.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
-#include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Reflection/Tuning.h"
-#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {
 

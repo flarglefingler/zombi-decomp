@@ -2,10 +2,9 @@
 
 #include "Abi/Physics.h"
 #include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Gameplay/GPE_Raven.h"
-#include "Rabbids/Library/Interfaces.h"
 
 namespace Rabbids {
 

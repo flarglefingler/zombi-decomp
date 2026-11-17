@@ -5,14 +5,14 @@
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Entity/Actor.h"
-#include "Rabbids/Library/Random.h"
-#include "Rabbids/Math/Curves.h"
+#include "Rabbids/Library/MsvcRuntime.h"
+#include "Rabbids/Math/Vector.h"
 
 // The zombies' pursuit behaviours (the header, ZombiePursuit.h, says what each class does):
 //   BehaviourChase          slot 0x1D, update 0x100A0B90: the speed category by the distance to the target

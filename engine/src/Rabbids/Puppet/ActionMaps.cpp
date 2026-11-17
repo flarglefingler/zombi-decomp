@@ -3,8 +3,8 @@
 #include <array>
 #include <cstdlib>
 
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Library/Random.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Library/MsvcRuntime.h"
 
 // ActionMaps (source): the generic action maps (one per kind of puppet: add, replace, lookup with the category's
 // parents) and the hit reactions' map (find by HitKey); see ActionMaps.h.

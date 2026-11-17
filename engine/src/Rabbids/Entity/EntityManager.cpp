@@ -5,7 +5,7 @@
 #include "Rabbids/Entity/EntityManager.h"
 
 #include "Rabbids/Entity/Entity.h"
-#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/ai_manager.h"
 
 namespace Rabbids {

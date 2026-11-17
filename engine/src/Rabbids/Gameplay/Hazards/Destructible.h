@@ -6,7 +6,7 @@
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Triggers/trigger.h"
-#include "Rabbids/Audio/sound_kit_player.h"
+#include "Rabbids/Audio/SoundPlayers.h"
 
 // The Entity-based destructibles (docs/gameplay/throwables.md 10). The class 0xE6D23CD1 the
 // melee's and the scanner's helper 0x1004EA90 asks for is rabbids::GPE_Raven (0x10182C70), not
