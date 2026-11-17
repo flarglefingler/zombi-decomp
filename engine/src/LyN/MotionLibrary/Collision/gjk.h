@@ -3,7 +3,7 @@
 #include <bit>
 
 #include "Gear/Types.h"
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/Math.h"
 
 // The library's GJK distance (docs/formats/motion_library.md 8.4), one routine per pair of
 // supports with the same body: 0x899D40 box–segment, 0x89ED50 hull–point, 0x8A1220 hull–segment.

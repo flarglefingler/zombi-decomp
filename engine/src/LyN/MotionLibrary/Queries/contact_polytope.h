@@ -4,7 +4,7 @@
 
 #include "MotionLibrary/Collision/contact.h"
 #include "MotionLibrary/Queries/contact_shapes.h"
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/Math.h"
 
 // The contact queries' polytope routines (docs/formats/motion_library.md 7.1): a face of a convex
 // polytope (a box's, a hull's, a triangle's) as a plane (n.xyz, d in w: points above it have

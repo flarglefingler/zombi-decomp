@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/Math.h"
 
 // Two shapes as the narrowphase hands them to a pair routine (0x88D0B0's block at [EBP−0x150],
 // 0x90 bytes): each shape's frame in the world (its body's transform composed with its entry's

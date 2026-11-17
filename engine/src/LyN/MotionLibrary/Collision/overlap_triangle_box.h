@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Math.h"
 
 // 0x8CD280: whether a triangle overlaps a box, the separating-axis test the library's mesh-against-
 // box overlap (0x91EE90, MotionLibrary/Collision/overlap_mesh_box.h) runs on each triangle it keeps

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "MotionLibrary/Joints/constraint.h"
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/Math.h"
 
 // A point-to-point joint (0x8F1A50, vtable 0xCB2A58, 0x60 bytes; library id 1;
 // docs/formats/motion_library.md 5.1): its anchors in their bodies' frames (+0x40 A's, +0x50 B's),

@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "Abi/Physics.h"
-#include "MotionLibrary/Entity.h"
+#include "MotionLibrary/RigidBody.h"
 #include "Motion/contact_analysis.h"
 
 // A physics entity (0x72CE40 -> 0x72C0C0, 0x174 bytes, vtable 0xCA22A8; docs/formats/motion.md

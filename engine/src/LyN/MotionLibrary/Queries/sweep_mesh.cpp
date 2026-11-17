@@ -13,7 +13,7 @@
 #include <bit>
 #include <cmath>
 
-#include "MotionLibrary/material.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Queries/conservative_advance.h"
 #include "MotionLibrary/Queries/mesh_candidates.h"
 #include "MotionLibrary/Queries/sweep_shapes.h"

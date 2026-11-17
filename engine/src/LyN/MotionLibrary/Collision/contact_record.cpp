@@ -1,7 +1,7 @@
 #include "MotionLibrary/Collision/contact_record.h"
 
 #include "CRuntime/Qsort.h"
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 
 namespace LyN::MotionLibrary {
 

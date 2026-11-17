@@ -6,11 +6,10 @@
 #include <memory>
 #include <vector>
 
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Collision/collision_pair.h"
 #include "MotionLibrary/Collision/overlap_tests.h"
-#include "MotionLibrary/Entity.h"
-#include "MotionLibrary/material.h"
+#include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Queries/world_query.h"
 #include "MotionLibrary/Shapes/mesh_data.h"
 #include "MotionLibrary/Shapes/shape_box.h"
@@ -18,7 +17,7 @@
 #include "MotionLibrary/Shapes/ShapeConvex.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
-#include "MotionLibrary/world.h"
+#include "MotionLibrary/MotWorld.h"
 
 namespace Host::Tools {
 

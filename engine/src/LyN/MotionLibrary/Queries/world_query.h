@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Math.h"
 #include "MotionLibrary/Queries/query_record.h"
 
 // A world's queries (docs/formats/motion_library.md 9): the engine queues a cast in a query

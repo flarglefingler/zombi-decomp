@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "Motion/MotionSetup/effector.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/MotionSetup/MotionBody.h"

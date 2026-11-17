@@ -1,12 +1,12 @@
 #include "MotionLibrary/Solver/island_manager.h"
 
 #include "CRuntime/Qsort.h"
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Joints/constraint.h"
 #include "MotionLibrary/Collision/contact_record.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Solver/solver.h"
-#include "MotionLibrary/world_desc.h"
+#include "MotionLibrary/MotWorld.h"
 
 namespace LyN::MotionLibrary {
 

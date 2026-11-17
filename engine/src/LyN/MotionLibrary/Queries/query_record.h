@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Math.h"
 
 // A query's record as the library's casts read it (0x80 bytes for a ray, 0x87CC00; 0x98 a sphere
 // sweep, 0x87CCA0; 0xA8 a capsule sweep, 0x87CB90; docs/formats/motion_library.md 9.1): its flags,

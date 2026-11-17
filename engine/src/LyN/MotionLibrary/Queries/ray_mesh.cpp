@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "MotionLibrary/material.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Queries/mesh_candidates.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 

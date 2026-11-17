@@ -6,7 +6,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "Gear/Math/Random.h"
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "Motion/MotionSetup/effector.h"
 #include "Motion/game_materials.h"
 #include "Motion/geometry.h"

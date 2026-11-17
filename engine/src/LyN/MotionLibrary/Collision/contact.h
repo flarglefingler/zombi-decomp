@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Math.h"
 
 // A contact point as the pair routines write it (0x30 bytes, docs/formats/motion_library.md 8.4):
 // the normal from shape A to shape B, the signed separation (negative: penetrating), the points on

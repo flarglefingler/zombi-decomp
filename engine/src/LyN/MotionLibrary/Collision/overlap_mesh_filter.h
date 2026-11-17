@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MotionLibrary/material.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Shapes/ShapesShape.h"
 
 // What the mesh overlap routines test a triangle's material against, in a mesh with per-triangle
@@ -12,7 +12,7 @@
 //  - vt+4 (0x91E730 for a box, 0x91C940 for a sphere), which a zone's overlap asks: the materials'
 //    own pair filter, the triangle's rules (+0x30 / +0x34) against the other shape's material's
 //    group (+0x28 / +0x2C) or its rules against the triangle's group, either way on either word
-//    (materialsMeet, MotionLibrary/material.h).
+//    (materialsMeet, MotionLibrary/Body.h).
 namespace LyN::MotionLibrary {
 
 struct MeshOverlapFilter {

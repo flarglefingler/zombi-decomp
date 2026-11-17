@@ -6,7 +6,7 @@
 #include <cmath>
 
 #include "Abi/Physics.h"
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Shapes/ShapesShape.h"
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"

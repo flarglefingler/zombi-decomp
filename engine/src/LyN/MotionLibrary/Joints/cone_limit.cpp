@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "CRuntime/Libm.h"
-#include "MotionLibrary/Rotation.h"
+#include "MotionLibrary/RigidBody.h"
 
 namespace LyN::MotionLibrary {
 

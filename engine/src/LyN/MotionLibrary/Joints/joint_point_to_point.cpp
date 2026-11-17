@@ -1,6 +1,6 @@
 #include "MotionLibrary/Joints/joint_point_to_point.h"
 
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Joints/joint_rows.h"
 
 namespace LyN::MotionLibrary {

@@ -4,7 +4,7 @@
 
 #include "MotionLibrary/Collision/contact.h"
 #include "MotionLibrary/Queries/contact_shapes.h"
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/Math.h"
 
 // The contact queries against a triangle mesh (docs/formats/motion_library.md 7.1): 0x8C1E70 for a
 // sphere, 0x8C22E0 for a capsule. The triangles the cast's swept box may meet (the mesh's tree,

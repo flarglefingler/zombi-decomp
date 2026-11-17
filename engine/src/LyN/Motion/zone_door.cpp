@@ -1,7 +1,7 @@
 #include <cmath>
 
 #include "CRuntime/Libm.h"
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"

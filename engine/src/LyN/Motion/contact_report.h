@@ -5,7 +5,7 @@
 #include "Gear/Types.h"
 
 // A body's contact report (0x7C bytes, vtable 0xCA2274, filled by 0x7A0990 from the library's
-// contact, MotionLibrary/body_contacts.h; docs/formats/motion.md 4.7): its entity and body (+4, +8), shape
+// contact, MotionLibrary/Body.h; docs/formats/motion.md 4.7): its entity and body (+4, +8), shape
 // (+0xC), its point in its body and in the world (+0x14, +0x20); the other body's the same (+0x38 ..
 // +0x54); the normal from the body toward the other (+0x6C) and the separation (+0x78). The post
 // frame makes one per other body a body touched (0x7995B0), which the effectors' contact triggers

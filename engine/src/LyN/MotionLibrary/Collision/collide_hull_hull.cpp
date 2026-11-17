@@ -1,7 +1,7 @@
 #include "MotionLibrary/Collision/collide_hull_hull.h"
 
-#include "MotionLibrary/Collision/polytope_contacts.h"
-#include "MotionLibrary/Collision/polytope_sat.h"
+#include "MotionLibrary/Collision/PolytopeContacts.h"
+#include "MotionLibrary/Collision/Polytope.h"
 #include "MotionLibrary/Shapes/ShapeConvex.h"
 
 namespace LyN::MotionLibrary {

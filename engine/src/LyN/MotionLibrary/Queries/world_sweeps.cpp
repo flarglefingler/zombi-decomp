@@ -8,11 +8,11 @@
 #include <algorithm>
 #include <cmath>
 
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Queries/query_filter.h"
 #include "MotionLibrary/Queries/sweep_shapes.h"
 #include "MotionLibrary/Queries/world_query.h"
-#include "MotionLibrary/world.h"
+#include "MotionLibrary/MotWorld.h"
 
 namespace LyN::MotionLibrary {
 

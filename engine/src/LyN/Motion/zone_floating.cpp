@@ -2,7 +2,7 @@
 
 #include "Camera/View.h"
 #include "CRuntime/Libm.h"
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/RigidBody.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/MotionSetup/MotionBody.h"

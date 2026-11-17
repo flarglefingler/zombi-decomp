@@ -4,7 +4,7 @@
 
 #include "MotionLibrary/Collision/collision_pair.h"
 #include "MotionLibrary/Collision/contact.h"
-#include "MotionLibrary/Collision/polygon_clip.h"
+#include "MotionLibrary/Collision/Polytope.h"
 
 // 0x92E840 (the capsule–hull entry 0x92F1A0, vtable 0xCB31C8 vt+0xC, which masks the frames' w
 // lanes): a capsule (shape A) against a convex hull (shape B), from the capsule to the hull
@@ -12,7 +12,7 @@
 // segment (0x8A1220); beyond the radius, nothing; apart, one contact from the closest points or,
 // with the normal within 0.997 of the hull's face that faces the capsule, the segment clipped by
 // the face's side planes for two; touching or crossing, the hull's polytope against the segment
-// (polytope_segment.h, the contacts turned). Writes up to two contacts (`max` isn't read); returns
+// (PolytopeContacts.h, the contacts turned). Writes up to two contacts (`max` isn't read); returns
 // their count.
 namespace LyN::MotionLibrary {
 

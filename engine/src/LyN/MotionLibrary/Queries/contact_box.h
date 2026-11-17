@@ -4,7 +4,7 @@
 
 #include "MotionLibrary/Collision/contact.h"
 #include "MotionLibrary/Queries/contact_shapes.h"
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/Math.h"
 
 // The CCD pass' box cast against a polytope face (docs/formats/motion_library.md 7.1): the box in the
 // target's frame as the five vectors 0x8DEE60 hands to 0x8C6A00 (its axes, its centre and its half

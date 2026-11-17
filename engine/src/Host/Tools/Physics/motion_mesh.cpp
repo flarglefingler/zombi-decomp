@@ -14,7 +14,7 @@
 #include "MotionLibrary/Collision/overlap_mesh_box.h"
 #include "MotionLibrary/Collision/overlap_mesh_sphere.h"
 #include "MotionLibrary/Collision/overlap_tests.h"
-#include "MotionLibrary/material.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Shapes/mesh_data.h"
 #include "MotionLibrary/Shapes/MeshTree.h"
 #include "MotionLibrary/Shapes/shape_box.h"

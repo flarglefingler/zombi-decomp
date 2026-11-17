@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/Math.h"
 
 // The solver's state and its rows (docs/formats/motion_library.md 4.1–4.3): per body its world
 // inverse inertia and inverse mass (M, 0x40 bytes) and its velocities (V, 0x20 bytes), a λ block

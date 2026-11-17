@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Collision/collision_filter.h"
 
 namespace LyN::MotionLibrary {

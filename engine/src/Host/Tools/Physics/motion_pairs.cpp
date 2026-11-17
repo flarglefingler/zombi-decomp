@@ -11,14 +11,13 @@
 #include <string>
 #include <vector>
 
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Collision/collision_dispatcher.h"
 #include "MotionLibrary/Collision/collision_pair.h"
-#include "MotionLibrary/Entity.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
-#include "MotionLibrary/world.h"
+#include "MotionLibrary/MotWorld.h"
 
 namespace Host::Tools {
 

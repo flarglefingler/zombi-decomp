@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "CRuntime/Qsort.h"
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Collision/collision_dispatcher.h"
 #include "MotionLibrary/Collision/collision_filter.h"
 #include "MotionLibrary/Collision/overlap_record.h"

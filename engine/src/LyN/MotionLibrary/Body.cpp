@@ -1,10 +1,19 @@
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 
 #include <cmath>
 
-#include "MotionLibrary/Entity.h"
+#include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Shapes/ShapesShape.h"
-#include "MotionLibrary/world.h"
+#include "MotionLibrary/MotWorld.h"
+#include "MotionLibrary/Collision/contact_record.h"
+#include "MotionLibrary/Collision/overlap_record.h"
+
+// Body (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   body.cpp                           (no class of its own)
+//   body_contacts.cpp                  (no class of its own)
+//   body_overlaps.cpp                  (no class of its own)
 
 namespace LyN::MotionLibrary {
 
@@ -228,6 +237,64 @@ void Body::setCanSleep(bool on) {
     // 0x878B90, then the body woken when its entity is in a world (0x890C60)
     flags6E = u8(on ? flags6E & ~NeverSleeps : flags6E | NeverSleeps);
     if (World* w = world()) w->wakeBody(*this);
+}
+
+namespace {
+
+// ((r1·l.y + r0·l.x) + r2·l.z) + t, component by component
+Vec3 world(const Transform& f, Vec3 l) {
+    return {((f.y.x * l.y + f.x.x * l.x) + f.z.x * l.z) + f.t.x, ((f.y.y * l.y + f.x.y * l.x) + f.z.y * l.z) + f.t.y,
+            ((f.y.z * l.y + f.x.z * l.x) + f.z.z * l.z) + f.t.z};
+}
+
+}  // namespace
+
+u32 bodyContacts(const Body& body, std::vector<BodyContact>& out) {
+    u32 n = 0;
+    for (const ContactRecord* r : body.records) {
+        const bool flip = r->bodyA != &body;  // 0x8E71F0's last argument
+        for (const ContactRecord::Slot& s : r->manifolds) {
+            const Manifold& m = *s.manifold;
+            for (u32 i = 0; i < m.count; i++) {
+                const ManifoldPoint& p = m.points[i];
+                BodyContact c;
+                c.body = r->bodyA;
+                c.other = r->bodyB;
+                c.shape = p.shapeA;
+                c.otherShape = p.shapeB;
+                c.local = p.localA;
+                c.otherLocal = p.localB;
+                c.point = world(r->bodyA->transform(), p.localA);
+                c.otherPoint = world(r->bodyB->transform(), p.localB);
+                c.normal = p.normal;
+                c.separation = p.separation;
+                if (flip) {
+                    std::swap(c.body, c.other);
+                    std::swap(c.shape, c.otherShape);
+                    std::swap(c.local, c.otherLocal);
+                    std::swap(c.point, c.otherPoint);
+                    c.normal = {-c.normal.x, -c.normal.y, -c.normal.z};
+                }
+
+                out.push_back(c);
+                n++;
+            }
+        }
+    }
+
+    return n;
+}
+
+u32 bodyOverlaps(const Body& body, std::vector<BodyOverlap>& out) {
+    u32 n = 0;
+    for (const OverlapRecord* r : body.overlaps) {
+        // 0x9039A0: the other body is B unless the body is B
+        Body* self = const_cast<Body*>(&body);
+        out.push_back({self, r->bodyA == &body ? r->bodyB : r->bodyA, r->state, u32(r->pairs.size())});
+        n++;
+    }
+
+    return n;
 }
 
 }  // namespace LyN::MotionLibrary

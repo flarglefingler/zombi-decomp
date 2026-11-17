@@ -3,10 +3,10 @@
 #include <bit>
 #include <cmath>
 
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Collision/contact_reduction.h"
-#include "MotionLibrary/Rotation.h"
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/RigidBody.h"
+#include "MotionLibrary/Math.h"
 
 namespace LyN::MotionLibrary {
 

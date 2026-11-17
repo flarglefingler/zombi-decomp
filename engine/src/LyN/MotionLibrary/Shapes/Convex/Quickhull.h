@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Math.h"
 
 // Quickhull as MOTION's library builds a convex hull shape's triangles (0x8F5BC0, called by
 // 0x881980 for a .mtn hull; docs/formats/motion_library.md 8.1). The points are first mapped into

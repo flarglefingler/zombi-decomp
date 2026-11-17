@@ -12,7 +12,7 @@
 #include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
 #include "K3D/Scene.h"
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Queries/world_query.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Shapes/mesh_data.h"

@@ -5,7 +5,7 @@
 
 #include "CollisionObject/Gmat.h"
 #include "Gear/Types.h"
-#include "MotionLibrary/material.h"
+#include "MotionLibrary/Body.h"
 
 namespace LyN::BigFile {
 class Library;

@@ -2,9 +2,8 @@
 
 #include <bit>
 
-#include "MotionLibrary/math.h"
-#include "MotionLibrary/Rotation.h"
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/Math.h"
+#include "MotionLibrary/RigidBody.h"
 
 // 0x90FED0: four of `n` points kept: their centroid; the extremes along `normal`'s perpendicular
 // (0x90A130, normalised) turned about it by 0.6456 rad (0x8E7FE0); then the extremes along the

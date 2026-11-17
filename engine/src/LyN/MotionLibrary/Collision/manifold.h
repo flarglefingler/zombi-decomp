@@ -2,7 +2,7 @@
 
 #include "Gear/Types.h"
 #include "MotionLibrary/Collision/contact.h"
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Math.h"
 
 // A contact manifold (0x120 bytes from the narrowphase's pool, 0x88B570; docs/formats/motion_library.md
 // 8.4): up to four points, each in its two bodies' frames with its normal impulse kept from the

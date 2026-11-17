@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "MotionLibrary/Collision/gjk_hull.h"
-#include "MotionLibrary/Collision/polytope_segment.h"
+#include "MotionLibrary/Collision/PolytopeContacts.h"
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/ShapeConvex.h"
 

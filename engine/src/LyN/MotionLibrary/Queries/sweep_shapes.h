@@ -1,7 +1,7 @@
 #pragma once
 
 #include "MotionLibrary/Queries/query_record.h"
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/Math.h"
 
 // A sweep against one shape, in the shape's frame (docs/formats/motion_library.md 9.3): the
 // dispatch on the shape's type to its pair routine (MotionLibrary/Queries/sweep_convex.h for the convex

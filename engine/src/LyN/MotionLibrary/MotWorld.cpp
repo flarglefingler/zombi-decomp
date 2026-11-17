@@ -1,13 +1,13 @@
-#include "MotionLibrary/world.h"
+#include "MotionLibrary/MotWorld.h"
 
 #include <algorithm>
 
 #include "Gear/Logging/NanTrace.h"
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Queries/CcdPass.h"
 #include "MotionLibrary/Joints/constraint.h"
 #include "MotionLibrary/Collision/contact_record.h"
-#include "MotionLibrary/Entity.h"
+#include "MotionLibrary/RigidBody.h"
 
 namespace LyN::MotionLibrary {
 

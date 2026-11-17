@@ -2,14 +2,19 @@
 
 #include <memory>
 #include <vector>
+#include <string>
 
 #include "Gear/Types.h"
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Math.h"
 
-// A library body (base 0x877E10, vtable 0xCB22A0; docs/formats/motion_library.md 8.1): its
-// broadphase proxy (+0x1C), its transform (+0x20..+0x5C), its shape entries (+0x78, 0x30 bytes
-// each, u16 count at +0x7C) and its flags (+0x6C, +0x6E). A static body (0x878D90) is one of these
-// with kind 1; a rigid body (0x87EB50, MotionLibrary/RigidBody.h) adds the mass and the velocities.
+// Body (header): ShapeEntry, Proxy, Body, BodyContact, BodyOverlap, Material.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   body.h                             ShapeEntry, Proxy, Body
+//   body_contacts.h                    BodyContact
+//   body_overlaps.h                    BodyOverlap
+//   material.h                         Material
+
 namespace LyN::MotionLibrary {
 
 class Entity;
@@ -19,7 +24,12 @@ class Shape;
 class World;
 struct ContactRecord;
 struct OverlapRecord;
+class Body;
 
+// A library body (base 0x877E10, vtable 0xCB22A0; docs/formats/motion_library.md 8.1): its
+// broadphase proxy (+0x1C), its transform (+0x20..+0x5C), its shape entries (+0x78, 0x30 bytes
+// each, u16 count at +0x7C) and its flags (+0x6C, +0x6E). A static body (0x878D90) is one of these
+// with kind 1; a rigid body (0x87EB50, MotionLibrary/RigidBody.h) adds the mass and the velocities.
 // A shape on a body (0x8E56D0's entry, 0x30 bytes)
 struct ShapeEntry {
     std::unique_ptr<Shape> shape;      // +0
@@ -191,5 +201,71 @@ protected:
     std::vector<ShapeEntry> entries_;
     bool ccd_ = false;  // +0x6C bit 0
 };
+
+// A body's contact points as the library reports them (0x8789D0 -> 0x8E7160, 0x108 bytes each,
+// 0x8E71F0; docs/formats/motion_library.md 3): every point of every manifold of every record the
+// body is in, from the body's side (the parts of a record where it's B swapped, the normal
+// negated), which the engine gathers each substep for the bodies with contact reports
+// (docs/formats/motion.md 4.7).
+struct BodyContact {
+    Body* body = nullptr;  // [0]: the body asked about
+    Body* other = nullptr;  // [1]
+    u16 shape = 0, otherShape = 0;  // [3], [5]: their shape entries
+    Vec3 local, otherLocal;  // [8..10], [0xB..0xD]: the points in their bodies' frames
+    Vec3 normal;  // [0xE..0x10]: from the body toward the other
+    Vec3 point, otherPoint;  // [0x17..0x19], [0x1A..0x1C]: the points in the world
+    f32 separation = 0;  // [0x1D]
+};
+
+// 0x8E7160: the body's records in its list's order (+0x60, the order they were made), each
+// manifold, each point (+0x110 of them), appended to `out`; the number appended. Each world point
+// ((r1·l.y + r0·l.x) + r2·l.z) + t in its body's frame. [I] Not mirrored: the triangles' ids
+// ([6], [7]), the points' velocities (0x8E7AA0, [0x11..0x16]) and the material parts of a body
+// with +0x6E bit 7 ([0x1E..]): nothing the engine runs reads them
+u32 bodyContacts(const Body& body, std::vector<BodyContact>& out);
+
+// A body's overlaps as the library lists them (0x878AB0 -> 0x8E5030 -> 0x9039A0, 0x10 bytes each;
+// docs/formats/motion_library.md 8.5): one per overlap record in its ring, from the head, which
+// the engine gathers each substep for its zones (docs/formats/motion.md 4.8).
+struct BodyOverlap {
+    Body* body = nullptr;  // +0: the body asked about
+    Body* other = nullptr;  // +4: the record's other body
+    u32 state = 0;  // +8: the record's (OverlapRecord::State)
+    u32 pairs = 0;  // +0xC: its shape pairs' count
+};
+
+// 0x8E5030: the body's records from its ring's head appended to `out`; the number appended. (The
+// exe writes at most what the caller's buffer holds and returns the full count; the engine then
+// grows its buffer and asks again, 0x799DB0, so it gets these entries.)
+u32 bodyOverlaps(const Body& body, std::vector<BodyOverlap>& out);
+
+// A library material (0x87BB20, 0x40 bytes; docs/formats/motion_library.md 8.1): friction (+0x18),
+// the queries' flags (+0x1C), restitution (+0x20), and a group, rules and a third mask (+0x28,
+// +0x30, +0x38), all −1 as the constructor leaves them and nothing the engine reads sets them
+// (so the materials' own pair filter, below, always passes in the data). The engine makes the
+// .gml's materials through physics::Interface vt+0x78 (0x72BAC0 -> 0x87BD10); a shape without one
+// has the library's "Default material" (0x8797C0 -> 0x8E8DD0: friction 0.25, every query flag,
+// restitution 0).
+struct Material {
+    std::string name;
+    f32 friction = 0.25f;  // +0x18
+    u32 queriesFlags = ~0u;  // +0x1C
+    f32 restitution = 0;  // +0x20
+    u64 group = ~0ull;  // +0x28
+    u64 rules = ~0ull;  // +0x30
+
+    // 0x8E8DD0: the shared default
+    static const Material& defaultMaterial() {
+        static const Material m{"Default material", 0.25f, ~0u, 0.0f};
+        return m;
+    }
+};
+
+// The materials' own pair filter of the contact queries (0x8E1020's second test, the mesh routines'
+// per-triangle test in 0x8C1A00, 0x8C1E70, 0x8C22E0): the pair meets when the target's rules share a
+// bit with the cast shape's group or the cast shape's rules with the target's group
+inline bool materialsMeet(const Material& cast, const Material& target) {
+    return ((target.rules & cast.group) | (cast.rules & target.group)) != 0;
+}
 
 }  // namespace LyN::MotionLibrary

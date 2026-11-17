@@ -5,17 +5,16 @@
 #include <cstdlib>
 #include <memory>
 
-#include "MotionLibrary/body.h"
-#include "MotionLibrary/Entity.h"
+#include "MotionLibrary/Body.h"
+#include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Joints/joint_ccd.h"
 #include "MotionLibrary/Queries/contact_query.h"
 #include "MotionLibrary/Queries/world_query.h"
-#include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Queries/box_descriptor.h"
 #include "MotionLibrary/Shapes/shape_box.h"
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
-#include "MotionLibrary/world.h"
+#include "MotionLibrary/MotWorld.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Trace.h"
 

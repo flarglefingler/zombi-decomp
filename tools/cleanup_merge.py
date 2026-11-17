@@ -47,8 +47,9 @@ import cleanup_target_map as tm  # noqa: E402
 CSV = os.path.join(cc.ROOT, "docs/after-finishing/target-structure.csv")
 SRC = "engine/src/"
 INCLUDE = re.compile(r'^\s*#\s*include\s+([<"])([^>"\n]+)[>"].*$')
-OPEN_NS = re.compile(r"^namespace Rabbids \{\s*$")
-CLOSE_NS = re.compile(r"^\}\s*// namespace Rabbids\s*$")
+OPEN_NS = re.compile(r"^namespace ([A-Za-z_][\w:]*) \{\s*$")  # `namespace Rabbids {`, `namespace LyN::MotionLibrary {`
+CLOSE_NS = re.compile(r"^\}\s*// namespace ([A-Za-z_][\w:]*)\s*$")
+INCLUDE_ROOTS = ("", "Rabbids/", "Gear/", "Abi/", "LyN/")  # the spellings an #include may have (LyN's are module-relative)
 FWD = re.compile(r"^(class|struct) [A-Za-z_]\w*;\s*$")
 CLASS = re.compile(r"^(?:class|struct) ([A-Za-z_]\w*)\b(?![^{;]*;\s*$)")
 ANON = re.compile(r"^namespace \{")
@@ -69,7 +70,7 @@ class Part:
     def __init__(self, old, path, text):
         self.old, self.path, self.text = old, path, text
         self.includes = []  # [(bracket, name)] of the prelude
-        self.pre = []  # comment lines before `namespace Rabbids {`
+        self.pre = []  # comment lines before `namespace X {`
         self.inner = []  # the lines inside it
         self.verbatim = None  # the whole body when the file is not of the usual shape
         self.notes = []
@@ -94,8 +95,10 @@ class Part:
         body = lead + lines[i:]
         while body and not body[-1].strip():
             body.pop()
-        opens = [k for k, l in enumerate(body) if OPEN_NS.match(l)]
-        closes = [k for k, l in enumerate(body) if CLOSE_NS.match(l)]
+        first = next((OPEN_NS.match(l) for l in body if OPEN_NS.match(l)), None)
+        self.namespace = first.group(1) if first else "Rabbids"
+        opens = [k for k, l in enumerate(body) if (OPEN_NS.match(l) or [0, 0])[1] == self.namespace]
+        closes = [k for k, l in enumerate(body) if (CLOSE_NS.match(l) or [0, 0])[1] == self.namespace]
         if len(opens) == 1 and len(closes) == 1 and opens[0] < closes[0] and closes[0] == len(body) - 1:
             pre = body[:opens[0]]
             if all(l.strip() == "" or l.lstrip().startswith("//") or PRAGMA.match(l) for l in pre):
@@ -109,7 +112,7 @@ class Part:
                     self.notes.append("an #include inside the namespace")
                 return
         self.verbatim = body
-        self.notes.append("not the usual shape (one `namespace Rabbids {` block and nothing else): kept as it is")
+        self.notes.append("not the usual shape (one `namespace X {` block and nothing else): kept as it is")
 
     def classes(self):
         out = []
@@ -165,6 +168,16 @@ def module_relative(path):
     return path[len(SRC):] if path.startswith(SRC) else path
 
 
+def include_name(path):
+    """How an #include spells a path: module-relative, and LyN's modules without the `LyN/` (the include root src/LyN)."""
+    p = module_relative(path)
+    return p[len("LyN/"):] if p.startswith("LyN/") else p
+
+
+def wave_of(path):
+    return 5 if module_relative(path).startswith(("LyN/", "Gear/", "Abi/")) else 4
+
+
 def build_groups(rows, final, stems=None, folder=None):
     by_new = collections.OrderedDict()
     for r in rows:
@@ -190,7 +203,7 @@ def file_comment(group, parts):
         classes += p.classes()
     kind = "header" if group.ext == ".h" else "source"
     lines = ["// %s (%s): %s." % (target, kind, ", ".join(classes) if classes else "see the parts below"),
-             "// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its",
+             "// Folded together in wave %d from the files below (docs/after-finishing/target-structure.csv); each part keeps its" % wave_of(group.new_path),
              "// own comments, addresses and markers:"]
     for p in parts:
         name = os.path.basename(p.path)
@@ -229,15 +242,15 @@ def compose(group, parts, header_target, mapping, in_group, own_headers=()):
             includes.append(key)
 
     if not is_header and (os.path.exists(os.path.join(cc.ROOT, header_target)) or header_target in own_headers):
-        inc_own = module_relative(header_target)
+        inc_own = include_name(header_target)
         seen.add(('"', inc_own))
     for p in parts:
         for bracket, name in p.includes:
             if bracket == '"':
-                new = mapped_include(name, os.path.dirname(p.path), mapping, ("", "Rabbids/", "Gear/", "Abi/"))
+                new = mapped_include(name, os.path.dirname(p.path), mapping, INCLUDE_ROOTS)
                 if new:
-                    name = module_relative(new)
-                if name in in_group or name == module_relative(header_target):
+                    name = include_name(new)
+                if name in in_group or name == include_name(header_target):
                     continue  # the header is in the file now
             add(bracket, name)
     system = [i for i in includes if i[0] == "<"]
@@ -252,7 +265,8 @@ def compose(group, parts, header_target, mapping, in_group, own_headers=()):
         block += ['#include "%s"' % n for _, n in project] + [""]
     out += block
     out += file_comment(group, parts) + [""]
-    out += ["namespace Rabbids {", ""]
+    ns = next((p.namespace for p in parts if p.verbatim is None), parts[0].namespace)
+    out += ["namespace %s {" % ns, ""]
     fwd = []
     for p in parts:
         if p.verbatim is None:
@@ -273,9 +287,9 @@ def compose(group, parts, header_target, mapping, in_group, own_headers=()):
                 inner.pop(0)
             out += pre + inner
         else:
-            out += ["}  // namespace Rabbids", ""] + p.verbatim + ["", "namespace Rabbids {"]
+            out += ["}  // namespace %s" % ns, ""] + p.verbatim + ["", "namespace %s {" % ns]
         out.append("")
-    out += ["}  // namespace Rabbids", ""]
+    out += ["}  // namespace %s" % ns, ""]
     text = "\n".join(out)
     return re.sub(r"\n{3,}", "\n\n", text)
 
@@ -286,15 +300,15 @@ def rewrite_includes(text, includer, mapping):
     for line in text.split("\n"):
         m = re.match(r'^(\s*#\s*include\s+")([^"\n]+)(".*)$', line)
         if m:
-            new = mapped_include(m.group(2), os.path.dirname(includer), mapping, ("", "Rabbids/", "Gear/", "Abi/"))
+            new = mapped_include(m.group(2), os.path.dirname(includer), mapping, INCLUDE_ROOTS)
             if new:
-                name = module_relative(new)
+                name = include_name(new)
                 line = m.group(1) + name + m.group(3)
                 if name in seen:
                     changed = True
                     continue
                 changed = True
-            seen.add(m.group(2) if not new else module_relative(new))
+            seen.add(m.group(2) if not new else include_name(new))
         out.append(line)
     return "\n".join(out), changed
 
@@ -423,6 +437,7 @@ def main(argv=None):
             if p.endswith(".h"):
                 mapping[p] = g.new_path
                 mapping[module_relative(p)] = g.new_path
+                mapping[include_name(p)] = g.new_path
     problems = 0
     composed = {}
     for g in groups.values():
@@ -435,7 +450,7 @@ def main(argv=None):
             parts.append(Part(p, p, cc.read(p)))
         if problems:
             continue
-        in_group = {module_relative(p) for p in g.source_paths() if p.endswith(".h")}
+        in_group = {include_name(p) for p in g.source_paths() if p.endswith(".h")}
         header_target = header_of.get(g.stem(), g.stem() + ".h")
         text = compose(g, parts, header_target, mapping, in_group, set(header_of.values()))
         composed[g.new_path] = (g, parts, text)
@@ -507,6 +522,8 @@ def main(argv=None):
     pairs = []
     for old, new in old_to_target.items():
         pairs.append((module_relative(old), module_relative(new)))
+        if include_name(old) != module_relative(old) and include_name(old) != include_name(new):
+            pairs.append((include_name(old), include_name(new)))  # LyN's module-relative spelling (no `LyN/`)
     bare = {}
     for old, new in old_to_target.items():
         b = os.path.basename(old)
@@ -570,7 +587,7 @@ def main(argv=None):
             row[col["merge_group"]] = ""
             note = ",".join(row[col["notes"]:])
             del row[col["notes"]:]
-            row.append("merged in wave 4 (%s)" % re.sub(r"; ?file=[^;]+", "", note).strip())
+            row.append("merged in wave %d (%s)" % (wave_of(row[col["new_path"]]), re.sub(r"; ?file=[^;]+", "", note).strip()))
     with open(a.csv, "w", newline="") as fh:
         csv.writer(fh, lineterminator="\n").writerows(table)
     print("%d targets written, %d old files removed" % (len(composed), len([o for o, n in old_to_target.items() if o != n])))

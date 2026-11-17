@@ -585,26 +585,26 @@ engine/src/lyn/k3d/world_visuals.cpp,engine/src/LyN/K3D/WorldVisuals.cpp,merge-i
 engine/src/lyn/k3d/world_visuals.h,engine/src/LyN/K3D/WorldVisuals.h,merge-into,K3D/WorldVisuals,LyN::K3D,merge 1/3
 engine/src/lyn/lyn/user_manager.cpp,engine/src/LyN/UserManager/UserManager.cpp,move,,LyN::UserManager,
 engine/src/lyn/lyn/user_manager.h,engine/src/LyN/UserManager/UserManager.h,move,,LyN::UserManager,
-engine/src/lyn/mot/body.cpp,engine/src/LyN/MotionLibrary/Body.cpp,merge-into,MotionLibrary/Body,LyN::MotionLibrary,merge 1/4
-engine/src/lyn/mot/body.h,engine/src/LyN/MotionLibrary/Body.h,merge-into,MotionLibrary/Body,LyN::MotionLibrary,merge 1/4
-engine/src/lyn/mot/body_contacts.cpp,engine/src/LyN/MotionLibrary/Body.cpp,merge-into,MotionLibrary/Body,LyN::MotionLibrary,merge 2/4
-engine/src/lyn/mot/body_contacts.h,engine/src/LyN/MotionLibrary/Body.h,merge-into,MotionLibrary/Body,LyN::MotionLibrary,merge 2/4
-engine/src/lyn/mot/body_overlaps.cpp,engine/src/LyN/MotionLibrary/Body.cpp,merge-into,MotionLibrary/Body,LyN::MotionLibrary,merge 3/4
-engine/src/lyn/mot/body_overlaps.h,engine/src/LyN/MotionLibrary/Body.h,merge-into,MotionLibrary/Body,LyN::MotionLibrary,merge 3/4
+engine/src/lyn/mot/body.cpp,engine/src/LyN/MotionLibrary/Body.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/4)
+engine/src/lyn/mot/body.h,engine/src/LyN/MotionLibrary/Body.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/4)
+engine/src/lyn/mot/body_contacts.cpp,engine/src/LyN/MotionLibrary/Body.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/4)
+engine/src/lyn/mot/body_contacts.h,engine/src/LyN/MotionLibrary/Body.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/4)
+engine/src/lyn/mot/body_overlaps.cpp,engine/src/LyN/MotionLibrary/Body.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/4)
+engine/src/lyn/mot/body_overlaps.h,engine/src/LyN/MotionLibrary/Body.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/4)
 engine/src/lyn/mot/ccd/ccd_pass.cpp,engine/src/LyN/MotionLibrary/Queries/Sweeps.cpp,merge-into,MotionLibrary/Queries/Sweeps,LyN::MotionLibrary,merge 6/6; file=CcdPass.cpp
 engine/src/lyn/mot/ccd/ccd_pass.h,engine/src/LyN/MotionLibrary/Queries/Sweeps.h,merge-into,MotionLibrary/Queries/Sweeps,LyN::MotionLibrary,merge 6/6; file=CcdPass.h
-engine/src/lyn/mot/collision/box_polytope.cpp,engine/src/LyN/MotionLibrary/Collision/Polytope.cpp,merge-into,MotionLibrary/Collision/Polytope,LyN::MotionLibrary,merge 6/6
-engine/src/lyn/mot/collision/box_polytope.h,engine/src/LyN/MotionLibrary/Collision/Polytope.h,merge-into,MotionLibrary/Collision/Polytope,LyN::MotionLibrary,merge 6/6
+engine/src/lyn/mot/collision/box_polytope.cpp,engine/src/LyN/MotionLibrary/Collision/Polytope.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 4/4)
+engine/src/lyn/mot/collision/box_polytope.h,engine/src/LyN/MotionLibrary/Collision/Polytope.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 4/4)
 engine/src/lyn/mot/collision/broadphase.cpp,engine/src/LyN/MotionLibrary/Collision/Broadphase.cpp,move,,LyN::MotionLibrary,
 engine/src/lyn/mot/collision/broadphase.h,engine/src/LyN/MotionLibrary/Collision/Broadphase.h,move,,LyN::MotionLibrary,
-engine/src/lyn/mot/collision/closest_point_triangle.cpp,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.cpp,merge-into,MotionLibrary/Collision/CollideTriangle,LyN::MotionLibrary,merge 5/5
-engine/src/lyn/mot/collision/closest_point_triangle.h,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.h,merge-into,MotionLibrary/Collision/CollideTriangle,LyN::MotionLibrary,merge 5/5
-engine/src/lyn/mot/collision/collide_box_box.cpp,engine/src/LyN/MotionLibrary/Collision/CollideBox.cpp,merge-into,MotionLibrary/Collision/CollideBox,LyN::MotionLibrary,merge 1/3
-engine/src/lyn/mot/collision/collide_box_box.h,engine/src/LyN/MotionLibrary/Collision/CollideBox.h,merge-into,MotionLibrary/Collision/CollideBox,LyN::MotionLibrary,merge 1/3
-engine/src/lyn/mot/collision/collide_box_capsule.cpp,engine/src/LyN/MotionLibrary/Collision/CollideBox.cpp,merge-into,MotionLibrary/Collision/CollideBox,LyN::MotionLibrary,merge 2/3
-engine/src/lyn/mot/collision/collide_box_capsule.h,engine/src/LyN/MotionLibrary/Collision/CollideBox.h,merge-into,MotionLibrary/Collision/CollideBox,LyN::MotionLibrary,merge 2/3
-engine/src/lyn/mot/collision/collide_box_hull.cpp,engine/src/LyN/MotionLibrary/Collision/CollideBox.cpp,merge-into,MotionLibrary/Collision/CollideBox,LyN::MotionLibrary,merge 3/3
-engine/src/lyn/mot/collision/collide_box_hull.h,engine/src/LyN/MotionLibrary/Collision/CollideBox.h,merge-into,MotionLibrary/Collision/CollideBox,LyN::MotionLibrary,merge 3/3
+engine/src/lyn/mot/collision/closest_point_triangle.cpp,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 5/5)
+engine/src/lyn/mot/collision/closest_point_triangle.h,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 5/5)
+engine/src/lyn/mot/collision/collide_box_box.cpp,engine/src/LyN/MotionLibrary/Collision/CollideBox.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/3)
+engine/src/lyn/mot/collision/collide_box_box.h,engine/src/LyN/MotionLibrary/Collision/CollideBox.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/3)
+engine/src/lyn/mot/collision/collide_box_capsule.cpp,engine/src/LyN/MotionLibrary/Collision/CollideBox.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/3)
+engine/src/lyn/mot/collision/collide_box_capsule.h,engine/src/LyN/MotionLibrary/Collision/CollideBox.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/3)
+engine/src/lyn/mot/collision/collide_box_hull.cpp,engine/src/LyN/MotionLibrary/Collision/CollideBox.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/3)
+engine/src/lyn/mot/collision/collide_box_hull.h,engine/src/LyN/MotionLibrary/Collision/CollideBox.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/3)
 engine/src/lyn/mot/collision/collide_capsule_capsule.cpp,engine/src/LyN/MotionLibrary/Collision/CollideConvex.cpp,merge-into,MotionLibrary/Collision/CollideConvex,LyN::MotionLibrary,merge 1/3
 engine/src/lyn/mot/collision/collide_capsule_capsule.h,engine/src/LyN/MotionLibrary/Collision/CollideConvex.h,merge-into,MotionLibrary/Collision/CollideConvex,LyN::MotionLibrary,merge 1/3
 engine/src/lyn/mot/collision/collide_capsule_hull.cpp,engine/src/LyN/MotionLibrary/Collision/CollideConvex.cpp,merge-into,MotionLibrary/Collision/CollideConvex,LyN::MotionLibrary,merge 2/3
@@ -627,14 +627,14 @@ engine/src/lyn/mot/collision/collide_sphere_hull.cpp,engine/src/LyN/MotionLibrar
 engine/src/lyn/mot/collision/collide_sphere_hull.h,engine/src/LyN/MotionLibrary/Collision/CollideSphere.h,merge-into,MotionLibrary/Collision/CollideSphere,LyN::MotionLibrary,merge 4/4
 engine/src/lyn/mot/collision/collide_sphere_sphere.cpp,engine/src/LyN/MotionLibrary/Collision/CollideSphere.cpp,merge-into,MotionLibrary/Collision/CollideSphere,LyN::MotionLibrary,merge 1/4
 engine/src/lyn/mot/collision/collide_sphere_sphere.h,engine/src/LyN/MotionLibrary/Collision/CollideSphere.h,merge-into,MotionLibrary/Collision/CollideSphere,LyN::MotionLibrary,merge 1/4
-engine/src/lyn/mot/collision/collide_triangle_box.cpp,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.cpp,merge-into,MotionLibrary/Collision/CollideTriangle,LyN::MotionLibrary,merge 1/5
-engine/src/lyn/mot/collision/collide_triangle_box.h,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.h,merge-into,MotionLibrary/Collision/CollideTriangle,LyN::MotionLibrary,merge 1/5
-engine/src/lyn/mot/collision/collide_triangle_capsule.cpp,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.cpp,merge-into,MotionLibrary/Collision/CollideTriangle,LyN::MotionLibrary,merge 2/5
-engine/src/lyn/mot/collision/collide_triangle_capsule.h,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.h,merge-into,MotionLibrary/Collision/CollideTriangle,LyN::MotionLibrary,merge 2/5
-engine/src/lyn/mot/collision/collide_triangle_hull.cpp,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.cpp,merge-into,MotionLibrary/Collision/CollideTriangle,LyN::MotionLibrary,merge 3/5
-engine/src/lyn/mot/collision/collide_triangle_hull.h,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.h,merge-into,MotionLibrary/Collision/CollideTriangle,LyN::MotionLibrary,merge 3/5
-engine/src/lyn/mot/collision/collide_triangle_sphere.cpp,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.cpp,merge-into,MotionLibrary/Collision/CollideTriangle,LyN::MotionLibrary,merge 4/5
-engine/src/lyn/mot/collision/collide_triangle_sphere.h,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.h,merge-into,MotionLibrary/Collision/CollideTriangle,LyN::MotionLibrary,merge 4/5
+engine/src/lyn/mot/collision/collide_triangle_box.cpp,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/5)
+engine/src/lyn/mot/collision/collide_triangle_box.h,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/5)
+engine/src/lyn/mot/collision/collide_triangle_capsule.cpp,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/5)
+engine/src/lyn/mot/collision/collide_triangle_capsule.h,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/5)
+engine/src/lyn/mot/collision/collide_triangle_hull.cpp,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/5)
+engine/src/lyn/mot/collision/collide_triangle_hull.h,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/5)
+engine/src/lyn/mot/collision/collide_triangle_sphere.cpp,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 4/5)
+engine/src/lyn/mot/collision/collide_triangle_sphere.h,engine/src/LyN/MotionLibrary/Collision/CollideTriangle.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 4/5)
 engine/src/lyn/mot/collision/collision_dispatcher.cpp,engine/src/LyN/MotionLibrary/Collision/Narrowphase.cpp,merge-into,MotionLibrary/Collision/Narrowphase,LyN::MotionLibrary,merge 3/5
 engine/src/lyn/mot/collision/collision_dispatcher.h,engine/src/LyN/MotionLibrary/Collision/Narrowphase.h,merge-into,MotionLibrary/Collision/Narrowphase,LyN::MotionLibrary,merge 3/5
 engine/src/lyn/mot/collision/collision_filter.h,engine/src/LyN/MotionLibrary/Collision/Narrowphase.h,merge-into,MotionLibrary/Collision/Narrowphase,LyN::MotionLibrary,merge 4/5
@@ -670,17 +670,17 @@ engine/src/lyn/mot/collision/overlap_tests.cpp,engine/src/LyN/MotionLibrary/Coll
 engine/src/lyn/mot/collision/overlap_tests.h,engine/src/LyN/MotionLibrary/Collision/Overlaps.h,merge-into,MotionLibrary/Collision/Overlaps,LyN::MotionLibrary,merge 1/6
 engine/src/lyn/mot/collision/overlap_triangle_box.cpp,engine/src/LyN/MotionLibrary/Collision/Overlaps.cpp,merge-into,MotionLibrary/Collision/Overlaps,LyN::MotionLibrary,merge 6/6
 engine/src/lyn/mot/collision/overlap_triangle_box.h,engine/src/LyN/MotionLibrary/Collision/Overlaps.h,merge-into,MotionLibrary/Collision/Overlaps,LyN::MotionLibrary,merge 6/6
-engine/src/lyn/mot/collision/polygon_clip.cpp,engine/src/LyN/MotionLibrary/Collision/Polytope.cpp,merge-into,MotionLibrary/Collision/Polytope,LyN::MotionLibrary,merge 5/6
-engine/src/lyn/mot/collision/polygon_clip.h,engine/src/LyN/MotionLibrary/Collision/Polytope.h,merge-into,MotionLibrary/Collision/Polytope,LyN::MotionLibrary,merge 5/6
-engine/src/lyn/mot/collision/polytope.h,engine/src/LyN/MotionLibrary/Collision/Polytope.h,merge-into,MotionLibrary/Collision/Polytope,LyN::MotionLibrary,merge 1/6
-engine/src/lyn/mot/collision/polytope_contacts.cpp,engine/src/LyN/MotionLibrary/Collision/Polytope.cpp,merge-into,MotionLibrary/Collision/Polytope,LyN::MotionLibrary,merge 2/6
-engine/src/lyn/mot/collision/polytope_contacts.h,engine/src/LyN/MotionLibrary/Collision/Polytope.h,merge-into,MotionLibrary/Collision/Polytope,LyN::MotionLibrary,merge 2/6
-engine/src/lyn/mot/collision/polytope_sat.cpp,engine/src/LyN/MotionLibrary/Collision/Polytope.cpp,merge-into,MotionLibrary/Collision/Polytope,LyN::MotionLibrary,merge 3/6
-engine/src/lyn/mot/collision/polytope_sat.h,engine/src/LyN/MotionLibrary/Collision/Polytope.h,merge-into,MotionLibrary/Collision/Polytope,LyN::MotionLibrary,merge 3/6
-engine/src/lyn/mot/collision/polytope_segment.cpp,engine/src/LyN/MotionLibrary/Collision/Polytope.cpp,merge-into,MotionLibrary/Collision/Polytope,LyN::MotionLibrary,merge 4/6
-engine/src/lyn/mot/collision/polytope_segment.h,engine/src/LyN/MotionLibrary/Collision/Polytope.h,merge-into,MotionLibrary/Collision/Polytope,LyN::MotionLibrary,merge 4/6
-engine/src/lyn/mot/entity.cpp,engine/src/LyN/MotionLibrary/RigidBody.cpp,merge-into,MotionLibrary/RigidBody,LyN::MotionLibrary,merge 2/3; file=Entity.cpp
-engine/src/lyn/mot/entity.h,engine/src/LyN/MotionLibrary/RigidBody.h,merge-into,MotionLibrary/RigidBody,LyN::MotionLibrary,merge 2/3; file=Entity.h
+engine/src/lyn/mot/collision/polygon_clip.cpp,engine/src/LyN/MotionLibrary/Collision/Polytope.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/4)
+engine/src/lyn/mot/collision/polygon_clip.h,engine/src/LyN/MotionLibrary/Collision/Polytope.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/4)
+engine/src/lyn/mot/collision/polytope.h,engine/src/LyN/MotionLibrary/Collision/Polytope.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/4)
+engine/src/lyn/mot/collision/polytope_contacts.cpp,engine/src/LyN/MotionLibrary/Collision/PolytopeContacts.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/2)
+engine/src/lyn/mot/collision/polytope_contacts.h,engine/src/LyN/MotionLibrary/Collision/PolytopeContacts.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/2)
+engine/src/lyn/mot/collision/polytope_sat.cpp,engine/src/LyN/MotionLibrary/Collision/Polytope.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/4)
+engine/src/lyn/mot/collision/polytope_sat.h,engine/src/LyN/MotionLibrary/Collision/Polytope.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/4)
+engine/src/lyn/mot/collision/polytope_segment.cpp,engine/src/LyN/MotionLibrary/Collision/PolytopeContacts.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/2)
+engine/src/lyn/mot/collision/polytope_segment.h,engine/src/LyN/MotionLibrary/Collision/PolytopeContacts.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/2)
+engine/src/lyn/mot/entity.cpp,engine/src/LyN/MotionLibrary/RigidBody.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/3)
+engine/src/lyn/mot/entity.h,engine/src/LyN/MotionLibrary/RigidBody.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/3)
 engine/src/lyn/mot/joints/cone_limit.cpp,engine/src/LyN/MotionLibrary/Joints/JointSpherical.cpp,merge-into,MotionLibrary/Joints/JointSpherical,LyN::MotionLibrary,merge 2/2
 engine/src/lyn/mot/joints/cone_limit.h,engine/src/LyN/MotionLibrary/Joints/JointSpherical.h,merge-into,MotionLibrary/Joints/JointSpherical,LyN::MotionLibrary,merge 2/2
 engine/src/lyn/mot/joints/constraint.cpp,engine/src/LyN/MotionLibrary/Joints/Constraint.cpp,merge-into,MotionLibrary/Joints/Constraint,LyN::MotionLibrary,merge 1/3
@@ -695,8 +695,8 @@ engine/src/lyn/mot/joints/joint_rows.cpp,engine/src/LyN/MotionLibrary/Joints/Joi
 engine/src/lyn/mot/joints/joint_rows.h,engine/src/LyN/MotionLibrary/Joints/JointRows.h,merge-into,MotionLibrary/Joints/JointRows,LyN::MotionLibrary,merge 1/2
 engine/src/lyn/mot/joints/joint_spherical.cpp,engine/src/LyN/MotionLibrary/Joints/JointSpherical.cpp,merge-into,MotionLibrary/Joints/JointSpherical,LyN::MotionLibrary,merge 1/2
 engine/src/lyn/mot/joints/joint_spherical.h,engine/src/LyN/MotionLibrary/Joints/JointSpherical.h,merge-into,MotionLibrary/Joints/JointSpherical,LyN::MotionLibrary,merge 1/2
-engine/src/lyn/mot/material.h,engine/src/LyN/MotionLibrary/Body.h,merge-into,MotionLibrary/Body,LyN::MotionLibrary,merge 4/4
-engine/src/lyn/mot/math.h,engine/src/LyN/MotionLibrary/Math.h,merge-into,MotionLibrary/Math,LyN::MotionLibrary,merge 1/2
+engine/src/lyn/mot/material.h,engine/src/LyN/MotionLibrary/Body.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 4/4)
+engine/src/lyn/mot/math.h,engine/src/LyN/MotionLibrary/Math.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/2)
 engine/src/lyn/mot/queries/box_descriptor.cpp,engine/src/LyN/MotionLibrary/Queries/ContactQueries.cpp,merge-into,MotionLibrary/Queries/ContactQueries,LyN::MotionLibrary,merge 5/5
 engine/src/lyn/mot/queries/box_descriptor.h,engine/src/LyN/MotionLibrary/Queries/ContactQueries.h,merge-into,MotionLibrary/Queries/ContactQueries,LyN::MotionLibrary,merge 5/5
 engine/src/lyn/mot/queries/conservative_advance.h,engine/src/LyN/MotionLibrary/Queries/Sweeps.h,merge-into,MotionLibrary/Queries/Sweeps,LyN::MotionLibrary,merge 4/6
@@ -732,8 +732,8 @@ engine/src/lyn/mot/queries/world_query.h,engine/src/LyN/MotionLibrary/Queries/Wo
 engine/src/lyn/mot/queries/world_sweeps.cpp,engine/src/LyN/MotionLibrary/Queries/Sweeps.cpp,merge-into,MotionLibrary/Queries/Sweeps,LyN::MotionLibrary,merge 5/6
 engine/src/lyn/mot/rigid_body.cpp,engine/src/LyN/MotionLibrary/RigidBody.cpp,move,,LyN::MotionLibrary,
 engine/src/lyn/mot/rigid_body.h,engine/src/LyN/MotionLibrary/RigidBody.h,move,,LyN::MotionLibrary,
-engine/src/lyn/mot/rotation.cpp,engine/src/LyN/MotionLibrary/RigidBody.cpp,merge-into,MotionLibrary/RigidBody,LyN::MotionLibrary,merge 3/3; file=Rotation.cpp
-engine/src/lyn/mot/rotation.h,engine/src/LyN/MotionLibrary/RigidBody.h,merge-into,MotionLibrary/RigidBody,LyN::MotionLibrary,merge 3/3; file=Rotation.h
+engine/src/lyn/mot/rotation.cpp,engine/src/LyN/MotionLibrary/RigidBody.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/3)
+engine/src/lyn/mot/rotation.h,engine/src/LyN/MotionLibrary/RigidBody.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/3)
 engine/src/lyn/mot/shapes/convex/convex_polytope.cpp,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.cpp,merge-into,MotionLibrary/Shapes/Convex/ConvexPolytope,LyN::MotionLibrary,merge 1/5
 engine/src/lyn/mot/shapes/convex/convex_polytope.h,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.h,merge-into,MotionLibrary/Shapes/Convex/ConvexPolytope,LyN::MotionLibrary,merge 1/5
 engine/src/lyn/mot/shapes/convex/face_planes.cpp,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.cpp,merge-into,MotionLibrary/Shapes/Convex/ConvexPolytope,LyN::MotionLibrary,merge 2/5
@@ -771,10 +771,10 @@ engine/src/lyn/mot/solver/solver_contacts.cpp,engine/src/LyN/MotionLibrary/Solve
 engine/src/lyn/mot/solver/solver_contacts.h,engine/src/LyN/MotionLibrary/Solver/Solver.h,merge-into,MotionLibrary/Solver/Solver,LyN::MotionLibrary,merge 2/3
 engine/src/lyn/mot/solver/solver_rows.cpp,engine/src/LyN/MotionLibrary/Solver/Solver.cpp,merge-into,MotionLibrary/Solver/Solver,LyN::MotionLibrary,merge 3/3
 engine/src/lyn/mot/solver/solver_rows.h,engine/src/LyN/MotionLibrary/Solver/Solver.h,merge-into,MotionLibrary/Solver/Solver,LyN::MotionLibrary,merge 3/3
-engine/src/lyn/mot/v4.h,engine/src/LyN/MotionLibrary/Math.h,merge-into,MotionLibrary/Math,LyN::MotionLibrary,merge 2/2
+engine/src/lyn/mot/v4.h,engine/src/LyN/MotionLibrary/Math.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/2)
 engine/src/lyn/mot/world.cpp,engine/src/LyN/MotionLibrary/MotWorld.cpp,move,,LyN::MotionLibrary,
-engine/src/lyn/mot/world.h,engine/src/LyN/MotionLibrary/MotWorld.h,merge-into,MotionLibrary/MotWorld,LyN::MotionLibrary,merge 2/3
-engine/src/lyn/mot/world_desc.h,engine/src/LyN/MotionLibrary/MotWorld.h,merge-into,MotionLibrary/MotWorld,LyN::MotionLibrary,merge 3/3
+engine/src/lyn/mot/world.h,engine/src/LyN/MotionLibrary/MotWorld.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/3)
+engine/src/lyn/mot/world_desc.h,engine/src/LyN/MotionLibrary/MotWorld.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/3)
 engine/src/lyn/motion/body_box_query.cpp,engine/src/LyN/Motion/PhysicsBody.cpp,merge-into,Motion/PhysicsBody,LyN::Motion,merge 3/3
 engine/src/lyn/motion/body_box_query.h,engine/src/LyN/Motion/PhysicsBody.h,merge-into,Motion/PhysicsBody,LyN::Motion,merge 3/3
 engine/src/lyn/motion/collision_group.cpp,engine/src/LyN/Motion/HitSurface.cpp,merge-into,Motion/HitSurface,LyN::Motion,merge 4/4

@@ -11,7 +11,7 @@
 // 0x8E1E30, 0x88C560) gives its box (0x8EF400), divided by the mesh's scale, which the mesh's tree
 // is asked for the triangles under (0x886F40); each triangle that passes the filter
 // (a mesh with per-triangle materials only) has its points scaled, the point of it nearest the
-// sphere's centre found (0x8CB7D0, closest_point_triangle.h), and the pair overlaps when the
+// sphere's centre found (0x8CB7D0, CollideTriangle.h), and the pair overlaps when the
 // centre's distance to it, squared (y² + x²) + z², is at most the radius squared. The first
 // triangle that overlaps ends the test.
 //

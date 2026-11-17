@@ -1,7 +1,7 @@
 #pragma once
 
 #include "MotionLibrary/Joints/constraint.h"
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/Math.h"
 
 // The library's CCD constraint (library kind 6: 0x918AD0, vtable 0xCB3580, 0x80 bytes;
 // docs/formats/motion_library.md 7): a one-sided distance limit between a fast small body and a

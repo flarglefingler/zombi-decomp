@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "MotionLibrary/Collision/closest_point_triangle.h"
+#include "MotionLibrary/Collision/CollideTriangle.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
 

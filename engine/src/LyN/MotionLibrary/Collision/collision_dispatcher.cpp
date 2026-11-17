@@ -1,8 +1,6 @@
 #include "MotionLibrary/Collision/collision_dispatcher.h"
 
-#include "MotionLibrary/Collision/collide_box_box.h"
-#include "MotionLibrary/Collision/collide_box_capsule.h"
-#include "MotionLibrary/Collision/collide_box_hull.h"
+#include "MotionLibrary/Collision/CollideBox.h"
 #include "MotionLibrary/Collision/collide_capsule_capsule.h"
 #include "MotionLibrary/Collision/collide_capsule_hull.h"
 #include "MotionLibrary/Collision/collide_hull_hull.h"

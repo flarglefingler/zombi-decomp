@@ -1,6 +1,6 @@
 #include "MotionLibrary/Joints/joint_ccd.h"
 
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Joints/joint_rows.h"
 #include "MotionLibrary/RigidBody.h"
 

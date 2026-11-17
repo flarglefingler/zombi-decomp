@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Math.h"
 
 // A triangle mesh's quantised AABB tree (0x889880 -> 0x886A30 -> the build 0x884FB0; the box walk
 // 0x886F40 -> 0x8844D0; docs/formats/motion_library.md 8.1.1). A bounded k-d tree over the kept

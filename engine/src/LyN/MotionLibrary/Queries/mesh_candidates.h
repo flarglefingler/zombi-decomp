@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Math.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 
 // The triangles of a mesh a cast may meet: the rays' (0x8881A0, 0x8883A0), the sweeps' (0x8C5230,

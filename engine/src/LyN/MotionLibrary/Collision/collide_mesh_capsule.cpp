@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "MotionLibrary/Collision/collide_triangle_capsule.h"
+#include "MotionLibrary/Collision/CollideTriangle.h"
 #include "MotionLibrary/Collision/mesh_patch_filter.h"
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"

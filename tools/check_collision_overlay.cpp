@@ -3,15 +3,15 @@
 #include <cmath>
 #include <cstdio>
 #include "Render/DebugCollision.h"
-#include "MotionLibrary/body.h"
-#include "MotionLibrary/Entity.h"
+#include "MotionLibrary/Body.h"
+#include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Shapes/shape_box.h"
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/ShapeConvex.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
-#include "MotionLibrary/world.h"
+#include "MotionLibrary/MotWorld.h"
 
 static void check(std::unique_ptr<mot::Shape> shape) {
     assert(shape);

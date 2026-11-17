@@ -3,8 +3,8 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "MotionLibrary/Collision/polytope.h"
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Collision/Polytope.h"
+#include "MotionLibrary/Math.h"
 #include "MotionLibrary/Shapes/Convex/Quickhull.h"
 
 // A convex hull's polytope (0x917500, the hull's +0xB0; docs/formats/motion_library.md 8.1): its

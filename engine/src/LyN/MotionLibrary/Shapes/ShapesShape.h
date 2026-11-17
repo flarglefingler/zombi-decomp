@@ -1,10 +1,9 @@
 #pragma once
 
 #include "Gear/Types.h"
-#include "MotionLibrary/material.h"
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Body.h"
+#include "MotionLibrary/Math.h"
 #include "MotionLibrary/Queries/query_record.h"
-#include "MotionLibrary/v4.h"
 
 // A library shape (docs/formats/motion_library.md 8.1). Every shape starts with a 0x18-byte header:
 // +0 the vtable, +4 −1, +8 the engine's shape wrapper, +0x10 its material, +0x14 a u16 type whose

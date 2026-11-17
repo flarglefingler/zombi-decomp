@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "MotionLibrary/Collision/polytope.h"
+#include "MotionLibrary/Collision/Polytope.h"
 #include "MotionLibrary/Shapes/Convex/convex_polytope.h"
 #include "MotionLibrary/Shapes/Convex/face_planes.h"
 #include "MotionLibrary/Shapes/Convex/Quickhull.h"

@@ -107,7 +107,7 @@ Five sites per kind:
 
 **names of 1 to 3 letters** (6117); five sites, from the five families with the most:
 
-- `LyN/MotionLibrary/Entity.cpp:62` (LyN/MotionLibrary): `const u32 at = body.indexInEntity;`
+- `LyN/MotionLibrary/RigidBody.cpp:396` (LyN/MotionLibrary): `const u32 at = body.indexInEntity;`
 - `Host/Tools/Dump/particle_volume_check.cpp:67` (Host/Tools): `LyN::Particles::VolumeEmitter e;`
 - `Rabbids/UserInterface/GamePad/DRCApplication.cpp:97` (Rabbids/UserInterface): `const PlayerManager* pm = PlayerManager::instance();`
 - `Host/Render/Renderer.h:43` (Host/Render): `f32 yaw = 0;`
@@ -715,6 +715,8 @@ Sittings of about 50 sources, by module: **5.1** MotionLibrary (190 sources into
 
 Batches (about 50 sources each, cut between groups): **5.1a** (47 sources: `Body`, `RigidBody`, `Math`, `MotWorld`, `Polytope`, `Broadphase`, ...); **5.1b** (46 sources: `CollideConvex`, `CollideMesh`, `CollideSphere`, `Narrowphase`, `Contacts`, `Gjk`); **5.1c** (48 sources: `Overlaps`, `JointSpherical`, `Constraint`, `JointRows`, `Sweeps`, `ContactQueries`, ...); **5.1d** (49 sources: `WorldQuery`, `Rays`, `ShapeMesh`, `MeshTree`, `Shapes`, `ConvexPolytope`, ...).
 
+**Status (5.1a merged, 2026-11-17)**: `Body`, `Math`, `RigidBody`, `MotWorld`, `Polytope`, `PolytopeContacts`, `CollideTriangle` and `CollideBox` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.1a"); every file of the module is built with `-ffp-contract=off`, so no group is mixed. `Polytope` is two files (the table's 953 lines were over the soft cap), `Body`, `Math` and `Polytope` went through a temporary name (the target differs from a source by case only).
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/MotionLibrary/`
@@ -724,13 +726,14 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `Body` | 600 | `body` 428; `body_contacts` 88; `body_overlaps` 46; `material` 38 | hub: header included by 46 files |
 | `RigidBody` | 688 | `Entity` 124; `RigidBody` 431; `Rotation` 133 |  |
 | `Math` | 220 | `math` 79; `v4` 141 |  |
-| `MotWorld` | 430 | `MotWorld` 284; `world` 114; `world_desc` 32 | pair split by name (`world.h` / `MotWorld.cpp`) |
+| `MotWorld` | 430 | `MotWorld` 284; `world` 114; `world_desc` 32 | pair split by name (the old `world` header / `MotWorld.cpp`) |
 
 `LyN/MotionLibrary/Collision/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Polytope` | 953 | `box_polytope` 42; `polygon_clip` 160; `polytope_contacts` 253; `polytope_sat` 186; `polytope_segment` 279; `polytope` 33 |  |
+| `Polytope` | 421 | `polytope` 33; `polytope_sat` 186; `polygon_clip` 160; `box_polytope` 42 | split in two (953 lines was over the soft cap) |
+| `PolytopeContacts` | 532 | `polytope_contacts` 253; `polytope_segment` 279 | the other half of the old `Polytope` |
 | `CollideTriangle` | 691 | `closest_point_triangle` 46; `collide_triangle_box` 58; `collide_triangle_capsule` 333; `collide_triangle_hull` 207; `collide_triangle_sphere` 47 |  |
 | `CollideBox` | 437 | `collide_box_box` 234; `collide_box_capsule` 166; `collide_box_hull` 37 |  |
 | `CollideConvex` | 446 | `collide_capsule_capsule` 246; `collide_capsule_hull` 167; `collide_hull_hull` 33 |  |
