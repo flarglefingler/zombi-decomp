@@ -369,6 +369,11 @@ function,Rabbids,,punchChosen,engine/src/Rabbids/Bunnies/BunnyController/BunnyCo
 function,Rabbids,,pickAction,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 function,Rabbids,,releaseCasts,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 function,Rabbids,,slotDetect,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+function,Rabbids,,rotationDegrees,engine/src/Rabbids/Gameplay/AI_Mover.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+function,Rabbids,,asDoor,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+function,Rabbids,,pickupItem,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+function,Rabbids,,execActivateTrap,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+function,Rabbids,,squaredDistance,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 function,Rabbids,,areaTextCallbackApplyOff,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,,,invented,,"added: wave 4.5a merge: a file-local name that two merged files had, renamed per class or kept once",applied
 function,Rabbids,,areaTextCallbackApplyOn,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,,,invented,,"added: wave 4.5a merge: a file-local name that two merged files had, renamed per class or kept once",applied
 function,Rabbids,,areaTextMethodApplyOff,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,,,invented,,"added: wave 4.5a merge: a file-local name that two merged files had, renamed per class or kept once",applied
@@ -407,6 +412,7 @@ function,Rabbids,,vecDot,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_
 function,Rabbids,,vecLength,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 function,Rabbids,,vecScale,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 function,Rabbids,,vecSub,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
+function,Rabbids,activate,,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 function,Rabbids,add,,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4a),applied
 function,Rabbids,args,contextOf,engine/src/Rabbids/Bunnies/Horde/AI_Horde.cpp,,,invented,,wave 4 readability rewrite (4.2b): the name says what it is,applied
 function,Rabbids,callbackApplyOff,,engine/src/Rabbids/Gameplay/minimap_area_text.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5a merge: a file-local name that two merged files had, renamed per class or kept once",applied
@@ -415,6 +421,8 @@ function,Rabbids,callbackApplyOff,,engine/src/Rabbids/Gameplay/sonar_actor_mdl.c
 function,Rabbids,callbackApplyOn,,engine/src/Rabbids/Gameplay/minimap_area_text.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5a merge: a file-local name that two merged files had, renamed per class or kept once",applied
 function,Rabbids,callbackApplyOn,,engine/src/Rabbids/Gameplay/minimap_danger.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5a merge: a file-local name that two merged files had, renamed per class or kept once",applied
 function,Rabbids,callbackApplyOn,,engine/src/Rabbids/Gameplay/sonar_actor_mdl.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5a merge: a file-local name that two merged files had, renamed per class or kept once",applied
+function,Rabbids,distance2,,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+function,Rabbids,door,,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 function,Rabbids,dotOf,,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4a),applied
 function,Rabbids,enumValue,,engine/src/Rabbids/Puppet/Outfits/enum_mta_manager.cpp,,,invented,the first copy stays in the merged file,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1d),applied
 function,Rabbids,enumValue,,engine/src/Rabbids/Puppet/Outfits/enum_object_manager.cpp,,,invented,the first copy stays in the merged file,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1d),applied
@@ -600,6 +608,12 @@ method,Rabbids::BehaviourScanner,,updateLowered,engine/src/Rabbids/Behaviours/Pl
 method,Rabbids::BehaviourScanner,,updateRaised,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 method,Rabbids::BehaviourScanner,,updateReleased,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 method,Rabbids::BehaviourScanner,,updateWaitingForWeapon,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
+method,Rabbids::Door,,barricadeRuleApply,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+method,Rabbids::Door,,gatesFind,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+method,Rabbids::Door,,interactionValuesForce,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+method,Rabbids::Door,,machineStart,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+method,Rabbids::Door,,navigationLinkPlace,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+method,Rabbids::Door,,savedStateRestore,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::HumanPuppetFPS,,ikArmsOffsets,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.cpp,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
 method,Rabbids::HumanPuppetFPS,,ikDeepWaterShoulders,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.cpp,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
 method,Rabbids::HumanPuppetFPS,,ikHips,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.cpp,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
@@ -1624,6 +1638,10 @@ method,zd_LyNUser,zd_PrepareEnd,prepareEnd,engine/src/abi/lyn_user_manager.h,,,i
 method,zd_LyNUser,zd_WorldReinitBegin,worldReinitBegin,engine/src/abi/lyn_user_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,zd_LyNUser,zd_WorldReinitEnd,worldReinitEnd,engine/src/abi/lyn_user_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,zde::Modifier,zd_ApplyChanged,applyChanged,engine/src/lyn/zde/modifier.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
+member,Rabbids::AI_Paffable,,banking_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+member,Rabbids::AI_Paffable,,initialBanking_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+member,Rabbids::AI_Paffable,,initialSight_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+member,Rabbids::AI_Paffable,,sight_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::BehaviourDeath,f0C_,scareUpdate_,engine/src/Rabbids/Behaviours/DeathBehaviours.h,,,invented,,wave 4 readability rewrite (4.1a-b): the name says what it is,applied
 member,Rabbids::BehaviourPathMove,atLink_,atLinkStart_,engine/src/Rabbids/Behaviours/Zombies/ZombiePathMove.h,,,invented,,wave 4 readability rewrite (4.1c): the name says what it is,applied
 member,Rabbids::BehaviourPathMove,crossing_,crossingState_,engine/src/Rabbids/Behaviours/Zombies/ZombiePathMove.h,,,invented,,wave 4 readability rewrite (4.1c): the name says what it is,applied
@@ -1655,7 +1673,16 @@ member,Rabbids::Effect_Explosion,,flareLayerEnabled_,engine/src/Rabbids/Weapons/
 member,Rabbids::Effect_Explosion,,waitTime_,engine/src/Rabbids/Weapons/Projectiles/Effect_Explosion.h,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 member,Rabbids::Effect_Explosion,matAnim_,,engine/src/Rabbids/Weapons/Projectiles/Effect_Explosion.h,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4a),applied
 member,Rabbids::Effect_Explosion,wait_,,engine/src/Rabbids/Weapons/Projectiles/Effect_Explosion.h,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4a),applied
+member,Rabbids::GPE_Raven,,dead_,engine/src/Rabbids/Gameplay/GPE_Raven.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+member,Rabbids::GPE_Raven,,fallTime_,engine/src/Rabbids/Gameplay/GPE_Raven.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+member,Rabbids::GPE_Raven,,groundNormal_,engine/src/Rabbids/Gameplay/GPE_Raven.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+member,Rabbids::GPE_Raven,,pickedUp_,engine/src/Rabbids/Gameplay/GPE_Raven.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+member,Rabbids::GPE_Raven,,ratImpact_,engine/src/Rabbids/Gameplay/GPE_Raven.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+member,Rabbids::GPE_Raven,,speed_,engine/src/Rabbids/Gameplay/GPE_Raven.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::GPE_TorchLight,,flareTemplate_,engine/src/Rabbids/Player/GPE_TorchLight.h,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
+member,Rabbids::GPE_ZonePaf,,elapsed_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+member,Rabbids::GPE_ZonePaf,,frequency_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+member,Rabbids::GPE_ZonePaf,,playerDamage_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::PlayerManager,,cameraModel_,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
 member,Rabbids::PlayerManager,,changed_,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
 member,Rabbids::PlayerManager,,femaleNames_,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
@@ -3952,7 +3979,243 @@ constant,Rabbids,,kNearZeroLength,engine/src/Rabbids/Entity/EntityCommand.cpp,,,
 constant,Rabbids,,kEntityAiMdfType,engine/src/Rabbids/Entity/EntityManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kMakeEntityCost,engine/src/Rabbids/Entity/EntityManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kUpdateBudget,engine/src/Rabbids/Entity/EntityManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMatrixTranslationEnd,engine/src/Rabbids/Gameplay/AI_Mover.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMatrixTranslationX,engine/src/Rabbids/Gameplay/AI_Mover.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMatrixTranslationY,engine/src/Rabbids/Gameplay/AI_Mover.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMatrixTranslationZ,engine/src/Rabbids/Gameplay/AI_Mover.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kAllRoundAngle,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBarricadeRenderParameter,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBashNoiseLife,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBashNoisePathRadius,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBashNoisePriority,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBashNoiseRadius,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBashNoiseType,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBodyZoneId,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kCrossableTypeOpen,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kCrossableTypeShut,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDigicodeRange,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDoorTypeFake,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDoorTypeMetal,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDynLoadingObjectCount,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFieldProbeHeight,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFilterModifierClass,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFilterModifierId,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFlagUntraced0x800,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFullUpdateAfterUpdates,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kInitialStateClosed,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kInitialStateOpened,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kInitialStateOpenedReversed,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemBashHit,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemBashOpen,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemHandleShake,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLockBar,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLockBarricade,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLockBitCount,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLockCardLock,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLockCommode,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLockDigicode,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLockDrcHack,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLockKeyCard,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLockPadlock,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLockSideMargin,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLockedOtherSideTextTime,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kModifierAi,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kModifierCob,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kModifierDyn,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kModifierMotion,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kModifierMotion81,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kNavFlagBreaking,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kNavFlagClosed,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kNavFlagOpen,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kNearPlayerDistanceSquared,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kNoFlags,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kOpeningTypeRotation,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kOpeningTypeTranslation,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kPadlockVisualId,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kPromptAllowedAngle,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kPromptRange,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kPromptX,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kPromptZ,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kPromptZoneHighX,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kPromptZoneHighZ,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kPromptZoneLowX,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kPromptZoneLowZ,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kResetAutoOpenTestMask,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kResetFlagsKept,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kRotationDirectionBackward,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kRotationDirectionForward,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kSoundNavigationAiId,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kSpecialDoorFieldCount,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kStreamingSideEpsilon,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kStuckSearchMax,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kUnstickAlongLeaf,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kUnstickOutOfSight,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kZombiesHeldOffTime,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kAnyViewAngle,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBodyZoneId,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDamageRelaxRate,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDoorEmitterBone,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDoorTypeMetal,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDoorTypeWood,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDustStep1,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDustStep2,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDustStep3,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDustTemplateCount,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDustTemplatesPerType,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFastCloseFactor,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFilterModifierClass,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFilterModifierId,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFlagDustPending,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemBoom,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemCloseStart,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemCloseStop,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemCrac,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemOpenStart,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemOpenStop,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemShake,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLockTypeBarricade,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLockTypePadlock,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kModifierClassCob,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kModifierClassZone,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kOpeningRotation,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kOpeningTranslation,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kPafTypeDoorBlow,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kRotationByCurve,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kRotationByTime,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kShoveHeight,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kShoveImpulse,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kWeaponTypeShove,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kZombieHitChancePercent,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kZombiesGiveUpDamage,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kActionCrash,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kActionFall,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kActionHitFly,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kActionHitIdle,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kActionMergeLast,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kAnimalPigeon,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kAnimalRat,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kAnimalRaven,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kAnimalResourceRaven,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBodyBone,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDefaultImpactRat,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kDefaultImpactRaven,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFallContext,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFallQueryCount,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFallQueryMask,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kInteractiveText,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kInventoryFullTextRank,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemPigeon,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemRat,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemRaven,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMarkerKindItem,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMaterialWaterA,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMaterialWaterB,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMaterialWaterC,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMdfActionKit,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kPickupPromptTextRank,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kScanBone,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBodyZoneId,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kEntityTypePlayerLike1B,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kEntityTypePlayerLike1C,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kEntityTypePlayerLike1D,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFilterModifierClass,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFilterModifierId,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemJammerDeath,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemJammerLoop,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kJamMinimapAndScanner,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kKinematicClassHash,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMaxZoneOverlaps,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kModifierClassAi,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kModifierClassZone,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kNoFlags,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kPafTypeZone,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kStockLifetime,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kStockOn,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kStockSetLifetime,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBeepDistanceExtra,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kCandidateCustomBit,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kExcludedActionCategory,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kHaloObjectKey,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLineOfSightLift,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLineOfSightMask,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMaxOverlaps,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMineWeaponType,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMovedDistanceSquared,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kNearDistanceSquared,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kOverlapFilter,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kPafBulletBit,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kSoundArming,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kSoundBeepFar,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kSoundBeepMedium,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kSoundBeepNear,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kSoundModifierType,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kSoundTriggered,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kWarningFuse,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kZoneCurveFar,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kZoneCurveMedium,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kZoneCurveNear,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kZoneCurveSize,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids,,kZ,engine/src/Rabbids/Gameplay/Interactive/interactive_objects_manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kGhostViewportMask,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kGhostViewports,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kZoneModifierKind,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kActionModifierType,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kAnimationModifierType,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBarrelBone,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBarrelColorBlendRate,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBarrelColorParameter,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBarrelColorSnap,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBarrelSubmaterial,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kBurningMaterialCount,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kExcludedActionCategory,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kHiddenDrawBit,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLayerSwitchParameter,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMountedWeaponApplication,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMuzzleBone,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kOverheatSoundItem,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kParticleModifierType,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kParticleSystemCount,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kParticleSystemEmission,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kRootBone,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kSkeletonModifierType,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kTargetQueryMask,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kTargetRayLength,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kVisualModifierType,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kActionNodeType,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kAimEaseRate,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kEffBoundsMaximum,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kEffBoundsMinimum,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kEffColour,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kEffLineEnd,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kEffLineStart,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kEffLineUp,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kEffWidth,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kFireSignalList,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kGravityZ,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemDirectionFromBox,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemHorizontalFromBox,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemLengthFromBox,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemTurnFromBox,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemVerticalFromBox,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLaserColour,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLaserImpactExtension,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLaserQueryMask,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLaserRange,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kLaserWidth,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMdfDyn,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kMdfLaserEffect,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kShotPafDamage,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kShotPafImpulse,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kShotPafType,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kShotWeaponType,engine/src/Rabbids/Gameplay/Sondra.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kAimBlendRate,engine/src/Rabbids/Gameplay/SondraAim.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kAimCone,engine/src/Rabbids/Gameplay/SondraAim.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kArmChainLength,engine/src/Rabbids/Gameplay/SondraAim.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kArmSolvePasses,engine/src/Rabbids/Gameplay/SondraAim.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kArmSolveTolerance,engine/src/Rabbids/Gameplay/SondraAim.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kHeadTurnShare,engine/src/Rabbids/Gameplay/SondraAim.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kItemSolveAim,engine/src/Rabbids/Gameplay/SondraAim.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,,kNeckTurnShare,engine/src/Rabbids/Gameplay/SondraAim.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids,,kAiModifierType,engine/src/Rabbids/Library/Library.h,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kInstanceCreateFailedLogCode,engine/src/Rabbids/Library/Library.h,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kRandBits,engine/src/Rabbids/Library/MsvcRuntime.h,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
@@ -5025,6 +5288,15 @@ constant,Rabbids,kTakeOut,,engine/src/Rabbids/Behaviours/Player/PlayerInteractio
 constant,Rabbids,kVisual,,engine/src/Rabbids/Effects/SFXManager.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4b),applied
 constant,Rabbids,kZde,kZdeClass,engine/src/Rabbids/Bunnies/BunnyActor/BunnyActor.cpp,,,invented,,wave 4 readability rewrite (4.2a): the name says what it is,applied
 constant,Rabbids,kZde,,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,removed: wave 4 readability rewrite (4.1d): folded into its caller or replaced by another name,applied
+constant,Rabbids::AI_Trap,,kEventArmed,engine/src/Rabbids/Gameplay/Hazards/Traps.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids::AI_Trap,,kEventDeactivate,engine/src/Rabbids/Gameplay/Hazards/Traps.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids::AI_Trap,,kEventPickup,engine/src/Rabbids/Gameplay/Hazards/Traps.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids::AI_Trap,,kEventTrigger,engine/src/Rabbids/Gameplay/Hazards/Traps.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids::AI_Trap,,kStateArmed,engine/src/Rabbids/Gameplay/Hazards/Traps.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids::AI_Trap,,kStateArming,engine/src/Rabbids/Gameplay/Hazards/Traps.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids::AI_Trap,,kStateDeactivated,engine/src/Rabbids/Gameplay/Hazards/Traps.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids::AI_Trap,,kStatePickup,engine/src/Rabbids/Gameplay/Hazards/Traps.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids::AI_Trap,,kStateTriggered,engine/src/Rabbids/Gameplay/Hazards/Traps.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids::BehaviourBackpack,,kStateClosing,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 constant,Rabbids::BehaviourBackpack,,kStateSearch,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 constant,Rabbids::BehaviourBackpack,,kStateSearchEnd,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
@@ -5109,6 +5381,10 @@ constant,Rabbids::HumanPuppetThird,,kFxItemCount,engine/src/Rabbids/Player/Human
 constant,Rabbids::HumanPuppetThird,,kLootAction,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
 constant,Rabbids::InterestPoint,,kApplyRank,engine/src/Rabbids/Bunnies/InterestManager.h,,,invented,,"added: wave 4 readability rewrite (4.2a): a literal, a step or a type gets a name",applied
 constant,Rabbids::Inventory,,kItemTemplateCount,engine/src/Rabbids/Player/Inventory.h,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
+constant,Rabbids::MiniMap_Danger,,kIconStateAlerted,engine/src/Rabbids/Gameplay/MiniMapElements.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids::MiniMap_Danger,,kIconStateOrdinary,engine/src/Rabbids/Gameplay/MiniMapElements.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids::MiniMap_Danger,,kRadiusFromCurve,engine/src/Rabbids/Gameplay/MiniMapElements.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids::MiniMap_Danger,,kRadiusFromZone,engine/src/Rabbids/Gameplay/MiniMapElements.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids::Options,,kMouseBase,engine/src/Rabbids/Player/PlayerManager/PlayerManagerState.h,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
 constant,Rabbids::Options,,kMouseSensitivityOffset,engine/src/Rabbids/Player/PlayerManager/PlayerManagerState.h,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
 constant,Rabbids::Options,,kMouseSensitivityStep,engine/src/Rabbids/Player/PlayerManager/PlayerManagerState.h,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
@@ -5142,6 +5418,8 @@ constant,Rabbids::RandomTable,,kEntryCount,engine/src/Rabbids/Library/MsvcRuntim
 constant,Rabbids::RandomTable,,kIndexMask,engine/src/Rabbids/Library/MsvcRuntime.h,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids::RandomTable,,kScaleBits,engine/src/Rabbids/Library/MsvcRuntime.h,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids::SFXManager,,kMaterialCount,engine/src/Rabbids/Effects/SFXManager.h,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
+constant,Rabbids::Sondra,,kBoneLeftProp1,engine/src/Rabbids/Gameplay/Sondra.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids::Sondra,,kBoneRightProp1,engine/src/Rabbids/Gameplay/Sondra.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids::ViewportManager,,kFlagApplicationReady,engine/src/Rabbids/Camera/ViewportManager.h,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids::ViewportManager,,kFlagCamerasLeftOut,engine/src/Rabbids/Camera/ViewportManager.h,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids::ViewportManager,,kFlagCleared,engine/src/Rabbids/Camera/ViewportManager.h,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied

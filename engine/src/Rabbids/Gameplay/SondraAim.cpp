@@ -1,3 +1,12 @@
+// rabbids::Sondra, the aim half (class registered at 0x1018CF40): reads the aim curves and rates from the reflected
+// fields (aimFieldsRead), eases an angle along a curve (AimCurve::follow) and poses her spine, shoulders, arms, neck
+// and head toward the aim direction (aimPoseUpdate, 0x10188DB0). It is a second file on purpose: this one is built with
+// -ffp-contract=off (the aim math calls header inline functions and must stay unfused) and Sondra.cpp is not, so each
+// stays equal to the old file's instructions.
+// Was: sondra_aim.cpp (the class is declared in Sondra.h, the old sondra.h).
+// Docs: docs/gameplay/flow/scripts.md (Sondra's Swamp encounter: the aim solve at 0x10188DB0, its 1.2 rad cone and
+// the 20-pass arm solve).
+
 #include "Rabbids/Gameplay/Sondra.h"
 
 #include <algorithm>
@@ -9,20 +18,65 @@
 
 namespace Rabbids {
 namespace {
-constexpr u32 kAimPivot = 0xA2F1B7B2;
-constexpr u32 kProps[] = {0x9820BF06, 0xFA3E2E67};  // RightProp1, LeftProp1
-enum Joint { kSpine, kRightShoulder = 3, kRightArm = 5, kLeftArm = 8, kNeck = 11, kHead };
-constexpr std::array<u32, 13> kBones{
-    0x530EC1CB, 0x8F39FA4E, 0x1630ABF4, 0xF60647E5, 0x2D4660A8, 0x6BB3F727, 0x7257A1AA,
-    0x75F94D30, 0xEB830ADA, 0x89B93A80, 0xB675F36C, 0x8023796D, 0x07C159A2,
-};
-constexpr Gear::Vec3 kX{1, 0, 0}, kY{0, 1, 0}, kZ{0, 0, 1};
 
+// The bone the aim is measured from: the right shoulder's prop frame (docs/gameplay/flow/scripts.md: yaw, then pitch,
+// "in the RightShoulderProp1 frame").
+constexpr u32 kAimPivot = 0xA2F1B7B2;
+
+// The two prop frames the hands hold, right then left (Sondra.h names the hashes).
+constexpr u32 kProps[] = {Sondra::kBoneRightProp1, Sondra::kBoneLeftProp1};  // RightProp1, LeftProp1
+
+// The indexes of the aim chain's joints in kBones: three spine bones, the right and left shoulder (3, 4), the right arm
+// (upper arm, forearm, hand: 5..7), the left arm (8..10), the neck and the head.
+enum Joint { kSpine, kRightShoulder = 3, kRightArm = 5, kLeftArm = 8, kNeck = 11, kHead };
+
+// The 13 bones of the aim chain, in Joint order: the DLL's hashes [V]. The table has no names; the roles are by use
+// [I], except the first, which the docs call the Spine (SKL_GlobalGet(0x530EC1CB), 0x1008695C).
+constexpr std::array<u32, 13> kBones{
+    0x530EC1CB,  // 0 spine (the Spine bone: 0x1008D6E0's cache)
+    0x8F39FA4E,  // 1 spine
+    0x1630ABF4,  // 2 spine (the neck's parent)
+    0xF60647E5,  // 3 right shoulder
+    0x2D4660A8,  // 4 left shoulder
+    0x6BB3F727,  // 5 right upper arm
+    0x7257A1AA,  // 6 right forearm
+    0x75F94D30,  // 7 right hand
+    0xEB830ADA,  // 8 left upper arm
+    0x89B93A80,  // 9 left forearm
+    0xB675F36C,  // 10 left hand
+    0x8023796D,  // 11 neck
+    0x07C159A2,  // 12 head
+};
+
+constexpr Gear::Vec3 kX{1, 0, 0};
+constexpr Gear::Vec3 kY{0, 1, 0};
+constexpr Gear::Vec3 kZ{0, 0, 1};
+
+// 0x10188DB0: the action item's custom bit that asks for the aim solve; it ramps the blend up at ten per second and
+// off again at the same rate when the item no longer has it.
+constexpr u32 kItemSolveAim = 0x20;
+constexpr f32 kAimBlendRate = 10.0f;
+
+constexpr f32 kAimCone = 1.2f;  // radians around the actor's sight (0x10300CD0)
+
+// The arm chains are solved by 0x10011F70: three bones, 20 passes, to 0.01 m.
+constexpr int kArmChainLength = 3;
+constexpr int kArmSolvePasses = 20;
+constexpr f32 kArmSolveTolerance = 0.01f;
+
+// How far the neck and the head follow the head turn (the matrixSlerp factors from the identity). [I] untraced: the
+// values are the code's.
+constexpr f32 kNeckTurnShare = 0.2f;
+constexpr f32 kHeadTurnShare = 0.6f;
+
+// The translation of a matrix is its row 3: m[12], m[13], m[14].
 Gear::Vec3 translation(const Gear::Mat4& matrix) { return {matrix.m[12], matrix.m[13], matrix.m[14]}; }
 
 void turnAtJoint(Gear::Mat4& joint, const Gear::Mat4& rotation) {
     const Gear::Vec3 position = translation(joint);
-    joint.m[12] = joint.m[13] = joint.m[14] = 0.0f;
+    joint.m[14] = 0.0f;
+    joint.m[13] = 0.0f;
+    joint.m[12] = 0.0f;
     joint = mulRows(joint, rotation);
     joint.m[12] = position.x;
     joint.m[13] = position.y;
@@ -53,13 +107,14 @@ void Sondra::aimPoseUpdate(f32 dt) {
     // 0x10188DB0: pose after ACT and before the rifle and laser follow the hand.
     const auto& ai = *g_AIFunctionTable;
     const u32 flags = u32(ai.ACT_ActionCustomBitGet(kit_, action_, ai.ACT_ItemCurGet(kit_)));
-    const bool solve = (flags & 0x20) != 0;
+    const bool solve = (flags & kItemSolveAim) != 0;
 
-    aimBlend_ = std::clamp(aimBlend_ + (solve ? dt : -dt) * 10.0f, 0.0f, 1.0f);
+    aimBlend_ = std::clamp(aimBlend_ + (solve ? dt : -dt) * kAimBlendRate, 0.0f, 1.0f);
     if (solve) aimSolved_ = true;
     if (!aimSolved_ || aimBlend_ == 0.0f) return;
 
-    auto owner = [&](u32 bone) {
+    // A bone's matrix in the object's space.
+    auto boneInOwner = [&](u32 bone) {
         Gear::Mat4 matrix;
         ai.SKL_OwnerGet(skeleton_, bone, &matrix);
         return matrix;
@@ -70,19 +125,20 @@ void Sondra::aimPoseUpdate(f32 dt) {
 
     if (solve) {
         Gear::Vec3 sight = object->sightGet();
-        const Gear::Vec3 worldAim = coneClamp(aimDirection_, sight, 1.2f);
+        const Gear::Vec3 worldAim = coneClamp(aimDirection_, sight, kAimCone);
         Gear::Vec3 localAim;
 
         ai.OBJ_VecGlobalToLocal(object, &worldAim, &localAim);
-        Gear::Mat4 pivot = owner(kAimPivot);
+        Gear::Mat4 pivot = boneInOwner(kAimPivot);
         const Gear::Mat4 pivotInverse = inverseRows(pivot);
         const Gear::Vec3 target = translation(pivot) + localAim;
-        Gear::Mat4 propInPivot[2], handInProp[2];
+        Gear::Mat4 propInPivot[2];
+        Gear::Mat4 handInProp[2];
 
         for (size_t side = 0; side < 2; ++side) {
-            const Gear::Mat4 prop = owner(kProps[side]);
+            const Gear::Mat4 prop = boneInOwner(kProps[side]);
             propInPivot[side] = mulRows(prop, pivotInverse);
-            handInProp[side] = mulRows(owner(kBones[kRightArm + side * 3 + 2]), inverseRows(prop));
+            handInProp[side] = mulRows(boneInOwner(kBones[kRightArm + side * 3 + 2]), inverseRows(prop));
         }
 
         // The pitch is measured after turning the pivot in yaw.
@@ -123,17 +179,19 @@ void Sondra::aimPoseUpdate(f32 dt) {
         // chains keep the authored grip (0x10011F70, 20 passes and 0.01 m).
         for (size_t side = 0; side < 2; ++side) {
             const size_t arm = kRightArm + side * 3;
-            Gear::Mat4 chain[] = {owner(kBones[arm]), owner(kBones[arm + 1]), owner(kBones[arm + 2])};
+            Gear::Mat4 chain[] = {boneInOwner(kBones[arm]), boneInOwner(kBones[arm + 1]), boneInOwner(kBones[arm + 2])};
             const Gear::Mat4 wrist = mulRows(handInProp[side], mulRows(propInPivot[side], pivot));
 
-            chainSolve(chain, 3, wrist, 20, 0.01f);
-            aimedLocals_[arm] = mulRows(chain[0], inverseRows(owner(kBones[kRightShoulder + side])));
+            chainSolve(chain, kArmChainLength, wrist, kArmSolvePasses, kArmSolveTolerance);
+            aimedLocals_[arm] = mulRows(chain[0], inverseRows(boneInOwner(kBones[kRightShoulder + side])));
             aimedLocals_[arm + 1] = mulRows(chain[1], inverseRows(chain[0]));
             aimedLocals_[arm + 2] = mulRows(wrist, inverseRows(chain[1]));
         }
 
-        Gear::Mat4 neck = owner(kBones[kNeck]), head = owner(kBones[kHead]);
+        Gear::Mat4 neck = boneInOwner(kBones[kNeck]);
+        Gear::Mat4 head = boneInOwner(kBones[kHead]);
         const Gear::Mat4 neckInverse = inverseRows(neck);
+
         if (headAim_.curve) {
             const Gear::Vec3 direction = Gear::normalize(target - translation(head));
             const Gear::Vec3 headSight = {head.m[4], head.m[5], head.m[6]};
@@ -142,12 +200,12 @@ void Sondra::aimPoseUpdate(f32 dt) {
             headAim_.follow(signedAngle(headSight, direction, axis), std::min(headAimSpeed_ * dt, 1.0f));
             const Gear::Mat4 turn = axisRotation(axis, headAim_.angle);
             const Gear::Mat4 identity;
-            turnAtJoint(neck, matrixSlerp(identity, turn, 0.2f));
+            turnAtJoint(neck, matrixSlerp(identity, turn, kNeckTurnShare));
             head = mulRows(mulRows(head, neckInverse), neck);
-            turnAtJoint(head, matrixSlerp(identity, turn, 0.6f));
+            turnAtJoint(head, matrixSlerp(identity, turn, kHeadTurnShare));
         }
 
-        aimedLocals_[kNeck] = mulRows(neck, inverseRows(owner(kBones[kSpine + 2])));
+        aimedLocals_[kNeck] = mulRows(neck, inverseRows(boneInOwner(kBones[kSpine + 2])));
         aimedLocals_[kHead] = mulRows(head, neckInverse);
     }
 

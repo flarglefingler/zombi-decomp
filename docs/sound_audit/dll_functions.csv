@@ -32,11 +32,11 @@ address,size,SND natives called,interfaces used,status,evidence (first citation)
 0x10116870,0x520,,slib::ai,UNREACHABLE,docs/gameplay/flow/dialogues.md:129,King of Zombies multiplayer classes (constructors 0x10116380 .. 0x1011C310): the data holds no instance (census.md 2.1)
 0x1011c700,0x120,,slib::ai,UNREACHABLE,,King of Zombies multiplayer classes (constructors 0x10116380 .. 0x1011C310): the data holds no instance (census.md 2.1)
 0x1011c820,0x60,,slib::ai,UNREACHABLE,,King of Zombies multiplayer classes (constructors 0x10116380 .. 0x1011C310): the data holds no instance (census.md 2.1)
-0x101563c0,0x3f0,,slib::ai,MIRRORED,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp:493,
-0x10156f50,0x310,,snf::Interface,MIRRORED,engine/src/Rabbids/Gameplay/Doors/Door.cpp:979,
-0x101655f0,0x190,SND_Playx1,,MIRRORED,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp:130,
-0x10165a40,0x70,SND_Playx1,,MIRRORED,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp:242,
-0x10166b20,0x1c0,SND_Playx1,,MIRRORED,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp:273,
+0x101563c0,0x3f0,,slib::ai,MIRRORED,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp:601,
+0x10156f50,0x310,,snf::Interface,MIRRORED,engine/src/Rabbids/Gameplay/Doors/Door.cpp:1206,
+0x101655f0,0x190,SND_Playx1,,MIRRORED,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp:200,
+0x10165a40,0x70,SND_Playx1,,MIRRORED,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp:336,
+0x10166b20,0x1c0,SND_Playx1,,MIRRORED,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp:370,
 0x1018e0d0,0xd0,,slib::ai,MIRRORED,engine/src/Rabbids/Flow/Universe.h:53,
 0x1018e2c0,0x1d0,,slib::ai,MIRRORED,engine/src/Rabbids/Save/SaveManager/save_manager_options.cpp:132,
 0x1018e490,0x2b0,"SND_InstanceIsPlayingx1,SND_InstanceRqPlayx1,SND_InstanceStopx1",slib::ai,MIRRORED,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h:45,

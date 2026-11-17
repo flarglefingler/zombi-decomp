@@ -84,3 +84,12 @@ address 0xFFFFFFFF 3
 # wave 4.5a, the merge into Gameplay/Doors/DoorStates: the two door parts each had the same constant
 # `kNoFlags` with this comment; the merged file has one
 address 0x1003A180 1
+
+# wave 4.5a, the readability rewrite of Gameplay: a literal that was written at several places is now one named
+# constant; the value stays in the constant's definition (and the code cites it by name)
+address 0x00090000 1
+address 0x01000000 1
+address 0x4CA613DD 6
+address 0x9820BF06 1
+address 0xA6D027CE 1
+address 0xF1F657E4 9

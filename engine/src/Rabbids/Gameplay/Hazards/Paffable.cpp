@@ -15,25 +15,70 @@
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Puppet/Puppet.h"
 
-// Paffable (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ai_paffable.cpp                 (no class of its own)
-//   radar_jammer.cpp               (no class of its own)
-//   zone_paf.cpp                       (no class of its own)
+// Paffable: what reacts to a paf (a hit message, DamageInfo). AI_Paffable (rabbids::AI_Paffable, 0x10134AE0, rank
+// 30) is the base of the shootable radar jammers: it listens on its object's rank-zero modifier and runs its hit
+// triggers. RadarJammer (rabbids::RadarJammer, 0x1017D300) is a placed jammer that jams the pad's minimap and
+// scanner and dies to shots. GPE_ZonePaf (rabbids::GPE_ZonePaf, registration 0x101857A0, class hash 0x1C69805D)
+// is an authored continuous damage volume.
+// Was: ai_paffable.cpp (AI_Paffable), radar_jammer.cpp (RadarJammer), zone_paf.cpp (GPE_ZonePaf).
+// Docs: docs/gameplay/minimap.md (the placed radio jammers), docs/gameplay/throwables.md (GPE_ZonePaf),
+// docs/gameplay/flow/scripts.md (Test_PaffableOnPaf), docs/deviations.md T284, docs/known-bugs.md #91.
+// The paf zone is last on purpose: its fp-contract pragma holds to the end of the file.
 
 namespace Rabbids {
 
+namespace {
+
+// The AI function table's arguments.
+constexpr i64 kModifierClassAi = 0x45;  // OBJ_MDFGet's component class 69, the AI models (AiFunctionTable.h 1105)
+constexpr i64 kModifierClassZone = 0x13;  // the zone modifiers (class 19) of an object
+constexpr i64 kNoFlags = i64(0xFFFFFFFFu);  // the sound helper's play flags (-1)
+
+// SCR_AddFilter's ids (QueryFilters.h: a modifier of class a, a modifier of ID a) and the body zones' ID.
+constexpr i64 kFilterModifierClass = 0x10001;
+constexpr i64 kFilterModifierId = 0x90001;
+constexpr i64 kBodyZoneId = 0xD;  // the body zones' modifier ID (13)
+
+// rabbids::GPE_Kinematic's name hash (the class lookup of 0x10134930, [I, T284]).
+constexpr u32 kKinematicClassHash = 0xA5AC4071u;
+
+// Entity::type() of the senders that count as the player (0x10134580): 0x15 is the player (Entity.h).
+// [I] untraced: what types 0x1B, 0x1C and 0x1D are; they pass the player-only filter like the player.
+constexpr i32 kEntityTypePlayer = 0x15;
+constexpr i32 kEntityTypePlayerLike1B = 0x1B;
+constexpr i32 kEntityTypePlayerLike1C = 0x1C;
+constexpr i32 kEntityTypePlayerLike1D = 0x1D;
+
+// The jammer's sound items (0x1017D290, 0x1017D1F0), its DRC jam mask and the players its test walks (0x1017D0F0).
+constexpr i32 kItemJammerLoop = 0;  // the tracked idle loop, started at reset
+constexpr i32 kItemJammerDeath = 1;  // played when its health runs out
+constexpr i32 kJamMinimapAndScanner = 3;  // the DRC manager's mask (minimap.md): 1 the minimap, 2 the scanner, 3 both
+constexpr u32 kPlayerSlots = 4;
+
+// The zone's paf: its type word (the pafMessageSend of 0x10185220) and the overlaps it takes per authored zone.
+// [I] untraced: what the type word 0x200 selects in the receivers.
+constexpr u32 kPafTypeZone = 0x200;
+constexpr i64 kMaxZoneOverlaps = 20;
+
+// Exec_ActivateZonePaf's raw SCR stock (0x10184EB0): the byte offsets of the words it reads.
+constexpr size_t kStockOn = 0;
+constexpr size_t kStockSetLifetime = 4;
+constexpr size_t kStockLifetime = 20;
+
+}  // namespace
+
 AI_Paffable::AI_Paffable(const reflx::View& values, const char* className) : Entity(values, className) {
     const reflx::View base = values.base(kClassName);
-    const Tuning t(base, className);
-    playerOnly_ = t.b("m_paffableOnlyByPJ");
-    impact_ = t.b("m_Impact");
-    execFrequency_ = t.f("f_exec_frequency");
-    mass_ = t.f("m_Mass");
+    const Tuning tuning(base, className);
+    playerOnly_ = tuning.b("m_paffableOnlyByPJ");
+    impact_ = tuning.b("m_Impact");
+    execFrequency_ = tuning.f("f_exec_frequency");
+    mass_ = tuning.f("m_Mass");
     trigger_ = ai::Trigger(base.structField("trig_exec"));
-    for (size_t i = 0; i < base.arraySize("trig_exec_add"); ++i)
+
+    for (size_t i = 0; i < base.arraySize("trig_exec_add"); ++i) {
         extraTriggers_.emplace_back(base.element("trig_exec_add", i));
+    }
 }
 
 AI_Paffable::~AI_Paffable() {
@@ -49,9 +94,9 @@ void AI_Paffable::reset() {
 
     // [I, T284] The host has no registry ancestry query here.
     kinematic_ = false;
-    for (i64 i = 0; MDF* m = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, i); ++i) {
-        const char* name = g_ai_EngineInterface->modelClassNameGet(m);
-        if (name && reflx::hashName(name) == 0xA5AC4071u) {  // rabbids::GPE_Kinematic
+    for (i64 i = 0; MDF* model = g_AIFunctionTable->OBJ_MDFGet(object, kModifierClassAi, i); ++i) {
+        const char* modelClassName = g_ai_EngineInterface->modelClassNameGet(model);
+        if (modelClassName && reflx::hashName(modelClassName) == kKinematicClassHash) {  // rabbids::GPE_Kinematic
             kinematic_ = true;
             break;
         }
@@ -65,6 +110,7 @@ void AI_Paffable::reset() {
 void AI_Paffable::init() {
     Entity::init();
     trigger_.bind(modifier);
+
     for (auto& trigger : extraTriggers_) trigger.bind(modifier);
 }
 
@@ -77,26 +123,30 @@ void AI_Paffable::receive(const DamageInfo& paf) {
     if (playerOnly_) {
         const Entity* sender = paf.sender.get();
         if (!sender) return;
+
         const i32 type = sender->type();
-        if (type != 0x15 && type != 0x1B && type != 0x1C && type != 0x1D) return;
+        if (type != kEntityTypePlayer && type != kEntityTypePlayerLike1B && type != kEntityTypePlayerLike1C &&
+            type != kEntityTypePlayerLike1D)
+            return;
     }
 
     if (execTimer_ <= 0.0f) {
         execTimer_ = execFrequency_;
         trigger_.run();
+
         for (const auto& trigger : extraTriggers_) trigger.run();
     }
 
     constexpr f32 epsilon = 0.0001f;
     if (impact_ && (std::abs(paf.dir.x) > epsilon || std::abs(paf.dir.y) > epsilon || std::abs(paf.dir.z) > epsilon)) {
         const Gear::Vec3 direction = Gear::normalize(paf.dir);
-        const Gear::Vec3 x = object->xAxisGet();
+        const Gear::Vec3 xAxis = object->xAxisGet();
         auto perturb = [] { return g_zd_RandomTable.next() * 0.2f - 0.1f; };
 
         banking_ = banking_ + direction * 0.1f;
         offset_ = offset_ + direction * perturb();
-        sight_ = sight_ + x * perturb();
-        offset_ = offset_ + x * perturb();
+        sight_ = sight_ + xAxis * perturb();
+        offset_ = offset_ + xAxis * perturb();
         offset_.z += g_zd_RandomTable.next() * 0.1f;
         impactTime_ = 1.0f;
     }
@@ -121,6 +171,7 @@ void AI_Paffable::update1(f32 dt) {
     sight_ = vecSlerp(sight_, initialSight_, speed, true);
     g_AIFunctionTable->OBJ_BankingSet(object, &banking_, &sight_);
     offset_ = offset_ * (1.0f - std::clamp(speed * 2.0f, 0.0f, 1.0f));
+
     const Gear::Vec3 from = object->posGet();
     const Gear::Vec3 to = from + (initialPosition_ + offset_ - from) * std::clamp(speed, 0.0f, 1.0f);
     object->posSet(&to);
@@ -135,42 +186,46 @@ void AI_Paffable::update1(f32 dt) {
 void AI_Paffable::methodsRegister() {
     static reflx::Method methods[] = {
         {"Test_PaffableOnPaf", 0, 0,
-         [](ai::Model* m, const reflx::MethodParams*) -> i32 {
-             return static_cast<AI_Paffable*>(m)->paffed_;  // 0x10134190 -> 0x10134900
+         [](ai::Model* model, const reflx::MethodParams*) -> i32 {
+             return static_cast<AI_Paffable*>(model)->paffed_;  // 0x10134190 -> 0x10134900
          }},
     };
     Rabbids::methodsRegister(kClassName, methods);
 }
 
 RadarJammer::RadarJammer(const reflx::View& values) : AI_Paffable(values, kClassName) {
-    const Tuning t(values, kClassName);
-    health_ = t.f("m_JammerHealth");
-    radius_ = t.f("m_JamRadius");  // [I, T284] the m_DebugRadius field is omitted
+    const Tuning tuning(values, kClassName);
+    health_ = tuning.f("m_JammerHealth");
+    radius_ = tuning.f("m_JamRadius");  // [I, T284] the m_DebugRadius field is omitted
 }
 
 void RadarJammer::reset() {
     // 0x1017D290: the paffable reset and tracked sound item 0.
     AI_Paffable::reset();
     jammerSounds_.init(object);
-    jammerSounds_.playItem(0, true, nullptr, 0, false, i64(0xFFFFFFFFu));
+    jammerSounds_.playItem(kItemJammerLoop, true, nullptr, 0, false, kNoFlags);
 }
 
 void RadarJammer::update1(f32 dt) {
     // 0x1017D0F0
     AI_Paffable::update1(dt);
     PlayerManager* players = PlayerManager::instance();
-    DRCManager* drc = DRCManager::instance();
-    if (!players || !drc) return;
+    DRCManager* drcManager = DRCManager::instance();
+    if (!players || !drcManager) return;
 
     const Gear::Vec3 source = object->posGet();
-    for (u32 i = 0; i < 4; ++i) {
+    for (u32 i = 0; i < kPlayerSlots; ++i) {
         const Player* player = players->player(i);
         if (!player || player->state != 0 || !player->actor || player->actor->health() <= 0.0f) continue;
-        const Gear::Vec3 at = player->actor->object->posGet();
-        const f32 dx = source.x - at.x, dy = source.y - at.y;
+
+        const Gear::Vec3 playerPosition = player->actor->object->posGet();
+        const f32 dx = source.x - playerPosition.x;
+        const f32 dy = source.y - playerPosition.y;
 
         // 0x1017D184: the PC uses the jammer's Z itself (known bug #91).
-        if (dx * dx + dy * dy + source.z * source.z <= radius_ * radius_) drc->jam(object, 3);
+        if (dx * dx + dy * dy + source.z * source.z <= radius_ * radius_) {
+            drcManager->jam(object, kJamMinimapAndScanner);
+        }
     }
 }
 
@@ -178,7 +233,8 @@ void RadarJammer::onHit(const DamageInfo& paf) {
     // 0x1017D1F0
     health_ = std::max(0.0f, health_ - paf.damage);
     if (health_ != 0.0f) return;
-    jammerSounds_.playItem(1, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+
+    jammerSounds_.playItem(kItemJammerDeath, false, nullptr, 0, false, kNoFlags);
     jammerSounds_.trackedStop();
     g_AIFunctionTable->OBJ_DestroyRequest(object);
 }
@@ -187,8 +243,11 @@ namespace {
 i32 activateZone(ai::Model* model, const reflx::MethodParams* params) {
     // 0x10184EB0 -> 0x10185190: raw SCR stock or ParamActivateZone.
     auto* zone = static_cast<GPE_ZonePaf*>(model);
-    if (const auto stock = methodStock(params); !stock.empty())
-        return zone->activate(stockWord(stock, 0) != 0, stockWord(stock, 4) != 0, stockFloat(stock, 20));
+    if (const auto stock = methodStock(params); !stock.empty()) {
+        return zone->activate(stockWord(stock, kStockOn) != 0, stockWord(stock, kStockSetLifetime) != 0,
+                              stockFloat(stock, kStockLifetime));
+    }
+
     const reflx::View* values = methodParams(params);
     if (!values) return 0;
 
@@ -207,14 +266,14 @@ reflx::Method methods[] = {{"Exec_ActivateZonePaf", 0, 0, activateZone}, {"Test_
 
 GPE_ZonePaf::GPE_ZonePaf(const reflx::View& values) {
     // 0x10184F10 / 0x101857A0: reflected defaults supply the damage and active lifetime.
-    Tuning t(values, kClassName);
-    active_ = t.b("m_IsActifAtStart");
-    lifetime_ = t.f("m_ZonePaf_LifeTime");
-    damageRadius_ = curveGet(t.key("m_Damage_Radius"));
-    playerDamageRadius_ = curveGet(t.key("m_Damage_Radius_PCOnly"));
-    damage_ = t.f("m_Constant_Damage");
-    playerDamage_ = t.f("m_Constant_Damage_ifpc");
-    frequency_ = t.f("m_CountPafBySeconde");
+    Tuning tuning(values, kClassName);
+    active_ = tuning.b("m_IsActifAtStart");
+    lifetime_ = tuning.f("m_ZonePaf_LifeTime");
+    damageRadius_ = curveGet(tuning.key("m_Damage_Radius"));
+    playerDamageRadius_ = curveGet(tuning.key("m_Damage_Radius_PCOnly"));
+    damage_ = tuning.f("m_Constant_Damage");
+    playerDamage_ = tuning.f("m_Constant_Damage_ifpc");
+    frequency_ = tuning.f("m_CountPafBySeconde");
 }
 
 void GPE_ZonePaf::methodsRegister() { Rabbids::methodsRegister(kClassName, methods); }
@@ -224,9 +283,10 @@ void GPE_ZonePaf::init() {
     period_ = frequency_ > 0 ? 1.0f / frequency_ : 1.0f;
     elapsed_ = 0;
     zones_.clear();
-    const auto& ai = *g_AIFunctionTable;
-    const i64 count = ai.OBJ_MdfCountGetByType(object, 0x13);
-    for (i64 i = 0; i < count; ++i) zones_.push_back(ai.OBJ_MDFGet(object, 0x13, i));
+
+    const auto& aiTable = *g_AIFunctionTable;
+    const i64 count = aiTable.OBJ_MdfCountGetByType(object, kModifierClassZone);
+    for (i64 i = 0; i < count; ++i) zones_.push_back(aiTable.OBJ_MDFGet(object, kModifierClassZone, i));
 }
 
 bool GPE_ZonePaf::activate(bool on, bool setLifetime, f32 lifetime) {
@@ -258,38 +318,44 @@ void GPE_ZonePaf::update(f32 dt) {
 void GPE_ZonePaf::pafPass() {
     // 0x10185220: at most twenty filtered sweep-and-prune overlaps per authored zone.
 #pragma clang fp contract(off)
-    const auto& ai = *g_AIFunctionTable;
+    const auto& aiTable = *g_AIFunctionTable;
     for (MDF* zone : zones_) {
-        ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
-        ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
-        OBJ* overlaps[20]{};
-        const i64 count = ai.ZDE_OverlapSnPBvBvGetAllObj(zone, overlaps, 20);
+        aiTable.SCR_AddFilter(kFilterModifierClass, kModifierClassZone, 0, 0, 0);
+        aiTable.SCR_AddFilter(kFilterModifierId, kBodyZoneId, 0, 0, 0);
+
+        OBJ* overlaps[kMaxZoneOverlaps]{};
+        const i64 count = aiTable.ZDE_OverlapSnPBvBvGetAllObj(zone, overlaps, kMaxZoneOverlaps);
         for (i64 i = 0; i < count; ++i) {
             OBJ* target = overlaps[i];
             bool cooling = false;
-            for (const Cooling& entry : cooling_)
-                if (ai.SCR_ObjRefResolve(entry.object) == target) cooling = true;
+            for (const Cooling& entry : cooling_) {
+                if (aiTable.SCR_ObjRefResolve(entry.object) == target) cooling = true;
+            }
+
             if (cooling) continue;
 
             const Puppet* puppet = instanceOf<Puppet>(target);  // 0x10140E70
-            const bool player = puppet && puppet->entity() && puppet->entity()->type() == 0x15;
-            const Gear::Vec3 origin = object->posGet(), position = target->posGet();
-            const f32 dx = origin.x - position.x, dy = origin.y - position.y;
+            const bool player = puppet && puppet->entity() && puppet->entity()->type() == kEntityTypePlayer;
+            const Gear::Vec3 origin = object->posGet();
+            const Gear::Vec3 position = target->posGet();
+            const f32 dx = origin.x - position.x;
+            const f32 dy = origin.y - position.y;
             const f32 distance = std::sqrt(dy * dy + dx * dx);  // horizontal, even for stacked floors
             MathCurve* curve = player ? playerDamageRadius_ : damageRadius_;
             f32 damage = player ? playerDamage_ : damage_;
 
             if (curve) {
-                if (distance > ai.MTH_FloatCurveMaxXGet(curve)) continue;
-                damage = ai.MTH_FloatCurve(curve, distance);
+                if (distance > aiTable.MTH_FloatCurveMaxXGet(curve)) continue;
+
+                damage = aiTable.MTH_FloatCurve(curve, distance);
             }
 
             if (!(damage > 0)) continue;
 
             // The zone's banking is the PAF direction; no weapon, sender, impulse or hit part.
-            pafMessageSend(ai.OBJ_MdfByRankGet(target, 0), 0x200, object->bankingGet(), damage, 0, nullptr, origin, -1,
-                           0, 0, DamageInfoBodyPart{}, nullptr);
-            cooling_.push_back({ai.OBJ_ObjRefGet(target), 0});
+            pafMessageSend(aiTable.OBJ_MdfByRankGet(target, 0), kPafTypeZone, object->bankingGet(), damage, 0, nullptr,
+                           origin, -1, 0, 0, DamageInfoBodyPart{}, nullptr);
+            cooling_.push_back({aiTable.OBJ_ObjRefGet(target), 0});
         }
     }
 }

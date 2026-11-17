@@ -14,21 +14,79 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 
-// DoorStates (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   door_states.cpp                   (no class of its own)
-//   door_zombies.cpp                 (no class of its own)
-//   door_locks.cpp                     (no class of its own)
+// DoorStates: the bodies of rabbids::Door (hash 0xFB973B9B, Door.h) that its state machine and the scripts run, in
+// three parts: the states' enters, exits and updates as the definition 0x10152FA0 hooks them (Closed, WaitLoading,
+// Moving, Opening, Closing, Opened, Destroyed); the door under the zombies' hits (the bash, the shake, the dust);
+// and the locks as the level scripts drive them (Exec_UnlockAll, Exec_Lock, Exec_RealLock and the tests).
+// Was: door_states.cpp (the states), door_zombies.cpp (the zombies' hits, shake and dust), door_locks.cpp (the locks).
+// Docs: docs/gpe/doors.md 5, 6 (the states), 11.5 (the zombies' hits), 11.1 stage 5 (the locks).
+// The shake carries an fp-contract pragma that holds to the end of the file: the locks that follow it are unflagged
+// in the original and compile equal.
 
 namespace Rabbids {
 
 // rabbids::Door's states (docs/gpe/doors.md 5, 6): their enters, exits and updates, as the
 // definition 0x10152FA0 hooks them (door.cpp, machineBuild).
 namespace {
-constexpr f32 kDegToRad = 0.017453292f;  // 0x1031EE38
-constexpr f32 kRadToDeg = 57.295776f;    // 0x10321958
+constexpr f32 kDegToRad = 0.017453292f;     // 0x1031EE38
+constexpr f32 kRadToDeg = 57.295776f;       // 0x10321958
 constexpr i64 kNoFlags = i64(0xFFFFFFFFu);  // the helper's play flags (0x1003A180's −1, 0)
+
+// m_DoorType, m_OpeningType and m_RotationType (Door.h).
+constexpr i32 kDoorTypeWood = 0;
+constexpr i32 kDoorTypeMetal = 1;
+constexpr i32 kOpeningRotation = 0;
+constexpr i32 kOpeningTranslation = 1;
+constexpr i32 kRotationByCurve = 0;  // the speed is the curve at the fraction turned
+constexpr i32 kRotationByTime = 1;   // the speed is the angle over the time
+
+// The door's sound items (sounds_.playItem), named by the kit's cue.
+constexpr i32 kItemCloseStart = 0;
+constexpr i32 kItemCloseStop = 1;
+constexpr i32 kItemOpenStart = 2;
+constexpr i32 kItemExplo = 4;
+constexpr i32 kItemShake = 5;
+constexpr i32 kItemBoom = 6;
+constexpr i32 kItemCrac = 7;
+constexpr i32 kItemOpenStop = 8;
+
+// DoorBlocker::type() of the locks the door switches as a group (0x1016E020, 0x1016DF50).
+constexpr i32 kLockTypePadlock = 3;
+constexpr i32 kLockTypeBarricade = 4;
+
+// The query the bash and the burst run on the door's zone: the modifiers of class 0x13 (the zones) with ID 0xD (the
+// body zones), through SCR_AddFilter (QueryFilters.h: 0x10001 a modifier of class a, 0x90001 a modifier of ID a).
+constexpr i64 kFilterModifierClass = 0x10001;
+constexpr i64 kFilterModifierId = 0x90001;
+constexpr i64 kModifierClassZone = 0x13;
+constexpr i64 kBodyZoneId = 0xD;
+constexpr i64 kModifierClassCob = 0x14;  // the object's COB (destroyedEnter)
+constexpr i64 kMaxOverlapObjects = 8;    // the objects one overlap query takes
+
+// 0x10010780's paf of the door's blows (docs/gpe/doors.md 11.5): the type word, the shove's impulse, its weapon type
+// and the height above the puppet's feet the shove lands at.
+constexpr u32 kPafTypeDoorBlow = 0x8020;
+constexpr f32 kShoveImpulse = 40.0f;
+constexpr i32 kWeaponTypeShove = 6;
+constexpr f32 kShoveHeight = 1.2f;
+
+constexpr f32 kAnyViewAngle = 360.0f;           // the prompt's allowed angle while the door is shown from any side
+constexpr f32 kFastCloseFactor = 4.0f;          // the fast close turns or slides four times faster
+constexpr f32 kDamageRelaxRate = 2.0f;  // how fast the damage falls back toward the first part (closedUpdate)
+constexpr f32 kZombiesGiveUpDamage = 7.0f;  // the blows on a door that won't break, past which the zombies give up
+constexpr f32 kZombieHitChancePercent = 20.0f;  // Exec_Break's chance (in percent) that a frame's hit lands
+
+// The dust of each part of the damage (dustTemplate's part: VFX_Dust_*Door1_Step1..3).
+constexpr int kDustStep1 = 0;
+constexpr int kDustStep2 = 1;
+constexpr int kDustStep3 = 2;
+
+// Door::flags_ bit 0x800: set by a hit that starts a shake, taken when the dust is spawned at the first move
+// (not in Door::Flag: it lives and dies inside the shake).
+constexpr u32 kFlagDustPending = 0x800;
+
+// The sound system's bone for the door's propagation probe (0x10156582, slib::ai vt+0x150).
+constexpr u32 kDoorEmitterBone = 0xFF;
 }  // namespace
 
 void Door::closedEnter() {
@@ -40,11 +98,13 @@ void Door::closedEnter() {
     damageBlocked_ = 0;
     navDelay_ = navlinkHeavyDoorDelay_;
     if (motion81_) g_AIFunctionTable->MDF_ControlApplySet(motion81_, 1);
+
     promptClosedSide();
     m_OpenCloseCallback->promptRefresh();  // 0x1015E020
     damage_ = 0;
     damageBlocked_ = 0;
     unstick();  // 0x10152730
+
     if (saveOnState_ && m_InitialState != 0) {
         m_InitialState = 0;
         saveRecord();
@@ -60,29 +120,30 @@ void Door::closedUpdate(f32 dt) {
     // 0x10153D40 with the tick's dt
     if (m_AutoOpening) {
         if ((flags_ & kFlagAutoOpen) && (flags_ & kFlagIdle)) open(nullptr, false, false, 0);
+
         flags_ = (flags_ & ~kFlagAutoOpen) | ((flags_ & kFlagIdle) ? 0u : kFlagAutoOpen);  // 0x1000 = not idle
     }
 
     damageExtra_ = 0;
-    const f32 needed = damageNeeded();  // 0x10152ED0
-    if (needed < 0.0f) {
-        const f32 f = breaking1_ - dt * 2.0f;
-        if (f - damage_ < 0.0f) damage_ = f;
+    const f32 locksStrength = damageNeeded();  // 0x10152ED0
+    if (locksStrength < 0.0f) {
+        const f32 relaxedDamage = breaking1_ - dt * kDamageRelaxRate;
+        if (relaxedDamage - damage_ < 0.0f) damage_ = relaxedDamage;
     } else {
-        damageExtra_ = needed;
+        damageExtra_ = locksStrength;
     }
 
     // The streaming and special gates ([I] they refuse)
     const bool gated = streaming_ || special_;
-    if (!gated && breaking1_ + damageExtra_ + breaking2_ < damage_ && m_DoorType != 1) {
+    if (!gated && breaking1_ + damageExtra_ + breaking2_ < damage_ && m_DoorType != kDoorTypeMetal) {
         // Broken by the zombies' hits (DoorStates.cpp): burst open away from the hitter (the
         // smash motion, Explo, the third part's dust and its copy, 0x10155E20) or destroyed
         if (!smashDestroy_) {
             open(nullptr, true, false, 0);
             flags_ = (flags_ & ~kFlagUsed) | kFlagSmash;
             hitEnemies_ = true;
-            sounds_.playItem(4, true, nullptr, 0, false, kNoFlags);
-            dust_ = dustTemplate(2);  // DAT_103734D8 / E4 (0x1001DD40)
+            sounds_.playItem(kItemExplo, true, nullptr, 0, false, kNoFlags);
+            dust_ = dustTemplate(kDustStep3);  // DAT_103734D8 / E4 (0x1001DD40)
             dustSpawn(dust_);
         } else {
             machine_.post(kDestroy);
@@ -96,14 +157,16 @@ void Door::waitLoadingExit() {
     // 0x101555D0: the game flow's loading text off (0x101A1490(0)); a special door's flags
     // (0x101A1470(0, 0), 0x101A1500(0): [I] the special doors aren't mirrored)
     if (special_) return;
-    if (GameFlow* gf = GameFlow::instance()) gf->loadingTextSet(false);
+
+    if (GameFlow* gameFlow = GameFlow::instance()) gameFlow->loadingTextSet(false);
 }
 
 void Door::waitLoadingUpdate() {
     // 0x10155500: the game flow's loading text on (0x101A1490(1)), whatever the distance; a special
     // door's flags with player 0 within √10 m (0x101A1470, 0x101A1500: [I] not mirrored)
     if (special_) return;
-    if (GameFlow* gf = GameFlow::instance()) gf->loadingTextSet(true);
+
+    if (GameFlow* gameFlow = GameFlow::instance()) gameFlow->loadingTextSet(true);
 }
 
 void Door::movingEnter() {
@@ -134,24 +197,27 @@ void Door::openingEnter() {
         promptOpenSide();
     } else {
         m_OpenCloseCallback->textSet(textOpen_);
-        if (m_OpenCloseCallback->allowedAngle() == 360.0f) m_OpenCloseCallback->allowedAngleSet(savedAllowedAngle_);
+        if (m_OpenCloseCallback->allowedAngle() == kAnyViewAngle) {
+            m_OpenCloseCallback->allowedAngleSet(savedAllowedAngle_);
+        }
     }
 
     m_OpenCloseCallback->promptRefresh();  // 0x1015E020
     flags_ &= ~kFlagIdle;
     m_OpenCloseCallback->promptShow(false);  // vt+0x58(0)
     if (flags_ & kFlagStartSound) {
-        sounds_.trackedStop();                                   // 0x1003A4B0
-        sounds_.playItem(2, true, nullptr, 0, false, kNoFlags);  // Open_Start
+        sounds_.trackedStop();  // 0x1003A4B0
+        sounds_.playItem(kItemOpenStart, true, nullptr, 0, false, kNoFlags);  // Open_Start
         flags_ &= ~kFlagStartSound;
     }
 
-    if (!lockActiveOfType(4)) locksOff();  // 0x10155F40
-    if (ScannerPickable* s = instanceOf<ScannerPickable>(object)) s->retiredSet(true);  // 0x1001B0F0: +0xC3
+    if (!lockActiveOfType(kLockTypeBarricade)) locksOff();  // 0x10155F40
+    if (ScannerPickable* scanner = instanceOf<ScannerPickable>(object)) scanner->retiredSet(true);  // 0x1001B0F0: +0xC3
 
     // With the AI manager's game manager, the door's marker out (0x102893A0(object, none))
-    if (GameManager* gm = GameManager::instance()) gm->markerRemove(object, nullptr);
-    if (m_OpeningType == 0 && zone_) {
+    if (GameManager* gameManager = GameManager::instance()) gameManager->markerRemove(object, nullptr);
+
+    if (m_OpeningType == kOpeningRotation && zone_) {
         // The objects whose body zone (class 0x13, ID 13) overlaps the door's zone; those that are
         // enemies (0x101512F0: their first rabbids::BaseEnemy_Puppet, hash 0xCC47DB34) on the side
         // the leaf swings into ((enemy - door) . -direction * sight > 0) are hit: a default body part
@@ -159,24 +225,30 @@ void Door::openingEnter() {
         // offset from the door to the enemy's puppet, damage 0, impulse 40, the door as sender, the
         // puppet's position 1.2 m up, weapon type 6, 0, 0): the zombie's pushed reaction (0x80025,
         // BunnyActor's 0x10096850), as the player's shove
-        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-        ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
-        ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
-        OBJ* found[8] = {};
-        const i64 n = ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, 8);
-        for (i64 i = 0; i < n && i < 8; i++) {
+        const ai::AIFunctionTable& aiTable = *g_AIFunctionTable;
+        aiTable.SCR_AddFilter(kFilterModifierClass, kModifierClassZone, 0, 0, 0);
+        aiTable.SCR_AddFilter(kFilterModifierId, kBodyZoneId, 0, 0, 0);
+        OBJ* found[kMaxOverlapObjects] = {};
+        const i64 foundCount = aiTable.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, kMaxOverlapObjects);
+
+        for (i64 i = 0; i < foundCount && i < kMaxOverlapObjects; i++) {
             const BaseEnemy_Puppet* enemy = instanceOf<BaseEnemy_Puppet>(found[i]);
             if (!enemy) continue;
-            const Gear::Vec3 y = object->sightGet();  // vt+0x2C
-            const f32 k = -direction_;
-            const Gear::Vec3 swing{y.x * k, y.y * k, y.z * k};
-            const Gear::Vec3 e = enemy->object->posGet(), d = object->posGet();
-            const Gear::Vec3 off{e.x - d.x, e.y - d.y, e.z - d.z};
 
-            if (!(0.0f < off.x * swing.x + off.y * swing.y + off.z * swing.z)) continue;
-            MDF* target = ai.OBJ_MdfByRankGet(found[i], 0);
-            const Gear::Vec3 at{e.x, e.y, e.z + 1.2f};
-            pafMessageSend(target, 0x8020, off, 0.0f, 40.0f, this, at, 6, 0, 0, DamageInfoBodyPart{}, nullptr);
+            const Gear::Vec3 doorSight = object->sightGet();  // vt+0x2C
+            const f32 swingSign = -direction_;
+            const Gear::Vec3 swing{doorSight.x * swingSign, doorSight.y * swingSign, doorSight.z * swingSign};
+            const Gear::Vec3 enemyPosition = enemy->object->posGet();
+            const Gear::Vec3 doorPosition = object->posGet();
+            const Gear::Vec3 offset{enemyPosition.x - doorPosition.x, enemyPosition.y - doorPosition.y,
+                                    enemyPosition.z - doorPosition.z};
+
+            if (!(0.0f < offset.x * swing.x + offset.y * swing.y + offset.z * swing.z)) continue;
+
+            MDF* target = aiTable.OBJ_MdfByRankGet(found[i], 0);
+            const Gear::Vec3 at{enemyPosition.x, enemyPosition.y, enemyPosition.z + kShoveHeight};
+            pafMessageSend(target, kPafTypeDoorBlow, offset, 0.0f, kShoveImpulse, this, at, kWeaponTypeShove, 0, 0,
+                           DamageInfoBodyPart{}, nullptr);
         }
     }
 
@@ -192,25 +264,25 @@ void Door::openingExit() {
 void Door::openingUpdate(f32 dt) {
     // 0x10154A90
     smashDelayUpdate(dt);  // 0x10156EA0
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (m_OpeningType == 0) {
-        Gear::Vec3 y = object->sightGet();  // vt+0x2C
+    const ai::AIFunctionTable& aiTable = *g_AIFunctionTable;
+    if (m_OpeningType == kOpeningRotation) {
+        Gear::Vec3 doorSight = object->sightGet();  // vt+0x2C
         const f32 angle = m_RotationAngle;
         f32 step = 0;  // the turn this frame (rad), before the direction
 
         // The speed: the curve at the fraction turned (type 0) or the angle over the time (type 1);
         // the smash motion's own (0x80) with its fields
         const bool smashing = (flags_ & kFlagSmash) != 0;
-        const i32 type = smashing ? smashRotationType_ : m_RotationType;
-        MathCurve* curve = smashing ? m_SmashCurveSpeed : m_CurveSpeed;
-        const f32 time = smashing ? smashRotationTime_ : m_RotationTime;
+        const i32 rotationType = smashing ? smashRotationType_ : m_RotationType;
+        MathCurve* speedCurve = smashing ? m_SmashCurveSpeed : m_CurveSpeed;
+        const f32 rotationTime = smashing ? smashRotationTime_ : m_RotationTime;
 
-        if (type == 0) {
-            const f32 a = vecAngle(y, initSight_, axis_);  // 0x10300540
-            turned_ = std::fabs(a * kRadToDeg);
-            step = ai.MTH_FloatCurve(curve, turned_ / angle) * dt;
-        } else if (type == 1) {
-            step = angle / time * kDegToRad * dt;
+        if (rotationType == kRotationByCurve) {
+            const f32 angleFromStart = vecAngle(doorSight, initSight_, axis_);  // 0x10300540
+            turned_ = std::fabs(angleFromStart * kRadToDeg);
+            step = aiTable.MTH_FloatCurve(speedCurve, turned_ / angle) * dt;
+        } else if (rotationType == kRotationByTime) {
+            step = angle / rotationTime * kDegToRad * dt;
         }
 
         if (smashing && zone_ && hitEnemies_) {
@@ -220,57 +292,67 @@ void Door::openingUpdate(f32 dt) {
             // then 0x10010780(the found object's modifier of rank 0, paf 0x8020, the offset from
             // the door to the puppet, the door's m_damageToPlayerOnZombiSmashing, impulse 0, the
             // door as sender, the door's position, weapon type -1, 0, 0), +0x65D cleared after each
-            ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
-            ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
-            OBJ* found[8] = {};
-            const i64 n = ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, 8);
-            for (i64 i = 0; i < n && i < 8; i++) {
+            aiTable.SCR_AddFilter(kFilterModifierClass, kModifierClassZone, 0, 0, 0);
+            aiTable.SCR_AddFilter(kFilterModifierId, kBodyZoneId, 0, 0, 0);
+            OBJ* found[kMaxOverlapObjects] = {};
+            const i64 foundCount = aiTable.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, kMaxOverlapObjects);
+
+            for (i64 i = 0; i < foundCount && i < kMaxOverlapObjects; i++) {
                 const HumanPuppet* human = instanceOf<HumanPuppet>(found[i]);
                 if (!human) continue;
-                MDF* target = ai.OBJ_MdfByRankGet(found[i], 0);
-                const Gear::Vec3 h = human->object->posGet(), d = object->posGet();
-                const Gear::Vec3 off{h.x - d.x, h.y - d.y, h.z - d.z};
 
-                pafMessageSend(target, 0x8020, off, damageToPlayer_, 0.0f, this, d, -1, 0, 0, DamageInfoBodyPart{},
-                               nullptr);
+                MDF* target = aiTable.OBJ_MdfByRankGet(found[i], 0);
+                const Gear::Vec3 humanPosition = human->object->posGet();
+                const Gear::Vec3 doorPosition = object->posGet();
+                const Gear::Vec3 offset{humanPosition.x - doorPosition.x, humanPosition.y - doorPosition.y,
+                                        humanPosition.z - doorPosition.z};
+
+                pafMessageSend(target, kPafTypeDoorBlow, offset, damageToPlayer_, 0.0f, this, doorPosition, -1, 0, 0,
+                               DamageInfoBodyPart{}, nullptr);
                 hitEnemies_ = false;
             }
         }
 
-        const Gear::Vec3 turnedY = rotateCW(y, direction_ * step, axis_);  // 0x103016D0
-        object->sightBankingSet(&turnedY, &axis_);                        // vt+0x30
-        y = object->sightGet();
-        const f32 now = vecAngle(y, initSight_, axis_);
-        if (std::fabs(m_RotationAngle * kDegToRad) <= std::fabs(now)) {
-            const Gear::Vec3& open = direction_ != -1.0f ? openSightPlus_ : openSightMinus_;
-            object->sightBankingSet(&open, &axis_);
+        const Gear::Vec3 turnedSight = rotateCW(doorSight, direction_ * step, axis_);  // 0x103016D0
+        object->sightBankingSet(&turnedSight, &axis_);  // vt+0x30
+        doorSight = object->sightGet();
+
+        const f32 angleNow = vecAngle(doorSight, initSight_, axis_);
+        if (std::fabs(m_RotationAngle * kDegToRad) <= std::fabs(angleNow)) {
+            const Gear::Vec3& openSight = direction_ != -1.0f ? openSightPlus_ : openSightMinus_;
+            object->sightBankingSet(&openSight, &axis_);
             machine_.post(kIsOpened);  // 0x100144C0
             sounds_.trackedStop();
-            sounds_.playItem(8, true, nullptr, 0, false, kNoFlags);  // Open_Stop
+            sounds_.playItem(kItemOpenStop, true, nullptr, 0, false, kNoFlags);  // Open_Stop
         }
 
         progress_ = turned_ / m_RotationAngle;
         return;
     }
 
-    if (m_OpeningType != 1) return;
+    if (m_OpeningType != kOpeningTranslation) return;
 
     // A translation: along m_TranslateDirection, at the curve's speed by the fraction moved
-    const Gear::Vec3 d = translateDirection();
-    Gear::Vec3 init;
-    ai.OBJ_PosInitGet(object, &init);
+    const Gear::Vec3 slideDirection = translateDirection();
+    Gear::Vec3 startPosition;
+    aiTable.OBJ_PosInitGet(object, &startPosition);
     if (!(0.0f < m_TranslateMove)) return;
-    const Gear::Vec3 p = object->posGet();
-    const f32 m = m_TranslateMove;
-    const f32 dz2 = (p.z - init.z) * (p.z - init.z);
-    const f32 moved = std::sqrt((p.y - init.y) * (p.y - init.y) + (p.x - init.x) * (p.x - init.x) + dz2);
-    const f32 full = std::sqrt(d.y * m * d.y * m + d.x * m * d.x * m + d.z * m * d.z * m);
-    const f32 r = moved / full;
 
-    if (r <= 1.0f) {
-        const f32 speed = ai.MTH_FloatCurve(m_TranslateCurveSpeed, r) * dt;
-        const Gear::Vec3 q = object->posGet();
-        const Gear::Vec3 to{d.x * speed + q.x, q.y + d.y * speed, q.z + d.z * speed};
+    const Gear::Vec3 position = object->posGet();
+    const f32 moveDistance = m_TranslateMove;
+    const f32 dzSquared = (position.z - startPosition.z) * (position.z - startPosition.z);
+    const f32 moved = std::sqrt((position.y - startPosition.y) * (position.y - startPosition.y) +
+                                (position.x - startPosition.x) * (position.x - startPosition.x) + dzSquared);
+    const f32 full = std::sqrt(slideDirection.y * moveDistance * slideDirection.y * moveDistance +
+                               slideDirection.x * moveDistance * slideDirection.x * moveDistance +
+                               slideDirection.z * moveDistance * slideDirection.z * moveDistance);
+    const f32 fraction = moved / full;
+
+    if (fraction <= 1.0f) {
+        const f32 speed = aiTable.MTH_FloatCurve(m_TranslateCurveSpeed, fraction) * dt;
+        const Gear::Vec3 current = object->posGet();
+        const Gear::Vec3 to{slideDirection.x * speed + current.x, current.y + slideDirection.y * speed,
+                            current.z + slideDirection.z * speed};
 
         object->posSet(&to);  // vt+0x1C
         return;
@@ -278,7 +360,7 @@ void Door::openingUpdate(f32 dt) {
 
     machine_.post(kIsOpened);
     sounds_.trackedStop();
-    sounds_.playItem(8, true, nullptr, 0, false, kNoFlags);
+    sounds_.playItem(kItemOpenStop, true, nullptr, 0, false, kNoFlags);
 }
 
 void Door::closingEnter() {
@@ -287,13 +369,14 @@ void Door::closingEnter() {
     previousState_ = state_;
     state_ = kClosing;
     if (motion81_) g_AIFunctionTable->MDF_ControlApplySet(motion81_, 0);
+
     flags_ &= ~(kFlagSmash | kFlagUsed);
     promptClosedSide();
     m_OpenCloseCallback->promptRefresh();
     flags_ &= ~kFlagIdle;
     m_OpenCloseCallback->promptShow(false);
     sounds_.trackedStop();
-    sounds_.playItem(0, true, nullptr, 0, false, kNoFlags);  // Close_Start
+    sounds_.playItem(kItemCloseStart, true, nullptr, 0, false, kNoFlags);  // Close_Start
     progress_ = 0;
 }
 
@@ -304,60 +387,70 @@ void Door::closingExit() {
 
 void Door::closingUpdate(f32 dt) {
     // 0x10154080
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (m_OpeningType == 0) {
-        Gear::Vec3 y = object->sightGet();
+    const ai::AIFunctionTable& aiTable = *g_AIFunctionTable;
+    if (m_OpeningType == kOpeningRotation) {
+        Gear::Vec3 doorSight = object->sightGet();
         f32 step = 0;
-        if (m_RotationType == 0) {
-            const f32 a = vecAngle(y, initSight_, axis_);
-            turned_ = std::fabs(a * kRadToDeg);
-            step = ai.MTH_FloatCurve(m_CurveSpeed_RotationClose, turned_ / m_RotationAngle) * dt;
-        } else if (m_RotationType == 1) {
+        if (m_RotationType == kRotationByCurve) {
+            const f32 angleFromStart = vecAngle(doorSight, initSight_, axis_);
+            turned_ = std::fabs(angleFromStart * kRadToDeg);
+            step = aiTable.MTH_FloatCurve(m_CurveSpeed_RotationClose, turned_ / m_RotationAngle) * dt;
+        } else if (m_RotationType == kRotationByTime) {
             step = m_RotationAngle / m_RotationTime * kDegToRad * dt;
         }
 
         // Back toward the initial sight: the sign of the angle from it
         f32 sign = -1.0f;
-        if (0.0f < vecAngle(initSight_, y, axis_)) sign = 1.0f;
-        if (fastClose_) step = step * 4.0f;
-        const Gear::Vec3 turnedY = rotateCW(y, sign * step, axis_);
-        object->sightBankingSet(&turnedY, &axis_);
-        y = object->sightGet();
-        const f32 now = vecAngle(y, initSight_, axis_);
-        if ((sign == -1.0f && now <= 0.0f) || (sign == 1.0f && 0.0f <= now)) {
+        if (0.0f < vecAngle(initSight_, doorSight, axis_)) sign = 1.0f;
+        if (fastClose_) step = step * kFastCloseFactor;
+
+        const Gear::Vec3 turnedSight = rotateCW(doorSight, sign * step, axis_);
+        object->sightBankingSet(&turnedSight, &axis_);
+        doorSight = object->sightGet();
+
+        const f32 angleNow = vecAngle(doorSight, initSight_, axis_);
+        if ((sign == -1.0f && angleNow <= 0.0f) || (sign == 1.0f && 0.0f <= angleNow)) {
             fastClose_ = false;
             object->sightBankingSet(&initSight_, &axis_);
             machine_.dispatch(kIsClosed);  // 0x100144F0
             sounds_.trackedStop();
-            sounds_.playItem(1, true, nullptr, 0, false, kNoFlags);  // Close_Stop
+            sounds_.playItem(kItemCloseStop, true, nullptr, 0, false, kNoFlags);  // Close_Stop
         }
 
         progress_ = (m_RotationAngle - turned_) / m_RotationAngle;
         return;
     }
 
-    if (m_OpeningType != 1) return;
+    if (m_OpeningType != kOpeningTranslation) return;
 
     // A translation back, the fast close ×4 too
-    const Gear::Vec3 d = translateDirection();
-    Gear::Vec3 init;
-    ai.OBJ_PosInitGet(object, &init);
-    const f32 m = m_TranslateMove;
-    if (!(0.0f < m)) return;
-    const Gear::Vec3 end{init.x + d.x * m, init.y + d.y * m, init.z + d.z * m};
-    const Gear::Vec3 p = object->posGet();
-    const f32 ex = p.x - end.x;
-    const f32 dz2 = (p.z - end.z) * (p.z - end.z);
-    const f32 moved = std::sqrt((p.y - end.y) * (p.y - end.y) + ex * ex + dz2);
-    const Gear::Vec3 back{d.x * m * -1.0f, d.y * m * -1.0f, d.z * m * -1.0f};
-    const f32 full = std::sqrt(back.y * back.y + back.x * back.x + back.z * back.z);
-    const f32 r = moved / full;
+    const Gear::Vec3 slideDirection = translateDirection();
+    Gear::Vec3 startPosition;
+    aiTable.OBJ_PosInitGet(object, &startPosition);
+    const f32 moveDistance = m_TranslateMove;
+    if (!(0.0f < moveDistance)) return;
 
-    if (r <= 1.0f) {
-        f32 speed = ai.MTH_FloatCurve(m_TranslateCurveSpeed, r) * dt;
-        if (fastClose_) speed = speed * 4.0f;
-        const Gear::Vec3 q = object->posGet();
-        const Gear::Vec3 to{d.x * speed * -1.0f + q.x, q.y + d.y * speed * -1.0f, q.z + d.z * speed * -1.0f};
+    const Gear::Vec3 endPosition{startPosition.x + slideDirection.x * moveDistance,
+                                 startPosition.y + slideDirection.y * moveDistance,
+                                 startPosition.z + slideDirection.z * moveDistance};
+    const Gear::Vec3 position = object->posGet();
+    const f32 deltaX = position.x - endPosition.x;
+    const f32 dzSquared = (position.z - endPosition.z) * (position.z - endPosition.z);
+    const f32 moved =
+        std::sqrt((position.y - endPosition.y) * (position.y - endPosition.y) + deltaX * deltaX + dzSquared);
+    const Gear::Vec3 back{slideDirection.x * moveDistance * -1.0f, slideDirection.y * moveDistance * -1.0f,
+                          slideDirection.z * moveDistance * -1.0f};
+    const f32 full = std::sqrt(back.y * back.y + back.x * back.x + back.z * back.z);
+    const f32 fraction = moved / full;
+
+    if (fraction <= 1.0f) {
+        f32 speed = aiTable.MTH_FloatCurve(m_TranslateCurveSpeed, fraction) * dt;
+        if (fastClose_) speed = speed * kFastCloseFactor;
+
+        const Gear::Vec3 current = object->posGet();
+        const Gear::Vec3 to{slideDirection.x * speed * -1.0f + current.x, current.y + slideDirection.y * speed * -1.0f,
+                            current.z + slideDirection.z * speed * -1.0f};
+
         object->posSet(&to);
 
         return;
@@ -366,7 +459,7 @@ void Door::closingUpdate(f32 dt) {
     fastClose_ = false;
     machine_.dispatch(kIsClosed);
     sounds_.trackedStop();
-    sounds_.playItem(1, true, nullptr, 0, false, kNoFlags);
+    sounds_.playItem(kItemCloseStop, true, nullptr, 0, false, kNoFlags);
 }
 
 void Door::openedEnter() {
@@ -377,11 +470,13 @@ void Door::openedEnter() {
     damage_ = damagePrev_ = 0;
     navDelay_ = 0;
     if (motion81_) g_AIFunctionTable->MDF_ControlApplySet(motion81_, 1);
+
     promptOpenSide();
     m_OpenCloseCallback->promptRefresh();
     unstick();
+
     if (saveOnState_ && m_InitialState == 0) {
-        m_InitialState = (direction_ < 0.0f ? 1 : 0) + 1;
+        m_InitialState = (direction_ < 0.0f ? 1 : 0) + 1;  // the saved state by the sign of direction_
         saveRecord();
     }
 }
@@ -399,12 +494,14 @@ void Door::destroyedEnter() {
     flags_ = (flags_ & ~kFlagClosed) | kFlagBroken | kFlagOpen;
     damage_ = damagePrev_ = 0;
     navDelay_ = 0;
-    sounds_.playItem(4, true, nullptr, 0, false, kNoFlags);
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    ai.OBJ_ControlRenderSet(object, 0);
-    ai.MDF_ControlApplySet(modifier, 0);
-    if (MDF* cob = ai.OBJ_MDFGet(object, 0x14, 0)) ai.MDF_ControlApplySet(cob, 0);
-    if (PlayerManager* pm = PlayerManager::instance()) pm->doorRemove(this);
+    sounds_.playItem(kItemExplo, true, nullptr, 0, false, kNoFlags);
+
+    const ai::AIFunctionTable& aiTable = *g_AIFunctionTable;
+    aiTable.OBJ_ControlRenderSet(object, 0);
+    aiTable.MDF_ControlApplySet(modifier, 0);
+    if (MDF* cob = aiTable.OBJ_MDFGet(object, kModifierClassCob, 0)) aiTable.MDF_ControlApplySet(cob, 0);
+    if (PlayerManager* playerManager = PlayerManager::instance()) playerManager->doorRemove(this);
+
     flags_ &= ~kFlagListed;
 }
 
@@ -424,29 +521,35 @@ bool Door::streamingClose() const {
 // give the closed door, and the dust of each part of the damage.
 namespace {
 
-constexpr i32 kItemExplo = 4, kItemShake = 5, kItemBoom = 6, kItemCrac = 7;
-
 // DAT_103734D0..E4: the wood door's three dust templates, then the metal door's
-constexpr u32 kDustKeys[6] = {0x4BD03ADA, 0x4BD03AF5, 0x4BD03AF7, 0x4BD03B3D, 0x4BD03B41, 0x4BD03B45};
-OBJ* g_dust[6] = {};
+// (the sound items of the door are named at the top of the file).
+constexpr int kDustTemplateCount = 6;
+constexpr int kDustTemplatesPerType = 3;
+
+// The templates' keys, in that order: VFX_Dust_WoodDoor1_Step1..3, then VFX_Dust_MetalDoor1_Step1..3.
+constexpr u32 kDustKeys[kDustTemplateCount] = {0x4BD03ADA, 0x4BD03AF5, 0x4BD03AF7, 0x4BD03B3D, 0x4BD03B41, 0x4BD03B45};
+OBJ* g_dust[kDustTemplateCount] = {};
 
 }  // namespace
 
 void Door::dustTemplatesLoad() {
     // 0x10157260: each template, while it's still null, from its key (DAT_1035C2E4 vt+0x18)
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < kDustTemplateCount; i++) {
         if (!g_dust[i]) g_dust[i] = g_ai_EngineInterface->objectGet(kDustKeys[i]);
+    }
 }
 
-OBJ* Door::dustTemplate(int part) const { return g_dust[(m_DoorType == 0 ? 0 : 3) + part]; }
+OBJ* Door::dustTemplate(int part) const {
+    return g_dust[(m_DoorType == kDoorTypeWood ? 0 : kDustTemplatesPerType) + part];
+}
 
 void Door::zombieHit(f32 amount, bool hit) {
     // 0x101524B0
-    const f32 needed = damageNeeded();  // 0x10152ED0
-    if (m_DoorType != 0 || needed < 0.0f) {
+    const f32 locksStrength = damageNeeded();  // 0x10152ED0
+    if (m_DoorType != kDoorTypeWood || locksStrength < 0.0f) {
         // A metal or fake door, or a locked one: the hits only add up toward the zombies giving up
         damageBlocked_ = amount + damageBlocked_;
-        if (7.0f < damageBlocked_) damageTimerOn_ = true;
+        if (kZombiesGiveUpDamage < damageBlocked_) damageTimerOn_ = true;
         if (!hit) {
             hitLatch_ = false;
             return;
@@ -461,6 +564,7 @@ void Door::zombieHit(f32 amount, bool hit) {
     }
 
     if (!(flags_ & kFlagLate)) return;  // once a frame (the late update sets it)
+
     if (!hit) {
         hitLatch_ = false;
     } else if (!hitLatch_) {
@@ -475,7 +579,7 @@ void Door::zombieHit(f32 amount, bool hit) {
     damage_ = amount + damage_;
 
     // Each lock's damage (0x1016D1D0: the barricades' boards)
-    for (DoorBlocker& l : m_Locks) l.damage(damage_);
+    for (DoorBlocker& blocker : m_Locks) blocker.damage(damage_);
 }
 
 void Door::scriptBreak(bool hasTime, f32 timeToBreak) {
@@ -483,40 +587,43 @@ void Door::scriptBreak(bool hasTime, f32 timeToBreak) {
     // sight, vt+0x18 and vt+0x2C), the frame's shake and hit scaled by the damage the door takes over
     // the time given (none or not positive: the frame's, and no damage)
     const f32 needed = damageExtra_ + breaking1_ + breaking2_;
-    const f32 t = hasTime ? timeToBreak : needed;
-    const Gear::Vec3 p = object->posGet(), y = object->sightGet();
+    const f32 breakTime = hasTime ? timeToBreak : needed;
+    const Gear::Vec3 position = object->posGet();
+    const Gear::Vec3 doorSight = object->sightGet();
 
-    storedOpener_ = Gear::Vec3{y.x + p.x, y.y + p.y, y.z + p.z};  // +0x64C
-    const f32 scale = t <= 0.0f ? 1.0f : needed / t;
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    shake(ai.TIME_GetDT() * scale);  // 0x101563C0
-    const f32 amount = 0.0f < t ? ai.TIME_GetDT() * scale : 0.0f;
-    zombieHit(amount, g_zd_RandomTable.next() * 100.0f < 20.0f);  // 0x101524B0
+    storedOpener_ = Gear::Vec3{doorSight.x + position.x, doorSight.y + position.y, doorSight.z + position.z};  // +0x64C
+
+    const f32 scale = breakTime <= 0.0f ? 1.0f : needed / breakTime;
+    const ai::AIFunctionTable& aiTable = *g_AIFunctionTable;
+    shake(aiTable.TIME_GetDT() * scale);  // 0x101563C0
+
+    const f32 amount = 0.0f < breakTime ? aiTable.TIME_GetDT() * scale : 0.0f;
+    zombieHit(amount, g_zd_RandomTable.next() * 100.0f < kZombieHitChancePercent);  // 0x101524B0
 }
 
 void Door::shake(f32 dt) {
     // 0x101563C0
 #pragma clang fp contract(off)
-    const f32 dmg = damage_;
-    if (breaking1_ < dmg) {
-        const f32 part1 = damageExtra_ + breaking1_;
-        if (part1 < dmg) {
-            if (!(breaking2_ + part1 < dmg)) {
+    const f32 currentDamage = damage_;
+    if (breaking1_ < currentDamage) {
+        const f32 firstPartEnd = damageExtra_ + breaking1_;
+        if (firstPartEnd < currentDamage) {
+            if (!(breaking2_ + firstPartEnd < currentDamage)) {
                 shakeCurve_ = m_Shake_Heavy;  // +0x264
-                dust_ = dustTemplate(1);    // DAT_103734D4 / E0
+                dust_ = dustTemplate(kDustStep2);  // DAT_103734D4 / E0
             }
         } else {
             shakeCurve_ = m_Shake_Slight;  // +0x254
-            dust_ = dustTemplate(0);     // DAT_103734D0 / DC
+            dust_ = dustTemplate(kDustStep1);  // DAT_103734D0 / DC
         }
     } else {
         shakeCurve_ = m_Shake_Slight;
-        dust_ = dustTemplate(0);
+        dust_ = dustTemplate(kDustStep1);
     }
 
     // A hit starts a shake, with the Shake sound (tracked) and the dust at its first move (0x800)
     if (hitLatch_ && !shaking_) {
-        flags_ |= 0x800;
+        flags_ |= kFlagDustPending;
         shakeTimer_ = 0.0f;
         shaking_ = true;
         sounds_.playItem(kItemShake, true, nullptr, 0, false, kNoFlags);
@@ -530,13 +637,14 @@ void Door::shake(f32 dt) {
             // to 1, and the sound system makes the door's propagation probe ahead (slib::ai vt+0x150 =
             // 0xC33640 -> 0x5CD200, bone 0xFF), so that the sounds of the door's bangs find it warm
             shakeSoundOnce_ = true;
-            g_slib_ai->emitterRegister(object, 0xFF);
+            g_slib_ai->emitterRegister(object, kDoorEmitterBone);
         }
 
         shakeTimer_ = shakeTimer_ + dt;
         offset = shakeCurve_ ? g_AIFunctionTable->MTH_FloatCurve(shakeCurve_, shakeTimer_) : 0.0f;  // 0x10011490
-        const f32 maxX = shakeCurve_ ? g_AIFunctionTable->MTH_FloatCurveMaxXGet(shakeCurve_) : 0.0f;
-        if (maxX <= shakeTimer_) {
+
+        const f32 curveEnd = shakeCurve_ ? g_AIFunctionTable->MTH_FloatCurveMaxXGet(shakeCurve_) : 0.0f;
+        if (curveEnd <= shakeTimer_) {
             shaking_ = false;
             hitLatch_ = false;
         }
@@ -546,18 +654,22 @@ void Door::shake(f32 dt) {
     if (1e-07f < std::fabs(offset) &&
         (storedOpener_.x != zero.x || storedOpener_.y != zero.y || storedOpener_.z != zero.z)) {
         // Along its sight, away from the hitter, from its initial position
-        const Gear::Vec3 s = object->sightGet();
-        const Gear::Vec3 p = object->posGet();
-        if ((p.y - storedOpener_.y) * s.y + (p.x - storedOpener_.x) * s.x + (p.z - storedOpener_.z) * s.z < 0.0f)
+        const Gear::Vec3 doorSight = object->sightGet();
+        const Gear::Vec3 position = object->posGet();
+        if ((position.y - storedOpener_.y) * doorSight.y + (position.x - storedOpener_.x) * doorSight.x +
+                (position.z - storedOpener_.z) * doorSight.z <
+            0.0f)
             side = -1.0f;
-        const Gear::Vec3 s2 = object->sightGet();
-        const Gear::Vec3 to{s2.x * offset * side + initPosition_.x, initPosition_.y + s2.y * offset * side,
-                            initPosition_.z + s2.z * offset * side};
+
+        const Gear::Vec3 sightAgain = object->sightGet();
+        const Gear::Vec3 to{sightAgain.x * offset * side + initPosition_.x,
+                            initPosition_.y + sightAgain.y * offset * side,
+                            initPosition_.z + sightAgain.z * offset * side};
 
         object->posSet(&to);  // vt+0x1C
-        if (flags_ & 0x800) {
+        if (flags_ & kFlagDustPending) {
             dustSpawn(dust_);
-            flags_ &= ~0x800u;
+            flags_ &= ~kFlagDustPending;
         }
     }
 }
@@ -566,10 +678,13 @@ void Door::dustSpawn(OBJ* dust) {
     // 0x10155E20: at the door's position, its sight the initial X reversed and its banking the
     // rotation axis
     if (!dust) return;
+
     OBJ* copy = g_AIFunctionTable->OBJ_Duplicate(dust);
     if (!copy) return;
+
     const Gear::Vec3 at = object->posGet();
     copy->posSet(&at);  // vt+0x1C
+
     const Gear::Vec3 sight{-initX_.x, -initX_.y, -initX_.z};
     copy->sightBankingSet(&sight, &axis_);  // vt+0x30
     g_AIFunctionTable->OBJ_ControlApplySet(copy, 1);
@@ -581,7 +696,7 @@ void Door::dustSpawn(OBJ* dust) {
 // lock's switch asks of its door's other locks.
 void Door::scannerClear() {
     // 0x1001B0F0 (the object's rabbids::ScannerPickable), 0x101E0620
-    if (ScannerPickable* s = instanceOf<ScannerPickable>(object)) s->typeRefresh();
+    if (ScannerPickable* scanner = instanceOf<ScannerPickable>(object)) scanner->typeRefresh();
 }
 
 void Door::scriptUnlockAll() {
@@ -593,11 +708,12 @@ void Door::scriptUnlockAll() {
 void Door::scriptLock(i32 mode) {
     // 0x101539F0: each lock of the mode that the door has (m_Locks' count, D+0x53C) enabled, and
     // switched on when it's off; whatever the mode, the scanner cleared
-    auto lock = [this](size_t i) {
-        if (m_Locks.size() <= i) return;
-        DoorBlocker& l = m_Locks[i];
-        l.enableSet(1);  // +0x30
-        if (!l.on()) l.useEnd(true);  // 0x1016E110(1)
+    auto lock = [this](size_t index) {
+        if (m_Locks.size() <= index) return;
+
+        DoorBlocker& blocker = m_Locks[index];
+        blocker.enableSet(1);  // +0x30
+        if (!blocker.on()) blocker.useEnd(true);  // 0x1016E110(1)
     };
 
     switch (mode) {
@@ -622,9 +738,10 @@ void Door::scriptLock(i32 mode) {
 bool Door::scriptRealLock(u32 id) {
     // 0x10153C20
     if (m_Locks.size() <= id) return false;
-    DoorBlocker& l = m_Locks[id];
-    l.enableSet(1);
-    if (!l.on()) l.useEnd(true);
+
+    DoorBlocker& blocker = m_Locks[id];
+    blocker.enableSet(1);
+    if (!blocker.on()) blocker.useEnd(true);
     scannerClear();
 
     return true;
@@ -632,35 +749,42 @@ bool Door::scriptRealLock(u32 id) {
 
 bool Door::unlockFailed() const {
     // 0x10156C50: the counter is a byte (the loop stops at 256 locks)
-    for (const DoorBlocker& l : m_Locks)
-        if (l.active() && -1.0f < l.callback().timedTextLeft()) return true;  // 0x1016CFE0, cb vt+0xE0
+    for (const DoorBlocker& blocker : m_Locks) {
+        if (blocker.active() && -1.0f < blocker.callback().timedTextLeft()) return true;  // 0x1016CFE0, cb vt+0xE0
+    }
+
     return false;
 }
 
 bool Door::triedToOpen() const {
     // 0x10155EF0
     if (triedToOpen_ != 0) return true;
-    for (const DoorBlocker& l : m_Locks)
-        if (l.tries() != 0) return true;
+
+    for (const DoorBlocker& blocker : m_Locks) {
+        if (blocker.tries() != 0) return true;
+    }
 
     return false;
 }
 
 void Door::padlocksSet(bool on) {
     // 0x1016E020
-    for (DoorBlocker& l : m_Locks)
-        if (l.type() == 3) l.onSet(on);
+    for (DoorBlocker& blocker : m_Locks) {
+        if (blocker.type() == kLockTypePadlock) blocker.onSet(on);
+    }
 }
 
 void Door::barricadesSet(bool on) {
     // 0x1016DF50
-    for (DoorBlocker& l : m_Locks) {
-        if (l.type() != 4) continue;
+    for (DoorBlocker& blocker : m_Locks) {
+        if (blocker.type() != kLockTypeBarricade) continue;
+
         if (on)
-            l.barricadeShow();  // 0x1016CE60
+            blocker.barricadeShow();  // 0x1016CE60
         else
-            l.visualOff();         // (0x1016D5A0's body, inline)
-        l.onSet(on);
+            blocker.visualOff();  // (0x1016D5A0's body, inline)
+
+        blocker.onSet(on);
     }
 }
 

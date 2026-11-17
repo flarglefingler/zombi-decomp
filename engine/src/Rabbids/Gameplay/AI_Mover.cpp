@@ -13,14 +13,40 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Gear/Logging/Trace.h"
 
+// rabbids::AI_Mover (class 0xDE59D95A, registration 0x1014A270): the GPE mover that slides, turns or reaches the
+// objects of its list (the lifts, the sliding doors, the moving platforms). The constructor reads its reflected
+// fields, init and update (0x10149A10, 0x101481B0 -> 0x10148E80) run the legs, each leg's end toggles the point
+// (A or B), waits there and plays that point's sound, and the five script methods at the end of the file
+// (Test_IsOver, Test_IsMoving, Test_IsAtHalfCycle, Exec_HideObjectMover, Exec_Move) are the triggers' hooks.
+// Was: ai_mover.h / ai_mover.cpp (moved only).
+// Specified by docs/gpe/mover.md; the data's seven combinations are in docs/formats/census.md.
+
 namespace Rabbids {
 
 namespace {
 
 constexpr f32 kRadians = 0.017453292f;  // 0x101491B0, 0x10148560
 
+// The translation row of a 4x4 matrix kept as 16 floats (Gear::Mat4::m): X at 12, Y at 13, Z at 14
+constexpr int kMatrixTranslationX = 12;
+constexpr int kMatrixTranslationY = 13;
+constexpr int kMatrixTranslationZ = 14;
+constexpr int kMatrixTranslationEnd = 15;
+
+// The play flags of the point sounds (0x10148C80: the flags word of the sound kit's play, all bits)
+constexpr u32 kSoundFlagsAll = 0xFFFFFFFFu;
+
 // 1 / sqrtf(x²+y²+z²) as 0x101487F0 computes it (sqrtps, then 1.0 / the root)
 f32 inverseLength(f32 x, f32 y, f32 z) { return 1.0f / std::sqrt(x * x + y * y + z * z); }
+
+// m_Rotation_AxeAndDegre's degrees: 0x101491B0 tests Z, then Y, then X; the first one that isn't zero is the
+// axis the mover turns about (0x10148560 takes the same one for the target)
+f32 rotationDegrees(const Gear::Vec3& rotation) {
+    if (rotation.z != 0.0f) return rotation.z;
+    if (rotation.y != 0.0f) return rotation.y;
+
+    return rotation.x;
+}
 
 }  // namespace
 
@@ -69,9 +95,11 @@ void AI_Mover::trace(const char* event, const MovingObject* item) const {
     // contains <text> ("1" or "all": every mover): "mover KEY t=<clock> event [object N: ...]"
     const char* filter = Gear::traceText(Gear::Channel::Mover);
     if (!filter) return;
+
     char key[16];
     std::snprintf(key, sizeof(key), "%08X", object->saveKeyGet());
     if (std::strcmp(filter, "1") != 0 && std::strcmp(filter, "all") != 0 && !std::strstr(key, filter)) return;
+
     Gear::trace(Gear::Channel::Mover, "mover %s t=%.4f %s", key, f64(g_AIFunctionTable->TIME_Get()), event);
     if (item) {
         const size_t index = size_t(item - items_.data());
@@ -95,7 +123,8 @@ void AI_Mover::prepare() {
     // 0x10148B90: the point sounds' flags and lists cleared, the sound back at point A, the cycles to make
     // (m_CountCycle when the type is 2), then every object prepared, the first without an object ending it
     // with the mover's own object switched off (OBJ_ControlApplySet)
-    soundPlayed_[0] = soundPlayed_[1] = false;
+    soundPlayed_[0] = false;
+    soundPlayed_[1] = false;
     pointSounds_[0] = {};
     pointSounds_[1] = {};
     soundAtA_ = true;
@@ -124,7 +153,8 @@ void AI_Mover::prepareReach(MovingObject& item, OBJ* target) {
     // cycle less one), the object's matrix and the waypoint's: the entry's own object first, then the mover's
     // m_ObjectToReach_Obj, else the object itself
     item.reached = false;
-    hasRotation_ = hasTranslation_ = false;
+    hasRotation_ = false;
+    hasTranslation_ = false;
     item.reachStopped = false;
     item.reachElapsed = 0.0f;
     item.reachLegs = cycles_ == 0 ? 0 : cycles_ * 2 - 1;
@@ -136,7 +166,10 @@ void AI_Mover::prepareReach(MovingObject& item, OBJ* target) {
 
     target->matrixGetM44(&item.from);
     OBJ* waypoint = item.destination ? g_ai_EngineInterface->levelObjectGet(item.destination) : nullptr;
-    if (!waypoint && m_ObjectToReach_Obj) waypoint = g_ai_EngineInterface->levelObjectGet(m_ObjectToReach_Obj);
+    if (!waypoint && m_ObjectToReach_Obj) {
+        waypoint = g_ai_EngineInterface->levelObjectGet(m_ObjectToReach_Obj);
+    }
+
     (waypoint ? waypoint : target)->matrixGetM44(&item.to);
 }
 
@@ -148,34 +181,37 @@ void AI_Mover::prepareTranslation(MovingObject& item, OBJ& target) {
     item.reached = false;
     hasTranslation_ = false;
     item.legs = cycles_ == 0 ? 0 : cycles_ * 2 - 1;
+
     Gear::Mat4 matrix;
     target.matrixGetM44(&matrix);
-    item.start = {matrix.m[12], matrix.m[13], matrix.m[14]};
+    item.start = {matrix.m[kMatrixTranslationX], matrix.m[kMatrixTranslationY], matrix.m[kMatrixTranslationZ]};
     item.end = item.start;
     item.returning = false;
     if (returnSpeed_ <= 0.0f) returnSpeed_ = speed_;
+
     const bool moves = Gear::dot(localDirection_, localDirection_) != 0.0f;
     if (!moves || !(speed_ > 0.0f) || !(distance_ > 0.0f)) return;
 
-    const f32 unit = inverseLength(localDirection_.x, localDirection_.y, localDirection_.z);
-    const f32 x = unit * localDirection_.x * distance_;
-    const f32 y = unit * localDirection_.y * distance_;
-    const f32 z = unit * localDirection_.z * distance_;
+    const f32 inverseDirectionLength = inverseLength(localDirection_.x, localDirection_.y, localDirection_.z);
+    const f32 x = inverseDirectionLength * localDirection_.x * distance_;
+    const f32 y = inverseDirectionLength * localDirection_.y * distance_;
+    const f32 z = inverseDirectionLength * localDirection_.z * distance_;
 
     // the object's X, sight and banking rows (m[0..2], m[4..6], m[8..10]) weighed by the components, then
     // brought to the length of the distance again
-    const f32 wx = matrix.m[4] * y + matrix.m[0] * x + matrix.m[8] * z;
-    const f32 wy = matrix.m[5] * y + matrix.m[1] * x + matrix.m[9] * z;
-    const f32 wz = matrix.m[6] * y + matrix.m[2] * x + matrix.m[10] * z;
-    const f32 turned = inverseLength(wx, wy, wz);
-    const f32 offsetX = distance_ * turned * wx;
-    const f32 offsetY = distance_ * turned * wy;
-    const f32 offsetZ = distance_ * turned * wz;
+    const f32 weightedX = matrix.m[4] * y + matrix.m[0] * x + matrix.m[8] * z;
+    const f32 weightedY = matrix.m[5] * y + matrix.m[1] * x + matrix.m[9] * z;
+    const f32 weightedZ = matrix.m[6] * y + matrix.m[2] * x + matrix.m[10] * z;
+    const f32 inverseWeightedLength = inverseLength(weightedX, weightedY, weightedZ);
+    const f32 offsetX = distance_ * inverseWeightedLength * weightedX;
+    const f32 offsetY = distance_ * inverseWeightedLength * weightedY;
+    const f32 offsetZ = distance_ * inverseWeightedLength * weightedZ;
 
     item.end = {offsetX + item.start.x, item.start.y + offsetY, item.start.z + offsetZ};
     distanceSquared_ = distance_ * distance_;
-    const f32 last = inverseLength(offsetX, offsetY, offsetZ);
-    item.direction = {last * offsetX, last * offsetY, last * offsetZ};
+
+    const f32 inverseOffsetLength = inverseLength(offsetX, offsetY, offsetZ);
+    item.direction = {inverseOffsetLength * offsetX, inverseOffsetLength * offsetY, inverseOffsetLength * offsetZ};
     hasTranslation_ = true;
 }
 
@@ -188,6 +224,7 @@ void AI_Mover::prepareRotation(MovingObject& item) {
     item.rotationReturning = false;
 
     // 0x101491B0 tests Z, then Y, then X; the first one that isn't zero is the axis the mover turns about
+    // (a nested ternary kept: rotationDegrees' if chain, inlined here, compiles to other branches)
     const f32 degrees = rotation_.z != 0.0f ? rotation_.z : rotation_.y != 0.0f ? rotation_.y : rotation_.x;
     item.angleMax = degrees * kRadians;
     item.angle = 0.0f;
@@ -196,8 +233,14 @@ void AI_Mover::prepareRotation(MovingObject& item) {
 void AI_Mover::moveSet(bool move) {
     // 0x101482A0: stop leaves the objects where they are. Start captures them again.
     moving_ = move;
-    trace(move ? (object->controlAppliedGet() ? "Exec_Move start" : "Exec_Move start (the object isn't applied)")
-               : "Exec_Move stop");
+    if (!move) {
+        trace("Exec_Move stop");
+    } else if (object->controlAppliedGet()) {
+        trace("Exec_Move start");
+    } else {
+        trace("Exec_Move start (the object isn't applied)");
+    }
+
     if (move) prepare();
 }
 
@@ -213,19 +256,24 @@ i32 AI_Mover::lastLegs() const {
 bool AI_Mover::over() const {
     // 0x10148E00: a move has been made, cycles to count, and the last object's counter below 0
     if (!updated_ || cycles_ < 0) return false;
+
     return lastLegs() < 0;
 }
 
 bool AI_Mover::isMoving() const {
     // 0x10148D70: a move has been made and (endless, or the counter isn't below 0)
     if (!updated_) return false;
+
     return cycles_ < 0 || lastLegs() >= 0;
 }
 
 void AI_Mover::hideObjectMover(bool hide) {
     // 0x10148200: every object's OBJ_ControlRenderSet(object, parameter, 0)
-    for (const MovingObject& item : items_)
-        if (OBJ* target = resolve(item)) g_AIFunctionTable->OBJ_ControlRenderSet(target, hide ? 1 : 0);
+    for (const MovingObject& item : items_) {
+        if (OBJ* target = resolve(item)) {
+            g_AIFunctionTable->OBJ_ControlRenderSet(target, hide ? 1 : 0);
+        }
+    }
 }
 
 void AI_Mover::playPointSound(bool atPointA, OBJ* target) {
@@ -233,15 +281,17 @@ void AI_Mover::playPointSound(bool atPointA, OBJ* target) {
     // but its position follows the object that is moving.
     const int point = atPointA ? 0 : 1;
     if (soundPlayed_[point]) return;
+
     if (m_SoundIDPlay[point] < 0) {
-        soundPlayed_[0] = soundPlayed_[1] = false;
+        soundPlayed_[0] = false;
+        soundPlayed_[1] = false;
         return;
     }
 
     soundListStop(pointSounds_[1 - point]);
     soundPlayed_[1 - point] = false;
     soundPlayed_[point] = true;
-    sounds_.play(pointSounds_[point], m_SoundIDPlay[point], target, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
+    sounds_.play(pointSounds_[point], m_SoundIDPlay[point], target, 0, false, i64(kSoundFlagsAll), -1, -1, 0);
 }
 
 void AI_Mover::updateTranslation(MovingObject& item, OBJ& target, f32 dt) {
@@ -250,6 +300,7 @@ void AI_Mover::updateTranslation(MovingObject& item, OBJ& target, f32 dt) {
     // end, the ends swap, the direction turns round, the leg counter falls and the end of the leg is flagged
     if (!((item.legs >= 0 || cycles_ < 0) && distance_ > 0.0f && Gear::dot(localDirection_, localDirection_) != 0.0f))
         return;
+
     const f32 speed = item.returning ? returnSpeed_ : speed_;
     const Gear::Vec3 position = target.posGet();
     Gear::Vec3 next{item.direction.x * speed * dt + position.x, position.y + speed * item.direction.y * dt,
@@ -280,7 +331,7 @@ void AI_Mover::updateRotation(MovingObject& item, OBJ& target, f32 dt) {
         speed = rotationSpeed_;
     } else {
         const f32 time = distance_ / (item.returning ? returnSpeed_ : speed_);
-        const f32 degrees = rotation_.z != 0.0f ? rotation_.z : rotation_.y != 0.0f ? rotation_.y : rotation_.x;
+        const f32 degrees = rotationDegrees(rotation_);
         speed = std::abs(degrees) / time;
     }
 
@@ -288,10 +339,16 @@ void AI_Mover::updateRotation(MovingObject& item, OBJ& target, f32 dt) {
     if (item.rotationReturning && !continuousRotation_) step = -1.0f;
     step = step * speed * kRadians * dt;
     if (!(item.rotationLegs >= 0 || cycles_ < 0) || !hasRotation_) return;
+
     if (item.angleMax < 0.0f) step = step * -1.0f;
 
     // 0x10149800: the running angle grows by the step, or falls by it on the way back
-    item.angle = (!continuousRotation_ && item.rotationReturning) ? item.angle - step : step + item.angle;
+    if (!continuousRotation_ && item.rotationReturning) {
+        item.angle = item.angle - step;
+    } else {
+        item.angle = step + item.angle;
+    }
+
     const Gear::Vec3 sight = target.sightGet();
     const Gear::Vec3 up = target.bankingGet();
     if (rotation_.z != 0.0f) {
@@ -308,9 +365,9 @@ void AI_Mover::updateRotation(MovingObject& item, OBJ& target, f32 dt) {
         }
     }
 
-    const f32 target_ = item.angleMax;
-    if ((0.0f < target_ && target_ < item.angle) ||
-        (target_ < 0.0f && item.angle <= target_ && item.angle != target_)) {
+    const f32 angleTarget = item.angleMax;
+    if ((0.0f < angleTarget && angleTarget < item.angle) ||
+        (angleTarget < 0.0f && item.angle <= angleTarget && item.angle != angleTarget)) {
         item.reached = true;
         --item.rotationLegs;
         item.angle = 0.0f;
@@ -325,6 +382,7 @@ void AI_Mover::updateReach(MovingObject& item, OBJ& target, f32 dt) {
     // the object is put at the fraction (the rotation by slerp, the position by lerp), or at the end past the
     // leg's time, where the leg ends (0x101482F0)
     if (item.reachStopped) return;
+
     const f32 fraction = item.reachElapsed / reachTime_;
     if (item.reachLegs < 0 && cycles_ >= 0) {
         item.reached = true;
@@ -338,15 +396,19 @@ void AI_Mover::updateReach(MovingObject& item, OBJ& target, f32 dt) {
     if (item.reachElapsed <= reachTime_) {
         const f32 t = fraction < 0.0f ? 0.0f : (1.0f - fraction < 0.0f ? 1.0f : fraction);
         matrix = matrixSlerp(item.from, item.to, fraction);
-        for (int axis = 12; axis < 15; ++axis)
+        for (int axis = kMatrixTranslationX; axis < kMatrixTranslationEnd; ++axis) {
             matrix.m[axis] = (item.to.m[axis] - item.from.m[axis]) * t + item.from.m[axis];
+        }
+
         target.matrixSetM44(&matrix);
 
         return;
     }
 
     matrix = matrixSlerp(item.from, item.to, 1.0f);
-    for (int axis = 12; axis < 15; ++axis) matrix.m[axis] = (item.to.m[axis] - item.from.m[axis]) + item.from.m[axis];
+    for (int axis = kMatrixTranslationX; axis < kMatrixTranslationEnd; ++axis) {
+        matrix.m[axis] = (item.to.m[axis] - item.from.m[axis]) + item.from.m[axis];
+    }
 
     // 0x101482F0: the leg ends. The flag, the counter (a cycle count only), the clock back to 0, and the leg's
     // ends swap, so that the next leg goes back
@@ -361,6 +423,7 @@ void AI_Mover::updateReach(MovingObject& item, OBJ& target, f32 dt) {
 void AI_Mover::update(f32 dt) {
     // 0x101481B0 -> 0x10148E80: point sound, endpoint delay, then motion.
     if (!moving_) return;
+
     if (!updated_) {
         updated_ = true;
         trace("first update");
@@ -375,6 +438,7 @@ void AI_Mover::update(f32 dt) {
 
         OBJ* target = resolve(item);
         if (!target) continue;
+
         playPointSound(soundAtA_, target);
         if (item.reached) {
             soundAtA_ = !soundAtA_;
@@ -397,13 +461,13 @@ namespace {
 // The one-byte bool a mover method takes: the stock's first word (an SCR call, 0x6688B0) or the trigger's
 // parameter struct (rabbids::MoveParam {m_Move}, rabbids::MoverHideParam {m_Hide}); false without either
 // (the DLL's "no parameters" path returns 0 without calling)
-bool boolParameter(const reflx::MethodParams* p, const char* field, bool& value) {
-    if (const auto stock = methodStock(p); !stock.empty()) {
+bool boolParameter(const reflx::MethodParams* params, const char* field, bool& value) {
+    if (const auto stock = methodStock(params); !stock.empty()) {
         value = stockWord(stock, 0) != 0;
         return true;
     }
 
-    if (const reflx::View* values = methodParams(p)) {
+    if (const reflx::View* values = methodParams(params)) {
         value = values->boolField(field).value_or(false);
         return true;
     }
@@ -411,17 +475,17 @@ bool boolParameter(const reflx::MethodParams* p, const char* field, bool& value)
     return false;
 }
 
-i32 move(ai::Model* model, const reflx::MethodParams* p) {
+i32 move(ai::Model* model, const reflx::MethodParams* params) {
     auto* mover = dynamic_cast<AI_Mover*>(model);
     bool value = false;
-    if (mover && boolParameter(p, "m_Move", value)) mover->moveSet(value);
+    if (mover && boolParameter(params, "m_Move", value)) mover->moveSet(value);
     return 0;
 }
 
-i32 hideObjectMover(ai::Model* model, const reflx::MethodParams* p) {
+i32 hideObjectMover(ai::Model* model, const reflx::MethodParams* params) {
     auto* mover = dynamic_cast<AI_Mover*>(model);
     bool value = false;
-    if (mover && boolParameter(p, "m_Hide", value)) mover->hideObjectMover(value);
+    if (mover && boolParameter(params, "m_Hide", value)) mover->hideObjectMover(value);
     return 0;
 }
 
@@ -441,11 +505,11 @@ i32 isAtHalfCycle(ai::Model* model, const reflx::MethodParams*) {
 }
 
 reflx::Method methods[] = {
-    {"Test_IsOver", 0, 0, &isOver},  // 0x10147E00 -> 0x10148E00
-    {"Test_IsMoving", 0, 0, &isMoving},  // 0x10147DD0 -> 0x10148D70
-    {"Test_IsAtHalfCycle", 0, 0, &isAtHalfCycle},  // 0x10147DA0 -> 0x10148D50
+    {"Test_IsOver", 0, 0, &isOver},                    // 0x10147E00 -> 0x10148E00
+    {"Test_IsMoving", 0, 0, &isMoving},                // 0x10147DD0 -> 0x10148D70
+    {"Test_IsAtHalfCycle", 0, 0, &isAtHalfCycle},      // 0x10147DA0 -> 0x10148D50
     {"Exec_HideObjectMover", 0, 0, &hideObjectMover},  // 0x10147D40 -> 0x10148200
-    {"Exec_Move", 0, 0, &move},  // 0x10147D70 -> 0x101482A0
+    {"Exec_Move", 0, 0, &move},                        // 0x10147D70 -> 0x101482A0
 };
 }  // namespace
 

@@ -11,9 +11,19 @@ namespace Rabbids {
 
 // rabbids::Sondra (0x8E6582C1, DLL registration 0x1018CF40). The live ally in
 // the Swamp and Tower has an action kit and an ordered list of interest points.
+// Was: sondra.h. The code is in two files on purpose: Sondra.cpp (the interest points, the shot, the laser, the
+// drive of the DYN) is built with the project's default floating-point contraction; SondraAim.cpp (the aim curves
+// and the joints' aiming, aimFieldsRead / AimCurve::follow / aimPoseUpdate) is built with -ffp-contract=off, and each
+// stays equal to the old file's instructions. docs/gameplay/flow/scripts.md (Sondra's Swamp encounter).
 class Sondra final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::Sondra";
+
+    // The skeleton's bones both files name (hashes of the bone names; the DLL's values [V]): the rifle follows the
+    // right prop, which is a child of RightHand in H_M_reg_Skelet.skn, and the aim solver keeps both props' frames.
+    static constexpr u32 kBoneRightProp1 = 0x9820BF06;
+    static constexpr u32 kBoneLeftProp1 = 0xFA3E2E67;
+
     explicit Sondra(const reflx::View& values);
     ~Sondra() override;
     void init() override;

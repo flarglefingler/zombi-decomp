@@ -6,15 +6,18 @@
 #include "Gear/Math/Math.h"
 #include "Gear/Types.h"
 
-// MiniMapElements (header): MiniMap_Sector, MiniMap_AreaText, MiniMap_Danger, NavGeometryGhost, SonarActor, SonarActorMdl.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   minimap_sector.h                    MiniMap_Sector
-//   minimap_area_text.h              MiniMap_AreaText
-//   minimap_danger.h                    MiniMap_Danger
-//   nav_geometry_ghost.h            NavGeometryGhost
-//   sonar_actor.h                          SonarActor
-//   sonar_actor_mdl.h                  SonarActorMdl
+// What the level places on the minimap: six small classes of the gamecode (the five registered ones are
+// ai::Models; none of them has a table slot of its own):
+//   MiniMap_Sector    rabbids::MiniMap_Sector (registration 0x101EFBB0): a zone of the minimap, reflected values only;
+//   MiniMap_AreaText  rabbids::MiniMap_AreaText (0x101F1EA0): an exit's name on the minimap;
+//   MiniMap_Danger    rabbids::MiniMap_Danger (0x101F0CA0): a danger's circle (the gas tanks, the mines, the C4);
+//   NavGeometryGhost  rabbids::NavGeometryGhost (0x1010C0D0): a floor's plan, the floor a point is on;
+//   SonarActor        no class of the DLL's (constructor 0x101F0F30): a sonar-visible thing's entry, embedded in what
+//                     it marks (a zombie's actor, a SonarActorMdl);
+//   SonarActorMdl     rabbids::SonarActorMdl (0x101F1570): an object the sonar finds, by its SonarActor.
+// Was: minimap_sector.h, minimap_area_text.h, minimap_danger.h, nav_geometry_ghost.h, sonar_actor.h,
+// sonar_actor_mdl.h.
+// Specified by docs/gameplay/minimap.md 2 (the level's objects), 3 and 4 (the sonar's entries), 6 (the scripts).
 
 namespace Rabbids {
 
@@ -77,20 +80,20 @@ public:
     // without a hub or a pickable)
     bool shown() const;
 
-    i32 macroMapLink() const { return m_MacroMapLink; }        // m_MacroMapLink (+0x30)
-    i32 areaText() const { return m_AreaText; }                // m_AreaText (+0x34)
-    i32 textAlign() const { return m_TextAlign; }              // m_TextAlign (+0x38): 0 left, 1 right, else centre
+    i32 macroMapLink() const { return m_MacroMapLink; }                       // m_MacroMapLink (+0x30)
+    i32 areaText() const { return m_AreaText; }                               // m_AreaText (+0x34)
+    i32 textAlign() const { return m_TextAlign; }  // m_TextAlign (+0x38): 0 left, 1 right, else centre
     bool useSpecificFloor() const { return m_Use_Specific_MiniMap_Floor; }  // m_Use_Specific_MiniMap_Floor (+0x44)
-    i32 specificFloor() const { return m_Specific_MiniMap_Floor_ID; }         // m_Specific_MiniMap_Floor_ID (+0x48)
+    i32 specificFloor() const { return m_Specific_MiniMap_Floor_ID; }  // m_Specific_MiniMap_Floor_ID (+0x48)
 
 private:
-    i32 m_MacroMapLink = 0;         // +0x30 m_MacroMapLink (an enum's value)
-    i32 m_AreaText = 0;             // +0x34 m_AreaText (the MiniMap's m_AreaTextNameToOasis's names)
-    i32 m_TextAlign = 0;            // +0x38 m_TextAlign
-    u32 m_CCTV_Hub = 0;               // +0x3C m_CCTV_Hub (an object reference)
+    i32 m_MacroMapLink = 0;  // +0x30 m_MacroMapLink (an enum's value)
+    i32 m_AreaText = 0;  // +0x34 m_AreaText (the MiniMap's m_AreaTextNameToOasis's names)
+    i32 m_TextAlign = 0;  // +0x38 m_TextAlign
+    u32 m_CCTV_Hub = 0;  // +0x3C m_CCTV_Hub (an object reference)
     bool m_Use_Specific_MiniMap_Floor = false;  // +0x44 m_Use_Specific_MiniMap_Floor
-    i32 m_Specific_MiniMap_Floor_ID = 0;          // +0x48 m_Specific_MiniMap_Floor_ID
-    bool visible_ = false;           // +0x4C mb_Visible
+    i32 m_Specific_MiniMap_Floor_ID = 0;  // +0x48 m_Specific_MiniMap_Floor_ID
+    bool visible_ = false;  // +0x4C mb_Visible
 };
 
 // rabbids::MiniMap_Danger (hash 0x452DC1DA, 0x40 bytes, registration 0x101F0CA0 over 0x615C5E7A,
@@ -126,8 +129,12 @@ public:
     // 0x101F0990 (ApplyOff_CB): off them
     void applyOff();
 
+    // The icon's states (frames of the minimap's danger clip, 0x101E8BB0): 3 the ordinary circle, 7 alerted
+    static constexpr i32 kIconStateOrdinary = 3;
+    static constexpr i32 kIconStateAlerted = 7;
+
     // 0x101F0EA0 (a destructible's alert): the icon's state, 7 alerted, else 3
-    void alertSet(bool on) { iconState_ = on ? 7 : 3; }
+    void alertSet(bool on) { iconState_ = on ? kIconStateAlerted : kIconStateOrdinary; }
 
     // 0x101F0EC0 (a destructible's destruction): gone (+0x38): its ApplyOn_CB no longer lists it
     void goneSet() { gone_ = true; }
@@ -136,16 +143,20 @@ public:
     // m_CircleRadius the curve's last x (MTH_FloatCurveMaxXGet); false without the curve
     bool radiusFromCurve(MathCurve* curve);
 
-    i32 radiusType() const { return m_RadiusComputationType; }   // m_RadiusComputationType (+0x30)
-    f32 radius() const { return m_CircleRadius; }           // m_CircleRadius (+0x34)
-    bool gone() const { return gone_; }              // +0x38
-    i32 iconState() const { return iconState_; }     // +0x3C
+    // m_RadiusComputationType (+0x30): 0 the data's own radius or its zone's (start), 2 a curve's end (above)
+    static constexpr i32 kRadiusFromZone = 0;
+    static constexpr i32 kRadiusFromCurve = 2;
+
+    i32 radiusType() const { return m_RadiusComputationType; }  // m_RadiusComputationType (+0x30)
+    f32 radius() const { return m_CircleRadius; }  // m_CircleRadius (+0x34)
+    bool gone() const { return gone_; }  // +0x38
+    i32 iconState() const { return iconState_; }  // +0x3C
 
 private:
-    i32 m_RadiusComputationType = 0;   // +0x30 m_RadiusComputationType
-    f32 m_CircleRadius = 0;       // +0x34 m_CircleRadius
-    bool gone_ = false;    // +0x38
-    i32 iconState_ = 3;    // +0x3C
+    i32 m_RadiusComputationType = 0;  // +0x30 m_RadiusComputationType
+    f32 m_CircleRadius = 0;  // +0x34 m_CircleRadius
+    bool gone_ = false;  // +0x38
+    i32 iconState_ = kIconStateOrdinary;  // +0x3C
 };
 
 // rabbids::NavGeometryGhost (hash 0x9F7F4ACE, 0x48 bytes, registration 0x1010C0D0 over 0x615C5E7A,
@@ -171,8 +182,8 @@ public:
     // (m_CCTV_Hub) whose object has a scanner pickable, its object kept on the hub's (0x101E0380)
     void start() override;
 
-    i32 layer() const { return m_pathFindLayer; }   // m_pathFindLayer (+0x30)
-    i32 floor() const { return m_FloorID; }   // m_FloorID (+0x34)
+    i32 layer() const { return m_pathFindLayer; }  // m_pathFindLayer (+0x30)
+    i32 floor() const { return m_FloorID; }  // m_FloorID (+0x34)
     bool visible() const { return visible_; }  // mb_Visible (+0x38)
 
     // 0x1010BFE0: mb_Visible
@@ -182,10 +193,10 @@ public:
     OBJ* hub() const;
 
 private:
-    i32 m_pathFindLayer = 0;          // +0x30 m_pathFindLayer
-    i32 m_FloorID = 0;          // +0x34 m_FloorID
-    bool visible_ = false;   // +0x38 mb_Visible
-    u32 m_CCTV_Hub = 0;         // +0x3C m_CCTV_Hub (an object reference)
+    i32 m_pathFindLayer = 0;  // +0x30 m_pathFindLayer
+    i32 m_FloorID = 0;  // +0x34 m_FloorID
+    bool visible_ = false;  // +0x38 mb_Visible
+    u32 m_CCTV_Hub = 0;  // +0x3C m_CCTV_Hub (an object reference)
 };
 
 // What the minimap's sonar finds (0x1C bytes, no vtable or RTTI, so the name is ours; constructor 0x101F0F30,
@@ -201,10 +212,10 @@ struct SonarActor {
     // +0x04: detectable now (the owner's update: the zombie's while alive and its puppet not in
     // mode 6, 0x1009AFF0; a SonarActorMdl's always once registered, 0x101F1490)
     bool detectable = false;
-    Gear::Vec3 position{};        // +0x08: where its object was at its owner's last update
-    i32 cycle = 0;                // +0x14: the sonar cycle (the minimap's +0x1EC) that last found it
-    bool registered = false;      // +0x18: in the players list's
-    bool ownerFlag = false;       // +0x20 (the owner's): found without a sonar running
+    Gear::Vec3 position{};  // +0x08: where its object was at its owner's last update
+    i32 cycle = 0;  // +0x14: the sonar cycle (the minimap's +0x1EC) that last found it
+    bool registered = false;  // +0x18: in the players list's
+    bool ownerFlag = false;  // +0x20 (the owner's): found without a sonar running
 
     // [I] The players list it was put on: an entry that goes while still listed (its object no longer
     // resolving when it's taken out by object, 0x101F1150, or another players list being the one at
@@ -212,9 +223,9 @@ struct SonarActor {
     mutable PlayerManager* listedIn = nullptr;
 
     SonarActor() = default;
-    SonarActor(const SonarActor& o)
-        : object(o.object), detectable(o.detectable), position(o.position), cycle(o.cycle), registered(o.registered),
-          ownerFlag(o.ownerFlag) {}
+    SonarActor(const SonarActor& other)
+        : object(other.object), detectable(other.detectable), position(other.position), cycle(other.cycle),
+          registered(other.registered), ownerFlag(other.ownerFlag) {}
     SonarActor& operator=(const SonarActor&) = delete;
     ~SonarActor();
 
@@ -259,7 +270,7 @@ public:
     // vt+0x1C (0x101F1490): registered, its entry at its object's position (OBJ_PosGet), detectable
     void update(f32 dt) override;
 
-    void applyOn();   // 0x101F1450: registered as its object
+    void applyOn();  // 0x101F1450: registered as its object
     void applyOff();  // 0x101F1440: out of the players list's (0x101F12C0)
 
 private:

@@ -7,12 +7,13 @@
 #include "Abi/AiModel.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// Paffable (header): AI_Paffable, RadarJammer, GPE_ZonePaf.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ai_paffable.h                   AI_Paffable
-//   radar_jammer.h                 RadarJammer
-//   zone_paf.h                         GPE_ZonePaf
+// Paffable: what reacts to a paf (a hit message, DamageInfo). AI_Paffable (rabbids::AI_Paffable, 0x10134AE0, rank
+// 30) is the base of the shootable radar jammers; RadarJammer (rabbids::RadarJammer, 0x1017D300) is a placed jammer
+// that jams the pad and dies to shots; GPE_ZonePaf (rabbids::GPE_ZonePaf, registration 0x101857A0, class hash
+// 0x1C69805D) is an authored continuous damage volume. Bodies in Paffable.cpp.
+// Was: ai_paffable.h (AI_Paffable), radar_jammer.h (RadarJammer), zone_paf.h (GPE_ZonePaf).
+// Docs: docs/gameplay/minimap.md (the placed radio jammers), docs/gameplay/throwables.md (GPE_ZonePaf),
+// docs/gameplay/flow/scripts.md (Test_PaffableOnPaf), docs/deviations.md T284.
 
 namespace Rabbids {
 
@@ -51,8 +52,12 @@ private:
     f32 execTimer_ = 0;
     f32 mass_ = 0;
     f32 impactTime_ = 0;
-    Gear::Vec3 initialBanking_, initialSight_, initialPosition_;
-    Gear::Vec3 banking_, sight_, offset_;
+    Gear::Vec3 initialBanking_;
+    Gear::Vec3 initialSight_;
+    Gear::Vec3 initialPosition_;
+    Gear::Vec3 banking_;
+    Gear::Vec3 sight_;
+    Gear::Vec3 offset_;
 };
 
 // 0x1017D300. Placed jammers and invisible jamming waypoints use the same class.
@@ -93,8 +98,11 @@ private:
     f32 lifetime_ = -1;
     MathCurve* damageRadius_ = nullptr;
     MathCurve* playerDamageRadius_ = nullptr;
-    f32 damage_ = 50, playerDamage_ = 10, frequency_ = 2;
-    f32 period_ = 0, elapsed_ = 0;
+    f32 damage_ = 50;
+    f32 playerDamage_ = 10;
+    f32 frequency_ = 2;
+    f32 period_ = 0;
+    f32 elapsed_ = 0;
     std::vector<MDF*> zones_;
     std::vector<Cooling> cooling_;
 };
