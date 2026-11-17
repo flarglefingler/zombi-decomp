@@ -105,3 +105,9 @@ ec8d6447e9e6ccbe06cbc73cca40c7585e8ae2eb
 bdb5e393e06e8a0196cc3b2ad10d149a1f20bc9e
 # wave 4.2: the folder Zombies becomes Bunnies
 a83ebe292faf54f50b76936ae78efe4ddca8d954
+# wave 4.3a: the readability rewrite of the player's torch, inventory, rumble, puppets, actor and health files
+0cba4114a7102a92ac41b1926e4378c128335db6
+# wave 4.3b: the readability rewrite of the actor's weapons, senses, torch, HUD, reload, puppets and of the player manager
+2809c417238ade63c3e035f92e27e1ced896a1af
+# wave 4.9a: the readability rewrite of the audio, library, math and reflection files
+278977f16e7be22531005ad0669c740e7bc496b0
