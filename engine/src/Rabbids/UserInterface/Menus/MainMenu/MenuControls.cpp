@@ -91,7 +91,7 @@ constexpr f32 kPopupRight = 0.65f;
 constexpr f32 kPopupTop = 0.52f;
 constexpr f32 kPopupBottom = 0.59f;
 
-// The row elements' names (0x10007F70): "dps_mainmenu_item" and the row's digit at this index
+// The row elements' names (0x10007F70): dps_mainmenu_item and the row's digit at this index
 constexpr size_t kRowNameDigitIndex = 17;
 
 // The rows' click zones from a row's right edge (0x10007F70): the label's from kLabelZoneStart left of it to
