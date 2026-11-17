@@ -1,5 +1,13 @@
 #pragma once
 
+// The physics entity, its shapes and its joints: the engine's wrappers over the MotionLibrary (docs/formats/motion.md 4):
+//   PhysicsEntity  the entity of a MOTION component, one per .mtn modifier (0x72CE40), with its library entity in
+//                  world 0, its body wrappers, the world's lists (0x72F9A0) and the extraction (0x72D030, 0x730200);
+//   PhysicsShape   a body wrapper's shape (0x735770, ...): the properties that go into the library's shape entry;
+//   Joint          the joint wrapper (0x72AB70) with its motor state, and motorGain (0x72AC60) for its strength.
+// Was: physics_entity.h / physics_entity.cpp, physics_shape.h / physics_shape.cpp, Joint.h / Joint.cpp,
+// Extraction.cpp (the extraction functions of PhysicsEntity, docs/formats/motion.md 4.4).
+
 #include <memory>
 #include <string>
 #include <vector>
@@ -10,40 +18,35 @@
 #include "Gear/Math/Math.h"
 #include "Gear/Types.h"
 
-// PhysicsEntity (header): PhysicsShape.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   physics_entity.h                  (no class of its own)
-//   physics_shape.h                    PhysicsShape
-//   Joint.h                            (no class of its own)
-
-namespace LyN::Motion {
-
-class PhysicsBody;
-struct Shape;
-
-}  // namespace LyN::Motion
-
-// A physics entity (0x72CE40 -> 0x72C0C0, 0x174 bytes, vtable 0xCA22A8; docs/formats/motion.md
-// 4.1): one per .mtn modifier, with its library entity (+8) in world 0, its body wrappers, and what
-// the frame's lists need. It is the physics::Entity the gamecode gets for an MTN modifier
-// (physics::Interface vt+0x2C).
-namespace LyN::MotionLibrary {
-class Body;
-}
-namespace LyN::Objects {
-class GameObject;
-}
-namespace LyN::Zones {
-class Modifier;
-}
-
 namespace LyN::Motion {
 
 class Modifier;
 class PhysicsBody;
 class PhysicsWorld;
+struct MtnConstraint;
+struct Shape;
 
+}  // namespace LyN::Motion
+
+namespace LyN::MotionLibrary {
+class Body;
+struct Constraint;
+}  // namespace LyN::MotionLibrary
+
+namespace LyN::Objects {
+class GameObject;
+}  // namespace LyN::Objects
+
+namespace LyN::Zones {
+class Modifier;
+}  // namespace LyN::Zones
+
+namespace LyN::Motion {
+
+// A physics entity (0x72CE40 -> 0x72C0C0, 0x174 bytes, vtable 0xCA22A8; docs/formats/motion.md
+// 4.1): one per .mtn modifier, with its library entity (+8) in world 0, its body wrappers, and what
+// the frame's lists need. It is the physics::Entity the gamecode gets for an MTN modifier
+// (physics::Interface vt+0x2C).
 class PhysicsEntity final : public physics::Entity {
 public:
     // 0x72CE40(name, world index): the library entity (0x877D10)
@@ -100,8 +103,8 @@ public:
     // +0x18 .. +0x168: the contact analysis and its sounds (Motion/ContactReports.h)
     ContactAnalysis analysis;
 
-    size_t bodyCount() const { return bodies_.size(); }   // vt+0x24 (0x72DC90)
-    PhysicsBody& body(size_t i) { return *bodies_[i]; }    // vt+0x28 (0x72DCB0)
+    size_t bodyCount() const { return bodies_.size(); }  // vt+0x24 (0x72DC90)
+    PhysicsBody& body(size_t index) { return *bodies_[index]; }  // vt+0x28 (0x72DCB0)
 
     // vt+0x3C (0x72DBB0): the box around its bodies enabled in the library (the first one's,
     // widened by each other's, 0x72E010); `minMax` untouched when none is
@@ -123,31 +126,27 @@ public:
 
     // --- physics::Entity ---
     u32 bodyCountGet() const override { return u32(bodies_.size()); }
-    physics::Body* bodyGet(u32 i) override;
+    physics::Body* bodyGet(u32 index) override;
 
     // vt+0x40 (0x72CD10): its MTN modifier's bodies each on their target (0x7508E0 -> 0x740350)
     void resetBodiesToTargets() override;
 
     // vt+0x48 (0x72CD40 -> the MTN modifier's 0x7A0DA0): an effector command
     void command(i32 command, f32 value) override;
-    bool contactAnalyzeGet() const override { return analysis.on; }    // vt+0x50 (0x72DF80)
+    bool contactAnalyzeGet() const override { return analysis.on; }  // vt+0x50 (0x72DF80)
     void contactNormalGet(Gear::Vec3* out) const override { *out = analysis.found.normal; }
-    u32 contactStateGet() const override { return analysis.state; }    // vt+0x7C (0x72DE20)
+    u32 contactStateGet() const override { return analysis.state; }  // vt+0x7C (0x72DE20)
 
 private:
-    void extractTree(f32 factor, bool twoWay);                                     // 0x72CFB0
-    void extractFrom(u32 index, bool clear, Gear::Vec3 ref, f32 factor, bool twoWay);  // 0x72D060
+    void extractTree(f32 factor, bool twoWay);                                         // 0x72CFB0
+    void extractFrom(u32 index, bool clear, Gear::Vec3 reference, f32 factor, bool twoWay);  // 0x72D060
 
     LyN::MotionLibrary::Entity library_;  // +8
-    u32 worldIndex_ = 0;   // +0x10
-    PhysicsWorld* world_ = nullptr;  // +0x14
-    bool frozen_ = false;            // +0xC
+    u32 worldIndex_ = 0;                  // +0x10
+    PhysicsWorld* world_ = nullptr;       // +0x14
+    bool frozen_ = false;                 // +0xC
     std::vector<std::unique_ptr<PhysicsBody>> bodies_;
 };
-
-}  // namespace LyN::Motion
-
-namespace LyN::Motion {
 
 // A body wrapper's shape (the engine's shape wrapper, 0x18 bytes: 0x735770 for a sphere, 0x735DB0
 // a capsule, ...; its handle at +8 is the library body and the entry's index): what the .mtn
@@ -170,17 +169,17 @@ public:
     // through 0x87B4A0: the library body's vt+0x58 with its update, the body woken when its entity
     // is in a world (0x890C60). [I] Then 0x7A0530 on the wrapper's +4 object, null from its
     // construction (0x735DB0) and set by nothing traced: not mirrored (docs/deviations.md T60)
-    void setTransform(const Gear::Mat4& m);
+    void setTransform(const Gear::Mat4& matrix);
 
     // vt+0xA0 (0x736070 -> 0x87A5B0): a capsule's half length (mot::setCapsuleHalfLength)
-    void setCapsuleHalfLength(f32 h);
+    void setCapsuleHalfLength(f32 halfLength);
 
     // vt+0x98 (a sphere's 0x736070 -> 0x87A5B0, a box's 0x736590 -> 0x87A510): its radius / its half extents
-    void setRadius(f32 r);
-    void setHalfExtents(Gear::Vec3 h);
+    void setRadius(f32 radius);
+    void setHalfExtents(Gear::Vec3 halfExtents);
 
     // vt+0x94 (0x736010 -> 0x87B020): a world point inside the shape (mot::Body::containsPoint)
-    bool containsPoint(Gear::Vec3 p) const;
+    bool containsPoint(Gear::Vec3 point) const;
 
     // vt+0x34 (0x736040 -> 0x79FE10): the group's bit (0x87B1D0); with `fromTable` the group's
     // rules from the manager's table (0x735B60 -> 0x79FF60); then the ragdoll's swap for the body's
@@ -193,10 +192,10 @@ public:
     // 0x7A0320: a shape in group 4 on a keyframed body goes to 5, one in 5 on a body that isn't
     // goes to 4, each with its table rules (docs/formats/motion.md 3)
     void swapRagdollGroup(bool keyframed);
-    void setRules(u64 rules);          // vt+0x40 (0x79FF60 -> 0x87B6B0)
-    void setLocalGroup(u32 group);     // vt+0x48 (0x79FEB0 -> 0x87B390: the bit 1 << group)
-    void setLocalRules(u32 rules);     // vt+0x50 (0x79FF10 -> 0x87B430)
-    void setQueryFlags(u64 flags);     // vt+0x58 (0x7A0180 -> 0x87B640)
+    void setRules(u64 rules);       // vt+0x40 (0x79FF60 -> 0x87B6B0)
+    void setLocalGroup(u32 group);  // vt+0x48 (0x79FEB0 -> 0x87B390: the bit 1 << group)
+    void setLocalRules(u32 rules);  // vt+0x50 (0x79FF10 -> 0x87B430)
+    void setQueryFlags(u64 flags);  // vt+0x58 (0x7A0180 -> 0x87B640)
 
     // vt+0x68 (0x79FFB0 -> 0x87B290): the entry's collision detection. Switching it on also makes the
     // body ignore what it overlaps (0x726080, PhysicsBody::ignoreOverlappedBodies)
@@ -204,8 +203,8 @@ public:
 
     // vt+0x6C (0x736CD0 -> 0x87AFF0): the entry collides and detects (its bits 0x2 and 0x4)
     bool detects() const;
-    void setReports(bool on);          // vt+0x60 (0x7A01E0 -> 0x87B2C0)
-    void setFlag10(bool on);           // vt+0x70 (0x7A0040 -> 0x87B330)
+    void setReports(bool on);  // vt+0x60 (0x7A01E0 -> 0x87B2C0)
+    void setFlag10(bool on);   // vt+0x70 (0x7A0040 -> 0x87B330)
 
 private:
     PhysicsBody& body_;
@@ -213,23 +212,12 @@ private:
     const Shape* data_;
 };
 
-}  // namespace LyN::Motion
-
-namespace LyN::MotionLibrary {
-struct Constraint;
-}
-
 // The engine's joint wrapper (0x72AB70, 0x24 bytes, vtable 0xCA2198; docs/formats/motion.md 4.6):
 // the library joint it was made with, its base (+8) and attached (+0xC) body wrappers, and the
 // motor's state the engine keeps beside the library's: a spherical joint's motor switch (+0x14)
 // and strength (+0x18), a hinge's motor mode (+0x1C) and strength (+0x20). The strength s in
 // [0, 1] becomes the library's maximum impulse rate 10^(6·s) − 1 (0x72AC60); a strength of 0
 // turns the motor off (0x72B900, 0x72B970).
-namespace LyN::Motion {
-
-class PhysicsBody;
-struct MtnConstraint;
-
 class Joint final : public physics::Joint {
 public:
     Joint(LyN::MotionLibrary::Constraint& library, PhysicsBody& base, PhysicsBody& attached)
@@ -241,7 +229,7 @@ public:
     // 0x87C2D0 / 0x87C4B0 / 0x87C3A0: the library joint of the base and attached bodies, in the
     // entity when they're of one (0x8E4420), else in the world (0x890D00)
     static LyN::MotionLibrary::Constraint& addLibrary(PhysicsBody& base, PhysicsBody& attached,
-                                                      std::unique_ptr<LyN::MotionLibrary::Constraint> j);
+                                                      std::unique_ptr<LyN::MotionLibrary::Constraint> libraryJoint);
 
     // 0x72B1E0: a point-to-point joint (the library's, 0x87C3A0, its name a debug name) from `base`
     // at `anchorBase` to `attached` at `anchorAttached`; `attached`'s parent joint when both are of
@@ -264,7 +252,7 @@ public:
 
     // vt+0x18 (0x72B840): a spherical joint's motor target (the relative rotation, 0x79F8A0), when
     // its motor is on (0x87C800, then a wake of body A)
-    void setSphericalTarget(const Gear::Mat4& m);
+    void setSphericalTarget(const Gear::Mat4& matrix);
 
     // vt+0x1C / +0x20 (0x72B580, 0x72B6D0): a hinge's motor mode (then 0x72B900 and the info +0x5C,
     // 0x72B9D0)
@@ -276,7 +264,7 @@ public:
 
     // 0x72B5E0 / 0x72B790 (through 0x7297B0): the motor's strength: the library's gain, then the
     // motor applied, the strength kept in the constraint's info (+0x68 / +0x8C)
-    void setStrength(f32 s);
+    void setStrength(f32 strength);
 
     // Set at the creation (0x72B030, 0x72B2C0)
     bool sphericalMotor_ = false;  // +0x14
@@ -289,13 +277,11 @@ public:
 
 private:
     LyN::MotionLibrary::Constraint* library_;  // +0x10
-    PhysicsBody* base_;         // +8
-    PhysicsBody* attached_;     // +0xC
+    PhysicsBody* base_;                        // +8
+    PhysicsBody* attached_;                    // +0xC
 };
 
 // 0x72AC60: 10^(6·clamp(s, 0, 1)) − 1 (__libm_sse2_powf)
 f32 motorGain(f32 strength);
 
 }  // namespace LyN::Motion
-
-namespace LyN::Motion {}  // namespace LyN::Motion

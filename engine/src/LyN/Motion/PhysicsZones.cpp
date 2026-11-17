@@ -18,39 +18,53 @@
 #include "Math/vec_angle.h"
 #include "Skeleton/SkeletonModifier.h"
 
-// PhysicsZones (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   zone_door.cpp                         (no class of its own)
-//   zone_floating.cpp                 (no class of its own)
-//   zone_repulsive.cpp               (no class of its own)
+// PhysicsZones (source): the three kinds of zone body, as PhysicsBody members (docs/formats/motion.md 4.8). A zone is a
+// phantom body whose overlap reports (OverlapReport, ContactReports.h) the post-frame remakes (0x799780).
+//   door zone         updateDoorZone: pushes the bodies it overlaps the way the door turns (0x79ECB0)
+//   floating zones    water: damping, sleep thresholds, buoyancy, splashes and ripples (0x79C0F0 .. 0x79D6C0)
+//   repulsive zone    updateRepulsiveZone: pushes the bodies it overlaps away, and refits a capsule (0x79D7D0)
+// Every routine is in the exe's scalar order, in a file built with -ffp-contract=off: each stays whole, because the
+// rounding of its float expressions mirrors the exe's.
+//
+// Was: zone_door.cpp (the door zone's frame), zone_floating.cpp (the floating zones), zone_repulsive.cpp (the
+// repulsive zone).
 
 namespace LyN::Motion {
 
-// A door zone's frame (0x79ECB0; docs/formats/motion.md 4.8), in the exe's scalar order.
 namespace {
 
 using Gear::Vec3;
 
-// The object of a body's entity (its MTN modifier's, +0x20), null without one
-const LyN::Objects::GameObject* objectOf(const PhysicsBody& b) {
-    const Modifier* m = b.entity().owner;
-    return m ? m->owner() : nullptr;
+// An overlap report's state (OverlapReport::state, docs/formats/motion.md 4.8): 0 the bodies began to overlap,
+// 2 they've parted, 3 the zone's body was deactivated (0x799F00)
+constexpr u32 kOverlapBegan = 0;
+constexpr u32 kOverlapParted = 2;
+constexpr u32 kOverlapExited = 3;
+
+// The object of a body's entity (its MTN modifier's, +0x20), null without one. Shared by the door and the
+// repulsive zone (one copy in the merged unit)
+const LyN::Objects::GameObject* objectOf(const PhysicsBody& body) {
+    const Modifier* modifier = body.entity().owner;
+    return modifier ? modifier->owner() : nullptr;
 }
+
+// 0x478EA0: (x·x + y·y) + z·z. Shared by the floating and the repulsive zone (one copy in the merged unit)
+f32 len2(Vec3 vector) { return (vector.x * vector.x + vector.y * vector.y) + vector.z * vector.z; }
 
 // (a.x·b.x + a.y·b.y) + a.z·b.z
 f32 dotXYZ(const Vec3& a, const Vec3& b) { return (a.x * b.x + a.y * b.y) + a.z * b.z; }
 
 }  // namespace
 
+// A door zone's frame (0x79ECB0; docs/formats/motion.md 4.8), in the exe's scalar order. One exe routine: kept whole.
 void PhysicsBody::updateDoorZone(f32 dt) {
     // 0x79ECB0: each overlapping body that moves, of another object (as the repulsive zone's),
     // on the side the door turns toward
     const LyN::Objects::GameObject* self = objectOf(*this);
-    const size_t n = overlapReports_.size();  // +0x70, taken first
-    for (size_t i = 0; i < n; i++) {
+    const size_t reportCount = overlapReports_.size();  // +0x70, taken first
+    for (size_t i = 0; i < reportCount; i++) {
         const OverlapReport& report = overlapReports_[i];  // 0x799110
-        if (report.state == 3) continue;
+        if (report.state == kOverlapExited) continue;
         PhysicsBody& other = *report.other;
         if (other.isStatic() || other.keyframed()) continue;  // vt+0xC, vt+0x100
         const LyN::Objects::GameObject* object = objectOf(other);
@@ -59,40 +73,45 @@ void PhysicsBody::updateDoorZone(f32 dt) {
         if (linkOwner == self) continue;
 
         // The zone's matrix (vt+0x7C: rows X, Y, Z, T), the body's box centre (vt+0x1C, 0x7255A0)
-        const Gear::Mat4 m = matrix();
-        const Vec3 x{m.m[0], m.m[1], m.m[2]}, y{m.m[4], m.m[5], m.m[6]}, t{m.m[12], m.m[13], m.m[14]};
+        const Gear::Mat4 zoneMatrix = matrix();
+        const Vec3 axisX{zoneMatrix.m[0], zoneMatrix.m[1], zoneMatrix.m[2]};
+        const Vec3 axisY{zoneMatrix.m[4], zoneMatrix.m[5], zoneMatrix.m[6]};
+        const Vec3 origin{zoneMatrix.m[12], zoneMatrix.m[13], zoneMatrix.m[14]};
         const LyN::MotionLibrary::Aabb box = other.library().proxy.aabb;
-        const Vec3 c{(box.min.x + box.max.x) * 0.5f, (box.min.y + box.max.y) * 0.5f, (box.min.z + box.max.z) * 0.5f};
+        const Vec3 boxCentre{(box.min.x + box.max.x) * 0.5f, (box.min.y + box.max.y) * 0.5f,
+                             (box.min.z + box.max.z) * 0.5f};
 
         // Its offset from the zone's origin, flat; its distance (0x478EA0, √)
-        const Vec3 d{c.x - t.x, c.y - t.y, 0.0f};
-        const f32 r = std::sqrt((d.x * d.x + d.y * d.y) + d.z * d.z);
+        const Vec3 offset{boxCentre.x - origin.x, boxCentre.y - origin.y, 0.0f};
+        const f32 distance = std::sqrt((offset.x * offset.x + offset.y * offset.y) + offset.z * offset.z);
 
         // The zone's yaw rate (vt+0x2C along 0xDB9350, (0, 0, 1)) and the arc its turn sweeps at r
         // this frame: 2r·sin(ω·dt / 2)
-        const Vec3 w = angularVelocity();
-        const f32 omega = (w.x * 0.0f + w.y * 0.0f) + w.z * 1.0f;
-        const f32 twoR = 2.0f * r;
-        const f32 arc = twoR * LyN::CRuntime::libm_sse2_sinf((omega * dt) * 0.5f);
+        const Vec3 angular = angularVelocity();
+        const f32 omega = (angular.x * 0.0f + angular.y * 0.0f) + angular.z * 1.0f;
+        const f32 twoRadius = 2.0f * distance;
+        const f32 arc = twoRadius * LyN::CRuntime::libm_sse2_sinf((omega * dt) * 0.5f);
 
         // The body's side of the zone along its Y and the turn's sign must agree (COMISS: a NaN
         // counts as negative; UCOMISS: unequal when either is)
-        const f32 side = dotXYZ(d, y) < 0.0f || std::isnan(dotXYZ(d, y)) ? -1.0f : 1.0f;
+        const f32 side = dotXYZ(offset, axisY) < 0.0f || std::isnan(dotXYZ(offset, axisY)) ? -1.0f : 1.0f;
         const f32 turn = omega < 0.0f || std::isnan(omega) ? -1.0f : 1.0f;
         if (!(side == turn)) continue;
 
         // Its velocity (vt+0x24): along Y set to the door's sensibility × RotationStrength ×
         // arc / dt, along X to the sensibility × CentrifugalStrength; woken (vt+0x20)
-        Vec3 v = other.linearVelocity();
-        const f32 vy = dotXYZ(v, y);
-        v = {v.x - y.x * vy, v.y - y.y * vy, v.z - y.z * vy};
-        const f32 along = ((other.doorSensibility * door.rotationStrength) * arc) / dt;
-        v = {v.x + y.x * along, v.y + y.y * along, v.z + y.z * along};
-        const f32 vx = dotXYZ(v, x);
-        v = {v.x - x.x * vx, v.y - x.y * vx, v.z - x.z * vx};
-        const f32 out = other.doorSensibility * door.centrifugalStrength;
-        v = {v.x + x.x * out, v.y + x.y * out, v.z + x.z * out};
-        other.setLinearVelocity(v, true);
+        Vec3 velocity = other.linearVelocity();
+        const f32 alongYBefore = dotXYZ(velocity, axisY);
+        velocity = {velocity.x - axisY.x * alongYBefore, velocity.y - axisY.y * alongYBefore,
+                    velocity.z - axisY.z * alongYBefore};
+        const f32 alongY = ((other.doorSensibility * door.rotationStrength) * arc) / dt;
+        velocity = {velocity.x + axisY.x * alongY, velocity.y + axisY.y * alongY, velocity.z + axisY.z * alongY};
+        const f32 alongXBefore = dotXYZ(velocity, axisX);
+        velocity = {velocity.x - axisX.x * alongXBefore, velocity.y - axisX.y * alongXBefore,
+                    velocity.z - axisX.z * alongXBefore};
+        const f32 alongX = other.doorSensibility * door.centrifugalStrength;
+        velocity = {velocity.x + axisX.x * alongX, velocity.y + axisX.y * alongX, velocity.z + axisX.z * alongX};
+        other.setLinearVelocity(velocity, true);
     }
 }
 
@@ -103,8 +122,45 @@ void PhysicsBody::updateDoorZone(f32 dt) {
 // scalar order: 0x79C0F0, 0x79C010, 0x79C6D0, 0x79D140, 0x79D6C0 and their helpers.
 namespace {
 
-// 0x478EA0: (x·x + y·y) + z·z
-f32 len2(Vec3 v) { return (v.x * v.x + v.y * v.y) + v.z * v.z; }
+// PhysicsBody::flags (+0x14): 0x1000 the body is in a floating zone
+constexpr u32 kBodyFlagInFloatingZone = 0x1000;
+
+// The zone's two effects and sounds (its .mtn body's templates +0xE8 + 4i and sounds +0xF8 + 4i): the splash
+// (with its sound) and the ripples
+constexpr u32 kFloatingSplash = 0;
+constexpr u32 kFloatingRipples = 1;
+
+// A kept damping or sleep threshold with nothing kept (set to −1 after the restore)
+constexpr f32 kNothingSaved = -1.0f;
+
+// The sleep thresholds (+0xA4 .. +0xAC, the zone's +0x100 .. +0x108): linear velocity, angular velocity, still duration
+constexpr int kSleepThresholdCount = 3;
+
+// 0x724D90: the library's damping, 1 − 10^(−6·damping)
+constexpr f32 kDampingBase = 10.0f;
+constexpr f32 kDampingExponentScale = -6.0f;
+
+// The water waves only within 20 m of view 0's camera (0x79C6D0)
+constexpr f32 kWaveNearDistance = 20.0f;
+
+// The cosine's argument (0xAA20CC): the wave's fraction of its wavelength × 2π
+constexpr f32 kTwoPi = 6.2831855f;
+
+// The zone's density × 1000 (0x79C6D0)
+constexpr f32 kDensityScale = 1000.0f;
+
+// A splash and its sound are skipped for an entity activated within the last 20 physics frames (0x79D140)
+constexpr u32 kRecentActivationFrames = 20;
+
+// The splash sound's parameter (SLib vt+0x88, 0x79BB30): the entity's speed clamped to 2..6, × 0.5, times its speed
+// clamped to 0.25..1.5, × 4 (0x79D140)
+constexpr u32 kSoundParameterSplashSpeed = 0x7D;
+constexpr f32 kSoundFirstMin = 2.0f;
+constexpr f32 kSoundFirstMax = 6.0f;
+constexpr f32 kSoundFirstScale = 0.5f;
+constexpr f32 kSoundSecondMin = 0.25f;
+constexpr f32 kSoundSecondMax = 1.5f;
+constexpr f32 kSoundSecondScale = 4.0f;
 
 // 0x479410: the distance between two points, √(((a.y − b.y)² + (a.x − b.x)²) + (a.z − b.z)²)
 f32 distance(Vec3 a, Vec3 b) {
@@ -118,20 +174,20 @@ Vec3 centre(const Vec3 box[2]) {
 }
 
 // 0x724D90: the library's damping (as Motion/PhysicsBody.cpp's)
-f32 dampingToLibrary(f32 d) {
-    const f32 a = (d - 0.0f >= 0.0f) ? d : 0.0f;
-    const f32 b = (1.0f - d >= 0.0f) ? a : 1.0f;
-    return 1.0f - LyN::CRuntime::libm_sse2_powf(10.0f, -6.0f * b);
+f32 dampingToLibrary(f32 damping) {
+    const f32 atLeastZero = (damping - 0.0f >= 0.0f) ? damping : 0.0f;
+    const f32 atMostOne = (1.0f - damping >= 0.0f) ? atLeastZero : 1.0f;
+    return 1.0f - LyN::CRuntime::libm_sse2_powf(kDampingBase, kDampingExponentScale * atMostOne);
 }
 
 // 0x79C5A0(object, on, scale): the object's first PAR modifier (0x6339A0(10, 0)): its global size
 // (+0x1AC) × scale, then each of its sub-systems' emission on or off (0x7E96E0)
-void particlesSet(LyN::Objects::GameObject* o, bool on, f32 scale) {
-    if (!o) return;
-    auto* par = static_cast<LyN::Particles::Modifier*>(o->modifier(LyN::Particles::kComponent, 0));
-    if (!par) return;
-    par->globalSizeScale(scale);
-    par->emittingSet(on);
+void particlesSet(LyN::Objects::GameObject* object, bool on, f32 scale) {
+    if (!object) return;
+    auto* particles = static_cast<LyN::Particles::Modifier*>(object->modifier(LyN::Particles::kComponent, 0));
+    if (!particles) return;
+    particles->globalSizeScale(scale);
+    particles->emittingSet(on);
 }
 
 }  // namespace
@@ -140,20 +196,23 @@ void PhysicsBody::setFloatingZone(PhysicsBody* zone) {
     // 0x79C0F0
     if (zone == floatingZone) return;
     const bool movable = !isStatic();  // vt+0xC
-    LyN::MotionLibrary::RigidBody* r = rigid();
+    LyN::MotionLibrary::RigidBody* libraryBody = rigid();
     if (floatingZone) {
         // Out of the old one (flag 0x1000 cleared): its own damping (0x729580 with +0x9C, every axis;
         // +0x24 = +0xA0 and the library's) and sleep thresholds (+0xA4 .. +0xAC) back, each kept
         // value −1 after
-        flags &= ~0x1000u;
+        flags &= ~kBodyFlagInFloatingZone;
         setLinearDampingAxes(savedLinearDamping, savedLinearDamping, savedLinearDamping);
-        savedLinearDamping = -1.0f;
+        savedLinearDamping = kNothingSaved;
         angularDamping_ = savedAngularDamping;
-        if (movable && r) r->angularDamping = dampingToLibrary(angularDamping_);  // 0x87FFD0
-        savedAngularDamping = -1.0f;
-        for (int i = 0; i < 3; i++) {
-            if (movable && r) r->sleepThresholds[i] = savedSleeping[i];  // 0x8801B0, 0x880190, 0x8801D0
-            savedSleeping[i] = -1.0f;
+        if (movable && libraryBody) libraryBody->angularDamping = dampingToLibrary(angularDamping_);  // 0x87FFD0
+        savedAngularDamping = kNothingSaved;
+        for (int i = 0; i < kSleepThresholdCount; i++) {
+            if (movable && libraryBody) {
+                libraryBody->sleepThresholds[i] = savedSleeping[i];  // 0x8801B0, 0x880190, 0x8801D0
+            }
+
+            savedSleeping[i] = kNothingSaved;
         }
     }
 
@@ -162,18 +221,20 @@ void PhysicsBody::setFloatingZone(PhysicsBody* zone) {
         // Into the new one (flag 0x1000): its own kept, the zone's applied: the linear damping
         // horizontal, horizontal, vertical (0x79C640), the angular (+0xF8), the sleep thresholds
         // (+0x100 .. +0x108; the kept ones the library's, 0 for a static body)
-        flags |= 0x1000u;
+        flags |= kBodyFlagInFloatingZone;
         savedLinearDamping = linearDamping_[0];
         setLinearDampingAxes(zone->floating.linearHorizontalDamping, zone->floating.linearHorizontalDamping,
                              zone->floating.linearVerticalDamping);
         savedAngularDamping = angularDamping_;
         angularDamping_ = zone->floating.angularDamping;
-        if (movable && r) r->angularDamping = dampingToLibrary(angularDamping_);
-        const f32 zoneSleep[3] = {zone->floating.sleepingLinearVelocity, zone->floating.sleepingAngularVelocity,
-                                  zone->floating.sleepingStillDuration};
-        for (int i = 0; i < 3; i++) {
+        if (movable && libraryBody) libraryBody->angularDamping = dampingToLibrary(angularDamping_);
+        const f32 zoneSleep[kSleepThresholdCount] = {zone->floating.sleepingLinearVelocity,
+                                                     zone->floating.sleepingAngularVelocity,
+                                                     zone->floating.sleepingStillDuration};
+
+        for (int i = 0; i < kSleepThresholdCount; i++) {
             savedSleeping[i] = movable ? sleepingThreshold(u32(i)) : 0.0f;  // 0x87FD90 / 0x87FD50 / 0x87FDC0
-            if (movable && r) r->sleepThresholds[i] = zoneSleep[i];
+            if (movable && libraryBody) libraryBody->sleepThresholds[i] = zoneSleep[i];
         }
     }
 
@@ -184,68 +245,71 @@ void PhysicsBody::releaseFloatingZone() {
     // 0x79C010: each report not of a deactivated body whose body is in this zone, out of it; then
     // every ripple let go (0x79BD50(0))
     for (size_t i = 0; i < overlapReports_.size(); i++) {
-        const OverlapReport& rep = overlapReports_[i];
-        if (rep.state == 3 || !rep.other) continue;
-        if (rep.other->floatingZone == this) rep.other->setFloatingZone(nullptr);
+        const OverlapReport& report = overlapReports_[i];
+        if (report.state == kOverlapExited || !report.other) continue;
+        if (report.other->floatingZone == this) report.other->setFloatingZone(nullptr);
     }
 
     stopRipples(nullptr);
 }
 
-void PhysicsBody::applyBuoyancy(f32 h) {
+// One exe routine (0x79C6D0): kept whole.
+void PhysicsBody::applyBuoyancy(f32 substep) {
     // 0x79C6D0, for a body in a zone that isn't keyframed (vt+0x100) and goes up slower than the
     // zone's VelocityUpMaxNorm (+0xFC, COMISS: a NaN passes no test)
     PhysicsBody* zone = floatingZone;
     if (!zone || keyframed()) return;
-    const Vec3 v = linearVelocity();  // vt+0x24
-    if (!(zone->floating.velocityUpMaxNorm > v.z)) return;
+    const Vec3 velocity = linearVelocity();  // vt+0x24
+    if (!(zone->floating.velocityUpMaxNorm > velocity.z)) return;
     Physics* physics = Physics::instance();
 
     // The world's gravity (0x645820(entity +0x10) vt+0x2C), the body's box and centre, the zone's
     // box and centre
-    const LyN::MotionLibrary::Vec3 g = entity_.managerWorld().library().desc().gravity;
+    const LyN::MotionLibrary::Vec3 gravity = entity_.managerWorld().library().desc().gravity;
     Vec3 box[2];
     boxGet(box);  // vt+0x1C
-    const Vec3 c = centre(box);
+    const Vec3 boxCentre = centre(box);
     Vec3 zoneBox[2];
     zone->boxGet(zoneBox);
-    const Vec3 zc = centre(zoneBox);
+    const Vec3 zoneCentre = centre(zoneBox);
 
     // The water line: the zone's top, waving within 20 m of view 0's camera (the world's +0x7618
     // +0x60, 0x615580): a cosine of the distance from the zone's centre less the wave's speed × the
     // physics time (+0x18, 0x645680), over a wavelength of speed × period, × the half amplitude
     const LyN::Camera::View* view = LyN::Camera::view(0);
     const Vec3 eye = view ? Vec3{view->matrix.at(0, 3), view->matrix.at(1, 3), view->matrix.at(2, 3)} : Vec3{};
-    const bool near = 20.0f > distance(eye, c);
+    const bool near = kWaveNearDistance > distance(eye, boxCentre);
     f32 wave = 0.0f;
 
     if (near) {
-        const f32 t = physics ? physics->time() : 0.0f;
-        const f32 length = zone->floating.waveSpeed * zone->floating.wavePeriod;
-        const f32 d = distance(zc, c);
-        const f32 x = d - zone->floating.waveSpeed * t;
-        const f32 m = f32(std::fmod(double(x), double(length)));  // _CIfmod (0xAA20D2) on doubles
+        const f32 physicsTime = physics ? physics->time() : 0.0f;
+        const f32 wavelength = zone->floating.waveSpeed * zone->floating.wavePeriod;
+        const f32 distanceToCentre = distance(zoneCentre, boxCentre);
+        const f32 travelled = distanceToCentre - zone->floating.waveSpeed * physicsTime;
+        const f32 remainder = f32(std::fmod(double(travelled), double(wavelength)));  // _CIfmod (0xAA20D2) on doubles
 
-        wave = LyN::CRuntime::libm_sse2_cosf((m / length) * 6.2831855f);  // 0xAA20CC
+        wave = LyN::CRuntime::libm_sse2_cosf((remainder / wavelength) * kTwoPi);  // 0xAA20CC
     }
 
     const f32 level = wave * zone->floating.waveHalfAmplitude + zoneBox[1].z;
 
     // The submerged fraction (+0xBC): 1 with the box's top under the line, else the part below it
     const Gear::Mat4 world = matrix();  // vt+0x7C
-    const Vec3 bc = {(box[0].x + box[1].x) * 0.5f, (box[0].y + box[1].y) * 0.5f, (box[0].z + box[1].z) * 0.5f};
+    const Vec3 impulseCentre = {(box[0].x + box[1].x) * 0.5f, (box[0].y + box[1].y) * 0.5f,
+                                (box[0].z + box[1].z) * 0.5f};
+
     submerged = 1.0f;
     if (box[1].z > level) submerged = (level - box[0].z) / (box[1].z - box[0].z);
     if (!(submerged > 0.0f)) return;
 
     // Upward, ((((volume × f) × f) × density·1000) × −g.z) × h × the body's sensibility (+0x8C)
     const f32 volumeNow = volume();  // vt+0x50
-    const f32 density = zone->floating.density * 1000.0f;
-    const f32 up = ((((volumeNow * submerged) * submerged) * density) * -g.z) * h * floatingSensibility;
-    const Vec3 j = {0.0f, 0.0f, up};
+    const f32 density = zone->floating.density * kDensityScale;
+    const f32 up = ((((volumeNow * submerged) * submerged) * density) * -gravity.z) * substep * floatingSensibility;
+    const Vec3 impulse = {0.0f, 0.0f, up};
 
     // At the box's centre (+0xB0) ...
-    buoyancyPoint = bc;
+    buoyancyPoint = impulseCentre;
     if (1.0f > submerged) {
         // ... lowered, partly out of the water, toward its submerged part: the half extents of the
         // box with the body's inertia and mass (vt+0x64, in the body's frame; vt+0x44), a² = ((−I00 +
@@ -257,44 +321,46 @@ void PhysicsBody::applyBuoyancy(f32 h) {
         const f32 i00 = (inertia.row[0].x * 1.0f + inertia.row[0].y * 0.0f) + inertia.row[0].z * 0.0f;
         const f32 i11 = (inertia.row[1].x * 0.0f + inertia.row[1].y * 1.0f) + inertia.row[1].z * 0.0f;
         const f32 i22 = (inertia.row[2].x * 0.0f + inertia.row[2].y * 0.0f) + inertia.row[2].z * 1.0f;
-        const f32 k = 3.0f / (2.0f * mass);
-        const f32 a = std::sqrt(((-i00 + i11) + i22) * k);
-        const f32 b = std::sqrt(((i00 - i11) + i22) * k);
-        const f32 cc = std::sqrt(((i00 + i11) - i22) * k);
+        const f32 extentScale = 3.0f / (2.0f * mass);
+        const f32 halfExtentX = std::sqrt(((-i00 + i11) + i22) * extentScale);
+        const f32 halfExtentY = std::sqrt(((i00 - i11) + i22) * extentScale);
+        const f32 halfExtentZ = std::sqrt(((i00 + i11) - i22) * extentScale);
         const Vec3 down = {0.0f, 0.0f, -1.0f};
         auto dotDown = [&](Vec3 axis) { return (down.x * axis.x + down.y * axis.y) + down.z * axis.z; };
-        const Vec3 xa = {world.m[0] * a, world.m[1] * a, world.m[2] * a};
-        const Vec3 ya = {world.m[4] * b, world.m[5] * b, world.m[6] * b};
-        const Vec3 za = {world.m[8] * cc, world.m[9] * cc, world.m[10] * cc};
-        const f32 out = 1.0f - submerged;
-        const Vec3 o = {dotDown(xa) * out, dotDown(ya) * out, dotDown(za) * out};
+        const Vec3 extentX = {world.m[0] * halfExtentX, world.m[1] * halfExtentX, world.m[2] * halfExtentX};
+        const Vec3 extentY = {world.m[4] * halfExtentY, world.m[5] * halfExtentY, world.m[6] * halfExtentY};
+        const Vec3 extentZ = {world.m[8] * halfExtentZ, world.m[9] * halfExtentZ, world.m[10] * halfExtentZ};
+        const f32 emerged = 1.0f - submerged;
+        const Vec3 lowering = {dotDown(extentX) * emerged, dotDown(extentY) * emerged, dotDown(extentZ) * emerged};
 
         // 0x48D030: ((m4·y + x·m0) + m8·z) + T, T the box's centre
-        buoyancyPoint = {((world.m[4] * o.y + o.x * world.m[0]) + world.m[8] * o.z) + bc.x,
-                         ((world.m[1] * o.x + world.m[5] * o.y) + world.m[9] * o.z) + bc.y,
-                         ((world.m[2] * o.x + world.m[6] * o.y) + world.m[10] * o.z) + bc.z};
+        buoyancyPoint = {
+            ((world.m[4] * lowering.y + lowering.x * world.m[0]) + world.m[8] * lowering.z) + impulseCentre.x,
+            ((world.m[1] * lowering.x + world.m[5] * lowering.y) + world.m[9] * lowering.z) + impulseCentre.y,
+            ((world.m[2] * lowering.x + world.m[6] * lowering.y) + world.m[10] * lowering.z) + impulseCentre.z};
     }
 
     // vt+0x34: the impulse at that point, neither scaled as a shot's, woken within the 20 m
-    applyImpulseAt(j, buoyancyPoint, false, near);
+    applyImpulseAt(impulse, buoyancyPoint, false, near);
 }
 
 void PhysicsBody::floatingZoneExits() {
     // 0x79D6C0: each deactivated body's report (state 3): its ripples let go (0x79BD50)
-    const size_t n = overlapReports_.size();
-    for (size_t i = 0; i < n && i < overlapReports_.size(); i++)
-        if (overlapReports_[i].state == 3) stopRipples(overlapReports_[i].other);
+    const size_t reportCount = overlapReports_.size();
+    for (size_t i = 0; i < reportCount && i < overlapReports_.size(); i++)
+        if (overlapReports_[i].state == kOverlapExited) stopRipples(overlapReports_[i].other);
 }
 
+// One exe routine (0x79D140): kept whole.
 void PhysicsBody::updateFloatingZone() {
     // 0x79D140: this frame's reports (their count taken first)
     Physics* physics = Physics::instance();
-    const size_t n = overlapReports_.size();
-    for (size_t i = 0; i < n && i < overlapReports_.size(); i++) {
-        const OverlapReport rep = overlapReports_[i];
-        PhysicsBody* other = rep.other;
+    const size_t reportCount = overlapReports_.size();
+    for (size_t i = 0; i < reportCount && i < overlapReports_.size(); i++) {
+        const OverlapReport report = overlapReports_[i];
+        PhysicsBody* other = report.other;
         if (!other) continue;
-        if (rep.state == 0) {
+        if (report.state == kOverlapBegan) {
             // Began: a body that moves takes the zone (0x79C0F0)
             if (other->isStatic()) continue;
             other->setFloatingZone(this);
@@ -311,37 +377,38 @@ void PhysicsBody::updateFloatingZone() {
 
             // The splash's scale the box's diagonal (0x72DEE0 × 2), the ripples' its diagonal across
             // (0x79BF20 × 2): √((dx·dx + dy·dy) + dz·dz)·0.5, then × 2
-            const Vec3 d = {entityBox[1].x - entityBox[0].x, entityBox[1].y - entityBox[0].y,
-                            entityBox[1].z - entityBox[0].z};
-            const f32 splashScale = (std::sqrt(len2(d)) * 0.5f) * 2.0f;
-            const f32 rippleScale = (std::sqrt(len2({d.x, d.y, 0.0f})) * 0.5f) * 2.0f;
+            const Vec3 extent = {entityBox[1].x - entityBox[0].x, entityBox[1].y - entityBox[0].y,
+                                 entityBox[1].z - entityBox[0].z};
+            const f32 splashScale = (std::sqrt(len2(extent)) * 0.5f) * 2.0f;
+            const f32 rippleScale = (std::sqrt(len2({extent.x, extent.y, 0.0f})) * 0.5f) * 2.0f;
 
             // The sound's parameter 0x7D: (its speed within 2..6) × 0.5 × (its speed within 0.25..1.5) × 4
-            Vec3 vel;
-            other->linearVelocityGet(&vel);  // vt+0x24
-            const f32 s1 = std::sqrt(len2(vel));
-            f32 a = s1;
-            if (s1 - 2.0f < 0.0f) a = 2.0f;
-            const f32 slow = (6.0f - s1 < 0.0f) ? 6.0f : a;
-            const f32 k1 = slow * 0.5f;
-            const f32 s2 = std::sqrt(len2(vel));
-            f32 b = s2;
+            // (the two factors are named by their order: the first is the speed within 2..6)
+            Vec3 velocity;
+            other->linearVelocityGet(&velocity);  // vt+0x24
+            const f32 speedFirst = std::sqrt(len2(velocity));
+            f32 atLeastFirstMin = speedFirst;
+            if (speedFirst - kSoundFirstMin < 0.0f) atLeastFirstMin = kSoundFirstMin;
+            const f32 clampedFirst = (kSoundFirstMax - speedFirst < 0.0f) ? kSoundFirstMax : atLeastFirstMin;
+            const f32 firstFactor = clampedFirst * kSoundFirstScale;
+            const f32 speedSecond = std::sqrt(len2(velocity));
+            f32 atLeastSecondMin = speedSecond;
 
-            if (s2 - 0.25f < 0.0f) b = 0.25f;
-            const f32 fast = (1.5f - s2 < 0.0f) ? 1.5f : b;
-            const f32 k2 = fast * 4.0f;
-            const f32 parameter = k1 * k2;
+            if (speedSecond - kSoundSecondMin < 0.0f) atLeastSecondMin = kSoundSecondMin;
+            const f32 clampedSecond = (kSoundSecondMax - speedSecond < 0.0f) ? kSoundSecondMax : atLeastSecondMin;
+            const f32 secondFactor = clampedSecond * kSoundSecondScale;
+            const f32 parameter = firstFactor * secondFactor;
 
             // The splash and its sound, unless its entity was activated within the last 20 physics
             // frames (+0x158, 0xBCA130: the manager's +0x14)
-            const bool recent = physics && other->entity().activationFrame + 20u > physics->frame();
+            const bool recent = physics && other->entity().activationFrame + kRecentActivationFrames > physics->frame();
             if (!recent) {
-                spawnFloatingEffect(0, *other, at, splashScale);  // 0x79BC20(0, …)
-                playFloatingSound(0, *other, parameter);          // 0x79BB30(0, …)
+                spawnFloatingEffect(kFloatingSplash, *other, at, splashScale);  // 0x79BC20(0, …)
+                playFloatingSound(kFloatingSplash, *other, parameter);  // 0x79BB30(0, …)
             }
 
-            spawnFloatingEffect(1, *other, at, rippleScale);  // 0x79BC20(1, …): the ripples
-        } else if (rep.state == 2) {
+            spawnFloatingEffect(kFloatingRipples, *other, at, rippleScale);  // 0x79BC20(1, …): the ripples
+        } else if (report.state == kOverlapParted) {
             // Parted: out of the zone (0x79C0F0(0)), its ripples let go (0x79BD50)
             if (other->isStatic()) continue;
             other->setFloatingZone(nullptr);
@@ -362,41 +429,41 @@ void PhysicsBody::updateFloatingZone() {
         }
 
         const PhysicsBody* body = ripples_[i].body;
-        const Vec3 p = {body->buoyancyPoint.x, body->buoyancyPoint.y, zoneBox[1].z};
-        effect->posSet(&p);
+        const Vec3 position = {body->buoyancyPoint.x, body->buoyancyPoint.y, zoneBox[1].z};
+        effect->posSet(&position);
         const bool under = body->submerged == 1.0f;  // UCOMISS with the parity: a NaN isn't
         particlesSet(effect, !under, 1.0f);
     }
 }
 
-void PhysicsBody::spawnFloatingEffect(u32 i, PhysicsBody& body, Vec3 position, f32 scale) {
+void PhysicsBody::spawnFloatingEffect(u32 effectIndex, PhysicsBody& body, Vec3 position, f32 scale) {
     // 0x79BC20: the zone's .mtn body's template i (+0xE8 + 4i) copied (vt+0x80(1)), placed there
     // (vt+0x1C), applied (vt+0x6C(1)) and rendered (vt+0x74(1)), its particles scaled and emitting
     // (0x79C5A0); the ripples' copy (i 1) kept with its body (+0x11C)
-    LyN::Objects::GameObject* model = motionBody ? motionBody->floatingEffect(i) : nullptr;
+    LyN::Objects::GameObject* model = motionBody ? motionBody->floatingEffect(effectIndex) : nullptr;
     if (!model) return;
-    OBJ* made = model->duplicate(true);
-    if (!made) return;
-    LyN::Objects::GameObject* copy = LyN::Objects::GameObject::from(made);
+    OBJ* duplicate = model->duplicate(true);
+    if (!duplicate) return;
+    LyN::Objects::GameObject* copy = LyN::Objects::GameObject::from(duplicate);
     copy->posSet(&position);
     copy->controlApplySet(true);
     copy->controlRenderSet(true);
     particlesSet(copy, true, scale);
-    if (i == 1) ripples_.push_back({&body, copy->ref()});  // 0x723C00, vt+0x14, 0x857EC0
+    if (effectIndex == kFloatingRipples) ripples_.push_back({&body, copy->ref()});  // 0x723C00, vt+0x14, 0x857EC0
 }
 
-void PhysicsBody::playFloatingSound(u32 i, PhysicsBody& body, f32 parameter) {
+void PhysicsBody::playFloatingSound(u32 soundIndex, PhysicsBody& body, f32 parameter) {
     // 0x79BB30: the zone's sound i (+0xF8 + 4i) played (0x72ED60) on the surface of the body's first
     // shape (its .mtn shape's sound material, +0x14; 0 without a shape) for the zone's modifier,
     // following the zone's object (its +0x14's +0x20), then its parameter 0x7D (SLib vt+0x88)
     if (!motionBody) return;
     u32 surface = 0;
     if (!body.shapes().empty()) surface = body.shapes()[0]->data().soundMaterialId;
-    Modifier& m = motionBody->owner();
-    const i32 h = soundPlay(motionBody->floatingSound(i), surface, m.owner(), m);
+    Modifier& modifier = motionBody->owner();
+    const i32 instance = soundPlay(motionBody->floatingSound(soundIndex), surface, modifier.owner(), modifier);
     Physics* physics = Physics::instance();
 
-    if (physics && physics->sound) physics->sound->instanceParamSet(h, 0x7D, parameter);
+    if (physics && physics->sound) physics->sound->instanceParamSet(instance, kSoundParameterSplashSpeed, parameter);
 }
 
 void PhysicsBody::stopRipples(const PhysicsBody* body) {
@@ -405,21 +472,21 @@ void PhysicsBody::stopRipples(const PhysicsBody* body) {
         if (!body || ripples_[i].body == body) removeRipple(i);
 }
 
-void PhysicsBody::removeRipple(size_t i) {
+void PhysicsBody::removeRipple(size_t rippleIndex) {
     // 0x79BDD0: its effect, when still there, destroyed (vt+0x88, 0x7106A0(1)); the reference let
     // go and the entry taken out
-    if (LyN::Objects::GameObject* effect = LyN::Objects::GameObject::resolve(ripples_[i].effect))
+    if (LyN::Objects::GameObject* effect = LyN::Objects::GameObject::resolve(ripples_[rippleIndex].effect))
         LyN::Objects::OBJ_DestroyRequest(effect);
-    ripples_.erase(ripples_.begin() + std::ptrdiff_t(i));
+    ripples_.erase(ripples_.begin() + std::ptrdiff_t(rippleIndex));
 }
 
 void PhysicsBody::markOverlapsExited() {
     // 0x799F00
     if (!Physics::instance()) return;
     PhysicsWorld& world = entity_.managerWorld();  // 0x645820(entity +0x10)
-    auto isZone = [&](const PhysicsBody* b) {     // 0x79AD10: in the world's overlap list (+0x6C)
-        for (const PhysicsBody* q : world.overlapReports)
-            if (q == b) return true;
+    auto isZone = [&](const PhysicsBody* candidate) {  // 0x79AD10: in the world's overlap list (+0x6C)
+        for (const PhysicsBody* listed : world.overlapReports)
+            if (listed == candidate) return true;
         return false;
     };
 
@@ -432,13 +499,13 @@ void PhysicsBody::markOverlapsExited() {
 
     // Each zone it overlaps: its reports of this body marked state 3. (A report {3, the zone, this
     // body} also goes onto the zone's list +0x78, 0x79AEC0, which the next 0x799780 clears unread.)
-    const size_t n = overlapReports_.size();
-    for (size_t i = 0; i < n; i++) {
-        if (overlapReports_[i].state == 3) continue;
+    const size_t reportCount = overlapReports_.size();
+    for (size_t i = 0; i < reportCount; i++) {
+        if (overlapReports_[i].state == kOverlapExited) continue;
         PhysicsBody* zone = overlapReports_[i].other;
         if (!zone || !isZone(zone)) continue;
-        for (OverlapReport& r : zone->overlapReports_)
-            if (r.other == this) r.state = 3;
+        for (OverlapReport& zoneReport : zone->overlapReports_)
+            if (zoneReport.other == this) zoneReport.state = kOverlapExited;
     }
 }
 
@@ -454,40 +521,71 @@ namespace {
 // 0x478EA0: (x² + y²) + z². `len2` (the floating zone's) and `objectOf` (the door zone's: a body's entity's MTN
 // modifier's object, +0x20, null without one) above are used here: one copy of each in the merged unit.
 
+// PhysicsBody::flags (+0x14): 0x200 the zone pushes all round (also behind its motion), 0x4000 a capsule following
+// the skeleton
+constexpr u32 kBodyFlagRepulsiveAllRound = 0x200;
+constexpr u32 kBodyFlagCapsuleFollowsSkeleton = 0x4000;
+
+// The engine's shape type of a capsule (PhysicsShape::type(): 1 sphere, 2 box, 3 capsule, 4 hull, 5 mesh)
+constexpr u32 kEngineShapeCapsule = 3;
+
+// A direction is taken from a vector longer than this (else it stays zero)
+constexpr f32 kMinDirectionLength = 0.001f;
+
+// The zone's speed is at most 5 for the push
+constexpr f32 kMaxZoneSpeed = 5.0f;
+
+// The zone's velocity is turned half way toward the body: the angle × −0.5 (0x79D7D0)
+constexpr f32 kTurnTowardBody = -0.5f;
+
+// A length at or below this counts as zero: the turned direction then normalises by 1, the capsule isn't refitted
+constexpr f32 kTinyLength = 1e-7f;
+
+// The push wakes the body above this size
+constexpr f32 kWakeImpulse = 0.2f;
+
+// The capsule follows the skeleton between the middles of four bones (A0, A1 and B0, B1: repulsive.bones)
+constexpr int kCapsuleBoneCount = 4;
+
 // 0x7255A0: a box's centre, (min + max)·0.5
-Vec3 centre(const LyN::MotionLibrary::Aabb& b) {
-    return {(b.min.x + b.max.x) * 0.5f, (b.min.y + b.max.y) * 0.5f, (b.min.z + b.max.z) * 0.5f};
+Vec3 centre(const LyN::MotionLibrary::Aabb& box) {
+    return {(box.min.x + box.max.x) * 0.5f, (box.min.y + box.max.y) * 0.5f, (box.min.z + box.max.z) * 0.5f};
 }
 
 // 0x5D09D0 (its only caller is 0x79D7D0): v turned by `angle` about `axis`, clockwise (the sine
 // term is perp × the unit axis): proj = ((a.x·v.x + a.y·v.y) + a.z·v.z) / ((a.x² + a.y²) + a.z²),
 // perp = v − a·proj, out = ((perp·cos + s·(perp × n)) + a·proj) per component, n = a·(1/√|a|²)
-Vec3 rotate(const Vec3& v, f32 angle, const Vec3& a) {
-    const f32 proj = ((a.x * v.x + a.y * v.y) + a.z * v.z) / ((a.x * a.x + a.y * a.y) + a.z * a.z);
-    const Vec3 pa = {a.x * proj, a.y * proj, a.z * proj};
-    const Vec3 perp = {v.x - pa.x, v.y - pa.y, v.z - pa.z};
-    const f32 c = LyN::CRuntime::libm_sse2_cosf(angle);
-    Vec3 out = {c * perp.x, c * perp.y, c * perp.z};
-    const f32 k = 1.0f / std::sqrt((a.x * a.x + a.y * a.y) + a.z * a.z);
-    const Vec3 n = {k * a.x, k * a.y, k * a.z};
-    const Vec3 w = {n.z * perp.y - n.y * perp.z, n.x * perp.z - n.z * perp.x, n.y * perp.x - n.x * perp.y};
-    const f32 s = LyN::CRuntime::libm_sse2_sinf(angle);
+// (a is `axis`, v is `vector`)
+Vec3 rotate(const Vec3& vector, f32 angle, const Vec3& axis) {
+    const f32 projection = ((axis.x * vector.x + axis.y * vector.y) + axis.z * vector.z) /
+                           ((axis.x * axis.x + axis.y * axis.y) + axis.z * axis.z);
+    const Vec3 alongAxis = {axis.x * projection, axis.y * projection, axis.z * projection};
+    const Vec3 perpendicular = {vector.x - alongAxis.x, vector.y - alongAxis.y, vector.z - alongAxis.z};
+    const f32 cosine = LyN::CRuntime::libm_sse2_cosf(angle);
+    Vec3 rotated = {cosine * perpendicular.x, cosine * perpendicular.y, cosine * perpendicular.z};
+    const f32 inverseLength = 1.0f / std::sqrt((axis.x * axis.x + axis.y * axis.y) + axis.z * axis.z);
+    const Vec3 unitAxis = {inverseLength * axis.x, inverseLength * axis.y, inverseLength * axis.z};
+    const Vec3 cross = {unitAxis.z * perpendicular.y - unitAxis.y * perpendicular.z,
+                        unitAxis.x * perpendicular.z - unitAxis.z * perpendicular.x,
+                        unitAxis.y * perpendicular.x - unitAxis.x * perpendicular.y};
+    const f32 sine = LyN::CRuntime::libm_sse2_sinf(angle);
 
-    out.x = (s * w.x + out.x) + pa.x;
-    out.y = (out.y + s * w.y) + pa.y;
-    out.z = (out.z + s * w.z) + pa.z;
-    return out;
+    rotated.x = (sine * cross.x + rotated.x) + alongAxis.x;
+    rotated.y = (rotated.y + sine * cross.y) + alongAxis.y;
+    rotated.z = (rotated.z + sine * cross.z) + alongAxis.z;
+    return rotated;
 }
 
 }  // namespace
 
+// One exe routine (0x79D7D0): kept whole.
 void PhysicsBody::updateRepulsiveZone() {
     // 0x79D7D0
     const LyN::Objects::GameObject* self = objectOf(*this);
-    const size_t n = overlapReports_.size();  // +0x70, taken first
-    for (size_t i = 0; i < n; i++) {
+    const size_t reportCount = overlapReports_.size();  // +0x70, taken first
+    for (size_t i = 0; i < reportCount; i++) {
         const OverlapReport& report = overlapReports_[i];  // 0x799110
-        if (report.state == 3) continue;
+        if (report.state == kOverlapExited) continue;
         PhysicsBody& other = *report.other;
 
         // A body that moves (vt+0xC, vt+0x100), of another object, and not one the zone's object
@@ -500,100 +598,123 @@ void PhysicsBody::updateRepulsiveZone() {
 
         // Its box (vt+0x1C) and centre, its velocity (vt+0x24; its length, 0x478EA0, unused)
         const LyN::MotionLibrary::Aabb box = other.library().proxy.aabb;
-        const Vec3 c = centre(box);
-        const Vec3 vb = other.linearVelocity();
+        const Vec3 boxCentre = centre(box);
+        const Vec3 bodyVelocity = other.linearVelocity();
 
         // The zone's box centre and velocity: its direction, its speed at most 5
-        const Vec3 zc = centre(library_->proxy.aabb);
-        Vec3 dir = {0.0f, 0.0f, 0.0f};
-        Vec3 vz = linearVelocity();
-        f32 speed = std::sqrt(len2(vz));
+        const Vec3 zoneCentre = centre(library_->proxy.aabb);
+        Vec3 zoneDirection = {0.0f, 0.0f, 0.0f};
+        Vec3 zoneVelocity = linearVelocity();
+        f32 speed = std::sqrt(len2(zoneVelocity));
 
-        if (0.001f < speed) {
-            const f32 k = 1.0f / speed;
-            dir = {vz.x * k, vz.y * k, vz.z * k};
+        if (kMinDirectionLength < speed) {
+            const f32 inverseSpeed = 1.0f / speed;
+            zoneDirection = {zoneVelocity.x * inverseSpeed, zoneVelocity.y * inverseSpeed,
+                             zoneVelocity.z * inverseSpeed};
         }
 
-        if (!(5.0f - speed >= 0.0f)) speed = 5.0f;
-        vz = {dir.x * speed, dir.y * speed, dir.z * speed};
+        if (!(kMaxZoneSpeed - speed >= 0.0f)) speed = kMaxZoneSpeed;
+        zoneVelocity = {zoneDirection.x * speed, zoneDirection.y * speed, zoneDirection.z * speed};
 
         // The horizontal offset from the zone to the body and its direction
-        Vec3 d = {c.x - zc.x, c.y - zc.y, 0.0f};
-        Vec3 nrm = {0.0f, 0.0f, 0.0f};
-        const f32 dist = std::sqrt(len2(d));
+        Vec3 offset = {boxCentre.x - zoneCentre.x, boxCentre.y - zoneCentre.y, 0.0f};
+        Vec3 bodyDirection = {0.0f, 0.0f, 0.0f};
+        const f32 offsetLength = std::sqrt(len2(offset));
 
-        if (0.001f < dist) {
-            const f32 k = 1.0f / dist;
-            nrm = {d.x * k, d.y * k, d.z * k};
+        if (kMinDirectionLength < offsetLength) {
+            const f32 inverseLength = 1.0f / offsetLength;
+            bodyDirection = {offset.x * inverseLength, offset.y * inverseLength, offset.z * inverseLength};
         }
 
         // Behind the zone's motion: left alone, unless the zone pushes all round (flag 0x200)
-        if (!(flags & 0x200) && 0.0f > (d.x * dir.x + d.y * dir.y) + d.z * dir.z) continue;
-        const Vec3 cvec = {nrm.x * repulsive.centrifugal, nrm.y * repulsive.centrifugal, nrm.z * repulsive.centrifugal};
-        Vec3 m = {0.0f, 0.0f, 0.0f};
+        if (!(flags & kBodyFlagRepulsiveAllRound) &&
+            0.0f > (offset.x * zoneDirection.x + offset.y * zoneDirection.y) + offset.z * zoneDirection.z)
+            continue;
+        const Vec3 centrifugalImpulse = {bodyDirection.x * repulsive.centrifugal,
+                                         bodyDirection.y * repulsive.centrifugal,
+                                         bodyDirection.z * repulsive.centrifugal};
+        Vec3 movementImpulse = {0.0f, 0.0f, 0.0f};
 
         // The zone's velocity turned half way toward the body (about Z, 0xDB9350)
         const Vec3 up = {0.0f, 0.0f, 1.0f};
-        const f32 angle = LyN::Math::vecSignedAngle(dir, nrm, up);  // 0xB6BCD0
-        const Vec3 vr = rotate(vz, -0.5f * angle, up);
-        const f32 lr = std::sqrt(len2(vr));
-        const f32 e = lr > 1e-7f ? lr : 1.0f;
-        const f32 ke = 1.0f / e;
-        const Vec3 u = {vr.x * ke, vr.y * ke, vr.z * ke};
+        const f32 angle = LyN::Math::vecSignedAngle(zoneDirection, bodyDirection, up);  // 0xB6BCD0
+        const Vec3 turnedVelocity = rotate(zoneVelocity, kTurnTowardBody * angle, up);
+        const f32 turnedSpeed = std::sqrt(len2(turnedVelocity));
+        const f32 normaliseBy = turnedSpeed > kTinyLength ? turnedSpeed : 1.0f;
+        const f32 inverseTurnedSpeed = 1.0f / normaliseBy;
+        const Vec3 turnedDirection = {turnedVelocity.x * inverseTurnedSpeed, turnedVelocity.y * inverseTurnedSpeed,
+                                      turnedVelocity.z * inverseTurnedSpeed};
 
         // ... when the body is slower along it: the difference, × the movement influence
-        if (lr > (vb.x * u.x + vb.y * u.y) + vb.z * u.z)
-            m = {(vr.x - vb.x) * repulsive.movement, (vr.y - vb.y) * repulsive.movement,
-                 (vr.z - vb.z) * repulsive.movement};
-        const Vec3 imp = {cvec.x + m.x, cvec.y + m.y, cvec.z + m.z};
+        if (turnedSpeed > (bodyVelocity.x * turnedDirection.x + bodyVelocity.y * turnedDirection.y) +
+                              bodyVelocity.z * turnedDirection.z)
+            movementImpulse = {(turnedVelocity.x - bodyVelocity.x) * repulsive.movement,
+                               (turnedVelocity.y - bodyVelocity.y) * repulsive.movement,
+                               (turnedVelocity.z - bodyVelocity.z) * repulsive.movement};
+        const Vec3 totalImpulse = {centrifugalImpulse.x + movementImpulse.x, centrifugalImpulse.y + movementImpulse.y,
+                                   centrifugalImpulse.z + movementImpulse.z};
 
         // The impulse: × the body's mass (vt+0x44), × the strength, × the body's sensibility (+0x90)
         const f32 mass = other.mass();
-        Vec3 j = {imp.x * mass, imp.y * mass, imp.z * mass};
-        j = {j.x * repulsive.strength, j.y * repulsive.strength, j.z * repulsive.strength};
-        const f32 sens = other.repulsiveSensibility;
-        j = {j.x * sens, j.y * sens, j.z * sens};
+        Vec3 impulse = {totalImpulse.x * mass, totalImpulse.y * mass, totalImpulse.z * mass};
+        impulse = {impulse.x * repulsive.strength, impulse.y * repulsive.strength, impulse.z * repulsive.strength};
+        const f32 sensibility = other.repulsiveSensibility;
+        impulse = {impulse.x * sensibility, impulse.y * sensibility, impulse.z * sensibility};
 
         // At the body's centre moved back toward the zone by the rotation factor × its box's
         // largest extent (x against y, then against z; a tie keeps the first)
-        const Vec3 ext = {box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z};
-        const f32 exy = (ext.x - ext.y >= 0.0f) ? ext.x : ext.y;
-        const f32 maxE = (exy - ext.z >= 0.0f) ? exy : ext.z;
-        const f32 k = repulsive.rotationFactor * maxE;
-        const Vec3 p = {c.x - d.x * k, c.y - d.y * k, c.z - d.z * k};
+        const Vec3 extent = {box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z};
+        const f32 largerXY = (extent.x - extent.y >= 0.0f) ? extent.x : extent.y;
+        const f32 largestExtent = (largerXY - extent.z >= 0.0f) ? largerXY : extent.z;
+        const f32 backOff = repulsive.rotationFactor * largestExtent;
+        const Vec3 point = {boxCentre.x - offset.x * backOff, boxCentre.y - offset.y * backOff,
+                            boxCentre.z - offset.z * backOff};
 
         // Woken when the push is above 0.2
-        const bool wake = std::sqrt(len2(imp)) > 0.2f;
-        other.applyImpulseAt(j, p, false, wake);  // vt+0x34
+        const bool wake = std::sqrt(len2(totalImpulse)) > kWakeImpulse;
+        other.applyImpulseAt(impulse, point, false, wake);  // vt+0x34
     }
 
     // A capsule following the skeleton (shape 0 a capsule, flag 0x4000): refitted between the
     // middles of bones A0, A1 and of B0, B1 in the object's space
-    if (shapes_.empty() || shapes_[0]->type() != 3 || !(flags & 0x4000) || !motionBody) return;
+    if (shapes_.empty() || shapes_[0]->type() != kEngineShapeCapsule || !(flags & kBodyFlagCapsuleFollowsSkeleton) ||
+        !motionBody)
+        return;
     LyN::Skeleton::Modifier* skeleton = motionBody->owner().skeleton();  // +4's +0x14's +0x2C
     if (!skeleton) return;
-    Vec3 pos[4];
-    for (int b = 0; b < 4; b++) {
-        if (skeleton->skeleton().find(repulsive.bones[b]) < 0) return;  // 0x635660
-        const Gear::Mat4 m = skeleton->bone(repulsive.bones[b]);         // 0x637F50
-        pos[b] = {m.m[12], m.m[13], m.m[14]};
+    Vec3 bonePositions[kCapsuleBoneCount];
+    for (int i = 0; i < kCapsuleBoneCount; i++) {
+        if (skeleton->skeleton().find(repulsive.bones[i]) < 0) return;  // 0x635660
+        const Gear::Mat4 boneMatrix = skeleton->bone(repulsive.bones[i]);  // 0x637F50
+        bonePositions[i] = {boneMatrix.m[12], boneMatrix.m[13], boneMatrix.m[14]};
     }
 
-    const Vec3 mid1 = {(pos[0].x + pos[1].x) * 0.5f, (pos[0].y + pos[1].y) * 0.5f, (pos[0].z + pos[1].z) * 0.5f};
-    const Vec3 mid2 = {(pos[2].x + pos[3].x) * 0.5f, (pos[2].y + pos[3].y) * 0.5f, (pos[2].z + pos[3].z) * 0.5f};
-    const Vec3 mid = {(mid1.x + mid2.x) * 0.5f, (mid1.y + mid2.y) * 0.5f, (mid1.z + mid2.z) * 0.5f};
+    const Vec3 middleA = {(bonePositions[0].x + bonePositions[1].x) * 0.5f,
+                          (bonePositions[0].y + bonePositions[1].y) * 0.5f,
+                          (bonePositions[0].z + bonePositions[1].z) * 0.5f};
+    const Vec3 middleB = {(bonePositions[2].x + bonePositions[3].x) * 0.5f,
+                          (bonePositions[2].y + bonePositions[3].y) * 0.5f,
+                          (bonePositions[2].z + bonePositions[3].z) * 0.5f};
+    const Vec3 middle = {(middleA.x + middleB.x) * 0.5f, (middleA.y + middleB.y) * 0.5f,
+                         (middleA.z + middleB.z) * 0.5f};
 
     // 0x479410: √((dy² + dx²) + dz²)
-    const f32 dx = mid1.x - mid2.x, dy = mid1.y - mid2.y, dz = mid1.z - mid2.z;
-    const f32 half = std::sqrt((dy * dy + dx * dx) + dz * dz) * 0.5f;
-    if (!(1e-7f < half)) return;
-    const f32 k = 1.0f / (half * 2.0f);
-    const Vec3 axis = {(mid2.x - mid1.x) * k, (mid2.y - mid1.y) * k, (mid2.z - mid1.z) * k};
+    const f32 dx = middleA.x - middleB.x;
+    const f32 dy = middleA.y - middleB.y;
+    const f32 dz = middleA.z - middleB.z;
+    const f32 halfLength = std::sqrt((dy * dy + dx * dx) + dz * dz) * 0.5f;
+
+    if (!(kTinyLength < halfLength)) return;
+    const f32 inverseLength = 1.0f / (halfLength * 2.0f);
+    const Vec3 axis = {(middleB.x - middleA.x) * inverseLength, (middleB.y - middleA.y) * inverseLength,
+                       (middleB.z - middleA.z) * inverseLength};
     Gear::Mat4 frame = LyN::Math::fromYAxis(axis);  // 0xB631A0
 
-    frame.m[12] = mid.x, frame.m[13] = mid.y, frame.m[14] = mid.z;
-    shapes_[0]->setTransform(frame);         // vt+0x1C
-    shapes_[0]->setCapsuleHalfLength(half);  // vt+0xA0
+    frame.m[12] = middle.x;
+    frame.m[13] = middle.y;
+    frame.m[14] = middle.z;
+    shapes_[0]->setTransform(frame);  // vt+0x1C
+    shapes_[0]->setCapsuleHalfLength(halfLength);  // vt+0xA0
 }
 
 }  // namespace LyN::Motion

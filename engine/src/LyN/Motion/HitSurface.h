@@ -7,23 +7,33 @@
 #include "CollisionObject/Gmat.h"
 #include "MotionLibrary/Body.h"
 
-// HitSurface (header): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   hit_surface.h                     (no class of its own)
-//   game_materials.h               (no class of its own)
-//   geometry.h                         (no class of its own)
-//   collision_group.h             (no class of its own)
+// HitSurface (header): what a query hit reads from the body and shape it hit, and the files and tables behind it.
+//   hitSurface, hitGameMaterial   a hit's surface (sound) id and game-material id (0x645540, 0x645210)
+//   loadSurfaceSounds             a .mat's materials' sound ids (MAT_SoundTypeIdGet), loaded once per key
+//   GameMaterials                 a .gml: the game materials and the library material made for each (0x736F70)
+//   MeshGeometry                  a .geo as the mesh and hull shapes take it (0x4CC020): points, triangles, ids
+//   groupQueryFlags, queryFlags, groupRules, collisionRules   the collision groups' rules and query flags
+//
+// Was: hit_surface.h (hitSurface, hitGameMaterial, loadSurfaceSounds), game_materials.h (GameMaterials), geometry.h
+// (MeshGeometry), collision_group.h (the groups' rules and query flags).
+// Specified in docs/formats/motion.md 3 and 3.1.
 
 namespace LyN::Motion {
 
 struct Shape;
+class PhysicsBody;
 
 }  // namespace LyN::Motion
 
 namespace LyN::BigFile {
 class Library;
 }
+
+namespace LyN::MotionLibrary {
+class MeshData;
+}
+
+namespace LyN::Motion {
 
 // A query hit's surface and game material, as the engine's hit reads them from the body and shape
 // it hit (docs/formats/motion.md 3.1): the surface (hit vt+0xC 0x7347D0 -> 0x645540) is a mesh
@@ -33,9 +43,6 @@ class Library;
 // sound material (+0x14) for another shape; the game material (hit vt+0x10 0x7346F0 -> 0x645210)
 // is a mesh shape's triangle's layer-0 id in the .geo's per-triangle game materials (+0x8C,
 // 0x645280: 0 without them), the shape's own (+0x10) for another.
-namespace LyN::Motion {
-
-class PhysicsBody;
 
 // 0x645540: the surface of `body`'s shape entry `entry` at `triangle` (the hit's original triangle
 // index, or −1)
@@ -48,19 +55,9 @@ u32 hitGameMaterial(PhysicsBody& body, u32 entry, u32 triangle);
 // slot or a material not read), loaded once per key; null when the .mat can't be read
 std::shared_ptr<const std::vector<u32>> loadSurfaceSounds(const LyN::BigFile::Library& library, u32 matKey);
 
-}  // namespace LyN::Motion
-
-namespace LyN::Motion {}  // namespace LyN::Motion
-
-namespace LyN::BigFile {
-class Library;
-}
-
 // A .gml as MOTION takes it: the game materials (CollisionObject/Gmat.h, loader 0x736F70) and, for each, the
 // library material the loader makes through physics::Interface vt+0x78 (0x736EE0 -> 0x72BAC0 ->
 // 0x87BD10: its name, friction, restitution and query flags), the record's +0x20 handle.
-namespace LyN::Motion {
-
 struct GameMaterials {
     LyN::CollisionObject::GameMaterialList list;
     std::vector<LyN::MotionLibrary::Material> physics;  // by the list's index
@@ -73,24 +70,11 @@ struct GameMaterials {
 // Loaded once per key; null (logged once) when the .gml can't be read
 std::shared_ptr<const GameMaterials> loadGameMaterials(const LyN::BigFile::Library& library, u32 gmlKey);
 
-}  // namespace LyN::Motion
-
-namespace LyN::Motion {}  // namespace LyN::Motion
-
-namespace LyN::BigFile {
-class Library;
-}
-namespace LyN::MotionLibrary {
-class MeshData;
-}
-
 // A .geo as MOTION's mesh and hull shapes take it (0x4CC020, cached at the geo's +0xE0): its CPU
 // points and, element by element, its triangles' point indices, as the library's shared mesh data
 // (MotionLibrary/Shapes/ShapeMesh.h); and its triangles' game-material ids (the geo's +0x8C, layer 0, read by
 // 0x511E00: 0 when the file has none). Loaded once per key; null (logged once) when the .geo can't
 // be read.
-namespace LyN::Motion {
-
 struct MeshGeometry {
     std::shared_ptr<const LyN::MotionLibrary::MeshData> data;
 
@@ -105,10 +89,6 @@ struct MeshGeometry {
 
 std::shared_ptr<const MeshGeometry> loadMeshGeometry(const LyN::BigFile::Library& library, u32 geoKey);
 std::shared_ptr<const LyN::MotionLibrary::MeshData> loadMeshData(const LyN::BigFile::Library& library, u32 geoKey);
-
-}  // namespace LyN::Motion
-
-namespace LyN::Motion {
 
 // The collision groups' query flags (the physics object's table at +0xC8, 8 bytes per group,
 // filled by 0x647340) and the bits a shape keeps from its file (0x645320: 0x4..0x80). A shape with
