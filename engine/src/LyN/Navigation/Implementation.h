@@ -9,7 +9,7 @@
 #include "Pilot/global_nav_links_manager.h"
 #include "Pilot/ActorManager.h"
 #include "Pilot/NavMeshManager.h"
-#include "Pilot/pathfinder.h"
+#include "Pilot/Pathfinder.h"
 
 // navigation::Implementation (0x70 bytes, constructor 0xB99A30, vtable 0xD1242C; its registry entry
 // 0xD91F84, "navigation::Implementation" for "navigation::Interface"): the gamecode's navigation.

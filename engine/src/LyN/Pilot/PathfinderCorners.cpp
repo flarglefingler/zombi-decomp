@@ -7,7 +7,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "Pilot/NavMeshManager.h"
-#include "Pilot/pathfinder.h"
+#include "Pilot/Pathfinder.h"
 
 namespace LyN::Pilot {
 

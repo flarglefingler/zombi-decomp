@@ -1,4 +1,4 @@
-#include "Pilot/pathfinder.h"
+#include "Pilot/Pathfinder.h"
 
 #include <algorithm>
 
