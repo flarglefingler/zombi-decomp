@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Gear/Types.h"
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Math.h"
 
 // The box round a run of points as the hull's code walks it (quickhull's bounds 0x8F42F0, the
 // shape's box in 0x8F5D10): from the first point, a later one lowers a minimum unless

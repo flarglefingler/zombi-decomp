@@ -3,7 +3,7 @@
 #include <limits>
 
 #include "MotionLibrary/Joints/constraint.h"
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/Math.h"
 
 // A hinge (0x8F08C0, vtable 0xCB2A30, 0xC0 bytes; library id 3; docs/formats/motion_library.md
 // 5.1, 5.2): its description at +0x40, the A and B parts swapped with the bodies; its rows

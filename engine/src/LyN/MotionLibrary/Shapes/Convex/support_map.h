@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Math.h"
 #include "MotionLibrary/Shapes/Convex/Quickhull.h"
 
 // A hull's support map (the hull's +0x8C..+0xA4; docs/formats/motion_library.md 8.1): the unit

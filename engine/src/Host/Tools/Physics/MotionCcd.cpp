@@ -10,11 +10,11 @@
 #include <string>
 #include <vector>
 
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Queries/CcdPass.h"
-#include "MotionLibrary/Entity.h"
+#include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
-#include "MotionLibrary/world.h"
+#include "MotionLibrary/MotWorld.h"
 #include "MotionLibrary/Joints/joint_ccd.h"
 #include "MotionLibrary/Queries/box_descriptor.h"
 #include "MotionLibrary/Queries/contact_box.h"
@@ -22,7 +22,6 @@
 #include "MotionLibrary/Joints/joint_rows.h"
 #include "MotionLibrary/Queries/contact_mesh.h"
 #include "MotionLibrary/Queries/contact_shapes.h"
-#include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Shapes/shape_box.h"
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/ShapeConvex.h"

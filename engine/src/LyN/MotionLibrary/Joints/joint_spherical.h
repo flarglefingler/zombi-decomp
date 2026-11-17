@@ -3,8 +3,7 @@
 #include <limits>
 
 #include "MotionLibrary/Joints/constraint.h"
-#include "MotionLibrary/math.h"
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/Math.h"
 
 // A spherical joint (0x8F0E70, vtable 0xCB2A48, 0xF0 bytes; library id 5;
 // docs/formats/motion_library.md 5.1, 5.2): its description at +0x40, the A and B parts swapped

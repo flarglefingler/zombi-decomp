@@ -13,7 +13,7 @@
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
 #include "Gear/Perf.h"
-#include "MotionLibrary/Entity.h"
+#include "MotionLibrary/RigidBody.h"
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"
 #include "Motion/physics_world.h"

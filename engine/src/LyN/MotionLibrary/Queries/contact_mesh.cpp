@@ -1,6 +1,6 @@
 #include "MotionLibrary/Queries/contact_mesh.h"
 
-#include "MotionLibrary/Collision/gjk_sides.h"
+#include "MotionLibrary/Collision/Gjk.h"
 #include "MotionLibrary/Queries/contact_box.h"
 #include "MotionLibrary/Queries/contact_polytope.h"
 #include "MotionLibrary/Queries/contact_round.h"

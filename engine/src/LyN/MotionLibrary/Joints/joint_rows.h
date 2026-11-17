@@ -1,7 +1,7 @@
 #pragma once
 
-#include "MotionLibrary/math.h"
-#include "MotionLibrary/Rotation.h"
+#include "MotionLibrary/Math.h"
+#include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Solver/solver_rows.h"
 
 // The rows the joints' setups share (docs/formats/motion_library.md 5.2, 5.4): the anchor's 3D block

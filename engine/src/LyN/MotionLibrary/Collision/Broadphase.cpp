@@ -2,21 +2,30 @@
 
 #include <algorithm>
 
-#include "MotionLibrary/body.h"
-#include "MotionLibrary/Collision/collision_filter.h"
+#include "MotionLibrary/Body.h"
+#include "MotionLibrary/Collision/Narrowphase.h"
+
+// The broadphase's pair finder (header: Broadphase.h): the pair test (0x914970), the canonical pair entry (0x8E30C0),
+// the proxies' list, one update that finds, sorts and excludes the pairs and takes the difference with the last
+// update's list (0x912970), and the excluded-pair set (0x911FF0, 0x915450, 0x914930).
+// [I] The k-d tree is not built: every body that can pair is tested against every proxy (docs/deviations.md).
 
 namespace LyN::MotionLibrary {
 
 namespace {
 
-FilterMasks masks(const Proxy& p) { return {p.group, p.rules, p.localGroup, p.localRules}; }
+// The proxy state byte (+0x4B): its low nibble is the sleep state, 0 awake, 1 ready to sleep, 2 asleep
+constexpr u8 kSleepStateMask = 0xF;
+constexpr u8 kSleepStateAsleep = 2;
 
-bool asleep(const Proxy& p) { return (p.state & 0xF) == 2; }
+FilterMasks filterMasks(const Proxy& proxy) { return {proxy.group, proxy.rules, proxy.localGroup, proxy.localRules}; }
+
+bool asleep(const Proxy& proxy) { return (proxy.state & kSleepStateMask) == kSleepStateAsleep; }
 
 // A body that can make a pair: one that moves and isn't keyframed, or a zone (the pair test
 // skips every other combination)
-bool canPair(const Body& b) {
-    return (b.proxy.movable() && !(b.proxy.flags & Proxy::Keyframed)) || (b.proxy.flags & Proxy::Phantom);
+bool canPair(const Body& body) {
+    return (body.proxy.movable() && !(body.proxy.flags & Proxy::Keyframed)) || (body.proxy.flags & Proxy::Phantom);
 }
 
 bool boxesOverlap(const Aabb& a, const Aabb& b) {
@@ -24,41 +33,48 @@ bool boxesOverlap(const Aabb& a, const Aabb& b) {
            a.min.z < b.max.z;
 }
 
-u64 sortKey(const PairEntry& e) { return u64(e.serialB) << 32 | e.serialA; }
+// The radix sort's key (0x8E3410): serial B in the high half, serial A in the low half
+u64 sortKey(const PairEntry& pair) { return u64(pair.serialB) << 32 | pair.serialA; }
 
 }  // namespace
 
-bool BroadPhase::test(const Body& body1, const Body& body2, u32 step) {
-    const Proxy& a = body1.proxy;
-    const Proxy& b = body2.proxy;
-    const bool aStatic = !a.movable(), bStatic = !b.movable();
-    const bool aAsleep = asleep(a), bAsleep = asleep(b);
+bool BroadPhase::test(const Body& bodyA, const Body& bodyB, u32 step) {
+    const Proxy& proxyA = bodyA.proxy;
+    const Proxy& proxyB = bodyB.proxy;
+    const bool aStatic = !proxyA.movable();
+    const bool bStatic = !proxyB.movable();
+    const bool aAsleep = asleep(proxyA);
+    const bool bAsleep = asleep(proxyB);
 
     // "Active": a static body moved this step, a moving one awake
-    const bool aActive = aStatic ? a.movedStep == step : !aAsleep;
-    const bool bActive = bStatic ? b.movedStep == step : !bAsleep;
-    const bool phantom = (a.flags & Proxy::Phantom) || (b.flags & Proxy::Phantom);
+    const bool aActive = aStatic ? proxyA.movedStep == step : !aAsleep;
+    const bool bActive = bStatic ? proxyB.movedStep == step : !bAsleep;
+    const bool phantom = (proxyA.flags & Proxy::Phantom) || (proxyB.flags & Proxy::Phantom);
 
     if (!phantom) {
-        const bool noDetection = (a.flags & Proxy::NoDetection) || (b.flags & Proxy::NoDetection);
-        const bool bothFixed = ((b.flags & Proxy::Keyframed) || bStatic) && ((a.flags & Proxy::Keyframed) || aStatic);
+        const bool noDetection = (proxyA.flags & Proxy::NoDetection) || (proxyB.flags & Proxy::NoDetection);
+        const bool bothFixed =
+            ((proxyB.flags & Proxy::Keyframed) || bStatic) && ((proxyA.flags & Proxy::Keyframed) || aStatic);
+
         if (noDetection || bothFixed || (!bActive && bStatic && aAsleep) || (bAsleep && !aActive && aStatic) ||
             (bAsleep && aAsleep))
             return false;
     }
 
-    return collisionFilter(masks(a), masks(b), a.entity == b.entity, b.flags & Proxy::LocalOnly);
+    return collisionFilter(filterMasks(proxyA), filterMasks(proxyB), proxyA.entity == proxyB.entity,
+                           proxyB.flags & Proxy::LocalOnly);
 }
 
-PairEntry BroadPhase::entry(Body& p, Body& q) {
+PairEntry BroadPhase::entry(Body& body, Body& other) {
     // The moving body first when only one moves, else the lower serial first
-    const bool pMoves = p.proxy.movable(), qMoves = q.proxy.movable();
-    Body* first = &p;
-    Body* second = &q;
+    const bool bodyMoves = body.proxy.movable();
+    const bool otherMoves = other.proxy.movable();
+    Body* first = &body;
+    Body* second = &other;
 
-    if (pMoves != qMoves) {
-        if (!pMoves) std::swap(first, second);
-    } else if (q.proxy.serial < p.proxy.serial) {
+    if (bodyMoves != otherMoves) {
+        if (!bodyMoves) std::swap(first, second);
+    } else if (other.proxy.serial < body.proxy.serial) {
         std::swap(first, second);
     }
 
@@ -76,10 +92,12 @@ void BroadPhase::remove(Body& body) {
     // last are left alone (the next update's pair finder no longer finds the body, so its old pairs
     // come out of the difference as lost ones); its serial (proxy +0x4C) is kept, sorted (+0x6EC),
     // for the next update to take its lost pairs out (0x915660)
-    auto it = std::find(proxies_.begin(), proxies_.end(), &body);
-    if (it != proxies_.end()) proxies_.erase(it);
+    auto found = std::find(proxies_.begin(), proxies_.end(), &body);
+    if (found != proxies_.end()) proxies_.erase(found);
+
     for (size_t i = added_.size(); i-- > 0;) {
         if (added_[i].a != &body && added_[i].b != &body) continue;
+
         added_[i] = added_.back();
         added_.pop_back();
     }
@@ -91,25 +109,30 @@ void BroadPhase::update() {
     // The lists swap: the last update's (with what was appended to it) becomes the old one
     std::swap(current_, old_);
     current_.clear();
+
     for (size_t i = 0; i < proxies_.size(); i++) {
-        Body& p = *proxies_[i];
-        if (!canPair(p)) continue;
+        Body& body = *proxies_[i];
+        if (!canPair(body)) continue;
+
         for (size_t j = 0; j < proxies_.size(); j++) {
             if (j == i) continue;
-            Body& q = *proxies_[j];
-            if (canPair(q) && j < i) continue;  // that pair was tested from q
-            if (!test(p, q, step) || !boxesOverlap(p.proxy.aabb, q.proxy.aabb)) continue;
-            current_.push_back(entry(p, q));
+
+            Body& other = *proxies_[j];
+            if (canPair(other) && j < i) continue;  // that pair was tested from the other body
+            if (!test(body, other, step) || !boxesOverlap(body.proxy.aabb, other.proxy.aabb)) continue;
+
+            current_.push_back(entry(body, other));
         }
     }
 
     std::sort(current_.begin(), current_.end(),
-              [](const PairEntry& x, const PairEntry& y) { return sortKey(x) < sortKey(y); });
+              [](const PairEntry& left, const PairEntry& right) { return sortKey(left) < sortKey(right); });
+
     if (!excluded_.empty()) {
         current_.erase(std::remove_if(current_.begin(), current_.end(),
-                                      [&](const PairEntry& e) {
+                                      [&](const PairEntry& pair) {
                                           return std::binary_search(excluded_.begin(), excluded_.end(),
-                                                                    std::make_pair(e.serialA, e.serialB));
+                                                                    std::make_pair(pair.serialA, pair.serialB));
                                       }),
                        current_.end());
     }
@@ -117,28 +140,32 @@ void BroadPhase::update() {
     // 0x912970: the merge of the old list and the new one, both taken as sorted
     added_.clear();
     removed_.clear();
-    size_t i = 0, j = 0;
-    while (i < old_.size()) {
-        if (j == current_.size()) {
-            for (; i < old_.size(); i++) removed_.push_back(old_[i]);
+    size_t oldIndex = 0;
+    size_t currentIndex = 0;
+
+    while (oldIndex < old_.size()) {
+        if (currentIndex == current_.size()) {
+            for (; oldIndex < old_.size(); oldIndex++) removed_.push_back(old_[oldIndex]);
             break;
         }
 
-        const PairEntry& o = old_[i];
-        const PairEntry& n = current_[j];
-        if (o.serialA == n.serialA && o.serialB == n.serialB) {
-            i++;
-            j++;
-        } else if (n.serialB < o.serialB || (n.serialB <= o.serialB && n.serialA <= o.serialA)) {
-            added_.push_back(n);
-            j++;
+        const PairEntry& oldPair = old_[oldIndex];
+        const PairEntry& newPair = current_[currentIndex];
+
+        if (oldPair.serialA == newPair.serialA && oldPair.serialB == newPair.serialB) {
+            oldIndex++;
+            currentIndex++;
+        } else if (newPair.serialB < oldPair.serialB ||
+                   (newPair.serialB <= oldPair.serialB && newPair.serialA <= oldPair.serialA)) {
+            added_.push_back(newPair);
+            currentIndex++;
         } else {
-            removed_.push_back(o);
-            i++;
+            removed_.push_back(oldPair);
+            oldIndex++;
         }
     }
 
-    for (; j < current_.size(); j++) added_.push_back(current_[j]);
+    for (; currentIndex < current_.size(); currentIndex++) added_.push_back(current_[currentIndex]);
 
     // 0x915660: the lost pairs of the bodies removed since the last update are not lost ones (the
     // world drops their records itself, World::removeEntity), each serial's in turn, last to first,
@@ -146,6 +173,7 @@ void BroadPhase::update() {
     for (u32 serial : gone_) {
         for (size_t k = removed_.size(); k-- > 0;) {
             if (removed_[k].serialA != serial && removed_[k].serialB != serial) continue;
+
             removed_[k] = removed_.back();
             removed_.pop_back();
         }
@@ -155,20 +183,22 @@ void BroadPhase::update() {
 }
 
 void BroadPhase::exclude(Body& a, Body& b) {
-    const PairEntry e = entry(a, b);
-    const auto key = std::make_pair(e.serialA, e.serialB);
+    const PairEntry pair = entry(a, b);
+    const auto key = std::make_pair(pair.serialA, pair.serialB);
     excluded_.insert(std::lower_bound(excluded_.begin(), excluded_.end(), key), key);
 }
 
 bool BroadPhase::excluded(Body& a, Body& b) const {
-    const PairEntry e = entry(a, b);
-    return std::binary_search(excluded_.begin(), excluded_.end(), std::make_pair(e.serialA, e.serialB));
+    const PairEntry pair = entry(a, b);
+
+    return std::binary_search(excluded_.begin(), excluded_.end(), std::make_pair(pair.serialA, pair.serialB));
 }
 
 void BroadPhase::include(Body& a, Body& b) {
-    const PairEntry e = entry(a, b);
-    auto it = std::lower_bound(excluded_.begin(), excluded_.end(), std::make_pair(e.serialA, e.serialB));
-    if (it != excluded_.end() && *it == std::make_pair(e.serialA, e.serialB)) excluded_.erase(it);
+    const PairEntry pair = entry(a, b);
+    auto found = std::lower_bound(excluded_.begin(), excluded_.end(), std::make_pair(pair.serialA, pair.serialB));
+
+    if (found != excluded_.end() && *found == std::make_pair(pair.serialA, pair.serialB)) excluded_.erase(found);
 }
 
 }  // namespace LyN::MotionLibrary

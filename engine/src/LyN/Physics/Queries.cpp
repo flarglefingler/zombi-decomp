@@ -4,7 +4,7 @@
 #include <cmath>
 
 #include "Gear/Logging/DebugSwitches.h"
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Queries/world_query.h"
 #include "Motion/collision_group.h"
 #include "Motion/hit_surface.h"

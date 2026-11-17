@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "MotionLibrary/world.h"
+#include "MotionLibrary/MotWorld.h"
 
 // A physics world (the engine's wrapper, 0x7311B0 -> 0x7302E0, 0x104 bytes, vtable 0xCA2360;
 // docs/formats/motion.md 3): the library's world, its step mode and the lists its frame walks.

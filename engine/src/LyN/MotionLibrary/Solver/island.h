@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Math.h"
 
 // An island (0x8FB540, 0x64 bytes; docs/formats/motion_library.md 3, 6): bodies joined by contacts
 // and joints, solved and put to sleep together. Its index in the island manager's active or

@@ -1,11 +1,11 @@
 #include "MotionLibrary/Joints/joint_spherical.h"
 
 #include "CRuntime/Libm.h"
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Joints/cone_limit.h"
 #include "MotionLibrary/Joints/joint_rows.h"
-#include "MotionLibrary/Rotation.h"
-#include "MotionLibrary/world.h"
+#include "MotionLibrary/RigidBody.h"
+#include "MotionLibrary/MotWorld.h"
 
 namespace LyN::MotionLibrary {
 

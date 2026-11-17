@@ -41,7 +41,7 @@ public:
 
     // vt+0x50 (0x911FB0): a pair appended to this update's list, unsorted (the island manager's
     // re-validated pairs, so the next difference keeps them)
-    void append(const PairEntry& e) { current_.push_back(e); }
+    void append(const PairEntry& pair) { current_.push_back(pair); }
 
     // vt+0x10 / +0x14 (0x911FF0 / 0x915450): a pair kept apart (the canonical entry's serials), and
     // allowed again
@@ -58,10 +58,10 @@ public:
     const std::vector<Body*>& proxies() const { return proxies_; }
 
     // 0x914970: whether a and b pair at this step (before their boxes)
-    static bool test(const Body& a, const Body& b, u32 step);
+    static bool test(const Body& bodyA, const Body& bodyB, u32 step);
 
     // 0x8E30C0: the pair's entry in its canonical order
-    static PairEntry entry(Body& p, Body& q);
+    static PairEntry entry(Body& body, Body& other);
 
 private:
     std::vector<Body*> proxies_;

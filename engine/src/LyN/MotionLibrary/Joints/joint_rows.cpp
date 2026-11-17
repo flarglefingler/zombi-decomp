@@ -4,7 +4,7 @@
 #include <limits>
 
 #include "CRuntime/Libm.h"
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/RigidBody.h"
 
 namespace LyN::MotionLibrary {

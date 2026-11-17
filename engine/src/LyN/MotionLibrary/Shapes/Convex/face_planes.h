@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Math.h"
 #include "MotionLibrary/Shapes/Convex/Quickhull.h"
 
 // A hull's distinct face planes (0x8F9300, the hull's +0xA8 with its u16 count at +0xAC;

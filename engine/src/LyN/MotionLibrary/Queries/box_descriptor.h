@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MotionLibrary/math.h"
+#include "MotionLibrary/Math.h"
 #include "MotionLibrary/Queries/query_record.h"
 
 // The box the CCD pass casts (docs/formats/motion_library.md 7.1): its descriptor, 0x87CD10 from the

@@ -150,7 +150,7 @@ path	docs/after-finishing/cleanup-plan.md	lyn/reflx
 path	docs/after-finishing/cleanup-plan.md	lyn/snd/slib/set.cpp
 path	docs/after-finishing/cleanup-plan.md	lyn/snd/slib/system_keyed_probes.cpp
 path	docs/after-finishing/cleanup-plan.md	lyn/txt
-path	docs/after-finishing/cleanup-plan.md	mot/collision/collide_triangle_hull.cpp
+path	docs/after-finishing/cleanup-plan.md	mot/collision/CollideTriangle.cpp
 path	docs/after-finishing/cleanup-plan.md	obj/group/modifier.h
 path	docs/after-finishing/cleanup-plan.md	obj/modifier.h
 path	docs/after-finishing/cleanup-plan.md	rabbids/behaviours

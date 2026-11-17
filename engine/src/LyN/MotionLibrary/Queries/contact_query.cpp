@@ -3,12 +3,12 @@
 #include <algorithm>
 #include <cmath>
 
-#include "MotionLibrary/body.h"
+#include "MotionLibrary/Body.h"
 #include "MotionLibrary/Queries/box_descriptor.h"
 #include "MotionLibrary/Queries/contact_box.h"
 #include "MotionLibrary/Queries/contact_shapes.h"
 #include "MotionLibrary/Shapes/ShapesShape.h"
-#include "MotionLibrary/world.h"
+#include "MotionLibrary/MotWorld.h"
 
 namespace LyN::MotionLibrary {
 

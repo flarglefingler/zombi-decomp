@@ -1,7 +1,7 @@
 #pragma once
 
-#include "MotionLibrary/Collision/contact.h"
-#include "MotionLibrary/Collision/gjk.h"
+#include "MotionLibrary/Collision/Contacts.h"
+#include "MotionLibrary/Collision/Gjk.h"
 
 // The contact of two round shapes by their GJK distance (0x8BC7A0 sphere–sphere, 0x8BD5D0
 // sphere–capsule, 0x8BCD50 capsule–sphere, 0x8BD040 capsule–capsule: one body, four distances).

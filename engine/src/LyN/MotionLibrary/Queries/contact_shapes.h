@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "MotionLibrary/Collision/contact.h"
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/Collision/Contacts.h"
+#include "MotionLibrary/Math.h"
 
 // The contact queries' shape routines (docs/formats/motion_library.md 7.1), dispatched on the
 // target's type like 0x8C6C60 (a sphere cast) and 0x8C6EC0 (a capsule cast): the cast shape and

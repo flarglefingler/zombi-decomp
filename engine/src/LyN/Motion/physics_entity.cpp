@@ -1,7 +1,7 @@
 #include "Motion/physics_entity.h"
 
-#include "MotionLibrary/body.h"
-#include "MotionLibrary/world.h"
+#include "MotionLibrary/Body.h"
+#include "MotionLibrary/MotWorld.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Objects/GameObject.h"
 #include "Zones/ZoneModifier.h"

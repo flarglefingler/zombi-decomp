@@ -5,8 +5,7 @@
 
 #include "Abi/Physics.h"
 #include "Gear/Math/Math.h"
-#include "MotionLibrary/body_contacts.h"
-#include "MotionLibrary/body_overlaps.h"
+#include "MotionLibrary/Body.h"
 #include "Motion/contact_report.h"
 #include "Motion/overlap_report.h"
 #include "Motion/physics_shape.h"

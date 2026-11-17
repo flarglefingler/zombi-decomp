@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MotionLibrary/v4.h"
+#include "MotionLibrary/Math.h"
 
 // A spherical joint's swing limit (docs/formats/motion_library.md 5.4): the cone the attached
 // axis may swing in, circular when its two limits agree within 1e−4 (their ratio), else an

@@ -2,10 +2,8 @@
 
 #include <bit>
 
-#include "MotionLibrary/Collision/collide_capsule_hull.h"
-#include "MotionLibrary/Collision/gjk_box_segment.h"
-#include "MotionLibrary/Collision/gjk_hull.h"
-#include "MotionLibrary/Collision/gjk_sides.h"
+#include "MotionLibrary/Collision/CollideConvex.h"
+#include "MotionLibrary/Collision/Gjk.h"
 #include "MotionLibrary/Queries/contact_box.h"
 #include "MotionLibrary/Queries/contact_mesh.h"
 #include "MotionLibrary/Queries/contact_polytope.h"

@@ -1,8 +1,7 @@
 #include "Motion/contact_report.h"
 
 #include "Abi/Physics.h"
-#include "MotionLibrary/body.h"
-#include "MotionLibrary/body_contacts.h"
+#include "MotionLibrary/Body.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/physics.h"
 #include "Motion/physics_body.h"
