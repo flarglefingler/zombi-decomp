@@ -229,8 +229,8 @@ engine/src/lyn/act/tree/node_anim.cpp,engine/src/LyN/Actions/Tree/NodeAnim.cpp,m
 engine/src/lyn/act/tree/node_anim.h,engine/src/LyN/Actions/Tree/NodeAnim.h,move,,LyN::Actions,
 engine/src/lyn/act/tree/node_blend.cpp,engine/src/LyN/Actions/Tree/NodeBlend.cpp,move,,LyN::Actions,
 engine/src/lyn/act/tree/node_blend.h,engine/src/LyN/Actions/Tree/NodeBlend.h,move,,LyN::Actions,
-engine/src/lyn/act/tree/node_item.cpp,engine/src/LyN/Actions/Tree/Node.cpp,merge-into,Actions/Tree/Node,LyN::Actions,merge 2/2; file=NodeItem.cpp
-engine/src/lyn/act/tree/node_item.h,engine/src/LyN/Actions/Tree/Node.h,merge-into,Actions/Tree/Node,LyN::Actions,merge 2/2; file=NodeItem.h
+engine/src/lyn/act/tree/node_item.cpp,engine/src/LyN/Actions/Tree/Tree.cpp,merge-into,Actions/Tree/Tree,LyN::Actions,merge 2/2; file=NodeItem.cpp; the item node holds a Tree (NodeItem.h includes Tree.h: a cycle with Node.h)
+engine/src/lyn/act/tree/node_item.h,engine/src/LyN/Actions/Tree/Tree.h,merge-into,Actions/Tree/Tree,LyN::Actions,merge 2/2; file=NodeItem.h
 engine/src/lyn/act/tree/node_mix.cpp,engine/src/LyN/Actions/Tree/NodeBlend.cpp,merge-into,Actions/Tree/NodeBlend,LyN::Actions,merge 2/2; file=NodeMix.cpp
 engine/src/lyn/act/tree/node_mix.h,engine/src/LyN/Actions/Tree/NodeBlend.h,merge-into,Actions/Tree/NodeBlend,LyN::Actions,merge 2/2; file=NodeMix.h
 engine/src/lyn/act/tree/tree.cpp,engine/src/LyN/Actions/Tree/Tree.cpp,move,,LyN::Actions,
@@ -909,11 +909,11 @@ engine/src/lyn/pilot/nav_mesh_locate.cpp,engine/src/LyN/Pilot/NavMesh.cpp,merge-
 engine/src/lyn/pilot/nav_mesh_manager.cpp,engine/src/LyN/Pilot/NavMeshManager.cpp,move,,LyN::Pilot,
 engine/src/lyn/pilot/nav_mesh_manager.h,engine/src/LyN/Pilot/NavMeshManager.h,move,,LyN::Pilot,
 engine/src/lyn/pilot/nav_mesh_query.cpp,engine/src/LyN/Pilot/NavMesh.cpp,merge-into,Pilot/NavMesh,LyN::Pilot,merge 4/5
-engine/src/lyn/pilot/path_cost_filter.h,engine/src/LyN/Pilot/Pathfinder.h,merge-into,Pilot/Pathfinder,LyN::Pilot,merge 4/5
-engine/src/lyn/pilot/path_request.h,engine/src/LyN/Pilot/Pathfinder.h,merge-into,Pilot/Pathfinder,LyN::Pilot,merge 3/5
+engine/src/lyn/pilot/path_cost_filter.h,engine/src/LyN/Pilot/PathRequest.h,merge-into,Pilot/PathRequest,LyN::Pilot,merge 1/2; the leaf pair the A* and the pathfinder both include (kept out of Pathfinder.h: a cycle)
+engine/src/lyn/pilot/path_request.h,engine/src/LyN/Pilot/PathRequest.h,merge-into,Pilot/PathRequest,LyN::Pilot,merge 2/2
 engine/src/lyn/pilot/pathfinder.cpp,engine/src/LyN/Pilot/Pathfinder.cpp,move,,LyN::Pilot,
-engine/src/lyn/pilot/pathfinder.h,engine/src/LyN/Pilot/Pathfinder.h,merge-into,Pilot/Pathfinder,LyN::Pilot,merge 2/5
-engine/src/lyn/pilot/pathfinder_corners.cpp,engine/src/LyN/Pilot/Pathfinder.cpp,merge-into,Pilot/Pathfinder,LyN::Pilot,merge 5/5; file=PathfinderCorners.cpp
+engine/src/lyn/pilot/pathfinder.h,engine/src/LyN/Pilot/Pathfinder.h,move,,LyN::Pilot,
+engine/src/lyn/pilot/pathfinder_corners.cpp,engine/src/LyN/Pilot/Pathfinder.cpp,merge-into,Pilot/Pathfinder,LyN::Pilot,merge 2/2; file=PathfinderCorners.cpp
 engine/src/lyn/pilot/vec4.h,engine/src/LyN/Pilot/Geometry.h,merge-into,Pilot/Geometry,LyN::Pilot,merge 2/2; file=Vec4.h
 engine/src/lyn/rdp/modifier.cpp,engine/src/LyN/RenderParams/RenderParamsModifier.cpp,move,,LyN::RenderParams,
 engine/src/lyn/rdp/modifier.h,engine/src/LyN/RenderParams/RenderParamsModifier.h,move,,LyN::RenderParams,
