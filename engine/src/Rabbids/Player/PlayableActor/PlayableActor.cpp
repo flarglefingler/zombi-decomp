@@ -6,7 +6,7 @@
 #include "Gear/Logging/Log.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Math/Vector.h"
-#include "Rabbids/Flow/cheat_gate.h"
+#include "Rabbids/Flow/Cheats.h"
 #include "Rabbids/Save/SaveManager/profile_difficulty.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"

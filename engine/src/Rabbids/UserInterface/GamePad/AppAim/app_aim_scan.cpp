@@ -1,7 +1,7 @@
 // rabbids::APPAim's scan (mode 3, 0x101DBA40): the candidates, the focus, the scan's progress, its
 // analysis and result, and the sounds (docs/gameplay/scanner.md 4).
 #include "Abi/Input.h"
-#include "Rabbids/Flow/score_manager.h"
+#include "Rabbids/Flow/LevelManager.h"
 #include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 #include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Library/Library.h"

@@ -1,14 +1,23 @@
 #include "Rabbids/Flow/Universe.h"
 
+#include <cmath>
+
 #include "Gear/Logging/DebugSwitches.h"
 #include "Rabbids/UserInterface/Menus/debug_input.h"
 #include "Rabbids/UserInterface/Menus/debug_text.h"
-#include <cmath>
-
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Flow/Missions/MissionManager.h"
+
+// Universe (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Universe.cpp                   (no class of its own)
+//   basic_global.cpp               (no class of its own)
+//   key_by_mission.cpp             (no class of its own)
+//   flow_log.cpp                   (no class of its own)
 
 namespace Rabbids {
 
@@ -74,6 +83,99 @@ void Universe::managerReset() {
     if (zone - 1e-07f < 0.0f) zone = 1e-07f;
     m_ControlTweaks_DeadZonesPercentage = zone;
     if (g_io_Interface) g_io_Interface->padDeadZoneSet(zone);  // vt+0x28
+}
+
+namespace {
+BasicGlobal* g_basicGlobal = nullptr; // 0x1018DB00 / 0x1018DCF0
+}
+
+BasicGlobal::BasicGlobal(const reflx::View& values) : m_Fonts(values.keyField("m_Fonts").value_or(0)) {
+    g_basicGlobal = this;
+}
+
+BasicGlobal::~BasicGlobal() {
+    if (g_basicGlobal == this) g_basicGlobal = nullptr;
+}
+
+BasicGlobal* BasicGlobal::instance() { return g_basicGlobal; }
+
+void BasicGlobal::update(f32 dt) {
+    // 0x1018DE90
+    menus_.update(dt);
+}
+
+void BasicGlobal::reset() {
+    // 0x1018DF00 (also 0x1018DE10's attach): the referenced font object's
+    // first visual supplies STR's material in a played session.
+    if (!m_Fonts || !g_ai_EngineInterface || !g_AIFunctionTable) return;
+    OBJ* fonts = g_ai_EngineInterface->levelObjectGet(m_Fonts);
+    MDF* visual = fonts ? g_AIFunctionTable->OBJ_MDFGet(fonts, 3, 0) : nullptr;
+    if (MAT* material = visual ? g_AIFunctionTable->VIS_MaterialGet(visual) : nullptr)
+        g_AIFunctionTable->STR_MaterialSet(material);
+}
+
+i32 enumValue(const reflx::View& v, const char* name) { return v.structField(name).i32Field("m_value").value_or(0); }
+
+KeyByMission::KeyByMission(const reflx::View& v) {
+    for (size_t i = 0, n = v.arraySize("m_Keys"); i < n; i++) {
+        const reflx::View e = v.element("m_Keys", i);
+        Entry k;
+        k.fromMission = enumValue(e, "m_FromMission");
+        k.fromObjective = enumValue(e, "m_FromObjective");
+        k.key = e.keyField("m_Key").value_or(0);
+        keys.push_back(k);
+    }
+}
+
+i32 KeyByMission::pick(bool activeOnly) const {
+    // 0x101B1B70
+    MissionManager* mm = MissionManager::instance();
+    if (!mm) return -1;
+    i32 picked = -1;
+    for (size_t i = 0; i < keys.size(); i++) {
+        const Entry& e = keys[i];
+        bool ok = i == 0 && e.fromMission == 0;
+        if (!ok) {
+            s_mission* m = mm->mission(e.fromMission);  // 0x102E6B40
+            if (m && (m->active || (!activeOnly && m->validated))) {
+                if (e.fromObjective == 0) {
+                    ok = true;
+                } else {
+                    const s_objective* o = m->objective(e.fromObjective);  // 0x102E6DC0
+                    ok = o && (o->active || (!activeOnly && o->validated));
+                }
+            }
+        }
+
+        if (ok) picked = i32(i);
+    }
+
+    return picked;
+}
+
+u32 KeyByMission::key() const {
+    // 0x101B1F40 (the null key DAT_1037B3B4)
+    const i32 i = pick(false);
+    if (i != -1) return keys[size_t(i)].key;
+    return keys.empty() ? 0 : keys[0].key;
+}
+
+namespace {
+std::vector<FlowEvent>& events() {
+    static std::vector<FlowEvent> e;
+    return e;
+}
+}  // namespace
+
+void flowLogAdd(const FlowEvent& event) {
+    // (bounded: a session whose tool never takes them)
+    if (events().size() < 8192) events().push_back(event);
+}
+
+std::vector<FlowEvent> flowLogTake() {
+    std::vector<FlowEvent> e = std::move(events());
+    events().clear();
+    return e;
 }
 
 }  // namespace Rabbids

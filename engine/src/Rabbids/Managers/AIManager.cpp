@@ -16,8 +16,6 @@
 #include "Rabbids/Player/PadRumble.h"
 #include "Rabbids/Audio/SoundManager.h"
 #include "Rabbids/Effects/SFXManager.h"
-#include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Flow/key_by_mission.h"
 
 // The managers' block and the achievements, in two parts:
 //   rabbids::AIManager (constructor 0x10284B80, init 0x10284DB0, update 0x10284E80): the global block of manager

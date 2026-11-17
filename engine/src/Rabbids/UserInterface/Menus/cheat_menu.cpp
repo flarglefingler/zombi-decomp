@@ -1,6 +1,6 @@
 #include <cstdio>
 
-#include "Rabbids/Flow/cheat_gate.h"
+#include "Rabbids/Flow/Cheats.h"
 #include "Rabbids/UserInterface/Menus/debug_input.h"
 #include "Rabbids/UserInterface/Menus/debug_text.h"
 #include "Rabbids/UserInterface/Menus/developer_menus.h"

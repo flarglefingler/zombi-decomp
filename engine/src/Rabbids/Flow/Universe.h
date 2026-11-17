@@ -5,20 +5,32 @@
 #include <vector>
 
 #include "Abi/AiModel.h"
-#include "Rabbids/Flow/cheat_modes.h"
+#include "Rabbids/Flow/Cheats.h"
 #include "Rabbids/Reflection/Reflection.h"
+#include "Rabbids/UserInterface/Menus/developer_menus.h"
+#include "Gear/Types.h"
+#include "Abi/Inspection.h"
 
-// rabbids::Universe (hash 0xCDD56B2C, 0x113C bytes; registration 0x1018F890, constructor 0x1018F370,
-// vtable 0x103351E8): the one AI model of the whole session, which the engine makes at the boot
-// from default.cfg's AI_UniverseData (rabbids_Universe.ai, the engine's AiNative/universe.h) and applies
-// first in every frame's object pass. It holds the game flow (+0x10CC), the loading manager (+0x58)
-// and the save manager (+0xA4). docs/gameplay/flow/campaign.md 1.
+// Universe (header): Universe, BasicGlobal, KeyByMission, MacromapState.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Universe.h                     Universe
+//   basic_global.h                 BasicGlobal
+//   key_by_mission.h               KeyByMission
+//   flow_log.h                     (no class of its own)
+//   macromap_state.h               MacromapState
+
 namespace Rabbids {
 
 class GameFlow;
 class LoadingManager;
 class SaveManager;
 
+// rabbids::Universe (hash 0xCDD56B2C, 0x113C bytes; registration 0x1018F890, constructor 0x1018F370,
+// vtable 0x103351E8): the one AI model of the whole session, which the engine makes at the boot
+// from default.cfg's AI_UniverseData (rabbids_Universe.ai, the engine's AiNative/universe.h) and applies
+// first in every frame's object pass. It holds the game flow (+0x10CC), the loading manager (+0x58)
+// and the save manager (+0xA4). docs/gameplay/flow/campaign.md 1.
 class Universe final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::Universe";
@@ -98,6 +110,108 @@ private:
     std::vector<MapLauncherEntry> mapLauncherList_;
     bool japanVersion_ = false;  // +0x1139
     bool subtitlesOff_ = true;  // +0x10D5
+};
+
+// _global.obj's AI, class 0x86A54A12, vtable 0x10335128.
+// The font binding is mirrored; the developer menus (+0x38, +0x3C, +0x40, Rabbids/UserInterface/Menus/Developer)
+// are made as the constructor makes them and only show with ZD_DEBUG=menu.
+class BasicGlobal final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::BasicGlobal";
+    explicit BasicGlobal(const reflx::View& values);
+    ~BasicGlobal() override;
+    static BasicGlobal* instance(); // DAT_10379DEC
+    void reset() override;
+
+    // vt+0x1C (0x1018DE90): the three developer menus' update
+    void update(f32 dt) override;
+    DeveloperMenus& menus() { return menus_; }
+
+    // +0x4C: set while the game flow's state 0x16 (the developer pause) holds the world
+    void pausedSet(bool on) { paused_ = on; }
+    bool paused() const { return paused_; }
+
+private:
+    u32 m_Fonts = 0;  // m_Fonts, +0x28
+    DeveloperMenus menus_;  // +0x38, +0x3C, +0x40
+    bool paused_ = false;   // +0x4C
+};
+
+// rabbids::KeyByMission: a table of level states by mission progression, which every object that
+// loads a state carries (docs/gameplay/flow/streaming.md 2): its m_Keys, each a
+// rabbids::KeyByMission::Entry (0x14 bytes: m_FromMission +0 and m_FromObjective +8, data::EnumRef
+// values; m_Key +0x10, the state).
+struct KeyByMission {
+    struct Entry {
+        i32 fromMission = 0;    // +0
+        i32 fromObjective = 0;  // +8
+        u32 key = 0;            // +0x10
+    };
+
+    KeyByMission() = default;
+    explicit KeyByMission(const reflx::View& v);
+
+    // 0x101B1B70: the last entry whose mission is active (or, unless `activeOnly`, validated) and whose
+    // objective (0: any) is too; entry 0 with no mission always counts. -1 for none (or without the
+    // mission manager)
+    i32 pick(bool activeOnly) const;
+
+    // 0x101B1F40: the state of the pick (any progression), else entry 0's, else none (0)
+    u32 key() const;
+
+    std::vector<Entry> keys;  // m_Keys (+4 data, +8 count)
+};
+
+// A data::EnumRef field's value (m_value; its m_enumKey isn't read)
+i32 enumValue(const reflx::View& v, const char* name);
+
+// Tools only (docs/deviations.md #7): the game flow's states and events, the sequences' completions
+// and the missions' changes as the gamecode makes them, which ZOMBI --headless --flow, --seq and --missions
+// print (Abi/Inspection.h, RabbidsTools::flowEventsGet). The original has no such record.
+void flowLogAdd(const FlowEvent& event);
+
+// A minimap's event (FlowEvent::kMinimap)
+inline void minimapLog(i32 a, OBJ* object = nullptr, i32 b = 0, i32 c = 0) {
+    FlowEvent e;
+    e.kind = FlowEvent::kMinimap;
+    e.a = a;
+    e.b = b;
+    e.c = c;
+    e.object = object;
+    flowLogAdd(e);
+}
+
+// A scanner's event (FlowEvent::kScanner)
+inline void scannerLog(i32 a, OBJ* object = nullptr, i32 b = 0, i32 c = 0) {
+    FlowEvent e;
+    e.kind = FlowEvent::kScanner;
+    e.a = a;
+    e.b = b;
+    e.c = c;
+    e.object = object;
+    flowLogAdd(e);
+}
+
+// The events since the last call
+std::vector<FlowEvent> flowLogTake();
+
+// rabbids_save::MacromapState (hash 0xB7E778EB, 0x74 bytes, registration 0x101B6AF0): the player's
+// macromapState (rabbids_save::Player), the save manager's +0xCC8, which the GamePad's macro map
+// fills at the snapshot (0x101BFD50 -> 0x101BFC00 -> 0x10214E90) and reads back at the player's
+// state's load (0x101BE380 -> 0x101BE220 -> 0x10214A30). Every field is a u32 (type 6); the arrays
+// hold 0 or 1 (docs/gameplay/flow/macro_map.md 6)
+struct MacromapState {
+    std::vector<u32> visibleLevelParts;  // +0x00: each level's visited flag (20)
+    std::vector<u32> visibleShelter;     // +0x10: each level's shelter (20)
+    std::vector<u32> visibleSewer;       // +0x20: each level's manhole (20)
+    std::vector<u32> visibleLinks;       // +0x30: each link open (10)
+    std::vector<u32> visibleNames;       // +0x40: each region's name shown (10)
+    std::vector<u32> visiblePins;        // +0x50: each level's pin (20)
+    i32 zombiePlayerLevel = 0;           // +0x60: the zombie's place (the map's +0x7B8)
+    i32 objectiveLevel = 0;              // +0x64: the objective's place (+0x7BC)
+    i32 missionItemsLevel = 0;           // +0x68: the objectives' highlight (+0x7C0)
+    i32 currentShelter = 0;              // +0x6C: the shelter (+0x7B4)
+    i32 currentLevel = 0;                // +0x70: the current place (+0x7B0; written, never read back)
 };
 
 }  // namespace Rabbids

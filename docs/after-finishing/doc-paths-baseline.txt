@@ -123,7 +123,7 @@ path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/player/PlayerManage
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/reflx
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/save
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/weapons/weapon_entity.h
-path	docs/after-finishing/cleanup-plan.md	flow/cheat_gate.cpp
+path	docs/after-finishing/cleanup-plan.md	flow/Cheats.cpp
 path	docs/after-finishing/cleanup-plan.md	gear
 path	docs/after-finishing/cleanup-plan.md	gear/Types.h
 path	docs/after-finishing/cleanup-plan.md	gear/diagnostics
@@ -319,7 +319,7 @@ path	docs/deviations.md	as/stage_object.cpp
 path	docs/deviations.md	core/utils.fx
 path	docs/deviations.md	mtn/modifier.cpp
 path	docs/deviations.md	rabbids/flow/save_manager.cpp
-path	docs/deviations.md	rabbids/game_flow.cpp
+path	docs/deviations.md	rabbids/GameFlow.cpp
 path	docs/engine.md	host/devconsole
 path	docs/engine.md	macos/audio.cpp
 path	docs/engine.md	rabbids/SfxMat.fx

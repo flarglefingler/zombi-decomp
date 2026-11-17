@@ -1,31 +1,42 @@
-// The game flow's states of a single-player session (docs/gameplay/flow/campaign.md 2): the direct
-// start (0x11), the loading (0xD, its end 0xF), the set-up (0x10), the start (0x13) and play (0x14),
-// under the session's set-up (0xC) and the session (0x12).
-
 #include <cstdio>
 #include <vector>
+#include <string>
 
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/UserInterface/Menus/debug_text.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Flow/flow_log.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Entity/EntityManager.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Flow/level_manager.h"
+#include "Rabbids/Flow/LevelManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Effects/SFXManager.h"
+#include "Rabbids/UserInterface/Menus/MainMenu/menu_list.h"
+#include "Rabbids/UserInterface/Menus/MainMenu/menu_input.h"
+#include "Rabbids/UserInterface/Hud/fire_manager.h"
+#include "Rabbids/UserInterface/StringStruct.h"
+
+// GameFlowSession (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   GameFlowSession.cpp            (no class of its own)
+//   game_flow_credits.cpp          (no class of its own)
+//   game_flow_ending.cpp           (no class of its own)
+//   game_flow_front.cpp            (no class of its own)
 
 namespace Rabbids {
 
+// The game flow's states of a single-player session (docs/gameplay/flow/campaign.md 2): the direct
+// start (0x11), the loading (0xD, its end 0xF), the set-up (0x10), the start (0x13) and play (0x14),
+// under the session's set-up (0xC) and the session (0x12).
 namespace {
 LoadingManager* loadingManager() {
     Universe* u = Universe::instance();
@@ -478,6 +489,191 @@ void GameFlow::frontEndLoadExit() {
     g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
     flags_ &= ~kFlagLoading;
     firePlayersOff();
+}
+
+// Campaign credits and the ending's M17 handoff (0x1019E6B0 / 0x1019E7F0 / 0x1019E560).
+void GameFlow::launchCredits() {
+    // 0x10020F00, called by the ending cinematic's Exec_LaunchCredits.
+    flags_ |= 0x8000;
+    post(0x1B);
+}
+
+void GameFlow::creditsEnter() {
+    // 0x1019E6B0: the same shipped presentation as menu credits, with the world paused.
+    const SaveManager& saves = Universe::instance()->saves();
+    const i32 language = saves.running().languageText;
+    const char* japanese = language == 0x1A || language == 7 ? "1" : "0";
+
+    creditsEnding_ = false;
+    creditsFinished_ = 0;
+    creditsTime_ = 0;
+    menuEvent(7, "displayCreditsEvent", {"1", japanese, "0"});
+    const std::string title = menuText(0x52);
+    menuEvent(8, "displayCreditsEvent", {"1", "4", title.c_str(), japanese, "7500"});
+    mainMenu_.creditsMusicSet(true);
+    g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
+}
+
+void GameFlow::creditsExit() {
+    // 0x1019E7F0
+    menuEvent(8, "displayCreditsEvent", {"0"});
+    menuEvent(7, "displayCreditsEvent", {"0"});
+    mainMenu_.creditsMusicSet(false);
+    g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
+}
+
+void GameFlow::creditsUpdate(f32 dt) {
+    // 0x1019E560: completion consumes a one-shot FIRe command. The countdown subtracts
+    // GameFlow's existing +0x94 clock, not dt or a new credits clock.
+    if (FireManager* fire = FireManager::instance())
+        if (fire->commandGet("CreditsFinished") != 0) ++creditsFinished_;
+    if (creditsFinished_ == 1) {
+        creditsEnding_ = true;
+        creditsFinished_ = 0;
+        creditsTime_ = 500;
+    }
+
+    bool done = creditsEnding_ && creditsTime_ <= 0;
+    if (creditsEnding_ && creditsTime_ > 0) creditsTime_ -= clock_;
+    bool confirm = slotKeyJustPressed(0x65, false) || slotKeyJustPressed(0x63, false);
+    if (g_io_Interface)
+        for (i32 pad = 0; pad < 4; ++pad)
+            confirm = confirm || (g_io_Interface->padExists(pad) && g_io_Interface->padInUse(pad) &&
+                                  g_io_Interface->padJustPressed(pad, 1));
+    if (done || confirm) {
+        if (!(flags_ & 0x8000))
+            quitToMenu();
+        else {
+            flags_ &= ~0x8000u;
+            Universe::instance()->saves().snapshot();
+            levelChange(0xADD19E04, 10, 7, true);
+            if (DialogManager* dialog = DialogManager::instance()) dialog->cineEnd();  // 0x10298CC0
+        }
+    }
+
+    mainMenu_.overlayUpdate(dt);  // 0x101B0190
+}
+
+// The campaign's last step: the two M17 ending cinematics' stop lists run Exec_SaveAndGoToMainMenu
+// (sharedLib::TriggerExec 0x1001BBB0 -> 0x10022080).
+void GameFlow::saveAndGoToMainMenu() {
+    // 0x10022080. Only when no life has ended (GF+0x14): rule 4's death in the post-credits M17 already
+    // took the snapshot, marked the profile over and asked for the save (0x101A03E0: the snapshot, then
+    // 0x101BFB60(1) without rule bit 0, then bit 2's 0x101BE7D0), and the death video's stop list comes here.
+    if (!lifeEnded_) {
+        SaveManager& saves = Universe::instance()->saves();
+        saves.snapshot();            // 0x101C0020
+        saves.gameOverMark();        // 0x101BFB60(0): the profile's gameover flag, no death counted
+        saves.requestProfileSave();  // 0x101BE7D0: the counter at +0xEC8, serviced by the save manager
+        // Then, for the local players that have an actor (0x102DB660), the online statistics
+        // (0x1019A960(1) unless the profile is Easy, 0x1019A780(1): its body, 0x1000FC80, is a bare
+        // return). 0x1019A960 only acts while the UbiServices session is connected (DAT_10396E44 +0x34
+        // == 1), which this host doesn't provide: T128.
+    }
+
+    quitToMenu();  // 0x101A0760: event 0x14, so state 0x1E loads the front end
+}
+
+// The outgame front end's start screen and menu. The screen is the shipped
+// HUD_MENU FIRe movie, driven by the DLL's displayStartScreenEvent.
+void GameFlow::startScreenEnter() {
+    // 0x1019F530 -> 0x101AFF50(0): the menu reset without starting it (on PC with no game manager at
+    // the outgame state, player mask 0x180, the two menu displays). The boot reaches this state only
+    // when the save manager's machine isn't in its state 6 (0x1019F660); the PC's start screen is
+    // otherwise the menu's own (state 5, 0x101AEB30)
+    mainMenu_.reset(false);
+
+    // 0x1019F530 sends player 8 and 7 the same three strings. The third
+    // comes from TXT rank 5 / TXD rank 0x9D of the PlayerManager's current
+    // menu bank. 0x1037B1C4 is the unused TextGet argument; 0x10006150
+    // first copies the bank's object into its shared pointer receiver.
+    if (g_FIRe_FIRe_Interface) {
+        const PlayerManager* pm = PlayerManager::instance();
+        const u32 bank = pm ? pm->localizationMenuBank() : 0;
+        const std::string prompt =
+            StringStruct::textOf(bank ? g_ai_EngineInterface->objectGet(bank) : nullptr, 5, 0x9D, 0);
+        const char* args[3] = {"1", "0", prompt.c_str()};
+
+        g_FIRe_FIRe_Interface->eventCall(8, "displayStartScreenEvent", 3, args);
+        g_FIRe_FIRe_Interface->eventCall(7, "displayStartScreenEvent", 3, args);
+    }
+}
+
+void GameFlow::startScreenExit() {
+    // 0x1019F610 sends the hide event to both menu displays.
+    if (g_FIRe_FIRe_Interface) {
+        const char* args[1] = {"0"};
+        g_FIRe_FIRe_Interface->eventCall(8, "displayStartScreenEvent", 1, args);
+        g_FIRe_FIRe_Interface->eventCall(7, "displayStartScreenEvent", 1, args);
+    }
+}
+
+void GameFlow::startScreenUpdate() {
+    // 0x1019F440: the version line ("/S0.5//jxcyc/Ver. %s" with ai::EngineInterface vt+0x70, at
+    // (0.5, 0.9), option 0x3727C5AC, viewport 0), then the menu input with no rows: a code 1 or 2
+    // posts 0x19. Its timer is a local 0, under the input's 0.05 s, so no code ever comes
+    // (docs/known-bugs.md #130). ("Save disabled (...)" is the debug display's, DAT_10397C88: null.)
+    if (g_AIFunctionTable && g_ai_EngineInterface) {
+        std::u16string line = u"/S0.5//jxcyc/Ver. ";
+        for (const char* c = g_ai_EngineInterface->versionGet(); c && *c; ++c) line += char16_t(u8(*c));
+        Gear::Vec3 at{0.5f, 0.9f, 0.0f};
+        g_AIFunctionTable->STR_DisplayViewport_W(line.c_str(), &at, 0x3727C5AC, 0);
+    }
+
+    i32 selection = 0;
+    f32 timer = 0.0f;
+    const i32 code = menuInputRead(&selection, 0, &timer, false, 0xFFFF);
+
+    if (code == kMenuConfirm || code == kMenuStart) post(0x19);
+}
+
+void GameFlow::mainMenuUpdate(f32 dt) {
+    // 0x1019E0E0: while no game is chosen (the menu's state 0x1E), the menu's update while the game's
+    // window is active (0x10001BB0), the volume (+0x124) muted while it isn't (0x1018EAE0(0)); once
+    // one is, and the save manager is idle, the load's mode (0 a new game, 1 a continue, 2 a dead
+    // survivor's: 1 + 0x101BD1A0), +0xD8 / +0xD9 cleared, the state and map the menu chose, event 9,
+    // the dialogues ended (0x10298CC0), +0xD8 from the menu's +0xB4 (0 here);
+    // then the menu's overlays (0x101B0190)
+    Universe* u = Universe::instance();
+    const bool active = !g_io_Interface || g_io_Interface->windowActive();
+    const auto volumeRestore = [&] {
+        if (menuVolume_ == -1 || !u) return;
+        u->saves().optionIntSet("volume", menuVolume_);
+        u->saves().optionsApply();
+        menuVolume_ = -1;
+    };
+
+    if (!mainMenu_.ready()) {
+        if (!active) {
+            if (menuVolume_ == -1 && u) {
+                menuVolume_ = u->saves().optionInt("volume", 100);
+                u->saves().optionIntSet("volume", 0);
+                u->saves().optionsApply();
+            }
+        } else {
+            volumeRestore();
+            mainMenu_.update(dt);
+        }
+    } else {
+        volumeRestore();
+        if (u && !u->saves().busy()) {
+            mode_ = mainMenu_.newGame() ? 0 : (u->saves().newCharacter() ? 2 : 1);
+            loadFlagD8_ = mainMenu_.developerList();  // +0xD8 from the menu's +0xB4 (the map launcher's)
+            loadFlagD9_ = false;
+            stateToLoad_ = mainMenu_.stateToLoad();
+            mapId_ = mainMenu_.mapToLoad();
+            post(9);
+            if (DialogManager* dialogs = DialogManager::instance()) dialogs->cineEnd();  // 0x10298CC0
+        }
+    }
+
+    mainMenu_.overlayUpdate(dt);
+}
+
+void GameFlow::quitToMenu() {
+    // 0x101A0760
+    post(0x14);
+    if (currentIs(kPause)) pauseQuit_ = true;
 }
 
 }  // namespace Rabbids

@@ -8,10 +8,10 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Flow/key_by_mission.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Flow/score_manager.h"
+#include "Rabbids/Flow/LevelManager.h"
 
 // sharedLib::TriggerExec (class hash 0x719E1ED3, registration 0x10027890): the class itself, its table of
 // registered script methods, and the execs of its inventory (docs/gameplay/inventory.md 13), mission

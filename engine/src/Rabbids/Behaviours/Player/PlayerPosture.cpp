@@ -13,10 +13,9 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
-#include "Rabbids/Flow/flow_log.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Gameplay/Interactive/SafeHouseStations.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
@@ -554,7 +553,7 @@ void BehaviourSleep::oneShot() {
     // map (+0x10CC -> +0xA8) kept (0x101BFC20), then the profile's save asked (0x101BE7D0)
     saves.resumeSet(interactiveBed->resumeWog(), universe->gameFlow().mapId());
     saves.requestProfileSave();
-    FlowEvent event{FlowEvent::kNote};  // (tools: the flow's log, Rabbids/Flow/flow_log.h)
+    FlowEvent event{FlowEvent::kNote};  // (tools: the flow's log, Rabbids/Flow/Universe.h)
     std::snprintf(event.text, sizeof(event.text), "%s", "save: slept at a bed");
     flowLogAdd(event);
 }

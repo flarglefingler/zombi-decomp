@@ -1,8 +1,64 @@
-#include "Rabbids/Flow/cheat_modes.h"
+#include "Rabbids/Flow/Cheats.h"
 
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/UserInterface/Menus/debug_input.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Puppet/Puppet.h"
 #include "Gear/Logging/DebugSwitches.h"
 
+// Cheats (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   cheat_gate.cpp                 (no class of its own)
+//   cheat_modes.cpp                (no class of its own)
+
 namespace Rabbids {
+
+namespace {
+const CheatModes* modes() {
+    const Universe* universe = Universe::instance();
+    return universe ? &universe->cheats() : nullptr;
+}
+}  // namespace
+
+bool cheatProtected(const Puppet* firstPerson) {
+    // 0x101242B0: the flag, else player 0's first-person puppet ignoring pafs (0x10273FC0)
+    const CheatModes* c = modes();
+    if (c && c->god) return true;
+    return firstPerson && firstPerson->pafImmune();
+}
+
+bool cheatBuddha() {
+    const CheatModes* c = modes();
+    return c && c->buddha;
+}
+
+bool cheatSpared(const Puppet* firstPerson) { return cheatProtected(firstPerson) || cheatBuddha(); }
+
+bool cheatAmmoUnlimited() {
+    // (DAT_10379DEC != 0 && [DAT_10379DEC + 0x40] != 0) && [DAT_10379E8C + 0x1070]
+    const CheatModes* c = modes();
+    return c && c->ammoUnlimited && BasicGlobal::instance();
+}
+
+bool cheatStaminaUnlimited() {
+    const CheatModes* c = modes();
+    return c && c->staminaUnlimited;
+}
+
+bool cheatFly() {
+    const CheatModes* c = modes();
+    return c && c->fly;
+}
+
+bool cheatFlyHeld(const PlayerManager* controller) {
+    // 0x100DD180: the pad's slot isn't -1 ([I] always on PC, as the other pad tests) and the binding of
+    // action 1 (the controller's +0x30) is held; then 0x101242A0
+    if (!controller || !cheatFly()) return false;
+
+    // (the host's key stands for LB + RB on a keyboard: T346 (10))
+    return controller->held(1) || DebugInput::pressed(DebugInput::kFlyCombo);
+}
 
 CheatModes CheatModes::make(const reflx::View& values) {
     CheatModes c;

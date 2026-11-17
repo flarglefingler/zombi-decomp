@@ -518,7 +518,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `GameFlow` | 882 | `game_flow` 307; `game_flow_level` 190; `game_flow_players` 66; `GameFlow` 319 | pair split by name (`GameFlow.h` / `game_flow.cpp`); hub: header included by 61 files |
+| `GameFlow` | 882 | `game_flow` 307; `game_flow_level` 190; `game_flow_players` 66; `GameFlow` 319 | pair split by name (`GameFlow.h` / `GameFlow.cpp`); hub: header included by 61 files |
 | `GameFlowSession` | 706 | `game_flow_credits` 76; `game_flow_ending` 28; `game_flow_front` 119; `GameFlowSession` 483 |  |
 | `GameFlowDeath` | 381 | `game_flow_death` 258; `game_flow_debug_pause` 67; `game_flow_rebirth_rules` 56 |  |
 

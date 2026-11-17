@@ -1,7 +1,7 @@
 // rabbids::APPMacroMap's part of the save: its state into the player's macromapState and back
 // (rabbids_save::MacromapState, docs/gameplay/flow/macro_map.md 6).
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
-#include "Rabbids/Flow/macromap_state.h"
+#include "Rabbids/Flow/Universe.h"
 
 namespace Rabbids {
 

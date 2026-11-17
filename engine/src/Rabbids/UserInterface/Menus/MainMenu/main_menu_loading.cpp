@@ -1,6 +1,6 @@
 // rabbids' PC menus (GF+0xCC): the loading and saving screens on the HUD_MENU movie (FIRe's player
 // 8, its MC_LOADING: the title twice, offset, over the screen's corner) and the saving movie
-// (player 9), which the game flow's update shows (0x101A0D00, Rabbids/Flow/GameFlow/game_flow.cpp).
+// (player 9), which the game flow's update shows (0x101A0D00, Rabbids/Flow/GameFlow/GameFlow.cpp).
 // docs/gameplay/flow/streaming.md, The loading text.
 
 #include "Rabbids/UserInterface/Menus/MainMenu/MainMenu.h"

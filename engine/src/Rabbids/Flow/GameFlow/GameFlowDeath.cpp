@@ -1,12 +1,9 @@
-// The single-player death and rebirth states (Rabbids.win32.f.dll 0x1019EB40, 0x1019E870,
-// 0x101A03E0 and 0x101A0C70). The rebirth event starts after the new world
-// loads through its Test_PlayerRebirth trigger (0x1002E9A0 -> 0x10033A30).
-
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <utility>
 
-#include "Rabbids/Flow/cheat_gate.h"
+#include "Rabbids/Flow/Cheats.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
@@ -14,10 +11,9 @@
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Flow/flow_log.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 #include "Rabbids/Audio/Music.h"
@@ -25,9 +21,21 @@
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 #include "Rabbids/Effects/SFXManager.h"
+#include "Gear/Logging/DebugSwitches.h"
+#include "Rabbids/UserInterface/Menus/debug_input.h"
+
+// GameFlowDeath (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   game_flow_death.cpp            (no class of its own)
+//   game_flow_debug_pause.cpp      (no class of its own)
+//   game_flow_rebirth_rules.cpp    (no class of its own)
 
 namespace Rabbids {
 
+// The single-player death and rebirth states (Rabbids.win32.f.dll 0x1019EB40, 0x1019E870,
+// 0x101A03E0 and 0x101A0C70). The rebirth event starts after the new world
+// loads through its Test_PlayerRebirth trigger (0x1002E9A0 -> 0x10033A30).
 namespace {
 void note(const char* message) {
     FlowEvent e{FlowEvent::kNote};
@@ -253,6 +261,110 @@ void GameFlow::deathUpdate(f32 dt) {
         rebirthLoad();
     else
         post(0x14);  // back to the front end
+}
+
+// The game flow's state 0x16 (0x1019D010 / 0x1019D060 / 0x1019CFE0): the developer pause that
+// rabbids::BasicGlobal's pause menu (Rabbids/UserInterface/Menus/Developer) runs in. Its transitions are
+// (play 0x14 or pause 0x15, event 0xE) -> 0x16, (0x16, 0x13) -> 0x14 and (0x16, 0x14) -> 0x1E.
+// Nothing in the shipped DLL posts event 0xE; ZD_DEBUG=menu does, from the window's F10.
+bool GameFlow::debugMenuOpen() {
+    if (!currentIs(kPlay) && !currentIs(kPause)) return false;
+    post(0xE);
+    return true;
+}
+
+void GameFlow::debugPauseEnter() {
+    // 0x1019D010: GF+0x84 |= 0x10 (paused), +0xF5 = 0; BasicGlobal's +0x4C = 1 and its pause menu shown
+    // for player 0 (0x10123B10); the world paused (WOR_PauseApply(0, 0, 1, 0))
+    flagsSet(kFlagPaused, true);
+    if (BasicGlobal* global = BasicGlobal::instance()) {
+        global->pausedSet(true);
+        global->menus().open();
+    }
+
+    g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
+}
+
+void GameFlow::debugPauseExit() {
+    // 0x1019D060: GF+0x84 &= ~0x10, +0xF5 = 1, the world unpaused (WOR_UnPauseApply(0, 0, 0, 0)), the
+    // menu's overlay closed (0x101A6A40: [I] nothing here), BasicGlobal's +0x4C = 0, the pause menu
+    // hidden (0x10123BA0) and the Debug and Cheat menus told to stop (0x10124240)
+    flagsSet(kFlagPaused, false);
+    g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
+    if (BasicGlobal* global = BasicGlobal::instance()) {
+        global->pausedSet(false);
+        global->menus().close();
+    }
+}
+
+void GameFlow::debugPauseUpdate() {
+    // 0x1019CFE0: a pad's Start (0x101A13A0(0x200): a pad that exists and is in use, just pressed)
+    // posts event 0x13, back to play (the window's F10 is the same press, [I])
+    if (DebugInput::pressed(DebugInput::kStart)) {
+        post(0x13);
+        return;
+    }
+
+    if (!g_io_Interface) return;
+    for (i32 pad = 0; pad < 7; ++pad)
+        if (g_io_Interface->padExists(pad) && g_io_Interface->padInUse(pad) &&
+            g_io_Interface->padJustPressed(pad, 0x200)) {
+            post(0x13);
+            return;
+        }
+}
+
+void GameFlow::debugRestart() {
+    // 0x10123C00: GF+0xD8 = 0 and +0xD9 = 1 (a word 0x100), then WOR_Reinit
+    loadFlagD8_ = false;
+    loadFlagD9_ = true;
+    g_AIFunctionTable->WOR_Reinit();
+}
+
+void GameFlow::rebirthRuleSet(i32 rule) {
+    // 0x102439D0 -> 0x101A0BA0. Survival keeps its rule; unknown numbers leave it alone.
+    const Universe* universe = Universe::instance();
+    if (universe && universe->saves().survivorMode()) return;
+    switch (rule) {
+        case 1:
+            rule_ = 0x75;
+            break;
+        case 2:
+            rule_ = 0xA3;
+            break;
+        case 3:
+            rule_ = 0x2F;
+            break;
+        case 4:
+            rule_ = 0x4F;
+            break;
+        default:
+            break;
+    }
+}
+
+void GameFlow::rebirthOverrideSet(i32 mapId, const KeyByMission& states) {
+    // 0x101A0BD0 copies the KeyByMission to +0xBC, then its EnumRef to +0xB4.
+    rebirthStates_ = states;
+    rebirthMapId_ = mapId;
+}
+
+void GameFlow::deathTriggersSet(std::vector<ai::Trigger> triggers) {
+    // 0x101A0B70: Survival keeps its existing death triggers.
+    const Universe* universe = Universe::instance();
+    if (universe && universe->saves().survivorMode()) return;
+    deathTriggers_ = std::move(triggers);
+}
+
+void GameFlow::specificRebirthCancel() {
+    // 0x1019CB80 always clears the map/state override; 0x1019CB20 only resets the rule/triggers
+    // outside Survival. The inventory calls this when the confiscated backpack is recovered.
+    rebirthStates_ = {};
+    rebirthMapId_ = 0;
+    const Universe* universe = Universe::instance();
+    if (universe && universe->saves().survivorMode()) return;
+    rule_ = 0x6F;
+    deathTriggers_.clear();
 }
 
 }  // namespace Rabbids

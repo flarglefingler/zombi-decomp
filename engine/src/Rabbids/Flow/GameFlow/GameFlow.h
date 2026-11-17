@@ -5,7 +5,7 @@
 #include "Abi/Handles.h"
 #include "Gear/Types.h"
 #include "Rabbids/Library/StateMachine.h"
-#include "Rabbids/Flow/key_by_mission.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/UserInterface/Menus/MainMenu/MainMenu.h"
 
@@ -87,7 +87,7 @@ public:
     // when the direct start (0x11) is the current state, then 0x16 (both dispatched now)
     void directStartCheck();
 
-    // 0x101A0C00: a level change (Rabbids/Flow/GameFlow/game_flow_level.cpp): the load's mode (+0xDC), +0xD8 and
+    // 0x101A0C00: a level change (Rabbids/Flow/GameFlow/GameFlow.cpp): the load's mode (+0xDC), +0xD8 and
     // +0xD9 cleared, the state to load (+0xB0) and the map (+0xA8), then event 9 posted (or, without
     // `post`, dispatched now). rabbids::SynchroLoading's (modes 5, 6), the GamePad map's travel (3),
     // Exec_ReloadWorldBeforeDying's (4)
@@ -117,7 +117,7 @@ public:
     void dispatch(i32 event);
     void post(i32 event);
     void launchCredits();  // 0x10020F00: ending flag, then event 0x1B
-    void saveAndGoToMainMenu();  // 0x10022080: the M17 endings' last step (game_flow_ending.cpp)
+    void saveAndGoToMainMenu();  // 0x10022080: the M17 endings' last step (GameFlowSession.cpp)
 
     // 0x10013B30: the machine's current (leaf) state is `state`
     bool currentIs(i32 state) const { return machine_.currentIs(state); }
@@ -150,7 +150,7 @@ public:
     void deathTriggersSet(std::vector<ai::Trigger> triggers);       // 0x101A0B70
     void specificRebirthCancel();  // 0x1019CB80 -> 0x1019CB20
 
-    // FIRe's players (0x1019F8E0, 0x101A0990, 0x101A0940): Rabbids/Flow/GameFlow/game_flow_players.cpp
+    // FIRe's players (0x1019F8E0, 0x101A0990, 0x101A0940): Rabbids/Flow/GameFlow/GameFlow.cpp
     void firePlayersOff();
     void firePlayersSet(u32 mask);
     void firePlayersStep();
@@ -208,7 +208,7 @@ private:
     void pauseExit();           // 0x1019EF80
     void pauseUpdate(f32 dt);   // 0x1019EEE0
 
-    // State 0x16, the developer pause (Rabbids/Flow/GameFlow/game_flow_debug_pause.cpp)
+    // State 0x16, the developer pause (Rabbids/Flow/GameFlow/GameFlowDeath.cpp)
     void debugPauseEnter();     // 0x1019D010
     void debugPauseExit();      // 0x1019D060
     void debugPauseUpdate();    // 0x1019CFE0
@@ -216,7 +216,7 @@ private:
     void frontEndLoadExit();    // 0x1019F7F0
     void frontEndLoadUpdate();  // 0x1019D6A0
 
-    // The loading under a cinematic (Rabbids/Flow/GameFlow/game_flow_level.cpp)
+    // The loading under a cinematic (Rabbids/Flow/GameFlow/GameFlow.cpp)
     bool loadingCineGuard() const;  // 0x1019D0D0 (play's event 9 to 0xE)
     void loadingCineAction();       // 0x1019D830
     bool frontEndCineGuard() const;  // 0x1019D150 (the menu's event 9 to 0xE)
@@ -225,7 +225,7 @@ private:
     void loadingCineExit();         // 0x1019D7F0
     void loadingCineUpdate();       // 0x1019D710
 
-    // The end of a life (Rabbids/Flow/GameFlow/game_flow_death.cpp).
+    // The end of a life (Rabbids/Flow/GameFlow/GameFlowDeath.cpp).
     void creditsEnter();  // 0x1019E6B0
     void creditsExit();   // 0x1019E7F0
     void creditsUpdate(f32 dt);  // 0x1019E560

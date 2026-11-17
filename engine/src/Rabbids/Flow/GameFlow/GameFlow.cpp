@@ -1,12 +1,26 @@
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 
-#include "Rabbids/Flow/flow_log.h"
+#include <cstdio>
+
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
+#include "Rabbids/Triggers/ActivatorEvent.h"
+#include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Camera/ViewportManager.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Library/MsvcRuntime.h"
+
+// GameFlow (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   game_flow.cpp                  (no class of its own)
+//   game_flow_level.cpp            (no class of its own)
+//   game_flow_players.cpp          (no class of its own)
 
 namespace Rabbids {
 
@@ -302,6 +316,234 @@ void GameFlow::dispatch(i32 event) {
 void GameFlow::post(i32 event) {
     flowLogAdd({FlowEvent::kEvent, event, 0});
     machine_.post(event);
+}
+
+// The game flow's level change (docs/gameplay/flow/streaming.md 4): another level state asked for
+// (event 9), and the loading under a cinematic (0xE) with its "press to continue".
+// 0x101A4950: the skip button: FIRe's player 9 (HUD_VIDEO) DisplaySkipButtonEvent with "1" and "4"
+// (shown) or "0" and "10" (hidden), and the prompt, the players list's menu bank's (+0x1000) file 7,
+// entry 0x25 (0x10010D10); the flow's log notes it too (tools)
+void skipButtonShow(bool on) {
+    if (g_FIRe_FIRe_Interface) {
+        const PlayerManager* pm = PlayerManager::instance();
+        StringStruct s;
+        s.owner = pm ? pm->localizationMenuBank() : 0;
+        s.txtRank = 7;
+        s.txdRank = 0x25;
+        s.subRank = 0;
+        const std::string text = s.text();
+        const char* argv[3] = {on ? "1" : "0", on ? "4" : "10", text.c_str()};
+        g_FIRe_FIRe_Interface->eventCall(9, "DisplaySkipButtonEvent", 3, argv);
+    }
+
+    FlowEvent e{FlowEvent::kNote};
+    std::snprintf(e.text, sizeof(e.text), "loading: the skip button %s", on ? "shown" : "hidden");
+    flowLogAdd(e);
+}
+
+bool padsJustPressed(u32 mask) {
+    // 0x101A13A0: each pad that exists and is in use (io::Interface vt+0x2C, +0x64), its just-pressed
+    // test (+0xA4) with the mask
+    if (!g_io_Interface) return false;
+    for (i32 pad = 0; pad < 4; pad++)
+        if (g_io_Interface->padExists(pad) && g_io_Interface->padInUse(pad) &&
+            g_io_Interface->padJustPressed(pad, mask))
+            return true;
+
+    return false;
+}
+
+namespace {
+// The press that ends the loading screen: a pad's button 2 just pressed (0x101A13A0(2)), or the
+// keyboard table's slots 0, 0x65 and 0x63 (0x100015C0: Escape, Enter, the slot 0x63 key)
+bool skipPressed() {
+    return padsJustPressed(2) || slotKeyJustPressed(0, false) || slotKeyJustPressed(0x65, false) ||
+           slotKeyJustPressed(0x63, false);
+}
+}  // namespace
+
+void GameFlow::levelChange(u32 state, i32 mapId, i32 mode, bool postIt) {
+    // 0x101A0C00
+    mode_ = mode;                             // +0xDC
+    loadFlagD8_ = loadFlagD9_ = false;        // +0xD8, +0xD9
+    stateToLoad_ = state;                     // +0xB0
+    mapId_ = mapId;                           // +0xA8 (the EnumRef copied, 0x102FE270)
+    FlowEvent e{FlowEvent::kNote};
+    std::snprintf(e.text, sizeof(e.text), "level change: %08X, map %d, mode %d", state, mapId, mode);
+    flowLogAdd(e);
+    if (postIt)
+        post(9);
+    else
+        dispatch(9);
+
+    // 0x10298CC0: the dialogues ended, their subtitles, voice and cinematic line
+    if (DialogManager* dialogs = DialogManager::instance()) dialogs->cineEnd();
+}
+
+bool GameFlow::loadingCineGuard() const {
+    // 0x1019D0D0: the game manager with a loading cinematic (m_EllipseList, GM+0xE8), a load of mode 3,
+    // 4 or 5 (or past 7: the table's bytes at 0x1019D148), and player 0 alive (0x102DBCF0(0), its
+    // player's 0x1019A350: the actor's health above 0) or no such player
+    const GameManager* gm = GameManager::instance();
+    if (!gm || gm->ellipseList().empty()) return false;
+    if (mode_ >= 0 && mode_ <= 7 && !(mode_ >= 3 && mode_ <= 5)) return false;
+    const PlayerManager* pm = PlayerManager::instance();
+    const Player* p = pm ? pm->player(0) : nullptr;
+    if (!p) return true;
+
+    return p->actor && p->actor->alive();
+}
+
+void GameFlow::loadingCineAction() {
+    // 0x1019D830: one of the game manager's loading cinematics, at random past the first when it has
+    // more than one (the generator's step % (count - 1)); its object's AI modifier's instance (OBJ_MDFGet
+    // 0x45 rank 0, ai::EngineInterface vt+0x2C) into +0xC
+    const GameManager* gm = GameManager::instance();
+    const std::vector<u32>& list = gm->ellipseList();
+    const size_t index = list.size() > 1 ? size_t(i32(g_zd_Random.step()) % i32(list.size() - 1)) : 0;
+
+    cine_ = {};
+    cine_.object = list[index] ? g_ai_EngineInterface->levelObjectGet(list[index]) : nullptr;
+    cine_.instance = cine_.object ? instanceOf<ActivatorEvent>(cine_.object) : nullptr;
+}
+
+bool GameFlow::frontEndCineGuard() const {
+    // 0x1019D150: not in multiplayer (+0x84 bit 6), not the menu's +0xB4, and a new game (the
+    // menu's +0xEC) or a save without a new character (the save manager's +0xB00, 0x101BD1A0). So
+    // a Continue from a save made at a death (the rebirth's state, a new character) loads with no
+    // loading cinematic: the rebirth's film is the first video. (+0xB4 is set only by the
+    // developers' level list, 0x101AC930 -> 0x101AFEE0; the menu's reset, 0x101AFF50, clears it: 0
+    // unless ZD_MAP_LAUNCHER's list chose the game)
+    if (flags_ & kFlagMultiplayer) return false;
+    if (mainMenu_.developerList()) return false;
+    if (mainMenu_.newGame()) return true;
+    const Universe* u = Universe::instance();
+
+    return !(u && u->saves().newCharacter());
+}
+
+void GameFlow::frontEndCineAction() {
+    // 0x1019D8D0: the menu's +0xEC is 1 after a new game, 0 after
+    // continue. Universe+0x50 is m_IntroCine, +0x54 m_LoadingCine.
+    const Universe* u = Universe::instance();
+    const u32 key = u ? (mainMenu_.newGame() ? u->introCine() : u->loadingCine()) : 0;
+    cine_ = {};
+    cine_.object = key && g_ai_EngineInterface ? g_ai_EngineInterface->levelObjectGet(key) : nullptr;
+    cine_.instance = cine_.object ? instanceOf<ActivatorEvent>(cine_.object) : nullptr;
+}
+
+void GameFlow::loadingCineEnter() {
+    // 0x1019D7B0: apply the cinematic, omit the game players' cameras from
+    // the viewport layout during this loading screen, then show FIRe's video
+    // players.
+    if (cine_.object) g_AIFunctionTable->OBJ_ControlApplySet(cine_.object, 1);
+    if (ViewportManager* views = ViewportManager::instance()) {
+        views->flags |= 1;
+        views->layout();
+    }
+
+    firePlayersSet(0x240);
+}
+
+void GameFlow::loadingCineExit() {
+    // 0x1019D7F0: restore the player camera layout and hide the skip button.
+    cine_ = {};
+    if (ViewportManager* views = ViewportManager::instance()) {
+        views->flags &= ~1u;
+        views->layout();
+    }
+
+    if (skipShown_) {
+        skipShown_ = false;
+        skipButtonShow(false);
+    }
+}
+
+void GameFlow::loadingCineUpdate() {
+    // 0x1019D710: once loaded (+1) with a cinematic the player can skip: the skip button shown once,
+    // and a press hides it and ends the screen; the cinematic over ends it too (event 0x19)
+    bool done = false;
+    if (loaded_ && cine_.instance && cine_.instance->userCanSkip()) {
+        if (!skipShown_) {
+            skipShown_ = true;
+            skipButtonShow(true);
+        }
+
+        if (skipPressed()) {
+            skipShown_ = false;
+            skipButtonShow(false);
+
+            // [I] The PC's player-manager skip path (0x10289910 -> 0x10289730)
+            // dispatches event 6 to the activator; the flow's own
+            // 0x1019D710 only posts 0x19. Our loading cinematic is not in
+            // the player manager's current slot, so deliver that event here.
+            cine_.instance->cancel();
+            done = true;
+        }
+    }
+
+    if ((cine_.instance && cine_.instance->over()) || done) post(0x19);
+}
+
+bool GameFlow::loadingCineIs(const ActivatorEvent* event) const { return event && cine_.instance == event; }
+
+// The game flow's FIRe players (docs/formats/fire.md 7): which of FIRe's ten movie players run and
+// draw, as the states switch them.
+void GameFlow::firePlayersOff() {
+    // 0x1019F8E0, from the direct start's enter (0x1019CF30): every one of FIRe's ten players
+    // stopped (its movie's flag 4, vt+0x30), inactive (vt+0x20), flag 0x80 set (vt+0x1C), not drawn
+    // (vt+0x28), its movie's flag 2 cleared (vt+0x3C); the mask of those on (+0x2C) cleared
+    if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) {
+        for (u32 i = 0; i < 10; i++) {
+            fire->movieRunSet(i, false);      // vt+0x30
+            fire->playerActiveSet(i, false);  // vt+0x20
+            fire->playerFlag80Set(i, true);   // vt+0x1C
+            fire->playerDrawnSet(i, false);   // vt+0x28
+            fire->movieFlag2Set(i, false);    // vt+0x3C
+        }
+    }
+
+    firePlayers_ = 0;  // (+0x2C; +0x30 too)
+}
+
+void GameFlow::firePlayersSet(u32 mask) {
+    // 0x101A0990: the players of the mask (& 0x3F6, or & 0x3D1 in the asymmetric multiplayer) drawn
+    // and the others not (vt+0x28); those drawn also run (vt+0x30) and are active (vt+0x20). Only
+    // when the mask changed. Each player off sets +0x35 and clears +0x38, each on clears +0x35: so
+    // +0x35 is the last one's (player 9's), and the update steps the players off with
+    // firePlayersStep while it's set
+    mask &= (flags_ & kFlagMultiplayer) ? 0x3D1u : 0x3F6u;
+    if (firePlayers_ == mask) return;
+    firePlayers_ = mask;
+    FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
+    for (u32 i = 0; i < 10; i++) {
+        const bool on = (mask >> i) & 1;
+        if (fire) fire->playerDrawnSet(i, on);  // vt+0x28
+        if (on) {
+            firePlayersOffPending_ = false;
+            if (fire) {
+                fire->movieRunSet(i, true);      // vt+0x30
+                fire->playerActiveSet(i, true);  // vt+0x20
+            }
+        } else {
+            firePlayersOffPending_ = true;
+            firePlayersOffFrames_ = 0;
+        }
+    }
+}
+
+void GameFlow::firePlayersStep() {
+    // 0x101A0D00's: with +0x35, past two updates 0x101A0940 (each player's run, vt+0x30, and active,
+    // vt+0x20, set to its bit of the mask), and the count (+0x38) on
+    if (!firePlayersOffPending_) return;
+    if (firePlayersOffFrames_ > 2)
+        if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
+            for (u32 i = 0; i < 10; i++) {
+                const bool on = (firePlayers_ >> i) & 1;
+                fire->movieRunSet(i, on);
+                fire->playerActiveSet(i, on);
+            }
+    firePlayersOffFrames_++;
 }
 
 }  // namespace Rabbids
