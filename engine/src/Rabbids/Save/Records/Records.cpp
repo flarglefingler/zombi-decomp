@@ -4,15 +4,30 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Library/Library.h"
 
-// Records (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   record_constructors.cpp        (no class of its own)
-//   record_read.cpp                (no class of its own)
-
+// Records (source): the constructor of the saved records and the reader of a record stream.
+//
+// recordConstruct() is the constructor every registered record points at (RecordsProfile.cpp, RecordsWorld.cpp): it
+// sets the few non-zero defaults the DLL's constructors set (the "no item" index, the character DNA's enum keys).
+// recordRead() decodes a saved record stream into a record of the given class, first rewriting the streams of older
+// native builds into the registered shape (T276).
+// Was: record_constructors.cpp (the constructor), record_read.cpp (the reader); both without a class of their own.
+// Spec: docs/formats/reflection.md (the type ids and the stream); the migrations are the deviation T276 of
+// docs/deviations.md.
 
 namespace rabbids_save {
 namespace {
+
+// The "not set" value of an index or a type field: -1 as the stored u32 (the DLL's constructors store it).
+constexpr u32 kInvalidIndex = 0xFFFFFFFF;
+
+// The enum keys of the EnumRef fields of rabbids::Entity_ChoosenSpawnData_Extended (the character DNA); the value of
+// each is the hash of the enum the field draws from (0x1026D870).
+constexpr u32 kEnumKeyFamily = 0x38D018F8;    // m_Family
+constexpr u32 kEnumKeyTemplate = 0x38D018F2;  // m_Template
+constexpr u32 kEnumKeyHeadId = 0x38D018E0;    // m_HeadId
+constexpr u32 kEnumKeySkinSet = 0x38D019BF;   // m_SkinSet
+constexpr u32 kEnumKeyColor = 0x38D019BB;     // m_SkinColor, m_UpBodyColor, m_LowBodyColor
+constexpr u32 kEnumKeyMaterial = 0x38D019BC;  // m_UpBodyMat, m_LowBodyMat
 
 reflx::Node& fieldOrThrow(reflx::Node& value, const char* name) {
     const u32 hash = reflx::hashName(name);
@@ -25,7 +40,7 @@ reflx::Node& fieldOrThrow(reflx::Node& value, const char* name) {
 
 void set(reflx::Node& value, const char* name, u32 number) {
     auto& bytes = fieldOrThrow(value, name).value;
-    for (size_t i = 0; i < bytes.size(); ++i) bytes[i] = u8(number >> (i * 8));
+    for (size_t i = 0; i < bytes.size(); ++i) bytes[i] = u8(number >> (i * 8));  // byte i, little endian
 }
 
 void enumKey(reflx::Node& value, const char* name, u32 key) {
@@ -40,23 +55,23 @@ void recordConstruct(reflx::Node& value) {
     // only initialize vectors/strings or are the no-op body 0x101FFEF0.
     if (value.hash == reflx::hashName("rabbids_save::Item")) {
         // 0x101B6760
-        set(value, "type", 0xFFFFFFFF);
+        set(value, "type", kInvalidIndex);
     } else if (value.hash == reflx::hashName("rabbids_save::PlayerZombie")) {
         // 0x101C4010
-        set(value, "backpackLevel", 0xFFFFFFFF);
+        set(value, "backpackLevel", kInvalidIndex);
     } else if (value.hash == reflx::hashName("rabbids::Entity_ChoosenSpawnData_Extended")) {
         // 0x1026D870: zero EnumRef values, their enum keys, and the two invalid indices.
-        set(value, "m_ShapeIdx", 0xFFFFFFFF);
-        set(value, "m_BankSoundIndex", 0xFFFFFFFF);
-        enumKey(value, "m_Family", 0x38D018F8);
-        enumKey(value, "m_Template", 0x38D018F2);
-        enumKey(value, "m_HeadId", 0x38D018E0);
-        enumKey(value, "m_SkinSet", 0x38D019BF);
-        enumKey(value, "m_SkinColor", 0x38D019BB);
-        enumKey(value, "m_UpBodyMat", 0x38D019BC);
-        enumKey(value, "m_UpBodyColor", 0x38D019BB);
-        enumKey(value, "m_LowBodyMat", 0x38D019BC);
-        enumKey(value, "m_LowBodyColor", 0x38D019BB);
+        set(value, "m_ShapeIdx", kInvalidIndex);
+        set(value, "m_BankSoundIndex", kInvalidIndex);
+        enumKey(value, "m_Family", kEnumKeyFamily);
+        enumKey(value, "m_Template", kEnumKeyTemplate);
+        enumKey(value, "m_HeadId", kEnumKeyHeadId);
+        enumKey(value, "m_SkinSet", kEnumKeySkinSet);
+        enumKey(value, "m_SkinColor", kEnumKeyColor);
+        enumKey(value, "m_UpBodyMat", kEnumKeyMaterial);
+        enumKey(value, "m_UpBodyColor", kEnumKeyColor);
+        enumKey(value, "m_LowBodyMat", kEnumKeyMaterial);
+        enumKey(value, "m_LowBodyColor", kEnumKeyColor);
     }
 
     // 0x102FE250: EnumRef's value and enum key are zero; DAT_10397C98 is BSS.
@@ -69,6 +84,16 @@ void recordConstruct(reflx::Node& value) {
 
 namespace rabbids_save {
 namespace {
+
+// The stream of a record, as a node tree (docs/formats/reflection.md).
+// [I] T276: the type id the first registered writer gave to an object key.
+constexpr u8 kLegacyObjectKeyType = 0x28;
+// The bytes of a u32: an object key, or the score a ProfileInfo holds.
+constexpr size_t kU32Size = 4;
+
+constexpr u8 kNodeFlagRootClass = 0x08;            // the node flags of the root class of a resource file
+constexpr u16 kNodeAttributesResourceRoot = 0x20;  // the node attributes of that root (the file's `u16 0x20`)
+constexpr u8 kSaveAttributeMask = 0xFF;            // the attribute mask of the profile's stream: every saved field
 
 reflx::Node* fieldOrNull(reflx::Node& value, const char* name) {
     const u32 hash = reflx::hashName(name);
@@ -86,8 +111,8 @@ reflx::Node* fieldOrNull(reflx::Node& value, const char* name) {
 // registered field has type 0x28. Returns whether any node changed.
 bool migrateLegacyKeyType(reflx::Node& value) {
     bool changed = false;
-    if (value.type == 0x28 && !value.isStruct() && !value.isArray() && value.value.size() == 4) {
-        value.type = 0x27;
+    if (value.type == kLegacyObjectKeyType && !value.isStruct() && !value.isArray() && value.value.size() == kU32Size) {
+        value.type = kFieldTypeObjectKey;
         changed = true;
     }
 
@@ -99,9 +124,9 @@ void migrateNativeRecord(reflx::Node& value) {
     // [I] T276, host-save compatibility only: older native builds wrote byte-packed survivor
     // history. The DLL registers CharacterSave records at 0x101C6FB0 / 0x101C6740.
     if (value.hash == reflx::hashName("rabbids_save::PlayerManagerSave")) {
-        if (auto* characters = fieldOrNull(value, "characters"); characters && characters->type == 2) {
+        if (auto* characters = fieldOrNull(value, "characters"); characters && characters->type == kFieldTypeU8) {
             const auto bytes = characters->value;
-            characters->type = 0x20;
+            characters->type = kFieldTypeClass;
             characters->value.clear();
             characters->elements.clear();
             characters->children.clear();
@@ -121,8 +146,8 @@ void migrateNativeRecord(reflx::Node& value) {
             if (auto* number = fieldOrNull(score->children.front(), "currentScore"))
                 score->value = number->value;
             else
-                score->value.assign(4, 0);
-            score->type = 6;
+                score->value.assign(kU32Size, 0);
+            score->type = kFieldTypeU32;
             score->children.clear();
         }
     }
@@ -141,13 +166,13 @@ reflx::Node recordRead(const std::vector<u8>& stream, const char* className) {
 
     reflx::Node result = service.construct(classHash);
     const bool legacyKeys = migrateLegacyKeyType(source);
-    if ((source.flags == 8 && source.attributes == 0x20) || legacyKeys) {
+    if ((source.flags == kNodeFlagRootClass && source.attributes == kNodeAttributesResourceRoot) || legacyKeys) {
         // Native saves before the registered writer used the resource root header, and the first registered
         // writer's keys have another type. Rewriting also fixes their old class names and fixed-array descriptors.
         migrateNativeRecord(source);
-        service.read(service.write(source, classHash, 1, 0xFF), result, 0xFF);
+        service.read(service.write(source, classHash, 1, kSaveAttributeMask), result, kSaveAttributeMask);
     } else {
-        service.read(stream, result, 0xFF);
+        service.read(stream, result, kSaveAttributeMask);
     }
 
     return result;

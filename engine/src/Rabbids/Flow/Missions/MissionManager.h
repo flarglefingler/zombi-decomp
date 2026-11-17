@@ -1,5 +1,12 @@
 #pragma once
 
+// MissionManager (header): rabbids::MissionManager, the one object (Mng_Mission.obj in _kit_interne) that holds the
+// missions and their objectives, as the level scripts' mission calls reach it (activate, validate, silence, reset, the
+// tests). Also here: the save's capture
+// records (SaveMission, SaveObjective) and the recap banner entry (DisplayEntry). The members are defined in
+// MissionManager.cpp (the missions) and Mission.cpp (the banners and the debug tree).
+// Specified by docs/gameplay/flow/scripts.md 5 (the missions) and docs/engine.md Direct starts (the tools' fixture).
+
 #include <vector>
 
 #include "Abi/AiModel.h"
@@ -62,7 +69,7 @@ public:
     // The finds: 0x102E6B40 (by number), 0x102E6B80 (by index), 0x102E6BB0 (an objective by numbers)
     s_mission* mission(i32 enumID);
     s_mission* missionAt(u32 index);
-    s_objective* objective(i32 mission, i32 objective);
+    s_objective* objective(i32 missionID, i32 objectiveID);
 
     // 0x102E6B00: the generic objective (m_genericObjectives, +0x58) of an enum; 0x102E6C50: the first
     // active mission (+0xBC) with m_HasGenericObjective_GetBackLostMissionItems (+0x26)
@@ -78,33 +85,33 @@ public:
     // 0x102E7070: the mission activated (0x102E5FC0: unless validated, active, its banner queued, the
     // objective activated) and put in the active list (0x102E6190) even if it was validated; false
     // without the mission
-    bool activate(i32 mission, i32 objective);
+    bool activate(i32 missionID, i32 objectiveID);
 
     // 0x102E71B0: the validation's sound (item 4); a plain objective (m_type 0) not yet validated is
     // validated and active (+0x38 = 0x101), the mission's completion's mask (0x102E7C00) when its
     // number is the mission's objective count, the pad's flags, each active player given the
     // objective's m_ScoreReward (0x10024280, 0x102A8160). False without the mission or the objective, or for an
     // objective of another type
-    bool validate(i32 mission, i32 objective);
+    bool validate(i32 missionID, i32 objectiveID);
 
     // 0x102E8650: the mission and every objective validated, inactive, their markers off, out of the
     // active list; no banner
-    bool missionSilence(i32 mission);
+    bool missionSilence(i32 missionID);
 
     // 0x102E8740: the objective validated, inactive, its marker off; unless the mission was
     // validated, the mission validated (out of the active list) when all its objectives are, else
     // (re)marked active
-    bool objectiveSilence(i32 mission, i32 objective);
+    bool objectiveSilence(i32 missionID, i32 objectiveID);
 
     // 0x102E7560: a mission in the active list reset (0x102E74B0: its flags and its objectives'
     // cleared, their markers off) and out of it; false otherwise
-    bool reset(i32 mission);
+    bool reset(i32 missionID);
 
     // The tests: 0x102E6E90, 0x102E6FB0, 0x102E6ED0, 0x102E6F40 (false without the mission or objective)
-    bool missionActive(i32 mission);
-    bool missionValidated(i32 mission);
-    bool objectiveActive(i32 mission, i32 objective);
-    bool objectiveValidated(i32 mission, i32 objective);
+    bool missionActive(i32 id);
+    bool missionValidated(i32 id);
+    bool objectiveActive(i32 missionID, i32 objectiveID);
+    bool objectiveValidated(i32 missionID, i32 objectiveID);
 
     // 0x102E6E20 (the macro map's screen, 0x10215B00): an active mission's (+0xBC) objective active with
     // that macro map level (m_MacroMapSector), but mission 0x12's of a type other than 0
@@ -112,16 +119,18 @@ public:
 
     struct SaveObjective {
         i32 id = 0;
-        bool active = false, validated = false;
+        bool active = false;
+        bool validated = false;
     };
 
     struct SaveMission {
         i32 id = 0;
-        bool active = false, validated = false;
+        bool active = false;
+        bool validated = false;
         std::vector<SaveObjective> objectives;
     };
 
-    std::vector<SaveMission> saveCapture() const;       // 0x102E7850
+    std::vector<SaveMission> saveCapture() const;  // 0x102E7850
 
     // 0x102E7850 does nothing while a restore runs (+0xC9): the activations the restore makes
     // capture the progress meanwhile (0x101BFC40), which would overwrite the record being read
@@ -146,17 +155,17 @@ public:
 
     // One recap banner waiting or showing (0x24 bytes; 0x102E7A60, 0x102E7B90)
     struct DisplayEntry {
-        i32 kind = -1;           // +0x00: 0 a mission's, 1 an objective's
-        i32 phase = -1;          // +0x04: 1 activated, 0 validated, 2 going off
-        i32 missionIndex = 0;    // +0x08
-        i32 objectiveIndex = -1; // +0x0C
-        bool validated = false;  // +0x10: phase 0 seen
-        bool skip = false;       // +0x11: superseded (its time jumps to 999)
-        f32 time = 0;            // +0x14
-        f32 duration = 0;        // +0x18
-        bool send = true;        // +0x1C: the HUD's events due
-        bool line = true;        // +0x1D: the mission's line sent with an objective's
-        f32 delay = 0;           // +0x20: before it starts
+        i32 kind = -1;            // +0x00: 0 a mission's, 1 an objective's
+        i32 phase = -1;           // +0x04: 1 activated, 0 validated, 2 going off
+        i32 missionIndex = 0;     // +0x08
+        i32 objectiveIndex = -1;  // +0x0C
+        bool validated = false;   // +0x10: phase 0 seen
+        bool skip = false;        // +0x11: superseded (its time jumps to 999)
+        f32 time = 0;             // +0x14
+        f32 duration = 0;         // +0x18
+        bool send = true;         // +0x1C: the HUD's events due
+        bool line = true;         // +0x1D: the mission's line sent with an objective's
+        f32 delay = 0;            // +0x20: before it starts
     };
 
     // 0x102E8FC0(hide) (also 0x102E7340's end, with 1): the HUD's recap reset (0x1012ECC0(0, 1),
@@ -164,31 +173,41 @@ public:
     void recapReset(u8 hide = 1);
 
 private:
+    // The data members, in the object's order (offsets of the original's 0x130 bytes)
+
+    // m_ReminderDialogs (+0x44, rabbids::ReminderDialogByMission): its m_Dialogs (+0x48 data, +0x4C
+    // count), rabbids::ReminderDialogByMission::Entry, 0x14 bytes
+    struct ReminderEntry {
+        i32 mission = 0;    // +0x00 m_FromMission (an EnumRef)
+        i32 objective = 0;  // +0x08 m_FromObjective (an EnumRef)
+        i32 txdRank = -1;   // +0x10 m_Dialog.m_TxdRank (−1: no line)
+    };
+
     // 0x102E7340: the generic objectives out of the missions (0x102E6810), every mission's and
     // objective's flags cleared with their markers off, the active list emptied, the HUD's recap
     // reset and both display queues emptied (reset's and the restore's first step)
     void stateReset();
-    void missionStart(s_mission& m, i32 objective);       // 0x102E5FC0
-    void objectiveStart(s_objective& o, f32 delay);       // 0x102E60A0
-    void activeAdd(s_mission* m);                         // 0x102E6190
-    void activeRemove(const s_mission* m);
-    bool missionStep(s_mission& m);                       // 0x102E80D0
-    bool objectiveDone(const s_objective& o) const;       // 0x102E8240
-    void objectiveComplete(s_objective& o);               // 0x102E83F0
-    void missionComplete(s_mission& m);                   // 0x102E82C0
-    void completionMask(const s_mission& m);              // 0x102E7C00
-    bool genericObjectivesRemove();                       // 0x102E6810
+    void missionStart(s_mission& missionData, i32 objectiveID);  // 0x102E5FC0
+    void objectiveStart(s_objective& objectiveData, f32 delay);  // 0x102E60A0
+    void activeAdd(s_mission* missionData);                      // 0x102E6190
+    void activeRemove(const s_mission* missionData);
+    bool missionStep(s_mission& missionData);                    // 0x102E80D0
+    bool objectiveDone(const s_objective& objectiveData) const;  // 0x102E8240
+    void objectiveComplete(s_objective& objectiveData);          // 0x102E83F0
+    void missionComplete(s_mission& missionData);                // 0x102E82C0
+    void completionMask(const s_mission& missionData);           // 0x102E7C00
+    bool genericObjectivesRemove();                              // 0x102E6810
 
     // 0x102E7600's end: with the save's lost mission items (0x101BCE00), the generic objective of type
     // 1 (0x102E68A0) added to the active mission that has an item objective (m_type 1) active or
     // validated (the last such one but mission 0x12, which stands only alone; else the first active),
     // its index and mission's set, the mission's generic flag (+0x26) set, the objective started
     void genericObjectiveAdd();
-    void objectiveReset(s_objective& o);                  // 0x102E74F0
+    void objectiveReset(s_objective& objectiveData);  // 0x102E74F0
 
     // The objective's marker (m_MiniMapObjective: its rabbids::MiniMap_Objective's AI modifier,
     // 0x1001AFB0) applied or not
-    void markerApply(const s_objective& o, bool apply) const;
+    void markerApply(const s_objective& objectiveData, bool apply) const;
 
     // 0x102E7310: an item of the manager's sound kit (0x10039F00 on the helper +0xD0, list +0x114)
     void sound(i32 item);
@@ -212,24 +231,11 @@ private:
     void missionEntryAdd(i32 phase, i32 missionIndex);
 
     // 0x102E7E50: one banner's frame; true when it's over
-    bool entryStep(DisplayEntry& e, f32 dt, Hud* hud, bool merged);
+    bool entryStep(DisplayEntry& entry, f32 dt, Hud* hud, bool merged);
 
     // 0x102E8B50's end: once GF+0x84 bit 0 has been set for more than a second, the recap shown or
     // hidden (displayRecapEvent, sounds 1 / 2) and the first banner of one queue at a time stepped
     void displayUpdate(f32 dt);
-
-    bool restoring_ = false;                     // +0xC9: a save restore runs (0x102E7600)
-    std::vector<s_mission> m_missions;            // +0x34 m_missions
-
-    // m_ReminderDialogs (+0x44, rabbids::ReminderDialogByMission): its m_Dialogs (+0x48 data, +0x4C
-    // count), rabbids::ReminderDialogByMission::Entry, 0x14 bytes
-    struct ReminderEntry {
-        i32 mission = 0;    // +0x00 m_FromMission (an EnumRef)
-        i32 objective = 0;  // +0x08 m_FromObjective (an EnumRef)
-        i32 txdRank = -1;   // +0x10 m_Dialog.m_TxdRank (−1: no line)
-    };
-
-    std::vector<ReminderEntry> reminders_;
 
     // 0x102E55C0 (`activeOnly`, its third argument, 1 from the reminder): the last entry whose
     // mission is active (or, without `activeOnly`, validated) and has no objective or an active one
@@ -239,33 +245,37 @@ private:
     // 0x102E72C0: the picked entry's line (not −1) from file 0 of this object's text modifier,
     // sub-entry 0, priority 2 (DialogManager 0x10298830)
     void reminderPlay();
-    std::vector<s_objective> m_genericObjectives; // +0x54 m_genericObjectives
-    bool m_displayTree = false;                   // +0x64 m_displayTree (0 in the data and the class defaults)
 
     // 0x102E61F0 with everything shown: the missions and their objectives as engine text (Mission.cpp)
     void treeDisplay();
-    f32 missionActivationDuration_ = 0;          // +0x68
-    f32 missionValidationDuration_ = 0;          // +0x6C
-    f32 missionDeactivationDuration_ = 0;        // +0x70
-    f32 objectiveActivationDuration_ = 0;        // +0x74
-    f32 objectiveValidationDuration_ = 0;        // +0x78
-    f32 objectiveDeactivationDuration_ = 0;      // +0x7C
-    f32 nextObjectiveActivationDelay_ = 0;       // +0x80
-    std::vector<DisplayEntry> missionEntries_;    // +0x8C (data +0x90, count +0x94)
-    std::vector<DisplayEntry> objectiveEntries_;  // +0x9C (data +0xA0, count +0xA4)
-    bool showMissions_ = true;                   // +0xAC: the missions' queue steps (else the objectives')
-    f32 bannerClock_ = 0;                        // +0xB0
-    bool player_ = false;                        // +0xB4 taken
 
     // The recap's +0x13C := 0x101 (its list to remake, its description to send again)
     void recapChanged();
     MissionRecap* recapApplication() const;  // 0x102AABF0(21)
-    std::vector<s_mission*> active_;             // +0xBC (data), +0xC0 (count)
-    bool reminderDone_ = false;                  // +0xCA
-    u32 reminderFrames_ = 0;                     // +0xCC
-    SoundKitPlayer sounds_;                   // +0xD0
-    SoundInstanceList soundList_;             // +0x114
-    u32 recapFlags_ = 0;                         // +0x128: bit 0 the recap shown
+
+    bool restoring_ = false;                       // +0xC9: a save restore runs (0x102E7600)
+    std::vector<s_mission> m_missions;             // +0x34 m_missions
+    std::vector<ReminderEntry> reminders_;         // +0x44 m_ReminderDialogs
+    std::vector<s_objective> m_genericObjectives;  // +0x54 m_genericObjectives
+    bool m_displayTree = false;                    // +0x64 m_displayTree (0 in the data and the class defaults)
+    f32 missionActivationDuration_ = 0;            // +0x68
+    f32 missionValidationDuration_ = 0;            // +0x6C
+    f32 missionDeactivationDuration_ = 0;          // +0x70
+    f32 objectiveActivationDuration_ = 0;          // +0x74
+    f32 objectiveValidationDuration_ = 0;          // +0x78
+    f32 objectiveDeactivationDuration_ = 0;        // +0x7C
+    f32 nextObjectiveActivationDelay_ = 0;         // +0x80
+    std::vector<DisplayEntry> missionEntries_;     // +0x8C (data +0x90, count +0x94)
+    std::vector<DisplayEntry> objectiveEntries_;   // +0x9C (data +0xA0, count +0xA4)
+    bool showMissions_ = true;                     // +0xAC: the missions' queue steps (else the objectives')
+    f32 bannerClock_ = 0;                          // +0xB0
+    bool player_ = false;                          // +0xB4 taken
+    std::vector<s_mission*> active_;               // +0xBC (data), +0xC0 (count)
+    bool reminderDone_ = false;                    // +0xCA
+    u32 reminderFrames_ = 0;                       // +0xCC
+    SoundKitPlayer sounds_;                        // +0xD0
+    SoundInstanceList soundList_;                  // +0x114
+    u32 recapFlags_ = 0;                           // +0x128: bit 0 the recap shown
 };
 
 }  // namespace Rabbids

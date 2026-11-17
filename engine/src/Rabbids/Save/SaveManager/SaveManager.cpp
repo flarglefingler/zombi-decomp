@@ -10,48 +10,106 @@
 #include "Rabbids/Save/Records/Records.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 
-// SaveManager (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   save_manager.cpp               (no class of its own)
-//   save_manager_operations.cpp    (no class of its own)
+// SaveManager (source): the core of rabbids::SaveManager. The constructor takes the reflected default profile, the
+// rebirth state and the global and versus saves from the universe's values. The test setters (the tools' --profile
+// and menu overrides) and the profile reads (a new game, a continue, a slot's info) follow. The rest is the save
+// state machine (states 4..17, built as 0x101BBC70 does) and its file jobs: each operation (listing the files,
+// erasing, reading or writing a slot's profile, the global and versus saves) queues named-file jobs on enter
+// (operationEnter), reads their results (jobSuccess, jobFailure) and ends in operationExit; jobsUpdate runs them
+// one at a time through the host's savegame::SaveInterface (0x101C02E0).
+// Was: save_manager.cpp, save_manager_operations.cpp.
+// The options and the per-map records are in SaveManagerOptions.cpp.
 
 namespace Rabbids {
 
 using namespace save_detail;
+
+namespace {
+// The reflected node's type word and flag bits (reflx::Node::type and ::flags, Abi/ReflectionValue.h)
+constexpr u8 kReflTypeStruct = 0x20;
+constexpr u8 kReflFlagField = 4;      // a field of its parent
+constexpr u8 kReflFlagRootClass = 8;  // a root class
+
+// The slot files' resource type version (the "data" and "info" files, 0xBC3570), which read() takes
+constexpr u32 kDataFileVersion = 2;
+
+// The field mask that write() takes: all the reflected fields (the serializer, 0x101B7820)
+constexpr u8 kWriteAllFields = 0xFF;
+
+// The file interface's result codes (0xBC3B50; Abi/SaveGame.h result(): 0 is success)
+constexpr u32 kResultMalformed = 2;    // the file's data are malformed
+constexpr u32 kResultMissingFile = 3;  // a zero length or a missing file
+
+// Log codes (Gear::logCoded) of the save manager's read failures
+constexpr int kLogProfileReadFailed = 9003;
+constexpr int kLogReflectionMalformed = 9004;
+
+// The ids the jobs are queued with: the completion handler of each state finds out which job ended by its id.
+// Every operation numbers its file jobs from 0 (the begin-work job); -1 marks the jobs nobody inspects.
+constexpr i32 kNoJobId = -1;
+constexpr i32 kBeginWorkJob = 0;
+constexpr i32 kNeverQueuedJob = -2;  // [I] an id the listing's handler excludes (0x101BD410) but nothing queues
+
+// The global save's first read (state 7)
+constexpr i32 kGlobalSelectJob = 0;     // 0x101BEF80
+constexpr i32 kGlobalEnumerateJob = 1;  // the listing that tells whether the global and versus files are there
+constexpr i32 kGlobalReadJob = 2;       // the global file's read
+
+// The global save's write (queueGlobalWrite): four jobs numbered from the first id
+constexpr i32 kGlobalWriteFirstJob = 3;
+constexpr i32 kStepBegin = 1;  // the delay is the first id itself
+constexpr i32 kStepWrite = 2;
+constexpr i32 kStepCommit = 3;
+constexpr i32 kGlobalWriteBeginJob = kGlobalWriteFirstJob + kStepBegin;
+constexpr i32 kGlobalWriteDataJob = kGlobalWriteFirstJob + kStepWrite;
+constexpr i32 kGlobalWriteCommitJob = kGlobalWriteFirstJob + kStepCommit;
+
+void saving(bool on) {
+    if (Universe* universe = Universe::instance()) universe->gameFlow().savingTextSet(on);
+}
+
+std::string slotFile(const char* type, u32 slot) { return std::string("ZombiU_") + type + "_" + std::to_string(slot); }
+}  // namespace
 
 SaveManager::SaveManager(const reflx::View& values) {
     // 0x101B9030 / 0x101C2460: the universe's reflected defaults, copied on a new game.
     defaultProfile_ = values.structField("m_DefaultProfile").resolvedNode();
     rebirthState_ = values.structField("m_RebirthState").resolvedNode();
     global_ = values.structField("m_GlobalSave").resolvedNode();
-    if (!defaultProfile_.hash) defaultProfile_ = makeNode("rabbids_save::Profile", 0x20, 8);
+    if (!defaultProfile_.hash) defaultProfile_ = makeNode("rabbids_save::Profile", kReflTypeStruct, kReflFlagRootClass);
     profile_ = defaultProfile_;
     versus_ = values.structField("m_VersusSave").resolvedNode();
-    if (!versus_.hash) versus_ = makeNode("rabbids_save::Versus", 0x20, 4);
+    if (!versus_.hash) versus_ = makeNode("rabbids_save::Versus", kReflTypeStruct, kReflFlagField);
     machineBuild();
 }
 
-bool SaveManager::listing() const { return (requests_[2] && active()) || machine_.currentIs(0xB); }
-bool SaveManager::erasing() const { return (requests_[3] && active()) || machine_.currentIs(0xC); }
-bool SaveManager::loadingProfile() const { return (requests_[5] && active()) || machine_.currentIs(0xE); }
-bool SaveManager::savingProfile() const { return (requests_[4] && active()) || machine_.currentIs(0xD); }
+bool SaveManager::listing() const { return (requests_[kRequestList] && active()) || machine_.currentIs(kStateList); }
+
+bool SaveManager::erasing() const { return (requests_[kRequestErase] && active()) || machine_.currentIs(kStateErase); }
+
+bool SaveManager::loadingProfile() const {
+    return (requests_[kRequestProfileLoad] && active()) || machine_.currentIs(kStateProfileRead);
+}
+
+bool SaveManager::savingProfile() const {
+    return (requests_[kRequestProfileSave] && active()) || machine_.currentIs(kStateProfileWrite);
+}
 
 void SaveManager::eraseRequest(u32 slot) {
-    if (slot >= 2) return;
-    ++requests_[3];
+    if (slot >= kSlotCount) return;
+    ++requests_[kRequestErase];
     slot_ = slot;
 }
 
 void SaveManager::loadRequest(u32 slot) {
-    if (slot >= 2) return;
-    ++requests_[5];
+    if (slot >= kSlotCount) return;
+    ++requests_[kRequestProfileLoad];
     slot_ = slot;
 }
 
 void SaveManager::newGame(u32 slot) {
     // 0x101BB750: the default profile is copied, and the slot becomes writable.
-    if (slot >= 2) return;
+    if (slot >= kSlotCount) return;
     slot_ = slot;
     profile_ = defaultProfile_;
     worlds_.clear();
@@ -77,10 +135,10 @@ bool SaveManager::testProfileSelect(bool rebirth) {
         if (!dna || !dna->hash) return false;
         const Node currentDna = *dna;
         Node& player = objectField(profile_, "player", "rabbids_save::Player");
-        Node& state = field(player, "state", 0x20);
+        Node& state = field(player, "state", kReflTypeStruct);
 
         state.children = {rebirthState_};
-        field(state.children.front(), "character", 0x20).children = {currentDna};
+        field(state.children.front(), "character", kReflTypeStruct).children = {currentDna};
 
         // 0x101BB790 runs 0x101BDDF0 right after the state's copy: the fixture's torch is the
         // reborn survivor's, full (99 of 99), not the template's 1
@@ -103,14 +161,14 @@ void SaveManager::testSequenceDone(i32 map, u32 key, u32 index) {
     // A save made in that map names it as the player state's loadedMapId, which the level's objects
     // read their records under before the state's MapOverwriter publishes the map (currentMap)
     if (!resumeMapId_) resumeMapId_ = map;
-    SequencerRecord& r = recordForWrite(recordForWrite(worlds_, map).sequencers, key);
+    SequencerRecord& record = recordForWrite(recordForWrite(worlds_, map).sequencers, key);
     if (index == kSequencerComplete) {
-        r.complete = true;  // the record of a sequencer all complete (0x10248D30: complete, no details)
+        record.complete = true;  // the record of a sequencer all complete (0x10248D30: complete, no details)
         return;
     }
 
-    if (r.details.size() <= index) r.details.resize(index + 1);
-    r.details[index] |= 1;
+    if (record.details.size() <= index) record.details.resize(index + 1);
+    record.details[index] |= 1;
 }
 
 void SaveManager::testActivatorDone(i32 map, u32 key) {
@@ -162,16 +220,17 @@ void SaveManager::profileReadFailure() {
 }
 
 bool SaveManager::continueLoad(u32 slot) {
-    if (slot >= 2 || !g_savegame_SaveInterface) return false;
+    if (slot >= kSlotCount || !g_savegame_SaveInterface) return false;
     const std::string name = "ZombiU_data_" + std::to_string(slot);
     std::vector<u8> payload;
-    if (!g_savegame_SaveInterface->read(name.c_str(), payload, 2)) return false;
+    if (!g_savegame_SaveInterface->read(name.c_str(), payload, kDataFileVersion)) return false;
     try {
-        Node p = rabbids_save::recordRead(payload, "rabbids_save::Profile");
-        if (p.hash != reflx::hashName("rabbids_save::Profile")) return false;
-        profile_ = std::move(p);
-    } catch (const std::exception& e) {
-        Gear::logCoded("Rabbids", Gear::Severity::Warning, 9003, "save: %s: %s", name.c_str(), e.what());
+        Node loaded = rabbids_save::recordRead(payload, "rabbids_save::Profile");
+        if (loaded.hash != reflx::hashName("rabbids_save::Profile")) return false;
+        profile_ = std::move(loaded);
+    } catch (const std::exception& error) {
+        Gear::logCoded("Rabbids", Gear::Severity::Warning, kLogProfileReadFailed, "save: %s: %s", name.c_str(),
+                       error.what());
         return false;
     }
 
@@ -189,64 +248,65 @@ SaveManager::SlotInfo SaveManager::slotInfo(u32 slot) const {
 
 void SaveManager::slotRead(u32 slot, const std::vector<u8>& payload) {
     if (slot >= slotInfos_.size()) return;
-    SlotInfo out;
-    const Node info = rabbids_save::recordRead(payload, "rabbids_save::ProfileInfo");
-    const reflx::View v = viewOf(info);
+    SlotInfo parsed;
+    const Node infoNode = rabbids_save::recordRead(payload, "rabbids_save::ProfileInfo");
+    const reflx::View info = viewOf(infoNode);
 
-    out.present = true;
-    out.gameover = v.boolField("gameover").value_or(false);
-    out.dead = v.boolField("dead").value_or(false);
-    out.easyMode = v.boolField("easyMode").value_or(false);
-    out.survivorMode = v.boolField("survivorMode").value_or(false);
-    out.playTime = v.f32Field("playTime").value_or(0);
-    out.deaths = v.u32Field("deaths").value_or(0);
-    out.score = v.u32Field("score").value_or(0);
-    const reflx::View date = v.structField("dateAndTime");
-    out.year = date.i32Field("year").value_or(0);
-    out.month = date.i32Field("month").value_or(0);
-    out.day = date.i32Field("day").value_or(0);
-    out.hour = date.i32Field("hour").value_or(0);
-    out.minute = date.i32Field("min").value_or(0);
-    out.second = date.i32Field("sec").value_or(0);
-    slotInfos_[slot] = out;
+    parsed.present = true;
+    parsed.gameover = info.boolField("gameover").value_or(false);
+    parsed.dead = info.boolField("dead").value_or(false);
+    parsed.easyMode = info.boolField("easyMode").value_or(false);
+    parsed.survivorMode = info.boolField("survivorMode").value_or(false);
+    parsed.playTime = info.f32Field("playTime").value_or(0);
+    parsed.deaths = info.u32Field("deaths").value_or(0);
+    parsed.score = info.u32Field("score").value_or(0);
+    const reflx::View date = info.structField("dateAndTime");
+    parsed.year = date.i32Field("year").value_or(0);
+    parsed.month = date.i32Field("month").value_or(0);
+    parsed.day = date.i32Field("day").value_or(0);
+    parsed.hour = date.i32Field("hour").value_or(0);
+    parsed.minute = date.i32Field("min").value_or(0);
+    parsed.second = date.i32Field("sec").value_or(0);
+    slotInfos_[slot] = parsed;
 }
-
-namespace {
-constexpr i32 kOperationStates[] = {0x11, 0xA, 0xB, 0xC, 0xD, 0xE, 0xF, 0x10};
-
-void saving(bool on) {
-    if (Universe* universe = Universe::instance()) universe->gameFlow().savingTextSet(on);
-}
-
-std::string slotFile(const char* type, u32 slot) { return std::string("ZombiU_") + type + "_" + std::to_string(slot); }
-}  // namespace
 
 void SaveManager::machineBuild() {
     // 0x101BBC70: the same hierarchical states and transition registration order.
-    machine_.stateAdd(4, -1);
-    machine_.stateAdd(5, 4);
-    machine_.stateAdd(6, 4);
-    machine_.transitionAdd(5, 6, 6);
-    machine_.stateAdd(7, 6, [this](f32) { operationEnter(7); }, [this](f32) { operationExit(7); });
-    machine_.transitionAdd(7, 8, 7, [this] { return globalLoaded_; });  // 0x101BCE50
-    machine_.transitionAdd(7, 5, 7);
-    machine_.transitionAdd(7, 7, 8, {}, [this](f32) { jobSuccess(); });
-    machine_.transitionAdd(7, 7, 9, {}, [this](f32) { jobFailure(); });
-    machine_.stateAdd(8, 6);
-    machine_.stateAdd(9, 8);
+    // stateAdd(id, parent, enter, exit): a parent of -1 makes the root. transitionAdd(from, to, event, guard,
+    // action).
+    machine_.stateAdd(kStateRoot, -1);
+    machine_.stateAdd(kStateStarting, kStateRoot);
+    machine_.stateAdd(kStateActive, kStateRoot);
+    machine_.transitionAdd(kStateStarting, kStateActive, kEventActivate);
+    machine_.stateAdd(
+        kStateGlobalLoad, kStateActive, [this](f32) { operationEnter(kStateGlobalLoad); },
+        [this](f32) { operationExit(kStateGlobalLoad); });
+    machine_.transitionAdd(kStateGlobalLoad, kStateOperations, kEventQueueEmpty,
+                           [this] { return globalLoaded_; });  // 0x101BCE50
+    machine_.transitionAdd(kStateGlobalLoad, kStateStarting, kEventQueueEmpty);
+    machine_.transitionAdd(kStateGlobalLoad, kStateGlobalLoad, kEventJobSuccess, {}, [this](f32) { jobSuccess(); });
+    machine_.transitionAdd(kStateGlobalLoad, kStateGlobalLoad, kEventJobFailure, {}, [this](f32) { jobFailure(); });
+    machine_.stateAdd(kStateOperations, kStateActive);
+    machine_.stateAdd(kStateIdle, kStateOperations);
+
+    // The idle state starts the operation whose request is pending, in the order of requests_
     for (size_t i = 0; i < std::size(kOperationStates); ++i) {
-        machine_.transitionAdd(9, kOperationStates[i], 2, [this, i] { return requests_[i] != 0; });
+        machine_.transitionAdd(kStateIdle, kOperationStates[i], StateMachine::kTick,
+                               [this, i] { return requests_[i] != 0; });
     }
 
-    for (i32 state = 10; state <= 17; ++state) {
+    for (i32 state = kStateGlobalWrite; state <= kStateReset; ++state) {
         machine_.stateAdd(
-            state, 8, [this, state](f32) { operationEnter(state); }, [this, state](f32) { operationExit(state); });
-        if (state != 17) {
-            machine_.transitionAdd(state, state, 8, {}, [this](f32) { jobSuccess(); });
-            machine_.transitionAdd(state, state, 9, {}, [this](f32) { jobFailure(); });
+            state, kStateOperations, [this, state](f32) { operationEnter(state); },
+            [this, state](f32) { operationExit(state); });
+
+        // The reset state's jobs have no handler
+        if (state != kStateReset) {
+            machine_.transitionAdd(state, state, kEventJobSuccess, {}, [this](f32) { jobSuccess(); });
+            machine_.transitionAdd(state, state, kEventJobFailure, {}, [this](f32) { jobFailure(); });
         }
 
-        machine_.transitionAdd(state, state == 17 ? 5 : 9, 7);
+        machine_.transitionAdd(state, state == kStateReset ? kStateStarting : kStateIdle, kEventQueueEmpty);
     }
 }
 
@@ -270,9 +330,11 @@ void SaveManager::init() {
 
 bool SaveManager::busy() const {
     // 0x101BD0E0: EC4 is not included; ECC is added twice in the original.
-    const u32 pending =
-        requests_[0] + requests_[1] + requests_[2] + requests_[4] + requests_[5] * 2 + requests_[6] + requests_[7];
-    return (active() && (pending != 0 || !machine_.currentIs(9))) ||
+    const u32 pending = requests_[kRequestReset] + requests_[kRequestGlobalWrite] + requests_[kRequestList] +
+                        requests_[kRequestProfileSave] + requests_[kRequestProfileLoad] * 2 +
+                        requests_[kRequestVersusWrite] + requests_[kRequestVersusRead];
+
+    return (active() && (pending != 0 || !machine_.currentIs(kStateIdle))) ||
            (g_savegame_SaveInterface && g_savegame_SaveInterface->busy());
 }
 
@@ -292,126 +354,126 @@ void SaveManager::jobsClear() {
 }
 
 void SaveManager::queueGlobalWrite(i32 firstId) {
-    profileBuffer_ = g_reflx_IdentifiableServicesInterface->write(global_, global_.hash, 1, 0xFF);
+    profileBuffer_ = g_reflx_IdentifiableServicesInterface->write(global_, global_.hash, 1, kWriteAllFields);
     queue(Job::kDelay, firstId);
-    queue(Job::kBegin, firstId + 1);
-    queue(Job::kWrite, firstId + 2, "ZombiU_global", &profileBuffer_);
-    queue(Job::kCommit, firstId + 3);
+    queue(Job::kBegin, firstId + kStepBegin);
+    queue(Job::kWrite, firstId + kStepWrite, "ZombiU_global", &profileBuffer_);
+    queue(Job::kCommit, firstId + kStepCommit);
     saving(true);
 }
 
 void SaveManager::operationEnter(i32 state) {
     switch (state) {
-        case 7:  // 0x101BEF80
-            queue(Job::kSelect, 0);
+        case kStateGlobalLoad:  // 0x101BEF80
+            queue(Job::kSelect, kGlobalSelectJob);
             listed_ = false;
             break;
-        case 0xA:  // 0x101BED50
-            profileBuffer_ = g_reflx_IdentifiableServicesInterface->write(global_, global_.hash, 1, 0xFF);
-            queue(Job::kDelay, -1);
-            queue(Job::kConfigure, -1);  // 0x101BB890: this PC job's three virtual bodies are no-ops/success
-            queue(Job::kBegin, 0);
+        case kStateGlobalWrite:  // 0x101BED50
+            profileBuffer_ = g_reflx_IdentifiableServicesInterface->write(global_, global_.hash, 1, kWriteAllFields);
+            queue(Job::kDelay, kNoJobId);
+            queue(Job::kConfigure, kNoJobId);  // 0x101BB890: this PC job's three virtual bodies are no-ops/success
+            queue(Job::kBegin, kBeginWorkJob);
             queue(Job::kWrite, 1, "ZombiU_global", &profileBuffer_);
             queue(Job::kCommit, 2);
-            requests_[1] = 0;
+            requests_[kRequestGlobalWrite] = 0;
             saving(true);
 
             break;
-        case 0xB:  // 0x101BEA60
-            queue(Job::kEnumerate, -1);
+        case kStateList:  // 0x101BEA60
+            queue(Job::kEnumerate, kNoJobId);
             break;
-        case 0xC:  // 0x101BEAE0
-            queue(Job::kDelay, -1);
-            queue(Job::kConfigure, -1);
-            queue(Job::kBegin, 0);
+        case kStateErase:  // 0x101BEAE0
+            queue(Job::kDelay, kNoJobId);
+            queue(Job::kConfigure, kNoJobId);
+            queue(Job::kBegin, kBeginWorkJob);
             queue(Job::kDelete, 1, slotFile("info", slot_).c_str());
             queue(Job::kDelete, 2, slotFile("data", slot_).c_str());
             queue(Job::kCommit, 3);
             saving(true);
 
             break;
-        case 0xD:  // 0x101BF100: serialize at entry, before the delay or any file job.
+        case kStateProfileWrite:  // 0x101BF100: serialize at entry, before the delay or any file job.
             profileFilesPrepare();
-            queue(Job::kDelay, -1);
-            queue(Job::kConfigure, -1);
-            queue(Job::kBegin, 0);
+            queue(Job::kDelay, kNoJobId);
+            queue(Job::kConfigure, kNoJobId);
+            queue(Job::kBegin, kBeginWorkJob);
             queue(Job::kWrite, 1, slotFile("data", slot_).c_str(), &profileBuffer_);
             queue(Job::kWrite, 2, slotFile("info", slot_).c_str(), &infoBuffer_);
             queue(Job::kCommit, 3);
-            requests_[4] = 0;
+            requests_[kRequestProfileSave] = 0;
             saving(true);
 
             break;
-        case 0xE:  // 0x101BF010
-            queue(Job::kConfigure, -1);
+        case kStateProfileRead:  // 0x101BF010
+            queue(Job::kConfigure, kNoJobId);
             queue(Job::kRead, 0, slotFile("data", slot_).c_str(), &profileBuffer_);
             break;
-        case 0xF:  // 0x101BF5B0
-            profileBuffer_ = g_reflx_IdentifiableServicesInterface->write(versus_, versus_.hash, 1, 0xFF);
-            queue(Job::kDelay, -1);
-            queue(Job::kBegin, 0);
+        case kStateVersusWrite:  // 0x101BF5B0
+            profileBuffer_ = g_reflx_IdentifiableServicesInterface->write(versus_, versus_.hash, 1, kWriteAllFields);
+            queue(Job::kDelay, kNoJobId);
+            queue(Job::kBegin, kBeginWorkJob);
             queue(Job::kWrite, 1, "ZombiU_versus", &profileBuffer_);
             queue(Job::kCommit, 2);
             versusPresent_ = true;
-            requests_[6] = 0;
+            requests_[kRequestVersusWrite] = 0;
             saving(true);
 
             break;
-        case 0x10:  // 0x101BF500
+        case kStateVersusRead:  // 0x101BF500
             queue(Job::kRead, 0, "ZombiU_versus", &profileBuffer_);
             versusLoaded_ = true;
-            requests_[7] = 0;
+            requests_[kRequestVersusRead] = 0;
             break;
-        case 0x11:  // 0x101BF480
+        case kStateReset:  // 0x101BF480
             queue(Job::kReset, 0);
             listed_ = false;
-            requests_[0] = 0;
+            requests_[kRequestReset] = 0;
             break;
     }
 }
 
 void SaveManager::operationExit(i32 state) {
     switch (state) {
-        case 7:  // 0x101BF930
+        case kStateGlobalLoad:  // 0x101BF930
             saving(false);
             listedFiles_.clear();
             profileBuffer_.clear();
             jobsClear();
             globalApply();
             listed_ = true;
-            if (globalLoaded_) ++requests_[2];
+            if (globalLoaded_) ++requests_[kRequestList];
 
             break;
-        case 0xA:
-        case 0xF:  // 0x101BF900
+        case kStateGlobalWrite:
+        case kStateVersusWrite:  // 0x101BF900
             saving(false);
             profileBuffer_.clear();
             break;
-        case 0xB:  // 0x101BF890
+        case kStateList:  // 0x101BF890
             listedFiles_.clear();
             infoBuffer_.clear();
             jobsClear();
-            requests_[2] = 0;
+            requests_[kRequestList] = 0;
 
             break;
-        case 0xC:  // 0x101BF8D0
+        case kStateErase:  // 0x101BF8D0
             saving(false);
             jobsClear();
-            requests_[3] = 0;
+            requests_[kRequestErase] = 0;
             break;
-        case 0xD:  // 0x101BFA10
+        case kStateProfileWrite:  // 0x101BFA10
             saving(false);
             infoBuffer_.clear();
             profileBuffer_.clear();
             jobsClear();
 
             break;
-        case 0xE:  // 0x101BF9E0
+        case kStateProfileRead:  // 0x101BF9E0
             profileBuffer_.clear();
             jobsClear();
-            requests_[5] = 0;
+            requests_[kRequestProfileLoad] = 0;
             break;
-        case 0x10:  // 0x101BFA60
+        case kStateVersusRead:  // 0x101BFA60
             profileBuffer_.clear();
             jobsClear();
             break;
@@ -421,37 +483,37 @@ void SaveManager::operationExit(i32 state) {
 void SaveManager::jobSuccess() {
     const i32 id = currentJob_->id;
     switch (machine_.leaf()) {
-        case 7:  // 0x101BD830
-            if (id == 0) {
-                queue(Job::kEnumerate, 1);
-            } else if (id == 1) {
+        case kStateGlobalLoad:  // 0x101BD830
+            if (id == kGlobalSelectJob) {
+                queue(Job::kEnumerate, kGlobalEnumerateJob);
+            } else if (id == kGlobalEnumerateJob) {
                 auto present = [this](const char* name) {
                     return std::find(listedFiles_.begin(), listedFiles_.end(), name) != listedFiles_.end();
                 };
 
                 versusPresent_ = present("ZombiU_versus");
                 globalLoaded_ = present("ZombiU_global");
-                if (globalLoaded_)
-                    queue(Job::kRead, 2, "ZombiU_global", &profileBuffer_);
-                else {
+                if (globalLoaded_) {
+                    queue(Job::kRead, kGlobalReadJob, "ZombiU_global", &profileBuffer_);
+                } else {
                     globalDefaults();
-                    queueGlobalWrite(3);
+                    queueGlobalWrite(kGlobalWriteFirstJob);
                 }
-            } else if (id == 2) {
+            } else if (id == kGlobalReadJob) {
                 global_ = rabbids_save::recordRead(profileBuffer_, "rabbids_save::Global");
                 globalLoaded_ = true;
-            } else if (id == 6) {
+            } else if (id == kGlobalWriteCommitJob) {
                 saving(false);
                 globalLoaded_ = true;
             }
 
             break;
-        case 0xA:  // 0x101BD660
+        case kStateGlobalWrite:  // 0x101BD660
             if (jobs_.empty()) globalLoaded_ = true;
             break;
-        case 0xB:  // 0x101BD410: a slot needs both its data file and its info file.
-            if (id == -1) {
-                for (u32 slot = 0; slot < 2; ++slot) {
+        case kStateList:  // 0x101BD410: a slot needs both its data file and its info file.
+            if (id == kNoJobId) {  // the enumeration's id: the files are listed
+                for (u32 slot = 0; slot < kSlotCount; ++slot) {
                     const auto info = slotFile("info", slot);
                     const auto data = slotFile("data", slot);
                     const bool present =
@@ -461,21 +523,21 @@ void SaveManager::jobSuccess() {
                     slotInfos_[slot].present = present;
                     if (present) queue(Job::kRead, i32(slot), info.c_str(), &infoBuffer_);
                 }
-            } else if (id != -2) {
+            } else if (id != kNeverQueuedJob) {  // a slot's info file read: its job id is the slot
                 slotRead(u32(id), infoBuffer_);
             }
 
             break;
-        case 0xC:  // 0x101BD630
-            if (id > 0) slotInfos_[slot_].present = false;
+        case kStateErase:  // 0x101BD630
+            if (id > kBeginWorkJob) slotInfos_[slot_].present = false;
             break;
-        case 0xD:  // 0x101BDD30
+        case kStateProfileWrite:  // 0x101BDD30
             if (jobs_.empty()) slotRead(slot_, infoBuffer_);
             break;
-        case 0xE:  // 0x101BDCF0
-            if (id != -1) profileRead(profileBuffer_);
+        case kStateProfileRead:  // 0x101BDCF0
+            if (id != kNoJobId) profileRead(profileBuffer_);
             break;
-        case 0x10:  // 0x101BDD80
+        case kStateVersusRead:  // 0x101BDD80
             versus_ = rabbids_save::recordRead(profileBuffer_, "rabbids_save::Versus");
             break;
     }
@@ -485,40 +547,42 @@ void SaveManager::jobFailure() {
     const i32 id = currentJob_->id;
     const u32 result = currentJob_->result;
     switch (machine_.leaf()) {
-        case 7:  // 0x101BD680
-            if (id == 2 && (result == 2 || result == 3)) {
+        case kStateGlobalLoad:  // 0x101BD680
+            // No global file, or one that does not parse: write the defaults
+            if (id == kGlobalReadJob && (result == kResultMalformed || result == kResultMissingFile)) {
                 globalDefaults();
-                queueGlobalWrite(3);
+                queueGlobalWrite(kGlobalWriteFirstJob);
                 return;
             }
 
-            if (id == 4 || id == 5 || id == 6) {
+            // The default write's begin, write or commit failed
+            if (id == kGlobalWriteBeginJob || id == kGlobalWriteDataJob || id == kGlobalWriteCommitJob) {
                 saving(false);
                 jobsClear();
             }
 
-            if (id != -1) globalLoaded_ = false;
+            if (id != kNoJobId) globalLoaded_ = false;
             break;
-        case 0xA:  // 0x101BD650
+        case kStateGlobalWrite:  // 0x101BD650
             globalLoaded_ = false;
             jobsClear();
             break;
-        case 0xB:  // 0x101BD3D0
-            if (id == -1) {
+        case kStateList:  // 0x101BD3D0
+            if (id == kNoJobId) {
                 for (auto& info : slotInfos_) info.present = false;
-            } else if (id != -2 && id >= 0 && id < 2) {
+            } else if (id != kNeverQueuedJob && id >= 0 && id < i32(kSlotCount)) {
                 slotInfos_[id].present = false;
             }
 
             break;
-        case 0xC:  // 0x101BD610: only begin-work failure aborts the remaining jobs.
-            if (id == 0) jobsClear();
+        case kStateErase:  // 0x101BD610: only begin-work failure aborts the remaining jobs.
+            if (id == kBeginWorkJob) jobsClear();
             break;
-        case 0xD:
-        case 0xF:  // 0x101BDDC0
+        case kStateProfileWrite:
+        case kStateVersusWrite:  // 0x101BDDC0
             jobsClear();
             break;
-        case 0xE:  // 0x101BDCA0: replace a failed profile with the default, refill its torch.
+        case kStateProfileRead:  // 0x101BDCA0: replace a failed profile with the default, refill its torch.
             profileReadFailure();
             slotInfos_[slot_].present = false;
             break;
@@ -564,13 +628,13 @@ void SaveManager::jobsUpdate() {
     if (currentJob_) {
         Job& job = *currentJob_;
         bool finished = false;
-        if (job.kind == Job::kDelay)
+        if (job.kind == Job::kDelay) {
             finished = job.remaining-- <= 0;  // 0x101C02C0
-        else if (job.kind == Job::kConfigure)
-            finished = true;       // 0x1000E5E0
-        else if (!files.busy()) {
+        } else if (job.kind == Job::kConfigure) {
+            finished = true;  // 0x1000E5E0
+        } else if (!files.busy()) {
             finished = true;
-            job.result = files.result();                        // 0x101C0240
+            job.result = files.result();  // 0x101C0240
         }
 
         if (finished) {
@@ -579,18 +643,18 @@ void SaveManager::jobsUpdate() {
                     if (job.destination) *job.destination = files.readBuffer();  // 0x101BF830
                     files.readBufferRelease();
                 } else if (job.kind == Job::kEnumerate) {
-                    listedFiles_ = files.fileList();             // 0x101BF7A0
+                    listedFiles_ = files.fileList();  // 0x101BF7A0
                 }
             }
 
             try {
-                machine_.dispatch(job.result == 0 ? 8 : 9);
+                machine_.dispatch(job.result == 0 ? kEventJobSuccess : kEventJobFailure);
             } catch (const Gear::LoadError& error) {
                 // Malformed reflection is a failed read on the native host.
-                Gear::logCoded("Rabbids", Gear::Severity::Warning, 9004, "save: %s", error.what());
+                Gear::logCoded("Rabbids", Gear::Severity::Warning, kLogReflectionMalformed, "save: %s", error.what());
                 if (currentJob_) {
-                    currentJob_->result = 2;
-                    machine_.dispatch(9);
+                    currentJob_->result = kResultMalformed;
+                    machine_.dispatch(kEventJobFailure);
                 }
             }
 
@@ -598,7 +662,7 @@ void SaveManager::jobsUpdate() {
         }
     }
 
-    if (!currentJob_ && jobs_.empty()) machine_.dispatch(7);
+    if (!currentJob_ && jobs_.empty()) machine_.dispatch(kEventQueueEmpty);
 }
 
 void SaveManager::update() {

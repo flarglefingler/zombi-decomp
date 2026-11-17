@@ -7,12 +7,12 @@
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 
-// LoadingKinds (header): DynLoading, ShortcutLoading, SynchroLoading.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   dyn_loading.h                  DynLoading
-//   shortcut_loading.h             ShortcutLoading
-//   synchro_loading.h              SynchroLoading
+// LoadingKinds (header): the three objects of the data that start a load.
+//   DynLoading       the streaming inside an area: a trigger zone asks the loading manager for a state
+//   ShortcutLoading  a sewer manhole's interaction: unlock by mashing, then travel by the GamePad's map
+//   SynchroLoading   the area change: an airlock's exit door, the Palace lift, the Nightmare's door
+// Spec: docs/gameplay/flow/streaming.md, docs/gameplay/flow/macro_map.md 5.
+// Was: dyn_loading.h, shortcut_loading.h, synchro_loading.h (each part keeps its comments, addresses and markers).
 
 namespace Rabbids {
 
@@ -54,9 +54,9 @@ public:
     void execLoad();
 
 private:
-    ai::Trigger m_TriggerTest;     // +0x28 m_TriggerTest
+    ai::Trigger m_TriggerTest;          // +0x28 m_TriggerTest
     KeyByMission m_TargetMapByMission;  // +0xA8 m_TargetMapByMission
-    u32 picked_ = 0;          // +0xB8 (DAT_1037B2FC none)
+    u32 picked_ = 0;                    // +0xB8 (DAT_1037B2FC none)
 };
 
 // rabbids::ShortcutLoading (hash 0xFD587D70, 0x2B8 bytes, base rabbids::InteractiveCallback;
@@ -118,11 +118,11 @@ private:
     void visualsUpdate();
 
     i32 m_ShortcutId = 0;           // +0x270 m_ShortcutId (a data::EnumRef's value)
-    StringStruct m_UnlockParams;      // +0x278 m_UnlockParams (rabbids::ShortcutLoading::StateSpecific {m_Text})
-    StringStruct m_NavigateParams;    // +0x28C m_NavigateParams
+    StringStruct m_UnlockParams;    // +0x278 m_UnlockParams (rabbids::ShortcutLoading::StateSpecific {m_Text})
+    StringStruct m_NavigateParams;  // +0x28C m_NavigateParams
     u32 m_ClosedVisual = 0;         // +0x2A0 m_ClosedVisual
     u32 m_ActivatedVisual = 0;      // +0x2A8 m_ActivatedVisual
-    bool unlocked_ = false;        // +0x2B0
+    bool unlocked_ = false;         // +0x2B0
 };
 
 // rabbids::SynchroLoading (hash 0x252D3313, 0xD0 bytes, base ai::Model; registration 0x101B4910,
@@ -159,12 +159,12 @@ public:
     void load();
 
 private:
-    ai::Trigger m_TriggerTest;           // +0x28 m_TriggerTest
-    i32 m_TargetMapId = 0;           // +0xA8 m_TargetMapId (a data::EnumRef's value)
-    KeyByMission m_TargetMapByMission;        // +0xB0 m_TargetMapByMission
-    bool m_NoEllipseCine = false;    // +0xC0 m_NoEllipseCine
-    u32 picked_ = 0;                // +0xC4: the state picked (DAT_1037B814 none)
-    f32 timer_ = -1.0f;             // +0xC8
+    ai::Trigger m_TriggerTest;          // +0x28 m_TriggerTest
+    i32 m_TargetMapId = 0;              // +0xA8 m_TargetMapId (a data::EnumRef's value)
+    KeyByMission m_TargetMapByMission;  // +0xB0 m_TargetMapByMission
+    bool m_NoEllipseCine = false;       // +0xC0 m_NoEllipseCine
+    u32 picked_ = 0;                    // +0xC4: the state picked (DAT_1037B814 none)
+    f32 timer_ = -1.0f;                 // +0xC8
 };
 
 }  // namespace Rabbids

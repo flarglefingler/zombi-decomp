@@ -15,11 +15,15 @@
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// SaveManager (header): SaveManager.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   save_manager.h                 SaveManager
-//   profile_difficulty.h           (no class of its own)
+// SaveManager (header): the game's save manager, rabbids::SaveManager (the universe's +0xA4). It owns the
+// profile, the rebirth state and the global (options) save as reflected node trees, the per-map world records of the
+// level objects (doors, sequencers, loot...), and the state machine (states 4..17) that reads and writes the save
+// files through queued file jobs. Below the class, profileEasy() and profileSurvivor() are the two difficulty
+// readers (0x101BD080, 0x101BD280).
+// Was: save_manager.h (SaveManager), profile_difficulty.h (profileEasy, profileSurvivor).
+// The members are implemented in SaveManager.cpp (the state machine and the file jobs), SaveManagerOptions.cpp (the
+// options and the world records), SaveManagerPlayer.cpp and SaveManagerRecords.cpp.
+// Docs: docs/gameplay/loot.md 8, docs/gameplay/notebook.md, docs/gameplay/game_manual.md.
 
 namespace Rabbids {
 
@@ -54,15 +58,15 @@ public:
     void init();                          // 0x101BCE60
     void update();                        // 0x101C0280
     bool busy() const;                     // 0x101BD0E0
-    void activate() { machine_.post(6); }  // 0x101BCAC0, GF 0x1019D2F0
-    bool active() const { return machine_.active(6); }  // 0x101BD090
-    bool starting() const { return machine_.active(5); }
+    void activate() { machine_.post(kEventActivate); }  // 0x101BCAC0, GF 0x1019D2F0
+    bool active() const { return machine_.active(kStateActive); }  // 0x101BD090
+    bool starting() const { return machine_.active(kStateStarting); }
     bool listed() const { return listed_; }  // +0xF27
     bool listing() const;                  // 0x101BD1B0: a listing asked (+0xEC0) or running (0xB)
     bool erasing() const;                  // 0x101BD0A0: an erase asked (+0xEC4) or running (0xC)
     bool loadingProfile() const;           // 0x101BD160: a profile's read asked (+0xECC) or running (0xE)
     bool savingProfile() const;            // 0x101BD1F0: a profile's save asked (+0xEC8) or running (0xD)
-    void listRequest() { ++requests_[2]; } // 0x101BDDD0
+    void listRequest() { ++requests_[kRequestList]; }  // 0x101BDDD0
     void eraseRequest(u32 slot);           // 0x101BCAD0: the slot's files erased by state 0xC
     void loadRequest(u32 slot);            // 0x101BD290: the slot's profile read by state 0xE
 
@@ -124,6 +128,10 @@ public:
     void allowFriendZombiesSet();
     bool allowFriendZombies() const;         // the profile's allowFriendZombies
     bool continueLoad(u32 slot);           // profile read, before the front end's continue
+
+    // The front end's save slots (the slot arguments below are 0 or 1; ZombiU_data_N / ZombiU_info_N files)
+    static constexpr u32 kSlotCount = 2;
+
     struct SlotInfo {
         bool present = false;
         bool gameover = false, dead = false, easyMode = false, survivorMode = false;
@@ -136,7 +144,7 @@ public:
     bool survivorMode() const { return survivorMode_; }  // 0x101BD280
     bool casual() const { return casual_; }              // 0x101BD080
 
-    u32 progressionMask(u32 mode) const { return mode < 3 ? progressionMasks_[mode] : 0; }
+    u32 progressionMask(u32 mode) const { return mode < kProgressionModes ? progressionMasks_[mode] : 0; }
     void progressionMaskSet(u32 mode, u32 mask);
     void changed();                       // 0x101BCDE0, global counter +0xEBC
 
@@ -222,11 +230,11 @@ public:
     // The profile's player stats.highScore (the save manager's +0xBCC, the universe's +0xC70), which
     // the identity card reads (0x1021D4E0)
     u32 profileHighScore() const;
-    void familySet(i32 f) { family_ = f; } // 0x101BE890
+    void familySet(i32 newFamily) { family_ = newFamily; }  // 0x101BE890
     i32 kind() const { return kind_; }
     i32 voice() const { return voice_; }
     u32 survivorIndex() const;
-    void voiceSet(i32 v) { voice_ = v; }   // 0x101BE880
+    void voiceSet(i32 newVoice) { voice_ = newVoice; }  // 0x101BE880
 
     struct SequencerRecord {
         bool complete = false;
@@ -315,6 +323,49 @@ public:
     void scannedHubsRestore();   // 0x101BE5A0 -> 0x102C4EF0
 
 private:
+    // The state machine's states (ids 4..17 as 0x101BBC70 registers them) and its events. The machine runs the
+    // global (options) save's first read, then waits idle for an operation to be requested (requests_) and runs
+    // it in the matching operation state.
+    static constexpr i32 kStateRoot = 4;
+    static constexpr i32 kStateStarting = 5;        // before the user's activation, and after the reset
+    static constexpr i32 kStateActive = 6;          // after the activation (event 6)
+    static constexpr i32 kStateGlobalLoad = 7;      // 0x101BEF80: the first read of the global save
+    static constexpr i32 kStateOperations = 8;      // the parent of the idle and the operation states
+    static constexpr i32 kStateIdle = 9;            // waiting for a request
+    static constexpr i32 kStateGlobalWrite = 0xA;   // 0x101BED50
+    static constexpr i32 kStateList = 0xB;          // 0x101BEA60: lists the files, reads the slots' info
+    static constexpr i32 kStateErase = 0xC;         // 0x101BEAE0
+    static constexpr i32 kStateProfileWrite = 0xD;  // 0x101BF100
+    static constexpr i32 kStateProfileRead = 0xE;   // 0x101BF010
+    static constexpr i32 kStateVersusWrite = 0xF;   // 0x101BF5B0
+    static constexpr i32 kStateVersusRead = 0x10;   // 0x101BF500
+    static constexpr i32 kStateReset = 0x11;        // 0x101BF480
+
+    static constexpr i32 kEventActivate = 6;    // posted by activate()
+    static constexpr i32 kEventQueueEmpty = 7;  // no job is running or waiting
+    static constexpr i32 kEventJobSuccess = 8;  // the running job finished with result 0
+    static constexpr i32 kEventJobFailure = 9;  // the running job finished with another result
+
+    // The indexes of requests_ (+0xEB8..+0xED4): one counter per operation, in the order the idle state tries them
+    static constexpr size_t kRequestCount = 8;
+    static constexpr size_t kRequestReset = 0;        // state 0x11
+    static constexpr size_t kRequestGlobalWrite = 1;  // state 0xA, +0xEBC (changed())
+    static constexpr size_t kRequestList = 2;         // state 0xB, +0xEC0
+    static constexpr size_t kRequestErase = 3;        // state 0xC, +0xEC4
+    static constexpr size_t kRequestProfileSave = 4;  // state 0xD, +0xEC8
+    static constexpr size_t kRequestProfileLoad = 5;  // state 0xE, +0xECC
+    static constexpr size_t kRequestVersusWrite = 6;  // state 0xF
+    static constexpr size_t kRequestVersusRead = 7;   // state 0x10
+
+    // The operation state each request index starts, the order of the idle state's transitions (0x101BBC70)
+    static constexpr i32 kOperationStates[kRequestCount] = {kStateReset,       kStateGlobalWrite,  kStateList,
+                                                            kStateErase,       kStateProfileWrite, kStateProfileRead,
+                                                            kStateVersusWrite, kStateVersusRead};
+
+    static constexpr u32 kProgressionModes = 3;  // Chicken, Normal, Survival (+0x314..+0x31C)
+    static constexpr size_t kGameManualLists = 5;
+    static constexpr size_t kNotebookLists = 6;
+
     struct World {
         std::vector<std::pair<u32, SequencerRecord>> sequencers;
         std::vector<std::pair<u32, DoorRecord>> doors;
@@ -351,9 +402,11 @@ private:
     void profileRead(const std::vector<u8>& payload);
     void profileReadFailure();
     struct Job {
+        static constexpr i32 kDelayUpdates = 7;  // a delay job ends after this many updates (0x101C02C0)
+
         enum Kind { kDelay, kSelect, kConfigure, kReset, kBegin, kCommit, kRead, kWrite, kEnumerate, kDelete } kind;
         i32 id = 0;
-        i32 remaining = 7;
+        i32 remaining = kDelayUpdates;
         u32 result = 0;
         std::string name;
         std::vector<u8> payload;
@@ -367,8 +420,8 @@ private:
     std::vector<std::pair<i32, World>> worlds_;  // first-use order, 0x101BCB90
     std::map<i32, reflx::Node> worldNodes_; // retain reflected metadata while updating each registered world list
     std::vector<MissionManager::SaveMission> missions_;
-    PageLists gameManual_ = PageLists(5);  // +0xDB4
-    PageLists notebook_ = PageLists(6);  // +0xE04
+    PageLists gameManual_ = PageLists(kGameManualLists);  // +0xDB4
+    PageLists notebook_ = PageLists(kNotebookLists);      // +0xE04
 
     // +0xD90's list and +0xDA4's areas (written to the tree by treeUpdate, read by treeRead)
     struct Ressource {
@@ -393,13 +446,13 @@ private:
     f32 health_ = 0;
     u32 resumeWog_ = 0;
     i32 resumeMapId_ = 0;
-    std::array<u32, 8> requests_{};       // +0xEB8..+0xED4, in machine priority order
+    std::array<u32, kRequestCount> requests_{};  // +0xEB8..+0xED4, in machine priority order
     StateMachine machine_;           // +0xE88, states 4..17
     std::deque<Job> jobs_;               // +0xF0C
     std::optional<Job> currentJob_;      // +0xF18
     std::vector<u8> infoBuffer_, profileBuffer_;
     std::vector<std::string> listedFiles_;
-    std::array<SlotInfo, 2> slotInfos_{};
+    std::array<SlotInfo, kSlotCount> slotInfos_{};
     bool globalLoaded_ = false;          // +0xF24
     bool versusPresent_ = false, versusLoaded_ = false;
     bool listed_ = false;                // +0xF27
@@ -408,7 +461,7 @@ private:
     i32 soundSnapshotIndex_ = -1;
     i64 soundSnapshotInstance_ = -1;
     u32 slot_ = 0;                        // +0xEB4
-    u32 progressionMasks_[3] = {};       // +0x314..+0x31C
+    u32 progressionMasks_[kProgressionModes] = {};  // +0x314..+0x31C
     i32 family_ = 0, kind_ = 0, shape_ = -1, voice_ = -1;
     bool hasProfile_ = false;            // +0xAF4
     bool continued_ = false, newCharacter_ = false;
