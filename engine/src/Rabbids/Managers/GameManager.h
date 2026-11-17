@@ -144,12 +144,12 @@ public:
     // result (0x101DFB80). The list lives as long as the manager (its reset leaves it, 0x1028A130)
     struct Marker {
         OBJRef* object = nullptr;  // +0x00
-        i32 kind = 0;                 // +0x04: the icon's frame (0x101DF190's; 9 a CCTV camera pointing at its hub)
-        i32 word8 = -1;               // +0x08 (−1; [I] nothing reads it)
+        i32 kind = 0;              // +0x04: the icon's frame (0x101DF190's; 9 a CCTV camera pointing at its hub)
+        i32 word8 = -1;            // +0x08 (−1; [I] nothing reads it)
         OBJRef* target = nullptr;  // +0x0C: a CCTV camera's hub
-        i32 floor = 0;                // +0x10: a CCTV camera's specific floor (m_Specific_MiniMap_Floor_ID)
-        i32 targetFloor = 0;          // +0x14: its hub's
-        f32 time = 0;                 // +0x18: the new icon's grow (m_crvNewIconScale), 99 when restored
+        i32 floor = 0;             // +0x10: a CCTV camera's specific floor (m_Specific_MiniMap_Floor_ID)
+        i32 targetFloor = 0;       // +0x14: its hub's
+        f32 time = 0;              // +0x18: the new icon's grow (m_crvNewIconScale), 99 when restored
     };
 
     // 0x102889A0: the marker in (0x1028A0C0) unless one has its object's and its target's references
@@ -226,28 +226,28 @@ private:
     // The fields 0x1028A1F0 registers for the weapons' handling
     void weaponsRead(const reflx::View& values);
 
-    i32 m_LifePool = -1;  // +0x30 m_LifePool
-    i32 m_MapType = 0;   // +0x34 m_MapType
-    std::unique_ptr<Hud> hud_;  // +0x508
-    std::vector<OBJRef*> scannables_;  // +0x4E8
-    std::vector<OBJRef*> prohibitedZones_;  // +0x4FC
-    std::vector<Marker> markers_;      // +0x4D8
+    i32 m_LifePool = -1;                      // +0x30 m_LifePool
+    i32 m_MapType = 0;                        // +0x34 m_MapType
+    std::unique_ptr<Hud> hud_;                // +0x508
+    std::vector<OBJRef*> scannables_;         // +0x4E8
+    std::vector<OBJRef*> prohibitedZones_;    // +0x4FC
+    std::vector<Marker> markers_;             // +0x4D8
     std::vector<ShortcutItem> m_ShortcutMap;  // +0x3E8 m_ShortcutMap's m_ShortcutList
     bool twoDiscovered_ = false;              // +0x3F8
-    std::vector<u32> m_EllipseList;  // +0xE0 m_EllipseList
-    f32 m_SkipRTCPromptDuration = 0;    // +0xDC m_SkipRTCPromptDuration: how long the skip button waits for its key
-    u32 m_IngameMenuSoundBank = 0;    // +0x3FC m_IngameMenuSoundBank
-    SoundKitPlayer ingameMenuSounds_; // +0x470 (host representation)
+    std::vector<u32> m_EllipseList;           // +0xE0 m_EllipseList
+    f32 m_SkipRTCPromptDuration = 0;  // +0xDC m_SkipRTCPromptDuration: how long the skip button waits for its key
+    u32 m_IngameMenuSoundBank = 0;  // +0x3FC m_IngameMenuSoundBank
+    SoundKitPlayer ingameMenuSounds_;  // +0x470 (host representation)
 
     // rabbids::s_XP_WeaponProficiencyTweaksByLevel (0x74 bytes)
     struct WeaponTweaks {
-        std::vector<i32> proficiencyItems;                // +0x00 m_ProficiencyItems: the weapon types
+        std::vector<i32> proficiencyItems;  // +0x00 m_ProficiencyItems: the weapon types
         std::array<WeaponModifiers, 5> modifiersByLevel;  // +0x10 m_ModifiersByLevel
     };
 
     std::array<MathCurve*, 6> m_XP_WeaponsPerLevel{};  // +0xFC m_XP_WeaponsPerLevel
     std::array<WeaponTweaks, 6> m_XP_WeaponsModifierPerLevel;  // +0x12C m_XP_WeaponsModifierPerLevel
-    u32 m_XP_VersusWeaponLevel = 0;                          // +0x3E4 m_XP_VersusWeaponLevel
+    u32 m_XP_VersusWeaponLevel = 0;  // +0x3E4 m_XP_VersusWeaponLevel
 };
 
 // 0x100241F0: the game manager's HUD (DAT_1038D7B4 +0x44 -> +0x508), null without the managers
@@ -258,6 +258,6 @@ Hud* gameHud();
 // controller's +0x2C54) with press mode 0, −1 without a HUD (0x1012F200), then the text into the
 // HUD's active text (0x1012E530) [I: the DLL's call has a null HUD then, here nothing]
 class InteractiveTemplate;
-void promptToHud(const InteractiveTemplate& t, bool show, const std::string& text);
+void promptToHud(const InteractiveTemplate& interactiveTemplate, bool show, const std::string& text);
 
 }  // namespace Rabbids

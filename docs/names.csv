@@ -577,6 +577,12 @@ function,reflx,zd_StreamRead,streamRead,engine/src/lyn/reflx/node_stream.cpp,,,i
 function,reflx,zd_StreamWrite,streamWrite,engine/src/lyn/reflx/node_stream.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,scr,zd_ScrRegister,scrRegister,engine/src/lyn/scr/natives.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,scr,zd_WorldReinit,worldReinit,engine/src/lyn/scr/world_reinit.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+function,sharedLib,,aiModelAt,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+function,sharedLib,,hasClassName,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+function,sharedLib,,modelClassName,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+function,sharedLib::test,aiAt,,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.6b),applied
+function,sharedLib::test,classOf,,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.6b),applied
+function,sharedLib::test,sameClass,,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.6b),applied
 function,snd,zd_ScrRegister,scrRegister,engine/src/lyn/snd/natives.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,snd,zd_SignalSoundPlay,signalSoundPlay,engine/src/lyn/snd/natives.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,snd,zd_SignalSoundStop,signalSoundStop,engine/src/lyn/snd/natives.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
@@ -4598,6 +4604,38 @@ constant,Rabbids,,kAiModifierType,engine/src/Rabbids/Library/Library.h,,,invente
 constant,Rabbids,,kInstanceCreateFailedLogCode,engine/src/Rabbids/Library/Library.h,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kRandBits,engine/src/Rabbids/Library/MsvcRuntime.h,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kRandMax,engine/src/Rabbids/Library/MsvcRuntime.h,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kAwardBigBackpack,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kAwardKills100,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kAwardKills200,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kAwardKills50,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kAwardLittleBackpack,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kAwardMediumBackpack,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kEarnedBitsMask,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kEarnedKills100,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kEarnedKills200,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kEarnedKills50,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kItemBigBackpack,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kItemLittleBackpack,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kItemMediumBackpack,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kKillsForFirstAward,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kKillsForSecondAward,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kKillsForThirdAward,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRestoredBitCount,engine/src/Rabbids/Managers/AIManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kHighestWeaponLevel,engine/src/Rabbids/Managers/GameManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kHudFirePlayer,engine/src/Rabbids/Managers/GameManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kHudPlayer,engine/src/Rabbids/Managers/GameManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMarkerKindCctvHub,engine/src/Rabbids/Managers/GameManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMarkerLogAdded,engine/src/Rabbids/Managers/GameManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMarkerLogEvent,engine/src/Rabbids/Managers/GameManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMarkerLogRemoved,engine/src/Rabbids/Managers/GameManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMenuTextFile,engine/src/Rabbids/Managers/GameManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPickableTypeKeepsMarker,engine/src/Rabbids/Managers/GameManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kQuestItemTextEntry,engine/src/Rabbids/Managers/GameManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kQuestItemType,engine/src/Rabbids/Managers/GameManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTwoDiscovered,engine/src/Rabbids/Managers/GameManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDefaultPenetratingCoef,engine/src/Rabbids/Managers/GameMaterialManagers.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMaterialRayQueryMask,engine/src/Rabbids/Managers/GameMaterialManagers.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRayBackOff,engine/src/Rabbids/Managers/GameMaterialManagers.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kPi,engine/src/Rabbids/Math/InverseKinematics.h,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kGimbalLock,engine/src/Rabbids/Math/Matrix.h,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kLargestX,engine/src/Rabbids/Math/Matrix.h,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
@@ -5776,6 +5814,8 @@ constant,Rabbids::EntityCommand,,kTargetMove,engine/src/Rabbids/Entity/EntityCom
 constant,Rabbids::EntityCommand,,kTargetNone,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 constant,Rabbids::EntityCommand,,kTargetObject,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 constant,Rabbids::EntityCommand,,kTargetStay,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::GMatManager,,kDefaultDamageTimer,engine/src/Rabbids/Managers/GameMaterialManagers.h,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids::GMatManager,,kGameMaterialCount,engine/src/Rabbids/Managers/GameMaterialManagers.h,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
 constant,Rabbids::HUB_CCTV,,kDefaultArea,engine/src/Rabbids/Gameplay/Loot/LootSpawners.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids::HumanPuppetFPS,,kLootAction,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
 constant,Rabbids::HumanPuppetThird,,kFxItemCount,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
@@ -5910,6 +5950,40 @@ constant,reflx,,kValueNodeHeaderSize,engine/src/Rabbids/Reflection/Reflection.cp
 constant,reflx,,kVec3Bytes,engine/src/Rabbids/Reflection/Reflection.cpp,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,reflx,,kVec4Bytes,engine/src/Rabbids/Reflection/Reflection.cpp,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,reflx,,kWordBytes,engine/src/Rabbids/Reflection/Reflection.cpp,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kBindAreaCapacity,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kDrcEventScannerShowing,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kLoopNumbers,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kLoopOnce,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kLoopTwiceAgain,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kOperatorEvery,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kPlayerStateActive,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kProgressionHalfway,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kScannerView,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kScreenCentre,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kSnfAdditionalFieldCount,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kSnfModifierClass,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockBitsInvert,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockBitsObject,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockBitsSum,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockBlueLightDistance,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockBlueLightObject,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockBlueLightRadius,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockHealthPlayerId,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockHealthRatio,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockInputActionCount,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockNearDistance,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockNearFirstObject,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockNearInvert,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockNearSecondObject,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockScreenMargeRightLeft,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockScreenMargeUpDown,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockScreenObject,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockSnfAdditionalObjects,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockSnfAreas,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockSnfLayer,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockSnfObject,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockZoneInvert,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib,,kStockZoneObject,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
 constant,sharedLib::exec,,kContinuationBits,engine/src/Rabbids/Triggers/TriggerExecDisplay.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
 constant,sharedLib::exec,,kContinuationPayload,engine/src/Rabbids/Triggers/TriggerExecDisplay.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
 constant,sharedLib::exec,,kDialogPlaysDirect,engine/src/Rabbids/Triggers/TriggerExecDisplay.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
@@ -5970,6 +6044,36 @@ constant,sharedLib::exec,,kStockTeleportObject,engine/src/Rabbids/Triggers/Trigg
 constant,sharedLib::exec,,kStockTeleportOffsetX,engine/src/Rabbids/Triggers/TriggerExecPlayer.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
 constant,sharedLib::exec,,kStockTeleportOffsetY,engine/src/Rabbids/Triggers/TriggerExecPlayer.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
 constant,sharedLib::exec,,kStockTeleportOffsetZ,engine/src/Rabbids/Triggers/TriggerExecPlayer.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kFlowModeContinue,engine/src/Rabbids/Triggers/TriggerTest.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kFlowModeRebirth,engine/src/Rabbids/Triggers/TriggerTest.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kFlowModeShortcut,engine/src/Rabbids/Triggers/TriggerTest.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kGameFlowOutroBit,engine/src/Rabbids/Triggers/TriggerTest.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kSpawnerStatusDead,engine/src/Rabbids/Triggers/TriggerTest.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kStockInvert,engine/src/Rabbids/Triggers/TriggerTest.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kStockMission,engine/src/Rabbids/Triggers/TriggerTest.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kStockObjectCount,engine/src/Rabbids/Triggers/TriggerTest.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kStockObjective,engine/src/Rabbids/Triggers/TriggerTest.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kAutoInjectorFullCount,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kAutoInjectorItem,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kBlueLightEntered,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kBlueLightExited,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kStockApplicationType,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kStockObject,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kBunnyPuppetTemplateKey,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kHumanPuppetFPSTemplateKey,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kKeyTypeBunnyPuppet,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kKeyTypeHumanPuppetFPS,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kKeyTypeSameClass,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kLifeTypeAlive,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kLifeTypeAny,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kModeByObject,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kModeByType,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kStateEntered,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kStateInside,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kStateLeft,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kStateOutside,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kZoneModifierCount,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,sharedLib::test,,kZoneObjectCapacity,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::BehaviourCrouchGrab::Phase,,kPhaseBite,engine/src/Rabbids/Behaviours/Zombies/ZombieEnvironmentGrabs.h,,,invented,enum Phase,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::BehaviourCrouchGrab::Phase,,kPhaseEscaped,engine/src/Rabbids/Behaviours/Zombies/ZombieEnvironmentGrabs.h,,,invented,enum Phase,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::BehaviourCrouchGrab::Phase,,kPhaseFeed,engine/src/Rabbids/Behaviours/Zombies/ZombieEnvironmentGrabs.h,,,invented,enum Phase,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied

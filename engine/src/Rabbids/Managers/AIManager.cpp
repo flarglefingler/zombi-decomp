@@ -19,11 +19,15 @@
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Flow/key_by_mission.h"
 
-// AIManager (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ai_manager.cpp                    (no class of its own)
-//   AchievementManager.cpp             (no class of its own)
+// The managers' block and the achievements, in two parts:
+//   rabbids::AIManager (constructor 0x10284B80, init 0x10284DB0, update 0x10284E80): the global block of manager
+//     slots. Its init and its update run the managers' own in the DLL's order (listed in AIManager.h); only the
+//     managers the port holds are called.
+//   rabbids::AchievementManager (constructor 0x102B1090, attach 0x102B1660): the achievement definitions read from
+//     the data and the mask of the earned ones. Awarding is logged as a flow note on a native build (T128).
+// Each part keeps its own comments, addresses and markers. Was:
+//   ai_manager.cpp           AIManager
+//   AchievementManager.cpp   AchievementManager
 
 namespace Rabbids {
 
@@ -44,7 +48,7 @@ AIManager* AIManager::instance() { return g_aiManager; }
 
 void AIManager::reset() {
     // 0x10285070: the universe's (DAT_10379E8C) 0x1018F7E0
-    if (Universe* u = Universe::instance()) u->managerReset();
+    if (Universe* universe = Universe::instance()) universe->managerReset();
 }
 
 void AIManager::init() {
@@ -69,14 +73,46 @@ void AIManager::update(f32 dt) {
     if (game_) game_->managerUpdate(dt);          // +0x44
     if (enemies_) enemies_->managerUpdate(dt);    // +0x54 (0x10292D70)
     if (interest_) interest_->managerUpdate(dt);  // +0x50 (0x10296070)
-    if (sound_) sound_->managerUpdate(dt);  // +0x40 (after 0x1029FF80)
-    if (drc_) drc_->managerUpdate(dt);      // +0x5C (0x102ACE00)
+    if (sound_) sound_->managerUpdate(dt);        // +0x40 (after 0x1029FF80)
+    if (drc_) drc_->managerUpdate(dt);            // +0x5C (0x102ACE00)
     if (achievements_) achievements_->managerUpdate(dt);  // +0x6C
     if (interactiveObjects_) interactiveObjects_->managerUpdate(dt);
     if (weather_) weather_->managerUpdate(dt);  // +0x84, 0x102B9220
     if (music_) music_->managerUpdate(dt);      // +0x88, 0x102BBB50
-    PadRumble::update(dt);               // +0x90, 0x102BE720 (T64 (3): it ran from the player's input before)
+    PadRumble::update(dt);                      // +0x90, 0x102BE720 (T64 (3): it ran from the player's input before)
 }
+
+namespace {
+// The achievements' numbers in the profile's earned mask (bit n is achievement n). [I] Named by what awards them:
+// the DLL's checks (0x102B13D0, 0x102B1310) pass these indexes; the achievements' own names are not traced.
+constexpr u32 kAwardKills50 = 0;         // 50 kills (0x102B13D0)
+constexpr u32 kAwardKills100 = 1;        // 100 kills
+constexpr u32 kAwardKills200 = 2;        // 200 kills
+constexpr u32 kAwardLittleBackpack = 7;  // the little backpack picked up (0x102B1310)
+constexpr u32 kAwardMediumBackpack = 13;  // the medium backpack
+constexpr u32 kAwardBigBackpack = 14;     // the big backpack
+
+// The same awards as bits of the earned mask
+constexpr u32 kEarnedKills50 = 1u << kAwardKills50;
+constexpr u32 kEarnedKills100 = 1u << kAwardKills100;
+constexpr u32 kEarnedKills200 = 1u << kAwardKills200;
+
+// The kill counts that award them (0x102B13D0)
+constexpr u32 kKillsForFirstAward = 50;
+constexpr u32 kKillsForSecondAward = 100;
+constexpr u32 kKillsForThirdAward = 200;
+
+// The quest items' backpack types (docs/gameplay/inventory.md 9.1): the item types that award on pickup
+constexpr i32 kItemLittleBackpack = 0x214;
+constexpr i32 kItemMediumBackpack = 0x215;
+constexpr i32 kItemBigBackpack = 0x216;
+
+// The earned mask holds 32 bits; an index wraps to them (0x102B12E0)
+constexpr u32 kEarnedBitsMask = 31;
+
+// The saved mask's bits replayed at a restore: the first twenty (0x102B1610)
+constexpr u32 kRestoredBitCount = 20;
+}  // namespace
 
 AchievementManager::AchievementManager(const reflx::View& values) {
     // 0x102B1090, attach 0x102B1660.
@@ -142,7 +178,7 @@ void AchievementManager::managerUpdate(f32 dt) {
 
 void AchievementManager::award(u32 index) {
     // 0x102B12E0: set the profile bit after requesting the platform unlock.
-    const u32 mask = 1u << (index & 31);
+    const u32 mask = 1u << (index & kEarnedBitsMask);
     if (earned_ & mask) return;
 
     // [I] T128: native builds have no Steam/Uplay award transport. The DLL's
@@ -155,30 +191,31 @@ void AchievementManager::award(u32 index) {
 
 void AchievementManager::killsCheck(u32 kills) {
     // 0x102B13D0: at most one new threshold per call, in this order.
-    if (kills < 50) return;
-    if (!(earned_ & 1))
-        award(0);
-    else if (kills >= 100 && !(earned_ & 2))
-        award(1);
-    else if (kills >= 200 && !(earned_ & 4))
-        award(2);
+    if (kills < kKillsForFirstAward) return;
+
+    if (!(earned_ & kEarnedKills50))
+        award(kAwardKills50);
+    else if (kills >= kKillsForSecondAward && !(earned_ & kEarnedKills100))
+        award(kAwardKills100);
+    else if (kills >= kKillsForThirdAward && !(earned_ & kEarnedKills200))
+        award(kAwardKills200);
 }
 
 void AchievementManager::itemCheck(i32 type) {
     // 0x102B1310; the companion 0x1019F8A0 calls are empty in the PC DLL.
-    if (type == 0x214)
-        award(7);
-    else if (type == 0x215)
-        award(13);
-    else if (type == 0x216)
-        award(14);
+    if (type == kItemLittleBackpack)
+        award(kAwardLittleBackpack);
+    else if (type == kItemMediumBackpack)
+        award(kAwardMediumBackpack);
+    else if (type == kItemBigBackpack)
+        award(kAwardBigBackpack);
 }
 
-void AchievementManager::restore(u32 saved) {
+void AchievementManager::restore(u32 savedBits) {
     // 0x101BE4F0 clears +0x5C; 0x102B1610 replays the first twenty saved bits.
     earned_ = 0;
-    for (u32 index = 0; index < 20; ++index)
-        if (saved & (1u << index)) award(index);
+    for (u32 index = 0; index < kRestoredBitCount; ++index)
+        if (savedBits & (1u << index)) award(index);
 }
 
 }  // namespace Rabbids

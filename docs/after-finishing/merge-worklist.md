@@ -471,6 +471,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 **Status (4.6a merged and rewritten, 2026-11-17)**: `Trigger`, `TriggerExec`, `TriggerExecDisplay`, `TriggerExecPlayer` and `TriggerExecObjects` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.6a"), and with `ActivatorEvent` and `Sequencer_LD` rewritten; nothing in the group was built with `-ffp-contract=off`, so every merged file is equal to its old files by assembly. `Trigger` went through a temporary name (case-only target); the merge tool's empty `namespace Rabbids {}` placeholders (for parts in `ai` and `sharedLib`) are removed; no function was over 120 lines.
 
+**Status (4.6b merged and rewritten, 2026-11-17)**: `TriggerTest`, `TriggerTestObjects`, `TriggerTestGamePad`, `AIManager`, `GameManager` and `GameMaterialManagers` are merged and rewritten ([cleanup-plan.md](cleanup-plan.md) section 12, "4.6b"); `Rabbids/Triggers` went from 37 files to 15 and `Rabbids/Managers` from 16 to 6 (headers and sources; no flag split). `GameMaterialManagers` is the one mixed-flag group (the game-material manager flagged, the association manager not) and compiles equal merged flagged. `AIManager` differs from its old files only by inlined callees (the achievements' methods and `AIManager::instance`). The 4.6 merges needed no case-only target after `Trigger`.
+
 Batches (about 50 sources each, cut between groups): **4.6a** (25 sources: `ActivatorEvent`, `Trigger`, `Sequencer_LD`, `TriggerExec`, `TriggerExecDisplay`, `TriggerExecPlayer`, ...); **4.6b** (28 sources: `TriggerTest`, `TriggerTestObjects`, `TriggerTestGamePad`, `AIManager`, `GameManager`, `GameMaterialManagers`).
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
