@@ -9,16 +9,33 @@
 #include "MotionLibrary/Solver/Solver.h"
 #include "MotionLibrary/MotWorld.h"
 
-// Islands (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   island.cpp                        (no class of its own)
-//   island_manager.cpp                (no class of its own)
+// Islands (source): the island lists and the island manager.
+// Island: the list edits (a body, a contact record or a joint joins or leaves; one island absorbs another; a split
+// hands bodies, pairs and joints to the islands they now belong to), the sleep test and the scalar integration of
+// an island that has no rows. IslandManager: the static and the keyframed island, the active and the sleeping lists,
+// bodies and joints in and out, the merge and the split of islands, and the solve of every island in order.
+//
+// Was: island.cpp (Island), island_manager.cpp (IslandManager).
+// Specified in docs/formats/motion_library.md 3 and 6.
 
 namespace LyN::MotionLibrary {
 
+namespace {
+
+// 0x8FB700, 0x8FB790: an island holds at most this many bodies, and at most this many joints (their slot is a u16)
+constexpr size_t kMaxBodiesPerIsland = 0xFFFF;
+constexpr size_t kMaxConstraintsPerIsland = 0xFFFF;
+
+// The body's sleep state (Body::sleepState, the proxy state's low nibble): the still timer ran past the duration, and
+// asleep (0x8EBB80, 0x8EC160, 0x8ED270)
+constexpr u8 kSleepStateReadyToSleep = 1;
+constexpr u8 kSleepStateAsleep = 2;
+
+}  // namespace
+
 bool Island::addBody(Body& body) {
-    if (0xFFFF <= bodies.size()) return false;
+    if (kMaxBodiesPerIsland <= bodies.size()) return false;
+
     body.island = this;
     body.islandSlot = u16(bodies.size());
     bodies.push_back(&body);
@@ -28,6 +45,8 @@ bool Island::addBody(Body& body) {
 
 void Island::removeBody(Body& body) {
     removePairsOf(body);
+
+    // The last body moves into the gap and takes its slot
     const u16 slot = body.islandSlot;
     bodies[slot] = bodies.back();
     bodies.pop_back();
@@ -37,28 +56,34 @@ void Island::removeBody(Body& body) {
     }
 
     body.island = nullptr;
-    body.islandSlot = 0xFFFF;
+    body.islandSlot = Body::kNoIslandSlot;
 }
 
 void Island::removePairsOf(Body& body) {
+    // The contact records, last to first (0x8FC0E0)
     for (size_t k = pairs.size(); k-- > 0;) {
-        ContactRecord* r = pairs[k];
-        if (r->bodyA != &body && r->bodyB != &body) continue;
-        r->clear();  // 0x8FC7E0
-        const i32 at = r->island;
-        pairs[size_t(at)] = pairs.back();
+        ContactRecord* record = pairs[k];
+        if (record->bodyA != &body && record->bodyB != &body) continue;
+
+        record->clear();  // 0x8FC7E0
+
+        // The last record moves into the gap
+        const i32 slot = record->island;
+        pairs[size_t(slot)] = pairs.back();
         pairs.pop_back();
-        r->island = -1;
-        if (size_t(at) < pairs.size()) pairs[size_t(at)]->island = at;
+        record->island = -1;
+        if (size_t(slot) < pairs.size()) pairs[size_t(slot)]->island = slot;
     }
 
+    // Then the joints, last to first
     for (size_t k = constraints.size(); k-- > 0;) {
-        Constraint* c = constraints[k];
-        if (c->bodyA != &body && c->bodyB != &body) continue;
+        Constraint* constraint = constraints[k];
+        if (constraint->bodyA != &body && constraint->bodyB != &body) continue;
+
         constraints[k] = constraints.back();
         constraints.pop_back();
-        c->island = nullptr;
-        c->index = -1;
+        constraint->island = nullptr;
+        constraint->index = -1;
         if (k < constraints.size()) {
             constraints[k]->island = this;
             constraints[k]->index = i32(k);
@@ -66,56 +91,59 @@ void Island::removePairsOf(Body& body) {
     }
 }
 
-void Island::addPair(ContactRecord& r) {
-    r.island = i32(pairs.size());
-    pairs.push_back(&r);
+void Island::addPair(ContactRecord& record) {
+    record.island = i32(pairs.size());
+    pairs.push_back(&record);
 }
 
-bool Island::addConstraint(Constraint& c) {
-    if (0xFFFF <= constraints.size()) return false;
-    c.island = this;
-    c.index = i32(constraints.size());
-    constraints.push_back(&c);
+bool Island::addConstraint(Constraint& constraint) {
+    if (kMaxConstraintsPerIsland <= constraints.size()) return false;
+
+    constraint.island = this;
+    constraint.index = i32(constraints.size());
+    constraints.push_back(&constraint);
 
     return true;
 }
 
-void Island::removeConstraint(Constraint& c) {
-    const size_t at = size_t(c.index);
-    constraints[at] = constraints.back();
+void Island::removeConstraint(Constraint& constraint) {
+    // The last joint moves into the gap
+    const size_t slot = size_t(constraint.index);
+    constraints[slot] = constraints.back();
     constraints.pop_back();
-    c.island = nullptr;
-    c.index = -1;
-    if (at < constraints.size()) {
-        constraints[at]->island = this;
-        constraints[at]->index = i32(at);
+    constraint.island = nullptr;
+    constraint.index = -1;
+    if (slot < constraints.size()) {
+        constraints[slot]->island = this;
+        constraints[slot]->index = i32(slot);
     }
 }
 
-void Island::removePair(ContactRecord& r) {
-    const i32 at = r.island;
-    pairs[size_t(at)] = pairs.back();
+void Island::removePair(ContactRecord& record) {
+    // The last record moves into the gap
+    const i32 slot = record.island;
+    pairs[size_t(slot)] = pairs.back();
     pairs.pop_back();
-    r.island = -1;
-    if (size_t(at) < pairs.size()) pairs[size_t(at)]->island = at;
+    record.island = -1;
+    if (size_t(slot) < pairs.size()) pairs[size_t(slot)]->island = slot;
 }
 
 void Island::absorb(Island& other) {
-    for (Body* b : other.bodies) {
-        b->islandSlot = u16(bodies.size());
-        b->island = this;
-        bodies.push_back(b);
+    for (Body* body : other.bodies) {
+        body->islandSlot = u16(bodies.size());
+        body->island = this;
+        bodies.push_back(body);
     }
 
-    for (ContactRecord* r : other.pairs) {
-        r->island = i32(pairs.size());
-        pairs.push_back(r);
+    for (ContactRecord* record : other.pairs) {
+        record->island = i32(pairs.size());
+        pairs.push_back(record);
     }
 
-    for (Constraint* c : other.constraints) {
-        c->index = i32(constraints.size());
-        c->island = this;
-        constraints.push_back(c);
+    for (Constraint* constraint : other.constraints) {
+        constraint->index = i32(constraints.size());
+        constraint->island = this;
+        constraints.push_back(constraint);
     }
 
     other.bodies.clear();
@@ -125,21 +153,30 @@ void Island::absorb(Island& other) {
 }
 
 void Island::activateBodies() {
-    for (Body* b : bodies) b->activate();
+    for (Body* body : bodies) {
+        body->activate();
+    }
+
     asleep = false;
 }
 
 void Island::deactivateBodies() {
-    for (Body* b : bodies) b->deactivate();
+    for (Body* body : bodies) {
+        body->deactivate();
+    }
+
     asleep = true;
 }
 
 void Island::redistribute(std::vector<Island*>& labels) {
+    // The bodies whose label is another island move there; the label array shrinks with the body list, the last
+    // label moving into the gap as the last body does
     size_t count = labels.size();
     for (size_t i = 0; i < count; i++) {
         Island* target = labels[i];
         if (target == this) continue;
-        Body* b = bodies[i];
+
+        Body* body = bodies[i];
         bodies[i] = bodies.back();
         bodies.pop_back();
         if (i < count - 1) {
@@ -149,24 +186,29 @@ void Island::redistribute(std::vector<Island*>& labels) {
         }
 
         count--;
-        b->island = target;
-        b->islandSlot = u16(target->bodies.size());
-        target->bodies.push_back(b);
+        body->island = target;
+        body->islandSlot = u16(target->bodies.size());
+        target->bodies.push_back(body);
         i--;
     }
 
     labels.resize(count);
+
+    // The pairs whose body A left go to body A's island
     for (size_t k = 0; k < pairs.size(); k++) {
-        ContactRecord* r = pairs[k];
-        if (r->bodyA->island == this) continue;
-        removePair(*r);
-        r->bodyA->island->addPair(*r);
+        ContactRecord* record = pairs[k];
+        if (record->bodyA->island == this) continue;
+
+        removePair(*record);
+        record->bodyA->island->addPair(*record);
         k--;
     }
 
+    // The joints whose body A left go to body A's island (unless it is full: then the joint is in no island)
     for (size_t k = 0; k < constraints.size(); k++) {
-        Constraint* c = constraints[k];
-        if (c->bodyA->island == this) continue;
+        Constraint* constraint = constraints[k];
+        if (constraint->bodyA->island == this) continue;
+
         constraints[k] = constraints.back();
         constraints.pop_back();
         if (k < constraints.size()) {
@@ -174,64 +216,88 @@ void Island::redistribute(std::vector<Island*>& labels) {
             constraints[k]->index = i32(k);
         }
 
-        c->island = nullptr;
-        c->index = -1;
-        Island* to = c->bodyA->island;
-        if (to->constraints.size() < 0xFFFF) {
-            c->island = to;
-            c->index = i32(to->constraints.size());
-            to->constraints.push_back(c);
+        constraint->island = nullptr;
+        constraint->index = -1;
+        Island* destination = constraint->bodyA->island;
+        if (destination->constraints.size() < kMaxConstraintsPerIsland) {
+            constraint->island = destination;
+            constraint->index = i32(destination->constraints.size());
+            destination->constraints.push_back(constraint);
         }
 
         k--;
     }
 }
 
-void Island::trySleep(f32 h, f32 duration, f32 linear, f32 angular) {
+void Island::trySleep(f32 timeStep, f32 duration, f32 linearThreshold, f32 angularThreshold) {
     bool ready = true;
-    for (Body* b : bodies) {
-        b->updateSleepTimer(h, duration, linear, angular);
-        ready = ready && b->sleepState() == 1;
+    for (Body* body : bodies) {
+        body->updateSleepTimer(timeStep, duration, linearThreshold, angularThreshold);
+        ready = ready && body->sleepState() == kSleepStateReadyToSleep;
     }
 
     if (!bodies.empty() && !ready) return;
-    for (Body* b : bodies) b->deactivate();
+
+    for (Body* body : bodies) {
+        body->deactivate();
+    }
+
     asleep = true;
 }
 
-void Island::finish(f32 h, bool deactivation, f32 duration, f32 linear, f32 angular) {
-    if (deactivation) trySleep(h, duration, linear, angular);
+void Island::finish(f32 timeStep, bool deactivation, f32 duration, f32 linearThreshold, f32 angularThreshold) {
+    if (deactivation) trySleep(timeStep, duration, linearThreshold, angularThreshold);
     if (asleep) return;
-    for (Body* b : bodies) b->integrate(h);
-    for (Body* b : bodies) b->updateAabb();
+
+    for (Body* body : bodies) {
+        body->integrate(timeStep);
+    }
+
+    for (Body* body : bodies) {
+        body->updateAabb();
+    }
 }
 
-void Island::integrateVelocities(f32 h, Vec3 gravity) {
-    const Vec3 gh{gravity.x * h, gravity.y * h, gravity.z * h};
+void Island::integrateVelocities(f32 timeStep, Vec3 gravity) {
+    const Vec3 gravityStep{gravity.x * timeStep, gravity.y * timeStep, gravity.z * timeStep};
+
     for (Body* body : bodies) {
         if (body->keyframed()) continue;
-        auto& b = static_cast<RigidBody&>(*body);
-        f32 f[4] = {1, 1, 1, 1};
-        if (h != 0.0f || h != h) {
-            const f32 d[4] = {b.linearDamping[0], b.linearDamping[1], b.linearDamping[2], b.angularDamping};
-            for (int i = 0; i < 4; i++) f[i] = LyN::CRuntime::libm_sse2_powf(1.0f - d[i], h);
+
+        auto& rigid = static_cast<RigidBody&>(*body);
+
+        // The damping factors (x, y, z, angular): 1 unless the step is not zero (or is NaN), then (1 - damping)^step
+        f32 dampingFactor[4] = {1, 1, 1, 1};
+        if (timeStep != 0.0f || timeStep != timeStep) {
+            const f32 damping[4] = {rigid.linearDamping[0], rigid.linearDamping[1], rigid.linearDamping[2],
+                                    rigid.angularDamping};
+            for (int i = 0; i < 4; i++) {
+                dampingFactor[i] = LyN::CRuntime::libm_sse2_powf(1.0f - damping[i], timeStep);
+            }
         }
 
-        const Vec3 g = b.gravityDisabled() ? Vec3{0, 0, 0} : gh;
-        const Vec3 v = b.linearVelocity, w = b.angularVelocity;
-        b.linearVelocity = {f[0] * (v.x + g.x), f[1] * (v.y + g.y), f[2] * (v.z + g.z)};
-        b.angularVelocity = {w.x * f[3], w.y * f[3], w.z * f[3]};
+        const Vec3 gravityDelta = rigid.gravityDisabled() ? Vec3{0, 0, 0} : gravityStep;
+        const Vec3 linear = rigid.linearVelocity;
+        const Vec3 angular = rigid.angularVelocity;
+
+        rigid.linearVelocity = {dampingFactor[0] * (linear.x + gravityDelta.x),
+                                dampingFactor[1] * (linear.y + gravityDelta.y),
+                                dampingFactor[2] * (linear.z + gravityDelta.z)};
+        rigid.angularVelocity = {angular.x * dampingFactor[3], angular.y * dampingFactor[3],
+                                 angular.z * dampingFactor[3]};
     }
 }
 
 namespace {
 
-// 0x88F390: the rows' difference, (b.c − a.c − a.p) + b.p (the most rows first)
-int compareRows(const void* x, const void* y) {
-    const Island* a = *static_cast<Island* const*>(x);
-    const Island* b = *static_cast<Island* const*>(y);
-    return int(((u32(b->constraints.size()) - u32(a->constraints.size())) - u32(a->pairs.size())) +
-               u32(b->pairs.size()));
+// 0x88F390: the rows' difference, (right.joints - left.joints - left.pairs) + right.pairs (the most rows first)
+// (the original's letters: (b.c − a.c − a.p) + b.p)
+int compareRows(const void* leftItem, const void* rightItem) {
+    const Island* left = *static_cast<Island* const*>(leftItem);
+    const Island* right = *static_cast<Island* const*>(rightItem);
+
+    return int(((u32(right->constraints.size()) - u32(left->constraints.size())) - u32(left->pairs.size())) +
+               u32(right->pairs.size()));
 }
 
 }  // namespace
@@ -239,16 +305,25 @@ int compareRows(const void* x, const void* y) {
 IslandManager::IslandManager(const WorldDesc& desc) : desc_(desc) {}
 
 IslandManager::~IslandManager() {
-    for (Island* i : active_) delete i;
-    for (Island* i : sleeping_) delete i;
+    for (Island* island : active_) {
+        delete island;
+    }
+
+    for (Island* island : sleeping_) {
+        delete island;
+    }
 }
 
 bool IslandManager::still(const Body& body) const {
-    const auto& r = static_cast<const RigidBody&>(body);
-    const Vec3 v = r.linearVelocity, w = r.angularVelocity;
-    const f32 lin = desc_.keyframedStillLinearVelocity, ang = desc_.keyframedStillAngularVelocity;
+    const auto& rigid = static_cast<const RigidBody&>(body);
+    const Vec3 linear = rigid.linearVelocity;
+    const Vec3 angular = rigid.angularVelocity;
+    const f32 linearThreshold = desc_.keyframedStillLinearVelocity;
+    const f32 angularThreshold = desc_.keyframedStillAngularVelocity;
 
-    return !(lin * lin <= (v.x * v.x + v.y * v.y) + v.z * v.z) && !(ang * ang <= (w.x * w.x + w.y * w.y) + w.z * w.z);
+    return !(linearThreshold * linearThreshold <= (linear.x * linear.x + linear.y * linear.y) + linear.z * linear.z) &&
+           !(angularThreshold * angularThreshold <=
+             (angular.x * angular.x + angular.y * angular.y) + angular.z * angular.z);
 }
 
 bool IslandManager::stillKeyframed(const Body& body) const {
@@ -256,44 +331,51 @@ bool IslandManager::stillKeyframed(const Body& body) const {
 
     // 0x8E5190: no joint, and no contact record in an island (0x8E5090)
     if (!body.constraints.empty()) return false;
-    for (const ContactRecord* rec : body.records)
-        if (rec->island != -1 || (rec->flags & ContactRecord::Flag2)) return false;
+
+    for (const ContactRecord* record : body.records) {
+        if (record->island != -1 || (record->flags & ContactRecord::Flag2)) return false;
+    }
 
     return true;
 }
 
 Island* IslandManager::newActive() {
-    Island* i = new Island(u32(active_.size()));
-    active_.push_back(i);
-    return i;
+    Island* island = new Island(u32(active_.size()));
+    active_.push_back(island);
+
+    return island;
 }
 
 Island* IslandManager::newSleeping() {
-    Island* i = new Island(u32(sleeping_.size()));
-    i->deactivateBodies();
-    sleeping_.push_back(i);
-    return i;
+    Island* island = new Island(u32(sleeping_.size()));
+    island->deactivateBodies();
+    sleeping_.push_back(island);
+
+    return island;
 }
 
 void IslandManager::removeIsland(Island* island) {
+    // The last island of its list moves into the gap
     std::vector<Island*>& list = island->asleep ? sleeping_ : active_;
-    const u32 at = island->index;
-    list[at] = list.back();
+    const u32 slot = island->index;
+    list[slot] = list.back();
     list.pop_back();
-    if (at < list.size()) list[at]->index = at;
+    if (slot < list.size()) list[slot]->index = slot;
+
     delete island;
 }
 
 bool IslandManager::addBody(Body& body, bool asleep) {
     if (!body.proxy.movable()) return statics_.addBody(body);
     if (stillKeyframed(body)) return keyframed_.addBody(body);
+
     Island* island;
     if (!asleep) {
         island = newActive();
-        if (body.sleepState() == 2) body.activate();
+        if (body.sleepState() == kSleepStateAsleep) body.activate();
     } else {
         island = newSleeping();
-        if (body.sleepState() != 2) body.deactivate();
+        if (body.sleepState() != kSleepStateAsleep) body.deactivate();
     }
 
     return island->addBody(body);
@@ -302,10 +384,16 @@ bool IslandManager::addBody(Body& body, bool asleep) {
 void IslandManager::removeBody(Body& body) {
     Island* island = body.island;
     if (!island) return;
+
     island->removeBody(body);
     if (island == &statics_) {
-        for (Island* i : active_) i->removePairsOf(body);
-        for (Island* i : sleeping_) i->removePairsOf(body);
+        for (Island* other : active_) {
+            other->removePairsOf(body);
+        }
+
+        for (Island* other : sleeping_) {
+            other->removePairsOf(body);
+        }
     } else if (island != &keyframed_) {
         splitIsland(island);
     }
@@ -314,18 +402,26 @@ void IslandManager::removeBody(Body& body) {
 void IslandManager::removeBodies(const std::vector<Body*>& bodies) {
     Island* previous = nullptr;
     Island* current = nullptr;
-    auto ordinary = [&](Island* i) { return i && i != &statics_ && i != &keyframed_; };
+    auto ordinary = [&](Island* island) { return island && island != &statics_ && island != &keyframed_; };
 
-    for (Body* b : bodies) {
-        if (!b->enabled()) continue;
-        current = b->island;
+    for (Body* body : bodies) {
+        if (!body->enabled()) continue;
+
+        current = body->island;
         if (!current) continue;
+
         if (current != previous && ordinary(previous)) splitIsland(previous);
-        current->removeBody(*b);
+
+        current->removeBody(*body);
         previous = current;
         if (current == &statics_) {
-            for (Island* i : active_) i->removePairsOf(*b);
-            for (Island* i : sleeping_) i->removePairsOf(*b);
+            for (Island* other : active_) {
+                other->removePairsOf(*body);
+            }
+
+            for (Island* other : sleeping_) {
+                other->removePairsOf(*body);
+            }
         }
     }
 
@@ -346,8 +442,8 @@ void IslandManager::keyframedChanged(Body& body, bool keyframed) {
 void IslandManager::updateBody(Body& body) {
     Island* island = body.island;
     if (body.keyframed()) {
-        const bool want = stillKeyframed(body);
-        if (want != (island == &keyframed_)) {
+        const bool belongsInKeyframedIsland = stillKeyframed(body);
+        if (belongsInKeyframedIsland != (island == &keyframed_)) {
             removeBody(body);
             addBody(body, false);
             island = body.island;
@@ -359,116 +455,137 @@ void IslandManager::updateBody(Body& body) {
 
 void IslandManager::wake(Island& island) {
     if (!island.asleep || &island == &statics_ || &island == &keyframed_) return;
-    for (ContactRecord* r : island.pairs)
-        if (r->bodyA->sleepState() == 2) revalidate_.push_back(r);
+
+    // The pairs whose body A sleeps are queued for re-validation
+    for (ContactRecord* record : island.pairs) {
+        if (record->bodyA->sleepState() == kSleepStateAsleep) revalidate_.push_back(record);
+    }
+
     island.activateBodies();
-    const u32 at = island.index;
-    sleeping_[at] = sleeping_.back();
+
+    // The island leaves the sleeping list (the last one moves into the gap) for the end of the active list
+    const u32 slot = island.index;
+    sleeping_[slot] = sleeping_.back();
     sleeping_.pop_back();
-    if (at < sleeping_.size()) sleeping_[at]->index = at;
+    if (slot < sleeping_.size()) sleeping_[slot]->index = slot;
+
     island.index = u32(active_.size());
     active_.push_back(&island);
-    for (Body* b : island.bodies) woken_.push_back(b);
+
+    for (Body* body : island.bodies) {
+        woken_.push_back(body);
+    }
 }
 
 void IslandManager::addContacts(const std::vector<ContactRecord*>& records) {
     revalidate_.clear();
-    for (ContactRecord* r : records) {
-        if (r->flags & ContactRecord::Flag2) continue;
-        Island* ia = r->bodyA->island;
-        Island* ib = r->bodyB->island;
-        wake(*ia);
-        wake(*ib);
-        if (ia != ib) mergeBodies(*r->bodyA, *r->bodyB);
-        r->bodyA->island->addPair(*r);
+
+    for (ContactRecord* record : records) {
+        if (record->flags & ContactRecord::Flag2) continue;
+
+        Island* islandA = record->bodyA->island;
+        Island* islandB = record->bodyB->island;
+        wake(*islandA);
+        wake(*islandB);
+        if (islandA != islandB) mergeBodies(*record->bodyA, *record->bodyB);
+
+        record->bodyA->island->addPair(*record);
     }
 }
 
-void IslandManager::addConstraint(Constraint& c) {
-    Body& a = *c.bodyA;
-    if (Body* b = c.bodyB) {
-        Island* ia = a.island;
-        Island* ib = b->island;
-        wake(*ia);
-        wake(*ib);
-        if (ia != ib) mergeBodies(a, *b);
+void IslandManager::addConstraint(Constraint& constraint) {
+    Body& bodyA = *constraint.bodyA;
+    if (Body* bodyB = constraint.bodyB) {
+        Island* islandA = bodyA.island;
+        Island* islandB = bodyB->island;
+        wake(*islandA);
+        wake(*islandB);
+        if (islandA != islandB) mergeBodies(bodyA, *bodyB);
     }
 
-    a.island->addConstraint(c);
+    bodyA.island->addConstraint(constraint);
 }
 
-void IslandManager::removeConstraint(Constraint& c) {
-    Island* island = c.island;
-    island->removeConstraint(c);
-    for (Body* b : {c.bodyA, c.bodyB}) {
-        if (!b || !stillKeyframed(*b)) continue;
-        removeBody(*b);
-        addBody(*b, false);
+void IslandManager::removeConstraint(Constraint& constraint) {
+    Island* island = constraint.island;
+    island->removeConstraint(constraint);
+
+    // A keyframed body of the joint that is now still and has no other link goes back to the keyframed island
+    for (Body* body : {constraint.bodyA, constraint.bodyB}) {
+        if (!body || !stillKeyframed(*body)) continue;
+
+        removeBody(*body);
+        addBody(*body, false);
         return;
     }
 
     splitIsland(island);
 }
 
-void IslandManager::removeConstraints(const std::vector<Constraint*>& list) {
+void IslandManager::removeConstraints(const std::vector<Constraint*>& constraints) {
     Island* previous = nullptr;
     Island* current = nullptr;
-    auto ordinary = [&](Island* i) { return i && i != &statics_ && i != &keyframed_; };
+    auto ordinary = [&](Island* island) { return island && island != &statics_ && island != &keyframed_; };
 
-    for (Constraint* c : list) {
-        current = c->island;
+    for (Constraint* constraint : constraints) {
+        current = constraint->island;
         if (current != previous && ordinary(previous)) splitIsland(previous);
-        current->removeConstraint(*c);
+
+        current->removeConstraint(*constraint);
         previous = current;
     }
 
     if (ordinary(current)) splitIsland(current);
 }
 
-void IslandManager::mergeBodies(Body& a, Body& b) {
-    if (!a.proxy.movable() || !b.proxy.movable()) return;
-    if (a.island == &keyframed_) {
-        keyframed_.removeBody(a);
-        b.island->addBody(a);
+void IslandManager::mergeBodies(Body& bodyA, Body& bodyB) {
+    if (!bodyA.proxy.movable() || !bodyB.proxy.movable()) return;
+
+    // A body of the keyframed island (it is now touched) joins the other body's island
+    if (bodyA.island == &keyframed_) {
+        keyframed_.removeBody(bodyA);
+        bodyB.island->addBody(bodyA);
         return;
     }
 
-    if (b.island == &keyframed_) {
-        keyframed_.removeBody(b);
-        a.island->addBody(b);
+    if (bodyB.island == &keyframed_) {
+        keyframed_.removeBody(bodyB);
+        bodyA.island->addBody(bodyB);
         return;
     }
 
-    mergeIslands(a.island, b.island);
+    mergeIslands(bodyA.island, bodyB.island);
 }
 
-void IslandManager::mergeIslands(Island* a, Island* b) {
+void IslandManager::mergeIslands(Island* islandA, Island* islandB) {
     // The larger absorbs the smaller (A's island when they're equal)
-    Island* big = a;
-    Island* small = b;
-    if (a->bodies.size() < b->bodies.size()) {
-        big = b;
-        small = a;
+    Island* larger = islandA;
+    Island* smaller = islandB;
+    if (islandA->bodies.size() < islandB->bodies.size()) {
+        larger = islandB;
+        smaller = islandA;
     }
 
-    big->absorb(*small);
-    removeIsland(small);
+    larger->absorb(*smaller);
+    removeIsland(smaller);
 }
 
 void IslandManager::split(const std::vector<ContactRecord*>& dropped) {
-    std::vector<Island*> marked;
-    for (ContactRecord* r : dropped) {
-        if (r->flags & ContactRecord::Flag2) continue;
-        Island* island = r->bodyA->island;
+    // Each dropped record leaves body A's island; each island touched (awake ones only, once) is split afterwards
+    std::vector<Island*> touched;
+    for (ContactRecord* record : dropped) {
+        if (record->flags & ContactRecord::Flag2) continue;
+
+        Island* island = record->bodyA->island;
         if (!island->asleep && !island->marked) {
             island->marked = true;
-            marked.push_back(island);
+            touched.push_back(island);
         }
 
-        if (r->island != -1) island->removePair(*r);
+        if (record->island != -1) island->removePair(*record);
     }
 
-    for (Island* island : marked) {
+    for (Island* island : touched) {
         island->marked = false;
         splitIsland(island);
     }
@@ -476,41 +593,46 @@ void IslandManager::split(const std::vector<ContactRecord*>& dropped) {
 
 void IslandManager::splitIsland(Island* island) {
     wake(*island);
-    const size_t n = island->bodies.size();
-    if (n == 0) {
+
+    const size_t bodyCount = island->bodies.size();
+    if (bodyCount == 0) {
         removeIsland(island);
         return;
     }
 
-    if (n == 1) {
-        Body& b = *island->bodies[0];
-        if (stillKeyframed(b)) {
-            island->removeBody(b);
-            keyframed_.addBody(b);
+    // A single body: it goes to the keyframed island when it is a still keyframed one, else the island stays as it is
+    if (bodyCount == 1) {
+        Body& body = *island->bodies[0];
+        if (stillKeyframed(body)) {
+            island->removeBody(body);
+            keyframed_.addBody(body);
             removeIsland(island);
         }
 
         return;
     }
 
+    // Every body gets an island: its component's (labelled by `components`), the keyframed one when it is still, or
+    // else the first leftover body keeps this island and the others get new ones
     std::vector<Island*> labels;
-    const u32 comps = components(*island, labels);
-    bool reuse = comps == 0;
+    const u32 componentCount = components(*island, labels);
+    bool reuseIsland = componentCount == 0;
 
-    for (size_t i = 0; i < n; i++) {
+    for (size_t i = 0; i < bodyCount; i++) {
         if (labels[i]) continue;
+
         if (stillKeyframed(*island->bodies[i])) {
             labels[i] = &keyframed_;
-        } else if (reuse) {
+        } else if (reuseIsland) {
             labels[i] = island;
-            reuse = false;
+            reuseIsland = false;
         } else {
             labels[i] = newActive();
         }
     }
 
     island->redistribute(labels);
-    if (reuse) removeIsland(island);
+    if (reuseIsland) removeIsland(island);
 }
 
 u32 IslandManager::components(Island& island, std::vector<Island*>& labels) {
@@ -520,25 +642,27 @@ u32 IslandManager::components(Island& island, std::vector<Island*>& labels) {
     labels.assign(island.bodies.size(), nullptr);
     u32 count = 0;
 
-    auto link = [&](Body* a, Body* b, bool& seedNeeded, bool& changed) {
-        if (!b || !b->proxy.movable()) return;
-        Island*& la = labels[a->islandSlot];
-        Island*& lb = labels[b->islandSlot];
-        if (!la) {
-            if (!lb) {
+    auto link = [&](Body* bodyA, Body* bodyB, bool& seedNeeded, bool& changed) {
+        if (!bodyB || !bodyB->proxy.movable()) return;
+
+        Island*& labelA = labels[bodyA->islandSlot];
+        Island*& labelB = labels[bodyB->islandSlot];
+        if (!labelA) {
+            if (!labelB) {
                 if (!seedNeeded) return;
+
                 Island* target = count == 0 ? &island : newActive();
                 count++;
-                la = target;
-                lb = target;
+                labelA = target;
+                labelB = target;
                 seedNeeded = false;
                 changed = true;
             } else {
-                la = lb;
+                labelA = labelB;
                 changed = true;
             }
-        } else if (!lb) {
-            lb = la;
+        } else if (!labelB) {
+            labelB = labelA;
             changed = true;
         }
     };
@@ -548,10 +672,17 @@ u32 IslandManager::components(Island& island, std::vector<Island*>& labels) {
         bool changed;
         do {
             changed = false;
-            for (ContactRecord* r : island.pairs) link(r->bodyA, r->bodyB, seedNeeded, changed);
-            for (Constraint* c : island.constraints) link(c->bodyA, c->bodyB, seedNeeded, changed);
+            for (ContactRecord* record : island.pairs) {
+                link(record->bodyA, record->bodyB, seedNeeded, changed);
+            }
+
+            for (Constraint* constraint : island.constraints) {
+                link(constraint->bodyA, constraint->bodyB, seedNeeded, changed);
+            }
+
             if (seedNeeded) {
                 if (!changed) return count;
+
                 changed = true;  // sweep again, still looking for a seed
                 continue;
             }
@@ -561,36 +692,43 @@ u32 IslandManager::components(Island& island, std::vector<Island*>& labels) {
 
 void IslandManager::sortIslands() {
     // 0x8902F0: the islands without rows swapped to the end, the rest qsorted by their rows
-    u32 n = u32(active_.size());
-    if (n == 0) return;
+    u32 remaining = u32(active_.size());
+    if (remaining == 0) return;
+
     u32 i = 0;
     for (;;) {
         while (active_[i]->rows() != 0) {
-            if (++i == n) goto sorted;
+            if (++i == remaining) goto sorted;
         }
 
-        --n;
-        if (i == n) break;
-        std::swap(active_[i], active_[n]);
+        --remaining;
+        if (i == remaining) break;
+
+        std::swap(active_[i], active_[remaining]);
     }
 sorted:
-    if (1 < n) LyN::CRuntime::qsort(active_.data(), n, sizeof(Island*), compareRows);
-    for (u32 k = 0; k < active_.size(); k++) active_[k]->index = k;
+    if (1 < remaining) LyN::CRuntime::qsort(active_.data(), remaining, sizeof(Island*), compareRows);
+
+    for (u32 k = 0; k < active_.size(); k++) {
+        active_[k]->index = k;
+    }
 }
 
-void IslandManager::solve(f32 h) {
+void IslandManager::solve(f32 timeStep) {
     sortIslands();
 
     // 0x8907D0, island after island
     for (Island* island : active_) {
         if (!desc_.skipSolve && island->rows() != 0) {
-            solveIsland(*island, h, desc_);
+            solveIsland(*island, timeStep, desc_);
             continue;
         }
 
-        if (island->bodies.size() != 1 || !island->bodies[0]->keyframed())
-            island->integrateVelocities(h, desc_.gravity);
-        island->finish(h, desc_.deactivation, desc_.sleepDuration, desc_.sleepLinearVelocity,
+        if (island->bodies.size() != 1 || !island->bodies[0]->keyframed()) {
+            island->integrateVelocities(timeStep, desc_.gravity);
+        }
+
+        island->finish(timeStep, desc_.deactivation, desc_.sleepDuration, desc_.sleepLinearVelocity,
                        desc_.sleepAngularVelocity);
     }
 
@@ -599,16 +737,24 @@ void IslandManager::solve(f32 h) {
 
 void IslandManager::collectSleeping() {
     if (!desc_.deactivation) return;
+
+    // Last to first: each island fallen asleep leaves the active list (the last one moves into the gap) for the end
+    // of the sleeping list, its bodies listed as put to sleep
     for (size_t k = active_.size(); k-- > 0;) {
         Island* island = active_[k];
         if (!island->asleep) continue;
-        const u32 at = island->index;
-        active_[at] = active_.back();
+
+        const u32 slot = island->index;
+        active_[slot] = active_.back();
         active_.pop_back();
-        if (at < active_.size()) active_[at]->index = at;
+        if (slot < active_.size()) active_[slot]->index = slot;
+
         island->index = u32(sleeping_.size());
         sleeping_.push_back(island);
-        for (Body* b : island->bodies) slept_.push_back(b);
+
+        for (Body* body : island->bodies) {
+            slept_.push_back(body);
+        }
     }
 }
 

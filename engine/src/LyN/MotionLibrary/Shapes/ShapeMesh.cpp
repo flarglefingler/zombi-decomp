@@ -3,27 +3,45 @@
 #include <cmath>
 #include <algorithm>
 
-// ShapeMesh (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   shape_mesh.cpp                    (no class of its own)
-//   mesh_data.cpp                     (no class of its own)
+// ShapeMesh (source): the triangle mesh shape and the mesh data it shares.
+//   ShapeMesh::aabb   the mesh's box in the world (0x8F38B0)
+//   MeshData          built from a .geo's points and triangles: drops the degenerate triangles (0x887C50), finds each
+//                     triangle's coplanar patch (0x88A070, 0x889A10), builds the quantised AABB tree (0x889880) and
+//                     answers the tree's box query (0x886F40)
+// Was: shape_mesh.cpp, mesh_data.cpp.
+// Specified in docs/formats/motion_library.md 8.1.
 
 namespace LyN::MotionLibrary {
 
-Aabb ShapeMesh::aabb(const Transform& w) const {
+namespace {
+
+// The squared length (or squared sine times squared lengths) at or under which a triangle is degenerate, 1e-8
+// (0x887C50)
+constexpr f32 kDegenerateThreshold = 9.999999e-09f;
+
+// The triple product's absolute value at or under which the four points of two neighbouring triangles are coplanar,
+// 1e-6 (0x889A10)
+constexpr f32 kCoplanarTolerance = 1e-06f;
+
+// A triangle that is in no patch yet (the patches' fill value, 0x889A10); the patch ids start at 2
+constexpr u16 kNoPatch = 0xFFFF;
+
+}  // namespace
+
+Aabb ShapeMesh::aabb(const Transform& world) const {
     // 0x8F38B0: the mesh's box (its minimum and size, scaled) turned into the world: half extents
     // (scale·size)·0.5, its centre min·scale + half through the transform, the extents
     // (|X_i|·hx + |Y_i|·hy) + |Z_i|·hz
-    const Vec3 size = data->boundsSize(), lo = data->boundsMin();
-    const Vec3 h{(scale.x * size.x) * 0.5f, (scale.y * size.y) * 0.5f, (scale.z * size.z) * 0.5f};
-    const Vec3 c{lo.x * scale.x + h.x, lo.y * scale.y + h.y, lo.z * scale.z + h.z};
-    const Vec3 e{(std::fabs(w.x.x) * h.x + std::fabs(w.y.x) * h.y) + std::fabs(w.z.x) * h.z,
-                 (std::fabs(w.x.y) * h.x + std::fabs(w.y.y) * h.y) + std::fabs(w.z.y) * h.z,
-                 (std::fabs(w.x.z) * h.x + std::fabs(w.y.z) * h.y) + std::fabs(w.z.z) * h.z};
-    const Vec3 cw = w.apply(c);
+    const Vec3 size = data->boundsSize();
+    const Vec3 minimum = data->boundsMin();
+    const Vec3 half{(scale.x * size.x) * 0.5f, (scale.y * size.y) * 0.5f, (scale.z * size.z) * 0.5f};
+    const Vec3 centre{minimum.x * scale.x + half.x, minimum.y * scale.y + half.y, minimum.z * scale.z + half.z};
+    const Vec3 extents{(std::fabs(world.x.x) * half.x + std::fabs(world.y.x) * half.y) + std::fabs(world.z.x) * half.z,
+                       (std::fabs(world.x.y) * half.x + std::fabs(world.y.y) * half.y) + std::fabs(world.z.y) * half.z,
+                       (std::fabs(world.x.z) * half.x + std::fabs(world.y.z) * half.y) + std::fabs(world.z.z) * half.z};
+    const Vec3 worldCentre = world.apply(centre);
 
-    return {cw - e, cw + e};
+    return {worldCentre - extents, worldCentre + extents};
 }
 
 MeshData::MeshData(std::vector<Vec3> points, const std::vector<u16>& indices) : points_(std::move(points)) {
@@ -44,40 +62,60 @@ MeshData::MeshData(std::vector<Vec3> points, const std::vector<u16>& indices) : 
     // [I] Fewer than two triangles: the exe's build reads past its arrays, so no shipped mesh has so
     // few; the points' box stands in for the tree's bounds
     if (points_.empty()) return;
-    Vec3 lo = points_[0], hi = points_[0];
-    for (const Vec3& p : points_) {
-        lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
-        hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
+    Vec3 lowest = points_[0];
+    Vec3 highest = points_[0];
+    for (const Vec3& point : points_) {
+        lowest = {std::min(lowest.x, point.x), std::min(lowest.y, point.y), std::min(lowest.z, point.z)};
+        highest = {std::max(highest.x, point.x), std::max(highest.y, point.y), std::max(highest.z, point.z)};
     }
 
-    min_ = lo;
-    size_ = hi - lo;
+    min_ = lowest;
+    size_ = highest - lowest;
 }
 
 void MeshData::dropDegenerates() {
     // 0x887C50: a triangle goes when an edge's squared length is at most 1e−8, or when the squared
     // sine of one of its angles is (|e × e'|² ≤ |e|²·1e−8·|e'|²); the kept ones keep their order and
     // their original index
-    constexpr f32 eps = 9.999999e-09f;
+    // (legend: eAB the edge from corner A to corner B; lengthSquaredAB its squared length; crossN the
+    // cross product of the two edges that meet at corner N)
     std::vector<std::array<u16, 3>> kept;
     std::vector<u16> original;
     bool dropped = false;
 
     for (size_t i = 0; i < triangles_.size(); i++) {
-        const Vec3 p0 = points_[triangles_[i][0]], p1 = points_[triangles_[i][1]], p2 = points_[triangles_[i][2]];
-        const f32 e01x = p1.x - p0.x, e01y = p1.y - p0.y, e01z = p1.z - p0.z;
-        const f32 e02x = p2.x - p0.x, e02y = p2.y - p0.y, e02z = p2.z - p0.z;
-        const f32 e12x = p2.x - p1.x, e12y = p2.y - p1.y, e12z = p2.z - p1.z;
-        const f32 l01 = (e01y * e01y + e01x * e01x) + e01z * e01z;
-        const f32 l02 = (e02y * e02y + e02x * e02x) + e02z * e02z;
-        const f32 l12 = (e12y * e12y + e12x * e12x) + e12z * e12z;
-        const f32 ax = e02z * e01y - e02y * e01z, ay = e02x * e01z - e02z * e01x, az = e02y * e01x - e02x * e01y;
-        const f32 bx = e12z * e02y - e12y * e02z, by = e12x * e02z - e12z * e02x, bz = e12y * e02x - e12x * e02y;
-        const f32 cx = e12y * e01z - e12z * e01y, cy = e12z * e01x - e12x * e01z, cz = e12x * e01y - e12y * e01x;
-        const bool thin = (ay * ay + ax * ax) + az * az <= (l01 * eps) * l02 ||
-                          (by * by + bx * bx) + bz * bz <= (l02 * eps) * l12 ||
-                          (cy * cy + cx * cx) + cz * cz <= (l12 * eps) * l01;
-        const bool shortEdge = l01 <= eps || l02 <= eps || l12 <= eps;
+        const Vec3 corner0 = points_[triangles_[i][0]];
+        const Vec3 corner1 = points_[triangles_[i][1]];
+        const Vec3 corner2 = points_[triangles_[i][2]];
+        const f32 e01x = corner1.x - corner0.x;
+        const f32 e01y = corner1.y - corner0.y;
+        const f32 e01z = corner1.z - corner0.z;
+        const f32 e02x = corner2.x - corner0.x;
+        const f32 e02y = corner2.y - corner0.y;
+        const f32 e02z = corner2.z - corner0.z;
+        const f32 e12x = corner2.x - corner1.x;
+        const f32 e12y = corner2.y - corner1.y;
+        const f32 e12z = corner2.z - corner1.z;
+        const f32 lengthSquared01 = (e01y * e01y + e01x * e01x) + e01z * e01z;
+        const f32 lengthSquared02 = (e02y * e02y + e02x * e02x) + e02z * e02z;
+        const f32 lengthSquared12 = (e12y * e12y + e12x * e12x) + e12z * e12z;
+        const f32 cross0x = e02z * e01y - e02y * e01z;
+        const f32 cross0y = e02x * e01z - e02z * e01x;
+        const f32 cross0z = e02y * e01x - e02x * e01y;
+        const f32 cross2x = e12z * e02y - e12y * e02z;
+        const f32 cross2y = e12x * e02z - e12z * e02x;
+        const f32 cross2z = e12y * e02x - e12x * e02y;
+        const f32 cross1x = e12y * e01z - e12z * e01y;
+        const f32 cross1y = e12z * e01x - e12x * e01z;
+        const f32 cross1z = e12x * e01y - e12y * e01x;
+        const bool thin = (cross0y * cross0y + cross0x * cross0x) + cross0z * cross0z <=
+                              (lengthSquared01 * kDegenerateThreshold) * lengthSquared02 ||
+                          (cross2y * cross2y + cross2x * cross2x) + cross2z * cross2z <=
+                              (lengthSquared02 * kDegenerateThreshold) * lengthSquared12 ||
+                          (cross1y * cross1y + cross1x * cross1x) + cross1z * cross1z <=
+                              (lengthSquared12 * kDegenerateThreshold) * lengthSquared01;
+        const bool shortEdge = lengthSquared01 <= kDegenerateThreshold || lengthSquared02 <= kDegenerateThreshold ||
+                               lengthSquared12 <= kDegenerateThreshold;
 
         if (thin || shortEdge) {
             dropped = true;
@@ -97,11 +135,11 @@ void MeshData::buildPatches() {
     // 0x88A070: each half-edge's twin. Half-edge e of triangle e/3 runs from the point before it to
     // its own point; each one looks for a twin among the half-edges already filed under its start
     // point (the latest first) whose third point differs, else files itself under its own point
-    const u32 n3 = u32(triangles_.size()) * 3;
-    auto index = [&](u32 e) { return triangles_[e / 3][e % 3]; };
-    auto next = [](u32 e) { return e % 3 == 2 ? e - 2 : e + 1; };
-    auto prev = [](u32 e) { return e % 3 == 0 ? e + 2 : e - 1; };
-    std::vector<i32> twin(n3, -1);
+    const u32 halfEdgeCount = u32(triangles_.size()) * 3;
+    auto pointIndex = [&](u32 edge) { return triangles_[edge / 3][edge % 3]; };
+    auto nextEdge = [](u32 edge) { return edge % 3 == 2 ? edge - 2 : edge + 1; };
+    auto previousEdge = [](u32 edge) { return edge % 3 == 0 ? edge + 2 : edge - 1; };
+    std::vector<i32> twin(halfEdgeCount, -1);
 
     struct Filed {
         u32 edge;
@@ -111,22 +149,24 @@ void MeshData::buildPatches() {
 
     std::vector<Filed> filed;
     std::vector<i32> head(points_.size(), -1);
-    for (u32 e = 0; e < n3; e++) {
-        const u16 from = index(prev(e)), to = index(e);
+    for (u32 edge = 0; edge < halfEdgeCount; edge++) {
+        const u16 from = pointIndex(previousEdge(edge));
+        const u16 to = pointIndex(edge);
         bool matched = false;
-        for (i32 f = head[from]; f != -1; f = filed[size_t(f)].nextFiled) {
-            if (filed[size_t(f)].from != to) continue;
-            const u32 j = filed[size_t(f)].edge;
-            if (index(next(e)) != index(next(j))) {
-                twin[e] = i32(j);
-                twin[j] = i32(e);
+
+        for (i32 filedIndex = head[from]; filedIndex != -1; filedIndex = filed[size_t(filedIndex)].nextFiled) {
+            if (filed[size_t(filedIndex)].from != to) continue;
+            const u32 otherEdge = filed[size_t(filedIndex)].edge;
+            if (pointIndex(nextEdge(edge)) != pointIndex(nextEdge(otherEdge))) {
+                twin[edge] = i32(otherEdge);
+                twin[otherEdge] = i32(edge);
                 matched = true;
                 break;
             }
         }
 
         if (matched) continue;
-        filed.push_back({e, from, head[to]});
+        filed.push_back({edge, from, head[to]});
         head[to] = i32(filed.size() - 1);
     }
 
@@ -134,57 +174,67 @@ void MeshData::buildPatches() {
     // 2); a neighbour joins when the four points are coplanar (|triple product| ≤ 1e−6) and is then
     // queued. When the seed is the last triangle, the loop ends before its queue is worked through
     // (no effect: its neighbours, all before it, are already in patches)
-    patches_.assign(triangles_.size(), 0xFFFF);
+    patches_.assign(triangles_.size(), u16(kNoPatch));
     std::vector<u32> queue(triangles_.size());
     u16 id = 1;
-    u32 qEnd = 0, qPos = 0, seed = 0;
-    auto at = [&](u32 e) { return points_[index(e)]; };
+    u32 queueEnd = 0;
+    u32 queuePosition = 0;
+    u32 seed = 0;
+    auto pointOfEdge = [&](u32 edge) { return points_[pointIndex(edge)]; };
 
-    auto visit = [&](u32 cur) {
+    // Works through the three edges of the triangle whose first half-edge is `current`
+    auto visit = [&](u32 current) {
         for (u32 k = 0; k < 3; k++) {
-            const i32 nb = twin[cur + k];
-            if (nb == -1) continue;
-            const u32 nbBase = (u32(nb) / 3) * 3;
-            const Vec3 a = at(cur + k), b = at(cur + (k + 1) % 3), c = at(cur + (k + 2) % 3);
-            const Vec3 o = at((u32(nb) + 1) % 3 + nbBase);
-            const f32 ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z;
-            const f32 fx = o.x + -a.x, fy = o.y + -a.y, fz = o.z + -a.z;
-            const f32 v = ((c.y - a.y) * (fx * ez - fz * ex) + (c.x - a.x) * (fz * ey - fy * ez)) +
-                          (c.z - a.z) * (fy * ex - fx * ey);
-            const bool coplanar = std::fabs(v) <= 1e-06f;
-            const bool unassigned = patches_[nbBase / 3] == 0xFFFF;
+            const i32 neighbourEdge = twin[current + k];
+            if (neighbourEdge == -1) continue;
+            const u32 neighbourBase = (u32(neighbourEdge) / 3) * 3;
+            const Vec3 pointA = pointOfEdge(current + k);
+            const Vec3 pointB = pointOfEdge(current + (k + 1) % 3);
+            const Vec3 pointC = pointOfEdge(current + (k + 2) % 3);
+            const Vec3 opposite = pointOfEdge((u32(neighbourEdge) + 1) % 3 + neighbourBase);
+            const f32 ex = pointB.x - pointA.x;
+            const f32 ey = pointB.y - pointA.y;
+            const f32 ez = pointB.z - pointA.z;
+            const f32 fx = opposite.x + -pointA.x;
+            const f32 fy = opposite.y + -pointA.y;
+            const f32 fz = opposite.z + -pointA.z;
+            const f32 tripleProduct =
+                ((pointC.y - pointA.y) * (fx * ez - fz * ex) + (pointC.x - pointA.x) * (fz * ey - fy * ez)) +
+                (pointC.z - pointA.z) * (fy * ex - fx * ey);
+            const bool coplanar = std::fabs(tripleProduct) <= kCoplanarTolerance;
+            const bool unassigned = patches_[neighbourBase / 3] == kNoPatch;
 
             if (coplanar) {
-                if (patches_[nbBase / 3] == 0xFFFF)
-                    patches_[nbBase / 3] = id;
-                else if (patches_[cur / 3] == 0xFFFF)
-                    patches_[cur / 3] = id;
+                if (patches_[neighbourBase / 3] == kNoPatch)
+                    patches_[neighbourBase / 3] = id;
+                else if (patches_[current / 3] == kNoPatch)
+                    patches_[current / 3] = id;
             }
 
-            if (coplanar && unassigned) queue[qEnd++] = nbBase;
+            if (coplanar && unassigned) queue[queueEnd++] = neighbourBase;
         }
     };
 
-    if (n3 == 0) return;
+    if (halfEdgeCount == 0) return;
     do {
-        if (qPos < qEnd) {
-            const u32 cur = queue[qPos++];
-            visit(cur);
+        if (queuePosition < queueEnd) {
+            const u32 current = queue[queuePosition++];
+            visit(current);
             continue;
         }
 
-        qPos = qEnd = 0;
-        if (patches_[seed / 3] == 0xFFFF) {
+        queuePosition = queueEnd = 0;
+        if (patches_[seed / 3] == kNoPatch) {
             patches_[seed / 3] = ++id;
-            const u32 cur = seed;
+            const u32 current = seed;
             seed += 3;
-            visit(cur);
+            visit(current);
 
             continue;
         }
 
         seed += 3;
-    } while (seed < n3);
+    } while (seed < halfEdgeCount);
 }
 
 void MeshData::query(const Aabb& box, std::vector<u16>& out) const {
@@ -196,12 +246,16 @@ void MeshData::query(const Aabb& box, std::vector<u16>& out) const {
     }
 
     for (size_t i = 0; i < triangles_.size(); i++) {
-        const Vec3 a = points_[triangles_[i][0]], b = points_[triangles_[i][1]], c = points_[triangles_[i][2]];
-        const Vec3 lo{std::min({a.x, b.x, c.x}), std::min({a.y, b.y, c.y}), std::min({a.z, b.z, c.z})};
-        const Vec3 hi{std::max({a.x, b.x, c.x}), std::max({a.y, b.y, c.y}), std::max({a.z, b.z, c.z})};
+        const Vec3 corner0 = points_[triangles_[i][0]];
+        const Vec3 corner1 = points_[triangles_[i][1]];
+        const Vec3 corner2 = points_[triangles_[i][2]];
+        const Vec3 lowest{std::min({corner0.x, corner1.x, corner2.x}), std::min({corner0.y, corner1.y, corner2.y}),
+                          std::min({corner0.z, corner1.z, corner2.z})};
+        const Vec3 highest{std::max({corner0.x, corner1.x, corner2.x}), std::max({corner0.y, corner1.y, corner2.y}),
+                           std::max({corner0.z, corner1.z, corner2.z})};
 
-        if (lo.x <= box.max.x && box.min.x <= hi.x && lo.y <= box.max.y && box.min.y <= hi.y && lo.z <= box.max.z &&
-            box.min.z <= hi.z)
+        if (lowest.x <= box.max.x && box.min.x <= highest.x && lowest.y <= box.max.y && box.min.y <= highest.y &&
+            lowest.z <= box.max.z && box.min.z <= highest.z)
             out.push_back(u16(i));
     }
 }

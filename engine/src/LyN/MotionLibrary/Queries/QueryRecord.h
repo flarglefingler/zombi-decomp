@@ -5,20 +5,25 @@
 #include "Gear/Types.h"
 #include "MotionLibrary/Math.h"
 
-// QueryRecord (header): RayDescriptor, SphereDescriptor, CapsuleDescriptor, BoxDescriptor, QueryRecord, ShapeHit.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   query_record.h                    RayDescriptor, SphereDescriptor, CapsuleDescriptor, BoxDescriptor, QueryRecord, ShapeHit
+// QueryRecord (header): the plain data of a physics query, shared by the shapes' casts and the world's queries:
+// the record a query carries (its flags, its filter, its capacity), the four descriptors it can hold (a ray, a sphere
+// sweep, a capsule sweep, a box for the CCD pass' contact query) and the hit a shape writes back (ShapeHit).
+// Was: query_record.h.
+// Specified in docs/formats/motion_library.md 9.1.
 
 namespace LyN::MotionLibrary {
 
 struct Material;
 
-// A query's record as the library's casts read it (0x80 bytes for a ray, 0x87CC00; 0x98 a sphere
-// sweep, 0x87CCA0; 0xA8 a capsule sweep, 0x87CB90; docs/formats/motion_library.md 9.1): its flags,
-// its filter, its capacity and its descriptor, which the per-body tests bring into each shape's
-// frame before the shape's cast reads it (0x8D41F0, 0x8D47F0, 0x8D3950). A shape's hit (0x24 bytes, the local
-// hits' 0x889640) is in the shape's frame; the world's insert (0x8E0A30) takes it into the world.
+// The bits of QueryRecord::flags (+0x10; the explanation is with the record below)
+constexpr u32 kQueryFlagExits = 0x2;               // the hits from inside and the exits
+constexpr u32 kQueryFlagAllTriangles = 0x4;        // every triangle of a mesh, for the sweeps
+constexpr u32 kQueryFlagBackFaces = 0x80;          // the triangles' back faces, for the rays
+constexpr u32 kQueryFlagGroupRules = 0x80000000u;  // the groups' rules in place of the query flags
+
+// The sub-index of a hit on a primitive (a sphere, a capsule, a box): -1, no triangle and no face
+constexpr u32 kNoSubIndex = ~0u;
+
 // The ray's descriptor (vtable 0xCB24C0, at the record's +0x58): +0x60 the unit direction, +0x6C
 // the length, +0x70 the origin
 struct RayDescriptor {
@@ -63,6 +68,11 @@ struct BoxDescriptor {
     Vec3 boxMin, boxMax;
 };
 
+// A query's record as the library's casts read it (0x80 bytes for a ray, 0x87CC00; 0x98 a sphere
+// sweep, 0x87CCA0; 0xA8 a capsule sweep, 0x87CB90; docs/formats/motion_library.md 9.1): its flags,
+// its filter, its capacity and its descriptor, which the per-body tests bring into each shape's
+// frame before the shape's cast reads it (0x8D41F0, 0x8D47F0, 0x8D3950). A shape's hit (0x24 bytes, the local
+// hits' 0x889640) is in the shape's frame; the world's insert (0x8E0A30) takes it into the world.
 struct QueryRecord {
     // +0x10: the flags (the params' +0x08: 0 from the gamecode's queries, 0x80 from the sound
     // propagation's ray, 0x5CF8B4). 0x2 the hits from inside and the exits, 0x4 every triangle of
@@ -89,7 +99,7 @@ struct ShapeHit {
     Vec3 normal;
     f32 distance = 0;
     const Material* material = nullptr;
-    u32 subIndex = ~0u;
+    u32 subIndex = kNoSubIndex;
 };
 
 using ShapeHits = std::vector<ShapeHit>;

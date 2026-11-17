@@ -9,11 +9,16 @@
 #include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/Shapes/ShapeMesh.h"
 
-// WorldQuery (header): QueryFilter, QueryHit, QueryResult, QueryHits.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   world_query.h                     QueryFilter, QueryHit, QueryResult, QueryHits
-//   query_filter.h                    (no class of its own)
+// WorldQuery (header): what a query against the world takes and gives, and the calls that ask it.
+//   QueryFilter   which bodies, shapes and materials a query may hit (masks and an ignore list)
+//   QueryHit,
+//   QueryResult   one hit (entity, body, shape entry, position, normal, distance) and the whole answer
+//   QueryHits     the hits a query keeps while it runs, nearest first
+//   castRay..., castSphere..., castCapsule..., overlapSphere..., overlapBox...   the queries (Rays.cpp, Sweeps.cpp,
+//                 WorldQuery.cpp), against the world or a given list of bodies
+//   queryFlagsPass, materialPasses, entryPasses, proxyAnswers   the filter's tests on a proxy, a shape entry, a material
+// Was: world_query.h (QueryFilter, QueryHit, QueryResult, QueryHits), query_filter.h (the filter's tests).
+// Specified in docs/formats/motion_library.md 9, 9.2.
 
 namespace LyN::MotionLibrary {
 
@@ -39,6 +44,7 @@ struct Material;
 // walk gives the same candidates in its own order, which shows only in ties, an any-hit test's
 // first hit (whose yes or no it doesn't change) and the cast's shortening once full (the ulps of a
 // capsule's or a hull's distance, which depend on the length they're cast with).
+
 // A query's filter (the query params' library filter, 0x733D30 at the params' +0x48; without
 // params 0xD42790's: any −1, all 0, the materials' −1 and 0)
 struct QueryFilter {
@@ -115,8 +121,8 @@ public:
     bool full() const { return max_ != 0 && order_.size() == max_; }
     f32 farthest() const { return slots_[order_.back()].distance; }
 
-    // 0x8E0A30: a shape's hit `h` of `body`'s entry `entry`, through the shape's world frame `f`
-    void insert(const ShapeHit& h, Body& body, u32 entry, const Transform& f);
+    // 0x8E0A30: a shape's hit `hit` of `body`'s entry `entry`, through the shape's world frame `frame`
+    void insert(const ShapeHit& hit, Body& body, u32 entry, const Transform& frame);
     std::vector<QueryHit> inOrder() const;
 
 private:
@@ -129,23 +135,25 @@ private:
 // (docs/formats/motion_library.md 9.2).
 // 0x8DF570: an entry answers when its query flags share a bit with the any-mask and hold all of
 // the all-mask
-inline bool queryFlagsPass(const QueryRecord& q, u64 flags) { return (q.any & flags) != 0 && (q.all & flags) == q.all; }
+inline bool queryFlagsPass(const QueryRecord& record, u64 flags) {
+    return (record.any & flags) != 0 && (record.all & flags) == record.all;
+}
 
 // 0x889050: a material answers when its queriesFlags share a bit with the materials' any-mask and
 // hold all of their all-mask
-inline bool materialPasses(const QueryRecord& q, const Material* m) {
-    const u32 f = m ? m->queriesFlags : Material::defaultMaterial().queriesFlags;
-    return (q.materialAny & f) != 0 && (f & q.materialAll) == q.materialAll;
+inline bool materialPasses(const QueryRecord& record, const Material* material) {
+    const u32 materialFlags = material ? material->queriesFlags : Material::defaultMaterial().queriesFlags;
+    return (record.materialAny & materialFlags) != 0 && (materialFlags & record.materialAll) == record.materialAll;
 }
 
 // The per-body tests' entry filter (0x8D41F0, 0x8D47F0): its query flags, and its shape's material
 // unless the shape is a mesh with per-triangle materials (its triangles filtered in its cast). The
 // flags' 0x80000000 (the groups' rules, 0x8E1020) isn't transcribed: the engine leaves them 0
-inline bool entryPasses(const QueryRecord& q, const ShapeEntry& e) {
+inline bool entryPasses(const QueryRecord& record, const ShapeEntry& entry) {
     const bool perTriangle =
-        e.shape->type() == Shape::kTriMesh && !static_cast<const ShapeMesh&>(*e.shape).triangleMaterial.empty();
-    if (!queryFlagsPass(q, e.queryFlags)) return false;
-    return perTriangle || materialPasses(q, e.shape->material);
+        entry.shape->type() == Shape::kTriMesh && !static_cast<const ShapeMesh&>(*entry.shape).triangleMaterial.empty();
+    if (!queryFlagsPass(record, entry.queryFlags)) return false;
+    return perTriangle || materialPasses(record, entry.shape->material);
 }
 
 // [I] The broadphase's walk (0x913A60 for a cast, 0x9132D0 for a box): a proxy whose shapes' query
@@ -153,11 +161,12 @@ inline bool entryPasses(const QueryRecord& q, const ShapeEntry& e) {
 // widened by `margin` (a sweep's shape's half extents; the tree's segment test isn't transcribed:
 // docs/deviations.md T52; any proxy the segment meets passes, so only the candidates' count
 // differs)
-inline bool proxyAnswers(const QueryRecord& q, const Body& b, const Aabb& box, Vec3 margin) {
-    if ((b.proxy.queryFlags & q.any) == 0) return false;
-    const Aabb& a = b.proxy.aabb;
-    return !(a.min.x > box.max.x + margin.x || box.min.x - margin.x > a.max.x || a.min.y > box.max.y + margin.y ||
-             box.min.y - margin.y > a.max.y || a.min.z > box.max.z + margin.z || box.min.z - margin.z > a.max.z);
+inline bool proxyAnswers(const QueryRecord& record, const Body& body, const Aabb& box, Vec3 margin) {
+    if ((body.proxy.queryFlags & record.any) == 0) return false;
+    const Aabb& proxyBox = body.proxy.aabb;
+    return !(proxyBox.min.x > box.max.x + margin.x || box.min.x - margin.x > proxyBox.max.x ||
+             proxyBox.min.y > box.max.y + margin.y || box.min.y - margin.y > proxyBox.max.y ||
+             proxyBox.min.z > box.max.z + margin.z || box.min.z - margin.z > proxyBox.max.z);
 }
 
 }  // namespace LyN::MotionLibrary

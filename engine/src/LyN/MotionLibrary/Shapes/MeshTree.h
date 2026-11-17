@@ -45,14 +45,15 @@ public:
 
     // 0x886F40: the triangles whose boxes the tree's nodes put inside `box` (the mesh's own frame),
     // at most `maxCount` of them, in the walk's order
-    u32 query(const Aabb& box, u32 maxCount, u16* out) const;
+    u32 query(const Aabb& box, u32 maxCount, u16* outTriangles) const;
 
-    // 0x886F60: the triangles a segment from `origin` along `dir` x `length`, grown by `extents`
+    // 0x886F60: the triangles a segment from `origin` along `direction` x `length`, grown by `extents`
     // (the half extents of what it carries), may meet in the mesh shape's scaled frame (`scale`, the
     // shape's +0x2C), at most `maxCount`, in the walk's order: the segment's separating-axis test
     // against each child's box (0x883BA0), or, for a direction along an axis (two of its components
     // at most 1e-4), the segment's box grown by the extents (0x8844D0)
-    u32 querySegment(Vec3 origin, Vec3 dir, f32 length, Vec3 extents, Vec3 scale, u32 maxCount, u16* out) const;
+    u32 querySegment(Vec3 origin, Vec3 direction, f32 length, Vec3 extents, Vec3 scale, u32 maxCount,
+                     u16* outTriangles) const;
 
     Vec3 size() const { return size_; }     // +0x44: the points' box's size (x1.000001)
     Vec3 origin() const { return origin_; }  // +0x50: its minimum

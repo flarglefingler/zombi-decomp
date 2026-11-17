@@ -5,17 +5,57 @@
 
 #include "CRuntime/Libm.h"
 
-// ConvexPolytope (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   convex_polytope.cpp               (no class of its own)
-//   face_planes.cpp                   (no class of its own)
-//   support_map.cpp                   (no class of its own)
-//   mass_properties.cpp               (no class of its own)
+// ConvexPolytope (source): the geometry a convex hull shape computes once, when it is made
+// (docs/formats/motion_library.md 8.1).
+//   - ConvexPolytope's constructor (0x917500) builds the faces: one per triangle, then every two neighbours that are
+//     coplanar and convex together merged into one polygon, and the edges between the faces.
+//   - distinctFacePlanes (0x8F9300) lists the triangles' distinct planes for the ray casts and the point tests.
+//   - SupportMap::build and SupportMap::support (0x8FA840, 0x8F6720) build and read the table of the vertices that can
+//     be furthest along a direction.
+//   - vertexAverage, vertexDiameter and hullMass (0x8F87B0, 0x8F8970, 0x8F8C30) give the vertices' average, the largest
+//     distance between two vertices, and the volume, the centre of mass and the inertia.
+// Was: convex_polytope.cpp, face_planes.cpp, support_map.cpp, mass_properties.cpp.
 
 namespace LyN::MotionLibrary {
 
 namespace {
+
+constexpr u32 kTriangleCorners = 3;  // a triangle's vertices
+
+// The tolerance on two triangles' normals, per component, for them to be the same plane (0x8F9300)
+constexpr f32 kFacePlaneTolerance = 1e-5f;
+
+// The merge of two coplanar faces (0x917A40): the angle between the normals below which they merge (0.05 rad), and the
+// distance a point may be from the merged polygon's plane or outside an edge's side plane (5e−4; 0x9178B0)
+constexpr f32 kMergeAngle = 0.05f;
+constexpr f32 kMergeDistance = 5e-4f;
+
+// The component below which a triangle normal counts as zero and is not normalised (0x8F8A30)
+constexpr f32 kZeroNormalComponent = 1e-10f;
+
+// The distance, per component, below which two consecutive normals of a vertex's fan are the same (0x8F9B20)
+constexpr f32 kFanNormalTolerance = 1e-6f;
+
+// The fewest distinct normals a vertex's fan needs to make it a support candidate, and the fewest triangles (0x8F9B20)
+constexpr u32 kMinFanNormals = 3;
+
+// 0x8FAC00's key for a normal's angle: (angle + π) × 10430.219, which spans 16 bits
+constexpr f32 kPiRadians = 3.1415927f;
+constexpr f32 kAngleKeyScale = 10430.219f;
+
+// CVTTSS2SI's range: a value outside it (or a NaN) gives the "integer indefinite", 0x80000000
+constexpr f32 kTruncateLow = -2147483648.0f;
+constexpr f32 kTruncateHigh = 2147483648.0f;
+constexpr u32 kIntegerIndefinite = 0x80000000u;
+
+// The lowest score of the support search over all the points (0x8F6720: −FLT_MAX)
+constexpr f32 kLowestScore = -3.4028235e38f;
+
+// The factors of 0x8F8C30's integrals: the volume 1/6, the centre 1/24, the squares 1/60 and the products 1/120
+constexpr f32 kVolumeFactor = 0.16666667f;
+constexpr f32 kCentreFactor = 0.041666668f;
+constexpr f32 kSquareFactor = 0.016666668f;
+constexpr f32 kProductFactor = 0.008333334f;
 
 // A face as the builder keeps it (0x1C bytes, 0x917160): its plane, then its points in order
 struct BuildFace {
@@ -24,94 +64,114 @@ struct BuildFace {
     std::vector<u16> points;
 };
 
-std::vector<BuildFace> triangleFaces(const Vec3* p, const HullTriangle* triangles, u16 count) {
-    // 0x917160: a face per triangle, its unit normal (b − a) × (c − a) and its offset at a
+// 0x917160: a face per triangle, its unit normal (b − a) × (c − a) and its offset at a (the triangle's corners a, b, c
+// are named cornerA, cornerB and cornerC here and below)
+std::vector<BuildFace> triangleFaces(const Vec3* points, const HullTriangle* triangles, u16 count) {
     std::vector<BuildFace> faces(count);
-    for (u32 i = 0; i < count; i++) {
-        const HullTriangle& t = triangles[i];
-        const Vec3 a = p[t.v[0]], b = p[t.v[1]], c = p[t.v[2]];
-        const Vec3 e1{b.x - a.x, b.y - a.y, b.z - a.z}, e2{c.x - a.x, c.y - a.y, c.z - a.z};
-        const f32 nx = e1.y * e2.z - e1.z * e2.y;
-        const f32 ny = e1.z * e2.x - e1.x * e2.z;
-        const f32 nz = e1.x * e2.y - e1.y * e2.x;
-        const f32 inv = 1.0f / std::sqrt((ny * ny + nx * nx) + nz * nz);
-        BuildFace& f = faces[i];
 
-        f.normal = {nx * inv, ny * inv, nz * inv};
-        f.offset = (a.y * f.normal.y + a.x * f.normal.x) + a.z * f.normal.z;
-        f.points = {t.v[0], t.v[1], t.v[2]};
+    for (u32 i = 0; i < count; i++) {
+        const HullTriangle& triangle = triangles[i];
+        const Vec3 cornerA = points[triangle.v[0]];
+        const Vec3 cornerB = points[triangle.v[1]];
+        const Vec3 cornerC = points[triangle.v[2]];
+        const Vec3 edgeAB{cornerB.x - cornerA.x, cornerB.y - cornerA.y, cornerB.z - cornerA.z};
+        const Vec3 edgeAC{cornerC.x - cornerA.x, cornerC.y - cornerA.y, cornerC.z - cornerA.z};
+        const f32 normalX = edgeAB.y * edgeAC.z - edgeAB.z * edgeAC.y;
+        const f32 normalY = edgeAB.z * edgeAC.x - edgeAB.x * edgeAC.z;
+        const f32 normalZ = edgeAB.x * edgeAC.y - edgeAB.y * edgeAC.x;
+        const f32 inverseLength = 1.0f / std::sqrt((normalY * normalY + normalX * normalX) + normalZ * normalZ);
+        BuildFace& face = faces[i];
+
+        face.normal = {normalX * inverseLength, normalY * inverseLength, normalZ * inverseLength};
+        face.offset = (cornerA.y * face.normal.y + cornerA.x * face.normal.x) + cornerA.z * face.normal.z;
+        face.points = {triangle.v[0], triangle.v[1], triangle.v[2]};
     }
 
     return faces;
 }
 
+// 0x917720: the first face from `first` with the edge to → from (its index counted from `first`), or −1
 i32 findReverse(const std::vector<BuildFace>& faces, u32 first, u16 from, u16 to) {
-    // 0x917720: the first face from `first` with the edge to → from (its index counted from
-    // `first`), or −1
     for (u32 i = first; i < faces.size(); i++) {
-        const std::vector<u16>& pts = faces[i].points;
-        const u32 n = u32(pts.size());
-        u32 prev = n - 1;
+        const std::vector<u16>& facePoints = faces[i].points;
+        const u32 pointCount = u32(facePoints.size());
+        u32 previous = pointCount - 1;
 
-        for (u32 j = 0; j < n; j++) {
-            if (pts[prev] == to && pts[j] == from) return i32(i - first);
-            prev = j;
+        for (u32 j = 0; j < pointCount; j++) {
+            if (facePoints[previous] == to && facePoints[j] == from) return i32(i - first);
+
+            previous = j;
         }
     }
 
     return -1;
 }
 
+// 0x916FE0: each face's edges (from its last point round), those not already listed the other way, with the later
+// face across them (the face itself when none)
 std::vector<PolytopeEdge> faceEdges(const std::vector<BuildFace>& faces) {
-    // 0x916FE0: each face's edges (from its last point round), those not already listed the
-    // other way, with the later face across them (the face itself when none)
     std::vector<PolytopeEdge> edges;
-    for (u32 f = 0; f < faces.size(); f++) {
-        const std::vector<u16>& pts = faces[f].points;
-        const u32 n = u32(pts.size());
-        u32 prev = n - 1;
 
-        for (u32 j = 0; j < n; j++) {
-            const u16 from = pts[prev], to = pts[j];
-            prev = j;
+    for (u32 faceIndex = 0; faceIndex < faces.size(); faceIndex++) {
+        const std::vector<u16>& facePoints = faces[faceIndex].points;
+        const u32 pointCount = u32(facePoints.size());
+        u32 previous = pointCount - 1;
+
+        for (u32 j = 0; j < pointCount; j++) {
+            const u16 from = facePoints[previous];
+            const u16 to = facePoints[j];
+            previous = j;
             bool listed = false;
-            for (const PolytopeEdge& e : edges)
-                if (e.v0 == to && e.v1 == from) {
+
+            for (const PolytopeEdge& listedEdge : edges) {
+                if (listedEdge.v0 == to && listedEdge.v1 == from) {
                     listed = true;
                     break;
                 }
+            }
+
             if (listed) continue;
-            const i32 other = findReverse(faces, f + 1, from, to);
-            edges.push_back({from, to, u16(f), u16(other + i32(f + 1))});
+
+            const i32 other = findReverse(faces, faceIndex + 1, from, to);
+            edges.push_back({from, to, u16(faceIndex), u16(other + i32(faceIndex + 1))});
         }
     }
 
     return edges;
 }
 
-i32 edgeIndex(const std::vector<u16>& pts, u16 v0, u16 v1) {
-    // 0x917780: i where pts[i], pts[i + 1] is the edge either way, or −1
-    const u32 n = u32(pts.size());
-    if (n == 0) return -1;
-    u32 prev = n - 1;
-    for (u32 j = 0; j < n; j++) {
-        const u16 a = pts[prev], b = pts[j];
-        if ((v0 == a && v1 == b) || (v1 == a && v0 == b)) return i32(prev);
-        prev = j;
+// 0x917780: i where points[i], points[i + 1] is the edge either way, or −1
+i32 edgeIndex(const std::vector<u16>& facePoints, u16 vertex0, u16 vertex1) {
+    const u32 pointCount = u32(facePoints.size());
+    if (pointCount == 0) return -1;
+
+    u32 previous = pointCount - 1;
+
+    for (u32 j = 0; j < pointCount; j++) {
+        const u16 from = facePoints[previous];
+        const u16 to = facePoints[j];
+
+        if ((vertex0 == from && vertex1 == to) || (vertex1 == from && vertex0 == to)) return i32(previous);
+
+        previous = j;
     }
 
     return -1;
 }
 
-std::vector<u16> mergedPolygon(const std::vector<u16>& a, const std::vector<u16>& b, u16 v0, u16 v1) {
-    // 0x917DE0: a's points from the shared edge's far end round to before it, then b's likewise
-    const i32 ia = edgeIndex(a, v0, v1), ib = edgeIndex(b, v0, v1);
-    std::vector<u16> out;
-    const i32 na = i32(a.size()), nb = i32(b.size());
+// 0x917DE0: the first polygon's points from the shared edge's far end round to before it, then the second's likewise
+std::vector<u16> mergedPolygon(const std::vector<u16>& polygonA, const std::vector<u16>& polygonB, u16 vertex0,
+                               u16 vertex1) {
+    const i32 edgeInA = edgeIndex(polygonA, vertex0, vertex1);
+    const i32 edgeInB = edgeIndex(polygonB, vertex0, vertex1);
+    std::vector<u16> merged;
+    const i32 countA = i32(polygonA.size());
+    const i32 countB = i32(polygonB.size());
 
-    for (i32 k = 0; k < na - 1; k++) out.push_back(a[(k + ia + 1) % na]);
-    for (i32 k = 0; k < nb - 1; k++) out.push_back(b[(k + ib + 1) % nb]);
-    return out;
+    for (i32 k = 0; k < countA - 1; k++) merged.push_back(polygonA[(k + edgeInA + 1) % countA]);
+    for (i32 k = 0; k < countB - 1; k++) merged.push_back(polygonB[(k + edgeInB + 1) % countB]);
+
+    return merged;
 }
 
 struct Plane {
@@ -119,133 +179,157 @@ struct Plane {
     f32 offset = 0.0f;
 };
 
-Plane newellPlane(const std::vector<u16>& poly, const Vec3* p) {
-    // 0x917F80: Newell's normal, the offset at the points' average
-    f32 sx = 0, sy = 0, sz = 0, nx = 0, ny = 0, nz = 0;
-    const u32 n = u32(poly.size());
-    u16 prev = poly[n - 1];
+// 0x917F80: Newell's normal, the offset at the points' average
+Plane newellPlane(const std::vector<u16>& polygon, const Vec3* points) {
+    f32 sumX = 0, sumY = 0, sumZ = 0;
+    f32 normalX = 0, normalY = 0, normalZ = 0;
+    const u32 pointCount = u32(polygon.size());
+    u16 previous = polygon[pointCount - 1];
 
-    for (u32 i = 0; i < n; i++) {
-        const Vec3 P = p[prev], C = p[poly[i]];
-        sx = C.x + sx;
-        sy = C.y + sy;
-        sz = C.z + sz;
-        nx = (C.z + P.z) * (P.y - C.y) + nx;
-        ny = (P.z - C.z) * (C.x + P.x) + ny;
-        nz = (P.x - C.x) * (C.y + P.y) + nz;
-        prev = poly[i];
+    for (u32 i = 0; i < pointCount; i++) {
+        const Vec3 previousPoint = points[previous];
+        const Vec3 currentPoint = points[polygon[i]];
+
+        sumX = currentPoint.x + sumX;
+        sumY = currentPoint.y + sumY;
+        sumZ = currentPoint.z + sumZ;
+        normalX = (currentPoint.z + previousPoint.z) * (previousPoint.y - currentPoint.y) + normalX;
+        normalY = (previousPoint.z - currentPoint.z) * (currentPoint.x + previousPoint.x) + normalY;
+        normalZ = (previousPoint.x - currentPoint.x) * (currentPoint.y + previousPoint.y) + normalZ;
+        previous = polygon[i];
     }
 
-    const f32 inv = 1.0f / std::sqrt((nx * nx + ny * ny) + nz * nz);
-    const f32 invCount = 1.0f / f32(n);
-    Plane r;
+    const f32 inverseLength = 1.0f / std::sqrt((normalX * normalX + normalY * normalY) + normalZ * normalZ);
+    const f32 inverseCount = 1.0f / f32(pointCount);
+    Plane plane;
 
-    r.normal = {nx * inv, inv * ny, inv * nz};
-    r.offset = ((sx * invCount) * r.normal.x + (sy * invCount) * r.normal.y) + (sz * invCount) * r.normal.z;
-    return r;
+    plane.normal = {normalX * inverseLength, inverseLength * normalY, inverseLength * normalZ};
+    plane.offset = ((sumX * inverseCount) * plane.normal.x + (sumY * inverseCount) * plane.normal.y) +
+                   (sumZ * inverseCount) * plane.normal.z;
+
+    return plane;
 }
 
-bool convexPolygon(const std::vector<u16>& poly, const Vec3* p, const Plane& plane) {
-    // 0x9178B0: no point more than 5e−4 outside any edge's side plane (normal × edge, through it)
-    const u32 n = u32(poly.size());
-    if (n == 0) return true;
-    const Vec3 nn = plane.normal;
-    u16 prev = poly[n - 1];
-    for (u32 i = 0; i < n; i++) {
-        const u16 cur = poly[i];
-        const Vec3 P = p[prev], C = p[cur];
-        const Vec3 e{C.x - P.x, C.y - P.y, C.z - P.z};
-        f32 mx = nn.z * e.y - nn.y * e.z;
-        f32 my = nn.x * e.z - nn.z * e.x;
-        f32 mz = nn.y * e.x - nn.x * e.y;
-        const f32 inv = 1.0f / std::sqrt((my * my + mx * mx) + mz * mz);
+// 0x9178B0: no point more than 5e−4 outside any edge's side plane (normal × edge, through it)
+bool convexPolygon(const std::vector<u16>& polygon, const Vec3* points, const Plane& plane) {
+    const u32 pointCount = u32(polygon.size());
+    if (pointCount == 0) return true;
 
-        mx = mx * inv, my = my * inv, mz = mz * inv;
-        const f32 d = (P.y * my + P.x * mx) + P.z * mz;
-        for (u16 v : poly) {
-            if (v == prev || v == cur) continue;
-            const Vec3 V = p[v];
-            if (((V.y * my + V.x * mx) + V.z * mz) - d > 5e-4f) return false;
+    const Vec3 planeNormal = plane.normal;
+    u16 previous = polygon[pointCount - 1];
+
+    for (u32 i = 0; i < pointCount; i++) {
+        const u16 current = polygon[i];
+        const Vec3 previousPoint = points[previous];
+        const Vec3 currentPoint = points[current];
+        const Vec3 edge{currentPoint.x - previousPoint.x, currentPoint.y - previousPoint.y,
+                        currentPoint.z - previousPoint.z};
+        f32 sideX = planeNormal.z * edge.y - planeNormal.y * edge.z;
+        f32 sideY = planeNormal.x * edge.z - planeNormal.z * edge.x;
+        f32 sideZ = planeNormal.y * edge.x - planeNormal.x * edge.y;
+        const f32 inverseLength = 1.0f / std::sqrt((sideY * sideY + sideX * sideX) + sideZ * sideZ);
+
+        sideX = sideX * inverseLength;
+        sideY = sideY * inverseLength;
+        sideZ = sideZ * inverseLength;
+
+        const f32 sideOffset = (previousPoint.y * sideY + previousPoint.x * sideX) + previousPoint.z * sideZ;
+
+        for (u16 vertex : polygon) {
+            if (vertex == previous || vertex == current) continue;
+
+            const Vec3 other = points[vertex];
+            if (((other.y * sideY + other.x * sideX) + other.z * sideZ) - sideOffset > kMergeDistance) return false;
         }
 
-        prev = cur;
+        previous = current;
     }
 
     return true;
 }
 
+// 0x918140: an edge's first face when it is `from`, else its second
 void relabel(std::vector<PolytopeEdge>& edges, u16 to, u32 from) {
-    // 0x918140: an edge's first face when it is `from`, else its second
-    for (PolytopeEdge& e : edges) {
-        if (e.f0 == from)
-            e.f0 = to;
-        else if (e.f1 == from)
-            e.f1 = to;
+    for (PolytopeEdge& edge : edges) {
+        if (edge.f0 == from)
+            edge.f0 = to;
+        else if (edge.f1 == from)
+            edge.f1 = to;
     }
 }
 
-void mergeCoplanar(std::vector<BuildFace>& faces, std::vector<PolytopeEdge>& edges, const Vec3* p) {
-    // 0x917A40: from the last edge down, its two faces merged when their normals are within 0.05
-    // rad (__libm_sse2_acosf), the merged polygon (0x917DE0) within 5e−4 of its Newell plane and
-    // convex: the edge dropped (the last one moved into its place), the first face given the
-    // polygon and the plane, the second face's place taken by the last face
-    for (i32 e = i32(edges.size()) - 1; e >= 0; e--) {
-        const PolytopeEdge edge = edges[e];
-        const u32 f0 = edge.f0, f1 = edge.f1;
-        const Vec3 n1 = faces[f1].normal, n0 = faces[f0].normal;
-        const f32 dot = (n1.x * n0.x + n1.y * n0.y) + n1.z * n0.z;
-        const f32 l1 = std::sqrt((n1.x * n1.x + n1.y * n1.y) + n1.z * n1.z);
-        const f32 l0 = std::sqrt((n0.x * n0.x + n0.y * n0.y) + n0.z * n0.z);
-        f32 c = dot / (l1 * l0);
+// 0x917A40: from the last edge down, its two faces merged when their normals are within 0.05 rad
+// (__libm_sse2_acosf), the merged polygon (0x917DE0) within 5e−4 of its Newell plane and convex: the edge dropped (the
+// last one moved into its place), the first face given the polygon and the plane, the second face's place taken by
+// the last face
+void mergeCoplanar(std::vector<BuildFace>& faces, std::vector<PolytopeEdge>& edges, const Vec3* points) {
+    for (i32 edgePosition = i32(edges.size()) - 1; edgePosition >= 0; edgePosition--) {
+        const PolytopeEdge edge = edges[edgePosition];
+        const u32 firstFace = edge.f0;
+        const u32 secondFace = edge.f1;
+        const Vec3 normal1 = faces[secondFace].normal;
+        const Vec3 normal0 = faces[firstFace].normal;
+        const f32 normalsDot = (normal1.x * normal0.x + normal1.y * normal0.y) + normal1.z * normal0.z;
+        const f32 length1 = std::sqrt((normal1.x * normal1.x + normal1.y * normal1.y) + normal1.z * normal1.z);
+        const f32 length0 = std::sqrt((normal0.x * normal0.x + normal0.y * normal0.y) + normal0.z * normal0.z);
+        f32 cosine = normalsDot / (length1 * length0);
 
-        if (-1.0f - c >= 0.0f) c = -1.0f;
-        if (!(1.0f - c >= 0.0f)) c = 1.0f;
-        if (!(0.05f > LyN::CRuntime::libm_sse2_acosf(c))) continue;
-        std::vector<u16> merged = mergedPolygon(faces[f0].points, faces[f1].points, edge.v0, edge.v1);
-        const Plane plane = newellPlane(merged, p);
+        if (-1.0f - cosine >= 0.0f) cosine = -1.0f;
+        if (!(1.0f - cosine >= 0.0f)) cosine = 1.0f;
+        if (!(kMergeAngle > LyN::CRuntime::libm_sse2_acosf(cosine))) continue;
+
+        std::vector<u16> merged = mergedPolygon(faces[firstFace].points, faces[secondFace].points, edge.v0, edge.v1);
+        const Plane plane = newellPlane(merged, points);
         bool flat = true;
 
-        for (u16 i : merged) {
-            const Vec3 q = p[i];
-            if (std::fabs(((q.y * plane.normal.y + q.x * plane.normal.x) + q.z * plane.normal.z) - plane.offset) >
-                5e-4f) {
+        for (u16 vertex : merged) {
+            const Vec3 point = points[vertex];
+            const f32 distance =
+                ((point.y * plane.normal.y + point.x * plane.normal.x) + point.z * plane.normal.z) - plane.offset;
+
+            if (std::fabs(distance) > kMergeDistance) {
                 flat = false;
                 break;
             }
         }
 
-        if (!flat || !convexPolygon(merged, p, plane)) continue;
-        edges[e] = edges.back();
+        if (!flat || !convexPolygon(merged, points, plane)) continue;
+
+        edges[edgePosition] = edges.back();
         edges.pop_back();
-        faces[f0].normal = plane.normal;
-        faces[f0].offset = plane.offset;
-        faces[f0].points = merged;
-        relabel(edges, u16(f0), f1);
-        const u32 last = u32(faces.size()) - 1;
-        faces[f1].normal = faces[last].normal;
-        faces[f1].offset = faces[last].offset;
-        faces[f1].points = faces[last].points;
+        faces[firstFace].normal = plane.normal;
+        faces[firstFace].offset = plane.offset;
+        faces[firstFace].points = merged;
+        relabel(edges, u16(firstFace), secondFace);
+
+        const u32 lastFace = u32(faces.size()) - 1;
+        faces[secondFace].normal = faces[lastFace].normal;
+        faces[secondFace].offset = faces[lastFace].offset;
+        faces[secondFace].points = faces[lastFace].points;
         faces.pop_back();
-        relabel(edges, u16(f1), last);
+        relabel(edges, u16(secondFace), lastFace);
     }
 }
 
 }  // namespace
 
-ConvexPolytope::ConvexPolytope(const Vec3* p, u16 pointCount, const HullTriangle* triangles, u16 triangleCount) {
-    // 0x917500
-    std::vector<BuildFace> built = triangleFaces(p, triangles, triangleCount);
+// 0x917500
+ConvexPolytope::ConvexPolytope(const Vec3* sourcePoints, u16 pointCount, const HullTriangle* triangles,
+                               u16 triangleCount) {
+    std::vector<BuildFace> built = triangleFaces(sourcePoints, triangles, triangleCount);
     edges = faceEdges(built);
-    mergeCoplanar(built, edges, p);
-    points.assign(p, p + pointCount);
+    mergeCoplanar(built, edges, sourcePoints);
+    points.assign(sourcePoints, sourcePoints + pointCount);
     faces.resize(built.size());
     u32 first = 0;
+
     for (u32 i = 0; i < built.size(); i++) {
-        PolytopeFace& f = faces[i];
-        f.normal = built[i].normal;
-        f.offset = built[i].offset;
-        f.count = u16(built[i].points.size());
-        f.first = u16(first);
+        PolytopeFace& face = faces[i];
+
+        face.normal = built[i].normal;
+        face.offset = built[i].offset;
+        face.count = u16(built[i].points.size());
+        face.first = u16(first);
         indices.insert(indices.end(), built[i].points.begin(), built[i].points.end());
         first += u32(built[i].points.size());
     }
@@ -254,27 +338,34 @@ ConvexPolytope::ConvexPolytope(const Vec3* p, u16 pointCount, const HullTriangle
              pointCount,    u16(faces.size()), u16(edges.size())};
 }
 
-std::vector<FacePlane> distinctFacePlanes(const Vec3* p, const HullTriangle* triangles, u16 indexCount) {
-    // 0x8F9300
+// 0x8F9300
+std::vector<FacePlane> distinctFacePlanes(const Vec3* points, const HullTriangle* triangles, u16 indexCount) {
     std::vector<FacePlane> planes;
-    for (u32 i = 0; i < indexCount; i += 3) {
-        const HullTriangle& t = triangles[i / 3];
-        const Vec3 a = p[t.v[0]], b = p[t.v[1]], c = p[t.v[2]];
-        const Vec3 e1{b.x - a.x, b.y - a.y, b.z - a.z}, e2{c.x - a.x, c.y - a.y, c.z - a.z};
-        const f32 nx = e1.y * e2.z - e1.z * e2.y;
-        const f32 ny = e1.z * e2.x - e1.x * e2.z;
-        const f32 nz = e1.x * e2.y - e1.y * e2.x;
-        const f32 inv = 1.0f / std::sqrt((ny * ny + nx * nx) + nz * nz);
-        const Vec3 n{nx * inv, ny * inv, nz * inv};
+
+    for (u32 i = 0; i < indexCount; i += kTriangleCorners) {
+        const HullTriangle& triangle = triangles[i / kTriangleCorners];
+        const Vec3 cornerA = points[triangle.v[0]];
+        const Vec3 cornerB = points[triangle.v[1]];
+        const Vec3 cornerC = points[triangle.v[2]];
+        const Vec3 edgeAB{cornerB.x - cornerA.x, cornerB.y - cornerA.y, cornerB.z - cornerA.z};
+        const Vec3 edgeAC{cornerC.x - cornerA.x, cornerC.y - cornerA.y, cornerC.z - cornerA.z};
+        const f32 normalX = edgeAB.y * edgeAC.z - edgeAB.z * edgeAC.y;
+        const f32 normalY = edgeAB.z * edgeAC.x - edgeAB.x * edgeAC.z;
+        const f32 normalZ = edgeAB.x * edgeAC.y - edgeAB.y * edgeAC.x;
+        const f32 inverseLength = 1.0f / std::sqrt((normalY * normalY + normalX * normalX) + normalZ * normalZ);
+        const Vec3 normal{normalX * inverseLength, normalY * inverseLength, normalZ * inverseLength};
         bool known = false;
 
-        for (const FacePlane& q : planes)
-            if (std::fabs(q.normal.x - n.x) <= 1e-5f && std::fabs(q.normal.y - n.y) <= 1e-5f &&
-                std::fabs(q.normal.z - n.z) <= 1e-5f) {
+        for (const FacePlane& plane : planes) {
+            if (std::fabs(plane.normal.x - normal.x) <= kFacePlaneTolerance &&
+                std::fabs(plane.normal.y - normal.y) <= kFacePlaneTolerance &&
+                std::fabs(plane.normal.z - normal.z) <= kFacePlaneTolerance) {
                 known = true;
                 break;
             }
-        if (!known) planes.push_back({n, a});
+        }
+
+        if (!known) planes.push_back({normal, cornerA});
     }
 
     return planes;
@@ -283,54 +374,67 @@ std::vector<FacePlane> distinctFacePlanes(const Vec3* p, const HullTriangle* tri
 namespace {
 
 // CVTTSS2SI: truncation, 0x80000000 for a NaN or out of range
-i32 truncate(f32 v) { return (v >= -2147483648.0f && v < 2147483648.0f) ? i32(v) : i32(0x80000000u); }
+i32 truncate(f32 value) {
+    return (value >= kTruncateLow && value < kTruncateHigh) ? i32(value) : i32(kIntegerIndefinite);
+}
 
-std::vector<Vec3> outwardNormals(const Vec3* p, const HullTriangle* triangles, u32 count, Vec3 average) {
-    // 0x8F8A30 (+0xFC, freed by 0x8FA480): (b − a) × (c − a), normalised unless every component
-    // is within 1e−10, turned away from the vertices' average
+// 0x8F8A30 (+0xFC, freed by 0x8FA480): (b − a) × (c − a), normalised unless every component is within 1e−10, turned
+// away from the vertices' average
+std::vector<Vec3> outwardNormals(const Vec3* points, const HullTriangle* triangles, u32 count, Vec3 average) {
     std::vector<Vec3> normals(count);
-    for (u32 i = 0; i < count; i++) {
-        const HullTriangle& t = triangles[i];
-        const Vec3 a = p[t.v[0]], b = p[t.v[1]], c = p[t.v[2]];
-        const Vec3 e1{b.x - a.x, b.y - a.y, b.z - a.z}, e2{c.x - a.x, c.y - a.y, c.z - a.z};
-        Vec3 n = LyN::MotionLibrary::cross(e1, e2);
 
-        if (!(std::fabs(n.x) <= 1e-10f) || !(std::fabs(n.y) <= 1e-10f) || !(std::fabs(n.z) <= 1e-10f)) {
-            const f32 inv = 1.0f / std::sqrt((n.y * n.y + n.x * n.x) + n.z * n.z);
-            n = {n.x * inv, n.y * inv, n.z * inv};
+    for (u32 i = 0; i < count; i++) {
+        const HullTriangle& triangle = triangles[i];
+        const Vec3 cornerA = points[triangle.v[0]];
+        const Vec3 cornerB = points[triangle.v[1]];
+        const Vec3 cornerC = points[triangle.v[2]];
+        const Vec3 edgeAB{cornerB.x - cornerA.x, cornerB.y - cornerA.y, cornerB.z - cornerA.z};
+        const Vec3 edgeAC{cornerC.x - cornerA.x, cornerC.y - cornerA.y, cornerC.z - cornerA.z};
+        Vec3 normal = LyN::MotionLibrary::cross(edgeAB, edgeAC);
+
+        if (!(std::fabs(normal.x) <= kZeroNormalComponent) || !(std::fabs(normal.y) <= kZeroNormalComponent) ||
+            !(std::fabs(normal.z) <= kZeroNormalComponent)) {
+            const f32 inverseLength =
+                1.0f / std::sqrt((normal.y * normal.y + normal.x * normal.x) + normal.z * normal.z);
+            normal = {normal.x * inverseLength, normal.y * inverseLength, normal.z * inverseLength};
         }
 
-        const f32 side = ((average.y - a.y) * n.y + (average.x - a.x) * n.x) + (average.z - a.z) * n.z;
-        if (side > 0.0f) n = {-n.x, -n.y, -n.z};
-        normals[i] = n;
+        const f32 side = ((average.y - cornerA.y) * normal.y + (average.x - cornerA.x) * normal.x) +
+                         (average.z - cornerA.z) * normal.z;
+        if (side > 0.0f) normal = {-normal.x, -normal.y, -normal.z};
+
+        normals[i] = normal;
     }
 
     return normals;
 }
 
-// 0x8FAC00's key: the normal's angle round the fan's axis in its frame (tangent t, bitangent b),
-// (atan2(b·n, t·n) + π) × 10430.219 truncated to 16 bits. The first normal's angle comes from
+// 0x8FAC00's key: the normal's angle round the fan's axis in its frame (tangent, bitangent),
+// (atan2(bitangent·normal, tangent·normal) + π) × 10430.219 truncated to 16 bits. The first normal's angle comes from
 // __libm_sse2_atan2, the others' from the x87's FPATAN, each rounded to a float; the double atan2
 // stands in for both (CRuntime/Libm.h)
-u16 angleKey(Vec3 n, Vec3 t, Vec3 b) {
-    const f32 y = (b.x * n.x + b.y * n.y) + b.z * n.z;
-    const f32 x = (t.x * n.x + t.y * n.y) + t.z * n.z;
+u16 angleKey(Vec3 normal, Vec3 tangent, Vec3 bitangent) {
+    const f32 y = (bitangent.x * normal.x + bitangent.y * normal.y) + bitangent.z * normal.z;
+    const f32 x = (tangent.x * normal.x + tangent.y * normal.y) + tangent.z * normal.z;
     const f32 angle = f32(LyN::CRuntime::libm_sse2_atan2(f64(y), f64(x)));
 
-    return u16(truncate((angle + 3.1415927f) * 10430.219f));
+    return u16(truncate((angle + kPiRadians) * kAngleKeyScale));
 }
 
-void sortByAngle(std::vector<Vec3>& fan, Vec3 t, Vec3 b) {
-    // 0x8FAC00 (through 0x8FADC0, which always picks it): a bubble sort on the keys, stopping on a
-    // pass without a swap
-    const u32 n = u32(fan.size());
-    if (n - 1 == 0) return;
+// 0x8FAC00 (through 0x8FADC0, which always picks it): a bubble sort on the keys, stopping on a pass without a swap
+void sortByAngle(std::vector<Vec3>& fan, Vec3 tangent, Vec3 bitangent) {
+    const u32 count = u32(fan.size());
+    if (count - 1 == 0) return;
+
     for (u32 pass = 0;;) {
-        u16 previous = angleKey(fan[0], t, b);
-        if (n - pass <= 1) return;
+        u16 previous = angleKey(fan[0], tangent, bitangent);
+        if (count - pass <= 1) return;
+
         bool swapped = false;
-        for (u32 i = 1; i < n - pass; i++) {
-            const u16 key = angleKey(fan[i], t, b);
+
+        for (u32 i = 1; i < count - pass; i++) {
+            const u16 key = angleKey(fan[i], tangent, bitangent);
+
             if (key < previous) {
                 std::swap(fan[i - 1], fan[i]);
                 swapped = true;
@@ -340,104 +444,134 @@ void sortByAngle(std::vector<Vec3>& fan, Vec3 t, Vec3 b) {
         }
 
         if (!swapped) return;
+
         pass++;
-        if (pass >= n - 1) return;
+        if (pass >= count - 1) return;
     }
 }
 
+// 0x8F9B20 up to the rasterisation: a vertex in at least three triangles, its normals' average the fan's axis, a
+// tangent across it (the axis × the world axis it leans on least), the fan sorted round the axis and consecutive
+// normals within 1e−6 per component merged; at least three distinct normals left make it a support candidate
 bool cornerVertex(std::vector<Vec3> fan) {
-    // 0x8F9B20 up to the rasterisation: a vertex in at least three triangles, its normals' average
-    // the fan's axis, a tangent across it (the axis × the world axis it leans on least), the fan
-    // sorted round the axis and consecutive normals within 1e−6 per component merged; at least
-    // three distinct normals left make it a support candidate
-    const u32 n = u32(fan.size());
-    if (n == 0) return false;
-    f32 sx = 0.0f, sy = 0.0f, sz = 0.0f;
-    for (const Vec3& v : fan) {
-        sx = sx + v.x;
-        sy = sy + v.y;
-        sz = sz + v.z;
+    const u32 normalCount = u32(fan.size());
+    if (normalCount == 0) return false;
+
+    f32 sumX = 0.0f, sumY = 0.0f, sumZ = 0.0f;
+
+    for (const Vec3& normal : fan) {
+        sumX = sumX + normal.x;
+        sumY = sumY + normal.y;
+        sumZ = sumZ + normal.z;
     }
 
-    if (n < 3) return false;
-    const f32 invCount = 1.0f / f32(f64(n));
-    Vec3 a{invCount * sx, invCount * sy, invCount * sz};
-    const f32 inv = 1.0f / std::sqrt((a.y * a.y + a.x * a.x) + a.z * a.z);
+    if (normalCount < kMinFanNormals) return false;
 
-    a = {a.x * inv, a.y * inv, a.z * inv};
-    const f32 ax = std::fabs(a.x), ay = std::fabs(a.y), az = std::fabs(a.z);
-    Vec3 t;
-    if (!(ax >= ay) || !(ax >= az)) {
-        if (!(ay >= az) || !(ay >= ax))
-            t = {a.y * 0.0f - a.z * 0.0f, a.z - a.x * 0.0f, a.x * 0.0f - a.y};  // a × X
+    const f32 inverseCount = 1.0f / f32(f64(normalCount));
+    Vec3 axis{inverseCount * sumX, inverseCount * sumY, inverseCount * sumZ};
+    const f32 inverseAxisLength = 1.0f / std::sqrt((axis.y * axis.y + axis.x * axis.x) + axis.z * axis.z);
+
+    axis = {axis.x * inverseAxisLength, axis.y * inverseAxisLength, axis.z * inverseAxisLength};
+
+    const f32 absX = std::fabs(axis.x);
+    const f32 absY = std::fabs(axis.y);
+    const f32 absZ = std::fabs(axis.z);
+    Vec3 tangent;
+
+    if (!(absX >= absY) || !(absX >= absZ)) {
+        if (!(absY >= absZ) || !(absY >= absX))
+            tangent = {axis.y * 0.0f - axis.z * 0.0f, axis.z - axis.x * 0.0f, axis.x * 0.0f - axis.y};  // axis × X
         else
-            t = {a.y - a.z * 0.0f, a.z * 0.0f - a.x, a.x * 0.0f - a.y * 0.0f};  // a × Z
+            tangent = {axis.y - axis.z * 0.0f, axis.z * 0.0f - axis.x, axis.x * 0.0f - axis.y * 0.0f};  // axis × Z
     } else {
-        t = {a.y * 0.0f - a.z, a.z * 0.0f - a.x * 0.0f, a.x - a.y * 0.0f};  // a × Y
+        tangent = {axis.y * 0.0f - axis.z, axis.z * 0.0f - axis.x * 0.0f, axis.x - axis.y * 0.0f};  // axis × Y
     }
 
-    const f32 it = 1.0f / std::sqrt((t.x * t.x + t.y * t.y) + t.z * t.z);
-    t = {t.x * it, t.y * it, t.z * it};
-    Vec3 b = LyN::MotionLibrary::cross(a, t);
-    const f32 ib = 1.0f / std::sqrt((b.y * b.y + b.x * b.x) + b.z * b.z);
-    b = {b.x * ib, b.y * ib, b.z * ib};
-    sortByAngle(fan, t, b);
-    u32 m = n;
-    for (u32 i = 0; i < m - 1; i++) {
-        const Vec3 p = fan[i], q = fan[i + 1];
-        if (std::fabs(p.x - q.x) <= 1e-6f && std::fabs(p.y - q.y) <= 1e-6f && std::fabs(p.z - q.z) <= 1e-6f) {
+    const f32 inverseTangentLength =
+        1.0f / std::sqrt((tangent.x * tangent.x + tangent.y * tangent.y) + tangent.z * tangent.z);
+    tangent = {tangent.x * inverseTangentLength, tangent.y * inverseTangentLength, tangent.z * inverseTangentLength};
+
+    Vec3 bitangent = LyN::MotionLibrary::cross(axis, tangent);
+    const f32 inverseBitangentLength =
+        1.0f / std::sqrt((bitangent.y * bitangent.y + bitangent.x * bitangent.x) + bitangent.z * bitangent.z);
+
+    bitangent = {bitangent.x * inverseBitangentLength, bitangent.y * inverseBitangentLength,
+                 bitangent.z * inverseBitangentLength};
+
+    sortByAngle(fan, tangent, bitangent);
+
+    u32 distinctCount = normalCount;
+
+    for (u32 i = 0; i < distinctCount - 1; i++) {
+        const Vec3 current = fan[i];
+        const Vec3 next = fan[i + 1];
+
+        if (std::fabs(current.x - next.x) <= kFanNormalTolerance &&
+            std::fabs(current.y - next.y) <= kFanNormalTolerance &&
+            std::fabs(current.z - next.z) <= kFanNormalTolerance) {
             fan.erase(fan.begin() + (i + 1));
-            m--;
+            distinctCount--;
             i--;
         }
     }
 
-    return m >= 3;
+    return distinctCount >= kMinFanNormals;
 }
 
 }  // namespace
 
-void SupportMap::build(const Vec3* p, u16 count, const HullTriangle* triangles, u32 triangleCount, Vec3 average) {
-    // 0x8FA840(1): the grid (+0xC0 ...), the outward normals (0x8F8A30), each vertex's triangles
-    // (0x8F9FD0: a list per vertex, the latest triangle first), then each vertex's fan rasterised
-    // into the cells (0x8F88E0 -> 0x8F9B20 -> 0x8F95B0) and the cells' lists compacted
-    // (0x8FA0A0). With one cell every index clamps to it, so a candidate vertex (cornerVertex)
-    // joins that cell's list (at its head, 0x8F7E10 / 0x8F7E60), whatever its normals; finer
-    // grids, which nothing builds, aren't transcribed.
+// 0x8FA840(1): the grid (+0xC0 ...), the outward normals (0x8F8A30), each vertex's triangles (0x8F9FD0: a list per
+// vertex, the latest triangle first), then each vertex's fan rasterised into the cells (0x8F88E0 -> 0x8F9B20 ->
+// 0x8F95B0) and the cells' lists compacted (0x8FA0A0). With one cell every index clamps to it, so a candidate vertex
+// (cornerVertex) joins that cell's list (at its head, 0x8F7E10 / 0x8F7E60), whatever its normals; finer grids, which
+// nothing builds, aren't transcribed.
+void SupportMap::build(const Vec3* points, u16 count, const HullTriangle* triangles, u32 triangleCount, Vec3 average) {
     resolution = 1;
     last = resolution - 1;
     half = f32(f64(resolution)) * 0.5f;
-    const std::vector<Vec3> normals = outwardNormals(p, triangles, triangleCount, average);
-    std::vector<std::vector<u32>> around(count);
+
+    const std::vector<Vec3> normals = outwardNormals(points, triangles, triangleCount, average);
+    std::vector<std::vector<u32>> trianglesAround(count);
+
     for (u32 i = 0; i < triangleCount; i++)
-        for (u32 k = 0; k < 3; k++) around[triangles[i].v[k]].push_back(i);
-    std::vector<u32> cell;  // newest first
-    for (u32 v = 0; v < count; v++) {
+        for (u32 k = 0; k < kTriangleCorners; k++) trianglesAround[triangles[i].v[k]].push_back(i);
+
+    std::vector<u32> cellVertices;  // newest first
+
+    for (u32 vertex = 0; vertex < count; vertex++) {
         std::vector<Vec3> fan;
-        for (auto it = around[v].rbegin(); it != around[v].rend(); ++it) fan.push_back(normals[*it]);
-        if (cornerVertex(std::move(fan))) cell.insert(cell.begin(), v);
+
+        for (auto it = trianglesAround[vertex].rbegin(); it != trianglesAround[vertex].rend(); ++it)
+            fan.push_back(normals[*it]);
+
+        if (cornerVertex(std::move(fan))) cellVertices.insert(cellVertices.begin(), vertex);
     }
 
     // 0x8FA0A0: a list of one is stored in the cell itself, longer ones in `lists`
     cells.assign(1, 0);
     lists.clear();
-    if (cell.size() == 1) {
-        cells[0] = cell[0] * 2;
-    } else if (cell.size() > 1) {
+
+    if (cellVertices.size() == 1) {
+        cells[0] = cellVertices[0] * 2;
+    } else if (cellVertices.size() > 1) {
         cells[0] = 1;
-        for (u32 i = 0; i < cell.size(); i++) lists.push_back(cell[i] * 2 | (i + 1 == cell.size() ? 1u : 0u));
+
+        for (u32 i = 0; i < cellVertices.size(); i++)
+            lists.push_back(cellVertices[i] * 2 | (i + 1 == cellVertices.size() ? 1u : 0u));
     }
 }
 
-u32 SupportMap::support(const Vec3* p, u32 count, Vec3 d) const {
-    // 0x8F6720
+// 0x8F6720
+u32 SupportMap::support(const Vec3* points, u32 count, Vec3 direction) const {
     if (cells.empty()) {
-        f32 best = -3.4028235e38f;
+        f32 best = kLowestScore;
         u32 index = 0;
+
         for (u32 i = 0; i < count; i++) {
-            const f32 s = (p[i].y * d.y + p[i].x * d.x) + p[i].z * d.z;
-            if (s > best) {
-                best = s;
+            const f32 score = (points[i].y * direction.y + points[i].x * direction.x) + points[i].z * direction.z;
+
+            if (score > best) {
+                best = score;
                 index = i;
             }
         }
@@ -445,128 +579,175 @@ u32 SupportMap::support(const Vec3* p, u32 count, Vec3 d) const {
         return index;
     }
 
-    const f32 k = (1.0f / std::sqrt((d.x * d.x + d.y * d.y) + d.z * d.z)) * half;
-    auto clampIndex = [this](f32 v) {
-        i32 i = truncate(v);
-        if (!(i > 0)) i = 0;
-        return i < last ? i : last;
+    const f32 cellScale =
+        (1.0f / std::sqrt((direction.x * direction.x + direction.y * direction.y) + direction.z * direction.z)) * half;
+    auto clampIndex = [this](f32 value) {
+        i32 index = truncate(value);
+
+        if (!(index > 0)) index = 0;
+
+        return index < last ? index : last;
     };
 
-    const i32 ix = clampIndex(half + d.x * k), iy = clampIndex(half + d.y * k), iz = clampIndex(half + d.z * k);
-    const u32 cell = cells[u32((iz * resolution + iy) * resolution + ix)];
-    if (!(cell & 1)) return cell >> 1;
-    const u32* e = &lists[cell >> 1];
-    u32 index = *e >> 1;
-    f32 best = (p[index].y * d.y + p[index].x * d.x) + p[index].z * d.z;
-    while (!(*e & 1)) {
-        e++;
-        const u32 v = *e >> 1;
-        const f32 s = (p[v].y * d.y + d.x * p[v].x) + p[v].z * d.z;
-        if (s > best) {
-            best = s;
-            index = v;
+    const i32 cellX = clampIndex(half + direction.x * cellScale);
+    const i32 cellY = clampIndex(half + direction.y * cellScale);
+    const i32 cellZ = clampIndex(half + direction.z * cellScale);
+    const u32 cellValue = cells[u32((cellZ * resolution + cellY) * resolution + cellX)];
+
+    if (!(cellValue & 1)) return cellValue >> 1;
+
+    const u32* entry = &lists[cellValue >> 1];
+    u32 index = *entry >> 1;
+    f32 best = (points[index].y * direction.y + points[index].x * direction.x) + points[index].z * direction.z;
+
+    while (!(*entry & 1)) {
+        entry++;
+
+        const u32 vertex = *entry >> 1;
+        const f32 score =
+            (points[vertex].y * direction.y + direction.x * points[vertex].x) + points[vertex].z * direction.z;
+
+        if (score > best) {
+            best = score;
+            index = vertex;
         }
     }
 
     return index;
 }
 
-Vec3 vertexAverage(const Vec3* p, u16 count) {
-    // 0x8F87B0 (the sum four points a turn, in order all the same)
-    f32 sx = 0.0f, sy = 0.0f, sz = 0.0f;
+// 0x8F87B0 (the sum four points a turn, in order all the same)
+Vec3 vertexAverage(const Vec3* points, u16 count) {
+    f32 sumX = 0.0f, sumY = 0.0f, sumZ = 0.0f;
+
     for (u32 i = 0; i < count; i++) {
-        sx = p[i].x + sx;
-        sy = p[i].y + sy;
-        sz = p[i].z + sz;
+        sumX = points[i].x + sumX;
+        sumY = points[i].y + sumY;
+        sumZ = points[i].z + sumZ;
     }
 
-    const f32 inv = 1.0f / f32(count);
-    return {inv * sx, sy * inv, sz * inv};
+    const f32 inverseCount = 1.0f / f32(count);
+
+    return {inverseCount * sumX, sumY * inverseCount, sumZ * inverseCount};
 }
 
-f32 vertexDiameter(const Vec3* p, u16 count) {
-    // 0x8F8970: over each pair once
+// 0x8F8970: over each pair once
+f32 vertexDiameter(const Vec3* points, u16 count) {
     f32 best = 0.0f;
-    for (u32 i = 0; i < count; i++)
+
+    for (u32 i = 0; i < count; i++) {
         for (u32 j = i + 1; j < count; j++) {
-            const f32 dx = p[i].x - p[j].x, dy = p[i].y - p[j].y, dz = p[i].z - p[j].z;
-            const f32 d2 = (dx * dx + dy * dy) + dz * dz;
-            if (d2 > best) best = d2;
+            const f32 deltaX = points[i].x - points[j].x;
+            const f32 deltaY = points[i].y - points[j].y;
+            const f32 deltaZ = points[i].z - points[j].z;
+            const f32 distanceSquared = (deltaX * deltaX + deltaY * deltaY) + deltaZ * deltaZ;
+
+            if (distanceSquared > best) best = distanceSquared;
         }
+    }
 
     return std::sqrt(best);
 }
 
 namespace {
 
-// One axis' terms of a triangle with corners a, b, c along it: their sum s, the quadratic
-// q = (a² + ab + b²) + (a + b + c)·c, the cubic (a²·a + (a² + ab + b²)·b) + q·c, and each corner
-// v's weight (s + v)·v + q for the product with the next axis
+// One axis' terms of a triangle with corners a, b, c along it: their sum, the quadratic
+// quadratic = (a² + ab + b²) + (a + b + c)·c, the cubic (a²·a + (a² + ab + b²)·b) + quadratic·c, and each corner
+// v's weight (sum + v)·v + quadratic for the product with the next axis
 struct AxisTerms {
-    f32 s, q, cubic, wa, wb, wc;
+    f32 sum, quadratic, cubic, weightA, weightB, weightC;
 };
 
-AxisTerms axisTerms(f32 a, f32 b, f32 c) {
-    AxisTerms t;
-    const f32 ab = a + b;
-    t.s = ab + c;
-    const f32 t1 = ab * b + a * a;
-    t.q = t.s * c + t1;
-    t.cubic = ((a * a) * a + t1 * b) + t.q * c;
-    t.wa = (t.s + a) * a + t.q;
-    t.wb = (t.s + b) * b + t.q;
-    t.wc = (t.s + c) * c + t.q;
+AxisTerms axisTerms(f32 cornerA, f32 cornerB, f32 cornerC) {
+    AxisTerms terms;
+    const f32 sumAB = cornerA + cornerB;
+    terms.sum = sumAB + cornerC;
+    const f32 quadraticAB = sumAB * cornerB + cornerA * cornerA;
+    terms.quadratic = terms.sum * cornerC + quadraticAB;
+    terms.cubic = ((cornerA * cornerA) * cornerA + quadraticAB * cornerB) + terms.quadratic * cornerC;
+    terms.weightA = (terms.sum + cornerA) * cornerA + terms.quadratic;
+    terms.weightB = (terms.sum + cornerB) * cornerB + terms.quadratic;
+    terms.weightC = (terms.sum + cornerC) * cornerC + terms.quadratic;
 
-    return t;
+    return terms;
 }
 
 }  // namespace
 
-HullMass hullMass(const Vec3* p, const HullTriangle* triangles, u32 count, Vec3 average) {
-    // 0x8F8C30: each triangle's normal (b − a) × (c − a), unnormalised, turned away from the
-    // vertices' average; the sums of the volume's and the first and second moments' integrands;
-    // then the volume (×1/6), the centre (×1/24, over the volume) and the inertia about it (the
-    // squares ×1/60, the products ×1/120, moved to the centre)
-    f32 v = 0, cx = 0, cy = 0, cz = 0, xx = 0, yy = 0, zz = 0, xy = 0, yz = 0, zx = 0;
-    for (u32 i = 0; i < count; i++) {
-        const HullTriangle& t = triangles[i];
-        const Vec3 a = p[t.v[0]], b = p[t.v[1]], c = p[t.v[2]];
-        const Vec3 e1{b.x - a.x, b.y - a.y, b.z - a.z}, e2{c.x - a.x, c.y - a.y, c.z - a.z};
-        Vec3 n = LyN::MotionLibrary::cross(e1, e2);
-        const f32 side = ((a.y - average.y) * n.y + (a.x - average.x) * n.x) + (a.z - average.z) * n.z;
+// 0x8F8C30: each triangle's normal (b − a) × (c − a), unnormalised, turned away from the vertices' average; the sums
+// of the volume's and the first and second moments' integrands; then the volume (×1/6), the centre (×1/24, over the
+// volume) and the inertia about it (the squares ×1/60, the products ×1/120, moved to the centre).
+// It mirrors one routine and stays whole: a cut would change how the compiler inlines axisTerms.
+HullMass hullMass(const Vec3* points, const HullTriangle* triangles, u32 count, Vec3 average) {
+    f32 sumVolume = 0;
+    f32 sumCentreX = 0, sumCentreY = 0, sumCentreZ = 0;
+    f32 sumSquareX = 0, sumSquareY = 0, sumSquareZ = 0;
+    f32 sumProductXY = 0, sumProductYZ = 0, sumProductZX = 0;
 
-        if (0.0f > side) n = {-n.x, -n.y, -n.z};
-        const AxisTerms X = axisTerms(a.x, b.x, c.x), Y = axisTerms(a.y, b.y, c.y), Z = axisTerms(a.z, b.z, c.z);
-        v = n.x * X.s + v;
-        cx = n.x * X.q + cx;
-        cy = n.y * Y.q + cy;
-        cz = n.z * Z.q + cz;
-        xx = X.cubic * n.x + xx;
-        yy = Y.cubic * n.y + yy;
-        zz = Z.cubic * n.z + zz;
-        xy = ((X.wa * a.y + X.wb * b.y) + X.wc * c.y) * n.x + xy;
-        yz = ((Y.wa * a.z + Y.wb * b.z) + Y.wc * c.z) * n.y + yz;
-        zx = ((Z.wa * a.x + Z.wb * b.x) + Z.wc * c.x) * n.z + zx;
+    for (u32 i = 0; i < count; i++) {
+        const HullTriangle& triangle = triangles[i];
+        const Vec3 cornerA = points[triangle.v[0]];
+        const Vec3 cornerB = points[triangle.v[1]];
+        const Vec3 cornerC = points[triangle.v[2]];
+        const Vec3 edgeAB{cornerB.x - cornerA.x, cornerB.y - cornerA.y, cornerB.z - cornerA.z};
+        const Vec3 edgeAC{cornerC.x - cornerA.x, cornerC.y - cornerA.y, cornerC.z - cornerA.z};
+        Vec3 normal = LyN::MotionLibrary::cross(edgeAB, edgeAC);
+        const f32 side = ((cornerA.y - average.y) * normal.y + (cornerA.x - average.x) * normal.x) +
+                         (cornerA.z - average.z) * normal.z;
+
+        if (0.0f > side) normal = {-normal.x, -normal.y, -normal.z};
+
+        const AxisTerms axisX = axisTerms(cornerA.x, cornerB.x, cornerC.x);
+        const AxisTerms axisY = axisTerms(cornerA.y, cornerB.y, cornerC.y);
+        const AxisTerms axisZ = axisTerms(cornerA.z, cornerB.z, cornerC.z);
+
+        sumVolume = normal.x * axisX.sum + sumVolume;
+        sumCentreX = normal.x * axisX.quadratic + sumCentreX;
+        sumCentreY = normal.y * axisY.quadratic + sumCentreY;
+        sumCentreZ = normal.z * axisZ.quadratic + sumCentreZ;
+        sumSquareX = axisX.cubic * normal.x + sumSquareX;
+        sumSquareY = axisY.cubic * normal.y + sumSquareY;
+        sumSquareZ = axisZ.cubic * normal.z + sumSquareZ;
+        sumProductXY =
+            ((axisX.weightA * cornerA.y + axisX.weightB * cornerB.y) + axisX.weightC * cornerC.y) * normal.x +
+            sumProductXY;
+        sumProductYZ =
+            ((axisY.weightA * cornerA.z + axisY.weightB * cornerB.z) + axisY.weightC * cornerC.z) * normal.y +
+            sumProductYZ;
+        sumProductZX =
+            ((axisZ.weightA * cornerA.x + axisZ.weightB * cornerB.x) + axisZ.weightC * cornerC.x) * normal.z +
+            sumProductZX;
     }
 
-    HullMass m;
-    const f32 volume = v * 0.16666667f;
-    const f32 mx = cx * 0.041666668f, my = cy * 0.041666668f, mz = cz * 0.041666668f;
-    const f32 sxx = xx * 0.016666668f, syy = yy * 0.016666668f, szz = zz * 0.016666668f;
-    const f32 pxy = xy * 0.008333334f, pyz = yz * 0.008333334f, pzx = zx * 0.008333334f;
-    const f32 inv = 1.0f / volume;
-    const Vec3 g{inv * mx, my * inv, mz * inv};
+    HullMass mass;
+    const f32 volume = sumVolume * kVolumeFactor;
+    const f32 centreMomentX = sumCentreX * kCentreFactor;
+    const f32 centreMomentY = sumCentreY * kCentreFactor;
+    const f32 centreMomentZ = sumCentreZ * kCentreFactor;
+    const f32 squareX = sumSquareX * kSquareFactor;
+    const f32 squareY = sumSquareY * kSquareFactor;
+    const f32 squareZ = sumSquareZ * kSquareFactor;
+    const f32 productXY = sumProductXY * kProductFactor;
+    const f32 productYZ = sumProductYZ * kProductFactor;
+    const f32 productZX = sumProductZX * kProductFactor;
+    const f32 inverseVolume = 1.0f / volume;
+    const Vec3 centre{inverseVolume * centreMomentX, centreMomentY * inverseVolume, centreMomentZ * inverseVolume};
 
-    m.volume = volume;
-    m.centre = g;
-    const f32 i01 = -(pxy - (g.x * volume) * g.y);
-    const f32 i12 = -(pyz - (g.y * volume) * g.z);
-    const f32 i20 = -(pzx - (g.z * volume) * g.x);
+    mass.volume = volume;
+    mass.centre = centre;
 
-    m.inertia.row[0] = {(szz + syy) - (g.z * g.z + g.y * g.y) * volume, i01, i20};
-    m.inertia.row[1] = {i01, (szz + sxx) - (g.x * g.x + g.z * g.z) * volume, i12};
-    m.inertia.row[2] = {i20, i12, (syy + sxx) - (g.y * g.y + g.x * g.x) * volume};
-    return m;
+    const f32 inertiaXY = -(productXY - (centre.x * volume) * centre.y);
+    const f32 inertiaYZ = -(productYZ - (centre.y * volume) * centre.z);
+    const f32 inertiaZX = -(productZX - (centre.z * volume) * centre.x);
+
+    mass.inertia.row[0] = {(squareZ + squareY) - (centre.z * centre.z + centre.y * centre.y) * volume, inertiaXY,
+                           inertiaZX};
+    mass.inertia.row[1] = {inertiaXY, (squareZ + squareX) - (centre.x * centre.x + centre.z * centre.z) * volume,
+                           inertiaYZ};
+    mass.inertia.row[2] = {inertiaZX, inertiaYZ,
+                           (squareY + squareX) - (centre.y * centre.y + centre.x * centre.x) * volume};
+
+    return mass;
 }
 
 }  // namespace LyN::MotionLibrary

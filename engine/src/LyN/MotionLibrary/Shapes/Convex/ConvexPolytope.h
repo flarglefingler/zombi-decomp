@@ -7,26 +7,26 @@
 #include "MotionLibrary/Math.h"
 #include "MotionLibrary/Shapes/Convex/Quickhull.h"
 
-// ConvexPolytope (header): ConvexPolytope, FacePlane, SupportMap, HullMass.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   convex_polytope.h                 ConvexPolytope
-//   face_planes.h                     FacePlane
-//   point_box.h                       (no class of its own)
-//   support_map.h                     SupportMap
-//   mass_properties.h                 HullMass
+// ConvexPolytope (header): what a convex hull shape keeps besides its points (docs/formats/motion_library.md 8.1).
+//   - ConvexPolytope: the points, the faces (a triangle each, coplanar neighbours merged into polygons) and the edges
+//     the library's convex routines read through a Polytope view.
+//   - FacePlane and distinctFacePlanes: the hull's distinct face planes, which its ray casts and point tests read.
+//   - pointBox: the box round a run of points.
+//   - SupportMap: the hull's table of the vertices that can be furthest along a direction, and its lookup.
+//   - vertexAverage, vertexDiameter, HullMass and hullMass: the geometric properties computed when the shape is made.
+// Was: convex_polytope.h, face_planes.h, point_box.h, support_map.h, mass_properties.h.
 
 namespace LyN::MotionLibrary {
 
 // A convex hull's polytope (0x917500, the hull's +0xB0; docs/formats/motion_library.md 8.1): its
 // points, its faces (one per triangle, then coplanar neighbours merged into convex polygons), its
 // edges and the faces' points, as the library's convex routines read them (MotionLibrary/Collision/
-// polytope.h). The exe keeps it in one block (the 0x18-byte header, then the points, faces, edges
+// Polytope.h). The exe keeps it in one block (the 0x18-byte header, then the points, faces, edges
 // and indices); the vectors here hold the same arrays, and view() the header.
 class ConvexPolytope {
 public:
     ConvexPolytope() = default;
-    ConvexPolytope(const Vec3* points, u16 pointCount, const HullTriangle* triangles, u16 triangleCount);
+    ConvexPolytope(const Vec3* sourcePoints, u16 pointCount, const HullTriangle* triangles, u16 triangleCount);
     ConvexPolytope(const ConvexPolytope&) = delete;
     ConvexPolytope& operator=(const ConvexPolytope&) = delete;
     ConvexPolytope(ConvexPolytope&&) = default;  // the vectors keep their buffers: the view stays good
@@ -59,16 +59,18 @@ std::vector<FacePlane> distinctFacePlanes(const Vec3* points, const HullTriangle
 // shape's box in 0x8F5D10): from the first point, a later one lowers a minimum unless
 // v − min ≥ 0 and raises a maximum when v − max ≥ 0 (the comparisons on the differences, so a NaN
 // lowers a minimum and never raises a maximum).
-inline void pointBox(const Vec3* p, u32 count, Vec3& min, Vec3& max) {
-    min = max = p[0];
+inline void pointBox(const Vec3* points, u32 count, Vec3& min, Vec3& max) {
+    min = max = points[0];
+
     for (u32 i = 1; i < count; i++) {
-        const Vec3 v = p[i];
-        if (!(v.x - min.x >= 0.0f)) min.x = v.x;
-        if (!(v.y - min.y >= 0.0f)) min.y = v.y;
-        if (!(v.z - min.z >= 0.0f)) min.z = v.z;
-        if (v.x - max.x >= 0.0f) max.x = v.x;
-        if (v.y - max.y >= 0.0f) max.y = v.y;
-        if (v.z - max.z >= 0.0f) max.z = v.z;
+        const Vec3 point = points[i];
+
+        if (!(point.x - min.x >= 0.0f)) min.x = point.x;
+        if (!(point.y - min.y >= 0.0f)) min.y = point.y;
+        if (!(point.z - min.z >= 0.0f)) min.z = point.z;
+        if (point.x - max.x >= 0.0f) max.x = point.x;
+        if (point.y - max.y >= 0.0f) max.y = point.y;
+        if (point.z - max.z >= 0.0f) max.z = point.z;
     }
 }
 
