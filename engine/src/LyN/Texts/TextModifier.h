@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "BigFile/Archive.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 
 // The text modifier (component class 8, .txt, tag TXT): the text files (.txd) an object owns, in
 // order (the rank TeXTs::DialogSDK's vt+0x20 takes, 0x6E2680: the modifier's +0x2C list, count +0x30).

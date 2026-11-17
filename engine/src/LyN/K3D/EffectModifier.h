@@ -6,7 +6,7 @@
 
 #include "BigFile/Archive.h"
 #include "K3D/Visibility.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 
 // The two effect modifiers that draw lines: the line effect and the bullet trail.
 //   LineEffect, EffectModifier   the EFF (.gfx) line effect (component class 0x12): its parsed file (a type-2

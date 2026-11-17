@@ -2,13 +2,20 @@
 
 #include <optional>
 #include <vector>
+#include <string>
 
 #include "Resource/ResourceContainer.h"
-#include "World/Sector.h"
+#include "Abi/AiEngineInterface.h"
+#include "Gear/Types.h"
+#include "Gear/Math/Math.h"
 
-// Worlds (.wor, tag WOR_, version 3). A level is several worlds loaded together
-// (_LA level art, _LD level design, _LGT lighting, _SND sound, _VFX effects, ...).
-// Loader: zd_WOR_Load (0x6A35F0). Format notes: docs/formats/world.md.
+// World (header): HdrSettings, PostProcessSettings, RenderSettings, RenderParams, World, Sector, Portal, SectorBlock.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   World.h                           HdrSettings, PostProcessSettings, RenderSettings, RenderParams, World
+//   WorldCallbacks.h                  (no class of its own)
+//   Sector.h                          Sector, Portal, SectorBlock
+
 namespace LyN::World {
 
 // HDR block of the render settings (0x47A920). Only the labelled vectors are named; the
@@ -192,6 +199,57 @@ struct RenderParams {
 
 RenderParams parseRenderParams(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
+// A world's sectors and portals: the block after the render settings in a .wor's section 1
+// (0x6EA230, called from zd_WOR_Load when the settings have a version). Only the areas'
+// `*_SECTO` worlds have any (11 worlds, 344 sectors, 340 portals); every other world stores an
+// empty block. What the engine does with them is K3D/Visibility.h. Format notes:
+// docs/formats/world.md (Sectors).
+// Bits of pt_Sec->flags, as 0x6028F0 hands them to the visibility manager.
+namespace SectorFlags {
+constexpr u32 kUsed = 0x1;           // the sector exists (0x6EB110 registers only these)
+constexpr u32 kNoOccluders = 0x20;   // clears the sector's +0xC: it doesn't gather occluders
+constexpr u32 kNotLocated = 0x40;    // +0xD: not in the spatial tree, so nothing is found in it by position
+constexpr u32 kAlwaysListed = 0x180; // +0xE: a visible list takes it whole, without testing its box
+}  // namespace SectorFlags
+
+// One sector (pt_Sec, 0x2C4 bytes in memory). The shipped ones are all axis-aligned boxes
+// (u8_VolumeType 0) at level 0 with no sub-sector hierarchy.
+struct Sector {
+    u16 index = 0;          // u_SectorIndex: 1..255, shared by every loaded world
+    std::string name;       // +0 (0x40 bytes)
+    u32 flags = 0;          // pt_Sec->flags (+0x40), see SectorFlags
+    u8 level = 0;           // pt_Sec->u8_Level (+0x2AC): the visibility manager's level mask is 1 << level
+    u8 hierarchy = 0;       // pt_Sec->u8_Hierarchy (+0x2AD): 0 plain, 1 grid, 2 KD tree
+    u8 volumeType = 0;      // pt_Sec->u8_VolumeType (+0x2AE): 0 box, 1 convex (8 points), 2 oriented box
+    f32 meshHeight = 10;    // pt_Sec->f_SectoMeshHeight (+0x2B0)
+    std::vector<u16> visible;  // pt_Sec->au32_Visible (+0x44): the sectors seen from this one, empty slots dropped
+    std::vector<u16> active;   // pt_Sec->au32_Actif (+0x144): the sectors kept updating while this one is
+    Gear::Vec3 boxMin, boxMax;  // getAABox(): t_Center + t_Min / t_Max (the centre is 0 in every file)
+    Gear::Vec3 convex[8];       // getConvex() (volume type 1; none shipped)
+};
+
+// A portal between two sectors (mpt_Portals[j], 0x80 bytes in memory): a quad the camera can
+// see from one sector into the other.
+struct Portal {
+    std::string name;       // +0 (0x40 bytes)
+    u32 sector1 = 0, sector2 = 0;  // u32_Secto1 / u32_Secto2
+    u32 flags = 0;          // u32_Flags (0 in every file; the registration 0x601F70 doesn't read it)
+    Gear::Vec3 vertices[4]; // at_Vertex[0..3]
+};
+
+struct SectorBlock {
+    u32 version = 0;        // 12 in every shipped world
+    std::vector<Sector> sectors;
+    std::vector<Portal> portals;
+};
+
+// Reads the block at the reader (0x6EA230, versions 12 and later; older blocks throw). The
+// world's position offset is added to the boxes and portals, like the loader does.
+SectorBlock readSectors(LyN::Resource::Reader& r, Gear::Vec3 offset = {});  // throws core::LoadError
+
+// Worlds (.wor, tag WOR_, version 3). A level is several worlds loaded together
+// (_LA level art, _LD level design, _LGT lighting, _SND sound, _VFX effects, ...).
+// Loader: zd_WOR_Load (0x6A35F0). Format notes: docs/formats/world.md.
 struct World {
     u32 key = 0;
     std::vector<u32> objectKeys;  // references the generic loader resolves (the object list)
@@ -201,5 +259,47 @@ struct World {
 };
 
 World parse(u32 key, const LyN::Resource::Resource& resource);  // throws core::LoadError
+
+}  // namespace LyN::World
+
+namespace LyN::Objects {
+class Modifier;
+}
+
+// The world's callbacks by event (the world object DAT_00D32724: 64 lists at +0x9B6C, filled by
+// 0x60C860, run by 0x6056B0): the gamecode hooks an AI instance's callback onto an event of the
+// world's frame through ai::EngineInterface vt+0x4C (0x6DA230). The frame (0x603290) runs event 2
+// before the object pass; 6 and 3 after the later apply pass (0x601280); 1 ("after physics")
+// after the old-transform pass (0x610BE0) and the physics step (0x647E00); then 4. The player's
+// actor hooks rabbids::Entity's AfterPhysics_CB on event 1 (0x1025CA20).
+namespace LyN::World {
+
+class WorldCallbacks {
+public:
+    // Event 1: after the physics step (AfterPhysics_CB)
+    static constexpr u32 kAfterPhysics = 1;
+
+    // 0x60C860: a callback of `aiModifier`'s instance on `event`, at the head of list `list`
+    // (0..63).
+    void add(LyN::Objects::Modifier* aiModifier, u32 list, u32 event, ai::ModifierCallback callback);
+
+    // 0x6056B0: every list in order, each from its head, the callbacks of that event; for events
+    // 1, 2 and 6 only while the modifier applies and its object is active (0x602FE0, as the object
+    // pass reads it, wor::Objects).
+    void run(u32 event) const;
+
+    // 0x6059A0: every record of `aiModifier` taken out of every list (an AI modifier's teardown,
+    // 0x706450(0) from its destructor 0x7049A0)
+    void remove(const LyN::Objects::Modifier* aiModifier);
+
+private:
+    struct Callback {  // 0x24 bytes
+        u32 event = 0;
+        LyN::Objects::Modifier* aiModifier = nullptr;
+        ai::ModifierCallback callback = nullptr;
+    };
+
+    std::vector<Callback> lists_[64];  // each newest first
+};
 
 }  // namespace LyN::World

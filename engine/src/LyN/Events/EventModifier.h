@@ -6,7 +6,7 @@
 #include "BigFile/Archive.h"
 #include "Events/TrackList.h"
 #include "Events/Transport.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Abi/Handles.h"
 #include "Gear/Types.h"
 

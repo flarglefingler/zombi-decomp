@@ -7,7 +7,7 @@
 #include "BigFile/Archive.h"
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/Scene.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Abi/Handles.h"
 
 // The visual modifier of a run-time object, and the VIS_* natives of the AI function table that act on it:

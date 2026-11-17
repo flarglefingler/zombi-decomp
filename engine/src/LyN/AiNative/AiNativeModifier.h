@@ -5,7 +5,7 @@
 #include "Abi/AiModel.h"
 #include "AiNative/Instance.h"
 #include "BigFile/Archive.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 
 namespace LyN::World {
 class Objects;
@@ -44,7 +44,7 @@ public:
     void initReset() override;
     void initFinish() override;
 
-    // The world's reinit (Objects/modifier.h): 0x7032B0, the instance's vt+0x10 and its vt+0x18 armed
+    // The world's reinit (Objects/ObjectModifier.h): 0x7032B0, the instance's vt+0x10 and its vt+0x18 armed
     // again; then its vt+0x14 (0x702F30)
     void reinit() override;
     void reinitInit() override;

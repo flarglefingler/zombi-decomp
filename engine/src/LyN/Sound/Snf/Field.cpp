@@ -7,7 +7,7 @@
 #include "K3D/Lights.h"
 #include "Sound/Snf/BindShape.h"
 #include "Sound/Snf/FieldRuntime.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Sound/SoundWorld.h"
 
 // Sound fields (source), in three parts:

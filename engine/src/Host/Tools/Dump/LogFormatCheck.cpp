@@ -11,7 +11,7 @@
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
 #include "Gear/Logging/Trace.h"
-#include "Objects/group_modifier.h"
+#include "Objects/Object.h"
 
 // The logging layer's checks (docs/conventions.md, Diagnostics): the coded line's format, what logCoded writes to
 // stderr, the trace channels while their switches are unset, and the switch table's shape.

@@ -7,7 +7,7 @@
 #include "Actions/Action.h"
 #include "Actions/Tree/Tree.h"
 #include "BigFile/Archive.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 
 // The component class number of the action kit modifier.
 namespace LyN::Actions {

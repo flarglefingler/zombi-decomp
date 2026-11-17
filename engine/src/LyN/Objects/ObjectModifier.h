@@ -8,6 +8,15 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 #include "K3D/ObjectVolume.h"
+#include "Resource/ResourceContainer.h"
+
+// ObjectModifier (header): ModifierHeader.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   modifier.h                        (no class of its own)
+//   modifier_header.h                 ModifierHeader
+
+namespace LyN::Objects {}  // namespace LyN::Objects
 
 namespace LyN::Skeleton {
 class Modifier;
@@ -37,7 +46,7 @@ public:
     u32 fileKey() const { return fileKey_; }      // the component's file (.skl, .dyn, .ai...)
     u32 objectKey() const { return objectKey_; }  // the .obj that lists it (the model's, for a copy)
 
-    // The ID in the file's modifier header (mu16_ID, Objects/modifier_header.h); -1 when the file
+    // The ID in the file's modifier header (mu16_ID, Objects/ObjectModifier.h); -1 when the file
     // has no readable header.
     i32 id() const { return id_; }
     void setId(i32 id) { id_ = id; }
@@ -243,5 +252,23 @@ T* modifierOf(MDF* handle, u32 type) {
     Modifier* m = Modifier::from(handle);
     return m && m->type() == type ? static_cast<T*>(m) : nullptr;
 }
+
+}  // namespace LyN::Objects
+
+namespace LyN::Objects {
+
+// The header a modifier file's data starts with (.dyn, .ai, .zde, .mtn, .aci...; read by
+// 0x6ECC80): which class it is and its ID, which an object's modifiers of one class are told
+// apart by (OBJ::mdfCopy finds them by it, 0x633930).
+struct ModifierHeader {
+    u16 version = 0;  // mu16_MDF_Version (+8)
+    u32 flags = 0;    // mu32_Flags (+0xC)
+    u16 type = 0;     // u16Type (+0x10): the component class
+    u16 id = 0;       // mu16_ID (+0x14)
+};
+
+// Reads it from the start of a modifier file's data (the prefab reference after it isn't read).
+// Throws core::LoadError.
+ModifierHeader readModifierHeader(const LyN::Resource::Resource& resource);
 
 }  // namespace LyN::Objects

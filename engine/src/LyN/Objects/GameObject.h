@@ -8,7 +8,7 @@
 #include "Gear/Math/Math.h"
 #include "K3D/ObjectVolume.h"
 #include "K3D/Visibility.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 
 namespace LyN::World {
 class Objects;

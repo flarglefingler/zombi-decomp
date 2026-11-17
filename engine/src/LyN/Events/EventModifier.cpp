@@ -5,7 +5,7 @@
 #include "Gear/Logging/Log.h"
 #include "Events/Tracks/Track.h"
 #include "Objects/GameObject.h"
-#include "Objects/modifier_header.h"
+#include "Objects/ObjectModifier.h"
 #include "Objects/Object.h"
 #include "World/Objects.h"
 

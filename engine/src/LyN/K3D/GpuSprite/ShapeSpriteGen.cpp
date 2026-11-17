@@ -8,7 +8,7 @@
 #include "K3D/Scene.h"
 #include "Camera/View.h"
 #include "Objects/GameObject.h"
-#include "Objects/modifier_header.h"
+#include "Objects/ObjectModifier.h"
 #include "World/Objects.h"
 
 // The shape sprite generator (the rain's surface splashes), in three parts (the header's order is file, generator,

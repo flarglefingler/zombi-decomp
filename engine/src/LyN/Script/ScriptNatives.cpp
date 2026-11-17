@@ -13,7 +13,7 @@
 #include "Script/Evaluator.h"
 #include "Script/Registry.h"
 #include "World/Objects.h"
-#include "World/QueryFilters.h"
+#include "World/WorldNatives.h"
 #include "Gear/Logging/Trace.h"
 
 namespace LyN::Script {

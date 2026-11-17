@@ -5,7 +5,7 @@
 
 #include "BigFile/Archive.h"
 #include "Gear/Math/Math.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Skeleton/Skeleton.h"
 
 // The skeleton modifier (component class 6, .skl, which names the .skn): the skeleton instance,

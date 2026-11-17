@@ -4,7 +4,7 @@
 #include "Gear/Math/Math.h"
 
 // The OBJ_* and MDF_* natives of the AI function table (Abi/AiFunctionTable.h), on game
-// objects (Objects/GameObject.h) and their modifiers (Objects/modifier.h). A null object or modifier
+// objects (Objects/GameObject.h) and their modifiers (Objects/ObjectModifier.h). A null object or modifier
 // does nothing (reads give 0 or null).
 namespace LyN::Script {
 class Registry;

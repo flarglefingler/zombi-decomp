@@ -40,11 +40,11 @@
 #include "Sound/SnlModifier.h"
 #include "Texts/DialogSDK.h"
 #include "Particles/ParticleModifier.h"
-#include "World/Loading.h"
+#include "World/WorldGroup.h"
 #include "SaveGame/SaveImplementation.h"
 #include "Reflection/IdentifiableServices.h"
 #include "World/Objects.h"
-#include "World/WorldCallbacks.h"
+#include "World/World.h"
 
 namespace LyN::CollisionObject {
 class World;

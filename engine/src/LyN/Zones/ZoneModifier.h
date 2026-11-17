@@ -4,7 +4,7 @@
 #include <memory>
 
 #include "BigFile/Archive.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Zones/Zone.h"
 
 // The ZDE modifier (component class 19, .zde): an object's zone at run time (the exe's 0x1B0-byte

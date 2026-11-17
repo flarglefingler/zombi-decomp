@@ -19,7 +19,7 @@ public:
     // 0x7752E0 (ZDE_OverlapSnPBvBvGetAllObj's, without the point test or the modifiers' list): the
     // objects whose bodies `zone`'s body is paired with, each once, at most `max` (none when the
     // zone isn't active), of an active object (0x602FE0: [I] control flag 0x400 and not 0x20000000,
-    // deviations.md #5) that passes the world's object and modifier filters (World/QueryFilters.h)
+    // deviations.md #5) that passes the world's object and modifier filters (World/WorldNatives.h)
     static size_t overlapObjects(const Modifier& zone, OBJ** out, size_t max);
 
     // 0x7752E0 with its point test (ZDE_OverlapSnPBvPosGetAllObj's): the same objects, only those whose

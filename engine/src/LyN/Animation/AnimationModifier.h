@@ -5,7 +5,7 @@
 
 #include "EdgeAnimation/track_list.h"
 #include "BigFile/Archive.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 
 namespace LyN::Skeleton {
 class Modifier;

@@ -2,7 +2,7 @@
 
 #include "Camera/View.h"
 #include "Objects/GameObject.h"
-#include "Objects/modifier_header.h"
+#include "Objects/ObjectModifier.h"
 #include "Resource/ResourceContainer.h"
 #include "Script/Environment.h"
 #include "Script/Evaluator.h"

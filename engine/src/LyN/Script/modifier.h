@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Script/Environment.h"
 #include "Script/Program.h"
 #include "Script/ScriptRuntime.h"

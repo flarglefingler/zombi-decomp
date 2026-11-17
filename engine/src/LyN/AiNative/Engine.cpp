@@ -7,7 +7,7 @@
 #include "Input/Input.h"
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
-#include "World/WorldCallbacks.h"
+#include "World/World.h"
 
 namespace LyN::AiNative {
 

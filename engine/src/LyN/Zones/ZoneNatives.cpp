@@ -1,6 +1,6 @@
 #include "Zones/ZoneNatives.h"
 
-#include "World/QueryFilters.h"
+#include "World/WorldNatives.h"
 #include "Zones/ZoneModifier.h"
 #include "Zones/ZoneWorld.h"
 

@@ -5,7 +5,7 @@
 
 #include "Abi/Navigation.h"
 #include "Resource/ResourceContainer.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Gear/Math/Math.h"
 
 // NavModifier (header): the navigation world modifier and the navmesh mobile obstacle, with their file readers.

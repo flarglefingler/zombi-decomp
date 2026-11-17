@@ -264,7 +264,7 @@ static int checkMaterials(const LyN::BigFile::Library& lib) {
 }
 
 // Parses every .par and .pam: how many read exactly to their end.
-// Every world's sector block (World/Sector.h): how many worlds read, and their sectors and portals.
+// Every world's sector block (World/World.h): how many worlds read, and their sectors and portals.
 static int checkWorlds(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     size_t worlds = 0, withBlock = 0, withSectors = 0, sectors = 0, portals = 0, failed = 0;

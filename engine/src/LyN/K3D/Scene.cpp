@@ -22,7 +22,6 @@
 #include "Gear/Logging/Log.h"
 #include "K3D/ObjectVolume.h"
 #include "Events/EventModifier.h"
-#include "Objects/group.h"
 #include "Objects/Object.h"
 #include "World/WorldGroup.h"
 #include "World/World.h"

@@ -3,7 +3,7 @@
 #include "Gear/Logging/Log.h"
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "Objects/GameObject.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Objects/ObjectNatives.h"
 #include "Script/modifier.h"
 #include "World/Objects.h"

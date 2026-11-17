@@ -1,15 +1,26 @@
 #pragma once
 
 #include <vector>
+#include <string>
 
 #include "Gear/Math/Math.h"
 #include "Resource/ResourceContainer.h"
+#include "Objects/ObjectModifier.h"
+
+// Object (header): Transform, Object, Group, GroupModifier.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Object.h                          Transform, Object
+//   group.h                           Group
+//   group_modifier.h                  GroupModifier
+
+namespace LyN::Objects {
+
+struct ObjectRef;
 
 // Game objects (.obj, tag OBJ_, version 12). Field order follows the engine's loader
 // zd_OBJ_Load (0x6E9850); original serializer labels are in the comments.
 // Format notes: docs/formats/world.md, tools/zombi/obj.py.
-namespace LyN::Objects {
-
 constexpr u32 kControlApplyInit = 0x4;    // mu32_ControlFlags: applied from load (0x632250 sets 0x8 from it)
 constexpr u32 kControlRenderInit = 0x10;  // mu32_ControlFlags: rendered from load (0x6322AC)
 
@@ -17,7 +28,7 @@ constexpr u32 kControlRenderInit = 0x10;  // mu32_ControlFlags: rendered from lo
 constexpr u32 kControlActiveInit = 0x20000;
 constexpr u32 kControlSectoByCenter = 0x800000;  // mu32_ControlFlags: placed by its volume's centre (0x63E1E0)
 constexpr u32 kComponentVisual = 3;  // reference role: .vii visual instance
-constexpr u32 kComponentGroup = 4;   // reference role: .igr prefab group (Objects/group.h)
+constexpr u32 kComponentGroup = 4;   // reference role: .igr prefab group (Objects/Object.h)
 constexpr u32 kComponentLight = 9;   // reference role: .lig light
 constexpr u32 kComponentEvents = 13; // reference role: .eve event tracks (Events/EventModifier.h)
 constexpr u32 kComponentCollision = 20;  // reference role: .coi collision object (CollisionObject/COB.h)
@@ -70,5 +81,41 @@ struct Object {
 };
 
 Object parse(const LyN::Resource::Resource& resource);  // throws core::LoadError
+
+// Prefab groups (.igr, tag GRP): an object carries one as component class 4. The group lists
+// member objects that no world lists; the game loads them with the object loader, in world
+// space (GRP loader 0x7E0D40, members through zd_OBJ_LoadCallback 0x6E9740). Members can be
+// groups themselves. Format notes: docs/formats/world.md.
+struct Group {
+    u32 flags = 0;
+    struct Member {
+        u32 key = 0;   // .obj
+        u32 flag = 0;
+    };
+
+    std::vector<Member> members;
+    std::string name;            // char[0x40]
+    u32 prefabRevision = 0;      // po_New->mu32_Prefab_Revision (version 2)
+};
+
+Group parseGroup(const LyN::Resource::Resource& resource);  // throws core::LoadError
+
+// GRP, component 4. Object +0x60 points to the containing modifier;
+// this membership controls activity, independently of the transform father.
+class GroupModifier final : public Modifier {
+public:
+    GroupModifier(u32 fileKey, u32 objectKey, Group group);
+    ~GroupModifier() override;
+    void enterWorld() override;
+    void init() override;
+    void applyChanged(bool applies, bool flag) override;
+    void renderChanged(bool render) override;
+    void stateChange(u32 changes) override;
+    void viewportVisibilitySet(u32 value, u32 mask) override;
+
+private:
+    Group group_;
+    std::vector<ObjectRef*> members_;
+};
 
 }  // namespace LyN::Objects

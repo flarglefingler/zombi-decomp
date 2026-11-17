@@ -177,8 +177,6 @@ add_library(zd_engine STATIC
   src/LyN/Tables/TableModifier.cpp
   src/LyN/Tables/TableNatives.cpp
   src/LyN/Objects/Object.cpp
-  src/LyN/Objects/group.cpp
-  src/LyN/Objects/group_modifier.cpp
   src/LyN/Texts/TextModifier.cpp
   src/LyN/Texts/DialogTexts.cpp
   src/LyN/Texts/DialogSDK.cpp
@@ -201,22 +199,20 @@ add_library(zd_engine STATIC
   src/LyN/Strings/StringNatives.cpp
   src/LyN/Strings/Layout.cpp
   src/LyN/Strings/StringSystem.cpp
-  src/LyN/Objects/modifier.cpp
-  src/LyN/Objects/modifier_header.cpp
+  src/LyN/Objects/ObjectModifier.cpp
   src/LyN/Objects/GameObject.cpp
   src/LyN/Objects/ObjectNatives.cpp
   src/LyN/World/World.cpp
-  src/LyN/World/Sector.cpp
   src/LyN/World/WorldGroup.cpp
   src/LyN/World/Objects.cpp
-  src/LyN/World/ObjectsCheck.cpp
+  src/LyN/World/ObjectsLevel.cpp
+  src/LyN/World/ObjectsRegistry.cpp
+  src/LyN/World/ObjectsModifiers.cpp
+  src/LyN/World/ObjectsPass.cpp
   src/LyN/World/ObjectLists.cpp
-  src/LyN/World/Loading.cpp
   src/LyN/SaveGame/files.cpp
   src/LyN/SaveGame/jobs.cpp
   src/LyN/World/WorldNatives.cpp
-  src/LyN/World/WorldCallbacks.cpp
-  src/LyN/World/QueryFilters.cpp
   src/LyN/K3D/Textures.cpp
   src/LyN/K3D/Material.cpp
   src/LyN/K3D/Visual/Visual.cpp

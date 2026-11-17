@@ -9,7 +9,7 @@
 #include "Motion/PhysicsBody.h"
 #include "Motion/PhysicsEntity.h"
 #include "Objects/GameObject.h"
-#include "World/QueryFilters.h"
+#include "World/WorldNatives.h"
 #include "Zones/ZoneModifier.h"
 #include "Gear/Logging/Trace.h"
 

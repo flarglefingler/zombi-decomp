@@ -6,7 +6,7 @@
 
 #include "K3D/Visual/VisualModifier.h"
 #include "Objects/GameObject.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Script/Environment.h"
 #include "Script/Evaluator.h"
 #include "Script/Registry.h"

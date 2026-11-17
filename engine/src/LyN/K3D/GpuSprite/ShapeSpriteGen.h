@@ -8,7 +8,7 @@
 #include "Resource/ResourceContainer.h"
 #include "BigFile/Archive.h"
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 
 // The shape sprite generator, the rain's surface splashes: the .ssg file's data, the generator that spawns sprites
 // from it, and the modifier that puts the generator on an object. In this order:

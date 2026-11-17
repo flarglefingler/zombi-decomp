@@ -5,7 +5,7 @@
 
 #include "BigFile/Archive.h"
 #include "Gear/Math/Math.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Tables/group.h"
 #include "Tables/shape.h"
 

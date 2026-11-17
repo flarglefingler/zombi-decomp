@@ -21,7 +21,7 @@ namespace LyN::Script {
 class Registry;
 
 // 1329 (0x667E20 -> 0x63C7C0): a filter (its type in the low 16 bits, < 5; up to 5 dwords) queued
-// in the world's query context (+0x6958, World/QueryFilters.h) for the next zone or ray query, which
+// in the world's query context (+0x6958, World/WorldNatives.h) for the next zone or ray query, which
 // clears it (0x63C8C0): ZDE_OverlapSnPBvBvGetAllObj reads them (the RAY_ natives aren't implemented).
 void SCR_AddFilter(i64 filter, i64 a, i64 b, i64 c, i64 d);
 
