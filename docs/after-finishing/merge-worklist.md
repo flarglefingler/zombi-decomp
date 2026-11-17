@@ -918,6 +918,8 @@ Batches (about 50 sources each, cut between groups): **5.4a** (52 sources: `FIRe
 
 **Status (5.4b merged, 2026-11-17)**: `Value`, `ActionScriptObject`, `StageObject`, `Tweens`, `Builtins`, `PrimitiveBuiltins`, `ObjectBuiltins`, `GlobalBuiltins` and `ArrayBuiltins` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.4b"). **One group of the table is not merged**: `Gc` + `ActionScriptRuntime` (an include cycle: `ActionScriptObject.h` includes `Gc.h` and the runtime's header includes `ActionScriptObject.h`; two files, renamed only). `Builtins` went through a temporary name (case-only target). 51 sources became 24 files. The rewrite (24 files, 6,450 to 7,637 lines) cut no function (four giants tried or judged; each cut changed the compiled code) and changed no instruction (all 665 objects IDENTICAL).
 
+5.4a and 5.4b are done and their full regress is clean ([cleanup-plan.md](cleanup-plan.md) section 12, "5.4 (first part)"); 5.4c (44 sources: `MovieClipBuiltins`, `DisplayObject`, `MovieClip`, `Records`, `Shape`, `Mesh`, ...) is next.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/FIRe/`

@@ -153,3 +153,7 @@ f04df1b00fce234d157c7a5428dffa510edb145f
 b967a0b49ef556ebe97e3272740a6b861dbd9391
 # wave 5.3c: the readability rewrite of K3D Visual, Camera, RenderParams and Particles (Visual, Skin, VisualModifier, GeometricRay, View, CameraModifier, RenderParamsModifier, ParticleModifier, ParticleDefinitions, ParticleVolume, ParticleSystem, ParticleSimulation, ParticleGeometry)
 dba71d16f5d549ac481786a0bb26614968512388
+# wave 5.4a: the readability rewrite of FIRe (FIRePlayer, Manager, Draw, TextLayout, Interface, TextLines, Matrix, Movie, ActionNames, ActionQueue)
+19d1a8a5025a070f1a19a26b64141abfe2f5d853
+# wave 5.4b: the readability rewrite of FIRe ActionScript (Value, ActionScriptObject, StageObject, Tweens, Activation, NumberString, X87, ActionScriptRuntime, Gc, Builtins files)
+5026060178439f7206f7406edf9b24f0e26bbced
