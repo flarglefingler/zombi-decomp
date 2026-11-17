@@ -30,7 +30,7 @@ EventCueScale& eventCueScale();
 //
 // The sound clock (0x770B90, 0x770770, 0x6FF170): while the event has a running sound track (type 10) the first
 // of them is advanced first, and every other track is advanced by the distance from its own position to that
-// track's, not by dt. The sound track's own cue time is the sound's playback position (its apply, Events/Tracks/sound.h),
+// track's, not by dt. The sound track's own cue time is the sound's playback position (its apply, Events/Tracks/Track.h),
 // so the picture, the cameras and the scripts keep step with the audio the player hears whatever the frame time.
 // (The exe skips this only when a fixed frame time was given on its command line, DAT_00D93A68 != 0; the retail game
 // never sets it and the host has no such option, so the slaving is always on.)

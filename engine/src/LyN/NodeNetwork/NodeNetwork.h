@@ -4,11 +4,18 @@
 
 #include "BigFile/Archive.h"
 #include "Objects/modifier.h"
+#include "Abi/Handles.h"
+
+// NodeNetwork (header): Link, Node, Modifier.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   modifier.h                         Link, Node, Modifier
+//   natives.h                          (no class of its own)
+
+namespace LyN::NodeNetwork {
 
 // NET (component class 5): the node-object graph used by Crossable_Gen. The shipped ladder
 // networks have two nodes and one directed edge from the lower object to the upper one.
-namespace LyN::NodeNetwork {
-
 constexpr u32 kComponent = 5;
 
 struct Link {
@@ -36,5 +43,10 @@ public:
 private:
     std::vector<Node> nodes_;
 };
+
+i64 NET_GetNodeCount(MDF* network);
+OBJ* NET_NodeGetObj(MDF* network, i64 rank);
+void NET_NodeGetPos(MDF* network, i64 rank, Gear::Vec3* out);
+i64 NET_ShortPathDijkstra(MDF* network, i32* out, i64 capacity, i64 options, i64 start, i64 end);
 
 }  // namespace LyN::NodeNetwork

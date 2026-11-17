@@ -3,7 +3,21 @@
 #include <memory>
 #include <vector>
 
-#include "NavigationModifier/NavFile.h"
+#include "Abi/Navigation.h"
+#include "Resource/ResourceContainer.h"
+#include "Objects/modifier.h"
+#include "Gear/Math/Math.h"
+
+// NavModifier (header): NavFile, Nmob, DelayedPlacement.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   NavModifier.h                      (no class of its own)
+//   NavFile.h                          NavFile
+//   nmob.h                             Nmob
+//   NavModifier.h                    (no class of its own)
+//   NavModifier.h                DelayedPlacement
+
+namespace LyN::NavigationModifier {}  // namespace LyN::NavigationModifier
 
 namespace LyN::BigFile {
 class Library;
@@ -11,6 +25,28 @@ class Library;
 namespace LyN::Navigation {
 class EditorImplementation;
 }
+
+namespace LyN::NavigationModifier {
+
+// The .nav (tag NAV_, version 17; resource type 0x93): the navigation world modifier's file, read by
+// 0x76A690 (docs/formats/nav.md 2). The editor's generation settings, untraversable pins and area
+// names are read and thrown away; what's kept is the owner object, the LyN navlinks, the master
+// flag, the dynamic update's time slice and, when the navmesh was built, the Pilot blob, which
+// navigation::EditorImplementation loads (NavigationModifier/NavModifier.h).
+struct NavFile {
+    u16 version = 0;          // the resource's (+0xA)
+    u32 owner = 0;            // +0x44: the owner object's key (0 none)
+    std::vector<navigation::LinkDescriptor> navlinks;  // +0x34: those of layer < 8 (0x76B9DE)
+    u32 master = 0;           // +0xA4 m_isMasterNavmesh
+    f32 timeSlice = 1.0f;     // +0xA0 m_DynNavmeshUpdateSuggestedTimeSlice
+    u32 available = 0;        // +0x9C mb_NavmeshAvailable
+    size_t blobOffset = 0;    // where the Pilot blob starts in section 1 (when available)
+};
+
+// Throws core::LoadError (a version below 6: older layouts, none shipped).
+NavFile parse(const LyN::Resource::Resource& resource);
+
+}  // namespace LyN::NavigationModifier
 
 // The navigation world modifier (class 0x50, "ViD_ENGTYPE_NAVigation", "NAV", "Navmesh by Pilot";
 // registered at 0x6CBC46 with resource type 0x93; 0xB0 bytes, constructor 0x768AB0, vtable
@@ -67,6 +103,86 @@ private:
     Gear::Mat4 ownerTransform_;
     bool attached_ = false;
     bool loaded_ = false;   // +0xA8
+};
+
+}  // namespace LyN::NavigationModifier
+
+namespace LyN::NavigationModifier {
+
+// The navmesh mobile obstacle (.nmo, tag NMOB, resource type 148; an object modifier of class 0x51,
+// "ViD_ENGTYPE_NavmeshMOB", "Navmesh Mobile Obstacle", 0x110 bytes, constructor 0x76BC90; loader
+// 0x76C890): the Pilot actor an object is, which the navmeshes of the same actor id ride (the Ravens
+// Flat elevator's two in BrickLane_CommonRavensFlat.nav; docs/formats/nav.md 4). At AfterLoading
+// (0x76C700) it makes the actor (EditorInterface vt+0x28) and pushes its object's matrix (vt+0x3C).
+// The live modifier and its delayed spatial refresh are in NavigationModifier/Nmob/.
+constexpr u16 kNmobClass = 0x51;
+
+struct Nmob {
+    u16 id = 0;                     // +0x30 m_id: the Pilot actor's id
+    f32 minimumDelayToCheck = 0;    // +0xD0 m_MinimumDelayToCheckToApplyToNavmesh
+    f32 maxAllowedError = 0;        // +0xD4 m_MaxAllowedErrorBeforeApplyToNavmesh
+    f32 minimumDelayToApply = 0;    // +0xD8 m_MinimumDelayToApplyExactPositionToNavmesh
+    u32 affectedLayerMask = 0;      // +0x108 m_affectedLayerMask: bit i, layer i
+};
+
+// Throws core::LoadError.
+Nmob parseNmob(const LyN::Resource::Resource& resource);
+
+}  // namespace LyN::NavigationModifier
+
+namespace LyN::NavigationModifier {
+
+// NMOB's second matrix (+0x88) and its two check clocks (+0xC8/+0xCC).
+class DelayedPlacement {
+public:
+    void reset(const Gear::Mat4& frame);
+    bool take(const Gear::Mat4& frame, f32 now, const Nmob& tuning);
+    const Gear::Mat4& frame() const { return frame_; }
+
+private:
+    Gear::Mat4 frame_;
+    f32 lastCheck_ = 0;
+    f32 lastPlacement_ = 0;
+};
+
+}  // namespace LyN::NavigationModifier
+
+namespace LyN::BigFile {
+class Library;
+}
+namespace LyN::Navigation {
+class EditorImplementation;
+}
+
+namespace LyN::NavigationModifier {
+
+// [I] Test-only: the clock the NMOB's delayed placement reads (0x462670, QueryPerformanceCounter
+// seconds since start-up) follows the game clock (TIME_Get) rather than the wall clock, so that a
+// headless or offscreen run's navmesh placements come on the same frames whatever the machine's load
+// (docs/engine.md, Headless determinism; deviations.md T311). The window keeps the wall clock.
+void nmobClockStepped(bool on);
+
+// NMOB object modifier, vtable 0xCA64D8 (constructor 0x76BC90).
+class NmobModifier final : public LyN::Objects::Modifier {
+public:
+    NmobModifier(u32 key, u32 object, Nmob file);
+    ~NmobModifier() override;
+    static std::unique_ptr<NmobModifier> load(const LyN::BigFile::Library& library, u32 key, u32 object);
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override;
+    void enterWorld() override;
+    void init() override;
+    void stateChange(u32 flags) override;
+    void applyChanged(bool on, bool flag) override;
+
+private:
+    void place();
+    Nmob file_;
+    LyN::Navigation::EditorImplementation* editor_ = nullptr;
+    bool registered_ = false;
+    bool active_ = false;
+    Gear::Mat4 frame_;
+    DelayedPlacement delayed_;
+    bool hasMeshes_ = false;
 };
 
 }  // namespace LyN::NavigationModifier

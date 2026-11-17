@@ -1115,6 +1115,8 @@ Batches (about 50 sources each, cut between groups): **5.7a** (39 sources: `NavM
 
 **Status (5.7a merged, 2026-11-17)**: `NavMeshManager`, `AstarWithFanning`, `EdgeLinkBuilder`, `Geometry`, `NavLinks`, `NavMesh`, `Pathfinder` (sources), `PathRequest` and `Implementation` are merged, `NavMeshFrame` and `Pathfinder.h` renamed ([cleanup-plan.md](cleanup-plan.md) section 12, "5.7a"); the map changed in three places because of include cycles and one flag (the leaf pair `PathRequest`, `NodeItem` into `Tree` for 5.7c, `NavMeshFrame` unflagged). The tables below are the groups as merged.
 
+**Status (5.7b merged, 2026-11-17)**: `NavModifier` (five sources: `nmob_modifier` is the fifth; the hub header), `NodeNetwork` (the other hub header), `EventModifier` and `Track` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.7b"); no map change was needed, all four groups are unflagged and acyclic.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/Pilot/`

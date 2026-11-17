@@ -317,34 +317,34 @@ engine/src/lyn/edgeanim/track_list.cpp,engine/src/LyN/EdgeAnimation/AnimationTra
 engine/src/lyn/edgeanim/track_list.h,engine/src/LyN/EdgeAnimation/AnimationTrackList.h,merge-into,EdgeAnimation/AnimationTrackList,LyN::EdgeAnimation,merge 2/4
 engine/src/lyn/eve/event_modifier.cpp,engine/src/LyN/Events/EventModifier.cpp,move,,LyN::Events,
 engine/src/lyn/eve/event_modifier.h,engine/src/LyN/Events/EventModifier.h,move,,LyN::Events,
-engine/src/lyn/eve/natives.cpp,engine/src/LyN/Events/EventModifier.cpp,merge-into,Events/EventModifier,LyN::Events,merge 2/2; file=EventNatives.cpp
-engine/src/lyn/eve/natives.h,engine/src/LyN/Events/EventModifier.h,merge-into,Events/EventModifier,LyN::Events,merge 2/2; file=EventNatives.h
+engine/src/lyn/eve/natives.cpp,engine/src/LyN/Events/EventModifier.cpp,move,,LyN::Events,merged in wave 5 (merge 2/2)
+engine/src/lyn/eve/natives.h,engine/src/LyN/Events/EventModifier.h,move,,LyN::Events,merged in wave 5 (merge 2/2)
 engine/src/lyn/eve/track_list.cpp,engine/src/LyN/Events/TrackList.cpp,move,,LyN::Events,
 engine/src/lyn/eve/track_list.h,engine/src/LyN/Events/TrackList.h,move,,LyN::Events,
-engine/src/lyn/eve/tracks/action.cpp,engine/src/LyN/Events/Tracks/Track.cpp,merge-into,Events/Tracks/Track,LyN::Events,merge 2/7
-engine/src/lyn/eve/tracks/action.h,engine/src/LyN/Events/Tracks/Track.h,merge-into,Events/Tracks/Track,LyN::Events,merge 2/7
+engine/src/lyn/eve/tracks/action.cpp,engine/src/LyN/Events/Tracks/Track.cpp,move,,LyN::Events,merged in wave 5 (merge 2/7)
+engine/src/lyn/eve/tracks/action.h,engine/src/LyN/Events/Tracks/Track.h,move,,LyN::Events,merged in wave 5 (merge 2/7)
 engine/src/lyn/eve/tracks/animation.cpp,engine/src/LyN/Events/Tracks/TracksAnimation.cpp,move,,LyN::Events,
 engine/src/lyn/eve/tracks/animation.h,engine/src/LyN/Events/Tracks/TracksAnimation.h,move,,LyN::Events,
 engine/src/lyn/eve/tracks/camera_order.cpp,engine/src/LyN/Events/Tracks/CinematicTracks.cpp,merge-into,Events/Tracks/CinematicTracks,LyN::Events,merge 1/3; file=CameraOrder.cpp
 engine/src/lyn/eve/tracks/camera_order.h,engine/src/LyN/Events/Tracks/CinematicTracks.h,merge-into,Events/Tracks/CinematicTracks,LyN::Events,merge 1/3; file=CameraOrder.h
 engine/src/lyn/eve/tracks/cina.cpp,engine/src/LyN/Events/Tracks/CinematicTracks.cpp,merge-into,Events/Tracks/CinematicTracks,LyN::Events,merge 2/3; file=CinematicTrack.cpp
 engine/src/lyn/eve/tracks/cina.h,engine/src/LyN/Events/Tracks/CinematicTracks.h,merge-into,Events/Tracks/CinematicTracks,LyN::Events,merge 2/3; file=CinematicTrack.h
-engine/src/lyn/eve/tracks/parameter.cpp,engine/src/LyN/Events/Tracks/Track.cpp,merge-into,Events/Tracks/Track,LyN::Events,merge 3/7
-engine/src/lyn/eve/tracks/parameter.h,engine/src/LyN/Events/Tracks/Track.h,merge-into,Events/Tracks/Track,LyN::Events,merge 3/7
-engine/src/lyn/eve/tracks/script.cpp,engine/src/LyN/Events/Tracks/Track.cpp,merge-into,Events/Tracks/Track,LyN::Events,merge 4/7
-engine/src/lyn/eve/tracks/script.h,engine/src/LyN/Events/Tracks/Track.h,merge-into,Events/Tracks/Track,LyN::Events,merge 4/7
+engine/src/lyn/eve/tracks/parameter.cpp,engine/src/LyN/Events/Tracks/Track.cpp,move,,LyN::Events,merged in wave 5 (merge 3/7)
+engine/src/lyn/eve/tracks/parameter.h,engine/src/LyN/Events/Tracks/Track.h,move,,LyN::Events,merged in wave 5 (merge 3/7)
+engine/src/lyn/eve/tracks/script.cpp,engine/src/LyN/Events/Tracks/Track.cpp,move,,LyN::Events,merged in wave 5 (merge 4/7)
+engine/src/lyn/eve/tracks/script.h,engine/src/LyN/Events/Tracks/Track.h,move,,LyN::Events,merged in wave 5 (merge 4/7)
 engine/src/lyn/eve/tracks/snapshot.cpp,engine/src/LyN/Events/Tracks/Snapshot.cpp,move,,LyN::Events,
 engine/src/lyn/eve/tracks/snapshot.h,engine/src/LyN/Events/Tracks/Snapshot.h,move,,LyN::Events,
-engine/src/lyn/eve/tracks/sound.cpp,engine/src/LyN/Events/Tracks/Track.cpp,merge-into,Events/Tracks/Track,LyN::Events,merge 7/7
-engine/src/lyn/eve/tracks/sound.h,engine/src/LyN/Events/Tracks/Track.h,merge-into,Events/Tracks/Track,LyN::Events,merge 7/7
+engine/src/lyn/eve/tracks/sound.cpp,engine/src/LyN/Events/Tracks/Track.cpp,move,,LyN::Events,merged in wave 5 (merge 7/7)
+engine/src/lyn/eve/tracks/sound.h,engine/src/LyN/Events/Tracks/Track.h,move,,LyN::Events,merged in wave 5 (merge 7/7)
 engine/src/lyn/eve/tracks/track.cpp,engine/src/LyN/Events/Tracks/Track.cpp,move,,LyN::Events,
 engine/src/lyn/eve/tracks/track.h,engine/src/LyN/Events/Tracks/Track.h,move,,LyN::Events,
 engine/src/lyn/eve/tracks/transform.cpp,engine/src/LyN/Events/Tracks/CinematicTracks.cpp,merge-into,Events/Tracks/CinematicTracks,LyN::Events,merge 3/3; file=Transform.cpp
 engine/src/lyn/eve/tracks/transform.h,engine/src/LyN/Events/Tracks/CinematicTracks.h,merge-into,Events/Tracks/CinematicTracks,LyN::Events,merge 3/3; file=Transform.h
-engine/src/lyn/eve/tracks/trigger.cpp,engine/src/LyN/Events/Tracks/Track.cpp,merge-into,Events/Tracks/Track,LyN::Events,merge 5/7
-engine/src/lyn/eve/tracks/trigger.h,engine/src/LyN/Events/Tracks/Track.h,merge-into,Events/Tracks/Track,LyN::Events,merge 5/7
-engine/src/lyn/eve/tracks/video.cpp,engine/src/LyN/Events/Tracks/Track.cpp,merge-into,Events/Tracks/Track,LyN::Events,merge 6/7
-engine/src/lyn/eve/tracks/video.h,engine/src/LyN/Events/Tracks/Track.h,merge-into,Events/Tracks/Track,LyN::Events,merge 6/7
+engine/src/lyn/eve/tracks/trigger.cpp,engine/src/LyN/Events/Tracks/Track.cpp,move,,LyN::Events,merged in wave 5 (merge 5/7)
+engine/src/lyn/eve/tracks/trigger.h,engine/src/LyN/Events/Tracks/Track.h,move,,LyN::Events,merged in wave 5 (merge 5/7)
+engine/src/lyn/eve/tracks/video.cpp,engine/src/LyN/Events/Tracks/Track.cpp,move,,LyN::Events,merged in wave 5 (merge 6/7)
+engine/src/lyn/eve/tracks/video.h,engine/src/LyN/Events/Tracks/Track.h,move,,LyN::Events,merged in wave 5 (merge 6/7)
 engine/src/lyn/eve/transport.cpp,engine/src/LyN/Events/Transport.cpp,move,,LyN::Events,
 engine/src/lyn/eve/transport.h,engine/src/LyN/Events/Transport.h,move,,LyN::Events,
 engine/src/lyn/fire/as/action_names.cpp,engine/src/LyN/FIRe/ActionScript/ActionNames.cpp,move,,LyN::FIRe::ActionScript,
@@ -846,24 +846,24 @@ engine/src/lyn/mth/wml.cpp,engine/src/LyN/Math/Wml.cpp,move,,LyN::Math,
 engine/src/lyn/mth/wml.h,engine/src/LyN/Math/Wml.h,move,,LyN::Math,
 engine/src/lyn/nav/modifier.cpp,engine/src/LyN/NavigationModifier/NavModifier.cpp,move,,LyN::NavigationModifier,
 engine/src/lyn/nav/modifier.h,engine/src/LyN/NavigationModifier/NavModifier.h,move,,LyN::NavigationModifier,
-engine/src/lyn/nav/nav_file.cpp,engine/src/LyN/NavigationModifier/NavModifier.cpp,merge-into,NavigationModifier/NavModifier,LyN::NavigationModifier,merge 2/5; file=NavFile.cpp
-engine/src/lyn/nav/nav_file.h,engine/src/LyN/NavigationModifier/NavModifier.h,merge-into,NavigationModifier/NavModifier,LyN::NavigationModifier,merge 2/5; file=NavFile.h
-engine/src/lyn/nav/nmob.cpp,engine/src/LyN/NavigationModifier/NavModifier.cpp,merge-into,NavigationModifier/NavModifier,LyN::NavigationModifier,merge 3/5
-engine/src/lyn/nav/nmob.h,engine/src/LyN/NavigationModifier/NavModifier.h,merge-into,NavigationModifier/NavModifier,LyN::NavigationModifier,merge 3/5
-engine/src/lyn/nav/nmob/delayed_placement.cpp,engine/src/LyN/NavigationModifier/NavModifier.cpp,merge-into,NavigationModifier/NavModifier,LyN::NavigationModifier,merge 5/5
-engine/src/lyn/nav/nmob/delayed_placement.h,engine/src/LyN/NavigationModifier/NavModifier.h,merge-into,NavigationModifier/NavModifier,LyN::NavigationModifier,merge 5/5
-engine/src/lyn/nav/nmob/modifier.cpp,engine/src/LyN/NavigationModifier/NavModifier.cpp,merge-into,NavigationModifier/NavModifier,LyN::NavigationModifier,merge 4/5
-engine/src/lyn/nav/nmob/modifier.h,engine/src/LyN/NavigationModifier/NavModifier.h,merge-into,NavigationModifier/NavModifier,LyN::NavigationModifier,merge 4/5
+engine/src/lyn/nav/nav_file.cpp,engine/src/LyN/NavigationModifier/NavModifier.cpp,move,,LyN::NavigationModifier,merged in wave 5 (merge 2/5)
+engine/src/lyn/nav/nav_file.h,engine/src/LyN/NavigationModifier/NavModifier.h,move,,LyN::NavigationModifier,merged in wave 5 (merge 2/5)
+engine/src/lyn/nav/nmob.cpp,engine/src/LyN/NavigationModifier/NavModifier.cpp,move,,LyN::NavigationModifier,merged in wave 5 (merge 3/5)
+engine/src/lyn/nav/nmob.h,engine/src/LyN/NavigationModifier/NavModifier.h,move,,LyN::NavigationModifier,merged in wave 5 (merge 3/5)
+engine/src/lyn/nav/nmob/delayed_placement.cpp,engine/src/LyN/NavigationModifier/NavModifier.cpp,move,,LyN::NavigationModifier,merged in wave 5 (merge 5/5)
+engine/src/lyn/nav/nmob/delayed_placement.h,engine/src/LyN/NavigationModifier/NavModifier.h,move,,LyN::NavigationModifier,merged in wave 5 (merge 5/5)
+engine/src/lyn/nav/nmob/modifier.cpp,engine/src/LyN/NavigationModifier/NavModifier.cpp,move,,LyN::NavigationModifier,merged in wave 5 (merge 4/5)
+engine/src/lyn/nav/nmob/modifier.h,engine/src/LyN/NavigationModifier/NavModifier.h,move,,LyN::NavigationModifier,merged in wave 5 (merge 4/5)
 engine/src/lyn/navigation/editor_implementation.cpp,engine/src/LyN/Navigation/Implementation.cpp,move,,LyN::Navigation,merged in wave 5 (merge 2/2)
 engine/src/lyn/navigation/editor_implementation.h,engine/src/LyN/Navigation/Implementation.h,move,,LyN::Navigation,merged in wave 5 (merge 2/2)
 engine/src/lyn/navigation/implementation.cpp,engine/src/LyN/Navigation/Implementation.cpp,move,,LyN::Navigation,
 engine/src/lyn/navigation/implementation.h,engine/src/LyN/Navigation/Implementation.h,move,,LyN::Navigation,
 engine/src/lyn/navigation/path.cpp,engine/src/LyN/Navigation/Path.cpp,move,,LyN::Navigation,
 engine/src/lyn/navigation/path.h,engine/src/LyN/Navigation/Path.h,move,,LyN::Navigation,
-engine/src/lyn/net/modifier.cpp,engine/src/LyN/NodeNetwork/NodeNetwork.cpp,merge-into,NodeNetwork/NodeNetwork,LyN::NodeNetwork,merge 1/2
-engine/src/lyn/net/modifier.h,engine/src/LyN/NodeNetwork/NodeNetwork.h,merge-into,NodeNetwork/NodeNetwork,LyN::NodeNetwork,merge 1/2
-engine/src/lyn/net/natives.cpp,engine/src/LyN/NodeNetwork/NodeNetwork.cpp,merge-into,NodeNetwork/NodeNetwork,LyN::NodeNetwork,merge 2/2
-engine/src/lyn/net/natives.h,engine/src/LyN/NodeNetwork/NodeNetwork.h,merge-into,NodeNetwork/NodeNetwork,LyN::NodeNetwork,merge 2/2
+engine/src/lyn/net/modifier.cpp,engine/src/LyN/NodeNetwork/NodeNetwork.cpp,move,,LyN::NodeNetwork,merged in wave 5 (merge 1/2)
+engine/src/lyn/net/modifier.h,engine/src/LyN/NodeNetwork/NodeNetwork.h,move,,LyN::NodeNetwork,merged in wave 5 (merge 1/2)
+engine/src/lyn/net/natives.cpp,engine/src/LyN/NodeNetwork/NodeNetwork.cpp,move,,LyN::NodeNetwork,merged in wave 5 (merge 2/2)
+engine/src/lyn/net/natives.h,engine/src/LyN/NodeNetwork/NodeNetwork.h,move,,LyN::NodeNetwork,merged in wave 5 (merge 2/2)
 engine/src/lyn/obj/game_object.cpp,engine/src/LyN/Objects/GameObject.cpp,move,,LyN::Objects,
 engine/src/lyn/obj/game_object.h,engine/src/LyN/Objects/GameObject.h,move,,LyN::Objects,
 engine/src/lyn/obj/group.cpp,engine/src/LyN/Objects/Object.cpp,merge-into,Objects/Object,LyN::Objects,merge 3/3

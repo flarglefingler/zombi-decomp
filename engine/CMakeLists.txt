@@ -91,19 +91,12 @@ add_library(zd_engine STATIC
   src/LyN/Events/TrackList.cpp
   src/LyN/Events/Transport.cpp
   src/LyN/Events/EventModifier.cpp
-  src/LyN/Events/EventNatives.cpp
   src/LyN/Events/Tracks/Track.cpp
   src/LyN/Events/Tracks/TracksAnimation.cpp
-  src/LyN/Events/Tracks/action.cpp
   src/LyN/Events/Tracks/CameraOrder.cpp
   src/LyN/Events/Tracks/CinematicTrack.cpp
-  src/LyN/Events/Tracks/script.cpp
   src/LyN/Events/Tracks/Snapshot.cpp
-  src/LyN/Events/Tracks/sound.cpp
-  src/LyN/Events/Tracks/parameter.cpp
   src/LyN/Events/Tracks/Transform.cpp
-  src/LyN/Events/Tracks/trigger.cpp
-  src/LyN/Events/Tracks/video.cpp
   src/LyN/Camera/View.cpp
   src/LyN/Camera/CameraModifier.cpp
   src/LyN/Input/Input.cpp
@@ -128,8 +121,7 @@ add_library(zd_engine STATIC
   src/LyN/CollisionObject/Reaper.cpp
   src/LyN/Dynamics/Dyn.cpp
   src/LyN/Dynamics/DynamicsModifier.cpp
-  src/LyN/NodeNetwork/modifier.cpp
-  src/LyN/NodeNetwork/natives.cpp
+  src/LyN/NodeNetwork/NodeNetwork.cpp
   src/LyN/Physics/Queries.cpp
   src/LyN/Pilot/NavMesh.cpp
   src/LyN/Pilot/NavMeshFrame.cpp
@@ -141,11 +133,7 @@ add_library(zd_engine STATIC
   src/LyN/Pilot/EdgeLinkBuilder.cpp
   src/LyN/Navigation/Implementation.cpp
   src/LyN/Navigation/Path.cpp
-  src/LyN/NavigationModifier/NavFile.cpp
   src/LyN/NavigationModifier/NavModifier.cpp
-  src/LyN/NavigationModifier/nmob.cpp
-  src/LyN/NavigationModifier/nmob_modifier.cpp
-  src/LyN/NavigationModifier/delayed_placement.cpp
   src/LyN/Motion/MotionSetup/File.cpp
   src/LyN/Motion/HitSurface.cpp
   src/LyN/Motion/MotionSetup/MotionSetupModifier.cpp

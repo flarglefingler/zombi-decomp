@@ -7,6 +7,16 @@
 #include "Events/TrackList.h"
 #include "Events/Transport.h"
 #include "Objects/modifier.h"
+#include "Abi/Handles.h"
+#include "Gear/Types.h"
+
+// EventModifier (header): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   EventModifier.h                    (no class of its own)
+//   EventNatives.h                     (no class of its own)
+
+namespace LyN::Events {}  // namespace LyN::Events
 
 namespace LyN::Bink {
 struct Frame;
@@ -85,7 +95,7 @@ public:
     // 0x770770's walk of the tracks, with DAT_00DAD3B8 set while it runs (eventCueScale)
     void advance(f32 dt);
 
-    // The frame time of the advance in progress (DAT_00D93A64, which the sound track's apply tests: Events/Tracks/sound.h)
+    // The frame time of the advance in progress (DAT_00D93A64, which the sound track's apply tests: Events/Tracks/Track.h)
     f32 frameDt() const { return frameDt_; }
     std::vector<EventVideoFrame> videoFrames() const;
 
@@ -114,5 +124,19 @@ private:
     void applyCue(size_t track, size_t cue, f32 fraction);
     void stopTrack(size_t track);
 };
+
+}  // namespace LyN::Events
+
+namespace LyN::Events {
+
+// The EVE_* natives of the AI function table (Abi/AiFunctionTable.h), on an object's event
+// modifier (Events/EventModifier.h). A handle that isn't one does nothing.
+i64 EVE_IsTrackRunning(MDF* event, i64 track);   // 451, 0x7725C0
+void EVE_PlayAll(MDF* event);                    // 452, 0x772760
+void EVE_PlayTrack(MDF* event, i64 track);       // 453, 0x772920
+void EVE_StopAll(MDF* event);                    // 463, 0x773DA0
+void EVE_ReinitAll(MDF* event);                  // 454, 0x772A80
+i64 EVE_GetCurrentFrameNumber(MDF* event);       // 2196, 0x772320
+void EVE_Skip(MDF* event);                       // 2719, 0x829D80: empty on PC
 
 }  // namespace LyN::Events

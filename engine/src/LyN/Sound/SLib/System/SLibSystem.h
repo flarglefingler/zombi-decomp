@@ -306,7 +306,7 @@ public:
     // The instance's playback clock in seconds (slib::ai vt+0x78 and vt+0x7C, 0xC32E10 / 0xC32F30): how far its wave has
     // been played by the mixer, which advances as the audio is pulled (the platform voice's samples played), not by the
     // game's time. None for an instance that has no clock (a scene mix, a multi-player) or that is gone. The event
-    // tracks of type 10 follow it (Events/Tracks/sound.h, SA-020)
+    // tracks of type 10 follow it (Events/Tracks/Track.h, SA-020)
     std::optional<f32> playPosition(InstanceId id) const;
 
     // Whether anything pulls the mixer (render): false when the host found no audio device, so no instance has a clock to
