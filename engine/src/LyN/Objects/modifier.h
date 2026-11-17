@@ -68,16 +68,16 @@ public:
     // The render flag (+0xC bit 8; MDF_ControlRenderSet 653, 0x752BE0; MDF_IsRender 663, 0x753970).
     // [I] It starts set: the files' own bit (the header's bit 2, 0x63EBC0) is read for the visuals,
     // the lights, the lens flares and the particle systems only, every object's
-    // (K3D/Visual/visual_modifier.h, K3D/light_modifier.h, K3D/lensflare_modifier.h, Particles/ParticleModifier.h).
+    // (K3D/Visual/VisualModifier.h, K3D/LightModifier.h, K3D/LensFlare.h, Particles/ParticleModifier.h).
     bool rendered() const { return rendered_; }
     void renderedSet(bool on) { rendered_ = on; }
 
     // vt+0xA0: MDF_ControlRenderSet changed the render flag while the object renders (+0x14 & 0x40):
-    // a visual registers its item or takes it out (K3D/Visual/visual_modifier.h); the others ignore it.
+    // a visual registers its item or takes it out (K3D/Visual/VisualModifier.h); the others ignore it.
     virtual void renderChanged(bool render) { (void)render; }
 
     // vt+0x5C (from the object's 0x632B40, OBJ_SetViewportVisibility): the viewport bits under
-    // `mask` replaced by `value`'s. A visual's sends them to its instance (K3D/Visual/visual_modifier.h,
+    // `mask` replaced by `value`'s. A visual's sends them to its instance (K3D/Visual/VisualModifier.h,
     // 0x756450), a table's to its links' objects (Tables/TableModifier.h, 0x69EE80); the others do nothing.
     virtual void viewportVisibilitySet(u32 value, u32 mask) {
         (void)value;
@@ -138,7 +138,7 @@ public:
 
     // vt+0x40: its object's state changed (0x63DB30 hands every modifier the change flags: 1 the
     // render state, 2 the matrix, 8 the dynamic state, ...). The light and visual modifiers
-    // register their items here (K3D/light_modifier.h, K3D/Visual/visual_modifier.h), the skeleton hands
+    // register their items here (K3D/LightModifier.h, K3D/Visual/VisualModifier.h), the skeleton hands
     // its object's matrix on to the skinned visuals (Skeleton/SkeletonModifier.h).
     virtual void stateChange(u32 flags) {}
 

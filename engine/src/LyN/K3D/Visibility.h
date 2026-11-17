@@ -6,7 +6,7 @@
 
 #include "Gear/InlineVec.h"
 #include "Gear/Math/Math.h"
-#include "K3D/Occluder/occluder_select.h"
+#include "K3D/Occluder/OccluderSelect.h"
 #include "World/World.h"
 
 // Sector visibility, after K3D_VisibilityManager (0x47BFF0, DAT_00D93DCC): the render side of
@@ -16,17 +16,40 @@
 // outline) and through its visible list, and draws only the items of the sectors it reached
 // whose bounding volume is inside the volume it reached them through (0x47DDD0). Sector 0 holds
 // the objects in no sector and is always drawn. Notes: docs/formats/world.md (Sectors).
+//
+// The file holds, in order: SectorList (the sectors one object is in), WorldBox (a bounding volume as the sector
+// queries see it), ViewVolume (a convex volume of outward planes), SectorCamera (what a traversal needs of a view),
+// SectorView (one view's result and the item tests against it) and SectorSystem (the manager: the sectors, their
+// spatial tree, the portals and the occluders, with the traversal that fills a SectorView). The code is
+// Visibility.cpp; the diagnostics print is VisibilityInspect.cpp. Specified in docs/formats/world.md (Sectors).
 namespace LyN::K3D {
+
+// How many sectors the manager keeps: a sector index is one byte.
+inline constexpr size_t kSectorTableSize = 256;
+
+// A sector index as the per-sector arrays take it: the view's first-pair table is indexed by the index's low byte.
+inline constexpr int kSectorIndexMask = 0xFF;
+
+// An object is in at most eight sectors (0x63E1E0: the highest level first, at most 8).
+inline constexpr u32 kMaxObjectSectors = 8;
+
+// The sectors a query keeps (0x4A3000, 0x4A2EC0): no caller asks for more than ten.
+inline constexpr u32 kMaxQuerySectors = 10;
+
+// The level mask that takes the sectors of every level (a query's `mask`).
+inline constexpr u8 kAllLevels = 0xFF;
 
 // The sectors an object is in (mau16_Secto, obj+0x3C, and the count at obj+0x4C). Every object
 // starts in sector 0 (0x632250); its lights, visuals and particles are items of these sectors.
 struct SectorList {
-    u16 sector[8] = {};
+    u16 sector[kMaxObjectSectors] = {};
     u8 count = 1;
 
-    bool contains(u16 s) const {
-        for (u8 i = 0; i < count; i++)
-            if (sector[i] == s) return true;
+    bool contains(u16 sectorIndex) const {
+        for (u8 i = 0; i < count; i++) {
+            if (sector[i] == sectorIndex) return true;
+        }
+
         return false;
     }
 };
@@ -60,7 +83,7 @@ struct SectorCamera {
     f32 nearDistance = 0.05f;  // DAT_00D93D64 (frustum +0xA4): how close to a portal counts as at it
     f32 farDistance = 3000;    // DAT_00D93CA4: 1.05 x the depth from the near to the far plane
 
-    // The view's occlusion state (manager matrices, near plane, direction; K3D/Occluder/occluder.h). Without
+    // The view's occlusion state (manager matrices, near plane, direction; K3D/Occluder/Occluder.h). Without
     // it the traversal gathers no occluders.
     const OcclusionView* occlusion = nullptr;
 
@@ -73,8 +96,9 @@ struct SectorView {
     // No sectors are loaded or sector culling is off (ZD_NO_SECTORS). A camera outside every
     // sector still tests every sector's items against the view frustum (0x47E0A0 -> 0x47D820).
     bool everything = true;
-    std::vector<u16> cameraSectors;  // where the traversal started
-    std::vector<ViewVolume> volumes; // volumes[0] is the camera frustum
+    std::vector<u16> cameraSectors;   // where the traversal started
+    std::vector<ViewVolume> volumes;  // volumes[0] is the camera frustum
+
     struct Pair {
         u16 sector = 0;
         u32 volume = 0;
@@ -85,13 +109,15 @@ struct SectorView {
         std::vector<PlaneGroup> groups;
     };
 
-    std::vector<Pair> pairs;               // in traversal order, at most 1000 (0x47C540)
-    std::array<i32, 256> first = [] {      // per sector, its first pair (-1 none)
-        std::array<i32, 256> a;
-        a.fill(-1);
-        return a;
+    std::vector<Pair> pairs;  // in traversal order, at most 1000 (0x47C540)
+
+    std::array<i32, kSectorTableSize> first = [] {  // per sector, its first pair (-1 none)
+        std::array<i32, kSectorTableSize> table;
+        table.fill(-1);
+        return table;
     }();
-    std::array<f32, 4> nearPlane{};        // the camera's near plane (DAT_00D93D00), for the far tests
+
+    std::array<f32, 4> nearPlane{};  // the camera's near plane (DAT_00D93D00), for the far tests
     f32 farDistance = 3000;
 
     // Whether any of the sectors in the list was reached.
@@ -149,7 +175,8 @@ public:
     // 0x602340: ViD_SectoUpdateApply searches with spheres of radius .1, 1, then 10 until
     // it finds a sector, before limiting the actor's list to its requested capacity.
     // (the list of a query's sectors: at most 10, kept on the stack)
-    using Found = Gear::InlineVec<u16, 16>;
+    static constexpr size_t kFoundCapacity = 16;  // room for the ten a query keeps [I]
+    using Found = Gear::InlineVec<u16, kFoundCapacity>;
     Found applyQuery(Gear::Vec3 point, u32 max) const;
 
     // 0x600E50: raising a sector also raises the sectors in its au32_Actif list.
@@ -179,13 +206,14 @@ private:
         u16 index = 0;
         std::string name;
         u32 flags = 0;
-        u8 levelMask = 1;          // +0xA: 1 << u8_Level
-        bool located = false;      // in the spatial tree (0x4A30D0): index >= 1, a volume, not flag 0x40
-        bool alwaysListed = false; // +0xE: flags 0x180
+        u8 levelMask = 1;           // +0xA: 1 << u8_Level
+        bool located = false;       // in the spatial tree (0x4A30D0): index >= 1, a volume, not flag 0x40
+        bool alwaysListed = false;  // +0xE: flags 0x180
         bool hasBox = false;
         Gear::Vec3 center, half;   // the box volume (0x50DE20)
         std::vector<u16> visible;  // visible links (0x4A3810 -> 0x50C6D0), in list order
         std::vector<u16> active;   // +0x144: sectors raised with this sector (0x600E50)
+
         struct Link {
             u16 sector;
             u32 portal;
@@ -199,9 +227,9 @@ private:
         std::vector<Gear::Vec3> vertices;  // welded (0xB72F10)
         Gear::Vec3 normal;                 // the plane through the first three (0xB72850)
         f32 d = 0;
-        Gear::Vec3 center;                 // the vertices' average and the farthest one's distance
+        Gear::Vec3 center;  // the vertices' average and the farthest one's distance
         f32 radius = 0;
-        u16 a = 0, b = 0;                  // a: the sector on the positive side (0x4A2C80)
+        u16 a = 0, b = 0;  // a: the sector on the positive side (0x4A2C80)
         bool linked = false;
     };
 
@@ -220,13 +248,17 @@ private:
         std::vector<u16> sectors;
     };
 
+    // The worlds' sectors by index, as build() claims them (0x6EB110)
+    using SectorTable = std::array<const LyN::World::Sector*, kSectorTableSize>;
+
     i32 buildTree(const std::vector<u16>& list);
 
     // The queries' working lists stay on the stack: a query keeps at most twice `max` hits (max <= 10 in every
     // caller) and the sectors are 256.
-    using Hits = Gear::InlineVec<Hit, 32>;
-    using Visited = std::array<u8, 256>;
-    Found pointQuery(Gear::Vec3 p, u8 mask, u32 max) const;       // 0x4A3000
+    static constexpr size_t kHitCapacity = 32;  // twice the ten a query keeps, and room [I]
+    using Hits = Gear::InlineVec<Hit, kHitCapacity>;
+    using Visited = std::array<u8, kSectorTableSize>;
+    Found pointQuery(Gear::Vec3 point, u8 mask, u32 max) const;   // 0x4A3000
     Found boxQuery(const WorldBox& box, u8 mask, u32 max) const;  // 0x4A2EC0
     void boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap, Hits& hits, Visited& visited) const;  // 0x4A2AB0
     Found keepHighest(const Hits& hits, u32 max) const;  // 0x4A28D0
@@ -235,23 +267,24 @@ private:
     // and each sector's list of them (the sector's +0xC array)
     struct OccluderPass {
         std::vector<Occluder> work;
-        std::array<std::vector<Occluder*>, 256> bySector;
+        std::array<std::vector<Occluder*>, kSectorTableSize> bySector;
         u32 stamp = 0;
     };
 
-    void traverseSector(u16 sector, u32 volume, bool followVisible, const SectorCamera& cam, SectorView& out,
-                        std::vector<u8>& busy, OccluderPass* occ, std::vector<Occluder*> carried) const;  // 0x4A1FE0
-    void traversePortal(u32 portal, u32 volume, u16 dest, const SectorCamera& cam, SectorView& out,
-                        std::vector<u8>& busy, OccluderPass* occ,
+    void traverseSector(u16 sector, u32 volume, bool followVisible, const SectorCamera& camera, SectorView& out,
+                        std::vector<u8>& busy, OccluderPass* occluders,
+                        std::vector<Occluder*> carried) const;  // 0x4A1FE0
+    void traversePortal(u32 portal, u32 volume, u16 dest, const SectorCamera& camera, SectorView& out,
+                        std::vector<u8>& busy, OccluderPass* occluders,
                         const std::vector<Occluder*>& carried) const;  // 0x50B800
-    bool portalInVolume(const Portal& p, const ViewVolume& v, const SectorView& out) const;  // 0x50BE40
+    bool portalInVolume(const Portal& portal, const ViewVolume& volume, const SectorView& out) const;  // 0x50BE40
 
-    std::array<Sector, 256> sectors_{};
+    std::array<Sector, kSectorTableSize> sectors_{};
     std::vector<u16> located_;  // the spatial tree's sectors, by index
     std::vector<Node> tree_;  // tree_[0] the root when there are located sectors
     std::vector<Portal> portals_;
     std::vector<Occluder> occluders_;  // the registered entries, in registration order
-    std::array<std::vector<u32>, 256> occluderSectors_{};  // per sector, indices into occluders_
+    std::array<std::vector<u32>, kSectorTableSize> occluderSectors_{};  // per sector, indices into occluders_
 };
 
 }  // namespace LyN::K3D

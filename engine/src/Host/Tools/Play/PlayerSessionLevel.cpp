@@ -10,7 +10,7 @@
 #include "CollisionObject/COB.h"
 #include "Gear/Logging/Log.h"
 #include "Gear/ThreadQos.h"
-#include "K3D/world_visuals.h"
+#include "K3D/WorldVisuals.h"
 #include "Abi/AiModel.h"
 #include "AiNative/AiNativeModifier.h"
 #include "Tools/Play/PlayerSession.h"

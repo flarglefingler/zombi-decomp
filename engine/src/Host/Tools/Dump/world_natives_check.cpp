@@ -3,7 +3,7 @@
 #include <cstdio>
 
 #include "CollisionObject/COB.h"
-#include "K3D/Visual/visual.h"
+#include "K3D/Visual/Visual.h"
 #include "Texts/DialogSDK.h"
 
 namespace Host::Tools {

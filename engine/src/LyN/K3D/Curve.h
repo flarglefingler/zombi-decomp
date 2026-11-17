@@ -4,8 +4,12 @@
 
 #include "Resource/ResourceContainer.h"
 
-// Curves (.crv, tag CRV_). Loader 0xB61080; evaluation 0xB61450 (0xB61880 normalises x,
-// 0xB614C0 interpolates the samples). Used for colour remapping, sound and gameplay tuning.
+// Curve: a .crv resource (tag CRV_): samples (x, y, two parameters and the type of the segment to the next one) over a
+// range, evaluated to a float (evaluate) or, for a colour curve, to a packed colour (evaluateColor).
+// Loader 0xB61080; evaluation 0xB61450 (0xB61880 normalises x, 0xB614C0 interpolates the samples).
+// Used for colour remapping, sound and gameplay tuning.
+// Was: curve.h / curve.cpp.
+// Specified in docs/formats/postprocess.md (Curves).
 namespace LyN::K3D {
 
 struct Curve {

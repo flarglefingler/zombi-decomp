@@ -1,5 +1,5 @@
 // K3D_material_Projector's draw (shaders/material/ProjectorMaterial.metal): a run-time item's Projector
-// layer with projections (a material animation instance's, K3D/MaterialAnimation/material_anim_projector.h), drawn in the
+// layer with projections (a material animation instance's, K3D/MaterialAnimation/MaterialAnimationProjector.h), drawn in the
 // forward pass with the transparent list (its pass mask, 0x4FE890: 0x808088, 0x20808088 lit, with a
 // projection or FORCE_PROJECTION, else nothing), never into the spot shadow maps (vt+0x2C 0x54A8B0
 // excludes pass 2). docs/formats/material.md, Projector; docs/gameplay/gore.md 7.2.

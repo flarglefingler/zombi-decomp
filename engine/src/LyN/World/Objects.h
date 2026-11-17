@@ -9,12 +9,11 @@
 
 #include "AiNative/curves.h"
 #include "BigFile/Archive.h"
-#include "K3D/MaterialAnimation/material_anim_commands.h"
+#include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/EffectModifier.h"
-#include "K3D/GpuSprite/sprite_pack_manager.h"
+#include "K3D/GpuSprite/SpritePack.h"
 #include "Events/EventModifier.h"
 #include "K3D/Scene.h"
-#include "K3D/Trail.h"
 #include "Objects/GameObject.h"
 #include "World/ObjectLists.h"
 
@@ -362,12 +361,12 @@ public:
     // vectors the world keeps between calls, valid until the next call of the same list: a caller that wants
     // to keep one copies it.
     //
-    // The light items registered by the objects' light modifiers (K3D/light_modifier.h), in object
+    // The light items registered by the objects' light modifiers (K3D/LightModifier.h), in object
     // order. [I] The view collects them sector by sector (0x4A93C0); these objects are all in
     // sector 0 so far.
     const std::vector<LyN::K3D::LightItem>& lightItems() const;
 
-    // The visual items registered by the objects' visual modifiers (K3D/Visual/visual_modifier.h), in
+    // The visual items registered by the objects' visual modifiers (K3D/Visual/VisualModifier.h), in
     // object order, with this frame's skin palettes: the first-person body's parts.
     const std::vector<LyN::K3D::VisualItem>& visualItems() const;
 
@@ -385,13 +384,13 @@ public:
     // [I] The K3D render's update of the objects' registered items (obj::Modifier::renderUpdate:
     // the particle systems' steps, 0x538420; the material animations' layers, 0x529FF0 -> 0x52A470),
     // once a frame after the flush, with the frame's dt; first the render list's material-animation
-    // messages the frame posted (0xB60CF0 at the render's start, K3D/MaterialAnimation/material_anim_commands.h).
+    // messages the frame posted (0xB60CF0 at the render's start, K3D/MaterialAnimation/MaterialAnimation.h).
     void renderUpdate(f32 dt, Gear::Vec3 viewBackward);
 
-    // The render list the MATANIM natives post to (K3D/MaterialAnimation/material_anim_commands.h)
+    // The render list the MATANIM natives post to (K3D/MaterialAnimation/MaterialAnimation.h)
     LyN::K3D::MatAnimCommands& matAnimCommands() { return matAnimCommands_; }
 
-    // The GPU sprite packs (the device's DAT_00D941D0, K3D/GpuSprite/sprite_pack_manager.h), which
+    // The GPU sprite packs (the device's DAT_00D941D0, K3D/GpuSprite/SpritePack.h), which
     // the shape sprite generators fill in renderUpdate and which advance by its dt after them
     LyN::K3D::SpritePackManager& spritePacks() { return spritePacks_; }
     const LyN::K3D::SpritePackManager& spritePacks() const { return spritePacks_; }

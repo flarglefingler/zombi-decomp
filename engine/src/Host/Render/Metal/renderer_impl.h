@@ -24,8 +24,8 @@
 
 #include "Gear/Logging/Log.h"
 #include "Bink/BinkPlayer.h"
-#include "K3D/texture_projector.h"
-#include "K3D/GpuSprite/sprite_pack_manager.h"
+#include "K3D/Textures.h"
+#include "K3D/GpuSprite/SpritePack.h"
 #include "Particles/ParticleSystem.h"
 
 namespace Host::Render {
@@ -714,7 +714,7 @@ struct DrawItem {
     u32 paletteBytes = 0;  // what of it the draw reads
     f32 maxZ = 1;
 
-    // A run-time object's layer of a material animation instance (K3D/MaterialAnimation/material_anim.h): its
+    // A run-time object's layer of a material animation instance (K3D/MaterialAnimation/MaterialAnimation.h): its
     // SplashRabbids values (f4_Curves at its own clock, f4_Color.w), which replace the material's
     const LyN::K3D::MatAnimDraw::Layer* matAnim = nullptr;
 
@@ -811,7 +811,7 @@ struct Renderer::Impl {
     id<MTLTexture> tvViewCopy;
     id<MTLTexture> gammaTarget;
 
-    // The game's viewport in a window of another aspect (Camera/display_viewport.h): the whole frame is
+    // The game's viewport in a window of another aspect (Camera/View.h): the whole frame is
     // drawn at the viewport's size into viewportTarget, then set into the window over the uncovered
     // part's colour by viewportPass (zd/core/gamma.metal, ps_DisplayViewport)
     id<MTLRenderPipelineState> viewportPass;

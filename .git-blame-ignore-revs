@@ -147,3 +147,9 @@ cd1ee4ddedc6a929a7be38d9ea2998b8f3e03983
 dcb814ab2378570b44acc32e3e67c6db1bf057ea
 # wave 5.2b: the readability rewrite of MotionSetup, Physics, Dynamics, CollisionObject (MtnEffector, File, MotionSetupModifier, MotionBody, Queries, Dyn, DynamicsModifier, COB, Reaper, CollisionModifier)
 f04df1b00fce234d157c7a5428dffa510edb145f
+# wave 5.3a: the readability rewrite of K3D (Scene, Curve, EffectModifier, LensFlare, Lights, LightModifier, Textures, WorldVisuals, Material, ObjectVolume, RenderParamsManager)
+413340f727dacd4491c85f996fe0b9bac64bb852
+# wave 5.3b: the readability rewrite of K3D (Visibility, Occluder, OccluderFile, OccluderSelect, OccluderNarrow, ShapeSpriteGen, SpritePack, MaterialAnimation, MaterialAnimationProjector)
+b967a0b49ef556ebe97e3272740a6b861dbd9391
+# wave 5.3c: the readability rewrite of K3D Visual, Camera, RenderParams and Particles (Visual, Skin, VisualModifier, GeometricRay, View, CameraModifier, RenderParamsModifier, ParticleModifier, ParticleDefinitions, ParticleVolume, ParticleSystem, ParticleSimulation, ParticleGeometry)
+dba71d16f5d549ac481786a0bb26614968512388

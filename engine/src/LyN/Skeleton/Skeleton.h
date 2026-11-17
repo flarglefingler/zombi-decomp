@@ -40,7 +40,7 @@ public:
     // The bind pose's inverse per bone (skn+0x38): each bone's matrix in the object's space at bind
     // (skn+0x18: its local times its parent's, 0x4B0EE0; a root's local) inverted (0x4B0A90), at
     // the end of the load (0x635D20). A skinned mesh's vertices are in the object's space at bind,
-    // and its palette takes them to the bones' (K3D/Visual/skin.h).
+    // and its palette takes them to the bones' (K3D/Visual/Skin.h).
     const std::vector<Gear::Mat4>& invBind() const { return invBind_; }
 
     // skn+0x18: each bone's matrix in the object's space at bind (TBL_DuplicateShapeObj's)

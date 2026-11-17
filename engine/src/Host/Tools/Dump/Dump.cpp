@@ -12,7 +12,7 @@
 // (docs/formats/census.md 3): a joint weighed 0 is the bind pose, 0xFF the pose, between the pose
 // towards the bind pose; a blend rescales alpha by the weights.
 // zd_dump <Data dir> --check-render-sort <file>
-// The view's list sort (K3D/render_list.h) against the exe's own results (tools/render_sort_golden.py).
+// The view's list sort (K3D/WorldVisuals.h) against the exe's own results (tools/render_sort_golden.py).
 // zd_dump <Data dir> --check-occluders <file>
 // The occluders (K3D/Occluder/) against the exe's own results (tools/occluder_golden.py).
 // zd_dump <Data dir> --check-view-pointer
@@ -35,7 +35,7 @@
 // Prints character-controller shapes (.dyn, docs/formats/physics.md).
 // zd_dump <Data dir> --skin <.vii, .lod or .geo> <.skn>
 // Prints a skinned mesh's skin (docs/formats/visual.md, Skinned meshes) and checks it in the
-// skeleton's bind pose: its vertices through the palette the draws take (K3D/Visual/skin.h, with each
+// skeleton's bind pose: its vertices through the palette the draws take (K3D/Visual/Skin.h, with each
 // bone's bind matrix as its owner) and the vertex shader's blend (shaders/include/OpGeom.h), which
 // must give the mesh's own positions back. Prints the largest difference.
 
@@ -68,16 +68,15 @@
 
 #include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
-#include "K3D/light.h"
-#include "K3D/light_modifier.h"
+#include "K3D/Lights.h"
+#include "K3D/LightModifier.h"
 #include "K3D/Material.h"
-#include "K3D/Visual/skin.h"
-#include "K3D/Visual/visual.h"
+#include "K3D/Visual/Skin.h"
+#include "K3D/Visual/Visual.h"
 #include "Math/matrix.h"
 #include "Skeleton/Skeleton.h"
 #include "Texts/DialogTexts.h"
-#include "Particles/ParticleEmitterDefinition.h"
-#include "Particles/ParticleSystemDefinition.h"
+#include "Particles/ParticleDefinitions.h"
 #include "World/World.h"
 #include "Gear/Logging/DebugSwitches.h"
 

@@ -11,31 +11,109 @@
 #include "BigFile/Archive.h"
 #include "Gear/Math/Math.h"
 #include "Events/TrackList.h"
-#include "K3D/AssetCache.h"
 #include "K3D/Curve.h"
-#include "K3D/lensflare.h"
-#include "K3D/Occluder/occluder_file.h"
-#include "K3D/light.h"
-#include "K3D/lightmap.h"
+#include "K3D/LensFlare.h"
+#include "K3D/Occluder/OccluderFile.h"
+#include "K3D/Lights.h"
+#include "K3D/Textures.h"
 #include "K3D/Material.h"
-#include "K3D/MaterialAnimation/material_anim.h"
+#include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/ObjectVolume.h"
-#include "K3D/texture.h"
 #include "K3D/Visibility.h"
-#include "K3D/Visual/visual.h"
+#include "K3D/Visual/Visual.h"
 #include "Math/Trmatrix.h"
 #include "Particles/ParticleVolume.h"
 #include "World/World.h"
+#include "Gear/Types.h"
+
+// Scene (header): the loader of the parsed assets, and the scene the level's worlds are placed into.
+//  - AssetCache: one of the loader's key -> parsed file maps; each entry remembers the generation of its last use.
+//  - Assets: loads a parsed file by key (meshes, materials, textures, lights, curves, lens flares, occluders, particle
+//    volumes, visual instances) and caches it, like the engine's key-based loader.
+//  - DrawInstance, SceneLight, LightItem, VisualShData, VisualItem, SceneLensFlare, SceneOccluder, SceneRenderParams,
+//    SceneParticles: what a placed object gives the renderer (its visuals, lights, flares, occluders, volumes and
+//    particle systems), or what a run-time object's modifier registers with the visibility manager.
+//  - SceneSoundObject, ScenePlacement, SceneCollisionObject, SceneMotionObject, SceneAiObject: what a placed object
+//    gives the engine's other systems (sound, collision, MOTION, the gamecode's objects).
+//  - ObjectPlacement: a level object the engine's world runs, as the renderer takes it every frame.
+//  - Scene: every list of the above for a set of worlds, filled by buildScene; sampleProbeClouds finds an
+//    instance's SH.
+// Was: scene.h, asset_cache.h
+// Specified by: docs/formats/world.md, docs/formats/lighting.md, docs/formats/visual.md, docs/engine.md (scene
+// assembly, level objects that move).
 
 namespace LyN::K3D {
+
+// The numbers the scene's structures are sized by (the SH block's, kShCoefficientCount, is K3D/Lights.h's)
+constexpr size_t kInstanceColorChannels = 4;  // f4_ExtraColor: red, green, blue, alpha
+constexpr size_t kExtraParamCount = 3;        // f3_ExtraParam, VIS_InstanceExtraSet: three floats
+constexpr size_t kPrecompGroupCount = 4;  // the precomputed-light group factors (rdp::Modifier params 0x6E..0x71)
+
+// What a draw instance or a visual item holds before its visual instance sets it
+constexpr u8 kDefaultZList = 3;  // the .vii's u8_ZList
+constexpr u8 kAllLightsMask = 0xFF;  // mu8_LightMask: a forward light needs a bit in common (0x4CF280)
+constexpr u32 kAllViewportsVisible = 0xFFFF;  // vi +0x1C: visible in every viewport
+constexpr u32 kWhiteInstanceColor = 0xFFFFFFFF;  // 0x7DB1E0: the colour before VIS_InstanceColorSet
+
+// One of k3d::Assets' key -> parsed file maps. Each entry remembers the generation of its last use
+// (Assets::beginGeneration: a level state's change), so the entries the new level state never asked
+// for can be let go once nothing else holds them (`dropUnused`); a file parsed again makes the same
+// object, so a dropped entry costs only that parse.
+template <class T>
+class AssetCache {
+public:
+    // The entry for `key` (a null pointer is a valid entry: a LOD set's plain mesh), or nullptr
+    // when there is none. Marks it used in `generation`.
+    const std::shared_ptr<const T>* find(u32 key, u64 generation) {
+        auto entry = entries_.find(key);
+        if (entry == entries_.end()) return nullptr;
+
+        entry->second.generation = generation;
+        return &entry->second.value;
+    }
+
+    void put(u32 key, std::shared_ptr<const T> value, u64 generation) {
+        entries_[key] = Entry{std::move(value), generation};
+    }
+
+    // Replaces an entry's value without counting as a use (its owner changes it in place)
+    void replace(u32 key, std::shared_ptr<const T> value) {
+        if (auto entry = entries_.find(key); entry != entries_.end()) entry->second.value = std::move(value);
+    }
+
+    // Lets go of the entries last used before `generation` that only this map holds. Returns how many.
+    size_t dropUnused(u64 generation) {
+        size_t dropped = 0;
+        for (auto entry = entries_.begin(); entry != entries_.end();) {
+            if (entry->second.generation < generation && entry->second.value.use_count() <= 1) {
+                entry = entries_.erase(entry);
+                dropped++;
+            } else {
+                ++entry;
+            }
+        }
+
+        return dropped;
+    }
+
+    size_t size() const { return entries_.size(); }
+
+private:
+    struct Entry {
+        std::shared_ptr<const T> value;
+        u64 generation = 0;
+    };
+
+    std::unordered_map<u32, Entry> entries_;
+};
 
 // Loads parsed assets by key and caches them, like the engine's key-based loader.
 // A key that fails to load is remembered, logged once, and returns nullptr afterwards.
 class Assets {
 public:
-    explicit Assets(const LyN::BigFile::Library& library) : lib_(library) {}
+    explicit Assets(const LyN::BigFile::Library& library) : library_(library) {}
 
-    const LyN::BigFile::Library& library() const { return lib_; }
+    const LyN::BigFile::Library& library() const { return library_; }
 
     struct Mesh {
         RenderMesh render;
@@ -91,9 +169,9 @@ public:
 private:
     std::optional<LyN::Resource::Resource> load(u32 key);
     bool failedBefore(u32 key);
-    void markFailed(u32 key, const char* what, const std::exception& e);
+    void markFailed(u32 key, const char* what, const std::exception& error);
 
-    const LyN::BigFile::Library& lib_;
+    const LyN::BigFile::Library& library_;
     std::mutex mutex_;
     u64 generation_ = 1;  // beginGeneration's count
     AssetCache<Mesh> meshes_;
@@ -111,35 +189,36 @@ private:
 
 struct DrawInstance {
     u32 objectKey = 0;
-    u32 viiKey = 0;        // visual instance
+    u32 viiKey = 0;  // visual instance
 
     // lightmap .tex from the world's .lml, 0 if none or dynamic (0x5297C0); an RNM entry's slot 1
     u32 lightmapKey = 0;
     u32 lightmapRnmKeys[2] = {};  // an RNM entry's slots 2 and 3 (stages 10 and 11); 0 for a plain lightmap
-    bool hasSh = false;    // 0x4D04E0: dynamic and unlightmapped uses SH even when no cloud hits
-    u8 dynamicState = 0;   // the object's mu8_DynamicState: 3 or more takes SH (0x529FF0)
-    f32 sh[16] = {};       // PS_SHData c0..c3; 0x5AE200 zeros the block before its first hit
+    bool hasSh = false;  // 0x4D04E0: dynamic and unlightmapped uses SH even when no cloud hits
+    u8 dynamicState = 0;  // the object's mu8_DynamicState: 3 or more takes SH (0x529FF0)
+    f32 sh[kShCoefficientCount] = {};  // PS_SHData c0..c3; 0x5AE200 zeros the block before its first hit
 
     // The render-parameter settings' precomputed-light group whose factor scales its lightmap or
     // its SH (0x529FF0 -> the render instance's +0xC0, 0x5AF630): a lightmapped instance's the
     // .vii's (+0x10D), an SH one's the cloud's of its last hit (the block's +0x40, 0 before one)
     u8 precompGroup = 0;
-    f32 instanceColor[4] = {1, 1, 1, 1};  // f4_ExtraColor (the .vii's instanceColor)
-    f32 extraParam[3] = {};               // f3_ExtraParam (the .vii's extra)
+    f32 instanceColor[kInstanceColorChannels] = {1, 1, 1, 1};  // f4_ExtraColor (the .vii's instanceColor)
+    f32 extraParam[kExtraParamCount] = {};  // f3_ExtraParam (the .vii's extra)
     u32 meshKey = 0;
     Gear::Mat4 transform;
     std::vector<u32> partMaterials;  // .mta key per mesh part (0 = none)
     std::vector<u8> partNoMaterial;  // 1: the material list's slot for this part is empty; the game has
-                                     // no material to draw it with, so it isn't drawn
-    u8 zList = 3;          // the .vii's u8_ZList: the transparent list sorts by it first (0x4D10D0)
-    u8 lightMask = 0xFF;   // the .vii's mu8_LightMask: a forward light needs a bit in common (0x4CF280)
-    u32 drawMask = 0;      // the .vii's fileDrawMask: 0x400000 casts shadows (0x4D0AB0), 0x4 back-face culled
+
+    // no material to draw it with, so it isn't drawn
+    u8 zList = kDefaultZList;  // the .vii's u8_ZList: the transparent list sorts by it first (0x4D10D0)
+    u8 lightMask = kAllLightsMask;  // the .vii's mu8_LightMask: a forward light needs a bit in common (0x4CF280)
+    u32 drawMask = 0;  // the .vii's fileDrawMask: 0x400000 casts shadows (0x4D0AB0), 0x4 back-face culled
     u32 viewportVisibility = 0;  // the .vii's viewportVisibilityFlags (+0x88)
 
     // the .vii's mf32_AutoFarCullDistFactor (+0xA8): the item's view distance (cullDistance)
     f32 farCullFactor = 1;
-    u32 instanceFlags = 0; // the .vii's instanceFlags: bits 1, 2, 4 mirror an axis (each flips the culling)
-    SectorList sectors;    // its object's sectors (0x63E1E0): drawn only when a view reaches one of them
+    u32 instanceFlags = 0;  // the .vii's instanceFlags: bits 1, 2, 4 mirror an axis (each flips the culling)
+    SectorList sectors;  // its object's sectors (0x63E1E0): drawn only when a view reaches one of them
 
     // A LOD set with more than one level (.lod): each level's mesh and materials, level 0 being
     // meshKey / partMaterials. The renderer picks one per frame (0x537810). Empty otherwise.
@@ -162,25 +241,25 @@ struct SceneLight {
     u32 objectKey = 0;
     u32 ligKey = 0;
     std::shared_ptr<const Light> light;
-    Gear::Mat4 transform;   // object transform (rows = axes)
+    Gear::Mat4 transform;  // object transform (rows = axes)
     Gear::Vec3 position;
-    Gear::Vec3 direction;   // the object's Y axis: where spots and box lights point
+    Gear::Vec3 direction;  // the object's Y axis: where spots and box lights point
     std::optional<LyN::Events::EventSpin> spin;  // its event track turns it (the Ravens Flat disco lights)
-    SectorList sectors;     // its object's sectors
+    SectorList sectors;  // its object's sectors
 };
 
-// A light item of a run-time object (its light modifier's, K3D/light_modifier.h): placed like a
+// A light item of a run-time object (its light modifier's, K3D/LightModifier.h): placed like a
 // scene light, with the multiplier and flags its light has now (the gamecode sets them with
 // MDF_Setf / MDF_Seti). It exists while it's registered with the visibility manager, which is
 // while its object shows its lights (0x63F550); the renderer collects the registered items every
 // frame like the scene's lights (Renderer::setLightItems).
 struct LightItem {
-    SceneLight placed;   // placed.light: the .lig as loaded
+    SceneLight placed;  // placed.light: the .lig as loaded
     f32 multiplier = 0;  // LIG +0xB0 now
-    u32 flags = 0;       // LIG +0xA4 now
+    u32 flags = 0;  // LIG +0xA4 now
 };
 
-// A visual item of a run-time object (its visual modifier's, K3D/Visual/visual_modifier.h): the visual
+// A visual item of a run-time object (its visual modifier's, K3D/Visual/VisualModifier.h): the visual
 // instance placed by its object. It exists while it's registered with the visibility manager,
 // which is while its object shows its visuals (0x63F550); the renderer draws the registered items
 // every frame like the scene's instances (Renderer::setVisualItems). A skinned mesh a skeleton
@@ -190,28 +269,28 @@ struct LightItem {
 // 16 coefficients and starts its cached tetrahedron at -1. 0x4D0570 overwrites the
 // coefficients and frame stamp only on a hit; 0x529FF0 leaves them after a miss.
 struct VisualShData {
-    f32 coefficients[16] = {};
-    u8 group = 0;            // +0x40: the hit cloud's precomputed-light group (its influence's +0x39)
+    f32 coefficients[kShCoefficientCount] = {};
+    u8 group = 0;  // +0x40: the hit cloud's precomputed-light group (its influence's +0x39)
     u64 frameStamp = 0;
     bool hasHit = false;
 };
 
 struct VisualItem {
-    u32 objectKey = 0;           // its object's .obj (its model's, for a copy)
+    u32 objectKey = 0;  // its object's .obj (its model's, for a copy)
     u32 viiKey = 0;
     std::shared_ptr<const VisualInstance> vi;  // the draw mask, lists, colours and the visual (.geo / .lod)
-    u32 instanceColor = 0xFFFFFFFF;  // 0x7DB1E0: per-copy VIS_InstanceColorSet
-    f32 extra[3] = {};               // 0x7DB7B0: per-copy VIS_InstanceExtraSet
-    Gear::Mat4 transform;        // the item's matrix (vi +0x20): its object's (0x63F550, flag 2)
-    u8 dynamicState = 0;         // vi +0x70 (0x63F550, flag 8): 3 or more takes SH (0x529FF0)
+    u32 instanceColor = kWhiteInstanceColor;  // 0x7DB1E0: per-copy VIS_InstanceColorSet
+    f32 extra[kExtraParamCount] = {};  // 0x7DB7B0: per-copy VIS_InstanceExtraSet
+    Gear::Mat4 transform;  // the item's matrix (vi +0x20): its object's (0x63F550, flag 2)
+    u8 dynamicState = 0;  // vi +0x70 (0x63F550, flag 8): 3 or more takes SH (0x529FF0)
     std::shared_ptr<VisualShData> shData;  // the render instance's persistent SH block
-    u32 drawMask = 0;            // vi +0x18 as it is (VIS_DrawMaskSet): the depth range 0x100, the casters 0x400000
-    u32 viewportVisibility = 0xFFFF;  // vi +0x1C, render command 0x45 (OBJ_SetViewportVisibility)
-    SectorList sectors;          // its object's sectors
+    u32 drawMask = 0;  // vi +0x18 as it is (VIS_DrawMaskSet): the depth range 0x100, the casters 0x400000
+    u32 viewportVisibility = kAllViewportsVisible;  // vi +0x1C, render command 0x45 (OBJ_SetViewportVisibility)
+    SectorList sectors;  // its object's sectors
 
     // Its volume (vi +0x60), which the views and the spot shadow maps test through `transform`
     // (0x47D820): the visual's own (+0x10), or for a skinned visual a table links, that box in its
-    // bone's space (0x63EDD0, K3D/Visual/visual_modifier.h); volumeBone: that bone's hash, 0 for none
+    // bone's space (0x63EDD0, K3D/Visual/VisualModifier.h); volumeBone: that bone's hash, 0 for none
     RenderMesh::Volume volume;
     u32 volumeBone = 0;
 
@@ -220,10 +299,10 @@ struct VisualItem {
 
     // +0x00: the skeleton's object's world matrix, the skinned draw's (0x529FF0 -> 0x51A490)
     Gear::Mat4 skinTransform;
-    Gear::Vec3 skinPosition;     // +0x40: its Hips' world position, where the SH are sampled (0x4D04E0)
-    std::vector<f32> palette;    // this frame's matrices, 3 float4 per skin bone (0x5199A0)
+    Gear::Vec3 skinPosition;  // +0x40: its Hips' world position, where the SH are sampled (0x4D04E0)
+    std::vector<f32> palette;  // this frame's matrices, 3 float4 per skin bone (0x5199A0)
 
-    // Its material animation instances (vi +0xD4, K3D/MaterialAnimation/material_anim.h): a part whose .mat entry has
+    // Its material animation instances (vi +0xD4, K3D/MaterialAnimation/MaterialAnimation.h): a part whose .mat entry has
     // one draws its layers instead of the material's (0x4EAAA0: the entry clamped to the last, the
     // first instance registered for it)
     std::vector<MatAnimDraw> matAnims;
@@ -319,6 +398,7 @@ struct SceneAiObject {
     Gear::Mat4 transform;  // the object's world transform
     ObjectVolume volume;  // its components' volume, which places it in the sectors (K3D/ObjectVolume.h)
     u32 worldKey = 0;  // the world that listed it (a prefab group's member: the group's world), which
+
     // an area change's unload drops it with (wor::Objects::worldsDrop)
     u32 fatherKey = 0;  // .obj hierarchy's father, 0x62ED80; 0 when this object has none
     Gear::Mat4 hierarchyLocal;  // the .obj transform in its father's space, before scene composition
@@ -366,7 +446,7 @@ struct ObjectPlacement {
 
     // Its render-parameter volume's precomputed-light group factors now (rdp::Modifier: the file's,
     // then what events set, 0x7AA910 params 0x6E..0x71); none without a volume
-    std::optional<std::array<f32, 4>> precompGroups;
+    std::optional<std::array<f32, kPrecompGroupCount>> precompGroups;
 };
 
 // A particle system (component class 10) placed by its object.
@@ -456,8 +536,10 @@ struct Scene {
     Gear::Vec3 focus;  // median object position, a good place to start the camera
     size_t objectCount = 0;
     size_t objectsWithoutMesh = 0;
-    size_t groups = 0, groupMembers = 0;  // prefab groups followed, and their members
-    size_t hierarchyChildren = 0, fatherlessChildren = 0;
+    size_t groups = 0;  // prefab groups followed
+    size_t groupMembers = 0;  // their members
+    size_t hierarchyChildren = 0;
+    size_t fatherlessChildren = 0;
     size_t helperMeshes = 0;  // sector boxes and material-less meshes, not drawn
 
     // not rendered at load (control flag 0x10 clear, here or up the father chain)
@@ -475,6 +557,6 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
 // cloud with a containing tetrahedron supplies PS_SHData, and its precomputed-light group `group`
 // (the SH block's +0x40). A miss leaves both unchanged; the caller decides its USE_SH flag
 // independently.
-bool sampleProbeClouds(const std::vector<SceneLight>& clouds, Gear::Vec3 p, f32 out[16], u8* group = nullptr);
-
+bool sampleProbeClouds(const std::vector<SceneLight>& clouds, Gear::Vec3 p, f32 out[kShCoefficientCount],
+                       u8* group = nullptr);
 }  // namespace LyN::K3D

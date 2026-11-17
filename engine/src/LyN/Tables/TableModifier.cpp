@@ -6,7 +6,7 @@
 #include "Gear/Logging/Log.h"
 #include "Math/matrix.h"
 #include "Objects/GameObject.h"
-#include "K3D/Visual/visual_modifier.h"
+#include "K3D/Visual/VisualModifier.h"
 #include "Objects/modifier_header.h"
 #include "Skeleton/SkeletonModifier.h"
 #include "World/Objects.h"

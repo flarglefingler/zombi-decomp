@@ -1,7 +1,7 @@
 #include "Script/Environment.h"
 
 #include "Gear/Logging/Log.h"
-#include "K3D/MaterialAnimation/material_anim.h"
+#include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "Objects/GameObject.h"
 #include "Objects/modifier.h"
 #include "Objects/ObjectNatives.h"

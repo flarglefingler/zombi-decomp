@@ -5,9 +5,8 @@
 #include "FIRe/Draw.h"
 #include "FIRe/FIRePlayer.h"
 #include "Strings/StringSystem.h"
-#include "Camera/display_viewport.h"
-#include "K3D/natives.h"
-#include "K3D/render_list.h"
+#include "Camera/View.h"
+#include "K3D/WorldVisuals.h"
 
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
@@ -1205,7 +1204,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                 state.pipeline(d.palette ? sfxGBufferSkinned : sfxGBuffer);
                 const SfxMaterial& m = *d.material->sfx;
                 SfxUniforms u = sfxUniforms(m, d.uniforms, ForwardLights{}, false, precompFactor(d));
-                if (d.matAnim) {  // an instance's values (K3D/MaterialAnimation/material_anim.h)
+                if (d.matAnim) {  // an instance's values (K3D/MaterialAnimation/MaterialAnimation.h)
                     std::copy(d.matAnim->curves, d.matAnim->curves + 4, u.curves);
                     u.color[3] = d.matAnim->colorAlpha;
                 }

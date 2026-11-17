@@ -13,7 +13,7 @@
 #include "Gear/Logging/Log.h"
 #include "FIRe/Draw.h"
 #include "FIRe/FIRePlayer.h"
-#include "K3D/natives.h"
+#include "K3D/WorldVisuals.h"
 #include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {

@@ -11,7 +11,7 @@
 
 #include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
-#include "K3D/light.h"  // readModifierHeader
+#include "K3D/Lights.h"  // readModifierHeader
 #include "K3D/Scene.h"
 
 namespace LyN::CollisionObject {

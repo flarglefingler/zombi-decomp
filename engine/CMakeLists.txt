@@ -105,9 +105,7 @@ add_library(zd_engine STATIC
   src/LyN/Events/Tracks/trigger.cpp
   src/LyN/Events/Tracks/video.cpp
   src/LyN/Camera/View.cpp
-  src/LyN/Camera/natives.cpp
-  src/LyN/Camera/modifier.cpp
-  src/LyN/Camera/display_interface.cpp
+  src/LyN/Camera/CameraModifier.cpp
   src/LyN/Input/Input.cpp
   src/LyN/Input/LastDevice.cpp
   src/LyN/Input/Pad.cpp
@@ -248,46 +246,30 @@ add_library(zd_engine STATIC
   src/LyN/World/WorldNatives.cpp
   src/LyN/World/WorldCallbacks.cpp
   src/LyN/World/QueryFilters.cpp
-  src/LyN/K3D/texture.cpp
+  src/LyN/K3D/Textures.cpp
   src/LyN/K3D/Material.cpp
-  src/LyN/K3D/Visual/visual.cpp
+  src/LyN/K3D/Visual/Visual.cpp
   src/LyN/K3D/Visual/GeometricRay.cpp
   src/LyN/K3D/Curve.cpp
-  src/LyN/K3D/natives.cpp
-  src/LyN/Camera/display_viewport.cpp
-  src/LyN/K3D/lensflare.cpp
-  src/LyN/K3D/lensflare_modifier.cpp
-  src/LyN/K3D/light.cpp
-  src/LyN/K3D/light_modifier.cpp
+  src/LyN/K3D/WorldVisuals.cpp
+  src/LyN/K3D/LensFlare.cpp
+  src/LyN/K3D/Lights.cpp
+  src/LyN/K3D/LightModifier.cpp
   src/LyN/K3D/EffectModifier.cpp
-  src/LyN/K3D/Trail.cpp
-  src/LyN/K3D/Visual/skin.cpp
-  src/LyN/K3D/Visual/visual_modifier.cpp
-  src/LyN/K3D/Visual/visual_modifier_mat_anim.cpp
-  src/LyN/K3D/MaterialAnimation/material_anim.cpp
-  src/LyN/K3D/MaterialAnimation/material_anim_layer.cpp
-  src/LyN/K3D/MaterialAnimation/material_anim_projector.cpp
-  src/LyN/K3D/MaterialAnimation/material_anim_commands.cpp
-  src/LyN/K3D/MaterialAnimation/material_anim_natives.cpp
-  src/LyN/K3D/Visual/natives.cpp
-  src/LyN/K3D/lightmap.cpp
+  src/LyN/K3D/Visual/Skin.cpp
+  src/LyN/K3D/Visual/VisualModifier.cpp
+  src/LyN/K3D/MaterialAnimation/MaterialAnimation.cpp
+  src/LyN/K3D/MaterialAnimation/MaterialAnimationProjector.cpp
   src/LyN/K3D/Visibility.cpp
   src/LyN/K3D/VisibilityInspect.cpp
-  src/LyN/K3D/Occluder/hull.cpp
-  src/LyN/K3D/Occluder/occluder.cpp
+  src/LyN/K3D/Occluder/OccluderFile.cpp
+  src/LyN/K3D/Occluder/Occluder.cpp
   src/LyN/K3D/Occluder/OccluderNarrow.cpp
-  src/LyN/K3D/Occluder/occluder_select.cpp
-  src/LyN/K3D/Occluder/occluder_file.cpp
-  src/LyN/K3D/Occluder/occlusion_view.cpp
-  src/LyN/K3D/render_list.cpp
+  src/LyN/K3D/Occluder/OccluderSelect.cpp
   src/LyN/K3D/ObjectVolume.cpp
   src/LyN/K3D/Scene.cpp
-  src/LyN/K3D/world_visuals.cpp
-  src/LyN/K3D/GpuSprite/shape_sprite_gen_file.cpp
-  src/LyN/K3D/GpuSprite/shape_sprite_gen.cpp
-  src/LyN/K3D/GpuSprite/shape_sprite_gen_modifier.cpp
-  src/LyN/K3D/GpuSprite/sprite_pack.cpp
-  src/LyN/K3D/GpuSprite/sprite_pack_manager.cpp
+  src/LyN/K3D/GpuSprite/ShapeSpriteGen.cpp
+  src/LyN/K3D/GpuSprite/SpritePack.cpp
   src/LyN/Sound/SLib/Resources/Wave.cpp
   src/LyN/Sound/SLib/Resources/Set.cpp
   src/LyN/Sound/SLib/Resources/Smp.cpp
@@ -339,14 +321,12 @@ add_library(zd_engine STATIC
   src/LyN/Sound/SnlModifier.cpp
   src/LyN/Sound/SnlInterface.cpp
   src/LyN/Sound/SoundNatives.cpp
-  src/LyN/Particles/ParticleSystemDefinition.cpp
-  src/LyN/Particles/ParticleEmitterDefinition.cpp
+  src/LyN/Particles/ParticleDefinitions.cpp
   src/LyN/Particles/ParticleVolume.cpp
   src/LyN/Particles/ParticleSystem.cpp
+  src/LyN/Particles/ParticleSimulation.cpp
+  src/LyN/Particles/ParticleGeometry.cpp
   src/LyN/Particles/ParticleModifier.cpp
-  src/LyN/Particles/ParticleNatives.cpp
-  src/LyN/K3D/texture_projector.cpp
-  src/LyN/K3D/texture_projector_manager.cpp
   src/LyN/K3D/RenderParamsManager.cpp
   src/LyN/RenderParams/RenderParamsModifier.cpp
   src/LyN/FIRe/Matrix.cpp
@@ -462,9 +442,9 @@ set_source_files_properties(src/LyN/Motion/MotionSetup/MotionBody.cpp src/LyN/Mo
                             src/LyN/MotionLibrary/Queries/ContactQueries.cpp src/LyN/MotionLibrary/Queries/ContactMeshQueries.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the occluders (0x4A4820, 0x4A4C80, 0x4A3A40, 0x4A5D60, 0xB72F10, the matrix routines 0x478AA0 ...: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
-set_source_files_properties(src/LyN/K3D/Occluder/hull.cpp src/LyN/K3D/Occluder/occluder.cpp src/LyN/K3D/Occluder/OccluderNarrow.cpp src/LyN/K3D/Occluder/occluder_select.cpp src/LyN/K3D/Occluder/occluder_file.cpp src/LyN/K3D/Occluder/occlusion_view.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
-# And the skin palette (0x5199A0, K3D/Visual/skin.h), the K3D mesh ray (0x512940, K3D/Visual/GeometricRay.h) and the sound fields' bind shapes (Sound/Snf/BindShape.h).
-set_source_files_properties(src/LyN/K3D/Visual/skin.cpp src/LyN/K3D/Visual/GeometricRay.cpp src/LyN/Sound/Snf/BindShape.cpp src/LyN/Sound/Snf/BindGeometry.cpp src/LyN/Sound/Snf/BindProgress.cpp src/LyN/Sound/Snf/BindPerimeter.cpp src/LyN/Sound/Snf/AreaRay.cpp src/LyN/Sound/kit_localizer.cpp src/LyN/Zones/zone_point.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/LyN/K3D/Occluder/OccluderFile.cpp src/LyN/K3D/Occluder/Occluder.cpp src/LyN/K3D/Occluder/OccluderNarrow.cpp src/LyN/K3D/Occluder/OccluderSelect.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the skin palette (0x5199A0, K3D/Visual/Skin.h), the K3D mesh ray (0x512940, K3D/Visual/GeometricRay.h) and the sound fields' bind shapes (Sound/Snf/BindShape.h).
+set_source_files_properties(src/LyN/K3D/Visual/Skin.cpp src/LyN/K3D/Visual/GeometricRay.cpp src/LyN/Sound/Snf/BindShape.cpp src/LyN/Sound/Snf/BindGeometry.cpp src/LyN/Sound/Snf/BindProgress.cpp src/LyN/Sound/Snf/BindPerimeter.cpp src/LyN/Sound/Snf/AreaRay.cpp src/LyN/Sound/kit_localizer.cpp src/LyN/Zones/zone_point.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And SLib's random draws (0x5CA5E0, 0x5EB6F0, 0x5C9510, 0x5F6C10: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
 set_source_files_properties(src/LyN/Sound/SLib/Resources/RandomDraws.cpp src/LyN/Sound/SLib/Mixer/GainTables.cpp src/LyN/Sound/SLib/System/MicAngle.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the event tracks' positions and advance (0x6FF170, 0x791060: scalar SSE; the slaved tracks' step is a difference of two positions).
@@ -476,7 +456,7 @@ set_source_files_properties(src/LyN/Particles/ParticleVolume.cpp PROPERTIES COMP
 set_source_files_properties(src/LyN/Camera/View.cpp src/Rabbids/Weapons/AimingHelper.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
-set_source_files_properties(src/LyN/K3D/GpuSprite/shape_sprite_gen.cpp src/LyN/K3D/GpuSprite/sprite_pack.cpp
+set_source_files_properties(src/LyN/K3D/GpuSprite/ShapeSpriteGen.cpp src/LyN/K3D/GpuSprite/SpritePack.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And Pilot's navmesh locate, A* and string pull (Pilot/Vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
 set_source_files_properties(src/LyN/Pilot/nav_mesh.cpp src/LyN/Pilot/NavMeshLocate.cpp src/LyN/Pilot/Geometry.cpp

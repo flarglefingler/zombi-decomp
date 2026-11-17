@@ -5,7 +5,7 @@
 
 #include <unordered_map>
 
-#include "K3D/render_list.h"
+#include "K3D/WorldVisuals.h"
 #include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {

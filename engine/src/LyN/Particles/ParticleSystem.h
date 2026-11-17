@@ -9,9 +9,26 @@
 #include "K3D/Curve.h"
 #include "K3D/ObjectVolume.h"
 #include "K3D/Visibility.h"
-#include "Particles/ParticleEmitterDefinition.h"
-#include "Particles/ParticleSystemDefinition.h"
+#include "Particles/ParticleDefinitions.h"
 #include "Particles/ParticleVolume.h"
+
+// ParticleSystem (header): the particle runtime's data and its entry points, one file for what the game keeps in a
+// particle modifier's sub-systems.
+//   Particle, Emitter, ParticleSystem   one live particle, one generator ("mo_PARticuleElem"), one .par's emitters.
+//   TransferRecord                      what a sending particle hands to another emitter of its system.
+//   EmitterDefs                         the .pam definitions with their phase curves baked, loaded once by key.
+//   ParticleWorld                       the scene's self-starting systems, stepped in fixed 1/30 s steps.
+//   systemMake / systemPlace / systemStep / systemPrewarm   build, move, step and prewarm one system.
+//   quadsBuild / meshesBuild            the camera-facing quads and the mesh particles of the current state
+//                                       (ParticleGeometry.cpp); emitterStep (ParticleSimulation.h) is the step itself.
+// Was: particles.h / particles.cpp (part 1 of 3: the old file's lines 1 to 357 are ParticleSystem.cpp; the simulation
+// went to ParticleSimulation.cpp and the quad and mesh building to ParticleGeometry.cpp when the file was split).
+// Docs: docs/formats/vfx.md.
+
+namespace LyN::Particles {
+struct Emitter;
+struct ParticleSystem;
+}  // namespace LyN::Particles
 
 namespace LyN::K3D {
 class Assets;
@@ -72,6 +89,15 @@ struct TransferRecord {
 };
 
 struct Emitter {
+    // The generator's state (+0xA0). 2 and 3 are not traced.
+    static constexpr int kStateIdle = 0;
+    static constexpr int kStateRunning = 1;
+    static constexpr int kStateEmissionOver = 4;
+    static constexpr int kStateDead = 5;
+
+    // A .pam has four transfer slots (EmitterDef::transferMode and the arrays beside it).
+    static constexpr int kTransferSlotCount = 4;
+
     std::shared_ptr<const EmitterDef> def;
     ParticleElement element;
     Gear::Mat4 matrix;              // object x element: rows = axes (with scale), translation
@@ -80,7 +106,7 @@ struct Emitter {
     std::shared_ptr<const LyN::K3D::Curve> curves[kEmitterCurveCount];
     std::shared_ptr<const LyN::K3D::Curve> positionCurve;
     u32 materialKey = 0;            // the .mta of phase 0's sub-material
-    int state = 0;                  // +0xA0: 0 idle, 1 running, 4 emission over, 5 dead
+    int state = kStateIdle;         // +0xA0: 0 idle, 1 running, 4 emission over, 5 dead
     f32 age = 0;                    // +0x68
     f32 emitAge = 0;                // +0x6C
     f32 accumulator = 0;            // +0x538
@@ -90,13 +116,24 @@ struct Emitter {
     u32 seed = 1;
     std::vector<Particle> particles;
     Gear::Vec3 objectPos;           // the object's position: force fields and relative planes are around it
-    int targets[4] = {-1, -1, -1, -1};  // transfer targets: indices into the system's emitters
-    std::shared_ptr<const LyN::K3D::Curve> transferCurves[4];
+    int targets[kTransferSlotCount] = {-1, -1, -1, -1};  // transfer targets: indices into the system's emitters
+    std::shared_ptr<const LyN::K3D::Curve> transferCurves[kTransferSlotCount];
     std::vector<TransferRecord> inbox;  // gen+0x56C: records waiting for this emitter's next step
     f32 scale = 1;                  // gen+0x94: the .par's global size, from the second step on
 };
 
 struct ParticleSystem {
+    // The .par's global colour when it is white: the quads' colour is not multiplied.
+    static constexpr u32 kNoGlobalColor = 0xFFFFFFFF;
+
+    // The .par's u8_ZList when nothing sets it (visual instance +0x92) and the visual instance's u32_DrawMask
+    // default (vt+0x18 at 0x7EA4D0; 0x4DC540's default).
+    static constexpr u8 kDefaultZList = 3;
+    static constexpr u32 kDefaultDrawMask = 0x014E4231;
+
+    // The fixed step of the engine's runs and of the prewarm (the game's own update uses the frame's dt).
+    static constexpr f32 kStepSeconds = 1.0f / 30.0f;
+
     u32 objectKey = 0;
     u32 parKey = 0;
     Gear::Vec3 position;
@@ -109,14 +146,14 @@ struct ParticleSystem {
     // mesh's volume together with the item's).
     Gear::Mat4 matrix = Gear::Mat4::identity();
     LyN::K3D::ObjectVolume volume = LyN::K3D::volumeObjectAsMade();
-    u32 globalColor = 0xFFFFFFFF;   // the .par's global colour (gen+0x98): multiplies the quads' colour
+    u32 globalColor = kNoGlobalColor;  // the .par's global colour (gen+0x98): multiplies the quads' colour
     f32 globalSize = 1;             // the .par's global size (gen+0x94)
-    u8 zList = 3;                   // the .par's u8_ZList (visual instance +0x92): the transparent sort's first key
+    u8 zList = kDefaultZList;      // the .par's u8_ZList (visual instance +0x92): the transparent sort's first key
 
     // the .par's u32_DrawMask, its visual instance's (vt+0x18 at 0x7EA4D0; 0x4DC540's default)
-    u32 drawMask = 0x014E4231;
+    u32 drawMask = kDefaultDrawMask;
     bool stepped = false;
-    f32 lastStep = 1.0f / 30.0f;    // its last step's dt: the quads' age one step back (NORMAL.w)
+    f32 lastStep = kStepSeconds;   // its last step's dt: the quads' age one step back (NORMAL.w)
     std::vector<Emitter> emitters;  // in element order, which is also the update and draw order
 };
 
@@ -124,7 +161,7 @@ struct ParticleSystem {
 // through the item's matrix.
 // (ZD_PARTICLE_OLD_ORDER=1, a debugging aid like ZD_NO_PARTICLE_VOLUMES: the system's position, as the sort took it
 // before 2026-11-13; a render that differs with it unset and not with it set owes the difference to the item's centre.)
-Gear::Vec3 itemCentre(const ParticleSystem& sys);
+Gear::Vec3 itemCentre(const ParticleSystem& system);
 
 // The sort centre of one of an emitter's mesh items (the render items 0x490470 makes per mesh of a mesh particle
 // emitter, +0x530, children of the system's item, 0x4DCAA0 -> 0x4C2BD0: the lists add them after their parent,
@@ -133,7 +170,7 @@ Gear::Vec3 itemCentre(const ParticleSystem& sys);
 // emitter keeps its particles in its own space (flag 0x200 of its +0x524: 0x4E6330 gives it the emitter's matrix,
 // +0x214, every frame). The box lies in the object's space, so a mesh item sorts by its object-space centre
 // taken as a world point (docs/known-bugs.md).
-Gear::Vec3 meshItemCentre(const ParticleSystem& sys, const Emitter& emitter);
+Gear::Vec3 meshItemCentre(const ParticleSystem& system, const Emitter& emitter);
 
 // A run-time object's registered system as the renderer takes it (Particles/ParticleModifier.h,
 // Renderer::setRuntimeParticles): the system and its object's sectors.
@@ -145,11 +182,13 @@ struct ParticleItem {
 // One mesh particle this frame (FUN_004E6330): a copy of one of the emitter's meshes, drawn with
 // the mesh's own materials, and the particle colour as the instance colour.
 struct MeshParticle {
+    static constexpr u32 kOpaqueWhite = 0xFFFFFFFF;  // R, G, B, A all 0xFF: the instance colour of an untinted particle
+
     const ParticleSystem* system = nullptr;  // its item: the render list draws a system's elements together
     const Emitter* emitter = nullptr;
-    u32 mesh = 0;                   // index into the emitter's meshes
-    Gear::Mat4 transform;           // position, tumbling rotation, per-axis size
-    u32 color = 0xFFFFFFFF;         // bytes R, G, B, A
+    u32 mesh = 0;  // index into the emitter's meshes
+    Gear::Mat4 transform;  // position, tumbling rotation, per-axis size
+    u32 color = kOpaqueWhite;  // bytes R, G, B, A
 };
 
 // A run of quads with one material, for the renderer.
@@ -183,22 +222,22 @@ ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKe
 // Its emitters at a new object matrix (object × element), as the PAR modifier hands its object's
 // matrix to each sub-system (0x7E9C00 flag 2 -> 0x849990). The element's 0x200 flag stores
 // particles in emitter space; a .pam with 0x1040 moves its live particles at the next step.
-void systemPlace(ParticleSystem& sys, const Gear::Mat4& transform);
+void systemPlace(ParticleSystem& system, const Gear::Mat4& transform);
 
 // One step of every emitter in element order (the frame function 0x538480's work for each element:
 // the spawn driver 0x4DF4A0, then the update 0x4E6FD0); after the first, the .par's global size
 // reaches the quad emitters (0x4E6D60).
-void systemStep(ParticleSystem& sys, f32 dt);
+void systemStep(ParticleSystem& system, f32 dt);
 
 // The prewarm (mf32_SimTimeInit): steps of `step` up to each emitter's own time, in element order.
-void systemPrewarm(ParticleSystem& sys, f32 step);
+void systemPrewarm(ParticleSystem& system, f32 step);
 
 // The emitter's state is 5 (dead), what PAR_AreAllSubFXDead (0x7ED360) tests of each sub-system.
-inline bool emitterDead(const Emitter& e) { return e.state == 5; }
+inline bool emitterDead(const Emitter& emitter) { return emitter.state == Emitter::kStateDead; }
 
 // Quads for these systems' current state, facing the camera (0x491010 / 0x492830).
-void quadsBuild(const std::vector<const ParticleSystem*>& systems, Gear::Vec3 camPos, Gear::Vec3 camRight,
-                Gear::Vec3 camUp, Gear::Vec3 camForward, std::vector<ParticleVertex>& vertices,
+void quadsBuild(const std::vector<const ParticleSystem*>& systems, Gear::Vec3 cameraPosition, Gear::Vec3 cameraRight,
+                Gear::Vec3 cameraUp, Gear::Vec3 cameraForward, std::vector<ParticleVertex>& vertices,
                 std::vector<ParticleBatch>& batches);
 
 // The mesh particles (render type 2) of these systems (0x4E6330).
@@ -216,7 +255,7 @@ public:
     // The scene's self-starting emitters are object children too (PAR 0x7E9C00 -> 0x849990).
     void placeObjects(const std::vector<LyN::K3D::ObjectPlacement>& placements);
     bool hasAttachedObjects() const { return attached_; }
-    static constexpr f32 kStep = 1.0f / 30.0f;
+    static constexpr f32 kStep = ParticleSystem::kStepSeconds;
 
     // The object pass's preparation of the scene's systems (0x63B9C0 -> 0x63D8B0 -> vt+0x3C, 0x7E9B60 -> 0x538C70),
     // before the frame's render: each system whose object is applied from load and whose .par applies hands its
@@ -227,7 +266,7 @@ public:
     void prepare(const SectorGate& active);
 
     // Quads for the current state, facing the camera.
-    void build(Gear::Vec3 camPos, Gear::Vec3 camRight, Gear::Vec3 camUp, Gear::Vec3 camForward,
+    void build(Gear::Vec3 cameraPosition, Gear::Vec3 cameraRight, Gear::Vec3 cameraUp, Gear::Vec3 cameraForward,
                std::vector<ParticleVertex>& vertices, std::vector<ParticleBatch>& batches) const;
 
     // The mesh particles (render type 2) for the current state.
@@ -244,11 +283,11 @@ private:
 
     // What the preparation needs of each system's object (parallel to systems_)
     struct Prepared {
-        LyN::K3D::SectorList sectors;      // the object's sectors, as it was placed
-        bool applied = false;         // the object is applied from load
-        bool activeAlways = false;    // control flag 0x20000: active whatever its sectors
+        LyN::K3D::SectorList sectors;  // the object's sectors, as it was placed
+        bool applied = false;  // the object is applied from load
+        bool activeAlways = false;  // control flag 0x20000: active whatever its sectors
         std::shared_ptr<const ParticleVolumeData> data;  // the item's box; null for a .par that can't be read
-        bool prepared = false;        // the item's box is in the volume object
+        bool prepared = false;  // the item's box is in the volume object
     };
 
     std::vector<Prepared> prepared_;

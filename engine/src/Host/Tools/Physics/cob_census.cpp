@@ -9,7 +9,7 @@
 #include "BigFile/Archive.h"
 #include "CollisionObject/COB.h"
 #include "Gear/Logging/Log.h"
-#include "K3D/Visual/visual.h"
+#include "K3D/Visual/Visual.h"
 #include "Resource/ResourceContainer.h"
 
 namespace Host::Tools {

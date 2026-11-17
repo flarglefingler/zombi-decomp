@@ -101,7 +101,7 @@ A scan of `engine/src` as it is today (about 2,000 files; a line-by-line pattern
 | `Rabbids/Bunnies` | 143 | 333 |  |
 | all | 6117 | 1828 | 371 decompiler names, 14 snake_case locals, 6 snake_case functions |
 
-Notes on the counts: *names of 1 to 3 letters* counts declarations of a local, a parameter or a loop variable whose name is one to three letters and not one of the allowed ones (`i j k x y z w t u v n m a b c d f p q r s`, and the plain words `dt id it ok fn ptr end pos rot min max len key idx out src dst tmp ref ctx cmd buf obj mat tex sum rgb dir box row col pad log map set vec ang rad top low mid old fix run now`); *unnamed hex literals* are in the gamecode only, outside `constexpr`, `kName =`, enums and hash lines (the largest groups are the icon tables, the save records' type words, the generic-action ids and the menu button codes); *decompiler names* are `fVarN`, `local_X`, `param_N`, `in_`, `unaff_` (all 371 sites are in `LyN/K3D/Occluder`, the occluder's polygon code, `OccluderNarrow` and `occluder.cpp`); *snake_case free functions* are the six `libm_sse2_*` of `CRuntime`, which spell the CRT's own exports (`__libm_sse2_powf`): a name the original has, so they stay unless the register says otherwise; the *snake_case locals* are the same decompiler locals and two others. The scan finds no `FUN_`, `DAT_` or `sub_` name.
+Notes on the counts: *names of 1 to 3 letters* counts declarations of a local, a parameter or a loop variable whose name is one to three letters and not one of the allowed ones (`i j k x y z w t u v n m a b c d f p q r s`, and the plain words `dt id it ok fn ptr end pos rot min max len key idx out src dst tmp ref ctx cmd buf obj mat tex sum rgb dir box row col pad log map set vec ang rad top low mid old fix run now`); *unnamed hex literals* are in the gamecode only, outside `constexpr`, `kName =`, enums and hash lines (the largest groups are the icon tables, the save records' type words, the generic-action ids and the menu button codes); *decompiler names* are `fVarN`, `local_X`, `param_N`, `in_`, `unaff_` (all 371 sites are in `LyN/K3D/Occluder`, the occluder's polygon code, `OccluderNarrow` and the old `occluder` source, now `Occluder`); *snake_case free functions* are the six `libm_sse2_*` of `CRuntime`, which spell the CRT's own exports (`__libm_sse2_powf`): a name the original has, so they stay unless the register says otherwise; the *snake_case locals* are the same decompiler locals and two others. The scan finds no `FUN_`, `DAT_` or `sub_` name.
 
 Five sites per kind:
 
@@ -123,19 +123,19 @@ Five sites per kind:
 
 **decompiler names** (371); five sites, from the five families with the most:
 
-- `LyN/K3D/Occluder/OccluderNarrow.cpp:36` (LyN/K3D): `f32 fVar4, fVar8, fVar9, fVar10, fVar11, fVar12, fVar13, fVar14, fVar15, fVar16, fVar17, f`
-- `LyN/K3D/Occluder/OccluderNarrow.cpp:37` (LyN/K3D): `f32 local_c = 0, local_38 = 0, local_3c = 0, local_68 = 0, param_2 = 0;`
-- `LyN/K3D/Occluder/OccluderNarrow.cpp:38` (LyN/K3D): `f32 local_60[2] = {}, local_58[2] = {}, local_1c[2] = {}, local_2c[2] = {};`
-- `LyN/K3D/Occluder/OccluderNarrow.cpp:39` (LyN/K3D): `bool local_40 = false;`
-- `LyN/K3D/Occluder/OccluderNarrow.cpp:41` (LyN/K3D): `fVar16 = OR[0];`
+- `LyN/K3D/Occluder/OccluderNarrow.cpp:59` (LyN/K3D): `f32 fVar4, fVar8, fVar9, fVar10, fVar11, fVar12, fVar13, fVar14, fVar15, fVar16, fVar17, f`
+- `LyN/K3D/Occluder/OccluderNarrow.cpp:60` (LyN/K3D): `f32 local_c = 0, local_38 = 0, local_3c = 0, local_68 = 0, param_2 = 0;`
+- `LyN/K3D/Occluder/OccluderNarrow.cpp:61` (LyN/K3D): `f32 local_60[2] = {}, local_58[2] = {}, local_1c[2] = {}, local_2c[2] = {};`
+- `LyN/K3D/Occluder/OccluderNarrow.cpp:62` (LyN/K3D): `bool local_40 = false;`
+- `LyN/K3D/Occluder/OccluderNarrow.cpp:64` (LyN/K3D): `fVar16 = OR[0];`
 
 **snake_case locals** (14); five sites, from the five families with the most:
 
-- `LyN/K3D/RenderParamsManager.cpp:168` (LyN/K3D): `const f32 before_now = v.now;`
+- `LyN/K3D/RenderParamsManager.cpp:209` (LyN/K3D): `const f32 before_now = v.now;`
 - `LyN/MotionLibrary/Collision/CollideConvex.cpp:383` (LyN/MotionLibrary): `const V4 out_n = -m;`
-- `LyN/K3D/Occluder/OccluderNarrow.cpp:37` (LyN/K3D): `f32 local_c = 0, local_38 = 0, local_3c = 0, local_68 = 0, param_2 = 0;`
-- `LyN/K3D/Occluder/OccluderNarrow.cpp:39` (LyN/K3D): `bool local_40 = false;`
-- `LyN/K3D/Occluder/occluder.cpp:167` (LyN/K3D): `f32 local_c = fVar9 * fVar11 + fVar10;`
+- `LyN/K3D/Occluder/OccluderNarrow.cpp:60` (LyN/K3D): `f32 local_c = 0, local_38 = 0, local_3c = 0, local_68 = 0, param_2 = 0;`
+- `LyN/K3D/Occluder/OccluderNarrow.cpp:62` (LyN/K3D): `bool local_40 = false;`
+- `LyN/K3D/Occluder/Occluder.cpp:232` (LyN/K3D): `f32 local_c = fVar9 * fVar11 + fVar10;`
 
 **snake_case free functions** (6); five sites, from the five families with the most:
 
@@ -844,6 +844,12 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **5.3a** (37 sources: `Scene`, `Curve`, `EffectModifier`, `LensFlare`, `Lights`, `Textures`, ...); **5.3b** (35 sources: `Visibility`, `ShapeSpriteGen`, `SpritePack`, `MaterialAnimation`, `MaterialAnimationProjector`, `Occluder`, ...); **5.3c** (32 sources: `VisualModifier`, `Visual`, `View`, `CameraModifier`, `RenderParamsModifier`, `ParticleModifier`, ...).
 
+**Status (5.3a merged, 2026-11-17)**: `Scene` (its header takes the `Assets` cache's `AssetCache`), `EffectModifier` (with `Trail`), `LensFlare`, `Textures` and `WorldVisuals` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.3a"); every file of the batch is built without `-ffp-contract=off`, so no group is mixed. **`Lights` is not merged with `LightModifier`**: the modifier's header includes `Scene.h` and `Objects/modifier.h`, which reach the occluder headers, and those include the light header; merged, the pair would be a cycle (an include graph over the contracted headers shows it as the only cycle the batch's merges make), so the two files keep their parts (`Lights`, `LightModifier`: renamed only, the CSV rows say so). `LensFlare` went through a temporary name (the target differs from the old `lensflare` source by case only); `Scene.h` puts `AssetCache` before its first user. `Curve`, `Material`, `ObjectVolume` and `RenderParamsManager` only keep their names. The rewrite (22 files, 6,319 to 7,659 lines) cut one function, `parseLight`; `buildScene` stays whole (the cut changed the compiled code).
+
+**Status (5.3b merged, 2026-11-17)**: `ShapeSpriteGen`, `SpritePack`, `MaterialAnimation`, `MaterialAnimationProjector`, `Occluder` and `OccluderFile` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.3b"). **The `Occluder` / `OccluderSelect` groups of the table are regrouped**: the three occluder headers would include each other, so `Occluder` holds `occluder` and `occlusion_view`, `OccluderFile` holds `occluder_file` and `hull`, and `OccluderSelect` is the old `occluder_select` alone (renamed). `ShapeSpriteGen` and `SpritePack` are mixed groups (the flagged `shape_sprite_gen` and `sprite_pack` with unflagged neighbours that have no float operation): merged flagged, equal by assembly in every float instruction. `Visibility`, `VisibilityInspect` and `OccluderNarrow` only keep their names. The rewrite (18 files, 5,435 to 6,326 lines) cut no function (`SectorSystem::build`'s cut outlined functions and was undone).
+
+**Status (5.3c merged, 2026-11-17)**: `VisualModifier`, `View`, `CameraModifier`, `ParticleModifier` and `ParticleDefinitions` are merged and `ParticleSystem` is split into `ParticleSystem`, `ParticleSimulation` and `ParticleGeometry` ([cleanup-plan.md](cleanup-plan.md) section 12, "5.3c"). **Two groups of the table are not merged**: `Visual` + `Skin` (`skin` is flagged, `visual` is not: merged, `buildFromGpu` and `cullDistance` lost their fused instructions; two files, renamed only) and `ParticleModifier` + `ParticleVolume` (an include cycle: `ParticleSystem.h` includes the volume and the modifier includes `ParticleSystem.h`; `ParticleVolume` stays its own file). `View` is mixed and merged flagged (no float operation in the unflagged parts). The split of `ParticleSystem` shares two inline routines in a private header, `ParticleSimulation.h`. `GeometricRay`, `RenderParamsModifier` only keep their names. The rewrite (25 files, 5,948 to 7,657 lines) cut no function. 5.3 is done; 5.4 is next.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/K3D/`
@@ -853,7 +859,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `Scene` | 1498 | `AssetCache` 61; `Scene` 1437 | 957 lines in one file |
 | `EffectModifier` | 415 | `EffectModifier` 165; `Trail` 250 |  |
 | `LensFlare` | 236 | `lensflare` 112; `lensflare_modifier` 124 |  |
-| `Lights` | 869 | `light` 475; `light_modifier` 394 |  |
+| `Lights` | 869 | `light` 475; `light_modifier` 394 | not merged (5.3a): an include cycle; two files, `Lights` 475 and `LightModifier` 394 |
 | `Textures` | 666 | `lightmap` 81; `texture` 194; `texture_projector` 252; `texture_projector_manager` 139 |  |
 | `WorldVisuals` | 325 | `natives` 51; `render_list` 123; `world_visuals` 151 |  |
 
@@ -875,15 +881,15 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Occluder` | 910 | `hull` 223; `occluder` 568; `occluder_file` 119 |  |
-| `OccluderSelect` | 631 | `occluder_select` 318; `occlusion_view` 313 |  |
+| `Occluder` | 910 | `hull` 223; `occluder` 568; `occluder_file` 119 | regrouped (5.3b, an include cycle): `Occluder` = `occluder` + `occlusion_view`, `OccluderFile` = `occluder_file` + `hull` |
+| `OccluderSelect` | 631 | `occluder_select` 318; `occlusion_view` 313 | regrouped (5.3b): `occluder_select` alone; `occlusion_view` is in `Occluder` |
 
 `LyN/K3D/Visual/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `VisualModifier` | 671 | `natives` 101; `visual_modifier` 483; `visual_modifier_mat_anim` 87 |  |
-| `Visual` | 1086 | `skin` 136; `visual` 950 |  |
+| `Visual` | 1086 | `skin` 136; `visual` 950 | not merged (5.3c, a flag split): `Visual` 950 and `Skin` 136 |
 
 `LyN/Camera/`
 
@@ -896,7 +902,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `ParticleModifier` | 664 | `ParticleModifier` 273; `ParticleNatives` 216; `ParticleVolume` 175 |  |
+| `ParticleModifier` | 664 | `ParticleModifier` 273; `ParticleNatives` 216; `ParticleVolume` 175 | `ParticleVolume` not merged (5.3c, an include cycle): `ParticleModifier` 489 and `ParticleVolume` 175 |
 | `ParticleDefinitions` | 587 | `ParticleEmitterDefinition` 456; `ParticleSystemDefinition` 131 |  |
 | `ParticleSystem` | 259 | `ParticleSystem` 259 | split into parts |
 | `ParticleSimulation` |  |  | split into parts |

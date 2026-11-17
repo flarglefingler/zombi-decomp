@@ -4,6 +4,13 @@
 #include "Objects/modifier.h"
 #include "World/World.h"
 
+// The render-parameter block of the world and of the objects: one class.
+//   Modifier   RDP, component class 0x28 (kType): the .rdp's settings as a modifier, applied or waiting for a script,
+//              registering with K3D's render parameters each frame; its fade times and parameters are set by
+//              MDF_Setf / MDF_Seti (setf, seti)
+// Was: modifier.h / modifier.cpp of rdp (RenderParams/); the file only keeps its name.
+// Specified by docs/formats/postprocess.md (render parameters).
+//
 // RDP (vtable 0xCA3878, constructor 0x746EE0, load callback 0x7ABCA0): a render-parameter block
 // (.rdp, component class 0x28; docs/formats/postprocess.md). A world's own one (its .mdf list: the
 // world code sets its flag 0x40) is a global source of render settings while applied: each frame

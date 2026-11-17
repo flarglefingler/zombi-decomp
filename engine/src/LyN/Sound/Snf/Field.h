@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "Gear/Math/Math.h"
-#include "K3D/Visual/visual.h"
+#include "K3D/Visual/Visual.h"
 #include "Resource/ResourceContainer.h"
 
 // Sound fields (.snf, tag SNF, version 10): object component class 23. A flat area mesh

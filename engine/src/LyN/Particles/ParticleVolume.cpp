@@ -4,15 +4,33 @@
 #include <memory>
 
 #include "Gear/Logging/Log.h"
-#include "Particles/ParticleEmitterDefinition.h"
-#include "Particles/ParticleSystemDefinition.h"
+#include "Particles/ParticleDefinitions.h"
+
+// The particle system's volume: itemBox makes the item's box from its emitters (0x538730), boxVolume and initialVolume
+// make the volume object the box is handed to (0xB6FBC0, 0xB6EF90), particleVolumeData reads a .par and its .pam files
+// and runs itemBox on them. Specified in docs/formats/vfx.md, The volume.
+// Was: ParticleVolume.h / ParticleVolume.cpp (the files keep their names). Not merged with ParticleModifier:
+// ParticleSystem.h includes ParticleVolume.h, and ParticleModifier.h includes ParticleSystem.h.
+// Built with -ffp-contract=off (the box is made as the exe's SSE code computes it): no function here is cut.
 
 namespace LyN::Particles {
 
 namespace {
 
 // 0x538730's constants: 3.402822e+38, the box's start (0x7F7FFFF8) and its negative
-const f32 kHuge = std::bit_cast<f32>(0x7F7FFFF8u);
+constexpr u32 kHugeBits = 0x7F7FFFF8u;
+const f32 kHuge = std::bit_cast<f32>(kHugeBits);
+
+constexpr int kBoxCornerCount = 8;  // the eight corners of an emitter's .pam box (0x538730)
+
+// The element's matrix (Mat4::m, row-major rows of four): the three axis rows, then the translation row.
+constexpr int kMatrixRowStride = 4;
+constexpr int kMatrixTranslationX = 12;
+constexpr int kMatrixTranslationY = 13;
+constexpr int kMatrixTranslationZ = 14;
+
+// Our own coded log line (the 9xxx range is ours: docs/after-finishing, the coded lines): a .pam that can't be read.
+constexpr int kLogUnreadablePam = 9003;
 
 }  // namespace
 
@@ -24,51 +42,56 @@ ParticleBox itemBox(size_t slotCount, const std::vector<VolumeEmitter>& emitters
         return box;
     }
 
-    f32 lo[3] = {kHuge, kHuge, kHuge};
-    f32 hi[3] = {-kHuge, -kHuge, -kHuge};
-    for (const VolumeEmitter& e : emitters) {
-        const f32 x0 = e.lo.x, y0 = e.lo.y, z0 = e.lo.z, x1 = e.hi.x, y1 = e.hi.y, z1 = e.hi.z;
+    f32 boxLo[3] = {kHuge, kHuge, kHuge};
+    f32 boxHi[3] = {-kHuge, -kHuge, -kHuge};
+    for (const VolumeEmitter& emitter : emitters) {
+        const f32 x0 = emitter.lo.x;
+        const f32 y0 = emitter.lo.y;
+        const f32 z0 = emitter.lo.z;
+        const f32 x1 = emitter.hi.x;
+        const f32 y1 = emitter.hi.y;
+        const f32 z1 = emitter.hi.z;
 
         // the eight corners (the exe's array: (x0, y0, z0), (x0, y1, z0), (x1, y1, z0), (x1, y0, z0), then the same
         // four at z1)
-        const f32 corners[8][3] = {{x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}, {x1, y0, z0},
-                                   {x0, y0, z1}, {x0, y1, z1}, {x1, y1, z1}, {x1, y0, z1}};
-        f32 elo[3] = {kHuge, kHuge, kHuge};
-        f32 ehi[3] = {-kHuge, -kHuge, -kHuge};
-        const f32 translation[3] = {e.translation.x, e.translation.y, e.translation.z};
+        const f32 corners[kBoxCornerCount][3] = {{x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}, {x1, y0, z0},
+                                                 {x0, y0, z1}, {x0, y1, z1}, {x1, y1, z1}, {x1, y0, z1}};
+        f32 emitterLo[3] = {kHuge, kHuge, kHuge};
+        f32 emitterHi[3] = {-kHuge, -kHuge, -kHuge};
+        const f32 translation[3] = {emitter.translation.x, emitter.translation.y, emitter.translation.z};
 
-        for (const auto& c : corners) {
+        for (const auto& corner : corners) {
             for (int j = 0; j < 3; j++) {
                 // x * row0[j] + y * row1[j] + z * row2[j], then the element's translation
-                f32 p = c[0] * e.rows[0][j];
-                p = p + c[1] * e.rows[1][j];
-                p = p + c[2] * e.rows[2][j];
-                p = p + translation[j];
-                if (p - elo[j] < 0.0f) elo[j] = p;
-                if (ehi[j] - p < 0.0f) ehi[j] = p;
+                f32 point = corner[0] * emitter.rows[0][j];
+                point = point + corner[1] * emitter.rows[1][j];
+                point = point + corner[2] * emitter.rows[2][j];
+                point = point + translation[j];
+                if (point - emitterLo[j] < 0.0f) emitterLo[j] = point;
+                if (emitterHi[j] - point < 0.0f) emitterHi[j] = point;
             }
         }
 
         for (int j = 0; j < 3; j++) {
-            if (elo[j] - lo[j] < 0.0f) lo[j] = elo[j];
-            if (hi[j] - ehi[j] < 0.0f) hi[j] = ehi[j];
+            if (emitterLo[j] - boxLo[j] < 0.0f) boxLo[j] = emitterLo[j];
+            if (boxHi[j] - emitterHi[j] < 0.0f) boxHi[j] = emitterHi[j];
         }
     }
 
-    box.lo = {lo[0], lo[1], lo[2]};
-    box.hi = {hi[0], hi[1], hi[2]};
+    box.lo = {boxLo[0], boxLo[1], boxLo[2]};
+    box.hi = {boxHi[0], boxHi[1], boxHi[2]};
     return box;
 }
 
 LyN::K3D::ObjectVolume boxVolume(const ParticleBox& box) {
     // 0xB6FBC0: the centre is (min + max) * 0.5 (0xD2509C), the half-size the max less the centre
-    LyN::K3D::ObjectVolume v;
-    v.kind = LyN::K3D::ObjectVolume::Kind::Box;
-    const f32 c[3] = {(box.lo.x + box.hi.x) * 0.5f, (box.lo.y + box.hi.y) * 0.5f, (box.lo.z + box.hi.z) * 0.5f};
-    v.center = {c[0], c[1], c[2]};
-    v.half = {box.hi.x - c[0], box.hi.y - c[1], box.hi.z - c[2]};
+    LyN::K3D::ObjectVolume volume;
+    volume.kind = LyN::K3D::ObjectVolume::Kind::Box;
+    const f32 centre[3] = {(box.lo.x + box.hi.x) * 0.5f, (box.lo.y + box.hi.y) * 0.5f, (box.lo.z + box.hi.z) * 0.5f};
+    volume.center = {centre[0], centre[1], centre[2]};
+    volume.half = {box.hi.x - centre[0], box.hi.y - centre[1], box.hi.z - centre[2]};
 
-    return v;
+    return volume;
 }
 
 LyN::K3D::ObjectVolume initialVolume() { return LyN::K3D::volumeObjectAsMade(); }
@@ -82,22 +105,26 @@ ParticleVolumeData particleVolumeData(const LyN::BigFile::Library& library, u32 
     data.slots = def.slotCount;
     std::vector<VolumeEmitter> emitters;
 
-    for (const ParticleElement& el : def.elements) {
-        if (!el.pamKey) continue;  // the sub-system's +0x10 is null: no entry in the item's list (0x7598A0)
-        auto pamBytes = library.read(el.pamKey);
+    for (const ParticleElement& element : def.elements) {
+        if (!element.pamKey) continue;  // the sub-system's +0x10 is null: no entry in the item's list (0x7598A0)
+        auto pamBytes = library.read(element.pamKey);
         if (!pamBytes) continue;
         try {
             const EmitterDef pam = parseEmitter(LyN::Resource::Resource(std::move(*pamBytes)));
-            VolumeEmitter e;
-            for (int a = 0; a < 3; a++)
-                for (int c = 0; c < 3; c++) e.rows[a][c] = el.local.m[a * 4 + c];
-            e.translation = {el.local.m[12], el.local.m[13], el.local.m[14]};
-            e.lo = {pam.boundsMin[0], pam.boundsMin[1], pam.boundsMin[2]};
-            e.hi = {pam.boundsMax[0], pam.boundsMax[1], pam.boundsMax[2]};
-            emitters.push_back(e);
-        } catch (const std::exception& ex) {
-            Gear::logCoded("PAR", Gear::Severity::Warning, 9003, "particle volume $k%08X: emitter $k%08X (%s): %s",
-                           parKey, el.pamKey, library.nameOf(el.pamKey).c_str(), ex.what());
+            VolumeEmitter volumeEmitter;
+            for (int a = 0; a < 3; a++) {
+                for (int c = 0; c < 3; c++) volumeEmitter.rows[a][c] = element.local.m[a * kMatrixRowStride + c];
+            }
+
+            volumeEmitter.translation = {element.local.m[kMatrixTranslationX], element.local.m[kMatrixTranslationY],
+                                         element.local.m[kMatrixTranslationZ]};
+            volumeEmitter.lo = {pam.boundsMin[0], pam.boundsMin[1], pam.boundsMin[2]};
+            volumeEmitter.hi = {pam.boundsMax[0], pam.boundsMax[1], pam.boundsMax[2]};
+            emitters.push_back(volumeEmitter);
+        } catch (const std::exception& exception) {
+            Gear::logCoded("PAR", Gear::Severity::Warning, kLogUnreadablePam,
+                           "particle volume $k%08X: emitter $k%08X (%s): %s", parKey, element.pamKey,
+                           library.nameOf(element.pamKey).c_str(), exception.what());
         }
     }
 

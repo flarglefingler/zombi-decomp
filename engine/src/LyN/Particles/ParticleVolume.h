@@ -16,6 +16,10 @@
 // volume object (vt+4, 0xB6FCC0 -> 0xB6FBC0). The volume object is made at the item's creation
 // (0xB6EF90) as a box of no size at the origin, so until the first preparation an object that gives
 // it is placed by its position.
+//
+// Was: ParticleVolume.h / ParticleVolume.cpp (the files keep their names). Not merged with ParticleModifier:
+// ParticleSystem.h includes this header and ParticleModifier.h includes ParticleSystem.h (an include cycle). Built
+// with -ffp-contract=off: its functions stay whole.
 namespace LyN::Particles {
 
 // What 0x538730 reads of one emitter: the sub-system's +0x28 (0x7598A0: its list's entry, null for an

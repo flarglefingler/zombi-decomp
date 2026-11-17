@@ -27,8 +27,8 @@
 #include "K3D/Scene.h"
 #include "K3D/EffectModifier.h"
 #include "K3D/RenderParamsManager.h"
-#include "K3D/texture_projector_manager.h"
-#include "Camera/display_interface.h"
+#include "K3D/Textures.h"
+#include "Camera/View.h"
 #include "UserManager/UserManager.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/PhysicsWorld.h"
@@ -325,7 +325,7 @@ public:
         renderParams_.setVolumes(renderParams);
     }
 
-    // The texture projectors the gamecode made (the effects' decals; K3D/texture_projector_manager.h),
+    // The texture projectors the gamecode made (the effects' decals; K3D/Textures.h),
     // for the renderer (render::Renderer::setTextureProjectors), as they are after the last frame.
     std::vector<LyN::K3D::TextureProjector> textureProjectors() const { return projectors_.projectors(); }
 

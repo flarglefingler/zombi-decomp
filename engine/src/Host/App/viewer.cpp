@@ -72,7 +72,6 @@
 #include <vector>
 
 #include "CollisionObject/COB.h"
-#include "Camera/display_interface.h"
 #include "Camera/View.h"
 #include "Motion/PhysicsWorld.h"
 #include "NavigationModifier/NavModifier.h"
@@ -93,7 +92,7 @@
 #include "FIRe/MovieElement.h"
 #include "FIRe/FIRePlayer.h"
 #include "K3D/Scene.h"
-#include "K3D/world_visuals.h"
+#include "K3D/WorldVisuals.h"
 #include "Resource/ResourceContainer.h"
 #include "World/WorldGroup.h"
 #include "Platform/App.h"

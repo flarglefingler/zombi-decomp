@@ -10,7 +10,7 @@
 #include "CRuntime/Libm.h"
 #include "Dynamics/DynamicsModifier.h"
 #include "Events/TrackList.h"
-#include "K3D/Visual/visual_modifier.h"
+#include "K3D/Visual/VisualModifier.h"
 #include "Math/matrix.h"
 #include "Objects/GameObject.h"
 #include "Script/Environment.h"
