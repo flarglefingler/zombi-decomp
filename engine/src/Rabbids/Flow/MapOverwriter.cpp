@@ -12,9 +12,23 @@
 #include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
+// The map's own AI modifiers (source; the classes are described in MapOverwriter.h): MapOverwriter sets the session up
+// for its map (the map id, the rebirth rule, the managers' set-ups) and MapOverwriter_PlayerStart places the player
+// spawn of the airlock, room and shelter worlds. Both act only while the game flow's session set-up is on.
+// Specified in docs/gameplay/flow/streaming.md 5.
+
 namespace Rabbids {
 
 namespace {
+
+// The game flow's map type that its start replaces with m_GameModeType (GF+0x88 == 4, 0x10243BC0) [I]
+constexpr i32 kMapTypeReplacedByGameMode = 4;
+
+// The player manager's HUD flags that init sets (+0x11E8): the d-pad's bit 2 follows m_displayDPadInterface, and
+// bit 4 is always set (0x10243D30)
+constexpr u32 kHudFlagDPadInterface = 2;
+constexpr u32 kHudFlagAlwaysSet = 4;  // [I] its meaning is not traced
+
 // DAT_1035EC94: the map type of the session (MapOverwriter's m_MapType at its init)
 i32 g_mapType = 0;
 
@@ -33,7 +47,7 @@ MapOverwriter::MapOverwriter(const reflx::View& values) {
     m_AchievementManager_Struct = values.structField("m_AchievementManager_Struct");
     activateRTS_ = values.boolField("m_activateRTS").value_or(false);
     gameModeType_ = values.i32Field("m_GameModeType").value_or(0);
-    m_LifePool = values.i32Field("m_LifePool").value_or(-2);
+    m_LifePool = values.i32Field("m_LifePool").value_or(kLifePoolUnchanged);
     displayDPadInterface_ = values.boolField("m_displayDPadInterface").value_or(false);
     m_Cheat_Buddha = values.boolField("m_Cheat_Buddha").value_or(false);
     m_AIDirector_IsUsed = values.boolField("m_AIDirector_IsUsed").value_or(true);
@@ -75,38 +89,42 @@ void MapOverwriter::init() {
         // (0x102D32F0, 0x102D32B0, 0x102D32E0, 0x102D3320, 0x102D3300: [I] not mirrored), then the level
         // manager's spawns from m_LevelManager_Struct (0x10286B50). Only this branch sets them: a
         // campaign world's spawn is its MapOverwriter_PlayerStart's
-        if (LevelManager* lm = LevelManager::instance()) lm->structSet(levelManager_);
+        if (LevelManager* levelManager = LevelManager::instance()) levelManager->structSet(levelManager_);
     }
 
-    if (PlayerManager* pm = PlayerManager::instance()) {
-        pm->forceUseNetworkPlayerSet(true);  // +0x44 = 1
-        pm->hudFlagsSet((pm->hudFlags() & ~2u) | (displayDPadInterface_ ? 2u : 0u) | 4u);  // +0x11E8
+    if (PlayerManager* playerManager = PlayerManager::instance()) {
+        playerManager->forceUseNetworkPlayerSet(true);  // +0x44 = 1
+        playerManager->hudFlagsSet((playerManager->hudFlags() & ~kHudFlagDPadInterface) |
+                                   (displayDPadInterface_ ? kHudFlagDPadInterface : 0u) |
+                                   kHudFlagAlwaysSet);  // +0x11E8
     }
 
     // 0x10243F4A: m_Cheat_Buddha (+0x161) sets the Universe's Buddha cheat (+0x106C); no shipped
     // MapOverwriter has it (the 74 of the data and the class default are 0)
-    if (m_Cheat_Buddha)
+    if (m_Cheat_Buddha) {
         if (Universe* universe = Universe::instance()) universe->cheats().buddha = true;
+    }
 
     // 0x10243ED6: without m_AIDirector_IsUsed the director's flags (+0x428) cleared of bit 0 and bit 1 set (0x1029F290)
-    if (!m_AIDirector_IsUsed)
+    if (!m_AIDirector_IsUsed) {
         if (AIManager* manager = AIManager::instance(); manager && manager->director())
             manager->director()->usedSet(false);
+    }
 
     // (slib::ai's sound propagation and GMat debug)
     // 0x10243F1A: the game manager's +0x30 (m_LifePool unless -2) and +0x34 (m_MapType)
     if (GameManager* game = GameManager::instance()) {
-        if (m_LifePool != -2) game->lifePoolSet(m_LifePool);
+        if (m_LifePool != kLifePoolUnchanged) game->lifePoolSet(m_LifePool);
         game->mapTypeSet(m_MapType);
     }
 
     // The weather state is the MapOverwriter's three-way call at 0x10243D30.
     if (WeatherManager* weather = WeatherManager::instance()) weather->stateSet(m_WeatherManager_State);
     g_mapType = m_MapType;  // DAT_1035EC94
-    FlowEvent e{FlowEvent::kNote};
-    std::snprintf(e.text, sizeof(e.text), "MapOverwriter: map %d (priority %d), map id %d", m_MapId, m_priority,
+    FlowEvent event{FlowEvent::kNote};
+    std::snprintf(event.text, sizeof(event.text), "MapOverwriter: map %d (priority %d), map id %d", m_MapId, m_priority,
                   flow->mapId());
-    flowLogAdd(e);
+    flowLogAdd(event);
 }
 
 void MapOverwriter::start() {
@@ -121,7 +139,7 @@ void MapOverwriter::start() {
     }
 
     // (the enemy manager's struct with m_EnemyManager_IsUsed, 0x102429E0 / 0x10243660)
-    if (flow->mapType() == 4) flow->mapTypeSet(gameModeType_);  // GF+0x88
+    if (flow->mapType() == kMapTypeReplacedByGameMode) flow->mapTypeSet(gameModeType_);  // GF+0x88
     const bool multiplayer = (flow->flags() & GameFlow::kFlagMultiplayer) != 0;
     if (multiplayer != activateRTS_) {
         // GF+0x84 ^= 0x40, then WOR_Reinit. [I] No campaign world sets m_activateRTS
@@ -139,12 +157,12 @@ void MapOverwriter_PlayerStart::init() {
     // 0x10243FB0
     const GameFlow* flow = GameFlow::instance();
     if (!flow || !(flow->flags() & GameFlow::kFlagSessionSetUp)) return;
-    LevelManager* lm = LevelManager::instance();
-    if (!lm) return;
-    lm->spawnSet(0, playerStart_ ? g_ai_EngineInterface->levelObjectGet(playerStart_) : nullptr);
-    FlowEvent e{FlowEvent::kNote};
-    std::snprintf(e.text, sizeof(e.text), "MapOverwriter_PlayerStart: the player spawn %08X", playerStart_);
-    flowLogAdd(e);
+    LevelManager* levelManager = LevelManager::instance();
+    if (!levelManager) return;
+    levelManager->spawnSet(0, playerStart_ ? g_ai_EngineInterface->levelObjectGet(playerStart_) : nullptr);
+    FlowEvent event{FlowEvent::kNote};
+    std::snprintf(event.text, sizeof(event.text), "MapOverwriter_PlayerStart: the player spawn %08X", playerStart_);
+    flowLogAdd(event);
 }
 
 }  // namespace Rabbids

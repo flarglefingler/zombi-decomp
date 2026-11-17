@@ -46,6 +46,9 @@ public:
     i32 mapId() const { return m_MapId; }
 
 private:
+    // m_LifePool's value that leaves the game manager's life pool unchanged
+    static constexpr i32 kLifePoolUnchanged = -2;
+
     // 0x10244090's and 0x10243D30's priority test (+0x4F0): the set-up on, m_priority >= GF+0xD4
     // (then raised to it)
     bool priorityTake();
@@ -62,7 +65,7 @@ private:
     bool m_AIDirector_IsUsed = true;  // +0x140 m_AIDirector_IsUsed
     bool activateRTS_ = false;  // +0x154
     i32 gameModeType_ = 0;      // +0x158
-    i32 m_LifePool = -2;         // +0x15C m_LifePool (-2: unchanged)
+    i32 m_LifePool = kLifePoolUnchanged;  // +0x15C m_LifePool (-2: unchanged)
     bool displayDPadInterface_ = false;  // +0x160
     bool m_Cheat_Buddha = false;           // +0x161 m_Cheat_Buddha
     i32 m_Mission_Forced2 = -1;  // +0x164 m_Mission_Forced2 (an int, -1 by default: the AI director's dataset id)

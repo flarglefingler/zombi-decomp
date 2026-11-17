@@ -67,6 +67,60 @@ public:
     static constexpr u32 kFlagOutgame = 0x2, kFlagSessionSetUp = 0x4, kFlagPaused = 0x10, kFlagInPlay = 0x20,
                          kFlagMultiplayer = 0x40, kFlagLoading = 0x100, kFlagCinematicCamera = 0x200;
 
+    // More bits of GF+0x84. 0x8 is set by the end of a life's state (0x1019E860, kLifeEnd's enter); 0x400
+    // holds the logos state (0x1019D290); 0x2000 is set by the death screen's enter unless +0xD8
+    // (0x1019EB40) and 0x4000 once the death recap has been shown (0x1019E870). [I] The names are ours.
+    static constexpr u32 kFlagLifeEnd = 0x8, kFlagLogosHold = 0x400, kFlagDeathScreenSet = 0x2000,
+                         kFlagDeathRecapShown = 0x4000;
+
+    // The machine's events: the numbers the transitions of 0x1019B040 are keyed on (2 is the machine's own
+    // tick, StateMachine::kTick). [I] The names are ours (what the transition they start does).
+    enum Event : i32 {
+        kEventBootDone = 6,            // the logos are over: on to the outgame's load
+        kEventOutgameLoaded = 7,       // the outgame's state is loaded (also the front-end load's end)
+        kEventLevelChange = 9,         // another level state asked for (levelChange): the loading
+        kEventLoaded = 0xA,            // the loading is over: the set-up
+        kEventSetUpDone = 0xB,         // the set-up is over: the start
+        kEventStartDone = 0xC,         // the start is over: play
+        kEventPause = 0xD,             // the pause
+        kEventBackpackPause = 0xE,     // the developer pause (state 0x16, debugMenuOpen)
+        kEventInGameMenu = 0xF,        // the in-game menu
+        kEventInGameMenuClose = 0x10,  // the in-game menu back to play
+        kEventState18 = 0x11,          // state 0x18
+        kEventOverlay = 0x12,          // the overlay
+        kEventResume = 0x13,           // back to play
+        kEventQuitToMenu = 0x14,       // to the front end's load (quitToMenu)
+        kEventDeath = 0x15,            // the end of a life: the death screen
+        kEventDirectStart = 0x16,      // a session started by itself: the direct start
+        kEventStepOut = 0x17,          // out of the direct start (state 0x1F)
+        kEventOutgameReload = 0x18,    // back to the outgame's load
+        kEventNext = 0x19,             // the state is done, on to the next screen
+        kEventRoundEnd = 0x1A,         // the round's end
+        kEventCredits = 0x1B,          // the credits (launchCredits)
+        kEventOverlayClose = 0x1C      // the overlay back to the main menu
+    };
+
+    // The rebirth rule's bits (+0xE0, docs/gameplay/flow/death.md 2). [I] The names are ours.
+    static constexpr u32 kRuleRebirth = 0x1;           // the rebirth state and loading (else the profile is over)
+    static constexpr u32 kRuleSafeHouseShelter = 0x2;  // the macro map's shelter is the Safe House
+    static constexpr u32 kRuleSaveRequest = 0x4;       // a save request (0x101BE7D0)
+    static constexpr u32 kRuleZombieRecord = 0x8;      // the player zombie's record (0x101BFE90)
+    static constexpr u32 kRuleZombieClear = 0x10;      // instead of the record, the earlier one is cleared
+    static constexpr u32 kRuleLostItemsBag = 0x20;     // the mission items lost are kept as a bag
+    static constexpr u32 kRuleDeathScreen = 0x40;      // the death screen's recap and confirm
+    static constexpr u32 kRuleDefaultProfile = 0x80;   // the rebirth takes the default profile's player state
+    static constexpr u32 kRuleDefault = 0x6F;          // the constructor's rule (0x1019B040), the whole campaign's
+
+    // The pads' just-pressed masks and the keyboard table's slots that the flow reads (0x101A13A0, 0x100015C0).
+    // [I] The names are ours.
+    static constexpr i32 kPadCount = 4;             // the pads the flow scans (the four XInput pads)
+    static constexpr u32 kPadMaskConfirm = 1;       // confirms the death screen
+    static constexpr u32 kPadMaskSkip = 2;          // ends the loading screen
+    static constexpr u32 kPadMaskStart = 0x200;     // the developer pause's Start
+    static constexpr i32 kSlotKeyEscape = 0;        // the keyboard table's slot 0
+    static constexpr i32 kSlotKeyEnter = 0x65;      // slot 0x65
+    static constexpr i32 kSlotKeyAlternate = 0x63;  // slot 0x63
+
     // 0x1019B040: the fields, the machine (its states and transitions), the main menu ([I] not
     // mirrored: GF+0xCC stays null)
     GameFlow();
@@ -91,7 +145,7 @@ public:
     // +0xD9 cleared, the state to load (+0xB0) and the map (+0xA8), then event 9 posted (or, without
     // `post`, dispatched now). rabbids::SynchroLoading's (modes 5, 6), the GamePad map's travel (3),
     // Exec_ReloadWorldBeforeDying's (4)
-    void levelChange(u32 state, i32 mapId, i32 mode, bool post);
+    void levelChange(u32 state, i32 mapId, i32 mode, bool postIt);
 
     // +0x14: a life has ended (the death's bookkeeping, 0x101A03E0)
     bool lifeEnded() const { return lifeEnded_; }
@@ -137,11 +191,11 @@ public:
 
     // +0xD4: the highest rabbids::MapOverwriter priority of the session (0xC's enter clears it)
     i32 priority() const { return priority_; }
-    void prioritySet(i32 p) { priority_ = p; }
+    void prioritySet(i32 value) { priority_ = value; }
 
     // +0x88: the map type (4 until a MapOverwriter sets it)
     i32 mapType() const { return mapType_; }
-    void mapTypeSet(i32 t) { mapType_ = t; }
+    void mapTypeSet(i32 value) { mapType_ = value; }
 
     // 0x101A0BA0: the rebirth rule (+0xE0) from a rule number's bits (0x102439D0)
     void ruleSet(u32 bits) { rule_ = bits; }
@@ -306,7 +360,7 @@ private:
     bool loadFlagD8_ = false;     // +0xD8: the unpause's flag at loading's exit
     bool loadFlagD9_ = false;     // +0xD9
     i32 mode_ = 1;                // +0xDC
-    u32 rule_ = 0x6F;             // +0xE0
+    u32 rule_ = kRuleDefault;     // +0xE0
 };
 
 // 0x101A13A0(mask): a button of the mask just pressed on a pad that exists and is in use (the pads'

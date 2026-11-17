@@ -8,13 +8,14 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Audio/SoundPlayers.h"
 
-// LevelManager (header): LevelManager_Struct, LevelManager, CheckPoint, OutgameManager, ScoreManager.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   level_manager.h                LevelManager_Struct, LevelManager
-//   check_point.h                  CheckPoint
-//   outgame_manager.h              OutgameManager
-//   score_manager.h                ScoreManager
+// LevelManager.h: four small managers of the kit world, each an ai::Model the AI manager holds.
+// LevelManager keeps the level's player and commander spawns (LevelManager_Struct is its reflected lists), CheckPoint
+// is the object that moves the player spawn to the zone a player stands in, OutgameManager runs the front end's camera
+// events and its menu sounds, and ScoreManager adds the score's events to the player's score and plays the Prepper's
+// remark after a death.
+//
+// Was: level_manager.h, check_point.h, outgame_manager.h, score_manager.h
+// Specified by: docs/gameplay/flow/streaming.md 5, docs/gameplay/flow/death.md, docs/gameplay/score.md.
 
 namespace Rabbids {
 
@@ -28,7 +29,7 @@ namespace Rabbids {
 struct LevelManager_Struct {
     std::vector<u32> spawnsPlayer, spawnsCommander, spawnsPlayerDeathmatch, spawnsCommanderDeathmatch;
     LevelManager_Struct() = default;
-    explicit LevelManager_Struct(const reflx::View& v);
+    explicit LevelManager_Struct(const reflx::View& values);
 };
 
 class LevelManager final : public ai::Model {
@@ -53,7 +54,7 @@ public:
     // 0x10286B50: the struct's lists kept (+0x34..), then each type's spawn picked from them
     // (0x102869D0, 0x102868F0: in single player one draw of the gamecode's generator for a list
     // that isn't empty)
-    void structSet(const LevelManager_Struct& s);
+    void structSet(const LevelManager_Struct& lists);
 
 private:
     LevelManager_Struct struct_;
@@ -89,16 +90,16 @@ public:
     ~OutgameManager() override;
 
     static OutgameManager* instance();
-    void reset() override;   // 0x102EEAC0
-    void init() override;    // 0x102EEC20
-    void update(f32) override; // 0x102EEB80
+    void reset() override;      // 0x102EEAC0
+    void init() override;       // 0x102EEC20
+    void update(f32) override;  // 0x102EEB80
 
-    bool transition(i32 which); // 0x102EE8D0
-    void sound(i32 item);       // 0x100099F0 -> 0x1003A180
+    bool transition(i32 which);  // 0x102EE8D0
+    void sound(i32 item);        // 0x100099F0 -> 0x1003A180
 
 private:
-    void eventStart(u32 key);   // 0x102EE840
-    void eventStop();           // 0x102EEA30
+    void eventStart(u32 key);  // 0x102EE840
+    void eventStop();          // 0x102EEA30
 
     std::array<u32, 8> transitions_{};
     std::array<u32, 5> fixedCameras_{};
@@ -165,9 +166,9 @@ private:
     };
 
     std::array<u32, 9> m_ScoreIncreasePerEvents{};  // +0x30 m_ScoreIncreasePerEvents
-    u32 minScoreEvolved_ = 0;           // +0x54
-    u32 minScoreSuper_ = 0;             // +0x58
-    f32 m_DeathDialogProba = 0;          // +0x5C m_DeathDialogProba (rabbids_ScoreManager.rflxi: 1)
+    u32 minScoreEvolved_ = 0;                       // +0x54
+    u32 minScoreSuper_ = 0;                         // +0x58
+    f32 m_DeathDialogProba = 0;                     // +0x5C m_DeathDialogProba (rabbids_ScoreManager.rflxi: 1)
     std::vector<DeathDialog> deathDialogs_;
 };
 

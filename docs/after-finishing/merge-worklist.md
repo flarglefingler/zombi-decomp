@@ -502,6 +502,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 110 source files become 53 files (10 are one-class files that only move or rename).
 
+**Status (4.7a merged and rewritten, 2026-11-17)**: `Universe`, `Cheats`, `LevelManager`, `GameFlow`, `GameFlowSession` and `GameFlowDeath` are merged and, with `MapOverwriter` and `GameFlow.h`, rewritten ([cleanup-plan.md](cleanup-plan.md) section 12, "4.7a"); none of the files is built with `-ffp-contract=off`, so no group is mixed; the merged and the rewritten files are equal to the old ones by assembly and by the fingerprint apart from inlining inside the unit.
+
 Batches (about 50 sources each, cut between groups): **4.7a** (40 sources: `Universe`, `Cheats`, `MapOverwriter`, `LevelManager`, `GameFlow`, `GameFlowSession`, ...); **4.7b** (37 sources: `LoadingManager`, `Mission`, `MissionManager`, `Records`, `RecordsWorld`, `RecordsProfile`, ...); **4.7c** (33 sources: `MenuControls`, `FireManager`, `Hud`, `HudBagItem`, `HudElement`, `HudDrc`, ...).
 
 Groups (the folder is the target's folder; a file that only moves is not listed):

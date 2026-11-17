@@ -127,6 +127,7 @@ type,Rabbids::BehaviourPairedAction,,AlignMode,engine/src/Rabbids/Behaviours/Act
 type,Rabbids::BehaviourPairedAction,,State,engine/src/Rabbids/Behaviours/ActionBehaviours.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 type,Rabbids::BehaviourPathMove,,CrossingState,engine/src/Rabbids/Behaviours/Zombies/ZombiePathMove.h,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
 type,Rabbids::BehaviourPush,,State,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
+type,Rabbids::GameFlow,,Event,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
 type,Rabbids::ItemsDropManager,,Drop,engine/src/Rabbids/Gameplay/Loot/ItemsDropManager.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 type,TeXTs,zd_TextCursor,TextCursor,engine/src/abi/texts.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,act,zd_CurSignal,CurSignal,engine/src/lyn/act/cur_signals.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
@@ -1779,6 +1780,7 @@ member,Rabbids::Projectile_Ray,timer_,,engine/src/Rabbids/Weapons/Projectiles/Pr
 member,Rabbids::ScannerPickable,,markerWithoutGrow_,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::ScannerPickable,,revealWithoutBlink_,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::ScannerPickable,flagE6_,,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.h,,,invented,renamed or folded by the rewrite,"removed: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+member,Rabbids::Universe,,introCine_,engine/src/Rabbids/Flow/Universe.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
 member,Rabbids::Weapon_Entity,,aimMoveCoef_,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 member,Rabbids::Weapon_Entity,,ikRotationCoefAiming_,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 member,Rabbids::Weapon_Entity,,ikStrafeCoefAiming_,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
@@ -4062,6 +4064,126 @@ constant,Rabbids,,kNearZeroLength,engine/src/Rabbids/Entity/EntityCommand.cpp,,,
 constant,Rabbids,,kEntityAiMdfType,engine/src/Rabbids/Entity/EntityManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kMakeEntityCost,engine/src/Rabbids/Entity/EntityManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kUpdateBudget,engine/src/Rabbids/Entity/EntityManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kByteMask,engine/src/Rabbids/Flow/Cheats.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFlyHeldAction,engine/src/Rabbids/Flow/Cheats.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMaximumDrcUpgradeLevel,engine/src/Rabbids/Flow/Cheats.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMaximumWeaponXPLevel,engine/src/Rabbids/Flow/Cheats.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDebugPagesTextRank,engine/src/Rabbids/Flow/GameFlow/GameFlow.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayerCount,engine/src/Rabbids/Flow/GameFlow/GameFlow.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayerSkipButton,engine/src/Rabbids/Flow/GameFlow/GameFlow.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayersAsymmetricMask,engine/src/Rabbids/Flow/GameFlow/GameFlow.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayersOffPendingFrames,engine/src/Rabbids/Flow/GameFlow/GameFlow.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayersSingleMask,engine/src/Rabbids/Flow/GameFlow/GameFlow.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFireVideoPlayers,engine/src/Rabbids/Flow/GameFlow/GameFlow.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLoadModeCineFirst,engine/src/Rabbids/Flow/GameFlow/GameFlow.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLoadModeCineLast,engine/src/Rabbids/Flow/GameFlow/GameFlow.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLoadModeTableLast,engine/src/Rabbids/Flow/GameFlow/GameFlow.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLoadingTextRank,engine/src/Rabbids/Flow/GameFlow/GameFlow.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMenuBankTextFile,engine/src/Rabbids/Flow/GameFlow/GameFlow.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSavingTextRank,engine/src/Rabbids/Flow/GameFlow/GameFlow.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSkipPromptTextRank,engine/src/Rabbids/Flow/GameFlow/GameFlow.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kBestLabelRank,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kContinueTextRank,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDeathKindInfected,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDeathKindKilled,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDeathKindSurvival,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDeathRecapDelay,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDeathScreenArgumentCount,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDeathTextFile,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDebugPausePadCount,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayerDeathScreen,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayerJamming,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kJammingSoundItem,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kKillTypesInfecting,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kKillTypesKind2,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kKillsLabelRank,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLoadModeContinue,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLoadModeRebirth,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLoadModeReload,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kNameTokenLength,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPlayItemFlagsAll,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRecordTextRank,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kResourcesLogDelay,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kResourcesLogTime,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRuleBitsChurch,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRuleBitsNoRecap,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRuleBitsNoRespawn,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRuleBitsQuestItemDestruction,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kScoreLabelRank,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kScoresMusic,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kScoresMusicPriority,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSecondsPerHour,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSecondsPerMinute,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSubtitleInfectedRank,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSubtitleKilledRank,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSubtitleSurvivalRank,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTimeLabelRank,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTitleInfectedRank,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTitleKilledRank,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTitleSurvivalRank,engine/src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCasualFamily,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCreditsCountdown,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDebugTextWhite,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDefaultVolume,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFamilyEnumKey,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayerMenu,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayerMenuCommander,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayersLoadingScreens,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayersPauseMenu,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayersPlay,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFlagCreditsAfterEnding,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFlagInSession,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFlagSinglePlayerCleared,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kHelperFlagsAll,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kKindMan,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLanguageJapanese,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLanguageSecondFlagged,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLoadModeOutgame,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLoadModeSession,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLoadingEndTextDelay,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kM17TowerMapId,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kM17TowerState,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMenuInputAllCodes,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMenuTextRankBack,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kModeContinue,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kModeNewGame,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kModePostCreditsM17,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kModeRebirth,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMouseLeftButton,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPauseBedItem,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPauseSoundItem,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPlayPadCount,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRuleNoRebirth,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRuleSurvival,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStartFadeInSeconds,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStartPromptFile,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStartPromptRank,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTouchMoved,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTouchPressed,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTouchReleased,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kVersionLineOption,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kVoiceCount,engine/src/Rabbids/Flow/GameFlow/GameFlowSession.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kAchievementScoreToBite,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCheckPointPlayerSlots,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDeathDialogPriority,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kHelperFlagsAll,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMapTypeDeathmatchFirst,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMapTypeDeathmatchSecond,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMapTypePlayerFirst,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMapTypePlayerSecond,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMapTypeUnset,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kModifierEve,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kModifierRenderParameters,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kModifierVisual,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kModifierZde,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRenderParametersMiniMap,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kHudFlagAlwaysSet,engine/src/Rabbids/Flow/MapOverwriter.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kHudFlagDPadInterface,engine/src/Rabbids/Flow/MapOverwriter.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMapTypeReplacedByGameMode,engine/src/Rabbids/Flow/MapOverwriter.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMaximumFlowEvents,engine/src/Rabbids/Flow/Universe.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMinimumDeadZone,engine/src/Rabbids/Flow/Universe.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kModifierTypeVisual,engine/src/Rabbids/Flow/Universe.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTerritoryJapan,engine/src/Rabbids/Flow/Universe.cpp,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kMatrixTranslationEnd,engine/src/Rabbids/Gameplay/AI_Mover.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids,,kMatrixTranslationX,engine/src/Rabbids/Gameplay/AI_Mover.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids,,kMatrixTranslationY,engine/src/Rabbids/Gameplay/AI_Mover.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
@@ -5693,6 +5815,7 @@ constant,Rabbids,kCrouched,,engine/src/Rabbids/Behaviours/Player/PlayerPosture.c
 constant,Rabbids,kCustomTarget,,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4b),applied
 constant,Rabbids,kDepthRange,kDrawMaskDepthRange,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,wave 4 readability rewrite (4.1d): the name says what it is,applied
 constant,Rabbids,kEnter,,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids,kEvents,,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,removed: wave 4 readability rewrite (4.7a): a name the rewrite renamed or dropped,applied
 constant,Rabbids,kGenerics,kStuckGenerics,engine/src/Rabbids/Bunnies/BunnyPuppet/BunnyPuppetSpecials.cpp,,,invented,,wave 4 readability rewrite (4.2b): the name says what it is,applied
 constant,Rabbids,kHands,kHandBones,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,wave 4 readability rewrite (4.1d): the name says what it is,applied
 constant,Rabbids,kHead,,engine/src/Rabbids/Effects/CharacterVfxHits.cpp,,,invented,the first part keeps the identical constant,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.4b),applied
@@ -5793,6 +5916,7 @@ constant,Rabbids::CAM_BaseCamera,,kContextOther,engine/src/Rabbids/Camera/BaseCa
 constant,Rabbids::CAM_BaseCamera,,kContextThirdPerson,engine/src/Rabbids/Camera/BaseCameras.h,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids::CharacterVFX,,kLeftLegBone,engine/src/Rabbids/Effects/CharacterVFX.h,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids::CharacterVFX,,kRightLegBone,engine/src/Rabbids/Effects/CharacterVFX.h,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
+constant,Rabbids::CheatModes,,kDisplayedMappingOff,engine/src/Rabbids/Flow/Cheats.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
 constant,Rabbids::CommandOrientation,,kDefault,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 constant,Rabbids::CommandOrientation,,kDirection,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 constant,Rabbids::CommandOrientation,,kEntity,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
@@ -5816,6 +5940,23 @@ constant,Rabbids::EntityCommand,,kTargetObject,engine/src/Rabbids/Entity/EntityC
 constant,Rabbids::EntityCommand,,kTargetStay,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 constant,Rabbids::GMatManager,,kDefaultDamageTimer,engine/src/Rabbids/Managers/GameMaterialManagers.h,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
 constant,Rabbids::GMatManager,,kGameMaterialCount,engine/src/Rabbids/Managers/GameMaterialManagers.h,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kFlagLifeEnd,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kPadCount,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kPadMaskConfirm,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kPadMaskSkip,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kPadMaskStart,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kRuleDeathScreen,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kRuleDefault,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kRuleDefaultProfile,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kRuleLostItemsBag,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kRuleRebirth,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kRuleSafeHouseShelter,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kRuleSaveRequest,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kRuleZombieClear,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kRuleZombieRecord,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kSlotKeyAlternate,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kSlotKeyEnter,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+constant,Rabbids::GameFlow,,kSlotKeyEscape,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
 constant,Rabbids::HUB_CCTV,,kDefaultArea,engine/src/Rabbids/Gameplay/Loot/LootSpawners.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids::HumanPuppetFPS,,kLootAction,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
 constant,Rabbids::HumanPuppetThird,,kFxItemCount,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
@@ -5827,6 +5968,7 @@ constant,Rabbids::InteractiveObjects,,kInteractAction8,engine/src/Rabbids/Gamepl
 constant,Rabbids::InteractiveObjects,,kInteractPrimaryAction,engine/src/Rabbids/Gameplay/Interactive/InteractiveObjects.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids::InterestPoint,,kApplyRank,engine/src/Rabbids/Bunnies/InterestManager.h,,,invented,,"added: wave 4 readability rewrite (4.2a): a literal, a step or a type gets a name",applied
 constant,Rabbids::Inventory,,kItemTemplateCount,engine/src/Rabbids/Player/Inventory.h,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
+constant,Rabbids::MapOverwriter,,kLifePoolUnchanged,engine/src/Rabbids/Flow/MapOverwriter.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
 constant,Rabbids::MiniMap_Danger,,kIconStateAlerted,engine/src/Rabbids/Gameplay/MiniMapElements.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids::MiniMap_Danger,,kIconStateOrdinary,engine/src/Rabbids/Gameplay/MiniMapElements.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids::MiniMap_Danger,,kRadiusFromCurve,engine/src/Rabbids/Gameplay/MiniMapElements.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
@@ -6201,6 +6343,28 @@ enumerator,Rabbids::BehaviourPush::State,,kBootsArmed,engine/src/Rabbids/Behavio
 enumerator,Rabbids::BehaviourPush::State,,kPushEnded,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,,,invented,enum State,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::BehaviourPush::State,,kPushing,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,,,invented,enum State,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::BehaviourPush::State,,kResumed,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,,,invented,enum State,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventBackpackPause,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventBootDone,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventCredits,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventDeath,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventDirectStart,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventInGameMenu,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventInGameMenuClose,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventLevelChange,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventLoaded,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventNext,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventOutgameLoaded,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventOutgameReload,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventOverlay,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventOverlayClose,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventPause,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventQuitToMenu,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventResume,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventRoundEnd,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventSetUpDone,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventStartDone,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventState18,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::GameFlow::Event,,kEventStepOut,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,enum Event,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::ScannerPickable::Type,,kC4Wall,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.h,,,invented,enum Type,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 enumerator,Rabbids::ScannerPickable::Type,,kContainerChest,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.h,,,invented,enum Type,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 enumerator,Rabbids::ScannerPickable::Type,,kContainerLocker,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.h,,,invented,enum Type,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied

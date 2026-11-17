@@ -3,11 +3,12 @@
 #include "Gear/Types.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// Cheats (header): CheatModes.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   cheat_gate.h                   (no class of its own)
-//   cheat_modes.h                  CheatModes
+// The developer cheats of the gamecode (header). The cheat gate is the group of free functions that the gamecode asks
+// (cheatProtected, cheatBuddha, cheatSpared, cheatAmmoUnlimited, cheatStaminaUnlimited, cheatFly, cheatFlyHeld); each
+// reads rabbids::Universe's developer flags and is false while its flag is off, as in retail. CheatModes holds those
+// flags (the +0x1068..+0x108C block of rabbids::Universe) and builds them at the Universe's construction.
+// Was: cheat_gate.h (no class of its own), cheat_modes.h (CheatModes).
+// Specified in docs/debug_features.md.
 
 namespace Rabbids {
 
@@ -53,6 +54,9 @@ bool cheatFlyHeld(const PlayerManager* controller);
 // displays, EnemyCount and FeedbackDisplay. The others are read by nothing but the menu that shows
 // them.
 struct CheatModes {
+    // m_DebugMode_DisplayedMapping's value in the instance (-1 as a signed byte): off
+    static constexpr u8 kDisplayedMappingOff = 0xFF;
+
     // m_DebugOptions_*
     bool displayPlayerShakeCamChannels = false;       // +0x1068
     bool displayPlayerJumpRecord = false;             // +0x1069
@@ -79,7 +83,7 @@ struct CheatModes {
     bool drcDisplay = false;           // +0x1083
     bool allowBonus = false;           // +0x1084
     bool lookAtHud = false;            // +0x1085 (m_DebugMode_3Cs_DisplayLookAtHud)
-    u8 displayedMapping = 0xFF;        // +0x1086 (0x80 and up: off)
+    u8 displayedMapping = kDisplayedMappingOff;  // +0x1086 (0x80 and up: off)
     bool padMotionInfo = false;        // +0x1087 (m_DebugMode_3Cs_DisplayPadMotionInfo)
     bool weaponsXP = false;            // +0x1088 (m_DebugMode_DisplayWeaponsXP)
     bool drcTouch = false;             // +0x1089 (m_DebugMode_DisplayDRC_Touch)

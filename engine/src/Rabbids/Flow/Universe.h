@@ -11,14 +11,15 @@
 #include "Gear/Types.h"
 #include "Abi/Inspection.h"
 
-// Universe (header): Universe, BasicGlobal, KeyByMission, MacromapState.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Universe.h                     Universe
-//   basic_global.h                 BasicGlobal
-//   key_by_mission.h               KeyByMission
-//   flow_log.h                     (no class of its own)
-//   macromap_state.h               MacromapState
+// The session's root objects of the gamecode (header). Universe is the one AI model of the whole session: it owns the
+// game flow, the loading manager and the save manager, and carries the developer cheat flags and a few options.
+// BasicGlobal is the global AI of _global.obj (the font binding and the three developer menus). KeyByMission is the
+// table of level states by mission progression that every state-loading object carries. The flow log is the tools'
+// record of the flow's events (the original has none). MacromapState is the macro map's part of a player's save.
+// Was: Universe.h (Universe), basic_global.h (BasicGlobal), key_by_mission.h (KeyByMission), flow_log.h (no class of
+// its own), macromap_state.h (MacromapState).
+// Specified in docs/gameplay/flow/campaign.md 1, docs/gameplay/flow/streaming.md 2, docs/gameplay/flow/macro_map.md 6
+// and docs/debug_features.md.
 
 namespace Rabbids {
 
@@ -57,7 +58,7 @@ public:
     // least 1e-7) to io::Interface vt+0x28: the pad threshold of the interface (0xBB4D00)
     void managerReset();
 
-    GameFlow& gameFlow() { return *gameFlow_; }      // +0x10CC
+    GameFlow& gameFlow() { return *gameFlow_; }         // +0x10CC
     LoadingManager& loading() { return *loading_; }     // +0x58
     SaveManager& saves() { return *saves_; }            // +0xA4
     const SaveManager& saves() const { return *saves_; }
@@ -66,12 +67,7 @@ public:
     u32 introCine() const { return introCine_; }        // m_IntroCine (CineEVT_INTRO.obj)
     f32 minimumSavingDisplayDuration() const { return minimumSavingDisplayDuration_; }  // +0x4C
 
-    // +0x10D5, an option of the block at +0x10D0 (its constructor 0x1018E0D0 sets it; the options'
-    // reset 0x1018E490, category 4, to "the audio language is the text one's", 0 for the Japanese
-    // version; the options menu's item 7 toggles it, 0x101A9BF0): the dialogues' subtitles hidden
-    // (0x102988A0). [I] No profile or options menu here: the constructor's 1, English voices with English
-    // texts; the tools' --subtitles clears it as the menu would
-    bool ammoUnlimited() const { return cheats_.ammoUnlimited; } // +0x1070 m_CheatMode_AmmoUnlimited
+    bool ammoUnlimited() const { return cheats_.ammoUnlimited; }  // +0x1070 m_CheatMode_AmmoUnlimited
 
     // The developer flags (+0x1068..+0x108C): all off in retail; the DLL's developer menus and
     // ZD_CHEATS / ZD_DEBUG_DISPLAYS set them (docs/debug_features.md)
@@ -95,6 +91,12 @@ public:
     // The PC's reports -1, read as 1 (docs/gameplay/gore.md 10), so this is false: Test_IsJapanVersion's
     // (0x10030DA0) answer
     bool japanVersion() const { return japanVersion_; }
+
+    // +0x10D5, an option of the block at +0x10D0 (its constructor 0x1018E0D0 sets it; the options'
+    // reset 0x1018E490, category 4, to "the audio language is the text one's", 0 for the Japanese
+    // version; the options menu's item 7 toggles it, 0x101A9BF0): the dialogues' subtitles hidden
+    // (0x102988A0). [I] No profile or options menu here: the constructor's 1, English voices with English
+    // texts; the tools' --subtitles clears it as the menu would
     bool subtitlesOff() const { return subtitlesOff_; }
     void subtitlesOffSet(bool off) { subtitlesOff_ = off; }
 
@@ -102,7 +104,8 @@ private:
     std::unique_ptr<LoadingManager> loading_;
     std::unique_ptr<SaveManager> saves_;
     std::unique_ptr<GameFlow> gameFlow_;
-    u32 loadingCine_ = 0, introCine_ = 0;
+    u32 loadingCine_ = 0;
+    u32 introCine_ = 0;
     f32 minimumSavingDisplayDuration_ = 0;
     f32 m_ControlTweaks_DeadZonesPercentage = 0;  // +0x1090 m_ControlTweaks_DeadZonesPercentage
     CheatModes cheats_;
@@ -149,7 +152,7 @@ struct KeyByMission {
     };
 
     KeyByMission() = default;
-    explicit KeyByMission(const reflx::View& v);
+    explicit KeyByMission(const reflx::View& values);
 
     // 0x101B1B70: the last entry whose mission is active (or, unless `activeOnly`, validated) and whose
     // objective (0: any) is too; entry 0 with no mission always counts. -1 for none (or without the
@@ -163,7 +166,7 @@ struct KeyByMission {
 };
 
 // A data::EnumRef field's value (m_value; its m_enumKey isn't read)
-i32 enumValue(const reflx::View& v, const char* name);
+i32 enumValue(const reflx::View& values, const char* fieldName);
 
 // Tools only (docs/deviations.md #7): the game flow's states and events, the sequences' completions
 // and the missions' changes as the gamecode makes them, which ZOMBI --headless --flow, --seq and --missions
@@ -172,24 +175,24 @@ void flowLogAdd(const FlowEvent& event);
 
 // A minimap's event (FlowEvent::kMinimap)
 inline void minimapLog(i32 a, OBJ* object = nullptr, i32 b = 0, i32 c = 0) {
-    FlowEvent e;
-    e.kind = FlowEvent::kMinimap;
-    e.a = a;
-    e.b = b;
-    e.c = c;
-    e.object = object;
-    flowLogAdd(e);
+    FlowEvent event;
+    event.kind = FlowEvent::kMinimap;
+    event.a = a;
+    event.b = b;
+    event.c = c;
+    event.object = object;
+    flowLogAdd(event);
 }
 
 // A scanner's event (FlowEvent::kScanner)
 inline void scannerLog(i32 a, OBJ* object = nullptr, i32 b = 0, i32 c = 0) {
-    FlowEvent e;
-    e.kind = FlowEvent::kScanner;
-    e.a = a;
-    e.b = b;
-    e.c = c;
-    e.object = object;
-    flowLogAdd(e);
+    FlowEvent event;
+    event.kind = FlowEvent::kScanner;
+    event.a = a;
+    event.b = b;
+    event.c = c;
+    event.object = object;
+    flowLogAdd(event);
 }
 
 // The events since the last call
