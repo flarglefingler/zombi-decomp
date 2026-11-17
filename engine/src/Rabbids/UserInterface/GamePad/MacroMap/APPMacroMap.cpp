@@ -15,32 +15,74 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
-// APPMacroMap (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   APPMacroMap.cpp                  (no class of its own)
-//   APPMacroMap.cpp          (no class of its own)
-//   APPMacroMap.cpp             (no class of its own)
-//   APPMacroMap.cpp             (no class of its own)
+// The GamePad's map of London (rabbids::APPMacroMap, the DRC manager's application 24): everything of it that is not
+// the screen and the input (AppMacroMapScreen.cpp). In this order: the constructor with the reflected tables, the
+// state the scripts and the game set (the current place, the links, the sewers, the shelters, the pins, the new
+// area's banner on the TV), the travel's manhole, the script methods registered with the class (SetPlaceParam,
+// SetLinkParam, NewAreaNotificationParam, Test_IsManholeOpened...), the life (reset, on and off, update, key guide)
+// and the part of the save (the state into the player's record and back).
+// Was: app_macro_map.cpp, app_macro_map_methods.cpp, app_macro_map_life.cpp, app_macro_map_save.cpp.
+// Specified by docs/gameplay/flow/macro_map.md (the tables, 0x1035A258 and on: AppMacroMapTables.h).
 
 namespace Rabbids {
+
+namespace {
+// The new area's banner (0x10213FB0): the TV's HUD is FIRe's player 4; each text is formatted ("%ls") into a buffer
+// of 0x80 characters, 127 at most (formatW's size and count)
+constexpr u32 kTvHudFirePlayer = 4;
+constexpr size_t kBannerBufferSize = 0x80;
+constexpr size_t kBannerMaxCharacters = 0x7F;
+
+// The manhole's action told when the travel closes (0x10215A40: rabbids::ShortcutLoading's vt+0xF8). The travel
+// chosen tells 0x100002E (AppMacroMapScreen.cpp)
+constexpr i32 kManholeCloseAction = 0x100002D;
+
+// The drag's inertia (0x10217C30): the velocity blends to 0 at 4 a second and the inertia stops below 9
+constexpr f32 kInertiaBlendRate = 4.0f;
+constexpr f32 kInertiaStopSpeed = 9.0f;
+
+// The level change of the travel's destination (0x101A0C00's mode)
+constexpr i32 kShortcutLevelChangeMode = 3;
+
+// The regions' last levels that do not follow the half rule (0x10215430: region 0 is level 0, region 1 levels 1 and
+// 2, region 2 levels 3 to 5, then region = level / 2)
+constexpr i32 kRegionOneLastLevel = 2;
+constexpr i32 kRegionTwoLastLevel = 5;
+
+// The key guide's slots this application sets (0x102166A0; the base's own are in DRCApplication.cpp) and the one
+// action it adds to the shared ones: 2, the key that goes to the selected manhole (iconGlyph's table)
+constexpr i32 kKeyGuideSlotTravel = 0;
+constexpr i32 kKeyGuideSlotClose = 3;
+constexpr i32 kKeyGuideSlotCarouselC = 5;
+constexpr i32 kKeyGuideSlotCarouselV = 6;
+constexpr i32 kKeyGuideActionTravel = 2;
+
+// The region a level belongs to (0x10215430)
+size_t regionOfLevel(i32 level) {
+    if (level == 0) return 0;
+    if (level <= kRegionOneLastLevel) return 1;
+    if (level <= kRegionTwoLastLevel) return 2;
+
+    return size_t(level / 2);
+}
+}  // namespace
 
 // rabbids::APPMacroMap: its tables, the scripts' and the game's state (the places, the links, the sewers,
 // the shelters, the pins), the travel's manhole and the new area's banner (docs/gameplay/flow/macro_map.md).
 APPMacroMap::APPMacroMap(const reflx::View& values) : DRCApplication(values) {
     // 0x10212E90 and the reflected fields (0x10218430); the scrolls' and the navigation's tables are
-    // the constructor's constants (app_macro_map_tables.h)
+    // the constructor's constants (AppMacroMapTables.h)
     m_QuickViewModeDuration = values.i32Field("m_QuickViewModeDuration").value_or(0);
-    for (size_t i = 0, n = values.arraySize("m_MapIdToLevel"); i < n; i++) {
-        const reflx::View e = values.element("m_MapIdToLevel", i);
-        m_MapIdToLevel.push_back({enumValue(e, "m_MapId"), e.i32Field("m_MacroMapLevel").value_or(0)});
+    for (size_t i = 0, count = values.arraySize("m_MapIdToLevel"); i < count; i++) {
+        const reflx::View entry = values.element("m_MapIdToLevel", i);
+        m_MapIdToLevel.push_back({enumValue(entry, "m_MapId"), entry.i32Field("m_MacroMapLevel").value_or(0)});
     }
 
-    for (size_t i = 0, n = values.arraySize("m_LevelToMapId"); i < n && i < size_t(kLevels); i++)
+    for (size_t i = 0, count = values.arraySize("m_LevelToMapId"); i < count && i < size_t(kLevels); i++)
         m_LevelToMapId[i] = values.element("m_LevelToMapId", i).i32Field("m_value").value_or(0);
-    for (size_t i = 0, n = values.arraySize("m_areaList"); i < n; i++) {
-        const reflx::View e = values.element("m_areaList", i);
-        m_areaList.push_back({enumValue(e, "m_newSubArea"), i32(e.u32Field("_textID").value_or(0))});
+    for (size_t i = 0, count = values.arraySize("m_areaList"); i < count; i++) {
+        const reflx::View entry = values.element("m_areaList", i);
+        m_areaList.push_back({enumValue(entry, "m_newSubArea"), i32(entry.u32Field("_textID").value_or(0))});
     }
 }
 
@@ -50,6 +92,7 @@ void APPMacroMap::currentPlaceSet(i32 level) {
     // 0x102153B0
     // ([I] a negative level: the DLL writes before the table (signed tests); not written here)
     if (0 <= currentPlace_ && currentPlace_ < kLevels) levels_[size_t(currentPlace_)].current = false;
+
     currentPlace_ = level;
     if (0 <= level && level < kLevels) {
         levels_[size_t(level)].visited = true;
@@ -65,8 +108,7 @@ void APPMacroMap::currentPlaceSet(i32 level) {
 
 void APPMacroMap::regionOn(i32 level) {
     // 0x10215430: the level's region's name on (levels 0 | 1, 2 | 3, 4, 5 | 6, 7 | ... | 18, 19)
-    if (0 <= level && level < kLevels)
-        regions_[size_t(level == 0 ? 0 : level <= 2 ? 1 : level <= 5 ? 2 : (level / 2))].on = true;
+    if (0 <= level && level < kLevels) regions_[regionOfLevel(level)].on = true;
 }
 
 void APPMacroMap::linkSet(i32 link) {
@@ -86,9 +128,11 @@ void APPMacroMap::sewerSet(i32 level) {
 void APPMacroMap::shelterSet(i32 level) {
     // 0x10213F40 (0x10215A10 the same)
     if (level == kLevels) level = currentPlace_;
+
     if (level < kLevels) {
         // ([I] a negative level: the DLL writes before the table; ignored)
         if (level >= 0) levels_[size_t(level)].shelter = true;
+
         shelter_ = level;
     }
 }
@@ -96,26 +140,31 @@ void APPMacroMap::shelterSet(i32 level) {
 void APPMacroMap::newAreaShow(i32 area, i32 subArea) {
     // 0x10213FB0: the first m_areaList entry of each value (its _textID, 0 without one)
     auto textId = [this](i32 value) {
-        for (const NewArea& a : m_areaList)
-            if (a.subArea == value) return a.textId;
+        for (const NewArea& entry : m_areaList)
+            if (entry.subArea == value) return entry.textId;
+
         return 0;
     };
 
-    const std::string a = formatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(area), 0).c_str());
-    const std::string s = formatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(subArea), 0).c_str());
+    const std::string areaText = formatW(kBannerBufferSize, kBannerMaxCharacters, "%s",
+                                         StringStruct::textOf(object, 0, textId(area), 0).c_str());
+    const std::string subAreaText = formatW(kBannerBufferSize, kBannerMaxCharacters, "%s",
+                                            StringStruct::textOf(object, 0, textId(subArea), 0).c_str());
+
     if (g_FIRe_FIRe_Interface) {
-        const char* argv[2] = {a.c_str(), s.c_str()};
-        g_FIRe_FIRe_Interface->eventCall(4, "newAreaDisplayEvent", 2, argv);
+        const char* argv[2] = {areaText.c_str(), subAreaText.c_str()};
+        g_FIRe_FIRe_Interface->eventCall(kTvHudFirePlayer, "newAreaDisplayEvent", 2, argv);
     }
 }
 
 bool APPMacroMap::manholeOpened(i32 level) const {
     // 0x10215A80
     if (kLevels - 1 < level) return false;
-    const GameManager* gm = GameManager::instance();
+
+    const GameManager* gameManager = GameManager::instance();
 
     // ([I] a negative level: the DLL reads before the table; none in the data)
-    return gm && 0 <= level && gm->shortcutDiscovered(m_LevelToMapId[size_t(level)]);  // 0x101B3520
+    return gameManager && 0 <= level && gameManager->shortcutDiscovered(m_LevelToMapId[size_t(level)]);  // 0x101B3520
 }
 
 void APPMacroMap::sewersSet(i32 mapId, bool on) {
@@ -138,50 +187,53 @@ i32 APPMacroMap::firstPin() const {
     // 0x10214260
     for (i32 i = 0; i < kLevels; i++)
         if (levels_[size_t(i)].pin) return i;
+
     return -1;
 }
 
 bool APPMacroMap::regionVisited(i32 region) const {
     // 0x102141D0: the levels' visited flags (+0x1B4) into a vector, then 0x10214860 by the region: 1
     // levels 1, 2; 2 levels 3..5; 3 levels 6, 7; ... 9 levels 18, 19; another (0) always
-    auto v = [this](i32 l) { return levels_[size_t(l)].visited; };
+    auto levelVisited = [this](i32 level) { return levels_[size_t(level)].visited; };
 
     switch (region) {
         case 1:
-            return v(1) || v(2);
+            return levelVisited(1) || levelVisited(2);
         case 2:
-            return v(3) || v(5) || v(4);
+            return levelVisited(3) || levelVisited(5) || levelVisited(4);
         case 3:
-            return v(6) || v(7);
+            return levelVisited(6) || levelVisited(7);
         case 4:
-            return v(9) || v(8);
+            return levelVisited(9) || levelVisited(8);
         case 5:
-            return v(11) || v(10);
+            return levelVisited(11) || levelVisited(10);
         case 6:
-            return v(12) || v(13);
+            return levelVisited(12) || levelVisited(13);
         case 7:
-            return v(14) || v(15);
+            return levelVisited(14) || levelVisited(15);
         case 8:
-            return v(16) || v(17);
+            return levelVisited(16) || levelVisited(17);
         case 9:
-            return v(18) || v(19);
+            return levelVisited(18) || levelVisited(19);
         default:
             return true;
     }
 }
 
-void APPMacroMap::travelOpen(OBJ* o) {
+void APPMacroMap::travelOpen(OBJ* object) {
     // 0x102AC9A0's part: travelling, the manhole kept (+0x8C4, 0x1000B810)
     travel_ = true;
-    manhole_ = o ? g_AIFunctionTable->OBJ_ObjRefGet(o) : nullptr;
+    manhole_ = object ? g_AIFunctionTable->OBJ_ObjRefGet(object) : nullptr;
 }
 
 void APPMacroMap::travelClose() {
     // 0x10215A40: with the manhole and travelling, its rabbids::ShortcutLoading (0x10212C40) told
     // vt+0xF8(0x100002D)
-    OBJ* o = manhole_ ? g_AIFunctionTable->SCR_ObjRefResolve(manhole_) : nullptr;
-    if (o && travel_)
-        if (ShortcutLoading* s = instanceOf<ShortcutLoading>(o)) s->animToPlaySet(0x100002D);
+    OBJ* manholeObject = manhole_ ? g_AIFunctionTable->SCR_ObjRefResolve(manhole_) : nullptr;
+    if (manholeObject && travel_)
+        if (ShortcutLoading* loading = instanceOf<ShortcutLoading>(manholeObject))
+            loading->animToPlaySet(kManholeCloseAction);
+
     travel_ = false;
     manhole_ = nullptr;  // (released)
 }
@@ -193,34 +245,37 @@ void APPMacroMap::travelClose() {
 namespace {
 struct Args {
     APPMacroMap* map = nullptr;
-    const reflx::View* v = nullptr;
+    const reflx::View* params = nullptr;
 };
 
-Args args(ai::Model* instance, const reflx::MethodParams* p) {
-    Args a;
-    a.map = dynamic_cast<APPMacroMap*>(instance);
-    a.v = a.map ? methodParams(p) : nullptr;
-    return a;
+Args args(ai::Model* instance, const reflx::MethodParams* methodArguments) {
+    Args methodArgs;
+    methodArgs.map = dynamic_cast<APPMacroMap*>(instance);
+    methodArgs.params = methodArgs.map ? methodParams(methodArguments) : nullptr;
+    return methodArgs;
 }
 
-i32 setCurrentPlace(ai::Model* instance, const reflx::MethodParams* p) {
+i32 setCurrentPlace(ai::Model* instance, const reflx::MethodParams* methodArguments) {
     // Exec_MacroMapSetCurrentPlace (0x10212CE0 -> 0x10213E20): 0x102153B0; 0
-    const Args a = args(instance, p);
-    if (a.v) a.map->currentPlaceSet(a.v->i32Field("level").value_or(0));
+    const Args methodArgs = args(instance, methodArguments);
+    if (methodArgs.params) methodArgs.map->currentPlaceSet(methodArgs.params->i32Field("level").value_or(0));
+
     return 0;
 }
 
-i32 setShelter(ai::Model* instance, const reflx::MethodParams* p) {
+i32 setShelter(ai::Model* instance, const reflx::MethodParams* methodArguments) {
     // Exec_MacroMapSetShelter (0x10212DA0 -> 0x10213F40); 0
-    const Args a = args(instance, p);
-    if (a.v) a.map->shelterSet(a.v->i32Field("level").value_or(0));
+    const Args methodArgs = args(instance, methodArguments);
+    if (methodArgs.params) methodArgs.map->shelterSet(methodArgs.params->i32Field("level").value_or(0));
+
     return 0;
 }
 
-i32 setSewer(ai::Model* instance, const reflx::MethodParams* p) {
+i32 setSewer(ai::Model* instance, const reflx::MethodParams* methodArguments) {
     // Exec_MacroMapSetSewer (0x10212D70 -> 0x10213EE0); 0
-    const Args a = args(instance, p);
-    if (a.v) a.map->sewerSet(a.v->i32Field("level").value_or(0));
+    const Args methodArgs = args(instance, methodArguments);
+    if (methodArgs.params) methodArgs.map->sewerSet(methodArgs.params->i32Field("level").value_or(0));
+
     return 0;
 }
 
@@ -229,32 +284,40 @@ i32 setObjective(ai::Model*, const reflx::MethodParams*) {
     return 0;
 }
 
-i32 setLink(ai::Model* instance, const reflx::MethodParams* p) {
+i32 setLink(ai::Model* instance, const reflx::MethodParams* methodArguments) {
     // Exec_MacroMapSetLink (0x10212D10 -> 0x10213E70); 0
-    const Args a = args(instance, p);
-    if (a.v) a.map->linkSet(a.v->i32Field("link").value_or(0));
+    const Args methodArgs = args(instance, methodArguments);
+    if (methodArgs.params) methodArgs.map->linkSet(methodArgs.params->i32Field("link").value_or(0));
+
     return 0;
 }
 
-i32 setNewAreaNotification(ai::Model* instance, const reflx::MethodParams* p) {
+i32 setNewAreaNotification(ai::Model* instance, const reflx::MethodParams* methodArguments) {
     // Exec_SetNewAreaNotification (0x10212DD0 -> 0x10213FB0) {m_newArea, m_newSubArea}: the banner; 0
-    const Args a = args(instance, p);
-    if (a.v) a.map->newAreaShow(enumValue(*a.v, "m_newArea"), enumValue(*a.v, "m_newSubArea"));
+    const Args methodArgs = args(instance, methodArguments);
+    if (methodArgs.params) {
+        methodArgs.map->newAreaShow(enumValue(*methodArgs.params, "m_newArea"),
+                                    enumValue(*methodArgs.params, "m_newSubArea"));
+    }
+
     return 0;
 }
 
-i32 isManholeOpened(ai::Model* instance, const reflx::MethodParams* p) {
+i32 isManholeOpened(ai::Model* instance, const reflx::MethodParams* methodArguments) {
     // Test_IsManholeOpened (0x10212E00 -> 0x10215A80) {level} (from the SCR stock, 0xA423B612: its
     // word 0)
-    auto* map = dynamic_cast<APPMacroMap*>(instance);
-    if (!map) return 0;
-    if (const auto stock = methodStock(p); !stock.empty()) return map->manholeOpened(i32(stockWord(stock, 0))) ? 1 : 0;
-    const reflx::View* v = methodParams(p);
+    auto* macroMap = dynamic_cast<APPMacroMap*>(instance);
+    if (!macroMap) return 0;
 
-    return v && map->manholeOpened(v->i32Field("level").value_or(0)) ? 1 : 0;
+    if (const auto stock = methodStock(methodArguments); !stock.empty())
+        return macroMap->manholeOpened(i32(stockWord(stock, 0))) ? 1 : 0;
+
+    const reflx::View* params = methodParams(methodArguments);
+
+    return params && macroMap->manholeOpened(params->i32Field("level").value_or(0)) ? 1 : 0;
 }
 
-reflx::Method g_methods[] = {
+reflx::Method macroMapMethods[] = {
     {"Exec_MacroMapSetCurrentPlace", 0, 0, &setCurrentPlace},
     {"Exec_MacroMapSetShelter", 0, 0, &setShelter},
     {"Exec_MacroMapSetSewer", 0, 0, &setSewer},
@@ -265,7 +328,7 @@ reflx::Method g_methods[] = {
 };
 }  // namespace
 
-void APPMacroMap::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
+void APPMacroMap::methodsRegister() { Rabbids::methodsRegister(kClassName, macroMapMethods); }
 
 // rabbids::APPMacroMap's life: its reset, its on and off, its update (the input, the travel's level
 // change, the inertia, the screen, the quick view) and its key guide (docs/gameplay/flow/macro_map.md 3).
@@ -273,8 +336,8 @@ namespace {
 // The HUD's GamePad part's health bar (its +0x14), which the travel hides
 HudElement* healthBar() {
     Hud* hud = gameHud();
-    HudDrc* part = hud ? hud->drcPart() : nullptr;
-    return part ? part->healthBar() : nullptr;
+    HudDrc* drcPart = hud ? hud->drcPart() : nullptr;
+    return drcPart ? drcPart->healthBar() : nullptr;
 }
 }  // namespace
 
@@ -282,31 +345,35 @@ void APPMacroMap::reset() {
     // 0x10218230
     DRCApplication::reset();  // 0x101CF890
     readyKept_ = false;
-    scrollX_ = scrollY_ = 0;
-    contentWidth_ = contentHeight_ = 0;
+    scrollX_ = 0;
+    scrollY_ = 0;
+    contentWidth_ = 0;
+    contentHeight_ = 0;
     shown_ = false;
     zonePressed_ = false;
-    for (Level& l : levels_) {
-        l.visited = false;
-        l.current = false;
-        l.sewer = false;
-        l.shelter = false;
-        l.pin = false;
+    for (Level& level : levels_) {
+        level.visited = false;
+        level.current = false;
+        level.sewer = false;
+        level.shelter = false;
+        level.pin = false;
     }
 
-    for (Link& k : links_) k.open = false;
-    for (Region& r : regions_) r.on = false;
+    for (Link& link : links_) link.open = false;
+    for (Region& region : regions_) region.on = false;
+
     currentPlace_ = kLevels;
     zombiePlace_ = kLevels;
     objectivePlace_ = kLevels;
     lostItemsPlace_ = kLevels;
-    travel_ = quickView_ = false;  // (+0x8B4, +0x8B5: one word)
+    travel_ = false;  // (+0x8B4, +0x8B5: one word)
+    quickView_ = false;
     popup_ = false;
     destination_ = -1;
     popupOpened_ = false;
     quickViewLevel_ = kLevels;
     bottomPress_ = false;
-    zone_ = 0x80;
+    zone_ = kNoZone;
     placePending_ = false;
     placeNotice_ = kLevels;
     linkPending_ = false;
@@ -322,15 +389,19 @@ void APPMacroMap::activeSet(bool on) {
     popup_ = false;
     if (!on) {
         if (manager_) manager_->macroMapAsksClear();  // (+0x6C1, +0x6C2)
+
         if (travel_) {
             if (HudElement* bar = healthBar()) bar->visibleSet(true);  // 0x10098A80(1)
-            if (zone_ != 0x80) {
+
+            if (zone_ != kNoZone) {
                 if (controller_) controller_->zoneRemove(zone_);  // 0x10196BE0
-                zone_ = 0x80;
+
+                zone_ = kNoZone;
             }
         }
 
-        travel_ = quickView_ = false;
+        travel_ = false;
+        quickView_ = false;
         return;
     }
 
@@ -339,59 +410,63 @@ void APPMacroMap::activeSet(bool on) {
     stickDir_ = -1;
     flag1450_ = false;
     if (manager_) manager_->elementsShow(this);  // 0x102AF880
+
     sampleCount_ = 0;
     inertia_ = false;
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const ai::AIFunctionTable& aiFunctions = *g_AIFunctionTable;
     if (!travel_) {
-        if (quickView_) quickViewTime_ = ai.TIME_Get();  // +0x144C
+        if (quickView_) quickViewTime_ = aiFunctions.TIME_Get();  // +0x144C
     } else {
         if (HudElement* bar = healthBar()) bar->visibleSet(false);
-        lastTap_ = ai.TIME_Get();  // +0x79C
-        auto frame1 = [](HudElement* e, i32 f) {
-            if (e && (e->frame() != f || (e->flags() & 4))) {
-                e->frameSet(f);
-                e->flagsSet((e->flags() & ~4u) | 8u);
+
+        lastTap_ = aiFunctions.TIME_Get();  // +0x79C
+        auto frameOne = [](HudElement* element, i32 frame) {
+            if (element && (element->frame() != frame || (element->flags() & HudElement::kFlagFramePlays))) {
+                element->frameSet(frame);
+                element->flagsSet((element->flags() & ~HudElement::kFlagFramePlays) | HudElement::kFlagFrameToSend);
             }
         };
 
-        frame1(text_.get(), 1);
-        frame1(yes_.get(), 1);
-        frame1(no_.get(), 1);
-        frame1(content_.get(), 2);
-        frame1(popupEl_.get(), 1);
+        frameOne(text_.get(), 1);
+        frameOne(yes_.get(), 1);
+        frameOne(no_.get(), 1);
+        frameOne(content_.get(), 2);
+        frameOne(popupEl_.get(), 1);
         if (popupEl_) popupEl_->visibleSet(false);
 
         // The full screen's touch zone (0x10196AF0(0, 0, 1, 1)), the old one freed first
         if (controller_) {
-            if (zone_ != 0x80) controller_->zoneRemove(zone_);
+            if (zone_ != kNoZone) controller_->zoneRemove(zone_);
+
             zone_ = controller_->zoneAdd(0.0f, 0.0f, 1.0f, 1.0f);
         }
 
         // The sewer buttons' places (0x101253C0: +0x18, +0x1C)
         for (i32 i = 0; i < kLevels; i++) {
-            Level& l = levels_[size_t(i)];
-            if (!l.button) continue;
-            l.button->placeKnow();
-            buttonAt_[size_t(i)] = {l.button->x(), l.button->y(), 0};
+            Level& level = levels_[size_t(i)];
+            if (!level.button) continue;
+
+            level.button->placeKnow();
+            buttonAt_[size_t(i)] = {level.button->x(), level.button->y(), 0};
         }
     }
 
     // The scroll: the current place's position, or the quick view's level's
-    i32 at = currentPlace_;
-    if (at != kLevels && 0 <= at) {
-        scrollX_ = macro_map::kScrolls[size_t(at)][0];
-        scrollY_ = macro_map::kScrolls[size_t(at)][1];
+    i32 scrollLevel = currentPlace_;
+    if (scrollLevel != kLevels && 0 <= scrollLevel) {
+        scrollX_ = macro_map::kScrolls[size_t(scrollLevel)][0];
+        scrollY_ = macro_map::kScrolls[size_t(scrollLevel)][1];
     }
 
     velocity_ = {};
     sampleCount_ = 0;
-    if (at < kLevels) {
-        if (quickView_) at = quickViewLevel_;
+    if (scrollLevel < kLevels) {
+        if (quickView_) scrollLevel = quickViewLevel_;
 
         // ([I] a negative or past-20 level: the DLL reads past the table; none in the data)
-        if (0 <= at && at < kLevels) {
-            scrollX_ = macro_map::kScrolls[size_t(at)][0];
-            scrollY_ = macro_map::kScrolls[size_t(at)][1];
+        if (0 <= scrollLevel && scrollLevel < kLevels) {
+            scrollX_ = macro_map::kScrolls[size_t(scrollLevel)][0];
+            scrollY_ = macro_map::kScrolls[size_t(scrollLevel)][1];
         }
     }
 }
@@ -405,9 +480,9 @@ void APPMacroMap::update(f32 dt) {
         if (!readyKept_) return;
     }
 
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    DRCManager* drc = manager_;
-    const bool asked = drc && drc->askedIs(type_);  // 0x102ABF60
+    const ai::AIFunctionTable& aiFunctions = *g_AIFunctionTable;
+    DRCManager* drcManager = manager_;
+    const bool asked = drcManager && drcManager->askedIs(type_);  // 0x102ABF60
 
     shown_ = on_ || asked;
 
@@ -416,30 +491,32 @@ void APPMacroMap::update(f32 dt) {
     if (!quickView_ && on_ && !asked) {
         if (!travelling_) {
             input(dt);  // 0x10216770
-        } else if (1.0f < ai.TIME_Get() - travelTime_) {
+        } else if (1.0f < aiFunctions.TIME_Get() - travelTime_) {
             // The destination's map's shortcut item (0x101B32E0 on the game manager's list)
-            const i32 map = 0 <= destination_ && destination_ < kLevels ? m_LevelToMapId[size_t(destination_)] : 0;
-            const GameManager* gm = GameManager::instance();
-            const GameManager::ShortcutItem* item = gm ? gm->shortcutOfMap(map) : nullptr;
+            const i32 mapId = 0 <= destination_ && destination_ < kLevels ? m_LevelToMapId[size_t(destination_)] : 0;
+            const GameManager* gameManager = GameManager::instance();
+            const GameManager::ShortcutItem* item = gameManager ? gameManager->shortcutOfMap(mapId) : nullptr;
 
             if (item) {
-                // (The telemetry counters' notices, TrackingGlobalManager 0x102E10C0(0x18) and 0x102E1280(0x24, …): [I] not mirrored)
-                if (drc) drc->macroMapTravelClose();  // 0x102ACCF0
+                // (The telemetry counters' notices, TrackingGlobalManager 0x102E10C0(0x18) and 0x102E1280(0x24, …):
+                // [I] not mirrored)
+                if (drcManager) drcManager->macroMapTravelClose();  // 0x102ACCF0
+
                 const u32 state = item->targetMap.key();  // 0x101B1F40 ("GameManager shortcut list")
-                if (Universe* u = Universe::instance()) {
-                    u->saves().snapshot();                                // 0x101C0020
-                    u->gameFlow().levelChange(state, map, 3, true);  // 0x101A0C00
+                if (Universe* universe = Universe::instance()) {
+                    universe->saves().snapshot();  // 0x101C0020
+                    universe->gameFlow().levelChange(state, mapId, kShortcutLevelChangeMode, true);  // 0x101A0C00
                 }
             }
         }
 
         if (inertia_) {
             // The inertia: the scroll moved by the velocity, which blends to 0 at 4 a second, stopped below 9
-            scrollX_ = ai.TIME_GetDT() * velocity_.x + scrollX_;
-            scrollY_ = ai.TIME_GetDT() * velocity_.y + scrollY_;
-            velocity_.x = ai.MTH_FloatBlend(velocity_.x, 0.0f, ai.TIME_GetDT() * 4.0f);
-            velocity_.y = ai.MTH_FloatBlend(velocity_.y, 0.0f, ai.TIME_GetDT() * 4.0f);
-            if (ai.MTH_VecNorm(&velocity_) < 9.0f) {
+            scrollX_ = aiFunctions.TIME_GetDT() * velocity_.x + scrollX_;
+            scrollY_ = aiFunctions.TIME_GetDT() * velocity_.y + scrollY_;
+            velocity_.x = aiFunctions.MTH_FloatBlend(velocity_.x, 0.0f, aiFunctions.TIME_GetDT() * kInertiaBlendRate);
+            velocity_.y = aiFunctions.MTH_FloatBlend(velocity_.y, 0.0f, aiFunctions.TIME_GetDT() * kInertiaBlendRate);
+            if (aiFunctions.MTH_VecNorm(&velocity_) < kInertiaStopSpeed) {
                 velocity_.y = 0;
                 velocity_.x = 0;
                 inertia_ = false;
@@ -449,10 +526,10 @@ void APPMacroMap::update(f32 dt) {
 
     if (shown_) {
         screenUpdate(dt);  // 0x10215B00
-        if (quickView_ && m_QuickViewModeDuration < ai.TIME_Get() - quickViewTime_) {
-            flags_ |= 1;
+        if (quickView_ && m_QuickViewModeDuration < aiFunctions.TIME_Get() - quickViewTime_) {
+            flags_ |= kScreenDone;
             quickView_ = false;
-            if (drc) drc->macroMapQuickViewClose();  // 0x102ACCA0
+            if (drcManager) drcManager->macroMapQuickViewClose();  // 0x102ACCA0
         }
     }
 }
@@ -460,19 +537,21 @@ void APPMacroMap::update(f32 dt) {
 void APPMacroMap::iconsUpdate() {
     // 0x102166A0
     if (!on_) return;
+
     if (quickView_) {
         iconsShow(false);  // 0x101CF510(0)
         return;
     }
 
-    const GameManager* gm = GameManager::instance();
-    const bool other = gm && 0 <= selection_ && selection_ < kLevels &&
-                       gm->shortcutDiscovered(m_LevelToMapId[size_t(selection_)]) && currentPlace_ != selection_;
+    const GameManager* gameManager = GameManager::instance();
+    const bool other = gameManager && 0 <= selection_ && selection_ < kLevels &&
+                       gameManager->shortcutDiscovered(m_LevelToMapId[size_t(selection_)]) &&
+                       currentPlace_ != selection_;
 
-    iconSet(0, travel_ && other ? 2 : 0);  // 0x101CF4D0
-    iconSet(3, 1);
-    iconSet(5, travel_ ? 0 : 0xB);
-    iconSet(6, travel_ ? 0 : 0xC);
+    iconSet(kKeyGuideSlotTravel, travel_ && other ? kKeyGuideActionTravel : 0);  // 0x101CF4D0
+    iconSet(kKeyGuideSlotClose, kKeyGuideActionClose);
+    iconSet(kKeyGuideSlotCarouselC, travel_ ? 0 : kKeyGuideActionCarouselC);
+    iconSet(kKeyGuideSlotCarouselV, travel_ ? 0 : kKeyGuideActionCarouselV);
     iconsShow(true);
 }
 
@@ -486,47 +565,54 @@ void APPMacroMap::stateRecord(MacromapState& out) const {
     out.visiblePins.assign(size_t(kLevels), 0);
     for (size_t i = 0; i < size_t(kLevels); i++) {
         out.visibleLevelParts[i] = levels_[i].visited;  // +0x1B4
-        out.visibleShelter[i] = levels_[i].shelter;     // +0x1D4
-        out.visibleSewer[i] = levels_[i].sewer;         // +0x1CC
-        out.visiblePins[i] = levels_[i].pin;            // +0x1E8
+        out.visibleShelter[i] = levels_[i].shelter;  // +0x1D4
+        out.visibleSewer[i] = levels_[i].sewer;  // +0x1CC
+        out.visiblePins[i] = levels_[i].pin;  // +0x1E8
     }
 
     out.visibleLinks.assign(size_t(kLinks), 0);
     for (size_t i = 0; i < size_t(kLinks); i++) out.visibleLinks[i] = links_[i].open;  // +0x6B8
+
     out.visibleNames.assign(size_t(kRegions), 0);
     for (size_t i = 0; i < size_t(kRegions); i++) out.visibleNames[i] = regions_[i].on;  // +0x704
-    out.zombiePlayerLevel = zombiePlace_;        // +0x7B8
-    out.objectiveLevel = objectivePlace_;        // +0x7BC
+
+    out.zombiePlayerLevel = zombiePlace_;  // +0x7B8
+    out.objectiveLevel = objectivePlace_;  // +0x7BC
     out.missionItemsLevel = lostItemsPlace_;  // +0x7C0
-    out.currentShelter = shelter_;               // +0x7B4
-    out.currentLevel = currentPlace_;            // +0x7B0
+    out.currentShelter = shelter_;  // +0x7B4
+    out.currentLevel = currentPlace_;  // +0x7B0
 }
 
 void APPMacroMap::stateRestore(const MacromapState& in) {
     // 0x10214A30. A level array that isn't empty gives the twenty levels' flags ([I] past a shorter
     // array's end the DLL reads on; the snapshot always writes twenty: taken as 0 here)
-    auto flag = [](const std::vector<u32>& a, size_t i) { return i < a.size() && a[i] != 0; };
+    auto flagAt = [](const std::vector<u32>& flagArray, size_t index) {
+        return index < flagArray.size() && flagArray[index] != 0;
+    };
+
     if (!in.visibleLevelParts.empty())
-        for (size_t i = 0; i < size_t(kLevels); i++) levels_[i].visited = flag(in.visibleLevelParts, i);
+        for (size_t i = 0; i < size_t(kLevels); i++) levels_[i].visited = flagAt(in.visibleLevelParts, i);
     if (!in.visibleShelter.empty())
-        for (size_t i = 0; i < size_t(kLevels); i++) levels_[i].shelter = flag(in.visibleShelter, i);
+        for (size_t i = 0; i < size_t(kLevels); i++) levels_[i].shelter = flagAt(in.visibleShelter, i);
     if (!in.visibleSewer.empty())
-        for (size_t i = 0; i < size_t(kLevels); i++) levels_[i].sewer = flag(in.visibleSewer, i);
+        for (size_t i = 0; i < size_t(kLevels); i++) levels_[i].sewer = flagAt(in.visibleSewer, i);
 
     // The links and the names: as many as the array has, ten at most
     for (size_t i = 0; i < in.visibleLinks.size() && i < size_t(kLinks); i++) links_[i].open = in.visibleLinks[i] != 0;
     for (size_t i = 0; i < in.visibleNames.size() && i < size_t(kRegions); i++)
         regions_[i].on = in.visibleNames[i] != 0;
+
     if (!in.visiblePins.empty()) {
         // With the pins only: the places (the current one none, no level current; the record's
         // currentLevel isn't read)
-        for (size_t i = 0; i < size_t(kLevels); i++) levels_[i].pin = flag(in.visiblePins, i);
+        for (size_t i = 0; i < size_t(kLevels); i++) levels_[i].pin = flagAt(in.visiblePins, i);
+
         zombiePlace_ = in.zombiePlayerLevel;
         objectivePlace_ = in.objectiveLevel;
         lostItemsPlace_ = in.missionItemsLevel;
         shelter_ = in.currentShelter;
         currentPlace_ = kLevels;
-        for (Level& l : levels_) l.current = false;
+        for (Level& level : levels_) level.current = false;
     }
 
     // A place set before (0x102153B0's pending +0x1A4, +0x1A8): current and visited again, its
@@ -545,6 +631,7 @@ void APPMacroMap::stateRestore(const MacromapState& in) {
     placePending_ = false;
     placeNotice_ = kLevels;
     if (linkPending_ && u32(linkNotice_) < u32(kLinks)) links_[size_t(linkNotice_)].open = true;
+
     linkPending_ = false;
     linkNotice_ = kLinks;
 }

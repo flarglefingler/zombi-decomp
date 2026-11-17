@@ -31,6 +31,16 @@ class APPWorkbench final : public DRCApplication {
 public:
     static constexpr const char* kClassName = "rabbids::APPWorkbench";
 
+    // The sizes of the DLL's tables, and the two "none" zones
+    static constexpr i32 kCarouselIcons = 13;   // the carousel's table (+0x200 + 0x10 × i, 0x1021E0D0)
+    static constexpr size_t kStripWeapons = 7;  // the weapons the strip draws around its centre (+0x2F4..+0x30C)
+    static constexpr size_t kButtonCount = 5;   // the frame's and the four remove buttons' (+0x138 + 0xC × i)
+
+    // A button's, a kit's or the popup's zone when it has none (PlayerManager::kZones: the controller has 0x80 zones,
+    // 0x80 means "no zone"); the carousel's own "none" is −1 (what its on and its off test)
+    static constexpr u32 kZoneNone = 0x80;
+    static constexpr u32 kCarouselZoneNone = ~0u;
+
     // 0x1021D930 with the reflected m_weaponObjectList (+0xD8)
     explicit APPWorkbench(const reflx::View& values);
     ~APPWorkbench() override;
@@ -84,11 +94,11 @@ public:
 
     std::vector<WeaponLine> weapons() const;
     std::vector<KitLine> kits() const;
-    i32 current() const { return current_; }        // +0xF4
+    i32 current() const { return current_; }  // +0xF4
     i32 kitSelected() const { return kitSelected_; }  // +0x1F8
-    bool popupShown() const { return popup_; }        // +0x190
+    bool popupShown() const { return popup_; }  // +0x190
     i32 popupChoice() const { return popupChoice_; }  // +0x194
-    i32 selectedCarouselIndex() const { return carousel_; }   // +0x318
+    i32 selectedCarouselIndex() const { return carousel_; }  // +0x318
 
 private:
     // The listed weapons (+0x118: data +0x11C, count +0x120; 0x18 bytes): the type, the weapon (the
@@ -96,24 +106,24 @@ private:
     // can't have it, 3 on, 4 being fitted, at +8 the fire power's, +0xC the firing speed's, +0x10
     // the precision's, +0x14 the capacity's
     struct Weapon {
-        i32 type = -1;           // +0
-        WeaponStats weapon;   // +4: the WE* of m_weaponObjectList's object (0x100D9140)
+        i32 type = -1;  // +0
+        WeaponStats weapon;  // +4: the WE* of m_weaponObjectList's object (0x100D9140)
         std::array<i32, 4> states{1, 1, 1, 1};  // +8, +0xC, +0x10, +0x14 (perks 0, 1, 3, 2)
     };
 
     // The kits (+0xFC: data, +0x100 count; 0x18 bytes, 0x1021F2F0)
     struct Kit {
-        i32 index = 0;         // +0: 1..4
-        i32 icon = 0;          // +4 (0x1021E840)
-        i32 count = 0;         // +8: the quest items' count (0x10210B30)
-        u32 zone = 0x80;       // +0xC (0x1021E5D0)
-        i32 type = 0;          // +0x10: 0x1C3, 0x1C4, 0x1C8, 0x1C7
+        i32 index = 0;  // +0: 1..4
+        i32 icon = 0;  // +4 (0x1021E840)
+        i32 count = 0;  // +8: the quest items' count (0x10210B30)
+        u32 zone = kZoneNone;  // +0xC (0x1021E5D0)
+        i32 type = 0;  // +0x10: 0x1C3, 0x1C4, 0x1C8, 0x1C7
         bool available = false;  // +0x14
     };
 
     // A button (+0x138 + 0xC × i: +4 its zone, +8 its element)
     struct Button {
-        u32 zone = 0x80;
+        u32 zone = kZoneNone;
         std::unique_ptr<HudElement> element;
     };
 
@@ -127,8 +137,8 @@ private:
     };
 
     // --- APPWorkbench.cpp ---
-    void buttonZone(Button& b, bool small);   // 0x1021ECA0
-    void carouselIconSet(i32 i);              // 0x1021E0D0
+    void buttonZone(Button& button, bool small);  // 0x1021ECA0
+    void carouselIconSet(i32 slot);  // 0x1021E0D0
 
     // The weapon in hand when it's of the current weapon's type (the game player's actor's vt+0x1D4),
     // null without
@@ -137,78 +147,80 @@ private:
     // The weapon of a state's perk (0x1021E6E0 on a kit's type: 0x1C3 0, 0x1C4 1, 0x1C5 4, 0x1C6 5,
     // 0x1C7 2, 0x1C8 3, else −1) and the weapon entry's state of a perk (0x102201B0's offsets)
     static i32 perkOfKit(i32 type);
-    static i32* stateOf(Weapon& w, i32 perk);
-    static i32 stateOf(const Weapon& w, i32 perk);
+    static i32* stateOf(Weapon& weapon, i32 perk);
+    static i32 stateOf(const Weapon& weapon, i32 perk);
 
-    // --- app_workbench_perks.cpp ---
-    void kitsMake();                     // 0x1021F2F0
-    void kitZonesRemove();               // 0x1021E270
-    void kitSend(const Kit& k) const;    // 0x1021F7D0: setAvailablePerkInInventoryEvent
-    void statsSend() const;              // 0x10220200: setWeaponStatsEvent
-    void fittingRefresh();               // 0x10222420
-    void fit();                          // 0x1021E310
-    void popupYes();                     // 0x1021F2B0
-    void popupNo();                      // 0x1021F250
-    void kitsInput(f32 dt);              // 0x102217C0
-    void popupInput();                   // 0x102217C0's popup part
-    void kitPick(size_t i);              // 0x102217C0's pick of a kit (the touch's and E's)
+    // --- AppWorkbenchPerks.cpp ---
+    void kitsMake();  // 0x1021F2F0
+    void kitZonesRemove();  // 0x1021E270
+    void kitSend(const Kit& k) const;  // 0x1021F7D0: setAvailablePerkInInventoryEvent
+    void statsSend() const;  // 0x10220200: setWeaponStatsEvent
+    void fittingRefresh();  // 0x10222420
+    void fit();  // 0x1021E310
+    void popupYes();  // 0x1021F2B0
+    void popupNo();  // 0x1021F250
+    void kitsInput(f32 dt);  // 0x102217C0
+    void popupInput();  // 0x102217C0's popup part
+    void kitPick(size_t i);  // 0x102217C0's pick of a kit (the touch's and E's)
     bool kitAvailable(const Kit& k) const;  // (0x1021F2F0 / 0x102217C0's +0x179 test)
 
     // --- APPWorkbench.cpp ---
-    void weaponPrevious();               // 0x10220910
-    void weaponNext();                   // 0x10220930
-    i32 carouselRight(i32 steps);        // 0x1021F6F0
-    void carouselLeft(i32 steps);        // 0x1021F760
-    void carouselStart();                // 0x10220720
-    void carouselIconsSend(const std::array<i32, 7>& weapons, const std::string& title) const;  // 0x1021F8B0
-    std::string carouselTitle(i32 i) const;  // "%d - %ls" of the table's entry i (+0x20C, 0x1021E990(+0x208))
-    void carouselUpdate();               // 0x10220960
-    void carouselSwitch();               // 0x10220D50
-    void carouselInput(f32 dt);          // 0x102212B0
+    void weaponPrevious();  // 0x10220910
+    void weaponNext();  // 0x10220930
+    i32 carouselRight(i32 steps);  // 0x1021F6F0
+    void carouselLeft(i32 steps);  // 0x1021F760
+    void carouselStart();  // 0x10220720
 
-    std::vector<u32> m_weaponObjectList;      // +0xD8 m_weaponObjectList (+0xDC data, +0xE0 count)
-    APPQuestItems* questItems_ = nullptr; // +0xE8
-    AppInventory* inventory_ = nullptr;   // +0xEC (0x102AABF0(0xC))
-    HudDrc* hudDrc_ = nullptr;         // +0xF0: the HUD's GamePad part (the HUD's +0xD8)
-    i32 current_ = 0;                     // +0xF4: the current weapon (an index into weapons_)
-    std::vector<Kit> kits_;               // +0xFC
-    std::vector<Weapon> weapons_;         // +0x118: the weapons shown
-    std::vector<Weapon> all_;             // +0x128: every listed weapon (0x1021E680's)
-    std::array<Button, 5> buttons_;       // +0x138: dps_workbench_frame, dps_workbench_remove_button_1..4
-    i32 field174_ = -1;                   // +0x174 (the on's −1; [I] no reader found)
-    bool statsRefresh_ = false;           // +0x178
-    bool kitsRefresh_ = false;            // +0x179
-    bool closeAsked_ = false;             // +0x17A
-    bool field17B_ = false;               // +0x17B (the on's 0; [I] no reader found)
+    // 0x1021F8B0
+    void carouselIconsSend(const std::array<i32, kStripWeapons>& weapons, const std::string& title) const;
+    std::string carouselTitle(i32 entry) const;  // "%d - %ls" of the table's entry (+0x20C, 0x1021E990(+0x208))
+    void carouselUpdate();  // 0x10220960
+    void carouselSwitch();  // 0x10220D50
+    void carouselInput(f32 dt);  // 0x102212B0
+
+    std::vector<u32> m_weaponObjectList;  // +0xD8 m_weaponObjectList (+0xDC data, +0xE0 count)
+    APPQuestItems* questItems_ = nullptr;  // +0xE8
+    AppInventory* inventory_ = nullptr;  // +0xEC (0x102AABF0(0xC))
+    HudDrc* hudDrc_ = nullptr;  // +0xF0: the HUD's GamePad part (the HUD's +0xD8)
+    i32 current_ = 0;  // +0xF4: the current weapon (an index into weapons_)
+    std::vector<Kit> kits_;  // +0xFC
+    std::vector<Weapon> weapons_;  // +0x118: the weapons shown
+    std::vector<Weapon> all_;  // +0x128: every listed weapon (0x1021E680's)
+    std::array<Button, kButtonCount> buttons_;  // +0x138: dps_workbench_frame, dps_workbench_remove_button_1..4
+    i32 field174_ = -1;  // +0x174 (the on's −1; [I] no reader found)
+    bool statsRefresh_ = false;  // +0x178
+    bool kitsRefresh_ = false;  // +0x179
+    bool closeAsked_ = false;  // +0x17A
+    bool field17B_ = false;  // +0x17B (the on's 0; [I] no reader found)
     std::unique_ptr<HudElement> popupEl_, popupContentEl_, textEl_, yesEl_, noEl_;  // +0x17C..+0x18C
-    bool popup_ = false;                  // +0x190
-    bool popupClosed_ = false;            // +0x191: the popup closed this update
-    i32 popupChoice_ = 0;                 // +0x194: 0 yes, 1 no
-    f32 popupStick_ = 0;                  // +0x198: the stick's wait (blended to 50 at 3 a second)
-    u32 popupZone_ = 0x80;                // +0x19C: the whole screen
-    i32 kitSelected_ = 0;                 // +0x1F8: the kit the keys and the stick select (0..3)
-    f32 kitStick_ = 0;                    // +0x1FC
-    std::array<Icon, 13> icons_;          // +0x200
+    bool popup_ = false;  // +0x190
+    bool popupClosed_ = false;  // +0x191: the popup closed this update
+    i32 popupChoice_ = 0;  // +0x194: 0 yes, 1 no
+    f32 popupStick_ = 0;  // +0x198: the stick's wait (blended to 50 at 3 a second)
+    u32 popupZone_ = kZoneNone;  // +0x19C: the whole screen
+    i32 kitSelected_ = 0;  // +0x1F8: the kit the keys and the stick select (0..3)
+    f32 kitStick_ = 0;  // +0x1FC
+    std::array<Icon, kCarouselIcons> icons_;  // +0x200
 
     // The carousel (+0x2D0..+0x31D)
-    i32 asked_ = -1;                      // +0x2D0
-    u32 carouselZone_ = ~0u;              // +0x2D4: (0.3, 0.18)-(0.7, 0.27), −1 none
-    f32 slide_ = 0;                       // +0x2D8
-    bool iconsSend_ = true;               // +0x2DC
-    bool slideDone_ = false;              // +0x2DD
-    bool field2DE_ = false;               // +0x2DE
-    bool switchSkip_ = false;             // +0x2E4
-    bool sliding_ = false;                // +0x2E5
-    i32 switching_ = 0;                   // +0x2E8: ±1, ±2
-    bool titleNext_ = false;              // +0x2EC
-    bool titleFar_ = false;               // +0x2ED
-    i32 carouselFrame_ = -1;              // +0x2F0: the strip's frame to set, −1 none
-    std::array<i32, 7> neighbours_{};     // +0x2F4..+0x30C
-    i32 carouselEl_ = -1;                 // +0x310: dps_carousel_weapon (player 1)
-    i32 fadeEl_ = -1;                     // +0x314: dps_fade_screen (player 1)
-    i32 carousel_ = 0;                    // +0x318: the weapon the strip shows
-    bool movedLeft_ = false;              // +0x31C
-    bool movedRight_ = false;             // +0x31D
+    i32 asked_ = -1;  // +0x2D0
+    u32 carouselZone_ = kCarouselZoneNone;  // +0x2D4: (0.3, 0.18)-(0.7, 0.27), −1 none
+    f32 slide_ = 0;  // +0x2D8
+    bool iconsSend_ = true;  // +0x2DC
+    bool slideDone_ = false;  // +0x2DD
+    bool field2DE_ = false;  // +0x2DE
+    bool switchSkip_ = false;  // +0x2E4
+    bool sliding_ = false;  // +0x2E5
+    i32 switching_ = 0;  // +0x2E8: ±1, ±2
+    bool titleNext_ = false;  // +0x2EC
+    bool titleFar_ = false;  // +0x2ED
+    i32 carouselFrame_ = -1;  // +0x2F0: the strip's frame to set, −1 none
+    std::array<i32, kStripWeapons> neighbours_{};  // +0x2F4..+0x30C
+    i32 carouselEl_ = -1;  // +0x310: dps_carousel_weapon (player 1)
+    i32 fadeEl_ = -1;  // +0x314: dps_fade_screen (player 1)
+    i32 carousel_ = 0;  // +0x318: the weapon the strip shows
+    bool movedLeft_ = false;  // +0x31C
+    bool movedRight_ = false;  // +0x31D
 };
 
 }  // namespace Rabbids

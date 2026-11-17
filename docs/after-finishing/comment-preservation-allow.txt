@@ -132,3 +132,6 @@ address 0xFA18F00B 1
 address 0xFFFFFFFF 6
 # wave 4.7c, the merge of DeveloperMenus: the identical colour constants of two parts are kept once
 address 0xFF00FFFF 2
+# wave 4.8b, the rewrite of the mounted weapon: the camera and muzzle bone hashes are one class constant each (kCameraBone, kMuzzleBone); the comments that cite the bones keep the rest
+address 0x51E2BAEB 3
+address 0xF70A8149 3

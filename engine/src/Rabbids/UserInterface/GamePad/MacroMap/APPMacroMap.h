@@ -25,7 +25,12 @@ struct MacromapState;
 class APPMacroMap final : public DRCApplication {
 public:
     static constexpr const char* kClassName = "rabbids::APPMacroMap";
-    static constexpr i32 kLevels = 20, kLinks = 10, kRegions = 10;
+
+    // The map's counts: the levels (the areas, two each: outside and inside), the links between areas and the regions
+    // (one name per area)
+    static constexpr i32 kLevels = 20;
+    static constexpr i32 kLinks = 10;
+    static constexpr i32 kRegions = 10;
 
     explicit APPMacroMap(const reflx::View& values);
 
@@ -232,31 +237,34 @@ private:
     // manager's sound 0x1D, the choice yes
     void popupOpen(i32 level, f32 now);
 
+    // The travel's touch zone when there is none (0x80, the reset's value too)
+    static constexpr u32 kNoZone = 0x80;
+
     struct Level {
-        bool visited = false;                      // +0x1B4 + 0x40 × level
+        bool visited = false;                   // +0x1B4 + 0x40 × level
         std::unique_ptr<HudElement> part;       // +0x1B8 dps_<area>_part
         std::unique_ptr<HudElement> zombie;     // +0x1BC dps_<area>_zombie
         std::unique_ptr<HudElement> objective;  // +0x1C0 dps_<area>_objective
-        bool current = false;                      // +0x1C4
+        bool current = false;                   // +0x1C4
         std::unique_ptr<HudElement> glow;       // +0x1C8 dps_<area>_glow
-        bool sewer = false;                        // +0x1CC
+        bool sewer = false;                     // +0x1CC
         std::unique_ptr<HudElement> sewerEl;    // +0x1D0 dps_<area>_sewer
-        bool shelter = false;                      // +0x1D4
+        bool shelter = false;                   // +0x1D4
         std::unique_ptr<HudElement> shelterEl;  // +0x1D8 dps_<area>_shelter
         std::unique_ptr<HudElement> flag;       // +0x1DC dps_<area>_shelterflag
         std::unique_ptr<HudElement> pinEl;      // +0x1E4 dps_<area>_pin
-        bool pin = false;                          // +0x1E8
+        bool pin = false;                       // +0x1E8
         std::unique_ptr<HudElement> button;     // +0x1F0 dps_<area>_sewer_button
     };
 
     struct Link {
         std::unique_ptr<HudElement> element;  // +0x6B4 + 8 × link
-        bool open = false;                       // +0x6B8
+        bool open = false;                    // +0x6B8
     };
 
     struct Region {
-        bool on = false;                         // +0x704 + 8 × region
-        std::unique_ptr<HudElement> name;     // +0x708 dps_<area>_name
+        bool on = false;                   // +0x704 + 8 × region
+        std::unique_ptr<HudElement> name;  // +0x708 dps_<area>_name
     };
 
     struct NewArea {
@@ -269,72 +277,72 @@ private:
         i32 level = 0;  // m_MacroMapLevel
     };
 
-    i32 m_QuickViewModeDuration = 0;           // +0xD8 m_QuickViewModeDuration
-    std::vector<MapLevel> m_MapIdToLevel;      // +0xDC m_MapIdToLevel
-    std::array<i32, kLevels> m_LevelToMapId{}; // +0xEC m_LevelToMapId (EnumRefs' values)
-    std::vector<NewArea> m_areaList;              // +0x18C m_areaList (+0x190, count +0x194)
-    i32 popupChoice_ = 0;                     // +0x19C: 0 yes, 1 no
-    f32 popupTimer_ = 0;                      // +0x1A0: the popup's stick, blended to 50
-    bool placePending_ = false;               // +0x1A4
-    i32 placeNotice_ = kLevels;               // +0x1A8
-    bool linkPending_ = false;                // +0x1AC
-    i32 linkNotice_ = kLinks;                 // +0x1B0
+    i32 m_QuickViewModeDuration = 0;            // +0xD8 m_QuickViewModeDuration
+    std::vector<MapLevel> m_MapIdToLevel;       // +0xDC m_MapIdToLevel
+    std::array<i32, kLevels> m_LevelToMapId{};  // +0xEC m_LevelToMapId (EnumRefs' values)
+    std::vector<NewArea> m_areaList;            // +0x18C m_areaList (+0x190, count +0x194)
+    i32 popupChoice_ = 0;                       // +0x19C: 0 yes, 1 no
+    f32 popupTimer_ = 0;                        // +0x1A0: the popup's stick, blended to 50
+    bool placePending_ = false;                 // +0x1A4
+    i32 placeNotice_ = kLevels;                 // +0x1A8
+    bool linkPending_ = false;                  // +0x1AC
+    i32 linkNotice_ = kLinks;                   // +0x1B0
     std::array<Level, kLevels> levels_;
     std::array<Link, kLinks> links_;
     std::array<Region, kRegions> regions_;
-    bool readyKept_ = false;                  // +0x754
-    HudDrc* hudDrc_ = nullptr;             // +0x758: the HUD's GamePad part
-    f32 scrollX_ = 0, scrollY_ = 0;           // +0x75C, +0x760
-    f32 dragFromX_ = 0, dragFromY_ = 0;       // +0x764, +0x768: the scroll at the press
-    f32 contentWidth_ = 0, contentHeight_ = 0;  // +0x774, +0x778: dps_macro_map's size
-    bool moving_ = false;                     // +0x77C: the scroll moving to the selection
-    i32 stickDir_ = -1;                       // +0x780
-    bool shown_ = false;                      // +0x784: on or asked
-    bool bottomPress_ = false;                // +0x785: a press at the screen's bottom centre
-    bool zonePressed_ = false;                // +0x786
-    bool pressed_ = false;                    // +0x787: the touch pressed this frame
-    Gear::Vec3 pressAt_{};                    // +0x78C: the press's place (× 854, × 480)
-    f32 pressTime_ = 0;                       // +0x798
-    f32 lastTap_ = 0;                         // +0x79C
-    bool dragging_ = false;                   // +0x7A0
-    f32 dragX_ = 0, dragY_ = 0;               // +0x7A4, +0x7A8: the touch's place (× 854, × 480)
-    i32 currentPlace_ = kLevels;              // +0x7B0
-    i32 shelter_ = 0;                         // +0x7B4 ([I] 0: neither the constructor nor the reset sets it)
-    i32 zombiePlace_ = kLevels;               // +0x7B8
-    i32 objectivePlace_ = kLevels;            // +0x7BC
-    i32 lostItemsPlace_ = kLevels;            // +0x7C0: the lost mission items' (0x10215910)
-    std::unique_ptr<HudElement> frame_;      // +0x7E8 dps_macromap_screenframe
-    std::unique_ptr<HudElement> mask_;       // +0x7EC dps_macromap_mask
-    std::unique_ptr<HudElement> black_;      // +0x7F0 dps_macromap_blackbackground
-    u32 zone_ = 0x80;                         // +0x7F4: the travel's touch zone (0x80 none)
+    bool readyKept_ = false;                      // +0x754
+    HudDrc* hudDrc_ = nullptr;                    // +0x758: the HUD's GamePad part
+    f32 scrollX_ = 0, scrollY_ = 0;               // +0x75C, +0x760
+    f32 dragFromX_ = 0, dragFromY_ = 0;           // +0x764, +0x768: the scroll at the press
+    f32 contentWidth_ = 0, contentHeight_ = 0;    // +0x774, +0x778: dps_macro_map's size
+    bool moving_ = false;                         // +0x77C: the scroll moving to the selection
+    i32 stickDir_ = -1;                           // +0x780
+    bool shown_ = false;                          // +0x784: on or asked
+    bool bottomPress_ = false;                    // +0x785: a press at the screen's bottom centre
+    bool zonePressed_ = false;                    // +0x786
+    bool pressed_ = false;                        // +0x787: the touch pressed this frame
+    Gear::Vec3 pressAt_{};                        // +0x78C: the press's place (× 854, × 480)
+    f32 pressTime_ = 0;                           // +0x798
+    f32 lastTap_ = 0;                             // +0x79C
+    bool dragging_ = false;                       // +0x7A0
+    f32 dragX_ = 0, dragY_ = 0;                   // +0x7A4, +0x7A8: the touch's place (× 854, × 480)
+    i32 currentPlace_ = kLevels;                  // +0x7B0
+    i32 shelter_ = 0;                             // +0x7B4 ([I] 0: neither the constructor nor the reset sets it)
+    i32 zombiePlace_ = kLevels;                   // +0x7B8
+    i32 objectivePlace_ = kLevels;                // +0x7BC
+    i32 lostItemsPlace_ = kLevels;                // +0x7C0: the lost mission items' (0x10215910)
+    std::unique_ptr<HudElement> frame_;           // +0x7E8 dps_macromap_screenframe
+    std::unique_ptr<HudElement> mask_;            // +0x7EC dps_macromap_mask
+    std::unique_ptr<HudElement> black_;           // +0x7F0 dps_macromap_blackbackground
+    u32 zone_ = kNoZone;                          // +0x7F4: the travel's touch zone (0x80 none)
     std::array<Gear::Vec3, kLevels> buttonAt_{};  // +0x7F8 + 8 × level: the sewer buttons' places
-    std::unique_ptr<HudElement> popupEl_;    // +0x898 dps_macromap_popup
-    std::unique_ptr<HudElement> content_;    // +0x89C dps_macromap_popup_content
-    std::unique_ptr<HudElement> text_;       // +0x8A0 dps_macromap_text
-    std::unique_ptr<HudElement> yes_;        // +0x8A4 dps_macromap_popup_yes
-    std::unique_ptr<HudElement> no_;         // +0x8A8 dps_macromap_popup_no
-    bool popup_ = false;                      // +0x8AC
-    bool popupClosed_ = false;                // +0x8AD
-    std::unique_ptr<HudElement> back_;       // +0x8B0 dps_macro_map_back_button
-    bool travel_ = false;                     // +0x8B4: from a manhole (0x102AC9A0)
-    bool quickView_ = false;                  // +0x8B5
-    bool travelling_ = false;                 // +0x8B6: the travel chosen
-    f32 travelTime_ = 0;                      // +0x8B8
-    i32 selection_ = 0;                       // +0x8BC: the travel's selected level
-    f32 selectTimer_ = 0;                     // +0x8C0: the stick's, blended to 50
-    OBJRef* manhole_ = nullptr;            // +0x8C4
+    std::unique_ptr<HudElement> popupEl_;         // +0x898 dps_macromap_popup
+    std::unique_ptr<HudElement> content_;         // +0x89C dps_macromap_popup_content
+    std::unique_ptr<HudElement> text_;            // +0x8A0 dps_macromap_text
+    std::unique_ptr<HudElement> yes_;             // +0x8A4 dps_macromap_popup_yes
+    std::unique_ptr<HudElement> no_;              // +0x8A8 dps_macromap_popup_no
+    bool popup_ = false;                          // +0x8AC
+    bool popupClosed_ = false;                    // +0x8AD
+    std::unique_ptr<HudElement> back_;            // +0x8B0 dps_macro_map_back_button
+    bool travel_ = false;                         // +0x8B4: from a manhole (0x102AC9A0)
+    bool quickView_ = false;                      // +0x8B5
+    bool travelling_ = false;                     // +0x8B6: the travel chosen
+    f32 travelTime_ = 0;                          // +0x8B8
+    i32 selection_ = 0;                           // +0x8BC: the travel's selected level
+    f32 selectTimer_ = 0;                         // +0x8C0: the stick's, blended to 50
+    OBJRef* manhole_ = nullptr;                   // +0x8C4
 
     // +0x12C8 (30 × (x, y)), +0x13B8 (30 times), +0x1430: the drag's samples
     std::array<Gear::Vec3, 30> samples_{};
     std::array<f32, 30> sampleTimes_{};
     i32 sampleCount_ = 0;
-    Gear::Vec3 velocity_{};                   // +0x1434: the inertia's
-    bool inertia_ = false;                    // +0x1440
-    i32 destination_ = -1;                    // +0x1444
-    bool popupOpened_ = false;                // +0x1448 ([I] nothing reads it)
-    f32 quickViewTime_ = 0;                   // +0x144C
-    bool flag1450_ = false;                   // +0x1450 ([I] nothing reads it)
-    i32 quickViewLevel_ = kLevels;            // +0x1454
+    Gear::Vec3 velocity_{};         // +0x1434: the inertia's
+    bool inertia_ = false;          // +0x1440
+    i32 destination_ = -1;          // +0x1444
+    bool popupOpened_ = false;      // +0x1448 ([I] nothing reads it)
+    f32 quickViewTime_ = 0;         // +0x144C
+    bool flag1450_ = false;         // +0x1450 ([I] nothing reads it)
+    i32 quickViewLevel_ = kLevels;  // +0x1454
 };
 
 }  // namespace Rabbids

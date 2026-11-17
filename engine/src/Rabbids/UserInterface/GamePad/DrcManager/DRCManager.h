@@ -18,7 +18,7 @@
 // current application on and the others off, starts the player's behaviour 0x43 for a group-1
 // application and runs the present applications' updates every frame, and the inventory's enter
 // and exit events (+0x6E0), the jamming (DrcManagerApps.cpp). The GamePad's touch, its carousel
-// and its call buttons and the FIRe elements are mirrored (drc_manager_carousel.cpp); the touch's pulls and swipes aren't.
+// and its call buttons and the FIRe elements are mirrored (DrcManagerCarousel.cpp); the touch's pulls and swipes aren't.
 namespace Rabbids {
 
 class AI_InteractiveObjectCallback;
@@ -41,6 +41,7 @@ public:
         kMiniMap = 11,
         kInventory = 12,
         kAim = 18,
+        kMountedWeaponApplication = 19,  // 0x13: the mounted weapon's pad (AppMountedWeapon)
         kQuestItems = 20,
         kMacroMap = 24,
         kWorkbenchApplication = 26,
@@ -50,15 +51,33 @@ public:
 
     static constexpr i32 kTypes = 0x21;
 
+    // The GamePad tutorials: five slots (+0x6C4 + slot × 4, tutorials_) and their states (0x102AE110 moves them; the
+    // names are by what the update does with each, [I] where the DLL doesn't say)
+    static constexpr i32 kTutorialSlots = 5;
+    static constexpr size_t kSonarTutorialSlot = 2;  // the minimap's sonar (+0x6CC, sonarTutorialUsed)
+    static constexpr i32 kTutorialIdle = 0;        // reset; the update leaves it
+    static constexpr i32 kTutorialRaised = 1;      // [I] where 4 goes on the next update
+
+    // shown on the pad (the aim application current); 0x102AA9C0's visible
+    static constexpr i32 kTutorialPadShown = 2;
+    static constexpr i32 kTutorialPadParked = 3;   // shown, the aim application not current
+    static constexpr i32 kTutorialLowered = 4;     // [I] the update turns it into 1
+    static constexpr i32 kTutorialToTv = 5;        // hidden from the pad: the update shows it on the TV (0x102AAF90)
+    static constexpr i32 kTutorialDone = 6;        // shown on the TV, or not to be triggered again
+
     // +0x6E0's events: set by an application during the frame, seen the next one (the update's end
     // moves 0x800 to 0x200 and 0x1000 to 0x400, clearing the old)
-    static constexpr u32 kInventoryEntering = 0x800, kInventoryExiting = 0x1000;
-    static constexpr u32 kInventoryEntered = 0x200, kInventoryExited = 0x400;
+    static constexpr u32 kInventoryEntering = 0x800;
+    static constexpr u32 kInventoryExiting = 0x1000;
+    static constexpr u32 kInventoryEntered = 0x200;
+    static constexpr u32 kInventoryExited = 0x400;
 
     // The lockpick application's pair (AppDoorPicking::activeSet, 0x10207C80): 0x20000 / 0x40000 set on the
     // frame it turns on / off, seen as 0x80000 / 0x100000 the next (Test_EnterDoorPicking, 0x10030A00)
-    static constexpr u32 kDoorPickingEntering = 0x20000, kDoorPickingExiting = 0x40000;
-    static constexpr u32 kDoorPickingEntered = 0x80000, kDoorPickingExited = 0x100000;
+    static constexpr u32 kDoorPickingEntering = 0x20000;
+    static constexpr u32 kDoorPickingExiting = 0x40000;
+    static constexpr u32 kDoorPickingEntered = 0x80000;
+    static constexpr u32 kDoorPickingExited = 0x100000;
 
     explicit DRCManager(const reflx::View& values);
     ~DRCManager() override;
@@ -79,7 +98,7 @@ public:
 
     // 0x102ABE70: the current application (+0x658) is the sniper's (7) or 0x13 (the table entry's
     // type): the controller's pointer isn't drawn
-    bool pointerHidden() const { return current_ == 7 || current_ == 0x13; }
+    bool pointerHidden() const { return current_ == kSniper || current_ == kMountedWeaponApplication; }
     static DRCManager* instance();
 
     // 0x102AFF70's methods (vt+0x28; Rabbids/UserInterface/GamePad/DrcManager/DRCManager.cpp):
@@ -88,7 +107,7 @@ public:
     static void methodsRegister();
 
     // 0x102AA9C0's: the GamePad tutorial `slot`'s state (+0x6C4 + slot × 4) 2 (shown) or 5 (hidden)
-    void tutorialSet(i32 slot, bool visible) { tutorials_[size_t(slot)] = visible ? 2 : 5; }
+    void tutorialSet(i32 slot, bool visible) { tutorials_[size_t(slot)] = visible ? kTutorialPadShown : kTutorialToTv; }
 
     // vt+0x48 (0x102AB360), from the AI manager's init (0x10284DB0): every listed application's
     // manager (+0x94, 0x102A9DB0), then the table's entries (0x102AA660) for the types in its order
@@ -249,8 +268,10 @@ public:
 
     // +0x69C: dps_application_scanner on FIRe's player 4, which the scanner shows while it runs
     i32 scannerElement() const { return elements_[kScanner]; }
-    static constexpr u32 kScannerEntering = 0x20, kScannerExiting = 0x40;
-    static constexpr u32 kScannerEntered = 0x80, kScannerExited = 0x100;
+    static constexpr u32 kScannerEntering = 0x20;
+    static constexpr u32 kScannerExiting = 0x40;
+    static constexpr u32 kScannerEntered = 0x80;
+    static constexpr u32 kScannerExited = 0x100;
     bool ready() const { return ready_; }  // +0x5B8
 
     // +0x6C0 (0x102AFCB0): the application the switch last turned off was of group 1
@@ -271,7 +292,7 @@ public:
     bool inventoryShown() const;
 
     // 0x102AA5F0: the close asked (+0x62A); the inventory's looting ended (0x101FA320(0)); the
-    // macro map's (0x102ACCF0: [I] not mirrored); the GamePad's screen off (the game player's
+    // macro map's travel close (0x102ACCF0, macroMapTravelClose); the GamePad's screen off (the game player's
     // 0x1019A8E0(0))
     void close(i32 type);
 
@@ -305,8 +326,13 @@ public:
     // The GamePad tutorials' states (+0x6C4 + slot × 4; slot n is the TV tutorial 10 + n, 0x102AAF90):
     // 0x101EE790 whether `slot` is active (2 or 3), 0x101EE5F0 whether it is shown on the TV (5 or 6)
     i32 tutorialState(i32 slot) const { return tutorials_[size_t(slot)]; }
-    bool tutorialActive(i32 slot) const { return tutorials_[size_t(slot)] == 2 || tutorials_[size_t(slot)] == 3; }
-    bool tutorialShown(i32 slot) const { return tutorials_[size_t(slot)] == 5 || tutorials_[size_t(slot)] == 6; }
+    bool tutorialActive(i32 slot) const {
+        return tutorials_[size_t(slot)] == kTutorialPadShown || tutorials_[size_t(slot)] == kTutorialPadParked;
+    }
+
+    bool tutorialShown(i32 slot) const {
+        return tutorials_[size_t(slot)] == kTutorialToTv || tutorials_[size_t(slot)] == kTutorialDone;
+    }
 
     // The screens' writes (the inventory's 0x101F31E0, 0x101FD700 and 0x101FFB30): the state set
     void tutorialStateSet(i32 slot, i32 state) { tutorials_[size_t(slot)] = state; }
@@ -314,8 +340,10 @@ public:
     // The minimap's sonar used (0x101ECBE0): the sonar's GamePad tutorial (+0x6CC, slot 2) hidden (5) when
     // shown (2 or 3: 0x101EE790, not 5 or 6: 0x101EE5F0)
     void sonarTutorialUsed() {
-        i32& t = tutorials_[2];
-        if (t != 0 && t != 5 && t != 6 && (t == 3 || t == 2)) t = 5;
+        i32& state = tutorials_[kSonarTutorialSlot];
+        if (state != kTutorialIdle && state != kTutorialToTv && state != kTutorialDone &&
+            (state == kTutorialPadParked || state == kTutorialPadShown))
+            state = kTutorialToTv;
     }
 
     // 0x102ABF60: a request to open or close (+0x62B, +0x62A) with the asked application (+0x650)
@@ -546,7 +574,12 @@ private:
     // The readiness's elements on FIRe's player 2 (0x102AB000, vt+0x58): dps_call (+0x630, shown),
     // dps_call_txt (+0x640), dps_call_back (+0x634), dps_call_back_txt (+0x644), dps_carousel (+0x638),
     // dps_fade_screen (+0x63C)
-    i32 callEl_ = -1, callTxtEl_ = -1, callBackEl_ = -1, callBackTxtEl_ = -1, carouselEl_ = -1, fadeEl_ = -1;
+    i32 callEl_ = -1;
+    i32 callTxtEl_ = -1;
+    i32 callBackEl_ = -1;
+    i32 callBackTxtEl_ = -1;
+    i32 carouselEl_ = -1;
+    i32 fadeEl_ = -1;
 
     // 0x102AB360's FIRe elements, in the order of their offsets' fields
     enum Element : u32 {
@@ -585,26 +618,26 @@ private:
     SoundKitPlayer sounds_;                  // +0x410: its object's sound kits
     bool ready_ = false;                        // +0x5B8
     Player* player_ = nullptr;               // +0x5BC: the game player 0
-    std::array<i32, 5> tutorials_{};            // +0x6C4: the GamePad tutorials' states (0 at the reset)
-    PlayerManager* controller_ = nullptr;       // +0x620: its controller (+0x34; [I] the player manager)
-    bool close_ = false;                        // +0x62A
-    bool open_ = false;                         // +0x62B
-    i32 asked_ = 12;                            // +0x650
-    i32 current_ = -1;                          // +0x658
-    BehaviourHandle backpack_;               // +0x66C
-    bool groupOneOff_ = false;                  // +0x6C0
-    bool travelAsked_ = false;                  // +0x6C1: the macro map's travel (0x102AC9A0)
-    bool quickViewAsked_ = false;               // +0x6C2: its quick view (0x102AC930)
-    f32 m_DRCTouch_ClickMaxDistance = 0;                  // m_DRCTouch_ClickMaxDistance (+0x50)
-    bool hasBackpack_ = false;                  // +0x6D9
-    bool hasPrepperPad_ = false;                // +0x6DA
-    HudDrc* hudDrc_ = nullptr;               // +0x6DC: the HUD's GamePad part (the HUD's +0xD8)
-    u32 events_ = 0;                            // +0x6E0
-    bool jammed_ = false;                       // +0x660
-    bool jamSound_ = false;                     // +0x661: the jam's sound playing
-    OBJRef* jamSource_ = nullptr;            // +0x664: the closest jammer this frame
-    f32 jamDistance_ = 0;                       // +0x668
-    u32 jamMask_ = 0;                           // +0x670
+    std::array<i32, kTutorialSlots> tutorials_{};  // +0x6C4: the GamePad tutorials' states (0 at the reset)
+    PlayerManager* controller_ = nullptr;  // +0x620: its controller (+0x34; [I] the player manager)
+    bool close_ = false;  // +0x62A
+    bool open_ = false;  // +0x62B
+    i32 asked_ = 12;  // +0x650
+    i32 current_ = -1;  // +0x658
+    BehaviourHandle backpack_;  // +0x66C
+    bool groupOneOff_ = false;  // +0x6C0
+    bool travelAsked_ = false;  // +0x6C1: the macro map's travel (0x102AC9A0)
+    bool quickViewAsked_ = false;  // +0x6C2: its quick view (0x102AC930)
+    f32 m_DRCTouch_ClickMaxDistance = 0;  // m_DRCTouch_ClickMaxDistance (+0x50)
+    bool hasBackpack_ = false;  // +0x6D9
+    bool hasPrepperPad_ = false;  // +0x6DA
+    HudDrc* hudDrc_ = nullptr;  // +0x6DC: the HUD's GamePad part (the HUD's +0xD8)
+    u32 events_ = 0;  // +0x6E0
+    bool jammed_ = false;  // +0x660
+    bool jamSound_ = false;  // +0x661: the jam's sound playing
+    OBJRef* jamSource_ = nullptr;  // +0x664: the closest jammer this frame
+    f32 jamDistance_ = 0;  // +0x668
+    u32 jamMask_ = 0;  // +0x670
 };
 
 }  // namespace Rabbids

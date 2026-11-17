@@ -13,44 +13,91 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-// APPWorkbench (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   APPWorkbench.cpp                  (no class of its own)
-//   APPWorkbench.cpp         (no class of its own)
+// APPWorkbench (source): the GamePad's "My Workbench" application (rabbids::APPWorkbench, the DRC manager's
+// application 26). This file holds its life (the constructor, the reset, the readiness, the on and the off, the
+// update, the key guide's icons) and its weapons' carousel (the strip at the top of the screen: the switch by C and V
+// or by a tap, the slide, the titles). The kits, the popup and the upgrade itself are AppWorkbenchPerks.cpp.
+// Was: app_workbench.cpp, app_workbench_carousel.cpp.
+// Docs: docs/gameplay/workbench.md 4.
 
 namespace Rabbids {
 
 // rabbids::APPWorkbench: the GamePad's workbench application, its life (the readiness, the on and
-// off, the update) and its weapons. The kits and the upgrade: app_workbench_perks.cpp; the
-// weapons' carousel: APPWorkbench.cpp. docs/gameplay/workbench.md 4.
+// off, the update) and its weapons. The kits and the upgrade: AppWorkbenchPerks.cpp; the
+// weapons' carousel: below, in this file. docs/gameplay/workbench.md 4.
 namespace {
 
 constexpr u32 kPlayer = 1;  // FIRe's player 1: HUD_DRC_APPLICATION
+
+// OBJ_MDFGet's component class of a weapon object's AI modifier, the one that holds rabbids::Weapon_Entity (0x100D9140)
+constexpr i64 kAiModifierClass = 0x45;
+
+// The perks' states of a listed weapon (Weapon::states, 0x102201B0's offsets)
+constexpr i32 kStateAvailable = 1;  // the weapon can have the perk
+constexpr i32 kStateCannot = 2;  // the weapon can't have it
+constexpr i32 kStateOn = 3;  // the game player's bit is set (and the weapon's)
+
+// The kits' item types (0x1021E6E0 maps them to the perks); the scope's and the silencer's have no kit in the
+// workbench's four
+constexpr i32 kKitFirePower = 0x1C3;
+constexpr i32 kKitFiringSpeed = 0x1C4;
+constexpr i32 kKitScope = 0x1C5;
+constexpr i32 kKitSilencer = 0x1C6;
+constexpr i32 kKitClipCapacity = 0x1C7;
+constexpr i32 kKitPrecision = 0x1C8;
+
+// The key guide's slots this application sets (DRCApplication::iconSet; the actions shared by the applications are
+// DRCApplication's kKeyGuideAction*), and its own action 6 (E, "Use", 0x10221740)
+constexpr i32 kKeyGuideSlotUse = 0;
+constexpr i32 kKeyGuideSlotClose = 3;
+constexpr i32 kKeyGuideSlotCarouselC = 5;
+constexpr i32 kKeyGuideSlotCarouselV = 6;
+constexpr i32 kKeyGuideActionUse = 6;
+
+// The popup's choice (popupChoice_): 0 yes, 1 no
+constexpr i32 kPopupChoiceYes = 0;
+
+// The screen the zones are given on (1280 × 720) and the two layouts centred on it (0x101CF2A0 / 0x101CF2E0 with
+// layout 2): the frame's, 684 × 384 (`small` false), and the GamePad's own 854 × 480 (`small` true)
+constexpr f32 kScreenWidth = 1280.0f;
+constexpr f32 kScreenHeight = 720.0f;
+constexpr f32 kFrameLayoutWidth = 684.0f;
+constexpr f32 kFrameLayoutHeight = 384.0f;
+constexpr f32 kGamePadWidth = 854.0f;
+constexpr f32 kGamePadHeight = 480.0f;
+
+// The carousel's zone on the GamePad's screen (+0x2D4): (0.3, 0.18)-(0.7, 0.27)
+constexpr f32 kCarouselZoneLeft = 0.3f;
+constexpr f32 kCarouselZoneTop = 0.18f;
+constexpr f32 kCarouselZoneRight = 0.7f;
+constexpr f32 kCarouselZoneBottom = 0.27f;
 
 // A weapon object's Weapon_Entity values (0x100D9140 on a model of _kit_PC_weapons: [I] the model's
 // instance isn't made, T71 (3); its values are read off the model, the perks the player's bits)
 bool weaponValues(u32 key, WeaponStats* out) {
     OBJ* model = key && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(key) : nullptr;
     if (!model) return false;
+
     for (i64 i = 0;; i++) {
-        MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
-        if (!m) return false;
-        const char* c = g_ai_EngineInterface->modelClassNameGet(m);
-        if (!c || std::string_view(c) != "rabbids::Weapon_Entity") continue;
+        MDF* modifier = g_AIFunctionTable->OBJ_MDFGet(model, kAiModifierClass, i);
+        if (!modifier) return false;
+
+        const char* className = g_ai_EngineInterface->modelClassNameGet(modifier);
+        if (!className || std::string_view(className) != "rabbids::Weapon_Entity") continue;
 
         return g_ai_EngineInterface->modelValuesRead(
-            m,
+            modifier,
             [](void* context, const reflx::Resource* instance, const reflx::Resource* defaults) {
-                const reflx::Reflected r(*instance, defaults);
-                *static_cast<WeaponStats*>(context) = WeaponStats::read(r.view());
+                const reflx::Reflected reflected(*instance, defaults);
+                *static_cast<WeaponStats*>(context) = WeaponStats::read(reflected.view());
             },
             out);
     }
 }
 
-// The carousel's icons' texts (0x1021E0D0: DAT_10318D00 .. DAT_10341724)
-constexpr const char* kIconTexts[13] = {"3", "2", "1", "7", "4", "5", "6", "13", "8", "9", "12", "10", "11"};
+// The carousel's icons' texts (0x1021E0D0: DAT_10318D00 .. DAT_10341724), by the table's index
+constexpr const char* kIconTexts[APPWorkbench::kCarouselIcons] = {"3",  "2", "1", "7",  "4",  "5", "6",
+                                                                  "13", "8", "9", "12", "10", "11"};
 
 }  // namespace
 
@@ -58,14 +105,16 @@ APPWorkbench::APPWorkbench(const reflx::View& values) : DRCApplication(values) {
     // 0x1021D930: the base (0x101CE120), the lists empty, the five buttons' and the popup's zones none,
     // +0x2D0.. the carousel's, the table's 13 entries cleared, the frame's and the four remove
     // buttons' elements on FIRe's player 1 (0x101252B0), +0x19C 0x80
-    for (size_t i = 0, n = values.arraySize("m_weaponObjectList"); i < n; i++)  // (+0xD8, 0x10222B70)
+    for (size_t i = 0, count = values.arraySize("m_weaponObjectList"); i < count; i++)  // (+0xD8, 0x10222B70)
         m_weaponObjectList.push_back(values.keyElement("m_weaponObjectList", i).value_or(0));
-    static const char* const kButtons[5] = {"dps_workbench_frame", "dps_workbench_remove_button_1",
-                                            "dps_workbench_remove_button_2", "dps_workbench_remove_button_3",
-                                            "dps_workbench_remove_button_4"};
+
+    static const char* const kButtonElements[kButtonCount] = {
+        "dps_workbench_frame",           "dps_workbench_remove_button_1", "dps_workbench_remove_button_2",
+        "dps_workbench_remove_button_3", "dps_workbench_remove_button_4",
+    };
 
     for (size_t i = 0; i < buttons_.size(); i++)
-        buttons_[i].element = std::make_unique<HudElement>(kButtons[i], kPlayer);
+        buttons_[i].element = std::make_unique<HudElement>(kButtonElements[i], kPlayer);
 }
 
 APPWorkbench::~APPWorkbench() = default;
@@ -73,22 +122,27 @@ APPWorkbench::~APPWorkbench() = default;
 void APPWorkbench::reset() {
     // 0x10222A70
     DRCApplication::reset();  // 0x101CF890
-    for (Button& b : buttons_) b.zone = 0x80;
+
+    for (Button& button : buttons_) button.zone = kZoneNone;
+
     asked_ = -1;
-    carouselZone_ = ~0u;  // (−1: its own "none", which the on and the off test)
+    carouselZone_ = kCarouselZoneNone;  // (−1: its own "none", which the on and the off test)
     slide_ = 0;
     iconsSend_ = true;
     slideDone_ = false;
     field2DE_ = false;
-    switchSkip_ = sliding_ = false;
+    sliding_ = false;
+    switchSkip_ = false;
     switching_ = 0;
-    titleNext_ = titleFar_ = false;
+    titleFar_ = false;
+    titleNext_ = false;
     carouselFrame_ = -1;
     carousel_ = 0;
-    movedLeft_ = movedRight_ = false;
+    movedLeft_ = false;
+    movedRight_ = false;
     kitSelected_ = 0;
     kitStick_ = 0;
-    popupZone_ = 0x80;
+    popupZone_ = kZoneNone;
     popupChoice_ = 0;
     popupStick_ = 0;
 }
@@ -96,9 +150,11 @@ void APPWorkbench::reset() {
 bool APPWorkbench::ready() {
     // 0x1021EEE0
     if (!DRCApplication::ready()) return false;  // 0x101CF0B0
+
     PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
-    if (!actor || !actor->inventory()) return false;               // (its +0xDB0)
-    Hud* hud = gameHud();                                     // 0x100241F0
+    if (!actor || !actor->inventory()) return false;  // (its +0xDB0)
+
+    Hud* hud = gameHud();  // 0x100241F0
     if (!hud) return false;
 
     // (0x102DB5C0's first active player's actor, read into a local nothing uses)
@@ -106,10 +162,11 @@ bool APPWorkbench::ready() {
     if (!hudDrc_) return false;
 
     // The popup's five elements, made once (0x101252B0 and vt+0x14)
-    auto made = [](std::unique_ptr<HudElement>& e, const char* name) {
-        if (e) return;
-        e = std::make_unique<HudElement>(name, kPlayer);
-        e->elementCreate();
+    auto made = [](std::unique_ptr<HudElement>& element, const char* name) {
+        if (element) return;
+
+        element = std::make_unique<HudElement>(name, kPlayer);
+        element->elementCreate();
     };
 
     made(popupEl_, "dps_workbench_popup");
@@ -117,10 +174,11 @@ bool APPWorkbench::ready() {
     made(textEl_, "dps_workbench_text");
     made(yesEl_, "dps_workbench_popup_yes");
     made(noEl_, "dps_workbench_popup_no");
+
     popup_ = false;
     DRCManager* drc = DRCManager::instance();
     inventory_ = drc ? drc->inventory() : nullptr;  // 0x102AABF0(0xC)
-    for (Button& b : buttons_) b.element->elementCreate();  // vt+0x14
+    for (Button& button : buttons_) button.element->elementCreate();  // vt+0x14
 
     // (Its object's sound kits, 0x10039B30, and an untracked list, 0x10039B10: [I] nothing plays
     // them, not kept)
@@ -130,14 +188,16 @@ bool APPWorkbench::ready() {
     // player (0x1019A210) or held (0x101F7B80), made anew (0x10053FF0) and listed (+0x118); every
     // one listed in +0x128 too. ([I] The DLL reads a missing Weapon_Entity's fields: none here, skipped)
     for (u32 key : m_weaponObjectList) {
-        Weapon w;
-        if (!weaponValues(key, &w.weapon)) continue;
-        w.type = w.weapon.weaponType;
-        if (player_->itemIsSeen(w.type) || (inventory_ && inventory_->holds(w.type))) weapons_.push_back(w);
-        all_.push_back(w);
+        Weapon entry;
+        if (!weaponValues(key, &entry.weapon)) continue;
+
+        entry.type = entry.weapon.weaponType;
+        if (player_->itemIsSeen(entry.type) || (inventory_ && inventory_->holds(entry.type))) weapons_.push_back(entry);
+        all_.push_back(entry);
     }
 
-    for (i32 i = 0; i < 13; i++) carouselIconSet(i);
+    for (i32 slot = 0; slot < kCarouselIcons; slot++) carouselIconSet(slot);
+
     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) {
         carouselEl_ = fire->movieElementCreate(kPlayer, "dps_carousel_weapon");  // vt+0x58
         fadeEl_ = fire->movieElementCreate(kPlayer, "dps_fade_screen");
@@ -151,64 +211,74 @@ bool APPWorkbench::ready() {
     return true;
 }
 
-void APPWorkbench::carouselIconSet(i32 i) {
+void APPWorkbench::carouselIconSet(i32 slot) {
     // 0x1021E0D0
-    Icon& c = icons_[size_t(i)];
-    c.number = i + 1;
-    c.index = i;
-    c.set = true;
-    c.text = kIconTexts[i];
+    Icon& icon = icons_[size_t(slot)];
+    icon.number = slot + 1;
+    icon.index = slot;
+    icon.set = true;
+    icon.text = kIconTexts[slot];
 }
 
-void APPWorkbench::buttonZone(Button& b, bool small) {
+void APPWorkbench::buttonZone(Button& button, bool small) {
     // 0x1021ECA0: the old zone freed; the element's place read (0x101258C0, 0x101253C0) and its
     // rectangle on the 1280 × 720 screen, the layout of 684 × 384 (`small` 0: offsets 298, 168) or
     // of 854 × 480 (1: 213, 120) centred on it (0x101CF2A0 / 0x101CF2E0 with layout 2)
-    PlayerManager* in = controller_;
-    if (b.zone != 0x80) {
-        if (in) in->zoneRemove(b.zone);  // 0x10196BE0
-        b.zone = 0x80;
+    PlayerManager* controller = controller_;
+    if (button.zone != kZoneNone) {
+        if (controller) controller->zoneRemove(button.zone);  // 0x10196BE0
+        button.zone = kZoneNone;
     }
 
-    HudElement& e = *b.element;
-    e.placeRead();
-    e.placeKnow();
-    const f32 ox = (1280.0f - (small ? 854.0f : 684.0f)) * 0.5f, oy = (720.0f - (small ? 480.0f : 384.0f)) * 0.5f;
-    const f32 bottom = e.height() + e.y(), right = e.width() + e.x();
-    if (in)
-        b.zone =
-            in->zoneAdd((e.x() + ox) / 1280.0f, (e.y() + oy) / 720.0f, (right + ox) / 1280.0f, (bottom + oy) / 720.0f);
+    HudElement& element = *button.element;
+    element.placeRead();
+    element.placeKnow();
+
+    const f32 offsetX = (kScreenWidth - (small ? kGamePadWidth : kFrameLayoutWidth)) * 0.5f;
+    const f32 offsetY = (kScreenHeight - (small ? kGamePadHeight : kFrameLayoutHeight)) * 0.5f;
+    const f32 bottom = element.height() + element.y();
+    const f32 right = element.width() + element.x();
+
+    if (controller)
+        button.zone =
+            controller->zoneAdd((element.x() + offsetX) / kScreenWidth, (element.y() + offsetY) / kScreenHeight,
+                                (right + offsetX) / kScreenWidth, (bottom + offsetY) / kScreenHeight);
 }
 
 void APPWorkbench::activeSet(bool on) {
     // 0x1021FA00
     DRCApplication::activeSet(on);  // 0x101CF350
     popup_ = false;
+
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     DRCManager* drc = manager_;
-    PlayerManager* in = controller_;
+    PlayerManager* controller = controller_;
     HudElement* health = hudDrc_ ? hudDrc_->healthBar() : nullptr;  // (+0xF0's +0x14)
 
     if (!on) {
         kitZonesRemove();  // 0x1021E270
-        for (Button& b : buttons_)
-            if (b.zone != 0x80) {
-                if (in) in->zoneRemove(b.zone);
-                b.zone = 0x80;
+
+        for (Button& button : buttons_) {
+            if (button.zone != kZoneNone) {
+                if (controller) controller->zoneRemove(button.zone);
+                button.zone = kZoneNone;
             }
+        }
+
         closeAsked_ = true;
         if (health) health->visibleSet(true);
 
         // FIRe's player 1, the manager's +0x630 (player 2's dps_call), shown (vt+0x74)
         if (fire && drc) fire->movieElementSetVisible(kPlayer, drc->callElement(), true);
-        if (carouselZone_ != ~0u) {
-            if (in) in->zoneRemove(carouselZone_);
-            carouselZone_ = ~0u;
+
+        if (carouselZone_ != kCarouselZoneNone) {
+            if (controller) controller->zoneRemove(carouselZone_);
+            carouselZone_ = kCarouselZoneNone;
         }
 
-        if (popupZone_ != 0x80) {
-            if (in) in->zoneRemove(popupZone_);
-            popupZone_ = 0x80;
+        if (popupZone_ != kZoneNone) {
+            if (controller) controller->zoneRemove(popupZone_);
+            popupZone_ = kZoneNone;
         }
 
         return;
@@ -216,7 +286,9 @@ void APPWorkbench::activeSet(bool on) {
 
     if (health) health->visibleSet(false);
     if (fire && drc) fire->movieElementSetVisible(kPlayer, drc->callElement(), false);
-    kitsRefresh_ = closeAsked_ = false;  // (+0x179's word)
+
+    closeAsked_ = false;
+    kitsRefresh_ = false;  // (+0x179's word)
     statsRefresh_ = false;
     field174_ = -1;
     current_ = 0;
@@ -228,20 +300,29 @@ void APPWorkbench::activeSet(bool on) {
     // the game player's bit (and the weapon's on, 0x10054460(perk, 1)), else 1 it can have it
     // (0x100545C0; the weapon's off) or 2; perks 0, 1, 3, 2 in that order
     for (u32 key : m_weaponObjectList) {
-        Weapon w;
-        if (!weaponValues(key, &w.weapon)) continue;
-        w.type = w.weapon.weaponType;
-        if (!(player_ && player_->itemIsSeen(w.type)) && !(inventory_ && inventory_->holds(w.type))) continue;
-        for (i32 perk : {0, 1, 3, 2}) {
-            i32& s = *stateOf(w, perk);
-            s = player_ && player_->perkIs(w.type, u32(perk)) ? 3 : w.weapon.canHave(u32(perk)) ? 1 : 2;
-            if (s == 3)
-                w.weapon.perkSet(u32(perk), true);
-            else if (s == 1)
-                w.weapon.perkSet(u32(perk), false);
+        Weapon entry;
+        if (!weaponValues(key, &entry.weapon)) continue;
+
+        entry.type = entry.weapon.weaponType;
+        if (!(player_ && player_->itemIsSeen(entry.type)) && !(inventory_ && inventory_->holds(entry.type))) continue;
+
+        for (i32 perk : {i32(WeaponPerkForUpdagrade::kFirePower), i32(WeaponPerkForUpdagrade::kFiringSpeed),
+                         i32(WeaponPerkForUpdagrade::kPrecision), i32(WeaponPerkForUpdagrade::kClipCapacity)}) {
+            i32& state = *stateOf(entry, perk);
+            if (player_ && player_->perkIs(entry.type, u32(perk)))
+                state = kStateOn;
+            else if (entry.weapon.canHave(u32(perk)))
+                state = kStateAvailable;
+            else
+                state = kStateCannot;
+
+            if (state == kStateOn)
+                entry.weapon.perkSet(u32(perk), true);
+            else if (state == kStateAvailable)
+                entry.weapon.perkSet(u32(perk), false);
         }
 
-        weapons_.push_back(w);
+        weapons_.push_back(entry);
     }
 
     if (weapons_.empty()) {
@@ -251,40 +332,52 @@ void APPWorkbench::activeSet(bool on) {
 
     buttonZone(buttons_[0], false);
     for (size_t i = 1; i < buttons_.size(); i++) buttonZone(buttons_[i], true);
+
     kitsMake();  // 0x1021F2F0
-    for (const Kit& k : kits_) kitSend(k);
+    for (const Kit& kit : kits_) kitSend(kit);
+
     fittingRefresh();  // 0x10222420
-    statsSend();       // 0x10220200
+    statsSend();  // 0x10220200
     field17B_ = false;
     buttons_[0].element->visibleSet(true);
     if (drc) drc->elementsShow(this);  // 0x102AF880
     if (fire && drc) fire->movieElementGotoFrame(kPlayer, drc->workbenchElement(), 1, false);  // vt+0x84
+
     kitsRefresh_ = true;
-    if (carouselZone_ == ~0u && in) carouselZone_ = in->zoneAdd(0.3f, 0.18f, 0.7f, 0.27f);
+    if (carouselZone_ == kCarouselZoneNone && controller)
+        carouselZone_ =
+            controller->zoneAdd(kCarouselZoneLeft, kCarouselZoneTop, kCarouselZoneRight, kCarouselZoneBottom);
+
     textEl_->framePlaySet(1, false);
     yesEl_->framePlaySet(1, false);
     noEl_->framePlaySet(1, false);
     popupContentEl_->framePlaySet(2, false);
     popupEl_->framePlaySet(1, false);
     popupEl_->visibleSet(false);
-    if (in) {
-        if (popupZone_ != 0x80) in->zoneRemove(popupZone_);
-        popupZone_ = in->zoneAdd(0.0f, 0.0f, 1.0f, 1.0f);
+
+    if (controller) {
+        if (popupZone_ != kZoneNone) controller->zoneRemove(popupZone_);
+        popupZone_ = controller->zoneAdd(0.0f, 0.0f, 1.0f, 1.0f);
     }
 }
 
 void APPWorkbench::update(f32 dt) {
     // 0x102225A0
     DRCApplication::update(dt);  // 0x101CF6E0
-    iconsUpdate();                   // vt+0x64
+    iconsUpdate();  // vt+0x64
     popupClosed_ = false;
-    for (Button& b : buttons_) b.element->update(dt);
+
+    for (Button& button : buttons_) button.element->update(dt);
+
     if (!on_ || closeAsked_) return;
+
     for (size_t i = 1; i < buttons_.size(); i++) buttons_[i].element->visibleSet(false);
-    kitsInput(dt);      // 0x102217C0
-    carouselUpdate();   // 0x10220960
+
+    kitsInput(dt);  // 0x102217C0
+    carouselUpdate();  // 0x10220960
     carouselInput(dt);  // 0x102212B0
     if (!popupEl_) return;
+
     if (popup_) {
         popupEl_->visibleSet(true);
         popupContentEl_->visibleSet(true);
@@ -294,8 +387,8 @@ void APPWorkbench::update(f32 dt) {
         noEl_->visibleSet(true);
 
         // The choice's button at frame 2, the other at 1
-        yesEl_->framePlaySet(popupChoice_ == 0 ? 2 : 1, false);
-        noEl_->framePlaySet(popupChoice_ == 0 ? 1 : 2, false);
+        yesEl_->framePlaySet(popupChoice_ == kPopupChoiceYes ? 2 : 1, false);
+        noEl_->framePlaySet(popupChoice_ == kPopupChoiceYes ? 1 : 2, false);
     } else {
         popupEl_->visibleSet(false);
     }
@@ -310,18 +403,20 @@ void APPWorkbench::update(f32 dt) {
 void APPWorkbench::iconsUpdate() {
     // 0x10221740 ([I] the DLL reads the selected kit with no kit made: none here, no use)
     if (!on_) return;
+
     iconsClear();  // 0x101CE310
-    i32 use = 0;
+
+    i32 useAction = 0;
     if (size_t(kitSelected_) < kits_.size()) {
-        const Kit& k = kits_[size_t(kitSelected_)];
-        if (k.count != 0 && k.available) use = 6;
+        const Kit& kit = kits_[size_t(kitSelected_)];
+        if (kit.count != 0 && kit.available) useAction = kKeyGuideActionUse;
     }
 
-    DRCApplication::iconSet(0, use);  // 0x101CF4D0
-    DRCApplication::iconSet(3, 1);
+    DRCApplication::iconSet(kKeyGuideSlotUse, useAction);  // 0x101CF4D0
+    DRCApplication::iconSet(kKeyGuideSlotClose, kKeyGuideActionClose);
     if (1 < weapons_.size()) {
-        DRCApplication::iconSet(5, 0xB);
-        DRCApplication::iconSet(6, 0xC);
+        DRCApplication::iconSet(kKeyGuideSlotCarouselC, kKeyGuideActionCarouselC);
+        DRCApplication::iconSet(kKeyGuideSlotCarouselV, kKeyGuideActionCarouselV);
     }
 
     iconsShow(true);  // 0x101CF510
@@ -330,128 +425,231 @@ void APPWorkbench::iconsUpdate() {
 i32 APPWorkbench::perkOfKit(i32 type) {
     // 0x1021E6E0
     switch (type) {
-        case 0x1C3:
-            return 0;
-        case 0x1C4:
-            return 1;
-        case 0x1C5:
-            return 4;
-        case 0x1C6:
-            return 5;
-        case 0x1C7:
-            return 2;
-        case 0x1C8:
-            return 3;
+        case kKitFirePower:
+            return WeaponPerkForUpdagrade::kFirePower;
+        case kKitFiringSpeed:
+            return WeaponPerkForUpdagrade::kFiringSpeed;
+        case kKitScope:
+            return WeaponPerkForUpdagrade::kScope;
+        case kKitSilencer:
+            return WeaponPerkForUpdagrade::kSilencer;
+        case kKitClipCapacity:
+            return WeaponPerkForUpdagrade::kClipCapacity;
+        case kKitPrecision:
+            return WeaponPerkForUpdagrade::kPrecision;
         default:
             return -1;
     }
 }
 
-i32* APPWorkbench::stateOf(Weapon& w, i32 perk) {
+i32* APPWorkbench::stateOf(Weapon& weapon, i32 perk) {
     // 0x102201B0's offsets: 0 +8, 1 +0xC, 2 +0x14, 3 +0x10; any other none
     switch (perk) {
-        case 0:
-            return &w.states[0];
-        case 1:
-            return &w.states[1];
-        case 2:
-            return &w.states[3];
-        case 3:
-            return &w.states[2];
+        case WeaponPerkForUpdagrade::kFirePower:
+            return &weapon.states[0];
+        case WeaponPerkForUpdagrade::kFiringSpeed:
+            return &weapon.states[1];
+        case WeaponPerkForUpdagrade::kClipCapacity:
+            return &weapon.states[3];
+        case WeaponPerkForUpdagrade::kPrecision:
+            return &weapon.states[2];
         default:
             return nullptr;
     }
 }
 
-i32 APPWorkbench::stateOf(const Weapon& w, i32 perk) {
-    i32* s = stateOf(const_cast<Weapon&>(w), perk);
-    return s ? *s : 0;
+i32 APPWorkbench::stateOf(const Weapon& weapon, i32 perk) {
+    i32* state = stateOf(const_cast<Weapon&>(weapon), perk);
+    return state ? *state : 0;
 }
 
 Weapon_Entity* APPWorkbench::weaponInHandOfCurrent() const {
     // 0x1021E310's first part: the game player's actor's weapon in hand (vt+0x1D4) when its type is
     // the current weapon's
     PlayableActor* actor = player_ ? player_->actor : nullptr;
-    Weapon_Entity* w = actor ? actor->weaponInHand() : nullptr;
-    if (!w || size_t(current_) >= weapons_.size()) return nullptr;
+    Weapon_Entity* weaponInHand = actor ? actor->weaponInHand() : nullptr;
+    if (!weaponInHand || size_t(current_) >= weapons_.size()) return nullptr;
 
-    return w->weaponType() == weapons_[size_t(current_)].type ? w : nullptr;
+    return weaponInHand->weaponType() == weapons_[size_t(current_)].type ? weaponInHand : nullptr;
 }
 
 std::vector<APPWorkbench::WeaponLine> APPWorkbench::weapons() const {
-    std::vector<WeaponLine> out;
-    for (const Weapon& w : weapons_) out.push_back({w.type, w.states});
-    return out;
+    std::vector<WeaponLine> lines;
+    for (const Weapon& weapon : weapons_) lines.push_back({weapon.type, weapon.states});
+
+    return lines;
 }
 
 std::vector<APPWorkbench::KitLine> APPWorkbench::kits() const {
-    std::vector<KitLine> out;
-    for (const Kit& k : kits_) out.push_back({k.index, k.icon, k.count, k.type, k.available});
-    return out;
+    std::vector<KitLine> lines;
+    for (const Kit& kit : kits_) lines.push_back({kit.index, kit.icon, kit.count, kit.type, kit.available});
+
+    return lines;
 }
 
 // rabbids::APPWorkbench's weapons' carousel: the strip at the top of the workbench's screen (FIRe's
 // player 1, dps_carousel_weapon) with the weapons around the current one, its title, its switch by C
 // and V or a tap on its sides (the mouse on PC) and its slide. As the DRC manager's carousel of the
-// backpack's applications (Rabbids/UserInterface/GamePad/DrcManager/DrcManagerCarousel.cpp), for the weapons. The current
-// weapon (+0xF4) moves at the switch's start, the strip's (+0x318) at its end.
+// backpack's applications (Rabbids/UserInterface/GamePad/DrcManager/DrcManagerCarousel.cpp), for the weapons.
+// The current weapon (+0xF4) moves at the switch's start, the strip's (+0x318) at its end.
 // docs/gameplay/workbench.md 4.
 namespace {
 
 // (int) of a float: CVTTSS2SI, toward zero
-i32 truncated(f32 v) { return i32(v); }
+i32 truncated(f32 value) { return i32(value); }
+
+// The controller's frame flag of a touch just released (PlayerManager's touchFlags(), +0x33A8 turned into the frame's)
+constexpr u32 kTouchReleased = 0x20;
+
+// The menu actions of the keyboard's group 1 that move the carousel: C and V (0x11B, 0x11C), as the key guide shows
+// them (DRCApplication::kKeyGuideActionCarouselC / V)
+constexpr u32 kMenuActionCarouselC = 0x11B;  // the current weapon one back, the strip to the left
+constexpr u32 kMenuActionCarouselV = 0x11C;  // the current weapon one on
+
+// The application's notice sound item for a switch (0x101CF150: "Carroussel_Press", docs/gameplay/workbench.md 4)
+constexpr i32 kNoticeCarouselPress = 0x11;
+
+// The title's buffer for formatW (size, count: 0x102FDC20 into 0x104)
+constexpr size_t kTitleBufferSize = 0x104;
+constexpr size_t kTitleBufferCount = 0x103;
+
+// The switch under way (switching_): 1 and 2 the current weapon one or two back (C, the strip to the left), −1 and −2
+// one or two on (V); 0 none
+constexpr i32 kSwitchBack = 1;
+constexpr i32 kSwitchBackTwo = 2;
+constexpr i32 kSwitchOn = -1;
+constexpr i32 kSwitchOnTwo = -2;
+
+// The tap on the strip, by its x on the GamePad's screen (0x10196D20): the zone is split into six bands, the middle
+// one (0.46..0.54) doing nothing: two back, one back, one on, two on
+constexpr f32 kTapTwoBackFrom = kCarouselZoneLeft;
+constexpr f32 kTapOneBackFrom = 0.38f;  // also where two back ends
+constexpr f32 kTapOneBackTo = 0.46f;
+constexpr f32 kTapOneOnFrom = 0.54f;
+constexpr f32 kTapTwoOnFrom = 0.62f;  // also where one on ends
+constexpr f32 kTapTwoOnTo = kCarouselZoneRight;
+
+// The middle one of the strip's seven weapons (with fewer than two weapons, the only one drawn)
+constexpr size_t kStripMiddle = 3;
+
+// The strip's movie (dps_carousel_weapon): its frame by the slide (−1..1: 1 frame per 0.02 of a step), the resting
+// frame in the middle, the frames at which the title changes to the nearest weapon (a quarter and three quarters of
+// the way), and the switch's frames (counted down for a switch to the left)
+constexpr i32 kStripRestFrame = 0x33;
+constexpr f32 kStripFramesPerStep = 50.0f;  // a switch by one weapon
+constexpr f32 kStripFramesPerTwoSteps = 100.0f;  // a switch by two
+constexpr f32 kStripLastFrame = 101.0f;  // the frame a switch to the left starts from
+constexpr i32 kTitleFrameNext = 0x1A;  // 26: below it the next weapon is the nearest
+constexpr i32 kTitleFramePrevious = 0x4C;  // 76: from it the previous weapon is the nearest
+
+// The slide (slide_): the blend's target and rates (at 20 and 40 a second) of the slide's end, where it is "past
+// the middle" (0.5), "settled" (0.01) and "moved the strip" (0.9); and the switch's rate (5 a second, 2.5 for two)
+constexpr f32 kSlideHalfway = 0.5f;
+constexpr f32 kSlideOvershoot = 1.1f;  // the blend's target toward a side (also the switch's)
+constexpr f32 kSlideRateFast = 40.0f;
+constexpr f32 kSlideRateSlow = 20.0f;
+constexpr f32 kSlideSettled = 0.01f;
+constexpr f32 kSlideMoved = 0.9f;
+constexpr f32 kSwitchRateOne = 5.0f;
+constexpr f32 kSwitchRateTwo = 2.5f;
+
+// The neighbours_ entries whose weapon a switch's title is changed to (+0x2FC, +0x300, +0x304): [I] named by their
+// place for the direction of the switch (the entry after the strip's weapon, the one two on, the one two back)
+constexpr i32 kNeighbourNearest = 3;
+constexpr i32 kNeighbourTwoOn = 4;
+constexpr i32 kNeighbourTwoBack = 2;
+
+// The weapon types of the carousel's table (0x1021EBC0); [I] the names by the table's row (carouselName) but the
+// four automatics, which docs/gameplay/firearms.md names (types 0xB, 0xC, 0x13, 0x14)
+constexpr i32 kTypeModel870 = 2;
+constexpr i32 kTypeHuntingCrossbow = 4;
+constexpr i32 kTypeUmp45 = 0xB;
+constexpr i32 kTypeMp5 = 0xC;
+constexpr i32 kTypeMagnum = 0xD;
+constexpr i32 kTypeP226 = 0xE;
+constexpr i32 kTypeDoubleBarrelled = 0xF;
+constexpr i32 kTypeMyTactical = 0x10;
+constexpr i32 kTypeModel4Carbine = 0x11;
+constexpr i32 kTypeModel770Carbine = 0x12;
+constexpr i32 kTypeAk47 = 0x13;
+constexpr i32 kTypeSa80a2 = 0x14;
+
+// The rows of the carousel's table (the icon's index): the DLL's order, which carouselName spells out
+enum CarouselRow : i32 {
+    kRowLgA1Pistol,
+    kRowP226Pistol,
+    kRowMagnumPistol,
+    kRowDoubleBarrelled,
+    kRowModel870,
+    kRowMyTactical,
+    kRowModel4Carbine,
+    kRowModel770Carbine,
+    kRowHuntingCrossbow,
+    kRowMp5,
+    kRowUmp45,
+    kRowAk47,
+    kRowSa80a2,
+};
 
 // 0x1021E990: the carousel's names by the table's index (English, in the DLL)
 const char* carouselName(i32 index) {
-    static const char* const kNames[13] = {"LgA1 Pistol",           "P226 Pistol",
-                                           "Magnum Pistol",         "Double-Barrled Shotgun",
-                                           "Model 870 Shotgun",     "My Tactical Shotgun",
-                                           "Model 4 MK1 Carbine",   "Model 770 Carbine",
-                                           "Hunting Crossbow",      "MP5 SD Sub-Machine Gun",
-                                           "UMP45 Sub-Machine Gun", "AK-47 Assualt Rifle",
-                                           "SA80a2 Assualt Rifle"};
+    static const char* const kNames[APPWorkbench::kCarouselIcons] = {
+        "LgA1 Pistol",           "P226 Pistol",
+        "Magnum Pistol",         "Double-Barrled Shotgun",
+        "Model 870 Shotgun",     "My Tactical Shotgun",
+        "Model 4 MK1 Carbine",   "Model 770 Carbine",
+        "Hunting Crossbow",      "MP5 SD Sub-Machine Gun",
+        "UMP45 Sub-Machine Gun", "AK-47 Assualt Rifle",
+        "SA80a2 Assualt Rifle",
+    };
 
-    return 0 <= index && index < 13 ? kNames[index] : "";
+    return 0 <= index && index < APPWorkbench::kCarouselIcons ? kNames[index] : "";
 }
 
 // 0x1021EBC0: a weapon type's entry of the carousel's table (its icon)
 i32 carouselIndex(i32 type) {
     switch (type) {
-        case 2:
-            return 4;
-        case 4:
-            return 8;
-        case 0xB:
-            return 10;
-        case 0xC:
-            return 9;
-        case 0xD:
-            return 2;
-        case 0xE:
-            return 1;
-        case 0xF:
-            return 3;
-        case 0x10:
-            return 5;
-        case 0x11:
-            return 6;
-        case 0x12:
-            return 7;
-        case 0x13:
-            return 0xB;
-        case 0x14:
-            return 0xC;
+        case kTypeModel870:
+            return kRowModel870;
+        case kTypeHuntingCrossbow:
+            return kRowHuntingCrossbow;
+        case kTypeUmp45:
+            return kRowUmp45;
+        case kTypeMp5:
+            return kRowMp5;
+        case kTypeMagnum:
+            return kRowMagnumPistol;
+        case kTypeP226:
+            return kRowP226Pistol;
+        case kTypeDoubleBarrelled:
+            return kRowDoubleBarrelled;
+        case kTypeMyTactical:
+            return kRowMyTactical;
+        case kTypeModel4Carbine:
+            return kRowModel4Carbine;
+        case kTypeModel770Carbine:
+            return kRowModel770Carbine;
+        case kTypeAk47:
+            return kRowAk47;
+        case kTypeSa80a2:
+            return kRowSa80a2;
         default:
-            return 0;
+            return kRowLgA1Pistol;
     }
 }
+
+// The weapon one back / one on of a position of the list (wrapping)
+i32 wrapBack(i32 position, i32 count) { return position < 0 ? position + count : position; }
+
+i32 wrapAhead(i32 position, i32 count) { return i32(u32(position + 1) % u32(count)); }
 
 }  // namespace
 
 void APPWorkbench::weaponPrevious() {
     // 0x10220910: the current weapon one back (wrapping), both refreshes
     current_ -= 1;
-    statsRefresh_ = kitsRefresh_ = true;
+    kitsRefresh_ = true;
+    statsRefresh_ = true;
     if (current_ < 0) current_ = i32(weapons_.size()) - 1;
 }
 
@@ -459,75 +657,88 @@ void APPWorkbench::weaponNext() {
     // 0x10220930
     current_ += 1;
     if (current_ == i32(weapons_.size())) current_ = 0;
-    statsRefresh_ = kitsRefresh_ = true;
+    kitsRefresh_ = true;
+    statsRefresh_ = true;
 }
 
 i32 APPWorkbench::carouselRight(i32 steps) {
     // 0x1021F6F0: with two weapons or more, the strip's weapon (+0x318) `steps` to the right
     // (wrapping), the asked one (+0x2D0) with it when they were the same
     const bool same = asked_ == carousel_;
-    const i32 n = i32(weapons_.size());
-    if (n < 2) return asked_;
-    i32 i = 0;
-    while (--steps > 0)
-        if (n <= ++i) return i;
-    const i32 v = (i + carousel_ + 1) % n;
-    carousel_ = v;
-    if (same) asked_ = v;
+    const i32 count = i32(weapons_.size());
+    if (count < 2) return asked_;
 
-    return i;
+    i32 stepsTaken = 0;
+    while (--steps > 0) {
+        if (count <= ++stepsTaken) return stepsTaken;
+    }
+
+    const i32 moved = (stepsTaken + carousel_ + 1) % count;
+    carousel_ = moved;
+    if (same) asked_ = moved;
+
+    return stepsTaken;
 }
 
 void APPWorkbench::carouselLeft(i32 steps) {
     // 0x1021F760: `steps` to the left (each wrapping once)
-    const i32 c = carousel_, n = i32(weapons_.size());
-    if (n < 2) return;
-    i32 k = 0, v = 0;
+    const i32 before = carousel_;
+    const i32 count = i32(weapons_.size());
+    if (count < 2) return;
+
+    i32 stepsTaken = 0;
+    i32 moved = 0;
     while (true) {
-        v = (carousel_ - k) - 1;
-        if (v < 0) v += n;
+        moved = (carousel_ - stepsTaken) - 1;
+        if (moved < 0) moved += count;
         if (--steps < 1) break;
-        if (n <= ++k) return;
+        if (count <= ++stepsTaken) return;
     }
 
-    carousel_ = v;
-    if (asked_ == c) asked_ = v;
+    carousel_ = moved;
+    if (asked_ == before) asked_ = moved;
 }
 
-std::string APPWorkbench::carouselTitle(i32 i) const {
-    // "%d - %ls" (0x102FDC20 into 0x104) of the table's entry i: its number (+0x20C) and the name of
+std::string APPWorkbench::carouselTitle(i32 entry) const {
+    // "%d - %ls" (0x102FDC20 into 0x104) of the table's entry: its number (+0x20C) and the name of
     // its index (+0x208, 0x1021E990). The entry is the weapons' list's position, not its weapon's
     // (known-bugs.md #210)
-    if (i < 0 || i >= 13) return " - ";
-    const Icon& c = icons_[size_t(i)];
+    if (entry < 0 || entry >= kCarouselIcons) return " - ";
 
-    return formatW(0x104, 0x103, "%d - %s", c.number, carouselName(c.index));
+    const Icon& icon = icons_[size_t(entry)];
+
+    return formatW(kTitleBufferSize, kTitleBufferCount, "%d - %s", icon.number, carouselName(icon.index));
 }
 
-void APPWorkbench::carouselIconsSend(const std::array<i32, 7>& weapons, const std::string& title) const {
+void APPWorkbench::carouselIconsSend(const std::array<i32, kStripWeapons>& weapons, const std::string& title) const {
     // 0x1021F8B0: CarouselSetIconEvent on FIRe's player 1, each of the seven weapons' table text by its
     // type (0x1021EBC0, +0x202) and the title; with fewer than two weapons only the middle one, the
     // others "0"
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire) return;
-    const size_t n = weapons_.size();
-    std::array<std::string, 8> texts;
-    for (size_t u = 0; u < 8; u++) {
-        const i32 w = weapons[u < 7 ? u : 6];
-        const i32 type = 0 <= w && size_t(w) < n ? weapons_[size_t(w)].type : -1;
+
+    // The seven weapons' texts, then the title (the movie's eighth argument)
+    constexpr size_t kTexts = kStripWeapons + 1;
+    const size_t count = weapons_.size();
+    std::array<std::string, kTexts> texts;
+
+    for (size_t slot = 0; slot < kTexts; slot++) {
+        const i32 position = weapons[slot < kStripWeapons ? slot : kStripWeapons - 1];
+        const i32 type = 0 <= position && size_t(position) < count ? weapons_[size_t(position)].type : -1;
         const std::string& icon = icons_[size_t(carouselIndex(type))].text;
 
-        if (u == 7)
-            texts[u] = title;
-        else if (n < 2)
-            texts[u] = u == 3 ? icon : "0";
+        if (slot == kStripWeapons)
+            texts[slot] = title;
+        else if (count < 2)
+            texts[slot] = slot == kStripMiddle ? icon : "0";
         else
-            texts[u] = icon;
+            texts[slot] = icon;
     }
 
-    const char* argv[8];
-    for (size_t i = 0; i < 8; i++) argv[i] = texts[i].c_str();
-    fire->eventCall(kPlayer, "CarouselSetIconEvent", 8, argv);
+    const char* argv[kTexts];
+    for (size_t i = 0; i < kTexts; i++) argv[i] = texts[i].c_str();
+
+    fire->eventCall(kPlayer, "CarouselSetIconEvent", kTexts, argv);
 }
 
 void APPWorkbench::carouselStart() {
@@ -535,22 +746,30 @@ void APPWorkbench::carouselStart() {
     // four before it and two after, to the right two before and four after), sent with the asked
     // one's title, the slide 0; then the switch's first update skipped and the slide running (+0x2E4,
     // +0x2E5)
-    const i32 n = i32(weapons_.size());
+    const i32 count = i32(weapons_.size());
     const std::string title = carouselTitle(asked_);
-    auto back = [n](i32 v) { return v < 0 ? v + n : v; };
-    auto ahead = [n](i32 v) { return i32(u32(v + 1) % u32(n)); };
-    const i32 c = carousel_;
+    const i32 current = carousel_;
 
-    if (switching_ == 1 || switching_ == 2) {
-        const i32 p1 = back(c - 1), p2 = back(p1 - 1), p3 = back(p2 - 1), p4 = back(p3 - 1);
-        const i32 n1 = ahead(c), n2 = ahead(n1);
-        neighbours_ = {p4, p3, p2, p1, c, n1, n2};
+    if (switching_ == kSwitchBack || switching_ == kSwitchBackTwo) {
+        const i32 back1 = wrapBack(current - 1, count);
+        const i32 back2 = wrapBack(back1 - 1, count);
+        const i32 back3 = wrapBack(back2 - 1, count);
+        const i32 back4 = wrapBack(back3 - 1, count);
+        const i32 ahead1 = wrapAhead(current, count);
+        const i32 ahead2 = wrapAhead(ahead1, count);
+
+        neighbours_ = {back4, back3, back2, back1, current, ahead1, ahead2};
         carouselIconsSend(neighbours_, title);
         slide_ = 0;
-    } else if (switching_ == -1 || switching_ == -2) {
-        const i32 p1 = back(c - 1), p2 = back(p1 - 1);
-        const i32 n1 = ahead(c), n2 = ahead(n1), n3 = ahead(n2), n4 = ahead(n3);
-        neighbours_ = {p2, p1, c, n1, n2, n3, n4};
+    } else if (switching_ == kSwitchOn || switching_ == kSwitchOnTwo) {
+        const i32 back1 = wrapBack(current - 1, count);
+        const i32 back2 = wrapBack(back1 - 1, count);
+        const i32 ahead1 = wrapAhead(current, count);
+        const i32 ahead2 = wrapAhead(ahead1, count);
+        const i32 ahead3 = wrapAhead(ahead2, count);
+        const i32 ahead4 = wrapAhead(ahead3, count);
+
+        neighbours_ = {back2, back1, current, ahead1, ahead2, ahead3, ahead4};
         carouselIconsSend(neighbours_, title);
         slide_ = 0;
     }
@@ -565,7 +784,7 @@ void APPWorkbench::carouselUpdate() {
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (fire) {
         fire->movieElementSetVisible(kPlayer, carouselEl_, true);  // vt+0x74
-        fire->movieElementSetPosXY(kPlayer, carouselEl_, 854.0f * 0.5f, 0.0f);  // vt+0x64
+        fire->movieElementSetPosXY(kPlayer, carouselEl_, kGamePadWidth * 0.5f, 0.0f);  // vt+0x64
         if (carouselFrame_ != -1) fire->movieElementGotoFrame(kPlayer, carouselEl_, carouselFrame_, false);
     }
 
@@ -577,31 +796,32 @@ void APPWorkbench::carouselUpdate() {
 
     if (slideDone_) slide_ = 0;
     slideDone_ = false;
+
     if (sliding_) {
         // The slide's end: past the middle toward a side (0.5), on to it (1.1 at 40 a second, −1 at
         // 20), else back to the middle (at 20); once there (within 0.01), the strip moved one when
         // past 0.9 or below −0.9 (the touch's drag; on PC the slide stays 0)
         bool done;
         const f32 dt = ai.TIME_GetDT();
-        if (0.5f < slide_) {
-            slide_ = ai.MTH_FloatBlend(slide_, 1.1f, dt * 40.0f);
-            done = -0.01f < slide_ - 1.0f;
-        } else if (slide_ < -0.5f) {
-            slide_ = ai.MTH_FloatBlend(slide_, -1.0f, dt * 20.0f);
-            done = slide_ + 1.0f < 0.01f;
+        if (kSlideHalfway < slide_) {
+            slide_ = ai.MTH_FloatBlend(slide_, kSlideOvershoot, dt * kSlideRateFast);
+            done = -kSlideSettled < slide_ - 1.0f;
+        } else if (slide_ < -kSlideHalfway) {
+            slide_ = ai.MTH_FloatBlend(slide_, -1.0f, dt * kSlideRateSlow);
+            done = slide_ + 1.0f < kSlideSettled;
         } else {
-            slide_ = ai.MTH_FloatBlend(slide_, 0.0f, dt * 20.0f);
-            done = slide_ < 0.01f;
+            slide_ = ai.MTH_FloatBlend(slide_, 0.0f, dt * kSlideRateSlow);
+            done = slide_ < kSlideSettled;
         }
 
         if (done) {
             field2DE_ = false;
             sliding_ = false;
-            if (0.9f < slide_) {
+            if (kSlideMoved < slide_) {
                 iconsSend_ = true;
                 carouselLeft(1);
                 movedLeft_ = true;
-            } else if (slide_ < -0.9f) {
+            } else if (slide_ < -kSlideMoved) {
                 iconsSend_ = true;
                 carouselRight(1);
                 movedRight_ = true;
@@ -612,15 +832,16 @@ void APPWorkbench::carouselUpdate() {
     }
 
     // The strip's frame (slide × 50 + 51, toward zero) and the title of the weapon it's nearest
-    const i32 n = i32(weapons_.size());
-    if (n == 0) return;  // (never: the on with no weapon asks the close, and the update stops)
-    const i32 frame = truncated(slide_ * 50.0f + 51.0f);
+    const i32 count = i32(weapons_.size());
+    if (count == 0) return;  // (never: the on with no weapon asks the close, and the update stops)
+
+    const i32 frame = truncated(slide_ * kStripFramesPerStep + f32(kStripRestFrame));
     i32 titled;
-    if (76 <= frame) {
+    if (kTitleFramePrevious <= frame) {
         titled = carousel_ - 1;
-        if (titled < 0) titled += n;
-    } else if (frame < 26) {
-        titled = i32(u32(carousel_ + 1) % u32(n));
+        if (titled < 0) titled += count;
+    } else if (frame < kTitleFrameNext) {
+        titled = wrapAhead(carousel_, count);
     } else {
         titled = carousel_;
     }
@@ -628,11 +849,14 @@ void APPWorkbench::carouselUpdate() {
     iconsSend_ = true;
     if (fire) fire->movieElementGotoFrame(kPlayer, carouselEl_, frame, false);  // vt+0x84
     if (iconsSend_) {
-        auto back = [n](i32 v) { return v < 0 ? v + n : v; };
-        const i32 p1 = back(carousel_ - 1), p2 = back(p1 - 1), p3 = back(p2 - 1);
-        const i32 n1 = i32(u32(carousel_ + 1) % u32(n)), n2 = i32(u32(n1 + 1) % u32(n)), n3 = i32(u32(n2 + 1) % u32(n));
+        const i32 back1 = wrapBack(carousel_ - 1, count);
+        const i32 back2 = wrapBack(back1 - 1, count);
+        const i32 back3 = wrapBack(back2 - 1, count);
+        const i32 ahead1 = wrapAhead(carousel_, count);
+        const i32 ahead2 = wrapAhead(ahead1, count);
+        const i32 ahead3 = wrapAhead(ahead2, count);
 
-        carouselIconsSend({p3, p2, p1, carousel_, n1, n2, n3}, carouselTitle(titled));
+        carouselIconsSend({back3, back2, back1, carousel_, ahead1, ahead2, ahead3}, carouselTitle(titled));
         iconsSend_ = false;
     }
 }
@@ -648,55 +872,55 @@ void APPWorkbench::carouselSwitch() {
         return;
     }
 
-    const bool two = switching_ == 2 || switching_ == -2;
-    slide_ = ai.MTH_FloatBlend(slide_, 1.1f, ai.TIME_GetDT() * (two ? 2.5f : 5.0f));
+    const bool two = switching_ == kSwitchBackTwo || switching_ == kSwitchOnTwo;
+    slide_ = ai.MTH_FloatBlend(slide_, kSlideOvershoot, ai.TIME_GetDT() * (two ? kSwitchRateTwo : kSwitchRateOne));
     slide_ = ai.MTH_FloatMax(slide_, 0.0f);
     if (slide_ <= 1.0f) {
         i32 frame = 0;
-        auto title = [&](i32 neighbour) {
+        auto titleSend = [&](i32 neighbour) {
             carouselIconsSend(neighbours_, carouselTitle(neighbours_[size_t(neighbour)]));
             switchSkip_ = true;
         };
 
         switch (switching_) {
-            case -2:
-                frame = truncated(101.0f - slide_ * 100.0f);
-                if (frame <= 0x4C && titleFar_) {
-                    title(3);  // (+0x300)
+            case kSwitchOnTwo:
+                frame = truncated(kStripLastFrame - slide_ * kStripFramesPerTwoSteps);
+                if (frame <= kTitleFramePrevious && titleFar_) {
+                    titleSend(kNeighbourNearest);  // (+0x300)
                     titleFar_ = false;
                 }
 
-                if (frame <= 0x1A && titleNext_) {
-                    title(4);  // (+0x304)
+                if (frame <= kTitleFrameNext && titleNext_) {
+                    titleSend(kNeighbourTwoOn);  // (+0x304)
                     titleNext_ = false;
                 }
 
                 break;
-            case -1:
-                frame = truncated(101.0f - slide_ * 50.0f);
-                if (frame <= 0x4C && titleNext_) {
-                    title(3);
+            case kSwitchOn:
+                frame = truncated(kStripLastFrame - slide_ * kStripFramesPerStep);
+                if (frame <= kTitleFramePrevious && titleNext_) {
+                    titleSend(kNeighbourNearest);
                     titleNext_ = false;
                 }
 
                 break;
-            case 1:
-                frame = truncated(slide_ * 50.0f + 1.0f);
-                if (0x1A <= frame && titleNext_) {
-                    title(3);
+            case kSwitchBack:
+                frame = truncated(slide_ * kStripFramesPerStep + 1.0f);
+                if (kTitleFrameNext <= frame && titleNext_) {
+                    titleSend(kNeighbourNearest);
                     titleNext_ = false;
                 }
 
                 break;
-            case 2:
-                frame = truncated(slide_ * 100.0f + 1.0f);
-                if (0x1A <= frame && titleFar_) {
-                    title(3);
+            case kSwitchBackTwo:
+                frame = truncated(slide_ * kStripFramesPerTwoSteps + 1.0f);
+                if (kTitleFrameNext <= frame && titleFar_) {
+                    titleSend(kNeighbourNearest);
                     titleNext_ = false;  // (as the DLL: the far one's test, the next one's flag)
                 }
 
-                if (0x4C <= frame && titleFar_) {
-                    title(2);  // (+0x2FC)
+                if (kTitleFramePrevious <= frame && titleFar_) {
+                    titleSend(kNeighbourTwoBack);  // (+0x2FC)
                     titleFar_ = false;
                 }
 
@@ -711,16 +935,16 @@ void APPWorkbench::carouselSwitch() {
 
     slide_ = ai.MTH_FloatMin(slide_, 1.0f);
     switch (switching_) {
-        case -2:
+        case kSwitchOnTwo:
             carouselRight(2);
             break;
-        case -1:
+        case kSwitchOn:
             carouselRight(1);
             break;
-        case 1:
+        case kSwitchBack:
             carouselLeft(1);
             break;
-        case 2:
+        case kSwitchBackTwo:
             carouselLeft(2);
             break;
         default:
@@ -729,35 +953,41 @@ void APPWorkbench::carouselSwitch() {
 
     switching_ = 0;
     slide_ = 0;
-    const i32 n = i32(weapons_.size());
-    auto back = [n](i32 v) { return v < 0 ? v + n : v; };
-    const i32 p1 = back(carousel_ - 1), p2 = back(p1 - 1), p3 = back(p2 - 1);
-    const i32 n1 = i32(u32(carousel_ + 1) % u32(n)), n2 = i32(u32(n1 + 1) % u32(n)), n3 = i32(u32(n2 + 1) % u32(n));
 
-    carouselIconsSend({p3, p2, p1, carousel_, n1, n2, n3}, carouselTitle(carousel_));
-    carouselFrame_ = 0x33;
+    const i32 count = i32(weapons_.size());
+    const i32 back1 = wrapBack(carousel_ - 1, count);
+    const i32 back2 = wrapBack(back1 - 1, count);
+    const i32 back3 = wrapBack(back2 - 1, count);
+    const i32 ahead1 = wrapAhead(carousel_, count);
+    const i32 ahead2 = wrapAhead(ahead1, count);
+    const i32 ahead3 = wrapAhead(ahead2, count);
+
+    carouselIconsSend({back3, back2, back1, carousel_, ahead1, ahead2, ahead3}, carouselTitle(carousel_));
+    carouselFrame_ = kStripRestFrame;
 }
 
 void APPWorkbench::carouselInput(f32 dt) {
     // 0x102212B0: nothing with the popup up or fewer than two weapons
     (void)dt;
-    PlayerManager* in = controller_;
-    if (popup_ || weapons_.size() < 2 || !in || !player_) return;
-    if (!(in->touchFlags() & 0x20) || switching_ != 0) {
+    PlayerManager* controller = controller_;
+    if (popup_ || weapons_.size() < 2 || !controller || !player_) return;
+
+    if (!(controller->touchFlags() & kTouchReleased) || switching_ != 0) {
         // C (0x11B) or V (0x11C) in the menus' set, with the pad's slot (+4), no switch nor slide: the
         // current weapon one back (C, the strip to the left) or on (V)
         if (player_->pad == -1) return;
-        if (in->menuPressed(0x11B) && switching_ == 0 && !sliding_) {
+
+        if (controller->menuPressed(kMenuActionCarouselC) && switching_ == 0 && !sliding_) {
             weaponPrevious();  // 0x10220910
-            switching_ = 1;
-        } else if (in->menuPressed(0x11C) && switching_ == 0 && !sliding_) {
+            switching_ = kSwitchBack;
+        } else if (controller->menuPressed(kMenuActionCarouselV) && switching_ == 0 && !sliding_) {
             weaponNext();  // 0x10220930
-            switching_ = -1;
+            switching_ = kSwitchOn;
         } else {
             return;
         }
 
-        notice(0x11);  // 0x101CF150
+        notice(kNoticeCarouselPress);  // 0x101CF150
         carouselStart();
         titleNext_ = true;
         return;
@@ -766,28 +996,28 @@ void APPWorkbench::carouselInput(f32 dt) {
     // A tap released on the strip's zone (+0x2D4) and pressed in it (0x101D3560, 0x10196CC0), no
     // slide: by its x on the GamePad's screen (0x10196D20) 0.54..0.62 one on, 0.62..0.7 two,
     // 0.38..0.46 one back, 0.3..0.38 two. (The press's distance, MTH_VecDistance, is read and not used)
-    if (in->zoneReleased(carouselZone_) && in->zoneStartInside(carouselZone_) && !sliding_) {
-        const f32 x = in->touchScreen().x;
-        if (0.54f < x && x < 0.62f) {
+    if (controller->zoneReleased(carouselZone_) && controller->zoneStartInside(carouselZone_) && !sliding_) {
+        const f32 x = controller->touchScreen().x;
+        if (kTapOneOnFrom < x && x < kTapTwoOnFrom) {
             weaponNext();
-            switching_ = -1;
-        } else if (0.62f < x && x < 0.7f) {
+            switching_ = kSwitchOn;
+        } else if (kTapTwoOnFrom < x && x < kTapTwoOnTo) {
             weaponNext();
             weaponNext();
-            switching_ = -2;
+            switching_ = kSwitchOnTwo;
             titleFar_ = true;
-        } else if (0.38f < x && x < 0.46f) {
+        } else if (kTapOneBackFrom < x && x < kTapOneBackTo) {
             weaponPrevious();
-            switching_ = 1;
-        } else if (0.3f < x && x < 0.38f) {
+            switching_ = kSwitchBack;
+        } else if (kTapTwoBackFrom < x && x < kTapOneBackFrom) {
             weaponPrevious();
             weaponPrevious();
-            switching_ = 2;
+            switching_ = kSwitchBackTwo;
             titleFar_ = true;
         }
 
         if (switching_ != 0) {
-            notice(0x11);
+            notice(kNoticeCarouselPress);
             carouselStart();
             titleNext_ = true;
         }

@@ -32,6 +32,12 @@ public:
     static constexpr const char* kClassName = "rabbids::MiniMap";
     static constexpr u32 kHash = 0xFC747EA2;
 
+    // The floors' index when the player (or its hub) has none: 666 (the floors' list's end, +0x3DC, +0x3E0)
+    static constexpr u32 kFloorIndexNone = 0x29A;
+
+    // The floors the HUD's indicator shows at most (the objectives' counts, +0x3E8..+0x3FC)
+    static constexpr i32 kFloorSlots = 6;
+
     // 0x101E7130 with the reflected fields (0x101EE9D0): the exits' elements (dps_minimap_sortie1..4
     // and their texts, player 7), the touch rectangles (0x101EB830), the run-time state
     explicit MiniMap(const reflx::View& values);
@@ -57,16 +63,16 @@ public:
     // vt+0x30); not on (+0x444's 4), no dot in the radius (+0x1F0)
     void start() override;
 
-    // vt+0x1C (0x101EDF30, minimap.cpp)
+    // vt+0x1C (0x101EDF30, MiniMap.cpp)
     void update(f32 dt) override;
 
     // vt+0x68 (0x101EB720): "MINIMAP"
     std::string name() const override { return "MINIMAP"; }
 
-    // vt+0x70 (0x101EBEF0, minimap.cpp)
+    // vt+0x70 (0x101EBEF0, MiniMap.cpp)
     void activeSet(bool on) override;
 
-    // vt+0x80 (0x101EB950, minimap.cpp)
+    // vt+0x80 (0x101EB950, MiniMap.cpp)
     bool ready() override;
 
     // Test_HasUsedSonarSinceLessThanOneSecond (0x101EC230): the sonar used within the last second
@@ -122,7 +128,7 @@ private:
         f32 x = 0, y = 0, z = 0;
     };
 
-    // --- minimap.cpp ---
+    // --- MiniMap.cpp ---
     // 0x101E8260: the dots forgotten; with a game player and the HUD's GamePad part, its icons removed
     // (the markers' miniMap_%d, the objectives' miniMapObj_%d and the arrows' miniMapObjArrow_%d, last
     // first), the sonar's button and gauge hidden at frame 1, dps_minimap_popup hidden, the floors'
@@ -312,10 +318,10 @@ private:
     u32 zone2_ = 0x80;  // +0x3BC: a touch zone (0x80 none)
     f32 recalTime_ = 0;  // +0x3C0
     Gear::Vec3 recalFrom_{}, recalFromSight_{};  // +0x3C4, +0x3D0
-    u32 floorIndex_ = 0x29A;  // +0x3DC
-    u32 hubFloorIndex_ = 0x29A;  // +0x3E0
+    u32 floorIndex_ = kFloorIndexNone;  // +0x3DC
+    u32 hubFloorIndex_ = kFloorIndexNone;  // +0x3E0
     i32 floorId_ = -1;  // +0x3E4
-    std::array<i32, 6> floorObjectives_{};  // +0x3E8..+0x3FC
+    std::array<i32, kFloorSlots> floorObjectives_{};  // +0x3E8..+0x3FC
     bool floorsDirty_ = false;  // +0x400
     Gear::Vec3 touchPos_{};  // +0x404
     bool touched_ = false;  // +0x410

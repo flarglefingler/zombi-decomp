@@ -109,13 +109,13 @@ Five sites per kind:
 
 - `LyN/MotionLibrary/Entity.cpp:62` (LyN/MotionLibrary): `const u32 at = body.indexInEntity;`
 - `Host/Tools/Dump/particle_volume_check.cpp:67` (Host/Tools): `LyN::Particles::VolumeEmitter e;`
-- `Rabbids/UserInterface/GamePad/DRCApplication.cpp:47` (Rabbids/UserInterface): `const PlayerManager* pm = PlayerManager::instance();`
+- `Rabbids/UserInterface/GamePad/DRCApplication.cpp:97` (Rabbids/UserInterface): `const PlayerManager* pm = PlayerManager::instance();`
 - `Host/Render/Renderer.h:43` (Host/Render): `f32 yaw = 0;`
 - `LyN/FIRe/TextLines.cpp:57` (LyN/FIRe): `i64 pen = start;`
 
 **unnamed hex literals (gamecode)** (1828); five sites, from the five families with the most:
 
-- `Rabbids/UserInterface/GamePad/DRCApplication.cpp:208` (Rabbids/UserInterface): `-1,    -1,    0xF0, 0xF1, 0xEB, 0xED,  0xF2,  0xF3,  0xEC,  0x112,`
+- `Rabbids/UserInterface/GamePad/DRCApplication.cpp:263` (Rabbids/UserInterface): `-1,    -1,    0xF0, 0xF1, 0xEB, 0xED,  0xF2,  0xF3,  0xEC,  0x112,`
 - `Rabbids/Bunnies/BaseEnemy_Puppet.cpp:126` (Rabbids/Bunnies): `return HitActionMap::get().find(key, &generic) ? generic : 0x80000;`
 - `Rabbids/Save/Records/RecordsWorld.cpp:240` (Rabbids/Save): `{"", reflx::hashName(""), 0x00201002, 0x00000000, 32},`
 - `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:61` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
@@ -592,7 +592,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 **Status (4.8a merged, 2026-11-17)**: the 51 sources of the top level of `GamePad/`, `AppAim/` and `AppInventory/` (up to `AppInventoryItems`) are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.8a"); the identical `kPlayer` and `ranges` are kept once; no group is mixed by flag. The 28 files of the batch are rewritten (cleanup-plan.md section 12, "4.8a", 11,037 to 13,217 lines); no function was cut (every cut tried changed a compare or a call order).
 
-**Status (4.8b merged, 2026-11-17)**: the 45 sources of `AppInventory/` (the drag, keys and screen parts), `DrcManager/`, `MacroMap/`, `MiniMap/`, `MountedWeapon/` and `Workbench/` are merged (cleanup-plan.md section 12, "4.8b"); `MiniMap` is a case-only target (merged under a temporary name); `DRCManager.h` only moves, so its 105 includers are unchanged by the merge; the identical `isWeapon`, `resolve` and `kPlayer` are kept once, the door part's `signedAngle` is `signedAngleOfSight`.
+**Status (4.8b merged, 2026-11-17)**: the 45 sources of `AppInventory/` (the drag, keys and screen parts), `DrcManager/`, `MacroMap/`, `MiniMap/`, `MountedWeapon/` and `Workbench/` are merged (cleanup-plan.md section 12, "4.8b"); `MiniMap` is a case-only target (merged under a temporary name); `DRCManager.h` only moves, so its 105 includers are unchanged by the merge; the identical `isWeapon`, `resolve` and `kPlayer` are kept once, the door part's `signedAngle` is `signedAngleOfSight`. The 21 files of the batch are rewritten (cleanup-plan.md section 12, "4.8b", 10,753 to 13,154 lines); no function was cut.
 
 Batches (about 50 sources each, cut between groups): **4.8a** (51 sources: `DrcSmallApps`, `APPMashing`, `APPQuestItems`, `APP_CCTV`, `APPDigicode`, `AppDoorPicking`, ...); **4.8b** (45 sources: `AppInventoryDrag`, `AppInventoryKeys`, `AppInventoryScreen`, `DRCManager`, `DrcManagerCarousel`, `DrcManagerApps`, ...).
 

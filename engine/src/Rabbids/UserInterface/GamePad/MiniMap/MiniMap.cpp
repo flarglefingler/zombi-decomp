@@ -16,25 +16,86 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickableKinds.h"
 
-// MiniMap (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   minimap.cpp                        (no class of its own)
-//   minimap_camera.cpp                 (no class of its own)
-//   minimap_floors.cpp                 (no class of its own)
+// rabbids::MiniMap, the Prepper pad's map of the player's floor (DRC manager application 11): the part of the class
+// that is not the sonar, the icons or the places, in this order:
+//   - its life: the constructor with its reflected fields, reset / init / start, on and off (activeSet), readiness,
+//     the visibility and the pad level (visibleSet, levelRead), the icons forgotten, the touch rectangles, the popup
+//     and its per-frame update (docs/gameplay/minimap.md 3);
+//   - its camera: above the player looking down, the zoom and the recal (cameraUpdate, 0x101EC570);
+//   - its floors: the player's floor and the HUD's floors' indicator (floorsUpdate, 0x101E9990, minimap.md 4.6).
+// Was: minimap.cpp, minimap_camera.cpp, minimap_floors.cpp.
 
 namespace Rabbids {
 
 // rabbids::MiniMap's life, its on and off and its update (docs/gameplay/minimap.md 3).
 namespace {
 
-i32 hasUsedSonar(ai::Model* m, const reflx::MethodParams*) {
+// FIRe's player 7 (HUD_MENU_COMMANDER, screen 1): the minimap's elements
+constexpr i32 kHudPlayer = 7;
+
+// The minimap's state word (+0x444, listed in MiniMap.h): the bits read here
+constexpr u32 kStateClose = 1;               // the camera at the close distance (else the far one)
+constexpr u32 kStateZooming = 2;             // zooming between the far and the close distance
+constexpr u32 kStateOn = 4;                  // the minimap is on
+constexpr u32 kStateCameraPlaced = 8;        // the camera is placed over the player
+constexpr u32 kStateSonarRunning = 0x800;    // a sonar is running
+constexpr u32 kStateCameraRecal = 0x10000;   // the camera blends back to the player after it was left
+constexpr u32 kStateUnknown20000 = 0x20000;  // [I] unknown: the init clears it, nothing else touches it
+constexpr u32 kStateIconsDrawn = 0x40000;    // the icons drawn (the minimap current or the inventory shown)
+constexpr u32 kStateMinimapCurrent = 0x80000;  // the minimap is the current application
+constexpr u32 kStateTrustEnabled = 0x100000;   // [I] the trust question's rectangles set (touchRectsReset)
+
+// The game flow's flags (GF+0x84) the update reads that GameFlow.h doesn't name: bit 0, a session is running (the
+// flow in play); and FIRe's players on while a video plays (6 and 9)
+constexpr u32 kGameFlagInSession = 0x1;
+constexpr u32 kFirePlayersVideo = 0x240;
+
+// The pad's levels (m_DRCUpgradeLevel): below this one the sonar is manual, from it the automatic one
+constexpr i32 kUpgradeLevelAutomatic = 3;
+
+// The touch zones of the minimap on (0x10196AF0): (0.87, 0.8)-(1, 1), the bottom right corner, and (0.35, 0)-(0.65,
+// 0.15), the top centre
+constexpr f32 kZone1Left = 0.87f;
+constexpr f32 kZone1Top = 0.8f;
+constexpr f32 kZone1Right = 1.0f;
+constexpr f32 kZone1Bottom = 1.0f;
+constexpr f32 kZone2Left = 0.35f;
+constexpr f32 kZone2Top = 0.0f;
+constexpr f32 kZone2Right = 0.65f;
+constexpr f32 kZone2Bottom = 0.15f;
+
+// The trust question's rectangles (0x101EB830), as ratios of the screen: its prompt's place and how far its text
+// stands above it, the three buttons' places (one row) and their size
+constexpr f32 kTrustPromptX = 0.7f;
+constexpr f32 kTrustPromptY = 0.65f;
+constexpr f32 kTrustTextRise = 0.1f;
+constexpr f32 kTrustButtonY = 0.9f;
+constexpr f32 kTrustButton0X = 0.65f;
+constexpr f32 kTrustButton1X = 0.75f;
+constexpr f32 kTrustButton2X = 0.85f;
+constexpr f32 kTrustButtonSize = 0.08f;
+
+// The worlds' MiniMap.rdp (WOR_MDFGetByID): the render parameters' modifier type and its ID
+constexpr i64 kRenderParamsType = 0x28;
+constexpr i64 kMiniMapRenderParamsId = 0x76;
+
+// The icons and the places are updated once the application has been on this long (seconds)
+constexpr f32 kIconsDelay = 0.1f;
+
+// The popup's blanked values (DisplayPopUpMinimapEvent's empty texts, 0x1012A140): the first 0, the others 2
+constexpr i32 kBlankPopupValue = 2;
+
+// The tools' log events (minimapLog's first argument, printed by ZOMBI --headless --minimap)
+constexpr i32 kLogFloors = 11;
+constexpr i32 kLogVisibility = 13;
+
+i32 hasUsedSonar(ai::Model* model, const reflx::MethodParams*) {
     // 0x101E7100 -> 0x101EC230
-    const auto* map = dynamic_cast<const MiniMap*>(m);
-    return map && map->sonarUsedRecently() ? 1 : 0;
+    const auto* miniMap = dynamic_cast<const MiniMap*>(model);
+    return miniMap && miniMap->sonarUsedRecently() ? 1 : 0;
 }
 
-reflx::Method g_methods[] = {
+reflx::Method miniMapMethods[] = {
     {"Test_HasUsedSonarSinceLessThanOneSecond", 0, 0, &hasUsedSonar},  // 0x101E7100
 };
 
@@ -101,17 +162,19 @@ MiniMap::MiniMap(const reflx::View& values) : DRCApplication(values) {
     autoDuration_ = tuning.readFloat("m_AutomaticSonarDuration");
     autoReload_ = tuning.readFloat("m_AutomaticSonarReloadDuration");
     m_DBG_SonarForceGreenCircleScale = tuning.readFloat("m_DBG_SonarForceGreenCircleScale");
-    for (size_t i = 0, n = values.arraySize("m_AreaTextNameToOasis"); i < n; i++) {
-        const reflx::View e = values.element("m_AreaTextNameToOasis", i);
+    for (size_t i = 0, count = values.arraySize("m_AreaTextNameToOasis"); i < count; i++) {
+        const reflx::View entry = values.element("m_AreaTextNameToOasis", i);
         m_AreaTextNameToOasis.push_back(
-            {e.i32Field("m_nameEnumValue").value_or(0), e.i32Field("m_OasisId").value_or(0)});
+            {entry.i32Field("m_nameEnumValue").value_or(0), entry.i32Field("m_OasisId").value_or(0)});
     }
 
-    static const char* kExits[8] = {"dps_minimap_sortie1",      "dps_minimap_text_sortie1", "dps_minimap_sortie2",
-                                    "dps_minimap_text_sortie2", "dps_minimap_sortie3",      "dps_minimap_text_sortie3",
-                                    "dps_minimap_sortie4",      "dps_minimap_text_sortie4"};
+    // The exits' elements, each exit's then its text (the four exits of exits_)
+    static const char* kExits[] = {"dps_minimap_sortie1",      "dps_minimap_text_sortie1", "dps_minimap_sortie2",
+                                   "dps_minimap_text_sortie2", "dps_minimap_sortie3",      "dps_minimap_text_sortie3",
+                                   "dps_minimap_sortie4",      "dps_minimap_text_sortie4"};
 
-    for (size_t i = 0; i < 8; i++) exits_[i] = std::make_unique<HudElement>(kExits[i], 7);  // 0x101252B0
+    // 0x101252B0
+    for (size_t i = 0; i < exits_.size(); i++) exits_[i] = std::make_unique<HudElement>(kExits[i], i32(kHudPlayer));
     touchRectsReset();  // 0x101EB830 (+0x444 cleared before it)
 }
 
@@ -120,7 +183,7 @@ MiniMap::~MiniMap() {
     trustZonesFree();
 }
 
-void MiniMap::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
+void MiniMap::methodsRegister() { Rabbids::methodsRegister(kClassName, miniMapMethods); }
 
 CAM_BaseCamera* MiniMap::camera() const {
     // 0x1001AE70 on its object
@@ -130,14 +193,14 @@ CAM_BaseCamera* MiniMap::camera() const {
 void MiniMap::reset() {
     // 0x101EE830
     DRCApplication::reset();  // 0x101CF890
-    shown_ = false;              // (the base's +0xC4)
-    visibleSet(true);            // 0x101E85B0(1)
+    shown_ = false;    // (the base's +0xC4)
+    visibleSet(true);  // 0x101E85B0(1)
 }
 
 void MiniMap::init() {
     // 0x101EDDC0
-    state_ &= ~0x20000u;
-    flags_ &= ~2u;
+    state_ &= ~kStateUnknown20000;
+    flags_ &= ~kScreenReady;
     on_ = false;
     zone1_ = zone2_ = PlayerManager::kZones;
     trustZones_[0] = trustZones_[1] = PlayerManager::kZones;
@@ -147,13 +210,13 @@ void MiniMap::init() {
     // puts an entry in them, T220 (1))
     renderParams_ = nullptr;
     touchRectsReset();  // 0x101EB830
-    state_ &= ~0x800u;
+    state_ &= ~kStateSonarRunning;
     greenAlpha_ = 1;
     sonarCycle_ = 0;
     sonarTime_ = 0;
     sonarUsedTime_ = 0;
     blackShown_ = false;
-    floorIndex_ = hubFloorIndex_ = 0x29A;
+    floorIndex_ = hubFloorIndex_ = kFloorIndexNone;
     floorId_ = -1;
     floorsDirty_ = false;
     floorObjectives_ = {};
@@ -163,7 +226,7 @@ void MiniMap::init() {
 
 void MiniMap::start() {
     // 0x101EDC20
-    if (!(flags_ & 2)) flags_ = (flags_ & ~2u) | (ready() ? 2u : 0u);  // vt+0x80
+    if (!(flags_ & kScreenReady)) flags_ = (flags_ & ~kScreenReady) | (ready() ? kScreenReady : 0u);  // vt+0x80
 
     // The game player's camera slot 1's camera kept (+0x1E0: its object's reference, 0x1000B810), its own
     // put there. [I] The DLL reads the game player (+0x98) without a test: none here leaves the slots
@@ -173,20 +236,21 @@ void MiniMap::start() {
 
     // Above it by m_cameraDistanceClose (DAT_1035C0E8: (0, 0, 1)), its sight −DAT_1035C0DC (0, −1, 0)
     // and its banking DAT_1035C0E8
-    const Gear::Vec3 pos{lastPlayer_.x + 0.0f * m_cameraDistanceClose, lastPlayer_.y + 0.0f * m_cameraDistanceClose,
-                         lastPlayer_.z + 1.0f * m_cameraDistanceClose};
-    object->posSet(&pos);  // vt+0x1C
+    const Gear::Vec3 position{lastPlayer_.x + 0.0f * m_cameraDistanceClose,
+                              lastPlayer_.y + 0.0f * m_cameraDistanceClose,
+                              lastPlayer_.z + 1.0f * m_cameraDistanceClose};
+    object->posSet(&position);  // vt+0x1C
     const Gear::Vec3 sight{-0.0f, -1.0f, -0.0f}, banking{0.0f, 0.0f, 1.0f};
     object->sightBankingSet(&sight, &banking);  // vt+0x30
-    state_ &= ~4u;
+    state_ &= ~kStateOn;
     dotsInRadius_ = 0;
 }
 
 void MiniMap::activeSet(bool on) {
     // 0x101EBEF0
     DRCApplication::activeSet(on);  // 0x101CF350
-    if (!(flags_ & 2)) flags_ = (flags_ & ~2u) | (ready() ? 2u : 0u);
-    PlayerManager* pm = PlayerManager::instance();  // (the controller, +0xA0)
+    if (!(flags_ & kScreenReady)) flags_ = (flags_ & ~kScreenReady) | (ready() ? kScreenReady : 0u);
+    PlayerManager* playerManager = PlayerManager::instance();  // (the controller, +0xA0)
     if (!on) {
         // The kept camera given back to the slot (0x1001AE70 on its object, 0x1019A7C0), the reference
         // released
@@ -198,12 +262,12 @@ void MiniMap::activeSet(bool on) {
         if (shown_) {
             shown_ = false;
             if (zone1_ != PlayerManager::kZones) {
-                if (pm) pm->zoneRemove(zone1_);  // 0x10196BE0
+                if (playerManager) playerManager->zoneRemove(zone1_);  // 0x10196BE0
                 zone1_ = PlayerManager::kZones;
             }
 
             if (zone2_ != PlayerManager::kZones) {
-                if (pm) pm->zoneRemove(zone2_);
+                if (playerManager) playerManager->zoneRemove(zone2_);
                 zone2_ = PlayerManager::kZones;
             }
         }
@@ -214,17 +278,19 @@ void MiniMap::activeSet(bool on) {
             // Its touch zones (0x10196AF0): (0.87, 0.8)-(1, 1) and (0.35, 0)-(0.65, 0.15); shown; the
             // manager's elements laid out for it (0x102AF880)
             if (zone1_ != PlayerManager::kZones) {
-                if (pm) pm->zoneRemove(zone1_);
+                if (playerManager) playerManager->zoneRemove(zone1_);
                 zone1_ = PlayerManager::kZones;
             }
 
-            zone1_ = pm ? pm->zoneAdd(0.87f, 0.8f, 1.0f, 1.0f) : PlayerManager::kZones;
+            zone1_ = playerManager ? playerManager->zoneAdd(kZone1Left, kZone1Top, kZone1Right, kZone1Bottom)
+                                   : PlayerManager::kZones;
             if (zone2_ != PlayerManager::kZones) {
-                if (pm) pm->zoneRemove(zone2_);
+                if (playerManager) playerManager->zoneRemove(zone2_);
                 zone2_ = PlayerManager::kZones;
             }
 
-            zone2_ = pm ? pm->zoneAdd(0.35f, 0.0f, 0.65f, 0.15f) : PlayerManager::kZones;
+            zone2_ = playerManager ? playerManager->zoneAdd(kZone2Left, kZone2Top, kZone2Right, kZone2Bottom)
+                                   : PlayerManager::kZones;
             shown_ = true;
             if (manager_) manager_->elementsShow(this);
         }
@@ -237,27 +303,27 @@ void MiniMap::activeSet(bool on) {
         popupShown_ = false;     // (+0x430)
     }
 
-    state_ = (state_ & ~4u) | (on ? 4u : 0u);
+    state_ = (state_ & ~kStateOn) | (on ? kStateOn : 0u);
 }
 
 bool MiniMap::ready() {
     // 0x101EB950
     DRCApplication::ready();  // 0x101CF0B0
-    state_ |= 8;
+    state_ |= kStateCameraPlaced;
     soundKit_.init(object);  // 0x10039B30 (its own list +0x2BC untracked, 0x10039B10)
     iconsForget();           // 0x101E8260
     soundTimer_ = 0;
     if (!black_) {
-        black_ = std::make_unique<HudElement>("dps_blackMiniMap", 7);  // PTR_u_dps_blackMiniMap_10359EB0
-        black_->elementCreate();                                          // vt+0x14
+        black_ = std::make_unique<HudElement>("dps_blackMiniMap", i32(kHudPlayer));  // PTR_u_dps_blackMiniMap_10359EB0
+        black_->elementCreate();  // vt+0x14
     }
 
     newDot_ = false;
-    for (auto& e : exits_) e->elementCreate();
+    for (auto& exit : exits_) exit->elementCreate();
 
     // Visible unless the AI manager's game manager's HUD gauges are hidden (0x10288C10)
-    const GameManager* gm = GameManager::instance();
-    visibleSet(!gm || gm->hudGaugesShown());  // 0x101E85B0
+    const GameManager* gameManager = GameManager::instance();
+    visibleSet(!gameManager || gameManager->hudGaugesShown());  // 0x101E85B0
     selected_ = nullptr;  // (+0x418's reference released)
 
     return true;
@@ -274,13 +340,13 @@ void MiniMap::visibleSet(bool visible) {
     if (renderParams_) g_AIFunctionTable->MDF_ControlApplySet(renderParams_, visible ? 0 : 1);
     levelRead();  // 0x101EDA10
     if (!black_) {
-        black_ = std::make_unique<HudElement>("dps_blackMiniMap", 7);
+        black_ = std::make_unique<HudElement>("dps_blackMiniMap", i32(kHudPlayer));
         black_->elementCreate();
     }
 
-    minimapLog(13, object, visible ? 1 : 0);  // (tools)
-    const AppInventory* inv = manager_ ? manager_->inventory() : nullptr;
-    if (0 < m_DRCUpgradeLevel && !(inv && inv->naked())) {  // 0x102ABDB0
+    minimapLog(kLogVisibility, object, visible ? 1 : 0);  // (tools)
+    const AppInventory* inventory = manager_ ? manager_->inventory() : nullptr;
+    if (0 < m_DRCUpgradeLevel && !(inventory && inventory->naked())) {  // 0x102ABDB0
         blackShown_ = !visible;
         return;
     }
@@ -292,11 +358,11 @@ void MiniMap::visibleSet(bool visible) {
 
 void MiniMap::levelRead() {
     // 0x101EDA10: the players list's game player 0 (0x102DBCF0, +0x10C8) and the manager
-    PlayerManager* pm = PlayerManager::instance();
-    Player* p = pm && pm->slotActive(0) ? pm->player(0) : nullptr;
-    if (!p || !manager_) return;
-    m_DRCUpgradeLevel = p->drcLevel;  // 0x1019A070
-    if (m_DRCUpgradeLevel < 3) {
+    PlayerManager* playerManager = PlayerManager::instance();
+    Player* gamePlayer = playerManager && playerManager->slotActive(0) ? playerManager->player(0) : nullptr;
+    if (!gamePlayer || !manager_) return;
+    m_DRCUpgradeLevel = gamePlayer->drcLevel;  // 0x1019A070
+    if (m_DRCUpgradeLevel < kUpgradeLevelAutomatic) {
         m_sonarRadius = m_ManualSonar;
         m_sonarDuration = manualDuration_;
         m_sonarReloadDuration = manualReload_;
@@ -308,8 +374,8 @@ void MiniMap::levelRead() {
         m_sonarAutoReload = true;
     }
 
-    const AppInventory* inv = manager_->inventory();
-    blackShown_ = !(m_DRCUpgradeLevel != 0 && !(inv && inv->naked()));
+    const AppInventory* inventory = manager_->inventory();
+    blackShown_ = !(m_DRCUpgradeLevel != 0 && !(inventory && inventory->naked()));
 }
 
 void MiniMap::iconsForget() {
@@ -317,17 +383,17 @@ void MiniMap::iconsForget() {
     dots_.clear();
     if (player_)
         if (HudDrc* hud = hudDrc()) {
-            for (u32 i = u32(markerIcons_.size()); i != 0; i--) HudDrc::itemRemove(i - 1);         // 0x1012AE60
+            for (u32 i = u32(markerIcons_.size()); i != 0; i--) HudDrc::itemRemove(i - 1);  // 0x1012AE60
 
             // 0x1012AEB0
             for (u32 i = u32(objectiveIcons_.size()); i != 0; i--) HudDrc::objectiveRemove(i - 1, false);
             for (u32 i = u32(arrowIcons_.size()); i != 0; i--) HudDrc::objectiveRemove(i - 1, true);
-            for (HudElement* e : {hud->buttonSonar(), hud->buttonSonarGauge()}) {
-                if (!e) continue;
-                e->visibleSet(false);  // 0x10098A80(0)
-                if (e->frame() != 1 || (e->flags() & 4)) {
-                    e->frameSet(1);
-                    e->flagsSet((e->flags() & ~4u) | 8u);
+            for (HudElement* element : {hud->buttonSonar(), hud->buttonSonarGauge()}) {
+                if (!element) continue;
+                element->visibleSet(false);  // 0x10098A80(0)
+                if (element->frame() != 1 || (element->flags() & HudElement::kFlagFramePlays)) {
+                    element->frameSet(1);
+                    element->flagsSet((element->flags() & ~HudElement::kFlagFramePlays) | HudElement::kFlagFrameToSend);
                 }
             }
 
@@ -342,21 +408,22 @@ void MiniMap::iconsForget() {
 
 void MiniMap::touchRectsReset() {
     // 0x101EB830
-    trustRects_[3] = {0.7f, 0.65f, 0.0f};  // +0x330
-    state_ |= 0x100000;
-    trustText_ = {trustRects_[3].x, trustRects_[3].y - 0.1f, trustRects_[3].z};  // +0x33C
-    trustRects_[0] = {0.65f, 0.9f, 0.0f};  // +0x30C
-    trustRects_[1] = {0.75f, 0.9f, 0.0f};  // +0x318
-    trustRects_[2] = {0.85f, 0.9f, 0.0f};  // +0x324
-    trustSize_ = 0.08f;                    // +0x348
-    trustReset();                          // 0x101EBE60
+    trustRects_[3] = {kTrustPromptX, kTrustPromptY, 0.0f};  // +0x330
+    state_ |= kStateTrustEnabled;
+    trustText_ = {trustRects_[3].x, trustRects_[3].y - kTrustTextRise, trustRects_[3].z};  // +0x33C
+    trustRects_[0] = {kTrustButton0X, kTrustButtonY, 0.0f};  // +0x30C
+    trustRects_[1] = {kTrustButton1X, kTrustButtonY, 0.0f};  // +0x318
+    trustRects_[2] = {kTrustButton2X, kTrustButtonY, 0.0f};  // +0x324
+    trustSize_ = kTrustButtonSize;  // +0x348
+    trustReset();  // 0x101EBE60
 }
 
 void MiniMap::popupClose() {
     // 0x101EB770
     if (!popupShown_) return;
     if (HudDrc* hud = hudDrc()) {
-        HudDrc::popupDisplay(false, "", 0, "", 2, "", 2, "", 2, "", 2);  // 0x1012A140 (DAT_103191A0: L"")
+        HudDrc::popupDisplay(false, "", 0, "", kBlankPopupValue, "", kBlankPopupValue, "", kBlankPopupValue, "",
+                             kBlankPopupValue);  // 0x1012A140 (DAT_103191A0: L"")
         if (HudElement* popup = hud->minimapPopup()) popup->visibleSet(false);
     }
 
@@ -367,28 +434,29 @@ void MiniMap::popupClose() {
 void MiniMap::update(f32 dt) {
     // 0x101EDF30
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    DRCManager* drc = manager_;
+    DRCManager* drcManager = manager_;
     const GameFlow* flow = GameFlow::instance();
-    const u32 gf = flow ? flow->flags() : 0;  // (the universe's +0x10CC's +0x84)
+    const u32 gameFlags = flow ? flow->flags() : 0;  // (the universe's +0x10CC's +0x84)
 
     // The picture in picture (the game player's +0x27, 0x1019A900): on, the inventory not naked
     // (0x102ABDB0), the Prepper pad held or the game flags' bit 6 (0x102AC040), the flow in play (1)
     // without its life ended (+0x14), the pause (0x10), 8, FIRe's video players (+0x2C 0x240) nor the
     // cinematic camera (0x200)
-    bool pip = false;
-    if (on_ && drc && flow) {
-        const AppInventory* inv = drc->inventory();
-        const bool naked = inv && inv->naked();
-        const bool padHeld = (gf & 0x40) || drc->hasPrepperPad();
+    bool pictureInPicture = false;
+    if (on_ && drcManager && flow) {
+        const AppInventory* inventory = drcManager->inventory();
+        const bool naked = inventory && inventory->naked();
+        const bool padHeld = (gameFlags & GameFlow::kFlagMultiplayer) || drcManager->hasPrepperPad();
 
-        pip = !naked && padHeld && (gf & 1) && !flow->lifeEnded() && !(gf & 0x10) && !(gf & 8) &&
-              flow->firePlayers() != 0x240 && !(gf & 0x200);
+        pictureInPicture = !naked && padHeld && (gameFlags & kGameFlagInSession) && !flow->lifeEnded() &&
+                           !(gameFlags & GameFlow::kFlagPaused) && !(gameFlags & GameFlow::kFlagLifeEnd) &&
+                           flow->firePlayers() != kFirePlayersVideo && !(gameFlags & GameFlow::kFlagCinematicCamera);
     }
 
-    if (player_) player_->minimapShownSet(pip);
+    if (player_) player_->minimapShownSet(pictureInPicture);
     if (!player_ || !player_->minimapShown) return;  // 0x1019A380
     cameraBanking_ = object->bankingGet();  // (vt+0x34)
-    levelRead();                               // 0x101EDA10
+    levelRead();  // 0x101EDA10
     if (blackShown_) {
         player_->minimapShownSet(false);
         black_->visibleSet(true);
@@ -400,39 +468,40 @@ void MiniMap::update(f32 dt) {
     black_->update(ai.TIME_GetDT());
     player3D_ = playerPos();
     ai.CAM_View3Dto2D(1, &player3D_, &player2D_);
-    renderParams_ = ai.WOR_MDFGetByID(0x28, 0x76);  // the worlds' MiniMap.rdp
+    renderParams_ = ai.WOR_MDFGetByID(kRenderParamsType, kMiniMapRenderParamsId);  // the worlds' MiniMap.rdp
 
     // On, or the manager's GamePad touch requests (+0x629 / +0x628: [I] never), or the inventory shown
     // (0x102ABDD0). Jammed: the manager's jamming mask this frame (+0x670)
-    const bool inventoryShown = drc && drc->inventoryShown();
+    const bool inventoryShown = drcManager && drcManager->inventoryShown();
     if (on_ || inventoryShown) {
-        const bool jammed = drc && drc->jamMask() != 0;
+        const bool jammed = drcManager && drcManager->jamMask() != 0;
         if (!jammed) {
-            if (!(drc && drc->inventoryShown())) cameraUpdate(dt);  // 0x101EC570
-            trustUpdate(dt);                                          // 0x101ECB50
+            if (!(drcManager && drcManager->inventoryShown())) cameraUpdate(dt);  // 0x101EC570
+            trustUpdate(dt);  // 0x101ECB50
         }
 
         markerIconsUsed_ = field374_ = markersCount_ = 0;
 
         // 0x80000: the minimap current (0x102ABD10(0xB)) without a request (0x102ABF40); 0x40000: that or
         // the inventory shown
-        const bool current = drc && drc->current() == DRCManager::kMiniMap && !drc->requestPending();
-        state_ = (state_ & ~0x80000u) | (current ? 0x80000u : 0u);
-        const bool icons = (state_ & 0x80000) || (drc && drc->inventoryShown());
-        state_ = (state_ & ~0x40000u) | (icons ? 0x40000u : 0u);
+        const bool current =
+            drcManager && drcManager->current() == DRCManager::kMiniMap && !drcManager->requestPending();
+        state_ = (state_ & ~kStateMinimapCurrent) | (current ? kStateMinimapCurrent : 0u);
+        const bool icons = (state_ & kStateMinimapCurrent) || (drcManager && drcManager->inventoryShown());
+        state_ = (state_ & ~kStateIconsDrawn) | (icons ? kStateIconsDrawn : 0u);
         sonarUpdate(dt);  // 0x101ECBE0
         if (!jammed) {
             sonarSound(dt);  // 0x101ED8F0
-            if (!(gf & 0x10) && !(gf & 0x100)) {
-                if (0.1f < onTime_) {
+            if (!(gameFlags & GameFlow::kFlagPaused) && !(gameFlags & GameFlow::kFlagLoading)) {
+                if (kIconsDelay < onTime_) {
                     objectivesUpdate(dt);  // 0x101E9F10
-                    playerUpdate();        // 0x101EAF60
-                    doorsUpdate(dt);       // 0x101E91D0
-                    markersUpdate(dt);     // 0x101E9450
-                    trustDraw();           // 0x101E98E0
-                    floorsUpdate();        // 0x101E9990
-                    dangersUpdate(dt);     // 0x101E8BB0
-                    exitsUpdate();         // 0x101E86E0
+                    playerUpdate();  // 0x101EAF60
+                    doorsUpdate(dt);  // 0x101E91D0
+                    markersUpdate(dt);  // 0x101E9450
+                    trustDraw();  // 0x101E98E0
+                    floorsUpdate();  // 0x101E9990
+                    dangersUpdate(dt);  // 0x101E8BB0
+                    exitsUpdate();  // 0x101E86E0
                 }
 
                 // With the HUD's GamePad part, the marker icons past those used this frame (+0x370)
@@ -449,7 +518,7 @@ void MiniMap::update(f32 dt) {
         // DLL, so the step never runs: nothing to mirror, T220 (1))
     }
 
-    for (auto& e : exits_) e->update(dt);  // vt+0x10
+    for (auto& exit : exits_) exit->update(dt);  // vt+0x10
 }
 
 // rabbids::MiniMap's camera: above the player looking down, the player's sight up
@@ -457,15 +526,15 @@ void MiniMap::update(f32 dt) {
 namespace {
 
 // The blend's weight kept to 0..1 as the DLL does (each bound tested against the unkept value)
-f32 kept(f32 t) {
-    f32 w = t;
-    if (t < 0.0f) w = 0.0f;
-    if (1.0f - t < 0.0f) w = 1.0f;
-    return w;
+f32 weightKept(f32 t) {
+    f32 weight = t;
+    if (t < 0.0f) weight = 0.0f;
+    if (1.0f - t < 0.0f) weight = 1.0f;
+    return weight;
 }
 
-Gear::Vec3 lerp(const Gear::Vec3& from, const Gear::Vec3& to, f32 w) {
-    return {(to.x - from.x) * w + from.x, (to.y - from.y) * w + from.y, (to.z - from.z) * w + from.z};
+Gear::Vec3 lerp(const Gear::Vec3& from, const Gear::Vec3& to, f32 weight) {
+    return {(to.x - from.x) * weight + from.x, (to.y - from.y) * weight + from.y, (to.z - from.z) * weight + from.z};
 }
 
 }  // namespace
@@ -477,19 +546,19 @@ void MiniMap::cameraUpdate(f32 dt) {
     // The zoom's transition (2): its time over m_cameraZoomDuration; at its end the distance switched
     // (1 toggled, 2 cleared), else the distance's difference so far
     f32 zoom = 0.0f;
-    if (state_ & 2) {
+    if (state_ & kStateZooming) {
         zoomTime_ = dt / m_cameraZoomDuration + zoomTime_;
         if (1.0f <= zoomTime_) {
-            state_ = (~state_ & 1u) | (state_ & ~3u);
+            state_ = (~state_ & kStateClose) | (state_ & ~(kStateClose | kStateZooming));
             zoomTime_ = 0.0f;
-        } else if (!(state_ & 1)) {
+        } else if (!(state_ & kStateClose)) {
             zoom = (m_cameraDistanceClose - m_cameraDistanceFar) * zoomTime_;
         } else {
             zoom = (m_cameraDistanceFar - m_cameraDistanceClose) * zoomTime_;
         }
     }
 
-    const Gear::Vec3 player = playerPos();   // 0x1019A150
+    const Gear::Vec3 player = playerPos();  // 0x1019A150
     const Gear::Vec3 sight = playerSight();  // 0x1019A180
     const Gear::Vec3 moved{lastPlayer_.x - player.x, lastPlayer_.y - player.y, lastPlayer_.z - player.z};
     const Gear::Vec3 turned{lastSight_.x - sight.x, lastSight_.y - sight.y, lastSight_.z - sight.z};
@@ -497,40 +566,42 @@ void MiniMap::cameraUpdate(f32 dt) {
     const bool hasTurned = ai.MTH_VecNullEpsilon(&turned) == 0;
 
     if (hasMoved) popupClose();  // 0x101EB770
-    const f32 distance = (state_ & 1) ? m_cameraDistanceClose : m_cameraDistanceFar;
-    if (!(state_ & 8)) {
+    const f32 distance = (state_ & kStateClose) ? m_cameraDistanceClose : m_cameraDistanceFar;
+    if (!(state_ & kStateCameraPlaced)) {
         if (!hasMoved && !hasTurned) {
             // Left where it is, moved by the touch's scroll, at the distance above the last place; the
             // recal to come from there
             const Gear::Vec3 at = object->posGet();  // vt+0x18
-            const Gear::Vec3 pos{cameraScroll_.x + at.x, cameraScroll_.y + at.y, distance + zoom + lastPlayer_.z};
-            object->posSet(&pos);  // vt+0x1C
-            state_ |= 0x10000;
-            recalFrom_ = pos;
+            const Gear::Vec3 position{cameraScroll_.x + at.x, cameraScroll_.y + at.y, distance + zoom + lastPlayer_.z};
+
+            object->posSet(&position);  // vt+0x1C
+            state_ |= kStateCameraRecal;
+            recalFrom_ = position;
             recalFromSight_ = sight;
             recalTime_ = 0.0f;
         } else {
-            state_ |= 8;
+            state_ |= kStateCameraPlaced;
         }
     } else {
-        Gear::Vec3 pos{player.x, player.y, distance + zoom + lastPlayer_.z};
+        Gear::Vec3 position{player.x, player.y, distance + zoom + lastPlayer_.z};
         Gear::Vec3 up = playerSight();
         const Gear::Vec3 down{-0.0f, -0.0f, -1.0f};  // −DAT_1035C0E8
 
-        if (state_ & 0x10000) {
+        if (state_ & kStateCameraRecal) {
             recalTime_ = dt / m_cameraAutoRecalDuration + recalTime_;
             if (1.0f <= recalTime_) {
-                state_ &= ~0x10000u;
+                state_ &= ~kStateCameraRecal;
             } else {
                 const f32 t =
                     m_cameraAutoRecalCurve ? ai.MTH_FloatCurve(m_cameraAutoRecalCurve, recalTime_) : recalTime_;
-                const f32 w = kept(t);
-                pos = lerp(recalFrom_, pos, w);
-                up = lerp(recalFromSight_, up, w);
+                const f32 weight = weightKept(t);
+
+                position = lerp(recalFrom_, position, weight);
+                up = lerp(recalFromSight_, up, weight);
             }
         }
 
-        object->posSet(&pos);                // vt+0x1C
+        object->posSet(&position);  // vt+0x1C
         object->sightBankingSet(&down, &up);  // vt+0x30
     }
 
@@ -539,17 +610,29 @@ void MiniMap::cameraUpdate(f32 dt) {
 }
 
 // rabbids::MiniMap's floors: the player's floor and the HUD's floors' indicator (docs/gameplay/minimap.md 4.6).
+namespace {
+
+// The floors' indicator is sent for two floors or more (setZMinimapEvent); fewer reset it
+constexpr i32 kFloorsForIndicator = 2;
+
+// A floor's mark (setZMinimapObjectiveEvent, 0x1012A3A0): none without objectives, the player's floor, another
+constexpr i32 kFloorMarkNone = 0;
+constexpr i32 kFloorMarkPlayer = 1;
+constexpr i32 kFloorMarkOther = 2;
+
+}  // namespace
+
 void MiniMap::floorsUpdate() {
     // 0x101E9990
-    PlayerManager* pm = PlayerManager::instance();
-    if (!pm) return;
+    PlayerManager* playerManager = PlayerManager::instance();
+    if (!playerManager) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const u32 previous = floorIndex_;
     const Gear::Vec3 player = playerPos();
 
     // The player's floor (0x102DAE30) and its ID; its hub's floors' index of the player with a live hub
-    pm->minimapFloorOf(player, &floorIndex_);
-    const auto& floors = pm->minimapFloors();
+    playerManager->minimapFloorOf(player, &floorIndex_);
+    const auto& floors = playerManager->minimapFloors();
     OBJ* hub = nullptr;
     if (floorIndex_ < floors.size()) {
         floorId_ = floors[floorIndex_].floor;
@@ -559,12 +642,12 @@ void MiniMap::floorsUpdate() {
     }
 
     if (hub)
-        pm->minimapFloorOf(player, &hubFloorIndex_, hub);
+        playerManager->minimapFloorOf(player, &hubFloorIndex_, hub);
     else
         hubFloorIndex_ = 0;
-    const GameManager* gm = GameManager::instance();
+    const GameManager* gameManager = GameManager::instance();
     HudDrc* hud = hudDrc();
-    if (gm && !gm->hudGaugesShown()) {
+    if (gameManager && !gameManager->hudGaugesShown()) {
         // The HUD hidden by a cinematic (0x10288C10): the indicator reset, to send again after
         if (hud) HudDrc::floorsReset();  // 0x1012A920
         floorsDirty_ = true;
@@ -572,59 +655,65 @@ void MiniMap::floorsUpdate() {
     }
 
     // (The lowest, highest and range of the IDs asked, 0x102DA990 / 0x102DA900 / 0x102DAB00: unused)
-    const i32 idCount = pm->minimapFloorCount();  // 0x102DAA20
+    const i32 idCount = playerManager->minimapFloorCount();  // 0x102DAA20
 
     // The objectives on each floor: an objective's own floor (+0x110, +0x114), else its object's floor's
     // (0x102DAE30) rank (0x102D9040), at least 0. Not the ones the lost items leave out (the save
     // manager's +0xBF8 with the active mission of m_HasGenericObjective: all but the generic one 0xB's)
-    std::array<i32, 6> counts{};
-    for (const auto& entry : pm->minimapObjectives()) {
+    std::array<i32, kFloorSlots> counts{};
+    for (const auto& entry : playerManager->minimapObjectives()) {
         const MiniMap_Objective* objective = entry.instance;
-        OBJ* obj = entry.object ? ai.SCR_ObjRefResolve(entry.object) : nullptr;
-        if (!objective || !obj) continue;  // [I] the DLL reads a gone object's position: none listed here
+        OBJ* objectiveObject = entry.object ? ai.SCR_ObjRefResolve(entry.object) : nullptr;
+        if (!objective || !objectiveObject) continue;  // [I] the DLL reads a gone object's position: none listed here
         if (objective->hiddenByLostItems()) continue;  // 0x101E9990: not counted
         i32 rank = 0;
         if (!objective->useObjectiveFloor()) {
             u32 index = 0;
-            pm->minimapFloorOf(obj->posGet(), &index);
-            if (index < floors.size()) rank = pm->minimapFloorRank(floors[index].floor);
+            playerManager->minimapFloorOf(objectiveObject->posGet(), &index);
+            if (index < floors.size()) rank = playerManager->minimapFloorRank(floors[index].floor);
         } else {
-            rank = pm->minimapFloorRank(objective->objectiveFloor());
+            rank = playerManager->minimapFloorRank(objective->objectiveFloor());
         }
 
         if (rank < 0) rank = 0;  // MTH_IntMax(0, rank)
-        if (rank < 6) counts[size_t(rank)]++;  // ([I] a rank past 5 writes past the DLL's six: none in the data)
+
+        // ([I] a rank past 5 writes past the DLL's six: none in the data)
+        if (rank < kFloorSlots) counts[size_t(rank)]++;
     }
 
-    if (!pm->minimapFloorsChanged())
-        for (size_t i = 0; i < 6; i++)
-            if (counts[i] != floorObjectives_[i]) pm->minimapFloorsChangedSet(true);
+    if (!playerManager->minimapFloorsChanged())
+        for (i32 i = 0; i < kFloorSlots; i++)
+            if (counts[size_t(i)] != floorObjectives_[size_t(i)]) playerManager->minimapFloorsChangedSet(true);
     if (floorsDirty_) {
-        pm->minimapFloorsChangedSet(true);
+        playerManager->minimapFloorsChangedSet(true);
         floorsDirty_ = false;
     }
 
-    if (floorIndex_ == previous && !pm->minimapFloorsChanged()) return;
+    if (floorIndex_ == previous && !playerManager->minimapFloorsChanged()) return;
     if (!hud) return;
-    pm->minimapFloorsChangedSet(false);
-    if (idCount < 2) {
+    playerManager->minimapFloorsChangedSet(false);
+    if (idCount < kFloorsForIndicator) {
         HudDrc::floorsReset();  // 0x1012A920
-        minimapLog(11, object, idCount, -1);  // (tools)
+        minimapLog(kLogFloors, object, idCount, -1);  // (tools)
         return;
     }
 
     // setZMinimapEvent (0x1012A240): at most six floors, the player's rank twice, the IDs (0x102DABC0);
     // then each floor's mark (0x1012A3A0): 0 without objectives, 1 on the player's floor, 2 another
-    const std::vector<i32> ids = pm->minimapFloorList();
-    const i32 rank = pm->minimapFloorRank(floorId_);
-    HudDrc::floorsSet(idCount < 6 ? idCount : 6, rank, rank, ids);
-    for (i32 i = 0; i < 6; i++) {
+    const std::vector<i32> ids = playerManager->minimapFloorList();
+    const i32 rank = playerManager->minimapFloorRank(floorId_);
+    HudDrc::floorsSet(idCount < kFloorSlots ? idCount : kFloorSlots, rank, rank, ids);
+    for (i32 i = 0; i < kFloorSlots; i++) {
         floorObjectives_[size_t(i)] = counts[size_t(i)];
-        const i32 mark = counts[size_t(i)] == 0 ? 0 : (rank != i ? 2 : 1);
+        i32 mark = kFloorMarkPlayer;
+        if (counts[size_t(i)] == 0)
+            mark = kFloorMarkNone;
+        else if (rank != i)
+            mark = kFloorMarkOther;
         HudDrc::floorObjectiveSet(i, mark);
     }
 
-    minimapLog(11, object, idCount, rank);  // (tools)
+    minimapLog(kLogFloors, object, idCount, rank);  // (tools)
 }
 
 }  // namespace Rabbids
