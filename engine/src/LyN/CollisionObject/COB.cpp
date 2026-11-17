@@ -1,3 +1,7 @@
+// COB (the collision object): the .coi loader (0x74CF40), the collision mesh built from a .geo (point and element
+// tables, the face-normal snap of 0x7BA650, the edge adjacency of 0x52A5D0, the bounding volume), and the COB world
+// that the DYN character controller queries by box. Header and format: docs/formats/physics.md, sections 1-3.
+// Built with -ffp-contract=off.
 #include "CollisionObject/COB.h"
 
 #include <algorithm>
@@ -12,38 +16,78 @@
 
 namespace LyN::CollisionObject {
 
+namespace {
+
+// The .coi's format versions (COB v27 is the shipped one, loader 0x74CF40).
+constexpr u32 kTypeMinVersion = 2;           // the u16 type is stored from this version on
+constexpr u32 kGml2MinVersion = 3;           // the layer-1 (sound) material list key is stored from this version on
+constexpr u32 kNavmeshMinVersion = 4;        // versions 4 to 0x1A carry legacy navmesh data (0x7B1D60)
+constexpr u32 kLegacyMaxVersion = 0x1A;      // up to this version the file has legacy pad words (and navmesh data)
+constexpr u32 kCrossableMinVersion = 0x1A;   // mu32_Crossable is stored from this version on
+
+// The modifier header's flags (mdf+0xC) as the loader and the object initialisation set them.
+constexpr u32 kMdfFlagApplied = 2;     // 2 applied (the loader sets it)
+constexpr u32 kMdfFlagLoaderBit8 = 8;  // the other run-time bit the loader sets
+constexpr u32 kMdfRuntimeBits = 10;    // 2 | 8: the run-time bits (0x63EBC0 derives them from the authored ones)
+constexpr u32 kMdfAuthoredBits = 5;    // 1 | 4: the authored bits they come from, shifted left by one
+
+// The object's mu32_ControlFlags bit that makes a COB inactive (0x602FE0).
+constexpr u32 kControlFlagInactive = 0x20000000;
+
+// A face-normal component under this magnitude is snapped to 0 (0x7BA650's first lines).
+constexpr f32 kNormalSnapThreshold = 1e-5f;
+
+// The geometry's stored bounding volume kind (the loader's +0x10).
+constexpr u32 kBoundsTypeSphere = 0;  // centre + radius
+constexpr u32 kBoundsTypeBox = 1;     // centre + half extents
+
+constexpr int kBoxCornerCount = 8;  // a box has eight corners: bit 0 picks x, bit 1 y, bit 2 z (max when set)
+
+// The log codes of the world loader (tag "COB").
+constexpr int kLogCodeGameMaterialList = 9001;  // a .gml/.gms did not load
+constexpr int kLogCodeCollisionMesh = 9002;     // a .geo did not load as a collision mesh
+constexpr int kLogCodeCollisionObject = 9003;   // a .coi (or its object) did not load
+
+}  // namespace
+
 CobFile parseCob(const LyN::Resource::Resource& resource) {
     resource.expectTag("COB");
-    const u32 v = resource.version();
-    LyN::Resource::Reader r(resource.data());
-    const LyN::K3D::ModifierHeader header = LyN::K3D::readModifierHeader(r);  // 0x6ECC80
-    CobFile c;
+    const u32 version = resource.version();
+    LyN::Resource::Reader reader(resource.data());
+    const LyN::K3D::ModifierHeader header = LyN::K3D::readModifierHeader(reader);  // 0x6ECC80
+    CobFile cob;
 
-    c.mdfFlags = header.flags | 2 | 8;
-    if (v >= 1 && v <= 0x1A) r.skip(4);
-    size_t at = r.pos();
-    c.geoKey = resource.keyAt(at, r.readU32());
-    at = r.pos();
-    c.gmlKey = resource.keyAt(at, r.readU32());
-    if (v >= 3) {
-        at = r.pos();
-        c.gml2Key = resource.keyAt(at, r.readU32());
+    cob.mdfFlags = header.flags | kMdfFlagApplied | kMdfFlagLoaderBit8;
+    if (version >= 1 && version <= kLegacyMaxVersion) reader.skip(4);
+
+    size_t offset = reader.pos();
+    cob.geoKey = resource.keyAt(offset, reader.readU32());
+    offset = reader.pos();
+    cob.gmlKey = resource.keyAt(offset, reader.readU32());
+    if (version >= kGml2MinVersion) {
+        offset = reader.pos();
+        cob.gml2Key = resource.keyAt(offset, reader.readU32());
     }
 
-    if (v >= 2) {
-        c.type = r.readU16();
-        if (v <= 0x1A) r.skip(2);
+    if (version >= kTypeMinVersion) {
+        cob.type = reader.readU16();
+        if (version <= kLegacyMaxVersion) reader.skip(2);
     }
 
-    if (v >= 0x1A) c.crossable = r.readU32();
+    if (version >= kCrossableMinVersion) cob.crossable = reader.readU32();
 
     // 4 <= v <= 0x1A: legacy navmesh data (0x7B1D60), read and discarded; no shipped file has it
-    if (v >= 4 && v <= 0x1A) throw Gear::LoadError(Gear::format("COB version %u with navmesh data not supported", v));
-    return c;
+    if (version >= kNavmeshMinVersion && version <= kLegacyMaxVersion) {
+        throw Gear::LoadError(Gear::format("COB version %u with navmesh data not supported", version));
+    }
+
+    return cob;
 }
 
 u16 Geometry::materialId(int layer, u32 element, u32 triangle) const {
     if (materials.empty() || element >= elements.size() || triangle >= materials[element].size()) return 0;
+
+    // kept: an if chain changes the code (checked)
     return layer == 0 ? materials[element][triangle].first : layer == 1 ? materials[element][triangle].second : 0;
 }
 
@@ -54,29 +98,39 @@ const std::vector<std::vector<Geometry::Adjacent>>& Geometry::adjacency() const 
     // 0x52A5D0: every point's corners (element, triangle) in element and triangle order, then per
     // triangle edge the last other triangle in the first point's list that also has the second point
     struct Corner {
-        u32 elem, tri;
+        u32 element, triangle;
     };
 
-    std::vector<std::vector<Corner>> corners(points.size());
-    for (u32 e = 0; e < elements.size(); e++)
-        for (u32 t = 0; t < elements[e].triangles.size(); t++)
-            for (u16 p : elements[e].triangles[t])
-                if (p < corners.size()) corners[p].push_back({e, t});
+    std::vector<std::vector<Corner>> cornersOfPoint(points.size());
+    for (u32 elementIndex = 0; elementIndex < elements.size(); elementIndex++) {
+        for (u32 triangleIndex = 0; triangleIndex < elements[elementIndex].triangles.size(); triangleIndex++) {
+            for (u16 pointIndex : elements[elementIndex].triangles[triangleIndex]) {
+                if (pointIndex < cornersOfPoint.size()) {
+                    cornersOfPoint[pointIndex].push_back({elementIndex, triangleIndex});
+                }
+            }
+        }
+    }
+
     adjacency_.resize(elements.size());
-    for (u32 e = 0; e < elements.size(); e++) {
-        adjacency_[e].resize(elements[e].triangles.size());
-        for (u32 t = 0; t < elements[e].triangles.size(); t++) {
-            const auto& tri = elements[e].triangles[t];
-            Adjacent& adj = adjacency_[e][t];
-            for (int k = 0; k < 3; k++) {
-                const u16 a = tri[k], b = tri[(k + 1) % 3];
-                if (a >= corners.size()) continue;
-                for (const Corner& c : corners[a]) {
-                    if (c.elem == e && c.tri == t) continue;
-                    const auto& other = elements[c.elem].triangles[c.tri];
-                    if (other[0] == b || other[1] == b || other[2] == b) {
-                        adj.tri[k] = c.tri;
-                        adj.elem[k] = u16(c.elem);
+    for (u32 elementIndex = 0; elementIndex < elements.size(); elementIndex++) {
+        adjacency_[elementIndex].resize(elements[elementIndex].triangles.size());
+        for (u32 triangleIndex = 0; triangleIndex < elements[elementIndex].triangles.size(); triangleIndex++) {
+            const auto& triangle = elements[elementIndex].triangles[triangleIndex];
+            Adjacent& adjacent = adjacency_[elementIndex][triangleIndex];
+
+            for (int edge = 0; edge < 3; edge++) {
+                const u16 firstPoint = triangle[edge];
+                const u16 secondPoint = triangle[(edge + 1) % 3];
+                if (firstPoint >= cornersOfPoint.size()) continue;
+
+                for (const Corner& corner : cornersOfPoint[firstPoint]) {
+                    if (corner.element == elementIndex && corner.triangle == triangleIndex) continue;
+
+                    const auto& other = elements[corner.element].triangles[corner.triangle];
+                    if (other[0] == secondPoint || other[1] == secondPoint || other[2] == secondPoint) {
+                        adjacent.tri[edge] = corner.triangle;
+                        adjacent.elem[edge] = u16(corner.element);
                     }
                 }
             }
@@ -87,164 +141,188 @@ const std::vector<std::vector<Geometry::Adjacent>>& Geometry::adjacency() const 
 }
 
 const Gear::Vec3& Geometry::normalSnapped(u32 element, u32 triangle) const {
-    const Element& e = elements[element];
-    Gear::Vec3& n = const_cast<Gear::Vec3&>(e.normals[triangle]);
-    if (!e.snapped[triangle]) {
-        if (!(1e-5f <= std::fabs(n.x))) n.x = 0;
-        if (!(1e-5f <= std::fabs(n.y))) n.y = 0;
-        if (!(1e-5f <= std::fabs(n.z))) n.z = 0;
-        e.snapped[triangle] = 1;
+    const Element& meshElement = elements[element];
+    Gear::Vec3& normal = const_cast<Gear::Vec3&>(meshElement.normals[triangle]);
+    if (!meshElement.snapped[triangle]) {
+        if (!(kNormalSnapThreshold <= std::fabs(normal.x))) normal.x = 0;
+        if (!(kNormalSnapThreshold <= std::fabs(normal.y))) normal.y = 0;
+        if (!(kNormalSnapThreshold <= std::fabs(normal.z))) normal.z = 0;
+        meshElement.snapped[triangle] = 1;
     }
 
-    return n;
+    return normal;
 }
 
 Geometry buildGeometry(const LyN::K3D::GeometricMesh& mesh) {
-    Geometry g;
-    g.points = mesh.points;
-    g.elements.resize(mesh.elements.size());
-    for (size_t i = 0; i < mesh.elements.size(); i++) {
-        const LyN::K3D::Element& src = mesh.elements[i];
-        Geometry::Element& e = g.elements[i];
-        e.materialId = src.materialId;
-        e.flags = src.flags;
-        e.triangles.resize(src.triangles.size());
-        for (size_t t = 0; t < src.triangles.size(); t++) {
-            for (int k = 0; k < 3; k++) {
-                const u16 p = src.triangles[t].point[k];
-                if (p >= g.points.size()) throw Gear::LoadError("collision triangle index out of range");
-                e.triangles[t][k] = p;
+    Geometry geometry;
+    geometry.points = mesh.points;
+    geometry.elements.resize(mesh.elements.size());
+    for (size_t elementIndex = 0; elementIndex < mesh.elements.size(); elementIndex++) {
+        const LyN::K3D::Element& sourceElement = mesh.elements[elementIndex];
+        Geometry::Element& element = geometry.elements[elementIndex];
+        element.materialId = sourceElement.materialId;
+        element.flags = sourceElement.flags;
+        element.triangles.resize(sourceElement.triangles.size());
+        for (size_t triangleIndex = 0; triangleIndex < sourceElement.triangles.size(); triangleIndex++) {
+            for (int corner = 0; corner < 3; corner++) {
+                const u16 pointIndex = sourceElement.triangles[triangleIndex].point[corner];
+                if (pointIndex >= geometry.points.size()) {
+                    throw Gear::LoadError("collision triangle index out of range");
+                }
+
+                element.triangles[triangleIndex][corner] = pointIndex;
             }
         }
 
-        e.normals = src.faceNormals;  // (unsnapped: normalSnapped does what 0x7BA650 does in place)
-        e.snapped.assign(e.normals.size(), 0);
-        g.firstTriangle.push_back(g.triangleCount);
-        g.triangleCount += u32(e.triangles.size());
+        element.normals = sourceElement.faceNormals;  // (unsnapped: normalSnapped does what 0x7BA650 does in place)
+        element.snapped.assign(element.normals.size(), 0);
+        geometry.firstTriangle.push_back(geometry.triangleCount);
+        geometry.triangleCount += u32(element.triangles.size());
     }
 
-    if (g.triangleCount == 0) throw Gear::LoadError("collision mesh without triangles");
-    g.materials = mesh.triangleMaterials;
-    g.octree = mesh.octree;
+    if (geometry.triangleCount == 0) throw Gear::LoadError("collision mesh without triangles");
+
+    geometry.materials = mesh.triangleMaterials;
+    geometry.octree = mesh.octree;
 
     // The bounding volume (the loader's +0x10): the stored box or sphere, else the points' box
     constexpr f32 inf = std::numeric_limits<f32>::infinity();
-    g.boundsMin = {inf, inf, inf};
-    g.boundsMax = {-inf, -inf, -inf};
-    for (const Gear::Vec3& p : g.points) {
-        g.boundsMin = {std::min(g.boundsMin.x, p.x), std::min(g.boundsMin.y, p.y), std::min(g.boundsMin.z, p.z)};
-        g.boundsMax = {std::max(g.boundsMax.x, p.x), std::max(g.boundsMax.y, p.y), std::max(g.boundsMax.z, p.z)};
+    geometry.boundsMin = {inf, inf, inf};
+    geometry.boundsMax = {-inf, -inf, -inf};
+    for (const Gear::Vec3& point : geometry.points) {
+        geometry.boundsMin = {std::min(geometry.boundsMin.x, point.x), std::min(geometry.boundsMin.y, point.y),
+                              std::min(geometry.boundsMin.z, point.z)};
+        geometry.boundsMax = {std::max(geometry.boundsMax.x, point.x), std::max(geometry.boundsMax.y, point.y),
+                              std::max(geometry.boundsMax.z, point.z)};
     }
 
-    if (mesh.tailRead && mesh.gpu.boundsType == 1) {
-        g.boundsMin = mesh.gpu.boundsCenter - mesh.gpu.boundsHalf;
-        g.boundsMax = mesh.gpu.boundsCenter + mesh.gpu.boundsHalf;
-    } else if (mesh.tailRead && mesh.gpu.boundsType == 0) {
-        const f32 r = mesh.gpu.boundsRadius;
-        g.boundsMin = mesh.gpu.boundsCenter - Gear::Vec3{r, r, r};
-        g.boundsMax = mesh.gpu.boundsCenter + Gear::Vec3{r, r, r};
+    if (mesh.tailRead && mesh.gpu.boundsType == kBoundsTypeBox) {
+        geometry.boundsMin = mesh.gpu.boundsCenter - mesh.gpu.boundsHalf;
+        geometry.boundsMax = mesh.gpu.boundsCenter + mesh.gpu.boundsHalf;
+    } else if (mesh.tailRead && mesh.gpu.boundsType == kBoundsTypeSphere) {
+        const f32 radius = mesh.gpu.boundsRadius;
+        geometry.boundsMin = mesh.gpu.boundsCenter - Gear::Vec3{radius, radius, radius};
+        geometry.boundsMax = mesh.gpu.boundsCenter + Gear::Vec3{radius, radius, radius};
     }
 
-    return g;
+    return geometry;
 }
 
-void transformBox(const LyN::Math::TrMatrix& m, Gear::Vec3 lo, Gear::Vec3 hi, Gear::Vec3& outLo, Gear::Vec3& outHi) {
+void transformBox(const LyN::Math::TrMatrix& matrix, Gear::Vec3 lo, Gear::Vec3 hi, Gear::Vec3& outLo,
+                  Gear::Vec3& outHi) {
     constexpr f32 inf = std::numeric_limits<f32>::infinity();
     outLo = {inf, inf, inf};
     outHi = {-inf, -inf, -inf};
-    for (int c = 0; c < 8; c++) {
-        const Gear::Vec3 p{c & 1 ? hi.x : lo.x, c & 2 ? hi.y : lo.y, c & 4 ? hi.z : lo.z};
-        const Gear::Vec3 w = LyN::Math::mulPoint(m, p);
-        outLo = {std::min(outLo.x, w.x), std::min(outLo.y, w.y), std::min(outLo.z, w.z)};
-        outHi = {std::max(outHi.x, w.x), std::max(outHi.y, w.y), std::max(outHi.z, w.z)};
+    for (int corner = 0; corner < kBoxCornerCount; corner++) {
+        const Gear::Vec3 point{corner & 1 ? hi.x : lo.x, corner & 2 ? hi.y : lo.y, corner & 4 ? hi.z : lo.z};
+        const Gear::Vec3 world = LyN::Math::mulPoint(matrix, point);
+        outLo = {std::min(outLo.x, world.x), std::min(outLo.y, world.y), std::min(outLo.z, world.z)};
+        outHi = {std::max(outHi.x, world.x), std::max(outHi.y, world.y), std::max(outHi.z, world.z)};
     }
 }
 
 void World::query(Gear::Vec3 lo, Gear::Vec3 hi, std::vector<const Instance*>& out) const {
-    for (const Instance& i : instances) {
-        if (i.boxMax.x < lo.x || i.boxMin.x > hi.x || i.boxMax.y < lo.y || i.boxMin.y > hi.y || i.boxMax.z < lo.z ||
-            i.boxMin.z > hi.z)
+    for (const Instance& instance : instances) {
+        if (instance.boxMax.x < lo.x || instance.boxMin.x > hi.x || instance.boxMax.y < lo.y ||
+            instance.boxMin.y > hi.y || instance.boxMax.z < lo.z || instance.boxMin.z > hi.z) {
             continue;
-        out.push_back(&i);
+        }
+
+        out.push_back(&instance);
     }
 }
 
 size_t World::triangleCount() const {
-    size_t n = 0;
-    for (const Instance& i : instances) n += i.geometry ? i.geometry->triangleCount : 0;
-    return n;
+    size_t count = 0;
+    for (const Instance& instance : instances) count += instance.geometry ? instance.geometry->triangleCount : 0;
+
+    return count;
 }
 
-World buildWorld(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::SceneCollisionObject>& objects) {
+World buildWorld(const LyN::BigFile::Library& library, const std::vector<LyN::K3D::SceneCollisionObject>& objects) {
     World world;
     std::unordered_map<u32, std::shared_ptr<const Geometry>> geometries;
     std::unordered_map<u32, std::shared_ptr<const GameMaterialList>> lists;
 
     auto list = [&](u32 key) -> std::shared_ptr<const GameMaterialList> {
         if (!key) return nullptr;
-        if (auto it = lists.find(key); it != lists.end()) return it->second;
-        std::shared_ptr<const GameMaterialList> l;
+        if (auto found = lists.find(key); found != lists.end()) return found->second;
+
+        std::shared_ptr<const GameMaterialList> materialList;
         try {
-            auto bytes = lib.read(key);
+            auto bytes = library.read(key);
             if (!bytes) throw Gear::LoadError("not in any archive");
-            l = std::make_shared<GameMaterialList>(parseGameMaterialList(LyN::Resource::Resource(std::move(*bytes))));
-        } catch (const std::exception& e) {
-            Gear::logCoded("COB", Gear::Severity::Warning, 9001, "game materials $k%08X (%s): %s", key,
-                           lib.nameOf(key).c_str(), e.what());
+            materialList =
+                std::make_shared<GameMaterialList>(parseGameMaterialList(LyN::Resource::Resource(std::move(*bytes))));
+        } catch (const std::exception& error) {
+            Gear::logCoded("COB", Gear::Severity::Warning, kLogCodeGameMaterialList, "game materials $k%08X (%s): %s",
+                           key, library.nameOf(key).c_str(), error.what());
         }
-        lists[key] = l;
-        return l;
+
+        lists[key] = materialList;
+        return materialList;
     };
-    for (const LyN::K3D::SceneCollisionObject& o : objects) {
+
+    for (const LyN::K3D::SceneCollisionObject& object : objects) {
         try {
-            auto bytes = lib.read(o.coiKey);
+            auto bytes = library.read(object.coiKey);
             if (!bytes) throw Gear::LoadError("not in any archive");
-            Instance inst;
-            inst.objectKey = o.objectKey;
-            inst.coiKey = o.coiKey;
-            inst.name = lib.nameOf(o.objectKey);
-            inst.cob = parseCob(LyN::Resource::Resource(std::move(*bytes)));
+
+            Instance instance;
+            instance.objectKey = object.objectKey;
+            instance.coiKey = object.coiKey;
+            instance.name = library.nameOf(object.objectKey);
+            instance.cob = parseCob(LyN::Resource::Resource(std::move(*bytes)));
 
             // 0x6B9D60 -> 0x63EBC0: the loader sets runtime bits 2/8,
             // then initialization derives them from the authored bits 1/4.
             // Static COBs use these instances without a live Modifier.
-            inst.cob.mdfFlags = (inst.cob.mdfFlags & ~10u) | ((inst.cob.mdfFlags & 5u) << 1);
-            inst.matrix = o.transform;
-            inst.oldMatrix = o.transform;
-            inst.controlFlags = o.controlFlags;
-            inst.sectors = o.sectors;
+            instance.cob.mdfFlags =
+                (instance.cob.mdfFlags & ~kMdfRuntimeBits) | ((instance.cob.mdfFlags & kMdfAuthoredBits) << 1);
+            instance.matrix = object.transform;
+            instance.oldMatrix = object.transform;
+            instance.controlFlags = object.controlFlags;
+            instance.sectors = object.sectors;
 
             // 0x602FE0's flags: the run-time applied bit 0x400 (the initialisation's, from the
             // file's 0x4 and the fathers', not the file's 0x400) without 0x20000000
-            inst.active = o.applied && !(o.controlFlags & 0x20000000);
-            if (!inst.cob.geoKey) throw Gear::LoadError("no collision mesh");
-            auto it = geometries.find(inst.cob.geoKey);
-            if (it == geometries.end()) {
-                std::shared_ptr<const Geometry> g;
+            instance.active = object.applied && !(object.controlFlags & kControlFlagInactive);
+            if (!instance.cob.geoKey) throw Gear::LoadError("no collision mesh");
+
+            auto cached = geometries.find(instance.cob.geoKey);
+            if (cached == geometries.end()) {
+                std::shared_ptr<const Geometry> geometry;
                 try {
-                    auto geo = lib.read(inst.cob.geoKey);
-                    if (!geo) throw Gear::LoadError("not in any archive");
-                    const LyN::K3D::Visual visual = LyN::K3D::parseVisual(LyN::Resource::Resource(std::move(*geo)));
+                    auto geometryBytes = library.read(instance.cob.geoKey);
+                    if (!geometryBytes) throw Gear::LoadError("not in any archive");
+
+                    const LyN::K3D::Visual visual =
+                        LyN::K3D::parseVisual(LyN::Resource::Resource(std::move(*geometryBytes)));
                     if (visual.type != LyN::K3D::VisualType::Mesh) throw Gear::LoadError("not a mesh");
-                    g = std::make_shared<Geometry>(buildGeometry(visual.mesh));
-                } catch (const std::exception& e) {
-                    Gear::logCoded("COB", Gear::Severity::Warning, 9002, "collision mesh $k%08X (%s): %s",
-                                   inst.cob.geoKey, lib.nameOf(inst.cob.geoKey).c_str(), e.what());
+
+                    geometry = std::make_shared<Geometry>(buildGeometry(visual.mesh));
+                } catch (const std::exception& error) {
+                    Gear::logCoded("COB", Gear::Severity::Warning, kLogCodeCollisionMesh,
+                                   "collision mesh $k%08X (%s): %s", instance.cob.geoKey,
+                                   library.nameOf(instance.cob.geoKey).c_str(), error.what());
                 }
 
-                it = geometries.emplace(inst.cob.geoKey, g).first;
+                cached = geometries.emplace(instance.cob.geoKey, geometry).first;
             }
 
-            inst.geometry = it->second;
-            if (!inst.geometry) continue;
-            inst.gml = list(inst.cob.gmlKey);
-            inst.gml2 = list(inst.cob.gml2Key);
-            transformBox(inst.matrix, inst.geometry->boundsMin, inst.geometry->boundsMax, inst.boxMin, inst.boxMax);
-            world.instances.push_back(std::move(inst));
-        } catch (const std::exception& e) {
-            Gear::logCoded("COB", Gear::Severity::Warning, 9003, "collision object $k%08X (%s) of $k%08X (%s): %s",
-                           o.coiKey, lib.nameOf(o.coiKey).c_str(), o.objectKey, lib.nameOf(o.objectKey).c_str(),
-                           e.what());
+            instance.geometry = cached->second;
+            if (!instance.geometry) continue;
+
+            instance.gml = list(instance.cob.gmlKey);
+            instance.gml2 = list(instance.cob.gml2Key);
+            transformBox(instance.matrix, instance.geometry->boundsMin, instance.geometry->boundsMax, instance.boxMin,
+                         instance.boxMax);
+            world.instances.push_back(std::move(instance));
+        } catch (const std::exception& error) {
+            Gear::logCoded("COB", Gear::Severity::Warning, kLogCodeCollisionObject,
+                           "collision object $k%08X (%s) of $k%08X (%s): %s", object.coiKey,
+                           library.nameOf(object.coiKey).c_str(), object.objectKey,
+                           library.nameOf(object.objectKey).c_str(), error.what());
         }
     }
 

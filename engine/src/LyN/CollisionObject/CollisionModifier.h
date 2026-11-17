@@ -7,15 +7,22 @@
 #include "Objects/modifier.h"
 #include "Resource/ResourceContainer.h"
 
-// CollisionModifier (header): Modifier, GameMaterial, GameMaterialList.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   CollisionModifier.h                Modifier
-//   Gmat.h                             GameMaterial, GameMaterialList
+// CollisionModifier (header): the collision object modifier and the game materials.
+//   Modifier           the COB modifier (component class 20, .coi) of a run-time object: it links the
+//                      object to its COB-world instance and keeps that instance's matrix, activity and
+//                      apply flag in step with it (0x6B9830, 0x6B9A50, 0x6B9D60, 0x74F610)
+//   GameMaterial(List) the game materials, what a collision triangle is made of: the .gml / .gms list a
+//                      COB names (loader 0x736F70), and the exe's search by id (0x737480)
+// Was: CollisionModifier.h / CollisionModifier.cpp (the COB modifier), Gmat.h / Gmat.cpp (the
+// game-materials list parser: GameMaterialList, parseGameMaterialList, findMaterial).
+// Docs: docs/formats/physics.md (COB, Moving COBs; GMAT 1.4 and A.1.8), docs/gpe/doors.md 8.
 
 namespace LyN::CollisionObject {
 
 struct Instance;
+
+// The component class of the modifier (class 20, .coi)
+constexpr u32 kComponent = 20;
 
 // The collision object modifier (component class 20, .coi) of a run-time object. The DYNs collide
 // with the COB world's instances (CollisionObject/COB.h), which the scene collected from the level's objects;
@@ -25,8 +32,6 @@ struct Instance;
 // object keeps no old transform (no control flag 0x100: 0x633B20 returns its current one), so the
 // moving-COB carry of the DYN's pre-pass (0x7BAD20) is zero. docs/formats/physics.md, Moving COBs;
 // docs/gpe/doors.md 8.
-constexpr u32 kComponent = 20;
-
 class Modifier final : public LyN::Objects::Modifier {
 public:
     Modifier(u32 fileKey, u32 objectKey) : LyN::Objects::Modifier(kComponent, fileKey, objectKey) {}
@@ -64,26 +69,31 @@ private:
     bool released_ = false;  // the reference (+0x2C) freed by the destructor
 };
 
+// The id of no game material (0xFFFFFFFF, −1): findMaterial answers the default record for it (0x737480)
+constexpr u32 kNoMaterialId = 0xFFFFFFFF;
+
 // Game materials (GMAT): what a collision triangle is made of. A list is a .gml (or .gms, the same
 // format) that a COB names; each triangle of its mesh carries an id per layer. Format and tables:
 // docs/formats/physics.md, 1.4 and A.1.8.
 // One material, in memory (0x2C bytes; disk record 0x70 bytes, loader 0x736F70).
 struct GameMaterial {
-    u32 id = 0xFFFFFFFF;       // +0x00 m_id
-    u32 soundId = 0;           // +0x04 m_soundId
-    u32 param1 = 0, param2 = 0;  // +0x08, +0x0C
-    u32 crossable = 0;         // +0x10 m_crossable: a mask tested against the DYN's (DYN_CrossableSet)
-    f32 friction = 0;          // +0x14 (MOTION)
-    f32 restitution = 0;       // +0x18 (MOTION)
-    u32 queriesFlags = 0;      // +0x1C
-    f32 slide = 1;             // +0x24 m_slideFactor (DYN)
-    f32 bounce = 0;            // +0x28 m_bounceFactor (DYN)
-    std::string name;          // on disk only
+    u32 id = kNoMaterialId;  // +0x00 m_id
+    u32 soundId = 0;         // +0x04 m_soundId
+    u32 param1 = 0;          // +0x08
+    u32 param2 = 0;          // +0x0C
+    u32 crossable = 0;       // +0x10 m_crossable: a mask tested against the DYN's (DYN_CrossableSet)
+    f32 friction = 0;        // +0x14 (MOTION)
+    f32 restitution = 0;     // +0x18 (MOTION)
+    u32 queriesFlags = 0;    // +0x1C
+    f32 slide = 1;           // +0x24 m_slideFactor (DYN)
+    f32 bounce = 0;          // +0x28 m_bounceFactor (DYN)
+    std::string name;        // on disk only
 };
 
 // The record every failed lookup returns (DAT_00D33B78): id −1, slide 1, everything else 0.
 const GameMaterial& defaultMaterial();
 
+// A game-material list (.gml / .gms): the records of the file, as the loader keeps them.
 struct GameMaterialList {
     std::vector<GameMaterial> materials;  // in file order, as the loader keeps them
 };

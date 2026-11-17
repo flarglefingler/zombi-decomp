@@ -1,5 +1,17 @@
 #pragma once
 
+// COB (header): the collision object, the engine's .coi modifier (object reference role 20) and the collision meshes
+// the DYN character controller sweeps against.
+//   CobFile / parseCob     the .coi (COB v27, loader 0x74CF40): flags, mesh key, two material-list keys, type,
+//                          crossable
+//   Geometry / buildGeometry  a collision mesh (the .geo parts collision reads): points, elements, face normals
+//                             (0x7BA650 snaps them in place at the first test), per-triangle game materials,
+//                             bounding volume (0x6B3CB0), edge adjacency (0x52A5D0, geo+0x88)
+//   Instance / World / buildWorld  one COB placed in a level and the set of them with the box query that stands in
+//                             for the game's sweep-and-prune broadphase (SnP_Manager)
+//   transformBox           the world box of a mesh-space box through a transform
+// Specified by docs/formats/physics.md, sections 1-3.
+
 #include <array>
 #include <memory>
 #include <string>
@@ -12,6 +24,7 @@
 #include "Math/Trmatrix.h"
 #include "Resource/ResourceContainer.h"
 
+// Forward declarations: the archive library the loader reads through and the scene's collision-object list.
 namespace LyN::BigFile {
 class Library;
 }
@@ -75,8 +88,11 @@ struct Geometry {
     // (points k and (k+1) % 3), the last other triangle in element and triangle order that has both
     // points; tri −1 / element 0xFFFF when there's none. The mesh reaper walks it.
     struct Adjacent {
-        u32 tri[3] = {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF};
-        u16 elem[3] = {0xFFFF, 0xFFFF, 0xFFFF};
+        static constexpr u32 kNoTriangle = 0xFFFFFFFF;  // tri[k] when edge k has no neighbour (−1)
+        static constexpr u16 kNoElement = 0xFFFF;       // elem[k] when edge k has no neighbour
+
+        u32 tri[3] = {kNoTriangle, kNoTriangle, kNoTriangle};
+        u16 elem[3] = {kNoElement, kNoElement, kNoElement};
     };
 
     const std::vector<std::vector<Adjacent>>& adjacency() const;
@@ -100,6 +116,7 @@ struct Instance {
     LyN::Math::TrMatrix matrix;     // the object's transform (obj+0x74)
     LyN::Math::TrMatrix oldMatrix;  // its old transform (0x633B20): the same while nothing moves it
     u32 controlFlags = 0;     // the object's mu32_ControlFlags
+
     // 0x602FE0's flags (see World); a run-time object's follow it (CollisionObject/CollisionModifier.h)
     bool active = true;
 
@@ -132,9 +149,10 @@ public:
 // also tests isn't modelled: every sector counts as active). The run-time 0x400 is the object
 // initialisation's (k3d::SceneCollisionObject::applied: from the file's 0x4, 0x632250 → 0x632BA0),
 // not the file's 0x400, which 22 never-applied objects carry (docs/formats/physics.md 2.4).
-World buildWorld(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::SceneCollisionObject>& objects);
+World buildWorld(const LyN::BigFile::Library& library, const std::vector<LyN::K3D::SceneCollisionObject>& objects);
 
 // World box of a mesh-space box through a transform.
-void transformBox(const LyN::Math::TrMatrix& m, Gear::Vec3 lo, Gear::Vec3 hi, Gear::Vec3& outLo, Gear::Vec3& outHi);
+void transformBox(const LyN::Math::TrMatrix& matrix, Gear::Vec3 lo, Gear::Vec3 hi, Gear::Vec3& outLo,
+                  Gear::Vec3& outHi);
 
 }  // namespace LyN::CollisionObject

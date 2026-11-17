@@ -384,6 +384,8 @@ type,sharedLib,SoftCol,SoftCol,,,sharedLib::SoftCol,dll-string,registered class 
 type,snd::SceneMix,zd_ParamVolume,ParamVolume,engine/src/lyn/snd/slib/smx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,snd::SlibAi,zd_Listener,Listener,engine/src/lyn/snd/slib/slib_ai.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,,zd_rabbids_ToolsGet,rabbidsToolsGet,engine/src/rabbids/tools.cpp,,,invented,"the gamecode library's tools-only export (extern ""C""): its name string in abi/tools.h changes with it","D1: the zd_ prefix goes; the name is ours, not the game's",applied
+function,LyN::Dynamics,,dynOf,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+function,LyN::Dynamics,of,,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.2b readability rewrite: a name the rewrite renamed or dropped,applied
 function,LyN::Motion,len2,,engine/src/LyN/Motion/zone_repulsive.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.2a merge: the repulsive zone's copy of the squared length was the floating zone's; kept once in PhysicsZones,applied
 function,LyN::Motion,objectOf,,engine/src/LyN/Motion/zone_repulsive.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.2a merge: the repulsive zone's copy of the body's object was the door zone's; kept once in PhysicsZones,applied
 function,LyN::MotionLibrary,,pointInWorld,engine/src/LyN/MotionLibrary/Body.cpp,,,invented,,"added: wave 5.1a readability rewrite: file-local constants, steps and renamed names of Body, Math, RigidBody, MotWorld, Polytope, PolytopeContacts, CollideTriangle, CollideBox, Broadphase",applied
@@ -1855,6 +1857,11 @@ method,zd_LyNUser,zd_PrepareEnd,prepareEnd,engine/src/abi/lyn_user_manager.h,,,i
 method,zd_LyNUser,zd_WorldReinitBegin,worldReinitBegin,engine/src/abi/lyn_user_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,zd_LyNUser,zd_WorldReinitEnd,worldReinitEnd,engine/src/abi/lyn_user_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,zde::Modifier,zd_ApplyChanged,applyChanged,engine/src/lyn/zde/modifier.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
+member,LyN::Dynamics::Dyn,,friction_,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+member,LyN::Dynamics::Dyn,,speed_,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+member,LyN::Dynamics::Dyn,,traction_,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+member,LyN::Dynamics::Dyn,,timeToStop_,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+member,LyN::Dynamics::Dyn,,minTraction_,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::MotionLibrary::CcdPass,,stepTime_,engine/src/LyN/MotionLibrary/Queries/Sweeps.h,,,invented,,"added: wave 5.1c readability rewrite: file-local constants, steps and renamed names of Overlaps, JointSpherical, Constraint, JointRows, Sweeps, ContactQueries, ContactMeshQueries",applied
 member,LyN::MotionLibrary::CcdPass,h_,,engine/src/LyN/MotionLibrary/Queries/Sweeps.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.1c readability rewrite: file-local constants, steps and renamed names of Overlaps, JointSpherical, Constraint, JointRows, Sweeps, ContactQueries, ContactMeshQueries",applied
 member,LyN::MotionLibrary::RigidBody,,centerOfMass_,engine/src/LyN/MotionLibrary/RigidBody.h,,,invented,,"added: wave 5.1a readability rewrite: file-local constants, steps and renamed names of Body, Math, RigidBody, MotWorld, Polytope, PolytopeContacts, CollideTriangle, CollideBox, Broadphase",applied
@@ -2891,6 +2898,119 @@ constant,,,kStockWordSize,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,"a
 constant,,,kStockItemType,engine/src/Rabbids/Triggers/TriggerExec.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
 constant,,,kStockPlayerId,engine/src/Rabbids/Triggers/TriggerExec.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
 constant,,,kStockPoints,engine/src/Rabbids/Triggers/TriggerExec.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kControlFlagInactive,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kNormalSnapThreshold,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kCrossableMinVersion,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kBoundsTypeSphere,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kMdfFlagLoaderBit8,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kBoundsTypeBox,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kNavmeshMinVersion,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kLegacyMaxVersion,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kLogCodeGameMaterialList,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kMdfRuntimeBits,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kLogCodeCollisionMesh,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kGml2MinVersion,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kMdfAuthoredBits,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kLogCodeCollisionObject,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kTypeMinVersion,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kMdfFlagApplied,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kBoxCornerCount,engine/src/LyN/CollisionObject/COB.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kEditorFlagsAndColorBytes,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kSearchRoundLimit,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kLegacyAfterQueriesSkip,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kFirstVersion,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kMaterialNameBytes,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kLegacyListHeaderSkip,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kObjectFlagSectorAsleep,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kCurrentVersion,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kModifierFlagFileApply,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kStateChangeMatrix,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kObjectControlNotActive,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kModifierFlagApplied,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kLegacyAfterBounceSkip,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kLegacyAfterCrossableSkip,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kLegacyBeforeQueriesSkip,engine/src/LyN/CollisionObject/CollisionModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kNoMaterialId,engine/src/LyN/CollisionObject/CollisionModifier.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kEdgeAC,engine/src/LyN/CollisionObject/Reaper.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kStepFailedBit,engine/src/LyN/CollisionObject/Reaper.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kPushIntoPlaneMin,engine/src/LyN/CollisionObject/Reaper.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kEdgeBC,engine/src/LyN/CollisionObject/Reaper.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kEdgeAB,engine/src/LyN/CollisionObject/Reaper.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kEdgeEndMax,engine/src/LyN/CollisionObject/Reaper.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kEdgeMask,engine/src/LyN/CollisionObject/Reaper.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kNoPoint,engine/src/LyN/CollisionObject/Reaper.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kFrameElementCount,engine/src/LyN/CollisionObject/Reaper.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kNoCrossing,engine/src/LyN/CollisionObject/Reaper.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kStepFailed,engine/src/LyN/CollisionObject/Reaper.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kParallelEpsilon,engine/src/LyN/CollisionObject/Reaper.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,,kEdgeStartMin,engine/src/LyN/CollisionObject/Reaper.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject,kNone,,engine/src/LyN/CollisionObject/Reaper.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.2b readability rewrite: a name the rewrite renamed or dropped,applied
+constant,LyN::CollisionObject::Geometry::Adjacent,,kNoElement,engine/src/LyN/CollisionObject/COB.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject::Geometry::Adjacent,,kNoTriangle,engine/src/LyN/CollisionObject/COB.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::CollisionObject::ReaperResult,,kNone,engine/src/LyN/CollisionObject/Reaper.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kModifierMagic,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kVersionControlZ,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kRestMargin,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kPassEdge,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kNodeKindMask,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kQuantizedStep,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kPassEmbedded,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kModifierTakesChild,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kAlongLimit,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kSignBit,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kModifierIdBytes,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kBeforeShapesBytes,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kModifierApplied,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kModifierPrefabKeyBytes,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportKindMask,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kPassNoMove,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kQuantityEmbedded,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kBackFaceEpsilon,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kVersionMaxStep,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kOffAxisLimit,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kBeforeWallCosBytes,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kMaxContactPoints,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kSnapTime,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kNodeKindTwoChildren,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kApplyClearedFlags,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kPassBackFace,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kNodeKindFourChildren,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kModifierExtraBytes,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kVersionShapeCount,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kHeaderWordBytes,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kNodeKindEightChildren,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kBitsetBitMask,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kBitsetWordShift,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportGrowth,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kVersionHeaderWord,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kQuantityEdge,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kShapeTrailerBytes,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kNodeUnused,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kBroadphaseMargin,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kModifierTypeBytes,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kModifierFlagsBytes,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kModifierVersionWithExtra,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kMinCenterMove,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kNodeFirstChildShift,engine/src/LyN/Dynamics/Dyn.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kGround,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportTriangleNormal,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportMaterial,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportFieldLimit,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportMaterialCrossable,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kObjectControlAlwaysActive,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportSoundMaterial,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportMaterialParam2,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kCobFileControlAlwaysActive,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportCobModifier,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportMaterialParam1,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportZdm,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportSpeed,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportFlags,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportResponseNormal,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics,,kReportPoint,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics::Zdm,,kFlagRadiusUnscaled,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics::Zdm,,kFlagWallOnly,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Dynamics::Zdm,,kFlagDisabled,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Motion,,kContactSoundRayMask,engine/src/LyN/Motion/ContactReports.cpp,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Motion,,kSoundActivationDelayFrames,engine/src/LyN/Motion/ContactReports.cpp,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Motion,,kImpactSound,engine/src/LyN/Motion/ContactReports.cpp,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
@@ -2909,6 +3029,37 @@ constant,LyN::Motion,,kGroupCount,engine/src/LyN/Motion/HitSurface.cpp,,,invente
 constant,LyN::Motion,,kShapeFlagGroupQueryFlags,engine/src/LyN/Motion/HitSurface.cpp,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Motion,,kLogHitMaterialUnreadable,engine/src/LyN/Motion/HitSurface.cpp,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Motion,,kEngineShapeMesh,engine/src/LyN/Motion/HitSurface.cpp,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kModifierHeaderBytes,engine/src/LyN/Motion/MotionSetup/File.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kHighWordShift,engine/src/LyN/Motion/MotionSetup/File.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kSupportedVersion,engine/src/LyN/Motion/MotionSetup/File.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kFileSoundCount,engine/src/LyN/Motion/MotionSetup/File.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kMoveModeLimp,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kLinkedToBone,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kDriveMaxLinearSpeed,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kHullTolerance,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kShapeFlagNoDetection,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kShapeFlagNoContactReports,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kMoveModeStatic,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kRepulsiveBoneCount,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kAtTargetTolerance,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kMoveModePowered,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kMoveModeKeyframed,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kShapeFlagEntryFlag10,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kDensityToEntryDensity,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kDriveMaxAngularSpeed,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kLinkedToObject,engine/src/LyN/Motion/MotionSetup/MotionBody.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kHeaderFlagRendered,engine/src/LyN/Motion/MotionSetup/MotionSetupModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kMatrixRowStride,engine/src/LyN/Motion/MotionSetup/MotionSetupModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kHeaderFlagApplied,engine/src/LyN/Motion/MotionSetup/MotionSetupModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kCommandRandomSpawnEffector,engine/src/LyN/Motion/MotionSetup/MotionSetupModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kObjectFlagApplyChangesSuppressed,engine/src/LyN/Motion/MotionSetup/MotionSetupModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kRowLengthTolerance,engine/src/LyN/Motion/MotionSetup/MotionSetupModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kMoveModePowered,engine/src/LyN/Motion/MotionSetup/MtnEffector.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kEvolutionPoseBlend,engine/src/LyN/Motion/MotionSetup/MtnEffector.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kMoveModeLimp,engine/src/LyN/Motion/MotionSetup/MtnEffector.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kHingeNoLimit,engine/src/LyN/Motion/MotionSetup/MtnEffector.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kMoveModeUnchanged,engine/src/LyN/Motion/MotionSetup/MtnEffector.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion,,kEvolutionMotorEvolution,engine/src/LyN/Motion/MotionSetup/MtnEffector.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Motion,,kDampingExponentScale,engine/src/LyN/Motion/PhysicsBody.cpp,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Motion,,kSleepThresholdStillDuration,engine/src/LyN/Motion/PhysicsBody.cpp,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Motion,,kAtTargetTolerance,engine/src/LyN/Motion/PhysicsBody.cpp,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
@@ -2996,6 +3147,23 @@ constant,LyN::Motion::ContactAnalysis,,kNotMovingBits,engine/src/LyN/Motion/Cont
 constant,LyN::Motion::ContactAnalysis,,kNotMovingNew,engine/src/LyN/Motion/ContactReports.h,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Motion::ContactAnalysis,,kNoContactKept,engine/src/LyN/Motion/ContactReports.h,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Motion::ContactAnalysis,,kDefaultPersistence,engine/src/LyN/Motion/ContactReports.h,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::Modifier,,kContactSoundCount,engine/src/LyN/Motion/MotionSetup/MotionSetupModifier.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kBodyFlagNeverSleeps,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kBodyFlagContactReports,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kBodyFlagDisabled,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kBodyFlagCenterOfMass,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kEvolutionPoseBlend,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kBodyFlagMass,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kEvolutionNone,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kBodyFlagEffectorOnContact,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kBodyFlagSkeletonCapsule,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kBodyFlagContactAnalysis,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kBodyFlagNoGravity,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kEvolutionMotor,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kBodyFlagIgnoreOverlap,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kFloatingEffectCount,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kBodyFlagLibraryBit6,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Motion::MotionBody,,kBodyFlagRepulsiveAllRound,engine/src/LyN/Motion/MotionSetup/MotionBody.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Motion::Physics,,kZdeWorldMaxSteps,engine/src/LyN/Motion/PhysicsWorld.h,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Motion::Physics,,kMainWorldMaxSteps,engine/src/LyN/Motion/PhysicsWorld.h,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Motion::Physics,,kDefaultMaxStepSeconds,engine/src/LyN/Motion/PhysicsWorld.h,,,invented,,"added: wave 5.2a readability rewrite: a literal, a step or a type gets a name",applied
@@ -3242,6 +3410,14 @@ constant,LyN::MotionLibrary::Proxy,,kMovableBit,engine/src/LyN/MotionLibrary/Bod
 constant,LyN::MotionLibrary::Proxy,,kSleepStateMask,engine/src/LyN/MotionLibrary/Body.h,,,invented,,"added: wave 5.1a readability rewrite: file-local constants, steps and renamed names of Body, Math, RigidBody, MotWorld, Polytope, PolytopeContacts, CollideTriangle, CollideBox, Broadphase",applied
 constant,LyN::MotionLibrary::Proxy,,kUnboundedExtent,engine/src/LyN/MotionLibrary/Body.h,,,invented,,"added: wave 5.1a readability rewrite: file-local constants, steps and renamed names of Body, Math, RigidBody, MotWorld, Polytope, PolytopeContacts, CollideTriangle, CollideBox, Broadphase",applied
 constant,LyN::MotionLibrary::Shape,,kVolumetricBit,engine/src/LyN/MotionLibrary/Shapes/Shapes.h,,,invented,,"added: wave 5.1d readability rewrite: file-local constants, steps and renamed names of QueryRecord, WorldQuery, Rays, ShapeMesh, MeshTree, Shapes, ConvexPolytope, Islands, Solver",applied
+constant,LyN::Physics,,kLinkedEntityBone,engine/src/LyN/Physics/Queries.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Physics,,kWorldCount,engine/src/LyN/Physics/Queries.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Physics,,kEngineGravityZ,engine/src/LyN/Physics/Queries.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Physics,,kAnyMask,engine/src/LyN/Physics/Queries.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Physics,,kExeFlagAbsent,engine/src/LyN/Physics/Queries.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Physics,,kMoveModeKeyframed,engine/src/LyN/Physics/Queries.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Physics,,kNoContactTime,engine/src/LyN/Physics/Queries.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Physics,,kHighWordShift,engine/src/LyN/Physics/Queries.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
 constant,Rabbids,,kLogPlayerAsks,engine/src/Rabbids/Audio/Music.cpp,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kLogRequestRefused,engine/src/Rabbids/Audio/Music.cpp,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kLogRequestStarted,engine/src/Rabbids/Audio/Music.cpp,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied

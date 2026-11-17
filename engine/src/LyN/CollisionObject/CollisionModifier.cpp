@@ -3,18 +3,53 @@
 #include "CollisionObject/COB.h"
 #include "Objects/GameObject.h"
 
-// CollisionModifier (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   CollisionModifier.cpp              (no class of its own)
-//   Gmat.cpp                           (no class of its own)
+// CollisionModifier (source): the COB modifier's links to its COB-world instance (link, appliedSet,
+// init, applyChanged, release, activeUpdate, stateChange: 0x6B9830, 0x6B9A50, 0x6B9D60, 0x74F610)
+// and the game-material list loader and search (parseGameMaterialList 0x736F70, findMaterial 0x737480).
+// Built with -ffp-contract=off as one unit; the material part has no float operation.
+// Was: CollisionModifier.cpp (the COB modifier), Gmat.cpp (the game-materials list parser).
+// Docs: docs/formats/physics.md (COB, Moving COBs; GMAT 1.4 and A.1.8), docs/gpe/doors.md 8.
 
 namespace LyN::CollisionObject {
 
+namespace {
+
+// The modifier's flags (+0xC, cob::CobFile::mdfFlags)
+constexpr u32 kModifierFlagFileApply = 1;  // the file's apply bit (0x63EBC0 sets the apply flag from it)
+constexpr u32 kModifierFlagApplied = 2;  // MDF_ControlApplySet: the apply flag the DYN's candidates test (0x74F610)
+
+// vt+0x40's flags: what changed on the object
+constexpr u32 kStateChangeMatrix = 2;  // its object's matrix (0x610AE0)
+
+// The object's flags (+0x18): its sector's
+constexpr u32 kObjectFlagSectorAsleep = 0x10000;  // 0x6B9830: the object's sector is asleep
+
+// The object's run-time control bits (+0x14), besides GameObject::kControlApplied (0x400)
+constexpr u32 kObjectControlNotActive =
+    0x20000000;  // [I] named by use, T358; 0x602FE0: with the applied bit, 0x7B8F60 needs it clear
+
+// The game-material list's file versions (0x736F70); its tags GML_ and GMS_ (the same format) stay literals below
+constexpr u32 kCurrentVersion = 2;  // GML_ v2: with the physics fields; older ones carry skipped words
+constexpr u32 kFirstVersion = 0;  // version 0 files force slide 1, bounce 0
+
+// Words the loader skips in a record of a version below 2 (docs/formats/physics.md A.1.8: "v<2 adds skipped words")
+constexpr size_t kLegacyListHeaderSkip = 4;  // after the count
+constexpr size_t kLegacyAfterBounceSkip = 8;  // after the bounce factor
+constexpr size_t kLegacyAfterCrossableSkip = 8;  // after the crossable mask
+constexpr size_t kLegacyBeforeQueriesSkip = 4 + 4 + 12;  // after the restitution
+constexpr size_t kLegacyAfterQueriesSkip = 8;  // after the queries flags
+constexpr size_t kMaterialNameBytes = 0x40;  // the name (skipped by the engine's record, kept here)
+constexpr size_t kEditorFlagsAndColorBytes = 4 + 4;  // m_editorFlags, m_color (skipped)
+
+// findMaterial's bound on the exe's search rounds (the exe's loop narrows a range until it's empty)
+constexpr int kSearchRoundLimit = 64;
+
+}  // namespace
+
 std::unique_ptr<LyN::Objects::Modifier> Modifier::copy() const {
-    auto m = std::make_unique<Modifier>(fileKey(), objectKey());
-    m->setId(id());
-    return m;
+    auto modifierCopy = std::make_unique<Modifier>(fileKey(), objectKey());
+    modifierCopy->setId(id());
+    return modifierCopy;
 }
 
 void Modifier::link(Instance* instance) {
@@ -22,21 +57,25 @@ void Modifier::link(Instance* instance) {
     if (instance_) {
         instance_->followsObject = true;
         instance_->modifier = handle();
-        LyN::Objects::Modifier::appliedSet((instance_->cob.mdfFlags & 2) != 0);
+        LyN::Objects::Modifier::appliedSet((instance_->cob.mdfFlags & kModifierFlagApplied) != 0);
         activeUpdate();
     }
 }
 
 void Modifier::appliedSet(bool on) {
     LyN::Objects::Modifier::appliedSet(on);
-    if (instance_) instance_->cob.mdfFlags = on ? (instance_->cob.mdfFlags | 2) : (instance_->cob.mdfFlags & ~2u);
+    if (instance_) {
+        instance_->cob.mdfFlags =
+            on ? (instance_->cob.mdfFlags | kModifierFlagApplied) : (instance_->cob.mdfFlags & ~kModifierFlagApplied);
+    }
+
     activeUpdate();
 }
 
 void Modifier::init() {
     // COB vt+0x1C, 0x6B9D60 -> 0x63EBC0. A reinit restores the
     // file's apply bit too; the loading lift's barrier starts disabled.
-    if (instance_) appliedSet((instance_->cob.mdfFlags & 1) != 0);
+    if (instance_) appliedSet((instance_->cob.mdfFlags & kModifierFlagFileApply) != 0);
 }
 
 void Modifier::applyChanged(bool applies, bool flag) {
@@ -46,7 +85,7 @@ void Modifier::applyChanged(bool applies, bool flag) {
     // reference (+0x2C) is freed for applies == 0 and made for applies != 0. [I] The reference
     // itself isn't modelled (deviations.md #5): the linked instance's activity stands in for it
     if (!owner()) return;
-    if (!flag && (owner()->flags & 0x10000)) return;
+    if (!flag && (owner()->flags & kObjectFlagSectorAsleep)) return;
     if (flag && !(owner()->control & LyN::Objects::GameObject::kControlApplied)) return;
     (void)applies;
     activeUpdate();
@@ -64,60 +103,66 @@ void Modifier::activeUpdate() {
     // 0x602FE0's flags, the object's run-time ones: the applied bit 0x400, not 0x20000000
     if (!instance_ || !owner() || released_) return;
     const u32 control = owner()->control;
-    instance_->active = (control & LyN::Objects::GameObject::kControlApplied) && !(control & 0x20000000);
+    instance_->active = (control & LyN::Objects::GameObject::kControlApplied) && !(control & kObjectControlNotActive);
 }
 
 void Modifier::stateChange(u32 flags) {
-    if (!(flags & 2) || !instance_ || !owner()) return;
-    Instance& i = *instance_;
-    i.matrix = LyN::Math::TrMatrix::fromMat4(owner()->matrix);
-    i.oldMatrix = i.matrix;  // 0x633B20 without control flag 0x100: the current transform
-    if (i.geometry) transformBox(i.matrix, i.geometry->boundsMin, i.geometry->boundsMax, i.boxMin, i.boxMax);
+    if (!(flags & kStateChangeMatrix) || !instance_ || !owner()) return;
+    Instance& instance = *instance_;
+    instance.matrix = LyN::Math::TrMatrix::fromMat4(owner()->matrix);
+    instance.oldMatrix = instance.matrix;  // 0x633B20 without control flag 0x100: the current transform
+    if (instance.geometry) {
+        transformBox(instance.matrix, instance.geometry->boundsMin, instance.geometry->boundsMax, instance.boxMin,
+                     instance.boxMax);
+    }
 }
 
 const GameMaterial& defaultMaterial() {
-    static const GameMaterial m;  // DAT_00D33B78: ffffffff, then zeros, slide 1.0 at +0x24, bounce 0
-    return m;
+    static const GameMaterial material;  // DAT_00D33B78: ffffffff, then zeros, slide 1.0 at +0x24, bounce 0
+    return material;
 }
 
 GameMaterialList parseGameMaterialList(const LyN::Resource::Resource& resource) {
+    // kept: the tags as literals; named constants change the compare's code (checked)
     if (resource.tag() != "GML_" && resource.tag() != "GMS_") {
         throw Gear::LoadError(Gear::format("expected a game material list, got %s", resource.tag().c_str()));
     }
 
-    const u32 v = resource.version();
-    LyN::Resource::Reader r(resource.data());
+    const u32 version = resource.version();
+    LyN::Resource::Reader reader(resource.data());
     GameMaterialList list;
 
-    list.materials.resize(r.readU32());  // m_gameMaterialsCount
-    if (v < 2) r.skip(4);
-    for (GameMaterial& m : list.materials) {
-        m.id = r.readU32();
-        m.slide = r.readF32();
-        m.bounce = r.readF32();
-        if (v < 2) r.skip(8);
-        m.soundId = r.readU32();
-        m.param1 = r.readU32();
-        m.param2 = r.readU32();
-        m.crossable = r.readU32();
-        if (v < 2) {
-            r.skip(8);
-            m.friction = r.readF32();
-            m.restitution = r.readF32();
-            r.skip(4 + 4 + 12);
-            m.queriesFlags = r.readU32();
-            r.skip(8);
+    list.materials.resize(reader.readU32());  // m_gameMaterialsCount
+    if (version < kCurrentVersion) reader.skip(kLegacyListHeaderSkip);
+
+    for (GameMaterial& material : list.materials) {
+        material.id = reader.readU32();
+        material.slide = reader.readF32();
+        material.bounce = reader.readF32();
+        if (version < kCurrentVersion) reader.skip(kLegacyAfterBounceSkip);
+
+        material.soundId = reader.readU32();
+        material.param1 = reader.readU32();
+        material.param2 = reader.readU32();
+        material.crossable = reader.readU32();
+        if (version < kCurrentVersion) {
+            reader.skip(kLegacyAfterCrossableSkip);
+            material.friction = reader.readF32();
+            material.restitution = reader.readF32();
+            reader.skip(kLegacyBeforeQueriesSkip);
+            material.queriesFlags = reader.readU32();
+            reader.skip(kLegacyAfterQueriesSkip);
         } else {
-            m.friction = r.readF32();
-            m.restitution = r.readF32();
-            m.queriesFlags = r.readU32();
+            material.friction = reader.readF32();
+            material.restitution = reader.readF32();
+            material.queriesFlags = reader.readU32();
         }
 
-        m.name = r.readFixedString(0x40);
-        r.skip(4 + 4);  // m_editorFlags, m_color
-        if (v == 0) {
-            m.slide = 1.0f;
-            m.bounce = 0;
+        material.name = reader.readFixedString(kMaterialNameBytes);
+        reader.skip(kEditorFlagsAndColorBytes);  // m_editorFlags, m_color
+        if (version == kFirstVersion) {
+            material.slide = 1.0f;
+            material.bounce = 0;
         }
     }
 
@@ -125,33 +170,33 @@ GameMaterialList parseGameMaterialList(const LyN::Resource::Resource& resource) 
 }
 
 const GameMaterial& findMaterial(const GameMaterialList* list, u32 id) {
-    if (!list || list->materials.empty() || id == 0xFFFFFFFF) return defaultMaterial();
-    const std::vector<GameMaterial>& m = list->materials;
-    ptrdiff_t lo = 0, hi = ptrdiff_t(m.size()) - 1;  // entry indices (the exe walks pointers)
-    size_t n = m.size();
+    if (!list || list->materials.empty() || id == kNoMaterialId) return defaultMaterial();
+    const std::vector<GameMaterial>& materials = list->materials;
+    ptrdiff_t low = 0, high = ptrdiff_t(materials.size()) - 1;  // entry indices (the exe walks pointers)
+    size_t count = materials.size();
 
-    for (int guard = 0; guard < 64; guard++) {
+    for (int guard = 0; guard < kSearchRoundLimit; guard++) {
         for (;;) {
-            if (hi < lo) return defaultMaterial();
-            size_t half = n >> 1;
+            if (high < low) return defaultMaterial();
+            size_t half = count >> 1;
             if (half == 0) break;
-            const ptrdiff_t mid = lo + ptrdiff_t((n & 1) ? half : half - 1);
-            if (m[size_t(mid)].id == id) return m[size_t(mid)];
-            if (id < m[size_t(mid)].id) {
-                hi = mid - 1;
-                if (!(n & 1)) half--;
-                n = half;
+            const ptrdiff_t middle = low + ptrdiff_t((count & 1) ? half : half - 1);
+            if (materials[size_t(middle)].id == id) return materials[size_t(middle)];
+            if (id < materials[size_t(middle)].id) {
+                high = middle - 1;
+                if (!(count & 1)) half--;
+                count = half;
             } else {
-                lo = mid + 1;
-                n = half;
+                low = middle + 1;
+                count = half;
             }
         }
 
-        if (n != 0) break;
+        if (count != 0) break;
     }
 
-    if (lo < 0 || lo >= ptrdiff_t(m.size())) return defaultMaterial();
-    return m[size_t(lo)].id == id ? m[size_t(lo)] : defaultMaterial();
+    if (low < 0 || low >= ptrdiff_t(materials.size())) return defaultMaterial();
+    return materials[size_t(low)].id == id ? materials[size_t(low)] : defaultMaterial();
 }
 
 }  // namespace LyN::CollisionObject

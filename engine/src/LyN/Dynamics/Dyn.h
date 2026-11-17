@@ -1,5 +1,15 @@
 #pragma once
 
+// Dyn (header): the DYN character controller and the shapes it sweeps.
+//   Zdm            one shape of a .dyn (sphere, box or ellipsoid; the runtime copy at dyn+0x2A8, 0x28 bytes each)
+//   flag, contact  the DYN's flag bits (dyn+0x308) and the contact bits a report carries (report +0xD0)
+//   ObjectLayer    what BasicApply (0x7BEC80) reads and changes of the engine's objects: the owner's father and
+//                  the collision objects' objects (implemented by Dynamics/DynamicsModifier.cpp)
+//   Dyn            the controller: the .dyn loader (0x7B8770), the state of the DYN_* natives, the friction and
+//                  gravity integration (0x7C0850, 0x7C03A0), the sweep of each shape against the COB meshes
+//                  (0x7BE260 and below) and the kept contact reports (DYN_ReportGet*, 0x7BA2E0)
+// Specified by docs/formats/physics.md, sections 1.5 and 2 (the format, the natives, the apply).
+
 #include <vector>
 
 #include "Gear/Math/Math.h"
@@ -20,22 +30,28 @@ namespace LyN::Dynamics {
 // A ZDM shape (the .dyn's shapes; runtime copy at dyn+0x2A8, 0x28 bytes each).
 struct Zdm {
     enum Type : u8 { kSphere = 0, kBox = 1, kEllipsoid = 2 };
+
+    // The bits of `flags`
+    static constexpr u8 kFlagRadiusUnscaled = 1;  // the radius is not scaled by the object
+    static constexpr u8 kFlagDisabled = 2;        // the shape is off (DYN_ZDMFlagsSet)
+    static constexpr u8 kFlagWallOnly = 4;        // floor-like contacts are dropped
+
     Type type = kSphere;
-    u8 flags = 0;             // 1 radius not scaled by the object, 2 disabled, 4 wall-only
-    Gear::Vec3 center;        // object space, origin at the feet
-    f32 radius = 0;           // sphere
-    Gear::Vec3 min, max;      // box
-    Gear::Vec3 radii;         // ellipsoid
+    u8 flags = 0;         // kFlagRadiusUnscaled, kFlagDisabled, kFlagWallOnly
+    Gear::Vec3 center;    // object space, origin at the feet
+    f32 radius = 0;       // sphere
+    Gear::Vec3 min, max;  // box
+    Gear::Vec3 radii;     // ellipsoid
     u32 ellipsoidFlags = 0;
 };
 
 // Flags at dyn+0x308 (bits [V], meanings [I]).
 namespace flag {
-constexpr u32 Kinematic = 0x1;       // pos += v·dt
-constexpr u32 LocalFrame = 0x2;      // integrate in the object's frame
+constexpr u32 Kinematic = 0x1;                   // pos += v·dt
+constexpr u32 LocalFrame = 0x2;                  // integrate in the object's frame
 constexpr u32 SkipRest = 0x8;
-constexpr u32 Resting = 0x10;        // output
-constexpr u32 OnGround = 0x20;       // output
+constexpr u32 Resting = 0x10;                    // output
+constexpr u32 OnGround = 0x20;                   // output
 constexpr u32 AlwaysCollide = 0x40;
 constexpr u32 ZOnly = 0x100;
 constexpr u32 StopOnReverse = 0x200;
@@ -43,7 +59,8 @@ constexpr u32 IterationsExhausted = 0x10000000;  // output
 }  // namespace flag
 
 // Report type masks for reportGet*: 1 wall, 2 ground.
-constexpr u32 kWall = 1, kGround = 2;
+constexpr u32 kWall = 1;
+constexpr u32 kGround = 2;
 
 // Contact bits a report's flags carry besides kWall / kGround (report +0xD0).
 namespace contact {
@@ -76,6 +93,7 @@ public:
     virtual bool inRange(const LyN::CollisionObject::Instance& cob) const = 0;
 };
 
+// The character controller: one per .dyn modifier.
 class Dyn {
 public:
     // The constructor's defaults (0x74D300): mass 1, gravity (0, 0, −9.81), WallCos 0.5,
@@ -86,46 +104,46 @@ public:
     static Dyn load(const LyN::Resource::Resource& resource);
 
     // --- The natives (docs/formats/physics.md, 2.1) ---
-    void frictionSet(Gear::Vec3 k) { friction_ = k; }
+    void frictionSet(Gear::Vec3 coefficients) { friction_ = coefficients; }
     Gear::Vec3 friction() const { return friction_; }
-    void frictionModelMinSpeedSet(f32 v) { minSpeed_ = v; }
-    void frictionModelMinTractionSet(f32 v) { minTraction_ = v; }
-    void frictionModelTimeToStopSet(f32 v) { timeToStop_ = v; }
-    void gravitySet(Gear::Vec3 g) { gravity_ = g; }
+    void frictionModelMinSpeedSet(f32 minSpeed) { minSpeed_ = minSpeed; }
+    void frictionModelMinTractionSet(f32 minTraction) { minTraction_ = minTraction; }
+    void frictionModelTimeToStopSet(f32 timeToStop) { timeToStop_ = timeToStop; }
+    void gravitySet(Gear::Vec3 acceleration) { gravity_ = acceleration; }
     Gear::Vec3 gravity() const { return gravity_; }
-    void tractionSet(Gear::Vec3 t) { traction_ = t; }
+    void tractionSet(Gear::Vec3 force) { traction_ = force; }
     Gear::Vec3 traction() const { return traction_; }
-    void speedSet(Gear::Vec3 v) { speed_ = v; }
+    void speedSet(Gear::Vec3 velocity) { speed_ = velocity; }
     Gear::Vec3 speed() const { return speed_; }
-    void massSet(f32 m) { mass_ = m; }
+    void massSet(f32 mass) { mass_ = mass; }
     void flagsSet(u32 set, u32 clear) { flags_ = (flags_ | set) & ~clear; }
     u32 flags() const { return flags_; }
-    void maxStepSet(f32 v) { maxStep_ = v; }
+    void maxStepSet(f32 stepHeight) { maxStep_ = stepHeight; }
     f32 maxStep() const { return maxStep_; }
-    void wallCosAngleSet(f32 v) { wallCos_ = v; }
+    void wallCosAngleSet(f32 cosine) { wallCos_ = cosine; }
     f32 wallCosAngle() const { return wallCos_; }
-    void maxRecSet(u32 n) { recCount_ = u8(n); }
+    void maxRecSet(u32 count) { recCount_ = u8(count); }
     u32 maxRec() const { return recCount_; }
     void crossableSet(u32 set, u32 clear) { crossable_ = (crossable_ | set) & ~clear; }
     u32 crossable() const { return crossable_; }
     bool controlZSpeedAfterWallCollision() const { return controlZ_; }
 
     size_t zdmCount() const { return zdms_.size(); }
-    const Zdm& zdm(size_t i) const { return zdms_[i]; }
-    void zdmFlagsSet(size_t i, u8 set, u8 clear) { zdms_[i].flags = u8((zdms_[i].flags | set) & ~clear); }
-    void zdmLocalPosSet(size_t i, Gear::Vec3 p) { zdms_[i].center = p; }
-    void zdmSizeSet(size_t i, Gear::Vec3 size) {
-        Zdm& z = zdms_[i];
-        switch (z.type) {
+    const Zdm& zdm(size_t index) const { return zdms_[index]; }
+    void zdmFlagsSet(size_t index, u8 set, u8 clear) { zdms_[index].flags = u8((zdms_[index].flags | set) & ~clear); }
+    void zdmLocalPosSet(size_t index, Gear::Vec3 position) { zdms_[index].center = position; }
+    void zdmSizeSet(size_t index, Gear::Vec3 size) {
+        Zdm& shape = zdms_[index];
+        switch (shape.type) {
             case Zdm::kSphere:
-                z.radius = size.x;
+                shape.radius = size.x;
                 break;
             case Zdm::kBox:
-                z.min = z.center - size * 0.5f;
-                z.max = z.center + size * 0.5f;
+                shape.min = shape.center - size * 0.5f;
+                shape.max = shape.center + size * 0.5f;
                 break;
             case Zdm::kEllipsoid:
-                z.radii = size;
+                shape.radii = size;
                 break;
         }
     }
@@ -153,17 +171,20 @@ public:
         const void* cob = nullptr;  // +0x00 field 206: the cob::Instance
 
         // Also mirrored:
-        f32 distance = 0;           // +0xC4: how far the centre moved to the contact (minus the 1 mm skin)
-        u32 element = 0, triangle = 0;  // +0xCC, +0xC8
-        LyN::Math::TrMatrix matrix;       // +0x1C: the object's transform at the contact (position +0x9C)
+        f32 distance = 0;  // +0xC4: how far the centre moved to the contact (minus the 1 mm skin)
+        u32 element = 0;   // +0xCC
+        u32 triangle = 0;  // +0xC8
+
+        // +0x1C: the object's transform at the contact (position +0x9C)
+        LyN::Math::TrMatrix matrix;
         const LyN::CollisionObject::GameMaterial* gmat0 = nullptr;  // +0xD8
         const LyN::CollisionObject::GameMaterial* gmat1 = nullptr;  // +0xDC
-        bool taken = false;         // +0xE0
-        i32 link = -1;              // +0xE4: the previous kept report
+        bool taken = false;                                         // +0xE0
+        i32 link = -1;                                              // +0xE4: the previous kept report
     };
 
     // The n-th kept report whose flags match typeMask, counting back from the newest; null if none.
-    const Report* report(u32 n, u32 typeMask) const;
+    const Report* report(u32 ordinal, u32 typeMask) const;
 
     // Every kept report of the last apply, oldest first (for tools).
     std::vector<const Report*> keptReports() const;
@@ -172,12 +193,13 @@ public:
     // once per frame with the frame dt. `owner` is the object's world matrix, moved in place.
     // `world` may be null (no collision objects). The sweep starts from the old transform, which
     // apply leaves as it found it.
-    void apply(f32 dt, Gear::Mat4& owner, const LyN::CollisionObject::World* world, ObjectLayer* objects = nullptr);
+    void apply(f32 dt, Gear::Mat4& ownerMatrix, const LyN::CollisionObject::World* world,
+               ObjectLayer* objects = nullptr);
 
     // The end of the frame (the world's 0x610BE0, after every object's update): the old transform
     // becomes the owner's current one. Call it once per frame after apply and after anything else
     // that moved or turned the owner (the player's body turns after its DYN applies).
-    void frameEnd(const Gear::Mat4& owner);
+    void frameEnd(const Gear::Mat4& ownerMatrix);
 
     // The owner was placed rather than moved (OBJ_PosSetCut): the next apply sweeps from where it
     // is then, not from where the last apply left it.
@@ -198,19 +220,20 @@ private:
     struct Owner;
 
     // The pieces of BasicApply, named as in JD4.
-    const Report* collide(Owner& o, bool prePass, u32 iteration, bool& stop, u32& colFlags);
-    void collideCandidates(Owner& o, bool prePass, u32 iteration, u32& colFlags);
-    void collideCob(Owner& o, const LyN::CollisionObject::Instance& cob, bool prePass, u32& colFlags);
-    void computeShapeGlobalVars(Owner& o, u32 zdm, const LyN::CollisionObject::Instance& cob);
-    void collideShapeWithCob(u32 zdm, u32& colFlags);
-    void collideOctreeNode(u32 zdm, u16 node, u32& colFlags);
-    void collideOctreeLeaf(u32 zdm, u16 node, u32& colFlags);
-    void testAndCollideTriangle(u32 zdm, u32 element, u32 triangle, Gear::Vec3 lo, Gear::Vec3 hi, u32& colFlags);
-    void collideSphereTriangle(u32 zdm, u32 element, u32 triangle, Gear::Vec3 faceNormal, u32& colFlags);
-    bool buildReport(Report& rep, u32 zdm, Gear::Vec3 contact, Gear::Vec3& newCenter, Gear::Vec3 faceNormal,
-                     u32 triangle, u32 element, f32 distance, u32& localFlags);
-    void pushReport(const Report& rep);
-    void updateLinearSpeedAfterCollision(const Report& rep);
+    const Report* collide(Owner& owner, bool prePass, u32 iteration, bool& stop, u32& colFlags);
+    void collideCandidates(Owner& owner, bool prePass, u32 iteration, u32& colFlags);
+    void collideCob(Owner& owner, const LyN::CollisionObject::Instance& instance, bool prePass, u32& colFlags);
+    void computeShapeGlobalVars(Owner& owner, u32 zdmIndex, const LyN::CollisionObject::Instance& instance);
+    void collideShapeWithCob(u32 zdmIndex, u32& colFlags);
+    void collideOctreeNode(u32 zdmIndex, u16 node, u32& colFlags);
+    void collideOctreeLeaf(u32 zdmIndex, u16 node, u32& colFlags);
+    void testAndCollideTriangle(u32 zdmIndex, u32 elementIndex, u32 triangleIndex, Gear::Vec3 sweptMin,
+                                Gear::Vec3 sweptMax, u32& colFlags);
+    void collideSphereTriangle(u32 zdmIndex, u32 elementIndex, u32 triangleIndex, Gear::Vec3 faceNormal, u32& colFlags);
+    bool buildReport(Report& contactReport, u32 zdmIndex, Gear::Vec3 contactPoint, Gear::Vec3& newCenter,
+                     Gear::Vec3 faceNormal, u32 triangleIndex, u32 elementIndex, f32 distance, u32& localFlags);
+    void pushReport(const Report& contactReport);
+    void updateLinearSpeedAfterCollision(const Report& contactReport);
     void initReportList();
 
     std::vector<Zdm> zdms_;
@@ -221,18 +244,23 @@ private:
     u32 flags_ = 0;
     u32 crossable_ = 0;
     f32 mass_ = 1;
-    f32 minSpeed_ = 0, minTraction_ = 0, timeToStop_ = 1;
+    f32 minSpeed_ = 0;
+    f32 minTraction_ = 0;
+    f32 timeToStop_ = 1;
     f32 stopTimer_ = 0;  // +0x2D4, the friction model's timer
-    Gear::Vec3 friction_, gravity_{0, 0, -9.81f}, traction_, speed_;
+    Gear::Vec3 friction_;
+    Gear::Vec3 gravity_{0, 0, -9.81f};
+    Gear::Vec3 traction_;
+    Gear::Vec3 speed_;
     u32 reportFlags_ = 0;  // +0x40
 
     // The report array (+0x30) and its counters.
     std::vector<Report> reports_;
-    u32 reportCount_ = 0;   // +0x34
-    u32 passFirst_ = 0;     // +0x38: first report of this pass
-    i32 firstKept_ = -1;    // +0x44
-    i32 lastKept_ = -1;     // +0x48
-    u32 keptCount_ = 0;     // +0x4C
+    u32 reportCount_ = 0;       // +0x34
+    u32 passFirst_ = 0;         // +0x38: first report of this pass
+    i32 firstKept_ = -1;        // +0x44
+    i32 lastKept_ = -1;         // +0x48
+    u32 keptCount_ = 0;         // +0x4C
     bool groundLatch_ = false;  // +0x310: a ground report was taken in this apply
 
     // The owner's old transform (0x633B20): frameEnd's, the world's 0x610BE0 after the frame.
@@ -242,26 +270,26 @@ private:
     u32 lastIterations_ = 0;
     const LyN::CollisionObject::World* world_ = nullptr;
     ObjectLayer* objects_ = nullptr;  // during apply
-    std::vector<u32> unCol_;  // +0x2AC / +0x2B0
+    std::vector<u32> unCol_;          // +0x2AC / +0x2B0
 
     // The per-shape sweep in COB space (dyn+0x58..0xA4, 0x1C8, 0x138, 0x258..0x264)
     struct Sweep {
-        Gear::Vec3 newCenter;   // +0x58: the ZDM's centre at the current transform
-        Gear::Vec3 oldCenter;   // +0x64: at the old transform
-        Gear::Vec3 mid;         // +0x70: the swept box's centre
-        Gear::Vec3 disp;        // +0x7C: new − old
-        Gear::Vec3 dir;         // +0x88: normalised disp (0 when there's none)
-        f32 length = 0;         // +0x94
-        f32 worldRadius = 0;    // +0x98
-        f32 radius = 0;         // +0x9C: in COB space
-        f32 half = 0;           // +0xA0: the swept box's half size
+        Gear::Vec3 newCenter;     // +0x58: the ZDM's centre at the current transform
+        Gear::Vec3 oldCenter;     // +0x64: at the old transform
+        Gear::Vec3 midpoint;      // +0x70: the swept box's centre
+        Gear::Vec3 displacement;  // +0x7C: new − old
+        Gear::Vec3 direction;     // +0x88: normalised displacement (0 when there's none)
+        f32 length = 0;           // +0x94
+        f32 worldRadius = 0;      // +0x98
+        f32 radius = 0;           // +0x9C: in COB space
+        f32 halfSize = 0;         // +0xA0: the swept box's half size
         const LyN::CollisionObject::Instance* cob = nullptr;  // +0xA4
-        LyN::Math::TrMatrix cobMatrix;   // +0x1C8
-        LyN::Math::TrMatrix cobInverse;  // +0x138
-        Gear::Vec3 sphereCenter;   // +0x258: the sphere tested (the old centre)
-        f32 sphereRadius = 0;      // +0x264
+        LyN::Math::TrMatrix cobMatrix;                        // +0x1C8
+        LyN::Math::TrMatrix cobInverse;                       // +0x138
+        Gear::Vec3 sphereCenter;                              // +0x258: the sphere tested (the old centre)
+        f32 sphereRadius = 0;                                 // +0x264
     } sweep_;
-    Owner* owner_ = nullptr;  // during apply
+    Owner* owner_ = nullptr;    // during apply
     std::vector<u32> visited_;  // the octree walk's per-triangle bitset (DAT_00D93CB0 + 0x308)
 };
 

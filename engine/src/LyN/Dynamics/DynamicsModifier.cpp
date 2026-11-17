@@ -8,15 +8,42 @@
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
 
-// DynamicsModifier (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   DynamicsModifier.cpp               (no class of its own)
-//   DynamicsNatives.cpp                (no class of its own)
+// The DYN modifier and its natives.
+//   OwnerHierarchy   the owner's hierarchy as the DYN's apply sees it (0x62ED80, 0x62F1D0): in range, father, ground
+//                    contact that makes a COB's object the owner's father.
+//   Modifier         loads the .dyn and runs the DYN's apply (0x74DA20 -> BasicApply 0x7BEC80) on the owner's matrix.
+//   DYN_*            the AI function table's natives (404 .. 447, addresses at each) on a DYN modifier: they forward to
+//                    dyn::Dyn; a handle that isn't a DYN modifier does nothing (reads give zeros).
+// Was: DynamicsModifier.cpp (the DYN modifier), DynamicsNatives.cpp (the DYN_* natives).
+// Docs: docs/formats/physics.md (2.4 the lift that carries the character, 2.7 the reports),
+// docs/formats/census.md (the .dyn files).
 
 namespace LyN::Dynamics {
 
 namespace {
+
+// The COB file's control flag 0x20000 and the run-time flag 0x632250 sets from it: the object's 0x40000, "active
+// whatever the sectors" (0x602FE0 reads the object's run-time flags)
+constexpr u32 kCobFileControlAlwaysActive = 0x20000u;
+constexpr u32 kObjectControlAlwaysActive = 0x40000u;
+
+// The report fields the integer getter answers (0x7BA2E0; docs/formats/physics.md 2.7): any field from
+// kReportFieldLimit on answers 0
+constexpr i64 kReportFieldLimit = 0xD0;
+constexpr i64 kReportFlags = 200;              // the report's flag bits
+constexpr i64 kReportMaterial = 201;           // the layer-0 game material id
+constexpr i64 kReportSoundMaterial = 202;      // the layer-1 sound material id
+constexpr i64 kReportMaterialParam1 = 203;     // the layer-0 game material's param 1
+constexpr i64 kReportMaterialParam2 = 204;     // the layer-0 game material's param 2
+constexpr i64 kReportMaterialCrossable = 205;  // the layer-0 game material's crossable bits
+constexpr i64 kReportCobModifier = 206;        // the COB's modifier (the instance's, here)
+constexpr i64 kReportZdm = 207;                // the shape index
+
+// The report fields the vector getter answers (0x7BA2E0)
+constexpr i64 kReportResponseNormal = 0;
+constexpr i64 kReportTriangleNormal = 1;
+constexpr i64 kReportPoint = 3;
+constexpr i64 kReportSpeed = 4;
 
 // The owner's hierarchy as BasicApply sees it (zd_OBJ_CreateHierarchy 0x62ED80, 0x62F1D0)
 class OwnerHierarchy final : public ObjectLayer {
@@ -28,11 +55,14 @@ public:
     bool inRange(const LyN::CollisionObject::Instance& cob) const override {
         // A COB the world runs is its object's, with the sectors it is in now; the others' are the
         // scene's
-        if (LyN::Objects::GameObject* o = objectOf(cob)) return o->world().sectorsActive(o->sectors, o->control);
+        if (LyN::Objects::GameObject* object = objectOf(cob)) {
+            return object->world().sectorsActive(object->sectors, object->control);
+        }
 
         // (the scene keeps the file's control flags; 0x602FE0 reads the object's run-time ones, whose
         // 0x40000, "active whatever the sectors", 0x632250 sets from the file's 0x20000)
-        return owner_.world().sectorsActive(cob.sectors, (cob.controlFlags & 0x20000u) ? 0x40000u : 0u);
+        return owner_.world().sectorsActive(
+            cob.sectors, (cob.controlFlags & kCobFileControlAlwaysActive) ? kObjectControlAlwaysActive : 0u);
     }
 
     bool isFather(const LyN::CollisionObject::Instance& cob) const override {
@@ -59,12 +89,18 @@ private:
     // The COB modifier's object: a COB the engine's world runs (a lift, a door) has its instance
     // linked to its modifier; a level COB that no object runs has none to parent to [I]
     static LyN::Objects::GameObject* objectOf(const LyN::CollisionObject::Instance& cob) {
-        LyN::Objects::Modifier* m = LyN::Objects::Modifier::from(reinterpret_cast<MDF*>(cob.modifier));
-        return m ? m->owner() : nullptr;
+        LyN::Objects::Modifier* modifier = LyN::Objects::Modifier::from(reinterpret_cast<MDF*>(cob.modifier));
+        return modifier ? modifier->owner() : nullptr;
     }
 
     LyN::Objects::GameObject& owner_;
 };
+
+// The DYN of a handle (null when it isn't a DYN modifier)
+Dyn* dynOf(MDF* handle) {
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(handle, kComponent);
+    return modifier ? &modifier->dyn : nullptr;
+}
 
 }  // namespace
 
@@ -76,262 +112,265 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
 
 void Modifier::apply(f32 dt) {
     // 0x74DA20 -> DYN::BasicApply (0x7BEC80), on the owner's matrix
-    LyN::Objects::GameObject& o = *owner();
-    Gear::Mat4 next = o.matrix;
-    OwnerHierarchy hierarchy(o);
+    LyN::Objects::GameObject& object = *owner();
+    Gear::Mat4 next = object.matrix;
+    OwnerHierarchy hierarchy(object);
 
-    dyn.apply(dt, next, o.world().collision(), &hierarchy);
+    dyn.apply(dt, next, object.world().collision(), &hierarchy);
 
     // 0x7BEC80 commits the contact transform through 0x62F880 or 0x62FA40.
     // [I, T288] Publish the final transform once. The flush places the skin with it.
-    if (!std::equal(std::begin(next.m), std::end(next.m), std::begin(o.matrix.m))) o.matrixSetM44(&next);
+    if (!std::equal(std::begin(next.m), std::end(next.m), std::begin(object.matrix.m))) object.matrixSetM44(&next);
 }
 
 void Modifier::frameEnd() { dyn.frameEnd(owner()->matrix); }
 
-namespace {
-Dyn* of(MDF* m) {
-    Modifier* d = LyN::Objects::modifierOf<Modifier>(m, kComponent);
-    return d ? &d->dyn : nullptr;
-}
-}  // namespace
-
-void DYN_CrossableSet(MDF* m, i64 set, i64 clear) {
-    if (Dyn* d = of(m)) d->crossableSet(u32(set), u32(clear));
+void DYN_CrossableSet(MDF* handle, i64 set, i64 clear) {
+    if (Dyn* dyn = dynOf(handle)) dyn->crossableSet(u32(set), u32(clear));
 }
 
-i64 DYN_FlagsGet(MDF* m) {
+i64 DYN_FlagsGet(MDF* handle) {
     // 0x7B2600: +0x308 (0x10000000: the last apply ran out of iterations)
-    const Dyn* d = of(m);
-    return d ? i64(d->flags()) : 0;
+    const Dyn* dyn = dynOf(handle);
+    return dyn ? i64(dyn->flags()) : 0;
 }
 
-void DYN_FlagsSet(MDF* m, i64 set, i64 clear) {
-    if (Dyn* d = of(m)) d->flagsSet(u32(set), u32(clear));
+void DYN_FlagsSet(MDF* handle, i64 set, i64 clear) {
+    if (Dyn* dyn = dynOf(handle)) dyn->flagsSet(u32(set), u32(clear));
 }
 
-void DYN_FrictionGet(MDF* m, Gear::Vec3* friction) {
-    if (Dyn* d = of(m)) *friction = d->friction();
+void DYN_FrictionGet(MDF* handle, Gear::Vec3* friction) {
+    if (Dyn* dyn = dynOf(handle)) *friction = dyn->friction();
 }
 
-void DYN_FrictionModel_MinSpeedSet(MDF* m, f32 v) {
-    if (Dyn* d = of(m)) d->frictionModelMinSpeedSet(v);
+void DYN_FrictionModel_MinSpeedSet(MDF* handle, f32 minSpeed) {
+    if (Dyn* dyn = dynOf(handle)) dyn->frictionModelMinSpeedSet(minSpeed);
 }
 
-void DYN_FrictionModel_MinTractionSet(MDF* m, f32 v) {
-    if (Dyn* d = of(m)) d->frictionModelMinTractionSet(v);
+void DYN_FrictionModel_MinTractionSet(MDF* handle, f32 minTraction) {
+    if (Dyn* dyn = dynOf(handle)) dyn->frictionModelMinTractionSet(minTraction);
 }
 
-void DYN_FrictionModel_TimeToStopSet(MDF* m, f32 v) {
-    if (Dyn* d = of(m)) d->frictionModelTimeToStopSet(v);
+void DYN_FrictionModel_TimeToStopSet(MDF* handle, f32 timeToStop) {
+    if (Dyn* dyn = dynOf(handle)) dyn->frictionModelTimeToStopSet(timeToStop);
 }
 
-void DYN_FrictionSet(MDF* m, const Gear::Vec3* friction) {
-    if (Dyn* d = of(m)) d->frictionSet(*friction);
+void DYN_FrictionSet(MDF* handle, const Gear::Vec3* friction) {
+    if (Dyn* dyn = dynOf(handle)) dyn->frictionSet(*friction);
 }
 
-void DYN_GravitySet(MDF* m, const Gear::Vec3* gravity) {
-    if (Dyn* d = of(m)) d->gravitySet(*gravity);
+void DYN_GravitySet(MDF* handle, const Gear::Vec3* gravity) {
+    if (Dyn* dyn = dynOf(handle)) dyn->gravitySet(*gravity);
 }
 
-i64 DYN_HasGroundReport(MDF* m) {
-    const Dyn* d = of(m);
-    return d && d->hasGroundReport() ? 1 : 0;
+i64 DYN_HasGroundReport(MDF* handle) {
+    const Dyn* dyn = dynOf(handle);
+    return dyn && dyn->hasGroundReport() ? 1 : 0;
 }
 
-i64 DYN_HasWallReport(MDF* m) {
+i64 DYN_HasWallReport(MDF* handle) {
     // 0x7B3600: the report flags (+0x40) & 1
-    const Dyn* d = of(m);
-    return d && d->hasWallReport() ? 1 : 0;
+    const Dyn* dyn = dynOf(handle);
+    return dyn && dyn->hasWallReport() ? 1 : 0;
 }
 
-void DYN_MaxRecSet(MDF* m, i64 count) {
-    if (Dyn* d = of(m)) d->maxRecSet(u32(count));
+void DYN_MaxRecSet(MDF* handle, i64 count) {
+    if (Dyn* dyn = dynOf(handle)) dyn->maxRecSet(u32(count));
 }
 
-void DYN_MaxStepSet(MDF* m, f32 v) {
-    if (Dyn* d = of(m)) d->maxStepSet(v);
+void DYN_MaxStepSet(MDF* handle, f32 maxStep) {
+    if (Dyn* dyn = dynOf(handle)) dyn->maxStepSet(maxStep);
 }
 
-i64 DYN_ReportGetI(MDF* m, i64 n, i64 typeMask, i64 field) {
+i64 DYN_ReportGetI(MDF* handle, i64 n, i64 typeMask, i64 field) {
     // 0x7BA2E0: the n-th kept report of the type, counting back from the newest; the integer fields
     // (docs/formats/physics.md, 2.7), 0 for another field or without a report
-    const Dyn* d = of(m);
-    const Dyn::Report* r = d && n >= 0 ? d->report(u32(n), u32(typeMask)) : nullptr;
-    if (!r || field < 0 || field >= 0xD0) return 0;
+    const Dyn* dyn = dynOf(handle);
+    const Dyn::Report* report = dyn && n >= 0 ? dyn->report(u32(n), u32(typeMask)) : nullptr;
+    if (!report || field < 0 || field >= kReportFieldLimit) return 0;
 
     switch (field) {
-        case 200:
-            return i64(r->flags);
-        case 201:
-            return r->gmat0 ? i64(u32(r->gmat0->id)) : 0;
-        case 202:
-            return r->gmat1 ? i64(r->gmat1->soundId) : 0;
-        case 203:
-            return r->gmat0 ? i64(r->gmat0->param1) : 0;
-        case 204:
-            return r->gmat0 ? i64(r->gmat0->param2) : 0;
-        case 205:
-            return r->gmat0 ? i64(r->gmat0->crossable) : 0;
-        case 206: {
+        case kReportFlags:
+            return i64(report->flags);
+        case kReportMaterial:
+            return report->gmat0 ? i64(u32(report->gmat0->id)) : 0;
+        case kReportSoundMaterial:
+            return report->gmat1 ? i64(report->gmat1->soundId) : 0;
+        case kReportMaterialParam1:
+            return report->gmat0 ? i64(report->gmat0->param1) : 0;
+        case kReportMaterialParam2:
+            return report->gmat0 ? i64(report->gmat0->param2) : 0;
+        case kReportMaterialCrossable:
+            return report->gmat0 ? i64(report->gmat0->crossable) : 0;
+        case kReportCobModifier: {
             // [I] the report's COB is its instance here: the modifier of the run-time object it follows
-            const auto* inst = static_cast<const LyN::CollisionObject::Instance*>(r->cob);
-            return inst ? i64(reinterpret_cast<intptr_t>(inst->modifier)) : 0;
+            const auto* instance = static_cast<const LyN::CollisionObject::Instance*>(report->cob);
+            return instance ? i64(reinterpret_cast<intptr_t>(instance->modifier)) : 0;
         }
-        case 207:
-            return i64(r->zdm);
+        case kReportZdm:
+            return i64(report->zdm);
         default:
             return 0;
     }
 }
 
-void DYN_ReportGetV(MDF* m, i64 n, i64 typeMask, i64 field, Gear::Vec3* out) {
+void DYN_ReportGetV(MDF* handle, i64 n, i64 typeMask, i64 field, Gear::Vec3* out) {
     // 0x7BA2E0: the n-th kept report of the type, counting back from the newest; the vector
     // fields (docs/formats/physics.md, 2.7)
-    const Dyn* d = of(m);
-    const Dyn::Report* r = d ? d->report(u32(n), u32(typeMask)) : nullptr;
-    if (!r) return;
+    const Dyn* dyn = dynOf(handle);
+    const Dyn::Report* report = dyn ? dyn->report(u32(n), u32(typeMask)) : nullptr;
+    if (!report) return;
     switch (field) {
-        case 0:
-            *out = r->responseNormal;
+        case kReportResponseNormal:
+            *out = report->responseNormal;
             break;
-        case 1:
-            *out = r->triangleNormal;
+        case kReportTriangleNormal:
+            *out = report->triangleNormal;
             break;
-        case 3:
-            *out = r->point;
+        case kReportPoint:
+            *out = report->point;
             break;
-        case 4:
-            *out = r->speed;
+        case kReportSpeed:
+            *out = report->speed;
             break;
         default:
             break;
     }
 }
 
-void DYN_SpeedGet(MDF* m, Gear::Vec3* speed) {
-    if (Dyn* d = of(m)) *speed = d->speed();
+void DYN_SpeedGet(MDF* handle, Gear::Vec3* speed) {
+    if (Dyn* dyn = dynOf(handle)) *speed = dyn->speed();
 }
 
-void DYN_SpeedSet(MDF* m, const Gear::Vec3* speed) {
-    if (Dyn* d = of(m)) d->speedSet(*speed);
+void DYN_SpeedSet(MDF* handle, const Gear::Vec3* speed) {
+    if (Dyn* dyn = dynOf(handle)) dyn->speedSet(*speed);
 }
 
-void DYN_TractionGet(MDF* m, Gear::Vec3* traction) {
-    if (Dyn* d = of(m)) *traction = d->traction();
+void DYN_TractionGet(MDF* handle, Gear::Vec3* traction) {
+    if (Dyn* dyn = dynOf(handle)) *traction = dyn->traction();
 }
 
-void DYN_TractionSet(MDF* m, const Gear::Vec3* traction) {
-    if (Dyn* d = of(m)) d->tractionSet(*traction);
+void DYN_TractionSet(MDF* handle, const Gear::Vec3* traction) {
+    if (Dyn* dyn = dynOf(handle)) dyn->tractionSet(*traction);
 }
 
-void DYN_UnColAdd(MDF* m, OBJ* object) {
+void DYN_UnColAdd(MDF* handle, OBJ* object) {
     // 0x7B50E0
-    Modifier* d = LyN::Objects::modifierOf<Modifier>(m, kComponent);
-    if (!object || !d) return;
-    LyN::Objects::GameObject* o = LyN::Objects::GameObject::from(object);
-    d->dyn.unColAdd(o->key());
-    if (auto* other = static_cast<Modifier*>(o->modifier(kComponent, 0)); other && d->owner())
-        other->dyn.unColAdd(d->owner()->key());
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(handle, kComponent);
+    if (!object || !modifier) return;
+    LyN::Objects::GameObject* otherObject = LyN::Objects::GameObject::from(object);
+    modifier->dyn.unColAdd(otherObject->key());
+    if (auto* otherModifier = static_cast<Modifier*>(otherObject->modifier(kComponent, 0));
+        otherModifier && modifier->owner())
+        otherModifier->dyn.unColAdd(modifier->owner()->key());
 }
 
-void DYN_UnColRemove(MDF* m, OBJ* object) {
+void DYN_UnColRemove(MDF* handle, OBJ* object) {
     // 0x7B5260
-    Modifier* d = LyN::Objects::modifierOf<Modifier>(m, kComponent);
-    if (!object || !d) return;
-    LyN::Objects::GameObject* o = LyN::Objects::GameObject::from(object);
-    d->dyn.unColRemove(o->key());
-    if (auto* other = static_cast<Modifier*>(o->modifier(kComponent, 0)); other && d->owner())
-        other->dyn.unColRemove(d->owner()->key());
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(handle, kComponent);
+    if (!object || !modifier) return;
+    LyN::Objects::GameObject* otherObject = LyN::Objects::GameObject::from(object);
+    modifier->dyn.unColRemove(otherObject->key());
+    if (auto* otherModifier = static_cast<Modifier*>(otherObject->modifier(kComponent, 0));
+        otherModifier && modifier->owner())
+        otherModifier->dyn.unColRemove(modifier->owner()->key());
 }
 
-void DYN_WallCosAngleSet(MDF* m, f32 v) {
-    if (Dyn* d = of(m)) d->wallCosAngleSet(v);
+void DYN_WallCosAngleSet(MDF* handle, f32 wallCos) {
+    if (Dyn* dyn = dynOf(handle)) dyn->wallCosAngleSet(wallCos);
 }
 
 // (A shape index past the DYN's shapes does nothing here; the exe's handling isn't traced.)
-void DYN_ZDMFlagsSet(MDF* m, i64 zdm, i64 set, i64 clear) {
-    Dyn* d = of(m);
-    if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmFlagsSet(size_t(zdm), u8(set), u8(clear));
+void DYN_ZDMFlagsSet(MDF* handle, i64 zdm, i64 set, i64 clear) {
+    Dyn* dyn = dynOf(handle);
+    if (dyn && zdm >= 0 && size_t(zdm) < dyn->zdmCount()) dyn->zdmFlagsSet(size_t(zdm), u8(set), u8(clear));
 }
 
-i64 DYN_ZDMTypeGet(MDF* m, i64 zdm) {
-    Dyn* d = of(m);
-    if (!d || zdm < 0 || size_t(zdm) >= d->zdmCount()) return -1;
-    return i64(d->zdm(size_t(zdm)).type);
+i64 DYN_ZDMTypeGet(MDF* handle, i64 zdm) {
+    Dyn* dyn = dynOf(handle);
+    if (!dyn || zdm < 0 || size_t(zdm) >= dyn->zdmCount()) return -1;
+    return i64(dyn->zdm(size_t(zdm)).type);
 }
 
-i64 DYN_ZDMFlagsGet(MDF* m, i64 zdm) {
+i64 DYN_ZDMFlagsGet(MDF* handle, i64 zdm) {
     // 0x7B5AE0 (the index unsigned against the count +0x2A4). [I] −1 without a DYN too.
-    Dyn* d = of(m);
-    if (!d || zdm < 0 || size_t(zdm) >= d->zdmCount()) return -1;
-    return i64(d->zdm(size_t(zdm)).flags);
+    Dyn* dyn = dynOf(handle);
+    if (!dyn || zdm < 0 || size_t(zdm) >= dyn->zdmCount()) return -1;
+    return i64(dyn->zdm(size_t(zdm)).flags);
 }
 
-void DYN_ZDMGlobalPosGet(MDF* m, i64 zdm, Gear::Vec3* position) {
+// One exe routine (0x7B5F10 -> 0x74E0B0), kept whole: its float expressions are written in the exe's order.
+void DYN_ZDMGlobalPosGet(MDF* handle, i64 zdm, Gear::Vec3* position) {
     // 0x7B5F10 -> 0x74E0B0: the shape's centre (0x74E240) turned by the owner's transform block's
     // rotation rows (0x479230: x·X + y·Y + z·Z, the sums in its order) and moved by its position
     // (0x498AD0); either flag-1 branch the same. Then 0x74D4E0, the DYN's box from its shapes [I: no
     // box is kept here]. Out untouched past the last
 #pragma clang fp contract(off)
-    Modifier* md = LyN::Objects::modifierOf<Modifier>(m, kComponent);
-    Dyn* d = md ? &md->dyn : nullptr;
-    if (!d || zdm < 0 || size_t(zdm) >= d->zdmCount() || !md->owner()) return;
-    const Gear::Vec3 c = d->zdm(size_t(zdm)).center;
-    const Gear::Mat4& w = md->owner()->matrix;
-    const Gear::Vec3 x{w.at(0, 0), w.at(1, 0), w.at(2, 0)}, y{w.at(0, 1), w.at(1, 1), w.at(2, 1)},
-        z{w.at(0, 2), w.at(1, 2), w.at(2, 2)};
-    const Gear::Vec3 r{(y.x * c.y + c.x * x.x) + z.x * c.z, (x.y * c.x + y.y * c.y) + z.y * c.z,
-                       (x.z * c.x + y.z * c.y) + z.z * c.z};
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(handle, kComponent);
+    Dyn* dyn = modifier ? &modifier->dyn : nullptr;
+    if (!dyn || zdm < 0 || size_t(zdm) >= dyn->zdmCount() || !modifier->owner()) return;
+    const Gear::Vec3 centre = dyn->zdm(size_t(zdm)).center;
+    const Gear::Mat4& ownerMatrix = modifier->owner()->matrix;
 
-    *position = {r.x + w.at(0, 3), r.y + w.at(1, 3), r.z + w.at(2, 3)};
+    // The matrix's three axes (columns 0..2 of its rotation block) and its position (column 3)
+    const Gear::Vec3 axisX{ownerMatrix.at(0, 0), ownerMatrix.at(1, 0), ownerMatrix.at(2, 0)};
+    const Gear::Vec3 axisY{ownerMatrix.at(0, 1), ownerMatrix.at(1, 1), ownerMatrix.at(2, 1)};
+    const Gear::Vec3 axisZ{ownerMatrix.at(0, 2), ownerMatrix.at(1, 2), ownerMatrix.at(2, 2)};
+    const Gear::Vec3 turned{(axisY.x * centre.y + centre.x * axisX.x) + axisZ.x * centre.z,
+                            (axisX.y * centre.x + axisY.y * centre.y) + axisZ.y * centre.z,
+                            (axisX.z * centre.x + axisY.z * centre.y) + axisZ.z * centre.z};
+
+    *position = {turned.x + ownerMatrix.at(0, 3), turned.y + ownerMatrix.at(1, 3), turned.z + ownerMatrix.at(2, 3)};
 }
 
-void DYN_ZDMLocalPosGet(MDF* m, i64 zdm, Gear::Vec3* center) {
+void DYN_ZDMLocalPosGet(MDF* handle, i64 zdm, Gear::Vec3* center) {
     // 0x7B60B0 -> 0x74E240: the shape's centre (object space) for its three types; out untouched
     // past the last
-    Dyn* d = of(m);
-    if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) *center = d->zdm(size_t(zdm)).center;
+    Dyn* dyn = dynOf(handle);
+    if (dyn && zdm >= 0 && size_t(zdm) < dyn->zdmCount()) *center = dyn->zdm(size_t(zdm)).center;
 }
 
-f32 DYN_ZDMSizeGet(MDF* m, i64 zdm) {
+f32 DYN_ZDMSizeGet(MDF* handle, i64 zdm) {
     // 0x7B6430 -> 0x74F680: a sphere's radius, a box's largest extent (max − min), an ellipsoid's
     // largest radius; −1 past the last
-    Dyn* d = of(m);
-    if (!d || zdm < 0 || size_t(zdm) >= d->zdmCount()) return -1.0f;
-    const Zdm& z = d->zdm(size_t(zdm));
-    switch (z.type) {
+    Dyn* dyn = dynOf(handle);
+    if (!dyn || zdm < 0 || size_t(zdm) >= dyn->zdmCount()) return -1.0f;
+    const Zdm& shape = dyn->zdm(size_t(zdm));
+    switch (shape.type) {
         case Zdm::kSphere:
-            return z.radius;
+            return shape.radius;
         case Zdm::kBox: {
-            const f32 ex = z.max.x - z.min.x;
-            f32 ey = z.max.y - z.min.y;
-            f32 ez = z.max.z - z.min.z;
+            // The largest of the three extents, found by the exe's chain of compares
+            const f32 extentX = shape.max.x - shape.min.x;
+            f32 extentY = shape.max.y - shape.min.y;
+            f32 extentZ = shape.max.z - shape.min.z;
 
-            if (0.0f <= ex - ey) ey = ex;
-            if (0.0f <= ey - ez) ez = ey;
-            return ez;
+            if (0.0f <= extentX - extentY) extentY = extentX;
+            if (0.0f <= extentY - extentZ) extentZ = extentY;
+            return extentZ;
         }
         case Zdm::kEllipsoid: {
-            f32 ry = z.radii.y, rz = z.radii.z;
-            if (0.0f <= z.radii.x - ry) ry = z.radii.x;
-            if (0.0f <= ry - rz) rz = ry;
-            return rz;
+            f32 radiusY = shape.radii.y;
+            f32 radiusZ = shape.radii.z;
+            if (0.0f <= shape.radii.x - radiusY) radiusY = shape.radii.x;
+            if (0.0f <= radiusY - radiusZ) radiusZ = radiusY;
+
+            return radiusZ;
         }
     }
 
     return -1.0f;
 }
 
-void DYN_ZDMSizeSet(MDF* m, i64 zdm, const Gear::Vec3* size) {
+void DYN_ZDMSizeSet(MDF* handle, i64 zdm, const Gear::Vec3* size) {
     // 0x7B6600 -> 0x74E6A0: resize the shape about its stored centre.
-    Dyn* d = of(m);
-    if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmSizeSet(size_t(zdm), *size);
+    Dyn* dyn = dynOf(handle);
+    if (dyn && zdm >= 0 && size_t(zdm) < dyn->zdmCount()) dyn->zdmSizeSet(size_t(zdm), *size);
 }
 
-void DYN_ZDMLocalPosSet(MDF* m, i64 zdm, const Gear::Vec3* center) {
-    Dyn* d = of(m);
-    if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmLocalPosSet(size_t(zdm), *center);
+void DYN_ZDMLocalPosSet(MDF* handle, i64 zdm, const Gear::Vec3* center) {
+    Dyn* dyn = dynOf(handle);
+    if (dyn && zdm >= 0 && size_t(zdm) < dyn->zdmCount()) dyn->zdmLocalPosSet(size_t(zdm), *center);
 }
 
 }  // namespace LyN::Dynamics
