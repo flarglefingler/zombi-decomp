@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/ActionScriptObject.h"
 
 namespace LyN::FIRe::ActionScript {
 class Runtime;

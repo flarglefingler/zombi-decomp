@@ -353,62 +353,62 @@ engine/src/lyn/fire/as/action_queue.cpp,engine/src/LyN/FIRe/ActionScript/ActionQ
 engine/src/lyn/fire/as/action_queue.h,engine/src/LyN/FIRe/ActionScript/ActionQueue.h,move,,LyN::FIRe::ActionScript,
 engine/src/lyn/fire/as/activation.cpp,engine/src/LyN/FIRe/ActionScript/Activation.cpp,move,,LyN::FIRe::ActionScript,documented giant (1,254 lines since wave 3's trace sites; one class)
 engine/src/lyn/fire/as/activation.h,engine/src/LyN/FIRe/ActionScript/Activation.h,move,,LyN::FIRe::ActionScript,
-engine/src/lyn/fire/as/arithmetic.cpp,engine/src/LyN/FIRe/ActionScript/Value.cpp,merge-into,FIRe/ActionScript/Value,LyN::FIRe::ActionScript,merge 3/4; file=Arithmetic.cpp
-engine/src/lyn/fire/as/arithmetic.h,engine/src/LyN/FIRe/ActionScript/Value.h,merge-into,FIRe/ActionScript/Value,LyN::FIRe::ActionScript,merge 3/4; file=Arithmetic.h
-engine/src/lyn/fire/as/array_object.cpp,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.cpp,merge-into,FIRe/ActionScript/ActionScriptObject,LyN::FIRe::ActionScript,merge 2/5; file=ArrayObject.cpp
-engine/src/lyn/fire/as/array_object.h,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.h,merge-into,FIRe/ActionScript/ActionScriptObject,LyN::FIRe::ActionScript,merge 2/5; file=ArrayObject.h
-engine/src/lyn/fire/as/builtins/array.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/ArrayBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/ArrayBuiltins,LyN::FIRe::ActionScript,
-engine/src/lyn/fire/as/builtins/as_broadcaster.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/Builtins.cpp,merge-into,FIRe/ActionScript/Builtins/Builtins,LyN::FIRe::ActionScript,merge 3/6
-engine/src/lyn/fire/as/builtins/boolean_class.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/PrimitiveBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/PrimitiveBuiltins,LyN::FIRe::ActionScript,merge 1/3
-engine/src/lyn/fire/as/builtins/builtins.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/Builtins.cpp,merge-into,FIRe/ActionScript/Builtins/Builtins,LyN::FIRe::ActionScript,merge 2/6
+engine/src/lyn/fire/as/arithmetic.cpp,engine/src/LyN/FIRe/ActionScript/Value.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 3/4)
+engine/src/lyn/fire/as/arithmetic.h,engine/src/LyN/FIRe/ActionScript/Value.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 3/4)
+engine/src/lyn/fire/as/array_object.cpp,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/5)
+engine/src/lyn/fire/as/array_object.h,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/5)
+engine/src/lyn/fire/as/builtins/array.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/ArrayBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 ()
+engine/src/lyn/fire/as/builtins/as_broadcaster.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/Builtins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 3/6)
+engine/src/lyn/fire/as/builtins/boolean_class.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/PrimitiveBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 1/3)
+engine/src/lyn/fire/as/builtins/builtins.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/Builtins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/6)
 engine/src/lyn/fire/as/builtins/builtins.h,engine/src/LyN/FIRe/ActionScript/Builtins/Builtins.h,move,,LyN::FIRe::ActionScript,
-engine/src/lyn/fire/as/builtins/color.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/Builtins.cpp,merge-into,FIRe/ActionScript/Builtins/Builtins,LyN::FIRe::ActionScript,merge 4/6
-engine/src/lyn/fire/as/builtins/error.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/ObjectBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/ObjectBuiltins,LyN::FIRe::ActionScript,merge 1/3
-engine/src/lyn/fire/as/builtins/fire_globals.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/Builtins.cpp,merge-into,FIRe/ActionScript/Builtins/Builtins,LyN::FIRe::ActionScript,merge 5/6
-engine/src/lyn/fire/as/builtins/function_class.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/ObjectBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/ObjectBuiltins,LyN::FIRe::ActionScript,merge 2/3
-engine/src/lyn/fire/as/builtins/global_functions.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/GlobalBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/GlobalBuiltins,LyN::FIRe::ActionScript,merge 1/2
-engine/src/lyn/fire/as/builtins/math.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/GlobalBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/GlobalBuiltins,LyN::FIRe::ActionScript,merge 2/2
+engine/src/lyn/fire/as/builtins/color.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/Builtins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 4/6)
+engine/src/lyn/fire/as/builtins/error.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/ObjectBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 1/3)
+engine/src/lyn/fire/as/builtins/fire_globals.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/Builtins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 5/6)
+engine/src/lyn/fire/as/builtins/function_class.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/ObjectBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/3)
+engine/src/lyn/fire/as/builtins/global_functions.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/GlobalBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 1/2)
+engine/src/lyn/fire/as/builtins/math.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/GlobalBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/2)
 engine/src/lyn/fire/as/builtins/movie_clip.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/MovieClipBuiltins,LyN::FIRe::ActionScript,merge 1/5
 engine/src/lyn/fire/as/builtins/movie_clip_methods.h,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.h,merge-into,FIRe/ActionScript/Builtins/MovieClipBuiltins,LyN::FIRe::ActionScript,merge 2/5
-engine/src/lyn/fire/as/builtins/number_class.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/PrimitiveBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/PrimitiveBuiltins,LyN::FIRe::ActionScript,merge 2/3
-engine/src/lyn/fire/as/builtins/object_class.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/ObjectBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/ObjectBuiltins,LyN::FIRe::ActionScript,merge 3/3
-engine/src/lyn/fire/as/builtins/sound.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/Builtins.cpp,merge-into,FIRe/ActionScript/Builtins/Builtins,LyN::FIRe::ActionScript,merge 6/6
-engine/src/lyn/fire/as/builtins/string_class.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/PrimitiveBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/PrimitiveBuiltins,LyN::FIRe::ActionScript,merge 3/3
+engine/src/lyn/fire/as/builtins/number_class.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/PrimitiveBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/3)
+engine/src/lyn/fire/as/builtins/object_class.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/ObjectBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 3/3)
+engine/src/lyn/fire/as/builtins/sound.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/Builtins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 6/6)
+engine/src/lyn/fire/as/builtins/string_class.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/PrimitiveBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 3/3)
 engine/src/lyn/fire/as/builtins/text_field.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/MovieClipBuiltins,LyN::FIRe::ActionScript,merge 3/5
 engine/src/lyn/fire/as/builtins/text_field_properties.h,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.h,merge-into,FIRe/ActionScript/Builtins/MovieClipBuiltins,LyN::FIRe::ActionScript,merge 4/5
 engine/src/lyn/fire/as/builtins/text_format.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/MovieClipBuiltins,LyN::FIRe::ActionScript,merge 5/5
 engine/src/lyn/fire/as/builtins/text_format.h,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.h,merge-into,FIRe/ActionScript/Builtins/MovieClipBuiltins,LyN::FIRe::ActionScript,merge 5/5
-engine/src/lyn/fire/as/conversions.cpp,engine/src/LyN/FIRe/ActionScript/Value.cpp,merge-into,FIRe/ActionScript/Value,LyN::FIRe::ActionScript,merge 2/4; file=Conversions.cpp
-engine/src/lyn/fire/as/conversions.h,engine/src/LyN/FIRe/ActionScript/Value.h,merge-into,FIRe/ActionScript/Value,LyN::FIRe::ActionScript,merge 2/4; file=Conversions.h
+engine/src/lyn/fire/as/conversions.cpp,engine/src/LyN/FIRe/ActionScript/Value.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/4)
+engine/src/lyn/fire/as/conversions.h,engine/src/LyN/FIRe/ActionScript/Value.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/4)
 engine/src/lyn/fire/as/coverage.cpp,engine/src/LyN/FIRe/ActionScript/ActionNames.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/2)
 engine/src/lyn/fire/as/coverage.h,engine/src/LyN/FIRe/ActionScript/ActionNames.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/2)
-engine/src/lyn/fire/as/display_bounds.cpp,engine/src/LyN/FIRe/ActionScript/StageObject.cpp,merge-into,FIRe/ActionScript/StageObject,LyN::FIRe::ActionScript,merge 2/3; file=DisplayBounds.cpp
-engine/src/lyn/fire/as/display_bounds.h,engine/src/LyN/FIRe/ActionScript/StageObject.h,merge-into,FIRe/ActionScript/StageObject,LyN::FIRe::ActionScript,merge 2/3; file=DisplayBounds.h
-engine/src/lyn/fire/as/extended_events.cpp,engine/src/LyN/FIRe/ActionScript/StageObject.cpp,merge-into,FIRe/ActionScript/StageObject,LyN::FIRe::ActionScript,merge 3/3; file=ExtendedEvents.cpp
-engine/src/lyn/fire/as/extended_events.h,engine/src/LyN/FIRe/ActionScript/StageObject.h,merge-into,FIRe/ActionScript/StageObject,LyN::FIRe::ActionScript,merge 3/3; file=ExtendedEvents.h
-engine/src/lyn/fire/as/function.cpp,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.cpp,merge-into,FIRe/ActionScript/ActionScriptObject,LyN::FIRe::ActionScript,merge 4/5; file=Function.cpp
-engine/src/lyn/fire/as/function.h,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.h,merge-into,FIRe/ActionScript/ActionScriptObject,LyN::FIRe::ActionScript,merge 4/5; file=Function.h
-engine/src/lyn/fire/as/gc.cpp,engine/src/LyN/FIRe/ActionScript/ActionScriptRuntime.cpp,merge-into,FIRe/ActionScript/ActionScriptRuntime,LyN::FIRe::ActionScript,merge 2/2; file=Gc.cpp
-engine/src/lyn/fire/as/gc.h,engine/src/LyN/FIRe/ActionScript/ActionScriptRuntime.h,merge-into,FIRe/ActionScript/ActionScriptRuntime,LyN::FIRe::ActionScript,merge 2/2; file=Gc.h
+engine/src/lyn/fire/as/display_bounds.cpp,engine/src/LyN/FIRe/ActionScript/StageObject.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/3)
+engine/src/lyn/fire/as/display_bounds.h,engine/src/LyN/FIRe/ActionScript/StageObject.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/3)
+engine/src/lyn/fire/as/extended_events.cpp,engine/src/LyN/FIRe/ActionScript/StageObject.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 3/3)
+engine/src/lyn/fire/as/extended_events.h,engine/src/LyN/FIRe/ActionScript/StageObject.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 3/3)
+engine/src/lyn/fire/as/function.cpp,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 4/5)
+engine/src/lyn/fire/as/function.h,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 4/5)
+engine/src/lyn/fire/as/gc.cpp,engine/src/LyN/FIRe/ActionScript/Gc.cpp,move,,LyN::FIRe::ActionScript,"not merged (5.4b): an include cycle (ActionScriptObject includes Gc, the runtime includes ActionScriptObject)"
+engine/src/lyn/fire/as/gc.h,engine/src/LyN/FIRe/ActionScript/Gc.h,move,,LyN::FIRe::ActionScript,"not merged (5.4b): an include cycle (ActionScriptObject includes Gc, the runtime includes ActionScriptObject)"
 engine/src/lyn/fire/as/intervals.cpp,engine/src/LyN/FIRe/ActionScript/ActionQueue.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 3/3)
 engine/src/lyn/fire/as/intervals.h,engine/src/LyN/FIRe/ActionScript/ActionQueue.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 3/3)
 engine/src/lyn/fire/as/number_string.cpp,engine/src/LyN/FIRe/ActionScript/NumberString.cpp,move,,LyN::FIRe::ActionScript,
 engine/src/lyn/fire/as/number_string.h,engine/src/LyN/FIRe/ActionScript/NumberString.h,move,,LyN::FIRe::ActionScript,
 engine/src/lyn/fire/as/object.cpp,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.cpp,move,,LyN::FIRe::ActionScript,
 engine/src/lyn/fire/as/object.h,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.h,move,,LyN::FIRe::ActionScript,
-engine/src/lyn/fire/as/operators.cpp,engine/src/LyN/FIRe/ActionScript/Value.cpp,merge-into,FIRe/ActionScript/Value,LyN::FIRe::ActionScript,merge 4/4; file=Operators.cpp
-engine/src/lyn/fire/as/operators.h,engine/src/LyN/FIRe/ActionScript/Value.h,merge-into,FIRe/ActionScript/Value,LyN::FIRe::ActionScript,merge 4/4; file=Operators.h
+engine/src/lyn/fire/as/operators.cpp,engine/src/LyN/FIRe/ActionScript/Value.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 4/4)
+engine/src/lyn/fire/as/operators.h,engine/src/LyN/FIRe/ActionScript/Value.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 4/4)
 engine/src/lyn/fire/as/runtime.cpp,engine/src/LyN/FIRe/ActionScript/ActionScriptRuntime.cpp,move,,LyN::FIRe::ActionScript,
 engine/src/lyn/fire/as/runtime.h,engine/src/LyN/FIRe/ActionScript/ActionScriptRuntime.h,move,,LyN::FIRe::ActionScript,
-engine/src/lyn/fire/as/scope.cpp,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.cpp,merge-into,FIRe/ActionScript/ActionScriptObject,LyN::FIRe::ActionScript,merge 5/5; file=Scope.cpp
-engine/src/lyn/fire/as/scope.h,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.h,merge-into,FIRe/ActionScript/ActionScriptObject,LyN::FIRe::ActionScript,merge 5/5; file=Scope.h
+engine/src/lyn/fire/as/scope.cpp,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 5/5)
+engine/src/lyn/fire/as/scope.h,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 5/5)
 engine/src/lyn/fire/as/stage_object.cpp,engine/src/LyN/FIRe/ActionScript/StageObject.cpp,move,,LyN::FIRe::ActionScript,
 engine/src/lyn/fire/as/stage_object.h,engine/src/LyN/FIRe/ActionScript/StageObject.h,move,,LyN::FIRe::ActionScript,
-engine/src/lyn/fire/as/super_object.cpp,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.cpp,merge-into,FIRe/ActionScript/ActionScriptObject,LyN::FIRe::ActionScript,merge 3/5; file=SuperObject.cpp
-engine/src/lyn/fire/as/super_object.h,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.h,merge-into,FIRe/ActionScript/ActionScriptObject,LyN::FIRe::ActionScript,merge 3/5; file=SuperObject.h
+engine/src/lyn/fire/as/super_object.cpp,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 3/5)
+engine/src/lyn/fire/as/super_object.h,engine/src/LyN/FIRe/ActionScript/ActionScriptObject.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 3/5)
 engine/src/lyn/fire/as/timeline_scripts.cpp,engine/src/LyN/FIRe/ActionScript/ActionQueue.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/3)
 engine/src/lyn/fire/as/timeline_scripts.h,engine/src/LyN/FIRe/ActionScript/ActionQueue.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/3)
-engine/src/lyn/fire/as/tween/ease.cpp,engine/src/LyN/FIRe/ActionScript/Tweens.cpp,merge-into,FIRe/ActionScript/Tweens,LyN::FIRe::ActionScript,merge 1/2; file=Ease.cpp
+engine/src/lyn/fire/as/tween/ease.cpp,engine/src/LyN/FIRe/ActionScript/Tweens.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 1/2)
 engine/src/lyn/fire/as/tween/tweens.cpp,engine/src/LyN/FIRe/ActionScript/Tweens.cpp,move,,LyN::FIRe::ActionScript,
 engine/src/lyn/fire/as/tween/tweens.h,engine/src/LyN/FIRe/ActionScript/Tweens.h,move,,LyN::FIRe::ActionScript,
 engine/src/lyn/fire/as/value.h,engine/src/LyN/FIRe/ActionScript/Value.h,move,,LyN::FIRe::ActionScript,

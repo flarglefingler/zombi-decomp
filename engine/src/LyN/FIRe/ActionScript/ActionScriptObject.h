@@ -5,9 +5,29 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+#include <functional>
+#include <map>
+#include <memory>
 
 #include "FIRe/ActionScript/Gc.h"
 #include "FIRe/ActionScript/Value.h"
+
+// ActionScriptObject (header): Property, PropertyMap, Object, PrimitiveObject, ArrayObject, SuperObject, Function, NativeFunction, FunctionCode, ScriptFunction, Scope.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   ActionScriptObject.h              Property, PropertyMap, Object, PrimitiveObject
+//   ArrayObject.h                     ArrayObject
+//   SuperObject.h                     SuperObject
+//   Function.h                        Function, NativeFunction, FunctionCode, ScriptFunction
+//   Scope.h                           Scope
+
+namespace LyN::FIRe::ActionScript {
+
+class Runtime;
+class Function;
+class Scope;
+class StageObject;
+class Object;
 
 // ActionScript objects (AVM1, docs/formats/fire.md 8.5): properties in creation order, each with
 // ASSetPropFlags' attributes, or virtual (Object.addProperty's getter and setter); the prototype
@@ -15,11 +35,6 @@
 // (get, set, has, delete, enumerate) follow Flash 8's rules (case-sensitive names: all nine movies
 // are SWF 8), with Ruffle (MIT) read for the edge cases. Subclasses: functions (function.h),
 // arrays, boxed primitives, `super` (builtins) and the display objects' (stage_object.h).
-namespace LyN::FIRe::ActionScript {
-
-class Runtime;
-class Function;
-
 // ASSetPropFlags' bits
 enum Attribute : u8 { kDontEnum = 1, kDontDelete = 2, kReadOnly = 4 };
 
@@ -123,6 +138,208 @@ public:
 private:
     Class cls_;
     Value value_;
+};
+
+// An Array: its elements are properties named by their indices and `length` (DontEnum |
+// DontDelete) a property too; setting an index past the end raises `length`, setting `length`
+// drops the elements past it (Flash 8's, after Ruffle's set_local, MIT). The Array methods are
+// generic over any object's `length` and indices (builtins/array.cpp).
+class ArrayObject : public Object {
+public:
+    explicit ArrayObject(Value proto);
+    Class cls() const override { return Class::Array; }
+
+protected:
+    bool setLocal(Runtime& rt, const std::string& name, const Value& value) override;
+};
+
+// An array-like object's `length` (ToInt32), elements and their names
+i32 arrayLength(Runtime& rt, Object* o);
+void setArrayLength(Runtime& rt, Object* o, i32 length);
+Value arrayElement(Runtime& rt, Object* o, i32 index);
+void setArrayElement(Runtime& rt, Object* o, i32 index, const Value& value);
+void deleteArrayElement(Runtime& rt, Object* o, i32 index);
+
+// "0", "1", ... as an index (no sign, no leading zeros), -1 if not one
+i32 arrayIndex(const std::string& name);
+
+// A call's arguments, and one of them (undefined past the end)
+using Args = std::span<const Value>;
+inline const Value& arg(Args args, size_t i) {
+    static const Value kUndefined;
+    return i < args.size() ? args[i] : kUndefined;
+}
+
+// `super` in a method (AS2's, compiled to a register or a local named "super"): `this` seen one
+// prototype level above the method's (Ruffle's SuperObject, MIT, read for it). `super(args)` runs
+// that level's __constructor__ on `this`; `super.m(args)` finds `m` from that level up and runs it
+// with `this`; `super.name` reads from that level up (so `super.__proto__` is the level's own).
+class SuperObject : public Object {
+public:
+    // `depth`: the prototype depth the running method was found at
+    SuperObject(Runtime& rt, Object* thisObj, u8 depth);
+    Class cls() const override { return Class::Super; }
+
+    Object* thisObject() const { return this_; }
+
+    // super(args)
+    Value construct(Runtime& rt, Args args);
+
+    // super.name(args)
+    Value callMethod(Runtime& rt, const std::string& name, Args args);
+
+    void trace(Tracer& t) override;
+
+protected:
+    bool getLocal(Runtime& rt, const std::string& name, Value& out) override;
+    bool hasLocal(Runtime& rt, const std::string& name) override;
+
+private:
+    Object* baseProto() const;
+
+    Object* this_;
+    u8 depth_;
+};
+
+// ActionScript functions (docs/formats/fire.md 8.5): native ones (the built-ins, FIRe's own) and
+// the movies' (DefineFunction, DefineFunction2: their parameters, registers and preload flags,
+// the scope and constant pool they close over, the clip they were defined on). A function is an
+// object; `new F` makes an object whose __proto__ is F.prototype and runs F on it.
+class Function : public Object {
+public:
+    explicit Function(Value proto) : Object(std::move(proto)) {}
+    Class cls() const override { return Class::Function; }
+
+    // Called with `this` (any value) and the prototype depth the method was found at (`super`)
+    virtual Value call(Runtime& rt, const Value& thisVal, Args args, u8 depth = 0) = 0;
+
+    // `new`: an object whose __proto__ is `prototype`, with __constructor__ (DontEnum), the
+    // function run on it (a native constructor's result is the result)
+    Value construct(Runtime& rt, Args args);
+
+    // The constructor run on an existing object (a registered class on a clip)
+    void constructOn(Runtime& rt, Object* object, Args args, u8 depth = 1);
+
+    // As a constructor (`super()`): the native constructor if there's one, else the function
+    virtual Value callConstructor(Runtime& rt, const Value& thisVal, Args args, u8 depth) {
+        return call(rt, thisVal, args, depth);
+    }
+
+protected:
+    virtual bool nativeConstructor() const { return false; }
+};
+
+using NativeFn = std::function<Value(Runtime& rt, const Value& thisVal, Args args)>;
+
+class NativeFunction : public Function {
+public:
+    // ctor: what `new` runs (its result is the result); without one, `fn`
+    NativeFunction(Value proto, NativeFn fn, NativeFn ctor = nullptr)
+        : Function(std::move(proto)), fn_(std::move(fn)), ctor_(std::move(ctor)) {}
+    Value call(Runtime& rt, const Value& thisVal, Args args, u8 depth = 0) override;
+    Value callConstructor(Runtime& rt, const Value& thisVal, Args args, u8 depth) override;
+    u64 calls() const { return calls_; }  // how often it ran (as/coverage.h)
+
+    // Per call shape (`this` and the arguments' types, as/coverage.h), kept only while the coverage is on
+    const std::map<std::string, u64>& signatures() const { return signatures_; }
+
+protected:
+    bool nativeConstructor() const override { return ctor_ != nullptr; }
+
+private:
+    NativeFn fn_, ctor_;
+    u64 calls_ = 0;
+    std::map<std::string, u64> signatures_;
+};
+
+using ConstantPool = std::vector<std::string>;
+
+// DefineFunction / DefineFunction2's record
+struct FunctionCode {
+    std::string name;
+    bool v2 = false;  // DefineFunction2
+    u8 registerCount = 0;
+    u16 flags = 0;  // DefineFunction2's: preload / suppress this, arguments, super; preload _root, _parent, _global
+    struct Param {
+        u8 reg = 0;  // 0: a named local
+        std::string name;
+    };
+
+    std::vector<Param> params;
+    std::span<const u8> code;
+
+    enum Flag : u16 {
+        kPreloadThis = 0x01,
+        kSuppressThis = 0x02,
+        kPreloadArguments = 0x04,
+        kSuppressArguments = 0x08,
+        kPreloadSuper = 0x10,
+        kSuppressSuper = 0x20,
+        kPreloadRoot = 0x40,
+        kPreloadParent = 0x80,
+        kPreloadGlobal = 0x100,
+    };
+};
+
+class ScriptFunction : public Function {
+public:
+    ScriptFunction(Value proto, std::shared_ptr<const FunctionCode> code, Scope* scope,
+                   std::shared_ptr<const ConstantPool> pool, StageObject* baseClip, u8 swfVersion)
+        : Function(std::move(proto)), code_(std::move(code)), scope_(scope), pool_(std::move(pool)),
+          baseClip_(baseClip), swfVersion_(swfVersion) {}
+
+    Value call(Runtime& rt, const Value& thisVal, Args args, u8 depth = 0) override;
+    void trace(Tracer& t) override;
+
+    const FunctionCode& code() const { return *code_; }
+    Scope* scope() const { return scope_; }
+    const std::shared_ptr<const ConstantPool>& pool() const { return pool_; }
+    StageObject* baseClip() const { return baseClip_; }
+    u8 swfVersion() const { return swfVersion_; }
+
+private:
+    std::shared_ptr<const FunctionCode> code_;
+    Scope* scope_;
+    std::shared_ptr<const ConstantPool> pool_;
+    StageObject* baseClip_;
+    u8 swfVersion_;
+};
+
+// The scope chain variables resolve through (docs/formats/fire.md 8.5): a function's locals, the
+// scopes it closed over (SWF 6+), the target clip, and _global at the bottom. Ruffle's (MIT)
+// Scope was read for the rules of `set` and `defineLocal`.
+class Scope : public GcCell {
+public:
+    enum class Kind : u8 { Global, Target, Local, With };
+
+    Scope(Scope* parent, Kind kind, Object* object) : parent_(parent), kind_(kind), object_(object) {}
+
+    Scope* parent() const { return parent_; }
+    Kind kind() const { return kind_; }
+    Object* object() const { return object_; }
+
+    // A copy of the chain with its target scope's object replaced (SetTarget, a clip's code)
+    static Scope* withTarget(Runtime& rt, Scope* scope, Object* clip);
+
+    // The first scope object that has the variable (on itself or its prototypes): its value and
+    // the object; undefined and null if none. A scope on a removed clip stands for `removed`.
+    Value resolve(Runtime& rt, const std::string& name, Object** holder, Object* removed);
+
+    // SetVariable: the first scope with the variable, or the target clip; else _global
+    void set(Runtime& rt, const std::string& name, const Value& value, Object* removed);
+
+    // DefineLocal: this scope's object (a `with` scope's own property, else its parent's)
+    void defineLocal(Runtime& rt, const std::string& name, const Value& value);
+
+    // Delete2's: from the first scope that has it
+    bool remove(Runtime& rt, const std::string& name);
+
+    void trace(Tracer& t) override;
+
+private:
+    Scope* parent_;
+    Kind kind_;
+    Object* object_;
 };
 
 }  // namespace LyN::FIRe::ActionScript

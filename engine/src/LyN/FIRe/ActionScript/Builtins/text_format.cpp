@@ -7,8 +7,8 @@
 #include <cmath>
 
 #include "FIRe/ActionScript/Builtins/Builtins.h"
-#include "FIRe/ActionScript/Conversions.h"
-#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/Value.h"
+#include "FIRe/ActionScript/ActionScriptObject.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "FIRe/Swf/EditText.h"
 #include "FIRe/Movie.h"

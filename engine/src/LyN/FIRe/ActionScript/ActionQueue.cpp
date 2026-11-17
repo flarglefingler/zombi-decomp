@@ -6,7 +6,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "FIRe/ActionScript/Activation.h"
-#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/ActionScriptObject.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "FIRe/ActionScript/StageObject.h"
 #include "Gear/Logging/DebugSwitches.h"
@@ -14,7 +14,6 @@
 #include "FIRe/Movie.h"
 #include "FIRe/DisplayList/MovieClip.h"
 #include "FIRe/ActionScript/Gc.h"
-#include "FIRe/ActionScript/ActionScriptObject.h"
 
 // The queued actions, the timelines' scripts and the interval timers (docs/formats/fire.md 8.5):
 //   ActionQueue      runs the init bucket first, then every other action first in first out

@@ -5,7 +5,7 @@
 
 #include "Gear/Types.h"
 #include "FIRe/ActionScript/Value.h"
-#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/ActionScriptObject.h"
 
 // The AVM1 action names and the ActionScript coverage census.
 //   actionName   the SWF specification's name of an action code, for the trace and the errors

@@ -916,6 +916,8 @@ Batches (about 50 sources each, cut between groups): **5.4a** (52 sources: `FIRe
 
 **Status (5.4a merged, 2026-11-17)**: `FIRePlayer`, `Manager`, `Draw`, `TextLayout`, `Interface`, `TextLines`, `Matrix`, `Movie`, `ActionNames` and `ActionQueue` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.4a"); no file of `LyN/FIRe` is built with `-ffp-contract=off`, so no group is mixed. `Manager` went through a temporary name (case-only target); `Matrix` was merged first as the hub. 52 sources became 20 files. The rewrite (20 files, 6,143 to 7,380 lines) cut no function (five giants were tried; each cut changed the compiled code) and changed no instruction (all 683 objects IDENTICAL).
 
+**Status (5.4b merged, 2026-11-17)**: `Value`, `ActionScriptObject`, `StageObject`, `Tweens`, `Builtins`, `PrimitiveBuiltins`, `ObjectBuiltins`, `GlobalBuiltins` and `ArrayBuiltins` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.4b"). **One group of the table is not merged**: `Gc` + `ActionScriptRuntime` (an include cycle: `ActionScriptObject.h` includes `Gc.h` and the runtime's header includes `ActionScriptObject.h`; two files, renamed only). `Builtins` went through a temporary name (case-only target). 51 sources became 24 files.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/FIRe/`
@@ -940,14 +942,14 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `Value` | 461 | `Arithmetic` 107; `Conversions` 138; `Operators` 155; `Value` 61 |  |
 | `ActionScriptObject` | 829 | `ArrayObject` 96; `Function` 176; `ActionScriptObject` 342; `Scope` 115; `SuperObject` 100 |  |
 | `StageObject` | 786 | `DisplayBounds` 101; `ExtendedEvents` 180; `StageObject` 505 |  |
-| `ActionScriptRuntime` | 613 | `Gc` 123; `ActionScriptRuntime` 490 |  |
+| `ActionScriptRuntime` | 613 | `Gc` 123; `ActionScriptRuntime` 490 | not merged (5.4b): an include cycle; two files, `ActionScriptRuntime` 490 and `Gc` 123 |
 | `Tweens` | 282 | `Ease` 93; `Tweens` 189 |  |
 
 `LyN/FIRe/ActionScript/Builtins/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Builtins` | 348 | `as_broadcaster` 101; `builtins` 43; `color` 92; `fire_globals` 55; `sound` 22; `Builtins` 35 | pair split by name (`Builtins.h` / `builtins.cpp`) |
+| `Builtins` | 348 | `as_broadcaster` 101; `builtins` 43; `color` 92; `fire_globals` 55; `sound` 22; `Builtins` 35 | pair split by name (`Builtins.h` / the old `builtins` source) |
 | `PrimitiveBuiltins` | 308 | `boolean_class` 40; `number_class` 77; `string_class` 191 |  |
 | `ObjectBuiltins` | 188 | `error` 36; `function_class` 52; `object_class` 100 |  |
 | `GlobalBuiltins` | 270 | `global_functions` 164; `math` 106 |  |

@@ -8,9 +8,8 @@
 #include <unordered_set>
 #include <vector>
 
-#include "FIRe/ActionScript/Function.h"
-#include "FIRe/ActionScript/Gc.h"
 #include "FIRe/ActionScript/ActionScriptObject.h"
+#include "FIRe/ActionScript/Gc.h"
 #include "FIRe/ActionScript/Value.h"
 
 namespace LyN::FIRe {

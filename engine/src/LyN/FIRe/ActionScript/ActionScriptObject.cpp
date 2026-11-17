@@ -2,10 +2,22 @@
 
 #include <algorithm>
 #include <unordered_set>
+#include <string>
 
-#include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "FIRe/ActionScript/StageObject.h"
+#include "FIRe/ActionScript/Value.h"
+#include "FIRe/ActionScript/ActionNames.h"
+#include "FIRe/ActionScript/Activation.h"
+
+// ActionScriptObject (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   ActionScriptObject.cpp            (no class of its own)
+//   ArrayObject.cpp                   (no class of its own)
+//   SuperObject.cpp                   (no class of its own)
+//   Function.cpp                      (no class of its own)
+//   Scope.cpp                         (no class of its own)
 
 namespace LyN::FIRe::ActionScript {
 
@@ -209,6 +221,209 @@ void Object::trace(Tracer& t) {
     }
 
     for (Object* i : interfaces_) t.mark(i);
+}
+
+ArrayObject::ArrayObject(Value proto) : Object(std::move(proto)) {
+    define("length", Value(0), kDontEnum | kDontDelete);
+}
+
+i32 arrayIndex(const std::string& name) {
+    if (name.empty() || name.size() > 10) return -1;
+    if (name.size() > 1 && name[0] == '0') return -1;
+    i64 v = 0;
+    for (char c : name) {
+        if (c < '0' || c > '9') return -1;
+        v = v * 10 + (c - '0');
+    }
+
+    return v > 0x7FFFFFFF ? -1 : i32(v);
+}
+
+bool ArrayObject::setLocal(Runtime& rt, const std::string& name, const Value& value) {
+    if (name == "length") {
+        const i32 newLength = rt.toInt32(value);
+        const Property* old = properties().find("length");
+        if (old && old->value.isNumber()) {
+            const i32 oldLength = ActionScript::toInt32(old->value.number());
+
+            // deleted as `delete` does: a DontDelete element stays (Ruffle's set_length, MIT)
+            for (i32 i = std::max(newLength, 0); i < oldLength; i++) {
+                const Property* e = properties().find(std::to_string(i));
+                if (e && !(e->attributes & kDontDelete)) properties().erase(std::to_string(i));
+            }
+        }
+
+        return false;  // then stored
+    }
+
+    const i32 index = arrayIndex(name);
+    if (index >= 0) {
+        const Property* len = properties().find("length");
+        const i32 length = len && len->value.isNumber() ? ActionScript::toInt32(len->value.number()) : 0;
+        if (index >= length) properties().insert("length").value = Value(f64(index) + 1);
+    }
+
+    return false;
+}
+
+i32 arrayLength(Runtime& rt, Object* o) { return rt.toInt32(o->get(rt, "length")); }
+
+void setArrayLength(Runtime& rt, Object* o, i32 length) { o->set(rt, "length", Value(length)); }
+
+Value arrayElement(Runtime& rt, Object* o, i32 index) { return o->get(rt, std::to_string(index)); }
+
+void setArrayElement(Runtime& rt, Object* o, i32 index, const Value& value) {
+    o->set(rt, std::to_string(index), value);
+}
+
+void deleteArrayElement(Runtime& rt, Object* o, i32 index) { o->remove(rt, std::to_string(index)); }
+
+// No `__proto__` of its own: what it reads comes from the level above's prototype, getters run
+// with `this` (Ruffle's SuperObject::proto and get_opt)
+SuperObject::SuperObject(Runtime&, Object* thisObj, u8 depth) : this_(thisObj), depth_(depth) {}
+
+Object* SuperObject::baseProto() const {
+    Object* p = this_;
+    for (u8 i = 0; i < depth_ && p; i++) p = p->proto().object();
+    return p;
+}
+
+bool SuperObject::getLocal(Runtime& rt, const std::string& name, Value& out) {
+    Object* base = baseProto();
+    Object* start = base ? base->proto().object() : nullptr;
+    u8 depth = 0;
+
+    return start && start->find(rt, name, Value(this_), out, depth, true);
+}
+
+bool SuperObject::hasLocal(Runtime& rt, const std::string& name) {
+    Object* base = baseProto();
+    Object* start = base ? base->proto().object() : nullptr;
+    return start && start->has(rt, name);
+}
+
+Value SuperObject::construct(Runtime& rt, Args args) {
+    Object* base = baseProto();
+    if (!base) return Value();
+    Value ctor;
+    u8 depth = 0;
+    if (!base->find(rt, "__constructor__", Value(base), ctor, depth, false)) return Value();  // no __resolve
+    Function* f = ctor.object() ? ctor.object()->asFunction() : nullptr;
+    if (!f) return Value();
+
+    return f->callConstructor(rt, Value(this_), args, u8(depth_ + 1));  // (a native class its constructor)
+}
+
+Value SuperObject::callMethod(Runtime& rt, const std::string& name, Args args) {
+    Object* base = baseProto();
+    Object* start = base ? base->proto().object() : nullptr;
+    if (!start) return Value();
+    Value fn;
+    u8 depth = 0;
+    if (!start->find(rt, name, Value(this_), fn, depth, true)) return Value();
+    Function* f = fn.object() ? fn.object()->asFunction() : nullptr;
+    if (!f) return Value();
+
+    return f->call(rt, Value(this_), args, u8(depth_ + depth + 1));
+}
+
+void SuperObject::trace(Tracer& t) {
+    Object::trace(t);
+    t.mark(this_);
+}
+
+// Ruffle's FunctionObject::construct (core/src/avm1/function.rs, MIT): the new object's
+// __proto__ is the function's `prototype`; `__constructor__` (DontEnum) is the function (SWF 7+
+// don't set `constructor`); a script constructor's return value is ignored
+Value Function::construct(Runtime& rt, Args args) {
+    Object* object = rt.heap().make<Object>(get(rt, "prototype"));
+    object->define("__constructor__", Value(this), kDontEnum);
+    if (rt.swfVersion() < 7) object->define("constructor", Value(this), kDontEnum);
+    const Value result = callConstructor(rt, Value(object), args, 1);
+
+    return nativeConstructor() ? result : Value(object);
+}
+
+void Function::constructOn(Runtime& rt, Object* object, Args args, u8 depth) {
+    object->define("__constructor__", Value(this), kDontEnum);
+    if (rt.swfVersion() < 7) object->define("constructor", Value(this), kDontEnum);
+    callConstructor(rt, Value(object), args, depth);
+}
+
+Value NativeFunction::call(Runtime& rt, const Value& thisVal, Args args, u8 depth) {
+    calls_++;
+    if (coverage().enabled) signatures_[callSignature(thisVal, args)]++;
+    return fn_ ? fn_(rt, thisVal, args) : Value();
+}
+
+Value NativeFunction::callConstructor(Runtime& rt, const Value& thisVal, Args args, u8 depth) {
+    return ctor_ ? ctor_(rt, thisVal, args) : call(rt, thisVal, args, depth);
+}
+
+Value ScriptFunction::call(Runtime& rt, const Value& thisVal, Args args, u8 depth) {
+    return Activation::runFunction(rt, *this, thisVal, args, depth);
+}
+
+void ScriptFunction::trace(Tracer& t) {
+    Function::trace(t);
+    t.mark(scope_);
+    t.mark(baseClip_);
+}
+
+namespace {
+bool removedClip(Object* o) {
+    return o && o->cls() == Object::Class::Stage && !static_cast<StageObject*>(o)->display();
+}
+}  // namespace
+
+Scope* Scope::withTarget(Runtime& rt, Scope* scope, Object* clip) {
+    if (!scope) return nullptr;
+    if (scope->kind_ == Kind::Target) return rt.heap().make<Scope>(scope->parent_, Kind::Target, clip);
+    return rt.heap().make<Scope>(withTarget(rt, scope->parent_, clip), scope->kind_, scope->object_);
+}
+
+Value Scope::resolve(Runtime& rt, const std::string& name, Object** holder, Object* removed) {
+    for (Scope* s = this; s; s = s->parent_) {
+        Object* o = removedClip(s->object_) ? removed : s->object_;
+        if (o && o->has(rt, name)) {
+            if (holder) *holder = o;
+            return o->get(rt, name);
+        }
+    }
+
+    if (holder) *holder = nullptr;
+    return Value();
+}
+
+void Scope::set(Runtime& rt, const std::string& name, const Value& value, Object* removed) {
+    const bool gone = removedClip(object_);
+    if (!gone && (kind_ == Kind::Target || object_->has(rt, name))) {
+        object_->set(rt, name, value);
+    } else if (parent_) {
+        parent_->set(rt, name, value, removed);
+    } else {
+        object_->set(rt, name, value);
+    }
+}
+
+void Scope::defineLocal(Runtime& rt, const std::string& name, const Value& value) {
+    if (kind_ == Kind::With && parent_ && !object_->hasOwn(name)) {
+        parent_->defineLocal(rt, name, value);
+        return;
+    }
+
+    object_->set(rt, name, value);
+}
+
+bool Scope::remove(Runtime& rt, const std::string& name) {
+    for (Scope* s = this; s; s = s->parent_)
+        if (s->object_->has(rt, name)) return s->object_->remove(rt, name);
+    return false;
+}
+
+void Scope::trace(Tracer& t) {
+    t.mark(parent_);
+    t.mark(object_);
 }
 
 }  // namespace LyN::FIRe::ActionScript

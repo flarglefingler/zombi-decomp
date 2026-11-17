@@ -5,15 +5,11 @@
 
 #include "Gear/Logging/Log.h"
 #include "FIRe/ActionScript/ActionNames.h"
-#include "FIRe/ActionScript/Arithmetic.h"
-#include "FIRe/ActionScript/ArrayObject.h"
+#include "FIRe/ActionScript/Value.h"
+#include "FIRe/ActionScript/ActionScriptObject.h"
 #include "FIRe/ActionScript/Builtins/movie_clip_methods.h"
-#include "FIRe/ActionScript/Conversions.h"
-#include "FIRe/ActionScript/Operators.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
-#include "FIRe/ActionScript/Scope.h"
 #include "FIRe/ActionScript/StageObject.h"
-#include "FIRe/ActionScript/SuperObject.h"
 #include "FIRe/DisplayList/MovieClip.h"
 #include "Gear/Logging/Trace.h"
 

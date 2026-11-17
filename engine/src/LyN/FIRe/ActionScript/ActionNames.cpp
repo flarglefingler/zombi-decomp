@@ -7,7 +7,6 @@
 #include <unistd.h>
 
 #include "Gear/Types.h"
-#include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptObject.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "Gear/Logging/DebugSwitches.h"

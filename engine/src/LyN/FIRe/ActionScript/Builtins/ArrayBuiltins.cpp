@@ -1,16 +1,20 @@
-// Array (ASconstructor 252; "push,pop,concat,shift,unshift,slice,join,splice,toString,sort,reverse,
-// sortOn"; the sort constants on the class). The methods are generic over `length` and the index
-// properties, after Ruffle's array.rs (MIT).
 #include <algorithm>
 
-#include "FIRe/ActionScript/ArrayObject.h"
+#include "FIRe/ActionScript/ActionScriptObject.h"
 #include "FIRe/ActionScript/Builtins/Builtins.h"
-#include "FIRe/ActionScript/Conversions.h"
-#include "FIRe/ActionScript/Function.h"
+#include "FIRe/ActionScript/Value.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
+
+// ArrayBuiltins (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   array.cpp                         (no class of its own)
 
 namespace LyN::FIRe::ActionScript {
 
+// Array (ASconstructor 252; "push,pop,concat,shift,unshift,slice,join,splice,toString,sort,reverse,
+// sortOn"; the sort constants on the class). The methods are generic over `length` and the index
+// properties, after Ruffle's array.rs (MIT).
 namespace {
 
 Object* self(Runtime& rt, const Value& thisVal) {
