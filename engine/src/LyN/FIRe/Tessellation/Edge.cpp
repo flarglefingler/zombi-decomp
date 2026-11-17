@@ -1,6 +1,6 @@
 #include "FIRe/Tessellation/Edge.h"
 
-#include "FIRe/Tessellation/fix16.h"
+#include "FIRe/Tessellation/Fix16Math.h"
 
 namespace LyN::FIRe::Tessellation {
 

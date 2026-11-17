@@ -1,9 +1,100 @@
-#include "FIRe/Tessellation/coverage.h"
-#include "FIRe/Tessellation/Segments.h"
+#include "FIRe/Tessellation/Mesh.h"
 
-#include "FIRe/Tessellation/fix16.h"
+#include "FIRe/Tessellation/Strip.h"
+#include "FIRe/Tessellation/Sweep.h"
+#include "Gear/Types.h"
+#include "FIRe/Tessellation/Fix16Math.h"
+
+// Mesh (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   mesh.cpp                           (no class of its own)
+//   coverage.cpp                       (no class of its own)
+//   Segments.cpp                       (no class of its own)
 
 namespace LyN::FIRe::Tessellation {
+
+std::vector<std::vector<f32>> tessellateFills(const std::vector<FillPaths>& records, u32 scale) {
+    const size_t count = records.size();
+    std::vector<std::vector<f32>> out(count);
+    std::vector<Arena> arenas(count);
+    std::vector<RegionList> lists(count);
+    std::vector<bool> swept(count, false);
+
+    for (size_t i = 0; i < count; i++) {
+        const FillPaths& record = records[i];
+        if (record.paths.empty()) continue;
+        if (record.flags & 1) continue;  // a stroke: its mesh is the stroker's
+        EdgeNode* edges = buildEdges(arenas[i], scale, record);
+        if (!edges) continue;
+        swept[i] = sweep(arenas[i], edges, kTolerance, lists[i]);
+    }
+
+    // the fills that share an edge with another are cut at the rows where the regions of them all
+    // begin or end (0xB3D920)
+    std::vector<const RegionList*> shared;
+    for (size_t i = 0; i < count; i++)
+        if (swept[i] && (records[i].flags & 0x20)) shared.push_back(&lists[i]);
+    RowMask mask;
+    const bool haveMask = !shared.empty() && buildRowMask(shared, mask);
+
+    for (size_t i = 0; i < count; i++) {
+        if (!swept[i]) continue;
+        const bool cut = (records[i].flags & 0x20) && haveMask;
+        if (cut) coverage().maskedFills++;
+        if (records[i].flags & 0x20) coverage().fillsSharedEdge++;
+        if (records[i].flags & 0x80) coverage().fillsWinding++;
+        hairlines(lists[i], out[i]);
+        triangulate(lists[i], cut ? &mask : nullptr, out[i]);
+    }
+
+    return out;
+}
+
+std::string Coverage::describe() const {
+    std::string s;
+    auto line = [&](const char* name, u64 v) { s += Gear::format("  %-18s %llu\n", name, (unsigned long long)v); };
+    s += "segments (0xADD5D0)\n";
+    line("monotoneSplits", monotoneSplits);
+    line("halvings", halvings);
+    line("droppedDepth", droppedDepth);
+    line("clampedControls", clampedControls);
+    line("flatCurves", flatCurves);
+    line("swappedEdges", swappedEdges);
+    s += "sweep (0xB3F210)\n";
+    line("flushes", flushes);
+    line("windingFlushes", windingFlushes);
+    line("startFlushes", startFlushes);
+    line("endFlushes", endFlushes);
+    line("orderFlushes", orderFlushes);
+    line("resorts", resorts);
+    line("bandsExtended", bandsExtended);
+    line("bandsContinued", bandsContinued);
+    line("regionsNew", regionsNew);
+
+    s += "triangles (0xB3D420, 0xB52FA0, 0xB3E2B0)\n";
+    line("fillsSharedEdge", fillsSharedEdge);
+    line("fillsWinding", fillsWinding);
+    line("maskedFills", maskedFills);
+    line("maskCuts", maskCuts);
+    line("crossings", crossings);
+    line("singleSteps", singleSteps);
+    line("turnRounds", turnRounds);
+    line("hairlineFans", hairlineFans);
+    s += "strokes (0xB521E0)\n";
+    line("strokes", strokes);
+    line("strokeCurves", strokeCurves);
+    line("strokeLines", strokeLines);
+    line("strokeHinted", strokeHinted);
+    line("strokeSplits", strokeSplits);
+    line("joinArcs", joinArcs);
+    line("joinLines", joinLines);
+    line("capsOpen", capsOpen);
+    line("pathsClosed", pathsClosed);
+    line("dots", dots);
+
+    return s;
+}
 
 namespace {
 

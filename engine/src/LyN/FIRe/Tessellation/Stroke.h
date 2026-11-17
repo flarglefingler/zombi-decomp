@@ -1,6 +1,6 @@
 #pragma once
 
-#include "FIRe/Tessellation/Segments.h"
+#include "FIRe/Tessellation/Mesh.h"
 
 namespace LyN::FIRe::Tessellation {
 

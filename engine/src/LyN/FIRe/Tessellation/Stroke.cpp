@@ -1,11 +1,10 @@
-#include "FIRe/Tessellation/coverage.h"
+#include "FIRe/Tessellation/Mesh.h"
 #include "FIRe/Tessellation/Stroke.h"
 
 #include <algorithm>
 #include <vector>
 
-#include "FIRe/Tessellation/fix16.h"
-#include "FIRe/Tessellation/trig.h"
+#include "FIRe/Tessellation/Fix16Math.h"
 
 namespace LyN::FIRe::Tessellation {
 

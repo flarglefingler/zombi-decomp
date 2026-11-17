@@ -1,4 +1,4 @@
-#include "FIRe/Tessellation/coverage.h"
+#include "FIRe/Tessellation/Mesh.h"
 #include "FIRe/Tessellation/Sweep.h"
 
 #include <algorithm>

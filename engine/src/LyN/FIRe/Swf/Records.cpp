@@ -2,6 +2,13 @@
 
 #include "Gear/Bytes.h"
 
+// Records (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Records.cpp                        (no class of its own)
+//   EditText.cpp                       (no class of its own)
+//   PlaceObject.cpp                    (no class of its own)
+
 namespace LyN::FIRe {
 
 bool ColorTransform::isIdentity() const {
@@ -145,6 +152,112 @@ Rgba TagReader::rgba() {
 void TagReader::skip(size_t n) {
     if (pos_ + n > data_.size()) throw Gear::LoadError("fire: tag too short");
     pos_ += n;
+}
+
+EditTextDef parseEditText(std::span<const u8> payload) {
+    EditTextDef e;
+    TagReader r(payload);
+    e.id = r.u16_();
+    {
+        BitReader bits(payload, r.pos());
+        e.bounds = readRect(bits);
+        r.seek(bits.bytePos());
+    }
+
+    // the two flag bytes, the first's high bit HasText
+    const u8 hi = r.u8_(), lo = r.u8_();
+    e.flags = u16(hi << 8 | lo);
+    if (e.has(EditTextDef::kHasFont)) e.fontId = r.u16_();
+    if (e.has(EditTextDef::kHasFontClass)) e.fontClass = r.cstr();
+    if (e.has(EditTextDef::kHasFont) || e.has(EditTextDef::kHasFontClass)) e.height = r.u16_();
+    if (e.has(EditTextDef::kHasTextColor)) e.color = r.rgba();
+    if (e.has(EditTextDef::kHasMaxLength)) e.maxLength = r.u16_();
+    if (e.has(EditTextDef::kHasLayout)) {
+        e.align = r.u8_();
+        e.leftMargin = r.u16_();
+        e.rightMargin = r.u16_();
+        e.indent = r.u16_();
+        e.leading = r.i16_();
+    }
+
+    e.variableName = r.cstr();
+    if (e.has(EditTextDef::kHasText)) e.initialText = r.cstr();
+    return e;
+}
+
+namespace {
+
+// The FILTERLIST's filters' sizes (SWF 8), so the list can be stepped over
+size_t filterSize(u8 id, std::span<const u8> d, size_t pos) {
+    switch (id) {
+        case 0:
+            return 23;  // drop shadow
+        case 1:
+            return 9;   // blur
+        case 2:
+            return 15;  // glow
+        case 3:
+            return 27;  // bevel
+        case 4:
+        case 7:  // gradient glow / bevel: the colour count, its colours and ratios, then 19 bytes
+            if (pos >= d.size()) break;
+            return 1 + 5 * size_t(d[pos]) + 19;
+        case 5:  // convolution: u8 x, u8 y, f32 divisor, f32 bias, x * y f32, rgba, flags
+            if (pos + 1 >= d.size()) break;
+            return 2 + 8 + 4 * size_t(d[pos]) * d[pos + 1] + 5;
+        case 6:
+            return 80;  // colour matrix
+    }
+
+    throw Gear::LoadError(Gear::format("fire: filter %u", id));
+}
+
+}  // namespace
+
+PlaceObject parsePlaceObject(u16 tagCode, std::span<const u8> payload) {
+    PlaceObject p;
+    TagReader r(payload);
+    const u8 flags = r.u8_();
+    const u8 flags3 = tagCode == 70 ? r.u8_() : 0;
+
+    p.move = flags & 0x01;
+    p.depth = r.u16_();
+    if (tagCode == 70 && ((flags3 & 0x08) || ((flags3 & 0x10) && (flags & 0x02)))) p.className = r.cstr();
+    if (flags & 0x02) p.character = r.u16_();
+    if (flags & 0x04) {
+        BitReader bits(payload, r.pos());
+        p.matrix = readMatrix(bits);
+        r.seek(bits.bytePos());
+    }
+
+    if (flags & 0x08) {
+        BitReader bits(payload, r.pos());
+        p.colorTransform = readColorTransform(bits, true);
+        r.seek(bits.bytePos());
+    }
+
+    if (flags & 0x10) p.ratio = r.u16_();
+    if (flags & 0x20) p.name = r.cstr();
+    if (flags & 0x40) p.clipDepth = r.u16_();
+    if (tagCode == 70) {
+        if (flags3 & 0x01) {
+            const u8 n = r.u8_();
+            for (u32 i = 0; i < n; i++) {
+                PlaceObject::Filter f;
+                f.id = r.u8_();
+                const size_t size = filterSize(f.id, payload, r.pos());
+                f.data = payload.subspan(r.pos(), std::min(size, payload.size() - r.pos()));
+                r.skip(size);
+                p.filters.push_back(f);
+            }
+        }
+
+        if (flags3 & 0x02) p.blendMode = r.u8_();
+        if (flags3 & 0x04) p.cacheAsBitmap = r.u8_() != 0;
+    }
+
+    if (flags & 0x80) p.clipActions = r.rest();
+    return p;
 }
 
 }  // namespace LyN::FIRe

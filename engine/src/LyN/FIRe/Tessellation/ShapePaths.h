@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "FIRe/Swf/SwfShape.h"
-#include "FIRe/Tessellation/Segments.h"
+#include "FIRe/Swf/Shape.h"
+#include "FIRe/Tessellation/Mesh.h"
 
 namespace LyN::FIRe::Tessellation {
 

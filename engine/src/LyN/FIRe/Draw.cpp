@@ -8,17 +8,16 @@
 #include <map>
 
 #include "Gear/Logging/Log.h"
-#include "FIRe/Swf/EditText.h"
+#include "FIRe/Swf/Records.h"
 #include "FIRe/TextLayout.h"
 #include "FIRe/Movie.h"
 #include "FIRe/DisplayList/MovieClip.h"
 #include "FIRe/FIRePlayer.h"
 #include "FIRe/Interface.h"
-#include "FIRe/DisplayList/TextField.h"
-#include "FIRe/Tessellation/trig.h"
-#include "FIRe/Swf/SwfShape.h"
-#include "FIRe/Tessellation/mesh.h"
-#include "FIRe/Tessellation/scale.h"
+#include "FIRe/DisplayList/DisplayObject.h"
+#include "FIRe/Tessellation/Fix16Math.h"
+#include "FIRe/Swf/Shape.h"
+#include "FIRe/Tessellation/Mesh.h"
 #include "FIRe/Tessellation/ShapePaths.h"
 #include "FIRe/Tessellation/Stroke.h"
 #include "FIRe/Tessellation/Strip.h"
@@ -583,7 +582,7 @@ void drawObject(Context& context, const DisplayObject& object, const Matrix& par
             drawText(context, static_cast<const TextField&>(object), matrix, transform, blend);
             break;
         case DisplayObject::Kind::MorphShape: {
-            // [I] its shape at the object's ratio (FIRe/Swf/MorphShape.h), drawn as a shape
+            // [I] its shape at the object's ratio (FIRe/Swf/Shape.h), drawn as a shape
             const MorphShape& morph = static_cast<const MorphShapeObject&>(object).morph();
             drawShape(context, context.player.morphShape(morph, object.ratio()), object.movie(), matrix, transform,
                       blend);

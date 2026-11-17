@@ -8,7 +8,7 @@
 #include "FIRe/ActionScript/ActionNames.h"
 #include "FIRe/Movie.h"
 #include "FIRe/FIRePlayer.h"
-#include "FIRe/DisplayList/TextField.h"
+#include "FIRe/DisplayList/DisplayObject.h"
 
 namespace LyN::FIRe {
 

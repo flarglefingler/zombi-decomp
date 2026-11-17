@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "FIRe/ActionScript/X87.h"
-#include "FIRe/Tessellation/trig.h"
+#include "FIRe/Tessellation/Fix16Math.h"
 
 // FIRe's matrices as the exe computes them (docs/formats/fire.md 8.13): the 16.16 integer arithmetic of the
 // Matrix class (product, inverse, point and vector transforms, the stage's matrix, the device's float matrix)

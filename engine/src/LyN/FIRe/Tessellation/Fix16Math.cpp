@@ -1,10 +1,107 @@
-#include "FIRe/Tessellation/trig.h"
+#include "FIRe/Tessellation/Fix16Math.h"
 
 #include <cmath>
 
-#include "FIRe/Tessellation/fix16.h"
+// Fix16Math (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   fix16.cpp                          (no class of its own)
+//   scale.cpp                          (no class of its own)
+//   trig.cpp                           (no class of its own)
 
 namespace LyN::FIRe::Tessellation {
+
+namespace {
+
+// 0xD0AA48: floor(16 sqrt(i))
+u32 table(u32 i) { return u32(std::floor(16.0 * std::sqrt(f64(i)))); }
+
+}  // namespace
+
+u32 isqrt(u32 v) {
+    if (v < 0x10000) {
+        if (v < 0x100) return table(v) >> 4;
+        u32 guess;
+        if (v < 0x1000)
+            guess = v < 0x400 ? (table(v >> 2) >> 3) + 1 : (table(v >> 4) >> 2) + 1;
+        else
+            guess = v < 0x4000 ? (table(v >> 6) >> 1) + 1 : table(v >> 8) + 1;
+        if (guess * guess > v) guess--;
+
+        return guess;
+    }
+
+    u32 guess;
+    bool twice = false;
+    if (v < 0x1000000) {
+        if (v < 0x100000)
+            guess = v < 0x40000 ? table(v >> 10) * 2 : table(v >> 12) << 2;
+        else
+            guess = v < 0x400000 ? table(v >> 14) << 3 : table(v >> 16) << 4;
+    } else {
+        twice = true;
+        if (v < 0x10000000)
+            guess = v < 0x4000000 ? table(v >> 18) << 5 : table(v >> 20) << 6;
+        else
+            guess = v < 0x40000000 ? table(v >> 22) << 7 : table(v >> 24) << 8;
+    }
+
+    if (twice) guess = (guess + v / guess + 1) >> 1;
+    guess = (guess + v / guess + 1) >> 1;
+    if (guess * guess > v) guess--;
+    return guess;
+}
+
+u32 matrixScale(const i32 m[4]) {
+    // d a - c b as 64 bits (IMUL), negated if below 0
+    i64 det = i64(m[3]) * i64(m[0]) - i64(m[2]) * i64(m[1]);
+    u64 abs = det < 0 ? u64(0) - u64(det) : u64(det);
+    if (abs < 0xFFFFFFFFull || (det < 0 && i64(abs) < 0)) return isqrt(u32(abs));
+
+    return isqrt(u32(abs >> 16)) << 8;
+}
+
+int scaleExponent(i32 request, i32 cached) {
+    int e = 0;
+    if (cached < request) {
+        if (i32(u32(cached) * 2u) < request) {
+            int step;
+            do {
+                e++;
+                step = e + 1;
+            } while (i32(u32(cached) << (step & 31)) < request);
+
+            return e;
+        }
+    } else if (request < cached) {
+        i32 half = cached >> 1;
+        while (request < half) {
+            half = cached >> ((e + 2) & 31);
+            e++;
+        }
+
+        e = -e;
+    }
+
+    return e;
+}
+
+i32 scaleAtExponent(i32 cached, int exponent) {
+    if (exponent < 0) {
+        i32 s = cached >> ((-exponent) & 31);
+        return s < 0x20 ? 0x20 : s;
+    }
+
+    i32 s = i32(u32(cached) << (exponent & 31));
+    return s > 0x8000000 ? 0x8000000 : s;
+}
+
+// 0xB3C8E0
+u32 inverseScale(i32 scale) {
+    if (scale == 0) return 0x7FFFFFFF;
+    if (scale == 0x7FFFFFFF || scale == i32(0x80000000)) return 0;
+    return u32(i64(1) * (i64(1) << 32) / i64(scale));
+}
 
 namespace {
 

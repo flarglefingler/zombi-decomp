@@ -15,7 +15,7 @@
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "FIRe/ActionScript/X87.h"
 #include "FIRe/Draw.h"
-#include "FIRe/DisplayList/TextField.h"
+#include "FIRe/DisplayList/DisplayObject.h"
 #include "Resource/ResourceContainer.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Trace.h"
