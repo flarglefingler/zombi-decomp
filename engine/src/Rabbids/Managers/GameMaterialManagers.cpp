@@ -1,10 +1,17 @@
-#include "Rabbids/Managers/gmat_manager.h"
+#include "Rabbids/Managers/GameMaterialManagers.h"
 
 #include <cmath>
 
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Reflection/Reflection.h"
+#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
+
+// GameMaterialManagers (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   gmat_manager.cpp                  (no class of its own)
+//   material_association_manager.cpp  (no class of its own)
 
 namespace Rabbids {
 
@@ -158,6 +165,24 @@ f32 GMatManager::audioStimulus(i32 gameMaterial, f32 speed, f32 maxSpeed) const 
     }
 
     return 0.0f;
+}
+
+MaterialAssociationManager::MaterialAssociationManager(const reflx::View& values) {
+    for (size_t i = 0, n = values.arraySize("m_AssocList"); i < n; ++i) {
+        const reflx::View row = values.element("m_AssocList", i);
+        associations_.push_back({row.structField("m_HumanMtaId").i32Field("m_value").value_or(0),
+                                 row.structField("m_ZombieMtaId").i32Field("m_value").value_or(0)});
+    }
+}
+
+void MaterialAssociationManager::init() {
+    if (CharactersCyclingManager* c = CharactersCyclingManager::instance()) c->materialAssociationsSet(this);
+}
+
+i32 MaterialAssociationManager::zombieMaterial(i32 humanMaterial) const {
+    for (const Association& row : associations_)
+        if (row.human == humanMaterial) return row.zombie;
+    return humanMaterial;
 }
 
 }  // namespace Rabbids

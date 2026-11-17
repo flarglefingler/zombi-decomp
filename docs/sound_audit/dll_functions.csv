@@ -2,7 +2,7 @@ address,size,SND natives called,interfaces used,status,evidence (first citation)
 0x1000c320,0x570,,"slib::ai,snk::Interface,snf::Interface,snl::Interface",MIRRORED,engine/src/Rabbids/Library/Library.cpp:147,
 0x1001f5d0,0x130,,slib::ai,MIRRORED,engine/src/Rabbids/Triggers/TriggerExec.cpp:95,
 0x10033c10,0x530,,snf::Interface,MIRRORED,engine/src/Rabbids/Triggers/TriggerTest.h:28,
-0x10034320,0x90,,slib::ai,MIRRORED,engine/src/Rabbids/Triggers/trigger_test_sound.cpp:12,
+0x10034320,0x90,,slib::ai,MIRRORED,engine/src/Rabbids/Triggers/TriggerTest.cpp:262,
 0x10039c30,0x60,SND_InstanceIsPlayingx1,,MIRRORED,engine/src/Rabbids/Audio/SoundPlayers.h:61,
 0x10039c90,0x50,SND_InstanceIsPlayingx1,,NOT-A-USER,,helper: any instance of a list still playing (called by the pause menu 0x101A0290)
 0x10039ce0,0x60,,slib::ai,MIRRORED,engine/src/Rabbids/Puppet/Puppet.cpp:462,
@@ -20,7 +20,7 @@ address,size,SND natives called,interfaces used,status,evidence (first citation)
 0x10056e20,0x400,SND_InstanceParamSetx1,,MIRRORED,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityReload.cpp:195,
 0x1005d8f0,0xb0,COB_GMATGetSoundx1,,MIRRORED,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.cpp:689,
 0x1007aec0,0x350,SND_InstanceParamSetx1,,MIRRORED,engine/src/Rabbids/Puppet/Steering.h:20,
-0x100db340,0xe20,SND_InstanceParamSetx1,,MIRRORED,engine/src/Rabbids/Managers/gmat_manager.h:13,
+0x100db340,0xe20,SND_InstanceParamSetx1,,MIRRORED,engine/src/Rabbids/Managers/GameMaterialManagers.h:21,
 0x100dc1f0,0x2c0,,slib::ai,MIRRORED,engine/src/Rabbids/Entity/Actor.h:210,
 0x100e09f0,0x160,,slib::ai,MIRRORED,engine/src/Rabbids/Player/PlayableActor/PlayableActor.cpp:359,
 0x100f9e30,0x390,SND_InstanceStopx1,,MIRRORED,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp:1145,

@@ -5,7 +5,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Entity/Entity.h"
-#include "Rabbids/Managers/gmat_manager.h"
+#include "Rabbids/Managers/GameMaterialManagers.h"
 #include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Library/MsvcRuntime.h"

@@ -7,7 +7,7 @@
 
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Bunnies/Horde/AI_Horde.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Trace.h"

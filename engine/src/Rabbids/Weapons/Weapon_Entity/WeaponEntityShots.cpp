@@ -4,7 +4,7 @@
 #include "Abi/Physics.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Library/Library.h"
-#include "Rabbids/Managers/gmat_manager.h"
+#include "Rabbids/Managers/GameMaterialManagers.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Math/Vector.h"

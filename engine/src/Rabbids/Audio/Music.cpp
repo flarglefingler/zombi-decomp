@@ -2,7 +2,7 @@
 
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Library/Library.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // Music (source): the background music of the game.

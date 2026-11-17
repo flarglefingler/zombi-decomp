@@ -8,7 +8,7 @@
 #include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Abi/Physics.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Audio/SoundManager.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Player/Inventory.h"

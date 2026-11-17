@@ -5,7 +5,7 @@
 #include "Rabbids/Camera/BaseCameras.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Entity/EntityCommand.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveObjects.h"
@@ -20,7 +20,6 @@
 #include "Rabbids/Flow/cheat_gate.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
-#include "Rabbids/Managers/AchievementManager.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Puppet/Puppet.h"
 

@@ -2,7 +2,7 @@
 
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Library/Library.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 
 namespace Rabbids {

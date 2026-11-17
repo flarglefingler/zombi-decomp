@@ -13,7 +13,7 @@
 #include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Library/MsvcRuntime.h"
-#include "Rabbids/Managers/material_association_manager.h"
+#include "Rabbids/Managers/GameMaterialManagers.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/Puppet/Outfits/EnumManagers.h"
 #include "Rabbids/Reflection/Reflection.h"

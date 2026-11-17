@@ -484,7 +484,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `TriggerExecDisplay` | 273 | `trigger_exec_dialog` 56; `trigger_exec_display_text` 87; `trigger_exec_minimap` 51; `trigger_exec_scanner` 45; `trigger_exec_shortcuts` 34 |  |
 | `TriggerExecPlayer` | 543 | `trigger_exec_events` 228; `trigger_exec_player` 315 |  |
 | `TriggerExecObjects` | 645 | `trigger_exec_objects` 284; `trigger_exec_paf` 185; `trigger_exec_physics` 89; `trigger_exec_zombies` 87 |  |
-| `TriggerTest` | 445 | `trigger_test` 70; `trigger_test_inventory` 57; `trigger_test_missions` 120; `trigger_test_sound` 30; `trigger_test_spawners` 71; `TriggerTest` 97 | pair split by name (`TriggerTest.h` / `trigger_test.cpp`) |
+| `TriggerTest` | 445 | `trigger_test` 70; `trigger_test_inventory` 57; `trigger_test_missions` 120; `trigger_test_sound` 30; `trigger_test_spawners` 71; `TriggerTest` 97 | pair split by name (`TriggerTest.h` / `TriggerTest.cpp`) |
 | `TriggerTestObjects` | 712 | `trigger_test_actors` 256; `trigger_test_objects` 456 |  |
 | `TriggerTestGamePad` | 284 | `trigger_test_dialog` 19; `trigger_test_door_picking` 80; `trigger_test_drc` 69; `trigger_test_scanner` 116 |  |
 
@@ -493,7 +493,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `AIManager` | 404 | `AchievementManager` 162; `ai_manager` 242 | hub: header included by 47 files |
-| `GameManager` | 745 | `game_manager` 102; `game_manager_items` 24; `game_manager_markers` 74; `game_manager_prohibited_zones` 42; `game_manager_scanner` 31; `game_manager_shortcuts` 132; `game_manager_weapons` 77; `GameManager` 263 | pair split by name (`GameManager.h` / `game_manager.cpp`); hub: header included by 97 files |
+| `GameManager` | 745 | `game_manager` 102; `game_manager_items` 24; `game_manager_markers` 74; `game_manager_prohibited_zones` 42; `game_manager_scanner` 31; `game_manager_shortcuts` 132; `game_manager_weapons` 77; `GameManager` 263 | pair split by name (`GameManager.h` / `GameManager.cpp`); hub: header included by 97 files |
 | `GameMaterialManagers` | 306 | `gmat_manager` 252; `material_association_manager` 54 |  |
 
 ### 4.7 Flow, Save, UserInterface (Menus, DialogManager, Hud)

@@ -1649,12 +1649,12 @@ engine/src/rabbids/inventory/inventory.h,engine/src/Rabbids/Player/Inventory.h,m
 engine/src/rabbids/library.cpp,engine/src/Rabbids/Library/Library.cpp,move,,Rabbids,
 engine/src/rabbids/local_time.cpp,engine/src/Rabbids/Library/MsvcRuntime.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
 engine/src/rabbids/local_time.h,engine/src/Rabbids/Library/MsvcRuntime.h,move,,Rabbids,merged in wave 4 (merge 1/3)
-engine/src/rabbids/managers/achievement_manager/achievement_manager.cpp,engine/src/Rabbids/Managers/AIManager.cpp,merge-into,Managers/AIManager,Rabbids,merge 2/2; file=AchievementManager.cpp
-engine/src/rabbids/managers/achievement_manager/achievement_manager.h,engine/src/Rabbids/Managers/AIManager.h,merge-into,Managers/AIManager,Rabbids,merge 2/2; file=AchievementManager.h
+engine/src/rabbids/managers/achievement_manager/achievement_manager.cpp,engine/src/Rabbids/Managers/AIManager.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/managers/achievement_manager/achievement_manager.h,engine/src/Rabbids/Managers/AIManager.h,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/managers/ai_director.cpp,engine/src/Rabbids/Bunnies/Horde/AI_Horde.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
 engine/src/rabbids/managers/ai_director.h,engine/src/Rabbids/Bunnies/Horde/AI_Horde.h,move,,Rabbids,merged in wave 4 (merge 4/4)
-engine/src/rabbids/managers/ai_manager.cpp,engine/src/Rabbids/Managers/AIManager.cpp,merge-into,Managers/AIManager,Rabbids,merge 1/2
-engine/src/rabbids/managers/ai_manager.h,engine/src/Rabbids/Managers/AIManager.h,merge-into,Managers/AIManager,Rabbids,merge 1/2
+engine/src/rabbids/managers/ai_manager.cpp,engine/src/Rabbids/Managers/AIManager.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/managers/ai_manager.h,engine/src/Rabbids/Managers/AIManager.h,move,,Rabbids,merged in wave 4 (merge 1/2)
 engine/src/rabbids/managers/aiming_help/aiming_help_manager.cpp,engine/src/Rabbids/Weapons/AimingHelper.cpp,move,,Rabbids,merged in wave 4 (merge 5/7)
 engine/src/rabbids/managers/aiming_help/aiming_help_manager.h,engine/src/Rabbids/Weapons/AimingHelper.h,move,,Rabbids,merged in wave 4 (merge 6/7)
 engine/src/rabbids/managers/aiming_help/aiming_helper.cpp,engine/src/Rabbids/Weapons/AimingHelper.cpp,move,,Rabbids,merged in wave 4 (merge 2/7)
@@ -1690,16 +1690,16 @@ engine/src/rabbids/managers/enum_skin_set_manager.cpp,engine/src/Rabbids/Puppet/
 engine/src/rabbids/managers/enum_skin_set_manager.h,engine/src/Rabbids/Puppet/Outfits/EnumManagers.h,move,,Rabbids,merged in wave 4 (merge 5/6)
 engine/src/rabbids/managers/enum_textile_set_manager.cpp,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,move,,Rabbids,merged in wave 4 (merge 6/6)
 engine/src/rabbids/managers/enum_textile_set_manager.h,engine/src/Rabbids/Puppet/Outfits/EnumManagers.h,move,,Rabbids,merged in wave 4 (merge 6/6)
-engine/src/rabbids/managers/game_manager.cpp,engine/src/Rabbids/Managers/GameManager.cpp,merge-into,Managers/GameManager,Rabbids,merge 2/8
+engine/src/rabbids/managers/game_manager.cpp,engine/src/Rabbids/Managers/GameManager.cpp,move,,Rabbids,merged in wave 4 (merge 2/8)
 engine/src/rabbids/managers/game_manager.h,engine/src/Rabbids/Managers/GameManager.h,move,,Rabbids,
-engine/src/rabbids/managers/game_manager_items.cpp,engine/src/Rabbids/Managers/GameManager.cpp,merge-into,Managers/GameManager,Rabbids,merge 3/8
-engine/src/rabbids/managers/game_manager_markers.cpp,engine/src/Rabbids/Managers/GameManager.cpp,merge-into,Managers/GameManager,Rabbids,merge 4/8
-engine/src/rabbids/managers/game_manager_prohibited_zones.cpp,engine/src/Rabbids/Managers/GameManager.cpp,merge-into,Managers/GameManager,Rabbids,merge 5/8
-engine/src/rabbids/managers/game_manager_scanner.cpp,engine/src/Rabbids/Managers/GameManager.cpp,merge-into,Managers/GameManager,Rabbids,merge 6/8
-engine/src/rabbids/managers/game_manager_shortcuts.cpp,engine/src/Rabbids/Managers/GameManager.cpp,merge-into,Managers/GameManager,Rabbids,merge 7/8
-engine/src/rabbids/managers/game_manager_weapons.cpp,engine/src/Rabbids/Managers/GameManager.cpp,merge-into,Managers/GameManager,Rabbids,merge 8/8
-engine/src/rabbids/managers/gmat_manager.cpp,engine/src/Rabbids/Managers/GameMaterialManagers.cpp,merge-into,Managers/GameMaterialManagers,Rabbids,merge 1/2
-engine/src/rabbids/managers/gmat_manager.h,engine/src/Rabbids/Managers/GameMaterialManagers.h,merge-into,Managers/GameMaterialManagers,Rabbids,merge 1/2
+engine/src/rabbids/managers/game_manager_items.cpp,engine/src/Rabbids/Managers/GameManager.cpp,move,,Rabbids,merged in wave 4 (merge 3/8)
+engine/src/rabbids/managers/game_manager_markers.cpp,engine/src/Rabbids/Managers/GameManager.cpp,move,,Rabbids,merged in wave 4 (merge 4/8)
+engine/src/rabbids/managers/game_manager_prohibited_zones.cpp,engine/src/Rabbids/Managers/GameManager.cpp,move,,Rabbids,merged in wave 4 (merge 5/8)
+engine/src/rabbids/managers/game_manager_scanner.cpp,engine/src/Rabbids/Managers/GameManager.cpp,move,,Rabbids,merged in wave 4 (merge 6/8)
+engine/src/rabbids/managers/game_manager_shortcuts.cpp,engine/src/Rabbids/Managers/GameManager.cpp,move,,Rabbids,merged in wave 4 (merge 7/8)
+engine/src/rabbids/managers/game_manager_weapons.cpp,engine/src/Rabbids/Managers/GameManager.cpp,move,,Rabbids,merged in wave 4 (merge 8/8)
+engine/src/rabbids/managers/gmat_manager.cpp,engine/src/Rabbids/Managers/GameMaterialManagers.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/managers/gmat_manager.h,engine/src/Rabbids/Managers/GameMaterialManagers.h,move,,Rabbids,merged in wave 4 (merge 1/2)
 engine/src/rabbids/managers/interest_manager.cpp,engine/src/Rabbids/Bunnies/InterestManager.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
 engine/src/rabbids/managers/interest_manager.h,engine/src/Rabbids/Bunnies/InterestManager.h,move,,Rabbids,merged in wave 4 (merge 1/2)
 engine/src/rabbids/managers/interest_point.cpp,engine/src/Rabbids/Bunnies/InterestManager.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
@@ -1708,8 +1708,8 @@ engine/src/rabbids/managers/items_drop_manager.cpp,engine/src/Rabbids/Gameplay/L
 engine/src/rabbids/managers/items_drop_manager.h,engine/src/Rabbids/Gameplay/Loot/ItemsDropManager.h,move,,Rabbids,
 engine/src/rabbids/managers/level_manager.cpp,engine/src/Rabbids/Flow/LevelManager.cpp,merge-into,Flow/LevelManager,Rabbids,merge 1/4
 engine/src/rabbids/managers/level_manager.h,engine/src/Rabbids/Flow/LevelManager.h,merge-into,Flow/LevelManager,Rabbids,merge 1/4
-engine/src/rabbids/managers/material_association_manager.cpp,engine/src/Rabbids/Managers/GameMaterialManagers.cpp,merge-into,Managers/GameMaterialManagers,Rabbids,merge 2/2
-engine/src/rabbids/managers/material_association_manager.h,engine/src/Rabbids/Managers/GameMaterialManagers.h,merge-into,Managers/GameMaterialManagers,Rabbids,merge 2/2
+engine/src/rabbids/managers/material_association_manager.cpp,engine/src/Rabbids/Managers/GameMaterialManagers.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/managers/material_association_manager.h,engine/src/Rabbids/Managers/GameMaterialManagers.h,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/managers/outgame_manager.cpp,engine/src/Rabbids/Flow/LevelManager.cpp,merge-into,Flow/LevelManager,Rabbids,merge 3/4
 engine/src/rabbids/managers/outgame_manager.h,engine/src/Rabbids/Flow/LevelManager.h,merge-into,Flow/LevelManager,Rabbids,merge 3/4
 engine/src/rabbids/managers/ressources_manager.cpp,engine/src/Rabbids/Gameplay/Loot/RessourcesManager.cpp,move,,Rabbids,
@@ -1869,18 +1869,18 @@ engine/src/rabbids/scripts/trigger_exec_scanner.cpp,engine/src/Rabbids/Triggers/
 engine/src/rabbids/scripts/trigger_exec_score.cpp,engine/src/Rabbids/Triggers/TriggerExec.cpp,move,,Rabbids,merged in wave 4 (merge 6/6)
 engine/src/rabbids/scripts/trigger_exec_shortcuts.cpp,engine/src/Rabbids/Triggers/TriggerExecDisplay.cpp,move,,Rabbids,merged in wave 4 (merge 5/5)
 engine/src/rabbids/scripts/trigger_exec_zombies.cpp,engine/src/Rabbids/Triggers/TriggerExecObjects.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
-engine/src/rabbids/scripts/trigger_test.cpp,engine/src/Rabbids/Triggers/TriggerTest.cpp,merge-into,Triggers/TriggerTest,Rabbids,merge 2/6
+engine/src/rabbids/scripts/trigger_test.cpp,engine/src/Rabbids/Triggers/TriggerTest.cpp,move,,Rabbids,merged in wave 4 (merge 2/6)
 engine/src/rabbids/scripts/trigger_test.h,engine/src/Rabbids/Triggers/TriggerTest.h,move,,Rabbids,
-engine/src/rabbids/scripts/trigger_test_actors.cpp,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,merge-into,Triggers/TriggerTestObjects,Rabbids,merge 1/2
-engine/src/rabbids/scripts/trigger_test_dialog.cpp,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,merge-into,Triggers/TriggerTestGamePad,Rabbids,merge 1/4
-engine/src/rabbids/scripts/trigger_test_door_picking.cpp,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,merge-into,Triggers/TriggerTestGamePad,Rabbids,merge 2/4
-engine/src/rabbids/scripts/trigger_test_drc.cpp,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,merge-into,Triggers/TriggerTestGamePad,Rabbids,merge 3/4
-engine/src/rabbids/scripts/trigger_test_inventory.cpp,engine/src/Rabbids/Triggers/TriggerTest.cpp,merge-into,Triggers/TriggerTest,Rabbids,merge 3/6
-engine/src/rabbids/scripts/trigger_test_missions.cpp,engine/src/Rabbids/Triggers/TriggerTest.cpp,merge-into,Triggers/TriggerTest,Rabbids,merge 4/6
-engine/src/rabbids/scripts/trigger_test_objects.cpp,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,merge-into,Triggers/TriggerTestObjects,Rabbids,merge 2/2
-engine/src/rabbids/scripts/trigger_test_scanner.cpp,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,merge-into,Triggers/TriggerTestGamePad,Rabbids,merge 4/4
-engine/src/rabbids/scripts/trigger_test_sound.cpp,engine/src/Rabbids/Triggers/TriggerTest.cpp,merge-into,Triggers/TriggerTest,Rabbids,merge 5/6
-engine/src/rabbids/scripts/trigger_test_spawners.cpp,engine/src/Rabbids/Triggers/TriggerTest.cpp,merge-into,Triggers/TriggerTest,Rabbids,merge 6/6
+engine/src/rabbids/scripts/trigger_test_actors.cpp,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/scripts/trigger_test_dialog.cpp,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/scripts/trigger_test_door_picking.cpp,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/scripts/trigger_test_drc.cpp,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/scripts/trigger_test_inventory.cpp,engine/src/Rabbids/Triggers/TriggerTest.cpp,move,,Rabbids,merged in wave 4 (merge 3/6)
+engine/src/rabbids/scripts/trigger_test_missions.cpp,engine/src/Rabbids/Triggers/TriggerTest.cpp,move,,Rabbids,merged in wave 4 (merge 4/6)
+engine/src/rabbids/scripts/trigger_test_objects.cpp,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/scripts/trigger_test_scanner.cpp,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/scripts/trigger_test_sound.cpp,engine/src/Rabbids/Triggers/TriggerTest.cpp,move,,Rabbids,merged in wave 4 (merge 5/6)
+engine/src/rabbids/scripts/trigger_test_spawners.cpp,engine/src/Rabbids/Triggers/TriggerTest.cpp,move,,Rabbids,merged in wave 4 (merge 6/6)
 engine/src/rabbids/sondra/sondra.cpp,engine/src/Rabbids/Gameplay/Sondra.cpp,move,,Rabbids,moved (case-only rename) in wave 4; SondraAim.cpp is its flagged half
 engine/src/rabbids/sondra/sondra.h,engine/src/Rabbids/Gameplay/Sondra.h,move,,Rabbids,
 engine/src/rabbids/sondra/sondra_aim.cpp,engine/src/Rabbids/Gameplay/SondraAim.cpp,move,,Rabbids,"split off in wave 4: built with -ffp-contract=off, Sondra.cpp is not (merged, one half loses its fused arithmetic)"

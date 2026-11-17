@@ -1,10 +1,9 @@
 #include "Rabbids/Flow/score_manager.h"
-#include "Rabbids/Managers/AchievementManager.h"
+#include "Rabbids/Managers/AIManager.h"
 
 #include <cstdlib>
 
 #include "Rabbids/UserInterface/DialogManager.h"
-#include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 

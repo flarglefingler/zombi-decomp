@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/Trigger.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Audio/SoundManager.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 

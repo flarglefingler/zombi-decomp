@@ -8,8 +8,8 @@
 // tests, an AI model on the kit objects the triggers name (Triggers.obj, Dominapse_TrigTest) and on the
 // loading objects (a rabbids::DynLoading's own zone test), whose methods test the objects their
 // parameters name (docs/gameplay/flow/scripts.md 2). A test is true when its method's result isn't 0.
-// The families: Rabbids/Triggers/trigger_test_objects.cpp (always, timers, objects, zones) and
-// Rabbids/Triggers/trigger_test_missions.cpp (the missions').
+// The families: Rabbids/Triggers/TriggerTestObjects.cpp (always, timers, objects, zones) and
+// Rabbids/Triggers/TriggerTest.cpp (the missions').
 namespace sharedLib {
 
 class TriggerTest final : public ai::Model {
@@ -34,7 +34,7 @@ i32 multiGaoRender(ai::Model*, const reflx::MethodParams*);      // 0x10031C30
 i32 pivotInBV(ai::Model*, const reflx::MethodParams*);           // 0x10033600
 i32 actorPivotInBV(ai::Model*, const reflx::MethodParams*);      // 0x1002FFC0
 
-// (Rabbids/Triggers/trigger_test_missions.cpp)
+// (Rabbids/Triggers/TriggerTest.cpp)
 i32 missionObjectiveIsActive(ai::Model*, const reflx::MethodParams*);     // 0x10031750
 i32 missionObjectiveIsValidated(ai::Model*, const reflx::MethodParams*);  // 0x100317C0
 i32 missionIsValidated(ai::Model*, const reflx::MethodParams*);           // 0x100316F0
@@ -46,24 +46,24 @@ i32 playerRebirth(ai::Model*, const reflx::MethodParams*);                // 0x1
 i32 playerResumeSavedGame(ai::Model*, const reflx::MethodParams*);        // 0x10033AA0
 i32 playerComeFromShortcut(ai::Model*, const reflx::MethodParams*);       // 0x10033880
 
-// (Rabbids/Triggers/trigger_test_inventory.cpp)
+// (Rabbids/Triggers/TriggerTest.cpp)
 i32 isLooting(ai::Model*, const reflx::MethodParams*);       // 0x10030DB0
 i32 enterInventory(ai::Model*, const reflx::MethodParams*);  // 0x10030AB0
 i32 playerIsInDeepWater(ai::Model*, const reflx::MethodParams*);  // 0x100339A0
 i32 appsState(ai::Model*, const reflx::MethodParams*);        // 0x10030220
 i32 exitInventory(ai::Model*, const reflx::MethodParams*);   // 0x10030BC0
 
-// (Rabbids/Triggers/trigger_test_sound.cpp)
+// (Rabbids/Triggers/TriggerTest.cpp)
 i32 soundSignal(ai::Model*, const reflx::MethodParams*);  // 0x1002EAC0
 
-// (Rabbids/Triggers/trigger_test_door_picking.cpp)
+// (Rabbids/Triggers/TriggerTestGamePad.cpp)
 i32 enterDoorPicking(ai::Model*, const reflx::MethodParams*);    // 0x10030A00
 i32 lockPickUnlockLevel(ai::Model*, const reflx::MethodParams*);  // 0x100315C0
 
-// (Rabbids/Triggers/trigger_test_dialog.cpp)
+// (Rabbids/Triggers/TriggerTestGamePad.cpp)
 i32 isDialogFinished(ai::Model*, const reflx::MethodParams*);  // 0x10030CC0
 
-// (Rabbids/Triggers/trigger_test_actors.cpp)
+// (Rabbids/Triggers/TriggerTestObjects.cpp)
 i32 isNearEnough(ai::Model*, const reflx::MethodParams*);       // 0x10030E50
 i32 enemiesNumber(ai::Model*, const reflx::MethodParams*);     // 0x100308F0
 i32 isOnePlayerAlive(ai::Model*, const reflx::MethodParams*);  // 0x10031080
@@ -74,10 +74,10 @@ i32 checkInputs(ai::Model*, const reflx::MethodParams*);            // 0x1003040
 i32 objIsOnScreen(ai::Model*, const reflx::MethodParams*);     // 0x100324B0
 i32 objectInBlueLightRange(ai::Model*, const reflx::MethodParams*);  // 0x100328E0
 
-// (Rabbids/Triggers/trigger_test_spawners.cpp)
+// (Rabbids/Triggers/TriggerTest.cpp)
 i32 zombiSpawnedDead(ai::Model*, const reflx::MethodParams*);  // 0x10034880
 
-// (Rabbids/Triggers/trigger_test_scanner.cpp)
+// (Rabbids/Triggers/TriggerTestGamePad.cpp)
 i32 enterScanner(ai::Model*, const reflx::MethodParams*);             // 0x10030AD0
 i32 exitScanner(ai::Model*, const reflx::MethodParams*);              // 0x10030BE0
 i32 scanObject(ai::Model*, const reflx::MethodParams*);               // 0x10034140
@@ -89,7 +89,7 @@ i32 objectIsScannerFocused(ai::Model*, const reflx::MethodParams*);   // 0x10032
 i32 blueLightEnter(ai::Model*, const reflx::MethodParams*);           // 0x100302D0
 i32 blueLightExit(ai::Model*, const reflx::MethodParams*);            // 0x100302F0
 
-// (Rabbids/Triggers/trigger_test_drc.cpp)
+// (Rabbids/Triggers/TriggerTestGamePad.cpp)
 i32 drcApplicationActive(ai::Model*, const reflx::MethodParams*);     // 0x10030770
 i32 drcIsPressedByPlayer(ai::Model*, const reflx::MethodParams*);     // 0x100307D0
 }  // namespace test

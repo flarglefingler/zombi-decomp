@@ -1,6 +1,6 @@
 #include "Rabbids/Effects/SFXManager.h"
 
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Effects/CharacterVFX.h"

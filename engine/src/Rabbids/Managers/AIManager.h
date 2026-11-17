@@ -1,14 +1,16 @@
 #pragma once
 
+#include <vector>
+
 #include "Abi/AiModel.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// rabbids::AIManager (hash 0x07322AFE, size 0xA8, registration 0x102850A0, constructor 0x10284B80,
-// vtable 0x103480A8): the managers' block, the AI of the kit world _kit_interne itself (its .mdf's
-// _kit_interne.ai), not an object's. Its constructor makes it the global DAT_1038D7B4; each manager
-// sets itself in its slot (its vt+0x0C), and its update (vt+0x1C, 0x10284E80), which the world
-// applies before every object (0x601010 -> 0x6A21D0), runs the managers' updates (vt+0x4C) in a
-// fixed order. docs/player.md, Interactions.
+// AIManager (header): AIManager, AchievementManager.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   ai_manager.h                       AIManager
+//   AchievementManager.h               AchievementManager
+
 namespace Rabbids {
 
 class AIDirector;
@@ -30,6 +32,12 @@ class ScoreManager;
 class SoundManager;
 class WeatherManager;
 
+// rabbids::AIManager (hash 0x07322AFE, size 0xA8, registration 0x102850A0, constructor 0x10284B80,
+// vtable 0x103480A8): the managers' block, the AI of the kit world _kit_interne itself (its .mdf's
+// _kit_interne.ai), not an object's. Its constructor makes it the global DAT_1038D7B4; each manager
+// sets itself in its slot (its vt+0x0C), and its update (vt+0x1C, 0x10284E80), which the world
+// applies before every object (0x601010 -> 0x6A21D0), runs the managers' updates (vt+0x4C) in a
+// fixed order. docs/player.md, Interactions.
 class AIManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::AIManager";
@@ -165,6 +173,46 @@ private:
     InteractiveObjectsManager* interactiveObjects_ = nullptr;  // +0x7C
     WeatherManager* weather_ = nullptr;  // +0x84
     MusicManager* music_ = nullptr;      // +0x88
+};
+
+// 0x102B1770, vtable 0x1034AEF8, AIManager +0x6C.
+class AchievementManager final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::AchievementManager";
+    explicit AchievementManager(const reflx::View& values);
+    ~AchievementManager() override;
+    static AchievementManager* instance();
+
+    void worldInit();                       // vt+0x48, 0x102B1260
+    void managerUpdate(f32 dt);                    // vt+0x4C, 0x102B14C0
+    void structSet(const reflx::View& values); // 0x102428B0 / 0x10243520
+    void award(u32 index);                  // 0x102B12E0
+    void killsCheck(u32 kills);             // 0x102B13D0
+    void itemCheck(i32 type);               // 0x102B1310
+    u32 earned() const { return earned_; }
+    void restore(u32 saved);                // 0x101BE4F0 -> 0x102B1610
+
+private:
+    struct Object {
+        bool active = false;
+        u32 key = 0;
+    };
+
+    struct Entry {
+        bool active = false;
+        u32 name = 0;
+        i32 type = 0;
+        u32 pounds = 0, currentCombos = 0, combos = 0, comboMultiplier = 0;
+        i32 kills = 0;
+        f32 fever = 0, lastFever = 0;
+        std::vector<Object> objects;
+    };
+
+    std::vector<Entry> entries_;
+    f32 displayDuration_ = 0;  // reflected +0x40; the PC notification uses literal 2 instead
+    f32 displayTimer_ = -1;   // +0x4C
+    u32 current_ = 0;         // +0x58
+    u32 earned_ = 0;          // +0x5C, cleared by save restore, not worldInit
 };
 
 }  // namespace Rabbids

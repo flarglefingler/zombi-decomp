@@ -8,6 +8,14 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/Reflection/Reflection.h"
 
+// GameMaterialManagers (header): GMatManager, MaterialAssociationManager.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   gmat_manager.h                     GMatManager
+//   material_association_manager.h     MaterialAssociationManager
+
+namespace Rabbids {
+
 // rabbids::GMatManager (Mng_GMat.obj's AI, in the kit world _kit_interne; registration
 // 0x102A92A0): the game materials' manager. Here: its ground ray (0x102A9050), which the
 // puppet's footsteps (0x10274760) and the actor's landing (0x100DB340) read the surface's sound id
@@ -16,8 +24,6 @@
 // the damage records (m_Materials: a surface that hurts the actor standing on it, 0x102A8EB0) and
 // the main character's audio stimuli (m_AudioStimulusData: the noise a surface makes by the speed,
 // 0x102A8F70; docs/gameplay/zombies.md 5.10).
-namespace Rabbids {
-
 class GMatManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::GMatManager";
@@ -84,6 +90,25 @@ private:
     };
 
     std::vector<AudioStimulus> m_AudioStimulusData;   // +0x108: m_AudioStimulusData
+};
+
+// The shipped MNG_Material_Association.obj maps a living skin material ID to its
+// infected counterpart. 0x10279880 uses this manager for Shape_Manager kind 0.
+class MaterialAssociationManager final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::MaterialAssociationManager";
+
+    explicit MaterialAssociationManager(const reflx::View& values);
+    void init() override;  // vtable +0x14, 0x102C8A30: CharactersCyclingManager +0xEC
+
+    i32 zombieMaterial(i32 humanMaterial) const;  // 0x102C89F0: first match, else unchanged
+
+private:
+    struct Association {
+        i32 human = 0, zombie = 0;
+    };
+
+    std::vector<Association> associations_;
 };
 
 }  // namespace Rabbids

@@ -1,6 +1,6 @@
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"

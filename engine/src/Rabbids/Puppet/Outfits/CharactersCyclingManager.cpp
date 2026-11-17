@@ -9,7 +9,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "Rabbids/Entity/Actor.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Puppet/Outfits/EnumManagers.h"
 #include "Rabbids/Library/MsvcRuntime.h"

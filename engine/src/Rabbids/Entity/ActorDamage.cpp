@@ -2,7 +2,7 @@
 #include <cmath>
 
 #include "Rabbids/Entity/Actor.h"
-#include "Rabbids/Managers/AchievementManager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Behaviours/DeathBehaviours.h"
 #include "Rabbids/Behaviours/HitBehaviours.h"
 #include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"

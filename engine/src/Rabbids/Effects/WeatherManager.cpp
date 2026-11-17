@@ -14,7 +14,7 @@
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Camera/BaseCameras.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"

@@ -1,7 +1,7 @@
 #include "Rabbids/Behaviours/Zombies/ZombieGrabs.h"
 
 #include <algorithm>
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"

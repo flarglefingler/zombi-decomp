@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "Gear/Logging/Log.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Bunnies/InterestManager.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Gameplay/Traversal/Crossable_Gen.h"

@@ -14,7 +14,7 @@
 #include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Flow/cheat_gate.h"
 #include "Rabbids/Library/Library.h"
-#include "Rabbids/Managers/gmat_manager.h"
+#include "Rabbids/Managers/GameMaterialManagers.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Puppet/Puppet.h"

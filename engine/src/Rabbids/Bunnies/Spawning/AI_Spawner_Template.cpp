@@ -4,7 +4,7 @@
 
 #include "Abi/SLibAi.h"
 #include "Abi/SnkInterface.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/Library/Library.h"

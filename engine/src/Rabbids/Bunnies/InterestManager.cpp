@@ -6,7 +6,7 @@
 
 #include "Rabbids/Entity/ActorDetector.h"
 #include "Rabbids/Library/Library.h"
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 #include "Gear/Logging/Trace.h"

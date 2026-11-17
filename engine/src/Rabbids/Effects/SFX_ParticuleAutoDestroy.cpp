@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Effects/CharacterVFX.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Library/MsvcRuntime.h"

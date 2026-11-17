@@ -12,7 +12,7 @@
 // the sets' enabled masks (taken as enabled), the game flow's sequence check (0x10288D60).
 // docs/deviations.md T37, T48.
 
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Behaviours/Player/PlayerArms.h"
 #include "Rabbids/Behaviours/Player/PlayerShooting.h"
 #include "Rabbids/Behaviours/Player/PlayerWeapons.h"

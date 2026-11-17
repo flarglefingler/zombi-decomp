@@ -10,7 +10,7 @@
 
 #include <algorithm>
 
-#include "Rabbids/Managers/ai_manager.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveObjects.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
