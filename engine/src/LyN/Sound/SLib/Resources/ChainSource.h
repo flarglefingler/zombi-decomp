@@ -1,21 +1,23 @@
 #pragma once
 
+#include <array>
 #include <deque>
+#include <map>
 #include <memory>
 #include <mutex>
-#include <array>
-#include <map>
 #include <set>
 #include <utility>
 
 #include "Sound/SLib/Mixer/SLibMixer.h"
 #include "Gear/Types.h"
 
-// ChainSource (header): ChainSource, SignalTracks.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ChainSource.h                      ChainSource
-//   SignalTracks.h                     SignalTracks
+// The two small pieces SLib's mixer reads while a set plays.
+//   ChainSource   the one audio source of a set in play mode 2 or 3: its files and silences queued back to back
+//                 (0x5E2250 / 0x5E2BC0), read by the audio thread without a gap.
+//   SignalTracks  the 16 signal tracks a signal insert raises while its set plays; the gamecode tests them
+//                 through Test_SoundSignal (0x1002EAC0).
+// Was: ChainSource.h (ChainSource), SignalTracks.h (SignalTracks).
+// Specified in docs/formats/sound.md.
 
 namespace LyN::Sound {
 
@@ -72,10 +74,11 @@ private:
     bool advance();  // makes the front of the queue the playing segment; false when there's none
 
     mutable std::mutex mutex_;
-    u32 channels_, rate_;
+    u32 channels_;
+    u32 rate_;
     std::deque<Segment> queue_;
     Segment playing_;
-    bool has_ = false;     // playing_ holds a segment
+    bool has_ = false;  // playing_ holds a segment
     bool sealed_ = false;
 };
 

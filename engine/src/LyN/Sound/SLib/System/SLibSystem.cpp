@@ -14,7 +14,17 @@
 #include "Sound/SLib/Resources/Set.h"
 #include "Sound/SLib/System/SystemState.h"
 
-// SLibSystem (source): the sound system's configuration, resource caches, switch variables and the set and track machinery (sets, children, tracks, admission, voices, instance start).
+// SLibSystem (source): the sound system's setup and the machinery that turns a play request into running sets.
+//  - parseConfig: the project config text (default.cfg, the SND_* keys) into a Config.
+//  - the System constructor: finds default.cfg, reads the propagation, micro, scene mix, switch variable and category
+//    resources the config names, and the wave header index.
+//  - the resource caches (set, multiPlayer, bank, sceneMixResource, curve, waveFormat), the shared random table and
+//    the instance lookup.
+//  - the switch variables (setSwitch, switchValue).
+//  - building an instance: addSet and addChild (a set, a multi-player's children, a scene-mix snapshot, a wave).
+//  - starting it: startTrack (one file's voice), admitSet (the playing limits), urgentStop and urgentUpdate (a stolen
+//    set fading out), virtualise, voiceChannelsInUse, startSet (the file choice by play mode), cursor, createSet,
+//    panDraw, startInstance and registerPropagation.
 // Was: system.cpp (the old snd::System source, split by what the member functions do in wave 5.5b):
 // lines 1 to 837 of the old file.
 
@@ -22,96 +32,186 @@ namespace LyN::Sound {
 
 namespace {
 
-constexpr u32 kDefaultSceneMix = 0x87006F28;  // _Smx_Config.smx, if default.cfg can't be read
-constexpr u32 kDefaultVariables = 0x87006F2A; // Variables_SWITCH.sva, likewise
-constexpr u32 kDefaultCategories = 0x87006F2C; // Categories.sca, likewise
-constexpr u32 kDefaultMicroConfig = 0x87006F29; // _Mic_Config.mic, likewise
-constexpr u32 kDefaultPropagationConfig = 0x8B00EC7D; // Default_Propagation.spo
-constexpr int kMaxDepth = 8;                   // nested multi-players
+// The resources the engine falls back on when default.cfg can't be read or names none
+constexpr u32 kDefaultSceneMix = 0x87006F28;           // _Smx_Config.smx, if default.cfg can't be read
+constexpr u32 kDefaultVariables = 0x87006F2A;          // Variables_SWITCH.sva, likewise
+constexpr u32 kDefaultCategories = 0x87006F2C;         // Categories.sca, likewise
+constexpr u32 kDefaultMicroConfig = 0x87006F29;        // _Mic_Config.mic, likewise
+constexpr u32 kDefaultPropagationConfig = 0x8B00EC7D;  // Default_Propagation.spo
+
+// The config parser (the integers the exe reads with 0x460A90)
+constexpr f32 kHundredth = 0.01f;           // the scaled keys are hundredths in the file
+constexpr u32 kOcclusionFreqMin = 50;       // SND_OcclusionInitFreq is clamped to 50..20000 (0x6DE7F0)
+constexpr u32 kOcclusionFreqMax = 20000;  // ... the upper end
+constexpr f32 kFilterResonanceMin = 0.7f;   // SND_FilterResonanceFactor is clamped to 0.7..10
+constexpr f32 kFilterResonanceMax = 10.0f;  // ... the upper end
+constexpr u32 kPauseLevelCount = 3;         // the world pause's levels (SND_FadeInCurve[Pauselevel<l>])
+
+// The micro config's header (MIC_ v0x1008), read for the pan thresholds (0x5F3310 reads them at +0x10 / +0x18 of the
+// active micro)
+constexpr size_t kMicFileMinSize = 0x44;        // the header holds the thresholds up to file +0x40
+constexpr int kMicTagOffset = 0x14;             // "MIC_"
+constexpr int kMicVersionLowOffset = 0x22;      // the version's two bytes: 0x1008
+constexpr int kMicVersionHighOffset = 0x23;  // ... and its high byte
+constexpr u8 kMicVersionLow = 8;  // the version's low byte, 0x08
+constexpr u8 kMicVersionHigh = 0x10;  // the version's high byte, 0x10
+constexpr int kMicInnerThresholdOffset = 0x34;  // the inner angle of the first micro's side 0, then side 1 ...
+constexpr int kMicOuterThresholdOffset = 0x38;  // ... and the outer one
+constexpr int kMicThresholdStride = 8;          // one inner + outer pair per listener axis
+constexpr int kMicCurveCount = 4;  // the angle insert's four curves (volume, filter; angle, distance)
+
+// The wave header read for a file the header index doesn't list
+constexpr int kWaveHeaderBytes = 1024;
+
+// How deep a multi-player may nest its children (addChild)
+constexpr int kMaxMultiPlayerDepth = 8;
+
+// Flags of a set resource (+0xA) and of a scene mix: the levels of the world pause the instance is exempt from, and
+// the bit each level has in an instance's pause levels (4 << level). 0x5D6050, 0x5D63E0
+constexpr u32 kFlagExemptPauseLevel0 = 0x8;  // not paused by the world pause's level 0
+constexpr u32 kFlagExemptPauseLevel1 = 0x10;  // not paused by level 1
+constexpr u32 kPauseLevel0Bit = 4;  // level 0's bit in the pause levels
+constexpr u32 kPauseLevel1Bit = 8;  // level 1's bit
+
+// Switch variables: ids from this value on are no variable (0x5CAD00)
+constexpr u32 kSwitchVariableLimit = 0xFF;
+
+// A multi-player's flags: with this bit clear 0x5DB380 watches child zero (0x5EB350 masks the file's flags with 0x3F9C)
+constexpr u16 kMultiPlayerFlagNoGroupWatch = 0x80;
+
+// The play modes of a set (me_PlayMode)
+constexpr u32 kPlayModeSorted = 0;  // plays the current slot, then advances with wrap-around
+constexpr u32 kPlayModeWeightedRandom = 1;  // plays the current slot, then draws the next (0x5CA5E0)
+constexpr u32 kPlayModeChainA = 2;  // chains (0x5E2250, 0x5E2BC0)
+constexpr u32 kPlayModeChainB = 3;  // chains, the second kind
+constexpr u32 kPlayModeMulti = 4;  // every file whose chance passes plays at once
+constexpr u32 kPlayModeSequenceA = 5;  // sequences (0x5E3C50, 0x5E3FE0)
+constexpr u32 kPlayModeSequenceB = 6;  // sequences, the second kind
+constexpr u32 kPlayModeLanguage = 7;  // one slot per audio language (DAT_00DA7650, 0x5C2D80)
+constexpr u32 kPlayModeSequenceC = 9;  // sequences, the third kind
+
+// The set's mode flags the weighted random draw reads (the loader's bits, 0x5E9560).
+// [I] untraced: named by what the draw does with them
+constexpr u32 kModeFlagsDropPlayed = 6;  // [I] a slot's weight is zeroed once it has played
+constexpr u32 kModeFlagRestoreWeight = 2;  // [I] the played slot's weight is given back after the draw
+
+// The playing limitations of a set (me_PlayingLimitation, 0x5C9030)
+constexpr u32 kLimitationNone = 0;  // no limit
+constexpr u32 kLimitationRefuse = 1;  // a full set refuses the new instance
+constexpr u32 kLimitationStealOldest = 2;  // the oldest instance is cut (0x5C6C40)
+constexpr u32 kLimitationStealLowestPriority = 4;  // the lowest priority is cut (0x5C6AA0)
+constexpr u32 kLimitationCategory = 5;  // the category's maximum counts it (0x5CB0E0)
+
+// The limit's rates and priority (0x5C6B70 / 0x5C8F60, 0x5C9260)
+constexpr u32 kDefaultTrackRate = 48000;  // a set with no track yet counts as 48 kHz
+constexpr u16 kMaxPriority = 255;  // 0x5C9260 clamps the resource's u16 priority into [0, 255]
+
+// The urgent fade (0x5C8500, 0x5C8A20)
+constexpr u32 kShiftCountMask = 31;  // the exe's int shift
+constexpr i32 kUrgentStepGuard = -(1 << 24);  // the step doubles on until here (the exe's int would overflow)
+
+// The emulation (virtualise, 0x5C8CC0)
+constexpr u32 kProjectOptionEmulation = 1;  // SND_ProjectOptions bit 0
+constexpr u32 kFlagNoEmulation = 0x2000;  // a set whose flags have it is never emulated
+
+// Files and their draws
+constexpr f32 kMillibelsPerDecibel = 100.0f;  // f_Volume is dB, added as round(v * 100) mB (0x5C6EB0)
+constexpr f32 kPercent = 100.0f;  // f_Chance of a multi-mode file is a percentage
+constexpr u32 kPanFlagRandomSpread = 0x100000u;  // the pan insert's flag: this channel's spread is drawn (0x5F2980)
+constexpr u32 kMaxPanChannels = 8;  // the pan insert has the channels' flags for 8
+
+// The propagation probes the exe lets live at once (+0xAC, 0x5F5250)
+constexpr size_t kMaxLiveProbes = 0x40;
 
 }  // namespace
 
 Config parseConfig(const std::string& text) {
-    Config c;
+    Config config;
     std::istringstream in(text);
     std::string line;
     while (std::getline(in, line)) {
         const size_t eq = line.find('=');
         if (eq == std::string::npos) continue;
+
         auto trim = [](std::string s) {
             s.erase(0, s.find_first_not_of(" \t\r"));
             s.erase(s.find_last_not_of(" \t\r") + 1);
             return s;
         };
 
-        const std::string key = trim(line.substr(0, eq)), value = trim(line.substr(eq + 1));
-        const long long v = std::strtoll(value.c_str(), nullptr, 0);
+        const std::string key = trim(line.substr(0, eq));
+        const std::string value = trim(line.substr(eq + 1));
+        const long long number = std::strtoll(value.c_str(), nullptr, 0);
 
         // (the integers the exe reads with 0x460A90: hundredths for the scaled ones)
-        const f32 hundredths = f32(v) * 0.01f;
+        const f32 hundredths = f32(number) * kHundredth;
         if (key == "SND_SceneMix")
-            c.sceneMix = u32(v);
+            config.sceneMix = u32(number);
         else if (key == "SND_PropagationConfigFile")
-            c.propagationConfig = u32(v);
+            config.propagationConfig = u32(number);
         else if (key == "SND_SoundVariablesFile")
-            c.variables = u32(v);
+            config.variables = u32(number);
         else if (key == "SND_Category")
-            c.categories = u32(v);
+            config.categories = u32(number);
         else if (key == "SND_MicroConfig")
-            c.microConfig = u32(v);
+            config.microConfig = u32(number);
         else if (key == "SND_EmulationThreshold")
-            c.emulationThreshold = Millibel(v);
+            config.emulationThreshold = Millibel(number);
         else if (key == "SND_VirtualizationTime")
-            c.virtualizationTime = hundredths;
+            config.virtualizationTime = hundredths;
         else if (key == "SND_ProjectOptions")
-            c.projectOptions = u32(v);
+            config.projectOptions = u32(number);
         else if (key == "SND_UrgentFadeOutFrames")
-            c.urgentFadeOutFrames = u32(v);
+            config.urgentFadeOutFrames = u32(number);
         else if (key == "SND_PolyphonyThreshold[PC]")
-            c.polyphonyThreshold = u32(v);
+            config.polyphonyThreshold = u32(number);
         else if (key == "SND_MaxStream[PC]")
-            c.maxStreams = u32(v);
+            config.maxStreams = u32(number);
         else if (key == "SND_MemorySize[Total][PC]")
-            c.memorySizeTotal = u32(v);
+            config.memorySizeTotal = u32(number);
         else if (key == "SND_MemorySize[Prefetch][PC]")
-            c.memorySizePrefetch = u32(v);
+            config.memorySizePrefetch = u32(number);
         else if (key == "SND_Rolloff")
-            c.rolloff = hundredths;
+            config.rolloff = hundredths;
         else if (key == "SND_Doppler")
-            c.doppler = hundredths;
+            config.doppler = hundredths;
         else if (key == "SND_Surround")
-            c.surround = hundredths;
+            config.surround = hundredths;
         else if (key == "SND_MicAccMax")
-            c.micAccMax = hundredths;
+            config.micAccMax = hundredths;
         else if (key == "SND_OcclusionInitFreq")
-            c.occlusionInitFreq = std::clamp<u32>(u32(v), 50, 20000);
+            config.occlusionInitFreq = std::clamp<u32>(u32(number), kOcclusionFreqMin, kOcclusionFreqMax);
         else if (key == "SND_OcclusionInitUpdatePeriod")
-            c.occlusionInitUpdatePeriod = u32(v);
+            config.occlusionInitUpdatePeriod = u32(number);
         else if (key == "SND_AutoSwitchCurveKey")
-            c.autoSwitchCurveKey = u32(v);
+            config.autoSwitchCurveKey = u32(number);
         else if (key == "SND_FilterResonanceFactor")
-            c.filterResonanceFactor = std::clamp(hundredths, 0.7f, 10.0f);
-        else
-            for (u32 l = 0; l < 3; ++l) {
-                if (key == Gear::format("SND_FadeInCurve[Pauselevel%u]", l)) c.pauseFadeIn[l] = u32(v);
-                if (key == Gear::format("SND_FadeOutCurve[Pauselevel%u]", l)) c.pauseFadeOut[l] = u32(v);
+            config.filterResonanceFactor = std::clamp(hundredths, kFilterResonanceMin, kFilterResonanceMax);
+        else {
+            for (u32 level = 0; level < kPauseLevelCount; ++level) {
+                if (key == Gear::format("SND_FadeInCurve[Pauselevel%u]", level))
+                    config.pauseFadeIn[level] = u32(number);
+                if (key == Gear::format("SND_FadeOutCurve[Pauselevel%u]", level))
+                    config.pauseFadeOut[level] = u32(number);
             }
+        }
     }
 
-    return c;
+    return config;
 }
 
 System::System(const LyN::BigFile::Library& library, const std::filesystem::path& dataDir, bool background)
     : lib_(library), streamer_(library, background), background_(background) {
     // default.cfg isn't referenced by key anywhere; find it by name.
     for (const auto& archive : lib_.archives()) {
-        for (const LyN::BigFile::Entry& e : archive->entries()) {
-            if (e.name != "default.cfg") continue;
-            if (auto bytes = lib_.read(e.key)) {
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
+            if (entry.name != "default.cfg") continue;
+
+            if (auto bytes = lib_.read(entry.key)) {
                 try {
-                    LyN::Resource::Resource r(std::move(*bytes));
-                    auto d = r.data();
-                    config_ = parseConfig(std::string(reinterpret_cast<const char*>(d.data()), d.size()));
+                    LyN::Resource::Resource resource(std::move(*bytes));
+                    auto text = resource.data();
+                    config_ = parseConfig(std::string(reinterpret_cast<const char*>(text.data()), text.size()));
                 } catch (const std::exception& ex) {
                     Gear::logCoded("Sound", Gear::Severity::Warning, 9006, "default.cfg: %s", ex.what());
                 }
@@ -128,6 +228,7 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
     if (!config_.categories) config_.categories = kDefaultCategories;
     if (!config_.microConfig) config_.microConfig = kDefaultMicroConfig;
     if (!config_.propagationConfig) config_.propagationConfig = kDefaultPropagationConfig;
+
     if (auto bytes = lib_.read(config_.propagationConfig)) {
         try {
             LyN::Resource::Resource resource(std::move(*bytes));
@@ -141,12 +242,15 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
     // The first (FPS A) micro in the shipped MIC_ v0x1008 has two pairs of
     // angular thresholds at file +0x34..+0x40. 0x5F3310 reads these from the
     // active micro at +0x10/+0x18 for the two listener axes.
-    if (auto bytes = lib_.read(config_.microConfig); bytes && bytes->size() >= 0x44) {
-        const u8* p = bytes->data();
-        if (std::memcmp(p + 0x14, "MIC_", 4) == 0 && p[0x22] == 8 && p[0x23] == 0x10) {
+    if (auto bytes = lib_.read(config_.microConfig); bytes && bytes->size() >= kMicFileMinSize) {
+        const u8* file = bytes->data();
+        if (std::memcmp(file + kMicTagOffset, "MIC_", 4) == 0 && file[kMicVersionLowOffset] == kMicVersionLow &&
+            file[kMicVersionHighOffset] == kMicVersionHigh) {
             for (int side = 0; side < 2; side++) {
-                std::memcpy(&panThresholds_.inner[side], p + 0x34 + side * 8, 4);
-                std::memcpy(&panThresholds_.outer[side], p + 0x38 + side * 8, 4);
+                std::memcpy(&panThresholds_.inner[side], file + kMicInnerThresholdOffset + side * kMicThresholdStride,
+                            4);
+                std::memcpy(&panThresholds_.outer[side], file + kMicOuterThresholdOffset + side * kMicThresholdStride,
+                            4);
             }
         }
     }
@@ -157,10 +261,10 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
             microConfig_ = parseMicroConfig(LyN::Resource::Resource(std::move(*bytes)));
             if (!microConfig_.micros.empty() && microConfig_.micros[0].hasAngleInsert) {
                 const MicroDef::AngleInsert& insert = microConfig_.micros[0].angleInsert;
-                const u32 keys[4] = {insert.volumeAngle, insert.filterAngle, insert.volumeDistance,
-                                     insert.filterDistance};
+                const u32 keys[kMicCurveCount] = {insert.volumeAngle, insert.filterAngle, insert.volumeDistance,
+                                                  insert.filterDistance};
 
-                for (int i = 0; i < 4; i++) micCurves_[i] = keys[i] ? curve(keys[i]) : nullptr;
+                for (int i = 0; i < kMicCurveCount; i++) micCurves_[i] = keys[i] ? curve(keys[i]) : nullptr;
             }
         }
     } catch (const std::exception& e) {
@@ -208,6 +312,7 @@ std::shared_ptr<const T> System::cached(std::unordered_map<u32, std::shared_ptr<
                                         const char* what, Parse parse) {
     if (auto it = cache.find(key); it != cache.end()) return it->second;
     if (failed_.count(key)) return nullptr;
+
     try {
         auto bytes = lib_.read(key);
         if (!bytes) throw Gear::LoadError("not in any archive");
@@ -225,6 +330,7 @@ std::shared_ptr<const T> System::cached(std::unordered_map<u32, std::shared_ptr<
 
 std::shared_ptr<const SoundSet> System::set(u32 key) {
     if (auto it = sets_.find(key); it != sets_.end()) return it->second;
+
     auto parsed = cached<SoundSet>(sets_, key, "sound set", parseSet);
     if (!parsed || !parsed->parentKey) return parsed;
 
@@ -233,10 +339,11 @@ std::shared_ptr<const SoundSet> System::set(u32 key) {
     SoundSet resolved = *parsed;
     sets_[key] = parsed;  // guards against a parent cycle
     if (auto parent = set(resolved.parentKey)) inheritSet(resolved, *parent);
-    auto out = std::make_shared<const SoundSet>(std::move(resolved));
-    sets_[key] = out;
 
-    return out;
+    auto inherited = std::make_shared<const SoundSet>(std::move(resolved));
+    sets_[key] = inherited;
+
+    return inherited;
 }
 
 std::shared_ptr<const MultiPlayer> System::multiPlayer(u32 key) {
@@ -255,15 +362,17 @@ std::shared_ptr<const LyN::K3D::Curve> System::curve(u32 key) {
 }
 
 const WaveFormat* System::waveFormat(u32 key) {
-    if (const WaveFormat* f = headers_.find(key)) return f;
+    if (const WaveFormat* indexed = headers_.find(key)) return indexed;
     if (auto it = waveFormats_.find(key); it != waveFormats_.end()) return &it->second;
     if (failed_.count(key)) return nullptr;
 
     // Not indexed: read the start of the file for its header.
-    if (auto loc = lib_.find(key)) {
+    if (auto location = lib_.find(key)) {
         try {
-            auto head = loc->archive->read(*loc->entry, 0, 1024);
-            if (auto f = parseWaveHeader(head)) return &waveFormats_.emplace(key, std::move(*f)).first->second;
+            auto head = location->archive->read(*location->entry, 0, kWaveHeaderBytes);
+            if (auto parsed = parseWaveHeader(head)) {
+                return &waveFormats_.emplace(key, std::move(*parsed)).first->second;
+            }
         } catch (const std::exception&) {}
     }
 
@@ -277,8 +386,9 @@ f32 System::random() { return Gear::randomTable().next(); }
 
 System::Instance* System::find(InstanceId id) {
     if (!id) return nullptr;
-    for (auto& inst : instances_) {
-        if (inst->id == id) return inst.get();
+
+    for (auto& instance : instances_) {
+        if (instance->id == id) return instance.get();
     }
 
     return nullptr;
@@ -294,79 +404,97 @@ const System::Instance* System::find(InstanceId id) const { return const_cast<Sy
 // would notify the multi-player instances following the variable (0x5E5FE0); none in the
 // shipped data follows (MultiPlayer::follow).
 void System::setSwitch(Owner owner, u32 variable, u32 value) {
-    const SwitchVariables::Variable* var = variables_.find(variable);
-    if (!var || var->values.empty() || variable >= 0xFF) return;
-    u8 v = u8(value);  // 0x5E5F10 takes a byte
-    if (std::find(var->values.begin(), var->values.end(), v) == var->values.end()) v = var->values[0];
-    for (SwitchEntry& e : switches_) {
-        if (e.variable == var->id && (var->global || e.owner == owner)) {
-            e.value = v;
+    const SwitchVariables::Variable* known = variables_.find(variable);
+    if (!known || known->values.empty() || variable >= kSwitchVariableLimit) return;
+
+    u8 byteValue = u8(value);  // 0x5E5F10 takes a byte
+    if (std::find(known->values.begin(), known->values.end(), byteValue) == known->values.end()) {
+        byteValue = known->values[0];
+    }
+
+    for (SwitchEntry& entry : switches_) {
+        if (entry.variable == known->id && (known->global || entry.owner == owner)) {
+            entry.value = byteValue;
             return;
         }
     }
 
-    switches_.push_back({var->id, var->global ? 0 : owner, v});
+    switches_.push_back({known->id, known->global ? 0 : owner, byteValue});
 }
 
 // 0x5CAEC0: the owner's value (any owner's for a global variable), else the variable's first
 // value; 0 for an unknown variable.
 u8 System::switchValue(Owner owner, u32 variable) const {
-    const SwitchVariables::Variable* var = variables_.find(variable);
-    if (!var) return 0;
-    for (const SwitchEntry& e : switches_) {
-        if (e.variable == var->id && (var->global || e.owner == owner)) return e.value;
+    const SwitchVariables::Variable* known = variables_.find(variable);
+    if (!known) return 0;
+
+    for (const SwitchEntry& entry : switches_) {
+        if (entry.variable == known->id && (known->global || entry.owner == owner)) return entry.value;
     }
 
-    return var->values.empty() ? 0 : var->values[0];
+    return known->values.empty() ? 0 : known->values[0];
 }
 
 // ---- Instances ----
 
-void System::addSet(Instance& inst, u32 key, int depth) {
-    auto s = set(key);
-    if (!s) return;
-    SetPlay sp;
-    for (const Insert& in : s->inserts) {  // curves the per-frame update reads
-        if (in.type == Insert::kFadeIn || in.type == Insert::kFadeOut || in.isUser()) curve(in.curveKey);
-        if (in.isUser() && curve(in.curveKey)) sp.users.push_back({&in});  // 0x5CC0D0 needs its curve
+void System::addSet(Instance& instance, u32 key, int depth) {
+    auto soundSet = set(key);
+    if (!soundSet) return;
+
+    SetPlay setPlay;
+    for (const Insert& insert : soundSet->inserts) {  // curves the per-frame update reads
+        if (insert.type == Insert::kFadeIn || insert.type == Insert::kFadeOut || insert.isUser())
+            curve(insert.curveKey);
+        if (insert.isUser() && curve(insert.curveKey)) setPlay.users.push_back({&insert});  // 0x5CC0D0 needs its curve
     }
 
-    sp.key = key;
-    sp.exempt = ((s->flags & 0x8) ? 4u : 0u) | ((s->flags & 0x10) ? 8u : 0u);  // 0x5D6050, 0x5D63E0
-    sp.set = std::move(s);
-    inst.sets.push_back(std::move(sp));
+    setPlay.key = key;
+
+    // The pause levels the set is exempt from, as bits of the instance's pause levels (0x5D6050, 0x5D63E0)
+    setPlay.exempt = ((soundSet->flags & kFlagExemptPauseLevel0) ? kPauseLevel0Bit : 0u) |
+                     ((soundSet->flags & kFlagExemptPauseLevel1) ? kPauseLevel1Bit : 0u);
+    setPlay.set = std::move(soundSet);
+    instance.sets.push_back(std::move(setPlay));
 }
 
-void System::addChild(Instance& inst, u32 key, u32 type, int depth) {
-    if (depth > kMaxDepth || !key) return;
+void System::addChild(Instance& instance, u32 key, u32 type, int depth) {
+    if (depth > kMaxMultiPlayerDepth || !key) return;
+
     switch (SlibType(type)) {
         case SlibType::Set:
-            addSet(inst, key, depth);
+            addSet(instance, key, depth);
             break;
+
         case SlibType::MultiPlayer: {
-            auto m = multiPlayer(key);
-            if (!m || m->children.empty()) return;
-            if (m->mode == MultiPlayer::kRandom) {
+            auto player = multiPlayer(key);
+            if (!player || player->children.empty()) return;
+
+            if (player->mode == MultiPlayer::kRandom) {
                 // 0x5DAED0 -> 0x5EB790 -> 0x5EB6F0: the chances are the file's u16 totals, one draw (history
                 // depth 0 in every shipped file; the history modes of 0x5EB790 are not built, B)
-                const int i = multiPlayerPick(m->chances, Gear::randomTable());
-                if (i >= 0 && size_t(i) < m->children.size())
-                    addChild(inst, m->children[i].key, m->children[i].type, depth + 1);
-            } else if (m->mode == MultiPlayer::kSwitch) {
+                const int pick = multiPlayerPick(player->chances, Gear::randomTable());
+                if (pick >= 0 && size_t(pick) < player->children.size()) {
+                    addChild(instance, player->children[pick].key, player->children[pick].type, depth + 1);
+                }
+            } else if (player->mode == MultiPlayer::kSwitch) {
                 // 0x5DB050: the child whose value is the variable's for this instance's owner.
                 // A value no slot has plays nothing (Material 50 NONE on the walk switches).
-                const int i = m->switchChild(switchValue(inst.params.owner, m->variable));
-                if (i >= 0 && size_t(i) < m->children.size())
-                    addChild(inst, m->children[i].key, m->children[i].type, depth + 1);
+                const int pick = player->switchChild(switchValue(instance.params.owner, player->variable));
+                if (pick >= 0 && size_t(pick) < player->children.size()) {
+                    addChild(instance, player->children[pick].key, player->children[pick].type, depth + 1);
+                }
             } else {
-                const size_t setBegin = inst.sets.size(), snapshotBegin = inst.snapshots.size();
-                size_t firstSetEnd = setBegin, firstSnapshotEnd = snapshotBegin;
-                for (size_t i = 0; i < m->children.size(); ++i) {
-                    const auto& c = m->children[i];
-                    addChild(inst, c.key, c.type, depth + 1);
+                const size_t setBegin = instance.sets.size();
+                const size_t snapshotBegin = instance.snapshots.size();
+                size_t firstSetEnd = setBegin;
+                size_t firstSnapshotEnd = snapshotBegin;
+
+                for (size_t i = 0; i < player->children.size(); ++i) {
+                    const auto& child = player->children[i];
+                    addChild(instance, child.key, child.type, depth + 1);
                     if (i == 0) {
-                        firstSetEnd = inst.sets.size();
-                        firstSnapshotEnd = inst.snapshots.size();
+                        firstSetEnd = instance.sets.size();
+                        firstSnapshotEnd = instance.snapshots.size();
                     }
                 }
 
@@ -374,54 +502,63 @@ void System::addChild(Instance& inst, u32 key, u32 type, int depth) {
                 // 0x80 clear, 0x5DB380 watches child zero; 0x5DB2F0 stops all
                 // children after it ends.  A nested group is inserted first,
                 // so it can settle before its enclosing group checks the child.
-                if (!(m->flags & 0x80) && (firstSetEnd != setBegin || firstSnapshotEnd != snapshotBegin)) {
-                    inst.multiGroups.push_back({firstSetEnd, firstSnapshotEnd, setBegin, snapshotBegin,
-                                                inst.sets.size(), inst.snapshots.size()});
+                if (!(player->flags & kMultiPlayerFlagNoGroupWatch) &&
+                    (firstSetEnd != setBegin || firstSnapshotEnd != snapshotBegin)) {
+                    instance.multiGroups.push_back({firstSetEnd, firstSnapshotEnd, setBegin, snapshotBegin,
+                                                    instance.sets.size(), instance.snapshots.size()});
                 }
             }
 
             break;
         }
+
         case SlibType::SceneMix: {
             // A snapshot (0x5DB9C0): its init (0x5DC280) arms mf_Time, its start (0x5DBEA0) fades in.
             auto mix = sceneMixResource(key);
             if (!mix) return;
-            Snapshot s;
-            s.key = key;
-            s.exempt = ((mix->flags & 0x8) ? 4u : 0u) | ((mix->flags & 0x10) ? 8u : 0u);
-            s.mix = std::move(mix);
-            s.timer = s.mix->time;
-            curve(s.mix->fadeInCurve);
-            curve(s.mix->fadeOutCurve);
-            if (s.mix->paramVolume.present) {  // 0x5DC280 -> 0x5EF9F0: tag 19's state, at the curve's start
-                const auto paramCurve = curve(s.mix->paramVolume.curveKey);
-                s.paramVolume = startParamVolume(paramCurve.get());
+
+            Snapshot snapshot;
+            snapshot.key = key;
+            snapshot.exempt = ((mix->flags & kFlagExemptPauseLevel0) ? kPauseLevel0Bit : 0u) |
+                              ((mix->flags & kFlagExemptPauseLevel1) ? kPauseLevel1Bit : 0u);
+            snapshot.mix = std::move(mix);
+            snapshot.timer = snapshot.mix->time;
+            curve(snapshot.mix->fadeInCurve);
+            curve(snapshot.mix->fadeOutCurve);
+
+            if (snapshot.mix->paramVolume.present) {  // 0x5DC280 -> 0x5EF9F0: tag 19's state, at the curve's start
+                const auto paramCurve = curve(snapshot.mix->paramVolume.curveKey);
+                snapshot.paramVolume = startParamVolume(paramCurve.get());
             }
 
-            inst.snapshots.push_back(std::move(s));
+            instance.snapshots.push_back(std::move(snapshot));
             break;
         }
+
         case SlibType::Wave: {
-            SetPlay sp;
-            sp.key = key;
-            inst.sets.push_back(std::move(sp));
+            SetPlay setPlay;
+            setPlay.key = key;
+            instance.sets.push_back(std::move(setPlay));
             break;
         }
+
         default:  // micro configs are states, not sounds
             break;
     }
 }
 
-bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
-    u32 waveKey = sp.key;
-    FileDesc fd;
-    fd.flags = 0;
-    if (sp.set) {
-        const SoundSet& s = *sp.set;
-        if (slot >= s.fileCount || slot >= s.files.size()) return false;
-        if (s.fileTypes[slot] != u32(SlibType::Wave)) return false;
-        waveKey = s.files[slot];
-        if (slot < s.fileDescs.size()) fd = s.fileDescs[slot];
+bool System::startTrack(SetPlay& setPlay, u32 slot, bool withDelay) {
+    u32 waveKey = setPlay.key;
+    FileDesc fileDesc;
+    fileDesc.flags = 0;
+
+    if (setPlay.set) {
+        const SoundSet& soundSet = *setPlay.set;
+        if (slot >= soundSet.fileCount || slot >= soundSet.files.size()) return false;
+        if (soundSet.fileTypes[slot] != u32(SlibType::Wave)) return false;
+
+        waveKey = soundSet.files[slot];
+        if (slot < soundSet.fileDescs.size()) fileDesc = soundSet.fileDescs[slot];
     }
 
     const WaveFormat* format = waveFormat(waveKey);
@@ -431,26 +568,31 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
     // the exe looks for sets to cut (0x5D18E0), but a voice made by a set carries the priority 0 (0x5C3860's fifth argument), no
     // set is lower, and the new voice is refused: the set plays nothing of this file
     if (voiceChannelsInUse() + format->channels > config_.polyphonyThreshold) return false;
-    auto source = streamer_.open(waveKey, *format, fd.loop());
+
+    auto source = streamer_.open(waveKey, *format, fileDesc.loop());
     if (!source) return false;
 
     // Start delay (0x5C9510): f_Delay +- f_DeltaDelay, at least 0.
     f32 delay = 0;
-    if (withDelay) delay = startDelayDraw(fd, Gear::randomTable());
-    Track t;
-    t.slot = slot;
-    t.waveKey = waveKey;
-    t.channels = format->channels;
-    t.formatRate = format->sampleRate;
-    t.rate = format->sampleRate;
-    t.frames = format->frames();
-    t.loops = fd.loop();
-    t.voice = mixer_.play(std::move(source), 0, 0, delay);
+    if (withDelay) delay = startDelayDraw(fileDesc, Gear::randomTable());
+
+    Track track;
+    track.slot = slot;
+    track.waveKey = waveKey;
+    track.channels = format->channels;
+    track.formatRate = format->sampleRate;
+    track.rate = format->sampleRate;
+    track.frames = format->frames();
+    track.loops = fileDesc.loop();
+    track.voice = mixer_.play(std::move(source), 0, 0, delay);
 
     // The file volume is added for every mode except the chains (0x5C6EB0).
-    if (sp.set && sp.set->playMode != 2 && sp.set->playMode != 3) t.fileVolume = roundAway(fd.volume * 100.0f);
-    if (!t.voice) return false;
-    sp.tracks.push_back(t);
+    if (setPlay.set && setPlay.set->playMode != kPlayModeChainA && setPlay.set->playMode != kPlayModeChainB) {
+        track.fileVolume = roundAway(fileDesc.volume * kMillibelsPerDecibel);
+    }
+
+    if (!track.voice) return false;
+    setPlay.tracks.push_back(track);
 
     return true;
 }
@@ -458,111 +600,136 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
 // 0x5C9030 / 0x5C90D0 / 0x5CB200. A refused set does not draw random volume or choose a
 // file. Category maxima count a leaf against its parents, with per-owner counts where the
 // category's flag bit 0 is set. The set's own modes count only that set resource's instances.
-bool System::admitSet(Instance& inst, SetPlay& sp) {
-    if (!sp.set || sp.set->playingLimitation == 0) return true;
-    const SoundSet& set = *sp.set;
+//
+// A long routine of the exe (the limit check, the victim choice, the steal); kept whole.
+bool System::admitSet(Instance& instance, SetPlay& setPlay) {
+    if (!setPlay.set || setPlay.set->playingLimitation == kLimitationNone) return true;
+
+    const SoundSet& soundSet = *setPlay.set;
 
     // Deviation T323 [I]: a limitation of 1 to 4 with a maximum of 0 is admitted. The exe refuses it
     // (0x5C9030: the count 0 is already "full" and there is nothing to steal from), but the only such set
     // in the data is the armored zombie's helmet pop (Zmb_Armo_Sfx_Hit_Helmet_Explo.set, which 0x1008CA20
     // plays on purpose) and the original is heard to play it (the user, 2026-11-11).
-    if (set.playingLimitation != 5 && set.playingMax == 0) return true;
-    auto category = [&](u32 id) -> const Category* {
-        for (const Category& c : categories_)
-            if (c.id == id) return &c;
+    if (soundSet.playingLimitation != kLimitationCategory && soundSet.playingMax == 0) return true;
+
+    auto categoryOf = [&](u32 id) -> const Category* {
+        for (const Category& category : categories_)
+            if (category.id == id) return &category;
         return nullptr;
     };
+
     struct Candidate {
         Instance* instance;
-        SetPlay* set;
+        SetPlay* setPlay;
     };
 
+    // The sets that count against the limit: admitted, running and not being cut
     std::vector<Candidate> active;
     auto collect = [&](Instance& owner) {
         for (SetPlay& other : owner.sets)
-            if (&other != &sp && other.admitted && !other.finished && !other.urgent && other.set)
+            if (&other != &setPlay && other.admitted && !other.finished && !other.urgent && other.set)
                 active.push_back({&owner, &other});
     };
 
     for (auto& other : instances_)
         if (!other->ended) collect(*other);
-    collect(inst);
+    collect(instance);
+
     Candidate victim{};
 
     // 0x5C9260 clamps the resource's u16 priority into [0, 255] on the instance.
-    auto priority = [](const SetPlay& play) -> u16 { return std::min<u16>(play.set->priority, 255); };
-    if (set.playingLimitation == 5) {
-        if (!set.category || categories_.empty()) return true;
+    auto priorityOf = [](const SetPlay& play) -> u16 { return std::min<u16>(play.set->priority, kMaxPriority); };
+
+    if (soundSet.playingLimitation == kLimitationCategory) {
+        if (!soundSet.category || categories_.empty()) return true;
+
+        // Walk the set's category and its parents: the first whose maximum is reached is the full one
         const Category* full = nullptr;
-        for (const Category* c = category(set.category); c; c = category(c->parent)) {
+        for (const Category* category = categoryOf(soundSet.category); category;
+             category = categoryOf(category->parent)) {
             u32 count = 0;
-            for (const Candidate& a : active) {
+            for (const Candidate& candidate : active) {
                 // 0x5C7980 calls 0x5CB0E0(1, category, owner, instance) only for limitation 5.
                 // Sets with another limitation may carry a category ID in their resource, but
                 // never enter its counter (e.g. Safe House radio VO versus Pc_Onos).
-                if (a.set->set->playingLimitation != 5) continue;
-                if (c->perOwner && a.instance->params.owner != inst.params.owner) continue;
-                for (const Category* p = category(a.set->set->category); p; p = category(p->parent)) {
-                    if (p->id == c->id) {
+                if (candidate.setPlay->set->playingLimitation != kLimitationCategory) continue;
+                if (category->perOwner && candidate.instance->params.owner != instance.params.owner) continue;
+
+                for (const Category* parent = categoryOf(candidate.setPlay->set->category); parent;
+                     parent = categoryOf(parent->parent)) {
+                    if (parent->id == category->id) {
                         ++count;
                         break;
                     }
                 }
             }
 
-            if (count >= c->maximum) {
-                full = c;
+            if (count >= category->maximum) {
+                full = category;
                 break;
             }
 
-            if (!c->parent) break;
+            if (!category->parent) break;
         }
 
         if (!full) return true;
-        for (const Candidate& a : active) {
-            if (a.set->set->playingLimitation != 5 || a.set->set->category != set.category) continue;
+
+        // The victim: the lowest priority in the set's category, the oldest among equals
+        for (const Candidate& candidate : active) {
+            if (candidate.setPlay->set->playingLimitation != kLimitationCategory ||
+                candidate.setPlay->set->category != soundSet.category)
+                continue;
 
             // 0x5C90D0 treats a zero owner as an unfiltered candidate search.
-            if (full->perOwner && inst.params.owner && a.instance->params.owner != inst.params.owner) continue;
-            const u16 p = priority(*a.set);
-            if (!victim.set || p < priority(*victim.set) ||
-                (p == priority(*victim.set) && a.set->startOrder < victim.set->startOrder))
-                victim = a;
+            if (full->perOwner && instance.params.owner && candidate.instance->params.owner != instance.params.owner)
+                continue;
+
+            const u16 priority = priorityOf(*candidate.setPlay);
+            if (!victim.setPlay || priority < priorityOf(*victim.setPlay) ||
+                (priority == priorityOf(*victim.setPlay) && candidate.setPlay->startOrder < victim.setPlay->startOrder))
+                victim = candidate;
         }
 
-        if (!victim.set || priority(*victim.set) > priority(sp) ||
-            (priority(*victim.set) == priority(sp) && !full->stealEqual))
+        if (!victim.setPlay || priorityOf(*victim.setPlay) > priorityOf(setPlay) ||
+            (priorityOf(*victim.setPlay) == priorityOf(setPlay) && !full->stealEqual))
             return false;
     } else {
+        // The set's own modes: count this set resource's running instances and pick the one to cut
         u32 count = 0;
-        for (const Candidate& a : active) {
-            if (a.set->key != sp.key) continue;
+        for (const Candidate& candidate : active) {
+            if (candidate.setPlay->key != setPlay.key) continue;
+
             ++count;
-            if (set.playingLimitation == 2) {
-                if (!victim.set || a.set->startOrder < victim.set->startOrder) victim = a;  // 0x5C6C40
-            } else if (set.playingLimitation == 4) {
-                if (!victim.set || priority(*a.set) < priority(*victim.set) ||
-                    (priority(*a.set) == priority(*victim.set) && a.set->startOrder < victim.set->startOrder))
-                    victim = a;  // 0x5C6AA0
+            if (soundSet.playingLimitation == kLimitationStealOldest) {
+                if (!victim.setPlay || candidate.setPlay->startOrder < victim.setPlay->startOrder)
+                    victim = candidate;  // 0x5C6C40
+            } else if (soundSet.playingLimitation == kLimitationStealLowestPriority) {
+                if (!victim.setPlay || priorityOf(*candidate.setPlay) < priorityOf(*victim.setPlay) ||
+                    (priorityOf(*candidate.setPlay) == priorityOf(*victim.setPlay) &&
+                     candidate.setPlay->startOrder < victim.setPlay->startOrder))
+                    victim = candidate;  // 0x5C6AA0
             } else {
                 // 0x5C6B70 / 0x5C8F60: lowest current frequency, then priority, then age.
-                const u32 rate = a.set->tracks.empty() ? 48000 : a.set->tracks.front().rate;
-                const u32 victimRate =
-                    victim.set && !victim.set->tracks.empty() ? victim.set->tracks.front().rate : 48000;
+                const u32 rate =
+                    candidate.setPlay->tracks.empty() ? kDefaultTrackRate : candidate.setPlay->tracks.front().rate;
+                const u32 victimRate = victim.setPlay && !victim.setPlay->tracks.empty()
+                                           ? victim.setPlay->tracks.front().rate
+                                           : kDefaultTrackRate;
 
-                if (!victim.set || rate < victimRate ||
-                    (rate == victimRate &&
-                     (priority(*a.set) < priority(*victim.set) ||
-                      (priority(*a.set) == priority(*victim.set) && a.set->startOrder < victim.set->startOrder))))
-                    victim = a;
+                if (!victim.setPlay || rate < victimRate ||
+                    (rate == victimRate && (priorityOf(*candidate.setPlay) < priorityOf(*victim.setPlay) ||
+                                            (priorityOf(*candidate.setPlay) == priorityOf(*victim.setPlay) &&
+                                             candidate.setPlay->startOrder < victim.setPlay->startOrder))))
+                    victim = candidate;
             }
         }
 
-        if (count < set.playingMax) return true;
-        if (set.playingLimitation == 1 || !victim.set) return false;
+        if (count < soundSet.playingMax) return true;
+        if (soundSet.playingLimitation == kLimitationRefuse || !victim.setPlay) return false;
     }
 
-    urgentStop(*victim.set);  // 0x5C8500: the chosen set stops counting and fades out
+    urgentStop(*victim.setPlay);  // 0x5C8500: the chosen set stops counting and fades out
     return true;
 }
 
@@ -571,34 +738,36 @@ bool System::admitSet(Instance& inst, SetPlay& sp) {
 // step each update, a 2^n-th of the way from here to -10000 (kept within -10000..-1), doubled every update
 // (0x5C8A20's end), until the register is below -10000 and the set is destroyed. Without n, or with the set already
 // silent, it is destroyed (0x5D5560(2), vt+8, 0x5C7900).
-void System::urgentStop(SetPlay& sp) {
-    const i32 level = i32(sp.volume) + sp.userMb;
+void System::urgentStop(SetPlay& setPlay) {
+    const i32 level = i32(setPlay.volume) + setPlay.userMb;
     const u32 frames = config_.urgentFadeOutFrames;
-    if (frames != 0 && -10000 < level) {
-        i32 step = (-10000 - level) / (1 << (frames & 31));
-        step = std::max(step, -10000);
+    if (frames != 0 && kSilence < level) {
+        i32 step = (kSilence - level) / (1 << (frames & kShiftCountMask));
+        step = std::max(step, kSilence);
         step = std::min(step, -1);
-        sp.urgentStep = step;
-        sp.urgent = true;
+        setPlay.urgentStep = step;
+        setPlay.urgent = true;
 
         return;
     }
 
-    for (Track& track : sp.tracks) mixer_.stop(track.voice);
-    sp.finished = true;
+    for (Track& track : setPlay.tracks) mixer_.stop(track.voice);
+    setPlay.finished = true;
 }
 
-void System::urgentUpdate(SetPlay& sp) {
-    if (sp.urgentStep == 0) {
-        sp.urgentMb = 0;
+void System::urgentUpdate(SetPlay& setPlay) {
+    if (setPlay.urgentStep == 0) {
+        setPlay.urgentMb = 0;
         return;
     }
 
-    sp.urgentMb = sp.urgentStep;
-    if (sp.urgentStep > -(1 << 24)) sp.urgentStep *= 2;  // (the exe's int doubles on; past -10000 the set is gone)
-    if (i64(sp.userMb) + sp.urgentMb < -10000) {
-        for (Track& track : sp.tracks) mixer_.stop(track.voice);
-        sp.finished = true;
+    setPlay.urgentMb = setPlay.urgentStep;
+    if (setPlay.urgentStep > kUrgentStepGuard)
+        setPlay.urgentStep *= 2;  // (the exe's int doubles on; past -10000 the set is gone)
+
+    if (i64(setPlay.userMb) + setPlay.urgentMb < kSilence) {
+        for (Track& track : setPlay.tracks) mixer_.stop(track.voice);
+        setPlay.finished = true;
     }
 }
 
@@ -606,38 +775,44 @@ void System::urgentUpdate(SetPlay& sp) {
 // loudest channel of its voices (0x5CA0D0) against SND_EmulationThreshold. Quieter for the whole SND_VirtualizationTime and the set is
 // emulated: its platform voices are released (they stop counting for the polyphony budget) and its time goes on; louder
 // again and it takes them back. The mixer keeps the voice and silences it, which is what emulating one comes to
-void System::virtualise(SetPlay& sp) {
-    if (!(config_.projectOptions & 1) || !sp.set || sp.tracks.empty()) return;
-    if (sp.set->playMode == 2 || sp.set->playMode == 3 || (sp.set->flags & 0x2000)) return;
+void System::virtualise(SetPlay& setPlay) {
+    if (!(config_.projectOptions & kProjectOptionEmulation) || !setPlay.set || setPlay.tracks.empty()) return;
+    if (setPlay.set->playMode == kPlayModeChainA || setPlay.set->playMode == kPlayModeChainB ||
+        (setPlay.set->flags & kFlagNoEmulation))
+        return;
+
     Millibel loudest = kSilence;
-    for (const Track& t : sp.tracks) loudest = std::max(loudest, t.level);
-    if (sp.emulated) {
-        if (config_.emulationThreshold <= loudest) sp.emulated = false;
+    for (const Track& track : setPlay.tracks) loudest = std::max(loudest, track.level);
+
+    if (setPlay.emulated) {
+        if (config_.emulationThreshold <= loudest) setPlay.emulated = false;
         return;
     }
 
     if (loudest < config_.emulationThreshold) {
-        if (!sp.virtualCounting) {
-            sp.virtualCounting = true;
-            sp.virtualTimer = config_.virtualizationTime;
-        } else if ((sp.virtualTimer -= wallDt_) <= 0.0f) {
-            sp.emulated = true;
-            sp.virtualCounting = false;
+        if (!setPlay.virtualCounting) {
+            setPlay.virtualCounting = true;
+            setPlay.virtualTimer = config_.virtualizationTime;
+        } else if ((setPlay.virtualTimer -= wallDt_) <= 0.0f) {
+            setPlay.emulated = true;
+            setPlay.virtualCounting = false;
         }
     } else {
-        sp.virtualCounting = false;
+        setPlay.virtualCounting = false;
     }
 }
 
 // 0x5D18B0: the wave voices' channels in use. The platform voices of a set that is emulated or being cut are released
 u32 System::voiceChannelsInUse() const {
     u32 used = 0;
-    for (const auto& ip : instances_) {
-        if (ip->ended) continue;
-        for (const SetPlay& sp : ip->sets) {
-            if (sp.finished || sp.emulated || sp.urgent) continue;
-            for (const Track& t : sp.tracks)
-                if (t.voice && mixer_.playing(t.voice)) used += t.channels;
+    for (const auto& instance : instances_) {
+        if (instance->ended) continue;
+
+        for (const SetPlay& setPlay : instance->sets) {
+            if (setPlay.finished || setPlay.emulated || setPlay.urgent) continue;
+
+            for (const Track& track : setPlay.tracks)
+                if (track.voice && mixer_.playing(track.voice)) used += track.channels;
         }
     }
 
@@ -647,67 +822,80 @@ u32 System::voiceChannelsInUse() const {
 // Set instance start (0x5C7980): the volume, then the file(s) by play mode. The order of the draws is the
 // exe's: the volume, then for each voice its start delay (0x5CA2F0 -> 0x5C9510) before the draw of the
 // slot that comes next (0x5CA5E0).
-void System::startSet(SetPlay& sp) {
-    if (!sp.set) {  // a bare wave
-        if (!startTrack(sp, 0, false)) sp.finished = true;
+void System::startSet(SetPlay& setPlay) {
+    if (!setPlay.set) {  // a bare wave
+        if (!startTrack(setPlay, 0, false)) setPlay.finished = true;
         return;
     }
 
-    const SoundSet& s = *sp.set;
-    if (s.fileCount == 0) {
-        sp.finished = true;
+    const SoundSet& soundSet = *setPlay.set;
+    if (soundSet.fileCount == 0) {
+        setPlay.finished = true;
         return;
     }
 
-    sp.volume = volumeDraw(s, Gear::randomTable());
-    Cursor& c = cursor(s, sp.key);
-    auto chance = [&](u32 i) { return i < s.fileDescs.size() ? s.fileDescs[i].chance : 0.0f; };
-    switch (s.playMode) {
-        case 0: {  // sorted: play the current slot, then advance with wrap-around
-            const u32 slot = c.current;
-            if (++c.current >= s.fileCount) c.current = 0;
-            startTrack(sp, slot, true);
+    setPlay.volume = volumeDraw(soundSet, Gear::randomTable());
+
+    Cursor& fileCursor = cursor(soundSet, setPlay.key);
+    auto chance = [&](u32 slot) { return slot < soundSet.fileDescs.size() ? soundSet.fileDescs[slot].chance : 0.0f; };
+
+    switch (soundSet.playMode) {
+        case kPlayModeSorted: {  // sorted: play the current slot, then advance with wrap-around
+            const u32 slot = fileCursor.current;
+            if (++fileCursor.current >= soundSet.fileCount) fileCursor.current = 0;
+            startTrack(setPlay, slot, true);
             break;
         }
-        case 1: {  // weighted random: play the current slot, then draw the next (0x5CA5E0)
-            const u32 slot = c.current;
-            if (slot >= s.fileCount) break;  // 0x5CA2F0 finds no file past the count (the draw found none)
-            startTrack(sp, slot, true);
-            if (s.modeFlags & 6) c.weights[c.current] = 0;
-            i32 next = weightedDraw(c.weights, 0, s.fileCount, Gear::randomTable());
+
+        case kPlayModeWeightedRandom: {  // weighted random: play the current slot, then draw the next (0x5CA5E0)
+            const u32 slot = fileCursor.current;
+            if (slot >= soundSet.fileCount) break;  // 0x5CA2F0 finds no file past the count (the draw found none)
+
+            startTrack(setPlay, slot, true);
+            if (soundSet.modeFlags & kModeFlagsDropPlayed) fileCursor.weights[fileCursor.current] = 0;
+
+            i32 next = weightedDraw(fileCursor.weights, 0, soundSet.fileCount, Gear::randomTable());
             if (next == -1) {
-                for (u32 i = 0; i < s.fileCount; i++) c.weights[i] = chance(i);
-                if (s.modeFlags & 6) c.weights[c.current] = 0;
-                next = weightedDraw(c.weights, 0, s.fileCount, Gear::randomTable());
+                for (u32 i = 0; i < soundSet.fileCount; i++) fileCursor.weights[i] = chance(i);
+                if (soundSet.modeFlags & kModeFlagsDropPlayed) fileCursor.weights[fileCursor.current] = 0;
+                next = weightedDraw(fileCursor.weights, 0, soundSet.fileCount, Gear::randomTable());
             }
 
-            if (s.modeFlags & 2) c.weights[c.current] = chance(c.current);
-            c.current = u32(next);
+            if (soundSet.modeFlags & kModeFlagRestoreWeight) {
+                fileCursor.weights[fileCursor.current] = chance(fileCursor.current);
+            }
+
+            fileCursor.current = u32(next);
             break;
         }
-        case 4:  // multi: every file whose chance passes plays at once
-            for (u32 i = 0; i < s.fileCount; i++) {
-                if (random() * 100.0f <= chance(i)) startTrack(sp, i, true);
+
+        case kPlayModeMulti:  // multi: every file whose chance passes plays at once
+            for (u32 i = 0; i < soundSet.fileCount; i++) {
+                if (random() * kPercent <= chance(i)) startTrack(setPlay, i, true);
             }
 
             break;
-        case 7:  // one slot per audio language (DAT_00DA7650, 0x5C2D80); slot 0 is English's (T36)
-            startTrack(sp, 0, true);
+
+        case kPlayModeLanguage:  // one slot per audio language (DAT_00DA7650, 0x5C2D80); slot 0 is English's (T36)
+            startTrack(setPlay, 0, true);
             break;
-        case 2:  // chains and sequences (play_modes.cpp: 0x5E2250, 0x5E2BC0, 0x5E3C50, 0x5E3FE0)
-        case 3:
-            chainStart(sp);
+
+        case kPlayModeChainA:  // chains and sequences (play_modes.cpp: 0x5E2250, 0x5E2BC0, 0x5E3C50, 0x5E3FE0)
+        case kPlayModeChainB:
+            chainStart(setPlay);
             break;
-        case 5:
-        case 6:
-        case 9:
-            sequenceStart(sp);
+
+        case kPlayModeSequenceA:
+        case kPlayModeSequenceB:
+        case kPlayModeSequenceC:
+            sequenceStart(setPlay);
             break;
+
         default:
             break;
     }
 
-    if (sp.tracks.empty() && !sp.sequence) sp.finished = true;
+    if (setPlay.tracks.empty() && !setPlay.sequence) setPlay.finished = true;
 }
 
 // The set resource's file selection state (+0x34 the current slot, +0x3C the weights, made from the files'
@@ -715,16 +903,20 @@ void System::startSet(SetPlay& sp) {
 // constructor sets (0x5D64A0) and the data usually keeps (1,511 of the 1,693 random sets): the first
 // instance made of a random set draws its current slot and clears the bit (0x5C9260), so the first play of
 // such a set isn't always its slot 0.
-System::Cursor& System::cursor(const SoundSet& s, u32 key) {
-    auto& cp = cursors_[key];
-    if (!cp) {
-        cp = std::make_unique<Cursor>();
-        cp->weights.resize(s.fileCount);
-        for (u32 i = 0; i < s.fileCount; i++) cp->weights[i] = i < s.fileDescs.size() ? s.fileDescs[i].chance : 0.0f;
-        cp->drawsCurrent = (s.modeFlags & kModeFlagUninitialised) != 0;
+System::Cursor& System::cursor(const SoundSet& soundSet, u32 key) {
+    auto& slot = cursors_[key];
+    if (!slot) {
+        slot = std::make_unique<Cursor>();
+        slot->weights.resize(soundSet.fileCount);
+
+        for (u32 i = 0; i < soundSet.fileCount; i++) {
+            slot->weights[i] = i < soundSet.fileDescs.size() ? soundSet.fileDescs[i].chance : 0.0f;
+        }
+
+        slot->drawsCurrent = (soundSet.modeFlags & kModeFlagUninitialised) != 0;
     }
 
-    return *cp;
+    return *slot;
 }
 
 // A set instance's creation (0x5C9260, the instance's vt+0x60, which the play runs: 0x5C3860 -> 0x5D6050),
@@ -734,101 +926,112 @@ System::Cursor& System::cursor(const SoundSet& s, u32 key) {
 // inserts' first value (0x5CC160). [I] A multi-player's children are made here with the play, where SLib
 // makes them when the multi-player starts (0x5DAED0 -> 0x5DB5A0), so the draws of a deferred multi-player
 // come before the update's start draws of the plays made first (T66, OT-0223).
-void System::createSet(Instance& inst, SetPlay& sp) {
-    if (!sp.set) return;
-    const SoundSet& s = *sp.set;
-    Cursor& c = cursor(s, sp.key);
-    if (c.drawsCurrent) {
-        c.drawsCurrent = false;  // 0x5C9260 clears the top bit (flags &= 0x7FFFFFFF)
-        if (s.playMode == 1) c.current = u32(weightedDraw(c.weights, 0, s.fileCount, Gear::randomTable()));
+void System::createSet(Instance& instance, SetPlay& setPlay) {
+    if (!setPlay.set) return;
+
+    const SoundSet& soundSet = *setPlay.set;
+    Cursor& fileCursor = cursor(soundSet, setPlay.key);
+    if (fileCursor.drawsCurrent) {
+        fileCursor.drawsCurrent = false;  // 0x5C9260 clears the top bit (flags &= 0x7FFFFFFF)
+        if (soundSet.playMode == kPlayModeWeightedRandom) {
+            fileCursor.current = u32(weightedDraw(fileCursor.weights, 0, soundSet.fileCount, Gear::randomTable()));
+        }
     }
 
-    sp.sourceChannels = 1;  // +0x124: the first file with a wave's channels, else 1 (and 48 kHz)
-    for (u32 slot = 0; slot < s.fileCount && slot < s.files.size() && slot < s.fileTypes.size(); slot++) {
-        if (s.fileTypes[slot] != u32(SlibType::Wave)) continue;
-        if (const WaveFormat* format = waveFormat(s.files[slot])) {
-            sp.sourceChannels = format->channels;
+    setPlay.sourceChannels = 1;  // +0x124: the first file with a wave's channels, else 1 (and 48 kHz)
+    for (u32 slot = 0; slot < soundSet.fileCount && slot < soundSet.files.size() && slot < soundSet.fileTypes.size();
+         slot++) {
+        if (soundSet.fileTypes[slot] != u32(SlibType::Wave)) continue;
+
+        if (const WaveFormat* format = waveFormat(soundSet.files[slot])) {
+            setPlay.sourceChannels = format->channels;
             break;
         }
     }
 
-    updateUsers(inst, sp, 0);  // init (0x5CC160)
+    updateUsers(instance, setPlay, 0);  // init (0x5CC160)
 }
 
 // 0x5F2980 (the pan insert's event 0): the spread draws of the channels the insert randomises
 // (flag 0x100000: the insert's for a source of one channel, else that channel's), two table draws each
-void System::panDraw(SetPlay& sp, const Insert& pan) {
-    sp.panDraws.fill(0);
-    if (sp.sourceChannels < 2) {
-        if (pan.flags & 0x100000u) {
-            sp.panDraws[0] = random();
-            sp.panDraws[1] = random();
+void System::panDraw(SetPlay& setPlay, const Insert& pan) {
+    setPlay.panDraws.fill(0);
+
+    if (setPlay.sourceChannels < 2) {
+        if (pan.flags & kPanFlagRandomSpread) {
+            setPlay.panDraws[0] = random();
+            setPlay.panDraws[1] = random();
         }
 
         return;
     }
 
-    for (u32 c = 0; c < std::min(sp.sourceChannels, 8u); c++) {
-        if (pan.pan.channelFlags[c] & 0x100000u) {
-            sp.panDraws[c * 2] = random();
-            sp.panDraws[c * 2 + 1] = random();
+    for (u32 channel = 0; channel < std::min(setPlay.sourceChannels, kMaxPanChannels); channel++) {
+        if (pan.pan.channelFlags[channel] & kPanFlagRandomSpread) {
+            setPlay.panDraws[channel * 2] = random();
+            setPlay.panDraws[channel * 2 + 1] = random();
         }
     }
 }
 
-void System::startInstance(Instance& inst) {
+void System::startInstance(Instance& instance) {
     // The start (0x5D5500 with request 1 -> the instance's vt+4): each set admitted and started
     // (0x5C7980), a hole playing (0x5DB770)
-    inst.pending = false;
-    for (SetPlay& sp : inst.sets) {
-        if (!admitSet(inst, sp)) {
-            sp.finished = true;
+    instance.pending = false;
+
+    for (SetPlay& setPlay : instance.sets) {
+        if (!admitSet(instance, setPlay)) {
+            setPlay.finished = true;
             continue;
         }
 
-        sp.admitted = true;
-        sp.startOrder = nextSetOrder_++;
-        startSet(sp);
-        if (!sp.finished) {
-            updateUsers(inst, sp, 4);  // start (sent by 0x5C7980 to the inserts with flag 0x10)
-            signalsStart(sp);  // and to the signal inserts (flag 0x30: events 4 and 5)
-            registerPropagation(inst, sp);
+        setPlay.admitted = true;
+        setPlay.startOrder = nextSetOrder_++;
+        startSet(setPlay);
+
+        if (!setPlay.finished) {
+            updateUsers(instance, setPlay, 4);  // start (sent by 0x5C7980 to the inserts with flag 0x10)
+            signalsStart(setPlay);  // and to the signal inserts (flag 0x30: events 4 and 5)
+            registerPropagation(instance, setPlay);
         }
     }
 
-    if (inst.hole.used) inst.hole.playing = true;
+    if (instance.hole.used) instance.hole.playing = true;
 }
 
-void System::registerPropagation(const Instance& inst, SetPlay& sp) {
+void System::registerPropagation(const Instance& instance, SetPlay& setPlay) {
     // The filter insert's event 0 (0x5F5250): a set whose insert flags have 0x40000000 asks the
     // propagation object for a probe (0x5CFBA0). It is refused while 0x40 are live (+0xAC); the set
     // then has no probe, no cutoff and no mute.
-    const Insert* filter = sp.set ? sp.set->insert(Insert::kFilter) : nullptr;
-    if (!filter || !(filter->insertFlag & Insert::kFilterPropagation) || !inst.params.positioned) return;
-    constexpr size_t kMaxProbes = 0x40;
+    const Insert* filter = setPlay.set ? setPlay.set->insert(Insert::kFilter) : nullptr;
+    if (!filter || !(filter->insertFlag & Insert::kFilterPropagation) || !instance.params.positioned) return;
+
     size_t live = 0;
     auto count = [&](const Instance& other) {
         if (other.ended) return;
-        for (const SetPlay& s : other.sets)
-            if (s.propagationRegistered && !s.finished) ++live;
+
+        for (const SetPlay& otherSet : other.sets)
+            if (otherSet.propagationRegistered && !otherSet.finished) ++live;
     };
 
     for (const auto& other : instances_)
-        if (other.get() != &inst) count(*other);
-    count(inst);
-    if (live >= kMaxProbes) return;
-    sp.propagationRegistered = true;
-    sp.propagation = Propagation::Probe{};  // the probe's reset, 0x5E7860: state 1, no cutoff yet
+        if (other.get() != &instance) count(*other);
+    count(instance);
+
+    if (live >= kMaxLiveProbes) return;
+
+    setPlay.propagationRegistered = true;
+    setPlay.propagation = Propagation::Probe{};  // the probe's reset, 0x5E7860: state 1, no cutoff yet
 
     // 0x5CFBA0: the probe stands at the instance's place (its +0x3C) and is put on the list of those that step
-    sp.propagation.source = sp.propagation.perceived = inst.params.position;
-    sp.probeListed = true;
+    setPlay.propagation.source = setPlay.propagation.perceived = instance.params.position;
+    setPlay.probeListed = true;
     ++instanceProbes_;
-    probes_.push_back(&sp.propagation);
+    probes_.push_back(&setPlay.propagation);
 
     // 0x5F5250 then writes 0xFFFFD8F0 (-10000 mB) to the insert instance's +0xC: until the probe
     // has its first cutoff the voice is silent
-    sp.propagationMb = -10000;
+    setPlay.propagationMb = kSilence;
 }
 
 }  // namespace LyN::Sound

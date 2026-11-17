@@ -1,19 +1,22 @@
 #pragma once
 
-#include <vector>
 #include <span>
+#include <vector>
 
-#include "Gear/Types.h"
-#include "Resource/ResourceContainer.h"
 #include "Gear/Math/Math.h"
+#include "Gear/Types.h"
 #include "K3D/Curve.h"
+#include "Resource/ResourceContainer.h"
 #include "Sound/SLib/Mixer/Volume.h"
 
-// Micro (header): MicroDef, MicroConfig, MicAngleMicro, MicAngleResult.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   MicroConfig.h                      MicroDef, MicroConfig
-//   MicAngle.h                         MicAngleMicro, MicAngleResult
+// The SLib micros (the listeners): their configuration file and the sets' micro-angle insert.
+//   MicroDef, MicroConfig     the micros' configuration (_Mic_Config.mic, reader 0x5EAC20): level, pan cosines, flags,
+//                             physical output and the type 1 angle insert's four curve keys of each micro.
+//   MicAngleMicro/Result      the input and the output of the set insert type 27 (0x5F6450): the level and the low-pass
+//                             cutoff an instance gets from the angle and the distance to each micro.
+//   parseMicroConfig, micAngle  the reader and the insert's computation.
+// Was: MicroConfig.h, MicAngle.h (and, in the source, SystemMicro.cpp).
+// Specified in docs/formats/sound.md.
 
 namespace LyN::Sound {
 

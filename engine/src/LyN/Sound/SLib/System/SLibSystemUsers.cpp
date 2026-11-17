@@ -14,11 +14,64 @@
 #include "Sound/SLib/Resources/Set.h"
 #include "Sound/SLib/System/SystemState.h"
 
-// SLibSystemUsers (source): the inserts of a set play: fades, the user sources, Doppler, cone and the signals.
+// SLibSystemUsers (source): the inserts of a set play, the part of the sound system that changes a set's level,
+// pitch and filter while it plays. The groups, in file order:
+//   fade                                  the fade-in / fade-out inserts (types 3 and 4) as a level in mB
+//   userSource, userApply, userEvent      the user ("RTPC") inserts: the value read, put onto its target, its events
+//   resourcePitchDraw                     the pitch insert's draw (type 1), kept with the resource
+//   applyDoppler, applyCone               the Doppler insert (type 2) and the cone insert (type 26)
+//   updateUsers                           one call of all the inserts of a set, in resource order
+//   signalsStart, signalsEnd              the signal inserts (type 29) raised while a set plays
 // Was: system.cpp (the old snd::System source, split by what the member functions do in wave 5.5b):
 // lines 1340 to 1718 of the old file.
 
 namespace LyN::Sound {
+
+namespace {
+
+// ---- The user inserts' sources (the flags' byte 0, 0x5CC3A0 and its neighbours) ----
+constexpr u32 kUserSourceTime = 1;                 // the time since the start, accumulated per update
+constexpr u32 kUserSourceSpeed = 2;                // the instance's speed (its position's change per second)
+constexpr u32 kUserSourceInstanceParamFirst = 3;   // 3..18: instance parameter 0..15 (+0xDC)
+constexpr u32 kUserSourceInstanceParamCount = 16;  // the instance's parameters
+constexpr u32 kUserSourceGlobalParamFirst = 0x13;  // 0x13..0x32: global parameter 0..31
+constexpr u32 kUserSourceGlobalParamCount = 32;    // the global parameters
+constexpr u32 kUserSourceDistance = 0x33;          // the distance to the listener (0x5CC3A0)
+
+// ---- The user inserts' targets (the flags' byte 1, 0x5CB710) ----
+constexpr u32 kUserTargetVolume = 1;         // +0x24 += round(y * 100) mB
+constexpr u32 kUserTargetPitch = 2;          // +0x28 *= y
+constexpr u32 kUserTargetPan = 3;            // the pan coordinate (0x5E1DF0 / 0x5E1D30)
+constexpr u32 kUserTargetAuxSendFirst = 5;   // 5..8: the four aux sends' levels (+0x150..+0x15C)
+constexpr u32 kUserTargetAuxSendLast = 8;    // the last of the four aux sends
+constexpr u32 kUserTargetHighCut = 9;        // the high-pass frequency (+0x34)
+constexpr u32 kUserTargetLowCut = 0x11;      // the low-pass frequency (+0x30)
+constexpr u32 kInsertChannelMask = 0x1FF;    // mu_InsertFlag's per-channel mask: the low 9 bits (Set.h)
+constexpr u32 kMultichannelMinChannels = 2;  // a mask selects channels only on a source of 2 or more channels
+
+// ---- A user insert's state (+0x08, 0x5CBF30 / 0x5CBED0) ----
+constexpr int kUserStateInactive = 0;
+constexpr int kUserStateLive = 1;    // 0x5CBF30
+constexpr int kUserStateMoving = 2;  // towards the goal at `rate` per second (0x5CBED0)
+constexpr int kUserStateHeld = 3;    // the value is applied, nothing else moves
+constexpr int kUserStateParked = 4;
+
+// ---- The insert events (0x5CC0D0 and 0x5F6DA0) ----
+constexpr int kUserEventInit = 0;    // 0x5CC160
+constexpr int kUserEventUpdate = 1;  // once per update
+constexpr int kUserEventStop = 2;    // 0x5CC320
+constexpr int kUserEventStart = 4;   // 0x5CC2F0
+
+// ---- Levels, pitch and filters ----
+constexpr f32 kMillibelPerDecibel = 100.0f;     // curves give dB, the level register counts mB
+constexpr f32 kFadeFloorDb = -100.0f;           // a fade without its curve: linear from -100 dB to 0
+constexpr f32 kPitchFactorMin = 0.001f;         // the pitch factor's clamp (0x5F6B90, 0x5F44E0)
+constexpr f32 kPitchFactorMax = 20.0f;          //   (the same clamp, upper end)
+constexpr u32 kFilterOpenHz = 20000;            // the low-pass fully open: 20 kHz
+constexpr i32 kFilterClosedHz = 50;             // the cone's outer low-pass: 50 Hz
+constexpr f32 kDopplerReferenceSpeed = 300.0f;  // 0x5F44E0: the 300 in `300 L - micro velocity . d`
+
+}  // namespace
 
 // ---- Inserts ----
 
@@ -27,41 +80,52 @@ namespace LyN::Sound {
 // Without its curve a fade is linear in dB.
 Millibel System::fade(const Instance& inst, const SetPlay& sp) const {
     if (!sp.set) return 0;
-    i64 mb = 0;
-    auto dbAt = [&](const Insert& in, f32 t, bool out) {
-        t = std::clamp(t, 0.0f, 1.0f);
-        auto it = curves_.find(in.curveKey);
-        if (it == curves_.end() || !it->second) return out ? -100.0f * t : -100.0f * (1 - t);
-        const LyN::K3D::Curve& c = *it->second;
 
-        return c.evaluate(c.minX + (c.maxX - c.minX) * t);
+    i64 fadeMb = 0;
+
+    auto dbAt = [&](const Insert& insert, f32 t, bool fadingOut) {
+        t = std::clamp(t, 0.0f, 1.0f);
+
+        auto curveIt = curves_.find(insert.curveKey);
+        if (curveIt == curves_.end() || !curveIt->second) return fadingOut ? kFadeFloorDb * t : kFadeFloorDb * (1 - t);
+
+        const LyN::K3D::Curve& fadeCurve = *curveIt->second;
+
+        return fadeCurve.evaluate(fadeCurve.minX + (fadeCurve.maxX - fadeCurve.minX) * t);
     };
 
-    if (const Insert* fi = sp.set->insert(Insert::kFadeIn); fi && fi->duration > 0 && inst.age < fi->duration) {
-        mb += roundAway(dbAt(*fi, inst.age / fi->duration, false) * 100.0f);
+    if (const Insert* fadeIn = sp.set->insert(Insert::kFadeIn);
+        fadeIn && fadeIn->duration > 0 && inst.age < fadeIn->duration) {
+        fadeMb += roundAway(dbAt(*fadeIn, inst.age / fadeIn->duration, false) * kMillibelPerDecibel);
     }
 
     if ((inst.stopping && inst.stopDuration > 0) || (sp.groupStopping && sp.groupStopDuration > 0)) {
-        if (const Insert* fo = sp.set->insert(Insert::kFadeOut); fo && fo->duration > 0) {
+        if (const Insert* fadeOut = sp.set->insert(Insert::kFadeOut); fadeOut && fadeOut->duration > 0) {
             const f32 age = inst.stopping ? inst.stopAge : sp.groupStopAge;
-            mb += roundAway(dbAt(*fo, age / fo->duration, true) * 100.0f);
+            fadeMb += roundAway(dbAt(*fadeOut, age / fadeOut->duration, true) * kMillibelPerDecibel);
         }
     }
 
-    return clampMb(mb);
+    return clampMb(fadeMb);
 }
 
 // User inserts (types 8..23, "RTPC"). The source's value (flags byte 0): 1 time since the
 // start (accumulated per update), 2 the speed of the instance (|+0x78|, its position's change
 // per second: an instance following the player moves with it), 0x33 the distance to the
 // listener, 3..18 instance parameter 0..15 (+0xDC), 0x13..0x32 global parameter 0..31.
-f32 System::userSource(const Instance& inst, const SetPlay& sp, const UserState& u) const {
-    const u32 source = u.in->userSource();
-    if (source == 2) return Gear::length(sp.velocity);
-    if (source == 0x33)
+f32 System::userSource(const Instance& inst, const SetPlay& sp, const UserState& user) const {
+    const u32 source = user.in->userSource();
+
+    if (source == kUserSourceSpeed) return Gear::length(sp.velocity);
+
+    if (source == kUserSourceDistance)
         return inst.params.positioned ? Gear::length(soundPosition(inst, sp) - listener_.position) : 0.0f;
-    if (source - 3 < 16) return inst.instanceParams[source - 3];
-    if (source - 0x13 < 32) return gameParams_[source - 0x13];
+
+    if (source - kUserSourceInstanceParamFirst < kUserSourceInstanceParamCount)
+        return inst.instanceParams[source - kUserSourceInstanceParamFirst];
+
+    if (source - kUserSourceGlobalParamFirst < kUserSourceGlobalParamCount)
+        return gameParams_[source - kUserSourceGlobalParamFirst];
 
     return 0.0f;
 }
@@ -74,56 +138,61 @@ f32 System::userSource(const Instance& inst, const SetPlay& sp, const UserState&
 // one, a low-pass too; docs/deviations.md T66 (5)).
 // 5..8 the four aux sends' levels (+0x150..+0x15C; round(y x 100) mB, added to the set's and its bus's send).
 // Not applied: 3 / 4 (the two pan coordinates, 5E1DF0 / 5E1E20) and 0x12 (a crossfade of source channels 0 and 2).
-void System::userApply(SetPlay& sp, const UserState& u) {
-    switch (u.in->userTarget()) {
-        case 1: {
-            const Millibel change = roundAway(u.y * 100.0f);
-            const u32 mask = u.in->insertFlag & 0x1FFu;
+void System::userApply(SetPlay& sp, const UserState& user) {
+    switch (user.in->userTarget()) {
+        case kUserTargetVolume: {
+            const Millibel change = roundAway(user.y * kMillibelPerDecibel);
+            const u32 mask = user.in->insertFlag & kInsertChannelMask;
 
             // 0x5CB710: channel count >= 2 and a nonzero insert mask sends
             // the gain to 0x5E1B70 once per selected channel. The unmasked
             // branch adds to the set's common +0x24 instead.
-            if (!sp.tracks.empty() && sp.tracks.front().channels >= 2 && mask) {
-                for (u32 c = 0; c < sp.userChannelMb.size(); ++c)
-                    if (mask & (1u << c)) sp.userChannelMb[c] += change;
+            if (!sp.tracks.empty() && sp.tracks.front().channels >= kMultichannelMinChannels && mask) {
+                for (u32 channel = 0; channel < sp.userChannelMb.size(); ++channel) {
+                    if (mask & (1u << channel)) sp.userChannelMb[channel] += change;
+                }
             } else {
                 sp.userMb += change;
             }
 
             break;
         }
-        case 2:
-            sp.pitch *= u.y;
+        case kUserTargetPitch:
+            sp.pitch *= user.y;
             break;
-        case 3: {
+        case kUserTargetPan: {
             // 0x5CB710: pan coordinate 0. Unmasked, every source channel's value (0x5E1DF0: clamped by the pan
             // code); with a mask on a multichannel source, the masked channels' own (0x5E1D30, clamped to -1..1)
-            const u32 mask = u.in->insertFlag & 0x1FFu;
-            if (!sp.tracks.empty() && sp.tracks.front().channels >= 2 && mask) {
-                for (u32 c = 0; c < sp.userPanChannel.size(); ++c)
-                    if (mask & (1u << c)) sp.userPanChannel[c] = std::clamp(u.y, -1.0f, 1.0f);
+            const u32 mask = user.in->insertFlag & kInsertChannelMask;
+
+            if (!sp.tracks.empty() && sp.tracks.front().channels >= kMultichannelMinChannels && mask) {
+                for (u32 channel = 0; channel < sp.userPanChannel.size(); ++channel) {
+                    if (mask & (1u << channel)) sp.userPanChannel[channel] = std::clamp(user.y, -1.0f, 1.0f);
+                }
             } else {
-                sp.userPanAll = u.y;
+                sp.userPanAll = user.y;
             }
 
             break;
         }
-        case 5:
-        case 6:
-        case 7:
-        case 8:
+        case kUserTargetAuxSendFirst:
+        case kUserTargetAuxSendFirst + 1:
+        case kUserTargetAuxSendFirst + 2:
+        case kUserTargetAuxSendLast:
             // The four aux sends' levels (+0x150..+0x15C, round(y x 100) mB): only for an unmasked insert (or a
             // single channel); a masked one on several channels has no case for them in 0x5CB710
-            if (!(sp.tracks.size() && sp.tracks.front().channels >= 2 && (u.in->insertFlag & 0x1FFu)))
-                sp.userSendMb[u.in->userTarget() - 5] += roundAway(u.y * 100.0f);
+            if (!(sp.tracks.size() && sp.tracks.front().channels >= kMultichannelMinChannels &&
+                  (user.in->insertFlag & kInsertChannelMask)))
+                sp.userSendMb[user.in->userTarget() - kUserTargetAuxSendFirst] +=
+                    roundAway(user.y * kMillibelPerDecibel);
 
             break;
-        case 0x11:
-            sp.userLowCut = std::min(sp.userLowCut, u32(i64(std::nearbyint(u.y))));
+        case kUserTargetLowCut:
+            sp.userLowCut = std::min(sp.userLowCut, u32(i64(std::nearbyint(user.y))));
             break;
-        case 9:
-            sp.userLowCut = std::min(sp.userLowCut, 20000u);
-            sp.userHighCut = std::max(sp.userHighCut, u32(i64(std::nearbyint(u.y))));
+        case kUserTargetHighCut:
+            sp.userLowCut = std::min(sp.userLowCut, kFilterOpenHz);
+            sp.userHighCut = std::max(sp.userHighCut, u32(i64(std::nearbyint(user.y))));
             break;
         default:
             break;
@@ -133,118 +202,135 @@ void System::userApply(SetPlay& sp, const UserState& u) {
 // The insert's events (0x5CC0D0): 0 init (0x5CC160), 1 update, 2 stop (0x5CC320), 4 start
 // (0x5CC2F0); then the state's step: 1 live (0x5CBF30), 2 moving (0x5CBED0), 3 held (apply
 // only), 0 / 4 nothing.
-void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
-    const Insert& in = *u.in;
-    auto cit = curves_.find(in.curveKey);
-    if (cit == curves_.end() || !cit->second) return;
-    const LyN::K3D::Curve& c = *cit->second;
+void System::userEvent(Instance& inst, SetPlay& sp, UserState& user, int event) {
+    const Insert& insert = *user.in;
 
-    // 0x5CC650: y from v (smoothed) within the curve's x range; out of range by the flags.
-    auto evaluate = [&](f32& v) {
-        const f32 lo = c.minX, hi = c.maxX, span = hi - lo;
-        if (v <= hi && lo <= v) {
-            u.y = c.evaluate(v);
+    auto curveIt = curves_.find(insert.curveKey);
+    if (curveIt == curves_.end() || !curveIt->second) return;
+
+    const LyN::K3D::Curve& valueCurve = *curveIt->second;
+
+    // 0x5CC650: y from the value (smoothed) within the curve's x range; out of range by the flags.
+    auto evaluateInRange = [&](f32& value) {
+        const f32 low = valueCurve.minX;
+        const f32 high = valueCurve.maxX;
+        const f32 span = high - low;
+
+        if (value <= high && low <= value) {
+            user.y = valueCurve.evaluate(value);
             return;
         }
 
-        const f32 bound = v <= hi ? lo : hi;
-        if (in.flags & Insert::kUserClamp) {
-            v = bound;
-            u.y = c.evaluate(v);
+        const f32 bound = value <= high ? low : high;
+
+        if (insert.flags & Insert::kUserClamp) {
+            value = bound;
+            user.y = valueCurve.evaluate(value);
             return;
         }
 
-        if ((in.flags & Insert::kUserWrap) && span > 0) {
-            if (v < lo) {
-                do v += span;
-                while (v < lo);
+        if ((insert.flags & Insert::kUserWrap) && span > 0) {
+            if (value < low) {
+                do {
+                    value += span;
+                } while (value < low);
             } else {
-                do v -= span;
-                while (v > hi);
+                do {
+                    value -= span;
+                } while (value > high);
             }
 
-            u.y = c.evaluate(v);
+            user.y = valueCurve.evaluate(value);
             return;
         }
 
-        if (in.flags & Insert::kUserHold) {
-            v = bound;
-            u.y = c.evaluate(v);
-            u.state = 3;
+        if (insert.flags & Insert::kUserHold) {
+            value = bound;
+            user.y = valueCurve.evaluate(value);
+            user.state = kUserStateHeld;
             return;
         }
 
-        if (!(in.flags & Insert::kUserMove)) {
-            u.state = 0;
+        if (!(insert.flags & Insert::kUserMove)) {
+            user.state = kUserStateInactive;
             return;
         }
 
-        v = (in.goal - u.y) / in.rate;
-        u.state = 2;
+        value = (insert.goal - user.y) / insert.rate;
+        user.state = kUserStateMoving;
     };
 
     switch (event) {
-        case 0: {  // init: the source's value, clamped to the curve, and its y
-            const u32 source = in.userSource();
-            u.x = source == 1 ? 0.0f : userSource(inst, sp, u);
-            u.x = std::min(std::max(u.x, c.minX), c.maxX);
-            u.y = c.evaluate(u.x);
+        case kUserEventInit: {  // init: the source's value, clamped to the curve, and its y
+            const u32 source = insert.userSource();
+
+            user.x = source == kUserSourceTime ? 0.0f : userSource(inst, sp, user);
+            user.x = std::min(std::max(user.x, valueCurve.minX), valueCurve.maxX);
+            user.y = valueCurve.evaluate(user.x);
 
             break;
         }
-        case 2:  // stop
-            if (in.flags & Insert::kUserStopReset) {
-                u.state = 0;
-                if (in.flags & Insert::kUserStopToMin) {
-                    u.x = c.minX;
-                    u.y = c.evaluate(c.minX);
+        case kUserEventStop:  // stop
+            if (insert.flags & Insert::kUserStopReset) {
+                user.state = kUserStateInactive;
+
+                if (insert.flags & Insert::kUserStopToMin) {
+                    user.x = valueCurve.minX;
+                    user.y = valueCurve.evaluate(valueCurve.minX);
                 }
 
-                if (in.flags & Insert::kUserStopState4) {
-                    u.state = 4;
+                if (insert.flags & Insert::kUserStopState4) {
+                    user.state = kUserStateParked;
                     return;
                 }
-            } else if ((in.flags & Insert::kUserLiveOnStop) && (u.state == 0 || u.state == 2 || u.state == 3)) {
-                u.state = 1;
+            } else if ((insert.flags & Insert::kUserLiveOnStop) &&
+                       (user.state == kUserStateInactive || user.state == kUserStateMoving ||
+                        user.state == kUserStateHeld)) {
+                user.state = kUserStateLive;
             }
 
             break;
-        case 4:  // start
-            if ((in.flags & Insert::kUserLiveOnStart) && (u.state == 0 || u.state == 2 || u.state == 3)) u.state = 1;
+        case kUserEventStart:  // start
+            if ((insert.flags & Insert::kUserLiveOnStart) &&
+                (user.state == kUserStateInactive || user.state == kUserStateMoving || user.state == kUserStateHeld))
+                user.state = kUserStateLive;
+
             break;
         default:
             break;
     }
 
-    switch (u.state) {
-        case 1: {  // live (0x5CBF30)
-            if (in.userSource() == 0x33) {
+    switch (user.state) {
+        case kUserStateLive: {  // live (0x5CBF30)
+            if (insert.userSource() == kUserSourceDistance) {
                 // 0x5CC3A0: the distance to each micro, unsmoothed; one micro here.
-                u.x = userSource(inst, sp, u);
-                evaluate(u.x);
-                userApply(sp, u);
+                user.x = userSource(inst, sp, user);
+                evaluateInRange(user.x);
+                userApply(sp, user);
 
                 break;
             }
 
-            u.x = in.userSource() == 1 ? u.x + dt_ : userSource(inst, sp, u);
-            u.s += (u.x - u.s) * in.smooth;
-            evaluate(u.s);
-            if (u.state != 0) userApply(sp, u);
+            user.x = insert.userSource() == kUserSourceTime ? user.x + dt_ : userSource(inst, sp, user);
+            user.s += (user.x - user.s) * insert.smooth;
+            evaluateInRange(user.s);
+
+            if (user.state != kUserStateInactive) userApply(sp, user);
 
             break;
         }
-        case 2:  // moving to the goal at `rate` per second (0x5CBED0)
-            u.y += dt_ * in.rate;
-            if ((in.rate > 0 && in.goal <= u.y) || (in.rate < 0 && u.y <= in.goal)) {
-                u.state = 3;
-                u.y = in.goal;
+        case kUserStateMoving:  // moving to the goal at `rate` per second (0x5CBED0)
+            user.y += dt_ * insert.rate;
+
+            if ((insert.rate > 0 && insert.goal <= user.y) || (insert.rate < 0 && user.y <= insert.goal)) {
+                user.state = kUserStateHeld;
+                user.y = insert.goal;
             }
 
-            userApply(sp, u);
+            userApply(sp, user);
             break;
-        case 3:
-            userApply(sp, u);
+        case kUserStateHeld:
+            userApply(sp, user);
             break;
         default:
             break;
@@ -252,11 +338,13 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
 }
 
 // 0x5F6C10 (random_draws.cpp): the last draw belongs to the resource, not to a playing voice
-f32 System::resourcePitchDraw(const Insert& in) {
-    f32& last = pitchLast_.try_emplace(&in, 1.0f).first->second;  // 0x5F6AD0
-    const f32 value = pitchDraw(in, last, Gear::randomTable());
+f32 System::resourcePitchDraw(const Insert& insert) {
+    f32& last = pitchLast_.try_emplace(&insert, 1.0f).first->second;  // 0x5F6AD0
+    const f32 value = pitchDraw(insert, last, Gear::randomTable());
+
     last = value;
-    return in.pitchRatio * value;
+
+    return insert.pitchRatio * value;
 }
 
 // 0x5F44E0 for the one micro: the instance's pitch moves by the Doppler factor of the micro's and the source's
@@ -265,35 +353,41 @@ f32 System::resourcePitchDraw(const Insert& in) {
 //   factor = clamp(F x dot / (300 L - micro velocity . d) x SND_Doppler + 1, min, max)
 //   or, with the radial curve, factor = curve(dot / L)
 //   volume += round(100 x curve(+-|rel|)) mB, the sign that of dot
-void System::applyDoppler(Instance& inst, SetPlay& sp, const Insert& in) {
+// In the code: d is sourceOffset, L is length, rel is relativeVelocity, dot is along, F is insert.dopplerFactor.
+void System::applyDoppler(Instance& inst, SetPlay& sp, const Insert& insert) {
     // The exe takes the instance's +0x3C as the source whatever it is; an instance without a position (a sound of
     // the menus) is [I] taken to have none to move relative to
     if (!inst.params.positioned) return;
-    const Gear::Vec3 d = soundPosition(inst, sp) - listener_.position;
-    const f32 length = Gear::length(d);
+
+    const Gear::Vec3 sourceOffset = soundPosition(inst, sp) - listener_.position;
+    const f32 length = Gear::length(sourceOffset);
     f32 factor = 1.0f;
     f32 speed = 0.0f;
 
     if (length >= 1e-5f) {
-        const Gear::Vec3 rel = micVelocity_ - sp.velocity;
-        const f32 along = Gear::dot(rel, d);
-        speed = Gear::length(rel);
+        const Gear::Vec3 relativeVelocity = micVelocity_ - sp.velocity;
+        const f32 along = Gear::dot(relativeVelocity, sourceOffset);
+
+        speed = Gear::length(relativeVelocity);
         if (along < 0.0f) speed = -speed;
-        if (!in.dopplerCurve) {
-            const f32 denominator = length * 300.0f - Gear::dot(micVelocity_, d);
+
+        if (!insert.dopplerCurve) {
+            const f32 denominator = length * kDopplerReferenceSpeed - Gear::dot(micVelocity_, sourceOffset);
             const f32 ratio = denominator != 0.0f ? along / denominator : 1.0f;
-            factor = in.dopplerFactor * ratio * config_.doppler + 1.0f;
-            if (factor < in.dopplerMin) factor = in.dopplerMin;
-            if (in.dopplerMax < factor) factor = in.dopplerMax;
-        } else if (const auto c = curve(in.dopplerCurve)) {
-            factor = c->evaluate(along / length);
+
+            factor = insert.dopplerFactor * ratio * config_.doppler + 1.0f;
+            if (factor < insert.dopplerMin) factor = insert.dopplerMin;
+            if (insert.dopplerMax < factor) factor = insert.dopplerMax;
+        } else if (const auto radialCurve = curve(insert.dopplerCurve)) {
+            factor = radialCurve->evaluate(along / length);
         }
     }
 
-    sp.pitch = std::clamp(factor * sp.pitch, 0.001f, 20.0f);
-    if (in.dopplerVolumeCurve) {
-        if (const auto c = curve(in.dopplerVolumeCurve))
-            sp.userMb += std::max<Millibel>(kSilence, roundAway(c->evaluate(speed) * 100.0f));
+    sp.pitch = std::clamp(factor * sp.pitch, kPitchFactorMin, kPitchFactorMax);
+
+    if (insert.dopplerVolumeCurve) {
+        if (const auto volumeCurve = curve(insert.dopplerVolumeCurve))
+            sp.userMb += std::max<Millibel>(kSilence, roundAway(volumeCurve->evaluate(speed) * kMillibelPerDecibel));
     }
 }
 
@@ -302,40 +396,51 @@ void System::applyDoppler(Instance& inst, SetPlay& sp, const Insert& in) {
 //   inside the inner cosine the curves' first values (0 mB, 20 kHz without curves), outside the outer one their last
 //   (-10000 mB, 50 Hz), between them the curves at the fraction of the way out (-10000 t mB, (1 - t) x 20 kHz)
 // The volume is added to the voice; a filter curve sets the low-pass (the lower wins).
-void System::applyCone(Instance& inst, SetPlay& sp, const Insert& in) {
+void System::applyCone(Instance& inst, SetPlay& sp, const Insert& insert) {
     if (!inst.params.positioned) return;  // [I] as applyDoppler
+
     const auto& axes = inst.params.axes;
-    const Gear::Vec3 o{in.coneOrientation[0], in.coneOrientation[1], in.coneOrientation[2]};
-    Gear::Vec3 axis = axes[0] * o.x + axes[1] * o.y + axes[2] * o.z;
+    const Gear::Vec3 orientation{insert.coneOrientation[0], insert.coneOrientation[1], insert.coneOrientation[2]};
+    Gear::Vec3 axis = axes[0] * orientation.x + axes[1] * orientation.y + axes[2] * orientation.z;
     const f32 axisLength = Gear::length(axis);
 
     axis = axisLength != 0.0f ? axis * (1.0f / axisLength) : Gear::Vec3{};
+
     const Gear::Vec3 toMicro = listener_.position - soundPosition(inst, sp);
     const f32 length = Gear::length(toMicro);
     const f32 cosine = length > 1e-7f ? Gear::dot(axis, toMicro * (1.0f / length)) : 1.0f;
-    const auto volumeCurve = in.coneVolumeCurve ? curve(in.coneVolumeCurve) : nullptr;
-    const auto filterCurve = in.coneFilterCurve ? curve(in.coneFilterCurve) : nullptr;
-    auto atMb = [](const LyN::K3D::Curve& c, f32 x) { return roundAway(c.evaluate(x) * 100.0f); };
-    auto atHz = [](const LyN::K3D::Curve& c, f32 x) { return i32(std::nearbyint(c.evaluate(x))); };
-    auto held = [](const LyN::K3D::Curve& c, f32 x) { return std::min(std::max(x, c.minX), c.maxX); };
+    const auto volumeCurve = insert.coneVolumeCurve ? curve(insert.coneVolumeCurve) : nullptr;
+    const auto filterCurve = insert.coneFilterCurve ? curve(insert.coneFilterCurve) : nullptr;
+
+    auto atMb = [](const LyN::K3D::Curve& coneCurve, f32 x) {
+        return roundAway(coneCurve.evaluate(x) * kMillibelPerDecibel);
+    };
+
+    auto atHz = [](const LyN::K3D::Curve& coneCurve, f32 x) { return i32(std::nearbyint(coneCurve.evaluate(x))); };
+    auto held = [](const LyN::K3D::Curve& coneCurve, f32 x) {
+        return std::min(std::max(x, coneCurve.minX), coneCurve.maxX);
+    };
+
     Millibel volume;
     i32 frequency;
-    const f32 inside = cosine - in.coneInner;
+    const f32 inside = cosine - insert.coneInner;
 
     if (inside >= 0.0f) {
         volume = volumeCurve ? atMb(*volumeCurve, volumeCurve->minX) : 0;
-        frequency = filterCurve ? atHz(*filterCurve, filterCurve->minX) : 20000;
-    } else if (cosine < in.coneOuter) {
-        volume = volumeCurve ? atMb(*volumeCurve, volumeCurve->maxX) : -10000;
-        frequency = filterCurve ? atHz(*filterCurve, filterCurve->maxX) : 50;
+        frequency = filterCurve ? atHz(*filterCurve, filterCurve->minX) : i32(kFilterOpenHz);
+    } else if (cosine < insert.coneOuter) {
+        volume = volumeCurve ? atMb(*volumeCurve, volumeCurve->maxX) : kSilence;
+        frequency = filterCurve ? atHz(*filterCurve, filterCurve->maxX) : kFilterClosedHz;
     } else {
-        const f32 t = inside / (in.coneOuter - in.coneInner);
-        volume = volumeCurve ? atMb(*volumeCurve, held(*volumeCurve, t)) : roundAway(t * -10000.0f);
-        frequency =
-            filterCurve ? atHz(*filterCurve, held(*filterCurve, t)) : i32(std::nearbyint((1.0f - t) * 20000.0f));
+        const f32 t = inside / (insert.coneOuter - insert.coneInner);
+
+        volume = volumeCurve ? atMb(*volumeCurve, held(*volumeCurve, t)) : roundAway(t * f32(kSilence));
+        frequency = filterCurve ? atHz(*filterCurve, held(*filterCurve, t))
+                                : i32(std::nearbyint((1.0f - t) * f32(kFilterOpenHz)));
     }
 
     sp.userMb += volume;
+
     if (filterCurve) sp.userLowCut = std::min(sp.userLowCut, u32(std::max(frequency, 0)));
 }
 
@@ -348,28 +453,33 @@ void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
     sp.userPanAll.reset();
     sp.userPanChannel.fill(std::nullopt);
     sp.pitch = 1;
-    sp.userLowCut = 20000;
+    sp.userLowCut = kFilterOpenHz;
     sp.userHighCut = 0;
-    if (!sp.set) return;
-    if (event == 0) sp.pitchDraws.clear();
-    size_t userIndex = 0, pitchIndex = 0;
 
-    for (const Insert& in : sp.set->inserts) {
+    if (!sp.set) return;
+
+    if (event == kUserEventInit) sp.pitchDraws.clear();
+
+    size_t userIndex = 0;
+    size_t pitchIndex = 0;
+
+    for (const Insert& insert : sp.set->inserts) {
         // 0x5C81A0 dispatches in resource order. Type 1 accepts only events 0/1
         // (0x5F6AA0 flags 3); 0x5F6B90 stores once, then multiplies and clamps.
-        if (in.type == Insert::kPitch) {
-            if (event == 0)
-                sp.pitchDraws.push_back(resourcePitchDraw(in));
-            else if (event == 1 && pitchIndex < sp.pitchDraws.size())
-                sp.pitch = std::clamp(sp.pitch * sp.pitchDraws[pitchIndex], 0.001f, 20.0f);
+        if (insert.type == Insert::kPitch) {
+            if (event == kUserEventInit)
+                sp.pitchDraws.push_back(resourcePitchDraw(insert));
+            else if (event == kUserEventUpdate && pitchIndex < sp.pitchDraws.size())
+                sp.pitch = std::clamp(sp.pitch * sp.pitchDraws[pitchIndex], kPitchFactorMin, kPitchFactorMax);
+
             ++pitchIndex;
-        } else if (in.type == Insert::kDoppler) {
-            if (event == 1) applyDoppler(inst, sp, in);
-        } else if (in.type == Insert::kCone) {
-            if (event == 1) applyCone(inst, sp, in);
-        } else if (in.type == Insert::kPan) {
-            if (event == 0) panDraw(sp, in);
-        } else if (userIndex < sp.users.size() && sp.users[userIndex].in == &in) {
+        } else if (insert.type == Insert::kDoppler) {
+            if (event == kUserEventUpdate) applyDoppler(inst, sp, insert);
+        } else if (insert.type == Insert::kCone) {
+            if (event == kUserEventUpdate) applyCone(inst, sp, insert);
+        } else if (insert.type == Insert::kPan) {
+            if (event == kUserEventInit) panDraw(sp, insert);
+        } else if (userIndex < sp.users.size() && sp.users[userIndex].in == &insert) {
             userEvent(inst, sp, sp.users[userIndex++], event);
         }
     }
@@ -378,9 +488,10 @@ void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
 void System::signalsStart(SetPlay& sp) {
     // 0x5F6DA0 event 4: each signal insert's id is raised on its mask's tracks
     if (!sp.set) return;
+
     for (size_t i = 0; i < sp.set->inserts.size(); ++i) {
-        const Insert& in = sp.set->inserts[i];
-        if (in.type == Insert::kSignal) signals_.add({&sp, i}, in.signalTracks, in.signalId);
+        const Insert& insert = sp.set->inserts[i];
+        if (insert.type == Insert::kSignal) signals_.add({&sp, i}, insert.signalTracks, insert.signalId);
     }
 
     sp.signalsRaised = true;
@@ -391,9 +502,10 @@ void System::signalsEnd(SetPlay& sp) {
     // when the instance finishes (0x5C87A0 moves it to state 2), is destroyed (0x5C72B0), is stopped at once
     // (0x5C7900) or is started again (0x5C7980)
     if (!sp.signalsRaised || !sp.set) return;
+
     for (size_t i = 0; i < sp.set->inserts.size(); ++i) {
-        const Insert& in = sp.set->inserts[i];
-        if (in.type == Insert::kSignal) signals_.remove({&sp, i}, in.signalTracks, in.signalId);
+        const Insert& insert = sp.set->inserts[i];
+        if (insert.type == Insert::kSignal) signals_.remove({&sp, i}, insert.signalTracks, insert.signalId);
     }
 
     sp.signalsRaised = false;

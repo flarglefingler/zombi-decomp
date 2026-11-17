@@ -8,7 +8,10 @@
 // the field's points with the bind-space tree of tag 1 over it, within a depth of whose edges the sound
 // passes from one area to the other (the M10 Tower beach's `UnderPerimeter` and `UnderPerimeter2`, the Brick
 // Lane street's `perimeter`). docs/formats/sound.md, Sound fields, Bind shapes. Private to Sound/Snf;
-// bind_shape.cpp, bind_progress.cpp dispatch to it by the shape's type.
+// BindShape.cpp and BindProgress.cpp dispatch to it by the shape's type.
+//   perimeterInside         vt+4: the inside test, which also records where the position was found
+//   perimeterProgression    vt+8: the progression across the nearest edge or vertex
+//   perimeterSidePoints     vt+0xC: the two points beside the first vertex
 namespace LyN::Sound {
 
 // vt+4 (0x852460): the position's x and y within the larger of depths 1 and 3 of an edge of the polygon (in

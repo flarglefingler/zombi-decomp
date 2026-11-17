@@ -3,18 +3,21 @@
 #include <filesystem>
 #include <optional>
 #include <span>
+#include <string>
 #include <unordered_map>
 #include <vector>
-#include <string>
 
 #include "Gear/Types.h"
 #include "Resource/ResourceContainer.h"
 
-// Wave (header): CuePoint, WaveFormat, SoundHeaders, MultiPlayer, SwitchVariables, Bank.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Wave.h                             CuePoint, WaveFormat, SoundHeaders
-//   Smp.h                              MultiPlayer, SwitchVariables, Bank
+// The sound resources that hold sample data and the lists around it.
+//   CuePoint, WaveFormat  a .son wave's header: format, frame count, cue points (SLib type 10).
+//   SoundHeaders          Data/SoundHeaders.bin: every .son's header, so a voice can be set up without the archive.
+//   MultiPlayer           a .smp: plays its children together, by chance or by a switch value (SLib type 7).
+//   SwitchVariables       Variables_SWITCH.sva: the sound switch variables and their values (SLib type 8).
+//   Bank                  a .snk: an indexed list of sounds the actors address by (bank, index).
+// Was: Wave.h (CuePoint, WaveFormat, SoundHeaders), Smp.h (MultiPlayer, SwitchVariables, Bank).
+// Specified in docs/formats/sound.md.
 
 namespace LyN::Sound {
 
@@ -30,20 +33,27 @@ struct CuePoint {
 };
 
 struct WaveFormat {
-    u16 formatTag = 0;     // 1 PCM, 0xFFFE EXTENSIBLE
+    // The format tags a wave may carry.
+    static constexpr u16 kFormatPcm = 1;
+    static constexpr u16 kFormatExtensible = 0xFFFE;
+
+    u16 formatTag = 0;  // 1 PCM, 0xFFFE EXTENSIBLE
     u16 channels = 0;
     u32 sampleRate = 0;
     u16 bitsPerSample = 0;
     u16 blockAlign = 0;
-    u32 channelMask = 0;   // EXTENSIBLE only; 0 on every file (stems, not surround)
-    u32 frameCount = 0;    // "fact": frames (samples per channel)
-    u32 lyseValue = 0;     // "LySE" third u32 (0x7F on VO, 0x3F on most music; meaning unknown)
-    u32 dataOffset = 0;    // byte offset of the PCM from the start of the file (header included)
-    u32 dataSize = 0;      // bytes of PCM
+    u32 channelMask = 0;  // EXTENSIBLE only; 0 on every file (stems, not surround)
+    u32 frameCount = 0;   // "fact": frames (samples per channel)
+    u32 lyseValue = 0;    // "LySE" third u32 (0x7F on VO, 0x3F on most music; meaning unknown)
+    u32 dataOffset = 0;   // byte offset of the PCM from the start of the file (header included)
+    u32 dataSize = 0;     // bytes of PCM
     std::vector<CuePoint> cues;
 
     u32 frames() const { return blockAlign ? dataSize / blockAlign : 0; }
-    bool playable() const { return (formatTag == 1 || formatTag == 0xFFFE) && bitsPerSample == 16 && channels > 0; }
+
+    bool playable() const {
+        return (formatTag == kFormatPcm || formatTag == kFormatExtensible) && bitsPerSample == 16 && channels > 0;
+    }
 };
 
 // Parses the header of a .son. `file` may stop right after the data chunk's size field (as
@@ -76,20 +86,21 @@ struct MultiPlayer {
 
     u32 version = 0;
     u32 fileCount = 0;
-    u16 flags = 0;            // version >= 1
-    u32 mode = kAll;           // version >= 2
-    std::vector<u16> chances; // Random: per child
-    u8 history = 0;           // Random, version >= 3: no-repeat depth
-    u16 variable = 0;         // Switch (+0x2C): the sound variable (Variables_SWITCH.sva)
+    u16 flags = 0;              // version >= 1
+    u32 mode = kAll;            // version >= 2
+    std::vector<u16> chances;   // Random: per child
+    u8 history = 0;             // Random, version >= 3: no-repeat depth
+    u16 variable = 0;           // Switch (+0x2C): the sound variable (Variables_SWITCH.sva)
 
     // Switch, version >= 6 (+0x34): non-zero registers the instance on the variable
     // (0x5CACA0), so a change while it plays stops its child and starts the new one
     // (0x5E5FE0). No shipped multi-player sets it.
     u32 follow = 0;
     std::vector<u8> switchValues;  // Switch (+0x30): the variable value that selects each child
+
     struct Child {
-        u32 key = 0;          // 0: an empty slot (nothing plays)
-        u32 type = 0;         // SLib type
+        u32 key = 0;   // 0: an empty slot (nothing plays)
+        u32 type = 0;  // SLib type
     };
 
     std::vector<Child> children;
@@ -108,9 +119,9 @@ MultiPlayer parseMultiPlayer(const LyN::Resource::Resource& resource);  // throw
 struct SwitchVariables {
     struct Variable {
         u16 id = 0;
-        bool global = false;          // +0 != 0: one value shared by every owner (0x5CADB0)
-        std::string name;             // "Material", "MC_State"...
-        std::vector<u8> values;       // +8: the allowed values; values[0] is the default
+        bool global = false;     // +0 != 0: one value shared by every owner (0x5CADB0)
+        std::string name;        // "Material", "MC_State"...
+        std::vector<u8> values;  // +8: the allowed values; values[0] is the default
         std::vector<std::string> valueNames;
     };
 

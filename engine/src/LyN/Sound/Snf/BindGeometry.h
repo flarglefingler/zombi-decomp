@@ -7,8 +7,15 @@
 
 // The plane geometry the sound field's bind shapes share (the SNF classes 0x835C40 makes,
 // docs/formats/sound.md, Sound fields): the single-precision helpers the shapes' inside tests
-// (vt+4, bind_shape.cpp) and progressions (vt+8, bind_progress.cpp) call, with the exe's operation
+// (vt+4, BindShape.cpp) and progressions (vt+8, BindProgress.cpp) call, with the exe's operation
 // order (no fused multiply-adds, CMakeLists.txt). Private to Sound/Snf.
+//   V3 and its converters   a plain three-float vector the helpers compute with
+//   at, point               the shape's arrays as the exe reads them (an index past the end reads 0)
+//   inQuad ... halfEllipse  the exe's small routines, one function each, named by their address
+//   quadCoordinates         the bilinear coordinates of a point in a quad (type 6 / 7 faces)
+//   zeroSegment             the segment a type 0 shape tests a point against
+// In the helpers' comments and parameters `a`, `b`, `c`, `d` are the corners (or the two ends) the routine
+// takes and `p` is the point it tests; `s` and `t` are the bilinear coordinates of quadCoordinates.
 namespace LyN::Sound::Bindgeo {
 
 struct V3 {
@@ -22,8 +29,8 @@ inline Gear::Vec3 vec(const V3& v) { return {v.x, v.y, v.z}; }
 // The shape's arrays as the exe reads them (+0x14 the points, +0x38 the depths, +0x40 the angles).
 // [I] An index past the data's array reads 0 (the exe would read past it; the shipped shapes have
 // every entry their type reads).
-f32 at(const std::vector<f32>& a, size_t i);
-Gear::Vec3 point(const SoundField::Bind& s, size_t i);
+f32 at(const std::vector<f32>& values, size_t index);
+Gear::Vec3 point(const SoundField::Bind& shape, size_t index);
 
 // 0xBBF7F0: p inside the quad a b c d (either winding, 1e-7 of slack), in the plane
 bool inQuad(const V3& p, const V3& a, const V3& b, const V3& c, const V3& d);
@@ -68,13 +75,13 @@ f32 alongFraction(const V3& p, const V3& a, const V3& b);
 // 0x856EF0: how far inside the half-ellipse on the face a→b's normal side p is, 1 at the face's middle
 // down to 0 at its edge; 0 outside. Depths: [0] along towards a, [1] across, [2] along towards b.
 // `out` (when given) receives the point of the face's line the position projects onto.
-f32 halfEllipse(const V3& p, const V3& a, const V3& b, const f32* dep, V3* out);
+f32 halfEllipse(const V3& p, const V3& a, const V3& b, const f32* depths, V3* out);
 
 // 0x853B50: the bilinear coordinates (s along A→B, t along A→D) of p in the quad A B C D (C = D + the
 // far side), the quadratic solved as the exe does
 void quadCoordinates(const V3& a, const V3& b, const V3& c, const V3& d, const V3& p, f32& s, f32& t);
 
 // 0x84C170: the segment a type-0 shape tests a point against
-bool zeroSegment(const SoundField::Bind& s, const V3& p, V3& a, V3& b);
+bool zeroSegment(const SoundField::Bind& shape, const V3& p, V3& start, V3& end);
 
 }  // namespace LyN::Sound::Bindgeo
