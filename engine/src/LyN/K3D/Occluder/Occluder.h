@@ -5,11 +5,15 @@
 #include "Gear/Math/Math.h"
 #include "Gear/Types.h"
 
-// Occluder (header): Occluder, DeviceCamera, OcclusionView.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   occluder.h                         Occluder
-//   occlusion_view.h                   DeviceCamera, OcclusionView
+// Occluder (header): the occluder entry of the visibility manager, the matrices of a view it reads, and the steps that
+// turn an occluder into planes for a view.
+//   DeviceCamera       the render device's camera as 0x4A5860 reads it (projection, camera-to-world, view-projection)
+//   OcclusionView      what the occluder code reads of a view: the manager's matrices, the near plane, the eye
+//   Occluder           the 0xB4-byte entry made by 0x4A5640: its box, and `touches`, `project`, `buildPlanes`,
+//                      `computeArea`, `narrowBy` (the per-view steps)
+//   makeOcclusionView / occlusionViewForCamera and the matrix routines they use (0x478AA0, 0x478360, 0x478470)
+// Was: occluder.h / occluder.cpp, occlusion_view.h / occlusion_view.cpp. Specified in docs/formats/world.md
+// (Occluders); checked against the exe by tools/occluder_golden.py (zd_dump --check-occluders).
 
 namespace LyN::K3D {
 
@@ -80,24 +84,33 @@ struct Occluder {
     f32 key = 0;  // +0x68: the largest -z of the projected points (the nearest), the gather's order
     f32 area = 0;  // +0x6C: the polygon's visible screen area (0x4A3A40), the pruning's order
     f32 reach = 0;  // +0x74: 10 x the box's horizontal half diagonal
-    f32 left[3] = {}, right[3] = {};  // +0x78, +0x84: the extreme points in the world (0x4A4C80)
-    u16 leftIndex = 0, rightIndex = 0;  // +0x90, +0x92
-    f32 leftProj[4] = {}, rightProj[4] = {};  // +0x94, +0xA4: the extremes projected (x, y, z, w) by toClip
+
+    // +0x78, +0x84: the extreme points in the world (0x4A4C80)
+    f32 left[3] = {};
+    f32 right[3] = {};
+
+    // +0x90, +0x92
+    u16 leftIndex = 0;
+    u16 rightIndex = 0;
+
+    // +0x94, +0xA4: the extremes projected (x, y, z, w) by toClip
+    f32 leftProj[4] = {};
+    f32 rightProj[4] = {};
 
     // 0x4A5640 (via 0x4A3910): the entry for a polygon in the world (already welded); builds the box
     static Occluder make(const std::vector<Gear::Vec3>& worldHull);
 
     // 0x4A5B70 against a volume (its planes from `skip`; a plane that the box lies wholly outside of refuses)
-    bool touches(const OcclusionView& v, const f32* planes, u8 planeCount, u8 skip) const;
+    bool touches(const OcclusionView& view, const f32* planes, u8 volumePlaneCount, u8 skip) const;
 
     // 0x4A4820: projects the points, keeps the extremes in x among those in front (z in 0..1)
-    bool project(const OcclusionView& v);
+    bool project(const OcclusionView& view);
 
     // 0x4A4C80: the planes from the extremes; always 4 (a plane of the cameras and the polygon's)
-    bool buildPlanes(const OcclusionView& v);
+    bool buildPlanes(const OcclusionView& view);
 
     // 0x4A3A40: the screen area of the part of the polygon (its extremes dropped 100 units) inside the view
-    bool computeArea(const OcclusionView& v);
+    bool computeArea(const OcclusionView& view);
 
     // 0x4A5D60 (this = the one that may change, `other` the one it is tried against; the merge):
     // narrows this one's extremes where the other covers them; true when it changed

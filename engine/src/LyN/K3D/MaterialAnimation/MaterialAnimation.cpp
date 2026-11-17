@@ -5,29 +5,72 @@
 #include "K3D/Scene.h"
 #include "Gear/Logging/Log.h"
 
-// MaterialAnimation (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   material_anim.cpp                  (no class of its own)
-//   material_anim_commands.cpp         (no class of its own)
-//   material_anim_layer.cpp            (no class of its own)
+// MaterialAnimation (source): the material animation instances the gamecode drives with the MATANIM_* natives.
+//   MatAnimLayer      the copy of a .mta layer an instance owns: SplashRabbids' parameters and clock (0x501310,
+//                     0x500CA0, 0x503580), a SkyMat's four-float colours (0x4D61F0), a PostProcessMask's enable
+//                     (0x4F3B90) and a Projector layer's projections.
+//   MatAnimInstance   the layers of one .mat entry and of its libraries (0x4EB000), the sets and gets by level
+//                     (0x499850, 0x4997B0, 0x499D00, 0x499C30), the draw copy; matAnimCustomBits walks the groups
+//                     without making an instance (0x4D2610).
+//   MatAnimCommands   the render command list: the sets are posted to it and run at the next render's start.
+// Was: material_anim_layer.h / material_anim_layer.cpp (MatAnimLayer) +
+// material_anim.h / material_anim.cpp (MatAnimInstance, matAnimCustomBits) +
+// material_anim_commands.h / material_anim_commands.cpp (MatAnimCommands).
+// Specified in docs/formats/material.md (Material animation instances) and docs/gameplay/gore.md 7.
 
 namespace LyN::K3D {
 
 namespace {
 
+// The levels of the sets and gets
+constexpr u32 kEveryLayer = 0xFFFFFFFFu;   // a set's level -1: every layer of the instance
+constexpr u32 kLevelBits = 0xFFFF;        // a level is its low 16 bits (0x499850, 0x4997B0, 0x499D00, 0x499C30)
 constexpr u32 kLevelEnable = 0x10000001;  // SetInt / GetInt: the layer's activity (+0x08 bit 0, inverted)
 constexpr u32 kLevelCount = 0x10000002;   // GetInt: the instance's layer count
+
+// SplashRabbids' parameters (0x501310 / 0x500CA0)
+constexpr u32 kSlot0Alpha = 0x10006;       // +0x7C
+constexpr u32 kClock = 0x1C;               // +0x50
+constexpr u32 kThreshold = 0x1D;           // +0xF8 (the read: the curve +0xF4 at the clock)
+constexpr u32 kOpacity = 0x1E;             // +0x100 (+0xFC)
+constexpr u32 kSpeedU = 0x1F;              // +0x108 (+0x104)
+constexpr u32 kSpeedV = 0x20;              // +0x110 (+0x10C)
+constexpr u32 kProjectionCount = 0xB0101;  // Projector's GetInt (0x4FD740): +0x90
+
+// The curve slots of a SplashRabbids layer: f4_Curves and the values behind them (+0xF8 .. +0x110)
+constexpr int kThresholdIndex = 0;
+constexpr int kOpacityIndex = 1;
+constexpr int kSpeedUIndex = 2;
+constexpr int kSpeedVIndex = 3;
+
+// The clock's wrap without a period of its own (SplashFlags::kClockPeriod), in seconds (0x503580)
+constexpr f32 kDefaultClockWrap = 256.0f;
+
+// SkyMat's four-float parameters (vt+0x74, 0x4D61F0): the top-level colours, then the four layer colours in order
+constexpr u32 kSkySunColor = 0x80001;
+constexpr u32 kSkyColorUp = 0x80008;
+constexpr u32 kSkyColorDown = 0x80009;
+constexpr u32 kSkyColorBack = 0x80010;
+constexpr u32 kSkyHaloColor = 0x80012;
+constexpr u32 kSkyLayerColorFirst = 0x80015;
+constexpr u32 kSkyLayerColorLast = 0x80018;
+
+constexpr int kFloat4Size = 4;  // the components of a four-float parameter
+
+// PostProcessMask's SetInt (0x4F3B90): the enable at +0x180
+constexpr u32 kPostProcessMaskEnable = 0x1000001;
 
 // The copies of the layers of an .mta (each layer's vt+0x4C)
 void copyLayers(std::vector<MatAnimLayer>& out, const std::shared_ptr<const Material>& mta, u32 mtaKey,
                 Assets& assets) {
     for (size_t i = 0; i < mta->layers.size(); i++) {
-        const MaterialLayer& l = mta->layers[i];
-        std::shared_ptr<const Curve> curves[4];
-        if (l.isClass("SplashRabbids"))
-            for (int k = 0; k < 4; k++)
-                if (l.splash.curves[k].key) curves[k] = assets.curve(l.splash.curves[k].key);
+        const MaterialLayer& layer = mta->layers[i];
+        std::shared_ptr<const Curve> curves[MatAnimLayer::kCurveCount];
+
+        if (layer.isClass("SplashRabbids"))
+            for (int k = 0; k < MatAnimLayer::kCurveCount; k++)
+                if (layer.splash.curves[k].key) curves[k] = assets.curve(layer.splash.curves[k].key);
+
         out.emplace_back(mta, mtaKey, u16(i), curves);
     }
 }
@@ -35,8 +78,8 @@ void copyLayers(std::vector<MatAnimLayer>& out, const std::shared_ptr<const Mate
 // The level `level` of an instance as 0x499850 / 0x4997B0 / 0x499D00 / 0x499C30 take it: its low 16
 // bits, clamped to the last layer
 u16 clampLevel(u32 level, size_t count) {
-    const u32 l = level & 0xFFFF;
-    return u16(l >= count ? count - 1 : l);
+    const u32 lowBits = level & kLevelBits;
+    return u16(lowBits >= count ? count - 1 : lowBits);
 }
 
 }  // namespace
@@ -45,57 +88,63 @@ std::shared_ptr<MatAnimInstance> MatAnimInstance::create(const std::vector<u32>&
                                                          MatAnimCommands* commands, u32 specifiedMaterial) {
     // 0x4EA700: the entry exists, is loaded and has layers
     if (sub >= mat.size() || !mat[sub]) return nullptr;
+
     const u32 materialKey = specifiedMaterial ? specifiedMaterial : mat[sub];
     auto mta = assets.material(materialKey);
     if (!mta || mta->layers.empty()) return nullptr;
-    auto inst = std::make_shared<MatAnimInstance>();
-    inst->commands_ = commands;
-    inst->mtaKey_ = materialKey;
+
+    auto instance = std::make_shared<MatAnimInstance>();
+    instance->commands_ = commands;
+    instance->mtaKey_ = materialKey;
 
     // 0x499DF0 -> 0x499B30: the .mta's header and its layers' copies. [I] A layer after one of a
     // class the engine can't read to its end is missing (docs/formats/material.md: none of the zombies',
     // survivors' or weapons' materials or libraries has one)
-    copyLayers(inst->layers_, mta, materialKey, assets);
+    copyLayers(instance->layers_, mta, materialKey, assets);
 
     // 0x4EB000: each of the .mta's layers that names a sub-material appends every layer of every .mta
     // of it (0x4EA9F0(inst, -1): the library's entries in order, empty ones skipped)
-    for (const MaterialLayer& l : mta->layers) {
-        if (!l.subMaterialKey) continue;
-        auto library = assets.materialList(l.subMaterialKey);
+    for (const MaterialLayer& layer : mta->layers) {
+        if (!layer.subMaterialKey) continue;
+
+        auto library = assets.materialList(layer.subMaterialKey);
         if (!library) continue;
+
         for (u32 key : *library) {
             if (!key) continue;
-            if (auto lib = assets.material(key)) copyLayers(inst->layers_, lib, key, assets);
+            if (auto libraryMaterial = assets.material(key))
+                copyLayers(instance->layers_, libraryMaterial, key, assets);
         }
     }
 
     // (0x499E70: the instance's pass mask from its layers, +0x14; nothing here needs it)
-    return inst;
+    return instance;
 }
 
 void MatAnimInstance::setInt(u32 level, u32 param, i32 value) {
     // 0x499850
-    auto set = [&](MatAnimLayer& l) {
+    auto setLayer = [&](MatAnimLayer& layer) {
         if (param == kLevelEnable) {
-            l.flags = value == 0 ? (l.flags | 1) : (l.flags & ~1u);
+            layer.flags =
+                value == 0 ? (layer.flags | MatAnimLayer::kInactiveFlag) : (layer.flags & ~MatAnimLayer::kInactiveFlag);
         } else {
-            l.setInt(param, value);
+            layer.setInt(param, value);
         }
         // (then vt+0x44; on an activity change the pass mask +0x14 again, 0x499AA0, the render
         // instance's vt+0x10 and its container's mask bit, 0x4EABD0: nothing here needs them)
     };
 
-    if (level == 0xFFFFFFFFu) {
-        for (MatAnimLayer& l : layers_) set(l);
+    if (level == kEveryLayer) {
+        for (MatAnimLayer& layer : layers_) setLayer(layer);
     } else if (!layers_.empty()) {
-        set(layers_[clampLevel(level, layers_.size())]);
+        setLayer(layers_[clampLevel(level, layers_.size())]);
     }
 }
 
 void MatAnimInstance::setFloat(u32 level, u32 param, f32 value) {
     // 0x4997B0
-    if (level == 0xFFFFFFFFu) {
-        for (MatAnimLayer& l : layers_) l.setFloat(param, value);
+    if (level == kEveryLayer) {
+        for (MatAnimLayer& layer : layers_) layer.setFloat(param, value);
     } else if (!layers_.empty()) {
         layers_[clampLevel(level, layers_.size())].setFloat(param, value);
     }
@@ -104,8 +153,8 @@ void MatAnimInstance::setFloat(u32 level, u32 param, f32 value) {
 void MatAnimInstance::setFloat4(u32 level, u32 param, const f32 value[4]) {
     // Render-list command 6 (0x4EAEC0 -> 0x4996D0): -1 broadcasts,
     // otherwise the low 16 bits select a layer and clamp to the last.
-    if (level == 0xFFFFFFFFu) {
-        for (MatAnimLayer& l : layers_) l.setFloat4(param, value);
+    if (level == kEveryLayer) {
+        for (MatAnimLayer& layer : layers_) layer.setFloat4(param, value);
     } else if (!layers_.empty()) {
         layers_[clampLevel(level, layers_.size())].setFloat4(param, value);
     }
@@ -114,11 +163,12 @@ void MatAnimInstance::setFloat4(u32 level, u32 param, const f32 value[4]) {
 i32 MatAnimInstance::getInt(u32 level, u32 param) const {
     // 0x499D00
     if (layers_.empty()) return -1;
-    const MatAnimLayer& l = layers_[clampLevel(level, layers_.size())];
-    if (param == kLevelEnable) return l.active() ? 1 : 0;
+
+    const MatAnimLayer& layer = layers_[clampLevel(level, layers_.size())];
+    if (param == kLevelEnable) return layer.active() ? 1 : 0;
     if (param == kLevelCount) return i32(layers_.size());
 
-    return l.getInt(param);
+    return layer.getInt(param);
 }
 
 f32 MatAnimInstance::getFloat(u32 level, u32 param) const {
@@ -129,9 +179,9 @@ f32 MatAnimInstance::getFloat(u32 level, u32 param) const {
 
 i32 MatAnimInstance::customBitsGet(i64 level) const {
     // 0x4D2710: the level's low 32 bits, signed and unsigned against the count
-    const i32 l = i32(level);
-    if (l < 0 || size_t(l) >= layers_.size()) return 0;
-    return i32(layers_[size_t(l)].group());
+    const i32 layerIndex = i32(level);
+    if (layerIndex < 0 || size_t(layerIndex) >= layers_.size()) return 0;
+    return i32(layers_[size_t(layerIndex)].group());
 }
 
 void MatAnimInstance::addProjDesc(i32 level, const TextureProjectorDesc& desc, i32 rank, bool attach) {
@@ -141,56 +191,65 @@ void MatAnimInstance::addProjDesc(i32 level, const TextureProjectorDesc& desc, i
 }
 
 void MatAnimInstance::update(f32 dt) {
-    for (MatAnimLayer& l : layers_) l.update(dt, renderInstance_);  // 0x499E80
+    for (MatAnimLayer& layer : layers_) layer.update(dt, renderInstance_);  // 0x499E80
 }
 
 MatAnimDraw MatAnimInstance::draw(u32 sub) const {
-    MatAnimDraw d;
-    drawInto(sub, d);
-    return d;
+    MatAnimDraw result;
+    drawInto(sub, result);
+    return result;
 }
 
-void MatAnimInstance::drawInto(u32 sub, MatAnimDraw& d) const {
-    d.sub = sub;
-    d.layers.clear();
-    d.layers.reserve(layers_.size());
-    for (const MatAnimLayer& l : layers_) {
-        MatAnimDraw::Layer dl;
-        dl.mtaKey = l.mtaKey();
-        dl.index = l.index();
-        dl.active = l.active();
-        dl.splash = l.splash();
-        dl.maskEnabled = l.maskEnabled();
-        std::copy(l.curves(), l.curves() + 4, dl.curves);
-        dl.colorAlpha = l.colorAlpha();
-        dl.sky = l.sky();
-        if (const MatAnimProjector* p = l.projector(); p && p->draw().count)
-            dl.projector = std::make_shared<MatAnimProjectorDraw>(p->draw());
-        d.layers.push_back(dl);
+void MatAnimInstance::drawInto(u32 sub, MatAnimDraw& out) const {
+    out.sub = sub;
+    out.layers.clear();
+    out.layers.reserve(layers_.size());
+
+    for (const MatAnimLayer& layer : layers_) {
+        MatAnimDraw::Layer drawLayer;
+        drawLayer.mtaKey = layer.mtaKey();
+        drawLayer.index = layer.index();
+        drawLayer.active = layer.active();
+        drawLayer.splash = layer.splash();
+        drawLayer.maskEnabled = layer.maskEnabled();
+        std::copy(layer.curves(), layer.curves() + MatAnimLayer::kCurveCount, drawLayer.curves);
+        drawLayer.colorAlpha = layer.colorAlpha();
+        drawLayer.sky = layer.sky();
+
+        if (const MatAnimProjector* projector = layer.projector(); projector && projector->draw().count)
+            drawLayer.projector = std::make_shared<MatAnimProjectorDraw>(projector->draw());
+
+        out.layers.push_back(drawLayer);
     }
 }
 
 i32 matAnimCustomBits(const std::vector<u32>& mat, u32 sub, i64 level, Assets& assets) {
     // 0x4D2610
     if (sub >= mat.size() || !mat[sub]) return 0;
+
     auto mta = assets.material(mat[sub]);
     if (!mta) return 0;
-    i32 l = i32(level);
-    const i32 own = i32(mta->layers.size());
+
+    i32 remaining = i32(level);
+    const i32 ownCount = i32(mta->layers.size());
 
     // (unsigned: a negative level is past the last)
-    if (l < own) return l >= 0 ? i32(mta->layers[size_t(l)].groupId) : 0;
-    l -= own;
-    for (const MaterialLayer& base : mta->layers) {
-        if (!base.subMaterialKey) continue;
-        auto library = assets.materialList(base.subMaterialKey);
+    if (remaining < ownCount) return remaining >= 0 ? i32(mta->layers[size_t(remaining)].groupId) : 0;
+    remaining -= ownCount;
+
+    for (const MaterialLayer& namingLayer : mta->layers) {
+        if (!namingLayer.subMaterialKey) continue;
+
+        auto library = assets.materialList(namingLayer.subMaterialKey);
         if (!library) continue;
+
         for (u32 key : *library) {
-            auto lib = key ? assets.material(key) : nullptr;
-            if (!lib) continue;
-            const i32 n = i32(lib->layers.size());
-            if (l < n) return i32(lib->layers[size_t(l)].groupId);
-            l -= n;
+            auto libraryMaterial = key ? assets.material(key) : nullptr;
+            if (!libraryMaterial) continue;
+
+            const i32 libraryCount = i32(libraryMaterial->layers.size());
+            if (remaining < libraryCount) return i32(libraryMaterial->layers[size_t(remaining)].groupId);
+            remaining -= libraryCount;
         }
     }
 
@@ -198,49 +257,50 @@ i32 matAnimCustomBits(const std::vector<u32>& mat, u32 sub, i64 level, Assets& a
 }
 
 void MatAnimCommands::postSetFloat(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param, f32 value) {
-    Message m;
-    m.target = instance.get();
-    m.kind = Message::Kind::SetFloat;
-    m.instance = std::move(instance);
-    m.level = level;
-    m.param = param;
-    m.floats[0] = value;
-    pending_.push_back(std::move(m));
+    Message message;
+    message.target = instance.get();
+    message.kind = Message::Kind::SetFloat;
+    message.instance = std::move(instance);
+    message.level = level;
+    message.param = param;
+    message.floats[0] = value;
+    pending_.push_back(std::move(message));
 }
 
 void MatAnimCommands::postSetFloat4(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param,
                                     const f32 value[4]) {
-    Message m;
-    m.target = instance.get();
-    m.kind = Message::Kind::SetFloat4;
-    m.instance = std::move(instance);
-    m.level = level;
-    m.param = param;
-    std::copy(value, value + 4, m.floats);
-    pending_.push_back(std::move(m));
+    Message message;
+    message.target = instance.get();
+    message.kind = Message::Kind::SetFloat4;
+    message.instance = std::move(instance);
+    message.level = level;
+    message.param = param;
+    std::copy(value, value + kFloat4Size, message.floats);
+    pending_.push_back(std::move(message));
 }
 
 void MatAnimCommands::postSetInt(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param, i32 value) {
-    Message m;
-    m.target = instance.get();
-    m.kind = Message::Kind::SetInt;
-    m.instance = std::move(instance);
-    m.level = level;
-    m.param = param;
-    m.integer = value;
-    pending_.push_back(std::move(m));
+    Message message;
+    message.target = instance.get();
+    message.kind = Message::Kind::SetInt;
+    message.instance = std::move(instance);
+    message.level = level;
+    message.param = param;
+    message.integer = value;
+    pending_.push_back(std::move(message));
 }
 
-void MatAnimCommands::postWords(const void* target, WordsFunction function, void* context, u32 a, u32 b, u32 c) {
-    Message m;
-    m.target = target;
-    m.kind = Message::Kind::Words;
-    m.function = function;
-    m.context = context;
-    m.level = a;
-    m.param = b;
-    m.integer = i32(c);
-    pending_.push_back(std::move(m));
+void MatAnimCommands::postWords(const void* target, WordsFunction function, void* context, u32 firstWord,
+                                u32 secondWord, u32 thirdWord) {
+    Message message;
+    message.target = target;
+    message.kind = Message::Kind::Words;
+    message.function = function;
+    message.context = context;
+    message.level = firstWord;
+    message.param = secondWord;
+    message.integer = i32(thirdWord);
+    pending_.push_back(std::move(message));
 }
 
 void MatAnimCommands::run() {
@@ -251,22 +311,22 @@ void MatAnimCommands::run() {
     messages.clear();
     messages.swap(pending_);
 
-    for (Message& m : messages) {
-        switch (m.kind) {
+    for (Message& message : messages) {
+        switch (message.kind) {
             case Message::Kind::Call:
-                m.command();
+                message.command();
                 break;
             case Message::Kind::SetFloat:
-                m.instance->setFloat(m.level, m.param, m.floats[0]);
+                message.instance->setFloat(message.level, message.param, message.floats[0]);
                 break;
             case Message::Kind::SetFloat4:
-                m.instance->setFloat4(m.level, m.param, m.floats);
+                message.instance->setFloat4(message.level, message.param, message.floats);
                 break;
             case Message::Kind::SetInt:
-                m.instance->setInt(m.level, m.param, m.integer);
+                message.instance->setInt(message.level, message.param, message.integer);
                 break;
             case Message::Kind::Words:
-                m.function(m.context, m.level, m.param, u32(m.integer));
+                message.function(message.context, message.level, message.param, u32(message.integer));
                 break;
         }
     }
@@ -276,87 +336,77 @@ void MatAnimCommands::run() {
 }
 
 void MatAnimCommands::forget(const void* target) {
-    pending_.erase(
-        std::remove_if(pending_.begin(), pending_.end(), [&](const Message& m) { return m.target == target; }),
-        pending_.end());
+    pending_.erase(std::remove_if(pending_.begin(), pending_.end(),
+                                  [&](const Message& message) { return message.target == target; }),
+                   pending_.end());
 }
 
-namespace {
-
-// SplashRabbids' parameters (0x501310 / 0x500CA0)
-constexpr u32 kSlot0Alpha = 0x10006;   // +0x7C
-constexpr u32 kClock = 0x1C;           // +0x50
-constexpr u32 kThreshold = 0x1D;       // +0xF8 (the read: the curve +0xF4 at the clock)
-constexpr u32 kOpacity = 0x1E;         // +0x100 (+0xFC)
-constexpr u32 kSpeedU = 0x1F;          // +0x108 (+0x104)
-constexpr u32 kSpeedV = 0x20;          // +0x110 (+0x10C)
-constexpr u32 kProjectionCount = 0xB0101;  // Projector's GetInt (0x4FD740): +0x90
-
-}  // namespace
-
 MatAnimLayer::MatAnimLayer(std::shared_ptr<const Material> mta, u32 mtaKey, u16 index,
-                           const std::shared_ptr<const Curve> curves[4])
+                           const std::shared_ptr<const Curve> curves[kCurveCount])
     : mta_(std::move(mta)), mtaKey_(mtaKey), index_(index) {
-    const MaterialLayer& l = source();
-    flags = l.headerFlags;
-    splash_ = l.isClass("SplashRabbids");
+    const MaterialLayer& layer = source();
+    flags = layer.headerFlags;
+    splash_ = layer.isClass("SplashRabbids");
     if (splash_) {
-        for (int k = 0; k < 4; k++) {
-            values_[k] = l.splash.curves[k].value;
+        for (int k = 0; k < kCurveCount; k++) {
+            values_[k] = layer.splash.curves[k].value;
             curves_[k] = curves[k];
         }
 
-        if (!l.slotParams.empty()) colorAlpha_ = l.slotParams[0].color[3];
+        if (!layer.slotParams.empty()) colorAlpha_ = layer.slotParams[0].color[3];
     }
 
-    if (l.isClass("PostProcessMask")) maskEnabled_ = l.postProcessMask.enabled != 0;
-    if (l.isClass("Projector")) projector_ = std::make_unique<MatAnimProjector>();
-    if (l.isClass("SkyMat")) sky_ = l.sky;  // vt+0x4C copies the source layer
+    if (layer.isClass("PostProcessMask")) maskEnabled_ = layer.postProcessMask.enabled != 0;
+    if (layer.isClass("Projector")) projector_ = std::make_unique<MatAnimProjector>();
+    if (layer.isClass("SkyMat")) sky_ = layer.sky;  // vt+0x4C copies the source layer
 }
 
 bool MatAnimLayer::setFloat4(u32 param, const f32 value[4]) {
     // SkyMat vt+0x74 (0x4D61F0): top-level RGB slots are stored in reverse
     // order; the four layer colours at +0xD0/+0xF0/+0x110/+0x130 are in order.
     if (!sky_) return true;  // base layer handler 0x4ED7A0
-    f32* top = nullptr;
+
+    f32* topColor = nullptr;
     switch (param) {
-        case 0x80001:
-            top = sky_->sunColor;
+        case kSkySunColor:
+            topColor = sky_->sunColor;
             break;
-        case 0x80008:
-            top = sky_->colorUp;
+        case kSkyColorUp:
+            topColor = sky_->colorUp;
             break;
-        case 0x80009:
-            top = sky_->colorDown;
+        case kSkyColorDown:
+            topColor = sky_->colorDown;
             break;
-        case 0x80010:
-            top = sky_->colorBack;
+        case kSkyColorBack:
+            topColor = sky_->colorBack;
             break;
-        case 0x80012:
-            top = sky_->haloColor;
+        case kSkyHaloColor:
+            topColor = sky_->haloColor;
             break;
         default:
             break;
     }
 
-    if (top) {
-        top[0] = value[2], top[1] = value[1], top[2] = value[0];
+    if (topColor) {
+        topColor[0] = value[2];
+        topColor[1] = value[1];
+        topColor[2] = value[0];
         return true;
     }
 
-    if (param >= 0x80015 && param <= 0x80018) {
-        std::copy_n(value, 4, sky_->layers[param - 0x80015].color);
+    if (param >= kSkyLayerColorFirst && param <= kSkyLayerColorLast) {
+        std::copy_n(value, kFloat4Size, sky_->layers[param - kSkyLayerColorFirst].color);
         return true;
     }
 
     return true;  // the SkyMat handler delegates to the base class
 }
 
-f32 MatAnimLayer::curveAt(int k) const {
+f32 MatAnimLayer::curveAt(int curveIndex) const {
     // 0x500BA0 (threshold), 0x500BE0 (opacity): the curve at the clock, else the value; 0x500C20 (U),
     // 0x500C60 (V): the curve at the clock, else the speed x the clock (0xB61450 evaluates)
-    if (curves_[k]) return curves_[k]->evaluate(clock_);
-    return k < 2 ? values_[k] : values_[k] * clock_;
+    if (curves_[curveIndex]) return curves_[curveIndex]->evaluate(clock_);
+    return curveIndex < kSpeedUIndex ? values_[curveIndex] : values_[curveIndex] * clock_;
 }
 
 f32 MatAnimLayer::getFloat(u32 param) const {
@@ -369,13 +419,13 @@ f32 MatAnimLayer::getFloat(u32 param) const {
         case kClock:
             return clock_;
         case kThreshold:
-            return curveAt(0);
+            return curveAt(kThresholdIndex);
         case kOpacity:
-            return curveAt(1);
+            return curveAt(kOpacityIndex);
         case kSpeedU:
-            return curveAt(2);
+            return curveAt(kSpeedUIndex);
         case kSpeedV:
-            return curveAt(3);
+            return curveAt(kSpeedVIndex);
         default:
             break;
     }
@@ -398,16 +448,16 @@ bool MatAnimLayer::setFloat(u32 param, f32 value) {
             clock_ = value;
             return true;
         case kThreshold:
-            values_[0] = value;
+            values_[kThresholdIndex] = value;
             return true;
         case kOpacity:
-            values_[1] = value;
+            values_[kOpacityIndex] = value;
             return true;
         case kSpeedU:
-            values_[2] = value;
+            values_[kSpeedUIndex] = value;
             return true;
         case kSpeedV:
-            values_[3] = value;
+            values_[kSpeedVIndex] = value;
             return true;
         default:
             break;
@@ -424,7 +474,7 @@ i32 MatAnimLayer::getInt(u32 param) const {
 
 bool MatAnimLayer::setInt(u32 param, i32 value) {
     // PostProcessMask's (0x4F3B90): 0x1000001 sets its enable (+0x180, value != 0), the rest the base class's
-    if (source().isClass("PostProcessMask") && param == 0x1000001) {
+    if (source().isClass("PostProcessMask") && param == kPostProcessMaskEnable) {
         maskEnabled_ = value != 0;
         return true;  // 0x4F3B90 returns 1
     }
@@ -450,30 +500,34 @@ void MatAnimLayer::update(f32 dt, const VisualModifier* renderInstance) {
     if (!splash_) return;
 
     // 0x503580
-    namespace F = SplashFlags;
-    const SplashParams& p = source().splash;
-    if (p.flags & F::kParticleTime) {
-        std::fill(curvesNow_, curvesNow_ + 4, 0.0f);
+    namespace Flags = SplashFlags;
+    const SplashParams& params = source().splash;
+    if (params.flags & Flags::kParticleTime) {
+        std::fill(curvesNow_, curvesNow_ + kCurveCount, 0.0f);
         return;
     }
 
     if (active()) {
-        if (p.flags & F::kClockRuns) clock_ += dt;
-        f32 c = clock_;
-        if (!(p.flags & F::kClockPeriod)) {
-            if (c > 256.0f) {
-                do c -= 256.0f;
-                while (c > 256.0f);
-                clock_ = c;
+        if (params.flags & Flags::kClockRuns) clock_ += dt;
+
+        f32 clockNow = clock_;
+        if (!(params.flags & Flags::kClockPeriod)) {
+            if (clockNow > kDefaultClockWrap) {
+                do {
+                    clockNow -= kDefaultClockWrap;
+                } while (clockNow > kDefaultClockWrap);
+                clock_ = clockNow;
             }
-        } else if (p.period > 0.0f && c > p.period) {  // (a period of 0 would loop for ever: none is shipped)
-            do c -= p.period;
-            while (c > p.period);
-            clock_ = c;
+        } else if (params.period > 0.0f &&
+                   clockNow > params.period) {  // (a period of 0 would loop for ever: none is shipped)
+            do {
+                clockNow -= params.period;
+            } while (clockNow > params.period);
+            clock_ = clockNow;
         }
     }
 
-    for (int k = 0; k < 4; k++) curvesNow_[k] = curveAt(k);
+    for (int k = 0; k < kCurveCount; k++) curvesNow_[k] = curveAt(k);
 }
 
 }  // namespace LyN::K3D

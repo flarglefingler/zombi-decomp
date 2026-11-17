@@ -10,12 +10,14 @@
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "Objects/modifier.h"
 
-// ShapeSpriteGen (header): ShapeSpriteGen, ShapeSpriteGenFile, ShapeSpriteGenModifier.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   shape_sprite_gen.h                 ShapeSpriteGen
-//   shape_sprite_gen_file.h            ShapeSpriteGenFile
-//   shape_sprite_gen_modifier.h        ShapeSpriteGenModifier
+// The shape sprite generator, the rain's surface splashes: the .ssg file's data, the generator that spawns sprites
+// from it, and the modifier that puts the generator on an object. In this order:
+//   ShapeSpriteGenFile      the parsed .ssg: subsystems (rate, reach, colour...), the shape's parts and triangles
+//   ShapeSpriteGen          the K3D_ShapeSpriteGen visual: each render update it spawns GPU sprites near the cameras
+//   ShapeSpriteGenModifier  the class-0x56 modifier: makes the generator, posts its commands, joins the update list
+// Was: shape_sprite_gen.h / shape_sprite_gen.cpp, shape_sprite_gen_file.h / shape_sprite_gen_file.cpp,
+// shape_sprite_gen_modifier.h / shape_sprite_gen_modifier.cpp (each part keeps its comments, addresses and markers).
+// Specified in docs/formats/gpu_sprite.md and docs/gameplay/weather.md.
 
 namespace LyN::K3D {
 
@@ -29,23 +31,42 @@ class SpritePackManager;
 struct ShapeSpriteGenFile {
     // A subsystem (0x74 bytes, defaults 0xC150B0, read by 0xC15F50; its fields by their offsets)
     struct Subsystem {
+        // The flags' bits (+0)
+        static constexpr u32 kFlagRandomFlipX = 1;                                       // a random X flip
+        static constexpr u32 kFlagRandomFlipY = 2;                                       // a random Y flip
+        static constexpr u32 kFlagRandomRotation = kFlagRandomFlipX | kFlagRandomFlipY;  // either: a random rotation
+        static constexpr u32 kFlagRandomPhase = 4;                                       // a random animation phase
+        static constexpr u32 kFlagOnAtReset = 8;  // on at the reset (0xC152E0)
+        static constexpr u32 kFlagOn = 0x10;  // on (runtime)
+
+        // The defaults of 0xC150B0
+        static constexpr u32 kDefaultFlags = 0x18;  // +0: on, and on at the reset
+        static constexpr f32 kDefaultRadius = 10;  // +0x10
+        static constexpr f32 kDefaultFade = 0.1f;  // +0x1C
+        static constexpr u32 kDefaultColor = 0xFFFFFFFF;  // +0x6C: opaque white
+
         // +0: 1 a random X flip, 2 a random Y flip (either: a random rotation), 4 a random
         // animation phase, 8 on at the reset (0xC152E0), 0x10 on (runtime); below version 6 the
         // loader adds 8
-        u32 flags = 0x18;
+        u32 flags = kDefaultFlags;
         u8 materialIndex = 0;  // +4: the entry of the material list whose first layer it draws
-        f32 rate = 1;          // +8: sprites per square metre per second (MDF_Getf 5)
-        f32 radius = 10;       // +0x10: the reach around the point ahead of each camera
-        f32 innerRadius = 0;   // +0x14 (version 5): none within this of a camera (0: no test)
-        f32 ahead = 0;         // +0x18 (version 3): how far ahead of each camera that point is
-        f32 fade = 0.1f;       // +0x1C (version 3): the far fade's share of ahead + radius
+        f32 rate = 1;  // +8: sprites per square metre per second (MDF_Getf 5)
+        f32 radius = kDefaultRadius;  // +0x10: the reach around the point ahead of each camera
+        f32 innerRadius = 0;  // +0x14 (version 5): none within this of a camera (0: no test)
+        f32 ahead = 0;  // +0x18 (version 3): how far ahead of each camera that point is
+        f32 fade = kDefaultFade;  // +0x1C (version 3): the far fade's share of ahead + radius
 
         // (version 2) m_positionOffsetMin / Max, m_initSpeedMin / Max: world space
-        Gear::Vec3 positionOffsetMin, positionOffsetMax, initSpeedMin, initSpeedMax;  // +0x20, +0x2C, +0x38, +0x44
-        f32 scaleMin[2] = {1, 1}, scaleMax[2] = {1, 1};  // +0x50, +0x58: m_scaleMin, m_scaleMax
-        f32 lifeMin = 1, lifeMax = 1;  // +0x60, +0x64: times the material's lifetime
-        u32 color = 0xFFFFFFFF;        // +0x6C: D3DCOLOR (A in the top byte)
-        u32 id = 0;                    // +0x70 (version 7): what MDF_Geti 4 answers
+        Gear::Vec3 positionOffsetMin;  // +0x20
+        Gear::Vec3 positionOffsetMax;  // +0x2C
+        Gear::Vec3 initSpeedMin;  // +0x38
+        Gear::Vec3 initSpeedMax;  // +0x44
+        f32 scaleMin[2] = {1, 1};  // +0x50: m_scaleMin
+        f32 scaleMax[2] = {1, 1};  // +0x58: m_scaleMax
+        f32 lifeMin = 1;  // +0x60: times the material's lifetime
+        f32 lifeMax = 1;  // +0x64: times the material's lifetime
+        u32 color = kDefaultColor;  // +0x6C: D3DCOLOR (A in the top byte)
+        u32 id = 0;  // +0x70 (version 7): what MDF_Geti 4 answers
     };
 
     // A triangle of the shape (0x2C bytes, 0xC15A50): its corners, its area and the areas of the
@@ -58,19 +79,21 @@ struct ShapeSpriteGenFile {
 
     // A part (0x34 bytes, 0xC15830 / 0xC15A50): its triangles, their total area and its box
     struct Part {
+        static constexpr f32 kBoxLimit = 1e7f;  // the empty box's corners start at plus and minus this
+
         std::vector<Triangle> triangles;
-        f32 area = 0;                                   // +0xC
-        Gear::Vec3 min{1e7f, 1e7f, 1e7f}, max{-1e7f, -1e7f, -1e7f};  // +0x1C, +0x28
+        f32 area = 0;  // +0xC
+        Gear::Vec3 min{kBoxLimit, kBoxLimit, kBoxLimit}, max{-kBoxLimit, -kBoxLimit, -kBoxLimit};  // +0x1C, +0x28
     };
 
-    u32 version = 0;            // the class data's (0xC15DF0); the shipped files are 7
-    u32 materialListKey = 0;    // +0x14: the .mat (zd_MAT_LoadCallback)
+    u32 version = 0;  // the class data's (0xC15DF0); the shipped files are 7
+    u32 materialListKey = 0;  // +0x14: the .mat (zd_MAT_LoadCallback)
     std::vector<Subsystem> subsystems;  // +0x30, count +0x34 (one below version 4)
 
     // The shape (+0x2C, version 1): read when the version isn't 0
-    u32 shapeKey = 0;           // the .geo it was made from (flag 0x10000000: never loaded)
+    u32 shapeKey = 0;  // the .geo it was made from (flag 0x10000000: never loaded)
     std::vector<Part> parts;
-    Gear::Vec3 min, max;        // the shape's box (+0x18, +0x24)
+    Gear::Vec3 min, max;  // the shape's box (+0x18, +0x24)
 };
 
 // 0xC15DF0 after the modifier header (0x6ECC80) and the visual item's 14-byte block. Throws
@@ -92,10 +115,10 @@ public:
 
     // A subsystem's run-time state (the file's 0x74-byte record)
     struct State {
-        u32 flags = 0;   // +0: the file's, 0x10 on
-        f32 rate = 0;    // +0xC: the current rate (the file's +8 at the reset, 0xC152E0)
+        u32 flags = 0;  // +0: the file's, 0x10 on
+        f32 rate = 0;  // +0xC: the current rate (the file's +8 at the reset, 0xC152E0)
         i32 spawnedPerSecond = 0;  // +0x68: the last update's spawns over its dt
-        u8 materialIndex = 0;      // +4 (command 1)
+        u8 materialIndex = 0;  // +4 (command 1)
     };
 
     ShapeSpriteGen(std::shared_ptr<const ShapeSpriteGenFile> file, Assets& assets);
@@ -110,10 +133,10 @@ public:
 
     // MDF_Geti / MDF_Getf through the modifier (0x834ED0, 0x834E60) read these at once
     u32 subsystemCount() const { return u32(states_.size()); }  // +0x34
-    bool on(u32 index) const;                // 0xC15700: flag 0x10
-    f32 rate(u32 index) const;               // 0xC157D0: +0xC
-    f32 baseRate(u32 index) const;           // 0xC157F0: +8
-    u32 id(u32 index) const;                 // 0xC15810: +0x70
+    bool on(u32 index) const;  // 0xC15700: flag 0x10
+    f32 rate(u32 index) const;  // 0xC157D0: +0xC
+    f32 baseRate(u32 index) const;  // 0xC157F0: +8
+    u32 id(u32 index) const;  // 0xC15810: +0x70
     const std::vector<State>& states() const { return states_; }
     const ShapeSpriteGenFile& file() const { return *file_; }
 
@@ -138,6 +161,10 @@ private:
 class ShapeSpriteGenModifier final : public LyN::Objects::Modifier {
 public:
     static constexpr u32 kComponent = 0x56;
+
+    // The modifier header's flag bits (mu32_Flags) that init reads (0x76FE90)
+    static constexpr u32 kHeaderApply = 1;  // bit 0: applied (+0xC bit 2)
+    static constexpr u32 kHeaderRender = 4;  // bit 2: rendered (+0xC bit 8)
 
     ShapeSpriteGenModifier(u32 fileKey, u32 objectKey, u32 headerFlags, std::shared_ptr<const ShapeSpriteGenFile> file);
 

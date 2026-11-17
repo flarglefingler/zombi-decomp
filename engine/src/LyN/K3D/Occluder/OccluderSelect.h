@@ -5,9 +5,12 @@
 
 #include "K3D/Occluder/Occluder.h"
 
-// What the visibility manager does with the occluders as a view enters a sector (0x4A1FE0): the
+// OccluderSelect: what the visibility manager does with the occluders as a view enters a sector (0x4A1FE0): the
 // ones in the sector are gathered (0x4A1E60), pruned against each other (0x4A52E0) and the first
 // three become plane groups that the items reached through that sector are tested against.
+// The plane groups' tests (sphere 0xB65A20, box 0xB70D30) are here too, because they read nothing but the groups.
+// Was: occluder_select.h / occluder_select.cpp (only renamed: not merged with Occluder, whose header this one
+// includes and which would have to include this one back).
 // docs/formats/world.md (Occluders).
 namespace LyN::K3D {
 
@@ -24,8 +27,8 @@ struct VolumePlanes {
 
 // 0x4A1E60: the list holds at most 25 (the test is for fewer than 0x19 before gathering)
 constexpr size_t kMaxGathered = 25;
-constexpr size_t kMaxKept = 15;       // 0x4A52E0 keeps at most 15
-constexpr size_t kMaxGroups = 3;      // 0x4A1FE0 hands 3 to the volume
+constexpr size_t kMaxKept = 15;   // 0x4A52E0 keeps at most 15
+constexpr size_t kMaxGroups = 3;  // 0x4A1FE0 hands 3 to the volume
 
 // 0x4A1E60: the sector's occluders that touch the volume and project into the view (0x4A5B70, 0x4A4820),
 // inserted into `list` by key, largest first, the list kept to 25. Nothing is gathered when the view
@@ -50,17 +53,17 @@ std::vector<PlaneGroup> enterSector(const OcclusionView& view, const std::vector
 // 0xB65A20, the groups of a sphere test: a group refuses an item that lies behind every one of its planes. A
 // plane counts as passed when the sphere's centre is outside it or the sphere reaches outside it (the products
 // summed (n.x c.x + n.z c.z) + (n.y c.y + w)). The sphere is hidden when some group has no plane passed.
-bool groupsHideSphere(const std::vector<PlaneGroup>& groups, Gear::Vec3 c, f32 r);
+bool groupsHideSphere(const std::vector<PlaneGroup>& groups, Gear::Vec3 center, f32 radius);
 
 // The same for a box (0xB70D30): a plane is passed unless the box's centre is not above it and the box's reach along
 // its normal (`reach(plane)`) does not carry it above (docs/formats/world.md, The volume test)
 template <class Reach>
-bool groupsHideBox(const std::vector<PlaneGroup>& groups, Gear::Vec3 c, Reach reach) {
-    for (const PlaneGroup& g : groups) {
+bool groupsHideBox(const std::vector<PlaneGroup>& groups, Gear::Vec3 center, Reach reach) {
+    for (const PlaneGroup& group : groups) {
         bool passed = false;
-        for (const auto& p : g.planes) {
-            const f32 d = (p[0] * c.x + p[2] * c.z) + (p[1] * c.y + p[3]);
-            if (!(d <= 0.0f && reach(p) <= -d)) {
+        for (const auto& plane : group.planes) {
+            const f32 centerDistance = (plane[0] * center.x + plane[2] * center.z) + (plane[1] * center.y + plane[3]);
+            if (!(centerDistance <= 0.0f && reach(plane) <= -centerDistance)) {
                 passed = true;
                 break;
             }
@@ -74,6 +77,7 @@ bool groupsHideBox(const std::vector<PlaneGroup>& groups, Gear::Vec3 c, Reach re
 
 // The oriented box of an item (a centre and half-extents in its space under `world`, 0xB70D30): its centre moved by
 // the matrix ((r0.x c.x + r3.x) + r1.x c.y) + r2.x c.z and its axes the matrix's rows times the half-sizes
-bool groupsHideOrientedBox(const std::vector<PlaneGroup>& groups, const Gear::Mat4& world, Gear::Vec3 c, Gear::Vec3 e);
+bool groupsHideOrientedBox(const std::vector<PlaneGroup>& groups, const Gear::Mat4& world, Gear::Vec3 center,
+                           Gear::Vec3 halfExtents);
 
 }  // namespace LyN::K3D

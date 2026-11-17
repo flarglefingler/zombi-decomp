@@ -4,11 +4,15 @@
 #include "Abi/TextureProjector.h"
 #include "Gear/Math/Math.h"
 
-// MaterialAnimationProjector (header): MatAnimProjectorDraw, MatAnimProjector.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   material_anim_natives.h            (no class of its own)
-//   material_anim_projector.h          MatAnimProjectorDraw, MatAnimProjector
+// MaterialAnimationProjector (header): the MATANIM_* natives of the AI function table, and the run-time part of a
+// material animation instance's Projector layer.
+//   The MATANIM_* functions   make and drive the instances (the sets go through the render list, the gets read
+//                             at once) and register the script wrappers of three of them.
+//   MatAnimProjectorDraw      what the renderer draws a Projector layer's projections with.
+//   MatAnimProjector          the layer's projections (up to four slots) and their per-frame update.
+// Was: material_anim_natives.h / material_anim_natives.cpp (the MATANIM_* natives) +
+// material_anim_projector.h / material_anim_projector.cpp (MatAnimProjectorDraw, MatAnimProjector).
+// Specified in docs/formats/material.md (Material animation instances, Projector) and docs/gameplay/gore.md 7.
 
 namespace LyN::K3D {
 
@@ -16,16 +20,19 @@ class VisualModifier;
 
 }  // namespace LyN::K3D
 
+namespace LyN::Script {
+
+class Registry;
+
+}  // namespace LyN::Script
+
+namespace LyN::K3D {
+
 // The MATANIM_* natives of the AI function table (Abi/AiFunctionTable.h): material animation
 // instances (K3D/MaterialAnimation/MaterialAnimation.h) of a visual modifier's render instance. An instance is the i64 the
 // gamecode holds (its address; 0 none). The sets go through the render list (K3D/MaterialAnimation/MaterialAnimation.h),
 // the gets read at once. Argument types are the DLL's pushes (docs/formats/material.md, Material
 // animation instances).
-namespace LyN::Script {
-class Registry;
-}
-
-namespace LyN::K3D {
 
 // 620 (0x7D5460 -> the modifier's vt+0x58, its render instance -> 0x4D0B30): the instance of the .mat
 // entry `sub`, made when there's none registered; 0 when no element takes the entry
@@ -78,10 +85,6 @@ void MATANIM_AddHole(i64 inst, i64 level, i32 owner, const Gear::Vec3* direction
 // 0x00B00003); an instance is an even handle there (scr::Environment, T108)
 void matAnimScrRegister(LyN::Script::Registry& registry);
 
-}  // namespace LyN::K3D
-
-namespace LyN::K3D {
-
 // K3D_material_Projector's run-time part (vtable 0xC6E250): the projections a material animation
 // instance's copy of a Projector layer is given (MATANIM_AddProjDesc, the render list's command 12;
 // K3D/MaterialAnimation/MaterialAnimation.h) and its per-frame update. The class data (the textures, the colours, the
@@ -91,8 +94,11 @@ namespace LyN::K3D {
 // VS_MatConst c17: mat_worldToTexture1..4, f4_ProjDirection1..4) and the slots' textures, fades and
 // depth-fade fractions (the draw setup 0x4FDDB0's samplers 0..3 and PS_MatConst c5..c7).
 struct MatAnimProjectorDraw {
+    static constexpr u32 kSlotCount = 4;  // the projections a layer keeps (USE_PROJ1..4)
+
     u32 count = 0;  // +0x90: USE_PROJ2..4 for 2..4
     i32 lastSlot = -1;  // (tools) the slot the last projection went into
+
     struct Slot {
         u32 texture = 0;  // +0x98: the .tex key (0: none, Internal/White)
         f32 distFadeFraction = 0;  // +0x9C
@@ -105,11 +111,13 @@ struct MatAnimProjectorDraw {
         Gear::Vec3 origin;  // (tools) the projector's origin in the world this frame
         i32 rank = -1;  // (tools) +0x120
         f32 boneOffset = 0;  // (tools) the origin's distance from the bone's world position
-    } slots[4];
+    } slots[kSlotCount];
 };
 
 class MatAnimProjector {
 public:
+    static constexpr int kMatrixFloats = 16;  // the floats of a 4 x 4 matrix (rows X, Y, Z, T)
+
     // vt+0x8C (0x4FD980): the projection into the next slot while fewer than four are used (+0x90
     // counts), else into the oldest (+0x94, which then moves on, modulo 4); the slot keeps the
     // texture (desc +0), the depth-fade fraction (+0x34), the fade (+0x30), the rank and the
@@ -136,13 +144,13 @@ private:
     struct Slot {  // +0x98 + 0x90 k (the defaults' memset: zero)
         u32 texture = 0;  // +0x98
         f32 distFadeFraction = 0;  // +0x9C
-        f32 matrix[16] = {};  // +0xA0: the projector's matrix (rows X, Y, Z, T)
-        f32 orthoBias[16] = {};  // +0xE0
+        f32 matrix[kMatrixFloats] = {};  // +0xA0: the projector's matrix (rows X, Y, Z, T)
+        f32 orthoBias[kMatrixFloats] = {};  // +0xE0
         i32 rank = 0;  // +0x120
         f32 fade = 0;  // +0x124
     };
 
-    Slot slots_[4];
+    Slot slots_[MatAnimProjectorDraw::kSlotCount];
     u32 count_ = 0;  // +0x90
     u32 oldest_ = 0;  // +0x94
     MatAnimProjectorDraw draw_;

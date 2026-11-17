@@ -10,12 +10,16 @@
 #include "K3D/Material.h"
 #include "K3D/MaterialAnimation/MaterialAnimationProjector.h"
 
-// MaterialAnimation (header): MatAnimDraw, MatAnimInstance, MatAnimCommands, MatAnimLayer.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   material_anim.h                    MatAnimDraw, MatAnimInstance
-//   material_anim_commands.h           MatAnimCommands
-//   material_anim_layer.h              MatAnimLayer
+// MaterialAnimation (header): the material animation instances the gamecode drives with the MATANIM_* natives.
+//   MatAnimLayer      one layer of an instance: the copy of a .mta layer with its own flags and run-time values
+//                     (SplashRabbids' clock and curves, a Projector layer's projections, a SkyMat's colours).
+//   MatAnimDraw       an instance as the renderer draws it (the layers' state, copied out).
+//   MatAnimInstance   a render instance's own copy of the layers of one .mat entry (and of its libraries).
+//   MatAnimCommands   the render command list: the sets are posted to it and run at the next render's start.
+// Was: material_anim_layer.h / material_anim_layer.cpp (MatAnimLayer) +
+// material_anim.h / material_anim.cpp (MatAnimDraw, MatAnimInstance) +
+// material_anim_commands.h / material_anim_commands.cpp (MatAnimCommands).
+// Specified in docs/formats/material.md (Material animation instances) and docs/gameplay/gore.md 7.
 
 namespace LyN::K3D {
 
@@ -36,10 +40,13 @@ class MatAnimInstance;
 // docs/formats/material.md, Material animation instances.
 class MatAnimLayer {
 public:
+    static constexpr u32 kInactiveFlag = 1;  // +0x08 bit 0: the layer is inactive
+    static constexpr int kCurveCount = 4;    // f4_Curves: threshold, opacity, U and V translation
+
     // The source: layer `index` of the .mta `mtaKey`; its curves (+0xF4, +0xFC, +0x104, +0x10C) are
     // the material's, from `curves` (null where there's none).
     MatAnimLayer(std::shared_ptr<const Material> mta, u32 mtaKey, u16 index,
-                 const std::shared_ptr<const Curve> curves[4]);
+                 const std::shared_ptr<const Curve> curves[kCurveCount]);
 
     u32 mtaKey() const { return mtaKey_; }
     u16 index() const { return index_; }
@@ -49,7 +56,7 @@ public:
     // +0x08, copied with the layer: bit 0 inactive (the draw loop skips it, 0x4D3DE0); SetInt
     // 0x10000001 changes it (0x499850)
     u32 flags = 0;
-    bool active() const { return (flags & 1) == 0; }
+    bool active() const { return (flags & kInactiveFlag) == 0; }
     u32 group() const { return source().groupId; }  // +0x14: MATANIM_CustomBitsGetInst's answer
 
     // The class's parameters: vt+0x68 GetFloat, vt+0x6C SetFloat, vt+0x78 GetInt, vt+0x7C SetInt.
@@ -84,7 +91,7 @@ public:
     const std::optional<MaterialLayer::Sky>& sky() const { return sky_; }
 
 private:
-    f32 curveAt(int k) const;  // 0x500BA0 / 0x500BE0 / 0x500C20 / 0x500C60
+    f32 curveAt(int curveIndex) const;  // 0x500BA0 / 0x500BE0 / 0x500C20 / 0x500C60
 
     std::shared_ptr<const Material> mta_;
     u32 mtaKey_ = 0;
@@ -92,13 +99,13 @@ private:
     bool splash_ = false;
 
     // SplashRabbids' run-time values
-    f32 clock_ = 0;                // +0x50: the material clock. [I] The copy takes the source's, which
-                                   // a library layer (inactive) never runs: 0 (docs/deviations.md)
-    f32 values_[4] = {};           // +0xF8, +0x100, +0x108, +0x110: threshold, opacity, U and V speeds
-    f32 colorAlpha_ = 1;           // +0x7C: slot 0's colour alpha
-    bool maskEnabled_ = true;      // +0x180 of a PostProcessMask layer
-    std::shared_ptr<const Curve> curves_[4];  // +0xF4, +0xFC, +0x104, +0x10C
-    f32 curvesNow_[4] = {};        // f4_Curves (0x503580's locals, into VS_MatConst)
+    f32 clock_ = 0;  // +0x50: the material clock. [I] The copy takes the source's, which
+                     // a library layer (inactive) never runs: 0 (docs/deviations.md)
+    f32 values_[kCurveCount] = {};  // +0xF8, +0x100, +0x108, +0x110: threshold, opacity, U and V speeds
+    f32 colorAlpha_ = 1;            // +0x7C: slot 0's colour alpha
+    bool maskEnabled_ = true;       // +0x180 of a PostProcessMask layer
+    std::shared_ptr<const Curve> curves_[kCurveCount];  // +0xF4, +0xFC, +0x104, +0x10C
+    f32 curvesNow_[kCurveCount] = {};                   // f4_Curves (0x503580's locals, into VS_MatConst)
 
     // Projector's run-time part (+0x90..+0x3DC); the copy starts with the source's, which has none
     std::unique_ptr<MatAnimProjector> projector_;
@@ -115,19 +122,21 @@ private:
 // "channel" the gamecode switches them on by (docs/gameplay/gore.md 7.1). The render instance draws
 // the instance's layers instead of the material's (0x4EAAA0), and its render collection runs their
 // update every frame (0x529FF0 -> 0x52A470 -> 0x499E80).
+
 // An instance as the renderer draws it (a k3d::VisualItem's): its .mat entry and each layer's source
 // (the .mta and layer the renderer's material is), whether it's active, and its SplashRabbids values.
 struct MatAnimDraw {
     u32 sub = 0;
+
     struct Layer {
         u32 mtaKey = 0;
         u16 index = 0;
         bool active = false;
         bool splash = false;
-        bool maskEnabled = true;  // a PostProcessMask layer's +0x180
-        f32 curves[4] = {};    // f4_Curves
-        f32 colorAlpha = 1;    // f4_Color.w
-        std::optional<MaterialLayer::Sky> sky; // the SkyMat instance's mutable copy
+        bool maskEnabled = true;                            // a PostProcessMask layer's +0x180
+        f32 curves[MatAnimLayer::kCurveCount] = {};         // f4_Curves
+        f32 colorAlpha = 1;                                 // f4_Color.w
+        std::optional<MaterialLayer::Sky> sky;              // the SkyMat instance's mutable copy
 
         // A Projector layer's projections as its update left them (null for another class, or
         // without a projection)
@@ -177,16 +186,16 @@ public:
 
     // +0x10: the render instance it was made for (0x4D0B30), which a Projector layer's projections
     // follow
-    void renderInstanceSet(const VisualModifier* ri) { renderInstance_ = ri; }
+    void renderInstanceSet(const VisualModifier* renderInstance) { renderInstance_ = renderInstance; }
 
     MatAnimDraw draw(u32 sub) const;
 
-    // draw() into `d`, whatever it held (its layers' storage reused)
-    void drawInto(u32 sub, MatAnimDraw& d) const;
+    // draw() into `out`, whatever it held (its layers' storage reused)
+    void drawInto(u32 sub, MatAnimDraw& out) const;
 
 private:
     std::vector<MatAnimLayer> layers_;
-    u32 mtaKey_ = 0;  // +0xC: the .mta it copies
+    u32 mtaKey_ = 0;                                  // +0xC: the .mta it copies
     const VisualModifier* renderInstance_ = nullptr;  // +0x10
     MatAnimCommands* commands_ = nullptr;
 };
@@ -211,10 +220,10 @@ public:
     // A message for the next render's start; `target` is the render instance it names, so a render
     // instance that goes before then takes its messages with it (forget)
     void post(const void* target, std::function<void()> command) {
-        Message m;
-        m.target = target;
-        m.command = std::move(command);
-        pending_.push_back(std::move(m));
+        Message message;
+        message.target = target;
+        message.command = std::move(command);
+        pending_.push_back(std::move(message));
     }
 
     // The sets the scripts and the AI make every frame (4 SetFloat, 7 SetInt, and SetFloat4), as messages of their own
@@ -225,7 +234,8 @@ public:
 
     // A message to a function with three words, for the generators' (the shape sprite generator's rate and switch)
     using WordsFunction = void (*)(void* context, u32 a, u32 b, u32 c);
-    void postWords(const void* target, WordsFunction function, void* context, u32 a, u32 b, u32 c);
+    void postWords(const void* target, WordsFunction function, void* context, u32 firstWord, u32 secondWord,
+                   u32 thirdWord);
 
     // 0xB60CF0: every message, in the order they were posted
     void run();
@@ -237,9 +247,10 @@ private:
         enum class Kind : u8 { Call, SetFloat, SetFloat4, SetInt, Words };
         const void* target = nullptr;
         Kind kind = Kind::Call;
-        std::function<void()> command;               // Call
-        std::shared_ptr<MatAnimInstance> instance;   // the sets: kept until the message has run
-        u32 level = 0, param = 0;
+        std::function<void()> command;              // Call
+        std::shared_ptr<MatAnimInstance> instance;  // the sets: kept until the message has run
+        u32 level = 0;
+        u32 param = 0;
         f32 floats[4] = {};
         i32 integer = 0;
         WordsFunction function = nullptr;  // Words: function(context, level, param, integer as words)

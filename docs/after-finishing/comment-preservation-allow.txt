@@ -139,3 +139,5 @@ address 0xF70A8149 3
 address 0xFFFFFFFF 17
 # wave 5.3a, the rewrite of Lights: the no-ambient-occlusion flag 0x2000000 of the light loader is one named constant (LightFlags::kNoAmbientOcclusion); the comments that cite it keep the rest
 address 0x02000000 1
+# wave 5.3b, the rewrite of MaterialAnimation: the SkyMat layer-colour parameter 0x80015 is one named constant (kSkyLayerColorFirst); the comments that cite it keep the rest
+address 0x00080015 1

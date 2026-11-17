@@ -7,11 +7,13 @@
 #include "K3D/ObjectVolume.h"
 #include "Resource/ResourceContainer.h"
 
-// OccluderFile (header): OccluderFile, PlaneEq.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   occluder_file.h                    OccluderFile
-//   hull.h                             PlaneEq
+// OccluderFile (header): the .occ modifier file and the convex polygon routine the occluders and the portals share.
+//   OccluderFile   the occluder modifier (.occ, tag OCC, class 35): a polygon of three or four points; its welded hull,
+//                  its box volume, its polygon in the world, and whether it registers with the visibility manager
+//   PlaneEq        the plane through three points (0xB72850)
+//   convexHull     the base library's welded convex polygon (0xB72F10)
+// Was: occluder_file.h / occluder_file.cpp, hull.h / hull.cpp. Specified in docs/formats/world.md (Occluders); the hull
+// is checked against the exe by tools/occluder_golden.py (zd_dump --check-occluders).
 
 namespace LyN::K3D {
 

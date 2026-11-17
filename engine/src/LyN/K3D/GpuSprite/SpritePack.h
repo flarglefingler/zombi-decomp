@@ -1,16 +1,19 @@
 #pragma once
 
-#include <vector>
 #include <memory>
+#include <vector>
 
 #include "Gear/Math/Math.h"
 #include "K3D/Material.h"
 
-// SpritePack (header): SpriteRecord, SpritePack, SpritePackManager.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   sprite_pack.h                      SpriteRecord, SpritePack
-//   sprite_pack_manager.h              SpritePackManager
+// SpritePack: the GPU sprites and where they live.
+//   SpriteRecord       one sprite as a generator builds it and a pack stores it (0x54 bytes, 0xC16A30)
+//   SpritePack         a ring of up to 1,000 sprites of one GPUSprite material (K3D_SpritePack, 0x4EB580)
+//   SpritePackManager  the device's group of packs per material: takes the generators' sprites (0x498F30) and
+//                      keeps the clock the packs' sprites live by
+// Was: sprite_pack.h / sprite_pack.cpp (SpriteRecord, SpritePack) and sprite_pack_manager.h /
+// sprite_pack_manager.cpp (SpritePackManager); each part keeps its own comments, addresses and markers.
+// docs/formats/gpu_sprite.md.
 
 namespace LyN::K3D {
 
@@ -54,11 +57,11 @@ public:
     void init(u32 materialKey, const MaterialLayer::GpuSprite& material, f64 clock);
 
     // 0x4EBD50: the manager's clock against the pack's base
-    f32 age(f64 clock) const { return f32(clock - base_); }
+    f32 age(f64 clock) const { return f32(clock - timeBase_); }
 
     // 0x4EBE20: the oldest sprites dropped while `age` is beyond their birth by more than the
     // lifetime; how many are left
-    u32 retire(f32 age);
+    u32 retire(f32 packAge);
 
     // 0x4EBDB0: whether it takes no more sprites: older than 256 s, or full once retired
     bool full(f64 clock);
@@ -74,20 +77,20 @@ public:
     // How many are within their lifetime at the clock, without dropping any (the tools' probes)
     u32 liveCount(f64 clock) const;
 
-    // 0x4EB7E0: `n` sprites (no more than the room left), their box grown, each written at its
+    // 0x4EB7E0: `spriteCount` sprites (no more than the room left), their box grown, each written at its
     // ring slot with its life inverted and the pack's time as its birth (0x4EBA80)
-    void add(const SpriteRecord* sprites, u32 n, f64 clock);
+    void add(const SpriteRecord* sprites, u32 spriteCount, f64 clock);
     u32 room() const { return kCapacity - count_; }
 
     u32 materialKey() const { return materialKey_; }
     u32 viewportMask() const { return viewportMask_; }
     void viewportMaskSet(u32 mask) { viewportMask_ = mask; }
     Gear::Vec3 center() const { return center_; }
-    void centerSet(Gear::Vec3 c) { center_ = c; }
+    void centerSet(Gear::Vec3 newCenter) { center_ = newCenter; }
 
     // The box (+0x110, +0x11C) the item's volume and sectors follow (0x4EBE80), only grown
-    Gear::Vec3 boxMin() const { return min_; }
-    Gear::Vec3 boxMax() const { return max_; }
+    Gear::Vec3 boxMin() const { return boxMin_; }
+    Gear::Vec3 boxMax() const { return boxMax_; }
 
     // The ring: `count` sprites from `head`, wrapping at kCapacity, oldest first
     u32 head() const { return head_; }
@@ -95,18 +98,20 @@ public:
     const SpriteRecord& at(u32 slot) const { return ring_[slot]; }
 
 private:
-    u32 materialKey_ = 0;     // the visual's +0x28 (the GPUSprite layer of this .mta)
-    u32 viewportMask_ = 0;    // +0x1C / +0x88: the generator item's
-    f32 lifetime_ = 1;        // the visual's +0x38
-    f64 base_ = 0;            // the visual's +0x40
-    u32 head_ = 0, count_ = 0;  // the visual's +0x50, +0x54
+    u32 materialKey_ = 0;   // the visual's +0x28 (the GPUSprite layer of this .mta)
+    u32 viewportMask_ = 0;  // +0x1C / +0x88: the generator item's
+    f32 lifetime_ = 1;      // the visual's +0x38
+    f64 timeBase_ = 0;      // the visual's +0x40
+    u32 head_ = 0;          // the visual's +0x50
+    u32 count_ = 0;         // the visual's +0x54
     std::vector<SpriteRecord> ring_;  // the vertex buffer (+0x34), one record per four vertices
     std::vector<f32> births_;         // +0x4C
-    Gear::Vec3 min_, max_;            // +0x110, +0x11C
+    Gear::Vec3 boxMin_, boxMax_;      // +0x110, +0x11C
     Gear::Vec3 center_;               // +0x128
     f32 margin_ = 1;                  // +0x134
 };
 
+// (was sprite_pack_manager.h)
 // The GPU sprite packs' manager (the device's object at DAT_00D941D0, vtable 0xC6AB54; made by
 // 0x498DC0): a group of packs per GPUSprite material, which the shape sprite generators hand
 // their new sprites to (0x498F30), and the clock the packs' sprites live by (+0x18, a double the
@@ -120,11 +125,11 @@ public:
         std::vector<std::unique_ptr<SpritePack>> packs;
     };
 
-    // 0x498F30: `n` sprites of the material `materialKey` from a generator whose item has the
+    // 0x498F30: `spriteCount` sprites of the material `materialKey` from a generator whose item has the
     // viewport mask `viewportMask`, first into the material's packs of that mask that take more
     // and whose centre is within 25 m of the next sprite, the rest into packs taken from the
     // free ones of any group (0x4991A0) or made, each centred on its first sprite
-    void submit(const SpriteRecord* sprites, u32 n, u32 materialKey, const MaterialLayer::GpuSprite& material,
+    void submit(const SpriteRecord* sprites, u32 spriteCount, u32 materialKey, const MaterialLayer::GpuSprite& material,
                 u32 viewportMask);
 
     // 0x499180: +0x18 += dt
