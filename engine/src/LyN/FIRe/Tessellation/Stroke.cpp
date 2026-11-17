@@ -1,3 +1,12 @@
+// Stroke: the exe's stroker, the part of FIRe's tessellator that draws a line style's paths as an outline
+// (docs/formats/fire.md 8.7, item 6). Two functions are the public face:
+//   strokeWidth  the width of a line in the units of the matrix's output (0xB03F40);
+//   strokeEdges  a style's paths through the matrix, offset to both sides by half the width, closed or capped
+//                with arcs, and handed to the segment sink as the outline's edges (0xB521E0).
+// The `Stroker` below (0xB48D10..0xB4A, with the helpers above it) does the offsetting: a path is begun, its curves
+// are added one by one, and it is ended (closed where it began, or capped); joins and caps are round arcs whatever
+// the line style says. All of it is 16.16 fixed point in 32-bit wrap-around arithmetic, as the exe does it.
+// Specified by docs/formats/fire.md 8.7 (the golden cases of `zd_fire --tess-check` check it to the bit).
 #include "FIRe/Tessellation/Mesh.h"
 #include "FIRe/Tessellation/Stroke.h"
 
@@ -14,72 +23,118 @@ namespace {
 // (a pixel), so the thin strokes of 0xB49680 and 0xB49980 aren't reached
 constexpr i32 kQuality = 4;
 
+// 16.16 fixed point: 1.0 (0x10000), as the stroker's ratios use it; and 360 degrees (0x1680000), angles being
+// degrees in 16.16
+constexpr i32 kStrokeFixedOne = 0x10000;
+constexpr u32 kStrokeFullTurn = 0x1680000u;
+
+// the largest and the smallest 32-bit integer, which the exe's fixed-point divide and the path's "no point yet" use
+constexpr i32 kStrokeInt32Max = 0x7FFFFFFF;
+constexpr i32 kStrokeInt32Min = i32(0x80000000);
+
+// the stroker's "no point yet" value of a coordinate (+0x4C: the last point of a path that has none)
+constexpr i32 kStrokeNoPoint = kStrokeInt32Min;
+
+// 0xB407F0: a curve bends enough to be cut when its control point is this far (octagon distance) from the chord's
+// middle, and the chord is shorter than twice that distance
+constexpr i32 kStrokeBendMinDistance = 7;
+
+// 0xB49410: a curve is halved up to this many pieces deep
+constexpr size_t kStrokeMaxSplitDepth = 5;
+
+// 0xB48DE0: the widths (in units, 4 to the pixel) at which a line along a row or a column is snapped, and the least
+// length (twelve units, three pixels) such a line has to have to be snapped
+constexpr i32 kStrokePixelWidth = 4;         // one pixel: snapped to the pixel centres
+constexpr i32 kStrokeTwoPixelWidth = 8;      // two pixels: snapped to the pixel edges
+constexpr i32 kStrokeThreePixelWidth = 0xC;  // three pixels: snapped to the pixel centres
+constexpr i32 kStrokeMinSnapLength = 0xC;
+
+// 0xB48DE0: the pixel grid the snap works on: a pixel is 4 units, so `& ~3` is its start and `+ 2` its centre
+constexpr u32 kStrokePixelMask = 0xFFFFFFFCu;  // ~3
+constexpr u32 kStrokeHalfPixel = 2u;
+
+// 0xB49260: the join's arc from one point to the other, in angles of 16.16 degrees
+constexpr i32 kStrokeJoinLineDistance = 5;        // points closer than this (octagon distance) are joined by a line
+constexpr i32 kStrokeArcStepAngle = 0x2D0000;     // 45 degrees: the longest step of an arc
+constexpr i32 kStrokeArcStepRounding = 0x2C0000;  // 44 degrees: added before the division, rounding the steps up
+constexpr u32 kStrokeArcMinAngle = 0x10001u;      // an arc of a degree (0x10000) or less is a line
+constexpr u32 kStrokeArcAngleSpan = 0xB2FFFFu;    // the arcs from that up to 180 degrees (0xB40000) are arcs
+constexpr i32 kStrokeMaxArcSteps = 16;            // the corner array's size (a half circle needs four)
+
+// 0xB03F40: 1 / sqrt 2 in 16.16 (0xB505 = 46341)
+constexpr u32 kStrokeInverseSqrt2 = 0xB505u;
+
+// 0xB521E0 gives the sink the winding rule (the fill-rule level of an EdgeNode: 1 even-odd, 2 winding)
+constexpr u8 kStrokeWindingLevel = 2;
+
 // 0xB03BC0 with no translation: a point through the matrix
-Point2 transform(const i32 m[4], i32 x, i32 y) {
-    Point2 p;
-    p.x = fixMul(u32(m[0]), u32(x)) + fixMul(u32(m[2]), u32(y));
-    p.y = fixMul(u32(m[1]), u32(x)) + fixMul(u32(m[3]), u32(y));
-    return p;
+Point2 transform(const i32 matrix[4], i32 x, i32 y) {
+    Point2 point;
+    point.x = fixMul(u32(matrix[0]), u32(x)) + fixMul(u32(matrix[2]), u32(y));
+    point.y = fixMul(u32(matrix[1]), u32(x)) + fixMul(u32(matrix[3]), u32(y));
+
+    return point;
 }
 
-i32 absWrap(i32 v) { return v < 0 ? i32(0u - u32(v)) : v; }
+i32 absWrap(i32 value) { return value < 0 ? i32(0u - u32(value)) : value; }
 
 // 0xB407F0: a curve that bends enough to be cut before it's offset (the control point 7 or more
 // from the chord's middle, the chord shorter than twice that)
-bool bendsEnough(const Segment& s) {
-    if (s.straight) return false;
-    const Point2 mid{(s.x0 + s.x1) >> 1, (s.y0 + s.y1) >> 1};
-    const i32 d = octagonDistance({s.cx, s.cy}, mid);
-    if (d < 7) return false;
+bool bendsEnough(const Segment& curve) {
+    if (curve.straight) return false;
 
-    return octagonDistance({s.x0, s.y0}, {s.x1, s.y1}) < d * 2;
+    const Point2 chordMiddle{(curve.x0 + curve.x1) >> 1, (curve.y0 + curve.y1) >> 1};
+    const i32 bend = octagonDistance({curve.cx, curve.cy}, chordMiddle);
+    if (bend < kStrokeBendMinDistance) return false;
+
+    return octagonDistance({curve.x0, curve.y0}, {curve.x1, curve.y1}) < bend * 2;
 }
 
 // 0xB40670, as the stroker uses it
-void halve(const Segment& s, Segment& first, Segment& second) {
-    const i32 ax = (s.x0 + s.cx) >> 1;
-    const i32 bx = (s.x1 + s.cx) >> 1;
-    const i32 by = (s.y1 + s.cy) >> 1;
-    const i32 ay = (s.y0 + s.cy) >> 1;
-    const i32 mx = (bx + ax) >> 1;
-    const i32 my = (by + ay) >> 1;
+void halve(const Segment& curve, Segment& first, Segment& second) {
+    const i32 firstControlX = (curve.x0 + curve.cx) >> 1;
+    const i32 secondControlX = (curve.x1 + curve.cx) >> 1;
+    const i32 secondControlY = (curve.y1 + curve.cy) >> 1;
+    const i32 firstControlY = (curve.y0 + curve.cy) >> 1;
+    const i32 middleX = (secondControlX + firstControlX) >> 1;
+    const i32 middleY = (secondControlY + firstControlY) >> 1;
 
-    first = {s.x0, s.y0, ax, ay, mx, my, s.straight};
-    second = {mx, my, bx, by, s.x1, s.y1, s.straight};
+    first = {curve.x0, curve.y0, firstControlX, firstControlY, middleX, middleY, curve.straight};
+    second = {middleX, middleY, secondControlX, secondControlY, curve.x1, curve.y1, curve.straight};
 }
 
 // 0xB404F0: the offset curve from a to b, its control point the first tangent (or the last, the
 // longer of the two) scaled by the ratio of the offset chord to the chord
-Segment offsetCurve(const Segment& s, const Point2& a, const Point2& b) {
+Segment offsetCurve(const Segment& curve, const Point2& from, const Point2& to) {
     i32 ratio;
-    const i32 chord = hypot16(s.x0 - s.x1, s.y0 - s.y1);
+    const i32 chord = hypot16(curve.x0 - curve.x1, curve.y0 - curve.y1);
     if (chord <= 0) {
-        ratio = 0x10000;
+        ratio = kStrokeFixedOne;
     } else {
-        const i32 offsetChord = hypot16(a.x - b.x, a.y - b.y);
-        if (offsetChord == 0 || chord == 0x7FFFFFFF || chord == i32(0x80000000))
+        const i32 offsetChord = hypot16(from.x - to.x, from.y - to.y);
+        if (offsetChord == 0 || chord == kStrokeInt32Max || chord == kStrokeInt32Min)
             ratio = 0;
         else
             ratio = fixDiv(offsetChord, chord);
     }
 
-    const Point2 startTangent{s.cx - s.x0, s.cy - s.y0};
-    const Point2 endTangent{s.cx - s.x1, s.cy - s.y1};
+    const Point2 startTangent{curve.cx - curve.x0, curve.cy - curve.y0};
+    const Point2 endTangent{curve.cx - curve.x1, curve.cy - curve.y1};
     Point2 control;
 
     if (octagonLength(startTangent.x, startTangent.y) > octagonLength(endTangent.x, endTangent.y)) {
-        const Point2 t = scaleBy(startTangent, ratio);
-        control = {a.x + t.x, a.y + t.y};
+        const Point2 scaled = scaleBy(startTangent, ratio);
+        control = {from.x + scaled.x, from.y + scaled.y};
     } else {
-        const Point2 t = scaleBy(endTangent, ratio);
-        control = {b.x + t.x, b.y + t.y};
+        const Point2 scaled = scaleBy(endTangent, ratio);
+        control = {to.x + scaled.x, to.y + scaled.y};
     }
 
-    return {a.x, a.y, control.x, control.y, b.x, b.y, false};
+    return {from.x, from.y, control.x, control.y, to.x, to.y, false};
 }
 
-Segment line(const Point2& a, const Point2& b) {
-    return {a.x, a.y, (a.x + b.x) >> 1, (a.y + b.y) >> 1, b.x, b.y, true};
+Segment line(const Point2& from, const Point2& to) {
+    return {from.x, from.y, (from.x + to.x) >> 1, (from.y + to.y) >> 1, to.x, to.y, true};
 }
 
 class Stroker {
@@ -90,50 +145,51 @@ public:
     void begin(i32 width) {
         started_ = false;
         width_ = std::max(kQuality, width);
-        last_ = {i32(0x80000000), i32(0x80000000)};
+        last_ = {kStrokeNoPoint, kStrokeNoPoint};
     }
 
     // 0xB48DE0: a curve of the path
-    void add(const Segment& s) {
-        if (s.x0 == s.x1 && s.y0 == s.y1 && s.x0 == s.cx && s.y0 == s.cy) return;
-        if (!s.straight) {
+    void add(const Segment& curve) {
+        if (curve.x0 == curve.x1 && curve.y0 == curve.y1 && curve.x0 == curve.cx && curve.y0 == curve.cy) return;
+
+        if (!curve.straight) {
             coverage().strokeCurves++;
-            offset(s);
+            offset(curve);
         } else {
             coverage().strokeLines++;
 
             // a line straight along a row or a column, of 4 or 12 units (a pixel, three) snapped to
             // the centres of the pixels, of 8 to their edges
-            Segment h = s;
-            if (width_ == 4 || width_ == 0xC) {
-                if (h.x0 == h.x1 && absWrap(h.y0 - h.y1) > 0xC) {
-                    h.x0 = i32((u32(h.x0) & 0xFFFFFFFCu) + 2);
-                    h.x1 = h.x0;
-                } else if (h.y0 == h.y1 && absWrap(h.x0 - h.x1) > 0xC) {
-                    h.y0 = i32((u32(h.y0) & 0xFFFFFFFCu) + 2);
-                    h.y1 = h.y0;
+            Segment snapped = curve;
+            if (width_ == kStrokePixelWidth || width_ == kStrokeThreePixelWidth) {
+                if (snapped.x0 == snapped.x1 && absWrap(snapped.y0 - snapped.y1) > kStrokeMinSnapLength) {
+                    snapped.x0 = i32((u32(snapped.x0) & kStrokePixelMask) + kStrokeHalfPixel);
+                    snapped.x1 = snapped.x0;
+                } else if (snapped.y0 == snapped.y1 && absWrap(snapped.x0 - snapped.x1) > kStrokeMinSnapLength) {
+                    snapped.y0 = i32((u32(snapped.y0) & kStrokePixelMask) + kStrokeHalfPixel);
+                    snapped.y1 = snapped.y0;
                 }
-            } else if (width_ == 8) {
-                if (h.x0 == h.x1 && absWrap(h.y0 - h.y1) > 0xC) {
-                    h.x0 = i32((u32(h.x0) + 2) & 0xFFFFFFFCu);
-                    h.x1 = h.x0;
-                } else if (h.y0 == h.y1 && absWrap(h.x0 - h.x1) > 0xC) {
-                    h.y0 = i32((u32(h.y0) + 2) & 0xFFFFFFFCu);
-                    h.y1 = h.y0;
+            } else if (width_ == kStrokeTwoPixelWidth) {
+                if (snapped.x0 == snapped.x1 && absWrap(snapped.y0 - snapped.y1) > kStrokeMinSnapLength) {
+                    snapped.x0 = i32((u32(snapped.x0) + kStrokeHalfPixel) & kStrokePixelMask);
+                    snapped.x1 = snapped.x0;
+                } else if (snapped.y0 == snapped.y1 && absWrap(snapped.x0 - snapped.x1) > kStrokeMinSnapLength) {
+                    snapped.y0 = i32((u32(snapped.y0) + kStrokeHalfPixel) & kStrokePixelMask);
+                    snapped.y1 = snapped.y0;
                 }
             }
 
-            if (h.x0 != s.x0 || h.y0 != s.y0) coverage().strokeHinted++;
-            offset(h);
+            if (snapped.x0 != curve.x0 || snapped.y0 != curve.y0) coverage().strokeHinted++;
+            offset(snapped);
         }
 
-        last_ = {s.x1, s.y1};
+        last_ = {curve.x1, curve.y1};
     }
 
     // 0xB490E0: the path ends, closed where it began or capped
     void end() {
         if (!started_) {
-            if (last_.x != i32(0x80000000)) {
+            if (last_.x != kStrokeNoPoint) {
                 // a dot: two half circles
                 const i32 half = width_ >> 1;
                 coverage().dots++;
@@ -161,11 +217,11 @@ public:
 
 private:
     // 0xB49410: a segment offset to both sides by half the width; a curve that bends is cut first
-    void offset(const Segment& in) {
-        std::vector<Segment> stack{in};
+    void offset(const Segment& curve) {
+        std::vector<Segment> stack{curve};
         while (!stack.empty()) {
             const Segment top = stack.back();
-            if (stack.size() - 1 < 5 && bendsEnough(top)) {
+            if (stack.size() - 1 < kStrokeMaxSplitDepth && bendsEnough(top)) {
                 Segment first, second;
                 coverage().strokeSplits++;
                 halve(top, first, second);
@@ -180,26 +236,31 @@ private:
         }
     }
 
-    void emit(const Segment& s) {
+    // the offset of one piece to both sides (its ends' normals, half the width long), then the join to the piece before
+    void emit(const Segment& curve) {
         const i32 half = width_ >> 1;
-        Point2 v0{s.cy - s.y0, s.x0 - s.cx};
-        if (v0.x == 0 && v0.y == 0) v0 = {s.y1 - s.y0, s.x0 - s.x1};
-        scaleToLength(v0, half);
-        Point2 v1 = v0;
-        if (!s.straight) {
-            v1 = {s.y1 - s.cy, s.cx - s.x1};
-            if (v1.x == 0 && v1.y == 0) v1 = {s.y1 - s.y0, s.x0 - s.x1};
-            scaleToLength(v1, half);
+        Point2 startNormal{curve.cy - curve.y0, curve.x0 - curve.cx};
+        if (startNormal.x == 0 && startNormal.y == 0) startNormal = {curve.y1 - curve.y0, curve.x0 - curve.x1};
+        scaleToLength(startNormal, half);
+
+        Point2 endNormal = startNormal;
+        if (!curve.straight) {
+            endNormal = {curve.y1 - curve.cy, curve.cx - curve.x1};
+            if (endNormal.x == 0 && endNormal.y == 0) endNormal = {curve.y1 - curve.y0, curve.x0 - curve.x1};
+            scaleToLength(endNormal, half);
         }
 
-        const Point2 leftStart{v0.x + s.x0, v0.y + s.y0}, rightStart{s.x0 - v0.x, s.y0 - v0.y};
-        const Point2 leftEnd{v1.x + s.x1, v1.y + s.y1}, rightEnd{s.x1 - v1.x, s.y1 - v1.y};
-        if (!s.straight) {
-            Segment left = offsetCurve(s, leftStart, leftEnd);
+        const Point2 leftStart{startNormal.x + curve.x0, startNormal.y + curve.y0};
+        const Point2 rightStart{curve.x0 - startNormal.x, curve.y0 - startNormal.y};
+        const Point2 leftEnd{endNormal.x + curve.x1, endNormal.y + curve.y1};
+        const Point2 rightEnd{curve.x1 - endNormal.x, curve.y1 - endNormal.y};
+
+        if (!curve.straight) {
+            Segment left = offsetCurve(curve, leftStart, leftEnd);
             std::swap(left.x0, left.x1);
             std::swap(left.y0, left.y1);
             sink_.add(left);
-            sink_.add(offsetCurve(s, rightStart, rightEnd));
+            sink_.add(offsetCurve(curve, rightStart, rightEnd));
         } else {
             sink_.add(line(leftEnd, leftStart));
             sink_.add(line(rightStart, rightEnd));
@@ -207,7 +268,7 @@ private:
 
         if (!started_) {
             firstLeft_ = leftStart;
-            startPoint_ = {s.x0, s.y0};
+            startPoint_ = {curve.x0, curve.y0};
             firstRight_ = rightStart;
             started_ = true;
         } else {
@@ -216,104 +277,112 @@ private:
         }
 
         lastLeft_ = leftEnd;
-        endPoint_ = {s.x1, s.y1};
+        endPoint_ = {curve.x1, curve.y1};
         lastRight_ = rightEnd;
     }
 
     // 0xB49260: the arc from a to b about the centre, in steps of 45 degrees at most, each a curve
     // whose control point is where the tangents meet; a line where the points are under 5 apart or
     // the arc is under a degree or over 180
-    void join(const Point2& a, const Point2& b, const Point2& centre) {
-        if (octagonDistance(a, b) < 5) {
+    void join(const Point2& from, const Point2& to, const Point2& centre) {
+        if (octagonDistance(from, to) < kStrokeJoinLineDistance) {
             coverage().joinLines++;
-            sink_.add(line(a, b));
+            sink_.add(line(from, to));
+
             return;
         }
 
-        i32 angleA = angleOf(a, centre);
-        const i32 angleB = angleOf(b, centre);
-        if (angleA < angleB)
-            angleA = i32(u32(angleA) + 0x1680000u + ((u32(angleB - angleA) - 1u) / 0x1680000u) * 0x1680000u);
-        i32 delta = angleA - angleB;
-        if (0xB2FFFFu < u32(delta) - 0x10001u) {
+        i32 angleFrom = angleOf(from, centre);
+        const i32 angleTo = angleOf(to, centre);
+        if (angleFrom < angleTo) {
+            angleFrom = i32(u32(angleFrom) + kStrokeFullTurn +
+                            ((u32(angleTo - angleFrom) - 1u) / kStrokeFullTurn) * kStrokeFullTurn);
+        }
+
+        const i32 delta = angleFrom - angleTo;
+        if (kStrokeArcAngleSpan < u32(delta) - kStrokeArcMinAngle) {
             coverage().joinLines++;
-            sink_.add(line(a, b));
+            sink_.add(line(from, to));
+
             return;
         }
 
         coverage().joinArcs++;
-        i32 steps = (delta + 0x2C0000) / 0x2D0000;
+        i32 steps = (delta + kStrokeArcStepRounding) / kStrokeArcStepAngle;
         if (steps < 1) steps = 1;
+
         const i32 step = -(delta / steps);
         const i32 halfStep = step >> 1;
         const i32 radius = fixDiv(width_ >> 1, cos16(halfStep));
-        i32 angle = angleA + halfStep;
-        Point2 corners[16];
+        i32 angle = angleFrom + halfStep;
+        Point2 corners[kStrokeMaxArcSteps];
 
         for (i32 k = 0; k < steps; k++) {
             corners[k] = onCircle(radius, angle, centre);
             angle += step;
         }
 
-        Point2 from = a;
+        Point2 arcStart = from;
         for (i32 k = 0; k < steps; k++) {
-            Point2 to = k == steps - 1
-                            ? b
-                            : Point2{(corners[k + 1].x + corners[k].x) >> 1, (corners[k + 1].y + corners[k].y) >> 1};
+            Point2 arcEnd = to;
+            if (k != steps - 1) {
+                arcEnd = {(corners[k + 1].x + corners[k].x) >> 1, (corners[k + 1].y + corners[k].y) >> 1};
+            }
 
-            sink_.add({from.x, from.y, corners[k].x, corners[k].y, to.x, to.y, false});
-            from = to;
+            sink_.add({arcStart.x, arcStart.y, corners[k].x, corners[k].y, arcEnd.x, arcEnd.y, false});
+            arcStart = arcEnd;
         }
     }
 
     SegmentSink& sink_;
     i32 width_ = kQuality;
     bool started_ = false;
-    Point2 last_{i32(0x80000000), i32(0x80000000)};  // +0x4C
-    Point2 firstLeft_, startPoint_, firstRight_;     // +0x1C, +0x24, +0x2C
-    Point2 lastLeft_, endPoint_, lastRight_;         // +0x34, +0x3C, +0x44
+    Point2 last_{kStrokeNoPoint, kStrokeNoPoint};  // +0x4C
+    Point2 firstLeft_, startPoint_, firstRight_;   // +0x1C, +0x24, +0x2C
+    Point2 lastLeft_, endPoint_, lastRight_;       // +0x34, +0x3C, +0x44
 };
 
 }  // namespace
 
-i32 strokeWidth(const i32 m[4], u16 widthTwips) {
-    const Point2 across = transform(m, widthTwips, widthTwips);
-    const i32 h = hypot16(across.x, across.y);
-    const i32 w = fixMul(u32(h), 0xB505u);
+i32 strokeWidth(const i32 matrix[4], u16 widthTwips) {
+    const Point2 across = transform(matrix, widthTwips, widthTwips);
+    const i32 acrossLength = hypot16(across.x, across.y);
+    const i32 width = fixMul(u32(acrossLength), kStrokeInverseSqrt2);
 
-    if (widthTwips < 1 || w > 0) return w;
+    if (widthTwips < 1 || width > 0) return width;
     return 1;
 }
 
-EdgeNode* strokeEdges(Arena& arena, const i32 m[4], const FillPaths& record, u16 widthTwips) {
+EdgeNode* strokeEdges(Arena& arena, const i32 matrix[4], const FillPaths& record, u16 widthTwips) {
     coverage().strokes++;
-    SegmentSink sink(arena, 2);
+    SegmentSink sink(arena, kStrokeWindingLevel);
     Stroker stroker(sink);
-    const i32 width = strokeWidth(m, widthTwips);
+    const i32 width = strokeWidth(matrix, widthTwips);
 
     for (const Path& path : record.paths) {
-        Point2 previous = transform(m, path.x0, path.y0);
+        Point2 previous = transform(matrix, path.x0, path.y0);
         stroker.begin(width);
-        for (const PathNode& n : path.nodes) {
-            Segment s;
-            s.x0 = previous.x;
-            s.y0 = previous.y;
-            const Point2 control = transform(m, n.cx, n.cy);
-            s.cx = control.x;
-            s.cy = control.y;
-            if (n.cx == n.ex && n.cy == n.ey) {
-                s.x1 = control.x;
-                s.y1 = control.y;
-                s.straight = true;
+        for (const PathNode& node : path.nodes) {
+            Segment segment;
+            segment.x0 = previous.x;
+            segment.y0 = previous.y;
+
+            const Point2 control = transform(matrix, node.cx, node.cy);
+            segment.cx = control.x;
+            segment.cy = control.y;
+            if (node.cx == node.ex && node.cy == node.ey) {
+                segment.x1 = control.x;
+                segment.y1 = control.y;
+                segment.straight = true;
             } else {
-                const Point2 end = transform(m, n.ex, n.ey);
-                s.x1 = end.x;
-                s.y1 = end.y;
-                s.straight = false;
+                const Point2 end = transform(matrix, node.ex, node.ey);
+                segment.x1 = end.x;
+                segment.y1 = end.y;
+                segment.straight = false;
             }
 
-            stroker.add(s);
-            previous = {s.x1, s.y1};
+            stroker.add(segment);
+            previous = {segment.x1, segment.y1};
         }
 
         stroker.end();

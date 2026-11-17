@@ -7,12 +7,15 @@
 
 #include "FIRe/DisplayList/DisplayObject.h"
 
-// A sprite on a display list (Flash's MovieClip): its own display list by depth and its timeline,
+// MovieClip: a sprite on a display list (Flash's MovieClip), the fourth kind of DisplayObject.h's objects.
+// It has its own display list by depth and its timeline,
 // whose frames' control tags place, move and remove the children (PlaceObject2/3 0xAEABB0,
 // RemoveObject 0xAEBF60, run as 0xAE5710 reads them) and queue its scripts (DoAction 0xAEB520,
 // DoInitAction 0xAE4670) through the player's ScriptHost. The semantics are the SWF
 // specification's and Flash 8's (Ruffle, MIT, read for the gotos); where FIRe's own handling
 // isn't traced the code says [I].
+// Was: MovieClip.h (unchanged name; rewritten for readability).
+// Specs: docs/formats/fire.md 8.5, 3.
 namespace LyN::FIRe {
 
 struct SpriteDef;
@@ -42,7 +45,7 @@ public:
     // and when a script sets its onEnterFrame (0xAEDF9D), cleared by a frame that finds no handler
     // (0xAE51E0); only a clip with it gets the enterFrame event
     bool enterFrameFlag() const { return enterFrameFlag_; }
-    void setEnterFrameFlag(bool f) { enterFrameFlag_ = f; }
+    void setEnterFrameFlag(bool flag) { enterFrameFlag_ = flag; }
 
     // To a frame (0-based, clamped), as gotoAndStop does, without changing whether it plays
     // (Flash's goto, after Ruffle's run_goto): the frames between are stepped through and their
@@ -81,9 +84,9 @@ public:
 
 private:
     void runFrame(u32 frame, bool scripts);
-    void place(const PlaceObject& p);
-    void applyPlace(DisplayObject& target, const PlaceObject& p);
-    DisplayObject* placeNew(u16 characterId, const PlaceObject& p);
+    void place(const PlaceObject& placement);
+    void applyPlace(DisplayObject& target, const PlaceObject& placement);
+    DisplayObject* placeNew(u16 characterId, const PlaceObject& placement);
     void erase(i32 depth);
 
     const SpriteDef& def_;

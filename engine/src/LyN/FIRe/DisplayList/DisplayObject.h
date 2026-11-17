@@ -7,33 +7,38 @@
 #include "FIRe/Matrix.h"
 #include "FIRe/Swf/Records.h"
 
-// DisplayObject (header): TextField.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   DisplayObject.h                    (no class of its own)
-//   TextField.h                        TextField
+// The objects of a display list: what FIRe places on the stage, each one an instance of a character at a depth.
+//   DisplayObject     the base of every placed character: its matrix, colour transform, ratio, clip depth, blend
+//                     mode, name, visibility, script object, _fireDPSId link and script masks
+//   ShapeObject       a placed shape (DefineShape 1-4)
+//   MorphShapeObject  a placed morph shape, drawn as its shape at the object's ratio
+//   TextField         a placed text field (DefineEditText): its text, formats, auto-size and rectangle
+// The fourth kind, the sprite (MovieClip), is MovieClip.h's.
+// Was: DisplayObject.h / TextField.h.
+// Specs: docs/formats/fire.md 3 and 8.5 (the display list and its scripts).
 
 namespace LyN::FIRe {
 
 struct EditTextDef;
-
-}  // namespace LyN::FIRe
-
-namespace LyN::FIRe::ActionScript {
-class StageObject;
-}
-
-// What a display list holds: an instance of a character placed at a depth, with the properties
-// the timeline's PlaceObject tags, the scripts and the interface's movie elements set. The kinds
-// are the characters a movie places: shapes, morph shapes, sprites (MovieClip, movie_clip.h) and
-// text fields (TextField, text_field.h).
-namespace LyN::FIRe {
-
 class DpsRegistry;
 class Movie;
 struct Shape;
 struct MorphShape;
 class MovieClip;
+
+}  // namespace LyN::FIRe
+
+namespace LyN::FIRe::ActionScript {
+
+class StageObject;
+
+}  // namespace LyN::FIRe::ActionScript
+
+// What a display list holds: an instance of a character placed at a depth, with the properties
+// the timeline's PlaceObject tags, the scripts and the interface's movie elements set. The kinds
+// are the characters a movie places: shapes, morph shapes, sprites (MovieClip, MovieClip.h) and
+// text fields (TextField, below).
+namespace LyN::FIRe {
 
 // Depths: a timeline's are 1-16383; a script's depth d is kept as d + 16384 (Flash's, so that
 // _root.attachMovie(..., 0) lands above the timeline and getDepth() of a timeline object is
@@ -69,11 +74,11 @@ public:
     // The timeline's and the interface's set of the matrix (0xB0E5D0): when the four elements are the
     // same only the translation is taken, else all six and the script object's scale and rotation are
     // refreshed from them (0xAEA030)
-    void setMatrix(const Matrix& m);
+    void setMatrix(const Matrix& newMatrix);
 
     // The matrix's words stored as they are (a script's property setter, 0xAED0A0, writes them without
     // the refresh)
-    void setMatrixWords(const Matrix& m) { matrix_ = m; }
+    void setMatrixWords(const Matrix& words) { matrix_ = words; }
 
     // _x / _y: the translation alone (the scale and rotation kept as they are)
     void setTranslation(i32 tx, i32 ty) {
@@ -81,8 +86,8 @@ public:
         matrix_.ty = ty;
     }
 
-    void setColorTransform(const ColorTransform& c) { colorTransform_ = c; }
-    void setVisible(bool v) { visible_ = v; }
+    void setColorTransform(const ColorTransform& transform) { colorTransform_ = transform; }
+    void setVisible(bool isVisible) { visible_ = isVisible; }
 
     // A transform property set by a script or the interface: the timeline's PlaceObject tags no
     // longer change the object (AVM1's rule)
@@ -97,19 +102,19 @@ public:
     bool alphaScripted() const { return alphaScripted_; }
 
     // Set by the parent
-    void place(MovieClip* parent, i32 depth) {
-        parent_ = parent;
-        depth_ = depth;
+    void place(MovieClip* newParent, i32 newDepth) {
+        parent_ = newParent;
+        depth_ = newDepth;
     }
 
-    void setName(const std::string& name) { name_ = name; }
-    void setRatio(u16 r) { ratio_ = r; }
-    void setClipDepth(u16 d) { clipDepth_ = d; }
-    void setBlendMode(u8 b) { blendMode_ = b; }
+    void setName(const std::string& newName) { name_ = newName; }
+    void setRatio(u16 newRatio) { ratio_ = newRatio; }
+    void setClipDepth(u16 newClipDepth) { clipDepth_ = newClipDepth; }
+    void setBlendMode(u8 newBlendMode) { blendMode_ = newBlendMode; }
     bool placedByScript() const { return placedByScript_; }
-    void setPlacedByScript(bool s) { placedByScript_ = s; }
+    void setPlacedByScript(bool byScript) { placedByScript_ = byScript; }
     u32 placeFrame() const { return placeFrame_; }  // the parent's frame it was placed on
-    void setPlaceFrame(u32 f) { placeFrame_ = f; }
+    void setPlaceFrame(u32 frame) { placeFrame_ = frame; }
 
     // Flash's _xscale, _yscale and _rotation are kept beside the matrix, in the script object (+0x28,
     // +0x30, +0x38, with the two angles +0x8C and +0x90 in 16.16 degrees): percent, percent, degrees.
@@ -117,11 +122,11 @@ public:
     // and their angles by 0xB44050); a script's set stores its number as it is
     using ScaleRotation = LyN::FIRe::ScaleRotation;
     const ScaleRotation& scaleRotation() const { return scaleRotation_; }
-    void setScaleRotation(const ScaleRotation& s) { scaleRotation_ = s; }
+    void setScaleRotation(const ScaleRotation& newScaleRotation) { scaleRotation_ = newScaleRotation; }
 
     // The script object (as::StageObject) when the player runs scripts
     ActionScript::StageObject* scriptObject() const { return scriptObject_; }
-    void setScriptObject(ActionScript::StageObject* o) { scriptObject_ = o; }
+    void setScriptObject(ActionScript::StageObject* object) { scriptObject_ = object; }
 
     // FIRe's _fireDPSId (property 0x18, 0xAFDFB0): the name the player registers the object under
     // (0xC3A150, FIRe/Manager.h), whose entry the interface's movie elements reach it through
@@ -129,7 +134,7 @@ public:
     void setFireDPSId(const std::string& id) { fireDPSId_ = id; }
 
     // The registry holding it (set and cleared by DpsRegistry; the object leaves it when destroyed)
-    void dpsLink(DpsRegistry* r) { dpsRegistry_ = r; }
+    void dpsLink(DpsRegistry* registry) { dpsRegistry_ = registry; }
     void dpsUnlink() { dpsRegistry_ = nullptr; }
 
     // Script masks (MovieClip.setMask, 0xB2E8F0 case 0xB): the masked node and its mask point at
@@ -198,20 +203,16 @@ private:
     const MorphShape& morph_;
 };
 
-}  // namespace LyN::FIRe
-
-namespace LyN::FIRe {
-
 // A text field (DefineEditText) on a display list: its definition and its current text, which
 // starts as the tag's (HTML in 288 of the 323 fields) and which the scripts, the interface's
-// movieElementSetText and the debug path replace. Its layout is text_layout.h's.
+// movieElementSetText and the debug path replace. Its layout is TextLayout.h's.
 class TextField : public DisplayObject {
 public:
     TextField(const Movie& movie, u16 id, const EditTextDef& def);
 
     const EditTextDef& def() const { return def_; }
     bool html() const { return html_; }
-    void setHtml(bool h);
+    void setHtml(bool isHtml);
 
     // The text as the field holds it: HTML for an HTML field, else plain
     const std::string& text() const { return text_; }
@@ -228,9 +229,9 @@ public:
     AutoSize autoSize() const { return autoSize_; }
     bool wordWrap() const { return wordWrap_; }
     bool multiline() const { return multiline_; }
-    void setAutoSize(AutoSize a);
-    void setWordWrap(bool w);
-    void setMultiline(bool m);
+    void setAutoSize(AutoSize newAutoSize);
+    void setWordWrap(bool wraps);
+    void setMultiline(bool isMultiline);
 
     // Formats the scripts give (TextFormat's fields that are set): setTextFormat over the text
     // there is (gone with the next text), setNewTextFormat and textColor for the text to come
@@ -239,16 +240,22 @@ public:
         std::optional<std::string> font;
         std::optional<f32> size;
         std::optional<Rgba> color;
-        std::optional<bool> bold, italic, underline;
+        std::optional<bool> bold;
+        std::optional<bool> italic;
+        std::optional<bool> underline;
         std::optional<u8> align;
-        std::optional<f32> leading, letterSpacing, leftMargin, rightMargin, indent;
-        void merge(const Format& o);
+        std::optional<f32> leading;
+        std::optional<f32> letterSpacing;
+        std::optional<f32> leftMargin;
+        std::optional<f32> rightMargin;
+        std::optional<f32> indent;
+        void merge(const Format& other);
     };
 
     const Format& currentFormat() const { return currentFormat_; }
     const Format& newFormat() const { return newFormat_; }
-    void setCurrentFormat(const Format& f);  // merged over the current text
-    void setNewFormat(const Format& f);      // merged into the default
+    void setCurrentFormat(const Format& format);  // merged over the current text
+    void setNewFormat(const Format& format);      // merged into the default
 
     // CSS selectors applied by the HTML parser (0xB1B230).
     const std::unordered_map<std::string, Format>& styles() const { return styles_; }
@@ -260,12 +267,12 @@ public:
     // The field's rectangle (twips), the tag's until a script sets _width or _height (Flash
     // resizes a text field's rectangle rather than scaling its text)
     const Rect& bounds() const { return bounds_; }
-    void setBounds(const Rect& r);
+    void setBounds(const Rect& rect);
 
     // The rectangle after the auto-size has been applied to it (0xB17840 changes the field's own
     // rectangle, +0x198, and _width, _height, _x and _y read and set that one): the layout hands it
     // back, which changes nothing the layout depends on, so the text isn't laid out again
-    void adoptBounds(const Rect& r) const { bounds_ = r; }
+    void adoptBounds(const Rect& rect) const { bounds_ = rect; }
 
 private:
     const EditTextDef& def_;
@@ -273,8 +280,10 @@ private:
     u32 revision_ = 0;
     bool html_ = false;
     AutoSize autoSize_ = kNone;
-    bool wordWrap_ = false, multiline_ = false;
-    Format currentFormat_, newFormat_;
+    bool wordWrap_ = false;
+    bool multiline_ = false;
+    Format currentFormat_;
+    Format newFormat_;
     std::unordered_map<std::string, Format> styles_;
     mutable Rect bounds_;
 };

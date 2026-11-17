@@ -1,16 +1,15 @@
 #include "FIRe/Tessellation/Mesh.h"
 
+#include "FIRe/Tessellation/Fix16Math.h"
 #include "FIRe/Tessellation/Strip.h"
 #include "FIRe/Tessellation/Sweep.h"
 #include "Gear/Types.h"
-#include "FIRe/Tessellation/Fix16Math.h"
 
-// Mesh (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   mesh.cpp                           (no class of its own)
-//   coverage.cpp                       (no class of its own)
-//   Segments.cpp                       (no class of its own)
+// The tessellator's top level (docs/formats/fire.md 8.7): tessellateFills builds every fill's edges,
+// sweeps them into regions and triangulates them (0xB3CDB0); SegmentSink::add cuts a curve into the
+// y-monotone, short, flat-enough edges the sweep takes (0xADD5D0) and buildEdges feeds it a fill's
+// paths at the mesh's scale (0xB51F00); Coverage::describe prints the branch counters.
+// Was: mesh.cpp, coverage.cpp, Segments.cpp.
 
 namespace LyN::FIRe::Tessellation {
 
@@ -24,7 +23,7 @@ std::vector<std::vector<f32>> tessellateFills(const std::vector<FillPaths>& reco
     for (size_t i = 0; i < count; i++) {
         const FillPaths& record = records[i];
         if (record.paths.empty()) continue;
-        if (record.flags & 1) continue;  // a stroke: its mesh is the stroker's
+        if (record.flags & FillPaths::kFlagStroke) continue;  // a stroke: its mesh is the stroker's
         EdgeNode* edges = buildEdges(arenas[i], scale, record);
         if (!edges) continue;
         swept[i] = sweep(arenas[i], edges, kTolerance, lists[i]);
@@ -34,16 +33,16 @@ std::vector<std::vector<f32>> tessellateFills(const std::vector<FillPaths>& reco
     // begin or end (0xB3D920)
     std::vector<const RegionList*> shared;
     for (size_t i = 0; i < count; i++)
-        if (swept[i] && (records[i].flags & 0x20)) shared.push_back(&lists[i]);
+        if (swept[i] && (records[i].flags & FillPaths::kFlagSharedEdge)) shared.push_back(&lists[i]);
     RowMask mask;
     const bool haveMask = !shared.empty() && buildRowMask(shared, mask);
 
     for (size_t i = 0; i < count; i++) {
         if (!swept[i]) continue;
-        const bool cut = (records[i].flags & 0x20) && haveMask;
+        const bool cut = (records[i].flags & FillPaths::kFlagSharedEdge) && haveMask;
         if (cut) coverage().maskedFills++;
-        if (records[i].flags & 0x20) coverage().fillsSharedEdge++;
-        if (records[i].flags & 0x80) coverage().fillsWinding++;
+        if (records[i].flags & FillPaths::kFlagSharedEdge) coverage().fillsSharedEdge++;
+        if (records[i].flags & FillPaths::kFlagWinding) coverage().fillsWinding++;
         hairlines(lists[i], out[i]);
         triangulate(lists[i], cut ? &mask : nullptr, out[i]);
     }
@@ -52,16 +51,19 @@ std::vector<std::vector<f32>> tessellateFills(const std::vector<FillPaths>& reco
 }
 
 std::string Coverage::describe() const {
-    std::string s;
-    auto line = [&](const char* name, u64 v) { s += Gear::format("  %-18s %llu\n", name, (unsigned long long)v); };
-    s += "segments (0xADD5D0)\n";
+    std::string text;
+    auto line = [&](const char* name, u64 value) {
+        text += Gear::format("  %-18s %llu\n", name, (unsigned long long)value);
+    };
+
+    text += "segments (0xADD5D0)\n";
     line("monotoneSplits", monotoneSplits);
     line("halvings", halvings);
     line("droppedDepth", droppedDepth);
     line("clampedControls", clampedControls);
     line("flatCurves", flatCurves);
     line("swappedEdges", swappedEdges);
-    s += "sweep (0xB3F210)\n";
+    text += "sweep (0xB3F210)\n";
     line("flushes", flushes);
     line("windingFlushes", windingFlushes);
     line("startFlushes", startFlushes);
@@ -72,7 +74,7 @@ std::string Coverage::describe() const {
     line("bandsContinued", bandsContinued);
     line("regionsNew", regionsNew);
 
-    s += "triangles (0xB3D420, 0xB52FA0, 0xB3E2B0)\n";
+    text += "triangles (0xB3D420, 0xB52FA0, 0xB3E2B0)\n";
     line("fillsSharedEdge", fillsSharedEdge);
     line("fillsWinding", fillsWinding);
     line("maskedFills", maskedFills);
@@ -81,7 +83,7 @@ std::string Coverage::describe() const {
     line("singleSteps", singleSteps);
     line("turnRounds", turnRounds);
     line("hairlineFans", hairlineFans);
-    s += "strokes (0xB521E0)\n";
+    text += "strokes (0xB521E0)\n";
     line("strokes", strokes);
     line("strokeCurves", strokeCurves);
     line("strokeLines", strokeLines);
@@ -93,131 +95,141 @@ std::string Coverage::describe() const {
     line("pathsClosed", pathsClosed);
     line("dots", dots);
 
-    return s;
+    return text;
 }
 
 namespace {
 
-constexpr int kMaxDepth = 0x10;
-constexpr i32 kLongestSegment = 0x100;
+// SegmentSink::add (0xADD5D0): a split curve is added again as its two halves, at most this deep
+constexpr int kMaxSplitDepth = 0x10;
+
+// a curve taller than this many rows is halved (a halving of the control polygon, 0xB40670)
+constexpr i32 kMaxCurveRows = 0x100;
+
+// a control point this near (in rows, less than) outside the edge's rows is clamped to them, a farther
+// one makes the curve be cut where it turns
+constexpr i32 kControlClampRows = 3;
+
+// 0xB407A0: a curve whose control point is nearer than this to its chord's middle is a line
+constexpr i32 kFlatCurveLimit = 2;
 
 // 0xB40670: the curve cut in two at its middle, a halving of the control polygon (>> 1)
-void halve(const Segment& s, Segment& first, Segment& second) {
-    const i32 ax = (s.x0 + s.cx) >> 1;
-    const i32 bx = (s.x1 + s.cx) >> 1;
-    const i32 by = (s.y1 + s.cy) >> 1;
-    const i32 ay = (s.y0 + s.cy) >> 1;
-    const i32 mx = (bx + ax) >> 1;
-    const i32 my = (by + ay) >> 1;
+void halve(const Segment& segment, Segment& first, Segment& second) {
+    const i32 startMidX = (segment.x0 + segment.cx) >> 1;
+    const i32 endMidX = (segment.x1 + segment.cx) >> 1;
+    const i32 endMidY = (segment.y1 + segment.cy) >> 1;
+    const i32 startMidY = (segment.y0 + segment.cy) >> 1;
+    const i32 curveMidX = (endMidX + startMidX) >> 1;
+    const i32 curveMidY = (endMidY + startMidY) >> 1;
 
-    first = {s.x0, s.y0, ax, ay, mx, my, s.straight};
-    second = {mx, my, bx, by, s.x1, s.y1, s.straight};
+    first = {segment.x0, segment.y0, startMidX, startMidY, curveMidX, curveMidY, segment.straight};
+    second = {curveMidX, curveMidY, endMidX, endMidY, segment.x1, segment.y1, segment.straight};
 }
 
 // 0xB40700: the curve cut in two at t (16.16) by de Casteljau
-void splitAt(const Segment& s, u32 t, Segment& first, Segment& second) {
-    const i32 p0[2] = {s.x0, s.y0};
-    const i32 c[2] = {s.cx, s.cy};
-    const i32 p1[2] = {s.x1, s.y1};
-    i32 m01[2], m12[2], m[2];
+void splitAt(const Segment& segment, u32 t, Segment& first, Segment& second) {
+    const i32 start[2] = {segment.x0, segment.y0};
+    const i32 control[2] = {segment.cx, segment.cy};
+    const i32 end[2] = {segment.x1, segment.y1};
+    i32 startToControl[2], controlToEnd[2], middle[2];
 
-    fixLerp(c, p0, t, m01);
-    fixLerp(p1, c, t, m12);
-    fixLerp(m12, m01, t, m);
-    first = {s.x0, s.y0, m01[0], m01[1], m[0], m[1], s.straight};
-    second = {m[0], m[1], m12[0], m12[1], s.x1, s.y1, s.straight};
+    fixLerp(control, start, t, startToControl);
+    fixLerp(end, control, t, controlToEnd);
+    fixLerp(controlToEnd, startToControl, t, middle);
+    first = {segment.x0, segment.y0, startToControl[0], startToControl[1], middle[0], middle[1], segment.straight};
+    second = {middle[0], middle[1], controlToEnd[0], controlToEnd[1], segment.x1, segment.y1, segment.straight};
 }
 
 // 0xB407A0: how far the curve's control point is from its chord's middle (|dx| + |dy| less half
 // the smaller); a curve under 2 is taken as a line
-bool flatEnough(const Segment& s) {
-    if (s.straight) return true;
-    i32 dx = ((s.x1 + s.x0) >> 1) - s.cx;
-    i32 dy = ((s.y1 + s.y0) >> 1) - s.cy;
+bool flatEnough(const Segment& segment) {
+    if (segment.straight) return true;
+    i32 dx = ((segment.x1 + segment.x0) >> 1) - segment.cx;
+    i32 dy = ((segment.y1 + segment.y0) >> 1) - segment.cy;
     if (dx < 0) dx = -dx;
     if (dy < 0) dy = -dy;
     const i32 least = dy <= dx ? dy : dx;
 
-    return (dy - (least >> 1)) + dx < 2;
+    return (dy - (least >> 1)) + dx < kFlatCurveLimit;
 }
 
 }  // namespace
 
 // 0xADD5D0 (the clip-to-the-stage branch, taken when the accumulator's byte +0x18 is set, isn't:
 // 0xB51F00 clears it)
-void SegmentSink::add(const Segment& in) {
-    Segment s = in;
+void SegmentSink::add(const Segment& segment) {
+    Segment edge = segment;
     i32 direction = 1;
-    if (s.y0 > s.y1) {
-        std::swap(s.x0, s.x1);
-        std::swap(s.y0, s.y1);
+    if (edge.y0 > edge.y1) {
+        std::swap(edge.x0, edge.x1);
+        std::swap(edge.y0, edge.y1);
         direction = -1;
         coverage().swappedEdges++;
     }
 
-    if (!s.straight) {
+    if (!edge.straight) {
         // the control point kept within the edge's rows, or the curve cut where it turns
         bool split = false;
-        if (s.cy < s.y0) {
-            if (s.y0 - s.cy < 3) {
-                s.cy = s.y0;
+        if (edge.cy < edge.y0) {
+            if (edge.y0 - edge.cy < kControlClampRows) {
+                edge.cy = edge.y0;
                 coverage().clampedControls++;
             } else
                 split = true;
-        } else if (s.cy > s.y1) {
-            if (s.cy - s.y1 < 3) {
-                s.cy = s.y1;
+        } else if (edge.cy > edge.y1) {
+            if (edge.cy - edge.y1 < kControlClampRows) {
+                edge.cy = edge.y1;
                 coverage().clampedControls++;
             } else
                 split = true;
         }
 
         if (split) {
-            const u32 t = u32(fixDiv(in.y0 - in.cy, in.y1 - 2 * in.cy + in.y0));
-            Segment a, b;
-            splitAt(in, t, a, b);
+            const u32 t = u32(fixDiv(segment.y0 - segment.cy, segment.y1 - 2 * segment.cy + segment.y0));
+            Segment firstHalf, secondHalf;
+            splitAt(segment, t, firstHalf, secondHalf);
             coverage().monotoneSplits++;
             depth_++;
-            if (depth_ > kMaxDepth) {
+            if (depth_ > kMaxSplitDepth) {
                 coverage().droppedDepth++;
                 return;
             }
 
-            add(a);
-            add(b);
+            add(firstHalf);
+            add(secondHalf);
             depth_--;
             return;
         }
 
-        if (s.y1 - s.y0 > kLongestSegment) {
-            Segment a, b;
-            halve(in, a, b);
+        if (edge.y1 - edge.y0 > kMaxCurveRows) {
+            Segment firstHalf, secondHalf;
+            halve(segment, firstHalf, secondHalf);
             coverage().halvings++;
             depth_++;
-            if (depth_ > kMaxDepth) {
+            if (depth_ > kMaxSplitDepth) {
                 coverage().droppedDepth++;
                 return;
             }
 
-            add(a);
-            add(b);
+            add(firstHalf);
+            add(secondHalf);
             depth_--;
             return;
         }
     }
 
-    if (s.y0 == s.y1) return;
+    if (edge.y0 == edge.y1) return;
 
     arena_.nodes.emplace_back();
     EdgeNode& node = arena_.nodes.back();
-    node.x0 = s.x0;
-    node.y0 = s.y0;
-    node.cx = s.cx;
-    node.cy = s.cy;
-    node.x1 = s.x1;
-    node.y1 = s.y1;
-    node.straight = flatEnough(s);
-    if (node.straight && !s.straight) coverage().flatCurves++;
+    node.x0 = edge.x0;
+    node.y0 = edge.y0;
+    node.cx = edge.cx;
+    node.cy = edge.cy;
+    node.x1 = edge.x1;
+    node.y1 = edge.y1;
+    node.straight = flatEnough(edge);
+    if (node.straight && !edge.straight) coverage().flatCurves++;
     node.level = level_;
     node.direction = i8(direction);
     node.next = head_;
@@ -227,10 +239,10 @@ void SegmentSink::add(const Segment& in) {
 // 0xB51E90: the sweep takes the edges oldest first
 EdgeNode* SegmentSink::finish() {
     EdgeNode* previous = nullptr;
-    for (EdgeNode* n = head_; n; n = n->next) {
-        n->order = previous;
-        n->rec = nullptr;
-        previous = n;
+    for (EdgeNode* node = head_; node; node = node->next) {
+        node->order = previous;
+        node->rec = nullptr;
+        previous = node;
     }
 
     return previous;
@@ -243,24 +255,25 @@ i32 scaled(i32 word, u32 scale) { return fixMul(u32(word), scale); }
 
 }  // namespace
 
+// 0xB51F00
 EdgeNode* buildEdges(Arena& arena, u32 scale, const FillPaths& fill) {
     if (fill.paths.empty()) return nullptr;
-    SegmentSink sink(arena, (fill.flags & 0x80) ? 2 : 1);
+    SegmentSink sink(arena, (fill.flags & FillPaths::kFlagWinding) ? EdgeNode::kLevelWinding : EdgeNode::kLevelEvenOdd);
     for (const Path& path : fill.paths) {
-        i32 px = scaled(path.x0, scale);
-        i32 py = scaled(path.y0, scale);
-        for (const PathNode& n : path.nodes) {
-            Segment s;
-            s.x0 = px;
-            s.y0 = py;
-            s.cx = scaled(n.cx, scale);
-            s.cy = scaled(n.cy, scale);
-            s.x1 = scaled(n.ex, scale);
-            s.y1 = scaled(n.ey, scale);
-            s.straight = n.cx == n.ex && n.cy == n.ey;
-            sink.add(s);
-            px = s.x1;
-            py = s.y1;
+        i32 currentX = scaled(path.x0, scale);
+        i32 currentY = scaled(path.y0, scale);
+        for (const PathNode& pathNode : path.nodes) {
+            Segment segment;
+            segment.x0 = currentX;
+            segment.y0 = currentY;
+            segment.cx = scaled(pathNode.cx, scale);
+            segment.cy = scaled(pathNode.cy, scale);
+            segment.x1 = scaled(pathNode.ex, scale);
+            segment.y1 = scaled(pathNode.ey, scale);
+            segment.straight = pathNode.cx == pathNode.ex && pathNode.cy == pathNode.ey;
+            sink.add(segment);
+            currentX = segment.x1;
+            currentY = segment.y1;
         }
     }
 

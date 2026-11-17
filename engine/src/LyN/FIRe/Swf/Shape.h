@@ -5,11 +5,16 @@
 
 #include "FIRe/Swf/Records.h"
 
-// Shape (header): GradientRecord, Gradient, FillStyle, LineStyle, Edge, Shape, MorphFillStyle, MorphLineStyle, MorphShape.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   SwfShape.h                         GradientRecord, Gradient, FillStyle, LineStyle, Edge, Shape
-//   MorphShape.h                       MorphFillStyle, MorphLineStyle, MorphShape
+// The vector shapes of FIRe's movies (header): what the DefineShape tags (2, 22, 32, 83) and the DefineMorphShape
+// tag (46) parse into.
+//   GradientRecord, Gradient    one colour stop of a gradient, and a gradient (its stops, spread and interpolation)
+//   FillStyle, LineStyle        a solid, gradient or bitmap fill, and a line's width, colour and DefineShape4 flags
+//   Edge                        one straight or curved edge of a shape, with the styles on its two sides
+//   Shape                       a shape: bounds, fill and line style tables, edges and the layers of its records
+//   MorphFillStyle, MorphLineStyle, MorphShape
+//                               a morph shape (a start and an end value of everything), and the shape at a ratio
+// Was: SwfShape.h, MorphShape.h (each part keeps its own comments, addresses and markers).
+// Specified by docs/formats/fire.md 2.1 (and 7.5 for the one morph shape); docs/deviations.md T30 (13).
 
 namespace LyN::FIRe {
 
@@ -25,10 +30,11 @@ struct Gradient {
     u8 spreadMode = 0;         // 0 pad, 1 reflect, 2 repeat
     u8 interpolationMode = 0;  // 0 normal RGB, 1 linear RGB
     std::vector<GradientRecord> records;
-    f32 focalPoint = 0;        // focal radial gradients (0x13) only
+    f32 focalPoint = 0;  // focal radial gradients (0x13) only
 };
 
 struct FillStyle {
+    // FILLSTYLE's type byte (the specification's names)
     enum Type : u8 {
         kSolid = 0x00,
         kLinearGradient = 0x10,
@@ -41,8 +47,8 @@ struct FillStyle {
     };
 
     u8 type = kSolid;
-    Rgba color;       // solid
-    Matrix matrix;    // gradients: the gradient square's; bitmaps: the bitmap's pixels to the shape
+    Rgba color;     // solid
+    Matrix matrix;  // gradients: the gradient square's; bitmaps: the bitmap's pixels to the shape
     Gradient gradient;
     u16 bitmapId = 0;
 
@@ -51,6 +57,22 @@ struct FillStyle {
 };
 
 struct LineStyle {
+    // DefineShape4's LINESTYLE2 flag word, read as a little-endian u16 (the first byte is the low one): the first
+    // byte holds the start cap (2 bits, 7-6), the join (2 bits, 5-4), HasFill (bit 3), NoHScale, NoVScale and
+    // PixelHinting; the second 5 reserved bits, NoClose (bit 10) and the end cap (2 bits, 9-8)
+    enum Flag : u16 {
+        kPixelHinting = 0x0001,
+        kNoVerticalScale = 0x0002,
+        kNoHorizontalScale = 0x0004,
+        kHasFill = 0x0008,
+        kNoClose = 0x0400,
+    };
+
+    // The join style, 2 bits at bit 4 (the specification's JoinStyle values)
+    static constexpr u32 kJoinShift = 4;
+    static constexpr u32 kJoinValueMask = 3;
+    enum JoinStyle : u32 { kRoundJoin = 0, kBevelJoin = 1, kMiterJoin = 2 };
+
     u16 width = 0;  // twips
     Rgba color;
 
@@ -73,6 +95,13 @@ struct Edge {
 };
 
 struct Shape {
+    // DefineShape4's shape flags (the specification's names)
+    enum Flag : u8 {
+        kUsesScalingStrokes = 0x01,
+        kUsesNonScalingStrokes = 0x02,
+        kUsesFillWindingRule = 0x04,
+    };
+
     u16 id = 0;
     u8 version = 1;  // DefineShape N
     Rect bounds;
@@ -86,10 +115,10 @@ struct Shape {
     // style index (0-based) of each layer, the first layer's {0, 0}
     std::vector<std::pair<u32, u32>> layers;
 
-    bool nonZeroWinding() const { return version == 4 && (flags & 0x04); }
+    bool nonZeroWinding() const { return version == 4 && (flags & kUsesFillWindingRule); }
 };
 
-// Throws core::LoadError.
+// Throws core::LoadError. tagCode is 2, 22, 32 or 83.
 Shape parseShape(u16 tagCode, std::span<const u8> payload);
 
 // Morph shapes: the DefineMorphShape tag (46), as the public SWF specification lays it out: the
@@ -102,8 +131,8 @@ Shape parseShape(u16 tagCode, std::span<const u8> payload);
 // T30 (13)). HUD.feu has one: the battery gauge's mask (#480, docs/formats/fire.md 7.5).
 struct MorphFillStyle {
     u8 type = FillStyle::kSolid;
-    Rgba startColor, endColor;          // solid
-    Matrix startMatrix, endMatrix;      // gradients and bitmaps
+    Rgba startColor, endColor;            // solid
+    Matrix startMatrix, endMatrix;        // gradients and bitmaps
     Gradient startGradient, endGradient;  // the records' ratios and colours at each end
     u16 bitmapId = 0;
 };

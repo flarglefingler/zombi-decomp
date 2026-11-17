@@ -4,6 +4,11 @@
 
 #include "FIRe/Tessellation/Sweep.h"
 
+// The triangles of a fill's regions: `triangulate` zips each band's two edges into triangles (0xB3D420), `hairlines`
+// makes the triangles of no area that go first (0xB3E2B0) and RowMask / `buildRowMask` hold the rows where fills that
+// share an edge are cut (0xB3D920). docs/formats/fire.md 8.7, step 5.
+// Was: strip.h, strip.cpp.
+
 namespace LyN::FIRe::Tessellation {
 
 // The rows where a fill with an edge shared with another fill is cut: the first row (16.16 >> 16)

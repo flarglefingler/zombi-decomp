@@ -149,3 +149,10 @@ address 0x00FF0000 1
 # wave 5.4a, the rewrite of Matrix and FIRePlayer: the 16.16 stage scale 0xB40000 and the int32 maximum 0x7FFFFFFF (kInt32Max, kTimerMask) are named constants; the comments that cite them keep the rest
 address 0x00B40000 1
 address 0x7FFFFFFF 4
+# wave 5.4c, the rewrite of Fix16Math, Stroke, Strip and Sweep: the 16.16 angles (0x5A0000, 0xB40000, 0x10E0000), the int32 limits (0x7FFFFFFF, 0x80000000) and the scale limit 0x8000000 are named constants (kDegrees90, kDegrees180, kDegrees270, kFix16MaxValue, kFix16MinValue, kMaxScale and the stroke and sweep ones); the comments that cite them keep the rest. The counts below are the totals with the earlier rows of the same token
+address 0x005A0000 5
+address 0x00B40000 3
+address 0x010E0000 1
+address 0x08000000 1
+address 0x7FFFFFFF 5
+address 0x80000000 8

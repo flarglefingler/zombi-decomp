@@ -2,6 +2,9 @@
 
 #include "FIRe/Tessellation/Mesh.h"
 
+// Stroke (header): the exe's stroker as the tessellator uses it. `strokeWidth` is how wide a line is once the
+// matrix has carried it across; `strokeEdges` is a line style's paths drawn as an outline, the edges the sweep
+// then fills with the winding rule (docs/formats/fire.md 8.7, item 6; implemented in Stroke.cpp).
 namespace LyN::FIRe::Tessellation {
 
 // 0xB03F40: a line's width in units of the matrix's output (a b c d, 16.16): the length of the

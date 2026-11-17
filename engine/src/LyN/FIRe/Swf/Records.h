@@ -8,12 +8,14 @@
 #include "Gear/Types.h"
 #include "FIRe/Matrix.h"
 
-// Records (header): Rect, Rgba, ColorTransform, BitReader, TagReader, EditTextDef, PlaceObject.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Records.h                          Rect, Rgba, ColorTransform, BitReader, TagReader
-//   EditText.h                         EditTextDef
-//   PlaceObject.h                      PlaceObject
+// The SWF records FIRe's movies are made of, and the two tags that are not shapes or timelines (header).
+//   Rect, Rgba, ColorTransform  the basic records: bounds in twips, an RGBA colour, a colour transform (8.8)
+//   BitReader                   reads the bit-packed fields (RECT, MATRIX, CXFORM), most significant bit first
+//   TagReader                   reads a tag's byte-aligned fields (u8, u16, u32, f32, strings, colours), bounds-checked
+//   EditTextDef                 a DefineEditText tag (37): a text field's bounds, font, colour, layout and text
+//   PlaceObject                 a PlaceObject2 (26) or PlaceObject3 (70) tag: puts a character on the display list
+// Was: Records.h, EditText.h, PlaceObject.h (each part keeps its own comments, addresses and markers).
+// Specified by docs/formats/fire.md 2.1 and 2.2 (the files and the tag reader 0xAE5710).
 
 namespace LyN::FIRe {
 
@@ -25,6 +27,7 @@ struct Rect {
     i32 xMin = 0, xMax = 0, yMin = 0, yMax = 0;
 };
 
+// A colour as the SWF stores it: red, green, blue, alpha (255 opaque).
 struct Rgba {
     u8 r = 0, g = 0, b = 0, a = 255;
 };
@@ -32,7 +35,10 @@ struct Rgba {
 // A colour transform: c' = c * mult / 256 + add, per channel (r, g, b, a), in the SWF's 8.8
 // fixed point for the multipliers and 0-255 units for the additions.
 struct ColorTransform {
-    i32 mult[4] = {256, 256, 256, 256};
+    // 1.0 in the 8.8 fixed point of the multipliers (0x100)
+    static constexpr i32 kUnitMultiplier = 256;
+
+    i32 mult[4] = {kUnitMultiplier, kUnitMultiplier, kUnitMultiplier, kUnitMultiplier};
     i32 add[4] = {0, 0, 0, 0};
 
     bool isIdentity() const;
@@ -45,20 +51,30 @@ struct ColorTransform {
 // core::LoadError.
 class BitReader {
 public:
-    BitReader(std::span<const u8> data, size_t bytePos) : data_(data), bit_(bytePos * 8) {}
+    BitReader(std::span<const u8> data, size_t startByte) : data_(data), bit_(startByte * kBitsPerByte) {}
 
-    u32 ub(u32 bits);
-    i32 sb(u32 bits);
-    void align() { bit_ = (bit_ + 7) & ~size_t(7); }
-    size_t bytePos() const { return (bit_ + 7) >> 3; }
+    // The next `bitCount` bits as an unsigned number (UB[n] of the specification)
+    u32 ub(u32 bitCount);
+
+    // The next `bitCount` bits as a two's complement number (SB[n]); 0 bits read as 0
+    i32 sb(u32 bitCount);
+
+    // Skips to the next byte boundary (a no-op on one)
+    void align() { bit_ = (bit_ + kLastBitInByte) & ~size_t(kLastBitInByte); }
+
+    // The byte the reader is in; after align() the first byte not yet read
+    size_t bytePos() const { return (bit_ + kLastBitInByte) / kBitsPerByte; }
 
 private:
+    static constexpr size_t kBitsPerByte = 8;
+    static constexpr size_t kLastBitInByte = 7;  // the bit index of the last bit of a byte, most significant first
+
     std::span<const u8> data_;
     size_t bit_;
 };
 
-Rect readRect(BitReader& bits);                        // aligned after
-Matrix readMatrix(BitReader& bits);                    // aligned after
+Rect readRect(BitReader& bits);                                      // aligned after
+Matrix readMatrix(BitReader& bits);                                  // aligned after
 ColorTransform readColorTransform(BitReader& bits, bool withAlpha);  // aligned after
 
 // Bounds-checked byte reader for the tags' fixed fields.
@@ -74,7 +90,7 @@ public:
     std::string cstr();  // null-terminated
     Rgba rgb();
     Rgba rgba();
-    void skip(size_t n);
+    void skip(size_t byteCount);
     std::span<const u8> rest() const { return data_.subspan(pos_); }
 
     size_t pos() const { return pos_; }
@@ -127,7 +143,7 @@ struct EditTextDef {
     std::string variableName;
     std::string initialText;  // HTML when kHtml
 
-    bool has(Flag f) const { return (flags & f) != 0; }
+    bool has(Flag flag) const { return (flags & flag) != 0; }
 };
 
 // Throws core::LoadError.
@@ -150,6 +166,19 @@ struct PlaceObject {
     std::string className;
     std::optional<u8> blendMode;  // 0/1 normal, 2 layer, 3 multiply, ...
     bool cacheAsBitmap = false;
+
+    // The FILTERLIST's filter ids (the specification's names)
+    enum FilterId : u8 {
+        kDropShadowFilter = 0,
+        kBlurFilter = 1,
+        kGlowFilter = 2,
+        kBevelFilter = 3,
+        kGradientGlowFilter = 4,
+        kConvolutionFilter = 5,
+        kColorMatrixFilter = 6,
+        kGradientBevelFilter = 7,
+    };
+
     struct Filter {
         // 0 drop shadow, 1 blur, 2 glow, 3 bevel, 4 gradient glow, 5 convolution, 6 colour matrix, 7 gradient bevel
         u8 id = 0;

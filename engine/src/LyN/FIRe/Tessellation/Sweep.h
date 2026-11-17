@@ -4,6 +4,9 @@
 
 #include "FIRe/Tessellation/Edge.h"
 
+// Sweep (header): what the tessellator's sweep makes of a fill's edges. `Band` is a stretch of rows between two
+// edges, `Region` a piece of the fill made of bands, `RegionList` all of one fill's regions; `sweep` makes them
+// (docs/formats/fire.md 8.7, item 4; implemented in Sweep.cpp).
 namespace LyN::FIRe::Tessellation {
 
 // A stretch of rows over which a region is bounded by the same two edges (or by the edges that
